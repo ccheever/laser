@@ -5,14 +5,154 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build diagnostics.lsrk --lean --release --static-lib libdiag.a --emit-abi abi",
-    "approved": 914,
-    "residual": 425
+    "approved": 972,
+    "residual": 427
   },
   "rung2": {
     "reference": "cargo run --offline --locked -p exact-apple-tool --example diagnostic_reference",
     "command": "laser test tests.lsrk",
     "vectors": 198,
-    "passed": 232,
-    "mutations": 1
+    "passed": 249,
+    "arms": [
+      "optimized",
+      "sanitizer",
+      "Pilot"
+    ],
+    "unicode": "rustc --edition 2021 -O oracle/unicode.rs and byte comparison",
+    "generated": {
+      "command": "./check.sh generated",
+      "matched": {
+        "app": 1000000,
+        "command": 1000000,
+        "lossy": 1000000
+      }
+    },
+    "wasm": {
+      "command": "laser build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
+      "approved": 1555,
+      "residual": 432,
+      "replay": "node oracle/wasm.js portable.wasm 249",
+      "passed": 249
+    },
+    "mutations": {
+      "classification": 1,
+      "finding": 8,
+      "repair": 13,
+      "admission": 2,
+      "compile": 1,
+      "receipt": 5,
+      "case": 1,
+      "suite": 3,
+      "unknown": 2,
+      "app": 1,
+      "flags": 10,
+      "child": 1,
+      "sdk": 3,
+      "signal": 1,
+      "limit": 2,
+      "cleanup": 2,
+      "artifact": 8,
+      "publication": 1,
+      "output": 1
+    },
+    "kmutate": {
+      "command": "python3 -B oracle/mutate.py",
+      "seed": 1,
+      "refused": {
+        "class.lsrk": 12,
+        "failure.lsrk": 12,
+        "outcome.lsrk": 12,
+        "command.lsrk": 12,
+        "process.lsrk": 12,
+        "requests.lsrk": 12,
+        "host.lsrk": 12,
+        "api.lsrk": 12
+      }
+    }
+  },
+  "rung3": {
+    "claimed": false,
+    "reference_control": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+      "status": 101,
+      "suites": 1,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "filtered": 467,
+      "failures": [
+        "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+      ],
+      "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.09s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+      "refusal": "Swift has 23066 lines, ceiling 23000; reduce its source"
+    },
+    "tests": [
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --exact failure::tests::each_class_reaches_the_envelope_with_its_exit_code failure::tests::resident_plain_refusals_keep_their_failure_classes_and_text tests::plain_label_styles_agree_in_per_app_and_stamped_hosts tests::tool_children_inherit_a_raised_open_file_limit tests::a_carrier_build_starts_under_a_raised_open_file_limit tests::failed_qualification_keeps_its_artifacts tests::a_tool_that_will_not_start_is_the_environment tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not tests::build_request_checks_the_plan_before_prebuilding --test-threads=1",
+        "status": 0,
+        "suites": 1,
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 459
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --bin exact-apple-tool -- --test-threads=1",
+        "status": 0,
+        "suites": 1,
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-session-ios --lib -- pool::tests:: exchange_tests:: --test-threads=1",
+        "status": 0,
+        "suites": 1,
+        "passed": 26,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 57
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+        "status": 0,
+        "suites": 14,
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "filtered": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1",
+        "status": 101,
+        "suites": 1,
+        "passed": 424,
+        "failed": 1,
+        "ignored": 43,
+        "filtered": 0,
+        "failures": [
+          "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+        ],
+        "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 161.01s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "refusal": "Swift has 23066 lines, ceiling 23000; reduce its source"
+      }
+    ],
+    "probe": {
+      "command": "cargo build --offline --locked -p exact-apple-tool --example diag_probe --message-format=json",
+      "refused": [
+        "at_failure_class",
+        "at_command_step",
+        "at_limit",
+        "at_lossy",
+        "at_root",
+        "at_swift_module_cache",
+        "at_artifact",
+        "at_qualification_step",
+        "at_failure_new",
+        "at_diagnostics"
+      ]
+    },
+    "signal": "Checked TERM arguments then used signal zero for refusal tests"
   }
 }

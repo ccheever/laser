@@ -79,3 +79,90 @@ lossy conversions. Unicode escape boundaries for Debug derive from the
 pinned Rust scalar table. The test rebuilds that table separately.
 The combined controls, selection and diagnostics graph certified after
 normalizing indentation in scratch. See NOTES.md for the lead change.
+
+## Final differential and mutations
+
+The native optimized, sanitizer and Pilot arms agreed on 198 Rust
+vectors and 51 private assertions. The same 249 assertions ran as
+Wasm exports. The native production build had 972 approved and 427
+residual CheckIr sites. The Wasm test build had 1,555 approved and
+432 residual. These counts include the vendored functions and cover
+different graphs. Residual checks stay live.
+
+The mutation sample uses seed 1 and at most 12 sites on each of eight
+implementation files. The Unicode table is data, checked by regeneration
+from all valid scalar values above ASCII. The sample refused all 96
+faults. It is not exhaustive. Earlier survivors exposed missing checks
+for a non-string token, a non-list cases field, a missing receipt, a
+short completion, a failed limit read, equal path and root, a dot path
+component, a non-list artifacts field, the artifact loop's last element
+and incomplete package results. The final fixtures cover these gaps.
+The 19 additional source changes must each cause a named test assertion
+to fail. A compiler error alone cannot satisfy that check. A separate
+executable injects an early return into one binding at a time. All ten
+substitutions broke observations. Two observations, the direct limit
+query and qualification step, are API probes. They do not demonstrate
+live simulator execution.
+
+## Limits on integration
+
+The unmodified library's isolated ratchet and the full library over
+the adapter both refused the same Swift line count. Cargo returned 101.
+
+    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result
+    Swift has 23066 lines, ceiling 23000; reduce its source
+    test result: FAILED. 424 passed; 1 failed; 43 ignored
+
+No threshold changed. This blocks rung 3. The full library and binary
+are separate Cargo targets. The 66 integration test targets owned by
+other groups were outside this run. Counts for the nine assigned library
+tests are already included in 424. Of the seven cases in lib_tests.rs,
+six exercise the K path. The remaining one calls selection and stamp
+directly on six plans, so the file stays uncredited. The three Windows
+prebuild argv are covered as dispatch requests in the adapter probe.
+The Windows-only build-owner assertion could not run on macOS.
+
+The process test asks to terminate PID 1 and an out-of-range PID.
+The adapter verifies the requested TERM arguments and uses signal
+zero to test permissions and existence. Synthetic TERM completions
+cover exact error text and success. The real process test demonstrates
+no successful delivery of TERM. The unfiltered iOS attempt and its
+diagnostics are recorded above. The passing dependent is exact-macos.
+
+## Ownership and cost
+
+The vendored K inputs are unmodified base 006 text and digest,
+diag revision and the JSON, records, request, diagnostic and envelope
+modules from cli/op. The local `command.lsrk` scanner implements
+the subset of Rust Path, Debug escaping, trimming and argument matching
+needed here. The local `process.lsrk` owns limit transitions, status
+policy and artifact display. `host.lsrk` owns the qualification effect
+order and text construction. We use the shared record field order as
+scalar cells. A source join is still needed to share private token
+readers. No additional shared record was required.
+
+K uses initialized output windows and its own token and index cursors.
+The adapter allocates the tape, stores typed Rust values and supplies
+clock, path and process completions. Serializing typed inputs twice
+and reconstructing Rust values costs extra allocations. The K writers
+have no per-record heap allocation, but the integrated adapter does.
+Typed JSON conversion, malformed simulator diagnostics, contract
+formatting and product execution remain outside the claims. A live
+replacement needs those providers and a K owner for long-lived command
+buffers. No full-source row is marked complete.
+
+Median time over eight classification pairs was 1,007,208.5 ns in K,
+560,771 ns in Rust and 558,624.5 ns for the repeated Rust control.
+The paired ratios ranged from 1.731 to 1.814. This difference includes
+one ABI call per K lookup. The measurements do not isolate the compiler,
+the adapter or the cost of formatting an integrated command. The process
+RSS is shared. Keep shipping Rust in place.
+
+## Shared graph after integration refresh
+
+At the 07:35 Pacific merge the lead graph included controls, diagnostics,
+symbols and selection, 103 source paths in total. The raw build failed
+with “K line 3029: mixed indentation. Use one tab or two spaces per level
+throughout the file” inside base_rotr32. With only the scratch indentation
+rewrite in NOTES.md, the graph and unchanged shared types built with
+3,485 approved and 1,735 residual sites. No lead or vendor file was edited.
