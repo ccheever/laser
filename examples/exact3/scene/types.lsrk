@@ -33,3 +33,25 @@ record SceneFacts:
 	second: u64
 	input: u64
 
+
+// UTF-8 names refer to a retained immutable catalogue. Fields and padding
+// occupy contiguous ranges in separate SceneFieldLayout arrays.
+record SceneRecordLayout:
+	name: u32
+	name_len: u32
+	stride: u64
+	align: u64
+	fields: u32
+	field_count: u32
+	padding: u32
+	padding_count: u32
+
+record SceneFieldLayout:
+	name: u32
+	name_len: u32
+	offset: u64
+	width: u64
+
+record ScenePlacement:
+	end: u64
+	align: u64

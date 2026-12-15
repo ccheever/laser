@@ -49,6 +49,15 @@ fn scene_replay_roles(b: Slice[u8]) -> bool:
 		if scene_authored(value:, images: false)!=b.read_u32_le(i): return false
 		if scene_authored(value:, images: true)!=b.read_u32_le(i+4): return false
 		i+=8
+		for catalog in 0..<2:
+			let size=b.read_u32_le(i)
+			i+=4
+			if size!=0:
+				var message: FixedArray[u8, 256]=fixed_new()
+				if scene_role_error(value:, edit dst: message.as_mut_slice())!=as_i64(size): return false
+				for j in 0..<size:
+					if message[j]!=b[i+j]: return false
+				i+=size
 	return i==b.len
 
 fn scene_replay_styles(b: Slice[u8]) -> bool:
@@ -151,4 +160,66 @@ fn scene_replay_exgl(b: Slice[u8]) -> bool:
 		for j in 0..<expected:
 			if dst[j]!=b[i+j]: return false
 		i+=expected
+	return i==b.len
+
+fn scene_replay_decl(d: Slice[u32], prior: Slice[u64], used: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	return scene_layout(decl: d, prior: prior.take(used), edit dst:)
+
+fn scene_replay_layouts(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var prior: FixedArray[u64, 256]=fixed_new()
+	var decl: FixedArray[u32, 256]=fixed_new()
+	var dst: FixedArray[u64, 387]=fixed_new()
+	var offsets: FixedArray[u32, 128]=fixed_new()
+	var i: u32=0
+	var used: u32=0
+	var fields: u32=0
+	var pads: u32=0
+	while i<b.len:
+		let name=b.read_u32_le(i)
+		let start=i+4
+		i+=4+name
+		let count=b.read_u32_le(i)
+		i+=4
+		for j in 0..<count:
+			offsets[j]=i
+			i+=4+b.read_u32_le(i)
+			decl[j*2]=b.read_u32_le(i)
+			decl[j*2+1]=b.read_u32_le(i+4)
+			i+=16
+		let d=decl.as_slice()
+		if not scene_replay_decl(d: d.take(count*2), prior: prior.as_slice(), used:, edit dst: dst.as_mut_slice()): return false
+		let np=b.read_u32_le(i+8)
+		var row=SceneRecordLayout(name: 0, name_len: 0, stride: 0, align: 0, fields: 0, field_count: 0, padding: 0, padding_count: 0)
+		if not scene_layout_record(edit row:, names: b, start:, len: name, fields:, count:, padding: pads, pads: np, stride: dst[count*3+1], align: dst[count*3+2]): return false
+		if row.name!=start or row.name_len!=name or row.fields!=fields or row.field_count!=count: return false
+		if row.padding!=pads or row.padding_count!=np: return false
+		if row.stride!=as_u64(b.read_u32_le(i)) or row.align!=as_u64(b.read_u32_le(i+4)): return false
+		prior[used]=row.stride
+		prior[used+1]=row.align
+		used+=2
+		fields+=count
+		i+=12
+		let before=pads
+		var field=SceneFieldLayout(name: 0, name_len: 0, offset: 0, width: 0)
+		for j in 0..<count:
+			let pos=offsets[j]
+			let len=b.read_u32_le(pos)
+			if not scene_layout_field(edit field:, names: b, start: pos+4, len:, offset: dst[j*3+1], width: dst[j*3+2]): return false
+			if field.name!=pos+4 or field.name_len!=len: return false
+			if field.offset!=as_u64(b.read_u32_le(pos+12+len)) or field.width!=as_u64(b.read_u32_le(pos+16+len)): return false
+			let pad=dst[j*3]
+			if pad!=0:
+				i+=4+b.read_u32_le(i)
+				if field.offset-pad!=as_u64(b.read_u32_le(i)) or pad!=as_u64(b.read_u32_le(i+4)): return false
+				i+=8
+				pads+=1
+		let extent=dst[count*3]
+		if extent<row.stride:
+			i+=4+b.read_u32_le(i)
+			if extent!=as_u64(b.read_u32_le(i)) or row.stride-extent!=as_u64(b.read_u32_le(i+4)): return false
+			i+=8
+			pads+=1
+		if pads-before!=np: return false
 	return i==b.len

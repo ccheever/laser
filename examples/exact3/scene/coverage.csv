@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 scene/build.rs,1161,build,untouched,0,,Rust only
-scene/codegen_exgl.rs,995,src,partial,0,exgl.lsrk vendor/base/codec.lsrk,K wire runtime. Rust generates source for other languages
+scene/codegen_exgl.rs,995,src,partial,2,exgl.lsrk vendor/base/codec.lsrk,K wire runtime. Rust generates source for other languages
 scene/codegen_kotlin.rs,338,src,untouched,0,,Rust only
-scene/codegen_layout.rs,127,src,untouched,0,,Rust only
+scene/codegen_layout.rs,127,src,partial,2,codegen_layout.lsrk,Placement and alignment. Rust emits source and parses schema
 scene/codegen_motion.rs,860,src,untouched,0,,Rust only
 scene/codegen_shadow.rs,410,src,untouched,0,,Rust only
 scene/native_build.rs,88,src,untouched,0,,Rust only
@@ -21,7 +21,7 @@ scene/src/pixel_grid_tests.rs,112,test,complete,1,pixel_grid_tests.lsrk,All thre
 scene/src/presented_stack.rs,133,src,partial,1,presented_stack.lsrk,Selection index and comparison cases. Rust retains router integration.
 scene/src/producer.rs,411,src,partial,2,producer.lsrk,Coalescing take acknowledgement and refusal on table identities. Rust retains table diff ownership walks and callbacks
 scene/src/read.rs,781,src,untouched,0,,Rust only
-scene/src/record_layout.rs,18,src,untouched,0,,Rust only
+scene/src/record_layout.rs,18,src,complete,2,types.lsrk record_layout.lsrk,Checked record field and padding spans
 scene/src/reorder_payload.rs,192,src,complete,2,reorder_payload.lsrk,Staged UTF-8 tuple parser and inline test
 scene/src/revision.rs,187,src,partial,2,revision.lsrk,Mask key and order only. Rust retains table packing traits and presentation
 scene/src/row_pairs.rs,736,src,untouched,0,,Rust only
@@ -32,10 +32,10 @@ scene/src/snapshot_reference_tests.rs,149,test,untouched,0,,Rust only
 scene/src/symbol.rs,42,src,complete,2,symbol.lsrk,All eighteen words and optional presence
 scene/src/tests.rs,702,test,partial,2,walk_stub.lsrk,Role and producer protocol cases. Rust retains full integration and wire tests
 scene/src/text.rs,47,src,untouched,0,,Rust only
-scene/src/walk_stub.rs,34,src,partial,2,walk_stub.lsrk,Facts and role parsing. Rust still formats unknown-role diagnostics
+scene/src/walk_stub.rs,34,src,complete,2,walk_stub.lsrk,Tracked Facts counters and role parsing including diagnostics
 scene/tests/apply.rs,303,test,untouched,0,,Rust only
 scene/tests/cfg_matrix.rs,149,test,untouched,0,,Rust only
-scene/tests/exgl_wire.rs,424,test,partial,0,exgl.lsrk,Wire fixtures only. Platform readers still Rust tests
+scene/tests/exgl_wire.rs,424,test,partial,2,exgl.lsrk,Wire fixtures only. Platform readers still Rust tests
 scene/tests/kotlin_layout.rs,35,test,untouched,0,,Rust only
 scene/tests/kotlin_layout/compiler.rs,131,test,untouched,0,,Rust only
 scene/tests/kotlin_layout/drift.rs,305,test,untouched,0,,Rust only

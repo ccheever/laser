@@ -7,6 +7,10 @@ pieces={m:(src/(m+".lsrk")).read_text() for m in modules}
 deps={"pixel_grid":["pixel_grid_tests"], "walk_stub":["vendor/base/text","reorder_payload"],
       "entry_index":["revision"], "presented_stack":["revision"], "reorder_payload":["vendor/base/text"]}
 seeds = [
+    ("field.width=width","field.width=offset"),
+    ("row.align=align","row.align=stride"),
+    ("let bytes=width*count","let bytes=width"),
+    ("role `","Role `"),
     ('version<1 or version>3','version<1 or version>2'),
     ('if start>end or end>size:', 'if start>end:'),
     ('b"invalid base64 padding"', 'b"invalid base64 digit"'),
@@ -35,7 +39,16 @@ seeds = [
 for index, (old, new) in enumerate(seeds):
     module=next(m for m in modules if old in pieces[m])
     source="\n".join(pieces[m] for m in ["types"]+deps.get(module,[])+[module])
-    if module=="exgl": source=Path('replay.lsrk').read_text()
+    group={"exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts"}.get(module)
+    if old=="role `": group="roles"
+    if group:
+        # Keep the actual replay function and corresponding generated test.
+        body=Path("replay.lsrk").read_text()
+        start=body.index("fn scene_replay_"+("decl" if group=="layouts" else group)+"(")
+        end=body.find("\nfn scene_replay_",body.index("fn scene_replay_"+group+"(")+1)
+        if end<0: end=body.index("@export_abi",start)
+        test=body.split("fn test_scene_vector_"+group+"()",1)[1].split("@export_abi",1)[0]
+        source=body[:body.index("fn scene_wide(")]+body[start:end]+"\n@export_abi\nfn test_scene_vector_"+group+"()"+test
     assert old in source, old
     Path('seed.lsrk').write_text(source.replace(old, new, 1))
     result = subprocess.run([os.environ['LASER'], 'test', 'seed.lsrk'], stdout=subprocess.PIPE,
