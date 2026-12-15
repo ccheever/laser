@@ -26,3 +26,13 @@ pub fn test_gp_filter_limits() -> bool:
 	var data: Arena[u8]=arena_new(0)
 	var stats=gp_empty_stats()
 	return gp_shadow(src: empty,bytes:,w: 100,h: 100,d: 4,r: 6,sigma: gp_two,edit spans:,edit data:,edit stats:)
+
+pub fn test_gp_box_line() -> bool:
+	facets no_gc, fuel
+	var values: FixedArray[u32,4]=fixed_new()
+	var line: FixedArray[u32,2]=fixed_new()
+	values[1]=0x3f800000
+	var steps: u64=2
+	if not gp_box_pass(edit pixels: values.as_mut_slice(),edit line: line.as_mut_slice(),base: 1,stride: 2,left: 1,right: 0,debug: true,edit steps:): return false
+	if steps!=4 or values[1]!=0x3f000000 or values[3]!=values[1] or line[0]!=0x3f800000: return false
+	return not gp_box_pass(edit pixels: values.as_mut_slice(),edit line: line.as_mut_slice(),base: 2,stride: 2,left: 1,right: 0,debug: false,edit steps:)

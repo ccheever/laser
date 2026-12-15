@@ -229,3 +229,24 @@ pub fn gp_blur(src: Slice[u32],rule: u32,sigma: f32,w,h: u32,debug: bool,edit ds
 	stats=gp_empty_stats()
 	if not gp_shadow(src: source, bytes:, w: width, h: height, d:, r:, sigma:, edit spans:, edit data:, edit stats:): return gp_unavailable
 	return gp_mask(spans:, data:, stats:, edit dst:, debug:)
+
+// A caller lends one line of scratch. Keep the line contents and counter
+// observable for the direct box_pass API, including debug accounting.
+@export_abi
+pub fn gp_box_pass(edit pixels: Slice[u32],edit line: Slice[u32],base,stride,left,right: u32,debug: bool,edit steps: u64) -> bool:
+	facets no_gc, fuel
+	let n=line.len
+	if n!=0 and (base>=pixels.len or (stride!=0 and n-1>(pixels.len-1-base)/stride)): return false
+	if right>4294967295-n or left>=4294967295-right: return false
+	for i in 0..<n:
+		line[i]=pixels[base+i*stride]
+	let divisor=gp_float(left+right+1)
+	var sum=gp_zero
+	for j in 0..<n+right:
+		if j<n: sum=sum+f32_from_bits(line[j])
+		if j>=right:
+			let i=j-right
+			if i>left: sum=sum-f32_from_bits(line[i-left-1])
+			pixels[base+i*stride]=f32_to_bits(sum/divisor)
+			if debug: steps=steps+1
+	return true
