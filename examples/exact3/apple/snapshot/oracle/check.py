@@ -57,11 +57,11 @@ def restore():
     for name in ['snapshot_cases.inc','projection.inc','shot_vectors.rs']:
         (tree/'apple/examples'/name).unlink(missing_ok=True)
 
-def traces():
+def traces(label):
     run(['cargo','build','--offline','--locked','-p','exact-apple-session','--features','gestures','--example','shot_vectors'],tree)
     result=run([target/'debug/examples/shot_vectors'],tree)
     path=here/'oracle/vectors.txt'
-    if mode==['refresh']: path.write_text(result)
+    if label=='stock' and mode==['refresh']: path.write_text(result)
     if result!=path.read_text():
         (work/'actual.txt').write_text(result)
         raise RuntimeError('snapshot trace differs from stock, see actual.txt')
@@ -72,8 +72,10 @@ def integration(label):
                '--features','gestures','--lib','snapshot_tests'],tree)
     count=int(re.search(r'test result: ok. (\d+) passed',tests)[1])
     assert count>=7
+    original=src/'apple/src/snapshot_tests.rs'
+    assert original.read_bytes()==(tree/'apple/src/snapshot_tests.rs').read_bytes()
     record[label]=count
-    traces()
+    traces(label)
 
 def exercise():
     path=here/'oracle/vectors.txt'
@@ -81,6 +83,8 @@ def exercise():
     (work/'exercise.lsrk').write_text(text)
     native=json.loads(run([laser,'test','exercise.lsrk','--json']))
     assert native['ok'] and native['passed']==text.count('pub fn test_apple_')
+    assert set(native['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    assert native['fuel_exhausted']==0
     record['native']=native
     run([laser,'build','exercise.lsrk','--target=wasm32','--release','--lean','-o','exercise.wasm'])
     record['wasm']=int(run(['node',here.parent/'oracle/wasm.js','exercise.wasm']))

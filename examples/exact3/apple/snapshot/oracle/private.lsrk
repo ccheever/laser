@@ -20,6 +20,18 @@ pub fn test_apple_shot_loan() -> bool:
 	if apple_snapshot_apply(wire: packet, schema: 61, rects: rects.as_slice(), roles: none, removed: none, held: start.as_slice(), prior: none, edit rows: stage.as_mut_slice(), edit geom: geom.as_mut_slice())!=25: return false
 	var dst: FixedArray[u32, 10]=fixed_new()
 	if apple_snapshot_apply(wire: packet, schema: 61, rects: rects.as_slice(), roles: none, removed: none, held: start.as_slice(), prior: none, edit rows: stage.as_mut_slice(), edit geom: dst.as_mut_slice())!=0: return false
+	// A side removal on the same node must not clear the modal flag
+	// when its table is neither Node nor Authored.
+	var modal: FixedArray[u32, 2]=fixed_new()
+	modal[1]=7
+	var removed: FixedArray[u32, 2]=fixed_new()
+	removed[0]=1
+	if apple_snapshot_apply(wire: packet, schema: 61, rects: rects.as_slice(), roles: modal.as_slice(), removed: removed.as_slice(), held: start.as_slice(), prior: none, edit rows: stage.as_mut_slice(), edit geom: dst.as_mut_slice())!=0: return false
+	if not apple_snapshot_modal(geom: dst.as_slice()): return false
+	removed[0]=3
+	removed[1]=1
+	if apple_snapshot_apply(wire: packet, schema: 61, rects: rects.as_slice(), roles: modal.as_slice(), removed: removed.as_slice(), held: start.as_slice(), prior: none, edit rows: stage.as_mut_slice(), edit geom: dst.as_mut_slice())!=0: return false
+	if not apple_snapshot_modal(geom: dst.as_slice()): return false
 	var empty: FixedArray[u32, 1]=fixed_new()
 	if apple_snapshot_walk(rows: stage.as_slice(), hidden: none, edit dst: empty.as_mut_slice())!=2: return false
 	var short: FixedArray[u32, 1]=fixed_new()

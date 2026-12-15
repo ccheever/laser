@@ -1,25 +1,32 @@
 # Apple lead report
 
-The seven lead files, 805 Rust lines, reached differential rung 2. There
-are three complete source rows, two partial source rows and two replayed
-test rows. No lead row is at rung 0, 1, 3 or 4. The entire crate remains
-open. The eight other groups in GROUPS.tsv own the other 40 files and
-15,116 lines. They are ready for coordinator assignment and have no
-coverage claim from this lane.
+The lane owns ten of the 47 published Apple paths. Its seven original
+paths account for 805 Rust lines. Snapshot adds three paths and 1,619
+lines. At differential rung 2 there are three complete sources, five
+partial rows and two replayed test files. Partial rows include a test file
+with configurations still open. No row reached rung 3 or 4. The other
+37 paths and 13,497 lines are assigned to the seven coordinated groups
+and have no coverage claim from this lane.
 
-The shared file was frozen at 3ea7f314d. The plan assigns every path in
-the brief once. A local fetch and merge found the integration branch up
-to date. The final run used compiler 2f0700f0, Exact3 fa6a2bcc and rustc
-1.100.1 on macOS arm64. The source tree and tests are unchanged.
+The shared file was frozen at 3ea7f314d. All 33 declarations and 165
+fields passed cross-module argument and return tests on native O3,
+ASan/UBSan, Pilot and Wasm. The published assignments have not changed.
+The current compiler is 9d7587d8, with Exact3 fa6a2bcc and rustc 1.100.1
+on macOS arm64. All reference sources and tests are unchanged.
 
 ## Checks
 
-* Three release libraries passed Lean, with 1,136 approved sites and
+* The three original release libraries passed Lean, with 1,136 approved sites and
   710 residual sites. All 48 provider files matched their originals,
   including base snapshot 006.
 * 351 Rust observations matched. All 322 tests passed on native O3,
-  ASan/UBSan with checks and Pilot. Node ran all 308 arena-free tests.
+  ASan/UBSan with checks and Pilot. Node ran all 322 tests including both arena paths.
   The persistent native owner driver passed 298 assertions.
+* The snapshot library also passed Lean, with 315 approved and 463
+  residual sites. The expanded harness has 246 stock observations
+  and 242 test functions including the private loan checks. Four
+  archives link together. The combined smoke exercises the registry,
+  accessibility and snapshot presentation.
 * One million generated wire plans matched the stock public result,
   including rejection text. Of these 33,227 passed, 52,412 needed seek
   and 914,361 were rejected by decoding.
@@ -27,17 +34,17 @@ to date. The final run used compiler 2f0700f0, Exact3 fa6a2bcc and rustc
   challenges and all 21 adapter bypasses. A separate kmutate sample of
   nine implementation files refused 209 of 216 faults after follow-up.
   The seven equivalent survivors have individual explanations.
-* Both stock and adapted runs passed 73 Apple tests, including all
+* Stock and joint adapter runs each passed 73 Apple tests, including all
   three roles cases and the Swift reader, and failed the same two tests.
   The real dependent exact-apple-origin passed 28 tests and one doctest
   in each run. No test was ignored. The full check exits 1.
-* The optimized selector median for one million calls was 3.575250 ms
+* The original optimized selector median for one million calls was 3.575250 ms
   for K and 3.178708 ms for Rust. The registry uses 40 bytes and the
   paired process reached 5,636,096 bytes maximum RSS on a separate run.
   The samples are noisy. No performance parity claim.
-* The combined npm check hit its 60-second limit twice during reference
+* The combined npm check hit its 60-second limit during reference
   validation. All four commands passed separately, including 22 regression
-  tests and 1,707 references with zero errors and zero unchecked.
+  tests and 1,840 references with zero errors and zero unchecked.
 
 ## Blockers and handoff
 
@@ -46,21 +53,23 @@ to date. The final run used compiler 2f0700f0, Exact3 fa6a2bcc and rustc
 2. The source_limits_and_session_ownership_hold test reports
    `apple/native-views/ModuleCarrier.swift contains process state: static var`.
    These two stock failures block rung 3.
-3. The Wasm backend emits `use of undeclared identifier 'LaserArena'`.
-   The cursor and admitted decoder run natively and under Pilot. Native
-   macOS tests use the system linker because lld rejects the installed SDK.
+3. Snapshot still needs typed scene storage, side validation, full
+   hit resolution and JSON ownership in K. The adapter lends vectors
+   and ABI buffers. Foreign gesture behavior belongs to the gestures
+   group, so the snapshot test file has partial coverage.
 4. The live scene store and typed revision loans still belong to Rust.
    The K scene lane has no equivalent typed array provider. The host
    projects the C registry, calls engine functions and formats PlanError.
    Captured, product, no_std and Android builds have no integration claim.
-5. The other groups and crate-wide integration remain with the coordinator.
+5. The coordinator assigns the seven open groups from GROUPS.tsv.
    Keep shipping Rust. Recheck all groups together after integration and
    resolution of the two pinned Swift contracts.
 
 See examples/exact3/apple for PLAN.md, GROUPS.tsv, README.md, coverage.csv,
-research.md, oracle/mutations.tsv, mutation-survivors.tsv and evidence.json.
+research.md, evidence.json, combined-evidence.json and snapshot/.
+The mutation samples and equivalent-fault explanations are local to each group.
 The lane root BLOCKERS.md has compiler output and a minimal reproducer.
 The full Cargo logs are stock.log and adapted.log under
 CARGO_TARGET_DIR/apple-check. Run ./check.sh from the Apple directory
 with RUST_TREE pointing to the pinned Exact3 copy and the lane environment
-sourced. The smaller ./check.sh differential omits the two Cargo suites.
+sourced. The smaller ./check.sh differential omits the two crate-wide Cargo suites.

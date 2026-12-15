@@ -104,7 +104,7 @@ def run_group(name):
     print('Checking',name,flush=True)
     result=subprocess.run(args,cwd=cwd,env=env)
     state.update(command=' '.join(['python3',*args[1:]] if name=='lead' else args),exit=result.returncode)
-    if not mode and (cwd/'evidence.json').exists():
+    if not mode and (not result.returncode or name=='lead') and (cwd/'evidence.json').exists():
         data=json.loads((cwd/'evidence.json').read_text())
         if name in ('lead','snapshot'):
             assert data['compiler']==report['compiler'] and data['rust_pin']==report['rust_pin']
@@ -165,6 +165,7 @@ def main():
         except Exception as error:
             print(name,error,file=sys.stderr)
             report['groups'][name]['status']='check error'
+            report['groups'][name]['error']=str(error).replace(str(target),'$CARGO_TARGET_DIR')
             failed.append(name)
     try:
         report['imports']=records.check(root,work/'records',os.environ['LASER'])

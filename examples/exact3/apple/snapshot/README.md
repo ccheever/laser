@@ -31,9 +31,9 @@ Use `./check.sh build` for the K library alone and `./check.sh mutate`
 for the longer per-file seed sample. The root script also links the
 snapshot adapter into the same process as the lead adapter.
 
-The harness has 484 Python lines and 267 Rust lines including the
+The harness has 488 Python lines and 267 Rust lines including the
 103-line adapter, 15-line observation bridge and shared 22-line
-projection. These, the 51 K test lines and the 246 data rows are
+projection. These, the 63 K test lines and the 246 data rows are
 scaffolding. The six local implementation files total 314 K lines.
 The vendored providers are excluded from this tally.
 

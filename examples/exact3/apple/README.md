@@ -185,7 +185,7 @@ reference. No installed Rust file is edited.
 
 Scaffolding at this revision comprises 306 Rust vector lines, 58 generator
 lines, 47 benchmark lines, 251 Rust adapter and projection lines, 93 K
-private test lines, 949 Python harness lines, 11 Node lines and 9 shell
+private test lines, 950 Python harness lines, 11 Node lines and 9 shell
 lines. The adapter also uses the plan provider's error projection and
 field-name generator. Generated ABI bindings and test sources stay in
 scratch. None of the scaffolding counts as ported Rust.

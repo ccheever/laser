@@ -133,8 +133,9 @@ individually passed all seven budget categories, all 22 cap regression
 tests, issue formatting, and 1,707 references across 271 LLP documents
 with no unchecked reference or error.
 
-A second combined run also timed out during the reference scan. The
-individual checks above ran without a time limit or source changes.
+Update 4 had the same timeout. All four commands passed individually,
+including 22 cap regressions and a reference scan of 299 LLP documents
+and 1,840 references with zero errors and zero unchecked.
 
 ## Final lead result
 
