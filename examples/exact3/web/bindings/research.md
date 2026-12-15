@@ -114,13 +114,29 @@ the interface. It excludes style callbacks and end-to-end publication.
 
 The earlier counts above describe successive checkpoints. The current
 [differential and linked run](evidence.json) uses Rust 1.100.1 and
-Laser 9d7587d8. It compares 244 byte results and 3,205 query rows. Equal
+Laser 91ed8193. It compares 244 byte results and 3,205 query rows. Equal
 queries share test bodies. The 935 tests passed in native O3, native
 ASan/UBSan and Pilot. The Wasm run checked 4,954 calls including short
 buffers. The harness refused all 44 targeted edits and caught each of
 28 simulated bypasses. The native generator exercised 15 readers on
 one million seeded inputs apiece against their Rust counterparts.
 This covers the readers. It leaves end-to-end source resolution open.
+
+### Mutation evidence
+
+The 13 per-file [sweeps](oracle/audits) sampled 40 edits each. They
+refused 482 of 520 and accepted 38. The sweeps started under Update 4.
+A compiler switch interrupted the constants sweep. Its partial results
+were discarded and both constants and stops ran again with the archived
+matching compiler and checker. The [recheck](oracle/recheck.json) ran
+under Update 5 against all 38 rows, separating ambiguous positions
+and deduplicating repeats. Of 43 distinct edits, 33 failed after the
+new tests and 10 preserve the result for the reasons in
+[mutation-survivors.tsv](mutation-survivors.tsv). The recheck also
+includes the original positions of repeated operators. The boundary
+run uses 15 tests across native O3, native ASan/UBSan and Pilot.
+Its 4,967 Wasm calls include the main corpus and private probes.
+The two runs overlap.
 
 ### Constant and visit evaluators
 
@@ -204,14 +220,15 @@ the median ratio. RSS includes process startup and fixture setup.
 
 | Workload | Median K / Rust ms | Median paired ratio and interval | Median K / Rust peak RSS in bytes | K / Rust sum of result capacities |
 |---|---|---|---|---|
-| [Rollback](baseline.json) | 1.931 / 1.567 | 0.873 [0.333, 2.637] | 2605056 / 2703360 | 1161216 / 430080 |
-| [Row DOM](dom-baseline.json) | 76.213 / 34.579 | 1.731 [1.362, 3.347] | 2588672 / 2949120 | 20504576 / 6189056 |
-| [Constant evaluation](constant-baseline.json) | 5.063 / 2.257 | 2.254 [1.915, 2.569] | 10469376 / 10436608 | typed values, capacity unmeasured |
+| [Rollback](baseline.json) | 4.461 / 3.447 | 0.767 [0.196, 4.476] | 2605056 / 2686976 | 1161216 / 430080 |
+| [Row DOM](dom-baseline.json) | 142.774 / 62.677 | 1.426 [1.199, 3.568] | 2588672 / 2949120 | 20504576 / 6189056 |
+| [Constant evaluation](constant-baseline.json) | 6.333 / 2.986 | 1.819 [0.870, 4.873] | 10436608 / 10452992 | typed values, capacity unmeasured |
 
 All checksums and call counts matched. Rust/Rust ratios ranged from
-0.370 to 4.113 for rollback, 0.992 to 1.881 for DOM and 0.892 to
-1.599 for constants. A noisy rollback result leaves parity unresolved.
-Both larger comparisons favor Rust. The DOM output reserve is large.
+0.800 to 12.822 for rollback, 0.554 to 2.754 for DOM and 0.439 to
+2.343 for constants. A noisy rollback result leaves parity unresolved.
+The DOM interval favors Rust. The constant median favors Rust but
+its interval straddles parity. The DOM output reserve is large.
 The constant adapter serializes strings, computes fixed-slot facts
 and allocates scratch on every call. Profile these costs separately
 from the evaluator before changing representations. The fixtures
@@ -231,7 +248,10 @@ subsets fail as recorded in NOTES.md. Those failures remain open.
 
 ## Compiler audit after the merge
 
-The machine already used Update 4. No entry in SILENT-FINDINGS or
+The roll to Update 5 changed both the compiler and the checker.
+Runs spanning the replacement were discarded and repeated with
+matching binaries. The nested-loop reproducer now verifies with
+four residual checks. No entry in SILENT-FINDINGS or
 STALE-BASE named bindings. The production unit had no duplicate declarations,
 unresolved names, f32 arithmetic, signed 64-bit slices or oversized Wasm
 locals. The 32 KiB fixed output in the generated native test is absent
