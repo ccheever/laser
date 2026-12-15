@@ -1,3 +1,9 @@
 if kind<6: return 2	if kind<6: return 3	test_sh_role
 if pt<10.0: size=10.0	if pt<10.0: size=11.0	test_sh_leaf
 if pos!=b.len: return 14	if pos!=b.len: return 3	test_sh_sdv
+if tag<=5: return tag	if tag<=5: return 0	test_sh_chart
+if idx==0: return 0	if idx==0: return 1	test_sh_scrub
+if parent!=65535: t[1]=parent	if parent==65535: t[1]=parent	test_sh_projection
+if count>64: return 5	if count>=64: return 5	test_sh_stream
+if size>1024: return 5	if size>=1024: return 5	test_sh_requests
+if code==1: return -2	if code==1: return -3	test_sh_requests

@@ -2,3 +2,8 @@ types.lsrk
 scene_project.lsrk
 leaf_scene.lsrk
 shapes.lsrk
+chart.lsrk
+prj1.lsrk
+runtime.lsrk
+remote_runtime.lsrk
+ffi.lsrk
