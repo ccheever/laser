@@ -288,3 +288,102 @@ fn z_stale() {
         );
     }
 }
+
+// Round 3. Preserve the audit's tick, view and connection boundaries.
+#[test]
+fn zz_wheel_signed_zero() {
+    for (wheel, direction) in [("WheelUp", -1), ("WheelDown", 1)] {
+        let button = format!("p0 action fire {wheel}");
+        let stick = "p0 axis fire GamepadLeftStick";
+        for text in [format!("{button}\n{stick}"), format!("{stick}\n{button}")] {
+            for fault in [
+                None,
+                Some(HubFault::WrongStep),
+                Some(HubFault::SkipQuantize),
+            ] {
+                let mut h = Hub::new(ambiguous(&text));
+                if let Some(f) = fault {
+                    h.inject_fault(f);
+                }
+                h.join(ID, Device::gamepad("g"), Some(P), Tick(0)).unwrap();
+                h.join(PAD, Device::pointer("p"), Some(P), Tick(0)).unwrap();
+                let left = |value| RawEvent::GamepadAxis {
+                    axis: GamepadAxis::LeftX,
+                    value,
+                };
+                h.raw(ID, left(-0.001), Tick(1));
+                h.raw(ID, axis(GamepadAxis::LeftY), Tick(2));
+                h.raw(PAD, RawEvent::Wheel([0, direction]), Tick(3));
+                h.raw(ID, left(-0.0), Tick(4));
+                h.raw(PAD, RawEvent::Wheel([0, direction]), Tick(5));
+                h.raw(ID, left(0.0), Tick(6));
+                h.raw(PAD, RawEvent::Wheel([0, direction]), Tick(7));
+                h.raw(ID, left(-1.0), Tick(8));
+                h.raw(PAD, RawEvent::Wheel([0, direction]), Tick(9));
+                h.holding(Tick(10));
+            }
+        }
+    }
+}
+
+#[test]
+fn zz_same_dead_zone() {
+    let table = |dead_zone| {
+        let mut b = Bindings::new();
+        b.bind_axis(
+            P,
+            "mv",
+            "GamepadLeftStick",
+            AxisConfig {
+                dead_zone,
+                scale: 1.0,
+            },
+        )
+        .unwrap();
+        b
+    };
+    for next in [0.0, 0.25] {
+        let mut h = Hub::new(table(-0.0));
+        h.join(ID, Device::gamepad("g"), Some(P), Tick(0)).unwrap();
+        h.raw(ID, axis(GamepadAxis::LeftX), Tick(1));
+        h.rebind(table(next), Tick(2)).unwrap();
+        h.holding(Tick(2));
+        h.binding_visits();
+    }
+}
+
+#[test]
+fn zz_identical_rebind() {
+    let b = Bindings::parse("p0 action fire KeyG").unwrap();
+    let mut h = Hub::new(b.clone());
+    h.join(ID, Device::keyboard("k"), Some(P), Tick(0)).unwrap();
+    h.rebind(b, Tick(1)).unwrap();
+    h.binding_visits();
+    h.rebind(Bindings::parse("p0 action fire KeyF").unwrap(), Tick(2))
+        .unwrap();
+    h.binding_visits();
+}
+
+#[test]
+fn zz_contact_handoff() {
+    let mut h = Hub::new(Bindings::new());
+    for id in 1..=3 {
+        h.join(ConnectionId(id), Device::pointer("p"), Some(P), Tick(0))
+            .unwrap();
+    }
+    use PointerPhase::{Down, Move, Up};
+    for (i, (id, phase)) in [(1, Down), (2, Down), (1, Up), (2, Move), (3, Down)]
+        .into_iter()
+        .enumerate()
+    {
+        let event = RawEvent::Pointer(Pointer {
+            view: u32::MAX,
+            phase,
+            position: [1, 2],
+            view_size: [10, 10],
+            ray: None,
+        });
+        h.raw(ConnectionId(id), event, Tick(10 + i as u64));
+    }
+    h.holding(Tick(14));
+}

@@ -1374,5 +1374,141 @@
   "validation-0065-z_unassigned": [
     226,
     6
+  ],
+  "validation-0066-zz_contact_handoff": [
+    145,
+    2
+  ],
+  "validation-0067-zz_contact_handoff": [
+    227,
+    10
+  ],
+  "validation-0068-zz_identical_rebind": [
+    215,
+    2
+  ],
+  "validation-0069-zz_identical_rebind": [
+    228,
+    2
+  ],
+  "validation-0070-zz_identical_rebind": [
+    229,
+    6
+  ],
+  "validation-0071-zz_identical_rebind": [
+    197,
+    2
+  ],
+  "validation-0072-zz_same_dead_zone": [
+    230,
+    8
+  ],
+  "validation-0073-zz_same_dead_zone": [
+    231,
+    3
+  ],
+  "validation-0074-zz_same_dead_zone": [
+    232,
+    8
+  ],
+  "validation-0075-zz_same_dead_zone": [
+    233,
+    3
+  ],
+  "validation-0076-zz_wheel_signed_zero": [
+    234,
+    2
+  ],
+  "validation-0077-zz_wheel_signed_zero": [
+    235,
+    13
+  ],
+  "validation-0078-zz_wheel_signed_zero": [
+    234,
+    2
+  ],
+  "validation-0079-zz_wheel_signed_zero": [
+    236,
+    14
+  ],
+  "validation-0080-zz_wheel_signed_zero": [
+    234,
+    2
+  ],
+  "validation-0081-zz_wheel_signed_zero": [
+    237,
+    14
+  ],
+  "validation-0082-zz_wheel_signed_zero": [
+    238,
+    2
+  ],
+  "validation-0083-zz_wheel_signed_zero": [
+    235,
+    13
+  ],
+  "validation-0084-zz_wheel_signed_zero": [
+    238,
+    2
+  ],
+  "validation-0085-zz_wheel_signed_zero": [
+    236,
+    14
+  ],
+  "validation-0086-zz_wheel_signed_zero": [
+    238,
+    2
+  ],
+  "validation-0087-zz_wheel_signed_zero": [
+    237,
+    14
+  ],
+  "validation-0088-zz_wheel_signed_zero": [
+    239,
+    2
+  ],
+  "validation-0089-zz_wheel_signed_zero": [
+    240,
+    13
+  ],
+  "validation-0090-zz_wheel_signed_zero": [
+    239,
+    2
+  ],
+  "validation-0091-zz_wheel_signed_zero": [
+    241,
+    14
+  ],
+  "validation-0092-zz_wheel_signed_zero": [
+    239,
+    2
+  ],
+  "validation-0093-zz_wheel_signed_zero": [
+    242,
+    14
+  ],
+  "validation-0094-zz_wheel_signed_zero": [
+    243,
+    2
+  ],
+  "validation-0095-zz_wheel_signed_zero": [
+    240,
+    13
+  ],
+  "validation-0096-zz_wheel_signed_zero": [
+    243,
+    2
+  ],
+  "validation-0097-zz_wheel_signed_zero": [
+    241,
+    14
+  ],
+  "validation-0098-zz_wheel_signed_zero": [
+    243,
+    2
+  ],
+  "validation-0099-zz_wheel_signed_zero": [
+    242,
+    14
   ]
 }

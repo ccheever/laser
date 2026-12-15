@@ -287,3 +287,12 @@ and matched 100,012 scalar cases. Both original and adapter builds
 passed 88 debug, 43 release and nine conditional or additional cases
 per side. The dependent passed 46 with its timing test ignored.
 No new performance campaign or macOS result is claimed.
+
+## Third audit before repair
+
+[observed] The new Rust histories gave 44/48 with the old gi_wheel
+on Laser 2f0700f0. Traces 236, 237, 241 and 242 each reported
+`pilot=Ok(0)` and both native arms printed `0 0`. They combine a
+wheel action and a stick on the same target under AcceptAmbiguous.
+Ordinary quantization passed. WrongStep and SkipQuantize exposed
+a raw negative zero in the target's first component.
