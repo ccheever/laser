@@ -5,3 +5,4 @@ ct_retry ct_band ct_origin
 ct_prepare ct_place ct_sources ct_intervals ct_word_ok ct_harvest ct_resume
 ct_assembly ct_rebase ct_cascade ct_learn ct_misses ct_pressure ct_partition
 ct_find_slot ct_reserve ct_register ct_size_request ct_retention ct_visual ct_train
+ct_packet ct_emit ct_try_batch ct_publish_flags ct_word_policy

@@ -202,8 +202,11 @@ types('        let free = (width - used', '        // Core Text places the white
 types('        let mut probe = unit(strut', '        Ok(Some(line))',read('bands.rs'))
 word('        // Pass 2: assemble exact glyphs', '        Some(ShapedRun {',read('assemble.rs'))
 word('        if glyphs.is_empty() || slice.is_empty()', '    /// Caches an exact isolated',read('harvest.rs'))
-word('        let mut glyphs = Vec::with_capacity(cached.glyphs.len());', '        let safety_bits = single_word_safety', '''
-        let glyphs=rebased(&cached.glyphs,target_start,false);
+word('        let mut glyphs = Vec::with_capacity(cached.glyphs.len());', '        Some(ShapedRun {', '''
+        let mut glyphs=vec![];
+        let mut flags=vec![];
+        let any=emit_packet(cached,target_start,false,&mut glyphs,&mut flags)?;
+        let safety_bits=k::ct_publish_flags(flags.len() as u32,any).unwrap().then(||flags.into_iter().map(|x|x!=0).collect::<Vec<_>>());
 ''')
 word('        let mut copy = Vec::with_capacity(shaped.glyphs.len());','        let safe_interior = extract_safe_interior', '''
         let copy=rebased(&shaped.glyphs,target_start,true);
@@ -418,4 +421,14 @@ shape('/// Maximum number of recent `fallback()` windows', '#[derive(Default)]\n
 shape('fn is_safe_ltr_space_edge_neighbor(', 'impl CoreTextShaper {', '')
 shape('        if out.iter().any(|(_, f)| *f != requested)', '            for (range,font) in &out{', '''
         if k::ct_train(text.as_bytes(),&reply[..2*count],encode(requested)).unwrap(){
+''')
+word('        if k::ct_retention(slice.len()', '        let key = WordCacheKey {','')
+swap(w,'if !self.word_cache.has_bucket(&key) {','if !k::ct_try_batch(slice.as_bytes(),&key.raw(),&self.word_cache.index).unwrap(){')
+word('            if cache_eligible {','                        self.certify_ltr_boundaries(fb_font, word_str','''
+            let n=count_clusters(&gs);
+            let policy=k::ct_word_policy(word_str.as_bytes(),cache_eligible,rtl,gs.len() as u32,n as u32).unwrap();
+            if policy!=0 {
+                let cluster_count=n as u16;
+                {
+                    let safety_bits=if policy==2 {
 ''')

@@ -512,3 +512,23 @@ pub fn test_ct_dynamic_needles() -> bool:
 	if ct_repeat(dst: b".ab", word: b"abc", ranges: ranges.as_slice()): return false
 	ranges[1]=0
 	return not ct_repeat(dst: b".abc", word: b"abc", ranges: ranges.as_slice())
+
+pub fn test_ct_packet_retry() -> bool:
+	facets fuel
+	var packet: FixedArray[u32,13]=fixed_new()
+	var lanes: FixedArray[u32,10]=fixed_new()
+	var cuts: FixedArray[u32,1]=fixed_new()
+	var flags: FixedArray[u8,2]=fixed_new()
+	cuts[0]=1
+	lanes[2]=0x80000000
+	lanes[6]=0x7fc01234
+	lanes[9]=2
+	if ct_packet_size(lanes: 10,cuts: 1,count: 2)!=13 or ct_packet_size(lanes: 9,cuts: 1,count: 2)!=0: return false
+	if ct_packet_size(lanes: 10,cuts: 1,count: 65536)!=0 or ct_packet_size(lanes: 10,cuts: 1,count: 65535)!=13: return false
+	if ct_packet(glyphs: lanes.as_slice(),cuts: cuts.as_slice(),count: 2,edit packet: packet.as_mut_slice().take_mut(12)): return false
+	if not ct_packet(glyphs: lanes.as_slice(),cuts: cuts.as_slice(),count: 2,edit packet: packet.as_mut_slice()): return false
+	if ct_emit(packet: packet.as_slice(),base: 0xfffffffe,joint: false,first: true,edit glyphs: lanes.as_mut_slice(),edit flags: flags.as_mut_slice())!=0: return false
+	if lanes[4]!=0: return false
+	if ct_emit(packet: packet.as_slice(),base: 0xfffffffd,joint: false,first: true,edit glyphs: lanes.as_mut_slice(),edit flags: flags.as_mut_slice())!=2: return false
+	if lanes[2]!=0x80000000 or lanes[6]!=0x7fc01234 or lanes[4]!=0xfffffffd or lanes[9]!=0xffffffff or flags[1]!=0: return false
+	return not ct_publish_flags(count: 1,some: true) and ct_publish_flags(count: 2,some: true)

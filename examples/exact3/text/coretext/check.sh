@@ -33,6 +33,7 @@ if [[ $(uname) == Darwin ]]; then
     bash "$src/oracle/suites.sh"
     CT_ABI="$d" python3 "$src/oracle/catalogue.py" | tee catalogue.log
     bash "$src/oracle/extra.sh"
+    rm -f bypass.json
     python3 "$src/oracle/bypass.py" || echo "K bypass audit failed" >&2
 else
     echo 'Skipping Apple Core Text Rust oracle and integration'

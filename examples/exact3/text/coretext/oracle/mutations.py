@@ -11,6 +11,7 @@ source = Path(sys.argv[1]).read_text()
 functions = {m[1]:m[0] for m in re.finditer(
     r'^(?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n)+', source, re.M)}
 seeds = [
+    ('word_cache','ct_emit test_ct_packet_retry','i%5==4','i%5==3'),
     ('certify','ct_face_step test_ct_face_transaction','0x16d6f7278','0x16d6f7279'),
     ('certify','ct_bound_step test_ct_bound_steps','n>flags.len','n>=flags.len'),
     ('fonts','ct_invalidate test_ct_stack','65535)!=stack','65535)==stack'),
