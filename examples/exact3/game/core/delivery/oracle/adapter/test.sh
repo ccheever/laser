@@ -2,8 +2,9 @@
 set -euo pipefail
 out=$1
 d=$(cd "$(dirname "$0")/../.." && pwd -P)
-export GC_ABI="$out/abi/gc.rs" CARGO_TARGET_DIR="$out/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
-if [[ -n ${BUN:-} ]]; then export PATH="$(dirname "$(command -v "$BUN")"):$PATH"; fi
+python3 "$d/oracle/adapter/skip.py" "$out"
+export GC_ABI="$out/probed.rs" CARGO_TARGET_DIR="$out/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
+source "$d/oracle/bun.sh"
 bun --version > "$out/bun-version"
 python3 "$d/../oracle/adapter/overlay.py" "$out"
 python3 "$d/oracle/adapter/overlay.py" "$out"
@@ -23,8 +24,10 @@ for package in exact-game-core exact-game-drift; do
     }
     grep '^test result:' "$out/$package.log"
 done
-cp "$d/oracle/deep.rs" core/examples/
+mkdir -p core/examples/probe
+cp "$d/oracle/deep.rs" core/examples/probe/
 cp "$d/oracle/adapter/probe.rs" core/examples/gc_delivery_probe.rs
 cargo run --offline --locked -p exact-game-core --example gc_delivery_probe | tee "$out/probe.log"
+python3 "$d/oracle/adapter/skip.py" "$out" "$CARGO_TARGET_DIR/debug/examples/gc_delivery_probe"
 bash "$d/oracle/fixtures.sh" "$out" integrated
 diff -qr "$out/stock-trace" "$out/integrated-trace"

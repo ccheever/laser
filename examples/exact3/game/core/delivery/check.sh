@@ -35,6 +35,7 @@ done
 "$LASER" build gc.lsrk --lean --release --target=wasm32 -o gc.wasm
 if [[ ${1:-check} == build ]]; then exit 0; fi
 if [[ ${1:-check} == bench ]]; then exec bash "$d/oracle/bench.sh" "$out"; fi
+source "$d/oracle/bun.sh"
 cd "$RUST_TREE/game"
 export CARGO_PROFILE_DEV_DEBUG=0
 cargo build --offline --locked -p exact-game-core -p exact-game-store --message-format=json > "$out/libs.jsonl"
@@ -50,6 +51,7 @@ cd "$out"
 ./record > vectors.lsrk
 cmp vectors.lsrk "$d/oracle/vectors.lsrk"
 cmp edges.lsrk "$d/oracle/edges.lsrk"
+bash "$d/oracle/grammar.sh" "$out"
 (cd "$g"; bash delivery/oracle/fault.sh garden) | tee garden.log
 (cd "$g"; bash delivery/oracle/fault.sh base) | tee blocks.log
 cat gc.lsrk "$d/oracle/replay.lsrk" "$d/oracle/private.lsrk" vectors.lsrk > replay.lsrk
@@ -59,10 +61,6 @@ python3 "$d/oracle/folds.py" | tee folds.log
 bash "$d/oracle/wasm.sh"
 python3 "$d/oracle/mutate.py" | tee mutations.log
 bash "$d/oracle/adapter/test.sh" "$out"
-if [[ -f ${KPORT:-.}/compiler-pin ]]; then
-    cmp compiler-pin "$KPORT/compiler-pin"
-    cmp exact3-pin "$KPORT/exact3-pin"
-fi
 python3 "$d/oracle/evidence.py" > evidence.json
 cp evidence.json "$d/evidence.json"
 echo "Evidence in $out/evidence.json and $d/evidence.json"

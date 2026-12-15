@@ -28,7 +28,14 @@ fn checked(r: gc::GDReader) -> Result<gc::GDReader, DecodeError> {
 
 fn materialize<T: Data>(payload: &[u8], cue: bool) -> Result<T, DecodeError> {
     let mut shape = data::Writer::new();
-    let schema = T::shape();
+    // A growing unit list has a decoder but its Shape builder asserts
+    // positive element width in debug. Supply the missing declaration
+    // explicitly. K checks both the prefix and the progress condition.
+    let schema = if std::any::type_name::<T>() == std::any::type_name::<Vec<()>>() {
+        data::Shape::Seq(Box::new(<()>::shape()), data::Cap::NONE)
+    } else {
+        T::shape()
+    };
     let mut caps = Vec::new();
     capacities(&schema, &mut caps);
     schema.encode(&mut shape);

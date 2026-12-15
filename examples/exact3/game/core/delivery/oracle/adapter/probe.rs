@@ -4,7 +4,7 @@ use exact_game_core::{data, Cue, CueKey, CueKind, Data, Message, Tick};
 use std::fmt::Debug;
 use std::hint::black_box;
 
-include!("deep.rs");
+include!("probe/deep.rs");
 
 fn compare<T: Data + Debug + PartialEq>(payload: &[u8]) {
     let want = data::decode::<T>(payload);
@@ -15,10 +15,11 @@ fn compare<T: Data + Debug + PartialEq>(payload: &[u8]) {
     };
     assert_eq!(msg.value::<T>(), want);
     assert_eq!(cue.value::<T>(), want);
-    println!("matched message and cue {}", std::any::type_name::<T>());
+    println!("matched message and cue");
 }
 
 fn main() {
+    exact_game_core::gc_delivery_entries();
     const NAME: CueKind = CueKind::named("鐘\0🎵");
     assert_eq!(CueKind::named(black_box(NAME.name)), NAME);
     println!("matched runtime name");
@@ -35,6 +36,8 @@ fn main() {
     compare::<data::Seq<(), 2>>(&[2, 0, 0, 0]);
     compare::<data::Str<1>>(&[2, 0, 0, 0, 65, 66]);
     compare::<Vec<data::Str<0>>>(&[1, 0, 0, 0, 1, 0, 0, 0, 65]);
+    compare::<Vec<()>>(&[0,0,0,0]);
+    compare::<Vec<()>>(&[1,0,0,0,4]);
     compare::<O64<u8>>(&[0]);
     compare::<O65<u8>>(&[0]);
     compare::<O65<u8>>(&[&[1u8; 65][..], &[42]].concat());

@@ -6,6 +6,9 @@ import re
 import subprocess
 
 edits = [
+    ('depth', 'parent:, depth: 0)', 'parent:, depth: p/8)'),
+    ('record', 'if container==15 or container==17:', 'if container!=15 or container==17:'),
+    ('project', 'payload: c.payload.first,', 'payload: 0,'),
     ('named', 'id: gd_fnv1a(name)', 'id: 0'),
     ('badname', 'if not gd_utf8(name):', 'if false:'),
     ('previous', 'word: previous, rounds:', 'word: 0, rounds:'),
