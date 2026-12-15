@@ -15,7 +15,7 @@ fn words(v:&[u32])->String{
     bytes(&v.iter().flat_map(|x|x.to_le_bytes()).collect::<Vec<_>>())
 }
 fn bits(x:f32)->u32 {if x.is_nan(){f32::NAN.to_bits()}else{x.to_bits()}}
-fn segments(path:&r::Path)->Vec<u32>{
+pub fn segments(path:&r::Path)->Vec<u32>{
     use r::Seg::*;
     path.0.iter().flat_map(|s| match *s{
         Move(x,y)=>[1,0,0,0,0,bits(x),bits(y)],
@@ -91,7 +91,29 @@ fn view(s:&str,preserve:&str)->String{
     format!("box(s: {},preserve: {},ok: {},data: {})",bytes(s.as_bytes()),bytes(preserve.as_bytes()),b.is_some(),words(&data))
 }
 
+fn schema() {
+    let source=include_bytes!(concat!(env!("R"),"/kernel/tables/schema.json"));
+    let rust=std::fs::read_to_string(std::env::args().nth(1).unwrap()).unwrap();
+    let mut expected=String::new();
+    for (name,prefix) in [("NodeType","NODE"),("PropId","PROP"),("StyleId","STYLE")] {
+        let body=rust.split_once(&format!("pub enum {name} {{")).unwrap().1.split_once('}').unwrap().0;
+        let mut table=vec![];
+        for row in body.lines().filter(|x|x.contains(" = ")) {
+            let (variant,value)=row.trim().trim_end_matches(',').split_once(" = ").unwrap();
+            writeln!(expected,"const SVG_{prefix}_{variant}: u32={value}").unwrap();
+            let id=value.parse::<usize>().unwrap();
+            if id>=table.len(){table.resize(id+1,b'0');}
+            table[id]=b'1';
+        }
+        writeln!(expected,"const SVG_{prefix}S: Slice[u8]={}",bytes(&table)).unwrap();
+    }
+    writeln!(expected,"const SVG_ROLES: Slice[u8]={}",bytes((r::COLOR_ROLES.join("|")+"|").as_bytes())).unwrap();
+    let file=format!("@export_abi\nfn test_svg_schema() -> bool:\n\tvar dst: FixedArray[u8,32768]=fixed_new()\n\tlet n=svg_generate(s: {},edit dst: dst.as_mut_slice())\n\tlet want={}\n\treturn n==want.len and svg_equal(s: dst.as_slice(),i: 0,word: want)\n",bytes(source),bytes(expected.as_bytes()));
+    std::fs::write(concat!(env!("D"),"/schema_vector.lsrk"),file).unwrap();
+}
+
 fn main(){
+    schema();
     let unit=include_str!(concat!(env!("R"),"/svg-parse/src/lib.rs")).split_once("#[cfg(test)]").unwrap().1;
     let integration=include_str!(concat!(env!("R"),"/svg-parse/tests/path_bounds_and_paint.rs"));
     let mut cases=Vec::new();

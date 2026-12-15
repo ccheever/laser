@@ -22,7 +22,7 @@ fn hex() {
 fn compare_hex(s: &str) {
     assert_eq!(k::svg_parse_hex(s.as_bytes()).unwrap(), r::parse_hex(s).map_or(0, |v| (1<<32)|u64::from(v)), "{s}");
 }
-fn main() { transforms(); boxes(); colours(); ids(); hex(); }
+fn main() { paths(); transforms(); boxes(); colours(); ids(); hex(); }
 
 fn ids(){
     for v in 0..=255u8 {
@@ -148,4 +148,39 @@ fn transforms(){
         assert_eq!(x.ok.then(||bits(x.value)),r::transform::parse_length(s).map(bits));
     }
     println!("{} transform lists and 10 lengths",fixed.len()+1026);
+}
+
+mod vectors;
+fn paths(){
+    let mut cases:Vec<String>=["","m1 2 3 4zZ l1 1","M,0 1,, 2 3Z","M1 1,","M0 0 T1 1","M0 0 A1 1 0 0 1 1 1","M1 2 A1 1 0 1 1 1 2","M5 5 L10 5 Z L x","M3e38 0 Z l3e38 0","M-3e38 0 Q3e38 0 0 0 T3e38 0","M0 0 ZQ", "M0 0 L2.1e 3"].map(String::from).to_vec();
+    let mut seed=7777;
+    for _ in 0..256{
+        let [a,b,c,d]=next(&mut seed).to_be_bytes();
+        cases.push(format!("M{a} {b} l-{c} {d} h2 v-3 Q{a} {c} {b} {d} t4 8 z c1 2 3 4 5 6 s-{b} {a} {c} {d}"));
+        cases.push(format!("M{a} {b} A{c} {d} {b} {} {} {d} {c}",a%2,d%2));
+        cases.push(format!("m{a} {b}a{c} {d} {b} {} {} {d} {c} Zl3 2",d%2,b%2));
+    }
+    for s in &cases{
+        let (p,ends)=r::parse_d_commands(s);
+        let mut rows=[u32::MAX;512];
+        let mut cmds=[u32::MAX;512];
+        let k=k::svg_parse_d(s.as_bytes(),&mut rows,&mut cmds).unwrap();
+        assert!(!k.full);
+        assert_eq!(k.whole,r::parse_d_whole(s).is_some(),"{s}");
+        assert_eq!(k.commands as usize,ends.len(),"{s}");
+        let used=k.segments as usize*7;
+        assert_eq!(&rows[..used],vectors::segments(&p),"{s}");
+        assert_eq!(rows[used],u32::MAX);
+        for (i,e) in ends.iter().enumerate(){assert_eq!(cmds[i*9+8],*e as u32,"{s}");}
+        if let Some(args)=r::parse_d_authored(s){
+            for (i,a) in args.iter().enumerate(){
+                assert_eq!(cmds[9*i],a.verb as u32);
+                assert_eq!(cmds[9*i+1..9*i+8],a.args.map(|v|bits(v as f32)),"{s}");
+            }
+        }
+        let b=k::svg_bounds(&rows,k.segments).unwrap();
+        assert_eq!(b.ok.then(||[b.x,b.y,b.width,b.height].map(bits)),p.bounds().map(|(x,y,w,h)|[x,y,w,h].map(bits)),"bounds {s}");
+        assert_eq!(k::svg_length(&rows,k.segments).unwrap().to_bits(),p.length().to_bits(),"length {s}");
+    }
+    println!("{} path, geometry and marker cases",cases.len());
 }

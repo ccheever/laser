@@ -8,8 +8,9 @@ cat types.lsrk vendor/num/utf8.lsrk text.lsrk build.lsrk >"$D/schema.lsrk"
 "$LASER" build "$D/schema.lsrk" --release --lean --target=wasm32 -o "$D/schema.wasm"
 node oracle/generate.mjs
 "$LASER" build "$D/schema.lsrk" --release --lean --target=native64 --emit-abi "$D/abi" --static-lib "$D/abi/libschema.a"
-cat types.lsrk vendor/num/{utf8,decimal,writer,digits,text}.lsrk vendor/color/{named,decimal,common,syntax,parse}.lsrk text.lsrk "$D/generated.lsrk" ids.lsrk color.lsrk affine.lsrk view_box.lsrk trig.lsrk transform.lsrk format.lsrk segments.lsrk arc.lsrk path.lsrk tests.lsrk >"$D/svg.lsrk"
-"$LASER" test "$D/svg.lsrk" --target=native64
+cat types.lsrk vendor/num/{utf8,decimal,writer,digits,text}.lsrk vendor/color/{named,decimal,common,syntax,parse}.lsrk text.lsrk "$D/generated.lsrk" ids.lsrk color.lsrk affine.lsrk view_box.lsrk trig.lsrk transform.lsrk format.lsrk segments.lsrk arc.lsrk path.lsrk geometry.lsrk tests.lsrk >"$D/svg.lsrk"
+cat "$D/svg.lsrk" oracle/replay.lsrk "$D/vectors.lsrk" >"$D/replay.lsrk"
+"$LASER" test "$D/replay.lsrk" --target=native64
 "$LASER" build "$D/svg.lsrk" --target=native64 --release --lean --emit-abi "$D/abi" --static-lib "$D/abi/libsvg.a"
 (cd "$R" && cargo build --offline --locked --release -p exact-svg-parse)
 deps="$CARGO_TARGET_DIR/release"
