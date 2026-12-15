@@ -1,0 +1,55 @@
+fn ks_replay_defaults(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,16]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let mode=as_u32(data[p])
+		let kind=as_u32(data[p+1])
+		let ty=as_u32(data[p+2])
+		let problem=as_i64(data[p+3])
+		let a=data.read_u32_le(p+4)
+		let b=data.read_u32_le(p+8)
+		let c=data.read_u32_le(p+12)
+		let n=data.read_u32_le(p+16)
+		let m=data.read_u32_le(p+20)
+		let size=data.read_u32_le(p+24)
+		p+=28
+		let rest=data.tail(p)
+		let detail=rest.take(a)
+		p+=a
+		let rest2=data.tail(p)
+		let field=rest2.take(b)
+		p+=b
+		let rest3=data.tail(p)
+		let text=rest3.take(c)
+		p+=c
+		if n>16 or size>1024: return false
+		for i in 0..<n:
+			words[i]=data.read_u64_le(p)
+			p+=8
+		let rest4=data.tail(p)
+		let colors=rest4.take(m)
+		p+=m
+		let nums=words.as_slice()
+		let got=ks_schema_default(mode:, kind:, ty:, detail:, field:, text:, data: nums.take(n), colors:, edit dst: buf.as_mut_slice().take_mut(size))
+		if got!=as_i64(size)+problem*4294967296: return false
+		for i in 0..<size:
+			if buf[i]!=data[p+i]: return false
+		p+=size
+	return p!=0
+
+@export_abi
+fn test_ks_default_arguments() -> bool:
+	facets no_gc, fuel
+	var empty: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	let buf=empty.as_slice()
+	let none=buf.take(0)
+	if ks_schema_default(mode: 3, kind: 0, ty: 0, detail: b"", field: b"", text: b"", data: none, colors: b"", edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_schema_default(mode: 0, kind: 0, ty: 1, detail: b"", field: b"", text: b"", data: none, colors: b"", edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_schema_default(mode: 0, kind: 0, ty: 3, detail: b"", field: b"", text: b"", data: buf, colors: b"", edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_schema_default(mode: 0, kind: 1, ty: 2, detail: b"", field: b"", text: b"normal", data: none, colors: b"", edit dst: dst.as_mut_slice().take_mut(1))!= -20: return false
+	if ks_role_default(optional: false, colors: b"\x01", text: b"", field: b"", edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_role_default(optional: false, colors: b"\x02\x00\x00\x00z", text: b"", field: b"", edit dst: dst.as_mut_slice())!= -1: return false
+	return ks_role_default(optional: false, colors: b"\x01\x00\x00\x00\xff", text: b"", field: b"", edit dst: dst.as_mut_slice())== -1
