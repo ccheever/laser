@@ -122,9 +122,18 @@ the crate and exact-game-2d from a scratch adapter overlay before claiming
 rung 3. Compare the whole integrated path again in a separate optimization
 pass. Shipping Rust stays until each workload clears parity with uncertainty,
 memory, failure and ownership evidence.
+
 ## File assignments
 
-Paths below are relative to the indicated directory and omit the .rs suffix. Counts include the terminal empty line as in the brief.
+[GROUPS.tsv](GROUPS.tsv) gives the same partition with full paths for
+dispatch. The needs column names in-crate integration dependencies.
+A ready group can start on the schema and its own oracle immediately.
+The schedule row is already owned by this lane. Open designates a
+coordinator seat, with assignments tracked by the coordinator. External
+providers appear in the wave table above.
+
+Paths below are relative to the indicated directory and omit the .rs
+suffix. Counts include the terminal empty line as in the brief.
 
 | Writer | src/ | tests/ | Files | Lines |
 |---|---|---|---:|---:|

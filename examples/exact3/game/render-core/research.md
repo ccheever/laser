@@ -1,10 +1,15 @@
 # Render core port study
 
-**Type:** Research  
-**Status:** Draft  
-**Systems:** Exact3, Language, Compiler, Interop  
-**Author:** Codex  
-**Date:** 2026-12-15  
+**Type:** Research
+
+**Status:** Draft
+
+**Systems:** Exact3, Language, Compiler, Interop
+
+**Author:** Codex
+
+**Date:** 2026-12-15
+
 **Related:** LLP 0042, LLP 0041, LLP 0040.001.000
 
 ## Experimental rule
