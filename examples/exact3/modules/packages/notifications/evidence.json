@@ -120,7 +120,7 @@
       "tests.rs": "9bbb22fc46816a4985dce771048294037d6df8928d6b787daaf77e71ed372d65"
     },
     "adapter": {
-      "lib.rs": "b51251e500fb7a8d1d31c89fada5d2cd4b9b530e2de49601e3d07330df1b5591",
+      "lib.rs": "bd0696206f99887abb5d11ac09bf367e394f4ce682cce3de019dab697562f114",
       "native.rs": "80df559c3b5f0694de1bf1f6581427fb605374328762c1a8e4da78a4f0846e4e",
       "store.rs": "0c8909a60fb9addefe81d4ada1302fca4bf2b813aecaade99ed56a01093ecd0f"
     },
@@ -135,17 +135,17 @@
       }
     },
     "crate": [
-      "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
       "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
+      "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
       "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
       "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
       "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
-      "tests::e7_hostless_digests_codegen_conformance_and_declared_only_honesty_for_local_slice",
       "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
-      "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
+      "tests::e7_hostless_digests_codegen_conformance_and_declared_only_honesty_for_local_slice",
       "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
       "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
       "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
+      "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
       "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease"
     ],
     "crate_passed": 12,
@@ -158,8 +158,8 @@
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
       "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
-      "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",

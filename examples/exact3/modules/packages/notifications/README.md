@@ -103,7 +103,7 @@ The release example compares the adapter with a second package containing the un
 
 Run `./check.sh k` without RUST_TREE or EXACT3_BASE to build the committed K for native64 and wasm32. The full check uses RUST_TREE, falling back to EXACT3_BASE. Use an absolute CARGO_TARGET_DIR for persistent outputs. With no target directory the runner creates a temporary one. The scratch linker, generated vectors and evidence go under `$CARGO_TARGET_DIR/exact3-modules/notifications/`. The benchmark writes baseline.json there too. The check requires generated vectors to match oracle/vectors.txt byte for byte. It leaves the checkout unchanged.
 
-Scaffolding comprises 830 Rust oracle lines including the benchmark, 984 adapter lines, 443 Python lines, 14 JavaScript lines and 14 shell lines. These counts exclude generated bindings and test data.
+Scaffolding comprises 830 Rust oracle lines including the benchmark, 983 adapter lines, 443 Python lines, 14 JavaScript lines and 14 shell lines. These counts exclude generated bindings and test data.
 
 The additional fault trials are in oracle/kmutate.tsv. Run these commands from this directory after the main check using the same target directory. Each unchanged copy must pass. The default sample tries up to 40 faults per file. Timeouts are reported separately. Each surviving change has a test or an explanation in mutation-survivors.tsv.
 

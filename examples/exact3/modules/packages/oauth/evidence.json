@@ -14,8 +14,8 @@
   "source_sha256": "86a079bd45309abba831fbe68f77a4a17f0cea23346da98be65298be49cca4cd",
   "rung2": {
     "vectors": 152,
-    "private": 36,
-    "sha256": "df3f23475bfca32ac796034925f98583b9511f73199649e82b45a2be6de21fd0",
+    "private": 37,
+    "sha256": "a649c478f132ee0f007bc3ac5389322a4d9c25ef5faf416b8a873635012eaed6",
     "commands": [
       "$LASER test $SCRATCH/oauth/replay.lsrk --json",
       "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
@@ -96,7 +96,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 188
+    "passed": 189
   },
   "rung1": {
     "commands": [
@@ -114,7 +114,7 @@
       "approved": 1016,
       "residual": 490
     },
-    "wasm_tests": 188
+    "wasm_tests": 189
   },
   "rung3": {
     "commands": [
@@ -150,9 +150,9 @@
     "crate": [
       "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
       "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
-      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
       "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
       "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
+      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
       "tests::seeded_oauth_refuses_ungranted_issuer_origin",
       "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
       "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation",
@@ -161,12 +161,12 @@
     "crate_passed": 9,
     "crate_ignored": [],
     "dependent": [
-      "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+      "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
-      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
