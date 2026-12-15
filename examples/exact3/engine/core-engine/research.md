@@ -1302,3 +1302,25 @@ two comparisons. Parentheses around the shifts resolved it.
 All 234 stock observations matched, 76 tests passed on each native
 arm and Wasm, and four focused mutations failed. See
 [workspace comparison](oracle/stack-room-comparison.json).
+
+## Host measurement and engine preferences
+
+[observed] The earlier synthetic column identities exercised the
+link choice. The revised fixture also takes Column and column_index
+directly from kernel/schema/src/metrics.rs. All six host columns, all
+six overrides or no override and four routing combinations gave 168
+matching rows. Material and Terminal measure using Web. The selected
+style can still be Material or Terminal. The production join selects
+sc_column_index from the unchanged schema metrics file in vendor.
+This lookup has no metric row dependency. The five projection refusal
+payloads also matched.
+
+[observed] ce_configure edits the four resident flags through a byte
+loan. An existing session must see a sizing update even if the bit
+is unchanged. An open request sees rooted already set and keeps this
+state on refusal. The canvas-disabled product ignores symbol requests.
+The fixture takes the five methods from lib.rs. Its session and open
+callbacks record the effects. All 1,280 traces matched with and without
+canvas in the two products combined. BorderGrid still contains a
+private Rust function pointer. The settings store remains an opaque
+Arc held by the admitted plan. Neither crosses the four-byte loan.
