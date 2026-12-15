@@ -226,13 +226,9 @@ if sys.argv[1:]==['bench']:
     bench, = (entry['executable'] for entry in artifacts
               if entry['reason']=='compiler-artifact' and entry['target']['name']=='bench'
               and entry.get('executable'))
-    with subprocess.Popen([bench]) as child:
-        _, status, usage = os.wait4(child.pid, 0)
-        child.returncode = os.waitstatus_to_exitcode(status)
-        if child.returncode:
-            raise subprocess.CalledProcessError(child.returncode, child.args)
-    kib = usage.ru_maxrss // 1024 if sys.platform == 'darwin' else usage.ru_maxrss
-    print(f'Peak RSS: {kib} KiB')
+    launcher = work/'measure'
+    run('clang','-O2','-Wall','-Wextra','oracle/measure.c','-o',launcher)
+    print(run(launcher,bench),end='')
     sys.exit()
 (examples/'vectors.rs').write_text((ref/'intl/src/catalogue.rs').read_text()+
                                   '\n'+Path('oracle/vectors.rs').read_text()+Path('oracle/blob.rs').read_text())

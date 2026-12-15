@@ -129,7 +129,7 @@ tests are inline. There are no standalone Rust test files for this crate.
 Local K implementation files total 3,339 lines. The base snapshot has
 804 lines and the static transition data occupies 3 lines. Scaffolding
 includes 2,312 lines of Rust harnesses and Pilot driver, 764 lines of
-Rust adapter and ABI code, 370 lines of Python, 77 shell lines, 11
+Rust adapter and ABI code, 366 lines of Python, 35 lines of C for memory accounting, 77 shell lines, 11
 JavaScript lines, 788 lines of K boundary tests and 55 lines of snapshot
 helper tests. These totals exclude manifests, locks, generated bindings,
 vectors and mutation data.
