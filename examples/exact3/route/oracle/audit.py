@@ -67,3 +67,39 @@ def boundaries(case, scratch):
         case(dict(op="borrow",table=t,router=r,arg=arg))
     project=dict(op="project",table=t,router=r,width=720,splits=[[0,300,700]],presentations=[0]*5,outlet=720)
     case(dict(project,op="layout",projected=oracle(project)[0]))
+    # Unchecked callers deliberately bypass Table::check.
+    for op,arg in (("match","/f/g"),("pattern","/f/g"),("match","/b")):
+        case(dict(op=op,table=dict(routes=[home,row("p","f/g",0),row("q","/a/../b",0)]),arg=arg))
+    odd=dict(routes=[home,dict(row("nf","/:x"),notfound=True,tab=True),row("leaf","/leaf/:id",0)])
+    case(dict(op="chain",table=odd,arg="/leaf/7?_context=/unknown"))
+    case(dict(op="pattern",table=odd,arg="/zzz"))
+    case(dict(op="run",table=odd,steps=[step("launch","/")]))
+    case(dict(op="run",table=t,steps=[step("launch","/tab"),step("launch","/a/3")]))
+    case(dict(op="name_refs",table=dict(routes=[home,row("p","/a:b/:foo",0),row("q",":q",0)])))
+    # Collision and equality, a forward parent, a cycle, and a transitive missing key.
+    for rows in ([row("a","/a",0),row("b","/g",0),row("c","/g",0)],
+                 [row("a","/a",2),row("b","/b",0)],
+                 [row("a","/a",2),row("b","/b",1)],
+                 [row("a","/a",2),row("b","/b",3),row("c","/c/:id",0)]):
+        case(dict(op="check",table=dict(routes=[home]+rows)))
+    import copy
+    case(dict(project,splits=[[0,240,800],[0,300,600]]))
+    missing=copy.deepcopy(r)
+    missing["tabs"][0]["stack"][0]["name"]="absent"
+    case(dict(project,router=missing))
+    case(dict(project,splits=[[2,280,0]],placeholder=False))
+    rows=oracle(project)[0]
+    rows[0][4]=2
+    rows[1][4]=0
+    rows[2][4]=0
+    case(dict(project,op="layout",projected=rows))
+    more=copy.deepcopy(r)
+    for i in range(2):
+        more["tabs"][0]["stack"].append(dict(more["tabs"][0]["stack"][-1],id=10+i,name="extra"+str(i)))
+    deep=dict(routes=t["routes"]+[row("extra0","/extra0",2),row("extra1","/extra1",5)])
+    case(dict(project,table=deep,router=more,splits=[[i,50,0] for i in range(7)]))
+    case(dict(project,table=dict(routes=t["routes"]+[row("a","/other",0)])))
+    for seq in ("%C2%80","%C2%7F","%C2%C0","%DF%BF","%E0%9F%80","%ED%A0%80",
+                "%F0%90%80%80","%F0%90%7F","%F4%8F%BF%BF","%F4%90%80%80","%F5%80%80%80"):
+        case(dict(op="fragment_id",arg=seq))
+        case(dict(op="search",arg="/?a="+seq,name="a"))

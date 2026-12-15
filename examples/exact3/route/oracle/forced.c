@@ -20,6 +20,11 @@ int main(void) {
     TEST(unpublished);
     TEST(observer);
     TEST(json_depth);
+    TEST(bad_image);
+    TEST(short_location);
+    TEST(capacity);
+    TEST(value_guards);
+    TEST(location_store);
 #endif
     const uint32_t cap = 1u << 21;
     uint8_t *src = malloc(cap), *dst = malloc(cap), *want = malloc(cap);
