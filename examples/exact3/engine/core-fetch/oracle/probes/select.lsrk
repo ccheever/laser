@@ -97,3 +97,22 @@ pub fn test_fetch_reader_refusals() -> bool:
 	let cursor=fetch_next(mode: 6, ty: 0, held: 0, path: 0, row: 0)
 	if fetch_open(edit w: w.as_mut_slice(), edit r:, p: 0, kind: FETCH_LIST, a: cursor)!=60 or w[68]!=0: return false
 	return true
+
+@export_abi
+pub fn test_fetch_charge_missing_page() -> bool:
+	var w: FixedArray[u32, 192]=fixed_new()
+	var b: FixedArray[u8, 32]=fixed_new()
+	var t: FixedArray[u64,24]=fixed_new()
+	w[0]=21
+	w[2]=16
+	w[16]=FETCH_LIST
+	w[6]=16
+	let path=b"/items"
+	w[1]=path.len
+	w[5]=path.len
+	for i in 0..<path.len:
+		b[i]=path[i]
+	let s=b"{\n\"ignored\":4180347942,\"items\":"
+	if fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[7]!=3: return false
+	if fetch_select(s: b"{\"items\":!", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)!=0 or t[7]!=3: return false
+	return fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 1, bytes: 0)==0 and t[7]==1
