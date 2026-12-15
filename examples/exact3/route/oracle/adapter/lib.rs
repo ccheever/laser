@@ -22,12 +22,28 @@ mod location;
 #[cfg(test)]
 mod table;
 
-fn wire(req: V, saved: &[u32]) -> (V, Vec<u32>, usize) {
+type Response = (V, Vec<u32>, usize);
+const CHECK_WORDS: usize = 1 << 26;
+
+fn capacity() -> CheckError {
+    let mut dst = [0u8; 128];
+    let n = k::route_capacity(&mut dst).expect("fixed refusal buffer") as usize;
+    serde_json::from_slice(&dst[..n]).expect("K capacity error")
+}
+
+fn try_wire(req: V, saved: &[u32], limit: usize) -> Result<Response, CheckError> {
     let src = serde_json::to_vec(&req).unwrap();
-    let mut words = (src.len() * 24 + saved.len() + 1024).max(2048);
+    let mut words = (src.len() * 24 + saved.len() + 1024).clamp(2048, limit);
+    if saved.len() > limit || src.len() > u32::MAX as usize {
+        return Err(capacity());
+    }
     loop {
-        let mut h = vec![0u32; words];
-        let mut dst = vec![0u8; words];
+        let mut h = Vec::new();
+        let mut dst = Vec::new();
+        h.try_reserve_exact(words).map_err(|_| capacity())?;
+        dst.try_reserve_exact(words).map_err(|_| capacity())?;
+        h.resize(words, 0u32);
+        dst.resize(words, 0u8);
         h[..saved.len()].copy_from_slice(saved);
         let call = if saved.is_empty() {
             k::route_run
@@ -39,12 +55,20 @@ fn wire(req: V, saved: &[u32]) -> (V, Vec<u32>, usize) {
             let visits = h[7] as usize;
             h.truncate(h[4] as usize);
             let value = serde_json::from_slice(&dst[..n]).unwrap();
-            return (value, h, visits);
+            return Ok((value, h, visits));
         }
-        assert!(words < 1 << 26, "K refused {}", req["op"]);
-        words *= 2;
+        if words == limit {
+            return Err(capacity());
+        }
+        words = (words * 2).min(limit);
     }
 }
+// Infallible Rust signatures have no refusal variant. Permit the full
+// ABI range here instead of applying the check/publication budget.
+fn wire(req: V, saved: &[u32]) -> Response {
+    try_wire(req, saved, u32::MAX as usize).expect("infallible route call exceeded ABI memory")
+}
+
 fn decode<T: DeserializeOwned>(v: V) -> T {
     serde_json::from_value(v).unwrap()
 }
@@ -152,7 +176,8 @@ impl Table {
             .collect()
     }
     pub fn check(&self) -> Result<(), CheckError> {
-        call::<Option<CheckError>>(json!({"op":"check","table":self})).map_or(Ok(()), Err)
+        let (v, _, _) = try_wire(json!({"op":"check","table":self}), &[], CHECK_WORDS)?;
+        decode::<Option<CheckError>>(v).map_or(Ok(()), Err)
     }
     pub fn matches(&self, a: &str) -> Option<Match> {
         call(json!({"op":"match","table":self,"arg":a}))
@@ -224,10 +249,11 @@ impl CheckedTable {
         Self::observed(table, indexed, Arc::default())
     }
     pub fn observed(table: Table, indexed: bool, work: Arc<TableWork>) -> Result<Self, CheckError> {
-        let (v, image, n) = wire(
+        let (v, image, n) = try_wire(
             json!({"op":"publish","table":table,"checked":true,"indexed":indexed}),
             &[],
-        );
+            CHECK_WORDS,
+        )?;
         work.checks.fetch_add(image[8] as usize, Ordering::Relaxed);
         work.visits.fetch_add(n, Ordering::Relaxed);
         let _: Option<usize> = answer(v)?;
@@ -255,7 +281,14 @@ impl CheckedTable {
 }
 
 fn transition(t: &Table, r: Router, step: V) -> (Router, Option<Refusal>) {
-    call::<Vec<_>>(json!({"op":"run","table":t,"router":r,"steps":[step]})).remove(0)
+    match try_wire(
+        json!({"op":"run","table":t,"router":r,"steps":[step]}),
+        &[],
+        CHECK_WORDS,
+    ) {
+        Ok((v, _, _)) => decode::<Vec<_>>(v).remove(0),
+        Err(e) => (r, Some(Refusal { message: e.message })),
+    }
 }
 impl Router {
     pub fn launch(t: &Table, a: &str) -> (Self, Option<Refusal>) {
@@ -295,7 +328,13 @@ pub fn dismiss(
     )
 }
 pub fn validate_restored(t: &Table, r: &Router) -> Result<(), Refusal> {
-    call::<Option<Refusal>>(json!({"op":"validate","router":r,"table":t})).map_or(Ok(()), Err)
+    let (v, _, _) = try_wire(
+        json!({"op":"validate","router":r,"table":t}),
+        &[],
+        CHECK_WORDS,
+    )
+    .map_err(|e| Refusal { message: e.message })?;
+    decode::<Option<Refusal>>(v).map_or(Ok(()), Err)
 }
 fn positions(r: &Router, name: &str) -> (usize, usize, Vec<usize>) {
     call(json!({"op":"borrow","router":r,"arg":name}))

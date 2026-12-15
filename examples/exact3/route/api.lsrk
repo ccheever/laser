@@ -51,3 +51,14 @@ pub fn route_run(src: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32
   if h[5]!=0 or h[req]!=RT_MAP: return 0
   let value=rtRequest(req: req, edit h: h)
   return rtFinish(value: value, edit dst: dst, edit h: h)
+
+// The adapter asks for this answer with a separate fixed reserve only
+// after exhausting its retry budget. Never publish a partial table.
+@export_abi
+pub fn route_capacity(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let msg: Slice[u8]=b"{\"code\":\"route-capacity\",\"route\":0,\"message\":\"route workspace exhausted\"}"
+  if dst.len<msg.len: return 0
+  for i in 0..<msg.len:
+    dst[i]=msg[i]
+  return msg.len
