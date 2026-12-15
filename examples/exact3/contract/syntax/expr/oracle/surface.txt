@@ -70,3 +70,5 @@
 119 @header:
 119 @footer {
 120 with style() {
+119 @when:
+119 @if:

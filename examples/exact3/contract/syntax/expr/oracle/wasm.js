@@ -113,6 +113,7 @@ function surface(input,answer){
     assert(step<100)
     assert.equal(api.laser_cs_ex_next(mode,words,text,loan(8,4),loan(7),loan(16),ret),0)
     const op=u(1)
+    if(!u(0)&&[11,12].includes(op))assert.equal(q[27],38*256+6)
     if(u(0)||op===0||op===11)break
     if([4,10,24,28,36].includes(op))q[0]++
     if(op===44)q[0]+=2

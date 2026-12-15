@@ -25,6 +25,7 @@ fn cs_ex_surface(src, expected: Slice[u8]) -> u32:
     let a=cs_ex_next(mode:, tokens: tokens.as_slice().take(r.count*11), text: text.as_slice().take(r.bytes), arg: b"text", edit q: q.as_mut_slice(), edit msg: msg.as_mut_slice())
     status=a.status
     let op=a.value
+    if status==0 and (op==11 or op==12) and q[27]!=38*256+6: return 5
     if status!=0 or op==0 or op==11: break
     if op==4 or op==10 or op==24 or op==28 or op==36: q[0]+=1
     if op==44: q[0]+=2

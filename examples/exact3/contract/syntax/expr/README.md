@@ -157,7 +157,7 @@ Unchanged controls share a successful replay only within the sweep
 and only for an identical SHA-256 digest of the joined test program.
 
 Scaffolding is excluded from coverage. The capture and test harness
-has 196 Rust, 153 Python, 47 shell, 165 JavaScript and 310 K lines.
+has 196 Rust, 153 Python, 47 shell, 166 JavaScript and 311 K lines.
 The adapter has 423 Rust, 153 Python and 11 shell lines. The group
 launcher adds 33 shell lines. Generated bindings, derived codecs,
 fixtures and logs are excluded from those counts.
