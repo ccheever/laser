@@ -342,3 +342,10 @@ checks committed observations with laser test. Machine-specific invocation
 prefixes the command with sourcing the lane environment. See oracle/kmutate
 for individual results. A separate tag check compares every seed constant
 with its ordinal in the original Rust declaration. Seed refused all 40.
+
+Clock mutation sampling initially left seven edits. Two exposed missing
+boundaries. A cap one above the largest scalable cap wraps without a guard.
+The high-half product can also equal u32::MAX while the full product fits.
+A four-tick cap and the original overflow seed exercise that case without
+a long Rust subtraction loop. Six new Rust observations reduce the list
+to five equivalent boundary comparisons in mutation-survivors.tsv.
