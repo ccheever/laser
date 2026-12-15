@@ -21,6 +21,12 @@ dashes=dashes[:a]+'''        if !crate::k::cp_fits(self.runs.len() as u64).unwra
         if !crate::k::cp_duplicate(&mut credit,&runs,dots).unwrap() {return Err(Exhausted)}
         left.0=usize::try_from(credit[0]).map_err(|_|Exhausted)?;
 '''+dashes[b:]
+assert dashes.count('        Self::Exhausted')==1
+dashes=dashes.replace('        Self::Exhausted',"""        match crate::k::cp_exhausted().unwrap() {
+            1 => Self::Transitions,
+            2 => Self::Exhausted,
+            _ => unreachable!(),
+        }""")
 (dst/'dashes.rs').write_text(dashes)
 (dst/'image.rs').write_text(part('image.rs','pub const IMAGE_BYTES','impl Image'))
 (dst/'declarations.rs').write_text(part('translate.rs','pub const RECORDING_POINTS','impl std::fmt::Display'))

@@ -199,6 +199,7 @@ fn cp_probe_growth(s: Slice[u8]) -> bool:
 
 pub fn test_cp_held_shadow() -> bool:
 	facets no_gc, fuel
+	if cp_exhausted()!=2: return false
 	var h: FixedArray[u64,512]=fixed_new()
 	if cp_new(edit h: h.as_mut_slice(),w: 32,y: 32,unit_present: true)!=0: return false
 	h[54]=7

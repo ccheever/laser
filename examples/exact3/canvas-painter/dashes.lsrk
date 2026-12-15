@@ -113,3 +113,8 @@ pub fn cp_duplicate(edit left: Slice[u64],runs: Slice[u32],dots: u32) -> bool:
 	if points>left[0]: return false
 	left[0]=left[0]-points
 	return true
+
+// Conversion of the painter's fieldless Exhausted marker into a cut reply.
+@export_abi
+pub fn cp_exhausted() -> u32:
+	return 2

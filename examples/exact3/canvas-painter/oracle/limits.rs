@@ -29,6 +29,10 @@ mod limits {
     fn boundary() {
         let missing = std::panic::catch_unwind(|| Context::new([1, 1]).unwrap().stops(42));
         assert!(missing.is_err());
+        assert_eq!(
+            crate::dashes::Refusal::from(exact_gpu_painter::Exhausted),
+            crate::dashes::Refusal::Exhausted
+        );
         let mut left = exact_gpu_painter::Allowance(usize::MAX);
         crate::dashes::Centreline::default().again(&mut left).unwrap();
         assert_eq!(left.0, usize::MAX);
