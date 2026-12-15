@@ -14,21 +14,23 @@ Local helpers cover UTF-8, blank text, numeric conversion, TOML tokens, pools
 and ordering. There was no numbered base snapshot at integration time.
 No other Exact3 library is needed. The 374,730-byte pinned table, quoted and
 dotted keys, nested headers, arrays, dates, decimals and boundary integers
-are covered. This is still a partial replacement for toml. Date and float
-metadata retain spelling. Equivalent spellings can compare unequal on a
-fold. The syntax error writer handles the observed seeds, leading zero and
+are covered. This is still a partial replacement for toml. Date metadata retain
+spelling. Float equality compares normalized
+decimal digits, sign and exponent, so it can disagree for distinct decimals
+that round to the same binary64 value. The syntax error writer
+handles the observed seeds, leading zero and
 overflow cases. Arbitrary invalid strings, out-of-range literals and parser
-recovery can produce different spans and messages. The batch format reserves
-two control bytes. The Rust adapter replays a revision per separate query,
+recovery can produce different spans and messages. The batch format escapes
+control bytes in paths. The Rust adapter replays a revision per separate query,
 so a large number of queries can cost much more than retaining a Rust map.
 
 ## Evidence
 
-At dc92ac9b both target verifications approved 436/945 sites with 509 residual.
-The Wasm replay build approved 529/1038 with 509 residual. Six pinned Rust
+At dc92ac9b both target verifications approved 464/1017 sites with 553 residual.
+The Wasm replay build approved 567/1120 with 553 residual. Six pinned Rust
 tests generated calls alongside additional boundaries and a fixed LCG stream.
-89 vectors plus six existing K tests and one retry check passed in optimized
-native, ASan/UBSan, Pilot and Wasm. Each of 15 separate mutations caused a
+99 vectors plus six existing K tests and one retry check passed in optimized
+native, ASan/UBSan, Pilot and Wasm. Each of 17 separate mutations caused a
 test failure. The optimized native harness also matched 5,000 lexical counts,
 1,000 classifications, 419 maps or exact errors, 3 single rows, 400 transitions
 and 602 revision results containing 4,816 owner queries.

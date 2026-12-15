@@ -78,3 +78,62 @@ fn pt_float(s: Slice[u8], start: u32) -> u32:
 		return end
 	if fraction: return i
 	return start
+
+// Normalize decimal exponents and insignificant zeros for metadata folds.
+// Numeric overflow/underflow at binary64 rounding boundaries remains a limit.
+fn pt_decimal(b: Slice[u8], a: u64) -> PtDecimal:
+	facets no_gc, fuel
+	var i=as_u32(a)
+	let end=i+pt_len(a)
+	let negative=b[i]==45
+	if b[i]==43 or negative: i+=1
+	if b[i]==105 or b[i]==110:
+		return PtDecimal(lo: i, hi: end, scale: 0, negative:, nan: b[i]==110)
+	var lo=end
+	var hi=end
+	var frac=false
+	var scale: i64=0
+	var zeros: i64=0
+	while i<end:
+		let x=b[i]
+		if x==69 or x==101: break
+		if x==46: frac=true
+		else if x!=95:
+			if frac: scale=scale-1
+			if x==48: zeros+=1
+			else:
+				zeros=0
+				if lo==end: lo=i
+				hi=i+1
+		i+=1
+	if lo==end: return PtDecimal(lo:, hi:, scale: 0, negative: false, nan: false)
+	scale+=zeros
+	if i<end:
+		i+=1
+		let minus=b[i]==45
+		if minus or b[i]==43: i+=1
+		var power: i64=0
+		while i<end:
+			if b[i]!=95 and power<10000000000: power=power*10+as_i64(pt_digit(b[i]))
+			i+=1
+		if minus: scale=scale-power
+		else: scale+=power
+	return PtDecimal(lo:, hi:, scale:, negative:, nan: false)
+
+fn pt_same_float(b: Slice[u8], a, z: u64) -> bool:
+	facets no_gc, fuel
+	let left=pt_decimal(b:, a:)
+	let right=pt_decimal(b:, a: z)
+	if left.nan or right.nan or left.negative!=right.negative or left.scale!=right.scale: return false
+	var i=left.lo
+	var j=right.lo
+	while i<left.hi:
+		if b[i]==46 or b[i]==95:
+			i+=1
+			continue
+		while j<right.hi and (b[j]==46 or b[j]==95):
+			j+=1
+		if j==right.hi or b[i]!=b[j]: return false
+		i+=1
+		j+=1
+	return j==right.hi
