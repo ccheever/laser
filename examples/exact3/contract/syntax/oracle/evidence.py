@@ -189,6 +189,18 @@ def combined():
     graph["document"]=dict(command="bash shared/document-check.sh",tests=doc_tests,
                            wasm=probes,live=loans,statements=stmts,expressions=exprs,
                            trace_sha256=digest("leased.bin"))
+    for log,minimum in (("diagnostics",1),("partial",1),("inspection",4)):
+        passed,total_tests=numbers(log+".log",r"(\d+)/(\d+) passed")
+        assert passed==total_tests and passed>=minimum
+        graph["document"][log]=dict(tests=passed)
+    assert (13,)==numbers("diagnostics.log",r"(\d+) Wasm diagnostic loans matched")
+    assert (69,)==numbers("diagnostics.log",r"(\d+) Wasm statement refusals matched")
+    assert (19,)==numbers("partial.log",r"(\d+) Wasm raw and normalized File responses matched")
+    graph["document"]["diagnostics"].update(command="bash shared/diagnostics-check.sh",
+        wasm=13,captured=69,sha256=digest(src/"shared/diagnostics.lsrk"))
+    graph["document"]["partial"].update(command="bash shared/partial-check.sh",
+        wasm=19,sha256=digest(src/"shared/partial.lsrk"))
+    graph["document"]["inspection"].update(command="python3 -B oracle/inspection.py")
     graph["actions"]=dict(commands=["node oracle/actions.js actions.bin","K_ACTION_ABI=$PWD/graph_abi/graph.rs rustc --edition 2024 -O -L $PWD -l static=graph oracle/actions.rs -o actions","./actions"],
                           rows=roots,refusals=refusals,requests=controls,native=native,
                           branches=dict(rows=branches[0],refusals=branches[1]),

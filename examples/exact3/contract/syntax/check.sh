@@ -22,6 +22,11 @@ if [[ ${1:-} != build ]]; then
     fi
 fi
 python3 -B "$src/../../base/refresh.py" "$src/vendor/base" | tee base.log
+# The base refresh checks every K byte. Check the release marker too,
+# before the first compiler invocation or Cargo build.
+if [[ -f $src/members/oracle/base.py ]]; then
+    python3 -B "$src/members/oracle/base.py" | tee base-marker.log
+fi
 python3 "$src/oracle/join.py" "$here"
 "$LASER" verify joined.lsrk --lean --target=native64 > joined.verify.log || { tail -30 joined.verify.log; exit 1; }
 grep "LEAN " joined.verify.log
@@ -42,6 +47,9 @@ if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
     bash "$src/shared/check.sh" | tee shared.log
+    bash "$src/shared/diagnostics-check.sh" | tee diagnostics.log
+    bash "$src/shared/partial-check.sh" | tee partial.log
+    python3 -B "$src/oracle/inspection.py" | tee inspection.log
     mkdir records
     (cd records && python3 -B "$src/oracle/imports.py") | tee records.log
     node "$src/cursor/oracle/session.js" graph.wasm | tee graph.session.log
