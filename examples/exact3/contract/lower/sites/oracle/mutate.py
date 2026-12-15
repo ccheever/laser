@@ -38,6 +38,8 @@ for part in args or parts:
                           '--out',str(report)],cwd=src,stdout=f,stderr=subprocess.STDOUT)
     print(part,p.returncode,log.read_text()[-2000:],flush=True)
 
+    if not report.exists():
+        sys.exit(f'{part}: kmutate produced no sample report, see output above')
     with report.open() as f:
         rows=list(csv.DictReader(f,delimiter='\t'))
     assert len(rows)==limit and all(r['file']==part for r in rows)

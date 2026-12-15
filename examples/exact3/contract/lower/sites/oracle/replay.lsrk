@@ -137,9 +137,9 @@ pub fn test_cl_sites_declaration_limits() -> bool:
   if cl_sites_admit_test(rows: a.as_slice(), text: b"x", cap: 28, space: 12)!=CL_NONE: return false
   a[4]=1
   // A zero-byte source may start at the exclusive end of the loan.
-  if cl_sites_admit_test(rows: a.as_slice(), text: b"x", cap: 14, space: 7)!=14: return false
+  if cl_sites_admit_test(rows: a.as_slice().take(7), text: b"x", cap: 14, space: 7)!=14: return false
   a[5]=1
-  if cl_sites_admit_test(rows: a.as_slice(), text: b"xy", cap: 14, space: 7)!=14: return false
+  if cl_sites_admit_test(rows: a.as_slice().take(7), text: b"xy", cap: 14, space: 7)!=14: return false
   if cl_sites_admit_test(rows: a.as_slice(), text: b"x", cap: 28, space: 12)!=CL_NONE: return false
   return cl_sites_admit_test(rows: a.as_slice(), text: b"x\xff", cap: 28, space: 12)==CL_NONE
 
