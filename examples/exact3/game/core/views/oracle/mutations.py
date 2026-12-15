@@ -34,6 +34,7 @@ faults = [
     ('gc_views_attachment', 'not ready', 'true', 'policy_table'),
     ('gc_views_display', 'if installed:', 'if false:', 'policy_table'),
     ('gc_views_extent', 'result>zero', 'result>=zero', 'extent_0'),
+    ('gc_views_extent', 'size-first-last', 'size-(first+last)', 'extent_0'),
     ('gc_views_ordinal', 'current+%1', 'current', 'ordinal_wrap'),
     ('gc_views_same_key', ' and p.prove_scratch==q.prove_scratch', '', 'key_fields'),
     ('gc_views_same_key', 'x.x!=y.x or', 'x.x!=y.x and', 'key_fields'),

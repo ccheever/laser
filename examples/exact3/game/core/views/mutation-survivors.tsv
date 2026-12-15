@@ -3,3 +3,4 @@ pixels.lsrk	8	>	>=	Only signed zero changes arm. Either zero converts to u32 zer
 overlay.lsrk	13	>	>=	At first == bytes.len the remaining length is zero, so the following eight-byte header check also returns zero before writing.
 overlay.lsrk	133	>	>=	Unsigned count is never negative. At zero gc_looks_expire copies zero words and returns true without touching the log.
 overlay.lsrk	133	count>0	true	The only added call has count zero. gc_looks_expire performs no reads or writes for that count and its return is unused.
+audit.lsrk	9	(rh*%al)+%(ah*%rl)	(rh*al)+(ah*rl)	Audit A7. The guard excludes two nonzero high limbs. At most one u32 by u32 product is nonzero and the sum fits u64.
