@@ -11,7 +11,7 @@ def codes(modules):
 def test_code(modules,tests):
     return "".join(re.sub(r"(?m)^from .*\n","",code)+"\n" for code in modules.values())+tests
 
-def check(ctx,name,modules,mutation_file,render,expected,extras=()):
+def check(ctx,name,modules,mutation_file,render,expected,extras=(),providers=()):
     stage=ctx.step(name+"_rung2")
     ctx.compile_rust(name,"--extern",f"contract_syntax={ctx.target}/libcontract_syntax.rlib",*extras)
     results=ctx.run("./"+name)
@@ -22,6 +22,7 @@ def check(ctx,name,modules,mutation_file,render,expected,extras=()):
     assert counts==expected,counts
     tests=render(rows,ctx.lit)
     prelude=(ctx.work/"text.lsrk").read_text()+"\n"+Path("shared.lsrk").read_text()+"\n"
+    prelude+=test_code({m:(ctx.work/(m+".lsrk")).read_text() for m in providers},"")
     src=codes(modules)
     testfile=ctx.work/(name+"_cases.lsrk")
     testfile.write_text(prelude+test_code(src,tests))

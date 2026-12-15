@@ -4,7 +4,7 @@ use ct_ffi::surface_arguments::ffi as k;
 #[path = "ct_ty.rs"]
 mod wire;
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub(super) struct SurfaceArguments {
     words: Vec<u32>,
     bytes: Vec<u8>,
@@ -61,5 +61,18 @@ impl ComponentTypes {
             return None;
         }
         Some(&self.surfaces.payloads[id as usize])
+    }
+}
+
+// Display the published map in the same order as its Rust counterpart.
+impl std::fmt::Debug for SurfaceArguments {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut map = f.debug_map();
+        for row in self.words[2..].chunks_exact(8).take(self.words[0] as usize) {
+            let key = (row[0], Span::at(row[1], row[2], row[3], row[4]));
+            let value = self.payloads.get(row[5] as usize);
+            map.entry(&key, &value);
+        }
+        map.finish()
     }
 }

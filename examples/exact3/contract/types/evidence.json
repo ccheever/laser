@@ -22,18 +22,21 @@
       "lead/frame.lsrk": "ed2bfc4eecf50da925499b0e56397cfca88e4393c454c595f3d5b69319ac15dc",
       "lead/frames.lsrk": "12dcfe22f99e05a7ea82d8bc11e270faa0f9896a3249b99ed2c5b45cdbffa385",
       "lead/sink.lsrk": "fd2e3080aafaa170072c5e5405267ebed590caa8f39c18be417f4e12aea0b2c9",
-      "lead/surface_arguments.lsrk": "b4028608b3336bcfef5638330eed069ab2789b31aa4eac68297d6a486b08b3e7"
+      "lead/surface_arguments.lsrk": "b4028608b3336bcfef5638330eed069ab2789b31aa4eac68297d6a486b08b3e7",
+      "lead/../vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "lead/../vendor/base/number.lsrk": "bfacc7314b44df7abadb27c72813257475839c8fba36696371712da2c1560074",
+      "lead/literals.lsrk": "fcfd3e1a8fa35dbfc1c82f46bdeb562865736f2985c3e8db7cc077f6c2dc55a9"
     },
     "landed": [
       "lead"
     ],
     "native": {
-      "approved": 309,
-      "residual": 253
+      "approved": 544,
+      "residual": 408
     },
     "wasm32": {
-      "approved": 309,
-      "residual": 253
+      "approved": 544,
+      "residual": 408
     }
   },
   "schema_imports": {
@@ -199,13 +202,16 @@
     "lead/sink.lsrk": "fd2e3080aafaa170072c5e5405267ebed590caa8f39c18be417f4e12aea0b2c9",
     "lead/surface_arguments.lsrk": "b4028608b3336bcfef5638330eed069ab2789b31aa4eac68297d6a486b08b3e7",
     "oracle/diagnostics.tsv": "829c167f7e00d5edcf4ff11d0f45a1d24b0b770abd20584f77f904fb27cd7757",
+    "lead/literals.lsrk": "fcfd3e1a8fa35dbfc1c82f46bdeb562865736f2985c3e8db7cc077f6c2dc55a9",
+    "oracle/literals.tsv": "bfe708e4992ffb06895b96a36f12b00e9336ee982fac22cf137ac94173aa4758",
     "vendor/base/text.lsrk": "4214be60be35e992e01b32eb515a321d2302b6bcdbab353c0c5bdea8781bab3f",
     "oracle/adapter/admit.rs": "ad9506b55b81132f4f2216cbe19f9fa99eb65746148c918160c226eab5f2d6e2",
     "oracle/adapter/constants.rs": "074db36fa36c70eda4ca226c60d0fa2c22795f71449678c0f44ce6841e339038",
     "oracle/adapter/frame.rs": "8b1ba92e4594f13d6e3af210ae3d279ee0baf17248cbaaa03e990ccbb85a829e",
     "oracle/adapter/frames.rs": "625365676d0ee3aa1b3e449b05f07a3acd2816559e028144f5065ea42a352489",
+    "oracle/adapter/literals.rs": "7dbdd72082f03d3deb282adc1bd4ee60f9a11d865b5e30801f0ed7e158b86a28",
     "oracle/adapter/sink.rs": "6aca8b20523b22420f4f08955c6df44a9aee64af70cf437286bcdf95333d4196",
-    "oracle/adapter/surface_arguments.rs": "5e4d9f5063e1b9503f8003f1e98d773a00a7eb6a31f96970d3e7f327c53061b2",
+    "oracle/adapter/surface_arguments.rs": "bf6510c819a6bfb9be651f9d1f149ba824e04d8fa55464b5004d0f50bbf196b9",
     "oracle/adapter/ty.rs": "62b6e7f8bc82b5fdce6da9954723a4563115ed470d70457868750e25d247f79a",
     "oracle/adapter/url.rs": "28285ffc244aef686ebaee95cfcd9c7a9ee134cb4960d9ce26a34baaf48f1f26"
   },
@@ -371,9 +377,81 @@
     "residual": 145,
     "passed": 10
   },
+  "literals_rung2": {
+    "commands": [
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort ./oracle/literals.rs -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/55ad65a7c0a257cd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/60e0db0b654d1283/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/2a3bd3267dcf96cc/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/9f3d7eeb6985af4f/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/9241f6f6d41d4d12/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/e12a5ec7f5eaa040/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/610cb6095cb652bd/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/77dc6ff570f05ea5/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/094cc3e4853eee0f/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/80c92816ca7d79b3/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/77bc23c4e091ca27/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/d4d52ad6274aaed1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/13a9b214e896cd4c/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/1e7fe91f7298f675/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/2fa800eb92c90f42/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/98ef4743c13011da/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/18b4176bfbed1bb9/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/28068506930fb95e/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3249af5d7b8720e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/8a61f9b2d1fdbfc8/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/3330ffd0488205c3/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/bd638d2ffdcb7898/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/37c498ad24f4ebfd/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/9dd2b104250079e5/out --extern contract_types=$CARGO_TARGET_DIR/release/libcontract_types.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib -o $WORK/literals)",
+      "(cd $WORK && ./literals)",
+      "(cd $WORK && $LASER test $WORK/literals_cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/literals_mutant.lsrk --json)"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "tests": 34,
+    "vectors": 258,
+    "operations": {
+      "style": 48,
+      "digits": 60,
+      "currency": 18,
+      "distance": 132
+    },
+    "rejected": [
+      "method",
+      "separator",
+      "match",
+      "expression",
+      "whole",
+      "high",
+      "low",
+      "negation",
+      "digits_limit",
+      "currency",
+      "decimal",
+      "missing",
+      "distance",
+      "row",
+      "space"
+    ]
+  },
+  "literals_rung1": {
+    "commands": [
+      "(cd $WORK && $LASER verify literals.lsrk --lean --json)",
+      "(cd $WORK && $LASER build literals.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/libliterals.a)"
+    ],
+    "literals": {
+      "approved": 77,
+      "residual": 17
+    }
+  },
+  "literals_wasm32": {
+    "commands": [
+      "(cd $WORK && $LASER verify $WORK/literals_cases.lsrk --lean --json --target=wasm32)",
+      "(cd $WORK && $LASER build $WORK/literals_cases.lsrk --lean --release --target=wasm32 -o literals.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js literals.wasm)"
+    ],
+    "approved": 555,
+    "residual": 188,
+    "passed": 34
+  },
   "rung3": {
     "commands": [
-      "(cd $RUST_TREE && rustc --edition=2021 -O --crate-name ct_ffi --crate-type=rlib $WORK/ffi.rs -Lnative=$WORK -lstatic=ct -lstatic=frames -lstatic=sink -lstatic=surface_arguments -o $WORK/libct_ffi.rlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O --crate-name ct_ffi --crate-type=rlib $WORK/ffi.rs -Lnative=$WORK -lstatic=ct -lstatic=frames -lstatic=sink -lstatic=surface_arguments -lstatic=literals -o $WORK/libct_ffi.rlib)",
       "(cd $RUST_TREE && rustc --edition=2021 ./oracle/adapter/constants.rs --extern ct_ffi=$WORK/libct_ffi.rlib -o $WORK/constants)",
       "(cd $WORK && ./constants)",
       "(cd $WORK/integration && cargo test --offline --locked -p contract-types)",
@@ -385,7 +463,8 @@
       "src/frame.rs",
       "src/frames.rs",
       "src/sink.rs",
-      "src/surface_arguments.rs"
+      "src/surface_arguments.rs",
+      "src/literals.rs"
     ],
     "contract-types": {
       "passed": 78,
@@ -408,6 +487,7 @@
     "contract/types/src/scope_tests.rs": "fcd1052c3c535b88e20e79335a7fc5ee1d045a1bd9fbfe9544081f702486acba",
     "contract/types/src/sink.rs": "162504bef1f3ea683fbb7e199b103b5bf907bbbbecf61894b7ae0b5fe5988bd0",
     "contract/types/src/surface_arguments.rs": "c9898d6103ece020ab1eef7d43f2f9dce25be2da734e75782f021ffdef9c83cc",
+    "contract/types/src/literals.rs": "c70173777c88d93c11642c601369c19a07f0b1470a96ba20860e6422202ac2ab",
     "contract/lower/src/fetches.rs": "698561dec4d5fd8697af1ab1b7625da3fb557ba753095bb570938f9d34171ec9"
   }
 }

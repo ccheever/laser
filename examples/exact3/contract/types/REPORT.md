@@ -8,11 +8,21 @@ checkpoint heading describes the original three-file slice.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 62 | 26,237 |
+| 0 | 61 | 26,108 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 5 | 486 |
+| 3 | 6 | 615 |
 | 4 | 0 | 0 |
+
+The six providers passed 917 vectors across 92 native, sanitizer,
+Pilot and Wasm cases, plus 69 rejected mutations. Lean approved 544
+sites with 408 residual on each joined target. All 285 active overlay
+tests passed. Literal replay first gave 32/34 on an incorrect currency
+message. The benchmark then reported assertion left == right failed
+on the Debug form of empty surface arguments. Both are corrected and
+retested. The latest checker regression was +32.67%.
+
+### Five-provider checkpoint
 
 The new sink and surface argument providers passed 136 operations,
 10 three-arm and Wasm cases, and 16 mutations. Together with URL and

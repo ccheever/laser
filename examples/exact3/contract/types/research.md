@@ -316,3 +316,53 @@ edit distance on identical expression inputs, including failures and
 their full message text. Compare 21 rotating triples after three
 warmups, retaining checks and the Rust control. Repeat the allocator
 trace on one batch. The checker workload remains a separate comparison.
+
+## Literal checks
+
+[observed] All 258 Rust vectors passed in 34 tests across native,
+ASan/UBSan, Pilot and Wasm. The first replay reported 32/34. Two words
+differed in a formatNumber currency refusal. The corrected K literal
+matches the original full message. All 15 mutations failed tests.
+The compiler rejected a rebindable message slice with LSR1013. The
+writer now receives each message at its branch. The diagnostic inputs
+cover the syntax idiom for methods, argument zero, out-of-range digits,
+a unary negative expression, signed zero, non-finite values, invalid
+bounds, currency arity and edit distance over Unicode scalars. Rust
+fixtures and additional cases are in oracle/literals.rs.
+
+[observed] The lead vendors the unchanged base 003 fields and
+number modules for float parsing, decimal display and integer display.
+ct_lit_method and ct_lit_argument are local versions of the relevant
+contract-syntax idioms until a callable provider lands. The roster is
+committed as K. The distance loop uses base_scalar and a caller loan.
+Each diagnostic sizes the full result before publication.
+
+[inferred] The two-pass rendering protects the previous publication
+on refusal. It repeats scanning and argument classification on the
+failure path. A private builder owned by the driver could amortize
+that work without adding a new syntax form. Keep that comparison
+for the integrated optimization pass.
+
+[observed] The [first combined timings](oracle/bench-literals.txt)
+show +39.67% [+38.86, +65.72] for 512 batches of eight literal
+operations. Rust repeat −0.04% [−0.36, +0.30]. Requested bytes per
+batch rose from 1,044 in 30 requests to 2,501 in eight. The checker
+preflight then failed `assertion left == right failed` on the private
+surface field. Rust displayed an empty map as `{}` while the adapter
+displayed its storage structure. The adapter now formats published
+rows in canonical map order. The original assertion is unchanged.
+
+[observed] The [second run](oracle/bench-six.txt) passed the unchanged
+checker assertion. Literals cost +52.87% [+49.86, +57.22] and the
+checker cost +32.67% [+31.00, +41.92] with Rust repeat −0.06%
+[−0.59, +7.99]. Checker requests rose from 1,732 for 166,300 bytes
+to 2,023 for 207,420 bytes. No adoption.
+
+## Shadow declarations measurement plan
+
+Measure shadows-8 as one declaration scan plus eight lookups of direct,
+lifted, ambiguous, top-level and missing names. Build equivalent maps and
+compare the full note text. Use 128 batches per timed arm, three warmups,
+21 rotating triples and a separate allocator trace for one batch. The
+shared syntax tree is outside the timer. The adapter must pay for
+marshalling the public Rust map. Keep the shipping reference.
