@@ -182,20 +182,39 @@ fn gr_check_sequence(row: Slice[u8]) -> bool:
 fn gr_check_example(row: Slice[u8]) -> bool:
 	let expected=row.read_u32_le(0)
 	let text=row.read_u32_le(4)!=0
-	if gr_wasm_number(row.tail(16).take(5))!=expected: return false
+	let code=row.tail(16).take(5)
+	let a=gr_example(op: 2, index: 0, count: 1, names: b"names")
+	let b=gr_example(op: 3, index: 0, count: 1, names: b"names")
+	let c=gr_example(op: 4, index: 0, count: 1, names: b"names")
+	if gr_example_field(state: a, code:, text:)!=expected: return false
+	if gr_example_field(state: b, code:, text:)!=row.read_u32_le(4): return false
+	if gr_example_reply(state: c, code:, n: 0, original: b"", encoded: b"").code!=expected: return false
 	let status=gr_wasm_case(data: row.tail(21), size: row.read_u64_le(8), text:, names: true)
 	if text or expected==971: return status==GD_NONE
 	return status==expected
 
 fn gr_check_legacy(row: Slice[u8]) -> bool:
 	let hash=gr_wasm_legacy(names: row.read_u64_le(0)!=0, text_code: 0, same: row.read_u64_le(8)!=0, end: row.read_u64_le(16), hash: row.read_u64_le(24), error: as_u32(row.read_u64_le(32)))
-	return hash==row.read_u64_le(40)
+	var q=gr_example(op: 5, index: 0, count: 0, names: b"names")
+	for i in 1..<7:
+		if q.request!=i: return false
+		var n=row.read_u64_le(16)
+		if i==6: n=row.read_u64_le(24)
+		q=gr_example_reply(state: q, code: b"", n:, original: b"x", encoded: b"x")
+	if q.request!=0 or q.value!=hash or hash!=row.read_u64_le(40): return false
+	let delivery=gr_example(op: 5, index: 0, count: 0, names: b"")
+	let decode=gr_example_reply(state: delivery, code: b"", n: 0, original: b"", encoded: b"")
+	let open=gr_example_reply(state: decode, code: b"E0938", n: 0, original: b"", encoded: b"")
+	let stop=gr_example_reply(state: open, code: b"E0510", n: 0, original: b"", encoded: b"")
+	return open.ok==1 and open.request==4 and stop.code==510 and stop.value==0
 
 fn gr_check_limit(row: Slice[u8]) -> bool:
-	return gr_wasm_limit(code: row.tail(16), end: row.read_u64_le(8))==as_i64(row.read_u64_le(0))
+	let q=gr_example(op: 6, index: 2, count: 0, names: b"")
+	return gr_example_reply(state: q, code: row.tail(16), n: row.read_u64_le(8), original: b"", encoded: b"").value==row.read_u64_le(0)
 
 fn gr_check_start(row: Slice[u8]) -> bool:
-	return gr_wasm_number(row.tail(4))==row.read_u32_le(0)
+	let q=gr_example(op: 7, index: 0, count: 0, names: b"")
+	return gr_example_reply(state: q, code: row.tail(4), n: 0, original: b"", encoded: b"").code==row.read_u32_le(0)
 
 fn gr_check_pause(row: Slice[u8]) -> bool:
 	let n=row.read_u32_le(5)

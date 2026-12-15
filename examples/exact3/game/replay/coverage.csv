@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/replay/examples/replay_wasm.rs,96,example,partial,2,wasm.lsrk,Case and limit results. Rust performs typed and game effects
+game/replay/examples/replay_wasm.rs,96,example,complete,2,types.lsrk wasm.lsrk,K drives all nine exports. Host supplies fixture and Replay effects
 game/replay/src/capsule.rs,339,src,partial,2,capsule.lsrk,Digest and record chain. Interval and range checks. Rust owns records
 game/replay/src/cause.rs,186,src,complete,2,types.lsrk cause.lsrk,K selects rows and arguments and child conversions. Rust transports external enum fields and Display
 game/replay/src/codec.rs,390,src,partial,2,codec.lsrk,Part grammar and envelope. Rust materializes fields and saves

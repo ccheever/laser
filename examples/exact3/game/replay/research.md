@@ -275,3 +275,16 @@ ordered and unsorted walks use the original private changed_frames function.
 Six boundary probes and eleven search traces supplement the integrated tests.
 An initial Rust metadata check reported E0308 for &GrFrames. The generated
 binding takes this small record by value. The corrected build passed.
+
+### Example driver
+
+The example requests the original cases module's effects (including outcome
+and across_limit), capsule reads, text round trips, open, step and hash. Its
+K state selects the next request or terminates on error. An extra executable
+checks the driver against the pinned exports with the same underlying Rust
+replay library to isolate the example. It covered 10 cases, legacy replay,
+three growth paths and the oversized start. This is separate from the K
+wasm batches. The standalone trial initially lacked CARGO_PKG_NAME, required
+by components!, now explicitly set. A base 003 helper made the original
+limit mutation nonunique. Naming the accepted end in K isolated the same
+seeded defect again. Both retries passed.

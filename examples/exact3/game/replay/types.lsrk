@@ -159,3 +159,11 @@ record GrProbe:
 	code: u32
 	value: u64
 	folds: u64
+
+record GrExample:
+	request: u32
+	index: u32
+	names: u32
+	code: u32
+	value: u64
+	ok: u32
