@@ -20,26 +20,34 @@ def inventory():
                 if row['status'] in ('partial','untouched'):
                     paths[row['rust_path']] = (name, int(row['rust_lines']))
     seams = read('SEAMS.tsv')
-    counts = {s['seam']: [] for s in seams}
+    assert list(seams[0])==['seam','kind','rows waiting','lines waiting','state']
+    owners = {s['seam']:s['module'] for s in read('shared/owners.tsv')}
+    assert len(seams)==len(owners) and {s['seam'] for s in seams}==set(owners)
+    waiting = {}
+    sizes = []
+    for item in seams:
+        assert item['kind'] in ('storage','payload','map','object','callback')
+        assert item['state'] in ('open','published','adopted')
+        refs = item['rows waiting'].split(',') if item['rows waiting'] else []
+        assert refs==sorted(set(refs)) and (refs or item['state']=='adopted')
+        sizes.append(sum(paths[path][1] for path in refs))
+        assert sizes[-1]==int(item['lines waiting']), item['seam']
+        for path in refs:
+            waiting.setdefault(path,set()).add(owners[item['seam']])
+    assert sizes==sorted(sizes,reverse=True)
     seen = set()
     for row in read('shared/waiting.tsv'):
         path = row['rust_path']
         assert path not in seen and paths[path][0] == row['group'], path
         seen.add(path)
-        names = row['seams'].split(',')
-        assert len(names) == len(set(names))
-        for name in names:
-            counts[name].append(paths[path][1])
+        assert row['seams'].split(',') == sorted(waiting[path]), path
+    assert seen==set(waiting)
     external = {'apple/tests/source_contract.rs','apple/src/no_std_rt.rs','apple/tests/ascii_measure.rs',
                 'apple/src/mac_markdown.rs','apple/src/settings/tests.rs'}
     assert set(paths)-seen == external
-    for s in seams:
-        sizes = counts[s['seam']]
-        assert (len(sizes), sum(sizes)) == (int(s['rows_waiting']), int(s['lines_waiting']))
-    assert list(counts) == sorted(counts, key=lambda name: -sum(counts[name]))
-    assert {p.stem for p in (root/'shared').glob('*.lsrk')} == set(counts)
-    assert all(s['state']=='published' for s in seams)
-    return list(counts), len(seen), sum(paths[p][1] for p in seen)
+    names = list(dict.fromkeys(owners[s['seam']] for s in seams))
+    assert {p.stem for p in (root/'shared').glob('*.lsrk')} == set(names)
+    return names, len(seen), sum(paths[p][1] for p in seen)
 
 def prepare(name, mode):
     folder = base/mode/name
@@ -85,7 +93,7 @@ def save_sample(name):
 
 def sample(names):
     for name in names:
-        if name not in [s['seam'] for s in read('SEAMS.tsv')]: raise ValueError(name)
+        if name not in [s['module'] for s in read('shared/owners.tsv')]: raise ValueError(name)
         folder = prepare(name, 'samples')
         dest = folder.parent/(name+'.tsv')
         dest.unlink(missing_ok=True)
