@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apps/harness/build.rs,18,build,untouched,0,,Cargo and Contract link generation
-apps/harness/src/keys.rs,160,src,partial,2,keys.lsrk text.lsrk wire.lsrk,K ordered map and masking and rewrite. K sequences permissions and I/O. Pending integration replay
+apps/harness/src/keys.rs,160,src,complete,2,keys.lsrk text.lsrk wire.lsrk,K sequences key I/O and controls permissions and errors. Rust performs OS requests. No dependent
 apps/harness/src/lib.rs,853,src,partial,2,session.lsrk lib.lsrk blocks.lsrk png.lsrk,K lock requests and session and PNG. Host adapts generated terminal links
 apps/harness/src/main.rs,37,src,untouched,0,,Terminal boot host
 apps/harness/tests/harness.rs,487,test,replayed,2,session.lsrk lib.lsrk keys.lsrk,8 integrated cases. No dependent

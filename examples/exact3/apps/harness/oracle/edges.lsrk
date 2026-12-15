@@ -103,3 +103,12 @@ pub fn test_ha_entry_payloads() -> bool:
 	m[1]=4
 	if not ha_entry(edit b: b.as_mut_slice(),edit w:,m: m.as_slice(),p: 0,s: b"xyz"): return false
 	return w.pos>=10 and b[w.pos-10]==11
+
+pub fn test_ha_fence_at_eof() -> bool:
+	var w=HaWriter(pos: 0,failed: false)
+	var b: FixedArray[u8,64]=fixed_new()
+	// A final fence without a newline must keep the body start in range.
+	if not ha_text(edit b: b.as_mut_slice(),edit w:,s: b"```",reader: false): return false
+	if w.pos!=0: return false
+	if not ha_text(edit b: b.as_mut_slice(),edit w:,s: b"```",reader: true): return false
+	return w.pos>0 and not w.failed
