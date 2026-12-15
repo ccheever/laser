@@ -15,3 +15,7 @@ record DgRange:
 	end: u32
 	line: u64
 	column: u64
+
+record DgReader:
+	i: u32
+	bad: bool
