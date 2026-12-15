@@ -46,7 +46,31 @@ def join(paths):
 production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk","vendor/base/003/text.lsrk","text_edit.lsrk",
     "vendor/layout/api/core/budget.lsrk","lib.lsrk","undo.lsrk","unmount.lsrk","state.lsrk",
     "convert.lsrk","leaf/reservation.lsrk","leaf/select.lsrk","observations.lsrk","flush.lsrk"])
+def unique_names(k):
+    names = re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +([a-zA-Z_]\w*)", k, re.M)
+    duplicates = [name for name,n in collections.Counter(names).items() if n>1]
+    if duplicates:
+        raise ValueError(f"duplicate joined names {duplicates}")
+
+unique_names(production)
 (work/"cl.lsrk").write_text(production)
+# The lane environment can lag the deployed binary. Check Update 2
+# independently and retain both the supplied pin and executable hash.
+probe = work/"undeclared.lsrk"
+probe.write_text("pub fn probe(x: u32) -> u32:\n\treturn missing_call(x)\n")
+out = subprocess.run([laser,"check",probe],capture_output=True,text=True)
+assert out.returncode and "LSR0102" in out.stdout+out.stderr
+commands[rung].append("laser check undeclared.lsrk (expect LSR0102)")
+compiler = dict(environment=env["K_PIN"], sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest())
+if "KPORT" in env:
+    doc=Path(env["KPORT"])/"COMPILER.md"
+    versions=re.findall(r"^Pin: ([0-9a-f]{8,40})", doc.read_text(), re.M)
+    if versions:
+        pin=subprocess.run(["git","rev-parse","--verify",versions[-1]+"^{commit}"],cwd=root,capture_output=True,text=True)
+        if pin.returncode==0:
+            compiler["deployment_note"]=pin.stdout.strip()
+            commands[rung].append("git rev-parse --verify "+versions[-1]+"^{commit}")
+
 rustc = run("rustc","--version").strip()
 proof = {}
 for target in ("native64", "wasm32"):
@@ -117,10 +141,11 @@ for index,line in enumerate(vectors.splitlines()):
     case=f'\npub fn test_cl_{index}() -> bool:\n\tfacets fuel\n\treturn cl_case(b"{literal}")\n'
     suite+=case
     cases[words[0]].append(case)
+unique_names(suite)
 (work/"replay.lsrk").write_text(suite)
 tests=json.loads(run(laser,"test","replay.lsrk","--target=native64","--json"))
 assert tests["ok"] and len(tests["arms"])==3 and tests["passed"]>sum(counts.values())
-run(laser,"build","replay.lsrk","--target=wasm32","--release","--lean","-o","replay.wasm")
+run(laser,"build","replay.lsrk","--target=wasm32","--release","--lean","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","replay.wasm")
 wasm=int(run("node",root/"oracle/wasm.cjs","replay.wasm"))
 assert wasm==tests["passed"]
 mutations={}
@@ -138,7 +163,7 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
     mutations[name]=bad["failed"]
     print(name,bad["failed"],file=sys.stderr)
 del tests["elapsed_ms"]
-result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],rustc=rustc,host=platform.platform(),
+result=dict(rust=env["EXACT3_PIN"],laser=compiler.get("deployment_note",env["K_PIN"]),compiler=compiler,rustc=rustc,host=platform.platform(),
             k_sha256=hashlib.sha256(production.encode()).hexdigest(),
             rungs={"1":dict(commands=commands["1"],lean=proof),
                    "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,tests=tests,
