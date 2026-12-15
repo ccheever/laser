@@ -1,0 +1,14 @@
+matrix	if tag==31: return (size or position)	if tag==31: return size
+matrix	a<CORE_RAMP_COUNT	a<=CORE_RAMP_COUNT
+matrix	(a&0x7fffffff)>=0x7f800000	(a&0x7fffffff)>0x7f800000
+matrix	if tag==22: return a<4	if tag==22: return a<=4
+matrix	if p>=32768: return p<=65535	if p>=32768: return p<65535
+matrix	kind!=3 and (code&65535)!=0	kind!=3
+matrix	a<=0x3f800000	a<0x3f800000
+matrix	p!=51 and tag==30	tag==30
+matrix	return k<=1000	return k<1000
+matrix	if tag==32: return 0xbf800000	if tag==32: return 0
+units	share/10000	share/9999
+units	n=0-n	n=1-n
+units	n>2147483647	n>4294967295
+units	tag!=9 and tag!=2	tag!=9
