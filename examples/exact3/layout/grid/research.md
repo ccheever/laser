@@ -1029,13 +1029,13 @@ separate process launches per arm.
 
 | Workload | Rust ns | K ns | Change | Ranks 4 and 12 | Rust control | RSS Rust / K |
 |---|---:|---:|---:|---:|---:|---:|
-| [Section append](lane_updates/oracle/section-append.csv) | 8672.0 | 9480.3 | +8.34% | −2.27 to +10.12% | −0.97% | 5849088 / 5767168 |
-| [Section resize](lane_updates/oracle/section-resize.csv) | 12798.7 | 15296.7 | +23.25% | +16.41 to +67.18% | −0.16% | 5849088 / 5849088 |
-| [Joined append](lane_updates/oracle/joined-append.csv) | 10370.6 | 14570.2 | +28.91% | +26.39 to +52.95% | −1.20% | 6029312 / 6225920 |
-| [Joined resize](lane_updates/oracle/joined-resize.csv) | 12964.2 | 20477.7 | +33.69% | +31.74 to +60.65% | +2.46% | 6242304 / 6111232 |
-| [Joined ordinary solve](oracle/joined-solve.csv) | 15596.0 | 21135.1 | +37.04% | +31.51 to +41.70% | −3.28% | 3833856 / 3964928 |
-| [Joined one credit](oracle/lane-resume.csv) | 24554.4 | 58327.1 | +138.48% | +137.30 to +145.84% | −0.39% | 4145152 / 4423680 |
-| [Joined full budget](oracle/lane-cold.csv) | 14624.4 | 17579.1 | +20.51% | +19.57 to +22.86% | −1.29% | 4096000 / 4177920 |
+| [Section append](oracle/baselines/pre-patch/lane_updates/oracle/section-append.csv) | 8672.0 | 9480.3 | +8.34% | −2.27 to +10.12% | −0.97% | 5849088 / 5767168 |
+| [Section resize](oracle/baselines/pre-patch/lane_updates/oracle/section-resize.csv) | 12798.7 | 15296.7 | +23.25% | +16.41 to +67.18% | −0.16% | 5849088 / 5849088 |
+| [Joined append](oracle/baselines/pre-patch/lane_updates/oracle/joined-append.csv) | 10370.6 | 14570.2 | +28.91% | +26.39 to +52.95% | −1.20% | 6029312 / 6225920 |
+| [Joined resize](oracle/baselines/pre-patch/lane_updates/oracle/joined-resize.csv) | 12964.2 | 20477.7 | +33.69% | +31.74 to +60.65% | +2.46% | 6242304 / 6111232 |
+| [Joined ordinary solve](oracle/baselines/pre-patch/oracle/joined-solve.csv) | 15596.0 | 21135.1 | +37.04% | +31.51 to +41.70% | −3.28% | 3833856 / 3964928 |
+| [Joined one credit](oracle/baselines/pre-patch/oracle/lane-resume.csv) | 24554.4 | 58327.1 | +138.48% | +137.30 to +145.84% | −0.39% | 4145152 / 4423680 |
+| [Joined full budget](oracle/baselines/pre-patch/oracle/lane-cold.csv) | 14624.4 | 17579.1 | +20.51% | +19.57 to +22.86% | −1.29% | 4096000 / 4177920 |
 
 [inferred] Keep shipping Rust. In particular the section append range
 includes improvements and regressions. The upper rank for the section
@@ -1084,7 +1084,7 @@ production source or published trace.
 ### Eight-group verification
 
 [observed] The 05:01 Pacific merge check found no updates beyond
-aa1a78cb3. The [clean archive check](evidence.json) at d77d595b7
+aa1a78cb3. The [clean archive check](oracle/baselines/pre-patch/evidence.json) at d77d595b7
 built all eight groups on 2f0700f0. The joined archive had 2,550
 Lean approvals and 1,191 residual sites. Both the joined archive
 and the standalone incremental library also built with RUST_TREE
@@ -1094,7 +1094,7 @@ Across eight groups, the optimized build, sanitizer build and Pilot
 each passed 1,220 tests. The checks rejected 334 fixed changes.
 The lead samples covered 54 K files with 211 rejections and five
 documented equivalents. All 65 grid and 192 enabled block tests
-passed. The [separate handoffs](oracle/handoffs.json) matched the
+passed. The [separate handoffs](oracle/baselines/pre-patch/oracle/handoffs.json) matched the
 same integration manifest and the previous ignored-test results.
 The block failure at uncached seed 1 remains open in both arms.
 
