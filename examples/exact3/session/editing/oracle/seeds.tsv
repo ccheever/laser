@@ -33,3 +33,7 @@ while root<n/2:	while root<n/3:
 if lo==0: return 0	if lo==0: return 1
 l==line and c>col	l==line and c>=col
 return as_i64(last)+1	return as_i64(last)
+return ses_staged_size(path:,before:,after:)	return ses_staged_size(path:,before:,after:)+1
+return image	return ses_staged_new()
+b"writer-"	b"reader-"
+b"edit:"	b"emit:"

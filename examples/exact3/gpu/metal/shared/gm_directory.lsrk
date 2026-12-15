@@ -1,0 +1,80 @@
+from "gm_resources.lsrk" import gm_resources_word
+
+// Columns contain full keys and marks (0 empty, 1 erased, 2 occupied).
+// A slot is a loan until the next rebuild. The slot number also indexes
+// the host's parallel array of retained objects. No pointer enters K.
+pub record GmDirectory:
+	live: u32
+	filled: u32
+
+@export_abi
+pub fn gm_directory_clear(edit head: GmDirectory) -> u32:
+	head.live=0
+	head.filled=0
+	return 0
+
+@export_abi
+pub fn gm_directory_empty(head: GmDirectory) -> bool:
+	return head.live==0
+
+// Return zero to keep the loan, or a fresh capacity. Repacking a table
+// with many erased entries must not make it grow on every removal.
+@export_abi
+pub fn gm_directory_capacity(head: GmDirectory, capacity: u32) -> u32:
+	requires head.live<=head.filled and head.filled<=capacity
+	if capacity==0: return 8
+	if head.filled<capacity-capacity/4: return 0
+	if head.live<=capacity/2: return capacity
+	if capacity>0x7fffffff: return 0xffffffff
+	return capacity*2
+
+fn gm_directory_probe(keys: Slice[u64], marks: Slice[u32], key: u64, vacant: bool) -> u32:
+	facets fuel
+	if keys.len==0: return 0
+	let a=gm_resources_word(h: 0,value: as_u32(key>>32))
+	let b=gm_resources_word(h: a,value: as_u32(key&0xffffffff))
+	var i=as_u32(b%as_u64(keys.len))
+	var hole=keys.len
+	for step in 0..<keys.len:
+		if marks[i]==0:
+			if vacant and hole==keys.len: return i
+			return hole
+		if marks[i]==2:
+			if keys[i]==key: return i
+		else if vacant and hole==keys.len: hole=i
+		i+=1
+		if i==keys.len: i=0
+	return hole
+
+@export_abi
+pub fn gm_directory_find(keys: Slice[u64], marks: Slice[u32], key: u64) -> u32:
+	requires keys.len==marks.len
+	facets fuel
+	return gm_directory_probe(keys:,marks:,key:,vacant: false)
+
+// For both operations keys.len denotes absence or lack of space.
+// Only a successful operation changes the counts. Replacement preserves
+// the old slot even when an erased slot occurs earlier in the probe chain.
+@export_abi
+pub fn gm_directory_edit(edit head: GmDirectory, edit keys: Slice[u64], edit marks: Slice[u32], key: u64, erase: bool) -> u32:
+	requires keys.len==marks.len and head.live<=head.filled and head.filled<=keys.len
+	facets fuel
+	let i=gm_directory_probe(keys:,marks:,key:,vacant: not erase)
+	if i==keys.len: return i
+	if erase:
+		head.live=head.live-1
+		marks[i]=1
+	else if marks[i]!=2:
+		if marks[i]==0: head.filled=head.filled+1
+		head.live=head.live+1
+		keys[i]=key
+		marks[i]=2
+	return i
+
+@export_abi
+pub fn gm_directory_next(marks: Slice[u32], start: u32) -> u32:
+	requires start<=marks.len
+	facets fuel
+	for i in start..<marks.len:
+		if marks[i]==2: return i
+	return marks.len

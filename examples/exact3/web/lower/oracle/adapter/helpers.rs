@@ -12,8 +12,12 @@ fn output(mut write: impl FnMut(&mut [u8]) -> i64) -> String {
 }
 
 fn immutable_source(i: usize) -> &'static str {
-    static JS: [std::sync::OnceLock<String>; 18] = [const { std::sync::OnceLock::new() }; 18];
-    JS[i].get_or_init(|| output(|b|lower_abi::web_lower_helper_source(i as u32,b).unwrap()))
+    // Borrow the original K literal for the exact &'static str ABI.
+    // Every request must still execute the K operation and agree bytewise.
+    let value=output(|buf|lower_abi::web_lower_helper_source(i as u32,buf).unwrap());
+    let backing=JS[i];
+    assert_eq!(backing.as_bytes(),value.as_bytes());
+    &backing[..value.len()]
 }
 
 impl Helper {

@@ -134,12 +134,10 @@ def check_owner(group, work, run, verify, digest):
     lean = build['lean_ir']
     info['native'] = dict(approved=lean['approved'], residual=lean['total']-lean['approved'])
     info['wasm32'] = verify(suite,'wasm32')
-    try:
-        run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', work/(group+'.wasm'))
-    except RuntimeError as error:
-        if 'LaserArena' not in str(error) or 'wasm32 clang failed' not in str(error):
-            raise
-        info['wasm32']['blocked'] = '\n'.join(str(error).splitlines()[:5])
+    module = work/(group+'.wasm')
+    run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', module)
+    info['wasm_tests'] = int(run('node', 'oracle/wasm.js', module))
+    assert info['wasm_tests'] == info['tests']
     code, cases = bounded(group, src, tests)
     borrowed = work/('bounded_'+group+'.lsrk')
     borrowed.write_text(code+'\n'+cases)

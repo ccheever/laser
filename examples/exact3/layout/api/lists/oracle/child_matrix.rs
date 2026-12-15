@@ -177,6 +177,20 @@ fn main() {
                 v.push(&b, extra);
                 format!("{} {}", show(&v), v.chunk_ptr_eq(&list, 0))
             });
+            // A reader shares the published directory until the release
+            // has taken its first chunk, so the cursor becomes the sole
+            // owner of a directory that still has links.
+            case!("publish_reader", 0, {
+                let src = fresh();
+                let mut f = Fragment::default();
+                f.children = src.clone();
+                let id = a.insert(f);
+                a.release(id);
+                // The fragment, its space, then the first chunk.
+                let first = a.release_queue().drain(3);
+                drop(src);
+                first.to_string()
+            });
             for (name, arena) in [("publish", &a), ("publish_foreign", &b)] {
                 case!(name, 0, {
                     let mut f = Fragment::default();
@@ -329,7 +343,20 @@ fn main() {
         if !point {
             case!("source_after_edits", 0, show(&list));
         }
-        drop((clone, list));
+        // With every copy gone the source owns its chunks alone again.
+        drop(clone);
+        drain(&a);
+        let mut list = list;
+        if !point {
+            case!("own_write", 0, {
+                for k in 0..n.max(1) {
+                    list[k] = extra.offset;
+                }
+                list.push(&a, extra);
+                snapshot(&list, &list)
+            });
+        }
+        drop(list);
         if !point {
             case!("drain", 0, {
                 // Exact references: release each child until its arena

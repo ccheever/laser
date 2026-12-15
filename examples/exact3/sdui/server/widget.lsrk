@@ -91,12 +91,26 @@ fn ss_expr_value(t: Slice[u64],i: u32,pool: Slice[u8],ctx: Slice[u64],edit b: Sl
 	let _=ss_scalar(t:,i:,edit dst: data.tail_mut(1))
 	return 3
 
+// The failed expression occupies uncommitted arena space. Preserve its
+// four parser words and code before rolling back the directory.
+fn ss_rejected_expr(key,source: u64,at: u32,edit data: Slice[u64]) -> u64:
+	if data.len<7 or at>data.len or data.len-at<5: return 8
+	var cause: FixedArray[u64,5]=fixed_new()
+	for j in 0..<5:
+		cause[j]=data[at+j]
+	data[0]=key
+	data[1]=source
+	for j in 0..<5:
+		data[2+j]=cause[j]
+	return 0xffffffff0000000b
+
 fn ss_expr_value_text(pool: Slice[u8],key: u64,ctx: Slice[u64],interp: bool,edit b: Slice[u8],edit data: Slice[u64]) -> u32:
 	if key==SS_NONE or sw_len(key)>b.len: return 0
 	let n=sw_len(key)
 	let start=b.read_u32_le(0)
 	let p=4+as_u32(key)-start
 	let r=ss_parse_at(edit b: b.tail_mut(p),size: n,names: pool,ctx:,interp:,offset: as_u32(key),edit t: data)
+	if as_u32(r)!=0 and data.len>=5: data[4]=r
 	return as_u32(r>>32)
 
 fn ss_data(op: u32,t: Slice[u64],pool: Slice[u8],edit d: Slice[u64],ctx: Slice[u64],edit b: Slice[u8],edit data: Slice[u64],dash: u64) -> u64:
@@ -153,7 +167,9 @@ fn ss_data(op: u32,t: Slice[u64],pool: Slice[u8],edit d: Slice[u64],ctx: Slice[u
 			if field==2: i=ss_key(t:,pool:,at: 0,name: b"x")
 			if field==3: i=ss_key(t:,pool:,at: 0,name: b"y")
 			let size=ss_expr_value(t:,i:,pool:,ctx:,edit b:,edit data: data.tail_mut(n))
-			if size==0: return 11
+			if size==0:
+				if i!=0 and t[i+1]==2: return ss_rejected_expr(key: t[i-1],source: t[i+2],at: n,edit data:)
+				return 11
 			n+=size
 			if field==1:
 				let at=ss_key(t:,pool:,at: 0,name: b"max")

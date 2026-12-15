@@ -56,6 +56,10 @@
     "oracle/vendor/web/shapes/writer.lsrk": "d11bcbb12d2e984f1b1bcff95be0d91075f24ce9ca43aa87e28c44090203aafc",
     "oracle/vendor/web/timers/wall_time.lsrk": "0b87d5e3a73336784cb1f99438efd062c39d1b417c697a33e83a1c7753aa2f45",
     "oracle/vendor/web/timers/writer.lsrk": "6ca27d666f18d95954fe6bd2397eb4fd2f2dfe160bd1d0d6182ffd227c1bf6d4",
-    "oracle/vendor/web/windows/selection.lsrk": "c85bdba029b3605b1c663e90769197803afabcc3fc45e880dbcca49f94526178"
-  }
+    "oracle/vendor/web/windows/selection.lsrk": "c85bdba029b3605b1c663e90769197803afabcc3fc45e880dbcca49f94526178",
+    "oracle/vendor/web/sanitize/sanitize.lsrk": "047763c87cd8825d69db5e910fb3112e94795e30e17ff93797f091e001694dba",
+    "oracle/vendor/web/shapes/bridge.rs": "0a2d8e35800c528b7073f41bb36ac04506083d7062a44fe62d0c433b5ba88ec5",
+    "oracle/vendor/plan/kernel.rs": "55eb8fcd15657015dd8f7a4cec7ba443bb9c8645cce4903f89aa101f3493d595"
+  },
+  "audit_integration": "b6a8643bd7602b7960bbbec98e671ae44aff42da"
 }

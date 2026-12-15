@@ -1,0 +1,42 @@
+from "shared.lsrk" import LcProperty
+from "properties.lsrk" import lc_prop_find, lc_prop_set, lc_prop_span, lc_prop_value, lc_prop_emit
+
+pub fn test_lc_prop_order() -> bool:
+	facets fuel
+	var rows: Arena[LcProperty]=arena_new(72)
+	if lc_prop_find(edit rows:, kind: 3)!=0: return false
+	for i in 0..<3:
+		if not lc_prop_set(edit rows:, value: lc_prop_value(kind: 9-3*i, tag: 2, a: as_i32(i), b: -1)): return false
+	if lc_prop_set(edit rows:, value: lc_prop_value(kind: 4, tag: 1, a: 12, b: 0)): return false
+	if not lc_prop_set(edit rows:, value: lc_prop_value(kind: 6, tag: 5, a: -4, b: 2)): return false
+	if lc_prop_find(edit rows:, kind: 7)!=2 or lc_prop_find(edit rows:, kind: 10)!=3: return false
+	let a=rows.at(0)
+	let b=rows.at(1)
+	let c=rows.at(2)
+	return rows.len==3 and a.kind==3 and b.kind==6 and b.tag==5 and b.a== -4 and c.kind==9
+
+pub fn test_lc_prop_compound() -> bool:
+	facets fuel
+	var rows: Arena[LcProperty]=arena_new(24)
+	var value=lc_prop_value(kind: 59, tag: 1, a: 5, b: 2)
+	if not lc_prop_span(edit row: value, first: 1, count: 5, limit: 6): return false
+	if lc_prop_span(edit row: value, first: 3, count: 4, limit: 6): return false
+	if not lc_prop_set(edit rows:, value:): return false
+	var src: FixedArray[i32,6]=fixed_new()
+	for i in 0..<6: src[i]=as_i32(i+7)
+	var dst: FixedArray[i32,12]=fixed_new()
+	dst[1]= -22
+	if lc_prop_emit(edit rows:, payload: src.as_slice().take(5), start: 1, edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_prop_emit(edit rows:, payload: src.as_slice(), start: 1, edit dst: dst.as_mut_slice().take_mut(11))!= -1 or dst[1]!= -22: return false
+	if lc_prop_emit(edit rows:, payload: src.as_slice(), start: 1, edit dst: dst.as_mut_slice())!=12: return false
+	return dst[1]==59 and dst[2]==1 and dst[3]==5 and dst[4]==2 and dst[5]==5 and dst[6]==8 and dst[10]==12 and dst[11]== -1
+
+pub fn test_lc_prop_empty() -> bool:
+	facets fuel
+	var rows: Arena[LcProperty]=arena_new(24)
+	var src: FixedArray[i32,1]=fixed_new()
+	var dst: FixedArray[i32,1]=fixed_new()
+	dst[0]=18
+	if lc_prop_emit(edit rows:, payload: src.as_slice(), start: 1, edit dst: dst.as_mut_slice())!= -1 or dst[0]!=18: return false
+	if lc_prop_emit(edit rows:, payload: src.as_slice(), start: 0, edit dst: dst.as_mut_slice())!=1: return false
+	return dst[0]== -1

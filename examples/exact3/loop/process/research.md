@@ -261,3 +261,103 @@ the aggregate exited 1 with `Group checks incomplete: ['process']`.
 The full corrected process run at ede97c054 rejected all 23 bypasses
 and reached the matching Darwin assertion in both builds. The aggregate
 was not rerun after the Drop change.
+
+## Update 6 baseline
+
+[observed] 549c1a092f includes snapshot 007. The unmodified check
+failed the latest-snapshot assertion against 006. Only the TOML reader
+changed. After copying it and updating the pin in an archive of that
+merge, the whole process check at 335a4d45 recorded 399 vectors, 278
+Wasm comparisons, 60 passes per arm, 27 refused edits, 15 million
+matching projections and 23 refused bypasses. Native and Wasm Lean
+each approved 1,767 sites with 1,427 residual. The digest had 142/17
+and the fixture 24/21. Stock and adapter failed the same assertion at
+process_tests.rs:314, both 12/13. The full command exited 1.
+The earlier 96-sample audit sweep used 91ed8193. Keep its archive
+for unchanged implementation files. The numbered TOML reader now
+needs 16 words per row. The initial estimate of 13 still allowed
+growth on -86. The adapter now starts at 16. The separate joined probe
+also needs the lead's new base_module staging before group_source.
+
+[observed] In the process pass, new vectors capture complete Rust
+configuration failures and the names from Path::ancestors. All three
+arms first failed on vector 409. For root //, K tried /.cargo/config
+and Rust tried //.cargo/config. K now pushes the original root last
+and skips interior current-directory components in its parent walk.
+All 65 tests passed after the fix. The first generated comparisons
+for the formatter, rustup arguments and blocking environment each
+matched a million cases. The 66th test covers Cargo home and wait4.
+At 549c1a092f, staging the merged base and disambiguating two unit
+filenames fixed the standalone joined probe. See NOTES.md.
+
+[observed] Holder error vectors first failed on rows 420 and 431
+on all three arms. Typed scanning rejected an ignored surrogate and
+formatted a scalar without the expected struct name. After fixing
+these, 128 ignored arrays followed by truX gave recursion limit at
+132 instead of expected ident at 137. The rescan now tracks container
+kinds in the K byte stack, exposing one frame at a time to base_pull.
+The 71-test replay passed. The pinned Rust Debug implementation
+generates a transition table over every non-ASCII scalar for the
+unexpected string message. The full check regenerates it and requires
+byte equality. The host now retains a single OS error rather than an
+error vector. Cleanup replies never replace the primary cause.
+
+## Update 6 ownership and verification
+
+[observed] The process driver now supplies opaque registration tokens,
+the atomic flag, wait4 fields, file contents and environment bytes. K
+orders registration and cleanup, selects the toolchain file, constructs
+rustup arguments, publishes environment assignments and removals and
+sums CPU time. The shared LoInterrupts row uses generation zero for
+a pending token. A second request before success names the same slot.
+After rollback it must return zero. The lease driver now passes the
+temporary directory span from K to tempfile and preserves the single
+pending read through growth. See coverage.csv for outstanding host work.
+
+[observed] The five edited implementations had 35 immediate refusals
+in 40 samples. Additional tests caught four more changes. At exactly
+224 bytes the lease growth condition is unchanged by replacing < with
+<= because the remaining condition is true for every reachable input.
+See [the current sweep](oracle/update6/README.md). A separate replay
+with the stricter registration assertions passed all 72 tests per arm.
+
+[observed] The local joined probe passed on a5d38333dd. Both joined
+builds reported 3,655 approved and 3,253 residual sites. The ABI probe
+covered 89 records and 503 fields, with three group round trips on
+native O3, sanitizers, Pilot and Wasm. Wasm also compared 278 process
+and 17 text results. Five configuration walks passed, including 1,100
+aliases. The aggregate retry using the system linker received SIGTERM
+during units. Running the original combined stage separately failed
+at units.lsrk line 2908 with LSR0102 for base_toml_write. Only the
+local probe renames the two staged fragments. See NOTES.md.
+
+[observed] Seven alternating pairs on this host compared 4.1 million
+names per arm. Every sample counted 1,480,000 matches. Median wall
+time was 14,615,916 ns in Rust and 29,417,125 ns in K. Each reported
+peak RSS of 2,113,536 bytes. This measures the override filter only.
+The byte storage probes exactly reproduced repro/observed.txt.
+
+[observed] The clean checkout of a5d38333dd regenerated 435 Rust
+vectors. It passed 72 tests in each of native O3, native ASan/UBSan
+and Pilot, compared 278 results directly on Wasm and refused all
+27 named faults including the nine audit cases. Native and Wasm
+each reported 2,063 Lean approvals and 1,552 residual checks.
+The digest reported 142 and 17, the fixture 24 and 21. The standalone
+build and replay also ran without a Rust checkout. Recomputing the
+source, vector and debug table hashes after the additional subscription
+assertions gave the same three hashes as the full run.
+
+[observed] All 22 million generated comparisons matched. Nineteen
+process projections had one million apiece. These include ancestor
+names, Cargo home, wait4 microseconds, tool arguments, environment
+edits and the configuration diagnostic for sampled inputs. The three
+lease series are one million parent and holder path checks, one million
+path messages and one million typed JSON results including refusal text.
+23,436 paths lacked a parent. The typed sample accepted 288,552 and
+refused 711,448. The harness detected all 31 skipped calls.
+
+[observed] The process check exited 1. Stock and adapter each passed
+12 of 13 selected tests. The wide ps assertion at process_tests.rs:314
+expected Some(true) and observed Some(false) on Darwin. Both copies
+of the test are unchanged. Cargo metadata reported no dependent.
+The two production rows remain partial at rung 2.

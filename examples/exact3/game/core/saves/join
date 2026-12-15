@@ -10,3 +10,6 @@ plan.lsrk
 migration_types.lsrk
 vendor/game/data/migration.lsrk
 report.lsrk
+capabilities.lsrk
+arrange.lsrk
+description.lsrk

@@ -17,3 +17,7 @@ build.lsrk	26	<	<=	At start==s.len the line is empty: stop-p is 0, so nothing is
 manifest.lsrk	117	false	true	ec_toml_quoted writes the newline prefix only for encodings 2 and 3; literal encoding 1 ignores the flag.
 process.lsrk	92	step==0	false	ec_unquote reads only string tokens that style_parse already published, and style_parse refuses the invalid UTF-8, bad escapes and truncation for which base_unit returns 0.
 manifest.lsrk	116	false	true	ec_toml_quoted writes the newline prefix only for encodings 2 and 3; basic encoding 0 ignores the flag.
+manifest.lsrk	86	>	>=	At equality the assignment stores the value doubles already holds.
+manifest.lsrk	118	false	true	The last key fallback uses basic encoding 0, and ec_toml_quoted writes the newline prefix only for encodings 2 and 3.
+manifest.lsrk	239	<	<=	base_digits writes at least one digit and returns that width or -1, never 0.
+manifest.lsrk	378	e[c]<=4	true	base_toml_get finds no path child under a scalar or array entry: scalars have no children and array elements have no keys. path stays 0 either way.

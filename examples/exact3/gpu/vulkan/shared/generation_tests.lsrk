@@ -1,0 +1,31 @@
+from "generation.lsrk" import GvGenerationState, gv_generation_find, gv_generation_store, gv_generation_next
+
+@export_abi
+pub fn test_gv_generation_table() -> bool:
+	facets fuel
+	var rows: Arena[GvGenerationState]=arena_new(0)
+	var item=GvGenerationState(session: 15, generation: 16, context: 17, surfaces: 18, pending: 19, reason_start: 20, reason_count: 21, lost: 1)
+	if not gv_generation_store(edit rows:, item:): return false
+	let alt0=GvGenerationState(session: 1, generation: 16, context: 17, surfaces: 18, pending: 19, reason_start: 20, reason_count: 21, lost: 1)
+	if not gv_generation_store(edit rows:, item: alt0): return false
+	if gv_generation_find(rows:, session: alt0.session)!=1: return false
+	item.lost=0
+	if not gv_generation_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_generation_find(rows:, session: item.session)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.lost!=0 or other.lost!=1: return false
+	if gv_generation_next(edit row: item)!=1 or item.pending!=19: return false
+	item.lost=1
+	item.generation=4294967295
+	if gv_generation_next(edit row: item)!=2 or item.pending!=19: return false
+	item.generation=4294967294
+	if gv_generation_next(edit row: item)!=0: return false
+	return item.pending==4294967295 and item.generation==4294967294
+
+@export_abi
+pub fn reject_2_generation(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvGenerationState]=arena_new(0)
+	let item=GvGenerationState(session: 15, generation: 16, context: 17, surfaces: 18, pending: 19, reason_start: 20, reason_count: 21, lost: n)
+	return gv_generation_store(edit rows:, item:)

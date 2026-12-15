@@ -77,15 +77,59 @@ def assess(path,name):
     return dict(tried=len(rows),refused=len(rows)-len(equivalents),equivalent=len(equivalents),
                 sites=equivalents)
 
-def seeds(root,run):
+def implementations():
     names=[n for n in Path('order').read_text().splitlines() if not n.startswith('vendor/')]
     names+=['fixture.lsrk','debug.lsrk','location.lsrk']
+    assert set(names)=={p.name for p in Path('.').glob('*.lsrk')}
+    return names
+
+def fingerprint(root,name):
+    # Hash the replay input itself. A change to a shared constant or to a
+    # vector must also invalidate dependent modules. Compiler upgrades alone
+    # retain the measurement and its original pin (COMPILER.md, update 6).
+    import hashlib
+    h=hashlib.sha256()
+    def add(data):
+        h.update(len(data).to_bytes(8,'big'))
+        h.update(data)
+    add(Path(name).read_bytes())
+    add(Path('oracle/wasm.js').read_bytes())
+    add(Path(__file__).read_bytes().split(b'def assess(')[0])
+    with tempfile.TemporaryDirectory(dir=root) as d:
+        work=Path(d)
+        program,_=selection(name,work)
+        add(program.encode())
+        for f in sorted(work.glob('*.lsrk')):
+            # The stage's combined entry is reduced to program above.
+            if f.name!='fixture.lsrk':
+                add(f.name.encode())
+                add(f.read_bytes())
+    return h.hexdigest()
+
+def seeds(root,run,refresh=False):
+    import json,os
+    published=Path('oracle/mutations.json')
+    saved=json.loads(published.read_text()) if published.exists() else {}
     def sample(name):
         path=root/(name+'.tsv')
-        print(run('kmutate',name,'--root','.','--run','./check.sh mutant '+name,
-                  '--seed','1','--out',path,allow_survivors=True),flush=True)
-        return name,path
+        digest=fingerprint(root,name)
+        record=saved.get(name,{})
+        reused=not refresh and record.get('sha256')==digest
+        if reused:
+            print('Rechecking recorded kmutate output',name,record['compiler'],flush=True)
+            path.write_text(record['report'])
+        else:
+            print(run('kmutate',name,'--root','.','--run','./check.sh mutant '+name,
+                      '--seed','1','--out',path,allow_survivors=True),flush=True)
+            record=dict(sha256=digest,compiler=os.environ['K_PIN'],report=path.read_text())
+        return name,record,reused
     # Each job mutates an independent copy. The Cargo phase runs afterwards.
     with ThreadPoolExecutor(max_workers=3) as pool:
-        results=list(pool.map(sample,names))
-    return {name:assess(path,name) for name,path in results}
+        results=list(pool.map(sample,implementations()))
+    summary={}
+    for name,record,reused in results:
+        counts=assess(root/(name+'.tsv'),name)
+        summary[name]=dict(counts,compiler=record['compiler'],sha256=record['sha256'],recorded=reused)
+    records={name:record for name,record,_ in results}
+    (root/'mutations.json').write_text(json.dumps(records,indent=2)+'\n')
+    return summary

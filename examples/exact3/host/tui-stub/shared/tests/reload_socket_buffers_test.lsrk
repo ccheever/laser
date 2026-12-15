@@ -1,0 +1,26 @@
+from "reload_socket_buffers.lsrk" import TuiReloadSocketBuffersRow, tui_reload_socket_buffers_create, tui_reload_socket_buffers_find, tui_reload_socket_buffers_edit
+
+pub fn test_tui_reload_socket_buffers_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiReloadSocketBuffersRow]=arena_new(0)
+	var full: Arena[TuiReloadSocketBuffersRow]=arena_new(1)
+	var item=TuiReloadSocketBuffersRow(owner: 1, token: 1, read: 1, write: 1, head: 1, offset: 1, closed: 1)
+	if tui_reload_socket_buffers_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_reload_socket_buffers_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_reload_socket_buffers_create(edit rows:,item:)!=0: return false
+	if tui_reload_socket_buffers_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_reload_socket_buffers_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_reload_socket_buffers_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.read=2
+	item.owner=2
+	if tui_reload_socket_buffers_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_reload_socket_buffers_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).read!=1: return false
+	if tui_reload_socket_buffers_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_reload_socket_buffers_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).read!=2: return false
+	if tui_reload_socket_buffers_create(edit rows:,item:)!=2: return false
+	return tui_reload_socket_buffers_find(rows:,owner: 1,token: 1)==2 and tui_reload_socket_buffers_find(rows:,owner: 1,token: 2)==1

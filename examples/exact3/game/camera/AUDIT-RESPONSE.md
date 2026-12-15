@@ -1,10 +1,11 @@
 # Response to the audit of f871cbfb (verdict REFUTED)
 
 Audit: `$LANE_ROOT/AUDIT.md`, compiler 2f0700f0, rustc 1.100.1.
-This response: compiler 9d7587d8 (`$K_PIN`), rustc 1.100.1, Linux x86-64.
-Every count below comes from the `evidence.json` committed with it, which
-`./check.sh` regenerates. `@@FINAL@@` marks the commit and run that
-produced them.
+This response: compiler 335a4d45 (`$K_PIN`, update 6; the work began on
+9d7587d8 and updates 5 and 6 landed during it), rustc 1.100.1, Linux
+x86-64. Every count below comes from the committed `evidence.json`, made
+by `./check.sh` in a fresh `git clone` of ac2313d4f0 with no lane variable
+set (exit 0).
 
 ## Findings
 
@@ -93,8 +94,36 @@ Rust tree; all K, including the vendored base files, is committed.
 `check.sh` runs `base/refresh.py vendor/base`, which fails on any edit.
 STALE-BASE.tsv lists nothing for this directory.
 
-**Compiler update 4.** Merged; evidence names 9d7587d8. Lean approvals
-rose with the larger program (see evidence).
+**Compiler updates 4 to 6.** `origin/port/exact3` merged at 335a4d45;
+evidence names 335a4d45. Lean approves 1,317 of 2,082 sites on each
+target (765 residual checks stay).
+
+**Line cap.** `oracle/edges.rs` grew to 1,736 lines, over the
+repository's 1,500. It is split by responsibility into `oracle/edges.rs`
+(original refusal-order and boundary cases, 922 lines),
+`oracle/fixtures.rs` (custom test rigs), `oracle/audit.rs` (F1-F4 and the
+wrapper-transition vectors) and `oracle/boundaries.rs` (sweep
+boundaries). The regenerated vectors are byte-identical, and the clean
+clone check above compiled the split programs against both subjects. No
+other source file exceeds 1,300 lines (the next is `oracle/fuzz.rs`, 585).
+
+## The check as it stands
+
+| Stage | Count |
+|---|---|
+| Lean verify, native64 and wasm32 | 1,317 approved, 765 residual each |
+| K replay on Native -O3, ASan/UBSan and Pilot | 80 tests |
+| Rows replayed (rectangles, rig calls and completions) | 142 + 1,093 |
+| wasm32 rows and texts | 1,235 rows, 325 texts |
+| Digest checkpoints, native and wasm32 | 13, `0x3855fe3868e4e617` |
+| Named faults refused by the K replay | 68 |
+| Panic texts, typed refusals compared | 116, 96 |
+| Camera and session tests through K | 147, 261 |
+| Crate unit tests through K (dynamic) | 33 |
+| Binary traces compared | 139 (23,680,612 bytes) |
+| Generated comparisons | 2 x 1,262,144 geometry, 1,002,604 x 5 texts |
+| Random rig trees, stock against K | 20,000 scenarios, 652,514 lines |
+| Adapter bypass probes refused | 47 |
 
 ## Wrong results found while answering
 
@@ -110,8 +139,34 @@ missed. All of them need a seeded fault.
 
 ## Mutations
 
-`@@MUTATIONS@@`
+Every condition and arithmetic fault kmutate finds in each of the 14
+implementation files, and 40 constants per file (seed 1): 2,603 faults
+(`oracle/sweep.py`; `./check.sh audit` runs the same sweep). The first
+pass, against the check of 4ca976d55, left 261 survivors. Each became a
+vector (Rust-recorded, replayed in K), a private K test of a K-only
+contract, a generator change, or a documented equivalence. Every
+survivor was then rerun through `oracle/mutant.sh` against the final
+check: 2,488 refused or timed out and 115 survive (111 distinct
+changes), each with its reason in `mutation-survivors.tsv`. The per-fault
+results are in `oracle/mutations.tsv`; `oracle/audit.py` accepts them.
+Sixty-eight of the refusals are also named faults in `oracle/faults.py`,
+which the default check runs. Survivors by file: api 6, blend 3, codec 5,
+config 8, director 7, follow 4, frame 12, math 18, message 12, orbit 7,
+refusal 6, rig 14, script 13, shake 0.
+
+Two kinds of survivor are not strictly the same program, and are named
+as such in their reasons: guards in `cam_collect` reachable only with a
+host loan of 8 GiB or more, and the high words of two counters that
+change only after 2^32 reads or steps. One Frame change (line 43) is
+argued equal except for a zero sign that no generated case reaches.
 
 ## Coverage
 
-`@@COVERAGE@@`
+All 26 rows: 9 source files complete at rung 3 (2,782 lines), 15 test
+files replayed at rung 3 (7,442 lines), 2 examples complete at rung 2
+(17 lines). The six rows the audit lowered (lib, math, follow, blend,
+shake, director) are complete again: their findings are fixed and
+covered, and their files have no undocumented survivor. Rust keeps only
+what the adapter must: trait objects and callbacks the caller supplies,
+world queries, the lent storage K sizes, and raising the refusal K
+rendered.

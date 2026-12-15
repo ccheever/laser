@@ -1,0 +1,43 @@
+from "shared.lsrk" import CliBakeFrame
+from "bake_frames.lsrk" import CliBakeBinding, cli_bake_push, cli_binding_set
+from "bake_eval.lsrk" import CliBakeDerive, cli_bake_derive_add
+from "bake_scope.lsrk" import CliBakeQuery, CliBakeReply, cli_bake_dispatch
+
+fn cli_scope_case(tag, index, depth, requested, live, status, value, prefix: u32, pre: bool) -> bool:
+	facets no_gc, fuel
+	var frames: Arena[CliBakeFrame]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var bindings: Arena[CliBakeBinding]=arena_new(0)
+	var slots: Arena[u32]=arena_new(0)
+	var derives: Arena[CliBakeDerive]=arena_new(0)
+	if not slots.push(20): return false
+	if not cli_bake_derive_add(edit derives:,owner: 9,steps: 32): return false
+	var p: FixedArray[u64,6]=fixed_new()
+	p[3]=3
+	p[4]=4
+	p[5]=5
+	if not cli_bake_push(edit frames:,edit cells:,tag: 3,payload: p.as_slice()): return false
+	if not cli_binding_set(edit bindings:,store: 5,key: 0,value: 21): return false
+	if not cli_binding_set(edit bindings:,store: 3,key: 0,value: 22): return false
+	if pre and not cli_binding_set(edit bindings:,store: 4,key: 0,value: 23): return false
+	let q=CliBakeQuery(tag: tag,index: index,pc: 4294967301,depth: requested)
+	let r=cli_bake_dispatch(query: q,frames:,cells:,bindings:,slots:,derives:,live:,depth:)
+	return r.status==status and r.value==value and r.pc==4294967301 and r.live==prefix
+
+pub fn test_cli_bake_dispatch() -> bool:
+	facets no_gc, fuel
+	if not cli_scope_case(tag: 0,index: 0,depth: 64,requested: 64,live: 0,status: 0,value: 20,prefix: 0,pre: false): return false
+	if not cli_scope_case(tag: 0,index: 0,depth: 0,requested: 0,live: 1,status: 0,value: 21,prefix: 1,pre: true): return false
+	if not cli_scope_case(tag: 0,index: 1,depth: 0,requested: 0,live: 1,status: 1,value: 4294967295,prefix: 1,pre: false): return false
+	if not cli_scope_case(tag: 1,index: 0,depth: 63,requested: 64,live: 0,status: 5,value: 32,prefix: 0,pre: false): return false
+	if not cli_scope_case(tag: 1,index: 0,depth: 64,requested: 0,live: 1,status: 7,value: 4294967295,prefix: 1,pre: true): return false
+	if not cli_scope_case(tag: 1,index: 0,depth: 63,requested: 64,live: 1,status: 4,value: 22,prefix: 0,pre: false): return false
+	if not cli_scope_case(tag: 1,index: 1,depth: 63,requested: 0,live: 0,status: 1,value: 4294967295,prefix: 0,pre: false): return false
+	if not cli_scope_case(tag: 1,index: 0,depth: 0,requested: 0,live: 1,status: 0,value: 23,prefix: 1,pre: true): return false
+	if not cli_scope_case(tag: 2,index: 1,depth: 64,requested: 64,live: 0,status: 2,value: 4294967295,prefix: 0,pre: false): return false
+	if not cli_scope_case(tag: 2,index: 0,depth: 64,requested: 64,live: 1,status: 0,value: 23,prefix: 1,pre: true): return false
+	if not cli_scope_case(tag: 2,index: 0,depth: 63,requested: 63,live: 1,status: 4,value: 22,prefix: 0,pre: false): return false
+	if not cli_scope_case(tag: 2,index: 0,depth: 64,requested: 0,live: 1,status: 7,value: 4294967295,prefix: 1,pre: false): return false
+	if not cli_scope_case(tag: 2,index: 0,depth: 0,requested: 64,live: 1,status: 7,value: 4294967295,prefix: 1,pre: false): return false
+	if not cli_scope_case(tag: 3,index: 0,depth: 0,requested: 0,live: 1,status: 1,value: 4294967295,prefix: 1,pre: false): return false
+	return true

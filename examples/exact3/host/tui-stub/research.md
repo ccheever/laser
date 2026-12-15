@@ -339,7 +339,7 @@ linked probe is stronger than replay alone for detecting an unused
 binding. It cannot show that the entire original host was replaced.
 The suite therefore makes no claim to a fully replayed test file.
 
-### Final runtime evidence
+### Runtime evidence on update 4
 
 The 15 original default tests passed in both packages. They reached
 40 of the 51 exports in the joined library. The remaining calls were
@@ -349,3 +349,130 @@ tui_serve_step, tui_surface_mount and tui_wake_fd. These have probe
 coverage only. The union of the recorded probe calls equals the joined
 export list. All 51 early-return controls were rejected. The metadata
 query found zero dependents, so rung 3 remains unclaimed.
+
+## Ownership across groups on compiler update 6
+
+The starting inventory in commit 7ad6953884 had 13 partial sources
+with 11,331 lines. Sort the seams by the sum of unique consumer line
+counts within each seam. One consumer can use several owners. Summing
+across seams would overstate the size. SEAMS.tsv retains the baseline
+to keep the priority order reproducible. Coverage records current work.
+
+### First consumer
+
+Shared text was needed by every partial source. TuiText holds a role,
+start and length. Publishing a new row appends bytes before the row.
+Updating a row appends the replacement before changing the range.
+A failed append can consume arena space until the next reset. An older
+copied descriptor still reads the same bytes. This makes the failure
+and snapshot behavior testable without a native string or pointer.
+
+The policy builder stores host and origin membership in those rows.
+Repeated names remain valid and lookup is linear. K publishes an opaque
+table with the allow flag. The serve adapter provides argument bytes
+and the displayed address. K selects the next operation, interprets
+completions, checks typed views and sequences temporary root release.
+The retained Ibex heap is the implementation of the requested effects.
+The first consumer completes serve_js/helpers.rs, 248 lines. Serving
+an actual connection also needs the listener, VM and transport owners.
+
+The native probe keeps both helper modules in the same binary. One
+uses the original SecurityPolicy and original helpers. One uses the
+joined bindings. The 88 observations agree, including error and
+cleanup paths. A million generated policy inputs include Unicode,
+varying ports, both IP families and absent fields. Eight entry points
+including the receive decoder were individually bypassed and then
+allowed to return before replacing their answers. All 16 controls
+failed. In the wake probe the FD replacement uses an open blocking
+/dev/null on descriptor zero. Both wake answers failed substitution.
+
+### Publishing the other owners
+
+TuiArtifact holds versioned plan and bytecode references. A presence
+mask distinguishes an absent part from a zero-length part. On receive,
+K constructs the row and hands back the initialized range lengths,
+bytes and mask. The Rust decoder still uses serde for WireHeader and
+WireDiag. See build/research.md for the two million linked comparisons,
+the allocation refusal and the copy cost. This step adopts the payload
+interface and leaves ipc.rs partial.
+
+The other 60 modules expose typed rows with a session identifier and
+a token. Newest-first lookup and checked edits are defined on one
+borrowed arena. Seven callback owners convert a stored tag to a private
+sum, select a request by match and use a named predicate for target
+admission. These tests cover identity, transfer of row values, refusal
+and routing. They supply no evidence that a GC, socket, compiler or
+runtime now executes those requests in K. External providers retain
+their own layouts. See NEEDS.md for the unresolved calls.
+
+The root check imports all the owners into the seven-group test graph
+and independently rebuilds each sibling contract. Each publication
+ran ./check.sh seam, retaining results only on exact input and pin
+matches. The complete package run followed the series. ./check.sh
+prefixes replays each successive set of sibling imports. These repeated
+cases are excluded from the distinct suite counts.
+
+### Misses and tooling
+
+The initial combined text project had three files named text.lsrk.
+The compiler emitted `[LSR0102] unknown K function base_compare` and
+`[LSR0102] duplicate constant gr_NONE`. Distinct scratch filenames
+preserve both providers. A separate input array resolved
+`[LSR1003] aliasing conflict on ends`. The first standalone helper
+link reported `rust-lld: error: undefined symbol: laser_tui_policy_has`.
+Explicitly linking the joined archive made the private example
+independent of an unused Rust library reference.
+
+The first text sample gave `34 refused, 0 timed out, 6 SURVIVED`.
+The original additional length guard duplicated the arena's checked
+push, with no executable near-4-GiB test. The owner now handles each
+failed push and checks refusal during a real bounded edit. The repeat
+refused 40 of 40. The first policy sample gave
+`35 refused, 0 timed out, 5 SURVIVED`. Bounded name buffers, full rows
+and an empty authority test resolved four. The extra loop iteration
+at end of input returns the same false result before reading. That
+equivalence remains in shared/mutation-survivors.tsv.
+
+The valid-input tests alone missed 59 weakened edit preconditions.
+The extra probe compares the original contract refusal with the bounds
+failure from the changed code. It requires the named diagnostic and
+both native codes. The original kmutate verdicts remain in the sample
+files. In all, 1,692 of 1,752 changes in new files were refused on the
+first pass of the final samples and another 59 on the boundary probe.
+Only the policy equivalent remains. No timeout counted as a refusal.
+The 760 earlier samples remain on their original pin.
+
+A publication attempt failed with `Unable to create .../.git/index.lock:
+File exists`. Retrying after the other Git command released its lock
+resumed at the first unpublished commit. The tree retained the emitted
+rows. The publication did not modify a frozen record or vendor source.
+
+### Integrated result
+
+The remaining 12 partial sources total 11,083 lines. The 15 default
+tests passed against the original and the adapted implementation.
+They reached 41 of the 57 exports. The union of the seven groups'
+linked probes and the additional helper calls covers all 57. See
+evidence.json for the successful entries and the negative controls.
+The full graph has 78 new tests on each of the three native and
+interpreter arms and on Wasm. All 20 original descriptor imports
+still round-trip.
+
+The update 6 ring rerun kept the existing workload of 200,000 pushes
+per trial. Across nine triples the medians were 5.127 ms Rust,
+5.378 ms repeated Rust and 7.090 ms K. The peak reported by wait4
+was 16,515,072 bytes in all trials. K was slower by 23.06% to
+53.87% in the paired trials. The payload-only experiment in
+build/research.md showed a larger copy cost. Neither measurement
+covers an integrated terminal session. No shipping runtime changed.
+
+### Cumulative publication checks
+
+The 62 successive import graphs in shared/prefixes.json passed 2,300
+case executions per arm counting repetitions. The final set has 70
+cases. Recomputing each graph from the typed siblings, type file and
+combined tests matched every digest and count. The first auxiliary
+audit resolved an old scratch inventory generator as the seams module
+and raised `KeyError: 'helpers'`. Repeating it with Python's safe path
+option and only the repository oracle directory on PYTHONPATH loaded
+the intended checker. The committed check invokes that file directly.

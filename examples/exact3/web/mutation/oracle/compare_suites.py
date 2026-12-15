@@ -27,6 +27,10 @@ def contrast(work):
     if not tree.exists():
         shutil.copytree(os.environ['RUST_TREE'],tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     (tree/'target').mkdir(exist_ok=True)
+    # Check the stock build inputs before switching workspace roots.
+    for name in ('Cargo.toml','build.rs','src/lib.rs','src/mutation.rs','src/mutation_gates.rs','src/mutation_host.rs'):
+        path=tree/'web'/name
+        assert path.read_bytes()==(Path(os.environ['RUST_TREE'])/'web'/name).read_bytes()
     env=dict(os.environ,NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     compared={}
     for group,crate in [('dependent','exact-web-routes-check'),('web','exact-static-web')]:

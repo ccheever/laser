@@ -1,0 +1,7 @@
+// The cross-writer test hands the UTF-8 and UTF-16 views of this cell
+// to ibex_seam::TypedSlab. Ibex has no call site for its native view.
+@export_abi
+pub fn test_ibx_slab_gap() -> bool:
+	facets no_gc, fuel
+	let cell=b"caf\xc3\xa9 \xf0\x9f\x9a\x80"
+	return cell.len==10 and base_validate(cell)==10

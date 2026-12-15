@@ -71,7 +71,7 @@ fn resolve(json:&str,prefix:&str,d:&Design,vocab:&Vocab)->Result<Import,Vec<Diag
     let mut tokens=(0..v.word()).map(|_|all[v.word() as usize].clone()).collect::<Vec<_>>();
     let sources=super::theme_sources(&mut v);
     super::theme_reports(&mut v,&mut unmapped);
-    let moved=super::landing::settle(&mut tokens,&sources,(&[],&[]),d,vocab,&mut unmapped)?;
+    let moved=super::theme_settle(&mut tokens,(sources,&[]),(&[],&[]),d,vocab,&mut unmapped)?;
     let ops=super::reconcile(d,&[],&[],&tokens);
     let offers=super::theme_offers(false,prefix,d,vocab,&[],&tokens);
     let counted=super::theme_count(rows.len(),mapped,0,moved,&unmapped,false)?;

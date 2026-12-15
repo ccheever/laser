@@ -1,0 +1,30 @@
+from "ends.lsrk" import TeEndCursor, te_end_open
+from "paint_state.lsrk" import TePaintTrim, te_paint_trim, te_paint_take, te_paint_cancel
+
+@export_abi
+fn test_te_paint_state() -> bool:
+	var job=te_paint_trim(first: 1, end: 5)
+	var cursor=te_end_open(start: 0, first: 1, fit: 4, end: 5, placed: true, positions: true, soft: true, paragraph: false)
+	if te_paint_take(edit job:, cursor:): return false
+	cursor.phase=3
+	cursor.places=0
+	if te_paint_take(edit job:, cursor:): return false
+	cursor.places=5
+	if te_paint_take(edit job:, cursor:): return false
+	cursor.places=1
+	cursor.fit=6
+	if te_paint_take(edit job:, cursor:): return false
+	cursor.fit=4
+	cursor.first=0
+	if te_paint_take(edit job:, cursor:): return false
+	cursor.first=1
+	cursor.end=6
+	if te_paint_take(edit job:, cursor:): return false
+	cursor.end=5
+	cursor.hyphen=3
+	if not te_paint_take(edit job:, cursor:): return false
+	if job.fit!=4 or job.places!=1 or job.hyphen!=3 or job.phase!=1: return false
+	if te_paint_take(edit job:, cursor:) or te_paint_cancel(edit job:): return false
+	job=te_paint_trim(first: 1, end: 5)
+	if not te_paint_cancel(edit job:) or te_paint_cancel(edit job:): return false
+	return job.phase==2 and not te_paint_take(edit job:, cursor:)

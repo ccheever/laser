@@ -1,0 +1,14 @@
+run 1: turns 3.5/3.8  seek 248.5/218.0  jump 463.5/442.9
+run 2: turns 3.4/3.7  seek 228.3/239.1  jump 442.7/459.0
+run 3: turns 2.4/4.1  seek 187.3/219.4  jump 387.5/439.4
+run 4: turns 3.5/3.8  seek 242.8/244.2  jump 474.2/462.8
+turns: stock median 3.4 ms min 2.1; K median 3.8 min 2.3; K/stock 1.100 95% [1.076, 1.130]
+seek: stock median 232.5 ms min 147.5; K median 237.0 min 149.8; K/stock 1.020 95% [0.944, 1.052]
+jump: stock median 447.6 ms min 289.1; K median 451.0 min 332.5; K/stock 1.008 95% [0.953, 1.043]
+run 1: turns 3.5/3.5  seek 213.4/197.7  jump 432.9/394.2
+run 2: turns 2.3/3.5  seek 187.0/202.1  jump 333.8/388.7
+run 3: turns 3.1/2.3  seek 177.5/161.8  jump 401.3/333.9
+run 4: turns 3.4/3.6  seek 232.9/214.9  jump 457.9/424.9
+turns: stock median 3.4 ms min 2.0; K median 3.4 min 2.2; K/stock 1.020 95% [0.748, 1.087]
+seek: stock median 213.3 ms min 141.2; K median 200.7 min 142.6; K/stock 0.941 95% [0.899, 1.006]
+jump: stock median 432.7 ms min 281.0; K median 394.2 min 280.9; K/stock 0.911 95% [0.834, 0.981]

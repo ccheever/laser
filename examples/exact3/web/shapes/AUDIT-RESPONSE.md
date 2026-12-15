@@ -117,3 +117,15 @@ a progress assertion. The timeout itself earns no refusal. Other new
 tests cover denied and empty links, each incorrect HTTP prefix byte,
 the end of a search, arena capacity and the site budget on either
 side of the largest representable allocation.
+
+## Final integration check
+
+The fresh full run passed all 17 assigned cases. Web recorded
+1,041 passed, 43 failed and 250 ignored. The route dependent recorded
+86 passed, 5 failed and 21 ignored. A stock-only retry reproduced the
+same 48 failing test names, locations and initial diagnostic lines.
+The full linked build reached all eleven operations, with 75 returns
+from op 20. The separate audit completed successfully and
+`python3 -B oracle/gates.py` rejected integration. See
+[the driver output](oracle/failures/driver-335a4d45.txt) and
+[the report](REPORT.md). All coverage remains at rung 2.

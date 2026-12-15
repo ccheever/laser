@@ -777,3 +777,94 @@ and outcomes, including the 12 ignored cases. The alternate tab build
 matched all 13, including its one ignored case. The ordinary root
 check runs the 47-case lead reference selection and each group's own
 captures before recording the joined replacement suite.
+
+## Moving retained membership into K
+
+The original adapters made a BTreeSet from live and changed IDs and
+a second set from the returned live bits. A missed Rust insertion
+could corrupt the next frame even when every EXVD byte compared
+equal on this frame. The main cost was also paid before the K call.
+The new [ordered set](EXPORTS.md) gives K both operations. Registration
+and an engine refusal initialize or clear the retained bank through
+the same K call. Bank size may grow, but previous contents remain
+intact until the next publication. IDs zero and u32::MAX carry their
+ordinary meaning.
+
+The index uses the unchanged base permutation sort. K merges the
+ordered input with old membership, removes duplicates and returns
+both the union and the previous IDs. It then uses a named operation
+to interpret the live bit and commits the ordered selection in a
+second pass. An invalid order, mismatched lengths or a short bank
+leaves the previous header and payload unchanged. Space is one word
+plus capacity for retained keys, one word per candidate in the
+permutation, and at most one word per candidate plus twice the
+old count in the merge draft. This can temporarily exceed the cost
+of a tree when most input keys repeat.
+
+Only the reference capture uses a BTreeSet for these three tails.
+The media adapter forwards IDs from the scene and looks up the
+typed values requested by K. The scene object itself is borrowed
+from its own crate. The video and vector writers and readers own
+their tables, sorting, traversal, refusal and publication in K.
+The href path in transforms.rs still crosses the engine boundary.
+
+The first short-loan tests tried a zero-length FixedArray (LSR0102),
+a mutable tail (LSR0105) and an Arena of u32 (LSR0107). Explicit
+empty slice descriptors in Wasm and native empty slices exercise
+this edge without changing the boundary. Initial mutation results
+led to a nine-key binary search, duplicate and descending first
+pair cases, and a one-word empty bank. A missing publish call
+removed the expected EXVD retirement in the original video test.
+
+The separate shared run matched one million native transitions
+including 25,322 refused short publications, 7,875 resets and 13
+growths. The seven K tests passed on three arms and on Wasm.
+The harness had 203 approved and 82 residual sites per target.
+The sweep rejected 137 of 145 body edits and all 53 ABI edits.
+The [eight equivalent edits](shared/mutation-survivors.tsv)
+affect the valid input domain only through an alternative midpoint,
+tie order, an overwritten initializer or a redundant comparison.
+The remaining edits relax preconditions outside that domain.
+The media check passed 61 capture and 61 adapter tests, 386 fixed
+vectors, 15 three-arm tests, 12 bypasses and 14 directed edits.
+The shared storage change preserves the four million media comparisons.
+
+### Combined verification after node membership
+
+The combined run passed all 14 groups. Each joined target had
+3,574 sites approved and 2,724 residual. All 178 hostless cases
+passed with 12 ignored, plus 12 passed and one ignored under
+the alternate tab policy. The 15 lead and navigation bypasses
+and 193 group bypasses failed their paired Rust tests. The
+group totals were 156 three-arm tests, 6,881 vectors replayed
+through wasm32, 32 million primary native comparisons and 224
+directed changes. The unchanged mechanical reports account
+for 2,022 refused edits out of 2,053. The shared harness adds
+seven tests, one million comparisons and 190 of 198 rejected edits.
+Two of the ten source files in the membership inventory moved to
+complete, video.rs with 165 lines and vectors.rs with 308.
+They remain at rung 2. Totals across the 74 paths are eight
+complete, six replayed, 42 partial and 18 untouched.
+
+## Session frame storage on compiler update 6
+
+The retained delta_buf now consists of a raw loan and an
+[AhFrameStore](EXPORTS.md#frame-bytes) header. The first adapter
+substitution missed the tier2 writer because the pattern excluded
+digits. The installer checks that all nine delegated writers receive
+an independent section. Those temporary buffers introduce an extra
+allocation and copy for nonempty tails. Direct wire writers borrow
+the exact range reserved by K and report how many bytes they filled.
+Flight reads only the length returned by K. The scene and change
+caches still keep delta.rs partial. No row gained a rung.
+
+The isolated adapter passed 52 tests with one ignored and refused
+all 24 bypasses. Five new bypasses cover reset, reservation, direct
+completion, section copy and readback. The storage harness passed
+five tests in all three modes and on wasm32. Lean approved 110 of
+120 sites on each target. One million native transitions agreed
+with Rust including 76,619 excessive completions, 59,154 cancelled
+writes, 52,772 duplicate reservation attempts and seven growths.
+Of 157 edits, 154 were rejected. Changing the growth comparison on
+equality assigns the same value. Two weakened private preconditions
+have no effect after their callers reject headers under three words.

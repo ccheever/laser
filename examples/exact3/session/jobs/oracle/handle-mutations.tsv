@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+jobs/handles.lsrk	27	1	order<0	false	refused	4	if order<0: low=mid+1
+jobs/handles.lsrk	38	1	false	true	refused	4	if size==0 or (size==1 and host[0]==46): return false
+jobs/handles.lsrk	49	1	>	>=	SURVIVED	3	if session.len>dst.len: return -1
+jobs/handles.lsrk	53	1	dst.len-n<8	true	refused	4	if dst.len-n<8: return -1
+jobs/handles.lsrk	71	1	end>as_u64(data.len)	false	refused	4	if end>as_u64(data.len): return -1
+jobs/handles.lsrk	93	1	ordinal>=ses_jobs_count(rows)	false	refused	4	if ordinal>=ses_jobs_count(rows): return 0
+jobs/handles.lsrk	103	1	rows[at+3]==0 and rows[at+2]==as_u64(host.len)	false	refused	4	if rows[at+3]==0 and rows[at+2]==as_u64(host.len):
+jobs/handles.lsrk	128	1	==	!=	refused	4	if id==0: return 0
+jobs/handles.lsrk	133	1	!=	==	refused	4	if waits[1]!=0 or waits[2]!=0: return -3
+jobs/handles.lsrk	155	1	<	<=	SURVIVED	3	if waits.len<3: return 0
+jobs/handles.lsrk	169	1	closed	true	refused	4	if closed: return 5
+jobs/handles.lsrk	196	1	tag==1	true	refused	3	if tag==1:

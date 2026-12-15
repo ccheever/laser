@@ -1,0 +1,73 @@
+pub fn test_web_design_path_order() -> bool:
+	if web_design_path_cmp(a: b"dir/..", b: b"dir")!=1: return false
+	if web_design_path_cmp(a: b"dir/.a", b: b"dir")!=1: return false
+	if web_design_path_cmp(a: b"dir/.", b: b"dir")!=0: return false
+	if web_design_path_cmp(a: b"", b: b"")!=0: return false
+	if web_design_path_cmp(a: b"", b: b".")!=-1: return false
+	if web_design_path_cmp(a: b"/", b: b".")!=-1: return false
+	if web_design_path_cmp(a: b"./", b: b"..")!=-1: return false
+	if web_design_path_cmp(a: b"..", b: b"!")!=-1: return false
+	if web_design_path_cmp(a: b"//./a///b/.", b: b"/a/b/")!=0: return false
+	if web_design_path_cmp(a: b".", b: b"././")!=0: return false
+	if web_design_path_cmp(a: b"./a", b: b"a")!=-1: return false
+	if web_design_path_cmp(a: b"a/../b", b: b"b")!=-1: return false
+	if web_design_path_cmp(a: b"a/b", b: b"a!")!=-1: return false
+	if web_design_path_cmp(a: b"a!", b: b"a/b")!=1: return false
+	if web_design_path_cmp(a: b".a", b: b".b")!=-1: return false
+	if web_design_path_cmp(a: b"../a", b: b"../")!=1: return false
+	if web_design_path_cmp(a: b"\xff", b: b"\x80")!=1: return false
+	return web_design_path_cmp(a: b"a", b: b"/a")==1
+
+pub fn test_web_design_put_import() -> bool:
+	var s: WebDesignImports=WebDesignImports()
+	var d: FixedArray[u8, 20]=fixed_new()
+	var r: FixedArray[u32, 3]=fixed_new()
+	if s.count()!=0: return false
+	if s.find(data: d.as_slice(), entry: b"a", key: b"a/.")!=-2: return false
+	if s.find(data: d.as_slice(), entry: b"a", key: b"b")!=-1: return false
+	if s.put(entry: b"a", key: b"b", value: b"x", checked: true, edit data: d.as_mut_slice())!=-4: return false
+	if s.put(entry: b"a", key: b"a/.", value: b"x", checked: true, edit data: d.as_mut_slice())!=-2: return false
+	if s.put(entry: b"a", key: b"b", value: b"x", checked: false, edit data: d.as_mut_slice().take_mut(2))!=2: return false
+	if s.put(entry: b"a", key: b"d", value: b"zz", checked: false, edit data: d.as_mut_slice())!=5: return false
+	if s.put(entry: b"a", key: b"c", value: b"y", checked: false, edit data: d.as_mut_slice())!=7: return false
+	if s.put(entry: b"a", key: b"/", value: b"", checked: false, edit data: d.as_mut_slice())!=8: return false
+	if not d.as_slice().eq_at(0,b"/bxcydzz"): return false
+	if s.put(entry: b"a", key: b"b/.", value: b"ABC", checked: true, edit data: d.as_mut_slice())!=10: return false
+	if not d.as_slice().eq_at(0,b"/bABCcydzz"): return false
+	if s.put(entry: b"a", key: b"b//", value: b"", checked: true, edit data: d.as_mut_slice())!=7: return false
+	if s.count()!=4 or not d.as_slice().eq_at(0,b"/bcydzz"): return false
+	if s.find(data: d.as_slice(), entry: b"a", key: b"d/.")!=3: return false
+	if s.find(data: d.as_slice(), entry: b"a", key: b"/")!=0: return false
+	if s.find(data: d.as_slice(), entry: b"a", key: b"e")!=-1: return false
+	if s.find(data: d.as_slice(), entry: b"a", key: b"b")!=1: return false
+	if not s.row(slot: 1, edit span: r.as_mut_slice()): return false
+	if r[0]!=1 or r[1]!=2 or r[2]!=2: return false
+	if not s.row(slot: 3, edit span: r.as_mut_slice()): return false
+	return r[0]==4 and r[1]==5 and r[2]==7
+
+pub fn test_web_design_put_refusals() -> bool:
+	var s: WebDesignImports=WebDesignImports()
+	var d: FixedArray[u8, 5]=fixed_new()
+	var r: FixedArray[u32, 3]=fixed_new()
+	if s.put(entry: b"", key: b"bb", value: b"x", checked: false, edit data: d.as_mut_slice())!=3: return false
+	if s.put(entry: b"", key: b"ccc", value: b"", checked: false, edit data: d.as_mut_slice())!=-1: return false
+	if s.put(entry: b"", key: b"a", value: b"xy", checked: false, edit data: d.as_mut_slice())!=-1: return false
+	if s.put(entry: b"", key: b"bb", value: b"abcd", checked: true, edit data: d.as_mut_slice())!=-1: return false
+	if s.put(entry: b"", key: b"bb", value: b"", checked: true, edit data: d.as_mut_slice().take_mut(2))!=-1: return false
+	if s.find(data: d.as_slice().take(2), entry: b"", key: b"bb")!=-3: return false
+	if s.find(data: d.as_slice().take(3), entry: b"", key: b"bb")!=0: return false
+	if s.row(slot: 1, edit span: r.as_mut_slice()): return false
+	if s.row(slot: 0, edit span: r.as_mut_slice().take_mut(2)): return false
+	if s.count()!=1 or not d.as_slice().eq_at(0,b"bbx"): return false
+	if s.put(entry: b"", key: b"aa", value: b"", checked: false, edit data: d.as_mut_slice())!=5: return false
+	return s.count()==2 and d.as_slice().eq_at(0,b"aabbx")
+
+pub fn test_web_design_duplicate_spelling() -> bool:
+	var s: WebDesignImports=WebDesignImports()
+	var d: FixedArray[u8, 6]=fixed_new()
+	if s.put(entry: b"", key: b"a", value: b"x", checked: false, edit data: d.as_mut_slice())!=2: return false
+	if s.put(entry: b"", key: b"a/.", value: b"y", checked: false, edit data: d.as_mut_slice())!=4: return false
+	if not d.as_slice().eq_at(0,b"a/.y"): return false
+	if s.put(entry: b"", key: b"a", value: b"z", checked: true, edit data: d.as_mut_slice())!=4: return false
+	if s.put(entry: b"", key: b"a//////", value: b"", checked: false, edit data: d.as_mut_slice())!=-1: return false
+	return d.as_slice().eq_at(0,b"a/.z") and s.count()==1

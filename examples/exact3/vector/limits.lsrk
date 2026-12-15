@@ -1,0 +1,18 @@
+// Node insertion reserves 65535 as the absent-parent sentinel. The
+// other counts describe finished payloads and may equal 65535.
+@export_abi
+fn vector_lower_limit(kind,count: u32,tag: Slice[u8],edit dst: Slice[u8]) -> u32:
+	requires dst.len>=96 and tag.len<=32
+	facets no_gc, fuel
+	if kind==0:
+		if count<65535: return 0
+		return vector_copy(edit dst:,pos: 0,s: b"svg has more than 65535 nodes")
+	if count<=65535: return 0
+	var pos=0
+	if kind==1: pos=vector_copy(edit dst:,pos: 0,s: b"accessible label is ")
+	else:
+		pos=vector_copy(edit dst:,pos: 0,s: tag)
+		pos=vector_copy(edit dst:,pos:,s: b" has ")
+	pos=vector_decimal(edit dst:,pos:,v: count)
+	if kind==1: return vector_copy(edit dst:,pos:,s: b" bytes (limit 65535)")
+	return vector_copy(edit dst:,pos:,s: b" segments (limit 65535)")

@@ -1,0 +1,29 @@
+from "types.lsrk" import AppleWake
+
+// One external callback bundle. The owner serializes references, including
+// an in-flight broadcast. Flags 1 and 2 indicate notify and release.
+pub fn apple_shared_wake_open(handle: u64, notify, release: bool) -> AppleWake:
+	var flags: u32=0
+	if notify: flags=1
+	if release: flags=flags | 2
+	return AppleWake(handle:, holds: 1, flags:)
+
+pub fn apple_shared_wake_hold(edit wake: AppleWake) -> bool:
+	if wake.holds==0 or wake.holds==4294967295: return false
+	wake.holds+=1
+	return true
+
+pub fn apple_shared_wake_signal(wake: AppleWake) -> u32:
+	if wake.holds==0 or (wake.flags&1)==0: return 0
+	return 700
+
+// Caller saves the handle before dropping. A zero operation means no call.
+pub fn apple_shared_wake_drop(edit wake: AppleWake) -> u32:
+	if wake.holds==0: return 0
+	wake.holds-=1
+	if wake.holds!=0: return 0
+	let flags=wake.flags
+	wake.handle=0
+	wake.flags=0
+	if (flags&2)!=0: return 701
+	return 0

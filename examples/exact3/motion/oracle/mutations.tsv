@@ -275,9 +275,21 @@ engine_animate	exit	return now+end	return now-end
 engine_animate	dark	return playing and not overridden	return playing or not overridden
 engine_animate	appearance	if present: return value	if not present: return value
 engine_animate	settle	if t>now: return motion_result(t)	if t>=now: return motion_result(t)
-engine_timeline	order	keys[n]=node	keys[n]=0
-engine_timeline	growth	tag: 4, index: motion_engine_slots_reserve	tag: 1, index: motion_engine_slots_reserve
-engine_timeline	release	keys[i-1]=keys[i]	keys[i-1]=0
+timeline_rows	order	rows[p]=row.node	rows[p]=0
+timeline_rows	growth	code: 4, index: 1+6*capacity	code: 1, index: 1+6*capacity
+timeline_rows	release	rows[i]=rows[i+6]	rows[i]=0
+timeline_rows	source	rows[p+1]=row.source	rows[p+1]=row.node
+timeline_rows	range	rows[p+4]=f64_to_bits(row.a)	rows[p+4]=f64_to_bits(row.b)
+timeline_rows	axis	if row.axis: rows[p+3]=1	if not row.axis: rows[p+3]=1
+timeline_rows	header	rows[0]>as_u64((rows.len-1)/6)	rows[0]>=as_u64((rows.len-1)/6)
+timeline_rows	miss	rows[1+6*i]==node	rows[1+6*i]!=node
+timeline_rows	retire	rows[i]=0	rows[i]=1
+timeline_rows	replace	timeline_store(i: pos, row:, edit rows:)	timeline_store(i: 0, row:, edit rows:)
+timeline_rows	width	else if n>=8: capacity=2*n	else if n>8: capacity=2*n
+engine_timeline	backing	return timeline_count(rows)	return 0
+engine_timeline	lookup	return timeline_find(node:, rows:)	return 1
+engine_timeline	unused	if i>=timeline_count(rows)	if i>timeline_count(rows)
+engine_timeline	projection	if kind==0: return drag	if kind==1: return drag
 engine_timeline	axis	if horizontal: at=x	if not horizontal: at=x
 engine_timeline	step	if at<a: return motion_result(-1.0)	if at<a: return motion_result(1.0)
 engine_timeline	drag	return kind==0 and source==node	return kind==1 and source==node
