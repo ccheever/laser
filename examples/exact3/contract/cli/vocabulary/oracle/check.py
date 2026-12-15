@@ -1,5 +1,5 @@
 from pathlib import Path
-import replay, stage, command_replay
+import replay, stage, command_replay, integration, csv
 import json, os, platform, random, re, shlex, shutil, subprocess, sys
 
 root = Path.cwd()
@@ -90,9 +90,6 @@ def check():
     src = '\n'.join((root/path).read_text() for path in ['bytes.lsrk','frames.lsrk'])
     (work/'v.lsrk').write_text(src)
     run(1,laser,'build','v.lsrk','--release','--lean','--static-lib','libv.a','--emit-abi','abi')
-    if 'commands' in sys.argv:
-        command_replay.cli(root,work,rust,run,report)
-        return
     cases = frames()
     if bench:
         os.environ['CARGO_PROFILE_RELEASE_LTO']='false'
@@ -125,7 +122,51 @@ def check():
     stage.functions(root,work,rust,run,lit,'capture' in sys.argv)
     command_replay.cli(root,work,rust,run,report)
 
+def mutation_results():
+    rows=[]
+    for name in command_replay.order:
+        path=work/'mutations'/(name+'.tsv')
+        with path.open() as f:
+            items=list(csv.DictReader(f,delimiter='\t'))
+            assert len(items)==1
+            rows+=items
+    for row in rows:row['source']=row['source'][:160]
+    report['kmutate']=rows
+    report['seeded_faults']=sum(r.get('refused',False) and './bypass'!=r['command'] for r in report['rungs']['2'])
+    report['kmutate_command']='python3 oracle/mutate.py (kmutate --max 1 on each K file)'
+    equivalent=list(csv.DictReader((root/'mutation-survivors.tsv').open(),delimiter='\t'))
+    for r in rows:
+        assert r['result']=='refused' or (r['result']=='SURVIVED' and any(all(r[k]==e[k] for k in ['file','line','was','became']) for e in equivalent)),r
+
+def main():
+    global report
+    options=sys.argv[1:]
+    if options and options[0] not in ('differential','bench','mutate','capture','integrate','collect'):
+        sys.exit('use ./check.sh [differential|bench|mutate|integrate]')
+    if options and options[0] in ('integrate','collect','mutate'):
+        old=json.loads((root/'evidence.json').read_text())
+        for key in ('compiler_pin','exact3_pin','rustc_version','host'):assert report[key]==old[key]
+        report=old
+    else:
+        check()
+        if options:return
+    if not options or options==['mutate']:
+        run(2,'python3',root/'oracle/mutate.py')
+        mutation_results()
+        if options:return
+    if options and options[0]=='collect':
+        base=Path(options[1]).resolve()
+        mutation_results()
+    else:
+        base=work/'workspace'
+        base.mkdir(exist_ok=True)
+        integration.setup(base,rust)
+        for phase in ['stock','adapter']:
+            for path in base.glob(phase+'-tail*.log'):path.unlink()
+            integration.run(base,work,rust,phase)
+    if not integration.collect(base,root,report):sys.exit('Rung 3 failed. See evidence.json for both suites.')
+
 try:
-    check()
+    main()
 finally:
-    if not bench: (root/('commands-evidence.json' if 'commands' in sys.argv else 'evidence.json')).write_text(json.dumps(report,indent=2)+'\n')
+    if not bench:(root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

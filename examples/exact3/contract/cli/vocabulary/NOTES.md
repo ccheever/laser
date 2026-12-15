@@ -4,7 +4,10 @@ No shared type change requested. The command consumes NUL-terminated UTF-8
 arguments, one terminator per argument after vocab. Zero bytes means no
 names. Pass separate output and error loans and three u32s in the order
 exit code, stdout bytes, stderr bytes. Retry -1 with those sizes. Consume
-neither stream until success. See oracle/prepare.py and oracle/stage.py
+neither stream until success. To interleave the streams, pass
+4 + 2 * argc words. Word 3 counts pairs. For each pair emit stdout and
+stderr up to the two cumulative ends, then emit any remaining bytes.
+Use the three-word form when only independent streams matter. See oracle/prepare.py and oracle/stage.py
 for the join. Link the generated module independently to avoid duplicate
 lower and syntax symbols in a shared source assembly.
 

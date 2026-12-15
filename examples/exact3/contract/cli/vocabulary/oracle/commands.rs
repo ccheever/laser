@@ -2,21 +2,29 @@
 use std::cell::RefCell;
 use std::process::ExitCode;
 thread_local! {
+    static ORDER: RefCell<String> = RefCell::default();
     static OUT: RefCell<String> = RefCell::default();
     static ERR: RefCell<String> = RefCell::default();
 }
-macro_rules! print { ($($a:tt)*) => { crate::OUT.with(|d| std::fmt::Write::write_fmt(&mut *d.borrow_mut(),format_args!($($a)*)).unwrap()) }; }
-macro_rules! println { () => { crate::OUT.with(|d| d.borrow_mut().push('\n')) }; ($($a:tt)*) => { crate::OUT.with(|d| {
-    let mut target=d.borrow_mut();
-    std::fmt::Write::write_fmt(&mut *target,format_args!($($a)*)).unwrap();
-    target.push('\n');
-}) }; }
-macro_rules! eprint { ($($a:tt)*) => { crate::ERR.with(|d| std::fmt::Write::write_fmt(&mut *d.borrow_mut(),format_args!($($a)*)).unwrap()) }; }
-macro_rules! eprintln { ($($a:tt)*) => { crate::ERR.with(|d| {
-    let mut target=d.borrow_mut();
-    std::fmt::Write::write_fmt(&mut *target,format_args!($($a)*)).unwrap();
-    target.push('\n');
-}) }; }
+fn record(d: &RefCell<String>, args: std::fmt::Arguments, newline: bool) {
+    let mut s = d.borrow_mut();
+    let start = s.len();
+    std::fmt::Write::write_fmt(&mut *s, args).unwrap();
+    if newline {
+        s.push('\n');
+    }
+    if !cfg!(any(bench, generated)) {
+        ORDER.with(|o| o.borrow_mut().push_str(&s[start..]));
+    }
+}
+
+macro_rules! print { ($($a:tt)*) => { crate::OUT.with(|d|crate::record(d,format_args!($($a)*),false)) }; }
+macro_rules! println {
+    () => { print!("\n") };
+    ($($a:tt)*) => { crate::OUT.with(|d|crate::record(d,format_args!($($a)*),true)) };
+}
+macro_rules! eprint { ($($a:tt)*) => { crate::ERR.with(|d|crate::record(d,format_args!($($a)*),false)) }; }
+macro_rules! eprintln { ($($a:tt)*) => { crate::ERR.with(|d|crate::record(d,format_args!($($a)*),true)) }; }
 mod vocab;
 #[cfg(k)]
 #[allow(unused_imports)]
@@ -33,6 +41,11 @@ fn capture(f: fn(&[String]) -> ExitCode, args: &[String]) -> (u8, String, String
     (value, OUT.take(), ERR.take())
 }
 fn main() {
+    #[cfg(generated)]
+    {
+        generated::run();
+        return;
+    }
     #[cfg(bench)]
     {
         measure();
@@ -45,8 +58,9 @@ fn main() {
         let expected = capture(vocab::run, &args);
         #[cfg(k)]
         {
+            let order = ORDER.take();
             let got = capture(port::run, &args);
-            if got != expected {
+            if got != expected || order != ORDER.take() {
                 bad += 1;
                 std::eprintln!("mismatch {args:?} expected {expected:?} got {got:?}");
             }
@@ -91,3 +105,17 @@ fn measure() {
         }
     }
 }
+
+#[cfg(generated)]
+mod generated;
+#[cfg(generated)]
+#[path = "vocab/concepts.rs"]
+mod raw_concepts;
+#[cfg(generated)]
+#[path = "vocab/frames.rs"]
+mod raw_frames;
+#[cfg(generated)]
+mod raw_functions;
+#[cfg(generated)]
+#[path = "vocab/recipes.rs"]
+mod raw_recipes;

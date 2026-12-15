@@ -75,7 +75,10 @@ def cli(root,work,rust,run,report,bench=False):
     rows=list(map(json.loads,vectors.split('\n')[:-1]))
     assert [r[0] for r in rows]==keys+extra
     report.update(commands=len(rows),captured=len(captured),distinct_captured=len(set(map(tuple,captured))),random_and_boundary=len(extra))
-    (work/'vtest.lsrk').write_text(src+'\n'+tests(rows)+'\n'+(oracle/'bounds.lsrk').read_text())
+    projections=sections(root,work,rust,run,False)
+    report['sections']=len(projections.split('pub fn test_cli_section_'))-1
+    generated(root,work,rust,run,report)
+    (work/'vtest.lsrk').write_text(src+'\n'+projections+'\n'+tests(rows)+'\n'+(oracle/'bounds.lsrk').read_text())
     run(2,laser,'test','vtest.lsrk','--pilot-fuel','500000000')
     run(1,laser,'build','tryout.lsrk','--release','--lean','--target=wasm32','--wasm-export','laser_cli_vocab_run','-o','vocab.wasm')
     result=run(2,'node',oracle/'wasm.js','vocab.wasm',oracle/'commands.jsonl.gz')
@@ -89,3 +92,46 @@ def cli(root,work,rust,run,report,bench=False):
         run(2,'./bypass',bypass=True)
     finally:
         shutil.copy(oracle/'adapter/vocab.rs',work/'adapter')
+
+def generated(root,work,rust,run,report):
+    h=work/'h/cli/src'
+    for item in ['generated.rs','commands.rs']:shutil.copy(root/'oracle'/item,h)
+    link=h/'../../reference'
+    if link.is_symlink():link.unlink()
+    link.symlink_to(rust/'contract/reference')
+    s=(rust/'contract/cli/src/functions.rs').read_text()
+    (h/'raw_functions.rs').write_text(s+'\npub fn reference_names(s:&str)->Vec<String>{names(s)}\n')
+    run(2,'rustc','--edition=2021','-Cpanic=abort','-O','h/cli/src/commands.rs','--cfg','k','--cfg','generated','-Aunreachable_code','-L','.','-lstatic=tryout','@commands.args','-o','generated')
+    report['generated']=run(2,'./generated').strip()
+    assert report['generated'].startswith('generated 1000000 per reader')
+
+def sections(root,work,rust,run,capture):
+    h=work/'sections/cli/src'
+    h.mkdir(parents=True,exist_ok=True)
+    for path in ['lib','reference']:
+        p=h/'../../'/path
+        if p.is_symlink():p.unlink()
+        p.symlink_to(rust/'contract'/path)
+    src=rust/'contract/cli/src'
+    shutil.copytree(src/'vocab',h/'vocab',dirs_exist_ok=True)
+    (h/'vocab.rs').write_text((src/'vocab.rs').read_text()+'\npub fn projected()->Vec<String>{card::projected()}\n')
+    with (h/'vocab/card.rs').open('a') as out:out.write('\n'+(root/'oracle/sections.rs').read_text())
+    (h/'sections.rs').write_text('mod vocab; fn main(){println!("{}",serde_json::to_string(&vocab::projected()).unwrap())}\n')
+    run(2,'rustc','--edition=2021','-Cpanic=abort','-O','sections/cli/src/sections.rs','-Adead_code','@commands.args','-o','read_sections')
+    data=run(2,'./read_sections')
+    ref=root/'oracle/sections.json'
+    if capture:ref.write_text(data)
+    assert data==ref.read_text()
+    return section_tests(json.loads(data))
+
+def section_tests(values):
+    cases=[]
+    for i,s in enumerate(values):
+        n=len(s.encode())
+        cases.append(f"""pub fn test_cli_section_{i}() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,{n}]=fixed_new()
+	if cli_vocab_section(kind: {i}, edit dst: dst.as_mut_slice())!={n}: return false
+	return dst.as_slice().eq_at(0,{lit(s)})
+""")
+    return '\n'.join(cases)

@@ -1,0 +1,2 @@
+file	line	was	became	reason
+listing.lsrk	82	false	true	The u32 argument is zero extended to u64. Its sign bit at position 63 cannot be set. base_digits tests only that bit when is_signed changes.

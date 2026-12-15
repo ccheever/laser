@@ -5,7 +5,7 @@ pub fn run(args: &[String]) -> std::process::ExitCode {
         bytes.extend_from_slice(arg.as_bytes());
         bytes.push(0);
     }
-    let (mut out, mut err, mut info) = (vec![0; 16384], vec![0; 1024], [0; 3]);
+    let (mut out, mut err, mut info) = (vec![0; 16384], vec![0; 1024], vec![0; 4 + args.len() * 2]);
     loop {
         let status = crate::vocab_k::ffi::cli_vocab_run(&bytes, &mut out, &mut err, &mut info)
             .expect("vocabulary trap");
@@ -15,11 +15,20 @@ pub fn run(args: &[String]) -> std::process::ExitCode {
             continue;
         }
         assert_eq!(status, i64::from(info[1]));
-        if info[1] != 0 {
-            print!("{}", std::str::from_utf8(&out[..info[1] as usize]).unwrap());
-        }
-        if info[2] != 0 {
-            eprint!("{}", std::str::from_utf8(&err[..info[2] as usize]).unwrap());
+        let (mut start, mut error_start) = (0, 0);
+        let parts = info[4..].chunks_exact(2).take(info[3] as usize);
+        for pair in parts.chain(std::iter::once(&info[1..3])) {
+            let (end, error_end) = (pair[0] as usize, pair[1] as usize);
+            if end > start {
+                print!("{}", std::str::from_utf8(&out[start..end]).unwrap());
+            }
+            if error_end > error_start {
+                eprint!(
+                    "{}",
+                    std::str::from_utf8(&err[error_start..error_end]).unwrap()
+                );
+            }
+            (start, error_start) = (end, error_end);
         }
         return std::process::ExitCode::from(info[0] as u8);
     }

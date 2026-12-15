@@ -37,7 +37,38 @@ pub fn cli_vocab_blocks(answer: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if not cli_v_valid(answer): return -2
 	var w=cli_v_writer()
-	cli_v_blocks(edit dst:, edit w:, answer:, json: false)
+	// Unpinned test sections may use CRLF or Unicode fence padding.
+	var p: u32=0
+	var open=false
+	var saved: u64=0
+	while p<answer.len:
+		let stop=cli_v_end(s: answer, at: p, c: 10)
+		var end=stop
+		if end>p and end<answer.len and answer[end-1]==13: end=end-1
+		var start=end
+		var last=end
+		var i=p
+		while i<end:
+			let scalar=base_scalar(s: answer, at: i)
+			let next=as_u32(scalar>>32)
+			if not base_whitespace(as_u32(scalar&4294967295)):
+				if start==end: start=i
+				last=next
+			i=next
+		let fence=answer.tail(start).take(last-start)
+		if open:
+			if cli_v_eq(a: fence, b: b"```"):
+				cli_v_byte(edit dst:, edit w:, c: 0)
+				open=false
+			else:
+				cli_v_put(edit dst:, edit w:, s: answer.tail(p).take(end-p))
+				cli_v_byte(edit dst:, edit w:, c: 10)
+		else if cli_v_eq(a: fence, b: b"```contract"):
+			open=true
+			saved=w.n
+		if stop==answer.len: break
+		p=stop+1
+	if open: w.n=saved
 	return cli_v_done(w:, cap: dst.len)
 
 @export_abi

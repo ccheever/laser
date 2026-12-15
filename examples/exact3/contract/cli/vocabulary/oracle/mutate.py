@@ -1,5 +1,5 @@
 """Run a bounded sample against actual committed answers in isolated K copies."""
-import os,sys,shutil,shlex,subprocess,json,gzip
+import os,sys,shutil,shlex,subprocess,json,gzip,csv
 from pathlib import Path
 from command_replay import order,tests
 from prepare import prepare
@@ -7,10 +7,11 @@ from replay import replay
 
 def sample(root):
     import command_replay
-    sides=['-h','-x','--json','--all','paddin','sortBy','h1','data-foo','aria-foo','slice','tap','every','after','tabs','length','🔔','now','text','navigate','background','symbol','data-','loading','x-z','symbol','exactMIDI','bad','λ']
+    sides=['-h','-x','--json','--all','paddin','sortBy','h1','data-foo','aria-foo','slice','tap','contextmenu','press','change','input','resize','every','after','tabs','length','🔔','now','text','navigate','background','symbol','data-','loading','-exact-hit-slop','x-z','symbol','exactMIDI','bad','λ']
     with gzip.open(root/'oracle/commands.jsonl.gz','rt') as file:
         rows=[x for x in map(json.loads,file) if not x[0] or (len(x[0])==1 and x[0][0] in sides) or x[0]==['--json','slice','paddin']]
     source=tests(rows)+'\n'+(root/'oracle/bounds.lsrk').read_text()
+    source+='\n'+command_replay.section_tests(json.loads((root/'oracle/sections.json').read_text()))
     for i,line in enumerate((root/'oracle/frames.tsv').read_text().splitlines()):
         kind,key,value=line.split('\t')
         method='command' if kind=='1' else 'note'
@@ -53,8 +54,14 @@ if __name__=='__main__':
     (work/'joined').write_text(prepare(root,work)+'\n'+sample(root))
     cmd='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 '+shlex.quote(str(Path(__file__).resolve()))+' trial'
     failed=[]
+    equivalent=list(csv.DictReader((root/'mutation-survivors.tsv').open(),delimiter='\t'))
     for name in sys.argv[1:] or order:
         print(name,flush=True)
+        (work/(name+'.tsv')).unlink(missing_ok=True)
         result=subprocess.run(['kmutate',name+'.lsrk','--root',src,'--max','1','--out',work/(name+'.tsv'),'--run',cmd],cwd=src)
-        if result.returncode:failed.append(name)
+        trace=work/(name+'.tsv')
+        if not trace.is_file():failed.append(name);continue
+        rows=list(csv.DictReader(trace.open(),delimiter='\t'))
+        if not rows or any(r['result']!='refused' and not (r['result']=='SURVIVED' and any(all(r[k]==e[k] for k in ['file','line','was','became']) for e in equivalent)) for r in rows):failed.append(name)
+        if result.returncode and not any(r['result']=='SURVIVED' for r in rows):failed.append(name)
     if failed:sys.exit(str(failed))

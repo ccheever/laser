@@ -338,6 +338,11 @@ pub fn cli_vocab_run(args: Slice[u8], edit dst: Slice[u8], edit err: Slice[u8], 
 				cli_v_byte(edit dst: err, edit w: ew, c: 10)
 				exit_code=2
 			break
+	// Three words suffice for separate streams. For a shared destination,
+	// the caller may also request a pair of cumulative offsets per name.
+	if info.len>3:
+		info[3]=0
+		if not usage and not json and total>(info.len-4)/2: return -1
 	if not usage and total==0:
 		if json:
 			cli_v_everything(edit dst:, edit w:)
@@ -362,6 +367,12 @@ pub fn cli_vocab_run(args: Slice[u8], edit dst: Slice[u8], edit err: Slice[u8], 
 				cli_v_put(edit dst:, edit w:, s: b"\n")
 			first=false
 			if not cli_v_one(edit dst:, edit w:, edit err:, edit ew:, name:, json:, edit shown:): exit_code=1
+			if not json and info.len>3:
+				if w.n>4294967295 or ew.n>4294967295: return -3
+				let at=4+info[3]*2
+				info[at]=as_u32(w.n)
+				info[at+1]=as_u32(ew.n)
+				info[3]+=1
 		if json and total>1:
 			cli_v_stop(edit dst:, edit w:, c: 93)
 		if json:

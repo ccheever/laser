@@ -85,3 +85,4 @@ fn hows() -> Vec<How> {
 fn card() -> String {
     super::copied(ffi::cli_card)
 }
+const HELP: &str = include_str!("../../../reference/operations.txt");

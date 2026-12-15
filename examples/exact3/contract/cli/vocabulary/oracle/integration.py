@@ -80,7 +80,7 @@ def supplement(base,tree,phase,env):
     retry(rest,'tail')
 
 def results(text):
-    return dict(re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)',text,re.M))
+    return dict(re.findall(r'^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)',text,re.M))
 
 if __name__=='__main__':
     base=Path(sys.argv[1]).resolve()
@@ -88,3 +88,52 @@ if __name__=='__main__':
     rust=Path(os.environ['RUST_TREE']).resolve()
     if sys.argv[2]=='setup':setup(base,rust)
     else:run(base,work,rust,sys.argv[2])
+
+def summary(base,phase,root):
+    def read(suffix):
+        return (base/(phase+'-'+suffix+'.log')).read_text(errors='replace')
+    log=read('full')
+    parts=re.split(r'^ +Running unittests src/lib.rs \(.*exact[-_]agent[-_]mcp',log,maxsplit=1,flags=re.M)
+    assert len(parts)==2
+    def count(s):
+        seen=re.findall(r'^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)',s,re.M)
+        return {k:sum(t==k for _,t in seen) for k in ('ok','FAILED','ignored')}
+    selected=read('selected')
+    names=set(re.findall(r'^(.*): test$',read('list'),re.M))
+    section=log.split('Running tests/it/main.rs (')[1].split('     Running ',1)[0]
+    it=results(section)
+    it.update(results(selected))
+    for path in sorted(base.glob(phase+'-tail*.log')):
+        it.update(results(path.read_text(errors='replace')))
+    unit={k:v for k,v in results(log).items() if k.startswith(('functions::tests::','vocab::card::tests::'))}
+    argv=json.loads((base/(phase+'-inputs.json')).read_text())
+    failures=sorted(n for n,s in it.items() if s=='FAILED')
+    missing=sorted(names-it.keys())
+    failed_other=sorted(k for k,v in results(log).items() if v=='FAILED' and k not in it)
+    cases=results(selected)
+    assigned={k for k in names if k.startswith(('vocab::','docs::'))}
+    assert cases.keys()==assigned,assigned-cases.keys()
+    row=dict(phase=phase,command=shlex.join(command),contract_observed=count(parts[0]),dependent=count(parts[1]),
+        failed_targets=re.findall(r'^    `(-p [^`]+)`',log,re.M),stack_overflow='fatal runtime error: stack overflow' in log,
+        integration_binary=len(names),it_results={k:sum(v==k for v in it.values()) for k in ('ok','FAILED','ignored')},
+        uncompleted=missing,it_failures=failures,other_failures=failed_other,unit=unit,
+        selected_command='it vocab:: docs:: --test-threads=2',selected=count(selected),selected_failures=sorted(n for n,v in cases.items() if v=='FAILED'),
+        supplemental_command='it --test-threads=2 --exact <remaining names, bisected on abort>',supplemental_runs=len(list(base.glob(phase+'-tail*.log'))),
+        captured=len(argv),same_inputs=argv==json.loads((adapter.parent/'captured.json').read_text()))
+    status=base/(phase+'.exit')
+    if status.exists():row['exit']=int(status.read_text())
+    else:row['exit']='nonzero (numeric status not retained)'
+    def clean(text):
+        text=text.replace(str(base),'$SCRATCH')
+        return re.sub(r'/Users/[^/]+/', '$HOME/',text)
+    excerpts=[x for x in log.splitlines() if 'fatal runtime error:' in x or x.startswith('error: test failed')]
+    excerpts += [line[:400] for line in selected.splitlines() if line.startswith(('thread ', 'assertion ', 'assertion failed', 'test result:','---- '))]
+    row['output']=clean('\n'.join(excerpts))
+    return row
+
+def collect(base,root,report):
+    stock,port=[summary(base,x,root) for x in ['stock','adapter']]
+    report['rungs']['3']=[stock,port]
+    def failed(a):return set(a['it_failures']+a['other_failures']+a['uncompleted'])
+    report['integration_delta']=dict(adapter_only=sorted(failed(port)-failed(stock)),stock_only=sorted(failed(stock)-failed(port)))
+    return all(x['exit']==0 and not failed(x) and x['same_inputs'] and x['dependent']['ok'] for x in (stock,port))
