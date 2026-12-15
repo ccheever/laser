@@ -1,0 +1,21 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/examples/lit3d_wasm.rs,35,example,untouched,0,,Interface published
+game/3d/src/faults.rs,263,src,untouched,0,,Interface published
+game/3d/src/producer.rs,679,src,untouched,0,,Interface published
+game/3d/src/producer_config.rs,309,src,untouched,0,,Interface published
+game/3d/src/producer_impl.rs,467,src,untouched,0,,Interface published
+game/3d/tests/device/mod.rs,93,test,untouched,0,,Interface published
+game/3d/tests/example.rs,150,test,untouched,0,,Interface published
+game/3d/tests/glossy.rs,463,test,untouched,0,,Interface published
+game/3d/tests/integral/mod.rs,190,test,untouched,0,,Interface published
+game/3d/tests/light.rs,489,test,untouched,0,,Interface published
+game/3d/tests/lobe.rs,232,test,untouched,0,,Interface published
+game/3d/tests/measure.rs,80,test,untouched,0,,Interface published
+game/3d/tests/overrides.rs,362,test,untouched,0,,Interface published
+game/3d/tests/probe/mod.rs,164,test,untouched,0,,Interface published
+game/3d/tests/probe/target.rs,40,test,untouched,0,,Interface published
+game/3d/tests/scene/mod.rs,323,test,untouched,0,,Interface published
+game/3d/tests/stage/mod.rs,401,test,untouched,0,,Interface published
+game/3d/tests/steady.rs,225,test,untouched,0,,Interface published
+game/3d/tests/suite.rs,150,test,untouched,0,,Interface published
+game/3d/tests/suite/registered.rs,5,test,untouched,0,,Interface published
