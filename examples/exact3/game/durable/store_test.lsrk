@@ -1,0 +1,87 @@
+const GD_OLD: Slice[u8]=b"the previous whole blob"
+const GD_NEW: Slice[u8]=b"a completely different replacement"
+
+pub fn test_gd_refusals_state_the_fix() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let a=gd_display(edit dst: dst.as_mut_slice(), status: GD_UNAVAILABLE, size: 0)
+	if a==0 or not dst.as_slice().eq_at(0,b"E0741: storage is unavailable; fix:"): return false
+	let b=gd_display(edit dst: dst.as_mut_slice(), status: GD_QUOTA, size: 8193)
+	return b>0 and dst.as_slice().eq_at(0,b"E0742: storage quota refused a 8193-byte blob; fix:")
+
+pub fn test_gd_store_codes_do_not_use_scenes_block() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 5]=fixed_new()
+	for i in 1..<5:
+		if gd_code(edit dst: dst.as_mut_slice(), status: i)!=5: return false
+		if not dst.as_slice().eq_at(0,b"E074") or dst.at(4)!=as_u8(47+i): return false
+	return true
+
+fn gd_trial(step, seed: u32, page: bool, expected, image: u32) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8, 96]=fixed_new()
+	var restored: FixedArray[u8, 96]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var s=gd_store()
+	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"save", bytes: GD_OLD)!=0: return false
+	s=gd_stopping(s:, step:)
+	s=gd_seeded(s:, seed:)
+	var status: u32=0
+	if page:
+		status=gd_put_page(edit s:, edit data: data.as_mut_slice(), name: b"save", bytes: GD_NEW)
+	else:
+		status=gd_put(edit s:, edit data: data.as_mut_slice(), name: b"save", bytes: GD_NEW)
+	if status!=expected: return false
+	var r=gd_store()
+	if not gd_reopen(s:, data: data.as_slice(), edit dst: restored.as_mut_slice(), edit result: r): return false
+	let read=gd_get(s: r, data: restored.as_slice(), name: b"save", edit dst: dst.as_mut_slice())
+	if read.status!=0 or not read.found: return false
+	let actual=dst.as_slice()
+	let old=gd_compare(a: actual.take(read.n), b: GD_OLD)==0
+	let fresh=gd_compare(a: actual.take(read.n), b: GD_NEW)==0
+	if image==0: return old
+	if image==1: return fresh
+	if image==2: return old or fresh
+	return not old and not fresh
+
+pub fn test_gd_native_replacement() -> bool:
+	facets no_gc, fuel
+	for step in 2..<6:
+		if not gd_trial(step:, seed: 0, page: false, expected: GD_FAULT, image: 2): return false
+	return gd_trial(step: 0, seed: 0, page: false, expected: 0, image: 1)
+
+pub fn test_gd_page_completion() -> bool:
+	facets no_gc, fuel
+	if not gd_trial(step: 6, seed: 0, page: true, expected: 4, image: 0): return false
+	return gd_trial(step: 0, seed: 0, page: true, expected: 0, image: 1)
+
+pub fn test_gd_done_means_directory_flush() -> bool:
+	facets no_gc, fuel
+	return gd_trial(step: 5, seed: 0, page: false, expected: 4, image: 0)
+
+pub fn test_gd_seeded_in_place() -> bool:
+	facets no_gc, fuel
+	return gd_trial(step: 3, seed: 1, page: false, expected: 4, image: 3)
+
+pub fn test_gd_seeded_done_at_write() -> bool:
+	facets no_gc, fuel
+	return gd_trial(step: 3, seed: 2, page: false, expected: 0, image: 0)
+
+pub fn test_gd_commit_but_error() -> bool:
+	facets no_gc, fuel
+	return gd_trial(step: 5, seed: 3, page: false, expected: 4, image: 1)
+
+pub fn test_gd_listing_drop() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8, 16]=fixed_new()
+	var dst: FixedArray[u8, 16]=fixed_new()
+	var s=gd_store()
+	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"z", bytes: b"z")!=0: return false
+	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"a", bytes: b"a")!=0: return false
+	let rows=gd_names(s:, data: data.as_slice(), edit dst: dst.as_mut_slice())
+	if rows.status!=0 or rows.n!=4 or not dst.as_slice().eq_at(0,b"\x01a\x01z"): return false
+	if gd_put(edit s:, edit data: data.as_mut_slice(), name: b"b", bytes: b"")!=GD_QUOTA: return false
+	if gd_drop(edit s:, edit data: data.as_mut_slice(), name: b"a")!=0: return false
+	let read=gd_get(s:, data: data.as_slice(), name: b"a", edit dst: dst.as_mut_slice())
+	if read.status!=0 or read.found: return false
+	return gd_drop(edit s:, edit data: data.as_mut_slice(), name: b"../a")==GD_NAME

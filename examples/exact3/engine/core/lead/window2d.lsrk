@@ -1,0 +1,8 @@
+// Both construction and a step reject bad ranges before touching the map.
+@export_abi
+pub fn core_window_bounds(total_rows, total_cols, sticky_rows, sticky_cols, r0, r1, c0, c1: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if sticky_rows>total_rows or sticky_cols>total_cols: return CORE_OUT_OF_BOUNDS
+	if r0>r1 or r1>total_rows or c0>c1 or c1>total_cols: return CORE_OUT_OF_BOUNDS
+	return CORE_OK

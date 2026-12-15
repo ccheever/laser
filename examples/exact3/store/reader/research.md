@@ -1,0 +1,1 @@
+Selector slice compares every output byte on 64 seeded partitions, single-byte edits and partition mismatch. The two polynomials must stay distinct. Lean approved 24 of 31 sites. K owns formatting and validation.
