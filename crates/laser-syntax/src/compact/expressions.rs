@@ -81,6 +81,42 @@ fn signature_type(t: &[&str]) -> Result<String> {
     Ok(t.concat())
 }
 
+// @ref LLP 0043.025.006#static-selection — encode the declaration only.
+// The K elaborator accepts this reserved marker only as a direct parameter.
+fn operation_type(t: &[&str]) -> Result<String> {
+    let end = 1 + close(&t[1..])?;
+    let ["->", result] = &t[end + 1..] else {
+        return Err("expected fn(inputs) -> scalar".into());
+    };
+    let scalar = |s: &str| matches!(s, "bool" | "u8" | "u32" | "u64" | "i32" | "i64" | "f32" | "f64");
+    if !scalar(result) {
+        return Err("an operation must return a fixed-width scalar".into());
+    }
+    let mut fields = vec![result.to_string()];
+    let inputs = &t[2..end];
+    if !inputs.is_empty() {
+        for input in parts(inputs, ",") {
+            let (label, ty, edit) = match input {
+                ["edit", key, ":", ty @ ..] if name(key) => (Some(key), ty, true),
+                [key, ":", ty @ ..] if name(key) => (Some(key), ty, false),
+                _ => (None, input, false),
+            };
+            match ty {
+                [s] if !edit && scalar(s) => {}
+                ["Slice", "[", s, "]"] if scalar(s) => {}
+                _ => return Err("use a scalar, Slice[T] or edit name: Slice[T] in fn inputs".into()),
+            }
+            let value = ty.concat();
+            fields.push(match label {
+                None => value,
+                Some(key) if edit => format!("__kEdit[{key},{value}]"),
+                Some(key) => format!("__kIn[{key},{value}]"),
+            });
+        }
+    }
+    Ok(format!("__kFn[{}]", fields.join(",")))
+}
+
 pub(super) struct Parameter<'a> {
     pub name: &'a str,
     pub edit: bool,
@@ -143,7 +179,14 @@ pub(super) fn signature(t: &[&str]) -> Result<String> {
         } else {
             ""
         };
-        let ty = signature_type(p.ty)?;
+        let ty = if p.ty.starts_with(&["fn", "("]) {
+            if p.edit {
+                return Err("pass a function without edit".into());
+            }
+            operation_type(p.ty)?
+        } else {
+            signature_type(p.ty)?
+        };
         params.push(format!("{mode} {}: {mutable}{ty}", p.name));
     }
     Ok(format!(
