@@ -26,7 +26,7 @@ the atomic bit, native errors and I/O buffers. The K state describes one
 transaction, with no unbounded replay log. A failure after rename is
 reported without assuming rollback. The short suffix scratch includes
 25 bytes for the largest partial name. The percent mask uses unchanged
-base 006. File names and payload comparison currently require u32 loans.
+base 006. Path inputs and file payloads can span many u32 loans.
 
 ## Dependency boundary
 
@@ -94,7 +94,7 @@ malformed envelopes through the point where the reference reads the
 simulation. Its random small payloads are not successful simulation
 restores. Valid games and save/relaunch are exercised by the live tests.
 
-The build joins the needed declarations from 284 unchanged K files
+The build joins selected declarations from 297 unchanged K files
 across the dependency and base snapshots. Only game/host and base
 declarations enter this library. The Rust game, mount, session, hosted
 renderer, GPU device and Metal boundaries are still invoked in the
@@ -112,8 +112,7 @@ The first scene overlay also matched a fixture field and Rust refused
 it with E0063, missing field visible. Limiting that edit to the hosted
 world restored the fixture. The dependent audit first expected aw_open.
 Chronobounce builds a RenderedWorld directly. Its test actually calls
-aw_rendered, aw_notify and aw_record. The audit now requires those
-three successful calls. The Rust test bodies, inline test modules and
+aw_rendered, aw_notify and aw_record. The audit now also requires aw_project and aw_viewport. The Rust test bodies, inline test modules and
 dependent sources are compared with the pin before execution.
 
 Calls are logged after successful native status return, once per symbol
@@ -175,10 +174,9 @@ serializing results when the integrated run passed. The assertion
 missed the case of a red stock run and a green overlay. The new runner
 records each result independently and keeps the overall failure.
 
-## Compiler and scope
+## Previous compiler run and scope
 
-The final rebuild uses compiler 9d7587d8. Its input contains the same
-joined program as the previous run. The dependency refresh includes
+The first Update 4 rebuild used compiler 9d7587d8 with the original program. The dependency refresh includes
 new game/core, game/mount and gpu/metal modules, all byte checked.
 The native archive and Wasm are built from the selected declarations
 without generating K from Rust. The runner checks the compiler binary
@@ -201,9 +199,9 @@ unsupported versions. Projection used a separate million paired inputs.
 The 128 bit patterns for round also ran through all three K builds.
 The host round comparison had zero differences and zero maximum ULP.
 
-## Native regression check
+## Earlier native regression check
 
-On the fresh compiler run stock passed 73/74. The mixed Apple build
+On the first Update 4 run stock passed 73/74. The mixed Apple build
 passed 72/74. Both failed M4. Stock passed the anchor case. In the
 integrated run `anchors_update_with_zero_record_commits_and_hidden_view_rests`
 failed in tests/world_host.rs at line 348.
@@ -227,28 +225,25 @@ record calls on the named Apple test thread. 69/74 Apple cases had
 direct named-thread calls, including both failing cases. Calls show
 which branches executed even when a later assertion failed.
 
-## Timing and memory
+## Timing and memory after the host changes
 
-The nine paired [samples](oracle/bench.txt) each performed 1,048,576
-finite event conversions per arm. Every checksum was 8956586666667008.
-The median was 7.841 ms for Rust and 7.817 ms for K. Rust won six pairs.
-Ranges were 3.813 to 15.432 ms and 3.338 to 17.755 ms respectively.
-The arms alternated order on the shared machine. The earlier run with
-the same K also showed reversals. No stable advantage follows.
+The nine [pairs](oracle/bench.txt) checked 1,048,576 finite conversions
+per arm. Every checksum was 8956586666667008. Median time was 5.625 ms
+in Rust and 4.026 ms in K. The ranges were 3.837–10.249 ms in Rust and
+3.292–7.204 ms in K. Order alternated. Both implementations won some
+pairs, and other jobs were running. These results cannot establish a
+reliable performance difference.
 
-Five pairs of separate child processes with the same executable
-reported a median peak resident size of 6,094,848 bytes for both.
-This includes the runtime and loader. Each child checked all nine
-checksums on its selected arm. The timing and memory probes exclude
-the GPU and native game. The integrated performance question remains
-open while correctness and ownership remain incomplete.
+The five pairs of separate child processes reported a median peak of
+6,094,848 bytes for each arm. This includes the runtime and loader.
+The clock probe excludes the GPU, simulation and guest storage.
 
-## Fault survey
+## Earlier fault survey
 
 Seed 17 sampled up to 40 mutations from each implementation file.
 The shared types file has declarations only. Of 433 seeded changes,
 419 were refused and 14 were equivalent on the stated inputs.
-[The survivor ledger](mutation-survivors.tsv) explains all 14. No
+The ledger was subsequently refreshed for the new sample. No
 group had an unresolved change or a harness timeout. In a separate
 control I enumerated the distinct test programs selected by
 `oracle/fault.py` for each original declaration and ran them without
@@ -262,13 +257,11 @@ issue format check and reference validation with 271 LLP documents,
 1,731 references and no unchecked references. These checks assess the
 repository independently of the failing Apple runtime assertions.
 
-## Final isolated retries
+## Earlier isolated retries
 
-The [M4 rerun](oracle/resume.json) passed 0/3 stock and 1/3 integrated.
-The [second anchor series](oracle/anchors.json) passed 20/20 in each
-configuration. These repeats used the binaries from the final default
-test run. The full-suite failures remain in evidence.json and the
-combined command returns nonzero.
+An earlier M4 rerun passed 0/3 stock and 1/3 integrated. The second
+anchor series passed 20/20 in each configuration. The JSON logs in
+oracle are replaced on each full run.
 
 ## Steer audit
 
@@ -276,7 +269,7 @@ A fresh merge brought the compiler sources and additional game/core
 and Metal modules. The joined program passed laser check on 9d7587d8.
 There were no undeclared or duplicate names, signed 64-bit slices,
 exported arenas, large local frames or f32 literal arithmetic chains.
-The one ten-byte implementation array holds decimal digits. The
+The decimal formatting buffers are bounded by the digit counts of the input types. The
 game/host equality routine checks lengths before using a slice needle.
 The dynamic-needle regression changes the middle byte of a local
 array after checking a match and a length mismatch. This distinguishes
@@ -354,7 +347,7 @@ expressions into an application-specific static table and exported
 symbol. A request can dispatch an existing table entry at runtime.
 It cannot create a new symbol or expand an application's Rust macro.
 
-### Hosted fixture and batches
+## Hosted fixture and batches
 
 K selects release order for held keys and pointers, computes step counts and
 identities, decides whether to publish a new anchor and updates fixture
@@ -362,3 +355,38 @@ counters and observations. The driver lends the typed input records and
 calls the registered game. The guest and its component registration are
 still Rust. The overlay passed all 33 library tests and the joined suite
 passed 59 tests on each of three arms.
+
+## Rerun after the source changes
+
+The native comparison generated one million inputs per entry listed
+in evidence.json. It exercised EXAW with 206,020 cases reaching the
+simulation decoder, 26,456 wrong tags, 639,679 damaged envelopes and
+127,845 unsupported versions. It compared whole and split UTF-8 loans,
+origins, percent encoding, names, keys, fixture topics and event times.
+Object and trim checks included controls, nested structures, trailing
+text and lengths 65,534 through 65,537. The object contract only checks
+the outer braces and size. It does not parse JSON. Whitespace was also
+checked on all 1,112,064 Unicode scalars against the pinned Rust runtime.
+
+Cargo identified the locked libm artifact in machine-readable output.
+One million position and extent comparisons passed. NaNs compare by
+class, other rounded values by bits. The platform-to-libm difference
+count and maximum ULP distance were both zero. The 128-case rounding
+test passed separately on all three K builds.
+
+Each generated Rust binding was run both normally and with successful
+early return before the native call. All 119 controls lost their
+required observation. This tests the trace gate. The real integration
+checks named calls and executes original assertions. It recorded 69
+direct Apple test threads and five required operations in the Apple
+case of Chronobounce. It cannot certify unobserved guest operations.
+Every stock and integrated test target ran with the same test bodies.
+The default builds each passed 73/74 and reported the same M4 failure
+at line 259. The earlier anchor failure did not recur in this pair.
+
+A preliminary mutation pass found weak probes at aw_cut with fewer
+than three bytes, aw_panic after the last downcast and the unsigned
+maximum post length. New boundary vectors rejected those changes.
+The 67 distinct focused subsets selected for the unmodified program
+also passed all three arms. A refusal due to a bad focused subset
+would invalidate that mutation result.

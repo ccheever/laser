@@ -1,16 +1,16 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/world/src/clocks.rs,91,src,complete,2,clocks.lsrk types.lsrk,Native shim reads OS clocks and executes fallback
-apple/world/src/ffi.rs,1303,src,partial,1,ffi.lsrk session.lsrk,K handles text windows and lookup and mount and close. Native pointer and callback lifetimes and audio and dispatch
-apple/world/src/host.rs,634,src,complete,1,host.lsrk session.lsrk,K owns pacing and reply and refusal queues and layer operations. Host executes atomic and lock and Metal requests and stores typed payloads.
-apple/world/src/hosted.rs,1053,src,partial,1,hosted.lsrk envelope.lsrk scene.lsrk controls.lsrk fixture.lsrk,K controls batches and fixture state and scene and frame debt and EXAW. Rust typed registration and guest simulation.
+apple/world/src/ffi.rs,1303,src,partial,2,ffi.lsrk session.lsrk,K validates and directs mount and closure and audio retention. Rust owns opaque C lifetimes and retained callbacks.
+apple/world/src/host.rs,634,src,complete,2,host.lsrk session.lsrk,K owns pacing and reply and refusal queues and layer operations. Host executes atomic and lock and Metal requests and stores typed payloads.
+apple/world/src/hosted.rs,1053,src,partial,2,hosted.lsrk envelope.lsrk scene.lsrk controls.lsrk fixture.lsrk,K controls batches and fixture state and scene and frame debt and EXAW. Rust typed registration and guest simulation.
 apple/world/src/hosted_tests.rs,606,test,replayed,0,oracle/overlay.py,18/18 named default threads plus the conditional contact case. Native game state
-apple/world/src/lib.rs,1039,src,partial,1,lib.lsrk session.lsrk controls.lsrk,View and record retry state. Launch and shutdown and admission and pause. K requests save loading and panic downcasts. Rust macro expansion and registered typed thread closures
-apple/world/src/rendered.rs,268,src,complete,1,rendered.lsrk,K controls callback sequence and compares anchors and owns publications. Host lends guest payloads and invokes requested callbacks.
-apple/world/src/store.rs,241,src,complete,1,store.lsrk types.lsrk,K windows and names and effects and release and refusal. Host executes file and atomic calls and holds buffers
+apple/world/src/lib.rs,1039,src,partial,2,lib.lsrk session.lsrk controls.lsrk,View and record retry state. Launch and shutdown and admission and pause. K requests save loading and panic downcasts. Rust macro expansion and registered typed thread closures
+apple/world/src/rendered.rs,268,src,complete,2,rendered.lsrk,K controls callback sequence and compares anchors and owns publications. Host lends guest payloads and invokes requested callbacks.
+apple/world/src/store.rs,241,src,complete,2,store.lsrk types.lsrk,K windows and names and effects and release and refusal. Host executes file and atomic calls and holds buffers
 apple/world/tests/audio_ffi.rs,494,test,replayed,0,oracle/overlay.py,3/3 direct K threads. Native audio callbacks
-apple/world/tests/d33_and_m3_m4.rs,265,test,partial,0,oracle/overlay.py,D33 uses core. M4 failed on stock and overlay. One earlier overlay run passed
+apple/world/tests/d33_and_m3_m4.rs,265,test,partial,0,oracle/overlay.py,D33 benchmarks guests outside Apple world. M4 called K and failed on both stock and overlay.
 apple/world/tests/host_safety.rs,532,test,partial,0,oracle/overlay.py,6/7 direct K threads. Swift-only controller case
 apple/world/tests/metal_hosted.rs,504,test,partial,0,oracle/overlay.py,3/4 direct K threads. Uniform image check uses no Apple world
 apple/world/tests/mobile_soak.rs,292,test,replayed,0,oracle/overlay.py,2/2 direct K threads. Native guest steps and observations
 apple/world/tests/support/mobile_soak.rs,815,test,replayed,0,oracle/overlay.py,Shared native fixtures for mobile_soak
-apple/world/tests/world_host.rs,1364,test,replayed,0,oracle/overlay.py,23/23 direct default threads plus conditional contact. Anchor frame count failed on overlay
+apple/world/tests/world_host.rs,1364,test,replayed,0,oracle/overlay.py,23/23 default cases plus conditional contact. Previous intermittent anchor assertion passed on rerun.
