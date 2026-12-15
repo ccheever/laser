@@ -6,10 +6,10 @@ Rust cases that have no evidence for every input remain uncredited.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 69 | 33,031 |
+| 0 | 65 | 31,826 |
 | 1 | 0 | 0 |
-| 2 | 3 | 1,979 |
-| 3 | 38 | 15,442 |
+| 2 | 2 | 923 |
+| 3 | 43 | 17,703 |
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
 
@@ -202,7 +202,8 @@ batch contents, web initialization and I/O.
 The inventory labels four nested r4_tests files as src. They compile
 only under cfg(test) on the parent explore_tests module. Preserve the
 inventory kind. A replayed status here describes the Rust cases only.
-The reference history generator and oracle remain in Rust.## Store
+The reference history generator and oracle remain in Rust.
+## Store
 
 K decides whether a debt-only probe waits and whether a bulk offer
 must consult run space. It evaluates the log and space thresholds and
