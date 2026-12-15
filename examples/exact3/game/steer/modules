@@ -3,3 +3,4 @@ mix.lsrk vendor/game/math/vector.lsrk
 types.lsrk lib.lsrk
 motion.lsrk behaviours.lsrk
 dispatch.lsrk
+school.lsrk

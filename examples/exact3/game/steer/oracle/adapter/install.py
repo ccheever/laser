@@ -22,3 +22,17 @@ t=body(t,'fn wander_impl','direct(3,from,Vec3::ZERO,Vec3::ZERO,0.,0.,0,lim,r0,r1
 p.write_text(t+Path('oracle/adapter/direct.rs').read_text())
 p=src/'motion.rs'
 p.write_text(body(p.read_text(),'pub(crate) fn motion(','crate::behaviours::direct(5,from,want_dir,Vec3::ZERO,speed,0.,0,lim,0,0)'))
+p=src/'motion.rs'
+t=body(p.read_text(),'pub(crate) fn forward_of(','''let p=match plane{None=>0,Some(Plane::Xy)=>1,Some(Plane::Xz)=>2};
+let mut dst=[0;3];
+assert!(port_ffi::st_forward(&[q.x,q.y,q.z,q.w].map(f32::to_bits),p,&mut dst).unwrap());
+let [x,y,z]=dst.map(f32::from_bits);
+Vec3::new(x,y,z)''')
+p.write_text(t)
+p=src/'school.rs'
+t=body(p.read_text(),'fn steer_one(',Path('oracle/adapter/school.rs').read_text())
+a=t.index('    let k = r\n')
+b=t.index('    scratch.requests.clear()',a)
+t=t[:a]+'''    let k=port_ffi::st_school_k(r.max_neighbours as u64,excludes_self).unwrap().min(usize::MAX as u64) as usize;
+'''+t[b:]
+p.write_text(t)

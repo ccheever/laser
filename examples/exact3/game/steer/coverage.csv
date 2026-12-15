@@ -5,11 +5,11 @@ game/steer/src/behaviours.rs,434,src,partial,3,behaviours.lsrk dispatch.lsrk,See
 game/steer/src/lib.rs,234,src,partial,3,lib.lsrk,Limits validation and tick duration. Rust retains value types and builders
 game/steer/src/motion.rs,347,src,partial,3,motion.lsrk,Turn motion projection and guards. Rust helpers remain for validation and batches
 game/steer/src/refusal.rs,78,src,untouched,0,,Pending
-game/steer/src/school.rs,403,src,untouched,0,,Pending
-game/steer/tests/allocations.rs,187,test,untouched,0,,Pending
-game/steer/tests/common/script.rs,254,test,untouched,0,,Pending
+game/steer/src/school.rs,403,src,partial,3,school.lsrk,"K handles reductions, heading, coincidence and search limit. Rust owns projection storage and spatial requests"
+game/steer/tests/allocations.rs,187,test,replayed,3,school.lsrk,Original warmed school calls cross K
+game/steer/tests/common/script.rs,254,test,replayed,3,dispatch.lsrk school.lsrk,Native pinned digest script reaches K movement each tick
 game/steer/tests/delivery_refusals.rs,217,test,untouched,0,,Pending
 game/steer/tests/edges.rs,795,test,untouched,0,,Pending
 game/steer/tests/laws.rs,1313,test,untouched,0,,Pending
-game/steer/tests/scratch_correctness.rs,483,test,untouched,0,,Pending
+game/steer/tests/scratch_correctness.rs,483,test,replayed,3,school.lsrk,School scratch trials use K reductions in the overlay
 game/steer/tests/steer.rs,1494,test,untouched,0,,Pending

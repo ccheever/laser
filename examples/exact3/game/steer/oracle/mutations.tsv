@@ -5,3 +5,6 @@ dist/f32_to_f64(slow)	0.0
 angle=st_limit(l)	angle=ST_ZERO
 st_roll(r0)*angle	ST_ZERO*angle
 if dist<=r:	if dist<0.0:
+if d<r:	if d<0.0:
+f32_to_f64(ali)/hl	0.0
+f32_to_f64(coh)/cl	0.0

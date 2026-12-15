@@ -18,7 +18,7 @@ fn st_len(v: StWide) -> f64:
 
 fn st_unit(v: StWide,p: u32) -> GMV3:
 	let n=st_len(v)
-	if n<=0.0: return gm_v3_zero()
+	if not (n>0.0 and n<=1.7976931348623157e308): return gm_v3_zero()
 	return st_project(v: GMV3(x: f64_to_f32(v.x/n),y: f64_to_f32(v.y/n),z: f64_to_f32(v.z/n)),p:)
 
 fn st_or(v,fallback: GMV3) -> GMV3:

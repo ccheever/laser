@@ -1,6 +1,7 @@
 use exact_game_steer::*;
 fn main(){
     moves();
+    school::cases();
     std::panic::set_hook(Box::new(|_|{}));
     let inputs=include!(concat!(env!("S"),"/limits.rs"));
     let mut seed=93u32;
@@ -32,6 +33,32 @@ fn moves(){
                 for f in [x,y,z,d.x,d.y,d.z,q.x,q.y,q.z,q.w] {bytes.extend(f.to_le_bytes())}
                 let lit=bytes.iter().map(|x|format!("\\x{x:02x}")).collect::<String>();
                 println!("st_move(op: {op},p: {p},bytes: b\"{lit}\")");
+            }
+        }
+    }
+}
+mod school {
+    use super::*;
+    use exact_game_core::{Entity, Game, Identity, Input, Registration, Sim, Transform, World};
+    use exact_game_math::{Vec3,Pose,Quat};
+    use exact_game_spatial::{self as spatial, Extent, Filter, Grid, Layers};
+    fn pose(translation:Vec3,rotation:Quat)->Pose { Pose{translation,rotation,scale:Vec3::ONE} }
+    include!(concat!(env!("S"),"/filter_school.rs"));
+    pub fn cases(){
+        let mut sim=Sim::new::<FilterSchool>((),1,Identity::default()).unwrap();
+        let all:Vec<(Entity,Pose)>=sim.world().query::<&Transform>().iter().map(|(e,t)|(e,t.0)).collect();
+        let limits=Limits::new(5.,4.,60).in_plane(Plane::Xy);
+        for (b,c) in [(1,2),(2,1)]{
+            for (sep,ali,coh) in [(10.,2.,1.),(1.,0.,0.),(0.,3.,0.),(0.,0.,1.)] {
+                let rule=SchoolRule::new(5.,1,limits).with_separation(1.5,sep).with_weights(sep,ali,coh).with_filter(Filter::layers(1).except(all[b].0));
+                let mut out=[Steer::ZERO];
+                sim.edit(|w|school_each(&spatial::of(w),&[all[0].0],&rule,&mut out));
+                let t=all[c].1.translation;
+                let r=all[c].1.rotation;
+                let (d,q)=(out[0].velocity,out[0].facing);
+                let a=[t.x,t.y,t.z,r.x,r.y,r.z,r.w,sep,ali,coh,d.x,d.y,d.z,q.x,q.y,q.z,q.w];
+                let lit=a.into_iter().flat_map(f32::to_le_bytes).map(|x|format!("\\x{x:02x}")).collect::<String>();
+                println!("st_school_case(bytes: b\"{lit}\")");
             }
         }
     }
