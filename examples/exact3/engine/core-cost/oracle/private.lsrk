@@ -134,6 +134,9 @@ pub fn test_cc_scene() -> bool:
 	let n=cc_renumber(s: b"node: 9 outlet: 4 header: 0 scroll: 33 node: x", edit map: map.as_mut_slice(), edit dst: dst.as_mut_slice())
 	let want=b"node: 2 outlet: 1 header: 0 scroll: 4294967295 node: x"
 	if n!=want.len or not dst.as_slice().eq_at(0, want): return false
+	// End exactly at a mapped digit or at the field prefix with no digits.
+	if cc_renumber(s: b"node: 9", edit map: map.as_mut_slice(), edit dst: dst.as_mut_slice())!=7 or not dst.as_slice().eq_at(0,b"node: 2"): return false
+	if cc_renumber(s: b"header: ", edit map: map.as_mut_slice(), edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"header: "): return false
 	var xy: FixedArray[f32, 6]=fixed_new()
 	var origins: FixedArray[f32, 6]=fixed_new()
 	var pending: FixedArray[u64, 2]=fixed_new()

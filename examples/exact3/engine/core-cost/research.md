@@ -50,11 +50,13 @@ native replay extends to ten thousand. Hash collisions remain possible.
 
 ## Frames, build products and platform
 
-K rebuilds a raw-id lookup from the previous history, walks the new tree
-in preorder, rejects repeated/missing nodes, and only publishes the new
-length on success. A second map indexes the current items. The adapter
-still allocates the backing vectors, reconstructs the ordinal map for
-generic scene projection and formats Debug values. K rewrites embedded
+K keeps a raw-ID table across frames. It rehashes the existing history
+only on geometric growth and visits just the current items on steady
+frames. The 8,192-frame limit probe revisits every ID after inserting
+4,096 of them. The lookup table grows 14 times. A separate K index
+checks traversal before adding ordinals. Side projection and hit checks
+query the retained table directly. Rust allocates its backing vectors
+and formats typed Debug values. K rewrites embedded
 references, mergesorts UTF-8 lines by index, finds differences, selects
 the first worst coordinate and supplies the seven points per axis. K
 accumulates absolute origins from raw child ranges and parent indices.
@@ -165,9 +167,10 @@ check samples up to forty changes in each complete implementation file
 and eight in each remaining module. The mutation runner joins an
 implementation with the transitive callees of its matching tests,
 including generated replays of the committed vectors.
-The bypass control substitutes early returns for generated runtime
-calls in a separate Cargo feature. This must change the observations
-or fail a running example. The build script still needs real products.
+The runtime bypass must change the vector output or fail that example.
+A separate fault must fail the suite and each executable with the
+injected error. The build driver and source rewrites have their own
+negative controls. A malformed build cannot satisfy those checks.
 
 The Linux probes run the peak test's child operations and exercise
 press, reply, tail insert, move and typing for two turns at 10,000.
@@ -175,7 +178,7 @@ A separate copy of the deciding tests exercises the full timed holds.
 The counter-free deciding and product checks in those copies exercise
 their own helper logic. The macOS launch, linker and peak policy and
 the deciding and law readings are unavailable. Test files with such
-gaps remain partial or untouched. There is no dependent manifest for
+gaps remain partial. There is no dependent manifest for
 rung 3. No shipping implementation was changed.
 
 ## Audit procedure
@@ -203,14 +206,13 @@ repro/ and quantified in the lane BLOCKERS.md.
 
 ## Compiler audit
 
-On 2f0700f0 the native and Wasm joins reject duplicate declarations before
+On 9d7587d8 the native and Wasm joins reject duplicate declarations before
 lowering. The compiled library checks calls against the full join. Dynamic
 byte comparisons use bounds derived from the suffix or validated line
 ranges. Replay includes distinct same-length needles and non-ASCII text.
 The mixed f32 test exercises binary32 rounding. There is no Slice[i64]
 in the implementation. The largest joined tests also ran under Node.
-A hyphen in a negative probe stem broke emitted C declarations. The probe
-now uses an underscore. In the adapter, public generic engine handles and
+Update 4 also accepts hyphens in file stems. In the adapter, public generic engine handles and
 borrowed driver futures remain the main source of friction. Requests
 allow closed operations to be selected by K but the host must retain
 their typed objects, perform observer calls, and resolve capability loans.
@@ -232,3 +234,30 @@ ID, keeping the count unchanged. The test now checks the exact two
 occupants across wraparound. Another case exercises a root filling its
 stack and ordinal history exactly. The empty root list with a live item
 must fail before popping the stack.
+
+
+## Independent audit rerun
+
+The full run uses compiler update 4. In a separate comparison the
+pre-update join went from 968 of 1,421 approved sites to 969 on this
+compiler. The current join approves 972 of 1,426. Changing only the two
+debug additions for width and instruction capture to wrapping in a
+scratch copy removed two residual checks and left 972 approvals. The
+checked paths stay in the library because debug overflow must fail.
+The native limit probe exercises their traps and release results.
+
+See AUDIT-RESPONSE.md for the six seeded changes, longer public reading
+slices, Unicode whitespace, release arithmetic and retained map. The
+first maximum insertion test exposed two unbounded mutation runs. A
+short output now bounds iteration even with a faulty per-row stop.
+
+A separate release observer uses the subject match arms from tests/laws.rs
+and the plan reader from tests/product.rs. It compares all three product
+plan files byte for byte and records phase names, publication sizes,
+revision and frame counts, reads and writes, texts and URLs. The
+observer includes the current-engine control leg, window exchange,
+both layout drivers and the dirty-root seed. There is one sample per
+functional cell. Notes run_with requires the hardware counter. On Linux
+each invocation runs in its own child and has to fail with the original
+macOS counter diagnostic. Refusals are counted separately from samples.
+This cannot establish the calibrated or layout growth laws.
