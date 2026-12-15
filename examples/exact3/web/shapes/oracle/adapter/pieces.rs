@@ -18,19 +18,19 @@ fn pieces(source: &str) -> Result<PieceTable, String> {
         }
         let href = reply.strip_prefix('Q').unwrap_or("");
         let link = if reply.starts_with('Q') {
-            let scheme = crate::shapes_bridge::allowed(&piece.href)
-                .then_some(())
-                .and_then(|_| {
-                    url::Url::parse("https://markup.invalid/")
-                        .and_then(|u| u.join(href))
-                        .ok()
-                });
+            let resolved;
+            let scheme = if !crate::shapes_bridge::allowed(&piece.href) {
+                None
+            } else if crate::shapes_bridge::emit(64, &[], &[href]) == "A" {
+                Some("https")
+            } else {
+                resolved = url::Url::parse("https://markup.invalid/")
+                    .and_then(|u| u.join(href))
+                    .ok();
+                resolved.as_ref().map(url::Url::scheme)
+            };
             request[2] = 1 + scheme.is_some() as u32;
-            crate::shapes_bridge::emit(
-                34,
-                &request,
-                &[&piece.href, scheme.as_ref().map_or("", url::Url::scheme)],
-            ) == "A"
+            crate::shapes_bridge::emit(34, &request, &[&piece.href, scheme.unwrap_or("")]) == "A"
         } else {
             false
         };
