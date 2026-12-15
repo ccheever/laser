@@ -26,13 +26,17 @@ if ar:
     (tools / "ar").symlink_to(ar)
 os.environ["PATH"] = f"{tools}:" + os.environ["PATH"]
 laser = os.environ["LASER"]
-pin = os.environ.get("COMPILER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
+compiler = Path(shutil.which(laser)).resolve()
+pin = os.environ.get("COMPILER_PIN") or sp.check_output(
+    ["git", "-C", compiler.parent, "rev-parse", "HEAD"], text=True).strip()
+rustc = sp.check_output(["rustc", "--version"], text=True).strip()
+assert rustc.startswith("rustc 1.100.1 "), rustc
 commands = []
 modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum", "pull", "ignore"]
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "compiler_pin": pin, "compiler_sha256": hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
-    "host": platform.platform(),
+    "rustc": rustc, "host": platform.platform(),
     "entry": "./check.sh", "setup": commands, "modules": {},
     "rust_files": 0, "rung3": "No assigned Rust crate, test files or dependent",
 }

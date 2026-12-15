@@ -381,3 +381,14 @@ claim is made for them. The prior paired compare256 baseline remains
 the lane timing check. Integrated timings, parity and adoption are open.
 No independent review ran under the lane restriction. No language
 change is proposed in this snapshot.
+
+## Snapshot 005 on 378c10b8 and Rust 1.100.1
+
+[observed] The initial 004 rerun stopped at the case table assertion.
+Rust core now reports Unicode 18.0.0. The new tables have 3,078 mapping
+rows, up from 3,037, and 1,195 contextual property runs, up from 1,184.
+All 41 changed mappings were missing from 004. The new data is confined
+to current text.lsrk and snapshot 005. After separating the two Cargo
+vector binaries the full previous suite passed on the new toolchains.
+The Wasm Arena diagnostic now points to line 1377. The runner records
+rustc --version and resolves the compiler checkout from the executable.
