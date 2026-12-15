@@ -212,6 +212,11 @@ if proof['2'].get('column_owner', {}).get('rows') == 92 and all(
     paths, notes = changes['src/staged.rs']
     changes['src/staged.rs'] = (paths + ' column_owner.lsrk',
         notes + ' K retains the saved directory across lookups in the same schema.')
+if proof['2'].get('list_owner', {}).get('lookups') == 75 and all(
+        'list_owner_'+method in proof['3']['adapter_bypasses_refused'] for method in ('new','create','register','slot')):
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' list_owner.lsrk',
+        notes + ' A K arena keeps resource list ids and bases in registration order.')
 if proof['2'].get('epochs', {}).get('failures') == 6 and 'gc_scratch_epoch' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/scratch.rs']
     changes['src/scratch.rs'] = (paths + ' epochs.lsrk', notes + ' K refuses epoch exhaustion and emits the panic text.')

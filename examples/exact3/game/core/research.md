@@ -1806,3 +1806,18 @@ calculation. Four tests passed on three arms. Repeating that edit
 then failed test_gc_loan_limits with a write into an empty output.
 The two [remaining edits](world/mutation-survivors.tsv) affect an
 initializer always overwritten by start and one unused local word.
+
+[observed] On 335a4d45 [GcResourceLists](world/list_owner.lsrk)
+owns an ordered arena of resource list ids and bases. Native lookups
+send just the requested list and index. The first matching entry
+lends one pair to Store's checked addition. The packed control
+continues to exercise the original search across all entries.
+A missing list and an overflow give distinct results.
+
+The original 8,072-byte resource directory trace holds 23 bindings
+and 75 lookups. The new reader selects the 75 lookups. Two three-arm
+tests passed. The driver approved 39/49 sites on each target with
+10 residual and matched the trace in a 3,056-byte Wasm module.
+All 10 targeted and 12 automatic edits failed without timeouts.
+The native adapter passed 38 controls with one ignored and refused
+86 omissions, including four session bindings and the packed lookup.

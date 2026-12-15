@@ -172,6 +172,8 @@ mod {stem} {{
     end = s.index('\n    }', start)
     s = s[:start] + (here / 'difference.rs').read_text().rstrip() + s[end:]
     from writes import write_bridge
+    (out/'packed_resources.rs').write_text(write_bridge(s, packed=True).replace(
+        'use crate::data::{Hasher, Writer};', 'use crate::data::Writer;'))
     s = write_bridge(s)
     p.write_text(s.replace('use crate::data::{Hasher, Writer};', 'use crate::data::Writer;'))
     # Import the immutable schema once. K selects the physical slot

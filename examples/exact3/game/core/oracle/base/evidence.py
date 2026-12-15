@@ -101,6 +101,10 @@ assert digest('break-owner/break_owner.lsrk') == digest(g/'world/break_owner.lsr
 for method in ('new','create','add','find'):
     assert bypasses['column_owner_'+method] == 'staging_keys'
 assert digest('column-owner/column_owner.lsrk') == digest(g/'world/column_owner.lsrk')
+for method in ('new','create','register','slot'):
+    assert bypasses['list_owner_'+method] == 'resource_refusals'
+assert bypasses['gs_listed_slot'] == 'resource_refusals'
+assert Path('list-owner/list_owner.lsrk').read_bytes().endswith((g/'world/list_owner.lsrk').read_bytes())
 for method in ('new','create','take','give'):
     assert bypasses['scratch_owner_'+method] == 'nested_scratch'
 for method in ('start','begin','snapshot'):
@@ -129,6 +133,11 @@ receipt = {
     'compiler_sha256': laser_hash, 'lean_checker_sha256': checker_hash,
     'crate': 'exact-game-core',
     'group': 'base',
+    'resource_lists': {
+        'owner_sha256': digest('list-owner/list_owner.lsrk'),
+        'binding_sha256': digest('list-owner/abi/list_owner.rs'),
+        'archive_sha256': digest('liblists.a'),
+    },
     'scratch_loans': {
         'owner_sha256': digest('scratch-owner/scratch_owner.lsrk'),
         'binding_sha256': digest('scratch-owner/abi/scratch_owner.rs'),

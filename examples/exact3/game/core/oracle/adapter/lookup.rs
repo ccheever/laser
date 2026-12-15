@@ -1,4 +1,4 @@
-        match crate::gc::gs_listed_slot(&self.bases, R::LIST.0, R::INDEX).unwrap() {
+        match selected {
             4294967296 => {
                 let delivery = cfg!(all(target_arch = "wasm32", not(debug_assertions)));
                 let name = if delivery { "" } else { type_name::<R>() };

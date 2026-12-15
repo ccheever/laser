@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 18,387 lines of oracle code include the Rust observers, K replay driver,
+Its 18,530 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -395,12 +395,14 @@ the sealed flag and the first matching operation ordinal with
 the typed slot. The u32 maximum means there is no paged callback.
 Both loans end after construction.
 
-For each resource list, keep the original list id followed by its
-widened base in a single u64 loan for the world's lifetime. The
+[GcResourceLists](list_owner.lsrk) keeps each list id and u32 base
+in a K arena for the world's lifetime. Lookups select the first
+matching registration, even when consecutive lists have the same
+base. The packed control still lends a flat table of u64 pairs. The
 [Store lookup](vendor/game/store/base/listed_slot.lsrk) checks the
 u32 addition. Results 4294967296 and 4294967297 distinguish a missing
 list from overflow or a malformed loan. Rust still supplies the type
-constants, registered names, payload operations and diagnostic text.
+constants, registered names, payload operations and panic delivery.
 
 ## Owning rows in the fork test
 

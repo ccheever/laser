@@ -50,6 +50,7 @@ bindings = {}
 for kind, label, test, expected in [
         ('break','owner','paged_breaks',{'append','take','read'}),
         ('stage','stage_owner','staging_keys',{'admit','finish'}),
+        ('list','list_owner','resource_refusals',{'register','slot'}),
         ('column','column_owner','staging_keys',{'add','find'}),
         ('scratch','scratch_owner','nested_scratch',{'start','begin','take','give','snapshot'})]:
     binding = out/(kind+'-owner')/'abi'/(kind+'_owner.rs')
@@ -193,6 +194,7 @@ assert stage == {'gc_stage_admit','gc_stage_finish'} and stage <= sites
 packed.update(stage)
 assert 'gc_staging_column' in sites
 packed.add('gc_staging_column')
+packed.add('gs_listed_slot')
 scratch = {'gc_scratch_init','gc_scratch_epoch','gc_world_with_scratch','gc_scratch_return'}
 assert scratch <= sites
 packed.update(scratch)
@@ -215,15 +217,21 @@ stage_file = src/'staged.rs'
 stage_code = stage_file.read_text()
 stage_file.write_text((out/'packed_staged.rs').read_text())
 scratch_file.write_text(packed_scratch)
+resource_file = src/'resources.rs'
+resource_code = resource_file.read_text()
+resource_file.write_text((out/'packed_resources.rs').read_text() + '\n'
+                         + (world/'cells/probe.rs').read_text() + '\n'
+                         + (world/'seals/probe.rs').read_text())
 try:
     compile_control('packed')
 finally:
     world_file.write_text(code)
     stage_file.write_text(stage_code)
+    resource_file.write_text(resource_code)
     scratch_file.write_text(scratch_body+'\n'+active_probe)
     for instrumented, binding in bindings.items():
         lib.write_text(lib.read_text().replace(str(instrumented), str(binding)))
-for test in ('break_publication','paged_breaks','staging_keys','scratch_epochs','nested_scratch',
+for test in ('break_publication','paged_breaks','staging_keys','scratch_epochs','nested_scratch','resource_refusals',
              'staged::a_commit_spawns_the_whole_batch_and_a_dropped_staging_nothing'):
     assert not invoke('packed_'+test, '--exact', test, target='packed')
 sites.update(owner_sites)
@@ -246,6 +254,8 @@ for name in sorted(sites):
         test = 'resource_cells'
     if name == 'gc_seal_claim':
         test = 'resource_seals'
+    if name == 'gs_listed_slot':
+        test = 'resource_refusals'
     if name in ('gc_world_missing', 'gs_allocator_matches'):
         test = 'required_components'
     if name == 'gc_resource_unlisted':

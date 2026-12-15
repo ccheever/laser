@@ -30,6 +30,8 @@ def build(out):
         ('scratch', 'GcScratchLoans', 'scratch', private_source(
             ['vendor/game/data/text.lsrk', 'world/scratch.lsrk', 'world/epochs.lsrk'], 'world/scratch_owner.lsrk')),
         ('column', 'GcStageDirectory', 'columns', (core/'world/column_owner.lsrk').read_text()),
+        ('list', 'GcResourceLists', 'lists', private_source(
+            ['world/vendor/game/store/base/listed_slot.lsrk'], 'world/list_owner.lsrk')),
     ]
     for kind, owner, archive, code in units:
         directory = out/(kind+'-owner')

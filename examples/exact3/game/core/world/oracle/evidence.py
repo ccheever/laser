@@ -232,6 +232,12 @@ assert '3/3 passed' in Path('directory-tests.log').read_text()
 directory_edits = [line.split()[1] for line in Path('directory-mutants.log').read_text().splitlines()
                    if line.startswith('rejected ')]
 assert len(set(directory_edits)) == len(directory_edits) == 13
+assert '2/2 passed' in Path('list_owner/tests.log').read_text()
+assert 'Wasm matched 8072 resource directory bytes' in Path('list_owner/wasm.log').read_text()
+assert digest('list_owner/directory.bin') == digest('directory.bin')
+list_edits = [line.split()[1] for line in Path('list_owner/mutations.log').read_text().splitlines()
+              if line.startswith('rejected ')]
+assert len(set(list_edits)) == len(list_edits) == 10
 writes = json.loads(Path('writes-counts.json').read_text())
 assert writes == dict(marked=44, unique=42, repeat=28, replace=27, clone=9, early=1)
 assert '4 passed; 0 failed' in Path('writes.log').read_text()
@@ -649,6 +655,7 @@ mutations += [f'games_{name}' for name in game_edits]
 mutations += [f'proof_{name}' for name in proof_edits]
 mutations += [f'owned_{name}' for name in owned_edits]
 mutations += [f'directory_{name}' for name in directory_edits]
+mutations += [f'list_owner_{name}' for name in list_edits]
 mutations += [f'write_{name}' for name in write_edits]
 mutations += [f'restore_{name}' for name in restore_edits]
 mutations += [f'string_resource_{name}' for name in string_edits]
@@ -695,7 +702,7 @@ native_tests = {}
 for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'permuted/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'pending_breaks/tests', 'break_pages/tests', 'break_pages/owner/tests', 'ordinals/tests', 'propagation/tests', 'staging_keys/tests', 'staging_keys/owner/tests', 'epochs/tests', 'scratch_owner/tests', 'clone_failure/tests', 'cells/tests', 'seals/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'drift/frame-tests', 'drift/published-tests', 'anchors/tests', 'guards/tests', 'page_reason/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'construct/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests', 'column_owner/tests', 'fixed_rows/tests', 'text_rows/tests', 'string_resources/tests',
-             'writes-tests', 'directory-tests'):
+             'writes-tests', 'directory-tests', 'list_owner/tests'):
     (passed, total), = re.findall(r'3-arm parity test .*?: (\d+)/(\d+) passed', Path(path+'.log').read_text())
     assert passed == total and int(total) > 0, path
     native_tests[path] = int(total)
@@ -716,6 +723,10 @@ for method in ('new','create','append','take','read'):
     assert bypasses['owner_'+method] == 'paged_breaks'
 assert bypasses['gc_pending_break_span'] == 'paged_breaks'
 assert bypasses['gc_resource_unlisted'] == 'resource_refusals'
+for method in ('new','create','register','slot'):
+    assert bypasses['list_owner_'+method] == 'resource_refusals'
+assert bypasses['gs_listed_slot'] == 'resource_refusals'
+assert Path('list_owner/driver.lsrk').read_bytes().startswith(Path('list-owner/list_owner.lsrk').read_bytes())
 assert bypasses['gc_seal_claim'] == 'resource_seals'
 assert bypasses['gc_resource_write_claim'] == 'failed_clone'
 assert bypasses['gc_scratch_epoch'] == 'scratch_epochs'
@@ -801,6 +812,9 @@ evidence = {
                                   'sha256': digest('scratch_restore/example.bin')},
               'owned': owned, 'owned_vectors_sha256': digest('owned/owned.bin'),
               'directory': directory, 'directory_vectors_sha256': digest('directory.bin'),
+              'list_owner': {'lookups': directory['lookup'], 'mutations': len(list_edits),
+                             'wasm_bytes': Path('list_owner/driver.wasm').stat().st_size,
+                             'sha256': digest('list_owner/directory.bin')},
               'writes': writes, 'write_vectors_sha256': digest('writes.bin'),
               'restore': restores, 'restore_vectors_sha256': digest('restore.bin'),
               'hash_actions': hash_actions, 'hash_vectors_sha256': digest('hash.bin'),

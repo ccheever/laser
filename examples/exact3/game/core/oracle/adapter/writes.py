@@ -4,13 +4,15 @@ from pathlib import Path
 here = Path(__file__).resolve().parent
 
 
-def write_bridge(source):
+def write_bridge(source, packed=False):
+    mode = '_packed' if packed else ''
+    bases = 'Vec<u64>' if packed else 'RefCell<crate::list_owner::host::Session>'
     start = source.index('        let slots = schema')
     end = source.index('        Resources {', start)
-    source = source[:start] + (here / 'directory.rs').read_text() + source[end:]
+    source = source[:start] + (here / 'directory.rs').read_text() + (here / f'bases{mode}.rs').read_text() + source[end:]
     start = source.index('        exact_game_store::listed_slot(')
     end = source.index('\n    }', start)
-    source = source[:start] + (here / 'lookup.rs').read_text().rstrip() + source[end:]
+    source = source[:start] + (here / f'index{mode}.rs').read_text() + (here / 'lookup.rs').read_text().rstrip() + source[end:]
     start = source.index('        let held = self.value.replace(value)')
     end = source.index('\n    }', start)
     source = source[:start] + (here / 'exchange.rs').read_text().rstrip() + source[end:]
@@ -48,7 +50,7 @@ impl Drop for Access<'_> {
     }
 }"""),
         ('Fault, ListId, Revision', 'Fault, Revision'),
-        ('bases: Vec<(ListId, u32)>,', 'bases: Vec<u64>,'),
+        ('bases: Vec<(ListId, u32)>,', f'bases: {bases},'),
         ('bases: schema.resource_bases.clone(),', 'bases,'),
         ('    mark: Cell<u64>,\n    hash: Cell<Option<u64>>,',
          '    stamp: Cell<crate::gc::GcResourceCell>,'),
