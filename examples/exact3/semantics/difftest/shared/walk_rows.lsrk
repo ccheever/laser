@@ -1,3 +1,5 @@
+from "shared.lsrk" import DtWalk
+
 // walk::Inputs. Keep authored test inputs distinct from source literals.
 pub record DtWalkInputs:
 	authored: u32
@@ -55,3 +57,24 @@ pub fn dt_authored_input_put(edit rows: Arena[DtAuthoredInput], value: DtAuthore
 		rows[count-j]=prev
 	rows[at]=value
 	return at
+
+// walk::Walk. Tie a walk to its script, observation list and rendered set.
+pub fn dt_walk_row_find(rows: Arena[DtWalk], scripted: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.scripted==scripted: return i
+	return 0xffffffff
+
+pub fn dt_walk_row_add(edit rows: Arena[DtWalk], value: DtWalk, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_walk_row_set(edit rows: Arena[DtWalk], id: u32, value: DtWalk) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
