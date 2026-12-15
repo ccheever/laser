@@ -68,11 +68,48 @@ on every possible noncanonical input, error string or allocation failure.
 
 The runner reharvests 205 answers from the pinned Rust implementation.
 The generated source must match oracle/vectors.lsrk before replay.
-Nine private K checks exercise behavior invisible at the Rust interface.
+Eleven private K checks exercise behavior invisible at the Rust interface.
 The installed adapter reproduced all 205 answers and passed the original
 reply-limit test and the 14 engine tests. The engine is an actual
 consumer through the exact-session re-export. The K build has no Rust
 source dependency. See evidence.json for the commands and counts.
+
+## Typed conversions and audit checks
+
+All three source rows are partial. Rust runs Serde derives for
+WorkHandle and OpenVerdict, the 13 public types in lib.rs and the 18
+in record.rs. Their names are in coverage.csv. In particular a public
+consumer can deserialize those types without calling the K library.
+The K checks and canonical result are exercised through the installed
+send and receive functions. Rust retains generic visitor dispatch,
+error details and decoding of input that the Value parser rejects.
+For example a typed reader can skip a deeply nested unknown field.
+The installed probe compares a 500-level skipped field, missing and
+duplicate members, bad syntax and wrong field types. It compares
+WriteZero, a partial write following Interrupted, flush failure and
+an initial write failure against the same Rust program.
+
+The generated comparison links the unmodified API and the native K
+archive in one process. Its initial seed is 0x5eed123456789abc. Each of
+one million iterations compares a checkpoint spelling, a framed byte
+sequence including the consumed prefix, Value encoding, an OpenVerdict,
+a Recorded transmission, projection to Cited and the displayed turn.
+The byte cases include every tag byte, malformed UTF-8, surrogate
+escapes, line breaks, invalid and nested documents, duplicate keys,
+and numbers outside the finite range. The fixed oracle separately
+uses the full 16 MiB boundary. Among these generated cases 469,367
+checkpoint strings parsed and 623,117 input frames yielded a Value.
+The display and projection inputs are serialized typed records. There
+is no arbitrary-input equivalence claim for those two internal functions.
+The generator compares each result and reports the first divergence.
+These paths do no platform transcendental math.
+
+The installed suites and probes must enter all 12 session bindings in
+oracle/required.txt. The thirteenth export, sa_next, is a differential
+helper used by the frame oracle and generated comparison. The actual
+stream path calls sa_fill. The runner disables each required call in
+a separate process and checks the negative result. An otherwise
+successful vector run with different output also fails the comparison.
 
 ## Mutation results
 
@@ -111,6 +148,14 @@ two jobs, the other batches one. Files suffixed with a seed record
 --max 1 reruns. The original schema.initial.tsv predates the extra
 Studio and publication branches. The samples were taken incrementally
 as the port grew. They do not exhaust the mutation space.
+
+The additional seed 97 audit sampled three changes in every local K
+file with one job. Of 27 changes, 25 were rejected initially. A pack
+guard changing or to and survived. New exact and short row checks
+refuse it on a repeat of all three build seeds. The other survivor,
+sa_skip at the end sentinel, is unreachable as explained in
+mutation-survivors.tsv. See oracle/audit97.tsv and oracle/replay97.tsv.
+These samples are separate from the earlier seed 1 results.
 
 ## Timing and memory
 
