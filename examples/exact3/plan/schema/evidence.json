@@ -1,0 +1,85 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "rung": 2,
+      "command": "cargo test --offline --locked -p exact-plan --test digest --message-format=json",
+      "exit": 0,
+      "passed": 5
+    },
+    {
+      "rung": 2,
+      "command": "rustup which rustc",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2021 harvest.rs -Ldependency=$LANE_ROOT/scratch/target/debug/build/arcstr/aac8fcf3b3d57303/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/block-buffer/8b791123e6c59498/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/cfg-if/df78f9fa07959017/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/cpufeatures/74076bdf57a649d3/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/crypto-common/610fe189ef6bc6f2/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/digest/64d62fec3dee5a9e/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-num/34a8851e61e82a40/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-plan/949cf9ea06e19310/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/form_urlencoded/46e6e27f9ef14869/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/generic-array/80163a1c3698df67/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/itoa/9488ac72b5d12ead/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/libc/90c53ae6089c77a8/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/memchr/4b45b639063e5505/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/percent-encoding/0cde3ba97df619c9/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/proc-macro2/fe568764dec53c0e/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/quote/7bb08c7e85718523/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/serde/44cdfa50b601a5a5/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/serde_core/c5a12bf7e61eb18f/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/serde_json/c16ebf0f847f89ac/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/sha2/d1c3cdc91c41cbae/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/syn/a772f3951965a145/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/triomphe/1f75fb2c228b51f0/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/typenum/7d6811f85215f68b/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/unicode-ident/43ab554fa15d8522/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/version_check/72827fcd33267501/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/zmij/1215132328bc3bb6/out --extern exact_plan=$LANE_ROOT/scratch/target/debug/build/exact-plan/949cf9ea06e19310/out/libexact_plan-949cf9ea06e19310.rlib --extern serde_json=$LANE_ROOT/scratch/target/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib --extern sha2=$LANE_ROOT/scratch/target/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "./harvest",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "$LASER verify schema.lsrk --target=native64 --lean --json",
+      "exit": 0,
+      "approved": 127,
+      "residual": 15
+    },
+    {
+      "rung": 1,
+      "command": "$LASER build schema.lsrk --target=native64 --lean --release --emit-abi schemaabi --static-lib libschema.a",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "$LASER verify schema.lsrk --target=wasm32 --lean --json",
+      "exit": 0,
+      "approved": 127,
+      "residual": 15
+    },
+    {
+      "rung": 1,
+      "command": "$LASER build schema.lsrk --target=wasm32 --lean --release -o schema.wasm",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test hashes.lsrk --json",
+      "exit": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test hashes0.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 0,
+      "failed": 2,
+      "mutation": [
+        "<<32",
+        "<<31"
+      ]
+    }
+  ],
+  "files": {
+    "plan/build/digest.rs": 2
+  },
+  "ok": true,
+  "vectors_sha256": "ec7af50df34cac0e0a8ed4e13f5d6a3e59eb3ed5798a540c015a0889f9b654d7"
+}
