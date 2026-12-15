@@ -159,3 +159,12 @@ lone controls, UTF-8 fragments and invalid sequences. The first run
 failed on display case 89, tag 17, with 5427337570942515215 in the
 unused second word. The u32 guard belongs only to field and variant
 tags. Retained the input and fixed that guard. The repeat passed.
+
+## Closed Scene mutation audit
+
+From history with HISTORY_CORE set to the absolute parent directory,
+`kmutate physics.lsrk --root . --max 1000 --seed 1 --run 'python3 oracle/physics_mutation.py'`
+found 49 possible faults. All 49 were refused and none timed out.
+Each copy joins the shared base with its own physics source and checks
+all the committed Rust Scene cases. This isolates the file from changes
+to the private owner harness.
