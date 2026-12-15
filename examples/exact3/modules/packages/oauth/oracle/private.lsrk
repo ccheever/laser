@@ -108,3 +108,7 @@ pub fn test_oa_missing_refresh_payload() -> bool:
   bad[0]=1
   if oa_refresh_token(image: bad.as_slice(), edit dst: buffer.as_mut_slice())!=-2: return false
   return oa_host(edit state: state.as_mut_slice(), op: 1, completed: 2, failed: false)==3
+
+pub fn test_oa_copy_without_field() -> bool:
+  var dst: FixedArray[u8, 1]=fixed_new()
+  return oa_copy(edit dst: dst.as_mut_slice(), p: 0, s: b"", at: 0)==OA_FULL
