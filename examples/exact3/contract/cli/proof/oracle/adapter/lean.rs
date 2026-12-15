@@ -2,7 +2,7 @@
 use crate::CompileError;
 use contract_syntax::{File, Span};
 use contract_types::{Checked, Ty};
-use std::{borrow::Cow, path::Path};
+use std::{borrow::Cow, ffi::OsStr, os::unix::ffi::OsStrExt, path::Path};
 
 mod document;
 mod packet;
@@ -149,7 +149,16 @@ fn io_error(path: &Path, subject: &Path, e: std::io::Error, root: bool) -> Compi
     CompileError {
         pass,
         id: id.into(),
-        message: format!("{}: {e}", subject.display()),
+        message: text(
+            bytes(|dst| {
+                k::cli_proof_io(
+                    subject.as_os_str().as_bytes(),
+                    e.to_string().as_bytes(),
+                    dst,
+                )
+            })
+            .unwrap(),
+        ),
         span: Span::default(),
         file: Some(path.into()),
         related: Box::new([]),
@@ -188,10 +197,9 @@ fn run(mode: u32, source: &str, path: Option<&Path>, name: &str) -> Result<Vec<u
                 }
                 28 => {
                     let p = path.unwrap();
-                    let parent = p
-                        .parent()
-                        .filter(|x| !x.as_os_str().is_empty())
-                        .unwrap_or(Path::new("."));
+                    let raw =
+                        bytes(|dst| k::cli_proof_parent(p.as_os_str().as_bytes(), dst)).unwrap();
+                    let parent = Path::new(OsStr::from_bytes(&raw));
                     root = Some(
                         parent
                             .canonicalize()

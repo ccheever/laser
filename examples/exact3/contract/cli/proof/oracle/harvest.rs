@@ -4,6 +4,9 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|c| format!("{c:02x}")).collect()
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("paths") {
+        return paths();
+    }
     if std::env::args().len() > 1 {
         return types();
     }
@@ -70,6 +73,45 @@ fn types() {
             a.names,
             hex(&a.text),
             hex(contract::lean::ty(&t).as_bytes())
+        );
+    }
+}
+
+fn paths() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt, path::Path};
+    for raw in [
+        b"".as_slice(),
+        b".",
+        b"..",
+        b"/",
+        b"/..",
+        b"file",
+        b"./file",
+        b"./../file",
+        b"abc/def/",
+        b"///a/./b",
+        b"/a//b/./c/",
+        b"/x/./.",
+        b"../d/../x",
+        b"a//./b/.",
+        b"\x80/a",
+        b"\xed\xaf\xab/./c",
+        b"\xce\xb1/\xf0\x9f",
+        b"\xe2\x80/a",
+        b"\xc2/a",
+        b"\0/x",
+    ] {
+        let path = Path::new(OsStr::from_bytes(raw));
+        let dir = path
+            .parent()
+            .filter(|x| !x.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        let msg = format!("{}: denied", path.display());
+        println!(
+            "{}\t{}\t{}",
+            hex(raw),
+            hex(dir.as_os_str().as_bytes()),
+            hex(msg.as_bytes())
         );
     }
 }

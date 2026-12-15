@@ -58,7 +58,11 @@ def results(work,stage):
     data=(work/(stage+'.log')).read_text()
     failures=sorted(re.findall(r'^test (\S+) \.\.\. FAILED$',data,re.M))
     passed=re.findall(r'^test (\S+) \.\.\. ok$',data,re.M)
-    return dict(passed=len(passed),failed=len(failures),failures=failures,
+    dependent=data.split('Running unittests src/lib.rs (target/debug/build/contract-difftest/')[-1]
+    dep_counts=None
+    if dependent!=data:
+        dep_counts={key:len(re.findall(r'^test \S+ \.\.\. '+key,dependent,re.M)) for key in ['ok','FAILED','ignored']}
+    return dict(dependent=dep_counts,passed=len(passed),failed=len(failures),failures=failures,
         ignored=len(re.findall(r'^test \S+ \.\.\. ignored',data,re.M)),
         aborted=data.count('fatal runtime error: stack overflow, aborting'),
         errors=re.findall('^error: test failed, to rerun pass (.*)$',data,re.M))

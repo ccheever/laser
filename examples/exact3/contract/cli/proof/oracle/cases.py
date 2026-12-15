@@ -42,6 +42,9 @@ fn main(){
         snippet=source[source.index(marker):].split('r#"',1)[1].split('"#;',1)[0]
         (inputs/(stem+'.contract')).write_text(snippet)
         result.append(inputs/(stem+'.contract'))
+    ordered=inputs/'ordered.contract'
+    ordered.write_text((inputs/'choice.contract').read_text().replace("Choice","ZChoice"))
+    result.append(ordered)
     extra={
         'prop-types': """component App
   view

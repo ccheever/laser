@@ -1,5 +1,5 @@
-// The checker map is ordered. Mark it in place by index, then publish
-// only marked rows in that order. Action parameters can name more types.
+// Payloads come first, so the first matching name has precedence.
+// Mark by index. Action parameters can name more types.
 fn cli_proof_mark(p: Slice[u8], map: u32, name: Slice[u8], edit seen: Arena[u32]) -> unit:
 	let n=seen.len
 	for i in 0..<n:
@@ -82,9 +82,9 @@ fn cli_proof_reach(p: Slice[u8], root: u32, body: Slice[u8], edit seen: Arena[u3
 				if not cli_proof_descend(id:, child: param, edit pending:): return false
 		else if ty==2 or ty==10:
 			for j in 0..<count:
-				if seen.at(j)!=0: continue
 				let shape=cli_proof_field(p:, id: map, i: j)
 				if cli_proof_same(p:, a: child, b: cli_proof_field(p:, id: shape, i: 0)):
+					if seen.at(j)!=0: break
 					seen[j]=1
 					if not pending.push(shape): return false
 					break
@@ -104,14 +104,13 @@ fn cli_proof_write(p, name: Slice[u8], components: bool, edit dst: Slice[u8], ed
 	if components: pos=cli_proof_put(pos:, text: b" : Contract.Components.CProgram := {\n  shapes := [", edit dst:)
 	else: pos=cli_proof_put(pos:, text: b" : Contract.Program := {\n  shapes := [", edit dst:)
 	let map=cli_proof_field(p:, id: root, i: 2)
-	let count=seen.len
+	let count=cli_proof_order(p:, map:, edit seen:)
 	var first=true
 	for i in 0..<count:
-		if seen.at(i)==0: continue
 		if not first: pos=cli_proof_put(pos:, text: b",\n    ", edit dst:)
 		first=false
 		if pos<0: return pos
-		let size=cli_proof_walk(p:, start: cli_proof_field(p:, id: map, i: i), edit w:, edit dst: dst.tail_mut(as_u32(pos)), edit fault:)
+		let size=cli_proof_walk(p:, start: seen.at(i), edit w:, edit dst: dst.tail_mut(as_u32(pos)), edit fault:)
 		if size<0: return size
 		pos+=size
 	pos=cli_proof_put(pos:, text: b"],\n", edit dst:)
@@ -123,3 +122,27 @@ fn cli_proof_write(p, name: Slice[u8], components: bool, edit dst: Slice[u8], ed
 fn cli_proof_descend(id, child: u32, edit pending: Arena[u32]) -> bool:
 	if child>=id: return false
 	return pending.push(child)
+
+// Compact the marked rows into the consumed prefix. Each checker table
+// is already sorted, so only crossings between tables shift entries.
+fn cli_proof_order(p: Slice[u8], map: u32, edit seen: Arena[u32]) -> u32:
+	facets fuel
+	let n=seen.len
+	var count: u32=0
+	for i in 0..<n:
+		if seen.at(i)==0: continue
+		let row=cli_proof_field(p:, id: map, i: i)
+		let name=cli_proof_field(p:, id: row, i: 0)
+		if cli_proof_tag(p:, id: name)!=0: continue
+		let a=p.tail(name+5).take(cli_proof_count(p:, id: name))
+		var index=count
+		while index>0:
+			let prior=seen.at(index-1)
+			let other=cli_proof_field(p:, id: prior, i: 0)
+			let b=p.tail(other+5).take(cli_proof_count(p:, id: other))
+			if base_compare(a:, b:)>=0: break
+			seen[index]=prior
+			index-=1
+		seen[index]=row
+		count+=1
+	return count

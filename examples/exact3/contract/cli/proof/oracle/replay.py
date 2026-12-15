@@ -32,7 +32,7 @@ def vectors(root):
 	if cli_ty({args}, edit dst: buf.as_mut_slice())!={len(b)}: return false
 	return buf.as_slice().eq_at(0,{literal(b)})
 '''
-    return tests+(root/'oracle/refusals.lsrk').read_text()+misuse()
+    return tests+(root/'oracle/refusals.lsrk').read_text()+misuse()+paths(root)
 
 def checked(work,labels):
     tests=''
@@ -134,3 +134,19 @@ pub fn test_cli_proof_shadow() -> bool:
 		if x.at(i)!=y.at(i): return false
 	return true
 """
+
+def paths(root):
+    result=''
+    for i,line in enumerate((root/'oracle/paths.tsv').read_text().splitlines()):
+        path,parent,message=map(bytes.fromhex,line.split('\t'))
+        result+=f'''pub fn test_cli_proof_path_{i}() -> bool:
+	let path={literal(path)}
+	var buf: FixedArray[u8,{len(message)}]=fixed_new()
+	if cli_proof_parent(path:, edit dst: buf.as_mut_slice().take_mut({len(parent)-1}))!=-1: return false
+	if cli_proof_parent(path:, edit dst: buf.as_mut_slice())!={len(parent)}: return false
+	if not buf.as_slice().eq_at(0,{literal(parent)}): return false
+	if cli_proof_io(path:, reason: b"denied", edit dst: buf.as_mut_slice().take_mut({len(message)-1}))!=-1: return false
+	if cli_proof_io(path:, reason: b"denied", edit dst: buf.as_mut_slice())!={len(message)}: return false
+	return buf.as_slice().eq_at(0,{literal(message)})
+'''
+    return result

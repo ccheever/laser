@@ -1,14 +1,14 @@
-import os,shutil,subprocess,csv
+import os,shutil,subprocess,csv,shlex
 from pathlib import Path
 from replay import checked,vectors
 def stage(root,work):
     case=work/'faults'
     case.mkdir(exist_ok=True)
-    for path in ('sources.txt','oracle/mutant.py','oracle/join.py','vendor/base/text.lsrk',*(root/'sources.txt').read_text().splitlines()):
+    for path in ('sources.txt','oracle/mutant.py','oracle/join.py','vendor/base/text.lsrk','vendor/paths/root.lsrk',*(root/'sources.txt').read_text().splitlines()):
         (case/path).parent.mkdir(exist_ok=True,parents=True)
         shutil.copyfile(root/path,case/path)
     (case/'selected.k').write_text(vectors(root)+checked(work,[
-        'modal.0','match-vocab.0','refusal7.4','counter.0','prop-types.0','enum-prop.0','gated-frame.0','send-in-branch.0','refusal3.4','refusal0.4','nested.2','choice.0','update.0','prop-sharing.3','device-facts.2','gate.0',
+        'ordered.0','modal.0','match-vocab.0','refusal7.4','counter.0','prop-types.0','enum-prop.0','gated-frame.0','send-in-branch.0','refusal3.4','refusal0.4','nested.2','choice.0','update.0','prop-sharing.3','device-facts.2','gate.0',
         'queue-then.0','tabs.0','slot-in-rows.2','wait-frame.0','match-stmt.0','texts.0']))
     return case
 
@@ -25,9 +25,37 @@ def audit(root,work):
             cases=[{k:r[k] for k in ('line','was','became','result')} for r in csv.DictReader(source,delimiter='\t')]
         refused=sum(c['result']=='refused' for c in cases)
         assert len(cases)==3 and (proc.returncode!=0 or refused==3)
-        result.append(dict(rung=2,name='audit_'+name,command=' '.join(cmd[:-1]+['$WORK/'+name+'.tsv']),
+        result.append(dict(rung=2,name='audit_'+name,command=shlex.join(cmd[:-1])+' "$WORK/'+name+'.tsv"' ,
                            code=proc.returncode,seeded=len(cases),refused=refused,cases=cases))
     return result
 
 if __name__=='__main__':
     audit(Path.cwd(),Path(os.environ['TMPDIR']))
+
+# Accept a semantic refusal only when the test binary reports a wrong result.
+# A compiler error, timeout, or exhausted Pilot run is insufficient here.
+def semantic(root,work,run):
+    from join import join
+    good=join(root,work)
+    rules=[
+      ('literal','if c==10: return 110','if c==10: return 114',None),
+      ('types','b".number"','b".string"',None),
+      ('jobs','(.num 0x','(.num 0X','counter.0'),
+      ('expressions','(.var $0)','(.var $1)','counter.0'),
+      ('declarations','b".frame"','b".after"','gated-frame.0'),
+      ('components','w.region=0','w.region=1','slot-in-rows.2'),
+      ('program','presentation :=','presentationBad :=','modal.0'),
+      ('enums','(.letE','(.letX','choice.0'),
+      ('walk','if op==2: return -2','if op==2: return -1',None),
+      ('sharing','at: pos-4','at: pos-3','prop-sharing.3'),
+      ('shapes','base_compare(a:, b:)>=0','base_compare(a:, b:)>=-1','ordered.0'),
+      ('entry','mode==8:','mode==9:',None),
+      ('io','b": "','b"- "',None)]
+    for stem,old,new,label in rules:
+        body=(root/(stem+'.lsrk')).read_text()
+        assert old in body and body in good
+        src=good.replace(body,body.replace(old,new,1),1)
+        tests=vectors(root) if label is None else checked(work,[label])
+        (work/'fault.lsrk').write_text(src+tests)
+        run(2,'semantic_'+stem,[os.environ['LASER'],'test','fault.lsrk','--json','--pilot-fuel','200000000'],True)
+        yield dict(file=stem+'.lsrk',was=old,became=new,case=label or 'primitive and private cases')

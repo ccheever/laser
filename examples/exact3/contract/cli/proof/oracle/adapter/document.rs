@@ -351,16 +351,17 @@ impl Packet<'_> {
         let shapes = &checked.types.shapes;
         let types = &checked.types.components;
         let [base, formats, tables] = self.tables();
-        let mut all = shapes.map.clone();
-        for n in shapes.tagged_enums.keys() {
-            if let Some(fields) = shapes.enum_record_fields(n) {
-                all.insert(n.clone(), fields);
-            }
-        }
-        let map = self.seq(
-            all.iter()
-                .map(|(name, fs)| self.row(71, &[self.s(name), self.fields(fs)])),
-        );
+        // Preserve checker views in two runs. K handles shadowing and order.
+        let payloads = shapes.tagged_enums.keys().filter_map(|n| {
+            shapes
+                .enum_record_fields(n)
+                .map(|fields| self.row(71, &[self.s(n), self.fields(&fields)]))
+        });
+        let ordinary = shapes
+            .map
+            .iter()
+            .map(|(name, fs)| self.row(71, &[self.s(name), self.fields(fs)]));
+        let map = self.seq(payloads.chain(ordinary));
         let enums = self.variants();
         if shared {
             return self.finish(self.row(

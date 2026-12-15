@@ -4,7 +4,7 @@ from build import libraries
 from join import join
 from replay import vectors, checked, packed, unpack
 from cases import cases
-from mutations import audit
+from mutations import audit, semantic
 from concurrent.futures import ThreadPoolExecutor
 
 root=Path.cwd()
@@ -50,11 +50,12 @@ def save(name,data):
     target=root/'oracle'/name
     if record: target.write_text(data)
     assert data==target.read_text(),name
+    commands[-1]["vectors"]=len(data.splitlines())
 
 def main():
     evidence['rustc_version']=run(1,'rustc',['rustc','--version']).strip()
     base=Path('vendor/base/text.lsrk').read_bytes()
-    published=sorted(Path('../../../base/snapshot').glob('*/text.lsrk'))[-1]
+    published=Path('../../../base/snapshot/006/text.lsrk')
     assert base==published.read_bytes()
     evidence['snapshot']=published.parent.name
     print('base',published.parent.name)
@@ -74,13 +75,15 @@ def main():
     run(2,'link',rustc+['harvest.rs'])
     save('literals.tsv',run(2,'literals',['./harvest']))
     save('types.tsv',run(2,'types',['./harvest','types']))
+    save('paths.tsv',run(2,'paths',['./harvest','paths']))
     run(2,'link_compare',rustc+['compare.rs','-L','.','-lstatic=proof'])
     corpus=sorted((tree/'semantics/corpus').rglob('*.contract'))
     sweep=run(2,'sweep',['./compare',*corpus])
     commands[-1]['command']='./compare <all semantics/corpus/**/*.contract>'
     commands[-1]['inputs']=len(corpus)
     commands[-1]['result']=sweep.splitlines()[-1]
-    commands[-1]['excluded']=clean(sweep.splitlines()[:-1].__str__())
+    commands[-1]['excluded']=[clean(line) for line in sweep.splitlines()[:-1]]
+    assert sweep.splitlines()[-1]=='1172 comparisons, 0 mismatches, 4 upstream errors'
     for folder in ('inputs','cases'):
         if (work/folder).exists(): shutil.rmtree(work/folder)
         (work/folder).mkdir()
@@ -116,13 +119,16 @@ def main():
         return
     with ThreadPoolExecutor(max_workers=1) as pool:
         proc=pool.submit(subprocess.run,[sys.executable,'-Bu',root/'oracle/adapter/suite.py'],cwd=work,check=True)
+        for fault in semantic(root,work,run):
+            commands[-1].update(fault)
         faults=audit(root,work)
         for entry in faults:
             commands.append(entry)
             if entry['code']: evidence['failed_steps'].append(entry['name'])
         proc.result()
-    summary=json.loads((work/'integration.json').read_text())
+    summary=json.loads(clean((work/'integration.json').read_text()))
     evidence['integration']=summary
+    evidence['rungs']={'1':True,'2':not evidence['failed_steps'],'3':False}
     for stage in ('stock','adapt'):
         result=summary[stage]
         for key,report in [('suite',result),('focused',result['focused']),('public',result['public'])]:
@@ -132,6 +138,7 @@ def main():
             if report['code']: evidence['failed_steps'].append(name)
         if result['public']['count']!=summary['expected_public']: evidence['failed_steps'].append(stage+'_public_count')
     if summary['public_differences']: evidence['failed_steps'].append('public_differences')
+    evidence['rungs']['3']=not evidence['failed_steps']
     evidence['finished']=True
     if evidence['failed_steps']:
         print('Failed steps',evidence['failed_steps'])

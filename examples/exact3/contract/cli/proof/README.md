@@ -33,3 +33,45 @@ cannot establish runner replay.
 The baseline workload is quoting mixed control, ASCII and multibyte
 literals. Compare equal output bytes before collecting alternating
 optimized paired samples and report memory separately.
+
+## Build and replay
+
+Run `./check.sh` in this directory with LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE
+set by the port environment. The lane environment supplies a default
+Rust tree. Use the pinned Rust toolchain, offline Cargo cache, Python 3,
+Node, kmutate and the native compiler tools. The adapter targets Unix.
+The command writes [evidence.json](evidence.json) even on test failure.
+The full Cargo and mutation logs are under `$CARGO_TARGET_DIR/proof`.
+The script returns a failure if either unmodified suite fails.
+`./check.sh bench` runs just the optimized paired workload.
+`./check.sh --record --vectors` deliberately refreshes the vectors.
+Ordinary checks require them to match the pinned reference.
+
+The K-only build stages [sources.txt](sources.txt) using
+[oracle/join.py](oracle/join.py) and imports two unchanged modules.
+The checked writer takes a private view of a borrowed document. Its
+first four bytes locate the root. Each row carries a one-byte tag,
+a little-endian u32 count, then text bytes or u32 fields. A nonzero
+child offset precedes the parent. Zero means absent. Strings have
+explicit lengths. Floating-point values travel as low and high words.
+Only the checker projection constructs these rows. This is an internal
+interface for valid checked trees, without a general decoder for
+untrusted documents. The separate cli_ty entry uses four words per
+type and offset-length pairs for names.
+
+K chooses jobs, stack growth, traversal, typed zeros, prop coercion,
+shape closure and order, preorder tags, table selection, escaping,
+diagnostic text and the first refusal. Arena storage lives for one
+attempt. A short destination discards the prefix and the adapter
+retries with more initialized bytes. A successful sharing result is a
+sequence of name length, term length (both little-endian u32), name
+and term bytes. Codes -10 through -19 identify Lean refusals. The
+caller maps fault[0] to the original source span. K selects parent
+paths on raw Unix bytes and uses lossy display only for I/O errors.
+
+The request driver and checked writers form the entry points together.
+[NOTES.md](NOTES.md) describes the join. Rust still supplies the
+compiler and dependency queries, checker's typed projections, span
+map, OS operations, backing storage and conversions to public
+Rust results. The Rust harness and adapter are scaffolding.
