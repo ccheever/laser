@@ -4,7 +4,7 @@
     "trust_origin.lsrk": "90497340e17a01668e8488a6faa813b132cda0b688056342e8e2750af590e5ac",
     "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
-    "policy.lsrk": "0ca112eb78ef7c55ffe3ca045f62012a986f19510154d051b1989d9e6d383d5e",
+    "policy.lsrk": "98787ba2849960d178fc1844aaafdf29d38194662f52a18117c8a4d401234f86",
     "trust_verify.lsrk": "73ed684b694c4b1870ff266c88074c02839cdc346a4b35a7009c685a668fa068",
     "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba"
   },
@@ -918,7 +918,7 @@
           "seed": 177
         }
       ],
-      "approved": 2518,
+      "approved": 2519,
       "residual": 1276
     },
     "2": {

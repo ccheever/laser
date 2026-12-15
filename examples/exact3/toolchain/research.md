@@ -1137,3 +1137,16 @@ runs reached K scans in each recovery case and both origin unit
 tests. They made 5,314 and 22,654 calls respectively. Actual power
 failure, post-exposure recovery decisions and drop handling remain
 outside the coverage of this scan.
+
+### Six groups on 91ed8193
+
+The 18:45 UTC run passed all six differential checks. The joined
+library reported 5,423 approved obligations and 2,629 residuals.
+All 96 stock toolchain cases passed, with 84,133 calls across 90 of
+93 required entries. The same three external calls were absent.
+All 93 individual omissions and the two global controls were detected.
+The CLI made 25 calls across seven functions and passed 166 tests.
+The same push.evolution-refused fixture failed at fixtures.rs:237.
+The archive retention test still exercised Python alone. The gate
+returned 1. combined.json ties this run to the six groups, their
+sources, and the failed joined evidence.
