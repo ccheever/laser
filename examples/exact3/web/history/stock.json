@@ -3,7 +3,6 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact-static-web": {
     "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
-    "replacement": "cargo test --offline --locked -p exact-static-web --lib",
     "exit": 101,
     "passed": 1038,
     "failed": 46,
@@ -72,18 +71,5 @@
       "tabs::routes_tabs_script_cost"
     ],
     "diagnostics": "oracle/stock-exact-web-routes-check.log.txt"
-  },
-  "discarded_library": {
-    "reason": "Cargo reused the probe test binary across copies with preserved source timestamps.",
-    "passed": 451,
-    "failed": 5,
-    "ignored": 117,
-    "failures": [
-      "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
-      "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
-      "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
-      "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact",
-      "routes::history_probe::history_vectors"
-    ]
   }
 }
