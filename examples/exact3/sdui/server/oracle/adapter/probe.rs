@@ -145,6 +145,20 @@ fn public_results() {
             c.feed_line_checked(r#"{"op":"patch","cells":{"car":3}}"#)
         );
     }
+    println!("PROBE {:?}", diagnostics::allowed_fields_for_op("cell"));
+    println!(
+        "PROBE {:?}",
+        validate_first_party_url("http://[::0:0:0:0:0:0:0:1]/", true)
+    );
+    let mixed = [
+        r#"{"op":"patch","cells":{"cat":1}}"#,
+        "",
+        r#"{"op":"node","kind":"text","fmt":"bad"}"#,
+        "{",
+        r#"{"op":"done"}"#,
+    ]
+    .join("\r\n");
+    println!("PROBE {:?}", dry_run_widget(&mixed).diagnostics);
     for n in [512, 513, 600] {
         let doc = [
             r#"{"op":"init","id":"ovf","title":"Ovf"}"#.to_owned(),

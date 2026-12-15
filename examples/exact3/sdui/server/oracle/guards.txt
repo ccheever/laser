@@ -325,3 +325,28 @@ pub fn test_ss_seedguard_1() -> bool:
 	let r=ss_template_error(kind: 6,detail: 0,name: b"x",screen: b"s",hint: b"",edit dst: dst.as_mut_slice())
 	let want=b"unknown slot 'x' on screen 's'"
 	return as_u32(r)==want.len and sw_len(r)==want.len and dst.as_slice().eq_at(0,want)
+
+pub fn test_ss_previewguard_0() -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,2048]=fixed_new()
+	var a: FixedArray[u64,1024]=fixed_new()
+	var links: FixedArray[u32,128]=fixed_new()
+	var json: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u64,128]=fixed_new()
+	var tmp: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var rows: FixedArray[u64,10]=fixed_new()
+	var data: FixedArray[u8,1024]=fixed_new()
+	var result: FixedArray[u64,32]=fixed_new()
+	var plan: FixedArray[u32,9]=fixed_new()
+	let doc=b"{\"op\":\"patch\",\"cells\":{\"cat\":1}}\r\n\n{\"op\":\"node\",\"kind\":\"text\",\"fmt\":\"bad\"}\n"
+	if ss_preview_storage(doc:,d: d.as_slice(),edit plan: plan.as_mut_slice().take_mut(8)): return false
+	if not ss_preview_storage(doc:,d: d.as_slice(),edit plan: plan.as_mut_slice()) or plan[7]!=15: return false
+	if ss_line_span(s: b"one\r\ntwo",start: 0)!=sw_span(p: 3,n: 5) or ss_line_span(s: b"one",start: 3)!=0: return false
+	let count=ss_preview_scan(doc:,edit d: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit result: result.as_mut_slice())
+	if count!=2 or rows[0]!=1 or rows[1]!=63 or rows[5]!=3 or rows[6]!=15: return false
+	if not data.as_slice().eq_at(as_u32(rows[3]),b"cat") or not data.as_slice().eq_at(as_u32(rows[8]),b"bad"): return false
+	let short=ss_preview_scan(doc:,edit d: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(9),edit data: data.as_mut_slice(),edit result: result.as_mut_slice())
+	if short!=0xffffffff: return false
+	let missing=ss_preview_scan(doc: b"",edit d: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit result: result.as_mut_slice())
+	return missing==1 and rows[1]==42 and data.as_slice().eq_at(as_u32(rows[2]),b"done")

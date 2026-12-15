@@ -199,3 +199,6 @@ hints	b: pool.tail(as_u32(best)).take(sw_len(best)))<0	b: pool.tail(as_u32(best)
 template	reverse[as_u32(index)]=key	reverse[i]=key	seedguard_0
 template	current[i]=initial[i]	current[i]=0	seedguard_0
 template	current.len-size<4	current.len-size<=4	seedguard_0
+preview	rows.len-pos<5	rows.len-pos<=5	previewguard_0
+preview	row[1]=spans[2]	row[1]=0	previewguard_0
+preview	if status<=1: return pos/5	if status<=1: return 0	previewguard_0

@@ -53,6 +53,9 @@ def probe(reference_run):
             assert missing_names==names and names,test
         else:
             assert not missing_names,(test,sorted(missing_names))
+            if test=="public_results":
+                for entry in ("ss_allowed_fields_for_op","ss_url_message","ss_error_code","ss_preview_scan"):
+                    assert seen[test][entry]>=2,(test,entry,seen[test][entry])
     return results,seen
 
 control=subprocess.run(cargo,cwd=copy,capture_output=True,text=True)
@@ -149,6 +152,29 @@ fn ss_log_call(f:&str) {
     }
 }
 """)
+# Project exact bytes to the public static lifetimes. The bindings have
+# no operation or status keys, and no mutable state. Every call must
+# supply K's complete result.
+def static_views():
+    def literals(module,name):
+        body=(base.parent.parent/(module+".lsrk")).read_text().split("fn "+name+"(",1)[1].split("\n\n",1)[0]
+        return re.findall(r'b"([^"]*)"',body)
+    fields=literals("diagnostics","ss_fields")
+    text=set(literals("sdk","ss_url_message"))
+    for table in literals("template","ss_error_code"):
+        text.update(filter(None,table.split("|")))
+    assert fields and text
+    cases="".join(f'b"{s}"=>"{s}",' for s in sorted(text))
+    lists="".join(f'b"{s}"=>&{json.dumps(s.rstrip("|").split("|"))},' for s in fields)
+    return """
+pub fn static_text(bytes:&[u8])->&'static str {
+    match bytes { """+cases+""" _=>panic!("unrecognized K string") }
+}
+pub fn static_fields(bytes:&[u8])->&'static [&'static str] {
+    match bytes { b""=>&[], """+lists+""" _=>panic!("unrecognized K field list") }
+}
+"""
+code+=static_views()
 (abi/"observed.rs").write_text(code)
 subprocess.run(["rustc","--edition=2021","--crate-name","ss_bindings","--crate-type","rlib",abi/"observed.rs","-Lnative="+str(abi),"-lstatic=ss","-Lnative="+str(http),"-lstatic=transport","-o",lib],check=True)
 os.environ["RUSTDOCFLAGS"]="--extern ss_bindings="+str(lib)+" -Ldependency="+str(lib.parent)

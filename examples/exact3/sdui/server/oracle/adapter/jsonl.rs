@@ -138,36 +138,47 @@ impl JsonlCompiler {
     }
 }
 impl JsonlCompiler {
-    pub(crate) fn preview(
-        &mut self,
-        mut diagnostics: Vec<JsonlDiagnostic>,
-    ) -> crate::diagnostics::DryRunReport {
+    pub(crate) fn preview(&mut self, jsonl: &str) -> crate::diagnostics::DryRunReport {
+        let mut plan = [0; 9];
+        assert!(line_ffi::ss_preview_storage(jsonl.as_bytes(), &self.dir, &mut plan).unwrap());
+        let [pool, words, links, json, tape, limit, _, rows, bytes] = plan.map(|n| n as usize);
+        self.pool.resize(pool, 0);
+        self.arena.resize(words, 0);
         let mut result = vec![0; 7 + 512 * 3];
-        let mut tmp = vec![0; self.arena.len()];
-        self.pool.resize(self.dir[7] as usize + (1 << 20), 0);
-        let status = line_ffi::ss_dry_run_widget(
-            &self.dir,
-            &self.arena,
-            diagnostics.len() as u32,
+        let mut errors = vec![0; rows];
+        let mut data = vec![0; bytes];
+        let count = line_ffi::ss_preview_scan(
+            jsonl.as_bytes(),
+            &mut self.dir,
             &mut self.pool,
-            &mut tmp,
+            &mut self.arena,
+            &mut vec![0; links],
+            &mut vec![0; json],
+            &mut vec![0; tape],
+            &mut vec![0; words],
+            &mut vec![0; limit],
+            &mut errors,
+            &mut data,
             &mut result,
         )
         .unwrap();
-        if status > 1 {
-            let context = result[6 + result[5] as usize].to_le_bytes();
-            diagnostics.push(crate::diagnostics::describe(
-                self.line_no(),
-                if status == 8 { 8 } else { status + 40 },
-                "done",
-                "",
-                if (3..=5).contains(&status) {
-                    &context
-                } else {
-                    &[]
-                },
-            ));
-        }
+        assert_ne!(count, u32::MAX);
+        let span = |w: u64| {
+            let start = w as u32 as usize;
+            &data[start..start + (w >> 32) as usize]
+        };
+        let diagnostics = errors[..5 * count as usize]
+            .chunks_exact(5)
+            .map(|row| {
+                crate::diagnostics::describe(
+                    row[0] as usize,
+                    row[1] as u32,
+                    std::str::from_utf8(span(row[2])).unwrap(),
+                    std::str::from_utf8(span(row[3])).unwrap(),
+                    span(row[4]),
+                )
+            })
+            .collect();
         let preview_texts = result[6..6 + result[5] as usize]
             .iter()
             .map(|w| {
@@ -178,7 +189,7 @@ impl JsonlCompiler {
             })
             .collect();
         crate::diagnostics::DryRunReport {
-            ok: status == 0,
+            ok: count == 0,
             skeleton_id: (result[1] != 0).then_some(result[0]),
             wire_bytes: result[1] as usize,
             degraded_calcs: result[2] as usize,
