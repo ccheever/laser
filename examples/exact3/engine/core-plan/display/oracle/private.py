@@ -349,3 +349,7 @@ def cases():
     # a disabled choice cannot cause a refusal through a themed keyword.
     yield case(46,[1]+panel[1:10]+[2]+panel[11:],0)
     yield case(46,panel[:10]+[2]+panel[11:]+[0],0)
+    # Shared ranges project one visit per node, even with one backing binding.
+    shared = [0,2,0]+[1,0,1,1,92,0,0]*2
+    yield case(401,shared,6,words=[0,92,348,1,92,348])
+    yield case(401,shared,NONE,words=[0,92,348])
