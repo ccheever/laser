@@ -1,9 +1,9 @@
 {
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_pin_command": "cat $KPORT/compiler-pin",
-  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin_command": "$K_PIN",
+  "compiler_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
   "rung1": {
     "commands": [
       "rustc --version",
@@ -11,39 +11,48 @@
       "$LASER verify corepkg.lsrk --lean --json",
       "$LASER build corepkg.lsrk --lean --release --target=wasm32 -o pkg.wasm"
     ],
-    "source_sha256": "52c5755953e818a6c173fe222c957b7dfdd0f586257770002deb157d13b78dd1",
+    "vendor": {
+      "media/ignore.lsrk": [
+        "006"
+      ],
+      "media/pull.lsrk": [
+        "006"
+      ],
+      "media/radix.lsrk": [
+        "006"
+      ],
+      "media/text.lsrk": [
+        "005",
+        "006"
+      ]
+    },
+    "definitions": 95,
+    "source_sha256": "6772c57fc1fd71b0a3455741fad4ed8384683a60eb1cc2a0e1242518c667e4ad",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 616,
-    "residual": 225
+    "approved": 729,
+    "residual": 269
   },
   "rung2": {
     "commands": [
+      "cargo rustc --offline --locked -p exact-pkg-media --release --example generated -- -Lnative=$WORK -lstatic=corepkg",
+      "$CARGO_TARGET_DIR/release/examples/generated",
       "cargo test --offline --locked -p exact-pkg-media --lib",
       "cargo run --offline --locked -p exact-pkg-media -q --example vectors",
       "$LASER test replay.lsrk --json",
-      "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o test.wasm",
+      "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=1048576 -o test.wasm",
       "node wasm.js",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json"
     ],
+    "generated": {
+      "entries": {
+        "checkpoint": 1000000,
+        "pcm": 1000000
+      },
+      "malformed_probes": 1000000,
+      "seed": 16742451095059,
+      "steps": 1000000,
+      "wire_refusals": 994940
+    },
     "original": [
       "tests::audio_files_declare_recording_output_and_camera_files_declare_no_media_type",
       "tests::audio_only_closure_links_zero_camera_units_and_pcm_tap_reports_gaps",
@@ -55,14 +64,14 @@
       "tests::stop_audio_recording_returns_the_recording_output_and_refuses_when_idle"
     ],
     "tests_sha256": "0d3fa8678b519b8d8d82ecf85e8251c2bf5006be1c0acb35465df8fa439875a7",
-    "private_tests": 7,
-    "vectors_sha256": "a3c644246f2fd946a130d936cfdbf083e3b2fedd8cf0aa30e96b81b4d1fdd391",
+    "private_tests": 14,
+    "vectors_sha256": "ad591feab5712d5c3c124355d5b5dde685074fde8d5806d7c2d2e90957c53e0b",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 104,
+    "passed": 111,
     "refused": {
       "@exact/media": 1,
       "s[8]==cap": 1,
@@ -83,15 +92,24 @@
       "peak>65535": 1,
       "channels>255": 1,
       "or status==15": 1,
-      "if error==3: return 14": 1
+      "if error==3: return 14": 1,
+      "else if previous==7: command=15": 1,
+      "if op==1 and now>s[0]": 1,
+      "if code==22: return med_put": 1,
+      "if p>=s.len or s[p]!=91": 1,
+      "if end>=i+2 and": 1,
+      "if pos<s.len and s[pos]==44:": 1
     },
-    "wasm_passed": 104
+    "wasm_passed": 111,
+    "mutation_sha256": "bbc2f7e01a2dd3b02299f4a77fd0099a435e289e7321c35d41b0518e47d8b8b8"
   },
   "rung3": {
     "commands": [
+      "EXACT_TEST_SKIP_K=1 cargo test --offline --locked -p exact-pkg-media --lib -- --test-threads=1",
       "cargo test --offline --locked -p exact-pkg-media",
       "cargo test --offline --locked -p exact-module-registry"
     ],
+    "skip_k_refused": true,
     "matched_package_tests": 8,
     "package": {
       "name": "exact-pkg-media",
