@@ -80,6 +80,9 @@ def literal(s):
 def tests():
     lines=[]
     for i,(kind,s,*v) in enumerate(rows()):
+        if kind=='failure':
+            lines.append(f'\tif not lo_process_test_failure(code: {v[0]}, text: {literal(s)}): return {i+1}')
+            continue
         if kind=='holder_path':
             parent,path=v
             wire=bytes(24)+s.encode()
@@ -119,6 +122,8 @@ def tests():
                 err={'pending':108,'budget-exceeded: no time to start a command':106,'helper output is not UTF-8':131}[out]
             else:
                 ok,timeout,code,msg=out
+            if err in (106,131):
+                lines.append(f'\tif not lo_process_test_failure(code: {err}, text: {literal(out)}): return {i+1}')
             stdout=bytes(seen or [])
             stderr=b''
             if not merged and code==7:
@@ -249,6 +254,7 @@ def generated():
         print(kind,counts[kind],flush=True)
     holder=counts['holder']
     process=counts['process']
+    assert holder['paths']>=1_000_000 and 0<holder['no_parent']<holder['paths']
     assert holder['accepted']+holder['refused']>=1_000_000
     assert process['checks'] and min(process['checks'].values())>=1_000_000
     ok=not holder['message_differences'] and not process['mismatches']
@@ -399,6 +405,7 @@ def main():
     faults.extend([('if stem==parent: stem=end','if stem==parent: stem=stem'),
                    ('s[22]=lo_process_add(a: r[1], b: s[20])','s[22]=r[1]+%s[20]'),
                    ('if i==0 and state[6]!=0:', 'if i==0 and state[6]>1:')])
+    faults.append(('if code==48: return lo_process_message', 'if code==47: return lo_process_message'))
     for old,new in faults:
         print('mutating',old,flush=True)
         assert source.count(old)==1

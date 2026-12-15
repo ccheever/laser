@@ -34,7 +34,11 @@ fn lo_process_vectors() {
     let path = temp.path().join("a.lock");
     let lease = crate::lease::Lease::acquire(&path, Duration::ZERO).unwrap();
     let holder = path.with_extension("holder.json");
-    assert!(lease.check().unwrap_err().contains("expired"));
+    let expired=lease.check().unwrap_err();
+    assert!(expired.contains("expired"));
+    rows.push(json!(["failure",expired,48]));
+    let invalid=crate::lease::Lease::acquire(Path::new(""),Duration::ZERO).err().unwrap();
+    rows.push(json!(["failure",invalid,40]));
     for text in ["", r#"{"pid":7,"expires":40}"#, r#"{"expires":0,"pid":4294967295}"#,
         r#"{"other":[1,null],"\u0070id":1,"expires":18446744073709551615}"#,
         "[4294967295,0]", "[4294967296,0]", "[4832530565,0]",

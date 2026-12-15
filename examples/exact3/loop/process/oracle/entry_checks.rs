@@ -31,6 +31,12 @@ fn lo_entry_witness() {
     if enabled("fixture_text") {
         assert_eq!(crate::test_environment::cargo_home(dir),dir.join("target/fixture-cargo-home"));
     }
+    if enabled("failure_text") {
+        let expired=crate::lease::Lease::acquire(&dir.join("short"),Duration::ZERO).unwrap();
+        assert_eq!(expired.check().unwrap_err(),"lease expired; retry the operation with a fresh lease");
+        assert_eq!(crate::lease::Lease::acquire(Path::new(""),Duration::ZERO).err().unwrap(),
+                   "lock needs a parent directory");
+    }
     if enabled("step_lease") || enabled("holder_error") {
         let dot=dir.join(".lock");
         let max=crate::lease::Lease::acquire(&dot,Duration::from_secs(u64::MAX)).unwrap();

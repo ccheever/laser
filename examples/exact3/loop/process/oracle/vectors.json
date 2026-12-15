@@ -263,6 +263,8 @@
 ["tail", "tail\u0000end", 7, 1]
 ["tail", "tail\u0000end", 8, 0]
 ["tail", "tail\u0000end", 9, 0]
+["failure", "lease expired; retry the operation with a fresh lease", 48]
+["failure", "lock needs a parent directory", 40]
 ["busy", "", "lock busy (holder is acquiring the lease); retry after the holder exits; an expired live lock is never stolen"]
 ["busy", "{\"pid\":7,\"expires\":40}", "lock busy (holder PID 7, expiry 40); retry after the holder exits; an expired live lock is never stolen"]
 ["busy", "{\"expires\":0,\"pid\":4294967295}", "lock busy (holder PID 4294967295, expiry 0); retry after the holder exits; an expired live lock is never stolen"]
