@@ -299,6 +299,6 @@ accepts the face. A positive size identifies a diagnostic ID, NUL and
 message at the token span. CL_NONE rejects the projection or capacity.
 Release all buffers on return. No family ID allocation happens here.
 
-The style driver and oracle have 2,243 Rust, 618 Python, 509 test K,
+The style driver and oracle have 2,440 Rust, 642 Python, 509 test K,
 13 JavaScript and 23 shell lines excluding generated data and bindings.
 The adapter adds 1,121 Rust and 198 Python lines.

@@ -89,15 +89,20 @@ def prepare(work):
             fixtures.update((left, right))
         fixtures.update(re.findall(r'\b(?:border|outline|text-box(?:-trim)?|column-rule|font|vertical-align|padding|gap|margin)="([^"\n]{0,120})"',text))
     (work/'fixtures.txt').write_text('\n'.join(sorted(fixtures)))
-    paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
-    deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
-    for name in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma','exact_num','exact_plan']:
-        deps.extend(['--extern',f'{name}={target}/release/lib{name}.rlib'])
-    subprocess.run(['rustc','--edition=2024','-O','-C','panic=abort',work/'capture.rs',
-                    *deps,'-o',work/'capture'],cwd=tree,check=True)
+    (work/'short_words.rs').write_text(section('shorthands','fn words(', 'fn border('))
+    compile_driver(work,'capture')
     data=subprocess.check_output([work/'capture'],cwd=work,text=True)
     (work/'answers.tsv').write_text(data)
     return data
+
+
+def compile_driver(work,name,*args):
+    paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
+    deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
+    for crate in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma','exact_num','exact_plan']:
+        deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
+    subprocess.run(['rustc','--edition=2024','-O','-C','panic=abort',work/(name+'.rs'),
+                    *deps,*args,'-o',work/name],cwd=tree,check=True)
 
 
 if __name__=='__main__':

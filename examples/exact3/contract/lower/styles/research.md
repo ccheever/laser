@@ -376,3 +376,13 @@ types and function from the pin, with the same input projection used
 by the adapter. The theme stack constructor and token choice still
 run in Rust. Keep the row partial pending the remaining work and
 independent mutation checks.
+
+## Generated scanner and font comparisons
+
+Seed 0x112110451081 gave a million comparisons each for px, line_width,
+px_or_em, atom and shorthand words, type token longhands and bundled
+faces against the pinned private Rust functions. Tested binary64 bits,
+formatted text, byte ranges including the original word offsets, style
+order and complete diagnostics. A further 499,968 non-UTF-8 inputs
+tested raw word, type row and face refusal. See faces in evidence.json.
+This exercises the native ABI. The vector run is the cross-engine test.
