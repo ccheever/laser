@@ -1,0 +1,280 @@
+fn ks_svg_check_length(s,w: Slice[u8]) -> bool:
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=4
+	ends[1]=10
+	ends[2]=15
+	let d=ks_svg_length(s)
+	if d!=w.read_u64_le(0): return false
+	if f32_to_bits(ks_svg_resolve(d:,extra: 0.0,basis: 73.0))!=w.read_u32_le(16): return false
+	for j in 0..<2:
+		if ks_svg_attribute(s:,list: j==1,keys: b"leftcenterright",ends: ends.as_slice())!=(w.read_u32_le(8+j*4)!=0): return false
+	return true
+
+fn ks_svg_check_dash(s,t,w: Slice[u8]) -> bool:
+	var values: FixedArray[u32,64]=fixed_new()
+	let n=ks_svg_dash(s:,edit dst: values.as_mut_slice())
+	if w.len==0: return n==0xffffffff
+	if n!=w.read_u32_le(0): return false
+	for i in 0..<n:
+		if values[i]!=w.read_u32_le(4+i*4): return false
+	var dst: FixedArray[u8,256]=fixed_new()
+	let data=values.as_slice().take(n)
+	let len=ks_svg_dash_css(data:,edit dst: dst.as_mut_slice())
+	if len!=as_u64(t.len) or not dst.as_slice().eq_at(0,t): return false
+	var pat: FixedArray[u32,128]=fixed_new()
+	let size=ks_svg_pattern(data:,scale: -1.25,edit dst: pat.as_mut_slice())
+	if size!=as_u64(w.len/4-n-1): return false
+	for j in 0..<as_u32(size):
+		if pat[j]!=w.read_u32_le((1+n+j)*4): return false
+	return true
+
+fn ks_svg_check_filter(s,r,w: Slice[u8]) -> bool:
+	var rows: FixedArray[u32,60]=fixed_new()
+	let n=ks_svg_filter(s:,edit rows: rows.as_mut_slice())
+	if w.len==0: return n==0xffffffff
+	if w.read_u32_le(0)!=n: return false
+	var p: u32=0
+	for i in 0..<n:
+		let at=i*6
+		for j in 0..<4:
+			if rows[at+j]!=w.read_u32_le(4+i*20+j*4): return false
+		let a=rows[at+4]
+		let b=rows[at+5]
+		let size=w.read_u32_le(20+i*20)
+		if a>b or b>s.len: return false
+		if rows[at]==1:
+			if b-a!=size or not r.eq_at(p,s.take(b).tail(a)): return false
+			p+=size
+		else if (a!=b)!=(size!=0): return false
+	return p==r.len
+
+fn ks_svg_check_text(m: u32,s,t,r,w: Slice[u8]) -> bool:
+	facets fuel
+	if m==0: return ks_svg_check_length(s:,w:)
+	if m==3: return ks_svg_check_dash(s:,t:,w:)
+	if m==6: return ks_svg_check_filter(s:,r:,w:)
+	var dst: FixedArray[u8,256]=fixed_new()
+	var n: u64=0
+	if m==13:
+		let a: u64=0x342480000
+		let b: u64=0x141400000
+		if f32_to_bits(ks_svg_resolve(d: a,extra: 5.0,basis: 80.0))!=w.read_u32_le(0): return false
+		if f32_to_bits(ks_svg_resolve(d: b,extra: 0.0,basis: 50.0))!=w.read_u32_le(4): return false
+		n=ks_svg_origin_css(a:,b:,edit dst: dst.as_mut_slice())
+	else if m==1:
+		var pair: FixedArray[u64,2]=fixed_new()
+		if not ks_svg_origin(s:,edit pair: pair.as_mut_slice()): return w.len==0
+		if w.len==0 or w.read_u64_le(0)!=pair[0] or w.read_u64_le(8)!=pair[1]: return false
+		if f32_to_bits(ks_svg_resolve(d: pair[0],extra: 0.0,basis: 31.0))!=w.read_u32_le(16): return false
+		if f32_to_bits(ks_svg_resolve(d: pair[1],extra: 0.0,basis: 73.0))!=w.read_u32_le(20): return false
+		n=ks_svg_origin_css(a: pair[0],b: pair[1],edit dst: dst.as_mut_slice())
+	else if m==2:
+		let order=ks_svg_order(s)
+		if order!=w.read_u32_le(0): return false
+		if order==0xffffffff: return true
+		n=ks_svg_order_css(order:,edit dst: dst.as_mut_slice())
+	else:
+		var spans: FixedArray[u32,4]=fixed_new()
+		let kind=ks_svg_paint(s:,marker: m==5,edit spans: spans.as_mut_slice())
+		if kind!=w.read_u32_le(0): return false
+		if kind==0: return true
+		let size=w.read_u32_le(4)
+		if spans[1]-spans[0]!=size: return false
+		if not s.eq_at(spans[0],r.take(size)): return false
+		if (kind&3)==3 and (spans[3]<=spans[2] or spans[3]>s.len): return false
+		n=ks_svg_paint_css(kind:,id: r.take(size),color: r.tail(size),edit dst: dst.as_mut_slice())
+	return n==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+
+fn ks_svg_check_motion(s,w: Slice[u8]) -> bool:
+	var rows: FixedArray[u32,224]=fixed_new()
+	var cmds: FixedArray[u32,144]=fixed_new()
+	let count=ks_svg_motion(s:,edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice())
+	if count!=w.len/32: return false
+	for i in 0..<count:
+		for j in 0..<8:
+			if cmds[i*9+j]!=w.read_u32_le(i*32+j*4): return false
+	return true
+
+fn ks_svg_test_float(w: Slice[u8],i: u32) -> f32:
+	return f32_from_bits(w.read_u32_le(i*4))
+
+fn ks_svg_check_prefix(m: u32,s,w: Slice[u8]) -> bool:
+	var rows: FixedArray[u32,224]=fixed_new()
+	var cmds: FixedArray[u32,144]=fixed_new()
+	if m==12:
+		let count=ks_svg_points(s:,edit dst: rows.as_mut_slice())
+		if count!=w.len/8: return false
+		for i in 0..<count*2:
+			if rows[i]!=w.read_u32_le(i*4): return false
+		return true
+	let full=ks_svg_read(s:,whole: true,edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice())
+	if (full!=0)!=(w.read_u32_le(0)!=0): return false
+	let part=ks_svg_read(s:,whole: false,edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice())
+	if full!=0 and full!=part: return false
+	let n=w.read_u32_le(4)
+	if as_u32(part>>32)!=n: return false
+	for i in 0..<n:
+		if cmds[i*9+8]!=w.read_u32_le(8+i*4): return false
+	let p=8+n*4
+	let size=as_u32(part)
+	if size!=(w.len-p)/28: return false
+	for i in 0..<size*7:
+		if rows[i]!=w.read_u32_le(p+i*4): return false
+	return true
+
+fn ks_svg_check_shape(m: u32,s,w: Slice[u8]) -> bool:
+	if m>=11: return ks_svg_check_prefix(m:,s:,w:)
+	if m==8: return ks_svg_check_motion(s:,w:)
+	if m==9:
+		let d=ks_svg_diagonal(width: ks_svg_test_float(w:,i: 0),height: ks_svg_test_float(w:,i: 1))
+		return f32_to_bits(d)==w.read_u32_le(8)
+	var rows: FixedArray[u32,70]=fixed_new()
+	if m==7:
+		if not ks_svg_view_box(s:,edit dst: rows.as_mut_slice()): return w.len==0
+		if w.len!=16: return false
+		for j in 0..<4:
+			if rows[j]!=w.read_u32_le(4*j): return false
+		return true
+	let n=ks_svg_shape(rect: w.read_u32_le(0)!=0,x: ks_svg_test_float(w:,i: 1),y: ks_svg_test_float(w:,i: 2),w: ks_svg_test_float(w:,i: 3),h: ks_svg_test_float(w:,i: 4),u: ks_svg_test_float(w:,i: 5),v: ks_svg_test_float(w:,i: 6),flags: w.read_u32_le(28),edit rows: rows.as_mut_slice())
+	if n!=(w.len-32)/28: return false
+	for k in 0..<n*7:
+		let want=w.read_u32_le(32+4*k)
+		if want==0x7fc00000:
+			if (rows[k]&0x7fffffff)<=0x7f800000: return false
+		else if want!=rows[k]: return false
+	return true
+
+fn ks_replay_svg(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let m=data.read_u32_le(i)
+		let a=data.read_u32_le(i+4)
+		let b=data.read_u32_le(i+8)
+		let c=data.read_u32_le(i+12)
+		let d=data.read_u32_le(i+16)*4
+		let body=data.tail(i+20)
+		let s=body.take(a)
+		let w=body.tail(a+b+c).take(d)
+		if m<7 or m==13:
+			if not ks_svg_check_text(m:,s:,t: body.tail(a).take(b),r: body.tail(a+b).take(c),w:): return false
+		else if not ks_svg_check_shape(m:,s:,w:): return false
+		i+=20+a+b+c+d
+	return true
+
+@export_abi
+fn test_ks_svg_invalid_text() -> bool:
+	facets fuel
+	var dst: FixedArray[u32,16]=fixed_new()
+	var cmds: FixedArray[u32,9]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
+	let s=b"none\xff"
+	if ks_svg_order(s)!=0xffffffff: return false
+	if ks_svg_origin(s:,edit pair: pair.as_mut_slice()): return false
+	if ks_svg_filter(s:,edit rows: dst.as_mut_slice())!=0xffffffff: return false
+	if ks_svg_paint(s:,marker: false,edit spans: dst.as_mut_slice())!=0: return false
+	if ks_svg_attribute(s:,list: false,keys: s,ends: dst.as_slice().take(0)): return false
+	if ks_svg_dash(s:,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ks_svg_view_box(s:,edit dst: dst.as_mut_slice()): return false
+	if ks_svg_length(s)!=0: return false
+	return ks_svg_motion(s:,edit rows: dst.as_mut_slice().take_mut(7),edit cmds: cmds.as_mut_slice())==0
+
+@export_abi
+fn test_ks_svg_offsets() -> bool:
+	facets fuel
+	var a: FixedArray[u32,4]=fixed_new()
+	var tmp: FixedArray[u8,8]=fixed_new()
+	a[0]=2
+	a[1]=3
+	if ks_svg_attribute(s: b"a",list: false,keys: b"xx",ends: a.as_slice().take(2)): return false
+	if not ks_svg_attribute(s: b"a",list: false,keys: b"xxa",ends: a.as_slice().take(2)): return false
+	a[1]=1
+	if ks_svg_attribute(s: b"a",list: false,keys: b"xxa",ends: a.as_slice().take(2)): return false
+	a[1]=2
+	if not ks_svg_attribute(s: b"",list: false,keys: b"xx",ends: a.as_slice().take(2)): return false
+	let text=b" url( '#ab' )  red "
+	if ks_svg_paint(s: text,marker: false,edit spans: a.as_mut_slice().take_mut(3))!=0: return false
+	if ks_svg_paint(s: text,marker: false,edit spans: a.as_mut_slice())!=7: return false
+	if a[0]!=8 or a[1]!=10 or a[2]!=15 or a[3]!=18: return false
+	if ks_svg_order_css(order: 0x30100,edit dst: tmp.as_mut_slice())!=0: return false
+	return ks_svg_fragment(s: b"''",lo: 0,hi: 2)==0
+
+@export_abi
+fn test_ks_svg_filter_limits() -> bool:
+	facets fuel
+	var v: FixedArray[u32,12]=fixed_new()
+	if ks_svg_filter(s: b"blur()",edit rows: v.as_mut_slice().take_mut(5))!=0xfffffffe: return false
+	if ks_svg_filter(s: b"blur()",edit rows: v.as_mut_slice().take_mut(6))!=1: return false
+	let text=b"drop-shadow(red 1px 2px)blur(-0px)"
+	if ks_svg_filter(s: text,edit rows: v.as_mut_slice().take_mut(11))!=0xfffffffe: return false
+	if ks_svg_filter(s: text,edit rows: v.as_mut_slice())!=2: return false
+	if v[4]!=12 or v[5]!=15 or v[6]!=2 or v[7]!=0x80000000: return false
+	if ks_svg_shadow(s: b") 1px 2px",start: 0,edit row: v.as_mut_slice()): return false
+	if ks_svg_filter(s: b"drop-shadow(1px 2px 3px 4px)",edit rows: v.as_mut_slice())!=1: return false
+	if v[4]!=24 or v[5]!=27: return false
+	return ks_svg_filter(s: b"drop-shadow(1px 2px 3px red red)",edit rows: v.as_mut_slice())==0xffffffff
+
+@export_abi
+fn test_ks_svg_capacity() -> bool:
+	facets fuel
+	var v: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
+	if ks_svg_origin(s: b"left",edit pair: pair.as_mut_slice().take_mut(1)): return false
+	if not ks_svg_origin(s: b"left",edit pair: pair.as_mut_slice()): return false
+	if ks_svg_view_box(s: b"0 0 1 2",edit dst: dst.as_mut_slice().take_mut(3)): return false
+	if not ks_svg_view_box(s: b"0 0 1 2",edit dst: dst.as_mut_slice().take_mut(4)): return false
+	if ks_svg_dash(s: b"1 2 3",edit dst: v.as_mut_slice().take_mut(2))!=0xfffffffe: return false
+	if ks_svg_dash(s: b"1 2 3",edit dst: v.as_mut_slice().take_mut(3))!=3: return false
+	dst[0]=0x1234
+	if ks_svg_pattern(data: v.as_slice().take(3),scale: 2.0,edit dst: dst.as_mut_slice().take_mut(5))!=6 or dst[0]!=0x1234: return false
+	if ks_svg_pattern(data: v.as_slice().take(3),scale: 2.0,edit dst: dst.as_mut_slice())!=6: return false
+	if dst[0]!=0x40000000 or dst[5]!=0x40c00000: return false
+	if ks_svg_resolve(d: 0x0342480000,extra: 5.0,basis: 80.0)!=45.0: return false
+	return ks_svg_resolve(d: 0x0442480000,extra: 5.0,basis: 80.0)==0.0
+
+@export_abi
+fn test_ks_svg_path_storage() -> bool:
+	facets fuel
+	var v: FixedArray[u32,70]=fixed_new()
+	var c: FixedArray[u32,9]=fixed_new()
+	if ks_svg_motion(s: b"M1 2",edit rows: v.as_mut_slice().take_mut(6),edit cmds: c.as_mut_slice())!=0xffffffff: return false
+	if ks_svg_motion(s: b"M1 2",edit rows: v.as_mut_slice().take_mut(7),edit cmds: c.as_mut_slice().take_mut(8))!=0xffffffff: return false
+	if ks_svg_motion(s: b"M1 2",edit rows: v.as_mut_slice().take_mut(7),edit cmds: c.as_mut_slice())!=1: return false
+	if c[0]!=77 or c[8]!=1: return false
+	if ks_svg_shape(rect: false,x: 0.0,y: 1.0,w: 2.0,h: 2.0,u: 1.0,v: 0.0,flags: 1,edit rows: v.as_mut_slice().take_mut(41))!=0xffffffff: return false
+	if ks_svg_shape(rect: false,x: 0.0,y: 1.0,w: 2.0,h: 2.0,u: 1.0,v: 0.0,flags: 1,edit rows: v.as_mut_slice().take_mut(42))!=6: return false
+	if ks_svg_shape(rect: true,x: 0.0,y: 1.0,w: 2.0,h: 2.0,u: 1.0,v: 0.0,flags: 0,edit rows: v.as_mut_slice().take_mut(34))!=0xffffffff: return false
+	if ks_svg_shape(rect: true,x: 0.0,y: 1.0,w: 2.0,h: 2.0,u: 1.0,v: 0.0,flags: 0,edit rows: v.as_mut_slice().take_mut(35))!=5: return false
+	if ks_svg_shape(rect: true,x: 0.0,y: 1.0,w: 2.0,h: 2.0,u: 1.0,v: 0.0,flags: 1,edit rows: v.as_mut_slice().take_mut(69))!=0xffffffff: return false
+	return ks_svg_shape(rect: true,x: 0.0,y: 1.0,w: 2.0,h: 2.0,u: 1.0,v: 0.0,flags: 1,edit rows: v.as_mut_slice())==10
+
+@export_abi
+fn test_ks_svg_prefix() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,70]=fixed_new()
+	var cmds: FixedArray[u32,18]=fixed_new()
+	if ks_svg_shape(rect: true,x: 1.0,y: 0.0,w: 0.0,h: 1.0,u: 0.0,v: 0.0,flags: 0,edit rows: rows.as_mut_slice())!=0: return false
+	let s=b"M1 2 L3 4 T"
+	if ks_svg_read(s:,whole: true,edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice())!=0: return false
+	if ks_svg_read(s:,whole: false,edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice().take_mut(17))!=0xffffffffffffffff: return false
+	if ks_svg_read(s:,whole: false,edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice())!=0x200000002: return false
+	if cmds[8]!=1 or cmds[17]!=2: return false
+	if ks_svg_points(s: b"1,2 3 4",edit dst: rows.as_mut_slice().take_mut(3))!=0xffffffff: return false
+	if ks_svg_points(s: b"1,2 3 4 5",edit dst: rows.as_mut_slice().take_mut(4))!=2: return false
+	if rows[2]!=0x40400000 or rows[3]!=0x40800000: return false
+	return ks_svg_points(s: b"1,2\xff",edit dst: rows.as_mut_slice())==0
+
+@export_abi
+fn test_ks_svg_untouched_tail() -> bool:
+	facets fuel
+	var values: FixedArray[u32,2]=fixed_new()
+	var data: FixedArray[u32,6]=fixed_new()
+	values[0]=0x3f800000
+	values[1]=0x40000000
+	data[2]=77
+	if ks_svg_pattern(data: values.as_slice(),scale: 1.0,edit dst: data.as_mut_slice())!=2: return false
+	if data[2]!=77: return false
+	if ks_svg_filter(s: b"bad()",edit rows: data.as_mut_slice())!=0xffffffff: return false
+	if ks_svg_filter(s: b"url(#\xff)",edit rows: data.as_mut_slice())!=0xffffffff: return false
+	return ks_svg_length(b"1 \x80")==0

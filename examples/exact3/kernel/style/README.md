@@ -735,3 +735,11 @@ ks_grid_token, ks_grid_template and ks_grid_allowed as described
 in [the call contracts](grid/NOTES.md). The [ledger](grid/coverage.csv)
 separates the grammar from Rust tokenization, calculation requests,
 typed storage and row dispatch.
+
+The [SVG group](svg/README.md) shares path parsing and segment
+storage with shapes. ks_svg_read, ks_svg_motion and ks_svg_points
+select the three output formats. The [contracts](svg/NOTES.md)
+describe transforms, normalized attribute lengths, color requests,
+paint ordering, dash patterns, filter lists and geometry.
+See the [ledger](svg/coverage.csv) for typed environment, color
+and node operations that still run in Rust.

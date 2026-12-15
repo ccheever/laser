@@ -1062,3 +1062,14 @@ and distinguished all 153 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 4,194 approved and 1,701 residual
 sites. Wasm had 4,194 approved and 1,701 residual sites.
+
+## SVG integration
+
+[observed] The same shared provider now supplies transform length
+and view box parsing. The build found 19 exported SVG bindings
+and a corresponding forward in the bridge or overlay for each.
+The original shape and gradient references supply libm to the
+SVG comparison, which also tracks the single-precision square
+root against the system result. The temporary crate keeps the
+two command carriers distinct. See svg/research.md for scope
+and the additional comparisons on path prefixes and points.

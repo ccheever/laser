@@ -1,0 +1,45 @@
+# SVG presentation and geometry
+
+[observed] The first build refused the reserved parameter name
+out with LSR0002. Naming the slice dst worked. Grouping rows
+and cmds under one edit left the second slice read-only. The
+verifier reported LSR0105 at svg_parse_d and a failed Lean
+cutpoint in function 623. Giving each parameter its own edit
+cleared both diagnostics.
+
+[observed] The first isolated Cargo run could not find ks_observe
+in the gradient reference. The scratch driver now installs the
+same observation code as the group comparison. The initial view
+box example passed a slice of four-element arrays to a writer
+expecting words (E0308). Borrowing the contents of the option
+fixed that build.
+
+[observed] At seed 495158 the first eleven comparisons each
+ran a million inputs. The stock tree accepted 90,198 lengths,
+106,343 scalar attributes, 161,493 lists, 134,596 origins,
+25,452 paint orders, 79,628 dash lists, 111,166 paints,
+67,729 markers, 101,765 filter lists, 16,775 view boxes and
+22,476 motion paths. The run also compared a million random
+shapes and normalized diagonals. All 1,338 initial fixed records
+matched through the overlay. All 56 focused tests passed in
+native O3, forced ASan with UBSan, Pilot and Node Wasm.
+The path prefix, whole path and point readers were added next.
+
+[observed] The length and filter sweeps initially left seven
+changes. The 63-test control passed after adding the direct
+probes. Reapplying each change caught the four non-equivalent
+ones. In particular the malformed bytes 31 20 80 can look like
+a trimmed 1 without the UTF-8 check. Changing the even dash
+writer to make a second copy left the reported count alone
+but overwrote the caller's untouched suffix. An unknown filter
+with no argument and an invalid byte inside a local URL expose
+the other two changes.
+
+[observed] After adding the direct path APIs, the generated
+run at the same seed reproduced the earlier counts. For a
+million inputs each, Rust returned 46,540 nonempty prefixes,
+22,476 complete paths and 81,729 nonempty point lists. The
+integrated overlay matched all 1,605 fixed records, including a
+manually constructed calculation origin and paint orders with
+different separators. All 74 focused tests passed on native
+O3, forced ASan with UBSan, Pilot and Node Wasm.
