@@ -54,6 +54,8 @@ def run(rung, name, args, cwd=Path(".")):
         ("seeded", r"(\d+) kmutate faults,"),
         ("refused", r"kmutate faults, (\d+) refused"),
         ("survived", r"refused, (\d+) survived"),
+        ("extra_equivalences", r"(\d+) additional equivalent edits rechecked"),
+        ("vendor_files", r"(\d+) files match \d+"),
         ("snapshot", r"files match (\d+)"),
         ("vectors", r"(\d+) native vectors matched"),
         ("stable_race_inputs", r"(\d+) distinct race inputs verified on stable fixtures"),
@@ -67,6 +69,16 @@ def run(rung, name, args, cwd=Path(".")):
         match = re.search(pattern, text)
         if match:
             entry[key] = int(match[1])
+    if name == "build" and not proc.returncode:
+        header = (s / "build/fs.h").read_text()
+        entry["compiler_git"] = re.search(r"laserc \(git ([0-9a-f]+)\)", header)[1]
+        entry["lsri_hash"] = re.search(r"lsri_hash=([0-9a-f]+)", header)[1]
+        if not pin.startswith(entry["compiler_git"]):
+            failed.append("generated compiler identity differs from pin")
+    if name == "scale":
+        entry["samples"] = [dict(op=op, size=int(size), rust_s=float(rust), k_s=float(k))
+                            for op, size, rust, k in re.findall(
+            r"^(\w+) (\d+) Rust and K seconds (\S+) (\S+)$", text, re.M)]
     if name=="decoder":
         by_type = re.search(r"refusals (\[.*\])", text)
         if by_type:

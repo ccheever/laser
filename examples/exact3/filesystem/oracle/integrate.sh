@@ -8,6 +8,7 @@ clang -std=c11 -O3 -ffp-contract=off -Dlaser_fs_api=actual_fs_api \
 clang -std=c11 -I "$TMPDIR/build" -c oracle/witness.c -o "$TMPDIR/witness.o"
 ar rcs "$TMPDIR/libkfilesystem.a" "$TMPDIR/fs.o" "$TMPDIR/witness.o"
 export API_RECORD="$TMPDIR/k-api.json"
+rm -f "$API_RECORD"
 dst="$TMPDIR/overlay/filesystem"
 rm -f "$dst/examples/decoder.rs"
 src="$RUST_TREE/filesystem/src"

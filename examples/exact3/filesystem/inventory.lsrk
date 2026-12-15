@@ -49,9 +49,6 @@ fn fs_inventory(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], dir, leaf: u3
 	if cursor.hash_pos!=0: io.pos=cursor.hash_pos
 	while io.err==0:
 		let n=fs_call(edit io:, log:, op: 8, fd:, a: base+96, b: 65536, c: 1, d: 0)
-		if io.err==4:
-			io.err=0
-			continue
 		if io.err!=0 or n==0: break
 		if as_u64(n)>FS_MAX-cursor.hashed:
 			io.err=FS_FULL

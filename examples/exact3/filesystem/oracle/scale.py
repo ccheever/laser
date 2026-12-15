@@ -22,6 +22,8 @@ def compare(size, **args):
         assert not result.returncode and not result.stderr, result.stderr[:200]
         outputs.append(result.stdout)
     assert outputs[0] == outputs[1] and "value" in json.loads(outputs[0]), (size, args)
+    if size > 2**32:
+        assert json.loads(outputs[0])["value"]["data"]["bytes"] == size
     count += 1
     print(args["op"], size, "Rust and K seconds", *times, flush=True)
 
@@ -51,4 +53,9 @@ with tempfile.TemporaryDirectory(dir=s) as d:
             file.write(bytes(range(256)) * (size//256) + bytes(range(size%256)))
         compare(size, op="get", path="data", aaaa="decoy")
         compare(size, op="inventory")
+    # A sparse file crosses u32 without consuming 4 GiB of disk.
+    with data.open("wb") as file:
+        file.seek(2**32)
+        file.write(b"X")
+    compare(data.stat().st_size, op="inventory")
 print(count, "scale comparisons matched")

@@ -123,7 +123,9 @@ pub fn run(
     let mut stream: *mut libc::DIR = std::ptr::null_mut();
     let mut pending = None;
     loop {
-        let q = pending.take().unwrap_or_else(|| step(&log, bytes).expect("K trap, discard session"));
+        let q = pending
+            .take()
+            .unwrap_or_else(|| step(&log, bytes).expect("K trap, discard session"));
         assert_eq!(q.pos as usize, log.len(), "unconsumed effect");
         if q.op == 0 {
             assert!(stream.is_null());
