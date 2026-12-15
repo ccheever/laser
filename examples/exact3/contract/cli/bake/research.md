@@ -64,3 +64,12 @@ and 256 output bytes. This excludes input packing, compilation, startup
 and the resident plan. Rust borrows the typed plan. K validates and
 rescans a packed string pool. Typical batches took about 5 ms Rust
 and 52 ms K. Machine load and the extra validation limit attribution.
+
+Layout lint borrows a preorder projection with raw parent IDs, style
+variants, frame bits and ordered properties. K checks ancestor display,
+placeholder navigation, descendant images and canvases, extent with
+point padding, the half-point threshold and explicit zero dimensions.
+It renders the diagnostic, including ties-to-even decimal formatting.
+The adapter still schedules root layouts in Rust. 22 lint traces include
+the crate's unbounded, bounded and horizontal scroll examples, controls,
+hidden ancestors and canvas descendants with both answer policies.

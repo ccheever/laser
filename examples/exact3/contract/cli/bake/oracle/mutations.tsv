@@ -7,3 +7,5 @@ midi_grant	end-first==11 and grants.eq_at(first,b"device.midi"): return true	end
 viewport	font>=21.0	font>21.0
 page	if val[0]!=2 or n==0: return true	if val[0]!=2 or n==0: return false
 surface	if pa_surface_name(s:, r:)==PA_FULL:	if pa_surface_name(s:, r:)!=PA_FULL:
+scroll	delta<0.5	delta<0.0
+zero	if node!=6 and (node!=8	if node==6 and (node!=8

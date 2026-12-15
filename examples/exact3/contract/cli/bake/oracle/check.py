@@ -71,6 +71,13 @@ def harness(bench=False):
         pre='\n'.join(line for line in pre.splitlines() if not line.endswith(('mod facts;', 'mod deps;', 'mod host_pack;', 'mod activities;')))+'\n'
         (work/'harvest.rs').write_text(pre+(oracle/'bench.rs').read_text())
     module=(src/'bake/mod.rs').read_text()
+    for k,path in [('bake',src/'bake/mod.rs'),('bake_lint',src/'bake_lint.rs'),('lint_loan',oracle/'adapter/lint_loan.rs')]:
+        pre+=f'#[path="{path}"] mod {k};\n'
+    lint=(tests/'lint.rs').read_text()
+    scroll=lint.split('fn bake_refuses_a_scroll_that_only_a_row_could_have_bounded_and_did_not')[1]
+    for const,chunk in [('SCROLL',scroll.split('let src = ')[1]),('BOUNDED',scroll.split('let src = ')[2]),('HORIZONTAL',scroll.split('fn a_horizontal_scroll')[1].split('let src = ')[1]),('HIDDEN',scroll.split('let hidden = ')[1])]:
+        pre+='const '+const+':&str='+chunk.split(';')[0]+';\n'
+    pre+='fn press(attrs:&str)->String{'+scroll.split('fn bake_refuses_a_pressable_with_zero_area')[1].split('let src = ')[1].split(';')[0]+'}\n'
     pre+="use plan as bake_loan; use contract::BakeRunError; use exact_plan::{Code,Opcode}; use std::collections::BTreeSet;\n"
     pre+=module[module.index("fn resource_reads_store_dep("):module.index("#[cfg(test)]\nmod tests")]
     pg=module.split("fn bake_dependencies_follow_the_complete_page_key")[1].split('r#"')[1].split('"#')[0]
@@ -78,7 +85,7 @@ def harness(bench=False):
     pre+='const PAGE:&str=r#"'+pg.replace("{{","{").replace("}}","}")+'"#;\nconst DEMAND:&str=r#"'+demand+'"#;\n'
     if not bench: (work/'harvest.rs').write_text(pre+(oracle/'harvest.rs').read_text())
     flags=['--edition=2024','-O','harvest.rs','-o','harvest']
-    for name in ['contract','exact_plan','exact_plan_analysis','exact_data_seam']:
+    for name in ['contract','exact_plan','exact_plan_analysis','exact_data_seam','exact_kernel_style','exact_core_eval','exact_core_route','exact_plan_kernel_helpers','exact_layout','exact_layout_grid','exact_layout_block','exact_layout_flex','exact_num']:
         flags+=['--extern',name+'='+str(crates[name])]
     for p in sorted(dirs): flags+=['-L','dependency='+str(p)]
     if bench:
@@ -102,7 +109,7 @@ def replay(vectors):
     tests=[]
     for i,line in enumerate(vectors.splitlines()):
         kind,s,ans=line.split('\t')
-        name={'facts':'host_fact_answer','page':'page_answer','clock':'resources_reading_clock','ready':'bake_deps_ready','store':'bake_reads_store'}.get(kind,kind+'_shape')
+        name={'lint':'lint_at','facts':'host_fact_answer','page':'page_answer','clock':'resources_reading_clock','ready':'bake_deps_ready','store':'bake_reads_store'}.get(kind,kind+'_shape')
         n=len(ans)//2
         tests.append(f'''pub fn test_cli_bake_{kind}_{i}() -> bool:
 	facets fuel
@@ -138,7 +145,7 @@ def main():
     for line in (oracle/'mutations.tsv').read_text().splitlines():
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
-        groups={"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
+        groups={"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         (work/'fault.lsrk').write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
         run(2,'reject_'+name,[laser,'test','fault.lsrk'],reject=True)
     print(ev['vectors'])

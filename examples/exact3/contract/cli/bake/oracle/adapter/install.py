@@ -51,3 +51,7 @@ with (src/'lib.rs').open('a') as f:
 facts=src/'bake/facts.rs'
 clock=facts.read_text().split('pub(super) fn resources_reading_clock')[1]
 facts.write_text((here/'answers.rs').read_text()+'\npub(super) fn resources_reading_clock'+clock)
+shutil.copyfile(here/'lint_loan.rs',src/'lint_loan.rs')
+shutil.copyfile(here/'lint.rs',src/'bake_lint.rs')
+with (src/'lib.rs').open('a') as f:
+    f.write('mod lint_loan;\n')

@@ -4,7 +4,7 @@ contract/cli/src/bake/facts.rs,386,src,complete,2,clock.lsrk deps.lsrk facts.lsr
 contract/cli/src/bake/layout.rs,631,src,untouched,0,,bake
 contract/cli/src/bake/mod.rs,1421,src,partial,2,deps.lsrk clock.lsrk,resource readiness and store dependencies
 contract/cli/src/bake/tree.rs,419,src,untouched,0,,bake
-contract/cli/src/bake_lint.rs,151,src,untouched,0,,bake
+contract/cli/src/bake_lint.rs,151,src,partial,1,lint.lsrk,frame lint and messages in K. Rust schedules roots
 contract/cli/src/midi.rs,64,src,complete,2,plan.lsrk midi.lsrk,first shape error with full diagnostic
 contract/cli/tests/it/baked_release.rs,208,test,untouched,0,,bake
 contract/cli/tests/it/midi.rs,219,test,untouched,0,,bake

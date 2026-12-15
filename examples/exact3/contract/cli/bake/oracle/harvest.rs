@@ -73,6 +73,7 @@ fn main() {
     flow_cases();
     flow_edges();
     fact_cases();
+    lint_cases();
 }
 
 fn activity_cases() {
@@ -134,13 +135,18 @@ fn fact_case(source: &str, fields: &str, params: &str) {
         p
     });
     let id=p.resources[0].ty;
-    for step in 0..4 {
-        let grants=["","device.midi purpose.midi","other\n\u{2003}device.midi\r\n","device.midi"][step];
+    for step in 0..if source=="exactMIDI" {6} else {4} {
+        let grants=["","device.midi purpose.midi","other\n\u{2000}\u{200a}\u{2003}\u{85}\u{a0}\u{1680}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000} device.midi\r\n","device.midi","device.midi","longerword!\nshort"][step];
         let mut vp=Viewport::sized(321.,654.);
         vp.device_pixel_ratio=Some(2.);
         let font=if step==0 {20.} else {21.};
         let args=if step==1 {vec![Value::Unit]} else {vec![]};
-        if step==3 {p.types[id.0 as usize].kind=TypeKind::List;}
+        p.types[id.0 as usize].kind=if step==3 {TypeKind::List} else {TypeKind::Record};
+        if step==2 && source=="exactPage" && fields.starts_with("platform") {
+            let field=p.type_(id).fields.iter().next().unwrap();
+            let text=p.field(field).ty;
+            p.types[text.0 as usize].fields=p.type_(id).fields;
+        }
         let input=host_pack::pack(&p,0,args.len() as u32,vp,1234.5,-8.,font,"fr-CA",grants);
         let got=facts::host_fact_answer(&p,0,source,&args,vp,1234.5,-8.,font,"fr-CA",grants);
         let mut answer=Vec::new();
@@ -245,6 +251,14 @@ fn flow_edges(){
     p.args[r].expr=append_code(&mut p,&[6,0,0,0,0]);
     emit(&p);
     let mut q=base;
+    let mut a=q.clone();
+    a.derives[0].body=append_code(&mut a,&[6,0,0,0,0]);
+    a.derives[1].body=append_code(&mut a,&[]);
+    a.args[r].expr=append_code(&mut a,&[7,0,0,0,0]);
+    for id in [0,1] {
+        a.actions[0].body=append_code(&mut a,&[8,0,0,0,0,34,id,0,0,0]);
+        emit(&a);
+    }
     q.actions.clear();
     let r=q.resources[1].args.start as usize;
     q.args[r].expr=append_code(&mut q,&[7,0,0,0,0]);
@@ -256,4 +270,35 @@ fn flow_edges(){
     emit(&q);
     let empty=Plan::default();
     vector("clock",&deps::pack(&empty,&[]),&[]);
+}
+
+struct NoData;
+impl exact_data_seam::DataSource for NoData {
+    fn query(&mut self,source:&str,_:&[exact_plan::Value])->Result<exact_plan::Value,exact_data_seam::DataError>{
+        Err(exact_data_seam::DataError::UnknownSource(source.into()))
+    }
+}
+const LINT_VIEWPORT:(f32,f32)=(390.,844.);
+fn lint_cases(){
+    for s in [SCROLL, BOUNDED, HORIZONTAL,HIDDEN, &HIDDEN.replace("    column\n","    column display=\"none\"\n").replace("display=\"none\" aria-","aria-"),
+        &press("width=0 height=0"), &press("flex-basis=0"), &press("flex-grow=0"), &press("width=40 height=40"),
+        &press("height=0").replace(" testId=\"go\"",""), &press("width=0 height=0").replace("button press","button press").replace("aria-label=\"Go\"","aria-label=\"Go\"\n        canvas width=80 height=80")] {
+        for answered in [false,true] {
+            let p=compile(s);
+            let mut runner=bake::BakedSession::boot(p,NoData,Default::default()).unwrap();
+            let vp=(390.5,843.5);
+            let mut answer=vec![];
+            match bake_lint::lint_at(&mut runner,vp,answered) {
+                Ok(())=>{},
+                Err(BakeError::Lint{site,id,message})=>{
+                    answer.extend(site.map_or(!0,|x|x.0).to_le_bytes());
+                    answer.extend(id.as_bytes());
+                    answer.push(0);
+                    answer.extend(message.as_bytes());
+                }
+                e=>panic!("{e:?}")
+            }
+            vector("lint",&lint_loan::pack(&runner,vp,answered),&answer);
+        }
+    }
 }
