@@ -72,3 +72,7 @@ moment@author	gm_cross(a: arm, b: force)	gm_cross(a: force, b: arm)
 torque_response@author	p3_mul_vec(m: inertia, v: torque)	torque
 resources@author	if not present:	if false:
 effective@author	return false	return true
+default_slot@columns	if present: return 1	if present: return 0
+default_gravity@columns	fields[4]	fields[0]
+all_present@columns	columns:, gravity:	columns: 31, gravity:
+body_target@columns	active: r.active	active: 0

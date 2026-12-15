@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "commands": [
@@ -34,26 +34,27 @@
     }
   ],
   "vectors": {
-    "refusal": 44,
+    "refusal": 72,
     "body": 211,
     "drift": 1,
     "properties": 96,
     "prescribe": 42,
     "assembly": 120,
     "fields": 16,
-    "source": 60
+    "source": 60,
+    "columns": 36
   },
-  "sha256": "f64be73db7cfadd8b9e22371898f4368d8172c718e925e98a63ebdfc61193afd",
-  "vectors_sha256": "790aefb3b147200b448474ff1dd04c16cbd8e3e2a0fcb37289e3e6d7457ef3fa",
-  "wasm_vectors": 590,
-  "three_arm_tests": 590,
+  "sha256": "b15cfe003327dffbeee1aef0f806ef0cdacf86ff8073dc506f9990afb5925d1d",
+  "vectors_sha256": "119d7baed7adbcf7fdf78c0fddd469251ffce828873c4642be80f44a0901d186",
+  "wasm_vectors": 654,
+  "three_arm_tests": 654,
   "native64": {
-    "approved": 2629,
-    "residual": 921
+    "approved": 2658,
+    "residual": 920
   },
   "wasm32": {
-    "approved": 2629,
-    "residual": 921
+    "approved": 2658,
+    "residual": 920
   },
   "mode": "verify"
 }
