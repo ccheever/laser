@@ -489,3 +489,16 @@ The account generator refused all 40 sampled changes after the partial
 output tests were added. A sampled projection sweep originally let
 eight changes through. The new direct tests check the return values
 even when a later generator would independently refuse the input.
+
+## Intermediate builder results
+
+The format probes already recorded both sides of 92 finish calls,
+but a final wire image loses which operation returned an existing
+index. The separate builder command runs the same query, list_maxima
+and format tests with 12 method probes. Two passes reproduced 648
+operations and all original output hashes. Three primitive calls,
+three string interning calls, two bounded list calls and a record call
+left the plan unchanged. The typed arguments and returned IDs distinguish
+them. Private pending values and cache state still require a construction
+sequence. The snapshots alone cannot resume arbitrary builder calls.
+This is test input for builder and gives no additional coverage.

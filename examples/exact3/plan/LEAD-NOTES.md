@@ -299,3 +299,11 @@ or a distinct ABI prefix. Keep one base module in the production join.
 With the private reader definitions the schema integration rerun
 passed 164 exact-plan tests (three ignored) and three tests in
 exact-plan-observe. The two libraries now link together.
+
+### builder and format
+
+Run `./check.sh builder` for 648 typed observations from query, format
+and list_maxima. See the root README for the twelve methods and wire
+format. The resumed enum case records the earliest equal primitive,
+the next empty record after retyping and its subsequent reuse. Keep
+the builder alive across operations to retain unencoded state.
