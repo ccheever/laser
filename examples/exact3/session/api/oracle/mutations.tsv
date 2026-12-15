@@ -44,3 +44,6 @@ if length>HOST_REPLY_LIMIT: return -1	if length>=HOST_REPLY_LIMIT: return -1
 merge~01	merge?01
 field==s.len and (mode==61 or mode==63)	field==s.len and mode!=33
 word: b"node ", prefix: true	word: b"node ", prefix: false
+let status=sa_validate_record(kind:, s:, edit text:, edit dst:)	let status=sa_validate_record(kind: 0, s:, edit text:, edit dst:)
+while p<s.len and n<=dst.len:	while p<=s.len and n<=dst.len:
+if kind>6: return -2	if false: return -2

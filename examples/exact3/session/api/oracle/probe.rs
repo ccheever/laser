@@ -38,6 +38,10 @@ fn main() {
         let err = receive::<OpenVerdict>(&mut s.as_bytes()).unwrap_err();
         println!("error {:?} {err}", err.kind());
     }
+    unknown_field();
+}
+
+fn unknown_field() {
     let deep = format!(
         r#"{{"text":"a","result":0,"findings":[],"extra":{}0{}}}"#,
         "[".repeat(500),
@@ -58,6 +62,7 @@ fn entry(op: &str) {
             let item = receive::<Request>(&mut &input[..]).unwrap().unwrap();
             println!("{}", serde_json::to_string(&item).unwrap());
         }
+        "receive_deep" => unknown_field(),
         "receive_handle" => {
             let item = receive::<OpenVerdict>(&mut &br#"[{"b":0,"a":1},"OK",[]]"#[..])
                 .unwrap()

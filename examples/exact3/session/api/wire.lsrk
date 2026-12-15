@@ -27,6 +27,17 @@ fn sa_position(s: Slice[u8], p: u32, row: Slice[u8], start: u32) -> u32:
 fn sa_member(s: Slice[u8], p: u32, row: Slice[u8], edit v: SaVisit, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if p>=s.len: return 2
+	// Schema lookup for the strict reader. No output is emitted.
+	if v.cursor==SA_FAIL:
+		if row[0]==42 or row[0]==124: return 2
+		var start: u32=0
+		while start<row.len:
+			var stop=start
+			while stop<row.len and row[stop]!=32:
+				stop+=1
+			if sa_is(s:, pos: p, word: row.tail(start).take(stop-start-3)): return 1
+			start=stop+1
+		return 0
 	let first=v.cursor==0
 	if row[0]==42:
 		if s[p]!=91: return 2
@@ -136,10 +147,35 @@ fn sa_save(edit stack: Slice[u32], depth, obj, id, cursor: u32) -> bool:
 	stack[depth+2]=cursor
 	return true
 
+// A Value and a struct treat unknown fields differently. On a failed
+// Value parse, consult the existing record schema for each root key.
+// Keys belonging to the schema stay on the strict reader. Only unknown
+// fields get IgnoredAny semantics and a growable one-byte depth stack.
+fn sa_validate_record(kind: u32, s: Slice[u8], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind<10 or kind>79: return -2
+	var state: FixedArray[u32, 135]=fixed_new()
+	if base_pull(s:, edit state: state.as_mut_slice())!=3: return -2
+	while true:
+		let event=base_pull(s:, edit state: state.as_mut_slice())
+		if event==0: return 0
+		if event>=16: return -2
+		if event!=5 or state[1]!=1: continue
+		var lookup=SaVisit(cursor: SA_FAIL, child: 0, kind: 0, written: 0)
+		let member=sa_schema(s:, p: state[3], id: kind, edit v: lookup, edit dst:)
+		if member==2: return -2
+		if member==1: continue
+		let end=base_skip_field(s:, edit state: state.as_mut_slice(), edit stack: text)
+		if end == -1: return -3
+		if end<0: return -2
+	return -2
+
 @export_abi
 pub fn sa_encode(kind: u32, s: Slice[u8], edit tape: Slice[u32], edit nodes: Slice[u64], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if not base_accept(s): return -2
+	if not base_accept(s):
+		let status=sa_validate_record(kind:, s:, edit text:, edit dst:)
+		if status!=0: return status
 	var stack: FixedArray[u32, 384]=fixed_new()
 	var depth: u32=0
 	var obj=base_space(s:, start: 0)

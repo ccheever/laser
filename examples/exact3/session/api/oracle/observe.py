@@ -73,7 +73,7 @@ def negative(root, section, commands, workspace):
 def entry_checks(exe, installed, work, run, section):
     """Compare each public operation separately with the Rust oracle."""
     receive = ("sa_fill", "sa_receive", "sa_encode")
-    entries = {"receive": receive, "receive_handle": receive, "receive_record": receive,
+    entries = {"receive": receive, "receive_handle": receive, "receive_deep": receive, "receive_record": receive,
                "send": ("sa_encode", "sa_send", "sa_write"),
                "display": ("sa_encode", "sa_render")}
     results = {}

@@ -141,3 +141,26 @@ pub fn test_sa_last_frame() -> bool:
 	if sa_save(edit stack: stack.as_mut_slice(), depth: 384, obj: 1, id: 2, cursor: 3): return false
 	if stack[384]!=0 or stack[385]!=0 or stack[386]!=0: return false
 	return not sa_save(edit stack: stack.as_mut_slice().take_mut(383), depth: 381, obj: 0, id: 0, cursor: 0)
+
+pub fn test_record_ignored_capacity() -> bool:
+	var text: FixedArray[u8, 2]=fixed_new()
+	var dst: FixedArray[u8, 2]=fixed_new()
+	let s=b"{\x22extra\x22:[{}]}"
+	if sa_validate_record(kind: 10, s:, edit text: text.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=-3: return false
+	if sa_validate_record(kind: 10, s:, edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return sa_validate_record(kind: 11, s:, edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice()) == -2
+
+pub fn test_sa_render_unknown_kind() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if sa_display(kind: 7, s: b"null", edit dst: dst.as_mut_slice())!=-2: return false
+	return sa_display(kind: 4294967295, s: b"null", edit dst: dst.as_mut_slice()) == -2
+
+pub fn test_sa_lookup_bounds() -> bool:
+	var text: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	var v=SaVisit(cursor: 0, child: 0, kind: 0, written: 0)
+	if sa_validate_record(kind: 9, s: b"{}", edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if sa_validate_record(kind: 10, s: b"{}", edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if sa_validate_record(kind: 79, s: b"{}", edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if sa_validate_record(kind: 80, s: b"{}", edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return sa_pair(s: b"[]", p: 2, edit v:, edit dst: dst.as_mut_slice())==2
