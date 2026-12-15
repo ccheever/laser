@@ -66,3 +66,34 @@ including basic and extended served fields. See envelopes/README.md
 for the ownership contract. The collection writer can now use the
 envelope portion. Whole-body work still needs codec. Account and
 paging can exercise their settings now, before collection lands.
+
+## Integration at 4c2a6677
+
+### code
+
+The production join at 4c2a6677 reports eight diagnostics
+`[LSR0102] unknown identifier \`PLAN_CODE_LAYOUT\`` from asm.lsrk and
+decode.lsrk. oracle/check.py builds it only in scratch. Commit the
+K-generated table in code/layout.lsrk and verify it against the real
+generator on every check. The lead supplies an identical generated
+snapshot until then. Please expose the ordinary production source
+order separately from fixtures and owner-only sources.
+The new audit section requires check.sh to work with RUST_TREE and
+the provided tool paths, from any checkout.
+
+### schema
+
+The cursor, schema lookup, digest and width interfaces have landed.
+The envelope writer is adopting them. Please remove the machine
+specific source line from check.sh and accept RUST_TREE for the audit.
+
+### values
+
+PlanValuesSlot is local to the value store and can stay there.
+Please update check.sh to consume RUST_TREE and the caller's tool
+environment for the independent audit.
+
+### texts
+
+The combined checker includes base 002 text once. No new request
+for a shared type landed. Verifying cutpoint checks in the larger join.
