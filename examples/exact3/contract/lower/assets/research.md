@@ -95,3 +95,28 @@ call boundary. Neither scan needs a heap. The single process peak includes
 both implementations. The shared host, one fixture and combined RSS make
 this a baseline only. Repeated packing and linear lookup of names in the
 projection bridge are additional costs outside this benchmark.
+
+The final macOS arm64 run measured medians of 1,423,458 ns for Rust and
+4,066,041 ns for K per batch. K took longer on eight of nine pairs.
+Combined peak resident size was 2,031,616 bytes. The first batch reversed
+the order of the other eight results.
+
+## Final checks
+
+The standalone production join verified 2,968 of 4,599 sites with Lean.
+The other 1,631 checks remain. The combined library at integration revision
+d45a2a5d3 also built with Lean, approving 4,427 of 7,510 sites. All 235
+replays passed on the three native arms and in Wasm. The ordinary mutation
+gate rejected 17 independent edits. The separate sample rejected 28 of
+30, with two equivalent edits documented. All nine Rust files were replaced
+together. The ordinary Cargo suites passed 205 lowering tests and 25
+evaluator tests. The three full-width cases skipped by default also
+[passed separately](oracle/operand_limits.txt) in the same workspace.
+
+To rerun the latter after `./check.sh`, use the same target and toolchain.
+
+```sh
+export ASSET_LIB="$CARGO_TARGET_DIR/lower-assets"
+cd "$ASSET_LIB/workspace"
+cargo test --offline --locked -p contract-lower --test operand_limits -- --ignored --test-threads=1
+```

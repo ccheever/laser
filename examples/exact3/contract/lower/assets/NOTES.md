@@ -23,3 +23,7 @@ after export callbacks. Lend names and cumulative byte ends from each
 list separately. A false return discards the two private output lists.
 The original 2,885 physical lines correspond to 2,894 in GROUPS.tsv
 when trailing empty segments are counted.
+
+The final aggregate check at d45a2a5d3 used the lead's `groups.assemble()`
+unchanged. Both `laser verify --lean` and the release static library build
+passed. No lead edit is required for this snapshot.
