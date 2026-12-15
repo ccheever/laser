@@ -1,0 +1,14 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/interactive.rs,591,src,untouched,0,,Pending
+apple/tool/src/simulator.rs,784,src,untouched,0,,Pending
+apple/tool/tests/simulator.rs,440,test,untouched,0,,Pending
+apple/tool/tests/simulator/buttons.rs,365,test,untouched,0,,Pending
+apple/tool/tests/simulator/core.rs,127,test,untouched,0,,Pending
+apple/tool/tests/simulator/fixtures.rs,699,test,untouched,0,,Pending
+apple/tool/tests/simulator/geometry.rs,109,test,untouched,0,,Pending
+apple/tool/tests/simulator/press.rs,47,test,untouched,0,,Pending
+apple/tool/tests/simulator/qualification.rs,103,test,untouched,0,,Pending
+apple/tool/tests/simulator/reader.rs,176,test,untouched,0,,Pending
+apple/tool/tests/simulator/rulings.rs,704,test,untouched,0,,Pending
+apple/tool/tests/simulator/url.rs,800,test,untouched,0,,Pending
+apple/tool/tests/simulator/wire.rs,151,test,untouched,0,,Pending

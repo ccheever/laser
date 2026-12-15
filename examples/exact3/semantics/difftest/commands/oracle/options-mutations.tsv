@@ -1,0 +1,46 @@
+file	line	class	was	became	result	seconds	source
+commands/options.lsrk	9	1	and	or	refused	3	if name.len==5 and name.eq_at(0,b"quick"): return 5
+commands/options.lsrk	11	1	name.len==7 and name.eq_at(0,b"numbers")	false	refused	3	if name.len==7 and name.eq_at(0,b"numbers"): return 7
+commands/options.lsrk	11	1	name.len==7 and name.eq_at(0,b"numbers")	true	refused	3	if name.len==7 and name.eq_at(0,b"numbers"): return 7
+commands/options.lsrk	12	1	and	or	refused	3	if name.len==5 and name.eq_at(0,b"arith"): return 8
+commands/options.lsrk	28	1	first==s.len	false	refused	3	if first==s.len: return false
+commands/options.lsrk	46	1	<	<=	refused	0	for i in 0..<ends.len:
+commands/options.lsrk	56	1	<	<=	refused	3	while i<ends.len:
+commands/options.lsrk	70	1	==	!=	refused	3	if a.len==7 and a.eq_at(0,b"--steps"): field=4
+commands/options.lsrk	72	1	a.len==9 and a.eq_at(0,b"--confirm")	false	refused	3	if a.len==9 and a.eq_at(0,b"--confirm"): field=6
+commands/options.lsrk	74	1	==	!=	refused	3	if config[0]!=0 or (a.len>0 and a[0]==45): return err|2
+commands/options.lsrk	74	1	or	and	refused	3	if config[0]!=0 or (a.len>0 and a[0]==45): return err|2
+commands/options.lsrk	78	1	field==1	false	refused	4	if field==1: return err|3
+commands/options.lsrk	89	1	==	!=	refused	2	if field==5: config[7]=1
+commands/options.lsrk	90	1	config[0]==0	false	refused	3	if config[0]==0: return 1
+commands/options.lsrk	99	1	and	or	refused	3	if word.len==3 and word.eq_at(0,b"row"): return 8224
+commands/options.lsrk	99	1	word.len==3 and word.eq_at(0,b"row")	true	refused	3	if word.len==3 and word.eq_at(0,b"row"): return 8224
+commands/options.lsrk	100	1	word.len==5 and word.eq_at(0,b"keyed")	false	refused	2	if word.len==5 and word.eq_at(0,b"keyed"): return 8224
+commands/options.lsrk	102	1	word.len==10 and word.eq_at(0,b"collection")	true	refused	3	if word.len==10 and word.eq_at(0,b"collection"): return 8224
+commands/options.lsrk	104	1	word.len==4 and word.eq_at(0,b"each")	true	refused	3	if word.len==4 and word.eq_at(0,b"each"): return 10272
+commands/options.lsrk	112	1	==	!=	refused	3	if word.len==6 and word.eq_at(0,b"oracle"): return 2052
+commands/options.lsrk	115	1	==	!=	refused	3	if word.len==8 and word.eq_at(0,b"mutation"): return 128
+commands/options.lsrk	118	1	word.len==6 and word.eq_at(0,b"number")	false	refused	3	if word.len==6 and word.eq_at(0,b"number"): return 256
+commands/options.lsrk	119	1	word.len==5 and word.eq_at(0,b"float")	true	refused	3	if word.len==5 and word.eq_at(0,b"float"): return 256
+commands/options.lsrk	129	1	and	or	refused	3	if word.len==8 and word.eq_at(0,b"instance"): return 73728
+commands/options.lsrk	131	1	==	!=	refused	3	if word.len==7 and word.eq_at(0,b"element"): return 73728
+commands/options.lsrk	135	1	==	!=	refused	3	if word.len==4 and word.eq_at(0,b"exec"): return 1
+commands/options.lsrk	135	1	word.len==4 and word.eq_at(0,b"exec")	false	refused	3	if word.len==4 and word.eq_at(0,b"exec"): return 1
+commands/options.lsrk	136	1	==	!=	refused	3	if word.len==11 and word.eq_at(0,b"transaction"): return 1
+commands/options.lsrk	143	1	==	!=	refused	3	if word.len==6 and word.eq_at(0,b"option"): return 512
+commands/options.lsrk	143	1	word.len==6 and word.eq_at(0,b"option")	true	refused	3	if word.len==6 and word.eq_at(0,b"option"): return 512
+commands/options.lsrk	149	1	==	!=	refused	3	if word.len==9 and word.eq_at(0,b"component"): return 2
+commands/options.lsrk	151	1	and	or	refused	3	if word.len==3 and word.eq_at(0,b"use"): return 2
+commands/options.lsrk	153	1	and	or	refused	3	if word.len==5 and word.eq_at(0,b"logic"): return 64
+commands/options.lsrk	162	1	>=	>	SURVIVED	3	if f.len>=17 and f.eq_at(0,b"semantics/corpus/"):
+commands/options.lsrk	175	1	first>0 and f[first-1]!=47	false	refused	3	while first>0 and f[first-1]!=47: first-=1
+commands/options.lsrk	175	1	!=	==	refused	3	while first>0 and f[first-1]!=47: first-=1
+commands/options.lsrk	181	1	stop>first+1	false	SURVIVED	3	if stop>first+1: end=stop-1
+commands/options.lsrk	189	1	and	or	refused	3	if not ((c>=97 and c<=122) or (c>=48 and c<=57)): break
+commands/options.lsrk	201	1	==	!=	refused	3	if i==17: return dt_gate_copy(name: b"counter.contract", edit dst:)
+commands/options.lsrk	205	1	i==2	true	refused	3	if i==2: return dt_gate_copy(name: b"derives", edit dst:)
+commands/options.lsrk	206	1	i==3	true	refused	3	if i==3: return dt_gate_copy(name: b"fns", edit dst:)
+commands/options.lsrk	208	1	i==5	false	refused	3	if i==5: return dt_gate_copy(name: b"lists", edit dst:)
+commands/options.lsrk	215	1	i==12	true	refused	3	if i==12: return dt_gate_copy(name: b"routes", edit dst:)
+commands/options.lsrk	217	1	==	!=	refused	3	if i==14: return dt_gate_copy(name: b"text", edit dst:)
+commands/options.lsrk	237	1	<	<=	refused	0	for i in 0..<count.len: dst[at+i]=count[i]

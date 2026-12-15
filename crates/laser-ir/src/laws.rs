@@ -55,6 +55,7 @@ pub fn check_tier0(module: &mut IrModule) {
     let mut diags = Vec::new();
     check_record_privilege_rules(module, &mut diags);
     crate::row_loans::check(module, &mut diags);
+    crate::fixed_fields::check(module, &mut diags);
 
     let fn_metas: Vec<(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)> = module
         .functions

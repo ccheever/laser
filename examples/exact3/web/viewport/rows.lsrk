@@ -221,3 +221,54 @@ pub fn web_viewport_restore(names: Slice[u32], name: u32) -> i64:
 @export_abi
 pub fn web_viewport_count(mask: u32) -> u32:
 	return web_viewport_rank(all: mask,field: 9)
+
+// Production requests supplied by the resource owner. 0 goes directly
+// to the local writer, 1 needs wall time, 2 needs plan and gate inputs.
+@export_abi
+pub fn web_viewport_row_request(admit: bool, kind, flags: u32) -> u32:
+	if kind==2 and (not admit or (flags&256)==0): return 1
+	if not admit and kind==0 and (flags&127)==0: return 2
+	return 0
+
+// A resource store is a sequence of six words per declaration: name,
+// initial and argument byte ranges (offset and length), then reader flag.
+// The continuation contains only copies of handles into the plan's store.
+// No slice survives specialization and no failed attempt restores a prefix.
+@export_abi
+pub fn web_viewport_snapshot(platform: Slice[u8], rows: Slice[u32], edit saved: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len%6!=0 or rows.len/6!=platform.len: return -3
+	var count: u32=0
+	for i in 0..<platform.len:
+		if platform[i]==0: continue
+		if saved.len-count<6: return -1
+		for j in 0..<6: saved[count+j]=rows[i*6+j]
+		count+=6
+	return as_i64(count)
+
+@export_abi
+pub fn web_viewport_resume(success: bool, saved: Slice[u32], edit rows: Slice[u32]) -> i64:
+	facets fuel
+	if not success or saved.len==0: return 0
+	if saved.len%6!=0 or rows.len%6!=0: return -3
+	var restored: i64=0
+	for i in 0..<rows.len/6:
+		let at=i*6
+		var last=saved.len
+		while last>0:
+			last-=6
+			if saved[last]!=rows[at]: continue
+			for j in 1..<6: rows[at+j]=saved[last+j]
+			restored+=1
+			break
+	return restored
+
+// Opcode and first operand pairs from the plan's bytecode decoder.
+@export_abi
+pub fn web_viewport_refresh(platforms: Slice[u8], instructions: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<instructions.len/2:
+		if instructions[2*i]!=36: continue
+		let id=instructions[2*i+1]
+		if id<platforms.len and platforms[id]!=0: return true
+	return false

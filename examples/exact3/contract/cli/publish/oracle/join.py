@@ -6,10 +6,16 @@ sources = ['json_view', 'surface', 'publication', 'reach', 'scan']
 
 def source(root):
     paths = [root / 'vendor/base' / (n+'.lsrk') for n in base]
+    paths += [root / 'vendor/analysis' / (n+'.lsrk') for n in
+              ['types','common','plan','canvas_performance','surface_record']]
     paths += [root / (n+'.lsrk') for n in sources]
     lines = []
     for path in paths:
-        for line in path.read_text().splitlines():
+        content=path.read_text()
+        if path.name=='surface_record.lsrk':
+            # Only the private name projection is needed by the CLI.
+            content=content[content.index('fn pa_surface_name('):content.index('// Each frame')]
+        for line in content.splitlines():
             if line.startswith('from '):
                 continue
             body = line.lstrip(' ')

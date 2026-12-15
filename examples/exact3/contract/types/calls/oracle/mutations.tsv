@@ -95,5 +95,44 @@ flow-binding	if k==10 and arm==0	if k==10 and arm==1
 flow-arm	k==11: op=7	k==11: op=4
 refine-complete	if args==params: return ct_ca_window	if args!=params: return ct_ca_window
 refine-length	if count>args-start	if count<args-start
-refine-written	p[3]!=0 and p[4]!=0	p[3]!=0 or p[4]!=0
+refine-written	p[2]!=0 or (p[3]!=0 and p[4]!=0)	p[2]!=0 or (p[3]!=0 or p[4]!=0)
 refresh-set	h[p[j]]=1	h[p[j]]=0
+decl-first	h[slot]==0	h[slot]!=0
+decl-publish	if p[1]==2:\n\t\tlet slot=ct_ck_bucket	if p[1]==3:\n\t\tlet slot=ct_ck_bucket
+lift-marker	ct_ca_shown(key: a)<a.len	ct_ca_shown(key: a)>a.len
+action-sites	if p[1+2*i]==1	if p[1+2*i]==2
+action-early	i*16+12	i*16+13
+action-bind	i*16+kind	i*16+12
+read-scope	visible=p[at+2]!=0	visible=p[at+2]==0
+read-binder	at: at+2*j): visible=true	at: at+2*j): visible=false
+read-first	line: p[row+2]	line: p[row+1]
+local-duplicate	code: 1,line: p[at+2]	code: 1,line: p[at+1]
+local-reassign	code: 3,line: p[at+2]	code: 3,line: p[at+1]
+local-lift	p[2]!=0 or p[3]==0: return 0	p[2]==0 or p[3]==0: return 0
+shadow-latest	return p[i+k]>p[j+k]	return p[i+k]<p[j+k]
+shadow-role	if kind==5: prefix=3	if kind==5: prefix=2
+shadow-name	p[at+1]==p[1] and p[at+2]!=0	p[at+1]!=p[1] and p[at+2]!=0
+assign-state	if p[1]!=0: return 0x100000000	if p[1]==0: return 0x100000000
+assign-mutation	if p[2]!=0: return 0x200000000	if p[2]==0: return 0x200000000
+assign-route	p[4]!=0 and ct_ag_eq(a:,b:)	p[4]==0 and ct_ag_eq(a:,b:)
+assign-static	if p[5]!=0: return ct_ag_msg(code: 4	if p[5]==0: return ct_ag_msg(code: 4
+write-check	if p[1]!=0: return 0x600000000	if p[1]==0: return 0x600000000
+write-effect	if p[2]!=0: return 0x700000000	if p[2]==0: return 0x700000000
+write-prop	CS_HOST_COMMANDS,word: a)==0xffffffff	CS_HOST_COMMANDS,word: a)!=0xffffffff
+write-ambiguous	if p[5]!=0: return 0	if p[5]==0: return 0
+send-exists	if p[1]==0: return ct_ag_msg(code: 10	if p[1]!=0: return ct_ag_msg(code: 10
+send-activity	b: b"updateActivity"	b: b"updateActivity2"
+send-account	b: b"exactSignOut"	b: b"exactSignOut2"
+resource-pages	code: 14,fmt:	code: 15,fmt:
+resource-retry	p[1]==3 and p[2]<p[3]	p[1]==3 and p[2]<=p[3]
+resource-refresh	code: 17,fmt:	code: 16,fmt:
+branch-bool	if p[1]==5: return 0	if p[1]!=5: return 0
+branch-option	if p[1]!=7: return ct_ag_msg	if p[1]==7: return ct_ag_msg
+branch-pattern	if p[2]!=0: return 0x1400000000	if p[2]==0: return 0x1400000000
+slot-bounds	p[3]!=0 or p[4]!=0	p[3]!=0 and p[4]!=0
+slot-unify	if check: return 0x200000000	if not check: return 0x200000000
+slot-write	if check: return 0x500000000	if not check: return 0x500000000
+slot-router	p[1]==10 and ct_ag_eq(a: c,b: b"Router")	p[1]!=10 and ct_ag_eq(a: c,b: b"Router")
+arm-some	if p[1]==20: op=4	if p[1]!=20: op=4
+arm-visit	k: 7+j	k: 8+j
+arm-closure	k: 6,edit dst:))	k: 5,edit dst:))

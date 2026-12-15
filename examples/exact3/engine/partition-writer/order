@@ -3,7 +3,7 @@ vendor/store/collection-api/digest.lsrk CA_SHA ca_rot ca_start ca_block ca_feed 
 vendor/store/api/store.lsrk SAPI_MAX_BATCH_BYTES sapi_copy sapi_decimal
 vendor/engine/api/types.lsrk EaCollectionOp EaCollectionReply
 vendor/engine/api/collections.lsrk EA_COLLECTION_PAGE ea_op_kind ea_reply_kind ea_collection_kind
-vendor/base/004/digest.lsrk
+vendor/base/digest.lsrk
 vendor/store/collection/storage.lsrk col_eq
 vendor/store/collection/checkpoint.lsrk col_digest col_matches_rows
 load.lsrk

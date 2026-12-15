@@ -1,0 +1,67 @@
+// Confirmed candidates arrive in increasing file order. The first
+// six words describe the best eligible file. The next six describe
+// the most dead marked file. Each group holds presence, score, file,
+// plan, bound and used. Strict score comparisons retain the older tie.
+@export_abi
+pub fn sw_victim_offer(edit state: Slice[u64], file: u32, used, live, seal, plan, slices: u64, fullest: bool) -> u32:
+	facets no_gc, fuel
+	if state.len!=12: return SW_NONE
+	var dead: u64=0
+	if used>live: dead=used-live
+	var bound=dead/2
+	if bound>seal/2: bound=seal/2
+	var base: u32=6
+	var score=dead
+	if fullest:
+		base=0
+		score=SW_MAX-dead
+	else:
+		if plan<=bound and slices<=(bound-plan)/4096:
+			base=0
+			score=dead-plan-slices*4096
+	if state[base]==0 or score>state[base+1]:
+		state[base]=1
+		state[base+1]=score
+		state[base+2]=as_u64(file)
+		state[base+3]=plan
+		state[base+4]=bound
+		state[base+5]=used
+	return base/6
+
+// 0 stall, 1 normal, 2 forced. A forced relocation can only start
+// when the physical space bound binds and no normal choice exists.
+@export_abi
+pub fn sw_victim_choose(state: Slice[u64], binds, disabled: bool) -> u32:
+	facets no_gc, fuel
+	if state.len!=12: return SW_NONE
+	if state[0]!=0: return 1
+	if binds and not disabled and state[6]!=0: return 2
+	return 0
+
+@export_abi
+pub fn sw_victim_charge(live, used, plan, rewritten: u64, active: bool) -> u64:
+	if active:
+		if plan>rewritten: return live+(plan-rewritten)
+		return live
+	if used>live: return live+(used-live)/2
+	return live
+
+@export_abi
+pub fn sw_victim_names(named: u64, file: u32) -> bool:
+	return (named&(as_u64(1)<<(file%64)))!=0
+
+@export_abi
+pub fn sw_victim_retire(active, retired: u32) -> bool:
+	return active==retired
+
+// Project a confirmed pointer onto a plan without copying a list
+// of value lengths. The last call closes this part even on a miss.
+@export_abi
+pub fn sw_victim_pointer(edit work: Slice[u64], stop, length: u64, file, named, bytes: u32, finish, estimate: bool) -> bool:
+	facets no_gc, fuel
+	if work.len!=4: return false
+	if estimate:
+		if finish: work[0]+=length
+		return true
+	if not finish and file!=named: return true
+	return sw_move_step(edit work:, stop:, length:, value: as_u64(bytes), finish:)
