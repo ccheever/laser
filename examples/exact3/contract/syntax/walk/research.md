@@ -143,3 +143,11 @@ rejected. The [supplementary sweeps](oracle/mutations.tsv) rejected
 40 sampled changes in each of the three implementation files. The
 five-second trial limit treats a nonterminating mutation as a failure.
 The limit applies only to mutation trials.
+
+The integrated run passed all 167 syntax tests and the dependent
+contract-validate regression. Early returns at all 12 K entry points
+used by the adapter were detected. Ten changed the output and two
+caused the client to exit on an invalid result. The first instrumented
+build had failed with Rust E0463. Using the crate's expected rlib
+filename fixed downstream lookup. The integration and evidence steps
+then ran again against the same built K module and captured inputs.
