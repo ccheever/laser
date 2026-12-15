@@ -12,6 +12,7 @@ mkdir -p "$TMPDIR"
 python3 -u oracle/check.py "$@"
 if [ "$#" -eq 0 ]; then
     python3 -u oracle/wake.py
+    python3 -u oracle/cases.py
     python3 -u oracle/negative.py
     python3 -u oracle/audit.py
     python3 -u oracle/integrate.py stock

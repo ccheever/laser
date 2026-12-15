@@ -24,9 +24,11 @@ the scratch tree using the document test named in the lane blockers.
 Do not infer end-to-end warning or runner coverage from a picker call
 on a control or wakelock fixture. Control warnings need the design_rows
 group of contract/lower. The positive wakelock script now runs through the projection snapshot
-in oracle/vendor/projection, independently of the group build. The
-test parser still needs to handle the six refusal inputs. The profile
-API does not consume those steps.
+in oracle/vendor/projection, independently of the group build. The fixture-specific replay in oracle/locks.lsrk uses the lower
+group's spelling and property tables. It evaluates the initial binding,
+compares each test ID and prop with the original runner assertions, and
+reads the positive script and six refusals. This is fixture coverage,
+not a public syntax or runner implementation.
 
 The final suite comparison found no new failures. All 27 assigned cases
 and all 19 dependent tests passed in both suites. Cargo still returned
