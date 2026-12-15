@@ -128,11 +128,11 @@ impl SelectionTable {
         visits: &mut usize,
     ) -> Result<Option<OmittedReader>, String> {
         let t = &self.2;
-        let mut scan = 0;
-        #[cfg(test)]
-        if self.1["seed_scan"] == true {
-            scan = t.count;
-        }
+        let scan = if cfg!(test) && self.1["seed_scan"] == true {
+            t.count
+        } else {
+            0
+        };
         let mut v = [*visits as u64];
         let r = ffi::es_omitted(&t.index, key, scan, &mut v).unwrap();
         *visits = v[0] as usize;
