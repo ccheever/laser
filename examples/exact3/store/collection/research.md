@@ -505,3 +505,10 @@ LSR1002. A missed fallback then returned a slice in a u32 function
 instead of the original method, causing E0424 and E0425. The projector
 has its own name now. The harness also needed the Backend declaration
 (E0433). Both sampled engine and probe row faults were refused.
+
+The new pin completed the entire check. For window, engine and probe
+rows the combined run reached 5,516 vectors, 473 deliberate faults,
+102 native parity cases, two native owner tests, 101 Wasm cases and
+665 enabled Rust tests. These numbers exclude 63 ignored tests across
+the four suites. The portable implementation had 3,097 approved and
+2,930 residual sites on each target. Residual checks remain enabled.

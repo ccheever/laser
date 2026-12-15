@@ -137,3 +137,15 @@ run_counts, run_slot and trim. It selects the anchor and fetch order,
 measures the wire image, and decides which contiguous rows to publish.
 The adapter projects caller values and presents the ordered slots as a
 Rust iterator. Store calls and user projection callbacks run on the host.
+
+Engine startup uses engine_schema and engine_index. The engine retains
+the immutable index for grant and collection lookups. engine_gate,
+engine_event, engine_stage, engine_publish and engine_work decide
+authority, the token transition, publication and maintenance. The
+store handle belongs to the caller, which also holds typed projections
+of the publication flags. Failed reads can retire authority. A lost
+commit reply additionally resets durability and closes the view.
+
+The file-host probe uses probe_schema, probe_parse, probe_name,
+probe_edit, probe_text, probe_bytes, probe_cuts and probe_demand. Rust
+holds static projections of the two descriptors and their labels.

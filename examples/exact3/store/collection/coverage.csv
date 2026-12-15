@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/collection/probe/drive.rs,681,src,partial,3,probe_drive.lsrk,Edit schedule and sync token. Rust drives phases and CLI
 store/collection/probe/output.rs,314,src,partial,3,probe_output.lsrk,Worker bounds nanoseconds and totals. Rust formats lines and folds FileIo
-store/collection/probe/rows.rs,260,src,partial,3,probe_rows.lsrk,Edit versions chunk sizes masks text and cuts. Rust owns descriptors and demand construction
+store/collection/probe/rows.rs,260,src,complete,3,probe_rows.lsrk vendor/base/005/radix.lsrk,K owns descriptors labels parsing edit history contents cuts and demand. Rust projects static API references
 store/collection/probe/store.rs,425,src,partial,3,probe_store.lsrk,Given and Asked accounting. Rust drives backends and worker
 store/collection/probe/tests.rs,864,test,untouched,0,,
 store/collection/src/coverage.rs,475,src,complete,3,coverage.lsrk spans.lsrk job.lsrk,K owns counter and point indexes cut projection load and retirement order job overlays and run selection. Rust dispatches requests and lends typed buffers
 store/collection/src/coverage/spans.rs,56,src,complete,3,types.lsrk bytes.lsrk spans.lsrk,Native persistent arenas. Wasm allocator unavailable
 store/collection/src/layout.rs,73,src,complete,3,layout.lsrk vendor/collection-api/layout.lsrk,K selects reads and probes and stages the layout batch. Rust translates host requests and materializes the result
-store/collection/src/lib.rs,785,src,partial,3,engine.lsrk,Delivery and commit decisions. Rust still owns engine state and drives staging
+store/collection/src/lib.rs,785,src,complete,3,engine.lsrk vendor/collection-api/schema.lsrk,K owns admission authority binding state checks staging durability publication and maintenance. Rust projects typed values and dispatches Store
 store/collection/src/origin.rs,256,src,complete,3,origin.lsrk origin_records.lsrk vendor/collection-api/origin.lsrk,K selects catalog recovery authorization edit checks and retained refusal. Rust performs requested store calls and projects results
 store/collection/src/origin/records.rs,482,src,complete,3,origin_records.lsrk primary.lsrk positions.lsrk,K owns catalog and head codecs identity validation primary scans both gathers edit ordering collision checks and charged output. Rust forwards Store requests
 store/collection/src/pages.rs,248,src,complete,3,pages.lsrk point_apply.lsrk,K owns binding effect log protection supplied index omission and ranges. Rust invokes point and mark dependencies
@@ -21,10 +21,10 @@ store/collection/src/served_page/space_tests.rs,71,test,replayed,3,space.lsrk,Un
 store/collection/src/storage.rs,415,src,complete,3,storage.lsrk positions.lsrk primary.lsrk vendor/collection-api/records.lsrk vendor/collection-api/descriptor.lsrk,K owns key projections scans record checking and codecs. Rust lends buffers forwards reads and translates collection-api types. Reexports belong to collection-api
 store/collection/src/tickets.rs,246,src,complete,3,tickets.lsrk coverage.lsrk,K owns live books nonce stamp index retirement journal and publication in lent backing buffers. Rust grows buffers and projects test fields
 store/collection/src/window/change.rs,244,src,complete,3,window_change.lsrk coverage.lsrk,K owns change index notice selection apart reuse byte charge and ordered diff. Rust lends typed row slots and Wire projection
-store/collection/src/window/mod.rs,324,src,partial,3,window.lsrk,K decides acceptance supersession repair and refresh flags. Rust owns lease
+store/collection/src/window/mod.rs,324,src,complete,3,window.lsrk window_change.lsrk,K owns grant serial demand revision credit repair refresh and retirement. Host supplies typed demand and receipt slots
 store/collection/src/window/origin.rs,170,src,complete,3,window_origin.lsrk positions.lsrk,K owns bounds locator journal count gather validation and result slots. Caller supplies projection link
-store/collection/src/window/read.rs,339,src,partial,3,window_read.lsrk job.lsrk,K chooses both job boundaries and scans the index. Rust drives store scans and patches
-store/collection/src/window/run.rs,458,src,partial,3,window_run.lsrk window_change.lsrk,K trims rows and owns the view indexes. Rust selects anchors and builds runs
+store/collection/src/window/read.rs,339,src,complete,3,window_read.lsrk job.lsrk vendor/collection-api/apart.lsrk,K chooses scan requests gaps patch and gather order. Host dispatches Store and projection calls
+store/collection/src/window/run.rs,458,src,complete,3,window_run.lsrk window_change.lsrk,K selects anchor sides slots bounds reuse and trimming. Caller lends typed views
 store/collection/tests/acceptance.rs,649,test,untouched,0,,
 store/collection/tests/container_cost.rs,498,test,untouched,0,,
 store/collection/tests/file_host/mark_maintenance.rs,208,test,untouched,0,,
