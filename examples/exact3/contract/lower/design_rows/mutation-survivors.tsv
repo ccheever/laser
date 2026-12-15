@@ -1,0 +1,2 @@
+file	line	change	reason
+diagnostics.lsrk	167	n==CL_NONE to false	The next cl_decimal calls base_padded at CL_NONE. No u32 slice has room there for one digit. It returns -1 before writing and cl_decimal maps that to CL_NONE. cl_put propagates the same refusal.

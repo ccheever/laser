@@ -1,7 +1,7 @@
 from pathlib import Path
 import shutil
 here=Path(__file__).parent
-def install(lower):
+def install(lower,bindings="cl_ffi"):
     path=lower/'theme/inherit.rs'
     original=path.read_text()
     path.write_text((here/'inherit.rs').read_text()+'\n'+original[original.index('#[cfg(test)]\nmod tests'):])
@@ -9,6 +9,7 @@ def install(lower):
     shutil.copyfile(here/'view.rs',lower/'dr_view.rs')
     with (lower/'lib.rs').open('a') as f:
         f.write('\nmod dr_view;\n')
+        f.write(f'extern crate {bindings} as dr_ffi;\n')
     path=lower/'theme/rows.rs'
     raw=path.read_text()
     # Copy declarations, imports and the unchanged test module only.

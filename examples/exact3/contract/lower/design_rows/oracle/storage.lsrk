@@ -1,0 +1,55 @@
+@export_abi
+pub fn test_cl_design_rows_font_io() -> bool:
+  var dst: FixedArray[u64,4]=fixed_new()
+  if cl_rows_font_step(generation: 7,base: 17,phase: 0,canceled: false,echo: 7,serial: 17,error: 0,data: 1,resolved: 1,length: 4294967299,observed: 4294967299,time: 1,edit request: dst.as_mut_slice())!=3: return false
+  if dst[0]!=7 or dst[1]!=17 or dst[2]!=5 or dst[3]!=0: return false
+  if cl_rows_font_step(generation: 7,base: 17,phase: 1,canceled: false,echo: 7,serial: 17,error: 0,data: 1,resolved: 1,length: 4294967299,observed: 4294967299,time: 1,edit request: dst.as_mut_slice())!=3: return false
+  if dst[0]!=7 or dst[1]!=18 or dst[2]!=2 or dst[3]!=1: return false
+  if cl_rows_font_step(generation: 7,base: 17,phase: 2,canceled: false,echo: 7,serial: 18,error: 0,data: 1,resolved: 1,length: 4294967299,observed: 4294967299,time: 1,edit request: dst.as_mut_slice())!=0: return false
+  if cl_rows_font_step(generation: 7,base: 17,phase: 2,canceled: false,echo: 7,serial: 18,error: 0,data: 1,resolved: 1,length: 4294967299,observed: 3,time: 1,edit request: dst.as_mut_slice())!=1: return false
+  if cl_rows_font_step(generation: 7,base: 17,phase: 2,canceled: false,echo: 7,serial: 18,error: 0,data: 0,resolved: 1,length: 4294967299,observed: 4294967299,time: 1,edit request: dst.as_mut_slice())!=1: return false
+  if cl_rows_font_step(generation: 7,base: 17,phase: 2,canceled: false,echo: 7,serial: 18,error: 1,data: 1,resolved: 1,length: 4294967299,observed: 4294967299,time: 1,edit request: dst.as_mut_slice())!=1: return false
+  if cl_rows_font_step(generation: 7,base: 17,phase: 1,canceled: false,echo: 7,serial: 17,error: 0,data: 0,resolved: 1,length: 4294967299,observed: 4294967299,time: 1,edit request: dst.as_mut_slice())!=1: return false
+  if cl_rows_font_step(generation: 7,base: 17,phase: 1,canceled: false,echo: 7,serial: 17,error: 2,data: 1,resolved: 1,length: 4294967299,observed: 4294967299,time: 1,edit request: dst.as_mut_slice())!=1: return false
+  if cl_rows_font_step(generation: 7,base: 17,phase: 3,canceled: false,echo: 7,serial: 17,error: 0,data: 1,resolved: 1,length: 4294967299,observed: 4294967299,time: 1,edit request: dst.as_mut_slice())!=5: return false
+  if cl_rows_font_step(generation: 7,base: 17,phase: 1,canceled: true,echo: 7,serial: 17,error: 0,data: 1,resolved: 1,length: 4294967299,observed: 4294967299,time: 1,edit request: dst.as_mut_slice())!=4: return false
+  if cl_rows_font_step(generation: 7,base: 17,phase: 1,canceled: false,echo: 7,serial: 16,error: 0,data: 1,resolved: 1,length: 4294967299,observed: 4294967299,time: 1,edit request: dst.as_mut_slice())!=5: return false
+  if cl_rows_font_step(generation: 7,base: 17,phase: 1,canceled: false,echo: 8,serial: 17,error: 0,data: 1,resolved: 1,length: 4294967299,observed: 4294967299,time: 1,edit request: dst.as_mut_slice())!=5: return false
+  if cl_rows_font_step(generation: 7,base: 17,phase: 1,canceled: false,echo: 7,serial: 17,error: 0,data: 1,resolved: 1,length: 4294967299,observed: 4294967299,time: 1,edit request: dst.as_mut_slice().take_mut(3))!=2: return false
+  if cl_rows_font_step(generation: 7,base: 18446744073709551615,phase: 1,canceled: false,echo: 7,serial: 17,error: 0,data: 1,resolved: 1,length: 4294967299,observed: 4294967299,time: 1,edit request: dst.as_mut_slice())!=5: return false
+  return true
+
+@export_abi
+pub fn test_cl_design_rows_program() -> bool:
+  var buf: FixedArray[u32,24]=fixed_new()
+  if cl_rows_program(kinds: b"\x06\x03\x04\x09\x08\x07",edit code: buf.as_mut_slice())!=9: return false
+  let want=b"\x0a\x01\x03\x01\x06\x00\x0a\x02\x08\x04\x09\x03\x07\x05\x04\x02\x0b\x00"
+  for i in 0..<want.len:
+    if buf[i]!=as_u32(want[i]): return false
+  if cl_rows_program(kinds: b"\x06\x03\x06\x02\x08",edit code: buf.as_mut_slice())!=10: return false
+  if cl_rows_program(kinds: b"\x04\x06\x03\x03\x02",edit code: buf.as_mut_slice())!=0: return false
+  if cl_rows_program(kinds: b"\x05",edit code: buf.as_mut_slice())!=0: return false
+  if cl_rows_program(kinds: b"\x02\x02",edit code: buf.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_program(kinds: b"\x04\x02",edit code: buf.as_mut_slice())!=CL_NONE: return false
+  for i in 0..<8:
+    if cl_rows_program(kinds: b"\x04\x02\x03",edit code: buf.as_mut_slice().take_mut(i))!=CL_NONE: return false
+  return cl_rows_program(kinds: b"",edit code: buf.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_design_rows_place_limits() -> bool:
+  var keys: FixedArray[u32,6]=fixed_new()
+  var offers: FixedArray[u32,8]=fixed_new()
+  var ids: FixedArray[u32,1]=fixed_new()
+  var rows: FixedArray[u32,6]=fixed_new()
+  var places: FixedArray[u32,6]=fixed_new()
+  keys[3]=1
+  keys[4]=9
+  offers[7]=3
+  if cl_rows_materialize(keys: keys.as_slice(),offers: offers.as_slice(),edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),edit places: places.as_mut_slice())!=1: return false
+  if places[0]!=3 or places[1]!=9 or places[2]!=9: return false
+  if cl_rows_materialize(keys: keys.as_slice(),offers: offers.as_slice().take(7),edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),edit places: places.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_materialize(keys: keys.as_slice(),offers: offers.as_slice().take(0),edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),edit places: places.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_materialize(keys: keys.as_slice(),offers: offers.as_slice(),edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(5),edit places: places.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_materialize(keys: keys.as_slice(),offers: offers.as_slice(),edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),edit places: places.as_mut_slice().take_mut(5))!=CL_NONE: return false
+  keys[3]=3
+  return cl_rows_materialize(keys: keys.as_slice(),offers: offers.as_slice(),edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),edit places: places.as_mut_slice())==CL_NONE

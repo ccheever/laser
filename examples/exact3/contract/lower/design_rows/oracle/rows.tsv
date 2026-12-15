@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+rows.lsrk	6	1	dst.len<6	false	refused	9	if dst.len<6: return CL_NONE
+rows.lsrk	6	1	<	<=	refused	10	if dst.len<6: return CL_NONE
+rows.lsrk	6	1	dst.len<6	true	refused	9	if dst.len<6: return CL_NONE
+rows.lsrk	6	3	6	5	refused	10	if dst.len<6: return CL_NONE
+rows.lsrk	11	3	3	2	refused	9	dst[3]=p.element
+rows.lsrk	18	1	or	and	refused	11	return cl_same(a: name,b: b"font") or cl_same(a: name,b: b"font-family") or cl_same(a: name,b: b"font-weight") or cl_same(a: name,b: b"font-style")
+rows.lsrk	18	1	or	and	refused	10	return cl_same(a: name,b: b"font") or cl_same(a: name,b: b"font-family") or cl_same(a: name,b: b"font-weight") or cl_same(a: name,b: b"font-style")
+rows.lsrk	18	1	or	and	refused	10	return cl_same(a: name,b: b"font") or cl_same(a: name,b: b"font-family") or cl_same(a: name,b: b"font-weight") or cl_same(a: name,b: b"font-style")

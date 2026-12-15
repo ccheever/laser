@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+diagnostics.lsrk	45	1	==	!=	refused	11	if id==13: span=field
+diagnostics.lsrk	50	1	==	!=	refused	10	if g.span==span and g.field==(id==13):
+diagnostics.lsrk	106	1	(native&bit)==0	false	refused	11	if (native&bit)==0: continue
+diagnostics.lsrk	165	1	>	>=	refused	11	if count>1: n=cl_put(edit dst:,pos: n,part: b")")
+diagnostics.lsrk	167	1	n==CL_NONE	false	SURVIVED	12	if n==CL_NONE: return CL_NONE
+diagnostics.lsrk	189	1	hundred%100<10	true	refused	11	if hundred%100<10: n=cl_put(edit dst:,pos: n,part: b"0")
+diagnostics.lsrk	233	1	or	and	refused	9	if (u.bits&6144)==0 or u.accent!=CL_NONE: continue
+diagnostics.lsrk	272	1	!=	==	refused	8	if cl_dr_walk(text:,attrs:,expr:,classes:,nodes:,edit used:)!=0: return CL_NONE-1

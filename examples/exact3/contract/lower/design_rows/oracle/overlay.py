@@ -3,10 +3,8 @@ import shutil, os
 here = Path(__file__).resolve().parent
 def overlay(target, tree):
     if target.exists():
-        shutil.rmtree(target/'contract/lower')
-        shutil.copytree(tree/'contract/lower',target/'contract/lower')
-    else:
-        shutil.copytree(tree, target, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
+        shutil.rmtree(target)
+    shutil.copytree(tree, target, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
     return target/'contract/lower/src'
 
 def harvest(target,tree):
@@ -34,20 +32,27 @@ def integrated(run,work,target,tree):
     from adapter.install import install
     folder=target/'dr_integrated'
     src=overlay(folder,tree)
-    install(src)
-    run("rustc","--edition=2024","--crate-type=rlib","--crate-name","dr_ffi","abi/rows.rs","-O","-L",".","-l","static=rows")
+    install(src,'dr_ffi')
+    import runpy
+    observe=runpy.run_path(str(here.parents[1]/'oracle/adapter/observed.py'))['observed']
+    (work/'observed.rs').write_text(observe((work/'abi/rows.rs').read_text()))
+    run("rustc","--edition=2024","--crate-type=rlib","--crate-name","dr_ffi","observed.rs","-O","-L",".","-l","static=rows")
     flags=f"-L dependency={work} --extern dr_ffi={work}/libdr_ffi.rlib"
     os.environ["RUSTFLAGS"]=flags
     os.environ["RUSTDOCFLAGS"]=flags
-    with (src/"lib.rs").open("a") as f:
-        f.write("\nextern crate dr_ffi;\n")
-    counts={}
+    counts={'observed':{}}
     for package in ['contract-lower','exact-core-eval']:
+        trace=work/('trace-'+package)
+        if trace.exists():shutil.rmtree(trace)
+        trace.mkdir()
+        os.environ['CL_JOIN_TRACE']=str(trace)
         log=run('cargo','test','--offline','--locked','-p',package,cwd=folder)
         import re
         counts[package]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
         print(package,counts[package],flush=True)
         assert counts[package]
+        counts['observed'][package]=sorted(f.name for f in trace.iterdir())
+        assert counts['observed'][package],package
     return counts
 
 def observe(src):

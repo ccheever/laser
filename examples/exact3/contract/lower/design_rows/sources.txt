@@ -7,3 +7,4 @@ control_roles.lsrk
 diagnostics.lsrk
 retention.lsrk
 query.lsrk
+storage.lsrk

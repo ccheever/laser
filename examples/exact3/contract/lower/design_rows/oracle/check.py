@@ -48,8 +48,9 @@ def oracle():
     tests=sorted(set(r.split('\t')[0] for r in rows))
     for name in re.findall(r'test (theme::(?:rows|inherit)::tests::\w+) \.\.\. ok',log):
         assert name in tests,name
-    assert len(tests)>=8
-    global live_tests
+    assert len(tests)==9
+    global live_tests, harvested
+    harvested=int(re.search(r"test result: ok. (\d+) passed",log)[1])
     live_tests=tests
     return raw.read_text()+''.join(r.split('\t')[1]+'\n' for r in rows)
 
@@ -66,6 +67,7 @@ def main():
     if sys.argv[1:]==['harvest']: committed.write_text(data)
     assert data==committed.read_text(),'Rust results drifted'
     tests=emit(k,data)+'\n'+(here/'negative.lsrk').read_text()
+    tests+='\n'+(here/'storage.lsrk').read_text()
     count=tests.count('pub fn test_cl_design_rows_')
     (work/'suite.lsrk').write_text(k+tests)
     verified=run(laser,'verify','rows.lsrk','--lean')
@@ -76,14 +78,22 @@ def main():
     print(parity,flush=True)
     all_tests=count+len(re.findall(r'^(?:pub )?fn test_',k,re.M))
     assert f'{all_tests}/{all_tests} passed' in parity and '3-arm parity' in parity and count
+    from seeds import exercise
+    mutations=exercise(work,laser,k,tests)
+    commands.append('$LASER test faults.lsrk --pilot-fuel 200000000')
+    print(mutations,'targeted mutations refused on three arms',flush=True)
     run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm')
     shutil.copyfile(here/'wasm.js',work/'wasm.js')
     print(run('node','wasm.js',count))
     from overlay import integrated
     counts=integrated(run,work,target,tree)
+    from samples import sample
+    sweep=sample(root,work,sys.argv[1:]==['sweep'])
     report=dict(initial,rung3=counts,host=platform.platform(),rustc=run('rustc','--version').strip(),
         rung1=dict(approved=good,residual=total-good,sha256=digest(k)),
-        rung2=dict(embedded_tests=live_tests,vectors=len(data.splitlines()),sha256=digest(data),three_arm=all_tests,wasm=count),
+        rung2=dict(oracle_tests=harvested,embedded_tests=live_tests,
+                   refused=mutations,kmutate=sweep,suite_sha256=digest(k+tests),
+                   vectors=len(data.splitlines()),sha256=digest(data),three_arm=all_tests,wasm=count),
         commands=commands)
     require_unchanged(initial,'design rows')
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
