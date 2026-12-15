@@ -41,3 +41,8 @@ the second base_float. The parent ledger still carries the initial
 group claim and reports “coverage.csv differs from the pin or group
 ledgers”. Only the lead can edit those shared files. See BLOCKERS.md
 for diagnostics and research.md for the evidence boundaries.
+
+The branch-wide `git diff --check` flags 20 records in fixtures.tsv,
+for example “oracle/fixtures.tsv:40: trailing whitespace.” Each ends
+with the delimiter before an empty eighth field (no policy rows).
+The delimiters must remain for the byte comparison and TSV decoder.
