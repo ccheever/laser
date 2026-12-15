@@ -1027,3 +1027,12 @@ The combined adapter now checks both syntax-bearing responses, 10
 and 11, against the standalone API on the same rows. It retains
 the syntax requirement and adds both property and style validation
 markers. This additional observation is part of the oracle only.
+
+## Media payloads in the joined adapter
+
+The first wider overlay could not compile. Seven E0599 errors arose
+when the values adapter attempted to construct the pinned media enum
+after the locale adapter had installed a packed Literal. The parent
+now asks cl_media_literal for that name and checks the packed result
+against the values response. A separate probe covers all eleven known
+names and an unknown name. Neither group's files changed.

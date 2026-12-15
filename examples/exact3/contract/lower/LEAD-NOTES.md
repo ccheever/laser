@@ -629,3 +629,12 @@ the tag and value predicates. For diagnostics, the three warning
 interfaces can supply ordered fixture rows. Run global suppression,
 ranking, deduplication and the cap in the parent. Replace fixtures
 with callable producers as they land. Record every remaining fixture.
+
+### locales and values
+
+The combined adapter must convert the values media payload to the
+packed Literal used by locales. Keep both group interfaces as published.
+The parent now uses media::literal from locales for the actual value
+and checks its encoding against the values reply. Payloads zero through
+five are the low tags. Six denotes the second word list, with high
+word one and low word zero. Keep the two word lists distinct.

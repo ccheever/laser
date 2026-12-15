@@ -40,6 +40,27 @@ install_styles(lower,constant('tables','TAGS_DATA'))
 for group in ('locales','values'):
     path=adapter.parents[1]/group/'oracle/adapter/install.py'
     runpy.run_path(str(path))['install'](lower)
+# The standalone values projection constructs the Rust Literal enum.
+# With locales installed, Literal holds the packed K tag and payload.
+media=lower/'media.rs'
+with media.open('a') as out:
+    out.write("""
+pub(crate) fn checked_literal(name: &str, payload: usize) -> Literal {
+    let kind = literal(name).expect("missing K media literal");
+    let packed = match payload {
+        0..=5 => payload as u64,
+        6 => 1u64 << 32,
+        _ => panic!("invalid media payload"),
+    };
+    assert_eq!(kind.0, packed);
+    kind
+}
+""")
+prop=lower/'values/prop_syntax.rs'
+text=prop.read_text()
+start=text.index('        17 => Media(match payload {')
+end=text.index('        }),',start)+len('        }),')
+prop.write_text(text[:start]+'        17 => Media(media::checked_literal(name, payload)),'+text[end:])
 # The values pass now selects syntax inside K. Cross-check every returned
 # syntax against the standalone row API using the same stock input.
 module=lower/'values.rs'
@@ -161,6 +182,7 @@ if not all(checks.values()):
 with (lower/"lib.rs").open("a") as lib:
     for group in ("tags","styles"):
         lib.write("\n"+(adapter.parents[1]/group/"oracle/adapter/probe.rs").read_text())
+    lib.write((adapter/"media_probe.inc").read_text())
 # All probes are in the same library. Compile it once, then run each
 # exact test in its own process with a fresh trace, as Cargo would.
 compile_probes=["cargo","test","--offline","--locked","-p","contract-lower",
@@ -193,4 +215,6 @@ checks["class"]=suite("class","lower_adapter_class_probe",binary=binary)
 assert checks["class"] and {"class_select","class_split","class_projection","four_sided","class_store","class_read","class_pairs","class_merge","class_cover"} <= set(checks["class"]["tag_traces"])
 checks["limits"]=suite("limits","lower_adapter_limits_probe",binary=binary)
 assert checks["limits"] and {"fold","fold_find","fold_diagnostic","fold_link","fold_reuse","fold_grow"} <= set(checks["limits"]["tag_traces"])
+checks["media"]=suite("media","lower_adapter_media_probe",binary=binary)
+assert checks["media"] and {"cl_media_literal","cl_values_prop_syntax"} <= set(checks["media"]["bindings_called"])
 (work/"integration.json").write_text(json.dumps(checks))
