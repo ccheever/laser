@@ -1,0 +1,20 @@
+fn cl_anatomy_test_location(data,value,keys,now,prior,tokens,edges,old_tokens,old_edges: Slice[u8],line,col: u32) -> bool:
+  facets no_gc, fuel
+  var names: FixedArray[u32,16]=fixed_new()
+  var current: FixedArray[u32,20]=fixed_new()
+  var before: FixedArray[u32,20]=fixed_new()
+  var t: FixedArray[u32,20]=fixed_new()
+  var e: FixedArray[u32,16]=fixed_new()
+  var ot: FixedArray[u32,20]=fixed_new()
+  var oe: FixedArray[u32,16]=fixed_new()
+  var todo: FixedArray[u32,12]=fixed_new()
+  var reached: FixedArray[u32,12]=fixed_new()
+  let nn=cl_anatomy_unpack(src: keys,edit dst: names.as_mut_slice())
+  let nc=cl_anatomy_unpack(src: now,edit dst: current.as_mut_slice())
+  let nb=cl_anatomy_unpack(src: prior,edit dst: before.as_mut_slice())
+  let nt=cl_anatomy_unpack(src: tokens,edit dst: t.as_mut_slice())
+  let ne=cl_anatomy_unpack(src: edges,edit dst: e.as_mut_slice())
+  let nother=cl_anatomy_unpack(src: old_tokens,edit dst: ot.as_mut_slice())
+  let noe=cl_anatomy_unpack(src: old_edges,edit dst: oe.as_mut_slice())
+  let got=cl_anatomy_slot_location(data:,value:,names: names.as_slice().take(nn),current: current.as_slice().take(nc),before: before.as_slice().take(nb),tokens: t.as_slice().take(nt),edges: e.as_slice().take(ne),old_tokens: ot.as_slice().take(nother),old_edges: oe.as_slice().take(noe),edit todo: todo.as_mut_slice(),edit reached: reached.as_mut_slice())
+  return as_u32(got>>32)==line and as_u32(got)==col
