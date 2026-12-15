@@ -45,6 +45,7 @@ def integration(work,rust,run):
         shutil.copy(rust/'web/src'/f,t/'web/src'/f)
     for f in ('web_records_harvest.rs','web_records_receipt.rs','web_records_fields.rs'):
         (t/'web/src'/f).unlink(missing_ok=True)
+    (t/'web/src/web_records_stage_trace.rs').unlink(missing_ok=True)
     install(t,work/'abi',run)
     observe(t)
     example(t,rust)
@@ -66,8 +67,11 @@ def integration(work,rust,run):
     original=live.add(t)
     vec=work/'live.json'
     vec.unlink(missing_ok=True)
-    invoke('carriers',test+['exact-static-web','--lib','web_records_live']+flags,dict(env,WEB_VECTORS=str(vec)))
+    invoke('carriers',test+['exact-static-web','--lib','web_records_live']+flags,dict(env,WEB_VECTORS=str(vec),WEB_STAGE_TRACE=str(work/'stage-live.json')))
     summary['carriers']['matched']=live.finish(t,original,vec)
+    expected=json.loads((work/'stage.json').read_text())
+    assert json.loads((work/'stage-live.json').read_text())==expected
+    summary['carriers']['stage_trace']=expected
     invoke('provenance',test+['exact-static-web','--lib','provenance::tests::']+flags+['--include-ignored'],dict(env,WEB_RECORDS_TRACE=str(trace)))
     calls=Counter()
     tests=set()

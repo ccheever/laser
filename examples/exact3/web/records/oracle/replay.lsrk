@@ -328,3 +328,29 @@ pub fn test_web_records_why_sequences() -> bool:
 	if not b.as_slice().eq_at(0,b"{\"file\":\"a\",\"start\":0,\"end\":2,\"line\":1,\"column\":1}"): return false
 	if web_why(s: b"[1,\"\",{},1]",element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())!=-3: return false
 	return web_why(s: b"[1,\"\",{\"x\":[\"a\",0,2,1]}]",element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())==-3
+
+@export_abi
+pub fn test_web_records_fields_prior() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,64]=fixed_new()
+	var pool: FixedArray[u8,80]=fixed_new()
+	let s=b"{\"toolchain\":\"tool\",\"app\":\"app\",\"directory\":[0,1,-1,2],\"build\":{\"target\":\"dest\",\"key\":\"k\",\"steps\":[{\"name\":\"publication\",\"status\":\"rebuilt\",\"inputs\":[]}]},\"inputs\":{\"b\":{\"text\":\"old\"},\"a\":{\"text\":\"one\"},\"\\u0062\":{\"binary\":\"two\"},\"c\":{\"text\":\"three\"}},\"enumerated_urls\":[\"/a\",\"/b\"]}"
+	if web_records_build_fields(s:,edit cells: c.as_mut_slice(),edit pool: pool.as_mut_slice())!=46: return false
+	if c[19]!=2 or c[25]!=3 or c[29]!=1 or c[35]!=2 or c[41]!=1: return false
+	if not pool.as_slice().eq_at(0,b"destkpublicationrebuilt/a/baonebtwocthree"): return false
+	if web_records_build_fields(s: b"{",edit cells: c.as_mut_slice(),edit pool: pool.as_mut_slice())!=-3: return false
+	if web_records_build_fields(s: b"{}",edit cells: c.as_mut_slice(),edit pool: pool.as_mut_slice())!=-3: return false
+	return web_records_build_fields(s:,edit cells: c.as_mut_slice().take_mut(0),edit pool: pool.as_mut_slice())==-1
+
+@export_abi
+pub fn test_web_records_fields_write() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u8,96]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	if web_records_write_error(detail: b"io",edit msg: msg.as_mut_slice().take_mut(2),edit dst: buf.as_mut_slice())!=-1: return false
+	if web_records_write_error(detail: b"io",edit msg: msg.as_mut_slice(),edit dst: buf.as_mut_slice())<=0: return false
+	if not msg.as_slice().eq_at(0,b"Cannot write the build record: io"): return false
+	if base_find(s: buf.as_slice(),needle: b"Choose a fresh output in a writable directory",start: 0)<0: return false
+	if web_records_io(op: 4,detail: b"",edit dst: buf.as_mut_slice())<=0 or not buf.as_slice().eq_at(0,b"missing output name"): return false
+	if web_records_io(op: 5,detail: b"",edit dst: buf.as_mut_slice())<=0 or not buf.as_slice().eq_at(0,b"use a UTF-8 output path"): return false
+	return web_records_io(op: 6,detail: b"",edit dst: buf.as_mut_slice())>0 and buf.as_slice().eq_at(0,b"path contains invalid UTF-8 characters")

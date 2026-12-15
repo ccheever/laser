@@ -5,6 +5,7 @@ vendor/base/number.lsrk
 vendor/base/pull.lsrk
 vendor/base/json.lsrk
 linked/private.lsrk
+build_fields.lsrk
 build_record.lsrk
 carrier.lsrk
 diagnostic.lsrk

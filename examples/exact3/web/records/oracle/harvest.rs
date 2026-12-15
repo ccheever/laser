@@ -250,6 +250,7 @@ fn web_records_harvest() {
         };
         cases.push(json!(["why", data, "x", reply]));
     }
+    crate::build_record::web_records_stage_trace::trace();
     projections(&mut cases);
     crate::build_record::web_records_receipt::vectors(&mut cases);
     std::fs::write(

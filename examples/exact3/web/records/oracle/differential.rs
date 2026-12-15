@@ -146,6 +146,7 @@ fn main() {
             && match &expected {
                 Ok(row) => {
                     st[0] == 0
+                        && previous(&src).build==*row
                         && serde_json::from_slice::<BuildRecord>(&out[..n as usize])
                             .as_ref()
                             .ok()

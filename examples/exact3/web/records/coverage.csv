@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/build_record.rs,256,src,partial,2,build_record.lsrk inputs.lsrk stage.lsrk reader.lsrk,Receipt checks and deltas. Rust retains paths and clock and staging and prior BuildRecord and BuildInput carriers
+web/src/build_record.rs,256,src,partial,2,build_record.lsrk build_fields.lsrk inputs.lsrk stage.lsrk reader.lsrk carrier.lsrk effects.lsrk,K requests host reads and clock and staging. Rust retains URL continuity and receipt assembly. Positional and duplicate optional fields incomplete
 web/src/diagnostic.rs,132,src,complete,2,diagnostic.lsrk names.lsrk paths.lsrk ranges.lsrk writer.lsrk effects.lsrk carrier.lsrk,K supplies Id constants and all fields plus source read requests. Host executes file read and copies typed fields
 web/src/provenance.rs,474,src,partial,2,paths.lsrk names.lsrk ranges.lsrk provenance.lsrk reader.lsrk selections.lsrk input_error.lsrk sources.lsrk effects.lsrk carrier.lsrk,K indexes compiled sources and consumes host reads. Rust retains Provenance serde output and plan selection walks and program handles
 web/src/provenance_tests.rs,223,test,replayed,2,ranges.lsrk names.lsrk paths.lsrk selections.lsrk,All nine original cases called K including the ignored case

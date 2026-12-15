@@ -13,7 +13,7 @@ def literal(data):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in data)+'"'
 
 def tests(rows):
-    parts = [Path('oracle/replay.lsrk').read_text(),stage_bounds(),selection_bounds(),record_bounds()]
+    parts = [typed_receipt(rows),Path('oracle/replay.lsrk').read_text(),stage_bounds(),selection_bounds(),record_bounds()]
     for i, (tag,*args) in enumerate(rows):
         lines = ['@export_abi', f'pub fn test_web_records_{tag}_{i}() -> bool:', '\tfacets no_gc, fuel']
         def check(condition):
@@ -192,3 +192,50 @@ def record_bounds():
         lines.append('\tif not buf.as_slice().eq_at(0,'+literal(expect)+'): return false')
     lines.append('\treturn web_records_io(op: 1,detail: b"\\xff",edit dst: buf.as_mut_slice())==-2')
     return '\n'.join(lines)
+
+def typed_receipt(rows):
+    # The field tape has typed Rust consumers. Check each scalar against
+    # the pinned BuildRecord and Receipt, including omitted optionals.
+    parts=[]
+    for i,(tag,*args) in enumerate(rows):
+        if tag!='receipt' or not isinstance(args[1],dict): continue
+        data,b=args
+        st=b['steps'][0]
+        values=[b['target'],b['key'],b['previous_key'],st['name'],st['status'],st.get('reason'),st.get('elapsed_ms'),len(st['inputs'])]
+        for change in st['inputs']:
+            values.extend([change['file'],*(change['range'] or [None])])
+        urls=data.get('enumerated_urls',[])
+        values.extend([data.get('app_data_wasm_sha256'),len(urls),*urls,len(data['inputs'])])
+        for file,row in sorted(data['inputs'].items()):
+            values.extend([file,1 if 'text' in row else 2,next(iter(row.values()))])
+        product=b.get('publication')
+        if product is None: values.append(None)
+        else:
+            values.append(len(product['selection']))
+            for name,v in sorted(product['selection'].items()): values.extend([name,v])
+            for key in ['cache_key','executable_bytes','bundle_bytes','open_reused','reinstalled']:
+                values.append(product.get(key))
+            change=product.get('plan_replaced_in_place')
+            if change: values.extend([change['file'],*(change['range'] or [None])])
+            else: values.append(None)
+            values.append(product.get('live_plan_revision'))
+        cells=[]
+        pool=bytearray()
+        for v in values:
+            if v is None: cells.extend([7,0])
+            elif isinstance(v,str):
+                start=len(pool)
+                pool.extend(v.encode())
+                cells.extend([6,start|(len(pool)<<32)])
+            else: cells.extend([9,int(v)])
+        lines=['@export_abi',f'pub fn test_web_records_fields_{i}() -> bool:', '\tfacets no_gc, fuel',
+               f'\tvar c: FixedArray[u64,{len(cells)}]=fixed_new()',
+               f'\tvar b: FixedArray[u8,{len(pool)}]=fixed_new()',f'\tlet data={literal(compact(data))}']
+        lines.append(f'\tif web_records_build_fields(s: data,edit cells: c.as_mut_slice(),edit pool: b.as_mut_slice())!={len(cells)}: return false')
+        for j,n in enumerate(cells):
+            lines.append(f'\tif c[{j}]!=((as_u64({n>>32})<<32)|{n&0xffffffff}): return false')
+        lines.extend([f'\tif not b.as_slice().eq_at(0,{literal(pool)}): return false',
+            f'\tif web_records_build_fields(s: data,edit cells: c.as_mut_slice().take_mut({len(cells)-1}),edit pool: b.as_mut_slice())!=-1: return false',
+            f'\treturn web_records_build_fields(s: data,edit cells: c.as_mut_slice(),edit pool: b.as_mut_slice().take_mut({len(pool)-1}))==-1'])
+        parts.append('\n'.join(lines))
+    return '\n'.join(parts)

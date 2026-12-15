@@ -45,11 +45,28 @@ impl Effects {
 // Consume the fixed field order of K's diagnostic and usage writers.
 // Empty vectors have no scalar payload. Null tags distinguish absence
 // from an empty string. No Rust JSON deserializer is involved.
-struct Fields {
+pub(crate) struct Fields {
     pool: Vec<u8>,
     cells: std::vec::IntoIter<u64>,
 }
 impl Fields {
+    pub(crate) fn record(data: &[u8]) -> Self {
+        let mut cells = vec![0; 128];
+        let mut pool = vec![0; data.len()];
+        loop {
+            let n = k::web_records_build_fields(data, &mut cells, &mut pool).unwrap();
+            if n == -1 {
+                cells.resize(cells.len().checked_mul(2).unwrap(), 0);
+                continue;
+            }
+            cells.truncate(usize::try_from(n).unwrap());
+            return Self {
+                pool,
+                cells: cells.into_iter(),
+            };
+        }
+    }
+
     fn new(data: &[u8]) -> Self {
         let mut pool = vec![0; data.len()];
         let mut cells = vec![0; 128];
@@ -64,21 +81,21 @@ impl Fields {
         assert_eq!(self.cells.next(), Some(tag));
         self.cells.next().unwrap()
     }
-    fn number(&mut self) -> u64 {
+    pub(crate) fn number(&mut self) -> u64 {
         self.scalar(9)
     }
-    fn text(&mut self) -> String {
+    pub(crate) fn text(&mut self) -> String {
         let span = self.scalar(6);
         String::from_utf8(self.pool[span as u32 as usize..(span >> 32) as usize].to_vec()).unwrap()
     }
-    fn absent(&mut self) -> bool {
+    pub(crate) fn absent(&mut self) -> bool {
         if self.cells.as_slice()[0] != 7 {
             return false;
         }
         self.scalar(7);
         true
     }
-    fn optional(&mut self) -> Option<String> {
+    pub(crate) fn optional(&mut self) -> Option<String> {
         (!self.absent()).then(|| self.text())
     }
     fn argv(&mut self) -> Vec<String> {

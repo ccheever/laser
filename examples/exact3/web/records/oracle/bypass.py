@@ -44,7 +44,11 @@ fn main(){
     msg,fix,expected=next(v[-3:] for v in vectors if v[0]=='diagnostic')
     # Positive parameters exercise the true branch of every boolean and
     # a nonzero offset or length whenever the scalar result can be zero.
+    doc=next(row[1] for row in vectors if row[0]=='receipt' and isinstance(row[2],dict))
+    source=literal(json.dumps(doc,separators=(',',':')))
     probes={
+        'web_records_build_fields':f'web_records_build_fields({source},&mut [0;128],&mut buf).unwrap()>0 && &buf[..4]==b"dest"',
+        'web_records_write_error':'web_records_write_error(b"io",&mut m,&mut buf).unwrap()>0 && &m[..6]==b"Cannot"',
         'web_records_source':r'web_records_source(b"\x01\0\0\0a\x01\0\0\0b",b"b").unwrap()==1',
         'web_records_source_message':'web_records_source_message(0,b"",0,&mut buf).unwrap()==15 && &buf[..15]==b"provenance.json"',
         'web_records_leaves':'web_records_leaves(b"1",&mut pos,&mut buf).unwrap()==2 && pos[..2]==[9,1]',

@@ -21,6 +21,10 @@ def example(tree, rust):
 ''' + leaf(b,'    let receipt: Receipt').replace('Ok(receipt)','Ok(receipt.build)')
     for name,folder in [('original',src), ('via_k',tree/'web/src')]:
         s+='#[allow(dead_code)] mod '+name+' {\n'+(folder/'diagnostic.rs').read_text()+'\n}\n'
+    bridge=Path("oracle/adapter/receipt.rs").read_text()
+    s+='use via_k::Fields;\nuse exact_session_host::{BuildStep,BuildInput};\n'
+    s+=bridge[bridge.index('struct Previous'):bridge.index('fn read(')]
+    s+=bridge[bridge.index('fn field('):bridge.index('impl Receipt')]
     d=tree/'web/examples'
     d.mkdir(exist_ok=True)
     (d/'web_records_diff.rs').write_text(s)

@@ -69,7 +69,7 @@ pub(crate) fn vectors(cases: &mut Vec<Value>) {
         actual["app"] = json!("app");
         cases.push(json!(["inputs", new_inputs, first, wasm, actual]));
     }
-    for variant in 0..31 {
+    for variant in 0..36 {
         let mut obj = serde_json::to_value(&previous).unwrap();
         match variant {
             1 => obj["toolchain"] = json!("old"),
@@ -108,6 +108,11 @@ pub(crate) fn vectors(cases: &mut Vec<Value>) {
             }
             29 => obj["app_data_wasm_sha256"] = json!(null),
             30 => obj["build"]["steps"][0]["inputs"] = json!([{"file":"hello","range":[1,2,3,4]}]),
+            31 => obj["build"]["publication"] = json!({"selection":{"k":"v"},"cache_key":"abc","executable_bytes":123,"bundle_bytes":4,"open_reused":false,"reinstalled":true,"plan_replaced_in_place":{"file":"a","range":[1,2,3,4]},"live_plan_revision":7}),
+            32 => obj["build"]["publication"] = json!({"selection":{},"cache_key":"","executable_bytes":0,"bundle_bytes":0}),
+            33 => obj["build"]["publication"] = json!({}),
+            34 => obj["build"]["steps"][0]["elapsed_ms"] = json!(999),
+            35 => obj["build"]["publication"] = json!(false),
             _ => {}
         }
         fs::write(&path, serde_json::to_vec(&obj).unwrap()).unwrap();

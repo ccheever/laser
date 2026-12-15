@@ -35,3 +35,7 @@ faults += [
 faults += [
     ('index+=1\n\treturn -1\n\n@export_abi\npub fn web_records_source_message','index+=2\n\treturn -1\n\n@export_abi\npub fn web_records_source_message','sources'),
 ]
+faults += [
+    ('if diff<0: break','if diff>0: break','fields_prior'),
+    ('Choose a fresh output in a writable directory','Choose a fresh output in a writeable directory','fields_write'),
+]
