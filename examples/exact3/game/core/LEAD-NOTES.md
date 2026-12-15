@@ -1082,3 +1082,22 @@ error: could not compile `exact-game-replay` (lib test)
 This is a shared volume issue. Keep the Replay dependency and
 test invocation. I cleaned finished profiles and restarted the
 exact command in the same adapter with the original library.
+
+The same Replay command passed after the cleanup. Both suites
+passed, 142 and 5 tests respectively, with zero failed or ignored.
+No Queue source change is needed for the storage failure. The
+original check stopped before its contacts run.
+
+### Tree
+
+13:18 passed 66 three-arm tests and refused 110 independent edits.
+The final pin check refused the run at tree/oracle/run.py line 234.
+
+```text
+    assert receipt["compiler"]==pin.read_text().strip()
+AssertionError
+```
+
+This process inherited 9d7587d8 and the installed pair changed to
+91ed8193. Keep the assertion. Regenerate the receipt in a fresh
+environment with one compiler and checker pair for the entire run.
