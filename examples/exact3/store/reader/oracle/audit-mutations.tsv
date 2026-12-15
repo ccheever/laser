@@ -28,3 +28,8 @@ directory.lsrk	if prev.id<=f.id: break	if false: break
 directory.lsrk	if m==16 and name.eq_at(0,b"store.sqlite-new") and n>=72:	if m==16 or name.eq_at(0,b"store.sqlite-new") and n>=72:
 directory.lsrk	if x!=names.len or y!=input.len: return SR_INVALID	if false: return SR_INVALID
 heads.lsrk	if n>136: return false	if n>=136: return false
+run.lsrk	if begin==top: return SR_INDEX	if false: return SR_INDEX
+run.lsrk	if off>as_u64(high-base) or size<minimum or	if off>as_u64(high-base) and size<minimum or
+run.lsrk	or size<minimum or size>maximum: return SR_INDEX	or size<minimum and size>maximum: return SR_INDEX
+run.lsrk	if block.size>4096: return SR_BLOCK	if block.size>=4096: return SR_BLOCK
+run.lsrk	return index<=size-56 and root>=4	return index<size-56 and root>=4

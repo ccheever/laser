@@ -213,6 +213,60 @@ fn generated_mutation_cases() {
         body.extend(&[1u8, 0, 0, 0, 0][..tail]);
         cases.push(("core.lsrk:94 short entry header", "CannotRecover(Entries)", g_store(3, 1, &[], vec![g_raw_log(3, 1, &[vec![kv("k0", "a")]], &body)])));
     }
+    // run.lsrk kmutate (round 2): an empty run, which the footer's index bound
+    // (index<=size-56) must let through; the same run stating two levels, whose
+    // second level then has no page (sr_index begin==top); a block of exactly
+    // 4,096 bytes holding two entries; a leaf index page of exactly 4,096 bytes;
+    // an index offset 2^32 past its block; and a block shorter than any entry.
+    {
+        use crate::writer_tests as w;
+        let log = || { let mut l = w::Log::new(3, 2); l.strict(&[kv("ka", "v")]); l.bytes.clone() };
+        let empty = w::run(&[], 1);
+        cases.push(("run.lsrk:120 an empty run", "Store(1 rows", g_store(3, 2, &[(3, empty.clone())], vec![log()])));
+        let mut deep = empty.clone();
+        let footer = deep.bytes.len() - 40;
+        deep.bytes[footer + 6..footer + 8].copy_from_slice(&2u16.to_le_bytes());
+        w::reseal(&mut deep.bytes, footer..footer + 36, footer + 36);
+        cases.push(("run.lsrk:8 an empty run stating two levels", "CannotRecover(RunIndex)", g_store(3, 2, &[(3, deep)], vec![log()])));
+        let full = w::run(&[(b"a".to_vec(), vec![1u8; 2040]), (b"b".to_vec(), vec![2u8; 2038])], 1);
+        assert_eq!(full.blocks.len(), 1);
+        assert_eq!(full.blocks[0].len(), 4096);
+        cases.push(("run.lsrk:83 a block of exactly 4096 bytes", "Store(3 rows", g_store(3, 2, &[(3, full)], vec![log()])));
+        let blocks: Vec<Vec<w::Entry>> = (0u8..140).map(|k| vec![(vec![k], Some(vec![k]))]).collect();
+        let wide = w::run_of(&blocks, w::shape(140, 1), 1);
+        assert_eq!(wide.depth, 2);
+        assert_eq!(wide.pages[0].0.len(), 4096);
+        cases.push(("run.lsrk:44 a leaf index page of exactly 4096 bytes", "Store(141 rows", g_store(3, 2, &[(3, wide)], vec![log()])));
+        let mut far = w::run(&[(b"a".to_vec(), vec![1u8; 9]), (b"b".to_vec(), vec![2u8; 9])], 1);
+        let at = far.index.start + 2;
+        let off = u64::from_le_bytes(far.bytes[at..at + 8].try_into().unwrap()) + (1u64 << 32);
+        far.bytes[at..at + 8].copy_from_slice(&off.to_le_bytes());
+        let far = far.resealed();
+        cases.push(("run.lsrk:44 an index offset 2^32 past its block", "CannotRecover(RunIndex)", g_store(3, 2, &[(3, far)], vec![log()])));
+        // Two blocks; the second is cut to six bytes and its checksum, and the
+        // leaf entry naming it states that size.
+        let two = w::run_of(&[vec![(b"a".to_vec(), Some(vec![1u8; 9]))], vec![(b"b".to_vec(), Some(vec![2u8; 9]))]], w::shape(2, 1), 1);
+        let cut = two.blocks[1].start + 6;
+        let mut bytes = two.bytes[..cut].to_vec();
+        let sum = w::crc(&bytes[two.blocks[1].start..cut]);
+        bytes.extend(sum.to_le_bytes());
+        let shift = two.blocks[1].len() - 10;
+        let mut leaf = two.bytes[two.index.start..two.index.end].to_vec();
+        let entry = leaf.len() - 4 - (30 + 1);
+        leaf[entry + 10..entry + 14].copy_from_slice(&10u32.to_le_bytes());
+        let body = leaf.len() - 4;
+        let page_sum = w::crc(&leaf[..body]);
+        leaf[body..].copy_from_slice(&page_sum.to_le_bytes());
+        bytes.extend(&leaf);
+        let mut footer = two.bytes[two.index.end..].to_vec();
+        footer[8..12].copy_from_slice(&page_sum.to_le_bytes());
+        let footer_sum = w::crc(&footer[..36]);
+        footer[36..].copy_from_slice(&footer_sum.to_le_bytes());
+        bytes.extend(&footer);
+        assert_eq!(bytes.len(), two.bytes.len() - shift);
+        let short = w::Run { bytes, ..two.clone() };
+        cases.push(("run.lsrk:44 a block shorter than any entry", "CannotRecover(RunIndex)", g_store(3, 2, &[(3, short)], vec![log()])));
+    }
     // Budget stores (oracle/budget.lsrk): K reads each with every arena budget
     // from its size up and must answer 21 or Rust's answer, so a capacity
     // branch that is ignored (log.lsrk:95, :116) shows as a third answer.
