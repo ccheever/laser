@@ -46,7 +46,7 @@ group. No local Rust checkout is needed for the K-only paths.
 | `./check.sh mutations` | Sample each production source with kmutate |
 | `./check.sh stock` | Unmodified routes control |
 | `./check.sh finite` | Compare complete Rust and K-adapted finite-values HTML and verify the mapped input vectors |
-| `./check.sh stock web` | Selected publication digest and size controls |
+| `./check.sh stock web` | Selected publication digest, size and parser controls |
 | `./check.sh harvest` | Regenerate vectors from the pinned Rust reference |
 
 The coverage table counts only production behavior. The call and helper
@@ -143,7 +143,7 @@ draft. An unreadable body becomes an unknown entry. The supported
 expression subset is the one in `lowering.lsrk`. Folded calls and
 arbitrary parameter expressions still need the expression owner.
 
-`./check.sh joined` also checks embed, sanitize, facts, lower and expressions in the shared build. The parent and standalone joiners normalize
+`./check.sh joined` also checks embed, sanitize, facts, edits, lower and expressions in the shared build. The parent and standalone joiners normalize
 indentation while leaving the upstream sources unchanged.
 
 

@@ -169,3 +169,29 @@ standalone build approved 1,504 and retained 871. All 575 tests passed
 in each arm. Replacing the finite conditional delimiter with a colon
 failed all three fixture choice replays. The script still requires
 the separate direct publication comparison to pass.
+
+## Integration checks
+
+The publication suite runs Cargo's unit target, all 86 integration
+targets in 22 batches, and the doc test. At 91ed8193 there were 1,033
+passes including the doc test, 51 failures and 250 ignored tests. Count
+only the last summary for each target. The browser test
+seeded_active_browser_steps reports a nested failure of std_site
+inside its own output. Counting both would overstate failures by one.
+
+Fifty failures share their names and panic locations with the lead's
+[stock log](../oracle/failures/stock-exact-static-web.txt). The additional
+failure is every_browser_fixture_script_parses_without_a_browser in
+authored_data.rs, where the JavaScript runner could not resolve
+rolldown/parseAst. A shared panic location alone does not establish
+identical outputs. All failures remain in the gate.
+
+A further merge introduced the expressions paint writer, which calls
+web_part_rule from edits. The five-group release build now lacks that
+provider. Its [diagnostic](oracle/join-five-failure.txt) is retained.
+Adding edits in group order restored the shared build with 191 exports.
+Both targets passed with 5,710 approved sites and 3,048 residual checks.
+Node verified all 63 standard calls and 189 embed calls. The newer
+repository check again hit its deadline. All four components passed
+separately with 22 budget tests, 310 LLP documents and 2,120 references
+across 49,072 files, without errors or unchecked references.

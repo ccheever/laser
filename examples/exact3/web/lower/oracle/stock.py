@@ -12,7 +12,7 @@ def stock(work,rust,clean,web=False):
     env=dict(os.environ,NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"',RUST_TEST_THREADS='2')
     command=runner+['cargo','test','--offline','--locked','--no-fail-fast','-p']
     if web:
-        cases={'authored_data':['snapshot_constant_data_preserves_delivery'],
+        cases={'authored_data':['snapshot_constant_data_preserves_delivery','every_browser_fixture_script_parses_without_a_browser'],
                'browser_fixture':['counter_closure_ratchet'],
                'dimensions':['plain_lengths_match_the_complete_prior_publications',
                              'regressions::unwritten_child_lengths_keep_their_publications'],

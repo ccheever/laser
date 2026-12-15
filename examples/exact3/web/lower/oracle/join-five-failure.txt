@@ -1,0 +1,74 @@
+Traceback (most recent call last):
+  File "$WEB/lower/oracle/combined.py", line 22, in <module>
+    combined(Path(os.environ['TMPDIR']))
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$WEB/lower/oracle/combined.py", line 12, in combined
+    join.build(evidence['groups'],work,evidence)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$WEB/oracle/join.py", line 225, in build
+    result = json.loads(subprocess.check_output(
+                        ~~~~~~~~~~~~~~~~~~~~~~~^
+        [laser, 'verify', src, '--target='+target, '--lean', '--json']))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 473, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               **kwargs).stdout
+               ^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['$LASER', 'verify', PosixPath('$TMPDIR/joined/webjoined.lsrk'), '--target=native64', '--lean', '--json']' returned non-zero exit status 1.
+{
+  "ok": false,
+  "certification_errors": [
+    "webjoined.function 542 failed Lean cutpoint check",
+    "webjoined.function 543 failed Lean cutpoint check",
+    "webjoined.function 546 failed Lean cutpoint check",
+    "webjoined.function 580 failed Lean cutpoint check"
+  ],
+  "entry_diagnostics": [
+    {
+      "file": "$TMPDIR/joined/webjoined.lsrk",
+      "code": "LSR0102",
+      "severity": "Error",
+      "message": "unknown K function `web_part_rule`",
+      "hint": "Declare the function or import it from its defining module.",
+      "source": "k",
+      "span_kind": "row",
+      "span": [
+        875991,
+        876102
+      ],
+      "loc": "line 10945:7 (875991..876102)"
+    },
+    {
+      "file": "$TMPDIR/joined/webjoined.lsrk",
+      "code": "LSR0105",
+      "severity": "Error",
+      "message": "integer literal -3 does not fit `u32`",
+      "hint": "Use a signed type or an explicit wrapping subtraction.",
+      "source": "k",
+      "span_kind": "row",
+      "span": [
+        876152,
+        876164
+      ],
+      "loc": "line 10948:9 (876152..876164)"
+    },
+    {
+      "file": "$TMPDIR/joined/webjoined.lsrk",
+      "code": "LSR0102",
+      "severity": "Error",
+      "message": "unknown K function `web_edits_part`",
+      "hint": "Declare the function or import it from its defining module.",
+      "source": "k",
+      "span_kind": "row",
+      "span": [
+        876175,
+        876203
+      ],
+      "loc": "line 10949:11 (876175..876203)"
+    }
+  ]
+}
