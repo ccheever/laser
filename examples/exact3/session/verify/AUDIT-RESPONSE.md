@@ -96,3 +96,27 @@ check does not establish support for billions of distinct rows, one
 multi-gigabyte diagnostic or arbitrary oversized strings passed to
 other single-loan engine and dependency interfaces. No Rust algorithm
 takes over on the new paged paths.
+
+## Checks beyond the original verdict
+
+The regular verifier reported 114 passes, six failures and 16 ignored.
+All six failures match the stock controls. The K-backed CLI passed 166
+and failed the same compatibility wording fixture as Rust. All nine
+stock macOS outcomes matched. The separate debug invocation passed the
+11 ignored cases. Six further diagnostics ran in their own test target.
+
+* The bounded Notes verifier returned held, held and unknown. The
+  save and explicit-clear probes used the actual action delimiter and
+  boolean operators in the pinned app. Both reproduced the intended
+  false claims and input sequences.
+* The Notes engine guard checks ran all three controls and three
+  edited variants using the current boolean syntax.
+* The property visitor attempted all 23 original strings. Property
+  numbers 2, 3, 12, 15, 16, 18 and 23 failed to parse. The extra loop
+  with current operators reported five checked, three exhaustive and
+  15 unknown.
+
+The guard and property loops exercise dependencies directly. The new
+target stays separate from the pinned Rust suites. CLI, id_and_enum
+and footprints_and_certify remain at rung 0 because the original edits
+or full loop could not run.
