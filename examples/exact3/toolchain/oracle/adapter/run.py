@@ -42,6 +42,9 @@ install_origin(base,replace)
 sys.path.insert(0,str(here.parent.parent/'client/oracle'))
 from client_overlay import install_client
 install_client(base,replace)
+sys.path.insert(0,str(here.parent.parent/'catalog/oracle'))
+from catalog_overlay import install_catalog
+install_catalog(base,replace)
 from audit import instrument,audit
 required,fingerprint=instrument(work/'xtc.rs',base/'src')
 from skip import probe

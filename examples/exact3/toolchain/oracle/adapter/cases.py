@@ -1,4 +1,4 @@
-"""Rerun each archive, target, origin and client case from the same Cargo build, one call log per case."""
+"""Rerun each archive, target, origin, client and catalog case from the same Cargo build, one call log per case."""
 import hashlib,re,subprocess
 from audit import audit
 
@@ -6,9 +6,9 @@ def collect(work,base,env,text,required,fingerprint):
     folder=work/'case-logs'
     folder.mkdir(exist_ok=True)
     results={}
-    for suite,number in [('archive',31),('targets',8),('trust_recovery_edges',8),('trust_publish_origin_tests',2),('confined_and_http',6),('trust_confined_paths',2)]:
+    for suite,number in [('archive',31),('targets',8),('trust_recovery_edges',8),('trust_publish_origin_tests',2),('confined_and_http',6),('trust_confined_paths',2),('catalog_tests',10),('catalog_anchor_tests',1)]:
         pattern=r'(?m)^ +Running tests/'+suite+r'\.rs \(([^\n]+)\)\s*$'
-        unit=suite=='trust_publish_origin_tests'
+        unit=suite in ('trust_publish_origin_tests','catalog_tests','catalog_anchor_tests')
         if unit:pattern=r'(?m)^ +Running unittests src/lib\.rs \(([^\n]+)\)\s*$'
         found=re.findall(pattern,text)
         if len(found)!=1:raise ValueError('expected one test executable for '+suite)
@@ -20,7 +20,8 @@ def collect(work,base,env,text,required,fingerprint):
         listed=subprocess.run([binary,'--list'],cwd=base,env=suite_env,check=True,text=True,capture_output=True)
         tests=re.findall(r'^([a-zA-Z0-9_]+): test$',listed.stdout,re.M)
         if unit:
-            tests=re.findall(r'^(trust_publish_origin::tests::[a-zA-Z0-9_]+): test$',listed.stdout,re.M)
+            prefix={'trust_publish_origin_tests':'trust_publish_origin::tests','catalog_tests':'catalog::tests','catalog_anchor_tests':'catalog::anchor_tests'}[suite]
+            tests=re.findall(r'^('+prefix+r'::[a-zA-Z0-9_]+): test$',listed.stdout,re.M)
         assert len(tests)==number==src.read_text().count('#[test]'),(suite,tests)
         counts={}
         for test in tests:

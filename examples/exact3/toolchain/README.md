@@ -3,7 +3,8 @@
 Experimental port at Exact3 fa6a2bcc. [Coverage](coverage.csv) records the lead's
 payload and storage work. [Transport](transport/coverage.csv),
 [signing](signing/coverage.csv), [archive](archive/coverage.csv),
-[origin](origin/coverage.csv) and [client](client/coverage.csv) keep separate ledgers.
+[origin](origin/coverage.csv), [client](client/coverage.csv) and
+[catalog](catalog/coverage.csv) keep separate ledgers.
 [Inventory](oracle/inventory.csv) fixes the 46 inputs. The harness checks
 their ownership and totals every row, counting missing groups at zero. This table fixes the interface before implementation.
 A planned entry earns no port credit. See [PLAN.md](PLAN.md) for the shared
@@ -44,7 +45,7 @@ The host holds actual OS resources until K transfers or releases them.
 | update, update_in_cache, update_in_cache_with_airgap, update_core_in_cache, update_core_in_cache_with_airgap | xtc_ | Client job owns locked transaction, staged files, receipt, exchange and rollback |
 | trust_bridge::{TRUST_STATE_REL, load_state, enroll_trust, bootstrap_trust, save_state, verify_and_persist_update, verify_head_against_targets} | XTC_TRUST_STATE_REL, xtc_trust_bridge_ | Client job owns trust prefix, enrollment and durable state, including on later refusal |
 | catalog::{CATALOG_DOMAIN, CATALOG_PAGE_DOMAIN, CATALOG_FILE, CATALOG_DIR, PAGE_LIMIT, ROWS_PER_PAGE, MAX_PAGES} | XTC_ constants | Catalog policy |
-| catalog::{CatalogPage, VerifiedCatalog, text, PreparedCatalog, install} | XtcCatalogPage, XtcVerifiedCatalog, xtc_catalog_text, XtcPreparedCatalog, xtc_catalog_install | Catalog job owns verified rows, optional links and ordered immutable writes |
+| catalog::{CatalogPage, VerifiedCatalog, text, PreparedCatalog, install} | XtcCatalogPage, XtcVerifiedCatalog, xtc_catalog_title and xtc_catalog_line, XtcPreparedCatalog, xtc_catalog_install | Catalog job owns verified rows, optional links and ordered immutable writes |
 | catalog::{derive_rows, build_signed_catalog, verify_catalog, verify_history_page, list_releases, list_releases_at, targets_digest} | xtc_catalog_ | Catalog job owns history, withdrawal state, pagination, verification and read-only anchor |
 | trust_publish::{TRUST_SUBDIR, TARGETS_FILE, TIMESTAMP_FILE, CHECKPOINT_LIMIT, OriginCheckpoint} | XTC_ constants and XtcCheckpoint | Signing job owns authenticated digests and high-water marks |
 | trust_publish::{ensure_directory_confined, open_existing_directory_confined, init_root, verify_prior_root_self_signed, verify_prior_root_for_rotation, rotate_root} | xtc_trust_publish_ | Signing job requests directory handles and validates predecessor and new root |
@@ -88,11 +89,11 @@ there. The CLI uses the caller's temporary directory for session work. The root 
 ledger excludes the nested API and vendored sources.
 
 Run `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh`,
-`./archive/check.sh`, `./origin/check.sh` or `./client/check.sh`
+`./archive/check.sh`, `./origin/check.sh`, `./client/check.sh` or `./catalog/check.sh`
 for a single group. Use
 `./check.sh joined` for the record probes, group checks and linked build.
 The default `./check.sh` also replays payload and runs Cargo through the payload, storage,
-transport, signing, archive, origin and client adapters. The call audit reports K entries missing from the unmodified
+transport, signing, archive, origin, client and catalog adapters. The call audit reports K entries missing from the unmodified
 crate tests, even when a separate oracle invokes those entries.
 The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
@@ -109,6 +110,9 @@ workspace fails the audit even when the set of symbols matches.
 The [client audit](client/oracle/case-replay.json) covers the six HTTP
 and confined-read cases and two trust-path cases. See [client](client/README.md)
 for pending exchanges, cache rollback, clocks and saved trust metadata.
+The [catalog audit](catalog/oracle/case-replay.json) includes all eleven
+catalog and anchor cases. See [catalog](catalog/README.md) for the read-only
+anchor, withdrawal intervals and release listing.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
 [study](research.md) for unported modules, host limits and test gaps.
@@ -124,10 +128,11 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,961 | 468 |
+| oracle | 1,963 | 473 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,530 | 1,317 |
 | signing/oracle | 1,003 | 155 |
 | archive/oracle | 2,625 | 700 |
 | origin/oracle | 938 | 282 |
 | client/oracle | 1,239 | 325 |
+| catalog/oracle | 795 | 200 |

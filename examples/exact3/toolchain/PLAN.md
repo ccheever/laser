@@ -249,3 +249,15 @@ a change is observed during recheck. Preserve both files if a later
 identity check fails. After a crash use a fresh job on the recorded
 journal. The outer updater, initial journal construction and trust
 activation still require Rust.
+
+### Read-only catalog
+
+Use xtc_catalog_step to derive withdrawal flags in ascending ledger
+order. The catalog title and line builders have sizing calls. Switch
+from directory to root-file verification only on the initial file
+observation. The directory route keeps its exact persisted floors,
+including absent key history. The root-file route uses the smaller
+of its issue time and the current time. Neither route requests a
+write. See catalog/README.md for the operation and completion loans.
+Catalog imports the transport wire helpers in isolation and uses the
+existing definitions in the joined build. Shared layouts are unchanged.

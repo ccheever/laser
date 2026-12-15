@@ -173,3 +173,11 @@ floors. xtc_trust_bridge_head checks all pinned fields. The case
 audit lists the exact calls in the eight original confined path
 and HTTP tests. The client still relies on Rust for the enclosing
 update and enrollment sequence.
+
+### Catalog
+
+Catalog was claimed at 35984e489. Publish can use xtc_catalog_step
+for withdrawals and xtc_catalog_validity for expiry checks. Both
+take borrowed inputs. The catalog group supplies read-only anchor
+selection and summaries. Rust still drives page construction,
+verification and installation.

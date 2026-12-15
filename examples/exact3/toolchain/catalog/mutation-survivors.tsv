@@ -1,0 +1,3 @@
+file	line	was	became	reason
+catalog/rows.lsrk	25	<	<=	Equal endpoints make end=covered an assignment of the same value.
+catalog/rows.lsrk	65	>	>=	When issued equals now the additional evaluated difference is zero, so it never exceeds the 300-second allowance.

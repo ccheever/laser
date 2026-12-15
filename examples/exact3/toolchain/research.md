@@ -1194,3 +1194,37 @@ client/oracle/case-replay.json. Five client entries were covered by
 the differential program alone. Updating the trust loader also moved
 the last release hex decode inside K. The adapter audit still lists
 the unused external decoder along with the three earlier misses.
+
+### Withdrawal, expiration and read-only anchors
+
+The K scan walks commits in reverse. At each match it marks the
+intervening rows back to the nearest prior equal commit. A range
+already covered by a later pair can be omitted because that later
+pair ends after the current row. The pinned comparison includes
+all strings of lengths zero through five on a three-name alphabet,
+nested and overlapping pairs, empty names, UTF-8 names and a run of
+65 equal commits. It compares flags with the extracted Rust loops.
+Input order, byte offsets and flags are distinct loans. The host
+still supplies rows and record lookup. Worst-case lookup time remains
+quadratic. The catalog summary truncates hashes at Unicode scalar
+boundaries. The anchors read enrolled app state without changing
+its floors. The file path gives a fresh state after the host returns
+a verified root. Page encoding, history traversal, threshold checks
+and publication still run in Rust.
+
+The 659 observations include 367 withdrawal cases, 147 time windows,
+70 anchor transcripts, 48 summaries, 18 decimal cases and nine digests.
+The clock oracle initially let edit 21 survive because an absent
+time always carried zero. The private replay now supplies an ignored
+nonzero time with clock checking disabled. Six million generated
+comparisons and all 66 targeted edits passed. Sixteen of eighteen
+samples were refused. The two equality edits in rows.lsrk cannot
+change the endpoint or make zero exceed 300. See the survivor ledger.
+
+The direct toolchain overlay passed all 96 tests and reached 100 of
+109 required symbols in 87,800 calls. The nine external misses are
+unchanged from client. The audit rejected 109 single omissions,
+one complete skip and a stale executable. All ten catalog unit tests
+and the enrolled anchor case used catalog K functions. The latter
+made 16 calls to xtc_catalog_anchor. The direct per-case results
+are in catalog/oracle/case-replay.json.
