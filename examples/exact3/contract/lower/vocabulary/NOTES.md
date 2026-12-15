@@ -1,5 +1,21 @@
 ## For the lead
 
+The dataset binding walk uses shared/occurrences.lsrk and the Plan
+batch staged by oracle/shared.py. Each projected slice has one lexical
+scope and an invocation-local arena. Repeated attribute IDs get distinct
+visits. The stable merge selects the last visit for equal key bytes.
+Keep the returned order with its cursor until all expressions have
+replied. cl_dataset_binding_resume consumes one reply per request.
+cl_dataset_attach accepts the job's own ClBindingBatch and cells.
+The standalone cl_dataset_publish returns its checked five-word row after
+the builder has admitted code. No cursor or arena escapes the call.
+
+The seam still needs a builder method accepting the completed batch
+range, an expression visitor returning the admitted code and typed
+payload, and numeric and color provider results. The binding service
+takes an admitted offset and length. It cannot intern strings, finish
+Asm, write the node's origin table or attach the row to a Plan.
+
 No record changes requested. Use sources.txt with the shared lexical
 tables and tags. Keep entry, diagnostic hints, class expansion and
 expression providers explicit. The oracle adapter install(lower) takes
