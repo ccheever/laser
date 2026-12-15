@@ -13,6 +13,7 @@ import run
 import shadow_check
 import string_check
 import ph_check
+import rec_check
 
 def trace(name):
     with Path("oracle",name+".tsv").open() as f:
@@ -20,6 +21,7 @@ def trace(name):
 
 def main(module):
     suite={
+        "records":("records",rec_check.MODULES,rec_check,("frame",)),
         "placeholder":("placeholder",ph_check.MODULES,ph_check,("fields","number")),
         "url":("url",["url"],None,()),
         "frame":("frame",["frame","frames"],frame_check,()),
@@ -34,7 +36,7 @@ def main(module):
     rows=trace(name)
     tests=driver.render(rows,run.lit) if driver else run.render(rows)
     s=Path("shared.lsrk").read_text()+"\n"
-    s+=replay.test_code({m:Path("vendor/base",m+".lsrk").read_text() for m in ["text",*extra]},"")
+    s+=replay.test_code({m:Path("lead" if m=="frame" else "vendor/base",m+".lsrk").read_text() for m in ["text",*extra]},"")
     s+=replay.test_code(replay.codes(modules),tests)
     p=run.work/"mutated.lsrk"
     p.write_text(s)

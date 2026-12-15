@@ -515,3 +515,33 @@ engine/stdlib Unicode provider and the four updated route sources
 were copied unchanged. None of them is required by a lead call.
 The vendored base files match snapshot 004 byte for byte. The earlier
 ct_origin_space was replaced by base_whitespace at snapshot 003.
+
+## Record candidates
+
+[observed] The ten-file adapter passed 78 types tests in the
+preflight, including the wide and nested work counters. The first
+scratch integration attempt reused the variable pointing to the URL
+tests, which produced E0432 for RECORD_FIELD_WORK in url. The two
+original test blocks now have separate variables and byte comparisons.
+The preflight also caught a missing module doc and E0433 on ct_ty.
+Each adapter imports the shared transport from its real path. A first
+oracle link failed to parse bitcode. Thin LTO matches the other
+harvesters. The first Wasm replay failed certification at ct_rc_ctor.
+Extracting the inner offset scan fixed the cutpoint. The first audit
+correctly stopped on that unchanged build failure.
+
+[observed] The [first run](oracle/bench-records-first.txt) gave
++37.33% [+36.22, +40.08] on construction and +28.71% [+26.44, +29.04]
+on prepared probes. The small-shape branch now rebuilds on a same-size
+edit because Rust scans the current names below the index threshold.
+The checker validates every borrowed name range at the start of the
+field walk. The [guarded run](oracle/bench-records-guarded.txt) gave
++41.30% [+37.90, +49.30] on construction. Warm probes were unresolved
+at −0.18% [−0.38, +2.13]. The integrated check regressed by 37.50%
+[+32.28, +41.25]. Both probe arms made zero allocation requests.
+
+[inferred] The adapter that builds the complete declaration catalog
+for every member read duplicates the prepared field index. Measure
+the same three inputs again with the K member tag test followed by
+the same field provider as record constructors. Keep the single-call
+catalog interface for native K clients already holding that view.
