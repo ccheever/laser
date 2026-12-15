@@ -11,12 +11,17 @@ def worker(d,run,root,env,laser,verify,replay):
     assert raw==Path("oracle/worker.jsonl").read_text()
     details=run("node","oracle/wasm.mjs",Path(env["CARGO_TARGET_DIR"])/"wasm32-unknown-unknown/release","details")
     assert details==Path("oracle/details.jsonl").read_text()
+    inputs=run("node","oracle/input.mjs",Path(env["CARGO_TARGET_DIR"])/"wasm32-unknown-unknown/release")
+    assert inputs==Path("oracle/input.jsonl").read_text()
     code=worker_code()
     src=d/"worker.lsrk"
     src.write_text(code)
     proof=verify(src)
     tests=worker_tests(raw)
     n=replay("worker",code+"\n"+tests,[
+        ("if status==0: staged[0]=0","if status!=0: staged[0]=0"),
+        ("in offset..<size: dst[i]=0","in offset..<size: dst[i]=1"),
+        ("if handle==0: return prior","if handle==0: return 0"),
         ("attach: not busy","attach: true"),
         ("if command==4:", "if command==5:"),
         ("open the byte store first", "open the Byte store first"),
@@ -47,7 +52,7 @@ def worker(d,run,root,env,laser,verify,replay):
     for name in ["worker","messages"]:
         run(laser,"build",d/(name+".lsrk"),"--target=wasm32","--lean","--release","-o",d/(name+".wasm"))
         counts[name]=int(run("node","oracle/run.mjs",d/(name+".wasm")))
-    return proof,dict(rows=len(raw.splitlines()),details=len(details.splitlines()),mutations_rejected=n,wasm=counts)
+    return proof,dict(rows=len(raw.splitlines()),input_reuse=len(inputs.splitlines()),details=len(details.splitlines()),mutations_rejected=n,wasm=counts)
 
 
 def worker_tests(raw):
@@ -65,4 +70,43 @@ def worker_tests(raw):
             tests+=f"\tif not ch_closed(proj: {str(bool(proj)).lower()}, op: {op}, tail: {literal(tail)}, data: {literal(data)}, rejected: {literal(rejected.encode())}, reported: {literal(reported.encode())}, {args}): return false\n"
     tests+="\treturn true\n"
     assert not details
-    return tests+Path("oracle/edges_worker.lsrk").read_text()
+    return tests+Path("oracle/edges_worker.lsrk").read_text()+input_tests()
+
+
+def input_tests():
+    tests=Path("oracle/combined.lsrk").read_text()
+    rows=list(map(json.loads,Path("oracle/input.jsonl").read_text().splitlines()))
+    for root in [0,1]:
+        tests+=f"""
+pub fn test_ch_input_{root}() -> bool:
+	var state: FixedArray[u64,24]=fixed_new()
+	var raw: FixedArray[u64,5]=fixed_new()
+	var port: FixedArray[u64,2]=fixed_new()
+	var q: FixedArray[u64,17]=fixed_new()
+	var nodes: FixedArray[u32,25]=fixed_new()
+	var words: FixedArray[u64,5]=fixed_new()
+	var buf: FixedArray[u8,16]=fixed_new()
+	var staged: FixedArray[u32,1]=fixed_new()
+	if ch_session(handle: 1, edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), edit port: port.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), edit staged: staged.as_mut_slice())!=1: return false
+"""
+        projected=str(bool(root)).lower()
+        counter=0
+        for mode,op,size,fill,reserved,initial,first,second,step,ticket in rows:
+            if mode!=root:
+                continue
+            assert initial==[0]*len(initial)
+            tests+=f"""	if true:
+		let offset=ch_prepare_input(projected: {projected}, op: {op}, prefix: 11, base: 12, length: {size}, edit staged: staged.as_mut_slice(), edit dst: buf.as_mut_slice())
+		if as_u32(offset!=0)!={reserved}: return false
+		if staged[0]!=offset+{len(initial)}: return false
+		for i in offset..<staged[0]:
+			if buf[i]!=0: return false
+			buf[i]={fill}
+"""
+            for code in [first,second]:
+                counter+=1
+                tests+=f"\tif ch_push_input(projected: {projected}, edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), ticket: {counter}, edit staged: staged.as_mut_slice(), data: buf.as_slice())!={code}: return false\n"
+            tests+=f"\tif ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!={step}: return false\n"
+            tests+=f"\tif ch_ticket(state.as_slice())!={ticket}: return false\n"
+        tests+="\treturn true\n"
+    return tests

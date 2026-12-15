@@ -22,7 +22,7 @@ def packed_queue():
 
 
 def worker_code(root="slab"):
-    return packed_queue()+sources(["lib",root,"wasm","backend","turn","carrier"])
+    return packed_queue()+sources(["lib",root,"wasm","backend","turn","carrier","combined"])
 
 
 def linked(root):

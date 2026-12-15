@@ -1,0 +1,29 @@
+pub fn test_ch_session() -> bool:
+	var state: FixedArray[u64,24]=fixed_new()
+	var raw: FixedArray[u64,5]=fixed_new()
+	var port: FixedArray[u64,2]=fixed_new()
+	var q: FixedArray[u64,17]=fixed_new()
+	var nodes: FixedArray[u32,25]=fixed_new()
+	var words: FixedArray[u64,5]=fixed_new()
+	var buf: FixedArray[u8,16]=fixed_new()
+	var staged: FixedArray[u32,1]=fixed_new()
+	if ch_session(handle: 123, edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), edit port: port.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), edit staged: staged.as_mut_slice())!=123: return false
+	if ch_raw(raw.as_slice())!=123: return false
+	if ch_session(handle: 88, edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), edit port: port.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), edit staged: staged.as_mut_slice())!=0: return false
+	if ch_prepare_input(projected: false, op: 0, prefix: 9, base: 0, length: 12, edit staged: staged.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if ch_prepare_input(projected: false, op: 0, prefix: 9, base: 0, length: 11, edit staged: staged.as_mut_slice(), edit dst: buf.as_mut_slice())!=5: return false
+	if staged[0]!=16 or buf[4]!=9: return false
+	if ch_push_input(projected: false, edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), ticket: 5, edit staged: staged.as_mut_slice(), data: buf.as_slice().take(15))!=14: return false
+	if ch_push_input(projected: false, edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice().take_mut(1), ticket: 5, edit staged: staged.as_mut_slice(), data: buf.as_slice())!=63: return false
+	if staged[0]!=16: return false
+	if ch_push_input(projected: false, edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), ticket: 5, edit staged: staged.as_mut_slice(), data: buf.as_slice())!=0: return false
+	if staged[0]!=0: return false
+	port[0]=1
+	port[1]=2
+	state[1]=19
+	raw[2]=33
+	if ch_session(handle: 0, edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), edit port: port.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), edit staged: staged.as_mut_slice())!=0: return false
+	raw[2]=0
+	if ch_session(handle: 0, edit raw: raw.as_mut_slice(), edit state: state.as_mut_slice(), edit port: port.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), edit staged: staged.as_mut_slice())!=123: return false
+	if ch_raw(raw.as_slice())!=0 or port[0]!=0 or port[1]!=0 or state[1]!=0: return false
+	return nodes[0]==0 and words[0]==0
