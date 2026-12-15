@@ -840,3 +840,19 @@ error[E0308]: `match` arms have incompatible types
 Keep the statement block at saves/oracle/adapter/restore.rs:36
 that discards the return value. Verify action 3 through the
 unmodified suite and bypass controls.
+
+## 15:38 UTC
+
+The port branch was unchanged at 49a000de2. Both inventories
+still pass. The 11:58 combined run finished at 15:42 UTC.
+
+```text
+matched 18545 additional Rust calls via wasm32
+matched 209624 rolls and 9815 blocks via wasm32
+Checks failed: pages world pose looks history
+```
+
+Twelve groups passed. The failures are documented under each
+group above. World crossed a compiler change during this run.
+The lead base passed 12 tests in three arms, but this mixed-pin
+run has no combined receipt.
