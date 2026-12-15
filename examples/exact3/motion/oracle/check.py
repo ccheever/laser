@@ -266,10 +266,12 @@ def replay(body):
     tests=body+"\n".join(cases.values())+"\n"+(oracle/"boundary.lsrk").read_text()
     src = d/"replay.lsrk"
     src.write_text(tests)
+    print(sum(stage["vectors"].values()),"oracle rows matched",flush=True)
     verify(src,"wasm32")
     result = json.loads(call(laser,"test",src,"--json"))
     assert result["ok"] and result["arms"]==arms and result["passed"]>0
     stage.update(arms=arms,passed=result["passed"],refused=[])
+    print(result["passed"],"joined tests passed on",arms,flush=True)
     with open(oracle/"mutations.tsv") as f:
         mutations = list(csv.reader(f,delimiter="\t"))
     # A development restart can resume unchanged, independently compiled
@@ -352,6 +354,7 @@ def replay(body):
         stage[module+"_bytes"]=meta["wasm_bytes"]
     stage["tests"]=json.loads(call("node",oracle/"wasm.mjs",d/"replay.wasm"))
     stage["wide_products"]=1024
+    print(len(stage["tests"]),"wasm tests passed",flush=True)
     assert len(stage["tests"])==result["passed"]
 
 

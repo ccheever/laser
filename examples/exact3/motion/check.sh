@@ -14,7 +14,9 @@ else
 fi
 set -eu
 cd "$(dirname "$0")"
-if [[ -d "/opt/homebrew/opt/llvm@22/bin" ]]; then
-    export PATH="/opt/homebrew/opt/llvm@22/bin:$PATH"
+# Keep the archiver and clang together when LLVM is installed off PATH.
+if command -v llvm-ar >/dev/null; then
+    llvm_bin="$(dirname "$(command -v llvm-ar)")"
+    if [[ -x "$llvm_bin/clang" ]]; then export PATH="$llvm_bin:$PATH"; fi
 fi
 exec python3 -B oracle/check.py "$@"

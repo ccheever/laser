@@ -82,3 +82,104 @@ fn hidden_velocity_missing_port_and_still() {
         r.sync_lists(vec![], vec![], &mut engine, 21.3);
     }
 }
+
+#[test]
+fn measured_inset_and_both_sides_of_the_gap_band() {
+    use exact_motion::gesture::reorder::ReorderViewport;
+    use PointerPhase::*;
+    for (end, removed) in [(Up, false), (LostCapture, false), (Up, true)] {
+        let mut engine = Engine::new();
+        let mut rt = GestureRuntime::new();
+        let r = rt.reorder_mut();
+        let (list, handles) = make_list(
+            51,
+            "inset",
+            None,
+            4.,
+            0.,
+            112.,
+            128.,
+            0.,
+            4,
+            0..4,
+            32.,
+            10,
+            20,
+            &["a", "b", "c", "d"],
+        );
+        r.sync_lists(vec![list], handles, &mut engine, 0.);
+        r.step_pointer_root(2, Down, 22., 16., 0., &[20], 0., &mut engine);
+        r.measure_armed_row(|_| {
+            Some(ReorderViewport {
+                origin: [15., 0.],
+                size: [82., 32.],
+                ..Default::default()
+            })
+        });
+        // Row b has midpoint 48 and a band of 3.84 on each side.
+        // Start on the first row and approach the band from both sides.
+        for (i, y) in [
+            27., 51.839, 51.84, 52., 55., 44.161, 44.16, 44.159, 44., 40., 85.,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            r.step_pointer_root(2, Move, 25., y, 0.01 * (i + 1) as f64, &[], 0., &mut engine);
+        }
+        r.is_row_hidden(10, &engine);
+        r.is_row_hidden(11, &engine);
+        r.step_pointer_root(2, end, 25., 85., 0.13, &[], 0., &mut engine);
+        if removed {
+            // A hold can lose its origin while the index remains mounted.
+            let (next, handles) = make_list(
+                51,
+                "inset",
+                None,
+                4.,
+                0.,
+                112.,
+                128.,
+                0.,
+                3,
+                0..3,
+                32.,
+                11,
+                21,
+                &["b", "c", "d"],
+            );
+            r.sync_lists(vec![next], handles, &mut engine, 0.14);
+        }
+        r.advance(0.4, &mut engine);
+        r.advance(2., &mut engine);
+    }
+}
+
+#[test]
+fn keyboard_at_first_and_last_gap() {
+    let mut engine = Engine::new();
+    let mut rt = GestureRuntime::new();
+    let r = rt.reorder_mut();
+    let (list, handles) = make_list(
+        11,
+        "keyboard",
+        None,
+        0.,
+        0.,
+        100.,
+        96.,
+        0.,
+        3,
+        0..3,
+        32.,
+        10,
+        20,
+        &["a", "b", "c"],
+    );
+    r.sync_lists(vec![list], handles, &mut engine, 0.);
+    r.key_begin(20, 0.01, &mut engine);
+    r.key_step(ReorderKeyDir::Up, 0.02, &mut engine);
+    for i in 0..4 {
+        r.key_step(ReorderKeyDir::Down, 0.03 + 0.01 * i as f64, &mut engine);
+    }
+    r.key_drop(0.08, &mut engine);
+}
