@@ -66,6 +66,8 @@ def rust():
         print(result)
         return
     run('rustc',*flags,Path('oracle/cli.rs').resolve(),'-o',s/'stock-cli',cwd=r)
+    from generate import compare
+    compare(s,r,run,flags,ev)
     stock=run('cargo','test','--offline','--locked','-p','exact-game-scenario',cwd=r)
     (s/'stock-tests.log').write_text(stock)
     ev['stock_tests']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',stock)))

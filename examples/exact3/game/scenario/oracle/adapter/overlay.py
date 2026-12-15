@@ -166,6 +166,8 @@ def integrated(s,r,run,ev):
     assert census['playtest']['tests/playtest.rs']['input_click_owner_and_drive_parity']
     ev['integration']=dict(passed=counts,first_k_return=census,returned_bindings=bindings,scope='Selected bodies only. Not whole-crate rung 3.')
     print(counts,flush=True)
+    from adapter.bypass import check
+    check(s,dest,env,ev,bindings)
     from adapter.cli import cli
     cli(s,dest,run,env,ev)
     from adapter.wasm import wasm_example
