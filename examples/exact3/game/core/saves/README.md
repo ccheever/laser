@@ -65,7 +65,9 @@ offline Cargo, Python, Node and the game's pinned Bun.
   against the static library in a scratch copy, compares adoption traces,
   rejects a separate early return at every used ABI entry and writes
   [evidence.json](evidence.json). It also builds eleven
-  save-check test files directly. The Guide file needs the native audio
+  save-check test files directly. Additional probes compare a debug
+  migration report and candidate hash, the public diagnostics and
+  output buffers one byte too short. The Guide file needs the native audio
   development package. Drift is the complete dependent suite.
 - `./check.sh bench` prints raw paired identity-reader times and peak RSS.
 
@@ -73,7 +75,7 @@ The [group plan](../PLAN.md) determines the production order. The shared
 base, reader, Events, Tree index and History Data wire helpers precede
 [join](join). The group has 950 K lines including the two Data
 record projections, plus 217 unchanged
-vendored Data lines. The oracle has 1,883 lines of scripts, Rust and K tests,
-excluding generated tables. The adapter has 1,112 lines. Neither count
+vendored Data lines. The oracle has 2,071 lines of scripts, Rust and K tests,
+excluding generated tables. The adapter has 1,136 lines. Neither count
 contributes to the K port. See [research](research.md) for failure history,
 the mutation sample and the performance baseline.
