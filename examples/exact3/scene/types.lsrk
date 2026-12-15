@@ -70,3 +70,11 @@ record SceneListing:
 	has_parent: u32
 	order: u32
 	count: u32
+
+record SceneWireCursor:
+	pos: u32
+	written: u32
+	encode: bool
+	error: u32
+	invalid: u32
+	prev: u32

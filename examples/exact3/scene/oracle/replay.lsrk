@@ -271,3 +271,29 @@ fn scene_replay_apply(b: Slice[u8]) -> bool:
 				if old_text[held[p+6]-1+k]!=b[i+k]: return false
 			i+=len
 	return i==b.len
+
+fn scene_replay_wire(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	var scratch: FixedArray[u8, 4096]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let tag=b[i]
+		let len=b.read_u32_le(i+1)
+		let tail=b.tail(i+5)
+		let raw=tail.take(len)
+		i+=5+len
+		var n: i64=-1
+		if tag==0: n=scene_encode_shadow(layers: raw, edit dst: dst.as_mut_slice())
+		if tag==2: n=scene_decode_shadow(raw:, edit dst: dst.as_mut_slice())
+		if tag==4 or tag==6: n=scene_motion(b: raw, encode: tag==4, edit dst: dst.as_mut_slice())
+		if tag%2==1: n=scene_effect_wire(b: raw, motion: tag>=4, encode: tag==1 or tag==5, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+		let expected=b.read_u32_le(i+4)
+		var status=as_i64(expected)
+		if b.read_u32_le(i)!=0: status=0-status-2
+		if n!=status: return false
+		i+=8
+		for j in 0..<expected:
+			if dst[j]!=b[i+j]: return false
+		i+=expected
+	return i==b.len
