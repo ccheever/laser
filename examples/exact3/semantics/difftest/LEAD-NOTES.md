@@ -88,6 +88,7 @@ Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use 
 * For `property.rs`, replace `property::Count` with `DtCount` via `shared/property_rows.lsrk`. Use `dt_property_count_` with add, find, set. Retain checked, counted and false totals independently at full width.
 * For `suggest.rs`, replace `suggest::Precision` with `DtPrecision` via `shared/property_rows.lsrk`. Use `dt_suggest_precision_` with add, find, set. Retain drop counts and details together with counters and original time bits.
 * For `property.rs`, replace `Report.judged` with `DtJudgment` via `shared/property_rows.lsrk`. Use `dt_judged_` with put, find. Insert or replace a property, line and step result in tuple order.
+* For `property.rs`, replace `property::Failure` with `DtFailure` via `shared/property_rows.lsrk`. Use `dt_property_failure_` with add, find, set. Retain the failing step, observed text and optional prior text.
 
 ### semantics
 
@@ -147,6 +148,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `receipt.rs`, `verify.rs`, replace `verify::Options` with `DtOptions` via `shared/receipts.lsrk`. Use `dt_verify_options_` with add, find, set. Retain optional proof text and explicit walk seed separately from their absence.
 * For `receipt.rs`, `verify.rs`, replace `suggest::Precision` with `DtPrecision` via `shared/property_rows.lsrk`. Use `dt_suggest_precision_` with add, find, set. Retain drop counts and details together with counters and original time bits.
 * For `verify.rs`, replace `Report.judged` with `DtJudgment` via `shared/property_rows.lsrk`. Use `dt_judged_` with put, find. Insert or replace a property, line and step result in tuple order.
+* For `verify.rs`, replace `property::Failure` with `DtFailure` via `shared/property_rows.lsrk`. Use `dt_property_failure_` with add, find, set. Retain the failing step, observed text and optional prior text.
 
 ### commands
 

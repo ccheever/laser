@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtReport, DtCount, DtPrecision
+from "shared.lsrk" import DtReport, DtCount, DtPrecision, DtFailure
 
 // property::Report. Group the per-property counters, failures and judged map.
 pub fn dt_property_report_find(rows: Arena[DtReport], counts: u32, start: u32) -> u32:
@@ -98,3 +98,24 @@ pub fn dt_judged_put(edit rows: Arena[DtJudgment], value: DtJudgment, limit: u32
 		rows[count-j]=prev
 	rows[at]=value
 	return at
+
+// property::Failure. Retain the failing step, observed text and optional prior text.
+pub fn dt_property_failure_find(rows: Arena[DtFailure], property: u32, line: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.property==property and row.line==line: return i
+	return 0xffffffff
+
+pub fn dt_property_failure_add(edit rows: Arena[DtFailure], value: DtFailure, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_property_failure_set(edit rows: Arena[DtFailure], id: u32, value: DtFailure) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true

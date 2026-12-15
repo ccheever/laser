@@ -1,5 +1,5 @@
-from "shared.lsrk" import DtReport, DtCount, DtPrecision
-from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set, dt_property_count_add, dt_property_count_find, dt_property_count_set, dt_suggest_precision_add, dt_suggest_precision_find, dt_suggest_precision_set, DtJudgment, dt_judged_put, dt_judged_find
+from "shared.lsrk" import DtReport, DtCount, DtPrecision, DtFailure
+from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set, dt_property_count_add, dt_property_count_find, dt_property_count_set, dt_suggest_precision_add, dt_suggest_precision_find, dt_suggest_precision_set, DtJudgment, dt_judged_put, dt_judged_find, dt_property_failure_add, dt_property_failure_find, dt_property_failure_set
 
 pub fn test_dt_property_report_rows() -> u32:
 	facets no_gc, fuel
@@ -86,4 +86,24 @@ pub fn test_dt_judged_rows() -> u32:
 	other.step=0
 	if dt_judged_put(edit rows:, value: other, limit: 9)!=2: return 21
 	if dt_judged_find(rows:, property_id: other.property_id, line: other.line, step: other.step, start: 0)!=2: return 26
+	return 0
+
+pub fn test_dt_property_failure_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtFailure]=arena_new(0)
+	let item=DtFailure(property: 5, line: 6, step: 7, observed: 8, previous: 9)
+	if dt_property_failure_find(rows:, property: item.property, line: item.line, start: 0)!=0xffffffff: return 1
+	if dt_property_failure_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_property_failure_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.property=103
+	if dt_property_failure_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_property_failure_find(rows:, property: item.property, line: item.line, start: 1)!=0xffffffff: return 5
+	if dt_property_failure_find(rows:, property: other.property, line: other.line, start: 0)!=1: return 6
+	if dt_property_failure_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_property_failure_set(edit rows:, id: 1, value: item): return 8
+	if dt_property_failure_find(rows:, property: item.property, line: item.line, start: 1)!=1: return 9
+	if dt_property_failure_find(rows:, property: item.property, line: item.line, start: 0)!=0: return 10
+	if rows.at(1).previous!=item.previous: return 11
+
 	return 0
