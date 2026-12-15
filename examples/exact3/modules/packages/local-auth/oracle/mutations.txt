@@ -1,0 +1,16 @@
+strength==2 => strength==1
+not foreground => foreground
+not activated and not gesture => not activated or not gesture
+not capable => capable
+return 12 => return 11
+phase==14: return 8 => phase==14: return 0
+outcome!=0: return 6 => outcome!=0: return 7
+return n+1 => return n+2
+name.len==15 => name.len==14
+bio.len==13 => bio.len==14
+if queued: return 10 => if queued: return 11
+la_blank(reason) => false
+invalid: return 4 => invalid: return 7
+if outcome==0: count => if outcome!=0: count
+count[0]=0 => count[0]=1
+b"BiometryLockedOut" => b"Changed"

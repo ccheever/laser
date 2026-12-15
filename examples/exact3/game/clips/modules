@@ -1,3 +1,4 @@
+vendor/base/002/text.lsrk
 vendor/game/data/types.lsrk
 vendor/game/data/text.lsrk
 vendor/game/data/digest.lsrk
@@ -22,3 +23,7 @@ motion.lsrk
 interpolation.lsrk
 curves.lsrk
 clip.lsrk
+vendor/game/data/refusal.lsrk
+refusal.lsrk
+lib.lsrk
+examples.lsrk

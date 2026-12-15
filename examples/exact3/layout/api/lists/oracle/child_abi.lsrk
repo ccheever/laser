@@ -1,0 +1,97 @@
+fn la_lists_children_handle(state: Slice[u64]) -> LaChildList:
+	return LaChildList(directory: as_u32(state[0]), count: as_u32(state[1]))
+
+@export_abi
+pub fn la_lists_child_call(edit a: Slice[u64], edit state: Slice[u64], op, index: u32, arena: u64, x, y: i32, id: u32, edit events: Slice[u64]) -> u64:
+	facets fuel
+	var list=la_lists_children_handle(state)
+	let item=LaPlacedChild(offset: LaLayoutPoint(x:, y:), fragment: id)
+	var r=la_child_status(0)
+	if op==0: list=la_child_list_default()
+	if op==1: list=la_child_list_with_hint(edit a:, expected: index)
+	if op==2: r=la_child_list_extend(edit a:, edit list:, arena:, item:, edit events:)
+	if op==3: r=la_child_list_push_retained(edit a:, edit list:, arena:, item:, edit events:)
+	if op==4: r=la_child_list_replace(edit a:, list:, arena:, index:, item:, edit events:)
+	if op==5: r=la_child_list_shift_y_from(edit a:, list:, arena:, start: index, dy: y, edit events:)
+	if op==6: r=la_child_list_hold(edit a:, list:, arena:, edit events:)
+	if op==7:
+		if not la_child_list_give(edit a:, list:): r.status=3
+	if op==8: list=la_child_list_clone(edit a:, list:)
+	if op==9:
+		let other=la_child_list_clone_prefix(edit a:, list:, count: index, arena:, edit events:)
+		list=other.list
+		r=LaChildEdit(status: other.status, events: other.events)
+	if op==10: r=la_child_list_drop(edit a:, edit list:, live: arena!=0, edit events:)
+	if op==11:
+		let _=la_child_forget(edit a:, edit list:)
+	if op==12:
+		r.events=la_released_take_last_chunk(edit a:, edit cursor: list)
+	if op==13:
+		if not la_child_list_from_iterator_from_iter(edit a:, edit list:, item:): r.status=1
+	if op==14:
+		if not la_child_list_index_mut(edit a:, list:, index:, offset: item.offset): r.status=4
+	if list.directory==LA_LISTS_NONE: r.status=1
+	if r.status==0:
+		state[0]=as_u64(list.directory)
+		state[1]=as_u64(la_child_list_len(list))
+	return (as_u64(r.status)<<32)|as_u64(r.events)
+
+@export_abi
+pub fn la_lists_children_view(a, state: Slice[u64], start, op: u32, edit dst: Slice[u64]) -> u32:
+	facets fuel
+	let list=la_lists_children_handle(state)
+	if op==1: return la_child_list_hash(a:, list:, edit dst:)
+	if op==2:
+		if la_child_list_inline_slice(list): return 1
+		return 0
+	if op==3:
+		if la_child_list_single_slice(list): return 1
+		return 0
+	if op==4:
+		let s=la_child_list_chunk_slice(list:, chunk: start)
+		return s.count
+	if op==5:
+		if start>=la_child_chunks(list.count): return 0
+		return as_u32(a[list.directory+4+start])
+	if op==6:
+		let found=la_child_list_get(a:, list:, index: start)
+		if not found.ok: return 0
+		let _=la_child_write(edit a: dst, p: 0, v: found.value)
+		return 1
+	var it=la_child_list_iter(list)
+	it.index=start
+	let limit=dst.len/2
+	var n: u32=0
+	for i in 0..<limit:
+		let found=la_child_list_debug_fmt(a:, edit it:)
+		if not found.ok: break
+		let _=la_child_write(edit a: dst, p: i*2, v: found.value)
+		n=n+1
+	return n
+
+@export_abi
+pub fn la_lists_children_same(a, left, b, right: Slice[u64]) -> bool:
+	facets fuel
+	return la_child_list_partial_eq(a:, left: la_lists_children_handle(left), b:, right: la_lists_children_handle(right))
+
+@export_abi
+pub fn la_lists_chunk_same(a, left, right: Slice[u64], chunk: u32) -> bool:
+	return la_child_list_chunk_ptr_eq(a:, left: la_lists_children_handle(left), right: la_lists_children_handle(right), chunk:)
+
+@export_abi
+pub fn la_lists_chunk(edit a: Slice[u64], p, op: u32, arena: u64, edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if op==1:
+		if la_child_chunk_release(edit a:, p:): return 1
+		return 0
+	if op==2:
+		let _=la_child_unref(edit a:, chunk: p)
+		return 0
+	if op==3:
+		if la_child_chunk_retain(edit a:, p:, arena:): return 1
+		return 0
+	let n=as_u32(a[p+3])
+	for i in 0..<n:
+		let item=la_child_load(a:, p: p+4+i*2)
+		let _=la_child_write(edit a: dst, p: i*2, v: item)
+	return n

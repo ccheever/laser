@@ -1,0 +1,40 @@
+
+fn sc_check_example(row: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,68]=fixed_new()
+	if sc_example(edit dst: dst.as_mut_slice())!=row.len: return false
+	if sc_count_init()!=0 or sc_example_byte(row.len)!=SC_NONE: return false
+	for i in 0..<row.len:
+		if sc_example_byte(i)!=as_u32(row[i]): return false
+	return base_compare(a: dst.as_slice(),b: row)==0
+
+fn sc_check_buffer(row: Slice[u8]) -> bool:
+	let number=row.read_u32_le(0)
+	let count=row.read_u32_le(4)
+	var reason: FixedArray[u8,128]=fixed_new()
+	var st: FixedArray[u32,5]=fixed_new()
+	if sc_session(edit st: st.as_mut_slice(),op: 0,value: 68,ok: true,edit reason: reason.as_mut_slice())!=0: return false
+	if sc_session(edit st: st.as_mut_slice(),op: 1,value: number,ok: true,edit reason: reason.as_mut_slice())!=0: return false
+	let request=sc_session(edit st: st.as_mut_slice(),op: 3,value: 0,ok: true,edit reason: reason.as_mut_slice())
+	let len=st[4]
+	if count==SC_NONE:
+		let text=reason.as_slice()
+		return request==2 and len==row.len-8 and base_compare(a: text.take(len),b: row.tail(8))==0
+	if request!=1 or len!=0 or count!=2: return false
+	var ticks: FixedArray[u64,2]=fixed_new()
+	var world: FixedArray[u64,2]=fixed_new()
+	var emitted: FixedArray[u64,2]=fixed_new()
+	var pins: FixedArray[u64,6]=fixed_new()
+	for i in 0..<count:
+		ticks[i]=row.read_u64_le(8+i*24)
+		world[i]=row.read_u64_le(16+i*24)
+		emitted[i]=row.read_u64_le(24+i*24)
+	if sc_pack(ticks: ticks.as_slice(),world: world.as_slice(),emitted: emitted.as_slice(),edit pins: pins.as_mut_slice())!=count: return false
+	for i in 0..<6:
+		if pins[i]!=row.read_u64_le(56+8*i): return false
+	if sc_session(edit st: st.as_mut_slice(),op: 4,value: count,ok: true,edit reason: reason.as_mut_slice())!=0: return false
+	return st[3]==count and st[2]==68 and st[1]==number
+
+fn sc_check_advance(row: Slice[u8]) -> bool:
+	let before=row.read_u64_le(0)
+	let after=row.read_u64_le(8)
+	return sc_counter(before)==after and sc_advance(before:,after:,paused: false)==0

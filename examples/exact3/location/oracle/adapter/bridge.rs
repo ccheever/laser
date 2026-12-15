@@ -187,12 +187,30 @@ impl Reply {
     }
 }
 pub fn run(op: u32, raw: &[u8], replies: &[u8], cfg: &str) -> Result<Reply, Refusal> {
-    let mut n = 2048 + 32 * (raw.len() + replies.len() + cfg.len());
+    // The generated ABI carries u32 lengths. Bound the first allocation
+    // and stop on an unrepresentable request or a failed reservation.
+    let limit = || Refusal {
+        reason: Reason::Limit,
+        detail: "adapter workspace".into(),
+        fix: "reduce the request to fit the available K workspace",
+    };
+    let bytes = raw
+        .len()
+        .checked_add(replies.len())
+        .and_then(|n| n.checked_add(cfg.len()))
+        .filter(|&n| n <= u32::MAX as usize - 64)
+        .ok_or_else(limit)?;
+    let mut n = 2048 + 32 * bytes.min(32768);
     loop {
-        let mut mem = vec![0; n];
+        let mut mem = Vec::new();
+        mem.try_reserve_exact(n).map_err(|_| limit())?;
+        mem.resize(n, 0);
         let h = loc_k::loc_call(&mut mem, op, raw, replies, cfg.as_bytes()).unwrap();
         if mem[1] != 0 {
-            n *= 2;
+            if n == u32::MAX as usize {
+                return Err(limit());
+            }
+            n = n.saturating_mul(2).min(u32::MAX as usize);
             continue;
         }
         let r = Reply(mem, h as usize);

@@ -1,0 +1,50 @@
+"""Audit the shared declarations and the crate partition before running the oracle."""
+import collections
+import csv
+import hashlib
+import re
+
+
+def audit(src, tree):
+    digest = hashlib.sha256((src / 'types.lsrk').read_bytes()).hexdigest()
+    assert digest in (src / 'PLAN.md').read_text(), 'shared interface drift'
+    with (src / 'GROUPS.tsv').open() as f:
+        groups = list(csv.DictReader(f, delimiter='\t'))
+    owners, states = {}, {}
+    for g in groups:
+        name, state = g['group'], g['state']
+        assert re.fullmatch('[a-z0-9_]+', name) and name not in states
+        assert state in ('lead', 'open', 'done')
+        needs = [] if g['needs'] == '-' else g['needs'].split(',')
+        assert all(n in states for n in needs), name
+        ready = all(states[n] == 'done' for n in needs)
+        assert g['ready'] in ('yes', 'no')
+        if state == 'open':
+            assert (g['ready'] == 'yes') == ready, name
+        states[name] = state
+        for path in g['paths'].split(','):
+            assert path not in owners, path
+            owners[path] = name
+    paths = {str(f.relative_to(tree)) for f in (tree / 'contract/lower').rglob('*.rs')}
+    assert paths == owners.keys(), paths.symmetric_difference(owners)
+    with (src / 'coverage.csv').open() as f:
+        rows = list(csv.DictReader(f))
+    assert sorted(owners) == sorted(r['rust_path'] for r in rows)
+    files, lines = collections.Counter(), collections.Counter()
+    for r in rows:
+        path, status, rung = r['rust_path'], r['status'], int(r['rung'])
+        size = len((tree / path).read_bytes().split(b'\n'))
+        assert int(r['rust_lines']) == size, path
+        assert status in ('complete', 'partial', 'adapter', 'untouched', 'replayed')
+        assert 0 <= rung <= 4 and (status != 'untouched' or rung == 0)
+        if states[owners[path]] == 'done':
+            assert status in ('complete', 'replayed') and rung >= 2, path
+        if status == 'replayed':
+            assert r['kind'] == 'test'
+        for part in r['k_paths'].split():
+            assert (src / part).is_file(), part
+        files[rung] += 1
+        lines[rung] += size
+    assert len(rows) == 186 and sum(lines.values()) == 76949
+    return dict(types_sha256=digest, groups=len(states), files_by_rung=files,
+                lines_by_rung=lines)

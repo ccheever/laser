@@ -1,0 +1,75 @@
+// One immutable reply. Failure payloads are read only when ok is false.
+record LaMeasureLeaf:
+	posted: bool
+	final_block: bool
+
+record LaLeafReply:
+	ok: bool
+	failure: u32
+	metrics: LaLeafMetrics
+
+fn la_leaf_sizing_is_replaced(sizing: LaLeafSizing) -> bool:
+	return sizing.tag==LA_LEAF_SIZING_REPLACED
+
+fn la_measure_leaf_natural_block_is_final(source: LaMeasureLeaf) -> bool:
+	return source.posted and source.final_block
+
+fn la_leaf_failed(failure: u32) -> LaLeafReply:
+	let empty=la_leaf_metrics_fixed(LaUnitPair(first: 0, second: 0))
+	return LaLeafReply(ok: false, failure:, metrics: empty)
+
+fn la_measure_leaf_measure(source: LaMeasureLeaf, known: LaBasis, reply: LaLeafReply) -> LaLeafReply:
+	if not source.posted: return la_leaf_failed(LA_LEAF_FAILURE_UNAVAILABLE)
+	if not reply.ok: return reply
+	if not la_leaf_metrics_valid(metrics: reply.metrics, first: known.first, second: known.second):
+		return la_leaf_failed(LA_LEAF_FAILURE_INVALID_REPLY)
+	return reply
+
+fn la_leaf_components(ratio: f64, size: LaUnitPair) -> bool:
+	if size.first<=0 or size.second<=0: return false
+	return ratio==lu_pixels(size.first)/lu_pixels(size.second)
+
+fn la_leaf_transfer_natural(ratio: f64, size: LaUnitPair, block: bool, value: i32) -> LuResult:
+	// Exact components take precedence over a second floating rounding.
+	// The product of two signed raw units fits a signed 64-bit word.
+	if la_leaf_components(ratio:, size:):
+		var num=size.second
+		var den=size.first
+		if block:
+			num=size.first
+			den=size.second
+		let product=as_i64(value)*as_i64(num)
+		return LuResult(raw: lu_narrow(product/as_i64(den)), diagnostic: 0)
+	let px=lu_pixels(value)
+	if block: return lu_saturating(px: px*ratio, mode: LU_TRUNC)
+	return lu_saturating(px: px/ratio, mode: LU_TRUNC)
+
+fn la_leaf_fixed_pair(v: i32) -> LaMinMaxSizes:
+	return LaMinMaxSizes(min_content: v, max_content: v)
+
+fn la_leaf_metrics_measure_leaf_measure(metrics: LaLeafMetrics, known: LaBasis) -> LaLeafReply:
+	let empty=la_host_measure_request()
+	if not la_leaf_metrics_valid(metrics:, first: empty.first, second: empty.second):
+		return la_leaf_failed(LA_LEAF_FAILURE_INVALID_REPLY)
+	var answer=metrics
+	var size=metrics.size
+	if known.first.present: size.first=known.first.raw
+	if known.second.present: size.second=known.second.raw
+	if metrics.has_ratio and known.first.present!=known.second.present:
+		let block=known.second.present
+		var value=size.first
+		if block: value=size.second
+		let transfer=la_leaf_transfer_natural(ratio: metrics.ratio, size: metrics.size, block:, value:)
+		if transfer.diagnostic!=0: return la_leaf_failed(LA_LEAF_FAILURE_INVALID_REPLY)
+		if block:
+			size.first=transfer.raw
+			answer.inline_sizes=la_leaf_fixed_pair(transfer.raw)
+		else:
+			size.second=transfer.raw
+			answer.block_sizes=la_leaf_fixed_pair(transfer.raw)
+	answer.size=size
+	return LaLeafReply(ok: true, failure: 0, metrics: answer)
+
+@export_abi
+pub fn la_leaf_default_final() -> bool:
+	return false

@@ -3,6 +3,13 @@ fn sc_ascii_name(text: Slice[u8]) -> bool:
 		if text[j]>127 or text[j]==34 or text[j]==92: return false
 	return true
 
+// Zero is the unoccupied sentinel. The first row keeps its slot.
+fn sc_insert_name(edit ends: Slice[u32],id,p: u32) -> bool:
+	if id>=ends.len or p==0: return false
+	if ends[id]!=0: return false
+	ends[id]=p
+	return true
+
 // Packed spelling by wire discriminant, including empty sparse holes.
 // The public offsets are widened to u32, with Rust's 65535 byte limit.
 @export_abi
@@ -28,8 +35,7 @@ fn sc_pack(family: Slice[u8],edit names: Slice[u8],edit ends: Slice[u32]) -> u32
 	while i<n:
 		let row=sc_child(p:rows,i:)
 		let id=sc_row_id(row:,i:)
-		if ends[id]!=0: return SC_NONE
-		ends[id]=sc_spelling(row)
+		if not sc_insert_name(edit ends:,id:,p:sc_spelling(row)): return SC_NONE
 		i+=1
 	var used: u32=0
 	var id: u32=0

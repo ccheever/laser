@@ -92,26 +92,16 @@ fn gc_events_result(r: GcEventsReader, size, written: u32) -> GcBlockResult:
 	return GcBlockResult(status: 0, at: size, length: written)
 
 fn gc_events_word(edit dst: Slice[u8], at, value: u32) -> u32:
-	if at>dst.len or dst.len-at<4: return GC_EVENTS_BAD
-	dst[at]=as_u8(value)
-	dst[at+1]=as_u8(value>>8)
-	dst[at+2]=as_u8(value>>16)
-	dst[at+3]=as_u8(value>>24)
-	return at+4
+	return gd_put(edit dst:, at:, kind: 3, bits: as_u64(value))
 
 fn gc_events_tick(edit dst: Slice[u8], at: u32, tick: u64) -> u32:
-	let p=gc_events_word(edit dst:, at:, value: as_u32(tick))
-	return gc_events_word(edit dst:, at: p, value: as_u32(tick>>32))
+	return gd_put(edit dst:, at:, kind: 4, bits: tick)
 
 fn gc_events_copy(edit dst: Slice[u8], at: u32, src: Slice[u8], first, n: u32) -> u32:
 	if first>src.len or n>src.len-first: return GC_EVENTS_BAD
 	if at>dst.len or n>dst.len-at: return GC_EVENTS_BAD
 	for i in 0..<n: dst[at+i]=src[first+i]
 	return at+n
-
-fn gc_events_float(bits: u32) -> u32:
-	if (bits&0x7fffffff)>0x7f800000: return 0x7fc00000
-	return bits
 
 // InputKind.decode followed by encode. Preserve both signs of zero.
 @export_abi
@@ -121,8 +111,8 @@ pub fn gc_events_codec(src: Slice[u8], slots: bool, edit dst: Slice[u8]) -> GcBl
 		return gc_events_result(r:, size: src.len, written: 0)
 	let n=gd_copy(edit dst:, at: 0, src:)
 	if n!=GC_EVENTS_BAD and src.read_u32_le(0)==2:
-		let x=gc_events_word(edit dst:, at: n-8, value: gc_events_float(src.read_u32_le(n-8)))
-		let y=gc_events_word(edit dst:, at: n-4, value: gc_events_float(src.read_u32_le(n-4)))
+		let x=gc_events_word(edit dst:, at: n-8, value: gd_canonical32(src.read_u32_le(n-8)))
+		let y=gc_events_word(edit dst:, at: n-4, value: gd_canonical32(src.read_u32_le(n-4)))
 	return gc_events_result(r:, size: src.len, written: n)
 
 // Returns the pointer offset, or no sample. The four-byte slot precedes
@@ -143,3 +133,21 @@ pub fn gc_input_kind_cancelled_pointer(src: Slice[u8], slots: bool, edit dst: Sl
 	let n=gd_copy(edit dst:, at: 0, src:)
 	if n!=GC_EVENTS_BAD: dst[p+20]=3
 	return n
+
+// Bridge named variants to released tags independently of declaration order.
+// Metadata belongs to the schema. Encoding and dispatch use the K table.
+@export_abi
+pub fn gc_events_kind_write(name: Slice[u8], slots: bool) -> u32:
+	if name.len==7 and gd_match(src: name, pat: b"Pressed", at: 0): return 0
+	if name.len==8 and gd_match(src: name, pat: b"Released", at: 0): return 1
+	if name.len==4 and gd_match(src: name, pat: b"Axis", at: 0): return 2
+	if name.len==7 and gd_match(src: name, pat: b"Pointer", at: 0): return 3
+	if name.len==9 and gd_match(src: name, pat: b"Arguments", at: 0): return 4
+	if name.len==7 and gd_match(src: name, pat: b"Message", at: 0): return 5
+	if name.len==7 and gd_match(src: name, pat: b"Content", at: 0): return 6
+	if slots and name.len==7 and gd_match(src: name, pat: b"Contact", at: 0): return 7
+	return GC_EVENTS_BAD
+
+@export_abi
+pub fn gc_events_kind_is(tag: u32, name: Slice[u8], slots: bool) -> bool:
+	return tag<=7 and gc_events_kind_write(name:, slots:)==tag

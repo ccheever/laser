@@ -62,3 +62,12 @@ fn boundaries() {
     dispatch(&mut host, Size(322, 242), |_| Err("lost surface".into())).unwrap_err();
     dispatch(&mut host, Tick, Ok).unwrap();
 }
+
+#[test]
+fn plan_fixture() {
+    let plan = contract::compile(include_str!("tally.contract")).unwrap();
+    std::fs::write(
+        std::path::Path::new(&std::env::var("TMPDIR").unwrap()).join("tally.plan"),
+        plan.encode(),
+    ).unwrap();
+}

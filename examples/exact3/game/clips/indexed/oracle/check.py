@@ -70,7 +70,11 @@ def oracle():
         args+=["--extern",name+"="+str(lib/f"lib{name}.rlib")]
     os.environ["GAME_SRC"]=str(game)
     fixture=work/"fixture.rs"
-    fixture.write_text((game/"clips/tests/common/indexed.rs").read_text().replace("#![allow(dead_code)]",""))
+    fixture_source=(game/"clips/tests/common/indexed.rs").read_text().replace("#![allow(dead_code)]","")
+    # Add a sparse animation to the vector generator only.
+    if not bench:
+        fixture_source=fixture_source.replace("let animations:","if count == 2 && interpolation == 1 { all_curves[0][0].clear(); } let animations:")
+    fixture.write_text(fixture_source)
     os.environ["FIXTURE"]=str(fixture)
     if bench:
         args+=["-O","-C","overflow-checks=yes","-C","link-arg="+str(work/"port.o")]
@@ -109,7 +113,7 @@ def cargo_tests(root,pkg):
     counts=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;",r.stdout)
     result=dict(zip(["passed","failed","ignored"],[sum(map(int,col)) for col in zip(*counts)]))
     if r.returncode or not counts:
-        result["error"]=clean(r.stdout[-2000:])
+        result["error"]=clean(r.stdout)[-2700:]
     print(pkg,result,flush=True)
     return result
 

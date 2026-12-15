@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/analysis/src/canvas_performance.rs,71,src,complete,2,canvas_performance.lsrk,Metric names kinds and diagnostics
-plan/analysis/src/delivery.rs,548,src,complete,2,delivery.lsrk strings.lsrk authority.lsrk,Strict and tolerant paths with linked test authority
-plan/analysis/src/device.rs,926,src,complete,2,device.lsrk device_table.lsrk,All platform columns and ordered diagnostics
-plan/analysis/src/lib.rs,167,src,complete,2,lib.lsrk scans.lsrk,Press and placeholder resolution and vocabulary
-plan/analysis/src/page.rs,77,src,complete,2,page.lsrk vendor/plan/page.lsrk,Page export and projections
-plan/analysis/src/row_deps.rs,183,src,complete,2,row_deps.lsrk plan.lsrk,Depth masks and sorted dependencies
-plan/analysis/src/rows.rs,38,src,complete,2,rows.lsrk plan.lsrk,Ancestry and alias resolution
-plan/analysis/src/surface_record.rs,401,src,complete,2,surface_record.lsrk reader.lsrk decode.lsrk,Strict JSON shape and answer
-plan/analysis/src/tools.rs,117,src,complete,2,scans.lsrk tools.lsrk,Send scan and typed arguments
-plan/analysis/src/viewport.rs,755,src,complete,2,viewport.lsrk format.lsrk,Grid diagnostics and facts
-plan/analysis/src/viewport_reads.rs,568,src,untouched,0,,Interface only
+plan/analysis/src/canvas_performance.rs,71,src,complete,3,canvas_performance.lsrk,Metric names kinds and diagnostics
+plan/analysis/src/delivery.rs,548,src,complete,3,delivery.lsrk strings.lsrk authority.lsrk,Strict and tolerant paths with linked test authority
+plan/analysis/src/device.rs,926,src,complete,3,device.lsrk device_table.lsrk,All platform columns and ordered diagnostics
+plan/analysis/src/lib.rs,167,src,complete,3,lib.lsrk scans.lsrk,Press and placeholder resolution and vocabulary
+plan/analysis/src/page.rs,77,src,complete,3,page.lsrk vendor/plan/page.lsrk,Page export and projections
+plan/analysis/src/row_deps.rs,183,src,complete,3,row_deps.lsrk plan.lsrk,Depth masks and sorted dependencies
+plan/analysis/src/rows.rs,38,src,complete,3,rows.lsrk plan.lsrk,Ancestry and alias resolution
+plan/analysis/src/surface_record.rs,401,src,complete,3,surface_record.lsrk reader.lsrk decode.lsrk,Strict JSON shape and answer
+plan/analysis/src/tools.rs,117,src,complete,3,scans.lsrk tools.lsrk,Send scan and typed arguments
+plan/analysis/src/viewport.rs,755,src,complete,3,viewport.lsrk format.lsrk,Grid diagnostics and facts
+plan/analysis/src/viewport_reads.rs,568,src,complete,3,viewport_reads.lsrk media.lsrk,Selected publication scans and media projections

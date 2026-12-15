@@ -12,13 +12,16 @@ fn pa_emit(edit d: Slice[u8], pos, x: u32) -> u32:
 		p=pa_byte(edit d:, p:, v: 192|(x>>6))
 	return pa_byte(edit d:, p:, v: 128|(x&63))
 
-fn pa_hex(s: Slice[u8], edit r: PaString) -> u32:
+fn pa_hex(s: Slice[u8], loose: bool, edit r: PaString) -> u32:
 	var x: u32=0
 	for i in 0..<4:
 		if r.end>=s.len:
 			r.error=4
 			return 0
 		let b=as_u32(s[r.end])
+		if loose and i==0 and b==43:
+			r.end+=1
+			continue
 		let c=b|32
 		if b>=48 and b<=57:
 			x=x*16+(b-48)
@@ -55,14 +58,14 @@ fn pa_unquote(s: Slice[u8], at: u32, loose: bool, edit d: Slice[u8], p: u32) -> 
 		let b=as_u32(s[r.end])
 		r.end+=1
 		if b==117:
-			var x=pa_hex(s:, edit r:)
+			var x=pa_hex(s:, loose:, edit r:)
 			if r.error!=0: return r
 			if x>=55296 and x<=56319 and not loose:
 				if r.end<s.len and s[r.end]==92:
 					r.end+=1
 					if r.end<s.len and s[r.end]==117:
 						r.end+=1
-						let y=pa_hex(s:, edit r:)
+						let y=pa_hex(s:, loose:, edit r:)
 						if r.error!=0: return r
 						if y<56320 or y>57343:
 							r.error=6

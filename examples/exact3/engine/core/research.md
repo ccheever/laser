@@ -2,8 +2,8 @@
 
 ## Scope and ownership
 
-The lead assignment covers one common file and group A. The plan
-partitions 94 paths across 17 groups. Shared declarations alone leave
+The lead assignment covers one common file, group A and storage. The plan
+partitions 94 paths across 15 groups. Shared declarations alone leave
 the corresponding implementations partial. The integration experiment
 replaces three modules in a disposable copy. The rest of the session
 and the other groups are still Rust. No dependency crate was ported
@@ -35,8 +35,7 @@ in debug and supplies constant zeros in release. The compiled release
 caller omits the counter field. Action faults retain names in a byte
 arena and decode their payload identity through the evaluator. K checks
 the incoming UTF-8. New text code was unnecessary. The vendored base
-text file is byte-identical to `3303f80b8ab5f7a3136a1490face990f173dbcb2`,
-the available source revision without a numbered snapshot.
+text file is byte-identical to `base/snapshot/002/text.lsrk`.
 
 ## Evidence and limits
 
@@ -183,9 +182,9 @@ The fixture lists and ledger were left intact.
 
 ## Interpreting profiles
 
-The final serial package run recorded seven calls to K scroll in the
+The first complete serial package run recorded seven calls to K scroll in the
 core tests and 40,670 counter publications in the SDUI host tests.
-An earlier host run reported 40,674. The tests can run concurrently
+Subsequent host runs reported 40,674 and 40,656. The tests can run concurrently
 inside each package. Use the profiles to establish execution. The
 counters are unsuitable for comparing work or timing across runs.
 The full ordered differential uses exact values independently.
@@ -211,3 +210,68 @@ Rust. HTTP extra_linear_row_work observed (2, 4, 0, 1) against
 65,544-byte allocations against three expected. No assertion, count
 or test selection in the integrated suites was changed. The stock
 layout control targets those two failing tests explicitly.
+
+## Import experiment at dc92ac9b
+
+The schema probe preserved every field and tried each of the 80 record
+bodies as a public declaration. 29 passed and 51 were rejected. Both
+consumers constructed all 29 and checked every field. The four-module
+graph passed all three arms and Lean approved 58 of 58 sites.
+
+`CoreSlotId`, `CoreRange`, `CoreSpan`, `CoreText`, `CoreProgress`, `CoreRevision`, `CoreDedupStamp`, `CoreLimits`, `CoreCellId`, `CoreVmBudget`, `CoreConstraints`, `CoreRect`, `CoreMeasurement`, `CoreEdges`, `CoreTableCounters`, `CoreCellCoord`, `CoreViewportCellId`, `CoreHeads`, `CoreTableDesc`, `CoreSubArenaId`, `CoreTextFace`, `CoreBodyFont`, `CoreStylePropId`, `CorePointFrame`, `CorePaintSide`, `CoreTypographyRows`, `CoreDriverStats`, `CoreLayoutCounters`, `CoreCounters`.
+
+Generate a native sibling from the frozen source as described in PLAN.md.
+The other shapes contain boolean, nested or tagged fields. A record
+argument or result still prevents a call across modules. Explicit
+target builds reject imports even for a flat signature. The full
+crate keeps its single join. See the minimal cases under Friction.
+
+## Storage
+
+K holds a word or a typed-owner index at each slot. A 16-cell page
+reservation stops at the injected page refusal. The full-slot native
+replay compares all 524,328 bytes, including held values and slot reuse
+at 65,536. The 256-slot trace, private saturation case and the
+2,730 and 2,731-slot threshold inputs run on all three arms. Each
+threshold input checks both a live and an emptied pool. Releasing an empty large pool discards logical cells.
+The backing allocation can persist until owner destruction.
+
+A directory branch uses 16 direct u32 edges in place of a packed mask
+and child vector. Each operation reserves at most eighteen spare nodes
+before writing. Shared roots copy the affected path. The ascending
+iterator and descending release cursor each need 241 words at most.
+The oracle compares 96 keys on all arms and the original 2,000 keys
+through native bindings, including snapshots, release order and every
+sixteenth exclusive-node yield. The private oracle records a checkpoint
+synchronously. Scheduling of an actual async destructor remains open.
+
+The ordered map uses AVL rotations over one-based node indices. Both
+insert and delete split a shared path, including any shared rotation
+pivots. An absent erase performs no writes. The native oracle checks
+balance at all 4,000 steps. Its copy experiment reports 10 and 14 new
+nodes at 1,000 and 16,000 keys versus 1,000 and 16,000 when rebuilt.
+The short range test originally caught a strict-bound mutation only
+through the copy count. Adding each snapshot's least key as a lower
+bound makes the range comparison itself sensitive to exclusion.
+
+Wire fields keep the common descriptor and value records. Validation
+checks all padding and gaps, tags, lengths, offsets, identifiers, Boolean
+bytes and UTF-8 before lending a view. Decode increments the debug count
+only after successful publication. The 55,946-byte trace includes the
+matching but unaligned descriptor and record from shipped_ir.
+
+The index uses a session-seeded 64-bit mixer and compares full key bytes
+in collision chains. Removal moves the last entry into the vacated
+position to preserve subsequent probe counts. A snapshot retains a
+reference to each bucket head. This adds a traversal at clone time.
+Erasure recycles key blocks and row offsets. The table stores fixed
+strides, so alignment applies to offsets. The K compiler cannot express
+the original borrow of a physically aligned row. See BLOCKERS.md.
+
+Ten storage tests passed on all three builds and 29 mutations failed
+their designated tests. The emitted bindings matched 2,506,631 bytes
+across short and long traces. Lean approved 528 of 1,017 storage replay
+sites. The current native production join of A and storage approved
+415 of 825. A first version of the row replay failed the Lean cutpoint
+check. Moving one row's probe to a separate helper passed with the
+same field, byte, offset and count comparisons.

@@ -1,0 +1,2 @@
+pub fn test_inputs() -> bool:
+	return cal_input(0)==390 and cal_input(1)==844 and cal_input(2)==16

@@ -1,0 +1,92 @@
+// Treat this header and the five stores as one opaque session. The table
+// is valid for one tick when size is nonzero. Requests and counters
+// describe only the last operation and are never saved.
+record GcOutbox:
+	digest: u64
+	tick: u64
+	steps: u64
+	messages: u32
+	cues: u32
+	message_end: u32
+	cue_end: u32
+	first: u32
+	size: u32
+	n: u32
+	status: u32
+	bytes: u32
+	rows: u32
+	slots: u32
+
+const GC_DELIVERY_FULL: u32=1
+const GC_DELIVERY_LIMIT: u32=2
+const GC_DELIVERY_TEXT: u32=3
+const GC_DELIVERY_NONE: u32=4294967295
+
+@export_abi
+pub fn gc_outbox_new() -> GcOutbox:
+	return GcOutbox(digest: 0, tick: 0, steps: 0, messages: 0, cues: 0, message_end: 0, cue_end: 0, first: 0, size: 0, n: 0, status: 0, bytes: 0, rows: 0, slots: 0)
+
+fn gc_delivery_start(state: GcOutbox) -> GcOutbox:
+	var s=state
+	s.steps=0
+	s.n=0
+	s.status=0
+	s.bytes=0
+	s.rows=0
+	s.slots=0
+	return s
+
+@export_abi
+pub fn gc_outbox_snapshot(state: GcOutbox) -> GcOutbox:
+	var s=gc_delivery_start(state)
+	s.first=0
+	s.size=0
+	s.tick=0
+	return s
+
+fn gc_delivery_room(have, need: u32) -> u32:
+	if have>=need: return have
+	if have>=2147483648: return need
+	var size=have*2
+	if size<16: size=16
+	if size<need: size=need
+	return size
+
+// Reserve all three suffixes before changing the first live slot. Keep
+// space for a u32 count on transfer to the save or host.
+fn gc_delivery_admit(state: GcOutbox, end: u64, next, size, bytes, rows, slots: u32) -> GcOutbox:
+	var s=gc_delivery_start(state)
+	if end>4294967291 or next==GC_DELIVERY_NONE or size==GC_DELIVERY_NONE:
+		s.status=GC_DELIVERY_LIMIT
+		return s
+	if as_u32(end)>bytes or next>=rows or size>slots:
+		s.status=GC_DELIVERY_FULL
+		s.bytes=gc_delivery_room(have: bytes, need: as_u32(end))
+		s.rows=gc_delivery_room(have: rows, need: next+1)
+		s.slots=gc_delivery_room(have: slots, need: size)
+	return s
+
+fn gc_delivery_fold(previous, kind: u64, data: Slice[u8]) -> u64:
+	let a=gd_word(v: gd_hasher(), word: previous, rounds: 1)
+	let b=gd_word(v: a, word: kind, rounds: 1)
+	let c=gd_hash_bytes(v: b, data:, rounds: 1)
+	return gd_finish(v: c, rounds: 1, final_rounds: 3)
+
+@export_abi
+pub fn gc_outbox_message(state: GcOutbox, edit stream: Slice[u8], edit rows: Slice[u32], tick: u64, topic, payload: Slice[u8]) -> GcOutbox:
+	let start=state.message_end
+	let end=as_u64(start)+16+as_u64(topic.len)+as_u64(payload.len)
+	var s=gc_delivery_admit(state:, end:, next: state.messages, size: 0, bytes: stream.len, rows: rows.len, slots: 0)
+	if not gd_utf8(topic):
+		s.status=GC_DELIVERY_TEXT
+		return s
+	if s.status!=0: return s
+	let a=gd_put(edit dst: stream, at: start, kind: 4, bits: tick)
+	let b=gd_bytes(edit dst: stream, at: a, src: topic, text: false)
+	let pos=gd_bytes(edit dst: stream, at: b, src: payload, text: false)
+	rows[s.messages]=start
+	s.messages+=1
+	s.message_end=pos
+	let tail=stream.tail(start)
+	s.digest=gc_delivery_fold(previous: state.digest, kind: 1, data: tail.take(pos-start))
+	return s

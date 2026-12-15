@@ -8,13 +8,94 @@ borrowed storage because a native owner cannot build on Wasm. K selects
 the slot, manages the free list and rehashes on growth. The API join
 already provides layout/unit. No external hash table is needed here.
 
-The baseline workload will time a batch of insertions and bounded releases
-of default fragments, measuring elapsed nanoseconds and peak RSS in
-separate processes. Alternate the order and compare all returned counts.
-
 The same sixteen traces now take the production insert, drain and space
 completion paths. Native64 and wasm32 verify the shared join. The compiler
 requires an explicit binding even when a helper returns void. The graph
 stores a fixed 26-word fragment with separate presence bits and owner
 handles. Reading through an unknown ID is a precondition failure. A
 missing child during lookup is an ordinary miss.
+
+[Observed] The first adapter runs all 115 API checks and 22 column checks
+in debug, including ignored tests. Its K cache has four layout, four
+measure, four indefinite and eight definite intrinsic entries. Rust still
+owns the peer services and a mirror of payloads needed by receipt readers.
+The first 383 Rust cases passed 38 three-arm batches after correcting a
+misspelled helper and encoding negative four as raw bits.
+
+[Observed] Eight alternating [pairs](oracle/baseline.csv) on the shared
+Linux host measure 8 x 8,192 new empty fragments, releasing the whole
+batch and draining 256 at a time. Both processes check every ID, the total
+steps and zero survivors. All checksums were 268533760. Peak RSS includes
+the process, all tables and the adapter. The adapter was slower and used
+roughly 2 MiB more at peak. It still keeps a second copy, does conversions
+and crosses the ABI per operation. This is a baseline without an isolated
+compiler comparison or a noise control.
+
+[Observed] The observation mirror logs public inputs and returns in order.
+The first comparison missed 11 releases performed inside K cache updates.
+The instrumented build now records those IDs at the two K release sites.
+The full stock and adapter streams then matched all 58,376 events. There
+are six publication tests and four reuse tests with graph activity. The two
+remaining reuse tests exercise tree and space operations outside graph.
+The instrumented binaries and the uninstrumented suites run separately.
+
+[Observed] Integration a4758abd added core PageKey and page operations and
+lists normalization. The graph now uses them directly. The shared record
+join remains necessary for nested LaFragment and LaConstraintSpace. The
+first expanded Wasm replay failed Lean verification on la_graph_test_child.
+Moving drain loops into separate helpers and spelling out two releases and
+three child ID writes preserved the assertions and cleared the cutpoint.
+
+## Runtime boundary
+
+The fragment table in lifetime.lsrk replaces the Rust lookup and free
+slot operations with bucket chains and a free list. The session lends
+a flat allocation. The queue is a ring with head and length in one word.
+In records.lsrk the local column and natural flag directories use linear
+search over full node keys. They can be slower on large trees. Retiring a
+column yields one release per piece, one step per column even when empty,
+then the content and the final iterator poll. The K cursor decides this
+order. Rust holds the vector backing each column and performs its drop.
+
+These are group-specific tables. They need no external hashbrown or libm
+calls. The lead supplies the vendored unit implementation. The joined
+core supplies PageKey and page operations, and lists supplies normalized
+constraint values. The Rust mirror uses the lists group's ABI codec.
+The graph does not implement a second copy of the peer interners.
+
+## Limits of the evidence
+
+The 397 rows from the pinned library run in 39 batches. Twelve private
+tests inspect refusal, pending work, callbacks, reservations, producer
+identity and cursor order. All 51 passed on the optimized native,
+sanitizer, Pilot and Wasm runs. The 50 mutations each failed at least
+one test in the selected function closure. This samples specific
+boundaries. It gives no exhaustive guarantee about arbitrary producer
+failures, large sessions or allocator exhaustion. The combined production
+join approved 987 of 1,668 sites on each target with 681 residual sites.
+
+Only the replaced bodies in fragment.rs have integrated evidence.
+The 58,376 observations cover selected graph entry points and ordered
+answers in two instrumented Rust copies, separately from the 397-row
+K replay. The remaining entry points depend on Rust interning, child
+chunks, lines, object lifetime, borrowed callbacks and tree mutation.
+The K poll protocol runs against local replies. Replacing those services
+and rerunning all twelve cases is required for full test-file coverage.
+
+The first restricted-memory Lean probe reported
+`failed to create thread: Resource temporarily unavailable`. It passed
+without that artificial limit. Early attempts also exposed a missing
+joined callee, a reserved generated Rust parameter and different overflow
+behavior for negative signed casts. The lane blocker log has the exact
+diagnostics and small examples. The completed checks use full Lean
+verification and preserve the original Rust assertions.
+
+## Final benchmark
+
+Eight alternating pairs on the shared Linux host used 8 × 8,192
+default fragments per sample and a drain limit of 256. The median
+elapsed times were 14.40 ms for stock Rust and 56.84 ms for the K adapter.
+Median peak process memory was 4,444 and 6,530 KiB respectively.
+Every checksum was 268533760. Both optimized builds also reproduced
+all 397 rows before timing. The raw samples are in oracle/latest.csv
+under the graph directory. They include the adapter and its mirror.

@@ -1,11 +1,48 @@
-initial_digit	b==95	b==95 or b==48
-empty_segment	return not initial	return true
-dotted	else if b==46:	else if b==44:
-hyphens	or b==45	or b==43
-selector_limit	FORMA_SELECTORS: u32=4096	FORMA_SELECTORS: u32=4095
-selector_start	pick[i]=i	pick[i]=i+1
-selector_empty	if size>n:	if size>=n:
-selector_step	pick[pivot]+1	pick[pivot]+0
-selector_reset	base+(i-pivot)	base+(i-pivot)*0
-selector_capacity	if size>pick.len: return 2	if size>pick.len: return 0
-selector_state	p>=n or (i>0	p>n+20 or (i>0
+name	initial_digit	b==95	b==95 or b==48
+name	empty_segment	return not initial	return true
+name	dotted	else if b==46:	else if b==44:
+name	hyphens	or b==45	or b==43
+selectors	selector_limit	FORMA_SELECTORS: u32=4096	FORMA_SELECTORS: u32=4095
+selectors	selector_start	pick[i]=i	pick[i]=i+1
+selectors	selector_empty	if size>n:	if size>=n:
+selectors	selector_step	pick[pivot]+1	pick[pivot]+0
+selectors	selector_reset	base+(i-pivot)	base+(i-pivot)*0
+selectors	selector_capacity	if size>pick.len: return 2	if size>pick.len: return 0
+selectors	selector_state	p>=n or (i>0	p>n+20 or (i>0
+name	ident_initial	if s.len==0 or not forma_name_start(s[0])	if s.len==0 or not forma_name_rest(s[0])
+lex	comments	s[at+1]==47	s[at+1]==46
+lex	quotes	mode!=2 and c==39	mode!=2 and c==38
+lex	escapes	if c==92: scan.escaped=1	if c==91: scan.escaped=1
+lex	nested	scan.depth+=1	scan.depth+=0
+lex	separator	else if c==sep:	else if c==sep+1:
+lex	words	mode: 1, sep: 32	mode: 1, sep: 31
+lex	indent	if src[start]==9: tag=1	if src[start]==8: tag=1
+lex	line_position	rows[slot+5]=(start-raw)+1	rows[slot+5]=(start-raw)+0
+lex	whitespace	c==12288	c==12289
+lex	tight	dst[kept]=61	dst[kept]=62
+lex	decode	if b==110: b=10	if b==110: b=11
+lex	invalid_escape	unknown escape	unknown Escape
+lex	trailing_escape	escaping nothing	escaping Nothing
+lex	hex_name	before!=35 and	before!=36 and
+lex	function_name	s[at]!=40	s[at]!=41
+lex	substitute	s: answer, start: 0, end: answer.len	s: answer, start: 0, end: 0
+lex	indent_message	indent with spaces	indent with Spaces
+lex	unicode	if start==0 and base_validate(s)!=as_u64(s.len)	if start==0 and base_validate(s)==as_u64(s.len)
+budget	import_limit	50331648	50331647
+budget	reimport_limit	25165824	25165825
+budget	nested_limit	state[2]=state[2]+1	state[2]=1
+budget	last_unit	if amount>state[1]:	if amount>=state[1]:
+budget	overspend	state[3]=1	state[3]=0
+budget	remaining	state[1]=state[1]-amount	state[1]=state[1]-0
+budget	measurement	before-forma_work_left(state)	before-before
+budget	release	state[2]=state[2]-1	state[2]=state[2]-0
+budget	message	or aliases multiply	or aliases Multiply
+budget	json_string	if tag==3: cost+=n	if tag==3: cost+=0
+budget	json_keys	cost+=key	cost+=0
+budget	json_members	if i!=0 or not members: cost+=8	if i!=0 or not members: cost+=7
+budget	json_charge	amount: charge)	amount: 0)
+budget	tree_error	error[code.len+1]=1	error[code.len+1]=0
+conditions	role_prefix	b"-exact-"	b"-other-"
+conditions	param_file	b!=47 and b!=64	b!=47 and b!=33
+conditions	stable_key	cmp==1 and a>b	cmp==1 and a<b
+conditions	same_conds	if first>=split: return false	if first>=split: return true

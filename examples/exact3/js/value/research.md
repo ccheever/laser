@@ -81,7 +81,8 @@ include unknown type IDs, cycles and missing element types. The compact
 spec carries names and ranges inline. It uses sentinels for absent
 string-table entries and invalid field ranges. The K builder reports
 these failures on traversal. Four additional Rust queries cover both
-failures in each source mode. The native reader in native.lsrk accumulates a u64 and applies
+failures in each source mode. The reader in native.lsrk accumulates a
+u64 and applies
 a rounded decimal power to match serde_json. Ordinary module text uses
 the exact reader. The 24 projection probes include both body modes,
 a numeric rounding difference, overflow, missing members, an enum miss
@@ -98,8 +99,8 @@ The transfer module marshals a sorted tree into the public Rust return
 types. It leaves error choice, key resolution, scalar conversion, slab
 validation and offsets in K. Reopening a slab across adapter calls
 is an extra cost. The final encoder sends the typed tree directly in
-preorder. This preserves tagged float values without another parse. The adapter retains Rust's
-native container traits and shared wrappers. The private Rust visitor
+preorder. This preserves tagged float values without another parse.
+The adapter retains Rust's native container traits and shared wrappers. The private Rust visitor
 still runs for reply_reusing. No attempt was made to emulate pointer
 identity by interning answers in Rust.
 
@@ -111,17 +112,40 @@ update removes no join here. A pop before child iteration led to a Lean
 cutpoint failure on both equality helpers. An append-only queue with a
 cursor passed, at a cost in peak live entries. The native build verified
 with 902 of 1,480 sites approved, 578 residual sites and 522 emitted
-checks. Forcing checks emitted 791. The transfer build approved 923 of 1,510 sites. These are compiler reports under entry assumptions, with
+checks. Forcing checks emitted 791. The transfer build approved 923 of
+1,510 sites. These are compiler reports under entry assumptions, with
 no independent proof of termination or machine code. The full Wasm
 build failed on LaserArena. The small Wasm driver needed the address of
 the slice descriptor as the first argument. Four checks passed after
 fixing the call.
 
+## Final differential coverage
+All 182,184 operations matched in each native run, including the forced
+checks with ASan and UBSan. The 1,004 laser tests covered 181,364
+operations in three arms. Totals include repeated probes for the separate
+modules. The 818 original row-cache operations and two 50,000-member
+objects lack Pilot evidence. A 5,000,001-step reduced loop exhausted
+Pilot fuel, and copies of large slice arguments make wide cases expensive.
+Splitting a single object or resetting a source partway through a sequence
+changes the operation. Those cases keep the lower rung. The 4,096-row
+slab cases, views and wide shapes ran in all three arms.
+
+All 21 source mutations built with Lean and returned false on their
+witnesses. These checks use optimized native code. The first expanded
+plan mutation initially selected an invalid plan that never constructed
+a row. Selecting a successful DAG made the seeded error observable.
+The pinned adapter returned an identical harvest. Rust still owns
+the lifetimes of native shared values. In particular the pointer equality
+assertions run on Rust Rows even when other calls are redirected.
+The dependent exercises declared-source selectors. The slab suite
+runs against the K adapter in the crate, and is recorded conservatively at
+rung 2 because this dependent does not consume slabs.
+
 ## Single timing observation
 One invocation of ./check.sh bench on the shared host parsed a fixed
 mixed document and wrote compact JSON 10,000 times per sample. Each
-iteration checked against the same expected bytes. The order alternated. This run preceded the monotone-key fast path and
-expanded enum diagnostics. The requested single run was kept.
+iteration checked against the same expected bytes. The order alternated.
+This run preceded the monotone-key fast path and expanded enum diagnostics. The requested single run was kept.
 The Rust path allocates the returned String. The K path stages output
 then copies it to a reusable 512-byte loan. These results have no
 statistical or release significance.

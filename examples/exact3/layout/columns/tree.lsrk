@@ -1,0 +1,108 @@
+// The immutable tree loan has its own child order. Hidden and positioned
+// descendants can be absent from the block fragment snapshot.
+fn lc_style(d: Slice[i32]) -> LcStyle:
+	facets no_gc
+	requires d.len>=22
+	return LcStyle(node: LaNodeKey(index: as_u32(d[0]),generation: as_u32(d[1])),first: as_u32(d[2]),n: as_u32(d[3]),display: as_u32(d[4]),position: as_u32(d[5]),button: d[6]!=0,width: as_u32(d[7]),height: as_u32(d[8]),percent_h: d[9]!=0,float_side: d[10]!=0,empty: d[11]!=0,auto_break: d[12]!=0,clamp: d[13]!=0,columns: d[14]!=0,insets: as_u32(d[15]),scroll: d[16]!=0,auto_fill: d[17]!=0,direction: as_u32(d[18]),align: as_u32(d[19]),self_align: as_u32(d[20]),items: as_u32(d[21]))
+
+fn lc_style_id(tree: Arena[LcStyle],node: LaNodeKey) -> u32:
+	facets no_gc, fuel
+	let n=tree.len
+	for i in 1..<n:
+		if lc_same(a: tree.at(i).node,b: node): return i
+	return LC_NONE
+
+fn lc_divisor(align: u32) -> i32:
+	facets no_gc
+	if align==3 or align==5: return 1
+	if align==6 or align==8 or align==9: return 2
+	return 0
+
+fn lc_column_item(tree: Arena[LcStyle],fragmented: bool) -> u32:
+	facets no_gc, fuel
+	let parent=tree.at(0)
+	let root=tree.at(1)
+	let check_button=root.height==0 and parent.display==2 and parent.button and parent.height==0
+	let check_scroll=root.scroll and root.height==0 and root.auto_fill and parent.display==2 and parent.direction>=2
+	var percent=false
+	var clamped=false
+	let n=root.n
+	for i in 0..<n:
+		let c=tree.at(root.first+i)
+		if c.height==2: percent=true
+		let button=check_button and c.button and c.display!=4 and c.position<2 and c.percent_h
+		let cap=check_scroll and c.width==2 and c.height==1
+		if cap and c.clamp: clamped=true
+		if button or cap:
+			let m=c.n
+			for j in 0..<m:
+				let child=tree.at(c.first+j)
+				if button and child.display!=4 and child.position<2: return 150
+				if cap and child.clamp: clamped=true
+	if check_scroll and percent and clamped: return 151
+	if fragmented: return 139
+	if lc_divisor(root.align)!=0 and percent: return 140
+	return 0
+
+fn lc_nested_positioned_height(tree: Arena[LcStyle],node: LaNodeKey) -> bool:
+	facets no_gc, fuel
+	let k=lc_style_id(tree:,node:)
+	if k==LC_NONE: return false
+	let s=tree.at(k)
+	let n=s.n
+	for i in 0..<n:
+		let c=tree.at(s.first+i)
+		if c.columns and c.position==1 and c.height==0:
+			let m=c.n
+			for j in 0..<m:
+				let child=tree.at(c.first+j)
+				if child.display!=4 and child.position==2 and (child.insets&26)==26 and child.height==1: return true
+	return false
+
+fn lc_nested_button(tree: Arena[LcStyle],node: LaNodeKey) -> bool:
+	facets no_gc, fuel
+	let k=lc_style_id(tree:,node:)
+	if k==LC_NONE: return false
+	var pending: Arena[u32]=arena_new(0)
+	if not pending.push(k): return true
+	while pending.len>0:
+		let at=pending.len-1
+		let current=tree.at(pending.at(at))
+		pending.pop()
+		let n=current.n
+		for i in 0..<n:
+			let child=tree.at(current.first+i)
+			if child.display==4: continue
+			if child.button:
+				if child.height==2: return true
+			else:
+				if not pending.push(current.first+i): return true
+	return false
+
+fn lc_direct_sequence(tree: Arena[LcStyle],f: LcBox) -> bool:
+	facets no_gc, fuel
+	let root=tree.at(1)
+	if not lc_same(a: f.real_parent,b: root.node): return false
+	let n=root.n
+	for i in 0..<n:
+		let c=tree.at(root.first+i)
+		if lc_same(a: c.node,b: f.node): continue
+		if c.display!=1 or c.float_side or c.n!=0 or not c.empty or not c.auto_break: return false
+	return true
+
+fn lc_frame_init(tree: Arena[LcStyle],d: Slice[i32]) -> LcFrame:
+	facets no_gc
+	let parent=tree.at(0)
+	let root=tree.at(1)
+	var frame=lc_load_frame(d)
+	frame.divisor=lc_divisor(root.align)
+	frame.check_baseline=root.scroll and parent.display==2 and parent.direction<2 and (root.self_align==8 or (root.self_align==0 and parent.items==7))
+	frame.contains=frame.contains or parent.node.index==LC_NONE
+	return frame
+
+fn lc_project_box(tree: Arena[LcStyle],d: Slice[i32]) -> LcBox:
+	facets no_gc, fuel
+	var f=lc_load_box(d)
+	if f.button and f.height==2 and (f.display==2 or f.display==3): f.nested_button=lc_nested_button(tree:,node: f.node)
+	if f.display==2: f.direct_seq=lc_direct_sequence(tree:,f:)
+	return f

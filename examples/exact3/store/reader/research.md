@@ -53,10 +53,10 @@ The lane has no independent corpus from a native production writer.
 ## Ownership, dependencies and build
 
 The local directory module ports the needed StoreKind mapping from
-exact-store-api and UTF-8 checking from store/files with a crate prefix.
+exact-store-api. Snapshot 002 supplies UTF-8 validation.
 The local CRC functions, decimal parser, sorted directory and row arrays
-supply work that Rust got from the standard library. No numbered base or
-dependency snapshot was available. The joined build stays necessary after
+supply work that Rust got from the standard library. No numbered store-api
+snapshot was available. The joined build stays necessary after
 dc92ac9b because calls carry arenas and mutable records and several records
 contain booleans. The compiler accepts public flat integer records only.
 The join keeps all declarations in types.lsrk. No hand-written Rust
@@ -98,12 +98,35 @@ observed heap requests on either path. Both returned reservation 2. The
 184-byte file fits the K arena's 1,024-byte inline buffer. The K caller
 supplies 36 output bytes. Stack space and process RSS are excluded.
 
-The final test-only build approved 831/1549 Lean sites and left 718 runtime
+The earlier test-only build approved 831/1549 Lean sites and left 718 runtime
 checks. It also routed the private chain decoder and range validation
 functions through K. The original 42 reader and 350 web tests passed again.
 Both normally ignored reader searches passed in a separate native run
-(358.69 seconds) that streamed each input to Rust and K immediately.
+(205.62 seconds) that streamed each input to Rust and K immediately.
 Those additional images are outside the stored 55,757-vector census. Web
 uses numbered read. The native path has no separate downstream client in
 the web suite. Rung 3 records integrated source and the private suites.
-Rows that include native-only data keep the lower per-corpus rung.
+Integration is counted separately from the size-limited Pilot sweep.
+
+## Audit from the merged checkout
+
+Base snapshot 002 now supplies text.lsrk unchanged. sr_utf8 uses its
+base_validate result. The new full reader has 680/1230 Lean approvals,
+550 residual. The seeded variant has 872/1620 approvals, 748 residual.
+The joins had no unresolved calls, duplicate declarations, nonliteral
+eq_at needles, f32 arithmetic, nonzero arena budgets or exported arena
+or i64 slices. The portable selector uses a 32-element local array.
+
+The first seeded link in the new workspace failed with
+`rust-lld: error: undefined symbol: laser_sr_read_seeded` and the two
+private symbols laser_sr_check_ranges and laser_sr_test_chain. nm found
+all three in libseeded.a. Cargo had reused the build script for the full
+adapter. Each variant now uses a separate target and tracks its archive.
+
+Both integrated variants passed again after isolation. The two unmodified
+hourly cases also passed through the seeded adapter in 285.66 seconds in
+addition to the simultaneous Rust and K run. All original test rows now
+have integration evidence. The large, native-only vector caveat remains.
+The reader evidence records the compact stages, the rerun of the public
+adapter and the additional hourly stage. The full library built with the
+Rust tree unset from an empty K cache.

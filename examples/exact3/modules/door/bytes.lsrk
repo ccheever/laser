@@ -20,3 +20,13 @@ fn door_bytes(edit r: Arena[DoorRow], operation,args: u64) -> u64:
 			r[0].d=limit
 			return 3
 	return 0
+
+// The typed-buffer entry has no synchronous, parent or presentation
+// parameters. Keep those bits clear even if the caller reuses the packet.
+fn door_admit_bytes(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var call: FixedArray[u64,12]=fixed_new()
+	for i in 0..<7:
+		call[i]=x[i]
+	call[11]=x[11]
+	return door_start(edit r:,x: call.as_slice())

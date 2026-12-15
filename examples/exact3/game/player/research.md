@@ -1,11 +1,17 @@
-# Port study
+# Playback and realtime handoff
 
-Primary microbenchmark uses the same seeded scalar inputs and checksums across optimized implementations. Alternate order and retain elapsed nanoseconds and process peak RSS. No adoption claim.
+## Results
 
-First slice covered stretch only. See oracle/bench.txt for eleven pairs of 100000 calls and combined process memory. These scalar paths allocate no heap. Boundary overhead is included. The differential harness follows game/collide with separate regenerated vectors per crate.
+All 109 vectors passed optimized native, forced sanitizer, Pilot and freestanding Wasm. Twelve mutations failed. Lean approved 175 of 275 sites per target, leaving 100 runtime checks. The reference and overlay passed 32 tests each with music enabled. All 32 threads entered K. Web Sounding passed 17 tests and five of those threads entered K, including warmed allocation, refusal and digest cases.
 
-## Playback
+## Boundaries
 
-K controls the mixer requests, resynchronization budget, hold and shrink decisions, tick completion, fades, gain, planar samples, SipHash updates and interleaving. The host executes mixer and ledger operations and holds the frame buffers. The unchanged data digest and music tick and mix code are joined with the local records. These records include floats and nested digest state, outside the plain integer import profile.
+K requests ticks, shifts and resynchronization, sets skip credit and fades, updates lead histograms, mixes planar PCM and applies gain. The digest uses the unchanged data implementation. Music tick sizing and mixing use the unchanged music implementation. The build joins the records because gain, digest and mixer state contain floats or nested values. The integer-only import change cannot carry those records across calls. The audio, host, music, core and data snapshots were copied through integration revision 4c2a6677. Audio has wire and ledger helpers, but no complete compatible Mixer and Rendered service. Rust still decodes banks and commands, invokes the mixer, iterates sound events and holds the ledger, receipt, FIFO and refusal text. The fast clock negative control is implemented but the default tests do not set that compile-time flag.
 
-The realtime ring uses 32 fixed 65536-byte slots instead of 4096 bytes initially per slot. This costs about 1.875 MiB more initial payload capacity. Its callbacks passed the Rust allocation checks. Ordinary BatchQueue storage and drain still use VecDeque under the host mutex. MusicScheduler and its queue factory remain foreign. The unmodified integration suites include the seeded stalls, late starts, large ticks, clipped music, route changes and allocation laws. The small differential set covers only stretch, admission, empty sample counts, gain validation and stream generation. The fast compile-time negative control is absent in the overlay. No full-crate rung 3 claim.
+PlyRing replaces the handoff deque with packed packet offsets and a separate fixed-slot realtime ring. K handles metadata, byte copies, rejection and drop accounting, generation checks, command budgets and drain order. Host locks protect queue publication. The fixed 32 by 65,536-byte realtime payload costs about 1.875 MiB more initial capacity than the original 4,096-byte slots. K selects callback steps and writes channel data and tail silence. Rust executes the locks and atomics and owns the mixer swap. MusicBridge requests the next tick through PlyBridge. The scheduler, queue factory and backing buffers remain external. A native-only base vector with call-local arena lifetime does not supply a persistent locked buffer shared with the callback.
+
+## Limits of the samples
+
+The differential set checks stretch, clock progress above 2^53, lead boundaries, first-quantum skip and resync counts, whole-tick shrink refusal, silence, admission, volume, route changes and callback lengths. It uses empty-bank mixer completions. A shrink by an entire tick really is refused at 1 kHz, and the replay checks the counter on that branch. The native music, allocation and scripted stream cases cover more input than the standalone differential replay. No all-K audio pipeline or end-to-end performance result follows from these samples.
+
+The eleven pairs in oracle/bench.txt time 100,000 stretch calls per arm. The Rust median was 50,459 ns and K took 77,792 ns including the ABI. Maximum resident size was 1,949,696 bytes for the shared process. This scalar workload excludes queue allocation and real playback.

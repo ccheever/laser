@@ -1,0 +1,30 @@
+@export_abi
+pub fn test_base_number_state() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 8]=fixed_new()
+	if base_read_number(s: b"1", start: 0, edit state: state.as_mut_slice().take_mut(7))!=36: return false
+	if base_read_number(s: b"-", start: 1, edit state: state.as_mut_slice())!=19: return false
+	return base_read_number(s: b":[42]", start: 2, edit state: state.as_mut_slice())==9 and state[0]==4 and state[7]==0
+
+@export_abi
+pub fn test_base_pull_storage() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u32, 135]=fixed_new()
+	if base_pull(s: b"0", edit state: st.as_mut_slice().take_mut(134))!=36: return false
+	if base_pull(s: b"[}", edit state: st.as_mut_slice())!=1: return false
+	if base_pull(s: b"[}", edit state: st.as_mut_slice())!=24: return false
+	return base_pull(s: b"[}", edit state: st.as_mut_slice())==24 and st[0]==2
+
+@export_abi
+pub fn test_base_pull_depth() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u8, 254]=fixed_new()
+	var state: FixedArray[u32, 135]=fixed_new()
+	for i in 0..<127:
+		src[i]=91
+		src[253-i]=93
+	for i in 0..<127:
+		if base_pull(s: src.as_slice(), edit state: state.as_mut_slice())!=1: return false
+	for i in 0..<127:
+		if base_pull(s: src.as_slice(), edit state: state.as_mut_slice())!=2: return false
+	return base_pull(s: src.as_slice(), edit state: state.as_mut_slice())==0

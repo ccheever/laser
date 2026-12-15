@@ -1,0 +1,92 @@
+// Once the consumer has retained the commands, drop shadowed object
+// definitions. The header root list deliberately excludes the command log.
+fn cp_prune(edit h: Slice[u64],root: u32) -> unit:
+	facets no_gc, fuel
+	var prev=root
+	var p=as_u32(h[root])
+	while p!=0:
+		if cp_find(h:,root:,id: as_u32(h[p+1]))==p:
+			prev=p
+		else:
+			h[prev]=h[p]
+		p=as_u32(h[p])
+	return
+
+fn cp_mark(edit h: Slice[u64],edit pending: Arena[u32],at: u32) -> bool:
+	let p=as_u32(h[at])
+	if p==0 or h[p-1]!=0: return true
+	h[p-1]=1
+	return pending.push(p)
+
+fn cp_root(i: u32) -> bool:
+	return (i>=5 and i<=8) or (i>=66 and i<=68) or i==73 or i==74 or i==76 or i==81 or i==82
+
+fn cp_relocate(edit h: Slice[u64],i: u32) -> unit:
+	let p=as_u32(h[i])
+	if p!=0: h[i]=h[p-1]
+	return
+
+// In-place sliding compaction, with each forwarding address computed
+// before any old block moves. Allocation order can differ from reachability.
+@export_abi
+pub fn cp_collect(edit h: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	h[22]=0
+	let _=cp_prune(edit h:,root: 5)
+	let _=cp_prune(edit h:,root: 6)
+	var pending: Arena[u32]=arena_new(0)
+	for i in 0..<84:
+		if cp_root(i) and not cp_mark(edit h:,edit pending:,at: i): return 90
+	while pending.len>0:
+		let n=pending.len
+		let p=pending.at(n-1)
+		pending.pop()
+		var mask=h[p-2]
+		var i=p
+		while mask!=0:
+			if (mask&1)!=0 and not cp_mark(edit h:,edit pending:,at: i): return 90
+			mask=mask>>1
+			i+=1
+	let end=as_u32(h[0])
+	var at=300
+	var dst=300
+	while at<end:
+		let size=3+as_u32(h[at])
+		if h[at+2]!=0:
+			h[at+2]=as_u64(dst+3)
+			dst+=size
+		at+=size
+	for i in 0..<84:
+		if cp_root(i):
+			let _=cp_relocate(edit h:,i:)
+	at=300
+	while at<end:
+		if h[at+2]!=0:
+			var mask=h[at+1]
+			var j=at+3
+			while mask!=0:
+				if (mask&1)!=0:
+					let _=cp_relocate(edit h:,i: j)
+				j+=1
+				mask=mask>>1
+		at+=3+as_u32(h[at])
+	at=300
+	while at<end:
+		let size=3+as_u32(h[at])
+		if h[at+2]!=0:
+			let next=as_u32(h[at+2])-3
+			h[at+2]=0
+			if next!=at:
+				let _=cp_copy(edit h:,dst: next,src: at,n: size)
+		at+=size
+	h[0]=as_u64(dst)
+	return 0
+
+@export_abi
+pub fn cp_live(h: Slice[u64],id: u64) -> bool:
+	facets no_gc, fuel
+	var state=32
+	while state!=0:
+		if h[state+22]==id: return true
+		state=as_u32(h[state+35])
+	return false

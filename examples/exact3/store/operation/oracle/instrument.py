@@ -90,3 +90,6 @@ fn signed_boundaries() {
     }
 }
 """)
+
+with (dst / "main.rs").open("a") as out:
+    out.write(f'\n#[path="{Path("oracle/audit.rs").resolve()}"] mod audit;\n')

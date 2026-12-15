@@ -1,4 +1,6 @@
 """Mutate only the implementation. Compilation failure never counts as refusal."""
+import csv
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import subprocess
@@ -62,6 +64,11 @@ audit = {
     "prefix-js": ("if not num_prefix(edit dst:, at:): return num_reject(cap: dst.len, at:)\n\tlet pos=num_float", "if at>dst.len: return num_reject(cap: dst.len, at:)\n\tlet pos=num_float"),
 }
 more = {
+    "reject-fields": ("end: 0, left: cap, needed: 0, status: 2", "end: cap, left: 0, needed: 0, status: 2"),
+    "segment-refusal-cursor": ("pos: 0, next: start, hole: false, status: 2", "pos: 0, next: 0, hole: false, status: 2"),
+    "segment-origin": ("template.tail(start)", "template.tail(0)"),
+    "css-sign-reset": ("\n\t\tsign=false\n\treturn digit", "\n\treturn digit"),
+    "percent-multiply": ("f64_from_bits(v.bits)/100.0", "f64_from_bits(v.bits)*0.01"),
     "segment-short": ("part.pos>as_u64(dst.len)", "part.pos>=as_u64(dst.len)"),
     "segment-cursor": ("if start>template.len: return bad", "if start>=template.len: return bad"),
     "debug32-high": ("if mode==4: return num_format(edit dst:, bits:, mode:, frac:)\n\tif mode>4 or (mode==1 and bits>4294967295)", "if mode==4: return num_format(edit dst:, bits:, mode:, frac:)\n\tif mode>4"),
@@ -72,11 +79,46 @@ more = {
 seeds = {f"original-{i+1}": pair for i, pair in enumerate(original)}
 seeds.update(audit)
 seeds.update(more)
-path = d/"bad.lsrk"
-wasm = d/"bad.wasm"
-for name, (old, new) in seeds.items():
-    assert library.count(old) == 1 and old != new, old
-    mutated = library.replace(old, new)
+
+
+def followups():
+    # Replay the survivors of the exploratory sweep at their exact source lines.
+    with open("mutation-survivors.tsv") as f:
+        equivalent = {tuple(row[:4]) for row in list(csv.reader(f, delimiter="\t"))[1:] if row[4]}
+    with open("oracle/kmutate.tsv") as f:
+        for i, row in enumerate(list(csv.reader(f, delimiter="\t"))[1:], 1):
+            file, line, was, became, result = row
+            if result == "refused":
+                continue
+            if tuple(row[:4]) in equivalent:
+                equivalent.remove(tuple(row[:4]))
+                continue
+            module = Path(file).read_text()
+            lines = module.splitlines(keepends=True)
+            n = int(line)-1
+            # Two > tokens on this line. The mode 4 case already failed.
+            if (file, n+1, was) == ("text.lsrk", 112, ">"):
+                was, became = "bits>4294967295", "bits>=4294967295"
+            # The same line also has a shift operator.
+            if (file, n+1, was) == ("digits.lsrk", 134, "<"):
+                was, became = "t+1<n", "t+1<=n"
+            assert library.count(module) == 1 and lines[n].count(was) == 1, row
+            lines[n] = lines[n].replace(was, "" if became == "(removed)" else became)
+            yield f"sweep-{i}-{file[:-5]}-{line}", library.replace(module, "".join(lines))
+    assert not equivalent
+
+
+def mutations():
+    for name, (old, new) in seeds.items():
+        assert library.count(old) == 1 and old != new, old
+        yield name, library.replace(old, new)
+    yield from followups()
+
+
+def run(item):
+    name, mutated = item
+    path = d/(name+".lsrk")
+    wasm = d/(name+".wasm")
     path.write_text(mutated + src[len(library):])
     p = subprocess.run([laser, "test", path, "--target=native64"], capture_output=True, text=True)
     if p.returncode:
@@ -92,4 +134,9 @@ for name, (old, new) in seeds.items():
                                 capture_output=True, text=True)
         assert result.returncode == 3 and result.stdout.startswith("refused binary case "), (name, result)
         failure = result.stdout.strip()
-    print(name, failure)
+    return name, failure
+
+
+with ThreadPoolExecutor(max_workers=3) as pool:
+    for name, failure in pool.map(run, mutations()):
+        print(name, failure)

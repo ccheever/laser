@@ -58,14 +58,27 @@ assert batches["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
 harvested = int(re.search(r"(\d+) Rust vectors harvested", (d/"harvest.log").read_text())[1])
 assert harvested == batches["vectors"]
 direct = read("literals.json")["passed"] - (d/"extra.lsrk").read_text().count("pub fn test_num_oracle_")
-assert direct == (d/"direct.lsrk").read_text().count("pub fn test_num_") >= 30
+assert direct == (d/"direct.lsrk").read_text().count("pub fn test_num_") >= 34
 extra = (d/"extra.lsrk").read_text().count("pub fn test_num_oracle_")
 literal = read("literals.json")
-assert literal["ok"] and literal["passed"] == direct+extra and extra >= 97
+assert literal["ok"] and literal["passed"] == direct+extra and extra >= 99
 assert literal["arms"] == batches["arms"]
 refused = (d/"refused.log").read_text().splitlines()
-assert len(refused) >= 55 and all("FAIL test_num_" in row or "refused binary case" in row for row in refused)
+assert len(refused) >= 60 and all("FAIL test_num_" in row or "refused binary case" in row for row in refused)
 assert len({row.split()[0] for row in refused}) == len(refused)
+# The exploratory run is archived. Every non-equivalent survivor and
+# timeout must now have a live failing test, including all second-round seeds.
+with open("oracle/kmutate.tsv") as f:
+    sweep = list(csv.DictReader(f, delimiter="\t"))
+with open("mutation-survivors.tsv") as f:
+    equivalent = list(csv.DictReader(f, delimiter="\t"))
+assert all(r["result"] in {"SURVIVED", "refused", "timeout"} for r in sweep)
+outcomes = {key: sum(r["result"] == key for r in sweep) for key in ("SURVIVED", "refused", "timeout")}
+retested = sum(row.startswith("sweep-") for row in refused)
+assert retested + len(equivalent) == outcomes["SURVIVED"] + outcomes["timeout"]
+assert len(refused) == 60 + retested
+for key in ["reject-fields", "segment-origin", "segment-refusal-cursor", "css-sign-reset", "percent-multiply"]:
+    assert any(row.startswith(key+" ") and "FAIL test_num_" in row for row in refused)
 runs = []
 for log in ["normal.log", "all-checks.log"]:
     result = (d/log).read_text()
@@ -123,6 +136,12 @@ evidence = {
             "literal_sha256": sha(d/"extra.lsrk"),
             "direct_tests": direct,
             "mutations_refused": len(refused),
+            "kmutate": {
+                "initial_results": "oracle/kmutate.tsv",
+                "sha256": sha(Path("oracle/kmutate.tsv")),
+                "sampled": len(sweep), "outcomes": outcomes,
+                "equivalent": len(equivalent), "retested_and_refused": retested,
+            },
             "mutations": {line.split()[0]: line.split("FAIL ")[-1].split(":")[0]
                           if "FAIL " in line else line.split(" ", 1)[1] for line in refused},
             "native_and_wasm_vectors_each_normal_and_forced": native,
