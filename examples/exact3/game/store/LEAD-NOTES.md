@@ -69,3 +69,7 @@ The root join now accepts `from "fields.lsrk" import GsEntity` and the same form
 ## Entity descriptors
 
 Base now exports gs_entity_schema. The first output loan holds 21 UTF-8 bytes of names. The eleven u32 words start with the record name end, number of fields and retired tag count. Each field follows as its tag, codec, default flag and name end. A short output leaves both loans untouched. The shape identity and wire layout are unchanged.
+
+## Tenth sync
+
+At 04:00 Pacific on Dec 15, the shared branch held exactly the published GROUPS.tsv. No group scripts, ledgers or NOTES.md files had landed. There are no pending type requests. Each of the seven open groups can start against PLAN.md. The base work queue now validates UTF-8 before storing diagnostic keys. It preserves the queue and the text buffer on refusal. The existing shared type file is unchanged.
