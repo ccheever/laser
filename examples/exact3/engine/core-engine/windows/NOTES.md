@@ -23,13 +23,13 @@ exact_core::layout_seam::Constraints::from_points needed by app.rs.
 Only success matters here. A future shared routine can replace it once
 it accepts raw f32 payloads and matches the same edge vectors.
 
-At integration revision 95645d51d the lead's combined.assemble accepts
+At integration revision d45a2a5d3 the lead's combined.assemble accepts
 join.list. The shared base 002 text is a byte prefix of the local 004
 snapshot and supplies both required functions. The group adds checksum
 once. Paint plus windows plus engine verified on both targets with
-786 of 1,393 sites approved. The all-group native join has 130 entry
-diagnostics (including unknown EaReplyEpoch, EaConstruction, CeWriter
-and ea_reading) and five cutpoint failures in the native group. The
+835 of 1,473 sites approved. The all-group native join has 99 entry
+diagnostics (including unknown sc_image_edges, base_floor, base_round
+and STDLIB_INVALID) and five cutpoint failures in the native group. The
 same messages and cutpoint names occur without windows.
 
 The Exact3 oracle also needs Lake for Contract.Observe and
