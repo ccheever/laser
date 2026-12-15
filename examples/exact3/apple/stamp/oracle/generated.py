@@ -3,7 +3,7 @@ import json,subprocess
 def compare(work,libs,deps,n=1_000_000):
     from reader_harness import sources
     sources(work)
-    args=['rustc','--edition=2021','-O','-Ldependency='+str(work),*deps,'--extern',f'ast={work}/libast.rlib']
+    args=['rustc','--edition=2021','-Cstrip=debuginfo','-O','-Ldependency='+str(work),*deps,'--extern',f'ast={work}/libast.rlib']
     more=[]
     for name in 'rustix libc serde exact_core_link exact_scene exact_scene_images exact_session_host'.split():
         more.extend(['--extern',f'{name}={libs[name]}'])
