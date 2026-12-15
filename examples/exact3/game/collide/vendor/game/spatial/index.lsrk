@@ -1,16 +1,24 @@
-fn game_space_set(edit index: SpaceIndex, edit rows: Arena[SpaceRow], edit buckets: Arena[u32], edit cells: Arena[SpaceCell], edit links: Arena[SpaceMember], value: SpaceRow) -> bool:
+fn game_space_set(edit index: SpaceIndex, edit rows: Arena[SpaceRow], edit directory: Arena[u32], edit buckets: Arena[u32], edit cells: Arena[SpaceCell], edit links: Arena[SpaceMember], value: SpaceRow) -> bool:
 	facets no_gc, fuel
 	index.rows+=1
-	let id=value.id
-	if id>=rows.len:
+	let bucket=value.id%directory.len
+	let found=game_space_lookup(rows:, directory:, id: value.id)
+	var id=rows.len
+	if found==0:
+		if not value.live: return true
 		var empty=value
 		empty.live=false
-		empty.first=0
-		while rows.len<=id:
-			if not rows.push(empty): return false
+		empty.slot=id
+		empty.chain=directory.at(bucket)
+		if not rows.push(empty): return false
+		directory[bucket]=id+1
+	else:
+		id=found-1
 	let old=rows.at(id)
 	var row=value
 	row.first=0
+	row.slot=id
+	row.chain=old.chain
 	if old.live:
 		if row.live and row.mask==old.mask and row.span.ok==old.span.ok and game_space_same_key(a: row.span.lo, b: old.span.lo) and game_space_same_key(a: row.span.hi, b: old.span.hi):
 			row.first=old.first
@@ -18,6 +26,7 @@ fn game_space_set(edit index: SpaceIndex, edit rows: Arena[SpaceRow], edit bucke
 			return true
 		let removed=game_space_take(edit index:, rows:, edit cells:, edit links:, row: old)
 	index.moved+=1
+	index.dirty=true
 	if row.live:
 		if row.span.ok==0:
 			row.first=game_space_add(edit index:, edit cells:, edit links:, row:, slot: 0, sides: 0)

@@ -1,0 +1,94 @@
+const SVG_SCALED_ARC_LIMIT: f64=16777216.0
+
+fn svg_angle(ux,uy,vx,vy: f64) -> f64:
+	let dot=ux*vx+uy*vy
+	let length=f64_sqrt(ux*ux+uy*uy)*f64_sqrt(vx*vx+vy*vy)
+	let a=svg_acos(dot/length)
+	if ux*vy-uy*vx<0.0: return -a
+	return a
+
+fn svg_tangent(e: SvgEllipse,t: f64) -> SvgTangent:
+	let sc=svg_sincos(t)
+	let sn=sc.s
+	let cs=sc.c
+	let s=sn.h
+	let c=cs.h
+	let x=e.cx+e.rx*c*e.c-e.ry*s*e.s
+	let y=e.cy+e.rx*c*e.s+e.ry*s*e.c
+	return SvgTangent(x:,y:,dx: -e.rx*s*e.c-e.ry*c*e.s,dy: -e.rx*s*e.s+e.ry*c*e.c)
+
+// One arc yields at most four cubics. The last endpoint must be the
+// authored point even when the centre representation loses precision.
+fn svg_arc(edit stage: FixedArray[u32,35],first: u32,x1,y1: f32,args: FixedArray[f32,7]) -> u32:
+	let x2=args[5]
+	let y2=args[6]
+	if x1==x2 and y1==y2: return first
+	var rx=color_magnitude(f32_to_f64(args[0]))
+	var ry=color_magnitude(f32_to_f64(args[1]))
+	if rx==0.0 or ry==0.0:
+		let line=svg_store(edit rows: stage.as_mut_slice(),i: first*7,v: svg_simple(kind: 2,x: x2,y: y2))
+		return first+1
+	let angle=svg_sincos(f32_to_f64(args[2])*SVG_RADIANS)
+	let sn=angle.s
+	let cs=angle.c
+	let s=sn.h
+	let c=cs.h
+	let ax=f32_to_f64(x1)
+	let ay=f32_to_f64(y1)
+	let bx=f32_to_f64(x2)
+	let by=f32_to_f64(y2)
+	let dx=(ax-bx)/2.0
+	let dy=(ay-by)/2.0
+	let xp=c*dx+s*dy
+	let yp= -s*dx+c*dy
+	let lambda=xp*xp/(rx*rx)+yp*yp/(ry*ry)
+	var far=false
+	if lambda>1.0:
+		let factor=f64_sqrt(lambda)
+		rx=rx*factor
+		ry=ry*factor
+		let ma=color_larger(a: color_magnitude(ax),b: color_magnitude(ay))
+		let mb=color_larger(a: color_magnitude(bx),b: color_magnitude(by))
+		let origin=color_larger(a: ma,b: mb)
+		far=color_larger(a: rx,b: ry)>f64_sqrt(dx*dx+dy*dy)+origin+SVG_SCALED_ARC_LIMIT
+	let num=color_larger(a: rx*rx*ry*ry-rx*rx*yp*yp-ry*ry*xp*xp,b: 0.0)
+	let den=rx*rx*yp*yp+ry*ry*xp*xp
+	var coef=0.0
+	if den!=0.0: coef=f64_sqrt(num/den)
+	if args[3]==args[4]: coef= -coef
+	let cxp=coef*rx*yp/ry
+	let cyp= -coef*ry*xp/rx
+	let cx=c*cxp-s*cyp+(ax+bx)/2.0
+	let cy=s*cxp+c*cyp+(ay+by)/2.0
+	let e=SvgEllipse(cx:,cy:,rx:,ry:,s:,c:)
+	let ux=(xp-cxp)/rx
+	let uy=(yp-cyp)/ry
+	let vx=( -xp-cxp)/rx
+	let vy=( -yp-cyp)/ry
+	var t=svg_angle(ux: 1.0,uy: 0.0,vx: ux,vy: uy)
+	var delta=svg_angle(ux:,uy:,vx:,vy:)
+	if args[4]==SVG_ZERO and delta>0.0: delta=delta-2.0*SVG_PI
+	else if args[4]!=SVG_ZERO and delta<0.0: delta=delta+2.0*SVG_PI
+	let size=color_magnitude(delta)/(SVG_PI/2.0)
+	var count: u32=1
+	if size>1.0: count=2
+	if size>2.0: count=3
+	if size>3.0: count=4
+	let step=delta/u32_to_f64(count)
+	let k=4.0/3.0*svg_tan(step/4.0)
+	var a=svg_tangent(e:,t:)
+	for i in 0..<count:
+		t=t+step
+		let b=svg_tangent(e:,t:)
+		var x=f64_to_f32(b.x)
+		var y=f64_to_f32(b.y)
+		if i+1==count:
+			x=x2
+			y=y2
+		let curve=SvgSeg(kind: 3,x1: f64_to_f32(a.x+k*a.dx),y1: f64_to_f32(a.y+k*a.dy),x2: f64_to_f32(b.x-k*b.dx),y2: f64_to_f32(b.y-k*b.dy),x:,y:)
+		let wrote=svg_store(edit rows: stage.as_mut_slice(),i: (first+i)*7,v: curve)
+		a=b
+	if far and not svg_within(rows: stage.as_slice(),start: first,n: first+count,limit: 0x4b800000):
+		let line=svg_store(edit rows: stage.as_mut_slice(),i: first*7,v: svg_simple(kind: 2,x: x2,y: y2))
+		return first+1
+	return first+count

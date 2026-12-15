@@ -1,0 +1,133 @@
+// Native-only storage for the portable Unicode writers. A call takes
+// an immutable loan of the same text on every poll. No pointer survives.
+record TeScanWord:
+	value: u32
+
+// Mode 1 graphemes, 2 line offsets, 3 opportunities, 4 CSS tokens.
+// Phase 0 fresh, 1 running, 2 published. Only a published job allows reads.
+record TeScan:
+	phase: u32
+	mode: u32
+	size: u32
+	last: u32
+	before: u32
+	flags: u32
+	open_at: u32
+	open_word: u32
+
+fn te_scan_new() -> TeScan:
+	return TeScan(phase: 0, mode: 0, size: 0, last: TE_ABSENT, before: TE_ABSENT, flags: 63, open_at: 0, open_word: 0)
+
+fn te_scan_history(word: u32) -> bool:
+	if word==TE_ABSENT: return true
+	let t=te_lb_unpack(word)
+	return (word>>28)==0 and tt_is_scalar(t.cp) and t.cls<49
+
+fn te_scan_begin(edit job: TeScan, text: Slice[u8], mode: u32, seed: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if job.phase!=0 or mode==0 or mode>4: return false
+	if seed.len!=0:
+		if mode!=3 or seed.len!=3: return false
+		if not te_scan_history(seed[0]) or not te_scan_history(seed[1]): return false
+		let cls=seed[2]&63
+		if seed[2]>1023 or (cls>=49 and cls!=63): return false
+	if base_validate(text)!=as_u64(text.len): return false
+	job=te_scan_new()
+	if seed.len==3:
+		job.last=seed[0]
+		job.before=seed[1]
+		job.flags=seed[2]
+	job.phase=1
+	job.mode=mode
+	job.size=text.len
+	return true
+
+fn te_scan_store(edit rows: Arena[TeScanWord], src: Slice[u32], count, limit: u32) -> bool:
+	facets no_gc, fuel
+	if rows.len>limit or count>limit-rows.len: return false
+	for i in 0..<count:
+		if not rows.push(TeScanWord(value: src[i])): return false
+	return true
+
+fn te_scan_graphemes(edit rows: Arena[TeScanWord], text: Slice[u8], edit cursor: TeGraphemeCursor, edit state: TeGraphemeState, edit work: TeWork, limit: u32) -> i32:
+	facets no_gc, fuel
+	var buffer: FixedArray[u32, 256]=fixed_new()
+	while true:
+		let status=te_grapheme_step(text:, edit cursor:, edit state:, edit work:, edit dst: buffer.as_mut_slice())
+		if status==-1: return -1
+		if not te_scan_store(edit rows:, src: buffer.as_slice(), count: cursor.written, limit:): return -2
+		cursor.written=0
+		if status==0: return 1
+		if status>0: return 0
+	return -1
+
+fn te_scan_lines(edit rows: Arena[TeScanWord], text: Slice[u8], job: TeScan, limit: u32) -> i32:
+	facets no_gc, fuel
+	let histories=job.mode==3
+	let seed=te_lb_restore(last: job.last, before: job.before, flags: job.flags)
+	var window=te_lb_begin(text:, seed:)
+	var buffer: FixedArray[u32, 256]=fixed_new()
+	while window.done==0:
+		let n=te_lb_page(text:, edit window:, histories:, edit dst: buffer.as_mut_slice())
+		if n<=0: return -1
+		var count=as_u32(n)
+		if histories: count=count*8
+		if not te_scan_store(edit rows:, src: buffer.as_slice(), count:, limit:): return -2
+	return 0
+
+// A token can still absorb another mark. Save it across a page boundary,
+// strictness request or checkpoint. The count includes the open token.
+fn te_scan_tokens(edit rows: Arena[TeScanWord], text: Slice[u8], edit job: TeScan, edit cursor: TeTokenCursor, edit work: TeWork, strict: bool, limit: u32) -> i32:
+	facets no_gc, fuel
+	var buffer: FixedArray[u32, 514]=fixed_new()
+	while true:
+		let first=rows.len/2
+		if cursor.count>first:
+			buffer[0]=job.open_at
+			buffer[1]=job.open_word
+		let status=te_tokens_page(text:, strict:, first:, edit cursor:, edit work:, edit dst: buffer.as_mut_slice())
+		if status==-1: return -1
+		var count=(cursor.count-first)*2
+		if status!=0 and count!=0:
+			count-=2
+			job.open_at=buffer[count]
+			job.open_word=buffer[count+1]
+		if not te_scan_store(edit rows:, src: buffer.as_slice(), count:, limit:): return -2
+		if status!=-2: return status
+	return -1
+
+// Stage cursor and work changes together. A failed poll can be retried at
+// the same charge with more room. Only new rows are rolled back.
+fn te_scan_advance(edit rows: Arena[TeScanWord], edit job: TeScan, edit cursor: TeGraphemeCursor, edit state: TeGraphemeState, edit tokens: TeTokenCursor, edit work: TeWork, text: Slice[u8], strict: bool, limit: u32) -> i32:
+	facets no_gc, fuel
+	if job.phase!=1 or job.size!=text.len: return -3
+	let saved=rows.len
+	var j=job
+	var c=cursor
+	var s=state
+	var t=tokens
+	var w=work
+	var result: i32=0
+	if j.mode==1:
+		result=te_scan_graphemes(edit rows:, text:, edit cursor: c, edit state: s, edit work: w, limit:)
+	else if j.mode==4:
+		result=te_scan_tokens(edit rows:, text:, edit job: j, edit cursor: t, edit work: w, strict:, limit:)
+	else:
+		result=te_scan_lines(edit rows:, text:, job: j, limit:)
+	if result<0:
+		while rows.len>saved:
+			rows.pop()
+		return result
+	if result==0: j.phase=2
+	job=j
+	cursor=c
+	state=s
+	tokens=t
+	work=w
+	return result
+
+fn te_scan_copy(rows: Arena[TeScanWord], job: TeScan, start: u32, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if job.phase!=2 or start>rows.len or dst.len>rows.len-start: return false
+	for i in 0..<dst.len: dst[i]=rows.at(start+i).value
+	return true

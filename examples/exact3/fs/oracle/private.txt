@@ -108,37 +108,37 @@ pub fn test_efs_fallback_17() -> bool:
 	return e==5 and gr_eq(a: buf.as_slice().take(31),b: b"document filesystem unsupported")
 pub fn test_efs_create_0() -> bool:
 	facets no_gc, fuel
-	return efs_create_case(op: 5,count: 2,exists: false,kind: 0,ok: true,present: true,bytes: 0)
+	return efs_create_case(path: b"a/b",op: 5,count: 2,exists: false,kind: 0,ok: true,present: true,bytes: 0)
 // Published bytes []
 pub fn test_efs_create_1() -> bool:
 	facets no_gc, fuel
-	return efs_create_case(op: 5,count: 2,exists: true,kind: 0,ok: false,present: true,bytes: 0)
+	return efs_create_case(path: b"a/b",op: 5,count: 2,exists: true,kind: 0,ok: false,present: true,bytes: 0)
 // Published bytes []
 pub fn test_efs_create_2() -> bool:
 	facets no_gc, fuel
-	return efs_create_case(op: 1,count: 2,exists: false,kind: 0,ok: true,present: true,bytes: 4)
+	return efs_create_case(path: b"a/f",op: 1,count: 2,exists: false,kind: 0,ok: true,present: true,bytes: 4)
 // Published bytes [115, 97, 109, 101]
 pub fn test_efs_create_3() -> bool:
 	facets no_gc, fuel
-	return efs_create_case(op: 1,count: 2,exists: true,kind: 0,ok: false,present: true,bytes: 4)
+	return efs_create_case(path: b"a/f",op: 1,count: 2,exists: true,kind: 0,ok: false,present: true,bytes: 4)
 // Published bytes [115, 97, 109, 101]
 pub fn test_efs_create_4() -> bool:
 	facets no_gc, fuel
-	return efs_create_case(op: 9,count: 1,exists: false,kind: 1,ok: true,present: true,bytes: 6)
+	return efs_create_case(path: b"copy",op: 9,count: 1,exists: false,kind: 1,ok: true,present: true,bytes: 6)
 // Published bytes [115, 101, 99, 111, 110, 100]
 pub fn test_efs_create_5() -> bool:
 	facets no_gc, fuel
-	return efs_create_case(op: 9,count: 1,exists: true,kind: 1,ok: false,present: true,bytes: 6)
+	return efs_create_case(path: b"copy",op: 9,count: 1,exists: true,kind: 1,ok: false,present: true,bytes: 6)
 // Published bytes [115, 101, 99, 111, 110, 100]
 pub fn test_efs_create_6() -> bool:
 	facets no_gc, fuel
-	return efs_create_case(op: 9,count: 1,exists: false,kind: 2,ok: false,present: false,bytes: 0)
+	return efs_create_case(path: b"bad",op: 9,count: 1,exists: false,kind: 2,ok: false,present: false,bytes: 0)
 // Published bytes []
 pub fn test_efs_create_7() -> bool:
 	facets no_gc, fuel
-	return efs_create_case(op: 3,count: 1,exists: false,kind: 0,ok: true,present: true,bytes: 3)
+	return efs_create_case(path: b"atom",op: 3,count: 1,exists: false,kind: 0,ok: true,present: true,bytes: 3)
 // Published bytes [110, 101, 119]
 pub fn test_efs_create_8() -> bool:
 	facets no_gc, fuel
-	return efs_create_case(op: 3,count: 1,exists: true,kind: 0,ok: false,present: true,bytes: 3)
+	return efs_create_case(path: b"atom",op: 3,count: 1,exists: true,kind: 0,ok: false,present: true,bytes: 3)
 // Published bytes [110, 101, 119]

@@ -28,8 +28,8 @@ Four source rows are complete and three Rust test files are replayed.
 | Piece for u8, u16, u32, u64, usize | tag 3 | Caller widens to u64. K writes digits. |
 | Piece for i32, i64, isize | tag 4 | Caller sign extends to i64 and passes its bits. K writes sign and digits. |
 | Piece for Shortest, Shortest32 | tags 5, 6 | K formats the payload bits. |
-| fill, text! | num_fill | K fills a fresh prefix from template and arguments. |
-| fill_into, push_text! | num_fill_into | K appends to an existing prefix. The same calls serve as the K equivalents of the macros. |
+| fill, text! | num_fill | K fills a fresh prefix from descriptors. This entry has rung 2 evidence. |
+| fill_into, push_text! | num_fill_into | K appends descriptors to a prefix at rung 2. The integrated fill APIs use num_segment and num_piece at rung 3. |
 
 Lengths and indices fit u32. Input grammar accepts only ASCII, which
 excludes invalid UTF-8. Templates and strings require UTF-8 validation.
@@ -103,9 +103,9 @@ when the compiler executable, K source and generated shard bytes match.
 
 ## Scaffolding outside coverage
 
-The harness under `oracle/` excluding `adapter/` is 1,497 lines, including
+The harness under `oracle/` excluding `adapter/` is 2,659 lines, including
 the benchmark, runner helpers, mutations and K vector decoder. The Rust
-adapter is 263 lines. The top-level check.sh adds 50 lines.
+adapter is 263 lines. The top-level check.sh adds 51 lines.
 
 * `stock.sh`, `fixtures.py` and `harvest.rs` collect Rust answers. Generators,
   seeds and iterations stay in Rust and run serially for deterministic order.
@@ -130,3 +130,29 @@ helpers can still panic on a formatting error. K can report a larger
 u64 byte requirement without materializing the output. The comparison
 uses release wrapping for civil dates and release behavior for mismatched
 hole counts. Debug-only Rust assertions are outside the comparison.
+
+## Mutation sweep
+
+The second audit's exploratory run used the ten implementation files
+in the production join at 763df512. Run this from the crate directory
+with the same tool environment and a writable temporary directory.
+
+```bash
+for file in records utf8 js lib piece writer date text digits decimal; do
+    kmutate "$file.lsrk" --root "$PWD" --run 'bash oracle/trial.sh' \
+        --jobs 3 --timeout 45 --out "$TMPDIR/$file.tsv"
+done
+```
+
+Each invocation first tests an unchanged copy. The command joins each
+private copy and runs the K tests with the committed Rust answers in
+`oracle/vectors.lsrk`. The normal check regenerates and compares this
+file byte for byte. `oracle/kmutate.tsv` records the initial sample in
+file order, omitting elapsed time, priority and the source line text.
+The sweep uses the tool's default limit of 40 mutations per file.
+A nonzero exit in that exploratory tool can include an invalid program.
+
+The live gate replays every initial survivor and timeout apart from
+the equivalent changes explained in `mutation-survivors.tsv`. It also
+runs the hand-selected seeds. Each refusal must name a failing K test
+or binary record. The record-only K module has no mutable expressions.

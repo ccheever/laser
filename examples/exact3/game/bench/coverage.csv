@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/bench/src/copies.rs,435,src,partial,2,copies.lsrk,"Cell enumeration, movement and page laws. Journal bits in K. Rust holds Sim and snapshots."
+game/bench/src/copies.rs,435,src,partial,2,copies.lsrk,"Matrix, movement, page laws, capture actions, first writes, old row and promoted page storage. Rust holds Sim, checkpoints and timing."
 game/bench/src/hier.rs,133,src,partial,2,hier.lsrk,Propagation law. Parent and mover ordinals verified only. World remains Rust.
-game/bench/src/joins.rs,299,src,partial,2,joins.lsrk,"Matches, join laws and packed arithmetic. Rust owns world queries and counters."
-game/bench/src/lib.rs,35,src,partial,2,lib.lsrk,Scramble and sizes. Least reduction verified only. Host times calls.
-game/bench/src/main.rs,221,src,partial,1,main.lsrk,"Bar selection, verdict comparison and relative cost arithmetic. Rust runs and formats report."
-game/bench/tests/laws.rs,184,test,untouched,0,,Rust reference
+game/bench/src/joins.rs,299,src,partial,2,joins.lsrk,"Membership, row fields, sparse mask queries, packed accumulations and writes. Rust still builds engine worlds and invokes core query APIs."
+game/bench/src/lib.rs,35,src,partial,2,lib.lsrk,"Sizes, scramble and minimum timer state. Rust owns clock and callback invocation and still declares the table constant."
+game/bench/src/main.rs,221,src,partial,2,main.lsrk,Verdict comparison tested against the original function. Bar and ratio arithmetic verified only. Formatting and the driver remain Rust.
+game/bench/tests/laws.rs,184,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.

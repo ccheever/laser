@@ -1,3 +1,11 @@
+mod cold;
+mod profile;mod registration;
+mod predicates;
+mod schema;mod authoring;
+mod sweep;
+mod owed;
+mod request;
+mod geometry;
 mod rows;
 mod wide;
 use exact_game_physics_core::*;
@@ -18,7 +26,8 @@ fn charge(l: &Limits, used:u64, n:u64, width:u64) -> Result<u64,StepError> {
 include!(concat!(env!("S"),"/fixtures.rs"));
 fn main(){
     math_cases();
-    rows::cases();
+    geometry::cases();request::cases();
+    rows::cases();owed::cases();sweep::cases();schema::schemas();authoring::cases();predicates::cases();profile::cases();registration::cases();cold::cases();
     wide::cases();
     batches();
     lanes_cases();

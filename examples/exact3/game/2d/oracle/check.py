@@ -1,0 +1,131 @@
+"""Build only in a private directory. Keep the pin, commands and counts together."""
+from pathlib import Path
+import collections, hashlib, json, os, platform, random, re, shutil, statistics, struct, subprocess, sys
+
+root=Path.cwd()
+oracle=root/'oracle'
+work=Path(os.environ['TMPDIR'])
+target=Path(os.environ['CARGO_TARGET_DIR'])
+tree=Path(os.environ['RUST_TREE']).resolve()
+game=tree/'game'
+crate=game/'2d'
+laser=os.environ['LASER']
+mode=sys.argv[1]
+assert mode in ('check','build','bench','quick')
+commands=[]
+evidence=dict(exact3=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+              compiler=os.environ.get('K_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
+              host=platform.platform(),commands=commands,rungs={})
+def run(*args,cwd=work,negative=False):
+    cmd=list(map(str,args))
+    p=subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    short=' '.join(cmd)
+    for original,new in [(laser,'$LASER'),(work,'$work'),(target,'$CARGO_TARGET_DIR'),(tree,'$RUST_TREE'),(root,'$crate')]:
+        short=short.replace(str(original),new)
+    log='log'+str(len(commands))
+    (work/log).write_text(p.stdout)
+    commands.append(dict(command=short,exit=p.returncode,log=log))
+    if negative:
+        if p.returncode and 'FAIL test_g2_' in p.stdout and '3-arm parity' in p.stdout: return p.stdout
+    elif not p.returncode: return p.stdout
+    raise SystemExit(short+'\n'+p.stdout[-2400:])
+
+names=(root/'modules').read_text().split()
+def join(paths):
+    return '\n'.join(p.read_text() for p in paths)
+src=join([root/(m+'.lsrk') for m in names])
+(work/'g2.lsrk').write_text(src)
+def build():
+    out=run(laser,'build','g2.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libg2.a')
+    a,t=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved',out).groups())
+    evidence['rungs'][1]=dict(approved=a,residual=t-a,functions=src.count('fn g2_'))
+    print(evidence['rungs'][1],flush=True)
+    run(laser,'build','g2.lsrk','--lean','--release','--target=wasm32')
+    run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','g2_native',
+        'abi/g2.rs','-Lnative=.','-lstatic=g2','-o','libg2_native.rlib')
+
+def harvest():
+    os.environ['CARGO_PKG_NAME']='exact-game-2d'
+    report=run('cargo','build','--offline','--locked','--release','--message-format=json','-p','exact-game-2d',cwd=game)
+    libs={}
+    for r in report.splitlines():
+        if r.startswith('{'):
+            entry=json.loads(r)
+            for p in entry.get('filenames',[]):
+                if p.endswith(('.rlib','.dylib','.so')): libs[entry['target']['name']]=p
+    flags=['-Ldependency='+d for d in sorted({str(Path(p).parent) for p in libs.values()})]
+    for lib in ('exact_game_2d','exact_game_core','exact_game_asset','exact_game_render_core','exact_game_math','exact_game_fx'):
+        flags+=['--extern',lib+'='+libs[lib]]
+    fixtures='\n'.join(f.read_text() for f in (crate/'tests').rglob('*.rs'))
+    keys=sorted({int(s) for s in re.findall(r'Order::Key\(([-\d_]+)\)',fixtures)})
+    fixes=(crate/'tests/fixes.rs').read_text()
+    key=re.search(r'\d[\d_]+ - i as i64',fixes)[0]
+    y=re.search(r'\d+\. \+ i as f32 \* 0.5',fixes)[0]
+    modules=f'fn fixture(i:u32)->(i64,f32){{({key},{y})}}\nfn fixture_keys()->Vec<u32>{{vec!{keys}.into_iter().map(|x:i32|x as u32).collect()}}\n'
+    inventory=(crate/'tests/inventory.rs').read_text()
+    modules+='use exact_game_core::math;\n'+inventory[inventory.index('fn sample('):inventory.index('#[derive')]
+    shutil.copytree(crate/'src',work/'src')
+    with (work/'src/lib.rs').open('a') as f:
+        f.write('\ninclude!("../reference.rs");\n')
+    (work/'modules.rs').write_text(modules)
+    for file in ['reference.rs','bench.rs']: shutil.copy(oracle/file,work)
+    if mode=='bench': flags+=['--cfg','benchmark','--extern','k='+str(work/'libg2_native.rlib')]
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',*flags,work/'src/lib.rs','-o',work/'reference',cwd=game)
+    return run('./reference')
+
+def replay(vectors):
+    rows=collections.defaultdict(list)
+    for line in vectors.splitlines():
+        label,*words=line.split()
+        rows[label].append(b''.join(struct.pack('<I',int(w)) for w in words))
+    checks=join(sorted(oracle.glob('*.lsrk')))
+    tests={}
+    for label,values in rows.items():
+        cases=[]
+        for i,bs in enumerate(values):
+            if i%16==0: cases.append(f'\n@export_abi\npub fn test_g2_{label}_{i}() -> bool:\n')
+            data=''.join(f'\\x{b:02x}' for b in bs)
+            cases.append(f'\tif not g2_check_{label}(b"{data}"): return false\n')
+            if i%16==15 or i+1==len(values): cases.append('\treturn true\n')
+        tests[label]=''.join(cases)
+    suite=checks+''.join(tests.values())
+    (work/'tests.lsrk').write_text(src+suite)
+    result=run(laser,'test','tests.lsrk')
+    print(result,flush=True)
+    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
+    assert passed==total>0
+    run(laser,'build','tests.lsrk','--lean','--target=wasm32','--release')
+    assert int(run('node',oracle/'wasm.mjs'))==passed
+    if mode=='quick': return
+    killed=[]
+    for i,line in enumerate((oracle/'mutations.tsv').read_text().splitlines()):
+        label,old,new=line.split('\t')
+        assert src.count(old)==1,old
+        name=f'mut{i}.lsrk'
+        (work/name).write_text(src.replace(old,new)+checks+tests[label])
+        run(laser,'test',name,negative=True)
+        killed.append(old)
+    evidence['rungs'][2]=dict(tests=passed,wasm=passed,vectors={k:len(v) for k,v in rows.items()},refused=killed)
+    (oracle/'vectors.txt').write_text(vectors)
+
+def bench(samples):
+    print(samples)
+    (oracle/'paired.csv').write_text(samples)
+    rows=[list(map(int,l.split(','))) for l in samples.splitlines()[1:]]
+    for n in (3,4):
+        ratios=[100*(r[n]/r[2]-1) for r in rows]
+        rng=random.Random(2031)
+        boot=sorted(statistics.median(rng.choices(ratios,k=len(rows))) for _ in range(5000))
+        print(n,statistics.median(ratios),boot[125],boot[4875])
+
+build()
+if mode=='build': sys.exit()
+results=harvest()
+if mode=='bench':
+    bench(results)
+    sys.exit()
+replay(results)
+if mode=='check':
+    from adapter.overlay import integrate
+    evidence['rungs'][3]=integrate(run,work,target,tree)
+    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -52,7 +52,7 @@ pub fn ga_pose(edit state: Slice[u64], mode: u32, named, present, voice, listene
 	state[4]=state[4]+1
 	if not named: return 0
 	if not present:
-		if listener and state[1]!=43: state[8]=1
+		if listener and state[1]!=43 and state[1]!=44: state[8]=1
 		if state[1]==44: return 4
 		return 0
 	var flags: u32=0
@@ -84,7 +84,8 @@ pub fn ga_declare(edit row: Slice[u64], tick: u64, tag: u32, owner, id: u64, pos
 
 @export_abi
 pub fn ga_delivery(variant: u32, tick, kind, placed, source, ordinal: u64, src: Slice[u8], edit row: Slice[u64]) -> u32:
-	if variant==0 or kind!=gd_fnv1a(b"exact.audio.play"): return 0
+	let cue=gc_cue_kind_named(b"exact.audio.play")
+	if variant==0 or kind!=cue.id: return 0
 	var r=gd_reader()
 	row[0]=tick
 	row[1]=0
@@ -163,3 +164,104 @@ pub fn ga_seed_point(seed: u32, edit point: Slice[u64], parents: Slice[u64]) -> 
 	point[1]=ga_bits(v.y)
 	point[2]=ga_bits(v.z)
 	return true
+
+// Shot requests live in the unused tail of a Play row. Requests 1..4
+// read a world pose, local transform, parent and parent transform.
+// The host holds the World handle. K owns the cursor and publish bit.
+@export_abi
+pub fn ga_shot_begin(edit row: Slice[u64], id: u64, seed: u32) -> u32:
+	if row.len<32 or row[31]!=0: return 8
+	row[6]=1
+	row[7]=id
+	row[23]=0
+	row[27]=id
+	row[28]=as_u64(seed)
+	row[29]=1
+	if seed!=0: row[29]=2
+	return as_u32(row[29])
+
+@export_abi
+pub fn ga_shot_reply(edit row: Slice[u64], present: bool, parent: u64, values: Slice[u64]) -> u32:
+	if row.len<32 or row[31]!=0: return 8
+	let request=row[29]
+	if request==0: return 8
+	var next: u64=0
+	if request==1 or request==2:
+		if present:
+			if values.len<3: return 8
+			if request==2 and row[28]!=42 and row[28]!=45:
+				next=1
+			else:
+				row[23]=1
+				for i in 0..<3:
+					row[24+i]=values[i]
+				if request==2 and row[28]==45: next=3
+	if request==3 and present:
+		row[27]=parent
+		next=4
+	if request==4:
+		if present:
+			if values.len<10: return 8
+			let used=ga_seed_point(seed: 45, edit point: row.tail_mut(24), parents: values.take(10))
+		next=3
+	row[29]=next
+	return as_u32(next)
+
+@export_abi
+pub fn ga_shot_end(edit row: Slice[u64], panicking: bool) -> u32:
+	if row.len<32 or row[31]!=0: return 0
+	row[31]=1
+	if row[29]!=0 or not ga_publish(panicking): return 0
+	let kind=gc_cue_kind_named(b"exact.audio.play")
+	row[2]=0
+	row[3]=2
+	row[5]=kind.id
+	return 1
+
+// Host requests: changes, listener scan, restatement, marked poses,
+// placed rows, final listener. Save inspection counts independently.
+@export_abi
+pub fn ga_query_next(edit s: Slice[u64], done: u32, looks, poses: bool) -> u32:
+	if done==0 and looks: return 1
+	if done==1 and s[2]!=0:
+		s[5]=0
+		return 2
+	if (done==1 or done==2) and s[1]==2: return 3
+	if done<=3:
+		s[9]=s[4]
+		s[4]=0
+		if poses: return 4
+	if done==4 and s[1]!=21: return 5
+	if done==4 or done==5: return 6
+	return 0
+
+@export_abi
+pub fn ga_scan_row(edit s: Slice[u64], look, listener: u64, exists, instance: bool, entity: u64) -> u32:
+	return ga_listener(edit state: s, listener: look==listener and exists, instance:, entity:)
+
+@export_abi
+pub fn ga_query_place(tag: u32, entity: bool) -> bool:
+	return entity and (tag==1 or tag==2 or tag==6)
+
+// Two one-byte tags, in emission order, or request 7 for a debug scan.
+@export_abi
+pub fn ga_mark(edit s: Slice[u64], mode: u32, id: u64, named, present, voice, listener: bool) -> u32:
+	if mode==3:
+		if s[5]!=0 and s[6]==s[10]: s[8]=1
+		return 0
+	let flags=ga_pose(edit state: s, mode:, named:, present:, voice:, listener:)
+	if flags==4:
+		s[5]=0
+		s[10]=id
+		return 7
+	if flags==3: return 1538
+	if flags==1: return 2
+	if flags==2: return 6
+	return 0
+
+@export_abi
+pub fn ga_query_listener(s: Slice[u64], edit result: Slice[u64]) -> u32:
+	result[0]=s[3]
+	result[1]=s[5]
+	result[2]=s[6]
+	return 6

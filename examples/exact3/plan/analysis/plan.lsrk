@@ -23,25 +23,3 @@ fn pa_resolve(s: Slice[u8], row: u32) -> PlanCode:
 		if s.read_u32_le(r+8)==0: break
 		c=pa_code(s:, row: r)
 	return c
-
-// Decode the first operand and step over the full instruction including
-// Command and Send tails. A bad instruction ends this body's iteration.
-fn pa_step(s: Slice[u8], at, end: u32) -> u32:
-	let op=as_u32(s[at])
-	if op>60: return 0
-	var n: u32=1
-	if op==0: n=9
-	if op==1 or op==33: n=2
-	if (op>=9 and op<=12) or op==38 or op==47: n=3
-	if op==2 or (op>=6 and op<=8) or op==13 or op==14 or (op>=29 and op<=31) or op==34 or (op>=42 and op!=47): n=5
-	if op==35: n=7
-	if op==41: n=11
-	if n>end-at: return 0
-	return at+n
-
-fn pa_arg(s: Slice[u8], at, next: u32) -> u32:
-	let size=next-at
-	if size==2: return as_u32(s[at+1])
-	if size==3: return as_u32(s[at+1])|(as_u32(s[at+2])<<8)
-	if size>=5: return s.read_u32_le(at+1)
-	return 0

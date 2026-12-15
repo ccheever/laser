@@ -1,0 +1,23 @@
+// Inputs are validated slots within the current axis's style table.
+fn gd_track_lookup(track: LaGridTrackSize, basis: LaOptionalUnit, calc: Slice[u32], comparisons: bool, sizes: Arena[LaGridTrackSize]) -> GdTrackResult:
+	facets fuel
+	var lower=track
+	var upper=track
+	if track.tag==LA_GRID_TRACK_SIZE_MIN_MAX:
+		let pair=track.min_max
+		lower=sizes.at(pair.first)
+		upper=sizes.at(pair.second)
+	return gd_track_resolve(spec: track, lower:, upper:, basis:, calc:, comparisons:)
+
+fn gd_counting_breadth(track: LaGridTrackSize, basis: LaOptionalUnit, calc: Slice[u32], comparisons: bool, sizes: Arena[LaGridTrackSize]) -> GdCountBreadth:
+	facets fuel
+	return gd_track_count(gd_track_lookup(track:, basis:, calc:, comparisons:, sizes:))
+
+fn gd_track_new(index: i64, count: u32, explicit: GdTrackIndex, implicit: LaSpan, basis: LaOptionalUnit, calc: Slice[u32], comparisons: bool, sizes: Arena[LaGridTrackSize]) -> GdTrackResult:
+	facets fuel
+	let at=gd_track_select(index:, count:, present: explicit.present!=0, implicit_count: implicit.count)
+	var track=gd_track_auto()
+	if at==GD_TRACK_EXPLICIT: track=sizes.at(explicit.index)
+	else:
+		if at!=GD_TRACK_ABSENT: track=sizes.at(implicit.start+at)
+	return gd_track_lookup(track:, basis:, calc:, comparisons:, sizes:)

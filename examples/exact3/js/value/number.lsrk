@@ -1,92 +1,12 @@
-// Shortest binary64, the Dragon interval in exact-num/src/text.rs.
-// Work in units of a quarter ULP to represent both neighbours exactly.
 fn jv_float_text(edit buf: Arena[u8], bits: u64) -> bool:
-	let raw=(bits>>52)&2047
-	if raw==2047: return jv_append(edit buf:, s: b"null")
-	if (bits>>63)!=0:
-		if not buf.push(45): return false
-	var mant=bits&0xfffffffffffff
-	var exp: i64=-1076
-	var below: u32=2
-	if raw!=0:
-		if mant==0 and raw>1: below=1
-		mant=mant|0x10000000000000
-		exp=as_i64(raw)-1077
-	if mant==0: return jv_append(edit buf:, s: b"0.0")
-	let even=(mant&1)==0
-	var a: FixedArray[u32, 120]=fixed_new()
-	var b: FixedArray[u32, 120]=fixed_new()
-	var low: FixedArray[u32, 120]=fixed_new()
-	var high: FixedArray[u32, 120]=fixed_new()
-	a[0]=as_u32(mant<<2)
-	a[1]=as_u32(mant>>30)
-	b[0]=1
-	low[0]=below
-	high[0]=2
-	var n: u32=1
-	if a[1]!=0: n=2
-	var m: u32=1
-	var l: u32=1
-	var h: u32=1
-	// Start one decimal place above the leading digit. Extra leading
-	// zeros cancel when we place the point using the final scale.
-	let binary=exp+as_i64(64-clz64(mant<<2))
-	var k=(binary*30103)/100000+1
-	if exp<0:
-		m=jv_shift(edit a: b, used: m, bits: as_u32(0-exp))
-	else:
-		n=jv_shift(edit a:, used: n, bits: as_u32(exp))
-		l=jv_shift(edit a: low, used: l, bits: as_u32(exp))
-		h=jv_shift(edit a: high, used: h, bits: as_u32(exp))
-	if k>=0:
-		m=jv_scale10(edit a: b, used: m, exponent: as_u32(k))
-	else:
-		let pow=as_u32(0-k)
-		n=jv_scale10(edit a:, used: n, exponent: pow)
-		l=jv_scale10(edit a: low, used: l, exponent: pow)
-		h=jv_scale10(edit a: high, used: h, exponent: pow)
-	var digits: u64=0
-	for step in 0..<24:
-		digits=digits*10
-		for w in 0..<9:
-			if jv_compare(a:, n:, b:, m:)<0: break
-			n=jv_subtract(edit a:, n:, b:, m:)
-			digits=digits+1
-		var gap=b
-		let g=jv_subtract(edit a: gap, n: m, b: a, m: n)
-		let lo=jv_compare(a:, n:, b: low, m: l)
-		let hi=jv_compare(a: gap, n: g, b: high, m: h)
-		let down=lo<0 or (lo==0 and even)
-		let up=hi<0 or (hi==0 and even)
-		if down or up:
-			if up and (not down or jv_compare(a:, n:, b: gap, m: g)>=0): digits=digits+1
-			break
-		k=k-1
-		n=jv_multiply(edit a:, used: n, factor: 10, digit: 0)
-		l=jv_multiply(edit a: low, used: l, factor: 10, digit: 0)
-		h=jv_multiply(edit a: high, used: h, factor: 10, digit: 0)
-	var scale: u64=1
-	for i in 0..<18:
-		if scale>digits/10: break
-		scale=scale*10
-		k=k+1
-	if k<0:
-		if not jv_append(edit buf:, s: b"0."): return false
-		let zeros=as_u32(0-k-1)
-		for i in 0..<zeros:
-			if not buf.push(48): return false
-		k=-1
-	for i in 0..<20:
-		if not buf.push(as_u8(48+((digits/scale)%10))): return false
-		if scale==1: break
-		if k==0:
-			if not buf.push(46): return false
-		k=k-1
-		scale=scale/10
-	if k<0: return true
-	let zeros=as_u32(k)
-	for i in 0..<zeros:
-		if not buf.push(48): return false
+	if ((bits>>52)&2047)==2047: return jv_append(edit buf:, s: b"null")
+	var text: FixedArray[u8, 350]=fixed_new()
+	let n=base_render(bits:, single: false, json: false, edit dst: text)
+	var fraction=false
+	for i in 0..<n:
+		if text[i]==46: fraction=true
+		if not buf.push(text[i]): return false
+	if fraction: return true
 	return jv_append(edit buf:, s: b".0")
 
 fn jv_num_text(edit buf: Arena[u8], tag: u32, bits: u64) -> bool:

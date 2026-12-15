@@ -18,7 +18,8 @@ that change. Their loops are preserved in commits bf3730a3 and 77b947c0
 respectively and removed from the correctness gate.
 
 No reviewers permitted by the lane brief. Astra 6.3, Fable and Neon seats
-remain open. All assessments here are the author's.
+remain open. The coordinator later supplied an independent Fable audit.
+The audit update at the end supersedes the initial measurements and limits.
 
 ## Predicates
 
@@ -114,7 +115,7 @@ stopped after Pilot spent about a minute cloning large slices. Moving
 the unbounded punctuation stores and matching reads into their loops
 let the case finish. See the lane BLOCKERS.md for authoring friction.
 
-[observed] The final library has 545 Lean approvals and 282 residual
+[observed] The pre-audit library had 545 Lean approvals and 282 residual
 checks out of 827 on each target. Retained checks include nonlinear
 indexing and cursor arithmetic. These counts cover portable claims,
 not equality to the reference, resource availability or host ABI safety.
@@ -157,7 +158,7 @@ the adapter's Rust lists. Oversize sources are outside the portable
 domain. A full bundler, allocation failure under OS pressure and actual
 execution of the rewritten JS are outside this comparison.
 
-[observed] [Final evidence](evidence.json) records 592 exact vectors in
+[observed] The pre-audit evidence recorded 592 exact vectors in
 37 three-arm groups, plus 18 direct tests and a separate one-test
 predicate build. All 55 independently compiled Wasm mutations were
 refused. The escaping mutation now fails on vector zero with an
@@ -166,7 +167,7 @@ accepting one trap. Four unchanged matrix tests and two unchanged
 exact-js-prelude tests passed with the adapter. All four inventory
 files reach rung 3. No independent review was run.
 
-## Shorthand rewrite baseline
+## Initial shorthand rewrite baseline
 
 [observed] One invocation of `./check.sh bench` on the host in
 evidence.json used the matrix dependency function returning a shorthand
@@ -192,3 +193,95 @@ changes from −19.13% to +11.74%. The median process peaks were
 shared machine leave parity unresolved. This comparison includes
 the Rust adapter and different storage strategies. No tuning pass
 or downstream timing was attempted. Retain shipping Rust.
+
+## Audit update, 2026-12-15
+
+[observed] The independent audit of 471fed02 found one capacity
+mismatch, ten accepted changes to observable behavior and gaps in
+the harness and coverage. [The response](AUDIT-RESPONSE.md) records
+the reproducer, individual counterexamples and rerun. The amended
+[coverage](coverage.csv) counts 2,442 source lines as complete and
+508 test lines as replayed. The [evidence](evidence.json) uses the
+newly provisioned dc92ac9b compiler and records both executable hashes.
+
+[observed] An input with 238,609,293 spaces returned 1 where the
+reference published a 28-byte empty report. The old token buffer would
+require 4,294,967,310 words. The new initial loan needs 73,764 words
+for that source. The caller also lends one cooked byte per input byte.
+The minimum scratch on a large sparse input is now n + 295,056 bytes.
+For small inputs the minimum is still 73n + 144. Each token needs nine
+words, and the lexer checks space for each new row, for both rows of a
+template chunk and for the four EOF rows. A retry reuses dirty storage
+and starts with an empty cursor. The adapter doubles backing on demand.
+Lengths of source and destination reserve 0xffffffff. Token count is
+bounded by the word loan. See [the ABI](README.md#calling-the-library).
+
+[inferred] The smaller initial buffer helps sparse inputs. Dense inputs
+can now pay for repeated UTF-8 validation, lexing and allocation. Output
+growth still repeats the analysis. Neither the smoke sample nor the
+large regression isolates that cost. A later integrated profile should
+measure token density, retries and retained capacity before choosing
+a sizing policy. The portable ABI cannot represent all 64-bit Rust
+allocation sizes. It would take a different interface to support larger
+reports. No language change is proposed here.
+
+[observed] Vendored base snapshot 002 supplies validation and scalar
+decoding. It is unchanged on disk. The join normalizes indentation
+before appending this crate. The separate identifier property table
+remains necessary. JavaScript escapes take odd as well as even counts
+of digits and permit a leading plus, unlike the base byte-pair decoder.
+No Exact3 dependency was ported locally. The new record imports help
+with shared integer fields, but JaSite and JaContext include booleans
+and helpers pass records. Both explicit targets still report
+`--target requires a standalone K or Beam source file` on a minimal
+integer record import. The fixed join retains a single declaration of
+each record. A duplicate-name scan of the joined library was empty.
+
+[observed] The first isolated native run mixed a 1.97 rustc with a
+1.100.1 rlib and returned E0514. The driver selects the toolchain
+from RUST_TREE before invoking rustc. Limiting dynamic dependencies
+to debug/deps also produced E0463 for exact_js_api. Cargo's artifact
+messages locate the actual macro and dependency paths while excluding
+the stock admission crate. The clean archive passed with empty output
+and compiler cache directories and with all workspace-specific
+environment variables removed. The K-only run also omitted RUST_TREE.
+
+### Shorthand rewrite after the fixes
+
+[observed] One new invocation on the revised compiler and implementation
+used the same five alternating process pairs, inputs and timing rule as
+the initial smoke test. The correctness run shared the machine.
+
+| Rust ns per 20,000 | K ns per 20,000 | Rust peak bytes | K peak bytes |
+|---:|---:|---:|---:|
+| 15752500 | 18606208 | 2965504 | 2768896 |
+| 17030209 | 19638250 | 2949120 | 2801664 |
+| 17318417 | 17698292 | 2981888 | 2768896 |
+| 16643833 | 20748625 | 2932736 | 2768896 |
+| 17252791 | 20263333 | 3063808 | 2801664 |
+
+[observed] The median paired time increase was 17.45%, ranging from
+2.19% to 24.66%. Median process peaks were 2,965,504 bytes for Rust and
+2,768,896 for K. All five pairs favored Rust on elapsed time.
+
+[inferred] The reversal from the earlier smoke test remains unexplained.
+Both the compiler and the code changed. Process peaks include runtime
+overhead and the adapter. These short runs have no independent noise
+control or downstream timings. They cannot establish parity or isolate
+the source of the slowdown. Retain shipping Rust.
+
+### Additional byte coverage
+
+[observed] In a separate scratch directory I wrote every one-byte
+and two-byte ASCII string in lexicographic order by length, separated
+by 0xff, to `cases`. I set `fixture-count` to 16512 and ran the clean
+build's `check`, then `node oracle/wasm.js` with the absolute path to
+that build's admit.wasm. Native and Wasm each matched 528,384 calls
+and native passed 33,024 short-buffer retries. This spot check is
+separate from the counts in evidence.json.
+
+[observed] The relocated `check.sh` finished with 69 seeded changes
+refused on Wasm, 65 of them also refused on the native differential,
+and one additional predicate mutation refused on three arms. The four
+Wasm-only refusals needed raw ABI arguments. The run left the exported
+tree byte-for-byte unchanged. See [the audit response](AUDIT-RESPONSE.md#f7-mutation-coverage).

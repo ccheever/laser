@@ -1,0 +1,42 @@
+const GW_BAD: u32=4294967295
+
+@export_abi
+pub fn gw_word(edit dst: Slice[u8], pos, width: u32, bits: u64) -> u32:
+	if width>8 or pos>dst.len or width>dst.len-pos: return GW_BAD
+	for i in 0..<width:
+		let shift: u32=8*i
+		dst[pos+i]=as_u8(bits>>shift)
+	return pos+width
+
+fn gw_num(edit dst: Slice[u8], pos: u32, x: u64, hex: bool) -> u32:
+	var width: u32=0
+	if hex: width=16
+	return as_u32(base_padded(x:, hex:, upper: false, width:, at: pos, edit dst:))
+
+@export_abi
+pub fn gw_size(edit dst: Slice[u8], w, h: u32) -> u32:
+	return gw_word(edit dst:, pos: 0, width: 8, bits: as_u64(w)|(as_u64(h)<<32))
+
+@export_abi
+pub fn gw_turn(edit dst: Slice[u8], draw, rest: bool, phase: u32, ticks: u64) -> u32:
+	if dst.len<9: return GW_BAD
+	var flags: u8=0
+	if draw: flags=1
+	if rest: flags=flags+2
+	dst[0]=flags
+	let pos=gw_word(edit dst:, pos: 1, width: 4, bits: as_u64(phase))
+	return gw_word(edit dst:, pos:, width: 4, bits: ticks)
+
+@export_abi
+pub fn gw_state(edit dst: Slice[u8], tick, hash, cap: u64, game: Slice[u8]) -> u32:
+	facets fuel
+	if not gd_utf8(game): return GW_BAD
+	var p=gd_copy(edit dst:, at: 0, src: b"{\"tick\":")
+	p=gw_num(edit dst:, pos: p, x: tick, hex: false)
+	p=gd_copy(edit dst:, at: p, src: b",\"hash\":\"")
+	p=gw_num(edit dst:, pos: p, x: hash, hex: true)
+	p=gd_copy(edit dst:, at: p, src: b"\",\"cap\":")
+	p=gw_num(edit dst:, pos: p, x: cap, hex: false)
+	p=gd_copy(edit dst:, at: p, src: b",\"game\":")
+	p=gd_copy(edit dst:, at: p, src: game)
+	return gd_copy(edit dst:, at: p, src: b"}")

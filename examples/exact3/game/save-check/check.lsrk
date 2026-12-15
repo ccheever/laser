@@ -12,13 +12,6 @@ fn gsc_found(s: Slice[u64], logic, content: u64) -> bool:
 		if id.logic==logic and id.content==content: return true
 	return false
 
-fn gsc_equal(x, y: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	if x.len!=y.len: return false
-	for i in 0..<x.len:
-		if x[i]!=y[i]: return false
-	return true
-
 // Completion status 1 carries a dependency error. Status 2 means end of
 // registration or no continuation target. 100 and above are terminal errors.
 @export_abi
@@ -53,11 +46,11 @@ pub fn gsc_check(edit s: Slice[u64], status: u32, a, b: u64, x, y: Slice[u8], mi
 	else if op==3 or op==4:
 		next=5
 	else if op==6:
-		if not gsc_equal(x:, y:): return 103
+		if base_compare(a: x, b: y)!=0: return 103
 	else if op==7:
 		if a!=b: return 103
 	else if op==8:
-		if not gsc_equal(x:, y:): return 104
+		if base_compare(a: x, b: y)!=0: return 104
 	else if op==10:
 		if a!=b: return 105
 	else if op==11:
@@ -82,3 +75,35 @@ pub fn gsc_check(edit s: Slice[u64], status: u32, a, b: u64, x, y: Slice[u8], mi
 		return 199
 	s[0]=as_u64(next)
 	return next
+
+// Debug and Display for dependency types arrive as UTF-8. All punctuation,
+// labels and fixed-width hash formatting belong to this crate.
+@export_abi
+pub fn gsc_message(code: u32, detail: Slice[u8], a,b: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<160 or detail.len>dst.len-160 or not gd_utf8(detail): return 0
+	if code==100: return gd_copy(edit dst:, at: 0, src: detail)
+	if code==101:
+		let at=gd_copy(edit dst:, at: 0, src: b"ordinary load refused: ")
+		return gd_copy(edit dst:, at:, src: detail)
+	if code==102:
+		let first=gd_copy(edit dst:, at: 0, src: b"continued identity ")
+		let pos=gd_copy(edit dst:, at: first, src: detail)
+		return gd_copy(edit dst:, at: pos, src: b" has no kept save; add a fixture with its drive and hash")
+	if code==103: return gd_copy(edit dst:, at: 0, src: b"ordinary and reported loads differ before the drive; repair the ordinary preparation")
+	if code==104:
+		let first=gd_copy(edit dst:, at: 0, src: b"load report differs: ")
+		let pos=gd_copy(edit dst:, at: first, src: detail)
+		return gd_copy(edit dst:, at: pos, src: b"; check the declared steps and kept report")
+	if code==105:
+		let first=gd_copy(edit dst:, at: 0, src: b"continued hash is ")
+		let one=gd_hex16(edit dst: dst.tail_mut(first), n: a)
+		let pos=gd_copy(edit dst:, at: first+one, src: b", expected ")
+		let two=gd_hex16(edit dst: dst.tail_mut(pos), n: b)
+		return gd_copy(edit dst:, at: pos+two, src: b"; check the drive and steps")
+	if code==106:
+		let first=gd_copy(edit dst:, at: 0, src: b"resaved identity differs from ")
+		let pos=gd_copy(edit dst:, at: first, src: detail)
+		return gd_copy(edit dst:, at: pos, src: b"; save under the build identity")
+	if code==107: return gd_copy(edit dst:, at: 0, src: b"resaved world changes or runs a step again; save under the build identity")
+	return 0

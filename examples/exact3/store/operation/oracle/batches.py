@@ -40,7 +40,7 @@ def batches():
 def source(batch):
     part = bytearray()
     for frame in batch:
-        if len(part) + len(frame) > 10000:
+        if part and len(part) + len(frame) > 10000:
             yield ''.join(map(esc.__getitem__, part))
             part.clear()
         part.extend(frame)

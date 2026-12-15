@@ -1,4 +1,3 @@
-source "$LANE_ROOT/lane-env.sh"
 # Use complete small captured worlds so every mutant exercises the same
 # set without recompiling the multi-megabyte full replay for each change.
 cat "$dir/spatial.lsrk" order_tests.lsrk roots.lsrk oracle/placement.lsrk oracle/replay.lsrk "$dir/graph-test.lsrk" >"$dir/sample.lsrk"
