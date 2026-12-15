@@ -100,12 +100,49 @@ edits=[
     ("cross","if front==back:", "if front!=back:"),
     ("forward","front: next, back:", "front: front, back:"),
     ("reverse","front: rev.back, back: rev.front","front: rev.front, back: rev.back"),
+    ("child","if not child_live:", "if false:"),
+    ("parent","code: 1, child: parent", "code: 1, child: child"),
+    ("self","if child==parent: code=2","if child==parent: code=3"),
+    ("ancestor","ancestor==child: code=3","ancestor==child: code=2"),
+    ("same","parent==old: code=7","parent==old: code=1"),
+    ("singular","inverse_finite): code=4","inverse_finite): code=5"),
+    ("finite","unchecked_root): code=5","unchecked_root): code=4"),
+    ("root","if x==top: return GcTreeVisit","if x==top or ascending: return GcTreeVisit"),
+    ("first","row.first=value","row.first=GC_TREE_NONE"),
+    ("order","order[j]=v","order[j]=order[i]"),
+    ("retry","if n==order.len: return GD_NONE","if n==order.len: return 0"),
+    ("queue","if mark and moved[0]>=moved.len-1: return full", "if mark and moved[0]>=moved.len-1: return r"),
+    ("movement","let n=moved[0]+1","let n=moved[0]"),
+    ("wrap","if r.serial==0: r.serial=1","if r.serial==0: r.serial=2"),
+    ("stale","if not alive or index>=epochs.len:", "if index>=epochs.len:"),
+    ("revision","return since<started","return since<=started"),
+    ("reset","epochs[i]=0","epochs[i]=1"),
+    ("stored","flags=flags|9","flags=flags|8"),
+    ("matrix","pose: nearest, matrix: m, shear: true","pose: nearest, matrix: m, shear: false"),
+    ("keep","a: inv, b: w.matrix","a: w.matrix, b: inv"),
+    ("breaks","if plan.descend==0: break","if plan.descend!=0: break"),
+    ("above","if posed and above!=GC_TREE_COVERED", "if false and above!=GC_TREE_COVERED"),
+    ("work","r.compositions+=1","r.compositions+=2"),
+    ("word","bits=bits&(links|poses|matrices)","bits=bits&(links|matrices)"),
+    ("last","start>0xffffffc0","start>=0xffffffc0"),
+    ("page","page<matrices","page<=matrices"),
+    ("stable","if prior!=value:","if true:"),
+    ("merge","right=b[j]<=a[i]","right=b[j]<a[i]"),
+    ("short","if r.count==dst.len:", "if r.count==dst.len or r.count==1:"),
+    ("mergecost","p.merged+=1","p.merged+=2"),
+    ("unplace","else if member: p.action=2","else if member: p.action=1"),
+    ("placed","if p.action==1: flags=flags|4","if p.action==2: flags=flags|4"),
+    ("early","if not tested: return GcTreeStep","if tested: return GcTreeStep"),
+    ("moved","if moved: return GcTreeStep","if not moved: return GcTreeStep"),
+    ("inject","if bit>=36: return mask","if bit>=35: return mask"),
+    ("count","work.memo+=delta.memo","work.memo+=delta.placed"),
+    ("restore","return GcTreePending(moved: 0, breaks: 0)","return GcTreePending(moved: 1, breaks: 0)"),
 ]
-for name,old,new in edits:
-    assert source.count(old)==1,old
-    Path("mutant.lsrk").write_text(pre+source.replace(old,new)+tests)
-    trial=subprocess.run([laser,"test","mutant.lsrk","--target=native64"],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    Path(name+".log").write_text(trial.stdout)
-    assert trial.returncode and "FAIL test_gc_tree_" in trial.stdout,(name,trial.stdout[-500:])
-receipt["rung2"]=dict(commands=log+["laser test mutant.lsrk --target=native64 per edit"],cursors=len(rows),saved=len(saved),mutants=[e[0] for e in edits],tests=tests.count("pub fn test_gc_"))
+from mutate import check
+check(laser,full,tests,edits)
+receipt["rung2"]=dict(commands=log+["laser test mutants.lsrk --target=native64"],cursors=len(rows),wasm_cursors=len(rows),saved=len(saved),edits=60,mutants=[e[0] for e in edits],tests=tests.count("pub fn test_gc_"))
+log.clear()
+run("python3",here/"adapter/run.py",save="integrated.log")
+receipt["rung3"]=json.loads(Path("integration.json").read_text())
+print(json.dumps(receipt["rung3"],indent=2))
 (tree/"evidence.json").write_text(json.dumps(receipt,indent=2)+"\n")

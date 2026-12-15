@@ -40,6 +40,16 @@ fn gc_tree_work(work: GcHierWork, debug: bool) -> GcHierWork:
 	if debug: return work
 	return gc_tree_reset()
 
+fn gc_tree_counters(words: Slice[u64]) -> GcHierWork:
+	return GcHierWork(compositions: words[0], ancestors: words[1], broken: words[2], checked: words[3], searches: words[4], merged: words[5], placed: words[6], memo: words[7])
+
+@export_abi
+pub fn gc_tree_charge(current, delta: Slice[u64], debug: bool) -> GcHierWork:
+	if not debug: return gc_tree_reset()
+	var work=gc_tree_counters(current)
+	let _=gc_tree_count(edit work:, delta: gc_tree_counters(delta))
+	return gc_tree_work(work:, debug:)
+
 record GcTreeStep:
 	since: u64
 	action: u32
@@ -127,9 +137,18 @@ pub fn gc_tree_start_over(edit epochs: Slice[u32], serial: u32, faults: u64) -> 
 	for i in 0..<epochs.len: epochs[i]=0
 	return 0
 
+record GcTreePending:
+	moved: u32
+	breaks: u32
+
 @export_abi
-pub fn gc_tree_resume() -> GcChildren:
-	return GcChildren(front: 0, back: 0)
+pub fn gc_tree_resume() -> GcTreePending:
+	return GcTreePending(moved: 0, breaks: 0)
+
+@export_abi
+pub fn gc_tree_changed(faults: u64) -> GcTreePending:
+	if gc_tree_fault(mask: faults, bit: 18): return GcTreePending(moved: 0, breaks: 1)
+	return GcTreePending(moved: 1, breaks: 1)
 
 // The detached tree is still live until its complete order fits. The
 // store consumes the prefix from the last descendant to the root.

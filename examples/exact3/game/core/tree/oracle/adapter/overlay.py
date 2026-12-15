@@ -90,8 +90,8 @@ h=h.replace("self.at[i] = serial;", "assert!(k::gc_tree_epoch(&mut self.at,e.ind
 h=body(h,"pub(crate) fn fault(","        k::gc_tree_fault(flags(self),_fault as u32).unwrap()")
 h=body(h,"pub fn inject(","        self.faults.set(k::gc_tree_inject(flags(self),fault as u32).unwrap());")
 h=body(h,"pub fn resume(","""        let sizes=k::gc_tree_resume().unwrap();
-        self.reparented.truncate(sizes.front as usize);
-        self.breaks.get_mut().truncate(sizes.back as usize);""")
+        self.reparented.truncate(sizes.moved as usize);
+        self.breaks.get_mut().truncate(sizes.breaks as usize);""")
 h=body(h,"fn write(w:", """    let mask=k::gc_tree_write(parented,frame.is_some(),frame.is_some_and(|f| f.matrix.is_some()),
         !parented && w.store.own_has::<WorldPose>(e),!parented && w.store.own_has::<WorldMatrix>(e),flags(&w.hier)).unwrap();
     if mask&1!=0 {w.store.remove::<WorldPose>(e);}
@@ -129,4 +129,30 @@ h=body(h,"fn walk(",'''    let mut depth=0;
         path.1.push(f);
     }''',"")
 h+="\n#[derive(Default)]\nstruct FrameLoans(Vec<u64>,Vec<Frame>);\n"
+(src/"hier.rs").write_text(h)
+
+h=body(h,"fn count(&self,",'''        #[cfg(debug_assertions)]
+        {
+            let mut delta=HierWork::default();
+            _count(&mut delta);
+            let work=k::gc_tree_charge(&self.work.get().packed(), &delta.packed(), true).unwrap();
+            self.work.set(work.into());
+        }''')
+h=body(h,"pub fn reset(&self)",'''        #[cfg(debug_assertions)]
+        self.work.set(k::gc_tree_reset().unwrap().into());''')
+h+='''
+impl HierWork {
+    #[cfg(debug_assertions)]
+    fn packed(self)->[u64;8] {
+        [self.compositions,self.ancestors,self.broken,self.checked,
+            self.searches,self.merged,self.placed,self.memo]
+    }
+}
+impl From<k::GcHierWork> for HierWork {
+    fn from(w:k::GcHierWork)->Self {
+        Self{compositions:w.compositions,ancestors:w.ancestors,broken:w.broken,checked:w.checked,
+            searches:w.searches,merged:w.merged,placed:w.placed,memo:w.memo}
+    }
+}
+'''
 (src/"hier.rs").write_text(h)

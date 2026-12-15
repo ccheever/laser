@@ -29,6 +29,7 @@
             break;
         }
         splice(self,child,parent);
-        if !self.hier.fault(HierFault::ReparentUnmarked) {self.hier.reparented.push(child);}
-        self.hier.breaks.get_mut().push(child);
+        let effect=k::gc_tree_changed(super::flags(&self.hier)).unwrap();
+        if effect.moved!=0 {self.hier.reparented.push(child);}
+        if effect.breaks!=0 {self.hier.breaks.get_mut().push(child);}
         Ok(())
