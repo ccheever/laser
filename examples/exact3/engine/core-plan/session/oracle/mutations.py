@@ -495,3 +495,17 @@ EDITS.update({
     "scalar_new_bool": ("mem: mem.as_mut_slice(), value: value!=0", "mem: mem.as_mut_slice(), value: value==0"),
     "scalar_new_invalid": ("if value>1: return 8\n\t\t\t\terr=ce_push_bool", "if value>2: return 8\n\t\t\t\terr=ce_push_bool"),
 })
+
+EDITS.update({
+    "read_new_local": ("if local:\n\t\tif owned: return 1", "if not local:\n\t\tif owned: return 1"),
+    "read_new_owner": ("if owned: return 1", "if owned: return 2"),
+    "read_new_scope": ("return 19\n\tif not readable", "return 8\n\tif not readable"),
+    "read_new_missing": ("if not readable: return 8", "if not readable: return 2"),
+    "read_new_pending": ("if not changed and pending: return 3", "if pending: return 3"),
+    "read_new_direct": ("if not changed and pending: return 3", "if not changed: return 3"),
+    "read_new_absent": ("if alias>2: return 8", "if alias>=2: return 8"),
+    "read_new_forward": ("if id>deriving and alias!=0", "if id>=deriving and alias!=0"),
+    "read_new_alias": ("if id>deriving and alias!=0", "if id>deriving"),
+    "read_new_link": ("if linked and alias==2: flags+=2", "if alias==2: flags+=2"),
+    "read_new_combined": ("if linked and alias==2: flags+=2", "if linked and alias==2: flags=2"),
+})
