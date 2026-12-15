@@ -4,7 +4,7 @@ export WEB_MUTATE="$PWD/oracle/mutant.py"
 mkdir -p "$TMPDIR/mutations"
 audit_root=$(mktemp -d "$TMPDIR/audit.XXXXXXXX")
 if [ "$#" -eq 0 ]; then
-    set -- resource bytes img_dims paths media assets flow walk cache
+    set -- resource bytes img_dims paths media index assets flow walk cache
 fi
 cp order oracle/state.lsrk "$audit_root/"
 cp ./*.lsrk plan/resource.lsrk "$audit_root/"

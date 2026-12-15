@@ -22,3 +22,14 @@ pub fn test_web_images_resource_capacity() -> u32:
 	if rows[10]!=0xfffffffe or rows[12]!=1 or text[0]!=120: return 4
 	if web_assets_resource(data: s, rid: 0, first: 1, offset: 2, edit rows: rows.as_mut_slice().take_mut(7), edit text: text.as_mut_slice())!=-1: return 5
 	return 0
+
+pub fn test_web_images_resource_origins() -> u32:
+	var rows: FixedArray[u32,16]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	let pair=b"\x07\x02\x00\x00\x00\x03\x04"
+	if web_assets_resource(data: pair, rid: 0, first: 0xffffffff, offset: 0, edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice())!=-1: return 1
+	if web_assets_resource(data: pair, rid: 0, first: 0xfffffffe, offset: 0, edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice())!=8589934592: return 2
+	let empty=b"\x02\x00\x00\x00\x00"
+	if web_assets_resource(data: empty, rid: 0, first: 1, offset: 0xffffffff, edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice().take_mut(0))!=4294967296: return 3
+	if rows[2]!=0xffffffff or rows[3]!=0: return 4
+	return 0

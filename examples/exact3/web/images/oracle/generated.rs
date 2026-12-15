@@ -75,6 +75,8 @@ fn main() {
     let mut literals = 0;
     let mut paths = 0;
     let mut quoted = 0;
+    let mut lookups = 0;
+    let mut collections = 0;
     let parts = [
         "", "a", "..", "/", "?x#", "é", "<x>", "\\", "\n", "\0", "\u{2028}", "-->", ".txt", "//",
         "\"", "😀", "asset", "a.b.",
@@ -113,6 +115,8 @@ fn main() {
         let n = k::web_assets_url(s.as_bytes(), &mut dst).unwrap();
         assert_eq!(&dst[..n as usize], expected.as_bytes(), "url {s:?}");
         paths += 1;
+        lookups += index_case(&s, parts[i % parts.len()]);
+        collections += 1;
         let expected = escape_inline_script(&serde_json::to_string(&s).unwrap());
         let n = k::web_media_quote(s.as_bytes(), &mut scratch, &mut dst).unwrap();
         assert_eq!(&dst[..n as usize], expected.as_bytes(), "quote {s:?}");
@@ -193,7 +197,7 @@ fn main() {
     println!(
         "{}",
         serde_json::json!({"seed":0x5c11,"literal":{"accepted":literals,"refused":1_000_000-literals},
-        "resource":{"accepted":values,"refused":1_000_000-values},"paths":{"accepted":paths,"refused":0},"quotes":quoted})
+        "resource":{"accepted":values,"refused":1_000_000-values},"paths":{"accepted":paths,"refused":0},"quotes":quoted,"collections":collections,"cache_hits":lookups})
     );
 }
 fn seed_bits(i: usize, x: usize) -> u64 {
@@ -202,4 +206,56 @@ fn seed_bits(i: usize, x: usize) -> u64 {
     } else {
         (x as u64) << 32
     }
+}
+
+// Compare first-seen collection with Rust ordering on the same strings.
+// Suffix collisions create duplicate keys with different source offsets.
+fn index_case(input: &str, suffix: &str) -> usize {
+    let second = format!("assets/{suffix}");
+    let third = format!("/{second}?copy");
+    let mentioned = [input, &second, "assets/b", &third, "assets/a", input];
+    let mut pool = String::new();
+    let mut ends = Vec::new();
+    let mut encounter = Vec::new();
+    let mut keys = std::collections::BTreeMap::new();
+    for s in mentioned {
+        pool.push_str(s);
+        ends.push(pool.len() as u32);
+        if s.starts_with("//") {
+            continue;
+        }
+        let key = s.trim_start_matches('/').split(['?', '#']).next().unwrap();
+        if key.starts_with("assets/") && !keys.contains_key(key) {
+            encounter.push(key);
+            keys.insert(key, encounter.len() as u32);
+        }
+    }
+    let mut names = [0; 12];
+    let count = k::web_assets_collect(pool.as_bytes(), &ends, &mut names).unwrap();
+    assert_eq!(count, keys.len() as i64, "collect {mentioned:?}");
+    let names = &names[..count as usize * 2];
+    let mut table = [0; 18];
+    let n = k::web_assets_index(pool.as_bytes(), names, &mut table).unwrap();
+    assert_eq!(n, count, "index {mentioned:?}");
+    let table = &table[..n as usize * 3];
+    for (i, (key, slot)) in keys.iter().enumerate() {
+        let start = table[i * 3] as usize;
+        assert_eq!(
+            &pool[start..start + table[i * 3 + 1] as usize],
+            *key,
+            "index {mentioned:?}"
+        );
+        assert_eq!(table[i * 3 + 2], *slot, "slot {mentioned:?}");
+        assert_eq!(
+            k::web_assets_lookup(pool.as_bytes(), table, key.as_bytes()).unwrap(),
+            i as i64 + 1,
+            "hit {mentioned:?}"
+        );
+    }
+    assert_eq!(
+        k::web_assets_lookup(pool.as_bytes(), table, b"absent").unwrap(),
+        0,
+        "miss {mentioned:?}"
+    );
+    keys.len()
 }

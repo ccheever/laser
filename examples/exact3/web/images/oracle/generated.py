@@ -34,6 +34,7 @@ def generate(work,run,stage,save):
     print(counts,flush=True)
     for k in ('literal','resource','paths'):
         assert counts[k]['accepted']+counts[k]['refused']==1000000
+    assert counts["collections"]==counts["quotes"]==1_000_000 and counts["cache_hits"]>=counts["collections"]
     stage['generated_entries']=counts
     save('resources',(work/'resources.tsv').read_text())
 

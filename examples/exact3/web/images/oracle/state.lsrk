@@ -502,3 +502,59 @@ pub fn test_web_images_distinct_windows() -> u32:
 	if web_assets_installed(digest: a, before: b): return 6
 	if not web_assets_installed(digest: a, before: a): return 7
 	return 0
+
+pub fn test_web_images_index() -> u32:
+	var spans: FixedArray[u32,10]=fixed_new()
+	var table: FixedArray[u32,15]=fixed_new()
+	let s=b"zaab\xc3\xa9a"
+	spans[1]=1
+	spans[2]=1
+	spans[3]=2
+	spans[4]=3
+	spans[5]=1
+	spans[6]=4
+	spans[7]=2
+	spans[8]=6
+	spans[9]=1
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice())!=5: return 1
+	if table[2]!=5 or table[5]!=2 or table[8]!=3 or table[11]!=1 or table[14]!=4: return 2
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"a")!=1: return 3
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"aa")!=2: return 4
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"b")!=3: return 5
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"z")!=4: return 6
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"\xc3\xa9")!=5: return 7
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"ab")!=0: return 8
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"")!=0: return 9
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"\xff")!=-2: return 10
+	if web_assets_lookup(text: s, table: table.as_slice().take(14), name: b"aa")!=-3: return 11
+	if web_assets_lookup(text: s, table: table.as_slice().take(0), name: b"aa")!=0: return 12
+	table[6]=s.len
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"b")!=-3: return 13
+	table[6]=s.len+1
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"b")!=-3: return 14
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice().take_mut(14))!=-1: return 15
+	if web_assets_index(text: s, names: spans.as_slice().take(9), edit table: table.as_mut_slice())!=-3: return 16
+	spans[9]=0
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice())!=-3: return 17
+	spans[9]=1
+	spans[8]=4
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice())!=-2: return 18
+	spans[8]=0
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice())!=-3: return 19
+	spans[8]=7
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice())!=-3: return 20
+	spans[8]=8
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice())!=-3: return 21
+	if web_assets_index(text: b"", names: spans.as_slice().take(0), edit table: table.as_mut_slice().take_mut(0))!=0: return 22
+	return 0
+
+pub fn test_web_images_lookup_end() -> u32:
+	var table: FixedArray[u32,3]=fixed_new()
+	table[0]=1
+	table[1]=0
+	table[2]=1
+	// A borrowed zero-length slice fits at the exact end of a pool.
+	if web_assets_lookup(text: b"x", table: table.as_slice(), name: b"")!=1: return 1
+	table[1]=1
+	if web_assets_lookup(text: b"x", table: table.as_slice(), name: b"")!=-3: return 2
+	return 0

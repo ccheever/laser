@@ -1,6 +1,7 @@
 from pathlib import Path
 import json,collections,os,re,subprocess,sys,shlex,shutil
 from tree import tree
+from skip import binding,skip_checks
 
 def prepare(work,run):
     root=tree(work)
@@ -13,9 +14,9 @@ def prepare(work,run):
     println!("cargo:rerun-if-changed={}/libimage_plan.rlib", env!("IMAGE_WORK"));
     println!("cargo:rerun-if-changed={}/libimage_k.rlib", env!("IMAGE_WORK"));'''))
     run('rustc','--crate-name','image_k','--edition=2021','--crate-type=rlib','-O',
-        work/'webimages.rs','-L','native='+str(work),'-lstatic=webimages','-o',work/'libimage_k.rlib')
+        binding(work,'webimages'),'-L','native='+str(work),'-lstatic=webimages','-o',work/'libimage_k.rlib')
     run('rustc','--crate-name','image_plan','--edition=2021','--crate-type=rlib','-O',
-        work/'imageplan.rs','-L','native='+str(work),'-lstatic=imageplan','-o',work/'libimage_plan.rlib')
+        binding(work,'imageplan'),'-L','native='+str(work),'-lstatic=imageplan','-o',work/'libimage_plan.rlib')
     src=root/'web/src'
     lib=src/'lib.rs'
     def read(name):return Path('oracle/adapter',name+'.rs').read_text()
@@ -29,7 +30,7 @@ def prepare(work,run):
     original=asset.read_text()
     def part(a,b): return original[original.index(a):original.index(b)]
     body=original[:original.index('impl Stamp')]+part('#[derive(Clone)]\npub(crate) struct Fingerprint','impl Fingerprint')
-    body+=part('pub(crate) type Cache','impl Collected')
+    body+=read('cache')+part('#[derive(Default)]\npub(crate) struct Collected','impl Collected')
     body+=read('collect')+'\n'+read('paths')+'\n'
     body+=read('plan')+read('resource')+read('walk')
     body=body.replace('use exact_kernel_style::PropId;', '').replace('instructions, MAX_VALUE_DEPTH','instructions').replace('ActionsId, ArmsId, BindingKind,','ArmsId,').replace('Opcode, RegionKind,','Opcode,').replace('TypesId, Value,','TypesId,')
@@ -62,7 +63,7 @@ def run_suites(work,run,stage,clean,full):
         meta=json.loads(run('cargo','metadata','--offline','--locked','--no-deps','--format-version','1','--manifest-path',root/'Cargo.toml'))
         package=next(p for p in meta['packages'] if p['name']==target)
         tests=[t['name'] for t in package['targets'] if t['test'] and t['kind']==['test']]
-        assert len(tests)==86 and not any(t.get('required-features') for t in package['targets'])
+        assert tests and not any(t.get('required-features') for t in package['targets'])
         stage['targets']=tests
         runs.extend([('exact-session-verify',[['exact-session-verify']]),
                      (target,[[target,'--lib']]+[[target]+[arg for t in tests[i:i+6] for arg in ('--test',t)]
@@ -71,6 +72,11 @@ def run_suites(work,run,stage,clean,full):
     for name,batches in runs:
         trace=work/(name+'.calls')
         trace.write_text('')
+        testenv=dict(env,IMAGE_TRACE=str(trace))
+        if name in ('unit','root-assets'):
+            abi=work/(name+'.abi')
+            abi.write_text('')
+            testenv['IMAGE_ABI_TRACE']=str(abi)
         log=work/(name+'.log')
         codes=[]
         if isinstance(batches[0],str): batches=[batches]
@@ -81,7 +87,7 @@ def run_suites(work,run,stage,clean,full):
             stage['commands'].append(label)
             offset=log.stat().st_size
             with log.open('a') as stream:
-                result=subprocess.run(cmd+args,stdout=stream,stderr=subprocess.STDOUT,env=dict(env,IMAGE_TRACE=str(trace)))
+                result=subprocess.run(cmd+args,stdout=stream,stderr=subprocess.STDOUT,env=testenv)
             codes.append(result.returncode)
             if name==target and '--test' in args:
                 # The 86 test binaries together use over 12 GiB. Retire only
@@ -98,7 +104,7 @@ def run_suites(work,run,stage,clean,full):
         stage[name]=dict(counts,exits=codes,calls=sum(calls.values()))
         print(name,stage[name],flush=True)
         if name in ('unit','root-assets'): stage[name]['observed']=dict(sorted(calls.items()))
-        if any(codes) or not counts['passed'] or not calls or (name==target and counts['summaries']!=88):
+        if any(codes) or not counts['passed'] or not calls or (name==target and counts['summaries']!=len(tests)+2):
             failures.append(name)
             print(output[-1000:],flush=True)
             parts=re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',output)
@@ -109,6 +115,13 @@ def run_suites(work,run,stage,clean,full):
             dst.write_text(clean(text).rstrip()+'\n')
             from failures import compact
             compact(name)
+        if name=='root-assets' and not failures:
+            try:
+                skip_checks(work,env,stage,clean)
+            except Exception as error:
+                failures.append('skip')
+                stage['skip_failure']=clean(repr(error))
+                print('K bypass audit failed',stage['skip_failure'],flush=True)
     stage['failed_suites']=failures
     if failures: raise RuntimeError('Integration failures '+str(failures))
 

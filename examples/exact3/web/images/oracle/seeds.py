@@ -3,6 +3,12 @@ from pathlib import Path
 import tempfile,subprocess,sys,shutil
 
 faults=[
+    ('key order','return x.slot<y.slot','return x.slot>y.slot'),
+    ('key lookup','if order==0: return as_i64(mid)+1','if order==0: return as_i64(mid)'),
+    ('cache permutation','table[i*3+2]=item.slot+1','table[i*3+2]=item.slot'),
+    ('duplicate key','key.len=0','key.len=1'),
+    ('path containment','base_compare(a: path.take(app.len), b: app)!=0','false'),
+    ('digest equality','base_compare(a: digest, b: before)==0','true'),
     ('commit shape','job.len!=12 or totals.len!=2','job.len!=12 and totals.len!=2'),
     ('facts capacity','facts.len<2 or dst.len<64','facts.len<=2 or dst.len<64'),
     ('digest capacity','facts.len<2 or dst.len<64','facts.len<2 or dst.len<=64'),

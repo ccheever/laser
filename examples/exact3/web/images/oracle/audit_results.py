@@ -124,7 +124,7 @@ def assemble(work,integrated=True):
             if name in out['rung3']['failed_suites']:
                 suite['output']='oracle/failures/'+name+'.txt'
             elif name=='exact-static-web':
-                assert suite['summaries']==88
+                assert suite['summaries']==len(out['rung3']['targets'])+2
     if not {'unit','root-assets'}.intersection(out['rung3'].get('failed_suites',[])):
         check_trace(out['rung3'])
     if (work/'doc-retry.json').exists():

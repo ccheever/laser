@@ -132,6 +132,7 @@ pub(crate) fn collect(
     let count = k::web_assets_collect(pool.as_bytes(), &ends, &mut names).unwrap();
     crate::image_call("collect");
     let mut result = Collected::default();
+    let mut draft = Vec::new();
     let mut totals = [0; 2];
     for (index, pair) in names
         .chunks_exact(2)
@@ -227,8 +228,9 @@ pub(crate) fn collect(
             }
             _ => unreachable!(),
         };
-        result.fingerprints.insert(name.into(), fingerprint);
+        draft.push(Some((name.into(), fingerprint)));
     }
+    result.fingerprints = Cache::publish(pool, &names[..draft.len() * 2], draft);
     result.reads = totals[0].try_into().unwrap();
     result.hashed = totals[1].try_into().unwrap();
     Ok(result)

@@ -9,6 +9,7 @@ evidence = dict(host=platform.platform(),compiler_pin=env['K_PIN'], rust_pin=env
 stage = evidence['rung1'] = dict(commands=[])
 
 def clean(s):
+    s=s.replace(sys.executable,'python3')
     for k in ['TMPDIR','LASER','RUST_TREE','CARGO_TARGET_DIR','HOME']:
         if env.get(k):
             s = s.replace(env[k],'$'+k)
@@ -87,13 +88,21 @@ def plan_source(body):
 def stage_k():
     src=work/'webimages.lsrk'
     latest=max(Path('../../base/snapshot').glob('[0-9]*'))
-    for f in Path('vendor/base').glob('*/*.lsrk'):
+    vendored=sorted(Path('vendor/base').rglob('*.lsrk'))
+    assert vendored
+    stage['base_modules']={}
+    for f in vendored:
         assert f.read_bytes()==(latest/f.name).read_bytes(),f
+        stage['base_modules'][f.name]=latest.name
+        print(f.name,'matches snapshot',latest.name)
         shutil.copyfile(f,work/f.name)
     stage['base']=latest.name
     print('base snapshot',latest.name)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
     src.write_text('\n'.join(Path(name).read_text() for name in Path('order').read_text().split()))
+    declarations=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',src.read_text())
+    assert len(set(declarations))==len(declarations)
+    stage['unique_declarations']=len(declarations)
     stage['sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     for target,flags in [('native',['--emit-abi',work,'--static-lib',work/'libwebimages.a']),
                          ('wasm32',['--target=wasm32','-o',work/'webimages.wasm'])]:
