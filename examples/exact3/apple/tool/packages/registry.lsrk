@@ -1,0 +1,62 @@
+// Commands precede groups of four fields in AtOperation order. Package
+// names and operation names are already checked schema identifiers.
+fn at_packages_registry_write(s: Slice[u8], separate: bool, edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let _=at_packages_append(edit dst:, edit n:, v: b"\nimport Foundation\n")
+	if separate:
+		let _=at_packages_append(edit dst:, edit n:, v: b"import ExactModules\n@inline(never) public ")
+	else:
+		let _=at_packages_append(edit dst:, edit n:, v: b"import struct ExactModules.CallContext\nimport enum ExactModules.ModuleCallError\n")
+	let commands: u32=0
+	let _=at_packages_append(edit dst:, edit n:, v: b"func appModuleCommand(_ target: String) -> (String, String)? {\n  switch target {\n")
+	let _=at_packages_field(s:, p: commands, edit dst:, edit n:)
+	let _=at_packages_append(edit dst:, edit n:, v: b"\n  default: return nil\n  }\n}\n\n@MainActor ")
+	if separate:
+		let _=at_packages_append(edit dst:, edit n:, v: b"@inline(never) public func invokeRegisteredModule(_ resolve: @MainActor (ExactModule.Type, Set<String>) -> ExactModule?")
+	else:
+		let _=at_packages_append(edit dst:, edit n:, v: b"func invokeAppModule(_ host: AppModuleHost")
+	let _=at_packages_append(edit dst:, edit n:, v: b", _ target: String, _ context: CallContext, _ bytes: Data, _ publish: @MainActor (Data) -> Bool")
+	if not separate:
+		let _=at_packages_append(edit dst:, edit n:, v: b" = { _ in false }")
+	let _=at_packages_append(edit dst:, edit n:, v: b") async throws -> Data {\n  switch target {\n")
+	var p=ms_end(s:, p: 0)
+	while p<s.len:
+		let key=p
+		let module=ms_end(s:, p:)
+		let name=ms_end(s:, p: module)
+		let grants=ms_end(s:, p: name)
+		p=ms_end(s:, p: grants)
+		let _=at_packages_append(edit dst:, edit n:, v: b"  case \"")
+		let _=at_packages_field(s:, p: key, edit dst:, edit n:)
+		let _=at_packages_append(edit dst:, edit n:, v: b"\":\n")
+		if separate:
+			let _=at_packages_append(edit dst:, edit n:, v: b"    if let provider = resolve(")
+			let _=at_packages_field(s:, p: module, edit dst:, edit n:)
+			let _=at_packages_append(edit dst:, edit n:, v: b"Provider(), [")
+			let _=at_packages_field(s:, p: grants, edit dst:, edit n:)
+			let _=at_packages_append(edit dst:, edit n:, v: b"]) {\n")
+		else:
+			let _=at_packages_append(edit dst:, edit n:, v: b"    if let provider = host.module(")
+			let _=at_packages_field(s:, p: module, edit dst:, edit n:)
+			let _=at_packages_append(edit dst:, edit n:, v: b"Provider()) {\n      (host.services as? ExactSDKHost)?.bind(provider.context, context, grants: [")
+			let _=at_packages_field(s:, p: grants, edit dst:, edit n:)
+			let _=at_packages_append(edit dst:, edit n:, v: b"])\n")
+		let _=at_packages_append(edit dst:, edit n:, v: b"      return try await ")
+		let _=at_packages_field(s:, p: module, edit dst:, edit n:)
+		let _=at_packages_append(edit dst:, edit n:, v: b"Invoke(provider, \"")
+		let _=at_packages_field(s:, p: name, edit dst:, edit n:)
+		let _=at_packages_append(edit dst:, edit n:, v: b"\", context, bytes, publish)\n    }\n")
+	let _=at_packages_append(edit dst:, edit n:, v: b"\n  default: break\n  }\n  throw ModuleCallError.declaredRefusal(reason: target)\n}\n")
+	return true
+
+@export_abi
+pub fn at_packages_registry(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let count=at_packages_fields(s:, start: 0)
+	if mode>1 or count%4!=1: return AT_PACKAGES_INVALID
+	var size: u64=0
+	let _=at_packages_registry_write(s:, separate: mode==1, edit dst: dst.take_mut(0), edit n: size)
+	if size>as_u64(dst.len): return -as_i64(size)
+	var n: u64=0
+	let _=at_packages_registry_write(s:, separate: mode==1, edit dst:, edit n:)
+	return as_i64(n)

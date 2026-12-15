@@ -13,7 +13,7 @@ evidence = {"host": platform.platform(), "rust_pin":os.environ["EXACT3_PIN"], "c
 def run(args, refused=False):
     command = " ".join(str(x) for x in args).replace(laser,"laser").replace(str(Path.cwd()),".")
     result = subprocess.run(args, cwd=work, text=True, capture_output=True,
-                            env=native if args[0]==laser else None)
+                            env=native if args[0]==laser else None,timeout=120)
     log = result.stdout+result.stderr
     evidence["commands"].append([command,result.returncode])
     if (result.returncode != 0) != refused or (refused and "FAIL test_at_" not in log):
@@ -26,6 +26,9 @@ def literal(raw):
 
 def test(i,name,data,want):
     call = f"at_packages_{name}({'flags' if name=='pump' else 'kind'}: {data[0]}, edit dst: buf.as_mut_slice()"
+    if name not in ('pump','fragment'):
+        mode='' if name=='url_schemes' else f'mode: {data[0]}, '
+        call=f"at_packages_{name}({mode}s: {literal(data[1:])}, edit dst: buf.as_mut_slice()"
     n=len(want)
     body=f"""pub fn test_at_{i}() -> bool:
 	facets fuel
@@ -68,12 +71,17 @@ def main():
         extract(work)
         if mode==['bench']: return bench()
         run(['rustc','--edition=2021','-O','reference.rs'])
-        assert run(['./reference'])==Path('oracle/vectors.tsv').read_text()
+        assert Path('oracle/vectors.tsv').read_text().startswith(run(['./reference']))
+        if not mode:
+            import integration
+            evidence['oracle']=integration.collect()
+            assert (work/'vectors.tsv').read_bytes()==Path('oracle/vectors.tsv').read_bytes()
     tests=[]
     for i,line in enumerate(Path('oracle/vectors.tsv').read_text().splitlines()):
         name,data,want=line.split('\t')
         tests.append(test(i,name,bytes.fromhex(data),bytes.fromhex(want)))
     tests.append('pub fn test_at_unknown() -> bool:\n\tvar b: FixedArray[u8,16]=fixed_new()\n\treturn at_packages_fragment(kind: 5, edit dst: b.as_mut_slice())==0\n')
+    tests.append(Path('oracle/refusals.lsrk').read_text())
     replay='\n'.join(tests)
     (work/'test.lsrk').write_text(source+'\n'+replay)
     log=run([laser,'test','test.lsrk','--json'])
@@ -85,12 +93,15 @@ def main():
     a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     print(run(['node',Path('oracle/wasm.js').resolve(),'packages.wasm',str(len(tests))]))
     evidence['wasm']=dict(approved=a,residual=t-a,passed=len(tests))
-    seeds={'fragment':('nativeViewType','nativeViewTypo'),'pump':('modules and js','modules or js')}
+    seeds={'routes':('if mode>=2 and split==4','if mode>=3 and split==4'),'registry':('appModuleCommand','appModuleCommandX'),'schemes':('if p<split: p=ms_end','if false: p=ms_end'),'fragment':('nativeViewType','nativeViewTypo'),'pump':('modules and js','modules or js')}
     for name,(old,new) in seeds.items():
         assert old in source
         (work/'bad.lsrk').write_text(source.replace(old,new,1)+'\n'+replay)
         run([laser,'test','bad.lsrk'],True)
     evidence['refused']=list(seeds)
+    if not mode: evidence['integration']=integration.integrated()
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
+    if any(x['exit'] for x in evidence.get('integration',[])): raise SystemExit(1)
 
 main()

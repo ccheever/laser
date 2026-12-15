@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/src/build/native_views.rs,326,src,partial,1,hooks.lsrk,Hook bytes only
-apple/tool/src/build/native_views/calls.rs,269,src,partial,1,hooks.lsrk,Pump and constants only
+apple/tool/src/build/native_views/calls.rs,269,src,partial,1,hooks.lsrk registry.lsrk,Registry and pump with constants
 apple/tool/src/build/native_views/frameworks.rs,296,src,untouched,0,,Pending
 apple/tool/src/build/native_views/local.rs,1017,src,untouched,0,,Pending
 apple/tool/src/build/native_views/registration_tests.rs,239,test,untouched,0,,Pending
 apple/tool/src/build/native_views/reuse.rs,239,src,untouched,0,,Pending
-apple/tool/src/build/native_views/routes.rs,124,src,untouched,0,,Pending
+apple/tool/src/build/native_views/routes.rs,124,src,partial,1,routes.lsrk writer.lsrk,Admitted URL templates and sorted keys awaiting crate replay
 apple/tool/src/build/native_views/sdk.rs,229,src,untouched,0,,Pending
 apple/tool/src/build/native_views/views.rs,139,src,untouched,0,,Pending
 apple/tool/tests/native_input_links.rs,124,test,untouched,0,,Pending

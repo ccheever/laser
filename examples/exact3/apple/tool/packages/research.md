@@ -30,3 +30,17 @@ to a compiler process. Integrated timing remains open.
 [inferred] Full preflight works well for fixed fragments. Keep the
 explicit cursor for the next variable-sized writer. No panel permitted
 by this lane. Astra 6.3, Fable and Neon seats remain open.
+
+## Registration and routes
+
+[observed] The 91 Rust cases include the overlapping appauth and sample
+routes, eight pump states, separate and inline registries and seeded
+key sets. The provisional Rust driver used the unchanged bodies in
+isolation. Three native arms and Wasm also passed two refusal checks.
+The callback cursor advances monotonically because the caller supplies
+the ordered map and set. The route writer accepts the protocol_routes
+domain, where control characters are excluded. Byte frames borrow UTF-8
+validated by base 006 and modules/schema. The scalar cursor preflight
+uses no output storage. Both passes traverse the same ordered inputs.
+No speed claim for these writers. An initial fault reversing the scheme
+cursor guard hung in native test. See lane BLOCKERS.md.

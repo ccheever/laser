@@ -1,1 +1,7 @@
+vendor/base/006/text.lsrk
+vendor/modules/schema/wire.lsrk
+vendor/modules/schema/codegen.lsrk
 hooks.lsrk
+writer.lsrk
+routes.lsrk
+registry.lsrk
