@@ -26,3 +26,21 @@ price128 rust_ns k_ns checksum
 7 6089340 4571829 26046800000
 VmHWM:	    2232 kB
 ```
+
+## Queue
+
+The Rust recorder imports the test file with the queue type redirected to
+a recorder delegating to the unmodified crate. It records all calls,
+including debt arguments, packet sizes, request digests, reply values and
+step tickets. Consecutive zero-filled requests use a count and an implied
+zero suffix. The integrated adapter passes the original full byte vectors.
+The six seeded streams also exercise nonzero bytes, refusals and settle.
+Rust retains the opaque generic reply value at K's request. Neither a
+Rust deque nor the original scheduler is used by the adapter.
+
+The 19 traces cover 633 steps and 1,423 calls. The initial private budget
+test exposed a Pilot/native difference on inline pushes. A 4 KiB input
+forces exhaustion on both, testing rollback before further publication.
+A rejected partial push can leave reusable space in the arena. The owner
+releases high-water storage at destruction. No claim about native Wasm
+owner availability, OOM parity or Rust allocator behavior follows.
