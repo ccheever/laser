@@ -79,6 +79,25 @@ spans. Timings go to stock-spans.log and spans.log in the run directory.
 The adapter is still slower than stock. The machine and workload differ
 from those of the Linux audits.
 
+### Broader recheck
+
+The [36 file sweeps](oracle/sweep.tsv) cover 1,439 sampled changes.
+[Replaying the 22 survivors](oracle/recheck.tsv) against the extended
+suite caught missing mutation and timer targets, a spurious call frame,
+an empty witness link, a duplicated modifier, an invalid F-key digit and
+two absent-row reads. The remaining 14 have individual explanations in
+[mutation-survivors.tsv](mutation-survivors.tsv). The earlier ledgers
+are retained for the first review. See [research.md](research.md) for
+the batching method and [timeout replays](oracle/timeouts.tsv).
+
+The extended suite contains 1,586 vectors and 130 private tests. Both
+native64 and Wasm32 certified 3,232 of 4,461 sites, with 1,229 residual.
+The check enforces those bounds. The three partial Rust rows and the
+document and workspace width limits remain as described in README.md.
+In particular, the lib.rs advice for inferred record fields can still
+show the generic type placeholder. No large-address-space parity or
+new independent verdict is claimed.
+
 ## Round 1 history
 
 The audit of 95645d51d refuted the original completeness claim. I removed
@@ -154,7 +173,7 @@ and requires a failure of the named three-arm test.
   include 110 public or private pass vectors, 17 capacity checks and
   202 private K tests. Thirteen have equivalence arguments.
 - [Remaining equivalent edits](mutation-survivors.tsv) gives a reason
-  for each of the 18 distinct edits across both sets. These arguments
+  for each of the 18 distinct edits across those sets, plus one from the new sweep. These arguments
   concern documents in the caller's wire contract. They are reviewable
   reasoning, not machine proofs. The counts for the two sets overlap.
 

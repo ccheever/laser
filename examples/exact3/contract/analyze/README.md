@@ -54,10 +54,10 @@ dependency closure, runs the original tests and requires the stock Rust
 harvest to match the committed stream byte for byte. Each vector records
 an operation, hex input and hex result.
 
-The 1,534 comparisons cover 24 operations and all 30 diagnostic IDs.
+The 1,586 comparisons cover 24 operations and all 30 diagnostic IDs.
 Wasm compares the full stream and probes capacity, malformed rows and
 single-byte UTF-8 boundaries. Optimized native, ASan/UBSan and Pilot
-replay the vectors and 125 private state, ABI and failure tests.
+replay the vectors and 130 private state, ABI and failure tests.
 Forty-seven injected source changes must change the returned bytes.
 A separate three-arm test requires the list and literal-set mutation
 to fail in the merge routine. The control must pass in each case.
@@ -109,7 +109,7 @@ Full handler argument inference is still missing. The partial rows
 are lib.rs, rereads.rs and suggestions.rs.
 
 The local implementation has 4,869 lines across 36 K modules, plus a
-two-line generated Unicode table. The oracle has 2,696 lines of Rust,
-Python, JS and K in its top directory and 1,332 lines in the adapter
+two-line generated Unicode table. The oracle has 3,166 lines of Rust,
+Python, JS and K in its top directory and 1,342 lines in the adapter
 directory. These counts exclude manifests, lockfiles, vectors, logs,
 generated bindings and copied reference modules.
