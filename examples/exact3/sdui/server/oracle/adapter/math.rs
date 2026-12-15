@@ -7,6 +7,18 @@ pub fn compile_tex_to_wire(tex: &str) -> Result<Vec<u8>, String> {
     let mut dst = vec![0; 16384];
     let v = ffi::ss_compile_tex_to_wire(tex.as_bytes(), &mut dst).unwrap();
     if v as u32 != 0 {
+        let mut message = vec![0; tex.len() + 128];
+        let n = ss_bindings::routes::ffi::ss_tex_message(
+            v as u32,
+            (v >> 32) as u32,
+            tex.as_bytes(),
+            &mut message,
+        )
+        .unwrap();
+        if n != 0 && n != u32::MAX {
+            message.truncate(n as usize);
+            return Err(String::from_utf8(message).unwrap());
+        }
         return Err(format!("TeX error {} at token {}", v as u32, v >> 32));
     }
     dst.truncate((v >> 32) as usize);

@@ -11,7 +11,7 @@ def mutations(src,table):
     chunks=[]
     for i,(module,old,new,case) in enumerate(table):
         raw=Path(module+".lsrk").read_text()
-        if module=="request": raw=re.sub(r"\bbase_", "ss_http_base_", raw)
+        if module in ("request","parser_messages"): raw=re.sub(r"\bbase_", "ss_http_base_", raw)
         assert old in raw
         mutated=functions(raw.replace(old,new,1))
         diff=[n for n in mutated if mutated[n]!=defs[n]]

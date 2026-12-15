@@ -4,10 +4,10 @@ sdui/server/src/contract_screen.rs,508,src,partial,2,contract_screen.lsrk lower.
 sdui/server/src/demo.rs,632,src,partial,2,demo.lsrk demo_screen.lsrk demo_payload.lsrk demo_widgets.lsrk,Manifest and pages and payloads and widget documents and artifact. Rust materializes values and composes session resources
 sdui/server/src/diagnostics.rs,815,src,partial,2,diagnostics.lsrk hints.lsrk preview.lsrk messages.lsrk,Fields and spelling and preview and rendering and wire mapping. Some error details and recovery suggestions missing
 sdui/server/src/diagram.rs,469,src,complete,2,diagram.lsrk types.lsrk,Layouts and DGL1. All 2080 legal state angles checked against libm
-sdui/server/src/expr_parser.rs,547,src,partial,2,expr_parser.lsrk types.lsrk,Formula and interpolation tapes. Error strings incomplete
+sdui/server/src/expr_parser.rs,547,src,partial,2,expr_parser.lsrk parser_messages.lsrk types.lsrk,Formula and interpolation tapes. Error strings incomplete
 sdui/server/src/jsonl.rs,1417,src,partial,2,jsonl.lsrk widget.lsrk node.lsrk stream.lsrk patch.lsrk hints.lsrk,Streaming decisions and graph and frames and rollback. Diagnostic details incomplete
 sdui/server/src/lib.rs,39,src,partial,2,lib.lsrk,Joined module surface and whole document API. Reexports share remaining module gaps
-sdui/server/src/math.rs,471,src,partial,2,math.lsrk types.lsrk,TeX parser and encoding and rules. Error details and arbitrary matrices not covered
+sdui/server/src/math.rs,471,src,partial,2,math.lsrk parser_messages.lsrk types.lsrk,TeX parser and encoding and rules. Error details and arbitrary matrices not covered
 sdui/server/src/push.rs,460,src,partial,2,push.lsrk hub.lsrk,Channels and delivery and replay and checkpoint. Host retains endpoints and entropy and locking and session orchestration
 sdui/server/src/sdk.rs,641,src,partial,2,sdk.lsrk template.lsrk manifest.lsrk capabilities.lsrk builder.lsrk,URL and Plan manifest and digest and TS and init and delta. Builder uses public Rust backing vectors
 sdui/server/src/template.rs,1095,src,partial,2,template.lsrk lower.lsrk manifest.lsrk scope.lsrk,K owns scope publication and tree lowering and slots and session streams. Rust calls closures and deserializes and maps errors

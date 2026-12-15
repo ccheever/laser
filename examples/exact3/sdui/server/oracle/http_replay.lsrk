@@ -172,3 +172,14 @@ fn ss_check_inject(html,sri,expected: Slice[u8]) -> bool:
 	var b: FixedArray[u8,512]=fixed_new()
 	let n=ss_inject_demo_assets(html:,sri:,edit b: b.as_mut_slice())
 	return n==expected.len and ss_http_eq(a: expected,b: b.as_slice().take(n))
+
+fn ss_check_parser(tex: bool,code,token: u32,s,expected: Slice[u8]) -> bool:
+	var b: FixedArray[u8,512]=fixed_new()
+	// A second adjacent command must remain reachable by its token index.
+	if ss_bad_command(s: b"\\x\\y",token: 2,edit b: b.as_mut_slice())==0: return false
+	var n: u32=0
+	if tex:
+		n=ss_tex_message(code:,token:,s:,edit b: b.as_mut_slice())
+	else:
+		n=ss_formula_message(code:,word: s,edit b: b.as_mut_slice())
+	return n==expected.len and ss_http_eq(a: expected,b: b.as_slice().take(n))

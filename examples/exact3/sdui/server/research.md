@@ -399,11 +399,71 @@ sample cannot establish complete branch coverage or exhaustive parity.
 
 ## Timing baseline
 
-Nine release pairs on the busy shared Linux host at the channel
-checkpoint used 140,000 URL validations per sample. K took 64.00 to
-118.83 ms, Rust 31.58 to 93.94 ms and the repeated Rust control 38.05
-to 67.64 ms. Process peak RSS was 2800 KiB for K and 2624 KiB for
-Rust. The URL corpus exercises only the admission routine. RSS and
+Nine release pairs on the shared Linux host used 140,000 URL
+validations per sample. K took 24.57 to 59.05 ms with median 34.75,
+Rust 17.39 to 48.32 ms with median 26.55, and the repeated Rust
+control 17.37 to 44.09 ms with median 24.24. Process peak RSS was
+2652 KiB for K and 2796 KiB for Rust. The URL corpus exercises only the admission routine. RSS and
 timings include runtime and host costs. See oracle/bench.csv and
 oracle/memory.json. No inference about performance of the entire
 server follows.
+
+## Remaining boundaries
+
+The error renderer compares 18 TeX refusals and four expression
+refusals to the Rust strings, including a command after a numeric
+token and an unknown identifier. These comparisons exercise the
+translation from an internal refusal status and position. The parser
+comparisons in the primary suite check how statuses arise. Those two
+checks do not prove end-to-end string identity for arbitrary input.
+Unsupported TeX environments, detailed formula syntax errors and
+some graph and Plan failures can still lose the original context.
+Large inputs that require more space than the adapter reserves can
+also fail differently. See the directory and heap limits in the
+source. No general bounded-memory theorem is claimed.
+
+The missing dependent is structural. At the Exact3 pin, the only
+Cargo.toml that mentions exact-sdui-server is its own manifest. The
+example and the crate's integration tests do not supply a downstream
+crate. Even with a dependent, the remaining Rust data access, error
+mapping and host control mean the adapter is partial.
+
+## Final verification
+
+The joined server produced 535 Rust comparisons plus seven dependency
+tests. The support library produced 132 comparisons. All 674 passed
+on each of native O3, native ASan/UBSan and Pilot. Node ran the 667
+Rust comparisons on Wasm. The two libraries refused 152 and 64
+targeted mutations respectively. On each target Lean approved 4,459
+sites in the server with 3,348 residual, and 363 in the support unit
+with 167 residual. The arithmetic baseline compares 4,160 individual
+trigonometric results inside 64 of the main test cases.
+
+The independent kmutate run sampled 31 implementation files, excluding
+only the shared declarations. It refused 30. A changed command-word
+terminator passed until a private cursor check required the second of
+two adjacent commands to be reachable. The one equivalent survivor is
+documented. A rerun of the support unit after this private test matched
+its recorded sources, vectors, counts and mutation outcomes.
+
+The earlier nine-node threshold gap produced 8 passes and 19 failures
+in a mutation batch expected to contain 7 passing dependency tests and
+20 rejected mutants. The changed HTTP insertion offset initially left
+one pass and 53 failures. All tests were retained. The final runs
+rejected both faults. An independent reharvest matched the updated
+committed vector file byte for byte.
+
+All 40 original server tests passed in the scratch integration, with
+2,931 calls to 47 distinct generated binding functions from 28 named
+tests in that run. Counts may vary with scheduling. In five test files
+all 22 cases reached K. The other five files contain six observed
+callers and twelve cases without observed calls. The latter include
+wire and chart tests, source and bridge checks, contract compilation
+and a conditional browser path. Calling K in one part of a test is
+weak evidence for the rest of that case. The Rust test rows are
+conservative, and the test files themselves are unchanged.
+
+The checkout covers 22 Rust files and 13,905 lines. There are 17
+rung 2 rows, comprising one complete implementation, eleven partial
+implementations and five replayed test files. Five test files remain
+at rung 0. No row is assigned rung 1, 3 or 4.

@@ -19,11 +19,13 @@ include!("messages.rs");
 include!("scope.rs");
 include!("hub.rs");
 include!("request.rs");
+include!("parser_messages.rs");
 fn main() {
     messages();
     scope::cases();
     hub_cases();
     requests();
+    parser_messages();
     for (i, (section, accept, epoch, id, seq)) in [
         (
             "finance",

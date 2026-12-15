@@ -6,7 +6,7 @@ def support():
     # Link the same base text module into a second static library under
     # local names. Avoid exporting a second set of base ABI symbols.
     text=Path("vendor/base/text.lsrk").read_text().replace("@export_abi\n","")
-    request=Path("request.lsrk").read_text()
+    request=Path("request.lsrk").read_text()+"\n"+Path("parser_messages.lsrk").read_text()
     shared=re.sub(r"\bbase_", "ss_http_base_", text+"\n"+request)
     return "\n".join(Path(m+".lsrk").read_text() for m in ("transport","messages","scope","hub"))+"\n"+shared
 

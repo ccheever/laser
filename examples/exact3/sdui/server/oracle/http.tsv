@@ -52,3 +52,13 @@ request	b"HTTP/1.1 	b"HTTP/1.0 	reply_0
 request	i%2==0	i%2!=0	reply_2
 request	if at<0: return ss_msg_put	if at<=0: return ss_msg_put	inject_3
 request	/demo.css	/test.css	inject_2
+parser_messages	n==token	n!=token	texmsg_7
+parser_messages	code==1:	code==0:	texmsg_0
+parser_messages	TeX token budget	TeX byte budget	texmsg_1
+parser_messages	depth 12	depth 11	texmsg_2
+parser_messages	code==13	code==14	texmsg_12
+parser_messages	unexpected trailing TeX token: RBrace	unexpected trailing TeX token: LBrace	texmsg_15
+parser_messages	unterminated string	unterminated number	exprmsg_0
+parser_messages	max depth 16	max depth 15	exprmsg_1
+parser_messages	unknown identifier	unknown symbol	exprmsg_2
+parser_messages	in template	in widget	exprmsg_3

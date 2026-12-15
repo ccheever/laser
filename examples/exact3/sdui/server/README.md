@@ -90,7 +90,7 @@ Parser owns tokens, depth and expression nodes. Context lends symbol tables.
 
 | Rust | Current counterpart or remaining owner |
 |---|---|
-| `ParseError` | Status and byte offset, partial message |
+| `ParseError` | Status and optional identifier span, partial message |
 | `ParseCtx` | Borrowed names, offsets and context words |
 | `parse_formula` | `ss_parse_formula` |
 | `parse_interp` | ss_parse_formula with interp enabled |
@@ -220,7 +220,7 @@ Template owns tree and styles. Compiled screen retains initial values. Session c
 
 The implementation builds as two K units. The main library joins the
 modules listed in `order`. The second unit joins the request parser,
-transport, diagnostic formatting, scoped template storage and channel
+transport, diagnostic and parser messages, scoped template storage and channel
 directory. Its copy of base text uses a local symbol prefix to avoid
 duplicate exports. Both build without reading the Rust tree. The Rust
 oracle reads pinned inputs and builds the test programs separately.
@@ -279,9 +279,9 @@ workspace. No rung 3 or independent review is claimed.
 
 ## Size
 
-The top-level K implementation has 4,860 lines. Vendored K contributes
+The top-level K implementation has 4,924 lines. Vendored K contributes
 27,698 separate lines, including unused modules. Excluded scaffolding
-comprises 2,167 lines of Rust oracle and timing code, 695 K replay lines,
+comprises 2,240 lines of Rust oracle and timing code, 706 K replay lines,
 391 Python runner lines, 11 JavaScript lines and 21 shell lines. The
-adapter adds 2,343 Rust lines and 213 Python lines. These counts exclude
+adapter adds 2,362 Rust lines and 213 Python lines. These counts exclude
 generated bindings, captured data, and the scratch copy of the reference.
