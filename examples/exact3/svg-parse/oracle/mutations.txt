@@ -34,7 +34,7 @@ identity|return m.a==SVG_ONE|return m.a!=SVG_ONE
 affine|m.a*x+m.c*y+m.e|m.a*x+m.c*y-m.e
 style|return svg_lookup(table: SVG_STYLES,id:)|return SVG_BAD
 element|id!=SVG_NODE_Svg and|id==SVG_NODE_Svg and
-skew|svg_tan(f32_to_f64(t.x)*SVG_RADIANS)|svg_tan(f32_to_f64(t.y)*SVG_RADIANS)
+skew|base_m_tan(f32_to_f64(t.x)*SVG_RADIANS)|base_m_tan(f32_to_f64(t.y)*SVG_RADIANS)
 finite|return m.ok and svg_valid(m.a)|return not m.ok and svg_valid(m.a)
 authored|cmds[at]=v|cmds[at]=cmd
 extrema|if disc<0.0: return none|if disc>=0.0: return none
@@ -45,13 +45,30 @@ nbsp|s[i+1]==133 or s[i+1]==160|s[i+1]==133
 single_quote|return c==34 or c==39|return c==34
 four_pieces|if size>3.0: count=4|if size>3.5: count=4
 curve_depth|if depth>=16 or|if depth>=15 or
-first_nan| or b.left!=b.left: b.left=x|: b.left=x
-bounds_zero|x<=b.left|x<b.left
-meet_zero|not slice and x>=y|not slice and x>y
-slice_zero|slice and x<=y|slice and x<y
+first_nan|b<a or a!=a: return b|b<a: return b
+bounds_zero|b.left=color_smaller(a: b.left,b: x)|if x<b.left: b.left=x
+meet_zero|else if x==y:|else if x==y and slice:
+slice_zero|else if x==y:|else if x==y and not slice:
 list_limit|n>=SVG_MAX|n>SVG_MAX
 relative_v|else if v==86: a[0]=a[0]+y|else if v==86: a[0]=a[0]+x
 after_close|if cmd==90 or cmd==122: break|if cmd==90 or cmd==122: cmd=76
 initial_move|if result.segments==0 and v!=77: break|if false: break
 rad_factor|scale=57.2957763671875|scale=57.29578
 fifth_number|if rest.lo!=s.len: return svg_no_box()|if false: return svg_no_box()
+upper_exp|(s[p]==69 or s[p]==101)|(s[p]==101)
+vertical_tab|svg_space(c) or c==11|svg_space(c)
+reset_control|c.ctrl=0|c.ctrl=last
+sum_order|m.a*x+m.c*y+m.e|m.a*x+(m.c*y+m.e)
+curve_family|(v==83 and last==67) or (v==84 and last==81)|last!=0
+nel|s[i+1]==133 or s[i+1]==160|s[i+1]==160
+scale_nan| or x!=x: x=y|: x=y
+angle_clamp|if ratio>1.0: ratio=1.0|if false: ratio=1.0
+zero_radius|if rx==0.0 or ry==0.0:|if false:
+half_ellipse|if lambda>1.0:|if lambda>=1.0:
+far_threshold|far=color_larger(a: rx,b: ry)>|far=color_larger(a: rx,b: ry)>=
+sweep_zero|and delta<0.0: delta=|and delta<=0.0: delta=
+flag|if s[lo]!=48 and s[lo]!=49:|if false:
+path_utf8|if not num_utf8(s): return result|if false: return result
+open_end|return open>=hi|return open>hi
+scale_profile|if right: return y|if false: return y
+slice_word|second.hi-second.lo==5 and|second.hi-second.lo==5 or

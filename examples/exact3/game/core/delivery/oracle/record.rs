@@ -2,8 +2,12 @@
 use exact_game_core::*;
 #[path = "cues.rs"]
 mod cues;
+include!("caps.rs");
+#[path = "lz.rs"]
+mod lz;
 
 fn main() {
+    blocks();
     values();
     traces();
     println!("pub fn test_gc_delivery_names() -> bool:");
@@ -172,7 +176,10 @@ fn bytes(b: &[u8]) -> String {
 fn values() {
     fn check<T: Data>(i: usize, payload: &[u8], bits: u64) {
         let mut shape = data::Writer::new();
-        T::shape().encode(&mut shape);
+        let schema = T::shape();
+        let mut caps = Vec::new();
+        capacities(&schema, &mut caps);
+        schema.encode(&mut shape);
         let message = Message {
             tick: Tick(1),
             topic: "".into(),
@@ -202,13 +209,14 @@ fn values() {
                     _ => panic!("{what}"),
                 },
             ),
+            Err(data::DecodeError::TooLong { capacity, len }) => (6, capacity, len),
             Err(e) => panic!("{e}"),
         };
         let status = code(message.value::<T>());
         assert_eq!(code(cue.value::<T>()), status);
         let (c, at, why) = status;
         println!("pub fn test_gc_delivery_value_{i}() -> bool:");
-        println!("\treturn gc_delivery_value_check(shape: b\"{}\", payload: b\"{}\", code: {c}, at: {at}, why: {why}, bits: {bits})",bytes(shape.as_bytes()),bytes(payload));
+        println!("\treturn gc_delivery_value_check(shape: b\"{}\", payload: b\"{}\", caps: b\"{}\", code: {c}, at: {at}, why: {why}, bits: {bits})",bytes(shape.as_bytes()),bytes(payload),bytes(&caps));
     }
     check::<bool>(0, &[1], 1);
     check::<bool>(1, &[3], 0);
@@ -236,6 +244,17 @@ fn values() {
     check::<f64>(15, &0x7ff0000000000011u64.to_le_bytes(), 0x7ff0000000000011);
     check::<Vec<u8>>(16, &[255, 255, 255, 255], 0);
     check::<[bool; 0]>(17, &[1], 0);
+    check::<data::Seq<bool, 1>>(18, &[2, 0, 0, 0], 0);
+    check::<data::Seq<bool, 2>>(19, &[2, 0, 0, 0, 1], 0);
+    check::<data::Seq<bool, 2>>(20, &[2, 0, 0, 0, 1, 0], 0);
+    check::<data::Seq<(), 2>>(21, &[2, 0, 0, 0], 0);
+    check::<data::Str<1>>(22, &[2, 0, 0, 0, 65, 66], 0);
+    check::<data::Str<1>>(23, &[2, 0, 0, 0, 255, 66], 0);
+    check::<data::Str<2>>(24, &[2, 0, 0, 0, 65, 66], 0);
+    check::<Vec<data::Str<0>>>(25, &[1, 0, 0, 0, 1, 0, 0, 0, 65], 0);
+    check::<Option<data::Seq<bool, 1>>>(26, &[1, 1, 0, 0, 0, 2], 0);
+    check::<[data::Str<1>; 2]>(27, &[0, 0, 0, 0, 2, 0, 0, 0, 65, 66], 0);
+    check::<Option<Vec<u32>>>(28, &[0], 0);
 
     let mut t = Trace::default();
     t.msg(1, "one", &[3]);
@@ -258,4 +277,65 @@ fn values() {
     t.cue(1, 9, None, &[4], 1);
     println!("pub fn test_gc_delivery_restore() -> bool:");
     println!("\treturn gc_delivery_restore_test(msg: b\"{}\", cue: b\"{}\", prior: {}, digest: {}, n: {})", bytes(&m), bytes(&c), prior, t.state.digest, t.state.cues[2].key.n);
+}
+
+// Exercise both sides of the LZ offset cutoff without committing a
+// 64 KiB string literal. K reconstructs the sparse input, Rust supplies
+// the entire expected compressed stream.
+fn blocks() {
+    use std::fmt::Write;
+    let mut text = String::new();
+    for distance in [65534, 65535, 65536] {
+        let mut input = vec![0; distance + 50];
+        input[..4].copy_from_slice(b"abcd");
+        input[distance..distance + 4].copy_from_slice(b"abcd");
+        let packed = lz::compress(&input).unwrap();
+        assert_eq!(lz::decompress(&packed).unwrap(), input);
+        writeln!(text, "pub fn test_gc_delivery_distance_{distance}() -> bool:").unwrap();
+        writeln!(text, "\treturn gc_delivery_distance(distance: {distance}, expected: b\"{}\")", bytes(&packed)).unwrap();
+    }
+
+    let mut cases = Vec::new();
+    let mut add = |data: Vec<u8>| {
+        let packed = lz::compress(&data);
+        let status = u32::from(packed.is_none());
+        let packed = packed.unwrap_or_default();
+        for (op, src, want) in [(b'c', &data, &packed), (b'd', &packed, &data)] {
+            if op == b'd' && packed.is_empty() {
+                continue;
+            }
+            cases.push(op);
+            for value in [src.len() as u32, status, 0, want.len() as u32] {
+                cases.extend(value.to_le_bytes());
+            }
+            cases.extend(src);
+            cases.extend(want);
+        }
+    };
+    for prefix in [14, 15, 16, 68, 269, 270, 271] {
+        let input = (0..560).map(|i| ((i % prefix) * 73 + i % prefix / 256) as u8).collect();
+        add(input);
+    }
+    for tail in [12, 13, 19, 20, 24, 25] {
+        let mut input = vec![0; 512];
+        input[512-tail..].fill(1);
+        add(input);
+    }
+    let mut seed = 0x6d879020u32;
+    let mut noise = vec![0; 512];
+    for byte in &mut noise {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        *byte = seed as u8;
+    }
+    for n in [0, 75, 76, 77, 78, 79, 80] {
+        let mut input = noise.clone();
+        input[..n].fill(0);
+        add(input);
+    }
+    writeln!(text, "pub fn test_gc_delivery_extra_blocks() -> bool:").unwrap();
+    writeln!(text, "\tvar dst: FixedArray[u8, 560]=fixed_new()").unwrap();
+    writeln!(text, "\treturn gc_replay_blocks(data: b\"{}\", edit dst: dst.as_mut_slice())", bytes(&cases)).unwrap();
+    std::fs::write("edges.lsrk", text).unwrap();
 }

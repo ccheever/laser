@@ -70,7 +70,7 @@ for name in ("init","slot_delta","skeleton"):
     sdk=sdk[:a]+sdk[b:]
 (src/"sdk.rs").write_text(sdk+(base/"frame.rs").read_text())
 os.environ["RUSTUP_TOOLCHAIN"]=subprocess.check_output(["rustup","show","active-toolchain"],text=True).split()[0]
-lib=Path(os.environ["CARGO_TARGET_DIR"])/"debug/deps/libss_bindings.rlib"
+lib=abi/"libss_bindings.rlib"
 lib.parent.mkdir(parents=True,exist_ok=True)
 # Observe entries to the generated ABI in each named libtest thread.
 trace=abi/"calls"

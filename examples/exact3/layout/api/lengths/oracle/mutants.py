@@ -9,7 +9,7 @@ seeds=[
  ('precision edge','and b>55','and b>54'),
  ('zero trimming','b: as_i32(trailing)','b: 0'),
  ('basis points','exponent: -4','exponent: -3'),
- ('decimal fraction','scale=1.0/scale','scale=1.0'),
+ ('decimal fraction','base_powi(x: f64_to_bits(10.0)', 'base_powi(x: f64_to_bits(11.0)'),
  ('zero','p.coeff_lo==0 and p.coeff_hi==0','p.coeff_lo==0 and p.coeff_hi!=0'),
  ('negation','coefficient: 0-%la_percentage_coefficient(p)','coefficient: la_percentage_coefficient(p)'),
  ('sum overflow','if (y>0 and z<x) or (y<0 and z>x):','if false:'),
@@ -68,12 +68,12 @@ seeds=[
  ('invalid number','if number and la_lengths_bad_number','if not number and la_lengths_bad_number'),
  ('inherited number','props.has_line_height_number=number','props.has_line_height_number=false'),
  ('height scaling','f32_to_f64(style.properties.line_height_number)*','1.0*'),
- ('font rounding','b: 0.0), mode: LU_NEAREST','b: 0.0), mode: LU_TRUNC'),
+ ('font rounding','y: 0))), mode: LU_NEAREST','y: 0))), mode: LU_TRUNC'),
 ]
 
 seeds.extend([
     ('extreme signed difference','as_u32(lu_mag(as_i64(p.exponent-%exponent)))','as_u32(p.exponent-%exponent)'),
-    ('no_std logarithm','0x3e72f346e2bf924b','0x3e62f346e2bf924b'),
+    ('no_std power base','base_m_pow(x: 10.0', 'base_m_pow(x: 11.0'),
     ('subnormal scale','as_u32(k+1077)','as_u32(k+1076)'),
     ('root request basis','raw: a.basis','raw: 0'),
     ('root reply slot','if ready==7: replies.max_inline=v','if ready==7: replies.max_block=v'),
@@ -85,7 +85,18 @@ seeds.extend([
     ('debug projection','return shared.values\n\nfn la_lengths_equal','return la_text_properties_default()\n\nfn la_lengths_equal'),
 ])
 
+seeds.extend([
+    ('min signed zero', 'base_fmin(x: f64_to_bits(a), y: f64_to_bits(b))', 'base_fmin(x: f64_to_bits(b), y: f64_to_bits(a))'),
+    ('max signed zero', 'base_fmax(x: f64_to_bits(a), y: f64_to_bits(b))', 'base_fmax(x: f64_to_bits(b), y: f64_to_bits(a))'),
+    ('zero endpoint', 'b.low<=0.0 and b.high>=0.0', 'b.low<0.0 and b.high>=0.0'),
+    ('negative rescaling', 'or c< -922337203685477580', 'or c<= -922337203685477580'),
+    ('trim bottom', '(trimmed&4)!=0', 'false'),
+])
+
 private=[
+    ('exact output capacity', 'n>pairs.len/2: return LU_INVALID_BUFFER', 'n>=pairs.len/2: return LU_INVALID_BUFFER'),
+    ('precision counters', 'fraction>2147483647 or trailing>2147483647', 'false'),
+    ('terminal request', 'request==0 or request==9', 'request==0 and request==9'),
     ('capacity refusal','if info.nodes>limit-id: return LaCalcResult(error: LA_CALC_FULL','if info.nodes>limit-id: return LaCalcResult(error: LA_CALC_TYPE'),
     ('short output','n>pairs.len/2: return LU_INVALID_BUFFER','n>pairs.len/2: return LU_NAN_INPUT'),
     ('retry state','if info.nodes>limit-id: return','if info.nodes>limit-id: table.compare=true\n\t\t\t\tif info.nodes>limit-id: return'),

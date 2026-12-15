@@ -85,7 +85,11 @@
       "code": 0
     },
     {
-      "command": "llvm-ar rcsD libgs.a native.o",
+      "command": "ar rcs libgs.a native.o",
+      "code": 0
+    },
+    {
+      "command": "git rev-parse HEAD",
       "code": 0
     },
     {
@@ -245,14 +249,14 @@
     "passed": 122,
     "failed": 1,
     "ignored": 2,
-    "output": "cene_bundle_starts_a_world ... ok\n\nfailures:\n\n---- every_test_file_is_registered stdout ----\n\nthread 'every_test_file_is_registered' (thread) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\n 6 | export function assertBunVersion(running = process.versions.bun, packageManager = JSON.parse(readFileSync(PACKAGE, 'utf8')).packageManager, options = {}) {\n 7 |   const pinned = /^bun@(\\d+\\.\\d+\\.\\d+)$/.exec(packageManager)?.[1], parts = version => version.split('.').map(Number);\n 8 |   if (!pinned) throw Error(`packageManager ${JSON.stringify(packageManager)} is not a Bun version; fix: write bun@<major>.<minor>.<patch> in package.json`);\n 9 |   if (parts(running).reduce((order, n, i) => order || n - parts(pinned)[i], 0) >= 0) return;\n10 |   const { home = process.env.HOME, argv = process.argv.slice(1) } = options, executable = `.bun-${pinned}/bin/bun`, quote = value => `'${String(value).replaceAll(\"'\", \"'\\\\''\")}'`;\n11 |   if (!home || !existsSync(`${home}/${executable}`)) throw Error(`Bun ${running} is older than the pinned Bun ${pinned}; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again`);\n                                                                ^\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\n      at assertBunVersion ($RUST_TREE/game/web/bun-pin.mjs:11:60)\n      at $RUST_TREE/game/web/bun-pin.mjs:15:1\n\nBun v1.3.14 (macOS arm64)\n\n\n\nfailures:\n    every_test_file_is_registered\n\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 8.21s\n\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`\n"
+    "output": "cene_bundle_starts_a_world ... ok\n\nfailures:\n\n---- every_test_file_is_registered stdout ----\n\nthread 'every_test_file_is_registered' (thread) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\n 6 | export function assertBunVersion(running = process.versions.bun, packageManager = JSON.parse(readFileSync(PACKAGE, 'utf8')).packageManager, options = {}) {\n 7 |   const pinned = /^bun@(\\d+\\.\\d+\\.\\d+)$/.exec(packageManager)?.[1], parts = version => version.split('.').map(Number);\n 8 |   if (!pinned) throw Error(`packageManager ${JSON.stringify(packageManager)} is not a Bun version; fix: write bun@<major>.<minor>.<patch> in package.json`);\n 9 |   if (parts(running).reduce((order, n, i) => order || n - parts(pinned)[i], 0) >= 0) return;\n10 |   const { home = process.env.HOME, argv = process.argv.slice(1) } = options, executable = `.bun-${pinned}/bin/bun`, quote = value => `'${String(value).replaceAll(\"'\", \"'\\\\''\")}'`;\n11 |   if (!home || !existsSync(`${home}/${executable}`)) throw Error(`Bun ${running} is older than the pinned Bun ${pinned}; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again`);\n                                                                ^\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\n      at assertBunVersion ($RUST_TREE/game/web/bun-pin.mjs:11:60)\n      at $RUST_TREE/game/web/bun-pin.mjs:15:1\n\nBun v1.3.14 (macOS arm64)\n\n\n\nfailures:\n    every_test_file_is_registered\n\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 9.12s\n\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`\n"
   },
   "adapter": {
     "exact-game-scene": {
       "passed": 122,
       "failed": 1,
       "ignored": 2,
-      "output": "test every_test_file_is_registered ... FAILED\nfailures:\nthread 'every_test_file_is_registered' (thread) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 9.71s\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`"
+      "output": "test every_test_file_is_registered ... FAILED\nfailures:\nthread 'every_test_file_is_registered' (thread) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 12.69s\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`"
     },
     "exact-game-scene-text": {
       "passed": 211,

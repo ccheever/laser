@@ -1,0 +1,12 @@
+file	line	was	became	reason
+audit_table.lsrk	69	split==t.hi	false	Without a space an unknown kind fails the kind check and a known kind has no digits so the zero count fails.
+audit_typed.lsrk	99	binding>0	binding>=0	The extra case has binding and depth zero. Depth minus four wraps above every possible recorded span depth and resetting binding to zero changes nothing.
+distribution.lsrk	24	s.lo!=0	s.lo==0	Zero weight already returned and 0<w<=s. For a one-word sum this only bypasses the fast path for the same exact quotient and remainder test.
+distribution.lsrk	208	violations.hi>=LU_SIGN	violations.hi>LU_SIGN	Fewer than 2^32 rows each contribute magnitude below 2^64. The high word cannot equal 2^63.
+lib.lsrk	227	end<0	end<=0	At zero the magnitude, product and rounded quotient are zero with either sign.
+lib.lsrk	228	delta>0	delta>=0	Zero delta makes end equal raw so the second conjunct end<raw fails.
+lib.lsrk	229	end>raw	end>=raw	A strictly negative i32 delta cannot leave the i64 word unchanged even on wrap.
+seeded_float_sum.lsrk	14	gap>0	gap>=0	At either signed zero the preceding positive gap-count test already fails.
+seeded_float_sum.lsrk	20	and	or	Both predicates on the test's fixed constants are true and have no side effects. This edit affects only the assertion.
+unit_throughout.lsrk	39	p<s.len	p<=s.len	At the extra iteration the search starts at the end of the slice, returns that end and breaks without emitting a name.
+wasm_runtime.lsrk	9	128	129	After 128 doublings the addend is zero modulo 2^128. The masked bit lookup cannot cause a nonzero addition.

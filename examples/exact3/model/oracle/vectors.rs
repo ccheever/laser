@@ -138,6 +138,12 @@ fn main() {
             out += &trace_text(&model.records());
             writeln!(cases, "7 {mode} 0:{session} {text:?} {out:?}").unwrap();
             writeln!(names, "{name}").unwrap();
+            if name == "audit_durable_wrap_3_1" {
+                let mut last = String::new();
+                snapshot(&mut last, model.observe());
+                writeln!(cases, "11 {mode} 0:{session} {text:?} {last:?}").unwrap();
+                writeln!(names, "{name}_final").unwrap();
+            }
             if name.contains("durable") || name.contains("destruction") {
                 let checkpoint = model.into_durable().to_text();
                 writeln!(cases, "8 {mode} 0:{session} {text:?} {checkpoint:?}").unwrap();
@@ -145,6 +151,16 @@ fn main() {
             }
         }
     }
+    let f = Fixture::Durable;
+    let mut key = String::new();
+    snapshot(&mut key, f.model().observe());
+    key += "1 1 1 0";
+    for k in f.durable_keys() {
+        write!(key, " {k}").unwrap();
+    }
+    key.push('\n');
+    writeln!(cases, "9 0 0:100 {:?} {key:?}", "exact-schedule 2 6 0\n").unwrap();
+    writeln!(names, "durable_initial_key").unwrap();
     println!("{} stateful vectors", cases.lines().count());
     std::fs::write(format!("{dir}/turns.cases"), cases).unwrap();
     std::fs::write(format!("{dir}/names.txt"), names).unwrap();

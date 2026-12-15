@@ -13,7 +13,7 @@ from workspace import FLEX, HERE, LASER, OUT, RUST, harvest, run, rust_flags, su
 from review import axes_blocks, line_blocks, weight_blocks, mutate_axes, mutate_rounds, test, wasm
 from adapter.integrate import integrated
 import geo_gate
-from link import link
+from link import coverage, link
 
 SOURCES = ["vendor/base/libm/integral.lsrk", "shared.lsrk", "core/alignment.lsrk", "core/distribution.lsrk"]
 PIN = "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
@@ -25,8 +25,7 @@ def sha(data):
 
 def scope():
     files = {str(p.relative_to(RUST)) for p in FLEX.rglob("*.rs")}
-    with open("coverage.csv") as f:
-        rows = list(csv.DictReader(f))
+    rows = coverage()
     assert len(rows) == len(files) == 22 and {r["rust_path"] for r in rows} == files
     digest = hashlib.sha256()
     for row in rows:
@@ -185,8 +184,7 @@ if __name__ == "__main__":
         verify()
         geo_gate.library()
         sys.exit(0)
-    pin = Path(os.environ.get("KPORT", ".")) / "compiler-pin"
-    compiler = pin.read_text().strip() if pin.exists() else os.environ["LASER_PIN"]
+    compiler = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
     e = dict(rust_pin=PIN, compiler_pin=compiler, compiler_sha256=sha(Path(LASER).read_bytes()),
              host=platform.platform(), rustc=run("rustc", "--version", cwd=RUST).stdout.strip(), ok=False)
     try:

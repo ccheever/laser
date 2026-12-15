@@ -1,6 +1,16 @@
 ## For the lead
 
-No shared changes requested. Job and transaction storage remain with their
+Remove the five `layout/api/src/incremental/` rows for `children.rs`,
+`observe.rs`, `state.rs`, `state/compare.rs` and `unfinished.rs` from
+the lead's coverage.csv. They are present here at their wc -l counts.
+R6 requires one row per file across all groups. The lead's assignments()
+currently expects the complete path set in the root ledger. Read that
+set from GROUPS.tsv and check it against the union of the root and group
+ledgers. In coverage_summary(), insert each owned group row directly
+and reject duplicates. Comparing with strength(rows[name]) assumes
+a placeholder exists and would raise KeyError after the removal.
+
+No shared type changes requested. Job and transaction storage remain with their
 respective owners. Keep the production files in SOURCES order.
 
 ## Job and transaction integration
@@ -79,3 +89,25 @@ la_obs_comparison_message takes that status plus the solver, recorded
 answer and actual Debug bytes. Pass only the actual (refusal) bytes
 for status 3. The return is the required capacity. Zero rejects an
 unrecognized status. As with state_text, read UTF-8 only on a full write.
+
+## Checked boundaries
+
+The native wire uses la_obs_index before changing a table. Mode 0
+admits a u32 count, mode 1 reserves the final value and mode 2 maps
+the host's maximum endpoint to LA_OBS_NONE. A successful result has
+bit 32 set. Refuse zero before editing a draft. la_obs_child_range
+requires both endpoints to be finite. A successful range packs the
+inclusive start above the exclusive end. An absent child or overflow
+returns zero.
+
+Use la_obs_frame_refusal before taking a frame or downcasting its saved
+payload. Codes 1, 2 and 3 mean no entering frame, no waiting frame and
+the wrong saved type. Enter and wait errors take priority in that order.
+A short retirement cursor returns LA_OBS_NONE. A short placement cursor
+returns 2 in the high word. A short entry pair returns 4. Discard the
+unpublished draft on refusal.
+
+The state renderer checks spans, question ranges, count widths and
+scratch capacities before writing. Each supplied UTF-8 span must fit
+within the byte loan. A return of zero signals refusal. A positive length
+larger than the output capacity requests a retry.

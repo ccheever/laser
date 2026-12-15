@@ -1,3 +1,4 @@
+@export_abi
 pub fn test_cp_bytecode_limited() -> bool:
 	var a: FixedArray[u64, 8]=fixed_new()
 	let code=b"\x01\x01\x28"
@@ -12,3 +13,36 @@ pub fn test_cp_bytecode_limited() -> bool:
 	var tiny: FixedArray[u64, 1]=fixed_new()
 	if cp_literal(code:, edit dst: tiny.as_mut_slice())!=3: return false
 	return cp_scan_walk(code:, start: 0, edit dst: tiny.as_mut_slice())==2
+
+@export_abi
+pub fn test_cp_bytecode_replies() -> bool:
+	if cp_command_replies(b"\x00\x01\x00")!=1: return false
+	if cp_command_replies(b"\x00\x00")!=0: return false
+	return cp_command_replies(b"\x01\x02")==2
+
+@export_abi
+pub fn test_cp_bytecode_loans() -> bool:
+	facets fuel
+	var p: FixedArray[u32, 64]=fixed_new()
+	var store: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u64, 64]=fixed_new()
+	var small: FixedArray[u64, 2]=fixed_new()
+	for i in 0..<28:
+		p[i]=64
+	if cp_bytecode(p: p.as_slice(), text: b"", pool: b"", op: 0, flags: 0, arg: 0, edit w: store.as_mut_slice(), edit dst: small.as_mut_slice())!=3: return false
+	if cp_bytecode(p: p.as_slice(), text: b"", pool: b"", op: 29, flags: 0, arg: 0, edit w: store.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if cp_bytecode(p: p.as_slice(), text: b"\xff", pool: b"", op: 0, flags: 0, arg: 0, edit w: store.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	p[42]=1
+	if cp_bytecode(p: p.as_slice(), text: b"", pool: b"", op: 11, flags: 0, arg: 0, edit w: store.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if cp_bytecode(p: p.as_slice(), text: b"", pool: b"", op: 21, flags: 0, arg: 0, edit w: store.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	p[42]=0
+	p[53]=1
+	if cp_bytecode(p: p.as_slice(), text: b"", pool: b"", op: 16, flags: 0, arg: 0, edit w: store.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	p[2]=63
+	return cp_bytecode(p: p.as_slice(), text: b"", pool: b"", op: 0, flags: 0, arg: 0, edit w: store.as_mut_slice(), edit dst: dst.as_mut_slice())==2
+
+@export_abi
+pub fn test_cp_bytecode_room() -> bool:
+	var p: FixedArray[u32, 8]=fixed_new()
+	if not cp_bytecode_room(p: p.as_slice(), size: 5, capacity: 15): return false
+	return not cp_bytecode_room(p: p.as_slice(), size: 5, capacity: 14)

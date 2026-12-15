@@ -1,7 +1,7 @@
 {
   "crate": "game/math",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": {
     "system": "Darwin",
     "macos": "27.0.1",
@@ -9,7 +9,7 @@
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
   },
   "entry": "bash check.sh",
-  "math_source_sha256": "d7cf7482fa86491301905b7f28fcfa3790f9899841dad0c97aa743638f2d4cda",
+  "math_source_sha256": "992b4a8c4f949bdf33d9a27939e150a36cbf15819bd2a2ed972b4e8826dfdc2e",
   "rungs": {
     "1": {
       "commands": [
@@ -62,6 +62,7 @@
         "source oracle/prepare.sh (cargo build --offline --locked --release -p exact-game-math, ./vectors, ./cases, ./audit)",
         "python3 oracle/replay.py ($LASER test each shard --target=native64 --json)",
         "$LASER test legacy.lsrk --target=native64 --json",
+        "$LASER test guards.lsrk --target=native64 --json",
         "python3 oracle/mutate.py (build each edit --target=wasm32 --lean --release, node oracle/replay-wasm.mjs, three-arm fixtures for invalidated certificates)",
         "./diff",
         "node oracle/wasm.mjs",
@@ -74,9 +75,10 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "replay_including_fixture_checks": 6349,
-      "preexisting_suite_with_refusal_checks": 128,
-      "shared_fixture_checks": 18,
+      "replay_including_fixture_checks": 6350,
+      "preexisting_suite_with_refusal_checks": 129,
+      "additional_boundary_checks": 16,
+      "shared_fixture_checks": 19,
       "three_arm_vectors": {
         "sqrt": 1000018,
         "normalization": 1001314,
@@ -84,7 +86,7 @@
         "pairs": 54,
         "small_words": 88,
         "shader_bytes": 1405,
-        "audit_words": 70,
+        "audit_words": 82,
         "packets": 103512,
         "words_per_packet": 168,
         "additional_scalar_rows": 1000000,
@@ -114,11 +116,11 @@
         "nan atan2 Rust 7fc00001 K 7fc00000"
       ],
       "control": {
-        "passed": 22,
+        "passed": 23,
         "overflow": 4,
         "streams": 5
       },
-      "mutations_rejected": 97,
+      "mutations_rejected": 101,
       "first_failure": {
         "M1": {
           "failed": "test_gm_fixture_small",
@@ -445,16 +447,32 @@
           "status": 0
         },
         "gm_length": {
-          "failed": "test_gm_span_refusal",
+          "failed": "test_gm_joined_room",
           "status": 0
         },
         "gm_joined": {
-          "failed": "test_gm_span_refusal",
+          "failed": "test_gm_joined_room",
           "status": 0
         },
         "gm_shader_fns": {
           "failed": "test_gm_shader_generation",
           "status": 0
+        },
+        "N1": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "N1-max": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "N3": {
+          "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "N6": {
+          "failed": "test_gm_joined_room",
+          "status": 1
         },
         "gm_shape": {
           "failed": "test_gm_fixture_audit",

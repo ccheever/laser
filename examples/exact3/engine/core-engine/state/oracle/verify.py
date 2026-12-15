@@ -6,13 +6,8 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def identity(rust,laser,run):
-    pin=Path(os.environ.get('KPORT','.'))/'compiler-pin'
-    if pin.exists():
-        compiler=pin.read_text().strip()
-    elif 'COMPILER_PIN' in os.environ:
-        compiler=os.environ['COMPILER_PIN']
-    else:
-        compiler=run('git','rev-parse','HEAD',cwd=Path(laser).resolve().parents[2]).strip()
+    compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN']
+    assert compiler==os.environ.get('LASER_PIN',compiler)
     rustc=run('rustc','--version').strip()
     assert rustc.startswith('rustc 1.100.1 '),rustc
     ref=os.getenv('EXACT3_PIN') or run('git','rev-parse','HEAD',cwd=rust).strip()

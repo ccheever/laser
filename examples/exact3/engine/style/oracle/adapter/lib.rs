@@ -10,6 +10,13 @@ mod core_tests;
 mod omitted;
 mod selection;
 mod table;
+
+// K slice lengths and offsets are 32-bit on both back ends.
+fn extent(count: usize, stride: u32, prefix: u32) -> Result<usize, String> {
+    let size = ffi::base_extent(u64::try_from(count).unwrap(), stride, prefix).unwrap();
+    usize::try_from(size).map_err(|_| "K slice length exceeds u32".to_string())
+}
+
 pub use table::SelectionTable;
 
 fn diagnostic(code: u32, node: Node, text: &str, near: &[u32]) -> String {
@@ -20,6 +27,7 @@ fn diagnostic(code: u32, node: Node, text: &str, near: &[u32]) -> String {
     String::from_utf8(dst).unwrap()
 }
 pub fn style_property(property: &str) -> Result<StyleId, String> {
+    extent(property.len(), 1, 256)?;
     let mut near = [0; 3];
     let row = |id: u32| StyleId::ALL.into_iter().find(|x| *x as u32 == id).unwrap();
     match ffi::es_property(property.as_bytes(), &mut near).unwrap() {
@@ -126,12 +134,12 @@ pub fn read_trace(
             n.computed(row),
             RowValue::Dimension(exact_kernel_style::Dimension::Points(_))
         );
-        let mut dst = vec![0; raw.len() * 8 + 64];
+        let mut dst = vec![0; extent(raw.len(), 8, 64)?];
         let len = ffi::es_value(
             raw.as_bytes(),
             row as _,
             points,
-            &mut vec![0; 4 * raw.len() + 4],
+            &mut vec![0; extent(raw.len(), 4, 4)?],
             &mut vec![0; raw.len()],
             &mut dst,
         )
@@ -232,14 +240,14 @@ pub fn read_trace(
                     _ => text,
                 };
                 let mut theme = vec![];
-                let ends: Vec<_> = plan
-                    .theme
-                    .iter()
-                    .map(|t| {
-                        theme.extend_from_slice(plan.str(t.name).as_bytes());
-                        theme.len() as u32
-                    })
-                    .collect();
+                extent(plan.theme.len(), 1, 0)?;
+                let mut ends = vec![];
+                for t in &plan.theme {
+                    let part = plan.str(t.name).as_bytes();
+                    let end = extent(theme.len() + part.len(), 1, 0)?;
+                    ends.push(u32::try_from(end).unwrap());
+                    theme.extend_from_slice(part);
+                }
                 let i = ffi::es_theme(&theme, &ends, name.as_bytes()).unwrap();
                 if i != u32::MAX {
                     let dark = context & 2 != 0;
@@ -251,7 +259,7 @@ pub fn read_trace(
                         &t.buf,
                         &t.t,
                         i,
-                        s.tuple_at(node) as _,
+                        u64::try_from(s.tuple_at(node)).map_err(|_| "tuple index too large")?,
                         dark,
                         modes.is_some(),
                         &mut fields,
@@ -261,9 +269,15 @@ pub fn read_trace(
                         code @ (1 | 2) => return Err(diagnostic(code, node, "", &[])),
                         3 => {}
                         4 => {
-                            while let Some(link) =
-                                range(table, 6, ffi::es_key(i, links.len() as _).unwrap())
-                            {
+                            while let Some(link) = range(
+                                table,
+                                6,
+                                ffi::es_key(
+                                    i,
+                                    u32::try_from(links.len()).map_err(|_| "too many links")?,
+                                )
+                                .unwrap(),
+                            ) {
                                 links.push(link)
                             }
                         }

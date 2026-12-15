@@ -13,3 +13,37 @@ pub fn gs_rebuild(held, next: u32, early: bool) -> u32:
 @export_abi
 pub fn gs_reopen(arriving, shelved, leave_open: bool) -> bool:
 	return arriving or (shelved and not leave_open)
+
+// A borrowed renderer is called exactly once after the stale check. Only
+// the seeded path publishes before that call. Driver 2 uses the page's
+// default format. Driver 3 supplies a native format and may refuse.
+// Effects 1/4 publish generation and drop pending work, 5 invalidates,
+// 6 rebuilds a target, 7 forgets held controls, 8 commits the arrival gate.
+// 0 refuses a stale generation. 9 returns the renderer's refusal.
+@export_abi
+pub fn gs_rebuild_start(held, generation, views: u32, native, early, forget, arriving, shelved, leave_open: bool) -> GsRebuild:
+	var driver: u32=2
+	if native: driver=3
+	let decision=gs_rebuild(held:, next: generation, early:)
+	var state=GsRebuild(generation:, effect: driver, driver:, at: 0, count: views, forget: 0, gate: 0)
+	if decision==0: state.effect=0
+	if decision==2: state.effect=1
+	if forget: state.forget=1
+	if gs_reopen(arriving:, shelved:, leave_open:): state.gate=1
+	return state
+
+@export_abi
+pub fn gs_rebuild_done(edit state: GsRebuild, refused: bool) -> u32:
+	let request=state.effect
+	if request==1: state.effect=state.driver
+	else if request==2 or request==3:
+		state.effect=4
+		if refused: state.effect=9
+	else if request==4: state.effect=5
+	else if request==5 or request==6:
+		if request==6: state.at=state.at+1
+		if state.at<state.count: state.effect=6
+		else if state.forget!=0: state.effect=7
+		else: state.effect=8
+	else if request==7: state.effect=8
+	return state.effect

@@ -16,14 +16,14 @@
       ],
       "lean": {
         "native64": {
-          "approved": 2270,
-          "residual": 2196,
-          "functions": 380
+          "approved": 2389,
+          "residual": 2287,
+          "functions": 402
         },
         "wasm32": {
-          "approved": 2270,
-          "residual": 2196,
-          "functions": 380
+          "approved": 2389,
+          "residual": 2287,
+          "functions": 402
         },
         "spans_native": {
           "approved": 34,
@@ -76,7 +76,14 @@
         "$LASER test $S/mutants152.lsrk --target=native64",
         "$LASER test $S/mutants160.lsrk --target=native64",
         "$LASER test $S/mutants168.lsrk --target=native64",
-        "$LASER test $S/mutants176.lsrk --target=native64"
+        "$LASER test $S/mutants176.lsrk --target=native64",
+        "$LASER test $S/mutants184.lsrk --target=native64",
+        "$LASER test $S/mutants192.lsrk --target=native64",
+        "$LASER test $S/mutants200.lsrk --target=native64",
+        "$LASER test $S/mutants208.lsrk --target=native64",
+        "$LASER test $S/mutants216.lsrk --target=native64",
+        "$LASER test $S/mutants224.lsrk --target=native64",
+        "$LASER test $S/mutants232.lsrk --target=native64"
       ],
       "by_case": {
         "delivery": 112,
@@ -100,11 +107,19 @@
         "primary_range": 24,
         "identity": 16,
         "stage": 32,
+        "page_admit": 18,
+        "page_resume": 84,
+        "empty_source": 1,
+        "page_gc": 108,
+        "page_rank": 12,
+        "page_write": 96,
+        "seen": 1,
+        "page_session": 128,
         "probe_row": 75,
         "probe_drive": 5,
         "probe_counts": 12,
         "ticket": 5,
-        "diff": 35,
+        "diff": 36,
         "credit": 80,
         "projection": 24,
         "near": 128,
@@ -125,7 +140,7 @@
         "origin": 16,
         "shape": 57,
         "paged": 143,
-        "trim": 16,
+        "trim": 32,
         "span": 128,
         "key": 59,
         "declaration": 3,
@@ -134,13 +149,13 @@
         "rank": 3,
         "read": 169
       },
-      "three_arm_tests": 53,
+      "three_arm_tests": 63,
       "writes_tests": 1,
       "spans_tests": 1,
-      "wasm_tests": 52,
-      "vectors": 3530,
-      "sha256": "1329aae4349745747ec606712e8be975655d3a9f51bda1e77813289f3fd95400",
-      "mutations": 191
+      "wasm_tests": 62,
+      "vectors": 3995,
+      "sha256": "f7485424695dcece36db27839237d69eb00791e37cd49430bceab1e464a82bbd",
+      "mutations": 242
     },
     "3": {
       "commands": [

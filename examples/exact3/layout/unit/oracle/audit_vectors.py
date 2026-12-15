@@ -34,10 +34,12 @@ with (d/"utf8.txt").open("w") as out:
     for op,x,y in rows:
         if op==b"utf8": print(x.hex(),int(y),file=out)
 small=k
+start=len(k)
 for i,(op,x,y) in enumerate(rows):
     test=f'fn test_lu_audit_{op.decode()}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn lu_replay_audit(op: {ops.index(op.decode())}, s: {literal(x)}, expected: {literal(y)})\n'
     k+=test
     if len(x)<6000: small+=test
 (d/"audit_compact.lsrk").write_text(small)
+assert small[start:]==Path("oracle/audit_edges.lsrk").read_text()
 print(collections.Counter(r[0] for r in rows))
 (d/"audit_tests.lsrk").write_text(k)

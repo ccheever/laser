@@ -63,3 +63,28 @@ pub fn extra_tag(bytes:&[u8],tag:u16,required:bool)->Vec<u8>{
     sealed(&p)
 }
 ''')
+    with (s/'cases.rs').open('a') as f:
+        f.write('''
+pub fn boundary_parts(bytes:&[u8])->Vec<Vec<u8>>{
+    let p=parts(bytes);
+    let mut v=Vec::new();
+    for tag in [5,6,8,9,10,11,13,20,23,24,25] {
+        for n in [7,9] {
+            let mut q=p.clone();
+            q.iter_mut().find(|x| x.0==tag).unwrap().2.resize(n,0);
+            v.push(sealed(&q));
+        }
+    }
+    let mut later=p.clone();
+    later.iter_mut().find(|x| x.0==20).unwrap().2=1u64.to_le_bytes().to_vec();
+    v.push(sealed(&later));
+    let mut missing=p.clone();
+    missing.iter_mut().find(|x| x.0==9).unwrap().2=2u64.to_le_bytes().to_vec();
+    v.push(sealed(&missing));
+    let mut duplicate=p.clone();
+    let i=p.iter().position(|x|x.0==21).unwrap();
+    duplicate.insert(i,p[i].clone());
+    v.push(sealed(&duplicate));
+    v
+}
+''')

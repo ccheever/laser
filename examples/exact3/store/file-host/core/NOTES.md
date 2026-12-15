@@ -46,6 +46,11 @@ Use fh_stage_path(path, edit dst) on raw Unix destination bytes. It
 returns the required length. If dst is too short, retry with that many
 initialized bytes. No prefix is written on shortage.
 
+Use fh_parent_len(path) to obtain the raw prefix for the directory
+sync after a successful rename. A single relative leaf has an empty
+parent. An empty path or the root has no parent and returns u32::MAX.
+Keep the original path loan until the sync has finished.
+
 Use fh_write_step(request, completions, bytes) for a single positioned
 write on a borrowed descriptor. Op 13 carries the source offset in a,
 the remaining length in b and the file offset in at. Use the same flag,
@@ -68,6 +73,36 @@ the additional fill bytes before the normal op 13. Op 23 takes the start
 and end offsets of a run allocation. Ops 9, 11, 17 and 22 count unlink,
 rename, file sync and directory sync. Count one logical write across all
 the partial results in fh_write_step.
+
+Use fh_fault_model(calls, data, edit reply) for the numbered file model.
+Each call uses six u64 words in order. They hold the operation, file
+number, position, length, start in the data loan and a reserved zero.
+Use the position for the new length on truncate. Use it for the one-based
+call index on a scheduled refusal, with the refusal code in length.
+Only ops 1 through 5 advance the index.
+
+| Op | Action |
+|---|---|
+| 1 | Read length as u64 |
+| 2 | Read bytes |
+| 3 | Write bytes from data |
+| 4 | Truncate |
+| 5 | Flush |
+| 6 | Create |
+| 7 | Remove |
+| 8 | Schedule a refusal |
+| 9 | Load an initial image from data |
+| 10 | List the u32 file count and sorted u32 numbers |
+
+Keep the history including failed operations. A no-space write can
+change a prefix of the file. K rebuilds the private file and operation
+arenas on each invocation. The reply starts with one status byte for
+the final call followed by its payload in little-endian order. Status
+0 denotes success, 1 a missing file, 2 a short read, 3 no space, 4 a
+duplicate file and 5 the scheduled host refusal. The return value is
+the required reply size. A short loan remains untouched. A bad command
+shape, invalid input window or exhausted provider capacity returns
+u32::MAX. The faults provider limits writes and truncations to 16 MiB.
 
 ## For the lead
 

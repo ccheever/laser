@@ -1,0 +1,411 @@
+//! Generated K bindings live in the separate term_abi crate.
+#![allow(missing_docs)]
+use crate::{LowerError, Sites};
+use contract_syntax::Span;
+use contract_types::Checked;
+use exact_plan::{
+    ActionsId, DerivesId, HandlersId, MutationsId, NodesId, Plan, RegionsId, ResourcesId,
+    SequencesId, SlotsId, StrId, TimersId,
+};
+use std::sync::LazyLock;
+use term_abi as k;
+mod projection;
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+use tests::Seed;
+
+// PUBLIC_DATA
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct Inputs(Vec<Input>);
+impl Inputs {
+    pub fn values(&self) -> Vec<Input> {
+        self.0.clone()
+    }
+}
+impl std::fmt::Debug for Inputs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+fn decode_input(x: u64) -> Input {
+    use Input::*;
+    let i = x as u32;
+    let opt = (i != u32::MAX).then_some(i);
+    match x >> 48 {
+        0 => Reply(ResourcesId(i)),
+        1 => Mutation(MutationsId(i)),
+        2 => Slot(SlotsId(i)),
+        3 => Snapshot(SlotsId(i)),
+        4 => PersistedState(SlotsId(i)),
+        5 => CarriedState(SlotsId(i)),
+        6 => LateState(SlotsId(i)),
+        7 => Locale(SlotsId(i)),
+        8 => Parameter(ActionsId(i), (x >> 32) as u16),
+        9 => Route,
+        10 => RouteStack,
+        11 => RouteParameter(opt.map(StrId)),
+        12 => Query(opt.map(StrId)),
+        13 => Clock,
+        14 => Geometry,
+        15 => SharedFiles,
+        16 => Row(opt.map(RegionsId)),
+        17 => AnalysisSnapshotLimit,
+        18 => AnalysisCallbackLimit,
+        19 => AnalysisIncomplete,
+        20 => PlanValue,
+        _ => unreachable!(),
+    }
+}
+fn decode_bound(m: &[u64], q: usize) -> Bound {
+    let root = m[q + 6] as usize;
+    if root == 0 {
+        return Bound::AtMost(m[q + 5]);
+    }
+    if m[root] == 0 {
+        return Bound::FromInput(decode_input(m[root + 2]));
+    }
+    let start = m[root + 4] as usize;
+    Bound::FromInputs(Inputs(
+        m[start..start + m[root + 5] as usize]
+            .iter()
+            .copied()
+            .map(decode_input)
+            .collect(),
+    ))
+}
+fn site(m: &[u64], at: usize) -> Site {
+    use Site::*;
+    let i = m[at + 2] as u32;
+    match m[at + 1] {
+        0 => Action(ActionsId(i)),
+        1 => Derive(DerivesId(i)),
+        2 => State(SlotsId(i)),
+        3 => Handler(NodesId(i), HandlersId(m[at + 3] as u32)),
+        4 => Timer(TimersId(i)),
+        5 => Sequence(SequencesId(i)),
+        6 => Resource(ResourcesId(i)),
+        7 => RenderRegion(RegionsId(i)),
+        8 => RenderNode(NodesId(i)),
+        _ => unreachable!(),
+    }
+}
+
+impl SiteBound {
+    pub fn holds_for_all_admitted_values(&self) -> bool {
+        let (tag, n) = match self.steps {
+            Bound::AtMost(n) => (0, n),
+            Bound::FromInput(_) => (1, 0),
+            Bound::FromInputs(_) => (2, 0),
+        };
+        k::cl_termination_site_bound_holds_for_all_admitted_values(tag, n).unwrap()
+    }
+}
+struct Visits {
+    total: usize,
+    m: Vec<u64>,
+    p: Vec<u32>,
+    text: Vec<u8>,
+}
+struct Pass<'a> {
+    plan: &'a Plan,
+    #[cfg(test)]
+    seed: Seed,
+}
+impl<'a> Pass<'a> {
+    fn new(plan: &'a Plan) -> Self {
+        Self {
+            plan,
+            #[cfg(test)]
+            seed: Seed::None,
+        }
+    }
+    fn run(self) -> (Vec<SiteBound>, Visits) {
+        self.analyze(0)
+    }
+    fn analyze(self, mode: u32) -> (Vec<SiteBound>, Visits) {
+        static TRACE: std::sync::Once = std::sync::Once::new();
+        TRACE.call_once(|| {
+            if let Some(path) = std::env::var_os("TERM_TRACE") {
+                std::fs::write(path, "termination").unwrap();
+            }
+        });
+        let (p, text) = projection::project(self.plan);
+        let mut m = vec![0; 2048];
+        #[cfg(test)]
+        let seed = self.seed as u32;
+        #[cfg(not(test))]
+        let seed = 0;
+        loop {
+            match k::cl_termination_check(&mut m, &p, &text, &self.plan.code, mode, seed).unwrap() {
+                0 => break,
+                2 => m.resize(m.len().checked_mul(2).unwrap(), 0),
+                s => panic!("rejected plan projection {s}"),
+            }
+        }
+        let mut bounds = Vec::with_capacity(m[33] as usize);
+        let mut at = k::cl_termination_check_bounds(&m).unwrap() as usize;
+        while at != 0 {
+            let q = m[at + 4] as usize;
+            let r = m[at + 5] as usize;
+            bounds.push(SiteBound {
+                site: site(&m, at),
+                steps: decode_bound(&m, q),
+                instances: decode_bound(&m, r),
+                assumptions: Assumptions::AdmittedValues,
+                remedies: m[q + 7] as u8,
+                row_remedies: m[r + 7] as u8,
+            });
+            at = m[at] as usize;
+        }
+        m.truncate(m[20] as usize);
+        (
+            bounds,
+            Visits {
+                total: m[22] as usize,
+                m,
+                p,
+                text,
+            },
+        )
+    }
+}
+pub fn termination_bounds(plan: &Plan) -> Vec<SiteBound> {
+    Pass::new(plan).run().0
+}
+
+static LABELS: LazyLock<[String; 14]> = LazyLock::new(|| {
+    std::array::from_fn(|i| {
+        let mut b = [0; 128];
+        let n = k::cl_termination_coverage_rows(i as u32, &mut b).unwrap();
+        String::from_utf8(b[..n as usize].to_vec()).unwrap()
+    })
+});
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Coverage([(usize, usize); 14]);
+impl Coverage {
+    pub fn rows(&self) -> impl Iterator<Item = (&'static str, usize, usize)> {
+        self.0
+            .into_iter()
+            .enumerate()
+            .map(|(i, (v, e))| (LABELS[i].split_once('|').unwrap().0, v, e))
+    }
+}
+#[cfg(test)]
+mod coverage {
+    static TABLES: std::sync::LazyLock<Vec<(&'static str, Vec<&'static str>)>> =
+        std::sync::LazyLock::new(|| {
+            super::LABELS
+                .iter()
+                .map(|s| {
+                    let mut cols = s.split_once('|').unwrap().1.split_whitespace();
+                    (cols.next().unwrap(), cols.collect())
+                })
+                .collect()
+        });
+    static CODE_COLUMNS: std::sync::LazyLock<Vec<(&'static str, &'static [&'static str])>> =
+        std::sync::LazyLock::new(|| {
+            TABLES
+                .iter()
+                .map(|(name, fields)| (*name, fields.as_slice()))
+                .collect()
+        });
+    #[path = "../coverage_tests.rs"]
+    mod tests;
+}
+
+pub struct Check<'a> {
+    plan: &'a Plan,
+    bounds: Vec<SiteBound>,
+    visits: Visits,
+}
+impl<'a> Check<'a> {
+    pub fn new(plan: &'a Plan) -> Self {
+        Self::with_render_bindings(plan, true)
+    }
+    pub fn with_render_bindings(plan: &'a Plan, render: bool) -> Self {
+        let (bounds, visits) = Pass::new(plan).analyze(if render { 1 } else { 2 });
+        Self {
+            plan,
+            bounds,
+            visits,
+        }
+    }
+    pub fn coverage(&self) -> Coverage {
+        let m = &self.visits.m;
+        let c = k::cl_termination_check_coverage(m).unwrap();
+        Coverage(std::array::from_fn(|i| {
+            (
+                m[c.visited as usize + i] as usize,
+                m[c.expected as usize + i] as usize,
+            )
+        }))
+    }
+    pub fn iteration_sites(&self) -> usize {
+        k::cl_termination_check_iteration_sites(&self.visits.m).unwrap() as usize
+    }
+    pub fn bounds(&self) -> &[SiteBound] {
+        &self.bounds
+    }
+    pub fn has_warnings(&self) -> bool {
+        k::cl_termination_check_has_warnings(&self.visits.m).unwrap()
+    }
+    pub fn warnings(mut self, mapped: &Sites, emit: impl FnMut(Site, LowerError)) {
+        warnings::format_for(
+            self.plan,
+            (None, Some(mapped)),
+            self.bounds,
+            true,
+            emit,
+            &mut self.visits,
+            #[cfg(test)]
+            Seed::None,
+        );
+    }
+}
+
+fn spans(checked: Option<&Checked>, mapped: Option<&Sites>) -> (Vec<u32>, Vec<Span>) {
+    let mut tables: [Vec<Span>; 18] = Default::default();
+    if let Some(s) = mapped {
+        tables[0] = s.actions.iter().map(|x| x.span).collect();
+        tables[1] = s.derives.iter().map(|x| x.span).collect();
+        tables[2] = s.slots.iter().map(|x| x.span).collect();
+        tables[4] = s.timers.clone();
+        tables[5] = s.sequences.clone();
+        tables[6] = s.resources.iter().map(|x| x.span).collect();
+        tables[7] = s.region_spans.iter().map(|x| x.0).collect();
+        tables[8] = s.nodes.iter().map(|x| x.span).collect();
+    }
+    let mut root = Span::default();
+    if let Some(c) = checked {
+        let r = &c.expanded.root;
+        tables[9] = r.actions.iter().map(|x| x.span).collect();
+        tables[10] = r.derives.iter().map(|x| x.span).collect();
+        tables[11] = r.states.iter().map(|x| x.span).collect();
+        tables[13] = r.tasks.iter().map(|x| x.span).collect();
+        tables[14] = r.sequences.iter().map(|x| x.span).collect();
+        tables[15] = r.resources.iter().map(|x| x.span).collect();
+        root = r.span;
+    }
+    let mut original = vec![root; 41];
+    for span in tables.iter().flatten() {
+        original.extend([*span; 4]);
+    }
+    (
+        projection::span_tables(tables, mapped.is_some(), root),
+        original,
+    )
+}
+static IDS: LazyLock<[String; 2]> = LazyLock::new(|| {
+    std::array::from_fn(|i| {
+        let mut b = [0; 64];
+        let n = k::cl_termination_warning_id(i as u32, &mut b).unwrap();
+        String::from_utf8(b[..n as usize].to_vec()).unwrap()
+    })
+});
+mod warnings {
+    use super::*;
+    pub(super) fn format_for(
+        _plan: &Plan,
+        inputs: (Option<&Checked>, Option<&Sites>),
+        _bounds: Vec<SiteBound>,
+        rows: bool,
+        mut emit: impl FnMut(Site, LowerError),
+        visits: &mut Visits,
+        #[cfg(test)] seed: Seed,
+    ) {
+        #[cfg(not(test))]
+        let seed = 0u32;
+        let (spans, original) = spans(inputs.0, inputs.1);
+        let mut b = vec![0; 2048];
+        let mut m = Vec::new();
+        loop {
+            m.clone_from(&visits.m);
+            m.resize(visits.m.len() + b.len(), 0);
+            #[cfg(test)]
+            {
+                let mut s = m[31] as usize;
+                for row in &_bounds {
+                    if let Bound::FromInput(i) = row.steps {
+                        assert_eq!(
+                            k::cl_termination_replace_input(&mut m, s as u32, input(i)).unwrap(),
+                            0
+                        );
+                    }
+                    s = m[s] as usize;
+                }
+            }
+            match k::cl_termination_check_warnings(
+                &mut m,
+                &mut b,
+                &visits.p,
+                &visits.text,
+                &spans,
+                rows,
+                seed as u32,
+            )
+            .unwrap()
+            {
+                0 => break,
+                2 => b.resize(b.len() * 2, 0),
+                s => panic!("refused warning projection {s}"),
+            }
+        }
+        visits.total = m[22] as usize;
+        let mut at = m[53] as usize;
+        while at != 0 {
+            let range = m[at + 4];
+            let start = (range >> 32) as usize;
+            let message =
+                String::from_utf8(b[start..start + range as u32 as usize].to_vec()).unwrap();
+            emit(
+                site(&m, m[at + 1] as usize),
+                LowerError {
+                    id: &IDS[m[at + 2] as usize],
+                    message,
+                    span: original[m[at + 3] as usize],
+                },
+            );
+            at = m[at] as usize;
+        }
+    }
+}
+fn collect(
+    plan: &Plan,
+    checked: Option<&Checked>,
+    mapped: Option<&Sites>,
+    dst: &mut Vec<LowerError>,
+) {
+    let (bounds, mut visits) = Pass::new(plan).run();
+    warnings::format_for(
+        plan,
+        (checked, mapped),
+        bounds,
+        false,
+        |_, e| dst.push(e),
+        &mut visits,
+        #[cfg(test)]
+        Seed::None,
+    );
+}
+pub fn plan_warnings(plan: &Plan) -> Vec<LowerError> {
+    let mut v = vec![];
+    collect(plan, None, None, &mut v);
+    v
+}
+pub fn plan_warnings_mapped(plan: &Plan, mapped: &Sites) -> Vec<LowerError> {
+    let mut v = vec![];
+    collect(plan, None, Some(mapped), &mut v);
+    v
+}
+pub(crate) fn append_warnings(
+    result: &Result<(Plan, Option<Sites>), Vec<LowerError>>,
+    checked: &Checked,
+    warnings: &mut Vec<LowerError>,
+) {
+    if let Ok((plan, mapped)) = result {
+        collect(plan, Some(checked), mapped.as_ref(), warnings)
+    }
+}

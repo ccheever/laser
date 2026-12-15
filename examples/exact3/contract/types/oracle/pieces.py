@@ -1,4 +1,4 @@
-"""Join Plan's message scanner and vocabulary lookup from unchanged snapshots."""
+"""Select whole syntax and Plan declarations from unchanged snapshots."""
 from pathlib import Path
 from functools import lru_cache
 import re
@@ -12,21 +12,33 @@ FILES={
 }
 SCHEMA=Path("vendor/plan/schema/runtime.lsrk")
 
+PLAN=[Path("vendor/plan",f+".lsrk") for f in FILES]
+SYNTAX=Path("vendor/contract/syntax")
+LITERAL={
+    SYNTAX/"shared.lsrk":["CS_NONE"],
+    SYNTAX/"lex/text.lsrk":["cs_invalid_utf8"],
+    SYNTAX/"lex/lib.lsrk":["cs_bytes"],
+    SYNTAX/"lex/grammar_table.lsrk":["cs_matches","cs_table_index"],
+    SYNTAX/"members/idioms.lsrk":["CS_METHODS","cs_is_method","cs_argument"],
+}
+SPELLING=SYNTAX/"tree/spelling.lsrk"
+
 def inputs():
-    return [Path("vendor/plan",f+".lsrk") for f in FILES]+[SCHEMA]
+    return [*PLAN,SCHEMA,*LITERAL,SPELLING]
 
 def select(names_by_file):
     units=[]
     for p,names in names_by_file:
         for name in names:
-            match=re.search(r"(?m)^(?:pub )?(?:fn|record) "+name+r"\b.*\n(?:\t.*\n)+",p.read_text())
+            match=re.search(r"(?m)^(?:pub )?(?:fn|record|const) "+name+r"\b.*\n(?:[ \t].*\n)*",p.read_text())
             assert match,(p,name)
-            units.append(match[0])
+            # K requires one indentation style throughout a joined file.
+            units.append(re.sub(r"(?m)^(?:  )+",lambda m:"\t"*(len(m[0])//2),match[0]))
     return "\n".join(units)
 
 @lru_cache
 def scanner():
-    return select(zip(inputs()[:-1],FILES.values()))
+    return select(zip(PLAN,FILES.values()))
 
 @lru_cache
 def vocabulary():
@@ -37,7 +49,14 @@ def source(path):
     if path==Path("lead/strings.lsrk"):
         marker="// Join PlanText and plan_texts_piece here."
         assert s.count(marker)==1
-        return s.replace(marker,scanner())
+        s=s.replace(marker,scanner())
+        marker="// Join syntax spelling here."
+        assert s.count(marker)==1
+        return s.replace(marker,select([(SPELLING,["cs_tree_lower","cs_tree_case_eq","cs_one_spelling_edit"])]))
+    if path==Path("lead/literals.lsrk"):
+        marker="// Join syntax idioms here."
+        assert s.count(marker)==1
+        return s.replace(marker,select(LITERAL.items()))
     if path==Path("lead/shadows.lsrk"):
         marker="// Join plan_schema_vocabulary here."
         assert s.count(marker)==1

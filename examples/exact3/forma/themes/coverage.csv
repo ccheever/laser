@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+forma/src/import/astryx.rs,575,src,untouched,0,,themes
+forma/src/import/shadcn.rs,863,src,untouched,0,,themes
+forma/src/import/tailwind.rs,1104,src,untouched,0,,themes
+forma/tests/it/import.rs,1480,test,untouched,0,,themes
+forma/tests/it/scale_css.rs,498,test,untouched,0,,themes

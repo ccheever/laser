@@ -22,6 +22,7 @@ fn wire_word64(s: Slice[u8], p: u32) -> u64:
 
 fn wire_replay_trace(s: Slice[u8]) -> bool:
 	var t=wire_preset(1)
+	var counters: FixedArray[u64, 5]=fixed_new()
 	let count=s.len/72
 	for i in 0..<count:
 		let p=i*72
@@ -32,6 +33,11 @@ fn wire_replay_trace(s: Slice[u8]) -> bool:
 		if as_u64(r.code)!=wire_word64(s:, p: p+24): return false
 		if r.value!=wire_word64(s:, p: p+32) or r.limit!=wire_word64(s:, p: p+40): return false
 		if t.alloc!=wire_word64(s:, p: p+48) or t.items!=wire_word64(s:, p: p+56) or t.strings!=wire_word64(s:, p: p+64): return false
+		// The exported step reloads and publishes all five counters.
+		let step=wire_step(b: t.limits, strings: t.max_strings, edit counters: counters.as_mut_slice(), field:, n:, remaining:)
+		if not wire_expect(r: step, code: r.code, value: r.value, cap: r.limit): return false
+		if counters[1]!=wire_word64(s:, p: p+48) or counters[2]!=wire_word64(s:, p: p+56) or counters[3]!=wire_word64(s:, p: p+64): return false
+		if counters[0]!=t.bytes or counters[4]!=t.depth: return false
 	return count*72==s.len
 
 pub fn test_wire_storage() -> bool:

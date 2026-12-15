@@ -8,16 +8,16 @@ contract/lower/src/anatomy/platform.rs,598,src,untouched,0,,anatomy
 contract/lower/src/anatomy/slot.rs,664,src,untouched,0,,anatomy
 contract/lower/src/asserts.rs,344,src,untouched,0,,expressions
 contract/lower/src/atoms.rs,265,src,partial,2,styles/fields.lsrk,Field admission and scheme only. Rust owns declarations and bindings.
-contract/lower/src/atoms/style.rs,346,src,partial,2,styles/words.lsrk,Unicode word ranges only. Rust owns units and paint.
+contract/lower/src/atoms/style.rs,346,src,partial,2,styles/words.lsrk styles/lengths.lsrk,"Unicode word ranges at rung 2. Pixel, em and line widths verified separately. Rust owns paint and geometry."
 contract/lower/src/attrs.rs,691,src,untouched,0,,attributes
 contract/lower/src/box_transform.rs,238,src,untouched,0,,values
-contract/lower/src/bundled.rs,291,src,untouched,0,,assets
+contract/lower/src/bundled.rs,291,src,partial,2,assets/bundled.lsrk,Path rules and raster signatures
 contract/lower/src/buttons.rs,301,src,untouched,0,,controls
 contract/lower/src/cells.rs,75,src,untouched,0,,groups
 contract/lower/src/chrome.rs,470,src,untouched,0,,transforms
 contract/lower/src/class.rs,437,src,partial,2,styles/class.lsrk,Default axes only. Rust owns class lookup and row merging.
 contract/lower/src/collection.rs,913,src,untouched,0,,collections
-contract/lower/src/color_profile.rs,55,src,untouched,0,,assets
+contract/lower/src/color_profile.rs,55,src,partial,2,assets/color_profile.lsrk,Per-profile descriptor decisions and diagnostics
 contract/lower/src/components.rs,1456,src,untouched,0,,components
 contract/lower/src/components_frames.rs,773,src,untouched,0,,components
 contract/lower/src/components_tests.rs,142,test,untouched,0,,components
@@ -34,9 +34,9 @@ contract/lower/src/edits.rs,388,src,untouched,0,,values
 contract/lower/src/entry.rs,618,src,untouched,0,,entry
 contract/lower/src/error.rs,128,src,complete,3,foundation/operand.lsrk foundation/error.lsrk foundation/bytes.lsrk,Diagnostics and unsigned operand checks
 contract/lower/src/expr.rs,1353,src,untouched,0,,expressions
-contract/lower/src/fetches.rs,689,src,untouched,0,,sources
+contract/lower/src/fetches.rs,689,src,partial,2,sources/fetches.lsrk,RFC 6901 only
 contract/lower/src/fields.rs,197,src,untouched,0,,controls
-contract/lower/src/font_axes.rs,120,src,untouched,0,,assets
+contract/lower/src/font_axes.rs,120,src,complete,2,assets/font_axes.lsrk,60 Rust vectors
 contract/lower/src/fonts.rs,527,src,untouched,0,,assets
 contract/lower/src/formats.rs,177,src,untouched,0,,locales
 contract/lower/src/frames.rs,209,src,untouched,0,,locales
@@ -56,33 +56,33 @@ contract/lower/src/icon_svg.rs,839,src,untouched,0,,assets
 contract/lower/src/icons.rs,514,src,untouched,0,,assets
 contract/lower/src/icons/confined.rs,112,src,untouched,0,,assets
 contract/lower/src/identity.rs,11,src,complete,3,foundation/identity.lsrk,Package version 0.1.0 at pin
-contract/lower/src/images.rs,207,src,untouched,0,,assets
-contract/lower/src/intersect.rs,40,src,untouched,0,,locales
-contract/lower/src/keyframes.rs,532,src,untouched,0,,styles
+contract/lower/src/images.rs,207,src,complete,2,assets/images.lsrk,Property lookup and expression validation
+contract/lower/src/intersect.rs,40,src,complete,2,locales/intersect.lsrk,89 CSS and 27 margin vectors
+contract/lower/src/keyframes.rs,532,src,partial,1,styles/keyframes.lsrk,Theme name and role replacement including axis errors. Rust owns the constant folder.
 contract/lower/src/lib.rs,1274,src,untouched,0,,entry
 contract/lower/src/lint.rs,967,src,untouched,0,,diagnostics
-contract/lower/src/live_time.rs,83,src,untouched,0,,locales
+contract/lower/src/live_time.rs,83,src,complete,2,locales/live_time.lsrk locales/projection.lsrk,First literal and ordered refusals
 contract/lower/src/match_view.rs,832,src,untouched,0,,attributes
 contract/lower/src/media.rs,268,src,untouched,0,,locales
 contract/lower/src/menu_rows.rs,157,src,untouched,0,,controls
 contract/lower/src/menus.rs,716,src,untouched,0,,controls
 contract/lower/src/metrics.rs,47,src,untouched,0,,values
 contract/lower/src/module_sources.rs,163,src,untouched,0,,sources
-contract/lower/src/motion.rs,507,src,untouched,0,,params
-contract/lower/src/native.rs,668,src,untouched,0,,transforms
+contract/lower/src/motion.rs,507,src,partial,2,params/motion.lsrk params/text.lsrk,Row membership and motion text with ordered sites
+contract/lower/src/native.rs,668,src,partial,2,transforms/native.lsrk,module tag admission only
 contract/lower/src/native_typed.rs,294,src,untouched,0,,transforms
 contract/lower/src/nodes.rs,1499,src,untouched,0,,elements
 contract/lower/src/origin.rs,782,src,untouched,0,,collections
 contract/lower/src/origin/work.rs,216,src,untouched,0,,collections
 contract/lower/src/overflow.rs,243,src,untouched,0,,values
 contract/lower/src/pages.rs,39,src,untouched,0,,sources
-contract/lower/src/params.rs,1044,src,untouched,0,,params
-contract/lower/src/params/rewrite.rs,951,src,untouched,0,,params
+contract/lower/src/params.rs,1044,src,partial,2,params/params.lsrk params/text.lsrk,Token and full names plus collisions and shown
+contract/lower/src/params/rewrite.rs,951,src,partial,2,params/rewrite.lsrk params/text.lsrk,Whole-word spans and checked substitutions
 contract/lower/src/part_colors.rs,81,src,untouched,0,,vocabulary
 contract/lower/src/popover_surface.rs,84,src,untouched,0,,controls
 contract/lower/src/resource_args.rs,397,src,untouched,0,,sources
 contract/lower/src/roles.rs,63,src,complete,3,tags/roles.lsrk tags/valued.lsrk tags/spelling.lsrk tags/lookup.lsrk tags/tables.lsrk,Literal result tree and ARIA checks
-contract/lower/src/root_names.rs,27,src,untouched,0,,sources
+contract/lower/src/root_names.rs,27,src,complete,2,sources/root_names.lsrk,First positions and state precedence
 contract/lower/src/routes.rs,1328,src,untouched,0,,attributes
 contract/lower/src/row_look.rs,51,src,untouched,0,,groups
 contract/lower/src/scale.rs,210,src,untouched,0,,params
@@ -90,12 +90,12 @@ contract/lower/src/scroll_bounds.rs,164,src,untouched,0,,attributes
 contract/lower/src/selection.rs,649,src,untouched,0,,sites
 contract/lower/src/shape_types.rs,32,src,untouched,0,,expressions
 contract/lower/src/sharing.rs,807,src,untouched,0,,components
-contract/lower/src/shorthands.rs,1190,src,partial,2,styles/words.lsrk styles/shorthands.lsrk,"Row IDs, words, longhand names and trim admission. Rust owns expression and value expansion."
-contract/lower/src/sites.rs,484,src,untouched,0,,sites
+contract/lower/src/shorthands.rs,1190,src,partial,2,styles/words.lsrk styles/shorthands.lsrk styles/sides.lsrk styles/template.lsrk styles/branches.lsrk,"Row IDs, words, names and trim at rung 2. Box expressions replayed separately. Rust owns components and computed list refusals."
+contract/lower/src/sites.rs,484,src,partial,2,sites/regions.lsrk,Region count and diagnostic only
 contract/lower/src/sites/region_tests.rs,195,test,untouched,0,,sites
-contract/lower/src/sounds.rs,229,src,untouched,0,,assets
+contract/lower/src/sounds.rs,229,src,partial,2,assets/sounds.lsrk,WAV parsing and SHA256
 contract/lower/src/spelling.rs,86,src,complete,3,tags/spelling.lsrk tags/lookup.lsrk tags/tables.lsrk,All admission predicates used by lowering
-contract/lower/src/states.rs,807,src,partial,1,styles/states.lsrk,"Paint admission, refusals and state row names. Rust owns selection, folds and press scaling."
+contract/lower/src/states.rs,807,src,partial,2,styles/states.lsrk,"Paint admission, refusals and state row names. Rust owns selection, folds and press scaling."
 contract/lower/src/static_data.rs,192,src,untouched,0,,expressions
 contract/lower/src/stmts.rs,643,src,untouched,0,,expressions
 contract/lower/src/strings.rs,138,src,untouched,0,,locales
@@ -112,13 +112,13 @@ contract/lower/src/tables.rs,339,src,untouched,0,,attributes
 contract/lower/src/tagged_enums.rs,243,src,untouched,0,,expressions
 contract/lower/src/tags.rs,1501,src,complete,3,tags/tables.lsrk tags/lookup.lsrk tags/validation.lsrk tags/tree.lsrk tags/link.lsrk,Lookup and validation plus ordered recipient keys and link binding requests
 contract/lower/src/tags/valued.rs,67,src,complete,3,tags/valued.lsrk tags/lookup.lsrk tags/tables.lsrk,Admission and full row order
-contract/lower/src/termination.rs,1107,src,untouched,0,,term
-contract/lower/src/termination/code.rs,814,src,untouched,0,,term
-contract/lower/src/termination/coverage.rs,95,src,untouched,0,,term
+contract/lower/src/termination.rs,1107,src,partial,2,term/limit.lsrk,admission threshold only
+contract/lower/src/termination/code.rs,814,src,partial,1,term/code.lsrk term/calls.lsrk,bytecode and scoped evaluation awaiting replay
+contract/lower/src/termination/coverage.rs,95,src,partial,1,term/coverage.lsrk term/tables.lsrk,body counts awaiting schema check
 contract/lower/src/termination/coverage_tests.rs,57,test,untouched,0,,term
-contract/lower/src/termination/inputs.rs,101,src,untouched,0,,term
+contract/lower/src/termination/inputs.rs,101,src,partial,1,term/inputs.lsrk,panel and navigation walks
 contract/lower/src/termination/tests.rs,509,test,untouched,0,,term
-contract/lower/src/termination/values.rs,494,src,untouched,0,,term
+contract/lower/src/termination/values.rs,494,src,partial,1,term/values.lsrk term/graph.lsrk,graph estimates and shapes awaiting cause traversal
 contract/lower/src/termination/warnings.rs,440,src,untouched,0,,term
 contract/lower/src/theme.rs,1228,src,untouched,0,,design
 contract/lower/src/theme/bind.rs,460,src,untouched,0,,design
@@ -131,12 +131,12 @@ contract/lower/src/theme/scheme.rs,92,src,untouched,0,,design
 contract/lower/src/timers.rs,187,src,untouched,0,,sources
 contract/lower/src/tips.rs,52,src,untouched,0,,controls
 contract/lower/src/tools.rs,195,src,untouched,0,,sources
-contract/lower/src/type_tokens.rs,322,src,untouched,0,,styles
+contract/lower/src/type_tokens.rs,322,src,partial,1,styles/type_tokens.lsrk,Typeface row presence and order. Rust owns theme stacks and token resolution.
 contract/lower/src/values.rs,1451,src,untouched,0,,values
 contract/lower/src/values/prop_syntax.rs,68,src,untouched,0,,values
 contract/lower/src/values/style_syntax.rs,146,src,untouched,0,,values
 contract/lower/src/values/tests.rs,157,test,untouched,0,,values
-contract/lower/src/var_tokens.rs,1014,src,untouched,0,,params
+contract/lower/src/var_tokens.rs,1014,src,partial,2,params/var_tokens.lsrk params/text.lsrk,Calls and whole var plus host properties and fallbacks
 contract/lower/src/vocab.rs,539,src,untouched,0,,vocabulary
 contract/lower/src/warning_rank.rs,171,src,complete,3,foundation/warning_rank.lsrk foundation/error.lsrk foundation/bytes.lsrk,Stable rank and one-scheme formatting
 contract/lower/src/warnings.rs,1410,src,untouched,0,,diagnostics

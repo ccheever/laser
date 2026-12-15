@@ -15,6 +15,7 @@ mod adapter {
     use crate::{data, Data, Entity, Tick};
     use data::DecodeError;
     use reference::{Cue, CueKey, CueKind, Message};
+    include!(env!("GC_CAPS"));
     include!(env!("GC_ADAPTER"));
 }
 

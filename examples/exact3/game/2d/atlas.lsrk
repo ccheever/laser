@@ -64,3 +64,51 @@ pub fn g2_atlas_region(aw, ah, cols, rows, kind, cell, x, y, w, h, flip: u32, rg
 	if not g2_uv(x: left, y: top, w: width, h: height, aw:, ah:, flip:, edit dst:): return 203
 	dst[4]=rgba.read_u32_le((top*aw+left)*4)
 	return 0
+
+// Sprite words 0..6 are a tagged Region. A picture uses both halves of
+// its handle followed by the frame. The remaining fields are size, tint,
+// signed layer, order tag and key, blend, pivot and two flip flags.
+@export_abi
+pub fn g2_sprite(region: Slice[u32], x, y: u32, edit row: Slice[u32]) -> bool:
+	facets fuel
+	if row.len!=18 or region.len!=7 or region[0]>3: return false
+	for i in 0..<7: row[i]=region[i]
+	row[7]=x
+	row[8]=y
+	if region[0]==3:
+		row[7]=0x3f800000
+		row[8]=0x3f800000
+	row[9]=0xffffffff
+	row[10]=0
+	row[11]=1
+	row[12]=0
+	row[13]=0
+	row[14]=0x3f000000
+	row[15]=0x3f000000
+	row[16]=0
+	row[17]=0
+	return true
+
+@export_abi
+pub fn g2_sprite_set(field: u32, value: Slice[u32], edit row: Slice[u32]) -> bool:
+	facets fuel
+	if row.len!=18 or field>8: return false
+	let offsets=b"\x00\x07\x09\x0a\x0b\x0d\x0e\x10\x12"
+	if field==8:
+		if value.len!=1: return false
+		if row[0]==3: row[3]=value[0]
+		return true
+	let at=as_u32(offsets[field])
+	let count=as_u32(offsets[field+1])-at
+	if value.len!=count: return false
+	if field==0 and value[0]>3: return false
+	for i in 0..<count: row[at+i]=value[i]
+	return true
+
+@export_abi
+pub fn g2_dimensions(w, h: u32) -> u64:
+	return as_u64(w)|(as_u64(h)<<32)
+
+@export_abi
+pub fn g2_single_grid() -> u64:
+	return g2_dimensions(w: 1, h: 1)

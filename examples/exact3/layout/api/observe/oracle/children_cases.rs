@@ -57,6 +57,6 @@ fn child_vectors() {
         let (a,b)=m.dirty_range();
         m.changed(first,end);
         let (c,d)=m.dirty_range();
-        trace(4,&[a,b,first,end,c,d].map(|n|n as u32 as u64));
+        trace(4,&[a,b,first,end,c,d].map(|n|if n==usize::MAX {u64::from(u32::MAX)} else {u64::from(u32::try_from(n).unwrap())}));
     }
 }

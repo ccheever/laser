@@ -2,6 +2,8 @@
 set -euo pipefail
 ulimit -c 0
 absolute() { python3 -c 'import sys, pathlib; print(pathlib.Path(sys.argv[1]).resolve())' "$1"; }
+if [[ $LASER == */* ]]; then export LASER="$(absolute "$LASER")"; fi
+if [[ $LASER_LEAN_CHECK == */* ]]; then export LASER_LEAN_CHECK="$(absolute "$LASER_LEAN_CHECK")"; fi
 export CARGO_TARGET_DIR="$(absolute "${CARGO_TARGET_DIR:?}")"
 export LASER_CACHE_DIR="$(absolute "${LASER_CACHE_DIR:?}")"
 if [[ -n ${RUST_TREE:-} ]]; then export RUST_TREE="$(absolute "$RUST_TREE")"; fi
@@ -24,6 +26,9 @@ fi
 if [[ ${1:-} == build ]]; then build_native; exit; fi
 : "${RUST_TREE:?supply the Exact3 checkout for the full comparison}"
 python3 oracle/provenance.py start
+rustc --edition 2024 -O oracle/unicode.rs -o "$d/unicode"
+"$d/unicode" > "$d/unicode.lsrk"
+cmp unicode.lsrk "$d/unicode.lsrk"
 (cd "$RUST_TREE" && cargo test --offline --locked --release -p exact-js-value) > "$d/rust.log" 2>&1
 python3 oracle/cases.py
 bash oracle/link.sh harvest

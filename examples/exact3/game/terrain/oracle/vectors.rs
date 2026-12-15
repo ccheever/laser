@@ -7,6 +7,10 @@ fn main() {
         road_curve: 3.5,
         ..RoadProfile::default()
     };
+    let nan = std::hint::black_box(f32::NAN);
+    println!("\tlet nan=f32_from_bits(0x7fc00000)\n\tlet c=tr_center(r:, z: nan)\n\tlet h=tr_elevation(r:, x: nan, z: 1.0)");
+    println!("\tif (c!=c)!={} or (h!=h)!={}: return false", r.center_x(nan).is_nan(), r.elevation(nan, 1.).is_nan());
+    println!("\tif f32_to_bits(tr_center(r:, z: f32_from_bits(0x80000000)))!={}: return false", r.center_x(-0.).to_bits());
     for i in -8..=8 {
         let z = i as f32 * 5.;
         println!(

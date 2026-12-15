@@ -31,6 +31,9 @@ impl IdScene {
     pub fn validate(&self)->Result<(),IdError>{
         crate::encoding::value(laser_k::idp_scene_dimensions(self.width,self.height).unwrap(),"",&[])?;
         for item in &self.items {
+            if item.vertices.len()>u32::MAX as usize/5 || item.indices.len()>u32::MAX as usize {
+                return Err(IdError::InvalidGeometry("mesh exceeds the K slice limit"));
+            }
             let (v,mask,alpha)=arguments(item);
             let code=laser_k::idp_validate(item.id,&v,item.mvp.as_flattened(),&item.indices,mask,alpha.len() as u64,usize::MAX as u64,item.alpha_mask.is_some()).unwrap();
             crate::encoding::value(laser_k::idp_scene_error(code,item.id).unwrap(),"",&[])?;
@@ -41,6 +44,8 @@ impl IdScene {
 '''+geometry[geometry.index('/// Portable WGSL'):]
 geometry=geometry[:geometry.index('fn transform_point')]+'''
 fn rasterize_items(width:u32,height:u32,items:&[&IdDrawItem],_:bool)->Result<IdBuffer,IdError>{
+    let size=laser_k::idp_size(width,height,0,0,u32::MAX.into(),false).unwrap();
+    if size.status==1 {return Err(IdError::InvalidDimensions{width,height});}
     let n=laser_k::idp_pixels(width,height).unwrap() as usize;
     let mut rgba=vec![0;n*4];
     let mut depth=vec![0.0;n];

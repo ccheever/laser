@@ -52,7 +52,7 @@ fn core_check_window_counters(data: Slice[u8], pos: u32) -> u32:
 	let sticky=as_u32(data.read_u64_le(pos))
 	if core_view_open(edit w:, rows: 8, cols: 8, sticky_rows: sticky, sticky_cols: sticky)!=0: return 0
 	var p=pos+8
-	for step in 0..<9:
+	for step in 0..<10:
 		w.next_id=data.read_u64_le(p+32)
 		w.version=data.read_u64_le(p+40)
 		let code=core_view_step(edit w:, edit live:, edit stage:, r0: data.read_u32_le(p), r1: data.read_u32_le(p+8), c0: data.read_u32_le(p+16), c1: data.read_u32_le(p+24))

@@ -1,5 +1,5 @@
 """Keep the reference tree read-only. Change only implementation bodies in scratch."""
-from . import calls
+from . import calls, scene
 import os, re, shutil, subprocess
 from pathlib import Path
 
@@ -43,7 +43,7 @@ fn main() {
 }
 #[cfg(any(test, exact_native))]
 '''+Path('oracle/adapter/video.rs').read_text()+code[b:]
-    (package/'src/carried.rs').write_text(calls.carried(code))
+    (package/'src/carried.rs').write_text(scene.install(calls.carried(code),calls.body,scratch))
     helpers=(source/'publication_helpers.rs').read_text()
     (package/'src/publication_helpers.rs').write_text(calls.publication(helpers))
     sites=(source/'sites.rs').read_text()
@@ -86,4 +86,31 @@ def integrated(rust, scratch, abi):
             error=output[begin:begin+1600] if begin>=0 else output[-1600:]
             report[label]['failure']=error.replace(str(tree),'$TREE').replace(str(scratch),'$TMPDIR')
         print(report[label],flush=True)
+    remaining(report,rust,scratch)
     return report
+
+
+def remaining(report,rust,scratch):
+    # Cargo stops at the first failed integration target. Preserve its
+    # original result and explicitly attempt every not-yet-run target.
+    initial=report['other_tests']
+    if not initial['exit']: return
+    log=(scratch/'other_tests.log').read_text()
+    seen=set(re.findall(r'Running tests/([^/ ]+)\.rs ',log))
+    partly_run=re.findall(r'test result: FAILED\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+    initial['partial_targets']=[dict(passed=int(a),failed=int(b),ignored=int(c)) for a,b,c in partly_run]
+    if 'failures:' in log:
+        initial['failure']=log[log.index('failures:'):].replace(str(scratch),'$TMPDIR')
+    args=[a for p in sorted((rust/'engine/core-engine/tests').glob('*.rs'))
+          if p.stem!='contract' and p.stem not in seen for a in ('--test',p.stem)]
+    if not args: return
+    cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-core-engine',*args]
+    print(*cmd,flush=True)
+    with (scratch/'remaining.log').open('w') as out:
+        rc=subprocess.run(cmd,cwd=scratch/'stock',stdout=out,stderr=subprocess.STDOUT).returncode
+    data=(scratch/'remaining.log').read_text()
+    counts=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',data)
+    report['remaining']=dict(command=' '.join(cmd),exit=rc,passed=sum(int(a) for a,b,c in counts),
+                             failed=sum(int(b) for a,b,c in counts),ignored=sum(int(c) for a,b,c in counts))
+    if rc: report['remaining']['failure']=data[-3000:].replace(str(scratch),'$TMPDIR')
+    print(report['remaining'],flush=True)

@@ -21,6 +21,8 @@ fn main() {
     assert_eq!(s.failure(0,1,1),Ok(0));
     assert_eq!(s.record_key(0,3,67),Ok(true));
     assert_eq!(s.key_count(0),Ok(1));
+    assert_eq!(s.find_key(0,3),Ok(0));
+    assert_eq!(s.find_key(0,4),Ok(u32::MAX));
     assert_eq!(s.bytes(0,0),Ok(67));
     assert_eq!(s.region(0,0),Ok(3));
     assert_eq!(s.settled(0),Ok(true));

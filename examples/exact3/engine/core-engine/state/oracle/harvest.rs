@@ -110,7 +110,7 @@ fn state_vectors() {
     let refused = CoreVerdict::Refused(RefusalCause::Fault(CoreFault::LayoutRefused(
         LayoutRefusalKey::GridTrackLimit,
     )));
-    let cases = vec![
+    let mut cases = vec![
         A::UnknownAction(ActionsId(42)),
         A::Event(exact_core_regions::mounted::EventError::ControlPayload(
             "type".into(),
@@ -150,6 +150,59 @@ fn state_vectors() {
         A::RouterRefused,
         A::Core(CoreVerdict::ResourceExhausted),
     ];
+    use exact_core_eval::QuestionSite;
+    use exact_core_regions::mounted::EventError as E;
+    cases.extend([
+        A::Event(E::UnknownTarget(exact_core::SlotId {
+            slot: 0,
+            generation: u32::MAX,
+        })),
+        A::Event(E::ControlPayload(
+            "a\u{301}\u{200d}\u{10ffff}\0\n\t\"'".into(),
+        )),
+        A::Event(E::Argument(Trap::SlotValue {
+            slot: 47,
+            typed: true,
+        })),
+        A::Event(E::Argument(
+            Trap::Constraint("x\u{e000}")
+                .at(ReadSite::Binding(exact_plan::BindingsId(3)))
+                .asking(QuestionSite::Argument(7)),
+        )),
+        A::StringTooLong {
+            name: "ab\u{200b}\u{301}\u{2028}竜".into(),
+        },
+        A::Core(CoreVerdict::InvalidPlan(CoreFault::LayoutRefused(
+            LayoutRefusalKey::FontRange,
+        ))),
+    ]);
+    for event in exact_plan::EventKind::ALL {
+        cases.push(A::Event(E::MissingHandler(event)));
+    }
+    for fault in [
+        CoreFault::DivByZero,
+        CoreFault::CycleDetected,
+        CoreFault::InvalidPhase,
+        CoreFault::StepBudgetExceeded,
+        CoreFault::DepthBudgetExceeded,
+        CoreFault::InvalidOpcode,
+        CoreFault::UnsupportedOpcode,
+        CoreFault::TypeMismatch,
+        CoreFault::StackUnderflow,
+        CoreFault::OutOfBounds,
+        CoreFault::AllocationRefused,
+        CoreFault::ResourceExhausted,
+        CoreFault::InvalidPlan,
+        CoreFault::MalformedRecord,
+        CoreFault::MalformedStyle,
+        CoreFault::IntegerOverflow,
+        CoreFault::StaleSlot,
+        CoreFault::StaleBase,
+        CoreFault::BudgetExceeded,
+        CoreFault::StaleScope,
+    ] {
+        cases.push(A::Core(CoreVerdict::Refused(RefusalCause::Fault(fault))));
+    }
     for (i, error) in cases.into_iter().enumerate() {
         let f = fault::project(&error, Some(&plan));
         let id = (i != 21).then_some(ActionsId(0));

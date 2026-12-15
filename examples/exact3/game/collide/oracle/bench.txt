@@ -1,30 +1,13 @@
 part_cell_100000,rust_ns,k_ns,checksum
-0,58667,243125,50000
-1,58167,660000,50000
-2,58375,347500,50000
-3,58334,226417,50000
-4,73875,93750,50000
-5,55000,92625,50000
-6,55583,93750,50000
-7,55333,94084,50000
-8,55459,93041,50000
-9,55292,92667,50000
-10,56042,92292,50000
-        0.12 real         0.00 user         0.00 sys
-             2129920  maximum resident set size
-                   0  average shared memory size
-                   0  average unshared data size
-                   0  average unshared stack size
-                 327  page reclaims
-                   0  page faults
-                   0  swaps
-                   0  block input operations
-                   0  block output operations
-                   0  messages sent
-                   0  messages received
-                   0  signals received
-                   0  voluntary context switches
-                  36  involuntary context switches
-            52723538  instructions retired
-            21944997  cycles elapsed
-             1425816  peak memory footprint
+0,60000,107417,50000
+1,57709,97458,50000
+2,57583,96916,50000
+3,58417,118709,50000
+4,58208,97625,50000
+5,58000,106250,50000
+6,57791,96875,50000
+7,58084,97125,50000
+8,57834,97417,50000
+9,57958,97625,50000
+10,57709,96958,50000
+2113536 maximum resident set size (bytes)

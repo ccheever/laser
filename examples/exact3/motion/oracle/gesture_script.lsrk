@@ -1,0 +1,67 @@
+fn motion_script_verify_run(runtime: bool,trace,r: Slice[u64]) -> bool:
+	var cursor=motion_gesture_script_new()
+	for i in 1..<trace.len:
+		var req=motion_gesture_script_run_arena(r:,cursor:,failed: false)
+		if runtime: req=motion_gesture_script_run_runtime(r:,cursor:,failed: false)
+		if as_u64(as_u32(req))!=trace[i]: return false
+		if trace[i]<=2:
+			let a=r.tail(cursor)
+			let s=motion_script_sample(a)
+			if as_u64(s.pointer_id)!=a[1] or as_u64(s.phase)!=a[2] or f64_to_bits(s.time_s)!=a[5]: return false
+			if f64_to_bits(s.x)!=a[3] or f64_to_bits(s.y)!=a[4]: return false
+			if f64_to_bits(s.edge.leading)!=a[6] or f64_to_bits(s.edge.trailing)!=a[7]: return false
+		cursor=as_u32(req>>32)
+	let failed=trace[0]!=0
+	var last=motion_gesture_script_run_arena(r:,cursor:,failed:)
+	if runtime: last=motion_gesture_script_run_runtime(r:,cursor:,failed:)
+	if failed: return last==0xffffffff
+	return last==0 and cursor==r.len
+
+fn motion_script_check(tag: u32,arg,answer: Slice[u64],edit dst: Slice[u64]) -> bool:
+	if tag>=4: return motion_script_verify_run(runtime: tag==5,trace: arg,r: answer)
+	if motion_script_reserve(used: 7,kind: tag,r: arg)!=7+answer.len: return false
+	var n=0
+	if tag==0: n=motion_gesture_script_push(r: arg,edit dst:)
+	if tag==1: n=motion_gesture_script_down_at_edge(r: arg,edit dst:)
+	if tag==2: n=motion_gesture_script_drag(r: arg,edit dst:)
+	if tag==3: n=motion_gesture_script_two_finger(r: arg,edit dst:)
+	if n!=answer.len: return false
+	for i in 0..<n:
+		if dst[i]!=answer[i]: return false
+	return true
+
+@export_abi
+fn motion_script_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_GESTURE_SCRIPT_VECTORS
+	var row: FixedArray[u64,512]=fixed_new()
+	var dst: FixedArray[u64,512]=fixed_new()
+	var pos=0
+	var count=0
+	while pos<data.len:
+		let size=data.read_u32_le(pos)
+		let n=data.read_u32_le(pos+5)
+		let m=(size-5)/8
+		for i in 0..<m:
+			row[i]=data.read_u64_le(pos+9+i*8)
+		count+=1
+		if not motion_script_check(tag: as_u32(data[pos+4]),arg: row.as_slice().take(n),answer: row.as_slice().take(m).tail(n),edit dst: dst.as_mut_slice()): return count
+		pos+=4+size
+	return 0
+
+@export_abi
+pub fn test_motion_gesture_script() -> bool:
+	facets no_gc, fuel
+	return motion_script_diff()==0
+
+@export_abi
+pub fn test_motion_script_capacity() -> bool:
+	var r: FixedArray[u64,9]=fixed_new()
+	var dst: FixedArray[u64,9]=fixed_new()
+	dst[0]=31
+	let n=motion_gesture_script_drag(r: r.as_slice(),edit dst: dst.as_mut_slice())
+	if n!=MOTION_NONE or dst[0]!=31: return false
+	r[7]=0xffffffff
+	if motion_script_reserve(used: 0,kind: 2,r: r.as_slice())!=MOTION_NONE: return false
+	r[8]=8
+	return motion_gesture_script_run_arena(r: r.as_slice(),cursor: 0,failed: false)==0xffffffff

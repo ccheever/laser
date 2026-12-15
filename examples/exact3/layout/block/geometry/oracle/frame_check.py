@@ -53,6 +53,7 @@ def check_frame(regenerate=True):
         assert info["ok"]
         run("node","geometry/oracle/metrics.mjs",wasm,tmp/"frame.bin","frame")
         report[arm]={key:info[key] for key in ["lean_approved","lean_total","wasm_bytes","checks_emitted"]}
+    report["length_boundaries"]=execute("calc_bound",join(sources)+Path("geometry/oracle/length_private.lsrk").read_text(),1)
     report["publication"]=execute("frameprivate",source+Path("geometry/oracle/frame_private.lsrk").read_text(),1)
     report["tests"]=[replay(source,rows[p:p+5000],"frameops"+str(p)) for p in range(0,len(rows),5000)]
     return report

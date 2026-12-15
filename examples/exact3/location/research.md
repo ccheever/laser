@@ -1,8 +1,8 @@
 # Location experiment
 
 Rust is pinned at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The first build used af0e038d40604495d1dd9d5f1d0fccee0baa4487.
-The audit rerun used Rust 1.100.1 and Laser dc92ac9bdf9c69cb80b57c2959c232341494323a on macOS arm64.
+The second audit run uses rustc 1.100.1 (20ddd0171 2026-11-25) and Laser
+378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe on macOS arm64.
 No shipping source or compiler changes are required.
 
 ## What ran
@@ -23,9 +23,10 @@ answers. To access private fixtures, a second crate root in scratch includes
 the original production modules by path with the same private visibility.
 The original candidate implementations, case constructors and generators
 supply the trial inputs. The recorder builds with debug assertions enabled
-for the observed index. The binary file has 162,736 records and 69,170,234
-bytes. Its SHA-256 is in evidence.json. The new inputs occupy one contiguous
-block. Removing it reproduces the original 161,549 records byte for byte.
+for the observed index. The binary file has 164,728 records and 69,553,066
+bytes. Its SHA-256 is in evidence.json. The first 1,962 records and 30 additional
+entity cases are new. Omitting those records reproduced the round-one
+SHA-256 for all 162,736 earlier records in their original order.
 The four additional loan probes live in a separate 5,394,436-byte file.
 
 Each record has little-endian u32 operation, redirect status and outcome.
@@ -37,36 +38,39 @@ pane counts, reversed addresses, typed stack entries and each pop.
 
 | Check | Observed |
 |---|---:|
-| Optimized native C, -O3 and -ffp-contract=off | 162,736 matched |
-| Forced checks, ASan and UBSan, -O0 | 162,736 matched |
-| Node, freestanding Wasm with a 1 MiB stack | 162,736 matched |
-| Existing K tests on all three arms and separately on Wasm | 13/13 |
+| Optimized native C, -O3 and -ffp-contract=off | 164,728 matched |
+| Forced checks, ASan and UBSan, -O0 | 164,728 matched |
+| Node, freestanding Wasm with a 1 MiB stack | 164,728 matched |
+| Existing K tests on all three arms and separately on Wasm | 43/43 |
 | Full browser vectors under laser test | 23,823/23,823 |
-| Focused laser test vectors, including 13 browser records | 242/242 |
-| Distinct three-arm vectors | 24,052 |
-| Lean-approved CheckIr sites, both targets | 2,621/2,940 |
-| Residual sites kept checked | 319 |
-| Seeded K source mutations refused by an output mismatch | 54/54 |
+| Focused laser test vectors, including 13 browser records | 642/642 |
+| Distinct three-arm vectors | 24,452 |
+| Lean-approved CheckIr sites, both targets | 2,911/3,476 |
+| Residual sites kept checked | 565 |
+| Seeded K source mutations refused by an output mismatch | 59/59 |
 
 All 19,999 declared seeds, the 1,848 exhaustive values, all 11 acceptance
 values, four codecs, altered encodings, Unicode, binary corruptions, cold
 Back and the large root names run in the full native and Wasm set. There
-are 1,902 serialized states and 2,577 restore-to-URL answers. A native ABI
+are 1,916 serialized states and 2,603 restore-to-URL answers. A native ABI
 probe separately checked 10,000 policy conversions, 1,231 short loans
 followed by successful retries, four invalid UTF-8 values and four ordered
-callback requests. Every mutation compiles with Lean, then executes against
+callback requests. Each named mutation in oracle/mutate.py compiles with Lean, then runs on
 all records of its operation in Wasm. A compile error, trap or capacity
 mismatch cannot kill a mutant.
 
-The audit rerun uses one check.sh invocation. It groups at most eight URL
+The completed audit run took 8 minutes 34 seconds in one check.sh
+invocation from outside the checkout on macOS arm64. The Cargo target
+and Laser cache were warm. It groups at most eight URL
 comparisons per test, with one fixed array sized for the largest loan in
 the group. Every call resets the header. The first mismatch returns the
 one-based record ID. The URL pass takes 24 batches with two simultaneous
 workers. Evidence joins test counts to the actual IDs in passing source
 files and removes overlap between the two passes. Each batch contains
 the complete joined implementation, with the existing tests made private.
-The original tests run once on their own. The audit host did not finish
-the former 178-batch pass. Linux runtime after this change is unmeasured.
+The original tests run once on their own. The reviewer measured 1,479 seconds on a loaded Linux host for the
+round-one revision with 24 URL batches. The expanded revision has no new
+Linux timing.
 
 Large-input probes use the original 8,000,000-word native and 6,400,000-word
 Wasm initial loans. Before the retry change, 1,048,576 copies of x produced
@@ -79,18 +83,30 @@ caps its initial allocation, uses fallible reservation and stops doubling
 at the u32 limit. A host still needs sufficient address space and memory.
 No near-gigabyte run was attempted.
 
+### File sweep
+
+The per-file mutation command is in README.md. The sampled totals and
+explanations are in mutation-sweep.tsv and mutation-survivors.tsv.
+All 26 implementation files were submitted, including the vendored text
+helper and the string-only cases file, for which kmutate found no edit.
+The 6,119 committed records allow testing a mutated copy without a Rust
+checkout. Each run joins and recompiles its own K. The runner also tries
+all 481 loans from 32 to 512 words on a one-owner call, checks private
+state and injects synthetic length and failure cases. See AUDIT-RESPONSE.md
+for the distinction between sampled refusals and named answer mismatches.
+
 ## Evidence limits and ownership
 
 Only the fully covered operation sets can promote a row. URL and redirect
 reach rung 3. Entity reaches rung 2 because Rust const fn cannot call the
 generated policy binding. The other 19 rows stay at rung 1 even though
 many of their calls passed the original integrated tests. The three-arm
-suite leaves 138,684 records without Pilot evidence. The whole-corpus
+suite leaves 140,276 records without Pilot evidence. The whole-corpus
 native and sanitizer drivers use the same K comparator as the generated
 tests. They cannot establish Pilot parity by themselves.
 
 The diagnostic for the 196,620-byte URL at original vector 24675
-(now 25862) used a 983,638-word
+(now 27824) used a 983,638-word
 fixed test array. It exceeded a 60-second diagnostic deadline in laser test.
 The independent five-million-iteration reproducer reports Pilot
 `Trap(FuelExhausted)` while both compiled arms succeed. The CLI fixes
@@ -106,7 +122,8 @@ for the three alternate spellings and the ticket lifetime model, adding
 are replayed, covering 2,513 lines. Counts use wc -l. The supplied manifest
 included one extra line per file. K does not own the Markdown renderers,
 Rust fixtures or representation conversions. The original K tests predate
-the revised test policy.
+the revised test policy. New guard tests cover private state, ABI misuse,
+allocation, call order and boundary refusals.
 
 The generated ABI lends a mutable word store. K allocates and releases
 temporary state by request, owns sorted maps, hash chains, catalogues,
@@ -148,6 +165,25 @@ actual peak words before sizing a test.
 
 ## Failures encountered
 
+- Before the legacy fix the native comparison reported
+  `FAIL #0 op=25 trap=0 mismatch=3 raw=/nope` and
+  `expected=5 home actual=0`. There were 119 mismatches over 20,767 calls.
+  The corrected implementation matched all 20,767.
+- In a development run, guard tests with inline array indexing left the
+  verifier repeatedly evaluating zero-argument functions. I stopped that
+  run after over three minutes in verification (exit 143). Each test now
+  lends its fixed workspace to a helper that runs the same assertions.
+  The full joined source verified in under one second in isolation.
+
+- The mutation sweep uncovered an additional arithmetic boundary in
+  loc_join_query. With path length zero and payload length 1,431,655,765,
+  the old expression evaluated 4,294,967,293 minus three times the
+  payload. A scalar reproducer gave `Trap(Overflow)` with `-2 outside
+  Scalar(U32)` in Pilot and trap 2 on both compiled arms. I stopped an
+  intermediate check during focused replay to include the fix. The new
+  loc_query_fits adds both separators in u64 before checking the u32 limit.
+  Its test covers the last representable size and the first excessive one
+  without constructing a multi-gigabyte buffer.
 - The first portable link omitted the proc-macro directory and failed with
   `E0463: can't find crate for exact_location`. The linker now includes the
   dynamic libraries in Cargo's artifact list.
@@ -179,7 +215,7 @@ actual peak words before sizing a test.
   incompatible with this crate's strategy of unwind`. The direct Rust
   drivers now use panic=abort. Only one workload execution took place.
 
-## Single workload
+## Single workload from the initial port
 
 `bash check.sh bench` checks four incoming locations and alternates the
 execution order of optimized Rust and native K. Each sample covers 20,000
