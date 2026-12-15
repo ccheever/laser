@@ -269,6 +269,16 @@ is `cli_history_compare` to avoid the agent comparator name.
 
 ## emit
 
+For src/typescript.rs import `shared/ts_nodes.lsrk`. Replace
+write_node's two Table callbacks by `cli_ts_plan_node` on Plan rows
+and `cli_ts_checked_node` on type-owner rows. Bind the field range
+and both names before calling. For tagged enums use the enum record
+fields and emit empty field labels when anonymous. Store results via
+`cli_ts_note`. Have cli_emit_editor read `cli_ts_lookup` in place
+of serializing borrowed nodes through Rust. Use the existing -5-id
+and -4 returns on output tags 7 and 8. The provider still has to
+supply the checked shapes and aliases.
+
 In src/rust.rs import
 `shared/compile_call.lsrk`. Replace the compiler callback selection with
 `cli_compile_begin`, using 1 for a file and 3 when collecting all diagnostics.
@@ -760,3 +770,6 @@ The audit rejected 37 of 40 changes with no timeouts. See the shared ledger.
 
 The `cache_tables.lsrk` join on 3214567e passed 86 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
+
+The `ts_nodes.lsrk` join on 3214567e passed 88 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.

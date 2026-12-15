@@ -552,3 +552,17 @@ summary. An entry holds a lease on the supplying owner's arena.
 | `cli_cache_find` | Read a slot or the absent sentinel. |
 | `cli_cache_apply` | Install a fresh or promoted payload at the session owner's transfer destination, spilling or releasing the prior lease. Take the new tick from stats word six. |
 | `cli_cache_release` | Drop every payload reference on clear and return the reserved slot count. Stats and tick survive. |
+
+## TypeScript table lookup
+
+[ts_nodes.lsrk](shared/ts_nodes.lsrk) uses `CliTsType` (u32 kind,
+elem, first, count, name, alias and bool present) and `CliTsNode`
+(u32 kind, elem, first, count, name and bool anonymous).
+Use the absent sentinel for missing references. Names and fields
+borrow the type owner's immutable tables.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_ts_plan_node` | Select number, bool, string, unit, option, list or record (0 through 6) from a Plan loan. |
+| `cli_ts_checked_node` | The checked input also admits numeric ID, string ID, enum and tagged enum (7 through 10). Resolve aliases and mark anonymous fields. |
+| `cli_ts_note`, `cli_ts_lookup` | Append nodes in order or fulfill a pending ID once. Output tag 7 defers, 8 refuses. |
