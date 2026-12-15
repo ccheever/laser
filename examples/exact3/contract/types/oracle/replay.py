@@ -17,7 +17,7 @@ def check(ctx,name,modules,mutation_file,render,expected,extras=(),providers=(),
     if harvester:
         results=harvester(ctx)
     else:
-        ctx.compile_rust(name,"--extern",f"contract_syntax={ctx.target}/libcontract_syntax.rlib",*extras)
+        ctx.compile_rust(name,"--extern",ctx.external("contract_syntax"),*extras)
         results=ctx.run("./"+name)
     (ctx.work/(name+".tsv")).write_text(results)
     assert Path(f"oracle/{name}.tsv").read_text()==results

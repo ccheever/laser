@@ -111,3 +111,48 @@ pub fn cl_params_collisions(ids: Slice[u8], edit rows: Slice[u32], edit dst: Sli
     i=p.end
     ordinal=ordinal+1
   return n/4
+
+// Tag zero carries the original numeric payload, tag one a string.
+// Preserve NaN payloads of numeric attributes even across a Wasm call.
+@export_abi
+pub fn cl_params_number(tag: u32, bits: u64, text: Slice[u8], edit result: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if tag>1 or not cl_text(text): return 5
+  if result.len==0: return 2
+  if tag==0:
+    result[0]=bits
+    return 0
+  let r=cl_params_trim(text)
+  let value=num_parse_f64(text.tail(r.start).take(r.length))
+  if value.status!=0: return 1
+  result[0]=value.bits
+  return 0
+
+// The caller supplies the first range attribute's spelling. An absent
+// attribute and an invalid range have distinct results.
+@export_abi
+pub fn cl_params_range(present: bool, text: Slice[u8], edit values: Slice[u64], edit why: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not present: return 3
+  if not cl_text(text): return 5
+  if values.len<3: return 2
+  let i=base_find(s: text, needle: b"..", start: 0)
+  if i>=0:
+    let at=as_u32(i)
+    let left=text.take(at)
+    let right=text.tail(at+2)
+    let a=cl_params_trim(left)
+    let b=cl_params_trim(right)
+    let lo=num_parse_f64(left.tail(a.start).take(a.length))
+    let hi=num_parse_f64(right.tail(b.start).take(b.length))
+    if lo.status==0 and hi.status==0 and f64_from_bits(lo.bits)<=f64_from_bits(hi.bits):
+      values[0]=lo.bits
+      values[1]=hi.bits
+      values[2]=0
+      return 0
+  var n=cl_put(edit dst: why, pos: 0, part: b"`range=\x22")
+  n=cl_put(edit dst: why, pos: n, part: text)
+  n=cl_put(edit dst: why, pos: n, part: b"\x22` is `low..high`, two numbers, low first")
+  if n==CL_NONE: return 2
+  values[2]=as_u64(n)
+  return 1

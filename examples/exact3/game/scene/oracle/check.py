@@ -51,8 +51,8 @@ assert len(names)==len(set(names)), "duplicate name in joined K"
 k = out / (prefix+".lsrk")
 k.write_text(source)
 run(laser,"build",k,"--release","--lean","--target=native64","--emit-abi","abi")
-run("clang","-O3","-std=c11","-ffp-contract=off","-c",f"abi/{prefix}.c","-o","native.o")
-run("llvm-ar" if shutil.which("llvm-ar") else "ar","rcsD",f"lib{prefix}.a","native.o")
+run(os.environ.get("CC","clang"),"-O3","-std=c11","-ffp-contract=off","-c",f"abi/{prefix}.c","-o","native.o")
+run(os.environ.get("AR","ar"),"rcs",f"lib{prefix}.a","native.o")
 os.environ["LANE_ABI"] = str(out/"abi"/(prefix+".rs"))
 if bench:
     rustc("bench.rs","measure","-C","link-arg="+str(out/"native.o"))
@@ -69,20 +69,25 @@ if bench:
             checks.append(checksum)
         assert checks[0] == checks[1]
     print("\n".join(pairs))
-    (here/"oracle/bench.csv").write_text("\n".join(pairs)+"\n")
+    (out/"bench.csv").write_text("\n".join(pairs)+"\n")
     sys.exit()
 
-def pin(kind, variable):
-    path=Path(os.environ.get("KPORT","."))/(kind+"-pin")
-    if path.is_file():
-        value=path.read_text().strip()
-    else:
-        value=os.environ[variable]
+def revision(value):
+    value=value.strip()
     if not re.fullmatch(r"[a-f0-9]{40}",value):
-        raise ValueError("Expected the full "+kind+" revision")
+        raise ValueError("Expected a full git revision")
     return value
-compiler_pin=pin("compiler","K_PIN")
-evidence = dict(crate=package,exact3_pin=pin("exact3","EXACT3_PIN"),
+
+# Prefer the checkout that built this executable. A packaged binary can
+# instead supply its build revision in K_PIN or an explicit LASER_SOURCE.
+binary=Path(shutil.which(laser) or laser).resolve()
+tree=Path(os.environ.get("LASER_SOURCE",binary.parent.parent.parent))
+if "LASER_SOURCE" in os.environ or (tree/".git").exists() and (tree/"crates/laser-cli").is_dir():
+    compiler_pin=revision(run("git","rev-parse","HEAD",cwd=tree).stdout)
+else:
+    compiler_pin=revision(os.environ["K_PIN"])
+reference=revision(run("git","rev-parse","HEAD",cwd=root).stdout if (root/".git").exists() else os.environ["EXACT3_PIN"])
+evidence = dict(crate=package,exact3_pin=reference,
     compiler_pin=compiler_pin,
     compiler_sha256=digest(Path(shutil.which(laser) or laser).read_bytes()),
     host=[platform.platform(),run("rustc","--version",cwd=game).stdout.strip()],
@@ -129,16 +134,25 @@ print(test[-500:],flush=True)
 assert f"{len(counts)}/{len(counts)} passed" in test
 run(laser,"build",suite,"--lean","--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","suite.wasm")
 run("node",here/"oracle/wasm.mjs",*[f"laser_test_{prefix}_{name}" for name in counts])
-mutants = []
-for entry in (here/"oracle/mutations.tsv").read_text().splitlines():
-    name,old,new = entry.split("\t")
+# Each seed has its own source and build. Record outcomes in manifest order.
+from concurrent.futures import ThreadPoolExecutor
+def try_mutant(entry):
+    name,old,new=entry.split("\t")
     assert source.count(old)==1,old
-    path = out/(name+".lsrk")
+    path=out/(name+".lsrk")
     path.write_text(tests.replace(old,new,1))
-    trial=run(laser,"test",path,"--target=native64",allow=True)
-    if not trial.returncode or "FAIL test_"+prefix not in trial.stdout:
-        sys.exit(f"surviving or invalid mutation {name}: {trial.stdout[-800:]}")
-    mutants.append(name)
+    trial=subprocess.run([laser,"test",str(path),"--target=native64"],cwd=out,text=True,
+                         stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    return name,trial
+
+mutants = []
+with ThreadPoolExecutor(max_workers=3) as pool:
+    for name,trial in pool.map(try_mutant,(here/"oracle/mutations.tsv").read_text().splitlines()):
+        (out/f"command-{len(commands)}.log").write_text(trial.stdout)
+        commands.append(dict(command=f"laser test $OUT/{name}.lsrk --target=native64",code=trial.returncode))
+        if not trial.returncode or "FAIL test_"+prefix not in trial.stdout:
+            sys.exit(f"surviving or invalid mutation {name}: {trial.stdout[-800:]}")
+        mutants.append(name)
 evidence["rungs"][2]=dict(vectors=counts,sha256=digest(vectors.encode()),three_arm=len(counts),wasm=len(counts),mutations_rejected=mutants)
 evidence["rungs"][3]=dict(claimed=False, reason="The adapter still links unported bodies.")
 stock=run("cargo","test","--locked","--offline","-p",package,cwd=game,allow=True)
@@ -147,11 +161,13 @@ if stock.returncode: evidence["stock"]["output"]=re.sub(r"\(\d{6,}\) panicked","
 if (here/"oracle/adapter/run.py").exists():
     exec((here/"oracle/adapter/run.py").read_text())
 print(evidence["stock"], lean, counts, mutants)
-(here/"evidence.json").write_text(json.dumps(evidence,indent=2).replace(str(out),"$OUT").replace(str(root),"$RUST_TREE").replace(str(here),".")+"\n")
+(out/"evidence.json").write_text(json.dumps(evidence,indent=2).replace(str(out),"$OUT").replace(str(root),"$RUST_TREE").replace(str(here),".")+"\n")
 rows=list(csv.DictReader((here/"coverage.csv").open()))
 actual={str(path.relative_to(root)) for sub in ["src","tests","examples"] for path in (game/crate/sub).rglob("*.rs")}
 assert len(rows)==len(actual) and {r["rust_path"] for r in rows}==actual
 for row in rows:
     assert int(row["rung"])<=2
+    assert int(row["rust_lines"])==(root/row["rust_path"]).read_bytes().count(b"\n"),row["rust_path"]
+    assert row["kind"]!="test" or row["status"] in ("untouched","replayed")
     for file in row["k_paths"].split(): assert (here/file).is_file()
 sys.exit(stock.returncode or evidence.get("adapter_code",0))

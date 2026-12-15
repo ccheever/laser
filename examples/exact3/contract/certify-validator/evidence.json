@@ -79,12 +79,18 @@
           "output": "native.jsonl"
         },
         {
+          "command": "$CARGO_TARGET_DIR/release/cv-oracle typed",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0,
+          "output": "typed.jsonl"
+        },
+        {
           "command": "node wasm.js",
           "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0
         },
         {
-          "command": "python3 replays.py cv 284",
+          "command": "python3 replays.py cv 288",
           "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
           "status": 0
         },
@@ -102,13 +108,13 @@
         }
       ],
       "original_tests": 0,
-      "snapshot_vectors": 284,
+      "snapshot_vectors": 288,
       "deep_typed": 1,
-      "native64": 284,
-      "wasm32": 284,
-      "three_arm_vectors": 284,
+      "native64": 288,
+      "wasm32": 288,
+      "three_arm_vectors": 288,
       "private_tests": 15,
-      "mutations_refused": 36
+      "mutations_refused": 40
     },
     "3": {
       "commands": [
@@ -158,6 +164,6 @@
     }
   },
   "source_sha256": "281c4e6a8124aaece9c97d26bf4e0c79975396e72db1b9efedc57290325d36bd",
-  "cases.jsonl": "ca77e06c97c39cc4cc13205d3d38e5ccc260bfe04b86f63a98c5154946d793c2",
-  "answers.jsonl": "528c6511dd8fd5a7484bd368dfef537c5f51287f3646034321377fa2563a36a0"
+  "cases.jsonl": "31ea72e3d923e1d6f75646b7f8e114bbcfe4b33112c8909d13f757024296c79d",
+  "answers.jsonl": "c089e1932ae88264ab83c39235b894899ff1e496da5feb423478048d10cc4235"
 }

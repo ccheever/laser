@@ -8,7 +8,10 @@ struct Dump {
     pending:Vec<u32>, held:Vec<u32>, data:Vec<u8>,
 }
 fn leaf(bytes:&mut Vec<u8>,text:String)->u64 {
-    let span=((bytes.len() as u64)<<32)|text.len() as u64;
+    let start=u32::try_from(bytes.len()).expect("dump offset");
+    let len=u32::try_from(text.len()).expect("dump length");
+    start.checked_add(len).expect("dump exceeds the byte loan");
+    let span=(u64::from(start)<<32)|u64::from(len);
     bytes.extend(text.as_bytes());
     span
 }
@@ -61,7 +64,7 @@ impl Dump {
         }
         if let Some(tables)=tables {
             for check in &tables.checking {d.checks.push(leaf(data,format!("{check:?}")));}
-            d.pending.extend(tables.pending.values().map(|v|v.len() as u32));
+            d.pending.extend(tables.pending.values().map(|v|u32::try_from(v.len()).expect("pending ticket count")));
         }
         for (k,n) in counts {d.counts.extend([k.0 as u64,n as u64]);}
         d.held.extend(held.iter().map(|f|f.0));

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-modules=['wake','registry','digest','snapshot','bounds','window']
+modules=['wake','registry','digest','snapshot','bounds','window','effects']
 vendors=['vendor/base/text','vendor/base/checksum']
 route=['geometry','values','codec','vendor/location/store','vendor/location/url',
        'location','table','index','chain','router','project','runner','api']

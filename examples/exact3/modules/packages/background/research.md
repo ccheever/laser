@@ -197,9 +197,62 @@ instrumentation nor its archive enters the measured run.
 [observed] The previous scalar-state guard returned a generic invalid
 status. Rust distinguishes a failed outer index from a failed inner one
 and checks the session before the durable receipt on completion. The
-oracle catches nine panics and records the key and JSON type. K returns
+oracle catches ten panics and records the key and JSON type. K returns
 those two values so the adapter can panic with the original diagnostic.
-Seven successful controls exercise null promotion, ignored scalar removals
+Eight successful controls exercise null promotion, ignored scalar removals
 and a no-op on otherwise invalid state. Maximum pending counts have a
 one-item expiration bound so the reference terminates quickly. The packed
 size tests exercise offsets at 2^32 without reserving four GiB.
+
+## Faults found during the audit rerun
+
+[observed] kmutate sampled 40 changes in each of six files and all 30
+available changes in schema.lsrk. Of the 270, 242 failed immediately,
+27 passed and one timed out. I reran each of those 28 changes in a full
+copy with the final fixtures. Fifteen failed the expanded tests. Twelve
+still passed for the reasons in [the equivalence table](mutation-survivors.tsv).
+The [automatic ledger](oracle/automatic.tsv) distinguishes those outcomes.
+It includes changes that a compiler can reject. Each of the fifteen
+non-equivalent survivors also has a targeted mutation under laser test.
+
+[observed] The earlier denied hosts happened to differ in length from the
+allowed ones. Skipping the byte comparison passed. An allowed api.example
+followed by bad.example and then a malformed URL must fail on the second
+hop. The reverse order must fail with the syntax error. Other survivors
+affected exact output fits, missing values, truncated key syntax, an
+unrelated invalid session during registration, invalid transport,
+temporary capacity, unknown commands and an empty left-hand wake queue.
+
+[observed] Changing the right shift to a left shift at lib.lsrk line 21
+sets the cursor to zero on every iteration. A leading whitespace scalar
+then repeats forever. kmutate timed out after 150 seconds. A second run
+reproduced the stall with a 15-second Node deadline. The version manager
+could leave the child running when the deadline killed its launcher. The
+runner now resolves the Node executable first. The changed build timed
+out again and left no Node child. This timeout is separate from ordinary
+rejections. The unmodified module completed the same inputs.
+
+[observed] The [archive benchmark](oracle/audit-baseline.json) took
+76.95 ms in Rust and 75.74 ms in K at the median of seven pairs.
+Peak process RSS medians were 2,396 KiB and 2,320 KiB. The paired timing
+changes ranged from −44.88% to +70.31% while other jobs ran. That spread
+precludes a speed conclusion.
+
+## Clean archive checks
+
+[observed] A new Git archive at f1956e4d0 used empty Cargo and Laser
+caches. Lean approved 1,022 of 1,384 sites and left 362 checked on each
+target. All 155 vectors and 16 private cases passed on each native arm
+and Pilot. The source searches added 288 per arm, for 459 in all on each.
+The Rust vectors included 346 host commands across 21 stateful traces.
+Node checked 155 vectors on wasm32. All 130 negative witnesses failed
+with their own IDs. Four Rust adapter length tests passed separately.
+The automatic fault sample overlaps the negative suite.
+
+[observed] Nine background and 41 registry tests passed. The registry
+ignored 23. Both original test files were byte-identical to the reference.
+The instrumented adapter reproduced all 155 vectors and entered each of
+the 70 package functions. The tracked files in the archived package
+retained their hashes and modification times. With RUST_TREE unset, the
+standalone build from a second fresh Laser cache produced the identical
+static library. No Darwin host was available for the platform rerun.

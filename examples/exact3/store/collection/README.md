@@ -41,7 +41,7 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 4334 lines including bench and driver. Adapter 2481 lines.
+Harness 5336 lines including bench and driver. Adapter 2867 lines.
 
 ## Persistent state
 
@@ -77,3 +77,20 @@ The origin edit journal lives in origin_records.lsrk. K retains the
 first primary read per key, constructs and validates the locator
 gather, stages successive changes, checks collisions and emits the
 final write set. Rust submits the requested Store operations.
+
+Page admission, flat inspection and resume are in served_page.lsrk.
+K identifies the rank slot and apart fields, selects the requested reads
+and visits, decodes checkpoints and distinguishes migration from damage.
+The host supplies typed descriptors and the storage session.
+
+Run `./check.sh audit` with kmutate on PATH for the separate automated
+mutation sample. It runs two faults per implementation file by default.
+Set COL_FAULTS for a larger sample or name specific files after audit.
+Each temporary copy checks the committed vectors through laser test.
+
+Page writes use page_walk and page_plan to issue mark, gather, point
+and retirement work. Page sessions retain the checkpoint and debt flags
+in K word buffers. Typed rows and product descriptors are borrowed.
+page_commit selects token refusal, retry or strict submission. The
+host applies the selected operations to the partition. The page set
+in pages.lsrk is shared with replacement batches.

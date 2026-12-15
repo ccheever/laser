@@ -194,15 +194,15 @@ shared machine leave parity unresolved. This comparison includes
 the Rust adapter and different storage strategies. No tuning pass
 or downstream timing was attempted. Retain shipping Rust.
 
-## Audit update, 2026-12-15
+## First audit update, 2026-12-15
 
 [observed] The independent audit of 471fed02 found one capacity
 mismatch, ten accepted changes to observable behavior and gaps in
 the harness and coverage. [The response](AUDIT-RESPONSE.md) records
 the reproducer, individual counterexamples and rerun. The amended
 [coverage](coverage.csv) counts 2,442 source lines as complete and
-508 test lines as replayed. The [evidence](evidence.json) uses the
-newly provisioned dc92ac9b compiler and records both executable hashes.
+508 test lines as replayed. The first repair used compiler dc92ac9b. The current [evidence](evidence.json)
+records the second round and supersedes that run.
 
 [observed] An input with 238,609,293 spaces returned 1 where the
 reference published a 28-byte empty report. The old token buffer would
@@ -246,7 +246,7 @@ the stock admission crate. The clean archive passed with empty output
 and compiler cache directories and with all workspace-specific
 environment variables removed. The K-only run also omitted RUST_TREE.
 
-### Shorthand rewrite after the fixes
+### Shorthand rewrite after the first audit
 
 [observed] One new invocation on the revised compiler and implementation
 used the same five alternating process pairs, inputs and timing rule as
@@ -285,3 +285,71 @@ refused on Wasm, 65 of them also refused on the native differential,
 and one additional predicate mutation refused on three arms. The four
 Wasm-only refusals needed raw ABI arguments. The run left the exported
 tree byte-for-byte unchanged. See [the audit response](AUDIT-RESPONSE.md#f7-mutation-coverage).
+
+## Round 2 measurements
+
+[observed] The second audit reported 38.6 seconds through the adapter
+against 0.8 seconds in Rust on a large blank rewrite. The first repair
+reran validation and analysis on every doubling. The full report was
+correct. Its cost was hidden by the small benchmark.
+
+[observed] The new [continuation](lib.lsrk) uses 96 bytes of fixed
+width state. The caller still allocates all backing memory. The single
+K implementation serves both the one-shot API and the adapter. A token
+retry preserves the input position, cooked offset, line, count, template
+mode and stack depths. A report retry resumes at the unfinished finding
+after the context step. A rewrite retry preserves the completed prefix
+and resumes at the current trap or tail. The caller must preserve all
+loan prefixes and the source. A trap invalidates the state. The separate
+word offsets are less convenient than a record but transfer intact through
+the current slice ABI. No syntax change is proposed. See [the contract
+tests](guards_test.lsrk) and [the audit response](AUDIT-RESPONSE.md#round-2).
+
+[observed] I retained the shorthand control and added a module of
+4,194,304 bytes and the reported blank input. The module repeats a
+function using Math.floor, window shorthand, Date.now and a guarded
+document probe, padding the last few bytes with spaces. Unlike the
+auditor's mixed module, it passes rewrite and exercises many traps.
+The two optimized binaries use identical sources and arguments.
+The driver compares digests of complete text and debug-formatted
+reports from an untimed call. The loop times fresh calls including
+allocation, materialization, black_box and drop. Peak RSS includes
+source creation, the comparison and process overhead. The output
+below comes from the final run of [the driver](oracle/bench.py) on
+macOS arm64. Each line is a process pair in the named order. The last
+pair is a single large regression check. Timing has no adoption gate
+in this experiment.
+
+```csv
+workload,first,source_bytes,calls,rust_ns,k_ns,rust_peak_rss_bytes,k_peak_rss_bytes
+shorthand,stock,52,20000,21569250,21908208,3014656,2834432
+shorthand,port,52,20000,17931792,22056417,2998272,2801664
+shorthand,stock,52,20000,19624959,17231666,3014656,2834432
+shorthand,port,52,20000,18205875,21974625,3031040,2834432
+shorthand,stock,52,20000,23347834,18067625,3031040,2834432
+module,stock,4194304,1,6349441250,74083917,240533504,277544960
+module,port,4194304,1,6341058375,122038084,242155520,277528576
+module,stock,4194304,1,6084933500,70305375,242122752,276316160
+module,port,4194304,1,6714205167,74766375,240123904,277528576
+module,stock,4194304,1,7337850000,85102792,242106368,277544960
+spaces,stock,238609293,1,268244583,1200517708,479870976,957235200
+```
+
+[observed] On the module, median elapsed times were 6.349 seconds
+for Rust and 74.77 milliseconds for K. The median paired change was
+−98.84%, ranging from −98.89% to −98.08%. Median process peaks were
+242,106,368 and 277,528,576 bytes respectively. The median shorthand
+change was +1.57%, ranging from −22.62% to +23.00%, with median peaks
+of 3,014,656 and 2,834,432 bytes. The large blank rewrite took 268 ms
+in Rust and 1,201 ms through K. K's peak in that pair was nearly twice
+Rust's. The host and load differ from the audit. These timings do not
+establish a speedup relative to the auditor's host.
+
+[inferred] The module strongly favors a single forward rewrite. The
+reference clones and sorts traps and calls replace_range in reverse
+order, repeatedly moving the growing suffix. This is workload specific.
+On blank input the adapter holds source, cooked buffer, output and
+the reconstructed Rust string, while Rust copies the source directly.
+Growing token loans can still copy existing rows. No independent noise
+control or downstream timing was run. Keep shipping Rust. The remaining
+costs and the 32-bit domain are open limitations.

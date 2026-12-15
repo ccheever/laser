@@ -14,11 +14,11 @@
       "modules": {
         "wire": {
           "native64": {
-            "approved": 432,
+            "approved": 446,
             "residual": 86
           },
           "wasm32": {
-            "approved": 432,
+            "approved": 446,
             "residual": 86
           },
           "tests": 21,
@@ -31,11 +31,11 @@
         },
         "generator": {
           "native64": {
-            "approved": 455,
+            "approved": 457,
             "residual": 169
           },
           "wasm32": {
-            "approved": 455,
+            "approved": 457,
             "residual": 169
           },
           "tests": 34,
@@ -76,9 +76,9 @@
         "python3 $driver/mutate.py generator",
         "python3 $driver/mutate.py wide"
       ],
-      "vectors": 91,
-      "sha256": "a706f6334efc1540b26699d0f97571bc19ecf57bfb5b77797d545b931737f8a7",
-      "mutations": 30,
+      "vectors": 92,
+      "sha256": "7dc63d2dbd58d9fd0883a0d0eeddd3c01e1184fd1d6755b436190fe8aaa93ebb",
+      "mutations": 32,
       "native": [
         "30000 charge, refusal and retry snapshots matched",
         "32000 frame results and 1024 enum results matched",
@@ -92,13 +92,13 @@
       "passed": 11,
       "ignored": 0,
       "suites": [
-        "Running unittests src/lib.rs ($CARGO_TARGET_DIR/release/build/exact-data-actor-api/ddd21d46029dd24b/out/exact_data_actor_api-ddd21d46029dd24b)",
+        "Running unittests src/lib.rs ($CARGO_TARGET_DIR/exact3-check/wire/cargo-adapter/release/build/exact-data-actor-api/ddd21d46029dd24b/out/exact_data_actor_api-ddd21d46029dd24b)",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
-        "Running tests/explorer.rs ($CARGO_TARGET_DIR/release/build/exact-data-actor-api/11dfe2248fa71f84/out/explorer-11dfe2248fa71f84)",
+        "Running tests/explorer.rs ($CARGO_TARGET_DIR/exact3-check/wire/cargo-adapter/release/build/exact-data-actor-api/11dfe2248fa71f84/out/explorer-11dfe2248fa71f84)",
         "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
-        "Running unittests src/lib.rs ($CARGO_TARGET_DIR/release/build/exact-engine-wire/bfe4ba3b490bd735/out/exact_engine_wire-bfe4ba3b490bd735)",
+        "Running unittests src/lib.rs ($CARGO_TARGET_DIR/exact3-check/wire/cargo-adapter/release/build/exact-engine-wire/bfe4ba3b490bd735/out/exact_engine_wire-bfe4ba3b490bd735)",
         "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
-        "Running tests/actor_v2.rs ($CARGO_TARGET_DIR/release/build/exact-engine-wire/7a78a88bd8aef888/out/actor_v2-7a78a88bd8aef888)",
+        "Running tests/actor_v2.rs ($CARGO_TARGET_DIR/exact3-check/wire/cargo-adapter/release/build/exact-engine-wire/7a78a88bd8aef888/out/actor_v2-7a78a88bd8aef888)",
         "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
         "Doc-tests exact_data_actor_api",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",

@@ -1,4 +1,5 @@
 """One production source list, separate scratch checkouts for writers' checks."""
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import hashlib
 import json
@@ -36,6 +37,14 @@ def sources():
         paths.extend(files)
         if group=='schema':
             paths.extend(sorted((src/'generated').glob('*.lsrk')))
+    # The topology helpers precede the groups they support. Validation,
+    # edits, design and diagnostics consume the code, value and text APIs.
+    if 'semantics' in landed():
+        early=[p for p in paths if p.parent.name=='semantics' and
+               p.stem in ('paths','sources','components','topology')]
+        paths=[p for p in paths if p not in early]
+        at=next(i for i,p in enumerate(paths) if p.parent.name in ('code','values','texts','semantics'))
+        paths[at:at]=early
     # Share byte-identical snapshots even when several groups vendor them.
     candidates = {}
     for folder in [src]+[src/g for g in landed()]:
@@ -70,62 +79,34 @@ def combine(parts):
         raise ValueError(f'joined definitions: duplicates {duplicate}, unresolved {missing}')
     return joined
 
-def combine_schema_rows():
-    return (src/'schema/wire.lsrk').read_text()+'\n'+(src/'schema/rows.lsrk').read_text()
-
 def checks(work):
-    # The checked-in launchers source author-specific paths. Run their
-    # actual bodies on a scratch copy, with this lane's tools and oracle.
-    rust = Path(os.environ['RUST_TREE'])
+    # Every writer now declares its reader, wire and text dependencies.
+    # Keep the source and launcher bytes intact. Only the receipts change.
     shadow = work/'group-lane'
     root = shadow/'laser/examples/exact3/plan'
     shutil.copytree(src,root)
-    # Earlier group scripts concatenate ../reader alone. Supply its
-    # transitive text dependency in that scratch view for those clients.
-    (shadow/'rust').symlink_to(rust,target_is_directory=True)
+    env = dict(os.environ,LANE_ROOT=str(shadow))
+    env.setdefault('EXACT3_PIN',(Path(env['KPORT'])/'exact3-pin').read_text().strip())
     (shadow/'scratch').mkdir()
-    result = {}
     pin = Path(os.environ['KPORT'])/'compiler-pin'
     binary = Path(shutil.which(os.environ['LASER']))
-    for group in landed():
+    def check_group(group):
         check = root/group/'check.sh'
         if not check.is_file():
-            result[group] = dict(pending='no check.sh landed')
-            continue
-        client = (check.parent/'oracle/check.py')
-        driver = client.read_text() if client.exists() else ''
-        include_text = '../reader' in driver and not re.search(r'base/(?:[0-9]+/)?text',driver) and 'text.lsrk' not in driver
-        if group=='schema' and "rows = join('../types','../entry','../reader'" in driver:
-            include_text = True
-        include_wire = group=='semantics' and "join('../schema/rows','oracle/typed')" in driver
-        if include_wire:
-            assert (src/'semantics/oracle/typed.lsrk').read_bytes()==(src/'generated/typed.lsrk').read_bytes()
-            (root/'schema/rows.lsrk').write_text(combine_schema_rows())
-        body = (src/'reader.lsrk').read_text()
-        if include_text:
-            # Schema links the generator and row reader into the same
-            # executable. Only the generator exports the base text ABI.
-            text = (src/'vendor/base/text.lsrk').read_text()
-            if group=='schema':
-                text = text.replace('@export_abi\npub fn base_', 'fn base_')
-            body = text+'\n'+body
-        (root/'reader.lsrk').write_text(body)
-        script = re.sub(r'(?m)^[ \t]*(?:source|\.)\s+[^\n]*lane-env\.sh["\x27]?[ \t]*$', ':',check.read_text())
-        script = '\n'.join(['#!/usr/bin/env bash',f'export LANE_ROOT="{shadow}"',script])
-        check.write_text(script)
+            return dict(pending='no check.sh landed')
+        if group=='semantics':
+            frozen=(src/'semantics/oracle/typed.lsrk').read_bytes()
+            assert frozen.rstrip(b'\n')==(src/'generated/typed.lsrk').read_bytes().rstrip(b'\n')
         receipt = check.with_name('evidence.json')
         receipt.unlink(missing_ok=True)
         print('Checking',group,flush=True)
         before = pin.read_text().strip()
         digest = hashlib.sha256(binary.read_bytes()).hexdigest()
-        test = subprocess.run(['bash','check.sh'],cwd=check.parent,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        test = subprocess.run(['bash','check.sh'],cwd=check.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         (work/(group+'.log')).write_text(test.stdout)
-        record = dict(command='bash '+group+'/check.sh',exit=test.returncode,reader_includes_text=include_text,
-                      reader_private_text=include_text and group=='schema')
+        record = dict(command='bash '+group+'/check.sh',exit=test.returncode)
         assert before==pin.read_text().strip() and digest==hashlib.sha256(binary.read_bytes()).hexdigest(),group
-        record.update(compiler_pin=before, compiler_sha256=digest, rustc=os.environ['PLAN_TOOLCHAIN'],
-                      rows_include_wire=include_wire)
-        result[group]=record
+        record.update(compiler_pin=before, compiler_sha256=digest, rustc=os.environ['PLAN_TOOLCHAIN'])
         if receipt.is_file():
             body = receipt.read_text().replace(str(shadow),'$GROUP_LANE').replace(str(work),'$WORK')
             for key in ['PLAN_RUSTC','LASER','RUST_TREE','CARGO_TARGET_DIR','LASER_CACHE_DIR','TMPDIR']:
@@ -150,7 +131,17 @@ def checks(work):
         if test.returncode or not record.get('evidence',{}).get('ok'):
             record['failure'] = test.stdout[-1800:]
             print(group,record['failure'],flush=True)
-    return result
+        print('Finished',group,'exit',test.returncode,flush=True)
+        return record
+
+    # The writers keep separate scratch directories and receipts.
+    # Preserve source order in the report even when the checks overlap.
+    workers=int(env.get('PLAN_GROUP_JOBS','1'))
+    if workers not in (1,2):
+        raise ValueError('PLAN_GROUP_JOBS must be 1 or 2')
+    names=landed()
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return dict(zip(names,pool.map(check_group,names)))
 
 def supported_files(name, receipt):
     if name!='semantics' or 'files' in receipt:
@@ -181,10 +172,11 @@ def aggregate(results, files, output=None):
         with (src/name/'coverage.csv').open() as f:
             for row in csv.DictReader(f):
                 key = row['rust_path']
-                if name=='semantics' and (key,row['rust_lines']) in (
-                        ('plan/src/lib.rs','1499'),('plan/src/components.rs','244')):
-                    # This writer counted lines, the assignment counts LF-separated fields.
-                    assert int(row['rust_lines'])+1==int(rows[key]['rust_lines'])
+                if int(row['rust_lines'])+1==int(rows[key]['rust_lines']):
+                    # Some writers count LF characters, the brief counts
+                    # LF-separated fields. Permit only a final empty field.
+                    data=(Path(os.environ['RUST_TREE'])/key).read_bytes()
+                    assert data.endswith(b'\n') and data.count(b'\n')==int(row['rust_lines']),key
                     row['rust_lines']=rows[key]['rust_lines']
                 assert row['rust_lines']==rows[key]['rust_lines'] and row['kind']==rows[key]['kind']
                 if row['status']=='untouched':

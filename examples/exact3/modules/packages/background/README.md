@@ -91,7 +91,7 @@ Rust vector and call each package function. This instrumentation never
 enters the static library used for integration or measurement.
 
 The adapter in `oracle/adapter` is 433 lines including its build script.
-The oracle and benchmark use 905 Rust lines. The drivers use 551 Python
+The oracle and benchmark use 905 Rust lines. The drivers use 555 Python
 and 61 JavaScript lines. The 147 private K test lines, generated bindings,
 vectors, dependency snapshots and scaffolding are excluded from port totals.
 The [evidence](evidence.json) lists commands and counts. The [study](research.md)
@@ -114,5 +114,8 @@ done
 
 The automatic runner uses only scratch copies, building checked wasm32 at -O0 and checking
 the committed Rust vectors and private K tests. It can also reject a change
-at compile time. See [equivalent changes](mutation-survivors.tsv) for the
+at compile time. The runner stops a nonterminating Node replay after
+15 seconds. [The automatic sample](oracle/automatic.tsv) separates
+the original result from the disposition after adding witnesses. A row
+marked `regression test` failed on the new test. See [equivalent changes](mutation-survivors.tsv) for the
 accepted edits. The sample covers up to forty faults per file.

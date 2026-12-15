@@ -1,0 +1,101 @@
+// Delimit each span before another valid byte in the same loan. A scanner
+// reading the next field can otherwise appear to work on zero-filled memory.
+fn model_guard_input(edit m: Slice[u64], data: Slice[u8], n: u32) -> u64:
+	facets no_gc, fuel
+	m[0]=64
+	m[1]=0
+	let copied=model_write(edit m:, s: data)
+	let span=model_span(a: 64, b: 64+n)
+	let scanned=model_scan(edit m:, s: span)
+	return span
+
+pub fn test_model_scan_limits() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 192]=fixed_new()
+	let m: MutSlice[u64]=words.as_mut_slice()
+	let a=model_guard_input(edit m:, data: b"q\n", n: 1)
+	let part=model_split(edit m:, c: 10)
+	if part!=a or m[2]!=65: return false
+	let b=model_guard_input(edit m:, data: b"true", n: 4)
+	if model_literal(edit m:, t: b"true")!=1 or m[2]!=68: return false
+	let c=model_guard_input(edit m:, data: b"1E5", n: 1)
+	if model_skip_number(edit m:)==0 or m[2]!=65: return false
+	let d=model_guard_input(edit m:, data: b"12", n: 1)
+	return model_unsigned(edit m:, width: 32)==1 and m[2]==65
+
+pub fn test_model_ignored_limits() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 192]=fixed_new()
+	let m: MutSlice[u64]=words.as_mut_slice()
+	let a=model_guard_input(edit m:, data: b"\x22a\x22", n: 2)
+	if model_scan_string(edit m:, ignored: true)!=0 or m[1]!=48 or m[2]!=66: return false
+	let b=model_guard_input(edit m:, data: b"\x22\x5cn\x22", n: 2)
+	if model_scan_string(edit m:, ignored: true)!=0 or m[1]!=48 or m[2]!=66: return false
+	let c=model_guard_input(edit m:, data: b"\x22\x5cn\x22", n: 4)
+	let s=model_scan_string(edit m:, ignored: true)
+	if m[1]!=0 or m[0]!=68 or not model_eq(m:, s:, t: b""): return false
+	let e=model_guard_input(edit m:, data: b"0 1 0 recover 0 independent 0 1 0 1 extra", n: 41)
+	return model_one_intent(edit m:, s: e)==0 and m[1]!=0
+
+pub fn test_model_allocation_limits() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 192]=fixed_new()
+	let m: MutSlice[u64]=words.as_mut_slice()
+	m[0]=181
+	if model_alloc(edit m:, n: 11)!=181 or m[0]!=192: return false
+	if model_app_write(edit m:, r: 44, key: 2, v: 9, file: 1, start: 0, end: 1)!=0: return false
+	if m[1]!=1 or m[2]!=0: return false
+	m[1]=0
+	if model_app_effect(edit m:, r: 44, owner: 3, k: 2, handler: 1, order: 0, key: 1, file: 1, start: 0, end: 1)!=0: return false
+	if m[0]!=192 or m[1]!=1: return false
+	let a=model_guard_input(edit m:, data: b"1 2 3 4 5 6 0", n: 13)
+	m[0]=192
+	let proposal=model_proposal(edit m:, writes: 44, effects: 45)
+	if m[1]!=1 or m[2]!=65: return false
+	let b=model_guard_input(edit m:, data: b"exact-requests 2\n1 0 1 0 1 0 0 landed 0 value 4\n", n: 48)
+	m[0]=181
+	let requests=model_parse_requests(edit m:, s: b, head: 27)
+	return requests==0 and m[1]==1 and m[27]==181 and m[190]==0
+
+pub fn test_model_status_order() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 192]=fixed_new()
+	var dest: FixedArray[u8, 128]=fixed_new()
+	let m: MutSlice[u64]=words.as_mut_slice()
+	let dst: MutSlice[u8]=dest.as_mut_slice()
+	if (model_run(edit m:, data: b"\xff", edit dst:, mode: 7, session: 0, press: 2)>>32)!=47: return false
+	if (model_run(edit m:, data: b"", edit dst:, mode: 22, session: 0, press: 0)>>32)!=48: return false
+	let n=model_run(edit m:, data: b"", edit dst:, mode: 29, session: 0, press: 1)
+	return n==29 and dst[0]==73 and dst[28]==46
+
+pub fn test_model_failed_adoption() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 1024]=fixed_new()
+	let m: MutSlice[u64]=words.as_mut_slice()
+	m[0]=64
+	if model_new(edit m:, session: 100, press: 0)==0: return false
+	let image=model_alloc(edit m:, n: 7)
+	let r=model_alloc(edit m:, n: 13)
+	m[image]=100
+	m[image+2]=1
+	// Next ticket zero is inadmissible for the public checkpoint reader.
+	let v=model_restore(edit m:, r:, image:)
+	return m[1]==44 and m[MODEL_SESSION]==100 and m[MODEL_NEXT_TICKET]==1
+
+pub fn test_model_consume_once() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 1024]=fixed_new()
+	var b: FixedArray[u64, 1024]=fixed_new()
+	var d: FixedArray[u8, 512]=fixed_new()
+	let live: MutSlice[u64]=a.as_mut_slice()
+	let work: MutSlice[u64]=b.as_mut_slice()
+	let dst: MutSlice[u8]=d.as_mut_slice()
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 1, text: b"")!=0: return false
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 4, text: b"")!=0: return false
+	if (model_try_session(edit live:, edit work:, edit dst:, mode: 8, text: b"")>>32)!=0: return false
+	if live[51]!=0 or live[MODEL_DEAD]!=0: return false
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 1, text: b"")!=0: return false
+	if (model_try_session(edit live:, edit work:, edit dst:, mode: 2, text: b"end")>>32)!=0: return false
+	let saved=live[MODEL_SAVED]
+	if saved==0 or (model_try_session(edit live:, edit work:, edit dst:, mode: 8, text: b"")>>32)!=0: return false
+	return work[MODEL_SAVED]==saved and live[51]==0

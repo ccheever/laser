@@ -11,6 +11,7 @@ fn ec_process(state, event: u32) -> u32:
 		return 5
 	if event==3: return 7
 	if event==4: return 10
+	if event==5: return 11
 	if state==0: return 1
 	if state==1: return 2
 	if state==2: return 3

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-shader.lsrk	6	2	+	-	refused	1	return as_u64(a)+as_u64(b)+as_u64(c)+as_u64(d)+3
-shader.lsrk	6	2	+	-	refused	1	return as_u64(a)+as_u64(b)+as_u64(c)+as_u64(d)+3
-shader.lsrk	6	2	+	-	refused	1	return as_u64(a)+as_u64(b)+as_u64(c)+as_u64(d)+3
-shader.lsrk	6	2	+	-	refused	1	return as_u64(a)+as_u64(b)+as_u64(c)+as_u64(d)+3
-shader.lsrk	6	3	3	2	refused	1	return as_u64(a)+as_u64(b)+as_u64(c)+as_u64(d)+3
+shader.lsrk	6	2	+	-	refused	3	return as_u64(a)+as_u64(b)+as_u64(c)+as_u64(d)+3
+shader.lsrk	6	2	+	-	refused	3	return as_u64(a)+as_u64(b)+as_u64(c)+as_u64(d)+3
+shader.lsrk	6	2	+	-	refused	3	return as_u64(a)+as_u64(b)+as_u64(c)+as_u64(d)+3
+shader.lsrk	6	2	+	-	refused	3	return as_u64(a)+as_u64(b)+as_u64(c)+as_u64(d)+3
+shader.lsrk	6	3	3	2	refused	3	return as_u64(a)+as_u64(b)+as_u64(c)+as_u64(d)+3
 shader.lsrk	10	1	<	<=	refused	0	for i in 0..<s.len: dst[at+i]=s[i]
-shader.lsrk	10	2	+	-	refused	1	for i in 0..<s.len: dst[at+i]=s[i]
-shader.lsrk	11	2	+	-	refused	1	return at+s.len
-shader.lsrk	17	1	>	>=	refused	1	if needed>as_u64(dst.len): return false
-shader.lsrk	17	1	false	true	refused	1	if needed>as_u64(dst.len): return false
-shader.lsrk	17	1	needed>as_u64(dst.len)	false	refused	1	if needed>as_u64(dst.len): return false
-shader.lsrk	17	1	needed>as_u64(dst.len)	true	refused	1	if needed>as_u64(dst.len): return false
-shader.lsrk	18	1	false	true	refused	1	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
-shader.lsrk	18	1	!=	==	refused	1	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
-shader.lsrk	18	1	base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len)	false	refused	1	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
-shader.lsrk	18	1	base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len)	true	refused	1	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
-shader.lsrk	18	1	or	and	refused	2	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
-shader.lsrk	18	1	!=	==	refused	2	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
-shader.lsrk	19	1	base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len)	true	refused	1	if base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len): return false
-shader.lsrk	19	1	base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len)	false	refused	1	if base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len): return false
-shader.lsrk	19	1	!=	==	refused	1	if base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len): return false
-shader.lsrk	19	1	false	true	refused	1	if base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len): return false
-shader.lsrk	19	1	or	and	refused	2	if base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len): return false
+shader.lsrk	10	2	+	-	refused	3	for i in 0..<s.len: dst[at+i]=s[i]
+shader.lsrk	11	2	+	-	refused	3	return at+s.len
+shader.lsrk	17	1	>	>=	refused	3	if needed>as_u64(dst.len): return false
+shader.lsrk	17	1	false	true	refused	3	if needed>as_u64(dst.len): return false
+shader.lsrk	17	1	needed>as_u64(dst.len)	false	refused	3	if needed>as_u64(dst.len): return false
+shader.lsrk	17	1	needed>as_u64(dst.len)	true	refused	3	if needed>as_u64(dst.len): return false
+shader.lsrk	18	1	false	true	refused	3	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
+shader.lsrk	18	1	!=	==	refused	3	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
+shader.lsrk	18	1	base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len)	false	refused	3	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
+shader.lsrk	18	1	base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len)	true	refused	3	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
+shader.lsrk	18	1	or	and	refused	3	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
+shader.lsrk	18	1	!=	==	refused	4	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
+shader.lsrk	19	1	base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len)	true	refused	3	if base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len): return false
+shader.lsrk	19	1	base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len)	false	refused	3	if base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len): return false
 shader.lsrk	19	1	!=	==	refused	2	if base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len): return false
-shader.lsrk	20	3	0	1	refused	1	let a=fl_piece(s: cloud, at: 0, edit dst:)
-shader.lsrk	21	3	10	9	refused	1	dst[a]=10
-shader.lsrk	21	3	10	11	refused	1	dst[a]=10
-shader.lsrk	22	2	+	-	refused	1	let b=fl_piece(s: road, at: a+1, edit dst:)
-shader.lsrk	22	3	1	2	refused	1	let b=fl_piece(s: road, at: a+1, edit dst:)
-shader.lsrk	22	3	1	0	refused	1	let b=fl_piece(s: road, at: a+1, edit dst:)
-shader.lsrk	23	3	10	11	refused	1	dst[b]=10
-shader.lsrk	23	3	10	9	refused	1	dst[b]=10
-shader.lsrk	24	2	+	-	refused	1	let c=fl_piece(s: shadow, at: b+1, edit dst:)
-shader.lsrk	24	3	1	2	refused	1	let c=fl_piece(s: shadow, at: b+1, edit dst:)
-shader.lsrk	24	3	1	0	refused	1	let c=fl_piece(s: shadow, at: b+1, edit dst:)
-shader.lsrk	25	3	10	11	refused	1	dst[c]=10
-shader.lsrk	25	3	10	9	refused	1	dst[c]=10
-shader.lsrk	26	2	+	-	refused	1	let _=fl_piece(s: field, at: c+1, edit dst:)
-shader.lsrk	26	3	1	2	refused	1	let _=fl_piece(s: field, at: c+1, edit dst:)
-shader.lsrk	27	1	true	false	refused	2	return true
+shader.lsrk	19	1	false	true	refused	3	if base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len): return false
+shader.lsrk	19	1	or	and	refused	3	if base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len): return false
+shader.lsrk	19	1	!=	==	refused	3	if base_validate(shadow)!=as_u64(shadow.len) or base_validate(field)!=as_u64(field.len): return false
+shader.lsrk	20	3	0	1	refused	3	let a=fl_piece(s: cloud, at: 0, edit dst:)
+shader.lsrk	21	3	10	9	refused	3	dst[a]=10
+shader.lsrk	21	3	10	11	refused	3	dst[a]=10
+shader.lsrk	22	2	+	-	refused	3	let b=fl_piece(s: road, at: a+1, edit dst:)
+shader.lsrk	22	3	1	2	refused	3	let b=fl_piece(s: road, at: a+1, edit dst:)
+shader.lsrk	22	3	1	0	refused	3	let b=fl_piece(s: road, at: a+1, edit dst:)
+shader.lsrk	23	3	10	11	refused	3	dst[b]=10
+shader.lsrk	23	3	10	9	refused	3	dst[b]=10
+shader.lsrk	24	2	+	-	refused	3	let c=fl_piece(s: shadow, at: b+1, edit dst:)
+shader.lsrk	24	3	1	2	refused	3	let c=fl_piece(s: shadow, at: b+1, edit dst:)
+shader.lsrk	24	3	1	0	refused	3	let c=fl_piece(s: shadow, at: b+1, edit dst:)
+shader.lsrk	25	3	10	11	refused	2	dst[c]=10
+shader.lsrk	25	3	10	9	refused	3	dst[c]=10
+shader.lsrk	26	2	+	-	refused	3	let _=fl_piece(s: field, at: c+1, edit dst:)
+shader.lsrk	26	3	1	2	refused	2	let _=fl_piece(s: field, at: c+1, edit dst:)
+shader.lsrk	27	1	true	false	refused	3	return true

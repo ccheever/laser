@@ -33,3 +33,13 @@ pub fn trace(name: &str) {
         f.write_all(format!("{name}\n").as_bytes()).unwrap();
     }
 }
+
+// Instrumentation only. Count one observation per process and entry,
+// without doing any I/O in the steady state.
+#[macro_export]
+macro_rules! trace_once {
+    ($name:expr) => {{
+        static SEEN: std::sync::Once = std::sync::Once::new();
+        SEEN.call_once(|| $crate::trace($name));
+    }};
+}

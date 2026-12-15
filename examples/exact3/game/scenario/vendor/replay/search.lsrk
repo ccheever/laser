@@ -52,7 +52,7 @@ pub fn gr_answer(s: GrSearch, a, b, steps, folds: u64) -> GrSearch:
 		q.tick=s.start+(count*%s.every)-1
 		return q
 	if s.request==2 or s.request==3:
-		q.comparisons=q.comparisons+1
+		q.comparisons=1+q.comparisons
 		if s.request==2:
 			if a==b: return gr_interval(s: q, gap: s.high+1)
 		else:

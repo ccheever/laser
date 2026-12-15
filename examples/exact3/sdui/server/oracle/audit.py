@@ -1,0 +1,13 @@
+"""Fail before compilation on constructs that have silently changed results."""
+import collections, re
+
+def audit(source):
+    code = re.sub(r'b"(?:\\.|[^"\\])*"|//[^\n]*',lambda m:'b""' if m[0][0]=='b' else '',source)
+    names=collections.Counter(re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",code,re.M))
+    assert not [k for k,v in names.items() if v>1], [k for k,v in names.items() if v>1]
+    assert not re.search(r"\b(?:arena_new\s*\(|Slice\s*\[\s*i64\s*\])",code)
+    needles=[line for line in code.splitlines() if ".eq_at(" in line]
+    assert all(re.search(r'\.eq_at\([^,]+,\s*b""\)',line) for line in needles),needles
+    widths=dict(u8=1,u16=2,u32=4,u64=8,f32=4,f64=8,i32=4,i64=8)
+    sizes=[int(n)*widths[k] for k,n in re.findall(r'FixedArray\[(\w+),\s*(\d+)\]',code) if k in widths]
+    return dict(declarations=len(names),literal_needles=len(needles),largest_scalar_array=max(sizes,default=0),wasm_stack=2097152)

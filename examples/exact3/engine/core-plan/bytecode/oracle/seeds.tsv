@@ -1,0 +1,26 @@
+sid=as_u32(a[2])	sid=as_u32(a[1])
+n==2 and ins.op	n==3 and ins.op
+op==38 and ins.operand>=	op==38 and ins.operand>
+if f==22:	if f==21:
+if w[action]!=0: continue	if w[action]==0: continue
+b"@exact/clipboard"	b"@exact/clipboards"
+state==1)	state==2)
+if depth>=32:	if depth>=1:
+ins.operand^0x8000000000000000	ins.operand^0x4000000000000000
+s.read_u32_le(6)!=23	s.read_u32_le(6)!=22
+s.read_u32_le(12)!=26	s.read_u32_le(12)!=25
+if policy==2 or (policy==1 and tag==1)	if policy==2 or (policy==1 and tag==2)
+if n!=26: return false	if n!=27: return false
+if head<count:	if head<=count:
+if kind==4: return argc==7	if kind==4: return argc==6
+name.len==15 and	name.len==14 and
+argc!=0 and name.len==5	argc==0 and name.len==5
+b"haptic"	b"haptik"
+id==69 or id==45	id==68 or id==45
+p[b+1]==52	p[b+1]==51
+if first: return true	if first: return false
+if p[15]!=p[19]	if p[15]==p[19]
+ins.op==43 or ins.op==53	ins.op==43 or ins.op==52
+if replies[i]==1	if replies[i]==0
+needed<=as_u64(capacity)	needed<as_u64(capacity)
+mode!=0 or (flags&524288)!=0	mode==0 or (flags&524288)!=0

@@ -104,12 +104,10 @@ fn forma_layout(src: Slice[u8], edit words: Slice[u32], edit tmp: Slice[u8], edi
 	while at<src.len:
 		let start=at
 		let stop=forma_find(s: src, start:, byte: 10)
-		at=stop
-		if at<src.len: at+=1
-		var end=stop
-		if stop<src.len and end>start and src[end-1]==13: end-=1
-		if end>start and src[end-1]==13: end-=1
-		let raw=src.tail(start).take(end-start)
+		at=forma_after_line(at: stop, end: src.len)
+		// Both code and comment trim trailing Unicode whitespace below.
+		// A CR before LF cannot start a comment or change an earlier split.
+		let raw=src.tail(start).take(stop-start)
 		let cut=as_u32(forma_split_comment(raw))
 		let trim=forma_trim(s: raw, start: 0, end: cut)
 		let comment=trim==0

@@ -8,12 +8,16 @@ The baseline steps 16,000 ticks in 200 alternating held runs. Both arms use the 
 
 ## Recorded checks
 
-The compiled K passed 18 three-arm tests and the suite refused 28 seeded mutations. Lean approved 62 sites and left 6 residual. The reference and adapter each passed the same 8 tests with no Rust dependent available. The runner compares names as well as counts and invalidates restored library timestamps to exclude cached harvest tests.
+The archived source at `93248e5dd` passed 20 three-arm tests both with the committed vectors alone and after a byte comparison with a fresh Rust harvest. The replay caught 34 targeted mutations. Lean approved 63 sites and left 6 residual. The original and adapted builds passed the same 8 Rust tests with no Rust dependent available. The driver compares test names as well as counts and refreshes the library timestamp after restoring the workspace to prevent reuse of a harvest binary.
 
 The release WebGame Wasm comparison in Node checks SHA-256 of the returned world hash and encoded frame at ticks 0, 1 and 60. The native comparison checks both pins on the written, loaded and restarted drive, the encoded drive, the schema output and the 60-tick held hash. No interactive window or browser ran.
 
-Across seven alternating release pairs, Rust took a median 4,624,459 ns and K through the adapter took 4,582,167 ns. Median peak RSS was 9,355,264 bytes for Rust and 9,289,728 bytes for K. The paired digests matched. See bench.json for individual measurements.
+Across seven alternating release pairs, Rust took a median 4,642,834 ns and K through the adapter took 4,631,708 ns. Median peak RSS was 9,289,728 bytes for Rust and 9,322,496 bytes for K. Every paired digest matched. See bench.json for individual measurements.
 
 ## Compiler update 2 and mutation audit
 
-The automatic sweep refused 39 faults. At the only changed boundary for the survivor, height already equals the positive minimum, so both paths return the bits of 4.0. The argument is in mutation-survivors.tsv. The unmodified game/dev live reload test runs the actual binary under Bun in both trees. It steps with the right action held, carries the state into a replacement process, compares the one-tick witness, goes back and restarts. This is a separate end-to-end check. The pinned workspace has no Rust reverse dependency.
+The current sweep rejected all 40 changes. In an earlier sample the camera comparison changed only when the height already equaled the minimum. Both paths returned the positive 4.0 bits. The unmodified game/dev live reload test runs the actual binary under Bun in both trees. It steps with the right action held, carries the state into a replacement process, compares the one-tick witness, goes back and restarts. This is a separate end-to-end check. The pinned workspace has no downstream Rust package.
+
+Malformed saved markers can overflow the addition before the target clamp or the subsequent subtraction. K returns a separate code for each, before writing. The adapter restores the panic and message. Tests also distinguish insufficient output space from those arithmetic errors.
+
+The full run used rustc 1.100.1 (20ddd0171 2026-11-25) and compiler `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe` on macOS arm64. Linux x86-64 remains unverified. The standalone run omitted both Rust tree variables and the Rust revision. Its K and vector hashes in oracle/k-only.json match the full check in evidence.json.

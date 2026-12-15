@@ -172,3 +172,15 @@ pub fn pc_project(src, planes, inv: Slice[u64], edit s: Slice[u64], edit best: S
 				let delta=pc_point_mul(a: axis, k: shift*f64_from_bits(inv[i]))
 				let end=pc_set3(edit x: best, at: 3*%i, v: pc_point_sub(a: v, b: delta))
 	return 1
+
+pub fn pc_clamp_eligible(prescribed, carried: bool) -> bool:
+	return not prescribed and not carried
+
+pub fn pc_clamp_inverse(dynamic, clamped: bool, inverse: f32) -> f32:
+	if dynamic and not clamped: return inverse
+	return 0.0
+
+pub fn pc_clamp_speed(carried, clamped: bool) -> u32:
+	if carried: return 1
+	if clamped: return 2
+	return 0

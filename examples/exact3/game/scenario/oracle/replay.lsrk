@@ -1,3 +1,9 @@
+// Arithmetic NaNs compare by class. Preserve signed zero and every
+// non-NaN bit pattern. Encoded bytes never pass through this helper.
+fn sc_float_result(actual,expected: u32) -> bool:
+	if actual==expected: return true
+	return (actual&0x7fffffff)>0x7f800000 and (expected&0x7fffffff)>0x7f800000
+
 fn sc_check_history(row: Slice[u8]) -> bool:
 	let tag=row.read_u32_le(0)
 	let word=row.tail(4)
@@ -91,7 +97,7 @@ fn sc_check_drive(row: Slice[u8]) -> bool:
 fn sc_check_why(row: Slice[u8]) -> bool:
 	var fields: FixedArray[u32,3]=fixed_new()
 	let tag=sc_why(data: row.tail(9),edit result: fields.as_mut_slice())
-	return tag==as_u32(row[0]) and fields[1]==row.read_u32_le(1) and fields[2]==row.read_u32_le(5)
+	return tag==as_u32(row[0]) and fields[1]==row.read_u32_le(1) and sc_float_result(actual: fields[2],expected: row.read_u32_le(5))
 fn sc_check_feedback(row: Slice[u8]) -> bool:
 	let window=row.read_u64_le(0)
 	let events=as_u32(row[8])
@@ -193,15 +199,15 @@ fn sc_check_trace(row: Slice[u8]) -> bool:
 	var summary: FixedArray[u32,3]=fixed_new()
 	if not sc_trace(samples: data.take(n),edit summary: summary.as_mut_slice()): return false
 	let step=as_u64(summary[1])
-	if summary[0]!=row.read_u32_le(24) or step!=row.read_u64_le(28) or summary[2]!=row.read_u32_le(36): return false
+	if not sc_float_result(actual: summary[0],expected: row.read_u32_le(24)) or step!=row.read_u64_le(28) or not sc_float_result(actual: summary[2],expected: row.read_u32_le(36)): return false
 	let goal=row.read_u32_le(0)
 	let target=row.read_u64_le(4)
-	if sc_error(value: summary[0],goal:,step:,target:)!=row.read_u32_le(40): return false
+	if not sc_float_result(actual: sc_error(value: summary[0],goal:,step:,target:),expected: row.read_u32_le(40)): return false
 	return sc_satisfied(value: summary[0],goal:,step:,target:,tolerance: row.read_u32_le(12),ticks: row.read_u64_le(16))==(row[44]==1)
 
 fn sc_check_rank(row: Slice[u8]) -> bool:
 	let n=as_u32(row[0])
-	let workers=sc_workers(n:,threads: as_u32(row[1]))
+	let workers=sc_workers(n:,threads: as_u64(row[1]))
 	if workers!=as_u32(row[1]): return false
 	var errors: FixedArray[u32,8]=fixed_new()
 	var indices: FixedArray[u32,8]=fixed_new()

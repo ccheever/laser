@@ -103,6 +103,7 @@ pub fn ga_batch(edit state: Slice[u64], edit places: Slice[u64], edit undo: Slic
 	var n=as_u32(state[6])
 	var j: u32=0
 	let commands=rows.len/GA_CMD
+	if as_u64(commands)>GA_MAX-state[4]: return 2
 	if n>places.len or commands>places.len-n or undo.len/2<n+commands: return 2
 	for i in 0..<commands:
 		let p=i*GA_CMD
@@ -140,6 +141,7 @@ pub fn ga_batch(edit state: Slice[u64], edit places: Slice[u64], edit undo: Slic
 @export_abi
 pub fn ga_retry(edit state: Slice[u64], edit places: Slice[u64], undo: Slice[u64], history, first, origin, count: u64) -> bool:
 	facets no_gc, fuel
+	if count>GA_MAX-first or (first==0 and count==0 and state[8]!=31): return false
 	if history!=state[0] or first!=state[5] or first+count!=state[4]: return false
 	if state[8]!=31:
 		state[4]=first
@@ -155,6 +157,7 @@ pub fn ga_retry(edit state: Slice[u64], edit places: Slice[u64], undo: Slice[u64
 
 @export_abi
 pub fn ga_stream_room(state: Slice[u64], count: u32, edit request: Slice[u64]) -> bool:
+	if count>GD_NONE/GA_CMD or state[6]>4294967295: return false
 	request[0]=state[6]+as_u64(count)
 	request[1]=(request[0]+as_u64(count))*2
 	return request[1]<=4294967295
@@ -193,3 +196,8 @@ pub fn ga_voice_key(instance: bool, id, scope, serial: u64, key: Slice[u8], edit
 		pair[0]=1
 		pair[1]=ga_key_of(scope:, serial:, key:)
 	return 0
+
+@export_abi
+pub fn ga_placed_extent(state: Slice[u64], available: u64) -> u32:
+	if state.len<=6 or state[6]>available or state[6]>=4294967295: return GD_NONE
+	return as_u32(state[6])

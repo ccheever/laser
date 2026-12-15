@@ -694,3 +694,27 @@ pub fn test_st_short() -> bool:
 
 pub fn test_st_zero_pixels() -> bool:
 	return st_camera(w: 0, h: 0)==7.0 and st_camera(w: 0, h: 2)==14.0
+
+pub fn test_st_saved_overflow() -> bool:
+	var dst: FixedArray[u32, 3]=fixed_new()
+	let lo: i32=-2147483648
+	let hi: i32=2147483647
+	dst[0]=43
+	if st_tick(at: 0, target: hi, stride: 1, lh: false, lp: false, rh: true, rp: false, edit dst: dst.as_mut_slice())!=16: return false
+	if st_tick(at: 0, target: lo, stride: 1, lh: true, lp: false, rh: false, rp: false, edit dst: dst.as_mut_slice())!=16: return false
+	if st_tick(at: lo, target: 0, stride: 0, lh: false, lp: false, rh: false, rp: false, edit dst: dst.as_mut_slice())!=32: return false
+	if st_tick(at: hi, target: -2, stride: 0, lh: false, lp: false, rh: false, rp: false, edit dst: dst.as_mut_slice())!=32: return false
+	if st_tick(at: lo, target: hi, stride: 1, lh: false, lp: false, rh: true, rp: false, edit dst: dst.as_mut_slice())!=16: return false
+	if st_tick(at: lo, target: hi, stride: 1, lh: false, lp: false, rh: true, rp: false, edit dst: dst.as_mut_slice().take_mut(2))!=8: return false
+	if dst[0]!=43: return false
+	if st_tick(at: 0, target: hi, stride: 0, lh: false, lp: false, rh: false, rp: false, edit dst: dst.as_mut_slice())!=3: return false
+	if st_tick(at: 0, target: lo, stride: 0, lh: false, lp: false, rh: false, rp: false, edit dst: dst.as_mut_slice())!=3: return false
+	if st_tick(at: lo, target: -1, stride: 0, lh: false, lp: false, rh: false, rp: false, edit dst: dst.as_mut_slice())!=3: return false
+	return st_tick(at: hi, target: -1, stride: 0, lh: false, lp: false, rh: false, rp: false, edit dst: dst.as_mut_slice())==3
+
+pub fn test_st_limits() -> bool:
+	if st_setup()!=0 or st_limit(value: 4, bound: 4)!=4 or st_limit(value: 5, bound: 4)!=4: return false
+	if st_limit(value: -4, bound: 4)!=-4 or st_limit(value: -5, bound: 4)!=-4: return false
+	if st_limit(value: 160, bound: 160)!=160 or st_limit(value: 161, bound: 160)!=160: return false
+	if st_limit(value: -160, bound: 160)!=-160 or st_limit(value: -161, bound: 160)!=-160: return false
+	return st_camera(w: 7, h: 4)==4.0 and st_camera(w: 8, h: 4)==4.0 and st_camera(w: 6, h: 4)>4.0

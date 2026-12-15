@@ -1,3 +1,4 @@
+from pathlib import Path
 def boolean(n):
     return str(bool(n)).lower()
 
@@ -96,4 +97,4 @@ pub fn test_ce_fields_extent() -> bool:
 	if totals[0]!={count} or totals[1]!={nbytes}: return false
 	if ce_extent(debug:false,item_size:{item},children:c.as_slice(),sizes:s.as_slice(),lengths:c.as_slice(),edit totals:totals.as_mut_slice())!=0: return false
 	return totals[0]==0 and totals[1]==0
-'''
+'''+Path("oracle/publication_test.lsrk").read_text()

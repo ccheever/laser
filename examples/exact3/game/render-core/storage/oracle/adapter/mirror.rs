@@ -62,6 +62,11 @@ impl Mirror {
     }
 
     fn loan(&mut self, start: u32, count: u32) {
+        // Reuse the current loan for an already published subrange.
+        // K still checks both the operation and the backing before writes.
+        if start <= self.state.elements && count <= self.state.elements - start {
+            return;
+        }
         let needed = k::rc_mirror_required(&self.state, start, count).unwrap();
         self.data
             .resize(needed.try_into().expect("mirror backing address space"), 0);

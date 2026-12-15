@@ -6,8 +6,8 @@ seeds = [
     ('attr', 'if target!=CL_NONE: return target', 'if target!=CL_NONE: return CL_NONE'),
     ('head', 'if index==i:', 'if index!=i:'),
     ('prop', 'if prop>=types.len', 'if prop>types.len'),
-    ('style', 'b":active "', 'b":Active "'),
-    ('style', 'b":focus-visible "', 'b":focus-Visible "'),
+    ('style','if space==CS_NONE: return 0','if space!=CS_NONE: return 0'),
+    ('style','return space+1','return space'),
     ('para', 'b"text") or cl_same(a: tag', 'b"text") and cl_same(a: tag'),
     ('html', 'family: 3, name:', 'family: 2, name:'),
     ('rename', 'family: 2, name: old', 'family: 1, name: old'),
@@ -84,4 +84,10 @@ seeds += [
     ('valued','if cl_style_lower(text[start+i])!=expected[i]:','if false:'),
     ('valued','else if kind==2 or kind==3 or kind==6:', 'else if true:'),
     ('valued','else if kind!=0:', 'else if false:'),
+]
+seeds += [
+    ('role','if n>64: continue','if false: continue'),
+    ('role','if nodes[i*3]==1:', 'if true:'),
+    ('role','if n>0: return (as_u64(i)<<32)', 'if n>=0: return (as_u64(i)<<32)'),
+    ('tag','CL_TAGS_ROLE_END: u32=813','CL_TAGS_ROLE_END: u32=812'),
 ]
