@@ -105,3 +105,5 @@ Residual sites retain runtime checks. A minimal projection of a literal byte str
 | Replay, each width | 5,536 of 6,207 | 671 |
 
 [observed] The reader, build audit and replay passed 9/9, 14/14 and 517/517 on optimized native, forced-check sanitizer native and Pilot. The Wasm runner passed all 514 schema exports. Its name filter omits the three base tests. The index remains 270,453 bytes and the digest is 0x53d84c4c883593c1. Both regenerated files matched. Residual Lean sites keep runtime checks. Invalid schema cases remain sampled and the build targets the pinned schema.
+
+[observed] All 74 focused wrong-answer mutations returned false on all three arms. The checked hash and axis mutants produced Overflow and the mismatched-slice mutant produced Bounds on all three. The integrated run passed 12 schema tests and 37 scene/images tests. The existing core_ios_fallback_reads_follow_the_change test remained ignored. The repository check passed 22 regressions and validated 1,497 references. The compiler and Rust versions in evidence.json come from the clean run.

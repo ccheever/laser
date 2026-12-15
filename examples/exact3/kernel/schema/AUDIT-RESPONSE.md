@@ -19,6 +19,8 @@ The reviewer reproduced the coverage table and reported no disagreement on finit
 
 The focused seed numbers above are zero-based indices into oracle/mutations.tsv. The three trap probes live in oracle/mutate.py. They check Pilot's trap class and the exact native statuses on both arms. A trap cannot satisfy an ordinary mutation.
 
+The clean gate passed with Laser 378c10b8 and Rust 1.100.1. It matched 3,878 predicates, passed 9 reader, 14 build-audit and 517 runtime tests on each arm, and ran 514 schema exports on Wasm. All 74 ordinary edits and all three trap probes were refused as expected. The adapter passed 12 schema and 37 scene/images tests, with one existing ignored test. See evidence.json for counts by group.
+
 ### Round 2 replay trace
 
 A separate scratch copy of the generated C counted entries during the 485 vector groups alone. I compiled with clang -std=c11 -O0 -ffp-contract=off, checked the status and boolean result of every group, and required each counter to be positive. All 19 functions ran. Counts include nested calls. The standard gate uses uninstrumented code.
