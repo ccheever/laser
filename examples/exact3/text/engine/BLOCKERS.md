@@ -140,8 +140,8 @@ The generated laser_rt.h initializes a 1024-byte inline buffer and checks
 the budget on spill. I want the same refusal as Pilot at row five even
 while inline. K checks the logical capacity before every batch, and the
 paged owner uses an unbounded physical arena. A second test forces a
-real spill after 256 u32 rows and checks rollback. The raw discrepancy
-remains a failing probe, outside the claimed implementation.
+real spill after 256 u32 rows and checks rollback. That raw discrepancy
+was present on dc92ac9b. The same probe passes on 378c10b8.
 
 ### Scoped arenas
 
@@ -256,7 +256,8 @@ graph.
 ## Coordination and inputs
 
 The published ledger fixes nine groups. The lead owns core and flow.
-At e1c90be60 the other seven had no implementation in the tree. This blocks linking lib.rs and replacing the remaining typed
+At ff3c572c6 the other seven had no implementation in the tree.
+This blocks linking lib.rs and replacing the remaining typed
 values in work.rs. The list below accounts for every assigned source
 and test outside core. See PLAN.md for the exact paths.
 
@@ -311,7 +312,8 @@ Rust projections and the typed open stack. Full replacement needs the
 typed consumers of the other groups. The layout publication experiment
 transfers normalized bytes to the unmodified layout/api/text paragraph
 implementation. The integrated result still uses Rust ShapeParagraph
-and compact optional side tables. No group requests were open at
+and typed payloads. K selects the optional side tables and returns
+their data along with the shape indices. No group requests were open at
 ff3c572c6.
 
 The first flow test run let the leading-only collapse mutation pass. A
@@ -323,3 +325,9 @@ The first items staging attempt reported `ValueError: substring not
 found` on the append tail expression. The exact Rust syntax fixed it.
 Additional sampled mutation survivors and their disposition are in
 [research.md](research.md#mutation-sampling).
+
+
+The initial owner sample let `if result<0` become `if false` after
+finish. The check observed the repeated finish error but never queried
+the invalid session. Read, count, project and properties now all have
+to refuse after that call. The repeat sample rejected all five changes.

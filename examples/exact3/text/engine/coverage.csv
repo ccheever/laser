@@ -6,7 +6,7 @@ text/engine/src/edit/source.rs,180,src,untouched,0,,edit group
 text/engine/src/grapheme.rs,119,src,complete,3,core/grapheme.lsrk core/scan.lsrk core/scan_owner.lsrk shared.lsrk,Native K owns state and storage through publication. Host converts returned ABI words to Vec
 text/engine/src/itemize.rs,811,src,untouched,0,,itemize group
 text/engine/src/itemize/fallback_tests.rs,410,test,untouched,0,,itemize group
-text/engine/src/items.rs,788,src,partial,3,flow/items.lsrk flow/store.lsrk flow/item_owner.lsrk flow/index.lsrk flow/paragraph.lsrk flow/views.lsrk,"K splits runs and chooses virtual scalars. UTF-16 maps, cell predicates, plain pages and byte index integrated. Native store and edge queries at rung 2. Rust keeps typed payloads and compact views"
+text/engine/src/items.rs,788,src,partial,3,flow/items.lsrk flow/store.lsrk flow/item_owner.lsrk flow/index.lsrk flow/paragraph.lsrk flow/views.lsrk flow/owner.lsrk,"K splits runs, chooses virtual scalars and publishes packed cells, shape indices and side-table flags. UTF-16 maps, cell predicates and byte index integrated. Native store and edge queries at rung 2. Rust retains typed payloads and borrowed views"
 text/engine/src/lib.rs,31,src,untouched,0,,Rust module root still required for the other groups
 text/engine/src/linebreak.rs,338,src,complete,3,core/linebreak.lsrk core/scan.lsrk core/scan_owner.lsrk shared.lsrk,K owns UAX 14 and CSS token pages including storage and checkpointing. Host answers strictness and converts results. CSS submodule separate
 text/engine/src/linebreak/css.rs,698,src,untouched,0,,bidi group
@@ -25,7 +25,7 @@ text/engine/src/lines/scheduling_tests.rs,168,test,untouched,0,,prepare group
 text/engine/src/lines/tests.rs,267,test,untouched,0,,selection group
 text/engine/src/lines/walk.rs,752,src,untouched,0,,walk group
 text/engine/src/shaping.rs,668,src,untouched,0,,itemize group
-text/engine/src/whitespace.rs,344,src,partial,3,flow/whitespace.lsrk flow/paragraph.lsrk flow/owner.lsrk flow/publish.lsrk,"K owns charges, collapse, source mapping, cell and edge staging and normal Cow decisions. K layout publication at rung 2. Rust publishes the compact Flow"
+text/engine/src/whitespace.rs,344,src,partial,3,flow/whitespace.lsrk flow/paragraph.lsrk flow/owner.lsrk flow/publish.lsrk flow/index.lsrk flow/views.lsrk,"K owns charges, collapse, cells, sources, edge positions, publication decisions and normal Cow decisions. K layout publication at rung 2. Rust polls and retains the projected Flow and Cow storage"
 text/engine/src/work.rs,202,src,partial,3,core/work.lsrk core/pages.lsrk core/parts.lsrk core/owner.lsrk core/retire.lsrk shared.lsrk,Charges and page decisions integrated. ID owner and FIFO traces at rung 2. Host keeps generic payloads and polls
 text/engine/tests/collapse_normal.rs,66,test,replayed,3,flow/whitespace.lsrk flow/oracle/normal.lsrk,Both tests including all 31 inputs and Cow variants
 text/engine/tests/css_text_and_shaping.rs,866,test,untouched,0,,selection group

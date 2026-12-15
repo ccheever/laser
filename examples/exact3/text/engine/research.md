@@ -279,9 +279,9 @@ The original trial of a generic record failed with "K line 1: expected
 fn or pub fn". Keep explicit IDs until the typed producers are present.
 No placeholder layout helper or external library routine is used.
 
-### Final paired results
+### Core paired results
 
-[observed] In the [final samples](bench.json) each timing row is stock,
+[observed] In the [core samples](core-baseline.json) each timing row is stock,
 K and a second stock measurement. Use the median of the ratios within
 pairs. Dividing the two separate median durations can give a different
 answer. The release decision case uses the same exact upper bound
@@ -333,9 +333,9 @@ No compiler or syntax change is required for the two scans. Keep the
 existing record import proposal separate from the implementation defects
 reported to the coordinator. All reasoning here is the author's.
 
-## Verification at handoff
+## Verification before the group split
 
-[observed] The [core check](evidence.json) recorded 1,918 inputs in
+[observed] The initial core check recorded 1,918 inputs in
 ten streams. The fresh checkout-style run and final run produced
 identical input and answer digests. All 45 tests passed in each of
 optimized native, ASan/UBSan and Pilot. The suite caught 64 mutations.
@@ -343,13 +343,14 @@ Node executed 15 Wasm tests. Native and Wasm each recorded 249 approved
 and 171 residual checks for the main unit, plus 43 and 19 for retirement.
 The scan owner had 299 approved and 180 residual, the ID owner 41 and
 27, and the sibling build 2 and 2. Residual checks remain live.
-The raw tiny-budget probe still failed. It has no coverage credit.
+The raw tiny-budget probe failed on dc92ac9b. Its later rerun passed
+on 378c10b8 with unchanged assertions.
 
 [observed] Both builds passed 81 default engine cases, three normally
 ignored release cases, three balance cases and twelve typeset cases.
 The unmodified Rust tests agree by name and outcome. Full-crate rung 3
-requires the other eleven groups in [the plan](PLAN.md). No other
-engine group was present at the last local merge. Keep the module
+still requires the seven open groups in [the plan](PLAN.md). The
+lead combined the original smaller groups to fit the published ranges. Keep the module
 root and the two test shapers with their Rust consumers until that join.
 
 ## Shared record experiment on 378c10b8
@@ -428,7 +429,7 @@ by +134.40 percent (5th and 17th changes +100.69, +183.32), item
 collection by +154.79 (+129.73, +167.72) and full layout by +26.81
 (+15.97, +32.62). The full line transcript was identical. An indexed
 plain-text path then avoided allocating raw rows on a clean synchronous
-paragraph. On [retest](bench.json), phase one took +65.72 percent
+paragraph. On [retest](index-baseline.json), phase one took +65.72 percent
 (+34.45, +83.18) and peak live bytes fell from 182,168 to 73,864,
 against 67,552 in Rust. Collection still took +158.14 percent
 (+130.88, +200.60) and used 19,139 bytes against 19,115. Dirty Cow
@@ -459,8 +460,55 @@ single-element and full-page pending transfers, U+0080's isolated
 continuation byte, quotation lookahead, nonempty seeds on the wrong scan,
 an under-sized line buffer, charge position on short ASCII input, writes
 during drain, invalid edge reads, a plain outer inline and empty attached
-retirement. After the reruns 83 of 85 sampled changes were rejected.
+retirement. A new owner sample accepted a failure to invalidate the
+published session on a second finish. The owner harness now attempts
+readout after that error. After the reruns 88 of 90 sampled changes
+were rejected.
 Two conditional edits produced identical results for every reachable
 input. The campaign reports those two and exits nonzero. The reasoning
-is in [mutation-survivors.tsv](mutation-survivors.tsv). This is a sample,
-not an exhaustive mutation score.
+is in [mutation-survivors.tsv](mutation-survivors.tsv). Only the sampled faults are included in this count.
+
+## Flow publication
+
+[observed] For 25 paragraphs the pinned Rust oracle recorded item kind,
+atomic payload identity, compact-table flags, byte offset after copying,
+same-item decisions, shape indices and edge queries. The last paragraph
+has 1,025 non-ASCII cells. Crossing the 1,024-cell threshold changes the
+index requirement. The seven byte-index cases also checked 9,668 byte
+queries, including offsets inside a scalar and past the end. The owner
+refused partial pages and unpublished reads, including after cancellation.
+The generated K build works with RUST_TREE unset. It reads Unicode tables
+and base snapshot 003 from vendor. The six K layout transfers exercise
+the unmodified LaShapeParagraph allocator. There is no local layout or
+math substitute.
+
+[observed] The integrated owner now publishes optional source and style
+table requirements, packed rows, line-paint and place flags, atomic IDs
+and shape indices. The typed Rust projection copies fields and recovers
+borrowed payloads. It no longer calls the original Flow::push_raw for
+publication. The Rust editing and shaping consumers remain in the path.
+K has its own byte, source, opening, resumption and item queries for the
+joined consumers. The Rust API still holds the open stack and cached
+views, and its bidi producer supplies the controls. The standalone K
+item table consumes virtual controls with zero-width source ranges.
+
+[observed] The latest [paired run](bench.json) had 19 workloads with
+21 triples each, then 21 separate allocation triples per workload.
+The two engines emitted identical paragraph dumps and all 2,194
+layout lines matched byte for byte. The table reports percent time
+changes against optimized stock and peak live requested heap bytes.
+
+| Workload | 5th / median / 17th (%) | Rust control median (%) | Rust bytes | Hybrid bytes |
+|---|---|---|---|---|
+| Collect items | 155.99 / 166.84 / 210.35 | 2.51 | 19115 | 19139 |
+| Phase one | 62.99 / 69.36 / 99.85 | 1.38 | 67552 | 73864 |
+| Dirty single-line Cow | 540.29 / 548.78 / 600.95 | 3.06 | 6274 | 6274 |
+| Prepare and lay out | 34.16 / 45.98 / 48.94 | -2.12 | 292348 | 317644 |
+
+[inferred] The direction of the regression is clear on these inputs.
+The preceding index run overlaps the current intervals. Shared machine
+load and a concurrent differential run limit attribution. The next
+integrated profile should separate setup, per-scalar calls and conversion
+of the typed Rust result, including the second pass over the side tables.
+Keep the strict validation, refusal, ownership and release checks while
+measuring each change. None of these measurements warrants adoption.

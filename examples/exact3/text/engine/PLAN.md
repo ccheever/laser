@@ -77,6 +77,9 @@ checks tags and bounds before constructing or accepting any private state.
   record results and layout sums, join once in scratch. Order is base text, Unicode ROM
   and table functions (oracle/assemble.py), vendor/layout/shared.lsrk
   and used layout helpers, shared.lsrk, requested groups as above, tests.
+  Generate this combined source with `TMPDIR="$scratch" python3 oracle/groups.py`.
+  Use an existing absolute directory. Only the inventory check requires
+  the Rust checkout. The generator checks names before building.
   Remove only resolved sibling imports. Layout's nested types and sums
   still require the join. No duplicate La or Te definitions or edited vendor.
 * te_work_due_chunk(edit work: TeWork, n: u32) returns bool, as does

@@ -159,9 +159,11 @@ def main():
     ):
         assert item_owner.count(old)==1, key
         refused[key] = test(item_owner.replace(old,new)+item_vectors, key, True)
+    short_views, _ = paragraph.cases(literal, short=True, views=True)
     for key, old, new in paragraph.view_mutations():
         assert paragraph.source().count(old)==1, key
-        refused[key] = test(paragraph.source().replace(old, new)+views, key, True)
+        data = views if key=="view_index" else short_views
+        refused[key] = test(paragraph.source().replace(old, new)+data, key, True)
     small, _ = paragraph.cases(literal, short=True)
     for key, old, new in paragraph.mutations():
         assert paragraph.source().count(old)==1, key

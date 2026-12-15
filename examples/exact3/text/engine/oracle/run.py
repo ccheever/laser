@@ -226,6 +226,8 @@ def main():
             "3": dict(commands=integrated_commands, tests=integration,
                       bypassed=["Unicode allocation and publication", "grapheme", "linebreak (excluding css)", "Work::due", "Work::due_chunk",
                                 "Items::push_text, virtual scalars, UTF-16 map and cell predicates",
+                                "plain and projected cells, side-table selection, shape indices and style queries",
+                                "byte index construction and lookup",
                                 "whitespace collapse, mode policies, phase_one, phase_two and collapse_normal",
                                 "page accounting and addressing", "table chunk sizes and charges",
                                 "inline or queued page retirement"]),
