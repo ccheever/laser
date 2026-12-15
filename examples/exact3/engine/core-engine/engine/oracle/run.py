@@ -15,6 +15,7 @@ import enqueue
 import pairs
 import direct
 import retire
+import product
 import clock
 import turn
 import resources
@@ -26,7 +27,7 @@ from sides import literal
 from stack import boolean, driver
 
 base = Path('engine/oracle')
-source = join.base + join.tabs + ce_providers.kept_declaration() + join.join('vendor/scene/types', 'vendor/scene/row_pairs', 'paint/index', 'windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
+source = join.base + join.tabs + ce_providers.kept_declaration() + join.join(*ce_providers.viewport, 'vendor/scene/types', 'vendor/scene/row_pairs', 'paint/index', 'windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
 
 
 def harvest():
@@ -49,7 +50,7 @@ def suite(text):
         if kind == 'product':
             width, height, font, error = args
             status = [None, "use a representable viewport and body font", "layout.font-range"].index(error)
-            tests += f'\tif ce_product(width:{width},height:{height},font:{font})!={status}: return false\n'
+            tests += f'\tif ce_product_status(width:{width},height:{height},font:{font})!={status}: return false\n'
             if error:
                 tests += f'\tif not ce_test_detail(tag:{status},url:b"",expected:{literal(error.encode())}): return false\n'
         elif kind == 'tabs':
@@ -120,7 +121,7 @@ fn test_ce_life_read_effects() -> bool:
 		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u64_le(at+4),expected:data.read_u32_le(at+12),order:data.read_u64_le(at+16)): return false
 	return true
 """
-    return tests + measure.tests() + post.tests() + enqueue.tests() + pairs.tests() + direct.tests() + retire.tests() + clock.tests() + turn.tests() + resources.tests() + selection.tests() + query.tests() + dispatch.tests() + usage.tests()
+    return tests + measure.tests() + post.tests() + enqueue.tests() + pairs.tests() + direct.tests() + retire.tests() + product.tests() + clock.tests() + turn.tests() + resources.tests() + selection.tests() + query.tests() + dispatch.tests() + usage.tests()
 
 
 def mutations():
@@ -157,8 +158,10 @@ def mutations():
         ('unlinked routes', 'if not routes or (selected', 'if routes or (selected'),
         ('inspect plan', 'if not scanned: return 1', 'if not scanned: return 2'),
         ('negative zero', 'font&0x7fffffff', 'font&0xffffffff'),
-        ('dimension before font', 'ce_windows_point(height): return 1\n\tif (font&', 'ce_windows_point(height): return 2\n\tif (font&'),
-        ('last font', 'font>0x4a4ccccc: return 2', 'font>=0x4a4ccccc: return 2'),
+        ('dimension before font', 'if result==CE_VIEWPORT_INVALID: return 1', 'if result==CE_VIEWPORT_INVALID: return 2'),
+        ('last font', 'points<=CORE_FONT_SIZE_END', 'points<CORE_FONT_SIZE_END'),
+        ('product width', 'dst[0]=w\n\tdst[1]=h', 'dst[0]=h\n\tdst[1]=h'),
+        ('product font refusal', 'if result==CE_VIEWPORT_FONT_RANGE: return 2', 'if result==CE_VIEWPORT_FONT_RANGE: return 1'),
         ('location', 'if linked and router:', 'if linked or router:'),
         ('folding', 'if not native and (edits', 'if native and (edits'),
         ('viewport resource', 'if data and viewport:', 'if data or viewport:'),
@@ -297,6 +300,7 @@ def main():
     assert post.capture(c) == events
     assert measure.capture(c) == (base / 'measure.jsonl').read_text()
     c.build('lifecycle', source)
+    product.compare(c)
     assert usage.capture(c, adapted=True) == uses
     assert dispatch.capture(c, adapted=True) == queued
     assert query.capture(c, adapted=True) == answers
@@ -322,6 +326,7 @@ def main():
         resource_traces=len(saved.splitlines()),
         journal_traces=len(journals.splitlines()),
         clock_traces=len(turns.splitlines()),
+        constructor_samples=189, generated_samples=1000000,
         layout_transfers=len(transfers.splitlines()),
         direct_calls=len(calls.splitlines()),
         row_pairs=len(matches.splitlines()),
@@ -342,6 +347,7 @@ def main():
                           'rustc engine/oracle/resources.rs with stock open methods and resource predicate then adapter',
                           'rustc engine/oracle/turn.rs with stock methods then adapter in eight configurations',
                           'rustc engine/oracle/clock.rs with pinned drive then adapter and liblifecycle.a',
+                          'rustc viewport/oracle/sample.rs with ce_product and one million extra triples',
                           'rustc engine/oracle/retire.rs with pinned after and stock and K layout transfers',
                           'rustc engine/oracle/direct.rs with stock and adapted methods in two configurations',
                           'rustc engine/oracle/pairs.rs against stock and K row pair collectors',

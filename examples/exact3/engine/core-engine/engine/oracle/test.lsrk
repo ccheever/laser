@@ -643,3 +643,21 @@ fn test_ce_engine_detail_limit() -> bool:
 	if ce_detail_size(first:4294967294,last:0)!=4294967295: return false
 	if ce_detail_size(first:1,last:4294967294)!=4294967295: return false
 	return ce_detail_size(first:4294967295,last:4294967295)==4294967295
+
+@export_abi
+fn test_ce_measure_lower_bound() -> bool:
+	facets fuel
+	var refused: FixedArray[u64,33]=fixed_new()
+	for i in 0..<33:
+		refused[i]=as_u64(2*i+1)
+	for length in 0..<34:
+		for i in 0..<68:
+			let blocked=(i&1)!=0 and i<length*2
+			let ok=ce_measure_lookup(flight:false,refused:refused.as_slice().take(length),revision:as_u64(i))
+			if ok==blocked: return false
+	refused[0]=0
+	refused[1]=0
+	refused[2]=18446744073709551615
+	if ce_measure_lookup(flight:false,refused:refused.as_slice().take(3),revision:0): return false
+	if ce_measure_lookup(flight:false,refused:refused.as_slice().take(3),revision:18446744073709551615): return false
+	return ce_measure_lookup(flight:false,refused:refused.as_slice().take(3),revision:18446744073709551614)

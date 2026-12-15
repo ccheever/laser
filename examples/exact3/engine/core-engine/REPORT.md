@@ -817,3 +817,19 @@ case passed there. The row-pair benchmark was ignored. The later
 121-input build including viewport at 4c72576e7 returned 9,671
 approvals and 8,242 residuals per target. The integration step for
 that build is still pending.
+
+## Viewport sample provider
+
+The engine now borrows the viewport group's sample conversion and
+uses its result in the constructor bridge. The 189 viewport fixtures
+and one million generated inputs matched, including refusal storage.
+The 634 native measurement traces still matched. Both engine targets
+built with 466 approvals and 378 residuals. All 54 tests passed per
+native arm and Wasm and all five targeted mutations were rejected.
+See engine/oracle/constructor-comparison.json.
+
+The 3094322dc sample changed the lower bound loop condition from
+< to <= and hit the 600-second timeout. A second change from mid+1
+to mid-1 also stalled. The new implementation has a 32-step bound
+for u32 indices. The old audit is still in progress. Fresh sampled
+evidence for the revised search is pending.

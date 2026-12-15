@@ -1249,3 +1249,24 @@ observed 400 retirement calls. Each scenario includes one more
 call after completion. The Rust closures still supply the underlying
 layout work. The probe compares transfers, callback order and the
 presence of a pending queue at every return.
+
+## Construction with the viewport provider
+
+[observed] At 49a000de2 the viewport group supplied ce_sample.
+This replaces the initial constructor's temporary dimension and font
+checks. The [adapter](oracle/adapter/product.py) uses the returned
+layout units and exact body bits to construct typed values. The
+[comparison](engine/oracle/product.py) uses the scene host sample
+boundary from the pinned viewport.rs and checks all three output
+words, including untouched words on rejection. In addition to
+189 committed samples it scans one million binary32 inputs, changing
+one coordinate at a time from the initial 390 by 844 with a 16-point
+font. The generator starts at 0xc07e125a. The posted sample path
+still uses the windows bounds helper at the viewport group's request.
+
+The native measurement owner now limits a lower-bound query to 32
+halvings. A u32-length interval has at most 2^32 possible insertion
+positions. Each comparison retains at most half of the positions,
+rounded up. The suite probes every prefix length from zero through
+33, with 68 queries per length, and also checks repeated zero and
+the largest revision number.

@@ -332,3 +332,14 @@ transfer the earlier closed loan or 4 to chain the closed loan before
 the open one through viewport. Detach the session before polling.
 A pending callback yields with the queue retained. Release a ready
 queue before reporting completion.
+
+## Initial sample
+
+ce_product takes raw binary32 width, height and body points and
+a three-word destination. On success it returns zero with width
+and height in 26.6 layout units and the exact binary32 body value.
+The engine uses the viewport group's ce_sample. Status 1 requests
+the unrepresentable sample diagnostic. Status 2 requests the font
+range diagnostic. The u32 maximum signals an invalid loan. Failures
+leave all three words unchanged. Posted samples continue to use
+the windows group's shared bounds check.
