@@ -205,3 +205,20 @@ The standard CLI sample also runs the ordinary word representation.
 Reviewing WORKAROUNDS.md found no duplicate declarations, unresolved
 helper calls, dynamic eq_at, float arithmetic or large local arrays in
 either joined library. The largest local array in production is 128 words.
+
+## Rung 3 result
+
+The full check returned zero. All 6,337 planned Pilot calls passed,
+accounting for 5,311 unchanged inputs, 1,024 pieces from two deep inputs,
+and two one-byte protocol inputs. Every original request passed optimized
+native, forced ASan/UBSan and Wasm32. All 46 seeded source changes led
+to a concrete mismatching vector. The 34 standard CLI tests passed, as
+did the standalone hinge test and the 40,000 hinge comparisons.
+
+The adapter then passed 40 original route tests and 22 exact-core-route
+tests. Byte comparisons confirmed the inline test sections, route fixtures
+and dependent files remained intact in scratch. This establishes rung 3
+under the revised replay instructions. It does not establish monolithic
+Pilot execution of the two deep requests or the original long payload.
+The one earlier timing run remains the baseline for the initial word
+implementation, predating the base 002 validator. No new timing run.
