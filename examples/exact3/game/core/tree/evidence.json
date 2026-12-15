@@ -1,0 +1,40 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "joined_sha256": "441b7bfed8d9641ee5a66f77692428f71a80eb34221cf7ea8112cbcba23457c7",
+  "rung1": {
+    "commands": [
+      "laser verify tree.lsrk --target=native64 --lean --json",
+      "laser build tree.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libtree.a",
+      "laser verify tree.lsrk --target=wasm32 --lean --json",
+      "laser build tree.lsrk --target=wasm32 --release --lean -o tree.wasm"
+    ],
+    "sites": {
+      "native64": {
+        "approved": 317,
+        "residual": 238
+      },
+      "wasm32": {
+        "approved": 317,
+        "residual": 238
+      }
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked -p exact-game-core --message-format=json",
+      "rustc --edition=2021 ./record.rs --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib -o ./record",
+      "./record",
+      "laser test tests.lsrk --target=native64",
+      "laser test mutant.lsrk --target=native64 per edit"
+    ],
+    "cursors": 261,
+    "mutants": [
+      "cross",
+      "forward",
+      "reverse"
+    ],
+    "tests": 1
+  }
+}

@@ -1,0 +1,43 @@
+// The store never allocates generation 0xffffffff. Keep both halves of
+// each handle, even while walking a list whose slots might be recycled.
+const GC_TREE_NONE: u64=0xffffffffffffffff
+
+record GcTreeLinks:
+	parent: u64
+	prev: u64
+	next: u64
+	first: u64
+	last: u64
+
+record GcChildren:
+	front: u64
+	back: u64
+
+record GcTreeYield:
+	value: u64
+	front: u64
+	back: u64
+
+@export_abi
+pub fn gc_world_children(first, last: u64) -> GcChildren:
+	return GcChildren(front: first, back: last)
+
+@export_abi
+pub fn gc_tree_next(front, back, next: u64) -> GcTreeYield:
+	if front==GC_TREE_NONE: return GcTreeYield(value: front, front:, back:)
+	if front==back: return GcTreeYield(value: front, front: GC_TREE_NONE, back: GC_TREE_NONE)
+	return GcTreeYield(value: front, front: next, back:)
+
+@export_abi
+pub fn gc_tree_next_back(front, back, prev: u64) -> GcTreeYield:
+	let rev=gc_tree_next(front: back, back: front, next: prev)
+	return GcTreeYield(value: rev.value, front: rev.back, back: rev.front)
+
+@export_abi
+pub fn gc_read_pose_epoch(alive: bool, index: u32, epochs: Slice[u32]) -> u32:
+	if not alive or index>=epochs.len: return 0
+	return epochs[index]
+
+@export_abi
+pub fn gc_read_epochs_start_over(since, started: u64) -> bool:
+	return since<started

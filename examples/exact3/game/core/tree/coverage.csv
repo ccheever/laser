@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/core/src/hier.rs,820,src,untouched,0,,tree
-game/core/src/hier/api.rs,241,src,untouched,0,,tree
+game/core/src/hier/api.rs,241,src,partial,2,api.lsrk,Children mixed-end cursor only
 game/core/src/hier/copy.rs,146,src,untouched,0,,tree
 game/core/src/hier/validate.rs,187,src,untouched,0,,tree
 game/core/src/tests/hier.rs,109,test,untouched,0,,tree
