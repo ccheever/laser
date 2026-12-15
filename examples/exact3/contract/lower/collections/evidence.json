@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "base": {
     "ascii.lsrk": "006",
     "checksum.lsrk": "006",
@@ -22,15 +22,15 @@
     "text.lsrk": "006",
     "vector.lsrk": "006"
   },
-  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "native_sha256": "97adb41617821c3bca04ec5c2a9970fa6328b46148aa3937b1ab5311258f2158",
   "source_sha256": "9b85482f3fa01570122400291eac33a639505a11ea341d08d4dda0c1898ae490",
   "vectors_sha256": "8e3ae9a77354603a69d0a1b07db48fc17f86ff16a836013641d55bfe4099c18d",
   "rung1": {
-    "approved": 1051,
-    "residual": 608
+    "approved": 1052,
+    "residual": 607
   },
   "rung2": {
     "harvest": {
@@ -77,8 +77,8 @@
     "vectors": 389,
     "tests": 421,
     "wasm": 421,
-    "wasm_approved": 2409,
-    "wasm_residual": 723,
+    "wasm_approved": 2410,
+    "wasm_residual": 722,
     "mutations": 50
   },
   "integration": {
@@ -340,10 +340,10 @@
     ]
   },
   "draft_insert_ns": {
-    "1000": 79369,
-    "2000": 142124,
-    "16000": 1296016,
-    "64000": 6918366
+    "1000": 75133,
+    "2000": 133500,
+    "16000": 1333381,
+    "64000": 6841939
   },
   "commands": [
     "cargo test --offline --locked -p contract-lower --no-run --test origin_lowering --message-format=json",
