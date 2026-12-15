@@ -409,3 +409,39 @@ pub fn test_gd_track_defaults() -> bool:
 	t.max_tag=GD_AUTO
 	let none=gd_track_weight(t)
 	return none.lo==0 and none.hi==0
+
+// Exercise the full span, including both high limbs and LIFO publication.
+fn gd_check_flex_pair(a,b: GdWide, left,right: i64) -> bool:
+	facets fuel
+	var cells: Arena[GdPlanCell]=arena_new(0)
+	var entries: Arena[GdSpreadEntry]=arena_new(0)
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var plan=gd_planned_tracks_default(0)
+	if not gd_planned_tracks_ensure_len(edit plan:, len: 2, edit cells:): return false
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	t.min_tag=GD_AUTO
+	t.max_tag=GD_FLEX
+	t.has_limit=0
+	t.max_weight_lo=a.lo
+	t.max_weight_hi=a.hi
+	if not tracks.push(t): return false
+	t.max_weight_lo=b.lo
+	t.max_weight_hi=b.hi
+	if not tracks.push(t): return false
+	var s=gd_spread_new(range: GdRange(start: 0, end: 2), stage: GD_STAGE_MINIMUM, target: 1000, gap: 0, flexible: true, group: 1, slot: 0)
+	for i in 0..<9:
+		let x=gd_spread_step(edit s:, tracks:, edit plan:, edit cells:, edit entries:)
+		if x.status==0 or (x.status==2)!=(i==8): return false
+	let y=gd_planned_tracks_pop(edit plan:, edit cells:)
+	let x=gd_planned_tracks_pop(edit plan:, edit cells:)
+	return y.present and y.index==1 and y.value==right and x.present and x.index==0 and x.value==left and gd_planned_tracks_is_empty(plan)
+
+pub fn test_gd_spread_high_sum() -> bool:
+	facets fuel
+	let w=gd_track_wide(0x8000000000000000)
+	return gd_check_flex_pair(a: w, b: w, left: 500, right: 500)
+
+pub fn test_gd_spread_negative() -> bool:
+	facets fuel
+	return gd_check_flex_pair(a: gd_track_from_i64(-100), b: gd_track_wide(200), left: 499, right: 501)
