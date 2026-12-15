@@ -1329,3 +1329,11 @@ the hex prefix, producing "a number cannot touch a name". Rerunning
 only whole numeric tokens refused all three surviving theme faults.
 Two equivalent guards in the scale parser remain documented in
 [the sweep notes](shared/mutation-survivors.tsv).
+
+[observed] For shadow rows, 37 of 40 edits were refused immediately.
+A two-item case with exact capacity and a truncated final color
+span refused two more. Changing the destination offset comparison
+at equality writes the same value. The regular root run now also
+changes one expression per public linked module, runs its importer
+again and checks for an actual failed test in the three native and
+Pilot arms. Compiler errors and fuel exhaustion cannot pass it.
