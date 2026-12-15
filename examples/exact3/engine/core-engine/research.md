@@ -1154,3 +1154,17 @@ varies the product link, count keys, resource and fetch presence,
 package prefix and position of the first matching view. K requests
 exactly the same reads in all 1,600 cases. The bridge still lends
 the admitted plan and performs the requested count and string reads.
+
+## Dependency refresh at 3b5476346
+
+All 37 files under the lead vendor directory outside base now match
+their upstream paths. The seven refreshed files are schema/common and
+schema/build/json, core/types, core-eval/wire, and core-route/order,
+declarations and oracle/adapter/wire. The join uses the declaration
+prefix of the route order. The new route projection preserves the
+original declaration bounds when its public table relocates.
+
+The full runner now snapshots base, route and kernel/schema before the
+first group. The second copy under each group's temporary Exact3 root
+has the same content fingerprint. This keeps the dependency checks on
+one revision throughout a long run.

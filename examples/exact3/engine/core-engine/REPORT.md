@@ -653,3 +653,11 @@ a returned view. The scalar result rewrite is in BLOCKERS.md.
 Three focused tests passed on three arms and Wasm, and all seven
 usage mutations failed value tests. Both builds reported 257 approvals
 and 200 residuals. See engine/oracle/usage-comparison.json.
+
+Seven refreshed vendor files match the upstream bytes at 3b5476346.
+The combined graph still has 109 inputs. All lead-owned vendor files
+outside base match their upstream paths. The new reference snapshot
+and the private group copy had the same fingerprint. The windows
+reference check passed there. The engine run before this dependency
+refresh passed 39 tests on each native arm and Wasm. Its mutation
+run is in progress.
