@@ -431,3 +431,40 @@ with a 95% bootstrap interval from −49.98% to +25.27%. The second
 Rust arm varied by −3.95% (−61.66% to +67.80%). Peak RSS was
 3,309,568 and 3,293,184 bytes. The measurements predate the unrelated
 receipt correction. They do not establish parity. Keep shipping Rust.
+
+## Build options and publication
+
+[correctness] The [comparison](build-comparison.json) on 335a4d45
+matched 266 inputs against the original build controller with
+deterministic platform completions. It also called the real shipping
+handler on the safe subset and on 1,000,000 generated web or Windows
+plans. Of these 242,710 had no findings. The two original Rust
+test bodies ran on the same SDK directory and web scenarios with
+both implementations. The focused replay passed 379 per arm.
+Counting lines with Python splitlines initially counted embedded
+Unicode separators as records. Counting newline bytes gives 266.
+The shared sweep refused all 40 changes. The client refused 38.
+Escaping is immaterial for every fixed name used by these two calls.
+
+[ownership] CLI K checks flag combinations, trims the identity,
+decides platform and profile routing, requests the web publication,
+handles completion phases and chooses measurement and SDK probes.
+Rust continues to supply native packaging, toolchain and publication
+services and typed envelopes. This advances the 30-line test file.
+The 1,156-line implementation stays partial.
+
+[ergonomics] A requires clause reading flags[9] gave LSR0107
+because a contract cannot discard a checked read. Keep the length
+precondition on the shared constructor. Validate the phase on the
+public boundary and use the typed record for subsequent dispatch.
+
+[performance] The [build run](oracle/build-timing.json) alternated
+18 balanced triples. For 448 web plans, median batches took 0.332 ms
+in Rust and 0.746 ms through K. Median paired overhead was +126.42%
+with a 95% bootstrap interval of +104.32% to +163.54%. Peak RSS
+was 8,814,592 and 9,011,200 bytes. For the 3,808 other requests,
+medians were 2.676 and 8.450 ms, up 203.18% (+122.61% to +360.42%).
+Peak RSS was 9,158,656 and 9,256,960 bytes. Repeated Rust controls
+changed −6.09% and −13.97%. The deterministic services omit real
+packaging time. Profile the scratch allocations and repeated profile
+parsing on the integrated path. Keep shipping Rust.

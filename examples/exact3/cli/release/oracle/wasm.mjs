@@ -251,4 +251,28 @@ for(const [stamp,sim,explicit,answers,fetched,words,text] of JSON.parse(fs.readF
     }
 }
 for(const answers of [[0,0],[8]])assert.equal(host(1,0,0,answers,0,4,128),-2)
+for(const [tag,host,profile,identity,dir,detail,info,expected] of JSON.parse(fs.readFileSync("build.json"))){
+    const invoke=(dst,flags=info,words=256,stage=2048,parsed=1024)=>{
+        flags.forEach((value,i)=>mem.writeUInt32LE(value,at(0)+4*i))
+        return k.laser_xcli_build(loan(1,tag),loan(2,host),loan(3,profile),loan(4,identity),loan(5,dir),loan(6,detail),
+            slice(0,flags.length),slice(7,words),slice(8,stage),slice(10,parsed),dst,base+128)
+    }
+    verify(dst=>invoke(dst),expected)
+    assert.equal(call(invoke(slice(9,2048),info.slice(0,9))),-2)
+    assert.equal(call(invoke(slice(9,2048),[...info.slice(0,9),8])),-2)
+    if(info[1]&&expected[0]!==0)assert.equal(call(invoke(slice(9,2048),info,9+profile.length)),-1)
+}
+for(const [phase,found,answer] of [[0,false,'Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk'],[1,false,'Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk']]){
+    const bytes=Buffer.from(answer)
+    for(const cap of [0,bytes.length-1,bytes.length]){
+        const n=call(k.laser_xcli_build_sdk(phase,+found,slice(9,cap),base+128))
+        assert.equal(n,cap<bytes.length?-1:bytes.length+2)
+        if(n>0)assert.deepEqual(mem.subarray(at(9),at(9)+bytes.length),bytes)
+    }
+}
+for(const [phase,found,want] of [[1,1,1],[2,1,1],[2,0,0],[3,0,-2]])
+    assert.equal(call(k.laser_xcli_build_sdk(phase,found,slice(9,0),base+128)),want)
+assert.equal(k.laser_xcli_web_measure(base+128),0)
+assert.equal(mem.readUInt32LE(base+128),1)
+calls++
 console.log(calls)

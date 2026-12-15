@@ -141,3 +141,10 @@ and xcli_host_advance from shared/host_pack.lsrk. In release.rs
 load_host_metadata_for_plan and resolve_host_pack_for_stamp.
 Use the manifest and part labels from apple/stamp. The host still
 pins the typed manifest, install and path loans until return.
+
+Import the five xcli_build functions listed in EXPORTS.md from
+shared/build_options.lsrk. In release.rs (1,156), use release/build.lsrk
+for build, the profile and host refusals, build_web, the measurement
+choice in publish_web and the two SDK paths in has_macos_sdk. Keep
+the provider envelopes and native packaging handles at the boundary.
+The release/tests.rs file (30) now replays both cases.

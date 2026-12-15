@@ -164,3 +164,12 @@ apple/stamp sources under vendor/stamp. The fixture runs both original
 functions on deterministic environment, file and installation services.
 It compares the returned fields and the effect trace, normalizing the
 elapsed milliseconds. No tools are installed. See host-comparison.json.
+
+## Build admission and web
+
+build.lsrk uses shared/build_options.lsrk and the vendored
+toolchain API. See oracle/builds.py for the deterministic platform
+completions, shipping web and Windows checks and SDK and publication
+tests. The test driver strips only the test attribute and calls
+the original functions directly in its standalone binary. The
+Cargo comparison retains the original Rust tests.

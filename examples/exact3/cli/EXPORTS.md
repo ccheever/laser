@@ -78,3 +78,20 @@ The caller retains all returned handles until a terminal step.
 The client in release/host_pack_client.lsrk shows the borrowed
 provider transcript. Retry a short destination against that same
 transcript. Do not retry the external operation.
+
+## shared/build_options.lsrk
+
+XcliBuildOptions holds platform (u32), profile, release, dmg,
+identity, notary, export_pack, plan and destination (bool), followed
+by phase, first and length (u32). Identity bytes remain borrowed.
+The five platform indices follow the toolchain API, starting at web.
+
+* xcli_build_options takes a valid platform and ten or more words.
+  Word zero indicates an explicit platform. Words 1 through 8 supply
+  the boolean fields in order. Word 9 is the completion phase.
+* xcli_build_allowed checks the macOS-only switches before trimming
+  the identity. xcli_build_identity installs a checked byte span
+  for the chosen identity on macOS. Empty spans mean absent.
+* xcli_build_accepts checks that the phase belongs to this platform
+  and mode. Zero starts a build. Android uses 1 to 3 and web 4 to 7.
+  xcli_build_release returns the release bit as a word.

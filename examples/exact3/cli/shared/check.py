@@ -19,7 +19,7 @@ def check_shared(root, work):
         assert out['ok']
         return out
     report={}
-    for client,entry in [('admission_tests','xcli_test_context'),('receipt_tests','xcli_test_receipt'),('host_pack_tests','xcli_test_host')]:
+    for client,entry in [('admission_tests','xcli_test_context'),('receipt_tests','xcli_test_receipt'),('host_pack_tests','xcli_test_host'),('build_options_tests','xcli_test_build_options')]:
         source=client+'.lsrk'
         tests=laser('test', source)
         assert tests['passed'] and not tests['failed'] and not tests['fuel_exhausted']

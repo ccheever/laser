@@ -10,9 +10,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 34 | 12,556 | 16 source files and 18 Rust test files |
+| 0 | 33 | 12,526 | 16 source files and 17 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 29 | 6,160 | Twelve complete sources, eleven partial sources and six replayed test files |
+| 2 | 30 | 6,190 | Twelve complete sources, eleven partial sources and seven replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -153,6 +153,16 @@ On 3214567e the combined K check passed 6,260 tests per arm,
 47,166 Wasm calls, 13 layout tests and 16 shared tests.
 The native join approved 6,655 sites with 3,866 checks retained.
 Wasm approved 6,655 with 3,866 retained.
+Build options, web decisions and SDK probes passed 266 cases,
+one million generated requests and both Rust tests. The test file
+advances to rung 2 (30 lines). The shared sweep refused all 40 and
+the client refused 38. Median time rose 126.42% for web plans and
+203.18% for other builds. See release/research.md for the remaining
+provider work, compiler diagnostic and comparison limits.
+On 3214567e the combined K check passed 6,639 tests per arm,
+49,731 Wasm calls, 13 layout tests and 19 shared tests.
+The native join approved 6,790 sites with 3,884 checks retained.
+Wasm approved 6,790 with 3,884 retained.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

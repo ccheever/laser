@@ -647,3 +647,10 @@ comparison of the two Rust functions, the K state record and
 failure paths. The installed part and manifest still come from
 the provider. All 128 answers and traces depended on K. Timing
 uncertainty leaves parity unresolved. The source remains partial.
+
+## Build options
+
+The [release study](release/research.md) records build decision and
+request ownership, the LSR0107 workaround and the original test
+replays. Both controller workloads regressed. Native packaging
+remains outside the measured work.

@@ -36,3 +36,7 @@ For host_pack.lsrk use host_pack_tests.lsrk. After two initial
 state mutations survived, the test began checking the entire
 initial selection. All 40 changes were then rejected. The release
 client refused 36 of 40. See ../mutation-survivors.tsv.
+
+For build_options.lsrk use build_options_tests.lsrk. The shared
+sweep refused all 40 changes. The release client refused 38. The two
+other changes toggle escaping of fixed ASCII names. See the ledger.

@@ -21,3 +21,5 @@ release/host_pack_client.lsrk	20	<	<=	Apple stamp IDs 2 and 3 each return 12 byt
 release/host_pack_client.lsrk	20	len<0	false	Apple stamp IDs 2 and 3 each return 12 bytes in a 32-byte loan. Neither zero nor negative can reach this guard.
 release/host_pack_client.lsrk	28	<	<=	Apple stamp ID 16 returns 19 bytes in a 32-byte loan. Neither zero nor negative can reach this guard.
 release/host_pack_client.lsrk	28	len<0	false	Apple stamp ID 16 returns 19 bytes in a 32-byte loan. Neither zero nor negative can reach this guard.
+release/build.lsrk	11	false	true	tc_ReleasePlatform indices 0 through 4 contain only letters, digits, underscores and hyphens. tc_char never escapes any of these bytes.
+release/build.lsrk	20	false	true	tc_tag indices 0 through 3 contain only letters, digits, underscores and hyphens. tc_char never escapes any of these bytes.
