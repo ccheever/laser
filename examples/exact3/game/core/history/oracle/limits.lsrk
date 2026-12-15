@@ -118,3 +118,103 @@ pub fn test_gc_history_unexpected_completion() -> bool:
 	s.poison=3
 	if gc_history_restore_done(edit s:, edit job:, ok: false, fault: 1): return false
 	return not s.quarantined and s.store_fault==0
+
+pub fn test_gc_history_construction_limits() -> bool:
+	var s=gc_history_vacant()
+	var serial: u64=0
+	var c=gc_history_empty()
+	c.history=GcLifetime(stamp: 1)
+	if gc_sim_new_with(edit serial:, state: c, edit s:) or serial!=0: return false
+	c.history=GcLifetime(stamp: 0)
+	c.store=GcHandle(slot: 3, generation: 7)
+	serial=GC_HISTORY_NONE-1
+	if gc_sim_new_with(edit serial:, state: c, edit s:) or serial!=GC_HISTORY_NONE-1: return false
+	serial=GC_HISTORY_NONE-2
+	if not gc_sim_new_with(edit serial:, state: c, edit s:) or serial!=GC_HISTORY_NONE: return false
+	if s.presentation.stamp!=serial or s.state.history.stamp!=serial-1: return false
+	serial=0
+	if gc_sim_new_with(edit serial:, state: c, edit s:) or serial!=0: return false
+	if gc_sim_world(s).generation!=7 or gc_sim_world(s).slot!=3: return false
+	if not gc_sim_hold_confirmation(edit s:) or not s.holding: return false
+	if gc_history_boundary(edit s:, ok: true, fault: 0): return false
+	if not gc_sim_rebuild_derived(edit s:) or s.poison!=4: return false
+	if gc_sim_edit(edit s:) or gc_sim_rebuild_derived(edit s:): return false
+	if gc_sim_world(s).generation!=0: return false
+	if not gc_history_boundary(edit s:, ok: true, fault: 0): return false
+	s.edit_serial=GC_HISTORY_NONE-1
+	if not gc_sim_edit(edit s:) or not gc_history_boundary(edit s:, ok: true, fault: 0): return false
+	if s.view_edits!=GC_HISTORY_NONE or not gc_sim_edit(edit s:): return false
+	if gc_history_boundary(edit s:, ok: true, fault: 0) or s.poison!=2: return false
+	let progress=gc_sim_step(edit s:, n: 0)
+	return gc_history_status(progress.status)==4 and progress.completed==0 and progress.remaining==0
+
+pub fn test_gc_history_pause_boundaries() -> bool:
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	let normal=gc_history_steps(n: 2, paused: false, accumulate: false, backlog: GC_HISTORY_NONE)
+	if normal.steps!=2 or normal.deferred!=0 or normal.full: return false
+	var c=s.state
+	c.args_paused=true
+	s.state=c
+	var queue: FixedArray[u64, 2]=fixed_new()
+	if not gc_history_refresh(edit s:, queue: queue.as_slice().take(0)): return false
+	if not s.state.folded or not s.paused: return false
+	let paused=gc_sim_step(edit s:, n: 1)
+	if gc_history_status(paused.status)!=0 or paused.completed!=0: return false
+	let idle=gc_sim_advance_views(s:, n: 3)
+	if idle.left!=0 or idle.prepared or idle.reported or idle.last or idle.waiting!=1: return false
+	if not gc_history_refresh(edit s:, queue: queue.as_slice()) or s.paused or not s.state.folded: return false
+	s.fork=true
+	let denied=gc_sim_step(edit s:, n: 1)
+	if gc_history_status(denied.status)!=1 or denied.completed!=0: return false
+	s.fork=false
+	c=s.state
+	c.args_paused=false
+	s.state=c
+	if gc_history_begin_tick(edit s:)!=0: return false
+	if not gc_history_tick_clock(edit s:, queue: queue.as_slice().take(0)): return false
+	if s.poison!=5 or s.state.folded: return false
+	if not gc_history_boundary(edit s:, ok: true, fault: 0): return false
+	if gc_history_begin_tick(edit s:)!=0: return false
+	return not gc_history_tick_clock(edit s:, queue: queue.as_slice().take(1)) and s.poison==5
+
+pub fn test_gc_history_advance_interruptions() -> bool:
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var job=gc_sim_advance_views(s:, n: 4)
+	if job.prepared or job.last or job.reported or job.waiting!=1: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=2: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=3: return false
+	if gc_sim_step(edit s:, n: 1).completed!=1: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=4: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=7: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=2: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=3: return false
+	// A step which did not tick still presents the idle frame once.
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=5 or not job.last: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=6 or not job.reported: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: false)!=0 or job.waiting!=0 or s.stale: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=0 or job.rigs!=1: return false
+	job=gc_sim_advance_with(s:, n: 2)
+	if not job.prepared or job.waiting!=2: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=3: return false
+	if gc_sim_step(edit s:, n: 1).completed!=1: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=4: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=5: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=6: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=7: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=2: return false
+	if gc_history_advance_next(edit job:, edit s:, ok: false)!=0 or job.waiting!=0: return false
+	job=gc_sim_advance(s:, n: 1)
+	s.poison=1
+	if gc_history_advance_next(edit job:, edit s:, ok: true)!=0 or job.waiting!=0: return false
+	let denied=gc_sim_advance(s:, n: 1)
+	return denied.waiting==0 and not denied.prepared
+
+fn gc_history_status(code: GcStatus) -> u32:
+	match code:
+		GcStatus.Done: return 0
+		GcStatus.Refused: return 1
+		GcStatus.Full: return 2
+		GcStatus.Cancelled: return 3
+		GcStatus.Poisoned: return 4
