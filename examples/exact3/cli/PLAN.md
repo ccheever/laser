@@ -3,7 +3,7 @@
 [GROUPS.tsv](GROUPS.tsv) assigns each of the 64 files at Exact3 fa6a2bcc
 to one writer, including build and test support. The lead owns this
 directory's metadata, [shared.lsrk](shared.lsrk), manual/, parse/,
-catalog/ and the joint driver. Each other writer owns the directory named by its group, including
+catalog/, fix/ and the joint driver. Each other writer owns the directory named by its group, including
 its tests, vendor copies, evidence, report and check. Leave op/ and
 governs/ alone. They are distinct crates. Each group keeps its own
 coverage sheet. The root sheet covers the lead
