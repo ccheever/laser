@@ -46,3 +46,56 @@ pub fn test_cs_template() -> bool:
   if nested.status!=CS_OK or nested.value!=12: return false
   let missing=cs_template_expr_end(src: b"{", edit stack: stack.as_mut_slice())
   return missing.status==CS_OK and missing.value==1
+
+pub fn test_cs_ordering() -> bool:
+  var s=cs_span_at(line: 11, col: 7, end_col: 8, source_id: 0)
+  s.expression=10
+  let t=cs_span_token(s)
+  let next=cs_span_at(line: 11, col: 7, end_col: 8, source_id: 1)
+  if not cs_span_eq(a: t, b: s) or cs_span_cmp(a: s, b: t)!=0 or cs_span_partial_cmp(a: t, b: next)!=-1: return false
+  var words: FixedArray[u32, 4]=fixed_new()
+  if not cs_span_hash(span: s, edit words: words.as_mut_slice()): return false
+  if words[0]!=11 or words[1]!=7 or words[2]!=8 or words[3]!=0: return false
+  var text: FixedArray[u8, 128]=fixed_new()
+  if cs_span_fmt(span: s, edit dst: text.as_mut_slice())!=4: return false
+  if not cs_matches(data: text.as_slice(), pos: 0, word: b"11:7"): return false
+  let n=cs_span_debug_fmt(span: s, edit dst: text.as_mut_slice())
+  let expected=b"Span { line: 11, col: 7, end_col: 8, source_id: 0 }"
+  return n==expected.len and cs_matches(data: text.as_slice(), pos: 0, word: expected)
+
+pub fn test_cs_private_rows() -> bool:
+  var raw: FixedArray[u32, 128]=fixed_new()
+  var tokens: FixedArray[u32, 192]=fixed_new()
+  var errors: FixedArray[u32, 14]=fixed_new()
+  var text: FixedArray[u8, 256]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  let origin=cs_span_point(line: 1, col: 1)
+  let r=cs_tokenize_with_raw(src: b"button#save ~\nx\n", origin:, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=1 or r.count!=7: return false
+  let hash=cs_token_at(tokens: tokens.as_slice(), idx: 1)
+  let ident=cs_token_at(tokens: tokens.as_slice(), idx: 2)
+  let nl=cs_token_at(tokens: tokens.as_slice(), idx: 3)
+  let err=cs_error_at(errors: errors.as_slice(), idx: 0)
+  return hash.raw_idx==1 and ident.raw_idx==1 and hash.span.end_col==ident.span.col and nl.raw_idx==CS_NONE and nl.kind==CS_T_NEWLINE and cs_span_eq(a: nl.span, b: err.span)
+
+fn cs_attempt(src: Slice[u8], t, e, b, d: u32) -> CsLexResult:
+  var raw: FixedArray[u32, 96]=fixed_new()
+  var tokens: FixedArray[u32, 256]=fixed_new()
+  var errors: FixedArray[u32, 140]=fixed_new()
+  var text: FixedArray[u8, 512]=fixed_new()
+  var stack: FixedArray[u32, 24]=fixed_new()
+  return cs_tokenize(src:, first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice().take_mut(t), edit errors: errors.as_mut_slice().take_mut(e), edit text: text.as_mut_slice().take_mut(b), edit stack: stack.as_mut_slice().take_mut(d))
+
+pub fn test_cs_no_publication() -> bool:
+  let short=cs_attempt(src: b"first", t: 32, e: 7, b: 4, d: 1)
+  if short.status!=CS_TEXT_FULL or short.count!=0 or short.text_left!=4 or short.raw_count!=0: return false
+  let esc=cs_attempt(src: b"\x22\x5cu{1f642}\x22", t: 33, e: 0, b: 3, d: 1)
+  if esc.status!=CS_TEXT_FULL or esc.bytes!=0: return false
+  let bad=cs_attempt(src: b"x ~", t: 33, e: 6, b: 64, d: 1)
+  if bad.status!=CS_ERRORS_FULL or bad.count!=0 or bad.errors!=0 or bad.progress!=2: return false
+  let deep=cs_attempt(src: b"(", t: 33, e: 0, b: 5, d: 1)
+  if deep.status!=CS_STACK_FULL or deep.tokens_left!=3: return false
+  let eof=cs_attempt(src: b"first", t: 32, e: 0, b: 5, d: 1)
+  if eof.status!=CS_TOKEN_FULL or eof.count!=0 or eof.tokens_left!=2: return false
+  let ok=cs_attempt(src: b"first", t: 33, e: 0, b: 5, d: 1)
+  return ok.status==0 and ok.count==3 and ok.tokens_left==0 and ok.bytes==5 and ok.text_left==0
