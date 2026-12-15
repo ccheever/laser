@@ -122,3 +122,13 @@ On status 0 read the first eleven words in AtRequiredLinks field order.
 Zero means absent. A present row is 1, raised to 2 for a requests row
 that classifies accounts or a lists row with seek enabled. K makes
 every decision, including whether to ask for classification.
+
+## Ordered link rows and clock openers
+
+at_selection_required_rows takes the eleven result words above and a
+thirteen-byte destination. It returns the count of valid IDs in the
+published prefix, or 0xffffffff without writing if either loan is short.
+IDs follow apple/link_table.rs in declaration order. The requests
+and lists entries each have a second optional row. Use the returned
+ordinals to intern names. at_selection_opener returns 0 for clocked,
+1 for wall, 2 for monotonic and 3 for the ordinary view opener.

@@ -172,3 +172,21 @@ fn scan_required_links(
         components: unit(answer[10]),
     }
 }
+
+fn required_rows(required: &RequiredLinks) -> Vec<&'static str> {
+    let words = [required.requests.map_or(0, |f| 1 + u32::from(f.classifies_accounts())),
+        required.transport.is_some() as u32, required.router.is_some() as u32,
+        required.settings.is_some() as u32, required.lists.map_or(0, |f| 1 + u32::from(f.has_seek())),
+        required.canvas.is_some() as u32, required.format.is_some() as u32,
+        required.geometry.is_some() as u32, required.surface_answer.is_some() as u32,
+        required.keyframes.is_some() as u32, required.components.is_some() as u32];
+    let mut rows = [0; 13];
+    let n = crate::at_bridge::at_selection_required_rows(&words, &mut rows).expect("K registry rows");
+    rows[..n as usize].iter().map(|&id| NAMES[id as usize]).collect()
+}
+
+pub(crate) fn opener(entries: ClockEntries) -> &'static str {
+    let names = ["exact_origin_view_open_clocked", "exact_origin_view_open_wall",
+                 "exact_origin_view_open_monotonic", "exact_origin_view_open"];
+    names[crate::at_bridge::at_selection_opener(entries.wall, entries.elapsed).expect("K opener") as usize]
+}

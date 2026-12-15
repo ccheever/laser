@@ -28,7 +28,8 @@ def verify():
         for unit in ["fields", "queries", "canvas"]:
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":
-                src = "use super::{at_views, RequestFlag, ListFlag, RequiredLinks};\n" + src
+                src = "use super::{at_views, RequestFlag, ListFlag, RequiredLinks, NAMES, ClockEntries};\n" + src
+                src = src.replace("fn required_rows(", "pub(super) fn required_rows(")
                 src = src.replace("fn scan_required_links(", "pub(super) fn scan_required_links(")
                 src = src.replace("fn control_kind(", "pub(super) fn control_kind(")
             if unit == "canvas":
@@ -36,7 +37,7 @@ def verify():
             for name in re.findall(r"\bfn (\w+)\(",src):
                 key = "selection_" + name
                 names.append(key)
-                result = {"scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
+                result = {"opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
                 pos = src.index("{", src.index("fn " + name + "(")) + 1
                 change = f'\n    if std::env::var("AT_BYPASS").as_deref() == Ok("{key}") {{ return {result}; }}'
                 src = src[:pos] + change + src[pos:]
@@ -55,11 +56,13 @@ use at_views as views;
 #[path="{scratch}/at_bridge.rs"] mod at_bridge;
 #[path="{scratch}/queries.rs"] mod selection;
 use selection::{{literal_string, native_property, image_control_hit, native, control_kind,
-                 select_control, slider, switch_control, date_picker, scan_required_links}};
+                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener}};
 #[path="{scratch}/fields.rs"] mod fields;
 #[path="{scratch}/canvas.rs"] mod canvas;
 use canvas::{{app_drawers_requested, check_canvas_colour}};
 use exact_apple_tool::Result;
+use exact_engine_origin::ClockEntries;
+include!("at_catalogue.in");
 ''' + original[original.index("use exact_plan::"):]
         source = source.replace('#[path = "at_views.in"]\nmod views;', '')
         source = source.replace('include!("at_', f'include!("{scratch}/at_')

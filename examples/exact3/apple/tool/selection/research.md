@@ -160,3 +160,10 @@ aliases, units, slots, sources, resources, nodes and bindings. Rust and
 K agreed on all words and all 864,472 classification requests. The
 borrowed unit list is supplied by the exact-plan caller. The selection
 adapter copies the code ranges without inspecting their instructions.
+
+The next comparison exhausts both three-valued flags and all nine
+presence bits in RequiredLinks. Each of 4,608 combinations matched the
+unmodified apple_links macro in declaration order. The opener comparison
+includes all eight combinations of wall, elapsed and wake. Only wall and
+elapsed affect the returned static name. The library's NAMES strings
+are used solely to intern the IDs returned by K.

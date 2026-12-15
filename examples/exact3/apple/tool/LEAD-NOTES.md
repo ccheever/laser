@@ -22,12 +22,14 @@ The public slice scanner also runs in Wasm. No shared layout change.
 
 The field and linked-input queries are available in selection/order.
 The joined archive passed the original filtered library tests. No
-shared layout requests were present at the 04:37 Pacific refresh.
+shared layout requests were present at the 04:56 Pacific refresh.
 The archive includes image symbol selection and the view catalogue.
 Use at_selection_image_roots for ordered image constructor and loader IDs.
 The at_selection_scan_required_links request and completion protocol
 is in selection/README.md. The result follows AtRequiredLinks exactly.
 An origin passes its extra declaration code ranges after the plan units.
+Pass the result to at_selection_required_rows for catalogue ordinals.
+Use at_selection_opener for the wall and elapsed clock choice.
 
 ## canvas
 

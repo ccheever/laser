@@ -35,7 +35,7 @@ def checker():
     if(laser_at_selection_image_control_hit((LaserSliceU32){sites_bad,36},(LaserMutSliceU32){short_dst,1},&id) || id!=3) return 1;
     """)
     for r in rows():
-        if "link_case" in r:
+        if "link_case" in r or "opener" in r:
             lines.extend(link_tests.comparison(r))
             continue
         lines.append("{")

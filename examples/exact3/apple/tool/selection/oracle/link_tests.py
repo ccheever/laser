@@ -2,6 +2,8 @@
 from pathlib import Path
 import shutil
 
+OPENERS = ["exact_origin_view_open_clocked", "exact_origin_view_open_wall",
+           "exact_origin_view_open_monotonic", "exact_origin_view_open"]
 WORDS = ("meta", "sources", "resources", "slots", "units", "derives")
 BYTES = ("nodes", "bindings", "pool", "spans", "text")
 
@@ -10,6 +12,11 @@ def install_types(folder):
 
 def test_lines(index, row, literal):
     lines = [f"pub fn test_at_selection_{index}() -> bool:", "\tfacets fuel"]
+    if "opener" in row:
+        wall=str(row["wall"]).lower()
+        elapsed=str(row["elapsed"]).lower()
+        lines.append(f"\treturn at_selection_opener(wall: {wall}, elapsed: {elapsed})=={OPENERS.index(row['opener'])}\n")
+        return "\n".join(lines)
     for key in BYTES:
         lines.append(f"\tlet {key}={literal(row[key])}")
     for key in WORDS:
@@ -35,9 +42,16 @@ def test_lines(index, row, literal):
         check(1+int(row["account"]), "got", 0)
     for j, word in enumerate(row["result"]):
         lines.append(f"\tif got[{j}]!={word}: return false")
+    lines += ["\tvar rows: FixedArray[u8, 13]=fixed_new()",
+              f"\tif at_selection_required_rows(required: got.as_slice(), edit rows: rows.as_mut_slice())!={len(row['rows'])}: return false"]
+    for j, item in enumerate(row["rows"]):
+        lines.append(f"\tif rows[{j}]!={item}: return false")
     return "\n".join(lines + ["\treturn true\n"])
 
 def comparison(row):
+    if "opener" in row:
+        args = str(int(row["wall"])) + "," + str(int(row["elapsed"]))
+        return [f"if(laser_at_selection_opener({args},&id)||id!={OPENERS.index(row['opener'])})return 1;"]
     lines = ["{ uint32_t got[12], status; for(int i=0;i<12;i++)got[i]=77;"]
     for key in BYTES:
         data = row[key]
@@ -58,4 +72,11 @@ def comparison(row):
         check(1+int(row["account"]), 11, 0)
     for i, value in enumerate(row["result"]):
         lines.append(f"if(got[{i}]!={value})return 1;")
-    return lines + ["if(got[11]!=77)return 1; }"]
+    lines.append("uint8_t ids[14];memset(ids,77,sizeof ids);")
+    for a, b in [(11,12),(10,13)]:
+        lines.append(f"if(laser_at_selection_required_rows((LaserSliceU32){{got,{a}}},(LaserMutSliceU8){{ids,{b}}},&id)||id!=UINT32_MAX)return 1;")
+        lines.append("for(int j=0;j<14;j++) if(ids[j]!=77)return 1;")
+    lines.append(f"if(laser_at_selection_required_rows((LaserSliceU32){{got,11}},(LaserMutSliceU8){{ids,13}},&id)||id!={len(row['rows'])})return 1;")
+    for j, item in enumerate(row["rows"]):
+        lines.append(f"if(ids[{j}]!={item})return 1;")
+    return lines + ["if(ids[id]!=77 || got[11]!=77)return 1; }"]

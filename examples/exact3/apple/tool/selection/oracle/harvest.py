@@ -22,7 +22,7 @@ def harvest(work, root):
     (examples / "at_password.in").write_text(source[begin:end])
     selection = (app / "src/selection.rs").read_text()
     excerpts = []
-    for name in ["fn scan_required_links(", "pub(crate) fn native_property(", "fn ancestor_nodes(",
+    for name in ["fn required_rows(", "pub(crate) fn opener(", "fn scan_required_links(", "pub(crate) fn native_property(", "fn ancestor_nodes(",
                  "pub(crate) fn image_control_hit(", "fn control_kind(",
                  "pub(crate) fn select_control(", "pub(crate) fn slider(",
                  "pub(crate) fn switch_control(", "pub(crate) fn date_picker("]:

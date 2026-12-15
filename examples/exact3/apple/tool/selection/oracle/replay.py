@@ -98,7 +98,7 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 	return true
 """]
     for i, row in enumerate(data):
-        if "link_case" in row:
+        if "link_case" in row or "opener" in row:
             parts.append(link_tests.test_lines(i, row, byte_literal))
             continue
         lines = [f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel"]

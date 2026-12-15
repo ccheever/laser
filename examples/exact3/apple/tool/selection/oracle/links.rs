@@ -13,6 +13,7 @@ fn link_record(name: &str, p: &Plan, units: &[exact_plan::Code], origin: bool, a
     let mut asked = false;
     let want = scan_required_links(p, origin, || { asked = true; account }, feed);
     println!("{}", json!({
+        "rows":required_rows(&want).into_iter().map(|s| NAMES.iter().position(|&v| s==v).unwrap()).collect::<Vec<_>>(),
         "link_case":name, "asked":asked, "account":account, "origin":origin,
         "meta":l.meta, "sources":l.sources, "resources":l.resources, "slots":l.slots,
         "units":l.units, "derives":v.derives, "bindings":hex(&v.bindings), "nodes":hex(&v.nodes),
@@ -22,6 +23,14 @@ fn link_record(name: &str, p: &Plan, units: &[exact_plan::Code], origin: bool, a
 
 fn link_cases(bound: &Plan) {
     use exact_plan::{Code, DerivesRow, Opcode, StrId, TypesId, SlotsId};
+    for wall in [false,true] {
+        for elapsed in [false,true] {
+            for wake in [false,true] {
+                let label = opener(ClockEntries { wall, elapsed, wake });
+                println!("{}", json!({"opener":label,"wall":wall,"elapsed":elapsed,"wake":wake}));
+            }
+        }
+    }
     let [reply, window, seek] = include!("at_link_plans.in");
     let replied = Plan::decode(&reply).unwrap();
     for (name, p) in [("reply", replied.clone()), ("window", Plan::decode(&window).unwrap()),

@@ -4,6 +4,8 @@ use exact_apple_tool::selection::{self, literal_string, native};
 #[path = "../src/selection/fields.rs"]
 mod fields;
 use exact_apple_tool::Result;
+use exact_engine_origin::ClockEntries;
+include!("at_catalogue.in");
 include!("at_property.in");
 use exact_plan::{BindingKind, EventKind, Plan};
 use exact_schema::{NodeType, PropId};

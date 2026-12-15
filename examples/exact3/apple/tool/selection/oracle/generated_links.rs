@@ -1,6 +1,25 @@
 // Keep only in-range string IDs on a complete Command. The reader still
 // receives truncated operands, unknown opcodes and every possible tag byte.
-fn generated_links(mut p: exact_plan::Plan) -> usize {
+fn generated_links(mut p: exact_plan::Plan) -> (usize, usize) {
+    // Exhaust the 3 x 3 x 2^9 valid RequiredLinks records.
+    let bit = |mask:usize, n:usize| ((mask & (1<<n))!=0).then_some(());
+    let mut checked = 0;
+    for mask in 0..512 {
+        for requests in [None,Some(RequestFlag(false)),Some(RequestFlag(true))] {
+            for lists in [None,Some(ListFlag(false)),Some(ListFlag(true))] {
+                let r = RequiredLinks { requests, transport:bit(mask,0), router:bit(mask,1),
+                    settings:bit(mask,2), lists, canvas:bit(mask,3), format:bit(mask,4),
+                    geometry:bit(mask,5), surface_answer:bit(mask,6), keyframes:bit(mask,7),
+                    components:bit(mask,8) };
+                let mut rows = [255;14];
+                let count = k::at_selection_required_rows(&link_words(r),&mut rows[..13]).unwrap() as usize;
+                let actual = rows[..count].iter().map(|&id| NAMES[id as usize]).collect::<Vec<_>>();
+                assert_eq!(required_rows(&r), actual);
+                assert_eq!(rows[count],255);
+                checked += 1;
+            }
+        }
+    }
     let [reply, ..] = include!("at_link_plans.in");
     let reply = exact_plan::Plan::decode(&reply).unwrap();
     let mut random = Random(0x6c69_6e6b_735f_3031);
@@ -91,5 +110,5 @@ fn generated_links(mut p: exact_plan::Plan) -> usize {
         assert_eq!(want,result,"turn={turn} seed={seed:#x} code={:?} units={:?} nodes={:?} bindings={:?} sources={:?} resources={:?} slots={:?}",
             p.code,l.units,v.nodes,v.bindings,l.sources,l.resources,l.slots);
     }
-    consultations
+    (consultations, checked)
 }
