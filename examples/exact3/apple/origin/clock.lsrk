@@ -1,0 +1,6 @@
+// No finite session reading can alias the refusal word.
+@export_abi
+pub fn ao_boot(offset, elapsed: f64) -> u64:
+	let start=f64_to_bits(offset+elapsed)
+	if not os_clock(start): return 18446744073709551615
+	return start

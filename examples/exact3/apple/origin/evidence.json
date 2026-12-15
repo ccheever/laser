@@ -1,0 +1,55 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "command": "$LASER build $TMPDIR/ao.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libao.a --json",
+      "rung": 1,
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --locked --offline --no-run --lib -p exact-apple-origin --message-format=json",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "rustc --test --edition=2021 --crate-name exact_apple_origin $TMPDIR/overlay/src/lib.rs -o $TMPDIR/suite [Cargo artifacts]",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/suite ao_samples --nocapture --test-threads=1",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/ao_tests.lsrk --json",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/ao_tests.lsrk --json",
+      "rung": 2,
+      "exit": 1
+    }
+  ],
+  "lean": {
+    "approved": 1,
+    "residual": 0
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 43,
+  "tests": 43,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "seed_failures": 37
+}
