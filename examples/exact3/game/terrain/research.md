@@ -43,3 +43,18 @@ changes preserve the exact result. See mutation-survivors.tsv and the
 per-edit record in oracle/km.tsv. The extra shader test checks the required
 size and full byte digest with small dependency fragments. Stock Foliage
 independently gave the same adapter error as the overlay.
+
+## Baseline and evidence
+
+Six alternating optimized pairs had equal checksums. Median Rust time was
+18.101 ms and K time was 19.520 ms. Median process peak RSS was
+1920 KiB for Rust and 1920 KiB for K. This shared machine
+was under variable load. These measurements do not isolate heap allocation.
+See oracle/bench.csv for every observation.
+
+Both Lean builds reported 161 approved and 82 residual sites each.
+All 69 groups passed the release, forced-check sanitizer and Pilot
+comparison and ran again on Wasm. All 25 targeted mutations were
+rejected by Wasm replay. The evidence includes the compiler and Rust version
+for this run. Record arguments and floating fields still require joining
+sources across both targets.
