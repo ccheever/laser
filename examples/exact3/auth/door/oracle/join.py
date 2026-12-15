@@ -14,7 +14,7 @@ def declarations(path, names):
 
 def join():
     return '\n'.join([
-        declarations('base/text','base_scalar base_validate base_find'),
+        declarations('base/text','base_scalar base_validate base_find base_compare'),
         declarations('base/ascii','base_ascii_byte base_ascii_eq'),
         declarations('base/radix','base_hex_digit base_padded'),
         declarations('store/api/store','sapi_copy sapi_word'),

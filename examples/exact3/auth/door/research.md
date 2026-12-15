@@ -81,3 +81,19 @@ the oracle does this. The standalone library has no Rust source dependency.
 The full Rust suites check the surrounding workflows. The smaller private
 K tests cover transition edges and do not constitute independent Rust
 answers for every private transition.
+
+## Engine and files
+
+The pump is a resumable sequence of follow, snapshot, dequeue, land,
+retry, advance, call, writer and refresh requests. A lease conflict after
+one reply leaves the unvisited suffix behind that reply. The file machine
+requests mkdir, entropy, exclusive creation, write, sync, close, rename,
+directory sync and error cleanup. It caps the retry cursor and checks the
+512 KiB bound on both read and write. The Unix path uses origin-start's
+unchanged ost_path. Rust retains native objects and translates I/O outcomes.
+The initial checkout did not contain a K implementation of Collecting
+or the auth controller. Product wiring and stage objects remain mixed.
+The differential workflow uses the original test World to collect cold,
+retry, inside and retired observations and the stale dispatch refusal.
+Generation, step and queue counts are checked again in the linked run.
+Only the state predicates and generation gate replay in the portable test.

@@ -1,0 +1,3 @@
+file	line	change	reason
+account.lsrk	34	first >= to >	At equal lengths the second test compares the name length to zero and always refuses.
+headers.lsrk	77	> to >=	A seal consuming the entire tail cannot have a name and closing delimiter. Both paths return the same unsealed error.

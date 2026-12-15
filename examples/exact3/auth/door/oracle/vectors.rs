@@ -9,7 +9,11 @@ fn hex(bytes: &[u8]) -> String {
 mod original_store;
 mod store;
 mod decisions;
+#[path="../tests/support/mod.rs"]
+mod support;
+mod workflow;
 fn main() {
+    workflow::cases();
     store::cases();
     decisions::cases();
     headers();

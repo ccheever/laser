@@ -50,6 +50,8 @@ def overlay():
     (door/'examples').mkdir(exist_ok=True)
     from decisions import original
     original(door)
+    (door/'examples/workflow').mkdir()
+    shutil.copy('oracle/workflow.rs',door/'examples/workflow/mod.rs')
     (door/'examples/store').mkdir()
     shutil.copy('oracle/store.rs',door/'examples/store/mod.rs')
     shutil.copy('oracle/vectors.rs',door/'examples/door_vectors.rs')
@@ -65,6 +67,10 @@ def replay(vectors):
         if kind in ('error','classified','scrub','spent'):
             from decisions import decision
             tests.append(decision(i,kind,args,lit))
+            continue
+        if kind in ('view','dispatch'):
+            from views import view
+            tests.append(view(i,kind,args))
             continue
         if kind=='slot':
             from store import reservation
@@ -143,6 +149,10 @@ def integrate():
         evidence['integration']=results
         save()
     del env['AD_TRACE']
+    linked=run('cargo','run','--offline','--locked','-p','exact-auth-door','--example','door_vectors',cwd=tree)
+    assert linked==Path('oracle/vectors.tsv').read_text(), 'mixed results differ from stock'
+    evidence['linked_vectors']=len(linked.splitlines())
+    save()
 def generated():
     env.update(AD_ABI=str(abi),AD_SOURCE=str(root/'oracle/adapter'))
     shutil.copy('oracle/generate.rs',door/'examples/door_generate.rs')

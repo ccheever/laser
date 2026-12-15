@@ -1,0 +1,55 @@
+// Unix path bytes are opaque. ost_path validates the key and absolute base.
+@export_abi
+pub fn ad_kept_path(base, key: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let n=ost_path(base:, key:, edit dst:)
+	if n<=2 or dst.len-n<3: return 0
+	return sapi_copy(edit dst:, pos: n-6, src: b"kept.exkp")
+
+@export_abi
+pub fn ad_temporary(pid: u32, nonce: u64, attempt: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<39 or attempt>=16: return 0
+	var n=sapi_copy(edit dst:, pos: 0, src: b"kept.")
+	n=as_u32(base_padded(x: as_u64(pid), hex: false, upper: false, width: 1, at: n, edit dst:))
+	dst[n]=46
+	n=as_u32(base_padded(x: nonce, hex: true, upper: false, width: 16, at: n+1, edit dst:))
+	dst[n]=46
+	n=as_u32(base_padded(x: as_u64(attempt), hex: false, upper: false, width: 1, at: n+1, edit dst:))
+	return sapi_copy(edit dst:, pos: n, src: b".tmp")
+
+// job holds the outstanding request and the collision cursor. A successful
+// create owns the temporary until rename or unlink. Close before either.
+// 1 mkdir, 2 entropy, 3 exclusive create, 4 write, 5 sync, 6 close to
+// publish, 7 close to abort, 8 rename, 9 unlink, 10 open parent, 11 sync
+// parent, 12 metadata, 13 read. Completion 0 succeeds, 2 means collision.
+@export_abi
+pub fn ad_kept_io(edit job: Slice[u32], write, unix: bool, bytes: u64, completion: u32) -> u32:
+	if job.len!=2: return 0
+	let last=job[0]
+	var next: u32=0
+	if last==0:
+		if not write: next=12
+		if write and bytes<=524288: next=1
+	if last==1 and completion==0: next=2
+	if last==2 and completion==0: next=3
+	if last==3:
+		if completion==0: next=4
+		if completion==2 and job[1]<15:
+			job[1]+=1
+			next=3
+	if last==4:
+		next=7
+		if completion==0: next=5
+	if last==5:
+		next=7
+		if completion==0: next=6
+	if last==6: next=8
+	if last==7: next=9
+	if last==8:
+		if completion!=0: next=9
+		if completion==0 and unix: next=10
+	if last==10 and completion==0: next=11
+	if last==12 and completion==0 and bytes<=524288: next=13
+	job[0]=next
+	return next

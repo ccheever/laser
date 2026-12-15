@@ -51,3 +51,5 @@ path = "lib.rs"
     bridges.work(door/'src')
     bridges.sign_in(door/'src')
     bridges.refresh(door/'src')
+    from . import door as driver
+    driver.install(door/'src')

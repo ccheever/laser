@@ -1,19 +1,19 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 auth/door/src/account.rs,57,src,complete,3,account.lsrk,K encodes records and errors. Rust lends plan names and converts output.
-auth/door/src/door.rs,1076,src,untouched,0,,Rust implementation
+auth/door/src/door.rs,1076,src,partial,3,door.lsrk kept.lsrk,K pump identity and kept I/O. Rust owns stage objects startup and queues.
 auth/door/src/fence.rs,253,src,partial,3,fence.lsrk,K generation and publication. Rust trait forwarding and handles.
 auth/door/src/headers.rs,155,src,partial,3,headers.lsrk,K expands each value. Rust loops over headers and owns Vec growth.
-auth/door/src/lib.rs,29,src,untouched,0,,Rust implementation
-auth/door/src/product.rs,74,src,untouched,0,,Rust implementation
+auth/door/src/lib.rs,29,src,adapter,3,oracle/adapter/install.py,Unchanged Rust reexports of the mixed implementation.
+auth/door/src/product.rs,74,src,partial,3,product.lsrk,K opener requests. Rust retains callbacks engine construction and launch.
 auth/door/src/refresh.rs,504,src,partial,3,refresh.lsrk,K refresh and resend transitions. Rust keeps vectors and flight handles.
 auth/door/src/shared.rs,257,src,partial,3,shared.lsrk,K reservation hold and rotation policy. Rust leases and pending Vec.
 auth/door/src/sign_in.rs,448,src,partial,3,sign_in.lsrk,K ticket and retry checks. Rust retains controller calls and attempt slots.
 auth/door/src/work.rs,249,src,partial,3,work.lsrk,K classifies and dispatches. Rust owns payloads queue and lease driver.
-auth/door/tests/account.rs,274,test,untouched,0,,Interface plan only
-auth/door/tests/links.rs,210,test,untouched,0,,Interface plan only
-auth/door/tests/refresh.rs,1161,test,untouched,0,,Interface plan only
-auth/door/tests/seeds.rs,821,test,untouched,0,,Interface plan only
-auth/door/tests/sessions.rs,570,test,untouched,0,,Interface plan only
-auth/door/tests/steps.rs,671,test,untouched,0,,Interface plan only
-auth/door/tests/support/file.rs,173,test,untouched,0,,Interface plan only
-auth/door/tests/support/mod.rs,1211,test,untouched,0,,Interface plan only
+auth/door/tests/account.rs,274,test,replayed,3,door.lsrk,Every case reached K during the unmodified Rust suite.
+auth/door/tests/links.rs,210,test,untouched,0,,Five manifest-only assertions. No runtime call.
+auth/door/tests/refresh.rs,1161,test,replayed,3,door.lsrk,Every case reached K during the unmodified Rust suite.
+auth/door/tests/seeds.rs,821,test,replayed,3,door.lsrk,Every case reached K during the unmodified Rust suite.
+auth/door/tests/sessions.rs,570,test,replayed,3,door.lsrk,Every case reached K during the unmodified Rust suite.
+auth/door/tests/steps.rs,671,test,replayed,3,door.lsrk,Every case reached K during the unmodified Rust suite.
+auth/door/tests/support/file.rs,173,test,replayed,3,door.lsrk,Unmodified fixtures exercised in mixed integration.
+auth/door/tests/support/mod.rs,1211,test,replayed,3,door.lsrk,Unmodified fixtures exercised in mixed integration.

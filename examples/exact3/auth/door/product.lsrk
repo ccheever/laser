@@ -1,0 +1,17 @@
+// Requests are consumed in order. A refused engine never receives a
+// row-pair configuration. The opener owns a new platform for every call.
+@export_abi
+pub fn ad_product(last: u32, opened, pairs_supported: bool) -> u32:
+	if last==0: return 1
+	if last==1: return 2
+	if last==2:
+		if not opened: return 4
+		if pairs_supported: return 3
+	return 0
+
+// The initial decode is the dependency's operation. No store, entropy
+// or controller call is admitted for an installation-only product.
+@export_abi
+pub fn ad_open(account: bool, edit dst: Slice[u8]) -> u32:
+	if account: return 0
+	return ad_copy(text: b"the account link opens only an envelope that declares `partition account keep-sealed`", edit dst:)
