@@ -15,3 +15,4 @@ factories.lsrk	260	<	<=	The N and A bytes have been attempted. The cursor is at 
 kept.lsrk	51	>=	>	The second search starts strictly after a nonempty marker. base_find returns an absolute position there or -1, never zero.
 kept.lsrk	59	>	>=	When the lengths are equal, assigning the right length gives the same maximum as leaving the left length.
 kept.lsrk	66	<	<=	The rewrite never returns exactly one. An error has a negative status or a nonempty diagnostic after E. Success has O plus at least the last nonempty replacement.
+links.lsrk	17	<	<=	If the scan index equals start, assigning that same index cannot change start. The end update is unconditional in either case.
