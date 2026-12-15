@@ -24,3 +24,4 @@ place/repeat.lsrk	40	>	>=	At fixed 4096 the preceding guard has excluded zero tr
 place/repeat.lsrk	72	<	<=	At gap zero the new assignment writes zero again.
 sizing/axis.lsrk	116	>	>=	The only extra assignment writes zero to s.free immediately after the unconditional reset to zero.
 sizing/groups.lsrk	132	len==1	true	The new assignment for longer spans changes only the local copy of start.item. Only the single-track branch writes start back to slots. Neither this field nor the local row is read again for longer spans.
+shared/lookup.lsrk	8	0	1	The second literal is the unused value argument on a miss. gd_coverage_reply writes zero whenever found is false. Changing the comparison instead fails the lookup test.

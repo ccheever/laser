@@ -72,9 +72,10 @@ def sizing_checks(run):
 def sample(names):
     faults = rows('oracle/mutation-sample.tsv') + sizing_sample()
     reasons = rows('mutation-survivors.tsv')
-    faults += rows('tracks/oracle/kmutate.tsv')
+    faults += rows('tracks/oracle/kmutate.tsv') + rows('oracle/shared-sample.tsv')
     reasons += [r for r in rows('tracks/mutation-survivors.tsv') if r['origin']=='kmutate']
     files = [str(p) for name in names for p in Path(name).glob('*.lsrk')]
+    files += ['shared/coverage.lsrk', 'shared/lookup.lsrk']
     assert set(files) == {r['file'] for r in faults}
     def key(row):
         return tuple(row[k] for k in ('file','line','was','became'))
@@ -253,7 +254,7 @@ def validate(rust, names, base):
     assert data['schema']['sha256'] == hashlib.sha256(groups.schema.read_bytes()).hexdigest()
     assert data['groups'] == {p.name: 0 for p in landed}
     assert data['joined']['sources'] == list(map(str, groups.sources(landed)))
-    assert data['joined']['sha256'] == digest(groups.production(landed, names))
+    assert data['joined']['sha256'] == digest(groups.joined_source(landed, names))
     assert data['rung1']['source_sha256'] == digest(names + Path('names/owner.lsrk').read_text())
     assert data['rung2']['vector_sha256'] == digest(Path('oracle/vectors.tsv').read_text())
     sources=groups.provider_sources()

@@ -73,7 +73,7 @@ def inventory(rust=None):
             assert int(row['rust_lines']) == source.read_bytes().count(b'\n'), source
     # oracle and vendor are shared build inputs, not solver groups.
     extra = sorted(d.name for d in Path('.').iterdir()
-                   if d.is_dir() and d.name not in ('oracle','vendor') and d.name not in groups
+                   if d.is_dir() and d.name not in ('oracle','vendor','shared') and d.name not in groups
                    and ((d/'check.sh').exists() or (d/'SOURCES').exists() or any(d.glob('*.lsrk'))))
     assert not extra, 'missing GROUPS.tsv rows: '+', '.join(extra)
     if rust:
@@ -187,9 +187,15 @@ def position_source():
     code=production([Path('geometry')],schema.read_text(),distribution=False)
     return code.replace('@export_abi\n','')+'\n'+'\n'.join(p.read_text() for p in sources([Path('position')]))
 
+def joined_source(groups, names):
+    from seams import shared_source
+    text=production(groups,names)+'\n'+shared_source()
+    audit_join(text)
+    return text
+
 def joined(run, laser, work, groups, names):
     src=work/"joined.lsrk"
-    src.write_text(production(groups,names))
+    src.write_text(joined_source(groups,names))
     proof=json.loads(run(laser,"build",src,"--lean","--release","--static-lib",work/"libjoined.a","--json"))
     assert proof["verification_mode"]=="lean4"
     assert proof["ok"] and (work/"libjoined.a").stat().st_size > 0

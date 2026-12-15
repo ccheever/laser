@@ -620,3 +620,29 @@ They are not newly ported lines or changes to a group's coverage.
 Typed API loans and external operations belong in NEEDS.md. A
 published record alone does not establish that a live caller uses it.
 Only the combined build can establish adoption.
+
+### place
+
+The lead assembly now imports [coverage.lsrk](shared/coverage.lsrk)
+and joins [lookup.lsrk](shared/lookup.lsrk) with the existing cursor
+store. For placement.rs, keep gd_place_cover as the writer. Replace
+the delta enumeration and both Rust maps with the generated coverage
+loan. Keep both key counts on the ready path and drain them through
+release groups 3 and 4. The placement owner is the only writer and
+the only releaser. Do not also retire a Rust copy.
+
+### sizing
+
+For sizing.rs, give AxisSizing.step a borrow of the placement owner
+in place of the ordered map. After request_line succeeds, read the
+signed delta with covered_line(axis, line). An absent line contributes
+zero. A refused lookup is a protocol failure. The loan ends before
+the axis advances. See [the adapter](oracle/adapter/coverage.rs).
+
+### frame
+
+For lib.rs, pass the repeat flags to placement and lend that placement
+to each sizing request. gd_coverage_mask selects the two enabled axes.
+The three consumers account for 3,014 lines. The lead applies the
+[combined assembly](oracle/seams.py) in the scratch overlay, so the
+standalone placement and sizing checks can retain their own adapters.

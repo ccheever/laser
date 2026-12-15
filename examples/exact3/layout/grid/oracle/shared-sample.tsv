@@ -1,0 +1,40 @@
+file	line	class	was	became	result	seconds	source
+shared/coverage.lsrk	8	1	<	<=	refused	5	requires axis<2
+shared/coverage.lsrk	8	3	2	3	refused	4	requires axis<2
+shared/coverage.lsrk	8	3	2	1	refused	2	requires axis<2
+shared/coverage.lsrk	13	2	>>	<<	refused	3	return (flags>>2)&3
+shared/coverage.lsrk	13	2	&	|	refused	3	return (flags>>2)&3
+shared/coverage.lsrk	13	3	3	2	refused	7	return (flags>>2)&3
+shared/coverage.lsrk	13	3	2	3	refused	3	return (flags>>2)&3
+shared/coverage.lsrk	13	3	3	4	refused	3	return (flags>>2)&3
+shared/coverage.lsrk	13	3	2	1	refused	6	return (flags>>2)&3
+shared/coverage.lsrk	18	1	>	>=	refused	4	requires dst.len>0
+shared/coverage.lsrk	18	3	0	1	refused	3	requires dst.len>0
+shared/coverage.lsrk	19	1	found	false	refused	3	if found:
+shared/coverage.lsrk	19	1	found	true	refused	3	if found:
+shared/coverage.lsrk	20	3	0	1	refused	3	dst[0]=value
+shared/coverage.lsrk	21	3	2	1	refused	4	return 2
+shared/coverage.lsrk	21	3	2	3	refused	3	return 2
+shared/coverage.lsrk	22	3	0	1	refused	4	dst[0]=0
+shared/coverage.lsrk	22	3	0	1	refused	3	dst[0]=0
+shared/coverage.lsrk	23	3	1	0	refused	5	return 1
+shared/coverage.lsrk	23	3	1	2	refused	3	return 1
+shared/lookup.lsrk	5	1	key.axis>1 or dst.len==0	true	refused	8	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	1	key.axis>1 or dst.len==0	false	refused	3	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	1	or	and	refused	3	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	1	==	!=	refused	3	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	1	>	>=	refused	3	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	3	0	1	refused	3	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	3	1	0	refused	2	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	3	1	2	refused	7	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	3	0	1	refused	5	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	8	1	p==0	true	refused	8	if p==0: return gd_coverage_reply(found: false,value: 0,edit dst:)
+shared/lookup.lsrk	8	1	p==0	false	refused	3	if p==0: return gd_coverage_reply(found: false,value: 0,edit dst:)
+shared/lookup.lsrk	8	1	false	true	refused	3	if p==0: return gd_coverage_reply(found: false,value: 0,edit dst:)
+shared/lookup.lsrk	8	1	==	!=	refused	3	if p==0: return gd_coverage_reply(found: false,value: 0,edit dst:)
+shared/lookup.lsrk	8	3	0	1	refused	2	if p==0: return gd_coverage_reply(found: false,value: 0,edit dst:)
+shared/lookup.lsrk	8	3	0	1	SURVIVED	4	if p==0: return gd_coverage_reply(found: false,value: 0,edit dst:)
+shared/lookup.lsrk	9	2	-	+	refused	3	let row=values.at(p-1)
+shared/lookup.lsrk	9	3	1	2	refused	3	let row=values.at(p-1)
+shared/lookup.lsrk	9	3	1	0	refused	4	let row=values.at(p-1)
+shared/lookup.lsrk	10	1	true	false	refused	3	return gd_coverage_reply(found: true,value: row.minor,edit dst:)
