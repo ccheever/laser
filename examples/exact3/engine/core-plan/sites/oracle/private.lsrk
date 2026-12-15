@@ -159,4 +159,15 @@ pub fn test_cp_sites_completions() -> u32:
 	p[28]=4
 	if cp_sites_selected_layout_kind(p:p.as_slice(),code:b"",n:26,flags:66815,rows:0)!=4: return 16
 	if cp_sites_selected_layout_kind(p:p.as_slice(),code:b"",n:26,flags:65535,rows:2097152)!=0: return 17
+	if cp_sites_default(edit dst:dst.as_mut_slice())!=0: return 18
+	if dst[0]!=0 or dst[1]!=0 or dst[2]!=none or dst[3]!=0 or dst[4]!=0 or dst[5]!=none or dst[6]!=0 or dst[7]!=0: return 19
+	var msg: FixedArray[u8, 32]=fixed_new()
+	if cp_sites_diagnostic(kind:8,name:b"dd",edit dst:msg.as_mut_slice())!=25 or not msg.as_slice().eq_at(0,b"value.prop.semanticTag.dd"): return 20
+	if cp_sites_diagnostic(kind:16,name:b"",edit dst:msg.as_mut_slice())!=22: return 21
+	if cp_sites_diagnostic(kind:1,name:b"start",edit dst:msg.as_mut_slice())!=16 or not msg.as_slice().eq_at(0,b"value.prop.start"): return 22
+	if cp_sites_diagnostic(kind:1,name:b"start",edit dst:msg.as_mut_slice().take_mut(15))!=none: return 23
+	if cp_sites_diagnostic(kind:8,name:b"\xff",edit dst:msg.as_mut_slice())!=none: return 24
+	p[30]=1
+	if cp_sites_query(p:p.as_slice(),code:b"",op:36,id:0,a:0,b:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=0 or dst[1]!=0: return 25
+	if cp_sites_query(p:p.as_slice(),code:b"",op:36,id:0,a:1,b:0,edit dst:dst.as_mut_slice())!=0 or dst[0]!=none or dst[1]!=none: return 26
 	return 0

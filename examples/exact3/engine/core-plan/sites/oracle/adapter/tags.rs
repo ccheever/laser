@@ -1,9 +1,9 @@
-use crate::sites_abi::{facts::Facts, k, plan, row, word, NONE};
+use crate::sites_abi::{diagnostic, facts::Facts, k, plan, row, word, NONE};
 use exact_core::{
     style_ir::{StyleIr, StyleOperand, StylePropId, StyleRule, StyleSite, StyleValue},
     CoreFault, SlotId, Turn,
 };
-use exact_plan::{BindingsId, NodesId, NodesRow, Opcode, Plan, StrId};
+use exact_plan::{BindingsId, NodesId, NodesRow, Plan, StrId};
 
 pub fn needs_conditional_descriptions(p: &Plan) -> bool {
     plan(p, 10) != 0
@@ -19,18 +19,18 @@ pub(super) fn inspect(
     in_region: &mut impl FnMut(NodesRow) -> bool,
     missing: &mut impl FnMut(String, usize),
 ) -> bool {
-    let f = Facts::new(p, Some(*n), &[], &[], None, false);
-    let id = p.nodes.len() as u32;
+    let (f, id) = Facts::tag_view(p, n);
     let mut next = 0;
     let mut reported = false;
     loop {
-        let binding = f.scalar(27, id, next, 0);
+        let request = f.run(36, id, next, 0, 2);
+        let binding = request[0];
         if binding == NONE {
             break;
         }
         next = binding + 1;
         let b = p.binding(BindingsId(binding));
-        let fixed = crate::direct(p.code(b.expr), Opcode::Str);
+        let fixed = (request[1] != NONE).then_some(request[1]);
         let mut feed = |s: Option<&str>| {
             let w = s.map_or(NONE, word);
             let mut replies = fixed.is_some() as u32;
@@ -46,10 +46,10 @@ pub(super) fn inspect(
                     flags => {
                         reported = k::cp_sites_report(reported, flags).unwrap();
                         if flags & 8 != 0 {
-                            missing(format!("value.prop.semanticTag.{}", s.unwrap()), 1);
+                            missing(diagnostic(8, s.unwrap()), 1);
                         }
                         if flags & 16 != 0 {
-                            missing("value.prop.semanticTag".into(), 1);
+                            missing(diagnostic(16, ""), 1);
                         }
                         break;
                     }
@@ -65,13 +65,8 @@ pub(super) fn inspect(
     reported
 }
 pub(super) fn defaults<const REGIONAL: bool>(p: &Plan, n: &NodesRow, rules: &mut Vec<StyleRule>) {
-    let dst = Facts::new(p, Some(*n), &[], &[], None, false).run(
-        35,
-        p.nodes.len() as u32,
-        rules.len() as u32,
-        REGIONAL as u32,
-        9,
-    );
+    let (f, id) = Facts::tag_view(p, n);
+    let dst = f.run(35, id, rules.len() as u32, REGIONAL as u32, 9);
     for v in dst[1..].chunks_exact(4).take(dst[0] as usize) {
         let value = match v[1] {
             1 => StyleValue::Em(v[2]),

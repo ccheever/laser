@@ -83,7 +83,7 @@ def main():
         if (work/'overlay').exists(): shutil.rmtree(work/'overlay')
         for mode in ['stock','probe','adapter']:
             execute(rust,work,mode)
-    ok=collect(work,evidence)
+    ok=True
     resume='collect' in sys.argv
     folder=Path('oracle/mutations') if resume else work/'mutations'
     for m in mutations(FILES,folder,run=not resume):
@@ -97,7 +97,7 @@ def main():
     if data!=json.loads(Path('oracle/digest.json').read_text()): raise ValueError('Rust traces changed')
     hashes={hashlib.sha256(f.read_bytes()).digest() for f in (work/'traces').iterdir()}
     assert all(hashlib.sha256(t).digest() in hashes for t in traces)
-    if not ok: raise SystemExit(1)
+    if not collect(work,evidence) or not ok: raise SystemExit(1)
 
 try:
     main()

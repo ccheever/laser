@@ -1,4 +1,4 @@
 file	line	class	was	became	result	seconds	source
-query.lsrk	43	1	op==14	false	refused	9	if op==14:
-query.lsrk	49	1	op==16	false	refused	21	if op==16:
-query.lsrk	100	1	op==35	false	refused	28	if op==35: return cp_sites_defaults(p:,n:,order:a,regional:b==1,edit dst:)
+query.lsrk	6	1	not cp_sites_valid(p:,bytes:code.len)	false	refused	28	if not cp_sites_valid(p:,bytes:code.len): return 1
+query.lsrk	126	1	<	<=	refused	0	for i in 0..<prefix.len: dst[i]=prefix[i]
+query.lsrk	137	1	==	!=	refused	20	if kind==8: return cp_sites_message(prefix:,name:,edit dst:)
