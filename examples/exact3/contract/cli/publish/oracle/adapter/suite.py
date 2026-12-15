@@ -22,12 +22,15 @@ def suites(root,work,tree,rust,run,results,clean):
             entry['output']=clean(text[-1100:])
             if 'test result:' not in text: raise RuntimeError(entry['output'])
         text,retries=resume(tree,work,name,text)
-        if retries: entry['remaining']=retries
+        if retries:
+            for attempt in retries:
+                if 'output' in attempt: attempt['output']=clean(attempt['output'])
+            entry['remaining']=retries
         sections=re.split(r'(?m)^ +Running unittests src/lib.rs \(.*?exact[-_]agent[-_]mcp',text,maxsplit=1)
         for key,part in zip(('contract','exact-agent-mcp'),sections):
-            match=re.findall(r'(?m)^test (\S+) \.\.\. (ok|FAILED|ignored)',part)
+            match=re.findall(r'(?m)^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)',part)
             entry[key]={k:sum(s==k for _,s in match) for k in ('ok','FAILED','ignored')}
-        entry['failures']=sorted(re.findall(r'(?m)^test (\S+) \.\.\. FAILED$',text))
+        entry['failures']=sorted(re.findall(r'(?m)^test (\S+)(?: - should panic)? \.\.\. FAILED$',text))
         entry['aborts']=re.findall(r'(?m)^fatal runtime error: .*$',text)
         entry['assigned']=sorted(re.findall(r'(?m)^test ((?:surface::tests|publication::tests|plan_surface|launch_identity)::\S+) \.\.\. ok$',text))
         print(entry.get('contract'),entry.get('exact-agent-mcp'),len(entry['assigned']),flush=True)
@@ -47,3 +50,9 @@ def suites(root,work,tree,rust,run,results,clean):
                                   [('stock_only',stock,adapted),('adapter_only',adapted,stock)]}
     for entry in [stock,adapted]:
         if not entry.get('exact-agent-mcp',{}).get('ok'): results['failed_steps'].append('missing dependent')
+
+    from .agent import join_agent
+    join_agent(root,work,tree,rust,run,os.environ['LASER'])
+    joined=one('joined_faces',focus+['agent_manifest::'])
+    if len(joined['assigned'])!=6 or joined['contract']['ok']<=limited['contract']['ok']:
+        results['failed_steps'].append('joined face tests missing')

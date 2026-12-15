@@ -215,6 +215,10 @@ if __name__=='__main__':
         harvest()
         build()
         sweep()
+        from generated import generated
+        from bypass import bypass
+        generated(root,tree,rust,work,target,run,results)
+        bypass(root,work,run,results)
         wasm()
         with ThreadPoolExecutor(max_workers=1) as pool:
             mutations=pool.submit(audit,root,work,results,clean)
