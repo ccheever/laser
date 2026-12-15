@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+initializers.lsrk	14	1	lower.len<owners.len or order.len<owners.len	false	refused	4	if lower.len<owners.len or order.len<owners.len: return 18446744073709551615
+initializers.lsrk	14	1	<	<=	refused	2	if lower.len<owners.len or order.len<owners.len: return 18446744073709551615
+initializers.lsrk	14	1	<	<=	refused	2	if lower.len<owners.len or order.len<owners.len: return 18446744073709551615
+initializers.lsrk	14	1	or	and	refused	2	if lower.len<owners.len or order.len<owners.len: return 18446744073709551615
+initializers.lsrk	14	1	lower.len<owners.len or order.len<owners.len	true	refused	1	if lower.len<owners.len or order.len<owners.len: return 18446744073709551615
+initializers.lsrk	15	1	<	<=	refused	0	for i in 0..<spans.len:
+initializers.lsrk	17	1	<	<=	refused	0	for i in 0..<owners.len:
+initializers.lsrk	19	1	arm==4294967295	true	refused	4	if arm==4294967295: continue
+initializers.lsrk	19	1	==	!=	refused	2	if arm==4294967295: continue
+initializers.lsrk	19	1	arm==4294967295	false	refused	2	if arm==4294967295: continue
+initializers.lsrk	19	3	4294967295	4294967296	refused	0	if arm==4294967295: continue
+initializers.lsrk	20	1	>=	>	refused	1	if arm>=spans.len: return 18446744073709551615
+initializers.lsrk	20	1	arm>=spans.len	true	refused	2	if arm>=spans.len: return 18446744073709551615
+initializers.lsrk	20	1	arm>=spans.len	false	refused	2	if arm>=spans.len: return 18446744073709551615
+initializers.lsrk	20	3	18446744073709551615	18446744073709551616	refused	0	if arm>=spans.len: return 18446744073709551615
+initializers.lsrk	23	1	<	<=	refused	0	for i in 0..<spans.len:
+initializers.lsrk	25	2	<<	>>	refused	3	spans[i]=(end<<32)|end
+initializers.lsrk	25	2	|	&	refused	2	spans[i]=(end<<32)|end
+initializers.lsrk	27	1	<	<=	refused	0	for i in 0..<owners.len:
+initializers.lsrk	28	2	-	+	refused	2	let slot=owners.len-1-i
+initializers.lsrk	28	2	-	+	refused	2	let slot=owners.len-1-i
+initializers.lsrk	28	3	1	2	refused	2	let slot=owners.len-1-i
+initializers.lsrk	30	1	arm==4294967295	false	refused	2	if arm==4294967295: continue
+initializers.lsrk	30	1	==	!=	refused	2	if arm==4294967295: continue
+initializers.lsrk	30	1	arm==4294967295	true	refused	2	if arm==4294967295: continue
+initializers.lsrk	33	2	-	+	refused	3	let span=spans[arm]-1
+initializers.lsrk	33	3	1	0	refused	2	let span=spans[arm]-1
+initializers.lsrk	36	1	end!=0	true	refused	1	if end!=0: return end|4294967296
+initializers.lsrk	36	1	!=	==	refused	2	if end!=0: return end|4294967296
+initializers.lsrk	36	1	end!=0	false	refused	2	if end!=0: return end|4294967296
+initializers.lsrk	36	2	|	&	refused	2	if end!=0: return end|4294967296
+initializers.lsrk	36	3	4294967296	4294967295	refused	2	if end!=0: return end|4294967296
+initializers.lsrk	36	3	4294967296	4294967297	refused	3	if end!=0: return end|4294967296
+initializers.lsrk	37	1	<	<=	refused	0	for i in 0..<nodes.len:
+initializers.lsrk	38	1	nodes[i].arm!=4294967295 and nodes[i].handlers!=0	true	refused	1	if nodes[i].arm!=4294967295 and nodes[i].handlers!=0: return 4294967296
+initializers.lsrk	38	1	nodes[i].arm!=4294967295 and nodes[i].handlers!=0	false	refused	2	if nodes[i].arm!=4294967295 and nodes[i].handlers!=0: return 4294967296
+initializers.lsrk	38	1	and	or	refused	2	if nodes[i].arm!=4294967295 and nodes[i].handlers!=0: return 4294967296
+initializers.lsrk	38	1	!=	==	refused	2	if nodes[i].arm!=4294967295 and nodes[i].handlers!=0: return 4294967296
+initializers.lsrk	38	1	!=	==	refused	2	if nodes[i].arm!=4294967295 and nodes[i].handlers!=0: return 4294967296
+initializers.lsrk	39	3	0	1	refused	1	return 0

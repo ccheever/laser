@@ -11,7 +11,8 @@
                 1 => failure = self.outer(prefix.len(), &self.forest.regions[i].subject).err(),
                 2 => {
                     let (p, previous, writes) = (self.p, self.previous, self.writes);
-                    let bodies = &self.forest.initializers[next];
+                    let programs = &self.forest.initializers;
+                    let bodies = programs.arm(next);
                     let (value, index) = (frame.value.clone(), frame.index);
                     let result = within_tracking(
                         core::slice::from_ref(&frame), scope, self.track_owned, |outer| {

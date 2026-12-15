@@ -145,7 +145,7 @@ def apply(src):
 """)
     install(template,False)
     replace(template,"                    for (slot, body) in &self.initializers[next]", "                    Ok(core::mem::take(&mut frame.initializing))",
-        "                    let bodies=&self.initializers[next];\n"+snippet("init").replace("FRAME","frame").replace("INIT","frame.initializing"))
+        "                    let programs=&self.initializers; let bodies=programs.arm(next);\n"+snippet("init").replace("FRAME","frame").replace("INIT","frame.initializing"))
     from adapter.forest import wire
     wire(template,replace)
     template.write_text(template.read_text().replace("BindingsId, NodesId, Opcode, Plan,", "BindingsId, NodesId, Plan,")

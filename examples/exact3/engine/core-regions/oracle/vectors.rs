@@ -39,6 +39,7 @@ fn parse_case(s: &str) {
 }
 
 fn main() {
+    scheduling();
     decision_cases();
     member_cases();
     descending();
@@ -1242,4 +1243,73 @@ fn decision_cases() {
         }
     }
     println!("\treturn true");
+}
+
+mod schedule {
+    include!("harvest/schedule.rs");
+}
+
+#[allow(unexpected_cfgs)]
+fn scheduling() {
+    use exact_plan::*;
+    let none = u32::MAX;
+    for (i, (arms, owners, node, handlers)) in [
+        (0, vec![], none, 0),
+        (1, vec![none], none, 1),
+        (2, vec![none, none], 0, 0),
+        (2, vec![], 1, 1),
+        (3, vec![0], none, 0),
+        (4, vec![3, none, 1, 3, 0, 1, none, 3], 0, 2),
+        (1, vec![0, 0, 0, 0], 0, 0),
+    ].into_iter().enumerate() {
+        let mut p = simple_plan();
+        p.arms = (0..arms).map(|_| ArmsRow {region:RegionsId(0)}).collect();
+        let mut slot = p.slots[0].clone();
+        p.slots.clear();
+        for &id in &owners {
+            slot.owner = (id!=none).then_some(ArmsId(id));
+            p.slots.push(slot.clone());
+        }
+        let row = &mut p.nodes.to_mut()[0];
+        row.arm = (node!=none).then_some(ArmsId(node));
+        row.handlers.len = handlers;
+        let (groups, active) = schedule::reference(&p).unwrap();
+        let total:usize=groups.iter().map(Vec::len).sum();
+        let mut lower = vec![0;total];
+        let mut order = Vec::new();
+        let mut spans = Vec::new();
+        for group in groups {
+            let begin=order.len() as u64;
+            for (slot,id) in group {
+                lower[id as usize]=slot.0;
+                order.push(id);
+            }
+            spans.push(((order.len() as u64)<<32)|begin);
+        }
+        let expected=(u64::from(active)<<32)|total as u64;
+        #[cfg(regions_decisions)]
+        {
+            use regions_k::ffi::{cr_schedule,CrArmedNode};
+            let mut ranges=vec![u64::MAX;arms];
+            let mut ids=vec![0;owners.len()];
+            let mut indices=ids.clone();
+            assert_eq!(cr_schedule(&owners,&[CrArmedNode{arm:node,handlers}],&mut ranges,&mut ids,&mut indices).unwrap(),expected);
+            assert_eq!(ranges,spans);
+            assert_eq!(&ids[..total],lower);
+            assert_eq!(&indices[..total],order);
+        }
+        println!("pub fn test_cr_schedule_{i}() -> bool:");
+        array("owners",&owners);
+        println!("\tvar nodes: FixedArray[CrArmedNode, 1]=fixed_new()");
+        println!("\tnodes[0]=CrArmedNode(arm: {node}, handlers: {handlers})");
+        println!("\tvar spans: FixedArray[u64, {}]=fixed_new()",arms.max(1));
+        for j in 0..arms {println!("\tspans[{j}]=18446744073709551615");}
+        println!("\tvar lower: FixedArray[u32, {}]=fixed_new()",owners.len().max(1));
+        println!("\tvar order: FixedArray[u32, {}]=fixed_new()",owners.len().max(1));
+        println!("\tlet all=spans.as_mut_slice()");
+        println!("\tif cr_schedule(owners: owners_view, nodes: nodes.as_slice(), edit spans: all.take_mut({arms}), edit lower: lower.as_mut_slice(), edit order: order.as_mut_slice())!={expected}: return false");
+        for (j,n) in spans.iter().enumerate(){println!("\tif all[{j}]!={n}: return false");}
+        for j in 0..total {println!("\tif lower[{j}]!={} or order[{j}]!={}: return false",lower[j],order[j]);}
+        println!("\treturn true");
+    }
 }

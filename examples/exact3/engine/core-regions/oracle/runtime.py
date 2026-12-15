@@ -159,7 +159,7 @@ def challenge(section, ws, work):
         assert not (path/name).exists()
         assert result.returncode != 0, ("bypass survived", name, stage, test)
         rejected[name] = [stage, test, result.returncode]
-        if name in {"cr_binding", "cr_cut", "cr_fill"}:
+        if name in {"cr_binding", "cr_cut", "cr_fill", "cr_schedule"}:
             assert stage=="app-modules"
             flag.unlink()
             env["REGIONS_SILENT_DEFAULT"]="1"

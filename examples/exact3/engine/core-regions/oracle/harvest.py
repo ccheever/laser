@@ -55,3 +55,19 @@ pub fn lookup(rows: &[(u32,Option<u32>)], def:u32) -> u32 {
     (harvest/"decisions.rs").write_text(source)
     adapter=Path("oracle/adapter/lib.rs").read_text()
     (harvest/"adapter_counts.rs").write_text(adapter[adapter.index("struct Counts"):])
+
+
+def schedules(harvest, template):
+    start = template.index("        let mut initializers = vec!")
+    middle = template.index("        let calls = components::lower_calls", start)
+    state = template.index("        let stateful =", middle)
+    end = template.index("        Ok(Forest {", state)
+    (harvest/"schedule.rs").write_text("""
+use exact_plan::{Plan, SlotsId};
+pub fn reference(p:&Plan)->Result<(Vec<Vec<(SlotsId, u32)>>,bool),String>{
+    let mut ordinal=0;
+    let mut lower=|_:&[u8]| -> Result<u32,String> { ordinal+=1; Ok(ordinal-1) };
+""" + template[start:middle] + template[state:end] + """
+    Ok((initializers,stateful))
+}
+""")
