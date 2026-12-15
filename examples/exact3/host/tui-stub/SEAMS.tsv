@@ -6,7 +6,7 @@ RootFrame	storage	host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.
 KernelMetricsRegistry	map	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/kernel_override.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	4946	published
 WakeCallback	callback	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/kernel_override.rs,host/tui-stub/src/surface_js.rs,host/tui-stub/src/worker.rs	4422	published
 ReloadResult	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	4053	published
-ReloadStatus	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	4053	open
+ReloadStatus	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	4053	published
 WorkerReloadEvent	payload	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	4053	open
 PropertyRequest	callback	host/tui-stub/src/reload.rs,host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/surface_js.rs,host/tui-stub/src/wire.rs	3975	open
 CapturedLogs	storage	host/tui-stub/src/reload.rs,host/tui-stub/src/surface_js.rs,host/tui-stub/src/worker.rs	3511	open
