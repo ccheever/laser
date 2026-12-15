@@ -24,14 +24,14 @@ def replay(module):
     # including private tests inside the implementation under examination.
     units={}
     selected=set()
-    for part in modules+["oracle/replay"]:
+    for part in modules+["oracle/boundaries","oracle/replay"]:
         source=(src/(part+".lsrk")).read_text()
         defs=list(re.finditer(r"^(?:@export_abi\n)?(?:pub )?(?:fn|const|record) (\w+)", source, re.M))
         for i,m in enumerate(defs):
             name=m[1]
             assert name not in units
             units[name]=source[m.start():defs[i+1].start() if i+1<len(defs) else len(source)]
-            if part==module or (module=="pixel_grid" and part=="pixel_grid_tests"):
+            if name=="test_scene_boundary_"+module or part==module or (module=="pixel_grid" and part=="pixel_grid_tests"):
                 selected.add(name)
     wrappers=[]
     for group in groups[module].split():

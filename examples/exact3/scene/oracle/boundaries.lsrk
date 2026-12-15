@@ -1,0 +1,16 @@
+// Inputs outside the typed Rust APIs can still reach the K ABI.
+@export_abi
+fn test_scene_boundary_codegen_layout() -> bool:
+	facets no_gc, fuel
+	var decl: FixedArray[u32, 4]=fixed_new()
+	var prior: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u64, 9]=fixed_new()
+	decl[0]=1
+	decl[1]=1
+	decl[2]=3
+	decl[3]=1
+	if scene_layout(decl: decl.as_slice(), prior: prior.as_slice(), edit dst: dst.as_mut_slice()): return false
+	decl[2]=2
+	prior[0]=18446744073709551607
+	prior[1]=1
+	return not scene_layout(decl: decl.as_slice(), prior: prior.as_slice(), edit dst: dst.as_mut_slice())
