@@ -6,6 +6,11 @@
   "commands": [
     {
       "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test observed --test observed_flat",
+      "exit": 0
+    },
+    {
+      "rung": 2,
       "command": "cargo test --locked --offline -p exact-origin-start --test harvest -- --exact harvest",
       "exit": 0
     },
@@ -16,7 +21,22 @@
     },
     {
       "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test state -- --exact harvest_state",
+      "exit": 0
+    },
+    {
+      "rung": 2,
       "command": "$LASER test $S/replay.lsrk",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER build $S/replay.lsrk --release --target=wasm32 --lean -o $S/replay.wasm",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "node oracle/wasm.js $S/replay.wasm 151",
       "exit": 0
     },
     {
@@ -35,7 +55,7 @@
       "exit": 0
     }
   ],
-  "parity": 125,
-  "approved": 121,
-  "residual": 65
+  "parity": 151,
+  "approved": 152,
+  "residual": 120
 }

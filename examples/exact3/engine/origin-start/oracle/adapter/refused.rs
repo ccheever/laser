@@ -69,7 +69,13 @@ impl StartRefused {
     pub fn message(&self) -> String {
         let (kind, family, code, _) = tags::tags(&self.why);
         let (detail, app) = tags::text(&self.why);
-        let mut dst = vec![0; self.name.len() + detail.len() + app.len() + 160];
+        let cap = k::ost_capacity(
+            self.name.len().try_into().unwrap(),
+            detail.len().try_into().unwrap(),
+            app.len().try_into().unwrap(),
+        )
+        .unwrap();
+        let mut dst = vec![0; cap as usize];
         let n = k::ost_message(
             kind,
             family,

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/origin-start/src/account.rs,103,src,untouched,0,,Interface mapped
-engine/origin-start/src/lib.rs,866,src,partial,1,path.lsrk,Unix account directory only
+engine/origin-start/src/account.rs,103,src,complete,1,account.lsrk path.lsrk,Account and installation admission requests
+engine/origin-start/src/lib.rs,866,src,complete,1,path.lsrk account.lsrk launch.lsrk run.lsrk,Driver executes K requests
 engine/origin-start/src/refused.rs,230,src,complete,1,refused.lsrk,Presentation and retry over borrowed dependency diagnostics
 engine/origin-start/tests/flat_link.rs,63,test,untouched,0,,Interface mapped
 engine/origin-start/tests/start/accounts.rs,788,test,untouched,0,,Interface mapped

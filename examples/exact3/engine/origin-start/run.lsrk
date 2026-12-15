@@ -1,0 +1,129 @@
+// One private frame per started collection. The boundary mirrors the two
+// public counters at call boundaries. All other words stay private.
+// 0..3 outstanding, refused edits, refused replies, ended
+// 4 delivered this pump, 5..8 refusal snapshots and publication debts
+// 9 operation, 10 close issued, 11 worker ended, 12 wait outcome
+// 13..16 final unsaved/refused/unconfirmed/unstored, 17 close result
+// 18 remaining in batch
+// Commands 1 pump, 2 post, 3 synchronous end, 4 begin close, 5 poll close.
+// Requests 10 mark, 11 try report, 12 deliver, 13 take batch, 14 post,
+// 15..19 give back, 20 detach, 21 cancel, 22 sample debts, 23 start
+// clock, 24 receive with deadline, 25 sample engine, 26 close,
+// 27 worker ended, 28 request close, 29 receive close.
+// Outputs 40 done, 41 empty end, 42 counts, 43 closing, 99 protocol error.
+
+@export_abi
+pub fn ost_hand(edit s: Slice[u64], reply, verdict: u32) -> u32:
+	if verdict==EA_WRONG_SESSION or verdict==EA_STALE_GENERATION or verdict==EA_UNKNOWN_CAPABILITY: return 0
+	if verdict==EA_OWNER_GONE or verdict==EA_CONSUMED or verdict==EA_CANCELLED or verdict==EA_REPLY_REFUSED: return 0
+	if reply==1: s[1]+=1
+	if reply==2 or reply==3: s[2]+=1
+	return 0
+
+fn ost_after_batch(s: Slice[u64]) -> u32:
+	if s[18]!=0: return 14
+	return 13
+
+fn ost_close_next(s: Slice[u64]) -> u32:
+	if s[9]==4: return 43
+	return 29
+
+fn ost_settled(s: Slice[u64]) -> u32:
+	if s[9]==3:
+		if s[0]!=0: return 10
+		return 25
+	if s[9]==4 or s[9]==5:
+		if s[11]!=0 or s[0]==0: return 28
+		return ost_close_next(s)
+	return 40
+
+@export_abi
+pub fn ost_run(edit s: Slice[u64], step: u32, a, b, c: u64) -> u32:
+	if step>=1 and step<=5:
+		s[9]=as_u64(step)
+		s[4]=0
+		if step==1: return 10
+		if step==2: return 13
+		if step==3:
+			if s[3]!=0: return 41
+			s[3]=1
+			return 21
+		if step==4: return 20
+		if s[10]!=0: return 29
+		return 10
+	if step==10:
+		if s[9]==3: return 24
+		if s[9]==1: return 11
+		return 27
+	if step==11 or step==24:
+		if a==0:
+			if step==11: return 13
+			s[12]=2
+			return 25
+		if a!=1 or s[0]==0: return 99
+		s[0]-=1
+		return 12
+	if step==12:
+		s[4]+=1
+		if s[9]==3: return 13
+		return 11
+	if step==13:
+		s[18]=a
+		if a!=0: return 14
+		return ost_settled(s)
+	if step==14:
+		s[18]-=1
+		if a==0:
+			s[0]+=1
+			return ost_after_batch(s)
+		if b==0 and c!=0: return 98
+		// Open, read, edit, replace and commit page require distinct replies.
+		if a==1: return 15
+		if a==2: return 16
+		if a==3: return 17
+		if a==4: return 18
+		if a==5: return 19
+		return 99
+	if step>=15 and step<=19: return ost_after_batch(s)
+	if step==20:
+		if s[3]!=0: return 10
+		return 21
+	if step==21: return 22
+	if step==22:
+		s[5]=s[1]
+		s[6]=s[2]
+		s[7]=a
+		s[8]=b
+		if s[9]==3: return 23
+		return 10
+	if step==23:
+		if s[0]!=0: s[12]=1
+		return ost_settled(s)
+	if step==25:
+		s[14]=s[1]-s[5]+s[7]
+		s[13]=a+s[14]
+		s[15]=b
+		s[16]=c+(s[2]-s[6])+s[8]
+		if s[9]==3: return 26
+		return 42
+	if step==26:
+		s[17]=a
+		return 42
+	if step==27:
+		s[11]=a
+		if s[3]!=0: return 28
+		return 11
+	if step==28:
+		s[10]=1
+		return ost_close_next(s)
+	if step==29:
+		if a==0: return 43
+		if s[3]!=0: return 41
+		s[17]=a
+		return 25
+	return 99
+
+// A result has a consumer only while the receiver is connected.
+@export_abi
+pub fn ost_notify(delivered: bool) -> bool:
+	return delivered

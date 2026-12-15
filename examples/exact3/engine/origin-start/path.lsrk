@@ -1,18 +1,31 @@
 // Unix paths are opaque bytes. Every accepted key is ASCII and hence UTF-8.
-// Short output and invalid inputs leave the lent buffer untouched.
+// K requests exact capacity, including a separator only when needed.
+// The small results cannot alias a path (at least 81 bytes).
+@export_abi
+pub fn ost_path_size(base, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base.len==0 or base[0]!=47: return 10
+	if key.len!=64: return 11
+	for i in 0..<key.len:
+		let c=key[i]
+		if (c<48 or c>57) and (c<97 or c>102): return 11
+	var n=as_u64(base.len)+80
+	if base[base.len-1]!=47: n+=1
+	return ost_width(n)
+
+@export_abi
+pub fn ost_width(n: u64) -> u32:
+	if n>4294967295: return 2
+	return as_u32(n)
+
 @export_abi
 pub fn ost_path(base, key: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if base.len==0 or base[0]!=47: return 0
-	if key.len!=64: return 1
-	for i in 0..<key.len:
-		let c=key[i]
-		if (c<48 or c>57) and (c<97 or c>102): return 1
-	var slash: u32=1
-	if base[base.len-1]==47: slash=0
-	if as_u64(dst.len)<as_u64(base.len)+as_u64(slash)+80: return 2
+	let size=ost_path_size(base:, key:)
+	if size<=11: return size
+	if dst.len<size: return 2
 	var n=sapi_copy(edit dst:, pos: 0, src: base)
-	if slash!=0:
+	if base[base.len-1]!=47:
 		dst[n]=47
 		n+=1
 	n=sapi_copy(edit dst:, pos: n, src: b"Accounts/")
