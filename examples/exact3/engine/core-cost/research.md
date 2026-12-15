@@ -10,7 +10,7 @@ Rust call boundary have separate costs. Shipping Rust remains in place.
 
 ## Sources and baseline
 
-Snapshot 005 supplies strict UTF-8 validation, search and decimal support.
+Snapshot 006 supplies strict UTF-8 validation, search and decimal support.
 engine/cost supplies its byte writers and law. The modules list joins
 unmodified files because ec_put and ec_uint are private. Each source step
 validates before writing. Press replaces the first occurrence, all other
@@ -83,8 +83,8 @@ reference. Real launch process accounting still needs the target host.
 
 The real Contract compiler, path resolver, plan codec and link emitter
 remain dependencies in the harness. K does not implement a replacement
-plan compiler. At the merge the core-link K port supplied an image scan
-only. No corresponding callable emit, DYNAMIC admission, Plan::decode of
+plan compiler. At the merge the core-link K port supplied some layout, mask
+and data helpers. No corresponding callable emit, DYNAMIC admission, Plan::decode of
 these assets, CoreEngine product factory or Snapshot::hit is used from K.
 These opaque operations are requested from stock dependencies. In
 particular, lib.rs retains decode, admission, compile_path, public Rust
@@ -125,7 +125,7 @@ and adapter path with the pinned Rust allocator.
 
 ## Local helpers and evidence limits
 
-Base snapshot 005 supplies the map, numeric and UTF-8 helpers in
+Base snapshot 006 supplies the map, numeric and UTF-8 helpers in
 vendor/base. The byte and law helpers are from engine/cost. The
 viewport is from engine/api alongside its original model and types.
 No shared type was redefined. The local cc_member and cc_kinds build the
