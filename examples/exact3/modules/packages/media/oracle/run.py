@@ -45,8 +45,8 @@ if sys.argv[1:]==['mutate']:
         log=work/(file.stem+'.tsv')
         command='if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; python3 -B "$MUT_DRIVER"'
         log.unlink(missing_ok=True)
-        result=subprocess.run(['kmutate',file.name,'--root','.', '--max','4','--seed','1',
-                               '--timeout','240','--run',command,'--out',log],env=env)
+        result=subprocess.run(['kmutate',file.name,'--root','.', '--max','40','--seed','1',
+                               '--timeout','600','--run',command,'--out',log],env=env)
         assert log.exists() and result.returncode in (0,1),file.name
         lines=log.read_text().splitlines()
         rows.extend(lines if not rows else lines[1:])
@@ -58,7 +58,6 @@ if sys.argv[1:]==['mutate']:
         explanation=equivalent.pop((filename,n,old,new),None)
         assert explanation,line
         print("Equivalent",filename,n,explanation)
-    # Larger supplementary sweeps can document additional equivalent faults.
     sys.exit()
 
 pin,provenance=os.environ['K_PIN'],'$K_PIN'
@@ -352,6 +351,14 @@ program=dict(items(body+'\n'+raw.expandtabs(2)))
 via_tests=reachable(program)(['test_'+t for t in tests])
 stage['unreplayed']=sorted(local.keys()-via_tests)
 assert not stage['unreplayed'],stage['unreplayed']
-stage['replay_only_exports']=sorted(set(re.findall(
-    r'^@export_abi\npub fn ('+prefix+r'_\w+)',body,re.M))-stage['package']['k_entries'].keys()-stage['dependent']['k_entries'].keys())
+exports=set(re.findall(r'^@export_abi\npub fn ('+prefix+r'_\w+)',body,re.M))
+observed=set(stage['package']['k_entries']) | set(stage['dependent']['k_entries'])
+assert observed and observed<=exports,observed-exports
+stage['direct_calls']=sorted(observed)
+# This is a static upper bound on coverage, not a branch trace. Some exported
+# routines are also called internally by another K entry point.
+via_entries=reachable(program)(observed)
+stage['replay_only_exports']=sorted(exports-via_entries)
+stage['outside_integration_graph']=sorted(local.keys()-via_entries)
+print('Outside package and registry call graph',stage['outside_integration_graph'],flush=True)
 report.write_text(json.dumps(evidence,indent=2)+'\n')

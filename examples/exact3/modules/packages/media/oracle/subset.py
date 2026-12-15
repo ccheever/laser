@@ -33,12 +33,16 @@ def faults(body, raw, prefix, lines):
     cases={}
     for i,line in enumerate(lines):
         key,old,new=line.split('\t')
-        pos=body.index(old,start)
+        # Qualify an ambiguous guard by the function that contains it.
+        key,_,scope=key.partition(':')
+        offset=body.index('fn '+scope+'(',start) if scope else start
+        pos=body.index(old,offset)
         original=dict(items(body))
         edited=dict(items(body[:pos]+new+body[pos+len(old):]))
         different=[k for k in original if original[k]!=edited[k]]
         assert len(different)==1,line
         target=different[0]
+        assert not scope or target==scope,line
         test='test_'+key
         used=live([test])
         assert target in used, line
