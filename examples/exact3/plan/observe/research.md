@@ -65,3 +65,10 @@ Unicode error cases and finite decimal extremes. Seven mutations are
 caught. The three crate tests still pass. The 98 passes and four
 failures in contract-difftest are unchanged. The newer Plan value owner
 uses Arena records. This slice adapter cannot share them on wasm32.
+
+[observed] After the coordinator merge the declaration and call audit
+passed for both flattened units. All seven eq_at calls use literal
+needles. Decimal literals operate on f64, including the explicit percent
+conversion. The 101 tests, seven seed refusals, three crate passes and
+four dependent failures reproduced. Native record imports cannot replace
+the join of callable helpers and the wasm32 shared source.
