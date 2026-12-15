@@ -1,0 +1,84 @@
+// Return signed i32 bits or the first unrepresentable u32. Exact uses
+// only 64 (point units) and 100 (hundredths of a percent).
+@export_abi
+pub fn cl_units(bits, scale: u32) -> u64:
+	if scale!=64 and scale!=100: return 4294967296
+	if (bits&0x7fffffff)>=0x7f800000: return 4294967296
+	let n=f32_from_bits(bits)
+	let factor=i64_to_f64(as_i64(scale))
+	let value=f32_to_f64(n)*factor
+	var adjusted=value+0.5
+	if value<0.0: adjusted=value-0.5
+	let result=f64_to_i64_sat(adjusted)
+	if result< -2147483648 or result>2147483647: return 4294967296
+	if f64_to_f32(i64_to_f64(result)/factor)!=n: return 4294967296
+	return as_u64(as_u32(result))
+
+// Wire IDs from exact_core::style_ir::StylePropId. Padding, limits,
+// border widths/styles and alignment occupy the contiguous run 28..44.
+@export_abi
+pub fn cl_box_supports(id: u32) -> bool:
+	if id==1 or id==2 or id==17 or id==64 or id==71: return true
+	if id>=6 and id<=8: return true
+	if id>=12 and id<=14: return true
+	if id>=19 and id<=45: return true
+	if id>=47 and id<=52: return true
+	if id>=60 and id<=62: return true
+	return id>=76 and id<=84
+
+// 40 asks the dimension interner for an ID. All other result tags
+// are complete values, with the common core literal tags unchanged.
+fn cl_box_value(p, kind, a, b, unit, relative: u32, word, original: Slice[u8]) -> CoreStyleValue:
+	facets fuel
+	let border=p>=36 and p<=39
+	if unit!=0:
+		if unit==1 and border: return core_style_word(tag: 32,a: 0)
+		if unit==2 and core_style_relative(p) and (relative&0x7fffffff)<0x7f800000:
+			return core_style_word(tag: 41,a: relative)
+		return core_style_none()
+	if kind==0: return core_style_word(tag: 3,a: 0)
+	if kind==1 or kind==11: return core_value_in(property: p,kind: 2,bits: 0,s: word,link: 1)
+	if kind==2:
+		let n=cl_units(bits: a,scale: 64)
+		if n<=0xffffffff: return core_style_word(tag: 1,a: as_u32(n))
+		return core_fractional_points(p:,bits: a)
+	if kind==3:
+		let r=core_literal_trim(original)
+		if r.end>r.start and original[r.end-1]==37:
+			var i=r.start
+			let neg=original[i]==45
+			if neg: i+=1
+			let n=core_basis_points(original.tail(i).take(r.end-1-i))
+			if n<0: return core_style_none()
+			if neg: return core_style_word(tag: 2,a: as_u32(0-n))
+			return core_style_word(tag: 2,a: as_u32(n))
+		let n=cl_units(bits: a,scale: 100)
+		if n>0xffffffff: return core_style_none()
+		return core_style_word(tag: 2,a: as_u32(n))
+	if kind==4:
+		let x=cl_units(bits: b,scale: 64)
+		let y=cl_units(bits: a,scale: 100)
+		if x<=0xffffffff and y<=0xffffffff:
+			return core_style_pair(tag: 42,a: as_u32(x),b: as_u32(y))
+	if kind==5:
+		let n=cl_units(bits: b,scale: 64)
+		if n<=0xffffffff: return core_style_pair(tag: 43,a: as_u32(n),b: a)
+	if kind<=9: return core_style_word(tag: 40,a: 0)
+	if kind==10:
+		let bits=as_u64(a)|(as_u64(b)<<32)
+		let x=f64_to_f32(f64_from_bits(bits))
+		if p==13 or p==47 or p==64 or (border and x>=0.0 and f32_to_f64(x)*64.0+0.5<2147483648.0):
+			return core_value_in(property: p,kind: 1,bits:,s: word,link: 1)
+		if p==24 or p==25:
+			let n=cl_units(bits: f32_to_bits(x),scale: 64)
+			if n<=0xffffffff: return core_style_word(tag: 1,a: as_u32(n))
+	return core_style_none()
+
+@export_abi
+pub fn cl_box_lower(row: Slice[u32],word,original: Slice[u8],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if row.len<6 or dst.len<2: return CP_DISPLAY_NONE
+	let v=cl_box_value(p: row[0],kind: row[1],a: row[2],b: row[3],unit: row[4],relative: row[5],word:,original:)
+	dst[0]=v.a
+	dst[1]=v.b
+	return v.tag

@@ -2,6 +2,7 @@
 // projection but never writes an ID chain, a range, or a plan cell.
 owner PlanConstruction:
 	b: PlanBuilder=PlanBuilder(types_indexed: 0, delayed: 0, finished: false)
+	header_mask: u32=0
 	headers: Arena[PlanHeader]=arena_new(0)
 	pool: PlanStrings=PlanStrings(id: 1, epoch: 0, pooled: 0, count: 0)
 	tables: Arena[PlanTable]=arena_new(0)
@@ -32,11 +33,13 @@ owner PlanConstruction:
 		if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: kernel, compiler_identity: compiler): return false
 		return headers.push(header)
 
-	fn resume(fields: Slice[u64], rows, strings, raw, instructions: Slice[u8]) -> bool:
+	fn resume(fields: Slice[u64], present, rows, strings, raw, instructions: Slice[u8]) -> bool:
 		facets no_gc, fuel
-		if tables.len!=0 or fields.len!=6: return false
+		if tables.len!=0 or fields.len!=6 or present.len<4: return false
+		for i in 0..<4:
+			if present[i]!=0: header_mask=header_mask|(1<<i)
 		if not plan_adapter_load(data: rows, edit tables:): return false
-		if not plan_bridge_materialize(edit tables:, edit cells:, data: rows): return false
+		if not plan_bridge_materialize(edit tables:, edit cells:, data: rows, present:): return false
 		var h=plan_codec_empty_header()
 		if not plan_adapter_header(fields:, text: strings, edit h:, edit spans:): return false
 		var view=plan_codec_view()
@@ -55,7 +58,11 @@ owner PlanConstruction:
 		if result.len<24+PLAN_TABLE_COUNT*3: return PLAN_INVALID
 		var view=plan_codec_view()
 		view.header=headers.at(0)
-		return plan_bridge_export(view:, tables:, cells:, spans:, labels:, text:, code:, bytes:, edit result:, edit payload:, edit storage:)
+		let status=plan_bridge_export(view:, tables:, cells:, spans:, labels:, text:, code:, bytes:, edit result:, edit payload:, edit storage:)
+		if status!=0: return status
+		for i in 0..<4:
+			if (header_mask&(1<<i))!=0 and result[13+i]==as_u64(PLAN_NONE): result[13+i]=PLAN_BUILDER_INVALID_ID
+		return 0
 
 	fn need(edit result: Slice[u64]) -> bool:
 		facets no_gc, fuel
@@ -69,5 +76,5 @@ owner PlanConstruction:
 	fn publish(edit strings, edit raw, edit instructions: Slice[u8], edit scratch: Slice[u32], edit result: Slice[u64]) -> u32:
 		facets no_gc, fuel
 		if result.len<10: return PLAN_INVALID
-		let e=plan_builder_finish(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, header: headers.at(0), labels:, bytes:, code:, edit strings:, edit raw:, edit instructions:, edit scratch:)
+		let e=plan_builder_finish_present(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, header: headers.at(0), labels:, bytes:, code:, edit strings:, edit raw:, edit instructions:, edit scratch:, header_mask:)
 		return plan_adapter_result(e:, edit result:)

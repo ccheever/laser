@@ -1,0 +1,33 @@
+// Guest ABI. Rust supplies the layout of SourceData and an allocator.
+// The constructor and query are opaque, app-specific effects.
+@export_abi
+pub fn wb_open(size, align: u32) -> u64:
+	if align==0 or (align&(align-1))!=0: return 0
+	return (as_u64(size)<<32)|as_u64(align)
+
+@export_abi
+pub fn wb_alloc(len: u32) -> u64:
+	// High word is byte count. The low word asks for alignment one.
+	return (as_u64(len)<<32)|1
+
+@export_abi
+pub fn wb_give(ptr, len: u32) -> u64:
+	return (as_u64(len)<<32)|as_u64(ptr)
+
+@export_abi
+pub fn wb_free(ptr, len: u32) -> u64:
+	if len==0: return 0
+	return wb_give(ptr:, len:)
+
+// Split a call record into an unquoted UTF-8 source and one encoded
+// list. The app bridge converts the argument list into its Value type.
+@export_abi
+pub fn wb_answer(input: Slice[u8]) -> u64:
+	facets fuel
+	if input.len<15 or not input.eq_at(0,b"\x07\x02\x00\x00\x00\x02"): return 0
+	let len=input.read_u32_le(6)
+	if len>input.len-15: return 0
+	let rest=input.tail(10)
+	if base_validate(rest.take(len))!=as_u64(len): return 0
+	if rest[len]!=6: return 0
+	return wb_give(ptr: 10, len:)

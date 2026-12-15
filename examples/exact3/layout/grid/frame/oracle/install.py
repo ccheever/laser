@@ -16,6 +16,7 @@ def install(grid, joined=True):
 def driver(joined=True):
     s=Path('frame/oracle/adapter/lib.rs').read_text()+'\n'+Path('frame/oracle/adapter/storage.rs').read_text()
     if joined:
+        s=s.replace("mod geometry;", "mod geometry;\nmod wire;")
         for field,replacement in [('retained.len()', 'count() as usize'),('retained.pop()', 'pop()'),('root.take()', 'take_root()')]:
             before='self.refs.'+field
             assert s.count(before)==1,before

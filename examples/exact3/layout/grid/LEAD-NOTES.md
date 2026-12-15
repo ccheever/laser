@@ -487,3 +487,36 @@ The live geometry adapter uses the same ratio accessor as support. The
 standalone test installs it only in scratch. The layout API lends the
 value for one call. The public grid schema and all 22 assignments are
 unchanged. No group requested a new field at the 06:38 Pacific merge.
+
+## Handoffs from the merge of 49a000de2
+
+### geometry
+
+Accepted the complete geometry implementation and its three layout
+API readers. The frame now declares the wire module. The joined
+overlay checks the installed geometry source and wire call. The
+compiler still accepts the frozen grid schema unchanged. The root
+runner reads the new geometry-results file in a private target. The
+audit includes the codec, entry point and second set of vectors.
+The former retained-stack adapter remains in history at 24083b571.
+The new tree protocol also checks the order of missing calculation
+errors. Keep the missing-root regression in the targeted suite.
+
+### place
+
+The earlier claim missed 190 sparse and 180 dense cancellation
+prefixes. I reproduced the mismatch, applied the proposed owner and
+session transfer, and reran the same two trees. All 440 prefixes now
+match, including publication. Each of five omitted cleanup batches
+fails its own check. The placement-only overlay passed 65 grid and
+192 enabled block tests on macOS. The combined runner now collects
+the newly produced placement evidence and requires cancellation,
+stock fixtures and skipped-call checks in addition to the old tests.
+The extra repeat count and oversized-input exports are in the join.
+The assignment and record layout stay fixed.
+
+### All groups
+
+Under R6, the root coverage file now holds only names. Each other
+group owns its rows. The combined inventory checks uniqueness and
+all 22 paths, line counts and implementation files across the union.

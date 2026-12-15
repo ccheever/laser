@@ -1,5 +1,9 @@
 # JS value trial
 
+The [audit response](AUDIT-RESPONSE.md) and [evidence](evidence.json)
+describe the current port. Earlier observations below keep their original
+compiler, inputs and limitations. The latest results follow them.
+
 The first slice checks RFC 6901 index syntax and target width. On native64
 30,011 seeded and boundary tokens matched Rust. Rejecting leading zeroes
 only on tokens longer than two made test_jv_array_index fail (0/1).
@@ -13,8 +17,9 @@ The revised trial calls for a single paired workload. Results are below.
 
 ## Shared code and number output
 
-The merged tree supplied base snapshot 003. The copies of fields, number
-and text under vendor/base/003 are unchanged. The standalone build puts
+The initial substitution used base snapshot 003. The current copies of
+fields, number and text match snapshot 006. The snapshot check compares
+all three files before joining them. The standalone build puts
 the field declarations before the number implementation and omits that
 file's import. It uses the text functions before the Unicode case tables.
 These replace the local decimal parser, shortest digit generation,
@@ -68,9 +73,9 @@ successful encode needs a copy. View validation builds its UTF-16 index
 once, including a sentinel for each split surrogate.
 
 ## Rows
-All 826 optimized and instrumented native replies matched. Among them 471
+The pre-audit run matched 826 replies on both native builds. Among them 471
 immediately repeated windows checked 134,990 retained hits. The
-bounded replay covers 26 operations, including syntax failure,
+old bounded replay covered 26 operations, including syntax failure,
 retry, a duplicate value and a metadata-only envelope. Raw arrival links
 preserve overwritten candidates separately from sorted member links.
 The private Rust unit test forces a collision through thread-local state.
@@ -115,19 +120,19 @@ marks, an astral character at the cut and nonprinting characters.
 
 The transfer module marshals a sorted tree into the public Rust return
 types. It leaves error choice, key resolution, scalar conversion, slab
-validation and offsets in K. Reopening a slab across adapter calls
-is an extra cost. The final encoder sends the typed tree directly in
+validation and offsets in K. The earlier adapter reopened the slab on
+each call. The current view carries the offset table across reads. The final encoder sends the typed tree directly in
 preorder. This preserves tagged float values without another parse.
 The adapter translates keys and native tree layouts. The slot and
 operation selected by K determine insertion, replacement, removal or
-borrowing. Reserializing names per lookup costs linear time. The original
-Rust object uses binary search. K bulk assembly sorts once. K owns the
+borrowing. The earlier protocol serialized every key on each lookup.
+The current search in K borrows one key per pivot. Bulk assembly sorts once. K owns the
 shape height memo and publishes handles child-first. Shared record
 pointers become IDs during marshalling to avoid expanding a DAG into
 a tree. The exact-plan subset remains local because the merged plan
 directory has no numbered snapshot for this interface.
 
-## Compiler and proof
+## Early compiler and proof results
 
 At dc92ac9b the public integer-only record import worked for a subset
 of the declarations. Shared functions here also exchange records, arena
@@ -151,14 +156,14 @@ the entire joined unit, including the ABI probes, before compilation.
 The module also built in a fresh output directory with an absent Rust
 tree. The native build approved 1,109 of 1,786 sites with 677 residual sites.
 These figures are compiler reports under entry assumptions. The full
-Wasm build still needs an arena runtime. The index-only driver in Node
+Wasm build then lacked an arena runtime. The index-only driver in Node
 uses the address of the slice descriptor as its first argument.
 
-## Evidence boundaries
+## Evidence boundaries before review
 
-The full native workload has 185,960 operations. The three-arm workload
-uses 185,158 intact operations plus bounded probes. Pilot's per-test
-budget is five million steps and slice arguments are copied. Splitting
+The reviewed workload had 185,960 operations. The three-arm workload
+used 185,158 intact operations plus bounded probes. Pilot then had a
+fixed five-million-step budget and copied slice arguments. Splitting
 two 50,000-member inputs into 400 objects preserves all keys, values
 and order within each chunk. A correct concatenation of chunk results
 cannot establish that the whole-object sort is correct. The randomized
@@ -202,7 +207,7 @@ explanations, including 23 changes after the cut in vendored text.lsrk.
 The mutation tool counts any command failure as a rejection, including
 a trap or build error. Only the 32 named mutations above require
 an ordinary false result. The full run checks the decompressed fixture
-against a fresh Rust sample. The two ledgers record the earlier sweeps.
+against a fresh Rust sample. The post-review sweep below supersedes these counts in both ledgers.
 
 An additional reachability check used Clang coverage on the archive.
 I joined the same K and ABI probes as oracle/fault.py, emitted C with
@@ -232,7 +237,7 @@ GNU time reported 138,332 KiB maximum RSS across the whole command,
 including compilation. This observation cannot separate runtime memory
 by implementation.
 
-## Integrated result at 2f0700f0
+## Historical integration at 2f0700f0
 
 The first audit archive at 32ed29428 ran across a compiler rollout.
 The final provenance guard stopped it with `Compiler, toolchain or
@@ -254,6 +259,104 @@ The tests refused all 32 named mutations. Lean reported 600 emitted checks on th
 scratch build. The 32 unchanged crate tests, all 11 exact-core-fetch
 tests and the exact-js-ibex slab parity test passed. The latter covers
 both UTF-8 byte and UTF-16 code-unit offsets. Rung 3 records this native
-integration result. The bounded Pilot coverage above still applies.
+integration result. Pilot still had the omissions described above in this run.
 Four index checks passed in Node. The full Wasm build reported
 `<stdin>:1561:29: error: unknown type name 'LaserArena'`.
+
+## After independent review
+
+The auditor found no mismatch in unmodified K. The missed regression
+was an eighth retained hit. A single pass over colliding rows exercises
+insertion. The second pass exercises hit retention and the third exposes
+eviction. A new payload arriving before the eight old hits makes the
+opposite off-by-one observable. Ordinary prefixes give these tests the
+same collisions through the public Rust API and K. The original forced
+collision test remains.
+
+The final independent mutation sweep used 9d7587d8 and 4,914 sampled
+calls. It rejected 976 of 1,039 changes across 28 files. The explanations
+for the 63 remaining cases include 21 outside the text prefix used by
+the join. The u32 pool-offset sum in slab.lsrk cannot overflow native64
+usize. In the Wasm32 limit vectors it must report overflow. The private
+probes now include offset-table retries, bounded publication, cache
+allocation refusal and split, ASCII and UTF-8 boundaries in snapshot 006.
+
+The previous view protocol rebuilt its UTF-16 map for each read. K now
+fills a caller-owned table tied to the validated slab. A non-ASCII UTF-16
+open can scan the pool twice to size and fill the table. A read checks
+the header, layout and requested cell. The table stays immutable until
+the view is dropped. An attempted arena slice conversion failed for u32,
+so the view lends an explicit Slice[u32]. The edit loan never escapes.
+
+Binary search over a native sorted object now takes one FFI round trip
+per key comparison. The row cache builds one head per parsed node and
+a link per materialized row. The chain selects candidate handles, then
+K compares the raw bytes. Constructing new cache entries uses a helper
+with its own arena. Reusing an outer moved arena across loop iterations
+failed the compiler's ownership check. Cache hits still parse the input,
+and a poor hash distribution can lengthen chains.
+
+The scaling probe counts completed comparisons. At 200, 800 and 3,200
+successful lookups it observed 1,353, 6,987 and 34,317 respectively. At
+each size all string reads used the original open view. The two-reply
+check also compares returned bytes and the number retained. Instrumented
+adapter timings include counter and ABI costs. They are unsuitable for
+extrapolating the single earlier mixed-document timing observation.
+
+The grammar driver compares a million iterations on each of 19 entries
+in one process with the original Rust library. It exercises malformed
+inputs and error order alongside positive cases. Known nonfinite
+numeric inputs can produce NaNs with different payloads across targets.
+The numeric observation canonicalizes NaNs and keeps every other bit.
+A nonfinite slab cell yields the public error. Generated inputs and
+the fixed replay serve different purposes. The former compare through
+the public adapter. The latter run on both native arms, Pilot and Wasm.
+
+### Verification on compiler 9d7587d8
+
+The joined module passed verification and certification. The new native
+and adapter builds report 1,135 Lean approvals out of 1,828 sites and
+693 residual sites. The earlier module had 677 residual sites. The
+modules differ in both compiler and code, including the new cache and
+loan paths. The optimized module emits 611 checks and elides 359.
+Forcing checks emits all 970. These counts describe different compiler
+stages. Verification leaves runtime checks and relies on lowering,
+the ABI and the native toolchain. The forced ASan, UBSan and Linux
+leak check replayed the entire Rust corpus without an error.
+
+All 1,539 tests passed across optimized native, sanitized native and
+Pilot. The main module contributed 1,102, the writer 4, reader 22,
+shapes 408 and ordered trace 3. Imported unit probes run again in each
+module. This is a count of test executions per arm. The vector count is
+185,976 on each arm, with no fuel exhaustion. The large shape and trace
+tests use separate budgets. The two native replays each checked 135,044
+retained hits in 478 repeated windows. M5 and the other 32 named
+mutations all built and returned an ordinary false result. One earlier
+archive stopped before executing these mutants because the driver
+looked for a sequence name in binary data. It now selects cache cases
+from the named K functions.
+
+The adapter produced the exact vector stream. All 25 individual skips
+and a Rust fallback with identical output were rejected. The unchanged
+suite passed 32 tests against each implementation. The integrated
+workspace passed 11 exact-core-fetch tests and the exact-js-ibex slab
+parity test. All eight panic messages and four earlier outcomes matched.
+The generator seed and per-entry results are in evidence.json.
+
+Node ran four Wasm32 index checks and all 185,976 operations in the
+245,108-byte freestanding module. In the first trial, limit vector
+30,511 reached a pool overflow before the native section bounds error.
+The driver now accounts for 10,976 out-of-range array indices and six
+slab additions whose checked sum exceeds 32-bit usize. These are modeled
+width differences from native64 Rust. The comparison did not run a
+separate Rust Wasm build.
+
+The final run used a clean git archive of 7e2f40c8c on Linux x86-64.
+Both the standalone build without RUST_TREE and the full check returned
+success. The standalone output directory contained a space. The crate
+file hashes before and after agreed. The combined interval was about
+286 seconds with warm Cargo and compiler caches. The writer took 33.1
+seconds and the ordered trace 177.5 seconds. The batches overlap each
+other and the integration build. Host load, compiler changes and cache
+state all affect these times. This run cannot establish a cold-build
+time or isolate a speedup from any one change.

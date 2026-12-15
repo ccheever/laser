@@ -28,3 +28,74 @@ indices and generations. Removing the last value releases its cache
 slot. Forgetting a view removes only that view's rows. Session teardown
 releases the remaining rows and borrowed render handles. The K owners
 select the work and the adapter performs typed calls.
+
+## Glow storage and checks
+
+`g3_glow_space` requests the next pair of dimensions. The retained word
+bank contains a two-word count header and sorted 15-word records. Key
+bytes are complete owner encodings ordered by tag, unsigned big-endian
+numeric fields and canonical instance bytes. The search returns a row
+and a high presence bit, valid until the next edit. Each edit selects
+an insertion, preservation or removal in the opaque Solid loan table.
+The reissue count tells the renderer when a track-only change requires
+the retained solid. Packing a track touches only payload bytes 48 to 95.
+
+The effects check harvests the pinned track tests, observes 200 edits
+against the private Glows methods and checks a complete shader string.
+The channel and suffix are K constants. Core supplies the sampling
+source and deadline function, math supplies the mix definitions and
+data supplies search and replacement. The standalone gate checks all
+three native arms and Wasm. The root check also captures per-test
+native entry names for the nine development glow cases.
+
+## Surface storage and checks
+
+The atmosphere bank has 32 payload words and three control words for
+ownership and pending changes. Sealing a world batch emits at most one
+update. The view bank retains growth deadlines and animated parts with
+their full owner keys. Removing a view compacts just its records, leaving
+world records and other views intact. The adapter forwards model inputs
+from the ModelLook methods owned by the models group. Growth currently
+uses runtime ABI calls in place of the original Rust const functions.
+
+Shader construction takes two loans that alternate for 18 passes.
+The renderer supplies kept WGSL snippets. K formats the payload index,
+chooses each splice and signals missing anchors and retries. The oracle
+compares 16 combinations of the three options and model presence. The
+typed render operations stay in the disposable adapter.
+
+## Particle storage and transport
+
+Emitter fields carry exact float bits. The zero-based volume tag selects
+a supplied G3SpawnShape. Builder edits accept a borrowed word slice.
+The tags 0 through 12 follow the order of the methods in the table.
+A validation result gives the first failure, a finite deadline or a loop.
+The producer validates the entire incoming batch before publishing any
+change. The encoder fills 40 words, including integer bit patterns that
+are NaNs if treated as floats.
+
+The four-word header stores rows, used key bytes and the two blend
+counts. Each live emitter uses eight words and one full owner key.
+Use g3_particles_3d_space to size the two loans before each change.
+K returns a renderer request. A missing removal still asks for record
+cleanup. A live removal also releases the typed loan at the returned
+slot by swap-removal. Insert and update bind that slot to the supplied
+payload and sort key. Forgetting a view repeats until K returns zero.
+The world and view zero have distinct scope bits. K also chooses the
+pipeline flags and batch key ranges, projects corners using the render
+core provider and writes the placement tint and depth.
+
+## Integration
+
+The disposable overlay removes the Rust implementations of all three
+modules. It retains the host enum spellings, typed loans, callback
+signatures, shader macro and the original private test module. The
+particle component table and the three static registrar labels come
+from K. Every runtime list lookup checks its IDs against the linked
+library. Validation calls K in pass one for every supplied emitter.
+Pass two sends scoped changes to K. Payload handles follow the returned
+slot instructions. Renderer placement consumes the provided projection,
+viewport, pose and payload directly. The original tests are unchanged.
+The integration trace counts successful wrapper returns per test thread.
+The cone, ring and torus case is a geometry test in this group's file.
+It cannot earn replay credit from unrelated shader or emitter calls.

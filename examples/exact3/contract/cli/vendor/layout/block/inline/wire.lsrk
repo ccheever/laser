@@ -1,0 +1,34 @@
+@export_abi
+pub fn lb_inline_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.len<128 or dst.len<16: return false
+	for j in 0..<16: dst[j]=0
+	let op=lb_in(r: row,i: 0)
+	if op==0: let _=lb_inline_follows(r: row,edit d: dst)
+	else if op==1: let _=lb_inline_pop(r: row,edit d: dst)
+	else if op==2: let _=lb_inline_sibling(r: row,edit d: dst)
+	else if op==3: let _=lb_inline_next(r: row,edit d: dst)
+	else if op==4: let _=lb_paragraph(r: row,edit d: dst)
+	else if op==5: let _=lb_inline_style(r: row,edit d: dst)
+	else if op==6: let _=lb_inline_text(r: row,edit d: dst)
+	else if op==7: let _=lb_inline_collect(r: row,edit d: dst)
+	else if op==8: let _=lb_inline_shrink(r: row,edit d: dst)
+	else if op==9: let _=lb_inline_atomic(r: row,edit d: dst)
+	else if op==10: let _=lb_inline_box(r: row,edit d: dst)
+	else if op==11: let _=lb_inline_culled(r: row,edit d: dst)
+	else if op==12: let _=lb_inline_step(r: row,edit d: dst)
+	else if op==13: let _=lb_inline_cache_key(r: row,edit d: dst)
+	else if op==14: let _=lb_inline_line_float_width(r: row,edit d: dst)
+	else if op==15: let _=lb_inline_result(r: row,edit d: dst)
+	else if op==16: let _=lb_inline_finish_pass(r: row,edit d: dst)
+	else if op==17: let _=lb_inline_prepare(r: row,edit d: dst)
+	else if op==18: let _=lb_inline_bands(r: row,edit d: dst)
+	else if op==19: let _=lb_inline_output(r: row,edit d: dst)
+	else if op==20: let _=lb_inline_width(r: row,edit d: dst)
+	else if op==21: let _=lb_inline_resume(r: row,edit d: dst)
+	else if op==22: let _=lb_inline_stack(r: row,edit d: dst)
+	else if op==23: let _=lb_inline_transfer(r: row,edit d: dst)
+	else if op==24: let _=lb_inline_contribute(r: row,edit d: dst)
+	else if op==25: let _=lb_inline_charge(r: row,edit d: dst)
+	else: return false
+	return true

@@ -1,0 +1,49 @@
+// Fixed call envelope. Private operation numbers are local to this module.
+fn lb_ru_dispatch(r: Slice[u32],edit d: Slice[u32]) -> bool:
+	let op=r[0]
+	if op==0: d[0]=lb_ru_bit(v: lb_ru_plain(a: r[1]))
+	else if op==1: d[0]=lb_ru_bit(v: lb_resume_container(r:))
+	else if op==2: d[0]=lb_ru_bit(v: lb_resume_style(r:))
+	else if op==3: d[0]=lb_ru_bit(v: lb_resume_placed(r:))
+	else if op==4: d[0]=lb_ru_bit(v: lb_ru_simple_pos(pos: r[1]))
+	else if op==5: d[0]=lb_ru_solver(tag: r[1])
+	else if op==6: d[0]=lb_ru_bit(v: lb_ru_reusable(r:))
+	else if op==7: d[0]=lb_ru_bit(v: lb_simple_child_ok(r:))
+	else if op==8: let _=lb_ru_include(r:,edit d:)
+	else if op==9:
+		if r[2]>2: return false
+		if r[1]==1: d[0]=1
+		else if r[1]==2: d[0]=2
+		else: return false
+	else if op==10: d[0]=lb_ru_bit(v: r[1]==0 and r[2]!=0 and r[3]==0 and r[4]<2)
+	else if op==11: d[0]=lb_try_answer_cold_block(r:)
+	else if op==12: d[0]=lb_ru_bit(v: lb_ru_parent(r:))
+	else if op==13:
+		d[0]=lb_ru_cost(n: r[1],extra: 4)
+		d[1]=lb_ru_bit(v: r[2]>=d[0])
+	else if op==15:
+		if r[1]==0: d[0]=1
+		else if r[2]==0 and r[3]!=LA_POSITION_STATIC: d[0]=2
+	else if op==19: let _=lb_ru_prepare(r:,edit d:)
+	else if op==20: let _=lb_ru_offset(r:,edit d:)
+	else if op==21: let _=lb_ru_advance(r:,edit d:)
+	else if op==22: let _=lb_ru_finish(r:,edit d:)
+	else if op==35: d[0]=lb_ru_end(r:)
+	else if op==47: let _=lb_try_patch_prev_block(r:,edit d:)
+	else if op==48:
+		if r[2]>r[1]: return false
+		var n=r[1]-r[2]
+		if n>32: n=32
+		d[0]=lb_ru_cost(n:,extra: 4)
+		d[1]=lb_ru_bit(v: r[3]>=d[0])
+	else: return false
+	return true
+
+@export_abi
+pub fn lb_reuse_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.len<160 or dst.len<16: return false
+	var words: FixedArray[u32,40]=fixed_new()
+	for j in 0..<40: words[j]=row.read_u32_le(j*4)
+	for j in 0..<16: dst[j]=0
+	return lb_ru_dispatch(r: words.as_slice(),edit d: dst)

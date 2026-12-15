@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+export.lsrk	9	1	and	or	refused	2	if not replaced and src.len-i>=3 and src.eq_at(i,b"//!"):
+export.lsrk	9	1	>=	>	refused	2	if not replaced and src.len-i>=3 and src.eq_at(i,b"//!"):
+export.lsrk	10	1	not buf.push(47) or not buf.push(47)	false	refused	2	if not buf.push(47) or not buf.push(47): return false
+export.lsrk	10	1	or	and	refused	2	if not buf.push(47) or not buf.push(47): return false
+export.lsrk	10	1	not buf.push(47) or not buf.push(47)	true	refused	2	if not buf.push(47) or not buf.push(47): return false
+export.lsrk	10	1	false	true	refused	3	if not buf.push(47) or not buf.push(47): return false
+export.lsrk	15	1	and	or	refused	3	if c==13 and i<src.len and src[i]==10: continue
+export.lsrk	15	1	c==13 and i<src.len and src[i]==10	true	refused	2	if c==13 and i<src.len and src[i]==10: continue
+export.lsrk	15	1	<	<=	refused	2	if c==13 and i<src.len and src[i]==10: continue
+export.lsrk	16	1	==	!=	refused	3	if c==10: replaced=false
+export.lsrk	16	1	false	true	refused	2	if c==10: replaced=false
+export.lsrk	16	1	c==10	true	refused	3	if c==10: replaced=false
+export.lsrk	17	1	not	(removed)	refused	3	if not buf.push(c): return false
+export.lsrk	17	1	not buf.push(c)	true	refused	3	if not buf.push(c): return false
+export.lsrk	18	1	!=	==	refused	2	if src.len!=0 and src[src.len-1]!=10: return buf.push(10)
+export.lsrk	18	1	!=	==	refused	3	if src.len!=0 and src[src.len-1]!=10: return buf.push(10)
+export.lsrk	19	1	true	false	refused	2	return true
+export.lsrk	27	1	k>=as_u64(dst.len)	false	refused	3	if k>=as_u64(dst.len): break
+export.lsrk	49	1	<	<=	refused	0	for i in 0..<text.len:
+export.lsrk	50	1	!=	==	refused	2	if text[i]!=10: continue
+export.lsrk	51	1	i-start>=decl.len and text.eq_at(start,decl)	true	refused	3	if i-start>=decl.len and text.eq_at(start,decl):
+export.lsrk	54	1	<	<=	refused	4	while end<i and text[end]!=40: end+=1
+export.lsrk	58	1	old.count==name.len and text.eq_at(old.start,name)	false	refused	3	if old.count==name.len and text.eq_at(old.start,name):
+export.lsrk	60	1	not	(removed)	refused	2	if start-prev!=anchor.len or not text.eq_at(prev,anchor):
+export.lsrk	60	1	start-prev!=anchor.len or not text.eq_at(prev,anchor)	false	refused	3	if start-prev!=anchor.len or not text.eq_at(prev,anchor):
+export.lsrk	60	1	!=	==	refused	3	if start-prev!=anchor.len or not text.eq_at(prev,anchor):
+export.lsrk	60	1	start-prev!=anchor.len or not text.eq_at(prev,anchor)	true	refused	2	if start-prev!=anchor.len or not text.eq_at(prev,anchor):
+export.lsrk	62	1	<	<=	refused	3	if name.len<6 or not name.eq_at(0,b"exact_"):
+export.lsrk	62	1	not	(removed)	refused	2	if name.len<6 or not name.eq_at(0,b"exact_"):
+export.lsrk	64	1	not	(removed)	refused	2	if not names.push(AimName(start: at,count: name.len)): return AIM_LIMIT
+export.lsrk	64	1	not names.push(AimName(start: at,count: name.len))	false	refused	2	if not names.push(AimName(start: at,count: name.len)): return AIM_LIMIT
+export.lsrk	64	1	not names.push(AimName(start: at,count: name.len))	true	refused	2	if not names.push(AimName(start: at,count: name.len)): return AIM_LIMIT
+export.lsrk	72	1	==	!=	refused	3	if names.len==0:
+export.lsrk	78	1	pos>=AIM_ERROR	false	refused	3	if pos>=AIM_ERROR: return AIM_LIMIT
+export.lsrk	84	1	base_validate(src)!=as_u64(src.len)	false	refused	2	if base_validate(src)!=as_u64(src.len): return AIM_LIMIT
+export.lsrk	84	1	base_validate(src)!=as_u64(src.len)	true	refused	3	if base_validate(src)!=as_u64(src.len): return AIM_LIMIT
+export.lsrk	84	1	!=	==	refused	2	if base_validate(src)!=as_u64(src.len): return AIM_LIMIT
+export.lsrk	86	1	not aim_lines(src:,edit buf:)	false	refused	2	if not aim_lines(src:,edit buf:): return AIM_LIMIT
+export.lsrk	86	1	not	(removed)	refused	3	if not aim_lines(src:,edit buf:): return AIM_LIMIT
+export.lsrk	86	1	not aim_lines(src:,edit buf:)	true	refused	3	if not aim_lines(src:,edit buf:): return AIM_LIMIT

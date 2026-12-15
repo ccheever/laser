@@ -137,3 +137,55 @@ pub fn ct_bounds_query(flags: Slice[u8], gid: u32) -> u8:
 pub fn ct_member(a: Slice[u64], bank, gid: u32) -> bool:
 	if bank>=6 or a.len<CT_SLOTS or (a[6144]&4)==0: return false
 	return ct_bit(a:, bank:, gid:)
+
+// A private face job holds the last request and the bit set of acquired
+// tables. The driver retains only opaque CF objects, addressed by slot.
+// High word = operation (1 probe, 2 copy, 3 publish), low word = tag.
+// A negative answer to a probe is success. A missing copied table is
+// distinct from a present empty table. Cancellation never publishes.
+@export_abi
+pub fn ct_face_step(edit job: Slice[u32], found, cancel: bool) -> u64:
+	facets fuel
+	if job.len<2 or job[0]>7: return 0
+	let done=job[0]
+	let op=ct_face_request(done:, found:, cancel:)
+	if op==0:
+		job[0]=9
+		return 0
+	if done>=4 and found: job[1]=job[1]|(1<<(done-4))
+	job[0]=op
+	if op==1: return 0x16d6f7278
+	if op==2: return 0x16d6f7274
+	if op==3: return 0x16b657278
+	if op==4: return 0x2636d6170
+	if op==5: return 0x26b65726e
+	if op==6: return 0x247504f53
+	if op==7: return 0x247535542
+	return 0x300000000|as_u64(job[1])
+
+@export_abi
+pub fn ct_face_finish(edit job: Slice[u32], cmap, kern, gpos, gsub: Slice[u8], edit state: Slice[u64]) -> bool:
+	facets fuel
+	if job.len<2 or job[0]!=8 or job[1]>15 or state.len<CT_SLOTS: return false
+	var sp=CT_ABSENT
+	var hy=CT_ABSENT
+	if (job[1]&1)!=0:
+		sp=ct_gid(d: cmap, cp: 32)
+		hy=ct_gid(d: cmap, cp: 45)
+	let valid=ct_analyze(sp:, hy:, present: job[1]>>1, kern:, gpos:, gsub:, edit a: state)
+	job[0]=9
+	if valid: job[0]=10
+	return valid
+
+// A bound lookup returns an existing value (1 or 2) or requests a
+// rectangle batch (3). Growth is requested before the host reads CT.
+@export_abi
+pub fn ct_bound_step(flags: Slice[u8], ids: Slice[u32], cached: bool) -> u64:
+	facets fuel
+	let n=ct_bounds_size(ids)
+	if n==0: return 0
+	if cached and ids.len==1:
+		let v=ct_bounds_query(flags:, gid: ids[0])
+		if v!=0: return as_u64(v)
+	if n>flags.len: return (as_u64(n)<<32)|3
+	return 3

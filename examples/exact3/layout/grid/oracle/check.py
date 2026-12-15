@@ -159,9 +159,12 @@ def integration(abi):
     if (abi/'geo.rs').exists():
         info["bypassed"].append("layout/grid/src/style.rs")
         assert 'gd_item_bits' in (abi/'geo.rs').read_text()
-        assert 'gd_geo_box' in (abi/'geo.rs').read_text()
-        assert 'gd_natural_request' in (abi/'geo.rs').read_text()
-        assert (dst/'layout/grid/src/geometry.rs').read_text().count('ffi::gd_geo_')==5
+        assert 'gd_geometry_call' in (abi/'geo.rs').read_text()
+        full = Path('geometry/oracle/full/adapter')
+        assert (dst/'layout/grid/src/geometry.rs').read_bytes()==(full/'geometry.rs').read_bytes()
+        wire = (full/'wire.rs').read_text().replace('gd_native::gd_geometry_call','gd_native::geo::gd_geometry_call')
+        assert (dst/'layout/grid/src/wire.rs').read_text()==wire
+        assert 'mod wire;' in (dst/'layout/grid/src/lib.rs').read_text()
         info["bypassed"].append("layout/grid/src/geometry.rs")
         info["partial"]={}
     if (abi/'place.rs').exists():

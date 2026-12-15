@@ -51,3 +51,16 @@ and no number on the rest. A million narrowings and CSS rem literals
 also matched. The clean build without Rust produced a 912,920-byte
 archive and a 949,241-byte Wasm. The focused 55-test replay also
 passed on Node.
+
+[observed] The calc group check on 2f0700f0 compared
+17,303 fixed records and 51,000,000 generated inputs across entries.
+All 708 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 47 seeded changes
+and distinguished all 143 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 3,960 approved and 1,639 residual
+sites. Wasm had 3,960 approved and 1,639 residual sites.
+
+[observed] The clean production source, static library and Wasm
+all matched the checked build byte for byte. Repository checks
+passed 22 tests, issue format and 1,701 references in 271 documents.

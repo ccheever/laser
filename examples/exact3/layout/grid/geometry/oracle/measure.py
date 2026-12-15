@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 from check import run,work,rust,root,harness
 from bench import measure
-from install import install, projected_flags
+from install import install
 
 def native_flags():
     abi=work/'abi'
@@ -15,10 +15,19 @@ def native_flags():
     return ['--extern=gd_native='+str(native),'-Ldependency='+str(work)]
 
 def benchmark():
-    flags=projected_flags()
-    grid=work/'grid'
-    shutil.copytree(rust/'layout/grid/src',grid/'src')
-    install(grid)
+    # Build the pinned Rust solver against the same API field readers as K.
+    # Both archives use the same release profile and layout dependency.
+    import check
+    from runpy import run_path
+    dst=work/'bench'
+    shutil.copytree(rust,dst,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    run_path('geometry/oracle/full/api.py')['access'](dst)
+    check.rust=dst
+    os.environ['CARGO_TARGET_DIR']=str(work/'bench-target')
+    # The parent enables ThinLTO. Our portable Cargo profile emits native objects.
+    flags=[flag for flag in harness() if not flag.startswith('-Clto=')]
+    grid=dst/'layout/grid'
+    install(grid,readers=True)
     shutil.copyfile('geometry/oracle/adapter/style.rs',grid/'src/style.rs')
     flags+=native_flags()
     lib=work/'libgrid_with_geometry.rlib'
@@ -28,29 +37,6 @@ def benchmark():
     os.environ['GEOMETRY_WORK']=str(work)
     exe=work/'timing'
     run('rustc',root/'geometry/oracle/bench.rs',*flags,'--extern=grid_with_geometry='+str(lib),'-o',exe,cwd=rust)
-    os.chdir(root/'geometry')
+    os.chdir(os.environ['GD_RESULTS'])
     for mode in ['alignment','solve']:
-        measure(run,exe,mode)
-
-def walk_benchmark():
-    flags=harness()+native_flags()
-    src=work/'src'
-    shutil.copytree(rust/'layout/grid/src',src)
-    oracle=Path('geometry/oracle')
-    hook="""
-pub(crate) fn walk(t:&dyn LayoutTree,n:NodeKey,left:&mut u16,hint:bool)->bool{
-    if hint { natural_grid_item(t,n,t.style(n)) }
-    else { natural_box(t,n,t.style(n),12,left) }
-}
-"""
-    with (src/'geometry.rs').open('a') as f:
-        f.write(hook)
-    with (src/'lib.rs').open('a') as f:
-        f.write('\nmod projected {use exact_layout::*; use gd_native::geo::ffi;\n')
-        f.write((oracle/'adapter/natural.rs').read_text()+hook+'\n}\n')
-        f.write((oracle/'walk_bench.rs').read_text())
-    exe=work/'walk'
-    run('rustc',src/'lib.rs',*flags,'-o',exe,cwd=rust)
-    os.chdir(root/'geometry')
-    for mode in ['natural-item','natural-walk']:
         measure(run,exe,mode)

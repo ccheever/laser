@@ -1,7 +1,7 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     "$LASER build $WORK/place.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libplace.a --json",
     "$LASER build $WORK/cells.lsrk --owner GdPlacementCells --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libcells.a --json",
@@ -9,15 +9,13 @@
     "printenv K_PIN",
     "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-    "rustc $PLACE/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "rustc $CARGO_TARGET_DIR/grid-place-kagi12nr/place/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
-    "rustc --edition=2021 -O $PLACE/oracle/owner.rs -Lnative=$WORK/abi -lstatic=cells -o $WORK/cell-owner",
+    "rustc --edition=2021 -O $CARGO_TARGET_DIR/grid-place-kagi12nr/place/oracle/owner.rs -Lnative=$WORK/abi -lstatic=cells -o $WORK/cell-owner",
     "$WORK/cell-owner",
     "$LASER build $WORK/portable.lsrk --target=wasm32 --release --lean -o $WORK/place.wasm",
     "node oracle/wasm.js $WORK/place.wasm",
     "$LASER test $WORK/replay.lsrk --json",
-    "$LASER build $WORK/arena_replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=2097152 -o $WORK/arena_replay.wasm",
-    "node ../oracle/table.js $WORK/arena_replay.wasm",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
@@ -68,19 +66,19 @@
       "ignored": 0
     },
     "exact-layout-block": {
-      "passed": 192,
+      "passed": 181,
       "failed": 0,
-      "ignored": 21
+      "ignored": 4
     }
   },
   "rung1": {
     "approved": 16,
-    "residual": 36,
-    "source_sha256": "fd77bfd0aaa77d87182b27026d7624139cbd0531e9aacd96f30ec7d7f27e8418",
+    "residual": 37,
+    "source_sha256": "bd0f4794c8a43ed9ff5acbd4a192049619072c66fe85ee7bf3142d18416acc17",
     "cells": {
       "approved": 204,
-      "residual": 111,
-      "source_sha256": "033ac9965bd3d624883c3a85d2bb02b6110d4d22769c0d717c0459584dc2b6ae"
+      "residual": 112,
+      "source_sha256": "6accc586d7075053f1a8c4fde2cac9cc9788349e7da0941cdc40a17534615294"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -90,9 +88,6 @@
     "steps": 5492
   },
   "wasm": 227,
-  "targets": {
-    "arena_tests": 472
-  },
   "rung2": {
     "tests": 472,
     "arms": [
@@ -281,6 +276,118 @@
         "if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return true",
         2
       ]
+    ]
+  },
+  "vectors_sha256": "6de35c1af826a9131ab20f0aaec0aeeb7128232bd1915518cdf63bd8d1281392",
+  "fixtures": {
+    "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "commands": [
+      "rustc --version",
+      "printenv K_PIN",
+      "printenv EXACT3_PIN",
+      "cargo test --target-dir $WORK/place-reference --offline --locked -p exact-layout-grid -- --test-threads=1 --include-ignored",
+      "rustc --version",
+      "printenv K_PIN",
+      "printenv EXACT3_PIN",
+      "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
+      "rustc $CARGO_TARGET_DIR/grid-place-kagi12nr/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
+      "$WORK/boundaries",
+      "$LASER test $WORK/stock.lsrk --json",
+      "$LASER build $WORK/stock.lsrk --target=wasm32 --lean --release -o $WORK/stock.wasm",
+      "node oracle/stock/wasm.js $WORK/stock.wasm 570"
+    ],
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "harvest": {
+      "tests": 65,
+      "requests": 241,
+      "unique": 78
+    },
+    "kinds": {
+      "line": 7,
+      "phase": 52,
+      "repeat": 19
+    },
+    "steps": 31167,
+    "sha256": "d73b93b347c8c9f967a132cc5a88615f0ee0c81afb7f6ba1d0dd7fa962447a07",
+    "repeat_boundaries": 11,
+    "stock": {
+      "ok": true,
+      "passed": 98,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 10685.091
+    },
+    "wasm": 570
+  },
+  "adapter": {
+    "cases": 59,
+    "skipped_calls_refused": [
+      "gd_repeat_host_count",
+      "gd_repeat_oversize",
+      "gd_absolute_edges",
+      "gd_in_flow_pair",
+      "gd_extent_after",
+      "gd_item_range",
+      "gd_repeat_plan_default",
+      "gd_repeat_request",
+      "gd_repeat_plan_step",
+      "gd_repeat_needs_geometry",
+      "gd_auto_repeat_count",
+      "gd_repeat_plan_count",
+      "gd_repeat_plan_fit_range",
+      "gd_repeat_plan_track",
+      "create",
+      "destroy",
+      "clear_step",
+      "init",
+      "advance",
+      "item",
+      "positioned",
+      "delta",
+      "set",
+      "scan"
+    ],
+    "commands": [
+      "rustc --version",
+      "printenv K_PIN",
+      "printenv EXACT3_PIN",
+      "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
+      "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-kagi12nr/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
+      "rustc $CARGO_TARGET_DIR/grid-place-kagi12nr/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls",
+      "$WORK/calls"
     ]
   }
 }

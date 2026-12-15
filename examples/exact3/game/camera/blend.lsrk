@@ -26,5 +26,7 @@ fn cam_blend(edit s: CamState, op: u32, a: Slice[u32]) -> u32:
 			if ok!=0: return ok
 			return 19
 	let mixed=cam_mix(a: child, b: s.second, curve: s.easing, elapsed: s.elapsed, duration: s.span, nearer: s.fault!=13)
+	let status=cam_check_lens(edit s:, l: mixed.lens)
+	if status!=0: return status
 	let motion=op==1 or not s.empty or a[34]!=0
 	return cam_publish(edit s:, op:, a:, shot: mixed, moving: motion, hook: true)

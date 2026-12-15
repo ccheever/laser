@@ -1,0 +1,21 @@
+// rtl_placement.rs, placement. Fastest axis last.
+@export_abi
+pub fn lc_blocks_placement(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=432 or row.len<5: return false
+	row[0]=as_i32((index/216))
+	row[1]=as_i32((index/108)%2)
+	row[2]=as_i32((index/36)%3)
+	row[3]=as_i32((index/6)%6)
+	row[4]=as_i32(index%6)
+	return true
+
+// rtl_placement.rs, grand. Fastest axis last.
+@export_abi
+pub fn lc_blocks_grand(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=96 or row.len<5: return false
+	row[0]=as_i32((index/48))
+	row[1]=as_i32((index/24)%2)
+	row[2]=as_i32((index/12)%2)
+	row[3]=as_i32((index/4)%3)
+	row[4]=as_i32(index%4)
+	return true

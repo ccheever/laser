@@ -327,3 +327,94 @@ fn ab_disk_case(scenario, seed: u32, trace, obs: Slice[u8]) -> bool:
 				if names[37]!=as_u8(48+s[4]) or not names.as_slice().eq_at(38,b".part"): return false
 		if op==14 and s[1]==4 and scenario==7: status=1
 	return false
+
+fn ab_check_sheet(h,cells: Slice[u32], result,pixels,actual: Slice[u8]) -> bool:
+	for j in 0..<3:
+		if h[6+j]!=result.read_u32_le(4+4*j): return false
+	let n=cells.len/10
+	if result.len!=16+32*n: return false
+	for i in 0..<n:
+		for j in 0..<8:
+			if cells[i*10+j]!=result.read_u32_le(16+32*i+4*j): return false
+	return actual.len>=pixels.len and actual.eq_at(0,pixels)
+
+fn ab_sheet_case(header,names,rects,src,result,pixels: Slice[u8]) -> bool:
+	var h: FixedArray[u32,10]=fixed_new()
+	var ext: FixedArray[u64,3]=fixed_new()
+	var cells: FixedArray[u32,30]=fixed_new()
+	var rgba: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let words=rects.len/4
+	for i in 0..<6: h[i]=header.read_u32_le(i*4)
+	for i in 0..<words: cells[30-words+i]=rects.read_u32_le(i*4)
+	let code=ab_plan(edit h:h.as_mut_slice(), names:, edit cells:cells.as_mut_slice().tail_mut(30-words), edit extent:ext.as_mut_slice())
+	if code!=result.read_u32_le(0): return false
+	if code!=0: return true
+	let _=ga_copy(edit dst:rgba.as_mut_slice(), p:128-src.len, src:)
+	let n=ab_lay(h:h.as_slice(), edit cells:cells.as_mut_slice().tail_mut(30-words), edit src:rgba.as_mut_slice().tail_mut(128-src.len), edit dst:dst.as_mut_slice())
+	if n!=as_u64(pixels.len): return false
+	if h[8]==0:
+		return ab_check_sheet(h:h.as_slice(), cells:cells.as_slice().tail(30-words), result:, pixels:, actual:rgba.as_slice().tail(128-src.len))
+	return ab_check_sheet(h:h.as_slice(), cells:cells.as_slice().tail(30-words), result:, pixels:, actual:dst.as_slice())
+
+fn ab_modelstats_case(src, expected: Slice[u8], mask: u32) -> bool:
+	var data: FixedArray[u32,21]=fixed_new()
+	let code=ab_model_facts(src:, clips:0, edit facts:data.as_mut_slice())
+	if code!=expected.read_u32_le(0): return false
+	if code!=0: return true
+	for i in 0..<21:
+		if data[i]!=expected.read_u32_le(4+i*4): return false
+	var limits: FixedArray[u32,5]=fixed_new()
+	limits[1]=0x42c80000
+	limits[2]=0xbf800000
+	var values: FixedArray[u32,7]=fixed_new()
+	var extra: FixedArray[u32,2]=fixed_new()
+	values[0]=data[3]
+	for i in 0..<6: values[i+1]=data[15+i]
+	var present: u32=31
+	if data[0]==0: present=127
+	return ab_fit(values:values.as_slice(), limits:limits.as_slice(), mask:present, edit extra:extra.as_mut_slice())==mask
+
+fn ab_normalize_case(src, expected: Slice[u8], bits,code: u32) -> bool:
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let n=src.len
+	if n>2048: return false
+	let result=ab_normalize(src:, bits:, edit dst:dst.as_mut_slice().tail_mut(2048-n))
+	if result!=code: return false
+	if result!=0: return expected.len==0
+	return n==expected.len and dst.as_slice().eq_at(2048-n,expected)
+
+fn ab_walk_case(src, expected: Slice[u8], injected: bool) -> bool:
+	var s: FixedArray[u32,8]=fixed_new()
+	var names: FixedArray[u8,100]=fixed_new()
+	var offsets: FixedArray[u32,12]=fixed_new()
+	var order: FixedArray[u32,12]=fixed_new()
+	var work: FixedArray[u32,12]=fixed_new()
+	var status: u32=0
+	var pos: u32=0
+	var begin: u32=0
+	var end: u32=0
+	var outpos: u32=0
+	var capacity: u32=0
+	for step in 0..<100:
+		let op=ab_walk(edit s:s.as_mut_slice(), status:, seed:injected, entry:src.tail(begin).take(end-begin), edit names:names.as_mut_slice().tail_mut(100-capacity), edit offsets:offsets.as_mut_slice(), edit order:order.as_mut_slice(), edit work:work.as_mut_slice())
+		if op==0 or op==254: return (op==254)==injected and outpos==expected.len and pos==src.len
+		if op==7:
+			if capacity!=0 or s[6]==0 or s[7]!=1: return false
+			capacity=100
+			continue
+		status=0
+		if op==2:
+			if pos==src.len: status=2
+			else:
+				begin=pos
+				for i in pos..<src.len:
+					if src[i]==0:
+						end=i
+						pos=i+1
+						break
+		if op==8:
+			let len=s[5]-s[4]
+			if not expected.eq_at(outpos,names.as_slice().tail(s[4]).take(len)): return false
+			outpos+=len+1
+	return false

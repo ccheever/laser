@@ -237,3 +237,112 @@ payload bytes. Each group starts with its NUL-terminated key, description
 and guidance, then a little-endian u32 count and that many u32 node IDs.
 Groups follow scene order. Their sites follow plan order. The drawing
 flag removes only the Canvas group.
+
+## Pinned headers
+
+at_selection_pinned_headers borrows the ancestor table, original nodes,
+bindings, derives, bytecode and strings. Reserve the ancestor table
+length in words plus 15 words per binding as temporary storage. Status
+2 requests more space. Zero and one denote false and true. The K query
+uses the final direct SemanticTag on each node and checks every authored
+PositionType in a section header. A nonliteral position may become
+sticky. A nonliteral semantic tag cannot establish a section header.
+
+## Vector sites and Tier 2 text
+
+Supply accepted root IDs from the SVG lowerer, the ancestor table and
+the parent columns of nodes and of regions, component uses and slots.
+Keep absent edges as PLAN_NONE. at_selection_vector_sites uses a private
+mark byte per node, a separate output byte per node and the core-plan
+ancestor stack. Zero publishes all bits. On 2, discard the result,
+increase the short loan and retry. A bad root or node count returns 3.
+
+Pass the marked node IDs in ascending order and the display projection
+to at_selection_tier2_text_promotions. K writes the projection's skip
+bits and output triples of node, property ID and reason ID. The return
+value counts words. PLAN_NONE means no output should be consumed.
+cp_display_dictionary supplies the original UTF-8 labels for Rust's
+static-string interface. at_selection_needs_tier2_text takes the same
+loans and returns zero, one or 2 for a failed projection.
+
+### Box transforms
+
+at_selection_uses_box_transforms takes node and binding records, event
+bytes, the expression pool, string spans and text, record field counts
+and ascending vector site IDs. Provide four scratch words and one stack
+byte per pool byte. A short loan returns 2. Otherwise 1 selects the
+transform hooks and 0 omits them. No scratch contents survive a call.
+
+### Drawer roster
+
+Pass the raw stdout of the worker to at_selection_drawer_roster with
+one output name byte and three u64 words per input byte. These bounds
+allow the entire decode in one call. The return value counts tuples.
+For tuple i the three words at 3i are the start and exclusive end
+in the UTF-8 name buffer and the argument count. The order, duplicates
+and empty names are all preserved. Discard both buffers after -1 for
+a short loan or -2 for invalid input. Invalid input diagnostic wording
+is still a separate Rust responsibility.
+
+### Canvas admission
+
+at_selection_canvas_selection takes node and binding tables, derive
+words, surface pairs of name ID and argument count, code, string spans,
+text and the resident flag. Lend one scratch ID per node, a colour
+buffer of 256 bytes plus twice the plan text length, a u32 row buffer
+and message bytes. A row loan of 5 + 12 times the node count + 3 times
+the number of referenced bindings covers the largest output.
+
+Start with completion zero. Only -3 requests the worker roster. Resume
+with 1 and the contiguous decoded names, exclusive u32 ends and u64
+arities, or 2 and the error in names with empty columns. On -1 check
+the columns and grow the ID or row loan. On -2 grow the colour loan.
+A nonnegative result gives the message bytes required. Retry when it
+exceeds capacity. Keep the same completion for every retry.
+
+Once complete, the first two row words are the entry count and undrawn
+bit. Each triple contains a tag, key and exclusive byte end. Consume
+in order. Tag 1 selects a plan name ID. Tag 2 appends a refusal for the
+site. Tag 3 supplies the optional single refusal. Tag 4 writes a GPU
+diagnostic for the site. The last two carry no extra newline.
+
+### Drawing worker
+
+Pass a fresh pair of zero words to at_selection_drawing_worker with the
+explicit target presence flag and event zero. Request 1 raises the file
+limit. Reply with event 1. Request 2 reads the environment key of length
+state[1]. Reply 1 for a present OS string or 2 for absence. Requests
+3, 4 and 5 build with the default, explicit or hourly path respectively.
+Reply 1 for a worker path or 2 for the carrier error. Consume the path
+on terminal 0 and the error on terminal 6. Discard both state words.
+A short key buffer returns its negative required length without another
+file-limit request. A state shorter than two words returns -1. An
+unexpected completion or a repeated terminal call returns -2.
+
+### Canvas fetch and final result
+
+Start at_selection_canvas_fetch with two zero words, event zero and
+empty bytes. With a result below -2, reserve -result-2 bytes and repeat
+the same call. The state stays put. A result of -1 or -2 rejects the
+state or event. Take state[1] bytes of output for each request.
+
+| Return | Operation or result |
+| ---: | --- |
+| 1 | Probe the given app-relative manifest path. |
+| 2 | Request the drawing worker with the original target handle. |
+| 3 | Execute the worker at the app root with the given argument. |
+| 4 | Decode stdout with at_selection_drawer_roster. |
+| 0 | Publish the accepted tuples. |
+| 6, 7, 8 | Return the manifest, host or child error in the output. |
+| 9 | Prefix the parser diagnostic with the returned bytes. |
+
+Reply 1 for success and 2 for failure with the error bytes. A subprocess
+that ran but failed uses 3 with raw stderr. Retain stdout through the
+parse and all buffer retries. Only the parser error suffix still comes
+from serde_json. The worker and subprocess handles never enter K.
+
+For at_selection_canvas supply the contiguous refusal text and exclusive
+u32 ends, the optional single refusal bytes and a separate presence bit.
+Zero selects the drawer list, -1 rejects an invalid range and a positive
+result is one plus the required error length. Discard a short output
+and retry the same selection. No fetch is repeated during publication.

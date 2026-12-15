@@ -1,0 +1,117 @@
+// Facts slots 0..8 hold metadata. Four triples follow: minimum,
+// maximum, extent, and bottom-centre pivot, all as binary32 bits.
+fn ab_bounds_start(edit facts: Slice[u32]) -> bool:
+	for axis in 0..<3:
+		facts[axis]=0x7f800000
+		facts[axis+3]=0xff800000
+	return true
+
+fn ab_expand(edit facts: Slice[u32], axis: u32, low,high: f32) -> bool:
+	if low<f32_from_bits(facts[axis]): facts[axis]=f32_to_bits(low)
+	if high>f32_from_bits(facts[axis+3]): facts[axis+3]=f32_to_bits(high)
+	return true
+
+fn ab_find_bounds(src: Slice[u8], parts,start: u32, edit facts: Slice[u32]) -> bool:
+	let _=ab_bounds_start(edit facts:)
+	for i in 0..<parts:
+		let base=start+48*i
+		for j in 0..<3:
+			let _=ab_expand(edit facts:, axis:j, low:ga_float(b:src, p:base+24+4*j), high:ga_float(b:src, p:base+36+4*j))
+	for j in 0..<3:
+		let low=f32_from_bits(facts[j])
+		let high=f32_from_bits(facts[3+j])
+		facts[6+j]=f32_to_bits(high-low)
+		facts[9+j]=f32_to_bits((low+high)*0.5)
+	facts[10]=facts[1]
+	return true
+
+fn ab_exar_model(src: Slice[u8]) -> bool:
+	return src.len>=40 and src.eq_at(0,b"EXAR") and src[4]==5
+
+@export_abi
+pub fn ab_model_facts(src: Slice[u8], clips: u32, edit facts: Slice[u32]) -> u32:
+	if facts.len<21: return 255
+	if not ab_exar_model(src): return 1
+	var spans: FixedArray[u32,15]=fixed_new()
+	let code=ga_animation(b:src, edit spans:spans.as_mut_slice())
+	if code!=0: return code
+	var base: u32=0
+	facts[0]=0
+	facts[1]=src.len
+	facts[8]=clips
+	if src[5]==2:
+		base=40
+		facts[0]=1
+		facts[8]=src.read_u32_le(20)
+	for i in 0..<6: facts[2+i]=src.read_u32_le(base+8+4*i)
+	facts[3]=facts[3]/3
+	if base==0:
+		let _=ab_find_bounds(src:, parts:facts[4], start:spans[2], edit facts:facts.tail_mut(9))
+	return 0
+
+fn ab_part_bounds(edit dst: Slice[u8], at: u32) -> bool:
+	let first=dst.read_u32_le(at)
+	let n=dst.read_u32_le(at+4)
+	var bounds: FixedArray[u32,6]=fixed_new()
+	let _=ab_bounds_start(edit facts:bounds.as_mut_slice())
+	for i in 0..<n:
+		let p=40+36*(first+i)
+		for j in 0..<3:
+			let x=ga_float(b:dst, p:p+4*j)
+			let _=ab_expand(edit facts:bounds.as_mut_slice(), axis:j, low:x, high:x)
+	for j in 0..<6:
+		let _=ga_put(edit b:dst, p:at+24+j*4, v:bounds[j])
+	return true
+
+@export_abi
+pub fn ab_normalize(src: Slice[u8], bits: u32, edit dst: Slice[u8]) -> u32:
+	let scale=f32_from_bits(bits)
+	if bits>=0x7f800000 or scale<=0.0: return 2
+	if not ab_exar_model(src): return 1
+	if src[5]!=1: return 3
+	var spans: FixedArray[u32,7]=fixed_new()
+	let code=ga_model(b:src, edit spans:spans.as_mut_slice())
+	if code!=0: return code
+	if dst.len!=src.len: return 255
+	let parts=src.read_u32_le(16)
+	let n=src.read_u32_le(8)
+	let start=spans[2]
+	var facts: FixedArray[u32,12]=fixed_new()
+	let _=ab_find_bounds(src:, parts:, start:, edit facts:facts.as_mut_slice())
+	let _=ga_copy(edit dst:, p:0, src:)
+	for i in 0..<n:
+		for j in 0..<3:
+			let p=40+36*i+4*j
+			let value=(ga_float(b:src, p:)-f32_from_bits(facts[9+j]))*scale
+			let _=ga_put(edit b:dst, p:, v:f32_to_bits(value))
+	for i in 0..<parts:
+		let _=ab_part_bounds(edit dst:, at:start+48*i)
+	let result=ga_model(b:dst, edit spans:spans.as_mut_slice())
+	if result!=0: return result+1000
+	return 0
+
+// Order bits from least significant: triangles, minimum height,
+// maximum height, maximum extent and pivot distance.
+@export_abi
+pub fn ab_fit(values, limits: Slice[u32], mask: u32, edit extra: Slice[u32]) -> u32:
+	if values.len<7 or limits.len<5 or extra.len<2: return 255
+	var failed: u32=0
+	if values[0]>limits[0]: failed=1
+	if (mask&32)!=0:
+		let y=f32_from_bits(values[2])
+		var axis=f32_from_bits(values[1])
+		for i in 2..<4:
+			let v=f32_from_bits(values[i])
+			if v>axis or axis!=axis: axis=v
+		extra[0]=f32_to_bits(axis)
+		if y<f32_from_bits(limits[1]): failed+=2
+		if y>f32_from_bits(limits[2]): failed+=4
+		if axis>f32_from_bits(limits[3]): failed+=8
+	if (mask&64)!=0:
+		let x=f32_from_bits(values[4])
+		let y=f32_from_bits(values[5])
+		let z=f32_from_bits(values[6])
+		let d=gm_sqrt(x*x+y*y+z*z)
+		extra[1]=f32_to_bits(d)
+		if d>f32_from_bits(limits[4]): failed+=16
+	return failed&mask

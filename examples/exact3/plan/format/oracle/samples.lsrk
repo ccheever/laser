@@ -1,0 +1,12 @@
+pub fn test_plan_symbols_generated() -> bool:
+	facets no_gc, fuel
+	let data=PLAN_SYMBOLS_GENERATED
+	var offset: u32=0
+	while offset<data.len:
+		let want=as_u32(data[offset])
+		let len=data.read_u32_le(offset+1)
+		offset+=5
+		let symbols=data.tail(offset).take(len)
+		if plan_has_collection_code(symbols)!=want: return false
+		offset+=len
+	return offset==data.len

@@ -22,6 +22,8 @@ def build():
         os.environ['PATH']=str(work)+os.pathsep+os.environ['PATH']
     prod=groups.production([group],Path('shared.lsrk').read_text(),distribution=False)
     prod+='\n'+(oracle/'boundary.lsrk').read_text()
+    for file in ('codec.lsrk','entry.lsrk'):
+        prod+='\n'+(oracle/'full'/file).read_text()
     src=work/'geo.lsrk'
     src.write_text(prod)
     abi=work/'abi'
@@ -38,7 +40,8 @@ def build():
 
 def harvest():
     os.environ['GRID_CAPTURE']=str(oracle.resolve())
-    flags=check.harness()
+    # The parent enables ThinLTO. Our portable Cargo profile emits native objects.
+    flags=[flag for flag in check.harness() if not flag.startswith('-Clto=')]
     tree=work/'src'
     shutil.copytree(rust/'layout/grid/src',tree)
     with (tree/'lib.rs').open('a') as out:
@@ -56,12 +59,12 @@ pub(crate) fn probe_box(tree:&dyn LayoutTree,node:NodeKey,depth:u8,left:&mut u16
     rows=run(exe)
     # Repeat the harvest through the real adapter, including the projection
     # from Rust enum values and the unpacking of signed answers and errors.
-    from install import install, projected_flags
+    from install import install
     from measure import native_flags
     install(work)
     shutil.copyfile(oracle/'adapter/style.rs',tree/'style.rs')
     probe=work/'forwarded'
-    run('rustc',tree/'lib.rs',*projected_flags(),*native_flags(),'-o',probe,cwd=rust)
+    run('rustc',tree/'lib.rs',*flags,*native_flags(),'-o',probe,cwd=rust)
     forwarded=run(probe)
     if forwarded!=rows:
         from itertools import zip_longest
@@ -69,7 +72,8 @@ pub(crate) fn probe_box(tree:&dyn LayoutTree,node:NodeKey,depth:u8,left:&mut u16
             assert a==b,(index,a,b)
         raise AssertionError('geometry adapter changed vector formatting')
     evidence['adapter_rows']=len(rows.splitlines())
-    vectors.write_text(rows)
+    if vectors.read_bytes()!=rows.encode():
+        raise AssertionError('helper capture differs from committed vectors.tsv')
     return rows.splitlines()
 
 def replay(rows):
@@ -111,9 +115,6 @@ def main():
     prod,src=build()
     if sys.argv[1:]==['build']:
         return
-    if sys.argv[1:]==['walk-bench']:
-        from measure import walk_benchmark
-        return walk_benchmark()
     if sys.argv[1:]==['bench']:
         from measure import benchmark
         return benchmark()
@@ -121,8 +122,7 @@ def main():
     for row in mutations:
         _,old,new=row.split('\t')
         assert prod.count(old)==1 and old!=new,row
-    quick=sys.argv[1:]==['replay']
-    count,tests=replay(vectors.read_text().splitlines() if quick else harvest())
+    count,tests=replay(harvest())
     tests['missing_root']=(oracle/'missing_root.lsrk').read_text()
     helper=(oracle/'replay.lsrk').read_text()
     test=work/'cases.lsrk'
@@ -130,7 +130,6 @@ def main():
     result=json.loads(run(laser,'test',test,'--json'))
     assert result['ok'] and result['passed']==len(tests)
     print('Geometry vectors',count,result,flush=True)
-    if quick: return
     wasm=work/'geo.wasm'
     run(laser,'build',src,'--target=wasm32','--release','--lean','-o',wasm)
     wasm_cases=int(run('node',oracle/'wasm.js',wasm))
@@ -148,7 +147,13 @@ def main():
                            wasm=wasm_cases,rejected=rejected,
                            vector_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
     evidence['rung3']='See ../evidence.json for integrated bypasses'
-    (group/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    # Cargo can report the logical target path even when TMPDIR resolves
+    # a symlink. Keep both forms out of the replayable command list.
+    evidence['commands']=[cmd.replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
+                          for cmd in evidence['commands']]
+    assert evidence['compiler']==os.environ['K_PIN']
+    assert evidence['rustc'].startswith('rustc 1.100.1 ')
+    (Path(os.environ['GD_RESULTS'])/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print('Geometry mutations rejected',len(rejected),flush=True)
 
 if __name__=='__main__':
