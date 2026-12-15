@@ -1,15 +1,15 @@
 import os, re, subprocess, sys
 from pathlib import Path
 
-def bench(run, compile_driver, game, target):
+def bench(compile_driver, game):
     flags=["-O","-Ccodegen-units=1","-Coverflow-checks=yes"]
-    compile_driver("bench",True,flags,game,target)
+    compile_driver("bench",True,flags,game)
     Path("bench").rename("rust")
     os.environ["TREE_ABI"]=str(Path.cwd()/"abi/tree.rs")
     os.environ["RUSTFLAGS"]="-Lnative="+str(Path.cwd())
     os.environ["CARGO_TARGET_DIR"]=str(Path.cwd()/"bench-target")
     compile_driver("bench",True,flags+["-Lnative="+str(Path.cwd())],
-                   Path.cwd()/"integrated/game",Path(os.environ["CARGO_TARGET_DIR"]))
+                   Path.cwd()/"integrated/game")
     Path("bench").rename("k")
     measure()
 

@@ -40,9 +40,8 @@ for target in ["native64","wasm32"]:
 if mode=="build":
     sys.exit(0)
 pin = Path(os.getenv("KPORT","."))/"compiler-pin"
-exact = pin.with_name("exact3-pin")
 receipt = dict(host=platform.platform(),
-    exact3=exact.read_text().strip() if exact.is_file() else os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+    exact3=os.environ["EXACT3_PIN"],
     compiler=os.environ["K_PIN"],
     joined_sha256=hashlib.sha256(full.encode()).hexdigest(),rung1=dict(commands=log.copy(),sites=lean))
 log.clear()
@@ -51,19 +50,19 @@ receipt["rustc"]=run("rustc","--version",cwd=game).strip()
 assert receipt["rustc"].startswith("rustc 1.100.1 ")
 fixtures = (game/"core/tests/hier/main.rs").read_text()
 Path("fixtures.rs").write_text(fixtures[fixtures.index("macro_rules!"):fixtures.index("#[path")]+fixtures[fixtures.index("use exact_game_core::math"):])
-target = Path(os.environ["CARGO_TARGET_DIR"])
-def compile_driver(name,release=False,extra=(),game=game,target=target):
+def compile_driver(name,release=False,extra=(),game=game):
     args=["--release"] if release else []
     messages=run("cargo","build","--offline","--locked","-p","exact-game-core","--message-format=json",*args,cwd=game,save="cargo.jsonl")
-    libs=sorted({"-Ldependency="+str(Path(f).parent) for line in messages.splitlines() for f in json.loads(line).get("filenames",[])})
-    d = target/("release" if release else "debug")
+    files={Path(f) for line in messages.splitlines() for f in json.loads(line).get("filenames",[])}
+    libs=sorted({"-Ldependency="+str(f.parent) for f in files})
+    lib,=(f for f in files if f.name=="libexact_game_core.rlib")
     Path(name+".rs").write_text((here/(name+".rs")).read_text())
     os.environ["CARGO_PKG_NAME"]="exact-game-core"
-    run("rustc","--edition=2021",Path.cwd()/(name+".rs"),"--extern","exact_game_core="+str(d/"libexact_game_core.rlib"),*libs,*extra,"-o",Path.cwd()/name,cwd=game)
+    run("rustc","--edition=2021",Path.cwd()/(name+".rs"),"--extern","exact_game_core="+str(lib),*libs,*extra,"-o",Path.cwd()/name,cwd=game)
 if mode=="bench":
     from bench import bench
     run("python3",here/"adapter/overlay.py")
-    bench(run,compile_driver,game,target)
+    bench(compile_driver,game)
     sys.exit(0)
 history=(game/"core/tests/hier/history.rs").read_text()
 Path("broken.rs").write_text(re.search(r"type Forged = .*",history)[0]+"\n"+history[history.index("const BROKEN:"):history.index("\n];")+3])

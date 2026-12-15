@@ -69,7 +69,7 @@ so that the unchanged Rust tests can examine the arithmetic result.
 
 Use the environment in [PORTING](../../../PORTING.md) and the pinned
 Exact3 tree as RUST_TREE. Its game subdirectory is the workspace.
-K_PIN supplies the actual compiler commit. The script prints a new
+K_PIN and EXACT3_PIN supply the compiler and reference commits. The script prints a new
 work directory under CARGO_TARGET_DIR. Python, Node, the pinned Rust
 toolchain, a populated offline registry and the workspace version of
 Bun are needed for the full check.
@@ -80,7 +80,9 @@ Bun are needed for the full check.
 * `./check.sh` regenerates the vectors, checks the committed bytes,
   compares the complete hierarchy test list in both runs and exercises
   the native library via the unchanged core and camera tests. It writes
-  [evidence.json](evidence.json) after success. The separate hierarchy
+  evidence.json in the printed work directory after success. The
+  [committed receipt](evidence.json) is a snapshot of a successful run.
+  The separate hierarchy
   run includes normally ignored cases and overlaps the core count.
   The check also generates one million single-row and one million
   multi-run inputs, comparing result, error, reader progress and work.

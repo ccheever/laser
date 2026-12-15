@@ -29,7 +29,7 @@ def write(replay, integrated):
     results["driver"] = "python3 oracle/adapter/run.py"
     receipt["rung3"] = results
     print(json.dumps(results, indent=2))
-    (here.parent / "evidence.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    (integrated / "evidence.json").write_text(json.dumps(receipt, indent=2) + "\n")
 
 
 if __name__ == "__main__":
