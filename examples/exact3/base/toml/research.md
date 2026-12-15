@@ -78,3 +78,29 @@ calls only. The K no_alloc certification provides separate evidence.
 With this small document and a shared host there is no adoption claim.
 Sibling lookup scans prior children. Wide tables can take quadratic
 time. No hash table or hidden allocation was introduced.
+
+## Final checks and scope
+
+[Evidence](evidence.json) records the build and counts. Lean approved 569
+sites and retained 340 checks on each target. All three public functions
+certified no_alloc. The 188 replay tests comprise 176 document batches,
+11 position checks and one storage contract. The import test runs
+separately. All 37 mutants compiled and failed runtime comparisons.
+The native differential agreed on 1,500,850 documents, including the
+same fixtures and boundaries as the replay. Counts overlap. This samples
+compound errors without proving complete equivalence for arbitrary input.
+
+The registry package lists no integration test target. The scratch overlay
+uses its original eight unit tests and nine doc examples, plus six tests
+from exact-piece-table. Only calls to DeTable::parse and translate_position
+go through K. Some tests concern serialization or source counting and never
+call the reader. The dependent still owns validation and typed projection.
+The adapter must allocate Rust representations to keep those APIs. K owns
+the document reader and caller-funded event representation independently.
+The coverage rows distinguish this integrated subset from borrowed queries
+and unported mutation, conversion and serialization APIs.
+
+The first repository check passed but npm's update notifier contacted its
+registry. The npm debug log recorded `http fetch GET 200 https://registry.npmjs.org/npm 212ms`.
+This was outside the lane's Cargo-only network allowance. Use
+`npm --offline --no-update-notifier run check` for the repository check.
