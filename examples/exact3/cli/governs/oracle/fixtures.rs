@@ -438,6 +438,154 @@ pub fn harvest() {
         f.targets_or_error();
     }
     {
+        // kmutate on cli.lsrk: cli::render (op 19) on real answers. Clip
+        // widths met exactly and with multibyte text, the `--json` command's
+        // quoting, the status counts, the order of the Within section, the
+        // row budget, and a path with a line break; then an unreadable llp/.
+        let t54 = "T".repeat(54);
+        let e54 = "\u{e9}".repeat(54);
+        let mut f = Fixture::new(&[("src/a/b.rs", "LLP 1000 LLP 1001\n"), ("src/c.rs", "")]);
+        let props = |n: &str, statuses: &[&str]| {
+            let mut t = String::from("## Properties\n| Id | Statement | Check | Status |\n|---|---|---|---|\n");
+            for (i, s) in statuses.iter().enumerate() {
+                t += &format!("| `{n}/p{i}` | Statement {i} | `cargo test -p x t{i}` | {s} |\n");
+            }
+            t
+        };
+        let head = |n: &str, title: &str, governs: &str| {
+            format!("# LLP {n}: {title}\n**Type:** RFC\n**Status:** Draft\n**Governs:** {governs}\n")
+        };
+        f.add("llp/1000-a.rfc.md", &(head("1000", &t54, "`src/a/b.rs`, `src/aaaaaaaaaaaaaaaaaaaaaaaaaa/`") + &props("1000", &["holds", "holds"])));
+        f.add("llp/1001-a.rfc.md", &(head("1001", &e54, "`src/a/`") + &props("1001", &["fails"])));
+        f.add("llp/1002-a.rfc.md", &(head("1002", "Within, all hold", "`src/a/b.rs`") + &props("1002", &["holds"])));
+        f.add("llp/1003-a.rfc.md", &(head("1003", "Within, open", "`src/a/x/`") + &props("1003", &["unmeasured", "holds"])));
+        for n in 1100..1112 {
+            f.add(&format!("llp/{n}-a.rfc.md"), &(head(&n.to_string(), &format!("Doc {n}"), "`src/`") + &props(&n.to_string(), &["fails", "unmeasured"])));
+        }
+        let record = Record::read(&f.dir).unwrap();
+        for (path, asked) in [
+            ("src/a/b.rs", "src/a/b.rs"),
+            ("src/a", "src/a"),
+            ("src", "a-b_c.d/e:f=g@h%i+j,k"),
+            ("src", "it's here"),
+            ("src", "x\ny"),
+            ("src", "a\\b\nc'd\re"),
+            ("src", ""),
+            ("src", "\u{e9}"),
+        ] {
+            let mut a = answer::answer(&f.dir, &record, path);
+            if asked == "x\ny" {
+                a.path = "x\ny".into();
+            }
+            let text = cli::render(&a, asked);
+            println!("{}", json!(["trace", {"files": {}, "ops": [[19, [serde_json::to_value(&a).unwrap(), asked]]]}, text]));
+        }
+        drop(f);
+        // Sections of every size around their share of the row budget.
+        for k in 1..=14 {
+            let mut f = Fixture::new(&[("src/x.rs", "")]);
+            for i in 0..k {
+                let n = 2000 + i;
+                f.add(&format!("llp/{n}-a.rfc.md"), &(head(&n.to_string(), "W", &format!("`src/w{i}/`")) + &props(&n.to_string(), &["fails"])));
+            }
+            let record = Record::read(&f.dir).unwrap();
+            let a = answer::answer(&f.dir, &record, "src");
+            let text = cli::render(&a, "src");
+            println!("{}", json!(["trace", {"files": {}, "ops": [[19, [serde_json::to_value(&a).unwrap(), "src"]]]}, text]));
+        }
+        let mut g = Fixture::new(&[("src/x.rs", "")]);
+        g.add("llp", "not a directory");
+        g.run("src");
+    }
+    {
+        // kmutate on answer.lsrk: governing documents arriving out of order,
+        // with equal keys (a stable sort), a citation after `_`, and a
+        // malformed owners.toml and copy file in the findings.
+        let doc = |n: &str, status: &str, governs: &str| {
+            format!("# LLP {n}: D{n}\n**Type:** RFC\n**Status:** {status}\n**Governs:** {governs}\n")
+        };
+        let files = [
+            ("llp/1000-a.rfc.md", doc("1000", "Draft", "`src/a/`")),
+            ("llp/2000-a.rfc.md", doc("2000", "Draft", "`src/`")),
+            ("llp/3000-a.rfc.md", doc("3000", "Draft", "`src/a/`")),
+            ("llp/4000-a.rfc.md", doc("4000", "Draft", "`src/a/b.rs`")),
+            ("llp/5000-a.rfc.md", doc("5000", "Stub", "`src/`")),
+            ("llp/6000-a.rfc.md", doc("6000", "Stub", "`src/a/b.rs`")),
+            ("llp/7000-a.rfc.md", doc("7000", "Draft", "`src/a/c/`")),
+            ("llp/8000-a.rfc.md", doc("8000", "Draft", "`src/a/`")),
+        ];
+        let mut f = Fixture::new(&[(
+            "src/a/b.rs",
+            "_LLP 1000 xLLP 2000 9LLP 3000 LLP 4000 (LLP 5000) .LLP 6000\n",
+        ), ("src/a/c/d.rs", "")]);
+        for (name, text) in &files {
+            f.add(name, text);
+        }
+        f.add("owners.toml", "[[owner]\npath = 'src/'\n");
+        f.add("copied/a.toml", "[[copy]]\npath = 1\n");
+        for path in ["src/a/b.rs", "src/a", "src"] {
+            f.run(path);
+        }
+    }
+    {
+        // kmutate on tree.lsrk: the ignore lists (op 6), walking a path that
+        // is a file or absent, ls-files names with spaces, and a root inside
+        // a work tree below its top, ignored or not.
+        for text in [
+            Some("/\n*\n*/\nname/\n!x\n#c\na*b\na?b\na[b\nok\n*.tmp\n*a/b\n*a?\n*a[\n*!x\n*#y\n  spaced  \nx/y\n"),
+            None,
+        ] {
+            let mut f = Fixture::new(&[]);
+            if let Some(text) = text {
+                f.add(".gitignore", text);
+            }
+            let (names, suffixes, _) = crate::stock_tree::oracle_ignore(&f.dir, "");
+            f.emit(6, json!(null), json!({"names": names, "suffixes": suffixes}));
+        }
+        {
+            let mut f = Fixture::new(&[]);
+            f.add_bytes(".gitignore", b"\xff\nfoo\n");
+            let (names, suffixes, _) = crate::stock_tree::oracle_ignore(&f.dir, "");
+            f.emit(6, json!(null), json!({"names": names, "suffixes": suffixes}));
+        }
+        let mut f = Fixture::new(&[
+            (".gitignore", "ign/\n"),
+            ("a.rs", ""),
+            (" lead.txt", ""),
+            ("trail .txt", ""),
+            ("sub/b.rs", ""),
+            ("sub/ c .rs", ""),
+            ("ign/d.rs", ""),
+        ]);
+        f.listing("a.rs");
+        f.listing("missing");
+        let git = |dir: &Path, args: &[&str]| Command::new("git").current_dir(dir).args(args).output().unwrap();
+        assert!(git(&f.dir, &["init", "-q"]).status.success());
+        let ls = |dir: &Path| {
+            let out = git(dir, &["--literal-pathspecs", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "."]);
+            String::from_utf8(out.stdout).unwrap()
+        };
+        f.files[".git"] = json!(ls(&f.dir));
+        f.listing("");
+        for sub in ["sub", "ign"] {
+            let dir = f.dir.join(sub);
+            let prefix = git(&dir, &["rev-parse", "--show-prefix"]);
+            let ignored = git(&dir, &["check-ignore", "-q", "."]);
+            let files: serde_json::Map<String, Value> = f.files.as_object().unwrap().iter()
+                .filter_map(|(k, v)| k.strip_prefix(&format!("{sub}/")).map(|k| (k.to_string(), v.clone())))
+                .collect();
+            let listing = tree::files(&dir, "");
+            println!("{}", json!(["trace", {
+                "files": files,
+                "git": {
+                    "prefix": [prefix.status.code().unwrap(), String::from_utf8(prefix.stdout).unwrap()],
+                    "ignored": ignored.status.code().unwrap(),
+                    "ls": ls(&dir),
+                },
+                "ops": [[5, ""]]}, {"files": listing.files, "source": listing.source}]));
+        }
+    }
+    {
         // kmutate on checks.lsrk: target selection flags, a missing or
         // harness-less bin, manifests that do not parse, and the targets
         // cache, which keeps what it read when a file later changes.

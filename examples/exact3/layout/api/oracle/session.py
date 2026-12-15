@@ -6,7 +6,7 @@ import subprocess
 from run import LASER, OUT, build, run
 
 def fixtures():
-    return "\n".join(Path(f"oracle/{name}.lsrk").read_text() for name in ("boundary","journal","publication","shaping"))
+    return "\n".join(Path(f"oracle/{name}.lsrk").read_text() for name in ("boundary","journal","publication","shaping","cold"))
 
 
 def private_names():
@@ -17,7 +17,8 @@ def private_names():
         intrinsic intrinsic_escalate commit_snapshot rollback_snapshot
         batch_capacity install_mixed compact_journal work_identity work_bookmark
         work_no_keep work_child work_refusal overlay_swap overlay_limits wide_range index_retry
-        invalid_batch tree_restore tree_discard commit_root multiple_roots
+        cold_drain cold_serial cold_retry reserved_batch invalid_batch tree_restore tree_discard
+        tree_undo_edits tree_keep_edits commit_root multiple_roots
         rollback_root cancel_root shape_reply shape_queue shape_epoch shape_retirement shape_late
         """.split()
     assert len(set(names))==len(names)==source.count("fn test_")
@@ -26,6 +27,19 @@ def private_names():
 
 
 SEEDS=[
+    ("cold serial wrap", "serial=la_obs_next(serial)", "serial=serial+%1"),
+    ("cold pass serial", "serial=c.pass_serial\n\t\t\tc.last_serial=0", "serial=0\n\t\t\tc.last_serial=0"),
+    ("cold job generation", "job.generation!=d.generation", "job.generation==d.generation"),
+    ("cold cache room", "(p-4)/5>=rows.len/LA_GRAPH_WORDS", "(p-4)/5>rows.len/LA_GRAPH_WORDS"),
+    ("cold cache advance", "d.after=1", "d.after=2"),
+    ("cold question order", "la_session_cold_poll(d:, job:, c:, staged:)!=action", "false"),
+    ("cold observation save", "prior.journal=la_txn_should_save", "prior.journal=false and la_txn_should_save"),
+    ("cold graph edge", "a[p+1]!=0xffffffffffffffff", "a[p+1]!=0xfffffffffffffffe"),
+    ("cold space hold", "edit breaks:, space: as_u32(op))", "edit breaks:, space: 0xffffffff)"),
+    ("cold record advance", "d.index=d.index+1", "d.index=d.index"),
+    ("cold mark transfer", "d.moved=d.moved+1", "d.moved=d.moved"),
+    ("cold clear marks", "c.bookmarks=0\n\t\td.done=true", "c.bookmarks=1\n\t\td.done=true"),
+    ("cold measured leaf", "if leaf and c.leaves!=0xffffffff", "if not leaf and c.leaves!=0xffffffff"),
     ("shape pending leak","bindings[take.id-1]=0","bindings[take.id-1]=id"),
     ("shape ticket reuse","ticket.run_index<s.next","ticket.run_index>s.next"),
     ("shape stale delivery","if take.present: return 2","if true: return 2"),
@@ -53,6 +67,16 @@ SEEDS=[
     ("absent rectangle","if o.has_static_rect:\n\t\tlet r=o.static_rect","if true:\n\t\tlet r=o.static_rect"),
     ("absent container","if o.has_containing_block:\n\t\tlet c=o.containing_block","if true:\n\t\tlet c=o.containing_block"),
     ("projection rows","if slots.len<4 or rows.len/LA_GRAPH_WORDS<slots[3]: return 0","if false: return 0"),
+    ("edit parent generation","la_tree_pack(a.node)!=la_tree_pack(parent.node)","false"),
+    ("edit reservations","t.undo>=owners.len or owners[t.undo]!=0 or la_ancestor_undo_pending","t.undo>=owners.len or la_ancestor_undo_pending"),
+    ("edit returned node","a.node=result.node","a.node=a.node"),
+    ("edit owner sequence","a.entry=entry","a.entry=0"),
+    ("edit token depth","a.depth=LA_SESSION_NO_LEAF_SLOT","a.depth=0"),
+    ("edit transfer","if status==0: log[at]=0","if status!=0: log[at]=0"),
+    ("edit direction","(t.ending and t.end.commit!=commit): return LA_SESSION_TREE_BAD\n\tlet at=a.entry*16\n\tlet tag=log[at]","false: return LA_SESSION_TREE_BAD\n\tlet at=a.entry*16\n\tlet tag=log[at]"),
+    ("edit detached walk","if not complete or la_ancestor_undo_pending(walk)","if la_ancestor_undo_pending(walk)"),
+    ("edit commit","if action==LA_TXN_DISCARD:\n\t\tlog[at]=0","if action==LA_TXN_DISCARD:\n\t\tlog[at]=1"),
+    ("edit second step","complete: log[at]==0","complete: false"),
     ("tree session","job.session!=a.session or job.generation!=a.generation: return false","job.generation!=a.generation: return false"),
     ("tree generation","job.session!=a.session or job.generation!=a.generation: return false","job.session!=a.session: return false"),
     ("tree handle","job.serial!=a.job or job.tree!=a.tree","job.serial!=a.job"),
@@ -64,8 +88,8 @@ SEEDS=[
     ("tree leaf twice","for i in 0..<3: result[i]=0\n\telse:","for i in 0..<3: result[i]=result[i]\n\telse:"),
     ("tree discard","let _=la_txn_discard(edit h:, log:, at:)","let _=true"),
     ("tree walk","if more: cursor.records=0","if more: cursor.records=1"),
-    ("batch header","as_u32(fifo[0])>=fifo.len: return false\n\tvar needed: u32=0\n\tlet n=as_u32(ops[2])","as_u32(fifo[0])>=fifo.len: return true\n\tvar needed: u32=0\n\tlet n=as_u32(ops[2])"),
-    ("absent fragment","if p==0: return false\n\t\t\tlet count=la_session_count","if false: return false\n\t\t\tlet count=la_session_count"),
+    ("batch header","as_u32(fifo[0])>=fifo.len: return false\n\tif ops.len<3 or ops[2]>","as_u32(fifo[0])>=fifo.len: return true\n\tif ops.len<3 or ops[2]>"),
+    ("absent fragment","if p==0: return false\n\t\t\tlet holds=la_session_count","if false: return false\n\t\t\tlet holds=la_session_count"),
     ("root installation","q.root or q.action!=LA_TXN_INSTALL or q.answered!=q.questions: return false\n\tvar draft: FixedArray[u64, 74]","(q.root and q.action!=LA_TXN_INSTALL) or q.answered!=q.questions: return false\n\tvar draft: FixedArray[u64, 74]"),
     ("unfinished installation","q.root or q.action!=LA_TXN_INSTALL or q.answered!=q.questions: return false\n\tvar draft: FixedArray[u64, 74]","q.root or (q.action!=LA_TXN_INSTALL and q.answered!=q.questions): return false\n\tvar draft: FixedArray[u64, 74]"),
     ("overlay key extent","return keys[2]<=as_u64(keys.len)","return keys[2]<as_u64(keys.len)"),
@@ -109,7 +133,12 @@ SEEDS=[
     ("restore used cursor","used=count\n\tt.undo=next.undo","used=used\n\tt.undo=next.undo"),
     ("snapshot index","used=count\n\treturn 1","used=0\n\treturn 1"),
     ("save capacity","used==saved.len/LA_OBS_WORDS or slots.len<4","used<=saved.len/LA_OBS_WORDS or slots.len<4"),
-    ("repeated release","if action==4: count=count-1","if action==4: count=count"),
+    ("repeated release","if count==1: queued=1\n\t\t\t\telse: count=count-1","if count==1: queued=1\n\t\t\t\telse: count=count"),
+    ("queued fragment","if count==1: queued=1","if count==1: queued=0"),
+    ("retain after queue","if count==1: queued=1","if count==1: count=count-1"),
+    ("wide batch","ops[2]>as_u64(ops.len-3)","as_u32(ops[2])>ops.len-3"),
+    ("cold replay header","if ops[0]==2:\n\t\tif not la_txn_save_header","if false:\n\t\tif not la_txn_save_header"),
+    ("cold old header","epoch: row[2], run: row[3]","epoch: draft[2], run: draft[3]"),
     ("last release","if count==1: needed=needed+1","if count==1: needed=needed"),
     ("restore snapshot","present=live\n\tlog[at+4]=0","present=false\n\tlog[at+4]=0"),
     ("consume saved row","saved[start+i]=0","saved[start+i]=1"),

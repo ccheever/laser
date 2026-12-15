@@ -1,26 +1,21 @@
-// Reply rows are id, generation, kind, payload and classified grade.
+// Reply rows are id, generation, kind, payload and drawn surface.
 // Kinds are commit, unknown, skipped, shown, surface skip, fault,
 // refusal, device loss and readback. Fault indices are one-based.
 // Only a pending picture can consume a receipt. Its last two words
 // hold the preferred answer for the batch, leaving early answers intact.
-fn gm_grade(s, runs, b: Slice[u64], p: u32) -> u64:
+fn gm_grade(b: Slice[u64], p: u32) -> u64:
 	facets no_gc, fuel
 	let k=b[p+2]
 	if k>=2 and k<=4: return k-1
-	if k==5:
-		let surface=gm_drawn(runs:, n: as_u32(s[GM_RUNS]), id: b[p], current: s[GM_SURFACE_F])
-		if b[p+3]==surface: return 2
+	if k==5 and b[p+3]==b[p+4]: return 2
 	return 0
 
-fn gm_classify(edit s: Slice[u64], runs: Slice[u64], edit b: Slice[u64]) -> u32:
+fn gm_classify(edit s: Slice[u64], edit b: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	for i in 0..<as_u32(s[GM_PICS]):
-		s[GM_FIRST+i*GM_WIDTH+14]=0
 	for i in 0..<(b.len/5):
 		let p=i*5
 		if b[p+1]!=s[GM_GEN_F]: continue
-		let grade=gm_grade(s:, runs:, b:, p:)
-		b[p+4]=grade
+		let grade=gm_grade(b:, p:)
 		if grade==0: continue
 		let j=gm_find(s:, id: b[p])
 		if j!=0 and grade>s[j+14]:
@@ -49,7 +44,20 @@ fn gm_remove(edit s: Slice[u64], j: u32, lost: bool, resume: u64) -> u32:
 	s[GM_PC_F]=resume
 	return 0
 
-fn gm_replies(edit s: Slice[u64], runs: Slice[u64], edit b: Slice[u64], pc: u64) -> u32:
+// A poll stays one logical batch. Classification, failure handling and
+// delivery each scan the entire batch before the next phase begins.
+fn gm_page(edit s: Slice[u64], base, resume: u64) -> u32:
+	facets no_gc
+	s[GM_BASE_F]=base
+	s[GM_POS_F]=0
+	s[GM_PC_F]=resume
+	let left=s[GM_TOTAL_F]-base
+	s[GM_PAGE_LEN_F]=left
+	if left==0: return 0
+	if left>64: s[GM_PAGE_LEN_F]=64
+	return GM_PAGE_OP
+
+fn gm_replies(edit s: Slice[u64], edit b: Slice[u64], pc: u64) -> u32:
 	facets no_gc, fuel
 	if pc==250:
 		if s[GM_GEN_F]==4294967295: return gm_fail(edit s:, code: 7)
@@ -114,18 +122,17 @@ fn gm_replies(edit s: Slice[u64], runs: Slice[u64], edit b: Slice[u64], pc: u64)
 
 	if pc==300:
 		s[GM_LOSS_F]=0
-		s[GM_POS_F]=0
-		s[GM_SCAN_F]=0
 		if s[GM_PICS]==0 and s[GM_RETIRED_F]==0:
-			s[GM_PC_F]=310
-			return 0
-		let indexed=gm_classify(edit s:, runs:, edit b:)
-		s[GM_SCAN_F]=1
-		s[GM_PC_F]=310
-		if s[GM_RETIRED_F]==0:
-			s[GM_INDEXED_F]+=1
-			s[GM_PC_F]=301
-		return 0
+			return gm_page(edit s:, base: 0, resume: 310)
+		let reset=gm_reset_grades(edit s:)
+		return gm_page(edit s:, base: 0, resume: 304)
+	if pc==304:
+		let indexed=gm_classify(edit s:, edit b:)
+		let next=s[GM_BASE_F]+s[GM_PAGE_LEN_F]
+		if next<s[GM_TOTAL_F]: return gm_page(edit s:, base: next, resume: 304)
+		if s[GM_RETIRED_F]!=0: return gm_page(edit s:, base: 0, resume: 310)
+		s[GM_INDEXED_F]+=1
+		return gm_page(edit s:, base: 0, resume: 301)
 	// Failures precede delivery. An earlier command's fault says
 	// nothing about the mounted present. A fault at it starts expiry.
 	if pc==301:
@@ -148,9 +155,9 @@ fn gm_replies(edit s: Slice[u64], runs: Slice[u64], edit b: Slice[u64], pc: u64)
 					s[GM_ROW_F]=as_u64(j)
 					return gm_request(edit s:, op: GM_EXPIRES_OP, resume: 302)
 			return gm_remove(edit s:, j:, lost: false, resume: 303)
-		s[GM_POS_F]=0
-		s[GM_PC_F]=310
-		return 0
+		let next=s[GM_BASE_F]+s[GM_PAGE_LEN_F]
+		if next<s[GM_TOTAL_F]: return gm_page(edit s:, base: next, resume: 301)
+		return gm_page(edit s:, base: 0, resume: 310)
 	if pc==302:
 		let j=as_u32(s[GM_ROW_F])
 		s[j+8]=1
@@ -168,8 +175,7 @@ fn gm_replies(edit s: Slice[u64], runs: Slice[u64], edit b: Slice[u64], pc: u64)
 			s[GM_POS_F]+=5
 			if b[p+1]!=s[GM_GEN_F]: continue
 			let k=b[p+2]
-			var receipt=b[p+4]
-			if s[GM_SCAN_F]==0: receipt=gm_grade(s:, runs:, b:, p:)
+			let receipt=gm_grade(b:, p:)
 			let j=gm_find(s:, id: b[p])
 			if receipt!=0:
 				if j==0 or s[j+14]==0: continue
@@ -197,6 +203,8 @@ fn gm_replies(edit s: Slice[u64], runs: Slice[u64], edit b: Slice[u64], pc: u64)
 					return gm_present(edit s:, j:, grade:, at:, resume: 312)
 				return gm_request(edit s:, op: GM_REPLY_ERROR_OP, resume: 313)
 			return gm_request(edit s:, op: GM_REPLY_OP, resume: 310)
+		let next=s[GM_BASE_F]+s[GM_PAGE_LEN_F]
+		if next<s[GM_TOTAL_F]: return gm_page(edit s:, base: next, resume: 310)
 		return gm_return(edit s:)
 	if pc==312: return gm_request(edit s:, op: GM_REPLY_ERROR_OP, resume: 313)
 	if pc==313: return gm_request(edit s:, op: GM_REPLY_OP, resume: 310)
@@ -263,3 +271,9 @@ fn gm_replies(edit s: Slice[u64], runs: Slice[u64], edit b: Slice[u64], pc: u64)
 			if s[GM_SETTLING_F]==4: s[GM_RUNS]=0
 		return gm_return(edit s:)
 	return gm_fail(edit s:, code: 99)
+
+fn gm_reset_grades(edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<as_u32(s[GM_PICS]):
+		s[GM_FIRST+i*GM_WIDTH+14]=0
+	return 0

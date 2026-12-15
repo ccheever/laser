@@ -8,7 +8,7 @@ seeds = [
     ("channel blend test_review","+127","+128","review 20 "),
     ("intersection","a.x+%a.w","a.x+a.w","test_lx_intersection_words"),
     ("nearest test_review","not lx_endpoints(x:","false and not lx_endpoints(x:","review 11 "),
-    ("raster test_review","not lx_seen_fits(","false and not lx_seen_fits(","review 14 "),
+    ("raster test_review","not lx_seen_fits(","false and not lx_seen_fits(","review 25 "),
     ("bdf_scan","not lx_fits_edge(offset-as_i64(h))","false","test_lx_bad_fonts"),
     ("bdf_scan","if bits==65540","if bits==65541","test_lx_bad_fonts"),
     ("bdf_scan","if top==2147483647","if false","test_lx_bad_fonts"),

@@ -43,7 +43,8 @@ EDITS.update({
     "signed_zero": ("f64_from_bits(slot.candidate)!=f64_from_bits(slot.value)", "slot.candidate!=slot.value"),
     "validate_write": ("if not cp_session_finite(value):\n\t\t\t\tmsg[0]=as_u64(id)", "if false:\n\t\t\t\tmsg[0]=as_u64(id)"),
     "reserve": ("if msg[0]==0: return 7", "if msg[0]==0: return 6"),
-    "bound_limit": ("rounded>=1.0", "rounded>1.0"),
+    "bound_limit": ("if w==0 or h==0:", "if w<=1 or h<=1:"),
+    "bound_overflow": ("if w>2147483647 or h>2147483647:", "if w>2147483647:"),
     "bound_height": ("if w==0 or h==0:", "if w==0:"),
     "bound_noop": ("or next==msg[6]", "or next==0"),
     "bound_group": ("if group==0 or msg[1]==0:", "if msg[1]==0:"),
@@ -204,7 +205,7 @@ EDITS.update({
     "resource_number": ("f64_from_bits(msg[3])!=f64_from_bits(msg[4])", "msg[3]!=msg[4]"),
     "resource_text": ("or not text.eq_at(split,value)", "or false"),
     "resource_scalar": ("if base_validate(value)!=as_u64(split)", "if false"),
-    "resource_other": ("if msg[3]==0: msg[0]=1", "if msg[3]!=0: msg[0]=1"),
+    "resource_other": ("if equal==1: return 0", "if equal!=1: return 0"),
     "resource_bool": ("if msg[3]!=msg[4]: msg[0]=1", "if msg[3]==msg[4]: msg[0]=1"),
 })
 
@@ -498,7 +499,7 @@ EDITS.update({
 
 EDITS.update({
     "read_new_local": ("if local:\n\t\tif owned: return 1", "if not local:\n\t\tif owned: return 1"),
-    "read_new_owner": ("if owned: return 1", "if owned: return 2"),
+    "read_new_owner": ("if owned: return 1\n\t\treturn 19", "if owned: return 2\n\t\treturn 19"),
     "read_new_scope": ("return 19\n\tif not readable", "return 8\n\tif not readable"),
     "read_new_missing": ("if not readable: return 8", "if not readable: return 2"),
     "read_new_pending": ("if not changed and pending: return 3", "if pending: return 3"),
@@ -508,4 +509,101 @@ EDITS.update({
     "read_new_alias": ("if id>deriving and alias!=0", "if id>deriving"),
     "read_new_link": ("if linked and alias==2: flags+=2", "if alias==2: flags+=2"),
     "read_new_combined": ("if linked and alias==2: flags+=2", "if linked and alias==2: flags=2"),
+})
+
+EDITS.update({
+    'time_new_live': ('if not live: return false\n\tif tick', 'if live: return false\n\tif tick'),
+    'time_new_tick': ('if tick: return true', 'if tick: return false'),
+    'time_new_epoch': ('if f64_from_bits(old_epoch)!=f64_from_bits(new_epoch)', 'if old_epoch!=new_epoch'),
+    'time_new_offset': ('if f64_from_bits(old_offset)!=f64_from_bits(new_offset)', 'if old_offset!=new_offset'),
+    'time_new_locale': ('not old_locale.eq_at(0, new_locale)', 'false'),
+    'time_new_zone': ('not old_zone.eq_at(0, new_zone)', 'false'),
+    'time_new_len': ('old_locale.len!=new_locale.len or not old_locale', 'not old_locale'),
+    'time_new_width': ('old_zone.len!=new_zone.len or not old_zone', 'not old_zone'),
+})
+
+EDITS.update({
+    'setting_new_store': ('if not attached: return 0', 'if attached: return 0'),
+    'setting_new_short': ('if size>slots.len: return 0xffffffff', 'if size>=slots.len: return 0xffffffff'),
+    'setting_new_bounded': ('for i in 0..<size:\n\t\tlet row=slots[i]', 'for i in 0..<slots.len:\n\t\tlet row=slots[i]'),
+    'setting_new_mask': ('if (row>>32)==1:', 'if (row>>32)!=0:'),
+    'setting_new_owner': ('if (row>>32)==1:', 'if (row>>32)==3:'),
+    'setting_new_id': ('slots[count]=row&0xffffffff', 'slots[count]=row&0xffff'),
+    'setting_new_order': ('slots[count]=row&0xffffffff', 'slots[i]=row&0xffffffff'),
+})
+
+EDITS.update({
+    'viewport_new_unit': ('return as_u32(width)/64', 'return as_u32(width)/63'),
+    'viewport_new_font': ('dst[35]=h', 'dst[35]=w'),
+    'viewport_new_setup': ('if env.len==34:', 'if env.len==33:'),
+    'viewport_new_host': ('if points.len==2:', 'if points.len==3:'),
+    'viewport_new_inset': ('dst[2+i]=core_point_value(units: units[2+i])', 'dst[2+i]=core_point_value(units: units[i])'),
+    'viewport_new_category': ('dst[11]=cd_viewport_with_host_body(ios:, points: body)', 'dst[11]=cd_viewport_with_host_body(ios: false, points: body)'),
+    'viewport_new_preference': ('dst[7]=prefs', 'dst[7]=0'),
+    'viewport_new_size': ('sample[0]=next[0]', 'sample[0]=next[1]'),
+    'viewport_new_resize': ('if next.len!=34: return 8', 'if next.len!=34: return 0'),
+    'viewport_new_rollback': ('if cd_viewport_resize(edit current:, next:, host: body, edit old:): return 1', 'if cd_viewport_resize(edit current:, next:, host: body, edit old:): return 0'),
+})
+
+EDITS.update({
+    'mount_new_shape': ('if msg[7]>1 or msg[9]>3:', 'if msg[7]>2 or msg[9]>3:'),
+    'mount_new_page': ('if (select_mask&CP_LINKS_PAGINATED)!=0:', 'if (select_mask&CP_LINKS_PAGINATED)==0:'),
+    'mount_new_readers': ('ordinal: pages, part: 4)+msg[4]', 'ordinal: pages, part: 4)+msg[3]'),
+    'mount_new_capacity': ('msg[2]=first+derives+msg[5]*2', 'msg[2]=first+derives+msg[5]'),
+    'mount_new_join': ('and msg[6]>1: joins=1', 'and msg[6]>0: joins=1'),
+    'mount_new_schedule': ('and (select_mask&CP_LINKS_SCHEDULED)!=0:', 'and (select_mask&CP_LINKS_SCHEDULED)==0:'),
+    'mount_new_late': ('if late: return 4', 'if late: return 0'),
+    'mount_new_owned': ('if owned: return 1\n\tif late:', 'if owned and not late: return 1\n\tif late:'),
+    'mount_new_router': ('if as_u64(slot)==router: return 3', 'if as_u64(slot)!=router: return 3'),
+})
+
+EDITS.update({
+    'order_new_short': ('order.len>work.len-n: return bad', 'order.len>=work.len-n: return bad'),
+    'order_new_span': ('size>pool.len-start: return bad', 'size>=pool.len-start: return bad'),
+    'order_new_router': ('(id==router or id==hold)', '(id==hold)'),
+    'order_new_hold': ('(id==router or id==hold)', '(id==router)'),
+    'order_new_transitive': ('if wait: work[d]=1', 'if wait: work[d]=0'),
+    'order_new_failure': ('op==45 or op==53 or (op>=56', 'op==45 or op==50 or op==53 or (op>=56'),
+    'order_new_tail': ('op>=56 and op<=60):', 'op>=56 and op<60):'),
+    'order_new_binary': ('if resources[mid]<id: lo=mid+1', 'if resources[mid]<=id: lo=mid+1'),
+    'order_new_resource': ('wait=not cp_session_guard_resource', 'wait=cp_session_guard_resource'),
+    'order_new_copy': ('order[before+i]=work[n+i]', 'order[before+i]=work[n]'),
+})
+
+EDITS.update({
+    'numbers_limit': ('limit!=0 and total>limit', 'limit!=0 and total>=limit'),
+    'numbers_advance': ('cursor[0]=start+bits.len', 'cursor[0]=bits.len'),
+    'numbers_visit': ('cursor[2]=start+i+1', 'cursor[2]=i+1'),
+    'numbers_finite': ('(bits[i]&CE_ABS)>=CE_INF', '(bits[i]&CE_ABS)>CE_INF'),
+    'numbers_kind': ('if rows[elem*5]!=0: cursor[1]=1', 'if rows[elem*5]==0: cursor[1]=1'),
+    'numbers_capture': ('use_case==0 and name.len!=0', 'use_case==1 and name.len!=0'),
+    'numbers_sticky': ('if cursor[1]!=0: break', 'if cursor[1]==1: break'),
+})
+
+EDITS.update({
+    'compare_raw': ('ce_equal(a: value, b: fallback, bits: false)', 'ce_equal(a: value, b: fallback, bits: true)'),
+    'compare_shape': ('if equal==1: return 0', 'if equal!=0: return 0'),
+    'compare_bad': ('if equal==CE_BAD: return 8', 'if equal==CE_BAD: return 1'),
+    'compare_left': ('cp_session_retag(edit value:)!=0: return 8', 'cp_session_retag(edit value:)!=0: return 0'),
+    'compare_right': ('cp_session_retag(edit value: fallback)!=0: return 8', 'cp_session_retag(edit value: fallback)!=0: return 0'),
+})
+
+EDITS.update({
+    'parent_new_mask': ('if (selection&CP_LINKS_WINDOWS)==0:', 'if (selection&CP_LINKS_WINDOWS)!=0:'),
+    'parent_new_probe': ('if node==0xffffffff: return 2', 'if node==0xffffffff: return 0'),
+    'parent_new_shape': ('if node>255 or bindings.len%2!=0:', 'if node>255:'),
+    'parent_new_node': ('facts[n]=node', 'facts[n]=4'),
+    'parent_new_type': ('or literal[1]!=0: continue', 'or literal[1]==0: continue'),
+    'parent_new_bool': ('facts[41]=as_u32(literal[2])', 'facts[41]=0'),
+    'parent_new_size': ('size>pool.len-start: return 8', 'size>=pool.len-start: return 8'),
+})
+
+EDITS.update({
+    'marked_short': ('while at<roots.len and n<8:', 'while at<roots.len and n<7:'),
+    'marked_candidate': ('(as_u64(row.id)<<32)|row.candidate', '(as_u64(row.id)<<32)|row.pending'),
+    'marked_slot': ('(as_u64(row.id)<<32)|row.candidate', 'row.candidate'),
+    'marked_site': ('if not row.has_pending: continue', 'if row.has_pc: continue'),
+    'marked_strict': ('if strict: return 8', 'if not strict: return 8'),
+    'marked_skip': ('if as_u64(row.id)>=limit:', 'if as_u64(row.id)>limit:'),
+    'marked_end': ('if at==roots.len: msg[0]=0xffffffffffffffff', 'if at!=roots.len: msg[0]=0xffffffffffffffff'),
 })

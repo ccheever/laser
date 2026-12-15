@@ -1,0 +1,78 @@
+@export_abi
+pub fn forma_import_written(kind: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if forma_equal(a: kind,b: b"length") or forma_equal(a: kind,b: b"number"): return forma_add(edit dst:,pos: 0,s: kind)
+	if forma_equal(a: kind,b: b"type") or forma_equal(a: kind,b: b"family"): return forma_add(edit dst:,pos: 0,s: kind)
+	if forma_equal(a: kind,b: b"duration") or forma_equal(a: kind,b: b"easing"): return forma_add(edit dst:,pos: 0,s: kind)
+	if forma_equal(a: kind,b: b"text-shadow"): return forma_add(edit dst:,pos: 0,s: kind)
+	return forma_add(edit dst:,pos: 0,s: b"box-shadow")
+
+fn forma_xclose(s: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=1
+	for i in at..<s.len:
+		if s[i]==40: n+=1
+		else if s[i]==41:
+			n-=1
+			if n==0: return i
+	return s.len
+
+// Each step returns a finished fragment (0), refusal (1) or prefix
+// and a request to map a variable (2), with the continuation offset.
+@export_abi
+pub fn forma_import_bare(s,input: Slice[u8],at: u32,missing: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if missing: return forma_vfail(edit dst:,id: 1,a: b"`",b: input,c: b"` makes no token for it to name")
+	var i=at
+	if at==0:
+		if base_validate(s)!=as_u64(s.len): return FORMA_SHORT-1
+		i=forma_skip(s:,start: 0,stop: s.len)
+	let end=forma_trim(s:,start: i,end: s.len)
+	var p=forma_write(edit dst:,pos: 0,v: 0)
+	p=forma_write(edit dst:,pos: p,v: 0)
+	p=forma_add(edit dst:,pos: p,s: input)
+	var quote: u32=0
+	var escape=false
+	while i<end:
+		let step=forma_next(s:,at: i)
+		let c=as_u32(step)
+		let a=i
+		i=as_u32(step>>32)
+		if escape: escape=false
+		else if quote!=0:
+			if c==92: escape=true
+			else if c==quote: quote=0
+		else if c==34 or c==39: quote=c
+		else if forma_white(c):
+			p=forma_add(edit dst:,pos: p,s: b" ")
+			i=forma_skip(s:,start: i,stop: end)
+			continue
+		else if end-a>=4 and s.eq_at(a,b"var("):
+			let close=forma_xclose(s: s.take(end),at: a+4)
+			if close==end:
+				let begin=forma_skip(s:,start: 0,stop: end)
+				return forma_vfail(edit dst:,id: 1,a: b"`",b: s.tail(begin).take(end-begin),c: b"` has a `var(` it does not close")
+			let first=forma_skip(s:,start: a+4,stop: close)
+			let stop=forma_trim(s:,start: first,end: close)
+			let name=s.tail(first).take(stop-first)
+			if forma_xcontains(s: name,c: 44):
+				return forma_vfail(edit dst:,id: 1,a: b"`var(",b: name,c: b")` has a fallback, which a token never needs")
+			if p==FORMA_SHORT: return p
+			let tag=forma_write(edit dst:,pos: 0,v: 2)
+			let size=forma_write(edit dst:,pos: tag,v: p-8)
+			p=forma_write(edit dst:,pos: p,v: close+1)
+			return forma_string(edit dst:,pos: p,s: name)
+		p=forma_add(edit dst:,pos: p,s: s.tail(a).take(i-a))
+	return forma_diag_close(edit dst:,size: 4,pos: p)
+
+@export_abi
+pub fn forma_import_folded(step: u32,kind,text,reply: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if step==0:
+		var p=forma_add(edit dst:,pos: 0,s: b"forma probe\n\ntheme\n  probe: ")
+		p=forma_add(edit dst:,pos: p,s: kind)
+		p=forma_add(edit dst:,pos: p,s: b" = ")
+		p=forma_add(edit dst:,pos: p,s: text)
+		return forma_add(edit dst:,pos: p,s: b"\n")
+	if step==1: return forma_vfail(edit dst:,id: 0,a: reply,b: b"",c: b"")
+	if step==2: return forma_vfail(edit dst:,id: 1,a: b"`",b: text,c: b"` has no value")
+	if step==3: return forma_vfail(edit dst:,id: 1,a: reply,b: b"",c: b"")
+	return forma_vfail(edit dst:,id: 1,a: b"`",b: text,c: b"` does not fold")

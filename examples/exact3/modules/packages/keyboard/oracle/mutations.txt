@@ -1,8 +1,8 @@
 kind==1 => kind==0
 kind==2 => kind==0
 if s[0]!=0: return false => if s[0]!=0: return true
-s[2]=1 => s[2]=0
-s[3]=now+16 => s[3]=now+17
+input[1]=1 => input[1]=0
+a: s[1],b: 16 => a: s[1],b: 17
 s[9]=as_u64(height) => s[9]=0
 s[10]=s[10]+1 => s[10]=s[10]+2
 s[5]=as_u64(height) => s[5]=as_u64(duration)
@@ -13,3 +13,7 @@ if flag: return 3 => if flag: return 4
 ids[i]=ids[n] => ids[i]=id
 end>=ids.len => end>ids.len
 if slot!=0: return pos+1 => if slot==0: return pos+1
+if old==ids[0] => if old!=ids[0]
+resumed[0]=0 => resumed[0]=1
+metric[2]=312 => metric[2]=313
+if not kb_stream(edit s:,op: 21,now:,budget:): return false => if not kb_stream(edit s:,op: 21,now:,budget:): return true

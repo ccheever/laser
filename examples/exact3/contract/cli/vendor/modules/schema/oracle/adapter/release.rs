@@ -61,7 +61,7 @@ fn release_bytes(app:&Path,target:Target,artifact:&str,packages:&[&str])->Result
     }
 }
 pub(super) fn release_for(app:&Path,target:Target,artifact:&str,packages:&[&str])->Result<Release,String>{
-    Ok(serde_json::from_str(&release_bytes(app,target,artifact,packages)?).expect("K Release ABI"))
+    Ok(k::materialize(32,&release_bytes(app,target,artifact,packages)?))
 }
 fn inspect_bytes(app:&Path,plan:&exact_plan::Plan,target:Target,optional:bool)->Result<Option<String>,String>{
     let groups=(plan.modules.iter().map(|m|(plan.str(m.extension),plan.str(m.package))).collect::<Vec<_>>(),
@@ -81,5 +81,5 @@ pub fn release(app:&Path,plan:&exact_plan::Plan,target:Target)->Result<Option<Ve
     inspect_bytes(app,plan,target,true)?.map(|record|k::call(k::ms_release_json,record.as_bytes()).map(String::into_bytes)).transpose()
 }
 pub fn inspect(app:&Path,plan:&exact_plan::Plan,target:Target)->Result<Release,String>{
-    Ok(serde_json::from_str(&inspect_bytes(app,plan,target,false)?.unwrap()).expect("K Release ABI"))
+    Ok(k::materialize(32,&inspect_bytes(app,plan,target,false)?.unwrap()))
 }

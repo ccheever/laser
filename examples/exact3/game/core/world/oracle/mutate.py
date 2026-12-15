@@ -216,6 +216,12 @@ if sys.argv[1:] == ['difference']:
 if sys.argv[1:] == ['capabilities']:
     suite = 'capabilities_test'
     edits = {
+        'label': ('b"the capability `"', 'b"the resource `"'),
+        'reason': ('is not registered;', 'is unregistered;'),
+        'hint': ("game's registration", "game's setup"),
+        'empty_room': ('dst.len<70', 'dst.len<=70'),
+        'name_room': ('name.len>dst.len-70', 'name.len>=dst.len-70'),
+        'name': ('at: first, src: name)', 'at: first, src: name.take(0))'),
         'empty': ('if count!=0: action=1', 'if count==0: action=1'),
         'first': ('slot: 0, action:', 'slot: 1, action:'),
         'mode': ('search.write=true', 'search.write=false'),
