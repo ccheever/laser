@@ -115,3 +115,30 @@ its text-run helper and shared Unicode lookup. The check compares each of
 the eleven base files against the newest published snapshot and the
 committed digests. A staged lower tree without the snapshot uses the same
 digests. The K-only build needs no Rust checkout.
+
+## Verification record
+
+The Rust-free release library and the archived check use compiler
+`91ed8193` and base snapshot 006. The stock tree is `fa6a2bcc` with
+Rust 1.100.1. The latest K suite passed 268 tests on native release,
+ASan/UBSan, Pilot and Node Wasm. Lean certified 2,978 sites and retained
+1,655 runtime checks. All 24 mandatory faults produced failing replays.
+
+| Staged caller | Result | Distinct direct successes |
+|---|---|---:|
+| Original lowering tests | 205 passed, 3 ignored by default | 29 |
+| Original exact-core-eval tests | 25 passed | 8 |
+| Public driver | 27 stock and adapted observations matched | 44 |
+| Private probe | 32 stock and adapted observations matched | 28 |
+
+The union contains 68 direct adapter calls. All 68 injected early returns
+failed their observing executables. The three ignored operand-limit
+tests [passed separately](oracle/operand_limits.txt). See the
+[run record](evidence.json) for commands, identities, hashes and counts.
+These measurements are from macOS arm64. Linux was not exercised in
+this lane.
+
+Two rows are complete at rung 3. Seven are partial at rung 3 because
+the runtime comparisons do not resolve the size and ownership gaps.
+This includes the previously confirmed color-profile row. Its decisions
+are in K, but a single packed profile still has the slice limit.
