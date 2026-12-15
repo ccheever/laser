@@ -206,6 +206,7 @@ fn cs_verify_names(data: Slice[u8]) -> bool:
     var p=cs_p_init(r.count)
     let tokens=toks.as_slice()
     let bytes=text.as_slice()
+    if not cs_verify_name_policy(mode:, tokens: tokens.take(11*r.count), text: bytes, cursor:, expected: expected.take(size), edit dst: dst.as_mut_slice().take_mut(size)): return false
     let count=cs_check_name(edit p:, tokens: tokens.take(11*r.count), text: bytes, mode:, edit dst: dst.as_mut_slice().take_mut(size))
     if count!=size or p.pos!=cursor or not cs_matches(data: dst.as_slice(), pos: 0, word: expected.take(size)): return false
     if size>0:
@@ -260,6 +261,13 @@ fn cs_check_expect(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], mode: 
     n=cs_p_newline_message(tokens:, text:, id:, edit dst:)
   return CsResult(status: r.status, value: n)
 
+fn cs_probe_expect(mode: u32, tokens: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  if mode==1: return cs_p_consume(mode: 0, start: 0, tokens:, text:, word: b":", edit dst:)
+  if mode==2: return cs_p_consume(mode: 1, start: 0, tokens:, text:, word: b"from", edit dst:)
+  if mode==3: return cs_p_consume(mode: 2, start: 0, tokens:, text:, word: b"some", edit dst:)
+  if mode==4: return cs_p_consume(mode: 2, start: 0, tokens:, text:, word: b"none", edit dst:)
+  return cs_p_consume(mode: 3, start: 0, tokens:, text:, word: b"", edit dst:)
+
 fn cs_verify_expected(data: Slice[u8]) -> bool:
   facets no_gc, fuel
   var raw: FixedArray[u32, 80]=fixed_new()
@@ -290,6 +298,16 @@ fn cs_verify_expected(data: Slice[u8]) -> bool:
     let msg=cs_check_expect(edit p:, tokens:, text: bytes, mode:, edit dst: dst.as_mut_slice().take_mut(size))
     if not cs_check_error_id(id: msg.status, word: id.take(len)): return false
     if msg.value!=size or p.pos!=cursor or not cs_matches(data: dst.as_slice(), pos: 0, word: expected.take(size)): return false
+    if mode>=1 and mode<=5:
+      let words=tokens.take(r.count*11)
+      let observed=cs_probe_expect(mode:, tokens: words, text: bytes, edit dst: dst.as_mut_slice().take_mut(size))
+      if observed.status!=msg.status: return false
+      if size==0:
+        if observed.value!=cursor: return false
+      else:
+        if observed.value!=size or not cs_matches(data: dst.as_slice(), pos: 0, word: expected.take(size)): return false
+        let tiny=cs_probe_expect(mode:, tokens: words, text: bytes, edit dst: dst.as_mut_slice().take_mut(size-1))
+        if tiny.status!=CS_NONE: return false
     if size>0:
       var again=cs_p_init(r.count)
       let short=cs_check_expect(edit p: again, tokens:, text: bytes, mode:, edit dst: dst.as_mut_slice().take_mut(size-1))
@@ -812,6 +830,8 @@ fn cs_verify_branches(data: Slice[u8]) -> bool:
   var msg: FixedArray[u8, 350]=fixed_new()
   var events: FixedArray[u32, 80]=fixed_new()
   var arms: FixedArray[u32, 12]=fixed_new()
+  var state: FixedArray[u32, 3]=fixed_new()
+  var report: FixedArray[u8, 350]=fixed_new()
   var cells: FixedArray[u64, 4]=fixed_new()
   var pos: u32=0
   while pos<data.len:
@@ -845,7 +865,18 @@ fn cs_verify_branches(data: Slice[u8]) -> bool:
         let stored=cs_p_if_then(head:, condition: head+1, body: result.value, count:, edit arms: arms.as_mut_slice())
         if stored.status!=0: return false
         count=stored.value
+        let start=p.pos
+        let level=p.stmt_depth
         let suffix=cs_p_if_next(edit p:, tokens:, text:, first:)
+        let probe=cs_p_if_suffix(start:, depth: level, first:, tokens:, text:, edit state: state.as_mut_slice(), edit dst: report.as_mut_slice())
+        if probe.status!=suffix.status or state[0]!=p.pos or state[1]!=suffix.value or state[2]!=p.stmt_depth: return false
+        if suffix.status==20 or suffix.status==25 or suffix.status>=35:
+          let n=cs_p_if_message(p:, tokens:, text:, r: suffix, edit dst: msg.as_mut_slice())
+          if n!=probe.value or not cs_matches(data: report.as_slice(), pos: 0, word: msg.as_slice().take(n)): return false
+          state[0]=99
+          let refused=cs_p_if_suffix(start:, depth: level, first:, tokens:, text:, edit state: state.as_mut_slice(), edit dst: report.as_mut_slice().take_mut(n-1))
+          if refused.status!=CS_NONE or state[0]!=99: return false
+        else if probe.value!=0: return false
         if suffix.status!=CS_IF_ELIF:
           result=cs_branch_suffix(edit p:, tokens:, text:, head:, suffix:, edit events: events.as_mut_slice())
           break
@@ -888,10 +919,15 @@ fn cs_verify_branches(data: Slice[u8]) -> bool:
 
 // Subjects and enum patterns consume one token in this fixture.
 // The independent expression owner supplies the multi-arm predicate.
-fn cs_match_child(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: bool, edit slots: Slice[u32], edit payload: Slice[u64]) -> CsResult:
+fn cs_match_child(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: bool, edit slots: Slice[u32], edit payload: Slice[u64], edit side: Slice[u32], edit logs: u32) -> CsResult:
   facets no_gc, fuel
   let start=p.pos
-  let arm=cs_p_match_arm(edit p:, tokens:, text:, multi:, slots: slots.take(3))
+  var probe=p
+  var missing: u32=0
+  let short=cs_p_match_logged(edit p: probe, tokens:, text:, multi:, slots: slots.take(3), head: 0, edit side: side.take_mut(0), edit logs: missing)
+  let arm=cs_p_match_logged(edit p:, tokens:, text:, multi:, slots: slots.take(3), head: 0, edit side:, edit logs:)
+  if arm.status==CS_M_SOME or arm.status==CS_M_CLOSE:
+    if short.status!=CS_STACK_FULL or probe.pos!=start or missing!=0: return CsResult(status: CS_NONE, value: 0)
   let pattern=p.pos
   if arm.status==CS_M_PATTERN:
     let token=cs_p_next(edit p:, tokens:)
@@ -915,10 +951,11 @@ fn cs_match_child(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: 
     return CsResult(status: CS_NONE, value: 0)
   return CsResult(status: CS_OK, value: start)
 
-fn cs_match_block(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: bool, edit slots, edit items, edit bodies, edit events: Slice[u32]) -> CsResult:
+fn cs_match_block(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: bool, edit slots, edit items, edit bodies, edit events, edit side: Slice[u32], edit logs: u32) -> CsResult:
   facets no_gc, fuel
   var frame: FixedArray[u32, 5]=fixed_new()
   var payload: FixedArray[u64, 3]=fixed_new()
+  var scratch: FixedArray[u32, 4]=fixed_new()
   let keyword=cs_p_next(edit p:, tokens:)
   let subject=cs_p_next(edit p:, tokens:)
   let status=cs_p_block_open(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
@@ -927,8 +964,13 @@ fn cs_match_block(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: 
     let op=cs_p_block_next(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
     if op==CS_P_DONE: break
     var saved=p
-    if op==CS_P_DISCARD: saved=cs_p_discard_begin(edit p:)
-    let item=cs_match_child(edit p:, tokens:, text:, multi:, edit slots:, edit payload: payload.as_mut_slice())
+    var item=CsResult(status: CS_NONE, value: 0)
+    if op==CS_P_DISCARD:
+      saved=cs_p_discard_begin(edit p:)
+      var skipped: u32=0
+      item=cs_match_child(edit p:, tokens:, text:, multi:, edit slots:, edit payload: payload.as_mut_slice(), edit side: scratch.as_mut_slice(), edit logs: skipped)
+    else:
+      item=cs_match_child(edit p:, tokens:, text:, multi:, edit slots:, edit payload: payload.as_mut_slice(), edit side:, edit logs:)
     let index=frame[1]
     let resumed=cs_p_block_resume(edit p:, tokens:, saved:, item:, edit frame: frame.as_mut_slice(), edit events:, edit items:)
     if item.status!=0: return item
@@ -958,6 +1000,7 @@ fn cs_verify_matches(data: Slice[u8]) -> bool:
   var slots: FixedArray[u32, 3]=fixed_new()
   var items: FixedArray[u32, 4]=fixed_new()
   var bodies: FixedArray[u32, 4]=fixed_new()
+  var side: FixedArray[u32, 4]=fixed_new()
   var pos: u32=0
   while pos<data.len:
     let size=data.read_u32_le(pos)
@@ -967,9 +1010,11 @@ fn cs_verify_matches(data: Slice[u8]) -> bool:
     let multi=data.read_u32_le(pos+4)!=0
     let end=data.read_u32_le(pos+8)
     let disabled=data.read_u32_le(pos+12)
-    let length=data.read_u32_le(pos+16)
-    let word=data.tail(pos+20).take(length)
-    pos+=20+length
+    let named=data.read_u32_le(pos+16)
+    let length=data.read_u32_le(pos+20)
+    let word=data.tail(pos+24).take(length)
+    pos+=24+length
+    var logs: u32=0
     let r=cs_lex(src:, line: 1, col: 1, source_id: 97, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: bytes.as_mut_slice(), edit stack: stack.as_mut_slice())
     if r.status!=0 or r.errors!=0: return false
     let text=bytes.as_slice().take(r.bytes)
@@ -983,9 +1028,14 @@ fn cs_verify_matches(data: Slice[u8]) -> bool:
     let request=cs_p_stmt_head(edit p:, tokens:, text:, collection: false)
     var result=request
     if request.status==CS_ST_MATCH:
-      let child=cs_match_block(edit p:, tokens:, text:, multi:, edit slots: slots.as_mut_slice(), edit items: items.as_mut_slice(), edit bodies: bodies.as_mut_slice(), edit events: events.as_mut_slice())
+      let child=cs_match_block(edit p:, tokens:, text:, multi:, edit slots: slots.as_mut_slice(), edit items: items.as_mut_slice(), edit bodies: bodies.as_mut_slice(), edit events: events.as_mut_slice(), edit side: side.as_mut_slice(), edit logs:)
       result=cs_p_stmt_end(edit p:, tokens:, text:, request:, child:)
     if p.stmt_depth!=depth or p.pos!=end: return false
+    if p.names!=logs: return false
+    if named==CS_NONE:
+      if logs!=0: return false
+    else:
+      if logs!=1 or side[0]!=2 or side[1]!=0 or side[2]!=named or side[3]!=0: return false
     var skipped: u32=0
     let recorded=p.cst
     for i in 0..<recorded:
@@ -1019,3 +1069,69 @@ fn cs_verify_matches(data: Slice[u8]) -> bool:
       if not cs_check_span(data:, pos:, at: token.span): return false
       pos+=16
   return pos==data.len
+
+fn cs_verify_intervals(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var ids: FixedArray[u32, 80]=fixed_new()
+  var event: FixedArray[u32, 4]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let n=data.read_u32_le(pos)
+    pos+=4
+    for i in 0..<n:
+      ids[i]=data.read_u32_le(pos)
+      pos+=4
+    let raw=ids.as_slice().take(n)
+    let count=data.read_u32_le(pos)
+    pos+=4
+    for i in 0..<count:
+      let start=data.read_u32_le(pos)
+      let end=data.read_u32_le(pos+4)
+      let mark=data.read_u32_le(pos+8)
+      let seq=data.read_u32_le(pos+12)
+      let left=data.read_u32_le(pos+16)
+      let right=data.read_u32_le(pos+20)
+      let kind=data.read_u32_le(pos+24)
+      pos+=28
+      if cs_p_interval_mark(ids: raw, start:)!=mark: return false
+      event[0]=91
+      let short=cs_p_interval_end(ids: raw, stop: end, mark:, kind: 3, seq:, edit events: event.as_mut_slice().take_mut(3))
+      if event[0]!=91 or short.value!=0: return false
+      let got=cs_p_interval_end(ids: raw, stop: end, mark:, kind: 3, seq:, edit events: event.as_mut_slice())
+      if got.status!=0: return false
+      if left==CS_NONE:
+        if got.value!=0 or event[0]!=91 or short.status!=0: return false
+      else:
+        if short.status!=CS_STACK_FULL or got.value!=1: return false
+        if event[0]!=left or event[1]!=right or event[2]!=kind or event[3]!=seq: return false
+  return pos==data.len
+
+fn cs_verify_name_policy(mode: u32, tokens: Slice[u32], text: Slice[u8], cursor: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
+  if mode<2 or mode>9: return true
+  if mode==2: return cs_verify_policy_input(mode:, tokens:, text:, cursor:, expected:, w: b"state", form: b":", edit dst:)
+  if mode==4: return cs_verify_policy_input(mode:, tokens:, text:, cursor:, expected:, w: b"state", form: b"as none", edit dst:)
+  if mode==3 or mode==7 or mode==9: return cs_verify_policy_input(mode:, tokens:, text:, cursor:, expected:, w: b"derive", form: b"as", edit dst:)
+  return cs_verify_policy_input(mode:, tokens:, text:, cursor:, expected:, w: b"state", form: b"as", edit dst:)
+
+fn cs_verify_policy_input(mode: u32, tokens: Slice[u32], text: Slice[u8], cursor: u32, expected, w, form: Slice[u8], edit dst: Slice[u8]) -> bool:
+  var request: u32=2
+  var start: u32=0
+  if mode==6 or mode==7: request=3
+  if mode==8 or mode==9:
+    request=mode-8
+    var p=cs_p_init(tokens.len/11)
+    let t=cs_p_next(edit p:, tokens:)
+    if mode==8:
+      let skip=cs_p_skip_newlines(edit p:, tokens:)
+    start=p.pos
+  let r=cs_p_name_policy(mode: request, start:, tokens:, text:, w:, name: b"count", form:, edit dst:)
+  if expected.len==0 or (mode==6 and cursor==1): return r.status==CS_OK and r.value==cursor
+  if start!=cursor or r.value!=expected.len or not cs_matches(data: dst, pos: 0, word: expected): return false
+  var code=CS_P_NEWLINE
+  if mode==2: code=CS_P_EXPECTED
+  if mode==7: code=CS_P_PERSIST
+  if mode==8: code=1
+  if mode==9: code=2
+  if code!=r.status: return false
+  let short=cs_p_name_policy(mode: request, start:, tokens:, text:, w:, name: b"count", form:, edit dst: dst.take_mut(expected.len-1))
+  return short.status==CS_NONE

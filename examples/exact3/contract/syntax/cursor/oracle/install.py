@@ -17,13 +17,6 @@ def replace(path, start, stop, replacement):
     b = text.index(stop, a)
     file.write_text(text[:a] + replacement + text[b:])
 
-replace("parser/names.rs", "/// The words no binder may be.", "/// The refusal of a reserved", """
-/// Whether this word is reserved at a binding site.
-pub fn is_reserved(w: &str) -> bool {
-    syntax_ffi::cs_is_reserved(w.as_bytes()).unwrap()
-}
-
-""")
 replace("parser.rs", "                    errors.sort_by_key(", "                    let kept =",
         "                    let errors = ordered_errors(None, errors);\n")
 with (src / "parser.rs").open("a") as file:
@@ -95,4 +88,25 @@ replace("parser.rs", "    fn node(&mut self, out: &mut Vec<Node>)",
         "    /// Whether the line begins", (adapter / "nodes.rs").read_text())
 replace("parser.rs", "    pub(super) fn stmt(&mut self, action: Span)",
         "    // ---- view ", (adapter / "statements.rs").read_text() + "\n")
-replace("parser/names.rs", "/// A view's `else` or `case`", "impl Parser<'_> {", "")
+replace("parser/blocks.rs", "pub(crate) struct CstSink {",
+        "    /// Deterministic sequential binder", (adapter / "intervals.rs").read_text() + "\n")
+replace("parser.rs", "    p.cst = Some(blocks::CstSink::default());",
+        "    let _ = p.file_all();", "    p.cst = Some(blocks::CstSink::with_tokens(&p.tokens));\n")
+
+replace("parser/blocks.rs", "    /// Deterministic sequential binder", "    /// Execute ",
+        (adapter / "lines.rs").read_text() + "\n")
+replace("parser/blocks.rs", "    /// Consume an optional line terminator:", "    /// Parse action `if`", "")
+replace("parser.rs", "    fn newline(&mut self)", "    /// Consume `Indent`",
+        "    fn newline(&mut self) -> R<()> { self.consume_line(2).map(|_| ()) }\n\n")
+replace("parser.rs", "    fn block_more(&mut self)", "    fn required_block<T>",
+        "    fn block_more(&mut self) -> bool { self.consume_line(1).unwrap() }\n\n")
+replace("parser/blocks.rs", "    /// Parse action `if`",
+        "    /// Parse action `match`", (adapter / "branches.rs").read_text() + "\n")
+replace("parser.rs", "    opt_seq: u32,", "    /// Optional parser-driven lossless",
+        "    opt_seq: u32,\n    loan: std::cell::OnceCell<(Vec<u32>, Vec<u8>)>,\n")
+replace("parser/migration.rs", "            opt_seq: 0,", "            cst: None,",
+        "            opt_seq: 0,\n            loan: Default::default(),\n")
+
+replace("parser.rs", "    fn expect_punct(&mut self,", "    fn newline(&mut self)",
+        (adapter / "consume.rs").read_text() + "\n")
+shutil.copyfile(adapter / "names.rs", src / "parser/names.rs")

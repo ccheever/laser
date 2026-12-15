@@ -247,3 +247,241 @@ assert.equal(offsetStmt,statements.length)
 assert.equal(heads,closes+headsRefused)
 assert(cancelled>0)
 console.log(heads,"Wasm statement requests,",closes,"closes,",cancelled,"cancelled")
+
+const intervals=fs.readFileSync("intervals.bin")
+let location=0, probes=0, emitted=0
+function intervalWord() {
+  const value=intervals.readUInt32LE(location)
+  location+=4
+  return value
+}
+while (location<intervals.length) {
+  const size=intervalWord()
+  assert(size<=8192)
+  mem.set(intervals.subarray(location,location+size*4),raw)
+  location+=size*4
+  const ids=pair(0,raw,size)
+  const count=intervalWord()
+  for (let j=0;j<count;j++) {
+    const start=intervalWord(), end=intervalWord(), mark=intervalWord(), seq=intervalWord()
+    const left=intervalWord(), right=intervalWord(), kind=intervalWord()
+    assert.equal(api.laser_cs_p_interval_mark(ids,start,out),0)
+    assert.equal(words[24],mark)
+    const row=new Uint32Array(api.memory.buffer,events,4)
+    row.fill(91)
+    assert.equal(api.laser_cs_p_interval_end(ids,end,mark,3,seq,pair(1,events,4),out),0)
+    assert.equal(words[24],0)
+    if (left===0xffffffff) {
+      assert.equal(words[25],0)
+      assert.deepEqual([...row],[91,91,91,91])
+    } else {
+      assert.equal(words[25],1)
+      assert.deepEqual([...row],[left,right,kind,seq])
+      emitted++
+    }
+    probes++
+  }
+}
+console.log(probes,"Wasm interval probes,",emitted,"emitted")
+
+// Exercise the suffix interface on lexer rows, including a nonzero
+// start and an unrelated newline that belongs to the enclosing block.
+const suffixes=[
+  ["elif x",1,true,31,3,2,2],
+  ["elif x",64,false,20,2,2,64,"statements nest more than 64 levels deep"],
+  ["else:\n  x=1",3,false,32,5,2,3],
+  ["else\n  x=1",3,true,32,4,2,3],
+  ["/- else if x",1,true,33,4,2,1],
+  ["/- else:",1,true,34,4,2,1],
+  ["/- else:",2,false,0,1,1,2],
+  ["end",2,false,0,1,1,2],
+  ["else if x",1,true,35,3,3,1,"\x60else if\x60 was retired in Contract Slate v1 (LLP 1248): write \x60elif <cond>:\x60"],
+  ["else when",1,true,36,3,3,1,"write \x60elif\x60"],
+  ["else when",2,false,25,3,3,2,"expected end of line, found \x60when\x60"],
+  ["else {",2,false,37,3,3,2,"braced \x60{ ... }\x60 blocks were retired in Contract Slate v1 (LLP 1248): write \x60else:\x60 with an indented block"]
+]
+for(const [line,depth,first,status,next,at,level,message=""] of suffixes) {
+  const src=Buffer.from("x\n"+line)
+  mem.set(src,source)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,93,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,events,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  const rows=pair(0,leaves,words[27]*11), text=pair(1,order,words[29])
+  const state=pair(2,events,3)
+  if (message.length) {
+    mem.writeUInt32LE(99,events)
+    assert.equal(api.laser_cs_p_if_suffix(1,depth,+first,rows,text,state,pair(3,addr,message.length-1),out),0)
+    assert.equal(words[24],0xffffffff)
+    assert.equal(mem.readUInt32LE(events),99)
+  }
+  assert.equal(api.laser_cs_p_if_suffix(1,depth,+first,rows,text,state,pair(3,addr,4096),out),0)
+  assert.deepEqual([words[24],mem.readUInt32LE(events),mem.readUInt32LE(events+4),mem.readUInt32LE(events+8)],
+                   [status,next,at,level],line)
+  assert.equal(mem.subarray(addr,addr+words[25]).toString(),message)
+}
+console.log(suffixes.length,"Wasm conditional suffixes matched")
+
+// Two adjacent newlines, a dedent, a semicolon, a newline and EOF.
+// Test the ABI without scanner coalescing of blank lines.
+const lineTags=[6,6,8,5,6,9]
+for(const [i,tag] of lineTags.entries()) {
+  mem.fill(0,leaves+i*44,leaves+(i+1)*44)
+  mem.writeUInt32LE(tag,leaves+i*44)
+}
+mem.writeUInt32LE(1,leaves+3*44+28)
+mem[order]=59
+const lineRows=pair(0,leaves,66), lineText=pair(1,order,1)
+const probesLine=[
+  [0,0,0,2],[0,2,0,2],[0,4,0,5],[1,0,0,3],[1,3,1,3],[1,4,0,5],
+  [2,0,0,1],[2,5,0,5],[3,3,0,4],[3,4,0,5],[3,5,0,5],
+  [4,0,0xffffffff,0],[0,6,0xffffffff,0]
+]
+for(const [mode,start,code,at] of probesLine) {
+  assert.equal(api.laser_cs_p_line(mode,start,lineRows,lineText,pair(2,addr,192),out),0)
+  assert.deepEqual([words[24],words[25]],[code,at])
+}
+assert.equal(api.laser_cs_p_line(2,3,lineRows,lineText,pair(2,addr,192),out),0)
+assert.equal(words[24],11)
+assert.equal(mem.subarray(addr,addr+words[25]).toString(),"expected end of line, found \x60;\x60")
+const binderIds=[0,1,9,10,99,100,10000,2147483648,4294967294]
+for(const seq of binderIds) {
+  const name="__opt_"+seq
+  mem.writeUInt32LE(seq,events)
+  assert.equal(api.laser_cs_p_option_binder(pair(0,events,1),pair(1,addr,name.length-1),out),0)
+  assert.equal(words[24],0xffffffff)
+  assert.equal(mem.readUInt32LE(events),seq)
+  assert.equal(api.laser_cs_p_option_binder(pair(0,events,1),pair(1,addr,name.length),out),0)
+  assert.equal(words[24],name.length)
+  assert.equal(mem.readUInt32LE(events),seq+1)
+  assert.equal(mem.subarray(addr,addr+words[24]).toString(),name)
+}
+console.log(probesLine.length+1,"Wasm line operations,",binderIds.length,"binder sequences matched")
+
+const expectations=fs.readFileSync("expected.bin")
+let atExpect=0, compared=0, shortExpect=0
+function nextExpectation() {
+  const x=expectations.readUInt32LE(atExpect)
+  atExpect+=4
+  return x
+}
+function expectedBytes() {
+  const count=nextExpectation()
+  atExpect+=count
+  return expectations.subarray(atExpect-count,atExpect)
+}
+while(atExpect<expectations.length) {
+  const src=expectedBytes(), mode=nextExpectation(), end=nextExpectation()
+  const id=expectedBytes().toString(), expected=expectedBytes()
+  if(mode<1 || mode>5) continue
+  const keyword=Buffer.from(["",":","from","some","none",""][mode])
+  mem.set(src,source)
+  mem.set(keyword,events)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,0,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  const rows=pair(0,leaves,11*words[27]), bytes=pair(1,order,words[29])
+  const request=[0,0,1,2,2,3][mode]
+  if(expected.length) {
+    assert.equal(api.laser_cs_p_consume(request,0,rows,bytes,pair(2,events,keyword.length),pair(3,addr,expected.length-1),out),0)
+    assert.equal(words[24],0xffffffff)
+    shortExpect++
+  }
+  assert.equal(api.laser_cs_p_consume(request,0,rows,bytes,pair(2,events,keyword.length),pair(3,addr,expected.length),out),0)
+  if(id) {
+    assert.equal(end,0)
+    assert.equal(({8:"syntax-expected",9:"syntax-expected-name",10:"syntax-expected-name"})[words[24]],id)
+    assert.equal(words[25],expected.length)
+    assert(mem.subarray(addr,addr+words[25]).equals(expected))
+  } else assert.deepEqual([words[24],words[25]],[0,end])
+  compared++
+}
+assert.equal(atExpect,expectations.length)
+console.log(compared,"Wasm token expectations,",shortExpect,"short loans matched")
+
+const nameCases=fs.readFileSync("names.bin")
+let atName=0, matchedNames=0, shortNames=0
+function nameU32() {
+  const x=nameCases.readUInt32LE(atName)
+  atName+=4
+  return x
+}
+function nameBytes() {
+  const n=nameU32()
+  atName+=n
+  return nameCases.subarray(atName-n,atName)
+}
+function argName(i,s) {
+  const p=events+32*i
+  mem.write(s,p)
+  return pair(i,p,s.length)
+}
+while(atName<nameCases.length) {
+  const src=nameBytes(), mode=nameU32(), end=nameU32(), expected=nameBytes().toString()
+  mem.set(src,source)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,0,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  const rows=pair(0,leaves,11*words[27]), bytes=pair(1,order,words[29])
+  const w=argName(2,[3,7,9].includes(mode)?"derive":"state")
+  const name=argName(3,"count"), form=argName(4,mode===2?":":mode===4?"as none":"as")
+  let actual="", posName=0
+  if(mode<2) {
+    const key=argName(2,mode?"interval":"timer")
+    const size=Buffer.byteLength(expected)
+    assert.equal(api.laser_cs_timer_hint(key,rows,bytes,pair(5,addr,size-1),out),0)
+    assert.equal(words[24],0xffffffff)
+    shortNames++
+    assert.equal(api.laser_cs_timer_hint(key,rows,bytes,pair(5,addr,size),out),0)
+    actual=mem.subarray(addr,addr+words[24]).toString()
+  } else {
+    const request=mode<6?2:mode<8?3:mode===10?5:mode-8
+    if(mode===8) {
+      assert.equal(api.laser_cs_p_line(0,1,rows,bytes,pair(5,addr,512),out),0)
+      assert.equal(words[24],0)
+      posName=words[25]
+    } else if(mode===9) posName=1
+    const policy=n=>api.laser_cs_p_name_policy(request,posName,rows,bytes,w,name,form,pair(5,addr,n),out)
+    if(expected && mode!==6 && mode!==10) {
+      assert.equal(policy(Buffer.byteLength(expected)-1),0)
+      assert.equal(words[24],0xffffffff)
+      shortNames++
+    }
+    assert.equal(policy(512),0)
+    if(mode===10) {
+      assert.deepEqual([words[24],words[25]],[0,expected?2:0])
+      if(expected) {
+        const size=Buffer.byteLength(expected.split(" ")[0])
+        const state=pair(6,stack,2)
+        mem.writeBigUInt64LE(123n,stack)
+        assert.equal(api.laser_cs_p_read_key(0,0,rows,bytes,state,pair(5,addr,size-1),out),0)
+        assert.equal(words[24],6)
+        assert.equal(mem.readBigUInt64LE(stack),123n)
+        shortNames++
+        assert.equal(api.laser_cs_p_read_key(0,0,rows,bytes,state,pair(5,addr,size),out),0)
+        assert.equal(words[24],0)
+        posName=mem.readUInt32LE(stack)
+        actual=mem.subarray(addr,addr+words[25]).toString()+" "+mem.readUInt32LE(stack+4)
+      }
+    } else if(words[24]===0) {
+      posName=words[25]
+      if(mode===6 && posName===1) actual="persist"
+    } else {
+      assert.equal(words[24],[0,0,8,11,11,11,0,17,1,2][mode])
+      actual=mem.subarray(addr,addr+words[25]).toString()
+    }
+  }
+  assert.equal(posName,end)
+  assert.equal(actual,expected)
+  matchedNames++
+}
+assert.equal(atName,nameCases.length)
+assert.equal(api.laser_cs_p_named_row(18,9,3,7,pair(0,stack,4),out),0)
+assert.deepEqual([words[24],words[25]],[0,11])
+assert.deepEqual([...new BigUint64Array(mem.buffer,stack,4)],[9n,3n,7n,19n])
+console.log(matchedNames,"Wasm name cases,",shortNames,"short loans matched")
