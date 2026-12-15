@@ -303,7 +303,7 @@ fn scans() {
     for depth in [126, 127, 128] {
         let mut b = new();
         b.tool("x", "", [false; 3], "", exact_plan::ActionsId(0), [None; 3]);
-        let id = b.str(&format!("{{\"v\":{}{}}}", "[".repeat(depth), "]".repeat(depth)));
+        let id = b.str(&format!("{{\"doors\":[\"web\"],\"v\":{}{}}}", "[".repeat(depth), "]".repeat(depth)));
         let mut p = b.plan().clone();
         p.tools[0].face = id;
         scan(&p);
@@ -904,6 +904,24 @@ fn design_cases() {
     b.action("x", &[], &[], body);
     let p = b.plan();
     emit("structure", &p.encode(), 0, structure(p).as_bytes());
+    // Each optional header field (bits 0..=5), an optional table, which adds
+    // EXT_FEATURES (bit 6), the data pool, and all of them at once.
+    for case in 0..10 {
+        let mut b = PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, 1);
+        b.node(0, None, None, 0, &[], &[], None);
+        let mut p = b.finish().unwrap();
+        let all = case == 9;
+        if case == 0 || all { p.router = Some(exact_plan::SlotsId(0)); }
+        if case == 1 || all { p.locale = Some(exact_plan::SlotsId(1)); }
+        if case == 2 || all { p.format = Some(exact_plan::SlotsId(2)); }
+        if case == 3 || all { p.snapshot_entry = "entry".into(); }
+        if case == 4 || all { p.surface = "terminal".into(); }
+        if case == 5 || all { p.snapshot_refresh = Some(exact_plan::SourcesId(3)); }
+        if case == 6 || all { p.list_maxima.push(exact_plan::ListMaximaRow { maximum: 7 }); }
+        if case == 7 || all { p.data = vec![1, 2, 3].into(); }
+        if case == 8 || all { p.compiler_identity = 0x0102030405060708; }
+        emit("structure", &p.encode(), 0, structure(&p).as_bytes());
+    }
     for (kind, s) in [
         (5, "italic 400 12px/1.5 A Serif"),
         (5, "12rem"),
