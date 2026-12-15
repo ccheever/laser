@@ -104,21 +104,8 @@ pub fn svg_read(s,data: Slice[u8],rows: Slice[u32],edit dst: Slice[u32]) -> bool
 		if b<a or b>s.len or d<c or d>data.len: return false
 		let name=s.tail(a).take(b-a)
 		let raw=data.tail(c).take(d-c)
-		if as_u32(base_validate(raw))!=raw.len: return false
-		if svg_eq(s: name,t: b"viewBox") and (seen&4)==0:
-			seen=seen|4
-			if svg_view_box(s: raw,edit dst:): dst[0]=dst[0]|4
-		var bit: u32=0
-		if svg_eq(s: name,t: b"width"): bit=1
-		if svg_eq(s: name,t: b"height"): bit=2
-		if bit==0 or (seen&bit)!=0: continue
-		seen=seen|bit
-		let j=svg_trim(s: raw,i: 0)
-		let end=svg_end(s: raw,i: j)
-		let f=svg_pixels(s: raw.tail(j).take(end-j),initial: true)
-		if f>0.0:
-			dst[0]=dst[0]|bit
-			dst[bit]=f32_to_bits(f)
+		seen=svg_read_attr(name:,raw:,prior: seen,edit dst:)
+		if seen==SVG_NONE: return false
 	return svg_size(edit dst:)
 
 @export_abi
@@ -134,3 +121,27 @@ pub fn svg_natural(s: Slice[u8],edit data: Slice[u8],edit rows: Slice[u32],edit 
 	if not svg_eq(s: tag,t: b"svg") and not svg_eq(s: tag,t: b"svg:svg"): return 2
 	if not svg_read(s: text,data: data.take(meta[1]),rows: rows.tail(6).take(meta[0]-6),edit dst:): return 1
 	return 0
+
+// Standalone Natural::read can borrow each pair separately. The seen
+// bits survive even when an earlier occurrence failed to parse.
+@export_abi
+pub fn svg_read_attr(name,raw: Slice[u8],prior: u32,edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len<9: return SVG_NONE
+	if as_u32(base_validate(name))!=name.len or as_u32(base_validate(raw))!=raw.len: return SVG_NONE
+	var seen=prior
+	if svg_eq(s: name,t: b"viewBox") and (seen&4)==0:
+		seen=seen|4
+		if svg_view_box(s: raw,edit dst:): dst[0]=dst[0]|4
+	var bit: u32=0
+	if svg_eq(s: name,t: b"width"): bit=1
+	if svg_eq(s: name,t: b"height"): bit=2
+	if bit==0 or (seen&bit)!=0: return seen
+	seen=seen|bit
+	let j=svg_trim(s: raw,i: 0)
+	let end=svg_end(s: raw,i: j)
+	let f=svg_pixels(s: raw.tail(j).take(end-j),initial: true)
+	if f>0.0:
+		dst[0]=dst[0]|bit
+		dst[bit]=f32_to_bits(f)
+	return seen

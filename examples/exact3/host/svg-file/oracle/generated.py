@@ -78,7 +78,7 @@ def trace_calls(svg, run, stock=False):
             bindings.write_text(saved)
     seen = set(re.findall(r"K_RETURN call_(\w+) svg_([\w-]+)",log[0]))
     required = {name:{name} for name in names}
-    required.update(fmt={"display"},decode={"xml-2"},root_tag={"xml-1"},tokenize={"xml-0"},
+    required.update(read={"read_attr"},fmt={"display"},decode={"xml-2"},root_tag={"xml-1"},tokenize={"xml-0"},
                     parse={"parse","sheet","cascade","presentation","attribute","families"})
     missing = {name:sorted(symbols-{s for n,s in seen if n==name})
                for name,symbols in required.items()}

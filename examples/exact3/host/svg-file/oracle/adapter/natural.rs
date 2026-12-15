@@ -7,18 +7,12 @@ impl Natural {
         }
     }
     pub fn read(attrs: &[(String, String)]) -> Self {
-        let mut keys = String::new();
-        let mut values = String::new();
-        let mut rows = vec![];
-        for (k, v) in attrs {
-            let a = u32::try_from(keys.len()).expect("SVG name offset exceeds u32");
-            let c = u32::try_from(values.len()).expect("SVG value offset exceeds u32");
-            keys.push_str(k);
-            values.push_str(v);
-            rows.extend([4, 0, a, u32::try_from(keys.len()).expect("SVG name offset exceeds u32"), c, u32::try_from(values.len()).expect("SVG value offset exceeds u32")]);
-        }
         let mut dst = [0; 9];
-        assert!(ffi::svg_read(keys.as_bytes(), values.as_bytes(), &rows, &mut dst).unwrap());
+        let mut seen = 0;
+        for (k, v) in attrs {
+            seen = ffi::svg_read_attr(k.as_bytes(), v.as_bytes(), seen, &mut dst).unwrap();
+            assert_ne!(seen, u32::MAX);
+        }
         Self::unpack(dst)
     }
     pub fn size(&self) -> (f32, f32) {

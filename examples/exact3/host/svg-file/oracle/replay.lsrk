@@ -607,3 +607,20 @@ pub fn test_svg_css_buckets() -> bool:
 	buckets[0]=2
 	rules[0]=256
 	return svg_candidates(buf: b"x",rules: rules.as_slice(),buckets: buckets.as_slice(),links: links.as_slice(),tag: b"",id: b"x",classes: b"",lookup: lookup.as_slice(),edit keys: keys.as_mut_slice(),edit offsets: offsets.as_mut_slice(),edit progress:)==5
+
+@export_abi
+pub fn test_svg_size_pairs() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,9]=fixed_new()
+	if svg_read_attr(name: b"x",raw: b"",prior: 0,edit dst: dst.as_mut_slice().take_mut(8))!=SVG_NONE: return false
+	if svg_read_attr(name: b"\xff",raw: b"4",prior: 0,edit dst: dst.as_mut_slice())!=SVG_NONE: return false
+	if svg_read_attr(name: b"width",raw: b"\xff",prior: 0,edit dst: dst.as_mut_slice())!=SVG_NONE: return false
+	let a=svg_read_attr(name: b"width",raw: b"0",prior: 0,edit dst: dst.as_mut_slice())
+	if a!=1 or dst[0]!=0: return false
+	let b=svg_read_attr(name: b"height",raw: b"2",prior: a,edit dst: dst.as_mut_slice())
+	if b!=3 or dst[0]!=2 or dst[2]!=1073741824: return false
+	let c=svg_read_attr(name: b"viewBox",raw: b"0 0 10 20",prior: b,edit dst: dst.as_mut_slice())
+	if c!=7 or dst[0]!=6: return false
+	if svg_read_attr(name: b"width",raw: b"2",prior: c,edit dst: dst.as_mut_slice())!=7: return false
+	if svg_read_attr(name: b"viewBox",raw: b"0 0 30 40",prior: c,edit dst: dst.as_mut_slice())!=7: return false
+	return dst[0]==6 and dst[5]==1092616192 and dst[6]==1101004800
