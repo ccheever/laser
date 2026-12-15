@@ -39,6 +39,11 @@ yield are different outcomes.
 
 ## One writer per group
 
+[GROUPS.tsv](GROUPS.tsv) gives the full paths for the coordinator. Each
+row can start standalone differential work. The needs column orders the
+local groups for integration. Upstream prerequisites are in the table
+below. See [lead notes](LEAD-NOTES.md) for the core that has landed.
+
 Paths under layout/flex/src omit .rs. Outside src the path starts with tests
 or examples. This is integration order. Groups can start differential work
 independently against recorded inputs. API prerequisites follow layout/api/PLAN.md.
