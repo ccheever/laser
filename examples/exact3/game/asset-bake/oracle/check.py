@@ -35,6 +35,16 @@ def replay(line):
     if kind == 'adler':
         answer, data = args
         return f'return ab_adler32({literal(bytes.fromhex(data))})=={answer}'
+    if kind == 'wav':
+        rate, channels, data, answer = args
+        return f'return ab_wav_case(src: {literal(bytes.fromhex(data))}, rate: {rate}, channels: {channels}, expected: {literal(bytes.fromhex(answer))})'
+    if kind in ("solid", "block", "unblock", "image"):
+        tag = ["solid","block","unblock","image"].index(kind)+1
+        w, h, data, answer = args if tag==4 else [0,0,*args]
+        return f'return ab_astc_case(kind: {tag}, w: {w}, h: {h}, src: {literal(bytes.fromhex(data))}, expected: {literal(bytes.fromhex(answer))})'
+    if kind=="zlib":
+        size, ok, data, answer=args
+        return f'return ab_zlib_case(src: {literal(bytes.fromhex(data))}, n: {size}, success: {str(ok=="1").lower()}, expected: {literal(bytes.fromhex(answer))})'
     raise ValueError(kind)
 
 
@@ -53,7 +63,15 @@ def rust(name):
     run("cargo", "build", "--locked", "--offline", "-p", "exact-game-asset-bake", *flags, cwd=root)
     lib = target / profile
     shutil.copy(root / "tests/common/encode.rs", d)
+    shutil.copy("oracle/zlib.rs",d)
+    test = (root / "tests/astc_z1.rs").read_text()
+    (d / "astc.rs").write_text(Path("oracle/astc.rs").read_text()+test[test.index('pub fn canonical_z1_image'):test.index('#[test]')])
+    test = (root / 'tests/wav.rs').read_text()
+    test = test[test.index('fn formats()'):].replace('#[test]', '')
+    (d / 'wav.rs').write_text(Path('oracle/wav.rs').read_text()+test)
     shutil.copy(f"oracle/{name}.rs", d)
+    (d/"adapter").mkdir(exist_ok=True)
+    shutil.copy("oracle/adapter/wav.rs", d/"adapter")
     deps = []
     for folder in [lib / "deps", *lib.glob("build/*/*/out")]:
         deps += ["-L", "dependency=" + str(folder)]
@@ -66,9 +84,10 @@ def rust(name):
 src = '\n'.join(Path(p).read_text() for p in Path('modules').read_text().split())
 unit = d / "bake.lsrk"
 unit.write_text(src)
+helpers = "\n"+Path("oracle/replay.lsrk").read_text()
 if mode == "replay":
     rows = gzip.decompress(Path("oracle/vectors.gz").read_bytes()).decode().splitlines()
-    unit.write_text(src + '\n' + '\n'.join(emit(rows).values()))
+    unit.write_text(src + helpers + '\n' + '\n'.join(emit(rows).values()))
     print(run(laser, "test", unit))
     sys.exit()
 run(laser, "build", unit, "--release", "--lean", "--emit-abi", d / "abi",
@@ -90,12 +109,12 @@ report["1"] = dict(commands=commands[:], **lean)
 commands.clear()
 vectors = rust("vectors")
 fixture = Path("oracle/vectors.gz")
-if mode == "harvest":
+if mode in ("harvest","portable"):
     fixture.write_bytes(gzip.compress(vectors.encode(), mtime=0))
 assert gzip.decompress(fixture.read_bytes()) == vectors.encode(), "oracle drift"
 cases = emit(vectors.splitlines())
 suite = d / "suite.lsrk"
-suite.write_text(src + '\n' + '\n'.join(cases.values()))
+suite.write_text(src + helpers + '\n' + '\n'.join(cases.values()))
 log = run(laser, "test", suite)
 (d / "test.log").write_text(log)
 print(log[-350:])
@@ -104,14 +123,33 @@ assert a == b == len(cases) > 0
 run(laser, "build", suite, "--target=wasm32", "--lean", "--release", "-o", d / "suite.wasm")
 wasm = int(run("node", "oracle/wasm.mjs", d / "suite.wasm"))
 assert wasm == a
+def subset(unit):
+    # Keep complete function bodies. Prune unrelated entry points only for
+    # mutation probes to avoid compiling the entire library for each edit.
+    decl = re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\(.*(?:\n\t.*)*')
+    funcs = {m[1]: m[0] for m in decl.finditer(unit)}
+    todo = [key for key in funcs if key.startswith('test_ab_')]
+    seen = set()
+    while todo:
+        key = todo.pop()
+        if key not in seen:
+            seen.add(key)
+            todo.extend(n for n in re.findall(r'\b(\w+)\(',funcs[key]) if n in funcs)
+    return decl.sub('',unit)+'\n'+'\n'.join(body for k,body in funcs.items() if k in seen)+'\n'
+
+
 mutants = []
 for group, before, after in [
+        ("zlib", "if sym==256: return 0", "if sym==256: return 1"),
+        ("solid", "dst[1]=253", "dst[1]=252"),
+        ("wav", "-128)*256", "-128)*255"),
         ("adler", "b+=a", "b+=1"),
 ]:
     bad = d / f"bad_{group}.lsrk"
-    assert before in src
+    assert src.count(before)==1
     probe = next(code for key, code in cases.items() if key.startswith("test_ab_"+group+"_"))
-    bad.write_text(src.replace(before, after, 1) + '\n' + probe)
+    mutant = src.replace(before, after, 1) + helpers + '\n' + probe
+    bad.write_text(subset(mutant))
     try:
         run(laser, "test", bad)
     except subprocess.CalledProcessError as err:
@@ -124,5 +162,14 @@ for group, before, after in [
 report["2"] = dict(commands=[cmd.split(" -L ")[0] for cmd in commands], parity=a, wasm=wasm,
                    vectors=collections.Counter(row.split()[0] for row in vectors.splitlines()),
                    refused=mutants, vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest())
-report["3"] = dict(commands=[], tests=0)
+accepted, refused = map(int, rust("fuzz").split())
+assert accepted+refused == 1000000 and min(accepted,refused)>0
+report["2"]["generated_wav"] = dict(accepted=accepted, refused=refused)
+report["2"]["commands"].extend(["rustc oracle/fuzz.rs (linked stock and K)", "$S/fuzz"])
+if mode=="portable":
+    print(json.dumps(report,indent=2))
+    sys.exit()
+tests = json.loads(run(sys.executable, "oracle/adapter/run.py"))
+report["3"] = dict(mixed=True, packages=tests)
 Path("evidence.json").write_text(json.dumps(report, indent=2) + '\n')
+assert all(item["exit_code"]==0 and item["passed"]>0 for item in tests.values())

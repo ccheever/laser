@@ -1,3 +1,6 @@
+mod zlib;
+mod astc;
+mod wav;
 #[path = "encode.rs"]
 mod encode;
 use encode::{Deflate, Png};
@@ -17,6 +20,9 @@ fn adler(s: &[u8]) {
 }
 
 fn main() {
+    zlib::harvest();
+    wav::harvest();
+    astc::harvest();
     // The input to the test encoder's final Adler call in tests/png.rs.
     let pixels: Vec<u8> = (0..=255).collect();
     let samples: Vec<_> = pixels.iter().map(|&v| u16::from(v)).collect();

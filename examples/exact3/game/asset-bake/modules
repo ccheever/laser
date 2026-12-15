@@ -1,1 +1,8 @@
 inflate.lsrk
+vendor/base/005/text.lsrk
+vendor/base/005/libm/integral.lsrk
+types.lsrk
+message.lsrk
+wav.lsrk
+astc.lsrk
+deflate.lsrk

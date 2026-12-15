@@ -57,5 +57,9 @@ committed corpus, K replay, Lean, wasm32 and mutation checks.
 runs the paired checksum baseline. The harness uses a scratch directory
 under CARGO_TARGET_DIR and prints its path.
 
-The first slice ports Adler-32. The oracle and benchmark use 62 Rust lines.
-No adapter is active yet.
+The integrated scratch workspace replaces the WAV and ASTC modules and
+the zlib inflater. Other code is still Rust. K chooses sample counts and image
+sizes. Rust lends output storage and converts i32 lanes to i16. The
+Rust collector, generator and benchmark total 241 lines. The WAV and
+ASTC Rust adapters total 42 lines. The 37-line inflater adapter and the
+overlay script are separate. No scaffolding counts as ported.

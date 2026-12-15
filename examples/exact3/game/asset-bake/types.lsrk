@@ -1,0 +1,13 @@
+// Offsets refer to the source. A zero format or data offset means absent.
+record AbSound:
+	format: u32
+	size: u32
+	start: u32
+	bytes: u32
+
+record AbBits:
+	at: u32
+	held: u32
+	count: u32
+	error: u32
+	written: u64

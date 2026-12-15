@@ -1,0 +1,36 @@
+fn ab_wav_case(src: Slice[u8], rate, channels: u32, expected: Slice[u8]) -> bool:
+	var info: FixedArray[u32,4]=fixed_new()
+	var pcm: FixedArray[i32,16]=fixed_new()
+	var msg: FixedArray[u8,128]=fixed_new()
+	let status=ab_wav_decode(src:, edit info: info.as_mut_slice(), edit pcm: pcm.as_mut_slice(), edit msg: msg.as_mut_slice())
+	if rate==0:
+		return status==1 and info[3]==expected.len and msg.as_slice().eq_at(0,expected)
+	if status!=0 or info[0]!=rate or info[1]!=channels or info[2]*2!=expected.len: return false
+	for i in 0..<info[2]:
+		var val=as_i32(expected.read_u16_le(i*2))
+		if val>=32768: val-=65536
+		if val!=pcm[i]: return false
+	return true
+
+fn ab_astc_case(kind, w, h: u32, src, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var ok=false
+	if kind==1: ok=ab_encode_void_extent(rgba: src, edit dst: dst.as_mut_slice())
+	if kind==2: ok=ab_encode_block_4x4(px: src, edit dst: dst.as_mut_slice())
+	if kind==3:
+		ok=ab_decode_block_4x4_reference(block: src, edit rgba: dst.as_mut_slice())
+		if not ok: return expected.len==0
+		if expected.len!=64: return false
+	if kind==4:
+		let size=ab_encode_image_4x4(rgba: src, width: w, height: h, edit dst: dst.as_mut_slice())
+		ok=size==as_u64(expected.len)
+	return ok and dst.as_slice().eq_at(0,expected)
+
+fn ab_zlib_case(src: Slice[u8], n: u64, success: bool, expected: Slice[u8]) -> bool:
+	var data: FixedArray[u8,583]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	let code=ab_zlib(src:, expect: n, unchecked: false, edit dst: data.as_mut_slice())
+	if success:
+		return code==0 and n==as_u64(expected.len) and data.as_slice().eq_at(0,expected)
+	let length=ab_zlib_text(code:, edit msg: text.as_mut_slice(), pos: 0)
+	return code!=0 and length==expected.len and text.as_slice().eq_at(0,expected)
