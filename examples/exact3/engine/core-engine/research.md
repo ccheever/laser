@@ -1113,3 +1113,23 @@ The reader stamps each lookup in order. The probe checks the borrowed
 arguments, refusal, answer tags and payload identities. All 2,560
 traces matched. The independent K replay refused seven targeted
 changes. See engine/oracle/query-comparison.json.
+
+## Observable reads during dispatch
+
+The previous bridge called back_top_visit after every popped fence.
+The reference short-circuits on a pending native dialog, absent routing
+or a fence carrying no visit. This can avoid a tab-return lookup. K
+now requests the visit only on the remaining path. It also controls
+whether to read a displayed target, security or development details
+before examining the fence.
+
+The probe extracts the complete run method. It instruments the queue,
+displayed target, due and live clocks, wake, dispatch, redaction,
+record and development hooks. Each of eight configurations runs
+512 combinations with nine event forms and three data, timer and
+routing selections. Comparison uses the entire ordered trace and
+verdict. The retained digests cover 110,592 rows. The K replay also
+checks all 4,096 target and drop observations drawn from the native
+development build with fences. Test doubles implement the called
+effects. The probe checks the scheduler, leaving the semantics of
+the effects with their respective groups.

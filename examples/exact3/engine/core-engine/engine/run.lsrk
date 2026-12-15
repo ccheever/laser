@@ -95,3 +95,17 @@ fn ce_sync_lookup(previous: u32, found: bool) -> u32:
 		if found: return 17
 		return 11
 	return 0
+
+// Request the displayed target only for a shown press or text. Check
+// security and development aim only after accepting the target.
+// Actions 1 display, 2 security, 3 aim, 4 admit, 5 drop.
+@export_abi
+fn ce_run_target(previous: u32, shown, supported, visible, native, secure, dev: bool) -> u32:
+	if previous==0 and shown:
+		if supported: return 1
+		return 5
+	if previous==1 and not visible: return 5
+	if previous<=1 and native and not secure: return 2
+	if previous<=2 and dev: return 3
+	if previous<=3: return 4
+	return 0

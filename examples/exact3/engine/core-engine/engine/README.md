@@ -255,3 +255,14 @@ and source loans until the request ends. Only follow the next K action.
 | 8 development site or 17 declaration | 18 site answer | 11 refuse |
 
 See [query.rs](oracle/query.rs) for the synchronous reader probe.
+
+## Event target loans
+
+Within action 8, start ce_run_target at zero. Action 1 requests the
+displayed target. Only a shown press or text can supply one. Action 2
+requests the native security lookup unless the queue already marked
+the event secure. Action 3 asks for development details. Finish with
+4 for admission or 5 for a drop. Only an admitted target reaches the
+fence. ce_back_read requests the top visit after the dialog probe.
+Skip the read for a blocked dialog, an unlinked router or a fence
+without a visit. ce_back_dropped decides whether to dispatch.

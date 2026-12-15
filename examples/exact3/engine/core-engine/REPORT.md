@@ -620,3 +620,15 @@ base and route copy there. Native's text and gradient also match.
 I supplied the reference paths to the older scratch tree before its
 native step. The original windows failure remains in its result. A
 separate windows rerun uses the corrected runner.
+
+The independent engine at 05df1bf53 completed all 143 targeted
+mutations with zero survivors and 35 passes per native arm and Wasm.
+The saved engine/evidence.json for that run predates synchronous
+lookups and the new target probes.
+
+The queued turn probe matched 110,592 traces across eight isolated
+configurations. The new target and fence read order passed 4,096
+comparisons. The engine reported 253 approvals and 196 residuals per
+target. Two focused tests passed on every arm and Wasm. All seven
+targeted changes failed value tests. See
+engine/oracle/dispatch-comparison.json.

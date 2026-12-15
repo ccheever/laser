@@ -87,43 +87,48 @@ fn run(&mut self) -> Verdict {
             8 => {
                 facts = 0;
                 let value = event.as_mut().unwrap();
-                let input = if let Event::Shown {
-                    revision,
-                    generation,
-                    input,
-                } = value
-                {
-                    facts = 1;
-                    if let Event::Press { node } | Event::Text { node, .. } = **input {
-                        let target = exact_scene::Target::new(*revision, node, *generation);
-                        facts |= u32::from(
-                            self.displayed(target, exact_scene::Snapshot::accepts_target)
-                                .is_some(),
-                        ) << 1;
+                let (input, shown, target) = match value {
+                    Event::Shown { revision, generation, input } => {
+                        let target = match **input {
+                            Event::Press { node } | Event::Text { node, .. } =>
+                                Some(exact_scene::Target::new(*revision, node, *generation)),
+                            _ => None,
+                        };
+                        (input.as_mut(), true, target)
                     }
-                    input.as_mut()
-                } else {
-                    value
+                    other => (other, false, None),
                 };
+                facts = u32::from(shown);
                 #[cfg(exact_back_fence_active)]
                 {
                     facts |= u32::from(fence.is_some()) << 2;
                 }
-                if facts & 3 != 1 {
-                    #[cfg(exact_native)]
-                    {
-                        secure = queued.as_ref().unwrap().secure || self.secure(input);
-                    }
-                    #[cfg(all(
-                        feature = "development",
-                        not(exact_core_no_std),
-                        not(exact_core_product)
-                    ))]
-                    {
-                        aimed = self.dev_aim_input(input);
-                    }
-                    let _ = input;
+                #[cfg(exact_native)]
+                {
+                    secure = queued.as_ref().unwrap().secure;
                 }
+                let mut step = 0;
+                let mut visible = false;
+                loop {
+                    step = ce_bindings::ce_run_target(
+                        step, shown, target.is_some(), visible, cfg!(exact_native), secure,
+                        cfg!(all(feature = "development", not(exact_core_no_std), not(exact_core_product))),
+                    ).unwrap();
+                    match step {
+                        1 => visible = self.displayed(target.unwrap(), exact_scene::Snapshot::accepts_target).is_some(),
+                        #[cfg(exact_native)]
+                        2 => secure = self.secure(input),
+                        #[cfg(all(feature = "development", not(exact_core_no_std), not(exact_core_product)))]
+                        3 => aimed = self.dev_aim_input(input),
+                        4 => {
+                            facts |= u32::from(shown) << 1;
+                            break;
+                        }
+                        5 => break,
+                        _ => panic!("bad target action {step}"),
+                    }
+                }
+                let _ = input;
             }
             #[cfg(exact_back_fence_active)]
             10 => {
@@ -132,7 +137,8 @@ fn run(&mut self) -> Verdict {
                 let blocked = self.has_pending_dialog_show();
                 #[cfg(not(exact_native))]
                 let blocked = false;
-                let top = self.back_top_visit();
+                let top = ce_bindings::ce_back_read(blocked, ROUTES, want.is_some()).unwrap()
+                    .then(|| self.back_top_visit()).flatten();
                 facts = u32::from(
                     ce_bindings::ce_back_dropped(
                         blocked,
