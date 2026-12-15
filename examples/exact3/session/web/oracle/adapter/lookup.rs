@@ -16,15 +16,18 @@ fn helper_at(executable: &Path, checkout: &Path) -> Result<PathBuf, String> {
             2=>{path=checkout.join("helper.mjs");u32::from(!path.is_file())}
             3=>{path=cache.unwrap().join(std::str::from_utf8(&pin).unwrap()).join("session/web/helper.mjs");u32::from(!path.is_file())}
             4=>return Ok(path),
-            5=>return Err("the executable needs a toolchain directory".into()),
-            6=>return Err(format!("Read toolchain manifest: {}; repair the installation",error.unwrap())),
-            7=>{
-                let e=serde_json::from_slice::<serde_json::Value>(&bytes).unwrap_err();
-                return Err(format!("Read toolchain manifest: {e}; refetch the pin"));
+            5..=10=>{
+                let detail=match op {
+                    6=>error.unwrap().to_string(),
+                    7=>serde_json::from_slice::<serde_json::Value>(&bytes).unwrap_err().to_string(),
+                    _=>String::new(),
+                };
+                let mut dst=vec![0;128+detail.len()];
+                let n=k::sw_lookup_reason(op,detail.as_bytes(),&mut dst).unwrap();
+                assert!(n>0);
+                dst.truncate(n as usize);
+                return Err(String::from_utf8(dst).unwrap());
             }
-            8=>return Err("the core manifest has no browser part pin; refetch the toolchain".into()),
-            9=>return Err("the toolchain needs a cache directory".into()),
-            10=>return Err("the browser helper is missing; run the pinned bootstrap with open web to fetch its browser part".into()),
             _=>unreachable!()
         };
         op = k::sw_lookup(op, status, cache.is_some()).unwrap();

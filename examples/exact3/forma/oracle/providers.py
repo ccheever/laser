@@ -14,7 +14,7 @@ def select(tables, supplied=()):
             if line.startswith("+"):
                 names.extend(line[1:].split())
                 continue
-            path=Path("vendor")/line
+            path=table.parent/line if line.startswith("./") else Path("vendor")/line
             if full_color and path.parent==Path("vendor/color"):
                 path=path.parent/"177a80bac"/path.name
             text=path.read_text()

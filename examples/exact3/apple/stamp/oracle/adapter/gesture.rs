@@ -26,22 +26,48 @@ pub fn has_gesture(plan: &Plan, node: &exact_plan::NodesRow) -> bool {
                 code.extend([0, 255, 0, 0]);
                 break;
             };
-            let mut arg = op.args[0] as u32;
+            let Ok(pc) = u32::try_from(op.pc) else {
+                return false;
+            };
+            let Ok(mut arg) = u32::try_from(op.args[0]) else {
+                return false;
+            };
             let mut aux = 0;
             match op.op {
                 Op::Str => {
                     let v = plan.str(StrId(arg));
-                    arg = text.len() as u32;
+                    let Some(end) = text.len().checked_add(v.len()) else {
+                        return false;
+                    };
+                    let Ok(start) = u32::try_from(text.len()) else {
+                        return false;
+                    };
+                    let Ok(stop) = u32::try_from(end) else {
+                        return false;
+                    };
+                    arg = start;
                     text.extend_from_slice(v.as_bytes());
-                    aux = text.len() as u32;
+                    aux = stop;
                 }
-                Op::Record => aux = plan.type_(TypesId(arg)).fields.len as u32,
+                Op::Record => {
+                    let Ok(n) = u32::try_from(plan.type_(TypesId(arg)).fields.len) else {
+                        return false;
+                    };
+                    aux = n;
+                }
                 Op::Call => {
-                    aux = Stdlib::from_wire(arg as u8).map_or(u32::MAX, |f| f.arity() as u32)
+                    aux = u8::try_from(arg)
+                        .ok()
+                        .and_then(Stdlib::from_wire)
+                        .and_then(|f| u32::try_from(f.arity()).ok())
+                        .unwrap_or(u32::MAX);
                 }
                 _ => (),
             }
-            code.extend([op.pc as u32, op.op as u32, arg, aux]);
+            if code.len() > u32::MAX as usize - 4 {
+                return false;
+            }
+            code.extend([pc, op.op as u32, arg, aux]);
         }
         crate::ast::ast_dataset(
             b.kind as u32,

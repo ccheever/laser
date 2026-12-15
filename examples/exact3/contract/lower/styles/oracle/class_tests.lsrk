@@ -336,3 +336,113 @@ pub fn test_cl_styles_single_capacity() -> bool:
   if cl_styles_class_single(own: keys, declared: keys.take(9), edit plan: plan.as_mut_slice())!=CL_NONE: return false
   if cl_styles_class_single(own: keys.take(5), declared: keys, edit plan: plan.as_mut_slice())!=1: return false
   return plan[0]==1
+
+fn cl_styles_test_store(input: Slice[u8], omitted: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,64]=fixed_new()
+  var arena: FixedArray[u8,128]=fixed_new()
+  var lines: FixedArray[u8,21]=fixed_new()
+  var p: u32=0
+  while p<input.len:
+    let n=as_u32(input[p])
+    let name=input.tail(p+1).take(n)
+    let id=cl_styles_class_store(name:, action: as_u32(input[p+2+n]), edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())
+    if id==0 or id>20: return false
+    lines[id]=input[p+1+n]
+    p+=3+n
+  if index[2]!=omitted: return false
+  var count: u32=0
+  p=0
+  while p<expected.len:
+    let n=as_u32(expected[p])
+    let name=expected.tail(p+1).take(n)
+    let id=cl_styles_class_read(name:, omitted: false, index: index.as_slice(), arena: arena.as_slice())
+    if id==0 or id>20 or lines[id]!=expected[p+1+n]: return false
+    let hidden=cl_styles_class_read(name:, omitted: true, index: index.as_slice(), arena: arena.as_slice())
+    if expected[p+2+n]==2:
+      if hidden!=id: return false
+    else:
+      if hidden!=0: return false
+    if cl_styles_class_find(names: arena.as_slice().take(index[1]), key: name)!=id: return false
+    count+=1
+    p+=3+n
+  if index[0]!=count: return false
+  return cl_styles_class_read(name: b"missing", omitted: false, index: index.as_slice(), arena: arena.as_slice())==0
+
+pub fn test_cl_styles_store_capacity() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,6]=fixed_new()
+  var arena: FixedArray[u8,5]=fixed_new()
+  if cl_styles_class_store(name: b"xx", action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_store(name: b"x", action: 2, edit index: index.as_mut_slice().take_mut(5), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_store(name: b"x", action: 0, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_store(name: b"\xff", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  if index[0]!=0 or index[1]!=0 or index[2]!=0: return false
+  if cl_styles_class_store(name: b"x", action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=1: return false
+  if cl_styles_class_store(name: b"y", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_store(name: b"x", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=1: return false
+  if index[0]!=1 or index[1]!=5 or index[2]!=0: return false
+  if cl_styles_class_read(name: b"x", omitted: true, index: index.as_slice(), arena: arena.as_slice())!=0: return false
+  if cl_styles_class_read(name: b"x", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=1: return false
+  index[3]=3
+  return cl_styles_class_read(name: b"x", omitted: false, index: index.as_slice(), arena: arena.as_slice())==CL_NONE
+
+pub fn test_cl_styles_store_order() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,12]=fixed_new()
+  var arena: FixedArray[u8,16]=fixed_new()
+  if cl_styles_class_store(name: b"b", action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=1: return false
+  if cl_styles_class_store(name: b"a", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=2: return false
+  if cl_styles_class_store(name: b"aa", action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=3: return false
+  if index[0]!=3 or index[1]!=16 or index[2]!=2: return false
+  if index[3]!=5 or index[4]!=2 or index[5]!=0: return false
+  if index[6]!=10 or index[7]!=3 or index[8]!=1: return false
+  return index[9]==0 and index[10]==1 and index[11]==1
+
+pub fn test_cl_styles_store_header() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,6]=fixed_new()
+  var arena: FixedArray[u8,4]=fixed_new()
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice().take(2), arena: b"")!=CL_NONE: return false
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice().take(3), arena: b"")!=0: return false
+  if cl_styles_class_store(name: b"", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=1: return false
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=1: return false
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice().take(5), arena: arena.as_slice())!=CL_NONE: return false
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice().take(3))!=CL_NONE: return false
+  index[2]=2
+  if cl_styles_class_read(name: b"", omitted: true, index: index.as_slice(), arena: arena.as_slice())!=CL_NONE: return false
+  index[2]=0
+  arena[0]=1
+  return cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())==CL_NONE
+
+pub fn test_cl_styles_store_inconsistent() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,6]=fixed_new()
+  var arena: FixedArray[u8,4]=fixed_new()
+  index[0]=1
+  index[1]=4
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=CL_NONE: return false
+  index[4]=2
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=CL_NONE: return false
+  index[4]=1
+  index[5]=2
+  if cl_styles_class_read(name: b"", omitted: false, index: index.as_slice(), arena: arena.as_slice())!=CL_NONE: return false
+  index[5]=0
+  index[2]=1
+  if cl_styles_class_store(name: b"", action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  if index[2]!=1 or index[5]!=0: return false
+  index[5]=1
+  index[2]=0
+  if cl_styles_class_store(name: b"", action: 1, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())!=CL_NONE: return false
+  return index[2]==0 and index[5]==1
+
+pub fn test_cl_styles_store_poison() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u32,9]=fixed_new()
+  index[0]=1
+  index[1]=0xfffffffb
+  index[3]=0
+  index[4]=1
+  if cl_class_insert(used: 6, slot: 3, action: 2, begin: 0xfffffffb, end: CL_NONE, edit index: index.as_mut_slice())!=CL_NONE: return false
+  if index[0]!=1 or index[1]!=0xfffffffb or index[2]!=0: return false
+  return index[3]==0 and index[4]==1 and index[5]==0 and index[7]==0

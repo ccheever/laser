@@ -1,5 +1,5 @@
 """Read individual phase outputs without converting a skipped check to a pass."""
-import csv, json, os
+import csv, hashlib, json, os
 from pathlib import Path
 
 
@@ -23,6 +23,8 @@ def audit(work,report,files=None):
         name=str(path)
         if files and name not in files: continue
         info=results.get(name,{})
+        if info.get('compiler_pin')!=os.environ['K_PIN']:
+            report['failures'].append('Stale mutation compiler for '+name)
         if info.get('attempts')!=8:
             report['failures'].append('Missing mutation run for '+name)
         for row in info.get('rows',[]):
@@ -52,15 +54,32 @@ def collect(work):
     assert Path(work/'production/replay.lsrk').read_text().endswith(cases().replace('\t','  '))
     audit(work,report)
     suite=report['rung3']=json.loads((work/'suite.json').read_text())
+    linked=work/'libwebdata.a'
     if os.environ.get('WEB_RECHECK_DIR'):
         # A lead merge can land while the earlier archive is still linked
         # into integration binaries. Keep both builds and their exact scopes.
         prior=json.loads((work/'premerge-vectors.json').read_text())
-        report['earlier_integration']={'rung1':prior['rung1'],'suite':suite,
+        report['earlier_integration']={'compiler_pin':prior['compiler_pin'],'rung1':prior['rung1'],'suite':suite,
             'boundary':'Baked guards from facts. List-limit diagnostics in Rust.'}
         final=Path(os.environ['WEB_RECHECK_DIR'])
+        if (final/'previous-suite.json').exists():
+            prior=json.loads((work/'limits-vectors.json').read_text())
+            report['list_integration']={'compiler_pin':prior['compiler_pin'],'rung1':prior['rung1'],
+                'suite':json.loads((final/'previous-suite.json').read_text()),
+                'boundary':'First list-limit adapter before adding sanitize to the shared assembly.'}
         suite=report['rung3']=json.loads((final/'suite.json').read_text())
         suite['boundary']='Baked guards and list-limit diagnostics from facts. Lane tests, library and dependent.'
+        if (final/'linked-vectors.json').exists():
+            replay=json.loads((final/'linked-vectors.json').read_text())
+            assert not replay['failures'] and replay['compiler_pin']==report['compiler_pin']
+            assert replay['rust_pin']==report['rust_pin']
+            assert replay['rung2']['passed']==stage['passed']
+            linked=work/'last-archive.a'
+            assert linked.read_bytes()==(final/'libwebdata.a').read_bytes()
+            suite['linked_replay']=replay
+    stage['archive_sha256']=hashlib.sha256((work/'libwebdata.a').read_bytes()).hexdigest()
+    if suite.get('compiler_pin')!=report['compiler_pin'] or suite.get('archive_sha256')!=hashlib.sha256(linked.read_bytes()).hexdigest():
+        report['failures'].append('Integrated build differs from the replay build.')
     if not suite.get('complete'):
         report['failures'].append('Integrated suite incomplete or failing. See rung3.')
     if (work/'reference.json').exists():

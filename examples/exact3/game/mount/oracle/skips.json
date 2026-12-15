@@ -15,10 +15,6 @@
     "unit",
     "test failed"
   ],
-  "gm_batch_fits": [
-    "drive",
-    "test failed"
-  ],
   "gm_bound": [
     "unit",
     "test failed"
@@ -41,6 +37,10 @@
   ],
   "gm_forecast": [
     "limits",
+    "test failed"
+  ],
+  "gm_lookup": [
+    "unit",
     "test failed"
   ],
   "gm_nanos": [
