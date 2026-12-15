@@ -34,7 +34,7 @@ def parts(root, manifest):
 
 
 def production():
-    sources = parts(core, core / 'base/join') + parts(group, group / 'join')
+    sources = parts(core, core / 'base/join') + [core / 'queue/input_recording.lsrk'] + parts(group, group / 'join')
     return ''.join(f.read_text().rstrip() + '\n' for f in sources)
 
 
@@ -58,15 +58,7 @@ def record():
     return run('./record')
 
 
-def replay(vectors):
-    tests = []
-    for i, line in enumerate(vectors.splitlines()):
-        op, ticks, digest = line.split()
-        assert op == 'physics'
-        tests.append(f'pub fn test_gc_history_{i}() -> bool:\n'
-                     f'\treturn gc_physics_baseline({ticks})=={digest}\n')
-    return ''.join(tests)
-
+from replay import replay
 
 def parity(src):
     (work / 'tests.lsrk').write_text(src)
@@ -96,7 +88,7 @@ if mode == 'replay':
 if mode == 'record':
     frozen.write_text(record())
     sys.exit()
-assert mode in ('check', 'build', 'bench')
+assert mode in ('check', 'build', 'bench', 'differential')
 lean = {}
 for arch in ('native64', 'wasm32'):
     args = ['history.lsrk', '--lean', '--target=' + arch]
@@ -115,7 +107,13 @@ assert vectors == frozen.read_text()
 wasm = int(run('node', here / 'wasm.mjs'))
 tests = replay(vectors)
 count = parity(src + tests)
-mutations = [('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1')]
+mutations = [('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
+             ('through>=now', 'through>now'), ('tick<confirmed', 'tick<=confirmed'),
+             ('cost>GC_HISTORY_NONE-bytes', 'cost>=GC_HISTORY_NONE-bytes'),
+             ('tag==7: return gd_copy', 'tag==12: return gd_copy'),
+             ('saved==edits', 'saved!=edits'), ('left<=2', 'left<2'),
+             ('if store: return 2', 'if store: return 1'),
+             ('if staged or sealed', 'if staged and sealed')]
 for old, new in mutations:
     assert old in src
     (work / 'mutant.lsrk').write_text(src.replace(old, new) + tests)
@@ -127,4 +125,15 @@ evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc
                 rung1=dict(command='laser verify --lean and laser build --lean --release', targets=lean),
                 rung2=dict(command='./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs)',
                            tests=count, vectors=len(vectors.splitlines()), wasm=wasm, mutants=len(mutations)))
+if mode == 'check':
+    print('Running unmodified core and Drift tests', flush=True)
+    print(run('bash', here / 'adapter/test.sh', work))
+    integration = {'command': 'cargo test --offline --locked -p <package> in adapter scratch copy'}
+    for package in ('exact-game-core', 'exact-game-drift'):
+        log = (work / (package + '.log')).read_text()
+        totals = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;', log)
+        assert totals
+        integration[package] = dict(passed=sum(int(a) for a, _ in totals),
+                                    ignored=sum(int(b) for _, b in totals))
+    evidence['rung3'] = integration
 (group / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')

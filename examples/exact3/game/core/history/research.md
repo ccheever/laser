@@ -25,3 +25,13 @@ no_alloc. This is allocation traffic, not peak memory. The Rust clock
 loop constructs a generic simulation with the full schema. Constant
 specialization removes that loop and all its allocation in K. This noisy
 control does not establish parity for the engine.
+
+## Control and diagnostics
+
+The unmodified reference supplied 108 observations including all
+three restore refusals, empty advances, the confirmation frontier,
+and UTF-8 diagnostic text. K checks the recording generation with
+Queue's landed guard. The control projection uses scalar and small
+record results. The native adapter leaves the original game functions,
+schema and payloads in Rust. For the control-only join Lean kept 78
+runtime checks. The stateful owner is a separate experiment.

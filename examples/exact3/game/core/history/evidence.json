@@ -3,25 +3,25 @@
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "source": "abdf5ac5d5f6a7f521110ae9aa4e3ef60b4faff64d562b2062eda55cc31236eb",
+  "source": "9e9a06f31062b841c09563d40994a962fd65b67bf46ce600462ded711b9167a7",
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "targets": {
       "native64": {
-        "approved": 188,
-        "residual": 74
+        "approved": 233,
+        "residual": 78
       },
       "wasm32": {
-        "approved": 188,
-        "residual": 74
+        "approved": 233,
+        "residual": 78
       }
     }
   },
   "rung2": {
     "command": "./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs)",
-    "tests": 26,
-    "vectors": 26,
+    "tests": 111,
+    "vectors": 108,
     "wasm": 26,
-    "mutants": 2
+    "mutants": 10
   }
 }

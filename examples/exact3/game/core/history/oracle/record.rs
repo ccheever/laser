@@ -2,6 +2,7 @@
 mod physics;
 
 fn main() {
+    harvest();
     let mut x = 0x8db1f771_u32;
     for ticks in [0, 1, 2, 4, 5, 12, 50, 300, 600, 65536].into_iter().chain((0..16).map(|_| {
         x = x.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -9,4 +10,79 @@ fn main() {
     })) {
         println!("physics {ticks} {}", physics::run(ticks));
     }
+}
+
+use exact_game_core::*;
+
+fn text(tag: u32, a: u64, b: u64, input: &str, value: impl std::fmt::Display) {
+    fn hex(s: &str) -> String {
+        s.bytes().map(|b| format!("{b:02x}")).collect()
+    }
+    println!("text {tag} {a} {b} x{} {}", hex(input), hex(&value.to_string()));
+}
+
+fn harvest() {
+    text(1, 255, 0, "jump▲", Refused::PressLimit { player: Player(255), action: "jump▲".into() });
+    text(2, 3, 12, "", Refused::InputBeforeNow { at: Tick(3), now: Tick(12) });
+    text(3, 4, 4, "", Refused::RestoreConfirmed { checkpoint: Tick(4), confirmed: Tick(4) });
+    text(4, 0, 0, "", Refused::RestoreOtherHistory);
+    text(5, 0, 0, "", Refused::RestoreOtherRecording);
+    text(6, u64::MAX, 4, "", Refused::ConfirmAhead { through: Tick(u64::MAX), now: Tick(4) });
+    text(7, 0, 0, "", Refused::DeliveryOtherHistory);
+    let error = data::DecodeError::End { at: 9 };
+    text(8, 0, 0, &error.to_string(), Refused::Arguments(error));
+    text(9, 8, 7, "tally", ForkRefused { capability: "tally", bytes: 8, budget: 7 });
+    text(10, 0, 0, "", format!("{:?}", fresh().lifetime()));
+    for n in [0, 1, 2, 3, 4, 12, 50] {
+        let mut sim = fresh();
+        sim.hold_confirmation();
+        sim.step(n);
+        for at in [0, 1, n.saturating_sub(1), n, n+1, 0, u64::MAX] {
+            let before = sim.confirmed_through().map_or(0, |t| t.0+1);
+            let (code, value) = match sim.confirm(Tick(at)) {
+                Ok(()) => (0, sim.confirmed_through().unwrap().0 + 1),
+                Err(Refused::ConfirmAhead { through, now }) if through == Tick(at) => (4, now.0),
+                other => panic!("{other:?}"),
+            };
+            println!("confirm {n} {before} {at} {code} {value}");
+        }
+        let mut frames = vec![];
+        fresh().advance_with(n, &Settings::default(), &mut |s| frames.push(s.tick().0));
+        println!("frames {n} {}", frames.iter().map(u64::to_string).collect::<Vec<_>>().join(" "));
+    }
+    for same in [false, true] {
+        for active in [false, true] {
+            for captured in [false, true] {
+                for past in [false, true] {
+                    let mut sim = fresh();
+                    sim.step(4);
+                    let guard = captured.then(|| sim.record_inputs());
+                    let cp = if same { sim.checkpoint() } else { fresh().checkpoint() };
+                    if !active { drop(guard); }
+                    let _new = (active && !captured).then(|| sim.record_inputs());
+                    if past { sim.step(1); }
+                    let (code, value) = match sim.restore(&cp) {
+                        Ok(()) => (0, sim.tick().0),
+                        Err(Refused::RestoreOtherHistory) => (1, 0),
+                        Err(Refused::RestoreOtherRecording) => (2, 0),
+                        Err(Refused::RestoreConfirmed { checkpoint, confirmed }) if checkpoint == cp.tick() => (3, confirmed.0),
+                        x => panic!("{x:?}"),
+                    };
+                    println!("restore {same} {active} 1 {} {} {} {code} {value}", captured as u64, cp.tick().0, sim.confirmed_through().unwrap().0+1);
+                }
+            }
+        }
+    }
+}
+
+struct Empty;
+impl Game for Empty {
+    type Args = ();
+    fn registration() -> Registration { Registration::new() }
+    fn setup(_: &mut World, _: &()) {}
+    fn tick(_: &mut World, _: &Input, _: &()) {}
+}
+
+fn fresh() -> Sim {
+    Sim::new::<Empty>((), 1, Identity::default()).unwrap()
 }
