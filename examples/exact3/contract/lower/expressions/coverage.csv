@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/asserts.rs,343,src,partial,1,asserts.lsrk,Selection and reply scheduling. Rust constructs temporary lowerer and builder.
-contract/lower/src/expr.rs,1352,src,partial,1,commands.lsrk expr.lsrk callbacks.lsrk,Ordered arguments and iterative checked-row assembly. Rust retains typed AST projection and special calls.
-contract/lower/src/shape_types.rs,31,src,complete,1,shape_types.lsrk,K orders ty_id requests and excludes module shapes. Entry provides interning.
-contract/lower/src/static_data.rs,191,src,partial,1,static_data.lsrk,Plan decode and value walk. Rust indexes names and owns the builder.
-contract/lower/src/stmts.rs,642,src,partial,1,stmts.lsrk expr.lsrk,Block locals and statement assembly. Rust retains AST and scope walk.
-contract/lower/src/tagged_enums.rs,242,src,partial,1,tagged_enums.lsrk expr.lsrk,Carrier coercion and variant slots and match patching. Match view integration pending.
-contract/lower/tests/operand_limits.rs,141,test,untouched,0,,Control passed all three. Need K traces per failure boundary.
+contract/lower/src/asserts.rs,343,src,partial,1,asserts.lsrk expr.lsrk,K selects pages and schedules replies. Rust prepares the Lowerer and publishes the temporary plan.
+contract/lower/src/expr.rs,1352,src,partial,2,commands.lsrk expr.lsrk callbacks.lsrk,Ordered arguments and checked assembly including callbacks and status calls. Rust still walks the general typed AST.
+contract/lower/src/shape_types.rs,31,src,complete,3,shape_types.lsrk,K owns shape exclusions and ordered ty_id requests. Entry provides the interner.
+contract/lower/src/static_data.rs,191,src,partial,2,static_data.lsrk,K owns binding selection and cache publication and decoded operation order. Rust projects Ty and applies operations to its builder.
+contract/lower/src/stmts.rs,642,src,partial,2,stmts.lsrk expr.lsrk,Checked block assembly and share picture validation. Rust supplies syntax and manages action sites and origin.
+contract/lower/src/tagged_enums.rs,242,src,partial,1,tagged_enums.lsrk expr.lsrk,Carrier coercion and variant slots and match patching. Rust retains type unification and the match-view producer.
+contract/lower/tests/operand_limits.rs,141,test,replayed,3,expr.lsrk vendor/contract/types/collections/shape.lsrk,All three ignored tests run explicitly with field and local and collection width traces.

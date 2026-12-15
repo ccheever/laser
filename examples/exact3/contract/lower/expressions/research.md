@@ -126,3 +126,13 @@ reject a kmutate sample. The additional targeted replacements require
 a reported failing K test. An accepted mutation is never silently counted
 as a refusal. See BLOCKERS.md for the build issues and remaining ownership
 gaps.
+
+## Inventory validation
+
+The lead's inventory normalizes trailing newlines when merging ledgers.
+This group retains the brief's 2,942 physical lines. The aggregate counts
+2,949 split segments. The stock oracle's tab-separated records deliberately
+use an empty last column for empty text or an empty result. Consequently
+`git diff --check` against the integration branch reports ten
+`trailing whitespace` entries in oracle/vectors.tsv. Removing those
+delimiters drops fields. The check is clean outside the vector file.
