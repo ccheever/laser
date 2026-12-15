@@ -19,20 +19,8 @@ def install():
     body(f,'pub fn revise(',(root/'adapter/revise.rs').read_text())
     replace(f,'self.dirty || w.try_resource::<R::Store>().is_none()', 'k::ps_commit(self.dirty,w.try_resource::<R::Store>().is_some()).unwrap()')
     replace(f,'Charge, Endpoint, Window','Charge, Window')
-    f='kind.rs'
-    replace(f,'.filter(|r| r.owner() == owner)', '.filter(|r| k::ps_provenance(entity(owner),entity(r.owner()),true).unwrap())')
-    for name,mask,reason,concrete in [('TileReceipt',1,'height source outside tile registration','Tiles'),('HeightReceipt',2,'tile source outside height registration','Heights')]:
-        replace(f,'match input {\n            Input::'+concrete[:-1]+'Source(s)',f'''if k::ps_kind({mask},input.tag(),if was.is_some(){{{mask}}}else{{0}}).unwrap()==0{{return Err(Refusal::Binding{{owner,reason:"{reason}"}})}}
-        match input {{
-            Input::{concrete[:-1]}Source(s)''')
-        replace(f,'if let Input::'+concrete+' {',f'if !k::ps_settle({mask},input.tag()).unwrap(){{return;}}\n        if let Input::{concrete} {{')
-        replace(f,'_ => Err(Refusal::Binding {\n                owner,\n                reason: "'+reason+'",\n            }),','_ => unreachable!(),')
-    replace(f,'match input {\n            Input::Tiles { .. } | Input::TileSource(_) => {','''let old=match was{None=>0,Some(Self::Tiles{..})=>1,Some(Self::Heights{..})=>2};
-        let route=k::ps_kind(3,input.tag(),old).unwrap();
-        let was=was.filter(|_|route&4!=0);
-        match route&3 {
-            1 => {''')
-    replace(f,'Input::Heights { .. } | Input::HeightSource(_) => {','_ => {')
+    f=crate/'src/kind.rs'
+    f.write_text(f.read_text().split('fn read<',1)[0]+(root/'adapter/kind.rs').read_text())
     f='saved.rs'
     span(f,'if previous.is_some_and','return Err(DecodeError::Invalid', '''if !k::ps_saved(previous.is_some(),previous.map_or(0,entity),entity(owner),entity(s.receipt.owner()),
                 s.motion.check(owner).is_ok(),s.slots.valid(owner)).unwrap() {

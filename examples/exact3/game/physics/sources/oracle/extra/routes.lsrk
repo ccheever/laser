@@ -27,26 +27,38 @@ pub fn test_ps_rust_route_0() -> bool:
 	if (h>>32)!=29 or (h&3)!=1 or ((h&4)!=0)!=false: return false
 	let t=ps_tag(h)
 	if (ps_kind(store: 1, input: t, prior: 0)!=0)!=true or (ps_kind(store: 2, input: t, prior: 0)!=0)!=false: return false
-	if ((ps_kind(store: 3, input: t, prior: 0)&4)!=0)!=false: return false
-	return ((ps_kind(store: 3, input: t, prior: 1)&4)!=0)==true
+	let rq=ps_open(store: 3, input: t, prior: 0)
+	if rq!=1 or ps_open(store: 3, input: t, prior: 1)!=9: return false
+	if (ps_answer(request: rq, success: true, known: false, present: true, owner: 18446744069414584328, seen: 30064771077)==9)!=true: return false
+	if ps_answer(request: rq, success: true, known: false, present: true, owner: 30064771077, seen: 30064771077)!=1: return false
+	return ps_answer(request: rq, success: true, known: true, present: true, owner: 30064771077, seen: 30064771077)==5
 pub fn test_ps_rust_route_1() -> bool:
 	let h=ps_handle(tag: 1, row: 29)
 	if (h>>32)!=29 or (h&3)!=2 or ((h&4)!=0)!=false: return false
 	let t=ps_tag(h)
 	if (ps_kind(store: 1, input: t, prior: 0)!=0)!=false or (ps_kind(store: 2, input: t, prior: 0)!=0)!=true: return false
-	if ((ps_kind(store: 3, input: t, prior: 0)&4)!=0)!=false: return false
-	return ((ps_kind(store: 3, input: t, prior: 2)&4)!=0)==true
+	let rq=ps_open(store: 3, input: t, prior: 0)
+	if rq!=2 or ps_open(store: 3, input: t, prior: 2)!=10: return false
+	if (ps_answer(request: rq, success: true, known: false, present: true, owner: 18446744069414584328, seen: 30064771077)==9)!=true: return false
+	if ps_answer(request: rq, success: true, known: false, present: true, owner: 30064771077, seen: 30064771077)!=2: return false
+	return ps_answer(request: rq, success: true, known: true, present: true, owner: 30064771077, seen: 30064771077)==6
 pub fn test_ps_rust_route_2() -> bool:
 	let h=ps_handle(tag: 2, row: 29)
 	if (h>>32)!=29 or (h&3)!=1 or ((h&4)!=0)!=true: return false
 	let t=ps_tag(h)
 	if (ps_kind(store: 1, input: t, prior: 0)!=0)!=true or (ps_kind(store: 2, input: t, prior: 0)!=0)!=false: return false
-	if ((ps_kind(store: 3, input: t, prior: 0)&4)!=0)!=false: return false
-	return ((ps_kind(store: 3, input: t, prior: 1)&4)!=0)==true
+	let rq=ps_open(store: 3, input: t, prior: 0)
+	if rq!=3 or ps_open(store: 3, input: t, prior: 1)!=11: return false
+	if (ps_answer(request: rq, success: true, known: false, present: true, owner: 18446744069414584328, seen: 30064771077)==9)!=true: return false
+	if ps_answer(request: rq, success: true, known: false, present: true, owner: 30064771077, seen: 30064771077)!=1: return false
+	return ps_answer(request: rq, success: true, known: true, present: true, owner: 30064771077, seen: 30064771077)==5
 pub fn test_ps_rust_route_3() -> bool:
 	let h=ps_handle(tag: 3, row: 29)
 	if (h>>32)!=29 or (h&3)!=2 or ((h&4)!=0)!=true: return false
 	let t=ps_tag(h)
 	if (ps_kind(store: 1, input: t, prior: 0)!=0)!=false or (ps_kind(store: 2, input: t, prior: 0)!=0)!=true: return false
-	if ((ps_kind(store: 3, input: t, prior: 0)&4)!=0)!=false: return false
-	return ((ps_kind(store: 3, input: t, prior: 2)&4)!=0)==true
+	let rq=ps_open(store: 3, input: t, prior: 0)
+	if rq!=4 or ps_open(store: 3, input: t, prior: 2)!=12: return false
+	if (ps_answer(request: rq, success: true, known: false, present: true, owner: 18446744069414584328, seen: 30064771077)==9)!=true: return false
+	if ps_answer(request: rq, success: true, known: false, present: true, owner: 30064771077, seen: 30064771077)!=2: return false
+	return ps_answer(request: rq, success: true, known: true, present: true, owner: 30064771077, seen: 30064771077)==6

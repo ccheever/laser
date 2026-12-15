@@ -92,7 +92,9 @@ fn routes() {
             Receipt::Heights { .. } => 2,
         };
         let concrete = matches!(input, Input::Tiles { .. } | Input::Heights { .. });
-        writeln!(text,"pub fn test_ps_rust_route_{tag}() -> bool:\n\tlet h=ps_handle(tag: {tag}, row: 29)\n\tif (h>>32)!=29 or (h&3)!={kind} or ((h&4)!=0)!={concrete}: return false\n\tlet t=ps_tag(h)\n\tif (ps_kind(store: 1, input: t, prior: 0)!=0)!={tile} or (ps_kind(store: 2, input: t, prior: 0)!=0)!={height}: return false\n\tif ((ps_kind(store: 3, input: t, prior: 0)&4)!=0)!={first}: return false\n\treturn ((ps_kind(store: 3, input: t, prior: {kind})&4)!=0)=={known}").unwrap();
+        let wrong=Receipt::revise_input(&input,body,None,&mut budget(),&mut |_|{});
+        let missing=matches!(wrong,Err(Refusal::Source(SourceError::Provenance{owner:o})) if o==body);
+        writeln!(text,"pub fn test_ps_rust_route_{tag}() -> bool:\n\tlet h=ps_handle(tag: {tag}, row: 29)\n\tif (h>>32)!=29 or (h&3)!={kind} or ((h&4)!=0)!={concrete}: return false\n\tlet t=ps_tag(h)\n\tif (ps_kind(store: 1, input: t, prior: 0)!=0)!={tile} or (ps_kind(store: 2, input: t, prior: 0)!=0)!={height}: return false\n\tlet rq=ps_open(store: 3, input: t, prior: 0)\n\tif rq!={} or ps_open(store: 3, input: t, prior: {kind})!={}: return false\n\tif (ps_answer(request: rq, success: true, known: false, present: true, owner: {}, seen: {})==9)!={missing}: return false\n\tif ps_answer(request: rq, success: true, known: {first}, present: true, owner: {}, seen: {})!={}: return false\n\treturn ps_answer(request: rq, success: true, known: {known}, present: true, owner: {}, seen: {})=={}", tag+1,tag+9,key(body),key(owner),key(owner),key(owner),kind+4*first as i32,key(owner),key(owner),kind+4*known as i32).unwrap();
     };
     observe(
         0,

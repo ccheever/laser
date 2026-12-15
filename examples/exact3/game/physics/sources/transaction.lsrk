@@ -1,20 +1,3 @@
-// Input codes 0/1 are lent tile/height providers, 2/3 are concrete.
-// Store masks use bit 0 for tiles and bit 1 for heights.
-@export_abi
-pub fn ps_kind(store, input, prior: u32) -> u32:
-	let kind=as_u32(1)<<(input&1)
-	if (store&kind)==0: return 0
-	if prior==kind: return kind+4
-	return kind
-
-@export_abi
-pub fn ps_settle(receipt, input: u32) -> bool:
-	return input>=2 and receipt==(as_u32(1)<<(input&1))
-
-@export_abi
-pub fn ps_provenance(owner, seen: u64, present: bool) -> bool:
-	return present and owner==seen
-
 @export_abi
 pub fn ps_saved(has_previous: bool, previous, owner, receipt: u64, motion_ok, slots_ok: bool) -> bool:
 	return (not has_previous or previous<owner) and owner==receipt and motion_ok and slots_ok
