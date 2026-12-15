@@ -1,0 +1,27 @@
+@export_abi
+pub fn web_scroll_selector(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len<2 or m.len%2!=0 or m[1]>1 or data.len!=0: return -3
+	var n: i64=0
+	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b":is(")
+	let count=m.len/2
+	for i in 1..<count:
+		let id=m[i*2]
+		if id>=m[0] or m[i*2+1]>1: return -3
+		if i>1: n=web_history_add(edit dst:, pos: n, s: b",")
+		if id==0 or as_u64(id)*10>=as_u64(m[0]):
+			n=web_history_add(edit dst:, pos: n, s: b"[data-k^=n")
+			n=web_history_number(edit dst:, pos: n, x: id)
+			n=web_history_add(edit dst:, pos: n, s: b"]")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"[data-k=n")
+			n=web_history_number(edit dst:, pos: n, x: id)
+			n=web_history_add(edit dst:, pos: n, s: b"],[data-k^=\"n")
+			n=web_history_number(edit dst:, pos: n, x: id)
+			n=web_history_add(edit dst:, pos: n, s: b"[\"]")
+		if m[i*2+1]==1:
+			n=web_history_add(edit dst:, pos: n, s: b",[data-k^=m")
+			n=web_history_number(edit dst:, pos: n, x: id)
+			n=web_history_add(edit dst:, pos: n, s: b"-]")
+	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"):not([hidden],[inert],:scope :is([hidden],[inert]) *)")
+	return n

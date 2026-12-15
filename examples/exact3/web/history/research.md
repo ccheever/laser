@@ -28,3 +28,20 @@ retains obsolete snapshots to call exit. Deeply branching code needs a
 memory trial. K uses base scalar boundaries and alphanumeric tables for
 the JS token scan and the sanitize sibling for fragment and tab sinks.
 The harness needed Option::Some to avoid an Opcode name collision.
+
+## Resource, window and split output
+
+K owns the keep index mask, first matching source, case-insensitive header
+test and page, head and runtime rewrites. Inputs come from sibling resource
+and auth facts. The exact-plan encoder remains upstream. Window hashing
+serializes a route parent as four little-endian bytes. Sparse window and
+split maps choose keys in byte order, retaining query order and last
+policy. FNV and SHA-256 are distinct. JS literals in K come from the
+reference templates at the pin. No build step reads Rust to build K.
+The Rust probe compiles the with_window case verbatim. The first expanded
+run passed 268 vectors on wasm32 and 269 tests on all laser test arms.
+An early focused adapter run also passed the three back_hint, ten
+mechanism_matrix and seven multi_window_1212 tests. It had the same
+four failing library tests as stock Rust. A trial of exact-session-web
+failed with E0463 for history_ffi. See the saved log. The full build uses
+an isolated target directory and the direct exact-web-routes-check client.

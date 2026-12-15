@@ -43,3 +43,55 @@ impl Input {
         input
     }
 }
+impl Input {
+    pub fn routes(plan:&crate::plan::Plan, app_id:Option<&str>)->Self {
+        let mut input=Input::new(&[plan.routes.len() as u32]);
+        input.text(app_id.unwrap_or_default());
+        for row in &plan.routes {
+            input.text(plan.str(row.name));
+            input.text(plan.str(row.pattern));
+            input.m.push(row.parent.map_or(u32::MAX,|p|p.0));
+        }
+        input
+    }
+    pub fn targets(&mut self,plan:&crate::plan::Plan) {
+        for b in plan.bindings.iter() {
+            if b.kind==exact_plan::BindingKind::Prop && b.id==exact_kernel_style::PropId::Target as u16 {
+                if let Some(s)=crate::routes::split::literal_value(plan,b.expr) {self.text(s);}
+            }
+        }
+    }
+    pub fn window(plan:&crate::plan::Plan,app_id:Option<&str>,origin:Option<&str>)->Self {
+        let mut input=Self::routes(plan,app_id);
+        input.m.extend([plan.router.is_some() as u32,crate::commands::selected(plan).open_window as u32,
+            (!plan.route_guards.is_empty()) as u32]);
+        input.text(origin.unwrap_or_default());
+        input.m.extend([plan.route_windows.len() as u32,plan.route_params.len() as u32]);
+        for row in &plan.route_windows { input.m.extend([row.route.0,row.policy]); }
+        for row in &plan.route_params {
+            input.m.extend([row.route.0,row.is_query as u32,row.identity as u32]);
+            input.text(plan.str(row.name));input.text(plan.str(row.default_value));
+        }
+        input.targets(plan);
+        input
+    }
+    pub fn selector(plan:&crate::plan::Plan,kinds:&[usize],literal:bool)->Self {
+        let mut args=Self::new(&[plan.nodes.len() as u32,literal as u32]);
+        for &id in kinds {
+            args.m.extend([id as u32,crate::projection::props::has_prop(plan,id,exact_kernel_style::PropId::Markup) as u32]);
+        }
+        args
+    }
+}
+impl Input {
+    pub fn split(plan:&crate::plan::Plan,development:bool,controls:bool,embed:bool,app:Option<&str>)->Self {
+        use crate::routes::split;
+        let mut a=Self::routes(plan,app);
+        let modal=(0..plan.nodes.len()).any(|i|split::modal(plan,i)) || plan.routes.iter().any(|r|r.presentation!=exact_plan::RoutePresentation::Push);
+        let inert=plan.bindings.iter().any(|b|b.kind==exact_plan::BindingKind::Prop && b.id==exact_kernel_style::PropId::Inert as u16);
+        a.m.extend([split::selected(plan) as u32,development as u32,controls as u32,embed as u32,modal as u32,
+                    crate::bindings::scoped(plan) as u32,inert as u32,(!crate::route_scroll::scroll_kinds(plan).is_empty()) as u32]);
+        for row in &plan.route_splits {a.m.extend([row.route.0,row.width,row.min_width,row.min_pane,row.max_pane]);}
+        a
+    }
+}

@@ -67,7 +67,7 @@ def rust():
     from tree import collect
     result=run(work/'harvest')+collect(run)
     path=Path('oracle/vectors.tsv')
-    if mode=='harvest': path.write_text(result)
+    if mode in ('harvest','capture'): path.write_text(result)
     assert result==path.read_text(),'Rust drift'
 
 def literal(s):
@@ -96,11 +96,13 @@ def replay(body):
     code=tests()
     path=work/'replay.lsrk'
     path.write_text(body+'\n'+code)
-    r=json.loads(run(laser,'test',path,'--json'))
+    r=json.loads(run(laser,'test',path,'--pilot-fuel','200000000','--json'))
     assert r['ok'] and r['passed']==code.count('pub fn test_') and r['arms']==['native-o3','native-asan-ubsan','pilot']
     phase.update(passed=r['passed'],arms=r['arms'])
     print(r,flush=True)
-    if mode=='replay': return
+    phase['wasm']=int(run('node','oracle/wasm.mjs',work/'history.wasm'))
+    assert phase['wasm']==phase['vectors']
+    if mode in ('replay','capture'): return
     phase['refused']=[]
     for old,new in [('persistSave();','persistSkip();'),('m[i]==m[0]','m[i]!=m[0]'),
                     ('top!=2','top!=1'),('id<=pc','id<pc'),('origin=2','origin=1'),
@@ -108,7 +110,7 @@ def replay(body):
                     ('getElementById','getElementByIx'),('!r._exactTabs','r._exactTabs')]:
         assert body.count(old)==1
         path.write_text(body.replace(old,new)+'\n'+code)
-        result=json.loads(run(laser,'test',path,'--json',reject=True))
+        result=json.loads(run(laser,'test',path,'--pilot-fuel','200000000','--json',reject=True))
         assert result['failed']>0
         phase['refused'].append(old)
 
@@ -125,4 +127,4 @@ except Exception as e:
     evidence['failure']=clean(str(e))
     raise
 finally:
-    if mode in ('check','harvest'): Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if mode in ('check','harvest','linked','focused','capture'): Path('integration.json' if mode in ('linked','focused') else 'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

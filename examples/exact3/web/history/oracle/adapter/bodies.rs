@@ -38,3 +38,29 @@ let args=Input{m:vec![authored as u32,root.is_some() as u32],data:root.unwrap_or
 html.extend(args.bytes(ffi::web_tab_emit,"tab_emit"));
 // @tab_keys idempotent_inline_install
 Input::new(&[authored as u32]).string(ffi::web_tab_install,"tab_install")
+// @route_window app_id_hash
+Input::routes(plan,app_id).string(ffi::web_window_hash,"window_hash")
+// @route_window has_link_window
+let mut args=Input::new(&[0,0]);
+args.targets(plan);
+args.bytes(ffi::web_window_enabled,"window_link")[0]!=0
+// @route_window enabled
+let mut args=Input::new(&[plan.router.is_some() as u32,crate::commands::selected(plan).open_window as u32]);
+args.targets(plan);
+args.bytes(ffi::web_window_enabled,"window_enabled")[1]!=0
+// @route_window runtime
+Input::window(plan,app_id,webpage_origin).string(ffi::web_window_emit,"window_emit")
+// @route_scroll scroll_selector
+Input::selector(plan,kinds,literal).string(ffi::web_scroll_selector,"scroll_selector")
+// @route_split runtime_for
+Input::split(plan,development,controls,embed,app_id).string(ffi::web_route_split_emit,"route_split_emit")
+// @route_kept instances
+let mut args=Input::new(&[dev as u32,delayed as u32,startup as u32,slots.ordinary as u32,plan.facts.binding_graph.get() as u32]);
+let reached=crate::resource::slots(plan);
+for (pos,slot) in slots.kept.iter().enumerate(){
+    args.m.push(slot.index as u32);
+    let ty=plan.slot(SlotsId(reached[slot.index])).ty;
+    let check=if crate::list_maximum::contains(plan,ty){crate::list_maximum::admit(plan,ty,format!("row[{pos}]"),"kept value")}else{String::new()};
+    args.text(&check);
+}
+args.string(ffi::web_route_kept_emit,"route_kept_emit")

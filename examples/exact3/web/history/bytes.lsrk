@@ -2,8 +2,8 @@ from "ascii.lsrk" import base_ascii_eq
 from "json.lsrk" import base_quote
 from "sanitize.lsrk" import web_escape_inline_script, web_wrap_fragment_href
 from "digest.lsrk" import base_sha256
-from "radix.lsrk" import base_hex_digit
-from "text.lsrk" import base_validate, base_find, base_scalar, base_alphanumeric
+from "radix.lsrk" import base_hex_digit, base_padded
+from "text.lsrk" import base_validate, base_find, base_compare, base_scalar, base_alphanumeric
 
 // The first refusal sticks until the caller discards the draft.
 fn web_history_add(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:
@@ -73,3 +73,39 @@ fn web_history_sha(s: Slice[u8], bytes: u32, edit dst: Slice[u8], pos: i64) -> i
 		dst[at]=base_hex_digit(n: b>>4, upper: false)
 		dst[at+1]=base_hex_digit(n: b&15, upper: false)
 	return pos+as_i64(bytes)*2
+
+fn web_history_text(m: Slice[u32], at: u32, data: Slice[u8], edit dst: Slice[u8], pos: i64, mode: u32) -> i64:
+	if not web_history_span(m:, at:, data:): return -2
+	let tail=data.tail(m[at])
+	let s=tail.take(m[at+1])
+	if mode==0: return web_history_add(edit dst:, pos:, s:)
+	return web_history_quote(edit dst:, pos:, s:, inline_js: mode==2)
+
+fn web_history_order(m: Slice[u32], data: Slice[u8], a, b: u32) -> i32:
+	let x=data.tail(m[a])
+	let y=data.tail(m[b])
+	return base_compare(a: x.take(m[a+1]), b: y.take(m[b+1]))
+
+fn web_history_store(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		if not buf.push(s[i]): return false
+	return true
+
+// Templates use ASCII indentation. Trim only after the selected arms
+// have been concatenated, so empty alternatives can remove entire lines.
+fn web_history_lines(s: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
+	facets no_gc, fuel
+	var n=pos
+	var start: u32=0
+	while start<s.len:
+		while start<s.len and s[start]<=32: start+=1
+		var edge=start
+		while edge<s.len and s[edge]!=10: edge+=1
+		var stop=edge
+		while stop>start and s[stop-1]<=32: stop-=1
+		let tail=s.tail(start)
+		n=web_history_add(edit dst:, pos: n, s: tail.take(stop-start))
+		if edge==s.len: break
+		start=edge+1
+	return n

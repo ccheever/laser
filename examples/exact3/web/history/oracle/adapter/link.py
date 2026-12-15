@@ -29,10 +29,10 @@ def install(work, rust, run):
 
 def integrate(work,rust,run,phase,clean,focused=False):
     dest=install(work,rust,run)
-    env=dict(os.environ,HISTORY_LIB=str(work),RUST_TEST_THREADS='2',
+    env=dict(os.environ,CARGO_TARGET_DIR=str(work/'linked-target'),HISTORY_LIB=str(work),RUST_TEST_THREADS='2',
              NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     failures=[]
-    for pkg in ['exact-static-web','exact-session-web']:
+    for pkg in ['exact-static-web','exact-web-routes-check']:
         args=['cargo','test','--offline','--locked','--no-fail-fast','-p',pkg]
         if focused and pkg=='exact-static-web':
             args+=['--test','back_hint','--test','multi_window_1212','--test','mechanism_matrix','--lib']
@@ -57,4 +57,20 @@ def integrate(work,rust,run,phase,clean,focused=False):
             f=Path('oracle')/(pkg+'.log.txt')
             f.write_text(clean(details)+'\n')
             phase[pkg]['diagnostics']=str(f)
+    batch=work/'batch'
+    if batch.exists(): shutil.rmtree(batch)
+    batch.mkdir()
+    calls=work/'turn.calls'
+    calls.write_text('')
+    env.update(EXACT_ROUTED_TURN_DIR=str(batch),HISTORY_CALLS=str(calls))
+    phase['routed']=[]
+    for kind in ['publish','journeys']:
+        args=['bun',Path('oracle/batch.mjs').resolve(),kind]
+        phase['commands'].append('bun oracle/batch.mjs '+kind)
+        shape=run(*args,cwd=dest,env=env).strip()
+        args=['cargo','test','--offline','--locked','-p','exact-static-web','--test','routed_turn_differential','--','--ignored','--nocapture']
+        phase['commands'].append(' '.join(args))
+        log=run(*args,cwd=dest,env=env)
+        assert '1 passed' in log and calls.stat().st_size
+        phase['routed'].append(dict(batch=shape,log=clean(log)))
     if failures: raise RuntimeError('linked tests failed: '+str(failures))

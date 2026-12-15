@@ -37,6 +37,10 @@ mod history_probe {
         let mut href=Input::default();
         href.data=b"x;function routeHref(r){return r}".to_vec();
         href.record("fragment_href",fragments::fragment_href(std::str::from_utf8(&href.data).unwrap()).unwrap().as_bytes());
+        let test=include_str!("../tests/multi_window_1212.rs");
+        let window=test.split_once("let with_window = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        let plan=contract::compile(window).unwrap();
+        sample(&Plan::new(&plan));
         let arities=Stdlib::ALL.map(|f|char::from_digit(f.arity() as u32,10).unwrap()).iter().collect::<String>();
         println!("arity {arities}");
         let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -52,6 +56,26 @@ mod history_probe {
                 movement(&plan,&code,plan.router.map_or(u64::MAX,|v|v.0 as u64));
             }
             sample(&plan);
+            if path.contains("back-hint") {
+                let mut digest=Input::default();
+                digest.data=plan.encode();
+                digest.record("keep_digest",crate::web_keep::plan_digest12(&plan).as_bytes());
+                for ids in [vec![],vec![7],vec![3,2,18]] {
+                    let input=Input{m:ids.iter().map(|&i|i as u32).collect(),data:crate::web_keep::plan_digest12(&plan).into_bytes()};
+                    input.record("web_keep_emit",crate::web_keep::runtime(&plan,&ids).as_bytes());
+                    let rt="r.active={resource:index,request:r.request(),forced:forced.has(index)||before[index]===false};row.active=enabled?{resource:index,request:f.request(args),forced:force}:null;if(success)row.value=answer.value;";
+                    let header="row.active={resource:index,request:row.request(),forced:!!row.force||row.enabled===false};";
+                    let mut head=header.to_string();
+                    let result=crate::web_keep::wire_runtime(&plan,&ids,true,rt.into(),&mut head);
+                    for (which,src,answer) in [(0,rt,result),(1,header,head)] {
+                        let mut args=Input::new(&[which,1,0]);
+                        args.m.extend(&input.m);
+                        args.data.extend(&input.data);
+                        args.data.extend(src.as_bytes());
+                        args.record("keep_wire",answer.as_bytes());
+                    }
+                }
+            }
         }
         let raw=contract::compile(include_str!("../tests/routes/history-commits-scalar.contract")).unwrap();
         let plan=Plan::new(&raw);
@@ -77,6 +101,27 @@ mod history_probe {
         }
     }
     fn sample(plan:&Plan) {
-        let _=plan;
+        use crate::{route_window as w,route_scroll as scroll};
+        for id in [None,Some(""),Some("exact.α")] {
+            Input::routes(plan,id).record("window_hash",w::app_id_hash(plan,id).as_bytes());
+            let origin=Some("https://site.example/</script>///");
+            Input::window(plan,id,origin).record("window_emit",w::runtime(plan,id,origin).as_bytes());
+        }
+        let mut args=Input::new(&[plan.router.is_some() as u32,crate::commands::selected(plan).open_window as u32]);
+        args.targets(plan);
+        args.record("window_enabled",&[w::has_link_window(plan) as u8,w::enabled(plan) as u8]);
+        for (dev,controls,embed) in [(true,false,true),(false,true,false)] {
+            Input::split(plan,dev,controls,embed,None).record("route_split_emit",split::runtime_for(plan,dev,controls,embed,None).as_bytes());
+        }
+        let mut mask=vec![0;plan.resources.len()];
+        let census=crate::census::Census::default();
+        for i in crate::web_keep::eligible_indices(plan,&census) {mask[i]=1;}
+        Input::keep(plan,&census).record("keep_indices",&mask);
+        for literal in [false,true] {
+            let ids:Vec<_>=(0..plan.nodes.len().min(4)).collect();
+            for kinds in [ids,scroll::scroll_kinds(plan)] {
+                Input::selector(plan,&kinds,literal).record("scroll_selector",scroll::scroll_selector(plan,&kinds,literal).as_bytes());
+            }
+        }
     }
 }
