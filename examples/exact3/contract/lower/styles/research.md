@@ -1478,3 +1478,30 @@ against serde_json and rejected invalid UTF-8. All 31 individual
 bypasses were detected. A separate kmutate run with one sample per
 file and seed 1254 detected the changes in atom_registry, atom_json
 and decor_json. See measure335 in evidence.json.
+
+## Declaration and scope boundaries on 335a4d45
+
+At e0685d85c0 K measured the selected byte count before the host
+lent a buffer. Measurement and writing both validate the aliases
+and rebuild the same plan. This trades an additional lookup pass
+for a single allocation even when several aliases select one long
+row sequence. The generated inputs check a global table, a scoped
+table with a repeated Unicode alias, an absent scope and a truncated
+target. The 139 native and 139 Wasm tests passed, including all 25
+registry and 200 scope cases. The generator detected 35 bypasses.
+All 15 mutations were detected. See sel335 in evidence.json.
+
+At 502a814479 K controls the declaration and attribute ordinals,
+advances the byte count after each style check and decides when the
+registry receives the rows. A failed component or validation closes
+the cursor. A duplicate replaces the old row and returns a diagnostic
+at the declaration span, as in the pinned map insertion. The adapter
+forwards the component, style and registry requests. It retains the
+original span and service error. The fixture runs the original Rust
+declaration method and records validation and map operations in one
+sequence. It adds 417 answers, including empty declarations and
+refusals at every validation position. The previous 36,435 answers
+are unchanged. Both 118-test replays passed and all 34 targeted
+mutations were caught. Seed 0x11212036 exercises cursor transitions
+and checks rejection of late replies. All 36 binding bypasses were
+detected. See batch335 in evidence.json.
