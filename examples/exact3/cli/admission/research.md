@@ -358,3 +358,16 @@ return success. The new probe rejects a greater-or-equal capacity
 test. It brings this suite to 162 replays per arm and the admission
 Wasm run to 17,503 calls. The results are separate reruns of the
 directed cases, not a recount of the initial samples.
+
+## Formatter range publication
+
+[observed] On 335a4d45 the automatic sample for fmt refused 23
+changes out of 24. Ordinary Contract errors always provided a valid
+line in the selected source. Reuse the actual Unicode syntax error
+with four injected private completions. The same path retains the
+original byte range. A different file, line zero and a nonexistent
+line remove the range. These cover the caller's file predicate and
+the two None exits in Contract's span_byte_range. No synthetic
+completion counts as another run of the shipping formatter. All
+123 formatter and writer cases passed on each of three arms. Four
+directed changes were refused. Admission passed 17,539 Wasm calls.

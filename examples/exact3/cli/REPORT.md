@@ -406,5 +406,9 @@ The resolver took 165.46% longer by paired median. The full handler
 interval allowed a 32.75% regression. See release/research.md.
 Rust still decodes the input records.
 
+The fmt automatic sample on 335a4d45 caught 23 of 24. Four new
+private range cases passed in a 123-case three-arm rerun and refused
+all four directed changes. Admission passed 17,539 Wasm calls.
+
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.

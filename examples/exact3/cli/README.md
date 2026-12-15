@@ -127,7 +127,7 @@ under oracle/ plus 319 in oracle/adapter/ including its probes.
 The parser adds 1,495 lines in parse/oracle/ plus 350 lines in
 parse/oracle/adapter/. Catalog has 1,193 lines of harness
 and 276 lines of adapter. Fix adds 2,903 harness lines and 1,089 adapter
-lines. Admission adds 3,813 harness lines and 1,128 adapter lines.
+lines. Admission adds 3,826 harness lines and 1,128 adapter lines.
 Release adds 2,721 harness lines and 701 adapter lines. The module
 schema provider supplies another 313 lines of borrowed adapter code.
 The delivery provider supplies 78 lines for the typed site loan.
