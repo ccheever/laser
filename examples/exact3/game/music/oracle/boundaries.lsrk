@@ -476,3 +476,19 @@ pub fn test_music_stale_requires_later() -> bool:
 	if game_music_discard(q:, tags: tags.as_slice(), wanted: 0, first: 0, last: 2).used!=2: return false
 	tags[0]=1
 	return game_music_discard(q:, tags: tags.as_slice(), wanted: 0, first: 1, last: 2).used==2
+
+// The second render chunk has one frame left. An empty ring may skip it
+// only when the underrun counter can still advance. Preserve the failing
+// frame's cursor and the last successfully counted underrun.
+pub fn test_music_wide_miss_carry() -> u32:
+	facets no_gc
+	var tags: FixedArray[u64, 1]=fixed_new()
+	var pcm: FixedArray[f32, 2048]=fixed_new()
+	var dst: FixedArray[f32, 1]=fixed_new()
+	for i in 0..<2:
+		var q=game_music_new()
+		q.missed=0xfffffffeffffffff+as_u64(i)
+		let r=game_music_render_wide(q:, tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice(), frames: 0x100000000, gain: 1.0, start: 0, end: 2)
+		if r.missed!=0xffffffffffffffff or r.cursor!=as_u64(i): return 1
+		if (i==0 and r.error!=0) or (i==1 and r.error!=3): return 2
+	return 0

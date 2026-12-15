@@ -19,3 +19,6 @@ exm1.lsrk	if diff>=(shr_arith(step, 1)):	if true:	test_music_second_ima_bit
 stream.lsrk	wanted>=first and head>wanted and head<=last and found	wanted>=first or head>wanted and head<=last and found	test_music_stale_requires_later
 stream.lsrk	wanted>=first and head>wanted and head<=last and found	wanted>=first and head>wanted or head<=last and found	test_music_stale_requires_later
 stream.lsrk	wanted>=first and head>wanted and head<=last and found	wanted>=first and head>wanted and head<=last or found	test_music_stale_requires_later
+stream.lsrk	r.used==0 and start<end and r.cursor<end and r.missed<=0xffffffffffffffff-%left	r.used==0 or start<end and r.cursor<end and r.missed<=0xffffffffffffffff-%left	test_music_wide_miss_carry
+stream.lsrk	r.used==0 and start<end and r.cursor<end and r.missed<=0xffffffffffffffff-%left	r.used==0 and start<end or r.cursor<end and r.missed<=0xffffffffffffffff-%left	test_music_wide_miss_carry
+stream.lsrk	r.used==0 and start<end and r.cursor<end and r.missed<=0xffffffffffffffff-%left	r.used==0 and start<end and r.cursor<end or r.missed<=0xffffffffffffffff-%left	test_music_wide_miss_carry
