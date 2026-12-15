@@ -159,3 +159,16 @@ Release once with gc_guard_release. A stale ticket cannot release the
 next occupant of its stack slot. The whole-column checks assume all
 rows participate. Query filters, optional columns and fallback selection
 need their actual presence probes in a general query engine.
+
+## Dense traversal in the order test
+
+Supply the matching entity indices in ordinary traversal order and
+two u32 words per matching row to gc_world_query_order. The shift is
+the log base two of the page size. The returned bank offset names
+one source position per row, valid until the next use of the loan.
+The function rejects an invalid shift or a short loan with u32 max
+and leaves the entire loan unchanged. The default order is the identity.
+For a permuted walk the K merge passes compare seeded page and row keys
+with the vendored game/store comparator. The Summing test uses singleton
+loans in this order. The store's unstable sort comparison count remains
+outside this implementation.

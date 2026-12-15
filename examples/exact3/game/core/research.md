@@ -336,3 +336,11 @@ Wasm and 49 mutants before the first new adapter build stopped with
 gc_world_dt. The lead overlay assumed every caller supplied libjoined.a.
 Delivery supplies libgc.a. The root runner now requests --joined and
 keeps those extra four calls specific to the combined production build.
+
+[observed] World now implements the missing game/store sort for a
+dense development walk in [dense/order.lsrk](world/dense/order.lsrk).
+The page and row comparison is the unchanged store/query/mask.lsrk.
+K owns ordering and the temporary banks in a caller loan. The count
+observer and its limits are in [the World notes](world/NOTES.md).
+The 35 traces matched 244 tick folds and all 18 mutations failed tests.
+This provides no general order script or sort work accounting.

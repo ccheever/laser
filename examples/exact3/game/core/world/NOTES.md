@@ -217,3 +217,16 @@ five seeds with DenseKeepsOrder and the original 848-row layout.
 The Twins control executes in Rust. No coverage is awarded for
 observation alone. The comparator in store/query/mask.lsrk is unchanged
 between the vendored a4758abd and ff3c572c.
+
+[observed] All 35 traces and the private capacity test passed on native
+-O3, ASan/UBSan with forced checks and Pilot. Wasm also matched the
+35 traces. The replay checks 244 ordered tick folds over 81,020 row
+visits and the tick of each first divergence. The two controls for
+smaller layouts passed and 18 individual edits failed tests. The Wasm
+driver approved 58/92 Lean sites. Original fixtures supply the initial
+matching rows. The order comparator comes from game/store and the two
+banks and merge passes are local. Comparison work is not equivalent
+to Rust sort_unstable_by. A matching fold is weaker than identifying
+each differing byte. Rust still handles the general order script,
+checkpoints and save comparisons. The reader, panic, watch and fallback
+cases in tests/dense.rs still need replays.
