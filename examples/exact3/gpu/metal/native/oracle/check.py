@@ -37,8 +37,12 @@ def harvest():
         "limits":[("encode","write"),("encode","read"),("compute","read_bytes"),
                   ("compute","private_buffer"),("compute","compute_set_bytes<")],
     }
+    snippets["encoding"]=[]
     for key, functions in snippets.items():
         source="use super::*;\n"+"".join(original("src/ffi/"+module+".rs",fn) for module,fn in functions)
+        if key=="encoding":
+            text=(Path(os.environ["RUST_TREE"])/"gpu/metal/src/ffi.rs").read_text()
+            source+=text[text.index("pub(super) type Cleanup"):text.index("pub(super) fn os_build(")]
         (work/f"reference_{key}.rs").write_text(source)
         shutil.copyfile(f"oracle/{key}.rs",work/f"{key}.rs")
         exe=work/key
@@ -77,9 +81,16 @@ def limits(tag,x):
     return checks
 
 
+def encoding(tag,x):
+    assert tag=="encoder"
+    explicit,recoveries,failures,thrown,first,held,before,total,forgotten=x
+    return [f"gm_native_trace_encoder(explicit: {boolean(explicit)}, recoveries: {recoveries}, failures: {failures}, "
+            f"thrown: {boolean(thrown)}, first: {first}, held: {boolean(held)}, before: {before}, total: {total}, forgotten: {boolean(forgotten)})"]
+
+
 def generate(focus):
     body,imports,counts=[],[],{}
-    for key,fmt in [("limits",limits)]:
+    for key,fmt in [("limits",limits),("encoding",encoding)]:
         if focus and focus!=key: continue
         source=Path(f"oracle/{key}_test.lsrk").read_text().splitlines()
         imports.extend(line for line in source if line.startswith("from "))
@@ -111,6 +122,9 @@ def replay(fail=False):
 def mutate():
     results={}
     for stem,before,after in [
+        ("encoding","if state==3: return 5","if state==4: return 5"),
+        ("encoding","if state==7: return 6","if state==8: return 6"),
+        ("encoding","if event==1: return 4","if event==1: return 3"),
         ("limits","start<=capacity","start<capacity"),
         ("limits","bytes<=4096","bytes<4096"),
         ("limits","slot<8","slot<=8"),
@@ -145,7 +159,7 @@ for file in files:
     key=Path(file).stem
     output=call([laser,"build",work/file,"--release","--lean","--emit-abi",work/"abi",
                  "--static-lib",work/f"lib{key}.a"],key+".log")
-    approved,total=map(int,(re.search(r"LEAN (\d+)/(\d+)",output) or re.search(r"(\d+)/(\d+) CheckIr sites",output)).groups())
+    approved,total=(0,0) if "Lean CheckIr (no sites)" in output else map(int,(re.search(r"LEAN (\d+)/(\d+)",output) or re.search(r"(\d+)/(\d+) CheckIr sites",output)).groups())
     lean[key]=dict(approved=approved,residual=total-approved)
 if mode=="build": sys.exit()
 harvest()
