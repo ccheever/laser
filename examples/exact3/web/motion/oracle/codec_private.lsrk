@@ -1,0 +1,35 @@
+@export_abi
+pub fn test_wm_short_outputs() -> u32:
+	facets no_gc, fuel
+	var src: FixedArray[u64,12]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	dst[0]=77
+	if wm_encode(events: src.as_slice(),edit dst: dst.as_mut_slice())!=0xffffffff or dst[0]!=77: return 1
+	src[0]=5
+	if wm_encode(events: src.as_slice(),edit dst: dst.as_mut_slice())!=0xffffffff or dst[0]!=77: return 2
+	if wm_status(src.as_slice().take(11))!=0: return 3
+	if wm_decode_hit_chain(a: src.as_slice(),edit dst: dst.as_mut_slice()) or dst[0]!=77: return 4
+	return 0
+
+// A short reply must never expose an uninitialized suffix. Poison unused
+// commit fields to prove the encoder ignores bytes outside the variant.
+@export_abi
+pub fn test_wm_variant_lengths() -> u32:
+	facets no_gc, fuel
+	var src: FixedArray[u64,12]=fixed_new()
+	var dst: FixedArray[u64,10]=fixed_new()
+	src[0]=4
+	dst[0]=99
+	if wm_encode(events: src.as_slice(),edit dst: dst.as_mut_slice())!=0xffffffff or dst[0]!=99: return 1
+	src[0]=3
+	src[6]=77
+	src[7]=88
+	src[8]=99
+	if wm_encode(events: src.as_slice(),edit dst: dst.as_mut_slice().take_mut(9))!=9: return 2
+	if dst[3]!=0 or dst[4]!=0: return 3
+	src[4]=2
+	if wm_encode(events: src.as_slice(),edit dst: dst.as_mut_slice().take_mut(9))!=9: return 4
+	if dst[3]!=77 or dst[4]!=88 or dst[5]!=0: return 5
+	src[0]=2
+	if wm_encode(events: src.as_slice(),edit dst: dst.as_mut_slice().take_mut(3))!=3: return 6
+	return 0

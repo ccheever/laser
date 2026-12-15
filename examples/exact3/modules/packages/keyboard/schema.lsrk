@@ -13,3 +13,19 @@ fn kb_copy(src: Slice[u8], edit dst: Slice[u8]) -> u32:
 pub fn kb_schema(edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	return kb_copy(src: kb_descriptor, edit dst:)
+
+@export_abi
+pub fn kb_text(tag: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==0: return kb_copy(src: b"",edit dst:)
+	if tag==1: return kb_copy(src: b"SESSION_DESTROYED",edit dst:)
+	if tag==2: return kb_copy(src: b"dismiss",edit dst:)
+	if tag==3: return kb_copy(src: b"keyboard dismiss failed",edit dst:)
+	if tag==4: return kb_copy(src: b"metrics",edit dst:)
+	if tag==5: return kb_copy(src: b"{\"visible\":false,\"heightPx\":0}",edit dst:)
+	if tag==6: return kb_copy(src: b"bold",edit dst:)
+	if tag==7: return kb_copy(src: b"done",edit dst:)
+	if tag==8: return kb_copy(src: b"composer",edit dst:)
+	if tag==9: return kb_copy(src: b"null",edit dst:)
+	if tag==10: return kb_copy(src: b"{}",edit dst:)
+	return 0

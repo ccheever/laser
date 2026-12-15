@@ -26,6 +26,7 @@ pub fn run(){
         clock::field(&mut row,text.as_bytes());
         row.extend(e.to_string().as_bytes());
         emit("message",&row);
+        let mut names=vec![i as u8,e.default_phase() as u8];clock::field(&mut names,e.code().as_bytes());names.extend(e.default_phase().as_str().as_bytes());emit("names",&names);
         for applied in [false,true]{
             let phase=if applied{ErrorPhase::Execute}else{e.default_phase()};
             let id=applied.then_some("42");

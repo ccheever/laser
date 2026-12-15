@@ -38,9 +38,9 @@ contract/syntax/src/normalize_vnext/outcome.rs,633,src,untouched,0,,normalize
 contract/syntax/src/normalize_vnext/view.rs,925,src,untouched,0,,normalize
 contract/syntax/src/notfound.rs,169,src,untouched,0,,scope
 contract/syntax/src/params.rs,84,src,untouched,0,shared.lsrk,members group. Declarations only. No behavior claimed.
-contract/syntax/src/parser.rs,1430,src,partial,1,shared.lsrk cursor/parser.lsrk,"Lookahead, consume, basic expectations, recovery skip and hidden names. Rust still dispatches declarations and AST productions."
+contract/syntax/src/parser.rs,1430,src,partial,1,shared.lsrk cursor/parser.lsrk,"Lookahead, consume, basic expectations, ungrouped use declarations, recovery skip and hidden names. Rust still dispatches declarations and AST productions."
 contract/syntax/src/parser/anatomy.rs,42,src,untouched,0,,view
-contract/syntax/src/parser/blocks.rs,412,src,partial,1,shared.lsrk cursor/blocks.lsrk,"Event marks, discard state, block lookahead, names and terminators. Rust retains statement and match productions."
+contract/syntax/src/parser/blocks.rs,412,src,partial,1,shared.lsrk cursor/blocks.lsrk,"Event marks, discard state, indentation, block iteration and terminators. Rust retains statement and match productions."
 contract/syntax/src/parser/collections.rs,502,src,untouched,0,,decl
 contract/syntax/src/parser/collections_tests.rs,126,test,replayed,3,lex/lex_raw.lsrk lex/lexer.lsrk,parse_cases. All lexical inputs replayed. Rust still owns consumers.
 contract/syntax/src/parser/color_profile.rs,36,src,untouched,0,,view
@@ -54,8 +54,8 @@ contract/syntax/src/parser/keyframes.rs,102,src,untouched,0,,view
 contract/syntax/src/parser/layout_step.rs,161,src,untouched,0,,steps
 contract/syntax/src/parser/media_session.rs,116,src,untouched,0,,steps
 contract/syntax/src/parser/midi.rs,192,src,untouched,0,,steps
-contract/syntax/src/parser/migration.rs,315,src,partial,1,shared.lsrk cursor/parser.lsrk cursor/migration.lsrk,"Lazy line indexing, number spellings and method rewrites. Rust retains attribute reparsing and file recovery."
-contract/syntax/src/parser/names.rs,351,src,partial,1,shared.lsrk cursor/names.lsrk,"Reserved and platform keys, identifier consumption and dotted lookahead. K emits reserved and section hints. Rust retains expression parsing and timer repairs."
+contract/syntax/src/parser/migration.rs,315,src,partial,1,shared.lsrk cursor/parser.lsrk cursor/migration.lsrk,"Lazy line indexing, number spellings, method rewrites and refusal merge. Rust retains attribute reparsing and margin values."
+contract/syntax/src/parser/names.rs,351,src,partial,1,shared.lsrk cursor/names.lsrk,"Binders, platform names, typed diagnostics, persistence, continuation and timer hints. Rust retains named argument expressions and duplicate attributes."
 contract/syntax/src/parser/params.rs,97,src,untouched,0,,decl
 contract/syntax/src/parser/parts.rs,95,src,untouched,0,,view
 contract/syntax/src/parser/properties.rs,220,src,untouched,0,,decl

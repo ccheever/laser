@@ -1,6 +1,6 @@
 # Entity store lane report
 
-This is a **partial port** on `lane/game-store-lead`. The full crate has no rung 3 claim. Shipping Rust stays. The public interface, nine-writer plan and shared record file were frozen together at `18252870`. SHA-256 of types.lsrk remains `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131`. All 61 paths and physical line counts match BRIEF.md.
+This is a **partial port** on `lane/game-store-lead`. The full crate has no rung 3 claim. Shipping Rust stays. The original public interface, plan and shared record file were frozen together at `18252870`. SHA-256 of types.lsrk remains `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131`. All 61 paths and physical line counts match BRIEF.md.
 
 ## Coverage
 
@@ -17,9 +17,17 @@ One complete source file (present_work.rs), 17 partial sources and one replayed 
 
 K owns reduction choices, entity bytes, work transitions, statistics, page reference and reclamation state, hold reservations and rollback, allocator decisions, mark probes, query masks and runs, fallback refusal text and receipt construction, canonical row hashes and paged path and span decisions. Native group implementations join against one type file. Two generated native owner bindings hold the long-lived slab and hold stacks. Rust still owns the physical typed rows and many of the algorithms around them.
 
-## Reproduction and results
+## Coordinated port
 
-Source the lane's lane-env.sh and run `./check.sh` from laser/examples/exact3/game/store. The pinned Rust tree is `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The active compiler is `dc92ac9bdf9c69cb80b57c2959c232341494323a`. All Cargo runs used the lockfile and offline mode.
+The eight groups in GROUPS.tsv cover each path once. Base includes page and is assigned to the lead. The other seven groups can work against the frozen interfaces. At the first sync all existing operations passed the combined check. Of 40 shared records, 16 are importable and 24 require local declarations. All 16 constructor and field tests passed, and ten of those records are now imported into the two native builds. The shared declaration hash has not changed.
+
+A full run with 192 new presence observations and 314 table decodes passed 370 store and 887 core tests. It recorded 3,847 portable rows, 35 main and 13 bounded tests, 36 executed Wasm entries and 116 rejected mutations. The next two changes add 48 layout cases and 40 queued ties with six drains. Their individual three-arm and bounded Wasm tests passed. The five layout and eight queue mutations all failed as intended. The updated library passed all 16 unmodified tests in tests/tools.rs. The bounded queue initially failed gs_tie_header with status 4. After passing the capacity header as a scalar, the identical sequence and an additional rollback test passed. The dynamic queue build for Wasm reports the same LaserArena error as the other owners. The next coordinated check will include these last two changes in the full dependent suite.
+
+The compiler switched during a check. The slab capacity mutant survived with `"ok":true,"passed":7,"failed":0` because the fixed byte ceiling independently refused the extra slot. A new growable-arena test isolates the logical ceiling and kills this mutation. A generated bounded truncation reported `[LSR0102] unknown K function \`invariant\``. Moving the byte-buffer end directly, as with hold terms, removes the indexed loop. All three dynamic owner checks and their 19 bounded cases passed on 378c10b8. The work session now owns the counters and mode. The first rerun exposed a harness error with `[LSR0102] unknown K function gs_replay_masks`. Two helpers with a replay prefix had been filtered out along with unrelated entries, so I withdraw the original 13 isolated page mutation results from the 116 above. The complete replay always included those helpers. All 13 mutations failed independently in the complete page suite on 378c10b8. The combined rerun now also checks a positive control for each isolated replay family.
+
+## Reproduction and initial results
+
+Source the lane's lane-env.sh and run `./check.sh` from laser/examples/exact3/game/store. The pinned Rust tree is `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The initial compiler was `dc92ac9bdf9c69cb80b57c2959c232341494323a`. All Cargo runs used the lockfile and offline mode.
 
 * The oracle regenerated 3,341 portable vector rows, four capture traces with 360 operations and 288 nested hold pairs. The committed answers matched. The main three-arm suite passed 21 portable, seven page and five hold tests under optimized native, ASan/UBSan and Pilot. The separate bounded-storage replay passed seven page and six hold tests. These share cases with the native owners. All 103 seeded mutations compiled and failed replay.
 * Lean approved 296 sites with 90 residual in each portable target, 19 with six residual in the native slab owner, and 27 with ten residual in the native hold owner. A separate joined transition check approved 331/437. These approvals overlap. Residual checks remain in the code.
@@ -42,6 +50,6 @@ Earlier failed probes and their resolutions are in BLOCKERS.md and research.md. 
 * K cannot retain or return the typed references required by guards, page readers, dense callbacks or sparse entries. It also lacks generic Rust trait and function parameters. The host owns registered native values, Clone, Drop, arbitrary comparisons, callbacks, lifetimes, panic unwinding and poison cleanup. A panicking destructor can leave a quarantined allocation unreclaimed.
 * The adjacent game/data port is partial. All seven K files were copied unchanged. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
 * Dynamic Arena storage is unavailable in freestanding Wasm. The bounded storage replay establishes behavior for the given capacities. It cannot establish equivalence of dynamic allocation or the full Wasm host.
-* Nested record imports and function arguments still require joining source text. The driver checks for duplicate declarations. The native arena byte budget differs from Pilot before growth. K enforces logical capacity separately.
+* Nested record imports and function arguments still require joining source text. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
 
 Use PLAN.md for writer boundaries, README.md for the public interface, coverage.csv for individual ownership and evidence.json for commands, counts and the dynamic Wasm diagnostics. BLOCKERS.md maps the open files to the missing capabilities. The scripts and reproduction files stay under the lane. No review rung was assigned.

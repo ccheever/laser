@@ -46,6 +46,9 @@ def rust():
         args+=['--extern',f'exact_game_{c}={d}/libexact_game_{c}.rlib']
     os.environ['PLAYTEST']=str(game/'playtest')
     src=game/"playtest/src"
+    stream=(src/"stdio.rs").read_text()
+    (work/"difference.rs").write_text(stream[stream.index("fn input_difference("):].split("impl<G: Game")[0])
+    (work/"pack.rs").write_text(Path("oracle/adapter/search.rs").read_text().split("struct Delta")[0])
     scene=(src.parent/"tests/stdio_and_interop.rs").read_text().split("#[test]")[0]
     (work/"pixel.rs").write_text(scene[scene.index("use exact_game_core"):])
     obs=(src/'session/observe.rs').read_text()
@@ -159,6 +162,10 @@ fn trace(name:&'static str) {
             assert cases.intersection(reached)
         report['rungs'].setdefault(3,{})[crate]=dict(passed=counts[crate],
             runtime={c:sorted(set(reached[c])) for c in sorted(cases)})
+    from cases import compare
+    traces=compare(run,work,game,copy,env)
+    report["traces"]=traces
+    print("traced calls",sum(r["calls"] for r in traces.values()),flush=True)
 
 
 def focus(src, family):
@@ -186,6 +193,7 @@ def main():
     body='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
     src=work/'pt.lsrk'
     src.write_text(body)
+    report["library_sha256"]=hashlib.sha256(body.encode()).hexdigest()
     stats={}
     for arch in ['native64','wasm32']:
         v=json.loads(run(laser,'verify',src,'--lean','--target='+arch,'--json'))
