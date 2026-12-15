@@ -22,17 +22,21 @@ traffic. These shared-host observations establish no shipping parity.
 
 [Observed] Base 006 supplies JSON string quoting, unquoting, the typed token
 reader and SHA-256. K stores a record header followed by scalar fields, and
-uses an independent list bit. This avoids recursive calls on checked types.
+uses an independent list depth. This avoids recursive calls on checked types.
 The list's fixed header is eight bytes regardless of item width. Version two
 uses the original signature bytes for the seal, while version three uses the
 canonical declaration. The Rust oracle reads the same SurfaceType values and
 projects them to a transport buffer in declaration order. It reads private
 methods through an unmodified module body with a sibling test function.
 The layout entry consumes Contract facts. The Rust mapped compiler and
-source map remain upstream. The local signature visitor has a generic error
-for malformed layouts and does not implement arbitrary nesting, exact Rust
-debug escaping of all enum controls, or ignored values beyond the pull
-reader depth. This prevents a complete claim for drawing_layout.rs.
+source map remain upstream. K decodes list nesting with a frame stack, skips
+unknown fields with base_skip_field and grows the skip buffer on demand.
+The signature reader permits empty and colliding record fields from a
+module, while checked calls reject them. Rust's Debug escapes differ from
+JSON. oracle/unicode.rs generates transition points from every Unicode
+scalar under the pinned compiler. The check compares that table to the
+committed K literal. Malformed record tuples still expose a difference
+in typed diagnostic selection. See [the witness](repro/drawing_layout.lsrk).
 
 [Observed] The first combined mutation run stopped with AssertionError
 because the mode selector also appeared in the new comparison dispatcher.
@@ -42,13 +46,15 @@ the allocation failure return. The small-budget test now covers that branch.
 
 ## Module
 
-[Observed] 61 module comparisons include the pixel fixture from
+[Observed] 74 module comparisons include the pixel fixture from
 commit-window-drawing, corrupt exports, memory declarations, custom
 sections, start, active and passive data, extended arithmetic and a
 signed offset interpreted as a u32. K parses core section framing, selects
 ABI declarations, evaluates i32 expressions with wrapping arithmetic,
 checks available space and strips custom sections into a private arena.
-The compact type reader supports numeric signatures. The trial does not
+The type reader follows typed reference indices and non-i32 global
+initializers. Two SIMD vectors initially failed because the upstream
+reader rejects the opcode. K now reports the same hexadecimal offset. The trial does not
 replace wasmparser's general validation or all reference types. Calling
 the K reader alone on arbitrary bytes does not certify a safe module.
 Cargo panicked with “did not find features” for an isolated build of wat.
@@ -70,9 +76,11 @@ The harness now passes a canonical app root to the stock reader.
 [Observed] Loop-local arenas triggered LSR1005. Extracting a helper per
 row made each scratch allocation local to a single call. The adapter
 passes names and checked types, owns the host path resolution and reads,
-and applies the returned deltas. It still iterates the manifest and
-stores Rust maps, selects the nominated calls by predicate, classifies
-missing and named signatures, and dispatches region and census callbacks.
+and applies the returned deltas. It still lends manifest fields from
+Value, stores Rust maps and dispatches region and census callbacks.
+K selects the fields and nominated calls and checks missing and named
+signatures. The route callback once ran for every node. The bridge now
+preserves the original short circuit for unselected nodes.
 The trial uses the original web publication owner. General Wasm validation
 still precedes the K ABI reader. The original drawing hook test and all
 assigned integration test sources are kept verbatim in scratch.
@@ -99,6 +107,13 @@ The isolated module reader could still generate the extra high-heap row
 using the original private source. The vectors stage checks the whole
 file against the original crate.
 
+[Observed] A separate focused adapter check passed its Rust cases and
+all skip trials, then Cargo lost the draw_ffi search path while a stock
+build used the same target. The dependent exited 101 during compilation.
+The [failed output](oracle/failures/overlap-dependent.txt) is retained.
+Run one check at a time against a given Cargo target. Only the K mutation
+workers run concurrently with the integration in the full check.
+
 ## Tests and controls
 
 [Observed] The first complete linked run exercised 86 integration targets,
@@ -116,11 +131,13 @@ for the failing targets. Nothing was subtracted from the original counts.
 [Observed] That run used the first file dispatch bridge. It has a separate
 source digest and join order. The current bridge evaluates the stylesheet
 constant with K, checks it against Rust, and passes file operations through
-web_draw_file. The current focused run logged 368 file transitions, 116
-module calls and 26 Rust declaration calls. Counts include short-buffer
-retries. Logging follows successful FFI status conversion. Removing all
-observations for one function at a time verifies the trace checker. This
-exercise does not demonstrate that every callback changes the final result.
+web_draw_file. The focused run logs completed calls, including
+short-buffer retries. In a separate process per entry, the generated
+binding returns an error before invoking K. The harness requires an
+unmodified Rust test that passed normally to fail and checks for the
+skipped entry's marker. All 18 entry trials failed as required. This
+control proves the dependency on each entry. A caller could still ignore
+a particular field after a successful call.
 The dependent is a real Cargo consumer. Its tests do not establish which
 drawer operations it reaches.
 
@@ -148,18 +165,16 @@ only a fraction of the available edits. Unexamined branches remain a risk.
 
 ## Differential results
 
-[Observed] The unmodified crate reproduced all 403 portable rows. There
-are 28 hook, 90 layout, 32 writer-set, 175 difference or seal, 62 module,
-6 carrier, 8 runtime and 2 child rows. The three-arm run adds 13 tests
-for private state and misuse. All 416 passed on native O3, ASan/UBSan
-and Pilot. The Wasm runner made 783 calls including short capacities.
-The release builds each reported 1,417 Lean approvals with 627 residual
-checks across the joined unit and its imports. Both builds and replay
-also ran with RUST_TREE unset.
+[Observed] The unmodified crate reproduced all 471 portable rows.
+There are 28 hook, 92 layout, 32 writer-set, 229 difference or seal,
+74 module, 6 carrier, 8 runtime and 2 child rows. The three-arm run adds
+16 tests for private state and misuse. All 487 passed on native O3,
+ASan/UBSan and Pilot. See evidence.json for the native and wasm32 Lean
+counts and short-capacity calls.
 
 [Observed] Generated native comparisons used paired Rust and K calls on
 the same input. A refusal here means equal error output. All comparisons
-matched. The four loops share some inputs, so these are call counts.
+matched. Several operations share inputs. The table counts calls.
 The generated valid modules vary a signed heap initializer, expected
 pages and the bytes of a discarded custom section. They exercise the
 drawer ABI under a narrow valid core grammar.
@@ -168,11 +183,12 @@ drawer ABI under a narrow valid core grammar.
 |---|---:|---:|
 | Hook replacement | 272,400 | 727,600 |
 | Layout | 1,000,000 | 400,670 |
-| Signature | 499,998 | 500,002 |
+| Signature | 235,199 | 764,801 |
+| Selection | 923,365 | 477,305 |
 | Module | 144,511 | 1,256,159 |
 
 [Observed] In the final seven pairs, median wall time per 500-turn sample
-was 95.35 ms for K and 7.99 ms for Rust. K took about 11.9 times as long
+was 160.92 ms for K and 13.98 ms for Rust. K took about 11.5 times as long
 on this run. Both median peak RSS measurements were 12 MiB. The equal
 process peak gives no evidence that the underlying allocations are equal.
 Raw observations are in bench.json.
@@ -180,19 +196,18 @@ Raw observations are in bench.json.
 [Observed] The corrected capture ran all 21 focused Rust tests and
 collected 435 calls from 20 tests. These comprised 281 layout reads,
 92 module checks and 62 turns. Replay used 113 distinct pairs plus the
-same 13 private checks and passed 126/126 on each arm. The second Wasm
+same 16 private checks and passed 129/129 on each arm. The second Wasm
 pass made 226 calls, including insufficient output space. Each regression
 and both commit-window cases supplied at least one captured call. The
 two fixture rows refer to their use in those tests, including their
 compiled module bytes. The browser, native drawing behavior and entire
 outer publication pipeline have no separate K parity claim.
 
-[Observed] The current evidence was assembled from individual stages
-run with the same K source and generated binding digests. The complete
-web pass predates the file protocol and is retained separately. The
-default command repeats all stages on the current code. Source rows
-remain partial for the dependency, diagnostic and host ownership limits
-above. The four replay rows count test inputs only.
+The [three open checks](repro/README.md) run separately from the
+portable corpus. All three failed on all three compiler paths. The
+large read uses a simulated completion. The other two expected
+diagnostics came from Layout::verify and module::check in a private
+copy of the pinned Rust modules. The assigned source rows stay partial.
 
 ## Compiler audit
 
