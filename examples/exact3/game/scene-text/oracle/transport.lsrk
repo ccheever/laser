@@ -1009,6 +1009,12 @@ pub fn test_st_display_bad() -> u32:
 	var dst: FixedArray[u8,256]=fixed_new()
 	rows[0]=StDisplay(tag: 0, child: 0, count: 0, form: 0, at: 0, end: 0, bound: 10)
 	fields[1]=StProperty(node: 0, at: 1, unit: 2, end: 3)
+	// Check an in-bounds forward hint before a cycle. Losing the guard
+	// produces a finite wrong result here, even for the mutant.
+	rows[1]=rows[0]
+	rows[0]=StDisplay(tag: 7, child: 1, count: 0, form: 0, at: 0, end: 0, bound: 0)
+	if st_display(nodes: rows.as_slice(), fields: fields.as_slice(), pool: b"xyz", root: 0, edit dst: dst.as_mut_slice())!= -2: return 13
+	rows[0]=rows[1]
 	var writer: u32=0
 	let named=StDisplay(tag: 5, child: 0, count: 0, form: 0, at: 0, end: 3, bound: 0)
 	let prefix=b"{\"kind\":\"record\",\"name\":\"xyz\",\"form\":\""
