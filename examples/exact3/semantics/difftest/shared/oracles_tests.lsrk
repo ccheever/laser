@@ -1,0 +1,39 @@
+from "shared.lsrk" import DtOracle, DtCase
+from "oracles.lsrk" import dt_oracle_row_add, dt_oracle_row_find, dt_oracle_row_set, dt_oracle_row_bind
+
+pub fn test_dt_oracle_row_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtOracle]=arena_new(0)
+	let item=DtOracle(seed: 5, plan_id: 6, signatures: 7, transcript: 8, facts: 9, stored: 10, prerendered: 1, launch: 12, grants: 13)
+	if dt_oracle_row_find(rows:, plan_id: item.plan_id, start: 0)!=0xffffffff: return 1
+	if dt_oracle_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_oracle_row_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.plan_id=103
+	if dt_oracle_row_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_oracle_row_find(rows:, plan_id: item.plan_id, start: 1)!=0xffffffff: return 5
+	if dt_oracle_row_find(rows:, plan_id: other.plan_id, start: 0)!=1: return 6
+	if dt_oracle_row_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_oracle_row_set(edit rows:, id: 1, value: item): return 8
+	if dt_oracle_row_find(rows:, plan_id: item.plan_id, start: 1)!=1: return 9
+	if dt_oracle_row_find(rows:, plan_id: item.plan_id, start: 0)!=0: return 10
+	if rows.at(1).grants!=item.grants: return 11
+
+	var bad0=item
+	bad0.prerendered=2
+	if dt_oracle_row_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_oracle_row_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_oracle_bind() -> u32:
+	var program=DtCase(name: 3, seed: 0, has_seed: 0, source: 11, events: 9, path: 0xffffffff, stored: 0, prerendered: 0, launch: 7)
+	var value=DtOracle(seed: 55, plan_id: 1, signatures: 2, transcript: 3, facts: 4, stored: 5, prerendered: 1, launch: 6, grants: 8)
+	dt_oracle_row_bind(edit value:, program:, fallback: 42, persisted: 10, empty: 9)
+	if value.seed!=42 or value.launch!=7 or value.prerendered!=0 or value.stored!=9: return 1
+	program.has_seed=1
+	program.stored=1
+	program.prerendered=1
+	dt_oracle_row_bind(edit value:, program:, fallback: 42, persisted: 10, empty: 9)
+	if value.seed!=0 or value.stored!=10 or value.prerendered!=1: return 2
+	if value.transcript!=3 or value.facts!=4 or value.signatures!=2 or value.plan_id!=1 or value.grants!=8: return 3
+	return 0

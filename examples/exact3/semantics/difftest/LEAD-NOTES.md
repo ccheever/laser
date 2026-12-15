@@ -48,35 +48,42 @@ Import `shared/strings.lsrk` for `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `
 
 Import `shared/strings.lsrk` for `observe.rs`, `oracle.rs`. Use push and next for ordered observations, trace lines, source lists and transcript labels. Keep repeated outputs. The short operation names here have the `dt_strings_` prefix.
 * For `oracle.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
+* For `observe.rs`, `oracle.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 
 ### scripts
 
 Import `shared/strings.lsrk` for `script.rs`, `settle.rs`. Use push and next for expectation lists, settlement observations and expanded steps. Use find for state membership. The short operation names here have the `dt_strings_` prefix.
 * For `script.rs`, `settle.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
+* For `script.rs`, `settle.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 
 ### properties
 
 Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use push and next for printed lines, captured triples and previous observations. Use include for writers where only membership matters. A lexical set still needs ordering. The short operation names here have the `dt_strings_` prefix.
 * For `finding.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
+* For `finding.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 
 ### semantics
 
 Import `shared/strings.lsrk` for `leanrun.rs`, `arith.rs`, `types.rs`. Use push and next to preserve per-job output order in arithmetic, Lean batches and type edits. Close a framed sublist per case. The short operation names here have the `dt_strings_` prefix.
+* For `leanrun.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 
 ### compare
 
 Import `shared/strings.lsrk` for `lib.rs`, `property_corpus.rs`, `gate.rs`. Use push and next for corpus keys, omitted paths, runner and Lean lines, gate records and diagnostics. Close per-script lists before batching. The short operation names here have the `dt_strings_` prefix.
 * For `lib.rs`, `property_corpus.rs`, `gate.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
+* For `lib.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 
 ### validation
 
 Import `shared/strings.lsrk` for `lowering.rs`, `expansion.rs`. Use push and next for projected lines, opcode labels, categories and batch diagnostics. Keep first divergence order. The short operation names here have the `dt_strings_` prefix.
 * For `lowering.rs`, `expansion.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
+* For `lowering.rs`, `expansion.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 
 ### verification
 
 Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push and next for observation prefixes, receipt lines and walk inputs. Use include for first-seen rendered labels only. The short operation names here have the `dt_strings_` prefix.
 * For `walk.rs`, `verify.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
+* For `walk.rs`, `verify.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 
 ### commands
 

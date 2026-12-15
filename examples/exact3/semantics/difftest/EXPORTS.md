@@ -42,3 +42,4 @@ beside each source shows exact call labels and imports.
 | Rust seam | Module | Record or operation | Public prefix | Suffixes | Meaning |
 |---|---|---|---|---|---|
 | `script::Case` | [cases](shared/cases.lsrk) | `DtCase` | `dt_case_` | add, find, events, variant | Retain the original seed on stored variants, keep the event list editable and refuse a second prerender. |
+| `oracle::Oracle` | [oracles](shared/oracles.lsrk) | `DtOracle` | `dt_oracle_row_` | add, find, set, bind | Attach a case to an oracle, preserving shared fact and transcript handles. |

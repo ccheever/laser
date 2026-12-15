@@ -1,0 +1,32 @@
+from "shared.lsrk" import DtOracle, DtCase
+
+// oracle::Oracle. Attach a case to an oracle, preserving shared fact and transcript handles.
+pub fn dt_oracle_row_find(rows: Arena[DtOracle], plan_id: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.plan_id==plan_id: return i
+	return 0xffffffff
+
+pub fn dt_oracle_row_add(edit rows: Arena[DtOracle], value: DtOracle, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.prerendered>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_oracle_row_set(edit rows: Arena[DtOracle], id: u32, value: DtOracle) -> bool:
+	requires id<rows.len
+	if value.prerendered>1: return false
+	rows[id]=value
+	return true
+
+pub fn dt_oracle_row_bind(edit value: DtOracle, program: DtCase, fallback: u64, persisted: u32, empty: u32) -> unit:
+	value.seed=fallback
+	if program.has_seed!=0: value.seed=program.seed
+	value.prerendered=program.prerendered
+	value.launch=program.launch
+	value.stored=empty
+	if program.stored!=0: value.stored=persisted
