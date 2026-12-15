@@ -30,6 +30,8 @@ if __name__=='__main__':
         out.write(original[original.index('    let mut source'):original.index('    let checked')])
         out.write('file\n}\n')
         out.write((root/'derives.rs').read_text()+(root/'derive_cases.rs').read_text())
+        out.write((root/'call_cases.rs').read_text())
+        out.write((root/'contexts.rs').read_text()+(root/'context_cases.rs').read_text())
         out.write((root/'inputs.rs').read_text())
         out.write((root/'view.rs').read_text()+(root/'view_cases.rs').read_text())
         out.write((root/'adapter/style.rs').read_text().split('pub(crate) fn style_results')[0]+(root/'style_cases.rs').read_text())

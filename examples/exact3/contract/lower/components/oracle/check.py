@@ -51,6 +51,12 @@ def tests(raw):
         elif tag in ('counts','prune'):
             a,b,want=map(words,row)
             check=f'cl_components_test_graph(prune: {str(tag=="prune").lower()}, a: {a}, b: {b}, want: {want})'
+        elif tag=='call':
+            a,b,c,d,e,f=row
+            check=f'cl_components_test_call(a: {words(a)}, b: {words(b)}, props: {c}, args: {d}, framed: {e}, frame: {f})'
+        elif tag=='context':
+            t,a,b,w=row
+            check=f'cl_components_test_context(text: {lit(t)}, a: {words(a)}, b: {words(b)}, want: {words(w)})'
         elif tag=='derive':
             a,b,c,d,w=map(words,row)
             check=f'cl_components_test_derive(a: {a}, b: {b}, c: {c}, d: {d}, want: {w})'
@@ -82,6 +88,8 @@ def tests(raw):
     text=(root/'replay.lsrk').read_text()
     text+='\n'+(root/'arrays.lsrk').read_text()
     if 'derive' in checks: text+='\n'+(root/'derive.lsrk').read_text()
+    if 'context' in checks: text+='\n'+(root/'context.lsrk').read_text()
+    if 'call' in checks: text+='\n'+(root/'calls.lsrk').read_text()
     if 'style' in checks: text+='\n'+(root/'style.lsrk').read_text()
     if 'view' in checks: text+='\n'+(root/'view.lsrk').read_text()
     if 'instances' in checks: text+='\n'+(root/'project.lsrk').read_text()
@@ -99,7 +107,8 @@ def lean(log):
 def main(mode):
     compiler=digest(Path(shutil.which(laser)).read_bytes())
     body='\n'.join(join.joined(group/f) for f in (group/'sources.txt').read_text().split())
-    source=join.import_records(join.library()+'\n'+body)
+    from folds import dependency
+    source=join.import_records(dependency(parent,join)+'\n'+body)
     shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
     (work/'components.lsrk').write_text(source)
     native=['build','components.lsrk','--release','--lean','--static-lib','libcomponents.a','--emit-abi','abi']

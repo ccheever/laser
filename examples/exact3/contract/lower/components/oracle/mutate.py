@@ -5,6 +5,12 @@ import re
 seeds=[
     ('def_name','key>=2','key>2','name_0','name'),
     ('derives','let d=most+1','let d=most+2','derive_0','derive'),
+    ('contexts','(state&12)==4','(state&12)!=4','context_0','context'),
+    ('declare','kind=2','kind=0','bindings',''),
+    ('bodies','jobs[p]=4','jobs[p]=3','jobs',''),
+    ('use','flags=3','flags=2','bindings',''),
+    ('failure','code!=4','code==4','errors',''),
+    ('slot','if not active','if active','jobs',''),
     ('counts','counts[u]+=1','counts[u]+=2','counts_0','graph'),
     ('prune','1..<17','1..<16','prune_0','graph'),
     ('candidate','depth>63','depth>=63','depth',''),

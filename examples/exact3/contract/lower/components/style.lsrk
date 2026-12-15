@@ -64,6 +64,7 @@ pub fn cl_components_style_reads(tree, derives: Slice[u32], edit names: Slice[u3
           names[name]=1
         else:
           names[name]=2
+          if queue.len>derives.len: return 5
           if not queue.push(derives[name]): return 2
   for i in 0..<derives.len:
     if names[i]==2: names[i]=0

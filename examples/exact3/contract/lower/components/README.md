@@ -88,3 +88,31 @@ References hold a name and a binder range, with CL_NONE at the start
 for a call. Name flags bit zero is an initial read and bit one a prop.
 The result holds maximum depth, order length, a read mask in name order
 then derive ordinals in postorder.
+
+## Contexts, calls and borrowed producers
+
+Context nodes hold depth, kind (other, element, use, style), tag byte
+range and exclusive attribute end. Attribute rows give name range, kind
+(other, string, false or true) and value range. Bit 3 identifies a
+resolved class row. The last authored appearance or listStyle overrides
+the inherited value. Keys are returned only for uses, in preorder. A
+non-plain or tainted path yields CL_NONE for that use.
+
+Declaration flags hold a read bit plus 2 for an unresolved action or
+4 for a typed one. Reply word zero marks a frame, followed by capture
+kinds 0 (skip), 1 (derive) and 2 (action). Body jobs are pairs of operation
+and ordinal in reservation, initialization, patch, action and view order.
+The view ordinal selects direct, merged or template-assisted lowering.
+Use rows pair dense prop IDs and capture kinds. IDs begin with the props.
+K resolves the first argument via cl_expr_overrides. The use buffer holds
+fill, frame and capture bits, then triples of operation, prop and argument.
+Operations 1 and 2 request value and action code, separated by operation
+0 for use publication. A missing argument has CL_NONE in the third word.
+Process the list left to right and stop on the first refusal. The checked
+slot output contains definition, parent, arm and order. Parent and arm
+presence travel separately. No row survives a failed job.
+
+The standalone join reads the shared transform tree, accessibility
+helpers, expression override visitor and styles fold graph from their
+own directories. The aggregate supplies those once. The staging driver
+reuses the existing graph and transform adapters with local module paths.

@@ -36,6 +36,14 @@ fn main(){
     assert_eq!(cl_components_style_reads(&[3,1,1],&[0],&mut d).unwrap(),5);
     assert_eq!(cl_components_derives(&[1],&[0,0],&[],&[],&mut d).unwrap(),0);
     assert_eq!(&d[..4],&[1,1,1,0]);
+    assert_eq!(cl_components_contexts(b"view",&[0,1,0,4,0,1,2,0,0,0],&[],false,&mut d).unwrap(),1);
+    assert_eq!(cl_components_declare(&[1,4],0,0,false,false,&mut d).unwrap(),0);
+    assert_eq!(&d[..3],&[1,1,2]);
+    assert_eq!(cl_components_bodies(&[2],1,1,0,false,&mut d).unwrap(),0);
+    assert_eq!(&d[..10],&[1,2,2,0,3,2,4,0,5,0]);
+    assert_eq!(cl_components_use(&[0,1],&[0],true,true,&mut [0],&mut d).unwrap(),7);
+    assert_eq!(cl_components_slot(false,0,0,0,0,&mut d).unwrap(),1);
+    assert_eq!(cl_components_failure(0,b"",b"",&mut name).unwrap(),u32::MAX);
     let mut links=[0];
     assert_eq!(cl_sharing_new(&[0;5],&mut t,&mut links,0,0).unwrap(),0);
     assert_eq!(t[0],1);

@@ -103,3 +103,21 @@ invalidated by an overlapping local ABI build. The final guard reported
 output directory. The first generic style sweep was stopped when a
 mutant disabling cycle detection ran for over three minutes. The repeat
 uses kmutate's 40 second limit per mutant.
+
+## Context and binding observations
+
+The checked projection supplies the first class and its inherited rows.
+K applies the two different precedence rules, keeps merge and taint
+through descendants and resets popover at the nearest element. 66 Rust
+examples include sibling restore, role, class and bare button cases.
+Eight calls also compare actual lowered Plan counts for captured
+derives, arguments and frame rows. These counts alone do not establish
+instruction or action correctness. Separate probes exercise misses,
+order, short storage and slot refusal.
+
+An initial isolated K test used reserved name "out" and gave LSR0002.
+An empty slice still held a shared loan of the declaration array at
+a later edit (LSR1003). A separate empty source fixed the test. A
+style mutant overriding the visited check at style.lsrk:62 exhausted
+40 seconds. The queue now also enforces the bound of one pending
+visit per declared name plus the root. All builds retain Lean.

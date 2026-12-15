@@ -1,0 +1,56 @@
+fn cl_components_test_context(text,a,b,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,64]=fixed_new()
+  var attrs: FixedArray[u32,40]=fixed_new()
+  var keys: FixedArray[u32,8]=fixed_new()
+  if not cl_components_unpack(bytes: a, edit dst: nodes.as_mut_slice()): return false
+  if not cl_components_unpack(bytes: b, edit dst: attrs.as_mut_slice()): return false
+  let n=cl_components_contexts(text:, nodes: nodes.as_slice().take(a.len/4), attrs: attrs.as_slice().take(b.len/4), allow: false, edit keys: keys.as_mut_slice().take_mut(want.len/4))
+  return n==want.len/4 and cl_components_compare(bytes: want, dst: keys.as_slice())
+
+pub fn test_cl_components_context_guards() -> bool:
+  facets no_gc, fuel
+  var data: FixedArray[u32,15]=fixed_new()
+  var keys: FixedArray[u32,1]=fixed_new()
+  data[1]=1
+  data[3]=4
+  data[5]=1
+  data[6]=3
+  data[10]=2
+  data[11]=2
+  if cl_components_contexts(text: b"view",nodes: data.as_slice(),attrs: data.as_slice().take(0),allow: true, edit keys: keys.as_mut_slice())!=1 or keys[0]!=0: return false
+  if cl_components_contexts(text: b"view",nodes: data.as_slice(),attrs: data.as_slice().take(0),allow: false, edit keys: keys.as_mut_slice())!=1 or keys[0]!=CL_NONE: return false
+  if cl_components_contexts(text: b"view",nodes: data.as_slice(),attrs: data.as_slice().take(0),allow: true, edit keys: keys.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  data[6]=0
+  if cl_components_contexts(text: b"view",nodes: data.as_slice(),attrs: data.as_slice().take(0),allow: false, edit keys: keys.as_mut_slice())!=1 or keys[0]!=0: return false
+  data[5]=2
+  return cl_components_contexts(text: b"view",nodes: data.as_slice(),attrs: data.as_slice().take(0),allow: false, edit keys: keys.as_mut_slice())==CL_NONE
+
+pub fn test_cl_components_context_ranges() -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,10]=fixed_new()
+  var attrs: FixedArray[u32,5]=fixed_new()
+  var keys: FixedArray[u32,1]=fixed_new()
+  if cl_components_contexts(text: b"",nodes: nodes.as_slice().take(1),attrs: attrs.as_slice().take(0),allow: true,edit keys: keys.as_mut_slice())!=CL_NONE: return false
+  if cl_components_contexts(text: b"",nodes: nodes.as_slice(),attrs: attrs.as_slice().take(1),allow: true,edit keys: keys.as_mut_slice())!=CL_NONE: return false
+  if cl_components_contexts(text: b"",nodes: nodes.as_slice(),attrs: attrs.as_slice(),allow: true,edit keys: keys.as_mut_slice())!=CL_NONE: return false
+  nodes[1]=1
+  nodes[3]=4
+  nodes[4]=1
+  nodes[5]=1
+  nodes[6]=2
+  nodes[9]=1
+  attrs[0]=4
+  attrs[1]=7
+  attrs[2]=8
+  attrs[3]=11
+  if cl_components_contexts(text: b"viewpopover",nodes: nodes.as_slice(),attrs: attrs.as_slice(),allow: true,edit keys: keys.as_mut_slice())!=1 or keys[0]!=0: return false
+  attrs[0]=11
+  attrs[1]=0
+  if cl_components_contexts(text: b"viewpopover",nodes: nodes.as_slice(),attrs: attrs.as_slice(),allow: true,edit keys: keys.as_mut_slice())!=1: return false
+  for i in 0..<5:
+    if i==2: continue
+    attrs[i]+=1
+    if cl_components_contexts(text: b"viewpopover",nodes: nodes.as_slice(),attrs: attrs.as_slice(),allow: true,edit keys: keys.as_mut_slice())!=CL_NONE: return false
+    attrs[i]-=1
+  return true
