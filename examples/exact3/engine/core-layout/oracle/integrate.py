@@ -45,10 +45,8 @@ t=substitute(t,"fn place(area","fn anonymous_style(",(adapter/"place.rs").read_t
 save("table.rs",t)
 save("terminal.rs",substitute(source("terminal.rs"),"const COL_PX","pub(crate) struct TerminalLayoutDriver",(adapter/"terminal.rs").read_text()))
 save("modal.rs",substitute(source("modal.rs"),"fn box_interior(","/// A solver's refusal",(adapter/"interior.rs").read_text()+(adapter/"scroll.rs").read_text()))
-save("inline.rs",substitute(source("inline.rs"),"    let italic = face.slant","/// Convert a core", """
-    FontId(cl_abi::cl_face_font_id(face.family as u32,face.slant as u32).unwrap()).at_size(size)
-}
-"""))
+from adapter.inline import install as install_inline
+install_inline(source,save,substitute,adapter)
 leaf=substitute(source("leaf.rs"),"    pub(crate) fn is_measured_leaf","    pub(crate) fn make_leaf","""
     pub(crate) fn is_measured_leaf(kind: LayoutKind) -> bool {
         cl_abi::cl_measured(kind as u32).unwrap()

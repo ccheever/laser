@@ -91,6 +91,7 @@ fn main() {
     tracks(&columns, 16.);
     tables();
     geometry();
+    assert_eq!(exact_core_layout::line_history(),[0,u32::MAX,0,0,14]);
     fonts();
     text_cases();
     turns();

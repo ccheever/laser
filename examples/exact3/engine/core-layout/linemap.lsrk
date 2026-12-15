@@ -88,7 +88,7 @@ owner ClLines:
 			let entry=ClLineEntry(slot:, generation: gen, line: id)
 			if old==0:
 				if not cl_line_insert(edit rows: live, at:, item: entry):
-					if first: before.clear()
+					// An unpublished copy is discarded at the next snapshot.
 					return CL_LINE_FAULT
 			else: live[at]=entry
 		if first: saved=true

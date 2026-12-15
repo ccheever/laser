@@ -13,11 +13,13 @@ cl_hist_words
 cl_interior
 cl_keyboard_depth
 cl_leaf_sizing
+cl_lines
 cl_measured
 cl_natural_final
 cl_option_labels
 cl_orphans
 cl_overflow
+cl_paragraph
 cl_place
 cl_quantize_terminal_style
 cl_res_change

@@ -18,6 +18,19 @@ pub fn driver_bench(name: &str) {
     let style = ComputedStyle::default();
     let text = "ab\n".repeat(2731);
     match name {
+        "lines" => {
+            let mut session = inline::line_driver();
+            run(200_000, |i| {
+                let op = match i % 32 {
+                    31 => 3,
+                    15 => 4,
+                    2 | 8 => 2,
+                    5..=7 => 0,
+                    _ => 1,
+                };
+                session(op, true, (i % 127) as u32, 1, i as u32) as usize
+            })
+        }
         "undo" => run(2000, |_| {
             let mut log = UndoLog::default();
             for i in 0..129 {

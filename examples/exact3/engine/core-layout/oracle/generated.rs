@@ -11,6 +11,32 @@ mod generated {
         *s ^= *s << 17;
         *s as u32
     }
+    fn line_checks() -> usize {
+        let mut seed = SEED;
+        let mut owner = lines::host::Session::new(2).unwrap();
+        owner.create(1).unwrap();
+        owner.step(1, 1, false, 1, 2, 3).unwrap();
+        for round in 0..1000 {
+            owner.create(0).unwrap();
+            assert_eq!(owner.step(0, 5, false, 0, 0, 0).unwrap(), 0);
+            let mut reference = exact_core_layout::line_driver();
+            for i in 0..1000 {
+                let x = draw(&mut seed);
+                let slot = match x % 32 { 0 => u32::MAX, s => s };
+                let gen = match (x >> 6) % 4 { 3 => u32::MAX, g => g };
+                let line = match (x >> 8) % 8 { 0 => 0, 1 => u32::MAX, _ => draw(&mut seed) };
+                let op = match (x >> 13) & 15 { 0 => 3, 1 => 4, 2..=5 => 2, 6..=9 => 0, _ => 1 };
+                let txn = i >= 25;
+                let expected = reference(op, txn, slot, gen, line);
+                let result = owner.step(0, op, txn, slot, gen, line).unwrap();
+                if op < 3 {assert_eq!(result,expected,"{round} {i}");}
+                assert_eq!(owner.step(0, 0, false, slot, gen, 0).unwrap(),expected,"{round} {i}");
+            }
+            owner.destroy(0).unwrap();
+            assert_eq!(owner.step(1, 0, false, 1, 2, 0).unwrap(),(1<<32)|3);
+        }
+        1_000_000
+    }
     fn check_copy(value: &str, grid: bool) {
         let b = value.as_bytes();
         let mut hist = vec![0; cl_hist_words(b.len() as u32).unwrap() as usize];
@@ -480,7 +506,8 @@ mod generated {
             cases += 1;
             invalids += usize::from(std::str::from_utf8(&raw).is_err());
         }
+        let lines = line_checks();
         let (ops, bytes) = index();
-        println!("{{\"seed\":\"{SEED:x}\",\"per_entry\":{cases},\"extra_invalid\":{invalids},\"index_operations\":{ops},\"index_bytes\":{bytes},\"tables\":{groups},\"deep_keys\":{deep}}}");
+        println!("{{\"seed\":\"{SEED:x}\",\"per_entry\":{cases},\"extra_invalid\":{invalids},\"line_operations\":{lines},\"index_operations\":{ops},\"index_bytes\":{bytes},\"tables\":{groups},\"deep_keys\":{deep}}}");
     }
 }
