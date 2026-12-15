@@ -168,3 +168,21 @@ error projections, an unobserved comparison index, an incomplete XML
 attribute list and the second inspection of a pinned, missing directory.
 The new tests inspect the reason bytes, comparison index and untouched
 tail, missing attributes and second inspection error respectively.
+
+The final sampled mutation of fields.lsrk initially accepted a malformed
+ignored value without advancing the parse position. The slot tests now
+exercise cursor preservation on two refusals and advancement on success.
+After adding these regressions, kmutate rejected both sampled faults
+in each of twelve modules. The owner check compiles the native session
+and runs the operations extracted from memory_vectors.lsrk. types.lsrk
+contains declarations only. lib.lsrk rejected 39 of 40. The remaining
+comparison is equivalent at exactly 10 ms, as documented in
+mutation-survivors.tsv. Sampling does not prove boundary coverage.
+
+Run kmutate from this directory after sourcing the environment. Use
+`kmutate lib.lsrk --root . --run 'python3 oracle/mutate.py lib'` for the
+40-fault run. For a two-fault sample use --max 2 with the appropriate
+file and group. The files group covers file, directory, oauth and host.
+The slot group covers slot, journal and fields. Other group names are
+the file stems. Use `python3 oracle/mutate_owner.py` for owner.lsrk.
+Raw results are in oracle/kmutate-lib.tsv and oracle/kmutate-sample.tsv.

@@ -18,7 +18,7 @@ groups = {
     'files': ['vendor/grants/text', 'lib', 'vendor/grants/sha256', 'vendor/grants/codec',
               'file', 'directory', 'oauth', 'host', 'oracle/host_cases', 'oracle/files_vectors', 'oracle/files_cases'],
     'slot': ['vendor/grants/text', 'lib', 'vendor/grants/sha256', 'desktop',
-             'vendor/grants/codec', 'oauth', 'vendor/base/radix', 'vendor/base/ignore', 'fields', 'slot', 'journal', 'oracle/slot_vectors'],
+             'vendor/grants/codec', 'oauth', 'vendor/base/radix', 'vendor/base/ignore', 'fields', 'slot', 'journal', 'oracle/slot_cases', 'oracle/slot_vectors'],
 }
 parts = groups[sys.argv[1]]
 with tempfile.TemporaryDirectory() as tmp:

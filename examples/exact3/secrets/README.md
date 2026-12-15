@@ -103,4 +103,4 @@ None count as ported Rust.
 | Python runner, mutation batch and kmutate commands | 229 + 61 + 27 + 37 |
 | Wasm runner and shell entry | 11 + 23 |
 | Generated replay vectors | 973 |
-| Private K cases and separate limit reproducer | 207 + 6 |
+| Private K cases and separate limit reproducer | 216 + 6 |
