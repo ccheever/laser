@@ -123,7 +123,7 @@ pub fn test_cc_symbol_graph() -> bool:
 pub fn test_cc_cache_read_space() -> bool:
 	facets no_gc, fuel
 	var h: FixedArray[u32, 160]=fixed_new()
-	var cache: FixedArray[u8, 164]=fixed_new()
+	var cache: FixedArray[u8, 512]=fixed_new()
 	var result: FixedArray[u8, 16]=fixed_new()
 	var short: FixedArray[u8, 15]=fixed_new()
 	h[8]=16

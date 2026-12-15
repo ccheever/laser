@@ -1,0 +1,43 @@
+// Sorted decoded-page pins. The host lends address fields to the
+// shared lower-bound cursor and retains the actual reference counts.
+@export_abi
+pub fn sw_page_order(file: u32, offset: u64, wanted: u32, at: u64) -> i32:
+	if file<wanted: return -1
+	if file>wanted: return 1
+	if offset<at: return -1
+	if offset>at: return 1
+	return 0
+
+@export_abi
+pub fn sw_page_tick(tick: u64) -> u64:
+	if tick==SW_LIMIT: return 0
+	return tick+1
+
+@export_abi
+pub fn sw_page_bytes(decoded, capacity, width: u64) -> u64:
+	return capacity*width+decoded
+
+// 0 ready, 1 allocate the slot array, 2 evict and retry, 3 reject.
+// As in the Rust cache an oversized new page can empty the cache.
+@export_abi
+pub fn sw_page_room(count: u32, decoded, capacity, width, charge: u64) -> u32:
+	if capacity==0: return 1
+	let held=sw_page_bytes(decoded:, capacity:, width:)
+	if count==256 or held>1048576 or charge>1048576-held:
+		if count==0: return 3
+		return 2
+	return 0
+
+@export_abi
+pub fn sw_page_oldest(ticks: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if ticks.len==0: return SW_NONE
+	var at: u32=0
+	for i in 1..<ticks.len:
+		if ticks[i]<ticks[at]: at=i
+	return at
+
+@export_abi
+pub fn sw_page_charge(decoded, charge: u64, remove: bool) -> u64:
+	if remove: return decoded-charge
+	return decoded+charge

@@ -110,6 +110,7 @@ pub fn st_expand(own: u64, edges: Slice[u64], flags: u32, edit result: Slice[u64
 		let off=i*4
 		let target=edges[off]
 		if target==0xffffffff: continue
+		if target>0xffffffff or edges[off+2]>=0xffffffff: return ST_NONE
 		visits+=1
 		let size=edges[off+1]
 		if size>=max_made:
@@ -133,6 +134,18 @@ pub fn st_expand(own: u64, edges: Slice[u64], flags: u32, edit result: Slice[u64
 	result[5]=as_u64(large)
 	return n
 
+fn st_sat_mul(a, b: u64) -> u64:
+	// Splitting the cross products keeps freestanding wasm independent
+	// of compiler-rt's 128-bit checked multiplication helper.
+	let ah=a>>32
+	let bh=b>>32
+	let al=a&0xffffffff
+	let bl=b&0xffffffff
+	if ah!=0 and bh!=0: return 0xffffffffffffffff
+	let cross=(ah*%bl)+%(al*%bh)
+	if cross>0xffffffff: return 0xffffffffffffffff
+	return st_sat_add(a: cross<<32, b: al*%bl)
+
 // A key, a scene include and a prefab include have distinct overheads.
 // An unresolved edge contributes no bytes. A refused part keeps its keys.
 @export_abi
@@ -145,11 +158,11 @@ pub fn st_path_charge(steps: Slice[u64], previous: u64, refused, unbounded: bool
 		let tag=steps[4*i]
 		let width=steps[4*i+1]
 		if tag==0:
-			keys=st_sat_add(a: keys, b: width+32)
+			keys=st_sat_add(a: keys, b: st_sat_add(a: width, b: 32))
 		else if not refused and tag<=2:
-			if tag==2: total=st_sat_add(a: total, b: width+32)
+			if tag==2: total=st_sat_add(a: total, b: st_sat_add(a: width, b: 32))
 			let count=steps[4*i+2]
-			let under=count*(width+1)
+			let under=st_sat_mul(a: count, b: st_sat_add(a: width, b: 1))
 			total=st_sat_add(a: total, b: under)
 			total=st_sat_add(a: total, b: steps[4*i+3])
 	total=st_sat_add(a: total, b: keys)

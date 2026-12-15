@@ -1,0 +1,70 @@
+"""R9. Replay each ABI through the linked adapter, then skip one call site."""
+import os, re, subprocess
+from pathlib import Path
+
+def control(work,run,source):
+    entries=sorted(re.findall(r'@export_abi\s+pub fn web_(\w+)',source))
+    dispatch=work/'dispatch.rs'
+    dispatch.write_text('fn writer(name:&str)->Writer{match name{\n'+
+        ''.join(f'"{name}"=>ffi::web_{name},\n' for name in entries)+'_=>panic!()}}')
+    forward=Path('oracle/adapter/forward.rs').read_text()
+    fault=work/'early.rs'
+    key='let mut buf='
+    assert forward.count(key)==1
+    fault.write_text(forward.replace(key,'if std::env::args().nth(1).as_deref()==Some(name){return vec![]} '+key))
+    exe=work/'control'
+    run('rustc','--edition=2021','-O','oracle/control.rs','-L',work,'-lstatic=history','-o',exe,
+        env=dict(os.environ,FORWARD=str(fault),DISPATCH=str(dispatch)))
+    env=dict(os.environ)
+    env.pop('HISTORY_CALLS',None)
+    assert run(exe,env=env).splitlines()==entries
+    refused=[]
+    for name in entries:
+        p=subprocess.run([exe,name],capture_output=True,text=True,env=env)
+        assert p.returncode==42 and p.stderr.strip()=='different answer for '+name,(name,p.returncode,p.stderr)
+        refused.append(name)
+    return dict(refused=len(refused),entries=refused)
+
+def generated(work,run):
+    env=dict(os.environ,BINDINGS=str(work/'history.rs'))
+    for var,file,name in [('HREF','sanitize','wrap_fragment_href'),('EVENT','events','replace_once'),('TOKEN','route_instances','code_replace')]:
+        raw=(Path(env['RUST_TREE'])/'web/src'/(file+'.rs')).read_text()
+        a=raw.rindex('\n',0,raw.index('fn '+name+'('))+1
+        dest=work/(var.lower()+'.rs')
+        dest.write_text(raw[a:raw.index('\n}',a)+2])
+        env[var]=str(dest)
+    run('rustc','--edition=2021','-O','oracle/generated.rs','-L',work,'-lstatic=history','-o',work/'generated',env=env)
+    import json
+    r=json.loads(run(work/'generated'))
+    r['entries']=['persist_init','persist_commit','fragment_href','route_instances','split_site']
+    assert r['per_entry']>=1000000
+    print(r,flush=True)
+    return r
+
+def shapes(work,run):
+    import json
+    # Use cargo's actual filenames. No assumptions about deps/ or hashes.
+    artifacts=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','--no-run','--message-format=json',cwd=work/'probe-tree')
+    libs={}
+    search=set()
+    for row in map(json.loads,artifacts.splitlines()):
+        if row['reason']!='compiler-artifact':continue
+        search.update(str(Path(f).parent) for f in row['filenames'])
+        name=row['target']['name']
+        if name in ('serde','serde_json'):
+            for f in row['filenames']:
+                if f.endswith('.rlib'):libs[name]=Path(f)
+    raw=(Path(os.environ['RUST_TREE'])/'web/src/web_settings.rs').read_text()
+    (work/'types.rs').write_text(raw[raw.index('#[derive'):raw.index('impl Settings')].replace('pub(super)','pub(crate)'))
+    view=Path('oracle/adapter/input.rs').read_text()
+    (work/'view.rs').write_text(view[:view.index('    pub fn code(')]+'}\n')
+    args=['rustc','--edition=2021','-O','oracle/shape_generated.rs','-L',work,'-lstatic=history','-o',work/'shapes']
+    for name in ['serde','serde_json']:
+        args.extend(['--extern',name+'='+str(libs[name]),'-L','dependency='+str(libs[name].parent)])
+    (work/'search.txt').write_text(''.join('-Ldependency='+p+'\n' for p in sorted(search)))
+    args.append('@'+str(work/'search.txt'))
+    run(*args,env=dict(os.environ,TYPES=str(work/'types.rs'),VIEW=str(work/'view.rs'),BINDINGS=str(work/'history.rs')))
+    r=json.loads(run(work/'shapes'))
+    assert r['per_entry']>=1000000
+    print(r,flush=True)
+    return r

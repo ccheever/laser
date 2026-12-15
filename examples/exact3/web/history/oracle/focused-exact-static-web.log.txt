@@ -1,0 +1,438 @@
+warning: unused import: `history_input::Input`
+  --> web/src/route_scroll.rs:47:13
+   |
+47 | use crate::{history_input::Input,history_ffi::ffi};
+   |             ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `history_input::Input`
+  --> web/src/route_scroll.rs:64:13
+   |
+64 | use crate::{history_input::Input,history_ffi::ffi};
+   |             ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `history_input::Input`
+  --> web/src/route_scroll.rs:73:13
+   |
+73 | use crate::{history_input::Input,history_ffi::ffi};
+   |             ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `history_input::Input`
+   --> web/src/route_scroll.rs:253:13
+    |
+253 | use crate::{history_input::Input,history_ffi::ffi};
+    |             ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `history_input::Input`
+   --> web/src/route_scroll.rs:260:13
+    |
+260 | use crate::{history_input::Input,history_ffi::ffi};
+    |             ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `history_input::Input`
+   --> web/src/route_scroll.rs:266:13
+    |
+266 | use crate::{history_input::Input,history_ffi::ffi};
+    |             ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `history_input::Input`
+   --> web/src/route_scroll.rs:272:13
+    |
+272 | use crate::{history_input::Input,history_ffi::ffi};
+    |             ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `serde_json::json`
+  --> web/src/route_window.rs:11:5
+   |
+11 | use serde_json::json;
+   |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `Sha256`
+  --> web/src/route_window.rs:12:20
+   |
+12 | use sha2::{Digest, Sha256};
+   |                    ^^^^^^
+
+warning: unused import: `serde_json::json`
+ --> web/src/route_instances.rs:3:5
+  |
+3 | use serde_json::json;
+  |     ^^^^^^^^^^^^^^^^
+
+warning: unused imports: `expr` and `projection::props`
+ --> web/src/tab_keys.rs:2:13
+  |
+2 | use crate::{expr, plan::Plan, projection::props};
+  |             ^^^^              ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `exact_kernel_style::PropId`
+ --> web/src/tab_keys.rs:3:5
+  |
+3 | use exact_kernel_style::PropId;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `RegionKind` and `Value`
+ --> web/src/tab_keys.rs:4:18
+  |
+4 | use exact_plan::{RegionKind, Value};
+  |                  ^^^^^^^^^^  ^^^^^
+
+warning: unused import: `Sha256`
+ --> web/src/web_keep.rs:9:20
+  |
+9 | use sha2::{Digest, Sha256};
+  |                    ^^^^^^
+
+warning: unused import: `Digest`
+ --> web/src/web_keep.rs:9:12
+  |
+9 | use sha2::{Digest, Sha256};
+  |            ^^^^^^
+
+warning: unused import: `Digest`
+  --> web/src/route_window.rs:12:12
+   |
+12 | use sha2::{Digest, Sha256};
+   |            ^^^^^^
+
+warning: function `route_restore` is never used
+   --> web/src/list_window.rs:501:15
+    |
+501 | pub(crate) fn route_restore(
+    |               ^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `href_writes` is never read
+   --> web/src/plan.rs:165:16
+    |
+ 97 | pub(crate) struct Facts {
+    |                   ----- field in this struct
+...
+165 |     pub(crate) href_writes: OnceCell<BTreeMap<u32, Vec<exact_plan::Code>>>,
+    |                ^^^^^^^^^^^
+
+warning: function `projection` is never used
+ --> web/src/route_scroll.rs:5:4
+  |
+5 | fn projection(plan: &Plan, code: Code, op: Opcode, arg: u64) -> Option<Instruction> {
+  |    ^^^^^^^^^^
+
+warning: function `item_key` is never used
+  --> web/src/route_scroll.rs:13:4
+   |
+13 | fn item_key(plan: &Plan, code: Code) -> bool {
+   |    ^^^^^^^^
+
+warning: function `router_projection` is never used
+  --> web/src/route_scroll.rs:18:4
+   |
+18 | fn router_projection(plan: &Plan, code: Code, op: Opcode, arg: u64) -> bool {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `router_tabs` is never used
+  --> web/src/route_scroll.rs:27:4
+   |
+27 | fn router_tabs(plan: &Plan, id: RegionsId) -> bool {
+   |    ^^^^^^^^^^^
+
+warning: constant `SCROLL_RUNTIME` is never used
+   --> web/src/route_scroll.rs:147:18
+    |
+147 | pub(crate) const SCROLL_RUNTIME: &str = r#"
+    |                  ^^^^^^^^^^^^^^
+
+warning: function `has_link_window` is never used
+  --> web/src/route_window.rs:24:15
+   |
+24 | pub(crate) fn has_link_window(plan: &Plan) -> bool {
+   |               ^^^^^^^^^^^^^^^
+
+warning: function `session_template` is never used
+    --> web/src/routes.rs:1341:15
+     |
+1341 | pub(crate) fn session_template() -> Result<String, String> {
+     |               ^^^^^^^^^^^^^^^^
+
+warning: function `restore_bounds` is never used
+   --> web/src/route_kept.rs:254:4
+    |
+254 | fn restore_bounds(plan: &Plan, slots: &[OwnSlot<'_>]) -> String {
+    |    ^^^^^^^^^^^^^^
+
+warning: struct `FragmentSources` is never constructed
+  --> web/src/route_fragments.rs:11:8
+   |
+11 | struct FragmentSources {
+   |        ^^^^^^^^^^^^^^^
+
+warning: associated items `raw` and `extend` are never used
+  --> web/src/route_fragments.rs:18:8
+   |
+17 | impl FragmentSources {
+   | -------------------- associated items in this implementation
+18 |     fn raw(raw: bool) -> Self {
+   |        ^^^
+...
+25 |     fn extend(&mut self, other: Self) {
+   |        ^^^^^^
+
+warning: struct `FragmentStack` is never constructed
+  --> web/src/route_fragments.rs:33:8
+   |
+33 | struct FragmentStack {
+   |        ^^^^^^^^^^^^^
+
+warning: method `join` is never used
+  --> web/src/route_fragments.rs:39:8
+   |
+38 | impl FragmentStack {
+   | ------------------ method in this implementation
+39 |     fn join(&mut self, incoming: Self) -> Option<()> {
+   |        ^^^^
+
+warning: function `fragment_sources` is never used
+  --> web/src/route_fragments.rs:58:4
+   |
+58 | fn fragment_sources(
+   |    ^^^^^^^^^^^^^^^^
+
+warning: enum `RouterOperand` is never used
+ --> web/src/route_moves.rs:4:6
+  |
+4 | enum RouterOperand {
+  |      ^^^^^^^^^^^^^
+
+warning: function `merge_router_operands` is never used
+  --> web/src/route_moves.rs:10:4
+   |
+10 | fn merge_router_operands(values: &mut [RouterOperand], other: &[RouterOperand]) -> Option<()> {
+   |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `SPLIT_MINIMUM_PX` is never used
+ --> web/src/route_split.rs:6:7
+  |
+6 | const SPLIT_MINIMUM_PX: u16 = 900;
+  |       ^^^^^^^^^^^^^^^^
+
+warning: function `literal` is never used
+  --> web/src/route_split.rs:14:4
+   |
+14 | fn literal<'a>(plan: &'a Plan, site: usize, property: PropId) -> Option<&'a str> {
+   |    ^^^^^^^
+
+warning: function `min_query` is never used
+   --> web/src/route_split.rs:182:4
+    |
+182 | fn min_query(plan: &Plan) -> String {
+    |    ^^^^^^^^^
+
+warning: function `fnv1a64_hex` is never used
+   --> web/src/route_split.rs:333:4
+    |
+333 | fn fnv1a64_hex(seed: &str) -> String {
+    |    ^^^^^^^^^^^
+
+warning: function `pane_app_hash` is never used
+   --> web/src/route_split.rs:342:4
+    |
+342 | fn pane_app_hash(plan: &Plan, app_id: Option<&str>) -> String {
+    |    ^^^^^^^^^^^^^
+
+warning: function `runtime` is never used
+  --> web/src/web_keep.rs:56:15
+   |
+56 | pub(crate) fn runtime(plan: &Plan, indices: &[usize]) -> String {
+   |               ^^^^^^^
+
+warning: function `scalar_decoder` is never used
+  --> web/src/web_persist.rs:28:4
+   |
+28 | fn scalar_decoder(plan: &Plan, ty: TypesId) -> Option<String> {
+   |    ^^^^^^^^^^^^^^
+
+warning: function `slot_decoder` is never used
+  --> web/src/web_persist.rs:52:4
+   |
+52 | fn slot_decoder(plan: &Plan, ty: TypesId) -> Option<String> {
+   |    ^^^^^^^^^^^^
+
+warning: method `runtime` is never used
+  --> web/src/web_settings.rs:33:19
+   |
+32 | impl Settings {
+   | ------------- method in this implementation
+33 |     pub(super) fn runtime(
+   |                   ^^^^^^^
+
+warning: `exact-static-web` (lib) generated 42 warnings (run `cargo fix --lib -p exact-static-web` to apply 14 suggestions)
+warning: `exact-static-web` (lib test) generated 40 warnings (40 duplicates)
+    Finished `test` profile [unoptimized] target(s) in 1m 28s
+     Running unittests src/lib.rs ($TMPDIR/linked-target/debug/build/exact-static-web/a13a3b63122dd84e/out/exact_static_web-a13a3b63122dd84e)
+
+running 572 tests
+test app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases ... FAILED
+concat size=32 visits=64 elapsed_ms=0.35749999999999993
+concat size=256 visits=512 elapsed_ms=0.640708
+concat size=256 visits=1024 elapsed_ms=0.08804100000000048
+seed refused: concat work 1024 exceeds 512
+test modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies ... FAILED
+test modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session ... FAILED
+test regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact ... FAILED
+
+failures:
+
+---- app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases stdout ----
+
+thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (16514265) panicked at web/src/app_data_esm.rs:1271:6:
+called `Result::unwrap()` on an `Err` value: "missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies stdout ----
+
+thread 'modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies' (16518677) panicked at web/src/modules/local_tests.rs:101:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/one: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: Findings
+ right: Pass
+
+---- modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session stdout ----
+
+thread 'modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session' (16518690) panicked at web/src/modules/local_tests.rs:191:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/meter: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: Findings
+ right: Pass
+
+---- regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact stdout ----
+
+thread 'regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact' (16522914) panicked at web/src/regions/data_split_tests.rs:891:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/item-code: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+
+
+failures:
+    app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases
+    modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies
+    modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session
+    regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact
+
+test result: FAILED. 451 passed; 4 failed; 117 ignored; 0 measured; 0 filtered out; finished in 42.64s
+
+error: test failed, to rerun pass `-p exact-static-web --lib`
+     Running tests/back_hint.rs ($TMPDIR/linked-target/debug/build/exact-static-web/4bbb4ff28ca1698c/out/back_hint-4bbb4ff28ca1698c)
+
+running 3 tests
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/mechanism_matrix.rs ($TMPDIR/linked-target/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3)
+
+running 10 tests
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 122.94s
+
+     Running tests/multi_window_1212.rs ($TMPDIR/linked-target/debug/build/exact-static-web/deadb568898cf6ae/out/multi_window_1212-deadb568898cf6ae)
+
+running 7 tests
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+     Running tests/omitted.rs ($TMPDIR/linked-target/debug/build/exact-static-web/25af63d9ec716cd2/out/omitted-25af63d9ec716cd2)
+
+running 21 tests
+test release_publications_keep_every_byte ... FAILED
+
+failures:
+
+---- release_publications_keep_every_byte stdout ----
+apps/notebook-auth: not published, an origin collection: the web build carries no collection port
+apps/notebook: not published, an origin collection: the web build carries no collection port
+release publications: accepted 68/83 offered
+release window key selection: 215 documents
+release byte identity: 0 compared, 0 re-recorded, 70 failed
+
+thread 'release_publications_keep_every_byte' (16598436) panicked at web/tests/omitted.rs:495:9:
+apps/apple-alerts: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/apple-alerts' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/apple-gestures: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/apple-gestures' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/apple-list: stale release inputs (recorded 35969467, measured ee3518ae); run EXACT_OMITTED_RELEASE_RECORD='apps/apple-list' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/apple-tabs: stale release inputs (recorded 9a6bc0ec, measured d5cbf607); run EXACT_OMITTED_RELEASE_RECORD='apps/apple-tabs' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/chronobounce: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/chronobounce' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/forma-starter: stale release inputs (recorded f27e3a83, measured f84a8908); run EXACT_OMITTED_RELEASE_RECORD='apps/forma-starter' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/hello: stale release inputs (recorded 11ac10a4, measured d77a98cc); run EXACT_OMITTED_RELEASE_RECORD='apps/hello' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/navigation-forms: stale release inputs (recorded 723e94a1, measured 889a0332); run EXACT_OMITTED_RELEASE_RECORD='apps/navigation-forms' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/notes: stale release inputs (recorded a9b16d3c, measured d6224788); run EXACT_OMITTED_RELEASE_RECORD='apps/notes' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/plant-life: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/plant-life' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/sdui-demo: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/sdui-demo' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/studio: stale release inputs (recorded 18c5ea9b, measured 6c67b926); run EXACT_OMITTED_RELEASE_RECORD='apps/studio' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/vector-swarm: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/vector-swarm' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture: stale release inputs (recorded e057a06b, measured aade0aa4); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/back-hint: stale release inputs (recorded e8d70ee3, measured 8248639f); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/back-hint' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/clock: stale release inputs (recorded d54ab86c, measured 6f8eeec5); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/clock' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/counter: stale release inputs (recorded 380906b5, measured 8ef17424); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/counter' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/data: stale release inputs (recorded e73dc3ca, measured f7ced07a); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/data' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/delivery-mount: stale release inputs (recorded 05066c6d, measured 9efc3d23); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/delivery-mount' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/delivery-turn: stale release inputs (recorded 4b3c5c7c, measured 25c19d8f); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/delivery-turn' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/delivery-turn/startup: stale release inputs (recorded 82de7d99, measured 110fc2ef); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/delivery-turn/startup' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/dialog-command: stale release inputs (recorded 2350f1d5, measured db5df6ae); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/dialog-command' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/draft: stale release inputs (recorded 7bc7e093, measured 50a7061c); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/draft' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/dynamic-controls: stale release inputs (recorded 30c1e6d5, measured 2fe3a141); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/dynamic-controls' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/events: stale release inputs (recorded 981538aa, measured 88536504); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/events' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/expr: stale release inputs (recorded feb5fd3b, measured 39f3cd9d); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/expr' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/feed: stale release inputs (recorded 58658957, measured b6fad5c8); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/feed' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/finite-values: stale release inputs (recorded 901d689b, measured 0b7c0d3d); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/finite-values' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/form: stale release inputs (recorded 494876e0, measured 91404b8e); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/form' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/form/items: stale release inputs (recorded f524bb0b, measured 0b4ca435); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/form/items' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/layout-defaults: stale release inputs (recorded dae4da9d, measured 124c35dc); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/layout-defaults' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/list-default: stale release inputs (recorded 0b444797, measured 410008ac); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/list-default' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/list-window: stale release inputs (recorded 4c2656cf, measured c7636462); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/list-window' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/long-list: stale release inputs (recorded 033f0149, measured dcaa3eb9); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/long-list' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/navigation-shell: stale release inputs (recorded 038383f6, measured d61ddf1a); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/navigation-shell' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/nodes: stale release inputs (recorded 6bc7ced7, measured 1cf99e88); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/nodes' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/pages: stale release inputs (recorded 5a675279, measured 6c3173a3); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/pages' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/products: stale release inputs (recorded 56862302, measured 3a478b44); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/products' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/reach: stale release inputs (recorded 95c3b4dc, measured 8a84985a); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/reach' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/requests: stale release inputs (recorded fd9b1158, measured 4680777b); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/requests' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/routed-items: stale release inputs (recorded 918fb7a2, measured 88bd45cf); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/routed-items' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/routes: stale release inputs (recorded b164a55a, measured b82248d9); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/routes' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/routes/appearance: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/routes/appearance' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/routes/gates: stale release inputs (recorded 040d3501, measured b4d76ca3); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/routes/gates' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/routes/links: stale release inputs (recorded e1e0097b, measured 6d2aee59); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/routes/links' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/routes/navigate: stale release inputs (recorded 890c0960, measured 008304b1); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/routes/navigate' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/saves: stale release inputs (recorded 817956fd, measured 2fc87965); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/saves' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/shadow: stale release inputs (recorded a0b7b1b1, measured 5b228577); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/shadow' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/sources: stale release inputs (recorded 7e678fa3, measured 4a981e80); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/sources' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/src3-constructors: stale release inputs (recorded 68d01972, measured 2014ca7d); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/src3-constructors' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/src3-items: stale release inputs (recorded ab824229, measured 3deee390); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/src3-items' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/state-inputs: stale release inputs (recorded 754ef0d2, measured 81f5ad24); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/state-inputs' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/static-blog: missing release archive row; run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/static-blog' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/tabs: stale release inputs (recorded f382be86, measured d9aec5dd); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/tabs' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn: stale release inputs (recorded b83d5232, measured a8a8f375); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-journey: stale release inputs (recorded 9008ec42, measured d50d529f); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-journey' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-shop: stale release inputs (recorded 4ba34215, measured ae189c51); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-shop' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-shop/push-retained: stale release inputs (recorded 0a8209ae, measured 906173f0); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-shop/push-retained' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-startup/64: stale release inputs (recorded a08f3a16, measured c5a9120d); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-startup/64' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-startup/8: stale release inputs (recorded d416acd9, measured 623d31d8); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-startup/8' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-startup/independent: stale release inputs (recorded 22144afa, measured bc686e48); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-startup/independent' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-startup/owned-visit: stale release inputs (recorded 6b670bd3, measured 32e4b97d); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-startup/owned-visit' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/turn-startup/slots: stale release inputs (recorded ce2cbb6c, measured 5a2e286a); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/turn-startup/slots' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/value-projections: stale release inputs (recorded 983a4bfd, measured bdbe20b4); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/value-projections' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/viewport-pointer: stale release inputs (recorded 1069cd14, measured 38df19ab); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/viewport-pointer' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/viewport-pointer/style: stale release inputs (recorded 9c6aaa50, measured 047ca8c2); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/viewport-pointer/style' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/words-beside-live: stale release inputs (recorded d1181038, measured 1dc3d222); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/words-beside-live' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/web-fixture/wprops: stale release inputs (recorded 65dc9094, measured 27380aba); run EXACT_OMITTED_RELEASE_RECORD='apps/web-fixture/wprops' cargo test -p exact-static-web --test omitted release_publications_keep_every_byte -- --exact --nocapture
+apps/apple-appearance: release archive row has no accepted app; remove its record from web/tests/omitted-release
+apps/shop: release archive row has no accepted app; remove its record from web/tests/omitted-release
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    release_publications_keep_every_byte
+
+test result: FAILED. 20 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.42s
+
+error: test failed, to rerun pass `-p exact-static-web --test omitted`
+error: 2 targets failed:
+    `-p exact-static-web --lib`
+    `-p exact-static-web --test omitted`

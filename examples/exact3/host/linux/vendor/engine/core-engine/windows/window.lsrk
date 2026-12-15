@@ -69,12 +69,12 @@ pub fn ce_sync_auth_fence(seen, epoch: u64, back, replies, routes, session, prim
 	return actions
 
 @export_abi
-pub fn ce_take_window_intents(count: u32, synchronized: bool) -> u32:
+pub fn ce_take_window_intents(count: u64, synchronized: bool) -> u64:
 	if not synchronized: return 0
 	return count
 
 @export_abi
-pub fn ce_pop_window_intent(count: u32, synchronized: bool) -> u32:
+pub fn ce_pop_window_intent(count: u64, synchronized: bool) -> u64:
 	if ce_take_window_intents(count:, synchronized:)==0: return 0
 	return 1
 

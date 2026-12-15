@@ -1,0 +1,71 @@
+    Blocking waiting for file lock on package cache
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+warning: unused import: `Selection`
+ --> web/src/list_window_lazy.rs:2:26
+  |
+2 | use crate::list_window::{Selection, Window};
+  |                          ^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `NodeType`
+ --> web/src/list_window_lazy.rs:4:26
+  |
+4 | use exact_kernel_style::{NodeType, PropId};
+  |                          ^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `NodeType`
+ --> web/src/list_window_lazy.rs:4:26
+  |
+4 | use exact_kernel_style::{NodeType, PropId};
+  |                          ^^^^^^^^
+
+warning: unused imports: `ColorValue`, `Column`, `generated::MetricValue`, `roles`, and `self`
+  --> web/src/grouped.rs:6:5
+   |
+ 6 |     generated::MetricValue,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+ 7 |     style::{
+ 8 |         metrics::{self, Column},
+   |                   ^^^^  ^^^^^^
+ 9 |         relative::{self, Unit},
+10 |         roles,
+   |         ^^^^^
+11 |     },
+12 |     ColorValue, NodeType, PropId, StyleId,
+   |     ^^^^^^^^^^
+
+warning: unused imports: `HashSet` and `fmt::Write`
+  --> web/src/grouped.rs:18:48
+   |
+18 |     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+   |                                                ^^^^^^^
+19 |     fmt::Write,
+   |     ^^^^^^^^^^
+
+warning: unused import: `BindingKind`
+ --> web/src/height_drag.rs:5:18
+  |
+5 | use exact_plan::{BindingKind, EventKind, NodesId, Opcode};
+  |                  ^^^^^^^^^^^
+
+warning: unused import: `fmt::Write`
+ --> web/src/height_drag.rs:7:34
+  |
+7 | use std::{collections::BTreeMap, fmt::Write};
+  |                                  ^^^^^^^^^^
+
+error[E0425]: cannot find function `result_operands` in this scope
+   --> web/src/grouped.rs:339:18
+    |
+339 |     let leaves = result_operands(&ops);
+    |                  ^^^^^^^^^^^^^^^ not found in this scope
+
+For more information about this error, try `rustc --explain E0425`.
+warning: `exact-static-web` (lib) generated 6 warnings (4 duplicates)
+error: could not compile `exact-static-web` (lib) due to 1 previous error; 6 warnings emitted
+warning: build failed, waiting for other jobs to finish...
+warning: `exact-static-web` (lib test) generated 5 warnings
+error: could not compile `exact-static-web` (lib test) due to 1 previous error; 5 warnings emitted

@@ -18,6 +18,7 @@ const CA_NONE: u32=4294967295
 fn ca_init(edit h: Slice[u64]) -> bool:
 	if h.len<8: return false
 	h[0]=8
+	h[6]=0
 	h[1]=0
 	return true
 
@@ -102,3 +103,8 @@ fn ca_utf8(s: Slice[u8]) -> bool:
 			let rest=s.tail(i)
 			return base_validate(rest)==as_u64(rest.len)
 	return true
+
+@export_abi
+fn ca_require(condition: bool, code: u32) -> u32:
+	if condition: return 0
+	return code

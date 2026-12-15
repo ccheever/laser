@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+typesetter.lsrk	6	1	rows.len==0 or rows.len%11!=0	false	refused	3	if rows.len==0 or rows.len%11!=0: return 0xffffffff
+typesetter.lsrk	14	1	==	!=	refused	4	if s[3]==5: return 6
+typesetter.lsrk	16	1	or	and	refused	3	if not te_wraps(mode: s[3]) or s[2]==1: this=2
+typesetter.lsrk	18	1	!=	==	refused	3	if s[4]!=0 or s[5]!=0: return 7
+typesetter.lsrk	19	1	or	and	refused	4	if (i>0 and wrap!=this) or rows[3]!=s[3] or rows[6]!=s[6] or rows[7]!=s[7]: return 8
+typesetter.lsrk	48	1	retry	true	refused	4	if retry: request=ask
+typesetter.lsrk	58	1	start>=units.len	true	refused	4	if start>=units.len: return 0xffffffff
+typesetter.lsrk	62	1	units[p]==10	true	refused	4	if units[p]==10: return p+1
+typesetter.lsrk	65	1	<	<=	SURVIVED	3	if count<1: return start+1
+typesetter.lsrk	73	1	and	or	refused	3	if not keep and not hard:
+typesetter.lsrk	74	1	and	or	refused	3	while p<units.len and units[p]==32: p=p+1
+typesetter.lsrk	92	1	retained>space	false	refused	3	if retained>space: retained=space
+typesetter.lsrk	97	1	true	false	refused	4	return true
+typesetter.lsrk	106	1	or	and	refused	3	if tries>=8 or never or count<=1: return 0.0
+typesetter.lsrk	106	1	tries>=8 or never or count<=1	false	refused	4	if tries>=8 or never or count<=1: return 0.0
+typesetter.lsrk	106	1	<=	<	refused	4	if tries>=8 or never or count<=1: return 0.0
+typesetter.lsrk	118	1	ix==index	false	refused	3	if ix==index: last=last+a
+typesetter.lsrk	120	1	shorter>ask-over	true	refused	3	if shorter>ask-over: shorter=ask-over
+typesetter.lsrk	129	1	or	and	refused	5	if align==2 or (align==0 and not rtl) or (align==1 and rtl): factor=0.0
+typesetter.lsrk	132	1	not	(removed)	refused	4	if not rtl: origin=origin+indent
+typesetter.lsrk	152	1	==	!=	refused	3	if state[2]==4096: return 3
+typesetter.lsrk	171	1	(cells[j*3+2]&2)!=0	false	refused	4	if (cells[j*3+2]&2)!=0: units[p]=10
+typesetter.lsrk	183	1	start>=end or end>cells.len	false	refused	4	if start>=end or end>cells.len: return 0xffffffffffffffff
+typesetter.lsrk	186	1	!=	==	refused	4	if p==start or cells[p-1]!=2: return 0xffffffffffffffff
+typesetter.lsrk	201	1	index<first or index>=units.len or index>=best or units[index]!=9	false	refused	4	if index<first or index>=units.len or index>=best or units[index]!=9: continue
+typesetter.lsrk	201	1	>=	>	refused	4	if index<first or index>=units.len or index>=best or units[index]!=9: continue
+typesetter.lsrk	210	1	or	and	refused	3	if faces.len<3 or faces.len%3!=0 or dst.len<2: return false
+typesetter.lsrk	223	1	authored	true	refused	3	if authored:
+typesetter.lsrk	245	1	lo<count and starts[lo]<visible	false	refused	5	if lo<count and starts[lo]<visible: ends[j]=starts[lo]
+typesetter.lsrk	279	1	or	and	refused	3	if present and x>=at-0.000001 and (not same or backward): positions[i]=f64_to_bits(x+hyphen)
+typesetter.lsrk	279	1	present and x>=at-0.000001 and (not same or backward)	true	refused	3	if present and x>=at-0.000001 and (not same or backward): positions[i]=f64_to_bits(x+hyphen)
+typesetter.lsrk	287	1	false	true	refused	4	if g.len%2!=0 or ranges.len%3!=0 or dst.len<ranges.len: return false
+typesetter.lsrk	293	1	ranges[a]==ranges[i*3] and ranges[a+2]<=ranges[i*3+2]	true	refused	4	if ranges[a]==ranges[i*3] and ranges[a+2]<=ranges[i*3+2]: break
+typesetter.lsrk	319	1	==	!=	refused	3	if previous==0: return 1
+typesetter.lsrk	325	1	previous<5	true	refused	4	if previous<5: return previous+1
+typesetter.lsrk	347	1	or	and	refused	3	if cells.len%2!=0 or blank.len%3!=0 or ink.len%3!=0 or dst.len<2 or (dst.len-2)/3<cells.len/2: return bad
+typesetter.lsrk	347	1	cells.len%2!=0 or blank.len%3!=0 or ink.len%3!=0 or dst.len<2 or (dst.len-2)/3<cells.len/2	true	refused	4	if cells.len%2!=0 or blank.len%3!=0 or ink.len%3!=0 or dst.len<2 or (dst.len-2)/3<cells.len/2: return bad
+typesetter.lsrk	347	1	<	<=	refused	3	if cells.len%2!=0 or blank.len%3!=0 or ink.len%3!=0 or dst.len<2 or (dst.len-2)/3<cells.len/2: return bad
+typesetter.lsrk	351	1	rtl	true	refused	4	if rtl:
+typesetter.lsrk	364	1	b!=blank.len	true	refused	4	if b!=blank.len:

@@ -1,6 +1,76 @@
 # Response to the independent piece-table audit
 
-The reviewed baseline was refuted. The current claims are in
+## Round 3 at compiler 9d7587d8
+
+### PT-A. TOML conversion order and diagnostics
+
+The former check covered only vendor/base. Both crates now compare
+every vendored K module, including the reader and position code under
+vendor/toml, with snapshot 006. Before the update, the twelve new
+conversion witnesses (zero-based vectors 151 through 162) failed replay.
+For B18 the first error moved from key z on line 1 to piece[first] on
+line 4. B17 also needs a two-character span and the integer overflow
+diagnostic for an empty radix prefix. The validator, limit map, transition
+and both revision calls check the Rust answer. The octal and binary
+forms have their own cases. The named fault is `empty_radix`.
+
+The audit mentions B14 and B15 without the input or expected diagnostic.
+Those case IDs remain unverified. Thirteen additional failing comparisons
+led to fixes for bad radix digits, decimal fractions, unclosed strings
+and arrays, boolean suffixes, Unicode columns, CRLF source lines and
+quoted path spaces. The reader still gives a position without a complete
+parser reason or highlight extent. General error rendering remains partial.
+
+The typed ceiling call now passes key, parent, type and payload fields
+directly, including growth order. The adapter no longer serializes a
+Table to text. K links and checks the row. The generated comparison
+checks both typed and textual paths against the original `ceiling`.
+The former 13-words-per-input-byte allocation rejected sparse documents
+above about 330 MB. The revised check bounds each input independently
+and grows scratch when K asks. Arithmetic tests straddle the former
+limit and the actual u32 boundary. A large comment and a long path
+exercise sparse input and retries. Dense data can still exhaust the
+event slice or host memory. Individual owner queries still replay the batch.
+
+### PT-B. Blank reasons and other mutations
+
+The named `blank_cr` and `blank_hair` mutations reproduce P1 and P2.
+The replay includes CR, CRLF, U+2009, U+200A, U+200B, adjacent ASCII
+controls and visible text on both the revision and growth paths.
+The generated messages and growths vary whitespace. A separate native
+comparison checks all 1,112,064 Unicode scalars against Rust trim.
+
+P6 compares two bytes inside the branch where they already differ.
+Changing greater-than to greater-than-or-equal is equivalent there.
+P7 and P9 now have fixed witnesses for a closing raw string delimiter
+with fewer, equal and extra hashes, and directory components shorter
+than, equal to and longer than tests. The other sampled K faults
+already failed replay. Private tests also exercise the precise boundary
+between an error position and the next row, duplicate-key spacing,
+and spaced or newline-separated array openings at the recursion limit.
+
+### PT-C. Consuming a K answer
+
+`oracle/owner.rs` checks both the unmodified answers and the operation
+bits recorded after successful ABI calls. A separate pass makes the
+instrumented binding replace a real reply with a different valid one.
+Each public entry must propagate that change. In a scratch copy F1b
+called K and then used the original Rust classification. The new pass
+failed with `is_counted discarded K's result`. The earlier no-call probe
+still checks F1. Production bindings do not include the substitutions.
+
+### PT-D. Integration status
+
+The check compares the names and results of every test and checks the
+stock and adapted exits. The adapted source test retains its original
+module path. Exit 2 identifies the known stock failures after all other
+gates passed. A failed differential test or changed integration result
+cannot publish that control match. Both raw exits remain in evidence.
+Piece-table stays at rung 2.
+
+# Earlier audit and historical check results
+
+The earlier baseline was refuted. The claims from that round were recorded in
 `coverage.csv`. The revision fixes cover PT-1 and the two depth cases
 raised separately by the reviewer. General TOML error parity remains open.
 

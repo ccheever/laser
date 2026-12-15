@@ -1,0 +1,166 @@
+from "text.lsrk" import base_scalar, base_whitespace
+
+// The caller lends a valid Rust string. Trim uses Unicode whitespace.
+// Inside a step only ASCII separators are accepted and CR/LF reject.
+fn lo_units_trim(command: Slice[u8], start, stop: u32) -> u64:
+	facets no_gc, fuel
+	var at=start
+	var first=stop
+	var last=stop
+	while at<stop:
+		let item=base_scalar(s: command, at:)
+		let next=as_u32(item>>32)
+		if not base_whitespace(x: as_u32(item)):
+			if first==stop: first=at
+			last=next
+		at=next
+	return (as_u64(first)<<32)|as_u64(last-first)
+
+fn lo_units_allowed(step: Slice[u8]) -> bool:
+	facets no_gc
+	if lo_units_equal(text: step, word: b"bun web/tests/routes/model/check.mjs --blocking"): return true
+	if lo_units_equal(text: step, word: b"bun install --frozen-lockfile"): return true
+	return lo_units_equal(text: step, word: b"cargo check -p exact-collection-host --target wasm32-unknown-unknown")
+
+fn lo_units_numeric(value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if value.len==0: return false
+	var start: u32=0
+	if value[0]==43: start=1
+	if start==value.len: return false
+	var sum: u64=0
+	for i in start..<value.len:
+		if value[i]<48 or value[i]>57: return false
+		sum=sum*10+as_u64(value[i]-48)
+		if sum>0xffffffff: return false
+	return true
+
+fn lo_units_assign(key, value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not lo_units_equal(text: key, word: b"CARGO_BUILD_JOBS"):
+		if not lo_units_equal(text: key, word: b"CARGO_INCREMENTAL"): return false
+	return lo_units_numeric(value:)
+
+fn lo_units_tokens(command: Slice[u8], start, stop: u32, edit words: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	var left=start
+	for i in start..<stop:
+		if lo_units_space(c: command[i]):
+			if left<i:
+				if not lo_units_literal(word: command.tail(left).take(i-left)): return 0
+				words[count]=(as_u64(left)<<32)|as_u64(i-left)
+				count+=1
+			left=i+1
+	if left<stop:
+		if not lo_units_literal(word: command.tail(left).take(stop-left)): return 0
+		words[count]=(as_u64(left)<<32)|as_u64(stop-left)
+		count+=1
+	return count
+
+// Save the exact span printed with a refusal or sent to the file check.
+fn lo_units_blame(key: u64, reason: u32, edit state: Slice[u32]) -> u32:
+	facets no_gc
+	state[0]=as_u32(key>>32)
+	state[1]=as_u32(key)
+	return reason
+
+fn lo_units_head(command: Slice[u8], word: u64, text: Slice[u8]) -> bool:
+	facets no_gc
+	return as_u32(word)==text.len and command.eq_at(as_u32(word>>32),text)
+
+fn lo_units_options(kind: u32, command: Slice[u8], words: Slice[u64], edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let code=lo_units_flags(kind:, words:, text: command, edit state: state.tail_mut(5))
+	if code==0: return 0
+	let bad=words[state[5]]
+	if kind==0: return lo_units_blame(key: bad, reason: 6+code, edit state:)
+	return lo_units_blame(key: bad, reason: 8+kind, edit state:)
+
+fn lo_units_cargo(command: Slice[u8], words: Slice[u64], edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<words.len:
+		if lo_units_head(command:, word: words[i], text: b"--"):
+			let code=lo_units_options(kind: 0, command:, words: words.take(i), edit state:)
+			if code!=0: return code
+			return lo_units_options(kind: 1, command:, words: words.tail(i+1), edit state:)
+	return lo_units_options(kind: 0, command:, words:, edit state:)
+
+fn lo_units_step_words(command: Slice[u8], words: Slice[u64], edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if words.len==0: return 1
+	var index: u32=0
+	while index<words.len:
+		let key=words[index]
+		let raw=command.tail(as_u32(key>>32)).take(as_u32(key))
+		var split: u32=0
+		while split<raw.len:
+			if raw[split]==61: break
+			split+=1
+		if split==raw.len: break
+		if not lo_units_assign(key: raw.take(split), value: raw.tail(split+1)):
+			return lo_units_blame(key: (key&0xffffffff00000000)|as_u64(split), reason: 2, edit state:)
+		index+=1
+	if index==words.len: return 4
+	let first=words[index]
+	if index+1<words.len and lo_units_head(command:, word: words[index+1], text: b"test"):
+		let args=words.tail(index+2)
+		if lo_units_head(command:, word: first, text: b"cargo"):
+			return lo_units_cargo(command:, words: args, edit state:)
+		if lo_units_head(command:, word: first, text: b"bun"):
+			let error=lo_units_options(kind: 2, command:, words: args, edit state:)
+			if error!=0: return error
+			if state[6]==0: return 5
+			state[3]=index+2
+			state[4]=0
+			return 11
+	return lo_units_blame(key: first, reason: 3, edit state:)
+
+// A step ends just before the next pair of ampersands or at the end
+// of the string. Single ampersands remain literal input to reject.
+fn lo_units_separator(command: Slice[u8], begin: u32) -> u32:
+	facets no_gc, fuel
+	for i in begin..<command.len:
+		if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+	return command.len
+
+fn lo_units_file_check(command: Slice[u8], words: Slice[u64], edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let key=words[state[3]+state[7+state[4]]]
+	let word=command.tail(as_u32(key>>32)).take(as_u32(key))
+	if not lo_units_test_name(word:): return lo_units_blame(key:, reason: 6, edit state:)
+	return lo_units_blame(key:, reason: 11, edit state:)
+
+// Action 0 starts. Action 1 accepts the requested covered file, 2
+// refuses. The catalog driver lends the same command and state until
+// completion. State slots 0 and 1 return a byte span. A complete
+// result is 0, errors are 1..10, request 11, capacity 12.
+@export_abi
+pub fn lo_units_command_step(action: u32, command: Slice[u8], edit words: Slice[u64], edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let width=command.len/2+1
+	if words.len<width or state.len<width+7: return 12
+	if action==0:
+		state[0]=0
+		state[1]=0
+		state[2]=0
+	else:
+		if action==2: return 6
+		state[4]+=1
+		if state[4]<state[6]: return lo_units_file_check(command:, words:, edit state:)
+	while state[2]!=0xffffffff:
+		let start=state[2]
+		let stop=lo_units_separator(command:, begin: start)
+		if stop==command.len:
+			state[2]=0xffffffff
+		else:
+			state[2]=stop+2
+		let span=lo_units_trim(command:, start:, stop:)
+		let first=as_u32(span>>32)
+		let size=as_u32(span)
+		if not lo_units_allowed(step: command.tail(first).take(size)):
+			let n=lo_units_tokens(command:, start: first, stop: first+size, edit words:)
+			let code=lo_units_step_words(command:, words: words.take(n), edit state:)
+			if code==11: return lo_units_file_check(command:, words:, edit state:)
+			if code!=0: return code
+	return 0

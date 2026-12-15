@@ -9,6 +9,6 @@ for(const name of tests){
   const a=new Uint8Array(e.memory.buffer);
   a[ptr]=0;
   assert.equal(e[name](ptr),0,name);
-  assert.equal(a[ptr],1,name);
+  assert.equal(new Uint8Array(e.memory.buffer)[ptr],1,name);
 }
 console.log(tests.length+" Wasm checks passed");

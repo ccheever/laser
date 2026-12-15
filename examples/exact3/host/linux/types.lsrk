@@ -16,6 +16,7 @@ record LxCorner:
   y: i32
 
 record LxShape:
+  valid: bool
   boxr: LxRect
   tl: LxCorner
   tr: LxCorner
@@ -23,11 +24,13 @@ record LxShape:
   bl: LxCorner
 
 record LxClip:
+  valid: bool
   bounds: LxRect
   rounded: bool
   shape: LxShape
   stride: u32
 
 record LxSpan:
+  valid: bool
   left: i32
   right: i32
