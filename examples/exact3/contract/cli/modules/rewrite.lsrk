@@ -1,0 +1,105 @@
+fn cli_m_named(d: Slice[u64], b: Slice[u8], args: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<cli_m_len(d:, id: args):
+		let arg=cli_m_get(d:, id: args, i:)
+		if cli_m_tag(d:, id: arg)==11 and cli_m_is(d:, b:, id: cli_m_get(d:, id: arg, i: 0), word: key): return cli_m_get(d:, id: arg, i: 1)
+	return CLI_M_NONE
+
+fn cli_m_unique(edit d: Slice[u64], edit b: Slice[u8], items, v: u32) -> unit:
+	facets fuel
+	let stack=cli_m_list(edit d:)
+	for i in 0..<cli_m_len(d:, id: items):
+		if cli_m_json_equal(edit d:, b:, stack:, left: cli_m_get(d:, id: items, i:), right: v): return
+	cli_m_push(edit d:, id: items, value: v)
+
+fn cli_tool_inputs(edit d: Slice[u64], edit b: Slice[u8], modules, bodies, shapes, subs: u32) -> unit:
+	facets fuel
+	for i in 0..<cli_m_len(d:, id: modules):
+		let m=cli_m_get(d:, id: modules, i:)
+		if not cli_m_is(d:, b:, id: cli_m_get(d:, id: m, i: 2), word: b"@exact/language-model"): continue
+		let meta=cli_m_get(d:, id: subs, i:)
+		if not cli_m_is(d:, b:, id: cli_m_lookup(d:, b:, obj: meta, key: b"handlers"), word: b"tools[].name"): continue
+		let inputs=cli_m_json(edit d:, event: 1)
+		for j in 0..<cli_m_len(d:, id: bodies):
+			let body=cli_m_get(d:, id: bodies, i: j)
+			for k in 0..<cli_m_len(d:, id: body):
+				let stmt=cli_m_get(d:, id: body, i: k)
+				if cli_m_tag(d:, id: stmt)!=3 or not cli_m_equal(d:, b:, x: cli_m_get(d:, id: stmt, i: 1), y: cli_m_get(d:, id: m, i: 0)): continue
+				let options=cli_m_named(d:, b:, args: cli_m_get(d:, id: stmt, i: 2), key: b"tools")
+				if cli_m_tag(d:, id: options)!=5: continue
+				let items=cli_m_get(d:, id: options, i: 0)
+				for p in 0..<cli_m_len(d:, id: items):
+					let tool=cli_m_get(d:, id: items, i: p)
+					if cli_m_tag(d:, id: tool)!=10: continue
+					let fields=cli_m_get(d:, id: tool, i: 1)
+					let name=cli_m_named(d:, b:, args: fields, key: b"name")
+					if cli_m_tag(d:, id: name)!=1: continue
+					let input=cli_m_named(d:, b:, args: fields, key: b"inputSchema")
+					var schema_id: u32=CLI_M_NONE
+					if cli_m_tag(d:, id: input)==1:
+						var why: u32=CLI_M_NONE
+						schema_id=cli_shape_schema(edit d:, edit b:, name: cli_m_get(d:, id: input, i: 0), shapes:, edit why:)
+					let obj=cli_m_json(edit d:, event: 3)
+					cli_m_prop(edit d:, edit b:, obj:, key: b"name", value: cli_m_get(d:, id: name, i: 0))
+					cli_m_prop(edit d:, edit b:, obj:, key: b"inputSchema", value: schema_id)
+					cli_m_unique(edit d:, edit b:, items: inputs, v: obj)
+		if cli_m_len(d:, id: inputs)>0:
+			cli_m_prop(edit d:, edit b:, obj: meta, key: b"toolInputs", value: inputs)
+			let encoded=cli_m_encode(edit d:, edit b:, root: meta)
+			cli_m_set(edit d:, id: m, i: 19, value: encoded)
+
+const CLI_M_SHAPE: Slice[u8]=b"contract-module-shape-name"
+
+fn cli_m_target(edit d: Slice[u64], edit b: Slice[u8], declared, path, rest, expr, shapes: u32) -> unit:
+	facets fuel
+	var target=expr
+	if rest!=CLI_M_NONE:
+		if cli_m_tag(d:, id: expr)!=10:
+			cli_m_report(edit d:, edit b:, code: CLI_M_SHAPE, span: cli_m_last(d:, id: expr), fmt: b"`$1`'s `$2` is written in a record literal the bake can read", a: declared, c: path, e: CLI_M_NONE, f: CLI_M_NONE)
+			return
+		let args=cli_m_get(d:, id: expr, i: 1)
+		target=CLI_M_NONE
+		for i in 0..<cli_m_len(d:, id: args):
+			let arg=cli_m_get(d:, id: args, i:)
+			if cli_m_tag(d:, id: arg)==11 and cli_m_equal(d:, b:, x: cli_m_get(d:, id: arg, i: 0), y: rest):
+				target=cli_m_get(d:, id: arg, i: 1)
+				break
+	if target==CLI_M_NONE or cli_m_tag(d:, id: target)==4: return
+	if cli_m_tag(d:, id: target)!=1:
+		cli_m_report(edit d:, edit b:, code: CLI_M_SHAPE, span: cli_m_last(d:, id: target), fmt: b"`$1`'s `$2` names a shape by a literal, `\"Title\"`, so the bake can write its schema", a: declared, c: path, e: CLI_M_NONE, f: CLI_M_NONE)
+		return
+	var why: u32=CLI_M_NONE
+	let obj=cli_shape_schema(edit d:, edit b:, name: cli_m_get(d:, id: target, i: 0), shapes:, edit why:)
+	if why!=CLI_M_NONE:
+		cli_m_report(edit d:, edit b:, code: CLI_M_SHAPE, span: cli_m_last(d:, id: target), fmt: b"`$1`'s `$2`: $3", a: declared, c: path, e: why, f: CLI_M_NONE)
+	else:
+		let encoded=cli_m_encode(edit d:, edit b:, root: obj)
+		cli_m_set(edit d:, id: target, i: 0, value: encoded)
+
+fn cli_shape_rewrite(edit d: Slice[u64], edit b: Slice[u8], declared, paths, opts, shapes: u32) -> unit:
+	facets fuel
+	if cli_m_tag(d:, id: paths)!=1: return
+	for i in 0..<cli_m_len(d:, id: paths):
+		let path=cli_m_get(d:, id: paths, i:)
+		if cli_m_tag(d:, id: path)!=0: continue
+		let start=cli_m_at(d:, id: path)
+		var n=cli_m_len(d:, id: path)
+		var rest: u32=CLI_M_NONE
+		for j in 0..<cli_m_len(d:, id: path):
+			if b[start+j]==46:
+				n=j
+				rest=cli_m_string(edit d:, at: start+j+1, n: cli_m_len(d:, id: path)-j-1)
+				break
+		let each=n>=2 and b.eq_at(start+n-2,b"[]")
+		if each: n-=2
+		let option=cli_m_string(edit d:, at: start, n:)
+		let pair=cli_m_find(d:, b:, items: opts, name: option, reverse: false)
+		if pair==CLI_M_NONE: continue
+		let value=cli_m_get(d:, id: pair, i: 1)
+		if not each: cli_m_target(edit d:, edit b:, declared:, path:, rest:, expr: value, shapes:)
+		else if cli_m_tag(d:, id: value)!=5:
+			cli_m_report(edit d:, edit b:, code: CLI_M_SHAPE, span: cli_m_last(d:, id: value), fmt: b"`$1`'s `$2` is a literal list, so the bake can read each `$3`", a: declared, c: option, e: rest, f: CLI_M_NONE)
+		else:
+			let items=cli_m_get(d:, id: value, i: 0)
+			for j in 0..<cli_m_len(d:, id: items):
+				cli_m_target(edit d:, edit b:, declared:, path:, rest:, expr: cli_m_get(d:, id: items, i: j), shapes:)

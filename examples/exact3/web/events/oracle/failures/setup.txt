@@ -1,0 +1,23 @@
+Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+error: environment variable `EVENT_LIB_DIR` not defined at compile time
+ --> web/build.rs:5:44
+  |
+5 |     println!("cargo:rustc-link-search={}", env!("EVENT_LIB_DIR"));
+  |                                            ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: use `std::env::var("EVENT_LIB_DIR")` to read the variable at run time
+
+error: environment variable `EVENT_LIB_DIR` not defined at compile time
+ --> web/build.rs:6:65
+  |
+6 |     println!("cargo:rerun-if-changed={}/libevent_bindings.rlib",env!("EVENT_LIB_DIR"));
+  |                                                                 ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: use `std::env::var("EVENT_LIB_DIR")` to read the variable at run time
+
+error: could not compile `exact-static-web` (build script) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...

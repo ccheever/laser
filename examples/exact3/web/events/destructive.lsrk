@@ -1,0 +1,37 @@
+// Bindings pack kind in the high 16 bits and property/style ID below it.
+@export_abi
+pub fn web_events_ink(bindings: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<bindings.len:
+		if bindings[i]==65611 or bindings[i]==281: return false
+	return true
+
+@export_abi
+pub fn web_events_grouped(style: Slice[u8]) -> bool:
+	return (style.len==7 and style.eq_at(0,b"grouped")) or (style.len==13 and style.eq_at(0,b"inset-grouped"))
+
+@export_abi
+pub fn web_events_fixed(dev, router, input, joined, writable, stored: u32) -> bool:
+	return dev==0 and router==1 and input==0 and joined==0 and writable==0 and stored==0
+
+// One result per site. 2 adds a site to the unreachable set.
+@export_abi
+pub fn web_events_live(included, ink, neutral, constant_false: u32) -> u32:
+	if included==0: return 2
+	if ink!=0 or (neutral!=0 and constant_false==0): return 1
+	return 0
+
+@export_abi
+pub fn web_events_stylesheet(present: u32, scheme: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(scheme)!=as_u64(scheme.len): return -2
+	if present>1: return -3
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"button[data-destructive=true]:enabled{")
+	if present==1:
+		let _=web_events_put(edit dst:, edit pos:, s: b"color-scheme:")
+		let _=web_events_put(edit dst:, edit pos:, s: scheme)
+		let _=web_events_put(edit dst:, edit pos:, s: b";")
+	// Neutral column of the pinned kernel's -exact-system-red role.
+	let _=web_events_put(edit dst:, edit pos:, s: b"color:var(--exact-system-red,light-dark(#c90f1aff, #fe7367ff))!important}")
+	return pos

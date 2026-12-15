@@ -29,6 +29,12 @@ def original():
     crate=overlay("original")
     (crate/"examples").mkdir(exist_ok=True)
     shutil.copytree("oracle/inputs",crate/"examples/inputs")
+    # Exercise the pinned Security bodies on both hosts. Only the Apple
+    # framework declarations are replaced by the recording host.
+    native=(tree/'apple/auth/src/security.rs').read_text()
+    start=native.index('/// A Core Foundation object')
+    end=native.index('#[cfg(test)]\nmod tests')
+    (crate/'examples/inputs/native.inc').write_text(native[start:end])
     for p in Path("oracle").glob("*.rs"):
         shutil.copy2(p,crate/"examples"/p.name)
     return crate

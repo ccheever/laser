@@ -1,0 +1,15 @@
+{
+  "command": "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+  "exit": 101,
+  "summaries": [
+    "test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 72.91s"
+  ],
+  "failures": [
+    "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+    "declared_split::declared_split_byte_record",
+    "keyboard::seeded_keyboard_hostless_comparison",
+    "reference_server_refuses_the_seeded_root_fallback",
+    "routes_publication_awaits_named_lowering",
+    "tabs::routes_tabs_script_cost"
+  ]
+}

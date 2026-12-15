@@ -1,0 +1,26 @@
+
+fn md_literal(edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let _=md_txt(a: MD_TEXT, b: w[MD_END], edit w:)
+	let _=md_lit(s: b"0:0:", edit w:)
+	return w[MD_ERR]
+
+fn md_reply(edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if w[MD_NB]!=1 or w[w[MD_BLOCK]+2]!=0 or w[w[MD_BLOCK]+5]!=0 or w[MD_NN]!=0: return md_literal(edit w:)
+	let count=w[MD_NC]
+	for j in 0..<count:
+		if (w[w[MD_CON]+j*MD_CS+4]&250)!=0: return md_literal(edit w:)
+	let end=w[MD_END]
+	for i in MD_TEXT..<end:
+		if w[w[MD_COL_R]+i]!=0 or (w[w[MD_COL_F]+i]&250)!=0 or w[w[MD_COL_TARGET]+i]!=0: return md_literal(edit w:)
+	if md_flatten(edit w:)!=0: return 1
+	let _=md_store(i: MD_RESULT, x: w[MD_TOP], edit w:)
+	if w[MD_NP]==0 or w[MD_NP]>32: return md_literal(edit w:)
+	let n=w[MD_NP]
+	for j in 0..<n:
+		let p=w[MD_PIECE]+j*MD_PS
+		let _=md_txt(a: w[p], b: w[p+1], edit w:)
+		let _=md_val(n: w[p+3]&1, edit w:)
+		let _=md_val(n: (w[p+3]>>2)&1, edit w:)
+	return w[MD_ERR]

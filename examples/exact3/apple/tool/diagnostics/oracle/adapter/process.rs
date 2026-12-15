@@ -1,0 +1,185 @@
+use std::ffi::OsString;
+use std::os::unix::ffi::{OsStrExt, OsStringExt};
+
+pub fn root() -> PathBuf {
+    let dir = env!("CARGO_MANIFEST_DIR").as_bytes();
+    let mut p = vec![0; dir.len() + 8];
+    let n = diag_k::at_root(dir, &mut p).unwrap();
+    p.truncate(n as usize);
+    let mut job = DiagEffects::open(1, 0);
+    assert_eq!(job.op(), 20);
+    let result = PathBuf::from(OsString::from_vec(p)).canonicalize();
+    job.complete(
+        0,
+        result
+            .as_ref()
+            .err()
+            .map_or(0, |e| e.raw_os_error().unwrap_or(-1) as u64),
+        0,
+    );
+    result.expect("workspace exists")
+}
+
+fn tool_command(program: impl AsRef<OsStr>) -> Command {
+    raise_open_file_limit();
+    Command::new(program)
+}
+
+fn begin_command() -> [u64; 17] {
+    let mut job = [0; 17];
+    job[0] = 1;
+    assert_eq!(
+        diag_k::at_command_step(&mut job, &[], cfg!(target_os = "macos")).unwrap(),
+        0
+    );
+    #[cfg(target_os = "macos")]
+    {
+        let mut limit = libc::rlimit {
+            rlim_cur: 0,
+            rlim_max: 0,
+        };
+        while job[3] == 27 {
+            let mut done = [0; 8];
+            done[..4].copy_from_slice(&job[9..13]);
+            let rc = if job[16] == 1 {
+                unsafe { libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit) }
+            } else {
+                limit.rlim_cur = job[15];
+                unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &limit) }
+            };
+            done[4] = limit.rlim_cur;
+            done[5] = rc as u64;
+            done[7] = limit.rlim_max;
+            assert_eq!(diag_k::at_command_step(&mut job, &done, true).unwrap(), 0);
+        }
+    }
+    assert_eq!(job[3], 21);
+    job
+}
+pub(crate) fn raise_open_file_limit() {
+    begin_command();
+}
+
+fn lossy(bytes: &[u8]) -> String {
+    let mut v = vec![0; bytes.len() * 3];
+    let n = diag_k::at_lossy(bytes, &mut v).unwrap();
+    v.truncate(n as usize);
+    String::from_utf8(v).unwrap()
+}
+fn invoke(program: &str, args: &[String], mode: u32) -> Result<String> {
+    let mut job = begin_command();
+    let mut done = [0; 8];
+    done[..4].copy_from_slice(&job[9..13]);
+    let output = Command::new(program)
+        .args(args)
+        .current_dir(root())
+        .output();
+    let capture = match output {
+        Ok(o) => (
+            o.status.to_string(),
+            lossy(&o.stdout),
+            lossy(&o.stderr),
+            None,
+            o.status.success(),
+        ),
+        Err(e) => {
+            done[5] = e.raw_os_error().unwrap_or(-1) as u64;
+            (
+                String::new(),
+                String::new(),
+                String::new(),
+                Some(e.to_string()),
+                false,
+            )
+        }
+    };
+    assert_eq!(
+        diag_k::at_command_step(&mut job, &done, cfg!(target_os = "macos")).unwrap(),
+        0
+    );
+    assert_eq!(job[8], 1);
+    let (status, out, err, failed, ok) = capture;
+    let (rank, message): (u32, String) = diag_call(
+        mode,
+        serde_json::to_vec(&(program, args, status, out, err, failed, ok)).unwrap(),
+    );
+    match rank {
+        0 => Ok(message),
+        3 => Err(Failure::Environment(message)),
+        4 => Err(Failure::Internal(message)),
+        _ => unreachable!(),
+    }
+}
+
+pub fn run(program: &str, args: &[String]) -> Result<String> {
+    invoke(program, args, 40)
+}
+pub fn sdk_tool(program: &str, args: &[String]) -> Result<String> {
+    invoke(program, args, 41)
+}
+pub fn terminate(pid: i32) -> Result<()> {
+    let (program, mut args): (String, Vec<String>) =
+        diag_call(43, serde_json::to_vec(&[pid]).unwrap());
+    // The two original process-refusal cases may only probe the kernel.
+    // Signal zero checks permission and existence without sending TERM.
+    if std::env::var_os("DIAG_PROBE_ONLY").is_some() {
+        assert_eq!(args, ["-TERM".to_owned(), pid.to_string()]);
+        args[0] = "-0".into();
+    }
+    invoke(&program, &args, 42).map(drop)
+}
+pub fn strings(args: &[&str]) -> Vec<String> {
+    diag_call(44, serde_json::to_vec(&(args,)).unwrap())
+}
+pub fn swift_module_cache(out: &Path) -> PathBuf {
+    let dir = out.as_os_str().as_bytes();
+    let value = DiagEffects::once(2, 24, || std::env::var_os("EXACT_HOURLY_SWIFT_CACHE"));
+    let raw = value.as_deref().unwrap_or_default().as_bytes();
+    let mut v = vec![0; dir.len() + raw.len() + 16];
+    let n = diag_k::at_swift_module_cache(dir, raw, value.is_some(), &mut v).unwrap();
+    v.truncate(n as usize);
+    PathBuf::from(OsString::from_vec(v))
+}
+pub fn run_swift(args: &[String], out: &Path) -> Result<String> {
+    let cache = swift_module_cache(out);
+    let argv: Vec<String> = diag_call(
+        45,
+        serde_json::to_vec(&(args, lossy(cache.as_os_str().as_bytes()))).unwrap(),
+    );
+    run("xcrun", &argv)
+}
+pub fn artifact(path: &Path) -> Result<Artifact> {
+    let raw = path.as_os_str().as_bytes();
+    let mut job = DiagEffects::open(3, 0);
+    assert_eq!(job.op(), 8);
+    let data = fs::read(path);
+    job.complete(
+        0,
+        data.as_ref()
+            .err()
+            .map_or(0, |e| e.raw_os_error().unwrap_or(-1) as u64),
+        data.as_ref().map_or(0, |v| v.len() as u64),
+    );
+    if job.error() != 0 {
+        return Err(diag_text(68, lossy(raw), data.unwrap_err().to_string()).into());
+    }
+    let data = data.unwrap();
+    let mut size = [0u64];
+    let mut d = vec![0; raw.len() * 3];
+    let mut revision = [0; 71];
+    let n = diag_k::at_artifact(
+        root().as_os_str().as_bytes(),
+        raw,
+        &data,
+        &mut d,
+        &mut revision,
+        &mut size,
+    )
+    .unwrap();
+    d.truncate(n as usize);
+    Ok(Artifact {
+        path: String::from_utf8(d).unwrap(),
+        bytes: size[0],
+        revision: String::from_utf8(revision.to_vec()).unwrap(),
+    })
+}

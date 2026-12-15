@@ -8,8 +8,11 @@ record GcScratchText:
 fn gc_scratch_escaped(x: u32) -> bool:
 	facets no_gc
 	var lo: u32=0
-	var hi=GD_ESCAPE.len/4
-	while lo<hi:
+	// Each iteration discards at least one of the original boundaries.
+	let count=GD_ESCAPE.len/4
+	var hi=count
+	for step in 0..<count:
+		if lo>=hi: break
 		let mid=lo+(hi-lo)/2
 		if GD_ESCAPE.read_u32_le(mid*4)<=x:
 			lo=mid+1
@@ -35,6 +38,11 @@ fn gc_scratch_char(x: u32, edit dst: Slice[u8]) -> u32:
 		let at=gd_copy(edit dst:, at: 0, src: b"\x5cu{")
 		let end=gd_copy(edit dst:, at:, src: hex.as_slice().tail(first))
 		return gd_copy(edit dst:, at: end, src: b"}")
+	return gc_scratch_utf8(x:, edit dst:)
+
+// The caller has already refused surrogates and out-of-range scalars.
+fn gc_scratch_utf8(x: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc
 	if x<128:
 		dst[0]=as_u8(x)
 		return 1

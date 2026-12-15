@@ -575,4 +575,157 @@ pub fn cases(mut emit: impl FnMut(u8, &str, Vec<u8>)) {
             )],
         );
     }
+
+    // Isolate each resolve predicate. A single-level mip view may resolve
+    // into a texture with more levels than the source.
+    for i in 0..9 {
+        let mut src = tex(8);
+        src.samples = SampleCount::Four;
+        let mut dst = tex(8);
+        let mut base_mip = 0;
+        match i {
+            0 => src.samples = SampleCount::One,
+            1 => dst.samples = SampleCount::Four,
+            2 => dst.size.width += 1,
+            3 => dst.size.height += 1,
+            4 => dst.format = Format::Bgra8Unorm,
+            5 => dst.usage = TextureUsage(4),
+            6 => {
+                dst.size.width *= 2;
+                dst.size.height *= 2;
+                base_mip = 1;
+            }
+            _ => (),
+        }
+        let mut attachment = color(0);
+        attachment.resolve = Some(h(1));
+        add(
+            "resolve-component",
+            vec![
+                CreateTexture(h(0), src),
+                CreateTextureView(h(0), h(0)),
+                CreateMipTexture(h(1), dst, if i == 6 || i == 7 { 2 } else { 1 }),
+                if i == 7 {
+                    CreateTextureView(h(1), h(1))
+                } else {
+                    CreateTextureViewMip {
+                        handle: h(1),
+                        texture: h(1),
+                        base_mip,
+                        mip_count: 1,
+                    }
+                },
+                BeginRenderPass(PassDesc {
+                    colors: vec![attachment],
+                    ..pass()
+                }),
+                EndRenderPass,
+            ],
+        );
+    }
+
+    // A valid first binding must not skip the remaining group entries.
+    for destroyed in [None, Some(0), Some(1)] {
+        let mut cmds = vec![
+            shader(),
+            CreateTexture(h(0), tex(8)),
+            CreateTextureView(h(0), h(0)),
+            buffer(16),
+            CreateBuffer(
+                h(1),
+                BufferDesc {
+                    size: 64,
+                    usage: BufferUsage(16),
+                },
+            ),
+            CreateBindGroupLayout(h(0), vec![layout(0, K::Uniform), layout(1, K::Uniform)]),
+            CreateBindGroup(
+                h(0),
+                h(0),
+                vec![
+                    b(0, BindingResource::Buffer(h(0), 0, 4)),
+                    b(1, BindingResource::Buffer(h(1), 0, 4)),
+                ],
+            ),
+            CreatePipelineLayout(h(0), vec![h(0)]),
+            CreateRenderPipeline(h(0), pipeline()),
+        ];
+        if let Some(key) = destroyed {
+            cmds.push(Destroy(Kind::Buffer, h(key)));
+        }
+        let unit = || Span { start: 0, end: 1 };
+        cmds.extend([
+            BeginRenderPass(PassDesc {
+                colors: vec![color(0)],
+                ..pass()
+            }),
+            SetPipeline(h(0)),
+            SetBindGroup(0, h(0)),
+            Draw(unit(), unit()),
+            EndRenderPass,
+        ]);
+        add("draw-two-buffers", cmds);
+    }
+
+    // Live texture view whose texture was destroyed before bind or compute pass.
+    add(
+        "destroyed-texture-bind-view",
+        vec![
+            CreateTexture(h(0), tex(4)),
+            CreateTextureView(h(0), h(0)),
+            Destroy(Kind::Texture, h(0)),
+            CreateBindGroupLayout(h(0), vec![layout(0, K::Texture)]),
+            CreateBindGroup(h(0), h(0), vec![b(0, BindingResource::Texture(h(0)))]),
+        ],
+    );
+    for side in 0..2 {
+        let mut usage = 4;
+        let (reads, writes) = if side == 0 {
+            (vec![h(0)], vec![])
+        } else {
+            usage = 32;
+            (vec![], vec![h(0)])
+        };
+        add(
+            "destroyed-texture-compute-view",
+            vec![
+                CreateTexture(h(0), tex(usage)),
+                CreateTextureView(h(0), h(0)),
+                Destroy(Kind::Texture, h(0)),
+                BeginComputePass(ComputePassDesc {
+                    reads,
+                    writes,
+                    pass: 0,
+                }),
+                EndComputePass,
+            ],
+        );
+    }
+
+    // Invalid UTF-8 continuation bytes (below lo, above hi, overlong, surrogate).
+    for bad in [
+        &[0xc2u8, 0x20][..],
+        &[0xe0u8, 0x80, 0x80][..],
+        &[0xedu8, 0xa0, 0x80][..],
+        &[0xf0u8, 0x80, 0x80, 0x80][..],
+    ] {
+        let f = Frame {
+            commands: vec![CreateShaderModule(
+                h(0),
+                ByteRange {
+                    offset: 0,
+                    length: bad.len() as u32,
+                },
+                Capabilities(0),
+            )],
+            bytes: bad.to_vec(),
+        };
+        let mut v = [1u32, 0, 0, 0, 0, 0, 1, 7, 0]
+            .map(u32::to_le_bytes)
+            .concat();
+        let data = encode(&f);
+        super::push(&mut v, data.len() as u32);
+        v.extend(data);
+        emit(3, "shader-bad-utf8-cont", v);
+    }
 }

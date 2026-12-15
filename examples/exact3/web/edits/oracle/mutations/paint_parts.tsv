@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+paint_parts.lsrk	14	1	web_edits_eq(a: name, b: b"data-exact-slider-thumb-color")	true	refused	12	if web_edits_eq(a: name, b: b"data-exact-slider-thumb-color"): return 9
+paint_parts.lsrk	87	1	not	(removed)	refused	14	if not web_edits_utf(name) or not web_edits_utf(value): return -2
+paint_parts.lsrk	119	1	or	and	refused	13	if part==1 or part==8:
+paint_parts.lsrk	169	1	word.count>0	true	refused	14	if word.count>0:
+paint_parts.lsrk	186	1	end==CS_NONE	true	refused	13	if end==CS_NONE: return -1

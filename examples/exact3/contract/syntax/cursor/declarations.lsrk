@@ -259,3 +259,31 @@ pub fn cs_p_timeline_row(start: u32, tokens: Slice[u32], text: Slice[u8], prior:
   state[1]=CS_NONE
   if p.pos>start+1: state[1]=start+1
   return CsResult(status: r.status, value: n)
+
+// Named children are compared in publication order. A members block
+// occupies the sole slot regardless of its name. For a duplicate the
+// caller uses the returned row index to borrow the original span.
+@export_abi
+pub fn cs_p_decl_conflict(kind: u32, name, text: Slice[u8], prior: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  if kind!=CS_D_KEYFRAMES and kind!=CS_D_SOURCE and kind!=CS_D_COMPONENT and kind!=CS_D_MEMBERS:
+    return invalid
+  if not cs_p_valid_keys(keys: prior, size: text.len): return invalid
+  let count=prior.len/2
+  for i in 0..<count:
+    let at=prior[2*i]
+    if kind==CS_D_MEMBERS or (prior[2*i+1]-at==name.len and cs_matches(data: text, pos: at, word: name)):
+      return CsResult(status: CS_P_DUPLICATE, value: i)
+  return CsResult(status: CS_OK, value: count)
+
+// Decide after deferred calls and misplaced properties have supplied
+// their diagnostics. Normalization is only allowed on a clean file.
+// 0 publishes, 1 normalizes, 2 keeps a partial file, 3 drops it.
+@export_abi
+pub fn cs_p_file_outcome(errors, first, normalize: u32) -> u32:
+  if errors!=0:
+    if first!=0: return 3
+    return 2
+  if normalize!=0: return 1
+  return 0

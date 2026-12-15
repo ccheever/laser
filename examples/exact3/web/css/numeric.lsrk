@@ -1,0 +1,14 @@
+from "number.lsrk" import base_display
+
+@export_abi
+pub fn web_css_number(bits: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let x=f64_from_bits(bits)
+	if x==0.0:
+		if dst.len==0: return -1
+		dst[0]=48
+		return 1
+	let f=f64_to_f32(x)
+	if f32_to_f64(f)==x:
+		return base_display(bits: as_u64(f32_to_bits(f)), single: true, json: false, edit dst:)
+	return base_display(bits:, single: false, json: false, edit dst:)

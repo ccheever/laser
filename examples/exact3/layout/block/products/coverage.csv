@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/block/examples/block_and_flex.rs,10,example,complete,3,products/registry.lsrk products/output.lsrk,Block and flex registration. The K product runner and original binary agree on output. Both use the frame adapter.
+layout/block/examples/block_only.rs,10,example,complete,3,products/registry.lsrk products/output.lsrk,"Block registration and nested block. The release link excludes flex, grid and columns."
+layout/block/examples/block_without_inline.rs,47,example,complete,3,products/registry.lsrk products/output.lsrk,Reduced callback set and three fixed-height siblings. Release link excludes text and lookahead.
+layout/block/examples/common/mod.rs,60,example,complete,3,products/registry.lsrk products/output.lsrk,"K emits insertion order, text, offer, budget, shaping action, failure and exact pixel formatting. The host provides opaque tree and job operations."
+layout/block/examples/full_layout.rs,11,example,complete,3,products/registry.lsrk products/output.lsrk,Grid around flex. Both solver registrations are live in the original release link.
+layout/block/examples/text_only.rs,48,example,complete,3,products/registry.lsrk products/output.lsrk,Both paragraphs shape. Text remains linked and positioning lookahead drops out.
+layout/block/examples/with_columns.rs,50,example,complete,3,products/registry.lsrk products/output.lsrk,Two columns with an explicit gap and auto fill. The second offset is checked in raw layout units.
+layout/block/tests/features/named_grid_lines.rs,96,test,replayed,3,products/registry.lsrk products/output.lsrk,Fresh and incremental placement agree with numeric placement through the block adapter.
+layout/block/tests/grid_contributions.rs,161,test,replayed,3,products/registry.lsrk products/output.lsrk,Five grid contribution cases cross the block frame including clipped overflow and percentage bases.
+layout/block/tests/grid_fit_content.rs,232,test,replayed,3,products/registry.lsrk products/output.lsrk,All three cases cross the block frame including the debug-only count assertion.
+layout/block/tests/paid_by_use.rs,278,test,partial,3,products/registry.lsrk products/output.lsrk,Both refusal tests pass and all six original products run. Apple ld rejects the ignored GNU link-map test before execution. Darwin maps and symbols checked separately.
+layout/block/tests/wrapped_flex.rs,80,test,replayed,3,products/registry.lsrk products/output.lsrk,Wrapping flex resolved main size goes through block measurement.

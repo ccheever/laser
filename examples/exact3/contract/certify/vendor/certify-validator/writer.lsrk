@@ -68,6 +68,7 @@ fn cv_atom(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
 	facets no_gc, fuel
 	let k=s.at(a)
 	if k==5: return cv_string(edit d:, edit w:, s:, a:)
+	if k==4 and s.at(a+2)==2 and cv_match(s:, a:, pos: 0, t: b"-0"): return cv_put(edit d:, edit w:, t: b"0")
 	if k==4: return cv_text(edit d:, edit w:, s:, a:)
 	if k==3: return cv_put(edit d:, edit w:, t: b"true")
 	if k==2: return cv_put(edit d:, edit w:, t: b"false")
