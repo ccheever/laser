@@ -96,3 +96,11 @@ scan	replay_io	if status==12: return SW_BAD_ENTRIES	if status==1: return SW_BAD_
 window	read_span	var span: u64=262144	var span: u64=4096
 window	carry_length	carried=end-base	carried=0
 window	grow_window	var cap=2*s[9]	var cap=s[9]
+charge	charge_seal	if event==1: n=60	if event==1: n=64
+charge	charge_selector	if event==3 and sw_covered	if event==4 and sw_covered
+charge	charge_run	if event==4 and sw_run_covered	if event==3 and sw_run_covered
+charge	charge_root	if event==5 or event==6	if event==6
+charge	charge_all	n+=sw_slot_charge(b: b.tail(i*4096)	n+=sw_slot_charge(b: b.tail(i*0)
+readwork	read_work	totals[form]+=bytes	totals[form]+=bytes+1
+corrupt	bad_table	tables[at]=tables[at]^1	tables[at]=tables[at]^2
+finish	finish_sum	return ~raw	return raw

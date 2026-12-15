@@ -18,22 +18,23 @@
     "A/layout",
     "A/slot",
     "A/heads",
+    "A/work",
     "C/manifest",
     "C/log",
     "C/frame",
     "C/replay"
   ],
-  "sha256": "0905b635341a42d4100e17bc2a51daed9455b47af2944628df8cd9a8dd3fe7ef",
+  "sha256": "e4e7f4bdf9732620ec8a0c3d77daf9221af0b5fd88b69c7a31f06510d077b210",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/web/web.lsrk --lean --target=native64 --json",
       "$LASER build $LANE_ROOT/scratch/web/web.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/web --static-lib $LANE_ROOT/scratch/web/libweb.a"
     ],
-    "named_calls_checked": 675,
-    "approved": 783,
-    "residual": 523,
-    "fully_discharged": 61,
-    "functions": 151
+    "named_calls_checked": 738,
+    "approved": 799,
+    "residual": 531,
+    "fully_discharged": 63,
+    "functions": 158
   },
   "rung2": {
     "commands": [
@@ -137,13 +138,24 @@
       "$LASER test $LANE_ROOT/scratch/web/replay_io.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/web/read_span.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/web/carry_length.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/web/grow_window.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/web/grow_window.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/charge_seal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/charge_selector.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/charge_run.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/charge_root.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/charge_all.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/read_work.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/bad_table.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/finish_sum.lsrk --json"
     ],
     "suite_counts": {
       "arch": 1,
       "bounds": 1,
+      "charge": 49,
+      "corrupt": 3,
       "crc": 84,
       "entry": 15,
+      "finish": 3,
       "frame": 11,
       "header": 44,
       "heads": 24,
@@ -158,6 +170,7 @@
       "matrix": 8,
       "meter": 1,
       "prefix": 3,
+      "readwork": 1,
       "recover": 118,
       "repair": 20,
       "scan": 54,
@@ -166,13 +179,13 @@
       "window": 3,
       "words": 7
     },
-    "tests": 512,
+    "tests": 568,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "f71d8dcc0cb1060bcff325f43487d3cf68edb2bfd317cbb60b269f7d8efa175b",
+    "vectors_sha256": "f17c63e951ce92c65d005c232f3e5dcd31603d88b699aa31693b8a185de524dc",
     "rejected": [
       {
         "name": "IEEE",
@@ -565,6 +578,38 @@
       {
         "name": "grow_window",
         "failed": 2
+      },
+      {
+        "name": "charge_seal",
+        "failed": 2
+      },
+      {
+        "name": "charge_selector",
+        "failed": 4
+      },
+      {
+        "name": "charge_run",
+        "failed": 4
+      },
+      {
+        "name": "charge_root",
+        "failed": 5
+      },
+      {
+        "name": "charge_all",
+        "failed": 8
+      },
+      {
+        "name": "read_work",
+        "failed": 1
+      },
+      {
+        "name": "bad_table",
+        "failed": 3
+      },
+      {
+        "name": "finish_sum",
+        "failed": 3
       }
     ]
   },
@@ -574,11 +619,11 @@
       "$LASER build $LANE_ROOT/scratch/web/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/web/web.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/web/web.wasm"
     ],
-    "approved": 783,
-    "residual": 523,
-    "fully_discharged": 61,
-    "functions": 151,
-    "passed": 512
+    "approved": 799,
+    "residual": 531,
+    "fully_discharged": 63,
+    "functions": 158,
+    "passed": 568
   },
   "rung3": {
     "commands": [
@@ -606,5 +651,9 @@
         "ignored": 0
       }
     }
+  },
+  "inventory": {
+    "rust_files": 97,
+    "rust_lines": 44322
   }
 }

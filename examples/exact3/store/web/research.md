@@ -134,3 +134,21 @@ This digest can miss collisions. The original integrated tests check
 the recovered values and order independently. After correction all
 512 cases passed on three arms and Wasm. Each target approved 783 of
 1,306 sites, with 523 residual. All 98 seeded K changes were refused.
+
+## Observation
+
+[observed] The first integrations counted public CRC calls but omitted
+the work inside a K codec. The new read-prefix predicates are shared
+with the byte meter. The original host thread-local cell supplies its
+previous count and stores the result. A corrupt checksum costs the full
+enclosing scan. An invalid version or dirty padding costs none. These
+counts are tested on 49 header, unit and slots inputs, plus totals by
+read form, corrupted table entries and checksum finalization. Accounting
+rechecks the small prefix in observation builds. No time comparison was
+made on this path. Portable checksumming is used by K. Processor
+instructions in format/native.rs, span timing and thread-local storage
+remain platform concerns. The native adapter was tested on x86-64 only.
+
+[observed] The observation join passed all 568 three-arm tests and
+568 Wasm tests. It rejected 106 seeded changes. Both targets approved
+799 of 1,330 sites. Integrated counts stayed at 456 passed, 141 ignored.

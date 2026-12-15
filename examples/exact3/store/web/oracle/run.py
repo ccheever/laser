@@ -21,7 +21,7 @@ bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
 sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
-sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "C/manifest", "C/log", "C/frame", "C/replay"]
+sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "C/manifest", "C/log", "C/frame", "C/replay"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
 src = d / "web.lsrk"
 src.write_text(raw)
@@ -65,6 +65,14 @@ with (d/"private.rs").open("a") as f:
     f.write(f'#[path="{rust}/tests/checks/upgrade_fixture.rs"] mod fixture;\n')
 
 
+original=(rust/"src/format.rs").read_text()
+counts=original[original.index("thread_local! {"):original.index('#[cfg(feature = "observe")]\nfn scalar_span')]
+counts=counts.replace('#[cfg(feature = "observe")]\n',"")
+corrupt=original[original.index("    pub(crate) fn corrupt("):original.index("    pub(crate) fn update(")]
+(d/"work.rs").write_text(counts+"\nuse format::Wide;\nimpl Wide {\n"+corrupt+"}\n")
+env.update(SW_WORK=str(d/"work.rs"))
+
+
 def run(section, *args, mutant=False, **kwargs):
     cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
     proof[section]["commands"].append(cmd)
@@ -104,7 +112,26 @@ def slice_for_mutation(program,cases):
     return "".join(reversed(kept))+cases
 
 
+def inventory():
+    rows=list(csv.DictReader(Path("coverage.csv").read_text().splitlines()))
+    expected={str(p.relative_to(lane/"rust")):len(p.read_bytes().split(b"\n"))
+              for p in rust.rglob("*.rs")}
+    assert len(rows)==len(expected)==97 and sum(expected.values())==44322
+    assert {r["rust_path"]:int(r["rust_lines"]) for r in rows}==expected
+    for r in rows:
+        assert r["kind"] in {"src","build","test"}
+        assert r["status"] in {"partial","complete","replayed","untouched","adapter"}
+        assert (r["status"]=="untouched")== (r["rung"]=="0")
+        assert (r["rung"]=="0")== (not r["k_paths"])
+        assert all(path[:-5] in sources and path.endswith(".lsrk") for path in r["k_paths"].split())
+    assert hashlib.sha256(Path("types.lsrk").read_bytes()).hexdigest()=="2a25f34f586c516441046f5cb5af3e90eeba2fe0f2d9c61fa778fc866ad3ac40"
+    for path in Path(".").rglob("*.lsrk"):
+        assert len(path.read_text().splitlines())<=1500,path
+    proof["inventory"]={"rust_files":len(rows),"rust_lines":sum(expected.values())}
+
+
 def check():
+    inventory()
     run("rung2","cargo","build",*cargo,"--features","monitor","--bin","web-vectors")
     vectors=run("rung2",exe/"web-vectors")
     tests=d/"replay.lsrk"
@@ -149,6 +176,9 @@ def check():
     tree=install(lane,d)
     for path in list(rust.glob("tests/**/*.rs"))+list(rust.glob("src/**/*tests.rs")):
         assert path.read_bytes()==(tree/"store/web"/path.relative_to(rust)).read_bytes()
+    dependent=lane/"rust/store/web-host"
+    for path in dependent.rglob("*.rs"):
+        assert path.read_bytes()==(tree/"store/web-host"/path.relative_to(dependent)).read_bytes()
     info=proof["rung3"]
     info.update(workspace="$LANE_ROOT/scratch/web/overlay",adapter="oracle/adapter",
                 scope="Manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
