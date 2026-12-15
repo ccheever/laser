@@ -39,3 +39,8 @@ codec	if s.len%4!=0: return -2	if s.len%4!=0: return -1
 json	if s[i]!=44: return -2	if s[i]==44: return -2
 digest	if dst.len<32: return 0	if dst.len<32: return 1
 digest	if dst.len<64: return 0	if dst.len<64: return 1
+radix	c<=70	c<70
+radix	n+55	n+54
+radix	x*16+d	x*15+d
+radix	size>dst.len-at	size>=dst.len-at
+radix	v%10	v%9

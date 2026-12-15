@@ -148,3 +148,15 @@ can retain the existing language. No new language change or independent
 review is claimed. Recheck the tables against the chosen Rust toolchain
 when changing pins. These samples leave platform costs, actual allocation
 failure, extreme slice sizes and all-input JSON equivalence open.
+
+## Snapshot 003 at dc92ac9b
+
+[observed] The leading families in DUPLICATES.md include specialized
+subroutines. Whole-slice hex and decimal APIs force a second buffer in
+offset-based emitters. Radix checks room before any writes and uses a
+20-byte local array. A width is a minimum, so an oversized integer
+survives intact. Exhaustive quad decoding and randomized offset writes
+agree with Rust. The new import facility shares four record layouts
+across base. Constructors and record arguments remain local. Explicit
+target checks still join the declarations once in scratch after running
+a real import test.
