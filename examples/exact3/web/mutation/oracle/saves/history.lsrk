@@ -25,11 +25,16 @@ fn web_mutation_intern(bytes: Slice[u8], start, end, index: u32, edit table: Are
 		if p==table.len: p=0
 	return 0xffffffff
 
+fn web_mutation_history_size(count: u32) -> i64:
+	if count>0x7fffffff: return -1
+	return as_i64(count*2)
+
 @export_abi
 pub fn web_mutation_histories(bytes: Slice[u8], ends: Slice[u32], edit first: Slice[u32], edit ranges: Slice[u32]) -> i64:
 	facets fuel
-	if ends.len>0x7fffffff or first.len<ends.len: return -1
-	let capacity=ends.len*2
+	let size=web_mutation_history_size(count: ends.len)
+	if size<0 or first.len<ends.len: return -1
+	let capacity=as_u32(size)
 	if ranges.len<capacity: return -1
 	var table: Arena[WebMutationHistory]=arena_new(0)
 	for i in 0..<capacity:

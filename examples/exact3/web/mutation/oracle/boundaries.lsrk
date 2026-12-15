@@ -630,3 +630,26 @@ pub fn test_web_mutation_pending_roots() -> bool:
 	if web_mutation_walk(code: loads, rows: rows.as_slice(), query: 2, routed: 0, router: 0)!=0: return false
 	if web_mutation_walk(code: loads, rows: rows.as_slice(), query: 2, routed: 0, router: 1)!=1: return false
 	return web_mutation_walk(code: loads.take(4), rows: rows.as_slice(), query: 0, routed: 0, router: 0)== -3
+
+pub fn test_web_mutation_delivery_first() -> bool:
+	facets fuel
+	var draw: FixedArray[u8, 1]=fixed_new()
+	var wire: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	return web_mutation_wire(source: b"", script: b"", mode: 0, local: 0, flags: 0, edit drawn: draw.as_mut_slice(), edit wired: wire.as_mut_slice(), edit dst: dst.as_mut_slice())== -10
+
+pub fn test_web_mutation_tuple_keys() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 65536]=fixed_new()
+	var want: FixedArray[u8, 65536]=fixed_new()
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=6
+	ends[1]=11
+	let keys=b"tuplestuple"
+	let n=web_mutation_site_host(flags: 2, keys:, ends: ends.as_slice(), edit dst: dst.as_mut_slice())
+	let m=web_mutation_host_emit(flags: 66, edit dst: want.as_mut_slice())
+	if n<=0 or n!=m or not dst.as_slice().eq_at(0,want.as_slice().take(as_u32(m))): return false
+	ends[0]=5
+	if web_mutation_site_host(flags: 64, keys:, ends: ends.as_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	ends[1]=4
+	return web_mutation_site_host(flags: 0, keys:, ends: ends.as_slice(), edit dst: dst.as_mut_slice())== -3

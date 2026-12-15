@@ -36,6 +36,7 @@ web_mutation_saved_reply
 web_mutation_schedule
 web_mutation_schema
 web_mutation_sends
+web_mutation_site_host
 web_mutation_slot_edit
 web_mutation_slots
 web_mutation_startup
@@ -43,3 +44,4 @@ web_mutation_tables
 web_mutation_transaction
 web_mutation_unread_router
 web_mutation_walk
+web_mutation_wire

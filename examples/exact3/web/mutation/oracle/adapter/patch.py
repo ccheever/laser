@@ -33,8 +33,19 @@ def host(src):
         crate::resource::sources::keyed(plan),visit,census.uses_omitted_style_reader(),
         census.paint.as_ref().is_some_and(|paint|paint.install_ranges),census.editable_button_layout]
         .into_iter().enumerate().fold(0u32,|v,(i,b)|v|((b as u32)<<i));'''
+    if not capture:
+        flags=flags.replace('census.sites.iter().any(|site|site.get("tuple").is_some())','false')
+        flags+="""
+        let mut keys=Vec::new();
+        let mut ends=Vec::new();
+        for object in census.sites.iter().filter_map(serde_json::Value::as_object){
+            for key in object.keys(){
+                keys.extend_from_slice(key.as_bytes());
+                ends.push(keys.len().try_into().unwrap());
+            }
+        }"""
     src=wrap(src,'host_runtime','host_emit','flags','',
-        'k::write(32768,|dst| k::web_mutation_host_emit(flags,dst))', flags)
+        'k::write(32768,|dst| k::web_mutation_site_host(flags,&keys,&ends,dst))', flags)
     for name,op,arg,spec,plain in [
         ('host_reply','reply','template','1,0,reply_cause as u8',False),
         ('reply_recovery','reply','template','0,reply_source as u8,reply_cause as u8',False),
@@ -78,8 +89,7 @@ def host(src):
         super::observe("transaction",&[local as u32],&[&source],&answer);
         answer'''+src[end:]
     else:
-        src=src[:at]+'''    k::checked(k::web_mutation_delivery(source.as_bytes()).unwrap())?;
-'''+src[draw:pick]+'''    k::write(source.len(),|dst|k::web_mutation_transaction(source.as_bytes(),local as u8,dst))'''+src[end:]
+        src=src[:at]+Path('oracle/adapter/wire.rs').read_text()+src[end:]
     return src
 
 def gates(src):

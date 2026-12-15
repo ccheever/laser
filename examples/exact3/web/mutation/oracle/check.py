@@ -67,8 +67,11 @@ def stage():
     path = work/'webmutation.lsrk'
     files=[Path(f) for f in (Path('order').read_text()+Path('oracle/saves/order').read_text()).splitlines()]
     for f in files:
+        if f.parts[0]=='vendor' and f.parts[1] in ('routing','draw'):
+            assert f.read_bytes()==(Path('..')/f.relative_to('vendor')).read_bytes()
         if f.parts[:2]==('vendor','plan'): assert f.read_bytes()==(Path('../..')/f.relative_to('vendor')).read_bytes()
     unit=re.sub(r'(?m)^from .* import .*\n','','\n'.join(p.read_text() for p in files))
+    unit='from "types.lsrk" import WebTransport\n'+unit
     unit=re.sub(r'(?m)^(?:  )+',lambda m:'\t'*(len(m[0])//2),unit)
     sanitize=Path('../sanitize/sanitize.lsrk').read_text()
     path.write_text(unit+'\n'+sanitize[sanitize.index('fn web_sanitize_append'):sanitize.index('@export_abi\npub fn web_escape_inline_style')])
@@ -91,6 +94,7 @@ def build(path):
     directory=work/'release'
     directory.mkdir(exist_ok=True)
     shutil.copy(rows,directory)
+    shutil.copy('../types.lsrk',directory)
     names=re.findall(r'(?m)^pub record (\w+):',rows.read_text())
     imports='from "mutation_rows.lsrk" import '+', '.join(names)+'\n'
     source=path.read_text()
@@ -138,10 +142,14 @@ def successful(results):
 
 def main():
     import matrix,mutants,faults,summary,compare_suites
-    import scenarios,mount
+    import scenarios,mount,wire
     path=stage()
     source=path.read_text()
-    extra=vectors.tests(vectors.load()+vectors.matrix_rows(),lit)+'\n'+frames.tests(lit)+'\n'+scenarios.tests(lit)+'\n'+mount.tests(lit)
+    extra=vectors.tests(vectors.load()+vectors.matrix_rows(),lit)+'\n'+frames.tests(lit)+'\n'+scenarios.tests(lit)+'\n'+mount.tests(lit)+"\n"+wire.tests(lit)
+    base_cases=tests()+'\n'+extra
+    regressions=sorted(Path('oracle/regressions').glob('*.lsrk'))
+    for path_regression in regressions:
+        extra+='\n'+path_regression.read_text()
     cases=tests()+'\n'+extra
     if mode=='mutate':
         mutants.audit(source,cases,int(sys.argv[2]) if len(sys.argv)>2 else 5)
@@ -172,11 +180,8 @@ def main():
         build(path)
         bench()
         return
-    if mode=='check' or mode=='focused':
+    if mode in ('check','focused','resume'):
         report['reference']=suites.suites(work,True,run)
-        successful(report['reference'])
-    if mode=='resume':
-        report['reference']=json.loads((work/'reference.json').read_text())
         successful(report['reference'])
     if mode!='matrix':
         report['observed']=vectors.harvest(work,False)
@@ -186,6 +191,7 @@ def main():
     assert rows==vectors.matrix_rows()
     report['boundary_rows']=len(rows)
     report['random_native']=matrix.compare(work,run)
+    report['generated_wire']=wire.generated(work,item,run)
     report['generated_mount']=mount.generated(work,run)
     report['generated_scripts']=frames.generated(work,run)
     if mode=='matrix': return
@@ -194,14 +200,8 @@ def main():
     report['wasm_rows']=int(run('node','oracle/wasm.mjs',work/'webmutation.wasm'))
     assert report['wasm_rows']==len(vectors.load())+len(rows)
     report['faults']=faults.reject(source,cases,work,run,laser)
-    if mode=='resume':
-        folder=work/'updated'
-        report['focused']=json.loads((folder/'linked.json').read_text())
-        assert (folder/'webmutation.lsrk').read_bytes()==path.read_bytes()
-        report['record']='Resumed from saved cargo and kmutate logs. Prior attempt predates K action decoding, reachability and slots. Current full attempt used the focused adapter.'
-    else:
-        folder=work
-        report['focused']=suites.suites(work,False,run)
+    folder=work
+    report['focused']=suites.suites(work,False,run)
     successful(report['focused'])
     report['linked_calls']=summary.calls(folder)
     import call_audit
@@ -209,8 +209,25 @@ def main():
     report['save_vectors']=scenarios.fixtures(work,run)
     report['scenarios']=scenarios.audit(folder)
     if mode=='focused': return
-    if mode=='check':
-        mutants.audit(source,cases,5)
+    if mode in ('check','resume'):
+        import resume
+        stamp=resume.fingerprint(source,cases,['../types.lsrk','order','oracle/saves/order','oracle/mutants.py'])
+        stamp.update(limit=5)
+        root=work/'audit'
+        reused=mode=='resume' and resume.verify(root,stamp)
+        rerun=[]
+        if not reused and mode=='resume' and regressions:
+            prior=dict(stamp,cases=resume.digest(base_cases.encode()))
+            if resume.verify(root,prior):
+                rerun=[p.stem for p in regressions]
+                env['AUDIT_ONLY']=','.join(rerun)
+                results=mutants.audit(source,cases,5)
+                assert set(results)=={p.name for p in regressions}
+                del env['AUDIT_ONLY']
+                resume.seal(root,stamp)
+                reused=True
+        if not reused: mutants.audit(source,cases,5)
+        report['mutation_inputs']=dict(reused=reused,extra_sweeps=rerun,pin=env['K_PIN'])
         (work/'dep-retry.log').unlink(missing_ok=True)
         suites.suites(work,False,run,True,prepared=True)
         compare_suites.contrast(work)
@@ -221,7 +238,7 @@ def main():
     report['integration']=summary.suite_log(work,folder)
     report['hourly']=summary.hourly(folder,work)
     report['rung3']=False
-    report['ownership_gap']='Borrowed plan and census state, projection and transport still need sibling owners.'
+    report['ownership_gap']='Borrowed plan and census state, projection and edit publication still need sibling owners.'
     report['suites_passed']=all(not r['exit'] and r['passed'] for r in report['integration']['linked'].values())
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     if not report['suites_passed'] or report['hourly']['adapter']['exit']:

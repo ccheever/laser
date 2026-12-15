@@ -7,7 +7,9 @@ if os.environ.get('KMUTATE_ROOT'):
     root=Path(os.environ['MUTATION_STAGE'])
     unit='\n'.join(Path(p).read_text() for p in (Path('order').read_text()+Path('oracle/saves/order').read_text()).splitlines())
     unit=re.sub(r'(?m)^from .* import .*\n','',unit)
+    unit='from "types.lsrk" import WebTransport\n'+unit
     unit=re.sub(r'(?m)^(?:  )+',lambda m:'\t'*(len(m[0])//2),unit)
+    shutil.copy(root/'types.lsrk','types.lsrk')
     test=Path('fault.lsrk')
     test.write_text(unit+(root/'tests.inc').read_text())
     sys.exit(subprocess.run([os.environ['LASER'],'test',test,'--pilot-fuel','200000000','--json']).returncode)
@@ -15,7 +17,12 @@ if os.environ.get('KMUTATE_ROOT'):
 def audit(source,cases,limit):
     root=work/os.environ.get('AUDIT_ROOT','audit')
     root.mkdir(exist_ok=True)
+    import resume
+    inputs=resume.fingerprint(source,cases,['../types.lsrk','order','oracle/saves/order','oracle/mutants.py'])
+    inputs.update(limit=limit)
+    (root/'stamp.json').unlink(missing_ok=True)
     os.environ['MUTATION_STAGE']=str(root)
+    shutil.copy('../types.lsrk',root)
     sanitizer=source[source.index('\nfn web_sanitize_append'):]
     (root/'tests.inc').write_text(sanitizer+'\n'+cases)
     data={}
@@ -30,4 +37,5 @@ def audit(source,cases,limit):
         rc=subprocess.run(args).returncode
         if not result.exists(): raise RuntimeError((args,rc))
         data[path.name]=result.read_text()
+    if not os.environ.get('AUDIT_ONLY'): resume.seal(root,inputs)
     return data
