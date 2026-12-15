@@ -105,7 +105,7 @@ pub fn clock() {
 
 pub fn private_passes() {
     use super::{passes,hex};
-    for body in ["n = n","n = 1\n    n = n","n = 2\n    n = doubled","if n == 2:\n      n = m","n = 1\n    if n == 2:\n      m = n","n = 1\n    copyText(n)","n = 0\n    send saved = keep(n)","n = 1\n    let v = n\n    m = v","n = 2\n    n = 3","n = 2\n    m = m"] {
+    for body in ["let t = 1\n    n = n","copyText(n)\n    n = n","m = 1\n    if m == 2:\n      n = 2","n = n","n = 1\n    n = n","n = 2\n    n = doubled","if n == 2:\n      n = m","n = 1\n    if n == 2:\n      m = n","n = 1\n    copyText(n)","n = 0\n    send saved = keep(n)","n = 1\n    let v = n\n    m = v","n = 2\n    n = 3","n = 2\n    m = m"] {
         let f=parse(&format!("component App\n  state n = 1\n  state m = 0\n  derive doubled = n + n\n  action go\n    {body}\n  view\n    text n\n")).unwrap();
         let c=&f.components[0];
         for prior in [&[][..],&["other"],&["n"]] {
@@ -179,7 +179,7 @@ pub fn breadth() {
         }
         inputs.push(src);
     }
-    for v in ["keys","(flag ? keys : \"Alt+F4\")","(flag ? \"Control+j\" : \"Meta+j\")","\"Meta+j Meta+j Alt+F4\"","\"Meta+Shift+J Shift+Meta+J Ctrl+J\"","\"Control++ Control+8 Control+* Control+PageUp\"","\"Control+J\\u{3000}Meta+Tab\"","\"  \"","\"Alt+Escape Control+Escape Control+Shift+Escape Alt+Space Alt+Tab Control+Alt+Delete\""] {
+    for v in ["\"j\"","\"Meta+notakey\"","\"Alt+Control+Escape\"","keys","(flag ? keys : \"Alt+F4\")","(flag ? \"Control+j\" : \"Meta+j\")","\"Meta+j Meta+j Alt+F4\"","\"Meta+Shift+J Shift+Meta+J Ctrl+J\"","\"Control++ Control+8 Control+* Control+PageUp\"","\"Control+J\\u{3000}Meta+Tab\"","\"  \"","\"Alt+Escape Control+Escape Control+Shift+Escape Alt+Space Alt+Tab Control+Alt+Delete\""] {
         inputs.push(format!("component App\n  state flag = true\n  state keys = \"Meta+j\"\n  view\n    button \"go\" aria-keyshortcuts={v}\n    button \"again\" aria-keyshortcuts={v}\n"));
     }
     for src in inputs {
@@ -284,5 +284,33 @@ pub fn custom_tags(){
         if let Node::Element{tag,..}=&mut f.components[0].view[0]{*tag=name.into()}
         expanded.root=f.components[0].clone();
         both(&contract_types::Checked{file:&f,types,expanded});
+    }
+}
+
+pub fn composite() {
+    let src="app App uses [clipboard]\nroutes nav\n  home \"/\"\ncomponent App\n  state n = 0\n  resource events = exactMIDI() as shape number\n  action go\n    n = 2\n  view\n    button \"submit\" midimessage=go\n";
+    let f=parse(src).unwrap();
+    let checked=parse("app App uses [routes]\nroutes nav\n  home \"/\"\ncomponent App\n  state n = 0\n  resource events = fetch() as shape number\n  action go\n    n = 2\n  view\n    text n\n").unwrap();
+    for k in 0..3 {
+        let mut f=f.clone();
+        let c=&mut f.components[0];
+        let at=c.span;
+        if k==1 {c.tasks.push(Task{name:"start".into(),kind:TaskKind::After,gate:None,key:None,timer:(Expr::Number(42.,at),"go".into(),at),options:vec![],span:at})}
+        if k==2 {c.sequences.push(Sequence{name:"finish".into(),gate:None,key:None,tracks:Expr::List(vec![],at),options:vec![],ended:Some(("go".into(),at)),span:at})}
+        let types=contract_types::check(&checked,|_|false).unwrap().types;
+        let ck=contract_types::Checked{file:&f,types,expanded:expand(&f).unwrap()};
+        both(&ck);
+        super::footprints::table(&f,&ck.expanded);
+    }
+    for src in [
+        "component App\n  state n = 1\n  view\n    text n\ncomponent Child\n  state m = 2\n  action respond\n    m = 3\n  view\n    button \"go\" press=respond\n",
+        "component App\n  state n = 1\n  view\n    text n\ncomponent Child\n  props\n    a: string\n  action go\n    copyText(a)\n  view\n    button \"go\" press=go(a)\n",
+        "component App\n  resource feed = fetch(1) as shape number\n  action go\n    copyText(\"x\")\n  view\n    button \"go\" press=go(feed)\n",
+        "component App\n  state n = 1\n  mutation saved as shape string then first\n  task run when true:\n    every(50, second)\n  action first\n    n = 2\n  action second\n    n = 3\n  view\n    text n\n",
+    ]{
+        let f=parse(src).unwrap();
+        let ck=contract_types::check(&f,|_|false).unwrap_or_else(|e|panic!("{src} {e:?}"));
+        both(&ck);
+        super::footprints::table(&f,&ck.expanded);
     }
 }

@@ -50,6 +50,7 @@ fn main() {
     audit::guard_cases();
     audit::additions();
     audit::custom_tags();
+    audit::composite();
     suggestions::propagation();
     audit::cases();
     audit::handlers();
