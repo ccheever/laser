@@ -1,5 +1,7 @@
 # SVG parsing study
 
+## Original implementation and early measurements
+
 First slice, hex and packing. The optional packed value needs bit 32 for
 transparent black. The original fixture and short form tests passed on
 all three arms, 7/8 Lean sites approved. Replacing 17 by 16 failed all
@@ -33,7 +35,7 @@ Intermediate components and vectors fit fixed K stack storage.
 
 Transforms. The local exact-num output subset in format.lsrk builds the
 terminating decimal of a widened f32, then checks candidate prefixes with
-the K binary64 reader. Expensive but bounded. trig.lsrk uses double-double
+the K binary64 reader. Expensive but bounded. The original trig.lsrk used double-double
 series and 256 bits of 2/pi for argument reduction, including the digits
 used by examples/game/turn.lsrk. No host transcendental calls. All 1,053
 lists agreed on acceptance, order, matrix bits, finiteness and CSS bytes
@@ -130,7 +132,7 @@ The K parser itself operates on loans and fixed stack arrays.
 The measurement includes allocator instrumentation and conversion.
 It does not isolate a language cost or justify a shipping change.
 
-The test suite includes 40 isolated source edits. Each mutant must
+The first test suite included 40 isolated source edits. Each mutant must
 compile, run and fail a named K test. This distinguishes an observed
 wrong result from a syntax error. The runner uses two workers with
 separate scratch files. The first combined run finished its checks
@@ -151,72 +153,105 @@ records every u32 row field in hex and the exclusive segment ends.
 | `M35 52 A46 30 297 1 1 -93 85` | 1, 3 | 1, 4 | One extra cubic in K |
 | `M-68 76 A25 13 351 0 0 -31 2` | 1, 3 | 1, 3 | First x2 40c4fa9a vs 40c4fa99 and second y1 404ef760 vs 404ef761 |
 
-**macOS arm64 remains unmeasured.** This machine runs Linux x86-64.
-The workspace contains no corresponding macOS output, and the brief
-prohibits remote execution. Equal output across hosts is unknown. On an
-arm64 Mac with the pinned Rust checkout, `bash oracle/reference.sh arcs`
-runs the unmodified Rust calls alone. Compare stdout byte for byte with
-`oracle/linux-x86_64.txt`. A full check also counts differing Rust lines
-in `arc_differential.rust_differences_from_linux_x86_64`. A cross-compile
-or a substitute math library would leave the host comparison unanswered.
+The first revision differed from glibc 2.39 on 792 of the
+1,000,000 paths from the adapter sweep, split into 289 segment counts
+and 503 coordinate-only differences. The auditor independently observed
+8,318 differences across 8,000,000 paths. Those are historical results
+for the private double-double implementation. The audit also measured
+the rectangle at about 2.05 times Rust's time and 16 MiB of arcs at
+6.14 seconds in K versus 0.52 seconds in Rust.
 
-With seed 0x535647, [the adapter sweep](oracle/adapter_check.rs) takes
-integer endpoints from -100 through 100, radii from 1 through 100, integer
-rotations from 0 through 359 and both flags. Of 1,000,000 inputs, 289
-changed counts and 503 more changed coordinate bits. These are separate
-from the reviewer's 8,318 mismatches in 8,000,000 mixed ordinary and
-short-radius arcs. A small change in rotation or angle arithmetic can
-change the rounded centre and the split at a half ellipse. K uses local
-double-double trig. Rust uses platform math through std. The far-arc
-guard also uses sqrt of the sum of squares in K where Rust calls hypot.
-The base/libm interface in deb37bd6 has no K implementations of sin, cos,
-tan or acos. Keep the path row partial until the shared functions arrive
-and the host differences are resolved.
+## Round 2 on macOS arm64
 
-On the first pre-fix replay 157/167 tests passed. Vectors 35 and 36
-exposed sticky NaNs, 38 and 39 exposed signed-zero bounds and 40, 41,
-43, 44, 46 and 47 exposed viewport ties. Each failed on all three
-arms. The new comparisons replace a stored NaN, skip a new NaN when the
-stored value is numeric, and choose the later equal value. Signed-zero
-ties follow this Rust build. Another target may choose differently.
-The adapted grid of 11 values per coordinate matched 14,641 two-point
-boxes and 1,936 viewport mappings. Comparisons canonicalize NaNs and
-retain the sign bit of zero.
+[Observed in the audit] Replacing the Rust platform calls with libm
+0.2.16 showed a larger defect in the old K. Of one million arcs
+4,904 differed in count and 8,160 more in coordinate words. Against
+glibc the auditor found that libm itself changed 4,615 counts and 7,657
+coordinate-only cases. Those 12,272 Rust-to-Rust differences are a
+separate comparison from the old K's 792. The x86-64 measurements
+come from the audits. This follow-up ran locally on macOS arm64.
 
-A clean archive of the crate ran the native checks from a separate
-directory with wasm-ld absent from PATH. Both target proofs and all
-native comparisons in oracle/run.sh succeeded. A separate library build
-with the Rust tree variables unset used only committed K. The ordinary
-run linked Wasm and ran 168 tests. Both targets regenerated the committed
-24,153 bytes and refused truncated input and short output. Current Lean
-counts per target are 1,091/1,444 for the runtime and 86/126 for the
-generator, leaving 353 and 40 checks. The production Wasm sizes are
-142,427 bytes and 10,179 bytes respectively.
+[Observed locally] Adding the four arc and two rotation vectors before
+replacing the old trig code gave 174/184 in laser test. All three arms
+failed vectors 35–40 and signed-zero cases 52, 53, 57 and 59. An
+optimized Rust probe found opposite-zero minima negative and maxima
+positive here in both orders for f32 and f64. The x86-64 audit found
+the second operand wins. [The color port](vendor/color/common.lsrk)
+provides this distinction. Shared extrema now handle both orders and
+either NaN operand. Viewport scaling uses the same target constant.
+The independent geometry grid matched all 14,641 two-point paths and
+1,936 viewport transforms. NaNs compare by class and zeros by bits.
 
-The original 1.82 ratio describes one rectangle smoke run. The auditor
-saw about 2.05 on that workload with the same allocation counts. Their
-16 MiB workloads took K 6.14 s and Rust 0.52 s for arcs and K 0.34 s and
-Rust 0.39 s for repeated lines. These are reviewer measurements. No
-additional timing campaign was run. The adapter reserves 64 bytes per
-path input byte up front. Its nine-word command loan can exceed the
-u32 word limit above 477,218,588 input bytes. Oversized calls can panic
-on unwrap, an adapter limit inferred from the representation.
+[Observed locally] The new runtime uses the shared base/libm reduction,
+sine and cosine pair, tangent and inverse cosine directly. The SVG
+angle calculation clamps the dot ratio before acos. The far-arc
+comparison uses base_hypot. The f32 reciprocal in affine inversion now
+uses a typed local to avoid double promotion. The vendored math files,
+license, color and num copies match revision 95645d51d byte for byte.
+The base 002 text snapshot supplies the decoder as in num.
 
-The second coordinated update replaced the older num and color snapshot
-with the files at a4758abd. As in num, the join selects the scalar decoder
-and validator from the unchanged text file in base snapshot 002. They
-are used by both the generator and runtime. All twelve num and color files
-and the base file matched their sources byte for byte. Building from a
-directory containing only the join script and K sources succeeded for
-both libraries. The integration constants are exported by K, compared
-with the Rust constants and copied to the adapter at build time.
+[The harness](oracle/adapter_check.rs) seeds its generator with
+0x535647. It takes integer endpoints from −100 through 100, radii from
+1 through 100, rotations from 0 through 359 and both flags. Against
+the locked math build the million arcs matched on markers, counts and
+all coordinates. Against macOS platform Rust, 6,956 changed segment
+counts and 11,281 more changed coordinates. The largest ordered f32
+word distance on matching counts was 1,346,371,585. This metric
+counts representable values across zero. It is distinct from the
+error in a single math operation. Small changes in the rotation or
+angle affect cancellation in the centre calculation and can move a
+half ellipse across a piece boundary. Both signs of 0x7ec5af4f and
+99,642 other finite rotation inputs matched the locked build, as did
+skew at the same inputs. This run sampled the input space.
 
-The current replay includes 166 vectors, two K-only misuse tests and a
-separate schema test. All 169 passed across the three builds. All 57
-mutations produced a named runtime failure, including the 13 audit
-changes that alter behavior. For the three additional arc vectors,
-`bash oracle/reference.sh replay-arcs` exited 1. Its result was 0/3
-passed on optimized native, sanitizer and Pilot. The failing tests are
-test_svg_arc_0, test_svg_arc_1 and test_svg_arc_2 in table order.
-They are outside the 169 passing tests. The main gate runs that separate
-set through the native API and records the differences and failure exit.
+[The scalar check](oracle/math.rs) directly compares the K kernels with
+libm on 100,000 inputs per function. With x and y drawn from [−1,1),
+it uses 20x for sin and cos, 0.75x for tan, x for acos, and (x,y)
+for hypot. All 500,000 libm comparisons matched. Differences from
+platform Rust in this run follow.
+
+| Function | Inputs differing | Largest distance in ULPs |
+|---|---:|---:|
+| sin | 4,505 | 1 |
+| cos | 4,277 | 1 |
+| tan | 32,347 | 2 |
+| acos | 17,158 | 1 |
+| hypot | 11,619 | 1 |
+
+## Build observations
+
+Apple's SDK and the available ld64.lld disagreed on TAPI stubs
+(`could not load TAPI file ... libSystem.tbd: malformed file`).
+Invoking the toolchain binary without the SDK dispatcher instead
+gave `fatal error: 'string.h' file not found`. The runner now keeps
+Clang from PATH and lets it select its native linker on macOS. The
+platform rlib initially failed to link with `Not an int attribute`
+from Apple's LLVM 21 reader of Rust LLVM 23 bitcode. The stock
+comparison build therefore disables Cargo LTO and still uses release
+optimization. Cargo JSON supplies dependency paths and schema output.
+The Rust and integration tests keep the workspace release profile.
+
+The first development Wasm attempt to run the generator's large
+standalone vector returned `laser_test_svg_schema status 0 value 0`.
+The schema mutation sweep used all three native arms. The ordinary
+Wasm generation check calls the exported generator with host-provided
+buffers and verifies the whole file, truncation and short storage.
+The cause of the development-only standalone failure is unconfirmed.
+
+## Current rectangle baseline
+
+Same protocol as above on the shared Mac, with alternating order.
+Each tuple gives nanoseconds, allocation requests and requested bytes.
+
+```text
+Rust (5733541, 60000, 8000000) K (6539209, 100000, 32320000)
+Rust (11373750, 60000, 8000000) K (10417125, 100000, 32320000)
+Rust (9047000, 60000, 8000000) K (6196916, 100000, 32320000)
+```
+
+Timings crossed over. The adapter still requests 1,616 bytes in five
+allocations per call versus Rust's 400 in three. Its two temporary
+loans require 64 bytes per input byte. [Inferred] The nine-word command
+loan exceeds u32 length above 477,218,588 input bytes and the adapter
+can panic on unwrap. K has no heap state. This measurement does not
+establish speed parity or justify a shipping change.
