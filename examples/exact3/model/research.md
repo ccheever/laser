@@ -29,3 +29,21 @@ Nested table matching initially failed the Lean cutpoint for model_tag.
 A single scan with a running equality flag passed. K owns linked rows
 and byte spans within one loan to keep Wasm freestanding. This spends
 eight bytes for each intermediate byte and uses linear list lookup.
+
+The reference explorer ran against a K subject through generated bindings.
+It matched 7,589 states and 45,652 transitions at bound three, and repeated
+ten 80-input xorshift walks from 0x1234. Every step checks its entire
+response against a parallel Rust subject and compares the full trace.
+A test decoder initially removed the final LF of an empty request header
+("called Option::unwrap() on a None value"). Parsing the header separately
+fixed that harness issue. The first explorer run initialized the pre-step
+observation from Rust. Mode 11 now supplies it directly from K.
+
+The private linked storage avoids borrowed pointers across calls. A replay
+materializes a fresh region from the input prefix. This makes retry cheap
+to specify but expensive to run interactively. Model identity compares
+canonical keys, including the last durable image and counters. The bytes
+use the K observation envelope instead of Rust Debug formatting. The
+explorer checks deduplication counts on the actual workload. A count match
+does not establish all possible equivalence classes. The test-only explorer
+is Exact3 explore/src/search.rs, compiled unmodified into the harness.
