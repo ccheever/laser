@@ -1922,3 +1922,24 @@ The 210-source join approved 6,876/12,529 on each target, leaving
 entries and 543,602 bytes. The new argument provider runs in its
 import tests. No production group has yet replaced its Rust argument
 payloads in the joined entry points.
+
+## 2026-12-15 · Closed look equality on 335a4d45
+
+[observed] Extracted the original Compared, Allocated, Fragile and
+Touchy methods into a scratch oracle. Across those types, full-width
+words and f32 values, all 378 pairs with latch and retry observations
+matched on both targets. The native checker rejected a skipped call
+and a substituted answer. Three tests passed on all native arms and
+Wasm. Lean approved 44/63 on each target. All 112 automatic mutations
+failed with zero timeouts. The tests include asymmetric failure,
+signed zeros, NaNs, stale claims and out-of-range tags.
+
+[observed] Repeated argument types in a named operation require named
+inputs. The positional pair gave LSR0105. The private named operation
+now uses labels a and b. A stored tag selects a concrete comparator
+by match. The comparison can report a game failure before publication.
+The caller still owns rollback and the public error channel.
+The 211-source join approved 6,924/12,538 with 5,614 residual sites
+per target. All 817 public Wasm functions remain. The three-module
+consumer runs the new comparator, which still needs a production
+caller from Looks or Frames.

@@ -57,3 +57,29 @@ unused slots. Read only the live prefix. The caller owns the game clock
 and coordinates input and argument publication. The module supplies
 decoded storage. Codecs, wire evolution and application callbacks have
 separate providers.
+
+## Closed look comparisons
+
+Import `GcLookBuffer` from [shared/look_buffer.lsrk](shared/look_buffer.lsrk)
+and `GcLookRule`, `gc_look_rule` and `gc_look_same` from
+[shared/equality.lsrk](shared/equality.lsrk).
+The rule holds `kind: u32` and `armed: bool`. Initialize it with
+`gc_look_rule(kind, armed)` once per comparison context.
+`gc_look_same(edit rule, before, after)` takes the old buffer first.
+Return 0 means different, 1 equal, 2 a comparison failure and 3 an
+invalid value or unsupported tag. Missing claims are invalid. Distinct
+look IDs compare unequal without invoking a game comparator.
+
+| Kind | Representation and behavior |
+|---|---|
+| 0 | All 64 bits, exact equality. |
+| 1 | f32 bits in the low word. Use IEEE equality, including signed zeros and NaNs. |
+| 2 | Compared. The low word holds the value and bit 32 holds the fault flag. Comparing old 1 with incoming flagged 2 fails. |
+| 3 | Allocated. Every pair of this type compares equal. |
+| 4 | Fragile. The low word holds the value. Ignore the high copy number. |
+| 5 | Touchy. Compare u32 values. Consume the armed flag on the first failure, including when a publication is retried. |
+
+These cases call named K operations selected by a stored tag. For
+custom equality use gc_buffer_put to hold the candidate and call
+gc_look_same before publishing it. A token comparison or the scalar
+gc_buffer_stage fast path would skip observable effects.

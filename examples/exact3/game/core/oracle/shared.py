@@ -11,6 +11,12 @@ def internal(path):
     # Exporting a function that borrows an arena is not a host ABI.
     # This projection leaves all bodies and record fields unchanged.
     assert '@export_abi' not in source
+    # Shared siblings already appear once in the ordered manifest.
+    for line in source.splitlines(keepends=True):
+        if line.startswith('from '):
+            dependency = line.split('"')[1]
+            assert dependency in (directory / 'join').read_text().splitlines()
+            source = source.replace(line, '')
     return source.replace('pub fn ', 'fn ').replace('pub record ', 'record ')
 
 

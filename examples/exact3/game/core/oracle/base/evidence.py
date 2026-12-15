@@ -134,6 +134,8 @@ if 'delivery' in groups:
         'skipped_bindings_refused': skipped,
         'bridge_sha256': digest(g/'delivery/oracle/adapter/names.rs'),
     }
+
+
 def shared_checks():
     reports = {}
     for driver in sorted((g/'shared').glob('*_test.lsrk')):
@@ -156,6 +158,13 @@ def shared_checks():
         assert reference != digest(f'arguments-{fault}.txt')
     assert 'Wasm matched 192 Rust argument observations' in text('shared/arguments.run')
     reports['arguments'].update(words=192, trace_sha256=reference, refused=['skip', 'replace'])
+    assert reports['equality']['three_arm'] >= 3
+    comparison = digest(g/'oracle/base/compare.txt')
+    assert comparison == digest('compare/reference.txt') == digest('compare/actual.txt')
+    for fault in ('skip', 'replace'):
+        assert comparison != digest(f'compare/{fault}.txt')
+    assert 'Wasm matched 378 Rust comparison and retry cases' in text('shared/equality.run')
+    reports['equality'].update(cases=378, trace_sha256=comparison, refused=['skip', 'replace'])
     manifest = text(g/'shared/join').splitlines()
     for name in manifest:
         assert digest(g/'shared'/name) == digest(Path('shared')/name)

@@ -29,3 +29,17 @@ if (name === 'arguments') {
   }
   console.log('Wasm matched', values.length, 'Rust argument observations')
 }
+
+if (name === 'equality') {
+  const cases = readFileSync(new URL('../oracle/base/compare.txt', import.meta.url), 'utf8')
+    .trim().split('\n')
+  assert.equal(cases.length, 378)
+  for (const line of cases) {
+    const [kind, a, b, armed, answer] = line.split(' ')
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret, 0xffffffff, true)
+    assert.equal(k.laser_gc_eq_trace(+kind, BigInt(a), BigInt(b), +armed, ret), 0)
+    assert.equal(view.getUint32(ret, true), +answer, line)
+  }
+  console.log('Wasm matched', cases.length, 'Rust comparison and retry cases')
+}

@@ -1788,3 +1788,42 @@ after the complete load succeeds.
 For `src/save/autosave.rs`, copy the argument root using gc_args_copy
 before the writer takes its capture. Read canonical values through
 gc_args_at. Keep the published prefix stable until capture retirement.
+
+## Shared equality for closed looks
+
+Eight rows and 5,742 lines use the comparison seam. Import GcLookBuffer
+from [shared/look_buffer.lsrk](shared/look_buffer.lsrk) and GcLookRule,
+gc_look_rule and gc_look_same from [shared/equality.lsrk](shared/equality.lsrk).
+See [EXPORTS.md](EXPORTS.md) for all six tags and their value layouts.
+The check runs the original Compared, Allocated, Fragile and Touchy
+methods and compares their answers and retry behavior with K.
+
+### Looks
+
+For `src/looks.rs`, replace row.value.same(value) in judge and the
+equivalent retained-slot comparison with gc_look_same. Look up both
+live rows first. Pass the old value on the left. Cache only the
+judgment of the same slot and birth. A failure invalidates the plan.
+
+### Frames
+
+For `src/present.rs` and `src/present/publish.rs`, use the result in
+Resolved.same. On code 2 abort before committing and preserve the
+comparison failure. For `src/tests/instance_edits.rs`, count a single
+judgment per matching birth. In `src/tests/present_machine.rs` use
+tag 2 for Compared and tag 3 for Allocated. In
+`src/tests/present_prepare.rs`, tag 4 ignores the Fragile copy number.
+Run every original fault seed. Allocation, clone and cleanup are
+separate operations.
+
+### Views
+
+For `src/view.rs`, call gc_look_same before replacing a live overlay
+token. On a Touchy failure keep the completed camera, invalidate
+interrupted overlay work and carry the updated latch into the retry.
+
+### History
+
+For `tests/poison.rs` use tag 5 in the interrupted view comparison.
+On code 2 the armed flag has already been consumed. Preserve the
+unpoisoned simulation and check the successful retry.
