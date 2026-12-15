@@ -22,6 +22,6 @@ gpu/painter/tests/memory_and_seeds.rs,630,test,untouched,0,,Five portable tests 
 gpu/painter/tests/steps.rs,50,test,replayed,2,oracle/lists.rs oracle/engine_replay.lsrk,All three cases on adapter plus both drive traces
 gpu/painter/tests/support/area.rs,159,test,replayed,2,raster.lsrk oracle/geometry.rs,Fixture shapes used by coverage oracle and winding controls
 gpu/painter/tests/support/build.rs,100,test,replayed,2,list.lsrk oracle/frames.rs,Builders feed the scenes and base lists in the native wire comparison
-gpu/painter/tests/support/device.rs,108,test,untouched,0,,Metal executor and readback helper unavailable on Linux
+gpu/painter/tests/support/device.rs,108,test,untouched,0,,MetalDevice::new and register_shaders need bake_metal. WgpuDevice::new_native_comparison also unavailable
 gpu/painter/tests/support/scenes.rs,222,test,replayed,2,oracle/frames.rs passes.lsrk,All scenes and base lists sent to both encoders and wire bytes compared
 gpu/painter/tests/support/steps.rs,284,test,replayed,2,oracle/lists.rs oracle/engine_replay.lsrk,Both row counts through drive. Native device double
