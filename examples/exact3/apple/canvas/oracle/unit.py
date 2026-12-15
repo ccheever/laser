@@ -88,19 +88,21 @@ def generate(tree):
     return base(tree)+r'''
 fn main(){
     let mut seed=1951591u64;
+    let mut compared=0usize;
     for i in 0..1000000{
         let mut next=||{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);seed};
         let op=REPLAY[(next()>>32) as usize%REPLAY.len()] as u32;
         let v:Vec<u64>=(0..Op::from_code(op).unwrap().arity().unwrap()).map(|_|next()).collect();
-        assert_eq!(validate_code(op,&v),k::apple_canvas_validate(op,&v).unwrap());
+        assert_eq!(validate_code(op,&v),k::apple_canvas_validate(op,&v).unwrap(),"op {op} {v:?}");
         let mut s=String::new();
         for _ in 0..(next()>>32)%32{s.push([' ','\t','\r','\n','é','\u{ad}','\u{200b}','x'][(next()>>32)as usize%8]);}
         let (p,f,m)=(i&1!=0,i&2!=0,i&4!=0);
         for (field,answer) in segment(&s,p,f,m).iter().enumerate(){
-            assert_eq!(*answer,k::apple_canvas_segment(s.as_bytes(),p,f,m,field as u32).unwrap());
+            assert_eq!(*answer,k::apple_canvas_segment(s.as_bytes(),p,f,m,field as u32).unwrap(),"{s:?} {p} {f} {m} {field}");
         }
+        compared+=1;
     }
-    println!("{{\"segment\":1000000,\"validate\":1000000}}");
+    println!("{{\"segment\":{compared},\"validate\":{compared}}}");
 }
 '''
 faults=[

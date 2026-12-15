@@ -90,6 +90,7 @@ fn main(){
     let mut seed=0x237fea5u64;
     let mut buffer=[0u32;8192];
     let skip=std::env::args().nth(1).is_some();
+    let mut compared=0usize;
     for i in 0..1000000{
         let mut next=||{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);(seed>>32)as usize};
         let mut s=String::from(["x:","https:","exact3://","HTTP:","/",""," :","x:///"][next()%8]);
@@ -97,7 +98,7 @@ fn main(){
             s.push([' ','#','/','?','a','X','é','\0','\\','%',':','.','\t','🌱','&','+'][next()%16]);
         }
         let want=strip_app_scheme(&s);
-        assert_eq!(matches!(want,Cow::Owned(_)),k::apple_session_strip(s.as_bytes()).unwrap());
+        assert_eq!(matches!(want,Cow::Owned(_)),k::apple_session_strip(s.as_bytes()).unwrap(),"{s:?}");
         let offset=if skip{0}else{k::apple_session_location(&mut buffer,s.as_bytes()).unwrap() as usize};
         assert!(offset>0);
         let n=buffer[offset] as usize;
@@ -105,21 +106,22 @@ fn main(){
         assert!(buffer[offset+1..offset+1+n].iter().copied().eq(want.bytes().map(u32::from)),"{s:?}");
         let bytes:Vec<_>=(0..next()%40).map(|_|next()as u8).collect();
         let p=i%7!=0;
-        assert_eq!(read_code(p,&bytes),k::apple_session_read(p,bytes.len()as u64,&bytes).unwrap());
+        assert_eq!(read_code(p,&bytes),k::apple_session_read(p,bytes.len()as u64,&bytes).unwrap(),"{p} {bytes:?}");
         let app=if i%7==0{""}else{s.as_str()};
         let bundle=if i%3==0{app}else{"main"};
         let name=if i%2==0{"items"}else{"界"};
         let value=key(app,bundle,name);
         let mode=k::apple_session_settings(app.as_bytes(),bundle.as_bytes()).unwrap();
-        assert_eq!(value.is_none(),mode==0);
+        assert_eq!(value.is_none(),mode==0,"{app:?} {bundle:?}");
         let mut actual=vec![];
         for j in 0..512{
             let b=k::apple_session_key(mode,app.as_bytes(),name.as_bytes(),j).unwrap();
             if b==0{break}actual.push((b-1)as u8);
         }
-        assert_eq!(actual,value.unwrap_or_default().as_bytes());
+        assert_eq!(actual,value.unwrap_or_default().as_bytes(),"{app:?} {bundle:?} {name:?}");
+        compared+=1;
     }
-    println!("{{\"strip\":1000000,\"location\":1000000,\"read\":1000000,\"settings\":1000000,\"key\":1000000}}");
+    println!("{{\"strip\":{compared},\"location\":{compared},\"read\":{compared},\"settings\":{compared},\"key\":{compared}}}");
 }
 '''
 generated_bypass='apple_session_location'

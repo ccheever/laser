@@ -73,11 +73,12 @@ def generate(tree):
     return original(tree)+r'''
 fn main(){
     let mut seed=9336459u64;
+    let mut compared=0usize;
     for i in 0..1000000 {
         let mut next=||{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);(seed>>32)as u32};
         let bytes:Vec<u8>=(0..next()%40).map(|_|next() as u8).collect();
         let (p,o)=(i%5!=0,i%2==0);
-        assert_eq!(utf8(p,o,&bytes),k::apple_window_utf8(p,o,&bytes).unwrap());
+        assert_eq!(utf8(p,o,&bytes),k::apple_window_utf8(p,o,&bytes).unwrap(),"{p} {o} {bytes:?}");
         let mut make=||->String{(0..next()%5).map(|_|char::from_u32(next()%0x110000).unwrap_or('\0')).collect()};
         let title=make();let text=make();let url=(i%3!=0).then(&mut make);
         let origin=(i%2!=0).then(&mut next);
@@ -85,11 +86,12 @@ fn main(){
         let r=ShareRequest{origin,title,text,url,pictures};
         for (cursor,word,next) in stream(r.clone()){
             for (more,answer) in [(false,word),(true,next)]{
-                assert_eq!(answer,k::apple_window_share(cursor,more,origin.is_some(),origin.unwrap_or(0),r.title.as_bytes(),r.text.as_bytes(),r.url.is_some(),r.url.as_deref().unwrap_or("").as_bytes(),&r.pictures).unwrap());
+                assert_eq!(answer,k::apple_window_share(cursor,more,origin.is_some(),origin.unwrap_or(0),r.title.as_bytes(),r.text.as_bytes(),r.url.is_some(),r.url.as_deref().unwrap_or("").as_bytes(),&r.pictures).unwrap(),"{origin:?} {:?} {:?} {:?} {:?} {cursor} {more}",r.title,r.text,r.url,r.pictures);
             }
         }
+        compared+=1;
     }
-    println!("{{\"share\":1000000,\"utf8\":1000000}}");
+    println!("{{\"share\":{compared},\"utf8\":{compared}}}");
 }
 '''
 faults=[

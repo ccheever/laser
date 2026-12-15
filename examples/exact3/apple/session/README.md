@@ -13,6 +13,6 @@ Run the Apple root check to link the generated bindings into a fresh copy
 of the pinned test workspace. Native input, product-only and Markdown
 bodies require the corresponding product configuration.
 
-The local oracle has 139 lines and the disposable adapter has 80 lines.
+The local oracle has 141 lines and the disposable adapter has 80 lines.
 Shared scaffolding is counted in the crate README. Run ./check.sh for the
 comparison and ./check.sh mutate for the mutation sample.

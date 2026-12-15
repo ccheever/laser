@@ -52,15 +52,17 @@ def generate(tree):
     return base(tree)+r'''
 fn main(){
     let mut seed=8045023u64;
+    let mut compared=0usize;
     for i in 0..1000000 {
         let mut next=||{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);(seed>>32) as usize};
         let mut s=if i%3==0 {"local/".to_string()}else{String::new()};
         for _ in 0..next()%81 {s.push(['\r','\n','\0','é','a','/','↙','x'][next()%8]);}
         let n=if i%4==0 {s.as_str()}else{s.lines().nth(next()%8).unwrap_or("")};
-        assert_eq!(local(&s),k::apple_calls_local(s.as_bytes()).unwrap());
-        assert_eq!(store(&s,n),k::apple_calls_store(s.as_bytes(),n.as_bytes()).unwrap());
+        assert_eq!(local(&s),k::apple_calls_local(s.as_bytes()).unwrap(),"{s:?}");
+        assert_eq!(store(&s,n),k::apple_calls_store(s.as_bytes(),n.as_bytes()).unwrap(),"{s:?} {n:?}");
+        compared+=1;
     }
-    println!("{{\"local\":1000000,\"store\":1000000}}");
+    println!("{{\"local\":{compared},\"store\":{compared}}}");
 }
 '''
 faults=[

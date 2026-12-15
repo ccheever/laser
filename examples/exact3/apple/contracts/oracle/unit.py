@@ -26,6 +26,7 @@ def generate(tree):
     return table(tree)+r'''
 fn main(){
     let mut seed=1928023u64;
+    let mut compared=0usize;
     for i in 0..1000000{
         let mut next=||{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);(seed>>32) as usize};
         let mut name=String::from(NON_APPLIER[next()%NON_APPLIER.len()]);
@@ -35,9 +36,10 @@ fn main(){
             3=>name.insert(j,'é'),4=>name.make_ascii_lowercase(),
             5=>{name.clear();for _ in 0..next()%100{name.push((32+next()%95)as u8 as char);}},_=>{}
         }
-        assert_eq!(index(&name),k::apple_contracts_index(name.as_bytes()).unwrap());
+        assert_eq!(index(&name),k::apple_contracts_index(name.as_bytes()).unwrap(),"{name:?}");
+        compared+=1;
     }
-    println!("{{\"index\":1000000}}");
+    println!("{{\"index\":{compared}}}");
 }
 '''
 faults=[('b"App.swift"','b"app.swift"','apple_contracts_index'),

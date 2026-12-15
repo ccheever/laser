@@ -10,6 +10,6 @@ The remaining entry points check borrowed UTF-8, controller reports,
 launch inputs, viewport status and column output capacity. The Apple
 root supplies the byte-identical base snapshot for Unicode scalars.
 
-The local oracle has 104 lines and the disposable adapter has 51 lines.
+The local oracle has 106 lines and the disposable adapter has 51 lines.
 Shared scaffolding is counted in the crate README. Run ./check.sh for the
 comparison and ./check.sh mutate for the mutation sample.
