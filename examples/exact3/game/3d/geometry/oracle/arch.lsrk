@@ -77,3 +77,34 @@ pub fn test_g3_arch_limits() -> bool:
 	p[0]=inf
 	if g3_shape_profile_plan(lathe: false, param: one, points: p.as_slice()).status!=2: return false
 	return g3_shape_profile_plan(lathe: true, param: 128, points: p.as_slice()).status==5
+
+@export_abi
+pub fn test_g3_arch_boundaries() -> bool:
+	facets fuel
+	let one=f32_to_bits(1.0)
+	let half=f32_to_bits(0.5)
+	let x=g3_shape_axis(0)
+	if g3_arch_flip(a: x, b: x, c: g3_shape_axis(1), n: g3_shape_axis(2)): return false
+	if g3_shape_arch_plan(kind: 0, x: half, y: one, z: one, w: half, n: 0).status!=2: return false
+	if g3_shape_arch_plan(kind: 0, x: one, y: one, z: half, w: half, n: 0).status!=2: return false
+	if g3_shape_arch_plan(kind: 3, x: one, y: one, z: half, w: 0, n: 4).status!=1: return false
+	let small=f32_to_bits(0.0002)
+	var v: FixedArray[u32, 728]=fixed_new()
+	var ix: FixedArray[u32, 156]=fixed_new()
+	let mesh=g3_shape_arch(x: small, y: small, z: small, w: small, n: 4, edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice())
+	if mesh.vertex_count!=72 or mesh.index_count!=108: return false
+	var pairs: FixedArray[u32, 6]=fixed_new()
+	pairs[0]=f32_to_bits(0.00001)
+	pairs[2]=one
+	pairs[3]=one
+	if g3_shape_profile_plan(lathe: true, param: 3, points: pairs.as_slice().take(2)).status!=5: return false
+	if g3_shape_profile_plan(lathe: true, param: 3, points: pairs.as_slice().take(5)).status!=5: return false
+	let plan=g3_shape_profile_plan(lathe: true, param: 3, points: pairs.as_slice().take(4))
+	if plan.status!=0 or plan.completed!=17 or plan.remaining!=18: return false
+	pairs[0]=0
+	pairs[3]=0
+	pairs[5]=f32_to_bits(0.000001)
+	var order: FixedArray[u32, 3]=fixed_new()
+	order[1]=1
+	order[2]=2
+	return not g3_profile_ear(points: pairs.as_slice(), order: order.as_slice(), a: 0, b: 1, c: 2)

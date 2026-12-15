@@ -24,7 +24,10 @@ def harvest(run,work,src,flags,update):
     shutil.copy(base/'arch.rs',work)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'arch.rs','-o','arch')
     run('./arch')
-    for name in ['vertex','shapes','heights','height_errors','arch']:
+    shutil.copy(base/'organic.rs',work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'organic.rs','-o','organic')
+    run('./organic')
+    for name in ['vertex','shapes','heights','height_errors','arch','organic']:
         data=(work/(name+'.bin')).read_bytes()
         path=base/(name+'.hex')
         if update: path.write_text(''.join(data[i:i+64].hex()+'\n' for i in range(0,len(data),64)))
@@ -53,6 +56,13 @@ def cases(info,literal):
     for i in range(6):
         code+='\n@export_abi\npub fn test_g3_arch_'+str(i)+'() -> bool:\n\tfacets fuel\n'
         code+='\treturn g3_test_arch('+str(i)+')\n'
+    data=bytes.fromhex((base/'organic.hex').read_text())
+    assert len(data)==17*64
+    info['vectors']['organic']=17
+    code+=literal('G3_ORGANIC',data)+(base/'organic.lsrk').read_text()+'\n'
+    for i in range(17):
+        code+='\n@export_abi\npub fn test_g3_organic_'+str(i)+'() -> bool:\n\tfacets fuel\n'
+        code+='\treturn g3_test_organic(G3_ORGANIC.tail('+str(i*64)+'))\n'
     return code
 
 mutations=[]
@@ -161,4 +171,37 @@ mutations += [
  ('let nr=(b.z-a.z)/length', 'let nr=(a.z-b.z)/length'),
  ('a: q+2, b: q+1, c: q+3', 'a: q+2, b: q+3, c: q+1'),
  ('let top=g3_arch_tri(mesh:', 'let top=g3_arch_tri(mesh: g3_shape_empty()'),
+]
+
+mutations += [
+ ('x*%0x27d4eb2d','x*%0x27d4eb2c'),
+ ('(h>>13))*%0xc2b2ae35','(h>>13))*%0xc2b2ae34'),
+ ('return t*t*(3.0-2.0*t)','return t*t*(2.0-2.0*t)'),
+ ('ty=g3_org_smooth(p.y-fy)','ty=g3_org_smooth(p.x-fx)'),
+ ('let z=as_u32(f64_to_i32_sat(f32_to_f64(fz)))','let z=as_u32(f64_to_i32_sat(f32_to_f64(fx)))'),
+ ('let phi=(1.0+gm_sqrt(5.0))*0.5','let phi=(1.0+gm_sqrt(4.0))*0.5'),
+ ('if i>=8: p=GMV3(x: b, y: 0.0, z: a)','if i>=8: p=GMV3(x: a, y: 0.0, z: b)'),
+ ('if g3_arch_flip(a: p, b: q, c: r, n: sum):','if not g3_arch_flip(a: p, b: q, c: r, n: sum):'),
+ ('if (row>>10)==key: return row&1023','if (row>>10)==key: return row&31'),
+ ('let j=g3_shape_tri(at: 12*i, a:, b: ab, c: ca','let j=g3_shape_tri(at: 12*i, a:, b: ca, c: ab'),
+ ('let end=g3_shape_tri(at: l, a: ab, b: bc, c: ca','let end=g3_shape_tri(at: l, a: bc, b: ab, c: ca'),
+ ('x<=f32_to_bits(10000.0)','x<f32_to_bits(10000.0)'),
+ ('n<2 or n>32: return g3_shape_fail(1)','n<=2 or n>32: return g3_shape_fail(1)'),
+ ('if n<1 or n>3: return g3_shape_fail(4)','if n<1 or n>=3: return g3_shape_fail(4)'),
+ ('if n<3 or n>8: return g3_shape_fail(6)','if n<=3 or n>8: return g3_shape_fail(6)'),
+ ('let t=gm_sin_cos(g3_shape_float(i)*2.3999631)','let t=gm_sin_cos(g3_shape_float(i)*2.3)'),
+ ('let width=gm_max(a: r*0.24, b: 0.03)','let width=gm_max(a: r*0.24, b: 0.02)'),
+ ('if flip: face=gm_v3_neg(dir)','if flip: face=dir'),
+ ('p: gm_v3_sub(a: root, b: w), n:, colour: 0xff6e8276','p: gm_v3_sub(a: root, b: w), n:, colour: 0xff6e8277'),
+ ('p: gm_v3_add(a: n, b: face)','p: gm_v3_sub(a: n, b: face)'),
+ ('if gm_v3_dot(a: n, b: n)>0.000000000001','if gm_v3_dot(a: n, b: n)>0.0'),
+ ('seed: seed+%0x517cc1b7','seed: seed+%0x517cc1b6'),
+ ('0.72*n1+0.28*n2','0.28*n1+0.72*n2'),
+ ('a: 0xff76867a, b: 0xffffffff','a: 0xff76877a, b: 0xffffffff'),
+ ('let lobe_seed=seed+%(k*%0x9e3779b9)','let lobe_seed=seed+%k'),
+ ('y: h*0.64','y: h*0.62'),
+ ('tag: 4, seed:))','tag: 3, seed:))'),
+ ('dy*dy*0.20','dy*dy*0.15'),
+ ('a: gn, k: 0.65','a: gn, k: 0.55'),
+ ('ix[k*240+i]=base+tri[i]', 'ix[k*240+i]=tri[i]'),
 ]

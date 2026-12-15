@@ -60,3 +60,14 @@ It stores the maximum outputs in the plan. Only the returned spans are
 published, since short sides and stalled ears need fewer vertices.
 Counts above the available u32 word range get a storage error. A single
 vertex loan can hold at most 613,566,756 complete vertices.
+
+### Grass and displaced meshes
+
+g3_shape_organic_plan takes a kind (0 grass, 1 boulder, 2 canopy),
+radius bits, height bits and a count. The count denotes blades,
+subdivisions or lobes respectively. Grass publishes both sides of
+each blade. Boulder and canopy share a welded icosphere. At most
+480 different edges enter one subdivision pass and 642 directions
+are live at peak. The builder uses the destination normal words for
+the area sum, keeps the unit directions for degenerate faces and
+publishes only after the last normal is complete.

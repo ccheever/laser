@@ -161,10 +161,10 @@ Use `G3_BATCHED_FAULTS=0 ./check.sh` for a separate compiler invocation per muta
 The shared schema has 705 lines. The values implementation has 586
 and the sun implementation has 348. Local lights currently add 1,088.
 Effects currently add 922.
-Geometry currently adds 847.
-The root, sun, cluster, effects and geometry oracles outside the adapters contain 5,029
-Rust, 1,534 Python, 2,176 K and 14 JavaScript lines. The adapters contain
-3,088 Rust and 676 Python lines including templates and observers.
+Geometry currently adds 1,140.
+The root, sun, cluster, effects and geometry oracles outside the adapters contain 5,102
+Rust, 1,577 Python, 2,254 K and 14 JavaScript lines. The adapters contain
+3,131 Rust and 691 Python lines including templates and observers.
 The five shell drivers have 45 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

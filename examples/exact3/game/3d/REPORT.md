@@ -449,3 +449,22 @@ were refused. Native64 and wasm32 each had 1,732 Lean approvals and
 faults refused respectively. The matching geometry receipt is saved
 as geometry/oracle/receipts/height.json. The newer standalone geometry
 receipt includes architectural primitives. Effects is marked done.
+
+## Organic mesh replay
+
+The development probes passed the original 16 shapes and heightfield
+cases and 12 surface cases, with 87 and 261 distinct test and entry
+pairs. All six architectural builders and all three expected panics
+reached K. The initial architectural and profile sweeps each missed
+four changes. The new checks cover a coplanar winding, each equal
+bevel extent, zero depth, the exact springline threshold, minimal and
+odd profile sizes, the radial cap threshold and a marginal ear.
+Both reruns refused all 40 changes with no timeouts.
+
+The first organic compile reported `[LSR0010] mixing operator precedence
+classes requires explicit parentheses` at the edge-table key test.
+After grouping the shift, the 17 grass, boulder and canopy meshes
+matched on Wasm. In the first independent fault run, truncating a
+midpoint index gave `test_g3_refuse_106 ... slice.set(1134) out of
+bounds (len=1134)`. Each subdivision now checks the welded vertex
+count against the number of triangles before starting another pass.

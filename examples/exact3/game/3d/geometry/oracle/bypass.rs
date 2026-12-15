@@ -1,4 +1,5 @@
 fn check_geometry() {
+    check_organic();
     check_architecture();
     check_height();
     assert_eq!(k::g3_vertex_layout(2).unwrap(), 0x10401);
@@ -157,5 +158,30 @@ fn check_architecture() {
             .unwrap()
             .index_count,
         48
+    );
+}
+
+fn check_organic() {
+    let x = 1f32.to_bits();
+    let mut v = [0; 2352];
+    let mut ix = [0; 1920];
+    assert_eq!(k::g3_shape_organic_plan(1, x, 0, 2).unwrap().completed, 162);
+    assert_eq!(
+        k::g3_shape_grass_tuft(4, x, x, &mut v, &mut ix)
+            .unwrap()
+            .vertex_count,
+        40
+    );
+    assert_eq!(
+        k::g3_shape_boulder(x, 2, 42, &mut v, &mut ix)
+            .unwrap()
+            .index_count,
+        960
+    );
+    assert_eq!(
+        k::g3_shape_canopy(x, x, 8, 37, &mut v, &mut ix)
+            .unwrap()
+            .vertex_count,
+        336
     );
 }

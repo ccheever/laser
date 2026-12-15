@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/src/shapes.rs,387,src,complete,3,vertices.lsrk shapes.lsrk,Eight primitive generators plus layout bounds and bytes. Renderer and sky passed.
-game/3d/src/arch/mod.rs,395,src,partial,2,heightfield.lsrk architectural.lsrk profiles.lsrk,Heightfield sampling and publication plus oriented faces and ring directions. Organic helpers pending.
-game/3d/src/arch/architectural.rs,478,src,partial,2,architectural.lsrk profiles.lsrk,Six builders with ordered meshes and panic refusals. Integration pending.
-game/3d/src/arch/organic.rs,465,src,untouched,0,,Interface published
+game/3d/src/arch/mod.rs,395,src,partial,2,heightfield.lsrk architectural.lsrk profiles.lsrk lattice.lsrk,Shared heightfield and face functions. Lattice and welding integrated in the next check.
+game/3d/src/arch/architectural.rs,478,src,partial,2,architectural.lsrk profiles.lsrk,Six builders with ordered meshes and panic refusals. Development adapter passed and joined check pending.
+game/3d/src/arch/organic.rs,465,src,partial,0,lattice.lsrk organic.lsrk,Grass boulder and canopy replayed on Wasm. Full mutation suite and ribbon pending.
 game/3d/tests/shapes.rs,271,test,replayed,3,vertices.lsrk shapes.lsrk,All ten original cases entered K through the joined adapter.
 game/3d/tests/arch.rs,478,test,untouched,0,,Interface published
-game/3d/tests/arch_heightfield.rs,206,test,partial,0,heightfield.lsrk,Heightfield inputs reached K. Architectural refusals and organic builders pending.
+game/3d/tests/arch_heightfield.rs,206,test,partial,0,heightfield.lsrk,Heightfields and architectural cases reached K in development. Grass adapter pending.
