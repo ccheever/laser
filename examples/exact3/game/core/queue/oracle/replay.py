@@ -5,6 +5,10 @@ print('pub fn test_gc_queue_guard() -> bool:')
 print(' let first=gc_sim_record_inputs(active: false, spent: 0)')
 print(' if first.generation!=1 or first.action!=2 or first.capsule: return false')
 print(' var spent=first.generation')
+print(' var saved: FixedArray[u8, 41]=fixed_new()')
+print(r' let jump=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00jump"')
+print(' let row=gc_queue_trace(edit log: saved.as_mut_slice(), used: 0, active: true, serial: 0, now: 0, event: jump)')
+print(' if row.status!=0 or row.used!=41: return false')
 print(' var detached=false')
 for i,line in enumerate(lines[:-1]):
     live,parked,busy,back,count=line.split()
@@ -24,6 +28,8 @@ for i,line in enumerate(lines[:-1]):
   let resume=gc_input_recording_attach(detached:, active: false, generation: park.generation, capsule: park.capsule)
   if resume.action!=2 or resume.generation!=1 or resume.capsule: return false
   detached=resume.action!=2
+  let live_log=gc_sim_inputs_queued(log: saved.as_slice(), since: 0)
+  if live_log.count!={count} or live_log.status!=0: return false
   let same=gc_input_recording_attach(detached:, active: true, generation: 1, capsule: false)
   if same.action!=0 or gc_input_recording_is_attached(detached)!={back}: return false''')
 print(f''' if not gc_queue_may_restore(active: true, current: 1, saved: 1): return false
@@ -79,3 +85,22 @@ for i in range(4):
     row=Path('normalized.txt').read_text().strip()[i*128:i*128+128]
     assert len(row)==128
     print(f'pub fn test_gc_queue_normalized_{i}() -> bool:\n return gc_queue_test_normalized({literal(row)})')
+
+# Compare anchors using real Contact samples from the two-contact game.
+contacts={}
+for line in Path('admissions.txt').read_text().splitlines():
+    d=bytes.fromhex(line)
+    event=d[29:29+int.from_bytes(d[25:29],'little')]
+    if event[9]==7 and event[0]==1:
+        contacts[event[13],event[37]]=literal(event.hex())
+print(f'''pub fn test_gc_queue_anchors() -> bool:
+ let a={contacts[0,1]}
+ let b={contacts[1,1]}
+ let release={contacts[1,2]}
+ if not gc_queue_consume(event: release, held: b, fault: 0): return false
+ if gc_queue_consume(event: release, held: a, fault: 0): return false
+ if gc_queue_consume(event: release, held: b, fault: 14): return false
+ if gc_queue_consume(event: release, held: b"", fault: 0): return false
+ if gc_queue_consume(event: b"", held: b, fault: 0): return false
+ if gc_queue_consume(event: a.take(13), held: b, fault: 0): return false
+ return not gc_queue_consume(event: release, held: b.take(13), fault: 0)''')

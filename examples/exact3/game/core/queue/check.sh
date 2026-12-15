@@ -35,4 +35,6 @@ bash "$Q/oracle/harvest.sh"
 bash "$Q/oracle/test.sh"
 python3 "$Q/oracle/mutations.py"
 bash "$Q/oracle/wasm.sh"
-python3 "$Q/oracle/evidence.py" 2
+bash "$Q/oracle/adapter/run.sh"
+bash "$Q/oracle/adapter/contacts.sh"
+python3 "$Q/oracle/evidence.py" 3

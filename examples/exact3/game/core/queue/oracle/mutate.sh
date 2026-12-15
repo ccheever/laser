@@ -1,4 +1,4 @@
-set -eu
+set -euo pipefail
 # The mutator runs this command in an independent source copy.
 (cat providers.lsrk; xargs cat <join; cat cases.lsrk) >trial.lsrk
 "$LASER" build trial.lsrk --target=wasm32 --lean --release -o trial.wasm >build.log

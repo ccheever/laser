@@ -70,3 +70,55 @@ tests passing. Compiler 2f0700f0 produced identical native archive
 and binding hashes to 378c10b8. Its Wasm output changed and was rebuilt
 and executed separately. Each production target has 136 approved and
 75 residual sites.
+
+## Ownership and scope
+
+The implementation writes the packed rows into a mutable byte loan.
+A row may use the last byte in a loan. The writer reserves space and
+the serial increment before any store. The cursor is a 64-bit high
+water mark shared across leases, including detach and restore. The
+backing loan can hold at most 4,294,967,295 bytes. A native Rust log
+can grow beyond this. Only the arithmetic at this limit was tested.
+Cursor lookup now scans the packed rows, including for the last cursor.
+
+The recording guard has K state and a K transition for every move.
+The physical history pins remain Rust Rc values in the integrated
+test. The adapter is responsible for a move or a drop only on K's
+instruction. The inline test observes both the retained pointer and
+the reference counts through eight detach cycles. The pending vector
+and game values are the larger gap. The open Rust registration can
+decode arguments into Rc<dyn Any> and call an arbitrary content editor.
+A closed game needs schema-specific dispatch and a typed value store
+before this part of sim/inputs.rs can leave Rust. See the lane's
+BLOCKERS.md. The test game codec in replay.lsrk checks the two-field
+normalization rule only. The reader's observed pause values are loans
+from that provider. Poison, game tick, checkpoint, conversion and
+restore outside the queue are exercised by the Rust integration.
+
+The per-case observer surrounds the original Rust method, so it
+cannot independently detect a bad observation of private fields.
+Unmodified Rust linked to the trace and guard programs supplies
+an independent public view. The normalization probe includes the
+eight unmodified input_current tests and an additional case covering
+all four pairs of field values. It includes calls that bypass input.
+The default integrated tests use the stock game registrations, with
+a second held run enabling the opt-in contact tag.
+
+The shared data provider supplies the writer, spans and text checks.
+Events supplies wire reading, press limits, reserved topics, supersession
+and stable insertion. Content supplies the registration check. No local
+substitute for another crate was needed. The ordered join remains part
+of the lead's build contract on 2f0700f0. Record imports would not
+eliminate the aggregate join or any duplicate definition here.
+
+The separate automatic sweep on inputs.lsrk first reported
+`40 seeded, 29 refused, 0 timed out, 11 SURVIVED`. In particular,
+the original observer had two-contact samples without a matching
+held row at that exact tick. The anchors replay now pairs a release
+with both possible held rows from the observed game, and checks torn
+loans on each side. Four new targeted changes cover the sample readers,
+invalid kind and held slot. The five equivalent changes are listed in
+[mutation-survivors.tsv](mutation-survivors.tsv). The supplied-content
+path skips both flags in that file. Changing the other true flags
+would produce a missing-source, missing-start, missing-row or
+missing-content error instead of success.

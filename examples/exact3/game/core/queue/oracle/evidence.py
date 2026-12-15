@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import shutil
 import subprocess
 import sys
 
@@ -42,7 +43,7 @@ assert tests and tests[1] == tests[2]
 assert Path("wasm.log").read_text().strip() == "Wasm tests passed " + tests[1]
 failures = Path("faults.log").read_text()
 faults = re.findall(r"FAIL (test_gc_queue_mut\w+)", failures)
-assert len(set(faults)) == 32 and failures.count("FAIL ") == 32
+assert len(set(faults)) == 36 and failures.count("FAIL ") == 36
 assert f"{tests[1]}/{int(tests[1])+len(faults)} passed" in failures
 vectors = {}
 for name in ("guards.txt", "traces.txt", "admissions.txt", "normalized.txt"):
@@ -55,7 +56,8 @@ assert {s.split()[1] for s in calls} == set(Path("admissions.txt").read_text().s
 receipt = dict(
     compiler=pin("compiler"), exact3=pin("exact3"), host=platform.platform(),
     rustc=subprocess.check_output(["rustc", "--version"], text=True).strip(),
-    laser_sha256=sha(os.environ["LASER"]), joined_sha256=sha("queue.lsrk"),
+    laser_sha256=sha(shutil.which(os.environ["LASER"])), joined_sha256=sha("queue.lsrk"),
+    native_archive_sha256=sha("libqueue.a"), wasm_sha256=sha("queue.wasm"),
     rung1=dict(commands=["laser verify queue.lsrk --lean --target=TARGET --json",
                          "laser build queue.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libqueue.a",
                          "laser build queue.lsrk --lean --release --target=wasm32 -o queue.wasm"],
@@ -77,10 +79,13 @@ if stage == 3:
     core = Path("core.log").read_text()
     for module in ("sim::queued_tests", "sim::input_recording::tests", "held", "queued", "input_current"):
         cases[module] = len(re.findall(r"^test " + module + r"::.* \.\.\. ok$", core, re.M))
-        assert cases[module] > 0
+
     start = core.index("Running tests/development.rs")
     cases["development"] = int(re.search(r"test result: ok\. (\d+) passed", core[start:])[1])
-    assert cases["development"] == 5 and receipt["rung3"]["contacts"]["passed"] == 7
+    assert cases == {"sim::queued_tests": 2, "sim::input_recording::tests": 1,
+                     "held": 6, "queued": 2, "input_current": 8, "development": 5}
+    assert receipt["rung3"]["contacts"]["passed"] == 7
+    assert "test held::two_contacts_keep_their_own_anchors_through_a_save_and_either_release_order ... ok" in Path("contacts.log").read_text()
     receipt["rung3"]["assigned_default_cases"] = cases
     assert "test every_test_file_is_registered ... ok" in core
 (q / "evidence.json").write_text(json.dumps(receipt, indent=2) + "\n")

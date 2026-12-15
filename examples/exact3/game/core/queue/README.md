@@ -9,10 +9,10 @@ two portable builds and `bench` for the paired workload.
 
 | Rust | K | State and publication |
 |---|---|---|
-| InputRecording, new, Drop | GcInputRecording, gc_sim_record_inputs, gc_input_recording_drop | A guard holds the unique lease. Drop retires only its own root. |
+| InputRecording, new, Drop | GcQueueGuard, gc_queue_begin, gc_queue_stop | A guard holds the unique lease. Drop retires only its own root. |
 | InputRecording::is_attached | gc_input_recording_is_attached | Inspect the guard without reading another owner's live state. |
-| InputRecording::detach | gc_input_recording_detach | Move generation, capsule bit and retained log into the guard. |
-| InputRecording::attach | gc_input_recording_attach | Restore the saved lease only if free. Serial and generation high water marks belong to the simulation. |
+| InputRecording::detach | gc_queue_park, gc_input_recording_detach | Move generation, capsule bit and retained log into the guard. |
+| InputRecording::attach | gc_queue_resume, gc_input_recording_attach | Restore the saved lease only if free. Serial and generation high water marks belong to the simulation. |
 | Sim::check_capsule_inputs | gc_sim_check_capsule_inputs | Inspect the events owner's pending list. |
 | Sim::record_capsule_inputs | gc_sim_record_capsule_inputs | Check pending development messages before claiming the lease. |
 | Sim::record_inputs | gc_sim_record_inputs | Allocate the next generation or refuse without spending it. |
@@ -44,7 +44,9 @@ performance claim.
 Use the pinned Rust toolchain, Node, Python 3 and the game workspace's
 Bun. Run `./check.sh mutate` for the additional automatic fault search
 with kmutate on each production file. The ordinary check uses a fixed
-set of 32 targeted changes. Both the build and automatic fault search
+set of 36 targeted changes. The extra sweep prints all survivors and
+returns kmutate's failure status even for equivalent changes. See
+[the five equivalents](mutation-survivors.tsv). Both the build and automatic fault search
 work without RUST_TREE. The lead supplies the actual Events and Content
 providers. The group check selects the declarations it consumes. The
 combined build appends [join](join) unchanged.

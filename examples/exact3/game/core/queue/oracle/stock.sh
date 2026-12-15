@@ -1,4 +1,4 @@
-set -eu
+set -euo pipefail
 cd "$RUST_TREE/game"
 cargo build --offline --locked -p exact-game-core --message-format=json > "$TMPDIR/libs"
 mapfile -t libs < <(python3 -c 'import json,sys,os

@@ -1,4 +1,4 @@
-set -eu
+set -euo pipefail
 cd "$TMPDIR"
 cat queue.lsrk "$Q/oracle/replay.lsrk" >tests.lsrk
 cat "$Q/oracle/private.lsrk" >>tests.lsrk

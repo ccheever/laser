@@ -1,4 +1,4 @@
-set -eu
+set -euo pipefail
 export QUEUE_ABI="$TMPDIR/abi/queue.rs" CARGO_TARGET_DIR="$TMPDIR/contacts-target" CARGO_PROFILE_DEV_DEBUG=0
 export RUSTFLAGS="-Lnative=$TMPDIR --cfg exact_game_two_contacts"
 cd "$TMPDIR/adapter/game"

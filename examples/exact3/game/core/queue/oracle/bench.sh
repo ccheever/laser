@@ -1,4 +1,4 @@
-set -eu
+set -euo pipefail
 export QUEUE_ABI="$TMPDIR/abi/queue.rs"
 python3 "$Q/oracle/tree.py" adapter
 build_arm() {

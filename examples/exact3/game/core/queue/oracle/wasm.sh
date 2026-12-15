@@ -1,4 +1,4 @@
-set -eu
+set -euo pipefail
 cd "$TMPDIR"
 sed '/^pub fn test_gc_queue_/i\
 @export_abi

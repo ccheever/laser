@@ -5,6 +5,8 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "joined_sha256": "6da61ccaee59438a80be22455d4b703bdc73658c2713b9d5c8de3825dda85a8e",
+  "native_archive_sha256": "49733449635cd7362b2efb559156d26532a8eb7fc25186c91d3b2de5f83dbf53",
+  "wasm_sha256": "9a6b706cb073732b7f96f2f6306637f862cd8fa97bbe291b070c7638afeb0681",
   "rung1": {
     "commands": [
       "laser verify queue.lsrk --lean --target=TARGET --json",
@@ -57,8 +59,8 @@
         "sha256": "8c9cfae20e01967739cacae8a9a8ca486cadbcb6e2d17cab1fb47ba9fcc11ebe"
       }
     },
-    "three_arm": 75,
-    "wasm32": 75,
+    "three_arm": 76,
+    "wasm32": 76,
     "refused": [
       "test_gc_queue_mut0_gc_sim_record_inputs",
       "test_gc_queue_mut1_gc_input_recording_is_attached",
@@ -87,11 +89,15 @@
       "test_gc_queue_mut24_gc_queue_content",
       "test_gc_queue_mut25_gc_sim_send",
       "test_gc_queue_mut26_gc_sim_set_args",
-      "test_gc_queue_mut27_gc_queue_position",
-      "test_gc_queue_mut28_gc_queue_pause",
-      "test_gc_queue_mut29_gc_sim_is_paused",
-      "test_gc_queue_mut30_gc_sim_inject_input_fault",
-      "test_gc_queue_mut31_gc_queue_consume"
+      "test_gc_queue_mut27_gc_queue_consume",
+      "test_gc_queue_mut28_gc_queue_consume",
+      "test_gc_queue_mut29_gc_queue_consume",
+      "test_gc_queue_mut30_gc_queue_consume",
+      "test_gc_queue_mut31_gc_queue_position",
+      "test_gc_queue_mut32_gc_queue_pause",
+      "test_gc_queue_mut33_gc_sim_is_paused",
+      "test_gc_queue_mut34_gc_sim_inject_input_fault",
+      "test_gc_queue_mut35_gc_queue_consume"
     ]
   }
 }
