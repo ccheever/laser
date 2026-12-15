@@ -1,0 +1,6 @@
+@export_abi
+pub fn base_whitespace(x: u32) -> bool:
+	if x<=32: return x==32 or (x>=9 and x<=13)
+	if x<=0x1680: return x==0x85 or x==0xa0 or x==0x1680
+	if x<=0x200a: return x>=0x2000
+	return x==0x2028 or x==0x2029 or x==0x202f or x==0x205f or x==0x3000
