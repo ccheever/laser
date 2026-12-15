@@ -122,6 +122,202 @@ symbols	sc_replay_symbol(s:b"icon|a|b|c|d|e",platform:2,apple:b"a",d:b"c",view:b
 symbols	sc_replay_symbol(s:b"",platform:0,apple:b"",d:b"",view:b"",flags:0,form:b"")
 symbols	sc_replay_symbol(s:b"",platform:1,apple:b"",d:b"",view:b"",flags:0,form:b"")
 symbols	sc_replay_symbol(s:b"",platform:2,apple:b"",d:b"",view:b"",flags:0,form:b"")
+scroll_edge	sc_scroll_edge(b"none")==3
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"none")==0
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"none")==170
+scroll_edge	sc_scroll_edge(b"automatic")==0
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"automatic")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"automatic")==4294967295
+scroll_edge	sc_scroll_edge(b"soft")==1
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"soft")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"soft")==4294967295
+scroll_edge	sc_scroll_edge(b"hard")==2
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"hard")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"hard")==4294967295
+scroll_edge	sc_scroll_edge(b"top soft, right hard")==516
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"top soft, right hard")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"top soft, right hard")==4294967295
+scroll_edge	sc_scroll_edge(b"start automatic,left hard")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"start automatic,left hard")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"start automatic,left hard")==4294967295
+scroll_edge	sc_scroll_edge(b"top bottom soft")==20
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"top bottom soft")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"top bottom soft")==4294967295
+scroll_edge	sc_scroll_edge(b"top soft,top hard")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"top soft,top hard")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"top soft,top hard")==4294967295
+scroll_edge	sc_scroll_edge(b"left none")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"left none")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"left none")==4294967295
+scroll_edge	sc_scroll_edge(b"left  right hard")==2560
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"left  right hard")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"left  right hard")==4294967295
+scroll_edge	sc_scroll_edge(b"end hard, top automatic")==8192
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"end hard, top automatic")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"end hard, top automatic")==4294967295
+scroll_edge	sc_scroll_edge(b"top")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"top")==1
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"top")==4294967295
+scroll_edge	sc_scroll_edge(b"")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"")==4294967295
+scroll_edge	sc_scroll_edge(b"top bottom")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"top bottom")==5
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"top bottom")==4294967295
+scroll_edge	sc_scroll_edge(b"bottom top")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"bottom top")==5
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"bottom top")==4294967295
+scroll_edge	sc_scroll_edge(b"none top")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"none top")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"none top")==4294967295
+scroll_edge	sc_scroll_edge(b"no-common-ligatures common-ligatures")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"no-common-ligatures common-ligatures")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"no-common-ligatures common-ligatures")==4294967295
+scroll_edge	sc_scroll_edge(b"normal")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"normal")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"normal")==0
+scroll_edge	sc_scroll_edge(b"common-ligatures")==4294967295
+keywords	sc_bits(family:b"SafeAreaEdges",s:b"common-ligatures")==4294967295
+keywords	sc_bits(family:b"FontVariantLigatures",s:b"common-ligatures")==1
+enums	sc_css(mode:0,s:b"underline")==1
+enums	sc_css(mode:1,s:b"underline")==4294967295
+enums	sc_css(mode:2,s:b"underline")==4294967295
+enums	sc_css(mode:0,s:b"UNDERLINE LINE-THROUGH")==3
+enums	sc_css(mode:1,s:b"UNDERLINE LINE-THROUGH")==4294967295
+enums	sc_css(mode:2,s:b"UNDERLINE LINE-THROUGH")==4294967295
+enums	sc_css(mode:0,s:b"line-through underline")==3
+enums	sc_css(mode:1,s:b"line-through underline")==4294967295
+enums	sc_css(mode:2,s:b"line-through underline")==4294967295
+enums	sc_css(mode:0,s:b"none")==0
+enums	sc_css(mode:1,s:b"none")==0
+enums	sc_css(mode:2,s:b"none")==0
+enums	sc_css(mode:0,s:b"none none")==4294967295
+enums	sc_css(mode:1,s:b"none none")==4294967295
+enums	sc_css(mode:2,s:b"none none")==0
+enums	sc_css(mode:0,s:b"center")==4294967295
+enums	sc_css(mode:1,s:b"center")==4294967295
+enums	sc_css(mode:2,s:b"center")==3
+enums	sc_css(mode:0,s:b"start end")==4294967295
+enums	sc_css(mode:1,s:b"start end")==4294967295
+enums	sc_css(mode:2,s:b"start end")==8
+enums	sc_css(mode:0,s:b"x mandatory")==4294967295
+enums	sc_css(mode:1,s:b"x mandatory")==1
+enums	sc_css(mode:2,s:b"x mandatory")==4294967295
+enums	sc_css(mode:0,s:b"y proximity")==4294967295
+enums	sc_css(mode:1,s:b"y proximity")==5
+enums	sc_css(mode:2,s:b"y proximity")==4294967295
+enums	sc_css(mode:0,s:b"both")==4294967295
+enums	sc_css(mode:1,s:b"both")==6
+enums	sc_css(mode:2,s:b"both")==4294967295
+enums	sc_css(mode:0,s:b"x")==4294967295
+enums	sc_css(mode:1,s:b"x")==4
+enums	sc_css(mode:2,s:b"x")==4294967295
+enums	sc_css(mode:0,s:b"end start")==4294967295
+enums	sc_css(mode:1,s:b"end start")==4294967295
+enums	sc_css(mode:2,s:b"end start")==11
+enums	sc_css(mode:0,s:b"end end")==4294967295
+enums	sc_css(mode:1,s:b"end end")==4294967295
+enums	sc_css(mode:2,s:b"end end")==2
+enums	sc_css(mode:0,s:b"foo")==4294967295
+enums	sc_css(mode:1,s:b"foo")==4294967295
+enums	sc_css(mode:2,s:b"foo")==4294967295
+enums	sc_css(mode:0,s:b"")==4294967295
+enums	sc_css(mode:1,s:b"")==4294967295
+enums	sc_css(mode:2,s:b"")==4294967295
+enums	sc_pans(0)==0 and sc_pinch(0)==true
+enums	sc_pans(1)==1 and sc_pinch(1)==false
+enums	sc_pans(2)==2 and sc_pinch(2)==false
+enums	sc_pans(3)==3 and sc_pinch(3)==false
+enums	sc_pans(4)==4 and sc_pinch(4)==false
+enums	sc_pans(5)==5 and sc_pinch(5)==false
+enums	sc_pans(6)==6 and sc_pinch(6)==false
+enums	sc_pans(7)==7 and sc_pinch(7)==false
+enums	sc_pans(8)==8 and sc_pinch(8)==false
+enums	sc_pans(9)==9 and sc_pinch(9)==false
+enums	sc_pans(10)==10 and sc_pinch(10)==false
+enums	sc_pans(11)==11 and sc_pinch(11)==false
+enums	sc_pans(12)==12 and sc_pinch(12)==true
+enums	sc_pans(13)==13 and sc_pinch(13)==false
+enums	sc_pans(14)==14 and sc_pinch(14)==false
+enums	sc_pans(15)==15 and sc_pinch(15)==false
+enums	sc_pans(16)==16 and sc_pinch(16)==false
+enums	sc_pans(17)==17 and sc_pinch(17)==false
+enums	sc_pans(18)==1 and sc_pinch(18)==true
+enums	sc_pans(19)==3 and sc_pinch(19)==true
+enums	sc_pans(20)==6 and sc_pinch(20)==true
+enums	sc_pans(21)==7 and sc_pinch(21)==true
+enums	sc_pans(22)==2 and sc_pinch(22)==true
+enums	sc_pans(23)==13 and sc_pinch(23)==true
+enums	sc_pans(24)==10 and sc_pinch(24)==true
+enums	sc_pans(25)==11 and sc_pinch(25)==true
+enums	sc_pans(26)==4 and sc_pinch(26)==true
+enums	sc_pans(27)==8 and sc_pinch(27)==true
+enums	sc_pans(28)==14 and sc_pinch(28)==true
+enums	sc_pans(29)==15 and sc_pinch(29)==true
+enums	sc_pans(30)==5 and sc_pinch(30)==true
+enums	sc_pans(31)==9 and sc_pinch(31)==true
+enums	sc_pans(32)==16 and sc_pinch(32)==true
+enums	sc_pans(33)==17 and sc_pinch(33)==true
+enums	sc_image_edges(dir:0,s:b"start")==8
+enums	sc_image_edges(dir:0,s:b"top end bottom")==7
+enums	sc_image_edges(dir:0,s:b"none")==0
+enums	sc_image_edges(dir:0,s:b"start start")==4294967295
+enums	sc_image_edges(dir:0,s:b"end left")==4294967295
+enums	sc_image_edges(dir:0,s:b"")==4294967295
+enums	sc_image_edges(dir:1,s:b"start")==2
+enums	sc_image_edges(dir:1,s:b"top end bottom")==13
+enums	sc_image_edges(dir:1,s:b"none")==0
+enums	sc_image_edges(dir:1,s:b"start start")==4294967295
+enums	sc_image_edges(dir:1,s:b"end left")==4294967295
+enums	sc_image_edges(dir:1,s:b"")==4294967295
+bars	sc_bar(none:false,header:false,pushed:false,back:false)==2
+bars	sc_bar(none:true,header:false,pushed:false,back:false)==2
+bars	sc_bar(none:false,header:true,pushed:false,back:false)==0
+bars	sc_bar(none:true,header:true,pushed:false,back:false)==2
+bars	sc_bar(none:false,header:false,pushed:true,back:false)==2
+bars	sc_bar(none:true,header:false,pushed:true,back:false)==2
+bars	sc_bar(none:false,header:true,pushed:true,back:false)==0
+bars	sc_bar(none:true,header:true,pushed:true,back:false)==2
+bars	sc_bar(none:false,header:false,pushed:false,back:true)==2
+bars	sc_bar(none:true,header:false,pushed:false,back:true)==2
+bars	sc_bar(none:false,header:true,pushed:false,back:true)==0
+bars	sc_bar(none:true,header:true,pushed:false,back:true)==2
+bars	sc_bar(none:false,header:false,pushed:true,back:true)==1
+bars	sc_bar(none:true,header:false,pushed:true,back:true)==2
+bars	sc_bar(none:false,header:true,pushed:true,back:true)==0
+bars	sc_bar(none:true,header:true,pushed:true,back:true)==2
+text	f32_to_bits(sc_ascent(height:17.0,align:0,shift:1.5,ascent:9.0,descent:3.0,x_height:5.0))==1100218368
+text	f32_to_bits(sc_ascent(height:17.0,align:1,shift:1.5,ascent:9.0,descent:3.0,x_height:5.0))==1095237632
+text	f32_to_bits(sc_ascent(height:17.0,align:2,shift:1.5,ascent:9.0,descent:3.0,x_height:5.0))==1093140480
+text	f32_to_bits(sc_ascent(height:17.0,align:3,shift:1.5,ascent:9.0,descent:3.0,x_height:5.0))==1098383360
+text	sc_replay_trim(trim:0,edge:0,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:0,edge:1,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:0,edge:2,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:0,edge:3,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:0,edge:4,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:0,edge:5,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:0,edge:6,top:0,height:1106247680,baseline:1088421888)
+text	sc_replay_trim(trim:1,edge:0,top:1065353216,height:1105723392,baseline:1086324736)
+text	sc_replay_trim(trim:1,edge:1,top:1065353216,height:1105723392,baseline:1086324736)
+text	sc_replay_trim(trim:1,edge:2,top:1084227584,height:1103626240,baseline:1073741824)
+text	sc_replay_trim(trim:1,edge:3,top:1091567616,height:1101529088,baseline:0)
+text	sc_replay_trim(trim:1,edge:4,top:1065353216,height:1105723392,baseline:1086324736)
+text	sc_replay_trim(trim:1,edge:5,top:1084227584,height:1103626240,baseline:1073741824)
+text	sc_replay_trim(trim:1,edge:6,top:1091567616,height:1101529088,baseline:0)
+text	sc_replay_trim(trim:2,edge:0,top:0,height:1103101952,baseline:1088421888)
+text	sc_replay_trim(trim:2,edge:1,top:0,height:1103101952,baseline:1088421888)
+text	sc_replay_trim(trim:2,edge:2,top:0,height:1103101952,baseline:1088421888)
+text	sc_replay_trim(trim:2,edge:3,top:0,height:1103101952,baseline:1088421888)
+text	sc_replay_trim(trim:2,edge:4,top:0,height:1101004800,baseline:1088421888)
+text	sc_replay_trim(trim:2,edge:5,top:0,height:1101004800,baseline:1088421888)
+text	sc_replay_trim(trim:2,edge:6,top:0,height:1101004800,baseline:1088421888)
+text	sc_replay_trim(trim:3,edge:0,top:1065353216,height:1102577664,baseline:1086324736)
+text	sc_replay_trim(trim:3,edge:1,top:1065353216,height:1102577664,baseline:1086324736)
+text	sc_replay_trim(trim:3,edge:2,top:1084227584,height:1100480512,baseline:1073741824)
+text	sc_replay_trim(trim:3,edge:3,top:1091567616,height:1097859072,baseline:0)
+text	sc_replay_trim(trim:3,edge:4,top:1065353216,height:1100480512,baseline:1086324736)
+text	sc_replay_trim(trim:3,edge:5,top:1084227584,height:1097859072,baseline:1073741824)
+text	sc_replay_trim(trim:3,edge:6,top:1091567616,height:1093664768,baseline:0)
 confirmation	sc_is_alert(texts:1,actions:1,cancels:1)==true
 confirmation	sc_is_alert(texts:2,actions:2,cancels:1)==true
 confirmation	sc_is_alert(texts:0,actions:1,cancels:1)==false

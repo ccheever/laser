@@ -60,7 +60,7 @@ fn symbols(){
     }
 }
 fn main(){
-    fonts();symbols();
+    fonts();symbols();more();
     for (t,a,c) in [(1,1,1),(2,2,1),(0,1,1),(1,1,0),(1,1,2),(1,3,1),(1,0,1),(1,u32::MAX as usize,1)] {
         row("confirmation",format!("sc_is_alert(texts:{t},actions:{a},cancels:{c})=={}",r::confirmation::is_alert(t,a,c)));
     }
@@ -116,4 +116,38 @@ fn main(){
         let ([x,y,z],d)=a.unwrap_or_default();
         row("rotation",format!("sc_replay_rotation(s:{},ok:{},x:{},y:{},z:{},angle:{})",lit(s),a.is_some(),x.to_bits(),y.to_bits(),z.to_bits(),d.to_bits()));
     }
+}
+
+fn more(){
+    use r::*;
+    for s in ["none","automatic","soft","hard","top soft, right hard","start automatic,left hard","top bottom soft","top soft,top hard","left none","left  right hard","end hard, top automatic","top","", "top bottom","bottom top","none top","no-common-ligatures common-ligatures","normal","common-ligatures"] {
+        row("scroll_edge",format!("sc_scroll_edge({})=={}",lit(s),ScrollEdgeEffect::parse_style(s).map_or(u32::MAX,u32::from)));
+        row("keywords",format!("sc_bits(family:b\"SafeAreaEdges\",s:{})=={}",lit(s),SafeAreaEdges::bits(s).map_or(u32::MAX,u32::from)));
+        row("keywords",format!("sc_bits(family:b\"FontVariantLigatures\",s:{})=={}",lit(s),FontVariantLigatures::bits(s).map_or(u32::MAX,u32::from)));
+    }
+    for s in ["underline","UNDERLINE LINE-THROUGH","line-through underline","none","none none","center","start end","x mandatory","y proximity","both","x","end start","end end","foo",""] {
+        for (mode,id) in [TextDecorationLine::from_css(s).map(|x|x as u32),ScrollSnapType::from_css(s).map(|x|x as u32),ScrollSnapAlign::from_css(s).map(|x|x as u32)].into_iter().enumerate(){
+            row("enums",format!("sc_css(mode:{mode},s:{})=={}",lit(s),id.unwrap_or(u32::MAX)));
+        }
+    }
+    for action in TouchAction::ALL {
+        row("enums",format!("sc_pans({})=={} and sc_pinch({})=={}",action as u32,action.pans() as u32,action as u32,action.pinch_zoom()));
+    }
+    for dir in Direction::ALL {for s in ["start","top end bottom","none","start start","end left",""]{
+        row("enums",format!("sc_image_edges(dir:{},s:{})=={}",dir as u32,lit(s),dir.image_edges(s).unwrap_or(u32::MAX)));
+    }}
+    for i in 0..16 {
+        let (a,b,c,d)=(i&1!=0,i&2!=0,i&4!=0,i&8!=0);
+        row("bars",format!("sc_bar(none:{a},header:{b},pushed:{c},back:{d})=={}",bars::Bar::of(a,b,c,d) as u32));
+    }
+    for align in VerticalAlign::ALL {
+        let inline=InlineBox{width:2.,height:17.,align,shift:1.5};
+        let f=FontEdges{ascent:9.,descent:3.,x_height:5.};
+        row("text",format!("f32_to_bits(sc_ascent(height:17.0,align:{},shift:1.5,ascent:9.0,descent:3.0,x_height:5.0))=={}",align as u32,inline.ascent(f).to_bits()));
+    }
+    for trim in TextBoxTrim::ALL {for edge in TextBoxEdge::ALL {
+        let mut p=Paragraph::initial(TextStyle::initial());p.text_box_trim=trim;p.text_box_edge=edge;
+        let (top,m)=p.trimmed(TextMetrics{width:5.,height:30.,first_baseline:Some(7.),pending:true},TextEdges{text_over:1.,cap_over:5.,ex_over:9.,alphabetic_under:20.,text_under:24.});
+        row("text",format!("sc_replay_trim(trim:{},edge:{},top:{},height:{},baseline:{})",trim as u32,edge as u32,top.to_bits(),m.height.to_bits(),m.first_baseline.unwrap().to_bits()));
+    }}
 }
