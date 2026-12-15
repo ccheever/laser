@@ -93,3 +93,14 @@ one of 22 adapter skips, seven native edits and 16 Wasm edits.
 The refusal totals and additional invalid-byte probes are in
 `evidence.json`. All 40 edits sampled in the repaired reader and all
 40 sampled in the option proof failed their replay.
+
+Across eleven group-owned production files, `kmutate` tried 439
+edits with seed 1055. Of these, 431 failed and eight produced the
+same result. The surviving edits match the eight explanations in
+`mutation-survivors.tsv`. None timed out. The per-file logs are in
+`oracle/mutations`. This is a sample of the possible edits.
+
+The three source files hold rung 2. The six test files hold rung 1.
+The linked style tests passed eight of eight. Both failing scoped
+publication maps and all six failing routes names match stock Rust.
+Rung 3 requires the original integrated suites to pass.
