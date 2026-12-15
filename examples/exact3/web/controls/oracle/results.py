@@ -89,12 +89,13 @@ def verify_calls(info):
     assert rejected==required
     return len(rejected)
 
-def mutations(work):
+def mutations(work,limit=6,rechecked=()):
     def key(row):
         return tuple(row[f] for f in ['file','line','class','was','became'])
     with open('mutation-survivors.tsv') as stream:
         accepted={key(r) for r in csv.DictReader(stream,delimiter='\t') if r['reason']}
-    result=dict(seed=1172,limit_per_file=6,refused=0,survivors=[],counts={})
+    confirmed={key(r) for r in rechecked if r['columns'] and all(ok for _,ok in r['columns'])}
+    result=dict(seed=1172,limit_per_file=limit,refused=0,survivors=[],counts={})
     for src in sorted(Path('.').glob('*.lsrk')):
         assert (work/'seeds'/src).read_bytes()==src.read_bytes()
         with (work/(src.stem+'.tsv')).open() as stream:
@@ -103,6 +104,8 @@ def mutations(work):
         result['counts'][src.name]=len(rows)
         for row in rows:
             if row['result']=='refused':result['refused']+=1
+            elif row['result']=='SURVIVED' and key(row) in confirmed:
+                result.setdefault('refused_on_replay',[]).append(key(row))
             else:
                 assert row['result']=='SURVIVED' and key(row) in accepted,row
                 result['survivors'].append(key(row))

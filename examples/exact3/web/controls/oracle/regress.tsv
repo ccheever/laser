@@ -1,0 +1,13 @@
+file	line	class	was	became
+admission.lsrk	26	1	>	>=
+admission.lsrk	31	1	<=	<
+admission.lsrk	34	1	<=	<
+admission.lsrk	50	1	false	true
+admission.lsrk	81	1	event==3	false
+admission.lsrk	89	1	x[p]==4	false
+admission.lsrk	114	1	kind!=8 and binding!=0 and (m[p+3]&12)!=12	true
+admission.lsrk	139	1	or	and
+admission.lsrk	170	1	or	and
+admission.lsrk	236	1	or	and
+report.lsrk	4	1	<	<=
+cold.lsrk	73	1	>=	>
