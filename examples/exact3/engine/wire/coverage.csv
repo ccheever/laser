@@ -2,4 +2,4 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/wire/build.rs,594,build,complete,3,generate.lsrk codec.lsrk,Schema generation for the pinned actor_v2 table
 engine/wire/src/budget.rs,299,src,complete,3,budget.lsrk,All checks and cumulative charges with portable u64 counters
 engine/wire/src/lib.rs,11,src,complete,3,codec.lsrk utf8.lsrk vendor/base/text.lsrk budget.lsrk generate.lsrk,Joined API and generated page module
-engine/wire/tests/actor_v2.rs,202,test,complete,3,actor_v2.lsrk,Bun executes the generated ES module against Rust bytes
+engine/wire/tests/actor_v2.rs,202,test,replayed,3,actor_v2.lsrk,Bun executes the generated ES module against Rust bytes

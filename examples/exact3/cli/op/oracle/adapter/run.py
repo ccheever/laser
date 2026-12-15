@@ -2,7 +2,7 @@
 import json, os, shutil, subprocess, sys, re
 from pathlib import Path
 
-root=Path(os.environ['LANE_ROOT'])/'rust'
+root=Path(os.environ['RUST_TREE'])
 for file in ('Cargo.toml','Cargo.lock'):
     shutil.copy(root/file,file)
 suites={}

@@ -195,6 +195,16 @@ fn main() {
         "",
         json_text(&e).unwrap(),
     );
+    for dir in ["", "/tmp/", "/tmp"] {
+        let mut q = request(2);
+        q.cwd = dir.into();
+        q.flags = [("a", true), ("aa", false), ("", true)].into();
+        emit(1, false, pack(&q), "", json_text(&q.input()).unwrap());
+        for path in ["", "p", "/bar"] {
+            q.args.insert("f", Some(Arg::Path(path.into())));
+            emit(5, false, pack(&q), "f", json_text(&q.path("f")).unwrap());
+        }
+    }
     let mut req = request(1);
     req.flags.insert("\x08\"", true);
     req.flags.insert("x", true);
