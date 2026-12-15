@@ -203,3 +203,29 @@ lower-attr-tag. The corrective lower run passed 205 tests across 13
 reports. The manifest warned about the unused serde_json build dependency
 at contract/lower/Cargo.toml line 46. The scratch build uses the K image
 and leaves the original Cargo manifest intact.
+
+## Integrated result on 335a4d45
+
+The final scratch adapter passed all 205 enabled contract-lower cases and
+25 exact-core-eval cases. Three full-width operand tests were ignored
+by the stock crate. No test filters or source edits were applied. The
+test directory and the three embedded test modules matched the reference.
+The compiler and checker hashes, joined K, bindings, generated constants
+and library matched the artifacts used for the focused checks.
+
+I ran the check phases separately on this busy host. The original
+two-package run hit E0463 for cl_ffi in lower and returned failure even
+though its dependent passed. Both package commands were rerun on the
+corrected scratch tree including the paint table fix. The recorded
+statuses and counts come from these final Cargo logs, using two target
+directories. The earlier adapter results do not contribute to the totals.
+
+The final repository gate retry passed all seven budget categories,
+22 caps tests and issue validation. It reported "LLP references and
+metadata: spawnSync python3 ETIMEDOUT", "Gate exceeded its 60-second
+budget." and "2 check(s) failed in 60.01s." Standalone ref-check then
+passed 2,239 references in 328 LLP documents, zero errors, zero unchecked.
+See REPORT.md for the current ownership ledger and provider boundaries.
+
+A further offline retry had the same reference timeout and reported
+"2 check(s) failed in 60.03s." The individual results above stand.

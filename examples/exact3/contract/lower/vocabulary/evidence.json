@@ -74,7 +74,22 @@
       ]
     ]
   },
-  "rung3": null,
+  "rung3": {
+    "contract-lower": {
+      "command": "cargo test --offline --locked --no-fail-fast -p contract-lower",
+      "status": 0,
+      "passed": 205,
+      "failed": 0,
+      "ignored": 3
+    },
+    "exact-core-eval": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+      "status": 0,
+      "passed": 25,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
   "applications": {
     "cmd": "rustc oracle/corpus.rs against original and adapted lower",
     "matched": 102,
