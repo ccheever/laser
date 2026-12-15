@@ -4,6 +4,7 @@ const p = w.memory.grow(1) * 65536
 const view = new DataView(w.memory.buffer)
 let count = 0
 for (const row of fs.readFileSync('support/oracle/vectors.tsv','utf8').trim().split('\n')) {
+  if (row.startsWith('7\t')) continue
   const data = Buffer.from(row.split('\t')[1], 'hex')
   new Uint8Array(w.memory.buffer).set(data, p+16)
   view.setUint32(p, p+16, true)

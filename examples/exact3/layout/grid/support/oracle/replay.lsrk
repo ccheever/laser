@@ -1,3 +1,37 @@
+fn gd_probe_replay(bytes: Slice[u8], n: u32) -> u32:
+	facets fuel
+	if n<35 or bytes.len/4!=7+n: return 0
+	let mode=bytes.read_u32_le(12)
+	var depth=bytes.read_u32_le(16)
+	if mode==2: depth=GD_MAX_MIN_PROBE_DEPTH
+	let count=bytes.read_u32_le(20)
+	if count>8 or n<3+count*32: return 0
+	var replies: u32=3+count*32
+	var state: FixedArray[u64,104]=fixed_new()
+	var input: FixedArray[u32,32]=fixed_new()
+	var index: u32=0
+	for step in 0..<20:
+		var len: u32=32
+		if state[0]==3:
+			if replies+3>n: return 0
+			for i in 0..<3: input[i]=bytes.read_u32_le(12+4*(replies+i))
+			replies=replies+3
+			len=3
+		else:
+			if index>=count: return 0
+			for i in 0..<32: input[i]=bytes.read_u32_le(24+4*(index*32+i))
+		let code=gd_intrinsic_step(mode:, depth:, v: input.as_slice().take(len), edit s: state.as_mut_slice())
+		if code<2:
+			let at=12+4*n
+			if code!=bytes.read_u32_le(at) or replies!=n: return 0
+			if code==0: return 1
+			if as_u32(state[2])!=bytes.read_u32_le(at+4): return 0
+			if as_u32(state[2]>>32)!=bytes.read_u32_le(at+8): return 0
+			if as_u32(state[3])!=bytes.read_u32_le(at+12): return 0
+			return 1
+		if code==2: index=as_u32(state[2]+state[4])
+	return 0
+
 @export_abi
 fn gd_support_replay(bytes: Slice[u8]) -> u32:
 	facets fuel
@@ -5,26 +39,91 @@ fn gd_support_replay(bytes: Slice[u8]) -> u32:
 	let op=bytes.read_u32_le(0)
 	let n=bytes.read_u32_le(4)
 	let count=bytes.read_u32_le(8)
-	if n>96 or count>8 or bytes.len/4!=3+n+count: return 0
-	var src: FixedArray[u32, 96]=fixed_new()
+	if op==5: return gd_probe_replay(bytes:, n:)
+	if n>144 or count>8 or bytes.len/4!=3+n+count: return 0
+	var src: FixedArray[u32, 144]=fixed_new()
 	var dst: FixedArray[u32, 8]=fixed_new()
 	for i in 0..<n: src[i]=bytes.read_u32_le(12+4*i)
 	let v=src.as_slice().take(n)
-	if op==1:
-		if gd_simple_columns(data: v, edit dst: dst.as_mut_slice())!=1: return 0
+	if op==6:
+		var limits: FixedArray[u32,6]=fixed_new()
+		var fields: FixedArray[u32,10]=fixed_new()
+		let mask=gd_prepare_grid_frame_for_pool(data: v, edit limits: limits.as_mut_slice())
+		for j in 0..<6: dst[j+1]=v[j+4]
+		if mask!=0:
+			if mask!=8191: return 0
+			dst[0]=1
+			for j in 0..<6: dst[j+1]=limits[j]
+			for j in 0..<10: fields[j]=37
+			if gd_recycle_grid_frame(edit state: fields.as_mut_slice())!=255: return 0
+			for j in 0..<10:
+				if j==8:
+					if fields[j]!=1: return 0
+				else:
+					if fields[j]!=0: return 0
 	else:
-		if op==2:
-			dst[0]=gd_all_zero_edges(a: v[0], b: v[1], c: v[2], d: v[3])
+		if op==1:
+			if gd_simple_columns(data: v, edit dst: dst.as_mut_slice())!=1: return 0
 		else:
-			var answer: FixedArray[u32, 7]=fixed_new()
-			var code: u32=0
-			if op==3:
-				code=gd_solve_empty_grid_item(v:, edit dst: answer.as_mut_slice())
+			if op==2:
+				dst[0]=gd_all_zero_edges(a: v[0], b: v[1], c: v[2], d: v[3])
 			else:
-				if op!=4: return 0
-				code=gd_solve_leaf_grid_item(v:, edit dst: answer.as_mut_slice())
-			for i in 0..<7: dst[i+1]=answer[i]
-			dst[0]=code
+				var answer: FixedArray[u32, 7]=fixed_new()
+				var code: u32=0
+				if op==3:
+					code=gd_solve_empty_grid_item(v:, edit dst: answer.as_mut_slice())
+				else:
+					if op!=4: return 0
+					code=gd_solve_leaf_grid_item(v:, edit dst: answer.as_mut_slice())
+				for i in 0..<7: dst[i+1]=answer[i]
+				dst[0]=code
 	for k in 0..<count:
 		if dst[k]!=bytes.read_u32_le(12+4*(n+k)): return 0
 	return 1
+
+pub fn test_gd_pool_bounds() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,10]=fixed_new()
+	var limits: FixedArray[u32,6]=fixed_new()
+	fields[3]=1
+	if gd_prepare_grid_frame_for_pool(data: fields.as_slice(), edit limits: limits.as_mut_slice())!=0: return false
+	fields[2]=1
+	if gd_prepare_grid_frame_for_pool(data: fields.as_slice(), edit limits: limits.as_mut_slice())!=8191: return false
+	if gd_prepare_grid_frame_for_pool(data: fields.as_slice().take(9), edit limits: limits.as_mut_slice())!=0: return false
+	var short0: FixedArray[u32,5]=fixed_new()
+	if gd_prepare_grid_frame_for_pool(data: fields.as_slice(), edit limits: short0.as_mut_slice())!=0: return false
+	var short1: FixedArray[u32,9]=fixed_new()
+	return gd_recycle_grid_frame(edit state: short1.as_mut_slice())==0
+
+pub fn test_gd_probe_bounds() -> bool:
+	facets fuel
+	var data: FixedArray[u32,32]=fixed_new()
+	var state: FixedArray[u64,104]=fixed_new()
+	if gd_intrinsic_step(mode: 0, depth: 6, v: data.as_slice(), edit s: state.as_mut_slice())!=0: return false
+	if gd_intrinsic_step(mode: 3, depth: 5, v: data.as_slice(), edit s: state.as_mut_slice())!=0: return false
+	var short2: FixedArray[u64,103]=fixed_new()
+	if gd_intrinsic_step(mode: 0, depth: 5, v: data.as_slice(), edit s: short2.as_mut_slice())!=0: return false
+	data[2]=LA_DISPLAY_BLOCK
+	data[5]=1
+	if gd_intrinsic_step(mode: 0, depth: 0, v: data.as_slice(), edit s: state.as_mut_slice())!=0: return false
+	state[0]=0
+	data[5]=0
+	if gd_intrinsic_step(mode: 0, depth: 5, v: data.as_slice(), edit s: state.as_mut_slice())!=1: return false
+	return gd_intrinsic_step(mode: 0, depth: 5, v: data.as_slice(), edit s: state.as_mut_slice())==0
+
+pub fn test_gd_cold_boundary() -> bool:
+	facets fuel
+	var input: FixedArray[u32,53]=fixed_new()
+	var dst: FixedArray[u32,7]=fixed_new()
+	if gd_solve_empty_grid_item(v: input.as_slice().take(32), edit dst: dst.as_mut_slice())!=0: return false
+	var short3: FixedArray[u32,2]=fixed_new()
+	if gd_solve_empty_grid_item(v: input.as_slice().take(33), edit dst: short3.as_mut_slice())!=0: return false
+	if gd_solve_empty_grid_item(v: input.as_slice().take(34), edit dst: dst.as_mut_slice())!=0: return false
+	var short4: FixedArray[u32,3]=fixed_new()
+	if gd_solve_empty_grid_item(v: input.as_slice().take(33), edit dst: short4.as_mut_slice())!=1: return false
+	if gd_solve_leaf_grid_item(v: input.as_slice().take(32), edit dst: dst.as_mut_slice())!=0: return false
+	var short5: FixedArray[u32,6]=fixed_new()
+	if gd_solve_leaf_grid_item(v: input.as_slice().take(33), edit dst: short5.as_mut_slice())!=0: return false
+	if gd_solve_leaf_grid_item(v: input.as_slice().take(34), edit dst: dst.as_mut_slice())!=0: return false
+	if gd_solve_leaf_grid_item(v: input.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return gd_solve_leaf_grid_item(v: input.as_slice().take(33), edit dst: dst.as_mut_slice())==2

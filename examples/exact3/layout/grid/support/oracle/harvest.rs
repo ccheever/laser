@@ -81,6 +81,9 @@ pub(crate) fn harvest_support() {
     placements();
     boxes();
     leaf_cases();
+    intrinsic_cases();
+    pool_cases();
+    recording::cases();
 }
 
 struct SupLeaf(u32);
@@ -163,5 +166,181 @@ fn leaf_cases() {
             out[6]=1;out[7]=v.raw() as u32;
         }
         emit(4,&data,&out);
+    }
+}
+
+fn tree_case(tree:&SimpleTree,node:NodeKey, depth:u8) {
+    let mut queue=vec![node];
+    let mut records=vec![];
+    while records.len()/32<queue.len() {
+        let key=queue[records.len()/32];
+        let mut row=gd_facts(tree,key,&tree.node_info(key));
+        row[0]=queue.len() as u32; // In this fixture the parent token names its first child.
+        queue.extend_from_slice(tree.children(key));
+        records.extend(row);
+    }
+    for mode in 0..3 {
+        let mut memo=Pages::default();
+        let env=EnvRevision(17);
+        let mut data=vec![mode,depth as u32,queue.len() as u32];
+        data.extend(&records);
+        let mut out=[0;4];
+        let ans=match mode {
+            0=>upper_min_content_inline(tree,node,env,&mut memo,depth).map(|w|(i64::from(w.raw()),0)),
+            1=>exact_intrinsic_inline(tree,node,env,&mut memo,depth).map(|(w,h)|(i64::from(w.raw()),h.raw() as u32)),
+            _=>item_min_inline_upper(tree,node,&tree.node_info(node),env,&mut memo).map(|n|(n,0)),
+        };
+        for (request,response) in CALLS.with(|c|c.take()) {
+            assert_eq!(request,[0;3]);
+            data.extend_from_slice(&response[..3]);
+        }
+        if let Some((a,b))=ans {out=[1,a as u32,(a>>32) as u32,b];}
+        emit(5,&data,&out);
+    }
+}
+
+fn intrinsic_cases() {
+    use LengthValue::*;
+    let block=||BoxStyle{display:Display::Block,..Default::default()};
+    for n in 0..88 {
+        let mut tree=SimpleTree::default();
+        let mut parent=block();
+        parent.display=Display::Flex;
+        parent.gap[0]=Px(2.);
+        parent.border=sides([3,5,7,10].map(U::from_raw));
+        parent.padding=[Px(1.);4];
+        let mut first=block();
+        first.size[0]=Px(5.);
+        first.margin=[Px(0.),Px(-1.),Px(0.),Px(2.)];
+        let mut second=block();
+        second.size[0]=Px(4.);
+        let mut count=2;
+        let mut depth=5;
+        match n {
+            0=>parent.display=Display::Block,
+            1=>parent.flex_wrap=FlexWrap::Wrap,
+            2=>parent.flex_direction=FlexDirection::Column,
+            3=>parent.flex_direction=FlexDirection::ColumnReverse,
+            4=>parent.flex_direction=FlexDirection::RowReverse,
+            5=>parent.flex_wrap=FlexWrap::WrapReverse,
+            6=>parent.gap[0]=Percent(0.25),
+            7=>parent.gap[0]=Px(f32::NAN),
+            8=>first.display=Display::None,
+            9=>second.position=Position::Absolute,
+            10=>first.position=Position::Fixed,
+            11=>first.flex_basis=Px(14.),
+            12=>first.margin[1]=Auto,
+            13=>first.margin[1]=Percent(0.1),
+            14=>first.margin[3]=Px(-200.),
+            15=>first.size[0]=Keyword(SizeKeyword::FitContent),
+            16=>first.flex_grow=1.,
+            17=>{first.flex_grow=1.;first.flex_shrink=0.;},
+            18=>parent.size[0]=Percent(0.2),
+            19=>parent.padding[3]=Percent(0.2),
+            20=>parent.writing.mode=WritingMode::VerticalLr,
+            21=>parent.aspect_ratio=Some(AspectRatio::new(2.,3.)),
+            22=>{parent.aspect_ratio=Some(AspectRatio::new(2.,3.));parent.size[1]=Px(2.);},
+            23=>depth=0,24=>count=0,
+            25=>parent.display=Display::Inline,
+            26=>parent.overflow[0]=Overflow::Hidden,
+            27=>parent.margin=[Px(f32::MAX);4],
+            28=>parent.margin[3]=Px(f32::NAN),
+            29=>parent.size[0]=Px(2.),
+            30=>parent.max_size[0]=Px(1.),
+            31=>parent.min_size[0]=Px(0.),
+            32=>{parent.size[0]=Px(2.);parent.min_size[0]=Px(33.);},
+            33=>parent.min_size[0]=Keyword(SizeKeyword::Content),
+            34=>parent.size[0]=Keyword(SizeKeyword::Content),
+            35=>parent.max_size[0]=Keyword(SizeKeyword::Content),
+            36=>first.flex_basis=Keyword(SizeKeyword::Content),
+            37=>first.margin[3]=Keyword(SizeKeyword::Content),
+            38=>parent.gap[0]=Px(-1.),
+            39=>first.size[0]=Px(f32::MAX),
+            40..=47=>{count=0;if n==42 {parent.leaf_sizing=LeafSizing::Block{em:[1,1]};}
+                if n==43 {parent.leaf_sizing=LeafSizing::Replaced{ratio_from_host:false};}
+                if n==44 {parent.max_size[0]=Px(5.);}
+                if n==45 {parent.min_size[0]=Px(22.);}
+            }
+            48=>first.padding[0]=Px(f32::NAN),
+            49=>first.margin[1]=Px(f32::NAN),
+            50=>parent.padding[0]=Keyword(SizeKeyword::Content),
+            51=>parent.columns=Some(Default::default()),
+            52=>second.size[0]=Auto,
+            53=>parent.display=Display::Grid,
+            54=>parent.max_size[0]=Px(0.),
+            55=>{first.margin[1]=Px(f32::MAX);second.margin[3]=Px(f32::MAX);}
+            _=>{
+                count=n%4;
+                if n%3==0 {parent.box_sizing=BoxSizing::BorderBox;}
+                if n%4==1 {parent.flex_wrap=FlexWrap::Wrap;}
+                first.size[0]=Px((n*7%19) as f32);
+                first.margin[3]=Px((n%12) as f32-7.);
+                if n%3==1 {parent.min_size[0]=Px(9.);}
+                if n%3==2 {parent.max_size[0]=Px(21.);}
+            }
+        }
+        let key=tree.insert(None,parent);
+        if (40..=47).contains(&n) {
+            tree.set_measured_leaf(key,tree.epoch(key),Some(std::rc::Rc::new(SupLeaf((n==41) as u32)))).unwrap();
+        }
+        for i in 0..count {
+            let c=tree.insert(Some(key),if i==0 {first.clone()} else {second.clone()});
+            if n==52 && i==1 {tree.set_text(c,"text".into());}
+        }
+        tree_case(&tree,key,depth);
+    }
+    for n in 0..=7 {
+        let mut tree=SimpleTree::default();
+        let key=tree.insert(None,block());
+        let mut p=key;
+        for _ in 0..n {p=tree.insert(Some(p),block());}
+        tree.set_measured_leaf(p,tree.epoch(p),Some(std::rc::Rc::new(SupLeaf(0)))).unwrap();
+        tree_case(&tree,key,5);
+    }
+}
+
+fn pool_cases() {
+    let kind=QuestionKind::Layout(ConstraintSpace::default());
+    for n in [0,1,5,63,64,65,128] {
+        for holds in 0..8 {
+            let mut f=GridFrame::new(&kind);
+            f.index=31;
+            f.laid_out_held_from=2;
+            f.row_dependent_columns=true;
+            f.reviewed_columns=true;
+            f.repeat_columns=true;
+            f.repeated_for_intrinsic=true;
+            f.inline_cursor=73;
+            f.measured_block=false;
+            f.inline_contributions.reserve_exact(n);
+            f.laid_out.reserve_exact(n);
+            f.positioned.reserve_exact(n);
+            f.row_measured.reserve_exact(n);
+            f.out_of_flow.reserve_exact(n);
+            f.refs.retained.reserve_exact(n);
+            f.row_measured.resize_with(n,||None);
+            if holds&1!=0 {f.refs.root=Some(FragmentId(0));}
+            if holds&2!=0 {f.refs.retained.push(FragmentId(0));}
+            if holds&4!=0 && n!=0 {
+                f.row_measured[n-1]=Some(crate::RowMeasured{id:FragmentId(1),
+                    space:ConstraintSpace::default(),exact_only:false,fit_offer:None});
+            }
+            let caps=|f:&GridFrame|[f.inline_contributions.capacity(),f.laid_out.capacity(),f.row_measured.capacity(),
+                f.out_of_flow.capacity(),f.positioned.capacity(),f.refs.retained.capacity()].map(|x|x as u32);
+            let mut data=vec![f.refs.retained.len() as u32,f.refs.root.is_some() as u32,2,0];
+            data.extend(caps(&f));
+            data.extend(f.row_measured.iter().map(|x|x.is_some() as u32));
+            let prepared=prepare_grid_frame_for_pool(&mut f);
+            let mut result=[0;8];
+            result[0]=prepared as u32;
+            result[1..7].copy_from_slice(&caps(&f));
+            if prepared {
+                assert!(recycle_grid_frame(&mut f,&kind));
+                result[7]=f.index as u32 | f.inline_cursor as u32 | f.laid_out_held_from as u32 |
+                    ((f.row_dependent_columns || f.reviewed_columns || f.repeat_columns ||
+                    f.repeated_for_intrinsic || !f.measured_block || !matches!(f.phase,Phase::Initialize)) as u32);
+            }
+            emit(6,&data,&result);
+        }
     }
 }

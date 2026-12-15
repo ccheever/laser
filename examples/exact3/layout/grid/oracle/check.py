@@ -167,8 +167,8 @@ def integration(abi):
         if (abi/(group+'.rs')).exists():
             info['bypassed'].append('layout/grid/src/'+group+'.rs')
     if (abi/'support.rs').exists():
-        info.setdefault("partial",{})["layout/grid/src/simple_inline/support.rs"]=[
-            "all_zero_edges","parse_simple_placement","solve_empty_grid_item","solve_leaf_grid_item"]
+        assert (abi/'holds.rs').exists()
+        info['bypassed'].append('layout/grid/src/simple_inline/support.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
         # Keep generated crate fingerprints specific to this adapter assembly.
@@ -186,6 +186,10 @@ def integration(abi):
             assert log.count("test empty_baseline::")==3
         info[crate]=dict(passed=passed,failed=failed,ignored=ignored)
         print(crate,info[crate],flush=True)
+    if (abi/'support.rs').exists():
+        from runpy import run_path
+        info['support_adapter_rows']=run_path('support/oracle/install.py')['compare_adapter'](run,dst,work)
+        print('Native support adapter rows',info['support_adapter_rows'],flush=True)
     return info
 
 def provider_checks():

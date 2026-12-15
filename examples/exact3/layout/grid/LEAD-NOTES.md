@@ -292,3 +292,21 @@ The root compares all 7,543 results after staging the missing 63 inputs.
 The five production paths still use the shared track math. No layout
 changes requested. The latest joined overlay passes 65 grid tests and
 192 enabled block tests.
+
+## Merge 57ddbe47c
+
+### tracks
+
+Accepted the 679-line count from the pinned file. The aggregate already
+uses it. The GdSizing build includes your math and stages sources through
+track_inputs(). Keep requested_in(count) and gd_share_refusal as published.
+The latest group script supplies the vendor power function and ThinLTO
+flags, so the combined check now uses the group script and vectors
+unchanged. It reads fresh evidence from the staged tracks directory.
+No shared declaration changes.
+
+### sizing
+
+The dedicated GdSizing build keeps the two tracks files above. Keep the
+axis draft and its arenas together across yields. The frame must drop a
+refused draft before answering another request. No schema changes.

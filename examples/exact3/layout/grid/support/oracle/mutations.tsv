@@ -20,3 +20,29 @@
 4	let fitted=gd_clamp_unit(value: offer, low:, high:)	let fitted=low
 4	if (opt&65)!=0:	if (opt&1)!=0:
 4	if v[12]==0: return 0	if v[12]!=0: return 0
+5	if action==0 and mode==2:	if action==0 and mode==1:
+5	if exact and (flags&66)!=0:	if exact and (flags&64)!=0:
+5	if (flags&6)==6 or	if (flags&6)==2 or
+5	if (flags&65536)!=0:	if (flags&65536)==0:
+5	if row and (flags&14336)!=0:	if row and (flags&14336)==0:
+5	if (flags&17408)!=0:	if (flags&17408)==0:
+5	if (flags&512)!=0:	if (flags&512)==0:
+5	if (flags&185)!=0:	if (flags&185)==0:
+5	if (flags&32768)!=0:	if (flags&32768)==0:
+5	if v[26]>1:	if v[26]>2:
+5	sum: s[p+7]==1	sum: s[p+7]!=0
+5	if s[p+9]!=0:	if s[p+9]==0:
+5	if v[31]!=LA_OVERFLOW_VISIBLE	if v[31]==LA_OVERFLOW_VISIBLE
+5	if signed_value: return as_i64(a)+as_i64(b)	if signed_value: return as_i64(a)
+5	if s[p+3]<s[p+2]:	if s[p+3]+1<s[p+2]:
+5	depth>GD_MAX_MIN_PROBE_DEPTH	depth>=GD_MAX_MIN_PROBE_DEPTH
+6	data[0]!=0 or data[1]!=0	data[0]!=0 and data[1]!=0
+6	if data[i]!=0: return 0	if data[i]>1: return 0
+6	if keep>64: keep=64	if keep>64: keep=63
+6	state[8]=1	state[8]=0
+7	if op==2: ids[index]=0	if op==2: ids[index]=old
+7	s.next_id=i+1	s.next_id=i
+7	if refs.has_root!=0: return GD_BAD_HOLD	if refs.has_root==0: return GD_BAD_HOLD
+7	refs.count=refs.count-1	refs.count=refs.count+1
+7	if s.draining or index>=s.pre.count:	if s.draining or index+1>=s.pre.count:
+7	s.first_held=s.first_held+1	s.first_held=s.first_held+0
