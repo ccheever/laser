@@ -34,9 +34,18 @@ fn key(app:&str,bundle:&str,name:&str)->Option<String>{
 }
 const EVENTS:&[u32]=&'''+str(events)+''';
 '''
+def allocator(tree):
+    from pathlib import Path
+    rt=(tree/'src/no_std_rt.rs').read_text()
+    methods=cut(rt,'unsafe impl GlobalAlloc for System {','#[panic_handler]')
+    impl=methods.replace('unsafe impl GlobalAlloc for System {','impl System {')
+    return ("mod rt {\n"+Path(__file__).with_name('allocator.rs').read_text()
+            +cut(rt,'const MIN_ALIGN:', 'extern "C"')+'struct System;\n'+impl+'}\n')
+
 def oracle(tree):
-    return original(tree)+r'''
+    return original(tree)+allocator(tree)+r'''
 fn main(){
+    rt::replay();
     for s in ["","x","a/b:c","http:x","https://example.com","HTTPS:","HtTp:foo","httpSx:","http:","htTpS:","http/://x","exact3-tier2-text:///items/1","exact3:///","x:/a/../b?c=d#é","é:x",":","a:b:c","file://x/%2e/y"]{
         let answer=strip_app_scheme(s);
         case!(apple_session_strip,matches!(answer,Cow::Owned(_)),s.as_bytes());
@@ -126,6 +135,9 @@ fn main(){
 '''
 generated_bypass='apple_session_location'
 faults=[
+    ('if align<=16:', 'if align<16:', 'apple_session_allocator'),
+    ('replacement>limit-align', 'replacement>=limit-align', 'apple_session_allocator'),
+    ('if replacement<size:', 'if replacement>size:', 'apple_session_allocator'),
     ('i!=4 and i!=5','i!=4 or i!=5','apple_session_strip'),
     ('p=loc_location_of(edit a:,raw:)','p=raw','apple_session_byte'),
     ('not present: return 2','not present: return 3','apple_session_read'),

@@ -1,111 +1,107 @@
-# Apple lead report
+# Apple session integration report
 
-The nine ledgers account for all 47 paths and 15,921 pinned Rust lines
-exactly once. There are 42 paths at rung 2 (13,775 lines) and five at
-rung 0 (2,146 lines). No path claims rungs 1, 3 or 4 as its highest
-evidence. Status totals are five complete source files, two replayed test
-files, 35 partial files and five untouched files. Line totals describe
-the original files and include their unported portions. The lead owns
-46 paths. The gestures lane owns one untouched path.
+The crate remains at **rung 2**. Two Swift source contracts fail on the
+pinned Rust tree. The native images library tests also fail to compile.
+The same failures occur with the K adapters. Shipping Rust stays in place.
 
-The shared file was frozen at 3ea7f314d. All 33 declarations and 165
-fields passed cross-module argument and return tests on native O3,
-ASan/UBSan, Pilot and Wasm. The published path sets have not changed.
-The current compiler is 9d7587d8, with Exact3 fa6a2bcc and rustc 1.100.1
-on macOS arm64. All reference sources and tests are unchanged.
+The nine published groups account for all 47 paths and 15,921 Rust lines
+exactly once. The line counts include unported portions of partial files.
 
-## Checks
+| Highest rung | Files | Rust lines |
+| --- | ---: | ---: |
+| 0 | 3 | 565 |
+| 1 | 0 | 0 |
+| 2 | 44 | 15,356 |
+| 3 or 4 | 0 | 0 |
 
-* The three original release libraries passed Lean, with 1,136 approved sites and
-  710 residual sites. All 48 provider files matched their originals,
-  including base snapshot 006.
-* 351 Rust observations matched. All 322 tests passed on native O3,
-  ASan/UBSan with checks and Pilot. Node ran all 322 tests including both arena paths.
-  The persistent native owner driver passed 298 assertions.
-* The snapshot library also passed Lean, with 315 approved and 463
-  residual sites. The expanded harness has 246 stock observations
-  and 242 test functions including the private loan checks. All ran
-  on O3, ASan/UBSan, Pilot and Wasm. Stock and adapted vectors matched.
-  Thirteen focused faults and all eleven K bypasses were rejected. The original four
-  archives link together. The combined smoke exercises the registry,
-  accessibility and snapshot presentation. The native and admission
-  profile passed all eleven snapshot-related tests unchanged and adapted.
-  Per-file mutation reruns rejected 64 of 65 faults. One equivalent
-  child-search bound is documented in snapshot/mutation-survivors.tsv.
-* One million generated wire plans matched the stock public result,
-  including rejection text. Of these 33,227 passed, 52,412 needed seek
-  and 914,361 were rejected by decoding.
-* The default check refused 13 individual seeds, six extra decoder
-  challenges and all 21 adapter bypasses. A separate kmutate sample of
-  nine implementation files refused 209 of 216 faults after follow-up.
-  The seven equivalent survivors have individual explanations.
-* Stock and joint adapter runs each passed 73 Apple tests, including all
-  three roles cases and the Swift reader, and failed the same two tests.
-  The dependent exact-apple-origin passed 28 tests and one doctest
-  in each run. No test was ignored. The full check exits 1.
-* The original optimized selector median for one million calls was 3.575250 ms
-  for K and 3.178708 ms for Rust. The registry uses 40 bytes and the
-  paired process reached 5,636,096 bytes maximum RSS on a separate run.
-  At 9d7587d8 the medians were 2.897167 ms for K and 3.473542 ms
-  for Rust. The repeat reversed their order and reached 5,603,328 bytes
-  maximum RSS. The measurements do not establish a speedup.
-* The offline npm run check passed in 16.13 seconds with 22
-  regression checks, 299 LLP documents and 1,889 references. The
-  checker reported zero errors and zero unchecked references.
+Five source files are complete, three test files replayed, 36 files
+partial and three untouched. The three untouched paths are the Swift
+font harness, product tests and native event tests. The native event
+tests pass in the joined profile but send events directly to the engine.
+The lead owns 46 rows and the gesture lane owns one. Allocation policy
+now runs in K. The runtime still requires libc and the host ABI.
 
-## Additional checks
+## Reproduction
 
-Six further groups passed 1,450 fixed projections, 43 seeded faults,
-38 direct bypass checks and 72 of 72 sampled mutations. All fixed cases
-ran with native O3, ASan/UBSan, Pilot and Node Wasm. The first session
-sample let a missing fixture capacity guard through. Boundary inputs
-now reject that change. The added generators compare one million inputs
-per entry point across 12 operations. Several operations share inputs.
-See the README for individual counts and each local research file for
-the difference between a full Rust body and a projection.
+Source the lane environment and run `./check.sh` from
+`examples/exact3/apple`. The [combined evidence](combined-evidence.json)
+includes the nine checks, link, shared records, native suite diagnostics
+and coverage. [Lead evidence](evidence.json) includes the default
+stock and adapted Cargo runs. The command returns 1. The full logs
+are under CARGO_TARGET_DIR/apple-check and apple-joined/native.
 
-The combined run linked ten release archives and exercised the registry,
-accessibility and snapshot smoke calls. The eight lead-owned adapters
-were present in the same Cargo workspace. Across the lead, snapshot
-and six added groups, 2,014 K tests passed on each of the four backends.
-The independent direct drivers detected 70 skipped calls. The combined
-run stayed red for the two stock failures and the absent gestures check.
+The merged compiler sources match 335a4d45, update 6. Exact3 is
+fa6a2bcc and rustc is 1.100.1 on macOS arm64. All 48 lead provider
+files match upstream, including base snapshot 006. The published
+assignments and frozen record source from 3ea7f314d are unchanged.
 
-Two optional profiles also ran. Both versions passed five Ibex carrier
-tests and three Canvas library tests, including two native input cases
-and min-content measurement. The first optional drawing run found a
-Python name collision in provider selection and a filter omitted the
-shaping test. Both issues are fixed in the recorded comparison.
+## Results
 
-The initial window run reported a stale Plan validator after the merge.
-The exact provider is refreshed at a020b0dc7. The combined check passed
-the provider comparison. The window retry linked all ten archives from
-its earlier inventory and reproduced only the two Swift failures. The
-[per-group log](oracle/group-checks.json) records each run. Only the
-session run describes the current inventory. Root checks used isolated
-copies so that later edits could not change an active build.
+* All twelve release archives linked and passed the smoke test.
+  The independent build also passed with no Rust reference checkout.
+  All 33 shared records and 165 fields passed the cross-module relay
+  on native O3, ASan/UBSan, Pilot and Wasm, including edited records
+  and caller-owned arenas. All 33 also passed native record slice
+  tests. AppleNames imports its declarations directly.
+* On each backend, 2,447 K tests passed across nine groups. The lead
+  accounts for 322, snapshot 242, gestures 187 and the other six
+  groups 1,696. The record relay is counted separately.
+* The lead matched 351 Rust observations and the persistent owner
+  passed 298 assertions. Snapshot matched 246 observations. Gestures
+  matched 179. The lead's three libraries had 1,138 approved and 708
+  residual Lean sites. Snapshot had 320 approved and 461 residual.
+* One million wire plans matched the Rust result and rejection text.
+  Of these, 33,227 passed, 52,412 needed seek and 914,361 were refused.
+  Twelve additional operations each ran a million generated comparisons.
+  Several operations share the same inputs.
+* The lead rejected 13 seeds and six additional decoder challenges.
+  Snapshot rejected 13 focused faults and the six other lead-owned
+  groups rejected 46. Direct drivers detected 72 skipped calls.
+  Separately, the native visitor failed as expected when either
+  snapshot emission or gesture synchronization was skipped.
+* Per-file samples rejected 209 of 216 lead mutations, 64 of 65
+  snapshot mutations, 12 of 12 gesture mutations and 84 of 84 from
+  the six remaining groups. Seven lead edits and one snapshot edit
+  have individual equivalence explanations. The allocator replay
+  covers 246 fields in 38 operation traces, including failed resize
+  and the largest admissible padded layout.
+* The default suite passed 73 Apple tests and failed two on both
+  sides. The dependent exact-apple-origin passed 28 tests and one
+  doctest on both sides. No tests were ignored.
+* With all nine adapters staged together, the focused native run
+  passed 47 session library tests, two event tests and one image ABI
+  test, matching stock. All eight cases from snapshot_tests.rs ran.
+  The image and core catalogues matched Rust on 1,224 checks.
+  A repeat with the previous adapted build cached reproduced the
+  entire native comparison, including the seven compilation errors.
+  Separate profiles passed 11 native snapshot cases, five Ibex cases
+  and three Canvas cases on both sides. These test sets overlap.
+* The selector benchmark's nine-pair median for one million calls
+  was 2.115917 ms for K and 1.761417 ms for Rust. The registry uses
+  40 bytes. A second paired run reached 5,619,712 bytes maximum RSS.
+  The [study](research.md) links the raw observations.
+* Offline `npm run check` passed all 22 regression checks, issue
+  validation and 2,169 references across 328 LLP documents, with
+  zero errors or unchecked references.
 
-## Blockers and handoff
+## Blockers
 
-* The stock Swift tree exceeds its 23,000 line ceiling by 66 lines and
-  ModuleCarrier.swift contains a static var. The default check stays red.
-* Gestures arrived with its own inventory in 49a000de2. It has no
-  check.sh or library yet. The local motion comparison at 46a6f9f4b
-  passed all 46 gesture-enabled library tests in each build. It is
-  historical and excluded from coverage and aggregate test counts.
-* Revision and snapshot need typed scene storage, hit resolution and
-  observation serialization. The registry still projects Rust callbacks.
-* Text retains typed paragraphs, native shaping and caches. Calls retains
-  the engine capability map, jobs, typed codec, worker and Ibex VM.
-* Canvas requires run storage, list decoding and frame ownership. Window
-  requires wake and app lifetime management plus engine layout state.
-* Session retains loader and exchange ownership, JSON, typed settings,
-  editor wire and product-specific runtime work. The Swift-only font
-  test, libc runtime and two configuration-gated test files are untouched.
-* Source contracts outside the applier table inspect host code directly.
-
-The lane's BLOCKERS.md lists reproducers. In examples/exact3/apple,
-run ./check.sh after sourcing lane-env.sh. Evidence files retain the
-commands, pins and outcomes. The final eight-group stock and adapted logs are saved
-under LANE_ROOT/scratch/checks/session. A fresh run writes both logs to
-CARGO_TARGET_DIR/apple-check. The shipping Rust source remains unchanged.
+* The Swift tree has 23,066 lines against a ceiling of 23,000.
+  ModuleCarrier.swift declares a static var.
+* In exact-apple-images, six calls to take(None) in input_order_tests.rs
+  expect a bool (E0308). navigation_tests.rs:127 has conflicting
+  borrows (E0502). The full stock and adapted builds fail at the same
+  seven source locations. Focused passes cannot establish rung 3.
+* Scene storage, typed revision loans, hit testing, observation JSON
+  and registry callbacks remain on the host. Gestures retains typed
+  event queues, descriptors, callback objects and some motion calls.
+* Text needs platform shaping and caches. Calls needs engine capability
+  storage, workers, typed values and the Ibex VM. Canvas needs typed
+  runs, list decoding and frame ownership. Window needs wake lifetimes,
+  application ownership and engine layout.
+* Session still needs loader and exchange storage, JSON and typed
+  settings, editor wire, product links and physical allocator, panic
+  and unwind hooks. The source contracts also inspect host source
+  directly. The lane BLOCKERS.md gives reproductions, including the
+  remaining limits on native owner dependencies, record arena views,
+  writable slice prefixes and shared sums.

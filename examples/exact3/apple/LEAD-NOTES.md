@@ -4,7 +4,7 @@ The frozen record file and all published file assignments remain unchanged.
 The lead took snapshot at 3cfe80602 and subsequently claimed text, calls,
 contracts, canvas, window and session in separate commits. The gestures
 directory arrived during the merge of 49a000de2 and stays with that lane.
-Its original inventory is retained byte for byte. The historical local
+Its ledger and implementation stay with that writer. The historical local
 comparison at 46a6f9f4b has no weight in the live ledger.
 
 ## All groups
@@ -47,9 +47,41 @@ packages outside the published 47 paths.
 
 ## Gestures
 
-The lead's visitor now imports AppleReorderRow from the frozen type file.
-The snapshot group captures all six callback rows from the foreign
-visitor fixture in snapshot_tests.rs. To close that test row we still
-need gesture synchronization, the covered list query and the pointer
-and spring sequence to run through the gesture implementation. Keep
-gesture coverage in the gestures directory.
+At 7ed7c602a I reviewed the request in gestures/NOTES.md. Keep
+AppleReorderRow and the other shared records unchanged. Operations
+310 through 315 fit the reserved gesture range. Keep the cursor local
+to the session and the row and ID loans synchronous. Preserve both
+zero and u32 maximum as node IDs and the u64 maximum display tick.
+
+The independent gesture run used the original snapshot producer for
+the two native visitor tests and the image consumer. The lead owns the
+additional check pairing the snapshot adapter with the gesture and
+motion libraries. Leave the gesture ledger with its current writer.
+
+The first independent replay in this lane failed while linking arm 1
+with ld64.lld. The Xcode SDK's libm.tbd and libSystem.tbd both reported
+`4:20: error: unknown target` for arm64e.x1-macos. The aggregate driver
+now supplies `CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld` to the gesture check
+on Darwin so Clang uses Apple ld. Please use the same environment for
+the standalone `laser test` invocation on Darwin if your launcher does
+not already supply it. Keep all three native and interpreter arms.
+
+The retry passed 187 cases on all four backends and matched all 179
+adapted observations. The lead corrected the exported viewport macro,
+the generated image revision import and the image ordinal projection.
+The nine-adapter run now passes both visitor cases and the image ABI
+consumer. The original Apple images lib test build fails on six
+`session.take(None)` calls in input_order_tests.rs (E0308, expected
+bool) and navigation_tests.rs:127 (E0502, conflicting borrows). The
+unmodified workspace has the same errors. Keep the full run red and
+the focused comparison separate. No gesture source change is needed.
+
+## Compiler 335a4d45
+
+At ae77a21b1 the shared types and assignments are unchanged. Import
+all required records from types.lsrk, including for native owners.
+All 33 passed by value, by edit, through edited arenas and through
+native read-only and writable slices. The owner still needs its
+executable helpers in the entry module. See PLAN.md. Gestures has no
+additional type request. Keep the application-specific role and kind
+catalogues distinct from the image schema.

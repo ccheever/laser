@@ -22,7 +22,8 @@ def check_owner(work,laser,data,run=None):
         lines.append(f'assert_eq!(s.incarnation(0).unwrap(),{inc});')
         lines.append(f'assert_eq!(s.epoch(0).unwrap(),{epoch});')
         n=0
-        for (slot,node,name),after in zip(visits,progress,strict=True):
+        assert len(visits)==len(progress)
+        for (slot,node,name),after in zip(visits,progress):
             code=0 if n==after else 2 if updates[n][2] is None else 1
             lines.append(f'assert_eq!(s.visit(0,{slot},{node},{replay.octets(name)},false).unwrap(),{code});')
             n=after

@@ -63,7 +63,7 @@ def tests(path):
             if 'does not present Canvas' in reason: denial=1
             elif 'does not present feed' in reason: denial=(1<<32)+1
             elif reason: assert 'has no parent' in reason,reason
-            check(f'apple_snapshot_presentation(rects: {r}, roles: {a}, desktop: false, canvas: false)=={denial}')
+            check(f'apple_snapshot_presentation(rects: {r}, roles: {a}, desktop: false, canvas: false, canvas_kind: 19, native: false, admission: false)=={denial}')
             if not denial:
                 cap=count+len(rects)//5
                 rows=buf(f'rows{step}',8+8*cap)

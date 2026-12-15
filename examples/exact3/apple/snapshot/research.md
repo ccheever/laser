@@ -31,9 +31,12 @@ The gestures-enabled Cargo suite includes the foreign visitor case,
 which exercises the gesture implementation directly. Running that Rust
 case alone gives no snapshot replay credit. The native run passed all eight cases in snapshot_tests.rs, the lazy
 title test and two session tests, both before and after the overlay.
-The measured scene path and the foreign gesture behavior still need
-independent coverage. Results are partial until those and the ownership
-gaps are closed.
+The root native run now supplies K gestures to both visitors. All eight
+cases reached their K counterparts. The first joint run caught the image
+consumer refusing an image-only revision. Its schema inserts an extra
+kind and role. K now maps both ordinals and distinguishes native and
+admission configurations. The measured scene path and typed storage
+remain partial.
 
 A stale Cargo build-script result linked the three lead archives into the
 snapshot-only example. The generated K calls were unresolved at link time.
@@ -61,12 +64,17 @@ The seed-1 reruns across the six implementation files refused 64 of
 the mounted projection once. Removing its redundant second role test
 reduced its candidate count from eleven to five, all five refused.
 
+The first extended catalogue sample still used the older private test
+copy. It missed two native-role comparisons. The added image, desktop
+and admission boundaries caught both edits. The complete rerun left
+only the same equivalent child search.
+
 ## Integration evidence
 
 The default gestures build produced 246 matching stock and adapted
 observations and seven passing tests on each side. The replay compiled
 242 functions on native O3, ASan/UBSan, Pilot and Wasm. All thirteen
-focused faults were rejected. Suppressing each of eleven active K
+focused faults were rejected. Suppressing each of twelve active K
 entry points separately changed a public vector in every case. The
 native and admission profile is an additional run, with the same eleven
 tests passed by stock and adapted implementations. These test sets overlap.

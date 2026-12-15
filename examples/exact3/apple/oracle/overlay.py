@@ -40,7 +40,12 @@ def install(root,tree,work,dest,adapter,shim):
     if crate::apple_k::apple_cursor_request(!cursor.is_null(),loan.is_ok(),false).unwrap()!=0 {
         let loaded=loan.unwrap();''')
     p.write_text(shim('identifiers')+'\n'+abi)
-    (dest/'revision.rs').write_text(shim('revision'))
+    # The images build script copies revision.rs into a second crate.
+    # Resolve the same bindings from either consumer's module.
+    revision=shim('revision')
+    assert revision.count('use crate::apple_k as k;')==1
+    (dest/'revision.rs').write_text(revision.replace('use crate::apple_k as k;',
+        f'#[allow(dead_code,unused_imports)] #[path="{work}/abi/apple.rs"] mod k;'))
     with (dest/'lib.rs').open('a') as stream:
         for name, path in [('apple_k',work/'abi/apple.rs'), ('apple_names',work/'namesabi/names.rs'),
                            ('apple_admit_k',work/'admitabi/admit.rs'),('apple_errors',work/'plan_errors.rs'),('apple_wire',adapter/'admit.rs')]:

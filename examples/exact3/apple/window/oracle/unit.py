@@ -119,7 +119,7 @@ def install(tree):
                 };''','''if !$crate::apple_window_controller(false,!sample.is_null()).unwrap(){return -1;}
                 let report=*sample;'''))
     with (tree/'src/lib.rs').open('a') as f:
-        f.write('\n#[doc(hidden)] pub use k_window::apple_window_controller;\n')
+        f.write('\n#[doc(hidden)] pub use k_window::{apple_window_controller,apple_window_columns};\n')
     s=l.read_text()
     l.write_text(s.replace(segment(s,'    let (Some(mut handle), Ok(name))','    handle.window_name'),'''    let handle=retain_app(raw);
     let name=super::read(bytes,len);
@@ -145,7 +145,13 @@ def install(tree):
 }
 ''')
     s=v.read_text()
-    s=s.replace('let n = rects.len().min(cap);','let n=crate::k_window::apple_window_columns(true,true,cap as u64,rects.len() as u64).unwrap() as usize;')
+    # The exported viewport macro expands in dependent crates. Resolve
+    # its generated function at the definition site, like controller.
+    local,macro=s.split('macro_rules! viewport_entries')
+    old='let n = rects.len().min(cap);'
+    assert local.count(old)==macro.count(old)==1
+    call='apple_window_columns(true,true,cap as u64,rects.len() as u64).unwrap() as usize;'
+    s=local.replace(old,'let n=crate::k_window::'+call)+'macro_rules! viewport_entries'+macro.replace(old,'let n=$crate::'+call)
     s=s.replace('''match result.and_then(|verdict| match verdict {
             Verdict::Accepted => Ok(1),
             Verdict::Idle => Ok(0),

@@ -31,10 +31,10 @@ Use `./check.sh build` for the K library alone and `./check.sh mutate`
 for the longer per-file seed sample. The root script also links the
 snapshot adapter into the same process as the lead adapter.
 
-The harness has 515 Python lines and 267 Rust lines including the
-103-line adapter, 15-line observation bridge and shared 22-line
-projection. These, the 63 K test lines and the 246 data rows are
-scaffolding. The six local implementation files total 312 K lines.
+The harness has 515 Python lines and 271 Rust lines including the
+107-line adapter, 15-line observation bridge and shared 22-line
+projection. These, the 86 K test lines and the 246 data rows are
+scaffolding. The six local implementation files total 328 K lines.
 The vendored providers are excluded from this tally.
 
 The visitor imports AppleReorderRow directly from ../types.lsrk through
@@ -52,4 +52,10 @@ workspace and Cargo output. The two runs select the same eleven unchanged
 tests, including the populated reorder visitor and the lazy title test.
 The flags and names are in [native evidence](native-evidence.json).
 The foreign visitor emits its own rows and bypasses the snapshot store.
-Its gesture behavior still needs the gestures group.
+The root check adds the K gesture and motion implementation here. The
+native profile tests the foreign visitor, the session snapshot and the
+independent image ABI. It removes each side of the live visitor in turn
+to verify that the existing assertions observe both calls. The image
+schema inserts Image at ordinal 6 in both the kind and role tables.
+Admission and modal classification use a K translation for this schema.
+The original numeric fields in published rows remain unchanged.

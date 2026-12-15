@@ -13,18 +13,34 @@ pub fn apple_snapshot_presented(role: bool, value: u32, desktop, canvas: bool) -
 	if value==68 or value==71 or value==76 or value==77: return true
 	return value==79 or value==80
 
+// The image schema inserts Image at ordinal 6 in both tables. Its
+// presentation is unconditional, as is the preceding ordinal. The
+// translated value is used only for admission and modal classification.
+@export_abi
+pub fn apple_snapshot_ordinal(value, canvas_kind: u32) -> u32:
+	if canvas_kind==20 and value>=6: return value-1
+	return value
+
+fn apple_snapshot_profile(role: bool, raw, canvas_kind: u32, desktop, canvas, native, admission: bool) -> bool:
+	let value=apple_snapshot_ordinal(value: raw, canvas_kind:)
+	if apple_snapshot_presented(role:, value:, desktop:, canvas:): return true
+	if not native: return false
+	if role: return value==17 or value==69 or (admission and value==59)
+	if value==9 or value==11 or value==12 or value==14 or value==15: return true
+	return value==18 or value==21 or (desktop and value==20) or (admission and value==22)
+
 // The low word is a one-based row. The high word names the table.
 // K gives kind refusals priority, then roles, preserving publication order.
 @export_abi
-pub fn apple_snapshot_presentation(rects, roles: Slice[u32], desktop, canvas: bool) -> u64:
+pub fn apple_snapshot_presentation(rects, roles: Slice[u32], desktop, canvas: bool, canvas_kind: u32, native, admission: bool) -> u64:
 	facets fuel
 	if (rects.len%5)!=0 or (roles.len%2)!=0: return 1
 	let count=rects.len/5
 	for i in 0..<count:
-		if not apple_snapshot_presented(role: false, value: rects[i*5], desktop:, canvas:):
+		if not apple_snapshot_profile(role: false, raw: rects[i*5], canvas_kind:, desktop:, canvas:, native:, admission:):
 			return as_u64(i)+1
 	let n=roles.len/2
 	for i in 0..<n:
-		if not apple_snapshot_presented(role: true, value: roles[2*i+1], desktop:, canvas:):
+		if not apple_snapshot_profile(role: true, raw: roles[2*i+1], canvas_kind:, desktop:, canvas:, native:, admission:):
 			return as_u64(i)+4294967297
 	return 0
