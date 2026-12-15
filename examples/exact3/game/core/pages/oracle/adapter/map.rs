@@ -322,7 +322,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
     }
     pub fn retain(&mut self, mut pred: impl FnMut(&K, &V) -> bool) {
         let mut s = gc_pages_select(self.len() as u32).unwrap();
-        let mut keys = Vec::new();
+        let mut keys: Option<Blocks<Entry<K, u32>>> = None;
         let mut key = None;
         {
             let mut iter = self.iter();
@@ -334,14 +334,18 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                         key = Some(*k);
                         keep = pred(k, v);
                     }
-                    2 => keys.push(key.take().unwrap()),
+                    2 => keys.get_or_insert_with(Blocks::keyed).push(Entry {
+                        key: key.take().unwrap(),
+                        value: s.rejected,
+                    }),
                     _ => unreachable!(),
                 }
                 s = gc_pages_selected(s, keep).unwrap();
             }
         }
         while s.command == 3 {
-            self.remove(&keys[s.next as usize]);
+            let rejected = keys.as_ref().unwrap().get(s.next).unwrap();
+            self.remove(&rejected.key);
             s = gc_pages_selected(s, false).unwrap();
         }
     }
