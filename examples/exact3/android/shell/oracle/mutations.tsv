@@ -1,0 +1,349 @@
+file	line	class	was	became	result	seconds	source
+input.lsrk	8	1	not (value>=-2147483648.5 and value<2147483647.5)	false	refused	1	if not (value>=-2147483648.5 and value<2147483647.5): return 2147483648
+input.lsrk	31	1	==	!=	refused	1	if x==2147483648 or y==2147483648 or a==2147483648 or b==2147483648 or c==2147483648 or d==2147483648:
+input.lsrk	37	1	(left<first)!=(right<second)	true	refused	2	if (left<first)!=(right<second): return left<first
+input.lsrk	57	1	not found	false	refused	1	if not found: return 0
+input.lsrk	60	1	bits!=0	false	refused	1	while bits!=0:
+input.lsrk	63	1	<	<=	refused	0	for i in pos..<end-2:
+input.lsrk	72	1	(value&0x7fffffff)>=0x7f800000	true	refused	2	if (value&0x7fffffff)>=0x7f800000: return 0
+input.lsrk	79	1	not found	true	refused	2	if not found: booked+=1
+input.lsrk	79	1	not found	false	refused	2	if not found: booked+=1
+input.lsrk	81	1	held!=next	true	refused	2	if held!=next:
+input.lsrk	82	1	active	false	refused	1	if active: booked+=1
+input.lsrk	86	1	>	>=	refused	1	if end+2>t.len: return 2
+input.lsrk	100	1	==	!=	refused	1	if phase==0:
+input.lsrk	103	1	==	!=	refused	1	if (phase==2 or phase==3) and same: return 2
+input.lsrk	103	1	(phase==2 or phase==3) and same	true	refused	2	if (phase==2 or phase==3) and same: return 2
+input.lsrk	103	1	or	and	refused	1	if (phase==2 or phase==3) and same: return 2
+events.lsrk	7	1	==	!=	refused	1	if code==102: return 4
+events.lsrk	17	1	code==21	false	refused	1	if code==21: return 14
+events.lsrk	17	1	==	!=	refused	1	if code==21: return 14
+events.lsrk	32	1	==	!=	refused	1	if not connected or ash_button(code)==255: return 0
+events.lsrk	33	1	action==1	true	refused	1	if action==1: return 7
+events.lsrk	35	1	repeats>0	false	refused	1	if repeats>0: return 5
+events.lsrk	41	1	canceled	false	refused	1	if canceled: return 4
+events.lsrk	52	1	index==3	false	refused	1	if index==3: return 14
+events.lsrk	53	1	index==4	true	refused	1	if index==4: return 17
+events.lsrk	63	1	index==4	false	refused	1	if index==4: return 23
+events.lsrk	75	1	or	and	refused	1	if kind==1 or kind==6:
+events.lsrk	76	1	(flags&32)!=0	false	refused	1	if (flags&32)!=0: return 4
+crossing.lsrk	4	1	<	<=	refused	1	if left<right: return -1
+crossing.lsrk	4	1	left<right	true	refused	1	if left<right: return -1
+crossing.lsrk	12	1	!=	==	refused	1	if seconds!=0: return 1000000000
+crossing.lsrk	19	1	not	(removed)	refused	1	if not local: return 6
+crossing.lsrk	21	1	not completed and not expired	false	refused	1	if not completed and not expired: return 2
+crossing.lsrk	23	1	not charged	false	refused	1	if not charged: return 4
+crossing.lsrk	30	1	not	(removed)	refused	1	if not stable: return 0
+crossing.lsrk	31	1	not	(removed)	refused	1	if not changed: return 1
+crossing.lsrk	32	1	wake	true	refused	1	if wake: return 3
+crossing.lsrk	47	1	==	!=	refused	1	if posted==2: return 1
+crossing.lsrk	48	1	pending	true	refused	1	if pending: return 2
+crossing.lsrk	54	1	!=	==	refused	1	if revision!=current: return 0
+moves.lsrk	38	1	tail!=0	false	refused	3	if tail!=0:
+moves.lsrk	50	1	==	!=	refused	3	if cell==0: return links[0]
+moves.lsrk	55	1	or	and	refused	2	if older or duplicate: return 4
+moves.lsrk	55	1	older or duplicate	false	refused	2	if older or duplicate: return 4
+moves.lsrk	56	1	and	or	refused	3	if not kept and farther: return 1
+moves.lsrk	65	1	!=	==	refused	2	if spare!=0: return slot+8
+moves.lsrk	71	1	and	or	refused	3	if held and (phase==2 or phase==3):
+moves.lsrk	71	1	or	and	refused	2	if held and (phase==2 or phase==3):
+moves.lsrk	74	1	valid	true	refused	3	if valid:
+moves.lsrk	75	1	and	or	refused	2	if phase==0 and not held and spare>=2: return 1
+moves.lsrk	76	1	phase==1 and held	false	refused	3	if phase==1 and held: return 3
+moves.lsrk	77	1	canceled	true	refused	2	if canceled: return 5
+platform.lsrk	13	1	phase==1	true	refused	6	if phase==1:
+platform.lsrk	14	1	<	<=	refused	7	if status<0: return 2
+platform.lsrk	17	1	attempt>=3	false	refused	6	if attempt>=3: return 6
+platform.lsrk	17	1	attempt>=3	true	refused	7	if attempt>=3: return 6
+platform.lsrk	19	1	phase==2	false	refused	7	if phase==2:
+platform.lsrk	29	1	==	!=	refused	6	if code==0 or code==absent: return 0
+platform.lsrk	35	1	>=	>	SURVIVED	9	if q[0]>=500: q[0]=1000
+platform.lsrk	51	1	op==3 and ok	true	refused	10	if op==3 and ok: next=4
+platform.lsrk	52	1	op==4 and ok	false	refused	8	if op==4 and ok: next=5
+platform.lsrk	59	1	op==8 and state[1]==1	true	refused	5	if op==8 and state[1]==1: next=9
+platform.lsrk	73	1	<	<=	refused	1	for i in 0..<prefix.len:
+platform.lsrk	83	1	thermal	true	refused	8	if thermal:
+contacts.lsrk	7	1	and	or	refused	3	if t[at]==device and t[at+1]==scan:
+contacts.lsrk	8	1	or	and	refused	3	if scan!=0 or t[at+2]==code: return at
+contacts.lsrk	8	1	==	!=	refused	2	if scan!=0 or t[at+2]==code: return at
+contacts.lsrk	8	1	!=	==	refused	3	if scan!=0 or t[at+2]==code: return at
+contacts.lsrk	16	1	and	or	refused	4	return at!=0 and t[at+2]==code
+contacts.lsrk	22	1	!=	==	refused	3	let same=at!=0 and t[at+2]==code
+contacts.lsrk	26	1	add+2>=t.len	false	refused	2	if add+2>=t.len: return 0
+contacts.lsrk	26	1	add+2>=t.len	true	refused	3	if add+2>=t.len: return 0
+contacts.lsrk	31	1	action==2	true	refused	2	if action==2:
+contacts.lsrk	51	1	<	<=	refused	3	if lo<count and tokens[lo]==token: return pos+1
+contacts.lsrk	66	1	(found&1)!=0	true	refused	4	if (found&1)!=0: return found
+contacts.lsrk	69	1	i>pos	false	refused	2	while i>pos:
+planning.lsrk	4	1	id<0 or id>=32	false	refused	1	if id<0 or id>=32: return 0
+planning.lsrk	16	1	slots.len==0 or slots.len>32	true	refused	5	if slots.len==0 or slots.len>32: return false
+planning.lsrk	16	1	>	>=	refused	2	if slots.len==0 or slots.len>32: return false
+planning.lsrk	16	1	slots.len==0 or slots.len>32	false	refused	1	if slots.len==0 or slots.len>32: return false
+planning.lsrk	19	1	!=	==	refused	4	if slots[i]==3 and seed!=2: credit+=1
+planning.lsrk	23	1	==	!=	refused	3	var first=action==0
+planning.lsrk	25	1	==	!=	refused	3	if first==(pass==0):
+planning.lsrk	26	1	seed==1 and credit==0 and action==1	false	refused	4	if seed==1 and credit==0 and action==1: return false
+planning.lsrk	26	1	and	or	refused	1	if seed==1 and credit==0 and action==1: return false
+planning.lsrk	28	1	fitted==4	true	refused	5	if fitted==4: return false
+planning.lsrk	28	1	==	!=	refused	2	if fitted==4: return false
+planning.lsrk	28	1	false	true	refused	1	if fitted==4: return false
+boundary.lsrk	6	1	index>=ash_table.len	true	refused	1	if index>=ash_table.len: return 256
+boundary.lsrk	6	1	index>=ash_table.len	false	refused	1	if index>=ash_table.len: return 256
+boundary.lsrk	13	1	<	<=	refused	0	for i in 0..<ash_table.len:
+boundary.lsrk	19	1	or	and	refused	2	return open or holders!=0
+boundary.lsrk	24	1	width<0 or height<0	false	refused	2	if width<0 or height<0: return 1
+boundary.lsrk	24	1	<	<=	refused	1	if width<0 or height<0: return 1
+boundary.lsrk	24	1	<	<=	refused	1	if width<0 or height<0: return 1
+boundary.lsrk	24	1	or	and	refused	2	if width<0 or height<0: return 1
+boundary.lsrk	25	1	not ash_extent(w: as_u32(width), h: as_u32(height))	true	refused	2	if not ash_extent(w: as_u32(width), h: as_u32(height)): return 2
+boundary.lsrk	25	1	not ash_extent(w: as_u32(width), h: as_u32(height))	false	refused	2	if not ash_extent(w: as_u32(width), h: as_u32(height)): return 2
+boundary.lsrk	31	1	!=	==	refused	1	if rects.len!=16: return false
+boundary.lsrk	31	1	rects.len!=16	false	refused	2	if rects.len!=16: return false
+boundary.lsrk	31	1	false	true	refused	2	if rects.len!=16: return false
+boundary.lsrk	32	1	<	<=	refused	0	for i in 0..<16:
+boundary.lsrk	33	1	false	true	refused	2	if rects[i]<0: return false
+boundary.lsrk	34	1	true	false	refused	1	return true
+boundary.lsrk	40	1	not valid	false	refused	2	if not valid:
+boundary.lsrk	40	1	not valid	true	refused	1	if not valid:
+boundary.lsrk	40	1	not	(removed)	refused	2	if not valid:
+boundary.lsrk	41	1	completed	true	refused	1	if completed: return 4
+boundary.lsrk	41	1	completed	false	refused	2	if completed: return 4
+boundary.lsrk	43	1	published	false	refused	2	if published: return 1
+boundary.lsrk	44	1	completed	true	refused	1	if completed: return 2
+boundary.lsrk	44	1	completed	false	refused	1	if completed: return 2
+boundary.lsrk	54	1	class_name	true	refused	3	if class_name:
+boundary.lsrk	55	1	index>=ash_class.len	false	refused	2	if index>=ash_class.len: return 256
+boundary.lsrk	55	1	index>=ash_class.len	true	refused	2	if index>=ash_class.len: return 256
+boundary.lsrk	57	1	index>=ash_routes.len	false	refused	1	if index>=ash_routes.len: return 256
+boundary.lsrk	57	1	index>=ash_routes.len	true	refused	2	if index>=ash_routes.len: return 256
+boundary.lsrk	64	1	not	(removed)	refused	1	if not ok: return -1
+boundary.lsrk	64	1	not ok	true	refused	2	if not ok: return -1
+boundary.lsrk	64	1	not ok	false	refused	2	if not ok: return -1
+boundary.lsrk	65	1	done==0	false	refused	3	if done==0: return 1
+boundary.lsrk	65	1	==	!=	refused	3	if done==0: return 1
+boundary.lsrk	66	1	done==1	true	refused	2	if done==1: return 2
+boundary.lsrk	67	1	==	!=	refused	1	if done==2: return 3
+boundary.lsrk	67	1	done==2	false	refused	1	if done==2: return 3
+boundary.lsrk	68	1	done==3	false	refused	1	if done==3: return 65542
+boundary.lsrk	68	1	done==3	true	refused	1	if done==3: return 65542
+boundary.lsrk	68	1	==	!=	refused	1	if done==3: return 65542
+clock.lsrk	5	2	-%	+%	refused	1	return real-%boot
+clock.lsrk	9	1	<	<=	refused	1	return real<boot
+clock.lsrk	13	2	+%	-%	refused	1	return offset+%boot
+clock.lsrk	17	2	+	-	refused	1	return (seconds*1000000000)+nanos
+clock.lsrk	17	3	1000000000	1000000001	refused	1	return (seconds*1000000000)+nanos
+clock.lsrk	17	3	1000000000	999999999	refused	1	return (seconds*1000000000)+nanos
+clock.lsrk	23	1	step>=2	true	refused	1	if step>=2: return 0
+clock.lsrk	23	1	step>=2	false	refused	1	if step>=2: return 0
+clock.lsrk	23	1	>=	>	refused	1	if step>=2: return 0
+clock.lsrk	23	3	2	3	refused	1	if step>=2: return 0
+clock.lsrk	23	3	0	1	refused	1	if step>=2: return 0
+clock.lsrk	23	3	2	1	refused	1	if step>=2: return 0
+clock.lsrk	24	1	launch	false	refused	1	if launch: return step+1
+clock.lsrk	24	1	launch	true	refused	1	if launch: return step+1
+clock.lsrk	24	2	+	-	refused	1	if launch: return step+1
+clock.lsrk	24	3	1	2	refused	1	if launch: return step+1
+clock.lsrk	24	3	1	0	refused	1	if launch: return step+1
+clock.lsrk	25	2	+	-	refused	1	return step+2
+clock.lsrk	25	3	2	3	refused	1	return step+2
+clock.lsrk	25	3	2	1	refused	1	return step+2
+lifecycle.lsrk	7	1	!=	==	refused	2	if q[4]!=0: return 0
+lifecycle.lsrk	7	1	q[4]!=0	true	refused	2	if q[4]!=0: return 0
+lifecycle.lsrk	8	1	or	and	refused	1	let accepted=tag==4 or q[0]<63
+lifecycle.lsrk	10	1	tag==2	true	refused	2	if tag==2: loss=1
+lifecycle.lsrk	13	1	or	and	refused	2	if accepted or (loss&q[2])!=loss:
+lifecycle.lsrk	24	1	tag==4	true	refused	3	if tag==4: q[4]=1
+lifecycle.lsrk	24	1	tag==4	false	refused	2	if tag==4: q[4]=1
+lifecycle.lsrk	25	1	==	!=	refused	3	if tag==3: q[2]=q[2]&as_u64(2)
+lifecycle.lsrk	26	1	tag==6	true	refused	3	if tag==6: q[2]=q[2]&as_u64(1)
+lifecycle.lsrk	26	1	==	!=	refused	3	if tag==6: q[2]=q[2]&as_u64(1)
+lifecycle.lsrk	48	1	as_u64(count)>q[0]	false	refused	2	if as_u64(count)>q[0]: return false
+lifecycle.lsrk	58	1	and	or	refused	2	if accepted and tag==3: r=true
+lifecycle.lsrk	59	1	or	and	refused	3	if tag==2 or tag==4: r=false
+lifecycle.lsrk	60	1	==	!=	refused	3	if tag==5: w=false
+lifecycle.lsrk	60	1	tag==5	false	refused	2	if tag==5: w=false
+lifecycle.lsrk	61	1	==	!=	refused	3	if accepted and tag==6: w=true
+lifecycle.lsrk	63	1	r	true	refused	1	if r: flags+=1
+lifecycle.lsrk	64	1	w	false	refused	2	if w: flags+=2
+lifecycle.lsrk	65	1	!=	==	refused	2	if (r and w)!=(resumed and window): flags+=4
+lifecycle.lsrk	65	1	and	or	refused	3	if (r and w)!=(resumed and window): flags+=4
+lifecycle.lsrk	65	1	(r and w)!=(resumed and window)	false	refused	3	if (r and w)!=(resumed and window): flags+=4
+lifecycle.lsrk	65	1	(r and w)!=(resumed and window)	true	refused	3	if (r and w)!=(resumed and window): flags+=4
+lifecycle.lsrk	74	1	current==desired	false	refused	3	if current==desired: return 1
+lifecycle.lsrk	74	1	==	!=	refused	2	if current==desired: return 1
+lifecycle.lsrk	74	1	current==desired	true	refused	1	if current==desired: return 1
+lifecycle.lsrk	75	1	and	or	refused	3	if desired and n>=64: return 0
+lifecycle.lsrk	75	1	desired and n>=64	true	refused	3	if desired and n>=64: return 0
+lifecycle.lsrk	75	1	>=	>	refused	3	if desired and n>=64: return 0
+lifecycle.lsrk	76	1	n==64	true	refused	2	if n==64: return 3
+lifecycle.lsrk	87	1	n>=64	true	refused	4	if n>=64: return 0xffffffff
+lifecycle.lsrk	87	1	>=	>	refused	1	if n>=64: return 0xffffffff
+lifecycle.lsrk	90	1	>	>=	refused	3	if count>n: return 0xffffffff
+lifecycle.lsrk	97	1	offset>=n	false	refused	2	if offset>=n: return 0xffffffff
+lifecycle.lsrk	98	1	newest	false	refused	3	if newest: return (head+n-1-offset)&63
+lifecycle.lsrk	104	1	!=	==	refused	3	if words[1]!=0 or words[5]!=0: result=1
+lifecycle.lsrk	104	1	or	and	refused	2	if words[1]!=0 or words[5]!=0: result=1
+lifecycle.lsrk	105	1	!=	==	refused	3	if closed or words[3]!=0: result+=2
+lifecycle.lsrk	105	1	closed or words[3]!=0	true	refused	2	if closed or words[3]!=0: result+=2
+lifecycle.lsrk	105	1	or	and	refused	2	if closed or words[3]!=0: result+=2
+lifecycle.lsrk	105	1	closed or words[3]!=0	false	refused	4	if closed or words[3]!=0: result+=2
+post.lsrk	7	1	<	<=	refused	1	if q.len<136: return 4
+post.lsrk	7	1	q.len<136	true	refused	1	if q.len<136: return 4
+post.lsrk	12	1	op==0	false	refused	3	if op==0:
+post.lsrk	13	1	q[3]!=0	false	refused	3	if q[3]!=0: return 3
+post.lsrk	14	1	arg>65536	true	refused	2	if arg>65536: return 2
+post.lsrk	14	1	arg>65536	false	refused	4	if arg>65536: return 2
+post.lsrk	15	1	q[1]+q[2]>=128	true	refused	3	if q[1]+q[2]>=128: return 1
+post.lsrk	29	1	op==2	true	refused	4	if op==2:
+post.lsrk	29	1	op==2	false	refused	2	if op==2:
+post.lsrk	30	1	q[3]!=0	true	refused	2	if q[3]!=0: return 3
+post.lsrk	32	1	q[1]!=0	false	refused	2	if q[1]!=0: q[5]=1
+post.lsrk	34	1	==	!=	refused	2	if op==3 or op==6:
+post.lsrk	34	1	or	and	refused	4	if op==3 or op==6:
+post.lsrk	35	1	==	!=	refused	3	if op==3 and q[2]!=0: return 4
+post.lsrk	35	1	op==3 and q[2]!=0	true	refused	1	if op==3 and q[2]!=0: return 4
+post.lsrk	41	1	op==4	true	refused	3	if op==4:
+post.lsrk	42	1	q[3]==0 and arg>size-q[1]	false	refused	3	if q[3]==0 and arg>size-q[1]: return 4
+post.lsrk	44	1	!=	==	refused	2	if q[3]!=0: return 0
+post.lsrk	44	1	q[3]!=0	true	refused	4	if q[3]!=0: return 0
+post.lsrk	44	1	q[3]!=0	false	refused	2	if q[3]!=0: return 0
+post.lsrk	50	1	and	or	refused	2	if rearm and q[1]!=0: q[5]=q[4]
+post.lsrk	66	1	ring.len!=98	true	refused	3	if ring.len!=98: return 0
+post.lsrk	68	1	drain	false	refused	2	if drain: room=ring[1]
+post.lsrk	69	1	<	<=	SURVIVED	3	if limit<as_u64(room): room=as_u32(limit)
+post.lsrk	70	1	>	>=	SURVIVED	3	if room>cues.len/3: room=cues.len/3
+post.lsrk	72	1	not drain	true	refused	3	if not drain: first+=ring[1]
+post.lsrk	72	1	not	(removed)	refused	1	if not drain: first+=ring[1]
+post.lsrk	72	1	not drain	false	refused	5	if not drain: first+=ring[1]
+post.lsrk	73	1	<	<=	refused	0	for i in 0..<room:
+post.lsrk	76	1	drain	false	refused	2	if drain: cues[3*i+j]=ring[slot+j]
+post.lsrk	97	1	!=	==	refused	2	if q[3]!=0: return 0
+post.lsrk	97	1	q[3]!=0	true	refused	2	if q[3]!=0: return 0
+post.lsrk	106	1	!=	==	refused	2	if haptic_push and n==0 and step!=1: return 0
+post.lsrk	107	1	==	!=	refused	3	if step==0: return 1
+post.lsrk	107	1	step==0	false	refused	1	if step==0: return 1
+post.lsrk	108	1	==	!=	refused	3	if step==1: return 2
+post.lsrk	108	1	step==1	false	refused	3	if step==1: return 2
+post.lsrk	108	1	step==1	true	refused	2	if step==1: return 2
+post.lsrk	109	1	step==2 and wake	false	refused	3	if step==2 and wake: return 3
+post.lsrk	109	1	and	or	refused	1	if step==2 and wake: return 3
+publication.lsrk	6	1	waking and helping	true	refused	1	if waking and helping: return 1
+publication.lsrk	6	1	waking and helping	false	refused	1	if waking and helping: return 1
+publication.lsrk	6	1	and	or	refused	1	if waking and helping: return 1
+publication.lsrk	7	3	2	3	refused	1	return 2
+publication.lsrk	11	1	not	(removed)	refused	1	return pending and not received
+publication.lsrk	11	1	and	or	refused	1	return pending and not received
+publication.lsrk	17	1	helper	true	refused	1	if helper:
+publication.lsrk	17	1	helper	false	refused	1	if helper:
+publication.lsrk	18	1	changed	false	refused	1	if changed: return 4
+publication.lsrk	18	1	changed	true	refused	1	if changed: return 4
+publication.lsrk	20	1	changed	true	refused	1	if changed: return 2
+publication.lsrk	20	1	changed	false	refused	1	if changed: return 2
+publication.lsrk	21	3	1	0	refused	1	return 1
+publication.lsrk	25	1	<	<=	refused	1	return tried<budget
+publication.lsrk	31	1	step==0	true	refused	1	if step==0: return 1
+publication.lsrk	31	1	==	!=	refused	1	if step==0: return 1
+publication.lsrk	31	1	step==0	false	refused	1	if step==0: return 1
+publication.lsrk	32	1	step==1	false	refused	1	if step==1: return 2
+publication.lsrk	32	1	==	!=	refused	1	if step==1: return 2
+publication.lsrk	32	1	step==1	true	refused	1	if step==1: return 2
+publication.lsrk	33	1	==	!=	refused	1	if step==2: return 3
+publication.lsrk	33	1	step==2	true	refused	1	if step==2: return 3
+publication.lsrk	33	1	step==2	false	refused	1	if step==2: return 3
+publication.lsrk	33	3	2	3	refused	1	if step==2: return 3
+publication.lsrk	34	1	step==3	false	refused	1	if step==3: return 4
+publication.lsrk	34	1	step==3	true	refused	1	if step==3: return 4
+publication.lsrk	34	1	==	!=	refused	1	if step==3: return 4
+publication.lsrk	34	3	4	5	refused	1	if step==3: return 4
+publication.lsrk	35	1	step==4	true	refused	1	if step==4: return 5
+publication.lsrk	35	1	step==4	false	refused	1	if step==4: return 5
+publication.lsrk	35	1	==	!=	refused	1	if step==4: return 5
+publication.lsrk	36	1	step==5	false	refused	1	if step==5: return 6
+publication.lsrk	36	1	==	!=	refused	1	if step==5: return 6
+publication.lsrk	36	1	step==5	true	refused	1	if step==5: return 6
+publication.lsrk	36	3	5	4	refused	1	if step==5: return 6
+publication.lsrk	37	1	step==6	true	refused	1	if step==6: return 7
+publication.lsrk	37	1	==	!=	refused	1	if step==6: return 7
+publication.lsrk	37	1	step==6	false	refused	1	if step==6: return 7
+publication.lsrk	37	3	7	6	refused	1	if step==6: return 7
+publication.lsrk	38	3	0	1	refused	1	return 0
+view.lsrk	4	1	b>a	false	refused	1	if b>a: return b
+view.lsrk	4	1	b>a	true	refused	1	if b>a: return b
+view.lsrk	4	1	>	>=	SURVIVED	1	if b>a: return b
+view.lsrk	9	1	>=	>	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	9	1	and	or	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	9	1	and	or	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	9	1	<=	<	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	9	1	>=	>	refused	1	return w>=1 and w<=8192 and h>=1 and h<=8192
+view.lsrk	12	1	<	<=	refused	1	return (f32_to_bits(v)&0x7fffffff)<0x7f800000
+view.lsrk	16	1	or	and	refused	1	if bits==0 or bits>=0x7f800000: return false
+view.lsrk	16	1	bits==0 or bits>=0x7f800000	true	refused	1	if bits==0 or bits>=0x7f800000: return false
+view.lsrk	16	1	==	!=	refused	1	if bits==0 or bits>=0x7f800000: return false
+view.lsrk	16	1	false	true	refused	1	if bits==0 or bits>=0x7f800000: return false
+view.lsrk	17	1	true	false	refused	1	return true
+view.lsrk	23	1	<	<=	refused	1	return back>=n-0.5 and back<n+0.5
+view.lsrk	23	1	and	or	refused	1	return back>=n-0.5 and back<n+0.5
+view.lsrk	30	1	rects.len!=16 or dest.len!=9	true	refused	1	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	30	1	!=	==	refused	1	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	30	1	or	and	refused	1	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	30	1	rects.len!=16 or dest.len!=9	false	refused	1	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	30	1	!=	==	refused	2	if rects.len!=16 or dest.len!=9: return false
+view.lsrk	31	1	false	true	refused	1	if not ash_density(bits): return false
+view.lsrk	31	1	not ash_density(bits)	true	refused	1	if not ash_density(bits): return false
+view.lsrk	31	1	not ash_density(bits)	false	refused	1	if not ash_density(bits): return false
+view.lsrk	31	1	not	(removed)	refused	1	if not ash_density(bits): return false
+view.lsrk	32	1	not ash_extent(w: w, h: h)	false	refused	1	if not ash_extent(w: w, h: h): return false
+view.lsrk	32	1	not	(removed)	refused	1	if not ash_extent(w: w, h: h): return false
+view.lsrk	32	1	not ash_extent(w: w, h: h)	true	refused	1	if not ash_extent(w: w, h: h): return false
+view.lsrk	32	1	false	true	refused	1	if not ash_extent(w: w, h: h): return false
+view.lsrk	38	1	<	<=	refused	0	for i in 0..<2:
+view.lsrk	43	1	not ash_rounds_to(back: back, n: n)	true	refused	1	if not ash_rounds_to(back: back, n: n): return false
+view.lsrk	43	1	not ash_rounds_to(back: back, n: n)	false	refused	1	if not ash_rounds_to(back: back, n: n): return false
+view.lsrk	43	1	not	(removed)	refused	1	if not ash_rounds_to(back: back, n: n): return false
+view.lsrk	45	1	<	<=	refused	0	for i in 0..<4:
+view.lsrk	49	1	false	true	refused	1	if not ash_finite(side): return false
+view.lsrk	49	1	not ash_finite(side)	true	refused	1	if not ash_finite(side): return false
+view.lsrk	49	1	not ash_finite(side)	false	refused	1	if not ash_finite(side): return false
+view.lsrk	49	1	not	(removed)	refused	1	if not ash_finite(side): return false
+view.lsrk	51	1	<	<=	refused	0	for i in 0..<9:
+view.lsrk	53	1	true	false	refused	1	return true
+windows.lsrk	15	1	or	and	refused	2	return slot!=0 and (s[13+slot]!=0 or s[21+slot]!=0)
+windows.lsrk	20	1	s[21+slot]!=0	true	refused	1	if s[21+slot]!=0:
+windows.lsrk	26	1	true	false	refused	2	return true
+windows.lsrk	37	1	<	<=	refused	0	for i in 1..<5:
+windows.lsrk	40	1	<	<=	refused	0	for i in 1..<5:
+windows.lsrk	44	1	false	true	refused	1	full=false
+windows.lsrk	51	1	<	<=	refused	2	for i in 1..<5:
+windows.lsrk	62	1	retired	true	refused	2	if retired: return i+8
+windows.lsrk	69	1	slot==0	true	refused	2	if slot==0: return false
+windows.lsrk	70	1	staged	false	refused	1	if staged:
+windows.lsrk	74	1	==	!=	refused	1	if old==0:
+windows.lsrk	74	1	old==0	true	refused	2	if old==0:
+windows.lsrk	76	1	true	false	refused	1	let ended=ash_end(edit s: s, slot: latest, stamped: true, wall: wall)
+windows.lsrk	82	1	true	false	refused	2	return true
+windows.lsrk	88	1	==	!=	refused	2	if slot==0 or id!=s[1]: return 0
+windows.lsrk	88	1	slot==0 or id!=s[1]	true	refused	2	if slot==0 or id!=s[1]: return 0
+windows.lsrk	88	1	slot==0 or id!=s[1]	false	refused	1	if slot==0 or id!=s[1]: return 0
+windows.lsrk	89	1	!=	==	refused	2	if ash_ended(s: s, slot: slot) or s[29+slot]!=0: return 0
+windows.lsrk	90	1	and	or	refused	2	if s[4]!=0 and same: return 1
+windows.lsrk	90	1	s[4]!=0 and same	true	refused	2	if s[4]!=0 and same: return 1
+windows.lsrk	104	1	slot!=0	false	refused	2	if slot!=0: s[9+slot]=0
+windows.lsrk	124	1	s[9+i]!=0 and ash_ended(s: s, slot: i)	false	refused	3	if s[9+i]!=0 and ash_ended(s: s, slot: i): flags=1
+windows.lsrk	127	1	s[4]==2	true	refused	2	if s[4]==2: return flags|4
+windows.lsrk	135	1	ash_ended(s: s, slot: latest)	true	refused	2	if ash_ended(s: s, slot: latest):
+windows.lsrk	151	1	all and s[4]==2	true	refused	2	if all and s[4]==2:
+windows.lsrk	151	1	==	!=	refused	2	if all and s[4]==2:
+windows.lsrk	163	1	<	<=	refused	1	if step<n*2:
+windows.lsrk	165	1	n!=0	true	refused	2	if n!=0:
+windows.lsrk	165	1	n!=0	false	refused	1	if n!=0:
+windows.lsrk	168	1	step==0 and pending	true	refused	2	else if step==0 and pending: return 4
+windows.lsrk	182	1	false	true	refused	2	if a.len!=19 or b.len!=19: return false
+windows.lsrk	183	1	<	<=	refused	1	for i in 0..<19:
+windows.lsrk	184	1	==	!=	refused	2	if i==2:
+windows.lsrk	184	1	i==2	true	refused	1	if i==2:
+windows.lsrk	185	1	false	true	refused	2	if f32_from_bits(a[i])!=f32_from_bits(b[i]): return false
+windows.lsrk	186	1	!=	==	refused	2	else if a[i]!=b[i]: return false
+windows.lsrk	186	1	a[i]!=b[i]	false	refused	2	else if a[i]!=b[i]: return false
+windows.lsrk	193	1	!=	==	refused	2	if s[9+i]!=0: return false
+windows.lsrk	193	1	s[9+i]!=0	false	refused	2	if s[9+i]!=0: return false
+windows.lsrk	194	1	==	!=	refused	1	return s[2]==0

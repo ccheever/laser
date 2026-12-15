@@ -1,6 +1,6 @@
 group	paths	needs	ready	state
 render	contract/cli/src/excerpt.rs,contract/cli/src/diff.rs,contract/cli/tests/it/fmt.rs,contract/cli/tests/it/unsaved.rs	-	yes	lead
-paths	contract/cli/src/root.rs,contract/cli/src/workspace_policy.rs,contract/cli/src/resolve.rs,contract/cli/tests/it/sdk_root.rs,contract/cli/tests/it/asset_paths.rs	-	yes	open
+paths	contract/cli/src/root.rs,contract/cli/src/workspace_policy.rs,contract/cli/src/resolve.rs,contract/cli/tests/it/sdk_root.rs,contract/cli/tests/it/asset_paths.rs	-	yes	lead
 agent	contract/cli/src/faces.rs,contract/cli/src/agent_manifest.rs,contract/cli/tests/it/agent_manifest.rs	-	yes	open
 grants	contract/cli/src/grants.rs,contract/cli/src/grants/literals.rs,contract/cli/tests/it/account_cli.rs	-	yes	open
 modules	contract/cli/src/modules.rs,contract/cli/src/module_events.rs,contract/cli/src/shape_schema.rs,contract/cli/tests/it/modules.rs,contract/cli/tests/it/shape_cycles.rs	-	yes	open

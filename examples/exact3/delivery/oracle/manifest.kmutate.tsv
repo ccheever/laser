@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	7	1	<	<=	refused	1	for i in 0..<n:
+manifest.lsrk	21	1	true	false	refused	2	found=true
+manifest.lsrk	24	1	not found	false	refused	3	if not found: return p
+manifest.lsrk	24	1	not found	true	refused	2	if not found: return p
+manifest.lsrk	31	1	<=	<	refused	2	return low<=version and version<=high
+manifest.lsrk	31	1	and	or	refused	2	return low<=version and version<=high
+manifest.lsrk	39	1	plan!=host_plan	true	refused	3	if plan!=host_plan: return 3
+manifest.lsrk	39	1	plan!=host_plan	false	refused	2	if plan!=host_plan: return 3
+manifest.lsrk	44	1	detail[0]!=0	false	refused	2	if detail[0]!=0: return pair+4
+manifest.lsrk	44	1	!=	==	refused	2	if detail[0]!=0: return pair+4
+manifest.lsrk	47	1	and	or	refused	2	if contract and not requirements: return 7
+manifest.lsrk	47	1	not	(removed)	refused	5	if contract and not requirements: return 7
+manifest.lsrk	56	1	or	and	refused	3	if sizes.len==0 or digests.len/32!=sizes.len or count>=order.len: return 3
+manifest.lsrk	60	1	lo<hi	false	refused	2	while lo<hi:
+manifest.lsrk	71	1	!=	==	refused	2	if sizes[other]!=sizes[current]: return 2
+manifest.lsrk	73	1	cmp==1	true	refused	2	if cmp==1:
+manifest.lsrk	90	1	current<floor or written<current	true	refused	2	if current<floor or written<current: return 5
+manifest.lsrk	91	1	not del_reads(low: ranges[0],high: ranges[1],version: current)	true	refused	2	if not del_reads(low: ranges[0],high: ranges[1],version: current): return 5
+manifest.lsrk	92	1	!=	==	refused	2	if done!=0 and intact: return 4
+manifest.lsrk	94	1	i==1 and (available & 1)==0	false	refused	2	if i==1 and (available & 1)==0: continue
+manifest.lsrk	95	1	i<=done or (available & (1<<i))==0	true	refused	2	if i<=done or (available & (1<<i))==0: continue
+manifest.lsrk	95	1	i<=done or (available & (1<<i))==0	false	refused	2	if i<=done or (available & (1<<i))==0: continue
+manifest.lsrk	106	1	failed	false	refused	3	if failed: return 4
+manifest.lsrk	107	1	done==0 and changed	true	refused	2	if done==0 and changed: return 1
+manifest.lsrk	108	1	<	<=	refused	3	if done<2 and (floors[0]<root or floors[1]<targets):
+manifest.lsrk	108	1	done<2 and (floors[0]<root or floors[1]<targets)	true	refused	2	if done<2 and (floors[0]<root or floors[1]<targets):
+manifest.lsrk	109	1	floors[0]<root	true	refused	2	if floors[0]<root: floors[0]=root
+manifest.lsrk	109	1	<	<=	SURVIVED	1	if floors[0]<root: floors[0]=root
+manifest.lsrk	110	1	floors[1]<targets	true	refused	2	if floors[1]<targets: floors[1]=targets
+manifest.lsrk	117	1	and	or	refused	2	return activation==before and active and healthy and stable==was_stable
+manifest.lsrk	117	1	==	!=	refused	2	return activation==before and active and healthy and stable==was_stable
+manifest.lsrk	124	1	failed	true	refused	2	if failed: return 8
+manifest.lsrk	125	1	==	!=	refused	3	if done==5 and missing: return 9
+manifest.lsrk	125	1	done==5 and missing	true	refused	2	if done==5 and missing: return 9
+manifest.lsrk	134	1	done==0 and length!=expected	false	refused	3	if done==0 and length!=expected: return 5
+manifest.lsrk	134	1	!=	==	refused	3	if done==0 and length!=expected: return 5
+manifest.lsrk	135	1	done==1	false	refused	2	if done==1:
+manifest.lsrk	136	1	!=	==	refused	2	if target.len!=host.len: return 6
+manifest.lsrk	138	1	!=	==	refused	4	if target[i]!=host[i]: return 6
+manifest.lsrk	138	1	target[i]!=host[i]	true	refused	2	if target[i]!=host[i]: return 6

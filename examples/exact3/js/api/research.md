@@ -8,6 +8,10 @@ Unchanged Engine API, JS Value, plan and base snapshot 005 sources are in vendor
 
 Earlier failures included an omitted base text dependency and an edit to the inactive decoder in a mutation trial. The latter is now tested against each decoder independently. After changing the signature ABI, Cargo discovered an old session example during a warm integration build. The driver now stages it before Cargo tests. A separate limited-budget invocation initially failed with KeyError for the limited selector. It now resolves the same JaSession reachability set as the owner mutation driver. The original dispatcher mutation escaped because each turn clears the initial retirement flag. A direct initial-state check now distinguishes it. Both decoders now test insufficient node space and the renderer tests exact and insufficient capacity. See mutation-survivors.tsv for equivalent changes.
 
+## Generated comparisons and runtime checks
+
+Both decoders consumed the same million generated lists and damaged byte streams. The generator covers all tag bytes, the 64-level nesting boundary, invalid UTF-8, count limits and nonfinite numbers. Rust rejects NaNs and infinities, so there is no NaN result to compare. For each accepted list the comparison reconstructs canonical bytes from the K tape, including the sign of zero. It checks BadArguments text on failure. A second million lookups includes known names, embedded NULs and unknown globals. The separate entry example exercises all 13 adapter bodies, including runtime access on a supplied row, fault formatting and the borrowed record view. Module, line and record lengths cross a checked ABI. Host memory exhaustion and allocations near the signed slice limit have not been stress tested.
+
 ## Measurements
 
 Seven alternating release batches each query 50,000 globals. Both implementations include call overhead and must produce the same checksum. Peak RSS covers both implementations in a second process. K scans the table byte by byte.

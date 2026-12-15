@@ -1,6 +1,6 @@
 {
   "group": "delivery",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "entry": "./check.sh",
   "host": {
@@ -12,7 +12,7 @@
     "bun": "1.4.5",
     "node": "v26.9.0"
   },
-  "join_sha256": "9e4785ef375f60c057ed5bfaccbed84ed87bbce05f1bf134370b890d0e6949f3",
+  "join_sha256": "ef108d8c61753ab92749e02ba4588a504970f4d9371446bc328aa2f20713c3a7",
   "base": {
     "evidence": "../evidence.json",
     "rows": [
@@ -32,19 +32,19 @@
         "laser verify tests.lsrk --lean --target=native64 --json"
       ],
       "native64": {
-        "approved": 467,
-        "total": 786,
-        "residual": 319
+        "approved": 498,
+        "total": 831,
+        "residual": 333
       },
       "wasm32": {
-        "approved": 467,
-        "total": 786,
-        "residual": 319
+        "approved": 498,
+        "total": 831,
+        "residual": 333
       },
       "tests": {
-        "approved": 687,
-        "total": 1067,
-        "residual": 380
+        "approved": 739,
+        "total": 1133,
+        "residual": 394
       }
     },
     "2": {
@@ -52,6 +52,7 @@
         "cargo build --offline --locked -p exact-game-core -p exact-game-store",
         "./record > vectors.lsrk",
         "cmp vectors.lsrk and edges.lsrk with committed Rust answers",
+        "bash oracle/grammar.sh $out",
         "bash delivery/oracle/fault.sh garden (laser test)",
         "bash delivery/oracle/fault.sh base (Lean Wasm and Node)",
         "laser test replay.lsrk --target=native64",
@@ -60,16 +61,57 @@
         "bash oracle/wasm.sh",
         "python3 oracle/mutate.py"
       ],
+      "generated_native": {
+        "seed": 8332128805811602833,
+        "inputs": {
+          "lz": {
+            "accepted": 563284,
+            "refused": 436716
+          },
+          "open_message": {
+            "accepted": 621113,
+            "refused": 378887
+          },
+          "open_cue": {
+            "accepted": 561329,
+            "refused": 438671
+          },
+          "message_value": {
+            "accepted": 180760,
+            "refused": 819240
+          },
+          "cue_value": {
+            "accepted": 180760,
+            "refused": 819240
+          },
+          "name": {
+            "accepted": 66196,
+            "refused": 933804
+          },
+          "name_words": {
+            "accepted": 66196,
+            "refused": 933804
+          }
+        }
+      },
+      "files": [
+        "game/core/src/chance.rs",
+        "game/core/src/outbox.rs",
+        "game/core/src/save/lz.rs",
+        "game/core/tests/cues.rs",
+        "game/core/tests/hash.rs",
+        "game/core/tests/roll_at.rs"
+      ],
       "arms": [
         "native-O3",
         "forced checks with ASan/UBSan",
         "Pilot"
       ],
-      "base_tests": 21,
-      "base_wasm": 16,
+      "base_tests": 24,
+      "base_wasm": 19,
       "edges_sha256": "184999c096de84014cfac8f9926462d5eb6cbf2d3677f5dfcfbaba33290957e5",
-      "replay_tests": 51,
-      "vectors_sha256": "2c67ee676dae40ef7e60491226e4340b3263f2b7acd7d65e3555a1c21d2cf40e",
+      "replay_tests": 59,
+      "vectors_sha256": "978e502b598ec6374eae9655639265183498a214b6e5f5d4a3f518347f47c580",
       "mixed_samples_sha256": "dbf62dddbb651db05884c813e3d2b2c37ff6690a6e6bcb1a080ac58ca0dfed5f",
       "fixture_tests": {
         "passed": 15,
@@ -82,10 +124,10 @@
       },
       "fold_sha256": "c622744fdd9cc169c67fd6380ac64c74a206867e1cb2e529a134fecaf656f88f",
       "wasm": {
-        "tests": 51,
+        "tests": 59,
         "folds": 129318
       },
-      "mutations_rejected": 55,
+      "mutations_rejected": 58,
       "mutations_survived": 0
     },
     "3": {
@@ -97,12 +139,38 @@
         "cargo test --offline --locked -p exact-game-drift",
         "cargo test --offline --locked -p exact-game-core --test suite -- --include-ignored cues:: hash:: roll_at::",
         "cargo run --offline --locked -p exact-game-core --example gc_delivery_probe",
+        "python3 oracle/adapter/skip.py $out $probe",
         "diff -qr stock-trace integrated-trace"
       ],
-      "public_comparisons": 27,
+      "public_comparisons": 41,
+      "skipped_calls_rejected": [
+        "gc_entity_words",
+        "gc_roll_key_words_u64",
+        "gc_name_words",
+        "gc_clock_draw",
+        "gc_lz_candidate",
+        "gc_delivery_loan",
+        "gc_section_append",
+        "gc_cue_kind_named",
+        "gc_delivery_start_tick",
+        "gc_message_value",
+        "gc_cue_value",
+        "gc_outbox_new",
+        "gc_outbox_snapshot",
+        "gc_outbox_message",
+        "gc_outbox_cue",
+        "gc_outbox_confirmed",
+        "gc_outbox_take",
+        "gc_outbox_discard",
+        "gc_delivery_list",
+        "gc_outbox_equal",
+        "gc_delivery_open",
+        "gc_outbox_open",
+        "gc_delivery_plan",
+        "gc_delivery_row"
+      ],
       "files": [
         "game/core/src/chance.rs",
-        "game/core/src/outbox.rs",
         "game/core/src/save/lz.rs",
         "game/core/tests/cues.rs",
         "game/core/tests/hash.rs",

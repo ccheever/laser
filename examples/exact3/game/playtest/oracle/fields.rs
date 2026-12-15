@@ -4,7 +4,14 @@ use exact_game_playtest::{FactValue, PlaytestError::InvalidJson, StopOn};
 
 fn refusal(code: u8, message: &str) {
     let mut row = vec![code];
-    field(&mut row, if code == 40 { b"bad" } else { b"" });
+    field(
+        &mut row,
+        match code {
+            40 => b"bad",
+            130 => b"item",
+            _ => b"",
+        },
+    );
     row.extend(message.as_bytes());
     emit("reason", &row);
 }
@@ -40,7 +47,9 @@ pub fn run() {
         }
         emit("read", &row);
     }
-    for s in ["", "AA", "ab01ff", "+A", "A", "Z1", "é", "AéA", "++", "10+f"] {
+    for s in [
+        "", "AA", "ab01ff", "+A", "A", "Z1", "é", "AéA", "++", "10+f",
+    ] {
         let mut row = vec![];
         field(&mut row, s.as_bytes());
         match parse::hex_decode(s) {
@@ -100,7 +109,8 @@ pub fn run() {
                     128
                 } else {
                     130
-                }
+                };
+                refusal(if d[0] == 3 { 66 } else { d[0] as u8 }, &m);
             }
             _ => panic!(),
         }

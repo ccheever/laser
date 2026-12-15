@@ -36,12 +36,57 @@ Indices are u32, counters and byte charges u64.
 | sources::{rigid,tiles,Binding,Budget,Heights,SourceError,SourceMotion,TileEdits,TileWatch,Input,Refusal,HeightObstacles,Kept,LastBinding,Obstacles,Receipt,Records,TileObstacles,SourceKind,Names,Slots,check_binding,Attempt,Revision,at_end,union,windows,FaceQuery,Faces,MaterialPiece,MaterialShape,Scratch,Triangle} | physics-sources reexports, including methods and variants | producer lends material windows to the attempt, source capability owns saved records |
 | physics_planar::run | p2_run | example owns fresh simulation and returns hash |
 
+## Implemented boundaries
+
+K exports 67 planar operations. [The ledger](coverage.csv) identifies
+which part of each Rust file they cover. The port is partial.
+
+| Runtime data | K work | Retained by Rust |
+|---|---|---|
+| Saved rigid columns | Admission in body/admit.lsrk, normalized poses, targets, integration | World lookup, membership and saved column storage |
+| Shape tables | Validation, mass and point transforms, support, clipped points, terrain names and sweep bounds | Sharing, codecs, source receipts, hierarchy and vertex allocation |
+| Candidate pairs | Layer filter, swept bounds, pair activation, anchor and impulse selection | Proxy grid, edit marks, walks and collection |
+| Contacts and joints | Island compression, stable row order, batch grouping, one scalar or packed lane, impulses and responses | Live row storage, pack gather and scatter, iteration and substeps |
+| CCD | Carrier rate and movement, brackets, clearance and advance decisions | Pose sampling, flights, event queue, fallback and redirection |
+| Publication | Admission counts, contact transitions, scratch charges | Transaction, saved pairs, invalidation, retry and tool report |
+
+The K scheduler writes a permutation and groups into exclusive scratch
+slices supplied by its caller. Row IDs, generation numbers, offsets and
+lengths are u32. A group's first two words give its size and pack index.
+The scalar sentinel is u32::MAX. Only the next size slots are live. A
+nonzero status discards all output. The host allocates transport buffers
+and still stores accepted engine state. The adapter is experimental.
+
 ## Reproduction
 
-Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
-EXACT3_PIN and RUST_TREE as described in [PORTING](../../../PORTING.md).
-Run `./check.sh`. The oracle and adapter are excluded from coverage.
+Use the pinned tools and environment in [PORTING](../../../PORTING.md).
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+EXACT3_PIN, K_PIN, RUSTUP_TOOLCHAIN and RUST_TREE. Use a separate
+CARGO_TARGET_DIR for each toolchain. The check also uses Python 3, Node,
+clang, ar, wasm-ld and kmutate. Run from this directory.
 
-Use `./check.sh replay` for committed vectors without the Rust sources
-and `./check.sh bench` for the paired topology workload. The
-oracle has 662 source lines plus 230 adapter lines. Generated bindings are excluded.
+| Command | Work |
+|---|---|
+| `./check.sh` | Rebuild and compare, sample mutations, run both default Rust suites, extra tests and adapters, then write evidence. Exits nonzero on the reference failures. |
+| `./check.sh differential` | Verify both targets with Lean, build the ABI, regenerate and compare the committed Rust answers, run three test builds, wasm and seeded faults. Writes differential evidence only. |
+| `./check.sh replay` | Three builds from committed vectors, independent of Rust sources |
+| `./check.sh audit` | Fast native comparison through the generated C ABI used by `./oracle/sample.sh` |
+| `./check.sh latest` | Rebuild and run unmodified physics-2d and Wharf tests against the combined adapter |
+| `./check.sh trace` | Observe successful planar calls per test in a separate native build after the Cargo test build. The two reference failures produce a nonzero result. |
+| `./check.sh bench` | Optimized paired topology run, with timing and the process high water mark in oracle/bench.txt |
+
+The adapter modifies a scratch copy of the production modules. It
+byte-compares all test files with the originals. The smaller contacts,
+schedule-tests and body-tests runs use Cargo's prebuilt test dependencies.
+Their case counts overlap the full run. The staged integration commands
+isolate new bodies for comparison. Some tests only exercise host code.
+A test gets replay credit here only with evidence that every case reached
+K. Native scene tests alone are recorded at rung 1. The diagnostic log
+[oracle/calls.jsonl](oracle/calls.jsonl) records suite, case, result and
+the sorted K operations seen in that case. It covers a subset of the
+Cargo run. A nonempty list does not imply that K owns the whole step.
+
+The oracle and test drivers have 1,642 source lines. The adapter has
+476 lines, excluding the generated bindings. Neither is counted as a
+port. The original Rust pin fails one default saved-world test and one
+ignored clamp control. See [the results](evidence.json) for both assertions.

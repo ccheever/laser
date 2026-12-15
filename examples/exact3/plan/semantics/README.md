@@ -20,11 +20,11 @@ The lead owns types.lsrk. Join order follows PLAN.md.
 | is_portable_asset_path, is_css_family_name | plan_is_portable_asset_path, plan_is_css_family_name | caller lends UTF-8 |
 | is_account_source, account_source, runner_owned_source, host_owned_source, account_field | plan_is_account_source (both names), plan_runner_owned_source, plan_host_owned_source, plan_account_field | caller lends UTF-8 |
 | ResourceSource (Ordinary, Runner, Account, CredentialedFetch, AccountDependent), unscoped, host_owned, account_scoped | PlanResourceSource (0 through 4), plan_unscoped, plan_host_owned, plan_account_scoped | caller holds classification |
-| Plan::list_maximum, list_length_violation, pagination, persistable, owner_region | plan_list_maximum, plan_list_length_violation, plan_pagination, plan_persistable, plan_owner_region | borrowed plan, zero means no maximum, PLAN_NONE means no row |
+| Plan::list_maximum, list_length_violation, pagination, persistable, owner_region | plan_list_maximum, plan_list_length_violation, plan_pagination, plan_persistable, plan_owner_region | borrowed plan, zero means no maximum, region absence is 2^32 |
 | Plan::validate_semantics, validate_mutation_slot | plan_validate_semantics, plan_validate_mutation_slot | read-only validation, private DFS stacks and colors |
 | Plan::is_component_region, component_action_prop, def_frame, use_frame, component_prop | plan_is_component_region, plan_component_action_prop, plan_def_frame, plan_use_frame, plan_component_prop | read-only, row indices and packed (def low, index high) |
 | Plan::validate_components | plan_validate_components | K owns region indices, edges, walks, visit state and first error |
-| Plan::redecode | plan_semantics_terminal for surface selection | pending K codec, Rust still stages bytes and new plan |
+| Plan::redecode | plan_encode, plan_redecode, plan_decode | fresh K-owned tables, strings, labels, payload and bytecode published through the host |
 | Plan::without_compiled_values, clear_account_initials | plan_without_compiled_values, plan_clear_account_initials | new data and reference map in candidate |
 | Plan::hatch_platform_bit, add_hatch, handles_hatch | plan_hatch_platform_bit, plan_add_hatch, plan_handles_hatch | immutable masks, candidate owns inserted strings and rows |
 | Plan::package_extensions, view_event_name, view_named, fetch_named, fetch_parts, module_named | plan_package_extensions, plan_view_event_name, plan_view_named, plan_fetch_named, plan_fetch_parts, plan_module_named | borrowed plan, caller owns result indices |
@@ -44,7 +44,12 @@ Exact3 checkout and RUSTUP_TOOLCHAIN to the version in its
 rust-toolchain.toml for the oracle. Cargo runs offline and locked. Use
 an external TMPDIR for scratch output. The last line prints the path
 to the new evidence.json. A checkout's tracked copy stays unchanged.
-The lead can also collect evidence from its empty scratch destination.
+The full check needs kmutate on PATH or KMUTATE set to its executable.
+The generated differential compares one million cases per entry for
+paths, CSS names, route guard resources and static pages. These four
+interfaces return no floating point results. Code and data are bytes.
+A floating point result would require comparison by NaN class and
+otherwise by bits including signed zeros.
 Use `./check.sh bench` for the
 portable asset path workload. Compare alternating optimized calls on the
 same corpus, including a repeat Rust control, paired median and quartiles.
@@ -64,10 +69,11 @@ The runtime adapter replaces the component module and redirects the
 public semantic validator, table queries, string predicates, resource
 classification, data compaction, design edits and package helpers in
 a scratch copy. The original test files are unchanged. All component
-logic is in K. The lib.rs row is partial. Rust supplies the codec's
-structure images and value mask, runs encode/decode for redecode, owns
-the Rust Plan and Cow carriers and materializes publication from K
-results. K handles IconPathId conversion and redaction, CodeError::at
+logic is in K. The lib.rs row is partial. The shared K codec supplies
+both structure images and the value mask. It encodes the plan, then
+plan_redecode selects the surface and calls the owned decoder. Rust
+stages the calls, projects rows and materializes the Plan and Cow
+carriers from K outputs. K handles IconPathId conversion and redaction, CodeError::at
 and PlanError::Display. Rust supplies trait signatures, enum projections,
 derived Debug, the Error marker, public type declarations and constants.
 Their K counterparts use the lead layouts. Uncalled original
@@ -87,16 +93,11 @@ scratch panic example runs under unwinding against both builds.
 
 ## Replaying the mutation audit
 
-With LASER and TMPDIR set as above and kmutate on PATH, run this from
-the semantics directory. Set the worker count to suit the host.
+The full check runs the campaign automatically. For a separate run
+from this directory use the same environment and an empty output path.
 
 ```sh
-while read -r file; do
-    group=${file%.lsrk}
-    kmutate "$file" --root .. --jobs 2 --timeout 45 \
-        --run "python3 semantics/oracle/audit.py $group" \
-        --out "$TMPDIR/$group.tsv"
-done < order
+python3 oracle/mutate.py "$TMPDIR/campaign"
 ```
 
 The runner joins the copied sources and calls every test in the
@@ -106,6 +107,19 @@ compressed file contains UTF-8 K tests. The full check regenerates
 them with stock Rust, compares the bytes and executes those tests
 plus the guard cases on optimized native, ASan/UBSan and Pilot.
 It also checks the source lines and survivor explanations in the
-committed receipts under oracle/mutations. A survivor makes kmutate
+fresh receipts in scratch. Archived results live under oracle/mutations. A survivor makes kmutate
 exit 1. See mutation-survivors.tsv for the equivalence arguments.
 The default sample is 40 faults with seed 1 per implementation file.
+
+## Scope and reproduction
+
+The eleven implementation files total 1,281 lines. The adapter folder
+contains 1,735 lines including the public probes. Other oracle sources
+contain 2,435 lines excluding compressed vectors, TSV files and generated
+build outputs. The launcher adds 11 lines. These are scaffolding counts.
+See AUDIT-RESPONSE.md for the fault list and REPORT.md for the run.
+
+To time the integrated calls, pass the scratch directory printed by a
+successful full run to `python3 oracle/integrated_cost.py`. It builds
+the same example in the two isolated workspaces using the release
+profile and emits paired timings and whole-process peak RSS as CSV.

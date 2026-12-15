@@ -1,0 +1,111 @@
+use crate::cv;
+use ash::vk;
+use exact_gpu_device::*;
+use std::collections::BTreeMap;
+#[derive(Default)]
+struct Profile {full_draw_index:bool,transient_attachments:bool}
+#[derive(Default)]
+struct Context {profile:Profile,properties:vk::PhysicalDeviceProperties}
+impl Context {fn platform(&self)->Option<()>{None}}
+#[derive(Default)]
+struct Pass {index:Option<(IndexFormat,u64)>}
+#[derive(Default)]
+struct Preflight {cx:Context,formats:Formats,pass:Pass}
+
+#[test]
+fn compute_and_index() {
+    for axis in 0..3 {
+        for n in [0,1,2,3,4,5,u32::MAX] {
+            for total in [15,16,17] {
+                let mut dim=[2;3];dim[axis]=n;
+                let l=vk::PhysicalDeviceLimits{max_compute_work_group_size:[4;3],
+                    max_compute_work_group_invocations:total,..Default::default()};
+                let q=[dim[0] as u64,dim[1] as u64,dim[2] as u64,4,4,4,total as u64];
+                compare!(gv_admission_compute,q,q,check_compute_workgroup_size(dim,&l).is_err() as u32);
+            }
+        }
+    }
+    for dim in [[u32::MAX;3],[u32::MAX,1,1],[65536,65536,1],[1,1,1]]{
+        let l=vk::PhysicalDeviceLimits{max_compute_work_group_size:[u32::MAX;3],
+            max_compute_work_group_invocations:u32::MAX,..Default::default()};
+        let m=u32::MAX as u64;
+        let q=[dim[0] as u64,dim[1] as u64,dim[2] as u64,m,m,m,m];
+        compare!(gv_admission_compute,q,q,check_compute_workgroup_size(dim,&l).is_err() as u32);
+    }
+    for (kind,index) in [None,Some((IndexFormat::Uint16,0)),Some((IndexFormat::Uint32,0))].into_iter().enumerate(){
+        for full in [false,true] {
+            let mut p=Preflight::default();
+            p.pass.index=index;p.cx.profile.full_draw_index=full;
+            let q=[kind as u64,full as u64];
+            compare!(gv_admission_index,q,q,p.index_values().is_err() as u32);
+        }
+    }
+}
+#[test]
+fn bindings() {
+    for a in [128,255,256,257] {
+    let l=vk::PhysicalDeviceLimits{min_uniform_buffer_offset_alignment:a,min_storage_buffer_offset_alignment:512,
+        max_uniform_buffer_range:63,max_storage_buffer_range:127,..Default::default()};
+    for kind in [BindingKind::Uniform,BindingKind::StorageRead,BindingKind::StorageReadWrite] {
+        for &offset in if a==128 {&[0,128,255,256,257,511,512,513,u64::MAX][..]}else{&[256,257][..]} {
+            for size in [63,64,127,128] {
+                let q=[(kind==BindingKind::Uniform) as u64,offset,size,a,512,63,127];
+                compare!(gv_admission_binding,q,q,binding(kind,offset,size,&l).is_err() as u32);
+            }
+        }
+    }
+    }
+}
+
+#[test]
+fn formats_and_mips(){
+    use Format::*;
+    for fmt in [Rgba8Unorm,Rgba8UnormSrgb,Bgra8Unorm,Bgra8UnormSrgb,Depth32Float,R8Unorm,Rgba16Float,Rg16Float,R32Uint,R32Float,Astc4x4Unorm,Astc4x4UnormSrgb,Astc8x8Unorm,Astc8x8UnormSrgb,Bc7RgbaUnorm,Bc7RgbaUnormSrgb] {
+        for (w,h,max) in [(0,2,0),(9,0,0),(8,8,255),(8,8,256),(9,7,u64::MAX),(u32::MAX,u32::MAX,u64::MAX)] {
+            let q=[fmt as u64,w as u64,h as u64,max,99];
+            let mut out=q;
+            let result=footprint(Size{width:w,height:h},fmt,max);
+            if let Ok(n)=result {out[4]=n as u64}
+            compare!(gv_admission_footprint,q,out,result.is_err() as u32);
+        }
+    }
+    let base=[0,8,8,8,1,0,1,1,1,8,8,1,1,1,256,1];
+    let mut cases=vec![base];
+    for (i,n) in [(1,9),(2,9),(4,2),(5,2),(8,0),(9,9),(10,7),(11,0),(12,0),(13,0),(14,255),(14,257),(15,0),(3,0),(3,16),(3,24),(3,25),(1,0),(2,0)] {
+        let mut q=base;q[i]=n;cases.push(q);
+    }
+    for (i,n) in [(7,0),(4,2),(4,0),(5,1),(8,0)] {
+        let mut q=base;q[3]=24;q[i]=n;cases.push(q);
+    }
+    for fmt in [0,4,6,10,12,15] {
+        for max in [63,64,79,80,255,256,335,336,339,340,u64::MAX]{
+            cases.push([fmt,8,8,8,3,1,1,1,1,8,8,3,1,1,max,1]);
+        }
+    }
+    for usage in [0,8] {
+        for mask in [1,4,5] {cases.push([0,8,8,usage,1,2,4,0,1,8,8,1,2,5,2048,mask]);}
+    }
+    for levels in [0,1,31,32,33] {
+        for max in [31,32,33] {cases.push([5,1,1,0,levels,0,1,0,1,1,1,33,1,1,max,0]);}
+    }
+    for q in cases {
+        let mut p=Preflight::default();
+        let fmt=match q[0]{0=>Rgba8Unorm,4=>Depth32Float,5=>R8Unorm,6=>Rgba16Float,10=>Astc4x4Unorm,12=>Astc8x8Unorm,15=>Bc7RgbaUnormSrgb,_=>unreachable!()};
+        let d=TextureDesc{format:fmt,size:Size{width:q[1] as u32,height:q[2] as u32},usage:TextureUsage(q[3] as u32),
+            samples:if q[6]==1{SampleCount::One}else{SampleCount::Four},layers:q[5] as u32};
+        p.cx.profile.transient_attachments=q[7]!=0;
+        let fb=vk::SampleCountFlags::from_raw(q[15] as u32);
+        p.cx.properties.limits.framebuffer_color_sample_counts=fb;
+        p.cx.properties.limits.framebuffer_depth_sample_counts=fb;
+        if q[8]!=0 {
+            p.formats.images.insert((cv::format(fmt),cv::texture_usage(&d,false)),vk::ImageFormatProperties{
+                max_extent:vk::Extent3D{width:q[9] as u32,height:q[10] as u32,depth:1},
+                max_mip_levels:q[11] as u32,max_array_layers:q[12] as u32,sample_counts:vk::SampleCountFlags::from_raw(q[13] as u32),
+                max_resource_size:q[14]});
+        }
+        let code=match p.texture(&d,q[4] as u32){
+            Ok(())=>0,Err(e)=>1+["Vulkan transient attachment refuses","Vulkan transient attachment requires","Vulkan image format","Vulkan image limit","Vulkan image exceeds","Vulkan framebuffer","multisampled image"].iter().position(|s|e.starts_with(s)).unwrap() as u32
+        };
+        compare!(gv_admission_image,q,q,code);
+    }
+}

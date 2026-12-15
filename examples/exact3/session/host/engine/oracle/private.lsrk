@@ -24,6 +24,9 @@ pub fn test_cleanup() -> bool:
 	return se_style(edit state: state.as_mut_slice(), step: 2, staged: true, ok: true)==90
 
 pub fn test_ownership() -> bool:
+	if se_copy(step: 2, missing: false, original: false, changed: false, absolute: false)!=4: return false
+	if se_copy(step: 2, missing: false, original: true, changed: false, absolute: false)!=3: return false
+	if se_copy(step: 3, missing: false, original: true, changed: false, absolute: false)!=4: return false
 	if se_copy(step: 0, missing: true, original: true, changed: true, absolute: true)!=5: return false
 	if se_copy(step: 0, missing: false, original: true, changed: true, absolute: false)!=6: return false
 	if se_copy(step: 2, missing: false, original: true, changed: false, absolute: true)!=7: return false
@@ -216,3 +219,49 @@ pub fn test_clock_presence() -> bool:
 	if row[2]!=SE_NONE or as_u32(row[3])!=1: return false
 	if not se_row(rows: words.as_slice(), index: 1, edit dst: row.as_mut_slice()): return false
 	return as_u32(row[3])==0
+
+pub fn test_se_storage_limits() -> bool:
+	var words: FixedArray[u64, 9]=fixed_new()
+	if se_needs(rows: words.as_slice(), a: 4294967293, b: 1, c: 0)!=0x9fffffffe: return false
+	if se_needs(rows: words.as_slice(), a: 4294967293, b: 1, c: 1)!=SE_NONE: return false
+	words[0]=715827880
+	if se_needs(rows: words.as_slice(), a: 0, b: 0, c: 0)==SE_NONE: return false
+	words[0]+=1
+	if se_needs(rows: words.as_slice(), a: 0, b: 0, c: 0)!=SE_NONE: return false
+	words[0]=1
+	words[2]=4294967296
+	if se_clear(edit rows: words.as_mut_slice())!=SE_INVALID or words[0]!=1: return false
+	words[3]=4294967309
+	if se_walk(rows: words.as_slice(), previous: 0, actual: 99)!=SE_NONE: return false
+	words[3]=13
+	words[4]=4294967395
+	if se_walk(rows: words.as_slice(), previous: 2, actual: 99)!=SE_NONE: return false
+	words[2]=4294967294
+	return se_clear(edit rows: words.as_mut_slice())==4294967294
+
+pub fn test_se_style_lengths() -> bool:
+	var state: FixedArray[u64, 6]=fixed_new()
+	if se_style(edit state: state.as_mut_slice().take_mut(4), step: 3, staged: false, ok: false)!=90: return false
+	if se_style(edit state: state.as_mut_slice().take_mut(5), step: 3, staged: false, ok: false)!=6: return false
+	return se_style(edit state: state.as_mut_slice(), step: 3, staged: false, ok: true)==90
+
+pub fn test_se_note_10() -> bool:
+	var dst: FixedArray[u8, 125]=fixed_new()
+	if se_note(code: 10, a: b"09", b: b"42", edit dst: dst.as_mut_slice().take_mut(124))!=-1: return false
+	if se_note(code: 10, a: b"09", b: b"42", edit dst: dst.as_mut_slice())!=125: return false
+	return dst.as_slice().eq_at(0, b"stale source preimage. The host built 09, and the edit expects 42. Close and open the host on the current source, then retry.")
+
+pub fn test_se_note_76() -> bool:
+	var dst: FixedArray[u8, 43]=fixed_new()
+	if se_note(code: 76, a: b"field", b: b"Missing", edit dst: dst.as_mut_slice().take_mut(42))!=-1: return false
+	if se_note(code: 76, a: b"field", b: b"Missing", edit dst: dst.as_mut_slice())!=43: return false
+	return dst.as_slice().eq_at(0, b"\x60field\x60 must be a scroll container: Missing")
+
+pub fn test_stage_record_kind() -> bool:
+	return not se_stage_record(20) and se_stage_record(21) and not se_stage_record(22)
+
+pub fn test_se_find_bounds() -> bool:
+	if se_find(count: SE_INVALID, previous: 0, matched: false)!=SE_INVALID: return false
+	if se_find(count: 4294967294, previous: 0, matched: false)!=1: return false
+	if se_find(count: 1, previous: 2, matched: true)!=SE_INVALID: return false
+	return se_find(count: 1, previous: 1, matched: true)==0

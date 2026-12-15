@@ -9,3 +9,98 @@ pub fn lx_answer(edit token: Slice[u8],field,dropped: bool) -> u32:
     return 3
   if field: return 2
   return 1
+
+// Mailbox lock operations. The host lends a table of opaque payloads
+// beside the K cursor. A publication gets a 1-based slot. No slot or
+// no item returns zero. A drain holds the lock until the last item.
+@export_abi
+pub fn lx_mail_slot(edit cursor: Slice[u64],append: bool,capacity: u64) -> u64:
+  if cursor.len!=2 or cursor[0]>cursor[1] or cursor[1]>capacity: return 0
+  if append:
+    if cursor[0]!=0 or cursor[1]==capacity: return 0
+    cursor[1]+=1
+    return cursor[1]
+  if cursor[0]==cursor[1]: return 0
+  let slot=cursor[0]+1
+  cursor[0]=slot
+  if slot==cursor[1]:
+    cursor[0]=0
+    cursor[1]=0
+  return slot
+
+// The message lock must be released before the wake lock is requested.
+// 1 acquire mail, 2 publish, 3 release mail and acquire wake, 4 invoke,
+// 5 release wake. Both poisoned and clean guards own whole values.
+@export_abi
+pub fn lx_notify(phase: u32,present: bool) -> u32:
+  if phase<3: return phase+1
+  if phase==3 and present: return 4
+  if phase==3 or phase==4: return 5
+  return 0
+
+const LX_ABANDONED: Slice[u8]=b"the function dropped its answer without giving one"
+@export_abi
+pub fn lx_abandoned(edit dst: Slice[u8]) -> u32:
+  if dst.len>=LX_ABANDONED.len:
+    for i in 0..<LX_ABANDONED.len:
+      dst[i]=LX_ABANDONED[i]
+  return LX_ABANDONED.len
+
+// Stream native value projections through plan's wire tag. The host
+// presents UTF-8 by loan and number bits unchanged. Return the exact
+// output size on a short loan. A high word counts children to request.
+@export_abi
+pub fn lx_reply(kind: u32,payload: u64,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if kind>7: return 0xffffffffffffffff
+  let tag=plan_values_wire_tag(PlanValue(payload:,meta: as_u64(kind)<<56))
+  var bytes: u32=1
+  var count: u32=0
+  var bits=payload
+  if tag==0: bytes=9
+  if tag==1:
+    if payload>1: return 0xffffffffffffffff
+    bytes=2
+  if tag==2:
+    if text.len>0xfffffffa or base_validate(text)!=as_u64(text.len): return 0xffffffffffffffff
+    bits=as_u64(text.len)
+    bytes=5+text.len
+  if tag==5: count=1
+  if tag>=6:
+    if payload>0xffffffff: return 0xffffffffffffffff
+    bytes=5
+    count=as_u32(payload)
+  let result=(as_u64(count)<<32)|as_u64(bytes)
+  if dst.len<bytes: return result
+  dst[0]=tag
+  var end=bytes
+  if tag==2: end=5
+  var i: u32=1
+  while i<end:
+    dst[i]=as_u8(bits)
+    bits=bits>>8
+    i+=1
+  if tag==2:
+    for j in 0..<text.len:
+      dst[5+j]=text[j]
+  return result
+
+// Each ancestor holds its next child and exclusive end. Return the
+// parent's one-based depth and the child index. Zero finishes the root.
+@export_abi
+pub fn lx_reply_next(edit cursors: Slice[u64],depth,children: u32) -> u64:
+  facets fuel
+  var n=depth
+  if n>cursors.len: return 0xffffffffffffffff
+  if children!=0:
+    if n==cursors.len: return 0xffffffffffffffff
+    cursors[n]=as_u64(children)<<32
+    n+=1
+  while n!=0:
+    let slot=cursors[n-1]
+    let i=as_u32(slot)
+    if i<as_u32(slot>>32):
+      cursors[n-1]=slot+1
+      return (as_u64(n)<<32)|as_u64(i)
+    n-=1
+  return 0

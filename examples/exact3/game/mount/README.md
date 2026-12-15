@@ -1,0 +1,89 @@
+# exact-game-mount
+
+Experimental frame-thread host port. This table specifies the interface. See
+[coverage](coverage.csv) for the file inventory and [research](research.md)
+for evidence. Names below omit the gm_ prefix.
+
+| Rust surface | K counterpart and ownership |
+|---|---|
+| Launch {make,args,at,kept,window,facts}, Mount::open | step OPEN. K stages construction, quarantine, bounds, shader registration, initial attachment, cancellation and readiness. The host borrows arguments and performs make once. |
+| Mount::turn, run, Drop, Turn::{Frame,Wait,Ended} | step TURN, RUN, CLOSE. One private word loan per mount. K chooses deadlines, request order, failure, release and the result. FrameAnswer is an opaque return payload with separate scheduling and occupancy words. |
+| Mount::host, counts, unsettled_picture, retained_stamps, receipt_indexes | host borrows its native handle. K ledger and step maintain counters, earliest id, live and index count. |
+| FrameHost::{Executor,Window,executor,format,monotonic,wall,attach,resize,fits,detach,close_lost,envelope,output} | Host requests from step. Host owns thread-affine handles, clocks and storage effects. K requests and consumes each completion before advancing. |
+| Closure::{Released,DeviceLost}, FrameTiming {clock,kind} | detach status, began/target/period/kind words. K holds timing until settlement. |
+| Output::{FreshPresses,RecordReady,WindowTimeout,Refused,Reading} | publication requests. Host forwards once, keeping external refusal payloads. |
+| Reexports FrameExecutor, NoticeWake, TargetKind, Wait | GPU device operations, wake handle, display/forecast tag and wait completions Update/Wake/Deadline/Rest. External executors retain their own resources. |
+| Forecast::new, with_clock, now, wall_time, cap, target_kind | forecast ops. K owns interval, cap, enabled state, saturating arithmetic and park decisions. Host samples elapsed and epoch and parks. |
+| Forecast FrameExecutor implementation (Binding, wait, updates, poll_by, expires, register, visible, rate, end_generation, close_retained_generation, recover), FrameHost implementation, last_picture, saved, aside, last_refusal | forecast and wait select actions, timing and destination. Host stores public native values and forwards Recorder operations. |
+| channel, channel_with_wake, Handle, Notices::wake, endpoint Drop | channel state per pair. Host supplies synchronized transfer, arm/signal, poison recovery and opaque payload slots. K owns reservation, retirement and notification decisions. |
+| Posted::{Device,Focus,Post}, Handle::input, focus, contact_input, ContactEdge::{Begin,Sample,End} | channel operations with stamp, charge and slot. K reserves release capacity, rolls back refusal and tracks focus. |
+| Unsent {value,why,kind}, UnsentKind::{Capacity,NotReady,Closed,Invalid} | refusal codes. Failed send returns original payload to caller. |
+| Handle::size, visible, stop, start, pressure, unmount | channel ops and step drain. K coalesces sizes, orders notices, saves and terminal detach. |
+| Handle::window, end_window, WindowId(u64), INITIAL | windows. K owns sequential identities starting at one, publication fences, sticky ends and seal. Host stores opaque window handles. |
+| WindowWait {id}, wait, WindowEnd::{Completed,TimedOut {first}} | window completion loan per holder group and wait bound. Host executes timed condition wait and notify. |
+| Handle::take_record, Snapshot {sequence,text} | record exchange. K controls index ownership and dirty notification. Host provides atomic swap, text storage and transfer. |
+| MAX_PICTURES, MAX_STAMPS, Outcomes {presented,skipped,not_reported,unmeasured}, Reading::{Picture {id,update,outcome},Input {stamp,shown}} | ledger. K owns bounded queues, ordering, attribution, expiry, settlement, publication and retirement. |
+
+## Run
+
+Use the pinned Rust toolchain, the Laser compiler and Lean checker, Node,
+Python 3 and kmutate on PATH. Export LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE (the root containing game and gpu). The lane
+environment supplies KPORT with compiler-pin and exact3-pin. Elsewhere set
+COMPILER_PIN and EXACT3_PIN to the corresponding full commits.
+
+- `./check.sh` builds the release ABI and compares the saved vectors with
+  fresh Rust answers. It runs native parity, wasm, sampled mutations, both
+  Cargo suites, trace comparison, contact tests and a negative control.
+  Only after success does it write [evidence.json](evidence.json).
+- `./check.sh k` runs the portable suite from committed data without a Rust
+  tree. `./check.sh oracle` checks the stock probes against saved answers.
+- `./check.sh bench` prints nine alternating optimized pairs of 200,000
+  forecast waits. See [the baseline](oracle/baseline.txt) for units.
+  All commands keep intermediate artifacts under CARGO_TARGET_DIR.
+
+The hosted dependent uses a headless copy of its Greybox fixture on both
+sides. The harness omits native-window and Apple exports to avoid the Metal
+toolchain. It checks that hosted and mount tests match the original tree.
+The Rust-only production mutation script searches for the deleted source
+bodies. Its acceptance cases and the ignored holder test run against K.
+The script itself is excluded. See [research](research.md) for limits.
+
+## Ownership and transport
+
+`order` lists the joined sources. Host view validation uses the original
+K host types and view code. The remaining vendored files document the
+dependency snapshots. Native callers still supply World, Device, Recorder,
+FrameExecutor, NoticeWake and platform objects. No callback crosses an
+active K stack frame. `gm_step` takes action 1 to open, 2 to turn, 3 to run,
+4 to release or 0 to resume. Each return is a request or a public result.
+The adapter executes that operation, writes the completion and resumes.
+It can reenter for cleanup after a panic. The first failure is retained
+separately from subsequent cleanup errors.
+
+The frame thread lends 1,728 u64 words (13,824 bytes) per mount. Control
+and completion fields occupy 0..128, ledger fields and rows 128..320,
+stamps 320..1024 and synchronous output 1024..1728. K chooses indices,
+admission and release. A second loan grows on GROW for consecutive surface
+runs. The device supplies batches. Rust projects each reply into five
+words and keeps the original for delivery. The state and helper ABI are
+private to the adapter. Passing arbitrary words to them is unsupported.
+
+The transport provides a mutex around 13 mailbox words and 130 typed slots,
+a separate lock around 776 window words and 128 owners, per-holder
+condition variables, and atomic exchange of the middle record index.
+Only the K operations assign charges, choose ring positions and decide
+which window ends, record and timestamps to publish. Rust owns physical
+allocation of the loans, native strings, bytes, clocks, closures, handles
+and synchronization objects. It translates K status codes to the public
+Rust errors. Forecast settings are stored as typed fields between calls.
+
+## Size
+
+The ten implementation files total 1,517 K lines excluding vendor code.
+Scaffolding is excluded from coverage. The adapter has 1,651 Rust lines,
+including public declarations and private test projections. The original
+55-line host trait and data declarations have no method bodies and remain
+in the overlay. The oracle adds 239 Rust lines, 551 Python, 332 K, 13
+JavaScript and 7 shell lines. Bindings, opcode constants and generated
+test functions are build output.

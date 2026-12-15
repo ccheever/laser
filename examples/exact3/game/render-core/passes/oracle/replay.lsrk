@@ -1,0 +1,102 @@
+fn rc_case_draws(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	let a=(i&1)!=0
+	let b=(i&2)!=0
+	let c=(i&4)!=0
+	let d=(i&8)!=0
+	let e=(i&16)!=0
+	let f=(i&32)!=0
+	var spans: FixedArray[u32,6]=fixed_new()
+	spans[1]=4
+	spans[2]=i
+	spans[3]=i+5
+	spans[4]=9
+	spans[5]=9
+	if rc_batch_draws(phased: b,deferred: a,spans: spans.as_slice())!=as_u64(v.read_u32_le(4)): return false
+	if rc_batch_draws(phased: true,deferred: true,spans: spans.as_slice().take(5))!=0xffffffffffffffff: return false
+	spans[5]=8
+	if rc_batch_draws(phased: true,deferred: true,spans: spans.as_slice())!=0xffffffffffffffff: return false
+	let source=rc_batch_source(unchecked: a,issued: as_u64((i/2)%2),renderer: 1,pipeline: c,geometry: d,owner: (i/16)%2,producer: 0)
+	if (source==1)!=((i&3)==0): return false
+	if (source==0)!=((i&3)!=0 and (i&28)==12): return false
+	if source>2: return false
+	let shape=rc_batch_shape(role: a,layout: b)
+	if (shape==1)!= (not a) or (shape==2)!=((i&3)==1) or (shape==0)!=((i&3)==3): return false
+	if rc_pixel_option(enabled: a,allowed: b)!=((i&3)==3): return false
+	if rc_pixel_scene(screen: a,named: b,post: c,colour: d,view: e)!= (not a and (b or (i&28)==24)): return false
+	let initial=rc_pixel_raster(first: true,tile: a,screen: b,scene: c,colour_only: d,clear: false,same_depth: false,same_camera: false)
+	if (initial==1)!=((i&7)==4) or (initial==2)!=((i&15)==0): return false
+	let next=rc_pixel_raster(first: false,tile: false,screen: false,scene: a,colour_only: b,clear: c,same_depth: d,same_camera: e)
+	if (next==0)!=((i&14)==12) or (next==1)!=((i&31)==25): return false
+	if rc_blend_holds(matrix: a,moving: b,tick: c,phase: d,batches: e)!=(a and e and (not b or (i&12)==12)): return false
+	if rc_post_sweep(sweep: a,default_passes: b,targets: c,has_post: d)!=((i&3)==3 or (i&12)==12): return false
+	if rc_post_inspect(removed: a,ordered: b,registered: c)!=((i&7)==2): return false
+	return rc_post_retire(named: a,still_named: b,post: c,empty: d,multi: e,missing: f)==((i&3)==1 or (i&12)==12 or (i&52)==52)
+
+fn rc_case_post(v: Slice[u8]) -> bool:
+	let i=v.read_u32_le(0)
+	let linear=(i&2)!=0
+	let id=rc_post_variant(id: 0,variant: 1,pair: (i&1)!=0,encoded_only: (i&4)!=0,linear:)
+	let expected=v.read_u32_le(4)
+	if (id==0x100000000)!=((i&5)==5): return false
+	let depth=(i&8)!=0
+	let has=(i&16)!=0
+	if id==0x100000000 or (id==1 and (i&32)!=0) or (not depth and has!=linear): return expected==0xffffffff
+	return id==as_u64(expected)
+
+fn rc_case_lit(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	let view=v.read_u32_le(4)
+	var state: FixedArray[u64,2]=fixed_new()
+	if rc_lit(edit state: state.as_mut_slice().take_mut(1),op: 0,view:,posted: true,drop_wide: false,drop_post: false)!=0xffffffffffffffff: return false
+	if rc_lit(edit state: state.as_mut_slice(),op: 4,view:,posted: true,drop_wide: false,drop_post: false)!=0xffffffffffffffff: return false
+	if rc_lit(edit state: state.as_mut_slice(),op: 0,view:,posted: (i&1)!=0,drop_wide: (i&2)!=0,drop_post: (i&4)!=0)!=0: return false
+	if rc_lit(edit state: state.as_mut_slice(),op: 2,view:,posted: false,drop_wide: false,drop_post: false)!=as_u64(v.read_u32_le(8)): return false
+	if rc_lit(edit state: state.as_mut_slice(),op: 0,view: 64,posted: false,drop_wide: false,drop_post: false)!=0: return false
+	if rc_lit(edit state: state.as_mut_slice(),op: 1,view:,posted: false,drop_wide: false,drop_post: false)!=0: return false
+	if rc_lit(edit state: state.as_mut_slice(),op: 2,view:,posted: false,drop_wide: false,drop_post: false)!=as_u64(v.read_u32_le(12)): return false
+	let fault=rc_lit(edit state: state.as_mut_slice(),op: 3,view:,posted: false,drop_wide: false,drop_post: false)
+	if fault!=v.read_u64_le(16) or state[0]!=0 or state[1]!=0: return false
+	var dst: FixedArray[u8,224]=fixed_new()
+	let n=(v.len-24)/4
+	if rc_lit_message(fault: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_lit_message(fault:,edit dst: dst.as_mut_slice().take_mut(n-1))!=n or dst[0]!=0: return false
+	if rc_lit_message(fault:,edit dst: dst.as_mut_slice().take_mut(n))!=n: return false
+	for j in 0..<n:
+		if dst[j]!=v[24+j*4]: return false
+	return true
+
+fn rc_case_grid(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rect: FixedArray[u32,4]=fixed_new()
+	if rc_pixel_grid(cols: 1,rows: 1,width: 2,height: 2,integer: true,edit rect: rect.as_mut_slice().take_mut(3))!=1: return false
+	if rc_pixel_grid(cols: 0,rows: 1,width: 2,height: 2,integer: true,edit rect: rect.as_mut_slice())!=2: return false
+	if rc_pixel_grid(cols: 1,rows: 0,width: 2,height: 2,integer: true,edit rect: rect.as_mut_slice())!=2: return false
+	let result=rc_pixel_grid(cols: v.read_u32_le(0),rows: v.read_u32_le(4),width: v.read_u32_le(8),height: v.read_u32_le(12),integer: v.read_u32_le(16)!=0,edit rect: rect.as_mut_slice())
+	if v.read_u32_le(20)==0: return result==272
+	for j in 0..<4:
+		if rect[j]!=v.read_u32_le(24+4*j): return false
+	return result==0
+
+fn rc_case_range(v: Slice[u8]) -> bool:
+	let count=v.read_u32_le(4)
+	let kind=rc_batch_extent(first: v.read_u32_le(0),count:,elements: v.read_u32_le(8))
+	if (kind!=0)!=(v.read_u32_le(24)!=0) or (kind==2)!=(kind!=0 and count!=0): return false
+	return rc_batch_reach(inside: kind!=0,lowest: v.read_u32_le(12),highest: v.read_u32_le(16),base: v.read_u32_le(20),vertices: 5)==(v.read_u32_le(28)!=0)
+
+fn rc_case_depth(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var matrix: FixedArray[u32,16]=fixed_new()
+	var ends: FixedArray[u32,6]=fixed_new()
+	for i in 0..<16: matrix[i]=v.read_u32_le(12+4*i)
+	for i in 0..<6: ends[i]=v.read_u32_le(76+4*i)
+	if rc_blended_depth(matrix: matrix.as_slice().take(15),ends: ends.as_slice(),phase: 0)!=0xffffffffffffffff: return false
+	if rc_blended_depth(matrix: matrix.as_slice(),ends: ends.as_slice().take(5),phase: 0)!=0xffffffffffffffff: return false
+	if rc_blended_depth(matrix: matrix.as_slice(),ends: ends.as_slice(),phase: v.read_u32_le(0))!=v.read_u64_le(4): return false
+	if rc_merge_depth(count: 3,ordinary: 3,fitted: 0,reads: false)!=0: return false
+	if rc_merge_depth(count: 3,ordinary: 2,fitted: 1,reads: false)!=1: return false
+	if rc_merge_depth(count: 3,ordinary: 2,fitted: 2,reads: true)!=1: return false
+	if rc_merge_depth(count: 3,ordinary: 2,fitted: 0,reads: false)!=2: return false
+	return rc_merge_depth(count: 3,ordinary: 2,fitted: 2,reads: false)==3

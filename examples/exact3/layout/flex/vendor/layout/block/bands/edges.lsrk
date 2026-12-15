@@ -1,8 +1,7 @@
 from "shared.lsrk" import LbBandEdges
 
 // Preserve both signed bit patterns across the scalar owner boundary.
-pub fn lb_band_pack(left, right: i32) -> u64:
+pub fn lb_band_pack(pair: LbBandEdges) -> u64:
 	facets no_gc
 	certify no_alloc, no_trap
-	let pair=LbBandEdges(left:, right:)
 	return (as_u64(as_u32(pair.left))<<32)|as_u64(as_u32(pair.right))

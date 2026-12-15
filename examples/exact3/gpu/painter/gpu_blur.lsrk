@@ -2,19 +2,6 @@ const gp_BLUR_TILE_DIM: u32=128
 const gp_BLUR_MAX_RADIUS: u32=32
 const gp_BLUR_UNIFORM_STRIDE: u32=256
 
-// The normalized result is rounded to f32. Terms below half the smallest
-// subnormal cannot affect either the double precision sum or the result.
-fn gp_exp_neg(x: f64) -> f64:
-	let limit: f64=105.0
-	let ln2: f64=0.6931471805599453
-	if x>=limit: return gp_z
-	let n=f64_to_i32_sat(x/ln2+gp_dhalf)
-	let rem=i32_to_f64(n)*ln2-x
-	var value=gp_d1
-	for k in 0..<16:
-		value=gp_d1+rem*value/u32_to_f64(16-k)
-	return value*f64_from_bits(as_u64(1023-n)<<52)
-
 fn gp_blur_radius(sigma: f32) -> u32:
 	if sigma!=sigma: return 0
 	let x=gp_float(3)*sigma
@@ -37,7 +24,7 @@ pub fn gp_gaussian_weights(sigma: f32,edit dst: Slice[u32]) -> u32:
 	let count=radius+1
 	for k in 1..<count:
 		let kd=u32_to_f64(k)
-		let w=gp_exp_neg(kd*kd*inv)
+		let w=f64_from_bits(base_exp(f64_to_bits(-kd*kd*inv)))
 		raw[k]=w
 		sum=sum+(gp_d1+gp_d1)*w
 	for i in 0..<36:

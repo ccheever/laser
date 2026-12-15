@@ -1,0 +1,168 @@
+fn tc_lower(b: u32) -> u32:
+	facets no_gc, fuel
+	if b>=65 and b<=90: return b+32
+	return b
+
+fn tc_fold(s: Slice[u32], a: u32, t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.at(a+2)!=t.len: return false
+	for i in 0..<t.len:
+		if tc_lower(s.at(a+5+i))!=as_u32(t.at(i)): return false
+	return true
+
+fn tc_debug(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32, lower: bool) -> bool:
+	facets no_gc, fuel
+	let wrote11=tc_char(edit d:, edit w:, b: 34)
+	var i=a+5
+	while i<s.at(a+1):
+		let start=i
+		var b=s.at(i)
+		i+=1
+		if lower: b=tc_lower(b)
+		if b>=128:
+			var n: u32=1
+			var mask: u32=31
+			if b>=224:
+				n=2
+				mask=15
+			if b>=240:
+				n=3
+				mask=7
+			b=b&mask
+			for j in 0..<n:
+				b=b*64+(s.at(i)&63)
+				i+=1
+		if b==34 or b==92 or b==0 or b==9 or b==10 or b==13:
+			let wrote32=tc_char(edit d:, edit w:, b: 92)
+			if b==0: b=48
+			if b==9: b=116
+			if b==10: b=110
+			if b==13: b=114
+			let wrote37=tc_char(edit d:, edit w:, b:)
+			continue
+		if b<32 or b==127 or (b>=128 and tc_escaped(b)):
+			let wrote40=tc_char(edit d:, edit w:, b: 92)
+			let wrote41=tc_put(edit d:, edit w:, t: b"u{")
+			var scale: u32=1
+			while scale<=b/16:
+				scale=scale*16
+			while scale>0:
+				let wrote46=tc_char(edit d:, edit w:, b: tc_hex((b/scale)&15))
+				scale=scale/16
+			let wrote48=tc_put(edit d:, edit w:, t: b"}")
+		else:
+			if b<128:
+				let wrote51=tc_char(edit d:, edit w:, b:)
+			else:
+				var pos=start
+				while pos<i:
+					let wrote55=tc_char(edit d:, edit w:, b: s.at(pos))
+					pos+=1
+	let wrote57=tc_char(edit d:, edit w:, b: 34)
+	return true
+
+fn tc_reason(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], why, a, other: u32) -> bool:
+	facets no_gc, fuel
+	if why==0:
+		let wrote62=tc_put(edit d:, edit w:, t: b"unknown target ")
+		let wrote63=tc_debug(edit d:, edit w:, s:, a:, lower: false)
+	if why==1:
+		let wrote65=tc_put(edit d:, edit w:, t: b"component ")
+		let wrote66=tc_component(edit d:, edit w:, i: other)
+		let wrote67=tc_put(edit d:, edit w:, t: b" does not admit target ")
+		let wrote68=tc_debug(edit d:, edit w:, s:, a:, lower: false)
+	if why==2:
+		let wrote70=tc_put(edit d:, edit w:, t: b"archive target ")
+		let wrote71=tc_text(edit d:, edit w:, s:, a:)
+		let wrote72=tc_put(edit d:, edit w:, t: b" differs from bootstrap target ")
+		let wrote73=tc_text(edit d:, edit w:, s:, a: other)
+	if why==3:
+		let wrote75=tc_put(edit d:, edit w:, t: b"unknown distribution profile ")
+		let wrote76=tc_debug(edit d:, edit w:, s:, a:, lower: true)
+		let wrote77=tc_put(edit d:, edit w:, t: b"; use one of app-store, play, enterprise, app-drop, direct")
+	if why==4:
+		let wrote79=tc_put(edit d:, edit w:, t: b"Install Android SDK Platform ")
+		let wrote80=tc_dec(edit d:, edit w:, v: as_u64(tc_TARGET_SDK))
+		let wrote81=tc_put(edit d:, edit w:, t: b" or later and set ANDROID_HOME to the SDK directory")
+	if why==5:
+		let wrote83=tc_put(edit d:, edit w:, t: b"install Xcode for local iOS builds or configure an LLP 1172.010 E1 remote iOS host")
+	if why==6:
+		let wrote85=tc_text(edit d:, edit w:, s:, a:)
+		let wrote86=tc_put(edit d:, edit w:, t: b" builds iOS via a configured LLP 1172.010 E1 remote prebuilt host")
+	if why==7:
+		let wrote88=tc_put(edit d:, edit w:, t: b"macOS builds require an Apple Silicon macOS host with Xcode")
+	if why==8:
+		let wrote90=tc_put(edit d:, edit w:, t: b"Windows builds require an x86_64-pc-windows-msvc host (conditional on LLP 1197 W1/W2)")
+	if why==9:
+		let wrote92=tc_text(edit d:, edit w:, s:, a:)
+	return true
+
+fn tc_code(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], why, code: u32) -> bool:
+	facets no_gc, fuel
+	if why<=2: return tc_put(edit d:, edit w:, t: b"toolchain.manifest-mismatch")
+	if why==3: return tc_put(edit d:, edit w:, t: b"release.unknown-profile")
+	if why==4: return tc_put(edit d:, edit w:, t: b"setup.missing-android-sdk")
+	if why==5: return tc_put(edit d:, edit w:, t: b"setup.missing-xcode")
+	if why==6: return tc_put(edit d:, edit w:, t: b"setup.remote-ios-required")
+	if why==7: return tc_put(edit d:, edit w:, t: b"setup.macos-requires-xcode")
+	if why==8: return tc_put(edit d:, edit w:, t: b"setup.windows-requires-msvc")
+	if code==0: return tc_put(edit d:, edit w:, t: b"example")
+	return tc_text(edit d:, edit w:, s:, a: code)
+
+fn tc_remedy(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], why, other: u32) -> bool:
+	facets no_gc, fuel
+	if why==1: return tc_put(edit d:, edit w:, t: b"pack each component with its declared developer-host or platform target")
+	if why==2: return tc_put(edit d:, edit w:, t: b"run the bootstrap built for the pack's target or pin a pack built for this host")
+	if why==9 and s.at(other)==5: return tc_text(edit d:, edit w:, s:, a: other)
+	return tc_put(edit d:, edit w:, t: b"repair the input or refetch the pinned archive")
+
+fn tc_refuse(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], why, a, other: u32) -> bool:
+	facets no_gc, fuel
+	let code=tc_get(s:, a: 5, key: b"code")
+	let wrote114=tc_put(edit d:, edit w:, t: b"[")
+	let wrote115=tc_quote(edit d:, edit w:)
+	let wrote116=tc_code(edit d:, edit w:, s:, why:, code:)
+	let wrote117=tc_quote(edit d:, edit w:)
+	let wrote118=tc_put(edit d:, edit w:, t: b",")
+	let wrote119=tc_quote(edit d:, edit w:)
+	let wrote120=tc_reason(edit d:, edit w:, s:, why:, a:, other:)
+	let wrote121=tc_quote(edit d:, edit w:)
+	let wrote122=tc_put(edit d:, edit w:, t: b",")
+	if why==1 or why==2 or (why==9 and s.at(other)==5):
+		let wrote124=tc_quote(edit d:, edit w:)
+		let wrote125=tc_remedy(edit d:, edit w:, s:, why:, other:)
+		let wrote126=tc_quote(edit d:, edit w:)
+	else:
+		let wrote128=tc_put(edit d:, edit w:, t: b"null")
+	let wrote129=tc_put(edit d:, edit w:, t: b",")
+	let wrote130=tc_quote(edit d:, edit w:)
+	let wrote131=tc_code(edit d:, edit w:, s:, why:, code:)
+	let wrote132=tc_put(edit d:, edit w:, t: b": ")
+	let wrote133=tc_reason(edit d:, edit w:, s:, why:, a:, other:)
+	let wrote134=tc_put(edit d:, edit w:, t: b"; ")
+	let wrote135=tc_remedy(edit d:, edit w:, s:, why:, other:)
+	let wrote136=tc_quote(edit d:, edit w:)
+	let wrote137=tc_put(edit d:, edit w:, t: b"]")
+	return true
+
+fn tc_pack(c, t: u32) -> bool:
+	facets no_gc, fuel
+	if c==0 or c==1 or c==4 or c==10: return t<4
+	if c==2: return t==7 or t<4
+	if c==5 or c==6: return t==4
+	if c==7: return t==5
+	if c==8: return t==6
+	return t==7
+
+fn tc_accepts(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], component, target, host: u32, check_host: bool) -> bool:
+	facets no_gc, fuel
+	let h=tc_tag_id(s:, a: host)
+	let t=tc_tag_id(s:, a: target)
+	let c=tc_Component_id(s:, a: component)
+	if c>=12: return false
+	if check_host and h>=4: return tc_refuse(edit d:, edit w:, s:, why: 0, a: host, other: 0)
+	if t>=8: return tc_refuse(edit d:, edit w:, s:, why: 0, a: target, other: 0)
+	if not tc_pack(c:, t:): return tc_refuse(edit d:, edit w:, s:, why: 1, a: target, other: c)
+	if not check_host: return tc_tag(edit d:, edit w:, i: t)
+	if t<4 and t!=h: return tc_refuse(edit d:, edit w:, s:, why: 2, a: target, other: host)
+	return tc_put(edit d:, edit w:, t: b"ok")

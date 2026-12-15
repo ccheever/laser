@@ -1,0 +1,15 @@
+pub fn test_fs_puts_cannot_replace_case_variants_of_a_stream_head_or_lock() -> bool:
+	facets no_gc, fuel
+	if not fs_guard(b".exact/prod/cohort/exact.json"): return false
+	if not fs_guard(b".exact/prod/cohort/Exact.json"): return false
+	if not fs_guard(b".exact/prod/cohort/EXACT.JSON"): return false
+	if not fs_guard(b".exact/prod/cohort/.lock"): return false
+	if not fs_guard(b".exact/prod/cohort/.Lock"): return false
+	if not fs_guard(b".exact/prod/cohort/.LOCK"): return false
+	if not fs_guard(b".EXACT/prod/cohort/exact.json"): return false
+	if not fs_guard(b".EXACT/prod/cohort/Exact.json"): return false
+	if not fs_guard(b".EXACT/prod/cohort/EXACT.JSON"): return false
+	if not fs_guard(b".EXACT/prod/cohort/.lock"): return false
+	if not fs_guard(b".EXACT/prod/cohort/.Lock"): return false
+	if not fs_guard(b".EXACT/prod/cohort/.LOCK"): return false
+	return not fs_guard(b".exact/blobs/abc")

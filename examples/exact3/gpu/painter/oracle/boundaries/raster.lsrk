@@ -24,7 +24,7 @@ pub fn test_gp_raster_storage() -> bool:
 	var strip: Arena[gp_Edge]=arena_new(0)
 	var edges: Arena[gp_Edge]=arena_new(0)
 	var small: Arena[gp_Edge]=arena_new(1)
-	var cuts: Arena[f32]=arena_new(8)
+	var cuts: Arena[f32]=arena_new(24)
 	var stats=gp_empty_stats()
 	if not pts.push(gp_P(x: gp_one,y: gp_one)): return false
 	if not cs.push(gp_Contour(start: 0,end: 2,closed: true)): return false
@@ -41,3 +41,11 @@ pub fn test_gp_raster_storage() -> bool:
 	strip.clear()
 	if not strip.push(gp_Edge(a: gp_P(x: gp_one,y: gp_zero),b:,dir: 1)): return false
 	return gp_row(strip:,dy: 0,y: 0,left: 0,width: 1,rule: 0,edit spans: limited,edit data:,edit stats:)
+
+pub fn test_gp_row_lookup() -> bool:
+	facets no_gc, fuel
+	if gp_row_at(start: 4,x: 5,bytes: b"ab")!=98 or gp_row_at(start: 4,x: 4,bytes: b"")!=255: return false
+	if gp_lookup_step(lo: 0,hi: 2,x: 6,y: 2,sx: 4,sy: 2,width: 2)!=8589934594: return false
+	if gp_lookup_step(lo: 0,hi: 2,x: 5,y: 2,sx: 4,sy: 2,width: 2)!=1: return false
+	if gp_lookup_byte(x: 3,y: 2,sx: 4,sy: 2,bytes: b"")!=0: return false
+	return gp_lookup_byte(x: 5,y: 2,sx: 4,sy: 2,bytes: b"ab")==98

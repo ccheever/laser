@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+publish.lsrk	5	1	or	and	refused
+publish.lsrk	11	1	and	or	refused
+publish.lsrk	33	1	>=	>	refused
+publish.lsrk	40	1	action==1	false	refused
+publish.lsrk	41	1	same	false	refused
+publish.lsrk	54	1	==	!=	refused
+publish.lsrk	54	1	d.action==2	true	refused
+publish.lsrk	55	1	<	<=	SURVIVED
+publish.lsrk	55	1	and	or	SURVIVED
+publish.lsrk	65	1	==	!=	refused
+publish.lsrk	69	1	==	!=	refused
+publish.lsrk	71	1	==	!=	refused
+publish.lsrk	76	1	action==4 or action==6	false	refused
+publish.lsrk	76	1	==	!=	refused
+publish.lsrk	76	1	==	!=	refused
+publish.lsrk	76	1	action==4 or action==6	true	refused
+publish.lsrk	95	1	pool[at+1]==0	false	refused
+publish.lsrk	96	1	first==slots and pool[at+2]<4294967295	false	refused
+publish.lsrk	96	1	and	or	refused
+publish.lsrk	96	1	first==slots and pool[at+2]<4294967295	true	refused
+publish.lsrk	99	1	or	and	refused
+publish.lsrk	113	1	(token>>32)==0 or pool[at+1]==0 or pool[at+2]!=(token>>32)	true	refused
+publish.lsrk	115	1	pool[at+1]==0	false	refused
+publish.lsrk	121	1	looks.cursor<looks.releases	false	refused
+publish.lsrk	123	1	not	(removed)	refused
+publish.lsrk	127	1	not	(removed)	refused
+publish.lsrk	136	1	rows[at+4]==0	false	SURVIVED
+publish.lsrk	141	1	gc_looks_cmp(a: prev, b: key, keys:)==0	false	refused
+publish.lsrk	146	1	false	true	refused
+publish.lsrk	147	1	or	and	refused
+publish.lsrk	148	1	>	>=	refused
+publish.lsrk	148	1	looks.live>order.len or looks.free_count>free_slots.len	true	refused
+publish.lsrk	151	1	or	and	refused
+publish.lsrk	158	1	p.fixed and gc_frames_claimed(looks:, rows:, keys:, active:, count: p.active, key:, scope:)	false	refused
+publish.lsrk	170	1	kind==0	false	refused
+publish.lsrk	172	1	==	!=	refused
+publish.lsrk	174	1	<	<=	refused
+publish.lsrk	176	1	rows[at+4]==0	false	SURVIVED
+publish.lsrk	182	1	==	!=	refused
+publish.lsrk	185	1	false	true	refused

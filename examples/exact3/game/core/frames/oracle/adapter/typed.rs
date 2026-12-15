@@ -34,6 +34,26 @@ impl Game for Scene {
                 println!("{tag} {value} {:?} {}",empty(),CALLS.load(SeqCst));
             });
         }
+        p.global(|_| {
+            let again=std::cell::Cell::<Option<&dyn Fn()>>::new(None);
+            // A temporary cycle borrows the fold through the one-shot
+            // callback. Neither implementation has drop glue for this T.
+            fn plain<T>(v:T)->std::mem::ManuallyDrop<T> {
+                assert!(!std::mem::needs_drop::<T>());
+                std::mem::ManuallyDrop::new(v)
+            }
+            let visit=plain(w.shared_fold((&again,0u32),|(next,total),e:&Element|{
+                if let Some(callback)=next.take() { callback(); }
+                (next,total+e.0)
+            }));
+            let nested=||println!("nested {}",visit().1);
+            again.set(Some(&nested));
+            let result=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||visit().1));
+            let err=result.unwrap_err();
+            let text=err.downcast_ref::<&str>().copied()
+                .or_else(||err.downcast_ref::<String>().map(String::as_str)).unwrap();
+            println!("outer {text} cached {}",visit().1);
+        });
     }
 }
 fn main() {

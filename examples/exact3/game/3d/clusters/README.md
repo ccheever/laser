@@ -1,0 +1,57 @@
+# Local lights and clustered shading
+
+The lead owns this group. Its assignment is frozen in the root GROUPS.tsv.
+The table defines the K interface. The local coverage ledger distinguishes
+implemented operations from planned ones. Import the records from the
+root types.lsrk without changing their layouts.
+
+| Rust item | K entry and ownership |
+|---|---|
+| Lamp, Lamp::new | G3Lamp and g3_lamp_new return five light words by value |
+| Spot, Spot::new | G3Spot and g3_spot_new store an index into the caller's G3Lamp bank and two cone angles |
+| Lamp::illuminance, Spot::illuminance | g3_lamp_illuminance and g3_spot_illuminance borrow the resolved lamp, offset, normal and optional axis, and write three lux words |
+| Lamp::sample | g3_cluster_sample owns range, distance floor, window, incidence and spot interpolation |
+| lamps::list | g3_lamp_list supplies the look registry in Lamp and Spot order |
+| Lamps, Hooks, HOOKS, Solids::lamps, Solids::socket_lamps | g3_lamp_hooks selects ordinary or socket callbacks. Per-producer state owns sorted keys, live rows, retained poses, tiles and per-view grids. Registration exposes only requests to the renderer |
+| Lamps::sync, frame, frame_with | g3_lamp_sync validates a complete batch before changing rows. g3_lamp_frame resolves posed and socket inputs and emits the list for one view |
+| ClusterFault, Solids::cluster_seed | G3ClusterFault selects a development fault. The release path uses no fault |
+| ClusterWork, Solids::cluster_work and clear_cluster_work | G3ClusterWork holds the seven cumulative counts. The owner reads or resets them |
+| Light, Projection, Grid, nearest | g3_cluster_light packs 16 words. g3_cluster_bounds, g3_cluster_score and g3_cluster_nearest handle projection, clipping and stable ranking. g3_grid_update maintains the masks and emits ordered buffer writes |
+
+The grid owner retains each view until the producer forgets it. It owns
+3,456 cells of four 64-bit membership words, each stored as two u32 lanes. The renderer accepts the
+header, depth boundaries, changed light slots and consecutive 16-byte
+cell runs. The sender keeps its output loans alive only through the
+corresponding write. No camera, socket or GPU pointer enters a saved row.
+
+## Grid protocol
+
+A new view borrows a zeroed bank of 33,314 words. The first word holds
+the initialisation flag and count. The next 33 store the camera and
+header. Slots 34 and 4,130 start the packed light rows and integer
+bounds. Slot 5,666 begins the membership masks. K owns the layout,
+the before and after comparisons, membership changes, stable ordering
+and the submitted spans. The next update reuses this bank. Forgetting
+the view releases the loan.
+
+Call g3_grid_words with 0, 1 and 2 for the state, commands and data
+capacities. A successful g3_grid_update fills the command count and
+overflow count, then triples of binding, byte offset and word count.
+The words for each triple immediately follow the previous payload.
+An undersized command loan produces no output. Other malformed requests
+set the count to 0xffffffff without changing the retained view.
+
+g3_cluster_nearest needs three u32s per input light. Its result is the
+visible prefix length, with original indices sorted by squared distance.
+Equal keys keep input order. The frame owner applies the 256-row limit.
+
+## Admission
+
+The batch interface borrows eight u32 words per change. The tag is
+zero for removal, one for a point or two for a spot. Five lamp words
+and two half angles follow. K validates all cones first, then every
+lamp value, before writing any output. Each result row holds the
+five words, the outer and inner cosines and the packed draw tint.
+The status is zero for success, one for a malformed request, two for
+an invalid cone and three for an invalid lamp. The caller waits for
+success before publishing even the first draw or removal.

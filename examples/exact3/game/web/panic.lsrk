@@ -9,7 +9,7 @@ pub fn gw_claim(taken, seeded: bool) -> bool:
 @export_abi
 pub fn gw_receipt(edit dst: Slice[u8], state, mode: u32, chunk: Slice[u8]) -> u32:
 	facets fuel
-	if dst.len<1024: return GW_BAD
+	if dst.len<1024 or mode>2: return GW_BAD
 	if mode==2: return gd_copy(edit dst:, at: 0, src: b"E0002")
 	if state>=65536: return state
 	if state>1024: return GW_BAD

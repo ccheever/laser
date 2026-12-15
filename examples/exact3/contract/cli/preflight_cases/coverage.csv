@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/tests/it/miswiring.rs,833,test,untouched,0,,preflight_cases
+contract/cli/tests/it/refusal_remedies.rs,422,test,untouched,0,,preflight_cases
+contract/cli/tests/preflight.rs,1472,test,untouched,0,,preflight_cases
+contract/cli/tests/preflight/regressions.rs,1070,test,untouched,0,,preflight_cases

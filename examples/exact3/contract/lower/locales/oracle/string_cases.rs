@@ -20,7 +20,7 @@ pub fn job<'a>(ty: &'a Ty, types: &'a contract_types::Types) -> Lowerer<'a> {
         sites: None,
     }
 }
-fn shape(base: &str, names: &[&str]) -> contract_types::Types {
+pub fn shape(base: &str, names: &[&str]) -> contract_types::Types {
     let mut types = contract_types::Types::default();
     if !names.is_empty() {
         let tables = names

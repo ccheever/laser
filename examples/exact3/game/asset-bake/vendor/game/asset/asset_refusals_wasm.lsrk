@@ -1,0 +1,90 @@
+// Embedded fixture tables for the three entry points of asset_refusals_wasm.
+// Only the inputs are included in the exported functions.
+fn ga_verdicts(rows: Slice[u8]) -> u64:
+	var hash=gd_fnv1a(b"")
+	var p: u32=4
+	var info: FixedArray[u32,12]=fixed_new()
+	var text: FixedArray[u8,5]=fixed_new()
+	let count=rows.read_u32_le(0)
+	for i in 0..<count:
+		let tag=rows[p]
+		let n=as_u32(rows[p+1])
+		let size=rows.read_u32_le(p+2)
+		let rest=rows.tail(p+6)
+		hash=gd_fnv(h: hash, data: rest.take(n))
+		let data=rest.tail(n)
+		let wire=data.take(size)
+		var code: u32=0
+		if tag==0: code=ga_picture(b: wire, seed: 0, edit info: info.as_mut_slice())
+		else if tag==1: code=ga_sound(b: wire, seed: 0, edit info: info.as_mut_slice())
+		else: code=ga_catalogue(b: wire, seed: 0, tail: false, edit info: info.as_mut_slice())
+		let chars=ga_code(code:, edit dst: text.as_mut_slice())
+		hash=gd_fnv(h: hash, data: text.as_slice().take(chars))
+		p+=6+n+size
+	return hash
+
+fn ga_hash_error(h: GDSip, code: u32) -> GDSip:
+	var text: FixedArray[u8,5]=fixed_new()
+	let n=ga_code(code:, edit dst: text.as_mut_slice())
+	return gd_hash_bytes(v: h, data: text.as_slice().take(n), rounds: 1)
+
+fn ga_vertices(h: GDSip, b: Slice[u8], spans: Slice[u32]) -> GDSip:
+	let start=b.tail(spans[0])
+	return gd_hash_bytes(v: h, data: start.take(spans[1]-spans[0]), rounds: 1)
+
+fn ga_model_verdicts(rows: Slice[u8]) -> u64:
+	let geo=rows.take(384)
+	let rest=rows.tail(384)
+	let motion=rest.take(548)
+	let changes=rest.tail(548)
+	var spans: FixedArray[u32,15]=fixed_new()
+	var buf: FixedArray[u8,548]=fixed_new()
+	if ga_model(b: geo, edit spans: spans.as_mut_slice())!=0: return 0
+	var h=ga_vertices(h: gd_hasher(), b: geo, spans: spans.as_slice())
+	for i in 0..<geo.len:
+		let code=ga_model(b: geo.take(i), edit spans: spans.as_mut_slice())
+		h=ga_hash_error(h:, code:)
+	let n=changes.len/8
+	for i in 0..<n:
+		let _=ga_copy(edit dst: buf.as_mut_slice(), p: 0, src: geo)
+		let _=ga_put(edit b: buf.as_mut_slice(), p: changes.read_u32_le(i*8), v: changes.read_u32_le(i*8+4))
+		let code=ga_model(b: buf.as_slice().take(384), edit spans: spans.as_mut_slice())
+		h=ga_hash_error(h:, code:)
+	if ga_animation(b: motion, edit spans: spans.as_mut_slice())!=0: return 0
+	h=ga_vertices(h:, b: motion, spans: spans.as_slice())
+	let _=ga_copy(edit dst: buf.as_mut_slice(), p: 0, src: motion)
+	let _=ga_put(edit b: buf.as_mut_slice(), p: 40+geo.len+56, v: 1)
+	let code=ga_animation(b: buf.as_slice(), edit spans: spans.as_mut_slice())
+	h=ga_hash_error(h:, code:)
+	return gd_finish(v: h, rounds: 1, final_rounds: 3)
+
+// Four immutable cases. Check every count at its wire offset before admission.
+fn ga_motion_counts(rows: Slice[u8]) -> u32:
+	let size=ga_motion_width(rows.len)
+	if size==0: return 0
+	let at=ga_motion_offset(rows.take(size))
+	if at==0: return 0
+	return ga_motion_changes(rows:, size:, at:)
+
+fn ga_motion_offset(rows: Slice[u8]) -> u32:
+	var spans: FixedArray[u32,15]=fixed_new()
+	if ga_animation(b: rows, edit spans: spans.as_mut_slice())!=0: return 0
+	let offset=40+as_u64(rows.read_u32_le(8))+64*56*2+24+8+4
+	if offset+4>as_u64(rows.len): return 0
+	return as_u32(offset)
+
+fn ga_motion_width(bytes: u32) -> u32:
+	if bytes/4<40 or bytes%4!=0: return 0
+	return bytes/4
+
+fn ga_motion_changes(rows: Slice[u8], size, at: u32) -> u32:
+	var spans: FixedArray[u32,15]=fixed_new()
+	var total: u32=0
+	for i in 0..<3:
+		var value=GA_NONE
+		if i==0: value=0x10000000
+		if i==1: value=0x20000002
+		let data=rows.tail((i+1)*size)
+		if data.read_u32_le(at)!=value: return 0
+		if ga_animation(b: data.take(size), edit spans: spans.as_mut_slice())==827: total+=1
+	return total

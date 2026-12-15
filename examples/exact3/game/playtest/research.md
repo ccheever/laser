@@ -388,7 +388,7 @@ Sim::identity_of on the first bytes of a real save with different
 truncations, versions and expected identities. The remaining typed
 world operations listed in the README are still external.
 
-## Timing after the final core refresh
+## Timing before the request and completion pass
 
 The paired base64 workload at 2f0700f0 again produced checksum 350000
 in both arms. Median time was 125.64 ms for Rust and 135.51 ms for K.
@@ -396,37 +396,202 @@ Across the ten matched pairs the median K minus Rust difference was
 −6.40 ms. The two statistics differ because marginal medians discard
 the pairing. Rust ranged from 103.73 to 180.26 ms and K from 65.60
 to 184.91 ms. Process high-water marks were 2448 KiB for Rust and
-2440 KiB for K. The noisy results remain inconclusive. The samples
-are in [bench.csv](oracle/bench.csv) and [memory.csv](oracle/memory.csv).
+2440 KiB for K. The noisy results remain inconclusive. That earlier run is in commit 35799a063.
+
+## Requests and completions
+
+The controller for a timed gesture starts with authorization. A click
+checks its tick budget before taking a snapshot. A longpress checks
+the budget while planning, after resolving its target. The two paths
+therefore return different first errors in some cases. K selects the
+path, names the next read or admission and consumes its result. A
+failed request terminates without a lease update. The host supplies
+the typed game and look objects.
+
+JSON batch execution now uses an eight-word frame per active batch.
+The first pass checks every child is an object. Each subsequent turn
+asks for one child or an inline observation, or closes the frame.
+The failure ordinal belongs to the enclosing batch. A continued
+failure reports only that child's changes. The adapter holds the
+frame loans and typed service results. It no longer calls its own
+dispatcher recursively. Operand order, diagnostics, mutation flags
+and the encoded results come from K.
+
+The host passes the JSONL reader's borrowed window to K and consumes
+the requested prefix. K requests a dispatch or a UTF-8 refusal, then
+a write and a flush. A failed operation terminates without further
+I/O. The K probes model errors at each completion point. Generated
+comparisons use an in-memory reader and a successful writer. They
+do not establish parity for arbitrary faulty I/O implementations.
+
+The compiler audit found literal eq_at needles, no unresolved calls,
+no duplicate declarations in the selected closure, no Slice[i64] and
+no untyped f32 arithmetic that depended on the old behavior. The test
+that retains a full line uses a 65,537 byte local. The Wasm test build
+uses a one MiB stack. No changes were needed for the fixed arena
+capacity or the compiler's new record support.
+
+## Generated comparisons and adapter checks
+
+The xorshift generator in [generated.rs](oracle/generated.rs) uses
+seed 3235790509. It composes nested requests, repeated keys, escaped
+strings, invalid literals, controls, numbers, invalid UTF-8, raw byte
+tags and chunked line endings. The maximum-length strings sit on both
+sides of the public line cap. Only requests within the public cap go
+to the private parser. It compares all scalar values, array order and
+the final value of each object key. The object comparison walks both
+key sets. NaN results compare by class. Non-NaN numeric results are
+compared bit for bit.
+
+Both builds start with the game's own TestGame and a NoopAdapter.
+The sessions are recreated every 2,048 iterations. An eight-tick
+budget exercises refusals while bounding the work per accepted step.
+The original session tests separately cover real adapter callbacks.
+The save-header check compares the identity-change decision used by
+playtest. It counts rejected headers on the Rust side. Most generated
+recordings are truncated or malformed. The save and replay comparisons
+share Rust game, core and replay services, so they cannot establish
+independent K implementations of these services.
+
+For the skipped-call test, a switch in the scratch ABI binding returns
+a distinctive error before the foreign call. The normal invocation
+records reached names by test. For each distinct entry the check
+requires a calling test to fail with that specific error. A separate
+wire case runs against both implementations and covers remaining
+entries. The adapter source inventory is checked against the union
+of the failure probes. These failures establish reachability. The
+paired results and K mutations check behavior.
+
+Cargo's artifact messages determine all library and search paths.
+A scratch build contains the only modified Rust crate. Compile-time
+mask operations stay available in the Rust interface. Runtime channel
+selection and callback invalidation use K. Rust supplies generic Data
+for G::Args, RecordedInput, RecordedPin and RecordedDrive. The private
+tests also observe Rc assignment and event allocation identity. K uses
+indices for checkpoint slots, and Rust manages the retained Rust objects.
+The four partial sources retain these ownership boundaries.
+
+## Independent audit preparation
+
+At coordinator aa1a78cb3 the game dependencies and the needed base
+snapshot 006 files were copied unchanged. The shared hex readers now
+accept a leading plus where the pinned Rust radix reader does. The
+playtest wrapper still checks UTF-8 on each byte pair and reports the
+first error. A guard for the earlier dynamic equality finding passes
+two same-length markers to the vendored gd_fields function.
+
+The wider mutation run found a real disagreement in the owner bounds.
+K retained the previous value for equal coordinates. The stock Rust
+min and max operations on the test host returned the later operand.
+A pair of bounds with opposite signs of zero exposed the difference.
+Both orders are now fixed vectors. The union chooses the later equal
+operand, while a clipped input of negative zero keeps its sign.
+The test failed before this change on native, sanitizer and Pilot.
+Apple silicon remains untested.
+
+The first default run refused 590 of 673 faults. The follow-up
+included new faults because edits changed the candidate sets. It
+also revealed that a prefix comparison test could pass after reading
+the adjacent row tag. A zero byte after the prefix now distinguishes
+the order. The detent case checks the offending intermediate position,
+which can differ from the final position. The base64 tests cover the
+third invalid character and the exact size of the UTF-8 error reply.
+
+[Final samples](oracle/review.tsv) combine per-file runs, including
+reruns of actionability, gestures, observe and stdio after those
+additional cases. The final source and seed reproduce the file, line,
+operator, replacement and source text of every sampled change. Of 673
+changes, 669 were refused. Four equivalents survived. base_digits
+cannot return zero, and each modified channel mask would set bit zero
+when that bit is already set. The [explanations](mutation-survivors.tsv)
+also retain a rounded single-tick equivalent from the first draw.
+A refusal can be a compile error. Only the separate selected mutations
+require a named replay failure.
+
+The capacity probe compares the original and mixed sessions for a
+flick with u64::MAX steps. Invalid starting coordinates fail before
+reservation. Otherwise K returns a size refusal and the binding
+restores the original capacity panic. The u32 loan bound remains a
+limit for custom budgets large enough to require more than 715,827,882
+events in one plan. Such an allocation could fit a Rust Vec on a large
+machine. The K refusal for that case is an explicit limitation.
+
+The base64 adapter now passes bounded windows to K. K compacts ASCII
+whitespace into unpublished storage. The host gives the decoder the
+short window first, so an incomplete quad anywhere wins over invalid
+characters. Remaining windows contain whole quads. This works because
+the Rust decoder permits padded intermediate groups. The mixed and
+stock comparisons also exercise exact, short and long windows.
+
+## Measurements on the revised library
+
+The ten alternating pairs in [bench.csv](oracle/bench.csv) use the
+same 4,096-byte ramp and 5,000 encodes per sample. Median elapsed time
+was 45.99 ms for Rust and 41.47 ms for K. The median paired difference
+favored K by 5.18 ms. Individual differences ranged from 24.35 ms faster
+to 6.21 ms slower for K. Both checksums were 350000. Peak process RSS
+from wait4 in [memory.csv](oracle/memory.csv) was 24,988 KiB for both.
+The child high-water mark can include the launcher before exec. These
+identical readings cannot resolve a difference in codec allocations.
+The earlier VmHWM experiment is recorded above. The workload covers
+only base64 encoding on a shared machine. As a cross-check I ran each
+arm directly three times with GNU time on Linux. Each invocation of
+`command time -f %M "$work/stock" "$arm"` reported 1,536 KiB and
+checksum 350000. Launch context clearly affects this measurement.
+
+The generated run compared 10,009,938 inputs across ten entries. The
+private parser received 1,000,938 in-range inputs, including 484,969
+refusals. The other nine paths each received 1,001,000 inputs. For
+handle_json_line and run_stdio_jsonl the refusal metric counts a
+response containing an error, including a continued child error.
+For replay and comparison, 978 inputs in each run passed the capsule
+decoder and returned a report. This distribution gives substantially
+stronger evidence for malformed recordings than for successful replay.
+The separate golden vectors and Drift cases exercise valid recordings.
+
+The first independent run stopped before seeding types.lsrk. The
+unchanged test failed with LSR0002 because a local in the new optional
+integer check was named out. Renaming it to answer allowed the unchanged
+case and the seeded checks to run. The same test distinguishes a supplied
+number, a negative refusal and the default for an absent field.
 
 ## Current evidence
 
-The [file ledger](coverage.csv) covers all 14 inputs. Four sources
-are complete, six are partial and all three test files are replayed
-at rung 3. Rust's re-export module has no port credit. There are no
-rows whose highest rung is 1, 2 or 4. The assembled library verifies
-without Rust on native64 and wasm32. Each has 1,168 Lean-approved
-sites and 827 residual sites. The latter retain runtime checks.
+The [ledger](coverage.csv) accounts for all 14 Rust files and 5,869
+newlines. Rung 3 includes six complete sources, four partial sources
+and three replayed test files. The re-export module remains untouched.
+No file's highest rung is 1, 2 or 4.
 
-The [check results](evidence.json) cover 1,009 differential vectors
-in 40 families. The 69 replay and private tests passed on optimized
-native, ASan/UBSan, Pilot and Wasm, as did the separate flick error
-guard. The latest independent sample again refused 68 of 68. New
-conditions in interop.lsrk changed the four sampled locations there.
+The clean archive used implementation commit 318d42e81. The K-only,
+main and benchmark runs put their output in scratch. The K-only run
+had both Rust source variables unset. The main check used the Exact3
+reference through EXACT3_BASE and fresh Cargo and Laser caches. The
+benchmark reused the lane's Cargo cache. File names, contents and
+modes of all 30,249 archived files matched before and after each run.
+The [standalone evidence](oracle/standalone.json) records the same
+library hash as the integrated check.
 
-All 19 playtest tests called K across 70 distinct ABI entries.
-The additional entry was the held-save identity check. The same
-four of 16 passing Drift tests exercised playtest. The 19 trace
-files matched the preceding build and the Rust reference byte for
-byte. The allocations, ownership limits and further work in the
-[interface](README.md) still apply. The experiment leaves shipping
-Rust in place.
+The [check results](evidence.json) record 1,236 Lean-approved sites
+and 880 residual sites per target. The oracle regenerated 1,371 vectors
+in 42 families byte for byte. All 116 tests and the two separate guards
+passed on optimized native, ASan/UBSan, Pilot and Wasm. Platform and
+shared libm rounding agreed on all 23 inputs. Each of the 184 selected
+changes caused a named test failure. The separate seed-1 smoke sample
+refused all 68 changes. The generated differential passed 30 additional
+base64 window checks and both capacity panic comparisons.
 
-Each of the 170 hand-selected changes triggered a named test
-failure. The evidence records 4 verification and build commands,
-180 differential and mutation commands and 8 integration commands.
-The compiler hash and commit matched at entry and exit. All 187
-vendored K files matched the corresponding base 005 or game sources
-from coordinator 9a723f226. The only whitespace warning compared
-with that branch is the existing final blank line in its
-core/tree/index_types.lsrk, preserved in the vendor copy.
+The unchanged playtest suite passed 19 cases and reached 76 K entries.
+The Drift suite passed 16 cases, four of which reached K. The original
+playtest traces matched at 15 instrumented boundaries across 1,048 calls
+and 3,046,644 bytes. Another 17 calls and 5,497 bytes matched in the
+supplemental case. The latter reached pt_input_detail and pt_unhex,
+which the original cases missed. All 78 skipped bindings caused the
+expected test failure. Negative command statuses in the evidence record
+these probes and the selected K mutants. All 136 local functions
+are statically reachable from both the runtime binding inventory and
+the replay suite. This does not imply full branch coverage.
+
+The compiler and library hashes were checked against the run. All 215
+vendored K files matched the corresponding game sources or base snapshot
+006. The run was on Linux x86-64. The macOS path has not been exercised
+in this lane.

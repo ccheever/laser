@@ -97,6 +97,10 @@ pub struct HostedWorld {
 fn err(msg: &str) -> Refusal {
     Refusal(msg.into())
 }
+fn room(used: usize, extra: usize) -> Result<u32, Refusal> {
+    u32::try_from(hw_room(used as u64, extra as u64).unwrap())
+        .map_err(|_| err("hosted storage exceeds the 32-bit slice limit"))
+}
 fn sr(e: exact_game_session::Refusal) -> Refusal {
     Refusal(e.to_string())
 }
@@ -116,6 +120,7 @@ fn format_id(f: Format) -> u32 {
     }
 }
 fn command(w: &Slots, post: Option<Post>, text: &str) -> Result<(Origin, Inbound), Refusal> {
+    room(0, text.len())?;
     let parts = hw_command(w, text.as_bytes()).unwrap();
     if parts == u64::MAX {
         return Err(err(
@@ -125,7 +130,10 @@ fn command(w: &Slots, post: Option<Post>, text: &str) -> Result<(Origin, Inbound
     let caller = origin(parts >> 32);
     Ok((
         caller,
-        post.unwrap()(caller, &text[parts as u32 as usize..])?,
+        post.unwrap()(
+            caller,
+            &text[usize::try_from(parts & 0xffff_ffff).unwrap()..],
+        )?,
     ))
 }
 impl HostedWorld {
@@ -188,6 +196,7 @@ impl HostedWorld {
     }
     pub fn with_bundle_sha256_hex(self, hex: &str) -> Result<Self, Refusal> {
         let mut pin = [0; 32];
+        room(0, hex.len())?;
         match hw_unhex(hex.as_bytes(), &mut pin).unwrap() {
             0 => Ok(self.with_bundle_sha256(pin)),
             1 => Err(err(
@@ -334,7 +343,12 @@ impl HostedWorld {
         if !hw_health(&self.w).unwrap() {
             return Err(err("world is detached; mount a new world"));
         }
-        self.session.healthy().map_err(sr)
+        self.session.healthy().map_err(sr)?;
+        #[cfg(feature = "dev-observer")]
+        if self.dev.too_many {
+            return Err(err("hosted storage exceeds the 32-bit slice limit"));
+        }
+        Ok(())
     }
     fn release(&mut self) -> Result<(), Refusal> {
         self.session.resume_live().map_err(sr)?;
@@ -441,6 +455,7 @@ impl World<DeviceEvent> for HostedWorld {
             match step {
                 0 => return Ok(()),
                 1 => {
+                    room(0, self.bundle.as_ref().unwrap().len())?;
                     if !hw_pin(self.bundle.as_ref().unwrap(), &self.pin).unwrap() {
                         return Err(err(
                             "shader bundle SHA-256 mismatch; rebake or load the matching bundle",
@@ -521,7 +536,9 @@ impl World<DeviceEvent> for HostedWorld {
                     refused: vec![],
                 })
             }
-            _ => Err(err("surface record exceeds MAX_RECORD_BYTES")),
+            2 => Err(err("surface record exceeds MAX_RECORD_BYTES")),
+            3 => panic!("attempt to add with overflow"),
+            _ => unreachable!(),
         }
     }
     fn state(&mut self, e: Event, at: WallTime) -> Result<(), Refusal> {

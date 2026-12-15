@@ -29,3 +29,14 @@ record PtWriter:
 	p: u32
 	n: u32
 	ok: bool
+
+// Optional provider slots are independent. The snapshot, drain and
+// capture callbacks are host services, addressed by the channel bit.
+// Always preserve the delta baseline and event requests.
+@export_abi
+pub fn pt_probes(mask: u32, looks,audio,capture: bool) -> u32:
+	var available: u32=15
+	if looks: available=pt_union(a: available,b: 16)
+	if audio: available=pt_union(a: available,b: 32)
+	if capture: available=pt_union(a: available,b: 64)
+	return pt_channels(mask&available)

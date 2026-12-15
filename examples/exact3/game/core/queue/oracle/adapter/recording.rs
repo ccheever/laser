@@ -11,7 +11,7 @@ impl InputRecording {
     pub(super) fn new(trace: Rc<RefCell<Trace>>) -> Self {
         Self {
             trace,
-            guard: Default::default(),
+            guard: k::gc_queue_new_guard().unwrap(),
             parked: Rc::default(),
         }
     }

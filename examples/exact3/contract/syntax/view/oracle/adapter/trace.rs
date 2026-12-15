@@ -6,11 +6,11 @@ impl Trace {
         self.0.extend(n.to_le_bytes());
     }
     fn bytes(&mut self, b: &[u8]) {
-        self.number(b.len() as u32);
+        self.number(view_index(b.len()));
         self.0.extend(b);
     }
     fn words(&mut self, w: &[u32]) {
-        self.number(w.len() as u32);
+        self.number(view_index(w.len()));
         for n in w {
             self.number(*n)
         }

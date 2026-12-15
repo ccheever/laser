@@ -3,6 +3,12 @@ pub(crate) mod theme {
     use contract_syntax::Span;
     use exact_forma as forma;
     include!("entry.rs");
+    use contract_syntax::Expr;
+    include!("leaves.rs");
+    // Fixture responses from the theme producer, keyed by authored name.
+    pub fn measure_values(cx: &crate::cx::LowerCx, name: &str) -> Option<(forma::Kind,Vec<String>)> {
+        cx.get(name.trim()).cloned()
+    }
 }
 mod type_rows {
     use super::*;

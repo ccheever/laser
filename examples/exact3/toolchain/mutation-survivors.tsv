@@ -1,0 +1,4 @@
+file	line	was	became	reason
+payload/pe.lsrk	6	<	<=	A 64-byte MZ cannot fit offset >=64 and 24 PE bytes. Reading the offset and testing the next guard returns the same tag 31.
+payload/pe.lsrk	30	>	>=	The surrounding condition requires nonzero size. At start == length the remaining zero bytes always fail size > length - start with the same tag 37.
+payload/policy.lsrk	21	false	true	tc_component emits only fixed ASCII names of letters. No name contains a quote, backslash or control byte which would activate tc_char escaping.

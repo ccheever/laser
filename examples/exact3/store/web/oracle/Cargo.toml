@@ -17,3 +17,6 @@ path = "bench.rs"
 monitor = ["exact-store-web/observe"]
 [lib]
 path = "private_table.rs"
+[[bin]]
+name = "web-space"
+path = "space.rs"

@@ -3,7 +3,7 @@ from pathlib import Path
 
 def dependencies(libs):
     flags=[]
-    for name,p in libs.items():
+    for name,p in sorted(libs.items()):
         flags+=["-L","dependency="+str(p.parent)]
         if name.startswith("exact_"):
             flags+=["--extern",name+"="+str(p)]

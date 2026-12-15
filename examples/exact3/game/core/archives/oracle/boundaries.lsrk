@@ -1,0 +1,376 @@
+// Additional refusal and precedence checks for the native mutation sweep.
+pub fn test_gc_archives_routes() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	let root=GcAutosaveError(status: 4, detail: 0)
+	let prefix=GcAutosaveError(status: 5, detail: 0)
+	let stale=GcAutosaveError(status: 6, detail: 0)
+	let unknown=GcAutosaveError(status: 0, detail: 0)
+	if gc_autosave_error_message(err: unknown, detail: b"bad", edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	let a=gc_autosave_error_message(err: root, detail: b"ignored", edit dst: dst.as_mut_slice())
+	if a!=38 or dst[0]!=110: return false
+	let b=gc_autosave_error_message(err: prefix, detail: b"ignored", edit dst: dst.as_mut_slice())
+	if b!=56 or dst[9]!=112: return false
+	let c=gc_autosave_error_message(err: stale, detail: b"ignored", edit dst: dst.as_mut_slice())
+	if c!=57 or dst[9]!=100: return false
+	let start=gc_archives_start()
+	let h=GC_AR_TEST_ROOT
+	let cut=gc_archives_loaded(state: start, root: h.take(31), verified: false)
+	if cut.seen!=0 or cut.valid!=0: return false
+	let ok=gc_archives_loaded(state: start, root: h.take(32), verified: true)
+	if ok.seen!=1 or ok.valid!=1: return false
+	var high=ok
+	high.seen=99
+	let end=gc_archives_loaded(state: high, root: h, verified: false)
+	let ignored=gc_archives_loaded(state: end, root: h, verified: true)
+	return end.seen==99 and end.valid==1 and ignored.valid==1 and ignored.slot==0
+
+pub fn test_gc_archives_key_edges() -> bool:
+	var dst: FixedArray[u8, 24]=fixed_new()
+	if gc_archives_name(prefix: b"x.", slot: 1, attempt: 9, edit dst: dst.as_mut_slice())!=0: return false
+	if gc_archives_name(prefix: b"123456", slot: 2, attempt: 9, edit dst: dst.as_mut_slice())!=0: return false
+	if gc_archives_name(prefix: b"12345", slot: 2, attempt: 9, edit dst: dst.as_mut_slice())!=24: return false
+	let bad=gc_archives_attempt(prefix: b"x", name: b"x-r-abcdef0123456789")
+	let g=gc_archives_attempt(prefix: b"x", name: b"x-d-abcdef012345678g")
+	let colon=gc_archives_attempt(prefix: b"x", name: b"x-d-abcdef012345678:")
+	let short=gc_archives_attempt(prefix: b"x", name: b"x-d-abcdef012345678")
+	if bad.found!=0 or g.found!=0 or colon.found!=0 or short.found!=0: return false
+	return gc_archives_select(valid: 3, a: 2, b: 3)==1
+
+pub fn test_gc_archives_idle() -> bool:
+	var q: FixedArray[u64, 21]=fixed_new()
+	let init=gc_background_saver_spawn(edit q: q.as_mut_slice())
+	let idle=gc_archives_next(edit q: q.as_mut_slice())
+	if idle.request!=0 or gc_archives_finish(edit q: q.as_mut_slice(), slot: 0, error: 0, detail: 0): return false
+	let first=gc_background_saver_submit_update(edit q: q.as_mut_slice(), has: false, tick: 7)
+	let barrier=gc_background_saver_submit_keep(edit q: q.as_mut_slice(), name: b"a", prior: b"a", tick: 9)
+	if first==barrier or gc_archives_tail_slot(q.as_slice())!=barrier: return false
+	let job=gc_archives_next(edit q: q.as_mut_slice())
+	let busy=gc_archives_next(edit q: q.as_mut_slice())
+	if job.slot!=first or busy.request!=0: return false
+	if not gc_archives_finish(edit q: q.as_mut_slice(), slot: first, error: 0, detail: 0): return false
+	let status=gc_background_saver_poll_status(q.as_slice())
+	if status.has_tick!=0 or status.pending!=1: return false
+	let keep=gc_archives_next(edit q: q.as_mut_slice())
+	if gc_archives_tail_slot(q.as_slice())!=0: return false
+	if not gc_archives_finish(edit q: q.as_mut_slice(), slot: keep.slot, error: 4, detail: 33): return false
+	let reused=gc_background_saver_submit_drop(edit q: q.as_mut_slice())
+	let flush=gc_background_saver_flush(edit q: q.as_mut_slice())
+	let poll=gc_background_saver_poll_status(q.as_slice())
+	return reused==barrier and flush.pending==1 and flush.error==0 and poll.error==4 and poll.detail==33
+
+pub fn test_gc_archives_recovery_edges() -> bool:
+	let root=GC_AR_TEST_ROOT
+	let t=gc_autosave_tracker_new()
+	let open=gc_autosave_tracker_open(t:, slot: 1, root:, tick_at: 83)
+	let adopted=gc_archives_adopt(t: open, revision: 5)
+	let d=gc_autosave_tracker_capture_delta(t: adopted, revision: 6, page_rows: 64)
+	if d.full!=0 or gc_autosave_tracker_commit(t: adopted, d:)!=0: return false
+	let partial=gc_autosave_tracker_capture_delta(t: open, revision: 6, page_rows: 64)
+	if partial.full!=1: return false
+	var changed=adopted
+	changed.valid=0
+	let invalid=gc_autosave_tracker_capture_delta(t: changed, revision: 6, page_rows: 64)
+	if invalid.full!=1 or gc_autosave_tracker_commit(t: changed, d:)!=6: return false
+	changed=adopted
+	changed.attempt+=1
+	if gc_autosave_tracker_commit(t: changed, d:)!=6: return false
+	changed=adopted
+	changed.generation+=1
+	if gc_autosave_tracker_commit(t: changed, d:)!=6: return false
+	let same=gc_archives_recovered(t: adopted, d:)
+	if same.adopted!=1: return false
+	let reserved=gc_archives_observe(t:, key: 10)
+	let old=gc_archives_observe(t: reserved, key: 1)
+	if old.next!=11: return false
+	let stats=gc_archives_begin(t: old, d:)
+	var live: FixedArray[u64, 4]=fixed_new()
+	live[0]=10
+	live[2]=11
+	let both=gc_archives_plan(stats:, live: live.as_slice(), root: 70, delta: 50, compacted: 4)
+	let only=gc_archives_plan(stats:, live: live.as_slice().take(2), root: 70, delta: 50, compacted: 0)
+	if both.puts!=2 or both.delta_bytes!=50 or only.puts!=1 or only.delta_bytes!=0: return false
+	let hash=root.read_u64_le(107)
+	var index: FixedArray[u32, 8]=fixed_new()
+	index[0]=83
+	for i in 0..<7:
+		var hz: u32=60
+		var rows: u32=64
+		var logic: u64=415
+		var tick: u64=0
+		var seed: u64=73
+		var id=hash
+		var state=open
+		if i==0: hz+=1
+		if i==1: rows+=1
+		if i==2: logic+=1
+		if i==3: tick+=1
+		if i==4: seed+=1
+		if i==5: id+=1
+		if i==6: state.valid=0
+		if gc_autosave_tracker_adopt_loaded_sim(t: state, root:, index: index.as_slice(), logic:, content: 1, hz:, rows:, tick:, seed:, hash: id, columns: b""): return false
+	let ignored=gc_archives_count_span(d:, raw: b"\x01\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00", column: false)
+	if ignored.rows!=0: return false
+	if gc_archives_resource(content: true, bytes: true, full: true, marked: false, present: true)!=2: return false
+	if gc_archives_resource(content: false, bytes: false, full: false, marked: true, present: false)!=1: return false
+	return gc_archives_resource(content: false, bytes: true, full: false, marked: true, present: true)==2
+
+pub fn test_gc_archives_no_effect() -> bool:
+	let s=gc_archives_freezing(explicit: true, count: 2)
+	var dst: FixedArray[u8, 1]=fixed_new()
+	let ignored=gc_archives_pin(s:, bytes: b"x", edit dst: dst.as_mut_slice())
+	if ignored.limit!=2 or dst[0]!=0: return false
+	let done=gc_archives_pinned(s)
+	let twice=gc_archives_pinned(done)
+	if twice.request!=3: return false
+	let failed=gc_archives_opened(s: done, success: false)
+	let wrong=gc_archives_pinned(failed)
+	if wrong.request!=0: return false
+	let ok=gc_archives_opened(s: done, success: true)
+	if ok.request!=0 or ok.index!=0: return false
+	let fault=gc_archives_effect(request: 2, error: 3, detail: 700, present: false)
+	return fault.request==0 and fault.error==3 and fault.detail==700
+
+pub fn test_gc_archives_replies() -> bool:
+	let t=gc_autosave_tracker_new()
+	let d=gc_autosave_tracker_capture_delta(t:, revision: 1, page_rows: 64)
+	var op=gc_archives_capture(d:, columns: 0, resources: 1, caps: 0, content: false)
+	var entries: FixedArray[u64, 24]=fixed_new()
+	var meta: FixedArray[u64, 10]=fixed_new()
+	op.row=2
+	op.request=3
+	op=gc_archives_resource_reply(s: op, id: 8, digest: 100, kind: 1, start: 5, payload: 6, end: 6, edit entries: entries.as_mut_slice())
+	if entries[22]!=0 or op.request!=4: return false
+	op.request=0
+	if gc_archives_metadata(s: op, logic: 7, content: 8, hz: 30, tick: 9, seed: 2, alloc: 4, hash: 8, shape: 5, tail: 82, edit meta: meta.as_mut_slice()): return false
+	var slots: FixedArray[u32, 2]=fixed_new()
+	slots[0]=7
+	slots[1]=8
+	return gc_archives_dirty(slots: slots.as_slice(), slot: 8)==1
+
+pub fn test_gc_archives_compaction_edges() -> bool:
+	var root: FixedArray[u8, 771]=fixed_new()
+	let n=gd_copy(edit dst: root.as_mut_slice(), at: 0, src: GC_AR_TEST_ROOT)
+	var refs: FixedArray[u32, 1]=fixed_new()
+	refs[0]=127
+	var live: FixedArray[u64, 2]=fixed_new()
+	live[0]=1
+	var chosen: FixedArray[u32, 1]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=GC_AR_TEST_DELTA.len
+	var raw: FixedArray[u8, 300]=fixed_new()
+	var dst: FixedArray[u8, 288]=fixed_new()
+	let start=gc_archives_delta(edit dst: dst.as_mut_slice(), attempt: 2)
+	let ignored=gc_archives_compact(edit root: root.as_mut_slice(), refs: refs.as_slice(), live: live.as_slice(), chosen: chosen.as_slice(), ends: ends.as_slice(), blobs: GC_AR_TEST_DELTA, edit raw: raw.as_mut_slice(), edit delta: dst.as_mut_slice(), start:, attempt: 2)
+	if ignored.status!=0 or ignored.count!=0: return false
+	var batch: FixedArray[u8, 913]=fixed_new()
+	ends[0]=gd_copy(edit dst: batch.as_mut_slice(), at: 1, src: GC_AR_TEST_DELTA)
+	chosen[0]=2
+	let short=gc_archives_compact(edit root: root.as_mut_slice(), refs: refs.as_slice(), live: live.as_slice(), chosen: chosen.as_slice(), ends: ends.as_slice(), blobs: batch.as_slice(), edit raw: raw.as_mut_slice(), edit delta: dst.as_mut_slice(), start:, attempt: 2)
+	if short.status!=3 or short.end!=start or root[127]!=1: return false
+	chosen[0]=1
+	ends[0]=GC_AR_TEST_DELTA.len
+	root[143]=root[143]^1
+	let bad=gc_archives_compact(edit root: root.as_mut_slice(), refs: refs.as_slice(), live: live.as_slice(), chosen: chosen.as_slice(), ends: ends.as_slice(), blobs: GC_AR_TEST_DELTA, edit raw: raw.as_mut_slice(), edit delta: dst.as_mut_slice(), start:, attempt: 2)
+	return bad.offset==5 and bad.end==start and bad.count==0
+
+pub fn test_gc_archives_writer_edges() -> bool:
+	let t=gc_autosave_tracker_new()
+	let d=gc_autosave_tracker_capture_delta(t:, revision: 1, page_rows: 64)
+	let cursor=GcArchivesWriter(root: 0, blob: 0)
+	var index: FixedArray[u32, 24]=fixed_new()
+	var entries: FixedArray[u64, 24]=fixed_new()
+	var pages: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 40]=fixed_new()
+	var blob: FixedArray[u8, 4]=fixed_new()
+	var parts: FixedArray[u32, 8]=fixed_new()
+	parts[6]=1
+	parts[7]=2
+	let invalid=gc_archives_small(data: b"\xffx", parts: parts.as_slice(), content: false, digest: 1, edit dst: dst.as_mut_slice())
+	if invalid!=GD_NONE: return false
+	let root=GC_AR_TEST_ROOT
+	if gc_archives_end(first: 4294967294, count: 1)!=GD_NONE: return false
+	if not gc_archives_seal(edit dst: dst.as_mut_slice(), end: 16): return false
+	if gc_archives_seal(edit dst: dst.as_mut_slice(), end: 15): return false
+	index[1]=2
+	index[16]=32
+	index[20]=40
+	if gc_archives_previous(root:, index: index.as_slice(), group: 2, id: 1)!=20: return false
+	index[9]=119
+	index[11]=1
+	let old=gc_archives_pages(d:, attempt: 2, prior: root, index: index.as_slice(), old: 8, entries: entries.as_slice(), p: 0, pages: pages.as_slice(), data: b"", edit dst: dst.as_mut_slice(), edit delta: blob.as_mut_slice(), cursor:)
+	if old.root!=36 or dst[0]!=1: return false
+	let full=gc_archives_pages(d:, attempt: 2, prior: root, index: index.as_slice(), old: 8, entries: entries.as_slice(), p: 0, pages: pages.as_slice(), data: b"", edit dst: dst.as_mut_slice().take_mut(35), edit delta: blob.as_mut_slice(), cursor:)
+	if full.root!=GD_NONE: return false
+	entries[4]=1
+	pages[3]=1
+	let small=gc_archives_pages(d:, attempt: 2, prior: root, index: index.as_slice(), old: GD_NONE, entries: entries.as_slice(), p: 0, pages: pages.as_slice(), data: b"", edit dst: dst.as_mut_slice(), edit delta: blob.as_mut_slice(), cursor:)
+	if small.root!=GD_NONE: return false
+	entries[5]=0
+	entries[6]=11
+	let content=gc_archives_res(attempt: 1, prior: root, index: index.as_slice(), old: GD_NONE, entries: entries.as_slice(), p: 0, data: b"", edit dst: dst.as_mut_slice(), edit delta: blob.as_mut_slice(), cursor:)
+	if content.root!=9 or dst[0]!=0 or dst[1]!=11: return false
+	entries[5]=2
+	entries[6]=0
+	let truncated=gc_archives_res(attempt: 1, prior: root, index: index.as_slice(), old: GD_NONE, entries: entries.as_slice(), p: 0, data: b"", edit dst: dst.as_mut_slice(), edit delta: blob.as_mut_slice(), cursor:)
+	if truncated.root!=GD_NONE: return false
+	entries[5]=3
+	let absent=gc_archives_res(attempt: 1, prior: root, index: index.as_slice(), old: GD_NONE, entries: entries.as_slice(), p: 0, data: b"", edit dst: dst.as_mut_slice(), edit delta: blob.as_mut_slice(), cursor:)
+	if absent.root!=1 or dst[0]!=1: return false
+	index[17]=49
+	let retained=gc_archives_res(attempt: 1, prior: root, index: index.as_slice(), old: 16, entries: entries.as_slice(), p: 0, data: b"", edit dst: dst.as_mut_slice(), edit delta: blob.as_mut_slice(), cursor:)
+	if retained.root!=9 or dst[0]!=root[40] or dst[8]!=root[48]: return false
+	let stats=gc_archives_begin(t:, d:)
+	var meta: FixedArray[u64, 10]=fixed_new()
+	var columns: FixedArray[u8, 8]=fixed_new()
+	var enough: FixedArray[u8, 512]=fixed_new()
+	var delta: FixedArray[u8, 16]=fixed_new()
+	entries[4]=0
+	meta[8]=1
+	let refused=gc_archives_write(d:, stats:, meta: meta.as_slice(), entries: entries.as_slice(), pages: pages.as_slice(), data: b"", prior: b"", index: index.as_slice(), edit columns: columns.as_mut_slice(), edit dst: enough.as_mut_slice(), edit delta: delta.as_mut_slice())
+	return refused.root==GD_NONE and refused.blob==GD_NONE
+
+pub fn test_gc_archives_assembly_edges() -> bool:
+	var tags: FixedArray[u32, 2]=fixed_new()
+	var raw: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 192]=fixed_new()
+	var src: FixedArray[u8, 128]=fixed_new()
+	var index: FixedArray[u32, 24]=fixed_new()
+	let a=gc_archives_merge(tape: b"", begin: 0, count: 0, edit dst: raw.as_mut_slice().take_mut(3), marker: 0)
+	let b=gc_archives_merge(tape: b"xyz", begin: 0, count: 1, edit dst: raw.as_mut_slice(), marker: 0)
+	let c=gc_archives_merge(tape: b"\x04\x00\x00\x00\x00\x00\x00\x00", begin: 0, count: 1, edit dst: raw.as_mut_slice(), marker: 0)
+	if a.error!=GC_AR_FULL or b.error!=1 or c.error!=0 or c.end!=4: return false
+	index[0]=60
+	index[1]=1
+	index[3]=92
+	index[4]=97
+	index[16]=98
+	index[17]=107
+	index[19]=1
+	let malformed=gc_assemble_autosave(src: src.as_slice(), index: index.as_slice(), tape: b"\x04\x00\x00\x00\x01\x00\x00\x00", edit tags: tags.as_mut_slice().take_mut(1), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if malformed.at!=2: return false
+	let no_tags=gc_assemble_autosave(src: src.as_slice(), index: index.as_slice(), tape: b"", edit tags: tags.as_mut_slice().take_mut(0), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if no_tags.status!=3: return false
+	index[1]=0
+	index[2]=1
+	index[17]=108
+	src[106]=2
+	let outside=gc_assemble_autosave(src: src.as_slice(), index: index.as_slice(), tape: b"\x02\x00\x00\x00x", edit tags: tags.as_mut_slice().take_mut(1), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let ok=gc_assemble_autosave(src: src.as_slice(), index: index.as_slice(), tape: b"\x02\x00\x00\x00xy", edit tags: tags.as_mut_slice().take_mut(1), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if outside.at!=1 or ok.status!=0: return false
+	let short=gc_assemble_autosave(src: src.as_slice(), index: index.as_slice(), tape: b"\x02\x00\x00\x00xy", edit tags: tags.as_mut_slice().take_mut(1), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(ok.length-1))
+	if short.status!=3: return false
+	src[106]=0
+	index[17]=115
+	let digest=gc_assemble_autosave(src: src.as_slice(), index: index.as_slice(), tape: b"", edit tags: tags.as_mut_slice().take_mut(1), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if digest.status!=0 or dst[tags[0]]!=1: return false
+	let at=tags[0]
+	let no_tag_room=gc_assemble_autosave(src: src.as_slice(), index: index.as_slice(), tape: b"", edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(at))
+	if no_tag_room.status!=3: return false
+	// An exhausted output while writing resource one takes precedence
+	// over a missing payload for resource two.
+	src[106]=1
+	src[116]=2
+	index[2]=2
+	index[17]=108
+	index[20]=108
+	index[21]=118
+	let earlier=gc_assemble_autosave(src: src.as_slice(), index: index.as_slice(), tape: b"", edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(104))
+	return earlier.status==3
+
+pub fn test_gc_archives_root_edges() -> bool:
+	var dst: FixedArray[u8, 5]=fixed_new()
+	let end=gc_archives_push(raw: b"", edit dst: dst.as_mut_slice(), pos: 0)
+	if end!=5: return false
+	var refs: FixedArray[u32, 1]=fixed_new()
+	refs[0]=127
+	var live: FixedArray[u64, 4]=fixed_new()
+	live[2]=1
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	ends[1]=GC_AR_TEST_DELTA.len
+	var tape: FixedArray[u8, 400]=fixed_new()
+	let shifted=gc_archives_expand(src: GC_AR_TEST_ROOT, refs: refs.as_slice(), live: live.as_slice(), ends: ends.as_slice(), blobs: GC_AR_TEST_DELTA, edit tape: tape.as_mut_slice())
+	if shifted.status==0: return false
+	ends[0]=0
+	let ok=gc_archives_expand(src: GC_AR_TEST_ROOT, refs: refs.as_slice(), live: live.as_slice(), ends: ends.as_slice(), blobs: GC_AR_TEST_DELTA, edit tape: tape.as_mut_slice())
+	if ok.status!=0: return false
+	var r=gd_reader()
+	r.code=2
+	var nodes: FixedArray[u64, 256]=fixed_new()
+	if gc_archives_shape(edit r:, src: b"\x03", edit nodes: nodes.as_mut_slice()): return false
+	var index: FixedArray[u32, 96]=fixed_new()
+	var all: FixedArray[u32, 16]=fixed_new()
+	let tiny=gc_archives_decode(src: GC_AR_TEST_ROOT, edit index: index.as_mut_slice(), edit refs: all.as_mut_slice().take_mut(0), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if tiny!=GC_AR_FULL: return false
+	var root: FixedArray[u8, 771]=fixed_new()
+	let n=gd_copy(edit dst: root.as_mut_slice(), at: 0, src: GC_AR_TEST_ROOT)
+	root[115]=255
+	let sealed=gc_archives_seal(edit dst: root.as_mut_slice(), end: n)
+	let invalid=gc_archives_decode(src: root.as_slice(), edit index: index.as_mut_slice(), edit refs: all.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if invalid!=GC_AR_BAD: return false
+	root[115]=1
+	root[187]=255
+	let sealed2=gc_archives_seal(edit dst: root.as_mut_slice(), end: n)
+	let columns=gc_archives_decode(src: root.as_slice(), edit index: index.as_mut_slice(), edit refs: all.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	return columns==GC_AR_BAD
+
+pub fn test_gc_archives_compact_edges() -> bool:
+	var nodes: FixedArray[u64, 32]=fixed_new()
+	var tags: FixedArray[u32, 2]=fixed_new()
+	var raw: FixedArray[u8, 1024]=fixed_new()
+	var dst: FixedArray[u8, 800]=fixed_new()
+	var r=gd_reader()
+	let order=b"\x00\x00\x00\x00\x02\x00\x00\x00bbbbbbbb\x0112345678aaaaaaaa\x0187654321"
+	if gc_archives_save_entries(edit r:, src: order, edit nodes: nodes.as_mut_slice(), edit tags: tags.as_mut_slice()): return false
+	if r.code!=2 or r.why!=11 or r.at!=42: return false
+	var truncated=gd_reader()
+	let short_id=order.take(26)
+	if gc_archives_save_entries(edit r: truncated, src: short_id, edit nodes: nodes.as_mut_slice(), edit tags: tags.as_mut_slice()): return false
+	if truncated.code!=1: return false
+	let compressed=GC_AR_TEST_COMPACT.tail(118)
+	let packed=gc_archives_repack(src: compressed.take(GC_AR_TEST_COMPACT.read_u32_le(114)), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4), at: 2, tag: 0)
+	if packed.status!=3: return false
+	let tiny=gc_compact_save(src: GC_AR_TEST_COMPACT, edit nodes: nodes.as_mut_slice(), edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(117))
+	if tiny.code!=8: return false
+	var src: FixedArray[u8, 683]=fixed_new()
+	let n=gd_copy(edit dst: src.as_mut_slice(), at: 0, src: GC_AR_TEST_SAVE)
+	// First content payload must be empty, even if the remaining tail is malformed.
+	src[630]=1
+	let nonempty=gc_compact_save(src: src.as_slice(), edit nodes: nodes.as_mut_slice(), edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return nonempty.code==12 and nonempty.ty==12
+
+pub fn test_gc_archives_format_faults() -> bool:
+	if gc_archives_header(blob: GC_AR_TEST_DELTA.take(15), attempt: 1): return false
+	var reader=gd_reader()
+	if gc_archives_tail(edit r: reader, src: b"", unique: false): return false
+	var bad=gd_reader()
+	var nodes: FixedArray[u64, 256]=fixed_new()
+	if gc_archives_shape(edit r: bad, src: b"\xff", edit nodes: nodes.as_mut_slice()): return false
+	if bad.code==0: return false
+	var root: FixedArray[u8, 771]=fixed_new()
+	let n=gd_copy(edit dst: root.as_mut_slice(), at: 0, src: GC_AR_TEST_ROOT)
+	var index: FixedArray[u32, 96]=fixed_new()
+	var refs: FixedArray[u32, 16]=fixed_new()
+	var live: FixedArray[u64, 16]=fixed_new()
+	let ok=gc_archives_decode(src: root.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if ok!=0: return false
+	// An encoded argument is arbitrary bytes, including invalid UTF-8.
+	let args=index[3]
+	root[args+4]=255
+	let fresh=gc_archives_seal(edit dst: root.as_mut_slice(), end: n)
+	let binary=gc_archives_decode(src: root.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if binary!=0: return false
+	root[60]=255
+	let seal=gc_archives_seal(edit dst: root.as_mut_slice(), end: n)
+	let invalid=gc_archives_decode(src: root.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if invalid!=GC_AR_BAD: return false
+	// Scalar args fit one schema node. A column with a child needs two.
+	for i in 60..<120: root[i]=0
+	root[60]=3
+	root[77]=64
+	root[101]=1
+	root[113]=12
+	root[114]=3
+	let rehash=gc_archives_seal(edit dst: root.as_mut_slice(), end: n)
+	let full=gc_archives_decode(src: root.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice().take_mut(8))
+	return full==GC_AR_FULL

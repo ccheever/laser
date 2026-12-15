@@ -1,0 +1,49 @@
+fn gcx_power(left, right, slope, incoming: f32, span, sign: f64) -> GcxPower:
+	let a=f32_to_f64(left)
+	let b=sign*f32_to_f64(right)
+	let m=span*f32_to_f64(slope)
+	let n=sign*span*f32_to_f64(incoming)
+	return GcxPower(a:, b: m, c: 3.0*(b-a)-2.0*m-n, d: 2.0*(a-b)+m+n)
+
+fn gcx_eval(c: GcxPower, t: f64) -> f64:
+	return c.a+t*(c.b+t*(c.c+t*c.d))
+
+fn gcx_quat(v: Slice[f32], i: u32) -> GMQuat:
+	return GMQuat(x: v[i], y: v[i+1], z: v[i+2], w: v[i+3])
+
+fn gcx_value(q: GMQuat, steps: bool) -> GcxValue:
+	return GcxValue(x: q.x, y: q.y, z: q.z, w: q.w, steps:, ok: true)
+
+fn gcx_empty() -> GcxValue:
+	return GcxValue(x: 0.0, y: 0.0, z: 0.0, w: 0.0, steps: false, ok: false)
+
+// The four consecutive vectors are left, right, outgoing and incoming.
+// The reader has already decided whether to hold an endpoint.
+@export_abi
+pub fn gcx_interpolate(kind, interp, start, end: u32, pos: u64, v: Slice[f32], ignore_tangents: bool) -> GcxValue:
+	if v.len<16 or start>=end: return gcx_empty()
+	let x0=as_u64(start)<<16
+	if pos<x0 or pos>(as_u64(end)<<16): return gcx_empty()
+	let span=u32_to_f64(end-start)
+	var t=gcx_double(pos-x0)/(span*65536.0)
+	let a=gcx_quat(v:, i: 0)
+	let b=gcx_quat(v:, i: 4)
+	if interp==0: return gcx_value(q: a, steps: true)
+	if interp==2 and ignore_tangents: t=t*t*(3.0-2.0*t)
+	let cubic=interp==2 and not ignore_tangents
+	if not cubic and kind==3:
+		return gcx_value(q: gm_q_lerp(a:, b:, t: f64_to_f32(t)), steps: false)
+	var sign: f64=1.0
+	let zero: f32=0.0
+	if kind==3 and gm_q_dot(a:, b:)<zero: sign= -1.0
+	var result: FixedArray[f32, 4]=fixed_new()
+	for i in 0..<4:
+		if cubic:
+			let c=gcx_power(left: v[i], right: v[i+4], slope: v[i+8], incoming: v[i+12], span:, sign:)
+			result[i]=f64_to_f32(gcx_eval(c:, t:))
+		else:
+			let left=f32_to_f64(v[i])
+			result[i]=f64_to_f32(left+(f32_to_f64(v[i+4])-left)*t)
+	var q=gcx_quat(v: result.as_slice(), i: 0)
+	if kind==3: q=gm_q_normalize(q)
+	return gcx_value(q:, steps: false)

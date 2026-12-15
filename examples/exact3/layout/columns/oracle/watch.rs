@@ -83,6 +83,7 @@ struct Watch {
     inner: Box<dyn SolverFrame>,
     data: Bridge,
     spanner: bool,
+    positioned: bool,
     requested: bool,
     intrinsic: bool,
     name: String,
@@ -117,6 +118,7 @@ pub fn columns_factory(
         inner,
         data,
         spanner: false,
+        positioned: false,
         requested: false,
         intrinsic,
         name,
@@ -206,6 +208,26 @@ fn answer(c: &StepContext<'_>, id: FragmentId, log: &mut Stream) {
 
 impl SolverFrame for Watch {
     fn step(&mut self, c: &mut StepContext<'_>, b: &mut Budget) -> FrameStep {
+        if self.positioned {
+            let Some(Ok(FrameAnswer::Layout(id))) = c.child else {
+                panic!("expected positioned layout reply")
+            };
+            let node = c.arena.get(id).node;
+            let inset = c.tree.style(node).inset;
+            // Keep the host loan independent of the final placement. These
+            // fixtures use either static coordinates or two fixed insets.
+            let (x, y, auto) = match (inset[3], inset[0]) {
+                (LengthValue::Auto, LengthValue::Auto) => (0, 0, 1),
+                (LengthValue::Px(_), LengthValue::Px(_)) => {
+                    let sides = block::sides(inset, None, c.tree.calc_table()).unwrap();
+                    (sides.left.raw(), sides.top.raw(), 0)
+                }
+                _ => panic!("unrecorded positioned inset pair"),
+            };
+            let index = self.data.project(c, id).unwrap();
+            self.data.session.event(20, &[index.cast_signed(), x, y, auto]);
+            self.positioned = false;
+        }
         if self.spanner {
             let Some(Ok(FrameAnswer::Layout(id))) = c.child else {
                 panic!()
@@ -248,6 +270,8 @@ impl SolverFrame for Watch {
                 if let QuestionKind::Layout(space) | QuestionKind::Measure(space) = &q.kind {
                     self.spanner =
                         q.node != c.node && c.tree.style(q.node).column_style().spans_all;
+                    self.positioned = q.node != c.node && !self.spanner
+                        && block::positioned(c.tree.style(q.node));
                     if space.fragmentainer.is_some()
                         && q.node == c.node
                         && q.solver == Solver::Block

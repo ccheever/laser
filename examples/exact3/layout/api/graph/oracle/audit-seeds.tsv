@@ -1,0 +1,281 @@
+file	line	class	was	became	result	seconds	source
+lifetime.lsrk	44	1	cap==0	false	refused	6	if cap==0: return 0
+lifetime.lsrk	47	1	slots[p+2]==id	true	refused	3	if slots[p+2]==id: return p
+lifetime.lsrk	47	1	slots[p+2]==id	false	refused	3	if slots[p+2]==id: return p
+lifetime.lsrk	53	1	!=	==	refused	9	return la_graph_find(slots:, id:)!=0
+lifetime.lsrk	59	1	<	<=	refused	1	for i in 0..<cap:
+lifetime.lsrk	62	1	<	<=	refused	2	for i in 0..<n:
+lifetime.lsrk	64	1	!=	==	refused	3	if slots[p+3]!=0:
+lifetime.lsrk	64	1	slots[p+3]!=0	false	refused	4	if slots[p+3]!=0:
+lifetime.lsrk	72	1	==	!=	refused	3	if id==LA_GRAPH_NONE or slots[1]>=cap: return LA_GRAPH_NONE
+lifetime.lsrk	72	1	or	and	refused	9	if id==LA_GRAPH_NONE or slots[1]>=cap: return LA_GRAPH_NONE
+lifetime.lsrk	72	1	id==LA_GRAPH_NONE or slots[1]>=cap	true	refused	4	if id==LA_GRAPH_NONE or slots[1]>=cap: return LA_GRAPH_NONE
+lifetime.lsrk	72	1	>=	>	refused	9	if id==LA_GRAPH_NONE or slots[1]>=cap: return LA_GRAPH_NONE
+lifetime.lsrk	72	1	id==LA_GRAPH_NONE or slots[1]>=cap	false	refused	10	if id==LA_GRAPH_NONE or slots[1]>=cap: return LA_GRAPH_NONE
+lifetime.lsrk	74	1	==	!=	refused	4	if p==0:
+lifetime.lsrk	74	1	p==0	true	refused	5	if p==0:
+lifetime.lsrk	74	1	p==0	false	refused	5	if p==0:
+lifetime.lsrk	93	1	!=	==	refused	3	while slots[link]!=p:
+lifetime.lsrk	93	1	slots[link]!=p	false	refused	4	while slots[link]!=p:
+lifetime.lsrk	105	1	==	!=	refused	10	if p==0 or slots[p+3]==LA_GRAPH_NONE: return false
+lifetime.lsrk	105	1	p==0 or slots[p+3]==LA_GRAPH_NONE	false	refused	9	if p==0 or slots[p+3]==LA_GRAPH_NONE: return false
+lifetime.lsrk	105	1	or	and	refused	8	if p==0 or slots[p+3]==LA_GRAPH_NONE: return false
+lifetime.lsrk	107	1	true	false	refused	11	return true
+lifetime.lsrk	112	1	<=	<	refused	10	return count<=fifo.len-1-as_u32(fifo[0])
+lifetime.lsrk	121	1	false	true	refused	4	if fresh.len<=n: return false
+lifetime.lsrk	121	1	fresh.len<=n	true	refused	5	if fresh.len<=n: return false
+lifetime.lsrk	123	1	<	<=	refused	1	for i in 0..<n:
+lifetime.lsrk	145	1	p==0 or slots[p+3]<=slots[p+4]	false	refused	5	if p==0 or slots[p+3]<=slots[p+4]: return false
+lifetime.lsrk	145	1	false	true	refused	5	if p==0 or slots[p+3]<=slots[p+4]: return false
+lifetime.lsrk	145	1	<=	<	refused	4	if p==0 or slots[p+3]<=slots[p+4]: return false
+lifetime.lsrk	146	1	slots[p+3]>1	true	refused	5	if slots[p+3]>1:
+lifetime.lsrk	146	1	>	>=	refused	5	if slots[p+3]>1:
+lifetime.lsrk	149	1	not	(removed)	refused	5	if not la_graph_room(fifo:, count: 1): return false
+lifetime.lsrk	149	1	not la_graph_room(fifo:, count: 1)	false	refused	12	if not la_graph_room(fifo:, count: 1): return false
+lifetime.lsrk	149	1	false	true	refused	10	if not la_graph_room(fifo:, count: 1): return false
+lifetime.lsrk	149	1	not la_graph_room(fifo:, count: 1)	true	refused	4	if not la_graph_room(fifo:, count: 1): return false
+lifetime.lsrk	152	1	true	false	refused	3	return true
+lifetime.lsrk	157	1	slots[p+3]>1	false	refused	12	if slots[p+3]>1:
+lifetime.lsrk	157	1	slots[p+3]>1	true	refused	10	if slots[p+3]>1:
+lifetime.lsrk	157	1	>	>=	refused	8	if slots[p+3]>1:
+lifetime.lsrk	160	1	false	true	refused	9	return false
+values.lsrk	9	1	mode!=LA_WRITING_MODE_HORIZONTAL_TB	false	refused	9	if mode!=LA_WRITING_MODE_HORIZONTAL_TB:
+values.lsrk	13	1	x!=LA_OVERFLOW_VISIBLE	false	refused	6	if x!=LA_OVERFLOW_VISIBLE:
+values.lsrk	16	1	!=	==	refused	8	if y!=LA_OVERFLOW_VISIBLE:
+values.lsrk	34	1	false	true	refused	9	let none=LaOptionalUnit(present: false, raw: 0)
+values.lsrk	35	1	and	or	refused	7	let ignores=la_subtree_hints_node_no_own_inline_basis(hints) and key.writing.mode==LA_WRITING_MODE_HORIZONTAL_TB
+values.lsrk	36	1	(deps.percentage.first==0 and deps.calc.first==0) or ignores	false	refused	8	if (deps.percentage.first==0 and deps.calc.first==0) or ignores:
+values.lsrk	36	1	==	!=	refused	7	if (deps.percentage.first==0 and deps.calc.first==0) or ignores:
+values.lsrk	36	1	and	or	refused	8	if (deps.percentage.first==0 and deps.calc.first==0) or ignores:
+values.lsrk	36	1	(deps.percentage.first==0 and deps.calc.first==0) or ignores	true	refused	7	if (deps.percentage.first==0 and deps.calc.first==0) or ignores:
+values.lsrk	38	1	==	!=	refused	6	if deps.percentage.second==0 and deps.calc.second==0:
+values.lsrk	38	1	==	!=	refused	10	if deps.percentage.second==0 and deps.calc.second==0:
+values.lsrk	38	1	deps.percentage.second==0 and deps.calc.second==0	true	refused	6	if deps.percentage.second==0 and deps.calc.second==0:
+values.lsrk	40	1	and	or	refused	5	if hints.intrinsic_depends_on_block==0 and deps.available_block==0:
+values.lsrk	40	1	==	!=	refused	9	if hints.intrinsic_depends_on_block==0 and deps.available_block==0:
+values.lsrk	40	1	hints.intrinsic_depends_on_block==0 and deps.available_block==0	true	refused	8	if hints.intrinsic_depends_on_block==0 and deps.available_block==0:
+values.lsrk	40	1	hints.intrinsic_depends_on_block==0 and deps.available_block==0	false	refused	11	if hints.intrinsic_depends_on_block==0 and deps.available_block==0:
+values.lsrk	43	1	not has_leaf and style.intrinsic	true	refused	9	if not has_leaf and style.intrinsic:
+values.lsrk	44	1	not	(removed)	refused	7	if solver==LA_SOLVER_FLEX or solver==LA_SOLVER_GRID or (solver==LA_SOLVER_BLOCK and style.auto_size and not style.ratio):
+values.lsrk	44	1	==	!=	refused	10	if solver==LA_SOLVER_FLEX or solver==LA_SOLVER_GRID or (solver==LA_SOLVER_BLOCK and style.auto_size and not style.ratio):
+values.lsrk	44	1	==	!=	refused	6	if solver==LA_SOLVER_FLEX or solver==LA_SOLVER_GRID or (solver==LA_SOLVER_BLOCK and style.auto_size and not style.ratio):
+values.lsrk	44	1	solver==LA_SOLVER_FLEX or solver==LA_SOLVER_GRID or (solver==LA_SOLVER_BLOCK and style.auto_size and not style.ratio)	true	refused	10	if solver==LA_SOLVER_FLEX or solver==LA_SOLVER_GRID or (solver==LA_SOLVER_BLOCK and style.auto_size and not style.ratio):
+values.lsrk	44	1	or	and	refused	8	if solver==LA_SOLVER_FLEX or solver==LA_SOLVER_GRID or (solver==LA_SOLVER_BLOCK and style.auto_size and not style.ratio):
+values.lsrk	44	1	solver==LA_SOLVER_FLEX or solver==LA_SOLVER_GRID or (solver==LA_SOLVER_BLOCK and style.auto_size and not style.ratio)	false	refused	9	if solver==LA_SOLVER_FLEX or solver==LA_SOLVER_GRID or (solver==LA_SOLVER_BLOCK and style.auto_size and not style.ratio):
+values.lsrk	46	1	and	or	refused	7	if style.auto_min and style.auto_max and not style.ratio:
+values.lsrk	46	1	not	(removed)	refused	8	if style.auto_min and style.auto_max and not style.ratio:
+values.lsrk	46	1	and	or	refused	5	if style.auto_min and style.auto_max and not style.ratio:
+values.lsrk	46	1	style.auto_min and style.auto_max and not style.ratio	false	refused	7	if style.auto_min and style.auto_max and not style.ratio:
+values.lsrk	51	1	==	!=	refused	8	let projection=LaGraphStyle(intrinsic: style.leaf_sizing.tag==LA_LEAF_SIZING_INTRINSIC, auto_size: style.host.size.first.tag==LA_LENGTH_VALUE_AUTO, auto_min: style.min_size.first.tag==LA_LENGTH_VALUE_AUTO, auto_max: style.host.max_size.first.tag==LA_LENGTH_VALUE_AUTO, ratio: style.has_aspect_ratio)
+values.lsrk	51	1	==	!=	refused	7	let projection=LaGraphStyle(intrinsic: style.leaf_sizing.tag==LA_LEAF_SIZING_INTRINSIC, auto_size: style.host.size.first.tag==LA_LENGTH_VALUE_AUTO, auto_min: style.min_size.first.tag==LA_LENGTH_VALUE_AUTO, auto_max: style.host.max_size.first.tag==LA_LENGTH_VALUE_AUTO, ratio: style.has_aspect_ratio)
+values.lsrk	51	1	==	!=	refused	7	let projection=LaGraphStyle(intrinsic: style.leaf_sizing.tag==LA_LEAF_SIZING_INTRINSIC, auto_size: style.host.size.first.tag==LA_LENGTH_VALUE_AUTO, auto_min: style.min_size.first.tag==LA_LENGTH_VALUE_AUTO, auto_max: style.host.max_size.first.tag==LA_LENGTH_VALUE_AUTO, ratio: style.has_aspect_ratio)
+values.lsrk	51	1	==	!=	refused	7	let projection=LaGraphStyle(intrinsic: style.leaf_sizing.tag==LA_LEAF_SIZING_INTRINSIC, auto_size: style.host.size.first.tag==LA_LENGTH_VALUE_AUTO, auto_min: style.min_size.first.tag==LA_LENGTH_VALUE_AUTO, auto_max: style.host.max_size.first.tag==LA_LENGTH_VALUE_AUTO, ratio: style.has_aspect_ratio)
+values.lsrk	56	1	true	false	refused	9	if value.raw<0: return LaOptionalUnit(present: true, raw: 0)
+values.lsrk	57	1	value.raw>height	false	refused	9	if value.raw>height: return LaOptionalUnit(present: true, raw: height)
+values.lsrk	57	1	true	false	refused	9	if value.raw>height: return LaOptionalUnit(present: true, raw: height)
+values.lsrk	57	1	>	>=	SURVIVED	7	if value.raw>height: return LaOptionalUnit(present: true, raw: height)
+values.lsrk	65	1	flag	true	refused	8	if flag: return 1
+values.lsrk	65	1	flag	false	refused	9	if flag: return 1
+values.lsrk	69	1	not value.present	true	refused	8	if not value.present: return 0
+values.lsrk	87	1	!=	==	refused	6	return LaIntrinsicInput(writing:, epoch: data[at], env: data[at+1], percent_basis: basis, definite_block: la_graph_unit(data[at+5]), ignore_preferred_inline_size: (data[at+6]&1)!=0, ignore_inline_bounds: (data[at+6]&2)!=0)
+values.lsrk	87	1	!=	==	refused	9	return LaIntrinsicInput(writing:, epoch: data[at], env: data[at+1], percent_basis: basis, definite_block: la_graph_unit(data[at+5]), ignore_preferred_inline_size: (data[at+6]&1)!=0, ignore_inline_bounds: (data[at+6]&2)!=0)
+payload.lsrk	18	1	!=	==	refused	5	return LaOptionalId(present: (bits>>32)!=0, id: as_u32(bits))
+payload.lsrk	87	1	not la_fragment_arena_retain(edit slots:, id: children[i])	false	refused	4	if not la_fragment_arena_retain(edit slots:, id: children[i]):
+payload.lsrk	87	1	not la_fragment_arena_retain(edit slots:, id: children[i])	true	refused	5	if not la_fragment_arena_retain(edit slots:, id: children[i]):
+payload.lsrk	88	1	<	<=	refused	1	for j in 0..<i:
+payload.lsrk	92	1	true	false	refused	7	return true
+payload.lsrk	95	1	or	and	refused	6	if slots[0]==LA_GRAPH_NONE or slots[1]>=(slots.len-4)/5: return false
+payload.lsrk	95	1	slots[0]==LA_GRAPH_NONE or slots[1]>=(slots.len-4)/5	false	refused	5	if slots[0]==LA_GRAPH_NONE or slots[1]>=(slots.len-4)/5: return false
+payload.lsrk	95	1	>=	>	refused	7	if slots[0]==LA_GRAPH_NONE or slots[1]>=(slots.len-4)/5: return false
+payload.lsrk	96	1	rows.len/LA_GRAPH_WORDS<(slots.len-4)/5	true	refused	6	if rows.len/LA_GRAPH_WORDS<(slots.len-4)/5: return false
+payload.lsrk	96	1	<	<=	refused	4	if rows.len/LA_GRAPH_WORDS<(slots.len-4)/5: return false
+payload.lsrk	96	1	rows.len/LA_GRAPH_WORDS<(slots.len-4)/5	false	refused	8	if rows.len/LA_GRAPH_WORDS<(slots.len-4)/5: return false
+payload.lsrk	96	1	false	true	refused	8	if rows.len/LA_GRAPH_WORDS<(slots.len-4)/5: return false
+payload.lsrk	97	1	>=	>	refused	8	return not f.has_scroll or f.size.height>=0 or (not f.baselines.first.present and not f.baselines.last.present)
+payload.lsrk	97	1	or	and	refused	8	return not f.has_scroll or f.size.height>=0 or (not f.baselines.first.present and not f.baselines.last.present)
+payload.lsrk	97	1	or	and	refused	7	return not f.has_scroll or f.size.height>=0 or (not f.baselines.first.present and not f.baselines.last.present)
+payload.lsrk	97	1	not	(removed)	refused	7	return not f.has_scroll or f.size.height>=0 or (not f.baselines.first.present and not f.baselines.last.present)
+payload.lsrk	103	1	not reserved or not la_graph_can_insert(slots:, rows:, f: fragment)	false	refused	7	if not reserved or not la_graph_can_insert(slots:, rows:, f: fragment): return LA_GRAPH_NONE
+payload.lsrk	104	1	not	(removed)	refused	7	if not la_fragment_arena_own(edit slots:, children:): return LA_GRAPH_NONE
+payload.lsrk	104	1	not la_fragment_arena_own(edit slots:, children:)	false	refused	7	if not la_fragment_arena_own(edit slots:, children:): return LA_GRAPH_NONE
+payload.lsrk	106	1	f.has_scroll	true	refused	8	if f.has_scroll:
+payload.lsrk	147	1	false	true	refused	7	let miss=LaGraphChild(present: false, id: 0, epoch: 0, space: 0)
+payload.lsrk	149	1	or	and	refused	8	if p==0 or not child.present: return miss
+payload.lsrk	149	1	p==0 or not child.present	true	refused	7	if p==0 or not child.present: return miss
+payload.lsrk	149	1	p==0 or not child.present	false	refused	6	if p==0 or not child.present: return miss
+payload.lsrk	149	1	not	(removed)	refused	6	if p==0 or not child.present: return miss
+payload.lsrk	150	1	index>=as_u32(rows[la_graph_offset(p)+4])	false	refused	6	if index>=as_u32(rows[la_graph_offset(p)+4]): return miss
+payload.lsrk	152	1	c==0	true	refused	7	if c==0: return miss
+payload.lsrk	152	1	==	!=	refused	8	if c==0: return miss
+payload.lsrk	154	1	or	and	refused	9	if rows[at]!=la_graph_node(node) or (rows[at+24]&1)!=0: return miss
+payload.lsrk	154	1	!=	==	refused	4	if rows[at]!=la_graph_node(node) or (rows[at+24]&1)!=0: return miss
+payload.lsrk	154	1	!=	==	refused	7	if rows[at]!=la_graph_node(node) or (rows[at+24]&1)!=0: return miss
+payload.lsrk	154	1	rows[at]!=la_graph_node(node) or (rows[at+24]&1)!=0	true	refused	10	if rows[at]!=la_graph_node(node) or (rows[at+24]&1)!=0: return miss
+payload.lsrk	155	1	true	false	refused	8	return LaGraphChild(present: true, id: child.id, epoch: rows[at+2], space: as_u32(rows[at+1]))
+payload.lsrk	160	1	and	or	refused	7	if prev.present and prev.epoch==epoch and normalized.present and prev.space==normalized.id:
+payload.lsrk	160	1	and	or	refused	5	if prev.present and prev.epoch==epoch and normalized.present and prev.space==normalized.id:
+payload.lsrk	160	1	==	!=	refused	5	if prev.present and prev.epoch==epoch and normalized.present and prev.space==normalized.id:
+payload.lsrk	160	1	==	!=	refused	8	if prev.present and prev.epoch==epoch and normalized.present and prev.space==normalized.id:
+payload.lsrk	160	1	prev.present and prev.epoch==epoch and normalized.present and prev.space==normalized.id	false	refused	7	if prev.present and prev.epoch==epoch and normalized.present and prev.space==normalized.id:
+payload.lsrk	160	1	prev.present and prev.epoch==epoch and normalized.present and prev.space==normalized.id	true	refused	5	if prev.present and prev.epoch==epoch and normalized.present and prev.space==normalized.id:
+payload.lsrk	161	1	la_fragment_arena_retain(edit slots:, id: prev.id)	true	refused	5	if la_fragment_arena_retain(edit slots:, id: prev.id): return child
+drain.lsrk	17	1	false	true	refused	8	if not la_graph_room(fifo:, count: la_graph_edge_count(exclusions:, token:)): return false
+drain.lsrk	22	1	false	true	refused	5	if not la_graph_room(fifo:, count: 1): return false
+drain.lsrk	27	1	length<=8	true	refused	6	if length<=8: return true
+drain.lsrk	35	1	not steps.present	false	refused	7	if not steps.present: return true
+drain.lsrk	43	1	<	<=	refused	1	for i in 0..<children.len:
+drain.lsrk	47	1	<	<=	refused	1	for j in 0..<i:
+drain.lsrk	49	1	<	<=	refused	9	if slots[p+3]-slots[p+4]<n: return false
+drain.lsrk	57	1	p==0	false	refused	8	if p==0: return false
+drain.lsrk	58	1	tag==LA_GRAPH_FRAGMENT	true	refused	8	if tag==LA_GRAPH_FRAGMENT:
+drain.lsrk	59	1	!=	==	refused	7	if child!=as_u32(work) or following.present or slots[p+4]==0: return false
+drain.lsrk	59	1	false	true	refused	10	if child!=as_u32(work) or following.present or slots[p+4]==0: return false
+drain.lsrk	61	1	<=	<	refused	11	if tag!=LA_GRAPH_CHUNK or slots[p+3]<=slots[p+4]: return false
+drain.lsrk	72	1	lines.present	false	refused	7	if lines.present: need+=1
+drain.lsrk	73	1	<=	<	refused	8	if count<=4:
+drain.lsrk	74	1	not	(removed)	refused	9	if inline_ids.len!=count or not la_graph_children_available(slots:, children: inline_ids): return false
+drain.lsrk	74	1	or	and	refused	7	if inline_ids.len!=count or not la_graph_children_available(slots:, children: inline_ids): return false
+drain.lsrk	80	1	following.present	true	refused	8	if following.present:
+drain.lsrk	82	1	tag==LA_GRAPH_CHUNK	true	refused	9	if tag==LA_GRAPH_CHUNK: slots[p+4]=slots[p+4]+1
+drain.lsrk	83	1	true	false	refused	11	if not la_graph_finish(edit slots:, p:): return true
+drain.lsrk	95	1	true	false	refused	7	return true
+drain.lsrk	101	1	request==0 or la_graph_front(fifo)!=request	false	refused	8	if request==0 or la_graph_front(fifo)!=request: return false
+drain.lsrk	101	1	request==0 or la_graph_front(fifo)!=request	true	refused	12	if request==0 or la_graph_front(fifo)!=request: return false
+drain.lsrk	103	1	tag==LA_GRAPH_FRAGMENT or tag==LA_GRAPH_CHUNK or tag>LA_GRAPH_ITEMS	true	refused	8	if tag==LA_GRAPH_FRAGMENT or tag==LA_GRAPH_CHUNK or tag>LA_GRAPH_ITEMS: return false
+drain.lsrk	103	1	==	!=	refused	7	if tag==LA_GRAPH_FRAGMENT or tag==LA_GRAPH_CHUNK or tag>LA_GRAPH_ITEMS: return false
+drain.lsrk	103	1	tag==LA_GRAPH_FRAGMENT or tag==LA_GRAPH_CHUNK or tag>LA_GRAPH_ITEMS	false	refused	10	if tag==LA_GRAPH_FRAGMENT or tag==LA_GRAPH_CHUNK or tag>LA_GRAPH_ITEMS: return false
+drain.lsrk	104	1	tag!=LA_GRAPH_SPACE and tag!=LA_GRAPH_CHILDREN and second.present	false	refused	11	if tag!=LA_GRAPH_SPACE and tag!=LA_GRAPH_CHILDREN and second.present: return false
+drain.lsrk	105	1	==	!=	refused	10	if (tag==LA_GRAPH_TOKEN or tag==LA_GRAPH_EXCLUSION) and first.present: return false
+drain.lsrk	108	1	==	!=	refused	9	if tag==LA_GRAPH_SPACE:
+drain.lsrk	111	1	first.present	false	refused	9	if first.present:
+drain.lsrk	111	1	first.present	true	refused	7	if first.present:
+drain.lsrk	113	1	==	!=	refused	7	if tag==LA_GRAPH_CHILDREN: next=LA_GRAPH_CHUNK
+drain.lsrk	114	1	==	!=	refused	9	if tag==LA_GRAPH_DIRECTORY: next=LA_GRAPH_DIRECTORY
+drain.lsrk	114	1	tag==LA_GRAPH_DIRECTORY	false	refused	8	if tag==LA_GRAPH_DIRECTORY: next=LA_GRAPH_DIRECTORY
+drain.lsrk	136	1	<	<=	refused	1	for i in 0..<limit:
+drain.lsrk	140	1	as_u32(work>>32)!=LA_GRAPH_FRAGMENT	false	refused	10	if as_u32(work>>32)!=LA_GRAPH_FRAGMENT: return result
+drain.lsrk	147	1	<=	<	refused	10	if slots[p+3]==1 and n>0 and n<=4: return result
+drain.lsrk	149	1	true	false	refused	9	result.refused=true
+drain.lsrk	164	1	as_u32(request>>32)!=LA_GRAPH_ITEMS	false	refused	7	if as_u32(request>>32)!=LA_GRAPH_ITEMS: return LaGraphCallback(active: false, handle: 0)
+drain.lsrk	176	1	remaining==0	true	refused	8	if remaining==0: return 0
+drain.lsrk	182	1	==	!=	refused	7	if index>=count or index+1==count: return 0
+cache.lsrk	43	1	index>=8 or data[index*3]==0	false	refused	9	if index>=8 or data[index*3]==0: return LaOptionalId(present: false, id: 0)
+cache.lsrk	49	1	at==LA_GRAPH_NONE	false	refused	9	if at==LA_GRAPH_NONE: return kind*12+9
+cache.lsrk	59	1	<=	<	refused	10	if p==0 or slots[p+3]<=slots[p+4]: return false
+cache.lsrk	61	1	not la_fragment_arena_retain(edit slots:, id:)	false	refused	12	if not la_fragment_arena_retain(edit slots:, id:): return false
+cache.lsrk	61	1	false	true	refused	8	if not la_fragment_arena_retain(edit slots:, id:): return false
+cache.lsrk	74	1	false	true	refused	15	if la_graph_node(node)!=la_graph_node(f.node): return false
+cache.lsrk	74	1	la_graph_node(node)!=la_graph_node(f.node)	false	refused	8	if la_graph_node(node)!=la_graph_node(f.node): return false
+cache.lsrk	78	1	key.definite_block.present	false	refused	9	if key.definite_block.present: return 60
+cache.lsrk	82	1	data[at]!=key.epoch or data[at+1]!=key.env	false	refused	8	if data[at]!=key.epoch or data[at+1]!=key.env: return false
+cache.lsrk	82	1	or	and	refused	12	if data[at]!=key.epoch or data[at+1]!=key.env: return false
+cache.lsrk	83	1	false	true	refused	9	if data[at+2]!=la_graph_pair(hi: key.writing.mode, lo: key.writing.direction): return false
+cache.lsrk	96	1	data[at]==as_u64(solver)+1 and la_graph_key_equal(data:, at: at+1, key:)	true	refused	8	if data[at]==as_u64(solver)+1 and la_graph_key_equal(data:, at: at+1, key:): return at
+cache.lsrk	101	1	solver>LA_SOLVER_BALANCE or data.len<LA_GRAPH_CACHE_WORDS	false	refused	7	if solver>LA_SOLVER_BALANCE or data.len<LA_GRAPH_CACHE_WORDS: return false
+cache.lsrk	111	1	true	false	refused	7	return true
+cache.lsrk	129	1	!=	==	refused	10	if data[i*3]!=0 and (all or data[i*3+1]<epoch):
+cache.lsrk	129	1	<	<=	refused	11	if data[i*3]!=0 and (all or data[i*3+1]<epoch):
+cache.lsrk	132	1	p==0	true	refused	8	if p==0: return LA_GRAPH_NONE
+cache.lsrk	135	1	or	and	refused	9	if data[j*3]!=0 and as_u32(data[j*3+2])==id and (all or data[j*3+1]<epoch): n+=1
+cache.lsrk	135	1	==	!=	refused	11	if data[j*3]!=0 and as_u32(data[j*3+2])==id and (all or data[j*3+1]<epoch): n+=1
+cache.lsrk	136	1	slots[p+3]-slots[p+4]<n	false	refused	11	if slots[p+3]-slots[p+4]<n: return LA_GRAPH_NONE
+cache.lsrk	137	1	slots[p+3]==n	true	refused	9	if slots[p+3]==n: need+=1
+cache.lsrk	137	1	==	!=	refused	13	if slots[p+3]==n: need+=1
+cache.lsrk	143	1	not	(removed)	refused	15	if not la_graph_room(fifo:, count: need): return false
+cache.lsrk	146	1	and	or	refused	10	if data[at]!=0 and (all or data[at+1]<epoch):
+cache.lsrk	146	1	data[at]!=0 and (all or data[at+1]<epoch)	true	refused	13	if data[at]!=0 and (all or data[at+1]<epoch):
+cache.lsrk	161	1	true	false	refused	7	return la_graph_evict(edit slots:, edit fifo:, edit data:, epoch: 0, all: true)
+cache.lsrk	167	1	==	!=	refused	10	if p==0: return false
+cache.lsrk	167	1	false	true	refused	9	if p==0: return false
+cache.lsrk	167	1	p==0	true	refused	13	if p==0: return false
+cache.lsrk	169	1	la_graph_node(node)!=la_graph_node(f.node) or f.key.space!=key.space or f.key.epoch!=key.epoch	true	refused	9	if la_graph_node(node)!=la_graph_node(f.node) or f.key.space!=key.space or f.key.epoch!=key.epoch: return false
+cache.lsrk	169	1	or	and	refused	12	if la_graph_node(node)!=la_graph_node(f.node) or f.key.space!=key.space or f.key.epoch!=key.epoch: return false
+cache.lsrk	169	1	or	and	refused	13	if la_graph_node(node)!=la_graph_node(f.node) or f.key.space!=key.space or f.key.epoch!=key.epoch: return false
+cache.lsrk	170	1	not f.provisional.present and slots[p+3]==LA_GRAPH_NONE	false	refused	11	if not f.provisional.present and slots[p+3]==LA_GRAPH_NONE: return false
+cache.lsrk	176	1	not f.provisional.present	true	refused	13	if not f.provisional.present:
+cache.lsrk	183	1	not	(removed)	refused	8	if not la_graph_room(fifo:, count: need): return false
+cache.lsrk	183	1	not la_graph_room(fifo:, count: need)	false	refused	8	if not la_graph_room(fifo:, count: need): return false
+cache.lsrk	200	1	!=	==	refused	8	if reply!=LA_PAGE_MAKE: return reply
+cache.lsrk	202	1	!=	==	refused	12	if request!=0: return request
+cache.lsrk	206	1	!=	==	refused	10	if la_graph_node(cache.node)!=la_graph_node(node): return LaOptionalId(present: false, id: 0)
+cache.lsrk	210	1	!=	==	refused	7	if la_graph_node(cache.node)!=la_graph_node(node): return false
+records.lsrk	7	1	<	<=	refused	1	for i in 0..<count:
+records.lsrk	9	1	flags[p+2]==0	false	refused	11	if flags[p+2]==0:
+records.lsrk	12	1	==	!=	refused	11	if flags[p]==key: return p
+records.lsrk	18	1	!=	==	refused	12	if slot>=4 or p==LA_GRAPH_NONE or flags[p+1]!=generation: return 0
+records.lsrk	18	1	slot>=4 or p==LA_GRAPH_NONE or flags[p+1]!=generation	true	refused	16	if slot>=4 or p==LA_GRAPH_NONE or flags[p+1]!=generation: return 0
+records.lsrk	18	1	or	and	refused	12	if slot>=4 or p==LA_GRAPH_NONE or flags[p+1]!=generation: return 0
+records.lsrk	24	1	false	true	refused	10	if slot>=4 or p==LA_GRAPH_NONE: return false
+records.lsrk	26	1	!=	==	refused	11	if flags[p+1]!=generation: bits=0
+records.lsrk	49	1	true	false	refused	16	return true
+records.lsrk	50	1	false	true	refused	14	return false
+records.lsrk	59	1	<	<=	refused	1	for i in 0..<count:
+records.lsrk	61	1	table[p+1]==0	false	refused	12	if table[p+1]==0:
+records.lsrk	64	1	table[p]==la_graph_node(node)	true	refused	15	if table[p]==la_graph_node(node): return p
+records.lsrk	70	1	p==LA_GRAPH_NONE	true	refused	13	if p==LA_GRAPH_NONE: return LaOptionalId(present: false, id: 0)
+records.lsrk	70	1	false	true	refused	14	if p==LA_GRAPH_NONE: return LaOptionalId(present: false, id: 0)
+records.lsrk	70	1	==	!=	refused	12	if p==LA_GRAPH_NONE: return LaOptionalId(present: false, id: 0)
+records.lsrk	86	1	==	!=	refused	12	if p==0 or slots[p+3]<=slots[p+4]: break
+records.lsrk	86	1	p==0 or slots[p+3]<=slots[p+4]	false	refused	14	if p==0 or slots[p+3]<=slots[p+4]: break
+records.lsrk	88	1	slots[p+3]==0	false	refused	15	if slots[p+3]==0: need+=1
+records.lsrk	91	1	<	<=	refused	2	for i in 0..<n:
+records.lsrk	99	1	p==LA_GRAPH_NONE	false	refused	11	if p==LA_GRAPH_NONE: return not handle.present and old.len==0
+records.lsrk	101	1	false	true	refused	17	if old.len!=0 and (old[0]!=as_u32(table[p+2]) or old.len!=as_u32(table[p+2]>>32)): return false
+records.lsrk	101	1	old.len!=0 and (old[0]!=as_u32(table[p+2]) or old.len!=as_u32(table[p+2]>>32))	false	refused	12	if old.len!=0 and (old[0]!=as_u32(table[p+2]) or old.len!=as_u32(table[p+2]>>32)): return false
+records.lsrk	102	1	handle.present	true	refused	7	if handle.present:
+records.lsrk	103	1	!=	==	refused	9	if fresh.len==0 or fresh[0]!=value.content or la_graph_node(value.node)!=la_graph_node(node): return false
+records.lsrk	109	1	not la_graph_column_reserve(edit slots:, fifo:, ids: old)	true	refused	15	if not la_graph_column_reserve(edit slots:, fifo:, ids: old):
+records.lsrk	113	1	false	true	refused	10	return false
+records.lsrk	123	1	true	false	refused	13	return true
+records.lsrk	128	1	<	<=	refused	1	for i in 0..<n:
+records.lsrk	130	1	table[p+1]!=0	false	refused	10	if table[p+1]!=0:
+records.lsrk	131	1	not	(removed)	refused	9	if not la_graph_enqueue(edit fifo:, tag: LA_GRAPH_ITEMS, id: cursor): break
+records.lsrk	145	1	column==count	false	refused	10	if column==count:
+records.lsrk	146	1	piece!=0	false	refused	9	if piece!=0: return 0
+records.lsrk	163	1	!=	==	refused	14	if la_pages_get(meta:, pool:, key:)!=0: return 0
+records.lsrk	181	1	j>0	false	refused	9	while j>0:
+records.lsrk	182	1	dst[j-1]<pair	false	refused	11	if dst[j-1]<pair: break
+records.lsrk	196	1	<	<=	refused	1	for i in 0..<count:
+records.lsrk	197	1	table[5*i+1]!=0	false	refused	15	if table[5*i+1]!=0:
+records.lsrk	198	1	>=	>	refused	11	if used>=keys.len: return LA_GRAPH_NONE
+records.lsrk	198	1	used>=keys.len	true	refused	12	if used>=keys.len: return LA_GRAPH_NONE
+services.lsrk	25	1	lines.present	false	refused	6	if lines.present: n+=1
+services.lsrk	25	1	lines.present	true	refused	6	if lines.present: n+=1
+services.lsrk	28	1	not transferred	true	refused	4	if not transferred:
+services.lsrk	28	1	not	(removed)	refused	5	if not transferred:
+services.lsrk	34	1	token.present	true	refused	7	if token.present:
+services.lsrk	43	1	explicit_token.present	true	refused	7	if explicit_token.present:
+services.lsrk	43	1	explicit_token.present	false	refused	6	if explicit_token.present:
+services.lsrk	49	1	or	and	refused	5	if arena.session!=reply.session or id!=reply.id.id:
+services.lsrk	49	1	arena.session!=reply.session or id!=reply.id.id	false	refused	7	if arena.session!=reply.session or id!=reply.id.id:
+services.lsrk	49	1	!=	==	refused	4	if arena.session!=reply.session or id!=reply.id.id:
+services.lsrk	54	1	or	and	refused	8	if not reply.id.present or reply.session!=arena.session: return LA_GRAPH_NONE
+services.lsrk	54	1	!=	==	refused	7	if not reply.id.present or reply.session!=arena.session: return LA_GRAPH_NONE
+services.lsrk	55	1	false	true	refused	4	let none=LaOptionalId(present: false, id: 0)
+services.lsrk	56	1	true	false	refused	8	return la_graph_holds(edit holds:, space: reply.id.id, transferred: true, exclusions: reply.value.exclusions, token: reply.value.incoming_break, explicit_ex: none, lines: none, explicit_token: none)
+services.lsrk	74	1	arena.session==reply.session and reply.id.present and id==reply.id.id	true	refused	4	if arena.session==reply.session and reply.id.present and id==reply.id.id: return reply
+services.lsrk	74	1	and	or	refused	5	if arena.session==reply.session and reply.id.present and id==reply.id.id: return reply
+services.lsrk	74	1	arena.session==reply.session and reply.id.present and id==reply.id.id	false	refused	5	if arena.session==reply.session and reply.id.present and id==reply.id.id: return reply
+services.lsrk	75	1	false	true	refused	7	return LaGraphResource(session: arena.session, id: LaOptionalId(present: false, id: 0), span: LaSpan(start: 0, count: 0))
+services.lsrk	78	1	or	and	refused	5	if value.rects.count==0 or arena.session!=reply.session or reply.span.count!=value.rects.count:
+services.lsrk	78	1	!=	==	refused	8	if value.rects.count==0 or arena.session!=reply.session or reply.span.count!=value.rects.count:
+services.lsrk	78	1	!=	==	refused	6	if value.rects.count==0 or arena.session!=reply.session or reply.span.count!=value.rects.count:
+services.lsrk	90	1	or	and	refused	5	if arena.session!=reply.session or reply.span.count!=bytes.len:
+services.lsrk	90	1	!=	==	refused	6	if arena.session!=reply.session or reply.span.count!=bytes.len:
+services.lsrk	90	1	arena.session!=reply.session or reply.span.count!=bytes.len	true	refused	7	if arena.session!=reply.session or reply.span.count!=bytes.len:
+services.lsrk	91	1	false	true	refused	4	return LaOptionalId(present: false, id: 0)
+services.lsrk	106	1	false	true	refused	6	if lookup.finished or (lookup.begun and lookup.session!=arena.session): return false
+services.lsrk	106	1	lookup.finished or (lookup.begun and lookup.session!=arena.session)	true	refused	7	if lookup.finished or (lookup.begun and lookup.session!=arena.session): return false
+services.lsrk	106	1	!=	==	refused	6	if lookup.finished or (lookup.begun and lookup.session!=arena.session): return false
+services.lsrk	106	1	lookup.finished or (lookup.begun and lookup.session!=arena.session)	false	refused	5	if lookup.finished or (lookup.begun and lookup.session!=arena.session): return false
+services.lsrk	108	1	true	false	refused	5	lookup.begun=true
+services.lsrk	110	1	true	false	refused	6	return true
+services.lsrk	113	1	false	true	refused	4	let none=LaOptionalId(present: false, id: 0)
+services.lsrk	114	1	or	and	refused	5	if not lookup.begun or lookup.finished or lookup.session!=arena.session: return none
+services.lsrk	114	1	!=	==	refused	7	if not lookup.begun or lookup.finished or lookup.session!=arena.session: return none
+services.lsrk	115	1	reply.session!=arena.session or not reply.id.present	false	refused	5	if reply.session!=arena.session or not reply.id.present: return none
+services.lsrk	116	1	offered.present	false	refused	6	if offered.present:
+services.lsrk	116	1	offered.present	true	refused	5	if offered.present:
+services.lsrk	117	1	not la_fragment_arena_retire_list(edit fifo:, handle: offered.value.start, length: offered.value.count)	true	refused	6	if not la_fragment_arena_retire_list(edit fifo:, handle: offered.value.start, length: offered.value.count): return none
+services.lsrk	117	1	not la_fragment_arena_retire_list(edit fifo:, handle: offered.value.start, length: offered.value.count)	false	refused	5	if not la_fragment_arena_retire_list(edit fifo:, handle: offered.value.start, length: offered.value.count): return none
+services.lsrk	118	1	true	false	refused	6	lookup.finished=true

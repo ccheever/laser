@@ -10,3 +10,4 @@ charge_reset	counts[i]=0	counts[i]=1
 charge_snapshot	dst[i]=counts.at(i)	dst[i]=counts.at(0)
 charge_limit	if gs_charge_overflows(old:, n:): return false	if gs_charge_overflows(old:, n:): return true
 charge_slot	counts[count]=old+n	counts[count]=old
+tie_utf8	if not gd_utf8(key): return false	if false: return false
