@@ -1,0 +1,13 @@
+fn gi_finite_check(guard: bool) -> bool:
+	for i in 0..<4:
+		var bits: u32=0x7f7fffff
+		if i>=2: bits=0x47800000
+		if i%2==1: bits=bits|0x80000000
+		if f32_to_bits(gi_quantize_checked(v: f32_from_bits(bits), guard:))!=bits: return false
+	return true
+
+pub fn test_gi_finite_quantization_does_not_overflow() -> bool:
+	return gi_finite_check(true)
+
+pub fn test_gi_seeded_overflowing_quantization_is_refused() -> bool:
+	return not gi_finite_check(false)

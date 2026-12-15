@@ -1,0 +1,28 @@
+pub fn test_gd_wake() -> bool:
+	facets no_gc, fuel
+	var w=gd_wake(interrupt: false)
+	if not gd_bind(edit wake: w, thread: 1): return false
+	if gd_signal(edit wake: w, ready: false)!=2: return false
+	let obs=gd_arm(wake: w)
+	if gd_interrupted(wake: w, observed: obs): return false
+	if gd_signal(edit wake: w, ready: false)!=2 or not gd_interrupted(wake: w, observed: obs): return false
+	if gd_interrupted(wake: w, observed: gd_arm(wake: w)): return false
+	let posted=gd_arm(wake: w)
+	if gd_signal(edit wake: w, ready: false)!=2 or not gd_interrupted(wake: w, observed: posted) or gd_take_feedback(edit wake: w): return false
+	let replied=gd_arm(wake: w)
+	if gd_signal(edit wake: w, ready: true)!=2 or not gd_interrupted(wake: w, observed: replied): return false
+	if not gd_take_feedback(edit wake: w) or gd_take_feedback(edit wake: w): return false
+	var bare=gd_wake(interrupt: true)
+	if gd_signal(edit wake: bare, ready: false)!=1 or gd_signal(edit wake: bare, ready: true)!=1: return false
+	return gd_interrupted(wake: bare, observed: 0) and gd_take_feedback(edit wake: bare)
+
+pub fn test_gd_outcomes() -> bool:
+	facets no_gc, fuel
+	for tag in 0..<10:
+		if tag==7:
+			if gd_outcome(body: tag, presentation: 0)!=1: return false
+		else if tag==8:
+			for i in 0..<3:
+				if gd_outcome(body: tag, presentation: i)!=i: return false
+		else if gd_outcome(body: tag, presentation: 0)!=3: return false
+	return true

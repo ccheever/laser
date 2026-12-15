@@ -1,0 +1,5 @@
+// gpu/device/src/types.rs uses these same wire tags.
+@export_abi
+pub fn gm_binding_kind_compatible(layout, reflected: u32) -> bool:
+	facets no_gc
+	return layout<13 and (layout==reflected or (layout==2 and reflected==11))
