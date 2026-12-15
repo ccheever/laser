@@ -60,7 +60,7 @@ impl<'a> PilotState<'a> {
                 .unwrap_or(false);
         }
         let l = &f.locals[lid.0 as usize];
-        l.ty.is_int() && !l.name.starts_with("__t")
+        l.ty.is_int() && !l.is_temp
     }
 
     pub(crate) fn is_tracked_len(&self, f: &IrFunction, lid: LocalId) -> bool {

@@ -5,6 +5,19 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+/// @ref LLP 0041#native-port-repairs — Apple's ar rejects D and reads
+/// ZERO_AR_DATE. Keep llvm-ar for ThinLTO on its separate, checked path.
+pub fn native_archive(path: &Path) -> Command {
+    let mut cmd = Command::new("ar");
+    if cfg!(target_os = "macos") {
+        cmd.env("ZERO_AR_DATE", "1").arg("rcs");
+    } else {
+        cmd.arg("rcsD");
+    }
+    cmd.arg(path);
+    cmd
+}
+
 /// Compile emitted C11 source to a native `.o` object file using Clang with mandatory Alive2-safe flags.
 pub fn compile_c_to_object(
     c_source: &str,

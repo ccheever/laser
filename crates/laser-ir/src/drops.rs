@@ -433,6 +433,7 @@ fn rewrite_block(
                             is_mut: false,
                             is_param: false,
                             is_project: false,
+                            is_temp: true,
                             field_snapshot: false,
                             mode: ParamMode::In,
                             span,

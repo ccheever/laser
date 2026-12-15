@@ -30,6 +30,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
             is_mut,
             is_param,
             is_project,
+            is_temp: false,
             field_snapshot: false,
             mode,
             span,
@@ -51,6 +52,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
             is_mut: false,
             is_param: false,
             is_project: false,
+            is_temp: true,
             field_snapshot: false,
             mode: ParamMode::In,
             span,
@@ -112,6 +114,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 // constructs directly into the named local (avoiding a double-ownership temp!).
                 if let Expr::Call { callee, args, span: cspan } = value {
                     if let Expr::Ident(cname, _) = callee.as_ref() {
+                        if self.elab.k_imports && (cname == "arena_new" || cname == "pool_new") && args.len() > 1 {
+                            self.elab.err("LSR0106", *span, format!("too many arguments to {cname}"), None);
+                        }
                         if cname == "arena_new" {
                             let budget = args
                                 .first()
@@ -524,6 +529,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
             }
             Stmt::Tailcall { callee, args, span } => {
                 let callee_id = self.elab.fn_by_name.get(callee).copied();
+                if self.elab.k_imports && callee_id.is_none() {
+                    self.elab.err("LSR0102", *span, format!("unknown K tail call `{callee}`"), None);
+                }
                 let mut lowered_args = Vec::new();
                 if let Some(cid) = callee_id {
                     self.check_named_arg_rule(callee, cid, args, *span);
@@ -642,6 +650,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
             }
         }
 
+        if self.elab.k_imports && view_ty == Ty::Hole {
+            self.elab.err("LSR0107", span, "unresolved K view source", None);
+            return;
+        }
         self.scopes.push(BTreeMap::new());
         let bid = self.alloc_local(
             binding.to_string(),

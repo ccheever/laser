@@ -902,8 +902,7 @@ fn step_101_multi_consumer_symbol_prefix_cas_isolation_whole_archive_link_and_he
             objs.push(obj);
         }
         let lib = tmp.join(format!("lib{lib_name}.a"));
-        let mut ar = Command::new("ar");
-        ar.arg("rcsD").arg(&lib);
+        let mut ar = laser_emit_c::cc_driver::native_archive(&lib);
         for o in &objs {
             ar.arg(o);
         }

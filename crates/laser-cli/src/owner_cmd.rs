@@ -1,7 +1,7 @@
 //! Standalone experimental native K builds. Owner selection, assembly and loop guards
 //! are absent from the ordinary Sunfish key. Never read or populate its objects.
 use laser_emit_c::{EmitOptions, compile_c_to_object, emit_owner, is_valid_symbol_prefix};
-use laser_ir::elaborate_source;
+use laser_ir::elaborate_k;
 use laser_sunfish::{SunfishCache, blake3_hex};
 use laser_verify::{CheckedModule, verify_module};
 use std::fs;
@@ -201,7 +201,7 @@ pub(crate) fn build(
             "K: building portable bodies only. Select --asm or --check-asm for native alternatives."
         );
     }
-    let mut m = elaborate_source(module, &beam);
+    let mut m = elaborate_k(module, &beam, &[], None).0;
     if m.has_errors() {
         return Err(m
             .diagnostics
@@ -293,7 +293,7 @@ pub(crate) fn build(
                 emit_owner(&m, &schema, opts)?
             }
         } else {
-            laser_emit_c::emit_module(&m, opts)
+            laser_emit_c::try_emit_module(&m, opts)?
         };
         let object = scratch.join(format!("{module}.o"));
         if thin.is_some() {
@@ -361,9 +361,7 @@ pub(crate) fn build(
                 let staging = parent.join(format!(".laser-archive-{}", process::id()));
                 fs::create_dir(&staging).map_err(io)?;
                 let temp = staging.join("lib.a");
-                let result = Command::new("ar")
-                    .arg("rcsD")
-                    .arg(&temp)
+                let result = laser_emit_c::cc_driver::native_archive(&temp)
                     .arg(&object)
                     .status()
                     .map_err(io)

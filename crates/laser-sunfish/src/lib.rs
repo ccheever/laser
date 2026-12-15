@@ -743,7 +743,7 @@ impl SunfishCache {
                 symbol_prefix: symbol_prefix.to_string(),
                 ..EmitOptions::default()
             },
-        );
+        )?;
         let tmp_obj = self.staging_path("obj-lean", ".o");
         compile_c_to_object(&c_source, &tmp_obj, opt_flag, sanitize)?;
         let obj_bytes = fs::read(&tmp_obj).map_err(|e| format!("read compiled obj: {e}"))?;
@@ -897,7 +897,7 @@ impl SunfishCache {
                 symbol_prefix: symbol_prefix.to_string(),
                 ..EmitOptions::default()
             },
-        );
+        )?;
         let tmp_obj = self.staging_path("obj", ".o");
         compile_c_to_object(&c_source, &tmp_obj, opt_flag, sanitize)?;
         let obj_bytes = fs::read(&tmp_obj).map_err(|e| format!("read compiled obj: {e}"))?;
