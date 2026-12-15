@@ -1,5 +1,6 @@
 """Generate K cases from checked-in rows, including original edit payloads."""
 import json
+from views import views
 from pathlib import Path
 
 
@@ -49,11 +50,13 @@ def mark(row):
 
 def replay(root):
     lines = []
-    for i, text in enumerate((root/'oracle/vectors.jsonl').read_text().splitlines()):
+    for i, text in enumerate((root/'oracle/vectors.jsonl').read_text().rstrip('\n').split('\n')):
         row = json.loads(text)
         op = row['op']
         lines.append(f'pub fn test_web_facts_{op}_{i}() -> bool:')
-        lines.extend('\t'+line for line in {'branch':branch,'mark':mark}[op](row))
+        gen = {'branch':branch,'mark':mark}.get(op)
+        body = gen(row) if gen else views(row,array,literal)
+        lines.extend('\t'+line for line in body)
     return '\n'.join(lines)+'\n'+(root/'oracle/refusal.lsrk').read_text()
 
 
@@ -62,7 +65,17 @@ def module(root, mutated=None):
     def source(name):
         base = mutated if mutated and '/' not in name else root
         return (base/name).read_text()
-    return '\n'.join(map(source, files))+'\n'
+    lines = '\n'.join(map(source, files)).splitlines()
+    imports = []
+    bodies = []
+    local = {Path(path).name for path in files} - {'types.lsrk'}
+    for line in lines:
+        if line.startswith('from '):
+            if line.split('"')[1] not in local and line not in imports:
+                imports.append(line)
+        else:
+            bodies.append(line)
+    return '\n'.join(imports+bodies)+'\n'
 
 
 if __name__ == '__main__':
