@@ -75,6 +75,10 @@ pub fn test_num_invalid_modes_and_size() -> bool:
 	var dst: FixedArray[u8, 1]=fixed_new()
 	let w=num_format(edit dst: dst.as_mut_slice(), bits: 0, mode: 3, frac: 4294967295)
 	if w.status!=1 or w.needed!=4294967297: return false
+	// When a multibyte run cannot fit, count it without emitting a partial scalar.
+	dst[0]=42
+	let count=num_pad(edit dst: dst.as_mut_slice(), pos: 0, c: 128, n: 2)
+	if count!=4 or dst[0]!=42: return false
 	let huge=num_error(edit dst: dst.as_mut_slice(), status: 1, style: 0, width: 4294967295, precision: 0, align: 2, fill: 65536)
 	return huge.status==1 and huge.needed==17179869180
 
@@ -89,3 +93,72 @@ pub fn test_num_invalid_diagnostic() -> bool:
 	if not num_bad_error(status: 1, style: 3, align: 0, fill: 32): return false
 	if not num_bad_error(status: 1, style: 0, align: 3, fill: 32): return false
 	return num_bad_error(status: 1, style: 0, align: 0, fill: 55296)
+
+pub fn test_num_prefix_bounds() -> bool:
+	var dst: FixedArray[u8, 2]=fixed_new()
+	dst[0]=195
+	dst[1]=169
+	if num_prefix(edit dst: dst.as_mut_slice(), at: 3): return false
+	if not num_prefix(edit dst: dst.as_mut_slice(), at: 2): return false
+	if num_prefix(edit dst: dst.as_mut_slice(), at: 1): return false
+	let w=num_push_js(edit dst: dst.as_mut_slice(), at: 2, bits: 0)
+	return w.status==1 and w.end==2 and w.left==0 and w.needed==3 and dst[0]==195 and dst[1]==169
+
+pub fn test_num_blob_bounds() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let empty=num_piece(edit dst: dst.as_mut_slice(), at: 0, tag: 0, value: 4294967296, blob: b"a")
+	if not num_equal(dst: dst.as_slice(), w: empty, expected: b""): return false
+	let past=num_piece(edit dst: dst.as_mut_slice(), at: 0, tag: 0, value: 8589934592, blob: b"a")
+	if not num_rejected(w: past, end: 0, left: 4): return false
+	let long=num_piece(edit dst: dst.as_mut_slice(), at: 0, tag: 0, value: 2, blob: b"a")
+	return num_rejected(w: long, end: 0, left: 4)
+
+pub fn test_num_exact_blob() -> bool:
+	var buf: FixedArray[u8, 2]=fixed_new()
+	let w=num_piece(edit dst: buf.as_mut_slice(), at: 0, tag: 0, value: 2, blob: b"ok")
+	return num_equal(dst: buf.as_slice(), w:, expected: b"ok")
+
+pub fn test_num_name_bounds() -> bool:
+	var buf: FixedArray[u8, 12]=fixed_new()
+	let m=num_month(edit dst: buf.as_mut_slice(), index: 12)
+	let w=num_weekday(edit dst: buf.as_mut_slice(), index: 7)
+	return num_rejected(w: m, end: 0, left: 12) and num_rejected(w:, end: 0, left: 12)
+
+// Unused limbs are scratch. A sentinel just past the live range must
+// neither contribute to a sum nor be shifted into a rounded quotient.
+pub fn test_num_live_limbs() -> bool:
+	var a: FixedArray[u32, 120]=fixed_new()
+	var b: FixedArray[u32, 120]=fixed_new()
+	a[0]=4
+	a[1]=1
+	b[0]=7
+	b[1]=9
+	let n=num_add(edit a:, n: 2, b:, m: 1)
+	if n!=2 or a[0]!=11 or a[1]!=1: return false
+	a[0]=1
+	a[1]=5
+	a[2]=1
+	let q=num_shr_round(edit a:, n: 2, bits: 33)
+	if q!=1 or a[0]!=3: return false
+	a[0]=0
+	a[1]=4
+	a[2]=0
+	let r=num_shr_round(edit a:, n: 2, bits: 1)
+	return r==2 and a[0]==0 and a[1]==2
+
+pub fn test_num_subtract_live_limbs() -> bool:
+	var a: FixedArray[u32, 120]=fixed_new()
+	var b: FixedArray[u32, 120]=fixed_new()
+	a[0]=3
+	a[1]=7
+	b[0]=4
+	b[1]=5
+	let n=num_subtract(edit a:, n: 2, b:, m: 1)
+	return n==2 and a[0]==4294967295 and a[1]==6
+
+pub fn test_num_reciprocal_range() -> bool:
+	if num_inverse(0)!=0 or num_inverse(28)!=0: return false
+	// An exact integer midpoint needs no reciprocal uncertainty fallback.
+	if num_medium(d: 9007199254740993, scale: 0, single: false)!=0x4340000000000000: return false
+	// The truncated 10^-4 product puts the discarded word exactly at half.
+	return num_medium(d: 9007199254741474, scale: -4, single: false)==0
