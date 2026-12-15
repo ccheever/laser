@@ -96,9 +96,9 @@ These are physical line counts. No scaffolding earns port credit.
 
 The public harvest uses the test sources at the pin and stores ordered
 [SHA-256 pairs](oracle/calls.tsv) for 169 observations. The harness
-retains the actual inputs and results as capture-stock.jsonl and
-capture-linked.jsonl plus capture-owner.jsonl in scratch. It checks all three
-byte for byte. Publication calls record the exit code. The extra
+retains the actual inputs and results as capture-stock.jsonl,
+capture-linked.jsonl and capture-owner.jsonl in scratch. It checks all
+three streams byte for byte. Publication calls record the exit code. The extra
 resident loop also measures the three development markers and captures
 the release pages. It allows observation past the first failed fixture.
 The primary runs use the original assertions throughout.

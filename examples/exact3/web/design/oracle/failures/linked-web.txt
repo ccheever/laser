@@ -44,19 +44,15 @@ assertion `left == right` failed: bun test v1.4.2 (744846f84)
 
 web/tests/browser.test.mjs:
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
    Compiling ring v0.17.14
    Compiling exact-trust v0.1.0 ($TMPDIR/workspace/trust)
-   Compiling exact-delivery v0.1.0 ($TMPDIR/workspace/delivery)
-   Compiling exact-static-web v0.1.0 ($TMPDIR/workspace/web)
 killed 1 dangling process
-(fail) (unnamed) [60002.25ms]
+(fail) (unnamed) [60001.24ms]
   ^ a beforeEach/afterEach hook timed out for this test.
 
  0 pass
  1 fail
-Ran 1 test across 1 file. [60.05s]
+Ran 1 test across 1 file. [60.23s]
 
   left: false
  right: true
@@ -67,13 +63,13 @@ Ran 1 test across 1 file. [60.05s]
 
 thread 'cold_entries_match_full_publications_in_chromium' panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 ---- cold_entry_browser_subset stdout ----
 
 thread 'cold_entry_browser_subset' panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 
@@ -422,14 +418,14 @@ products.brotli = 300
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
 thread 'refused_reply_and_failure_settle_their_work' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpnWGHLq/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmplSlrc9/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 ---- refused_turns_hostless_product stdout ----
 
 thread 'refused_turns_hostless_product' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpNkt8uB/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmplwvp60/resource-both-refused/app.contract"), related: [] }
 
 
 ---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
@@ -438,16 +434,16 @@ thread 'release_refuses_navigation_with_a_windowed_row_without_a_site' panicked 
 missing windowed list refusal: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property navigationKey needs its structural projection", range: Some(Range { file: "app/app.contract", start: 118, end: 131, line: 8, column: 10 }), lost: Some("No site is published."), expected: None, actual: Some("prop `navigationKey` (binding:1)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
 
 
+---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
+
+thread 'seeded_short_resource_recovery_leaves_the_reply_pending' panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpfiESSV/resource-both-refused/app.contract"), related: [] }
+
+
 ---- seeded_carrier_without_the_startup_script_refuses_the_routed_case stdout ----
 
 thread 'seeded_carrier_without_the_startup_script_refuses_the_routed_case' panicked at web/tests/refusals.rs:71:5:
 assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
-
-
----- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
-
-thread 'seeded_short_resource_recovery_leaves_the_reply_pending' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpdBI4Hc/resource-both-refused/app.contract"), related: [] }
 
 
 
@@ -462,16 +458,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ---- publish_route_requests stdout ----
 
 thread 'publish_route_requests' panicked at web/tests/route_requests.rs:292:5:
-$TMPDIR/.tmpudUs2n/site/control/development index.html raw: 52523 exceeds 51231
-$TMPDIR/.tmpudUs2n/site/control/development index.html brotli: 15065 exceeds 14659
-$TMPDIR/.tmpudUs2n/site/control/development protected/index.html raw: 52238 exceeds 50946
-$TMPDIR/.tmpudUs2n/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$TMPDIR/.tmpudUs2n/site/control/development routes/1.html raw: 52456 exceeds 51164
-$TMPDIR/.tmpudUs2n/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$TMPDIR/.tmpudUs2n/site/shared16/development index.html raw: 64060 exceeds 63509
-$TMPDIR/.tmpudUs2n/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$TMPDIR/.tmpudUs2n/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$TMPDIR/.tmpudUs2n/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+$TMPDIR/.tmprHT3qg/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmprHT3qg/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmprHT3qg/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmprHT3qg/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmprHT3qg/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmprHT3qg/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmprHT3qg/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmprHT3qg/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmprHT3qg/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmprHT3qg/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 

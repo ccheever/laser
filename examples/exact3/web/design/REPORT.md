@@ -1,5 +1,7 @@
 # Web design lane
 
+The final run used compiler 335a4d45 and Exact3 fa6a2bcc.
+The native K owner now holds script bytes and the verdict map.
 Keep shipping Rust. All three assigned files have evidence. The port is
 partial and cannot advance to rung 3.
 
@@ -12,17 +14,18 @@ partial and cannot advance to rung 3.
 
 ## What passed
 
-* The design module has 208 approved Lean sites and 133 residual checks.
-  Each of native O3, ASan/UBSan, Pilot and wasm32 passed 206 tests.
+* The design module has 249 approved Lean sites and 159 residual checks.
+  Each of native O3, ASan/UBSan, Pilot and wasm32 passed 210 tests.
   The oracle includes 290 private vectors. The seeded native comparisons
   passed 1,000,000 dial cases and 1,000,000 script sequences. Replay
-  refused 80 of 80 sampled K mutations across eight files.
+  refused 90 of 90 sampled K mutations across nine files.
 * The lead's embed, edits, publication and design join passed on native64
-  and wasm32 with 2,821 approved and 1,731 residual checks each. All 25
+  and wasm32 with 2,863 approved and 1,757 residual checks each. All 25
   design exports were present. The 189 embed calls passed on wasm32.
-* The extended paint, Forma and design link passed 11 enabled token unit
-  tests with one ignored. All 169 recorded observations matched across
-  stock Rust and two linked runs. Removing the K source decision caused
+* The extended paint, Forma and design link and the native owner variant
+  each passed 11 enabled token unit tests with one ignored.
+  All 169 recorded observations matched across stock Rust and both
+  extended links. Removing the K source decision caused
   the expected failure at token_shape.rs line 25.
 
 ## What failed
@@ -36,8 +39,10 @@ partial and cannot advance to rung 3.
   21 in both configurations. Failure output matched after normalization.
 * The broad linked web run passed 1,038, failed 46 and ignored 250 across
   88 test targets including documentation. Stock Rust reproduced
-  all 46 failures in the 24 affected targets. The normalized diagnostics
-  matched for every failure. This was a rerun of the failed cases only.
+  all 46 failures in the 24 affected targets. Normalized diagnostics
+  matched for 45. Both seeded_text_geometry runs timed out in the same
+  browser hook, with different Cargo progress and elapsed times.
+  Only the failed cases were rerun as stock controls.
   Some fixtures require network listeners or a Git index. Other failures
   include byte records, publication behavior and diagnostics.
 * The combined gate exits 1 with “Integrated Rust suites failed. See
@@ -48,10 +53,10 @@ partial and cannot advance to rung 3.
 
 All four constituent checks passed separately. Seven budget categories
 were within their caps, 22 budget tests passed, issue format passed and
-ref-check checked 2,120 references in 49,145 files and 310 LLP documents
-with zero errors and zero unchecked. Both npm run check attempts timed
-out during LLP validation. The combined gate remains red. Its output
-is in oracle/failures/repository.txt.
+ref-check validated 2,169 references in 49,183 files and 328 LLP
+documents with zero errors and zero unchecked. The combined npm run
+check exceeded its 60-second limit on both compiler revisions. The
+output is in oracle/failures/repository.txt.
 
 ## Remaining ownership
 
@@ -64,11 +69,12 @@ need an owner that allocates fresh revisions across copies. Complete that
 handoff before attempting a full public three-arm replay. The sampled
 mutations and one bypass control do not establish whole-file coverage.
 
-The paired median for the allocating retained adapter was 48.45% lower
-than the shipping formatter. K took 65.76% longer in the borrowed
-comparison. The optimized streaming adapter took 23.04 times the Rust
-time in the route workload. There is no whole-page timing or evidence
-of parity. No outside reviews ran under the lane fence.
+The paired median for the allocating retained adapter was 51.66% lower
+than the shipping formatter. K took 77.51% longer in the borrowed
+comparison. The optimized streaming adapter took 28.85 times the Rust
+time in the route workload. The K owner took 18.69 times the Rust time.
+There is no whole-page timing or evidence of parity. The lane fence
+excluded outside reviews. The Astra 6.3, Fable and Neon seats stayed open.
 
 See examples/exact3/web/design for coverage.csv, evidence.json, README.md,
 NOTES.md, research.md, baseline.json, routes.json and oracle/failures.

@@ -1,18 +1,19 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "command": "laser verify design.lsrk --lean",
-    "approved": 208,
-    "residual": 133,
-    "release": "laser build design.lsrk --release --lean --emit-abi abi --static-lib libdesign.a"
+    "approved": 249,
+    "residual": 159,
+    "release": "laser build design.lsrk --release --lean --emit-abi abi --static-lib libdesign.a",
+    "owner": "laser build log.lsrk --owner WebDesignLog --release --lean --emit-abi logabi --static-lib libdesign_storage.a"
   },
   "replay": {
     "command": "laser test tests.lsrk --json",
     "ok": true,
-    "passed": 206,
+    "passed": 210,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -22,12 +23,12 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 8489.791
+    "elapsed_ms": 12706.188
   },
   "wasm": {
     "command": "laser build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
-    "passed": 206,
-    "bytes": 247060
+    "passed": 210,
+    "bytes": 266868
   },
   "vectors": {
     "shape": 159,
@@ -79,6 +80,11 @@
         "tried": 10,
         "refused": 10,
         "output": "oracle/mutations/sources.tsv"
+      },
+      "storage.lsrk": {
+        "tried": 10,
+        "refused": 10,
+        "output": "oracle/mutations/storage.tsv"
       },
       "verdict.lsrk": {
         "tried": 10,
@@ -195,8 +201,10 @@
       "output": "oracle/failures/linked-web.txt",
       "only_linked": [],
       "only_stock": [],
-      "matching_diagnostics": 46,
-      "changed_diagnostics": []
+      "matching_diagnostics": 45,
+      "changed_diagnostics": [
+        "seeded_text_geometry"
+      ]
     },
     "linked-forma": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test token_edits --test token_shape",
@@ -222,6 +230,49 @@
       "ignored": 1,
       "binaries": 1,
       "failures": []
+    },
+    "linked-owner": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test token_edits --test token_shape",
+      "exit": 101,
+      "passed": 4,
+      "failed": 1,
+      "ignored": 0,
+      "binaries": 2,
+      "failures": [
+        "resident_publications_select_optional_paint_helpers"
+      ],
+      "output": "oracle/failures/linked-owner.txt",
+      "only_linked": [],
+      "only_stock": [],
+      "matching_diagnostics": 1,
+      "changed_diagnostics": []
+    },
+    "owner-unit": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib tokens::",
+      "exit": 0,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 1,
+      "binaries": 1,
+      "failures": []
+    },
+    "capture-owner": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test design_capture -- --test-threads=1",
+      "exit": 0,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "binaries": 1,
+      "failures": [],
+      "calls": {
+        "read": 55,
+        "publish": 30,
+        "resident": 3,
+        "release": 3,
+        "range": 3,
+        "source": 73,
+        "token": 2
+      }
     },
     "capture-linked": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test design_capture -- --test-threads=1",
@@ -379,16 +430,16 @@
       "bytes": 358012
     },
     "native64": {
-      "approved": 2821,
-      "residual": 1731
+      "approved": 2863,
+      "residual": 1757
     },
     "wasm32": {
-      "approved": 2821,
-      "residual": 1731
+      "approved": 2863,
+      "residual": 1757
     },
     "sha256": {
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "361df9c9611556a6a429de782eaa305a90a75aa9e1514b92bb69e5e33ded2af6"
+      "webjoined.lsrk": "0dbea21add918bbdca690c94eca89b8cce7795def025dc9187bbd8c8c9117d9f"
     }
   }
 }

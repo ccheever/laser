@@ -200,7 +200,7 @@ The no-network sandbox also prevents some web fixtures from opening
 their local listeners. Local files under the test workspace have no
 Git index. Two omitted-publication tests try to list tracked inputs.
 
-## Gate decision
+## Gate decision on 91ed8193
 
 [observed] Across 88 web targets the broad link passed 1,038 tests,
 failed 46 and ignored 250. The totals use the final harness summary
@@ -282,3 +282,23 @@ takes exclusive access in this adapter. Cross-thread transfers of these
 generated native sessions were not tested. The K arena owns the script
 rows, not the graph of Contract, census, assets, shared generation
 markers and JSON payloads needed to perform a complete publication.
+
+
+## Gate decision on 335a4d45
+
+[observed] The repeated full web run passed 1,038, failed 46 and
+ignored 250 across 88 targets. Stock Rust reproduced all 46 failures
+in the 24 affected targets. The comparison matched 45 normalized
+diagnostics. In seeded_text_geometry both runs reached the 60-second
+hook timeout at browser_fixture.rs line 790. Cargo had reached two
+more packages on the stock run. Bun reported 60.23 s linked and
+60.06 s stock. The routes dependent again passed 85, failed six and
+ignored 21 with all six diagnostics matching. See evidence.json and
+the captured output in oracle/failures for the final run.
+
+[inferred] Keep the rung and shipping implementation unchanged. The
+native log removes one class of retained payloads from Rust. The same
+approach does not supply a K compiler session, an asset owner or a
+publication result. The remaining handoff needs those dependencies
+and a policy for generating identities across independent copies.
+No further language extension is proposed.
