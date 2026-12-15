@@ -6,6 +6,8 @@ import re
 import shutil
 import subprocess
 import sys
+from install import install
+from mutations import negative_cases, seeds
 
 env = os.environ
 d = Path(env["TMPDIR"]).resolve()
@@ -18,6 +20,7 @@ assert evidence["rustc"].startswith("rustc 1.100.1 ")
 
 def run(*args, cwd=None, reject=False):
     label = " ".join(map(str, args)).replace(str(d), "$TMPDIR").replace(laser, "laser")
+    label = label.replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
     print(label, flush=True)
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, cwd=cwd)
     evidence["commands"].append([label, p.returncode])
@@ -25,21 +28,65 @@ def run(*args, cwd=None, reject=False):
         raise RuntimeError(p.stdout[-2000:])
     return p.stdout
 
+
 def sources():
-    return Path("keys.lsrk").read_text()
+    files = ["vendor/base/text","vendor/base/libm/integral","vendor/base/libm/roots",
+             "types","keys","keymap","remote","glyphs","font","frame","typing",
+             "pointer","host","paint","answer","bdf"]
+    return "\n".join(Path(name+".lsrk").read_text().expandtabs(2) for name in files)
+
+def literal(token):
+    return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(token[1:]))+'"'
 
 def replay(data):
     cases = []
     for row in data.splitlines():
         kind, *a = row.split()
         if kind == "bit":
-            cases.append(f"lx_bit({a[0]})=={a[1]}")
+            expr=f"lx_bit({a[0]})=={a[1]}"
+        elif kind=="held":
+            expr=f"lx_held({a[0]})=={a[1]} and lx_types({a[1]})=={a[2]}"
+        elif kind=="chord":
+            expr=f"lx_chord(chord: {literal(a[0])}, name: {literal(a[1])}, mask: {a[2]})=={a[3]}"
+        elif kind=="key":
+            expr=" and ".join(f"lx_match(code: {a[0]}, col: {c}, s: {literal(s)})"
+                              for c,s in [(0,a[2]),(a[1],a[3])])
+        elif kind=="name":
+            if a[0]=="6": expr="lx_name(6)==0xffffffff"
+            else: expr=f"lx_match(code: lx_name({a[0]}), col: 1, s: {literal(a[1])})"
+        elif kind=="scale":
+            expr=f"lx_pixels({a[0]})=={a[1]} and lx_scale({a[0]})=={a[2]}"
+        elif kind=="width":
+            expr=f"lx_width({literal(a[0])})=={a[1]}"
+        elif kind=="glyph":
+            rows="x"+b"".join(int(x).to_bytes(2,"little") for x in a[2:]).hex()
+            expr=f"lx_test_glyph(c: {a[0]},advance: {a[1]},expected: {literal(rows)})"
+        elif kind=="wrap":
+            expr=f"lx_test_wrap(s: {literal(a[0])},limit: {a[1]},mode: {a[2]},expected: {literal(a[3])})"
+        elif kind=="colour":
+            expr=f"lx_opaque({a[0]})=={a[2]} and lx_faded(rgba: {a[0]},alpha: {a[1]})=={a[3]}"
+        elif kind=="snap":
+            expr=f"lx_test_snap(v: {a[0]},x: {a[1]},y: {a[2]},w: {a[3]},h: {a[4]})"
+        elif kind in ("draw","inner"):
+            op=a[0] if kind=="draw" else 6
+            expr=f"lx_test_draw(op: {op},args: {literal('x'+a[-2])},expected: {literal('x'+a[-1])})"
+        elif kind=="ppm":
+            expr=f"lx_test_ppm(k: {a[0]},w: {a[1]},h: {a[2]},expected: {literal(a[3])})"
+        elif kind=="remote":
+            n=len(a)-6
+            body=f"  var v: FixedArray[i32, {max(1,n)}]=fixed_new()\n"
+            body+="".join(f"  v[{i}]={x}\n" for i,x in enumerate(a[6:]))
+            expr=f"lx_nearest(d: {a[0]}, x: {a[2]}, y: {a[3]}, w: {a[4]}, h: {a[5]}, stops: v.as_slice().take({n}))=={a[1]}"
+            cases.append(body+"  return "+expr)
+            continue
         else:
             raise ValueError(row)
-    return "".join(f"\npub fn test_lx_{i}() -> bool:\n  return {c}\n" for i,c in enumerate(cases))
+        cases.append("  return "+expr)
+    return "".join(Path("oracle/"+n+".lsrk").read_text() for n in ("private","pixel_tests","state_tests"))+"".join(
+        f"\npub fn test_lx_{i}() -> bool:\n{c}\n" for i,c in enumerate(cases))
 
 def check(code, data, reject=False):
-    path = d/"cases.lsrk"
+    path = d/("probe.lsrk" if "probe" in sys.argv else "cases.lsrk")
     path.write_text(code+replay(data))
     r = json.loads(run(laser,"test",path,"--json",reject=reject))
     assert r["failed"] > 0 if reject else r["ok"] and r["passed"] > 0
@@ -61,16 +108,39 @@ def stock():
 def cargo(root, *args):
     return run("cargo",*args,"--offline","--locked",cwd=root)
 
+def integrate(root, examples):
+    shutil.rmtree(examples)
+    install(root,d)
+    log = cargo(root,"test","-p","exact-linux","-p","exact-windows")
+    counts=list(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
+    print(log,flush=True)
+    assert counts == [3,3,2,4,3,12,4,16,11,14,4,0,0],counts
+    evidence["integration"]=dict(counts=counts,linux=sum(counts[:10]),windows=counts[10],passed=sum(counts))
+
 def main():
     code = sources()
+    if "probe" in sys.argv:
+        rows = Path("oracle/vectors.txt").read_text().splitlines()
+        limits = dict(bit=48,held=16,key=6,name=7,chord=80,remote=15,scale=10,
+                      width=4,glyph=2,wrap=4,colour=6,snap=7,draw=6,inner=4,ppm=4)
+        keep = []
+        for row in rows:
+            kind = row.split()[0]
+            if limits.get(kind,0)>0 or row.startswith(("key 159 ","key 160 ","remote 3 ","bit 126 ","glyph 126 ","glyph 127 ")):
+                keep.append(row)
+                limits[kind]-=1
+        check(code, "\n".join(keep))
+        return
     if "replay" in sys.argv:
         check(code, Path("oracle/vectors.txt").read_text())
         return
     root, examples = stock()
-    data = cargo(root, "run","-q","-p","exact-linux","--example","harvest")
+    artifacts = cargo(root, "build","-q","-p","exact-linux","--example","harvest","--message-format=json")
+    libs = [json.loads(line) for line in artifacts.splitlines()]
+    libm = next(path for row in libs if "libm@0.2.16" in row.get("package_id","")
+                for path in row.get("filenames",[]) if path.endswith(".rlib"))
+    data = run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/harvest")
     vectors = Path("oracle/vectors.txt")
-    if "record" in sys.argv:
-        vectors.write_text(data)
     assert vectors.read_text()==data
     src = d/"linux.lsrk"
     src.write_text(code)
@@ -78,14 +148,34 @@ def main():
                            "--static-lib",d/"liblx.a","--json"))
     evidence["rung1"] = dict(approved=build["lean_approved"],
                              residual=build["lean_total"]-build["lean_approved"])
+    if "integrate" in sys.argv:
+        integrate(root,examples)
+        return
     evidence["rung2"] = check(code,data)
     evidence["vectors"] = len(data.splitlines())
-    seeds = [("1<<i","2<<i")]
-    for old,new in seeds:
-        assert old in code
-        check(code.replace(old,new,1),data,True)
-    evidence["mutations"] = len(seeds)
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    bad = d/"negative.lsrk"
+    bad.write_text(negative_cases(code,replay,data))
+    result = json.loads(run(laser,"test",bad,"--json",reject=True))
+    assert result["failed"]==len(seeds) and not result["passed"],result
+    evidence["mutations"] = dict(refused=result["failed"],seeds=seeds)
+    # Exercise the same replay in freestanding Wasm. Some distro Clangs
+    # search only for the driver with their own major version suffix.
+    major = re.search(r"version (\d+)",run("clang","--version"))[1]
+    for name in ["wasm-ld", "wasm-ld-"+major]:
+        if not shutil.which(name):
+            shutil.copy("oracle/ld.py",d/name)
+    env["PATH"]=str(d)+os.pathsep+env["PATH"]
+    wasm = d/"linux.wasm"
+    run(laser,"build",d/"cases.lsrk","--release","--lean","--target=wasm32","-o",wasm)
+    evidence["wasm"] = int(run("node","oracle/wasm.js",wasm))
+    assert evidence["wasm"]==evidence["rung2"]["passed"]
+    for name in ["atlas","math"]:
+        shutil.copy("oracle/"+name+".rs",d)
+        extra=["--extern","libm="+libm] if name=="math" else []
+        run("rustc","--edition=2021",d/(name+".rs"),"-L",d,"-l","static=lx",*extra,"-o",d/name)
+    run(d/"atlas",examples.parent/"fonts/born2bsportyv2-16.bdf")
+    evidence["atlas"]=dict(glyphs=95,rows=1710,refusals=6)
+    evidence["math"]=json.loads(run(d/"math"))
     if "bench" in sys.argv:
         shutil.copy("oracle/bench.rs",examples)
         shutil.copy(d/"linux.rs",examples)
@@ -96,7 +186,12 @@ def main():
                   "--example","bench","--","-L",d,cwd=root)
         samples = run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/bench")
         print(samples)
+        assert len(samples.splitlines())==10
         Path("oracle/bench.txt").write_text(samples)
+        evidence["bench"] = "oracle/bench.txt"
+
+    integrate(root,examples)
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":
     main()

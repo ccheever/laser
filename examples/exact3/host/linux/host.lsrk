@@ -1,0 +1,65 @@
+// One quiet pass consumes a pending post. A busy pass leaves it pending.
+// Low bits 0..2 continue, publish or refuse. Bit 2 carries posted.
+@export_abi
+pub fn lx_pass(index: u32,calls,work,commands,mail,posted: bool) -> u32:
+  if not calls and not work and not commands and not mail:
+    if not posted: return 1
+    if index==63: return 2
+    return 0
+  if index==63: return 2
+  if posted: return 4
+  return 0
+
+@export_abi
+pub fn lx_command(name: Slice[u8],has,empty: bool) -> u32:
+  if lx_eq(s: name,word: b"preventDefault"): return 1
+  if lx_eq(s: name,word: b"close"):
+    if not has or empty: return 2
+    return 3
+  if has and lx_eq(s: name,word: b"focus"): return 4
+  if has and lx_eq(s: name,word: b"scrollIntoView"): return 5
+  return 0
+
+@export_abi
+pub fn lx_reveal(top,height,port_top,port,offset: f32) -> f32:
+  let within=top-port_top
+  if within<offset: return within
+  if within+height>offset+port: return within+height-port
+  return offset
+
+@export_abi
+pub fn lx_maximum(port,content: f32) -> f32:
+  let zero: f32=0.0
+  if content>port: return content-port
+  return zero
+
+@export_abi
+pub fn lx_scroll(wanted,most: f32) -> f32:
+  let zero: f32=0.0
+  if wanted<zero: return zero
+  if wanted>most: return most
+  return wanted
+
+@export_abi
+pub fn lx_due(at,now: f64) -> bool:
+  return at<=now
+
+// Dispatch a keypad action after shortcut and page handler processing.
+// 1 arrow, 2 keyboard, 3 press, 4 back with leave, 5 dismiss.
+@export_abi
+pub fn lx_strike(tag: u32,repeat,focused,editable,escape,modal: bool) -> u32:
+  if tag<4: return 1
+  if repeat: return 0
+  if tag==4 and focused:
+    if editable: return 2
+    return 3
+  if tag==5: return 4
+  if escape and modal: return 5
+  return 0
+
+@export_abi
+pub fn lx_field(typed,published,held: bool) -> u32:
+  if typed: return 1
+  if published: return 2
+  if held: return 3
+  return 0

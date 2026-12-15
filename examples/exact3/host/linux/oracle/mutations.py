@@ -1,0 +1,50 @@
+"""Clone the named call chain for each seed so each negative test sees one fault."""
+import re
+
+# Select one existing oracle result (or private transition check) per fault.
+seeds = [
+    ("bit", "1<<i", "2<<i", "bit 42 "),
+    ("held", "bits>>", "0>>", "held 8 "),
+    ("key match", "code>=160", "code>=1", "key 1 1 "),
+    ("named chord", "k.len==2: return true", "k.len==2: return false", "chord x4639 "),
+    ("edges nearest", "d==2", "d!=2", "remote 3 4294967297 "),
+    ("glyph test_glyph", "row==18", "row==17", "glyph 65 "),
+    ("scale", "return 1", "return 2", "scale 0 "),
+    ("width", "return lx_visible(advance)", "return advance", "width x61 "),
+    ("wrap test_wrap", "mode==3", "mode==9", "wrap x612020620a 0 3 "),
+    ("opaque", "0xff000000", "0x00000000", "colour 0 "),
+    ("faded", "/255", "/254", "colour 4294967295 255 "),
+    ("raster test_draw", "colours[3]", "colours[1]", "draw 1 "),
+    ("scaled test_ppm", "if k==0: k=1", "if k==0: k=2", "ppm 0 "),
+    ("answer", "if dropped:", "if not dropped:", "test_lx_once"),
+    ("pass", "index==63", "index==62", "test_lx_pass_limit"),
+    ("strike", "if tag==5:", "if tag==7:", "test_lx_session_requests"),
+    ("control", "if ink: return lx_faded(rgba: LX_INK", "if not ink: return lx_faded(rgba: LX_INK", "test_lx_session_requests"),
+    ("pointer", "distance<=", "distance<", "test_lx_contact"),
+    ("edit", "n>dst.len or added>dst.len-n", "n>=dst.len or added>=dst.len-n", "test_lx_edits"),
+    ("bdf_bits", "c>=97", "c>97", "test_lx_bdf_refusal"),
+]
+
+def negative_cases(code, replay, data):
+    rows=data.splitlines()
+    suite=replay(data)
+    functions={m[1]:m[0] for m in re.finditer(
+        r"^(?:pub )?fn (\w+)\(.*\n(?:  .*\n)*",code+suite,re.M)}
+    # Include test helpers without registering the original positive tests.
+    parts=[code]+[body for name,body in functions.items()
+        if name.startswith("lx_test_") or name=="lx_match"]
+    for i,(chain,old,new,key) in enumerate(seeds):
+        names=["lx_"+n for n in chain.split()]
+        test=key if key.startswith("test_") else "test_lx_"+str(next(
+            j for j,row in enumerate(rows) if row.startswith(key)))
+        names.append(test)
+        for name in names:
+            body=functions[name]
+            if name==names[0]:
+                assert old in body,(name,old)
+                body=body.replace(old,new,1)
+            for n in names:
+                renamed=f"test_lx_fault_{i}" if n==test else f"lx_fault_{i}_{n}"
+                body=body.replace(n+"(",renamed+"(")
+            parts.append(body)
+    return "\n".join(parts)

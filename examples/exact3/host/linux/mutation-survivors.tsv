@@ -1,0 +1,2 @@
+file	line	was	became	reason
+font.lsrk	14	>	>=	Row 18 already returned the advance on line 13. Both guards handle exactly rows 19 and up here.

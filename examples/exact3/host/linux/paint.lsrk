@@ -1,0 +1,45 @@
+const LX_GROUND: u32=0xffffffff
+const LX_INK: u32=0x000000ff
+const LX_DISABLED_GROUND: u32=0xccccccff
+const LX_DISABLED_INK: u32=0x999999ff
+const LX_SCRIM: u32=0xffffffbf
+
+@export_abi
+pub fn lx_opacity(parent: u32,opacity: f32) -> u32:
+  let one: f32=1.0
+  if opacity>one: return parent
+  let n=f64_to_f32(u32_to_f64(parent))
+  return lx_pixels(f32_to_bits(n*opacity))
+
+@export_abi
+pub fn lx_center(side: u32,length: f32) -> f32:
+  let two: f32=2.0
+  let half=(f64_to_f32(u32_to_f64(side))-length)/two
+  let zero: f32=0.0
+  if half>zero: return f32_from_bits(base_roundf(f32_to_bits(half)))
+  return zero
+
+@export_abi
+pub fn lx_progress(w: i32,value: u32) -> i32:
+  if value>=1000000: return w
+  return as_i32(as_i64(w)*as_i64(value)/1000000)
+
+@export_abi
+pub fn lx_left(x,w: i32,width,scale,alignment: u32) -> i32:
+  let spare=lx_positive(w-%as_i32(width*%scale))
+  if alignment==1: return x+%spare/2
+  if alignment==2: return x+%spare
+  return x
+
+@export_abi
+pub fn lx_control(disabled,ink: bool,alpha: u32) -> u32:
+  if disabled:
+    if ink: return lx_faded(rgba: LX_DISABLED_INK,alpha:)
+    return lx_faded(rgba: LX_DISABLED_GROUND,alpha:)
+  if ink: return lx_faded(rgba: LX_INK,alpha:)
+  return lx_faded(rgba: LX_GROUND,alpha:)
+
+@export_abi
+pub fn lx_caret(left,width,end: i32,caret: bool) -> i32:
+  if not caret: return left
+  return left-lx_positive(end+1-width)

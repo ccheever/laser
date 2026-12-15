@@ -1,12 +1,368 @@
 use exact_linux::Held;
 
 fn main() {
+    keyboard();
+    remote();
+    fonts();
+    raster();
     // Covers both sides of each modifier and every code used by typing and pointer.
     let mut state = 0x1eaf1234u32;
-    for code in (0..=160).chain([255, 256, u32::MAX]).chain((0..32).map(|_| {
-        state = state.wrapping_mul(1664525).wrapping_add(1013904223);
-        state
-    })) {
+    for code in (0..=160)
+        .chain([255, 256, u32::MAX])
+        .chain((0..32).map(|_| {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            state
+        }))
+    {
         println!("bit {code} {}", Held::bit(code).unwrap_or(0));
+    }
+}
+fn hex(s: &str) -> String {
+    let mut value = String::from("x");
+    for b in s.as_bytes() {
+        value.push_str(&format!("{b:02x}"));
+    }
+    value
+}
+
+fn keyboard() {
+    use exact_linux::{keymap, keys::chord_matches, Direction::*, Key};
+    for bits in 0..=255 {
+        let h = Held::of(bits);
+        let m = h.shift as u32 + 2 * h.control as u32 + 4 * h.alt as u32 + 8 * h.meta as u32;
+        println!("held {bits} {m} {}", h.types());
+    }
+    for code in (0..=160).chain([u32::MAX]) {
+        for shift in [false, true] {
+            let (place, key) = keymap::key(code, shift).unwrap_or_default();
+            println!(
+                "key {code} {} {} {}",
+                1 + u32::from(shift),
+                hex(place),
+                hex(key)
+            );
+        }
+    }
+    for (tag, k) in [
+        Key::Arrow(Up),
+        Key::Arrow(Down),
+        Key::Arrow(Left),
+        Key::Arrow(Right),
+        Key::Ok,
+        Key::Back,
+        Key::Named("x"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        println!("name {tag} {}", hex(k.name().unwrap_or_default()));
+    }
+    let test = |s: &str, n: &str, m: u8| {
+        let h = Held {
+            shift: m & 1 != 0,
+            control: m & 2 != 0,
+            alt: m & 4 != 0,
+            meta: m & 8 != 0,
+        };
+        println!("chord {} {} {m} {}", hex(s), hex(n), chord_matches(s, n, h));
+    };
+    for (s, n, m) in [
+        ("Meta++", "+", 8),
+        ("Control+Plus", "+", 2),
+        ("Shift+ArrowDown", "ArrowDown", 1),
+        ("Alt+K", "k", 4),
+        ("Plus", "+", 0),
+        ("+", "+", 0),
+        ("Space", " ", 0),
+        ("Hyper+K", "k", 0),
+        ("Volume", "Volume", 0),
+        ("B", "b", 0),
+        ("", "", 0),
+        ("++", "+", 0),
+        ("Shift+", "", 1),
+        ("Shift+Shift+X", "x", 1),
+        ("Alt+Meta+Shift+Control+x", "X", 15),
+        ("Control+++", "+", 2),
+        ("F01", "F01", 0),
+        ("F0", "F0", 0),
+        ("F9", "f9", 0),
+        ("F10", "f10", 0),
+        ("F13", "F13", 0),
+        ("F24", "F24", 0),
+        ("F35", "F35", 0),
+        ("F36", "F36", 0),
+        ("F99", "F99", 0),
+        ("F:", "F:", 0),
+        ("F3/", "F3/", 0),
+        ("F3:", "F3:", 0),
+        ("F100", "F100", 0),
+        ("é", "É", 0),
+        ("İ", "i\u{307}", 0),
+        ("Σ", "σ", 0),
+        ("🪶", "🪶", 0),
+        ("a", "a longer than expected name", 0),
+        ("1", "2", 0),
+    ] {
+        test(s, n, m)
+    }
+    for m in 0..16 {
+        test("Control+V", "v", m)
+    }
+    for n in [
+        "Enter",
+        "Tab",
+        "Escape",
+        "Backspace",
+        "Delete",
+        "Insert",
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End",
+        "PageUp",
+        "PageDown",
+    ] {
+        test(n, n, 0)
+    }
+}
+
+fn remote() {
+    use exact_linux::{remote::nearest, Direction::*, Rect};
+    let mut seed = 1234567u32;
+    let mut draw = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        (seed >> 26) as i32
+    };
+    let start = Rect {
+        x: 0,
+        y: 0,
+        w: 100,
+        h: 40,
+    };
+    let placed = [
+        (1, Rect { x: 300, ..start }),
+        (
+            2,
+            Rect {
+                x: 160,
+                y: 60,
+                ..start
+            },
+        ),
+        (3, Rect { y: 180, ..start }),
+    ];
+    for d in [Up, Down, Left, Right] {
+        let emit = |s: Rect, v: &[(u32, Rect)]| {
+            let hit = nearest(d, s, v.iter().copied()).map_or(0, |n| 4294967296 + u64::from(n));
+            print!("remote {} {hit} {} {} {} {}", d as u32, s.x, s.y, s.w, s.h);
+            for (id, r) in v {
+                print!(" {} {} {} {} {}", *id as i32, r.x, r.y, r.w, r.h)
+            }
+            println!();
+        };
+        emit(start, &[]);
+        emit(start, &placed);
+        emit(start, &[(u32::MAX, placed[0].1), (0, placed[0].1)]);
+        for _ in 0..48 {
+            let mut item = || Rect {
+                x: draw() - 32,
+                y: draw() - 32,
+                w: draw() / 3,
+                h: draw() / 3,
+            };
+            emit(
+                item(),
+                &[(0, item()), (1, item()), (u32::MAX, item()), (5, item())],
+            );
+        }
+    }
+}
+fn fonts() {
+    use exact_linux::font::*;
+    use exact_scene::text::WhiteSpace::*;
+    for n in [
+        0.0,
+        0.49,
+        0.5,
+        1.0,
+        15.5,
+        16.0,
+        23.99,
+        24.0,
+        32.0,
+        -1.0,
+        4294967296.0,
+        f32::MAX,
+        f32::NAN,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+    ] {
+        println!("scale {} {} {}", n.to_bits(), pixels(n), scale(n));
+    }
+    for c in (0..=128).chain([0x10ffff]) {
+        let (a, rows) = glyph(char::from_u32(c).unwrap());
+        print!("glyph {c} {a}");
+        for x in rows {
+            print!(" {x}")
+        }
+        println!();
+    }
+    for s in [
+        "",
+        "a",
+        "  a\t \nxyz  ",
+        "a  b\n",
+        "  ",
+        "aa bb c",
+        "Café  🪶",
+        "\na\n\n",
+        "X\u{a0} \tY",
+        " \r\x0b\x0c  ",
+        "Enter",
+        "Hi",
+        "Address",
+    ] {
+        println!("width {} {}", hex(s), width(s));
+        for (mode, ws) in [Normal, Nowrap, Pre, PreWrap, PreLine]
+            .into_iter()
+            .enumerate()
+        {
+            for limit in [None, Some(0), Some(width(s)), Some(12)] {
+                let lines = wrap(s, limit, ws);
+                println!(
+                    "wrap {} {} {mode} {}",
+                    hex(s),
+                    limit.unwrap_or(u32::MAX),
+                    hex(&(lines.join("\n") + "\n"))
+                );
+            }
+        }
+    }
+}
+fn raster() {
+    use exact_linux::{
+        frame::{faded, inner, opaque, Clip, SQUARE},
+        Frame, Picture, Rect,
+    };
+    let rect = |r: Rect| [r.x, r.y, r.w, r.h];
+    for c in [0, 0x12345678, 0x123456ff, 0xf1cc7711, u32::MAX] {
+        for a in [0, 1, 127, 254, 255] {
+            println!("colour {c} {a} {} {}", opaque(c), faded(c, a));
+        }
+    }
+    for v in [-1.5f32, -0.5, 0.0, 0.49, 0.5, 1.5, 32.0] {
+        let r = Rect::snap(v, -v, 1.5, 3.25);
+        println!("snap {} {} {} {} {}", v.to_bits(), r.x, r.y, r.w, r.h);
+    }
+    let mut seed = 179u32;
+    let mut rand = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        (seed >> 28) as i32
+    };
+    for i in 0..40 {
+        let mut frame = Frame::new(10, 10, 0xffff_ffff);
+        let bounds = frame.bounds();
+        let mut r = Rect {
+            x: rand() - 8,
+            y: rand() - 8,
+            w: rand(),
+            h: rand(),
+        };
+        let mut radii = std::array::from_fn(|_| (rand() - 2, rand() - 2));
+        let mut widths = std::array::from_fn(|_| rand() % 4);
+        let mut clip = Clip::to(bounds);
+        if i % 2 == 0 {
+            clip.round = Some((bounds, [(4, 4); 4]));
+        }
+        if i < 3 {
+            r = Rect {
+                x: 4,
+                y: 1,
+                w: 1,
+                h: 8,
+            };
+            radii = SQUARE;
+            widths = [0; 4];
+            widths[[3, 1, 2][i]] = 1;
+            if i == 2 {
+                r = Rect {
+                    x: 1,
+                    y: 5,
+                    w: 8,
+                    h: 1,
+                };
+            }
+        }
+        if i == 3 {
+            r = bounds;
+            radii = [(999999, 999999); 4];
+        }
+        if i == 4 {
+            r = bounds;
+            radii = SQUARE;
+        }
+        let mut params = rect(r).to_vec();
+        for (x, y) in radii {
+            params.extend([x, y]);
+        }
+        params.extend(widths);
+        params.extend(rect(clip.rect));
+        params.push(clip.round.is_some() as i32);
+        params.extend(rect(bounds));
+        params.extend([4; 8]);
+        let (ins, cs) = inner(r, radii, widths);
+        let mut dims = rect(ins).to_vec();
+        for (x, y) in cs {
+            dims.extend([x, y]);
+        }
+        let codes = |v: &[i32]| v.iter().map(|x| format!("{:08x}", x)).collect::<String>();
+        println!("inner {} {}", codes(&params), codes(&dims));
+        let cols = [0x112233ff, 0xff0000ff, 0x0000ffff, 0x000000ff];
+        let op = if i < 3 {
+            1
+        } else if i == 3 {
+            0
+        } else {
+            i % 6
+        };
+        match op {
+            0 => frame.fill(r, radii, clip, cols[0]),
+            1 => frame.border(r, radii, widths, cols, clip),
+            2 => frame.invert(r, radii, clip),
+            3 | 4 => frame.picture(
+                &Picture {
+                    width: if op == 3 { u32::MAX } else { 2 },
+                    height: 2,
+                    pixels: vec![0x01020300, 0xff0080c0, 0x112233ff, 0x0000ff80],
+                },
+                r,
+                clip,
+            ),
+            _ => frame.text("Aé", r.x, r.y, 1, clip, 0x221177bf),
+        }
+        println!(
+            "draw {op} {} {}",
+            codes(&params),
+            codes(&frame.pixels.iter().map(|x| *x as i32).collect::<Vec<_>>())
+        );
+    }
+    let frame = Frame {
+        width: 2,
+        height: 1,
+        pixels: vec![0xff001122, 0xff778899],
+    };
+    for scale in [0, 1, 2, 3] {
+        let f = frame.scaled(scale);
+        println!(
+            "ppm {scale} {} {} x{}",
+            f.width,
+            f.height,
+            f.ppm()
+                .iter()
+                .map(|p| format!("{p:02x}"))
+                .collect::<String>()
+        );
     }
 }

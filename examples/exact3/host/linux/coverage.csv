@@ -1,28 +1,28 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-host/linux/build.rs,86,build,untouched,0,,Pending
-host/linux/src/answer.rs,128,src,untouched,0,,Pending
-host/linux/src/font.rs,122,src,untouched,0,,Pending
-host/linux/src/frame.rs,384,src,untouched,0,,Pending
-host/linux/src/host.rs,971,src,untouched,0,,Pending
-host/linux/src/host/pointer.rs,183,src,untouched,0,,Pending
-host/linux/src/host/typing.rs,163,src,untouched,0,,Pending
-host/linux/src/keymap.rs,117,src,untouched,0,,Pending
-host/linux/src/keys.rs,141,src,partial,2,keys.lsrk,Modifier code lookup only
-host/linux/src/lib.rs,24,src,untouched,0,,Pending
-host/linux/src/paint.rs,449,src,untouched,0,,Pending
-host/linux/src/remote.rs,135,src,untouched,0,,Pending
-host/linux/src/wayland.rs,630,src,untouched,0,,Pending
-host/linux/tests/answers.rs,96,test,untouched,0,,Pending
-host/linux/tests/keyboard.rs,107,test,untouched,0,,Pending
-host/linux/tests/native.rs,62,test,untouched,0,,Pending
-host/linux/tests/pictures.rs,143,test,untouched,0,,Pending
-host/linux/tests/pixels.rs,157,test,untouched,0,,Pending
-host/linux/tests/pointer.rs,350,test,untouched,0,,Pending
-host/linux/tests/regressions.rs,282,test,untouched,0,,Pending
-host/linux/tests/remote.rs,335,test,untouched,0,,Pending
-host/linux/tests/session.rs,402,test,untouched,0,,Pending
-host/linux/tests/support/mod.rs,41,test,untouched,0,,Pending
-host/linux/tests/typing.rs,412,test,untouched,0,,Pending
-host/linux/trials/gtk/desktop.rs,205,fixture,untouched,0,,Pending
-host/linux/trials/gtk/main.rs,21,fixture,untouched,0,,Pending
-host/linux/trials/gtk/session.rs,160,fixture,untouched,0,,Pending
+host/linux/build.rs,86,build,partial,1,bdf.lsrk glyphs.lsrk,K decodes the supported strike. File I/O and compile-time embedding outside K. General BDF diagnostics and other strikes missing
+host/linux/src/answer.rs,128,src,partial,3,answer.lsrk,K consumes answer and drop tokens. Rust retains mailbox and payloads plus locking and wake
+host/linux/src/font.rs,122,src,partial,3,font.lsrk glyphs.lsrk,Glyphs and wrap and measurement. Rust assembles borrowed runs and returns owned strings
+host/linux/src/frame.rs,384,src,partial,3,frame.lsrk types.lsrk,K geometry and pixel operations. Rust holds public vectors and clip record projections
+host/linux/src/host.rs,971,src,partial,3,host.lsrk,K quiet-pass and command decisions plus scroll and strike. Rust retains engine and session maps and publication
+host/linux/src/host/pointer.rs,183,src,partial,3,pointer.lsrk,K contact and hit state. Rust projects controls and requests engine events
+host/linux/src/host/typing.rs,163,src,partial,3,typing.lsrk,K modifier and key actions plus tab and editing. Rust owns keyboard table and dispatch
+host/linux/src/keymap.rs,117,src,complete,3,keymap.lsrk,K table and lookup for both shift states. Rust caches immutable pool for static borrows
+host/linux/src/keys.rs,141,src,complete,3,keys.lsrk,K owns modifier mapping and key names and UTF-8 chord matching
+host/linux/src/lib.rs,24,src,untouched,0,,Rust module and public reexport surface
+host/linux/src/paint.rs,449,src,partial,3,paint.lsrk,K opacity and alignment and control geometry. Rust retains traversal and native callback
+host/linux/src/remote.rs,135,src,complete,3,remote.lsrk types.lsrk,K owns directional candidate selection and stable ties
+host/linux/src/wayland.rs,630,src,untouched,0,,Platform dispatch and buffer ownership
+host/linux/tests/answers.rs,96,test,replayed,3,oracle/adapter,3 unchanged integration cases
+host/linux/tests/keyboard.rs,107,test,replayed,3,oracle/adapter,3 unchanged integration cases
+host/linux/tests/native.rs,62,test,replayed,3,oracle/adapter,2 unchanged integration cases
+host/linux/tests/pictures.rs,143,test,replayed,3,oracle/adapter,4 unchanged integration cases
+host/linux/tests/pixels.rs,157,test,replayed,3,oracle/adapter,3 unchanged integration cases
+host/linux/tests/pointer.rs,350,test,replayed,3,oracle/adapter,12 unchanged integration cases
+host/linux/tests/regressions.rs,282,test,replayed,3,oracle/adapter,4 unchanged integration cases
+host/linux/tests/remote.rs,335,test,replayed,3,oracle/adapter,16 unchanged integration cases
+host/linux/tests/session.rs,402,test,replayed,3,oracle/adapter,11 unchanged integration cases
+host/linux/tests/support/mod.rs,41,test,replayed,3,oracle/adapter,Shared helpers executed by original tests
+host/linux/tests/typing.rs,412,test,replayed,3,oracle/adapter,14 unchanged integration cases
+host/linux/trials/gtk/desktop.rs,205,fixture,untouched,0,,GTK desktop trial and native channels
+host/linux/trials/gtk/main.rs,21,fixture,untouched,0,,GTK desktop trial and native channels
+host/linux/trials/gtk/session.rs,160,fixture,untouched,0,,GTK desktop trial and native channels
