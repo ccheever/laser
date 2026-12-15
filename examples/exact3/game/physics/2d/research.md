@@ -280,3 +280,16 @@ The [new paired samples](oracle/bench.txt) for the same square workload
 give medians of 8.308 ms Rust, 8.803 ms K and 8.275 ms Rust repeat. The
 combined high water mark is 11,968 KiB. The measurement covers shape
 validation only. Other workloads were active on this shared machine.
+
+## Counted hierarchy reads
+
+The first full run with the path cursor failed the author's probe bounds.
+The spawn workload used 242 probes with a limit of 241 and replace used
+151 with a limit of 145. The unmodified shared authoring test at line 374
+reported all four paths, “spawn at 8 exceeds its count bound”, “replace at
+8 exceeds its count bound”, “spawn at 64 exceeds its count bound”, and
+“replace at 64 exceeds its count bound”. The adapter was fetching columns
+whose values K would discard. The adapter now reads rigid membership
+before asking for a parent and fetches a pose only along a traversed
+edge. The cursor still chooses the result, continuation and error. No
+probe counter, test or limit changed.
