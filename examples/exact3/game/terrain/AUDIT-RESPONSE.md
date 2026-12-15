@@ -50,6 +50,15 @@ The device-free scene drives the producer callbacks with a camera.
 Skipping any of the 15 K operations fails the call check. Skipping
 `tr_elevation` must also change the result or terminate the observer.
 `./check.sh k-only` uses the committed shader and vector data without
-a Rust checkout. See evidence.json and oracle/km.tsv for the two runs
-of the behavioral checks and generated fault outcomes respectively.
-The coordinator decides the outcome of the new independent review.
+a Rust checkout.
+
+The archive run passed 83 groups, all 29 targeted edits, four Terrain
+tests and four Foliage tests. I restored the three rung 3 rows after
+both Cargo suites passed. Three of the 15 bypasses (draw, report and
+until) are detected by the missing call in this input. The device-free
+frame reports one record and zero draws. The Cargo pixel tests exercise
+the GPU path using SwiftShader. See evidence.json for the complete run.
+The generated scan rejected 105 of 108 edits. The other three preserve
+the result on equality as shown in mutation-survivors.tsv. See
+oracle/km.tsv for every outcome. The coordinator decides the outcome
+of the new independent review.
