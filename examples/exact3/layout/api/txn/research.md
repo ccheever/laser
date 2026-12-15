@@ -156,3 +156,32 @@ the same verification. The production join of all landed groups via
 `../check.sh build` resolved 2,180 declarations and approved 5,825
 of 10,368 sites, leaving 4,543 residual on each target. The separate
 group command also includes the test-only ABI probes.
+
+## Release check after the handoff
+
+[observed] All five product calls still agree with Rust after replacing
+the local registry with the jobs registry and adding the full leaf frame.
+The no_leaf, seeded_leaf_storage and with_leaf binaries contain 0, 2 and
+11 leaf-family symbols respectively. Each retains the product driver.
+None matched the optional comparison, paragraph refusal or line symbols.
+The driver is restricted to the assigned examples. It does not implement
+third-party solver factories or a general multi-node job.
+
+[observed] The final group join passed release verification on both targets
+with 6,042 of 10,818 sites Lean-approved per width and 4,776 residual.
+The Rust oracle records 138 end-poll observations and 20 validation
+lists. The 91 transaction and product cases and 130 distinct style cases
+passed on native optimized, forced-check sanitizer and Pilot. All 221 also
+passed via the Wasm dispatcher. The Rust test overlay passed 115 layout
+and 65 grid tests with no ignored cases. The separate style overlay ran
+the original seven tests with 208 recorded service calls. Do not add
+those seven to the layout total. The repository check passed its four
+parts, including 22 cap tests and the reference scan.
+
+[observed] The final 66-fault sample refused 64 mutations and timed out
+on none. The two survivors are the comparison on unequal heap depths
+and a defensive arena-full guard in a private one-slot product. The
+three additional edits were rejected. Reducing record credit from 32
+to 31 broke 20 cases, making the seeded example install at argc 8 broke
+one case, and dropping the text-property refusal broke 26. No claim
+of exhaustive fault coverage follows from the sample.

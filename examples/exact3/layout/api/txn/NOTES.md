@@ -1,14 +1,14 @@
 ## For the lead
 
-No shared declaration change requested. Use the existing LaRevalidationResult.
-Jobs and observe require a request and completion path for isolated frames,
-bookmark edits, observation snapshots and transfer of accepted holds.
+No shared declaration change requested. The group uses LaRevalidationResult.
+The validation cursor borrows interned four-word root rows, observed keys,
+Patricia marks and the heap. The retirement cursor borrows pairs of packed
+node keys and live fragments. Presence is explicit, including ID zero.
 
-The validate cursor borrows interned four-word root rows, observed keys,
-Patricia marks and the heap. The retirement cursor borrows a packed
-node to live fragment projection with explicit presence, including ID
-zero. The caller has to supply retained observation tokens, publish
-answers and service release effects. The merge at 95645d51d supplies scheduling and observation
-rows. The products now use both. A shared session driver must still join
-the arbitrary solver work stack, cache and typed tree effects. The three K products use the landed leaf table
-with its separate undo loan.
+The merge at 95645d51d supplies scheduling and observation rows. The
+examples use both. Only the seeded and measured examples reach the
+leaf table and its separate undo loan. The transaction journal can save
+and restore 74-word observation rows. A shared session driver must still
+join the arbitrary solver work stack, caches, bookmarks, publication and
+typed tree effects. It must service the staged graph requests in order
+before resuming the transaction.
