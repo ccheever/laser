@@ -36,6 +36,50 @@ pub fn test_actor_capacity_and_utf8() -> bool:
 	if actor_budget_error(edit dst: m.as_mut_slice(), field: b"\xc0", value: 1, limit: 0)!=98: return false
 	return m[0]==24
 
+// Test exact space and exhaustion before any validation callback.
+pub fn test_actor_space() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 44]=fixed_new()
+	var q: FixedArray[u64, 22]=fixed_new()
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"", key: b"", payload: b"")!=0: return false
+	q[0]=1
+	q[13]=1
+	q[14]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"", key: b"", payload: b"")!=0: return false
+	q[0]=6
+	q[5]=2
+	q[7]=0
+	q[11]=2
+	if actor_admit(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), key: b"a", payload: b"")!=25: return false
+	q[7]=1
+	if actor_admit(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), key: b"ab", payload: b"")!=99: return false
+	if actor_admit(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), key: b"a", payload: b"")!=40: return false
+	q[0]=7
+	if actor_reset(edit m: m.as_mut_slice(), edit q: q.as_mut_slice())!=0 or m[30]!=0: return false
+	q[2]=18446744073709551615
+	return actor_reset(edit m: m.as_mut_slice(), edit q: q.as_mut_slice())==0 and m[30]==1
+
+pub fn test_actor_frame_reuse() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 64]=fixed_new()
+	m[0]=49
+	m[8]=43
+	m[44]=1
+	if actor_hold(edit m: m.as_mut_slice(), p: 24, c: 40, seq: 1, payload: b"ab")!=3: return false
+	if m[8]!=43 or m[35]!=49 or m[55]!=98: return false
+	if actor_hold(edit m: m.as_mut_slice(), p: 24, c: 40, seq: 2, payload: b"x")!=3: return false
+	return m[8]==0 and m[36]==43 and m[49]==43 and m[48]==120 and m[0]==56
+
+pub fn test_actor_grow_fit() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 40]=fixed_new()
+	m[0]=25
+	m[1]=16
+	m[2]=8
+	if actor_grow(edit m: m.as_mut_slice()): return false
+	m[0]=24
+	return actor_grow(edit m: m.as_mut_slice()) and m[0]==40 and m[2]==16
+
 pub fn test_actor_trace_0() -> bool:
 	facets no_gc, fuel
 	var m: FixedArray[u64, 1024]=fixed_new()
