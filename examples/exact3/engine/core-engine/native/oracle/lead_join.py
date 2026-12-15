@@ -1,4 +1,5 @@
 """Exercise the lead's production join without the other independent lanes."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -35,7 +36,8 @@ def check_join(tmp, laser):
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',text).groups())
     assert passed==total>0
     n=info['lean_approved_sites']
-    return dict(groups=groups,files=len(order),approved=n,residual=info['lean_total_sites']-n,
+    return dict(groups=groups,files=len(order),sha256=hashlib.sha256(body.encode()).hexdigest(),
+                approved=n,residual=info['lean_total_sites']-n,
                 commands=['laser verify combined_native.lsrk --target=native64 --lean --json',
                           'laser build combined_native.lsrk --target=native64 --lean --release --emit-abi abiall --static-lib abiall/libcombined_native.a',
                           'laser test combined_test.lsrk'],tests=passed)

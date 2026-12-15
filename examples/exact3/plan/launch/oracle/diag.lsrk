@@ -1,0 +1,44 @@
+// Native diagnostic: status, the eight counters and the rendered set.
+@export_abi
+pub fn plan_launch_diag(data: Slice[u8], seeds: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<64: return PLAN_NONE
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let error=plan_codec_read(data:, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:)
+	if error.tag!=0: return 4026531840+error.tag
+	let p=PlanLaunchPlan(router: view.header.router, code: view.code)
+	var nodes: Arena[PlanLaunch]=arena_new(0)
+	var children: Arena[u32]=arena_new(0)
+	var names: Arena[PlanText]=arena_new(0)
+	var vslots: Arena[PlanValuesSlot]=arena_new(0)
+	var vcells: Arena[PlanValue]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var rows: Arena[PlanLaunchRow]=arena_new(0)
+	var headers: Arena[PlanLaunchHeader]=arena_new(0)
+	var refused: Arena[PlanLaunchRefusal]=arena_new(0)
+	let zero=PlanRange(start: 0, len: 0)
+	var set=PlanLaunchSet(rows: zero, refused: zero, visits: PlanReads(resources: 0, instructions: 0, nodes: 0, sources: 0, headers: 0, tokens: 0, rows: 0, text: 0))
+	let status=plan_launch_set_derive_by(tables:, cells:, data:, spans:, p:, seeds:, edit nodes:, edit children:, edit names:, edit vslots:, edit vcells:, edit text:, edit rows:, edit headers:, edit refused:, edit set:)
+	if status!=0: return 4026533840+status
+	var rendered: Arena[u8]=arena_new(0)
+	let v=set.visits
+	var words: FixedArray[u32,8]=fixed_new()
+	words[0]=v.resources
+	words[1]=v.instructions
+	words[2]=v.nodes
+	words[3]=v.sources
+	words[4]=v.headers
+	words[5]=v.tokens
+	words[6]=v.rows
+	words[7]=v.text
+	for i in 0..<8:
+		for j in 0..<4:
+			if not rendered.push(as_u8(words[i]>>(j*8))): return 4026534840
+	if not plan_launch_debug(nodes:, children:, names:, vslots:, vcells:, text:, rows:, headers:, refused:, set:, edit dst: rendered): return 4026534841
+	if rendered.len>dst.len: return 4026534842
+	let size=rendered.len
+	for i in 0..<size: dst[i]=rendered.at(i)
+	return rendered.len

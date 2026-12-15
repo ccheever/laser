@@ -3,11 +3,14 @@ import csv
 import json
 import os
 import platform
+import re
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 
+import faults
+import identity
 import integration
 import measure
 import pack
@@ -20,7 +23,7 @@ tree = work / 'workspace'
 laser = env['LASER']
 commands = []
 env['EW_LIB'] = str(work)
-env['RUST_TEST_THREADS'] = '2'
+env['RUST_TEST_THREADS'] = '1'
 env.setdefault('LASER_WASM_CC',shutil.which('clang') or 'clang')
 
 
@@ -31,9 +34,13 @@ def run(*args, cwd=None, fault=False):
     commands.append(shown)
     print(shown,flush=True)
     p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE,
-                       stderr=subprocess.PIPE, text=True, timeout=900)
+                       stderr=subprocess.PIPE, text=True, timeout=10800 if cmd[0]=='kmutate' else 900)
     if p.returncode and not fault:
         print(p.stderr)
+    if fault=='mutation':
+        if p.returncode and 'FAIL test_' in p.stdout+p.stderr:
+            return p.stdout+p.stderr
+        raise AssertionError((shown,p.returncode,p.stdout[-400:],p.stderr[-400:]))
     if fault:
         if p.returncode and 'test result: FAILED' in p.stdout:
             return p.stdout
@@ -48,19 +55,22 @@ def run(*args, cwd=None, fault=False):
 def mutations():
     result={}
     all_rows=[]
-    for stem in ('capacity','state','mailbox'):
-        # The first seed exhausts capacity. The second state sample
-        # exercises clearing motion metadata when a batch reuses a row.
-        for seed in ([1] if stem=='capacity' else [1,2]):
-            key=f'{stem}-{seed}'
-            dst=work/(key+'.tsv')
-            print(run('kmutate',stem+'.lsrk','--root','.','--run','./check.sh replay',
-                      '--jobs','2','--max','40','--seed',seed,'--out',dst))
-            with dst.open() as f:
-                rows=list(csv.DictReader(f,delimiter='\t'))
-            assert rows
-            all_rows.extend(dict(seed=seed,**r) for r in rows)
-            result[key]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
+    # kmutate puts conditions before arithmetic and constants. These
+    # budgets cover all conditions in this revision with a single shuffle.
+    for stem,limit in [('capacity',40),('state',175),('mailbox',221)]:
+        dst=work/(stem+'-1.tsv')
+        report=run('kmutate',stem+'.lsrk','--root','.','--run','./check.sh replay',
+                   '--jobs','2','--max',limit,'--seed',1,'--out',dst)
+        print(report,flush=True)
+        possible=int(re.search(r'(\d+) possible faults',report)[1])
+        with dst.open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        assert len(rows)==min(possible,limit)
+        all_rows.extend(dict(seed=1,**r) for r in rows)
+        result[stem+'-1']=dict(possible=possible,seeded=len(rows),
+            conditions=sum(r['class']=='1' for r in rows),
+            invalid_ranges=sum('..<' in r['source'] and r['was']=='<' and r['became']=='<=' for r in rows),
+            refused=sum(r['result']=='refused' for r in rows))
     with (work/'mutations.tsv').open('w',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=all_rows[0],delimiter='\t',lineterminator='\n')
         writer.writeheader()
@@ -70,21 +80,32 @@ def mutations():
 
 
 def main():
+    base=identity.base()
     proof=verify.verify(work,laser,run)
+    if not {'bench','harvest'}.intersection(sys.argv):
+        linker=identity.wasm_linker(work)
     if 'k' in sys.argv:
         portable.replay(work,laser,run)
         portable.replay(work,laser,run,full=True)
         return
     rust=Path(env['RUST_TREE']).resolve()
     tests=integration.prepare(tree,rust)
+    if 'harvest' in sys.argv:
+        integration.capacity(tree,tests,run)
+        verify.native(work,laser,run)
+        print(integration.observe(tree,work,rust,run,refresh=True))
+        return
     if 'bench' in sys.argv:
         measure.bench(tree,work,rust,run)
         return
-    evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],
+    tool=json.loads(run('python3','oracle/identity.py'))
+    evidence=dict(exact3=env['EXACT3_PIN'],**tool,base=base,wasm_linker=linker,
+                  rust_test_threads=int(env['RUST_TEST_THREADS']),
                   rustc=run('rustc','--version').strip(),host=platform.platform(),
                   rung1=proof)
     evidence['rung1']['residual']=proof['lean_total_sites']-proof['lean_approved_sites']
     diff=evidence['rung2']={}
+    diff['scalars']=verify.scalars(work,run)
     diff['capacity_vectors']=integration.capacity(tree,tests,run)
     diff['native_steps']=verify.native(work,laser,run)
     diff['observed']=integration.observe(tree,work,rust,run)
@@ -99,11 +120,13 @@ def main():
     assert all(result[k]==v for k,v in stock.items())
     evidence['rung3']=dict(stock=stock,adapter=result,dependent='exact-apple-inputs')
     mutation_start=len(commands)
+    diff['review_faults'],diff['guard_faults']=faults.audit(work,laser,run)
+    diff['mutation_oracle']='short three-arm tests followed by every saved native trace on success'
     diff['mutations']=mutations()
-    evidence['identity_command']=commands[2]
+    evidence['identity_commands']=commands[2:4]
     evidence['commands_by_rung']={
         '1':commands[:2],
-        '2':commands[3:integration_start]+commands[mutation_start:],
+        '2':commands[4:integration_start]+commands[mutation_start:],
         '3':commands[integration_start:mutation_start],
     }
     (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from join import join
 from replay import tests
 
-def suite(name):
+def suite(name, test=None):
     if name == 'spec':
         from check import replay_spec
         return join(['vendor/base/text','vendor/base/radix','../types','spec']) + replay_spec()
@@ -27,6 +27,10 @@ def suite(name):
         if not more: break
         affected |= more
     used = {key for key in affected if key.startswith('test_ce_')}
+    if test:
+        target="test_ce_native_"+test
+        assert target in used
+        used={target}
     assert used
     while True:
         more = set.union(*(deps[key] for key in used)) - used

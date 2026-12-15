@@ -307,3 +307,25 @@ pub fn col_reap_emit(edit h: Slice[u64],log: Slice[u8],edit pair: Slice[u32]) ->
 	if next==0: return false
 	h[23]=as_u64(next)
 	return true
+
+// Materialization is separate from committing. The first batch saves
+// progress unless the job is complete. A pressure batch omits progress
+// and can substitute the cursor saved at the deletion prefix.
+@export_abi
+pub fn col_reclaim_batch(plan: Slice[u32],built: u32,overflow: bool) -> u32:
+	if plan.len<6: return 0
+	if plan[3]!=0:
+		if built==2: return 5
+		if overflow: return 4
+		return 3
+	if built==1: return 5
+	if plan[0]==0: return 2
+	return 1
+
+// Drain success retries exactly the pending batch. A failed drain
+// on a pressure retry propagates without publishing either cursor.
+@export_abi
+pub fn col_reclaim_drain(fallback: bool,reply: u32) -> u32:
+	if reply==0: return 1
+	if fallback: return 4
+	return 0

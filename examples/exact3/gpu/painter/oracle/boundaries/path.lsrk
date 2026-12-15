@@ -67,3 +67,17 @@ pub fn test_gp_exact_plane() -> bool:
 	if gp_one_curve(edit pts:,edit left:,t: gp_transform(t.as_slice()),first: curve,arc: true): return false
 	if not pts.push(z) or not cs.push(gp_Contour(start: 0,end: 1,closed: true)): return false
 	return gp_publish(pts:,cs:,edit dst: dst.as_mut_slice().tail_mut(5))==4
+
+pub fn test_gp_arc_depth() -> bool:
+	facets no_gc, fuel
+	let z=gp_P(x: gp_zero,y: gp_zero)
+	let x=gp_P(x: gp_one,y: gp_zero)
+	let y=gp_P(x: gp_zero,y: gp_one)
+	let t=gp_translate(x: gp_zero,y: gp_zero)
+	var left: u64=3
+	var pts: Arena[gp_P]=arena_new(0)
+	for i in 15..<17:
+		let curve=gp_Curve(a: z,b: x,c: y,d: z,depth: i)
+		if not gp_subdivide(edit pts:,edit left:,t:,first: curve,arc: true): return false
+		if pts.len!=i-13: return false
+	return left==0 and pts.at(0).x>gp_zero and pts.at(2).x==gp_zero

@@ -1,0 +1,26 @@
+from "text.lsrk" import base_validate
+from "trust_verify.lsrk" import trust_ed25519
+
+// Supply the two standard-library interfaces that the trust port
+// normally links after lowering. Keep the vendor modules unchanged.
+fn xtc_role_range(n, start, end: u32) -> bool:
+  facets no_gc
+  return start<=end and end<=n
+
+fn validate_utf8_range(bytes: Slice[u8], start, end: u32) -> bool:
+  facets no_gc, fuel
+  if not xtc_role_range(n: bytes.len,start:,end:): return false
+  return base_validate(bytes.tail(start).take(end-start))==as_u64(end-start)
+
+fn sha256_compress(edit h: FixedArray[u32,8], block: FixedArray[u8,64]) -> u32:
+  facets no_gc, fuel
+  return base_sha256_compress(edit h:,block:)
+
+// The caller packs variable-length key labels and checks every extent.
+// All signatures have already been decoded. Empty answers select K Ed25519.
+pub fn xtc_apply_role(m: Slice[u64],keys,env,msg: Slice[u8],edit scratch: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var r: FixedArray[u64,56]=fixed_new()
+  r[18]=as_u64(TRUST_MAX_SIGS_PER_ROLE)
+  let tag=trust_threshold(role: 2,group: 1,m:,keys:,data: keys,env:,msg:,count: as_u32(m[2]),answers: b"",edit r:,edit dst: scratch)
+  return tag

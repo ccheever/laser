@@ -8,7 +8,10 @@ import sys
 import shutil
 
 out = Path(sys.argv[1]).resolve()
-from integrate import scene_bridge
+from integrate import scene_bridge,fact_names
+fact_names(out)
+shutil.copyfile("oracle/adapter/served.rs",out/"k_served.rs")
+shutil.copyfile("oracle/adapter/facts.rs",out/"k_facts.rs")
 scene_bridge(out)
 os.environ['VFY_BUILD']=str(out)
 tree = Path(os.environ['RUST_TREE']).resolve()
@@ -50,6 +53,28 @@ link = ['-Lnative='+str(out),'-lstatic=vfy']
 private=out/'private_src'
 package=tree/'session/verify'
 shutil.copytree(package/'src',private,dirs_exist_ok=True)
+url_adapter=Path('oracle/adapter/urls.rs').read_text()
+# The private probe's context carries a Rust Projection. Construct its K
+# counterpart over the same plan, only in the side-by-side binary.
+(out/'k_urls.rs').write_text(url_adapter.replace("let projection = context.urls;", "let projection = &Projection::new(context.plan).unwrap();"))
+with (private/'urls.rs').open('a') as f:
+    print(Path('oracle/url_probe.rs').read_text(),file=f)
+with (private/'served.rs').open('a') as f:
+    print('\npub fn oracle_seed()->Option<crate::Seed>{seeded()}',file=f)
+with (private/'requests.rs').open('a') as f:
+    print('\nimpl Checks {pub fn oracle_candidates(&self)->&[Candidate]{&self.candidates}}',file=f)
+with (private/'results.rs').open('a') as f:
+    print('\npub fn oracle_packet<C>(plan:&Plan,w:&Work<C>,earlier:bool)->Reply{packet(plan,w,earlier)}',file=f)
+with (private/'properties.rs').open('a') as f:
+    print("""
+pub fn oracle_written(s:&str)->(u32,u64,String){
+    match parse_written(s){
+        Val::Num(n)=>(1,n.to_bits(),String::new()), Val::Str(s)=>(4,0,s),
+        Val::Bool(b)=>(2+b as u32,0,String::new()), Val::None=>(5,0,String::new())
+    }
+}
+pub fn oracle_debug(s:&str)->String{format!("{:?}",parse_written(s))}
+""",file=f)
 with (private/'lib.rs').open('a') as f:
     probes=json.dumps(str(Path('oracle/private.rs').resolve()))
     print(f'\n#[path={probes}] mod probes; fn main() {{ probes::run() }}',file=f)

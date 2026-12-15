@@ -47,5 +47,20 @@ pub fn test_cr_metadata_projection() -> bool:
     let other=cr_metadata(p: p.as_slice(), edit h: heap.as_mut_slice())
     if rtLen(a: other, h: heap.as_slice())!=0: return false
   p[144]=3
+  p[37]=153
+  p[146]=1
+  p[147]=231
+  p[151]=3
   let keys=cr_metadata(p: p.as_slice(), edit h: heap.as_mut_slice())
   return heap[5]==0 and rtLen(a: keys, h: heap.as_slice())==1
+
+pub fn test_cr_short_constructor() -> bool:
+  var p: FixedArray[u32,320]=fixed_new()
+  var h: FixedArray[u32,4096]=fixed_new()
+  let _=cr_sample(edit p: p.as_mut_slice())
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  let _=cr_table(p: p.as_slice(), edit h: h.as_mut_slice())
+  if h[5]!=0: return false
+  let short=h[4]-1
+  let result=cr_new(p: p.as_slice(), edit h: h.as_mut_slice().take_mut(short))
+  return result==0 and h[5]==1 and h[6]==0

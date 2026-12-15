@@ -156,6 +156,7 @@ scaffolding are excluded from coverage.
 | frame/oracle | 638 | 551 |
 | controls/oracle | 460 | 626 |
 | products/oracle | 84 | 371 |
+| bounds/oracle | 8 | 533 |
 
 See [research](research.md) for results, limits and the separate corpus failure.
 

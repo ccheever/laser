@@ -1,0 +1,90 @@
+TARGETS=["--lib","--test","material","--test","dynamic_colours"]
+
+def install(pkg,oracle):
+    load=lambda n:(oracle/"adapter"/(n+".rs")).read_text()
+    p=pkg/"src/material.rs"
+    s=p.read_text()
+    p.write_text(s[:s.index("/// Snapshot one node")]+"use crate::ah_k as k;\n"+load("material"))
+    p=pkg/"src/dynamic_colours.rs"
+    s=p.read_text()
+    s=(s[:s.index("impl Session {")]+load("palette")
+       +s[s.index("pub(crate) struct PaintChannels"):s.index("#[inline]\nfn scale_argb_alpha")]
+       +s[s.index("pub(crate) fn row_follows_accent"):s.index("    let mut out = Vec::with_capacity(rev.colour_roles")]
+       +load("changes")+s[s.index("    if state.accent_text_nodes.is_empty()"):s.index("pub(crate) fn effective_accent_argb")]
+       +load("convert"))
+    p.write_text(s)
+    return FAULTS
+
+FAULTS={key:(val,target,test) for key,val,target,test in [
+    ("ah_material_background_rgba","0","exact_android","ah_material_entries"),
+    ("ah_material_fallback","false","material","liquid_glass_materials"),
+    ("ah_effective_scope","0","material","color_scheme_scope"),
+    ("ah_scope_delta","0","material","color_scheme_scope"),
+    ("ah_scope_visit","0","material","color_scheme_scope"),
+    ("ah_dynamic_colours_from_words","false","exact_android","unpainted_inner_accent_scope"),
+    ("ah_dynamic_colours_set_dynamic_palette","-1","dynamic_colours","dynamic_palette_resolves"),
+    ("ah_dynamic_colours_role","0","dynamic_colours","unstyled_text_inside"),
+    ("ah_role_follows_accent","false","dynamic_colours","colour_scope_dark"),
+    ("ah_colour_resolve","0","dynamic_colours","dynamic_palette_resolves"),
+    ("ah_colour_surface","0","dynamic_colours","translucent_accent_resolves"),
+    ("ah_colour_text_role","0","dynamic_colours","native_button_symbol"),
+    ("ah_colour_paint","0","dynamic_colours","dynamic_palette_resolves"),
+    ("ah_colour_change","0","exact_android","ah_subscription_replaced"),
+    ("ah_colour_luminance","0","exact_android","ah_material_entries"),
+]}
+
+def extra(pkg,oracle):
+    with (pkg/"src/dynamic_colours.rs").open("a") as out:
+        out.write("\n"+(oracle/"change_test.rs").read_text())
+    with (pkg/"src/material.rs").open("a") as out:
+        out.write("""
+#[test]
+fn ah_material_entries(){
+    let mat=Material{material:1,..Default::default()};
+    assert_eq!(material_background_rgba(&mat,false),Some(0xffffff80));
+    assert_eq!(k::ah_colour_luminance(0xffffff).unwrap(),1f32.to_bits());
+}
+""")
+
+def prepare(pkg,oracle):
+    p=pkg/"src/material.rs"
+    s=p.read_text().replace("fn apply_material_fallback(","fn rust_fallback(").replace("fn effective_dark(","fn rust_dark(")
+    helpers=(oracle/"adapter/material.rs").read_text()
+    s+="\nuse crate::dynamic_colours::capture;\n"+helpers[:helpers.index("pub(crate) fn effective_dark")]
+    s+=helpers[helpers.index("pub(crate) fn mat("):helpers.index("pub(crate) fn material_background_rgba")]
+    p.write_text(s+(oracle/"material.rs").read_text())
+    p=pkg/"src/dynamic_colours.rs"
+    s=p.read_text().replace("fn resolve_role_argb(","fn rust_resolve(").replace("fn resolve_effective_accent_surface_argb(","fn rust_surface(")
+    helpers=(oracle/"adapter/convert.rs").read_text()
+    s+="\nfn surface_rows(snap:&Snapshot,node:u32,include:bool,host:bool)->Vec<u32>{\n"
+    s+=helpers[helpers.index("    let mut rows ="):helpers.index("    k::ah_colour_surface(")]+"rows\n}\n"
+    s+=(oracle/"trace.rs").read_text()
+    p.write_text(s+"\n"+(oracle/"change_test.rs").read_text())
+    return TARGETS
+
+def trace_counts(work):
+    # Calls are independent. Identical repetitions in the Rust suite
+    # supply the same differential and can arrive in hash-table order.
+    p=work/"trace.txt"
+    rows=p.read_text().splitlines()
+    unique=sorted(set(rows))
+    p.write_text("\n".join(unique)+"\n")
+    return dict(observed=len(rows),unique=len(unique))
+
+CHANGES=[
+    ("if n==7: rgba=","if n==8: rgba="),
+    ("button<9 or button>12","button<10 or button>12"),
+    ("paint[i]=0x3f000000","paint[i]=0x3f800000"),
+    ("if chain[p+1]==1: return 0","if chain[p+1]==0: return 0"),
+    ("if old[0]!=next[0]: flags+=1","if old[0]==next[0]: flags+=1"),
+    ("if accent and not follows: return 5","if accent and not follows: return 7"),
+    ("words.len!=24 or dst.len<24","words.len<24 or dst.len<24"),
+    ("if roots: return 2","if roots: return 1"),
+    ("return words[12+role]","return words[role]"),
+    ("return 38*256+4","return 39*256+4"),
+    ("let threshold: f32=0.17912878","let threshold: f32=0.20"),
+    ("b*(255-alpha)+127","b*(255-alpha)+0"),
+    ("if saw: overlay=true","if saw: overlay=false"),
+    ("if tint!=0: return 0","if tint==0: return 0"),
+    ("if uses: return 14","if uses: return 13"),
+]

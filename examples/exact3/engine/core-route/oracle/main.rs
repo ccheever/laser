@@ -21,6 +21,7 @@ fn main() {
     );
     navigation(p);
     audit_redirects();
+    invalid_tables();
     let mut cases = [
         "/",
         "/item/%31",
@@ -193,6 +194,8 @@ fn audit_redirects() {
             (7, "/item/%37"),
             (7, "/products?cat=%61"),
             (7, "/legacy/42"),
+            (7, "/legacy/%ff"),
+            (7, "/original"),
             (0, "/legacy/42"),
             (5, "/item/42"),
         ] {
@@ -208,6 +211,57 @@ fn audit_redirects() {
                 "audit {packed} {op} {} {}",
                 hex(raw.as_bytes()),
                 hex(answer.as_bytes())
+            );
+        }
+    }
+}
+
+fn invalid_tables() {
+    let encode = |s: &str| {
+        if s.is_empty() {
+            ".".to_string()
+        } else {
+            hex(s.as_bytes())
+        }
+    };
+    for (label, b) in fixture::invalid_tables() {
+        let p = b.plan();
+        let packed = wire::Wire::plan(p).unwrap();
+        println!(
+            "table {label} {}",
+            hex(&packed
+                .0
+                .iter()
+                .flat_map(|w| w.to_le_bytes())
+                .collect::<Vec<_>>())
+        );
+        match exact_core_route::Routes::new(p) {
+            Ok(_) => println!("table_new ."),
+            Err(err) => println!("table_new {}", hex(err.as_bytes())),
+        }
+        for (mode, raw) in [
+            (2, ""),
+            (0, "/products"),
+            (1, "/products"),
+            (0, "/item/7"),
+            (1, "/item/7"),
+            (0, "/item/1"),
+            (0, "/item/2"),
+        ] {
+            let result = match mode {
+                2 => canonical_url(p, None),
+                1 => web_entry_url(p, raw),
+                _ => canonical_url(p, Some(raw)),
+            };
+            let (code, text, fix) = match result {
+                Ok(s) => (0, s, ""),
+                Err(e) => (e.reason as u32 + 1, e.detail, e.fix),
+            };
+            println!(
+                "table_url {mode} {} {code} {} {}",
+                encode(raw),
+                encode(&text),
+                encode(fix)
             );
         }
     }
