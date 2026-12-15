@@ -1,0 +1,59 @@
+// Theme projection: pairs of name/string-value and role/bool-varying
+// rows. Empty role means absent, as empty components never match.
+fn cl_styles_theme_valid(theme: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_tags_valid(theme): return false
+  var i: u32=0
+  while i<theme.len:
+    if theme[i]!=1: return false
+    let role=cl_tags_after(a: theme, p: i)
+    if role==theme.len: return false
+    if theme[role]!=2 and theme[role]!=3: return false
+    i=cl_tags_after(a: theme, p: role)
+  return true
+
+fn cl_styles_token(part, theme: Slice[u8], cursor: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if part.len==0: return as_u64(cursor)
+  var i: u32=0
+  while i<theme.len:
+    let role=cl_tags_after(a: theme, p: i)
+    if cl_tags_named(a: theme, p: i, name: part) or cl_tags_named(a: theme, p: role, name: part):
+      if theme[role]==3:
+        var n=cl_put(edit dst:, pos: 0, part: b"`")
+        n=cl_put(edit dst:, pos: n, part:)
+        n=cl_put(edit dst:, pos: n, part: b"` varies by an app axis, and a keyframe is folded once")
+        return cl_tags_failure(p: 1, size: n)
+      let bytes=theme.take(role)
+      let value=bytes.tail(cl_tags_start(a: theme, p: i))
+      return as_u64(cl_put(edit dst:, pos: cursor, part: value))
+    i=cl_tags_after(a: theme, p: role)
+  return as_u64(cl_put(edit dst:, pos: cursor, part:))
+
+// Low word is the result length. A high word of one denotes a diagnostic
+// instead of a substituted string. No intermediate bytes are published.
+@export_abi
+pub fn cl_styles_tokens(value, theme: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(value) or not cl_styles_theme_valid(theme): return CL_TAGS_BAD
+  var i: u32=0
+  var start: u32=0
+  var depth: u32=0
+  var cursor: u32=0
+  while i<value.len:
+    let scalar=base_scalar(s: value, at: i)
+    let c=as_u32(scalar)
+    let next=as_u32(scalar>>32)
+    if c==40: depth+=1
+    if c==41 and depth!=0: depth-=1
+    if depth==0 and (c==44 or base_whitespace(c)):
+      let prefix=value.take(i)
+      let step=cl_styles_token(part: prefix.tail(start), theme:, cursor:, edit dst:)
+      if (step>>32)!=0: return step
+      let through=value.take(next)
+      cursor=cl_put(edit dst:, pos: as_u32(step), part: through.tail(i))
+      start=next
+    i=next
+  let last=cl_styles_token(part: value.tail(start), theme:, cursor:, edit dst:)
+  if as_u32(last)==CL_NONE: return CL_TAGS_BAD
+  return last
