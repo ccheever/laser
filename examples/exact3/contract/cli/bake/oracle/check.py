@@ -81,6 +81,13 @@ def harness(bench=False):
     pre+=f'#[path="{oracle}/adapter/dimension_loan.rs"] mod dimension_loan;\n'
     with (staging/'layout.rs').open('a') as f: f.write((oracle/'probe_dimension.rs').read_text())
     with (staging/'layout.rs').open('a') as f: f.write((oracle/'probe_measure.rs').read_text())
+    layout=(src/'bake/layout.rs').read_text()
+    i=layout.index('    let leaf_sizing = match node.node_type')
+    kind=layout[i:layout.index('    let mut size = [',i)]
+    i=layout.index('    if node.node_type == NodeType::Canvas',i)
+    canvas=layout[i:layout.index('    let dir = match',i)]
+    with (staging/'layout.rs').open('a') as f:
+        f.write((oracle/'probe_leaf.rs').read_text().replace('LEAF_KIND',kind).replace('CANVAS_DEFAULT',canvas))
     pre+=f'#[path="{oracle}/adapter/measure_loan.rs"] mod measure_loan;\n'
     with (staging/'mod.rs').open('a') as f: f.write('\npub use layout::probe_measure; pub fn probe_finite(a:&[Value])->Result<(),BakeRunError>{check_finite_args("a",a)}\n')
     pre+=f'#[path="{oracle}/adapter/walk_loan.rs"] mod walk_loan;\n'
@@ -206,7 +213,7 @@ def main():
     def fault(line):
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
-        groups={"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
+        groups={"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
                 "list_lint":["lint"],"field_wrap":[],"font_scale":["facts"],"resource":["resource"],"scope":["scope"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         path='fault_'+name+'.lsrk'
         (work/path).write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))

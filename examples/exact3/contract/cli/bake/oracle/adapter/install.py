@@ -187,3 +187,10 @@ tree_rs.write_text(s[:a]+'''
                         _=>panic!("invalid K slot"),
                     };
 '''+s[b:])
+
+s=layout_rs.read_text()
+a=s.index('    let leaf_sizing = match node.node_type')
+b=s.index('    let mut size = [',a)
+c=s.index('    if node.node_type == NodeType::Canvas',b)
+e=s.index('    let dir = match',c)
+layout_rs.write_text(s[:a]+s[b:c]+(here/'leaf.rs').read_text()+s[e:])

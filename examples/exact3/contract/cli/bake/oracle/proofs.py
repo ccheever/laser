@@ -3,6 +3,7 @@ import re
 import json
 
 WRITERS = {
+    "leaf":"layout_leaf",
     "slot":"tree_slot",
     'resource':'bake_read',
     'frames': 'tree_frames', 'scope':'bake_scope', 'dimension':'layout_dimension',
