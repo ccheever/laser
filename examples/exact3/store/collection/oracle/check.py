@@ -931,6 +931,22 @@ for project,log in [(stock,'stock-confirm.log'),(root,'confirm.log')]:
         extra.unlink(missing_ok=True)
 boundary=suite('col-boundary','entries.log','--lib')
 skips=skip.verify(root,exports)
+import results,indirect
+typed=results.verify(stock,root,run)
+inside=indirect.verify(root,run)
+# An entries.rs hit alone cannot establish adapter coverage. Keep the
+# direct binding counts intact and separately identify the pinned paths.
+witnesses=skips['witnesses']
+pinned={k:v for k,v in witnesses.items() if k not in skips['supplementary'] and v!='main'}
+pinned.update(inside)
+extra={name:proof['test'] for name,proof in typed.items() if name not in pinned}
+assert witnesses['col_origin_confirm']=='confirm_only_the_recovered_origin_head'
+extra['col_origin_confirm']=witnesses['col_origin_confirm']
+assert witnesses['col_probe_launch']=='main'
+assert set(extra)=={'col_change_cut','col_origin_confirm','spans_intersects','writes_forget'},extra
+assert exports==pinned.keys()|extra.keys()|{'col_probe_launch'},exports-pinned.keys()
+paths=dict(pinned=len(pinned),internal_calls=inside,paired=extra,cli=['col_probe_launch'])
+
 from cases import declarations,inventory
 cases_run=declarations(rust_tree,[s/'integrated.log',s/'collection.log',s/'collection_probe.log',s/'native_collection.log'])
 assert compiler()==start
@@ -938,5 +954,5 @@ evidence=dict(compiler_pin=start,rust_pin=revision('exact3-pin',rust_tree),rustc
     host=platform.platform(),base_snapshots=base_matches,coverage=inventory(rust_tree,stock,root),rungs={1:dict(commands=r1,lean=lean),
     2:dict(commands=r2,generated=comparisons,portable_buffers=portable_buffers,wasm_arenas=wasm_arenas,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
         writes_tests=int(re.search(r'(\d+)/\d+ passed',(s/'write0.log').read_text())[1]),spans_tests=int(re.search(r'(\d+)/\d+ passed',(s/'span0.log').read_text())[1]),wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
-    3:dict(commands=commands,early_returns=skips,boundary=boundary,stock_and_adapter_confirmation=True,origin_cases=published,collection=collection,collection_host=dependent,file_host=files,probe=probe,native_marks=marks,cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
+    3:dict(commands=commands,early_returns=skips,adapter_paths=paths,typed_results=typed,boundary=boundary,stock_and_adapter_confirmation=True,origin_cases=published,collection=collection,collection_host=dependent,file_host=files,probe=probe,native_marks=marks,cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
 (s/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
