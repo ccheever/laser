@@ -42,13 +42,13 @@ fn plan_handles_hatch(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u
 		if (h.platforms&bit)!=0 and plan_texts_is(data: text, x: spans.at(h.word.index), s: word): return true
 	return false
 
-fn plan_route_hold_slot(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8]) -> u32:
+// One tagged word per route guard. A missing slot has no u32 payload.
+@export_abi
+pub fn plan_route_hold_slot(slots: Slice[u64]) -> u64:
 	facets no_gc, fuel
-	let n=tables.at(PLAN_TABLE_ROUTE_GUARDS).rows
-	for i in 0..<n:
-		let r=plan_route_guards_read(t: tables.at(PLAN_TABLE_ROUTE_GUARDS), cells:, data:, id: i)
-		if r.hold_slot!=PLAN_NONE: return r.hold_slot
-	return PLAN_NONE
+	for i in 0..<slots.len:
+		if slots[i]!=4294967296: return slots[i]
+	return 4294967296
 
 fn plan_route_guard_resources(s: Slice[u8], edit dst: Arena[u32]) -> bool:
 	facets no_gc, fuel

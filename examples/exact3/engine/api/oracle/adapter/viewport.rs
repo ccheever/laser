@@ -13,21 +13,15 @@ fn ea_words(s:ViewportSample)->[u32;55] {
 }
 
 fn ea_error(code:u32)->Result<(),&'static str> {
-    let messages=[
-        "",
-        "viewport width, height, and font must be finite and positive",
-        "safe area insets must be finite and non-negative",
-        "keyboard_height must be finite and non-negative",
-        "layout region inset must be finite",
-        "viewport fold posture must be 0 (continuous) or 1 (folded)",
-        "viewport fold cols and rows must each be at least 1",
-        "viewport fold grid exceeds maximum 4 segments",
-        "1x1 viewport fold must carry 0 segments",
-        "viewport fold segment_count must equal cols * rows",
-        "viewport fold hinge coordinates must be finite and non-negative",
-        "viewport fold segment rect must have finite non-negative dimensions",
-    ];
-    if code==0 {Ok(())} else {Err(messages[code as usize])}
+    if code==0 {return Ok(())}
+    // Rust's interface requires a static borrow. Intern the bytes returned by K.
+    static MESSAGES:[std::sync::OnceLock<String>;11]=[const {std::sync::OnceLock::new()};11];
+    let mut buf=[0;128];
+    let n=usize::try_from(ea_k::ea_view_message(code,&mut buf).unwrap()).unwrap();
+    let msg=std::str::from_utf8(&buf[..n]).unwrap();
+    let stored=MESSAGES[usize::try_from(code-1).unwrap()].get_or_init(||msg.to_owned());
+    assert_eq!(stored,msg);
+    Err(stored.as_str())
 }
 
 fn ea_default_sample(empty:bool) -> ViewportSample {

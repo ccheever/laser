@@ -1,0 +1,250 @@
+// A step returns a host operation. 0 finish, 1 continue internally,
+// 2 lease, 3 try lease, 4 release, 5 read key, 6 write key, 7 install
+// conditionally, 8 confirm, 9 entropy, 10 exchange, 11 flight, 12 store
+// entropy, 13 standing, 14 read metadata, 15 write metadata.
+fn oa_load_error(edit m: Slice[u64],error: u32,loading: bool) -> u32:
+  var e=error
+  if loading and e==OA_StorageBusy and m[6]==9 and m[54]!=0: e=OA_CredentialCleanup
+  m[6]=as_u64(e)
+  m[5]=3
+  if e==OA_Locked:
+    m[5]=2
+    if loading: return oa_done(edit m:,e: 0)
+  return oa_done(edit m:,e:)
+
+fn oa_clear(edit m: Slice[u64],edit d: Slice[u8],binding,slot: u64,after: u32) -> u32:
+  facets no_gc, fuel
+  m[21]=as_u64(after)
+  m[22]=binding
+  m[23]=slot
+  let _=oa_slot(edit m:,edit d:,binding:,kind: 0,slot:)
+  m[OA_VALUE]=0
+  return oa_issue(edit m:,pc: 300,action: 6)
+
+fn oa_clear_next(edit m: Slice[u64],edit d: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if m[1]==300:
+    m[24]=m[2]
+    let binding=m[22]
+    let slot=m[23]
+    let _=oa_slot(edit m:,edit d:,binding:,kind: 1,slot:)
+    m[OA_VALUE]=0
+    return oa_issue(edit m:,pc: 301,action: 6)
+  if m[24]!=0 and m[2]!=3: m[2]=m[24]
+  m[1]=m[21]
+  // The second deletion is complete. A saved failure of the first
+  // deletion must not request confirmation of the second one.
+  m[39]=as_u64(1)
+  return 1
+
+fn oa_cleanup(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let pc=m[1]
+  var err: u32=0
+  if pc==50:
+    m[17]=0
+    m[18]=m[54]
+    m[19]=0
+  if pc==51:
+    if m[2]==3: m[19]=1
+    if m[2]==0: m[18]=m[18]-(as_u64(1)<<as_u32(m[17]))
+    m[17]+=1
+  if pc!=52:
+    while true:
+      let i=m[17]
+      if i>=2: break
+      if (m[54]&(as_u64(1)<<as_u32(i)))!=0:
+        let binding=m[55]
+        return oa_clear(edit m:,edit d:,binding:,slot: i,after: 51)
+      m[17]+=1
+    if m[19]!=0:
+      err=OA_Locked
+    else if m[18]!=m[54]:
+      let _=oa_copy(edit m:,dst: OA_NEXT,src: OA_LIVE)
+      m[90]=m[18]
+      let _=oa_serialize(edit m:,edit d:,edit w:,at: OA_NEXT,k: OA_VALUE)
+      return oa_issue(edit m:,pc: 52,action: 15)
+  else:
+    if m[2]==0:
+      m[54]=m[18]
+    else if m[2]==3:
+      err=OA_Locked
+    else:
+      err=OA_CredentialCleanup
+  if err==0 and m[54]!=0: err=OA_CredentialCleanup
+  let loading=m[14]!=6
+  if err!=0: return oa_load_error(edit m:,error: err,loading:)
+  m[6]=0
+  m[7]=0
+  m[5]=0
+  m[16]=1
+  return oa_done(edit m:,e: 0)
+
+fn oa_restore(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let pc=m[1]
+  let e=as_u32(m[2])
+  if pc==10:
+    if m[14]==2:
+      if e==OA_StorageBusy: return oa_done(edit m:,e:)
+      if e!=0: return oa_load_error(edit m:,error: e,loading: false)
+      return oa_issue(edit m:,pc: 11,action: 14)
+    if e!=0: return oa_load_error(edit m:,error: e,loading: true)
+    return oa_issue(edit m:,pc: 12,action: 8)
+  if pc==11:
+    let error=oa_read(edit m:,edit d:,edit w:)
+    if error!=0: return oa_load_error(edit m:,error:,loading: false)
+    if m[6]==0 and oa_match(m:,d:,row: OA_LIVE,login: false): return oa_done(edit m:,e: 0)
+    return oa_issue(edit m:,pc: 12,action: 8)
+  if pc==12:
+    if e!=0: return oa_load_error(edit m:,error: e,loading: true)
+    return oa_issue(edit m:,pc: 13,action: 14)
+  if pc==13:
+    let error=oa_read(edit m:,edit d:,edit w:)
+    if error!=0: return oa_load_error(edit m:,error:,loading: true)
+    m[30]=0
+    m[31]=m[4]
+    if not oa_match(m:,d:,row: OA_LIVE,login: false) and not oa_match(m:,d:,row: OA_LIVE,login: true):
+      m[30]=1
+      if m[72]==1 or m[48]==1:
+        if m[4]==OA_MAX: return oa_load_error(edit m:,error: OA_GenerationExhausted,loading: true)
+        m[31]+=1
+    if m[73]>m[31]: m[31]=m[73]
+    if m[72]==1:
+      let _=oa_copy(edit m:,dst: OA_RECOVERY,src: OA_READ)
+      if not oa_eq(d:,x: m[79],y: m[OA_SECRET]) or not oa_eq(d:,x: m[82],y: m[OA_CLIENT]):
+        return oa_load_error(edit m:,error: OA_CredentialRecovery,loading: true)
+      let slot=m[74]
+      let binding=m[79]
+      let _=oa_slot(edit m:,edit d:,binding:,kind: 0,slot:)
+      return oa_issue(edit m:,pc: 14,action: 5)
+  if pc==14 or pc==15:
+    if e!=0: return oa_load_error(edit m:,error: e,loading: true)
+    if pc==14:
+      m[OA_PREV]=oa_access(r: m.tail(OA_READ),d:,x: m[OA_REPLY],edit w:)
+      if m[OA_PREV]==0: return oa_load_error(edit m:,error: OA_CredentialRecovery,loading: true)
+      m[OA_PREV_REFRESH]=0
+      if m[83]!=0:
+        let slot=m[74]
+        let binding=m[79]
+        let _=oa_slot(edit m:,edit d:,binding:,kind: 1,slot:)
+        return oa_issue(edit m:,pc: 15,action: 5)
+    else:
+      if not oa_valid_refresh(d:,x: m[OA_REPLY],y: m[83]): return oa_load_error(edit m:,error: OA_CredentialRecovery,loading: true)
+      m[OA_PREV_REFRESH]=m[OA_REPLY]
+    if oa_within(d:,issuer: m[80],subject: m[81],a: m[OA_PREV],b: m[OA_PREV_REFRESH]): return oa_load_error(edit m:,error: OA_CredentialRecovery,loading: true)
+    if not oa_eq(d:,x: m[80],y: m[OA_ISSUER]): return oa_load_error(edit m:,error: OA_CorruptSession,loading: true)
+    m[17]=0
+  if pc==16 or pc==17:
+    if e==OA_Locked or e==OA_StorageIndeterminate: return oa_load_error(edit m:,error: e,loading: true)
+    if pc==16 and (e!=0 or m[OA_REPLY]!=0):
+      m[OA_VALUE]=0
+      return oa_issue(edit m:,pc: 17,action: 6)
+    m[17]+=1
+  if m[72]==1 and m[17]<2:
+    let slot=as_u64(1)-m[74]
+    let binding=m[79]
+    let kind=as_u32(m[17])
+    let _=oa_slot(edit m:,edit d:,binding:,kind:,slot:)
+    return oa_issue(edit m:,pc: 16,action: 5)
+  let _=oa_zero(edit m:,at: OA_RECOVERY)
+  let _=oa_copy(edit m:,dst: OA_LIVE,src: OA_READ)
+  if m[30]!=0: m[9]=0
+  m[4]=m[31]
+  if m[48]!=1: return oa_issue(edit m:,pc: 50,action: 1)
+  m[6]=0
+  m[7]=0
+  m[16]=1
+  let _=oa_project(edit m:,edit d:)
+  return oa_done(edit m:,e: 0)
+
+fn oa_sign_out(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let pc=m[1]
+  let e=as_u32(m[2])
+  if e!=0:
+    if pc==33 and e==OA_StorageIndeterminate:
+      m[7]=2
+      m[8]=m[85]
+      m[9]=0
+    return oa_done(edit m:,e:)
+  if pc==30 and (m[7]!=0 or m[54]!=0): return oa_issue(edit m:,pc: 31,action: 8)
+  if pc==30 or pc==31: return oa_issue(edit m:,pc: 32,action: 14)
+  if pc==32:
+    let error=oa_read(edit m:,edit d:,edit w:)
+    if error!=0: return oa_done(edit m:,e: error)
+    var retry: u64=0
+    var binding=m[OA_SECRET]
+    if m[7]==2:
+      retry=m[8]
+    else if m[54]!=0:
+      retry=m[49]
+      binding=m[55]
+    if m[72]==2 and m[73]==retry and oa_eq(d:,x: m[79],y: binding):
+      let _=oa_copy(edit m:,dst: OA_LIVE,src: OA_READ)
+    else:
+      if m[72]==1 and not oa_eq(d:,x: m[79],y: m[OA_SECRET]): return oa_done(edit m:,e: OA_CredentialRecovery)
+      var row=OA_LIVE
+      if m[60]!=0: row=OA_RECOVERY
+      if not oa_match(m:,d:,row:,login: false) and not oa_match(m:,d:,row:,login: true): return oa_done(edit m:,e: OA_StaleGeneration)
+      var rev=m[8]
+      if m[7]!=2:
+        rev=m[4]
+        if m[73]>rev: rev=m[73]
+        if rev==OA_MAX: return oa_done(edit m:,e: OA_GenerationExhausted)
+        rev+=1
+      let name=m[OA_SECRET]
+      let _=oa_tomb(edit m:,rev:,binding: name,mask: 3)
+      let _=oa_serialize(edit m:,edit d:,edit w:,at: OA_NEXT,k: OA_VALUE)
+      return oa_issue(edit m:,pc: 33,action: 15)
+  else:
+    let _=oa_copy(edit m:,dst: OA_LIVE,src: OA_NEXT)
+  let _=oa_zero(edit m:,at: OA_RECOVERY)
+  m[4]=m[49]
+  m[9]=0
+  m[6]=0
+  m[7]=0
+  return oa_issue(edit m:,pc: 50,action: 1)
+
+fn oa_header(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let e=as_u32(m[2])
+  if e!=0: return oa_done(edit m:,e:)
+  if m[1]==60: return oa_issue(edit m:,pc: 61,action: 14)
+  if m[1]==61:
+    let error=oa_current(edit m:,edit d:,edit w:)
+    if error!=0: return oa_done(edit m:,e: error)
+  else:
+    m[OA_HEADER]=oa_access(r: m.tail(OA_LIVE),d:,x: m[OA_REPLY],edit w:)
+    if m[OA_HEADER]==0: return oa_done(edit m:,e: OA_CredentialRecovery)
+  let expiry=oa_expiry(kind: m[52],deadline: m[53],now: m[26],bad: m[27]!=0)
+  if expiry!=0: return oa_done(edit m:,e: expiry)
+  if m[1]==62: return oa_done(edit m:,e: 0)
+  let binding=m[55]
+  let slot=m[50]
+  let _=oa_slot(edit m:,edit d:,binding:,kind: 0,slot:)
+  return oa_issue(edit m:,pc: 62,action: 5)
+
+// Public fields are a projection. A lock or load failure must not expose
+// the preserved login in the controller's recovery row.
+@export_abi
+pub fn oa_snapshot(m: Slice[u64],edit view: Slice[u64]) -> unit:
+  view[0]=m[5]
+  view[1]=m[4]
+  view[2]=m[6]
+  for i in 3..<6:
+    view[i]=0
+  if m[5]==1:
+    view[3]=m[56]
+    view[4]=m[57]
+    view[5]=m[OA_ACCOUNT]
+
+@export_abi
+pub fn oa_revision(present: bool,s: Slice[u8],edit row: Slice[u64],edit d: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not present:
+    row[0]=0
+    row[1]=0
+    return 0
+  if not oa_record(s:,edit r: row,edit dst: d): return OA_CorruptSession
+  return 0

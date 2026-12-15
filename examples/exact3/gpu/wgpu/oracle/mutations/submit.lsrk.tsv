@@ -1,41 +1,41 @@
 file	line	class	was	became	result	source
-submit.lsrk	6	1	==	!=	refused	return tag<=8 or tag==26 or tag==28 or tag==31 or tag==39 or tag==40
 submit.lsrk	6	1	or	and	refused	return tag<=8 or tag==26 or tag==28 or tag==31 or tag==39 or tag==40
-submit.lsrk	6	1	or	and	refused	return tag<=8 or tag==26 or tag==28 or tag==31 or tag==39 or tag==40
-submit.lsrk	6	1	or	and	refused	return tag<=8 or tag==26 or tag==28 or tag==31 or tag==39 or tag==40
-submit.lsrk	14	1	wg_create(tag)	true	refused	if wg_create(tag): return as_u64(end)<<32
-submit.lsrk	15	1	tag==12 or tag==32	true	refused	if tag==12 or tag==32:
+submit.lsrk	11	1	start>=tags.len	false	refused	if start>=tags.len: return 6
 submit.lsrk	15	1	==	!=	refused	if tag==12 or tag==32:
-submit.lsrk	18	1	==	!=	refused	if tag==32:
-submit.lsrk	21	1	<	<=	refused	while end<tags.len:
-submit.lsrk	22	1	tags[end]==close	true	refused	if tags[end]==close: return (as_u64(end+1)<<32)|op
+submit.lsrk	15	1	or	and	refused	if tag==12 or tag==32:
+submit.lsrk	15	1	==	!=	refused	if tag==12 or tag==32:
+submit.lsrk	18	1	tag==32	true	refused	if tag==32:
 submit.lsrk	22	1	==	!=	refused	if tags[end]==close: return (as_u64(end+1)<<32)|op
 submit.lsrk	22	1	tags[end]==close	false	refused	if tags[end]==close: return (as_u64(end+1)<<32)|op
 submit.lsrk	25	1	==	!=	refused	if tag==9: return (as_u64(end)<<32)|3
-submit.lsrk	26	1	==	!=	refused	if tag==10:
+submit.lsrk	25	1	tag==9	true	refused	if tag==9: return (as_u64(end)<<32)|3
+submit.lsrk	26	1	tag==10	true	refused	if tag==10:
 submit.lsrk	29	1	and	or	refused	if next!=10 and not wg_create(next): break
-submit.lsrk	45	1	==	!=	refused	if plan[1]!=0 and (flush_each or action==4 or action==5 or (action==6 and plan[4]==0)):
-submit.lsrk	45	1	plan[1]!=0 and (flush_each or action==4 or action==5 or (action==6 and plan[4]==0))	true	refused	if plan[1]!=0 and (flush_each or action==4 or action==5 or (action==6 and plan[4]==0)):
-submit.lsrk	45	1	plan[1]!=0 and (flush_each or action==4 or action==5 or (action==6 and plan[4]==0))	false	refused	if plan[1]!=0 and (flush_each or action==4 or action==5 or (action==6 and plan[4]==0)):
+submit.lsrk	29	1	next!=10 and not wg_create(next)	true	refused	if next!=10 and not wg_create(next): break
+submit.lsrk	29	1	next!=10 and not wg_create(next)	false	refused	if next!=10 and not wg_create(next): break
+submit.lsrk	45	1	or	and	refused	if plan[1]!=0 and (flush_each or action==4 or action==5 or (action==6 and plan[4]==0)):
+submit.lsrk	45	1	or	and	refused	if plan[1]!=0 and (flush_each or action==4 or action==5 or (action==6 and plan[4]==0)):
+submit.lsrk	48	1	action==6	false	refused	if action==6: return 6
 submit.lsrk	52	1	==	!=	refused	if action==1 or action==2:
-submit.lsrk	52	1	action==1 or action==2	true	refused	if action==1 or action==2:
-submit.lsrk	53	1	==	!=	refused	if plan[1]==0:
-submit.lsrk	57	1	plan[4]<plan[3]	false	refused	if plan[4]<plan[3]:
-submit.lsrk	65	1	or	and	refused	if not enabled or drop_queries: return 0
-submit.lsrk	67	1	<	<=	refused	for i in 0..<tags.len:
-submit.lsrk	68	1	==	!=	refused	if count==limit: break
+submit.lsrk	52	1	==	!=	refused	if action==1 or action==2:
+submit.lsrk	52	1	action==1 or action==2	false	refused	if action==1 or action==2:
+submit.lsrk	53	1	plan[1]==0	true	refused	if plan[1]==0:
+submit.lsrk	65	1	not	(removed)	refused	if not enabled or drop_queries: return 0
 submit.lsrk	68	1	count==limit	false	refused	if count==limit: break
-submit.lsrk	69	1	tags[i]==12 or tags[i]==32	true	refused	if tags[i]==12 or tags[i]==32: count+=1
 submit.lsrk	69	1	==	!=	refused	if tags[i]==12 or tags[i]==32: count+=1
-submit.lsrk	69	1	==	!=	refused	if tags[i]==12 or tags[i]==32: count+=1
-submit.lsrk	69	1	tags[i]==12 or tags[i]==32	false	refused	if tags[i]==12 or tags[i]==32: count+=1
-submit.lsrk	74	1	serial or total<2	false	refused	if serial or total<2: return 1
-submit.lsrk	75	1	available<2	true	refused	if available<2: return 2
-submit.lsrk	76	1	available>6	false	refused	if available>6:
+submit.lsrk	74	1	or	and	refused	if serial or total<2: return 1
+submit.lsrk	76	1	available>6	true	refused	if available>6:
 submit.lsrk	77	1	total<6	false	refused	if total<6: return total
-submit.lsrk	77	1	<	<=	SURVIVED	if total<6: return total
-submit.lsrk	77	1	total<6	true	refused	if total<6: return total
-submit.lsrk	84	1	total%workers==0	true	refused	if total%workers==0: return total/workers
-submit.lsrk	89	1	<	<=	refused	return not has_refusal or index<old
-submit.lsrk	108	1	width>dimension or height>dimension	false	refused	if width>dimension or height>dimension: return 1
-submit.lsrk	113	1	height==0	true	refused	if height==0: return true
+submit.lsrk	79	1	<	<=	SURVIVED	if total<available: return total
+submit.lsrk	84	1	total%workers==0	false	refused	if total%workers==0: return total/workers
+submit.lsrk	89	1	not	(removed)	refused	return not has_refusal or index<old
+submit.lsrk	95	1	refused	false	refused	if refused:
+submit.lsrk	96	1	wg_create(tag)	false	refused	if wg_create(tag): return 1
+submit.lsrk	103	1	<=	<	refused	return size<=limit
+submit.lsrk	107	1	layers>max_layers	false	refused	if layers>max_layers: return 2
+submit.lsrk	108	1	width>dimension or height>dimension	true	refused	if width>dimension or height>dimension: return 1
+submit.lsrk	113	1	true	false	refused	if height==0: return true
+submit.lsrk	124	1	done==0	false	refused	if done==0: return 1
+submit.lsrk	125	1	done==2 and wg_earlier(has_refusal: refused, old:, index:)	false	refused	if done==2 and wg_earlier(has_refusal: refused, old:, index:): return 2
+submit.lsrk	133	1	count==0	true	refused	if count==0: return 0
+submit.lsrk	138	1	not	(removed)	refused	return not active and (not compute or timers)

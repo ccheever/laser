@@ -1,0 +1,30 @@
+// Row IDs are the declaration ordinals in apple/link_table.rs. Keep
+// optional account and seek rows adjacent to their parent entries.
+@export_abi
+pub fn at_selection_required_rows(required: Slice[u32], edit rows: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if required.len<11 or rows.len<13: return PLAN_NONE
+	var n: u32=0
+	var row: u8=0
+	for i in 0..<11:
+		let value=required[i]
+		if value!=0:
+			rows[n]=row
+			n+=1
+		row+=1
+		if i==0 or i==4:
+			if value==2:
+				rows[n]=row
+				n+=1
+			row+=1
+	return n
+
+// Clock wake affects the archive but never selects a view opener.
+// The adapter interns these four static strings in source order.
+@export_abi
+pub fn at_selection_opener(wall, elapsed: bool) -> u32:
+	if wall:
+		if elapsed: return 0
+		return 1
+	if elapsed: return 2
+	return 3

@@ -1,0 +1,20 @@
+from pathlib import Path
+import os, shutil
+root = Path(os.environ["RUST_TREE"]).resolve()
+work = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "tui" / "stock"
+crate = work / 'host/tui-stub'
+def prepare():
+    # Keep Cargo's locked dependency graph. Only this package gets a private copy.
+    for rel, skip in [("", "host"), ("host", "tui-stub")]:
+        (work / rel).mkdir(exist_ok=True, parents=True)
+        for p in (root / rel).iterdir():
+            if p.name not in (skip, "target", ".git") and not (work / rel / p.name).is_symlink():
+                (work / rel / p.name).symlink_to(p)
+    if crate.exists():
+        shutil.rmtree(crate)
+    shutil.copytree(root / 'host/tui-stub', crate, dirs_exist_ok=True)
+    (crate / "src/lib.rs").touch()
+    (crate / 'examples').mkdir(exist_ok=True)
+    shutil.copyfile("oracle/harvest.rs", crate / 'examples/harvest.rs')
+if __name__ == "__main__":
+    prepare()

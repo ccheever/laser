@@ -4,6 +4,7 @@ extern crate alloc;
 include!("adapter/index.rs");
 
 fn main() {
+    println!("{} error displays matched", replay_errors());
     let mut index = SizeIndex::new(f64::MAX).unwrap();
     index.replace_keys(vec![Rc::from("one")], None).unwrap();
     let token = index.measurement_token_at(0).unwrap();
@@ -22,11 +23,7 @@ fn main() {
             continue;
         }
         let mut anchor = original.clone();
-        let data: Vec<u8> = row[3]
-            .as_bytes()
-            .chunks_exact(2)
-            .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
-            .collect();
+        let data = unhex(row[3]);
         let mut start = 0;
         let keys = row[4]
             .split(',')
@@ -61,6 +58,8 @@ fn main() {
         "spread_work",
         "spread_overflow",
         "accessors",
+        "anchor_work",
+        "window_pins",
     ]
     .map(replay_membership);
     assert!(methods.iter().all(|n| *n != 0));
@@ -118,11 +117,7 @@ fn replay_membership(trace: &str) -> usize {
     let mut segments = vec![];
     for line in lines {
         let row: Vec<_> = line.split('\t').collect();
-        let data: Vec<u8> = row[3]
-            .as_bytes()
-            .chunks_exact(2)
-            .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
-            .collect();
+        let data = unhex(row[3]);
         let ends = numbers(row[4]);
         let args = numbers(row[5]);
         let expected = numbers(row[7]);
@@ -219,6 +214,43 @@ fn replay_membership(trace: &str) -> usize {
                 index.range_measured(args[0] as usize..args[1] as usize) as u64,
                 expected[0]
             )),
+            "16" => index
+                .row_at(f64::from_bits(args[0]))
+                .map(|i| assert_eq!(i, position(expected[0]))),
+            "17" => Ok(assert_eq!(
+                index.max_offset(f64::from_bits(args[0])).to_bits(),
+                expected[0]
+            )),
+            "30" => index
+                .capture_anchor(
+                    f64::from_bits(args[0]),
+                    f64::from_bits(args[1]),
+                    args[2] != 0,
+                )
+                .map(|anchor| assert_eq!(anchor.0[..6], expected[..6])),
+            "31" | "32" => {
+                let mut anchor = Anchor([0; 10]);
+                anchor.0[..6].copy_from_slice(&args[..6]);
+                let mut calls = 0;
+                let resolve = |old: usize| {
+                    assert_eq!(old as u64, args[0]);
+                    calls += 1;
+                    position(*args.last().unwrap())
+                };
+                let result = if row[2] == "31" {
+                    index.retarget_anchor(&mut anchor, resolve);
+                    assert_eq!(anchor.0[..6], expected[..6]);
+                    Ok(())
+                } else {
+                    index
+                        .restore_anchor(&anchor, f64::from_bits(args[6]), resolve)
+                        .map(|(offset, shift)| {
+                            assert_eq!([offset.to_bits(), shift.to_bits()], expected[..2])
+                        })
+                };
+                assert_eq!(calls, expected[expected.len() - 2], "{line}");
+                result
+            }
             "18" => {
                 let i = args[0] as usize;
                 let size = f64::from_bits(args[1]);
@@ -269,6 +301,22 @@ fn replay_membership(trace: &str) -> usize {
                     f64::from_bits(args[3]),
                 )
                 .map(|ok| assert_eq!(ok as u64, expected[0])),
+            "51" => {
+                let (a, b) = data.split_at(ends[0] as usize);
+                let pins = [
+                    (args[4] != 0).then(|| core::str::from_utf8(a).unwrap()),
+                    (args[5] != 0).then(|| core::str::from_utf8(b).unwrap()),
+                ];
+                let [raw, port, left, right] =
+                    [args[0], args[1], args[2], args[3]].map(f64::from_bits);
+                index.window_led(raw, port, [left, right], pins).map(|w| {
+                    assert_eq!(w.offset.to_bits(), expected[0]);
+                    assert_eq!(w.visible, range(expected[1]));
+                    assert_eq!(w.overscan, range(expected[2]));
+                    assert_eq!(w.segments.len() as u64, expected[3]);
+                    segments = w.segments;
+                })
+            }
             "33" => {
                 let pins = [args[4], args[5]].map(|at| position(at).and_then(|i| index.key(i)));
                 assert_eq!([args[2], args[3]], [args[1]; 2]);
@@ -304,6 +352,7 @@ fn replay_membership(trace: &str) -> usize {
         match (row[6], result) {
             ("0", Ok(()))
             | ("1", Err(IndexError::InvalidHeight))
+            | ("2", Err(IndexError::InvalidGeometry))
             | ("5", Err(IndexError::ExtentOverflow)) => (),
             ("4", Err(IndexError::UnknownKey(key))) => assert_eq!(key, "lost"),
             ("3", Err(IndexError::DuplicateKey(key))) => assert_eq!(key, "tail"),
@@ -320,6 +369,11 @@ fn replay_membership(trace: &str) -> usize {
                 | "11"
                 | "13"
                 | "15"
+                | "16"
+                | "17"
+                | "30"
+                | "31"
+                | "32"
                 | "20"
                 | "22"
                 | "25"
@@ -330,6 +384,7 @@ fn replay_membership(trace: &str) -> usize {
                 | "47"
                 | "48"
                 | "49"
+                | "51"
         ) {
             assert_eq!(
                 work::entries() - before,
@@ -350,11 +405,7 @@ fn replay_previews() -> usize {
     let launch = lines.next().unwrap();
     let mut index = SizeIndex::new(f64::from_bits(numbers(launch[5])[0])).unwrap();
     let replace = lines.next().unwrap();
-    let data: Vec<u8> = replace[3]
-        .as_bytes()
-        .chunks_exact(2)
-        .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
-        .collect();
+    let data = unhex(replace[3]);
     index
         .replace_keys(keys(&data, &numbers(replace[4]), 1), None)
         .unwrap();
@@ -383,5 +434,51 @@ fn replay_previews() -> usize {
     drop(again);
     index.push_back(Rc::from("new")).unwrap();
     assert!(index.pop_back().unwrap());
+    cases
+}
+
+fn unhex(data: &str) -> Vec<u8> {
+    assert_eq!(data.len() % 2, 0);
+    data.as_bytes()
+        .chunks_exact(2)
+        .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
+        .collect()
+}
+
+fn replay_errors() -> usize {
+    use IndexError::*;
+    let mut codes = [false; 7];
+    let mut cases = 0;
+    for line in include_str!("vectors.tsv")
+        .lines()
+        .filter(|l| l.starts_with("trace\terrors\t37\t"))
+    {
+        let row: Vec<_> = line.split('\t').collect();
+        let data = unhex(row[3]);
+        let (key, text) = data.split_at(row[4].parse().unwrap());
+        let key = core::str::from_utf8(key).unwrap();
+        let code = row[5].parse::<usize>().unwrap();
+        let error = match code {
+            1 => InvalidHeight,
+            2 => InvalidGeometry,
+            3 => DuplicateKey(key.into()),
+            4 => UnknownKey(key.into()),
+            5 => ExtentOverflow,
+            6 => CapacityOverflow,
+            7 => GenerationExhausted,
+            _ => panic!("unexpected error code {code}"),
+        };
+        let object: &dyn core::error::Error = &error;
+        assert_eq!(object.to_string().as_bytes(), text);
+        let mut short = vec![0xa5; text.len() - 1];
+        assert_eq!(
+            native::ffi::cp_index_format_error(code as u32, key.as_bytes(), &mut short).unwrap(),
+            text.len() as u64
+        );
+        assert!(short.iter().all(|byte| *byte == 0xa5));
+        codes[code - 1] = true;
+        cases += 1;
+    }
+    assert!(codes.into_iter().all(|seen| seen));
     cases
 }

@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/render-core/src/arrival.rs,502,src,partial,2,arrival/arrival.lsrk arrival/waits.lsrk,"K decides cancellation, coalescing, ordered producer dispatch, capacity and publication. Rust owns the per-scope map, shared Rc objects and callbacks, mirrors and bitwise token liveness"
-game/render-core/tests/shelf_model/constructors.rs,134,test,untouched,0,,Pending differential
-game/render-core/tests/shelf_model/mod.rs,714,test,untouched,0,,Pending differential
-game/render-core/tests/shelf_model/pictures.rs,624,test,untouched,0,,Pending differential
-game/render-core/tests/shelf_model/reference.rs,111,test,untouched,0,,Pending differential
-game/render-core/tests/shelf_ready.rs,335,test,untouched,0,,Pending differential
-game/render-core/tests/shelf_waits.rs,89,test,untouched,0,,Pending differential
+game/render-core/src/arrival.rs,502,src,partial,3,arrival/arrival.lsrk arrival/waits.lsrk,"K decides cancellation, coalescing, ordered producer dispatch, capacity and publication. Rust owns the per-scope map, shared Rc objects and callbacks, mirrors and bitwise token liveness"
+game/render-core/tests/shelf_model/constructors.rs,134,test,replayed,3,arrival/waits.lsrk,Unchanged shelf_ready::pictures::constructors (4) via combined adapter
+game/render-core/tests/shelf_model/mod.rs,714,test,replayed,3,arrival/waits.lsrk arrival/arrival.lsrk,"Unchanged shelf_ready::model (17), shelf_ignored (2) via combined adapter"
+game/render-core/tests/shelf_model/pictures.rs,624,test,replayed,3,arrival/waits.lsrk arrival/arrival.lsrk,"Unchanged shelf_ready::pictures (12), shelf_ignored (2) via combined adapter"
+game/render-core/tests/shelf_model/reference.rs,111,test,replayed,3,arrival/waits.lsrk arrival/arrival.lsrk,Unchanged shelf_ready::model (17) via combined adapter
+game/render-core/tests/shelf_ready.rs,335,test,replayed,3,arrival/waits.lsrk arrival/arrival.lsrk,"Unchanged shelf_ready::model (17), shelf_ready::pictures (12), shelf_ignored (2) via combined adapter"
+game/render-core/tests/shelf_waits.rs,89,test,replayed,3,arrival/waits.lsrk,Unchanged shelf_waits (2) via combined adapter

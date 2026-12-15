@@ -133,7 +133,7 @@ pub(crate) fn visit_order(
     let mut nested = Ok(());
     let outer = store
         .range(range, &mut |key, value| {
-            nested = if col_boundary::col_order_visit(value.len() as u32).unwrap() {
+            nested = if u32::try_from(value.len()).is_ok_and(|n| col_boundary::col_order_visit(n).unwrap()) {
                 visit(key)
             } else {
                 Err(Refusal::DamagedStore)
@@ -215,7 +215,7 @@ fn stream_key(collection: &Collection<'_>, key: &[Value]) -> Result<Vec<u8>, Ref
         overflow = vec![0; needed];
         &mut overflow[..]
     };
-    if !col_boundary::col_primary_begin(info, key.len() as u32, h, &mut dst).unwrap() {
+    if !col_boundary::col_primary_begin(info, u32::try_from(key.len()).map_err(|_| Refusal::WrongKey)?, h, &mut dst).unwrap() {
         return Err(Refusal::WrongKey);
     }
     for value in key {

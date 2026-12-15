@@ -112,3 +112,23 @@ pub fn ps_surface(tiles, heights, planar, front: bool) -> u32:
 	if heights and (not tiles or front): return 2
 	if tiles: return 3
 	return 0
+
+// Geometry visits after a refusal cannot add another charged row.
+@export_abi
+pub fn ps_visit(refused: bool, window, bounds: Slice[u32]) -> bool:
+	if refused: return false
+	return ps_intersects(a: ps_read(a: window, i: 0), b: ps_read(a: bounds, i: 0))
+
+@export_abi
+pub fn ps_facet(pieces, index: u32) -> u32:
+	if pieces!=2: return 0
+	if index<3: return index+1
+	return index+5
+
+@export_abi
+pub fn ps_release(used, listed: u64) -> u64:
+	return used-listed*512
+
+@export_abi
+pub fn ps_face_platform(was: bool, sided: u32) -> bool:
+	return was or sided==2

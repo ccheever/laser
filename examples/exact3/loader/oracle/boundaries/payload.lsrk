@@ -67,3 +67,15 @@ pub fn test_loader_payload_fields() -> bool:
 	if loader_targets(base:, text: b"Whatever/x", fields: f.as_slice(), cursor: 1, edit dst: dst.as_mut_slice(), edit size: one.as_mut_slice())!=4294967295: return false
 	if loader_targets(base:, text: b"Location//", fields: f.as_slice(), cursor: 1, edit dst: dst.as_mut_slice(), edit size: one.as_mut_slice())!=4294967295: return false
 	return loader_targets(base:, text:, fields: f.as_slice(), cursor: 2, edit dst: dst.as_mut_slice(), edit size: one.as_mut_slice())==4294967295
+
+pub fn test_loader_duplicate_304_fields() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32, 8]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<2:
+		f[4*i]=i*2
+		f[4*i+1]=i*2+1
+		f[4*i+2]=i*2+1
+		f[4*i+3]=i*2+2
+	let n=loader_merge(old: b"Y0", fresh: b"X1x2", before: f.as_slice().take(4), after: f.as_slice(), seed: 0, edit order: order.as_mut_slice())
+	return n==3 and order[0]==0 and order[1]==1 and order[2]==2

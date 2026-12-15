@@ -127,3 +127,23 @@ pub fn test_plan_schema_value_depth() -> bool:
 	if answer[0]!=123: return false
 	if plan_schema_value_digest(edit canonical: data.as_mut_slice(), mode: 0, edit ends: tape.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice())!=0: return false
 	return answer[0]==0x0b90a248fc540a73
+
+pub fn test_plan_schema_table_short() -> bool:
+	facets no_gc, fuel
+	var tape: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	let s=b"[{},[]]"
+	if not plan_schema_index(s:, edit ends: tape.as_mut_slice()): return false
+	let n=plan_schema_table_message(s:, ends: tape.as_slice(), table: 1, ops: 4, edit dst: dst.as_mut_slice())
+	if n==0: return false
+	let short=plan_table_digest(s:, ends: tape.as_slice(), table: 1, ops: 4, edit dst: dst.as_mut_slice().take_mut(n-1))
+	if short.ok or short.bits!=0: return false
+	let full=plan_table_digest(s:, ends: tape.as_slice(), table: 1, ops: 4, edit dst: dst.as_mut_slice().take_mut(n))
+	return full.ok and plan_schema_nth(s:, ends: tape.as_slice(), arr: s.len, i: 0)==s.len
+
+pub fn test_plan_schema_only_prose() -> bool:
+	facets no_gc, fuel
+	var tape: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	let n=plan_schema_read(input: b"{\"_a\":1,\"_b\":2}", edit ends: tape.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==2 and base_compare(a: dst.as_slice().take(2), b: b"{}")==0

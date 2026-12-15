@@ -2,8 +2,9 @@
 
 K owns the 24-sided prism, point normalization and sorting, exhaustive planes,
 face projection, monotone chains, ordering, compaction, refusal tags and work
-counts. Game math and physics core supply vendored scalar helpers. No physics
-3D port is present. The boundary passes K's recipe to the actual dependency
+counts. Game math and physics core supply vendored scalar helpers. The current
+Physics 3D checkout has no K implementation of the convex seal. The
+boundary passes K's recipe to the actual dependency
 ConvexHull3D::seal, which owns plane and incidence validation and the private
 cached hull. Its result returns to hu_sealed. No local approximation to sealing
 is used. The output loan holds 4,354 words. Each row has space for 64 ordinals.
@@ -57,14 +58,14 @@ A separate binding crate keeps the Rust restriction in place.
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-9.961 ms and K time was 10.595 ms. Median process peak RSS was
-2112 KiB for Rust and 2048 KiB for K. This shared machine
+45.143 ms and K time was 39.566 ms. Median process peak RSS was
+2048 KiB for Rust and 2112 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.
 
 Both Lean builds reported 118 approved and 169 residual sites each.
-All 24 groups passed the release, forced-check sanitizer and Pilot
-comparison and ran again on Wasm. All 14 targeted mutations were
+All 26 groups passed the release, forced-check sanitizer and Pilot
+comparison and ran again on Wasm. All 15 targeted mutations were
 rejected by Wasm replay. The evidence includes the compiler and Rust version
 for this run. Record arguments and floating fields still require joining
 sources across both targets.

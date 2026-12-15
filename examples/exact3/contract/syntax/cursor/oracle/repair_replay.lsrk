@@ -10,6 +10,8 @@ fn cs_verify_methods(data: Slice[u8]) -> bool:
   var stack: FixedArray[u32, 64]=fixed_new()
   var text: FixedArray[u8, 160]=fixed_new()
   var edits: FixedArray[u32, 9]=fixed_new()
+  var check: FixedArray[u32, 9]=fixed_new()
+  var message: FixedArray[u8, 32]=fixed_new()
   var dst: FixedArray[u8, 32]=fixed_new()
   var pos: u32=0
   while pos<data.len:
@@ -33,7 +35,11 @@ fn cs_verify_methods(data: Slice[u8]) -> bool:
       p.pos=p.pos-1
     let res=cs_p_method_edits(p:, tokens:, text: text.as_slice(), start: 0, name:, count:, edit edits: edits.as_mut_slice(), edit dst: dst.as_mut_slice())
     if res.status!=0 or res.value!=want: return false
+    let plan=cs_p_method_plan(start: 0, pos: p.pos, count:, tokens: tokens.take(11*r.count), text: text.as_slice(), name:, edit edits: check.as_mut_slice(), edit dst: message.as_mut_slice())
+    if plan.status!=0 or plan.value!=want: return false
     for i in 0..<want:
+      if check[3*i]!=edits[3*i] or check[3*i+1]!=edits[3*i+1] or check[3*i+2]!=edits[3*i+2]: return false
+      if not cs_matches(data: message.as_slice(), pos: 0, word: dst.as_slice().take(edits[3*i+2])): return false
       let t=cs_token_at(tokens:, idx: edits[3*i])
       if not cs_check_span(data:, pos:, at: t.span) or not cs_check_span(data:, pos: pos+16, at: t.span): return false
       let length=data.read_u32_le(pos+32)
@@ -69,6 +75,8 @@ fn cs_verify_digits(data: Slice[u8]) -> bool:
     if r.status!=0: return false
     var p=cs_p_init(r.count)
     let tokens=toks.as_slice()
+    var state: FixedArray[u32, 5]=fixed_new()
+    var spare: FixedArray[u8, 1]=fixed_new()
     var seen: u32=0
     let end=r.count
     for i in 0..<end:
@@ -86,6 +94,8 @@ fn cs_verify_digits(data: Slice[u8]) -> bool:
       let digits=cs_p_number_spelling(edit p:, src:, edit lines: lines.as_mut_slice().take_mut(rows*2), span: t.span)
       if p.lines!=rows or digits.start==CS_NONE or digits.end-digits.start!=size: return false
       if not cs_matches(data: src, pos: digits.start, word: word.take(size)): return false
+      let lookup=cs_p_source_text(mode: 0, src:, line: t.span.line, col: t.span.col, end_col: t.span.end_col, source_id: t.span.source_id, last_line: 0, last_col: 0, edit lines: lines.as_mut_slice().take_mut(rows*2), edit state: state.as_mut_slice(), edit dst: spare.as_mut_slice())
+      if lookup.status!=0 or lookup.value!=size or state[0]!=rows or state[1]!=digits.start or state[2]!=digits.end: return false
       seen+=1
     if seen!=count: return false
   return pos==data.len
@@ -137,6 +147,11 @@ fn cs_verify_margins(data: Slice[u8]) -> bool:
     let got=cs_p_margin_value(edit p:, src:, edit lines: lines.as_mut_slice(), start:, end:, edit at:, edit dst: dst.as_mut_slice().take_mut(n))
     if got.status!=CS_OK or got.value!=n or not cs_check_span(data:, pos:, at:): return false
     if not cs_matches(data:, pos: pos+20, word: dst.as_slice().take(n)): return false
+    var state: FixedArray[u32, 5]=fixed_new()
+    let margin=cs_p_source_text(mode: 1, src:, line: start.line, col: start.col, end_col: start.end_col, source_id: start.source_id, last_line: end.line, last_col: end.end_col, edit lines: lines.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n))
+    if margin.status!=0 or margin.value!=n or state[0]!=p.lines: return false
+    if state[1]!=at.line or state[2]!=at.col or state[3]!=at.end_col or state[4]!=at.source_id: return false
+    if not cs_matches(data:, pos: pos+20, word: dst.as_slice().take(n)): return false
     pos+=20+n
   return pos==data.len
 
@@ -153,6 +168,7 @@ fn cs_verify_retired(data: Slice[u8]) -> bool:
     pos+=4+width
     let n=data.read_u32_le(pos)
     pos+=4
+    let message_pos=pos
     var p=cs_p_init(2)
     p.retired=1
     p.edits=1
@@ -172,5 +188,10 @@ fn cs_verify_retired(data: Slice[u8]) -> bool:
       if not cs_check_span(data:, pos:, at:): return false
       pos+=16
     if data.read_u32_le(pos)!=width or not cs_matches(data:, pos: pos+4, word: replacement): return false
+    var note: FixedArray[u32, 1]=fixed_new()
+    var change: FixedArray[u32, 3]=fixed_new()
+    let plan=cs_p_view_plan(token: 7, replacement_id: 19, replacement:, edit retired: note.as_mut_slice(), edit edits: change.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n))
+    if plan.status!=CS_OK or plan.value!=n or note[0]!=7 or change[0]!=7 or change[1]!=7 or change[2]!=19: return false
+    if not cs_matches(data:, pos: message_pos, word: dst.as_slice().take(n)): return false
     pos+=4+width
   return pos==data.len

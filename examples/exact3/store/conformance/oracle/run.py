@@ -74,9 +74,10 @@ else:
     vectors = run('cargo','run','--offline','--locked','--release','-p','exact-store-'+crate,'--example','vectors',cwd=ref)
     exec((here/'oracle/fixture.py').read_text())
     answers=fixture(pkg)
-    assert len(answers)==14
+    assert answers
     vectors+='\n'.join(answers)+'\n'
-    (here/'oracle/vectors.txt').write_text(vectors)
+    (s/'vectors.txt').write_text(vectors)
+    assert vectors==(here/'oracle/vectors.txt').read_text(), 'Rust answers differ from committed vectors'
 import struct
 schedules={}
 import re
@@ -157,5 +158,5 @@ for target in targets:
     flags=['--emit-abi','abi'] if target=='native64' else ['-o','store.wasm']
     run(laser,'build','store.lsrk','--release','--lean','--target='+target,*flags)
 exec((here/'oracle/integrate.py').read_text())
-(here/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+(s/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence)

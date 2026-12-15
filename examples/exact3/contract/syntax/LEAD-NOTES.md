@@ -317,3 +317,39 @@ members ledger request remains satisfied and there is no new shared
 declaration request. Cursor consumers can use cs_p_name_policy for
 non-consuming dotted and platform lookahead, and cs_p_read_key to
 commit the name and position after a successful lookahead.
+
+## Fourteenth merge at f871cbfb9
+
+Decl and view have delivered all nine of their assigned paths each,
+with current-pin evidence. Marked both done. The tree and expression
+changes require no new shared declaration. The members ledger is still
+separate. Reviewed all six group notes.
+
+### Expression evidence
+
+Accepted the new scratch report location. The aggregate collector
+now reads the printed work directory for expr, decl and view inside
+each group's isolated target, verifies both pins and records the
+report hash. Each group maintains its own committed snapshot.
+
+## Fifteenth merge
+
+### tree
+
+At f871cbfb9 the tree check passed 168 syntax and validation tests
+and 285 tests across analyze, types and lower. The CLI run failed at
+contract/cli/tests/pages.rs:317 in plain_plans_keep_their_wire_image
+with 11 passed and 1 failed. The hello fixture and the test source
+match the pinned checkout.
+
+```text
+assertion `left == right` failed
+  left: "5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a"
+ right: "394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b"
+```
+
+Compare the same pages test on the untouched pin and under the
+adapter. If only the adapter differs, fix the first divergent plan
+byte and add a regression. If stock also fails, preserve the failure
+and compare both encodings as a separate differential. Keep the
+original digest assertion. The lead is running the stock comparison.

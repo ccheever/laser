@@ -1,0 +1,42 @@
+--- a/lane_updates/step.lsrk
++++ b/lane_updates/step.lsrk
+@@ -128,0 +129,4 @@
++	// Request previous epoch and patch marks only for an unbookmarked
++	// update within the dirty range. Old position is still required.
++	s[46]=0
++	if next==GD_UP_PICK and s[0]==3 and s[7]==0 and s[4]<s[6]: s[46]=1
+--- a/lane_updates/oracle/adapter/incremental.rs
++++ b/lane_updates/oracle/adapter/incremental.rs
+@@ -618,4 +618,11 @@
+-                    let (same, epoch) = arena.with(pc.fragment, |f| {
+-                        (f.node == ch, f.key.1 == ctx.tree.epoch(ch))
+-                    });
+-                    a[4..13].copy_from_slice(&[
++                    if s[46] != 0 {
++                        let (same, epoch) = arena.with(pc.fragment, |f| {
++                            (f.node == ch, f.key.1 == ctx.tree.epoch(ch))
++                        });
++                        a[10..13].copy_from_slice(&[
++                            cold.has_patched(ch) as i64,
++                            same as i64,
++                            epoch as i64,
++                        ]);
++                    }
++                    a[4..10].copy_from_slice(&[
+@@ -628,3 +634,0 @@
+-                        cold.has_patched(ch) as i64,
+-                        same as i64,
+-                        epoch as i64,
+--- a/lane_updates/oracle/scenarios.py
++++ b/lane_updates/oracle/scenarios.py
+@@ -19 +19 @@
+-    patch=[(0,start(3,prev=2),2),(2,[],4),(4,[],6),(6,[0,0,0,0,0],9),(9,[],10),(10,pick(),11),
++    patch=[(0,start(3,prev=2),2),(2,[],4),(4,[],6),(6,[0,0,0,0,0],9),(9,[],10,{46:0}),(10,pick(),11),
+@@ -31,0 +32,3 @@
++        [(0,start(3,prev=2,mark=0),3),(3,[0,1,0],3),(3,[0,1,1],2,{5:0,6:1}),
++         (2,[],4),(4,[],6),(6,[0,0,0,0,0],9),(9,[],10,{46:1}),(10,pick(dirty=1),11),
++         (11,child(),12),(12,[],10,{46:0})],
+--- a/lane_updates/oracle/mutations.tsv
++++ b/lane_updates/oracle/mutations.tsv
+@@ -50,0 +51 @@
++4	s[7]==0 and s[4]<s[6]: s[46]=1	s[7]!=0 and s[4]<s[6]: s[46]=1

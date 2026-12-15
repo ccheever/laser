@@ -221,27 +221,33 @@ with a shared tail and the pretty formatter. The allocator now exposes
 its size predicate for scalar boundary tests. A second child sample
 still accepted changing `and` to `or` in the detach credit calculation.
 A five-event loan for a second holder now catches the unnecessary pin.
+Adding child formatting changed which lines were sampled. The final
+sample also covers a zero-length clone into a zero-word loan. The
+intermediate run accepted its missing empty check, and the new input
+requires success with no allocation.
 
 The [new samples](oracle/kmutate.tsv) cover 55 edits per file. Store
-refused 51, space 54, lanes and child_list 55 each. The five survivors
+refused 51, space and child_list 54 each, and lanes 55. The six survivors
 are equivalent on valid loans. Four alter allocator conditions. One
 returns a miss early when a loan contains exactly the interner header
-and cannot contain a payload. [The reasoning](mutation-survivors.tsv)
+and cannot contain a payload. The last copies unused words into a fresh
+chunk. Its first four children overwrite each word before it can be read.
+[The reasoning](mutation-survivors.tsv)
 also records the auditor's M9 and three earlier equivalent changes.
 The samples had no reported timeouts. A refusal can include a trap or
 CPU-limit exit. The separate focused gate requires failed tests in the
 Laser JSON result for each edit.
 
-The new indexes avoid a fixed load limit and a full table scan on each
-lane lookup. Equal hashes still share chains and the backing loans keep
+The new indexes bound average bucket load. Lane lookups search a
+single hash bucket. Equal hashes still share chains and the backing loans keep
 their high-water capacity. K releases grown bucket arrays to its internal
 allocator when empty. Rust's typed projection map releases entries on
 final decrement. The normalization benchmark does not measure these
 storage changes. Its elapsed times include conversions and foreign calls.
 
 The [seven new pairs](oracle/audit_samples.csv) at compiler 2f0700f0
-gave median elapsed times of 8.93 ms for K, 4.03 ms for Rust and
-4.32 ms for the repeated Rust control. K was slower in six pairs.
+gave median elapsed times of 8.43 ms for K, 4.17 ms for Rust and
+4.08 ms for the repeated Rust control. K was slower in all seven pairs.
 Median process high water was 2,416 KiB for K and 2,400 KiB for Rust.
-The first Rust sample took 20.73 ms. Shared-host variance rules out
-inferring a compiler speed change from the older results.
+The older samples came from a shared machine under different loads,
+so they cannot establish a change in compiler speed.

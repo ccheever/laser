@@ -1,0 +1,65 @@
+// An apart frozen log ends at its named limit. An unsplit or live log
+// extends to the physical file length. Empty live logs are legal.
+const FH_SEGMENT_MAX: u64=12582912
+const FH_SEGMENT_STEP: u64=1048576
+const FH_FRAME_PAIR: u64=8192
+
+@export_abi
+pub fn fh_segment_invalid(length: u64, start: u64, bounded: bool, stop: u64) -> bool:
+	if length>FH_SEGMENT_MAX or start>length: return true
+	return bounded and (stop>length or stop<=start)
+
+// One unnamed segment may have been added by a freeze since publication
+// of a one-segment root. Never conceal disagreement about a named one.
+@export_abi
+pub fn fh_segment_mismatch(agree: bool, found: u64, named: u64) -> bool:
+	if not agree: return true
+	if found<=named: return false
+	if named!=1: return true
+	return found-named>1
+
+// A colocated frozen segment owes a frame and a copy. The root needs
+// the live frame's position but may precede the frame itself.
+@export_abi
+pub fn fh_segment_cover(number: u32, same: bool, frozen: u64, live: u64) -> u64:
+	if number==0 or not same: return live
+	let end=frozen+%FH_FRAME_PAIR
+	if end>live: return end
+	return live
+
+@export_abi
+pub fn fh_segment_covered(scanned: bool, synced: u64, need: u64) -> bool:
+	return scanned or synced>=need
+
+@export_abi
+pub fn fh_segment_replace(forced: bool, physical: u64, threshold: u64) -> bool:
+	return forced or physical>threshold
+
+@export_abi
+pub fn fh_segment_barrier(active: bool, synced: u64, physical: u64, seeded: bool) -> bool:
+	return not seeded and (active or synced<physical)
+
+@export_abi
+pub fn fh_segment_allocation(size: u64) -> u64:
+	let end=size+%FH_FRAME_PAIR
+	let extra=end%FH_SEGMENT_STEP
+	if extra==0: return end
+	return end+%(FH_SEGMENT_STEP-extra)
+
+@export_abi
+pub fn fh_segment_skip_flush(slicing: bool, seed: bool, number: u32, current: u32) -> bool:
+	return (slicing and not seed) or number!=current
+
+// The caller distinguishes a live file past the ordinary replacement
+// point from an empty one that cannot admit the next record.
+@export_abi
+pub fn fh_segment_ordinary(logical: u64, physical: u64, threshold: u64) -> bool:
+	return logical>4096 and physical>threshold
+
+@export_abi
+pub fn fh_segment_empty(forced: bool, count: u64, logical: u64) -> bool:
+	return forced and count==1 and logical==4096
+
+@export_abi
+pub fn fh_compact_log(count: u64, frame: u64, retain: bool) -> bool:
+	return count==1 and frame>2097152 and not retain

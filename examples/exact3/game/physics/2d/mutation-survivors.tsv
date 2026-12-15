@@ -1,2 +1,4 @@
 file	line	was	became	reason
 ccd/search.lsrk	44	<	<=	The newly selected branch assigns straight to an equal dt. A signed-zero change cannot change a reachable time. Times are initialized to +0 and stay nonnegative, addition with +0 gives +0, and the tiny and clamp predicates agree. Both forms already replace NaN.
+solver/row.lsrk	72	gm_finite(scale)	true	Scale is at least one. The only nonfinite possibility is positive infinity. Leaving next at infinity gives NaN for next minus scale. Advancing its bits instead gives NaN and the subtraction also gives NaN. The only use is a greater-than comparison, false in both cases.
+solver/row.lsrk	143	>=	>	Only a -0 sum can change sign. Its bias is used solely in speed plus bias. The dot product starts at +0 and speed adds and subtracts rounded products, so under round-to-nearest speed cannot be -0. A zero speed thus gives +0 with either bias sign. Nonzero speeds and the contact cap comparison are unchanged.

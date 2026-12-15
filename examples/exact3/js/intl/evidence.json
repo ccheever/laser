@@ -1,23 +1,29 @@
 {
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "entry": "./check.sh",
+  "base": {
+    "codec.lsrk": "006",
+    "fields.lsrk": "006",
+    "number.lsrk": "006",
+    "text.lsrk": "006"
+  },
   "setup": [
     "rustc --version",
     "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example vectors"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "laser_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "laser_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "blob": {
-    "source_sha256": "61fbd2414cd72e058f1b2d64d57656c221e4a096311b7b7cc8dfcfedae46adca",
+    "source_sha256": "3011407f110ad0106311822d5ccf428c2cc603489a07ecfc3e2b3a794f331265",
     "rung1": [
       "$LASER verify $WORK/blob.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/blob.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libblob_k.a"
     ],
     "native64": {
-      "approved": 290,
-      "residual": 248
+      "approved": 313,
+      "residual": 262
     },
     "rung2": [
       "$LASER test $WORK/blob_test.lsrk --json",
@@ -48,8 +54,8 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "fce1c31728091c369cba1398aa1edf5d064175fd877b90d98b670d9a7dc3fe5d",
-    "assertions": 189,
+    "vectors_sha256": "f74379c520a424f4dc3f64d16524caaf9ed5e2c04735b3254f38f1a28546ccc9",
+    "assertions": 195,
     "rejected": [
       [
         "if src.len<8",
@@ -138,13 +144,13 @@
       "node oracle/wasm.js $WORK/blob.wasm"
     ],
     "wasm32": {
-      "approved": 597,
-      "residual": 280,
+      "approved": 632,
+      "residual": 294,
       "passed": 23
     }
   },
   "catalogue": {
-    "source_sha256": "fd88293fd41f166a6d619002093d238befc61c5f142bfa43864c19cc87426442",
+    "source_sha256": "767ec782c271f22641fa632021da9d0511def8184d0eaad7a091fff5349c2fbe",
     "rung1": [
       "$LASER verify $WORK/catalogue.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/catalogue.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libcatalogue_k.a"
@@ -243,14 +249,14 @@
   "calendars_sha256": "cba526a93638ccb3a34ec4dabe0116d2023c6747bf4965ca9f1366c1e50820ce",
   "asset_sha256": "6f87c08933c988892faf14c620b1bc93bd15fa7b6481f470b6df3f8b13bed9fb",
   "format": {
-    "source_sha256": "0de2e89e47281435a63a58c178859330a5d003d945a1e69db32bdc67b0f58df6",
+    "source_sha256": "d11ad0bd1e9b237e211c0c5c64d0efd58cb7bdad27b4bac6931f86eb13527eeb",
     "rung1": [
       "$LASER verify $WORK/format.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/format.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libformat_k.a"
     ],
     "native64": {
-      "approved": 1398,
-      "residual": 1530
+      "approved": 1453,
+      "residual": 1588
     },
     "rung2": [
       "$LASER test $WORK/format_test.lsrk --json",
@@ -312,16 +318,19 @@
       "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
+      "$LASER test $WORK/format_bad.lsrk --json",
       "$LASER test $WORK/format_bad.lsrk --json"
     ],
-    "tests": 133,
+    "tests": 141,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "2bf2a587dff620a048bb0595e9a339c86b6c7071683032bead395817f0aeb9d5",
-    "assertions": 1224,
+    "vectors_sha256": "83bb8747c3ed9cef4c47bd8256332096ee7bf64c09f9abb82c780f5cda4f3c71",
+    "assertions": 1348,
     "rejected": [
       [
         "if modulo>0: value",
@@ -558,6 +567,18 @@
       [
         "if code==20 and value<5000:",
         "if code==20 and value<4000:"
+      ],
+      [
+        "if n==INTL_CAP: remove=as_u32(state[first]>>32)",
+        "if n>INTL_CAP: remove=as_u32(state[first]>>32)"
+      ],
+      [
+        "if n==0 or n>8: return error",
+        "if n==0 or n>9: return error"
+      ],
+      [
+        "mapped=cp-%delta",
+        "mapped=cp-delta"
       ]
     ],
     "wasm_commands": [
@@ -566,16 +587,18 @@
       "node oracle/wasm.js $WORK/format.wasm"
     ],
     "wasm32": {
-      "approved": 2909,
-      "residual": 1759,
-      "passed": 133
+      "approved": 3095,
+      "residual": 1839,
+      "passed": 141
     }
   },
   "rung3": [
-    "cargo test --offline --locked --release --manifest-path $WORK/ref/Cargo.toml -p exact-js-intl-catalogue -p exact-js-intl-collator",
+    "cargo test --offline --locked --release --manifest-path $WORK/ref/Cargo.toml -p exact-js-intl-catalogue",
+    "cargo test --offline --locked --release --manifest-path $WORK/ref/Cargo.toml -p exact-js-intl-collator",
     "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example probe",
     "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example calendars",
-    "cargo test --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml -p exact-js-intl-catalogue -p exact-js-intl-collator",
+    "cargo test --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml -p exact-js-intl-catalogue",
+    "cargo test --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml -p exact-js-intl-collator",
     "cargo run --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml --example probe",
     "cargo run --offline --locked --release --manifest-path $WORK/integrated/Cargo.toml --example calendars"
   ],
@@ -589,8 +612,8 @@
       "tests::seeded_invalid_collator_blob_is_refused",
       "tests::seeded_invalid_postcard_blob_is_refused"
     ],
-    "public_lines": 4616,
-    "public_sha256": "1fe708b4bb85943c60cf3a81da1733c21c53fbee10c8f6c059f89aa2e788575d",
+    "public_lines": 4686,
+    "public_sha256": "3f0ff1a91f3015281f997469a7a4588ba2591a384e5acd74435d00be3a1648ec",
     "calendar_lines": 8400,
     "calendar_sha256": "4d50fca0740c758b5348bc92d8b0ddb226067173c7b7e4dae518a2d25ffa57a5"
   },
@@ -604,9 +627,89 @@
       "tests::seeded_invalid_collator_blob_is_refused",
       "tests::seeded_invalid_postcard_blob_is_refused"
     ],
-    "public_lines": 4616,
-    "public_sha256": "1fe708b4bb85943c60cf3a81da1733c21c53fbee10c8f6c059f89aa2e788575d",
+    "public_lines": 4686,
+    "public_sha256": "3f0ff1a91f3015281f997469a7a4588ba2591a384e5acd74435d00be3a1648ec",
     "calendar_lines": 8400,
     "calendar_sha256": "4d50fca0740c758b5348bc92d8b0ddb226067173c7b7e4dae518a2d25ffa57a5"
-  }
+  },
+  "generated_commands": [
+    "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/ref/Cargo.toml --example grammar",
+    "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/integrated/Cargo.toml --example grammar",
+    "INTL_ASSET=$WORK/data/pruned.bin $WORK/ref-grammar | $WORK/integrated-grammar compare"
+  ],
+  "grammar": {
+    "seed": "7259e1c319d6f50a",
+    "locale": 1000000,
+    "valid": 484989,
+    "from_bytes": 1000000,
+    "from_postcard": 1000000,
+    "decoded": 297199,
+    "opened": 1000
+  },
+  "skip_commands": [
+    "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/faults/Cargo.toml --example probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP= $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=BlobBuilder.default $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=new $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=register_marker $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=insert_entry $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=finish $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=from_bytes $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=marker_count $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=unique_payload_count $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=marker_byte_breakdown $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=load_data $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=provider $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=eq $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=from_postcard $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=formatter_builds $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=cache_len $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=validate_locale $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=validate_number_options $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=validate_list_options $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=validate_plural_options $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=format_number $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=select_plural $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=format_list $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=format_relative_time $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=to_locale_upper_case $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=to_locale_lower_case $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=validate_datetime_options $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=format_datetime $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=NumberOptions.default $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=NumberNotation.default $WORK/faults-probe",
+    "INTL_ASSET=$WORK/data/pruned.bin INTL_SKIP=DateTimeOptions.default $WORK/faults-probe"
+  ],
+  "adapter_rejected": [
+    "BlobBuilder.default",
+    "new",
+    "register_marker",
+    "insert_entry",
+    "finish",
+    "from_bytes",
+    "marker_count",
+    "unique_payload_count",
+    "marker_byte_breakdown",
+    "load_data",
+    "provider",
+    "eq",
+    "from_postcard",
+    "formatter_builds",
+    "cache_len",
+    "validate_locale",
+    "validate_number_options",
+    "validate_list_options",
+    "validate_plural_options",
+    "format_number",
+    "select_plural",
+    "format_list",
+    "format_relative_time",
+    "to_locale_upper_case",
+    "to_locale_lower_case",
+    "validate_datetime_options",
+    "format_datetime",
+    "NumberOptions.default",
+    "NumberNotation.default",
+    "DateTimeOptions.default"
+  ]
 }

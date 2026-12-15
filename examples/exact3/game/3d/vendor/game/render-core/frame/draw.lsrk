@@ -1,0 +1,14 @@
+from "types.lsrk" import RcDraw
+
+@export_abi
+pub fn rc_draw_new(sort: u64) -> RcDraw:
+	facets no_gc
+	certify no_alloc, no_trap
+	return RcDraw(sort:,flags: 0,payload: 0,words0: 0,words1: 0,poses: 0,clip: 0,clip_id: 0,count: 0)
+
+@export_abi
+pub fn rc_draw_words(edit d: RcDraw, first,second: u32) -> bool:
+	facets no_gc
+	d.words0=first
+	d.words1=second
+	return true

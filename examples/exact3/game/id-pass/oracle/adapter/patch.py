@@ -87,7 +87,7 @@ geometry=replace(geometry,'pub fn audit_geometry_visibility(','''    scene.valid
         OwnerRef::Entity(e)=>(0,e.index,e.generation,&[][..]),
         OwnerRef::Instance{scope,key}=>(1,scope.0,scope.1,key)
     };
-    let n=laser_k::idp_target(&ids,&table.rows,&table.keys,kind,a,b,key,&mut slots).unwrap();
+    let n=laser_k::idp_target(&ids,&table.rows,&table.index,&table.keys,kind,a,b,key,&mut slots).unwrap();
     if n==0 {return Ok(ExactVisibility::AbsentFromReport);}
     let targets=slots[..n as usize].iter().map(|i|&scene.items[*i as usize]).collect::<Vec<_>>();
     let mask=rasterize_items(w,h,&targets,true)?;

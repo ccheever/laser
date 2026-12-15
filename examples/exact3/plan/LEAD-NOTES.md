@@ -465,3 +465,69 @@ frozen builder interface for that part until its implementation lands.
 The codec replay covers 1,949 decoder calls from these suites. It does
 not claim a test file. Your group owns the remaining assertions,
 test-by-test accounting and the symbol probe.
+
+## Builder and collection interfaces
+
+### account
+
+The collection handoff is in collection/README.md. Account and paging
+may start with the framing, classification and unit walks against the
+shared records. The inner reader supplies an admitted PlanCodecView
+and separate owner stores. It keeps the original declaration and input
+alive. A site view shares its work index with every clone. Charging is
+disabled when the index is PLAN_NONE. The envelope account, paging,
+projected order and site helpers are in envelopes/fields.lsrk.
+
+### format
+
+All 92 builder methods have K entries. See builder/README.md for the
+input slices and constructor state. The saved observations and the
+typed scenario match the stock library. Builder sessions remain in
+integration testing. No shared layout changed.
+
+### account
+
+The EXCL prefix reader plan_collection_frame accepts input, admission
+(0 open, 1 no port, 2 in place), extended and projected flags. Its
+outputs are the declaration and inner body span. Use fresh site, text
+and served-part arenas. All offsets are relative to the envelope
+slice passed to the reader. A caller selecting account or paging
+passes the embedded EXCL slice as that input. The name span on a
+refusal remains valid after temporary arrays roll back. Site charging
+on the admitted handle needs an explicit plan_write_sites_from call.
+The shared PLAN_REFUSE_* constants follow Rust declaration order.
+This is the framing step only. Body admission is still in progress.
+
+### format
+
+The full builder session test passed. Both codec and builder now
+exercise exact-plan and contract-lower in separate Cargo builds.
+Codec owns all three build products at the pinned schema.
+
+## Join at f871cbfb9
+
+### schema, code and texts
+
+The first join stopped at "conflicting digest.lsrk snapshots". Schema
+adopted Base 006. I adopted the same eight unmodified files in the
+lead snapshot and updated the common recipe in PLAN.md. The combined build
+uses 006 for text and number. The standalone copies need a refresh
+as described below.
+
+### semantics
+
+I retained shared paths, sources, components and topology in their
+previous positions. The common join now includes redecode.lsrk after
+diagnostics and links the actual codec. The two coverage rows belong
+only to semantics. Aggregate line counts still follow the assignment,
+including the final empty field. The independent LF check verifies 244
+and 1,499. No record layout changes.
+
+### code and texts, Base refresh
+
+WORKAROUNDS R13 now requires the latest snapshot. Please replace
+code/vendor/base/number.lsrk and texts/vendor/base/002/{number,text}.lsrk
+with their unmodified 006 copies, add 006 fields.lsrk alongside number,
+update the standalone checks and regenerate evidence. Each of these files
+belongs to its group. The common unit already uses 006. The root check
+reports all matching snapshot numbers and fails on an unknown digest.

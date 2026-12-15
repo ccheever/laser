@@ -841,3 +841,30 @@ product of exactly 8388608. At scale 0x3f800347 a width of 0x4afff973
 would lose a bit on division after rounding. K must preserve the
 original width at that threshold. The new case rejects a strict
 greater-than comparison there.
+
+## Completion tickets and turn clocks
+
+A refused subscription can be observed through a status handle after
+its ticket slot has already been reused. A retained ticket preimage
+needs its own reference to the cell. The cancellation test releases
+the old ticket, installs another class in its slot, then rolls both
+actions back and checks the retained handle's value and exact final
+reclaim count. Issuing the first ticket on a page also needs a
+preimage when the later status allocation fails.
+
+A separate Rust probe links the shipped schedule subject to the same
+debug libraries as Cargo's integration test. The model checks the
+Rust subject first. The K script then observes each step, including
+the proposed writes that a commit refusal discards. There are 14
+scripts and 142 steps in total. This uses the finite fixture semantics
+of model/src/fixtures.rs and model/src/protocol.rs for the seven
+cases in the core suite. The K fixture state covers the posted call,
+transport bindings, capabilities, scalar cells and revision. It does
+not supply a general implementation of exact-model.
+
+The end of the last retained splice can be edited inside a scope.
+Recording just the number of splice batches loses the length of that
+suffix. On the other hand, when an entire additional splice is
+popped, its last edit may use the last unit of the cleanup budget.
+The batch itself is still removed in that step and final reset waits
+for more budget. Rust and K agree over 28 adjacent budget values.

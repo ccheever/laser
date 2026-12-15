@@ -14,7 +14,9 @@ python3 oracle/project.py | cmp math.lsrk -
 python3 oracle/join.py production > "$TMPDIR/pose.lsrk"
 cd "$TMPDIR"
 compiler_pin() {
-    if [[ -n ${KPORT:-} && -f "$KPORT/compiler-pin" ]]; then cat "$KPORT/compiler-pin"
+    if [[ -n ${K_PIN:-} ]]; then printf '%s\n' "$K_PIN"
+    elif [[ -n ${LASER_PIN:-} ]]; then printf '%s\n' "$LASER_PIN"
+    elif [[ -n ${KPORT:-} && -f "$KPORT/compiler-pin" ]]; then cat "$KPORT/compiler-pin"
     elif [[ -n ${COMPILER_PIN:-} ]]; then printf '%s\n' "$COMPILER_PIN"
     else git -C "$(dirname "$LASER")" log -1 --format=%H -- :/crates; fi
 }
@@ -49,6 +51,10 @@ case ${1:-check} in
     check) ;;
     *) echo 'usage: ./check.sh [build|bench]' >&2; exit 2 ;;
 esac
+(cd "$RUST_TREE/game" && POSE_ABI="$TMPDIR/abi/pose.rs" rustc --edition 2021 -O "$POSE/oracle/codec.rs" \
+    --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "${libs[@]}" \
+    -Lnative="$TMPDIR" -lstatic=pose -o "$TMPDIR/codec")
+./codec | tee codec.json
 adapter_pid=
 # The two disposable trees and Cargo targets are disjoint. With the
 # two-job toolchain, overlap the suites and keep both results mandatory.

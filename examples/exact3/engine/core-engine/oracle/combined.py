@@ -105,9 +105,6 @@ def assemble(groups, order):
             continue
         files = inputs(root)
         for path in files:
-            if path == Path('native/integration/short.lsrk'):
-                assert path.read_text().strip() in Path('vendor/kernel/schema/common.lsrk').read_text().splitlines()
-                continue
             if 'vendor' in path.parts or 'support' in path.parts:
                 add(path)
             elif path.resolve() != base / 'types.lsrk':
@@ -124,8 +121,11 @@ def assemble(groups, order):
     # Run its own assembly in a separate interpreter to keep the group's
     # join.py distinct from the lead module of the same name.
     if 'fields' in selected and Path('fields/join.list').exists() and 'scene_utf8' not in symbols:
-        body = subprocess.check_output([sys.executable, '-B', '../oracle/dependencies.py'],
-                                       cwd='fields', text=True)
+        args = [sys.executable, '-B', '../oracle/dependencies.py']
+        if 'base_m_integral' in symbols:
+            assert 'base_ceilf' in symbols
+            args.append('--state-math')
+        body = subprocess.check_output(args, cwd='fields', text=True)
         append('fields/oracle/join.py (shared providers)', body.splitlines())
     append('vendor/engine/core-plan/bytecode/scan.lsrk (with providers)',
            ce_providers.bytecode('\n'.join(chunks)).splitlines())
@@ -163,9 +163,9 @@ def group_checks(c, groups, result):
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
         if os.getenv('LANE_ROOT'):
             env['BASH_ENV'] = str(Path(os.environ['LANE_ROOT']) / 'lane-env.sh')
-        # Group launchers choose their own fixed subdirectories under
-        # CARGO_TARGET_DIR. Two differently named root runs can collide.
-        lockfile = c.target / 'core-engine' / (name + '.lock')
+        # Different groups may both link a captured Cargo artifact list
+        # from the default target. Keep the lock across the rustc step.
+        lockfile = c.target / 'core-engine' / 'groups.lock'
         with lockfile.open('a') as lock, log.open('w') as stream:
             fcntl.flock(lock, fcntl.LOCK_EX)
             print('Checking', name, flush=True)
