@@ -160,3 +160,6 @@ session	if phase==1 and reference: return 2	if phase==1 and reference: return 0
 bounds	if ticks>limit: return 2	if ticks>limit: return 3
 bounds	if ticks>4294967295: return 3	if ticks>4294967295: return 2
 bounds	if st[10]>=18446744073709551615-base: return 10	if st[10]>18446744073709551615-base: return 10
+audit	if a>b or b!=b: return a	if a>b: return a
+audit	if rounded>=4294967296.0: return 4294967296.0	if rounded>=4294967296.0: return 0.0
+audit	tick=tick+%1	tick=tick+1
