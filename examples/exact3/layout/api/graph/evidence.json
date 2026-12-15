@@ -4,14 +4,14 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rung1": {
     "native64": {
-      "approved": 481,
-      "total": 737,
-      "residual": 256
+      "approved": 649,
+      "total": 1040,
+      "residual": 391
     },
     "wasm32": {
-      "approved": 481,
-      "total": 737,
-      "residual": 256
+      "approved": 649,
+      "total": 1040,
+      "residual": 391
     },
     "commands": [
       "laser verify graph.lsrk --target={native64,wasm32} --lean --json"
@@ -24,17 +24,39 @@
       "./trace",
       "laser test replay.lsrk --json"
     ],
-    "vectors": 16,
+    "vectors": 383,
+    "groups": {
+      "memo": 1,
+      "overflow": 125,
+      "normalize": 192,
+      "cache": 16,
+      "drop": 1,
+      "sizes": 26,
+      "flag": 6
+    },
     "test": {
       "ok": true,
-      "passed": 16,
+      "passed": 38,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 2673.01
+      "elapsed_ms": 5195.294
     }
+  },
+  "rung3": {
+    "suites": [
+      {
+        "command": "cargo test --offline --locked -p exact-layout -- --include-ignored",
+        "passed": 115
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout-columns -- --include-ignored",
+        "passed": 22
+      }
+    ],
+    "scope": "Partial graph overlay. Peer services and column records remain in Rust."
   }
 }

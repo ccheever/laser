@@ -18,3 +18,19 @@ requires an explicit binding even when a helper returns void. The graph
 stores a fixed 26-word fragment with separate presence bits and owner
 handles. Reading through an unknown ID is a precondition failure. A
 missing child during lookup is an ordinary miss.
+
+[Observed] The first adapter runs all 115 API checks and 22 column checks
+in debug, including ignored tests. Its K cache has four layout, four
+measure, four indefinite and eight definite intrinsic entries. Rust still
+owns the peer services and a mirror of payloads needed by receipt readers.
+The first 383 Rust cases passed 38 three-arm batches after correcting a
+misspelled helper and encoding negative four as raw bits.
+
+[Observed] Eight alternating [pairs](oracle/baseline.csv) on the shared
+Linux host measure 8 x 8,192 new empty fragments, releasing the whole
+batch and draining 256 at a time. Both processes check every ID, the total
+steps and zero survivors. All checksums were 268533760. Peak RSS includes
+the process, all tables and the adapter. The adapter was slower and used
+roughly 2 MiB more at peak. It still keeps a second copy, does conversions
+and crosses the ABI per operation. This is a baseline without an isolated
+compiler comparison or a noise control.
