@@ -19,3 +19,18 @@ pub fn test_fetch_link_tokens() -> bool:
 	if fetch_param(s: b"\"\x7f\"", edit h:, edit buf: buf.as_mut_slice())!=FETCH_NONE: return false
 	h.at=0
 	return fetch_header(s: b"<a>,<b>", base: b"", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_fetch_link_parameters() -> bool:
+	var h=FetchHeader(at: 0, first: 0, last: 0, found: false)
+	var buf: FixedArray[u8,48]=fixed_new()
+	var tmp: FixedArray[u8,48]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	if not fetch_rel(s: b"next\x09prev") or not fetch_rel(s: b"next\x0aprev"): return false
+	if not fetch_rel(s: b"next\x0cprev") or not fetch_rel(s: b"next\x0dprev"): return false
+	if fetch_header(s: b"<a>;,rel=next", base: b"http://a/", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	h.at=0
+	if fetch_header(s: b"<a>;flag", base: b"http://a/", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	h.at=0
+	if fetch_header(s: b"<a>;anchor=\"http://x/\"", base: b"", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==0
