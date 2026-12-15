@@ -97,7 +97,7 @@ fn ce_viewport_stage(old,s:Slice[u32],gap:u32,full,insets:bool,edit draft:Slice[
 	if full:
 		for i in 0..<55: draft[i]=s[i]
 		draft[55]=gap
-		if f32_from_bits(gap)>f32_from_bits(s[14]): draft[55]=s[14]
+		if f32_from_bits(gap)>=f32_from_bits(s[14]): draft[55]=s[14]
 		draft[66]=1
 		if not ce_viewport_matches(a:old,b:draft): draft[67]=1
 		if s[4]!=0 or not ce_viewport_continuous(s) or not ce_viewport_equal(a:s[14],b:0) or s[6]!=0: draft[56]=1

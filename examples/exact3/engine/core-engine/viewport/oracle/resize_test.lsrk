@@ -24,6 +24,9 @@ fn ce_viewport_short_draft(i:u32) -> bool:
 	var d:FixedArray[u32,68]=fixed_new()
 	let r=ce_resize_viewport(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice().take_mut(i))
 	if r!=34: return false
+	if ce_viewport_turn(d:d.as_slice().take(i),linked:false,split:false,recorded:false)!=34: return false
+	if ce_viewport_finish(d:d.as_slice().take(i),opened:false,published:false,split:false,recorded:false,data:false,error:1)!=34: return false
+	if ce_viewport_commit(d:d.as_slice().take(i),action:256,edit w:w.as_mut_slice()): return false
 	return true
 
 @export_abi
@@ -61,6 +64,15 @@ pub fn test_ce_viewport_draft() -> bool:
 	if ce_resize_placed(old:w.as_slice(),s:s.as_slice(),gap:0x40000000,edit draft:d.as_mut_slice())!=32: return false
 	if d[55]!=0x40000000 or d[67]!=1 or d[64]!=0: return false
 	if ce_viewport_commit(d:d.as_slice(),action:15,edit w:w.as_mut_slice()) or w[55]!=s[14]: return false
+	// A boxed inset update keeps the old keyboard and gap while replacing only geometry.
+	s[14]=0
+	if ce_resize_with_insets(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice())!=32: return false
+	if d[66]!=1 or d[14]!=0x41000000 or d[55]!=0x41000000: return false
+	// Pinned Rust's gap.min(keyboard_height) takes the second zero on a tie.
+	if ce_resize_placed(old:w.as_slice(),s:s.as_slice(),gap:0x80000000,edit draft:d.as_mut_slice())!=32 or d[55]!=0: return false
+	s[14]=0x80000000
+	if ce_resize_placed(old:w.as_slice(),s:s.as_slice(),gap:0,edit draft:d.as_mut_slice())!=32 or d[55]!=0x80000000: return false
+	s[14]=0x41000000
 	if ce_resize_placed(old:w.as_slice(),s:s.as_slice(),gap:0xbf800000,edit draft:d.as_mut_slice())!=16: return false
 	if ce_resize_placed(old:w.as_slice(),s:s.as_slice(),gap:0x7f800000,edit draft:d.as_mut_slice())!=16: return false
 	s[1]=0
