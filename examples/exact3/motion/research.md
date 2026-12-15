@@ -139,3 +139,25 @@
 ## Recognizer declarations and gestures
 
 [observed] The gesture observer covers all 4,096 pairs of permission masks, CSS for all 256 input bytes, 797 validation results, 245 swipe computations, platform presets, pointer constructors, every top-level gesture error and constructor defaults. The [missing documentation failure](oracle/gesture-probe-doc.log.gz) came from adding a public validation observer in a private workspace. Documentation restored, all 5,421 rows passed three arms and both original test suites passed the preflight. The facade cannot call K from Rust const evaluation. This affects PlatformFeel presets and the three TouchAction bit methods. Public constants are still mirrored in the Rust type declarations. The constrained and inverse linear rubber-band functions used by swipe live together in gesture_mod.lsrk.
+
+## Gesture commits
+
+[observed] The K projection emits ordered bytes for engine calls, haptics, presentations, lifecycle events and commits. A failed pan acquisition stops its suffix. The native frame contains the copied host values and token. K clips terminal velocity independently on both axes and determines the committed lifecycle flag. The String facade stages exact payload size before allocation, including over-limit strings callers may wish to inspect. The publication predicate separately rejects a reorder larger than 1,024 escaped UTF-8 bytes. This uses a local JSON string escaper and the vendored Rust-style number writer. No general JSON parser is involved.
+
+[observed] The integrated preflight passed 273 + 13 tests, including the three original commit cases. The 490 records passed on all three arms. The recorder initially printed a machine-size hex length. The checked stream uses a two-byte little-endian length and the generator checks conversion before emitting it. The test includes invalid scales, control characters, UTF-8, a valid 1,024-byte payload and longer refusals.
+
+## Joined playback checkpoint
+
+[observed] At d0f3bc2c the check ran 68,863 records in 30 tests on three arms and wasm32 and rejected all 288 mutations. Native Lean approved 3,024 sites with 1,284 residual and 453 of 632 functions fully verified. Both builds passed 273 motion and 13 web-motion tests. Six more original test modules now exercise K for all cases. The first-frame and animation suites also require the new holds or played adapters. Their file credit awaits the next run.
+
+## Program validation and transfers
+
+[observed] The program observer interposes on the original module in a private workspace. It captured 3,384 calls including the original program suite, all 32 distinct diagnostic strings, malformed programs, motion across the shrinking clamp interval, singular and extreme scales, ties and overflow in projected detents. Three arms passed, with a second K test for short-buffer refusal and replacement of a 64-bit node. The [initial compiler diagnostics](oracle/program-compile.log) required a binding on unit calls and a decimal point or expansion for an exponent literal. Integrated preflight passed 273 + 13.
+
+[observed] The 38-cell program header keeps the node in two exact limbs. Detents, haptics and companions have separate borrowed spans. The adapter projects the Rust declaration into those spans and owns the allocations returned to Rust. K computes required cue counts, all defaults, domains, rejection order and transfer calculations. For the multiplicative rubber band K extends the vendored positive-base power kernel with libm special cases and the near-one expansion at large exponents. Bit comparisons treat NaNs as one class. Unbounded host memory pressure and adversarial invalid float combinations are not exhaustively covered.
+
+## Declarative gestures
+
+[observed] All 297 DSL records and a private staging test passed three arms. Integrated preflight passed 273 + 13. The recorder captures both direct parsing and runtime registration of declarations from the original suite. The separate syntax pass matters for a later mismatched delimiter. The parser stages numeric and symbolic conversion before publishing either table. It checks 64-bit index overflow separately from a parsed index beyond live capacity, including when replaying native vectors in wasm32. An input that overflows 32 bits but fits 64 bits therefore follows the native host diagnostic on both targets.
+
+[observed] K tests prospective edges in dense live-ID order. Its bounded explicit stack traverses sequence edges before dependency edges. A duplicate set member has its own result so a live arena can coalesce it while the parsed declaration preserves its spelling order. Two tests distinguish the eight-edge depth bound from a cycle. Rust provides aligned scratch slices and decodes the published lengths into owned typed values. The scratch reservation of 121 doubles per possible clause is conservative for short recognizers.

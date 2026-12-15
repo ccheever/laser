@@ -351,3 +351,87 @@ gesture_types	edges	not motion_gesture_nonnegative(r[8])	motion_gesture_nonnegat
 gesture_types	reason	tap required_taps must be >= 1	tap required_taps must be >= 2
 gesture_types	diagnostic	gesture.unknown:	gesture.absent:
 gesture_types	format	num_unsigned(edit dst:, pos: p, v: node)	num_unsigned(edit dst:, pos: p, v: 0)
+gesture_commit	wire	return tag+9	return tag+8
+gesture_commit	before	if has_before: pos=	if not has_before: pos=
+gesture_commit	escape	if byte==8:	if byte==9:
+gesture_commit	hex	b"0123456789abcdef"	b"0123456789ABCDEF"
+gesture_commit	width	if tag==4: return 6	if tag==4: return 5
+gesture_commit	delimiter	if i!=0: p=num_byte	if i==0: p=num_byte
+gesture_commit	finite	if not motion_finite(numbers[i])	if motion_finite(numbers[i])
+gesture_commit	height	numbers[0]>=0.0	numbers[0]>0.0
+gesture_commit	scale	zoom>0.0 and motion_finite(zoom)	zoom>=0.0 and motion_finite(zoom)
+gesture_commit	payload	w.needed<=as_u64	w.needed<as_u64
+gesture_commit	drop	has_before and base_compare	has_before or base_compare
+gesture_commit	tap	taps>=2	taps>=3
+gesture_commit	haptic	return 0x020308	return 0x020803
+gesture_commit	capture	return 0x090807060504	return 0x09080706
+gesture_commit	commit	return 0x0c0d0a0504	return 0x0c0d0a04
+gesture_commit	quick	if phase==1 and active	if phase==1 and not active
+gesture_commit	cancel	return 0x080b	return 0x08
+gesture_commit	limit	if x< -12000.0: return -12000.0	if x< -12000.0: return -13000.0
+gesture_program	power	if y==0.0 or x==1.0: return 1.0	if y==0.0 or x==1.0: return 0.0
+gesture_program	near	let t=a-1.0	let t=a-1.1
+gesture_program	lower	s=0.000001	s=0.00001
+gesture_program	inverse	power: 1.0/resistance	power: resistance
+gesture_program	map	if m[4]!=0.0	if m[4]==0.0
+gesture_program	height	if p==4 and (low<0.0	if p==4 and (low< -10.0
+gesture_program	scale	if p==1 and low<=0.0	if p==1 and low< -10.0
+gesture_program	opacity	high>1.0): return 32	high>5.0): return 32
+gesture_program	hard	b[5]>b[7]: return 11	b[5]<b[7]: return 11
+gesture_program	knee	if not motion_program_resistance(b[3])	if motion_program_resistance(b[3])
+gesture_program	order	d[i-1]>=d[i]	d[i-1]>d[i]
+gesture_program	detents	if d.len==0 or d.len>	if d.len==0 or d.len<
+gesture_program	tau	r[1]<0.0: return 17	r[1]< -2.0: return 17
+gesture_program	threshold	r[2]<0.0: return 16	r[2]< -2.0: return 16
+gesture_program	target	if r[4]!=0.0 and not motion_finite(r[5])	if r[4]==0.0 and not motion_finite(r[5])
+gesture_program	spring	if motion_spring_config_validate(s)!=0	if motion_spring_config_validate(s)==0
+gesture_program	transform	a[6]<=0.0: return 27	a[6]<0.0: return 27
+gesture_program	pan	a[32],high: a[33]	a[33],high: a[32]
+gesture_program	channel	a[2]==2.0 and p!=0	a[2]==2.0 and p==0
+gesture_program	gain	a[3]==0.0: return 5	a[3]==1.0: return 5
+gesture_program	haptic	h[i*4+2]<0.0	h[i*4+2]< -2.0
+gesture_program	companion	c[j]<1.0 or c[j]>4.0	c[j]<0.0 or c[j]>4.0
+gesture_program	range	c[j+3]==c[j+4]	c[j+3]!=c[j+4]
+gesture_program	initial	if not motion_value_is_finite(v) or	if motion_value_is_finite(v) or
+gesture_program	node	as_u64(f64_to_i64_sat(a[36]))<<32	as_u64(f64_to_i64_sat(a[36]))<<31
+gesture_program	capacity	if a.len<38 or h.len<need: return 0xffffffff	if a.len<38 or h.len<need: return 0
+gesture_program	swipe	a[6]= -knee	a[6]=knee
+gesture_program	sheet	a[14]=0.15	a[14]=0.2
+gesture_program	drag	gain: -1.0,resistance:	gain: 1.0,resistance:
+gesture_program	center	a[2]=y	a[2]=x
+gesture_program	catch	if delta==0.0: return MotionFour(x: caught	if delta==0.0: return MotionFour(x: origin
+gesture_program	clamp	if l<b[1] and v>l	if l>b[1] and v>l
+gesture_program	bound	raw: origin+delta	raw: caught+delta
+gesture_program	speed	if x< -limit: return -limit	if x< -limit: return limit
+gesture_program	mask	if p==0 and ch==1	if p==0 and ch==0
+gesture_program	projection	current+velocity*tau	current-velocity*tau
+gesture_program	tie	and velocity>0.0	and velocity<0.0
+gesture_dsl	cycle	if state[child]==1: return 301	if state[child]==1: return 302
+gesture_dsl	depth	if d>MOTION_GESTURE_TYPES_MAX_COMBINATOR_DEPTH	if d>=MOTION_GESTURE_TYPES_MAX_COMBINATOR_DEPTH
+gesture_dsl	lookup	or b>=u32_to_f64(n): return 6	or b>=u32_to_f64(n): return 5
+gesture_dsl	self	if a==b: return 41	if a==b: return 42
+gesture_dsl	gap	edges[at+4]<=0.0	edges[at+4]<0.0
+gesture_dsl	exclusive	if prev==1.0 and reverse: return 44	if prev==1.0 and reverse: return 43
+gesture_dsl	simultaneous	if prev==1.0: return 42	if prev==1.0: return 43
+gesture_dsl	duplicate	if error!=0 and error!=304	if error!=0 and error!=305
+gesture_dsl	index	and digit>5	and digit>6
+gesture_dsl	scroll	b"handoff"): return 4	b"handoff"): return 3
+gesture_dsl	number	if not motion_finite(x): return 11	if not motion_finite(x): return 10
+gesture_dsl	pointers	if count>255: return 30	if count>256: return 30
+gesture_dsl	range	r[4]=u32_to_f64(b)	r[4]=u32_to_f64(a)
+gesture_dsl	space	if motion_parse_space(as_u32(c)):	if as_u32(c)==32:
+gesture_dsl	direction	b"negative"): r[0]=1.0	b"negative"): r[0]=2.0
+gesture_dsl	height	b"height"):	b"heights"):
+gesture_dsl	axis	r[7]=MOTION_GESTURE_SWIPE_EDGE	r[7]=0.0
+gesture_dsl	target	has: r[3]!=0.0	has: r[3]==0.0
+gesture_dsl	swipe	r[1]=MOTION_GESTURE_SWIPE_KNEE	r[1]=16.0
+gesture_dsl	tap	if n>255: return 24	if n>256: return 24
+gesture_dsl	press	duration: 0.4,edit dst: r	duration: 0.5,edit dst: r
+gesture_dsl	pinch	r[1]=0.05	r[1]=0.02
+gesture_dsl	rotate	r[1]*0.017453292519943295	r[1]*0.017
+gesture_dsl	center	x: r[2],y: r[3],low:	x: r[3],y: r[2],low:
+gesture_dsl	detents	r[10]=u32_to_f64(n+1)	r[10]=u32_to_f64(n)
+gesture_dsl	split	if depth==0: return 7	if depth==0: return 8
+gesture_dsl	empty	if raw.count==0: return 3	if raw.count==0: return 2
+gesture_dsl	limit	if count>=256 and	if count>=255 and
+gesture_dsl	staging	if not num_utf8(s): return 401	if not num_utf8(s): return 400
