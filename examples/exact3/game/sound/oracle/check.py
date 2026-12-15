@@ -153,6 +153,32 @@ def oracle():
         run(*kargs,here/"oracle/vectors.rs","-o",work/"through",cwd=game)
     run(*args,here/"oracle"/("bench.rs" if bench else "vectors.rs"),"-o",work/"record",cwd=game)
 
+def trace_entries(groups):
+    # A separate diagnostic build. Never instrument the library used by Rust
+    # or the release, sanitizer, Pilot and Wasm comparisons.
+    names=[]
+    for f in Path("modules").read_text().split():
+        names.extend(re.findall(r"(?m)^(?:pub )?fn (\w+)\(",Path(f).read_text()))
+    run(laser,"build","suite.lsrk","--release","--lean","--emit-abi","trace")
+    src=(work/"trace/suite.c").read_text()
+    for i,name in enumerate(names):
+        pat=rf"(?m)^((?:static )?uint32_t laser_{name}\([^;\n]+\) \{{)$"
+        src,n=re.subn(pat,rf"\1\n    entered[{i}]=1;",src)
+        assert n==1, name
+    body=[f"static unsigned char entered[{len(names)}];",src,"#include <stdio.h>",
+          "int main(void) { bool answer=false;"]
+    for test in groups:
+        body.append(f"if (laser_test_{test}(&answer) || !answer) return 1;")
+    for i,name in enumerate(names):
+        body.append(f'if (entered[{i}]) puts("{name}");')
+    body.append("return 0; }")
+    (work/"trace/count.c").write_text("\n".join(body))
+    run(os.environ.get("CC","clang"),"-O0","-std=c11","-ffp-contract=off","trace/count.c","-lm","-o","count")
+    hits=run("./count").stdout.splitlines()
+    assert hits==names, sorted(set(names)-set(hits))
+    info["runtime_entries"]=hits
+    print(f"Entered {len(hits)} implementation functions",flush=True)
+
 def replay(code):
     data=run("./record").stdout
     assert data.strip()
@@ -175,6 +201,7 @@ def replay(code):
     assert f"{len(groups)}/{len(groups)} passed" in msg,msg
     run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=2097152")
     run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups])
+    trace_entries(groups)
     killed=[]
     for line in ([] if "quick" in sys.argv else Path("oracle/mutations.tsv").read_text().splitlines()):
         tag,a,b=line.split("\t")
