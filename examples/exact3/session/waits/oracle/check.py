@@ -198,8 +198,10 @@ def main():
         if mode=='build':return
     if mode=='mutations':
         import mutate
-        capture('mutants',dict(files=mutate.suite(),seed=41))
-        if mode=='mutations':return
+        external=json.loads(run('python3','oracle/audit.py').splitlines()[-1])
+        print('Audit mutations refused',external,flush=True)
+        capture('mutants',dict(files=mutate.suite(),seed=41,audit_refused=external))
+        return
     if mode=='all':
         with subprocess.Popen([sys.executable,'oracle/check.py','mutations']) as proc:
             runtime(Path(env['RUST_TREE']).resolve(),libs)
