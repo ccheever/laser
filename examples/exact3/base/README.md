@@ -1,7 +1,8 @@
 # Shared Exact3 foundations
 
-Use the [first snapshot](snapshot/001/INDEX.md) for text and native
-Arena vectors. Copy files unchanged into vendor/base/ and record the
+Use [snapshot 002](snapshot/002/INDEX.md) for all eight modules.
+[Snapshot 001](snapshot/001/INDEX.md) contains text and native Arena
+vectors. Copy files unchanged into vendor/base/ and record the
 snapshot number. The JSON module needs text.lsrk and number.lsrk
 in the same directory.
 
