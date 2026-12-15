@@ -641,21 +641,21 @@ pub fn test_col_ticket_edges() -> bool:
 	if col_ticket_retired(src: live.as_slice(),edits: edits.as_slice(),at: 12)!=2: return false
 	var idx: FixedArray[u32,4]=fixed_new()
 	var data: FixedArray[u8,34]=fixed_new()
-	if not col_ticket_prune(live: live.as_slice(),edit index: idx.as_mut_slice(),edit data: data.as_mut_slice()): return false
+	if not col_ticket_prune(live: live.as_slice().take(62),edit index: idx.as_mut_slice(),edit data: data.as_mut_slice()): return false
 	if not col_stamp_put(edit index: idx.as_mut_slice(),edit data: data.as_mut_slice(),id: 2,key: b"k",stamp: 6): return false
 	idx[3]=255
 	if not col_stamp_put(edit index: idx.as_mut_slice(),edit data: data.as_mut_slice(),id: 1,key: b"k",stamp: 5): return false
 	if idx[0]!=2 or idx[2]!=17 or idx[3]!=0: return false
 	if col_stamp_cmp(data: data.as_slice(),p: 17,id: 2,key: b"k")!=-1: return false
 	if col_stamp_cmp(data: data.as_slice(),p: 0,id: 1,key: b"k")!=1: return false
-	if not col_ticket_prune(live: live.as_slice(),edit index: idx.as_mut_slice(),edit data: data.as_mut_slice()): return false
+	if not col_ticket_prune(live: live.as_slice().take(62),edit index: idx.as_mut_slice(),edit data: data.as_mut_slice()): return false
 	if idx[0]!=1 or idx[1]!=17 or idx[2]!=0: return false
 	if col_stamp(index: idx.as_slice(),data: data.as_slice(),id: 1,key: b"k")!=5: return false
-	if not col_ticket_prune(live: live.as_slice(),edit index: idx.as_mut_slice(),edit data: data.as_mut_slice()): return false
+	if not col_ticket_prune(live: live.as_slice().take(62),edit index: idx.as_mut_slice(),edit data: data.as_mut_slice()): return false
 	var pending: FixedArray[u32,3]=fixed_new()
 	var keys: FixedArray[u8,17]=fixed_new()
-	if col_ticket_record(live: live.as_slice(),index: idx.as_slice(),data: data.as_slice(),edit pending: pending.as_mut_slice(),edit keys: keys.as_mut_slice(),id: 1,key: b"k",stamp: 5)!=2 or pending[0]!=0: return false
-	if col_ticket_record(live: live.as_slice(),index: idx.as_slice(),data: data.as_slice(),edit pending: pending.as_mut_slice(),edit keys: keys.as_mut_slice(),id: 1,key: b"x",stamp: 6)!=2 or pending[0]!=1: return false
+	if col_ticket_record(live: live.as_slice().take(62),index: idx.as_slice(),data: data.as_slice(),edit pending: pending.as_mut_slice(),edit keys: keys.as_mut_slice(),id: 1,key: b"k",stamp: 5)!=2 or pending[0]!=0: return false
+	if col_ticket_record(live: live.as_slice().take(62),index: idx.as_slice(),data: data.as_slice(),edit pending: pending.as_mut_slice(),edit keys: keys.as_mut_slice(),id: 1,key: b"x",stamp: 6)!=2 or pending[0]!=1: return false
 	if col_ticket_publish(edit live: live.as_mut_slice(),edit index: idx.as_mut_slice(),edit data: data.as_mut_slice(),edits: b"",pending: pending.as_slice(),keys: keys.as_slice(),mode: 0,which: 0)!=1: return false
 	return col_stamp(index: idx.as_slice(),data: data.as_slice(),id: 1,key: b"x")==6
 
@@ -902,3 +902,55 @@ pub fn test_col_page_inputs() -> bool:
 	spec[5]=1
 	if col_page_offer(spec: spec.as_slice(),meta: meta.as_slice(),bytes: b"",lo: b"a",hi: b"z",unique: true,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=9: return false
 	return col_page_strip(order: b"p",prefix: b"p") and not col_page_strip(order: b"",prefix: b"p")
+
+@export_abi
+pub fn test_col_field_delete() -> bool:
+	var h: FixedArray[u64,128]=fixed_new()
+	h[18]=24
+	h[24]=1
+	h[25]=26
+	h[26]=33
+	h[27]=0
+	h[10]=1
+	if col_point_step(edit h: h.as_mut_slice())!=1 or h[20]!=33: return false
+	var spec: FixedArray[u32,28]=fixed_new()
+	var meta: FixedArray[u64,3]=fixed_new()
+	if not col_probe_schema(layout: 0,edit words: spec.as_mut_slice()): return false
+	if not ca_init(edit h: h.as_mut_slice()): return false
+	let c=col_one_collection(edit h: h.as_mut_slice(),spec: spec.as_slice())
+	if c==0: return false
+	let n=as_u32(h[0])
+	if col_point_position(spec: spec.as_slice(),meta: meta.as_slice(),edit h: h.as_mut_slice().take_mut(n))!=CA_FULL: return false
+	return h[0]==as_u64(n) and h[1]==as_u64(CA_FULL)
+
+@export_abi
+pub fn test_col_primary_limits() -> bool:
+	let text=b"12345678"
+	if col_component_end(src: text,pos: 0,kind: 3,desc: false)!=8: return false
+	if col_component_end(src: text,pos: 1,kind: 3,desc: false)!=0: return false
+	var h: FixedArray[u64,2048]=fixed_new()
+	var spec: FixedArray[u32,28]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	var meta: FixedArray[u64,3]=fixed_new()
+	if not col_probe_schema(layout: 0,edit words: spec.as_mut_slice()): return false
+	meta[0]=1
+	meta[1]=5
+	meta[2]=1
+	let n=col_database_key(spec: spec.as_slice(),meta: meta.as_slice(),bytes: b"a",ordered: false,generation: 0,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n<=7: return false
+	if col_database_key(spec: spec.as_slice(),meta: meta.as_slice(),bytes: b"a",ordered: false,generation: 0,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(6))!=0: return false
+	if col_database_key(spec: spec.as_slice(),meta: meta.as_slice(),bytes: b"a",ordered: false,generation: 0,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(n-1))!=0: return false
+	if not col_primary_begin(spec: spec.as_slice(),count: 1,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	if not col_primary_push(edit h: h.as_mut_slice(),tag: 5,bits: 0,data: b"a",edit dst: dst.as_mut_slice()): return false
+	let list=as_u32(h[as_u32(h[5])+5])
+	// Fill the word beyond the list with another valid field number.
+	h[list+2]=h[list+1]
+	return not col_primary_push(edit h: h.as_mut_slice(),tag: 5,bits: 0,data: b"b",edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_col_point_effects() -> bool:
+	var counters: FixedArray[u32,6]=fixed_new()
+	if col_point_count(edit counts: counters.as_mut_slice(),effect: 0): return false
+	if col_point_count(edit counts: counters.as_mut_slice(),effect: 7): return false
+	if col_point_count(edit counts: counters.as_mut_slice().take_mut(5),effect: 1): return false
+	return col_point_count(edit counts: counters.as_mut_slice(),effect: 6) and counters[5]==1

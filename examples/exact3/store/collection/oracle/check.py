@@ -113,14 +113,15 @@ a=j['lean_approved_sites']
 lean['writes_native']=dict(approved=a,residual=j['lean_total_sites']-a,functions=j['total_fns'])
 import buffers
 buffers.verify(laser,run,s,lean)
+import owners
 if build_only:
+    print(owners.wasm(s,laser,run,spans,writes,literal))
     run(laser,'build',module,'--target=wasm32','--release','--lean','-o',s/'col.wasm')
     assert compiler()==start
     print(json.dumps(lean,indent=2))
     sys.exit()
 r1=commands[:]
 commands.clear()
-import owners
 owners.replay(s/'native',run)
 shutil.copyfile('oracle/harvest.rs',ex/'harvest.rs')
 shutil.copyfile("oracle/engine_cases.rs",ex/"engine_cases.inc")
@@ -196,6 +197,7 @@ parity=(s/'test.log').read_text()
 print(parity[-400:])
 run(laser,'build',replay,'--target=wasm32','--release','--lean','-o',s/'replay.wasm',log='wasm.log')
 wasm=int(run('node','oracle/wasm.js'))
+wasm_arenas=owners.wasm(s,laser,run,spans,writes,literal)
 seeds=[('tag: 67','tag: 66'),('b"head"','b"Head"'),('b"state"','b"State"'),
        ('family: 7, ordered','family: 6, ordered'),('src[17]>1','src[17]>255'),
        ('dst[0]=3','dst[0]=2'),('id>1 and (same','id>2 and (same'),
@@ -815,7 +817,7 @@ cases_run=declarations(rust_tree,[s/'integrated.log',s/'collection.log',s/'colle
 assert compiler()==start
 evidence=dict(compiler_pin=start,rust_pin=revision('exact3-pin',rust_tree),rustc=rustc,
     host=platform.platform(),coverage=inventory(rust_tree,stock,root),rungs={1:dict(commands=r1,lean=lean),
-    2:dict(commands=r2,generated=comparisons,portable_buffers=portable_buffers,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
+    2:dict(commands=r2,generated=comparisons,portable_buffers=portable_buffers,wasm_arenas=wasm_arenas,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
         writes_tests=int(re.search(r'(\d+)/\d+ passed',(s/'write0.log').read_text())[1]),spans_tests=int(re.search(r'(\d+)/\d+ passed',(s/'span0.log').read_text())[1]),wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
     3:dict(commands=commands,early_returns=skips,boundary=boundary,stock_and_adapter_confirmation=True,origin_cases=published,collection=collection,collection_host=dependent,file_host=files,probe=probe,native_marks=marks,cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
 (s/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
