@@ -328,11 +328,11 @@ this conversion workload. The range of the K measurements was
 5.929–21.003 ms, so comparisons across runs are sensitive to host load.
 
 The independent sweep used the default seed 1 and up to 40 faults per
-local file. The final [file counts and source hashes](oracle/mutation-counts.tsv)
-cover 20 files. Eighteen supplied 40 changes each. The static calendar
+local file. The earlier sweep covered 20 files. Eighteen supplied 40
+changes each. The static calendar
 data and the forwarding entry for built-in zones supplied zero sites.
 Of 720 changes, 697 were rejected and none timed out. The
-[23 remaining changes](mutation-survivors.tsv) preserve the returned
+23 remaining changes preserve the returned
 values and state. These are arguments about specific edits. Sampling
 does not establish exhaustive branch coverage.
 
@@ -350,9 +350,9 @@ checks declaration uniqueness and surfaces compiler errors even when
 there is no JSON. The repaired cache fault failed two of its three groups.
 All 59 focused formatter edits were also rejected directly by Pilot.
 
-## Updated evidence
+## Previous evidence
 
-The [recorded check](evidence.json) used compiler 378c10b8 and
+The preceding run used compiler 378c10b8 and
 Rust 1.100.1. Each suite verified and built with Lean on both targets.
 The native counts describe the library. The Wasm counts include tests.
 
@@ -370,3 +370,153 @@ native consumers matched byte for byte on 4,587 public results and
 8,400 calendar results. The full formatter includes the provider
 and decimal functions, so adding the proof counts would double count
 shared code.
+
+## Clean checkout audit
+
+The driver stages the pinned Rust crates in a separate writable directory
+and uses the Cargo target under `$CARGO_TARGET_DIR/intl-check/cargo`.
+A scratch generator run with a shared target reused an older binary and
+missed both occurrences of the lower year bound. A fresh build emitted
+them. Each run now compares both generated files with the committed
+answers byte for byte. A mismatch leaves the newly generated files in
+scratch for inspection. The default command writes the report to
+`$CARGO_TARGET_DIR/intl-check/evidence.json`.
+
+The toolchain identity comes from the environment pin, compiler hash and
+`rustc --version`. Cargo reports library and executable paths as JSON.
+The benchmark obtains peak resident memory from the child with `wait4`
+and converts the Darwin result to KiB. I ran these checks on Linux x86-64.
+The macOS arm64 path still needs an independent run.
+
+### Date failures and cache state
+
+Chrono accepts timestamps outside the range of ICU's ISO calendar.
+At the earliest and latest representable instants the old implementation
+produced `Jan 1, 262144 BC` and `Dec 31, 262142` and built a formatter.
+Rust rejected calendar years -262143 and 262142 with an empty cache.
+The expanded native trace caught this with the following check.
+
+```
+AssertionError: compare reference.txt and integrated.txt in .../intl-check
+```
+
+K now resolves the zone, checks Chrono's range, converts to local
+civil time and checks the ISO year before looking up the locale or
+building the formatter. The public error carries the signed year.
+The ordinary millisecond interval at UTC is [-377705116800000,
+253402300800000). The new replay covers both edges, the adjacent
+milliseconds, invalid combinations and offsets that move the date
+across a boundary. Date rendering reuses the converted fields.
+
+The API returns strings, errors and enum values. It has no floating
+result whose NaN payload could vary. Binary64 inputs, including both
+signed zeros and nonfinite values, cross as raw bits. Decimal work
+uses integer arithmetic and the shared shortest representation helper.
+No platform math comparison is needed. The case mapper reads the ICU
+payload in the supplied asset. The base snapshot's separate Unicode
+case tables are unused by Intl.
+
+### Runtime calls and limits
+
+The provider consumer now covers empty registration, replacement,
+duplicate bytes, checksum handling, exact and prefix lookups, missing
+markers, counts, wire output and size breakdown. Defaults come from
+`intl_default` at runtime. Only the public cache capacity uses a K constant
+read during staging. Counts and borrowing accessors expose the current
+K index, session words and backing snapshot.
+
+For a separate Linux diagnostic I compiled the emitted `format.c` with
+Clang `-O1 -fno-inline -fprofile-instr-generate -ffp-contract=off`, linked
+the profiling runtime into the archive and ran the unchanged Rust tests
+and both consumers. The first profile showed no calls to `intl_roman`
+through the adapter. A Roman year override was already in the K replay.
+The native consumer now applies the same valid pattern to years 1970,
+2024, 4000, 4999 and 5000. The first four use Roman numerals and 5000
+uses decimal. I merged the four profiles with `llvm-profdata` and
+compared function counts with the declarations in all local K files.
+All 136 local functions ran at least once. Both trace files still matched
+the reference. Branch coverage remains unmeasured.
+
+The insertion API cannot return an error. The adapter holds a refusal
+until the caller asks for the finished snapshot. `intl_extent` checks
+individual host lengths and totals against the u32 slice limit without
+adding unchecked operands. Boundary tests use scalar sizes up to the
+u64 maximum and short slice loans. They do not allocate 4 GiB.
+Rust's internal `expect("just inserted")` follows successful insertion.
+No public input tested could trigger that invariant. K returns the
+published row directly and checks capacity before updating the cache.
+
+### Mutation follow-up
+
+The first new sweep left three changes in the provider and eight in
+the date code. New tests check short and empty indexes, the two-word
+empty header, missing date data, invalid name rows, leap labels, the
+h11 noon rule, minimal symbol offsets and a short zone-label buffer.
+One change in each module preserves the result. A sticky cursor error
+also rejects the following length read, and cache row zero is impossible.
+
+The additional sweep of the unchanged snapshot caught a missing
+rounding case. The decimal 10^23 is exactly halfway between binary64
+neighbors. The even significand accepts that endpoint. I checked the
+three adjacent bit patterns against the pinned crate's
+`f64_to_decimal_scaled` at scale zero with both precision options absent.
+The [helper tests](oracle/vendor-tests.lsrk) include those strings and
+the endpoints for UTF-8 decoding, encoding and ASCII conversion.
+The snapshot includes unrelated facilities such as Base64 decoding and
+parsing decimal text. The survivor table identifies changes in helpers
+that no Intl operation can call. Those arguments apply only to this
+crate's interface.
+
+The [per-file counts and source hashes](oracle/mutation-counts.tsv)
+cover 24 files at seed 1. Every unmodified copy passed. Local changes
+account for 695 rejections and 25 survivors out of 720. The copied
+modules account for 36 rejections and 84 survivors out of 120. No
+mutation timed out. Among the 109 [survivor explanations](mutation-survivors.tsv),
+82 concern base functions outside the transitive calls of the Intl
+implementation, adapter and tests. The remaining 27 document equivalent
+results for the changed operation. The sweep exits nonzero when any
+change survives. The main check separately tests the 90 targeted faults.
+
+## Archive results
+
+I exported the repository root at `af59efad9` with `git archive`
+and ran the full check and benchmark on Linux x86-64 with fresh
+target and cache directories. The K build also passed in that archive
+with the Rust tree and reference pin unset. I compared SHA-256 hashes
+and modification times of all 65 exported crate files after each step.
+They were unchanged. A second archive at `c88af707d` built both K
+targets and the Pilot driver with the Rust tree unset and passed 186
+groups plus three snapshot tests. Its crate files were also unchanged.
+I did not run on macOS arm64.
+
+The [evidence](evidence.json) records compiler commit
+`378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe` and
+`rustc 1.100.1 (20ddd0171 2026-11-25)`.
+
+| Suite | Groups per arm | Rejected edits | Lean native approved / residual | Lean Wasm approved / residual |
+|---|---:|---:|---:|---:|
+| Blob and fallback | 23 | 20 | 290 / 248 | 597 / 280 |
+| Decimal and options | 30 | 11 | 168 / 159 | 257 / 159 |
+| Full formatter | 133 | 59 | 1,398 / 1,530 | 2,909 / 1,759 |
+
+Each of the 186 groups passed under native O3, native ASan/UBSan,
+Pilot and Node Wasm32. The suite rejected all 90 targeted changes.
+The four original catalogue tests and the collator test passed on
+both the Rust reference and the K adapter. Two native consumers agreed
+byte for byte across 4,616 public results and 8,400 calendar results.
+The formatter includes both smaller modules, so the proof counts
+overlap. Native verification covers the library and Wasm includes tests.
+
+The [raw samples](oracle/bench-audit.txt) include a Rust control.
+The first launcher gave the benchmark a 24,536 KiB high-water mark.
+Increasing the parent process allocation by 32 MiB increased the
+reported child peak by the same amount. A small C launcher now uses
+`fork`, `execv` and `wait4` to separate the benchmark from the Python
+driver. I reran `check.sh bench` in an archive of `1acca1cfa`.
+All exported crate files retained their hashes and modification times.
+
+For 20,000 paired conversions the median Rust time was 6.920 ms,
+K took 12.564 ms and the Rust control took 6.898 ms. Rust was faster
+in eight of nine pairs. Peak RSS of the entire benchmark was 2,348 KiB.
+This includes both implementations and host allocation. The measurement
+covers only this conversion workload on a shared host.

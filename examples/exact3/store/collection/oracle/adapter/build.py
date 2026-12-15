@@ -456,3 +456,87 @@ path="lib.rs"
         }
         let mut row=input.next().unwrap();
 '''+body[end:].replace('if let Some(slot) = admitted.rank {','if phase==3 {let slot=admitted.rank.unwrap();'))
+    point.write_text(point.read_text().split('pub(crate) enum PutEffect')[0]+Path('oracle/adapter/point.rs').read_text())
+    path=p/'storage.rs'
+    path.write_text(path.read_text().replace('fn values(&self, offset:', 'pub(crate) fn values(&self, offset:').replace('fn record(&self) -> PrimaryRecord','pub(crate) fn record(&self) -> PrimaryRecord'))
+    page.write_text(page.read_text().replace('collection.position(&row).map_err(position_error)?','crate::point::locate(collection,&row)?'))
+    replace(point,'row_payload','''let sizes=row.fields.iter().map(|field|match field{
+        Value::Bytes(v)=>v.len()as u64,Value::Text(v)=>v.len()as u64,_=>0
+    }).collect::<Vec<_>>();
+    self.payload(k::col_point_payload(&sizes).unwrap()as usize)''')
+    replace(point,'source_records','''for edit in records{
+        self.visit()?;
+        let (name,v)=match *edit{RecordEdit::Put{name,value}=>(name,Some(value)),RecordEdit::Delete{name}=>(name,None)};
+        let mut key=[0;1024];
+        let n=k::col_point_source(source,name,v.is_some(),v.map_or(0,|v|v.len()as u64),&mut key).unwrap();
+        match n{
+            4=>return Err(Refusal::WrongKey),
+            3=>return Err(oversize(v.unwrap().len(),MAX_BATCH_BYTES)),
+            _=>()
+        }
+        let key=key[..n as usize].to_vec();
+        match v{
+            Some(v)=>{self.payload(v.len())?;self.put(key,v.to_vec())?}
+            None=>self.delete(key)?
+        }
+    }
+    Ok(())''')
+    replace(point,'local_points','''let mut rows=Rows::new();
+    let mut counts=Counts::default();
+    let mut input=[0u32;256];
+    let mut n=0;
+    crate::storage::emit_spec(schema.collections,schema.sources,|word|{
+        if let Some(slot)=input.get_mut(n){*slot=word}
+        n+=1
+    });
+    let extra;
+    let mut fallback;
+    let mut stack=[0u64;1088];
+    let (spec,h)=if n<=input.len(){(&input[..n],&mut stack[..])}else{
+        extra=crate::storage::catalog(schema.collections,schema.sources);
+        fallback=vec![0;64+4*n];
+        (&extra[..],&mut fallback[..])
+    };
+    for delta in local{
+        self.visit()?;
+        let kind=match &delta.edit{DeltaEdit::Put(_)=>1,DeltaEdit::Remove(_)=>2,_=>3};
+        let result=k::col_local_point(spec,delta.collection,kind,h).unwrap();
+        let point=match (result,&delta.edit){
+            (1,DeltaEdit::Put(r))=>{self.row_payload(r)?;Point::put(&schema.collections[h[5]as usize],r)?},
+            (2,DeltaEdit::Remove(key))=>Point::remove(&schema.collections[h[5]as usize],key)?,
+            (8,_)=>return Err(Refusal::WrongCollection),
+            (9,_)=>return Err(Refusal::WrongShape),
+            _=>unreachable!()
+        };
+        point.apply(store,jobs,0,&mut rows,self,&mut counts)?;
+    }
+    Ok(())''')
+    path.write_text(path.read_text().replace("fn emit_spec(", "pub(crate) fn emit_spec("))
+    point.write_text(point.read_text().replace('struct PutEffect(u32)','struct PutEffect(pub(crate) u32)'))
+    pages.write_text(pages.read_text().split("impl<'a, S: Store>")[0].replace('Position, PutEffect)>,','Position)>,\n    effects: Vec<u32>,')+Path('oracle/adapter/seen.rs').read_text()+Path('oracle/adapter/batch.rs').read_text())
+    cov.write_text(cov.read_text().split("fn prefix_key(")[0]+Path('oracle/adapter/marks.rs').read_text())
+    replace(cov,'from_cuts','projection(collection,prefix,&[cuts.0,cuts.1],None)')
+    replace(cov,'state','match k::col_mark_loaded(self.loaded).unwrap(){1=>Coverage::Loaded,_=>Coverage::Hole}')
+    job.write_text(job.read_text().replace('fn decode(input:', 'pub(super) fn decode(input:'))
+    segment('reclaim','struct Slice {','fn deletions(',Path('oracle/adapter/reap.rs').read_text())
+    segment('reclaim','if self.uncertain.get()', '        let plan = self.fence', '''match k::col_reap_gate(self.uncertain.get(),self.origin.is_some(),&[],0).unwrap(){
+            1=>return Err(Refusal::LostAuthority),
+            2=>return Err(Refusal::WrongCollection),
+            _=>()
+        }
+        let Some((generation,id,job))=self.jobs.oldest()? else{return Ok(false)};
+        let ids:Vec<_>=self.schema.collections.iter().map(|c|c.id).collect();
+        let collection=match k::col_reap_gate(false,false,&ids,id).unwrap(){
+            3=>return Err(Refusal::DamagedStore),
+            i=>&self.schema.collections[i as usize-4],
+        };
+''')
+    replace(change,'end','if k::col_notice_end(grant.is_some(),grant.unwrap_or_default(),self.grant).unwrap(){self.lease=None}')
+    segment('window/change','impl ViewObserver', 'pub(super) struct Point',Path('oracle/adapter/notice.rs').read_text())
+    segment('window/change','impl Body {','fn packet(', '')
+    cov.write_text(cov.read_text().replace('fn projection(', 'pub(crate) fn projection('))
+    mod=p/'window/mod.rs'
+    shutil.copyfile('oracle/adapter/view_index.rs',mod.parent/'view_index.rs')
+    mod.write_text(mod.read_text().replace('mod change;', 'mod change;\nmod view_index;').replace('Map<Vec<u8>, change::Point>', 'view_index::Index<change::Point>').replace('points: Map::new()', 'points: view_index::Index::new()'))
+    run=p/'window/run.rs'
+    run.write_text(run.read_text().replace('Map<Vec<u8>, Arc<Held>>', 'super::view_index::Index<Arc<Held>>').replace('Map<Vec<u8>, Vec<u8>>','super::view_index::Index<Vec<u8>>'))

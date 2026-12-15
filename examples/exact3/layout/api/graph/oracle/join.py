@@ -26,4 +26,4 @@ peer_abi = ["lists/oracle/"+p+".lsrk" for p in ("probe","child_abi","lane_abi")]
 peer_abi.append("text/oracle/shape_abi.lsrk")
 peer_abi.append("text/oracle/line_abi.lsrk")
 prod = "\n".join(p.read_text() for p in files)
-abi_source = "\n".join([prod, *((API/f).read_text() for f in peer_abi), Path("oracle/adapter/abi.lsrk").read_text()])
+abi_source = "\n".join([prod, *((API/f).read_text() for f in peer_abi), Path("oracle/adapter/abi.lsrk").read_text(), Path("oracle/adapter/reuse_abi.lsrk").read_text()])

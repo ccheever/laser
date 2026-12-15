@@ -78,6 +78,7 @@ fn elaborate_inner(
     elab.seed_imports(imports);
     let mut module = elab.elaborate_file(&parsed.ast);
     let used = std::mem::take(&mut elab.used_imports);
+    crate::k_program::check_record_imports(&mut module, imports);
     check_tier0(&mut module);
     crate::drops::insert_explicit_drops(&mut module);
     crate::field_reads::lower(&mut module);
@@ -148,11 +149,18 @@ impl<'a> Elaborator<'a> {
     fn seed_imports(&mut self, imports: &[(ModuleInterface, Vec<String>, Span)]) {
         // A type ID only names a slot in its defining module. Allocate all
         // imported slots before interpreting any payload or signature.
+        let mut schemas = BTreeMap::new();
         let mut next_record = 0u32;
         let mut next_sum = 0u32;
         for (iface, syms, _) in imports {
             for sym in syms {
-                if iface.records.contains_key(sym) {
+                if let Some(rec) = iface.records.get(sym) {
+                    if iface.native_slots.is_some()
+                        && rec.defining_mod == iface.name
+                        && rec.name == *sym
+                    {
+                        schemas.insert(sym, rec);
+                    }
                     self.record_by_name
                         .insert(sym.clone(), RecordId(next_record));
                     next_record += 1;
@@ -185,23 +193,32 @@ impl<'a> Elaborator<'a> {
                     | Ty::RootSlot(r)
                     | Ty::Ptr32(r) => {
                         let name = iface.record_names.get(r.0 as usize);
-                        let mapped =
-                            name.and_then(|n| self.record_by_name.get(n))
-                                .map(|&id| match ty {
-                                    Ty::Arena(_) => Ty::Arena(id),
-                                    Ty::Pool(_) => Ty::Pool(id),
-                                    Ty::RowEdit(_) => Ty::RowEdit(id),
-                                    Ty::SlabView(_) => Ty::SlabView(id),
-                                    Ty::View { mutable, .. } => Ty::View {
-                                        target: id,
-                                        mutable,
-                                    },
-                                    Ty::Handle(_) => Ty::Handle(id),
-                                    Ty::ArenaHandle(_) => Ty::ArenaHandle(id),
-                                    Ty::RootSlot(_) => Ty::RootSlot(id),
-                                    Ty::Ptr32(_) => Ty::Ptr32(id),
-                                    _ => Ty::Record(id),
-                                });
+                        // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
+                        // A provider's numeric slot has no meaning here. Require
+                        // the exact type from a direct import in either order.
+                        let mapped = name
+                            .filter(|n| match &iface.native_slots {
+                                Some(slots) => slots.get(&r).zip(schemas.get(n)).is_some_and(
+                                    |(expected, actual)| expected.same_declaration(actual),
+                                ),
+                                None => true,
+                            })
+                            .and_then(|n| self.record_by_name.get(n))
+                            .map(|&id| match ty {
+                                Ty::Arena(_) => Ty::Arena(id),
+                                Ty::Pool(_) => Ty::Pool(id),
+                                Ty::RowEdit(_) => Ty::RowEdit(id),
+                                Ty::SlabView(_) => Ty::SlabView(id),
+                                Ty::View { mutable, .. } => Ty::View {
+                                    target: id,
+                                    mutable,
+                                },
+                                Ty::Handle(_) => Ty::Handle(id),
+                                Ty::ArenaHandle(_) => Ty::ArenaHandle(id),
+                                Ty::RootSlot(_) => Ty::RootSlot(id),
+                                Ty::Ptr32(_) => Ty::Ptr32(id),
+                                _ => Ty::Record(id),
+                            });
                         (name, mapped)
                     }
                     _ => return ty,
@@ -219,10 +236,13 @@ impl<'a> Elaborator<'a> {
                             name.map_or("?", String::as_str),
                             iface.name
                         ),
-                        hint: Some(
-                            "Explicitly import the payload types along with the function or aggregate."
-                                .into(),
-                        ),
+                        hint: Some(match (ty, &iface.native_slots) {
+                            (Ty::Record(id), Some(slots)) if slots.contains_key(&id) => {
+                                let r = &slots[&id];
+                                format!("Import {} directly from {}.lsrk in both modules.", r.name, r.defining_mod)
+                            }
+                            _ => "Explicitly import the payload types along with the function or aggregate.".into(),
+                        }),
                     });
                     Ty::Hole
                 }
@@ -249,6 +269,10 @@ impl<'a> Elaborator<'a> {
                         .map(|(name, ty)| FieldLayout::pending(name, remap(*ty)))
                         .collect();
                     self.records.push(RecordDef {
+                        defining_mod: iface
+                            .native_slots
+                            .as_ref()
+                            .map(|_| rec.defining_mod.clone()),
                         ownership: OwnershipKind::Copy,
                         id,
                         name: rec.name.clone(),
@@ -323,12 +347,40 @@ impl<'a> Elaborator<'a> {
     }
 
     fn elaborate_file(&mut self, file: &FileAst) -> IrModule {
-        // Pass 1: register record & sum names so mutually-ordered declarations resolve cleanly.
+        // @ref LLP 0041#exact3-correctness-reports — all passes must see the
+        // same first declaration. Replacing only the name lookup can pair
+        // an earlier function body with a later, incompatible signature.
+        let mut first = BTreeMap::new();
+        let mut items = Vec::with_capacity(file.items.len());
         for item in &file.items {
+            let (kind, name, span) = match item {
+                Item::Const(c) => ("constant", &c.name, c.span),
+                Item::Fn(f) => ("function", &f.name, f.header_span),
+                Item::Record(r) => ("type", &r.name, r.span),
+                Item::Sum(s) => ("type", &s.name, s.span),
+                _ => {
+                    items.push(item);
+                    continue;
+                }
+            };
+            match first.entry((kind, name)) {
+                std::collections::btree_map::Entry::Vacant(slot) => {
+                    slot.insert(span);
+                    items.push(item);
+                }
+                std::collections::btree_map::Entry::Occupied(slot) => {
+                    self.err("LSR0102", span, format!("duplicate {kind} `{name}`"), None);
+                    self.err("LSR0102", *slot.get(), format!("first declaration of {kind} `{name}`"), None);
+                }
+            }
+        }
+
+        // Pass 1: register record & sum names so mutually-ordered declarations resolve cleanly.
+        for &item in &items {
             match item {
                 Item::Record(r) => {
-                    if self.sum_by_name.contains_key(&r.name) {
-                        self.err("LSR0102", r.span, format!("type {} already names a sum", r.name), None);
+                    if self.record_by_name.contains_key(&r.name) || self.sum_by_name.contains_key(&r.name) {
+                        self.err("LSR0102", r.span, format!("duplicate type {}", r.name), None);
                     }
                     let id = RecordId(self.records.len() as u32);
                     self.record_by_name.insert(r.name.clone(), id);
@@ -340,6 +392,7 @@ impl<'a> Elaborator<'a> {
                     let export_abi = r.attrs.iter().any(|a| a.name == "export_abi")
                         || r.kind == RecordKind::Slab;
                     self.records.push(RecordDef {
+                        defining_mod: None,
                         ownership: OwnershipKind::Copy,
                         id,
                         name: r.name.clone(),
@@ -374,7 +427,7 @@ impl<'a> Elaborator<'a> {
         }
 
         // Pass 2: resolve record fields, sum variants, type aliases, externs, and function headers.
-        for item in &file.items {
+        for &item in &items {
             match item {
                 Item::Record(r) => {
                     let id = self.record_by_name[&r.name];
@@ -510,7 +563,7 @@ impl<'a> Elaborator<'a> {
 
         // Pass 3: elaborate function bodies and contracts into stratified ANF TypedIR.
         let mut functions = Vec::new();
-        for item in &file.items {
+        for &item in &items {
             if let Item::Fn(f) = item {
                 functions.push(self.elaborate_fn(f));
             }
@@ -831,6 +884,7 @@ impl<'a> Elaborator<'a> {
             ret_ty,
             tmp_counter: 0,
             in_contract: false,
+            quantified: Vec::new(),
         };
 
         let mut param_ids = Vec::new();
@@ -862,12 +916,12 @@ impl<'a> Elaborator<'a> {
         let requires: Vec<PureExpr> = f
             .requires
             .iter()
-            .map(|e| fctx.lower_contract_expr(e, false))
+            .map(|e| fctx.lower_predicate(e, false))
             .collect();
         let ensures: Vec<PureExpr> = f
             .ensures
             .iter()
-            .map(|e| fctx.lower_contract_expr(e, true))
+            .map(|e| fctx.lower_predicate(e, true))
             .collect();
 
         let body = fctx.lower_block(&f.body);
@@ -918,5 +972,6 @@ pub(crate) struct FnElab<'a, 'b> {
     pub(crate) ret_ty: Ty,
     pub(crate) tmp_counter: u32,
     pub(crate) in_contract: bool,
+    pub(crate) quantified: Vec<String>,
 }
 

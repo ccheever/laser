@@ -1,0 +1,91 @@
+// The bridge lends 23 words per frame. Ten are pose bits, word ten is
+// the shear flag and twelve name the nonconstant entries of four columns.
+fn gc_tree_vec(data: Slice[u32], at: u32) -> GcPoseMathV3:
+	return GcPoseMathV3(x: f32_from_bits(data[at]), y: f32_from_bits(data[at+1]), z: f32_from_bits(data[at+2]))
+
+fn gc_tree_pose(data: Slice[u32]) -> GcPoseMathPose:
+	let q=GcPoseMathQuat(x: f32_from_bits(data[3]), y: f32_from_bits(data[4]), z: f32_from_bits(data[5]), w: f32_from_bits(data[6]))
+	return GcPoseMathPose(t: gc_tree_vec(data:, at: 0), q:, s: gc_tree_vec(data:, at: 7))
+
+fn gc_tree_child(parent: GcPoseFrame, local: GcPoseMathPose, root: bool, faults: u64) -> GcPoseFrame:
+	return gc_pose_frame_child(parent:, local: gc_pose_value(local), present: true, root:, faults: as_u32(faults))
+
+fn gc_tree_frame(data: Slice[u32]) -> GcPoseFrame:
+	let p=gc_tree_pose(data)
+	if data[10]==0: return gc_pose_plain(gc_pose_value(p))
+	let m=GcPoseAffine(x: gc_tree_vec(data:, at: 11), y: gc_tree_vec(data:, at: 14), z: gc_tree_vec(data:, at: 17), t: gc_tree_vec(data:, at: 20))
+	return GcPoseFrame(pose: gc_pose_value(p), has_matrix: true, matrix: m)
+
+fn gc_tree_vec_write(edit data: Slice[u32], at: u32, v: GcPoseMathV3) -> bool:
+	data[at]=f32_to_bits(v.x)
+	data[at+1]=f32_to_bits(v.y)
+	data[at+2]=f32_to_bits(v.z)
+	return true
+
+fn gc_tree_pose_write(edit data: Slice[u32], p: GcPoseMathPose) -> bool:
+	let _=gc_tree_vec_write(edit data:, at: 0, v: p.t)
+	let q=p.q
+	data[3]=f32_to_bits(q.x)
+	data[4]=f32_to_bits(q.y)
+	data[5]=f32_to_bits(q.z)
+	data[6]=f32_to_bits(q.w)
+	return gc_tree_vec_write(edit data:, at: 7, v: p.s)
+
+fn gc_tree_frame_write(edit data: Slice[u32], frame: GcPoseFrame) -> bool:
+	let _=gc_tree_pose_write(edit data:, p: gc_pose_math(frame.pose))
+	data[10]=0
+	if not frame.has_matrix: return true
+	data[10]=1
+	let m=frame.matrix
+	let _=gc_tree_vec_write(edit data:, at: 11, v: m.x)
+	let _=gc_tree_vec_write(edit data:, at: 14, v: m.y)
+	let _=gc_tree_vec_write(edit data:, at: 17, v: m.z)
+	return gc_tree_vec_write(edit data:, at: 20, v: m.t)
+
+// Assign the live results directly. An arithmetic NaN produced by
+// zero times infinity has a sign which f32_to_bits would canonicalize.
+fn gc_tree_float3(edit dst: Slice[f32], at: u32, v: GcPoseMathV3) -> bool:
+	dst[at]=v.x
+	dst[at+1]=v.y
+	dst[at+2]=v.z
+	return true
+
+@export_abi
+pub fn gc_tree_compose(data, local: Slice[u32], root: bool, faults: u64, edit dst: Slice[f32]) -> u32:
+	if data.len<23 or dst.len<23 or (local.len!=0 and local.len<10): return 2
+	var f=gc_tree_frame(data)
+	let charge=as_u32(gc_pose_compositions(count: 0, present: local.len!=0, faults: as_u32(faults)))
+	if local.len!=0: f=gc_tree_child(parent: f, local: gc_tree_pose(local), root:, faults:)
+	let p=gc_pose_math(f.pose)
+	let q=p.q
+	let _=gc_tree_float3(edit dst:, at: 0, v: p.t)
+	dst[3]=q.x
+	dst[4]=q.y
+	dst[5]=q.z
+	dst[6]=q.w
+	let _=gc_tree_float3(edit dst:, at: 7, v: p.s)
+	dst[10]=0.0
+	if f.has_matrix:
+		dst[10]=1.0
+		let m=f.matrix
+		let _=gc_tree_float3(edit dst:, at: 11, v: m.x)
+		let _=gc_tree_float3(edit dst:, at: 14, v: m.y)
+		let _=gc_tree_float3(edit dst:, at: 17, v: m.z)
+		let _=gc_tree_float3(edit dst:, at: 20, v: m.t)
+	return charge
+
+@export_abi
+pub fn gc_tree_keep(child, parent: u64, world, above: Slice[u32], edit local: Slice[u32], faults: u64) -> u32:
+	if world.len<23 or above.len<23 or local.len<10: return 9
+	let a=gc_tree_frame(above)
+	let w=gc_tree_frame(world)
+	let mask=as_u32(faults)
+	let m=gc_pose_frame_affine(a)
+	let invertible=gc_pose_affine_invertible(m:, faults: mask)
+	let inv=gc_pose_affine_inverse(m:, faults: mask)
+	let ok=gc_pose_affine_finite(inv)
+	let p=gc_pose_affine_nearest(m: gc_pose_affine_mul(m: inv, o: gc_pose_frame_affine(w)), faults: mask)
+	let r=gc_world_set_parent_keep_world(child:, parent:, invertible:, inverse_finite: ok, local_finite: gc_pose_finite(p), unchecked_root: gc_tree_fault(mask: faults, bit: 22), unchecked: gc_tree_fault(mask: faults, bit: 10))
+	if r.code==0:
+		let _=gc_tree_pose_write(edit data: local, p: gc_pose_math(p))
+	return r.code

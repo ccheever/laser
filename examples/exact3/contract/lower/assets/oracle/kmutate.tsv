@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+font_axes.lsrk	47	1	not s.eq_at(at,b"fvar")	false	refused	20	if not s.eq_at(at,b"fvar"): continue
+font_axes.lsrk	50	1	start<=s.len and size<=s.len-start	true	refused	17	if start<=s.len and size<=s.len-start:
+bundled.lsrk	67	1	not	(removed)	refused	13	if not cl_assets_ci(a: path.tail(path.len-4),b: b".svg"): return CL_NONE
+bundled.lsrk	79	1	not s.eq_at(4,b"ftyp")	true	refused	11	if not s.eq_at(4,b"ftyp"): return false
+sounds.lsrk	129	1	==	!=	refused	20	else if error.len!=0 or phase==2:
+sounds.lsrk	160	1	n==CL_NONE	false	refused	23	if n==CL_NONE: return n
+images.lsrk	9	1	cl_same(a: name,b: b"fetchpriority")	true	refused	12	if cl_same(a: name,b: b"fetchpriority"): return (as_u64(3)<<32)|311
+images.lsrk	84	1	not	(removed)	refused	12	if not cl_text(allowed.tail(i).take(ends[j]-i)): return CL_NONE
+color_profile.lsrk	20	1	not cl_text(name) or not cl_text(value)	true	refused	27	if not cl_text(name) or not cl_text(value): return CL_NONE
+color_profile.lsrk	43	1	not cl_text(profile) or not cl_text(attr)	true	refused	24	if not cl_text(profile) or not cl_text(attr): return CL_NONE
+confined.lsrk	39	1	==	!=	refused	20	if phase==5: path=1
+confined.lsrk	100	1	count==0	false	refused	17	if count==0: return cl_assets_finish(edit job:,reason: 0)
+svg_property.lsrk	56	1	not	(removed)	refused	18	if priority or not important:
+svg_property.lsrk	111	1	s[pos]==32 or s[pos]==44	true	refused	21	if s[pos]==32 or s[pos]==44:
+svg_notes.lsrk	30	1	<	<=	refused	0	for i in 0..<q.count:
+svg_notes.lsrk	92	1	n==CL_NONE	false	SURVIVED	14	if n==CL_NONE: return n
+icon_svg.lsrk	6	1	not cl_assets_describe(edit q:,edit ranges:,edit why:,edit fix:,edit buf:,tag:,key: b"",value: b"",kind: 16)	true	refused	14	if not cl_assets_describe(edit q:,edit ranges:,edit why:,edit fix:,edit buf:,tag:,key: b"",value: b"",kind: 16): return false
+icon_svg.lsrk	61	1	svg_ci(s: paint,t: b"none")	true	refused	16	if svg_ci(s: paint,t: b"none"):
+fonts.lsrk	70	1	id==8	false	refused	17	if id==8: return cl_put(edit dst:,pos: n,part: b"` must be under the app's `assets/` directory")
+fonts.lsrk	136	1	cl_assets_pinned(s:,rows: rows.take(rows.len),at:,j:)	false	refused	17	if cl_assets_pinned(s:,rows: rows.take(rows.len),at:,j:):
+families.lsrk	44	1	quote!=0	true	refused	19	if quote!=0:
+families.lsrk	80	1	plan_semantics_words(s: name,words: b"cursive fantasy math emoji fangsong",fold: true)!=CL_NONE	true	refused	19	if plan_semantics_words(s: name,words: b"cursive fantasy math emoji fangsong",fold: true)!=CL_NONE: return cl_assets_family_error(code: 6,name:,edit dst:,edit ends:)
+targets.lsrk	77	1	==	!=	refused	20	else if depth==2 and section[2]==12:
+targets.lsrk	91	1	admitted and null_app	true	refused	18	if admitted and null_app: return 0
+roles.lsrk	10	1	>	>=	SURVIVED	22	if name.len==0 or name.len>64 or not cl_text(name): return CL_NONE
+roles.lsrk	16	1	false	true	refused	25	let i=plan_semantics_words(s: data.take(name.len),words: CL_ASSETS_SPELLINGS,fold: false)
+icons.lsrk	172	1	header.len<4	false	refused	23	if header.len<4: return false
+icons.lsrk	264	1	size!=0	true	refused	26	if size!=0:
+publication.lsrk	36	1	false	true	refused	29	if at!=names.len or n>CL_NONE-header[1]: return false
+publication.lsrk	44	1	exported[i]!=0	true	refused	24	if exported[i]!=0:

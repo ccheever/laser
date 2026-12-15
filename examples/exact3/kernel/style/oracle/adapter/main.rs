@@ -1,4 +1,5 @@
 include!("k_build/host.rs");
+include!("k_build/mask_overlay.rs");
 fn main() {
     let mut task = laser_style::KsRequest::default();
     let mut raw = String::new();
@@ -23,6 +24,7 @@ fn main() {
                 Err(e) => failure = Some(format!("{e:?}")),
             },
             5 => {
+                std::fs::write(directory.join("forwarded.rs"), ks_overlay(&generated)).unwrap();
                 if let Err(e) = std::fs::write(directory.join(path(key)), &generated) {
                     failure = Some(format!("{e:?}"));
                 }

@@ -1,0 +1,23 @@
+// One triple for each saved column, in the schema's strictly increasing
+// id order: id, physical slot, writer (game 1, engine 0). Slot u32 max
+// signals a refusal. Lookup precedes all ordinal and payload checks.
+@export_abi
+pub fn gc_staging_column(saved: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	if saved.len%3!=0: return 4294967295
+	var lo: u32=0
+	var hi=saved.len/3
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let at=mid*3
+		let current=saved[at]
+		if current<id:
+			lo=mid+1
+		else if current>id:
+			hi=mid
+		else:
+			if saved[at+2]!=1: return 4294967295
+			let slot=saved[at+1]
+			if slot>4294967295: return 4294967295
+			return as_u32(slot)
+	return 4294967295

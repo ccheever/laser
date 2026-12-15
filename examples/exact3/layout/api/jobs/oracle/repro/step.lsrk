@@ -1,0 +1,4 @@
+// A runtime-supplied solver receives the current session handle.
+// The solver may mutate that session before returning a fragment.
+fn job_apply(callback: fn(u32) -> u32, session: u32) -> u32:
+	return callback(session)

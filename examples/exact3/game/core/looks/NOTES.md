@@ -1,9 +1,12 @@
 # Looks integration
 
-Append the files in join after base, motion and content. The frozen GcOwner has a
+Append join after base, motion, content and their dependencies.
+The frozen GcOwner has a
 key range into canonical bytes. The view and frame owners must keep that
 range alive while the row or log entry is visible. GcPhase is constructed
-from checked 16-bit phase words. Content supplies a sorted typed bake directory. Its payload slots do not identify projection shapes or hold runtime claims.
+from checked 16-bit phase words. Content supplies a sorted typed bake
+directory. Its payload slots do not identify projection shapes or hold
+runtime claims.
 
 ## Joining the session
 
@@ -23,8 +26,8 @@ row root. Call gc_looks_restart_step on begin, clear and restore.
 
 ## For the lead
 
-No change to the frozen declarations. The missing dependency is an
-interface for immutable game values. Frames needs to supply a stable
+The ff3c572c and d45a2a5d3 handoffs accept this contract. No shared
+record changes requested. Frames needs to supply a stable
 interned u64 token with one claim per declaration and release the
 returned token after each gc_looks_retire. The current specialization
 compares tokens. A producer whose equality can change under a shared

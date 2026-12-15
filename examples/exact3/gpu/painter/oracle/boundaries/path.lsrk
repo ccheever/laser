@@ -1,0 +1,15 @@
+pub fn test_gp_path_limit() -> bool:
+	facets no_gc, fuel
+	if gp_lo(a: gp_zero,b: gp_one)!=gp_zero: return false
+	if gp_uint(gp_float(4294967295))!=4294967295: return false
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	var src: FixedArray[u32,13]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	var credit: FixedArray[u64,1]=fixed_new()
+	if gp_load(src: src.as_slice().take(3),edit verbs:): return false
+	credit[0]=5
+	src[0]=0x3f800000
+	src[3]=0x3f800000
+	src[7]=f32_to_bits(gp_limit)
+	let size=gp_path(src: src.as_slice(),device: true,edit credit: credit.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return size==4 and dst[2]==src[7] and credit[0]==4
