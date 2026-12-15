@@ -1090,3 +1090,16 @@ pub fn test_col_page_inputs() -> bool:
 	if col_apply_begin(spec: spec.as_slice(),edit h: h.as_mut_slice().take_mut(0)): return false
 	h[0]=3
 	return col_replace_step(edit slot: h.as_mut_slice(),rows: 2,runs: 1,done: 2)==3 and h[0]==0
+
+@export_abi
+pub fn test_col_paged_lengths() -> bool:
+	var h: FixedArray[u64,128]=fixed_new()
+	var key: FixedArray[u8,49]=fixed_new()
+	var spec: FixedArray[u32,2]=fixed_new()
+	key[7]=1
+	key[8]=2
+	if col_paged_head(src: key.as_slice(),edit result: h.as_mut_slice().take_mut(2))!=0: return false
+	if col_page_fields(spec: spec.as_slice().take(0),edit h: h.as_mut_slice(),edit dst: key.as_mut_slice())!=CA_NONE: return false
+	if col_page_keys(id: 1,source: 2,edit keys: key.as_mut_slice().take_mut(48)): return false
+	var state: FixedArray[u64,8]=fixed_new()
+	return col_page_plan(head: 1,load: 1,state: state.as_slice(),edit plan: h.as_mut_slice().take_mut(4))==0
