@@ -3,7 +3,11 @@ import {readFileSync} from 'node:fs'
 const {instance:{exports:k}}=await WebAssembly.instantiate(readFileSync(process.argv[2]))
 const heap=Number(k.__heap_base.value)
 let count=0
-for(const line of readFileSync('oracle/vectors.tsv','utf8').split('\n').filter(Boolean)){
+const lines=readFileSync('oracle/vectors.tsv','utf8').split('\n').filter(Boolean)
+// Reserve the entire host slice region before any K arena grows beyond it.
+const max=lines.reduce((n,row)=>Math.max(n,heap+128+4*row.length),0)
+if(max>k.memory.buffer.byteLength)k.memory.grow(Math.ceil((max-k.memory.buffer.byteLength)/65536))
+for(const line of lines){
   const [name,words,bytes,expected]=line.split('\t')
   const meta=words?words.split(',').map(Number):[]
   const source=Buffer.from(bytes,'hex')

@@ -3,7 +3,7 @@ web/src/route_moves.rs,120,src,complete,1,route_moves.lsrk bytes.lsrk,decoded in
 web/src/route_fragments.rs,268,src,partial,1,route_fragments.lsrk bytes.lsrk,sanitized wrapper only
 web/src/route_instances.rs,217,src,partial,1,route_instances.lsrk bytes.lsrk,code_replace only
 web/src/route_kept.rs,386,src,partial,1,route_kept.lsrk bytes.lsrk,instance runtime and commit wiring only
-web/src/route_scroll.rs,431,src,partial,1,route_scroll.lsrk bytes.lsrk,selector only
+web/src/route_scroll.rs,431,src,partial,1,route_scroll.lsrk bytes.lsrk,selector and full scroll composition from borrowed facts
 web/src/route_split.rs,567,src,partial,1,route_split.lsrk bytes.lsrk,JS emission from supplied feature facts
 web/src/route_window.rs,119,src,complete,1,route_window.lsrk bytes.lsrk,literal targets and command selection supplied by siblings
 web/src/web_keep.rs,305,src,complete,1,web_keep.lsrk bytes.lsrk,resource flags and fetch parts from sibling facts

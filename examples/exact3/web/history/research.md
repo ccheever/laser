@@ -57,3 +57,14 @@ manifest shape and serde rejection text still belong to Rust. The K
 runtime distinguishes an unsupported decoder from a short scratch loan
 using an explicit leading result tag. Persistent types reuse the Exact3
 ordinals and list bound fact. No plan type or borrow crosses a call.
+
+## Scroll composition
+
+In the assembly trial K specializes the fixed route session, capture,
+restoration, retry, list, heading, commit, receipt and path templates.
+The parent still supplies private path and frame facts. Twenty-five
+additional byte vectors matched, including split placement, retained
+scroll, rows and document windows. The tests caught an allocation
+mistake in the first wasm host (see the lane blockers). All script
+bytes are committed K literals. The fixed includes and choices are
+expanded into ordinary K branches, leaving markers for downstream phases.
