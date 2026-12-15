@@ -1,0 +1,93 @@
+// Positive line numbers count from one. Negative numbers count from
+// the end boundary, so the final line (-1) is just beyond the last lane.
+fn gd_lane_line(value: i64, k: u32) -> u32:
+	var n=value-1
+	if value<0: n=as_i64(k)+1+value
+	if n<0: return 0
+	if n>as_i64(k): return k
+	return as_u32(n)
+
+fn gd_lane_width(n, available: u32) -> u32:
+	if n==0: return 1
+	if n>available: return available
+	return n
+
+fn gd_resolve_lane_span(pair: GdPair, count: u32) -> GdLanePick:
+	var k=count
+	if k==0: k=1
+	var width: u32=1
+	if pair.last_tag==2: width=as_u32(pair.last)
+	if pair.first_tag==2: width=as_u32(pair.first)
+	if pair.first_tag==1:
+		var start=gd_lane_line(value: pair.first,k:)
+		if pair.last_tag==1:
+			let end=gd_lane_line(value: pair.last,k:)
+			if end<start:
+				width=start-end
+				start=end
+			else: width=end-start
+		if start==k: start=k-1
+		return GdLanePick(start:, span: gd_lane_width(n: width,available: k-start), position: 0, explicit: 1)
+	if pair.last_tag==1:
+		var end=gd_lane_line(value: pair.last,k:)
+		if end==0: end=1
+		let span=gd_lane_width(n: width,available: end)
+		return GdLanePick(start: end-span,span:,position: 0,explicit: 1)
+	return GdLanePick(start: 0,span: gd_lane_width(n: width,available: k),position: 0,explicit: 0)
+
+@export_abi
+fn gd_lane_lines(a: u32, x: i64, b: u32, y: i64, count: u32) -> u64:
+	let pair=GdPair(first_tag: a,first: x,last_tag: b,last: y)
+	let p=gd_resolve_lane_span(pair:,count:)
+	let code=as_u64(p.start)+as_u64(p.explicit)
+	return (as_u64(p.span)<<32)|code
+
+fn gd_lane_add(a,b: i64) -> i64:
+	let result=a+%b
+	if b>0 and result<a: return LU_SUM_MAX
+	if b<0 and result>a: return LU_SUM_MIN
+	return result
+
+fn gd_window_height(depths: Slice[i64], occupied: Slice[u8], start, span: u32, gap: i64) -> i64:
+	facets fuel
+	var best: i64=0
+	for t in start..<start+span:
+		if occupied[t]!=0:
+			let height=gd_lane_add(a: depths[t],b: gap)
+			if height>best: best=height
+	return best
+
+// A nonzero explicit code is one plus the lane index. First find the
+// minimum window, then visit candidates in cyclic order from the cursor.
+fn gd_pick_lane(depths: Slice[i64], occupied: Slice[u8], cursor, code, span: u32, gap, tolerance: i64, infinite: bool) -> GdLanePick:
+	facets fuel
+	let last=depths.len-span
+	var start=cursor
+	if start>last: start=0
+	if code>0:
+		start=code-1
+		if start>last: start=last
+		let position=gd_window_height(depths:,occupied:,start:,span:,gap:)
+		return GdLanePick(start:,span:,position:,explicit: 1)
+	if infinite:
+		let position=gd_window_height(depths:,occupied:,start:,span:,gap:)
+		return GdLanePick(start:,span:,position:,explicit: 0)
+	var low=LU_SUM_MAX
+	for i in 0..<last+1:
+		let v=gd_window_height(depths:,occupied:,start: i,span:,gap:)
+		if v<low: low=v
+	let limit=gd_lane_add(a: low,b: tolerance)
+	for n in 0..<last+1:
+		let position=gd_window_height(depths:,occupied:,start:,span:,gap:)
+		if position<=limit: return GdLanePick(start:,span:,position:,explicit: 0)
+		start=start+1
+		if start>last: start=0
+	return GdLanePick(start: 0,span:,position: low,explicit: 0)
+
+@export_abi
+fn gd_waterfall_pick(depths: Slice[i64], occupied: Slice[u8], cursor, code, span: u32, gap, tolerance: i64, infinite: u32, edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if span==0 or span>depths.len or occupied.len!=depths.len or dst.len<1: return 0
+	let p=gd_pick_lane(depths:,occupied:,cursor:,code:,span:,gap:,tolerance:,infinite: infinite!=0)
+	dst[0]=p.position
+	return p.start+1

@@ -46,7 +46,7 @@ impl<E: CoreLifecycle, P: LifecyclePublisher<E>> SessionLifecycle for Lifecycle<
         match k::ce_lifecycle_post_session_activity(&mut self.queue, tag).unwrap() {
             0 => Verdict::Accepted,
             1 => Verdict::OutOfOrder,
-            256 => self.record(SessionInput::Activity(activity), Verdict::Accepted),
+            256 => self.record(SessionInput::Activity(activity)),
             other => panic!("bad lifecycle activity {other}"),
         }
     }

@@ -14,8 +14,8 @@ instruction assembly and decoding, values and page state, strings, messages
 and surface arguments, plus semantic validation and component traversal.
 The shared file has ID, span, error and row layouts. Schema supplies
 the generated constants and 60 typed accessors. The digest suite has
-a replay. The [codec](codec/README.md) admits borrowed plans and re-encodes them.
-Persistent ownership, redecode, builders, launches, collections
+a replay. The [codec](codec/README.md) admits and re-encodes owned
+and static plans. Redecode, builders, launches, collections
 and their test files still need work. Run [check.sh](check.sh) for [evidence](evidence.json)
 and see [research.md](research.md) for limits and residual checks.
 
@@ -643,13 +643,13 @@ as format.json. A schema writer validates this projection against the pin.
 | `optional_table_digests` | `plan_optional_table_digests` | plan |
 | `encode` | `plan_encode` | plan |
 | `structure` | `plan_structure` | plan |
-| `decode_snapshot` | `plan_decode_snapshot` | plan |
-| `decode_terminal` | `plan_decode_terminal` | plan |
+| `decode_snapshot` | `plan_decode` with PLAN_CODEC_SNAPSHOT and an entry | plan |
+| `decode_terminal` | `plan_decode` with PLAN_CODEC_TERMINAL | plan |
 | `decode` | `plan_decode` | plan |
 | `decode_static` | `plan_decode_static` | plan |
-| `decode_admitted` | `plan_decode_admitted` | plan |
-| `decode_admitted_static` | `plan_decode_admitted_static` | plan |
-| `decode_terminal_admitted` | `plan_decode_terminal_admitted` | plan |
+| `decode_admitted` | `plan_decode` with an admission mask | plan |
+| `decode_admitted_static` | `plan_decode_static` with an admission mask | plan |
+| `decode_terminal_admitted` | `plan_decode` with PLAN_CODEC_TERMINAL and an admission mask | plan |
 | `validate` | `plan_validate` | plan |
 | `validate_admitted` | `plan_validate_admitted` | plan |
 | `check_code` | `plan_check_code` | plan |
@@ -792,9 +792,9 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding totals 3,226 lines of oracle and gate code outside
-the adapter, plus 10 in check.sh. oracle/adapter/ has 464 Rust, 220 K
-and 40 Python lines. Counts exclude raw samples and generated bindings.
+timings. Scaffolding totals 3,449 lines of oracle and gate code outside
+the adapter, plus 10 in check.sh. oracle/adapter/ has 640 Rust, 220 K
+and 105 Python lines. Counts exclude raw samples and generated bindings.
 These files earn no port coverage.
 
 Create a Writer with `var dst: Arena[u8]=arena_new(0)`. Append methods
@@ -872,6 +872,10 @@ evidence still describes its last run. See each writer's evidence.json
 for newer individual rows. A nested crate
 such as plan/observe has its own ledger. See [LEAD-NOTES.md](LEAD-NOTES.md)
 for dependency status, reader imports and shared type decisions.
+Run `./check.sh lead` to repeat the two builds, lead and envelopes
+checks, original fixtures and lead integration separately. Its receipt
+identifies this scope and lists only those five files. It leaves the
+aggregate untouched. The default still runs all landed groups.
 The lead vendors base snapshot 002. Include text.lsrk before reader.lsrk.
 
 

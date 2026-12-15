@@ -100,3 +100,16 @@ if table==0 or e[table]>4: return pos => if table==0 or e[table]>=4: return pos
 if p==STYLE_BAD: return p\n\t\tdep=e[dep+11] => if p!=STYLE_BAD: return p\n\t\tdep=e[dep+11]
 if targets!=0 and e[targets]<=4: => if targets!=0 or e[targets]<=4:
 if patch!=0 and e[patch]<=4: => if patch!=0 or e[patch]<=4:
+and x<1000000000000000.0 => and x<=1000000000000000.0
+if x> -1000000000000000.0 => if x>= -1000000000000000.0
+if end<=i: return 0 => if false: return 0
+if at!=0:\n\t\t\t\tif p!=0 => if true:\n\t\t\t\tif p!=0
+if p==STYLE_BAD: return STYLE_BAD\n\t\t\tcontinue\n\t\tif mode==1: => if false: return STYLE_BAD\n\t\t\tcontinue\n\t\tif mode==1:
+if a==0: return false\n\treturn base_integer => if false: return false\n\treturn base_integer
+if reply: width=2 => if false: width=2
+if not success: return 3 => if true: return 3
+if table==0 or e[table]>4 => if table==0 and e[table]>4
+if name==0 or e[name]!=14 => if name==0 and e[name]!=14
+if patch==0: return 0 => if false: return 0
+if e[registry]>4: return STYLE_BAD-2 => if e[registry]>=4: return STYLE_BAD-2
+if patch!=0 and e[patch]<=4: => if patch!=0 and e[patch]<4:

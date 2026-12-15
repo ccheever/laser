@@ -3,3 +3,4 @@ diagnostics.lsrk	37	<	<=	base_digits writes at least one digit even for zero and
 requests.lsrk	42	<	<=	base_digits always emits one or more bytes on success and -1 on failure. There is no zero-width integer.
 requests.lsrk	55	>=	>	If p equals capacity the remaining slice is empty. Every schema spelling is nonempty. sc_name returns SC_SHORT or SC_NONE and the next guard returns STYLE_BAD.
 property.lsrk	56	<	<=	Column 138 compares spellings after an equal distance. The 256 style names in the committed schema are nonempty and distinct (lengths 1 to 27). Every occupied slot holds an earlier row, so lexical equality cannot occur. An unused slot holds the empty spelling.
+diagnostics.lsrk	39	<	<=	The same base_digits check as line 37 of the earlier run. Success includes at least one digit, and the only failure value is -1.

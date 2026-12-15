@@ -91,6 +91,7 @@ impl Mixer {
         if code != 0 {
             refusal::raise(error(code, &e))
         }
+        k::ga_profile(&mut m, cfg!(debug_assertions)).unwrap();
         Self {
             m,
             bank: audio.clone(),

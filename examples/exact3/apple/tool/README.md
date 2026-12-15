@@ -9,12 +9,40 @@ group supplies and verifies its replacement.
 
 ## Running the lead group
 
-With LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE,
-CARGO_TARGET_DIR and LASER_CACHE_DIR set, run `./check.sh` in this directory.
-Run `./check.sh bench` for the paired optimized workload. Cargo uses the
-pinned Rust toolchain with its cached offline, locked workspace. Scratch
-builds, bindings and copied test workspaces belong under CARGO_TARGET_DIR.
-No reference source is needed for a standalone K build.
+The controls group implements all items in control_hooks.rs and
+gesture_hooks.rs. The caller lends a destination and a u32 start offset.
+K selects fragments, checks the whole end before the first store and
+returns that end. A negative end requests a retry with enough space.
+The gesture scan accepts the discriminant column of a validated plan.
+A native K caller can also borrow the plan lane's private tables via
+the join in oracle/plan.py. The slice API works on both native and Wasm.
+
+Use the pinned LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN and Rust
+toolchain, with RUST_TREE pointing at Exact3 and CARGO_TARGET_DIR and
+LASER_CACHE_DIR pointing at scratch. The default scratch subdirectory
+is at_controls. AT_WORK may name a separate, dedicated scratch directory.
+The harness replaces only its private copy of the reference. Cargo runs
+offline and locked. The checks also need Python 3, Node and kmutate.
+
+| Command | What it checks |
+| --- | --- |
+| ./check.sh build | Builds the native library and K plan consumer with Lean, runs the three-arm replays and executes the Wasm replay. No Rust tree is needed. |
+| ./check.sh | Adds inventory and oracle comparisons, generated cases, mutation testing, adapter bypass checks, Swift hook tests and exact-macos library tests. Writes [evidence.json](evidence.json). |
+| ./check.sh integrate | Adds the broader Apple tool library run, with the PID 1 test excluded. On macOS it also runs date_picker, exact-session-ios library tests and the full default exact-macos suite. Writes integration.json and exits nonzero on a failing suite. |
+| ./check.sh bench | Prints raw alternating pairs and summary statistics for the gesture predicate. |
+
+Only the constant C header comes from a build-time call to K. The
+runtime Rust adapter copies the event column of a borrowed plan and
+lends a temporary output buffer, then appends the exact UTF-8 result
+to the caller's String. It makes no control, text or event choices.
+The original Rust test in control_hooks.rs remains byte-identical in
+the scratch overlay. Other modules outside the two files are still Rust.
+
+The oracle and benchmark use 216 Rust lines. The separate adapter uses
+69 Rust lines including its link and header helpers. The driver, replay
+generators, audit and tracing code add 640 non-Rust lines of scaffolding. Generated ABI
+bindings and compiled products stay in scratch. See [research.md](research.md)
+for the coverage boundary and failed checks.
 
 ## Public interface and owners
 
@@ -173,7 +201,7 @@ outstanding handles once. The binary has no public API.
 
 | Rust | K | State owner |
 | --- | --- | --- |
-| `GESTURE_BRIDGE_C_HEADER` | `AT_GESTURE_BRIDGE_C_HEADER` | controls |
+| `GESTURE_BRIDGE_C_HEADER` | `AT_GESTURE_BRIDGE_C_HEADER` via `at_gesture_bridge_c_header` | controls |
 | `plan_uses_gesture_commits` | `at_plan_uses_gesture_commits` | controls |
 | `is_gesture_commit` | `at_is_gesture_commit` | controls |
 

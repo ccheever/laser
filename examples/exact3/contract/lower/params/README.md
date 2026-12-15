@@ -6,7 +6,7 @@ the interface before implementation. See coverage.csv for what runs.
 ## What runs
 
 All five source rows are partial. The interface table below describes
-the intended public surface. Only the functions in sources.txt are
+the intended public surface. Only the group functions in sources.txt are
 implemented. A function accepting a borrowed text, ordered table or
 column projection does no AST traversal. Coverage follows the Rust
 file containing the replaced operation. See research.md for test limits.
@@ -30,9 +30,11 @@ token keys. The first declaration of a token wins. See NOTES.md for
 sizing, domains and entry record details.
 
 The 13 group files contain 1,387 lines of production K. The six num
-sources contribute 854 unchanged lines. Scaffolding is separate.
+sources in vendor.txt contribute 854 unchanged lines in a standalone
+join. The aggregate already has the same six files through its shared
+vendor and the assets group. The --body join omits all six. Scaffolding is separate.
 The Rust driver and benchmark total 1,031 lines, the Rust adapter 657
-and its installer 143. The other Python scripts total 320 lines.
+and its installer 143. The other Python scripts total 323 lines.
 The K replay has 320 lines, the two shell scripts 24 and the Wasm
 runner 13. The 534 vector records are data. Generated checks, joined
 sources and ABI files live only below CARGO_TARGET_DIR.

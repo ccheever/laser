@@ -1,0 +1,24 @@
+{
+  "workload": "repeat-template",
+  "pairs": 15,
+  "k_change_percent": [
+    -30.08,
+    -26.87,
+    -12.61
+  ],
+  "rust_control_change_percent": [
+    -23.42,
+    -0.94,
+    11.75
+  ],
+  "rust_rss_bytes": [
+    3080192,
+    3080192,
+    3112960
+  ],
+  "k_rss_bytes": [
+    2736128,
+    2736128,
+    2768896
+  ]
+}

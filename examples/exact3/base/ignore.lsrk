@@ -1,4 +1,4 @@
-from "radix.lsrk" import base_hex4
+from "radix.lsrk" import base_hex4_strict
 
 // serde::de::IgnoredAny discards string bytes. Escape syntax still
 // matters, but raw UTF-8 and surrogate pairing are not validated.
@@ -15,7 +15,7 @@ fn base_skip_string(s: Slice[u8], start: u32) -> u32:
 			let b=s[i]
 			i+=1
 			if b==117:
-				if base_hex4(s:, at: i)==65536: return 0
+				if base_hex4_strict(s:, at: i)==65536: return 0
 				i+=4
 			else:
 				if b!=34 and b!=47 and b!=92 and b!=98 and b!=102 and b!=110 and b!=114 and b!=116: return 0

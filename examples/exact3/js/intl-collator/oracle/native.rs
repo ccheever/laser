@@ -93,6 +93,19 @@ fn main() {
             assert_eq!(x, y);
             assert_eq!((ported.cache_len(), ported.formatter_builds()), (0, 0));
         }
+        for (a, b) in [
+            ("73", "74"), ("10233", "10234"), ("1042489", "1042490"),
+            ("1042490", "1042500"), ("10000000", "10000001"),
+            ("999999999999999", "1000000000000000"),
+        ] {
+            check("en", 3, true, a, b);
+        }
+        check("en", 0, true, &"9".repeat(254), &"1".repeat(255));
+        check("en", 0, true, &"8".repeat(255), &"8".repeat(256));
+        check("lt", 3, false, "i\u{307}\u{301}", "i\u{301}");
+        check("sv", 3, false, "a\u{327}\u{30a}", "å\u{327}");
+        check("sv", 0, false, "a\u{327}\u{30a}", "z");
+        check("en", 3, false, "\u{378}", "\u{379}");
         for i in 0..100 {
             check(&format!("en-US-x-v{i}"), 3, false, "a", "b");
         }

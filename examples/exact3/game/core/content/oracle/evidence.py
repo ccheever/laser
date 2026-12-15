@@ -15,13 +15,26 @@ receipt['rung2']['native_decimal_calls']=int(Path("decimal.count").read_text())
 assert receipt['rung2']['native_decimal_calls']==16384
 receipt["rung2"]["isolated_bounds_checks"]=int(Path("bounds.count").read_text())
 receipt["rung2"]["isolated_bounds_mutations"]=sum(
-    f"FAIL test_gc_content_private_{name}_bounds" in Path(f"bounds{i}.log").read_text()
-    for i,name in enumerate(["row","bake"],1))
-assert receipt["rung2"]["isolated_bounds_mutations"]==2
+    f"FAIL test_gc_content_private_{name}" in Path(f"bounds{i}.log").read_text()
+    for i,name in enumerate(["row_bounds","bake_bounds","capacity","capacity"],1))
+assert receipt["rung2"]["isolated_bounds_mutations"]==4
 receipt["rung2"]["additional_commands"]=[
     "node oracle/wasm.mjs",
     "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
-    "laser test bounds0.lsrk, bounds1.lsrk and bounds2.lsrk"]
+    "oracle/generated.sh against the unmodified exact-game-core rlib",
+    "laser test bounds0.lsrk through bounds4.lsrk"]
+seed,*series=Path("generated.count").read_text().splitlines()
+assert seed.startswith('seed ')
+receipt['rung2']['generated_seed']=seed.split()[1]
+counts={}
+for line in series:
+    key,total,accepted=line.split()
+    assert int(total)>=1000000 and 0<int(accepted)<int(total)
+    counts[key]=dict(total=int(total),accepted=int(accepted),refused=int(total)-int(accepted))
+assert {'command_value','look_read','look_decode'}<=counts.keys()
+receipt['rung2']['generated']=counts
+skips=Path('skipped').read_text().splitlines()
+assert '*' in skips and len(skips)>=8
 
 totals={}
 for package in ['exact-game-core','exact-game-scene']:
@@ -60,6 +73,7 @@ for row in csv.DictReader((group/'coverage.csv').open()):
         assert not missed, missed
 receipt["rung3"]={
     "command":"cargo test --offline --locked -p <package> -- --test-threads=2",
+    "negative_control":"python3 oracle/adapter/skip.py", "detected_skips":skips,
     "packages":totals,"assigned_tests":tests,"runtime_trace":trace,
     "adapter_vector_rows":len(Path("vectors").read_text().splitlines()),
     "scope":"Runtime calls for the subsets documented in README.md. Other game core owners and generic callbacks remain Rust."}

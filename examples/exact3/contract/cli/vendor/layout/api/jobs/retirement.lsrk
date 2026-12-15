@@ -13,6 +13,7 @@ fn la_layout_releases_default(handle: u32) -> LaLayoutReleases:
 	return LaLayoutReleases(handle:)
 
 fn la_layout_releases_job(owner_id: u32, edit links: Slice[u32], owned: bool) -> LaLiveJob:
+	if links.len<6: return LaLiveJob(owner_id:, slot: 0, owned:)
 	var slot=links[3]
 	if slot!=0:
 		links[3]=links[slot]
@@ -115,8 +116,13 @@ const LA_JOB_RELEASE_WAIT: u32=26
 const LA_JOB_RELEASE_INVALID: u32=27
 
 fn la_layout_releases_poll(edit links: Slice[u32], edit budget: LaBudget, shutdown: bool, cursor: u32, reply: bool) -> u32:
+	if links.len<5: return LA_JOB_RELEASE_INVALID
 	if cursor!=0:
-		if links[2]==0: return LA_JOB_RELEASE_INVALID
+		let action=cursor&255
+		let count=cursor>>8
+		if action==0 or action>LA_JOB_RELEASE_TAKE or count>=LA_JOB_RELEASE_RECORDS: return LA_JOB_RELEASE_INVALID
+		if count!=0 and (action<=LA_JOB_RELEASE_DRAIN or action>LA_JOB_RELEASE_EMPTY): return LA_JOB_RELEASE_INVALID
+		if links[2]<5 or links[2]>=links.len: return LA_JOB_RELEASE_INVALID
 		if cursor==LA_JOB_RELEASE_TAKE: return la_job_release_begin(true)
 		if cursor==LA_JOB_RELEASE_DONE:
 			let slot=links[2]

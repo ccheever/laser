@@ -45,7 +45,7 @@ fn cs_view_block_rows(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
       n=cs_view_prefix(tokens:, text:, f:, edit dst:, pos: n)
       if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
       f[3]=n
-      return CsResult(status: CS_VIEW_LITERAL, value: action)
+      return cs_view_literal_row(p:, tokens:, text:, action: action, edit f:, edit dst:)
     let closed=cs_p_block_close(edit p:, tokens:, frame: f.tail(18), required: false, edit events:)
     if closed.status!=0: return closed
     if not cs_p_finish(edit p:, tokens:, mark: f[12], kind: f[16], edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
