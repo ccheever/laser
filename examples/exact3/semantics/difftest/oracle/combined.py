@@ -152,6 +152,8 @@ def main(mode):
             name = row['group']
             if name=='lead':
                 cmd = [sys.executable,'-B','oracle/check.py'] + ([mode] if mode else [])
+            elif mode=='k' and name=='compare' and Path(name).is_dir():
+                cmd = ['bash','./check.sh','k']
             elif mode=='k' or not Path(name).is_dir():
                 continue
             elif not Path(name,'check.sh').is_file():

@@ -1,0 +1,109 @@
+from "text.lsrk" import base_find
+
+// The caller supplies DtItem tags and retains the current step slices.
+// Return 1 to evaluate the expectation at job[0] against step job[1],
+// 2 to report an unexpanded clock, 3 to report a failed expectation.
+@export_abi
+pub fn dt_expectations_on(tags: Slice[u8], passed: bool, edit job: Slice[u32]) -> u32:
+	requires job.len>=3
+	if job[2]==1:
+		if not passed: return 3
+		job[0]+=1
+		job[2]=0
+	while job[0]<tags.len:
+		let tag=tags[job[0]]
+		if tag==1:
+			job[2]=1
+			return 1
+		if tag>=3: return 2
+		if tag==0: job[1]+=1
+		job[0]+=1
+	return 0
+
+// The driver supplies quoted ids and values. Text requires the entire
+// line. Tree uses only the id and its following separator.
+@export_abi
+pub fn dt_expect_view(text: Slice[u8], ends: Slice[u32], id, value: Slice[u8], tree, present: bool) -> bool:
+	var start: u32=0
+	for i in 0..<ends.len:
+		let line=text.tail(start).take(ends[i]-start)
+		start=ends[i]
+		if line.len<6 or id.len>line.len-6: continue
+		if not line.eq_at(0,b"view ") or not line.eq_at(5,id) or line[5+id.len]!=32: continue
+		if tree: return present
+		let at=6+id.len
+		if line.len-at==value.len and line.eq_at(at,value): return true
+	return tree and not present
+
+// 1 is the stored variant, 2 the prerendered variant, 3 exploration.
+@export_abi
+pub fn dt_corpus_variant(persist: Slice[u8], source: Slice[u8], panels, prerendered: bool) -> bool:
+	if panels:
+		return not prerendered and base_find(s: source, needle: b"\"tabpanel\"", start: 0)>=0
+	for i in 0..<persist.len:
+		if persist[i]!=0: return true
+	return false
+
+fn dt_corpus_suffix(name, suffix: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let n=as_u64(name.len)+as_u64(suffix.len)
+	if n<=as_u64(dst.len):
+		for i in 0..<name.len: dst[i]=name[i]
+		for i in 0..<suffix.len: dst[name.len+i]=suffix[i]
+	return n
+
+@export_abi
+pub fn dt_corpus_name(name: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u64:
+	if kind==1: return dt_corpus_suffix(name:, suffix: b" (stored)", edit dst:)
+	if kind==2: return dt_corpus_suffix(name:, suffix: b" (prerendered)", edit dst:)
+	return dt_corpus_suffix(name:, suffix: b": explored", edit dst:)
+
+fn dt_explore_id(line: Slice[u8]) -> u32:
+	if line.len<8 or not line.eq_at(0,b"view \""): return 0
+	let last=base_find(s: line, needle: b"\" ", start: 6)
+	if last<0: return 0
+	if base_find(s: line.take(as_u32(last)), needle: b"\\", start: 6)>=0: return 0
+	return as_u32(last)
+
+// job is [pass, next raw line, pending landing, payload start, end].
+// A pass borrows the same lines as the first. No additional id table.
+@export_abi
+pub fn dt_explore(compiled: bool, text: Slice[u8], ends: Slice[u32], edit job: Slice[u32]) -> u32:
+	requires job.len>=5
+	if not compiled: return 0
+	if job[2]!=0:
+		job[2]=0
+		return 2
+	while job[0]<2:
+		while job[1]<ends.len:
+			let i=job[1]
+			job[1]+=1
+			var start: u32=0
+			if i!=0: start=ends[i-1]
+			let stop=dt_explore_id(line: text.tail(start).take(ends[i]-start))
+			if stop!=0:
+				job[2]=1
+				job[3]=start+6
+				job[4]=start+stop
+				return 1
+		job[0]+=1
+		job[1]=0
+	if job[0]==2:
+		job[0]=3
+		job[3]=1000
+		return 3
+	if job[0]==3:
+		job[0]=4
+		job[3]=60000
+		return 3
+	return 0
+
+// An explicitly supplied file is accepted regardless of its extension,
+// except for a sidecar. Inside a directory only .contract files descend.
+@export_abi
+pub fn dt_collect(path: Slice[u8], explicit, regular, directory: bool) -> u32:
+	if not explicit and not directory:
+		if path.len<=9 or not path.eq_at(path.len-9,b".contract"): return 0
+		if path[path.len-10]==47: return 0
+	if not regular: return 2
+	if path.len>=14 and path.eq_at(path.len-14,b".test.contract"): return 0
+	return 1

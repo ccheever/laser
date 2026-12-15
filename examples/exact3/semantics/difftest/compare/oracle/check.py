@@ -98,6 +98,26 @@ faults = {
         ('request==1 and success','request==1 or success'),
         ('agree and not success','agree or not success'),
     ],
+    'corpus':[
+        ('line.len<6 or','line.len<=6 or'),
+        ('n<=as_u64(dst.len)','true'),
+        (r'line.len<8 or not line.eq_at(0,b"view \"")','false'),
+        ('if not passed: return 3','if passed: return 3'),
+        ('tag>=3','tag>3'),
+        ('tag==0: job[1]+=1','tag==2: job[1]+=1'),
+        ('line.len-at==value.len','line.len-at>=value.len'),
+        ('if tree: return present','if tree: return not present'),
+        ('tree and not present','tree and present'),
+        ('not prerendered and','prerendered and'),
+        ('persist[i]!=0','persist[i]==0'),
+        ('n<=as_u64(dst.len)','n<as_u64(dst.len)'),
+        ('start: 6)>=0','start: 6)<0'),
+        ('job[0]<2','job[0]<1'),
+        ('job[3]=1000','job[3]=1001'),
+        ('job[3]=60000','job[3]=60001'),
+        ('path[path.len-10]==47','path[path.len-10]==46'),
+        ('path.len>=14','path.len>=30'),
+    ],
 }
 
 def check(build, unit, portable):

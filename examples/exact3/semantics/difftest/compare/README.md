@@ -114,3 +114,21 @@ until paired with the Lean output. dt_batch_result orders the property
 checks, projection and comparison, preferring a property error only when
 the observations agree. A host error in a batch interrupts the ordered
 drain after all workers join. Drop subsequent holds without publication.
+
+## Expectations and programs
+
+dt_expectations_on consumes the DtItem tags and a zeroed three-word
+cursor. Request 1 evaluates the expectation at cursor[0] against the
+step at cursor[1]. Return the result as passed. Code 2 means an
+unexpanded clock, 3 a failed expectation and 0 success. dt_expect_view
+accepts packed step lines and the quoted ID and value. For state tests
+use the plan projection and the predicates supplied by scripts.
+
+dt_collect chooses ignore, retain or descend for one path. Pass Unix
+path bytes and the host's type flags. dt_corpus_variant selects stored
+or prerendered variants. dt_corpus_name returns the required capacity
+and fills the entire new name on success. Keep the original seed for
+the stored case. dt_explore consumes packed boot lines and a zeroed
+five-word cursor. Request 1 taps the ID in the half-open interval at
+words 3 and 4, 2 lands input and 3 advances the clock by word 3.
+Zero ends the stream. Retain the lines until both passes finish.

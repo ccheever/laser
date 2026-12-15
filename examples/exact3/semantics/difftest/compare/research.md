@@ -151,3 +151,20 @@ unavailable core counts now has a test and mutation. In the remaining
 survivor, changing the last range condition from < to <= writes
 first+width when width equals count-first. That value is count, which
 was already stored there, and the sum cannot overflow at equality.
+
+## Corpus
+
+The extracted implementations of expectations_on, collect, explore,
+stored_variants and prerendered_variants ran on one million programs
+with deterministic compile, observer, settle and predicate replies.
+Both implementations also walked the same temporary directories.
+The harness checks the full event order, stored seeds, names, flags,
+expectation failures and diagnostics. It detects all eight adapter
+bypasses. A separate integrated test reached the adapted expectations
+with live Lean, the runner and a real state-path plan.
+
+The initial 40-site sample missed three changes. A minimal view,
+a short destination and a quoted non-view line expose them. The
+repeat refused 40 of 40. The first fixed suite passed 65 tests on
+all four targets and rejected all 18 selected mutations, including
+the original three survivors.

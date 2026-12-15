@@ -181,3 +181,36 @@ def batch(build,rounds):
         fault=sp.run([build/'batches','12',str(i)],cwd=build,capture_output=True,env=env)
         assert fault.returncode and b'panicked' in fault.stderr, entry
     return r.stdout,dict(plans=rounds,labels=rounds*2,bypasses=list(bypass))
+
+def corpus(build,rounds):
+    manifest=(src/'lib.rs').read_text()
+    head='use crate::*;\n'
+    def block(start,end):
+        lo=manifest.index(start)
+        return manifest[lo:manifest.index(end,lo)]
+    stock=block('pub fn expectations_on(', '/// Every scripted case')+block('pub fn stored_variants(', '/// Drop chunks')
+    (build/'original.rs').write_text(head+stock)
+    body=Path('oracle/corpus_adapter.rs').read_text()
+    bypass={'dt_name':'String::new()','expectations_on':'Ok(())','collect':'Ok(())',
+            'stored_variant':'s.clone()','stored_variants':'vec![]',
+            'prerendered_variants':'vec![]','dt_collect_path':'Ok(())',
+            'explore':'Scripted{case:Default::default(),items:vec![],delivery:0}'}
+    for i,(name,answer) in enumerate(bypass.items()):
+        branch=' if crate::SKIP.get()==Some(&'+str(i)+') {return '+answer+';}'
+        body,n=re.subn(r'\bfn '+name+r'\b[^{]*\{',lambda m:m.group()+branch,body)
+        assert n==1
+    (build/'adapted.rs').write_text(head+body)
+    pack=Path('oracle/verdict.rs').read_text()
+    (build/'main.rs').write_text(Path('oracle/corpus.rs').read_text()+
+                                 pack[pack.index('fn dt_pack'):pack.index('fn strip_lifted')]+
+                                 block('fn chunks(', '/// Check a corpus case')+
+                                 block('pub fn seed_of(', '/// A case run on'))
+    sp.run(['rustc','--edition=2021','-O','-Adead_code',build/'main.rs','-L',build,
+            '-l','static=corpus','-o',build/'corpus_cases'],check=True)
+    r=sp.run([build/'corpus_cases',str(rounds)],cwd=build,capture_output=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr.decode()[-1500:])
+    for i,entry in enumerate(bypass):
+        fault=sp.run([build/'corpus_cases','32',str(i)],cwd=build,capture_output=True)
+        assert fault.returncode and b'panicked' in fault.stderr, entry
+    return r.stdout,dict(programs=rounds,bypasses=list(bypass))

@@ -90,6 +90,12 @@ mod dt_columns;
         a = lib.index("/// Run `cases` on both sides")
         b = lib.index("/// A copy of a Lean case",a)
         lib=lib[:a]+lib[b:]
+        a = lib.index("/// Check expectations against either evaluator")
+        b = lib.index("/// Every scripted case",a)
+        lib=lib[:a]+Path('compare/oracle/corpus_adapter.rs').read_text()+lib[b:]
+        a = lib.index("/// `cases`, each followed")
+        b = lib.index("/// Drop chunks",a)
+        lib=lib[:a]+lib[b:]
         a = lib.index("/// The runner's refusals for passing")
         b = lib.index("/// Check a corpus case",a)
         lib=(lib[:a]+Path('oracle/adapter/refusal.rs').read_text()+

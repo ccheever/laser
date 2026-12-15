@@ -98,6 +98,32 @@ def batch():
         tests.append(f'pub fn test_dt_batch_{i}() -> u32:\n\treturn dt_batch_test({call})')
     return '\n'.join(tests)
 
+def corpus():
+    tests=[Path('oracle/corpus_replay.lsrk').read_text()]
+    for i,raw in enumerate(Path('oracle/corpus.hex').read_text().splitlines()):
+        kind,*fields=raw.split('\t')
+        def val(s):
+            return literal(bytes.fromhex(s))
+        def flag(x):
+            return str(x=='1').lower()
+        if kind=='F':
+            path,explicit,child=fields
+            call=f'dt_corpus_test_path(path: {val(path)}, explicit: {explicit}, child: {child})'
+        else:
+            assert kind=='S'
+            raw_lines,compiled,raw_names,source,flags,stored,already,panels,views=fields
+            lines=[bytes.fromhex(t) for t in raw_lines.split(':')[1:]]
+            names=[bytes.fromhex(t) for t in raw_names.split(':')[1:]]
+            first=next((k for k,l in enumerate(lines) if l.startswith(b'== ')),len(lines))
+            call='dt_corpus_vector('+', '.join([
+                'text: '+literal(b''.join(lines)), 'sizes: '+literal(bytes(map(len,lines))),
+                'first: '+str(first), 'compiled: '+flag(compiled),
+                'names: '+literal(b''.join(names)), 'lengths: '+literal(bytes(map(len,names))),
+                'source: '+val(source), 'flags: '+val(flags), 'stored: '+flag(stored),
+                'already: '+flag(already),'panels: '+flag(panels),'views: '+val(views)])+')'
+        tests.append(f'pub fn test_dt_corpus_{i}() -> u32:\n\treturn {call}')
+    return '\n'.join(tests)
+
 if __name__=='__main__':
     from stage import production
     name = sys.argv[1]

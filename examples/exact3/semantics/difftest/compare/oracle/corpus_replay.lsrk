@@ -1,0 +1,69 @@
+fn dt_corpus_test_path(path: Slice[u8], explicit, child: u32) -> u32:
+	if dt_collect(path:, explicit: true, regular: true, directory: false)!=explicit: return 1
+	if dt_collect(path:, explicit: false, regular: true, directory: false)!=child: return 2
+	if dt_collect(path:, explicit: false, regular: false, directory: true)!=2: return 3
+	return 0
+
+fn dt_corpus_test_events(text: Slice[u8], ends: Slice[u32], compiled: bool, names, lengths: Slice[u8]) -> u32:
+	var job: FixedArray[u32,5]=fixed_new()
+	var pos: u32=0
+	for i in 0..<lengths.len:
+		if dt_explore(compiled:, text:, ends:, edit job: job.as_mut_slice())!=1: return 4
+		let n=as_u32(lengths[i])
+		if job[4]-job[3]!=n or not text.eq_at(job[3],names.tail(pos).take(n)): return 5
+		pos+=n
+		if dt_explore(compiled:, text:, ends:, edit job: job.as_mut_slice())!=2: return 6
+	if compiled:
+		if dt_explore(compiled:, text:, ends:, edit job: job.as_mut_slice())!=3 or job[3]!=1000: return 7
+		if dt_explore(compiled:, text:, ends:, edit job: job.as_mut_slice())!=3 or job[3]!=60000: return 8
+	if dt_explore(compiled:, text:, ends:, edit job: job.as_mut_slice())!=0: return 9
+	return 0
+
+fn dt_corpus_vector(text, sizes: Slice[u8], first: u32, compiled: bool, names, lengths, source, flags: Slice[u8], stored, already, panels: bool, views: Slice[u8]) -> u32:
+	var ends: FixedArray[u32,32]=fixed_new()
+	var count: u32=0
+	for i in 0..<sizes.len:
+		count+=as_u32(sizes[i])
+		ends[i]=count
+	let boot=ends.as_slice().take(first)
+	if dt_expect_view(text:, ends: boot, id: b"\"x\"", value: b"\"a\"", tree: false, present: false)!=(views[0]==1): return 10
+	if dt_expect_view(text:, ends: boot, id: b"\"x\"", value: b"", tree: true, present: true)!=(views[1]==1): return 11
+	if dt_expect_view(text:, ends: boot, id: b"\"x\"", value: b"", tree: true, present: false)!=(views[2]==1): return 12
+	if dt_corpus_variant(persist: flags, source:, panels: false, prerendered: already)!=stored: return 13
+	if dt_corpus_variant(persist: flags, source:, panels: true, prerendered: already)!=panels: return 14
+	return dt_corpus_test_events(text:, ends: ends.as_slice().take(sizes.len), compiled:, names:, lengths:)
+
+pub fn test_dt_corpus_items() -> u32:
+	var job: FixedArray[u32,3]=fixed_new()
+	let tags=b"\x02\x00\x01\x00\x00\x01\x03"
+	if dt_expectations_on(tags:, passed: true, edit job: job.as_mut_slice())!=1: return 1
+	if job[0]!=2 or job[1]!=1: return 2
+	if dt_expectations_on(tags:, passed: true, edit job: job.as_mut_slice())!=1: return 3
+	if job[0]!=5 or job[1]!=3: return 4
+	if dt_expectations_on(tags:, passed: false, edit job: job.as_mut_slice())!=3: return 5
+	var fresh: FixedArray[u32,3]=fixed_new()
+	if dt_expectations_on(tags: b"\x04", passed: true, edit job: fresh.as_mut_slice())!=2: return 6
+	if dt_expectations_on(tags: b"\x03", passed: true, edit job: fresh.as_mut_slice())!=2: return 7
+	if dt_expectations_on(tags: b"\x02", passed: true, edit job: fresh.as_mut_slice())!=0: return 8
+	return 0
+
+pub fn test_dt_corpus_names() -> u32:
+	var name: FixedArray[u8,16]=fixed_new()
+	if dt_corpus_name(name: b"xx", kind: 2, edit dst: name.as_mut_slice())!=16: return 1
+	if not name.as_slice().eq_at(0,b"xx (prerendered)"): return 2
+	if dt_corpus_name(name: b"xx", kind: 1, edit dst: name.as_mut_slice())!=11: return 3
+	if not name.as_slice().eq_at(0,b"xx (stored)"): return 4
+	if dt_corpus_name(name: b"xx", kind: 3, edit dst: name.as_mut_slice())!=12: return 5
+	if not name.as_slice().eq_at(0,b"xx: explored"): return 6
+	return 0
+
+pub fn test_dt_corpus_edges() -> u32:
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=6
+	if not dt_expect_view(text: b"view  ", ends: ends.as_slice(), id: b"", value: b"", tree: false, present: false): return 1
+	var buf: FixedArray[u8,5]=fixed_new()
+	if dt_corpus_name(name: b"x", kind: 1, edit dst: buf.as_mut_slice())!=10: return 2
+	for i in 0..<buf.len:
+		if buf[i]!=0: return 3
+	if dt_explore_id(line: b"slot \"id\" value")!=0: return 4
+	return 0
