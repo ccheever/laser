@@ -243,3 +243,87 @@ fn ab_resample_case(src, expected: Slice[u8], w,h,size: u32, srgb: bool) -> bool
 	var dst: FixedArray[u8,256]=fixed_new()
 	if not ab_resample(src:, width:w, height:h, size:, srgb:, edit dst:dst.as_mut_slice()): return false
 	return expected.len==size*size*4 and dst.as_slice().eq_at(0,expected)
+
+fn ab_disk_result(records: Slice[u64], obs: Slice[u8], count: u32) -> bool:
+	var row: FixedArray[u64,3]=fixed_new()
+	row[0]=4294967298
+	row[1]=18446744073709551615
+	row[2]=(as_u64(987)<<32)|as_u64(43)
+	var info: FixedArray[u8,24]=fixed_new()
+	if ab_memo_bytes(rows:row.as_slice(), edit dst:info.as_mut_slice())!=24: return false
+	if as_u32(obs[4])!=count or not obs.eq_at(5,info.as_slice()): return false
+	var read: FixedArray[u64,3]=fixed_new()
+	var name: FixedArray[u8,24]=fixed_new()
+	if not ab_memo_row(src:info.as_slice(), index:0, edit row:read.as_mut_slice(), edit name:name.as_mut_slice()): return false
+	if not name.as_slice().eq_at(0,b"records/ffffffffffffffff"): return false
+	if ab_memo_row(src:info.as_slice(), index:1, edit row:read.as_mut_slice(), edit name:name.as_mut_slice()): return false
+	for j in 0..<3:
+		if row[j]!=read[j]: return false
+	var order: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=ab_runtime(records:, clips:false, edit order:order.as_mut_slice(), edit dst:dst.as_mut_slice())
+	return as_u64(obs.len)==n+29 and dst.as_slice().eq_at(0,obs.tail(29))
+
+fn ab_disk_case(scenario, seed: u32, trace, obs: Slice[u8]) -> bool:
+	var s: FixedArray[u32,13]=fixed_new()
+	s[10]=seed
+	s[12]=123
+	var records: FixedArray[u64,3]=fixed_new()
+	records[0]=18446744073709551615
+	records[2]=1
+	var names: FixedArray[u8,64]=fixed_new()
+	var status: u32=0
+	var p: u32=0
+	var old: u8=1
+	if scenario==8: old=0
+	var stale: u8=1
+	var clips: u8=1
+	var entry=false
+	var start: u32=0
+	var end: u32=0
+	var at: u32=0
+	let supplied=b"r.partXyY"
+	for step in 0..<100:
+		let op=ab_publish(edit s:s.as_mut_slice(), records:records.as_slice(), edit names:names.as_mut_slice(), status:, bytes:supplied.tail(start).take(end-start), wanted:supplied.tail(at).take(1))
+		if op==255 or op==0:
+			if p!=trace.len or s[8]!=0 or s[9]!=as_u32(obs[3]): return false
+			if old!=obs[0] or stale!=obs[1] or clips!=obs[2]: return false
+			if op==255: return obs[3]!=0 and obs.len==4
+			return ab_disk_result(records:records.as_slice(), obs:, count:s[3])
+		status=0
+		if op==3 and scenario==6: status=3
+		if op==4: entry=false
+		if op==5:
+			if entry: status=2
+			else:
+				entry=true
+				start=0
+				end=6
+		if op==6:
+			if scenario==8: status=1
+			else if s[5]==0: old=0
+			else: stale=0
+		if op==7 and s[1]==0 and s[2]==2: status=4
+		if op==8:
+			if s[2]==0:
+				start=6
+				end=7
+				at=6
+			else if s[2]==1:
+				start=7
+				end=8
+				at=8
+			else: status=1
+		if op==9: clips=0
+		if op==11:
+			if not trace.eq_at(p,names.as_slice().take(s[6])): return false
+			p+=s[6]
+			if trace[p]!=0: return false
+			p+=1
+			if seed==1:
+				if s[7]!=5 or not names.as_slice().eq_at(32,b".part"): return false
+			else:
+				if s[7]!=11 or not names.as_slice().eq_at(32,b".123-"): return false
+				if names[37]!=as_u8(48+s[4]) or not names.as_slice().eq_at(38,b".part"): return false
+		if op==14 and s[1]==4 and scenario==7: status=1
+	return false

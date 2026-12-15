@@ -1,0 +1,8 @@
+file	line	was	became	result	first_failure
+codec.lsrk	7	and b!=12 		refused	FAIL laser_test_obs_7
+codec.lsrk	17	s.len-i>=6	s.len-i>=7	refused	FAIL laser_test_obs_partial_escape
+codec.lsrk	109	0xfff0	0x7ff0	refused	FAIL laser_test_obs_74
+codec.lsrk	167	depth>32	depth>33	refused	FAIL laser_test_obs_depth_boundary
+codec.lsrk	148	n/3>=	n/3>	refused	FAIL laser_test_obs_value_limit
+codec.lsrk	239	count>types	count>=types	refused	FAIL laser_test_obs_42
+schema.lsrk	4	0..<8	0..<7	refused	FAIL laser_test_obs_24

@@ -1,0 +1,91 @@
+// A single ordered scan compares all of the stamps after the key check.
+@export_abi
+pub fn xtc_cache_fast(held_hash, pinned_hash: Slice[u8], held, pinned: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if base_compare(a: held_hash, b: pinned_hash)!=0: return false
+	if held.len!=pinned.len or held.len%8!=0: return false
+	for i in 0..<held.len/8:
+		if not xtc_cache_stamp(held: held.tail(i*8).take(8),pinned: pinned.tail(i*8).take(8)): return false
+	return true
+
+// The host supplies the manifest stamp separately and one size/mode
+// pair per name. Return (variant,byte offset) in the high and low halves.
+// For the manifest's own name there is no offset in the two key tapes.
+@export_abi
+pub fn xtc_cache_listed(present: bool, mode: u32, is_unix: bool, target, held, pinned: Slice[u8], actual, wanted: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if not present: return 0x500000000
+	if (mode&73)!=0: return 0x600000000
+	let mismatch=xtc_cache_names(held:, pinned:)
+	if mismatch!=0: return mismatch
+	if actual.len!=wanted.len or actual.len%2!=0: return 0xffffffffffffffff
+	let check=is_unix or (target.len==22 and target.eq_at(0,b"x86_64-pc-windows-msvc"))
+	var p: u32=0
+	for i in 0..<actual.len/2:
+		let n=xtc_cache_key(b: held, p:)
+		if n==0xffffffff: return 0xffffffffffffffff
+		if actual[2*i]!=wanted[2*i]: return 0x300000000|as_u64(p)
+		if check and ((actual[2*i+1]&73)!=0)!=(wanted[2*i+1]!=0): return 0x400000000|as_u64(p)
+		p+=4+n
+	if p!=held.len: return 0xffffffffffffffff
+	return 0
+
+@export_abi
+pub fn xtc_cache_difference(name, extra: Slice[u8], tag: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var at=xtc_storage_put(edit dst:, at: 0, text: name)
+	at=xtc_storage_put(edit dst:, at:, text: b" ")
+	if tag==1: return xtc_storage_put(edit dst:, at:, text: b"is extra")
+	if tag==2: return xtc_storage_put(edit dst:, at:, text: b"is absent")
+	if tag==3: return xtc_storage_put(edit dst:, at:, text: b"differs in size")
+	if tag==4: return xtc_storage_put(edit dst:, at:, text: b"differs in mode")
+	if tag==5: return xtc_storage_put(edit dst:, at:, text: b"differs in bytes")
+	if tag==6:
+		at=xtc_storage_put(edit dst:, at:, text: b"cannot be read (")
+		at=xtc_storage_put(edit dst:, at:, text: extra)
+		return xtc_storage_put(edit dst:, at:, text: b")")
+	return xtc_storage_put(edit dst:, at:, text: extra)
+
+// Without-archive admission. The archive group owns Manifest decoding
+// and validation. No installed payload read precedes a complete check of
+// the manifest digest, target and stamp set. All reads use held loans.
+// Ops 1 marker, 2 stamps, 3 manifest bytes, 4 validate, 5 list, 6 select
+// file, 7 file bytes, 8 observe hash. Reply words are ticket, error,
+// presence, manifest SHA presence, manifest file count and file size.
+@export_abi
+pub fn xtc_admit_step(action: u32, hash, recorded, expected, data: Slice[u8], edit j: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j.len<9: return 255
+	if action==0:
+		if j[1]!=0: return 255
+		return xtc_resolve_request(edit j:, op: 1)
+	if action==2: return xtc_resolve_finish(edit j:, status: 99)
+	if action!=1 or reply.len!=6 or reply[0]!=j[1]: return 255
+	let op=j[0]
+	if op==0 or op>8: return 255
+	if reply[1]!=0: return xtc_resolve_finish(edit j:, status: 1)
+	if op==1:
+		if reply[2]==0 or reply[3]==0 or base_compare(a: hash,b: recorded)!=0: return xtc_resolve_finish(edit j:, status: 0)
+		return xtc_resolve_request(edit j:, op: 2)
+	if op==2:
+		j[4]=536870912
+		return xtc_resolve_request(edit j:, op: 3)
+	if op==3 or op==7:
+		j[5]=as_u64(data.len)
+		return xtc_resolve_request(edit j:, op: 8)
+	if op==8:
+		var dst: FixedArray[u8, 64]=fixed_new()
+		if not xtc_cache_digest(input: data, edit dst: dst.as_mut_slice()): return 255
+		if base_compare(a: expected, b: dst.as_slice())!=0: return xtc_resolve_finish(edit j:, status: 2)
+		if j[6]==0: return xtc_resolve_request(edit j:, op: 4)
+		j[3]+=1
+	if op==4: return xtc_resolve_request(edit j:, op: 5)
+	if op==5:
+		j[6]=1
+		j[7]=reply[4]
+	if op==6:
+		j[4]=reply[5]
+		return xtc_resolve_request(edit j:, op: 7)
+	if j[3]<j[7]: return xtc_resolve_request(edit j:, op: 6)
+	j[8]=1
+	return xtc_resolve_finish(edit j:, status: 0)

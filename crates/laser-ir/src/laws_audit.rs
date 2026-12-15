@@ -143,7 +143,11 @@ pub(crate) fn check_lock_conflict(
                     ex.span.start,
                     ex.span.end
                 ),
-                hint: Some("Scope derived slice views inside a sub-block (`if true { let v = ... }`) or close the `with` lock block before mutating the owner.".into()),
+                hint: Some(if ex.view.is_some() {
+                    "Create and use the view inside a smaller block. Access the original storage after that block ends.".into()
+                } else {
+                    "Separate the conflicting accesses. If a call needs a scalar from the value it edits, read that scalar into a local before the call.".into()
+                }),
             });
             break;
         }
@@ -162,11 +166,15 @@ pub(crate) fn check_expr_reads(
     diags: &mut Vec<Diagnostic>,
 ) {
     match expr {
-        PureExpr::SliceLen { slice: lid, span: sp }
-        | PureExpr::ContainerLen { container: lid, span: sp } => {
-            crate::moves::check_live(f, defs, *lid, *sp, live_linear, live_affine, diags);
+        PureExpr::SliceLen {
+            slice: lid,
+            span: sp,
         }
-        PureExpr::Local(lid, _, sp) => {
+        | PureExpr::ContainerLen {
+            container: lid,
+            span: sp,
+        }
+        | PureExpr::Local(lid, _, sp) => {
             crate::moves::check_live(f, defs, *lid, *sp, live_linear, live_affine, diags);
             check_lock_conflict(
                 f,

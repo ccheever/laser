@@ -83,3 +83,8 @@ def joined_benchmark(run,root,rust,abi,work):
     run('rustc',root/'patch/oracle/bench.rs',*flags,'--extern=exact_layout_block='+str(libs['exact_layout_block']),'-o',exe,cwd=rust)
     for mode in ('joined-sparse','joined-dense'):
         measure(run,exe,mode)
+
+    os.chdir(root/'position')
+    exe=work/'position_timing'
+    run('rustc',root/'position/oracle/bench.rs',*flags,'-o',exe,cwd=rust)
+    measure(run,exe,'joined-position')

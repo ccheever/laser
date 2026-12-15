@@ -1,0 +1,21 @@
+@export_abi
+pub fn lb_alignment_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.len<128 or dst.len<16: return false
+	for j in 0..<16: dst[j]=0
+	let op=lb_ac_word(r: row,i: 0)
+	let arg=lb_ac_word(r: row,i: 1)
+	if op==0:
+		dst[0]=lb_alignment_new(mode: arg)
+		if lb_alignment_active(divisor: dst[0]): dst[1]=1
+	else if op==1:
+		if arg>2: return false
+		dst[0]=as_u32(lb_alignment_begin(divisor: arg,free: lb_ac_unit(r: row,i: 2)))
+		if dst[0]!=0: dst[1]=1
+	else if op==2: let _=lb_alignment_step(r: row,edit d: dst)
+	else if op==3: let _=lb_ac_finish(r: row,edit d: dst)
+	else if op==4: let _=lb_ac_shift(r: row,edit d: dst)
+	else if op==5:
+		if lb_alignment_active(divisor: arg): dst[0]=1
+	else: return false
+	return true

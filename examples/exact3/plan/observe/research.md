@@ -143,3 +143,22 @@ were −2.31% and +1.85%, with larger outliers on this shared host.
 The reusable 128-byte output, extra 128-byte K staging and 48 and
 112 byte stack frames were unchanged. This remains a regression.
 Retain Rust pending profiling and integrated comparisons.
+
+## Independent audit rerun on 2f0700f0
+
+[observed] The refreshed base required fields, radix and pull. Its
+digest used a different indentation style. Normalizing whitespace in
+the generated join kept the vendored bytes intact. The limit on
+published rows can mask a broken visit guard. A direct threshold test
+and actual large lists cover both decisions. The 130 vectors and
+private tests passed 139 cases on each backend. All 14 local functions
+were reached. Lean approved 1,047 sites with 704 residual on each
+target. See AUDIT-RESPONSE.md for the dependent failures.
+
+[observed] Fifteen paired quote rounds gave medians of 48.60 ns in
+Rust and 129.00 ns in K. The median paired change was +161.21% with
+inclusive quartiles +144.43% and +195.92%. Rust repeat quartiles
+were −7.64% and +5.53%. The 128-byte output, 128-byte K staging and
+48 and 112 byte wrapper and quote frames remain. The sample measures
+the quoted string only. Keep Rust while the regression and integrated
+cost remain open. No syntax change is needed for the guard helper.

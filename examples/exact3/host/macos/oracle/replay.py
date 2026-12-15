@@ -1,3 +1,4 @@
+import gzip
 from pathlib import Path
 
 
@@ -79,9 +80,14 @@ pub fn test_mac_valid_truncated() -> bool:
 	if mac_contains(names: b"\\x01",value: b""): return false
 	if mac_contains(names: b"\\x01\\x00\\x00\\x00aXXX",value: b"b"): return false
 	if mac_contains(names: b"\\x01\\x00\\x00\\x00",value: b""): return false
+	if mac_contains(names: b"\\x01\\x00\\x00\\x00",value: b"x"): return false
 	if not mac_contains(names: b"\\x00\\x00\\x00\\x00",value: b""): return false
 	return true
 '''
+    yield f"""pub fn test_mac_bytes_overflow() -> bool:
+	facets fuel
+	return not mac_contains(names:{literal(bytes([255]*4 + [0]*258))}, value:{literal(bytes(255))})
+"""
     for row in Path('oracle/emit.tsv').read_text().splitlines():
         name, valid, data, _, value = row.split('\t')
         if name == 'launch' and bytes.fromhex(data).endswith(b'apple'):
@@ -105,7 +111,10 @@ pub fn test_mac_bytes_limits() -> bool:
 	return buf.as_slice().eq_at(1,b"XY")
 '''
     if not core: yield from link_cases()
-    if not core: yield from metadata_cases()
+    if not core:
+        yield from metadata_cases()
+        from more import extra_cases
+        yield from extra_cases()
     if not core: yield Path("oracle/protocol.lsrk").read_text()
 
 def link_cases():
@@ -116,7 +125,8 @@ def link_cases():
         assign = ''.join(f'\tw[{i//4}]={int.from_bytes(weights[i:i+4],"little")}\n'
                          for i in range(0,len(weights),4))
         for header, extension in [('true','.h'),('false','.swift')]:
-            data = prefix.with_suffix(extension).read_bytes()
+            data = (gzip.decompress(prefix.with_suffix('.swift.gz').read_bytes()) if extension=='.swift'
+                    else prefix.with_suffix(extension).read_bytes())
             args = f'header:{header}, flags:{flags}, weights:w.as_slice(), names:b"", sources:b"", delivery:false, ibex:{str(index==1).lower()}'
             yield f'''pub fn test_mac_links_{index}_{header}() -> bool:
 	facets fuel

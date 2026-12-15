@@ -2,7 +2,7 @@
 
 The combined native test uses K for named lines, style, repeat plans,
 track calculations, sizing, placement, grid lanes, incremental updates, simple inline support,
-simple grid repairs and seventeen geometry helpers. The repeat
+simple grid repairs, positioned items and seventeen geometry helpers. The repeat
 tests send all four width offers through the K copy count before K
 expands the template. Placement uses K for line resolution, checked
 extents, stable ordering, occupancy, coverage, dense and sparse cursors,
@@ -46,6 +46,7 @@ offline Cargo cache.
 | `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
 | `./check.sh audit` | Compare recorded evidence, source hashes, fixed assignments, toolchain revisions, coverage paths and sampled mutations with the checkout. |
 | `./check.sh handoffs` | Compare the live frames and the adapter's fragment drops with the Rust oracle. Run the enabled suites and compare two ignored block tests against the reference. |
+| `./position/check.sh bench` | Measure 16 out-of-flow children with only position replaced. |
 | `./patch/check.sh bench` | Compare sparse and dense edits against Rust with only the patch modules replaced. |
 | `./lane_updates/check.sh bench` | Compare append and resize against Rust with only the incremental module replaced. |
 | `./lanes/check.sh bench` | Compare waterfall picks with the original Rust helper. |
@@ -55,7 +56,7 @@ offline Cargo cache.
 | `./check.sh bench` | Print pairs and write raw CSV and summary JSON for the section and the dependent block edit. |
 | `./place/check.sh stress` | Compare 4,096 trees through the K adapter and Rust reference at every placement charge, then retire both. |
 | `./place/check.sh bench` | Compare line resolution and a complete placement of 48 children, including publication and retirement. |
-| `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with eleven replacement modules and the geometry adapter. Compare 1,024 lane trees, then time resumed and full-budget lanes, append, resize, sparse repair and dense repair. |
+| `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with twelve replacement modules and the geometry adapter. Compare 1,024 lane trees, then time resumed and full-budget lanes, append, resize, sparse repair, dense repair and positioned layout. |
 
 Run `./geometry/check.sh` for the geometry differential, or add `bench`
 to measure the alignment call and the integrated grid solve. The geometry
@@ -76,15 +77,15 @@ Calls beyond the adapter's representable sizes and cross-thread sharing
 are outside the evidence. Rust handles ABI messages, allocation of the
 generated session shell and temporary transfer buffers, string conversion,
 Debug formatting and the host handle's lifetime. Only the scratch overlay
-installs the eleven module replacements and the partial geometry adapter. Generated bindings compile as a
+installs the twelve module replacements and the partial geometry adapter. Generated bindings compile as a
 separate crate to preserve the unsafe-code ban.
 
 Scaffolding line counts exclude vectors, generated bindings and evidence.
-The shell launchers add 87 lines. No scaffolding counts as ported code.
+The shell launchers add 97 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 865 | 1303 | 207 | 27 | 217 |
+| oracle | 865 | 1326 | 207 | 27 | 217 |
 | geometry/oracle | 641 | 199 | 246 | 35 | 268 |
 | tracks/oracle | 1328 | 679 | 543 | 15 | 455 |
 | place/oracle | 1175 | 269 | 174 | 27 | 413 |
@@ -93,6 +94,7 @@ The shell launchers add 87 lines. No scaffolding counts as ported code.
 | support/oracle | 603 | 199 | 197 | 16 | 319 |
 | lane_updates/oracle | 198 | 224 | 185 | 23 | 820 |
 | patch/oracle | 574 | 257 | 462 | 30 | 916 |
+| position/oracle | 460 | 196 | 113 | 15 | 201 |
 
 ## Public interface
 

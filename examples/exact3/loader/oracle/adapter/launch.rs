@@ -1,12 +1,21 @@
 use crate::{path_k::*, Request};
 use exact_plan::{
-    launch_set::{LaunchBody, LaunchRow, LaunchSet},
+    launch_set::{LaunchBody, LaunchRow},
     Plan,
 };
+#[path = "projection.rs"]
 mod projection;
+#[path = "rows.rs"]
+mod rows;
 use crate::k::{loader_plan_begin, loader_plan_step};
 use projection::Projection;
-fn decoded_plan(bytes: &[u8]) -> Option<Plan> {
+struct Decoded {
+    plan: Plan,
+    header: Vec<u64>,
+    cells: Vec<u64>,
+    storage: Vec<u8>,
+}
+fn decoded_plan(bytes: &[u8]) -> Option<Decoded> {
     use crate::provider_k::plan_adapter_decode;
     use exact_plan::table_id;
     let mask = table_id::ALL_MASK;
@@ -27,7 +36,14 @@ fn decoded_plan(bytes: &[u8]) -> Option<Plan> {
         )
         .unwrap();
         match tag {
-            0 => return Some(Plan::from_loader_k(&result, &payload, &owned).unwrap()),
+            0 => {
+                return Some(Decoded {
+                    plan: Plan::from_loader_k(&result, &payload, &owned).unwrap(),
+                    header: result.to_vec(),
+                    cells: payload,
+                    storage: owned,
+                })
+            }
             36 if result[9] as usize > scratch.len() => scratch.resize(result[9] as usize, 0),
             36 if result[10] as usize > payload.len() || result[11] as usize > owned.len() => {
                 payload.resize(result[10] as usize, 0);
@@ -47,7 +63,7 @@ pub(crate) fn collect(bytes: &[u8], url: &str, manifest: bool) -> Option<(u16, V
     let mut c = [0; 5];
     let mut op = loader_plan_begin(bytes, manifest, &mut c).unwrap();
     let mut plan = None;
-    let mut set = LaunchSet::<String>::default();
+    let mut rows = vec![];
     let mut request = None::<Request>;
     let mut output = vec![];
     let at = loader_path_offset(url.as_bytes()).unwrap();
@@ -65,22 +81,22 @@ pub(crate) fn collect(bytes: &[u8], url: &str, manifest: bool) -> Option<(u16, V
             }
             2 => {
                 let p = plan.as_ref().unwrap();
-                set = LaunchSet::derive(p);
+                rows = rows::rows(&p.plan, &p.header, &p.cells, &p.storage);
                 (
                     true,
                     "",
-                    u32::try_from(set.rows.len()).expect("length exceeds K slice width"),
-                    p.route_guards.len() as u64,
+                    u32::try_from(rows.len()).expect("length exceeds K slice width"),
+                    p.plan.route_guards.len() as u64,
                 )
             }
             3 => (
-                guard_safe_pre_url(plan.as_ref().unwrap(), &set.rows[i]),
+                guard_safe_pre_url(&plan.as_ref().unwrap().plan, &rows[i]),
                 "",
                 0,
                 0,
             ),
             4 => {
-                request = resolve(plan.as_ref().unwrap(), &set.rows[i], path);
+                request = resolve(&plan.as_ref().unwrap().plan, &rows[i], path);
                 request.as_ref().map_or((false, "", 0, 0), |r| {
                     (
                         true,

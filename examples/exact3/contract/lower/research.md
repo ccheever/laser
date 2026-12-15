@@ -588,3 +588,26 @@ the fixture. Removing either side's metric flag passed every case.
 All 1,694 comparisons used false for both flags because the apparent
 metric name was unknown to this kernel. Keep these cases and add
 confirmed names and nested metric values to each arm independently.
+
+All five adapter workloads on the class_merge library finished. The
+205 lower tests, three ignored lower tests, 177 origin tests, two
+ignored origin tests and spelling probe passed. The declaration
+checkpoint passed 1,421 native three-arm and 1,421 portable cases
+over 21,872 Rust answers. On f871cbfb9 the aggregate also passed
+the tags and locales drivers. The latter exercised 145 native and
+145 portable cases, 30,168 ICU comparisons and 19 adapter omissions.
+
+The class covering build joined 200 inputs. Lean approved 10,761
+of 18,089 sites. The default lower and origin suites exercised
+class_index. The lower suite also reached class_check and class_publish.
+Require these markers on subsequent builds. The covering rule has
+isolated evidence in styles, including seven rejected mutations.
+The new metric cases caught both original omissions of the metric guard.
+
+The 200-input adapter passed all three operand limit cases, both
+ignored origin model tests with seed 1245 and the spelling probe.
+The f871cbfb9 aggregate then passed termination with 101 three-arm
+tests and 1,858 Wasm sites. Its Rust overlay passed 205 lower tests,
+three ignored lower cases, 177 origin tests, 110 CLI library tests,
+12 termination tests and one extra service test. The next 201-input
+build, with decoration paint, approved 10,794 of 18,122 sites.

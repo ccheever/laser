@@ -905,3 +905,27 @@ The comparison had hidden the expected file id behind the expected
 boolean result and the recorder had hidden an id behind the trace
 filename. The entry now names the two inputs file_id and target_id.
 No host result changed.
+
+## Volume rounding on 2f0700f0
+
+The first volume verification stopped at `AssertionError: 1` on the
+counterexample check. `laser verify host.lsrk --lean` reported
+`[div_zero]: cannot prove non-zero divisor` in fh_volume_round.
+Both callers give a nonzero power of two. Guard the helper itself
+and use wrapping arithmetic for release-mode round-up across u64::MAX.
+
+## Partition carry
+
+The first mask mutation, 4294967295 to 4294967294, survived with
+`"passed":60,"failed":0` on three arms. Removing a single low bit
+matters only if the product crosses a 64-bit boundary. The suite now
+brackets the first fifteen boundaries of multiplication by 315,
+independently of the random stream. It also runs both public Rust
+partition functions against the complete adapter on generated text.
+
+The first integration then failed with `error[E0425]: cannot find
+function name_hash in this scope` at native/publication.rs:219.
+The long-name fallback also calls this private helper. A bounded
+iterator adapter now sends its unframed bytes through the same
+K multiply with the format offset as the incoming state. Generated
+tests compare the fallback too, including lengths 254 through 259.

@@ -11,11 +11,11 @@
                     }
                     rows.extend([run.bytes.start as u32,run.bytes.end as u32,run.font.0,
                         run.rtl as u32,run.glyphs.is_some() as u32,run.single_clean as u32,
-                        run.sub_cursor as u32,begin,clusters.len() as u32]);
+                        run.sub_cursor as u32,begin,clusters.len() as u32,run.font.size().to_bits()]);
                 }
                 let mut range=[0;6];
                 if !k::ct_window(win.text.as_bytes(),text.as_bytes(),&rows,&clusters,
-                    win.cursor as u32,req.font.0,rtl,sub,win.lang==req.lang&&win.features==req.features,&mut range).unwrap(){continue;}
+                    win.cursor as u32,req.font.0,req.font.size().to_bits(),rtl,sub,win.lang==req.lang&&win.features==req.features,&mut range).unwrap(){continue;}
                 let [row,next,offset,end,lo,hi]=range;
                 let run=&mut win.runs[row as usize];
                 let glyphs=if sub{
