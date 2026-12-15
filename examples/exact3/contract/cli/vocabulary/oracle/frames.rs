@@ -19,6 +19,15 @@ fn main() {
 fn bench(keys: &str) {
     use std::{hint::black_box, time::Instant};
     let mut dst = [0u8; 2048];
+    for key in keys.lines() {
+        for (reference, k) in [
+            (frames::command(key), ffi::cli_frame_command(key.as_bytes(), &mut dst)),
+            (frames::note(key), ffi::cli_frame_note(key.as_bytes(), &mut [0; 2048])),
+        ] {
+            assert_eq!(k.unwrap() as usize, reference.unwrap_or_default().len());
+        }
+    }
+    eprintln!("scratch_bytes_per_arm={}", dst.len());
     for pair in 0..6 {
         for arm in 0..2 {
             let k = (pair + arm) % 2 == 1;

@@ -1,0 +1,13 @@
+scratch_bytes_per_arm=2048
+pair=0 k=false ns=582459 bytes=4339000
+pair=0 k=true ns=1975584 bytes=4339000
+pair=1 k=true ns=1758667 bytes=4339000
+pair=1 k=false ns=448667 bytes=4339000
+pair=2 k=false ns=487167 bytes=4339000
+pair=2 k=true ns=1928708 bytes=4339000
+pair=3 k=true ns=1974000 bytes=4339000
+pair=3 k=false ns=477458 bytes=4339000
+pair=4 k=false ns=478334 bytes=4339000
+pair=4 k=true ns=2425708 bytes=4339000
+pair=5 k=true ns=1970041 bytes=4339000
+pair=5 k=false ns=610500 bytes=4339000
