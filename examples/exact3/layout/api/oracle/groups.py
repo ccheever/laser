@@ -66,10 +66,41 @@ def names(sources):
     return len(declarations)
 
 
+def coverage_summary():
+    """Summarize landed claims without modifying any writer's ledger."""
+    with open("coverage.csv") as f:
+        rows={r["rust_path"]:r for r in csv.DictReader(f)}
+    with open("GROUPS.tsv") as f:
+        groups=list(csv.DictReader(f, delimiter="\t"))
+    rank={"untouched":0,"adapter":1,"partial":2,"complete":3,"replayed":3}
+    def strength(row):
+        return int(row["rung"]),rank[row["status"]]
+    inputs=["coverage.csv"]
+    for group in groups:
+        path=Path(group["group"])/"coverage.csv"
+        if not path.is_file():
+            continue
+        inputs.append(str(path))
+        owned=set(group["paths"].split(","))
+        with path.open() as f:
+            for claim in csv.DictReader(f):
+                name=claim["rust_path"]
+                if name in owned and strength(claim)>strength(rows[name]):
+                    rows[name]=claim
+    counts={}
+    for claim in rows.values():
+        level=counts.setdefault(claim["rung"],{})
+        entry=level.setdefault(claim["status"],{"files":0,"lines":0})
+        entry["files"]+=1
+        entry["lines"]+=int(claim["rust_lines"])
+    return {"inputs":inputs,"by_rung":dict(sorted(counts.items()))}
+
+
 def combined(evidence, check_groups=True):
     groups = assignments()
     sources = list(SOURCES)
     result = evidence["combined"] = {"groups":{}, "sources":sources, "targets":{}}
+    result["reported_coverage"]=coverage_summary()
     failures = []
     for group in groups:
         if group == "core":

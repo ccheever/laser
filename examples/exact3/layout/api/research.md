@@ -323,3 +323,19 @@ both direct ABI replays, the Rust map generator through the adapter,
 nine answer mutations, five private mutations and all 48 original crate
 module tests. Keep lib.rs credit with the existing hasher until the next
 full gate covers these operations.
+
+## Joining the first five group manifests
+
+At a4758abd all five checks exited successfully. Lengths ran 276 vectors
+in 12 batches. Text passed 18 tests. Lists ran 307 vectors in five batches
+and its observed crate suite passed 112 tests. Tree passed 85 tests and
+graph passed 16. The merged translation unit had 726 distinct names and
+875 of 1,453 approved sites on both targets. These counts describe group
+checks and a joined build. They do not establish that the real callers
+between every pair of groups have already been switched to K.
+
+The scratch copy keeps each group's regenerated evidence out of the
+other writers' directories. The build summary takes each assigned group's
+coverage rows and the lead's rows, selects the highest rung for each
+reference path and counts each file once. At this merge 12 paths had
+at least one claim and 49 remained untouched.

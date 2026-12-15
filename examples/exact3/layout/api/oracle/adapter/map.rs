@@ -44,10 +44,11 @@ impl<K, V, S> HashMap<K, V, S> {
     pub fn iter(&self) -> impl Iterator<Item = (&K, &V)> {
         let mut cursor = 0;
         core::iter::from_fn(move || {
-            cursor = layout_k::la_map_next(&self.meta, cursor).unwrap();
-            if cursor == 0 {
+            let next = layout_k::la_map_next(&self.meta, cursor).unwrap();
+            if next == 0 {
                 return None;
             }
+            cursor = next;
             let (k, v) = self.entries[cursor as usize].as_ref().unwrap();
             Some((k, v))
         })
