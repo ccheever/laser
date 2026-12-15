@@ -46,7 +46,17 @@ Consumers must acquire a view only on seal success.
 Run `./check.sh` for the matching Rust harvest, native, Wasm, three-arm
 and mutation checks. `./check.sh integrated` also uses the adapter for
 the original seam, mesh corpus, saved mesh and interior-edge tests.
-The Rust harness contains 121 lines in tables.rs, 74 in dump.rs, 24
+The Rust harness contains 129 lines in tables.rs, 143 in dump.rs, 24
 in forward.rs and 29 in project.rs. The adapter contains 87 more. It lends the store
 and projects published rows into Rust collections for unported callers.
 No Rust sorting or topology repair supplies the K result.
+
+## Query walk
+
+Pass the four placed binary64 vectors of the geometry frame to the
+mesh query. Start the walk at node zero. Each call to
+`p3_mesh_query_triangles` returns the next accepted leaf or the node
+count. Read its three corners with `p3_mesh_query_corner`, then resume
+at the next node. The tree skips disjoint subtrees and allocates no
+candidate list. P3MeshCrossing holds one projected endpoint through a
+sweep. Its local records and the query frame stay inside this module.

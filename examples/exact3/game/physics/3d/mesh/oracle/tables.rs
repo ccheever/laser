@@ -9,7 +9,7 @@ fn emit(label: &str, vertices: Vec<V>, ids: Vec<[u32; 3]>) {
         (Ok(a), Ok(b)) => {
             assert_eq!(a.topology(), b.topology());
             assert_eq!(a.triangle_clusters(), b.triangle_clusters());
-            b.probe_features();
+            b.probe_features(label);
             (0, b.sealed_rows())
         }
         (Err(StepError::Invalid(why)), Err(StepError::Invalid(same))) => {
@@ -118,4 +118,12 @@ fn main() {
             vec![[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1]],
         );
     }
+    // Make the two cluster predicates independently binding.
+    for z in [1e-6, f32::from_bits(1e-6f32.to_bits()+1), 2e-6] {
+        emit("boundary",vec![V::ZERO,V::X*0.25,V::Y*0.25,V::new(0.,-0.25,z)],vec![[0,1,2],[1,0,3]]);
+    }
+    emit("reverse",vec![V::ZERO,V::X,V::Y,V::new(0.5,1.,0.)],vec![[0,1,2],[1,0,3]]);
+    emit("crease",vec![V::ZERO,V::X,V::Y,V::new(0.,-1.,1.)],vec![[0,1,2],[1,0,3]]);
+    emit("crease",vec![V::ZERO,V::X,V::Y,V::new(0.,-1.,1.),V::new(-1.,0.,1.)],vec![[0,1,2],[1,0,3],[0,2,4]]);
+    emit("crease",vec![V::ZERO,V::X,V::Y,V::new(0.,-1.,1.),V::new(-1.,0.,1.),V::new(0.5,0.5,0.)],vec![[0,1,5],[0,5,2],[1,0,3],[0,2,4]]);
 }

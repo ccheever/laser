@@ -44,7 +44,7 @@ impl TriMesh3D {
 
 impl TriMesh3D {
     // Each sealed table contributes the final face in saved ordinal order.
-    pub fn probe_features(&self) {
+    pub fn probe_features(&self, label: &str) {
         let i = self.triangles.len() - 1;
         let cluster = self.triangle_clusters()[i] as usize;
         let (origin, normal) = self.plane(cluster);
@@ -67,6 +67,75 @@ impl TriMesh3D {
             words.push(u32::from(admits(self, i, f, origin, q)));
         }
         words.push(self.canonical(cluster, u32::MAX));
+        let wide = |words: &mut Vec<u32>, x: f64| {
+            let bits = x.to_bits();
+            words.extend([bits as u32, (bits >> 32) as u32]);
+        };
+        let xyz = |words: &mut Vec<u32>, p: V| {
+            words.extend([p.x.to_bits(),p.y.to_bits(),p.z.to_bits()]);
+        };
+        // Compare returned triangle coordinates and visit order, including a
+        // request which can prune the root and one which reaches every leaf.
+        let g = Geometry { kind: Kind::Empty, centre: V::new(-0.25,0.5,0.125), axes: [V::Y,-V::X,V::Z] };
+        let at = Pose {
+            translation: V::new(0.25,-0.125,1.),
+            rotation: exact_game_math::Quat { x: 0., y: 0., z: 0.6, w: 0.8 },
+            scale: V::ONE,
+        };
+        for radius in [0.75, 1e10] {
+            let request = Aabb { min: -V::ONE*radius, max: V::ONE*radius };
+            let mut points=Vec::new();
+            self.query_triangles(&g,at,request,|tri| points.extend(tri));
+            words.push(points.len() as u32/3);
+            for point in points {
+                for x in point.0 { wide(&mut words,x); }
+            }
+        }
+        let mut paths=vec![];
+        if label=="crease" {
+            for (x,y,z,dx,dy,dz) in [
+                (0.25,-0.5,1.,0.,1.,-1.), (0.25,-0.5,1.,0.,0.5,-1.),
+                (0.25,-0.5,1.,0.,0.51,-1.), (0.25,-0.5,1.,0.,0.52,-1.),
+                (0.25,-0.5,1.,0.,0.75,-1.), (0.,-0.5,1.,0.,1.,-1.),
+                (-0.25,-0.25,1.,0.5,0.5,-1.), (-0.25,-0.25,1.,0.251,0.251,-1.),
+                (0.25,0.25,0.,0.,0.,-1.), (0.25,-0.5,1.,0.,0.,-1.),
+                (1.25,-1.,0.125,0.,0.125,-1.), (0.25,-0.5,0.25,0.,1.,1.),
+                (0.25,-0.25,-0.25,0.,1.,-1.), (0.25,-0.25,2.,0.,1.,-1.),
+                (0.25,-0.5,1.,0.,1.,-2.), (0.25,-0.5,1.,0.,1.,-0.9375),
+            ] {
+                paths.push((V::new(x,y,z),V::new(dx,dy,dz)));
+            }
+        }
+        words.push(paths.len() as u32);
+        for (p,d) in paths {
+            xyz(&mut words,p);
+            xyz(&mut words,d);
+            let (o,axis)=self.plane(0);
+            let Some(mut state)=Crossing::new(p,d,(o,axis),0.,0.0625) else {
+                words.push(0); continue;
+            };
+            words.push(1);
+            for x in state.path.into_iter().flat_map(|v| v.0).chain(state.band) {
+                wide(&mut words,x);
+            }
+            let mut visited=0u32;
+            for j in 0..self.nodes[0].end as usize {
+                let node=self.nodes[j];
+                let area=Aabb{min:node.lo,max:node.hi};
+                if !state.meets(&area,1e-5) { continue; }
+                visited |= 1<<j;
+                if node.triangle==END { continue; }
+                let face=node.triangle as usize;
+                let t=self.triangles[face].map(|idx| self.vertices[idx as usize]);
+                state.visit(self,face,t,axis);
+            }
+            words.push(visited);
+            wide(&mut words,state.entry);
+            words.extend([state.concave as u32,state.covered as u32,state.arrival.is_some() as u32]);
+            wide(&mut words,state.arrival.unwrap_or(0.));
+            words.push(state.point().is_some() as u32);
+            xyz(&mut words,state.point().unwrap_or(V::ZERO));
+        }
         print!("feature");
         for w in words { print!(" {w:08x}"); }
         println!();

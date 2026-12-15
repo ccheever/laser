@@ -26,4 +26,75 @@ pub fn p3_check_feature(s, ids: Slice[u32], data: Slice[u8]) -> u32:
 		if p3_mesh_canonical(s:, m:, cluster:, feature: 7*i+f)!=data.read_u32_le(56+8*f): return 7
 		if p3_mesh_admits(s:, m:, tri: i, feature: f, q: origin, n: q)!=(data.read_u32_le(60+8*f)!=0): return 8
 	if p3_mesh_canonical(s:, m:, cluster:, feature: 0xffffffff)!=data.read_u32_le(112): return 9
+	return p3_mt_queries(s:, m:, data:)
+
+fn p3_mt_wide(data: Slice[u8], at: u32, v: PcPoint) -> bool:
+	return data.read_u64_le(at)==f64_to_bits(v.x) and data.read_u64_le(at+8)==f64_to_bits(v.y) and data.read_u64_le(at+16)==f64_to_bits(v.z)
+
+fn p3_mt_vec(data: Slice[u8], at: u32) -> GMV3:
+	return GMV3(x: f32_from_bits(data.read_u32_le(at)), y: f32_from_bits(data.read_u32_le(at+4)), z: f32_from_bits(data.read_u32_le(at+8)))
+
+fn p3_mt_frame() -> P3MeshFrame:
+	let centre=GMV3(x: -0.25, y: 0.5, z: 0.125)
+	let translation=GMV3(x: 0.25, y: -0.125, z: 1.0)
+	let q=GMQuat(x: 0.0, y: 0.0, z: 0.6, w: 0.8)
+	let origin=pc_point_add(a: pc_point_from(translation), b: pc_turn(q:, v: pc_point_from(centre)))
+	let x=pc_turn(q:, v: pc_point_from(gm_v3_y()))
+	let y=pc_turn(q:, v: pc_point_from(gm_v3_neg(gm_v3_x())))
+	let z=pc_turn(q:, v: pc_point_from(gm_v3_z()))
+	return P3MeshFrame(origin:, x:, y:, z:)
+
+fn p3_mt_queries(s: Slice[u32], m: P3Mesh, data: Slice[u8]) -> u32:
+	facets fuel
+	let frame=p3_mt_frame()
+	var pos: u32=116
+	for k in 0..<2:
+		var r: f64=0.75
+		if k==1: r=1.0e10
+		let lo=PcPoint(x: -r, y: -r, z: -r)
+		let hi=PcPoint(x: r, y: r, z: r)
+		let count=data.read_u32_le(pos)
+		pos=pos+4
+		var start: u32=0
+		for i in 0..<count:
+			let node=p3_mesh_query_triangles(s:, m:, frame:, lo:, hi:, start:)
+			if node>=m.nodes.count: return 10
+			for j in 0..<3:
+				let v=p3_mesh_query_corner(s:, m:, frame:, node:, j:)
+				if not p3_mt_wide(data:, at: pos, v:): return 11
+				pos=pos+24
+			start=node+1
+		if p3_mesh_query_triangles(s:, m:, frame:, lo:, hi:, start:)!=m.nodes.count: return 12
+	let n=data.read_u32_le(pos)
+	pos=pos+4
+	for i in 0..<n:
+		let p=p3_mt_vec(data:, at: pos)
+		let delta=p3_mt_vec(data:, at: pos+12)
+		let origin=p3_mesh_origin(s:, m:, cluster: 0)
+		let axis=p3_mesh_axis(s:, m:, cluster: 0)
+		var h=p3_mesh_crossing(p:, delta:, origin:, n: axis, r: 0.0, slop: 0.0625)
+		if h.live!=(data.read_u32_le(pos+24)!=0): return 13
+		pos=pos+28
+		if not h.live: continue
+		if not p3_mt_wide(data:, at: pos, v: h.a) or not p3_mt_wide(data:, at: pos+24, v: h.b): return 14
+		if f64_to_bits(h.near)!=data.read_u64_le(pos+48) or f64_to_bits(h.far)!=data.read_u64_le(pos+56): return 15
+		let end=s[m.nodes.start+6]
+		var visited: u32=0
+		for j in 0..<end:
+			let at=m.nodes.start+8*j
+			let low=p3_mesh_vec(s:, at:)
+			let high=p3_mesh_vec(s:, at: at+3)
+			if not p3_mesh_meets(state: h, low:, high:, pad: 1.0e-5): continue
+			visited=visited|(1<<j)
+			let tri=s[at+7]
+			if tri==0xffffffff: continue
+			h=p3_mesh_visit(s:, m:, tri:, normal: axis, state: h)
+		if data.read_u32_le(pos+64)!=visited: return 16
+		if data.read_u64_le(pos+68)!=f64_to_bits(h.entry): return 17
+		if (data.read_u32_le(pos+76)!=0)!=h.concave or (data.read_u32_le(pos+80)!=0)!=h.covered: return 18
+		if (data.read_u32_le(pos+84)!=0)!=h.arrived or data.read_u64_le(pos+88)!=f64_to_bits(h.arrival): return 19
+		if (data.read_u32_le(pos+96)!=0)!=p3_mesh_has_point(h): return 20
+		if p3_mesh_has_point(h) and not p3_mt_coords(data:, at: pos+100, p: p3_mesh_crossed_point(h)): return 21
+		pos=pos+112
+	if data.len!=pos: return 22
 	return 0

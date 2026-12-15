@@ -50,3 +50,18 @@ mesh corpus tests passed with Rust contact still active. Integration
 passed 10, with both hourly slides, a hull law and the fixture recorder
 ignored. No fixture was modified. This test run earns no group-wide
 integration claim.
+
+## Traversal
+
+The next seven tables separate planar distance equality, rounded
+normal disagreement and crease entry. Of 97 tables, 81 seal and 16
+return the original error. Each sealed mesh supplies two box requests.
+The reference records every emitted binary64 vertex in visit order.
+Three crease meshes supply 48 sweeps. Nine miss the band, 39 reach
+it, and 19 produce a point. The replay compares projected paths,
+times, visited nodes, coverage and both ways to produce a contact point.
+Near cancellation, K splits the products before summing all 60 terms.
+
+The adapter still replaces sealing alone. The expanded oracle checks
+the private calculations directly. All 40 targeted edits failed and
+89 table cases plus the capacity case passed the three-arm test.

@@ -5,6 +5,14 @@
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "commands": [
     {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
       "command": "$LASER build probe.lsrk --target=wasm32 --release --lean -o probe.wasm",
       "exit": 0
     },
@@ -49,7 +57,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-2d/a7c9effb6904854b/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-asset/04ace2a41efbfa29/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-core/be4168bff084edc2/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-fx/109eecd21ec16a66/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-physics-sources/7c00a6957970fe84/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-render-core/3b3ecc21f39b97fb/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-rigid-source/95ba4e930f4a7c42/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-tiles/5819202ba026aa8f/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-gpu-device/28e9545b5461dc86/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-gpu-manifest/fdf37b95ad69dfec/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/libm/be5a1f05895fdc6c/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/quote/589b08f875f96250/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/syn/ce92d23f57dcfec4/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/libexact_game_physics_3d.rlib --extern exact_game_math=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/libexact_game_math.rlib --extern exact_game_physics_core=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/libexact_game_physics_core.rlib --extern mesh_bridge=libmesh_bridge.rlib project.rs -o project",
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/a7c9effb6904854b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/04ace2a41efbfa29/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/109eecd21ec16a66/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/7c00a6957970fe84/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/3b3ecc21f39b97fb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/95ba4e930f4a7c42/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/5819202ba026aa8f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/28e9545b5461dc86/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/fdf37b95ad69dfec/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/release/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern mesh_bridge=libmesh_bridge.rlib project.rs -o project",
       "exit": 0
     },
     {
@@ -57,7 +65,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-2d/a7c9effb6904854b/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-asset/04ace2a41efbfa29/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-core/be4168bff084edc2/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-fx/109eecd21ec16a66/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-physics-sources/7c00a6957970fe84/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-render-core/3b3ecc21f39b97fb/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-rigid-source/95ba4e930f4a7c42/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-tiles/5819202ba026aa8f/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-gpu-device/28e9545b5461dc86/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-gpu-manifest/fdf37b95ad69dfec/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/libm/be5a1f05895fdc6c/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/quote/589b08f875f96250/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/syn/ce92d23f57dcfec4/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/libexact_game_physics_3d.rlib --extern exact_game_math=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/libexact_game_math.rlib --extern exact_game_physics_core=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/libexact_game_physics_core.rlib --extern mesh_bridge=libmesh_bridge.rlib bypass.rs -o bypass",
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/a7c9effb6904854b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/04ace2a41efbfa29/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/109eecd21ec16a66/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/7c00a6957970fe84/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/3b3ecc21f39b97fb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/95ba4e930f4a7c42/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/5819202ba026aa8f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/28e9545b5461dc86/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/fdf37b95ad69dfec/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/release/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern mesh_bridge=libmesh_bridge.rlib bypass.rs -o bypass",
       "exit": 0
     },
     {
@@ -73,7 +81,7 @@
       "exit": 0
     },
     {
-      "command": "env CARGO_PKG_NAME=exact-game-physics-3d rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-2d/a7c9effb6904854b/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-asset/04ace2a41efbfa29/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-core/be4168bff084edc2/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-fx/109eecd21ec16a66/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-physics-sources/7c00a6957970fe84/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-render-core/3b3ecc21f39b97fb/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-rigid-source/95ba4e930f4a7c42/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-tiles/5819202ba026aa8f/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-gpu-device/28e9545b5461dc86/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-gpu-manifest/fdf37b95ad69dfec/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/libm/be5a1f05895fdc6c/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/quote/589b08f875f96250/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/syn/ce92d23f57dcfec4/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_math=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/libexact_game_math.rlib --extern exact_game_physics_core=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/libexact_game_physics_core.rlib --extern exact_game_core=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_collide=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_data=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern exact_game_spatial=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_physics_sources=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-physics-sources/7c00a6957970fe84/out/libexact_game_physics_sources-7c00a6957970fe84.rlib --crate-name=mesh_sample --crate-type=rlib $BUILD/mesh_sample/3d/src/lib.rs -o libmesh_sample.rlib",
+      "command": "env CARGO_PKG_NAME=exact-game-physics-3d rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/a7c9effb6904854b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/04ace2a41efbfa29/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/109eecd21ec16a66/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/7c00a6957970fe84/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/3b3ecc21f39b97fb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/95ba4e930f4a7c42/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/5819202ba026aa8f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/28e9545b5461dc86/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/fdf37b95ad69dfec/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/7c00a6957970fe84/out/libexact_game_physics_sources-7c00a6957970fe84.rlib --crate-name=mesh_sample --crate-type=rlib $BUILD/mesh_sample/3d/src/lib.rs -o libmesh_sample.rlib",
       "exit": 0
     },
     {
@@ -81,7 +89,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-2d/a7c9effb6904854b/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-asset/04ace2a41efbfa29/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-core/be4168bff084edc2/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-fx/109eecd21ec16a66/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-physics-sources/7c00a6957970fe84/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-render-core/3b3ecc21f39b97fb/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-rigid-source/95ba4e930f4a7c42/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-game-tiles/5819202ba026aa8f/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-gpu-device/28e9545b5461dc86/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/exact-gpu-manifest/fdf37b95ad69dfec/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/libm/be5a1f05895fdc6c/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/quote/589b08f875f96250/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/syn/ce92d23f57dcfec4/out -L dependency=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/libexact_game_physics_3d.rlib --extern exact_game_math=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/libexact_game_math.rlib --extern exact_game_physics_core=/home/ccheever/k-port/lanes/game-physics-3d-lead/scratch/target/release/libexact_game_physics_core.rlib --extern mesh_sample=libmesh_sample.rlib tables.rs -o tables",
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/a7c9effb6904854b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/04ace2a41efbfa29/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/109eecd21ec16a66/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/7c00a6957970fe84/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/3b3ecc21f39b97fb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/95ba4e930f4a7c42/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/5819202ba026aa8f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/28e9545b5461dc86/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/fdf37b95ad69dfec/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/release/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern mesh_sample=libmesh_sample.rlib tables.rs -o tables",
       "exit": 0
     },
     {
@@ -263,29 +271,173 @@
     {
       "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
       "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm",
+      "exit": 1
     }
   ],
   "wasm": {
-    "tables": 90,
-    "sealed": 74,
+    "tables": 97,
+    "sealed": 81,
     "rejected": 16,
-    "faces": 1502
+    "faces": 1519
   },
-  "sha256": "2966ccad0b83e76d735b3bbe3673555804fe1aa406ddccb21676bd3024b81698",
+  "sha256": "874f3c7cdf0879b21054f5e44d48834f29684cf966f5ad9291d7a54749b2f188",
   "native64": {
-    "approved": 191,
-    "residual": 327
+    "approved": 316,
+    "residual": 370
   },
   "wasm32": {
-    "approved": 191,
-    "residual": 327
+    "approved": 316,
+    "residual": 370
   },
-  "native_tables": 90,
+  "native_tables": 97,
   "adapter_sha256": "cc12e768946c5e5df8b0559e9b274c946f8d6b792b5bf4485a6c2c6343c2c05d",
   "rejected_adapter_bypass": true,
-  "three_arm_tests": 83,
-  "features_sha256": "cbbfbf3670c5fa234b676f62ea4a44c11f900dab631ae789e7bb3fee7a2891b0",
-  "tables_sha256": "f3f09d244b4e2972115de73ce755efed5655f6624b653d21d04852a4b4dcdb97",
+  "three_arm_tests": 90,
+  "features_sha256": "fbf97cacb3056b7bdd77bc1951a46172dd1597670b8f675eecc09788b69946e8",
+  "tables_sha256": "2f65969753a4e698c8135f46cda2b73342ab2a26f2fa25d7e5281972d66df229",
   "rejected": [
     "normal",
     "finite",
@@ -308,6 +460,24 @@
     "index-x",
     "index-y",
     "merge-stop",
-    "bucket-stop"
+    "bucket-stop",
+    "cluster-normal",
+    "cluster-distance",
+    "cluster-return",
+    "cluster-equal",
+    "saved-id",
+    "ordinal-never",
+    "ordinal-face",
+    "ordinal-bit",
+    "ordinal-always",
+    "gap",
+    "band",
+    "strip",
+    "crease",
+    "arrival",
+    "vertex",
+    "query-hi",
+    "query-lo",
+    "query-node"
   ]
 }

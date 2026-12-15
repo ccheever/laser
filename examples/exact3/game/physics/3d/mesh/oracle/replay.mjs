@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const {instance:{exports:w}}=await WebAssembly.instantiate(readFileSync(process.argv[4]));
 const rows=readFileSync(process.argv[2],"utf8").trimEnd().split("\n");
-const base=w.memory.grow(4)*65536;
+const base=w.memory.grow(12)*65536;
 const mem=new Uint32Array(w.memory.buffer,base);
 const features=readFileSync(process.argv[3],"utf8").trimEnd().split("\n");
 let count=0;
@@ -34,7 +34,7 @@ for (const [i,row] of rows.entries()) {
         }
     }
     const probe=features[count].split(" ").slice(1).map(x=>parseInt(x,16));
-    assert.equal(probe.length,29);
+    assert.ok(probe.length>=32);
     mem.set(probe,tmp+t);
     mem.set([addr(tmp+t),4*probe.length,0xffffffff],6);
     assert.equal(w.laser_p3_check_feature(base+8,base+16,base+24,base+32),0,where+" feature trap");

@@ -12,7 +12,13 @@ recorded=oracle/"tables.txt"
 probes=oracle/"features.txt"
 
 def instrument(body):
-    return body+"\n"+(oracle/"features.lsrk").read_text()
+    extra=(oracle/"features.lsrk").read_text()
+    # Include the unchanged provider functions needed only to construct
+    # query frames in the test, leaving the production ABI unchanged.
+    ref=library(groups=("mesh",))
+    test=library(extra=extra,groups=("mesh",))
+    return test.replace(ref.split("fn p3_mesh_area",1)[1],
+                        body.split("fn p3_mesh_area",1)[1],1)+"\n"+extra
 
 def cases(body):
     feature=iter(probes.read_text().splitlines())
@@ -79,12 +85,21 @@ def projection():
 
 def seeds(body):
     refused=[]
+    survivors=[]
     for line in (oracle/"mutations.tsv").read_text().splitlines():
         name,old,new=line.split("\t")
         assert body.count(old)==1,old
-        wasm(body.replace(old,new),mutant=True)
+        try:
+            wasm(body.replace(old,new),mutant=True)
+        except RuntimeError:
+            if evidence["commands"][-1]["exit"]!=0:
+                raise
+            survivors.append(name)
+            print("SURVIVED",name,flush=True)
+            continue
         refused.append(name)
         print("refused",name,flush=True)
+    assert not survivors,survivors
     return refused
 
 def main():
