@@ -69,7 +69,7 @@ check repro/word_loan.lsrk: FAILED (0.82 ms, 1 diags, 0/1 checks deleted)
 The first reduced cold-scroll loop compared a 52-byte needle at every
 offset. Pilot trapped on the 51-byte suffix while native builds returned
 false. Run `"$LASER" test repro/short_needle.lsrk --json` for the two-byte
-reduction on 91ed8193. The result is one failed test.
+reduction on 91ed8193 and 335a4d45. The result is one failed test.
 
 ```text
 pilot: Err("Trap(Bounds { detail: \"slice.take(2) out of bounds (len=1)\" })")
@@ -79,7 +79,9 @@ o3_success: true
 checked_success: true
 ```
 
-I wanted eq_at to answer false consistently for a short suffix. Guarding
+COMPILER.md Update 2 specifies a trap when the needle cannot fit.
+Pilot reports that trap. Both native runs let the negative test pass.
+Guarding
 the available length before the call worked on all three builds. The
 19 production calls have bounds from prior span checks, row widths or
 explicit length guards. The discrepancy was in the reduced example.

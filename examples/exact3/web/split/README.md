@@ -74,7 +74,7 @@ and changes only the copy. Run from this directory.
   in the scratch library to compare paths and bytes directly.
 
 The eight production K files contain 1,153 lines. The harness under oracle
-has 1,467 source lines plus 9 in check.sh. The adapter under oracle/adapter
+has 1,485 source lines plus 9 in check.sh. The adapter under oracle/adapter
 adds 415 lines. The separate repro directory has 81 lines. These counts
 exclude vectors, generated bindings and the unchanged base snapshot.
 None of the harness, adapter or reproducer lines counts as ported.
