@@ -1,0 +1,37 @@
+from "admission_context.lsrk" import XcliAdmissionContext, xcli_context, xcli_context_bind, xcli_context_find, xcli_context_call
+
+fn query(key: Slice[u8]) -> XcliAdmissionContext:
+	return xcli_context(key:,host: b"ios",listed: false,missing: true,shadowed: false,sites: 0,style: 0,index: 0)
+
+pub fn test_key_routes() -> bool:
+	return query(b"table.tools").route==1 and query(b"stdlib.t").route==2 and query(b"table.texts").route==2 and query(b"table.locales").route==3 and query(b"header.locale").route==3 and query(b"unknown").route==0 and query(b"node.").suffix==5 and query(b"node").route==0 and query(b"handlers.event.tap").suffix==15 and query(b"regions.container").route==9
+
+pub fn test_binding() -> bool:
+	var ctx=query(b"value.style.color")
+	if ctx.route!=7 or ctx.suffix!=12 or not xcli_context_bind(edit ctx:,style: 3,prop: 5): return false
+	if not xcli_context_find(ctx:,binding: 1,wire: 3) or xcli_context_find(ctx:,binding: 2,wire: 3): return false
+	var p=query(b"prop.k")
+	if p.route!=8 or p.suffix!=5 or not xcli_context_bind(edit ctx: p,style: 2,prop: 0): return false
+	return xcli_context_find(ctx: p,binding: 2,wire: 0) and not xcli_context_bind(edit ctx:,style: ~0,prop: 5) and ctx.route==0 and ctx.binding==0 and ctx.wire==0
+
+pub fn test_host() -> bool:
+	var ctx=xcli_context(key: b"host.ios.node.1.style.x",host: b"ios",listed: false,missing: true,shadowed: false,sites: 0,style: 22,index: 4294967297)
+	if ctx.route!=4 or ctx.suffix!=22 or ctx.node!=4294967297: return false
+	if not xcli_context_bind(edit ctx:,style: ~0,prop: 13): return false
+	return ctx.binding==2 and ctx.wire==13 and not xcli_context_find(ctx:,binding: 2,wire: 12)
+
+pub fn test_explicit_empty() -> bool:
+	let a=xcli_context(key: b"table.tools",host: b"",listed: true,missing: true,shadowed: false,sites: 0,style: 0,index: 0)
+	let b=xcli_context(key: b"table.tools",host: b"",listed: true,missing: false,shadowed: false,sites: 0,style: 0,index: 0)
+	let c=xcli_context(key: b"",host: b"",listed: false,missing: false,shadowed: false,sites: 1,style: 0,index: 0)
+	return a.route==12 and b.route==1 and c.route==12 and xcli_context_call(ctx: c,op: 41,same: false,clipboard: false,module_source: false,send: true) and not xcli_context_call(ctx: a,op: 35,same: true,clipboard: true,module_source: false,send: true) and xcli_context_call(ctx: a,op: 35,same: false,clipboard: false,module_source: true,send: false) and not xcli_context_call(ctx: c,op: 40,same: false,clipboard: false,module_source: true,send: false)
+
+pub fn test_clipboard() -> bool:
+	let a=query(b"command.copyText")
+	let b=xcli_context(key: b"command.copyText",host: b"preview",listed: false,missing: true,shadowed: false,sites: 0,style: 0,index: 0)
+	let c=xcli_context(key: b"command.copyText",host: b"ios",listed: false,missing: true,shadowed: true,sites: 0,style: 0,index: 0)
+	return a.route==6 and b.route==5 and c.route==5 and query(b"command.other").route==5 and xcli_context_call(ctx: a,op: 35,same: false,clipboard: true,module_source: false,send: false) and not xcli_context_call(ctx: a,op: 35,same: true,clipboard: false,module_source: false,send: false) and xcli_context_call(ctx: b,op: 35,same: true,clipboard: false,module_source: false,send: false) and not xcli_context_call(ctx: c,op: 41,same: true,clipboard: true,module_source: true,send: true)
+
+@export_abi
+pub fn xcli_test_context() -> bool:
+	return test_key_routes() and test_binding() and test_host() and test_explicit_empty() and test_clipboard()
