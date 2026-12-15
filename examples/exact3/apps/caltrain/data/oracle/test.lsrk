@@ -138,3 +138,13 @@ pub fn test_progress_and_draw_refusals() -> bool:
 	if ct_progress_of(a: b"\x04\x07",now: 0.0)!= -1.0: return false
 	var tiny: FixedArray[u8,4]=fixed_new()
 	return ct_draw(surface: b"map",a: b"",width: 300.0,height: 160.0,edit b: tiny.as_mut_slice())==0
+
+// Truncated wire values: a string length, a string body, a number of seven
+// bytes, and an end tag with nothing open. Each is refused, not read past.
+pub fn test_skip_truncated() -> bool:
+	if ct_skip(a: b"\x01\x00\x00\x00",start: 0)!=0: return false
+	if ct_skip(a: b"\x01\x02\x00\x00\x00x",start: 0)!=0: return false
+	if ct_skip(a: b"\x02\x00\x00\x00",start: 0)!=0: return false
+	if ct_skip(a: b"\x02\x00\x00\x00\x00\x00\x00\x00",start: 0)!=0: return false
+	if ct_skip(a: b"\x02\x00\x00\x00\x00\x00\x00\x00\x00",start: 0)!=9: return false
+	return ct_skip(a: b"\x00",start: 0)==0
