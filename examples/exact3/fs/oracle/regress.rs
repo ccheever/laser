@@ -70,12 +70,12 @@ fn copies() {
             FsError::NotFound(_)=>0,
             _=>panic!("{i} {e:?}"),
         };
-        eprintln!("copy {i} {e:?}");
-        println!("pub fn test_efs_directcopy_{i}() -> bool:\n\tfacets no_gc, fuel\n\tlet p={}\n\tlet t={}\n\tlet code=efs_dispatch(op: 9,path: p,to: t,has: true,context: {ctx},rights: {},other: {},limit: 100,direct: false)\n\tif code!={code}: return false",bytes(from.as_bytes()),bytes(to.as_bytes()),read as u32,2*write as u32);
+
+        println!("pub fn test_efs_directcopy_{i}() -> bool:\n\tfacets no_gc, fuel\n\tlet p={}\n\tlet t={}\n\tlet code=efs_dispatch(op: 9,path: p,to: t,has: true,context: {ctx},rights: {},other: {},limit: 100,direct: true)\n\tif code!={code}: return false",bytes(from.as_bytes()),bytes(to.as_bytes()),read as u32,2*write as u32);
         if matches!(code,6|7|102|103){
             println!("\tvar dst: FixedArray[u8,120]=fixed_new()");
             if code>=100 {println!("\tlet n=efs_guest(kind: code-100,path: p,edit dst: dst.as_mut_slice())");}
-            else {println!("\tlet n=efs_dispatch_error(route: 2,status: code,op: 9,context: {ctx},path: p,to: t,has: true,edit dst: dst.as_mut_slice())");}
+            else {println!("\tlet n=efs_dispatch_error(route: 2,status: code,op: 9,context: {ctx},path: p,to: t,has: true,direct: true,edit dst: dst.as_mut_slice())");}
             println!("\treturn gr_eq(a: dst.as_slice().take(n),b: {})",bytes(e.message().unwrap().as_bytes()));
         }else{println!("\treturn true");}
     }

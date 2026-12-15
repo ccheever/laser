@@ -309,6 +309,6 @@ pub fn routing() {
             .unwrap_err()
             .to_string();
         let context = if configured { 6 } else { 0 };
-        println!("pub fn test_efs_routing_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,128]=fixed_new()\n\tlet path={}\n\tlet to={}\n\tlet has={}\n\tlet op: u32={}\n\tlet route=efs_route(op:,a: efs_namespace(path),b: efs_namespace(to),direct: false)\n\tlet status=efs_dispatch(op:,path:,to:,has:,context: {context},rights: 0,other: 0,limit: 100,direct: false)\n\tlet n=efs_dispatch_error(route:,status:,op:,context: {context},path:,to:,has:,edit dst: dst.as_mut_slice())\n\treturn status!=0 and gr_eq(a: dst.as_slice().take(n),b: {})",bytes(p.as_bytes()),bytes(to.unwrap_or("").as_bytes()),to.is_some(),op as u32,bytes(detail.as_bytes()));
+        println!("pub fn test_efs_routing_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,128]=fixed_new()\n\tlet path={}\n\tlet to={}\n\tlet has={}\n\tlet op: u32={}\n\tlet route=efs_route(op:,a: efs_namespace(path),b: efs_namespace(to),direct: false)\n\tlet status=efs_dispatch(op:,path:,to:,has:,context: {context},rights: 0,other: 0,limit: 100,direct: false)\n\tlet n=efs_dispatch_error(route:,status:,op:,context: {context},path:,to:,has:,direct: false,edit dst: dst.as_mut_slice())\n\treturn status!=0 and gr_eq(a: dst.as_slice().take(n),b: {})",bytes(p.as_bytes()),bytes(to.unwrap_or("").as_bytes()),to.is_some(),op as u32,bytes(detail.as_bytes()));
     }
 }

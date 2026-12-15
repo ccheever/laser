@@ -364,7 +364,8 @@ pub fn copy_document(
     p: &str,
     to: &str,
 ) -> Answer<FsResult> {
-    run_with_documents(g, d, docs, FsOp::CopyFile, p, Some(to), None)
+    dispatch(&FsContext { directories:d, documents:docs, ..FsContext::new(g) },
+        FsOp::CopyFile, p, Some(to), None, true)
 }
 fn path_error(status: u32, s: &str) -> FsError {
     let mut dst = vec![0; s.len() + 96];
@@ -489,6 +490,7 @@ fn dispatch(
             p.as_bytes(),
             target.as_bytes(),
             to.is_some(),
+            direct,
             &mut dst,
         )
         .unwrap();

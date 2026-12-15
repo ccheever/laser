@@ -82,7 +82,7 @@ pub fn efs_dispatch(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u
 		if (rights&2)==0: return 10
 		return 0
 	if route==2:
-		let copy=op==9 and a==2 and b==1
+		let copy=op==9 and has and (direct or (a==2 and b==1))
 		if has and not copy: return 7
 		if (required&1)!=0 and (rights&1)==0: return 1
 		if not copy and (required&2)!=0 and (rights&2)==0: return 10
@@ -377,14 +377,15 @@ fn efs_above(s: Slice[u8]) -> u32:
 
 // Preserve the diagnostic for the first rejected operand. Capability
 // denials carry an index, so they need no diagnostic bytes here.
-pub fn efs_dispatch_error(route,status,op,context: u32,path,to: Slice[u8],has: bool,edit dst: Slice[u8]) -> u32:
+pub fn efs_dispatch_error(route,status,op,context: u32,path,to: Slice[u8],has,direct: bool,edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if status==1 or status==10: return 0
 	if route==1:
 		if status==4: return efs_path_error(code: 4,path:,edit dst:)
 		return gr_put(edit dst:,p: 0,s: b"NotSupportedError: well-known folders are unavailable on this host")
+	if route==2 and status==6: return efs_app_error(path: to,edit dst:)
 	if route==2 and status==7:
-		if has and op==9 and efs_namespace(path)==2 and efs_namespace(to)==1: return efs_path_error(code: 7,path:,edit dst:)
+		if has and op==9 and (direct or (efs_namespace(path)==2 and efs_namespace(to)==1)): return efs_path_error(code: 7,path:,edit dst:)
 		return gr_put(edit dst:,p: 0,s: b"unsupported: two-path document operation")
 	if route==3:
 		if status==6:
