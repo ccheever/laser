@@ -1,0 +1,23 @@
+seeds = [
+    ('atoms','if first==CL_NONE:\n      if', 'if first!=CL_NONE:\n      if'), # first row order
+    ('atoms','markdown=true','markdown=false'),
+    ('atoms','name: b"atomFaces"','name: b"atomFace"'),
+    ('decorations','name: b"decorations", last: false','name: b"decorations", last: true'),
+    ('decorations','if plain: return 0','if not plain: return 0'),
+    ('decorations','word: b"none"', 'word: b"no"'),
+    ('scheme','text[text.len-1]!=58','text[text.len-1]==58'),
+    ('scheme','if i==0: return false','if i==1: return false'),
+    ('scheme','c!=45','c!=44'),
+    ('short','depth>0 or not atom','depth>0 or atom'),
+    ('short','or c==12','or c==11'),
+    ('atom','if atom: space=base_whitespace(c)','if not atom: space=base_whitespace(c)'),
+    ('atom','if depth==0 and space','if depth!=0 and space'),
+    ('rows','family: 6','family: 5'),
+    ('axes','rows[i]==34','rows[i]==33'),
+    ('axes','rows[i]==33','rows[i]==34'),
+    ('long','name.tail(7)','name.tail(6)'),
+    ('long','b"padding-inline") or','b"padding-ixline") or'),
+    ('long','b"-y"', 'b"-z"'),
+    ('trim','module or cl_tags_paragraph(tag)','module and cl_tags_paragraph(tag)'),
+    ('trim','b"text-box-trim"', 'b"text-box-edge"'),
+]

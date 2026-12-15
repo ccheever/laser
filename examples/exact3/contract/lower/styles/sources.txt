@@ -1,0 +1,4 @@
+fields.lsrk
+words.lsrk
+class.lsrk
+shorthands.lsrk

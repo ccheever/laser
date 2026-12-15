@@ -20,3 +20,18 @@ selection arms, omitted spans, calls and budgets.
 | atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_declare_atoms and ClAtomStyle. The pass owns authoring checks, geometry and paint rows. |
 
 These are target interfaces. See coverage.csv for current scope.
+
+## First slice
+
+Run `./styles/check.sh` or `./styles/check.sh bench` from the crate
+root in the same environment as the aggregate driver. K takes the
+validated UTF-8 tag and the tag attribute stream. The two field checks
+use the tag result convention. cl_styles_default_axes returns 0 or 1.
+cl_styles_words takes a mode (atom or CSS shorthand) and publishes the
+count of pairs of u32 byte offsets into the original input. The
+cl_styles_rows and cl_styles_longhands outputs are style bytes and
+NUL-separated authored identifiers respectively. A bad stream or
+insufficient space returns CL_NONE for u32 and CL_TAGS_BAD for u64.
+Discard private output on failure. The calling job owns all storage.
+The check and oracle have 318 Rust, 206 Python, 51 test K, 13 JavaScript
+and 7 shell lines at this checkpoint, excluded from coverage.
