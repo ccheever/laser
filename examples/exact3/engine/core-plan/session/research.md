@@ -95,9 +95,11 @@ The ratio includes message dispatch, UTF-8 validation and repacking.
 The process measurements include the input vector and runtime and
 cannot resolve differences in queue allocation. Keep shipping Rust.
 
-The 573 operations in 23 traces and two private tests passed on three
-arms, and 61 launch and bounds operations passed under wasm32 in Node.
-The 40 source mutations were refused. The two private cases force
+The 573 operations in 23 traces and three private tests passed on all
+three arms (26/26). Lean certified 311 sites with 144 residual checks.
+The 61 launch and bounds vectors passed in Node on wasm32 with 355
+certified sites and no residual checks. All 40 source mutations were
+refused. The first two private cases force
 reservation failure, check retry and probe invalid action or bounds
 requests. A further protocol test checks failed launch, missing
 capacity, empty clock loan, invalid UTF-8 and nested sampling. No
