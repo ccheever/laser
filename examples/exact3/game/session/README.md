@@ -534,20 +534,21 @@ Session owns slots, targets and the dirty index.
 
 ## What runs
 
-The [ledger](coverage.csv) names the boundary in each file. Full coverage
-of three source files means the clock, publication work counters and the
-debug seed vocabulary. Other K functions are components of mixed operations.
+The [ledger](coverage.csv) credits 15 complete source files. The nine
+partial files include both examples. The table above is the design index.
+The runtime names below and the source paths in the ledger identify the
+implemented portions. Only the original Rust tests run in the overlay.
 
-| Runtime path | K owner | Remaining host or provider work |
+| Runtime path | K work | Host or provider |
 |---|---|---|
-| Time and stepping | GsClock owns all credit. gs_advance and gs_complete order arrival, follow, settle, tape or sync, withdrawal and delivery. gs_live_due samples the clock. | Host supplies wall time and effect results. Rust keeps the world, tape, producer and panic boundary. |
-| Devices | K input owns Hub, bindings and control dispatch in the overlay. Session K owns resume validation, connection decisions, rounding, sums, products and wheel steps. | Rust stores event payloads, leases expansion storage, buckets sources and passes events to the world. |
-| Contacts and tape | gs_hold and gs_take_moves choose the exact edit range. gs_queue, gs_commit and gs_retry select the admission path. | Sim owns its private event vector. The adapter projects keys, applies the splice and runs callbacks. |
-| Settings | K validates the envelope, keeps the last volume per bus in sorted order and emits wire bytes. K input parses and formats binding text in integration. | Rust materializes the public values and restores live devices. |
-| Readers | K owns delivery retention, partitioning, loss, acknowledgement, history changes, value equality and work counters. | Rust owns Rc lifetime checks, reader storage, payloads, names and Looks callbacks. |
-| Views and frames | K validates pixel sizes and insets, plans sparse dirty removal, checks generation and format, chooses compression and arrival gates, clips and paints a packed depth plane. | Rust keeps handles, target retirement, producer calls, sorting, the colour map and final serialization. |
-| Origin and reload | gs_split_blob checks trailer length. gs_kept and gs_reconcile select releases. gs_refusal joins a native code and sentence. | Sim owns inspection, typed save, adoption and fork. Rust constructs typed errors. |
-| Examples | gs_pending, gs_tick, gs_key and gs_walk own eligible time, level messages and actor updates. | Host supplies Game resources, AppKit pointers, event log, replay and presentation. |
+| Time and stepping | GsClock owns credit, rates and sampling. gs_advance and gs_complete drive request ordering. Live selects resume, draw, frame and report actions. | Host supplies wall time and effect results. Sim and renderer own their resources. Rust guards unwinding. |
+| Devices | K input runs the Hub and binding parser. Session K owns control translation, binding digests, rounding, travel accumulation, source selection and capture effects. | Rust still routes device events and supplies expandable storage. Sim owns actual input admission. |
+| Contacts and tape | gs_store_move and gs_release_move write complete token order. Tape chooses retry, batching, attachment, rollback and release. | Adapter publishes the indicated permutation of borrowed event payloads and performs the callback. |
+| Settings and keys | K restores and encodes volume rows, sequences binding installation and decides shader recording and refusal. | Input owns binding text. Renderer owns shader payloads. |
+| Readers | K issues delivery requests, tracks retained ranges, loss, acknowledgement and work. Publication code selects full and incremental reads and edits a shared K name index. | The host lends identities, checkpoints and typed payloads and invokes readers. |
+| Rendering | K checks sizes, insets, sparse removal, generation, formats and arrival gates. gs_colours sorts, groups and paints. gs_report_bytes emits both formats. | Rust still manages targets, view lifetimes, renderer loans and arrival uploads. It projects report objects to token rows. |
+| Origin and reload | K parses and dispatches origin operations and chooses reconciliation. gs_refusal joins a native code and sentence. | Core owns typed argument codecs, saves, adoption and fork. Rust still constructs nested typed errors. |
+| Examples | gs_pending, gs_tick, gs_key and gs_walk own eligible time, level updates and actor input. | Host supplies Game resources, AppKit pointers, log replay and presentation. |
 
 The caller must lend disjoint storage for each edit and keep the private
 record layouts intact. The host owns lifetime and release of borrowed lists.
@@ -570,6 +571,10 @@ violates the loan. The public Rust session retains its poison guard.
   and [private guard results](oracle/guards.json), keyed by source digest.
   The guard suite covers invalid requests and short buffers unavailable
   through the safe Rust API. Run it separately with `./check.sh guards`.
+* Run `./check.sh kmutate MODULE` for a 40-change sample on a local
+  implementation stem, then check any survivors against
+  [the explanations](mutation-survivors.tsv). The default check audits
+  the recorded samples, line text and outcome of every implementation.
 * Run `./check.sh bench` for paired raw clock, contact, pixel, wheel and
   settings samples. See [research](research.md) for comparator limits.
 
@@ -579,9 +584,14 @@ The source list in `join` selects the session dependencies. The input library
 has its own `modules` list. Other vendored provider code is a snapshot for
 integration work. The generated bindings live only under the build target.
 
-Excluded from port counts are 1,663 Rust, 563 Python, 167 K and 30 JavaScript
-lines directly under oracle, 398 Rust and 214 Python lines in oracle/adapter,
-ten shell lines in check.sh and the input provider's 686 Rust and 52 Python
-adapter lines. Counts use splitlines and exclude raw vectors, generated
-bindings, mutation tables and output. The mixed overlay leaves unported
-bodies intact. Passing that suite alone does not earn a test replay row.
+Shared game/data types, digest and index are unchanged. The join resolves
+the one fields import in base snapshot 004 after checking its exact text.
+See [the join helper](oracle/sources.py).
+
+The excluded harness under oracle has 2,924 Rust, 953 Python, 608 K, 30 JavaScript
+lines. The session adapter has 1,641 Rust, 318 Python lines and
+check.sh has 17 shell lines. The vendored input adapter has
+686 Rust, 52 Python lines. Counts use splitlines
+and exclude raw vectors, generated bindings, mutation tables and output.
+The mixed overlay leaves unported bodies intact. Passing that suite alone
+does not earn a test replay row.
