@@ -108,6 +108,17 @@ fn pt_check_parse(v: Slice[u8]) -> bool:
 	return true
 
 @export_abi
+pub fn test_pt_parse_unicode_edges() -> bool:
+	var words: FixedArray[u64,33]=fixed_new()
+	var bytes: FixedArray[u8,16]=fixed_new()
+	if pt_parse(s: b"\"\\u004",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=16: return false
+	if pt_parse(s: b"\"\\u0041",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=15: return false
+	if pt_parse(s: b"\"\\u0041\"",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=0: return false
+	if bytes[0]!=65: return false
+	if pt_parse(s: b"\"\\uDC00\"",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=13: return false
+	return pt_parse(s: b"\"\\uDBFF\\uDC00\"",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())==0
+
+@export_abi
 pub fn test_pt_parse_loans() -> bool:
 	var words: FixedArray[u64,3]=fixed_new()
 	var bytes: FixedArray[u8,1]=fixed_new()
