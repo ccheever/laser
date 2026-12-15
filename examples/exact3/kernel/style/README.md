@@ -459,7 +459,7 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The harness has 543 Rust lines and the adapters have 415. The benchmark
+The harness has 725 Rust lines and the adapters have 510. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).
 
@@ -491,3 +491,12 @@ the Codec ordinal and borrowed dynamic type name. `ks_emit_row_code`
 emits a patch writer, rare or cold copy block or inherited color visitor.
 The schema provider supplies the codec names, variants, paths and errors.
 The generated Rust code is scaffolding for the runtime overlay.
+
+`ks_schema_default` handles `Codec::default_expr`, `default_of` and
+`role_default` with modes 0, 1 and 2. The adapter supplies JSON values
+already decoded by the outer Rust build driver. It borrows strings,
+passes numeric words as binary64 and passes pairs of tag and payload for
+arrays. K checks integer bounds before conversion, resolves color names
+in order and writes the actual Rust expression or refusal message.
+debug_data.lsrk contains the pinned non-ASCII escape ranges. The Rust
+regeneration tool in oracle/ is included in the harness line total.

@@ -88,3 +88,21 @@ rowcode	color	code==8 or code==9	code==7 or code==9
 rowcode	copy	if not ks_codec_copy(code):	if ks_codec_copy(code):
 rowcode	unknown	if code==SC_NONE: return -1	if code==77: return -1
 rowcode	mode	if mode>3: return -1	if mode>4: return -1
+defaults	positiveLimit	hi=255	hi=256
+defaults	negativeLimit	lo= -2147483648	lo= -2147483647
+defaults	fraction	i64_to_f64(integer)!=x	i64_to_f64(integer)>x
+defaults	paint	Paint::BLACK	Paint::WHITE
+defaults	enumCase	s: text)	s: field)
+defaults	role	ColorValue::Role(	ColorValue::Fixed(
+defaults	fixed	ColorValue::Fixed(Color(	ColorValue::Role(Color(
+defaults	keyword	kind==9 and ty!=1	kind==9 and ty==1
+defaults	dimension	Dimension::Points(	Dimension::Percent(
+defaults	negativeZero	pos: 0, bits: data[0], mode: 0, frac: 0)	pos: 0, bits: data[0], mode: 4, frac: 0)
+defaults	vecSecond	bits: data[3]	bits: data[1]
+defaults	vecMissing	len is 1 but the index is 1	len is 2 but the index is 1
+defaults	errTag	4294967296+as_i64(size)	4294967295+as_i64(size)
+defaults	short	if size>as_u64(cap)	if size>=as_u64(cap)
+defaults	invalid	mode>2	mode>3
+defaults	utf8	if not num_utf8(role)	if num_utf8(role)
+debug	control	if c==9	if c==8
+debug	hidden	scalar<32	scalar<27

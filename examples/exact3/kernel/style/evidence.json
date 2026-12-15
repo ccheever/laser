@@ -9,7 +9,7 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
     ],
     "vector_sha256": "2c9216c1154e55b23e636ba3e679b102e6ca546b677b8774b9dd7a817521c45e",
-    "schema_vector_sha256": "372d41c8aace5d69abfe865f1bfddc07c3f10f01145ab18ae3d6f018204e4ac8",
+    "schema_vector_sha256": "9120a5ae2a61ada3f9562ba2957fc6c379be726d4c42bf44a683ba8ee72bf147",
     "vectors": {
       "diagnostic": 5,
       "basis": 160,
@@ -18,6 +18,7 @@
       "attempts": 126,
       "pretty": 10,
       "tactic": 690,
+      "defaults": 302,
       "codec": 774,
       "validate": 51,
       "rowcode": 196
@@ -25,7 +26,7 @@
   },
   "rung1": {
     "compiler_sha256": "5918895553146ecf5894448c9c7930e3d652e97d534ce76a86027fc08a4c4f92",
-    "sha256": "2f8c8b4b08790b3949c41d313bb6dd3f55c3649c5d838939940650a0945bb97d",
+    "sha256": "47a0130f715ed17c4f20c9c3dbef338b29d6eca73e2a81cc4c7bac7a31528ffd",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
       "$LASER check $CARGO_TARGET_DIR/ks-build/native/position_try.lsrk --json",
@@ -36,10 +37,10 @@
       "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ks-build/abi --static-lib $CARGO_TARGET_DIR/ks-build/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 523,
-      "residual": 221,
-      "functions": 105,
-      "verified": 53
+      "approved": 671,
+      "residual": 241,
+      "functions": 117,
+      "verified": 58
     },
     "native_imports": {
       "modules": 4,
@@ -64,6 +65,7 @@
       "attempts": 126,
       "pretty": 10,
       "tactic": 690,
+      "defaults": 302,
       "codec": 774,
       "validate": 51,
       "rowcode": 196
@@ -157,14 +159,32 @@
       "$LASER test $CARGO_TARGET_DIR/ks-build/rowcode_color.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/rowcode_copy.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/rowcode_unknown.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/rowcode_mode.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/ks-build/rowcode_mode.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_positiveLimit.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_negativeLimit.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_fraction.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_paint.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_enumCase.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_role.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_fixed.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_keyword.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_dimension.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_negativeZero.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_vecSecond.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_vecMissing.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_errTag.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_short.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_invalid.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/defaults_utf8.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/debug_control.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/debug_hidden.lsrk --json"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 62,
+    "passed": 82,
     "refused": [
       "tactic/range",
       "tactic/opposites",
@@ -253,13 +273,31 @@
       "rowcode/color",
       "rowcode/copy",
       "rowcode/unknown",
-      "rowcode/mode"
+      "rowcode/mode",
+      "defaults/positiveLimit",
+      "defaults/negativeLimit",
+      "defaults/fraction",
+      "defaults/paint",
+      "defaults/enumCase",
+      "defaults/role",
+      "defaults/fixed",
+      "defaults/keyword",
+      "defaults/dimension",
+      "defaults/negativeZero",
+      "defaults/vecSecond",
+      "defaults/vecMissing",
+      "defaults/errTag",
+      "defaults/short",
+      "defaults/invalid",
+      "defaults/utf8",
+      "debug/control",
+      "debug/hidden"
     ]
   },
   "rung3": {
     "files": [
       "build/validate.rs",
-      "build/codec.rs (types and wire expressions)",
+      "build/codec.rs",
       "build/rare.rs (at and copy)",
       "build/cold.rs (copy and inherited colors)",
       "src/position_try.rs",
@@ -302,7 +340,7 @@
     "adapter_replay": {
       "generated_bytes": 211712,
       "schema_sha256": "9242c309f80051a0e40a8e45a60e17dcf48aea67e5d2df7511eb065cf31cab29",
-      "generator_cases": 1021,
+      "generator_cases": 1323,
       "stderr_outputs": 5,
       "broken_stream": 1,
       "lines": 1324,
@@ -317,13 +355,13 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/replay.wasm"
     ],
     "wasm32": {
-      "approved": 523,
-      "residual": 221,
-      "functions": 105,
-      "verified": 53
+      "approved": 671,
+      "residual": 241,
+      "functions": 117,
+      "verified": 58
     },
-    "style_bytes": 69728,
-    "replay_bytes": 378679,
+    "style_bytes": 99886,
+    "replay_bytes": 443718,
     "tests": [
       "laser_test_ks_diagnostic",
       "laser_test_ks_diagnostic_failures",
@@ -339,6 +377,26 @@
       "laser_test_ks_pretty",
       "laser_test_ks_debug_transport",
       "laser_test_ks_tactic",
+      "laser_test_ks_default_arguments",
+      "laser_test_ks_defaults_0",
+      "laser_test_ks_defaults_16",
+      "laser_test_ks_defaults_32",
+      "laser_test_ks_defaults_48",
+      "laser_test_ks_defaults_64",
+      "laser_test_ks_defaults_80",
+      "laser_test_ks_defaults_96",
+      "laser_test_ks_defaults_112",
+      "laser_test_ks_defaults_128",
+      "laser_test_ks_defaults_144",
+      "laser_test_ks_defaults_160",
+      "laser_test_ks_defaults_176",
+      "laser_test_ks_defaults_192",
+      "laser_test_ks_defaults_208",
+      "laser_test_ks_defaults_224",
+      "laser_test_ks_defaults_240",
+      "laser_test_ks_defaults_256",
+      "laser_test_ks_defaults_272",
+      "laser_test_ks_defaults_288",
       "laser_test_ks_bad_descriptor",
       "laser_test_ks_codec_0",
       "laser_test_ks_codec_64",

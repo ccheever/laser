@@ -22,10 +22,11 @@ def overlay(dest, trace):
     for name in ("validate.rs","schema_input.rs"):
         shutil.copy(Path("oracle/adapter")/name,crate/"k_build")
     apply_codec(dest, Path("oracle/adapter/codec.rs"))
-    shutil.copy("oracle/adapter/codec_tag.rs",crate/"k_build")
+    for name in ("codec_tag.rs","default_input.rs","defaults.rs"):
+        shutil.copy(Path("oracle/adapter")/name,crate/"k_build")
     kbuild = crate/"k_build.rs"
     kbuild.write_text(''.join(line if line!='include!("k_build/codec.rs");\n'
-                              else 'include!("k_build/codec_tag.rs");\n'+line
+                              else 'include!("k_build/codec_tag.rs");\ninclude!("k_build/default_input.rs");\n'+line
                               for line in kbuild.read_text().splitlines(keepends=True)))
     example = crate/"examples/generator.rs"
     example.write_text(example.read_text().replace('include!("../build/', 'include!("../k_build/'))
@@ -113,11 +114,9 @@ def apply_codec(dest,adapter):
     build = dest/"kernel/style/k_build"
     source = build/"codec.rs"
     text=source.read_text()
-    # Keep the Rust default formatter until K owns its failure behavior.
-    text=(text[:text.index("fn emit_grid_seam")] +
-          "impl Codec {\n" + text[text.index("    fn default_expr"):text.index("    fn decode_expr")] +
-          "}\n" + text[text.index("fn default_of"):])
-    source.write_text(text+"\n"+adapter.read_text())
+    # Keep the Rust declaration of GridSeam and the schema path constant.
+    source.write_text(text[:text.index("fn emit_grid_seam")]+adapter.read_text()+
+                      '\ninclude!("defaults.rs");\n')
     for file, names in (("rare",("at","emit_rare_copy")),("cold",("emit_inherited_colors","emit_cold_copy"))):
         path=build/(file+".rs")
         text=path.read_text()

@@ -344,3 +344,20 @@ from JSON, supplies defaults and emits the remaining declarations.
 K chooses codec expressions, grid dispatch, storage paths, copy
 and inherited-color clauses. Only the validation generator has
 full-file credit in this group at this checkpoint.
+
+## Typed defaults
+
+[observed] All 302 new cases matched, including all 256 pinned rows,
+30 captured Rust panics and 16 boundary values and role names. The
+private input ABI borrows already-decoded JSON values. K chooses the
+branch, checks bounds, formats the number, escapes Debug strings,
+selects the color role, rejects invalid defaults and reports the
+required size. oracle/debug_data.rs enumerates char::escape_debug
+intervals for non-ASCII characters. They are committed as K constants
+so the library needs no Rust source. ASCII escapes are handled in K.
+
+[observed] The combined run passed 2,647 vectors, 82 tests per arm
+and in Wasm, 106 seeded changes, 153 style and 30 dependent tests.
+The generated file again matched in full. Lean approved 671 and
+retained 241 on native. The codec path header remains in the Rust
+driver. All codec methods now call K.

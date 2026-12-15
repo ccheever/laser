@@ -9,6 +9,7 @@ include!("../build/rare.rs");
 include!("../build/validate.rs");
 include!("schema_input.inc");
 include!("codec_tag.inc");
+include!("default_input.inc");
 include!("../build/cold.rs");
 
 fn emit(schema: &Schema) {
@@ -38,6 +39,13 @@ fn vector(group: &str, bytes: &[u8]) {
 
 fn main() {
     let mut data: Schema = serde_json::from_str(include_str!("../../tables/schema.json")).unwrap();
+    if std::env::args().nth(1).as_deref() == Some("--bad-default") {
+        default_cases(
+            &data,
+            Some(std::env::args().nth(2).unwrap().parse().unwrap()),
+        );
+        return;
+    }
     if let Some(codec) = std::env::args().nth(1) {
         data.styles.truncate(3);
         data.styles[2].codec = codec;
@@ -50,6 +58,7 @@ fn main() {
         emit(&data);
         return;
     }
+    default_cases(&data, None);
     codec_cases(&data);
     let mut rows = std::mem::take(&mut data.styles);
     emit(&data);
@@ -169,5 +178,153 @@ fn row_cases(schema: &Schema) {
         bytes.extend(&rows);
         bytes.extend(text.as_bytes());
         vector("rowcode", &bytes);
+    }
+}
+fn default_case(
+    mode: u8,
+    codec: &Codec,
+    field: &str,
+    value: &serde_json::Value,
+    colors: &[[String; 8]],
+    failure: Option<&str>,
+) {
+    let generated;
+    let answer = if let Some(s) = failure {
+        s
+    } else {
+        generated = match mode {
+            0 => codec.default_expr(value, field),
+            1 => default_of(codec, value, field, colors),
+            _ => role_default(colors, value.as_str().unwrap(), field),
+        };
+        &generated
+    };
+    let (kind, detail) = codec.ks_kind();
+    let (ty, text, data) = ks_raw_default(value);
+    let roles = ks_roles(colors);
+    let mut bytes = vec![mode, kind as u8, ty as u8, u8::from(failure.is_some())];
+    for n in [
+        detail.len(),
+        field.len(),
+        text.len(),
+        data.len(),
+        roles.len(),
+        answer.len(),
+    ] {
+        bytes.extend((n as u32).to_le_bytes());
+    }
+    bytes.extend(detail.as_bytes());
+    bytes.extend(field.as_bytes());
+    bytes.extend(text.as_bytes());
+    for word in data {
+        bytes.extend(word.to_le_bytes());
+    }
+    bytes.extend(roles);
+    bytes.extend(answer.as_bytes());
+    vector("defaults", &bytes);
+}
+fn default_cases(schema: &Schema, child: Option<usize>) {
+    use serde_json::json;
+    let invalid = [
+        ("dimension", json!(null)),
+        ("dimension", json!(true)),
+        ("dimension", json!("bad")),
+        ("line-height", json!(null)),
+        (
+            "line-height",
+            json!("AA\t\n\\\"'\u{0}\u{1b}\u{301}\u{200b}☃"),
+        ),
+        ("auto-i32", json!("no")),
+        ("auto-color", json!("no")),
+        ("f32", json!("zero")),
+        ("u8", json!(256)),
+        ("u8", json!(-1)),
+        ("u16", json!(65536)),
+        ("u32", json!(4294967296u64)),
+        ("i32", json!(-2147483649i64)),
+        ("i32", json!(2147483648u64)),
+        ("i32", json!(0.25)),
+        ("color", json!(true)),
+        ("color", json!(-1)),
+        ("vec2", json!(true)),
+        ("vec2", json!([])),
+        ("vec2", json!([1])),
+        ("vec2", json!(["a", 1])),
+        ("vec2", json!([0, false])),
+        ("paint", json!("purple")),
+        ("tracks", json!(0)),
+        ("placement", json!(0)),
+        ("transitions", json!(0)),
+        ("animations", json!(0)),
+        ("enum:Test", json!(7)),
+        ("color", json!("missingRole")),
+        ("current-color", json!("not-a-role")),
+    ];
+    let trial = |i: usize, failure: Option<&str>| {
+        let (name, value) = &invalid[i];
+        let mode = u8::from(i >= invalid.len() - 2);
+        default_case(mode, &parse_codec(name), "err", value, &[], failure);
+    };
+    if let Some(i) = child {
+        std::panic::set_hook(Box::new(|info| {
+            if let Some(s) = info.payload().downcast_ref::<String>() {
+                eprint!("{s}");
+                std::process::exit(86);
+            }
+            if let Some(s) = info.payload().downcast_ref::<&str>() {
+                eprint!("{s}");
+                std::process::exit(86);
+            }
+        }));
+        trial(i, None);
+        panic!("expected refusal");
+    }
+    for i in 0..invalid.len() {
+        let failure = std::process::Command::new(std::env::current_exe().unwrap())
+            .arg("--bad-default")
+            .arg(i.to_string())
+            .output()
+            .unwrap();
+        assert_eq!(failure.status.code(), Some(86));
+        trial(i, Some(std::str::from_utf8(&failure.stderr).unwrap()));
+    }
+    for row in &schema.styles {
+        let codec = parse_codec(&row.codec);
+        let colors = if matches!(codec, Codec::ColorValue | Codec::KeywordColor(_))
+            && row.default.is_string()
+        {
+            schema.colors.as_slice()
+        } else {
+            &[]
+        };
+        default_case(1, &codec, &row.field, &row.default, colors, None);
+    }
+    for (name, value) in [
+        ("u8", json!(255)),
+        ("u16", json!(65535)),
+        ("u32", json!(4294967295u64)),
+        ("i32", json!(-2147483648i64)),
+        ("i32", json!(2147483647)),
+        ("i32", json!(-0.0)),
+        ("current-color", json!(4294967295u64)),
+        ("auto-color", json!("auto")),
+        ("color", json!(17)),
+        ("dimension", json!(-0.0)),
+        ("dimension", json!(1.25)),
+        ("f32", json!(1.0e-25)),
+        ("vec2", json!([-0.0, 1.125, 7])),
+        ("enum:Test", json!("reD-gold_foo")),
+    ] {
+        default_case(0, &parse_codec(name), "boundary", &value, &[], None);
+    }
+    for name in ["CanvasText", "symbol"] {
+        default_case(
+            2,
+            &Codec::ColorValue,
+            "color",
+            &json!(name),
+            &schema.colors,
+            None,
+        );
     }
 }
