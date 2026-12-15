@@ -974,3 +974,15 @@ seeds += [
     ('class_store','or index[1]-at<4:', 'or index[1]-at<=4:'),
     ('class_store','or arena.len-begin<4 or name.len', 'or arena.len-begin<=4 or name.len'),
 ]
+seeds += [
+    ('component','if slot>=3 or word.len==0:', 'if slot>3 or word.len==0:'),
+    ('component','if slot>=3 or word.len==0:', 'if slot>=3 or word.len==1:'),
+    ('component','if fields.len-p<4: return CL_NONE','if fields.len-p<=4: return CL_NONE'),
+    ('component','if count>fields.len-p: return CL_NONE','if count>=fields.len-p: return CL_NONE'),
+    ('component','if not cl_text(fields.tail(p).take(count)):', 'if false:'),
+    ('component','if i==slot:\n      start=p', 'if i!=slot:\n      start=p'),
+    ('component','if p!=fields.len: return CL_NONE','if p>fields.len: return CL_NONE'),
+    ('component','if slot==0:\n    let op=cl_styles_component_width', 'if slot==1:\n    let op=cl_styles_component_width'),
+    ('component','if op!=0: return op\n  word[0]', 'if op==1: return op\n  word[0]'),
+    ('component','word[0]=(as_u64(size)<<32)|as_u64(start)', 'word[0]=(as_u64(start)<<32)|as_u64(size)'),
+]

@@ -94,6 +94,33 @@ pub fn cl_styles_component_width(part: Slice[u8], edit dst: Slice[u64]) -> u32:
   dst[0]=f64_to_bits(f64_from_bits(value.bits)*factor)
   return 1
 
+// The border service emits width, style and colour as three counted
+// UTF-8 fields. Validate the entire reply before publishing the borrowed
+// byte range or the converted f64. Only the width admits a number.
+@export_abi
+pub fn cl_styles_border_part(fields: Slice[u8], slot: u32, edit word: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if slot>=3 or word.len==0: return CL_NONE
+  var p: u32=0
+  var start: u32=0
+  var size: u32=0
+  for i in 0..<3:
+    if fields.len-p<4: return CL_NONE
+    let count=fields.read_u32_le(p)
+    p+=4
+    if count>fields.len-p: return CL_NONE
+    if not cl_text(fields.tail(p).take(count)): return CL_NONE
+    if i==slot:
+      start=p
+      size=count
+    p+=count
+  if p!=fields.len: return CL_NONE
+  if slot==0:
+    let op=cl_styles_component_width(part: fields.tail(start).take(size), edit dst: word)
+    if op!=0: return op
+  word[0]=(as_u64(size)<<32)|as_u64(start)
+  return 0
+
 fn cl_component_number(name: Slice[u8], bits: u64, edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   var scratch: FixedArray[u8,384]=fixed_new()

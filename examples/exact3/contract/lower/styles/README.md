@@ -909,6 +909,14 @@ range with cl_edits_shifted and renders the proposal with cl_edits_lead.
 Zero means absent. A positive length returns the lead bytes. Discard
 output on CL_NONE. Rust supplies the kernel colour and design services.
 
+After a successful parse, lend the three counted fields to
+`cl_styles_border_part`. Slot 0 selects width, 1 selects style and
+2 selects colour. The function validates every field and the final
+offset. Result 0 borrows a string from the reply using the byte
+offset and size in the low and high halves of the output word.
+Result 1 returns binary64 width bits in that word. CL_NONE refuses
+a malformed reply, invalid slot or missing output word.
+
 `cl_styles_bind_shorthand` publishes triples for normalization,
 component selection, typed compilation, validation, row publication
 and the implied font marker. A type-font request returns before any

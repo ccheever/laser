@@ -90,21 +90,7 @@ pub(crate) fn component(value: &Expr, name: &str, index: usize) -> Result<Expr, 
             8 => columns(text(), span)?[slot].clone(),
             9 => Expr::Str(text_box(name, text(), span)?[slot].clone(), span),
             10 => Expr::Str(decoration(text(), span)?, span),
-            11 => {
-                let part = border(name, text(), span)?[slot].clone();
-                let mut bits = [0];
-                let kind = if slot == 0 {
-                    crate::tags::record("component_width");
-                    cl_ffi::cl_styles_component_width(part.as_bytes(), &mut bits).unwrap()
-                } else {
-                    0
-                };
-                match kind {
-                    0 => Expr::Str(part, span),
-                    1 => Expr::Number(f64::from_bits(bits[0]), span),
-                    _ => panic!("invalid border component"),
-                }
-            }
+            11 => crate::lower_style_k::border_part(name, text(), span, step[2])?,
             14 => {
                 let Expr::Ternary(cond, ..) = expr else {
                     unreachable!()

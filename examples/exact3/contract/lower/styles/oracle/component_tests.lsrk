@@ -1,7 +1,13 @@
 fn cl_component_test_width(width, output: Slice[u8]) -> u32:
   facets no_gc, fuel
   var dst: FixedArray[u64,1]=fixed_new()
-  let action=cl_styles_component_width(part: width, edit dst: dst.as_mut_slice())
+  var fields: FixedArray[u8,512]=fixed_new()
+  var n=cl_atom_piece(text: width, n: 0, edit dst: fields.as_mut_slice())
+  n=cl_atom_piece(text: b"11-1", n:, edit dst: fields.as_mut_slice())
+  n=cl_atom_piece(text: b"11-2", n:, edit dst: fields.as_mut_slice())
+  if n==CL_NONE: return CL_NONE
+  let action=cl_styles_border_part(fields: fields.as_slice().take(n), slot: 0, edit word: dst.as_mut_slice())
+  if action==0 and dst[0]!=((as_u64(width.len)<<32)|4): return CL_NONE
   if action>1 or output.len==0 or action!=as_u32(output[0]): return CL_NONE
   if action==0: return 1
   if output.len<9 or output.read_u64_le(1)!=dst[0]: return CL_NONE
@@ -59,3 +65,26 @@ pub fn test_cl_styles_component_bounds() -> bool:
   if cl_styles_component(name: b"border", kinds: b"\x04\x00", values: values.as_slice(), index: 0, edit stack: stack.as_mut_slice(), edit plan: plan.as_mut_slice())!=CL_NONE: return false
   if cl_styles_component(name: b"border", kinds: b"\x00\x00", values: values.as_slice(), index: 0, edit stack: stack.as_mut_slice(), edit plan: plan.as_mut_slice())!=CL_NONE: return false
   return cl_styles_component(name: b"border", kinds: b"\x06\x01", values: values.as_slice(), index: 0, edit stack: stack.as_mut_slice(), edit plan: plan.as_mut_slice().take_mut(5))==CL_NONE
+
+pub fn test_cl_styles_border_part_bounds() -> bool:
+  facets no_gc, fuel
+  var word: FixedArray[u64,1]=fixed_new()
+  let row=b"\x03\x00\x00\x003pt\x01\x00\x00\x008\x01\x00\x00\x009!"
+  let fields=row.take(row.len-1)
+  word[0]=123
+  for i in 0..<fields.len:
+    if cl_styles_border_part(fields: fields.take(i), slot: 0, edit word: word.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_border_part(fields: row, slot: 0, edit word: word.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_border_part(fields:, slot: 3, edit word: word.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_border_part(fields:, slot: 2, edit word: word.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  let invalid=b"\x01\x00\x00\x003\x01\x00\x00\x008\x01\x00\x00\x00\xff"
+  if cl_styles_border_part(fields: invalid, slot: 0, edit word: word.as_mut_slice())!=CL_NONE: return false
+  if word[0]!=123: return false
+  if cl_styles_border_part(fields:, slot: 0, edit word: word.as_mut_slice())!=1: return false
+  if word[0]!=f64_to_bits(4.0): return false
+  if cl_styles_border_part(fields:, slot: 1, edit word: word.as_mut_slice())!=0 or word[0]!=0x10000000b: return false
+  if cl_styles_border_part(fields:, slot: 2, edit word: word.as_mut_slice())!=0 or word[0]!=0x100000010: return false
+  let empty=b"\x01\x00\x00\x003\x01\x00\x00\x008\x00\x00\x00\x00"
+  if cl_styles_border_part(fields: empty, slot: 2, edit word: word.as_mut_slice())!=0 or word[0]!=14: return false
+  let bad=b"\x01\x00\x00\x00x\x01\x00\x00\x008\x01\x00\x00\x009"
+  return cl_styles_border_part(fields: bad, slot: 0, edit word: word.as_mut_slice())==CL_NONE

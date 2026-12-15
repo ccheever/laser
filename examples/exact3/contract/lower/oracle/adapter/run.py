@@ -286,7 +286,8 @@ assert checks["atom_faces"] and {"atom_faces","atom_scoped","atom_publish"} <= s
 checks["states"]=suite("states","lower_adapter_states_probe",binary=binary)
 assert checks["states"] and {"state_route","state_base","state_part","state_press","state_choose","state_place","state_conditions","state_order","state_write","state_under","state_source","class_single"} <= set(checks["states"]["tag_traces"])
 checks["style_values"]=suite("style_values","lower_adapter_style_values_probe",binary=binary)
-assert checks["style_values"] and {"style_values","component","component_error","component_width","border","border_hint","sides_literal","sides"} <= set(checks["style_values"]["tag_traces"])
+assert checks["style_values"] and {"style_values","component","component_error","component_width","border","border_hint","border_part","sides_literal","sides"} <= set(checks["style_values"]["tag_traces"])
+assert "cl_styles_border_part" in checks["style_values"]["bindings_called"]
 checks["class"]=suite("class","lower_adapter_class_probe",binary=binary)
 assert checks["class"] and {"class_select","class_split","class_projection","four_sided","class_store","class_read","class_pairs","class_merge","class_cover"} <= set(checks["class"]["tag_traces"])
 checks["limits"]=suite("limits","lower_adapter_limits_probe",binary=binary)
