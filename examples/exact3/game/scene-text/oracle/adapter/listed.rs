@@ -15,7 +15,7 @@ impl Listed {
         let past = self.by_path.data.len().try_into().unwrap();
         let key = st_k::StKey { at, past, major: self.types.len() as u64, minor: 0 };
         let mut ends = vec![0; path.len()/2];
-        let count = st_k::st_register(&self.by_path.data, key, &mut self.seen,
+        let count = st_k::st_register(&self.by_path.data, &key, &mut self.seen,
             &mut ends, std::slice::from_mut(read)).unwrap();
         if count == -1 {
             self.by_path.data.truncate(at as usize);

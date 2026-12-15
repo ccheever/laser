@@ -443,9 +443,9 @@ fn listing(i: usize, prefix: &str) {
         expected.push(from as u32);
         from += next+2;
     }
-    let n = k::st_register(path.as_bytes(), key, &mut seen, &mut starts, &mut read).unwrap();
+    let n = k::st_register(path.as_bytes(), &key, &mut seen, &mut starts, &mut read).unwrap();
     assert_eq!(n, expected.len() as i64, "{path:?}");
     assert_eq!((&starts[..n as usize], read[0]), (expected.as_slice(), work), "{path:?}");
-    assert_eq!(k::st_register(path.as_bytes(), key, &mut seen, &mut starts, &mut read).unwrap(), -1, "{path:?}");
+    assert_eq!(k::st_register(path.as_bytes(), &key, &mut seen, &mut starts, &mut read).unwrap(), -1, "{path:?}");
     assert_eq!(read[0], work, "{path:?}");
 }
