@@ -8,3 +8,4 @@ exchange/proposals.lsrk	16	p==FORMA_SHORT	false	Each later request either skips 
 exchange/winners.lsrk	66	<	<=	Equal side ids already returned zero at the top of the comparison. The remaining ids are distinct.
 exchange/reads.lsrk	122	<	<=	At the end of a value the extra iteration gets zero from forma_lword and breaks before changing any state.
 exchange/reach.lsrk	103	tab[10]!=0	true	With the mode word zero, forma_xdef returns the design lookup immediately. These extra root lookups have no writes and the caller discards their ids.
+exchange/blocks.lsrk	124	i<stack[f+2]	false	If the child ends before its parent, i is a marked closing brace. The next iteration takes the closing-brace branch at line 102, advances i and sets start to it without any other write. At a shared end the original guard is false.

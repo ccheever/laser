@@ -107,3 +107,11 @@ ill-formed UTF-8 is outside these entry points. Escaped lone UTF-16
 surrogates are inputs to the JSON reader. Its two diagnostic modes
 differ by the public prefix. The fixed vectors also cover oversized
 strings and keys, including which error wins.
+
+The independent sample uses seed 1 and 40 changes in each of 24
+modules. The 960 rows in oracle/mutation-audit.tsv comprise 950
+detected changes and ten equivalents. Each equivalent has a source
+location and a reason in mutation-survivors.tsv. No timeout counts
+as a detection. Run `./exchange/check.sh audit recorded` to validate
+the source lines, counts and explanations. The three-arm gate seeds
+its own 136 changes separately and requires every one to be detected.
