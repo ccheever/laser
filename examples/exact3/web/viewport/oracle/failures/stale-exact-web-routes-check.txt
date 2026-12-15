@@ -1,0 +1,12 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling exact-static-web v0.1.0 ($CARGO_TARGET_DIR/viewport/linked/web)
+error[E0463]: can't find crate for `viewport_abi`
+ --> web/src/vp.rs:1:1
+  |
+1 | pub(crate) extern crate viewport_abi as k;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error

@@ -46,13 +46,15 @@ The Rust adapter owns the plan objects, Vec backing, field and comparison
 packing, the three sets of evaluator inputs and their derived values.
 It still walks bindings, calls the kernel style bridge and declaration
 printer, applies plan changes, and runs the specialization closure.
-Windows, sources, shape and binding inputs, the clock and gate expressions
-and the census come from Rust in the experiment. The supplied painted
+The windows K predicates
+decide membership and containment from Rust ancestry, pitch and prop inputs.
+The native adapter still uses Rust for sources, shape and binding inputs,
+the clock, gate expressions and the census. The supplied painted
 read set crosses as flags and constants. K chooses between the projected
 and whole-value paths. No K claim covers browser execution.
 
 Production viewport code has 1,341 lines excluding dependencies. Scaffolding
-has 555 lines of adapter Rust, 183 of other Rust, 799 of Python, JavaScript
+has 595 lines of adapter Rust, 183 of other Rust, 885 of Python, JavaScript
 and shell together, and 165 of K tests. These counts exclude generated
 files, evidence, vectors and the plan-analysis port's own adapter, which
 the build reads directly. None of the scaffolding counts as ported.
@@ -63,7 +65,9 @@ Source the lane environment. Elsewhere supply LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR, CARGO_TARGET_DIR, RUST_TREE, RUSTUP_TOOLCHAIN, K_PIN and
 EXACT3_PIN as in PORTING.md. Use the pinned Rust workspace and an offline
 Cargo registry. The check also uses Python 3, Node and kmutate. All build
-artifacts live under CARGO_TARGET_DIR/viewport.
+artifacts default to CARGO_TARGET_DIR/viewport. Set VP_STOCK_TARGET only
+to reuse a separate stock Cargo cache. Keep both caches under scratch and
+never alternate linked and stock builds in one target directory.
 
 * `./check.sh` builds, replays and records evidence.json. It returns
   nonzero when a suite fails. Open oracle/failures for the corresponding
@@ -74,7 +78,7 @@ artifacts live under CARGO_TARGET_DIR/viewport.
   22 writer operations in turn to check that the comparison catches it.
 * `./check.sh mutations` samples three changes per production file with
   seed 1879. Each trial builds the changed module for Wasm and compares
-  the complete byte corpus, field inputs and private owner tests.
+  the complete byte corpus, repeated inputs, field inputs and private tests.
 * `./check.sh harvest` replaces the corpus using the differential Rust
   build in scratch. Compare the resulting changes before committing.
 * `./check.sh bench` times optimized field lookup on identical inputs,
@@ -90,7 +94,11 @@ counterpart. A second build removes those reference branches. The original
 Rust test inputs and assertions stay unchanged. The generated stock
 publisher also supplies the explicit control for the ignored comparison.
 A separate example invokes support/repeated.rs directly to check its two
-published pages and five engine frames without a browser.
+published pages against stock and exercise the five engine frames without
+a browser. Its six writer calls are also captured in order and checked with
+laser test and Wasm. See oracle/repeated-check.json. Three calls also
+appear in the general selection. The engine supplies the expected frames.
+Browser consumption remains unverified.
 
 The 910 retained invocation records remove duplicates. For operations 5
 and 17 with a source of at least 1,024 characters, keep the shortest input

@@ -5,7 +5,9 @@ const {instance:{exports:k}}=await WebAssembly.instantiate(binary)
 const heap=Number(k.__heap_base.value)
 let calls=0
 // Reserve space below the allocator's next growth. Reacquire views after calls.
-const rows=["vectors","boundaries"].map(n=>readFileSync("oracle/"+n+".jsonl","utf8")).join("").trim().split("\n").map(JSON.parse)
+const inputs=process.argv[4]==="fixture"?["repeated"]:["vectors","boundaries"]
+if(process.argv[3] && process.argv[4]!=="fixture")inputs.push("repeated")
+const rows=inputs.map(n=>readFileSync("oracle/"+n+".jsonl","utf8")).join("").trim().split("\n").map(JSON.parse)
 const need=Math.max(...rows.map(r=>Buffer.byteLength(JSON.stringify(r))*4))+65536
 k.memory.grow(Math.ceil((need+heap)/65536))
 for(const [op,f,id,s,x,m,answer] of rows){

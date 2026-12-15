@@ -40,6 +40,8 @@ def install(work,root,capture):
     println!("cargo:rustc-link-search={}", env!("VP_DIR"));
     println!("cargo:rerun-if-changed={}/libviewport_abi.rlib", env!("VP_DIR"));''')
     write('build.rs',build)
+    # Rebuild the search path even if the staged script was already present.
+    (target/'build.rs').touch()
 
     def glue(name):
         data=read(name+'.rs')
@@ -59,7 +61,11 @@ def install(work,root,capture):
     let mut compute=emit(1,f,id,&value,"",&[])?;
     if scope.flat { compute=census.view_functions.compute(plan,scope,&compute).into(); }
     emit(2,f,id,&compute,&inputs,&[])'''+code[b:]
-    write('src/viewport_list.rs',code+'\n'+glue('list'))
+    windows=read('windows.rs')
+    if capture:
+        windows=windows.replace('// CHECK_REGION','assert_eq!(answer,crate::list_window::contains_region(plan,id));')
+        windows=windows.replace('// CHECK_CONTAINMENT','assert_eq!(answer,crate::list_window::containment(plan));')
+    write('src/viewport_list.rs',code+'\n'+glue('list')+windows)
     code=src('viewport_topology.rs')
     for name in ['paint_guard','viewport_comparison']:
         code=swapped(code,name,capture)
@@ -89,9 +95,9 @@ def install(work,root,capture):
 def link(work,capture):
     root=Path(os.environ['RUST_TREE'])
     abi=work/'viewport_api.rs'
-    abi.write_text('include!("viewport.rs");\npub mod eval {include!("eval.rs");}\npub mod analysis {include!("analysis.rs");}\n')
+    abi.write_text('include!("viewport.rs");\npub mod window {include!("window.rs");}\npub mod eval {include!("eval.rs");}\npub mod analysis {include!("analysis.rs");}\n')
     subprocess.run(['rustc' ,'--edition=2021','-O','--crate-type=rlib','--crate-name','viewport_abi',
-        '-L','native='+str(work),'-lstatic=viewport','-lstatic=analysis','-lstatic=eval',abi,'-o',work/'libviewport_abi.rlib'],check=True)
+        '-L','native='+str(work),'-lstatic=viewport','-lstatic=analysis','-lstatic=eval','-lstatic=window',abi,'-o',work/'libviewport_abi.rlib'],check=True)
     tree=install(work,root,capture)
     return tree
 

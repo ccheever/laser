@@ -8,6 +8,7 @@ def compare(work):
     if not tree.exists():
         shutil.copytree(os.environ['RUST_TREE'],tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     (tree/'target').mkdir(exist_ok=True)
+    (tree/'web/build.rs').touch()
     original=Path('oracle/failures/first-web.txt').read_text()
     targets=re.findall(r'(?m)^ +Running tests/(.*?).rs \(',original)
     cases=re.findall(r'(?m)^---- (.+?) stdout ----$',original)
@@ -23,6 +24,11 @@ def compare(work):
     return data
 
 if __name__=='__main__':
-    data=compare(Path(os.environ['TMPDIR']))
+    target=Path(os.environ.get('VP_STOCK_TARGET',Path(os.environ['TMPDIR'])/'stock'))
+    assert target.resolve()!=Path(os.environ['CARGO_TARGET_DIR']).resolve()
+    work=target/'viewport'
+    work.mkdir(parents=True,exist_ok=True)
+    os.environ['CARGO_TARGET_DIR']=str(target)
+    data=compare(work)
     Path('oracle/stock-failures.json').write_text(json.dumps(data,indent=2)+'\n')
     raise SystemExit(data['exit'] or int(not data['all_ran']))

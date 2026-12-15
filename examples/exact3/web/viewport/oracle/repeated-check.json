@@ -1,0 +1,62 @@
+{
+  "sha256": "dd35aae83d4df65af6498bdeb857f1b4f9003644273ecc50db2348c806b40694",
+  "trace": "94c1cf7ecdf4d2757a2591c37ca5884fce516c43caa18f35424ab65d1f1f20c3",
+  "ops": [
+    0,
+    19,
+    17,
+    3,
+    4,
+    5
+  ],
+  "command": "cargo run --locked --offline -p exact-static-web --example vp_repeated",
+  "comparison": {
+    "bytes": [
+      18481,
+      286
+    ],
+    "frames": [
+      {
+        "rows": "FirstSecond",
+        "selected": "",
+        "verdict": "Accepted"
+      },
+      {
+        "rows": "FirstSecond",
+        "selected": "a",
+        "verdict": "Accepted"
+      },
+      {
+        "rows": "SecondChanged",
+        "selected": "a",
+        "verdict": "Accepted"
+      },
+      {
+        "rows": "SecondChanged",
+        "selected": "b",
+        "verdict": "Accepted"
+      },
+      {
+        "rows": "",
+        "selected": "b",
+        "verdict": "Dropped"
+      }
+    ]
+  },
+  "replay": [
+    "$LASER test $TMPDIR/fixture.lsrk --pilot-fuel 200000000 --json",
+    "node oracle/wasm.mjs $TMPDIR/viewport.wasm 0 fixture"
+  ],
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "passed": 6,
+  "wasm": {
+    "calls": 6,
+    "names": 166,
+    "bytes": 271685,
+    "private": 0
+  }
+}

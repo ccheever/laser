@@ -51,10 +51,22 @@ def run_suite(tree,work,name,args,**overrides):
     return results
 
 def stock(work):
-    tree=work/'control'
+    # Separate Cargo fingerprints for the pinned and ABI-linked packages.
+    target=Path(os.environ['CARGO_TARGET_DIR'])
+    stock_target=Path(os.environ.get('VP_STOCK_TARGET',work/'stock'))
+    assert stock_target.resolve()!=target.resolve()
+    stock_target.mkdir(parents=True,exist_ok=True)
+    os.environ['CARGO_TARGET_DIR']=str(stock_target)
+    try:
+        return control(work,stock_target/'viewport'/'control')
+    finally:
+        os.environ['CARGO_TARGET_DIR']=str(target)
+
+def control(work,tree):
     if not tree.exists():
         shutil.copytree(os.environ['RUST_TREE'],tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     (tree/"target").mkdir(exist_ok=True)
+    (tree/'web/build.rs').touch()
     examples=tree/'web/examples'
     examples.mkdir(exist_ok=True)
     shutil.copy('oracle/control.rs',examples/'vp_control.rs')
@@ -107,7 +119,7 @@ if __name__=='__main__':
     work=Path(os.environ['CARGO_TARGET_DIR'])/'viewport'
     (work/'stock.json').write_text(json.dumps(stock(work),indent=2))
 
-def repeated(work):
+def repeated(work,trace=False):
     tree=work/'linked'
     examples=tree/'web/examples'
     examples.mkdir(exist_ok=True)
@@ -115,9 +127,13 @@ def repeated(work):
     calls=work/'repeated.calls'
     calls.write_text('')
     env=dict(os.environ,VP_DIR=str(work),VP_CALLS=str(calls),EXACT_VIEWPORT_CONTROL=str(work/'vp_control'))
+    if trace:
+        inputs=work/'repeated-inputs.jsonl'
+        inputs.write_text('')
+        env['VP_TRACE']=str(inputs)
     cmd=['cargo','run','--locked','--offline','-p','exact-static-web','--example','vp_repeated']
     proc=subprocess.run(cmd,cwd=tree,env=env,capture_output=True,text=True)
-    log=work/'repeated.log'
+    log=work/('repeated-inputs.log' if trace else 'repeated.log')
     log.write_text(proc.stderr+proc.stdout)
     result=dict(command=' '.join(cmd),exit=proc.returncode,observed=observed(calls))
     if proc.returncode:

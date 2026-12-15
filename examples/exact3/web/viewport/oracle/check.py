@@ -130,6 +130,13 @@ def main():
     from integration import stock,capture,integrated,ignored,repeated
     stage['stock']=stock(work)
     stage['capture']=capture(work)
+    from fixture import replay
+    fixture=repeated(work,trace=True)
+    if fixture.get('passed'):
+        stage['fixture']=replay(work)
+    else:
+        stage['fixture']=fixture
+        report['failures'].append('repeated capture')
     for key in ['routes','viewport']:
         if stage['stock'][key]['exit']: report['failures'].append('stock '+key)
     if stage['capture']['exit']: report['failures'].append('capture')

@@ -79,3 +79,111 @@ tests on Wasm rejected all 24 in the second pass. The sample is bounded.
 an explicit pending arena. Iterating all nodes on each arm is a performance
 risk. The current field benchmark gives no parity evidence for pointer
 lowering. Retain the indexed Rust plan. No new language form proposed.
+
+## Integration and ownership
+
+[observed] The second pass moved arm dependency ordering, platform counting,
+refresh matching and declaration isolation into plan.lsrk. The publisher
+lends one vector of dependency codes with child counts and pane flags.
+K returns the exact order and the navigation bit. For isolated reads, K
+writes the alternate sources while retaining all resource indices.
+The scratch adapter still clones the plan for that call. On pointer plans
+K inserts sorted sheet keys, selects keywords and eligible styles, checks
+the instruction stream, emits literal code and relocates arm indices.
+The adapter consumes visibility and bake decisions and patches the plan.
+Patch application, style conversion and the tables holding three sets of
+resources and derives still cost Rust allocations. They prevent a claim of
+complete ownership.
+
+[observed] The original integration used Rust plan analysis and core eval.
+The next build used unmodified K sources from the plan-analysis and
+core-eval ports, selected by the two order files in vendor. The builds
+share snapshot 006 and keep transitive base exports private. The linked
+analysis scan and the evaluator are independent native archives. Their
+checked ABI facades are called in scratch, with Rust supplying plan columns
+and scalar, record or string replies. The evaluator owns bytecode lowering,
+the stack, jumps and comparison semantics. The 17-word state here needs
+no handle alias tracking because the observable result is a scalar. The
+caller retries a pure expression with larger storage on a capacity signal.
+No external effects are admitted. This does not verify general evaluator
+or plan behavior in the viewport Wasm artifact. That artifact takes the
+already selected facts.
+
+[observed] Common byte operations in common.lsrk use a sticky i64 cursor,
+unsigned decimal printing, exact anchor search and a checked move of the
+suffix. The latter is sensitive to which hook fails first. A hook error
+inside a tail loan originally left its diagnostic after the edited source.
+Move it to byte zero on refusal. The independent Rust fragments now check
+four retirement inputs, including the case where a style marker belongs
+to a separate source. The style marker in retirement code must survive.
+
+[observed] The 1,029 retained vectors include 101 refusals. One additional
+test covers 166 field names and seven tests cover private state, malformed
+inputs and small loans. All 1,037 pass optimized, sanitizer and Pilot with
+the 200 million fuel allowance. The native and Wasm Lean counts are 697
+approved and 210 residual on each. Residual sites keep dynamic checks.
+The separate generator compares one million cases each for field names,
+region computation, flat or inline calls, field validation, pointer styles
+and DOM edits. It compares raw UTF-8 failures on the name boundary, and
+1,491,985 domain refusals across the writer inputs. This is a sample.
+Control characters, duplicate markers, empty names, maximum u32 IDs and
+large nested fragments are represented. Neither resource exhaustion at
+the full u32 limit nor arbitrary invalid plan graphs have been explored.
+
+[observed] After adding plan.lsrk and switching to wire opcodes, two of
+27 seeded faults survived. An empty keyword may have the same end as
+the previous keyword. Equality at that boundary is valid. Testing every
+opcode from 0 through 42 behind a known derive also exposes a changed
+predicate in the allowlist. The bypass test replaces the call with empty
+success independently on all 22 writer operations. Each mismatch is caught.
+The fault selections, including the initial eight survivors, are retained
+in oracle/attempts.json.
+
+[inferred] A typed writer with a cursor would shorten every emission path.
+The current labelled calls make loan direction visible. A reusable arena
+outside the branch loop avoids the moved-value diagnostic on continue.
+Neither observation needs a new language form for this port. A later
+profile should separate plan copies, repeated ABI transfers, sorted vector
+insertion and arm scans from the emitted byte cost. The field probe is
+the only paired timing here. Its Rust self-comparison median was -0.031 ns
+per name, with a 95% interval of -0.114 to 0.047 ns. The observed K gap
+is much larger. The allocation comparison covers borrowed lookup data
+only. No integrated memory or speed parity is established.
+
+## Window inputs and the publication owner
+
+[observed] The windows group landed during integration. The native build
+stages its two final predicates verbatim from selection.lsrk. Both checked
+sites were approved by Lean. The adapter packs node ancestry, enclosing
+arms, pitch admission and property presence. K decides whether a list
+belongs to an admitted window and whether any other site needs containment.
+The capture checks each result against the corresponding list_window call.
+The integrated path omits both references. This changes the implementation
+of an input shared by list adoption, retention and DOM editing.
+
+[observed] The publication path has more owners than this group can replace.
+The bindings, shapes and census slices do not yet cover the full child
+walk, branch inputs or interning tables. The expressions and styles slices
+need live scope and patch inputs. The timer group has a wall time writer,
+but this experiment still takes the resource owner's Rust clock fragments.
+The frozen plan lifetime and deltas in NOTES.md remain required. Rust
+packs the read queries, selects which analysis operation to call per field,
+and adapts painted reads. No claim of complete ownership follows from
+exact byte results.
+
+[observed] The control and bypass trees originally reused one target
+directory. After a stock build Cargo could no longer find viewport_abi.
+No tests ran in that failed build. A separate target for the linked tree
+restored the comparison. See the stale logs and isolated_target_recovery
+in oracle/attempts.json. The current harness uses separate targets by
+default. The first routes run also needed the target directory within
+the disposable workspace for a nested command.
+
+[observed] The captured viewport runs compared 12,964 writer invocations.
+The selected vectors were byte identical to the committed corpus with
+the window predicates linked. The repeated app added six ordered calls,
+of which three were absent from that selection. The control and experimental
+publishers wrote identical pages of 18,481 and 286 bytes. All six calls
+replayed on optimized native, sanitizer, Pilot and Wasm. The engine
+retained the selected row through a reorder and dropped the press from
+the retired revision. A browser has not consumed this trace here.

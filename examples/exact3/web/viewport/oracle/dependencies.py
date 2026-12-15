@@ -4,10 +4,17 @@ from pathlib import Path
 
 def build(work):
     report={}
-    for name,source in [('analysis','../../plan/analysis'),('eval','../../engine/core-eval')]:
+    for name,source in [('analysis','../../plan/analysis'),('eval','../../engine/core-eval'),('window','../windows')]:
         folder=Path('vendor')/name
         parts=[]
-        for f in (folder/'order').read_text().splitlines():
+        if name=='window':
+            # The two public predicates have no dependencies on the window writer.
+            selection=(Path(source)/'selection.lsrk').read_text()
+            parts.append(selection[selection.index('// Ancestry is nearest first.'):])
+            files=[]
+        else:
+            files=(folder/'order').read_text().splitlines()
+        for f in files:
             if f.startswith('vendor/base/'):
                 base=Path(f).relative_to('vendor/base')
                 path=Path(f) if Path(f).exists() else folder/f

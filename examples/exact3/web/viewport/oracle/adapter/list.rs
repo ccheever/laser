@@ -3,14 +3,14 @@ use crate::vp::{emit, flags, k};
 pub(crate) fn enabled(plan: &Plan) -> bool {
     let platforms = crate::resource::sources::platforms(plan);
     let rows: Vec<_> = plan.regions.iter().enumerate().map(|(i, r)| {
-        (r.kind == RegionKind::Each) as u8 | ((crate::list_window::contains_region(plan, i) as u8) << 1)
+        (r.kind == RegionKind::Each) as u8 | ((contained(plan, i) as u8) << 1)
     }).collect();
     k::web_viewport_enabled(platforms, &rows).unwrap()
 }
 
 pub(crate) fn retained(plan: &Plan, id: usize) -> bool {
     k::web_viewport_retained(crate::resource::sources::platforms(plan),
-        plan.regions[id].kind == RegionKind::Each, crate::list_window::contains_region(plan, id)).unwrap()
+        plan.regions[id].kind == RegionKind::Each, contained(plan, id)).unwrap()
 }
 
 pub(crate) fn adopt_rows(plan: &Plan, development: bool, startup: bool) -> &'static str {
@@ -24,7 +24,7 @@ pub(crate) fn adopt_rows(plan: &Plan, development: bool, startup: bool) -> &'sta
 
 pub(crate) fn dom(plan: &Plan, source: String, retire: &str) -> Checked<String> {
     let f = flags(&[plan.facts.development, plan.facts.flat_view.get(),
-        crate::list_window::containment(plan), enabled(plan)]);
+        containment(plan), enabled(plan)]);
     emit(3, f, 0, &source, retire, &[], || reference_dom(plan, source.clone(), retire))
 }
 

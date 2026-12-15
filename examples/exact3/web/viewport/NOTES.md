@@ -9,16 +9,23 @@ of the base 006 modules, and resolve web_escape_inline_script from sanitize.
 The analysis and evaluation orders in vendor are separate libraries for
 the Cargo experiment. Do not append them to the web module.
 
-Windows needs to supply one contains_region bit per original region
-and one containment bit for the plan. Use the former as bit 1 of each
+The adapter links web_window_contains with region policy 2 and
+web_window_summary from the windows group's selection.lsrk. Supply
+one contains_region bit per original region and one containment bit
+for the plan. Use the former as bit 1 of each
 byte passed to web_viewport_enabled, with bit 0 set for Each. Set bit
 2 of operation 3 for containment. List selection must precede this call.
 A windowed Each never enters the retained viewport journal.
+The Rust extractor walks nodes and enclosing arms nearest first. It
+supplies admitted pitch and Virtualized prop flags. Connect these to the
+same frozen plan used for window selection in the shared build.
 
 The integrated publisher still needs the bindings owner's ordered child
 codes and pane bit per arm, the shapes input renderer, census interning,
 expression and time code, and projection's style patch and declaration.
-The Rust bridge supplies these in the experiment. Keep it out of a K-only
+Several producers have
+K slices, including the timer group's wall_time.lsrk. The Rust bridge
+supplies the live inputs and applies returned deltas in the experiment. Keep it out of a K-only
 publication path until those owners can supply the same inputs. Preserve
 the order of the two region calls around census interning. Restore row
 declarations after a successful specialization only. Apply visibility
@@ -64,7 +71,7 @@ See oracle/adapter for the positional flags for wire and admission.
 Every reached differential writer compares bytes or a diagnostic before
 returning. All 194 copy publications and all 13 viewport cases run through
 the bypass when the explicit control test is included. The byte ceiling is
-still a failure. The repeated fixture is exercised independently of the
-browser runner. The missing browser package blocks the end-to-end comparison.
+still a failure. For the repeated fixture, compare both pages to the control
+and replay all six ordered writer calls separately on each test backend. The missing browser package blocks the end-to-end comparison.
 The retained byte corpus is a selection, and the mutation sample is bounded.
 Shipping Rust stays until the integrated tests and performance gate pass.

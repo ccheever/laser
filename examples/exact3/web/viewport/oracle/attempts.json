@@ -419,5 +419,85 @@
   ],
   "preflight": [
     "Command '['cargo', 'build', '--offline', '--locked', '-p', 'exact-static-web', '--example', 'vp_control', '--message-format=json']' died with <Signals.SIGINT: 2>."
-  ]
+  ],
+  "shared_target_link_failure": {
+    "capture": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "failed_tests": [],
+      "output": "oracle/failures/stale-build.txt",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test viewport --test viewport_copies -- viewport_",
+      "exit": 101,
+      "observed": {},
+      "identical": false
+    },
+    "exact-web-routes-check": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "failed_tests": [],
+      "output": "oracle/failures/stale-exact-web-routes-check.txt",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "exit": 101
+    },
+    "exact-static-web": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "failed_tests": [],
+      "output": "oracle/failures/stale-exact-static-web.txt",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
+      "exit": 101
+    },
+    "observed": {},
+    "control": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "failed_tests": [],
+      "output": "oracle/failures/stale-ignored.txt",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test viewport -- --ignored viewport_free_publication_matches_control_in_both_modes",
+      "exit": 101,
+      "observed": {}
+    },
+    "repeated": {
+      "command": "cargo run --locked --offline -p exact-static-web --example vp_repeated",
+      "exit": 101,
+      "observed": {},
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "failed_tests": [],
+      "output": "oracle/failures/stale-repeated.txt"
+    }
+  },
+  "isolated_target_recovery": {
+    "passed": 28,
+    "failed": 1,
+    "ignored": 1,
+    "failed_tests": [
+      "viewport_bytes_and_seeded_growth"
+    ],
+    "output": "oracle/failures/recovered.txt",
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test viewport --test viewport_copies -- viewport_",
+    "exit": 101,
+    "observed": {
+      "16": 1681,
+      "0": 11,
+      "19": 2088,
+      "18": 1044,
+      "17": 1063,
+      "3": 1063,
+      "4": 1054,
+      "5": 1113,
+      "14": 1074,
+      "13": 1035,
+      "15": 1636,
+      "21": 60,
+      "20": 42
+    },
+    "identical": true
+  },
+  "stock_replay": "oracle/stock-failures.json"
 }
