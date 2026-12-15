@@ -304,3 +304,22 @@ replacement, value updates, deletion, reuse, set duplicates and membership.
 Iteration compares a commutative checksum because these hashbrown tables
 do not promise a particular key order. The first two runs matched. This
 additional corpus has no coverage credit on its own.
+
+The K map uses the shared base table for the first handle with a given
+hash. Another K-owned loan stores the live count, free chain, hash and
+links between unequal keys with the same hash. A lookup returns one key
+comparison at a time. An absent insertion can request a larger loan.
+Rebuilding indexes only the heads, so it leaves payload identity and
+collision order intact. Removal links the neighbors and returns the
+handle to the free chain. Enumeration skips removed slots.
+
+The map adapter lends generic Hash and Eq and stores pairs by K token.
+It uses the K DefaultHasher for unspecialized maps. Explicit build hashers
+remain those of their owners. Iteration follows token order, which can
+differ from hashbrown bucket order. Default hash state differs from
+hashbrown. The supported surface is the crate's operations, not the
+entire external package. The first isolated run passed 68 Pilot batches,
+both direct ABI replays, the Rust map generator through the adapter,
+nine answer mutations, five private mutations and all 48 original crate
+module tests. Keep lib.rs credit with the existing hasher until the next
+full gate covers these operations.
