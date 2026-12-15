@@ -257,3 +257,12 @@ the large content fixture. Initially rustc emitted E0433 for
 exact_game_store::PagedFault at paged.rs:289 in the copied test.
 The seed now links the matching store library too. No replay or
 coverage claim follows from this recording.
+
+[observed] All 194 hash actions matched in three tests under optimized
+native, ASan/UBSan and Pilot. Wasm matched the full stream and approved
+28/28 sites for the decision driver. All 16 edits failed tests. The
+trace supplies the typed callback's hash or encoded digest on a miss.
+K must choose the correct source, distinguish the two kinds of hits,
+and decide whether to publish and how many bytes to charge. The
+Counter replay independently compares the byte hash itself. The full
+adapter forwards actual encoded bytes to the K digest.

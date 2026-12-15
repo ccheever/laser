@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 3,037 lines of oracle code include the Rust observers, K replay driver,
+Its 3,303 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. No Rust
@@ -187,3 +187,18 @@ work counter when K requests a clear, and renders names for the keys
 K reports. The proof still creates and steps three Sim histories in
 Rust. K compares their hashes and selects all used keys in slot order.
 The standalone Delivery check links its own base without these calls.
+
+## Resource digests
+
+The [hash plan](hash_plan.lsrk) selects the operation for each registered
+resource. Pass whether the slot is sealed content, whether its debug
+rehash fault is active, whether this is a cached hash, whether the cell
+has a memo, whether a paged callback exists, and the memo word. Zero
+refuses a missing seal. Actions 1 and 2 return a digest without a borrow.
+Action 3 requests the typed page hash. If the page value is absent,
+ask again with paged false. Action 4 requests the canonical encoded
+value including its presence byte. Hash that slice with gc_resource_digest.
+Only that action supplies a byte count to gc_resource_hash_finish.
+Honor the returned validity, byte charge and publication bit. Rust
+supplies the registered serializer or paged callback and the storage
+for the memo, and posts charges to the original work counters.

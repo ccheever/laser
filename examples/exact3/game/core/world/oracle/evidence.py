@@ -36,6 +36,15 @@ assert callback_tests and callback_tests[1] == callback_tests[2] == '2'
 callback_edits = [line.split()[1] for line in Path('callbacks/mutations.log').read_text().splitlines()
                   if line.startswith('rejected ')]
 assert len(set(callback_edits)) == len(callback_edits) == 17
+hash_actions = json.loads(Path('hash-counts.json').read_text())
+assert hash_actions == {'1': 4, '2': 92, '3': 19, '4': 79}
+assert Path('hash.log').read_text().count('2 passed; 0 failed') == 2
+assert '1 passed; 0 failed' in Path('hash-seed.log').read_text()
+assert 'Wasm matched hash.bin' in Path('wasm.log').read_text()
+assert '3/3 passed' in Path('hash-tests.log').read_text()
+hash_edits = [line.split()[1] for line in Path('hash-mutants.log').read_text().splitlines()
+              if line.startswith('rejected ')]
+assert len(set(hash_edits)) == len(hash_edits) == 16
 guard_events = len(Path('guards/holds.txt').read_text().splitlines())
 assert guard_events == 373 and '8 passed; 0 failed' in Path('guards/rust.log').read_text()
 assert 'Wasm matched the guard trace' in Path('guards/wasm.log').read_text()
@@ -101,6 +110,7 @@ assert len(set(lend_mutations)) == len(lend_mutations) >= 12
 mutations += [f'lending_{name}' for name in lend_mutations]
 mutations += [f'resource_{name}' for name in res_mutations]
 mutations += [f'callback_{name}' for name in callback_edits]
+mutations += [f'hash_{name}' for name in hash_edits]
 mutations += [f'guard_{name}' for name in guard_edits]
 mutations += [f'cow_{name}' for name in cow_edits]
 mutations += [f'order_{name}' for name in order_edits]
@@ -115,10 +125,10 @@ evidence = {
              'machine': platform.machine(), 'rust': Path('rust-version').read_text().strip()},
     'library_sha256': digest('joined.lsrk'),
     'rungs': {
-        '3': {'files': ['game/core/src/scratch.rs', 'game/core/tests/scratch.rs',
+        '3': {'files': ['game/core/src/resources.rs', 'game/core/src/scratch.rs', 'game/core/tests/scratch.rs',
                         'game/core/tests/scratch_boundaries.rs'],
-              'scope': 'metadata sizing, epochs, ticket admission and release, clear policy, proof comparison and key order',
-              'host': 'typed payloads, opaque type tokens, callback code, counter sink, unwinding and three history drivers',
+              'scope': 'resource hash source, cache decisions, digest and byte charges, scratch metadata sizing, epochs, ticket admission and release, clear policy, proof comparison and key order',
+              'host': 'paged hash callbacks, encoding, cache cells, typed payloads, opaque type tokens, callback code, counter sink, unwinding and three history drivers',
               'commands': ['bash ../oracle/adapter/test.sh $out',
                            'cargo test --offline --locked -p exact-game-core',
                            'cargo test --offline --locked -p exact-game-drift'],
@@ -132,6 +142,7 @@ evidence = {
               'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
               'callback_events': callback_events, 'callback_sha256': digest('callbacks.bin'),
               'callback_rust': {'passed': 9, 'ignored': 1},
+              'hash_actions': hash_actions, 'hash_vectors_sha256': digest('hash.bin'),
               'guard_events': guard_events, 'guard_sha256': digest('guards/guards.bin'),
               'copy': cow, 'copy_sha256': digest('cow/cow.bin'),
               'order': order, 'order_vectors_sha256': digest('order/trace.bin'),
@@ -142,11 +153,11 @@ evidence = {
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': order['ticks'] + callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
               'arms': ['native-O3', 'ASan/UBSan with forced checks', 'Pilot', 'wasm32'],
-              'native_tests': int(order_tests[1]) + int(callback_tests[1]) + int(guard_tests[1]) + int(cow_tests[1]) + int(tests[1]) + int(res_tests[1]) + int(lend_tests[1]) + int(dense_tests[1]), 'mutations_rejected': len(mutations),
+              'native_tests': 3 + int(order_tests[1]) + int(callback_tests[1]) + int(guard_tests[1]) + int(cow_tests[1]) + int(tests[1]) + int(res_tests[1]) + int(lend_tests[1]) + int(dense_tests[1]), 'mutations_rejected': len(mutations),
               'mutations_survived': 0, 'rejected': mutations,
               'commands': ['bash oracle/record.sh $out', 'bash oracle/dense/check.sh $out',
                            'bash oracle/callbacks/record.sh $out', 'python3 oracle/callbacks/vectors.py',
@@ -154,7 +165,9 @@ evidence = {
                            'laser build callbacks.lsrk --lean --release --target=wasm32 -o callbacks.wasm',
                            'python3 oracle/mutate.py callbacks', 'bash oracle/guards/check.sh $out', 'laser test guard-tests.lsrk --target=native64',
                            'node oracle/guards/wasm.mjs', 'python3 oracle/guards/mutate.py',
-                           'bash oracle/order/check.sh $out', 'laser test tests.lsrk --target=native64 (order)',
+                           'bash oracle/hash/check.sh $out', 'laser test hash_test.lsrk --target=native64',
+                           'laser build hash_driver.lsrk --lean --release --target=wasm32 -o hash.wasm',
+                           'python3 oracle/hash/mutate.py', 'bash oracle/order/check.sh $out', 'laser test tests.lsrk --target=native64 (order)',
                            'node oracle/order/wasm.mjs', 'python3 oracle/order/mutate.py',
                            'bash oracle/cow/check.sh $out', 'laser test tests.lsrk --target=native64 (cow)',
                            './native', 'node oracle/cow/wasm.mjs', 'python3 oracle/cow/mutate.py',

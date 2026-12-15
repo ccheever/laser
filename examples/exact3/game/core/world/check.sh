@@ -39,6 +39,7 @@ cmp boundary.txt "$here/oracle/resources/boundary.txt"
 python3 "$here/oracle/resources/assemble.py"
 bash "$here/oracle/scratch/record.sh" "$out"
 python3 "$here/oracle/scratch/vectors.py"
+bash "$here/oracle/hash/check.sh" "$out"
 python3 "$here/oracle/assemble.py"
 "$LASER" test tests.lsrk --target=native64 | tee tests.log
 "$LASER" test res_tests.lsrk --target=native64 | tee res-tests.log

@@ -50,15 +50,14 @@ if joined:
         end = s.index('\n    }', pos)
         s = s[:pos] + '\n        ' + body + s[end:]
     p.write_text(s)
-    # The schema still selects sealed and paged entries. Ordinary encoded
-    # resources use K for the complete length-prefixed SipHash.
+    # K chooses the digest source and publication. Rust retains the
+    # opaque paged callback, canonical serializer and cell backing.
     p = src / 'resources.rs'
     s = p.read_text()
-    old = 'let mut hash = Hasher::new();\n        hash.bytes(scratch.as_bytes());'
-    assert s.count(old) == 1 and s.count('hash.finish()') == 2
-    s = s.replace(old, 'let digest = crate::gc::gc_resource_digest(scratch.as_bytes()).unwrap();')
-    s = s.replace('hash.finish()', 'digest').replace('use crate::data::{Hasher, Writer};', 'use crate::data::Writer;')
-    p.write_text(s)
+    start = s.index('        if content && !rehash {')
+    end = s.index('\n    }', start)
+    s = s[:start] + (here / 'hash.rs').read_text().rstrip() + s[end:]
+    p.write_text(s.replace('use crate::data::{Hasher, Writer};', 'use crate::data::Writer;'))
     # Preserve the trait, histories, diagnostic formatting and panic text.
     # K decides admission, epochs, cleanup, comparison and diagnostic keys.
     p = src / 'scratch.rs'

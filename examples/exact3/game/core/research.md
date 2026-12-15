@@ -377,3 +377,11 @@ and the signed boundary round trip on 378c10b8. This isolates the
 failure to library selection. The first failed run skipped the
 following store and adapter steps in Pages. A complete combined
 rerun is still needed.
+
+[observed] The two-call plan for Resources::hash leaves typed data in
+the application. K can reuse a sealed or cached digest without borrowing
+that data. An absent paged value returns to the planner without the
+page callback. The actual byte path calls the existing K digest. The
+new recorder covers 194 actions, including the rehash fault at both
+content sizes, and 16 rejected mutations. See [World](world/NOTES.md)
+for the distinction between supplied callback results and byte hashing.
