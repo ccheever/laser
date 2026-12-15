@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/store/src/indexed.rs,382,src,partial,2,types.lsrk index/indexed.lsrk,K selects free or appended slots and checks addition. Rust owns typed storage and comparison.
-game/store/src/indexed/bands.rs,132,src,partial,2,types.lsrk index/bands.lsrk,K commits checked band lengths. Rust moves typed values.
+game/store/src/indexed.rs,382,src,partial,3,types.lsrk index/indexed.lsrk,K selects free or appended slots and checks addition. Rust owns typed storage and comparison.
+game/store/src/indexed/bands.rs,132,src,partial,3,types.lsrk index/bands.lsrk,K commits checked band lengths. Rust moves typed values.
 game/store/src/indexed/bands_test.rs,159,test,untouched,0,,"index group. Incomplete input replay for typed map storage, comparison, clone and rollback. See BLOCKERS.md."
-game/store/src/prepared.rs,422,src,partial,2,types.lsrk index/prepared.lsrk,"K updates the edit epoch, rebuild debt, peak and dense thresholds. Rust owns comparison, callbacks and values."
+game/store/src/prepared.rs,422,src,partial,3,types.lsrk index/prepared.lsrk,"K updates the edit epoch, rebuild debt, peak and dense thresholds. Rust owns comparison, callbacks and values."
 game/store/src/prepared_arrival_tests.rs,209,test,untouched,0,,"index group. Incomplete input replay for typed map storage, comparison, clone and rollback. See BLOCKERS.md."
-game/store/src/sparse.rs,117,src,partial,2,types.lsrk index/sparse.lsrk,K splits the key and checks live counts. Rust owns typed leaves and references.
-game/store/src/staging.rs,170,src,partial,2,types.lsrk index/staging.lsrk,K selects contraction and compaction thresholds. Rust moves typed entries.
+game/store/src/sparse.rs,117,src,partial,3,types.lsrk index/sparse.lsrk,K splits the key and checks live counts. Rust owns typed leaves and references.
+game/store/src/staging.rs,170,src,partial,3,types.lsrk index/staging.lsrk,K selects contraction and compaction thresholds. Rust moves typed entries.

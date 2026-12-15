@@ -6,32 +6,31 @@ This is a **partial port** on `lane/game-store-lead`. The full crate has no rung
 
 | Highest rung | Files | Physical Rust lines in those files |
 |---|---:|---:|
-| 3 | 19 | 6,709 |
-| 2 | 0 | 0 |
+| 0 | 37 | 10,653 |
 | 1 | 0 | 0 |
-| 0 | 42 | 11,876 |
+| 2 | 0 | 0 |
+| 3 | 24 | 7,932 |
 | 4 | 0 | 0 |
 | Total | 61 | 18,585 |
 
-One complete source file (present_work.rs), 17 partial sources and one replayed Rust test file (tests/hash.rs) reached rung 3 for the behavior in coverage.csv. The totals count input files and their full lengths. Only the named operations of a partial row run in K. Twelve source files, 28 test files and two examples remain untouched. The ledger excludes harnesses, adapter, vendor and generated bindings.
-
-K owns reduction choices, entity bytes, work transitions, statistics, page reference and reclamation state, hold reservations and rollback, allocator decisions, mark probes, query masks and runs, fallback refusal text and receipt construction, canonical row hashes and paged path and span decisions. Native group implementations join against one type file. Four generated native owner bindings hold the slab, table directory, hold stacks and work state, including the diagnostic queue. Rust still owns the physical typed rows and many of the algorithms around them.
+The ledgers report 1 complete source, 22 partial sources, 1 replayed test file and 37 untouched files. Each file contributes its full input length. A partial claim covers only the operations named in the group ledger. All groups share one integrated build. No partial operation implies that its entire Rust file has been replaced.
 
 ## Current integrated checkpoint
 
-At the tenth sync on Dec 15 at 04:00 Pacific, the shared branch held GROUPS.tsv unchanged. No store group branch, check, ledger or request was visible. The second clean build, with game/data a04b82624 and base snapshot 005, finished at 04:14 Pacific. The clean run used Laser 2f0700f0 and rustc 1.100.1. Both packages passed release compilation. The unmodified store suite passed 370 tests with 5 ignored. Dependent core passed 887 with 19 ignored. No Rust test failed.
+Checks on compiler `2f0700f0` produced group evidence for base, index. The group check scripts consume the same fresh results after the full Rust and K runs. No Rust test is counted as replayed just because the adapter reached one K call.
 
 | Check | Result |
 |---|---|
-| Portable replay | 5,145 vectors, 33 entries and 33 isolated positive controls |
-| K replay on optimized native, sanitizers and Pilot | 62 main and 36 bounded entries |
+| Portable replay | 5,376 vectors, 38 entries and 38 isolated positive controls |
+| K replay on optimized native, sanitizers and Pilot | 67 main and 36 bounded entries |
 | Native owner sessions | Slab, directory, holds and work passed |
-| Wasm in Node | 69 exports plus 16 shared record round trips |
+| Wasm in Node | 74 exports plus 16 shared record round trips |
 | Dynamic Wasm | All four builds failed with `unknown type name 'LaserArena'` |
-| Generated comparisons | 6,000,000 inputs matched, including 305,484 accepted and 694,516 rejected diagnostic keys |
-| Deliberate faults | 191 targeted K mutations and 95 individual binding bypasses detected |
+| Generated comparisons | 6,000,000 inputs including refusals |
+| Deliberate faults | 210 targeted K mutations and 103 individual binding bypasses detected |
+| Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
-The combined library built 437 declarations and imported 11 referenced public records. Lean approved 455 of 622 sites in the combined library and 395 of 529 per portable target. The separate native owners approved 24 of 32 in the slab, 15 of 18 in the directory, 27 of 37 in holds and 52 of 70 in work. These suites overlap. Residual checks stay active.
+The combined library built 445 declarations with 11 imports. Lean approved 480 of 656 sites in the combined library, 420 of 563 on portable native and 420 of 563 on portable Wasm. Unproved sites retain runtime checks.
 
 The [latest rounded-key sample](bench.json) showed a median paired K change of -20.19% and a repeat Rust change of +0.06%. Peak RSS was 2,015,232 bytes for Rust and 2,015,232 for K. The [initial sample](bench-initial.json) gave +20.47%. The direction varies on the shared host. These samples cover one scalar boundary only.
 
