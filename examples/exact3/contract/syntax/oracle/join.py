@@ -65,6 +65,9 @@ for row in groups:
             continue
         for item in claim["k_paths"].split():
             path = src/item
+            # This bridge consumes both tree and cursor and is linked last.
+            if path==src/"cursor/assembly.lsrk":
+                continue
             if path.parent!=group or path.suffix!=".lsrk" or path.stem in ("test","tests"):
                 continue
             if path not in paths:
