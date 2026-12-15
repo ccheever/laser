@@ -217,3 +217,15 @@ Current URL timing on Rust 1.100.1 ranged from 17.82 to 28.46 ms for K,
 9.67 to 20.43 ms for Rust and 9.66 to 20.28 ms for the control. Process
 peaks were 2508 KiB and 2528 KiB respectively. The earlier figures above
 precede the toolchain change. Raw files hold the latest run.
+
+## Capability extraction
+
+The projection for EnvelopeManifest carries node wire ids, theme strings,
+type rows, component names and raw fields, and action names and parameters.
+K owns case folding via a table of 38 lowercase node names, stable sorted
+insertion, set membership, prefix stripping, nested type rendering, schema
+hashes and output layout. The local names stand in for kernel/schema's
+SC_ROM, which is absent from the vendored build sources. No Rust tree is
+read to construct this table at build time. Six full generated SDK and
+digest comparisons passed on the three arms. The replay initially failed
+with LSR0010 over sizes>>32==0. Parenthesizing the shift fixed it.

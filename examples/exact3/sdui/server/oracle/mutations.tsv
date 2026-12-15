@@ -100,3 +100,9 @@ demo_screen	b"Hide Unknown Component"	b"Show Unknown Component"	showcase_1
 demo_screen	if next==0: next=1	if next==0: next=2	showcase_1
 demo_screen	if full: next=1	if full: next=2	showcase_2
 demo_screen	if not full or revision!=1	if full or revision!=1	showcase_3
+capabilities	index: key,edit pool:	index: 0,edit pool:	caps_0
+capabilities	n+=stride	n+=1	caps_0
+capabilities	t: b"COMP:"	t: b"CAMP:"	caps_0
+capabilities	skip=sw_len(key)+2	skip=sw_len(key)+1	caps_0
+capabilities	58+(i%2)	58+(i%1)	caps_0
+capabilities	if order>0: break	if order<0: break	caps_0

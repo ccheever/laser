@@ -1,0 +1,147 @@
+// Wire-order spellings until the schema port distributes SC_ROM.
+const SS_PRIMS: Slice[u8]=b"view|text|image|scrollview|list|textinput|pressable|svg|control|nativeview|canvas|webview|video|head|svggroup|svgpath|svgpolyline|svgpolygon|svgcircle|svgline|svgrect|svgellipse|svgviewport|svgdefs|svglineargradient|svgradialgradient|svgstop|svguse|svgsymbol|svgclippath|svgtext|svgtspan|svgmarker|svgmask|svgpattern|svgforeignobject|svgfilter|svgfe|"
+
+fn ss_kind_word(list: Slice[u8],index: u64,edit pool: Slice[u8],edit c: SwIO) -> u64:
+	var start: u32=0
+	var n: u64=0
+	for i in 0..<list.len:
+		if list[i]!=124: continue
+		if n==index:
+			let at=c.p
+			let _=sw_text(edit b: pool,edit c:,t: list.tail(start).take(i-start))
+			return sw_span(p: at,n: c.p-at)
+		start=i+1
+		n+=1
+	return 0
+
+fn ss_type_name(s: Slice[u8],p: Slice[u64],ty: u64,edit pool: Slice[u8],edit c: SwIO) -> u64:
+	facets no_gc, fuel
+	let start=c.p
+	let rows=(p[3]-p[2])/3
+	var next=ty
+	var depth: u32=0
+	while next<rows and as_u64(depth)<rows:
+		let a=as_u32(p[2]+3*next)
+		let k=p[a]
+		if k>6: return SS_NONE
+		if k==6 and sw_len(p[a+2])!=0:
+			let _=sw_copy(edit b: pool,edit c:,src: s,s: p[a+2])
+		else:
+			let _=ss_kind_word(list: b"number|bool|string|unit|option|list|record|",index: k,edit pool:,edit c:)
+		if (k!=4 and k!=5) or p[a+1]==SS_NONE:
+			for i in 0..<depth:
+				let _=sw_byte(edit b: pool,edit c:,v: 62)
+			return sw_span(p: start,n: c.p-start)
+		let _=sw_byte(edit b: pool,edit c:,v: 60)
+		next=p[a+1]
+		depth+=1
+	return SS_NONE
+
+// Insert the row at its sorted position. The first word is the key.
+// Duplicate components stay stable. The last nonempty action signature wins.
+fn ss_order_key(pool: Slice[u8],edit m: Slice[u64],start,end,stride: u32,key: u64) -> u32:
+	facets no_gc, fuel
+	var j=start
+	while j<end:
+		let old=m[j]
+		let order=base_compare(a: pool.tail(as_u32(old)).take(sw_len(old)),b: pool.tail(as_u32(key)).take(sw_len(key)))
+		if order==0 and stride!=5: return j
+		if order>0: break
+		j+=stride
+	var stop=end
+	while stop>j:
+		stop-=1
+		m[stop+stride]=m[stop]
+	m[j]=key
+	return j|0x80000000
+
+fn ss_schema_hash(pool: Slice[u8],name: u64,list: Slice[u64],edit buf: Slice[u8]) -> u64:
+	var c=sw_io()
+	let _=sw_text(edit b: buf,edit c:,t: b"COMP:")
+	let _=sw_copy(edit b: buf,edit c:,src: pool,s: name)
+	let _=sw_byte(edit b: buf,edit c:,v: 0)
+	for i in 0..<list.len:
+		let _=sw_copy(edit b: buf,edit c:,src: pool,s: list[i])
+		let _=sw_byte(edit b: buf,edit c:,v: 58+(i%2))
+	if c.err!=0: return 0
+	return sw_skeleton_id(buf.take(c.p))
+
+// Header gives the five section starts. Nodes, theme, type triples,
+// component signatures and action signatures follow in Plan order.
+@export_abi
+pub fn ss_envelope_manifest_from_plan(s: Slice[u8],p: Slice[u64],edit pool: Slice[u8],edit m: Slice[u64],edit buf: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if p.len<5 or p[0]!=5 or p.len>0x10000000: return 1
+	for i in 0..<4:
+		if p[i]>p[i+1] or p[i+1]>as_u64(p.len): return 1
+	if (p[3]-p[2])%3!=0: return 1
+	if m.len<7+p.len*4: return 8
+	var c=sw_io()
+	let _=sw_text(edit b: pool,edit c:,t: s)
+	if c.err!=0: return 8
+	var n: u32=7
+	m[0]=7
+	for j in 0..<2:
+		let end=as_u32(p[j+1])
+		for i in as_u32(p[j])..<end:
+			var key=p[i]
+			if j==0:
+				key=ss_kind_word(list: SS_PRIMS,index: key,edit pool:,edit c:)
+				if c.err!=0: return 8
+			else if not sw_utf8(b: s,s: key): return 1
+			if sw_len(key)==0: continue
+			if ss_order_key(pool:,edit m:,start: as_u32(m[j]),end: n,stride: 1,key:)>=0x80000000: n+=1
+		m[j+1]=as_u64(n)
+	let types_end=as_u32(p[3])
+	for i in as_u32(p[2])..<types_end:
+		if (i-as_u32(p[2]))%3==2 and not sw_utf8(b: s,s: p[i]): return 1
+	var pos=p.len*3+7
+	for j in 2..<5:
+		var i=as_u32(p[4])
+		var end=p.len
+		if j==2:
+			i=as_u32(p[3])
+			end=as_u32(p[4])
+		while i<end:
+			if end-i<2 or p[i+1]>as_u64((end-i-2)/2): return 1
+			let key=p[i]
+			if not sw_utf8(b: s,s: key): return 1
+			let count=as_u32(p[i+1])
+			i+=2
+			if j!=2 and (sw_len(key)==0 or (j==4 and count==0)):
+				i+=count*2
+				continue
+			if j==3:
+				if ss_order_key(pool:,edit m:,start: as_u32(m[j]),end: n,stride: 1,key:)>=0x80000000: n+=1
+				i+=count*2
+				continue
+			let fields=pos
+			for k in 0..<count:
+				var field=p[i]
+				if not sw_utf8(b: s,s: field): return 1
+				let skip=sw_len(key)+2
+				if j==2 and sw_len(field)>=skip and sw_eq(b: s,p: as_u32(field),text: s.tail(as_u32(key)).take(sw_len(key))) and sw_eq(b: s,p: as_u32(field)+skip-2,text: b"::"):
+					field=sw_span(p: as_u32(field)+skip,n: sw_len(field)-skip)
+				let ty=ss_type_name(s:,p:,ty: p[i+1],edit pool:,edit c:)
+				if c.err!=0: return 8
+				if ty==SS_NONE: return 1
+				m[pos]=field
+				m[pos+1]=ty
+				pos+=2
+				i+=2
+			var stride: u32=3
+			if j==2: stride=5
+			let r=ss_order_key(pool:,edit m:,start: as_u32(m[j]),end: n,stride:,key:)
+			if r>=0x80000000: n+=stride
+			var at=r&0x7fffffff
+			if j==2:
+				let hash=ss_schema_hash(pool:,name: key,list: m.tail(fields).take(count*2),edit buf:)
+				if hash==0: return 8
+				m[at+1]=hash
+				m[at+4]=0
+				at+=1
+			m[at+1]=as_u64(fields)
+			m[at+2]=as_u64(count)
+		m[j+1]=as_u64(n)
+	m[6]=as_u64(n)
+	return (as_u64(pos)<<32)|as_u64(c.p)

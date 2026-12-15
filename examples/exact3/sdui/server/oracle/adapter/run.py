@@ -50,7 +50,7 @@ raw=ref("contract_screen")
 raw=ref("demo")
 (src/"demo.rs").write_text(raw[:raw.index("/// Capability manifest")]+(base/"demo_screen.rs").read_text()+(base/"demo.rs").read_text()+raw[raw.index("/// Encode a Sandboxed"):raw.index("/// Self-contained interactive")])
 sdk=(src/"sdk.rs").read_text()
-sdk=sdk[:sdk.index("    /// Deterministic 64-bit capability")]+ "}\n" + sdk[sdk.index("fn plan_type_name"):sdk.index("fn is_ts_ident")]+sdk[sdk.index("pub fn validate_first_party_url"):]
+sdk=sdk[:sdk.index("impl EnvelopeManifest")]+(base/"caps.rs").read_text()+(base/"from_plan.rs").read_text()+sdk[sdk.index("pub fn validate_first_party_url"):]
 sdk+=(base/"pack.rs").read_text()+(base/"manifest.rs").read_text()
 for name in ("init","slot_delta"):
     a=sdk.index("    pub fn try_encode_"+name)

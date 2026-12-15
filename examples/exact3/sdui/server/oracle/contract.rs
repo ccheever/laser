@@ -1,3 +1,4 @@
+include!("adapter/caps.rs");
 include!("adapter/plan.rs");
 fn plans() {
     let cases = include!(env!("CONTRACT_CASES"));
@@ -9,6 +10,18 @@ fn plans() {
         let (s, p) = pack_plan(&plan);
         let input: Vec<_> = p.into_iter().flat_map(u64::to_le_bytes).collect();
         let digest = EnvelopeManifest::from_plan(&plan).envelope_digest();
+        let (cs, cp) = pack_capabilities(&plan);
+        let cap_input: Vec<_> = cp.into_iter().flat_map(u64::to_le_bytes).collect();
+        test(
+            "caps",
+            i,
+            format!(
+                "ss_check_caps(s: {},input: {},hash: {digest},ts: {})",
+                bytes(&cs),
+                bytes(&cap_input),
+                lit(&EnvelopeManifest::from_plan(&plan).generate_typescript_sdk())
+            ),
+        );
         let (status, wire) = match exact_sdui_server::compile_plan_to_screen(
             &plan,
             "live-dashboard",

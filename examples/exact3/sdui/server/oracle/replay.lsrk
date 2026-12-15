@@ -302,3 +302,18 @@ fn ss_check_showcase(section: Slice[u8],hash: u64,rev,clicks: u32,unknown,matche
 	if as_u32(h)!=0 or as_u32(d)!=0: return false
 	let n=ss_demo_stream(section:,revision: rev,clicks:,id:,client_id: id,seq:,present: matched,summary: 3,note: 5,init: init.as_slice().take(as_u32(h>>32)),skeleton:,done: done.as_slice(),edit dst: dst.as_mut_slice())
 	return n==(as_u64(stream.len)<<32) and sw_eq(b: dst.as_slice(),p: 0,text: stream)
+
+fn ss_check_caps(s,input: Slice[u8],hash: u64,ts: Slice[u8]) -> bool:
+	var p: FixedArray[u64,4096]=fixed_new()
+	var pool: FixedArray[u8,16384]=fixed_new()
+	var buf: FixedArray[u8,16384]=fixed_new()
+	var used: FixedArray[u64,256]=fixed_new()
+	var m: FixedArray[u64,16391]=fixed_new()
+	var c=sw_io()
+	let n=input.len/8
+	for i in 0..<n:
+		p[i]=sw_read(b: input,edit c:,n: 8)
+	let sizes=ss_envelope_manifest_from_plan(s:,p: p.as_slice().take(n),edit pool: pool.as_mut_slice(),edit m: m.as_mut_slice(),edit buf: buf.as_mut_slice())
+	if (sizes>>32)==0: return false
+	let r=ss_envelope_manifest(s: pool.as_slice().take(as_u32(sizes)),m: m.as_slice().take(as_u32(sizes>>32)),emit_ts: true,edit used: used.as_mut_slice(),edit dst: buf.as_mut_slice())
+	return r==(as_u64(ts.len)<<32) and used[0]==hash and sw_eq(b: buf.as_slice(),p: 0,text: ts)
