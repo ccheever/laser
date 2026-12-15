@@ -15,6 +15,9 @@ pub fn test_ch_portable_queue() -> bool:
 	if ch_dispatch(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=3: return false
 	if ch_dispatch(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=8: return false
 	if ch_dispatch(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=6: return false
+	if ch_request(q: q.as_slice().take(16), nodes: nodes.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if ch_request(q: q.as_slice(), nodes: nodes.as_slice().take(24), words: words.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if ch_request(q: q.as_slice(), nodes: nodes.as_slice(), words: words.as_slice().take(4), edit dst: dst.as_mut_slice()): return false
 	if not ch_request(q: q.as_slice(), nodes: nodes.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice()): return false
 	if not dst.as_slice().eq_at(0, b"abcdefghX"): return false
 	if ch_dispatch(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 3, packet: 4097)!=8: return false
