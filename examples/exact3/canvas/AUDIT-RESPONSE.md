@@ -24,6 +24,11 @@ a supplemental comparison is in `supplemental_only_sites`. Only
 answers against the pinned Rust code. They do not change any original
 test file or extend what those original tests assert.
 
+All 95 skips produced a named failure and exit 101. Original tests
+caught 67. The other 28 include the 27 sites identified in F2 and the
+new Path2D error formatter. The clean runs passed 26 original crate
+tests, one supplemental comparison and 32 dependent tests.
+
 ## F3. Check the three surviving mutations
 
 - `a1_move_count` changes the move threshold. The outline replay now
@@ -36,6 +41,12 @@ test file or extend what those original tests assert.
   including descent, at four sizes with empty, ASCII and Unicode text.
 
 Each named mutation has to fail a replay test in `check.sh`.
+
+The additional sampler exposed an unchecked detached paint operand.
+`test_canvas_private_detached_paint` checks the operation, operand
+count and rule bits for fill and clip, and the empty stroke operands.
+The `path-rule` mutation drops the rule. Repeating the sample after
+adding this test rejected all 12 Path2D mutations.
 
 ## F4. Refresh the color dependency
 
