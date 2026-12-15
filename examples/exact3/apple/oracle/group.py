@@ -33,7 +33,7 @@ def providers():
         assert copy.read_bytes()==(root.parent/name).read_bytes(),name
         # K permits a single indentation style per translation unit.
         files.append(re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),copy.read_text(),flags=re.M))
-    if 'base' in unit:
+    if isinstance(unit.get('base'),str):
         import join
         directory=Path.cwd()
         try:

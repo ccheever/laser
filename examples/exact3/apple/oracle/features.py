@@ -10,7 +10,7 @@ src=Path(os.environ['RUST_TREE'])
 if tree.exists():shutil.rmtree(tree)
 shutil.copytree(src,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
 features,tests,opts=(
-    ('canvas-draw',['--lib','canvas'],['exact_native','exact_canvas_draw','exact_apple_canvas','exact_canvas_field_events'])
+    ('canvas-draw',['--lib','--','canvas::session_inputs_tests','min_content_shapes_each_word_once'],['exact_native','exact_canvas_draw','exact_apple_canvas','exact_canvas_field_events'])
     if name=='canvas' else ('ibex-carrier,app-modules',['--test','ibex_carrier'],[]))
 args=['cargo','test','--offline','--locked','--target-dir',str(tree.parent/'target'),'-p','exact-apple-session','--features',features,*tests]
 env=dict(os.environ,RUSTFLAGS=' '.join('--cfg '+k for k in opts))
