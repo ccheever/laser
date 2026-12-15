@@ -137,7 +137,7 @@ returned from all 18 K exports. Instrumentation is in the scratch copy
 of emitted bindings, immediately after successful completion. The
 unmodified stock substitution produced no such evidence and failed the
 call gate. Removing any one member from the collected set also failed
-it. This proves use of exports, not full ownership of the Rust bodies.
+it. The audit establishes export use. Some Rust bodies remain live.
 One of 40 shape mutants read the longest table unconditionally. The
 unused read is in bounds and overwritten before publication.
 
@@ -150,8 +150,11 @@ setAutoReload treats zero and the empty string as enabled. The adapter
 passes primitive tags and borrows the error payload separately. It reads
 the published settings back for the event. K also distinguishes a
 relaxed latency store from the release store during reset. The original
-Rust 2024 harvest build printed `error: expected identifier, found reserved
-keyword \`gen\``. Renaming the binding generation resolved it.
+Rust 2024 harvest build printed the following diagnostic.
+
+    error: expected identifier, found reserved keyword `gen`
+
+Renaming the binding generation resolved it.
 All 47 tests passed per arm and Wasm, with 625 assertions, 25 explicit
 faults refused, 464 Lean approvals and 200 residual sites. Both default
 integration runs passed 15 cases.
