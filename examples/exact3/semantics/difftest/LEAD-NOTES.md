@@ -74,6 +74,7 @@ Import `shared/strings.lsrk` for `script.rs`, `settle.rs`. Use push and next for
 * For `settle.rs`, replace `observe::Driver` with `DtDriver` via `shared/runner.lsrk`. Use `dt_driver_row_` with add, find, set. Keep plan, optional live runner, oracle and current step together.
 * For `script.rs`, replace `walk::Inputs` with `DtWalkInputs` via `shared/walk_rows.lsrk`. Use `dt_walk_inputs_` with add, find, set. Keep authored test inputs distinct from source literals.
 * For `script.rs`, `settle.rs`, replace `script::Item` with `DtItem` via `shared/cases.lsrk`. Use `dt_script_item_` with add, find, set. Preserve Event, Expect, Observe, Settle and Until, including the literal and full wait bound.
+* For `script.rs`, `settle.rs`, replace `script::Expect` with `DtExpect` via `shared/cases.lsrk`. Use `dt_expect_row_` with add, find, set. Select State, Text or Tree with the operator and ordered value list.
 
 ### properties
 
@@ -110,6 +111,7 @@ Import `shared/strings.lsrk` for `lib.rs`, `property_corpus.rs`, `gate.rs`. Use 
 * For `lib.rs`, replace `script::Item` with `DtItem` via `shared/cases.lsrk`. Use `dt_script_item_` with add, find, set. Preserve Event, Expect, Observe, Settle and Until, including the literal and full wait bound.
 * For `property_corpus.rs`, replace `property::Report` with `DtReport` via `shared/property_rows.lsrk`. Use `dt_property_report_` with add, find, set. Group the per-property counters, failures and judged map.
 * For `lib.rs`, replace `shrink::seen` with `DtSeen` via `shared/visitors.lsrk`. Use `dt_seen_` with apply. Tag 0 discards observations. Tag 1 queues each observed candidate for the suggestion pass.
+* For `lib.rs`, replace `script::Expect` with `DtExpect` via `shared/cases.lsrk`. Use `dt_expect_row_` with add, find, set. Select State, Text or Tree with the operator and ordered value list.
 
 ### validation
 

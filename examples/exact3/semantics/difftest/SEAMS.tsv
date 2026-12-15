@@ -24,7 +24,7 @@ property::Report	object	semantics/difftest/src/finding.rs,semantics/difftest/src
 Oracle.transcript	storage	semantics/difftest/src/leanrun.rs,semantics/difftest/src/observe.rs,semantics/difftest/src/oracle.rs	2121	published
 oracle::Call	payload	semantics/difftest/src/leanrun.rs,semantics/difftest/src/observe.rs,semantics/difftest/src/oracle.rs	2121	published
 shrink::seen	callback	semantics/difftest/src/lib.rs,semantics/difftest/src/verify.rs	2020	published
-script::Expect	payload	semantics/difftest/src/lib.rs,semantics/difftest/src/script.rs,semantics/difftest/src/settle.rs	1957	open
+script::Expect	payload	semantics/difftest/src/lib.rs,semantics/difftest/src/script.rs,semantics/difftest/src/settle.rs	1957	published
 gen::FnSig	payload	semantics/difftest/src/gen/expr.rs,semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/view.rs	1937	open
 property::Count	payload	semantics/difftest/src/property.rs,semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1903	open
 verify::Options	payload	semantics/difftest/src/main.rs,semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1795	open

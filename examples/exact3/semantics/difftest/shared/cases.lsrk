@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtCase, DtEvent, DtScripted, DtDelivery, DtItem
+from "shared.lsrk" import DtCase, DtEvent, DtScripted, DtDelivery, DtItem, DtExpect
 
 // Indices remain stable while this case arena lives. Names are interned.
 // Equal names are allowed. Search from a supplied offset to see variants.
@@ -123,5 +123,28 @@ pub fn dt_script_item_add(edit rows: Arena[DtItem], value: DtItem, limit: u32) -
 pub fn dt_script_item_set(edit rows: Arena[DtItem], id: u32, value: DtItem) -> bool:
 	requires id<rows.len
 	if value.tag>=5: return false
+	rows[id]=value
+	return true
+
+// script::Expect. Select State, Text or Tree with the operator and ordered value list.
+pub fn dt_expect_row_find(rows: Arena[DtExpect], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_expect_row_add(edit rows: Arena[DtExpect], value: DtExpect, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=3: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_expect_row_set(edit rows: Arena[DtExpect], id: u32, value: DtExpect) -> bool:
+	requires id<rows.len
+	if value.tag>=3: return false
 	rows[id]=value
 	return true
