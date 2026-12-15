@@ -13,8 +13,28 @@ fn wake_record(p:&Plan,encoded:bool) {
 
 fn wake_cases(bound:&Plan) {
     use exact_plan::{BindingsRow,Code};
-    for (_,source,_) in include!("at_suspension.in") {
-        wake_record(&contract::compile(source).unwrap(),true);
+    for (label,source,_) in include!("at_suspension.in") {
+        let p=contract::compile(source).unwrap();
+        wake_record(&p,true);
+        record(&format!("scene-suspension-{label}"),&p);
+        // Match required_links and swift's public byte input. The plan
+        // decoder is upstream. Replay all eleven link columns and the
+        // complete output strings, including the pinned missing row.
+        let bytes=p.encode();
+        let decoded=Plan::decode(&bytes).unwrap();
+        let p=&decoded;
+        let mut units=Vec::new();
+        p.each_code(&mut |c|units.push(c));
+        let account=p.needs_account_classification();
+        link_record(&format!("suspension-{label}"),p,&units,false,account);
+        let required=scan_required_links(p,false,||account,|f|p.each_code(f));
+        let ((header,swift),present)=registry(p,&required,Registry::Ordinary).unwrap();
+        let v=views::project(p);
+        println!("{}",json!({"suspension":label,"registry_case":required_rows(&required),
+            "grid":hex(&v.bindings),"router":required.router.is_some(),"present":present,
+            "kind":0,"clock":0,"account":false,"accessible":selection::accessibility(p),
+            "borders":header.contains("exact_links_border_grid("),
+            "header":header,"swift":swift,"error":""}));
     }
     for app in ["apple-fields","apple-list","notes","apple-navigation"] {
         let path=exact_apple_tool::root().join(format!("apps/{app}/app.contract"));

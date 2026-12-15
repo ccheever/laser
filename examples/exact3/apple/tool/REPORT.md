@@ -8,9 +8,9 @@ exactly once across 34 groups in prerequisite order.
 
 | Highest rung | Lead files | Lead Rust lines |
 | --- | ---: | ---: |
-| 0 | 8 | 3,663 |
+| 0 | 7 | 3,587 |
 | 1 | 0 | 0 |
-| 2 | 9 | 2,112 |
+| 2 | 10 | 2,188 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
@@ -19,10 +19,11 @@ gesture_hooks.rs and selection/fields.rs. Selection.rs and selection/canvas.rs
 are partial at rung 2. Counting the full file length does not imply all its code has
 moved. The lead has 17 paths and 5,775 lines across two tables. The
 other 257 paths and 111,891 lines are assigned to 32 open groups, 12
-ready to start. The crate-wide totals are 265 paths at rung 0 and nine
+ready to start. The crate-wide totals are 264 paths at rung 0 and ten
 at rung 2. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
-and the six border inputs ran through K in the joined archive.
+and the six border inputs ran through K in the joined archive. All six
+suspension inputs were replayed with the baseline failure below.
 
 ## Checks
 
@@ -52,9 +53,9 @@ The linked original Canvas colour case also passed.
   approved and 1,295 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 2,178 differential vectors and five private checks
+* Selection passed 2,196 differential vectors and five private checks
   on each native arm and Wasm. Lean approved 1,294 with 1,174 residual in the
-  library and 46,297 with 4,781 residual in the Wasm tests. All 78 adapter
+  library and 46,996 with 4,870 residual in the Wasm tests. All 78 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -112,6 +113,12 @@ remaining 14 are equivalent. Newer targeted results appear alongside
 the complete sweep in selection/evidence.json.
 
 ## Blockers and remaining coverage
+
+* Explicitly enabling the ignored suspension test failed on both stock
+  Rust and the joined adapter at suspension_selection_tests.rs:72.
+  Each run had 0 passed, 1 failed and 467 filtered out. The result was
+
+      suspension registry (expected, header and Swift): [("clock", true, (false, false)), ("request", true, (false, false)), ("app call", true, (false, false)), ("image", true, (false, false))]
 
 * The Apple tool library passed 423, failed 1, ignored 43 and filtered 1.
   The pinned unmodified Rust baseline also failed with "Swift has 23066

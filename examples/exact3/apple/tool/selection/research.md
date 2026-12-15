@@ -544,3 +544,22 @@ No mutation timed out. The joined build recorded 2,052 approved and
 tool and macOS suites passed 125 and 13 tests. This is the scope of
 joined.json and the main rung entries. Later targeted results keep
 their own source counts, compiler identifiers and vector digests.
+
+## Suspension oracle
+
+The six original plans now feed the link scanner, ordered row selector,
+native image query and both complete registry outputs in addition to
+the clock and app source checks. The three native arms and Wasm passed
+2,201 cases. Twelve separate native source changes compiled, linked
+and failed by value. The unchanged native comparison passed. The
+84-source archive rejected all 78 adapter bypasses and passed the
+usual 125 Apple tool and 13 macOS tests.
+
+The original ignored test was also enabled explicitly on stock Rust
+and on this joined archive. Both reached the final assertion, after
+every input and all reachability assertions. Both omitted the expected
+suspension row from the C and Swift outputs for clock, request, app
+call and image. Each run failed one test with 467 filtered out. See
+targeted_suspended in evidence.json for the commands, both outputs and
+the twelve native mutations. Replay records identical behavior, without
+claiming an integration pass for the ignored test.

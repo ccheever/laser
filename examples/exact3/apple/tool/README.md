@@ -70,7 +70,7 @@ surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
 lines and 1,142 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 2,243 Rust lines, 1,029 Rust adapter
+tools. The selection harness has 2,263 Rust lines, 1,029 Rust adapter
 lines and 1,919 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.

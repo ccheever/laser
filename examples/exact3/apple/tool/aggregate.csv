@@ -106,7 +106,7 @@ apple/tool/src/selection_tests.rs,1473,test,untouched,0,,Awaiting selection repl
 apple/tool/src/simulator.rs,784,src,untouched,0,,devices pending
 apple/tool/src/suspension_image_carrier_tests.rs,79,test,untouched,0,,publication pending
 apple/tool/src/suspension_publication_tests.rs,96,test,untouched,0,,publication pending
-apple/tool/src/suspension_selection_tests.rs,76,test,untouched,0,,Awaiting selection replay
+apple/tool/src/suspension_selection_tests.rs,76,test,replayed,2,selection/wake.lsrk selection/links.lsrk selection/rows.lsrk selection/native.lsrk selection/registry.lsrk selection/grid.lsrk,All six inputs reach K. The explicitly enabled ignored test fails identically on Rust and K because the pinned registry omits suspension for four plans.
 apple/tool/src/tier2_selection_tests.rs,778,test,untouched,0,,Awaiting selection replay
 apple/tool/tests/accessibility.rs,1038,test,untouched,0,,access pending
 apple/tool/tests/accessibility/duplicate.rs,1154,test,untouched,0,,access pending
