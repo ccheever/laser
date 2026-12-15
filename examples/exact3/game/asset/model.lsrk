@@ -172,3 +172,12 @@ pub fn ga_write_model(vertices: Slice[u8], indices, parts, mats, nodes: Slice[u3
 		p=ga_wide(edit b: dst, p:, v: pics[i])
 	var ranges: FixedArray[u32,7]=fixed_new()
 	return ga_model(b: dst, edit spans: ranges.as_mut_slice())
+
+@export_abi
+pub fn ga_count(bytes, section: u32) -> u32:
+	if section<6: return bytes/ga_model_stride(section)
+	if section==8 or section==11: return bytes/24
+	if section==9: return bytes/8
+	if section==10: return bytes/20
+	if section==13: return bytes
+	return bytes/56
