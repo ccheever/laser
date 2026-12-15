@@ -350,3 +350,12 @@ rerunning oracle/replay.py while the Rust tests ran.
   span wins over a short destination. Opposite signed zeros in the
   step field compare equal, and a truncated step cannot compare equal
   to itself. These are the four escaped edits from authoring.
+
+[Observed] The supplemental samples in oracle/sample-2f0700f0.tsv
+record the first failures and the matching final sample. Reproduce
+them with `SAMPLE_SIZE=8 SAMPLE_JOBS=1 oracle/sample.sh command_value.lsrk display.lsrk look_read.lsrk look_rows.lsrk` and
+`SAMPLE_SIZE=6 SAMPLE_JOBS=2 oracle/sample.sh content.lsrk authoring.lsrk`.
+Each unmodified copy passed. The final samples refused 44/44 seeded
+changes, with no timeouts. All seven earlier survivors in this sweep
+have the same file, line and edit in the refused set. This is a bounded
+sample. No equivalent-program waiver was needed.
