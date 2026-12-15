@@ -18,7 +18,6 @@ fn gd_planned_tracks_is_empty(plan: GdPlannedTracks) -> bool:
 
 fn gd_planned_tracks_ensure_len(edit plan: GdPlannedTracks, len: u32, edit cells: Arena[GdPlanCell]) -> bool:
 	facets fuel
-	if len>4096: return false
 	let old=cells.len
 	for i in old..<len:
 		if not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0)):

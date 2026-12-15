@@ -18,7 +18,7 @@ fn spans(text: &str) -> Vec<u32> {
 }
 
 fn inputs() -> Vec<String> {
-    let source = include_str!(concat!(env!("LANE_ROOT"), "/rust/cli/governs/src/cite.rs"));
+    let source = include_str!(concat!(env!("RUST_TREE"), "/cli/governs/src/cite.rs"));
     let mut cases: Vec<String> = source
         .split("#[cfg(test)]")
         .last()
@@ -57,7 +57,7 @@ fn inputs() -> Vec<String> {
 }
 
 #[cfg(bench)]
-include!(concat!(env!("LANE_ROOT"), "/scratch/abi/gv.rs"));
+include!(concat!(env!("WORK_DIR"), "/abi/gv.rs"));
 
 fn main() {
     #[cfg(not(bench))]
@@ -91,9 +91,9 @@ fn main() {
 
 #[cfg(not(bench))]
 fn records() {
-    use exact_governs::record::{Pattern, Record};
+    use exact_governs::{copied::Copy, record::{Pattern, Record}};
     let mut cases: Vec<Vec<(String, String)>> = vec![];
-    include!(concat!(env!("LANE_ROOT"), "/scratch/record_inputs.rs"));
+    include!(concat!(env!("WORK_DIR"), "/record_inputs.rs"));
     cases.push(vec![]);
     let repeated = (
         "llp/1177-a.rfc.md".to_string(),
@@ -104,6 +104,16 @@ fn records() {
         "llp/0000-a.rfc.md".into(),
         "# LLP 0000: Á\r\n**Governs:** `a/`, `a/`\r\n**Governs:** bad\n## Properties\n".into(),
     )]);
+    cases.push(vec![
+        (
+            "llp/1000-a.rfc.md".into(),
+            "# LLP 1000: Title\u{2002}\n**Type:** RFC\n**Status:** Draft\n**Supersedes:** LLP 2000\n## Properties\n| Id | Statement | Check | Status |\n|---|---|---|---|\n|\n| `1000/a-b` | Good | `cargo test -p x` | holds |\n| `1000/a--b` | Bad | `cargo test -p x` | holds |\n".into(),
+        ),
+        (
+            "llp/2000-b.rfc.md".into(),
+            "# LLP 2000: Other\n**Type:** RFC\n**Status:** Draft\n".into(),
+        ),
+    ]);
     for files in cases {
         let rec = Record::parse(&files);
         let docs:Vec<_>=rec.documents.iter().map(|d| {
@@ -126,6 +136,14 @@ fn records() {
             text: text.into(),
             line: 1,
         };
+        let c = Copy {
+            path: text.into(),
+            from: String::new(),
+            oracle: String::new(),
+            check: String::new(),
+            gate: false,
+            file: String::new(),
+        };
         for path in [
             "vendor/taffy",
             "vendor/taffy/src/lib.rs",
@@ -140,7 +158,7 @@ fn records() {
                 json!([
                     "pattern",
                     [text, path],
-                    [p.is_dir(), p.contains(path), p.within(path)]
+                    [p.is_dir(), p.contains(path), p.within(path), c.touches(path)]
                 ])
             );
         }

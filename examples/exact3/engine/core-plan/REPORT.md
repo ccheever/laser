@@ -10,19 +10,19 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,600 and 1,161 production K lines respectively. All twenty
+and session, 1,650 and 1,277 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
-Eight collaborator directories have landed through aa1a78cb3. The
+Eight collaborator directories have landed through f871cbfb9. The
 lead answered their notes without changing the shared layout. All
-361 vendored K files match upstream.
+393 vendored K files match upstream.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
 | 0 | 77 | 39,994 | All untouched including 42 tests |
-| 1 | 5 | 1,688 | Two complete, three partial |
-| 2 | 33 | 15,716 | Fifteen complete, 17 partial, one replayed test file |
+| 1 | 0 | 0 | No path stops at rung 1 |
+| 2 | 38 | 17,404 | 26 complete, 11 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | Seventeen complete files |
+| Total | 115 | 57,398 | 26 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -43,35 +43,42 @@ layout turns still use Rust. See the two group READMEs.
 | Check | Result | Scope |
 |---|---|---|
 | Index scalars | 1/1 and Node | 54 Rust vectors |
-| Index owner | 30/30 | 1,945 operations in 27 traces plus three private tests |
-| Native index surface | 187 membership operations, 283 measurement and geometry calls, 12 preview edits and two refused replacements matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 52/52 | 1,281 operations in 36 traces plus 16 private tests |
-| Session portable subset | Node passed | 74 launch and modal cases |
-| Native session adapter | 1,281/1,281 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
-| Joined graph | 9/9 | All ten landed groups, through the native preview pool |
-| Repository gate | Passed | 22/22 budget tests, issue checks and 1,673 references in 271 LLP documents |
+| Index owner | 34/34 | 2,171 operations in 29 traces plus five private tests |
+| Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
+| Session owner | 69/69 | 1,824 operations in 49 traces plus 20 private tests |
+| Session portable subset | Node passed | 87 launch and modal cases |
+| Native session adapter | 1,824/1,824 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
+| Joined graph | 9/9 | All ten landed groups, through page failures and error displays |
+| Repository gate | Passed | 22/22 budget tests, issue checks and 1,707 references in 271 LLP documents |
 
-Lean certified 565/1,161 sites on the index trace, 972/1,557 on the
-session trace and 4,647/9,191 on the joined helpers. The join predates
-the measurement work changes. Focused replay evidence is separate from the
+Lean certified 615/1,229 sites on the index trace, 1,154/1,822 on the
+session trace and 4,747/9,418 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
-targeted end, rollback and visit mutations were detected. The earlier 1,059-call command slice
-caught all 87 seeded mutations. The new mounted harness observed 17
-numeric actions and 30 stores, six nonempty journal batches, 50 geometry
-calls, 316 name lookups, 98 write-position reads, 14 timer snapshots,
+targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
+caught all 87 seeded mutations. The new mounted harness observed 18
+numeric actions and 31 stores, six nonempty journal batches, 21 journal
+views, 50 geometry
+calls, 557 name lookups including 241 resource, page and mutation queries,
+56 resource visibility decisions, 48 failure target selections, 98 write-position reads, 14 timer snapshots, 45 completions,
 six dialog queries, six router checks, ten predicate drains and seven
 named or full drains. See research.md for interim results.
 
-The mounted overlay with the recentred index matched all 1,281
-operations. Expressions passed 4/4. The cost phases suite passed four,
-ignored one and held 153,952 bytes for a single row.
+The mounted page failure test passed 1/1. With the clocks adapter
+installed the original timer tests passed 3/3 and expressions passed
+4/4. Cost phases passed four, ignored one and held 153,952 bytes for
+one row and 81,682,036 for 10,000 rows. The preceding overlay used
+Rust gate evaluation and held 153,860 bytes for one row. The second manual build initially linked the two
+owners with the same base symbols. Using the full runner's cps_
+prefix corrected this. A new full check at f871cbfb9 is running in
+a separate scratch tree with isolated group targets.
 
-## Combined check in progress
+## Completed combined run at the earlier snapshot
 
-The 57ddbe47c run stopped when the compiler changed. The new combined
-run on 2f0700f0 uses the ten groups at 9a723f226 and the 1,081-operation
-lead session. The default check is red. Both unmodified and adapted
+The 57ddbe47c run stopped when the compiler changed. The next combined
+run on 2f0700f0 used the ten groups at 9a723f226 and the 1,081-operation
+lead session. All nine joined stages passed, with 4,206 of 8,408 sites approved.
+The default check exited 1. The index detected all 84 mutations. Both unmodified and adapted
 exact-core-plan passed 457 and failed the census. The candidate files
 are identical. Both exact-core-cost runs passed 25 and ignored six.
 Stock held 149,600 bytes at one row and the overlay held 153,422.
@@ -87,7 +94,31 @@ Its stock tests repeated 457 passes and the census failure, and 25
 cost passes with six ignored. Both adapted builds failed before tests
 with a missing paint_ffi.rs at engine/core-plan/src/lib.rs:470:52.
 The shared Cargo target still contained clocks.rs. See LEAD-NOTES.md.
-The combined run has moved on to links.
+The isolated paint build from that snapshot failed with E0432 at
+paint_field.rs:41. The newer adapter now imports the bindings in the
+host build. A fresh isolated run of that adapter built the census and
+produced a byte-identical candidate. Links passed 142/142 with 877
+Rust vectors. Both plan suites passed 457 and failed the census with
+identical output. Both cost suites passed 25 and ignored six. Display
+passed 114/114 on native and wasm32. Its stock plan run passed 457
+and failed the census. Its adapted suite repeated that count and passed
+176 exact-engine-origin tests with two ignored. Both doctest targets
+also failed with E0463 for missing dependencies. A separate Cargo
+build used the shared target during this run. The new combined runner
+isolates the Cargo target for every group.
+
+The first focused session replay after the merge stopped at Cargo
+exit 101 after waiting on the shared target. The truncated diagnostic
+only showed a failed build. The isolated retry passed 61/61 and
+81 portable cases. The older combined run failed at the same Cargo
+step. Sites passed 1/1 over 113 vectors and detected one mutation.
+Native passed 16/16 over 113 vectors and detected seven mutations.
+Display matched 535 calls in 206 distinct scopes. Of 503 mutations,
+497 were caught and five survivors explained. The extra survivor
+at blocks.lsrk:47 is caught in the newer group's recorded sample.
+The display totals in the combined evidence include the three manual
+seeds. The original runner summarized one batch as one mutation. The
+corrected totals come from the retained group evidence.
 
 ## Earlier failures and corrections
 
@@ -149,7 +180,7 @@ The clocks standalone check at 95645d51d omits base_floor and
 base_validate. Both are defined in the combined graph, which passed
 all seven stages. Requested the standalone fix in LEAD-NOTES.md.
 The clocks and native groups have since supplied corrections in
-9a723f226. The clock replay now passes. Full standalone checks are pending. The lead is
+9a723f226. The clock replay now passes. The original census still fails. The lead is
 integrating the remaining group work as it lands.
 The K session uses one local core Constraints conversion. Persistent
 wasm32 arenas and a shared test-thread observer remain unavailable.

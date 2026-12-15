@@ -1,38 +1,41 @@
-# TOML 1.1 reader
+# TOML 1.1 in Laser K
 
-The reference is toml 1.2.3+spec-1.1.0, toml_parser 1.1.7 and
-toml_datetime 1.1.3 at the Exact3 lock. The target is document reading
-as Value or Table with default features. Search the Rust tree with
-`rg 'toml::|use toml' -g '*.rs'` and follow inferred Table and Value
-methods in the callers, including piece-table, loop and engine/carrier.
-Writing and editing uses are listed separately so they cannot earn parser credit.
+This port targets the default features of toml 1.2.3+spec-1.1.0,
+toml_parser 1.1.7 and toml_datetime 1.1.3 at the Exact3 lock.
+Search the Rust tree with `rg 'toml::|use toml' -g '*.rs'` and follow
+inferred methods on Table and Value. [Coverage](coverage.csv) tracks
+each API separately. [ADOPT.md](ADOPT.md) lists the schema numbers
+and the rules for mutable and borrowed values.
 
 | Rust item used by Exact3 | K counterpart and state owner |
 |---|---|
-| toml::from_str, Table::from_str | base_toml(s, edit events, edit text) borrows UTF-8, K validates and fills caller storage |
-| de::Error::span, Display and its translate_position | Negative return locates the first error. base_toml_position(s, index) packs zero-based line above column. Caller owns diagnostic wording |
-| Spanned::span, get_ref | Event value range and typed payload, retained by caller |
-| Value::Table, as_table, is_table | Table event with direct child links |
-| Value::Array, as_array, is_array | Array event with ordered children |
-| Value::String, as_str | Decoded byte range in text |
-| Value::Boolean, as_bool, as_integer | Event tag and bits |
-| Value::get, Index, Table::get, Index, contains_key | base_toml_get(events, text, parent, key) or walk ordered children for indices |
-| Table and map::Map keys, values, iter, into_iter, len, is_empty | Walk base_toml_sorted links in Rust key order. Caller counts entries and projects references |
-| Value::try_into, serde Deserialize | Consumer selects fields and validates types using events. No generic serde interpreter |
-| Table::new, from_iter, insert, remove, get_mut, iter_mut, retain, IndexMut, Value::get_mut, as_table_mut, as_array_mut, IndexMut | Outside reader. Caller owns any editable copy |
-| toml::to_string, Value::from, try_from, Display, toml! | Outside reader. Rust owns serialization and macro expansion |
+| toml::from_str, Table::from_str | base_toml or base_toml_sorted validates bytes and populates caller storage |
+| de::Error::span, Display, translate_position | base_toml_diagnostic formats syntax and conversion failures. base_toml_position packs zero-based line above column. base_toml_project renders supported type errors |
+| Spanned::span, get_ref | base_toml_view copies byte ranges and typed payload. Root span is 0..0 in the view |
+| Value::as_table, as_table_mut, is_table, as_array, as_array_mut, is_array, as_str, as_bool, as_integer | base_toml_view checks kind and supplies links, string windows or bits |
+| Value and Table get, get_mut, Index, IndexMut, contains_key | base_toml_get looks up a key. base_toml_at adds array indexing and Rust indexing failure messages |
+| Table and map::Map keys, values, iter, iter_mut, into_iter, len, is_empty | base_toml_sorted and base_toml_view supply decoded names, value handles, ordered links and counts |
+| Table::new, from_iter, insert, remove, retain | base_toml_new, base_toml_extend, base_toml_insert, base_toml_remove, base_toml_retain maintain the ordered list and search tree |
+| Value::from, try_from | base_toml_new builds typed values, validates path bytes and reports invalid UTF-8. base_toml_extend constructs arrays |
+| Value::try_into, serde Deserialize | base_toml_project interprets thirteen schema descriptors, including the two Value conversions. Rust owns additional target types |
+| toml::to_string and Value::fmt | base_toml_render emits documents and inline values. base_toml_records handles ordered struct arrays |
+| toml! | base_toml_expand quotes a supplied string expression before reading the Apple manifest. Rust evaluates the expression |
 
-Only the caller can publish or release buffers. A negative result or a trap
-discards all writes. Each call starts fresh, including retries. No heap,
-persistent cursor or host callback. Offsets and lengths are u32.
+K owns the traversal, typing, storage layout and refusal decisions for
+these shapes. Callers supply disjoint buffers and retain their loans.
+K uses no heap, persistent cursor or host callback. Offsets and lengths
+are u32. Use only complete, uncorrupted tapes. A failed parse publishes
+diagnostic words only. A trap invalidates all writes.
 
 ## Using the reader
 
-Stage reader.lsrk, position.lsrk and vendor/base/{text,number}.lsrk as
-siblings. The two dependencies are identical to base snapshot 002. Native
-K can then use the imports in [oracle/imports.lsrk](oracle/imports.lsrk).
-For explicit targets concatenate text, number, position and reader in that
-order, dropping the import lines. Include each shared dependency once.
+Stage reader, position, diagnostic, projection, render, map and encode beside
+the vendored fields, text and number modules from base snapshot 006.
+Use [the import test](oracle/imports.lsrk) as a working example.
+Explicit targets concatenate these sources once in scratch, dropping
+the import lines. The reader alone needs fields, text and number. The map module calls
+base_toml_balance on an internal index node during deletion. Callers
+should use the public insert and remove operations to preserve tree links.
 
 Pass distinct buffers. `text` needs s.len bytes. Each event uses 16 u32
 words. A conservative reservation is 16 × (s.len + 2) words, subject
@@ -44,8 +47,12 @@ Both `base_toml` and `base_toml_sorted` return an i64.
   the root at offset zero. Publish only the text windows referenced by
   events. Other bytes can contain old data or temporary digits.
 * −1 through −4294967296 mean failure at byte `-1 - result`. This may
-  equal s.len. Invalid UTF-8 reports valid_up_to. Error ends, descriptions
-  and serde paths are outside the contract.
+  equal s.len. Invalid UTF-8 reports valid_up_to. For TOML errors,
+  words 0, 1 and 2 contain diagnostic code, start and highlight length.
+  Call `base_toml_diagnostic(s, events, full, edit dst)` with the original
+  source. False returns just the message. True renders the Rust display
+  including the source excerpt and final newline. Retry if the returned
+  byte count exceeds dst.len.
 * −4294967297 means short storage. −4294967298 represents a Rust error
   with no span, including the 81-component path case.
 
@@ -99,7 +106,9 @@ the maximum AVL height for a u32 slice of 16-word records.
 
 ## Mapping a derive
 
-For the piece-table shape `Vec<Piece>`, look up `piece` under root,
+For existing modules, contract and loop types use the numbered
+descriptors in [ADOPT.md](ADOPT.md). For a new `Vec<Piece>` field,
+look up `piece` under root,
 check for kind 5 or 6, then follow words 10 and 11. Require a table
 at every element. Here is a K projection of one required signed field.
 
@@ -149,41 +158,49 @@ requires a Rust tree. Run `python3 -B oracle/recheck.py` for the replay
 alone. The main runner limits each command to 300 seconds and each
 seeded mutation to 120 seconds. The standalone replay allows 90 seconds.
 
-| Execution | Documents | Coverage |
+| Execution | Inputs | Comparison |
 |---|---:|---|
-| K replay on native O3, native ASan/UBSan, Pilot and Wasm32 | 1,356 | 783 fixtures, 189 boundaries, 256 template mutations and 128 fixture edits |
-| Optimized native differential only | 1,500,972 | Same fixtures and boundaries, plus 1,000,000 template mutations and 500,000 fixture edits |
-| Optimized native on the pinned Rust tree | 1,260 | Every regular .toml outside target and .git |
+| K document replay | 1,363 | 783 fixtures, 196 boundaries, 256 template mutations, 128 fixture edits |
+| Native reader differential per mode | 1,500,979 | Fixtures and boundaries, one million generated inputs and 500,000 fixture edits |
+| Native on the pinned tree | 1,260 | All regular .toml files outside target and .git |
+| Typed native | 13,000,000 generated and 794 real | Field selection, values, defaults, rejection spans and text |
+| Formatting native | 1,000,000 generated plus valid corpus files | Inline, document and child output, including failure text |
+| Declared records and expressions | 1,000,000 generated pairs | SDK ledger field order and safely quoted Apple package names |
+| Mutable views native | 1,000,000 sequences and corresponding manifests | Ordering, indexing, mutation, conversion, refusal and resulting bytes |
 
-These sets overlap. The 213 replay tests comprise 192 document batches,
-20 position checks and one storage and ordering contract. The native
-import test runs separately. Both differentials compare error starts,
-decoded keys and strings, array order, sorted traversal, key and value
-ranges and packed calendar fields. NaNs compare by class. All other
-floats compare bit for bit, including signed zero. The native differential
-runs both entry points for every input. The replay checks successful
-trees in both modes and includes a separate sorted failure check.
+The input sets overlap. Both readers compare error messages and display,
+decoded keys and strings, array order, spans and packed calendar fields.
+NaNs compare by class. Other floats compare bit for bit, including signed
+zero. The native, sanitizer, Pilot and Wasm replays include 194 document
+batches, 20 positions, a storage contract and additional typed, formatting
+and map tests. Pass project, render, map or encode to `python3 -B oracle/recheck.py` for
+individual groups. The primary check regenerates the schema and Unicode
+tables in scratch and verifies them against the K literals. K builds
+independently from the committed literals.
 
-The integration overlay copies the published src tree and the entire
-Exact3 piece-table crate to scratch. It redirects DeTable::parse and
-translate_position. The adapter uses the sorted reader and reports
-`invalid TOML` with an empty range at the K error start when available.
-The production K reader never calls that overlay.
-The adapter reboxes events into owned Rust types and converts numeric
-bits to the textual representation required by DeValue. Rust still
-owns serde visitors, typed schema decisions, map operations, diagnostic
-rendering and writing. No claim covers generic borrowed deserialization,
-the separate standalone Value parser, or upstream tests omitted from
-the published package. Table is the string-keyed map::Map alias.
+The scratch overlay redirects DeTable::parse and translate_position.
+It copies K diagnostics and ranges, reboxes events and converts numeric
+bits to the DeValue representation. The unmodified Rust tests still use
+Rust serde visitors, Rust collection methods and the crate's Error Display
+in that overlay. The standalone differential exercises K projection,
+map methods and formatting separately. Scratch switches force each of
+the two adapter entries and fifteen direct FFI entries to skip K and
+require runtime failures. The crate archive omits upstream tests outside
+src. The harness includes the packaged tests and Exact3 piece-table.
+
+Coverage is bounded by the stated shapes and generator distributions.
+The port does not implement arbitrary serde traits, borrowed Rust visitor
+lifetimes, a separate parser for bare Value expressions or a Rust macro
+expander. See [research.md](research.md) for remaining limits.
 
 Scaffolding line counts exclude manifests, lockfiles and generated data.
 
 | Role | Lines |
 |---|---:|
-| Rust fixture, vector and comparison harness | 629 |
-| Rust timing and allocator probe | 95 |
-| Rust adapter | 124 |
-| Python overlay builder | 56 |
-| Python runner and mutation driver | 241 |
-| K replay, import and contract tests | 93 |
+| Rust fixture, generator and comparison harness | 1,498 |
+| Rust timing and allocator probes | 136 |
+| Rust adapter | 134 |
+| Python overlay builder | 62 |
+| Python runner, descriptor generation and mutations | 625 |
+| K replay, import and contract helpers | 399 |
 | Wasm driver and shell entry | 22 |

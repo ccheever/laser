@@ -1,0 +1,31 @@
+fn mac_has_arg(help, arg: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	var start: u32=0
+	while at<help.len:
+		let pair=base_scalar(s:help,at:)
+		if as_u32(pair)==0xffffffff: return false
+		if base_whitespace(as_u32(pair)):
+			if at-start==arg.len and help.eq_at(start,arg): return true
+			start=as_u32(pair>>32)
+		at=as_u32(pair>>32)
+	return at-start==arg.len and help.eq_at(start,arg)
+
+@export_abi
+pub fn mac_swift_job(help, work, cache: Slice[u8], release: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(help)!=as_u64(help.len) or base_validate(work)!=as_u64(work.len) or base_validate(cache)!=as_u64(cache.len): return 0xffffffffffffffff
+	var n: u64=0
+	if release:
+		n=mac_append(edit dst:, n:, value:b"-Osize\x00-g\x00-emit-object")
+	else:
+		n=mac_append(edit dst:, n:, value:b"-Onone\x00-D\x00DEVELOPMENT")
+	n=mac_append(edit dst:, n:, value:b"\x00-whole-module-optimization")
+	if not mac_has_arg(help:,arg:b"-explicit-module-build"): return n
+	if not mac_has_arg(help:,arg:b"-cache-compile-job"): return n
+	if not mac_has_arg(help:,arg:b"-cas-path"): return n
+	if not mac_has_arg(help:,arg:b"-pch-output-dir"): return n
+	n=mac_append(edit dst:, n:, value:b"\x00-explicit-module-build\x00-cache-compile-job\x00-cas-path\x00")
+	n=mac_append(edit dst:, n:, value:cache)
+	n=mac_append(edit dst:, n:, value:b"\x00-pch-output-dir\x00")
+	return mac_append(edit dst:, n:, value:work)

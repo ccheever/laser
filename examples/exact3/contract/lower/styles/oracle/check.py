@@ -48,6 +48,8 @@ def tests(raw):
             test=f'cl_styles_test_budget(limit: {code}, at: {lit(data)}, expected: {lit(expected)})'
         elif tag=='state_choices':
             test=f'cl_styles_state_choices(kinds: {lit(key)}, strings: {lit(data)})=={code}'
+        elif tag=='vertical':
+            test=f'cl_styles_test_vertical(text: {lit(key)}, probe: {lit(data)}, code: {code}, expected: {lit(expected)})'
         elif tag=='decoration':
             test=f'cl_styles_test_decoration(text: {lit(key)}, code: {code}, expected: {lit(expected)})'
         elif tag=='font':
@@ -89,6 +91,23 @@ def tests(raw):
             test=f'cl_styles_scheme({lit(key)})=={str(code=="1").lower()}'
         elif tag in ('atom','short'):
             test=f'cl_styles_test_words(atom: {str(tag=="atom").lower()}, text: {lit(key)}, count: {code}, expected: {lit(expected)})'
+        elif tag=='class_index':
+            test=f'cl_styles_test_index(input: {lit(data)}, count: {code}, expected: {lit(expected)})'
+        elif tag=='class_check':
+            assert int(code)==len(bytes.fromhex(expected))
+            test=f'cl_styles_test_declaration(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='class_merge':
+            test=f'cl_styles_test_merge(name: {lit(key)}, input: {lit(data)}, want: {code}, expected: {lit(expected)})'
+        elif tag=='class_pairs':
+            test=f'cl_styles_test_pairs(input: {lit(data)}, split: {code}, expected: {lit(expected)})'
+        elif tag=='class_select':
+            test=f'cl_styles_test_select(left: {lit(key)}, input: {lit(data)}, want: {code}, expected: {lit(expected)})'
+        elif tag=='absolute':
+            test=f'cl_styles_test_absolute(input: {lit(data)}, names: {lit(expected)}, want: {code})'
+        elif tag=='class_project':
+            test=f'cl_styles_test_projection(name: {lit(key)}, input: {lit(data)}, want: {code}, expected: {lit(expected)})'
+        elif tag=='class_defaults':
+            test=f'cl_styles_test_defaults(name: {lit(key)}, input: {lit(data)}, want: {code}, split: {lit(expected)})'
         elif tag=='axes':
             test=f'cl_styles_default_axes({lit(data)})=={code}'
         else:
@@ -114,6 +133,7 @@ def replay(cases):
     result+=(oracle/'fold_tests.lsrk').read_text()
     result+=(oracle/'box_tests.lsrk').read_text()
     result+=(oracle/'column_tests.lsrk').read_text()
+    result+=(oracle/'class_tests.lsrk').read_text()
     for tag,group in cases.items():
         for i in range(0,len(group),16):
             result+=f'\npub fn test_cl_styles_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'

@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/ast.rs,1424,src,complete,2,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/transfer.lsrk tree/ast.lsrk tree/merge.lsrk,Spans and occurrences / attributes / effects / diagnostics / merge and panic translation. Some runtime calls require supplemental tests
+contract/syntax/src/ast.rs,1424,src,complete,2,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/transfer.lsrk tree/ast.lsrk tree/merge.lsrk,Supplemental-only methods are missing_props_message / unknown_component_message / remap_source_id. Rust lends public containers to K
 contract/syntax/src/ast/collections.rs,259,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/collections.lsrk,Runtime form selectors and source-word visitor and metadata access
-contract/syntax/src/ast/controls.rs,242,src,complete,2,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/controls.lsrk,Attribute and expression queries. Some runtime calls require supplemental tests
-contract/syntax/src/ast/spelling.rs,54,src,complete,2,tree/spelling.lsrk,ASCII edits and ranked selection over streamed candidate loans. Some runtime calls require supplemental tests
-contract/syntax/src/ast/vnext.rs,520,src,complete,2,shared.lsrk tree/store.lsrk tree/vnext.lsrk tree/merge.lsrk,Metadata queries and ordered merge. Some runtime calls require supplemental tests
-contract/syntax/src/ast_routes.rs,118,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/transfer.lsrk,Typed postorder storage and record round trips
+contract/syntax/src/ast/controls.rs,242,src,complete,2,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/controls.lsrk,Seven integrated methods. edits_text has generated differential and supplemental coverage
+contract/syntax/src/ast/spelling.rs,54,src,complete,3,tree/spelling.lsrk,Original suites call cs_one_spelling_edit and cs_suggestion_step. The extra packed selector is differential and supplemental
+contract/syntax/src/ast/vnext.rs,520,src,complete,2,shared.lsrk tree/store.lsrk tree/vnext.lsrk tree/merge.lsrk,Supplemental-only methods are previews / prop_default / variant_name / as_str / clear_vnext / VNextSyntax.extend
+contract/syntax/src/ast_routes.rs,118,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/transfer.lsrk,Parser publication through K and full-width usize payload in row 180
 contract/syntax/src/colours.rs,54,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/transfer.lsrk,Typed postorder storage and record round trips
 contract/syntax/src/module_decl.rs,94,src,complete,3,shared.lsrk tree/schema.lsrk tree/store.lsrk tree/transfer.lsrk,Typed postorder storage and record round trips
 contract/syntax/src/part.rs,11,src,complete,3,tree/state.lsrk,Validated part formatting and placeholder color

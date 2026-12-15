@@ -353,7 +353,7 @@
   "vectors": {
     "illuminance": 141,
     "projection": 160,
-    "grid": 15,
+    "grid": 17,
     "nearest": 1
   }
 }

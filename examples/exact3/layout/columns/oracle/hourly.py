@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib
 import lzma
 import os
+import re
 
 CASE = 'insertion_reuse_without_origin_and_incremental_equals_fresh'
 TARGET = 'end_to_end_reuse_and_receipts'
@@ -22,11 +23,14 @@ def compare(run, s, rust, work):
                   env=dict(os.environ, CARGO_TARGET_DIR=str(target)))
         (s/(name+'-hourly.log')).write_text(log)
         assert 'test bounded_runs_and_cancelled_restart ... ok' in log
-        if 'test result: ok. 2 passed; 0 failed' in log:
-            outcomes[name] = dict(passed=2, failed=0)
+        passed, failed = map(int, re.search(
+            r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed;', log).groups())
+        outcomes[name] = dict(passed=passed, failed=failed)
+        if not failed:
+            assert f'test {CASE} ... ok' in log
             diagnostics.append('')
             continue
-        assert 'test result: FAILED. 1 passed; 1 failed;' in log
+        assert failed == 1
         assert f'test {CASE} ... FAILED' in log
         start = log.index('panicked at layout/block/')
         end = log.index('\nnote: run', start)
@@ -34,9 +38,8 @@ def compare(run, s, rust, work):
         assert 'assertion `left == right` failed: uncached seed 1' in panic
         diagnostics.append(panic)
         digest = hashlib.sha256(panic.encode()).hexdigest()
-        outcomes[name] = dict(passed=1, failed=1, failed_test=CASE,
-                              assertion=panic.splitlines()[1], sha256=digest)
-        print(name, TARGET, '1 passed, 1 FAILED', CASE, panic.splitlines()[1])
+        outcomes[name].update(failed_test=CASE, assertion=panic.splitlines()[1], sha256=digest)
+        print(name, TARGET, passed, 'passed,', failed, 'FAILED', CASE, panic.splitlines()[1])
     assert outcomes['stock'] == outcomes['adapter']
     assert diagnostics[0] == diagnostics[1]
     if diagnostics[0]:

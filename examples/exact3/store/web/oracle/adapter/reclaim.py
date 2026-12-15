@@ -1,0 +1,70 @@
+def change_clean(src,forward,replace):
+    path=src/"native/runs/clean.rs"
+    s=forward(path.read_text(),{
+        "totals":"let state=self.reclaim_state(); (state[0],state[1])",
+        "victim":"self.reclaim_state()[2].checked_sub(1).map(|id|id as u32)",
+        "cleaning_owed":"""#[cfg(any(test,feature="observe"))]
+            let disabled=self.seed==super::Seed::NoCleaning;
+            #[cfg(not(any(test,feature="observe")))]
+            let disabled=false;
+            crate::k::sw_clean_due(&self.reclaim_state(),self.seal,self.stalled,self.merging.is_some(),self.relocating.is_some(),disabled).unwrap()"""
+    })
+    s=s.replace("f.end.max(physical).saturating_sub(crate::format::UNIT)","crate::k::sw_clean_used(f.end,physical).unwrap()")
+    path.write_text(s+"""
+impl Parts{
+    fn reclaim_state(&self)->[u64;7]{
+        let mut state=[0;7];
+        #[cfg(any(test,feature="observe"))]
+        let dense=self.seed==super::Seed::DensestFirst;
+        #[cfg(not(any(test,feature="observe")))]
+        let dense=false;
+        for f in self.files.values(){
+            assert!(crate::k::sw_clean_visit(&mut state,f.number,self.used(f),self.live(f),f.values,
+                self.cleaning.is_some_and(|c|c.0==f.number),self.in_use(f.number),dense).unwrap());
+        }
+        state
+    }
+}
+""")
+    path=src/"native/runs/slice.rs"
+    s=forward(path.read_text(),{
+        "straddling":"""let at=walk_through(list.len(),boundary,|i|&list[i].first);
+            let p=list.get(at.checked_sub(1)?)?;
+            crate::k::sw_slice_crosses(&p.last,boundary).unwrap().then_some(p)""",
+        "stop":"""#[cfg(any(test,feature="observe"))]
+            let (size,entire)=(self.slice,self.seed==super::Seed::PublishAtEnd);
+            #[cfg(not(any(test,feature="observe")))]
+            let (size,entire)=(0,false);
+            crate::k::sw_slice_stop(self.seal,size,entire).unwrap()"""
+    })
+    s=s.replace("(m.frozen, m.from, m.to) == (job.frozen, job.from, job.to)","crate::k::sw_slice_resume(job.frozen,m.frozen,job.from as u32,job.to as u32,m.from as u32,m.to as u32).unwrap()")
+    s=s.replace("list.partition_point(|p| p.first.as_slice() <= b)","walk_through(list.len(),b,|i|&list[i].first)")
+    s=s.replace("f.0.partition_point(|row| row.0 <= b)","walk_through(f.0.len(),b,|i|f.0[i].0)")
+    start=s.index("        let (mut run, mut put)")
+    end=s.index("        self.save_summary",start)
+    s=s[:start]+"""        let mut state=[0;8];
+        let mut summary=Vec::new();
+        for (key,value,_,pointed) in rows{
+            let (f,len)=if pointed{
+                let p=super::values::Pointer::decode(value.as_deref().unwrap_or_default())?;
+                summary.push((p.file,p.length));
+                (p.file,p.length)
+            }else{(0,0)};
+            if crate::k::sw_writer_row(&mut state,key.len() as u32,value.is_none(),pointed,f,len).unwrap(){
+                rest.first=key.clone();
+            }
+            rest.last=key;
+        }
+        [rest.rows,rest.deletes,rest.stretch,rest.leading_deletes,rest.trailing_deletes,rest.values,rest.named,_]=state;
+"""+s[end:]
+    path.write_text(s+"""
+fn walk_through<'a>(n:usize,b:&[u8],key:impl Fn(usize)->&'a [u8])->usize{
+    let mut state=[0;3];
+    let mut found:&[u8]=&[];
+    loop{
+        let at=crate::k::sw_table_search(&mut state,n as u32,b,found,true).unwrap();
+        if at==u32::MAX{return state[1] as usize}
+        found=key(at as usize);
+    }
+}
+""")

@@ -5,6 +5,15 @@ The other items describe workarounds used on native.
 
 ## Friction
 
+### Compiler update 2f0700f0
+
+I reran the three Wasm reproducers below. The checked u64 product now
+builds (896 bytes). The small Queue owner still fails with
+`--target requires check, verify, build or native test on a source file`.
+The standalone arena still reports
+`error: use of undeclared identifier 'LaserArena'`. I would like to use
+the same arena and owner declarations on native and Wasm.
+
 ### Compiler update 378c10b8
 
 The signed write example below now builds and Lean approves its single
@@ -24,7 +33,7 @@ needed `let _=lc_choose(...)` for a void result. A bare call reported
 I would like to call a void function as a statement.
 
 I reran the minimal owner, arena and checked-product Wasm builds on
-378c10b8. All three diagnostics below still reproduce.
+378c10b8. All three diagnostics below reproduced on that revision.
 
 The shared layout contract contains nested values. For example
 `record LaColumnStyle` contains a LaOptionalUnit. Joining preserves the
@@ -127,7 +136,7 @@ owner Queue:
 --target requires standalone check, verify, build or native test
 ```
 
-### Minimal checked product failure
+### Minimal checked product failure (resolved in update 3)
 
 `laser build product.lsrk --target=wasm32 --release --lean -o product.wasm`
 

@@ -114,7 +114,7 @@ NO_SLEEP and zero mass. K now agrees on the invalid reserved byte pair
 even at the failing earlier-tree assertion. The adapter preserves the
 stock error and does not change the archived row.
 
-The final differential across 67 operations has 1,545 answers. Each
+The earlier differential across 67 operations has 1,545 answers. Each
 matched in native optimized, forced-check sanitizer, Pilot and Wasm.
 Lean approved 836 of 1,062 sites per target. The remaining 226 retain
 checks. Rust's reach scaling uses platform log2. The differential uses
@@ -141,7 +141,7 @@ unaudited.
 
 The first run's median durations for 200,000 calls were 16.574 ms Rust,
 18.287 ms K and 17.184 ms Rust repeat. Peak RSS was 12,120 KiB combined.
-In the [later run](oracle/bench.txt) the respective medians were 8.589,
+In the second run the respective medians were 8.589,
 9.094 and 8.591 ms with peak RSS 12,088 KiB. Both use nine pairs. See
 [the initial run](oracle/bench-initial.txt) for the earlier raw samples.
 Host load varied significantly. Only shape validation is timed and the
@@ -229,3 +229,163 @@ the warm start control at line 449 rises from 0.0000000105355866253376
 to 284057.25. The drawn, ignored unit and default failure outputs are in
 evidence.json. Unmodified release allocation and timing tests had nine
 passes per arm. Their counts overlap the default suite.
+
+
+## Compiler 2f0700f0 and shared code
+
+The repeated audit found no planar entry in SILENT-FINDINGS. The joined
+library uses u32 vertex and row words, typed constants, a single u64
+accumulator slot and no arena or byte matcher. The compiler now rejects
+a missing helper. This caught a new centroid mutation whose replacement
+introduced a reference outside the isolated declaration set. Using the
+centroid itself as the invalid basis keeps the seed executable. No error
+or trap earns mutation credit for the explicit seeds.
+
+The imported math declarations still require a join because GMV2,
+GMQuat, and GMPose contain floating-point fields. The snapshots under
+vendor/game are copied without changes. Base snapshot 006 now supplies
+base_log2f, replacing the earlier game/math path. The platform comparison
+uses the same Rust reach inputs separately. No shape-table decoding or
+serialization is claimed. The saved field derives on the unchanged Rust
+side still belong to Rust.
+
+The assembly walk carries its first pose failure in a P2Path until a
+contributing solid or owning root requests it. The compound pass sorts
+entity indices with pc_merge_rows before accumulating binary32 moments.
+The cast gate precedes geometry lookup. Vertex replies contain a binary64
+position and a continuation index. The planar point has zero z by
+construction. A borrowed slice is passed with the index on every call.
+
+P2Constraint contains the scalar row, its scheduling key, locator and
+history. A transition borrows two endpoint values, then returns replacement
+state and velocities. In the first mutation sample 17 of 40 changes escaped
+the existing cases. The next sample left a signed-zero comparison and a
+friction coupling branch. With cross term 0.75 and tangent speed 2.75,
+fixing point two at its limit changes the new impulse at point one. A
+separate negative-zero input with nonzero second impulse prevented the
+early exit and exposed a positive-zero floor in the Rust single-coordinate
+solve. The correction is local to that operation. The harness now includes
+these inputs and applies an independent skipped-call control to every
+ABI entry.
+
+On the new pin the 74 operations account for 2,091 vectors, including 266
+scalar row transitions. All passed the three K builds and wasm. The
+native ABI comparison rejected all 74 skipped entries, and the three
+builds rejected 101 isolated faults. Both targets have 885 Lean approvals
+and 264 residual checks. Five of the 262 platform log2 inputs differed
+from libm by one ULP on this host. No generated parser or byte decoder
+is part of this claim.
+
+The [new paired samples](oracle/bench.txt) for the same square workload
+give medians of 8.308 ms Rust, 8.803 ms K and 8.275 ms Rust repeat. The
+combined high water mark is 11,968 KiB. The measurement covers shape
+validation only. Other workloads were active on this shared machine.
+
+## Counted hierarchy reads
+
+The first full run with the path cursor failed the author's probe bounds.
+The spawn workload used 242 probes with a limit of 241 and replace used
+151 with a limit of 145. The unmodified shared authoring test at line 374
+reported all four paths, “spawn at 8 exceeds its count bound”, “replace at
+8 exceeds its count bound”, “spawn at 64 exceeds its count bound”, and
+“replace at 64 exceeds its count bound”. The adapter was fetching columns
+whose values K would discard. The adapter now reads rigid membership
+before asking for a parent and fetches a pose only along a traversed
+edge. The cursor still chooses the result, continuation and error. No
+probe counter, test or limit changed.
+
+The rerun at 8 and 64 retained roots measured 236 probes for spawn
+and 145 for replace in the isolated unmodified cost test. Both limits
+held. The default adapter run returned to the same 305 passes, one
+failure and 119 ignored cases as the stock planar suite. All 20 Wharf
+cases passed. An intermediate driver failed before the isolated runs
+with UnboundLocalError for exercise. Renaming the stage runner separated
+it from the local single-test import.
+
+After the next integration merge, the 308 game files in vendor include
+additional specialized storage and source interfaces. The declarations
+selected for the full build did not change. Core/world now selects
+registered columns but retains generic storage and callback execution in
+Rust. The Drift fixture pages store four numbers per body. The missing
+planar owner spans stored body columns, derived proxy state, retained joint
+and manifold maps and atomic publication. Source hooks can now select
+requests in K. The provider's spatial callback, world loans and proxy
+buffers still live outside it.
+
+## Final mutation pass
+
+Adding row identity and the zero correction changed the mutation sites
+drawn with seed 1. Another 80 Rust vectors exercise joint rest length,
+one-point slop with a dormant second point, the first point exactly on
+the contact plane, the full load predicate and the sign of a zero bias.
+The updated set has 2,171 Rust vectors including 294 row transitions.
+All three native test arms, wasm and the generated native ABI agree.
+The independent native ABI test also checks four malformed scheduler
+descriptors, accounted for separately. A one-bin scratch input uses
+the same Rust single-island ordering, empty group list and charge.
+It detects a mutant that demands a bin per body unnecessarily.
+
+For solver/row.rs the public computational entry points and the complete
+value representation are in K. The Rust caller still owns its scratch
+array. Its mirror of Row maps IDs to borrowed body values, forwards inputs
+and writes returned fields. The shared arithmetic expression p2_rhs is in
+solver/lanes.lsrk. The 40-change sample on solver/row.lsrk refused 38.
+The two remaining edits cannot affect the value passed out of the row,
+including zero signs. See mutation-survivors.tsv. For the second argument,
+gm_v2_dot starts at positive zero, with each product rounded before the
+addition. An exact cancellation is positive zero, and the difference of
+two distinct finite binary32 numbers is at least the smallest subnormal.
+No negative-zero speed reaches the addition involving that bias.
+
+## Integrated results on the refreshed pin
+
+The check ran in stages with a fresh scratch tree. The independent stock
+run used `./check.sh reference`. The other stages were `./check.sh latest`,
+`./check.sh extra`, `./check.sh differential`, `./oracle/sample.sh`,
+`./check.sh isolated` and `./check.sh report`. The report verifies the
+combined source hash, staged K contents, trace and Rust vector hash.
+The adapter and stock results match in each of its 16 groups, including
+the failing assertions. The final report exited 1.
+
+The latest integrated run passed 305 planar cases and all 20 Wharf cases.
+It failed the reserved flags fixture, and the default planar suite ignored
+119 cases. The isolated contacts and scheduling runs each had 45 passes
+and the same clamp-control failure. The admission tests gave 50 passes,
+the reserved flags failure and one ignored case. The separate tracing run
+saw K in 249 of 279 cases and recorded 65 of 74 ABI entries. Some helpers
+are called internally by p2_update and p2_query_vertex. The trace observes
+entry through a binding only. Counts from these overlapping runs must
+not be added to the default test totals.
+
+The ignored unit run gave 91 passes and seven failures in both builds.
+Six are the unconfigured sweep tests described above. The configured
+runner passed all 66 invocations on each side and reproduced the 40
+captured files exactly. The other failure is the expected-panic control.
+The ten ignored scene tests passed. The four additional drawn cases gave
+two passes and the same two failures on each side. All nine release
+checks and all three profile checks, including the missing-row control,
+passed in each build.
+
+The full drawn test ran the recorded 200,000 within-domain and 20,000
+outside-domain scenes in each build. The unmodified checks passed with
+zero cause-count differences from the record. The within-domain
+summaries contained 793 scenes flagged by stock and 795 by the adapter.
+The only differences after removing elapsed durations were that total
+and the Slow count and seed list. Stock had seven over-threshold scenes,
+the adapter nine. No outside-domain scenes were flagged. The reference
+excludes an ordinary one-second timing finding from awaited counts and
+includes a stopped worker. See physics/core/tests/drawn/awaited.rs.
+The full difference remains in evidence.json. These results do not
+establish equal runtime or a causal attribution of the timing difference.
+
+Across 19 implementation files kmutate selected 108 changes, refused
+105 and left the three documented equivalents. The default 40-change
+sample was used on solver/row.lsrk. Most other files have four or fewer.
+The hand-seeded tests and samples cannot rule out untested behavior.
+
+The first repository check exceeded its 60-second budget. The four
+component checks passed separately. After merging the coordinator,
+`npm run check` passed in 37.68 seconds, including 22 caps tests and
+271 LLP documents. The crate remains partial. Cross-target validation
+covers the numerical library, not a self-contained engine or the full
+architecture digest.

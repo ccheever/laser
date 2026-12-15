@@ -1,0 +1,124 @@
+# Apple session study
+
+## First slice and measurement rule
+
+Compare the walk publisher selecting accessibility for one million
+alternating disabled and enabled registries. Use optimized stock Rust and
+the release K ABI in the same executable. Check the enabled result and
+consume the entire registry in both arms. Warm each path once, alternate
+order over nine pairs, keep raw nanoseconds and compare medians. Record
+the registry size and extra storage in the call. This includes the
+boundary. It cannot establish end-to-end parity or a replacement decision.
+
+The first slice exercises the shared selection bit from all three Apple
+exports. The unmodified Rust library supplies answers. The harness includes
+the selections from the roles fixture, repeated selection and seeded
+unrelated flags. Neither the scene traversal nor the engine is implemented
+by that bit. The host materializes the repr(C) registry.
+
+## Ownership after widening
+
+K owns the ten registry flags, the border admission test, configuration
+order, link catalogue, missing-link precedence and diagnostic bytes. The
+account closure runs only after a request for it. The wire path decodes
+the admitted plan directly into temporary K arenas. The first call can
+request scratch in words. The caller lends it on retry. Validation happens
+before looking through derive aliases for a seven-argument scrollIntoView.
+A separate projection checks the core-plan visitor on the same compiled
+plans. Neither K build reads the Rust tree.
+
+AppleNames replaces BTreeMap and Box<str> with two local ordered arenas.
+A lower-bound search finds each slot. Growing a name reserves all bytes
+before moving its suffix and one failed insertion rolls back both lengths.
+Finishing a turn publishes stale slots in ascending order, then updates
+the incarnation and epoch. A missing stamp leaves the epoch alone.
+This keeps ownership simple at the cost of linear suffix moves. Repeated
+insertion at the front can cost quadratic time. This is a local K map
+with cursor-specific marked rows and immediate byte reclamation. There
+is no equivalent in base snapshot 006.
+
+Native registry code imports AppleRegistry from the frozen types file.
+Record imports cannot carry the private edited arena arguments into
+AppleNames. The owner, private routines, and shared definitions are joined
+once. The oracle selects complete provider declarations in dependency
+order and drops export annotations when composing them. It verifies
+every vendor file byte for byte first. The plan, core-plan, core-eval,
+core style and Apple tool sources and base snapshot 006 are immutable.
+The declaration list in oracle/plan_deps.txt is the plan decoder closure.
+The admission library uses a distinct symbol prefix to avoid duplicate
+exports of shared instruction readers.
+
+No local replacement for a missing plan decoder or command visitor is
+needed. The scene lane has masks, keys and order but lacks the typed
+Revision::array store and loan. The local K revision dispatcher requests
+that external loan by ordinal. The host still lends the actual scene row
+pointer and count and drops the boxed revision. The other typed dependencies
+are the current engine and the row matcher and preferences callbacks.
+The default adapter uses a real engine for the loaded result, executes
+configuration requests and translates the plan crate's external error
+type into its Display text. Actual OS callbacks, the concrete C registry
+layout and allocator for its C pointer remain on the host. The configuration
+of a captured archive, other Apple products, Android and no_std have no
+integration evidence here.
+
+## Timing and memory
+
+On the shared arm64 Mac the first nine pairs in [bench.txt](oracle/bench.txt)
+have medians of 3.575250 ms for K and 3.178708 ms for Rust per million
+calls. Samples vary widely and the median regressed by about 12 percent.
+The repr(C) registry is 40 bytes. The scalar K ABI also takes a four-byte
+out value. Neither selector allocates heap memory. A second run of the
+same executable under /usr/bin/time -l recorded a maximum resident set
+of 5,636,096 bytes and a peak footprint of 1,868,256 bytes for the whole
+paired process in [bench-memory.txt](oracle/bench-memory.txt). Those
+figures include both implementations. They cannot isolate one call or
+predict the cursor, decoder, actual rendering or startup cost.
+
+First standalone benchmark attempts exposed a release panic strategy
+mismatch and bitcode that the linker could not read. Matching panic=abort
+and thin LTO fixed the build. There is no shipping replacement claim.
+
+## Correctness and misses
+
+The Rust example records 351 rows. The 37 turns form one stateful test.
+The input traces carry prior stamps, ordered visits, cumulative publication
+counts and exact updates. Other rows cover complete catalogue enumeration,
+grid bit patterns, origin refusal order, a full scene and a removal,
+and admission with and without seek. Byte inputs include invalid magic,
+truncations and empty data. The seeded generator splices two compiled
+layouts, truncates pools, corrupts fields and headers, inserts arbitrary
+octets and retains valid inputs. It compared the public stock result and
+full error text against the K-backed boundary on one million inputs.
+The generated comparison is native. Fixed wire vectors compare status
+and error tag on every arm. No claim of exhaustive plan grammar coverage.
+
+[Mutation sample](oracle/mutations.tsv) records the original result for
+each selected fault. The first cursor run missed a changed initial
+retirement index. Adding a slot and immediately retiring it caught that
+fault. The links runs needed both the seek diagnostic and a non-list-only
+scan. The reruns refused all selected faults in those files. For admission
+six faults survived the initial public inputs and failed the added
+short-loan, private alias and bytecode tests. The normal check replays
+all six in one generated source under distinct names. The seven remaining
+equivalences are explained individually in the survivor file. Timings
+in the TSV are whole seconds on the shared host. The sample covers a
+subset of possible faults.
+
+An initial attempt at the one-short test mixed shift and comparison
+precedence and then lost mutability through take. Parenthesizing the
+shift and lending an exact nine-word array fixed both. On macOS the
+driver's lld failed to read the SDK's arm64e.x1 stub. The test runner
+uses the system linker there. Wasm compilation of an arena emitted C
+with an undeclared LaserArena. The comparison therefore runs only the
+arena-free subset in Node. The full suite still runs under native O3,
+forced checks with ASan/UBSan and Pilot.
+
+The unchanged roles tests use the real registry but assert opening and
+scene output, so they cannot alone catch an ignored accessibility bit.
+The independent vector check does. The Swift reader exercises the real
+C header and row loans. Row request and release are checked in K, and
+native tests observe typed counts and addresses. The private dispatch
+order checks protect configuration and release where suppressing a call
+can leave output unchanged. Bypass probes compare callbacks into K as
+well as answers. Process exit counts as a rejected bypass only after
+the real adapter succeeds on the same inputs.

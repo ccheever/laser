@@ -1,0 +1,21 @@
+pub fn test_plan_guard_replay() -> bool:
+	facets no_gc, fuel
+	let input=PLAN_GUARD_TRACE
+	var r=plan_sticky_new(plan_reader_new())
+	var scratch: FixedArray[u64,512]=fixed_new()
+	var report: FixedArray[u64,6]=fixed_new()
+	let n=plan_reader_u32(edit r:, data: input)
+	if n<20: return false
+	for i in 0..<n:
+		let size=plan_reader_u32(edit r:, data: input)
+		let frame=plan_reader_bytes(edit r:, data: input, n: as_u64(size))
+		let count=plan_reader_u32(edit r:, data: input)
+		let data=plan_reader_bytes(edit r:, data: input, n: as_u64(count))
+		let expected=plan_reader_u8(edit r:, data: input)
+		let outer=input.tail(frame.offset).take(frame.len)
+		let body=input.tail(data.offset).take(data.len)
+		let need=plan_guard_probe(frame: outer, data: body, expected:, edit scratch: scratch.as_mut_slice(), edit report: report.as_mut_slice())
+		if need!=0: return false
+		for j in 0..<6:
+			if report[j]!=plan_reader_u64(edit r:, data: input): return false
+	return not plan_sticky_failed(r) and plan_reader_is_empty(r:, data: input)

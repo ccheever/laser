@@ -95,26 +95,6 @@ pub fn ce_shortcut_prop(keys: Slice[u8]) -> bool:
 	let span=sc_trim(keys)
 	return span.a<span.b
 
-fn ce_fields_settings(keys: Slice[u8]) -> bool:
-	facets fuel
-	var p: u32=0
-	while p<keys.len:
-		let w=sc_ws_width(s:keys,i:p)
-		if w!=0:
-			p+=w
-			continue
-		let start=p
-		p+=1
-		while p<keys.len and sc_ws_width(s:keys,i:p)==0: p+=1
-		let word=keys.tail(start).take(p-start)
-		let at=sc_delim(s:word,pos:0,c:43)
-		if at==word.len: continue
-		let suffix=word.tail(at+1)
-		if not sc_eq(a:suffix,b:b",") and not sc_ci(a:suffix,b:b"comma"): continue
-		let modif=word.take(at)
-		if sc_ci(a:modif,b:b"meta") or sc_ci(a:modif,b:b"cmd") or sc_ci(a:modif,b:b"command"): return true
-	return false
-
 // 0 absent, 1 original text, 2 implied settings. An unreadable
 // or wrong-typed target blocks the fallback just like a present string.
 @export_abi
@@ -122,7 +102,7 @@ pub fn ce_target_prop(appkit, present, readable: bool, keys: Slice[u8]) -> u32:
 	if present:
 		if readable: return 1
 		return 0
-	if appkit and ce_fields_settings(keys): return 2
+	if appkit and cp_native_tables_appkit_settings_shortcut(keys): return 2
 	return 0
 
 @export_abi
@@ -211,4 +191,22 @@ pub fn ce_run_dialog_command_button(command: Slice[u8], target: u32, ids: Slice[
 			if sc_eq(a:command,b:b"show-modal"): return 1
 			if sc_eq(a:command,b:b"close") or sc_eq(a:command,b:b"request-close"): return 2
 			return 0
+	return 0
+
+// The session holds the id pool. Each present id is represented by a
+// start and length in UTF-8, absent by the maximum offset. Select the
+// modal operation only after a live target has matched.
+@export_abi
+pub fn ce_fields_dialog_target(command, target, pool: Slice[u8], ids: Slice[u32]) -> u32:
+	if ids.len%2!=0 or not sc_utf8(target): return 0
+	let count=ids.len/2
+	for i in 0..<count:
+		let at=ids[i*2]
+		if at==0xffffffff: continue
+		let n=ids[i*2+1]
+		if at>pool.len or n>pool.len-at: return 0
+		if n==target.len and pool.eq_at(at,target):
+			var matched: FixedArray[u32,1]=fixed_new()
+			matched[0]=1
+			return ce_run_dialog_command_button(command:,target:1,ids:matched.as_slice())
 	return 0

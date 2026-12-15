@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/input/src/bindings.rs,504,src,complete,3,bindings.lsrk parser.lsrk storage.lsrk types.lsrk api.lsrk control.lsrk,Stable parse order and checked insertion including negative zero. K serves WASD and defaults at runtime
-game/input/src/control.rs,280,src,partial,0,control.lsrk tags.lsrk devices.lsrk types.lsrk api.lsrk,"K owns spellings, device construction, tags, raw payloads and suggestions through the 128-byte boundary"
+game/input/src/control.rs,280,src,complete,3,control.lsrk tags.lsrk devices.lsrk types.lsrk api.lsrk,"K owns spellings, device construction, Data wire tags and refusals, raw payloads and suggestions through the 128-byte boundary"
 game/input/src/errors.rs,98,src,complete,3,errors.lsrk refusal.lsrk api.lsrk,"Typed failures, ordered arguments and display"
-game/input/src/hub.rs,807,src,partial,0,hub.lsrk devices.lsrk events.lsrk axis.lsrk quantize.lsrk,H1 pending. Negative zero suppresses a seeded wheel pulse.
+game/input/src/hub.rs,807,src,complete,3,hub.lsrk devices.lsrk events.lsrk axis.lsrk quantize.lsrk,Both signed zeros allow wheel pulses. Held targets and visits survive equal rebinds. Suppressed contacts do not block handoff.
 game/input/src/index.rs,119,src,complete,3,index.lsrk,Channel groups ordered by target and row with last-match lookup under AcceptAmbiguous
 game/input/src/lib.rs,26,src,complete,3,modules api.lsrk types.lsrk,Joined public surface and ABI types
 game/input/src/refusal.rs,45,src,complete,3,refusal.lsrk errors.lsrk api.lsrk,"Stale raw, lost and unknown control with delivery argument clearing under exact_input_seed_refusal"

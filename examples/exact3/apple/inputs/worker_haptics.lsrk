@@ -1,0 +1,16 @@
+// An appended batch becomes visible in one step. Status 2 asks for a
+// wake, 1 appended silently, 0 discarded, -1 needs a larger loan.
+@export_abi
+pub fn ai_haptics(edit queue: Slice[u8], count: u32, cues: Slice[u8], closed: bool) -> i32:
+	facets fuel
+	if closed or cues.len==0: return 0
+	if ai_queue_size(closed:, count:, extra: cues.len)>as_u64(queue.len): return -1
+	for i in 0..<cues.len: queue[count+i]=cues[i]
+	if count==0: return 2
+	return 1
+
+// The host detaches the entire queue before invoking the receiver.
+@export_abi
+pub fn ai_emit(batch: Slice[u8], cursor: u32) -> i32:
+	if cursor>=batch.len: return -1
+	return as_i32(batch[cursor])

@@ -1,0 +1,130 @@
+// Called once for every item that reaches the dirty suffix. If the
+// old width agrees, shifting a clean item consumes no layout credit.
+fn gd_update_pick(a: Slice[i64], edit s: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=14: return GD_UP_NO
+	let k=as_u32(s[3])
+	var depth: FixedArray[i64,64]=fixed_new()
+	var occupied: FixedArray[u8,64]=fixed_new()
+	for t in 0..<k:
+		depth[t]=s[48+t]
+		occupied[t]=as_u8(gd_has_item_bit(mask: as_u64(s[9]),lane: t))
+	let pair=GdPair(first_tag: as_u32(a[0]),first: a[1],last_tag: as_u32(a[2]),last: a[3])
+	let line=gd_resolve_lane_span(pair:,count: k)
+	let p=gd_pick_lane(depths: depth.as_slice().take(k),occupied: occupied.as_slice().take(k),cursor: as_u32(s[8]),code: line.start+as_u32(line.explicit),span: line.span,gap: s[10],tolerance: s[11],infinite: s[12]!=0)
+	s[32]=as_i64(p.start)
+	s[33]=as_i64(p.span)
+	s[34]=p.position
+	s[35]=as_i64(p.explicit)
+	if s[0]!=3: return GD_UP_SOLVE
+	if a[4]<0 or a[4]>=s[3] or a[5]<1 or a[5]>s[3]-a[4]: return GD_UP_NO
+	let dirty=s[4]<s[6] and (s[7]!=0 or a[10]!=0 or a[11]==0 or a[12]==0)
+	let old=as_u32(a[4])
+	let last=p.start+p.span-1
+	let prior=old+as_u32(a[5])-1
+	var same=s[33]==a[5]
+	if same and s[13]==0:
+		let current=gd_span_extent(first: s[112+p.start],last: s[112+last],width: as_i32(s[176+last]))
+		let original=gd_span_extent(first: s[112+old],last: s[112+prior],width: as_i32(s[176+prior]))
+		same=current==original
+	if dirty or not same:
+		if a[13]<4: return GD_UP_TRANSIENT
+		return GD_UP_SOLVE
+	let dx=s[112+p.start]-s[112+old]
+	let dy=p.position-a[6]
+	s[36]=a[7]
+	s[37]=as_i64(lu_narrow(a[8]+dx))
+	s[38]=as_i64(lu_narrow(a[9]+dy))
+	s[39]=0
+	if dx!=0 or dy!=0:
+		s[39]=1
+		if s[4]==0 and s[16]!=0: s[17]=as_i64(lu_narrow(s[17]+dy))
+	let _=gd_update_fill(start: p.start,span: p.span,depth: p.position+a[7],explicit: as_u32(p.explicit),edit s:)
+	s[34]=as_i64(lu_narrow(p.position))
+	if s[32]!=a[4] or s[34]!=a[6]: s[39]=s[39]|2
+	return GD_UP_APPLY
+
+// Solved-child facts are outer, offset xy, flow y, contained, proof,
+// height, optional first and last baselines, and overflow xywh.
+// Edit bits: replace child, write item, record observation, release,
+// append retained. The last two actions are mutually exclusive.
+fn gd_update_commit(a: Slice[i64], edit s: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=15: return GD_UP_NO
+	let patch=s[0]==3
+	if patch and a[4]==0: return GD_UP_RELEASE
+	let _=gd_update_fill(start: as_u32(s[32]),span: as_u32(s[33]),depth: s[34]+a[0],explicit: as_u32(s[35]),edit s:)
+	s[34]=as_i64(lu_narrow(s[34]))
+	s[36]=as_i64(lu_narrow(a[0]))
+	s[37]=a[1]
+	s[38]=a[2]
+	var baseline=a[6]
+	if a[7]!=0: baseline=a[8]
+	if s[4]==0:
+		s[16]=1
+		s[17]=as_i64(lu_add(a: lu_narrow(a[3]),b: as_i32(baseline)))
+	if a[5]==as_i64(LA_HEIGHT_PROOF_UNPROVED): s[15]=0
+	if patch:
+		s[28]=s[28]+1
+		s[39]=11
+	else:
+		if a[9]!=0: baseline=a[10]
+		s[18]=1
+		s[19]=as_i64(lu_add(a: lu_narrow(a[3]),b: as_i32(baseline)))
+		if s[14]!=0 and a[4]==0:
+			s[14]=0
+			if s[0]==2:
+				for i in 0..<4: s[20+i]=s[24+i]
+		if s[0]==1 or s[14]==0:
+			let before=LaLayoutRect(x: as_i32(s[20]),y: as_i32(s[21]),width: as_i32(s[22]),height: as_i32(s[23]))
+			let child=LaLayoutRect(x: as_i32(a[11]),y: as_i32(a[12]),width: as_i32(a[13]),height: as_i32(a[14]))
+			let rect=gd_union(a: before,b: child,offset: LaLayoutPoint(x: as_i32(a[1]),y: as_i32(a[2])))
+			s[20]=as_i64(rect.x)
+			s[21]=as_i64(rect.y)
+			s[22]=as_i64(rect.width)
+			s[23]=as_i64(rect.height)
+		s[39]=16
+		if s[2]==0: s[39]=18
+	if s[41]!=0: s[39]=s[39]|4
+	return GD_UP_APPLY
+
+fn gd_update_dispatch(op: u32, a: Slice[i64], edit s: Slice[i64]) -> u32:
+	facets fuel
+	if op==0: return gd_update_begin(a:,edit s:)
+	if as_i64(op)!=s[30] or s[3]<1 or s[3]>64: return GD_UP_NO
+	if op==GD_UP_SCAN: return gd_update_scan(a:,edit s:)
+	if op==GD_UP_DRAFT:
+		if s[0]==1: return gd_update_next(edit s:)
+		return GD_UP_SPLICE
+	if op==GD_UP_SPLICE:
+		if s[0]==2 or s[5]>=s[1]: return GD_UP_TAIL
+		s[31]=s[5]/32
+		if s[31]>=s[43]: s[31]=s[43]-1
+		return GD_UP_RESTORE
+	if op==GD_UP_TAIL or op==GD_UP_CONVERGED or op==GD_UP_RESTORE or op==GD_UP_COMPARE:
+		return gd_update_checkpoint(op:,a:,edit s:)
+	if op==GD_UP_REWIND: return gd_update_rewind(a:,edit s:)
+	if op==GD_UP_SAVE: return GD_UP_PICK
+	if op==GD_UP_PICK: return gd_update_pick(a:,edit s:)
+	if op==GD_UP_SOLVE: return gd_update_commit(a:,edit s:)
+	if op==GD_UP_APPLY:
+		s[4]=s[4]+1
+		return gd_update_next(edit s:)
+	if op==GD_UP_LAST and a.len==6:
+		var last=a[1]
+		if a[2]!=0: last=a[3]
+		if a[4]!=0: last=a[5]
+		s[18]=1
+		s[19]=as_i64(lu_add(a: as_i32(a[0]),b: as_i32(last)))
+		s[29]=s[28]*3+2
+		s[40]=s[28]
+		return GD_UP_PUBLISH
+	return GD_UP_NO
+
+@export_abi
+fn gd_update_step(op: u32, a: Slice[i64], edit s: Slice[i64]) -> u32:
+	facets fuel
+	if s.len!=240: return GD_UP_NO
+	let next=gd_update_dispatch(op:,a:,edit s:)
+	s[30]=as_i64(next)
+	return next

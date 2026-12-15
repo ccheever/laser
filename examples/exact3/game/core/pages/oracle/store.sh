@@ -8,4 +8,5 @@ cd "$w"
 cmp store.txt "$g/oracle/store.txt"
 python3 "$g/oracle/store.py" "$g" | tee fixture.log
 cat "$g/../vendor/game/data/text.lsrk" "$g/oracle/store.lsrk" > projection.lsrk
-"$LASER" build projection.lsrk --release --lean --target=native64 --emit-abi projection --static-lib libprojection.a > projection.log
+"$LASER" build projection.lsrk --release --lean --target=native64 --symbol-prefix gc_projection_ --emit-abi projection --static-lib libprojection.a > projection.log
+python3 "$g/oracle/symbols.py" | tee symbols.log

@@ -1,0 +1,176 @@
+     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9)
+
+running 2 tests
+test world::bundle::tests::listed_game_files_share_an_address_and_remain_inside_the_bundle ... ok
+test app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases ... FAILED
+
+failures:
+
+---- app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases stdout ----
+
+thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (2148177) panicked at web/src/app_data_esm.rs:1271:6:
+called `Result::unwrap()` on an `Err` value: "missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 570 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p exact-static-web --lib`
+     Running tests/authored_data.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/105e25489db4bbf2/out/authored_data-105e25489db4bbf2)
+
+running 1 test
+test snapshot_constant_data_preserves_delivery ... FAILED
+
+failures:
+
+---- snapshot_constant_data_preserves_delivery stdout ----
+
+thread 'snapshot_constant_data_preserves_delivery' (2148224) panicked at web/tests/authored_data.rs:1145:5:
+assertion `left == right` failed
+  left: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json e9c94f4f4ad0730956cbcc2b422453f4ad328785659dfa41a6a7f7bcb1babcea", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
+ right: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json 2cdb808ee9d8604e31b9e1bfadb4a0dc54a00671467503fda8584e135dec592c", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    snapshot_constant_data_preserves_delivery
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `-p exact-static-web --test authored_data`
+     Running tests/browser_fixture.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/eab954bb291df41b/out/browser_fixture-eab954bb291df41b)
+
+running 1 test
+test counter_closure_ratchet ... FAILED
+
+failures:
+
+---- counter_closure_ratchet stdout ----
+counter document: 1262 raw, 495 Brotli
+
+thread 'counter_closure_ratchet' (2148332) panicked at web/tests/browser_fixture.rs:827:9:
+counter.brotli = 495
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    counter_closure_ratchet
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
+     Running tests/delivery-cold-scroll.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/ff62a9b264c8c8f3/out/delivery_cold_scroll-ff62a9b264c8c8f3)
+
+running 1 test
+test cold_scroll_publications ... FAILED
+
+failures:
+
+---- cold_scroll_publications stdout ----
+
+thread 'cold_scroll_publications' (2148419) panicked at web/tests/delivery-cold-scroll.rs:28:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cold_scroll_publications
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`
+     Running tests/feed.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/60287eefd88ef0ff/out/feed-60287eefd88ef0ff)
+
+running 1 test
+test feed_closure_and_handwritten_bytes ... FAILED
+
+failures:
+
+---- feed_closure_and_handwritten_bytes stdout ----
+feed.raw = 17901
+feed.brotli = 5052
+feed.script = 16812
+feed.script_brotli = 4777
+
+thread 'feed_closure_and_handwritten_bytes' (2148424) panicked at web/tests/feed.rs:69:5:
+feed.raw = 17901: growth needs a recorded exception
+feed.brotli = 5052: growth needs a recorded exception
+feed.script = 16812: growth needs a recorded exception
+feed.script_brotli = 4777: growth needs a recorded exception
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    feed_closure_and_handwritten_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.28s
+
+error: test failed, to rerun pass `-p exact-static-web --test feed`
+     Running tests/llp1184_regressions.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b5e3b925c866210a/out/llp1184_regressions-b5e3b925c866210a)
+
+running 1 test
+test r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors ... FAILED
+
+failures:
+
+---- r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors stdout ----
+
+thread 'r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors' (2148643) panicked at web/tests/llp1184_regressions.rs:25:5:
+110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
+                                                                                                                        ^
+error: Expected ";" but found "{"
+    at $RUST_TREE/web/[eval]:110:115
+
+110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
+                                                                                                                                             ^
+error: Expected ";" but found ":"
+    at $RUST_TREE/web/[eval]:110:136
+
+110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
+                                                                                                                                                                            ^
+error: Expected "}" but found ";"
+    at $RUST_TREE/web/[eval]:110:167
+
+111 |   },
+        ^
+error: Unexpected }
+    at $RUST_TREE/web/[eval]:111:3
+
+Bun v1.3.14 (Linux x64)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p exact-static-web --test llp1184_regressions`
+     Running tests/multi_window_1212.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/50765beabc006e49/out/multi_window_1212-50765beabc006e49)
+
+running 2 tests
+test embedded_memory_and_hash_history_adapters_and_shadow_css_isolate_host_page ... ok
+test first_class_embed_build_emits_isolated_es_module_without_host_leaks_1212_002 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.21s
+
+     Running tests/route_conformance.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/daf0b194bb0c4c42/out/route_conformance-daf0b194bb0c4c42)
+
+running 1 test
+test web_emitted_routing_matches_rust_oracles_and_refuses_seeded_drifts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+error: 6 targets failed:
+    `-p exact-static-web --lib`
+    `-p exact-static-web --test authored_data`
+    `-p exact-static-web --test browser_fixture`
+    `-p exact-static-web --test delivery-cold-scroll`
+    `-p exact-static-web --test feed`
+    `-p exact-static-web --test llp1184_regressions`

@@ -1,0 +1,124 @@
+// The first four codes are the trim keywords. The next five are edges.
+fn cl_styles_box_keyword(word: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: word, b: b"none"): return 1
+  if cl_same(a: word, b: b"trim-start"): return 2
+  if cl_same(a: word, b: b"trim-end"): return 3
+  if cl_same(a: word, b: b"trim-both"): return 4
+  if cl_same(a: word, b: b"text"): return 5
+  if cl_same(a: word, b: b"cap"): return 6
+  if cl_same(a: word, b: b"ex"): return 7
+  if cl_same(a: word, b: b"alphabetic"): return 8
+  if cl_same(a: word, b: b"auto"): return 9
+  return 0
+
+fn cl_styles_box_reason(name, word: Slice[u8], reason: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"`: ")
+  if reason==0:
+    n=cl_put(edit dst:, pos: n, part: b"an empty value")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: word)
+    if reason==1:
+      n=cl_put(edit dst:, pos: n, part: b"` edges are not implemented; use text, cap, ex or alphabetic")
+      return cl_tags_failure(p: 1, size: n)
+    if reason==2:
+      n=cl_put(edit dst:, pos: n, part: b"` is out of place")
+    if reason==3:
+      n=cl_put(edit dst:, pos: n, part: b"` needs its under edge (`")
+      n=cl_put(edit dst:, pos: n, part: word)
+      n=cl_put(edit dst:, pos: n, part: b" text` or `")
+      n=cl_put(edit dst:, pos: n, part: word)
+      n=cl_put(edit dst:, pos: n, part: b" alphabetic`)")
+    if reason==4:
+      n=cl_put(edit dst:, pos: n, part: b"` is not a text-box value here")
+  n=cl_put(edit dst:, pos: n, part: b"; write e.g. `trim-both cap alphabetic`")
+  return cl_tags_failure(p: 1, size: n)
+
+fn cl_styles_box_emit(trim, over, under: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n: u32=0
+  if trim==1: n=cl_put(edit dst:, pos: 0, part: b"none\x00")
+  if trim==2: n=cl_put(edit dst:, pos: 0, part: b"trim-start\x00")
+  if trim==3: n=cl_put(edit dst:, pos: 0, part: b"trim-end\x00")
+  if trim==4: n=cl_put(edit dst:, pos: 0, part: b"trim-both\x00")
+  if over==5: n=cl_put(edit dst:, pos: n, part: b"text")
+  if over==6: n=cl_put(edit dst:, pos: n, part: b"cap")
+  if over==7: n=cl_put(edit dst:, pos: n, part: b"ex")
+  if over==9: n=cl_put(edit dst:, pos: n, part: b"auto")
+  if under==8: n=cl_put(edit dst:, pos: n, part: b"-alphabetic")
+  return cl_tags_failure(p: 0, size: n)
+
+// Compress the lowercased edges in place for a refusal. A separator
+// always occupied at least one byte before it was normalized to a space.
+fn cl_styles_box_edges(edit lower: Slice[u8], offsets: Slice[u32], count, skip: u32) -> u32:
+  facets no_gc, fuel
+  var end: u32=0
+  for i in 0..<count:
+    if i==skip: continue
+    if end!=0:
+      lower[end]=32
+      end+=1
+    let first=offsets[i*2]
+    let last=offsets[i*2+1]
+    for j in first..<last:
+      lower[end]=lower[j]
+      end+=1
+  return end
+
+fn cl_styles_box_special(name, lower: Slice[u8], offsets: Slice[u32], count: u32, box: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  // An unsupported ideographic edge precedes even an earlier bad trim.
+  for i in 0..<count:
+    let word=lower.take(offsets[i*2+1]).tail(offsets[i*2])
+    if box and count==1 and cl_same(a: word, b: b"normal"):
+      return cl_styles_box_emit(trim: 1, over: 9, under: 0, edit dst:)
+    if word.len>=11 and word.eq_at(0,b"ideographic"):
+      return cl_styles_box_reason(name:, word:, reason: 1, edit dst:)
+  return 0
+
+fn cl_styles_box_parse(name: Slice[u8], edit lower: Slice[u8], offsets: Slice[u32], count: u32, box: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var skip=CL_NONE
+  var trim: u32=1
+  if box: trim=4
+  var edges: u32=0
+  var over: u32=9
+  var under: u32=0
+  for i in 0..<count:
+    let word=lower.take(offsets[i*2+1]).tail(offsets[i*2])
+    let key=cl_styles_box_keyword(word)
+    if box and key>=1 and key<=4:
+      if skip!=CL_NONE or (edges!=0 and i+1<count):
+        return cl_styles_box_reason(name:, word:, reason: 2, edit dst:)
+      trim=key
+      skip=i
+    else:
+      if edges==0: over=key
+      if edges==1: under=key
+      edges+=1
+  if edges==0 or (edges==1 and (over==9 or over==5)):
+    return cl_styles_box_emit(trim:, over:, under:, edit dst:)
+  if edges==2 and over>=5 and over<=7 and (under==5 or under==8):
+    return cl_styles_box_emit(trim:, over:, under:, edit dst:)
+  let end=cl_styles_box_edges(edit lower:, offsets:, count:, skip:)
+  if edges==1 and (over==6 or over==7):
+    return cl_styles_box_reason(name:, word: lower.take(end), reason: 3, edit dst:)
+  return cl_styles_box_reason(name:, word: lower.take(end), reason: 4, edit dst:)
+
+@export_abi
+pub fn cl_styles_text_box(name, text: Slice[u8], edit offsets: Slice[u32], edit lower: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or text.len>lower.len: return CL_TAGS_BAD
+  let count=cl_styles_words(text:, atom: false, edit dst: offsets)
+  if count==CL_NONE: return CL_TAGS_BAD
+  if count==0: return cl_styles_box_reason(name:, word: b"", reason: 0, edit dst:)
+  let box=cl_same(a: name, b: b"text-box")
+  for i in 0..<text.len:
+    lower[i]=cl_style_lower(text[i])
+  let special=cl_styles_box_special(name:, lower:, offsets:, count:, box:, edit dst:)
+  if special!=0: return special
+  return cl_styles_box_parse(name:, edit lower:, offsets:, count:, box:, edit dst:)

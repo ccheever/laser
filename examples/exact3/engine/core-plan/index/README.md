@@ -201,3 +201,41 @@ rollback. In the absence of such a snapshot, queries after arming
 still count after a row-only rollback. Rebuilds count successful
 ordered or indexed membership changes. Rollback restores the count
 from the first arm.
+
+## Error formatting without a live owner
+
+The exported cp_index_format_error and the owner's format_error call
+the same K implementation. The exported entry also works before
+construction and after drop. The native adapter's Display trait
+uses a 96-byte local buffer and retries at the exact required size
+for a long key. Errors implement core::error::Error. The caller
+supplies only the status and optional rejected key. K validates
+the key and emits all bytes, including embedded zeroes.
+
+## Anchor callbacks
+
+For ops 31 and 32 word 8 reports whether Rust would call the supplied
+resolver. Use cp_index_resolve_row before borrowing the host callback.
+Pass the original row, follow-end bit and the new viewport. For retarget
+use a zero viewport. A missing row, a followed end and a refused viewport
+all suppress the callback. A resolver that actually ran can still return
+a missing position. Send that result or the missing sentinel to the owner.
+
+Word 9 also counts the root reads made by row search, maximum offset,
+capture, retarget and restoration. Rust reads the root to test for a
+nonzero total, then for containment, then as the initial upper bound.
+K can reuse the total and account for each read that would have occurred.
+
+## Named window pins
+
+The native window entry accepts two borrowed UTF-8 pins and a ten-word
+message. Supply offset, viewport and both leads as in op 33. Words 4
+and 5 are presence bits for each loan. An absent pin and an empty key
+differ. The returned words 4 and 5 hold resolved indices or missing.
+Read segments via op 34 before issuing another window request.
+Invalid geometry returns 2 before either lookup. Malformed bits or
+UTF-8 return 8. Both refusals leave the last range loan readable.
+
+The test harness uses private frame 51 with the first string length
+and concatenated bytes. The native entry borrows two slices so the
+host can preserve their separate lifetimes and avoid concatenation.

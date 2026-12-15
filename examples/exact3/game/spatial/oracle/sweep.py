@@ -1,5 +1,5 @@
 """Run after check.sh. Use the full unmodified input for each selected test."""
-import os, shutil, subprocess, sys
+import os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from shlex import quote
 
@@ -15,8 +15,28 @@ cases = {
     'policy': 'policy_check', 'rounds': 'rounds_check', 'table': 'table_check',
 }
 files = sys.argv[1:] or sorted(str(p.with_suffix('')) for p in [*Path('.').glob('*.lsrk'), *Path('vendor/math').glob('*.lsrk'), Path('vendor/data/text.lsrk'), Path('vendor/data/digest.lsrk')] if not p.stem.endswith('_tests'))
+# base.py selects four functions and the shared record. Seed exactly the
+# text that is joined, so edits to unused dependency code do not count.
 status = 0
+if not sys.argv[1:] or 'active' in files:
+    dest = out / 'sweep' / 'active'
+    dest.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out) as scratch:
+        root = Path(scratch)
+        for path in ['modules', *Path('modules').read_text().split(), 'laws.lsrk', 'roots.lsrk',
+                     'oracle/clang', 'oracle/boundaries.lsrk']:
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, root / path)
+        (root / 'active.lsrk').write_bytes(subprocess.check_output([sys.executable, 'oracle/base.py']))
+        cmd = ('export PATH="$PWD/oracle:$PATH"; '
+               'cat active.lsrk $(cat modules) laws.lsrk roots.lsrk oracle/boundaries.lsrk >probe.lsrk && '
+               '"$LASER" test probe.lsrk --target=native64 >probe.log 2>&1')
+        status |= subprocess.run(['kmutate', 'active.lsrk', '--root', '.', '--max', '3',
+                                 '--seed', os.environ.get('MUTATION_SEED', '2'),
+                                 '--run', cmd, '--out', dest / 'result.tsv'], cwd=root).returncode
 for name in files:
+    if name == 'active':
+        continue
     module = Path(name + '.lsrk')
     folder = out / 'sweep' / name
     folder.mkdir(parents=True, exist_ok=True)

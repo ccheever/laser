@@ -22,7 +22,6 @@ def groups():
         table = csv.DictReader(stream, delimiter="\t")
         assert table.fieldnames == ["group", "paths", "needs", "ready", "state"]
         entries = list(table)
-    # Only the lead's own claims belong in the root coverage file.
     # Keep unstarted work visible even without the reference tree.
     lead = {p for g in entries if g["state"]=="lead" or g["group"]=="core"
             for p in g["paths"].split(",")}
@@ -31,20 +30,16 @@ def groups():
     for row in ledger:
         assert row["rust_path"] not in lead and row["rung"]=="0"
         assert row["status"]=="untouched" and not row["k_paths"]
-    for g in [None, *entries]:
-        if g:
-            assert re.fullmatch("[a-z0-9_]+", g["group"])
-        path = Path(g["group"], "coverage.csv") if g else Path("coverage.csv")
-        if g and not path.exists():
+    for g in entries:
+        assert re.fullmatch("[a-z0-9_]+", g["group"])
+        path = Path(g["group"], "coverage.csv")
+        if not path.exists():
             continue
         with path.open() as stream:
             table = csv.DictReader(stream)
             assert table.fieldnames == "rust_path rust_lines kind status rung k_paths notes".split(), path
             for row in table:
-                if g:
-                    assert row["rust_path"] in g["paths"].split(","), (path,row["rust_path"])
-                else:
-                    assert row["rust_path"] in lead, (path,row["rust_path"])
+                assert row["rust_path"] in g["paths"].split(","), (path,row["rust_path"])
                 ledger.append(row)
     assert len(ledger) == 110, f"expected 110 coverage rows, found {len(ledger)}"
     paths = {r["rust_path"]: int(r["rust_lines"]) for r in ledger}
@@ -170,7 +165,10 @@ def group_check(g):
     # Keep group-generated evidence in scratch so the lead never edits another writer's files.
     dest = root
     env = dict(os.environ)
-    if g != 'core':
+    import verified
+    ours=g=='core' or Path(g,'oracle/adapter/cases.py').is_file()
+    reuse=ours and os.environ.get('FH_RESUME')=='1' and verified.valid(g)
+    if not ours:
         dest = work/"checks"/g/"file-host"
         if dest.exists():
             shutil.rmtree(dest)
@@ -178,12 +176,16 @@ def group_check(g):
         env["CARGO_TARGET_DIR"] = str(run.target/"file_host_groups"/g)
         Path(env["CARGO_TARGET_DIR"]).mkdir(parents=True,exist_ok=True)
     log = work/(g+".log")
-    print("Running",g+"/check.sh",flush=True)
-    info["commands"].append("cd $CRATE/"+g+" && ./check.sh")
-    with log.open('w') as stream:
-        code = subprocess.call(["./check.sh"],cwd=dest/g,stdout=stream,stderr=subprocess.STDOUT,env=env)
-    if code:
-        raise RuntimeError(f"{g}/check.sh exited {code}\n"+log.read_text()[-3000:])
+    if reuse:
+        print("Verified unchanged inputs and evidence",g,flush=True)
+        info.setdefault("reused",[]).append(g)
+    else:
+        print("Running",g+"/check.sh",flush=True)
+        info["commands"].append("cd $CRATE/"+g+" && ./check.sh")
+        with log.open('w') as stream:
+            code = subprocess.call(["./check.sh"],cwd=dest/g,stdout=stream,stderr=subprocess.STDOUT,env=env)
+        if code:
+            raise RuntimeError(f"{g}/check.sh exited {code}\n"+log.read_text()[-3000:])
     record = dest/g/"evidence.json"
     if record.exists():
         result = json.loads(record.read_text())

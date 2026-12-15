@@ -118,6 +118,21 @@ pub fn test_gd_update_children() -> bool:
 
 pub fn test_gd_update_offsets() -> bool:
 	facets fuel
+	// Clean items on the same lane may stay fixed or move vertically.
+	// The former must leave the child list alone. The latter needs both
+	// a fragment offset change and a replacement item record.
+	var state: FixedArray[i64,240]=fixed_new()
+	var pick: FixedArray[i64,14]=fixed_new()
+	state[0]=3
+	state[3]=1
+	state[4]=1
+	state[13]=1
+	pick[5]=1
+	pick[7]=9
+	if gd_update_pick(a: pick.as_slice(),edit s: state.as_mut_slice())!=GD_UP_APPLY: return false
+	if state[39]!=0: return false
+	if gd_update_pick(a: pick.as_slice(),edit s: state.as_mut_slice())!=GD_UP_APPLY: return false
+	if state[39]!=3 or state[37]!=0 or state[38]!=9: return false
 	var a: FixedArray[i64,18]=fixed_new()
 	var dst: FixedArray[i64,5]=fixed_new()
 	a[1]=5

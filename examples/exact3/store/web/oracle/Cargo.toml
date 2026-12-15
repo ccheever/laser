@@ -20,3 +20,6 @@ path = "private_table.rs"
 [[bin]]
 name = "web-space"
 path = "space.rs"
+[[bin]]
+name = "web-generate"
+path = "generate.rs"

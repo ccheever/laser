@@ -1,11 +1,12 @@
 #include "probe.h"
+#include <stdlib.h>
 #include <assert.h>
 #include <stdio.h>
 
 int main(int argc, char **argv) {
-    assert(argc == 4);
+    assert(argc == 7);
     bool ok;
-    uint32_t result;
+    uint32_t result = 0;
     /*PRIVATE*/
     for (unsigned i = 100; i < 156; ++i) {
         if (i != 138) assert(!laser_lc_reject_case(i, &result) && result == i);
@@ -19,17 +20,20 @@ int main(int argc, char **argv) {
         assert(result==t && v[2]==left && v[3]==spent);
         rows++;
     }
-    assert(rows==206);
+    assert(rows==strtoul(argv[5], NULL, 10));
     fclose(f);
     f = fopen(argv[1], "rb");
     static uint8_t bytes[1024*1024];
     unsigned frames = 0;
     while (fread(&n,4,1,f)) {
         assert(n <= sizeof bytes && fread(bytes,1,n,f)==n);
-        assert(!laser_lc_replay((LaserSliceU8){bytes,n},&result) && !result);
+        if (laser_lc_replay((LaserSliceU8){bytes,n},&result) || result) {
+            fprintf(stderr, "replay frame %u failed with %u\n", frames, result);
+            return 1;
+        }
         frames++;
     }
-    assert(frames==79);
+    assert(frames==strtoul(argv[4], NULL, 10));
     fclose(f);
     f = fopen(argv[2], "rb");
     unsigned start = 0;
@@ -37,6 +41,6 @@ int main(int argc, char **argv) {
         assert(!laser_lc_gaps((LaserSliceU8){bytes,n*24},start,&result) && !result);
         start+=n;
     }
-    assert(start==8*345*41);
+    assert(start==strtoul(argv[6], NULL, 10));
     fclose(f);
 }

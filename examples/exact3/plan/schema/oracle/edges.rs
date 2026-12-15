@@ -21,6 +21,16 @@ fn main() {
             }
             mismatches += 1;
         }
+        for upper in [false, true] {
+            let mut mapped = [0; 3];
+            let n = k::base_char_case(c as u32, upper, &mut mapped).unwrap();
+            let actual = mapped[..n as usize].iter().copied();
+            if upper {
+                assert!(actual.eq(c.to_uppercase().map(u32::from)), "upper {c:?}");
+            } else {
+                assert!(actual.eq(c.to_lowercase().map(u32::from)), "lower {c:?}");
+            }
+        }
         scalars += 1;
     }
     println!("scalars {scalars} differences {mismatches}");

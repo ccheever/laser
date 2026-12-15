@@ -88,3 +88,6 @@ format	hash: 3297959133)==INTL_NONE: return 4	hash: 3297959133)==INTL_NONE: retu
 format	if intl_category(data: rules, digits: b"0")==6:	if intl_category(data: rules, digits: b"0")==7:
 format	ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())<0:	ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())>0:
 format	if code==20 and value<5000:	if code==20 and value<4000:
+format	if n==INTL_CAP: remove=as_u32(state[first]>>32)	if n>INTL_CAP: remove=as_u32(state[first]>>32)
+format	if n==0 or n>8: return error	if n==0 or n>9: return error
+format	mapped=cp-%delta	mapped=cp-delta

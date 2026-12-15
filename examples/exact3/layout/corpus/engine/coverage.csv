@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/corpus/src/engine.rs,1257,src,partial,2,engine.lsrk project.lsrk metrics.lsrk,K drives slice and ticket transitions and projects emitted fragments including all error classes. Rust retains live trees and solver registry and host callbacks and collection and seed edits.
+layout/corpus/src/engine_tests.rs,287,test,replayed,2,oracle/source.py oracle/record.rs oracle/overlay.py,All nine original cases pass against K via scratch copies. Projection inputs also replay on all three arms and Wasm.
+layout/corpus/src/lines.rs,272,src,partial,2,lines.lsrk,K owns the paragraph member decision and matches UTF-8 glyph sources. Rust walks the external layout tree and retains paragraph lists and source owner attribution.
+layout/corpus/src/lines_legacy.rs,261,src,complete,2,lines.lsrk legacy.lsrk,K scans controls and selects the window and recovers missing glyphless ranges including stable glyph sorting and saturated advances. Rust packs LineRecord fields and restores positions.
