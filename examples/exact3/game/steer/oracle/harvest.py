@@ -1,6 +1,6 @@
 import os,re
 from pathlib import Path
-tests=Path(os.environ['LANE_ROOT'],'rust/game/steer/tests')
+tests=Path(os.environ['RUST_TREE'],'game/steer/tests')
 cases=set()
 for p in tests.rglob('*.rs'):
     cases.update(re.findall(r'Limits::new\(([0-9.]+|f32::\w+), ([0-9.]+|f32::\w+), (\d+)\)',p.read_text()))
@@ -9,7 +9,7 @@ edges=(tests/'edges.rs').read_text()
 Path(os.environ['S'],'filter_school.rs').write_text(edges[edges.index('struct Grid4;'):edges.index('fn check_school_keeps_filter')])
 # Read original argument declarations, including nested fragments. Preserve
 # the fixture's original writer, negative-control generator and verdict.
-delivery=Path(os.environ['LANE_ROOT'],'rust/game',Path.cwd().name,'tests/delivery_refusals.rs').read_text()
+delivery=Path(os.environ['RUST_TREE'],'game',Path.cwd().name,'tests/delivery_refusals.rs').read_text()
 def extract_item(t,i):
     at=t.index('{',i)+1
     d=1

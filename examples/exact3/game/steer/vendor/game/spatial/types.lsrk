@@ -169,3 +169,30 @@ record SpaceReading:
 	last_ratio: f64
 	slower: bool
 	found: bool
+
+record SpaceRun:
+	mask: u32
+	base: u32
+	used: u32
+	room: u32
+
+record SpaceItem:
+	lo: SpacePoint3
+	hi: SpacePoint3
+	id: u32
+	sides: u8
+
+record SpaceCost:
+	error: u32
+	at: u32
+	compared: u32
+	moved: u32
+	growth: u64
+	allocations: u32
+	masks: bool
+
+// Logical capacities of the two outer vectors, separate from the physical
+// capacities of the backing arenas. Growth charges use initialized lengths.
+record SpaceRunBudget:
+	active: u32
+	spares: u32
