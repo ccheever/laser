@@ -43,3 +43,4 @@ ActiveSocket	active_socket	TuiActiveSocketRow
 PendingRequest	pending_request	TuiPendingRequestRow
 ServeHandler	serve_handler	TuiServeHandlerRow
 ServeJsContext	serve_js_context	TuiServeJsContextRow
+DriverState	driver_state	TuiDriverStateRow

@@ -214,3 +214,4 @@ not free the rest of a source file.
 | GenerationRing | generation_ring.lsrk | tui_generation_ring | dev_driver.rs |
 | VmRasterKernelOverride | vm_raster_kernel_override.lsrk | tui_vm_raster_kernel_override | dev_driver.rs |
 | WorkerConfig | worker_config.lsrk | tui_worker_config | bin/exact_tui_stub.rs |
+| DriverState | driver_state.lsrk | tui_driver_state | dev_driver.rs |
