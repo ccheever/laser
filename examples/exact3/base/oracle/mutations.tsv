@@ -27,3 +27,15 @@ json	if depth==127	if depth==1
 json	if x==10: code=110	if x==10: code=114
 json	tape[prev]=key	tape[prev]=old
 json	if bits>=0x7ff0000000000000	if bits>0x7ff0000000000000
+digest	(size<<3)	(size<<2)
+digest	w[15]=total<<3	w[15]=total<<2
+order	as_i64(keys[p[mid]])<key	as_i64(keys[p[mid]])<=key
+table	if op==1: slots[pos+1]=0x100000000|as_u64(value)	if op==1: slots[pos+1]=meta
+vector	while v.len>at:	while v.len>at+1:
+vector	if n==0xffffffff:	if n==0xfffffffe:
+vector	if n>cap-mark:	if n>=cap-mark:
+number	if neg: return 4	if neg: return 3
+codec	if s.len%4!=0: return -2	if s.len%4!=0: return -1
+json	if s[i]!=44: return -2	if s[i]==44: return -2
+digest	if dst.len<32: return 0	if dst.len<32: return 1
+digest	if dst.len<64: return 0	if dst.len<64: return 1
