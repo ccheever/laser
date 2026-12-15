@@ -6,7 +6,7 @@ for target in native64 wasm32; do
   "$LASER" verify "$S/gd.lsrk" --target="$target" --lean --json > "$S/$target.json"
   python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[1],d["lean_approved_sites"],"approved of",d["lean_total_sites"])' "$S/$target.json"
 done
-"$LASER" build "$S/suite.lsrk" --target=wasm32 --lean --release -o "$S/suite.wasm"
+"$LASER" build "$S/suite.lsrk" --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o "$S/suite.wasm"
 node oracle/wasm.mjs | tee "$S/wasm.log"
 "$LASER" build "$S/gd.lsrk" --target=native64 --lean --release --emit-abi "$S/abi" --json > "$S/native.json"
 clang -std=c11 -O3 -ffp-contract=off -c "$S/abi/gd.c" -o "$S/gd.o"

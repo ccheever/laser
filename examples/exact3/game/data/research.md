@@ -55,3 +55,11 @@ types.lsrk. The vector writer links debug Rust and the actual core derives.
 Cargo uses debug/build/*/*/out here, so -L debug/deps alone failed with
 E0463 for exact_game_core. The harness includes both search paths.
 Case extraction works on scratch copies and the stock crate is unchanged.
+
+[observed] Migration work. The four vectors include both sizes, both
+algorithms, each ordered field and exact work. Three-arm replay passed
+44 tests in 24.37 seconds. Wasm with default stack failed with
+`RuntimeError: memory access out of bounds` in wasm-function[136].
+The replay allocates 188,416 bytes of fixed workspace. An explicit
+1 MiB link stack passes the same vectors. Header-only drops and renames
+are distinct from the typed callback, which still needs a caller.
