@@ -54,6 +54,8 @@ pub fn fetch_failure(spec, name, source, path, body: Slice[u8], ty: u32, graphql
 // the byte arena carries js/value's own diagnostic instead of field names.
 @export_abi
 pub fn fetch_plan(spec: Slice[u8], root, start, offset: u32, edit w: Slice[u32], edit b: Slice[u8], edit info: Slice[u32]) -> u32:
+	// Handles 0 and 1 are reserved for refusal and a plan diagnostic.
+	if info.len<3 or start<2 or start>w.len or offset>b.len: return 0
 	var types: Arena[JvType]=arena_new(0)
 	var fields: Arena[JvField]=arena_new(0)
 	if not jv_types(ordered: false, s: spec, edit types:, edit fields:): return 0
