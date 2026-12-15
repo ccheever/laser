@@ -8,6 +8,8 @@ import re,subprocess
 def substitution(name, body):
     if name=='st_bind':
         return 'if errors.is_empty() || errors[0]!=0 { return Ok(out_ret); } errors[0]=2;'
+    if name=='st_table':
+        return 'if dst.is_empty() { return Ok(out_ret); } dst[0]^=1;'
     if name=='st_scene_keys':
         return 'if mode!=0 || decisions.is_empty() { return Ok(out_ret); } decisions[0]=0x100000000;'
     if name=='st_range':

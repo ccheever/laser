@@ -58,6 +58,13 @@ def integrate(here, out, root, run, env, timings=False):
     desc.write_text(desc.read_text().replace('description\n            .check_command_extents()', 'Commands(&description).check_command_extents()'))
     replace('desc','        let Some(split) = bytes.len()', '        let description: Description')
     replace('desc','            let past = t.path.match_indices', '            if past.is_some()', 'path')
+    replace('bake','        let mut keyed: Vec<(u64, usize)>', '        self.charged = self.charged.saturating_add(rows.len()', 'baked_table')
+    bake=src/'bake.rs'
+    body=bake.read_text().replace('keys: keyed.iter().map(|(k, _)| *k).collect(),','keys,')
+    body=body.replace('parts.sort_by_key(|p| p.id);', 'parts = crate::index::ordered(parts, |p| ("", p.id, 0));')
+    body=body.replace('tables.sort_by_key(|t| t.row);', 'tables = crate::index::ordered(tables, |t| ("", t.row, 0));')
+    body=body.replace('rows.sort_unstable_by_key(|r| (r.row, r.key));', 'rows = crate::index::ordered(rows, |r| ("", r.row, r.key));')
+    bake.write_text(body)
     replace('bake','        let total = self.schema_bytes.checked_add', '        let desc = self.desc;', 'schema')
     replace('bake','                charged = charged.zip', '            Some(c) => {','row_credit')
     bake=src/'bake.rs'

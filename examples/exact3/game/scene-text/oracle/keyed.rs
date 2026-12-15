@@ -142,6 +142,7 @@ pub fn run(save: bool) {
             "{round} {names:?} flags={flags} mode={mode}"
         );
         let binds = binding(&names, &bytes, &rows);
+        let packed = table(&names, &bytes, &rows);
         if save {
             let mut record = vec![
                 mode as u8,
@@ -163,6 +164,7 @@ pub fn run(save: bool) {
                 record.extend(answer[i].to_le_bytes());
             }
             record.extend(binds);
+            record.extend(packed);
             for b in record {
                 print!("{b:02x}")
             }
@@ -221,5 +223,61 @@ fn binding(names: &[&str], bytes: &[u8], rows: &[k::StKey]) -> Vec<u8> {
     for x in expected {
         result.extend(x.to_le_bytes());
     }
+    result
+}
+
+fn table(names: &[&str], pool: &[u8], rows: &[k::StKey]) -> Vec<u8> {
+    // Values have the same widths as the key bytes. Their order is
+    // independent of the spelling and includes repeated empty ranges.
+    let n = rows.len();
+    let mut input = rows.to_vec();
+    for r in &mut input {
+        r.major = u64::from(r.past);
+    }
+    let mut keyed: Vec<_> = names
+        .iter()
+        .map(|s| fnv1a(s.as_bytes()))
+        .zip(0usize..)
+        .collect();
+    keyed.sort_unstable();
+    let mut inverse = vec![0u32; n];
+    let mut at = vec![];
+    let mut data = vec![];
+    for (i, &(_, j)) in keyed.iter().enumerate() {
+        inverse[j] = i as u32;
+        at.push(data.len() as u32);
+        data.extend_from_slice(names[j].as_bytes());
+    }
+    let mut ids = vec![0; n];
+    let mut rank = vec![0; n];
+    let mut keys = vec![0; n];
+    let mut starts = vec![0; n];
+    let mut order = vec![0; n];
+    let mut dst = vec![0; pool.len()];
+    assert!(k::st_table(
+        pool,
+        &input,
+        pool,
+        &mut ids,
+        &mut rank,
+        &mut keys,
+        &mut starts,
+        &mut order,
+        &mut dst
+    )
+    .unwrap());
+    assert_eq!(
+        (&order, &dst, &starts),
+        (&inverse, &data, &at),
+        "table {names:?}"
+    );
+    let mut result = vec![];
+    for (i, (id, j)) in keyed.into_iter().enumerate() {
+        assert_eq!((keys[i], rank[i]), (id, j as u32), "table {names:?}");
+        result.extend(id.to_le_bytes());
+        result.extend(at[i].to_le_bytes());
+        result.extend(inverse[i].to_le_bytes());
+    }
+    result.extend(data);
     result
 }

@@ -71,6 +71,7 @@ st_span
 st_splice
 st_structure
 st_subpath
+st_table
 st_ticks
 st_topic
 st_transparent
