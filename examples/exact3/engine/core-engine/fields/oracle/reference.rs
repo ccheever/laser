@@ -16,7 +16,7 @@ mod k {
 include!("adapter/video.rs");
 include!("adapter/sort.rs");
 mod paged {
-    use super::k as fields_bindings;
+    use super::k as fields_k;
     include!("adapter/wide.rs");
     pub(super) fn read(bytes: &[u8],plan: &[u8]) -> Result<fields_wide::Index, u32> {
         fields_wide::Index::read(bytes,plan,64)

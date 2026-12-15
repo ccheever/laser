@@ -1,7 +1,7 @@
 // Offset and count are host sized. An XST string has a u32 byte count,
 // but one record, the body and the reference plan can be larger.
 mod fields_wide {
-    use super::fields_bindings as k;
+    use super::fields_k as k;
 
     pub(crate) struct Index {
         slots: Vec<[u64; 5]>,

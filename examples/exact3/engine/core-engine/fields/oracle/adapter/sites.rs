@@ -1,6 +1,5 @@
-use fields_bindings;
 use exact_engine_api::{Site, Source};
-use fields_bindings::{ce_site_error, ce_site_node, ce_site_read, ce_site_sources};
+use fields_bindings::{self as fields_k, ce_site_error, ce_site_node, ce_site_read, ce_site_sources};
 
 pub(super) struct DevelopmentSites {
     data: Vec<u8>,

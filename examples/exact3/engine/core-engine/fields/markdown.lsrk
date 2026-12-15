@@ -40,3 +40,34 @@ fn ce_fields_markdown_finish(edit w: Slice[u32], edit dst: Slice[u8]) -> i64:
 			dst[used]=as_u8(w[j])
 			used+=1
 	return as_i64(used)
+
+// A complete literal or a single bold run can span any number of loans.
+// Inspect both ends before dropping delimiters. Each body page must
+// independently pass the same alphabet check.
+@export_abi
+pub fn ce_fields_markdown_edges(first, last: Slice[u8]) -> u32:
+	if first.len>=2 and last.len>=2 and first.eq_at(0,b"**") and last.eq_at(last.len-2,b"**"): return 2
+	return 0
+
+@export_abi
+pub fn ce_fields_markdown_literal(page: Slice[u8]) -> bool:
+	return ce_fields_plain_word(s:page)
+
+// Return a complete prefix of independent paragraphs. A blank line
+// terminates pending prose and list items. Do not cross a possible
+// fence, table or reference, whose scope may extend beyond this loan.
+// The next loan begins with a visible character.
+@export_abi
+pub fn ce_fields_markdown_cut(text: Slice[u8]) -> u32:
+	facets fuel
+	var cut: u32=0
+	for i in 0..<text.len:
+		let c=text[i]
+		if c==96 or c==126 or c==91 or c==124: break
+		if c!=10 or i==0 or text.len-i<3 or text[i+1]!=10: continue
+		let a=text[i-1]
+		let b=text[i+2]
+		if a<=32 or a>=128 or b<=32 or b>=128: continue
+		if not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35): continue
+		cut=i
+	return cut

@@ -83,6 +83,9 @@ fn window(text: &str) {
 
 fn md(input: &str, w: &mut Vec<u32>, out: &mut Vec<u8>) {
     let expected = fields::markdown_text(input);
+    if input.len()>64 {
+        assert_eq!(paged_text(input),expected,"small Markdown loans {input:?}");
+    }
     loop {
         let got = k::ce_markdown_text(input.as_bytes(), w, out)
             .unwrap_or_else(|e| panic!("{input:?}: {e:?}"));

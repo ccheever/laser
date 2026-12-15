@@ -14,5 +14,12 @@ pub fn compare(stock: fn(&str) -> String, adapted: fn(&str) -> String) -> usize 
     let doc = format!("**{}**", "b".repeat(6_710_861 - 4));
     let expected = stock(&doc);
     assert!(adapted(&doc) == expected, "structured Markdown mismatch");
-    checked + 1
+    checked += 1;
+    for text in ["**abc**\n\nExample text.\n\n".repeat(32),
+        format!("**{}**","a".repeat(129)), "a".repeat(65), "a".repeat(64),
+        format!("~~~\n{}\n~~~", "a\n\nb".repeat(24))] {
+        assert_eq!(super::paged_text(&text), stock(&text));
+        checked += 1;
+    }
+    checked
 }
