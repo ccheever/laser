@@ -372,3 +372,28 @@ pub fn test_cs_ex_style_completion() -> bool:
   if body.status!=0 or body.value!=41 or q[0]!=1 or q[1]!=2: return false
   let done=cs_ex_next(mode: 20, tokens: toks.as_slice(), text: b"", arg: b"", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
   return done.status==0 and done.value==45 and q[0]==1 and q[27]==54*256+10
+
+// A bare style keeps its written name even though its value is an Ident.
+// An explicit style=x is a different attribute in the same argument list.
+pub fn test_cs_ex_style_shorthand() -> bool:
+  var toks: FixedArray[u32, 44]=fixed_new()
+  toks[0]=CS_T_PUNCT
+  toks[7]=1
+  toks[11]=CS_T_IDENT
+  toks[17]=1
+  toks[18]=6
+  toks[22]=CS_T_PUNCT
+  toks[28]=6
+  toks[29]=7
+  toks[33]=CS_T_EOF
+  var q: FixedArray[u32, 32]=fixed_new()
+  var m: FixedArray[u8, 128]=fixed_new()
+  let r=cs_ex_next(mode: 12, tokens: toks.as_slice(), text: b"(style)", arg: b"div", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if r.status!=0 or r.value!=23 or q[0]!=2: return false
+  let step=q[1]
+  q[14]=5
+  let ok=cs_ex_next(mode: 12, tokens: toks.as_slice(), text: b"(style)", arg: b"style@style-list\x00", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if ok.status!=0 or ok.value!=25 or q[31]!=0: return false
+  q[1]=step
+  let dup=cs_ex_next(mode: 12, tokens: toks.as_slice(), text: b"(style)", arg: b"stylestyle\x00", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  return dup.status==129

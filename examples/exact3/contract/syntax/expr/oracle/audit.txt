@@ -28,3 +28,29 @@ parse_paren_element_args 2304 (multiple)
 parse_paren_element_args 2304 (other)
 parse_paren_element_args 1792 (document)
 parse_paren_element_args 2304 (autofocus)
+expr 0 x ?? 50%\n
+expr 0 x ?? 50% a=1
+parse_view_let_header 8 let v = x ?? 50%\n
+parse 0 component C:\n  view:\n    box(width=x ?? 50%, height=2)\n
+parse 0 fn f() -> number = (x ?? -50%)\n
+parse 0 fn f() -> number = x ?? 50%\n
+parse 0 fn f() -> text = `${x ?? 50%}`\n
+expr 0 -x /- y
+expr 0 !x /- y
+expr 0 -!-x /- y
+expr 0 a ?? b || c
+expr 0 a || b && c
+parse 0 fn f() -> bool = a ?? b || c\n
+parse 0 fn f() -> bool = a || b && c\n
+expr 0 [50%]
+expr 0 f(1, [50%], 2)
+parse_paren_element_args 1024 (style)
+parse 0 component C:\n  view:\n    box(style)\n
+parse 0 component C:\n  view:\n    box(width=1, style)\n
+parse_paren_element_args 1024 (style=a, style)
+parse_paren_element_args 1024 (style="a", style)
+parse 0 component C:\n  view:\n    box(style=s, style)\n
+parse_paren_element_args 1024 (style, style=s)
+parse_paren_element_args 1024 (style, style="s")
+parse_paren_element_args 1024 (style=`a`, style)
+parse_paren_element_args 1024 (style, style)
