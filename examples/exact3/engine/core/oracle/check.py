@@ -1,16 +1,19 @@
 """Reproduce the lead rows in one scratch directory. Keep failures visible."""
-import csv, hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
+import shutil, csv, hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
 from pathlib import Path
 from collections import Counter
 
-root=Path(os.environ["LANE_ROOT"])
+from join import groups, join, production
 src=Path(__file__).resolve().parent.parent
 out=Path(tempfile.mkdtemp(prefix="core.",dir=os.environ["TMPDIR"]))
 print(out,flush=True)
 os.chdir(out)
-pin_file=Path(os.environ["KPORT"])/"compiler-pin"
+pin_file=Path(os.environ.get("KPORT","."))/"compiler-pin"
+def pin():
+    if pin_file.is_file(): return pin_file.read_text().strip()
+    return os.environ.get("LASER_PIN") or "sha256:"+sha(laser)
 laser=os.environ["LASER"]
-rust=root/"rust"
+rust=Path(os.environ["RUST_TREE"])
 cargo=["cargo","test","--offline","--locked","--no-fail-fast"]
 def tool(*args):
     return subprocess.check_output(args,cwd=rust,text=True).strip()
@@ -20,9 +23,9 @@ def sha(p):
 
 evidence={
     "crate":"exact-core",
-    "scope":"lead A and common declarations only",
+    "scope":"common declarations, lead A, landed group checks and native production join",
     "exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler_pin":pin_file.read_text().strip(),
+    "compiler_pin":pin(),
     "host":dict(system=platform.platform(),machine=platform.machine(),
                 cpu=next(line.split(":")[-1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines() if line.startswith("model name")),
                 rust=tool(compiler,"--version"),clang=tool("clang","--version").splitlines()[0],
@@ -32,7 +35,7 @@ evidence={
     "failures":[],
 }
 def clean(s):
-    return s.replace(str(src),"$CORE").replace(str(out),"$OUT").replace(str(root),"$LANE_ROOT").replace(laser,"$LASER").replace(compiler,"$RUSTC")
+    return s.replace(str(src),"$CORE").replace(str(out),"$OUT").replace(str(rust),"$RUST_TREE").replace(laser,"$LASER").replace(compiler,"$RUSTC")
 
 def record():
     (src/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
@@ -72,7 +75,7 @@ def baseline():
         entry.update(suite(log))
 
     params={"EXACT_CORE_PLAN_CENSUS_OUTPUT":str(out/"stock.tsv"),
-            "CARGO_PROFILE_DEV_DEBUG":"0","CARGO_TARGET_DIR":str(root/"scratch/adapter-target")}
+            "CARGO_PROFILE_DEV_DEBUG":"0","CARGO_TARGET_DIR":str(Path(os.environ["TMPDIR"])/"adapter-target")}
     entry,log=run(0,"stock-census",cargo+["-p","exact-core-plan","--test","census"],rust,allow=True,**params)
     entry.update(suite(log))
     entry["candidate"]=sha("stock.tsv")
@@ -104,12 +107,43 @@ def verify_counts(text):
     print(approved,"approved,",total-approved,"residual")
     return {"lean_approved":approved,"lean_residual":total-approved,"lean_total":total}
 
-def join(files):
-    return "".join((src/(p+".lsrk")).read_text().rstrip()+"\n" for p in files)
+def schema():
+    d=out/"schema"
+    d.mkdir()
+    entry,_=run(1,"imports",["python3",src/"oracle/imports.py"],d)
+    entry.update(json.loads((d/"imports.json").read_text()))
+
+def landed():
+    # A group's driver can regenerate evidence without writing another
+    # writer's tracked files. All sibling K sources remain available.
+    folder=out/"groups"
+    shutil.copytree(src,folder)
+    evidence["groups"]={}
+    for name in groups():
+        here=folder/name
+        info=evidence["groups"][name]={}
+        if not (here/"check.sh").is_file():
+            info["check"]="pending"
+            continue
+        entry,log=run(1,"group-"+name,["bash","check.sh"],here,allow=True,CORE=str(folder))
+        info["check"]=entry["exit"]
+        if (here/"evidence.json").is_file():
+            info["evidence_sha256"]=sha(here/"evidence.json")
+        if entry["exit"]:
+            info["diagnostic"]=clean(log[-1800:])
+            print(info["diagnostic"])
+
+def combined():
+    files=production()
+    unit=Path("joined.lsrk")
+    unit.write_text(join(files))
+    item,log=run(1,"verify-joined",[laser,"verify",unit,"--target=native64","--lean","--json"])
+    item.update(verify_counts(log))
+    item.update(join=files,sha256=sha(unit))
+    run(1,"build-joined",[laser,"build",unit,"--target=native64","--release","--lean","--emit-abi","joined"])
 
 def builds():
-    native=["types","vendor/base/text","lead/table_work","lead/action_bits","lead/action",
-            "lead/column","lead/slot","lead/window2d","lead/window_storage",
+    native=production()+["oracle/base_tests",
             "oracle/window_trace","oracle/native","lead/types_tests","lead/slot_tests","lead/window2d_tests"]
     portable=["types","lead/table_work","lead/action_bits","lead/window2d","oracle/window_trace","oracle/wasm"]
     for target,unit,files in [("native64","engine",native),("wasm32","portable",portable)]:
@@ -126,7 +160,8 @@ def builds():
 
 def parity():
     replay=["oracle/window_replay","oracle/table_replay","oracle/action_replay","oracle/column_replay","oracle/slot_replay"]
-    Path("replay.lsrk").write_text(Path("engine.lsrk").read_text()+Path("vectors.lsrk").read_text()+join(replay))
+    engine=Path("engine.lsrk").read_text()
+    Path("replay.lsrk").write_text(engine+Path("vectors.lsrk").read_text()+join(replay,engine))
     test,log=run(2,"replay",[laser,"test","replay.lsrk","--target=native64","--json"])
     data=json.loads(log)
     assert data["ok"] and data["arms"]==["native-o3","native-asan-ubsan","pilot"]
@@ -186,9 +221,9 @@ def inventory():
     evidence["coverage"]={"sha256":sha(src/"coverage.csv"),"rows":len(rows),
         "status":dict(Counter(r["status"] for r in rows)),"rung":dict(Counter(r["rung"] for r in rows))}
     print(evidence["coverage"])
-    assert evidence["compiler_pin"]==pin_file.read_text().strip(),"compiler changed during this run"
+    assert evidence["compiler_pin"]==pin(),"compiler changed during this run"
 
-for phase in [harvest,builds,parity,integration,baseline,inventory]:
+for phase in [harvest,schema,landed,combined,builds,parity,integration,baseline,inventory]:
     try:
         phase()
     except Exception as e:
