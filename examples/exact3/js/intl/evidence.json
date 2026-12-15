@@ -242,14 +242,14 @@
   "calendars_sha256": "cba526a93638ccb3a34ec4dabe0116d2023c6747bf4965ca9f1366c1e50820ce",
   "asset_sha256": "6f87c08933c988892faf14c620b1bc93bd15fa7b6481f470b6df3f8b13bed9fb",
   "format": {
-    "source_sha256": "f7cc332a21562de501ba8229517325aa5c1228a366f9de6a18e2d830327e7109",
+    "source_sha256": "cb2936ade9a772fd1f77004281378c23642fd091c913dc121e195f84b11057ea",
     "rung1": [
       "$LASER verify $WORK/format.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/format.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libformat_k.a"
     ],
     "native64": {
-      "approved": 1267,
-      "residual": 1444
+      "approved": 1287,
+      "residual": 1473
     },
     "rung2": [
       "$LASER test $WORK/format_test.lsrk --json",
@@ -315,8 +315,8 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "c66d0536aac4108729ff94ddb5760a438fc7711602457656ec69c8fc2d929bc8",
-    "assertions": 609,
+    "vectors_sha256": "618421a0ac728a170537c066d5b2b0132ca4b66bca5f3f10d8ffe0691de2803e",
+    "assertions": 641,
     "rejected": [
       [
         "if modulo>0: value",
@@ -545,8 +545,8 @@
       "node oracle/wasm.js $WORK/format.wasm"
     ],
     "wasm32": {
-      "approved": 2064,
-      "residual": 1474,
+      "approved": 2094,
+      "residual": 1540,
       "passed": 80
     }
   },
@@ -568,10 +568,10 @@
       "tests::seeded_invalid_collator_blob_is_refused",
       "tests::seeded_invalid_postcard_blob_is_refused"
     ],
-    "public_lines": 4496,
-    "public_sha256": "abe6a90d5e234619436ba7da517a2618a88cda1e71f5a8c05090bbefe994d6c2",
-    "calendar_lines": 6600,
-    "calendar_sha256": "b336c4698469145e52f656bef92c6ef9bae1a118e991c94636810262e24f35ee"
+    "public_lines": 4500,
+    "public_sha256": "db41ad7db93166a761d03ae7b627355216405ec285c2fb31f96d4a7e0b984828",
+    "calendar_lines": 8400,
+    "calendar_sha256": "4d50fca0740c758b5348bc92d8b0ddb226067173c7b7e4dae518a2d25ffa57a5"
   },
   "integrated": {
     "catalogue": 4,
@@ -583,9 +583,9 @@
       "tests::seeded_invalid_collator_blob_is_refused",
       "tests::seeded_invalid_postcard_blob_is_refused"
     ],
-    "public_lines": 4496,
-    "public_sha256": "abe6a90d5e234619436ba7da517a2618a88cda1e71f5a8c05090bbefe994d6c2",
-    "calendar_lines": 6600,
-    "calendar_sha256": "b336c4698469145e52f656bef92c6ef9bae1a118e991c94636810262e24f35ee"
+    "public_lines": 4500,
+    "public_sha256": "db41ad7db93166a761d03ae7b627355216405ec285c2fb31f96d4a7e0b984828",
+    "calendar_lines": 8400,
+    "calendar_sha256": "4d50fca0740c758b5348bc92d8b0ddb226067173c7b7e4dae518a2d25ffa57a5"
   }
 }
