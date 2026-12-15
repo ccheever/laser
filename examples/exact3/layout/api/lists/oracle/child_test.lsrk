@@ -502,3 +502,14 @@ pub fn test_la_lists_child_debug() -> bool:
 	if k<=j or not dst.as_slice().eq_at(0, b"\x0a    PlacedChild {\x0a        offset: LayoutPoint {"): return false
 	let end=la_child_list_debug_write(a: a.as_slice(), list:, index: 5, pretty: true, edit dst: dst.as_mut_slice())
 	return end==2 and dst.as_slice().eq_at(0, b"\x0a]")
+
+pub fn test_la_lists_child_empty_copy() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 17]=fixed_new()
+	let empty=la_child_list_default()
+	let copy=la_child_list_clone(edit a: a.as_mut_slice().take_mut(0), list: empty)
+	if copy.directory!=0 or copy.count!=0: return false
+	let hint=la_child_list_with_hint(edit a: a.as_mut_slice(), expected: 12)
+	if hint.directory==0 or hint.directory==LA_LISTS_NONE: return false
+	let second=la_child_list_clone(edit a: a.as_mut_slice(), list: hint)
+	return second.directory==0 and second.count==0 and a[0]==17
