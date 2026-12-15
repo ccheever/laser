@@ -24,7 +24,7 @@ def install(work,root,capture):
         out=target/path
         if not out.exists() or out.read_text()!=code: out.write_text(code)
     def src(name): return (original/'src'/name).read_text()
-    bridge=read('bridge.rs')
+    bridge=read('bridge.rs')+read('facts.rs')
     if capture: bridge=bridge.replace('    // TRACE',read('trace.rs'))
     else: bridge=bridge.replace(', oracle:impl FnOnce()->Result<String,String>','')
     write('src/vp.rs',bridge)
@@ -51,6 +51,10 @@ def install(work,root,capture):
     if scope.flat { compute=census.view_functions.compute(plan,scope,&compute).into(); }
     emit(2,f,id,&compute,&inputs,&[])'''+code[b:]
     write('src/viewport_list.rs',code+'\n'+glue('list'))
+    code=src('viewport_topology.rs')
+    for name in ['paint_guard','viewport_comparison']:
+        code=swapped(code,name,capture)
+    write('src/viewport_topology.rs',code+'\n'+glue('topology'))
     # MORE
     return tree
 

@@ -35,3 +35,18 @@ lane baseline. List timing and peak memory remain unmeasured.
 
 [inferred] Keep the ordered hooks. Combining searches would change which
 duplicate is refused first. No syntax change proposed.
+
+## First paint
+
+[observed] The guard uses raw numeric bits, base 006 display and JSON quoting,
+and the sanitize group's script escaping. The integration reader passes
+comparisons and truth values from plan analysis. A WebSpan imported from
+types.lsrk identifies text without a Rust reference. The first enlarged
+replay passed 225 tests. The stock and differential runs both hit the
+pointer_style byte ceiling in oracle/failures/stock.txt. No byte change
+is justified. The field benchmark does not measure the complete guard.
+String constants use an internal arena for the quoted bytes.
+
+[inferred] Keep six-word comparison records at the scalar boundary for now.
+A shared descriptor could reduce the number of offsets to audit. No
+language change is needed.

@@ -10,12 +10,12 @@
       "$LASER build $TMPDIR/viewport.lsrk --release --lean --target=wasm32 -o $TMPDIR/viewport.wasm"
     ],
     "native64": {
-      "approved": 131,
-      "residual": 62
+      "approved": 425,
+      "residual": 124
     },
     "wasm32": {
-      "approved": 131,
-      "residual": 62
+      "approved": 425,
+      "residual": 124
     }
   },
   "rung2": {
@@ -26,9 +26,9 @@
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json"
     ],
-    "vectors": 30,
+    "vectors": 224,
     "names": 166,
-    "passed": 31,
+    "passed": 225,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

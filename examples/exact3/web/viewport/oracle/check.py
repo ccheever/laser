@@ -67,7 +67,8 @@ def main():
         assert path.read_bytes()==(snap/path.name).read_bytes()
         print(path.name,snap.name)
         shutil.copy(path,work)
-    shutil.copy('../types.lsrk',work)
+    for path in list(Path('vendor/contract').glob('*.lsrk'))+[Path('../sanitize/sanitize.lsrk'),Path('../types.lsrk')]:
+        shutil.copy(path,work)
     src=work/'viewport.lsrk'
     body='\n'.join(p.read_text() for p in [Path('common.lsrk')]+sorted(set(Path('.').glob('*.lsrk'))-{Path('common.lsrk')}))
     src.write_text(body)

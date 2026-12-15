@@ -7,6 +7,7 @@ pub fn web_viewport_emit(op, flags, id: u32, source, extra: Slice[u8], meta: Sli
 	if base_validate(source)!=as_u64(source.len) or base_validate(extra)!=as_u64(extra.len): return -2
 	var result: i64=-3
 	if op<=7: result=web_viewport_list_emit(op:,flags:,id:,source:,extra:,edit dst:)
+	if op>=8 and op<=14: result=web_viewport_topology_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)
 	if result<=-4:
 		status[0]=5
 		return -4-result

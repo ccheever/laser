@@ -1,3 +1,6 @@
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_display
+from "sanitize.lsrk" import web_escape_inline_script
 from "types.lsrk" import WebSpan
 from "text.lsrk" import base_validate
 
