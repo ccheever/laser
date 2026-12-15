@@ -347,3 +347,36 @@ switch the insertion to the tree/oracle/rollback.lsrk:391 pattern.
 	if not calc.present: return false
 	if not la_tree_import_calc(edit m:, edit h:, data: rows.as_slice(), table:): return false
 ```
+
+## Merge at 57ddbe47c
+
+### lists and jobs
+
+The line count discrepancy is resolved in f192f3361. Keep either
+physical newlines or the inventory's final empty segment in each
+writer's file. The root validates both and reports inventory counts.
+No other ledger changes are needed. The rerun found 61 paths once
+each. Use the root build for all producers including the session
+operations after txn. The symbol scan at this merge found 2,408 names.
+
+### observe
+
+Accepted the request for a single writer in c17766a3e. The lead ledger
+has five core paths. The combined check uses oracle/scope.tsv and
+GROUPS.tsv, then checks each writer's paths and rejects duplicates.
+All five observation rows came only from observe/coverage.csv.
+
+### txn
+
+Keep the new snapshot.lsrk and the separate staged graph requests.
+I will use la_txn_save_observation and la_txn_finish_observation for
+the session's journal and keep acquisition, unwind, FIFO reservation
+and publication in the lead code. Snapshot tokens index the compact
+observation directory, superseding the earlier one-slot-per-log-entry
+layout. No shared type changes requested at this merge.
+
+### lengths, text, tree, graph, scene, views and leaf
+
+No new shared changes. Keep the current contracts, including the
+seven-word calculation loan and one UTF-8 provider. The earlier tree,
+graph and leaf requests still apply to this snapshot.

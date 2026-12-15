@@ -8,7 +8,7 @@ Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At d45a2a5d3 all 12 groups report coverage. Each writer records only
+At 57ddbe47c all 12 groups report coverage. Each writer records only
 its own paths. The joined build checks the assignments, rejects duplicate
 claims and reports all 61 paths in combined.reported_coverage. The
 inventory counts the final empty segment in each file. Some group ledgers
@@ -16,20 +16,20 @@ use newline counts. The report uses the inventory totals throughout.
 
 | Highest rung | Complete | Partial | Replayed | Untouched |
 |---|---:|---:|---:|---:|
-| 3 | 28 | 10 | 5 | 0 |
-| 2 | 2 | 5 | 3 | 0 |
-| 1 | 0 | 3 | 0 | 0 |
-| 0 | 0 | 5 | 0 | 0 |
+| 3 | 38 | 7 | 6 | 0 |
+| 2 | 0 | 3 | 3 | 0 |
+| 1 | 0 | 0 | 0 | 0 |
+| 0 | 0 | 4 | 0 | 0 |
 
-These are the individual writers' claims. The complete source files
-come from core, [lengths](lengths/coverage.csv), [text](text/coverage.csv),
-[tree](tree/coverage.csv), [views](views/coverage.csv),
-[leaf](leaf/coverage.csv), [scene](scene/coverage.csv) and
-[observe](observe/coverage.csv). [Graph](graph/coverage.csv),
-[lists](lists/coverage.csv), [jobs](jobs/coverage.csv) and
-[txn](txn/coverage.csv) retain partial source claims. The eight replayed
-test files span five writers. See LEAD-NOTES.md for integration failures
-and evidence.json for the last run's status.
+These are the individual writers' claims. Core, [tree](tree/coverage.csv),
+[graph](graph/coverage.csv), [jobs](jobs/coverage.csv) and
+[txn](txn/coverage.csv) retain partial rows. [Lengths](lengths/coverage.csv),
+[text](text/coverage.csv), [lists](lists/coverage.csv),
+[scene](scene/coverage.csv), [views](views/coverage.csv),
+[leaf](leaf/coverage.csv) and [observe](observe/coverage.csv) report
+complete sources and any assigned tests as replayed. See LEAD-NOTES.md
+for integration failures. The previous combined evidence predates this
+merge. A group claim does not imply a passing combined rerun.
 
 ## Lead delivery
 
