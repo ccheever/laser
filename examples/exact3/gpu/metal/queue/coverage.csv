@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/metal/src/lib.rs,1236,src,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/device.rs,439,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/support/poll_fault.rs,178,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/bars.rs,426,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/admission.rs,18,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/support/first_frame.rs,38,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/support/ffi.rs,53,test,untouched,0,,Original Rust fixture or implementation.
