@@ -736,3 +736,42 @@ The full adapter currently converts the entire row and body sets at
 solver phase boundaries. The ignored unit run took 874 seconds here,
 compared with 454 seconds on stock. These are single runs on a shared
 machine. They include the four-worker resting-stack test.
+
+### Final comparison
+
+All 16 groups matched on names, results and assertions. Default
+physics had 305 passes, one failure and 119 ignored on each side.
+Wharf passed all 20. Both isolated contact runs had 45 passes and one
+failure. The admission run had 50 passes, one failure and one ignored.
+The six absent sweep selections in the bare ignored run passed with
+their configured inputs. All 66 configured tests and 40 captured files
+agreed. Both builds passed nine release and three profiling tests.
+
+The full report exits 1. The earlier_rows reserved flags, ignored
+clamp panic and two drawn controls failed in both builds. The wide
+adjudication passed for 200,000 in-domain and 20,000 outside-domain
+scenes on each side. The report diff is confined to the slow category,
+its example and the resulting total. There were 794 in-domain findings
+for stock and 798 for the adapter, with eight and twelve slow scenes
+respectively. Neither reported outside-domain findings.
+
+The printed slow lists show at most eight seeds per build. I ran all
+11 distinct printed seeds in both release binaries with DRAWN_SEED
+and `--ignored --exact drawn::one --show-output --test-threads=1`.
+All 22 tests passed. The paired outputs matched byte for byte after
+removing the three run, judge and libtest elapsed values. Times below
+are seconds for the three runs, measured on the shared host.
+
+| Seed | Rust | Adapter |
+|---:|---:|---:|
+| 4863 | 7.090 | 6.857 |
+| 12048 | 15.309 | 23.807 |
+| 17538 | 7.081 | 9.132 |
+| 28465 | 7.120 | 9.165 |
+| 109678 | 13.856 | 19.284 |
+| 111831 | 6.172 | 9.432 |
+| 123234 | 3.722 | 4.363 |
+| 123643 | 13.315 | 19.293 |
+| 140338 | 11.297 | 16.105 |
+| 152324 | 7.835 | 11.357 |
+| 177602 | 15.162 | 18.775 |
