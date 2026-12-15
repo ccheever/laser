@@ -12,6 +12,7 @@ vendor/plan_code/layout.lsrk
 vendor/plan_code/decode.lsrk
 activation_cache.lsrk
 batch.lsrk
+cache_rows.lsrk
 documents.lsrk
 navigation.lsrk
 plan_ops.lsrk

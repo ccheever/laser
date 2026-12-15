@@ -1,6 +1,6 @@
 """Time the real publication, verifying all outputs outside the timed region."""
 from pathlib import Path
-import hashlib, json, os, subprocess, sys, time
+import hashlib, json, os, shutil, subprocess, sys, time
 from adapter import stage
 
 work=stage.work
@@ -43,6 +43,7 @@ expected=None
 
 def sample(binary):
     global expected
+    if output.exists(): shutil.rmtree(output)
     start=time.perf_counter_ns()
     pid=os.posix_spawn(str(binary),[str(binary)],env)
     _,status,usage=os.wait4(pid,0)

@@ -9,9 +9,9 @@ if not (tree/'Cargo.toml').exists():
 
 import re, subprocess, sys
 if __package__:
-    from . import dispatch
+    from . import dispatch, flags
 else:
-    import dispatch
+    import dispatch, flags
 adapter=Path(__file__).resolve().parent
 work=Path(os.environ['TMPDIR']).resolve()
 def install():
@@ -55,14 +55,14 @@ fn tx_modes(plan:&Plan)->Vec<u8>{
     region=region[:a]+(adapter/'emit.rs').read_text()+region[b:]
     region=region.replace('if activation.contains(TX_BOOT_MARK)', 'if transaction_k::web_transaction_record(true,activation.as_bytes()).unwrap()')
     files['region_tx']=region+'\n'+(adapter/'values.rs').read_text()
-    cache=files["activation_cache"]
+    cache=flags.install(files["activation_cache"])
     cache=cache.replace("entries: HashMap<ActivationInput, ActivationOutput>", "entries: TxCacheBridge")
     cache=cache.replace("c.borrow().entries.get(&key).cloned()", "c.borrow_mut().entries.lookup(&key)")
-    cache=cache.replace("c.borrow_mut().hits += 1;", "let mut b=c.borrow_mut(); b.hits=b.entries.state[1] as usize;")
+    cache=cache.replace("c.borrow_mut().hits += 1;", "let mut b=c.borrow_mut(); b.hits=b.entries.storage.state[1] as usize;")
     cache=cache.replace("cache.misses += 1;", "").replace("cache.entries.insert(key, output);",
-        "cache.entries.publish(&key,output); #[cfg(test)] {cache.misses=cache.entries.state[2] as usize;}")
+        "cache.entries.publish(&key,output); #[cfg(test)] {cache.misses=cache.entries.storage.state[2] as usize;}")
     cache=cache.replace("by_arms: HashMap<(bool, Option<BTreeMap<u32, usize>>), TxRouteFacts>,",
-        "arms:Vec<Option<BTreeMap<u32,usize>>>, facts:Vec<TxRouteFacts>, rows:Vec<u32>, state:[u32;1],")
+        "storage:TxBuffers, facts:Vec<TxRouteFacts>,")
     a=cache.index("        let key = (tx_split, arms.cloned());")
     b=cache.index("    }\n}",a)
     files["activation_cache"]=cache[:a]+(adapter/"route.rs").read_text()+cache[b:]+"\n"+(adapter/"cache.rs").read_text()

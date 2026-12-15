@@ -11,6 +11,7 @@ def key(name):
     if name in ('tx_lazy','single','batch','documents'):
         paths+=sorted(Path('oracle').glob('lazy_compare.*'))
     if name=='timers':paths.append(Path('oracle/timer_compare.rs'))
+    if name in ('plan_ops','send'):paths.append(Path('oracle/route_compare.rs'))
     if name=='literal':paths.append(Path('oracle/literal_fuzz.rs'))
     tests=Path('oracle/'+name+'_tests.lsrk')
     if tests.exists():paths.append(tests)

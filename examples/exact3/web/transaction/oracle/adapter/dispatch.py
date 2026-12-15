@@ -8,15 +8,31 @@ def digest(source):
     # The library hash is a Cargo rebuild key. It varies with compiler and CPU.
     return hashlib.sha256(re.sub(r'^// K archive [0-9a-f]+$','',source,flags=re.M).encode()).hexdigest()
 
+def checked(module,source,expected):
+    if digest(source)!=expected[module]:
+        raise ValueError('Changed Rust body or missing K dispatch in '+module)
+
 def check(files,tree):
     expected=json.loads(manifest.read_text())
-    if {m:digest(v) for m,v in files.items()}!=expected:
-        raise ValueError('Rust overlay changed. Inspect each forwarding path and refresh overlay.json.')
+    if set(expected)!=set(files):raise ValueError('Incomplete Rust overlay')
     count=0
     for module,text in files.items():
-        count+=len(re.findall(r'transaction_k::web_\w+\(',text))
-        if digest((tree/'web/src'/(module+'.rs')).read_text())==expected[module]:
-            raise AssertionError('unmodified Rust body instead of K in '+module)
+        checked(module,text,expected)
+        def refuse(fault):
+            try:checked(module,fault,expected)
+            except ValueError:return
+            raise AssertionError('Undetected bypass in '+module)
+        # Restore the shipping Rust module. Then seed a default answer
+        # in place of each call independently, including nested helpers.
+        refuse((tree/'web/src'/(module+'.rs')).read_text())
+        for call in re.finditer(r'transaction_k::web_\w+\(',text):
+            depth=1
+            end=call.end()
+            while depth:
+                depth+=(text[end]=='(')-(text[end]==')')
+                end+=1
+            refuse(text[:call.start()]+'Ok::<_,transaction_k::LaserError>(Default::default())'+text[end:])
+            count+=1
     return count
 
 def instrument(work):
@@ -63,7 +79,9 @@ def audit(work,env,log,report):
     required=['web_activation_cache_eligible','web_transaction_guarded_split',
               'web_transaction_lazy_eligible','web_tx_opt','web_transaction_wire_cold_patch',
               'web_transaction_maybe_defer_boot']
-    verify(observed,required)
+    coverage=manifest.with_name("receipts.json")
+    controls=json.loads(coverage.read_text())
+    verify(observed,required+controls.get("assigned",[]))
     # Run the same unchanged test binary with and without the binding.
     # A missing receipt is a failure even when the Rust assertion survives.
     exe=re.search(r'Running tests/tx_split_adoption.rs \((.*)\)',log)[1]
@@ -77,11 +95,26 @@ def audit(work,env,log,report):
     code,normal=run('r9-positive','')
     if code or not normal:raise ValueError('No calls from unchanged storefront control')
     verify(normal,required)
+    verify(normal,controls.get('storefront',[]))
     refused={}
-    for entry in required:
+    for entry in normal:
         negative,entries=run('r9-negative-'+entry,entry)
         try:verify(entries,[entry])
         except ValueError:refused[entry]=negative
         else:raise AssertionError('bypassed entry passed')
+    # Exercise entries absent from the storefront using the original unit
+    # and browser tests. Select only cases with confirmed positive receipts.
+    cases=controls.get('extra',{})
+    for entry,(target,test) in cases.items():
+        if target=='lib':
+            args=[re.search(r'Running unittests src/lib.rs \((.*)\)',log)[1],'--exact',test]
+        else:
+            args=[exe,'--exact',test]
+        code,found=run('r9-extra-'+entry,'')
+        if code:raise AssertionError('failed positive control '+entry)
+        verify(found,[entry])
+        negative,entries=run('r9-negative-'+entry,entry)
+        if entry in entries:raise AssertionError('bypass left a receipt for '+entry)
+        refused[entry]=negative
     report['dispatch']=dict(visited=observed,control=code,omissions_refused=refused,
         sites=int((work/'forwarding-sites').read_text()))
