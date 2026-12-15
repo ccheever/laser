@@ -103,3 +103,6 @@ crossing	if loss: return 6	if loss: return 7
 crossing	if inputs>64	if inputs>=64
 crossing	return posted or applied	return posted and applied
 crossing	if full: return 2	if full: return 3
+deferred	if q[0]>=64	if q[0]>64
+deferred	if done: return 4	if done: return 2
+deferred	if step==2 and ready	if step==2 or ready

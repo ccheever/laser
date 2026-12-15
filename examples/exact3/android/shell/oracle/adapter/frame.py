@@ -1,5 +1,8 @@
 """Borrow one candidate snapshot. K requests transfers before its exchange."""
-def patch(data,replace):
+def patch(data,replace,adapter):
+    data=replace(data,'    fn complete(&self) {','/// Once drained','}\n'+(adapter/'latch.rs').read_text())
+    data=data.replace('struct State<W> {',(adapter/'deferred.rs').read_text()+'struct State<W> {')
+    data=data.replace('deferred_focus: Arc<VecDeque<(bool, u64, u64)>>','deferred_focus: Arc<Deferred>')
     data=replace(data,'        drop(self.owner.take());','    }\n}', '''        for step in 0.. {
             match ash::ash_drop(step).unwrap() {
                 1=>drop(self.owner.take()),
@@ -65,7 +68,7 @@ def patch(data,replace):
                     2=>handoff=Some(state.windows.drain()),
                     op @ (3|4)=>{
                         if op==3 {inputs=Some(Arc::make_mut(&mut state.inputs).claim())}
-                        for &(focused,at_ns,wall_ns) in std::mem::take(&mut state.deferred_focus).iter() {
+                        for (focused,at_ns,wall_ns) in std::mem::take(&mut state.deferred_focus).iter() {
                             assert!(Arc::make_mut(&mut state.inputs).focus(focused,at_ns,wall_ns));
                         }
                         inputs_pending=state.inputs.pending();

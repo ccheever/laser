@@ -1,16 +1,4 @@
 file	line	class	was	became	result	seconds	source
-platform.lsrk	13	1	phase==1	true	refused	6	if phase==1:
-platform.lsrk	14	1	<	<=	refused	7	if status<0: return 2
-platform.lsrk	17	1	attempt>=3	false	refused	6	if attempt>=3: return 6
-platform.lsrk	17	1	attempt>=3	true	refused	7	if attempt>=3: return 6
-platform.lsrk	19	1	phase==2	false	refused	7	if phase==2:
-platform.lsrk	29	1	==	!=	refused	6	if code==0 or code==absent: return 0
-platform.lsrk	35	1	>=	>	SURVIVED	9	if q[0]>=500: q[0]=1000
-platform.lsrk	51	1	op==3 and ok	true	refused	10	if op==3 and ok: next=4
-platform.lsrk	52	1	op==4 and ok	false	refused	8	if op==4 and ok: next=5
-platform.lsrk	59	1	op==8 and state[1]==1	true	refused	5	if op==8 and state[1]==1: next=9
-platform.lsrk	73	1	<	<=	refused	1	for i in 0..<prefix.len:
-platform.lsrk	83	1	thermal	true	refused	8	if thermal:
 boundary.lsrk	6	1	index>=ash_table.len	true	refused	1	if index>=ash_table.len: return 256
 boundary.lsrk	6	1	index>=ash_table.len	false	refused	1	if index>=ash_table.len: return 256
 boundary.lsrk	13	1	<	<=	refused	0	for i in 0..<ash_table.len:
@@ -151,6 +139,46 @@ crossing.lsrk	112	1	release	false	refused	1	if release: return 2
 crossing.lsrk	118	1	step==1	false	refused	1	if step==1: return 2
 crossing.lsrk	118	1	step==1	true	refused	1	if step==1: return 2
 crossing.lsrk	119	1	step==2	true	refused	1	if step==2: return 3
+deferred.lsrk	6	1	false	true	refused	1	if q[0]>=64: return false
+deferred.lsrk	6	1	q[0]>=64	false	refused	1	if q[0]>=64: return false
+deferred.lsrk	6	1	q[0]>=64	true	refused	1	if q[0]>=64: return false
+deferred.lsrk	6	1	>=	>	refused	1	if q[0]>=64: return false
+deferred.lsrk	7	2	+	-	refused	1	let i=1+3*as_u32(q[0])
+deferred.lsrk	9	1	focused	true	refused	1	if focused: q[i]=1
+deferred.lsrk	9	1	focused	false	refused	1	if focused: q[i]=1
+deferred.lsrk	11	2	+	-	refused	1	q[i+2]=wall
+deferred.lsrk	13	1	true	false	refused	1	return true
+deferred.lsrk	17	1	as_u64(offset)>=q[0]	false	refused	1	if as_u64(offset)>=q[0]: return 0
+deferred.lsrk	17	1	as_u64(offset)>=q[0]	true	refused	5	if as_u64(offset)>=q[0]: return 0
+deferred.lsrk	17	1	>=	>	refused	1	if as_u64(offset)>=q[0]: return 0
+deferred.lsrk	25	1	wait	true	refused	1	if wait:
+deferred.lsrk	25	1	wait	false	refused	1	if wait:
+deferred.lsrk	26	1	step==0	false	refused	1	if step==0: return 1
+deferred.lsrk	26	1	==	!=	refused	3	if step==0: return 1
+deferred.lsrk	26	1	step==0	true	refused	1	if step==0: return 1
+deferred.lsrk	27	1	==	!=	refused	1	if step==1:
+deferred.lsrk	27	1	step==1	true	refused	1	if step==1:
+deferred.lsrk	27	1	step==1	false	refused	1	if step==1:
+deferred.lsrk	28	1	done	true	refused	1	if done: return 4
+deferred.lsrk	28	1	done	false	refused	2	if done: return 4
+deferred.lsrk	30	1	==	!=	refused	1	if step==2:
+deferred.lsrk	30	1	step==2	true	refused	1	if step==2:
+deferred.lsrk	30	1	step==2	false	refused	1	if step==2:
+deferred.lsrk	31	1	ready	false	refused	1	if ready: return 3
+deferred.lsrk	31	1	ready	true	refused	1	if ready: return 3
+deferred.lsrk	33	1	step==3	true	refused	1	if step==3: return 5
+deferred.lsrk	33	1	==	!=	refused	3	if step==3: return 5
+deferred.lsrk	33	1	step==3	false	refused	1	if step==3: return 5
+deferred.lsrk	35	1	step==0	false	refused	1	if step==0: return 6
+deferred.lsrk	35	1	step==0	true	refused	1	if step==0: return 6
+deferred.lsrk	35	1	==	!=	refused	1	if step==0: return 6
+deferred.lsrk	36	1	step==1	true	refused	1	if step==1: return 7
+deferred.lsrk	36	1	step==1	false	refused	1	if step==1: return 7
+deferred.lsrk	36	1	==	!=	refused	1	if step==1: return 7
+deferred.lsrk	37	1	and	or	refused	1	if step==2 and ready: return 8
+deferred.lsrk	37	1	step==2 and ready	false	refused	1	if step==2 and ready: return 8
+deferred.lsrk	37	1	==	!=	refused	2	if step==2 and ready: return 8
+deferred.lsrk	37	1	step==2 and ready	true	refused	1	if step==2 and ready: return 8
 events.lsrk	4	1	code==97	true	refused	1	if code==97: return 1
 events.lsrk	5	1	code==99	false	refused	1	if code==99: return 2
 events.lsrk	7	1	code==102	false	refused	1	if code==102: return 4
@@ -391,6 +419,46 @@ planning.lsrk	28	1	==	!=	refused	1	if fitted==4: return false
 planning.lsrk	28	1	false	true	refused	1	if fitted==4: return false
 planning.lsrk	28	1	fitted==4	false	refused	1	if fitted==4: return false
 planning.lsrk	31	1	true	false	refused	1	return true
+platform.lsrk	11	1	closed	false	refused	2	if closed: return 0
+platform.lsrk	11	1	closed	true	refused	2	if closed: return 0
+platform.lsrk	13	1	phase==1	true	refused	2	if phase==1:
+platform.lsrk	13	1	phase==1	false	refused	2	if phase==1:
+platform.lsrk	14	1	<	<=	refused	3	if status<0: return 2
+platform.lsrk	14	1	status<0	false	refused	2	if status<0: return 2
+platform.lsrk	16	1	changed	true	refused	2	if changed:
+platform.lsrk	17	1	attempt>=3	false	refused	3	if attempt>=3: return 6
+platform.lsrk	17	1	attempt>=3	true	refused	2	if attempt>=3: return 6
+platform.lsrk	19	1	phase==2	false	refused	3	if phase==2:
+platform.lsrk	22	1	accepted	false	refused	2	if accepted: return 0
+platform.lsrk	22	1	accepted	true	refused	2	if accepted: return 0
+platform.lsrk	29	1	==	!=	refused	3	if code==0 or code==absent: return 0
+platform.lsrk	31	1	==	!=	refused	2	if q[0]==0:
+platform.lsrk	31	1	q[0]==0	true	refused	2	if q[0]==0:
+platform.lsrk	35	1	>=	>	SURVIVED	2	if q[0]>=500: q[0]=1000
+platform.lsrk	47	1	op==0	true	refused	2	if op==0: next=1
+platform.lsrk	47	1	==	!=	refused	4	if op==0: next=1
+platform.lsrk	48	1	==	!=	refused	2	if op==1:
+platform.lsrk	51	1	op==3 and ok	true	refused	2	if op==3 and ok: next=4
+platform.lsrk	51	1	op==3 and ok	false	refused	2	if op==3 and ok: next=4
+platform.lsrk	51	1	and	or	refused	2	if op==3 and ok: next=4
+platform.lsrk	52	1	op==4 and ok	false	refused	2	if op==4 and ok: next=5
+platform.lsrk	52	1	==	!=	refused	2	if op==4 and ok: next=5
+platform.lsrk	53	1	==	!=	refused	2	if op==5 or op==6:
+platform.lsrk	53	1	==	!=	refused	3	if op==5 or op==6:
+platform.lsrk	55	1	ok	true	refused	3	if ok: next=op+1
+platform.lsrk	55	1	ok	false	refused	2	if ok: next=op+1
+platform.lsrk	57	1	ok	true	refused	5	if ok: state[1]=1
+platform.lsrk	59	1	op==8 and state[1]==1	true	refused	2	if op==8 and state[1]==1: next=9
+platform.lsrk	59	1	op==8 and state[1]==1	false	refused	2	if op==8 and state[1]==1: next=9
+platform.lsrk	61	1	==	!=	refused	2	if op==10: state[1]=0
+platform.lsrk	69	1	count<0	false	SURVIVED	2	if count<0: return 0
+platform.lsrk	69	1	<	<=	SURVIVED	3	if count<0: return 0
+platform.lsrk	72	1	dest.len<size	false	refused	2	if dest.len<size: return 0
+platform.lsrk	72	1	dest.len<size	true	refused	2	if dest.len<size: return 0
+platform.lsrk	73	1	<	<=	refused	0	for i in 0..<prefix.len:
+platform.lsrk	83	1	thermal	true	refused	2	if thermal:
+platform.lsrk	83	1	thermal	false	refused	2	if thermal:
+platform.lsrk	84	1	true	false	refused	2	return ash_line(prefix: b"Unregister the Android thermal listener: ", bits: bits, signed: true, edit dest: dest)
 post.lsrk	7	1	<	<=	refused	1	if q.len<136: return 4
 post.lsrk	7	1	q.len<136	true	refused	1	if q.len<136: return 4
 post.lsrk	12	1	op==0	false	refused	3	if op==0:

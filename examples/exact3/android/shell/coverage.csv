@@ -14,7 +14,7 @@ android/shell/src/boundary/handlers/tests/events.rs,1278,test,partial,2,events.l
 android/shell/src/boundary/handlers/tests/holders.rs,699,test,partial,1,contacts.lsrk windows.lsrk,Ordered tokens and overlap exercised. Token vectors compare with BTreeMap. Live owner tests require the mixed build.
 android/shell/src/clock.rs,52,src,complete,2,clock.lsrk,Offset and requests tested. Host reads clocks on Linux or Android.
 android/shell/src/clock/tests.rs,38,test,partial,2,clock.lsrk,Recreation and shared seed replayed. Linux clock test unavailable.
-android/shell/src/crossing.rs,890,src,partial,2,crossing.lsrk lifecycle.lsrk,"K controls admission and drain order. Rust owns the deferred focus deque and atomic latch operations."
+android/shell/src/crossing.rs,890,src,partial,2,crossing.lsrk lifecycle.lsrk deferred.lsrk,K owns admission and deferred focus and schedules drain and waits. Host still coordinates background publishing and frame teardown.
 android/shell/src/crossing/diagnostics.rs,130,src,partial,2,platform.lsrk,K renders diagnostics and requests each fd operation. Linux fd adapter and SIGPIPE worker have no native run here.
 android/shell/src/crossing/diagnostics/tests.rs,852,test,untouched,0,,"Linux worker, fd replacement and SIGPIPE fixture excluded on macOS."
 android/shell/src/crossing/lifecycle.rs,156,src,complete,2,lifecycle.lsrk,K manages pending and applied slots including overflow and prefix transfers. Host pins immutable typed stamps.

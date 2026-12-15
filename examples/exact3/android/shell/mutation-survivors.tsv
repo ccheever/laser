@@ -10,3 +10,5 @@ queue.lsrk	5	>=	>	Changing the first comparison only adds the moves==64 case to 
 queue.lsrk	23	<	<=	When the two stamps are equal either return gives the same word.
 queue.lsrk	56	>=	>	Only ID 32 reaches the cast instead of the sentinel. Its cast is 32, the same sentinel.
 planning.lsrk	24	true	false	For seed 3 every action runs in the same pass. Moving the whole batch from pass zero to pass one preserves order and credit, since the unused pass does no work.
+platform.lsrk	69	count<0	false	The fixed 20-byte destination holds every unsigned u64 and every signed i64 including the minus sign. base_digits cannot return its short-buffer error.
+platform.lsrk	69	<	<=	base_digits starts the decimal length at one, including for zero. Its length cannot equal zero.
