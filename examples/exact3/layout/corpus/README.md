@@ -3,7 +3,8 @@
 This binary exposes commands and internal modules. The table includes public,
 crate-visible and parent-visible declarations, including the generated quantity
 and property interfaces. [PLAN.md](PLAN.md) assigns a single publisher and
-release point to each group. Records are defined once in [shared.lsrk](shared.lsrk).
+release point to each group. The frozen exchange records are in [shared.lsrk](shared.lsrk).
+[EXPORTS.md](EXPORTS.md) lists the shared operations and additional record layouts.
 The names below are the interface design. Only [coverage.csv](coverage.csv) and
 each group's own coverage table claim implementations. See [scope.tsv](scope.tsv)
 for all 102 files, including those containing only private helpers and tests.
@@ -40,7 +41,16 @@ selects the system linker for native tests.
   CARGO_TARGET_DIR/layout-corpus/audit. See mutation-survivors.tsv for
   unchanged semantics. The gate uses separate deterministic faults.
 
-* `./check.sh joined` stages and checks all 28 sibling records and builds
+* `./shared/check.sh` calls the [shared operations](EXPORTS.md) through
+  sibling imports on three K arms and Wasm. `./shared/check.sh replay cases`
+  runs the case module alone. For the seeded sample use
+  `LC_SAMPLE=3 ./shared/mutate.sh cases` with the changed module name.
+  The initial property sample used four changes. [The gate log](shared/gates.tsv)
+  records every publication. See [SEAMS.tsv](SEAMS.tsv) for adoption,
+  [LEAD-NOTES.md](LEAD-NOTES.md) for clients and [NEEDS.md](NEEDS.md) for
+  requirements on other crates. After updating shared/catalog.tsv and
+  SEAMS.tsv, run `python3 -B oracle/interfaces.py` to regenerate the handoff.
+* `./check.sh joined` stages the sibling tests, probes all 28 frozen records and builds
   the portable library in manifest order. The full command runs every
   landed group script and stores the aggregate in [combined.json](combined.json).
 * [Inline](inline/README.md) has a separate [coverage table](inline/coverage.csv)
@@ -56,7 +66,7 @@ selects the system linker for native tests.
   Each group keeps its local coverage, evidence and research beside the
   launcher. Optional `replay` uses the committed inputs only.
 * After the full run, `python3 -B oracle/results.py` reconciles coverage,
-  compiler pins, hashes, per-group test counts and mutation samples. It
+  compiler pins, hashes, per-group test counts and [mutation samples](mutation-pins.tsv). It
   checks the recorded results, including a matched failure. Read the
   root exit code and `rung3` for the integration verdict.
 

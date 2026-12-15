@@ -16,3 +16,14 @@ The owner supplies its stable types and operations. Each row lists the immediate
 | exact-text-balance | search | Select the balanced text breakpoints with the owner’s balance policy. | `layout/corpus/src/engine.rs` | 1257 |
 
 The checked-in layout/api snapshot already supplies the overflow pair normalization used by frames. The current layout/api tree/style and jobs/job and cold rows still retain Rust handles and storage. No local copy of their public record types is defined here. Browser executables, fonts, file descriptors and the stale upstream seed patterns are host or fixture requirements, outside the shared K declarations.
+
+## Provider check at 549c1a092f
+
+The four files under vendor/layout/api match the owner at this merge.
+Its accepted-root record and retained-space handling remain owned by
+layout/api. The job owner has private scheduling and shape helpers.
+Its [session bridge notes](../api/jobs/NOTES.md) describe the live
+StepContext and ColdContext loans still needed for an integrated solver.
+The corpus job controller accepts tickets from that boundary. It cannot
+produce layout results by itself. All 24 vendored base files match
+snapshot 007 unchanged.

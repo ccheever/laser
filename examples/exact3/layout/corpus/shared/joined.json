@@ -8,6 +8,7 @@
       "vendor/base/number.lsrk",
       "shared.lsrk",
       "shared/properties.lsrk",
+      "shared/cases.lsrk",
       "frames/geometry.lsrk",
       "vendor/base/text.lsrk",
       "vendor/base/radix.lsrk",
@@ -337,10 +338,10 @@
   },
   "shared_modules": [
     "shared/properties.lsrk",
+    "shared/cases.lsrk",
     "shared/builders.lsrk",
     "shared/captures.lsrk",
     "shared/case_index.lsrk",
-    "shared/cases.lsrk",
     "shared/clusters.lsrk",
     "shared/controls.lsrk",
     "shared/declarations.lsrk",
@@ -364,7 +365,7 @@
     "shared/witnesses.lsrk"
   ],
   "joined_sources": 151,
-  "sha256": "7d7801a3fec0e0baa4328c4c8c579c1a94b695efcb103dfcae01e9b953fc0eb9",
+  "sha256": "451d1dbce1cd157eca774c83ef05f3fae7278503d53c85cbf5f6cef2ead0406f",
   "shared": {
     "records": [
       "LcSpan",
@@ -410,14 +411,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 8571,
-    "total": 11346,
-    "residual": 2775
+    "approved": 8590,
+    "total": 11405,
+    "residual": 2815
   },
   "wasm32": {
-    "approved": 8571,
-    "total": 11346,
-    "residual": 2775
+    "approved": 8590,
+    "total": 11405,
+    "residual": 2815
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
