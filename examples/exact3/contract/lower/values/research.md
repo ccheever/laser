@@ -104,6 +104,11 @@ and UTF-8 validation on each typed Rust string. Combined peak resident
 memory was 2,572,288 bytes. It cannot be assigned to either side.
 These are initial shared-machine measurements of one predicate.
 
+A [repeat from the clean archive](oracle/bench-portable.log) used
+the portable RSS collector. It measured median Rust 2.299 ms and K
+12.962 ms for the same work, a 5.6× ratio, with 2,621,440 bytes of
+combined peak RSS. Both runs took place on a shared host.
+
 ## Integration checks beyond the replay
 
 The regular contract-lower invocation exercised all 13 original tests
