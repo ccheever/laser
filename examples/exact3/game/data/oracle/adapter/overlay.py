@@ -99,3 +99,39 @@ for i in 0.. {
 }
 unreachable!()''')
 p.write_text(s)
+p=source/'shape.rs'
+s=p.read_text()
+s=body(s,'pub fn encode(&self, w:', '''let nodes=Nodes::new(self);
+    let mut dst=vec![0;nodes.refs.len()*18];
+    let n=gd_ffi::gd_shape_encode(&nodes.words,0,&mut dst).unwrap();
+    w.raw(&dst[..n as usize]);''')
+s=body(s,'pub fn decode(r:', '''let mut words=vec![0;64];
+    loop {
+        let result=gd_ffi::gd_shape_decode(r.rest(),&mut words).unwrap();
+        if result.code==8 {words.resize(words.len()*2,0); continue}
+        complete(r,result)?;
+        return Ok(Nodes::get(&words,0))
+    }''')
+s=body(s,'pub fn least(&self)', 'gd_ffi::gd_measure(&mut Nodes::new(self).words).unwrap()')
+s=body(s,'pub fn skip(&self, r:', '''let mut nodes=Nodes::new(self);
+    gd_ffi::gd_measure(&mut nodes.words).unwrap();
+    let result=gd_ffi::gd_skip_value(&nodes.words,r.rest(),r.fault() as u32).unwrap();
+    complete(r,result)''')
+s=body(s,'pub fn evolved(','''let old=Nodes::new(self);
+    let now=Nodes::new(current);
+    let mut mapping=vec![0;old.refs.len()];
+    crate::codec::status(gd_ffi::gd_evolved(&old.words,&now.words,&now.retired,&mut mapping,ty).unwrap())?;
+    let mut entries=vec![0;2*old.refs.len()];
+    for i in 0..old.refs.len(){
+        let plan=gd_ffi::gd_wire_plan(&old.words,&now.words,&mapping,(8*i) as u32,&mut entries).unwrap();
+        crate::codec::status(plan)?;
+        if plan.written!=0 {
+            let fields:Vec<_>=entries.chunks_exact(2).take(plan.reads as usize).map(|pair|WireField{tag:pair[0],skip:old.refs.get(pair[1] as usize).copied().flatten().cloned()}).collect();
+            wire.record_fields(plan.ty,&fields)?;
+        }
+    }
+    Ok(())''')
+s=s[:s.index('fn encode_fields(')]+s[s.index('fn label('):]
+s=s[:s.index('    fn within(')]+s[s.index('    /// Checks that a value saved'):]
+s=s[:s.index('    fn skip_many(')]+s[s.index('    /// The fewest bytes'):]
+p.write_text(s+Path('oracle/adapter/shape.rs').read_text())

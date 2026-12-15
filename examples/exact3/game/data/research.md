@@ -249,3 +249,14 @@ number file. The 4,225 number vectors and five growing-list boundary
 records passed all three arms and Wasm. Growth requests include the
 post-item progress check even for the last item. The byte list prefix
 can consume part of an enclosing input without requiring end of file.
+
+[observed] The diagnostic walker now uses the snapshot 002 shortest
+decimal interval with Rust Debug exponent thresholds and signed
+zero handling. A committed run table selects Unicode escapes. The
+offline generator in oracle/unicode.rs is provenance only. It reads
+the toolchain's string escaping behavior once. The build has no
+Rust source dependency. The expanded 64 view records and six planned
+variant cases passed the three arms and Wasm. The overlay now maps
+Rust shape objects to node buffers and back. K handles encoding,
+decoding, minimum widths, skips and wire selection. Rust const ids
+and PRINTS still require the compile-time language surface.

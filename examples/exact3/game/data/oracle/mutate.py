@@ -20,6 +20,11 @@ edits = [
     ("digit+%87","digit+%86"),
 ]
 controls = [
+    ('and now[q+7]==0','and now[q+7]==1'),
+    ('if gd_escapes(x):','if not gd_escapes(x):'),
+    ('let sci=k < -4 or k>=16','let sci=k < -5 or k>=16'),
+    ('data: b"0.0"','data: b"0"'),
+
     ('if check and pos==prior:', 'if check and pos<prior:'),
 
     ('if op==6:\n\t\tlet ok=gd_end','if op==7:\n\t\tlet ok=gd_end'),

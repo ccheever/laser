@@ -228,11 +228,13 @@ fn main() {
     }
 
     extras::cases();
+    extras::evolution();
     extras::lists();
     extras::boundaries();
     extras::plans();
     extras::migrations();
     extras::views();
+    extras::debug_cases();
     extras::diagnostics();
     extras::conversions();
     // The limit probes deliberately catch a panic. Other panics still fail the command.

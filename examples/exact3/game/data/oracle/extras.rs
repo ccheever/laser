@@ -532,3 +532,32 @@ pub fn lists() {
         emit("grown",w);
     }
 }
+
+pub fn debug_cases(){
+    use Shape::*;
+    for a in ["á😀","\u{301}","\u{7f}\u{1}\u{a0}\u{200d}","x\u{301}y","\u{10ffff}","\\\"'\t\r\n\0"] {
+        view(&Str(Cap::NONE),&encode(&a.to_owned()),&encode(&"hello".to_owned()));
+    }
+    for bits in [0,1,0x7fffff,0x800000,0x7f7fffff,0x80000000u32,0x7fc01234,0xff800000,
+        1e-5f32.to_bits(),1e-4f32.to_bits(),1e15f32.to_bits(),1e16f32.to_bits(),1.25f32.to_bits()]{
+        view(&F32,&bits.to_le_bytes(),&1f32.to_le_bytes());
+    }
+    for bits in [0,1,0xfffffffffffff,0x10000000000000,0x7fefffffffffffff,0x8000000000000000u64,
+        0xfff8000000000001,0xfff0000000000000,1e-5f64.to_bits(),1e-4f64.to_bits(),
+        1e15f64.to_bits(),1e16f64.to_bits(),(-0.125f64).to_bits()] {
+        view(&F64,&bits.to_le_bytes(),&1f64.to_le_bytes());
+    }
+}
+
+pub fn evolution(){
+    let variant=|planned:bool,tags:&[u32]|Shape::Enum(Enum{id:34,name:"",variants:vec![
+        Variant{tag:7,name:"V",fields:tags.iter().map(|&tag|Field{tag,name:"",shape:Shape::U8,default:None}).collect(),retired:Retired::default(),planned:Planned(planned)}]});
+    for planned in [false,true] {
+        let a=variant(true,&[1,2]);
+        for b in [variant(planned,&[1,2]),variant(planned,&[2,1]),variant(planned,&[2])] {
+            let mut wire=Wire::default();let result=a.evolved(&b,0,&mut wire);
+            let mut w=Writer::new();w.bool(planned);w.bytes(&shape_bytes(&a));w.bytes(&shape_bytes(&b));
+            outcome(&mut w,result.err(),0);w.bool(!wire.is_empty());emit("evolve",w)
+        }
+    }
+}

@@ -6,7 +6,7 @@ game/data/src/index.rs,662,src,partial,2,index.lsrk,Scalar AVL walks stable sort
 game/data/src/lib.rs,428,src,partial,2,text.lsrk codec.lsrk vendor/base/001/text.lsrk vendor/base/002/number.lsrk,Text numbers list prefix and growth progress. Rust retains compile-time trait constraints and field derivation.
 game/data/src/migration.rs,268,src,complete,2,migration.lsrk wire.lsrk,K owns typed callback requests header transforms report accumulation and field boundaries. Rust marshals user-provided callbacks and public vectors.
 game/data/src/refusal.rs,286,src,partial,2,refusal.lsrk,Delivery bytes fallback and clamps. Rust retains Fragment display formatted panics unwinding and global abort slot.
-game/data/src/shape.rs,1134,src,partial,2,digest.lsrk shape.lsrk slots.lsrk convert.lsrk view.lsrk,Shape codec skip mapping conversion holes and scoped diagnostics. Rust retains full Debug output declarations and plan flags.
+game/data/src/shape.rs,1134,src,partial,2,digest.lsrk shape.lsrk slots.lsrk convert.lsrk view.lsrk escape.lsrk vendor/base/002/number.lsrk,K codec skip evolution conversion holes UTF-8 and numeric diagnostics. Const ids and Printed declaration tables still need Rust compile-time evaluation.
 game/data/src/slots.rs,227,src,complete,2,slots.lsrk,K requests typed skips projections default codecs and seeks. The adapter supplies declaration handles and drives application callbacks.
 game/data/tests/ambiguous_shapes.rs,29,test,replayed,2,oracle/replay_shape.lsrk,Three nested duplicate tag cases.
 game/data/tests/byte_list.rs,50,test,complete,2,tests/codec.lsrk oracle/replay.lsrk,Eight cases and seeded unbounded take.
