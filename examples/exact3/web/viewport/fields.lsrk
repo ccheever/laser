@@ -1,0 +1,14 @@
+from "text.lsrk" import base_validate
+
+// Six topology tags in declaration order. Size, pointer and text follow.
+@export_abi
+pub fn web_viewport_field(name: Slice[u8]) -> i32:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	if name.len==16 and name.eq_at(0,b"devicePixelRatio"): return 0
+	if name.len==18 and name.eq_at(0,b"prefersColorScheme"): return 1
+	if name.len==20 and name.eq_at(0,b"prefersReducedMotion"): return 2
+	if name.len==13 and name.eq_at(0,b"devicePosture"): return 3
+	if name.len==26 and name.eq_at(0,b"horizontalViewportSegments"): return 4
+	if name.len==24 and name.eq_at(0,b"verticalViewportSegments"): return 5
+	return -1

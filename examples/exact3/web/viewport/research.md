@@ -1,0 +1,25 @@
+# Viewport port study
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Interop
+**Author:** Codex
+**Date:** 2026-12-15
+
+## Field lookup
+
+[observed] The unchanged Field implementation from viewport_topology.rs
+and the K lookup agreed on 166 byte strings. The Rust probe adds UTF-8
+validation to match the K boundary. The 2,094 borrowed input bytes
+require no heap allocation during lookup on either side. The first
+21 pairs in baseline.json gave a median K cost above Rust of 23.63 ns
+per name (paired bootstrap 95% interval 18.56 to 26.15 ns). The time
+includes generated FFI and validation for each name. The shipping Rust
+call starts with a validated str. This is insufficient evidence for a
+switch. Keep Rust. The shuffled order in the plan was replaced by stable
+fixture order followed by seeded byte mutations to ease reproduction.
+
+[inferred] Checked byte windows and labelled calls were enough here.
+Keep the explicit length checks before eq_at. No language change proposed.
+Compare once per plan in a later integrated optimization pass. No independent
+reviews were run. The lane brief excludes all three reviewers.
