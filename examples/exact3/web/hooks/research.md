@@ -32,3 +32,11 @@ The first broad mask accidentally set the ABI audit bit against a non-audit
 reference (248 passed, test_web_hooks_2 and _3 returned 0 on every arm).
 Limiting the ordinary fixture to the 44 declaration flags gives 250 passes.
 Audit requires a separate compiler invocation. No branch was relaxed.
+
+## Restoration
+
+[observed] Both audit variants now exercise activation and restoration.
+366 cases agree. The startup observation reads precede all deliveries,
+including gesture fields. Reusing the controls group's ordered queue
+fragments and sticky capacity writer removes a second formatting path.
+The mask translation remains a risk until real plan captures exercise it.

@@ -236,7 +236,8 @@ pub fn web_control_emit(op: u32, f: u64, mode: u32, a,b: Slice[u8], ids: Slice[u
 		ok=web_hooks_add(edit buf:, s: b"const log=r._log||[];r._log=r.onclick=null;for(const [target,e] of log)if(e instanceof Event&&e.isTrusted&&target===") and web_hooks_add(edit buf:, s: a) and web_hooks_add(edit buf:, s: b")") and web_hooks_add(edit buf:, s: b) and web_hooks_add(edit buf:, s: b"(e);")
 	if op==7 and (f&WEB_HOOKS_UNREAD)!=0: ok=web_hooks_add(edit buf:, s: b"r.removeEventListener('input',controlObserve,true);")
 	if op==8: return web_hooks_activation(f:, adopting: first, edit dst:)
-	if op>8: return -3
+	if op==9: return web_hooks_bootstrap(f:, startup: first, choices: second, targets: a, keys: b, ids:, edit d: dst)
+	if op>9: return -3
 	if not ok: return -1
 	return web_hooks_publish(buf:, edit dst:)
 

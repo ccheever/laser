@@ -92,7 +92,7 @@ def reference():
     run('rustc','--edition=2024','-O','oracle/reference.rs','-o',tmp/'ref')
     normal=run(tmp/'ref')
     run('env','EXACT_CONTROL_AUDIT=1','rustc','--edition=2024','-O','oracle/reference.rs','-o',tmp/'audit')
-    return normal+''.join('audit'+line+'\n' for line in run(tmp/'audit').splitlines() if line.split()[0] in ('payload','literal','owned'))
+    return normal+''.join('audit'+line+'\n' for line in run(tmp/'audit').splitlines() if line.split()[0] in ('payload','literal','owned') or line.startswith(('control 8 ', 'control 9 ')))
 
 def replay(body, cases):
     file=tmp/'replay.lsrk'

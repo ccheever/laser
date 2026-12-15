@@ -59,9 +59,24 @@ fn emit(op: &str, a: &str, b: &str, result: &str) {
 }
 fn more() {
     for mask in [1, 0x0fffdfffffff, 513, 0x24a8300619, 0x3000000, 0x20f60001, 0x20501, 0x401, 0x20503, 0x0c4c1a03, 0x111401, 0x111741, 0x2018002401, 0x1ffffff] {
-        let h=hot(mask);
+        let mut h=hot(mask);
+        let audit=if option_env!("EXACT_CONTROL_AUDIT").is_some(){1u64<<46}else{0};
+        let flags=mask|audit;
         for mode in 0..2 {
-            emit(&format!("control 8 {mask} {mode}"),"","",&h.activation_body(mode!=0).unwrap());
+            emit(&format!("control 8 {flags} {mode}"),"","",&h.activation_body(mode!=0).unwrap());
+        }
+    }
+    for mask in [0,1,0x0fffdfffffff, 0x2000001, 0x24a8300619, 0x20f60001, 0x20501, 0x601, 0x440201, 0x428001, 0x0c4c1a03] {
+        let mut h=hot(mask);
+        let mut flags=mask;
+        if option_env!("EXACT_CONTROL_AUDIT").is_some(){flags|=1u64<<46;}
+        if h.presses {
+            h.gesture_targets="[data-k=n0],[data-k=n42]".into();
+            h.gesture_keys="'n0','n42'".into();
+            flags|=1<<45;
+        }
+        for mode in 0..4 {
+            emit(&format!("control 9 {flags} {mode}"),&h.gesture_targets,&h.gesture_keys,&h.bootstrap(mode&1!=0,mode&2!=0).unwrap());
         }
     }
     for s in ["", ".value", ".checked.", ".selectedIndex", "n.value0.a.checked_.checked9.selectedIndexa.valuez.valueZ.valueA.value$.valueé", ".@.Z.0._..checked!.selectedIndex2."] {
