@@ -747,3 +747,18 @@ diagnostic. Plan 2 reports a method shadowed by a local declaration.
 Plans 3 and 4 defer a free call and a method respectively. For
 plans 2 and 4, cs_p_method_error returns the message length or
 CS_NONE for insufficient space. Keep the original error spans.
+
+## Top-level dispatch
+
+cs_p_decl_head leaves the keyword for the typed child and selects
+IDs 0 through 25 in declarations.lsrk. IDs 26 and 27 mean separator
+and EOF. ID 28 asks the caller to isolate the next declaration in a
+discard frame. The routes flag belongs to the current file, so an
+isolated child starts with no routes. On a syntax error the result
+value is the UTF-8 message length.
+
+cs_p_timeline_row takes earlier timeline keyword indices in source
+order. It returns the next token and the name token in two state
+words. CS_NONE in the second word means no name was recorded. A
+duplicate still records the name and consumes the terminator. On a
+short message buffer, retry with more space and the original cursor.

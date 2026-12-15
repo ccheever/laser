@@ -1126,3 +1126,67 @@ const planCases=repairCases("resolve",(u32,bytes)=>{
   }
 })
 console.log(planCases,"Wasm resolution plans,",planMessages,"diagnostics,",planShort,"short loans matched")
+{
+  const state=new Uint32Array(mem.buffer,events,2)
+  function lex(sample) {
+    mem.write(sample,source)
+    assert.equal(api.laser_cs_lex(pair(0,source,sample.length),1,1,7,0,
+      pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+      pair(4,order,65536),pair(5,stack,8192),out),0)
+    assert.equal(words[24],0)
+    return [pair(0,leaves,11*words[27]),pair(1,order,words[29])]
+  }
+  let heads=0, lines=0, short=0
+  function check(run,status,value) {
+    assert.equal(run(1024),0)
+    assert.equal(words[24],status)
+    if(!status) return assert.equal(words[25],value)
+    const n=words[25]
+    assert(n>0 && n<=1024)
+    if(value) assert.equal(mem.toString("utf8",addr,addr+n),value)
+    state.set([91,92])
+    assert.equal(run(n-1),0)
+    assert.equal(words[24],0xffffffff)
+    assert.deepEqual([...state],[91,92])
+    short++
+    assert.equal(run(n),0)
+    assert.deepEqual([...words.slice(24,26)],[status,n])
+  }
+  function head(sample,status,value,routes=0) {
+    const [rows,text]=lex(sample)
+    check(cap=>api.laser_cs_p_decl_head(0,routes,rows,text,pair(2,addr,cap),out),status,value)
+    heads++
+  }
+  "font sound routes type collection enum style api assert preview app data decoration atom keyframes timeline color-profile theme fn source test component members use".split(" ")
+    .forEach((word,id)=>head(word+" X = Y\n",0,id))
+  for(const word of ["always","after","never"]) head(word,0,24)
+  for(const word of "size at epoch time-zone locale seed fresh before answer fail prefer".split(" ")) head(word,0,25)
+  head(";",0,26)
+  head("\n",0,27)
+  const [newlineRows,newlineText]=lex("x\n")
+  check(cap=>api.laser_cs_p_decl_head(1,0,newlineRows,newlineText,pair(2,addr,cap),out),0,26)
+  heads++
+  head("",0,27)
+  head("/- timeline",0,28)
+  head("unknown",18)
+  head("shape",19)
+  head("enum X\n",20)
+  head("routes",22,"an app declares exactly one \x60routes\x60 table",1)
+  for(const [sample,start,count,status,pos,id] of [
+    ["timeline x\n",0,0,0,3,1],
+    ["timeline x\ntimeline x\n",3,1,21,6,4],
+    ["timeline x\ntimeline y\n",3,1,0,6,4],
+    ["timeline\n",0,0,10,1,0xffffffff],
+    ["timeline if\n",0,0,9,1,0xffffffff],
+    ["timeline x y\n",0,0,11,2,1],
+  ]) {
+    const [rows,text]=lex(sample)
+    mem.writeUInt32LE(0,stack)
+    check(cap=>api.laser_cs_p_timeline_row(start,rows,text,pair(2,stack,count),
+      pair(3,events,2),pair(4,addr,cap),out),status,
+      status===21 ? "timeline \x60x\x60 is declared twice; first declared at 1:1" : start)
+    assert.deepEqual([...state],[pos,id])
+    lines++
+  }
+  console.log(heads,"Wasm declaration heads,",lines,"timelines,",short,"short loans matched")
+}

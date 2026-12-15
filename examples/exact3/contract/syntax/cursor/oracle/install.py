@@ -182,3 +182,43 @@ replace("parser.rs", "    /// What the declaration refused", "    /// One top-le
         (adapter / "recover.rs").read_text() + "\n" + (adapter / "resolve.rs").read_text() + "\n")
 replace("parser.rs", "                    let declared = |name:", "                    let mut message = [0; 80];",
         "                    let deferred = self.resolve_calls(&file, &mut errors);\n")
+
+# Retain the typed output actions of each declaration child. Dispatch,
+# header diagnostics and timeline rows come from the K parser.
+file = src / "parser.rs"
+code = file.read_text()
+a = code.index("    /// One top-level declaration")
+b = code.index("    /// " + chr(96) + "use A, B as C", a)
+dispatch = code[a:b]
+def arm(word):
+    return '                TokenKind::Ident(w) if w == "' + word + '" => '
+def replace_arms(begin, end, value):
+    global dispatch
+    pos = dispatch.index(begin)
+    dispatch = dispatch[:pos] + value + dispatch[dispatch.index(end, pos):]
+replace_arms(arm("routes"), arm("type"), "                2 => file.routes = Some(self.routes_decl()?),\n")
+replace_arms(arm("enum"), arm("style"), """                5 => {
+                    if self.is_slate_enum_eq_ahead() {
+                        file.enums.push(self.slate_enum_eq_decl()?);
+                    } else {
+                        let span = self.expect_word("enum")?;
+                        let name = self.named_ident(span)?;
+                        self.parse_enum_vocab(name, span)?;
+                    }
+                }
+""")
+replace_arms(arm("timeline"), arm("color-profile"), "                15 => self.timeline_row(file)?,\n")
+replace_arms("                other => {", "\n            }\n        }\n        Ok(true)",
+             '                _ => panic!("unknown declaration"),')
+words = "font sound routes type collection enum style api assert preview app data decoration atom keyframes timeline color-profile theme fn source test component members use".split()
+for idx, word in enumerate(words):
+    if idx not in (2, 5, 15):
+        assert dispatch.count(arm(word)) == 1
+        dispatch = dispatch.replace(arm(word), f"                {idx} => ")
+dispatch = dispatch.replace("match self.peek_kind()", "match self.declaration_head(file.routes.is_some())?")
+dispatch = dispatch.replace('TokenKind::Ident(w) if matches!(w.as_str(), "always" | "after" | "never")', "24")
+dispatch = dispatch.replace('TokenKind::Ident(w) if LAUNCH.contains(&w.as_str())', "25")
+dispatch = dispatch.replace('TokenKind::Newline | TokenKind::Punct(";")', "26")
+dispatch = dispatch.replace("TokenKind::Eof", "27").replace('TokenKind::Punct("/-")', "28")
+assert "TokenKind::" not in dispatch
+file.write_text(code[:a] + (adapter / "heads.rs").read_text() + "\n" + dispatch + code[b:])

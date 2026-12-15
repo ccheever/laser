@@ -918,3 +918,33 @@ pub fn test_cs_cursor_call_batch() -> bool:
   hidden[1]=7
   let bad=cs_p_call_plans(free: 4, host: 0, text: b"abcdac", declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice())
   return bad.status==CS_NONE
+
+pub fn test_cs_cursor_decl_head() -> bool:
+  var raw: FixedArray[u32, 160]=fixed_new()
+  var toks: FixedArray[u32, 200]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var text: FixedArray[u8, 128]=fixed_new()
+  var state: FixedArray[u32, 2]=fixed_new()
+  var prior: FixedArray[u32, 1]=fixed_new()
+  var dst: FixedArray[u8, 256]=fixed_new()
+  let r=cs_tokenize(src: b"timeline x\ntimeline x\n/- routes\n", first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0 or r.count!=10: return false
+  let rows=toks.as_slice().take(r.count*11)
+  let bytes=text.as_slice()
+  let keyword=cs_p_decl_head(start: 0, routes: 0, tokens: rows, text: bytes, edit dst: dst.as_mut_slice())
+  if keyword.status!=0 or keyword.value!=15: return false
+  let disabled=cs_p_decl_head(start: 6, routes: 1, tokens: rows, text: bytes, edit dst: dst.as_mut_slice())
+  if disabled.status!=0 or disabled.value!=28: return false
+  let second=cs_p_decl_head(start: 7, routes: 1, tokens: rows, text: bytes, edit dst: dst.as_mut_slice())
+  if second.status!=22 or second.value!=42: return false
+  let first=cs_p_timeline_row(start: 0, tokens: rows, text: bytes, prior: prior.as_slice().take(0), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if first.status!=0 or first.value!=0 or state[0]!=3 or state[1]!=1: return false
+  prior[0]=0
+  let short=cs_p_timeline_row(start: 3, tokens: rows, text: bytes, prior: prior.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))
+  if short.status!=CS_NONE or state[0]!=3 or state[1]!=1: return false
+  let dup=cs_p_timeline_row(start: 3, tokens: rows, text: bytes, prior: prior.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if dup.status!=21 or dup.value==0 or state[0]!=6 or state[1]!=4: return false
+  prior[0]=3
+  let invalid=cs_p_timeline_row(start: 3, tokens: rows, text: bytes, prior: prior.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return invalid.status==CS_NONE

@@ -219,3 +219,43 @@ pub fn cs_p_decl_result(start, pos, failed, recover, previous, recovered, empty,
   state[2]=0
   if p.first_refused: state[2]=1
   return r
+
+// A typed child borrows one keyword at a time. Return the slashdash
+// prefix separately so its caller can isolate the child's side tables.
+@export_abi
+pub fn cs_p_decl_head(start, routes: u32, tokens: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  if cs_p_at_punct(p:, tokens:, text:, word: b"/-"): return CsResult(status: CS_OK, value: 28)
+  let r=cs_p_declaration(edit p:, tokens:, text:, has_routes: routes!=0)
+  if r.status==CS_OK: return r
+  let n=cs_p_decl_message(p:, tokens:, text:, head: start, result: r, edit dst:)
+  if n==CS_NONE: return invalid
+  return CsResult(status: r.status, value: n)
+
+@export_abi
+pub fn cs_p_timeline_row(start: u32, tokens: Slice[u32], text: Slice[u8], prior: Slice[u32], edit state: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or state.len<2: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  for i in 0..<prior.len:
+    if prior[i]>=start: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"timeline"): return invalid
+  let r=cs_p_timeline(edit p:, tokens:, text:, prior:)
+  var n=r.value
+  if r.status!=CS_OK:
+    n=cs_p_decl_message(p:, tokens:, text:, head: start, result: r, edit dst:)
+    if n==CS_NONE: return invalid
+  state[0]=p.pos
+  state[1]=CS_NONE
+  if p.pos>start+1: state[1]=start+1
+  return CsResult(status: r.status, value: n)

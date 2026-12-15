@@ -374,7 +374,7 @@ seeds=[
     ('import_line_first', 'if p.pos>start+1: first=start+1', 'if p.pos>start+1: first=start', 'uses'),
     ('import_line_slot', 'state[1]=r.value\n  state[2]=first', 'state[1]=0\n  state[2]=first', 'uses'),
     ('import_line_pos', 'state[0]=p.pos\n  state[1]=r.value\n  state[2]=first', 'state[0]=0\n  state[1]=r.value\n  state[2]=first', 'uses'),
-    ('import_line_diag', 'head: start, result: r, edit dst:)\n    if n==CS_NONE: return invalid', 'head: start, result: r, edit dst:)\n    if n==CS_NONE: return r', 'uses'),
+    ('import_line_diag', 'if r.status!=CS_OK and r.status!=CS_P_GROUPED:\n    n=cs_p_decl_message(p:, tokens:, text:, head: start, result: r, edit dst:)\n    if n==CS_NONE: return invalid', 'if r.status!=CS_OK and r.status!=CS_P_GROUPED:\n    n=cs_p_decl_message(p:, tokens:, text:, head: start, result: r, edit dst:)\n    if n==CS_NONE: return r', 'uses'),
     ('import_line_resume', 'p.pos=after\n    r=cs_p_use_tail', 'p.pos=after-1\n    r=cs_p_use_tail', 'cursor_import_resume'),
     ('import_line_bounds', 'after>=count or after<=start+1', 'after>=count or after<start+1', 'cursor_import_resume'),
     ('import_line_group', 'r.status!=CS_OK and r.status!=CS_P_GROUPED', 'r.status!=CS_OK', 'cursor_import_resume'),
@@ -394,5 +394,13 @@ seeds=[
     ('plans_bounds', 'or keys[2*i+1]>size', 'or keys[2*i+1]>size+1', 'cursor_call_batch'),
     ('plans_range', 'if calls[j+3]>calls[j+4]: return invalid', 'if calls[j+3]<calls[j+4]: return invalid', 'cursor_call_batch'),
     ('plans_retry', 'if r.status!=CS_OK: return r\n  return CsResult(status: CS_OK, value: p.edits)', 'if r.status!=CS_OK: return invalid\n  return CsResult(status: CS_OK, value: p.edits)', 'cursor_call_batch'),
+    ('head_disable', 'return CsResult(status: CS_OK, value: 28)', 'return CsResult(status: CS_OK, value: 27)', 'cursor_decl_head'),
+    ('head_routes', 'has_routes: routes!=0', 'has_routes: routes==0', 'cursor_decl_head'),
+    ('head_msg', 'head: start, result: r, edit dst:)\n  if n==CS_NONE: return invalid\n  return CsResult(status: r.status, value: n)', 'head: start, result: r, edit dst:)\n  if n==CS_NONE: return invalid\n  return CsResult(status: r.status, value: 0)', 'cursor_decl_head'),
+    ('head_prior', 'if prior[i]>=start: return invalid', 'if prior[i]>start: return invalid', 'cursor_decl_head'),
+    ('head_name', 'if p.pos>start+1: state[1]=start+1', 'if p.pos>start+1: state[1]=start', 'cursor_decl_head'),
+    ('head_pos', 'state[0]=p.pos\n  state[1]=CS_NONE\n  if p.pos>start+1:', 'state[0]=start\n  state[1]=CS_NONE\n  if p.pos>start+1:', 'cursor_decl_head'),
+    ('head_timeline', 'let r=cs_p_timeline(edit p:, tokens:, text:, prior:)', 'let r=cs_p_timeline(edit p:, tokens:, text:, prior: prior.take(0))', 'cursor_decl_head'),
+    ('head_retry', 'if n==CS_NONE: return invalid\n  state[0]=p.pos\n  state[1]=CS_NONE', 'if n==CS_NONE: return r\n  state[0]=p.pos\n  state[1]=CS_NONE', 'cursor_decl_head'),
 ]
 run(tests,seeds)

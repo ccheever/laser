@@ -1315,3 +1315,20 @@ parser and Wasm. Wasm also matched 56 diagnostic strings and 60
 short loans. All 80 parity tests, eight new mutations and 168
 integrations passed. Both targets approved 1,828 of 2,982 sites,
 leaving 1,154 residual.
+
+## Declaration heads and timelines
+
+In the installed parser K selects each top-level child and writes
+the declaration diagnostics. The callback sees slashdash separately
+so it can allocate a fresh file for a discarded declaration. Timeline
+rows use an ordered loan of earlier keyword indices. A duplicate
+commits its name span even though the row is refused. Rust still
+publishes typed children and checks keyframe and launch conflicts.
+
+On compiler 9d7587d8 both targets approved 1,848 of 3,006 sites
+with 1,158 residual. The installed parser matched all 140 declaration
+captures and passed 168 integration tests. Wasm covered 47 heads,
+six timelines and eight short loans. A leading blank line initially
+gave 27 where the new probe expected 26. The lexer suppresses that
+line. Checked EOF there and separator 26 after an identifier. All
+81 parity tests passed and the eight new mutations were rejected.
