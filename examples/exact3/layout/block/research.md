@@ -764,3 +764,30 @@ relocation and publication phases left three equivalent changes
 documented in lines/mutation-survivors.tsv. The six native skips
 exercise the record selector, partial and final hashes, node insert
 and find, and suppression of a piece in the original inline test.
+
+## Inline
+
+The walk inside a display-contents element has two stacks. The frame's
+walk is borrowed. A paragraph scan owns its inner stack, list of passed
+places and cursor into that list. Matching consumes a prefix, comparing
+both parts of the parent key and the child index. A text service can
+suspend the scan. The Rust seed that reads the entire run in one call,
+rescans a run or rereads positions remains in place in debug tests.
+
+K selects the next child and directs collection, configuration, delivery,
+preparation, float indexing, breaking and output. It computes the two
+intrinsic passes and when to replay a committed prefix after a float.
+The adapter exposes borrowed trees, text engine operations, line jobs,
+budgets, frame services and arena holds. The text is a Rust str loan.
+K rounds each 1,024-byte cut using at most three continuation bytes.
+Node and style indexes share the generation-aware table in lines.
+The adapter holds the typed values at the offsets in that table.
+A plain paragraph can reuse a prepared core only after the K eligibility
+and style, direction and empty-box checks. The stock unit module
+place_seed.rs is compiled only under cfg(all(test, debug_assertions)).
+Its two cases are replayed as tests.
+
+The recorder includes 2,048 reproducible generated margins and offers,
+byte cuts around multi-byte characters and charge attempts including
+saturated spent counters. The non-inline cases in block_and_ifc and
+inline_repairs also exercise the separate geometry trace path.

@@ -1,0 +1,107 @@
+fn lb_inline_pass_test() -> bool:
+	facets fuel
+	var list: FixedArray[u32,9]=fixed_new()
+	var d: FixedArray[u32,2]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	list[0]=8
+	list[1]=6
+	list[2]=12
+	list[3]=8
+	list[4]=7
+	list[5]=12
+	list[6]=5
+	list[7]=7
+	list[8]=12
+	if lb_inline_passed(passed: list.as_slice(),met: 0,node: 8,generation: 6,at: 12,edit d: short.as_mut_slice()): return false
+	if lb_inline_passed(passed: list.as_slice().take(8),met: 0,node: 8,generation: 6,at: 12,edit d: d.as_mut_slice()): return false
+	if lb_inline_passed(passed: list.as_slice(),met: 4,node: 8,generation: 6,at: 12,edit d: d.as_mut_slice()): return false
+	if not lb_inline_passed(passed: list.as_slice(),met: 3,node: 5,generation: 7,at: 12,edit d: d.as_mut_slice()): return false
+	if d[0]!=3 or d[1]!=0: return false
+	if not lb_inline_passed(passed: list.as_slice(),met: 0,node: 8,generation: 7,at: 12,edit d: d.as_mut_slice()): return false
+	if d[0]!=2 or d[1]!=1: return false
+	if not lb_inline_passed(passed: list.as_slice(),met: 2,node: 8,generation: 7,at: 12,edit d: d.as_mut_slice()): return false
+	if d[0]!=3 or d[1]!=0: return false
+	if not lb_inline_passed(passed: list.as_slice(),met: 0,node: 5,generation: 7,at: 11,edit d: d.as_mut_slice()): return false
+	return d[0]==3 and d[1]==0
+
+fn lb_inline_gate_contract() -> bool:
+	facets fuel
+	var r: FixedArray[u8,128]=fixed_new()
+	var d: FixedArray[u32,16]=fixed_new()
+	r[0]=3
+	r[8]=as_u8(LA_POSITION_FIXED)
+	if not lb_inline_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	if d[0]!=2: return false
+	r[32]=1
+	if not lb_inline_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	if d[0]!=3: return false
+	r[44]=1
+	if not lb_inline_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	if d[0]!=4: return false
+	r[44]=3
+	if not lb_inline_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	if d[0]!=1: return false
+	r[0]=7
+	r[4]=as_u8(LA_DISPLAY_INLINE)
+	r[44]=1
+	r[48]=1
+	if not lb_inline_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	if d[0]!=12: return false
+	r[0]=17
+	r[12]=1
+	if not lb_inline_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	if d[0]!=1: return false
+	r[0]=6
+	r[4]=9
+	r[8]=8
+	if not lb_inline_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	return d[3]==1
+
+fn lb_inline_commands_contract() -> bool:
+	facets fuel
+	var r: FixedArray[u8,128]=fixed_new()
+	var d: FixedArray[u32,16]=fixed_new()
+	r[0]=23
+	r[4]=1
+	r[8]=1
+	r[12]=6
+	r[16]=8
+	r[24]=3
+	r[28]=3
+	r[32]=1
+	r[36]=1
+	if not lb_inline_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	if d[0]!=1 or d[1]!=1 or d[2]!=6 or d[3]!=0 or d[4]!=1 or d[5]!=1 or d[6]!=1: return false
+	r[4]=0
+	r[16]=9
+	r[20]=1
+	if not lb_inline_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	if d[0]!=0 or d[1]!=0 or d[2]!=0 or d[3]!=1 or d[4]!=0: return false
+	r[0]=13
+	r[4]=1
+	r[8]=1
+	for i in 3..<9: r[i*4]=0
+	if not lb_inline_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	if d[0]!=1 or d[1]!=0x40200000: return false
+	for i in 3..<9:
+		r[i*4]=1
+		if not lb_inline_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+		if d[0]!=0: return false
+		r[i*4]=0
+	return true
+
+@export_abi
+pub fn lb_inline_contract() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8,128]=fixed_new()
+	var d: FixedArray[u32,16]=fixed_new()
+	var short: FixedArray[u32,15]=fixed_new()
+	if lb_inline_call(row: r.as_slice().take(127),edit dst: d.as_mut_slice()): return false
+	if lb_inline_call(row: r.as_slice(),edit dst: short.as_mut_slice()): return false
+	r[0]=26
+	if lb_inline_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	return lb_inline_pass_test() and lb_inline_gate_contract() and lb_inline_commands_contract()
+
+pub fn test_lb_inline_contract() -> bool:
+	facets no_gc, fuel
+	return lb_inline_contract()
