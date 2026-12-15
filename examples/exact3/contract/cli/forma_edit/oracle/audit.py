@@ -13,7 +13,7 @@ def audit(names=()):
         'contract':'quote','packet':'ops request','ops':'ops','lines':'small',
         'history':'small history','rows':'small row','param_lines':'param',
         'split':'split','compare':'history','placements':'row','state':'state',
-        'diff':'small','requests':'request','selection':'selection','comments':'comments',
+        'diff':'small','requests':'request','selection':'selection','comments':'comments','owned':'request',
     }
     command='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat $(cat sources.txt) cases.k > all_tests.lsrk && exec "$LASER" test all_tests.lsrk'
     env=dict(os.environ,TMPDIR=str(work))

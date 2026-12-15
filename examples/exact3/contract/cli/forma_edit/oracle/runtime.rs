@@ -13,6 +13,10 @@ let op=ContractOp::SetState{style:"S".into(),state:"hover".into(),row:"opacity".
 out!(string_literal("a\"b"),depth("a ( b ("),restore(b,&inverse(a,b)),file_diff("a",a,b));
 out!(split(&json!([{"op":"remove-param","component":"C","name":"x"}])),state_edit(a,&op));
 out!(file_of(None,&op,&[("f.contract".into(),a.into())]),files(vec![(None,op)],&[("f.contract".into(),a.into(),"hash".into())]));
+let last=std::cell::RefCell::new(vec!["dropped".into()]);
+let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+out!(owned_kept(root,(vec!["src".into(),"Cargo.toml".into(),"absent".into()],true),&last));
+out!(owned_kept(root,(vec!["z".into(),"z".into(),"Cargo.toml".into()],false),&last),last.borrow());
 // MODULE history
 let a="style S\n  :hover\n    opacity=0.3\n";
 let b="style S\n  :hover\n    opacity=0.7\n";

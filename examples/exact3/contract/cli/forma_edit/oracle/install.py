@@ -22,6 +22,7 @@ def install():
     replace('history','commented',(ad/'state_projection.rs').read_text().replace('state_projection','history_projection')+(ad/'commented.rs').read_text()+(ad/'comment_query.rs').read_text())
     replace('history','pairs',(ad/'pairs.rs').read_text())
     replace('ops','parse_ops',(ad/'ops.rs').read_text())
+    replace('contract','owned_kept',(ad/'owned.rs').read_text())
     replace('contract','file_of',(ad/'declarations.rs').read_text()+(ad/'file_of.rs').read_text())
     replace('contract','files',(ad/'files.rs').read_text())
     replace('contract','state_edit',(ad/'state_projection.rs').read_text()+(ad/'state.rs').read_text())
