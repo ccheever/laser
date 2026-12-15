@@ -73,3 +73,8 @@ and generated edge cases. Image state replay covers ready, broken,
 pending, drained requests, subscriber order, releases and re-requests.
 The arena retains input offsets until the batch ends. No concurrency
 or cross-thread host rendering is simulated.
+
+The first font adapter build failed with "unresolved import
+crate::font::TextEngine". The script matched a method in the adapter
+it had just inserted. Removing the original bodies first preserved all
+trait declarations. The rerun passed all 58 tests across both packages.
