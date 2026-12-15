@@ -37,8 +37,8 @@ reader and writer for record arguments. The initial lead driver embedded
 another lane path and GNU find flags. Maintaining a portable group harness was an extra setup
 step. The merged lead driver runs writers in a scratch copy. The Exact3
 workspace uses thin LTO. Rust LLVM bitcode
-required Rust-side LTO here. Apple ar rejected rcsD, so check.sh selects
-the already installed llvm-ar in scratch. The Cargo adapter needs both
+required Rust-side LTO here. Apple ar rejected rcsD on the early compiler. The updated driver
+uses the compiler default and has no archiver override. The Cargo adapter needs both
 an extern binding and a dependency search path for transitive consumers.
 
 [observed] The median paired K/Rust ratio was 1.99 (1.51 to 2.71),
@@ -311,7 +311,7 @@ rejecting the bridge but gives no reliable slowdown estimate for a
 different scheduler. The paired raw samples are owner_direct_repeat.csv
 and owner_projected_repeat.csv in oracle/.
 
-## Final verification
+## Verification before Update 2
 
 The two native layouts approved 1031 of 1400 sites each. The 369
 remaining checks stay enabled. The owner and standalone release
@@ -324,3 +324,68 @@ marker after plan_values_project confirmed execution through K.
 Three existing ignores are listed in REPORT.md. The byte-for-byte
 checks on test modules and vector receipts cover the pinned examples.
 They do not exhaust arbitrary allocator failures or hash collisions.
+
+## Update 2 audit
+
+[observed] The environment selected rustc 1.100.1. Its K_PIN was still
+the previous compiler revision. The driver resolves the executable,
+reads Git HEAD in the compiler checkout, hashes the executable and
+checks both again before writing the receipt. The check uses no custom
+archiver. The new compiler reported no missing functions in the joins.
+There was no plan-values entry in the silent findings list. The only
+f32 literals in the joined numeric support already use typed locals.
+
+[observed] An out-of-range TypesId made a lookup resemble an ordinary
+miss and both predicate methods return false. The reference panics for
+all three and mismatch. The oracle runs each original bounds failure
+in an isolated process with a hook before abort. K now distinguishes
+the invalid projection from the missing field. The scratch adapter
+maps each refusal to panic and tests all four with catch_unwind.
+A full-width transport length and its successor exercise the checked
+conversion without allocating four GiB. The 150 additional Rust codec
+vectors combine bad tags, truncated and non-finite numbers, invalid
+UTF-8, count, depth, trailing input and exhaustion. Both error payloads
+and the streaming position participate in comparison.
+
+[observed] The first diagnostic replay missed plan_value_as_str,
+plan_value_from_bytes and plan_values_roundtrip. Routing decode events
+through the accessor and exercising exact, short-output, short-usage
+and trailing-input round trips closed those gaps. The native trace
+counts calls in a disposable translation unit. Only the diagnostic run
+inserts counters. The fault runner builds unchanged compiler output and
+checks private controls, all eleven Rust vector sets and two concurrent
+holds in one generated owner. The K session allocates and frees both
+strings, compares them and publishes their projected bytes.
+
+### Mutation method
+
+[observed] The sample used kmutate seed 1 with its default cap of 40
+per file. The sampled root contained the plan prerequisites and a copy
+of values. Each child process joined the copy, read the committed gzip
+fixtures, built native K with Lean and ran oracle/replay.py. All initial
+survivors were tried again after adding tests or identified as equivalent.
+The earlier test for the page field count also had a short output, so
+two independent refusals could produce the same answer. A full-size
+output now isolates the count. Explicit path and comparison arenas make
+one-frame exhaustion testable without changing the normal allocation
+policy. The guard for text append also has logical u32 limit cases.
+
+The five linked number modules were sampled in a separate copy of the
+sibling num harness. Replace the five corresponding modules in that copy
+with the versions from vendor/num. Four were identical. Its records
+file additionally needs the sibling's NumSegment declaration for tests
+of newer template functions. Keep that test-only declaration outside
+the mutated file. Use the sibling oracle/join.sh with d set to scratch
+after loading the tool environment. Join direct.lsrk with the sibling's
+committed oracle/vectors.lsrk and the extra declaration, then run the
+186 native tests. The numeric results include fallback parsing paths
+unused by plan values. The remaining five files in vendor/num are
+snapshot material outside the join. No vendored file was edited.
+
+The per-file results in oracle/kmutate.tsv include replays of initially
+accepted faults. A second sample of a changed file replaces its earlier
+sample in that table. No duplicate trials are counted. The direct tests
+for malformed transport, allocation, cancellation, stale generations,
+cache keys, equality and presentation run on all three backends in
+the main check. Mutation sampling is a separate experiment. It gives
+no assurance for unsampled changes or arbitrary allocation failures.

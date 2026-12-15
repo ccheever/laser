@@ -10,9 +10,9 @@ identities and releases. The K implementation uses indices exclusively.
 
 | Capability | Probe in repro/ | Consequence at the current pin | Native Rust lines blocked |
 | --- | --- | --- | ---: |
-| Arena slice loan | read_loan.lsrk | Cache the host view by index | 0 / 345 shared, 0 / 1033 value |
-| Owner plus imported records | import_owner.lsrk and fields.lsrk | Build the owner from the standalone join | 0 / 1378 |
-| Freestanding growable storage | arena_wasm.lsrk | Page and scalar Wasm only, arena consumers require native builds | 0 / 1688 |
+| Arena slice loan | read_loan.lsrk | Cache the host view by index | 0 / 344 shared, 0 / 1032 value |
+| Owner plus imported records | import_owner.lsrk and fields.lsrk | Build the owner from the standalone join | 0 / 1376 |
+| Freestanding growable storage | arena_wasm.lsrk | Page and scalar Wasm only, arena consumers require native builds | 0 / 1684 |
 
 All three probes were rerun on dc92ac9b. In repro/ the command
 `laser build import_owner.lsrk --release --lean --owner PlanValuesProbe --emit-abi "$TMPDIR/probeabi" --static-lib "$TMPDIR/libprobe.a"`
@@ -25,6 +25,14 @@ Both the native imported variant and the standalone owner build are now
 gated. The other two diagnostic outputs are recorded below.
 
 ## For the lead
+
+At e1c90be60 the aggregate coverage table still counts one extra line
+per file and marks shared and value partial. Its groups.py requires
+identical line counts before merging group results. The required wc -l
+counts here are 85, 223, 344 and 1032 for mismatch, page, shared and
+value. Please refresh the lead table from the pin before aggregating
+the four rung 3 rows. This lane owns only values/.
+
 No layout changes requested. The group order file includes unchanged
 numeric support via relative links. Use the lead's base/text once. The
 native build imports PlanPage and PlanValue along with 24 other frozen
