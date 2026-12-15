@@ -248,3 +248,5 @@ layout	if py<top: top=py	if true: top=py
 layout	if left<prev or	if left<=prev or
 placeholder_debug	if debug!=0: words[11]=13	if debug!=0: words[11]=12
 lib	if not enabled: return false	if false: return false
+format	(i<<8)|as_u32(glyphs[i])	(i<<7)|as_u32(glyphs[i])
+raster	G2_ASCII_WIDTH*G2_GLYPH_HEIGHT*4	G2_ASCII_WIDTH*G2_GLYPH_HEIGHT*3

@@ -182,11 +182,11 @@ def replay(vectors,supplement=False):
         (oracle/'captured.txt').write_text(vectors)
         shutil.copy(work/'visits.tsv',oracle)
         return
+    (work/'vectors.txt').write_text(vectors)
     if mode=='quick': return
     from mutate import mutants
     killed=mutants(run,work,laser,src,checks,tests)
     evidence['rungs'][2]=dict(tests=passed,wasm=passed,vectors={k:len(v) for k,v in rows.items()},refused=killed)
-    (work/'vectors.txt').write_text(vectors)
 
 def bench(samples):
     print(samples)

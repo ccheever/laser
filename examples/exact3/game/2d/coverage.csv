@@ -7,7 +7,7 @@ game/2d/examples/text_layout_hash.rs,3,example,complete,2,examples.lsrk,Digest a
 game/2d/examples/text_layout_hash_wasm.rs,4,example,complete,2,examples.lsrk,Digest and exact line or scalar. Console and ABI belong to host
 game/2d/src/atlas.rs,254,src,partial,3,atlas.lsrk,Admission flat pixels and UV. Rust sprite constructors and backing Vec
 game/2d/src/encode.rs,71,src,complete,3,encode.lsrk,Quad UV and payload bytes
-game/2d/src/font.rs,268,src,partial,3,font.lsrk,K raster format and glyph logic. Host supplies Vec storage
+game/2d/src/font.rs,268,src,complete,2,font.lsrk,"K raster sizes and bytes, baked rows, glyphs, metrics and right-relative columns. Host supplies output windows"
 game/2d/src/hud.rs,842,src,partial,3,hud.lsrk,"Clips, layout, validation, anchor and key. Rust owns renderer ids and records"
 game/2d/src/kinds.rs,14,src,complete,3,kinds.lsrk,Directory
 game/2d/src/late.rs,157,src,partial,3,late.lsrk,"Wait and cancel decisions, clear request and payload rewrite via the real arrival example. Rust owns maps and renderer calls"
