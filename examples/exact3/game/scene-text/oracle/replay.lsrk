@@ -282,3 +282,20 @@ pub fn test_st_equal_windows() -> bool:
 	if not st_named(pool:, ends: ends.as_slice(), i: 1, expect: key): return false
 	if st_named(pool:, ends: ends.as_slice(), i: 1, expect: b"table"): return false
 	return not st_named(pool:, ends: ends.as_slice(), i: 1, expect: b"scenes")
+
+// Parser ABI probes use the exact storage contract and synthetic tokens
+// the lexer normally coalesces, including a newline after Indent.
+pub fn test_st_grammar_limits() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,7]=fixed_new()
+	var rows: FixedArray[u32,73]=fixed_new()
+	ends[0]=1
+	ends[1]=1
+	if st_parse(tags: b"\x01\x06", pool: b"x", ends: ends.as_slice().take(2), flags: 0, single: true, edit rows: rows.as_mut_slice().take_mut(22))!=2: return false
+	if st_parse(tags: b"\x01\x06", pool: b"x", ends: ends.as_slice().take(2), flags: 0, single: true, edit rows: rows.as_mut_slice().take_mut(23))!=0: return false
+	if st_parse(tags: b"$\x06", pool: b"$", ends: ends.as_slice().take(2), flags: 0, single: true, edit rows: rows.as_mut_slice())!=3: return false
+	ends[0]=5
+	for i in 1..<7:
+		ends[i]=6
+	if st_parse(tags: b"\x01\x01\x03\x04\x03\x05\x06", pool: b"scenex", ends: ends.as_slice(), flags: 0, single: false, edit rows: rows.as_mut_slice())!=0: return false
+	return rows[0]==18 and (rows[8]&255)>=100

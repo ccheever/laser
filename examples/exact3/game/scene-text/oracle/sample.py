@@ -5,7 +5,7 @@ family=sys.argv[1]
 common=['types','parse','vendor/base/text','vendor/base/radix','lex']
 modules,functions={
   'lex':([],['st_lex_vectors','test_st_short_lex','test_st_lex_boundaries']),
-  'grammar':(['grammar'],['st_grammar_vectors','test_st_span','test_st_equal_windows']),
+  'grammar':(['grammar'],['st_grammar_vectors','test_st_grammar_limits','test_st_span','test_st_equal_windows']),
   'near':(['near'],['st_near_vectors','test_st_near_boundary']),
   'paths':(['grammar','edit'],['st_paths','test_path_short','test_st_equal_windows'])
 }[family]
