@@ -46,7 +46,7 @@ sfl_. Core uses constants from API and web. It joins the unchanged
 vendor/faults/types.lsrk and vendor/faults/disk.lsrk for the numbered
 file model. Other consumers can list those same paths in their joins.
 For web use its PLAN order, with the same api and files providers.
-At aa1a78cb3 the available web groups are A through F. D adds the
+At f871cbfb9 the web tree has A through J and K's policy file. D adds the
 index and E includes tree and edit operations. The sqlite snapshot
 adds open, queries and transactions. Its repro directory contains
 a compiler example, outside the production join. The

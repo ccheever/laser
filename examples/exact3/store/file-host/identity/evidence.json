@@ -49,7 +49,8 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_restore.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_lease.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_listing.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_barrier.lsrk --json"
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_barrier.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json"
     ],
     "generated": {
       "fh_database": 1000000,
@@ -70,7 +71,7 @@
       "fh_prepare_parent",
       "fh_publish_ancestor"
     ],
-    "tests": 77,
+    "tests": 84,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -98,11 +99,38 @@
       "lease": 9,
       "listing": 10,
       "barrier": 10
-    }
+    },
+    "observed_vectors": 51
   },
   "rung3": {
-    "commands": [],
-    "passed": 0
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host",
+      "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-sqlite",
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh captured.rs -o $CARGO_TARGET_DIR/fh/captured",
+      "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/captured"
+    ],
+    "passed": 1063,
+    "exact-store-file-host": {
+      "passed": 1007,
+      "ignored": 117
+    },
+    "exact-store-sqlite": {
+      "passed": 56,
+      "ignored": 7
+    },
+    "observed": {
+      "fh_database": 5,
+      "fh_staged_database": 2,
+      "fh_native_version": 36,
+      "fh_numbered_reserved": 46,
+      "fh_marker": 25,
+      "fh_foreign_entries": 3,
+      "fh_short_stage": 387,
+      "fh_prepare_parent": 7,
+      "fh_publish_ancestor": 27
+    },
+    "tests_with_calls": 344,
+    "distinct_inputs": 51
   },
   "group": "identity",
   "sources": [

@@ -878,3 +878,11 @@ vectors cover both possible rollback results. The adapter uses a real
 directory and leaves error text in the retained host error. The oracle
 models the compound stage and marker calls as single operations. The
 nested operations still execute in Rust.
+
+The first handles sweep left two retirement mutations. Returning the
+allocation when allocation and physical length are equal has identical
+behavior to returning the physical length. The other change reduced
+the injected byte cap from u64::MAX by one. I added synthetic lengths
+giving exactly both totals to the private Rust volume and the K replay.
+The smaller cap then incorrectly syncs before unlink at u64::MAX.
+The normal implementation must still sync the oversized file afterwards.

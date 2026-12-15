@@ -1,30 +1,79 @@
 # File-host integration
 
-The core group has 9 paths with rung 3 evidence. Two are complete
-source files, two are partial source files and five are replayed Rust
-test files. The 11 other groups have 101 paths pending. Their
-implementations and requests had not appeared in the coordinator's
-branch through aa1a78cb3. The coordinator handles staffing. No status
-of an unmerged lane can be inferred from this checkout.
+Checks delivered for core, identity, handles. Next in dependency order is disk. See each group's coverage.csv and NOTES.md for exact ownership and remaining Rust.
+The table counts whole Rust files including the full length of partial files.
+Rust cases that have no evidence for every input remain uncredited.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 101 | 46,608 |
+| 0 | 97 | 45,528 |
 | 1 | 0 | 0 |
-| 2 | 0 | 0 |
-| 3 | 9 | 3,844 |
+| 2 | 2 | 529 |
+| 3 | 11 | 4,395 |
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
 
-The counts are physical Rust lines in files at the indicated rung.
-Partial files are included at their full length. The lead's
-coverage.csv and pending.csv account for each original path once.
-GROUPS.tsv at f4712c07 established the twelve assignments. The schema
-frozen in 2790c8c3 is unchanged. All 80 vendored files match their
-upstream copies. The 13 additions at aa1a78cb3 left the joined
-production source and schema byte-identical.
+## Identity
 
-## What runs in K
+K recognizes live SQLite headers, the additional staged application id,
+supported native versions, reserved leaves and marker contents. It
+decides when a staging name fits, when a directory listing is foreign
+and whether preparation still owes the immediate parent.
+
+The ancestor state machine starts with an empty completion prefix.
+Each operation extends it by one byte. A success or false is 0, true
+is 1 and a host failure is 2. The request number selects an operation
+and path. The adapter keeps the namespace and ancestor leases, paths
+and first error alive for the duration of the command.
+
+| Request | Operation |
+|---|---|
+| 1–3 | Claim namespace, probe final name, verify pending marker |
+| 4–6 | Check hidden marked stage, check published witness, choose recovery destination |
+| 7–9 | Locate, probe or make a staging directory |
+| 10–12 | Claim the directory and identify a pre-existing ordinary stage |
+| 13–16 | Read and check staged entries, validate witness, install marker |
+| 17–20 | Move aside, move into place, sync parent, roll back on sync failure |
+| 21–22 | Promote marker, sync final directory |
+
+End states are success (0), hidden marked stage (30) or host failure
+(31). Failed parent sync retains its own error even when rollback
+fails. The Rust differential runs the original method in ancestor.rs
+with controlled replies. The integrated adapter performs real host
+operations including locking and renaming.
+
+Rust still owns directory traversal and alias resolution, pending and
+seen sets, enumeration, lease lifetimes, marker installation internals,
+long stage hashing, selector and header decoding, store-kind search
+order and public error payloads. The adapter borrows exact-length
+headers only after the original reads succeed. It projects valid UTF-8
+leaves or the original empty fallback. Short reads and invalid path
+handling outside those contracts remain Rust. The state machine is
+bounded by the original operation graph, with no fixed storage limit
+in K. These are partial source files.
+## Handles
+
+K checks device and inode identity before a reopen, includes both
+permanent descriptors in the total and detects the first use since
+call start. The eviction step returns 0 at the target size, 1 to skip
+a candidate in this pass and 2 to check its sync and metadata before
+closing. The gather cursor carries unread progress across contiguous
+buffers. A return of u64::MAX means the first buffer is still partial.
+A real Rust slice is at most isize::MAX bytes.
+
+Retirement returns two independent bits. The first requires carrying
+previous unlinks before removal. The second requires a directory sync
+afterwards. Equality at four files and 16 MiB is allowed. An oversized
+first unlink requires only the second barrier. The differential executes
+the original private Rust method with recording sync and unlink effects.
+The seeded fifth-unlink and immediate-sync paths enter K too. For logs
+K retains the larger of allocation and physical length.
+
+Rust owns the ordered maps, descriptor cells, open and retry loop, sync
+and metadata checks, syscall and observer results, list of outstanding
+paths, lengths sum, error strings and effects. Actual failures stop the
+original caller before any later effect. The test harness exercises the
+integrated replacements against the original volume and web engine.## Core integration
 
 K owns pacing and admission in src/debt.rs and the tear unit in
 src/pool.rs. It also selects numbered file failures, computes tears,
@@ -34,7 +83,7 @@ resizing and sync. The reader holds a u64 cursor and a single
 previous effect. It crossed 4 GiB in a synthetic boundary test.
 The largest real file tested directly was 1,048,583 bytes.
 
-Two source files remain partial.
+Two core source files remain partial.
 
 * In src/fault.rs, Rust keeps the callback, trace, test schedules and
   reference model. Reconstructing the K image from its history has
@@ -98,12 +147,11 @@ The 107 disk-model observations excluded from wasm.json stay in the
 native tests. The optimized subset also failed with
 `undefined symbol: __multi3` on a guarded product.
 
-Identity and handles can start directly on core. Disk also needs
-identity. PLAN.md gives the remaining ordering, including native
-store and probe integration. Web groups A through F have sources.
-Web directory H and native store K and the web-host debt include
-still lack complete K providers. No completed whole-crate result
-is claimed. The lead remains the sole writer of the frozen records.
+The web snapshot through f871cbfb9 covers groups A through J and a
+native policy file in K. The web-host debt include is still absent.
+PLAN.md gives the dependency order. The combined join checks
+declarations and calls. Each integration test run replaces one
+group in isolation.
 
 ## Earlier failed checks and recovery
 

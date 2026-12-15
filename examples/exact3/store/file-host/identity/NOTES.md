@@ -36,3 +36,21 @@ leaves or the original empty fallback. Short reads and invalid path
 handling outside those contracts remain Rust. The state machine is
 bounded by the original operation graph, with no fixed storage limit
 in K. These are partial source files.
+## Checks
+
+Run `./check.sh` in this directory. The shared runner records the Rust
+fragments in oracle/adapter/cases.py, replaces them in a scratch copy,
+and checks the file-host and SQLite suites. Read coverage.csv for the
+scope of each claim. The other groups retain their Rust implementations
+during this check.
+
+* Lean approved 4 sites and retained 5 checks.
+* All three arms replayed 615 fixed and seeded vectors and 51 distinct observations. The generated comparison ran 5,000,000 inputs.
+* The check rejected 21 targeted changes and 9 skipped calls.
+* The independent kmutate sweep rejected 79 of 79 changes.
+* File-host passed 1007 tests and SQLite passed 56.
+  Together they skipped 124 by default.
+
+## For the lead
+
+No change to the frozen shared declarations.
