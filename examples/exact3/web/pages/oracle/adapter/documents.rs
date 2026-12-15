@@ -1,26 +1,30 @@
-#[derive(Default)]
-struct Rows {
-    drafts: Vec<String>,
+fn append_document(documents: &mut Vec<(String, String)>, url: String) {
+    let file = text(|dst| k::web_pages_file(documents.len() as u64, dst));
+    documents.push((url, file));
 }
-impl Rows {
-    fn append(
-        &mut self,
-        documents: &mut Vec<(String, String)>,
-        url: String,
-        tag: u32,
-        independent: bool,
-    ) {
-        let file = text(|dst| k::web_pages_file(documents.len() as u64, dst));
-        self.drafts.push(text(|dst| {
-            k::web_pages_row(tag, url.as_bytes(), file.as_bytes(), independent, dst)
-        }));
-        documents.push((url, file));
-    }
-    fn commit(self, table: &mut Vec<u8>, original: Vec<serde_json::Value>) {
-        let existing = serde_json::to_vec(&original).unwrap();
-        let (drafts, ends) = pack(self.drafts.iter().map(String::as_str));
-        *table = text(|dst| k::web_pages_prepend(&existing, &drafts, &ends, dst)).into_bytes();
-    }
+
+fn publish_documents(
+    table: &mut Vec<u8>,
+    original: Vec<serde_json::Value>,
+    documents: &[(String, String)],
+    first: usize,
+    cold: bool,
+    independent: bool,
+) {
+    let existing = serde_json::to_vec(&original).unwrap();
+    let (urls, ends) = pack(documents[first..].iter().map(|p| p.0.as_str()));
+    *table = text(|dst| {
+        k::web_pages_prepend(
+            &existing,
+            &urls,
+            &ends,
+            first as u64,
+            cold,
+            independent,
+            dst,
+        )
+    })
+    .into_bytes();
 }
 
 pub(crate) fn entry_documents(
@@ -37,17 +41,17 @@ pub(crate) fn entry_documents(
         .as_array()
         .ok_or("web_entries needs an array of URLs")?;
     let original = serde_json::from_slice(table).map_err(|e| e.to_string())?;
-    let mut rows = Rows::default();
+    let first = documents.len();
     for value in entries {
         let url = value.as_str().ok_or("web_entries needs URL strings")?;
         if crate::routes::address(plan, url)? != url {
             return Err(format!("Noncanonical web entry {url}"));
         }
         if known.insert(url)? {
-            rows.append(documents, url.into(), 2, false);
+            append_document(documents, url.into());
         }
     }
-    rows.commit(table, original);
+    publish_documents(table, original, documents, first, false, false);
     Ok(())
 }
 
@@ -94,7 +98,7 @@ pub(crate) fn cold_documents(
     let original = serde_json::from_slice(table)
         .map_err(|e| format!("Read the route table before publishing heads: {e}"))?;
     let independent = query_independent(plan);
-    let mut rows = Rows::default();
+    let first = documents.len();
     let mut state = [0; 5];
     let mut targets: Vec<String> = vec![];
     let mut error = None;
@@ -117,7 +121,7 @@ pub(crate) fn cold_documents(
             2 => {
                 let url = std::mem::take(&mut targets[state[2] as usize]);
                 match known.insert(&url) {
-                    Ok(true) => rows.append(documents, url, 3, independent),
+                    Ok(true) => append_document(documents, url),
                     Ok(false) => (),
                     Err(e) => error = Some(e),
                 }
@@ -126,7 +130,7 @@ pub(crate) fn cold_documents(
             _ => panic!("invalid cold document completion {op}"),
         }
     }
-    rows.commit(table, original);
+    publish_documents(table, original, documents, first, true, independent);
     Ok(())
 }
 pub(crate) fn apply_statuses(

@@ -220,21 +220,29 @@ pub fn web_pages_frontier(edit state: Slice[u32], serial, documents, targets: u3
 	return as_i32(action)
 
 // Existing is the canonical array from the typed route-table owner.
-// The supplied drafts are completed JSON rows in discovery order.
-// Rust inserted each row at index zero. Write the reverse prefix once.
+// The committed URL suffix starts at document number first. Emit it
+// directly in reverse insertion order. No intermediate JSON rows escape.
 @export_abi
-pub fn web_pages_prepend(existing, drafts: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+pub fn web_pages_prepend(existing, urls: Slice[u8], ends: Slice[u32], first: u64, cold, independent: bool, edit dst: Slice[u8]) -> i64:
 	facets fuel
-	if not web_pages_table(s: drafts, offsets: ends) or not web_pages_utf8(existing): return -2
+	if not web_pages_table(s: urls, offsets: ends) or not web_pages_utf8(existing): return -2
 	if existing.len<2 or existing[0]!=91 or existing[existing.len-1]!=93: return -3
+	var left=ends.len-1
+	if left>0 and first>0xffffffffffffffff-as_u64(left-1): return -3
+	var tag: u32=2
+	if cold: tag=3
 	var n: u32=0
 	if not web_pages_write(edit dst:, edit n:, s: b"["): return -1
-	var left=ends.len-1
+	// head/ + at most 20 decimal digits + .html
+	var name: FixedArray[u8,30]=fixed_new()
 	while left>0:
 		left-=1
 		let r=web_pages_span(offsets: ends, i: left)
-		if r.count==0: return -3
-		if not web_pages_write(edit dst:, edit n:, s: drafts.tail(r.start).take(r.count)): return -1
+		let size=web_pages_file(index: first+as_u64(left), edit dst: name.as_mut_slice())
+		if size<0: return size
+		let count=web_pages_row(tag:, url: urls.tail(r.start).take(r.count), file: name.as_slice().take(as_u32(size)), independent:, edit dst: dst.tail_mut(n))
+		if count<0: return count
+		n+=as_u32(count)
 		if left!=0 or existing.len>2:
 			if not web_pages_write(edit dst:, edit n:, s: b","): return -1
 	if not web_pages_write(edit dst:, edit n:, s: existing.tail(1)): return -1

@@ -260,16 +260,16 @@ fn wire(url: &str, i: u32, path: bool, escaped: &[u8], dst: &mut [u8]) {
         path && !url.contains('?'),
         "{url:?}"
     );
-    let a = to_vec(url).unwrap();
-    let mut data = a.clone();
-    data.extend(b"false");
-    let ends = [0, a.len() as u32, data.len() as u32];
-    let n = ffi::web_pages_prepend(b"[0]", &data, &ends, dst).unwrap();
-    assert_eq!(
-        &dst[..n as usize],
-        to_vec(&json!([false, url, 0])).unwrap(),
-        "{url:?}"
-    );
+    let data = [raw, b"/?x"].concat();
+    let ends = [0, raw.len() as u32, data.len() as u32];
+    let first = u64::from(i);
+    let n = ffi::web_pages_prepend(b"[0]", &data, &ends, first, path, true, dst).unwrap();
+    let expected = json!([
+        {"document":format!("head/{}.html",first+1),"url":"/?x","head_path":false},
+        {"document":format!("head/{first}.html"),"url":url,"head_path":path && !url.contains('?')},
+        0
+    ]);
+    assert_eq!(&dst[..n as usize], to_vec(&expected).unwrap(), "{url:?}");
     let mut ids = [0; 3];
     let n = ffi::web_pages_destinations(raw, path, raw, &[0, raw.len() as u32], &mut ids).unwrap();
     assert_eq!(n, 1 + path as i64, "{url:?}");

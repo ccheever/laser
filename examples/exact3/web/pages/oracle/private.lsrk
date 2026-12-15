@@ -310,13 +310,17 @@ pub fn test_web_pages_insert_order() -> bool:
 	var ends: FixedArray[u32,3]=fixed_new()
 	ends[1]=1
 	ends[2]=2
-	var dst: FixedArray[u8,7]=fixed_new()
-	if web_pages_prepend(existing: b"[0]", drafts: b"12", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=7: return false
-	if not dst.as_slice().eq_at(0,b"[2,1,0]"): return false
-	if web_pages_prepend(existing: b"[0]", drafts: b"12", ends: ends.as_slice(), edit dst: dst.as_mut_slice().take_mut(6))!= -1: return false
-	if web_pages_prepend(existing: b"[]", drafts: b"12", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=5: return false
-	if not dst.as_slice().eq_at(0,b"[2,1]"): return false
-	return web_pages_prepend(existing: b"{}", drafts: b"12", ends: ends.as_slice(), edit dst: dst.as_mut_slice())== -3
+	var dst: FixedArray[u8,180]=fixed_new()
+	let expected=b"[{\"document\":\"head/10.html\",\"head_path\":false,\"url\":\"2\"},{\"document\":\"head/9.html\",\"head_path\":false,\"url\":\"1\"},0]"
+	let n=web_pages_prepend(existing: b"[0]", urls: b"12", ends: ends.as_slice(), first: 9, cold: false, independent: true, edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	if web_pages_prepend(existing: b"[0]", urls: b"12", ends: ends.as_slice(), first: 9, cold: false, independent: true, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	let empty=b"[{\"document\":\"head/18446744073709551615.html\",\"head_path\":true,\"url\":\"1\"}]"
+	if web_pages_prepend(existing: b"[]", urls: b"1", ends: ends.as_slice().take(2), first: 0xffffffffffffffff, cold: true, independent: true, edit dst: dst.as_mut_slice())!=as_i64(empty.len): return false
+	if not dst.as_slice().eq_at(0,empty): return false
+	if web_pages_prepend(existing: b"[]", urls: b"12", ends: ends.as_slice(), first: 0xffffffffffffffff, cold: false, independent: false, edit dst: dst.as_mut_slice())!= -3: return false
+	if web_pages_prepend(existing: b"[]", urls: b"", ends: ends.as_slice().take(1), first: 0, cold: false, independent: false, edit dst: dst.as_mut_slice())!=2: return false
+	return web_pages_prepend(existing: b"{}", urls: b"12", ends: ends.as_slice(), first: 0, cold: false, independent: false, edit dst: dst.as_mut_slice())== -3
 
 pub fn test_web_pages_status_keys() -> bool:
 	var ends: FixedArray[u32,7]=fixed_new()
