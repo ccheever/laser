@@ -1,13 +1,3 @@
-fn gesture_spec(dataset: &str) -> Option<String> {
-    let mut dst = vec![0; dataset.len()];
-    let n = ce_native_abi::ce_native_gesture_spec(dataset.as_bytes(), &mut dst).unwrap();
-    if n == u32::MAX {
-        return None;
-    }
-    dst.truncate(n as usize);
-    Some(String::from_utf8(dst).unwrap())
-}
-
 pub(super) fn press_feedback(
     sides: &mut Sides,
     node: u32,

@@ -108,3 +108,47 @@ fn test_ce_native_presentation() -> bool:
 	if not buf.as_slice().eq_at(0,b"photo-transform()"): return false
 	if ce_native_record_colour_scope(scheme:2,accent:1,light:4,dark:5,caret:2,cl:6,cd:7,edit dst:row.as_mut_slice())!=0: return false
 	return row[0]==2 and row[1]==1 and row[2]==0 and row[6]==7 and ce_native_press_feedback(flags:4,cue:1)==0 and ce_native_press_feedback(flags:2,cue:4)==4
+
+@export_abi
+fn test_ce_native_retain() -> bool:
+	var t: FixedArray[u32,10]=fixed_new()
+	if ce_native_retain(edit t:t.as_mut_slice(),node:9,keep:true)!=0x100000000: return false
+	if ce_native_retain(edit t:t.as_mut_slice(),node:0,keep:true)!=0x200000000: return false
+	if ce_native_retain(edit t:t.as_mut_slice(),node:5,keep:true)!=0x300000000: return false
+	if ce_native_retain(edit t:t.as_mut_slice(),node:5,keep:true)!=0x300000000: return false
+	if ce_native_retain(edit t:t.as_mut_slice(),node:4,keep:true)!=1 or t[0]!=3: return false
+	if ce_native_find(t:t.as_slice(),node:0)!=2 or t[1]!=0 or t[4]!=5 or t[7]!=9: return false
+	if ce_native_retain(edit t:t.as_mut_slice(),node:0,keep:false)!=0x200000000: return false
+	if ce_native_retain(edit t:t.as_mut_slice(),node:0,keep:false)!=0: return false
+	if ce_native_retain(edit t:t.as_mut_slice(),node:4,keep:true)!=0x200000000: return false
+	if ce_native_find(t:t.as_slice(),node:9)!=1 or ce_native_find(t:t.as_slice(),node:0)!=0: return false
+	t[3]=1
+	return ce_native_retain(edit t:t.as_mut_slice(),node:9,keep:false)==2 and t[0]==3
+
+@export_abi
+fn test_ce_native_delta_targets() -> bool:
+	let pool=b"xx\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	var t: FixedArray[u32,96]=fixed_new()
+	var next: FixedArray[u32,32]=fixed_new()
+	t[32]=2
+	t[33]=64
+	t[56]=2
+	t[64]=9
+	t[88]=2
+	next[24]=2
+	if ce_native_menu_target(r:t.as_slice(),pool:,name:2,shown:8,menus:false)!=0x200000001: return false
+	if ce_native_menu_target(r:t.as_slice(),pool:,name:2,shown:8,menus:true)!=0x800000001: return false
+	if ce_native_delta(r:t.as_slice(),pool:,next:next.as_slice(),menus:true)!=1: return false
+	next[15]=7
+	if ce_native_delta(r:t.as_slice(),pool:,next:next.as_slice(),menus:true)!=0: return false
+	t[47]=7
+	t[71]=1
+	if ce_native_delta(r:t.as_slice(),pool:,next:next.as_slice(),menus:true)!=0: return false
+	t[71]=0
+	next[17]=1
+	if ce_native_delta(r:t.as_slice(),pool:,next:next.as_slice(),menus:true)!=0: return false
+	next[17]=0
+	next[24]=7
+	if ce_native_delta(r:t.as_slice(),pool:,next:next.as_slice(),menus:true)!=0: return false
+	next[24]=9
+	return ce_native_delta(r:t.as_slice(),pool:,next:next.as_slice(),menus:true)==2

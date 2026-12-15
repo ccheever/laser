@@ -119,3 +119,24 @@ fn ce_native_node(edit r: Slice[u32],slot: u32,a: Slice[u32],pool: Slice[u8],chi
 	if update[9]!=0: update[9]=symbol_handle
 	if not ce_native_apply(edit r:,slot:,update:update.as_slice(),replace:true): return 2
 	return 0
+
+// Snapshot bridge. Path rows start at the changed node, with only the
+// old root flag, context and id. The retained tree supplies the parent.
+@export_abi
+pub fn ce_native_delta(r: Slice[u32],pool: Slice[u8],next: Slice[u32],menus: bool) -> u32:
+	if next.len!=32 or r.len<64 or r.len%32!=0: return 2
+	if not ce_native_valid(pool:,h:next[15]) or not ce_native_valid(pool:,h:next[24]): return 2
+	if not ce_native_valid(pool:,h:r[47]) or not ce_native_valid(pool:,h:r[56]): return 2
+	return sc_flag(on:ce_native_independent(r:,pool:,i:32,next:,menus:),mask:1)
+
+@export_abi
+pub fn ce_native_menu_target(r: Slice[u32],pool: Slice[u8],name,shown: u32,menus: bool) -> u64:
+	if r.len<32 or r.len%32!=0 or not ce_native_valid(pool:,h:name): return 2
+	let count=r.len/32
+	for k in 1..<count:
+		let i=32*k
+		if not ce_native_valid(pool:,h:r[i+24]) or (k>1 and r[i]<=r[i-32]): return 2
+	if menus:
+		if ce_native_context_id(pool:,value:name)==0: return 0
+	else if ce_native_target(r:,pool:,name:)==0: return 0
+	return (as_u64(ce_native_menu_for(r:,pool:,name:,shown:,menus:))<<32)|1

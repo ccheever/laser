@@ -31,7 +31,7 @@ pub fn ce_native_press_feedback(flags,cue: u32) -> u32:
 
 @export_abi
 pub fn ce_native_record_colour_scope(scheme,accent,light,dark,caret,cl,cd: u32,edit dst: Slice[u32]) -> u32:
-	if dst.len<7: return 1
+	if dst.len<8: return 1
 	if accent>2 or caret>2: return 2
 	for j in 0..<7: dst[j]=0
 	if scheme==1 or scheme==2: dst[0]=scheme
@@ -43,6 +43,7 @@ pub fn ce_native_record_colour_scope(scheme,accent,light,dark,caret,cl,cd: u32,e
 	if caret==2:
 		dst[5]=cl
 		dst[6]=cd
+	dst[7]=sc_flag(on:dst[0]!=0 or accent!=0 or caret!=0,mask:1)
 	return 0
 
 // Style input contains presence, tx, ty, scale, axis x/y/z, angle,

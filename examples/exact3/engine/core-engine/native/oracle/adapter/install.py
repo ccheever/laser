@@ -47,9 +47,21 @@ path="lib.rs"
         ('extract','    pub fn extract(','    pub fn node('),
         ('entry','    pub fn entry(','    pub fn visit('),
         ('field','fn command_of(', 'fn gesture_spec('),
-        ('feedback','fn gesture_spec(','pub(super) fn present<')
+        ('feedback','fn gesture_spec(','pub(super) fn present<'),
+        ('present','pub(super) fn present<', '#[cfg(all(test, not(exact_host_appkit)))]'),
     ]:
         a=text.index(start)
         b=text.index(end,a)
+        text=text[:a]+P('oracle/adapter/'+name+'.rs').read_text()+text[b:]
+    path.write_text(text)
+    text=path.read_text()
+    a=text.index("struct RouteTree")
+    b=text.index("impl Navigation {",a)
+    text=text[:a]+P("oracle/adapter/retained.rs").read_text()+text[b:]
+    text=text.replace("BTreeMap<u32, ","Rows<").replace("    names: BTreeMap<String, BTreeSet<u32>>,","").replace("    targets: BTreeMap<String, BTreeSet<u32>>,","")
+    text=text.replace("for (&node, n) in &self.nodes {","for (&node, n) in self.nodes.iter() {")
+    for name,owner in [('nav_apply','Navigation'),('dialog_apply','Dialogs')]:
+        a=text.index('    pub fn apply(',text.index('impl '+owner+' {'))
+        b=text.index('\n}',a)
         text=text[:a]+P('oracle/adapter/'+name+'.rs').read_text()+text[b:]
     path.write_text(text)
