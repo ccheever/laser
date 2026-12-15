@@ -1,0 +1,7 @@
+// laser check 12-arena-slice-view.lsrk -> [LSR0107] unknown Arena method `as_slice`.
+fn al_use(d: Slice[u8]) -> u32:
+	return d.len
+pub fn test_al_view() -> bool:
+	var a: Arena[u8]=arena_new(0)
+	if not a.push(1): return false
+	return al_use(a.as_slice())==1

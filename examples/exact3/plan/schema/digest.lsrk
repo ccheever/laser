@@ -1,4 +1,4 @@
-// @ref LLP 1248 D4 (Exact3) — extension wire bytes participate in the table ABI.
+// Exact3 LLP 1248 D4: extension wire bytes participate in the table ABI.
 fn plan_schema_core_array(s: Slice[u8], ends: Slice[u32], arr: u32, ops: bool, edit dst: Slice[u8], edit w: PlanSchemaCursor) -> bool:
 	facets no_gc, fuel
 	if not plan_schema_put(edit dst:, edit w:, text: b"["): return false
