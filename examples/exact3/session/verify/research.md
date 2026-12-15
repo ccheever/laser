@@ -446,8 +446,12 @@ Two draft sub-RFCs cover [bounded prefix queries](prefix.rfc.md) and
 [retained exact-state rows](retained-rows.rfc.md). Neither is a compiler
 dependency for this experiment. The prefix query has a library spelling.
 The row experiment needs a comparison with the current host loans before
-an ABI extension can be justified. Shared records alone do not remove
-the source join. The cross-file calls also use functions and slice loans.
+an ABI extension can be justified. Update 6 handles shared numeric records, cross-file edits and
+borrowed arenas inside one invocation. The exact-state store here
+must retain variable-length bytes across calls from the host. Named
+K function parameters cannot stand in for a captured engine or a
+stateful host provider. We keep the loan protocol and retain the
+host handles. The compiler update does not resolve these lifetimes.
 
 The adapter is larger than the Rust source being replaced. It traverses
 typed dependency data, packages events and report objects, retains paths
@@ -504,10 +508,10 @@ of 21 pairs per workload.
 
 | Workload | Median | Interval | Control |
 |---|---:|---:|---:|
-| Hello verification | −16.1% | −53.1% to +55.3% | −11.5% |
-| Routed verification | +12.9% | −8.7% to +28.5% | +6.3% |
+| Hello verification | −1.8% | −34.3% to +23.3% | +9.6% |
+| Routed verification | +6.8% | −7.1% to +26.7% | −3.5% |
 
-Peak RSS was 45,449,216 bytes in the stock process and 45,023,232
+Peak RSS was 45,301,760 bytes in the stock process and 44,941,312
 in the trial. This single pair includes the engine. The trial sizes
 were fitted on the same two inputs. The baseline and trial ran at
 different times on a shared host. The controls moved, the intervals
