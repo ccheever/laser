@@ -1,3 +1,5 @@
 file	line	was	became	reason
 revision.lsrk	5	32	33	base_sha256 writes exactly 32 bytes and the loop reads exactly 32. The extra byte is never addressed.
 revision.lsrk	6	0	1	base_sha256 always returns 32 for the internal fixed 32-byte destination. The refusal arm cannot execute.
+record.lsrk	4	<	<=	Equality already returns true in the first disjunct. The second sees only unequal indices.
+record.lsrk	8	>=	>	At equality dg_boundary at the end is true so the loop returns the input length unchanged.

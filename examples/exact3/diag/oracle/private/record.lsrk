@@ -1,0 +1,15 @@
+pub fn test_dg_bounds() -> bool:
+	facets no_gc, fuel
+	var out: FixedArray[u64,4]=fixed_new()
+	if dg_in_text(s: b"\xff", start: 0, end: 0, edit result: out.as_mut_slice()): return false
+	if dg_clamp(s: b"a", v: 4294967296)!=1: return false
+	if dg_clamp(s: b"\x80", v: 0)!=0: return false
+	var t: FixedArray[u64,32]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	var p=dg_state()
+	if dg_new(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), entry: 0, message: b"", parent: 0)!=0 or p.free!=16: return false
+	if dg_new(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), entry: 16, message: b"\xff", parent: 0)!=0 or p.free!=16: return false
+	if dg_new(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), entry: 16, message: b"xy", parent: 0)!=0 or p.err!=1: return false
+	p.used=0
+	if dg_new(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), entry: 16, message: b"x", parent: 0)!=0: return false
+	return p.used==0
