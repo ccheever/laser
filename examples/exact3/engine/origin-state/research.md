@@ -55,6 +55,16 @@ manifests and is outside this behavioral run. Both normally ignored
 model tests are invoked separately, including the 200-session test
 and a replay with seed 7.
 
+The adapter checks a compiled Notebook declaration against the plan
+selector and drives consecutive stamped writes through a retained and
+a staged point. A second link instruments the generated native K
+function entries. The driver records the first visit per process and
+requires every named os_ function in the joined owner and time source
+to be reached through the Rust executables. It excludes vendor symbols
+and does not infer path coverage from a function visit. Node exercises
+the portable command and string exports directly, including an exact
+fill and the next allocation past capacity.
+
 Mutation names, target tests, search strings and replacements are in
 [mutations.tsv](oracle/mutations.tsv). Each refusal requires an actual
 failed assertion with the same returned value in all three engines.
@@ -89,12 +99,17 @@ lifetimes stay at that boundary. The host can inspect private fixture
 shapes only in tests. Session handles are trusted internal plumbing.
 The native and Wasm command surfaces should be kept behind validated
 callers. Process failure, deliberate malformed internal handles and
-allocation exhaustion were not injected. The iterative VM traversal
+native allocation exhaustion were not injected. The iterative VM traversal
 budgets 256 levels for admitted plan data.
 
 ## Dependencies and local helpers
 
-- Snapshot 002 supplies base_validate and base_compare. Vendored num
+The unchanged plan, num and core-eval sources in vendor match revision
+`e1c90be60`. The later merge extracted the same length comparison in
+core-eval into ce_value_len. The vendored version retains the inline
+comparison used in the fault campaign.
+
+- Snapshot 004 supplies base_validate and base_compare. Vendored num
   records and decimal supply num_read_decimal for the launch seed.
   Decimal grammar and bit rounding come from that implementation.
 - The coordinator merge supplied engine/core-eval. The join selects
@@ -103,8 +118,11 @@ budgets 256 levels for admitted plan data.
   arena's key comparator and iterative traversal. Identity is offset
   equality. Core-eval takes serialized byte slices, while origin rows
   retain child handles and the set cache must preserve identity.
-- The frozen plan types are vendored unchanged. The merged plan tree
-  has no collection order or notebook selector. os_order_field,
+- The frozen plan types are vendored unchanged. The merged envelope
+  reader takes a serialized stream and sticky error state. This adapter
+  gets the already decoded declaration and field ids. The plan overview
+  names a Notebook selector but there is no corresponding K definition
+  in this checkout. os_order_field,
   os_notebook and bridge commands 45 and 50 implement the needed
   declaration checks locally. Callers project admitted field metadata.
 - Local heap vectors support growing storage, rotations, row sharing
