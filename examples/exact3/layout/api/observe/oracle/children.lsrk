@@ -8,6 +8,7 @@ fn la_obs_child_case(v: Slice[u64]) -> bool:
 	var polls: u64=1
 	var count: u64=0
 	var positions: u64=0
+	var next: u64=0
 	let overlays=values.as_slice()
 	while true:
 		let result=la_saved_children_placements(edit c: c.as_mut_slice(), values: overlays.take(n))
@@ -16,6 +17,9 @@ fn la_obs_child_case(v: Slice[u64]) -> bool:
 			polls=polls+1
 			continue
 		let i=result-LA_OBS_SOME
+		if i<next or i>=as_u64(n): return false
+		if (v[11+as_u32(i/64)]&(as_u64(1)<<as_u32(i%64)))==0: return false
+		next=i+1
 		let patch=LA_OBS_SOME|i
 		if la_saved_children_resolve(placed: true, actual: i, expected: i, patched: patch, parent: 0, serial: 4, row: v)!=patch: return false
 		count=count+1

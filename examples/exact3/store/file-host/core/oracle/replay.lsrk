@@ -90,3 +90,14 @@ pub fn test_fh_stage_capacity() -> bool:
 	parent[2]=241
 	if fh_stage_path(path: b"..", edit dst: parent.as_mut_slice())!=2: return false
 	return parent[0]==46 and parent[1]==46 and parent[2]==241
+
+@export_abi
+pub fn test_fh_optional_before_effect() -> bool:
+	var s=fh_probe_names()
+	s.armed=1
+	if fh_names_state(edit s:,op: 4,error: 3,exhausted: false)!=0: return false
+	if s.failed!=0 or s.stopped!=0: return false
+	if fh_names_state(edit s:,op: 2,error: 5,exhausted: false)!=3: return false
+	if fh_names_state(edit s:,op: 4,error: 0,exhausted: false)!=4: return false
+	if fh_names_state(edit s:,op: 5,error: 0,exhausted: false)!=4: return false
+	return s.failed==5 and s.stopped==5

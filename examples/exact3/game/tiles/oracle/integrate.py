@@ -30,7 +30,7 @@ def capture(s,game,adapter):
         if adapter and target in ['Running tests/suite.rs','Running tests/tiles.rs','Running tests/allocations.rs']:
             binary=head.split(' (')[1].rstrip(')')
             symbols=subprocess.check_output(['nm',binary],text=True)
-            for fn in ['gt_set','gt_query','gt_plan','gt_changed','gt_payload','gt_bind']:
+            for fn in ['gt_set','gt_query','gt_plan','gt_changed','gt_payload','gt_bind','gt_scope','gt_digest','gt_sync']:
                 assert ' T laser_'+fn+'\n' in symbols, (target,fn)
             linked.append(target)
     if not counts or (adapter and len(linked)!=3):
@@ -77,6 +77,7 @@ def integrate(s,game):
                           'nm <suite, allocations, rigid tiles>','debug/examples/fixture','debug/examples/formatted','debug/examples/arrival',
                           ' '.join(picture)+' [-- --cfg exact_picture_wait] (both modes on both trees)',
                           'ctypes.CDLL(...).picture_arrived()'],
+                icd=Path(os.environ.get("VK_ICD_FILENAMES","")).name,bun=subprocess.check_output(["bun","--version"],text=True).strip(),
                 stock=stock,adapter=adapted,stock_picture=stock_picture,adapter_picture=k_picture,same_results=one==two,
                 adapter_outcomes=dict(sorted(two.items())),invocation_count=len(two),fixture=actual.strip(),arrival_modes=2,
                 passed=one==two and stock['exit']==adapted['exit']==0)

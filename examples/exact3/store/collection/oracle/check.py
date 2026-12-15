@@ -5,8 +5,16 @@ s=Path(os.environ['S'])
 lane=s.parent
 laser=os.environ['LASER']
 stock=s/'stock'
-pin=Path(os.environ['KPORT'])/'compiler-pin'
-start=pin.read_text().strip()
+rust_tree=Path(os.environ.get('RUST_TREE',lane/'rust')).resolve()
+def revision(name,tree):
+    if os.environ.get('KPORT'):
+        return subprocess.check_output(['cat',Path(os.environ['KPORT'])/name],text=True).strip()
+    return subprocess.check_output(['git','-C',tree,'rev-parse','HEAD'],text=True).strip()
+def compiler():
+    return revision('compiler-pin',Path(laser).resolve().parent)
+start=compiler()
+rustc=subprocess.check_output(['rustc','--version'],text=True).strip()
+assert rustc.startswith('rustc 1.100.1 '),rustc
 commands=[]
 def run(*args,cwd=None,log=None,mutant=False):
     commands.append(' '.join(map(str,args)).replace(str(s),'$S').replace(laser,'$LASER'))
@@ -21,7 +29,7 @@ def run(*args,cwd=None,log=None,mutant=False):
 
 def workspace(root):
     root.mkdir(exist_ok=True)
-    shutil.copytree(lane/'rust/store',root/'store',dirs_exist_ok=True)
+    shutil.copytree(rust_tree/'store',root/'store',dirs_exist_ok=True)
     shutil.copyfile('oracle/Cargo.lock',root/'Cargo.lock')
     (root/'Cargo.toml').write_text('''[workspace]
 members=["store/*"]
@@ -237,12 +245,30 @@ seeds.extend([('if tag==4:\n\t\tkey=ca_position_key','if tag==3:\n\t\tkey=ca_pos
     ('if h[4]!=0: return h[0]-i','if h[4]==0: return h[0]-i'),
     ('h[2]==0 and h[3]==h[0]','h[2]==0 and h[3]!=h[0]')])
 seeds.extend([('return as_u64(h[0])+1','return as_u64(h[0])+2'),('count[0]+=1\n\treturn true','count[0]+=2\n\treturn true')])
+seeds.extend([('h[13]=seq\n','h[13]=seq+1\n'),
+    ('if tag==0 and exists: return 311','if tag==1 and exists: return 311'),
+    ('if not exists: return 312','if exists: return 312'),
+    ('if h[point]!=0: return as_u32(h[point])','if h[point]!=0: return 1'),
+    ('h[slot+4]=2','h[slot+4]=0'),
+    ('h[root+4]=h[13]\n\t\tif h[11]', 'h[root+4]=0\n\t\tif h[11]'),
+    ('if present!=(h[15]<h[19])','if present==(h[15]<h[19])'),
+    ('if h[p+5]!=0:', 'if h[p+5]==0:'),
+    ('h[17]=as_u64(i)\n','h[17]=as_u64(i)+1\n'),
+    ('if h[11]==0 and i%2==1','if h[11]==0 and i%2==0'),
+    ('if h[11]==0: s=i/2','if h[11]==0: s=0'),
+    ('if h[p+1]==0: return 1','if h[p+1]==0: return 2'),
+    ('cmp<0 or (cmp==0 and tag==2)','cmp>0 or (cmp==0 and tag==2)'),
+    ('if after: return 3','if not after: return 3'),
+    ('if reverse: hi[6]=1','if reverse: hi[6]=2')])
+seeds.extend([('generation==0 and same and stamp>0 and stamp<=seq','generation==0 and same and stamp>=0 and stamp<=seq'),
+    ('generation==0 and same and stamp>0 and stamp<=seq','generation==0 and same and stamp>0 and stamp<seq'),
+    ('same: ca_key_same(h:,a: key,b: saved)','same: not ca_key_same(h:,a: key,b: saved)')])
 # Compile independent copies of the changed definitions and their callers
 # together. Each copy must fail its own named test on the real vectors.
 targets=('key key key key read start start start start start start rank declaration digest '
     'cover cover trim trim shape origin paged paged bounds space slice slice slice '
     'job job job job delivery delivery committed committed reclaim reclaim reclaim reclaim cut '
-    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4+['primary']*4+['decode']*3+['start']*2+['range','range','locator','cut_read','cut_read','locator','cut_read','keys','keys','checked','checked','checked','visit','visit','head','keys','keys','width','width']+['layout']*10+['job_map']*8+['job_load']*5+['job']+['admit']*3+['recover']*12+['recover_stop']*3+['order_wire']+['projection_read']*10
+    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4+['primary']*4+['decode']*3+['start']*2+['range','range','locator','cut_read','cut_read','locator','cut_read','keys','keys','checked','checked','checked','visit','visit','head','keys','keys','width','width']+['layout']*10+['job_map']*8+['job_load']*5+['job']+['admit']*3+['recover']*12+['recover_stop']*3+['order_wire']+['projection_read']*10+['stage']*12+['primary_range']*3+['identity']*3
 assert len(targets)==len(seeds)
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const )(\w+)',src+test,re.M))
 blocks={m[1]:(src+test)[m.start():decls[i+1].start() if i+1<len(decls) else None] for i,m in enumerate(decls)}
@@ -286,8 +312,8 @@ run('cargo','test','--offline','--locked','-p','exact-store-file-host','--featur
 file_counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/'file-host.log').read_text())
 assert len(file_counts)==2,file_counts
 def results(pair): return dict(passed=int(pair[0]),ignored=int(pair[1]))
-assert pin.read_text().strip()==start
-evidence=dict(compiler_pin=start,rust_pin=(Path(os.environ['KPORT'])/'exact3-pin').read_text().strip(),
+assert compiler()==start
+evidence=dict(compiler_pin=start,rust_pin=revision('exact3-pin',rust_tree),rustc=rustc,
     host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
     2:dict(commands=r2,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
         writes_tests=1,spans_tests=1,wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),

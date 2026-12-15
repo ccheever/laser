@@ -15,7 +15,7 @@ def casts(run, work):
     cases=[]
     for i,line in enumerate(run(exe).splitlines()):
         hi,lo,bits=line.split()
-        cases.append(f'pub fn test_gd_wide_{i}() -> bool:\n\treturn f32_to_bits(gd_sz_float(LuWide(hi: {hi}, lo: {lo})))=={bits}\n')
+        cases.append(f'pub fn test_gd_wide_{i}() -> bool:\n\treturn f32_to_bits(gd_track_float(GdWide(lo: {lo}, hi: {hi})))=={bits}\n')
     assert len(cases)==12
     return '\n'.join(cases)
 

@@ -1,6 +1,8 @@
 // The generated bindings isolate unsafe FFI. All values below are ABI projections.
 #[allow(dead_code)]
 mod background;
+mod limits;
+use limits::{append_size, next_capacity, words};
 pub mod native;
 #[cfg(all(test, target_os = "macos"))]
 mod swift_tests;
@@ -49,11 +51,13 @@ fn output(mut f: impl FnMut(&mut [u8]) -> Result<u32, k::LaserError>) -> Vec<u8>
     loop {
         let n = f(&mut buf).unwrap();
         if n == u32::MAX {
-            buf.resize(buf.len() * 2, 0);
+            buf.resize(next_capacity(buf.len()), 0);
             continue;
         }
-        assert!(n as usize <= buf.len());
-        buf.truncate(n as usize);
+        assert_ne!(n, u32::MAX - 1, "invalid background transport");
+        let n = usize::try_from(n).unwrap();
+        assert!(n <= buf.len());
+        buf.truncate(n);
         return buf;
     }
 }
@@ -69,7 +73,9 @@ pub fn validate_sync_registration(reg: &SyncRegistration) -> Result<(), Backgrou
 }
 
 fn string(dst: &mut Vec<u8>, s: &str) {
-    dst.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+    let prefix = append_size(dst.len(), 4);
+    let end = append_size(usize::try_from(prefix).unwrap(), s.len());
+    dst.extend((end - prefix).to_le_bytes());
     dst.extend(s.as_bytes());
 }
 pub fn validate_redirect_chain(
@@ -82,6 +88,7 @@ pub fn validate_redirect_chain(
             string(&mut g, cap);
             string(&mut g, &o.scheme);
             string(&mut g, &o.host);
+            append_size(g.len(), 4);
             g.extend(u32::from(o.port).to_le_bytes());
         }
     }
@@ -90,8 +97,8 @@ pub fn validate_redirect_chain(
         string(&mut u, url)
     }
     let status = k::bg_redirect(&g, &u).unwrap();
-    let hop = (status >> 32) as usize;
-    match status as u32 {
+    let (hop, tag) = words(status);
+    match tag {
         0 => Ok(()),
         1 => Err(BackgroundError::InvalidRedirectUrl {
             hop,
@@ -123,8 +130,15 @@ impl L1Reducer for BackgroundReducer {
         _: &StepEnv,
     ) -> (ReducerState, Vec<ReducerEffect>) {
         let s = bytes([json!(state), json!(input)]);
-        decode(&output(|b| {
-            k::bg_step(&s, &mut vec![0; b.len()], &mut vec![0; b.len()], b)
-        }))
+        let reply = output(|b| k::bg_step(&s, &mut vec![0; b.len()], &mut vec![0; b.len()], b));
+        if reply.first() == Some(&b'{') {
+            #[derive(Deserialize)]
+            struct Refusal {
+                panic: (String, String),
+            }
+            let (key, kind) = decode::<Refusal>(&reply).panic;
+            panic!("cannot access key {key:?} in JSON {kind}");
+        }
+        decode(&reply)
     }
 }

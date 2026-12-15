@@ -26,7 +26,7 @@ fn pc_vector(op: u32, src: Slice[u8], status: u32, expected: Slice[u8]) -> bool:
 		if ys[i]!=expected.read_u32_le(i*4): return false
 	return true
 
-fn pc_batch_test(bodies, count: u32, rows, expected: Slice[u8]) -> bool:
+fn pc_batch_test(held: u64, bodies, count: u32, rows, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var src: FixedArray[u32, 768]=fixed_new()
 	var tmp: FixedArray[u32, 512]=fixed_new()
@@ -34,9 +34,20 @@ fn pc_batch_test(bodies, count: u32, rows, expected: Slice[u8]) -> bool:
 	let words=rows.len/4
 	for j in 0..<words: src[j]=rows.read_u32_le(j*4)
 	let end=expected.len/4
+	var state=pc_batches_new()
+	if pc_batch_input(count)!=words: return false
 	for pass in 0..<2:
-		let code=pc_colour(bodies:, count:, rows: src.as_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+		let code=pc_colour(seed: false, bodies:, count:, rows: src.as_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
 		if code!=0: return false
+		state=pc_batch_publish(prior: state, bodies:, rows: count, words: dst.as_slice())
+		if pc_batch_bytes(b: state, width: 8)!=held: return false
+		if pc_batch_empty(state)!=(count==0): return false
+		if state.work!=expected.read_u64_le(4): return false
+		let batches=state.count
+		for k in 0..<batches:
+			let r=pc_batch_range(b: state, words: dst.as_slice(), index: k)
+			let start=(3+count+k)*4
+			if as_u32(r>>32)!=expected.read_u32_le(start) or as_u32(r)!=expected.read_u32_le(start+4): return false
 		for i in 0..<end:
 			if dst[i]!=expected.read_u32_le(i*4): return false
 	return true
@@ -144,7 +155,7 @@ fn pc_geo_test(a, b: u32, d: PcPoint, found: bool, t: u64, pos, normal: PcPoint,
 	facets fuel, no_gc
 	var x: FixedArray[u64, 160]=fixed_new()
 	var y: FixedArray[u64, 160]=fixed_new()
-	var work=PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)
+	var work=pc_query_work()
 	if pc_geo_make(i: a, edit dst: x.as_mut_slice())==0: return false
 	var hit=pc_miss()
 	if b==99:
@@ -161,10 +172,13 @@ fn pc_request_test(k: u32, a, b: GMV3, d: f32, planar: bool, i, status: u32, lo,
 	var x: FixedArray[u64, 160]=fixed_new()
 	var y: FixedArray[u64, 160]=fixed_new()
 	var h: FixedArray[u64, 256]=fixed_new()
-	var work=PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)
+	var work=pc_query_work()
 	let n=pc_geo_make(i: 3, edit dst: x.as_mut_slice())
 	let shape=x.as_slice()
-	let r=pc_request_new(kind: k, a:, b:, distance: d, planar:, shape: shape.take(n), edit dst: h.as_mut_slice())
+	let query=PcQuery(kind: k, a:, b:, max_distance: d, shape: 0, pose: gm_pose_identity())
+	if (pc_query_shape(query)==0)!=(k==1 or k==3): return false
+	let r=pc_request_finish(q: query, planar:, failed: false, shape: shape.take(n), edit dst: h.as_mut_slice())
+	if r.words>pc_request_space(q: query, words: n): return false
 	if status!=r.status: return false
 	if status!=0: return true
 	if not pc_wide_vec(a: r.lo, b: lo) or not pc_wide_vec(a: r.hi, b: hi): return false
@@ -176,13 +190,17 @@ fn pc_request_test(k: u32, a, b: GMV3, d: f32, planar: bool, i, status: u32, lo,
 	if f32_to_bits(hit.distance)!=dist or f32_to_bits(hit.fraction)!=fraction: return false
 	return pc_wide_vec(a: hit.point, b: pos) and pc_wide_vec(a: hit.normal, b: normal)
 
-fn pc_retain_test(keys: Slice[u8], d, id, budget: u32, expected: u64) -> bool:
+fn pc_retain_test(keys: Slice[u8], d, id, budget: u32, slots: Slice[u8], expected: u64) -> bool:
 	facets fuel, no_gc
 	var x: FixedArray[u64, 12]=fixed_new()
 	let n=keys.len/4
 	for i in 0..<n: x[i]=as_u64(keys.read_u32_le(i*4))
 	let src=x.as_slice()
-	return pc_retain(keys: src.take(n), distance: d, collider: as_u64(id), budget:)==expected
+	var order: FixedArray[u32, 7]=fixed_new()
+	if pc_hit_order(keys: src.take(n), distance: d, collider: as_u64(id), budget:, edit order: order.as_mut_slice())!=expected: return false
+	for i in 0..<slots.len:
+		if order[i]!=as_u32(slots[i]): return false
+	return true
 
 fn pc_owed_test(src: Slice[u8], code, at, pos: u32, saved: Slice[u8], header: u32, retained: u64) -> bool:
 	facets no_gc, fuel
@@ -196,11 +214,13 @@ fn pc_owed_test(src: Slice[u8], code, at, pos: u32, saved: Slice[u8], header: u3
 	let rest=raw.tail(o.edited)
 	let n=pc_save(fresh: o.fresh, edited: raw.take(o.edited), targeted: rest.take(o.targeted), edit dst: buf.as_mut_slice())
 	if n!=saved.len: return false
+	if pc_owed_space(fresh: o.fresh, edited: o.edited, targeted: o.targeted)!=as_u64(n): return false
 	for i in 0..<n:
 		if buf[i]!=saved[i]: return false
 	return true
 
 fn pc_work_test(amount, a, b, reset: u64) -> bool:
+	if not pc_work_request(true): return false
 	var x=pc_work_empty()
 	var y=pc_work_empty()
 	var z=x
@@ -370,6 +390,13 @@ fn pc_profile_test(low, high: u64, solve: bool, normal, count_error, points_erro
 	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 2, points: 3, coordinates: 2)!=work_error: return false
 	if profile.stages!=n or data[122]!=calls or data[121]!=work or data[58]!=pair: return false
 	if data[107]!=solved or data[111]!=supports or data[103]!=patches: return false
+	let first=pc_profile_line(p: profile, data: data.as_slice(), cursor: 0)
+	if first.tag!=1 or first.at!=115 or first.b-first.a!=1 or text[first.a]!=97: return false
+	let line=pc_profile_line(p: profile, data: data.as_slice(), cursor: n)
+	if line.tag!=2 or line.at!=56 or line.a!=2 or line.b!=4: return false
+	let hist=pc_profile_line(p: profile, data: data.as_slice(), cursor: line.next)
+	if hist.tag!=3 or hist.at!=100 or hist.a!=105 or hist.b!=110: return false
+	if pc_profile_line(p: profile, data: data.as_slice(), cursor: hist.next).tag!=4: return false
 	let t=pc_accounted(profile:, data: data.as_slice())
 	return t.lo==lo and t.hi==hi
 

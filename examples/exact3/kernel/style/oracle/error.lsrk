@@ -1,0 +1,52 @@
+fn ks_oracle_error(data: Slice[u8], p: u32) -> KsError:
+	return KsError(domain: data.read_u32_le(p), tag: data.read_u32_le(p+4), row: data.read_u32_le(p+8), detail: data.read_u32_le(p+12), needed: data.read_u64_le(p+16), available: data.read_u64_le(p+24))
+
+fn ks_replay_error(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let error=ks_oracle_error(data:, p:)
+		p+=32
+		if error.domain==1:
+			let expected=ks_oracle_error(data:, p:)
+			p+=32
+			let got=ks_decode_error_from_style_domain_error(error)
+			if got.domain!=expected.domain or got.tag!=expected.tag: return false
+			if got.row!=expected.row or got.detail!=expected.detail: return false
+			if got.needed!=expected.needed or got.available!=expected.available: return false
+		let width=data.read_u32_le(p)
+		let debug=data.read_u32_le(p+4)
+		let display=data.read_u32_le(p+8)
+		p+=12
+		let tail=data.tail(p)
+		let text=tail.take(width)
+		p+=width
+		for phase in 0..<2:
+			var n=debug
+			if phase==1: n=display
+			if n==0: continue
+			if n>256: return false
+			let result=ks_error_format(error:, text:, display: phase==1, edit dst: dst.as_mut_slice().take_mut(n))
+			if result!=as_i64(n): return false
+			for i in 0..<n:
+				if dst[i]!=data[p+i]: return false
+			p+=n
+	return p!=0
+
+@export_abi
+fn test_ks_invalid_error() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let bad=KsError(domain: 0, tag: 0, row: 0, detail: 0, needed: 0, available: 0)
+	if ks_decode_error_from_style_domain_error(bad).tag!=SC_NONE: return false
+	if ks_error_format(error: bad, text: b"", display: true, edit dst: dst.as_mut_slice())!= -1: return false
+	let badtag=KsError(domain: 3, tag: 40, row: 0, detail: 0, needed: 0, available: 0)
+	if ks_error_format(error: badtag, text: b"", display: true, edit dst: dst.as_mut_slice())!= -1: return false
+	let badrow=KsError(domain: 2, tag: 71, row: 256, detail: 0, needed: 0, available: 0)
+	if ks_error_format(error: badrow, text: b"", display: true, edit dst: dst.as_mut_slice())!= -1: return false
+	let valid=KsError(domain: 2, tag: 1, row: 0, detail: 0, needed: 0, available: 0)
+	if ks_error_format(error: valid, text: b"\xff", display: true, edit dst: dst.as_mut_slice())!= -1: return false
+	let count=ks_error_format(error: valid, text: b"", display: true, edit dst: dst.as_mut_slice())
+	if count<1 or count>64: return false
+	return ks_error_format(error: valid, text: b"", display: true, edit dst: dst.as_mut_slice().take_mut(as_u32(count)-1))== -2-count

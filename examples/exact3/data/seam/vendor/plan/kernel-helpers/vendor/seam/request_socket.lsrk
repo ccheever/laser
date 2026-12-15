@@ -1,0 +1,27 @@
+// A contiguous byte loan with cumulative ends keeps embedded NUL visible.
+@export_abi
+pub fn seam_request_socket_check(url,names: Slice[u8],ends: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if ends.len>0 and not seam_request_ws(url): return 1
+	var pos: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<pos or end>names.len: return 4
+		let name=names.take(end).tail(pos)
+		let error=as_u64(i)<<32
+		if name.len==0: return error|2
+		for j in 0..<name.len:
+			let c=name[j]
+			if not gr_alpha(c) and not gr_digit(c) and gr_find(s: b"!#$%&'*+-.^_\x60|~",c: c)==15: return error|2
+		var start: u32=0
+		for j in 0..<i:
+			if gr_eq(a: names.take(ends[j]).tail(start),b: name): return error|3
+			start=ends[j]
+		pos=end
+	if pos!=names.len: return 4
+	return 0
+
+@export_abi
+pub fn seam_request_socket_refusal(f: u32,url: Slice[u8],count: u32) -> bool:
+	facets no_gc, fuel
+	return count!=0 and not seam_request_socket_stream(f:,url:)

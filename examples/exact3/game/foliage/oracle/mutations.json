@@ -20,20 +20,20 @@
     "x: f32_from_bits"
   ],
   [
-    "not gm_finite(f32_from_bits(row[i]))",
-    "gm_finite(f32_from_bits(row[i]))"
+    "gm_finite(r.offset)",
+    "gm_finite(r.half)"
   ],
   [
-    "row[44])<=zero",
-    "row[44])<zero"
+    "r.half<=0.0",
+    "r.half<0.0"
   ],
   [
-    "row[45])<zero",
-    "row[45])<=zero"
+    "r.verge<0.0",
+    "r.verge<=0.0"
   ],
   [
-    "row[47])<=zero",
-    "row[47])<zero"
+    "r.width<=0.0",
+    "r.width<0.0"
   ],
   [
     "return 3\n\tfor j",
@@ -52,8 +52,8 @@
     "x<zero"
   ],
   [
-    "i==47",
-    "i==48"
+    "b: 0.05",
+    "b: 0.0"
   ],
   [
     "low: 8.0",

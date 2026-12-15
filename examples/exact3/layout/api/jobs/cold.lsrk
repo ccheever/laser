@@ -228,3 +228,8 @@ fn la_cold_complete(edit c: LaColdContext, saved: LaColdAttempt, answered, refus
 	if not answered or refused:
 		let _=la_cold_context_truncate_obs(edit c:, mark: saved.mark)
 	return not answered and not refused and not transient and can_memo
+
+// The continuation owner polls again only while the full credit window
+// remains usable. A pending reply at zero is the exhaustion diagnostic.
+fn la_cold_checkpoint_resume(c: LaLayoutCheckpoints) -> bool:
+	return c.window.remaining>0

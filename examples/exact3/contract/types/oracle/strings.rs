@@ -272,4 +272,23 @@ fn main() {
     ] {
         emit(false, &[lit("g")], &shapes(&[("g", msg)]));
     }
+
+    emit(
+        false,
+        &[lit("zero"), named("a", 0, 1), named("z", 2, 2)],
+        &app,
+    );
+    for (key, candidate) in [
+        ("abc", "bzc"),
+        ("abc", "zac"),
+        ("é", "xx"),
+        ("xx", "é"),
+        (&"a".repeat(64), &("b".to_owned() + &"a".repeat(63))),
+        (&"a".repeat(64), &"a".repeat(63)),
+        (&"a".repeat(63), &"a".repeat(64)),
+        (&"a".repeat(65), &"a".repeat(64)),
+        (&"a".repeat(64), &"a".repeat(65)),
+    ] {
+        emit(false, &[lit(key)], &shapes(&[(candidate, "")]));
+    }
 }

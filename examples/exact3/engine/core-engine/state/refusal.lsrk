@@ -28,7 +28,7 @@ pub fn ce_delivery(kind, core: u32, layout: bool) -> u64:
 	return (as_u64(2)<<32)|as_u64(EA_COMMIT_REFUSED)
 
 fn ce_state_text(s: Slice[u8], edit dst: Slice[u8]) -> u32:
-	if not ce_valid(s): return CE_BAD
+	if not ce_state_utf8(s): return CE_BAD
 	if s.len>dst.len: return CE_SPACE
 	for i in 0..<s.len: dst[i]=s[i]
 	return s.len
@@ -102,7 +102,7 @@ fn ce_state_fault(kind: u32, field: Slice[u8], x, y: u64, edit dst: Slice[u8], e
 @export_abi
 pub fn ce_action_refusal_message(kind: u32, retry, named, detailed: bool, action, field, names: Slice[u8], trap: Slice[u32], x, y: u64, edit dst: Slice[u8]) -> u32:
 	facets fuel
-	if kind>CE_STATE_ROUTER or not ce_valid(action) or not ce_valid(field): return CE_BAD
+	if kind>CE_STATE_ROUTER or not ce_state_utf8(action) or not ce_state_utf8(field): return CE_BAD
 	var w=ce_writer(4294967295)
 	if retry:
 		if not named: return ce_state_text(s: b"The waiting send remains due. Retry when a turn can be reserved.", edit dst:)
@@ -123,3 +123,11 @@ pub fn ce_action_refusal_message(kind: u32, retry, named, detailed: bool, action
 		return w.pos+n
 	if not ce_state_fault(kind:, field:, x:, y:, edit dst:, edit w:): return w.err
 	return w.pos
+
+// Before requesting a development detail, offer a single-use token.
+// The router retains the string until this constructor consumes it.
+@export_abi
+pub fn ce_state_take_detail(kind: u32, development: bool) -> bool:
+	var token: u32=1
+	let r=ce_action_refusal_new(action: 0, has_action: 0, error: 0, retry: 0, kind:, development:, edit router: token)
+	return r.detail!=0

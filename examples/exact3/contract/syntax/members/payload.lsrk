@@ -1,0 +1,79 @@
+// Each slash ends one variant, in shared.lsrk order. r is a checked row
+// or range, o an optional handle, b a flag, h a u16, w a u32 (also i32
+// bits), and f an uninterpreted binary64. The document builder verifies
+// the target of each reference before calling the payload constructor.
+fn cs_mem_shape(schema: Slice[u8], variant: u32, fields: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  var tag: u32=0
+  var start: u32=0
+  for i in 0..<schema.len:
+    if schema[i]!=47: continue
+    if tag==variant:
+      if fields.len!=i-start: return false
+      for j in 0..<fields.len:
+        let k=schema[start+j]
+        let v=fields[j]
+        if k==102: continue
+        if v>4294967295: return false
+        if k==114 and v==4294967295: return false
+        if k==98 and v>1: return false
+        if k==104 and v>65535: return false
+      return true
+    tag+=1
+    start=i+1
+  return false
+
+fn cs_mem_valid(type_id, variant: u32, fields: Slice[u64]) -> bool:
+  if type_id==13: return cs_mem_shape(schema: b"rr/", variant:, fields:)
+  if type_id==14 or type_id==132 or type_id==134 or type_id==143:
+    return cs_mem_shape(schema: b"rrr/", variant:, fields:)
+  if type_id==15: return cs_mem_shape(schema: b"rrrb/", variant:, fields:)
+  if type_id==133: return cs_mem_shape(schema: b"wwwwwwww/", variant:, fields:)
+  if type_id==135: return cs_mem_shape(schema: b"rbbr/", variant:, fields:)
+  if type_id==136: return cs_mem_shape(schema: b"ooo/rr/rff/rrob/", variant:, fields:)
+  if type_id==141: return cs_mem_shape(schema: b"ooor/", variant:, fields:)
+  if type_id==142: return cs_mem_shape(schema: b"rrrrrr/", variant:, fields:)
+  if type_id==144: return cs_mem_shape(schema: b"r/f/", variant:, fields:)
+  if type_id==156: return cs_mem_shape(schema: b"roorror/", variant:, fields:)
+  if type_id==157: return cs_mem_shape(schema: b"////r/w/fo/ff/ro/", variant:, fields:)
+  if type_id==158 or type_id==159: return cs_mem_shape(schema: b"////", variant:, fields:)
+  if type_id==160 or type_id==164: return cs_mem_shape(schema: b"///", variant:, fields:)
+  if type_id==161: return cs_mem_shape(schema: b"rrrr/", variant:, fields:)
+  if type_id==162: return cs_mem_shape(schema: b"f/rro/", variant:, fields:)
+  if type_id==163:
+    return cs_mem_shape(schema: b"rrrr/rffooboooorr/ffr/rr/rr/rr/rr/rrr/r/rohrrr/roor/rrwr/rr/rrooor/or/fr/rrbr/rroor/rrr/br/rrrr/rr/rr/fr/br/ffr/rr/rr/rbr/rbr/rr/rrrror/rrr/r/r/r/rrrr/ror/rbr/rboooooor/br/rr/rr/rrbwr/rror/r/r/", variant:, fields:)
+  if type_id==165: return cs_mem_shape(schema: b"rrbbbrrooor/", variant:, fields:)
+  return false
+
+// cursor = [document.rows, document.cells]. Reserve both or neither.
+@export_abi
+pub fn cs_member_put(type_id, variant: u32, fields: Slice[u64], edit cursor: Slice[u32], edit rows: Slice[u32], edit cells: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if cursor.len<2: return CS_NONE
+  let id=cursor[0]
+  let start=cursor[1]
+  if id>=rows.len/4 or start>cells.len or fields.len>cells.len-start: return CS_NONE
+  if not cs_mem_valid(type_id:, variant:, fields:): return CS_NONE
+  let end=start+fields.len
+  for i in 0..<fields.len:
+    cells[start+i]=fields[i]
+  let at=id*4
+  rows[at]=type_id
+  rows[at+1]=variant
+  rows[at+2]=start
+  rows[at+3]=end
+  cursor[0]=id+1
+  cursor[1]=end
+  return id
+
+@export_abi
+pub fn cs_member_constant(id: u32, edit dst: Slice[u8]) -> u32:
+  if id==0: return cs_copy_table(table: CS_PART, edit dst:)
+  if id==1: return cs_copy_table(table: CS_SECTION, edit dst:)
+  if id==2: return cs_copy_table(table: CS_ATTRIBUTES, edit dst:)
+  if id==3: return cs_copy_table(table: CS_METHODS, edit dst:)
+  if id==4: return cs_copy_table(table: CS_NOW_REFUSED, edit dst:)
+  if id==5: return cs_copy_table(table: CS_FETCH_WORDS, edit dst:)
+  if id==6: return cs_copy_table(table: CS_CALL_WORDS, edit dst:)
+  if id==7: return cs_copy_table(table: CS_STEP_KINDS, edit dst:)
+  return CS_NONE

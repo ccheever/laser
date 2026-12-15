@@ -6,6 +6,13 @@
   "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
   "landed": [
     "index",
+    "catalogue",
+    "bytecode",
+    "clocks",
+    "links",
+    "display",
+    "sites",
+    "native",
     "session"
   ],
   "schema_sha256": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
@@ -36,11 +43,18 @@
       "exit": 0,
       "groups": [
         "index",
+        "catalogue",
+        "bytecode",
+        "clocks",
+        "links",
+        "display",
+        "sites",
+        "native",
         "session"
       ],
-      "sha256": "1dca028f44ffd66d47670f09322e35bb85f0d28fb8b39a088082f14024a4e370",
-      "lean_approved": 371,
-      "lean_residual": 441
+      "sha256": "4ca29ebf3e6fdefb353001fb2d9441e287576fd9791ecab2a3d8ae62b9f1556c",
+      "lean_approved": 742,
+      "lean_residual": 585
     },
     {
       "step": "library",

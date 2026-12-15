@@ -1,0 +1,10 @@
+@export_abi
+pub fn test_ce_fields_markdown_capacity() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	var w: FixedArray[u8,32768]=fixed_new()
+	var tiny: FixedArray[u8,64]=fixed_new()
+	var bad: FixedArray[u8,1]=fixed_new()
+	bad[0]=255
+	if ce_markdown_text(text:bad.as_slice(),edit w:w.as_mut_slice(),edit dst:dst.as_mut_slice())!=-2: return false
+	if ce_markdown_text(text:b"a",edit w:tiny.as_mut_slice(),edit dst:dst.as_mut_slice())!=-1: return false
+	return ce_markdown_text(text:b"ab",edit w:w.as_mut_slice(),edit dst:dst.as_mut_slice())==-1

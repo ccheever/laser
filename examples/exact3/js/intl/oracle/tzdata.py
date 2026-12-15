@@ -1,26 +1,22 @@
-"""Project chrono-tz's pinned static data into LE columns. No Rust runs."""
-import re
-from struct import pack
+"""Only the small Rust-generated replay fixtures need subsets of the K table."""
+from pathlib import Path
+from struct import pack, unpack_from
 
-def project(path, only=None):
-    raw=(path/'src/prebuilt/timezones.rs').read_text()
-    names=dict(re.findall(r'Tz::(\w+) => "([^"]+)",',raw))
-    blocks=re.findall(r'Tz::(\w+) => \{\s+const REST: (.*?)rest: REST',raw,re.S)
-    assert len(names)==len(blocks)==597,(len(names),len(blocks))
-    tables={}
-    for symbol,block in blocks:
-        name=names[symbol].encode('ascii')
-        if only and name not in only: continue
-        first=re.search(r'first: FixedTimespan \{\s+utc_offset: (-?\d+),\s+dst_offset: (-?\d+),',block)
-        rows=re.findall(r'\((-?\d+), FixedTimespan \{ utc_offset: (-?\d+), dst_offset: (-?\d+),',block)
-        assert len(rows)==block.count('FixedTimespan {')-1
-        tables[name]=[(-(1<<63),*first.groups())]+rows
-    buf=bytearray(pack('<I',len(tables)))
-    data=bytearray()
-    for name,rows in sorted(tables.items()):
-        p=4+16*len(tables)+len(data)
-        buf+=pack('<IIII',p,len(name),p+len(name),len(rows))
-        data+=name
-        for at,standard,summer in rows:
-            data+=pack('<qii',int(at),int(standard),int(summer))
+def database():
+    line = Path('vendor/chrono_tz.lsrk').read_text().split('=b"')[1].split('"')[0]
+    return bytes.fromhex(line.replace('\\x',''))
+
+def subset(db, names):
+    count = unpack_from('<I',db)[0]
+    buf = bytearray(pack('<I',len(names)))
+    data = bytearray()
+    for i in range(count):
+        a, n, b, rows = unpack_from('<4I',db,4+16*i)
+        name = db[a:a+n]
+        if name not in names:
+            continue
+        p = 4+16*len(names)+len(data)
+        buf += pack('<4I',p,n,p+n,rows)
+        data += name + db[b:b+16*rows]
+    assert len(buf)==4+16*len(names)
     return buf+data

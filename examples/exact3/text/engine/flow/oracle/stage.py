@@ -19,7 +19,7 @@ def stage(engine):
     raw = raw.replace("utf16: OnceCell<Vec<(usize, usize)>>", "utf16: OnceCell<Vec<u64>>")
     raw = (raw[:raw.index("    pub fn utf16_offset(")] + (adapter / "items.rs").read_text()
            + raw[raw.index("    pub fn push("):raw.index("        let mut buf = [0; 4];")]
-           + (adapter / "push.rs").read_text() + raw[raw.index("        self.append(kind, s, source, style);"):])
+           + (adapter / "push.rs").read_text() + raw[raw.index("        self.append(kind, s, source, style)"):])
     start = raw.index("    pub fn ch(self)")
     end = raw.index("\n}", start)
     raw = (raw[:start] + "    pub fn ch(self) -> char {\n"
@@ -31,3 +31,5 @@ def stage(engine):
                                   "outside_line_breaking", "glyphless_interval")) + raw[end:])
     assert raw.endswith(tests)
     items.write_text(raw)
+    import runpy
+    runpy.run_path(str(adapter.parent / "indices.py"))["stage"](engine)

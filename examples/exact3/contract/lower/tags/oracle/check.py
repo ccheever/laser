@@ -17,6 +17,22 @@ def tests(raw):
         if tag in ('tag','attr','rename','html'):
             family=['tag','attr','rename','html'].index(tag)
             test=f'cl_tags_test_desc(family: {family}, name: {lit(args[0])}, expected: {lit(args[1])})'
+        elif tag in ('list','wrap','flex','multicol'):
+            mode=['list','wrap','flex','multicol'].index(tag)
+            a,b=map(lit,args[:2])
+            parent=args[2] if mode==1 else 'false'
+            result=args[-2] if mode<2 else str(len(bytes.fromhex(args[-1])))
+            test=f'cl_tags_test_validation(mode: {mode}, a: {a}, b: {b}, parent: {parent}, code: {result}, expected: {lit(args[-1])})'
+        elif tag in ('host','link'):
+            if tag=='host':
+                data,nodes,want=args
+                args=['','','',data,nodes,'false','0']
+            else:
+                want=''
+            name,parent,attrs,data,nodes,terminal,code=args
+            test=(f'cl_tags_test_tree(host: {str(tag=="host").lower()}, tag: {lit(name)}, parent: {lit(parent)}, '
+                  f'attrs: {lit(attrs)}, data: {lit(data)}, raw: {lit(nodes)}, terminal: {terminal}, '
+                  f'code: {code}, expected: {lit(want)})')
         elif tag=='head':
             test=f'cl_tags_test_head(index: {args[0]}, expected: {lit(args[1])})'
         elif tag=='prop':
@@ -38,6 +54,8 @@ def tests(raw):
 
 def replay(cases):
     test=(oracle/'replay.lsrk').read_text()
+    if 'host' in cases or 'link' in cases:
+        test+=(oracle/'trees.lsrk').read_text()
     for tag,group in cases.items():
         size=4 if tag in ('spell','role') else 16
         for i in range(0,len(group),size):
@@ -62,19 +80,33 @@ if __name__=='__main__':
     if sys.argv[1:]==['mutant']:
         (work/'test.lsrk').write_text(code()+replay(tests(committed)))
         sys.exit(run(laser,'test','test.lsrk',success=False).returncode)
-    if sys.argv[1:]:
-        sys.exit('usage: ./check.sh')
+    bench=sys.argv[1:]==['bench']
+    if sys.argv[1:] and not bench:
+        sys.exit('usage: ./check.sh [bench]')
     cmd=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style']
     subprocess.run(cmd,cwd=tree,check=True)
     raw=prepare(work)
     assert raw==committed,'Rust vectors changed'
     cases=tests(raw)
     source=code()
+    prefix=library()
+    assert source.startswith(prefix)
+    body=source[len(prefix):]
     (work/'catalog.lsrk').write_text(source)
     (work/'test.lsrk').write_text(source+replay(cases))
     verify=run(laser,'verify','catalog.lsrk','--lean',log='lean').stdout
     approved,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
-    run(laser,'build','catalog.lsrk','--release','--lean','--static-lib','libcatalog.a',log='native')
+    run(laser,'build','catalog.lsrk','--release','--lean','--static-lib','libcatalog.a','--emit-abi','abi',log='native')
+    if bench:
+        os.environ['K_ABI']=str(work/'abi')
+        (work/'bench.rs').write_bytes((oracle/'bench.rs').read_bytes())
+        paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
+        deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
+        run('rustc','--edition=2024','-O','-C','panic=abort','bench.rs',*deps,
+            '--extern',f'contract_lower={target}/release/libcontract_lower.rlib',
+            '-L',work,'-l','static=catalog',log='bench_build')
+        print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',log='bench').stdout)
+        sys.exit(0)
     result=run(laser,'test','test.lsrk',log='tests')
     print(result.stdout,flush=True)
     passed,count=map(int,re.search(r'(\d+)/(\d+) passed',result.stdout).groups())
@@ -88,8 +120,8 @@ if __name__=='__main__':
     print(run('node',oracle/'wasm.js',str(count),log='wasm_tests').stdout,flush=True)
     from mutations import seeds
     for i,(tag,before,after) in enumerate(seeds):
-        assert source[len(library()):].count(before)==1,before
-        (work/'mutant.lsrk').write_text(library()+source[len(library()):].replace(before,after)+replay({tag:cases[tag]}))
+        assert body.count(before)==1,before
+        (work/'mutant.lsrk').write_text(prefix+body.replace(before,after)+replay({tag:cases[tag]}))
         result=run(laser,'test','mutant.lsrk',success=False,log='mutation'+str(i))
         if not result.returncode or 'FAIL test_cl_tags_' not in result.stdout:
             sys.exit(f'mutation {i} {before!r} not refused by replay: {result.stdout[:600]}')

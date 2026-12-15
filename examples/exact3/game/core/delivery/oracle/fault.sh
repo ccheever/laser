@@ -12,9 +12,18 @@ case ${1:-delivery} in
     ;;
   base)
     xargs cat < base/join > "$work/trial.lsrk"
+    python3 delivery/oracle/base_replay.py >> "$work/trial.lsrk"
     cat base/{chance_tests,section_tests,roll_at}.lsrk oracle/base/blocks.lsrk delivery/oracle/base_cases.lsrk >> "$work/trial.lsrk"
     ;;
   *) exit 2 ;;
 esac
+runner=$PWD/delivery/oracle/fault.mjs
 cd "$work"
-"$LASER" test trial.lsrk --target=native64
+if [[ ${1:-delivery} == base || ${FAULT_NATIVE:-0} == 1 ]]; then
+    "$LASER" test trial.lsrk --target=native64
+else
+    awk '/^pub fn test_gc_/ {print "@export_abi"} {print}' trial.lsrk > exported.lsrk
+    "$LASER" build exported.lsrk --lean --dev --target=wasm32 -o trial.wasm \
+        --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576
+    node "$runner"
+fi

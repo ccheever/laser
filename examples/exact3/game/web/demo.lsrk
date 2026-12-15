@@ -1,0 +1,21 @@
+// CLI selector. The engine is borrowed only for the replay branch.
+@export_abi
+pub fn gw_mode(arg: Slice[u8]) -> u32:
+	if arg.len==8 and arg.eq_at(0,b"--replay"): return 1
+	return 2
+
+// Low byte names the next effect, high bits carry the selected action
+// or tick count. Each completion resumes with the previous request tag.
+// 1 create, 2 press, 3 release, 4 step, 5 present, 6 decode, 7 hash.
+@export_abi
+pub fn gw_demo(completed: u32, ok: bool) -> u32:
+	if not ok: return GW_BAD
+	if completed==0: return 1
+	if completed==1: return 258
+	if completed==2: return 259
+	if completed==3: return 516
+	if completed==4: return 5
+	if completed==5: return 6
+	if completed==6: return 7
+	if completed==7: return 0
+	return GW_BAD
