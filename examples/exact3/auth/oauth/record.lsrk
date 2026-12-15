@@ -129,8 +129,8 @@ fn oa_parse_record(s: Slice[u8],tomb: bool,edit r: Slice[u64],edit dst: Slice[u8
       if not oa_duration(s:,ev:,edit st: st.as_mut_slice(),edit r:): return false
     else if field==6:
       if ev!=1: return false
-      r[6]=oa_cleanup_mask(s:,edit st: st.as_mut_slice())
-      if r[6]>3: return false
+      if not oa_read_cleanup(s:,edit st: st.as_mut_slice(),edit r:): return false
+
     else:
       if ev==7 and (field==10 or field==11): continue
       if ev!=6: return false
@@ -218,3 +218,10 @@ pub fn oa_encode(r: Slice[u64],d: Slice[u8],edit dst: Slice[u8]) -> u32:
     p=gr_put(edit dst:,p:,s: b",\"turn\":")
     p=oa_digits(v: r[3],p:,edit dst:)
   return gr_put(edit dst:,p:,s: b"}")
+
+// Keep the cleanup field's refusal separate from the enclosing object.
+fn oa_read_cleanup(s: Slice[u8],edit st: Slice[u32],edit r: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  r[6]=oa_cleanup_mask(s:,edit st:)
+  if r[6]>3: return false
+  return true

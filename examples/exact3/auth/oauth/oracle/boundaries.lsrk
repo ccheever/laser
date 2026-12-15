@@ -378,3 +378,33 @@ pub fn test_oa_frame_compact() -> bool:
       if (m[OA_FORM]!=0)!=((op==4 and error==0) or op==9): return false
       if (m[OA_HEADER]!=0)!=((op==7 or op==8) and error==0): return false
   return true
+
+// The outer JSON parser also rejects an unconsumed array end. Inspect
+// the field result before the outer parser can mask a broken sentinel.
+pub fn test_oa_record_cleanup_sentinel() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,12]=fixed_new()
+  var a: FixedArray[u32,135]=fixed_new()
+  var b: FixedArray[u32,135]=fixed_new()
+  let good=b"[0,1]"
+  let bad=b"[2]"
+  if base_pull(s: good,edit state: a.as_mut_slice())!=1: return false
+  if base_pull(s: bad,edit state: b.as_mut_slice())!=1: return false
+  if not oa_read_cleanup(s: good,edit st: a.as_mut_slice(),edit r: row.as_mut_slice()) or row[6]!=3: return false
+  return not oa_read_cleanup(s: bad,edit st: b.as_mut_slice(),edit r: row.as_mut_slice()) and row[6]==4
+
+pub fn test_oa_install_inactive_pair() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var d: FixedArray[u8,512]=fixed_new()
+  var w: FixedArray[u8,512]=fixed_new()
+  m[1]=83
+  m[86]=1
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_SECRET,s: b"auth.access")
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: b"old-refresh")
+  let _=oa_digest(s: b"old-refresh",edit dst: w.as_mut_slice())
+  let _=oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: 59,s: w.as_slice().take(64))
+  if oa_install(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=5 or m[1]!=84: return false
+  if not d.as_slice().eq_at(oa_at(m[OA_KEY]),b"auth.slot.e0030a19e74580a6.1"): return false
+  if oa_install(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=5 or m[1]!=85: return false
+  return d.as_slice().eq_at(oa_at(m[OA_KEY]),b"auth.rslot.e0030a19e74580a6.1")

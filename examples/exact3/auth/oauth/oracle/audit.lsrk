@@ -1,0 +1,100 @@
+pub fn test_oa_record_audit_0() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,12]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let ok=oa_record(s: b"{\"v\":1,\"rev\":2,\"slot\":0,\"access_secret\":\"secret\",\"issuer\":\"i\",\"subject\":\"user\",\"expires_at\":{\"secs\":1,\"nanos\":4294967294}}",edit r: row.as_mut_slice(),edit dst: dst.as_mut_slice())
+  return ok==true and (not ok or row[1]==2)
+pub fn test_oa_record_audit_1() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,12]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let ok=oa_record(s: b"{\"v\":1,\"rev\":2,\"slot\":0,\"access_secret\":\"secret\",\"issuer\":\"i\",\"subject\":\"user\",\"expires_at\":{\"secs\":1,\"nanos\":4294967295}}",edit r: row.as_mut_slice(),edit dst: dst.as_mut_slice())
+  return ok==true and (not ok or row[1]==2)
+pub fn test_oa_record_audit_2() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,12]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let ok=oa_record(s: b"{\"v\":1,\"rev\":2,\"slot\":0,\"access_secret\":\"secret\",\"issuer\":\"i\",\"subject\":\"user\",\"expires_at\":{\"secs\":1,\"nanos\":4294967296}}",edit r: row.as_mut_slice(),edit dst: dst.as_mut_slice())
+  return ok==false and (not ok or row[1]==2)
+pub fn test_oa_record_audit_3() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,12]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let ok=oa_record(s: b"{\"v\":1,\"rev\":2,\"slot\":0,\"access_secret\":\"secret\",\"issuer\":\"i\",\"subject\":\"user\",\"expires_at\":{\"secs\":1,\"nanos\":4294967297}}",edit r: row.as_mut_slice(),edit dst: dst.as_mut_slice())
+  return ok==false and (not ok or row[1]==2)
+pub fn test_oa_record_audit_4() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,12]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let ok=oa_record(s: b"{\"v\":1,\"state\":\"signed_out\",\"rev\":2,\"access_secret\":\"secret\",\"cleanup\":[0,1]}",edit r: row.as_mut_slice(),edit dst: dst.as_mut_slice())
+  return ok==true and (not ok or row[1]==2)
+pub fn test_oa_record_audit_5() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,12]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let ok=oa_record(s: b"{\"v\":1,\"state\":\"signed_out\",\"rev\":2,\"access_secret\":\"secret\",\"cleanup\":[2]}",edit r: row.as_mut_slice(),edit dst: dst.as_mut_slice())
+  return ok==false and (not ok or row[1]==2)
+pub fn test_oa_record_audit_6() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,12]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let ok=oa_record(s: b"{\"v\":1,\"state\":\"signed_out\",\"rev\":2,\"access_secret\":\"secret\",\"cleanup\":[1,0]}",edit r: row.as_mut_slice(),edit dst: dst.as_mut_slice())
+  return ok==false and (not ok or row[1]==2)
+pub fn test_oa_record_audit_7() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,12]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let ok=oa_record(s: b"{\"v\":1,\"state\":\"signed_out\",\"rev\":2,\"access_secret\":\"secret\",\"cleanup\":[0,1,2]}",edit r: row.as_mut_slice(),edit dst: dst.as_mut_slice())
+  return ok==false and (not ok or row[1]==2)
+pub fn test_oa_record_audit_8() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,12]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let ok=oa_record(s: b"{\"v\":1,\"state\":\"signed_out\",\"rev\":2,\"access_secret\":\"secret\",\"cleanup\":[1,1]}",edit r: row.as_mut_slice(),edit dst: dst.as_mut_slice())
+  return ok==false and (not ok or row[1]==2)
+pub fn test_oa_record_audit_9() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,12]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let ok=oa_record(s: b"{\"v\":1,\"state\":\"signed_out\",\"rev\":2,\"access_secret\":\"secret\",\"cleanup\":[-1]}",edit r: row.as_mut_slice(),edit dst: dst.as_mut_slice())
+  return ok==false and (not ok or row[1]==2)
+pub fn test_oa_record_audit_10() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,12]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let ok=oa_record(s: b"{\"v\":1,\"state\":\"signed_out\",\"rev\":2,\"access_secret\":\"secret\",\"cleanup\":[null]}",edit r: row.as_mut_slice(),edit dst: dst.as_mut_slice())
+  return ok==false and (not ok or row[1]==2)
+pub fn test_oa_wire_audit_0() -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u64,7]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  return oa_token(s: b"{\"access_token\":\"fixture-access\",\"issuer\":\"i\",\"subject\":\"user\",\"token_type\":\"Bearer\"}",edit t: words.as_mut_slice(),edit dst: dst.as_mut_slice())==true
+pub fn test_oa_wire_audit_1() -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u64,7]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  return oa_token(s: b"{\"access_token\":\"fixture-access\",\"issuer\":\"i\",\"subject\":\"user\"}",edit t: words.as_mut_slice(),edit dst: dst.as_mut_slice())==false
+pub fn test_oa_wire_audit_2() -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u64,7]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  return oa_token(s: b"{\"access_token\":\"fixture-access\",\"issuer\":\"i\",\"subject\":null,\"token_type\":\"Bearer\"}",edit t: words.as_mut_slice(),edit dst: dst.as_mut_slice())==false
+pub fn test_oa_wire_audit_3() -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u64,7]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  return oa_token(s: b"{\"access_token\":\"fixture-access\",\"issuer\":\"i\",\"subject\":\"user\",\"token_type\":null}",edit t: words.as_mut_slice(),edit dst: dst.as_mut_slice())==false
+pub fn test_oa_refresh_audit_false() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  m[48]=1
+  m[49]=1
+  m[59]=0
+  return oa_available(m.as_slice())==false
+pub fn test_oa_refresh_audit_true() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  m[48]=1
+  m[49]=1
+  m[59]=oa_span(p: 0,n: 64)
+  return oa_available(m.as_slice())==true

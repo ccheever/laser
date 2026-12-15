@@ -86,7 +86,7 @@ def workspace():
     (crate/"examples").mkdir(exist_ok=True)
 
 def vectors():
-    return (P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
+    return (P("oracle/audit.lsrk").read_text()+P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
 
 def test():
     stage("rung2")
@@ -100,6 +100,9 @@ def test():
     edges=run("cargo","run",*cargo,"--quiet","--example","edges",cwd=ws)
     assert edges==P("oracle/edges.lsrk").read_text()
     section["validation_order"]=edges.count("pub fn test_")
+    audit=run("cargo","run",*cargo,"--quiet","--example","audit",cwd=ws)
+    assert audit==P("oracle/audit.lsrk").read_text()
+    section["audit"]=audit.count("pub fn test_")
     traces=run("cargo","run",*cargo,"--quiet","--example","traces",cwd=ws)
     assert traces==P("oracle/traces.lsrk").read_text()
     section["traces"]=traces.count("pub fn test_")
