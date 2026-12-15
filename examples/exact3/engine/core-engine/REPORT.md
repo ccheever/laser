@@ -398,3 +398,21 @@ timed out. The new survivor at line 35 changed `>=` to `>` at
 1,073,741,821. The alternative calculation gives exactly the same
 4,294,967,293 words there. The suite already exercises the tie and
 both adjacent values.
+
+## Corrected posting adapter at f46327070
+
+All 640 post operations in the four configuration combinations
+matched the stock method, K bridge and saved vectors. The 105-input
+joined adapter matched the 403 public observations, passed all 41
+worker tests and passed 89 engine library tests with four ignored.
+Both contract compilations exited 101.
+
+```text
+error[E0063]: missing field `clipboard` in initializer of `Links`
+ --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1
+```
+
+With only the external fixture regenerated in the scratch tree,
+326 engine tests passed with six ignored. The integration command
+exited 1 and no row advances to rung 3. See
+oracle/integration-f46327070.json for the commands and source hash.
