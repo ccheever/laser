@@ -55,3 +55,14 @@ Trial comparisons caught an exceptional case in atan2 and atan2f when
 both inputs are NaNs. The release oracle chose the first parameter
 among NaNs of equal signaling class. The K boundary follows that order.
 The scratch adapter passed all 115 debug tests and 22 exact-color tests.
+
+## Joined run
+
+All 68 entries passed 23,145 distinct replay vectors in 219 tests.
+Each mutant has a private copy of its entry, with unmodified dependencies.
+Laser rejected all 68. The 4,943 calls captured with the original test
+inputs include repeated calls and internal uses. Public inputs are deduplicated
+after projecting to the declared argument widths. Inputs from generic tests
+that use private helpers directly are also represented by explicit edges.
+The generic tests themselves retain their private Rust code. Replaying an
+input does not establish the status flags in libm's private support layer.

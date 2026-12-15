@@ -34,3 +34,35 @@ to_degrees|scale: f64=57.29577951308232|scale: f64=57.3
 to_degreesf|scale: f32=57.29577951308232|scale: f32=57.3
 to_radians|scale: f64=0.017453292519943295|scale: f64=0.017
 to_radiansf|scale: f32=0.017453292519943295|scale: f32=0.017
+exp|base_m_math_exp(f64_from_bits(x))|f64_from_bits(x)
+expf|base_m_f_exp(f32_from_bits(x))|f32_from_bits(x)
+expm1|base_m_math_expm1(f64_from_bits(x))|base_m_math_exp(f64_from_bits(x))
+expm1f|base_m_f_expm1(f32_from_bits(x))|base_m_f_exp(f32_from_bits(x))
+exp2|let at=(i&255)<<1|let at=(i&127)<<1
+exp2f|base_m_exp2f_entry(i&15)|base_m_exp2f_entry(i&7)
+log|mode: 0|mode: 2
+logf|mode: 0|mode: 2
+log1p|mode: 1|mode: 0
+log1pf|mode: 1|mode: 0
+log2|mode: 2|mode: 10
+log2f|mode: 2|mode: 10
+log10|mode: 10|mode: 0
+log10f|mode: 10|mode: 0
+pow|y: f64_from_bits(y)|y: f64_from_bits(x)
+powf|y: f32_from_bits(y)|y: f32_from_bits(x)
+sin|return f64_to_bits(pair.y)|return f64_to_bits(pair.x)
+sinf|return f32_to_bits(pair.sine)|return f32_to_bits(pair.cosine)
+cos|return f64_to_bits(pair.x)|return f64_to_bits(pair.y)
+cosf|return f32_to_bits(pair.cosine)|return f32_to_bits(pair.sine)
+sincos|if cosine:|if not cosine:
+sincosf|if cosine:|if not cosine:
+tan|base_m_tan(f64_from_bits(x))|f64_from_bits(x)
+tanf|base_m_f_tan(f32_from_bits(x))|f32_from_bits(x)
+asin|cosine: false|cosine: true
+asinf|base_m_f_asin|base_m_f_acos
+acos|cosine: true|cosine: false
+acosf|base_m_f_acos|base_m_f_asin
+atan|x&0x8000000000000000|x&0
+atanf|base_m_f_atan(f32_from_bits(x))|f32_from_bits(x)
+atan2|y: f64_from_bits(y)|y: f64_from_bits(x)
+atan2f|y: f32_from_bits(y)|y: f32_from_bits(x)

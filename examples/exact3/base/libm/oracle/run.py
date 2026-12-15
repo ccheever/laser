@@ -27,7 +27,7 @@ def run(*args,fail=False,**kw):
     commands.append(' '.join(map(str,args)).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(target),'$CARGO_TARGET_DIR').replace(str(tree),'$RUST_TREE'))
     p=sp.run(args,text=True,stdout=sp.PIPE,stderr=sp.STDOUT,**kw)
     if bool(p.returncode)!=fail:
-        print(p.stdout[-4000:],file=sys.stderr)
+        print(p.stdout[:1000],p.stdout[-3000:],file=sys.stderr)
         raise RuntimeError(commands[-1])
     return p.stdout
 
@@ -126,51 +126,7 @@ pub fn batch_{names[i]}(data: Slice[u64]) -> u32:
     shutil.copy2(target/'release/scalar-oracle',binary)
 
 binary=work/'driver'
-def vectors(i):
-    name=names[i]
-    f,labels,w=signature(i)
-    data=run(binary,'vectors',name)
-    (work/(name+'.txt')).write_text(data)
-    tests=[]
-    unique={}
-    for line in data.splitlines():
-        key=tuple(line.split()[:len(labels)])
-        unique[key]=line
-    for j,line in enumerate(unique.values()):
-        args=list(map(int,line.split()))
-        mask=(1<<w)-1
-        terms=[]
-        for k,l in enumerate(labels):
-            val=hex(args[k]&mask)
-            if l=='cosine':val=['false','true'][args[k]&1]
-            if l=='n':val='as_i32('+hex(args[k]&0xffffffff)+')'
-            terms.append(l+': '+val)
-        if j%24==0:tests.append(f'pub fn test_base_{name}_{j}() -> bool:\n')
-        tests[-1]+=f'\tif base_{name}({", ".join(terms)})!={hex(args[-1])}: return false\n'
-    return ''.join(t+'\treturn true\n' for t in tests),len(unique)
-
-def replay(i):
-    name=names[i]
-    tests,count=vectors(i)
-    src=work/'cases.lsrk'
-    src.write_text(source+'\n'+tests)
-    output=run(laser,'test',src)
-    run(laser,'build',src,'--target=wasm32','--release','--lean','-o',work/'cases.wasm')
-    run('node','oracle/wasm.js',work/'cases.wasm')
-    mutation=next(line.split('|') for line in Path('oracle/mutations.txt').read_text().splitlines() if line.startswith(name+'|'))
-    _,old,new=mutation
-    old=old.replace(r'\x7c','|')
-    new=new.replace(r'\x7c','|')
-    old+='\n'
-    new+='\n'
-    if old not in source:
-        old,new=old.rstrip(),new.rstrip()
-    assert source.count(old)==1,(name,old,source.count(old))
-    src.write_text(source.replace(old,new)+'\n'+tests)
-    bad=run(laser,'test',src,fail=True)
-    assert 'test_base_'+name in bad,bad[:500]
-    print(name,count,output.strip()[-100:],flush=True)
-    return dict(vectors=count,tests=tests.count('pub fn'),mutation=old+' -> '+new,refused=True,wasm=True)
+from replay import replay
 
 print(work,flush=True)
 build()
@@ -215,7 +171,7 @@ elif mode=='sample':
 else:
     commands=[]
     evidence['rung2']=dict(commands=commands)
-    for i in enabled:
-        evidence['rung2'][names[i]]=replay(i)
+    for j in range(0,len(enabled),12):
+        replay(enabled[j:j+12],names,signature,source,run,work,binary,laser,evidence['rung2'])
     integration()
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
