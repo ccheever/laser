@@ -7,3 +7,4 @@ def install(crate,base):
     os.environ['PW_BUILD']=str(base)
     shutil.copyfile(adapter/'build.rs',crate/'build.rs')
     shutil.copytree(adapter/'src',crate/'src',dirs_exist_ok=True)
+    shutil.copytree(adapter/'examples',crate/'examples',dirs_exist_ok=True)

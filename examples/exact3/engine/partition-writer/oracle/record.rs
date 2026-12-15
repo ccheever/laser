@@ -34,7 +34,7 @@ fn reply_code(reply:&CollectionReply)->u64{
         CollectionReply::Replaced(Err(ReplaceRefusal::Store(e)))=>100+fail_code(e),
         CollectionReply::Replaced(Err(ReplaceRefusal::NotOpened))=>14,
         CollectionReply::Replaced(Err(ReplaceRefusal::NotServed))=>15,
-        CollectionReply::Replaced(Err(_))=>9,_=>0,
+        _=>0,
     }
 }
 fn collection_call<T>(event:u64,result:Result<T,exact_collection_api::Refusal>,value:impl FnOnce(&T)->u64)->Result<T,exact_collection_api::Refusal>{

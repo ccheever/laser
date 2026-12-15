@@ -149,11 +149,11 @@ struct Slots<W> {
     slots: [Slot<W>; SLOT_COUNT],
     queue: [u32; 18],
     #[cfg(test)]
-    admitting:bool,
+    admitting: bool,
     #[cfg(test)]
-    stop:bool,
-    notification:Option<CloseCallback>,
-    answer:Option<Result<usize,Refused>>,
+    stop: bool,
+    notification: Option<CloseCallback>,
+    answer: Option<Result<usize, Refused>>,
     close_observers: Option<Box<Vec<CloseCallback>>>,
     #[cfg(test)]
     close_waiters: usize,
@@ -195,24 +195,34 @@ impl<W> Slots<W> {
         ffi::pw_slot(&mut self.queue, kind as u32, value).unwrap();
         std::mem::replace(&mut self.slots[kind as usize], slot)
     }
-    fn cancel(&mut self,event:u32)->u32 {
-        let action=ffi::pw_cancel(&mut self.queue,event).unwrap();
-        #[cfg(test)] {
-            self.stop=ffi::pw_stopping(&self.queue).unwrap();
-            self.admitting=false;
+    fn cancel(&mut self, event: u32) -> u32 {
+        let action = ffi::pw_cancel(&mut self.queue, event).unwrap();
+        #[cfg(test)]
+        {
+            self.stop = ffi::pw_stopping(&self.queue).unwrap();
+            self.admitting = false;
         }
         action
     }
-    fn drain(&mut self)->([Slot<W>;SLOT_COUNT],usize){
-        (std::mem::replace(&mut self.slots,std::array::from_fn(|_|Slot::Free)),self.queue[17] as usize)
+    fn drain(&mut self) -> ([Slot<W>; SLOT_COUNT], usize) {
+        (
+            std::mem::replace(&mut self.slots, std::array::from_fn(|_| Slot::Free)),
+            self.queue[17] as usize,
+        )
     }
-    fn admitting(&self)->bool{
-        #[cfg(test)] if self.admitting{return true;}
-        self.queue[12]!=0
+    fn admitting(&self) -> bool {
+        #[cfg(test)]
+        if self.admitting {
+            return true;
+        }
+        self.queue[12] != 0
     }
-    fn stopped(&self)->bool{ffi::pw_stopping(&self.queue).unwrap()}
-    fn ended(&self)->bool{ffi::pw_ended(&self.queue).unwrap()}
-
+    fn stopped(&self) -> bool {
+        ffi::pw_stopping(&self.queue).unwrap()
+    }
+    fn ended(&self) -> bool {
+        ffi::pw_ended(&self.queue).unwrap()
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -309,10 +319,13 @@ impl<C, W: ServedWork> Worker<C, W> {
         let inbox = Arc::new(Inbox {
             state: Mutex::new(Slots {
                 slots: std::array::from_fn(|_| Slot::Free),
-                queue:[0;18],
-                #[cfg(test)] admitting:false,
-                #[cfg(test)] stop:false,
-                notification:None,answer:None,
+                queue: [0; 18],
+                #[cfg(test)]
+                admitting: false,
+                #[cfg(test)]
+                stop: false,
+                notification: None,
+                answer: None,
                 close_observers: None,
                 #[cfg(test)]
                 close_waiters: 0,
@@ -359,23 +372,25 @@ impl<C, W: ServedWork> Worker<C, W> {
         let mut state = self.inbox.lock();
         let why = match (self.admit)(&work) {
             Err(why) => why,
-            Ok(kind) => match ffi::pw_inbox(&state.queue, state.admitting(), kind as u32).unwrap() {
-                3 => Refused::Ended,
-                0 => {
-                    state.place(kind, work);
-                    self.inbox.changed.notify_all();
-                    return Ok(());
-                }
-                1 => {
-                    if let Slot::Posted(replaced) = state.place(kind, work) {
-                        (self.poster)(&self.inbox, state, replaced);
+            Ok(kind) => {
+                match ffi::pw_inbox(&state.queue, state.admitting(), kind as u32).unwrap() {
+                    3 => Refused::Ended,
+                    0 => {
+                        state.place(kind, work);
+                        self.inbox.changed.notify_all();
+                        return Ok(());
                     }
-                    self.inbox.changed.notify_all();
-                    return Ok(());
+                    1 => {
+                        if let Slot::Posted(replaced) = state.place(kind, work) {
+                            (self.poster)(&self.inbox, state, replaced);
+                        }
+                        self.inbox.changed.notify_all();
+                        return Ok(());
+                    }
+                    2 => return Ok(()),
+                    _ => Refused::Full,
                 }
-                2 => return Ok(()),
-                _ => Refused::Full,
-            },
+            }
         };
         Err(PostRefused { why, work })
     }
@@ -397,10 +412,11 @@ impl<C, W> Worker<C, W> {
 
     pub fn close(&self) -> Result<usize, Refused> {
         let mut state = self.inbox.lock();
-        let action=state.cancel(1); if action==0 {
+        let action = state.cancel(1);
+        if action == 0 {
             return Err(Refused::Ended);
         }
-        if action==2 {
+        if action == 2 {
             drop(self.inbox.wait_ended(state));
             return Err(Refused::Ended);
         }
@@ -424,18 +440,19 @@ impl<C, W> Worker<C, W> {
 
     pub fn begin_close(&self, on_closed: impl FnOnce(Result<usize, Refused>) + Send + 'static) {
         let mut state = self.inbox.lock();
-        let action=state.cancel(2);if action==0 {
+        let action = state.cancel(2);
+        if action == 0 {
             drop(state);
             isolate_callback(|| on_closed(Err(Refused::Ended)));
             return;
         }
-        if action==1 {
+        if action == 1 {
             let observers = state.close_observers.get_or_insert_with(Default::default);
             observers.push(Box::new(on_closed));
             return;
         }
-        let (slots,_)=state.drain();
-        state.notification=Some(Box::new(on_closed));
+        let (slots, _) = state.drain();
+        state.notification = Some(Box::new(on_closed));
         self.inbox.wake.store(SUPPRESSED, Ordering::Release);
         drop(state);
         self.inbox.changed.notify_all();
@@ -454,7 +471,7 @@ impl<C, W> Worker<C, W> {
 impl<C, W> Drop for Worker<C, W> {
     fn drop(&mut self) {
         let mut state = self.inbox.lock();
-        state.cancel(if self.thread.is_none(){3}else{4});
+        state.cancel(if self.thread.is_none() { 3 } else { 4 });
         let waiting = state.drain();
         #[cfg(test)]
         let detach = state.seed == crate::tests::Seed::Detach;
@@ -479,27 +496,36 @@ impl<W, N: Fn()> Drop for Closing<'_, W, N> {
     fn drop(&mut self) {
         let mut state = self.0.lock();
         #[cfg(test)]
-        if state.seed==crate::tests::Seed::Unguarded{
-            state.queue[14]=1;
+        if state.seed == crate::tests::Seed::Unguarded {
+            state.queue[14] = 1;
             self.0.changed.notify_all();
             return;
         }
-        let action=ffi::pw_terminate(&mut state.queue).unwrap();
+        let action = ffi::pw_terminate(&mut state.queue).unwrap();
         self.0.changed.notify_all();
-        let waiting=state.queue[17] as u64;
-        let result=if action==1 {state.answer.take().unwrap_or(Err(Refused::Ended))}else{Err(Refused::Ended)};
-        let notification=state.notification.take();
-        let count=ffi::pw_observers(&mut state.queue).unwrap();
+        let waiting = state.queue[17] as u64;
+        let result = if action == 1 {
+            state.answer.take().unwrap_or(Err(Refused::Ended))
+        } else {
+            Err(Refused::Ended)
+        };
+        let notification = state.notification.take();
+        let count = ffi::pw_observers(&mut state.queue).unwrap();
         let observers = state.close_observers.take();
         drop(state);
-        if action==1 {
-            let callback=notification.unwrap();
-            isolate_callback(||callback(result.map(|held|ffi::pw_discarded(held as u64,waiting).unwrap() as usize)));
+        if action == 1 {
+            let callback = notification.unwrap();
+            isolate_callback(|| {
+                callback(
+                    result.map(|held| ffi::pw_discarded(held as u64, waiting).unwrap() as usize),
+                )
+            });
         } else if action == 2 {
             isolate_callback(|| self.0.notify(self.1));
         }
         if let Some(observers) = observers {
-            assert_eq!(observers.len(),count as usize);for observer in *observers {
+            assert_eq!(observers.len(), count as usize);
+            for observer in *observers {
                 isolate_callback(|| observer(Err(Refused::Ended)));
             }
         }
@@ -608,7 +634,7 @@ impl<W: ServedWork> Inbox<W> {
                 }
             }
         }
-        if ffi::pw_closing(&self.lock().queue).unwrap()!=0 {
+        if ffi::pw_closing(&self.lock().queue).unwrap() != 0 {
             let held = writer.unanswered();
             #[cfg(test)]
             let skip = self.lock().seed == crate::tests::Seed::NoClose;
@@ -620,7 +646,7 @@ impl<W: ServedWork> Inbox<W> {
                 writer.close().map(|()| held)
             };
             let mut state = self.lock();
-            state.answer=Some(result);
+            state.answer = Some(result);
         }
     }
 
@@ -632,7 +658,8 @@ impl<W: ServedWork> Inbox<W> {
     ) -> bool {
         let first = S::OPEN_FIRST;
         let mut state = self.lock();
-        let idle = |s: &mut Slots<W>| ffi::pw_park(s.stopped(), s.occupied(), false, false).unwrap();
+        let idle =
+            |s: &mut Slots<W>| ffi::pw_park(s.stopped(), s.occupied(), false, false).unwrap();
         state = match wait {
             Wait::No => state,
             Wait::Post => {
@@ -671,7 +698,7 @@ impl<W: ServedWork> Inbox<W> {
         }
         let mut replaced = None;
         while let Some(kind) = state.next(first) {
-            if ffi::pw_handoff(state.stopped(),true,writer.accepts(kind)).unwrap()!=2 {
+            if ffi::pw_handoff(state.stopped(), true, writer.accepts(kind)).unwrap() != 2 {
                 break;
             }
             let taken = if ffi::pw_release(kind as u32, true).unwrap() == 0 {

@@ -191,7 +191,7 @@ fn pw_step_case(row: Slice[u64]) -> bool:
 		let value=row[at+2]
 		if event!=action and not (event==11 and action==5): return false
 		reply=why
-		if action==5 or not pw_is_served(s.as_slice()):
+		if action==5 or not pw_is_served(s.as_slice()) or s[18]==1:
 			action=pw_origin(edit s: s.as_mut_slice(),event: action,why:,more: value!=0 or (event==10 and why!=0))
 		else:
 			if event==12 and why==0:
@@ -240,7 +240,7 @@ pub fn test_pw_reconciliation() -> bool:
 	let begin=pw_launch(edit s: s.as_mut_slice(),epoch: 8,served: false)
 	if begin!=0 or pw_writer_epoch(s.as_slice())!=8 or pw_fenced(s.as_slice()) or pw_is_served(s.as_slice()): return false
 	if pw_close(edit s: s.as_mut_slice())==false or pw_close(edit s: s.as_mut_slice()): return false
-	if not pw_confirm(10) or pw_confirm(2): return false
+	if not pw_confirm(delivery: 10,same: true) or pw_confirm(delivery: 2,same: true) or pw_confirm(delivery: 10,same: false): return false
 	for i in 0..<4:
 		if pw_settle(edit s: s.as_mut_slice(),event: 0,before: 1,head: 0,same: false,ours: false)!=1: return false
 		if pw_reopen(edit s: s.as_mut_slice(),event: 0)!=1 or not pw_fenced(s.as_slice()): return false
@@ -333,13 +333,6 @@ fn pw_render(code: u32, arg: u64, expected: Slice[u8]) -> bool:
 pub fn test_pw_display() -> bool:
 	var short: FixedArray[u8,159]=fixed_new()
 	if pw_message(code: 1,arg: 1,edit dst: short.as_mut_slice())!=0: return false
-	if not pw_render(code: 1,arg: 18446744073709551615,expected: b"a read asks for 18446744073709551615 rows; ask for 256 at most"): return false
-	if not pw_render(code: 2,arg: 0,expected: b"one of this kind is unanswered; post after its answer"): return false
-	if not pw_render(code: 3,arg: 0,expected: b"the writer is not running; post after its launch"): return false
-	if not pw_render(code: 4,arg: 0,expected: b"migrate the collection before changing its declaration or switching between flat and paged writes"): return false
-	if not pw_render(code: 5,arg: 0,expected: b"migrate source 0 before changing its paged ownership"): return false
-	if not pw_render(code: 6,arg: 0,expected: b"select a collection served by a source"): return false
-	if not pw_render(code: 7,arg: 0,expected: b"retry with the committed page rows"): return false
 	return pw_render(code: 8,arg: 0,expected: b"use a store directory that honors the launch admission result")
 
 @export_abi
@@ -381,3 +374,121 @@ pub fn test_pw_lifecycle() -> bool:
 			if action!=2: return false
 		else if action!=1: return false
 	return true
+
+@export_abi
+pub fn test_pw_device_requests() -> bool:
+	var names: FixedArray[u8,20]=fixed_new()
+	var meta: FixedArray[u32,10]=fixed_new()
+	if pw_device_schema(edit meta: meta.as_mut_slice(),edit names: names.as_mut_slice())!=20: return false
+	if not pw_same(a: names.as_slice(),b: b"dev.exact.notesnotes"): return false
+	if meta[0]!=15 or meta[1]!=0x341c41ec or meta[2]!=7: return false
+	if meta[3]!=1 or meta[4]!=1 or meta[9]!=1: return false
+	for i in 5..<9:
+		if meta[i]!=0: return false
+	var short: FixedArray[u8,19]=fixed_new()
+	var small: FixedArray[u32,9]=fixed_new()
+	if pw_device_schema(edit meta: small.as_mut_slice(),edit names: names.as_mut_slice())!=0: return false
+	if pw_device_schema(edit meta: meta.as_mut_slice(),edit names: short.as_mut_slice())!=0: return false
+	for a in 0..<6:
+		for b in 0..<5:
+			meta[0]=a
+			var want: u32=5
+			if a==b and a<4: want=a+1
+			if a==2 and b==3: want=3
+			if a==3 and b==2: want=4
+			if pw_device(edit s: meta.as_mut_slice(),completion: b)!=want or meta[0]!=want: return false
+	return true
+
+@export_abi
+pub fn test_pw_effects() -> bool:
+	var v: FixedArray[u32,3]=fixed_new()
+	if pw_view(edit v: v.as_mut_slice(),event: 0,success: false,limit: 0)!=1: return false
+	if pw_view(edit v: v.as_mut_slice(),event: 1,success: false,limit: 0)!=0: return false
+	if pw_view(edit v: v.as_mut_slice(),event: 1,success: true,limit: 0)!=5: return false
+	if pw_view(edit v: v.as_mut_slice(),event: 1,success: true,limit: 1)!=2 or v[0]!=1 or v[1]!=0: return false
+	if pw_view(edit v: v.as_mut_slice(),event: 1,success: true,limit: 256)!=2 or v[0]!=256 or v[1]!=255: return false
+	if pw_view(edit v: v.as_mut_slice(),event: 2,success: false,limit: 1)!=0: return false
+	if pw_view(edit v: v.as_mut_slice(),event: 2,success: true,limit: 1)!=3: return false
+	for i in 0..<4:
+		if pw_view(edit v: v.as_mut_slice(),event: 3,success: i>=2,limit: 1)!=4: return false
+		let verdict=pw_view(edit v: v.as_mut_slice(),event: 4,success: i%2==1,limit: 1)
+		if i<2 and verdict!=7: return false
+		if i==2 and verdict!=0: return false
+		if i==3 and verdict!=6: return false
+		if pw_batch_request(edit b: v.as_mut_slice(),event: 0,result: 0)!=1: return false
+		if i==3:
+			if pw_batch_request(edit b: v.as_mut_slice(),event: 1,result: 1)!=3: return false
+			if pw_batch_request(edit b: v.as_mut_slice(),event: 3,result: 0)!=0: return false
+		else:
+			if pw_batch_request(edit b: v.as_mut_slice(),event: 1,result: 0)!=2: return false
+			if pw_batch_request(edit b: v.as_mut_slice(),event: 2,result: i)!=3: return false
+			if pw_batch_request(edit b: v.as_mut_slice(),event: 3,result: 0)!=4: return false
+			let action=pw_batch_request(edit b: v.as_mut_slice(),event: 4,result: 0)
+			if i==2 and action!=6: return false
+			if i!=2 and action!=5: return false
+	if pw_layout(prepared: true,pending: true)!=2 or pw_layout(prepared: true,pending: false)!=1: return false
+	if pw_layout(prepared: false,pending: true)!=0 or pw_first(0) or not pw_first(1) or pw_first(2): return false
+	var s: FixedArray[u64,24]=fixed_new()
+	s[10]=12
+	return pw_grant_number(s.as_slice())==11
+
+fn pw_message_case(row: Slice[u64]) -> bool:
+	var dst: FixedArray[u8,160]=fixed_new()
+	let n=pw_message(code: as_u32(row[0]),arg: row[1],edit dst: dst.as_mut_slice())
+	if as_u64(n)!=row[2]: return false
+	for i in 0..<n:
+		if as_u64(dst[i])!=row[3+i]: return false
+	return true
+
+fn pw_misuse_case(row: Slice[u64]) -> bool:
+	var s: FixedArray[u64,24]=fixed_new()
+	let init=pw_launch(edit s: s.as_mut_slice(),epoch: 1,served: false)
+	if pw_post(edit s: s.as_mut_slice(),tag: as_u32(row[0]),limit: 0)!=0: return false
+	return (pw_step(edit s: s.as_mut_slice())==28)==(row[1]!=0)
+
+fn pw_cancel_case(row: Slice[u64]) -> bool:
+	var q: FixedArray[u32,18]=fixed_new()
+	for i in 0..<6:
+		q[i]=as_u32(row[i])
+		if row[6+i]!=6: q[6+i]=as_u32(row[6+i])+1
+	q[12]=as_u32(row[14])
+	q[13]=as_u32(row[15])
+	let action=pw_cancel(edit q: q.as_mut_slice(),event: 4)
+	if action!=5 or as_u64(q[12])!=row[16] or as_u64(q[13])!=row[17] or as_u64(q[17])!=row[18]: return false
+	for j in 0..<6:
+		if as_u64(q[j])!=row[19+j] or q[6+j]!=0 or row[25+j]!=6: return false
+	if as_u64(pw_next(q: q.as_slice(),first: true))!=row[31]: return false
+	return as_u64(pw_next(q: q.as_slice(),first: false))==row[32]
+
+@export_abi
+pub fn test_pw_dispatch() -> bool:
+	var s: FixedArray[u64,24]=fixed_new()
+	let init=pw_launch(edit s: s.as_mut_slice(),epoch: 1,served: true)
+	s[18]=1
+	if pw_dispatch(edit s: s.as_mut_slice(),event: 8,why: 1,value: 0)!=1: return false
+	if pw_dispatch(edit s: s.as_mut_slice(),event: 10,why: 0,value: 0)!=8: return false
+	if pw_dispatch(edit s: s.as_mut_slice(),event: 10,why: 1,value: 1)!=11: return false
+	s[18]=3
+	if pw_dispatch(edit s: s.as_mut_slice(),event: 17,why: 0,value: 1)!=18: return false
+	if pw_dispatch(edit s: s.as_mut_slice(),event: 5,why: 0,value: 1)!=2: return false
+	s[4]=0
+	return pw_dispatch(edit s: s.as_mut_slice(),event: 6,why: 0,value: 0)==0 and s[3]==1
+
+@export_abi
+pub fn test_pw_descriptor_cursor() -> bool:
+	var s: FixedArray[u32,2]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	if pw_find_source(edit cursor: s.as_mut_slice(),count: 0,target: 0,id: 0,ids: ids.as_slice(),initial: true)!=0: return false
+	if pw_find_source(edit cursor: s.as_mut_slice(),count: 2,target: 5,id: 0,ids: ids.as_slice(),initial: true)!=1 or s[0]!=0: return false
+	if pw_find_source(edit cursor: s.as_mut_slice(),count: 2,target: 5,id: 2,ids: ids.as_slice(),initial: false)!=1 or s[0]!=1: return false
+	ids[0]=5
+	if pw_find_source(edit cursor: s.as_mut_slice(),count: 2,target: 5,id: 8,ids: ids.as_slice(),initial: false)!=2 or s[1]!=8: return false
+	if pw_find_source(edit cursor: s.as_mut_slice(),count: 2,target: 6,id: 8,ids: ids.as_slice(),initial: false)!=0: return false
+	var c: FixedArray[u64,3]=fixed_new()
+	if pw_positions(edit cursor: c.as_mut_slice(),count: 1,slot: 4294967295,initial: true,unsigned_value: false,value: 0)!=2: return false
+	if pw_positions(edit cursor: c.as_mut_slice(),count: 1,slot: 0,initial: true,unsigned_value: false,value: 0)!=1: return false
+	if pw_positions(edit cursor: c.as_mut_slice(),count: 1,slot: 0,initial: false,unsigned_value: false,value: 0)!=0: return false
+	if pw_positions(edit cursor: c.as_mut_slice(),count: 1,slot: 0,initial: false,unsigned_value: true,value: 7)!=2 or c[2]!=1: return false
+	if pw_positions(edit cursor: c.as_mut_slice(),count: 2,slot: 0,initial: true,unsigned_value: false,value: 0)!=1 or c[2]!=0: return false
+	if pw_positions(edit cursor: c.as_mut_slice(),count: 2,slot: 0,initial: false,unsigned_value: true,value: 4)!=1 or c[2]!=1: return false
+	return pw_positions(edit cursor: c.as_mut_slice(),count: 2,slot: 0,initial: false,unsigned_value: true,value: 4)==0

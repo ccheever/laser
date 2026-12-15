@@ -2,8 +2,8 @@ use super::PagedWriter;
 use crate::ffi;
 use crate::worker::{reporting, Report, Run, Serve, Served, SlotKind, Start};
 use crate::{retired, Answer, Partition, Posted, Refused, Worker};
-use exact_collection_door::{CollectionOp, CollectionWork};
-use exact_store_api::{Epoch, StoreDirectory, MAX_BATCH_BYTES};
+use exact_collection_door::CollectionWork;
+use exact_store_api::{Epoch, StoreDirectory};
 
 struct PagedServe<'a, D: StoreDirectory, C> {
     writer: PagedWriter<'a, D>,

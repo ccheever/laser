@@ -1,5 +1,7 @@
 use crate::ffi;
-use crate::{absolute_path, open_next_checked, select, Partition, Refused, READ_LIMIT};
+#[cfg(test)]
+use crate::READ_LIMIT;
+use crate::{absolute_path, open_next_checked, select, Partition, Refused};
 use exact_collection::{PagedCollection, ServedPages};
 use exact_collection_api::{Anchor, Demand, Refusal};
 use exact_collection_door::{
@@ -7,9 +9,9 @@ use exact_collection_door::{
     ReplaceRefusal,
 };
 pub use exact_collection_door::{PageAck, PageCommit};
-use exact_store_api::{
-    Epoch, OpenDecision, Refusal as StoreRefusal, StoreDirectory, MAX_BATCH_BYTES,
-};
+#[cfg(test)]
+use exact_store_api::{Epoch, MAX_BATCH_BYTES};
+use exact_store_api::{OpenDecision, Refusal as StoreRefusal, StoreDirectory};
 use std::{
     fmt,
     path::{Path, PathBuf},
@@ -45,6 +47,7 @@ impl fmt::Display for PageRefusal {
 pub struct PagedWriter<'a, D: StoreDirectory> {
     directory: D,
     path: PathBuf,
+    #[cfg(test)]
     epoch: Epoch,
     admitted: PagedCollection<'a>,
     collection: exact_collection_api::CollectionId,
@@ -71,16 +74,19 @@ impl<'a, D: StoreDirectory> PagedWriter<'a, D> {
         if !ffi::pw_batch(limit as u64).unwrap() {
             return Err(Refused::Store(StoreRefusal::BatchOutOfBounds));
         }
-        let crate::Selection::Served(served) = select(partition)?.0 else {
-            return Err(Refused::NotServed);
+        let crate::Selection::Served(served) = select(partition, true)?.0 else {
+            unreachable!();
         };
-        let admitted = PagedCollection::admit(
-            partition.schema,
-            served.source,
-            partition.app_id,
-            partition.name,
-        )
-        .map_err(crate::served::open_error)?;
+        let admitted = match ffi::pw_prepare(true, true, false).unwrap() {
+            3 => PagedCollection::admit(
+                partition.schema,
+                served.source,
+                partition.app_id,
+                partition.name,
+            )
+            .map_err(crate::served::open_error)?,
+            _ => unreachable!(),
+        };
         let path = absolute_path(path)?;
         let opened = open_next_checked(&directory, &path, |store| {
             admitted
@@ -96,6 +102,7 @@ impl<'a, D: StoreDirectory> PagedWriter<'a, D> {
         Ok(Self {
             directory,
             path,
+            #[cfg(test)]
             epoch,
             admitted,
             collection: served.collection,
@@ -160,7 +167,7 @@ impl<'a, D: StoreDirectory> PagedWriter<'a, D> {
     }
 
     pub fn post_page(&mut self, input: PageCommit) -> Result<PageAck, PageRefusal> {
-        let first = input.page == 1;
+        let first = ffi::pw_first(input.page).unwrap();
         let result = self.commit(input);
         self.fence(&result, first);
         #[cfg(test)]
@@ -255,6 +262,7 @@ impl<'a, D: StoreDirectory> PagedWriter<'a, D> {
             CollectionOp::Read { from, .. } => *from == exact_collection_api::Cut::Low,
             _ => true,
         };
+        #[cfg_attr(not(test), allow(unused_mut))]
         let mut s = self.state;
         #[cfg(test)]
         let valid = if self.unchecked_open {

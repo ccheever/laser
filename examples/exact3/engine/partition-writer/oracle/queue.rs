@@ -45,3 +45,15 @@ fn permutations(){
         }
     }
 }
+
+impl<W> Slots<W>{
+    fn stop(&mut self)->([Slot<W>;SLOT_COUNT],[Option<SlotKind>;SLOT_COUNT]){
+        let mut row=self.queue_row();
+        row.extend([self.admitting as u64,self.stop as u64]);
+        let result=self.original_stop();
+        row.extend([self.admitting as u64,self.stop as u64,result.1.iter().flatten().count() as u64]);
+        row.extend(self.queue_row());
+        crate::record("cancel",&row);
+        result
+    }
+}

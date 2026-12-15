@@ -29,15 +29,12 @@ impl<'a,D:StoreDirectory,C> Writer<'a,D,C>{
         reply
     }
     pub fn step(&mut self)->Step<C>{
-        let mut row=self.snap().to_vec();
         let reply=self.original_step();
         if self.seed==tests::Seed::None && self.served.as_ref().is_none_or(|p|p.seed==tests::Seed::None) {
             let (step,kind)=match &reply{
                 Step::Answered(Answer::Origin{reply,..})=>(0,reply.kind() as u64),
                 Step::Ran=>(1,5),Step::Owed=>(2,5),Step::Waiting=>(3,5),Step::Idle=>(4,5),
             };
-            row.extend([step,kind]);
-            row.extend(self.snap());
             record("step",&row);
         }
         reply
@@ -69,5 +66,37 @@ impl<'a,D:StoreDirectory,C> Writer<'a,D,C>{
         let data=self.served.as_ref().map(|p|p.snapshot()).unwrap_or_default();
         v.extend(data);
         v
+    }
+}
+
+#[test]
+fn flat_replace_contract() {
+    use tests::{Dir,Lite,directory,envelope,partition,NOTES};
+    let (_root,path)=directory();
+    let mut writer=Writer::launch(Dir::<Lite>::default(),&path,partition(&envelope(NOTES))).unwrap();
+    let op=CollectionOp::Replace{rows:vec![]};
+    writer.post(Posted::Origin(CollectionWork{capability:(),op})).unwrap();
+    let trapped=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||writer.step())).is_err();
+    record("misuse",&[3,trapped as u64]);
+}
+
+#[test]
+fn messages() {
+    for n in [0,1,257,u32::MAX as usize,usize::MAX] {
+        for (code,message) in [
+            (1,Refused::ReadLimit(n).to_string()),
+            (2,Refused::Full.to_string()),
+            (3,Refused::Ended.to_string()),
+            (4,Refused::MigrationRequired.to_string()),
+            (5,Refused::SourceMigrationRequired(n as u32).to_string()),
+            (6,Refused::NotServed.to_string()),
+            (7,paged::PageRefusal::DifferentRows.to_string())
+        ] {
+            let arg=match code{1=>n as u64,5=>n as u32 as u64,_=>0};
+            let mut row=vec![code,arg,message.len() as u64];
+            row.extend(message.bytes().map(u64::from));
+            row.resize(163,0);
+            record("message",&row);
+        }
     }
 }

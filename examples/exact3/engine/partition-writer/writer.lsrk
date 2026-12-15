@@ -37,10 +37,10 @@ pub fn pw_step(edit s: Slice[u64]) -> u32:
 		if s[8]==0: return 4
 		return 5
 	if s[4]!=0 and tag!=1: return pw_served(edit s:,event: 0,why: 0,seq: 0)
+	if tag==3: return 28
 	if s[8]==0: return 9
 	if tag==0: return 6
 	if tag==2: return 7
-	if tag==3: return 28
 	if s[6]>1: return 10
 	return 8
 
@@ -152,5 +152,11 @@ pub fn pw_is_served(s: Slice[u64]) -> bool:
 	return s[4]!=0
 
 @export_abi
-pub fn pw_confirm(delivery: u32) -> bool:
-	return delivery==10
+pub fn pw_confirm(delivery: u32, same: bool) -> bool:
+	return delivery==10 and same
+
+@export_abi
+pub fn pw_dispatch(edit s: Slice[u64], event, why: u32, value: u64) -> u32:
+	if s[4]!=0 and s[18]!=1 and event!=5:
+		return pw_served(edit s:,event:,why:,seq: value)
+	return pw_origin(edit s:,event:,why:,more: value!=0)

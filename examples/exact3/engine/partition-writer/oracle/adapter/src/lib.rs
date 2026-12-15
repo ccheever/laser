@@ -12,7 +12,7 @@
 //! handle first, opens at the same epoch and opens the origin again if it was open; on a
 //! store that holds the origin neither writes anything.
 #![deny(unsafe_code)]
-#[allow(unsafe_code)]
+#[allow(unsafe_code, unused_imports)]
 mod bindings {
     include!(concat!(env!("PW_BUILD"), "/abi/writer.rs"));
 }
@@ -23,10 +23,10 @@ pub use exact_collection::{OriginLinks, ProjectedOrigin};
 use exact_collection_api::origin::{check_catalog, StoreWhy};
 use exact_collection_api::{CollectionId, Descriptor, SourceId};
 use exact_collection_door::{
-    CollectionOp, CollectionReply, CollectionWork, Edit, EditDelivery, EditReply, OriginPort,
+    CollectionOp, CollectionReply, CollectionWork, EditDelivery, EditReply, OriginPort,
     OriginRefusal, ReplaceRefusal,
 };
-use exact_store_api::{Epoch, OpenDecision, Refusal, Store, StoreDirectory, StoreRead};
+use exact_store_api::{Epoch, OpenDecision, Refusal, StoreDirectory, StoreRead};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -154,7 +154,6 @@ pub type NotPosted<C> = PostRefused<Posted<C>>;
 pub struct Writer<'a, D: StoreDirectory, C> {
     directory: D,
     path: PathBuf,
-    epoch: Epoch,
     partition: Partition<'a>,
     engine: Option<Engine<'a, D::Handle>>,
     work: [Option<CollectionWork<C>>; 3],
@@ -168,28 +167,37 @@ pub struct Writer<'a, D: StoreDirectory, C> {
 
 impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
     pub fn launch(directory: D, path: &Path, partition: Partition<'a>) -> Result<Self, Refused> {
-        let (selection, _lookups) = select(partition)?;
+        let (selection, _lookups) = select(partition, false)?;
         let path = absolute_path(path)?;
-        let opened = open_next_checked(&directory, &path, |store| match selection {
-            Selection::Served(_) => {
-                let mut prepared =
-                    PreparedOpen::flat(partition.schema, store).map_err(served::open_error)?;
-                let decision = prepared
-                    .take_layout()
-                    .map_or(OpenDecision::Accept, OpenDecision::Commit);
-                Ok((Some(prepared), decision))
-            }
-            Selection::Origin(id) => {
-                let layout = store
-                    .read(&exact_collection::layout::layout_key(id))
-                    .map_err(Refused::Store)?;
-                if ffi::pw_prepare(false, false, layout.is_some_and(|bytes| !bytes.is_empty()))
-                    .unwrap()
-                    == 1
-                {
-                    return Err(Refused::MigrationRequired);
+        let opened = open_next_checked(&directory, &path, |store| {
+            match (
+                ffi::pw_prepare(matches!(selection, Selection::Served(_)), false, false).unwrap(),
+                selection,
+            ) {
+                (2, Selection::Served(_)) => {
+                    let mut prepared =
+                        PreparedOpen::flat(partition.schema, store).map_err(served::open_error)?;
+                    let layout = prepared.take_layout();
+                    let decision = match ffi::pw_layout(true, layout.is_some()).unwrap() {
+                        1 => OpenDecision::Accept,
+                        2 => OpenDecision::Commit(layout.unwrap()),
+                        _ => unreachable!(),
+                    };
+                    Ok((Some(prepared), decision))
                 }
-                Ok((None, OpenDecision::Accept))
+                (0, Selection::Origin(id)) => {
+                    let layout = store
+                        .read(&exact_collection::layout::layout_key(id))
+                        .map_err(Refused::Store)?;
+                    if ffi::pw_prepare(false, false, layout.is_some_and(|bytes| !bytes.is_empty()))
+                        .unwrap()
+                        == 1
+                    {
+                        return Err(Refused::MigrationRequired);
+                    }
+                    Ok((None, OpenDecision::Accept))
+                }
+                _ => unreachable!(),
             }
         });
         let (handle, epoch, prepared) = match opened {
@@ -199,7 +207,6 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
         let mut writer = Self {
             directory,
             path,
-            epoch,
             partition,
             engine: None,
             work: [None, None, None],
@@ -232,7 +239,7 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
     pub fn reopen(&mut self) -> Result<(), Refused> {
         ffi::pw_reopen(&mut self.state, 0).unwrap();
         self.engine = None;
-        let handle = match self.directory.open(&self.path, self.epoch) {
+        let handle = match self.directory.open(&self.path, self.epoch()) {
             Ok(handle) => handle,
             Err(why) => return Err(Refused::Store(why)),
         };
@@ -296,6 +303,7 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
         };
         #[cfg(test)]
         let before = self.state;
+        #[cfg_attr(not(test), allow(unused_mut))]
         let mut rc = ffi::pw_post(&mut self.state, tag, limit as u64).unwrap();
         #[cfg(test)]
         {
@@ -320,7 +328,10 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
             0 | 1 => {
                 let slot = ffi::pw_kind(tag).unwrap() as usize;
                 let old = self.work[slot].replace(work);
-                return Ok(old.map(retired));
+                return Ok(match rc {
+                    1 => Some(retired(old.unwrap())),
+                    _ => None,
+                });
             }
             2 => Refused::Full,
             6 => Refused::ReadLimit(limit),
@@ -365,7 +376,7 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
         if self.seed == tests::Seed::KeepsUnknown && tag == 3 && self.state[19] == 0 {
             action = 22;
         }
-        let served = ffi::pw_is_served(&self.state).unwrap();
+
         if action == 5 {
             let result = self.engine.as_mut().unwrap().maintain();
             action = ffi::pw_origin(
@@ -397,6 +408,7 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
                 0 => break ready.take().unwrap(),
                 1 | 3 => {
                     self.sync_engine();
+                    #[cfg_attr(not(test), allow(unused_mut))]
                     let mut slot = at;
                     #[cfg(test)]
                     {
@@ -520,10 +532,11 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
                     let CollectionOp::Replace { rows } = &mut op else {
                         unreachable!()
                     };
-                    let grant = self.state[10] - 1;
+                    let grant = ffi::pw_grant_number(&self.state).unwrap();
                     let seq = self.state[20];
                     let part = self.served.as_ref().unwrap().served;
                     let engine = self.engine.as_mut().unwrap();
+                    #[cfg_attr(not(test), allow(unused_mut))]
                     let mut r = part.commit(engine, grant, seq, rows);
                     #[cfg(test)]
                     if seed == tests::Seed::CommitTwice {
@@ -557,7 +570,7 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
                 }
                 25 => break refused(&op, OriginRefusal::Store(StoreWhy::RetryWhenAvailable)),
                 26 => break refused(&op, OriginRefusal::Store(StoreWhy::ReopenStore)),
-                28 => break CollectionReply::Replaced(Err(ReplaceRefusal::NotServed)),
+                28 => panic!("a served unit"),
                 _ => unreachable!("request {event}"),
             }
             #[cfg(test)]
@@ -600,11 +613,8 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
                     self.state[6] = 1;
                 }
             }
-            action = if served {
-                ffi::pw_served(&mut self.state, event, why, seq).unwrap()
-            } else {
-                ffi::pw_origin(&mut self.state, event, why, more).unwrap()
-            };
+            action =
+                ffi::pw_dispatch(&mut self.state, event, why, if more { 1 } else { seq }).unwrap();
             #[cfg(test)]
             {
                 if seed == tests::Seed::SharedCount {
@@ -646,7 +656,7 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
         if let (Step::Answered(Answer::Origin { reply, .. }), Some((before, op))) =
             (&mut step, posted)
         {
-            if ffi::pw_confirm(outcome(reply)).unwrap() {
+            if ffi::pw_confirm(outcome(reply), matches!(reply,CollectionReply::Edited(EditDelivery::Reconcile{op:reported}) if *reported==op)).unwrap() {
                 let CollectionReply::Edited(delivery) = reply else {
                     unreachable!()
                 };
@@ -713,12 +723,13 @@ pub fn replaced_read() -> CollectionReply {
         _ => unreachable!(),
     }
 }
+#[derive(Clone, Copy)]
 enum Selection {
     Origin(CollectionId),
     Served(served::Served),
 }
 
-fn select(partition: Partition<'_>) -> Result<(Selection, served::Lookups), Refused> {
+fn select(partition: Partition<'_>, paged: bool) -> Result<(Selection, served::Lookups), Refused> {
     let Partition {
         schema,
         app_id,
@@ -732,13 +743,14 @@ fn select(partition: Partition<'_>) -> Result<(Selection, served::Lookups), Refu
         Err(OriginRefusal::SourceAssigned) => 1,
         Err(_) => 2,
     };
-    let selection = match (ffi::pw_select(false, code).unwrap(), catalog) {
+    let selection = match (ffi::pw_select(paged, code).unwrap(), catalog) {
         (0, Ok(collection)) => Selection::Origin(collection.id),
         (1, _) => {
             let served = served::Served::of(schema, app_id, name, &mut lookups);
             Selection::Served(served.ok_or(Refused::Partition(OriginRefusal::SourceAssigned))?)
         }
         (2, Err(why)) => return Err(Refused::Partition(why)),
+        (3, _) => return Err(Refused::NotServed),
         _ => unreachable!(),
     };
     Ok((selection, lookups))
