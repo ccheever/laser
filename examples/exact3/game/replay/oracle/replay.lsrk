@@ -307,6 +307,7 @@ fn gr_check_pause(row: Slice[u8]) -> bool:
 	return gr_pause_only(shape: shape.take(n), was: was.take(m), now: was.tail(m), pause:, edit nodes: nodes.as_mut_slice())==(row[4]!=0)
 
 fn gr_check_attempt(row: Slice[u8]) -> bool:
+	if not gr_check_timeline(): return false
 	let advance=row.read_u64_le(40)!=0
 	var a=gr_attempt(now: row.read_u64_le(0), frontier: row.read_u64_le(8), tick: row.read_u64_le(16), slots: row.read_u64_le(24), window: row.read_u64_le(32), advance:, flags: 0)
 	let stop=row.read_u64_le(48)
@@ -827,3 +828,32 @@ fn gr_archive_edges() -> bool:
 	let play=gr_play(tick: 3, to: 4)
 	if gr_play_result(state: play, present: true, value: 3).request!=2: return false
 	return gr_play_result(state: play, present: false, value: 3).request==3
+
+fn gr_check_timeline() -> bool:
+	var nodes: FixedArray[u64, 18]=fixed_new()
+	var t=gd_tree(3)
+	for i in 0..<3:
+		let tick=as_u64(2+(i%2)*2-i/2)
+		t=gr_timeline_change(tree: t, edit nodes: nodes.as_mut_slice(), tick:, op: 0)
+		if t.found or t.old!=as_u64(i) or t.code!=0: return false
+	let full=gr_timeline_change(tree: t, edit nodes: nodes.as_mut_slice(), tick: 3, op: 0)
+	if full.code!=12 or full.len!=3: return false
+	t=gr_timeline_change(tree: t, edit nodes: nodes.as_mut_slice(), tick: 2, op: 0)
+	if not t.found or t.old!=0 or t.len!=3: return false
+	if gr_timeline_find(tree: t, nodes: nodes.as_slice(), tick: 4, mode: 1).tick!=2: return false
+	t=gr_timeline_change(tree: t, edit nodes: nodes.as_mut_slice(), tick: 2, op: 1)
+	if not t.found or t.old!=0: return false
+	if gr_timeline_find(tree: t, nodes: nodes.as_slice(), tick: 2, mode: 0).index!=GD_NONE: return false
+	t=gr_timeline_change(tree: t, edit nodes: nodes.as_mut_slice(), tick: 3, op: 0)
+	if t.old!=0 or t.found or t.len!=3: return false
+	if gr_timeline_find(tree: t, nodes: nodes.as_slice(), tick: 4, mode: 0).index!=1: return false
+	t=gr_timeline_change(tree: t, edit nodes: nodes.as_mut_slice(), tick: 3, op: 2)
+	if not t.found or t.old!=1: return false
+	t=gr_timeline_change(tree: t, edit nodes: nodes.as_mut_slice(), tick: 3, op: 2)
+	if t.found: return false
+	t=gr_timeline_change(tree: t, edit nodes: nodes.as_mut_slice(), tick: 3, op: 3)
+	if not t.found or t.old!=2: return false
+	t=gr_timeline_change(tree: t, edit nodes: nodes.as_mut_slice(), tick: 3, op: 3)
+	if t.found or t.len!=1: return false
+	t=gr_timeline_change(tree: t, edit nodes: nodes.as_mut_slice(), tick: 3, op: 4)
+	return t.found and t.old==0 and t.len==0

@@ -98,3 +98,5 @@ enumdir	if not known: return p	if known: return p
 named	if a<id or (a==id and b<tag)	if a>id or (a==id and b<tag)
 named	return prints[3*i+2]	return 0
 grow	return tick>=start	return tick>start
+attempt	if t.found: nodes[t.free+1]=t.old	if t.found: nodes[t.free+1]=1
+attempt	if key>tick or (op==3 and key==tick): return t	if key>tick: return t

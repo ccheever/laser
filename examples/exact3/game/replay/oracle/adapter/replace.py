@@ -571,3 +571,10 @@ def apply(src):
     assert!(grbindings::ffi::gr_name_order(&keys,&mut order,&mut work).unwrap());
     let mut names:Names=order.into_iter().map(|i| std::mem::take(&mut names[i as usize])).collect();''')
     swap('events','fnv1a, shared_sort_by, Named','fnv1a, Named')
+    swap('rollback','use exact_game_data::KeyMap;',shim('timeline'))
+    for typ in ('Checkpoint','Vec<Frame>'):
+        swap('rollback',f'KeyMap<u64, {typ}>',f'Timeline<{typ}>')
+    swap('rollback','let mut checkpoints = KeyMap::new();','let mut checkpoints = Timeline::new();')
+    swap('rollback','frames: KeyMap::new(),','frames: Timeline::new(),')
+    for store in ('frames','checkpoints'):
+        swap('rollback',f'self.{store}.retain(|t, _| t >= oldest.0);',f'self.{store}.retire(oldest.0, 3);')
