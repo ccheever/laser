@@ -1,6 +1,6 @@
 import hashlib,json,os,platform,re,subprocess,sys,tempfile
 from pathlib import Path as P
-from reference import metrics,codecs
+from reference import metrics,command,writer,codecs,pacing
 from replay import program,joined
 
 env=os.environ
@@ -34,7 +34,9 @@ def vectors(name,code,extra=()):
     path.write_text(code)
     exe=work/name
     run('rustc','--edition=2021','-C','overflow-checks=yes',path,'-o',exe,*extra)
-    data=subprocess.check_output([exe],stderr=subprocess.PIPE,text=True)
+    r=subprocess.run([exe],capture_output=True,text=True)
+    if r.returncode: raise RuntimeError(r.stderr)
+    data=r.stdout
     commands.append('$WORK/'+name)
     if name=='codecs':
         for f in ('png','envelope'):
@@ -48,6 +50,12 @@ def vectors(name,code,extra=()):
     assert p.read_text()==data,name
     return len(data.splitlines())
 if 'record' in sys.argv:
+    if len(sys.argv)>2:
+        for name in sys.argv[2:]: print(vectors(name,globals()[name](rust)))
+        sys.exit()
+    print(vectors('pacing',pacing(rust)))
+    print(vectors('writer',writer(rust)))
+    print(vectors('command',command(rust)))
     print(vectors('metrics',metrics(rust)))
     print(vectors('codecs',codecs(rust)))
     sys.exit()
@@ -65,6 +73,15 @@ proof=dict(compiler=env['K_PIN'],exact3=env.get('EXACT3_PIN') or (P(env['KPORT']
            functions=len(b['portable_k']['functions']),ir=b['ir_hash'],source=hashlib.sha256(source.encode()).hexdigest()))
 print(proof['rung1'],flush=True)
 commands.clear()
+if 'build' in sys.argv:
+    sys.exit()
+if 'metadata' in sys.argv:
+    from adapter.overlay import overlay
+    stage=overlay(rust.parents[2],work)
+    run('cargo','metadata','--offline','--locked','--format-version','1','--no-deps',cwd=stage)
+    print('Overlay metadata OK')
+    sys.exit()
+
 binding=work/'libnative.rlib'
 def bindings():
     run('rustc','--crate-name','native','--crate-type','rlib','--edition=2021','-O',
@@ -75,7 +92,7 @@ if 'bench' in sys.argv:
     run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'bench.rs','--extern','native='+str(binding),'-o',work/'bench')
     print(run(work/'bench'),end='')
     sys.exit()
-counts={'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
+counts={'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
 bindings()
 stress=codecs(rust).split('fn main()')[0]+P('oracle/stress.rs').read_text()
 (work/'stress.rs').write_text(stress)
@@ -88,6 +105,12 @@ print(report,flush=True)
 passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
 assert passed==total and total>=sum(counts.values())
 mutations=[
+ ('command','targets[count-1]>=v[0]','targets[count-1]>v[0]'),
+ ('metrics','>=0.5','>0.5'),
+ ('writer','attempt<1023','attempt<=1023'),
+ ('pacing','elapsed_seconds>=1', 'elapsed_seconds>1'),
+ ('pacing','1000000000000/', '100000000000/'),
+ ('pacing','step.nanos=1', 'step.nanos=2'),
  ('png','if flipped:', 'if not flipped:'),
  ('envelope','save>room','save>=room'),
  ('metrics','r==255 and g==255','r==254 and g==255'),
@@ -103,4 +126,35 @@ for i,(name,old,new) in enumerate(mutations):
 proof['rung2']=dict(commands=commands.copy(),vectors=counts,tests=total,arms=3,
                     mutations_refused=len(mutations),reference='Original pinned function bodies in isolation')
 proof['rung3']=None
+if 'isolated' not in sys.argv:
+    from adapter.overlay import overlay
+    commands.clear()
+    result=run('cargo','build','--offline','--locked','-p','exact-game-native','--message-format=json',cwd=rust.parents[1])
+    artifacts=[json.loads(line) for line in result.splitlines() if line.startswith('{')]
+    libs=[P(file) for a in artifacts if a.get('reason')=='compiler-artifact' for file in a['filenames'] if file.endswith(('.rlib','.dylib','.so'))]
+    reference=next(f for f in libs if f.name.startswith('libexact_game_native'))
+    options=['--extern','exact_game_native='+str(reference)]+['-Ldependency='+str(d) for d in sorted(set(f.parent for f in libs))]
+    linked={name:vectors(name,func(rust,linked=True),options) for name,func in [('metrics',metrics),('codecs',codecs)]}
+    proof['linked']=dict(vectors=linked,commands=commands.copy())
+    commands.clear()
+    game=overlay(rust.parents[2],work)
+    results={}
+    for package in ('exact-game-native','exact-game-native-sound'):
+        cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]
+        commands.append(' '.join(cmd))
+        r=subprocess.run(cmd,cwd=game,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        report=r.stdout.replace(str(work),'$WORK').replace(str(target),'$CARGO_TARGET_DIR')
+        (target/(package+'.log')).write_text(report)
+        totals=re.findall(r'test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;',report)
+        stats={k:sum(map(int,nums)) for k,nums in zip(['passed','failed','ignored'],zip(*totals))}
+        stats['exit']=r.returncode
+        if r.returncode or not stats.get('passed'):
+            stats['output']=report[-4000:]
+        results[package]=stats
+        print(package,stats,flush=True)
+    proof['rung3']=dict(commands=commands.copy(),packages=results,scope='Only installed bodies called through K')
+    if any(v['exit'] or not v.get('passed') for v in results.values()):
+        P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+        sys.exit(1)
+
 P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')

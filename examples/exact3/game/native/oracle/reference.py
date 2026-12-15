@@ -21,3 +21,30 @@ def codecs(src,linked=False):
     png='use exact_game_native::held::png;\n' if linked else span(held,'pub fn png(', '\n}\n')+'\n}\n'
     return span(held,'const KEPT:', 'fn hash(')+png+Path('oracle/codecs.rs').read_text()
 
+def pacing(src):
+    world=(src/'world.rs').read_text()
+    window=(src/'window.rs').read_text()
+    metal=(src/'metal.rs').read_text()
+    return ('use std::time::{Instant,Duration};\n'+span(world,'const NANOS_PER_SECOND','/// The one view')+
+        span(window,'fn period_from_millihertz','\n}')+'\n}\n'+span(metal,'const REPACE:', ';')+';\n'+
+        span(metal,'fn restart_due','\n}')+'\n}\n'+Path('oracle/pacing.rs').read_text())
+
+def writer(src):
+    d=(src/'durable.rs').read_text()
+    g=(src.parents[1]/'durable/src/lib.rs').read_text()
+    return ('use std::{fs::{self,File,OpenOptions},io::{self,Write},path::Path};\n'
+        +'#[derive(Clone,Copy,Debug,PartialEq,Eq)]\n'+span(g,'pub enum Step {','\n}')+'\n}\n'
+        +'#[derive(Clone,Copy,Debug,PartialEq,Eq)]\n'+span(g,'pub enum Refusal {','\n}')+'\n}\n'
+        +span(d,'const TEMP:', 'const LOCK:')+span(d,'#[derive(Clone, Copy, Debug, PartialEq, Eq)]','impl DirectoryStore {')
+        +d[d.index('fn refused('):]+Path('oracle/writer.rs').read_text())
+
+def command(src,linked=False):
+    body=(src/'lib.rs').read_text()
+    return command_code(body,linked)+Path('oracle/command.rs').read_text()
+
+def command_code(body,linked=False):
+    if linked: return 'use exact_game_native::Command; use std::path::PathBuf;\n'
+    macro=span(body,'macro_rules! seeds', '/// What a game gives the host')
+    macro=span(macro,'macro_rules! seeds','            /// The session')+'        }\n    };\n}\n'+macro[macro.index('seeds! {'):]
+    parse=span(body,'#[derive(Clone, Debug, Default, PartialEq)]\npub struct Command','    /// Whether the run')+'}\n'
+    return 'use std::path::PathBuf;\n'+macro+parse

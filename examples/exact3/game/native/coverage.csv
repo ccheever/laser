@@ -17,10 +17,10 @@ game/native/examples/wharf.rs,20,example,untouched,0,,Rust reference
 game/native/src/chosen.rs,288,src,untouched,0,,Rust reference
 game/native/src/chosen/tests.rs,964,test,untouched,0,,Rust reference
 game/native/src/display.rs,640,src,untouched,0,,Rust reference
-game/native/src/durable.rs,441,src,untouched,0,,Rust reference
+game/native/src/durable.rs,441,src,partial,1,writer.lsrk,K requests write steps and cleanup. Rust still owns directory and store operations.
 game/native/src/held.rs,1041,src,partial,1,metrics.lsrk envelope.lsrk png.lsrk,K owns metrics and PNG and save envelope. Rust still owns driver and reports.
-game/native/src/lib.rs,556,src,untouched,0,,Rust reference
-game/native/src/metal.rs,712,src,untouched,0,,Rust reference
+game/native/src/lib.rs,556,src,partial,0,command.lsrk,K parses command arguments. Awaiting joined Lean check. Launcher remains Rust.
+game/native/src/metal.rs,712,src,partial,1,pacing.lsrk,K decides link restart timing. Rust owns device and layer.
 game/native/src/reload.rs,449,src,untouched,0,,Rust reference
 game/native/src/screens.rs,35,src,untouched,0,,Rust reference
 game/native/src/shelf.rs,74,src,untouched,0,,Rust reference
@@ -28,10 +28,10 @@ game/native/src/start.rs,280,src,untouched,0,,Rust reference
 game/native/src/start/tests.rs,53,test,untouched,0,,Rust reference
 game/native/src/vulkan.rs,271,src,untouched,0,,Rust reference
 game/native/src/vulkan/screen.rs,300,src,untouched,0,,Rust reference
-game/native/src/window.rs,918,src,untouched,0,,Rust reference
+game/native/src/window.rs,918,src,partial,1,pacing.lsrk,K computes monitor period. Host owns window and event dispatch.
 game/native/src/window/both.rs,169,src,untouched,0,,Rust reference
 game/native/src/window/pointer.rs,576,src,untouched,0,,Rust reference
-game/native/src/world.rs,1131,src,untouched,0,,Rust reference
+game/native/src/world.rs,1131,src,partial,1,pacing.lsrk types.lsrk,K owns deadline and saturated clock conversion. Rust runs world and events.
 game/native/tests/acquire.rs,350,test,untouched,0,,Rust reference
 game/native/tests/arrival.rs,116,test,untouched,0,,Rust reference
 game/native/tests/both/mod.rs,233,test,untouched,0,,Rust reference

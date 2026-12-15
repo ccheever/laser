@@ -35,4 +35,23 @@ def overlay(root,work):
     s=replace(held.read_text(),'pub(crate) fn envelope(', 'fn hash(',adapter.split('pub fn frame_metrics')[0])
     s=replace(s,'pub fn frame_metrics(', 'pub fn write(',adapter[adapter.index('pub fn frame_metrics'):])
     held.write_text(s)
+    install(src)
     return game
+
+def install(src):
+    def body(file,start,end,implementation):
+        path=src/file
+        path.write_text(replace(path.read_text(),start,end,implementation+'\n'))
+    body('world.rs','const NANOS_PER_SECOND:', '/// The one view',P('oracle/adapter/pacing.rs').read_text())
+    body('window.rs','    let refresh = refresh.filter', '\n}', '''    match gn::gn_side_period(refresh.unwrap_or_default()).unwrap() {
+        0 => None, n => Some(Duration::from_nanos(n))
+    }''')
+    body('metal.rs','    last.is_none_or(|at| now.', '\n}', '''    gn::gn_metal_restart(last.is_some(),now.saturating_duration_since(last.unwrap_or(now)).as_secs()).unwrap()''')
+    body('durable.rs','    fn stopped(', '    fn record(', '')
+    body('durable.rs','    pub(crate) fn replace(', '\n}', P('oracle/adapter/writer.rs').read_text())
+    body('durable.rs','    match error.raw_os_error() {','\n}', '''    match gn::gn_os_error(error.raw_os_error().unwrap_or(0)).unwrap() {
+        2 => Refusal::Quota{size}, _=>Refusal::Unavailable,
+    }''')
+    body('lib.rs','    pub fn parse(', '    /// Whether the run',P('oracle/adapter/command.rs').read_text())
+    with (src/'lib.rs').open('a') as p:
+        p.write(P('oracle/adapter/seeds.rs').read_text())

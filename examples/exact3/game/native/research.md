@@ -41,3 +41,33 @@ uses Adler-32 over the filtered bytes and base 005 checksum.lsrk for
 IEEE CRC-32. The size query precedes allocation in the Rust carrier.
 The first replay passed 93 tests across the three engines including
 short buffers. Large block transitions require a separate native test.
+
+## Deadlines and write recovery
+
+The duration pair avoids u128 conversion. The late path subtracts powers
+of two of the period and skips all expired slots. Rust's periodic clock
+uses a minimum step of one nanosecond only when a deadline already exists.
+The 62 tests include the overdue case, a period of zero, saturation, clock
+conversion and Metal restart timing. One kmutate change to the zero-period
+guard timed out. Frame metrics initially missed the exact half-bin at
+RGB (0,41,44). The oracle now includes it.
+
+The directory writer requests each callback, temporary creation, write,
+file barrier, rename, parent barrier, step record and cleanup separately.
+The oracle executes the original Writer on disk with crash points and
+quota injection. It compares step order, publication, temporary residue
+and refusal. An early harness run named the working directory after the
+executable, which made create_dir fail. Separate names fixed it.
+The callback, handles, step log and parent path are still Rust carriers.
+The opening sequence and other store operations are separate responsibilities.
+
+## Command parser
+
+K consumes typed argument tokens, retains a pending option even for a
+value beginning with dashes, requests path handles by one-based index,
+decodes sizes and numbers with vendored base 005 and publishes only after
+checking grouped inspection constraints and clock modes. A positive double
+may narrow to zero or infinity. Presence flags are separate from payloads.
+The first 86 comparisons use Command::parse and the grouped target cases
+in tests/hostless.rs. Rust still owns the argument iterator, PathBuf
+carriers and message formatting. Only the native overlay runs the games.

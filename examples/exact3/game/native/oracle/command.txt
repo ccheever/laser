@@ -1,0 +1,86 @@
+command --held|--hash|--screenshot|out.png|--capture-at 2
+command --held|--hash|--screenshot|out.png|--capture-at|3, 2
+command --held|--hash|--screenshot|out.png|--capture-at|4,4 3
+command --held|--hash|--screenshot|out.png|--capture-at|4,2 3
+command --held|--hash|--screenshot|out.png|--capture-at|1|--ticks|0 3
+command --held|--hash|--screenshot|out.png|--capture-at|1|--ticks|1 3
+command --held|--hash|--screenshot|out.png|--capture-at|-1 2
+command --held|--hash|--screenshot|out.png|--capture-at|abc 2
+command --held|--hash|--screenshot|out.png|--capture-at|1|--window 4
+command --held|--hash|--screenshot|out.png|--capture-at|1|--reload-stdio 4
+command --held|--hash|--screenshot|out.png|--capture-at|1|--load|s 4
+command --held|--hash|--screenshot|out.png|--capture-at|1|--save|s 4
+command --held|--hash|--screenshot|out.png|--capture-at|1|--frames|f 4
+command --held|--hash|--screenshot|out.png|--capture-at|1|--capture-at|5 1
+command --held|--hash|--screenshot|out.png|--capture-at|1,5,9 0 1 1 0 0 0 0 4 0 0 0 0 9 0 0 0 0 3 0 0 0 1 5 9
+command --held|--hash|--screenshot|out.png|--capture-at|0 0 1 1 0 0 0 0 4 0 0 0 0 0 0 0 0 0 1 0 0 0 0
+command --held|--hash|--screenshot|out.png|--capture-at|0,1 0 1 1 0 0 0 0 4 0 0 0 0 1 0 0 0 0 2 0 0 0 0 1
+command --held|--hash|--screenshot|out.png|--capture-at|0,0 3
+command --held|--hash|--screenshot|out.png|--capture-at|2,1,not 2
+command --held|--hash|--screenshot|out.png|--capture-at|18446744073709551615 0 1 1 0 0 0 0 4 0 0 0 0 18446744073709551615 0 0 0 0 1 0 0 0 18446744073709551615
+command - 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+command --held|--ticks|60|--size|400x300|--scale|2 0 1 0 0 0 0 0 0 0 0 0 0 60 1073741824 0 1137180672 0 0 40960 0 1133903872
+command --ticks|60 5
+command --bogus 1
+command --size|400 2
+command --seconds|0.125|--offscreen 0 0 0 1 0 0 0 0 0 0 0 0 0 0 4593671619917905920 0 0 0 16384 0 0
+command --seconds|+0.5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4602678819172646912 0 0 0 16384 0 0
+command --size|2x3x4 2
+command --scale|0 2
+command --scale|-1 2
+command --scale|1e-50|--size|1e40x1e-100|--ticks|0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2139095040 0 0 40960 0 0
+command --seconds|NaN 2
+command --scale|inf 2
+command --seconds|1e999 2
+command --size|0x1 2
+command --size|1x0 2
+command --size|x2 2
+command --size|1x 2
+command --size|nanx3 2
+command --held|--hash|--capture-at|3 4
+command --capture-at|1 4
+command --held|--capture-at|1|--screenshot|a 4
+command --held|--window 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+command --held|--offscreen 6
+command --ticks|0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+command --held|--seconds|1 6
+command --held|--ticks|+21|--ticks|1 0 1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+command --held|--input|a|--input|b 0 1 0 0 0 0 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+command --held|--input|a|--screenshot|b|--report|c|--frames|d|--save|e|--load|f|--hash 0 1 1 0 0 0 3 5 7 9 11 13 0 0 0 0 0 0 0 0 0
+command --held|--ticks|18446744073709551616 2
+command --reload-stdio 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+command --seed|Unknown 2
+command --held|--seed|StampLate 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 0
+command --held|--seed|PanicKeepsTicking|--ticks|2 0 1 0 0 0 0 0 0 0 0 0 0 2 0 0 0 10 0 0 0 0
+command --held|--input|--held 0 1 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+command --held|--scale|2|--ticks|8 0 1 0 0 0 0 0 0 0 0 0 0 8 1073741824 0 0 0 0 8192 0 0
+command --held|--size|2x3|--ticks|3 0 1 0 0 0 0 0 0 0 0 0 0 3 0 0 1073741824 0 0 32768 0 1077936128
+command --held|--hash|--screenshot|x|--capture-at|0,1|--unknown 1
+command --hash 5
+command --hash|1 1
+command --window 5
+command --window|1 1
+command --input 2
+command --input|1 5
+command --screenshot 2
+command --screenshot|1 5
+command --report 2
+command --report|1 5
+command --frames 2
+command --frames|1 5
+command --save 2
+command --save|1 5
+command --load 2
+command --load|1 5
+command --ticks 2
+command --ticks|1 5
+command --scale 2
+command --scale|1 0 0 0 0 0 0 0 0 0 0 0 0 0 1065353216 0 0 0 0 8192 0 0
+command --seconds 2
+command --seconds|1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4607182418800017408 0 0 0 16384 0 0
+command --size 2
+command --size|1 2
+command --seed 2
+command --seed|1 2
+command --capture-at 2
+command --capture-at|1 4
