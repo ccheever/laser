@@ -199,7 +199,7 @@ def mutations():
         bad=w/'mutant.lsrk'
         module,=[f for f in P('join').read_text().split() if old in P(f).read_text()]
         focus={'devices.lsrk':'units|hostpad|axis|resume','travel.lsrk':'units|travel','held.lsrk':'hold|take','lib.lsrk':'pixels','deliver.lsrk':'queue',
-               'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|no_capacity'}
+               'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|restore|no_capacity'}
         for file,tests_for_file in {
             'views':'safe|dirty', 'origin':'splitblob', 'arrive':'open|bound|encodings',
             'hosted':'rebuild|supported|reopen','keys':'keys','publications':'history|changed',

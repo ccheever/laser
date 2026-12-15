@@ -9,7 +9,7 @@ modules = {
     'seed': ('seed keys', 'seeded', 'disabled_faults'),
     'work': ('work', 'work', 'reader_capacity'),
     'held': ('held', 'hold|take', 'sparse'),
-    'settings': ('vendor/game/core/vendor/game/data/text settings', 'settings|volume|no_capacity', 'restore'),
+    'settings': ('vendor/game/core/vendor/game/data/text settings', 'settings|volume|restore|no_capacity', 'restore'),
     'keys': ('keys seed', 'keys', 'disabled_faults'),
     'hosted': ('hosted', 'supported|rebuild|reopen', 'rebuild'),
 }

@@ -361,3 +361,14 @@ The Oracle checks the entire order after taking from a nonzero offset.
 Opposite directions of an extreme-distance comparison distinguish a carry
 from an ordinary large square. Two equivalent sign changes remain in
 the sample, explained in mutation-survivors.tsv.
+
+## Restoring settings
+
+The session wrapper lends the live tables. K selects whether installation
+or rebinding is needed and commits levels only after success. The original
+Rust methods run against a fallible host in all 16 combinations of presence,
+installed rules, volume-only mode and refusal. Private tests cover malformed
+loans and exact fits. The snapshot path uses two intermediate word buffers
+in the Rust bridge. Input supplies its binding text service. The unmodified
+settings tests compare saved worlds as well as levels. Their world hashes
+still use core.

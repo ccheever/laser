@@ -212,3 +212,6 @@ section(elapsed,'        if let Some(previous) = self.previous.replace(now_ns)',
         self.pending_ns=session_k::ffi::gs_pending(self.pending_ns,previous.unwrap_or(0),now_ns,
             previous.is_some(),sim.world().resource::<Level>().phase==Phase::Playing).unwrap();
 ''')
+
+path=src/'settings.rs'
+path.write_text(path.read_text().split('impl<V: crate::ViewStorage> Session<V>')[0]+Path('oracle/adapter/restore.rs').read_text())

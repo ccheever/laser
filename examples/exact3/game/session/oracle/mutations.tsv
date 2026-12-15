@@ -119,3 +119,5 @@ live-rate	hz!=0 and cap!=0	hz==0 and cap!=0
 live-cap	hz!=0 and cap!=0	hz!=0 or cap!=0
 release-order	order[kept+i]=at+i	order[kept+i]=0
 incoming-order	order[at]=n	order[at]=0
+rebind-installed	if installed: return 2	if installed: return 1
+restore-atomic	if failed: return 4	if failed: return 3

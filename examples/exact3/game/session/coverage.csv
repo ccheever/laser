@@ -20,7 +20,7 @@ game/session/src/refusal.rs,282,src,partial,3,refusal.lsrk,K composes native cod
 game/session/src/reload.rs,383,src,partial,3,reload.lsrk publications.lsrk,K selects action releases and axis resets. Rust owns fork staged world and events.
 game/session/src/report.rs,96,src,partial,3,report.lsrk,K clips and paints a borrowed depth plane and computes perimeter. Rust sorts groups and formats.
 game/session/src/seed.rs,175,src,complete,3,seed.lsrk,All 82 tags and debug selector in K. Public Rust enum retains the ABI.
-game/session/src/settings.rs,140,src,partial,3,settings.lsrk types.lsrk,K owns sorted volumes and settings wire envelope. Vendored K parses and emits binding text. Rust installs settings on a live Session.
+game/session/src/settings.rs,140,src,complete,1,settings.lsrk types.lsrk,"K owns canonical levels, wire format, snapshot and install/rebind/refusal sequencing. Input supplies binding text. Bridge lends typed payloads."
 game/session/src/tape.rs,279,src,partial,3,tape.lsrk,K chooses hold flush retry and pause policy. Rust owns tape effects and reinsertions.
 game/session/src/views.rs,786,src,partial,3,views.lsrk types.lsrk,K validates insets and plans sparse dirty removal. Rust owns view table and target handles.
 game/session/tests/admit.rs,1041,test,untouched,0,,"Sim admission, tape callbacks and save ordering. Executed in the mixed overlay. No full K replay."

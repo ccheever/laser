@@ -164,6 +164,22 @@ settings 4558414354335053010000000000010000000b00000000000000160000 7
 settings 4558414354335053010000000000020000000b0000000000000016000b000000000000002a00 0 4558414354335053010000000000010000000b000000000000002a00
 settings 4558414354335053010001000000ff010000000b000000000000001600 4
 settings 455841435433505301000100000020010000000b000000000000001600 5
+restore false false false false 0 false 0 29 700
+restore true false false false 1 false 20 29 700
+restore false true false false 0 false 10 29 700
+restore true true false false 2 false 20 29 700
+restore false false true false 0 false 0 29 700
+restore true false true false 0 false 0 29 700
+restore false true true false 0 false 10 29 700
+restore true true true false 0 false 10 29 700
+restore false false false true 0 false 0 29 700
+restore true false false true 1 true 0 15 300
+restore false true false true 0 false 10 29 700
+restore true true false true 2 true 10 15 300
+restore false false true true 0 false 0 29 700
+restore true false true true 0 false 0 29 700
+restore false true true true 0 false 10 29 700
+restore true true true true 0 false 10 29 700
 queue 0 0 0 0 0 0 0 0 0 0 0 4294967295 0 0 0
 queue 1 0 0 1 0 2 0 2 0 0 0 4294967295 1 1 0 0 0
 queue 64 0 0 64 0 10 0 10 0 0 0 4294967295 64 64 0 0 0 1 2 4 5 5 7 18 63

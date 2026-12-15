@@ -80,3 +80,50 @@ pub fn test_gs_sparse_capacity() -> bool:
 	if gs_release_move(rows: keys.as_slice().take(3), at: 0, edit order: dst.as_mut_slice())!=4294967295: return false
 	if gs_store_move(rows: keys.as_slice().take(3), key: 0, pos: 0, anchor: 0, anchored: 0, latest_only: 0, edit order: dst.as_mut_slice())!=4294967295: return false
 	return dst[0]==77
+
+pub fn test_gs_restore_guards() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 2]=fixed_new()
+	var dest: FixedArray[u8, 40]=fixed_new()
+	dest[0]=71
+	if gs_set_volume(edit rows: a.as_mut_slice(), n: 3, bus: 0, level: 1)!=GS_VOLUME_FULL: return false
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 2, text: b"", rows: a.as_slice().take(0))!=0: return false
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 1, text: b"\xff", rows: a.as_slice().take(0))!=0: return false
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 0, text: b"x", rows: a.as_slice().take(0))!=0: return false
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 0, text: b"", rows: a.as_slice().take(1))!=0: return false
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 0, text: b"", rows: a.as_slice())!=0: return false
+	a[0]=2
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 0, text: b"", rows: a.as_slice())!=0: return false
+	a[2]=3
+	a[3]=1001
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 0, text: b"", rows: a.as_slice())!=0 or dest[0]!=71: return false
+	a[3]=1000
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 0, text: b"", rows: a.as_slice())!=38: return false
+	let bytes=dest.as_slice().take(38)
+	var h=gs_settings_header(bytes)
+	let bad=gs_decode_volumes(src: bytes, header: h, edit rows: b.as_mut_slice())
+	if bad.error!=9: return false
+	h.end=39
+	let trunc=gs_decode_volumes(src: bytes, header: h, edit rows: b.as_mut_slice())
+	if trunc.error!=2: return false
+	h.error=5
+	let saved=gs_decode_volumes(src: bytes, header: h, edit rows: b.as_mut_slice())
+	if saved.error!=5: return false
+	b[0]=89
+	if gs_volume_snapshot(rows: a.as_slice().take(1), edit dst: b.as_mut_slice())!=GS_VOLUME_FULL: return false
+	if gs_volume_snapshot(rows: a.as_slice(), edit dst: b.as_mut_slice())!=GS_VOLUME_FULL or b[0]!=89: return false
+	if gs_restore(request: 3, present: false, installed: false, only_levels: false, failed: false)!=0: return false
+	return gs_restore(request: 7, present: false, installed: false, only_levels: false, failed: false)==4
+
+pub fn test_gs_restore_exact_fit() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 28]=fixed_new()
+	var rows: FixedArray[u64, 2]=fixed_new()
+	rows[0]=91
+	rows[1]=1000
+	if gs_encode_settings(edit dst: dst.as_mut_slice(), present: 0, text: b"", rows: rows.as_slice())!=28: return false
+	let full=gs_settings_header(dst.as_slice().take(14))
+	if full.error!=0 or full.end!=14: return false
+	let text=gs_settings_header(b"EXACT3PS\x01\x01\x01\x00\x00\x00X")
+	return text.error==0 and text.end==15 and dst[26]==232 and dst[27]==3

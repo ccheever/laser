@@ -150,6 +150,7 @@ fn vectors() {
         take(&mut w, &mut held, 1);
     }
     settings(&mut w);
+    restoration::cases(&mut w);
     readers::capture(&mut w);
     advance::record(&mut w);
     devices::record(&mut w);
