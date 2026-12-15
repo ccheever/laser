@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/forma_export.rs,350,src,untouched,0,,forma_emit
-contract/cli/src/forma_gen.rs,623,src,untouched,0,,forma_emit
-contract/cli/src/forma_import.rs,543,src,untouched,0,,forma_emit
-contract/cli/src/forma_import_css.rs,583,src,untouched,0,,forma_emit
-contract/cli/tests/it/forma_gen.rs,296,test,untouched,0,,forma_emit
-contract/cli/tests/it/forma_gen_golden.rs,10,test,untouched,0,,forma_emit
-contract/cli/tests/it/forma_icons.rs,1126,test,untouched,0,,forma_emit
-contract/cli/tests/it/forma_motion.rs,307,test,untouched,0,,forma_emit
+contract/cli/src/forma_export.rs,349,src,untouched,0,,forma_emit
+contract/cli/src/forma_gen.rs,622,src,untouched,0,,forma_emit
+contract/cli/src/forma_import.rs,542,src,untouched,0,,forma_emit
+contract/cli/src/forma_import_css.rs,582,src,untouched,0,,forma_emit
+contract/cli/tests/it/forma_gen.rs,295,test,untouched,0,,forma_emit
+contract/cli/tests/it/forma_gen_golden.rs,9,test,untouched,0,,forma_emit
+contract/cli/tests/it/forma_icons.rs,1125,test,untouched,0,,forma_emit
+contract/cli/tests/it/forma_motion.rs,306,test,untouched,0,,forma_emit
