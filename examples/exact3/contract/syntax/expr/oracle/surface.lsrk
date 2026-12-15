@@ -107,3 +107,82 @@ pub fn test_cs_ex_hash_gap() -> bool:
   var msg: FixedArray[u8, 128]=fixed_new()
   let r=cs_ex_next(mode: 3, tokens: tokens.as_slice(), text: b"#z", arg: b"", edit q: q.as_mut_slice(), edit msg: msg.as_mut_slice())
   return r.status==0 and r.value==0 and q[0]==0
+
+pub fn test_cs_ex_view_depth() -> bool:
+  var toks: FixedArray[u32, 11]=fixed_new()
+  toks[0]=CS_T_EOF
+  var q: FixedArray[u32, 32]=fixed_new()
+  var m: FixedArray[u8, 128]=fixed_new()
+  q[17]=255
+  let a=cs_ex_next(mode: 17, tokens: toks.as_slice(), text: b"", arg: b"", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if a.status!=0 or a.value!=33 or q[17]!=256: return false
+  q[1]=0
+  let b=cs_ex_next(mode: 17, tokens: toks.as_slice(), text: b"", arg: b"", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if b.status!=130: return false
+  q[1]=1
+  q[31]=1
+  let c=cs_ex_next(mode: 21, tokens: toks.as_slice(), text: b"", arg: b"link", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  return c.status==130
+
+pub fn test_cs_ex_attr_reply() -> bool:
+  var toks: FixedArray[u32, 11]=fixed_new()
+  toks[0]=CS_T_EOF
+  var q: FixedArray[u32, 32]=fixed_new()
+  var m: FixedArray[u8, 128]=fixed_new()
+  q[1]=3
+  q[14]=5
+  let dup=cs_ex_next(mode: 12, tokens: toks.as_slice(), text: b"", arg: b"style@style-list\x00", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if dup.status!=129: return false
+  q[16]=1
+  let ok=cs_ex_next(mode: 12, tokens: toks.as_slice(), text: b"", arg: b"style@style-list\x00", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  return ok.status==0 and ok.value==25 and q[31]==0
+
+pub fn test_cs_ex_constructor_capacity() -> bool:
+  var ops: FixedArray[u32, 24]=fixed_new()
+  var short: FixedArray[u32, 23]=fixed_new()
+  var dst: FixedArray[u8, 6]=fixed_new()
+  if cs_p_wrap_for_empty(edit ops: short.as_mut_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_p_wrap_for_empty(edit ops: ops.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+  return ops[0]==58 and ops[1]==10 and ops[12]==58 and ops[13]==13 and ops[14]==5 and ops[18]==54 and ops[19]==3 and ops[22]==1 and ops[23]==0
+
+pub fn test_cs_ex_template_capacity() -> bool:
+  var tail=CsExTail(count: 0, bytes: 4)
+  var tokens: FixedArray[u32, 11]=fixed_new()
+  let at=cs_span_point(line: 2, col: 7)
+  if not cs_ex_marker(edit tail:, edit tokens: tokens.as_mut_slice(), kind: 10, at:, begin: 0, code: 0): return false
+  if cs_ex_marker(edit tail:, edit tokens: tokens.as_mut_slice(), kind: 12, at:, begin: 4, code: 0): return false
+  return tail.count==1 and tokens[0]==10 and tokens[7]==4
+
+pub fn test_cs_ex_commit() -> bool:
+  var toks: FixedArray[u32, 22]=fixed_new()
+  toks[0]=CS_T_IDENT
+  toks[11]=CS_T_EOF
+  var q: FixedArray[u32, 32]=fixed_new()
+  var m: FixedArray[u8, 128]=fixed_new()
+  let r=cs_ex_next(mode: 16, tokens: toks.as_slice(), text: b"", arg: b"", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if r.status!=0 or q[27]!=54*256+7: return false
+  var tree=cs_tree_new()
+  var rows: FixedArray[u32, 8]=fixed_new()
+  var cells: FixedArray[u64, 6]=fixed_new()
+  var ids: FixedArray[u32, 2]=fixed_new()
+  var tags: FixedArray[u8, 1]=fixed_new()
+  var fields: FixedArray[u64, 5]=fixed_new()
+  let at=cs_tree_put(edit t: tree, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ids.as_slice(), edges: ids.as_slice(), kinds: tags.as_slice(), kind: 2, tag: 0, payload: fields.as_slice())
+  fields[0]=as_u64(at)
+  let row=cs_ex_commit(edit tree:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ids.as_slice(), edges: ids.as_slice(), kinds: tags.as_slice(), reply: r, q: q.as_slice(), fields: fields.as_slice().take(1))
+  return row.status==0 and row.value==1 and rows[4]==54 and rows[5]==7 and cells[5]==as_u64(at)
+
+pub fn test_cs_ex_positional_request() -> bool:
+  var toks: FixedArray[u32, 33]=fixed_new()
+  toks[0]=CS_T_IDENT
+  toks[7]=1
+  toks[11]=CS_T_PUNCT
+  toks[17]=1
+  toks[18]=2
+  toks[22]=CS_T_EOF
+  var q: FixedArray[u32, 32]=fixed_new()
+  var m: FixedArray[u8, 128]=fixed_new()
+  q[1]=2
+  q[18]=1
+  let r=cs_ex_next(mode: 12, tokens: toks.as_slice(), text: b"x,", arg: b"text", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  return r.status==0 and r.value==24 and q[0]==0

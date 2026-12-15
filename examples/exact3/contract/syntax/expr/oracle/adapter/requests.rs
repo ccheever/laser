@@ -22,7 +22,16 @@ impl Parser<'_>{
     }
     fn requests(&mut self,mode:u32,r:&mut Reply,q:&mut [u32])->R<u32>{
         loop {
-            let op=self.request(mode,q,&r.arg)?;
+            let command=self.request(mode,q,&r.arg)?;
+            // Decode node constructors by the kind and variant returned
+            // by K. Parent and nested elements share tag zero.
+            let op=match (q[27]>>8,q[27]&255) {
+                (54,8)=>31, (54,7)=>32, (54,9)=>35, (54,12)=>42,
+                (54,11)=>43, (54,10)=>45, (54,0)=>command,
+                (91,1)=>18, (91,0)=>19,
+                (54|91,tag)=>panic!("unknown output tag {tag}"),
+                _=>command,
+            };
             let tok=|i:u32|&self.tokens[i as usize];
             let item=|i:u32|{
                 let t=tok(i);

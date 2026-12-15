@@ -77,7 +77,87 @@ The first benchmark is arrow lookahead over a fixed token stream.
 Compare alternating optimized runs with equal result counts, excluding
 tokenization and recording both time and backing storage.
 
-The initial slice builds look.lsrk. The other methods in the table
-describe the intended interface. The initial Rust oracle and packing
-scaffold use the line counts reported by
-`wc -l oracle/*.rs oracle/adapter/*.rs`. No adapter is installed yet.
+## Assembly and ownership
+
+Join `lex tree members cursor expr` with the lead's `oracle/join.py`.
+The group contributes 16 K sources, 2,326 lines in manifest order.
+Only the lexer or an equivalent trusted packer may supply tokens.
+Use valid UTF-8, half-open byte ranges, eleven words per token and a
+terminal EOF. Preserve raw token IDs for CST events. The scanner owns
+validation. Arbitrary integer slices are outside the parser contract.
+
+Before parsing a stream with templates, call `cs_ex_expand` once on a
+writable loan. It appends bounded fragment streams after the original
+EOF, preserving byte columns, nested interpolation and deferred errors.
+Keep the expanded tokens immutable for the remaining calls. Pass the
+original count to the parser. Other groups can use `cs_p_expr` on
+their existing document or `cs_ex_parse` on a fresh output generation.
+The latter accepts these modes.
+
+| Mode | Entry | Result |
+|---|---|---|
+| 0 | expression | Expr row |
+| 1 | arm pattern | MatchPattern row |
+| 2 | Id after the keyword | TypeExpr row |
+| 3 | duration | Expr row |
+| 4 | arrow parameters | ordered list of name and span pairs |
+| 5 | callback | Expr row |
+
+The 22-word state starts with position, original count, depth, last tree
+height, binder counter, occurrence count, strict equality stop flag,
+CST enabled flag and anchor token. On return 7 holds the event count
+or CS_NONE. Word 9 counts four-word effect records. Words 10 through
+13 hold a refusal span, 14 the message size, 15 occurrence work and
+16 through 20 the row, cell, range, edge and byte lengths. The ordered
+log records ranges, holes, method calls, retired syntax, unresolved
+free calls and name spans. The caller publishes those tables alongside
+the accepted document. CST and recovery belong to cursor.
+
+## Continuations
+
+`cs_ex_next` runs one Slate or vNext production to a request, result
+or error. Initialize a separate zeroed frame with 32 words plus one
+word per input token for duplicate detection. Set word 0 to the start
+position, 17 to view depth, 20 to the CST flag and 23 through 26 to
+the input span. Keep one frame per open production. The parser owns
+the remaining state across calls. A parent supplies the requested
+child result and position before resuming. No Rust callback is needed
+inside K. A failed child unwinds the open production. A disabled child
+uses a separate effect store and retains its token progress and CST.
+
+| Modes | Productions |
+|---|---|
+| 1–5 | shape, enum, hash ID, style condition, colon and newline |
+| 6–9 | optional type, refinement, vocabulary, action type |
+| 10–13 | inline parameters, directional member, element arguments, component arguments |
+| 14–18 | discarded node, hole, empty, let with body, let header |
+| 19–21 | section, with style, final element |
+
+The result value selects a request or a constructor. Word 27 is zero
+for a request alone. For a constructor its upper byte gives the shared
+type and its lower byte the variant. On refusal it gives message size.
+The event kind and half-open raw range occupy 28 through 30. Supply
+resolved child IDs and primitive cells in shared schema order to
+`cs_ex_commit` to obtain a checked row ID in the caller's tree.
+The adapter materializes the same commands as Rust values, forwarding
+child calls outside these four modules to the original owners. See
+`oracle/adapter/requests.rs` for the request dispatch and field loans.
+The parent owns previously built children and enclosing lists.
+`cs_p_wrap_for_empty` emits postorder constructors over those children.
+
+## Reproduction
+
+Run `./check.sh` for both builds, the independent Rust captures,
+three-arm parity, Wasm, batched fault checks and the integrated syntax
+and validation suites. All build artifacts go under CARGO_TARGET_DIR.
+The only generated file written here is evidence.json. Run
+`./check.sh mutate` for the separate per-file kmutate sweep with
+seed 1196. EX_FILES selects files and EX_MAX changes the sample count.
+Unchanged controls share a successful replay only within the sweep
+and only for an identical SHA-256 digest of the joined test program.
+
+Scaffolding is excluded from coverage. The capture and test harness
+has 196 Rust, 153 Python, 47 shell, 165 JavaScript and 310 K lines.
+The adapter has 423 Rust, 153 Python and 11 shell lines. The group
+launcher adds 33 shell lines. Generated bindings, derived codecs,
+fixtures and logs are excluded from those counts.

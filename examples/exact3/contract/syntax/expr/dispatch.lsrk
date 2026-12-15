@@ -44,6 +44,7 @@ pub fn cs_ex_next(mode: u32, tokens: Slice[u32], text: Slice[u8], arg: Slice[u8]
       h.event=h.kind
       h.left=events[0]
       h.right=events[1]
+  h.size=cs_ex_descriptor(mode:, op:)
   if x.status!=0:
     let at=x.error
     h.line=at.line
@@ -54,3 +55,37 @@ pub fn cs_ex_next(mode: u32, tokens: Slice[u32], text: Slice[u8], arg: Slice[u8]
   h.pos=p.pos
   let _=cs_ex_save(edit q:, h:)
   return CsResult(status: x.status, value: op)
+
+// A zero descriptor asks the parent for a child or an effect only.
+// Other commands deliver the shared kind and variant in the high and
+// low bytes. The parent supplies resolved child IDs in schema order.
+fn cs_ex_descriptor(mode, op: u32) -> u32:
+  if op==0:
+    if mode==1: return 33*256
+    if mode==2: return 34*256
+    return 0
+  if op==6: return 37*256
+  if op==7: return 35*256
+  if op==8 or op==25 or op==26: return 55*256
+  if op==11 or op==12: return 38*256+6
+  if op==15: return 48*256
+  if op==17: return 38*256+3
+  if op==18: return 91*256+1
+  if op==19: return 91*256
+  if op==20: return 88*256
+  if op==27: return 58*256+7
+  if op==31: return 54*256+8
+  if op==32: return 54*256+7
+  if op==35: return 54*256+9
+  if op==42: return 54*256+12
+  if op==43: return 54*256+11
+  if op==45: return 54*256+10
+  if op==47 or op==49: return 54*256
+  return 0
+
+fn cs_ex_commit(edit tree: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], ranges, edges: Slice[u32], kinds: Slice[u8], reply: CsResult, q: Slice[u32], fields: Slice[u64]) -> CsResult:
+  if reply.status!=0: return reply
+  if q.len<32 or q[27]==0: return CsResult(status: CS_EX_FULL, value: CS_NONE)
+  let id=cs_tree_put(edit t: tree, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: q[27]>>8, tag: q[27]&255, payload: fields)
+  if id==CS_NONE: return CsResult(status: CS_EX_FULL, value: CS_NONE)
+  return CsResult(status: 0, value: id)

@@ -149,3 +149,17 @@ for(const line of fs.readFileSync('surface.out','utf8').trimEnd().split('\n')){
 }
 assert.equal(failed,0)
 console.log(extra,'wasm surface cases')
+
+// Additional larger programs exceed the small fixed stores in the
+// three-arm test helper. The production Wasm loans are large enough.
+const {execFileSync}=require('node:child_process')
+const input=execFileSync('python3',[require('node:path').join(__dirname,'seeded.py')])
+const answers=execFileSync('./grammar',[],{input,maxBuffer:8*1024*1024})
+fs.writeFileSync('seeded.out',answers)
+const lines=answers.toString().trimEnd().split('\n')
+assert.equal(lines.length,1016)
+for(const line of lines){
+  const [a,b]=line.split(' ').map(x=>Buffer.from(x,'hex'))
+  try{compare(a,b)}catch(e){console.error(a.toString());throw e}
+}
+console.log(lines.length,'wasm seeded cases')
