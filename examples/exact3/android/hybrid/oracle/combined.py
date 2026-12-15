@@ -50,6 +50,12 @@ def joined(work, landed):
     sums = re.findall(rb"^pub sum (\w+):", shared_types, re.M)
     for path in paths:
         body = path.read_bytes()
+        if path.parent.name=="base" and path.parent.parent.name=="vendor" and not os.getenv("KMUTATE_ROOT"):
+            snapshots = sorted((ROOT/"../../base/snapshot").glob("[0-9][0-9][0-9]"))
+            same = [d.name for d in snapshots if (d/path.name).is_file()
+                    and (d/path.name).read_bytes()==body]
+            print(path.relative_to(ROOT), "matches", same, flush=True)
+            assert snapshots and snapshots[-1].name in same, path
         if path == ROOT / "navigation/vendor/route/project.lsrk":
             # The only route declaration entries_delta consumes.
             bit, = [l for l in body.splitlines() if l.startswith(b"const RT_PLACEHOLDER_VISIT_BIT:")]

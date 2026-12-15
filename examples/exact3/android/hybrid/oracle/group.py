@@ -23,6 +23,7 @@ inputs = combined.joined(work, [name])
 program = (work/"hybrid.lsrk").read_text()
 trace = work/"trace.txt"
 vectors = oracle/"vectors.txt"
+metrics = work/"metrics.txt"
 
 
 def build():
@@ -47,9 +48,18 @@ def harvest():
         out.write("\npub mod ah_trace;\n")
     config = runpy.run_path(str(oracle/"setup.py"))
     args = config["prepare"](pkg, oracle)
+    metrics.unlink(missing_ok=True)
+    if (oracle/"native.rs").exists():
+        (pkg/"src/ah_native.rs").write_text((oracle/"native.rs").read_text())
+        with (pkg/"src/lib.rs").open("a") as out:
+            out.write("\n#[cfg(test)] mod ah_native;\n")
+    if mode in ("stress","bench"):
+        args = ["--lib","ah_generated"]
+    if mode in ("stress","bench"):
+        args = ["--config","profile.test.package.exact-android.opt-level=3",*args]
     cmd = ["cargo","test","--offline","--locked","-p","exact-android",*c.FEATURES,*args]
     env = dict(os.environ,RUSTFLAGS=c.FLAGS,RUST_TEST_THREADS="1",AH_ABI=str(work/"abi"),
-               AH_ADAPTER=str(work),AH_TRACE=str(trace),AH_MODE=mode)
+               AH_ADAPTER=str(work),AH_TRACE=str(trace),AH_MODE=mode,AH_RESULTS=str(metrics))
     c.LOG.append(" ".join(cmd))
     counts = integration.suite(tree,cmd,env,work/"capture.log")
     return counts
@@ -86,7 +96,15 @@ def main():
     if mode=="capture":
         print(trace)
         return
-    if mode=="bench":
+    native = {}
+    if (oracle/"native.rs").exists() and mode!="bench":
+        for row in metrics.read_text().splitlines():
+            label,n,*details=row.split()
+            assert int(n)>=1_000_000
+            native[label]=[int(n),*map(int,details)]
+        assert native
+    if mode in ("stress","bench"):
+        print(metrics.read_text())
         return
     if trace.read_bytes()!=vectors.read_bytes():
         raise SystemExit("inspect changed trace at "+str(trace))
@@ -95,7 +113,7 @@ def main():
     c.run(["node",str(c.ROOT/"oracle/group.js"),name])
     result = dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
                   rustc=c.run(["rustc","--version"]).strip(),host=platform.platform(),
-                  reference=counts,inputs=inputs,rung1=lean,replay=info,wasm=info["vectors"],
+                  reference=counts,native=native,inputs=inputs,rung1=lean,replay=info,wasm=info["vectors"],
                   commands=c.LOG)
     (root/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
 
