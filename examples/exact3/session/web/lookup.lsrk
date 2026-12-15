@@ -11,9 +11,11 @@ pub fn sw_manifest(s: Slice[u8], edit pin: Slice[u8]) -> u32:
 	var waiting=false
 	var valid=false
 	while true:
+		let cursor=st[0]
 		let event=base_pull(s:, edit state: st.as_mut_slice())
 		if event>=16: return 2
 		if event==0: break
+		if st[0]<=cursor: return 4
 		let depth=st[1]
 		if waiting:
 			waiting=false

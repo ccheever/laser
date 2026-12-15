@@ -1,8 +1,8 @@
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from deps import join, verify_sources, inspect_join
-from audit import audit
-from mutations import mutations
+from audit import audit, EQUIVALENT, reasons
+from mutations import mutations, reviewer_faults
 from replay import literal,build_cases,lookup_cases,carrier_cases,undo_cases,transition_cases,session_cases,command_cases,adopt_cases,receive_cases,restart_cases,shift_cases
 
 root = Path.cwd()
@@ -150,14 +150,24 @@ def main():
     report[phase]['wasm_passed']=int(run('node','oracle/wasm.mjs',work/'test.wasm').stdout)
     assert report[phase]['wasm_passed']==report[phase]['result']['passed']
     refused=[]
-    for name,before,after in mutations():
+    for name,before,after in mutations()+reviewer_faults():
         assert src.count(before)==1, before
         rejected=test(src.replace(before,after),tests,work/'broken.lsrk')
         assert rejected.returncode!=0 and json.loads(rejected.stdout)['failed']>0, name
         refused.append(name)
     report[phase]['mutations_refused']=refused
     if sys.argv[1:]==['harvest']: return
-    report[phase]['kmutate_logs']=audit()
+    equivalent=[]
+    for file,line,before,after in EQUIVALENT:
+        assert (file,line,before,after) in reasons()
+        original=Path(file).read_text().splitlines()[int(line)-1]
+        assert original.count(before)==1 and src.count(original)==1
+        unchanged=test(src.replace(original,original.replace(before,after)),tests,work/'equivalent.lsrk')
+        assert unchanged.returncode==0 and json.loads(unchanged.stdout)['passed']==report[phase]['result']['passed']
+        equivalent.append((file,line,before,after))
+    report[phase]['equivalent_review_faults']=equivalent
+    phase='mutation_audit'
+    report.setdefault(phase,{})['fresh_samples']=audit(run)
     phase='integration_attempt'
     from adapter.units import units
     tree=Path(env['RUST_TREE']).resolve()
