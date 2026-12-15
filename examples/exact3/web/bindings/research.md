@@ -197,8 +197,13 @@ The lead accepted WebMembership and WebRowPlanDeps alongside the
 frozen WebRowPlan. The Rust carrier holds dependency and fast-slot
 vectors and the optional key across calls. Bindings passes raw ranges
 for per-call work until projection supplies generation-scoped handles.
-A table of visit depths and region ids substitutes for the routed
-frame walk. The version walk still needs scoped derive validation
+The [focused provider build](frames.json) joins the unchanged
+expressions/frames.lsrk with bindings and imports the shared record
+declarations. Mode 3 resolves a shifted view of the supplied frame
+table. The resulting region ids fed 296 guard and visit-name pairs on
+Wasm. Both targets verified 3,449 sites with 2,172 runtime checks.
+Scope::at_arm still needs to construct the table and determine
+failure bindings for enclosing match arms. The version walk still needs scoped derive validation
 and calls. The list-site and lazy flags come from Rust until viewport
 supplies their mapping. Projection still supplies the source tables,
 census effects and writer cache. K now owns the constant evaluator
@@ -242,9 +247,9 @@ integrated comparison and no basis for replacing shipping Rust.
 ## Assembly and linked controls
 
 The current [assembly](combined.json) includes the lead's sanitize
-dependency. Four groups passed Lean on both targets with 4,469
-approved and 2,591 residual sites. Seven groups including derives,
-windows and shapes passed with 8,248 approved and 4,228 residual
+dependency. Four groups passed Lean on both targets with 4,785
+approved and 2,801 residual sites. Seven groups including derives,
+windows and shapes passed with 8,800 approved and 4,643 residual
 sites per target. Both checked 189 embed calls. The larger Wasm
 binary also checked 4 derive runtime outputs, 68 cold counts and
 9 normalized key handoffs. The complete tree and the expressions

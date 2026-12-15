@@ -2,7 +2,7 @@
 
 ## For the lead
 
-The local integration branch at 0b618a2e6 contains derives, windows,
+The local integration branch at 513a16a27 contains derives, windows,
 expressions and shapes. Preserve WebPlan, WebScope and WebTimers as
 published. The bindings probes lend raw tables for the lifetime of one
 call. A missing table is distinct from an empty table.
@@ -20,8 +20,10 @@ generation-scoped handles and preserve first-refusal ordering.
   plan, node and frame. A zero pitch does not describe that mapping.
 * Expressions supplies a bytecode reader for precomputed instruction
   facts. The new web_expr_scope mode 2 serializes already supplied
-  value/index names. We still need web_expr_frame(scope, depth) for a
-  region handle and web_expr_values(plan, scope, edit dst) for ordered
+  value/index names. web_expr_frames mode 3 supplies the region handle
+  on 296 pairs of guard and visit probes. We still need Scope::at_arm
+  as web_expr_at_arm(plan, arm, edit frames) to construct the table,
+  and web_expr_values(plan, scope, edit dst) for ordered
   individual strings and boundaries. The latter feeds shapes operations
   53 through 55. web_expr_finite must expose a resumable
   value, error or completion for the style census. Preserve the error

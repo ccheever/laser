@@ -1,7 +1,7 @@
 # Static web bindings lane
 
 Experimental branch lane/web-g-bindings. Shipping Rust remains in place.
-The last local integration refresh was 0b618a2e6. The assigned sources
+The last local integration refresh was 513a16a27. The assigned sources
 use Exact3 fa6a2bcc, Laser 91ed8193 and rustc 1.100.1.
 
 | Highest rung | Files | Rust lines | State |
@@ -25,8 +25,8 @@ The mutation sample across 13 files seeded 520 edits. The follow-up
 run separated ambiguous positions. Of 43 candidate edits, 33 failed
 and ten preserve observable results as recorded in mutation-survivors.tsv.
 The Update 5 boundary run passed 15 tests across three arms and 4,967
-Wasm calls. The seven-group build passed with 8,248 approved and
-4,228 residual sites per target and replayed 189 embed, 4 derive,
+Wasm calls. The seven-group build passed with 8,800 approved and
+4,643 residual sites per target and replayed 189 embed, 4 derive,
 68 window and 9 shape-to-key checks.
 
 ## Dependencies and blockers
@@ -38,7 +38,7 @@ including mixed K and Rust bodies. They are upper bounds.
 | File | Affected lines | Missing operation |
 |---|---:|---|
 | bindings.rs | 758/1,494 (50.7%) | Scoped validating derive invocation |
-| binding-members.rs | 212/329 (64.4%) | Region handle lookup for an enclosing lexical frame |
+| binding-members.rs | 212/329 (64.4%) | Construct the enclosing arm scope before frame lookup |
 | binding-stops.rs | 243/361 (67.3%) | Symbol edges from overlaid CompileSession sources |
 | binding-styles.rs | 257/306 (84.0%) | Finite expression alternatives with ordered census effects |
 | binding_elide.rs | 122/537 (22.7%) | Individual lexical values with spans for shape inputs |

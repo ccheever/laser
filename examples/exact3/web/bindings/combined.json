@@ -76,6 +76,7 @@
       "facts/vendor/base/006/pull.lsrk",
       "facts/vendor/base/006/json.lsrk",
       "facts/list_maximum.lsrk",
+      "facts/list_hint.lsrk",
       "bindings/vendor/base/006/number.lsrk",
       "bindings/emit.lsrk",
       "bindings/hooks.lsrk",
@@ -132,25 +133,25 @@
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "40864c8577add73fc386523d98bab82962355b3e772c565c49da4e88af3dbfb4"
+      "webjoined.lsrk": "c007ee44a6483db9fcf4469ae32a5ca3d5fcbd207fccb6a4bf09ebee58b8ee43"
     },
     "native64": {
-      "approved": 4469,
-      "residual": 2591
+      "approved": 4785,
+      "residual": 2801
     },
     "wasm32": {
-      "approved": 4469,
-      "residual": 2591
+      "approved": 4785,
+      "residual": 2801
     },
     "public_functions": {
       "embed": 10,
       "sanitize": 16,
-      "facts": 23,
+      "facts": 24,
       "bindings": 28
     },
     "embed": {
       "calls": 189,
-      "bytes": 546581
+      "bytes": 572475
     }
   },
   "with_expressions": {
@@ -200,6 +201,7 @@
       "facts/vendor/base/006/pull.lsrk",
       "facts/vendor/base/006/json.lsrk",
       "facts/list_maximum.lsrk",
+      "facts/list_hint.lsrk",
       "expressions/vendor/base/006/fields.lsrk",
       "expressions/vendor/base/006/number.lsrk",
       "expressions/vendor/base/006/radix.lsrk",
@@ -227,6 +229,10 @@
       "expressions/page.lsrk",
       "expressions/arguments.lsrk",
       "expressions/group.lsrk",
+      "expressions/entry.lsrk",
+      "expressions/finish.lsrk",
+      "expressions/walk.lsrk",
+      "expressions/frames.lsrk",
       "derives/leaf.lsrk",
       "derives/runtime.lsrk",
       "derives/selection.lsrk",
@@ -280,9 +286,12 @@
       "bindings/style.lsrk",
       "bindings/selection.lsrk",
       "shapes/arms.lsrk",
+      "shapes/bake.lsrk",
       "shapes/bindings.lsrk",
+      "shapes/column.lsrk",
       "shapes/environment.lsrk",
       "shapes/factories.lsrk",
+      "shapes/kept.lsrk",
       "shapes/links.lsrk",
       "shapes/markup.lsrk",
       "shapes/metrics.lsrk",
@@ -294,9 +303,9 @@
     "sha256": {
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "dad205b96d1d3103e8a6066887f1b9fdc08f1e5e6eccb9ef38512e5e0c0fd915"
+      "webjoined.lsrk": "5d1d959caad65b05d6ec1d437c2ad36f4d4570d7ab67fda6dc361b17086ffb4c"
     },
-    "failure": "Command '['$LASER', 'verify', PosixPath('$TMPDIR/joined/webjoined.lsrk'), '--target=native64', '--lean', '--json']' returned non-zero exit status 1.\n{\"scope\":\"portable-k\",\"assembly_verified\":false,\"ok\":false,\"certify_ok\":false,\"verification_mode\":\"lean4\",\"postconditions_ok\":true,\"postconditions\":[],\"certification_details\":[{\"module\":\"webjoined\",\"fn\":\"web_expressions_copy\",\"fn_id\":400,\"kind\":\"cutpoint\",\"claim\":null,\"k_declaration_line\":7034,\"blocked_by_cutpoint\":false,\"display_name\":\"web_expressions_copy\"},{\"module\":\"webjoined\",\"fn\":\"web_expressions_render\",\"fn_id\":401,\"kind\":\"cutpoint\",\"claim\":null,\"k_declaration_line\":7043,\"blocked_by_cutpoint\":false,\"display_name\":\"web_expressions_render\"},{\"module\":\"webjoined\",\"fn\":\"web_expr_read\",\"fn_i"
+    "failure": "Command '['$LASER', 'verify', PosixPath('$TMPDIR/joined/webjoined.lsrk'), '--target=native64', '--lean', '--json']' returned non-zero exit status 1.\n{\"scope\":\"portable-k\",\"assembly_verified\":false,\"ok\":false,\"certify_ok\":false,\"verification_mode\":\"lean4\",\"postconditions_ok\":true,\"postconditions\":[],\"certification_details\":[{\"module\":\"webjoined\",\"fn\":\"web_expressions_copy\",\"fn_id\":437,\"kind\":\"cutpoint\",\"claim\":null,\"k_declaration_line\":7722,\"blocked_by_cutpoint\":false,\"display_name\":\"web_expressions_copy\"},{\"module\":\"webjoined\",\"fn\":\"web_expressions_render\",\"fn_id\":438,\"kind\":\"cutpoint\",\"claim\":null,\"k_declaration_line\":7731,\"blocked_by_cutpoint\":false,\"display_name\":\"web_expressions_render\"},{\"module\":\"webjoined\",\"fn\":\"web_expr_read\",\"fn_i"
   },
   "dependencies": {
     "groups": [
@@ -332,9 +341,12 @@
       "facts/vendor/base/006/pull.lsrk",
       "facts/vendor/base/006/json.lsrk",
       "facts/list_maximum.lsrk",
+      "facts/list_hint.lsrk",
       "derives/leaf.lsrk",
       "derives/runtime.lsrk",
       "derives/selection.lsrk",
+      "windows/vendor/base/fields.lsrk",
+      "windows/vendor/base/number.lsrk",
       "windows/vendor/base/libm/binary.lsrk",
       "windows/vendor/base/libm/cube.lsrk",
       "windows/vendor/base/libm/elementary.lsrk",
@@ -393,7 +405,9 @@
       "windows/pitch.lsrk",
       "windows/height_style.lsrk",
       "windows/neutral.lsrk",
-      "bindings/vendor/base/006/number.lsrk",
+      "windows/index.lsrk",
+      "windows/literal.lsrk",
+      "windows/specialize.lsrk",
       "bindings/emit.lsrk",
       "bindings/hooks.lsrk",
       "bindings/queries.lsrk",
@@ -433,9 +447,12 @@
       "bindings/style.lsrk",
       "bindings/selection.lsrk",
       "shapes/arms.lsrk",
+      "shapes/bake.lsrk",
       "shapes/bindings.lsrk",
+      "shapes/column.lsrk",
       "shapes/environment.lsrk",
       "shapes/factories.lsrk",
+      "shapes/kept.lsrk",
       "shapes/links.lsrk",
       "shapes/markup.lsrk",
       "shapes/metrics.lsrk",
@@ -446,30 +463,29 @@
     ],
     "sha256": {
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
-      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "7349a2fb8f500c0a2ee23aa0767d3a997a2971c3e2ede98c6187e74a81e0ef87"
+      "webjoined.lsrk": "3b0e77d3318e5341afad8e53ce2efb2d0f757a42f734cc793baa417a9a8c9f5e"
     },
     "native64": {
-      "approved": 8248,
-      "residual": 4228
+      "approved": 8800,
+      "residual": 4643
     },
     "wasm32": {
-      "approved": 8248,
-      "residual": 4228
+      "approved": 8800,
+      "residual": 4643
     },
     "public_functions": {
       "embed": 10,
       "sanitize": 16,
-      "facts": 23,
+      "facts": 24,
       "derives": 7,
-      "windows": 53,
+      "windows": 60,
       "bindings": 28,
       "shapes": 1
     },
     "embed": {
       "calls": 189,
-      "bytes": 982120
+      "bytes": 1031736
     },
     "replay": {
       "derives": 4,

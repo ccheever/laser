@@ -46,6 +46,7 @@ caches, staged sources and logs stay under the assigned scratch tree.
 | `./check.sh build` | Verify native64 and wasm32 with Lean, emit a static library and Wasm module with no Rust tree. |
 | `./check.sh differential` | Run through rung 2 and write differential.json. |
 | `./check.sh harvest` | Refresh the Rust fixtures when adding inputs and run the differential checks. |
+| `./check.sh frames` | Resolve region handles using the actual expressions frame provider and compare the guards with 296 Rust pairs. |
 | `./check.sh combined` | Exercise the lead join order and preserve the full join error even if the smaller builds pass. |
 | `./check.sh bench` | Measure owned DOM and rollback results against the original optimized Rust functions. |
 | `./check.sh constant-bench` | Build both evaluators inside a release test crate, run the same three code ranges and check paired results. |
@@ -70,7 +71,7 @@ integration and benchmark count as scaffolding. The original Rust oracle tree st
 ### Line counts
 
 The 13 top-level K implementation files total 1,160 lines. This
-excludes vendors. Scaffolding comprises 3,186 lines of top-level
+excludes vendors. Scaffolding comprises 3,259 lines of top-level
 oracle sources, 706 lines in oracle/adapter and 12 in check.sh.
 The repro directory adds 47 lines of diagnostic code. These are
 physical lines including comments, excluding inputs, logs, generated

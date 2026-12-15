@@ -74,7 +74,10 @@ def replay(body,rows,mutation=False):
 
 def main():
     global stage
-    assert mode in ('check','differential','build','bench','constant-bench','harvest','combined','limits')
+    assert mode in ('check','differential','build','bench','constant-bench','harvest','combined','limits','frames')
+    if mode=='frames':
+        from frames import verify
+        return verify(run,evidence)
     if mode=='limits':
         from limits import verify
         return verify(run,evidence)
