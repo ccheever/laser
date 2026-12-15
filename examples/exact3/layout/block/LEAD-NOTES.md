@@ -157,3 +157,23 @@ I listed those two rows together in SEAMS.tsv for revalidation. Their
 2,434 lines are already counted in aggregate.csv. Clearing this seam
 must not add those lines again. The Rust reference and the recorder
 must retain the original table.
+
+### Frame
+
+For layout/block/src/lib.rs import LbAlignmentDispatch and
+lb_alignment_for from shared/alignment.lsrk. Factory reply word 3 carries
+the resulting tag. Install it directly, copy the tag returned in recycle
+word 1, and use factory 5 for with_block_alignment. Replace the two
+positioned table calls with flow::positioned passing that tag. Leave the
+reference workspace untouched.
+
+### Flow
+
+For layout/block/src/flow.rs import LbAlignmentDispatch and
+lb_alignment_slot from shared/alignment.lsrk. Replace the Alignment
+function-pointer table and the Option lookup in Child::new with a call
+to lb_flow_dispatch carrying the frame tag and the alignment row.
+Requests 1, 2 and 3 select block, positioned and offset. The K child
+turn already computes the offset directly. The new sibling is staged
+beside test.lsrk for import tests and joined before both groups for
+the native owner.
