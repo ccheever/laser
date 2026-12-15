@@ -73,3 +73,43 @@ pub fn test_ch_private() -> bool:
 	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=5: return false
 	if ch_control(edit nodes:, edit words:, edit s:, op: 0): return false
 	return ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)==3 and s.ticket==2
+
+pub fn test_ch_closing() -> bool:
+	facets no_gc, fuel
+	var nodes: Arena[ChNode]=arena_new(0)
+	var words: Arena[ChWord]=arena_new(0)
+	var s=ch_init()
+	if ch_held(s)!=0: return false
+	if not ch_push(edit nodes:, edit words:, edit s:, lane: 1, ticket: 4294967295, length: 1, data: b"q"): return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=8: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=6: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 3, packet: 4097)!=8: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 1, packet: 0)!=11: return false
+	if ch_held(s)!=8589934591: return false
+	if not ch_control(edit nodes:, edit words:, edit s:, op: 1): return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=8: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 1, packet: 0)!=13: return false
+	if s.ticket!=4294967295 or ch_held(s)!=0: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=8: return false
+	return ch_drive(edit nodes:, edit words:, edit s:, value: 1, packet: 0)==0
+
+pub fn test_ch_misuse() -> bool:
+	facets no_gc, fuel
+	var nodes: Arena[ChNode]=arena_new(0)
+	var words: Arena[ChWord]=arena_new(0)
+	var s=ch_init()
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if ch_copy(nodes:, words:, s:, edit dst: dst.as_mut_slice()): return false
+	if ch_push(edit nodes:, edit words:, edit s:, lane: 3, ticket: 1, length: 1, data: b"q"): return false
+	if ch_push(edit nodes:, edit words:, edit s:, lane: 1, ticket: 1, length: 0, data: b"q"): return false
+	if not ch_push(edit nodes:, edit words:, edit s:, lane: 1, ticket: 1, length: 1, data: b"q"): return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=8: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=6: return false
+	if ch_copy(nodes:, words:, s:, edit dst: dst.as_mut_slice()): return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 1, packet: 0)!=8: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 1, packet: 0)!=12: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=8: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 1, packet: 0)!=9: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=2: return false
+	if ch_drive(edit nodes:, edit words:, edit s:, value: 0, packet: 0)!=6: return false
+	return ch_drive(edit nodes:, edit words:, edit s:, value: 2, packet: 0)==14

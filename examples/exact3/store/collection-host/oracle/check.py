@@ -30,9 +30,10 @@ def replay(name, code, seeds):
     src = d / (name + ".lsrk")
     src.write_text(code)
     log = run(laser, "test", src)
-    print(log[-400:])
+    print(log[-400:],flush=True)
     for old, new in seeds:
         assert code.count(old) == 1, old
+        print("testing mutation",old,flush=True)
         src.write_text(code.replace(old, new))
         err = run(laser, "test", src, reject=True)
         if "FAIL" not in err:
@@ -85,9 +86,17 @@ if sys.argv[1:] == ["bench"]:
     print(run(d/"bench"), end="")
     sys.exit()
 
+cargo=["cargo","test","--release","--locked","--offline","-p","exact-collection-host"]
+stock=run(*cargo,cwd=root)
+assert "5 passed" in stock and "10 passed" in stock and "1 passed" in stock and "1 ignored" in stock
+ignored=run(*cargo,"--test","seeds","--","--ignored",cwd=root)
+assert "1 passed" in ignored
+print("stock 16 passed, 1 ignored. Separate descriptor seed passed",flush=True)
 proof,queue_stats=check_queue(d,run,rustc,host,env,root,libs,laser,verify)
 from portable import portable
 port_proof,port_stats,steps=portable(d,run,rustc,env,root,libs,laser,verify,replay)
+from worker import worker
+worker_proof,worker_stats=worker(d,run,root,env,laser,verify,replay)
 run(*rustc,"oracle/price.rs",*host,"-o",d/"oracle")
 raw = run(d/"oracle")
 assert raw == Path("oracle/price.txt").read_text()
@@ -97,7 +106,10 @@ tests = replay("prices", price_test(lines), [
     ("dst[1]=CH_CAP","dst[1]=size"),("bytes+%pairs[i]","bytes+%1")])
 evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
                 compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a", host=platform.platform(),
-                rung1={"source_and_view":port_proof,"queue":proof,"price":verify("price.lsrk")}, rung2={"source_and_view":port_stats,"queue":queue_stats,"price_vectors":len(lines),
-                "mutations_rejected":tests,"arms":["optimized","forced ASan/UBSan","Pilot"]},
-                rung3={"schedule_steps":steps,"adapted_source":5,"adapted_queue":10,"dependents":0}, commands=commands)
+                rung1={"worker":worker_proof,"source_and_view":port_proof,"queue":proof,"price":verify("price.lsrk")}, rung2={"worker":worker_stats,"source_and_view":port_stats,"queue":queue_stats,"price_vectors":len(lines),
+                "price_mutations_rejected":tests,"arms":["optimized","forced ASan/UBSan","Pilot"]},
+                stock={"passed":16,"ignored":1,"ignored_run_separately":1},
+                rung3={"met":False,"schedule_steps":steps,"adapted_source":5,"adapted_queue":10,"dependents":0}, commands=commands)
+evidence["rung2"]["mutation_total"] = tests + sum(group["mutations_rejected"] for group in (queue_stats,port_stats,worker_stats))
+evidence["rung2"]["laser_tests"] = dict(queue=queue_stats["traces"]+3, price=1, **worker_stats["wasm"])
 Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

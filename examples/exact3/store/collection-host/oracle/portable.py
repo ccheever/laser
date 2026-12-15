@@ -5,7 +5,8 @@ from native import dependencies, native, schedules
 
 
 def packet_test(raw):
-    spec,reason,*rows=map(json.loads,raw.splitlines())
+    all_rows=list(map(json.loads,raw.splitlines()))
+    spec,reason,*rows=all_rows[7:]
     assert reason=="declare collection 999 listed by source 1"
     tests="""pub fn test_ch_descriptor() -> bool:
 	var spec: FixedArray[u32, 24]=fixed_new()
@@ -46,7 +47,38 @@ pub fn test_ch_messages() -> u32:
                 tests+=f"\tif ch_packet(edit port: port.as_mut_slice(), command: {cmd}, outcome: {outcome}, request: h[5], lease: {lease if tag else 0})!={48 if err else tag or 23}: return {i}\n"
             tests+=f"\tif port[1]!={lease}: return {i}\n"
         prior=lease
-    return tests+"\treturn 0\n"
+    tests+="""	return 0
+
+pub fn test_ch_applies() -> bool:
+	var h: FixedArray[u64, 256]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+"""
+    for mode,b,light,action,reply in all_rows[:7]:
+        cmd=[2,2,2,2,13,32,14][mode]
+        tests+=f"\tif ch_source(op: 2, data: {literal(b)}, text: false, light: {str(light).lower()}, edit h: h.as_mut_slice())!={cmd}: return false\n"
+        if cmd==32:
+            continue
+        if cmd==14:
+            tests+="\tif ch_apply(command: 14, outcome: 0, commit: 0)!=2: return false\n"
+            cmd=2
+        outcome=[0,2,4,0,1,0,0][mode]
+        commit=[1,0,0,2,0,0,1][mode]
+        tests+=f"\tif ch_apply(command: {cmd}, outcome: {outcome}, commit: {commit})!={action}: return false\n"
+        if action==21:
+            tests+=f"\tif ch_record_reply(tag: 10, text: false, body: {literal(reply[2:])}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!={len(reply)<<32}: return false\n"
+        else:
+            tests+=f"\tif ch_reply(action: {action}, a: {1048577 if action==19 else 1}, b: 1048576, edit dst: dst.as_mut_slice())!={len(reply)}: return false\n"
+        for i,x in enumerate(reply):
+            tests+=f"\tif dst[{i}]!={x}: return false\n"
+    tests+="""	if ch_apply(command: 14, outcome: 1, commit: 0)!=17: return false
+	if ch_apply(command: 14, outcome: 2, commit: 0)!=18: return false
+	if ch_apply(command: 14, outcome: 3, commit: 0)!=16: return false
+	if ch_apply(command: 13, outcome: 0, commit: 0)!=32: return false
+	if ch_apply(command: 2, outcome: 4, commit: 2)!=19: return false
+	if ch_apply(command: 2, outcome: 0, commit: 0)!=16: return false
+	return ch_source(op: 2, data: b"", text: false, light: false, edit h: h.as_mut_slice().take_mut(4))==63
+"""
+    return tests
 
 
 def portable(d,run,rustc,env,root,libs,laser,verify,replay):
@@ -60,10 +92,17 @@ def portable(d,run,rustc,env,root,libs,laser,verify,replay):
     src.write_text(code)
     proof=verify(src)
     run(laser,"build",src,"--lean","--release","--emit-abi",d/"so","--static-lib",d/"libsource.a")
-    tests=packet_test(raw)
+    tests=packet_test(raw)+Path("oracle/directives.lsrk").read_text()
     seeds=[
         ("spec[n-1]=binding","spec[n-1]=1"),
         ("flags=3","flags=2"),
+        ("if index==0: return ch_line","if index==4: return ch_line"),
+        ("if light: return CH_PROBE","if light: return CH_APPLY_BATCH"),
+        ("if commit==2: return CH_OVERSIZE","if commit==3: return CH_OVERSIZE"),
+        ("if outcome==4: return CH_UNCERTAIN","if outcome==4: return CH_ANSWER"),
+        ("if outcome==1: return CH_REPEATED","if outcome==1: return CH_INVALID"),
+        ("if outcome==1: return CH_DEFER","if outcome==1: return CH_BUSY"),
+        ("if commit==1: return CH_PRICED","if commit==1: return CH_ANSWER"),
         ("dst[3]=15","dst[3]=14"),
         ("id==0 or port[1]==0 or port[0]!=id","id==0 or port[1]==0"),
         ("if r.pos!=r.end: return 38","if r.pos!=r.end: return 37"),

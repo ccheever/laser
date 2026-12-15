@@ -258,3 +258,9 @@ fn ch_drive(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChStat
 		s.holds=true
 		return 11
 	return 3
+
+// A zero result means no held payload. A full-range ticket is valid.
+// A reader may take the payload while leaving the ticket in the FIFO.
+fn ch_held(s: ChState) -> u64:
+	if not s.holds: return 0
+	return 4294967296|as_u64(s.held)

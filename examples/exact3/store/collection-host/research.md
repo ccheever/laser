@@ -55,11 +55,11 @@ failed structural decode never reads a head. A semantic failure retains
 the decoded identity for a repeated delivery. A probe cannot publish a
 commit. Oversize pricing takes precedence over engine failure.
 
-No exact-collection K crate is present in this checkout. ch_source,
+The refreshed exact-collection snapshot lacks engine operations. ch_source,
 ch_apply, ch_view and ch_packet form the local command interface for
 the absent engine. The integration harness drives the real dependency.
 The adapter marshals its typed records using Rust Wire and retains
-ordinary engine encoding and remedy translation. The engine owns
+bare lookup and coverage conversion and remedy translation. The engine owns
 persistence, receipt generation, movement and repair. Five unedited
 native source tests and six schedule streams passed. The schedule
 harness checks raw answers against the native reference and uses its
@@ -67,3 +67,55 @@ consumer for the displayed window. The quiet step checks the empty
 arrival queue. This does not execute the JavaScript frame or OPFS.
 The stock comparison compiles the original Wasm-gated modules with
 their cfg enabled for a native memory store. That is a host test.
+
+## Worker and dependencies
+
+The five vendored snapshots come from Laser 4c2a6677. Only the
+collection API files in oracle/order enter the source build. The new
+plain-record sibling import cannot carry the private queue state,
+arena parameters or the vendor cursor calls. The units use fixed joins.
+The local linked FIFO, word free list and zero-fill representation
+replace VecDeque and Vec ownership. The base snapshot does not supply
+this combined queue. The request storage and scheduling pattern follows
+directory.lsrk and layout_graph.lsrk. Neither original was changed.
+
+The local command interface substitutes for the missing collection
+engine and web-host session. ch_open, ch_commit, ch_take_commit,
+ch_service, ch_poll and ch_grant consume session outcomes. The host
+must perform the actual operation and retain or release the opaque
+payload named by K. The worker tests exercise the portable state in
+isolation. They do not establish end-to-end ordering in a live worker.
+The worker bridge still needs the file imports, raw pointer and session
+lifetime, browser event delivery and a persistent Wasm queue. The native
+owner is unavailable with the Wasm target.
+
+The worker oracle instantiates both stock release Wasm binaries in
+Node. File imports throw on use. It records 26 template lookups and
+38 closed-session requests. The K checks compare the header, admission,
+closed response and result metadata. Private state checks cover the
+refresh flag, one-shot receipt, early held transfer, charge, grant
+handover, preparation errors, reclaim and uncertainty. The closed
+test injects the store error after admission. The native queue traces
+independently check scheduling. A direct three-build packet test also
+covers commit failure, deferred probes, bad repeats and trailing data.
+On the integrated path the adapter uses Wire to marshal typed engine
+values. K validates and frames the record replies. Lookup and coverage
+still use Rust's bare Wire representation. Rust translates diagnostic
+codes and external engine remedies. Descriptor rejection uses code
+110 and the two IDs. Printing Cargo output and rendering the panic
+remain outside the K build.
+
+## Misses and friction
+
+The first rustc invocation reported E0514, an incompatible rlib.
+Resolve the toolchain from the Rust checkout. The first three-build
+queue attempt reported 19/20, with test_ch_private returning true in
+Pilot and false in both native builds. A one-row probe reproduced
+the inline arena budget mismatch. The direct field index store
+`nodes[list.ticket].next=p` was rejected as an invalid assignment
+target. A local index works. The first directive comparison kept
+a slice loan live across the next write, rejected with LSR1003.
+Scope each comparison inside its own block. The compiler refused
+`--owner ChQueue --target=wasm32` with `--target requires standalone
+check, verify, build or native test`. The lane blocker report includes
+minimal examples. No compiler or dependency source was patched.

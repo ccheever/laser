@@ -71,6 +71,10 @@ def check_queue(d, run, rustc, host, env, root, libs, laser, verify):
         ("bits=bits>>8","bits=bits>>7",11),
         ("if i==CH_BARRIER: continue","if i==CH_READ: continue",0),
         ("s.closing=true","s.closing=false",0),
+        ("4294967296|as_u64(s.held)","as_u64(s.held)",0),
+        ("if phase==5: return 14","if phase==5: return 0",0),
+        ("s.paid=ch_count(nodes:, lane: CH_RETRY)","s.paid=0",0),
+        ("if dst.len!=item.length","if dst.len<item.length",0),
     ]
     for old,new,i in seeds:
         assert code.count(old)==1,old

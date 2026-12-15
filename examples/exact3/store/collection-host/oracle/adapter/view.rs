@@ -1,6 +1,10 @@
-use crate::{k, schema::SCHEMA, source::error};
+use crate::{
+    k,
+    schema::SCHEMA,
+    source::{error, frame},
+};
 use exact_collection::Engine;
-use exact_collection_api::{decode_structure, encode, Demand, Receipt, Refusal};
+use exact_collection_api::{decode_structure, Demand, Receipt, Refusal};
 use exact_store_api::Store;
 
 #[derive(Default)]
@@ -51,10 +55,10 @@ impl ViewPort {
         };
         match k::ch_packet(&mut self.0, cmd, tag, id, lease).unwrap() {
             23 => Ok(None),
-            7 => encode(&SCHEMA, &result.unwrap_err())
+            7 => frame(&SCHEMA, &result.unwrap_err())
                 .map(Some)
                 .map_err(|_| "encode the view size refusal"),
-            8 => encode(&SCHEMA, &result.unwrap().unwrap())
+            8 => frame(&SCHEMA, &result.unwrap().unwrap())
                 .map(Some)
                 .map_err(|_| "encode the view receipt"),
             48 => Err(result.unwrap_err().remedy()),
