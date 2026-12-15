@@ -16,20 +16,21 @@ def prepare():
 
 def harvest():
     prepare()
-    for file, additions in [('data_split',['publication']),('data_library',['adapter/semantic','examples']),('data_arms',['adapter/selector','harvest'])]:
+    for file, additions in [('data_split',['publication']),('data_library',['adapter/semantic','examples','adapter/initializers','initializers']),('data_arms',['adapter/selector','harvest'])]:
         with (regions/(file+'.rs')).open('a') as out:
             for add in additions:
                 out.write('\n'+Path('oracle/'+add+'.rs').read_text())
     split=regions/'data_split.rs'
     split.write_text(split.read_text().replace('fn boot(', 'pub(super) fn boot('))
+    initializers=work/'initializers.json'
     selectors=work/'selectors.json'
     examples=work/'examples.json'
     publications=work/'publications.json'
     arms=work/'arms.json'
-    for path in [selectors,examples,publications,arms]:
+    for path in [selectors,examples,publications,arms,initializers]:
         path.unlink(missing_ok=True)
     cmd=['cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_split_']
     with (work/'harvest-result.log').open('w') as out:
-        subprocess.run(cmd,cwd=tree,stdout=out,stderr=subprocess.STDOUT,env=dict(os.environ,SPLIT_PUBLICATIONS=str(publications),SPLIT_ARMS=str(arms),SPLIT_SELECTORS=str(selectors),SPLIT_EXAMPLES=str(examples)),check=True)
-    return json.loads(selectors.read_text()),json.loads(examples.read_text())+json.loads(arms.read_text())+json.loads(publications.read_text())
+        subprocess.run(cmd,cwd=tree,stdout=out,stderr=subprocess.STDOUT,env=dict(os.environ,SPLIT_INITIALIZERS=str(initializers),SPLIT_PUBLICATIONS=str(publications),SPLIT_ARMS=str(arms),SPLIT_SELECTORS=str(selectors),SPLIT_EXAMPLES=str(examples)),check=True)
+    return json.loads(selectors.read_text()),json.loads(examples.read_text())+json.loads(arms.read_text())+json.loads(publications.read_text())+json.loads(initializers.read_text())
 if __name__=='__main__': harvest()

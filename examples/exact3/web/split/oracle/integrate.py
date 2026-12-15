@@ -12,7 +12,7 @@ def install():
         with (regions/(file+'.rs')).open('a') as out:
             out.write('\n'+(adapter/(name+'.rs')).read_text())
     with (regions/'data_library.rs').open('a') as out:
-        out.write('\n'+(adapter/'move.rs').read_text())
+        out.write('\n'+(adapter/'initializers.rs').read_text()+'\n'+(adapter/'move.rs').read_text())
     a=regions/'data_arms.rs'
     a.write_text(a.read_text().replace('fn parses(', 'pub(super) fn parses('))
     parts=re.split(r'^// (\w+) (\w+)$',(adapter/'entries.rs').read_text(),flags=re.M)

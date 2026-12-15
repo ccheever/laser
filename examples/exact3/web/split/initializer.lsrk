@@ -1,0 +1,63 @@
+from "text.lsrk" import base_alphanumeric, base_scalar
+
+fn web_split_ident(x: u32) -> bool:
+	return x==36 or x==95 or base_alphanumeric(x)
+
+// Rust's match_indices is non-overlapping. Check the scalar on either
+// side, including non-ASCII letters and numbers, before classifying a hit.
+fn web_split_word(s, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if word.len==0 or word.len>s.len: return false
+	var pos: u32=0
+	var previous=false
+	while pos<=s.len-word.len:
+		if s.eq_at(pos,word):
+			pos+=word.len
+			if not previous:
+				if pos==s.len: return true
+				let right=base_scalar(s:, at: pos)
+				if not web_split_ident(as_u32(right&4294967295)): return true
+			previous=true
+		else:
+			let next=base_scalar(s:, at: pos)
+			previous=web_split_ident(as_u32(next&4294967295))
+			pos=as_u32(next>>32)
+	return false
+
+// Initializer syntax is a preorder forest supplied by the parser. Rows
+// are [kind, child count, flags, text start, text length]. Track pending
+// children instead of recursively descending into arrays and objects.
+// Tags: other, ordinary function, scalar literal, arrow, template, unary,
+// constructor, array, object, hole, spread, property. Each input is one tree.
+@export_abi
+pub fn web_split_inert(store: Slice[u8], rows: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if rows.len%5!=0: return -3
+	var pending: u64=1
+	var inert=true
+	for i in 0..<rows.len/5:
+		if pending==0: return -3
+		let p=5*i
+		let kind=rows[p]
+		let count=rows[p+1]
+		let flags=rows[p+2]
+		if kind>11 or flags>3: return -3
+		if kind==5 or kind==11:
+			if count!=1: return -3
+		else if kind!=7 and kind!=8 and count!=0: return -3
+		pending=pending-1+as_u64(count)
+		if kind==0 or kind==10: inert=false
+		if kind==3 or kind==6:
+			if not web_split_span(store:, start: rows[p+3], count: rows[p+4]): return -2
+			let s=store.tail(rows[p+3]).take(rows[p+4])
+			if kind==3:
+				if web_split_word(s:, word: b"this") or web_split_word(s:, word: b"arguments") or web_split_word(s:, word: b"new.target"): inert=false
+			else:
+				if flags!=0: inert=false
+				if not ((s.len==3 and (s.eq_at(0,b"Map") or s.eq_at(0,b"Set"))) or (s.len==7 and (s.eq_at(0,b"WeakMap") or s.eq_at(0,b"WeakSet")))): inert=false
+		if kind==4 and flags!=0: inert=false
+		if kind==5 and flags!=1: inert=false
+		if kind==11 and flags!=0: inert=false
+	if pending!=0: return -3
+	if inert: return 1
+	return 0

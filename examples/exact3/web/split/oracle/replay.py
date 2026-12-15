@@ -30,7 +30,10 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         lines.append('var empty: FixedArray[u32,1]=fixed_new()')
         def inputs(keys,data):
             return ', '.join(k+': '+array(k,v) for k,v in zip(keys.split(),data))
-        if kind=='selector':
+        if kind=='initializer':
+            params=inputs('rows',[case[2]])
+            lines.append(f'return web_split_inert(store: {literal(case[1])}, {params})=={case[3]}')
+        elif kind=='selector':
             _,app,index,args,expected=case
             params=inputs('test routes nodes arms derives code',[args[0]]+data['plans'][app])
             params+=', '+', '.join(k+': '+str(v) for k,v in zip('router parent arm seeds'.split(),args[1]))
@@ -78,7 +81,7 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
                 for key,value in [('paths',paths),('runtime',text),('markup',markup),('digest',digest)]:
                     lines.append(f'if not {key}.as_slice().eq_at(0,{literal(value)}): return false')
                 lines.append('return '+' and '.join(f'info[{j}]=={int(x)}' for j,x in enumerate([len(markup)]+armed)))
-        if kind not in ('selector','publish'):
+        if kind not in ('selector','publish','initializer'):
             n=len(text.encode())
             lines.append(f'var dst: FixedArray[u8,{max(1,n)}]=fixed_new()')
             if n:
