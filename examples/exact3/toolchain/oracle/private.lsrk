@@ -94,6 +94,9 @@ fn xtc_capacity(cancel: bool) -> bool:
 @export_abi
 pub fn xtc_private() -> bool:
 	facets no_gc, fuel
+	var badname: FixedArray[u64, 32]=fixed_new()
+	if xtc_stat_entry(edit job: badname.as_mut_slice(), name: b"bad-\xff", flags: 0x8000)!=0: return false
+	if badname[15]!=74 or badname[10]!=1 or badname[12]!=0: return false
 	if not xtc_capacity(false) or not xtc_capacity(true): return false
 	if xtc_slot(b: b"abc", id: 0) or xtc_slot(b: b"abcd", id: 0xffffffffffffffff): return false
 	if xtc_slot(b: b"\x01\x00\x00\x00", id: 0): return false

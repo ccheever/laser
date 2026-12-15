@@ -1,5 +1,7 @@
+mod bridge;
 mod directories;
 use exact_toolchain::{payload, Result, Target};
+use exact_toolchain::{Component, Refusal};
 use serde_json::json;
 use std::fmt::Write;
 use std::hint::black_box;
@@ -380,6 +382,43 @@ fn reference(kind: u32, path: &str, b: &[u8]) -> Result<()> {
 
 fn main() {
     if let Some(mode) = std::env::args().nth(1) {
+        if mode == "host" {
+            directories::host();
+            return;
+        }
+        if mode == "bridge" {
+            // Replay every binary through the public Rust interface, including
+            // DLLs reached only by asking the directory verifier.
+            fixtures::cases(|kind, path, b| {
+                let result = match kind {
+                    0..=3 => {
+                        bridge::verify_host_executable(b, Target::ALL[kind as usize].tag(), path)
+                    }
+                    4 => {
+                        let root =
+                            std::env::temp_dir().join(format!("bridge-dll-{}", std::process::id()));
+                        std::fs::create_dir_all(root.join("bin")).unwrap();
+                        std::fs::write(root.join(path), b).unwrap();
+                        let result = bridge::verify_directory(
+                            Component::Core,
+                            &root,
+                            Target::WindowsX64.tag(),
+                            true,
+                        );
+                        std::fs::remove_dir_all(root).unwrap();
+                        result
+                    }
+                    5 => bridge::verify_android_so(b, path),
+                    6 | 7 => bridge::verify_ios_binary(b, path, kind == 7),
+                    8 | 9 => bridge::verify_ios_unsigned_binary(b, path, kind == 9),
+                    _ => unreachable!(),
+                };
+                let result = result.err().map(|e| (e.code, e.reason, e.remedy));
+                let hex = b.iter().map(|x| format!("{x:02x}")).collect::<String>();
+                println!("{}", json!([kind, path, hex, result]));
+            });
+            return;
+        }
         if mode == "directories" {
             fixtures::directories();
             return;

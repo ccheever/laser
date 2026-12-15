@@ -19,8 +19,8 @@ toolchain/src/local_windows.rs,142,src,untouched,0,,Assigned to storage
 toolchain/src/main.rs,281,src,untouched,0,,Assigned to archive
 toolchain/src/origin.rs,88,src,untouched,0,,Assigned to publish
 toolchain/src/parts.rs,150,src,untouched,0,,Assigned to archive
-toolchain/src/payload.rs,1008,src,partial,1,types.lsrk payload/policy.lsrk payload/words.lsrk payload/macho.lsrk payload/apple.lsrk payload/pe.lsrk payload/elf.lsrk payload/paths.lsrk payload/verify.lsrk payload/message.lsrk payload/walk.lsrk payload/diagnostic.lsrk,"K owns format checks, traversal, policy and diagnostics. Unix adapter lends storage and issues OS calls. Windows shim and large byte loans pending."
-toolchain/src/payload_tests.rs,718,test,untouched,0,,8 of 9 cases reached K in the overlay. The archive limit case needs archive/lib.rs.
+toolchain/src/payload.rs,1008,src,partial,2,types.lsrk payload/policy.lsrk payload/words.lsrk payload/macho.lsrk payload/apple.lsrk payload/pe.lsrk payload/elf.lsrk payload/paths.lsrk payload/verify.lsrk payload/message.lsrk payload/walk.lsrk payload/diagnostic.lsrk,"K owns policy, validation, Unix mode checks, sorted traversal and diagnostics. Rust performs OS calls and backs u32 loans. Windows driver and larger loans unverified."
+toolchain/src/payload_tests.rs,718,test,untouched,0,,8 of 9 cases reached K via overlay. The archive limit case calls the compressor in archive/lib.rs only.
 toolchain/src/publish.rs,1234,src,untouched,0,,Assigned to publish
 toolchain/src/publish_main.rs,15,src,untouched,0,,Assigned to publish
 toolchain/src/publish_tests.rs,1276,test,untouched,0,,Assigned to publish

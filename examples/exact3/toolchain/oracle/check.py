@@ -9,7 +9,7 @@ target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc'
 laser=os.environ['LASER']
 mode=sys.argv[1:] or ['full']
-assert mode in [['full'],['bench'],['build'],['replay'],['harvest'],['mutate'],['differential'],['web'],['integration'],['seeds']]
+assert mode in [['full'],['bench'],['build'],['replay'],['harvest'],['mutate'],['differential'],['web'],['integration'],['seeds'],['host']]
 if mode in [['mutate'],['seeds']]:
     temporary=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temporary.name)
@@ -143,6 +143,7 @@ def check():
     fixtures(tree,work)
     for f in ['Cargo.lock','main.rs','directories.rs','wasm.js']:
         shutil.copyfile(oracle/f,work/f)
+    shutil.copyfile(oracle/'adapter/payload.rs',work/'bridge.rs')
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/')
     (work/'Cargo.toml').write_text(manifest)
     run(2,'cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=xtc')
@@ -161,6 +162,15 @@ def check():
         return
     assert directories==walks.read_bytes(),'Rust directory answers changed'
     assert answers==committed.read_bytes(),'Rust answers changed'
+    assert run(2,exe,'bridge').encode()==answers,'native binary adapter differed'
+    assert run(2,exe,'directories','bridge').encode()==directories,'native directory adapter differed'
+    observed=run(2,exe,'host').splitlines()
+    assert len(observed)==7
+    rungs['2']['host_samples']=[json.loads(row) for row in observed]
+    rungs['2']['native_adapter']=len(answers.splitlines())+len(directories.splitlines())
+    rungs['2']['host_pairs']=sum(row[1]!='unavailable' for row in rungs['2']['host_samples'])
+    print(rungs['2']['native_adapter'],'native adapter comparisons and',rungs['2']['host_pairs'],'live host pairs',flush=True)
+    if mode==['host']: return
     (work/'vectors.jsonl').write_bytes(answers)
     rows=[json.loads(x) for x in answers.splitlines()]
     assert rows

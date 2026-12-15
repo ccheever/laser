@@ -1,5 +1,5 @@
 // Inputs are relative entries and metadata. The same entries become a
-// deliberately unsorted stream of completions during K replay.
+// stream of ascending entries, exercising reverse insertion for K replay.
 use exact_toolchain::{payload, Component, Component::*};
 use serde_json::json;
 use std::fs;
@@ -37,7 +37,12 @@ pub fn emit(macho: &[u8], sim: &[u8], elf: &[u8], pe: &[u8], dll: &[u8]) {
                 bytes.iter().map(|x| format!("{x:02x}")).collect::<String>(),
             ));
         }
-        let result = payload::verify_directory(component, root, target, strict)
+        let verify = if std::env::args().nth(2).as_deref() == Some("bridge") {
+            crate::bridge::verify_directory
+        } else {
+            payload::verify_directory
+        };
+        let result = verify(component, root, target, strict)
             .err()
             .map(|e| (e.code, e.reason, e.remedy));
         println!("{}", json!([component as u8, target, strict, data, result]));
@@ -188,4 +193,58 @@ pub fn emit(macho: &[u8], sim: &[u8], elf: &[u8], pe: &[u8], dll: &[u8]) {
     for component in [Browser, WebMotion, GameEngine, DebugSymbols] {
         run(component, "any", false, &[("anything", 3, b"")]);
     }
+}
+
+// OS messages are platform-specific. Compare the same paths on this host.
+pub fn host() {
+    use std::{
+        ffi::OsStr,
+        os::unix::{ffi::OsStrExt, net::UnixListener},
+        path::Path,
+    };
+    let root = Path::new("host-entries");
+    let compare = |label: &str, success: bool| {
+        let result = |r: crate::Result<()>| r.err().map(|e| (e.code, e.reason, e.remedy));
+        let target = "aarch64-apple-darwin";
+        let expected = result(payload::verify_directory(Core, root, target, true));
+        assert_eq!(expected.is_none(), success, "{label}");
+        let actual = result(crate::bridge::verify_directory(Core, root, target, true));
+        assert_eq!(actual, expected, "{label}");
+        println!("{}", json!([label, expected]));
+    };
+    compare("absent root", false);
+    fs::write(root, b"x").unwrap();
+    compare("non-directory root", false);
+    fs::remove_file(root).unwrap();
+    fs::create_dir(root).unwrap();
+    let socket = UnixListener::bind(root.join("sock")).unwrap();
+    compare("non-regular entry", false);
+    drop(socket);
+    fs::remove_file(root.join("sock")).unwrap();
+    let path = root.join(OsStr::from_bytes(b"bad-\xff"));
+    match fs::write(&path, b"x") {
+        Ok(()) => {
+            compare("non-UTF-8 name", false);
+            fs::remove_file(path).unwrap();
+        }
+        Err(e) if cfg!(target_os = "macos") && e.raw_os_error() == Some(92) => {
+            println!(
+                "{}",
+                json!(["non-UTF-8 name", "unavailable", e.to_string()])
+            );
+        }
+        Err(e) => panic!("failed creating invalid name: {e}"),
+    }
+    fs::create_dir(root.join("nested")).unwrap();
+    symlink("..", root.join("nested/recur")).unwrap();
+    compare("ancestor link", false);
+    fs::remove_dir_all(root.join("nested")).unwrap();
+    for i in (0..96).rev() {
+        fs::write(root.join(format!("file-{i:02}")), b"").unwrap();
+    }
+    compare("repeated stack growth", true);
+    symlink("nowhere", root.join("file-60a")).unwrap();
+    symlink("nowhere", root.join("file-09b")).unwrap();
+    compare("first sorted refusal", false);
+    fs::remove_dir_all(root).unwrap();
 }
