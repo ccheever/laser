@@ -145,3 +145,28 @@ newline counts. Keep that convention within each directory. The lead
 now validates either convention against the pinned Rust paths and uses
 the brief's counts for the combined totals. Planning-only ledgers with
 no executable claims do not need an evidence file.
+
+## Build failure at d45a2a5d3
+
+### tree
+
+The 112-source native64 join stopped in Lean verification at
+joined.lsrk:11242:4, from tree/batch.lsrk:114.
+
+```text
+LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+Pose changed gc_pose_compositions to return a record. In
+gc_tree_propagate_roots bind the result, return a refused batch if
+its overflow bit is set, and assign its count field to r.compositions.
+In tree/frames.lsrk:57 bind the result too and convert its count field
+to u32. That caller starts at zero, so the charge is zero or one.
+Please check both library targets and the standalone Tree replay with
+the new Pose sources. No change to the frozen declarations.
+
+### pose
+
+Keep GcPoseCount and the overflow control tests. Please update the
+Tree handoff in pose/NOTES.md. It still describes the old scalar
+counter result. Readers need to honor overflow before publication.
