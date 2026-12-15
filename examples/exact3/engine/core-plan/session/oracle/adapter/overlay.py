@@ -294,11 +294,13 @@ impl Session {
             f"                    {handle}.set_change(Some(at));")
     replace(data, "                    state.change_key = old_key;", "\n",
             f"                    {handle}.set_change(old_key);")
-    replace(state, "    #[cfg(not(exact_core_no_std))]\n    last_write_pcs:", "\n}", "")
-    replace(state, "            self.state\n                .last_write_pcs", "\n        }",
-            f"            self.{handle}.store_pc(slot, action, u32::try_from(pc).unwrap());")
-    replace(directory / "actions.rs", "                state.last_write_pcs.borrow_mut().clear();", "\n",
-            f"                {handle}.clear_pcs();")
+    replace(state, "    #[cfg(not(exact_core_no_std))]\n    running_action:", "\n}", "")
+    replace(state, "        if let Some(action) = self.state.running_action.get()", "\n        self.writes.push",
+            f"        self.{handle}.store_pc(slot, u32::try_from(pc).unwrap());")
+    replace(directory / "actions.rs", "                state.last_write_pcs.borrow_mut().clear();", "\n            }",
+            f"                {handle}.begin_action(id.0);")
+    replace(directory / "actions.rs", "                state.running_action.set(None);", "\n",
+            f"                {handle}.end_action();")
     replace(hooks, "        self.state\n            .as_ref()?\n            .last_write_pcs",
             "\n    }", "        self.port.last_pc(slot)")
     replace(hooks, "            state.last_write_pcs.borrow_mut().clear();", "\n",

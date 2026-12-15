@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 2,780 production K lines respectively. All twenty
+and session, 1,770 and 2,811 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 7ed7c602af. The
 lead answered their notes without changing the shared layout. All
@@ -751,3 +751,10 @@ all 2,490 operations. The million-step sequence still matched with
 156,977 refusals and 45,786 rollback requests. All ten queue faults
 were caught. Value action root reads now use the same K pending
 slot lookup as the original callback adapter.
+
+The new full run on 335a4d45 froze 7a1f147452 with all eleven
+landed groups through op 112. Ops 113 to 115 subsequently moved
+the active action id into the K session. The standalone owner
+built, the native test passed 335/335 and one million generated
+history calls matched. The frozen full run excludes these last
+three operations.

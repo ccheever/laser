@@ -698,4 +698,11 @@ EDITS.update({
     'value_accumulate': ('offset=end\n\t\t\terr=ce_push(edit f: frame','offset=0\n\t\t\terr=ce_push(edit f: frame'),
     'value_constant': ('if op==2 and heap[start]!=2: return 8', 'if op==2 and heap[start]==2: return 8'),
     'value_write': ('used+=size\n\t\t\t\tintents[3*written]=arg', 'used+=size\n\t\t\t\tintents[3*written]=0'),
+    'active_id': ('s.active=msg[0]+1','s.active=msg[0]'),
+    'active_limit': ('if s.active!=0 or msg[0]>0xffffffff:','if s.active!=0 or msg[0]>=0xffffffff:'),
+    'active_reset': ('cp_session_direct(edit roots:, op: 41, edit msg:)','cp_session_direct(edit roots:, op: 32, edit msg:)'),
+    'active_stop': ('s.active=0','s.active=1'),
+    'active_close': ('if s.active==0: return 8','if s.active!=0: return 8'),
+    'active_ignore': ('if s.active==0:\n\t\tmsg[0]=0','if s.active==0:\n\t\tmsg[0]=1'),
+    'active_pack': ('msg[1]=(id<<32)|pc','msg[1]=(pc<<32)|id'),
 })

@@ -1,5 +1,6 @@
 fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit drained: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if op>=113 and op<=115: return cp_session_active(edit s:, edit roots:, op:, edit msg:)
 	if op>=103 and op<=108:
 		return cp_session_agenda(edit s:, edit items: walk, op:, ids: args, edit msg:)
 	if s.agenda!=0 and (op==3 or op==5 or op==61 or op==62 or op==69): return 8

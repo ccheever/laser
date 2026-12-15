@@ -1294,3 +1294,19 @@ The separate seed da7a55c014ff comparison invokes exact_core_eval::run
 for one million bodies across eight shapes. It checked all store
 destinations, PCs and 10,374,421 canonical output bytes. Half a
 million cases used a parameter and a committed root together.
+
+## Active action
+
+The previous native adapter stored the current action in a Rust
+Cell and passed it back with every store. The session owner now
+holds the id plus one in a u64. This leaves zero available for
+inactive scope without sacrificing the largest action id. Both
+successful and failed evaluation paths close before returning.
+A store outside the action does not change retained positions.
+The private test covers the all-ones site and checks its presence
+bit independently of the payload.
+
+Seed da7a55c01500 compared one million calls with a current id
+and a reverse scan over the Rust write vector. There were 83,474
+begins, 83,474 ends, 333,435 lookups, 207,910 attributed writes
+and 208,320 ignored writes. The other operations clear sites.

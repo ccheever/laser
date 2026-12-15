@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_active();
     differential_values();
     differential_region();
     differential_agenda();
@@ -1116,4 +1117,57 @@ fn differential_values() {
         }
     }
     print!("{total} {pair} {bytes} ");
+}
+
+fn differential_active() {
+    // Match the Cell<Option<u32>> and reverse lookup in the source.
+    let mut rng=Seed(0xda7a55c01500);
+    let mut k=host::Session::new(1).unwrap();
+    k.create(0).unwrap();
+    assert_eq!(k.send(0,0,&[],&[],&mut [0,1,1,u32::MAX as u64,0,0,0,0,0,0]).unwrap(),0);
+    let mut current=None;
+    let mut positions=Vec::new();
+    let mut seen=[0u32;5];
+    for step in 0..1_000_000 {
+        let slot=rng.next()%16;
+        let pc=rng.next()&0xffffffff;
+        let op=match rng.next()%12 {
+            0|1 if current.is_none()=>113,
+            1|2 if current.is_some()=>115,
+            3=>41,
+            4..=7=>40,
+            _=>114,
+        };
+        let mut msg=[0;10];
+        msg[0]=slot;
+        msg[1]=pc;
+        if op==113 { msg[0]=match step%7 {0=>0,1=>0xffffffff,_=>rng.next()&0xffffffff}; }
+        let action=msg[0];
+        let status=k.send(0,op,&[],&[],&mut msg).unwrap();
+        assert_eq!(status,0,"step {step} op {op}");
+        match op {
+            113=>{ current=Some(action); positions.clear(); seen[0]+=1; }
+            115=>{ current=None; seen[1]+=1; }
+            41=>positions.clear(),
+            40=>{
+                let expected=positions.iter().rev().find(|(id,_)| *id==slot).map(|p|p.1);
+                assert_eq!((msg[0]!=0).then_some(msg[1]),expected,"site at {step}");
+                seen[2]+=1;
+            }
+            114=>{
+                if let Some(id)=current {
+                    let site=(id<<32)|pc;
+                    positions.push((slot,site));
+                    assert_eq!(&msg[..2],&[1,site]);
+                    seen[3]+=1;
+                } else {
+                    assert_eq!(msg[0],0);
+                    seen[4]+=1;
+                }
+            }
+            _=>unreachable!(),
+        }
+    }
+    print!("1000000 ");
+    for n in seen { print!("{n} "); }
 }

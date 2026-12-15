@@ -1477,3 +1477,9 @@ all of them. A second three-file test checks a nested record, a
 mutable argument and a borrowed arena containing the measurement
 token. The native three-arm test and Node agree. An owner entry
 still needs its executable helpers in the same file.
+
+The running action id has moved out of the Rust state into
+CpSessionMeta. The native store inputs now omit it. The original
+write-site case still checks the retained action and PC through two
+writes to one slot, preflight refusal and clearing. The harness
+also sends inactive writes and checks that the sites survive.

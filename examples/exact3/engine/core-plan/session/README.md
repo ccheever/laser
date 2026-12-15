@@ -828,3 +828,12 @@ and input bytes to 2,304 before returning to the generic evaluator.
 It decodes all stores before exposing the first one. A scratch
 capacity refusal or unsupported instruction leaves earlier output
 provisional. The full graph still validates and settles the batch.
+
+Ops 113 to 115 track action execution. Op 113 takes the action id
+in word zero. It drops prior write positions and preserves pending
+values. Op 114 takes a slot and a PC. It returns zero outside an
+action or one and the packed site inside an action. Op 115 ends
+attribution while keeping the observed sites. A rejected preflight
+never begins an action. A trap after evaluation started still ends
+attribution. Generic, scalar and value evaluators use the same
+two-word store call.

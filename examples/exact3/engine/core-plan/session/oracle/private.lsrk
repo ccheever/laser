@@ -1369,3 +1369,27 @@ pub fn test_cp_value_expressions() -> bool:
 	msg[5]=1
 	if cp_session_values(code:, loans: b"", rows: rows.as_slice().take(1), edit msg: msg.as_mut_slice(), edit stores: stores.as_mut_slice(), edit output: dest.as_mut_slice())!=0: return false
 	return msg[0]==1 and msg[1]==8 and stores[2]==8 and dest.as_slice().eq_at(0,b"\x06\x02\x00\x00\x00\x05\x03\x04")
+
+pub fn test_cp_active_extremes() -> bool:
+	facets no_gc, fuel
+	var meta=cp_session_empty()
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var msg: FixedArray[u64,3]=fixed_new()
+	if cp_session_active(edit s: meta, edit roots:, op: 113, edit msg: msg.as_mut_slice())!=8: return false
+	meta.mounted=true
+	if cp_session_active(edit s: meta, edit roots:, op: 115, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0x100000000
+	if cp_session_active(edit s: meta, edit roots:, op: 113, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0xffffffff
+	if cp_session_active(edit s: meta, edit roots:, op: 113, edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_active(edit s: meta, edit roots:, op: 113, edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=0xffffffff
+	if cp_session_active(edit s: meta, edit roots:, op: 114, edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=1 or msg[1]!=0xffffffffffffffff: return false
+	if cp_session_active(edit s: meta, edit roots:, op: 115, edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=0xffffffff
+	if cp_session_direct(edit roots:, op: 40, edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=1 or msg[1]!=0xffffffffffffffff: return false
+	msg[0]=0
+	if cp_session_active(edit s: meta, edit roots:, op: 113, edit msg: msg.as_mut_slice())!=0: return false
+	return roots.len==0 and meta.active==1

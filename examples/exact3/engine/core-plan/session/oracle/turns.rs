@@ -624,15 +624,18 @@ fn write_sites() {
     read(&s);
     for id in [0, 1, 0] {
         s.action(ActionsId(id), &[]).unwrap();
-        record(trace, 41, "", &[], &[], 0, &[]);
+        record(trace, 113, "", &[], &[id.into()], 0, &[]);
         let mut r = exact_plan::bytes::Reader::new(p.code(p.actions[id as usize].body));
         while !r.is_empty() {
             let at = r.position();
             let (op, args) = exact_core_eval::instruction(&mut r).unwrap();
             if op == exact_plan::Opcode::StoreSlot {
-                record(trace, 39, "", &[], &[args[0], id.into(), at as u64], 0, &[]);
+                let packed=(u64::from(id)<<32)|at as u64;
+                record(trace, 114, "", &[], &[args[0], at as u64], 0, &[1,packed]);
             }
         }
+        record(trace, 115, "", &[], &[], 0, &[]);
+        record(trace, 114, "", &[], &[0, 0], 0, &[0]);
         read(&s);
         assert!(s.action(ActionsId(u32::MAX), &[]).is_err());
         read(&s);

@@ -156,7 +156,7 @@ pub(super) fn scalar_action(
             t => panic!("scalar tag {t}"),
         };
         writes.push((slot, value));
-        port.store_pc(slot, id.0, row[2] as u32);
+        port.store_pc(slot, row[2] as u32);
     }
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
         if mixed {
@@ -515,10 +515,29 @@ impl Port {
 
 #[cfg(not(exact_core_no_std))]
 impl Port {
-    pub(super) fn store_pc(&self, slot: super::SlotsId, action: u32, pc: u32) {
+    pub(super) fn begin_action(&self, id: u32) {
         let mut msg = [0; 10];
-        msg[..3].copy_from_slice(&[slot.0.into(), action.into(), pc.into()]);
-        assert_eq!(self.call(39, &mut msg), 0);
+        msg[0]=id.into();
+        assert_eq!(self.call(113,&mut msg),0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K active 113 {id} 0 0 0");
+        }
+    }
+
+    pub(super) fn store_pc(&self, slot: super::SlotsId, pc: u32) {
+        let mut msg = [0; 10];
+        msg[..2].copy_from_slice(&[slot.0.into(), pc.into()]);
+        assert_eq!(self.call(114, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K active 114 {} {pc} {} {}",slot.0,msg[0],msg[1]);
+        }
+    }
+
+    pub(super) fn end_action(&self) {
+        assert_eq!(self.call(115,&mut [0;10]),0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K active 115 0 0 0 0");
+        }
     }
 
     pub(super) fn last_pc(&self, slot: super::SlotsId) -> Option<u64> {
@@ -1711,7 +1730,7 @@ pub(super) fn value_action(
         }
         for (slot,value,pc) in staged {
             writes.push((slot,value));
-            port.store_pc(slot,id.0,pc);
+            port.store_pc(slot,pc);
         }
         return true;
     }

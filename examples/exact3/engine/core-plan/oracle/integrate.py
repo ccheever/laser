@@ -553,6 +553,24 @@ def adapted_session(work, dest, env, records):
     item.update(canonical_prefixes=len(prefixes), canonical_tails=len(tails),
                 canonical_routes=len(routers))
     item.update(site_lookups=len(wanted), role_queries=len(roles), handler_queries=len(handlers))
+    action_log = re.findall(r"^K active (\d+) (\d+) (\d+) (\d+) (\d+)$",log,re.M)
+    running = None
+    opened = stored = 0
+    for op,slot,pc,present,packed in action_log:
+        if op=="113":
+            assert running is None
+            running = int(slot)
+            opened += 1
+        elif op=="114":
+            if int(present)!=int(running is not None) or (running is not None and int(packed)!=(running<<32)|int(pc)):
+                raise RuntimeError(f"incorrect action attribution {running} {pc} {present} {packed}")
+            stored+=int(present)
+        elif op=="115":
+            assert running is not None
+            running=None
+    if running is not None or opened==0 or stored==0:
+        raise RuntimeError("incomplete action history")
+    item.update(invocations=opened, tracked_stores=stored)
     value_body = re.findall(r"^K value start\n(.*?)^K value finish$", log, re.M | re.S)
     if len(value_body)!=1:
         raise RuntimeError("missing value action range")
