@@ -75,3 +75,28 @@ to the three static strings required by the Rust return type.
   plan lookups, buffers at the ABI, and the Brotli compressor. It has
   the same compression body and calls K to emit its input. No size
   lookup or Rust compression function exists in the K graph.
+
+### Checks and scaffolding
+
+Run from the group directory with the lane environment sourced, or
+supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+RUST_TREE, K_PIN and EXACT3_PIN. Use Rust 1.100.1. Cargo runs offline
+and locked. Keep the reference and test builds in separate directories
+under CARGO_TARGET_DIR to avoid a path dependency being replaced while
+the Rust oracle links.
+
+| Command | Scope |
+|---|---|
+| ./check.sh | Rebuild vectors in scratch, compare with the committed answers, run differential checks and unmodified integrated suites, write evidence.json and exit nonzero on suite failure |
+| ./check.sh replay | Replay committed vectors and K refusal cases without a Rust tree |
+| ./check.sh portable | Also build native and Wasm with Lean, run Wasm in Node and check the combined mutation |
+| ./check.sh differential | Include the pinned Rust reference, six generated comparisons, the adapter bypass probe and the lead join. Write differential.json in scratch |
+| ./check.sh mutate | Run kmutate on every production K file and verify the documented equivalent change |
+| ./check.sh bench | Rebuild the archive and print the paired samples and RSS |
+
+The 1,011 top-level K lines are the implementation. The nine vendored
+modules match snapshot 006 unchanged. The group check compares them
+byte for byte. The harness has 1,130 top-level source lines under
+oracle plus the 76-line bypass probe. The adapter has 214 lines including
+the asset extractor and compiler wrapper. Generated bindings, committed
+vectors, the harness and the adapter earn no implementation credit.

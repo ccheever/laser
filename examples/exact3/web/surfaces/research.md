@@ -139,3 +139,11 @@ operations and checks that its comparison changes. A combined nine-edit
 mutation triggered 160 failing checks in the replay. The separate
 kmutate sample uses five faults per production file. It is not exhaustive.
 See [evidence](evidence.json) for counts and the actual toolchain.
+
+[observed] The first individual campaign missed two partial writes.
+A class insertion could claim success without its closing quote and
+the URL attribute writer could overrun instead of refusing. These
+were seeded changes. Exhausting the output at each byte of the two
+attributes rejected both on the second run. [The final sample](mutations.json)
+refused 44 of 45. The remaining guard is redundant for the current
+fixed module set as detailed in [the ledger](mutation-survivors.tsv).
