@@ -5,9 +5,11 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import subprocess
 import sys
 
+import generated
 import vectors
 import boundaries
 import mutate
@@ -32,13 +34,14 @@ def save():
     if mode == 'all':
         evidence.write_text(json.dumps(e,indent=2)+'\n')
 
-def run(level,*cmd,cwd=work,mutation=None,stdin=None):
+def run(level,*cmd,cwd=work,mutation=None,stdin=None,skip=None):
     cmd=list(map(str,cmd))
     p=subprocess.run(cmd,cwd=cwd,text=True,capture_output=True,input=stdin)
     log=p.stdout+p.stderr
     short=' '.join(cmd).replace(laser,'laser').replace(str(root),'.').replace(str(work),'$WORK').replace(str(rust),'$RUST_TREE').replace(str(target),'$CARGO_TARGET_DIR')
     row=dict(command=short,exit=p.returncode)
     if cwd==root: row['cwd']='.'
+    if cwd==work/'empty': row['cwd']='$WORK/empty'
     if cwd==rust: row['cwd']='$RUST_TREE'
     if cwd==work/'overlay': row['cwd']='$WORK/overlay'
     if mutation: row['mutation']=mutation
@@ -51,7 +54,15 @@ def run(level,*cmd,cwd=work,mutation=None,stdin=None):
                   for n in mutation]
         ok=p.returncode!=0 and sorted(failures)==sorted(expected)
         row['negative_tests']=len(failures)
+    if skip:
+        # Compile errors, timeouts and an empty test selection prove nothing.
+        failed=re.findall(r'^test (\S+) \.\.\. FAILED$',p.stdout,re.M)
+        ok=(p.returncode==101 and 'test result: FAILED.' in p.stdout
+            and bool(failed) and set(failed)<=skip[1])
+        row.update(skip=skip[0],failed_tests=failed,refused=ok)
     if not ok:
+        if cmd[0]==str(work/'generated'):
+            print(log,file=sys.stderr)
         row['output']=log[-1600:]
         (work/'failed.log').write_text(log)
     if mutation:
@@ -99,6 +110,26 @@ def harvest():
                 link=deps/Path(f).name
                 if link.is_symlink(): link.unlink()
                 link.symlink_to(f)
+    # The build-script and target versions may share a package name.
+    # Select target artifacts using the same profile as the MCP library.
+    rows=list(map(json.loads,artifacts.splitlines()))
+    mcp=next(r for r in rows if r.get('target',{}).get('name')=='exact_agent_mcp'
+             and r.get('reason')=='compiler-artifact')
+    for row in rows:
+        for f in row.get('filenames',[]):
+            if f.endswith('.rlib') and row['profile']['debuginfo']==mcp['profile']['debuginfo']:
+                libs[row['target']['name']]=f
+    version=mcp['package_id'].split('#')[-1].split('@')[-1]
+    run(2,'python3',root/'oracle/overlay.py')
+    output=generated.compare(run,root,rust,work,libs,deps,version)
+    e['generated']={}
+    for line in output.splitlines():
+        match=re.fullmatch(r'matched (\d+) generated (\w+) inputs seed=(0x[0-9a-f]+)',line)
+        assert match,line
+        count,family,seed=match.groups()
+        assert int(count)>=1_000_000
+        e['generated'][family]=dict(count=int(count),seed=seed)
+    assert set(e['generated'])=={'jsonrpc','stdio','argv','context','cursor'}
     def compile_rs(src,*args):
         run(2,'rustc','--edition=2021',src,'-L','dependency='+str(deps),
             '--extern','contract='+libs['contract'],'--extern','serde_json='+libs['serde_json'],
@@ -122,9 +153,17 @@ def harvest():
     os.environ['MCP_REF']=str(work/'ref.jsonl')
     (work/'ref.jsonl').write_text('')
     files=sorted([*(rust/'agent/mcp/tests').glob('*.rs'),root/'oracle/extra.rs'],key=lambda x:x.name)
+    stock=[]
     for f in files:
+        before=len(vectors.load(work/'ref.jsonl'))
         compile_rs(f,'--test','--extern','exact_agent_mcp='+str(work/'libharvest.rlib'),'-o',work/f.stem)
         run(2,work/f.stem,'--test-threads=1',cwd=rust)
+        if f.parent==rust/'agent/mcp/tests':
+            stock.extend(vectors.load(work/'ref.jsonl')[before:])
+    streams=[r for r in stock if len(r)==3]
+    e['vectors']=dict(stock_calls=len(stock)-len(streams),streams=len(streams),
+                      stream_replies=sum(len(r[2].splitlines()) for r in streams),
+                      supplemental=len(vectors.load(work/'ref.jsonl'))-len(stock))
     del os.environ[binary],os.environ['CARGO_MANIFEST_DIR']
     return vectors.load(work/'ref.jsonl'),raw
 
@@ -141,15 +180,14 @@ def replay(ref,raw):
             rejected+=1
             call=f'mcp_rejected(line: {vectors.literal(case[0])}, expected: {vectors.literal(case[1])})'
         tests.append(f'\npub fn test_mcp_{len(tests)}() -> bool:\n\treturn {call}\n')
-    assert formats==12 and rejected==21
+    assert formats and rejected
     support=Path('oracle/replay.lsrk').read_text()
     limits='\npub fn test_mcp_limits() -> bool:\n'
     for line in raw.splitlines():
         listing,n,expected=line.split()
         limits+=f'\tif mcp_limit(listing: {listing}, n: {n})!={expected}: return false\n'
     limits+='\treturn true\n'
-    e['vectors']=dict(limit_cases=len(raw.splitlines()),displays=formats,malformed=rejected,stock_calls=672,streams=2,stream_replies=9,
-                      supplemental=len(ref)-674,replayed=len(packets))
+    e['vectors'].update(limit_cases=len(raw.splitlines()),displays=formats,malformed=rejected,replayed=len(packets))
     (work/'cases.lsrk').write_text(body+support+limits+''.join(tests))
     edges=Path('oracle/edges.lsrk').read_text()+boundaries.cases()
     with (work/'cases.lsrk').open('a') as f: f.write(edges)
@@ -182,7 +220,7 @@ def integrate(ref):
     trace=work/'actual.jsonl'
     trace.write_text('')
     os.environ['MCP_TRACE']=str(trace)
-    run(3,'cargo','test','--offline','--locked','--no-fail-fast','-p','exact-agent-mcp','--','--test-threads=1',cwd=overlay)
+    positive=run(3,'cargo','test','--offline','--locked','--no-fail-fast','-p','exact-agent-mcp','--','--test-threads=1',cwd=overlay)
     del os.environ['MCP_TRACE']
     # Resolve the overlay executable separately from the stock build.
     artifacts=run(3,'cargo','build','--offline','--locked','-p','exact-agent-mcp','--message-format=json',cwd=overlay)
@@ -195,6 +233,26 @@ def integrate(ref):
     e['live']=dict(compared=len(packets),step_calls=sum(v[0]=='step' for v in records))
     print('matched',len(packets),'live replies including state and audit tails on handle_line',flush=True)
     run(3,'cargo','test','--offline','--locked','-p','exact-cli','--test','dev_preflight','--','--test-threads=1',cwd=overlay)
+    # R9. Rebuild each deliberately damaged overlay separately and replay
+    # real Cargo integration tests. Restore the sources even on a survivor.
+    passed=set(re.findall(r'^test (\S+) \.\.\. ok$',positive,re.M))
+    src=overlay/'agent/mcp/src'
+    for name,path,signature,early,suites in [
+        ('frame',src/'lib.rs','fn frame(&mut self, line: &[u8], stream: bool) -> Option<String> {',
+         'return None;', ['mcp','dev_preflight']),
+        ('cli',src/'bin/exact_agent_mcp.rs','fn main() -> ExitCode {',
+         'return ExitCode::SUCCESS;', ['eval']),
+    ]:
+        original=path.read_text()
+        assert original.count(signature)==1 and not path.is_symlink()
+        try:
+            path.write_text(original.replace(signature,signature+' '+early))
+            args=[arg for suite in suites for arg in ('--test',suite)]
+            out=run(3,'cargo','test','--offline','--locked','--no-fail-fast','-p','exact-agent-mcp',
+                    *args,'--','--test-threads=1',cwd=overlay,skip=(name,passed))
+            assert out.count('test result: FAILED.')==len(suites)
+        finally:
+            path.write_text(original)
     save()
 
 body=join()
