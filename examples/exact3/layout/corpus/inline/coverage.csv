@@ -1,0 +1,14 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/corpus/src/controls/bidi_pieces.rs,122,src,untouched,0,,Awaiting differential replay
+layout/corpus/src/controls/bidi_wrap.rs,78,src,untouched,0,,Awaiting differential replay
+layout/corpus/src/controls/inline.rs,260,src,untouched,0,,Awaiting differential replay
+layout/corpus/src/controls/justify_spaces.rs,64,src,untouched,0,,Awaiting differential replay
+layout/corpus/src/controls/leading.rs,91,src,untouched,0,,Awaiting differential replay
+layout/corpus/src/controls/paragraph_edges.rs,490,src,untouched,0,,Awaiting differential replay
+layout/corpus/src/controls/paragraph_runs.rs,234,src,untouched,0,,Awaiting differential replay
+layout/corpus/src/controls/repairs.rs,412,src,untouched,0,,Awaiting differential replay
+layout/corpus/src/controls/seeds.rs,175,src,untouched,0,,Awaiting differential replay
+layout/corpus/src/controls/text_properties.rs,131,src,untouched,0,,Awaiting differential replay
+layout/corpus/src/controls/trailing_space.rs,80,src,untouched,0,,Awaiting differential replay
+layout/corpus/src/controls/vertical_align.rs,116,src,untouched,0,,Awaiting differential replay
+layout/corpus/src/controls/wrapping.rs,215,src,untouched,0,,Awaiting differential replay
