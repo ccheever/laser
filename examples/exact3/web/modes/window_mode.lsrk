@@ -198,7 +198,7 @@ pub fn web_modes_bare_script(plan: Slice[u8], tuple: u32, initial: Slice[u8], ou
 	for i in 0..<initial.len:
 		if not word.push(0): return -1
 	let size=web_modes_words(plan:,tuple:,edit dst:word.as_mut_slice())
-	if size==as_i64(initial.len) and word.as_slice().eq_at(0,initial): return 0
+	if size==as_i64(initial.len) and gr_eq(a:word.as_slice(),b:initial): return 0
 	var p: i64=0
 	if outside!=0:
 		web_modes_put(edit dst:, edit p:, s:b"<script>{let m;document.currentScript.previousSibling.addEventListener(\"click\",()=>m||=document.body.dataset.exactMode=")

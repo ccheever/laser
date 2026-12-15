@@ -46,6 +46,9 @@ def main():
     shutil.copy('../types.lsrk',work)
     src = (work/'webmodes.lsrk')
     src.write_text(join())
+    names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',src.read_text(),re.M)
+    assert len(names)==len(set(names)), 'duplicate declaration in the joined K'
+    evidence['joined_names']=len(names)
     evidence['rung1'] = {'commands':commands}
     for target in ['native64','wasm32']:
         flags = ['--static-lib',work/'libwebmodes.a','--emit-abi',work] if target=='native64' else ['--target=wasm32','-o',work/'modes.wasm']
@@ -58,6 +61,9 @@ def main():
     assert Path('vendor/modes_join.lsrk').read_text()==closure()
     if mode not in ('k','dev'):
         evidence['rustc']=run('rustc','--version').strip()
+        run('rustc','--edition=2021','oracle/debug_data.rs','-o',work/'debug_table')
+        assert run(work/'debug_table')==Path('vendor/style/debug_data.lsrk').read_text()
+        evidence['debug_table']='all non-ASCII Unicode scalar values matched rustc'
         harvest()
         from measure import bench,driver
         if mode=='bench':

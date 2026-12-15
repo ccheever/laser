@@ -6,9 +6,11 @@ pub fn web_modes_token(names: Slice[u8], name: Slice[u8]) -> u32:
 	var index: u32=0
 	var i: u32=0
 	while i<names.len:
+		if names.len-i<4: return KH_NO
 		let size=names.read_u32_le(i)
 		i+=4
-		if size==name.len and names.eq_at(i,name): return index
+		if size>names.len-i: return KH_NO
+		if gr_eq(a:names.tail(i).take(size),b:name): return index
 		i+=size
 		index+=1
 	return KH_NO

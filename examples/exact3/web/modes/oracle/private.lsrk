@@ -415,3 +415,23 @@ pub fn test_web_modes_selector_bytes() -> bool:
 	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"p",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",token:0,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice())!=1: return false
 	if web_modes_leaf(plan:WEB_TEST_AXIS,property:b"p",namespace:b"",values:b"",arms:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x70\x3a\x31\x3b\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x70\x3a\x75\x6e\x73\x65\x74\x3b",token:1,literal:0,fragment:0,enabled:0,edit dst:dst.as_mut_slice())!=-4: return false
 	return true
+
+@export_abi
+pub fn test_web_modes_variable_needles() -> bool:
+	facets fuel
+	let table=b"\x03\x00\x00\x00abc"
+	if web_modes_token(names:table,name:b"abd")!=KH_NO: return false
+	if web_modes_token(names:table,name:b"abc")!=0: return false
+	if web_modes_token(names:table.take(6),name:b"abc")!=KH_NO: return false
+	if web_modes_token(names:table.take(3),name:b"abc")!=KH_NO: return false
+	if web_modes_token(names:b"\x00\x00\x00\x00",name:b"")!=0: return false
+	if web_modes_value(css:b"ink:x;",property:b"inx"): return false
+	if not web_modes_value(css:b"ink:x;",property:b"ink"): return false
+	var digits: FixedArray[u32,2]=fixed_new()
+	let pin=b"\x03\x00\x00\x00a=y"
+	if web_modes_folded(plan:WEB_TEST_AXIS,literals:pin.take(3),enabled:0,count:1,edit digits:digits.as_mut_slice())!=KH_NO: return false
+	if web_modes_folded(plan:WEB_TEST_AXIS,literals:pin.take(6),enabled:0,count:1,edit digits:digits.as_mut_slice())!=KH_NO: return false
+	if web_modes_folded(plan:WEB_TEST_AXIS,literals:pin,enabled:0,count:1,edit digits:digits.as_mut_slice())!=1: return false
+	var buf: FixedArray[u8,512]=fixed_new()
+	if web_modes_bare_script(plan:WEB_TEST_AXIS,tuple:0,initial:b"a=x",outside:1,edit dst:buf.as_mut_slice())!=0: return false
+	return web_modes_bare_script(plan:WEB_TEST_AXIS,tuple:0,initial:b"a=y",outside:1,edit dst:buf.as_mut_slice())>0

@@ -43,7 +43,7 @@ pub fn web_modes_conflict(old, fresh: Slice[u8]) -> bool:
 
 fn web_modes_value(css, property: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if css.len<property.len+2 or not css.eq_at(0,property): return false
+	if css.len<2 or property.len>css.len-2 or not gr_eq(a:css.take(property.len),b:property): return false
 	if css[property.len]!=58 or css[css.len-1]!=59: return false
 	let value=css.tail(property.len+1).take(css.len-property.len-2)
 	if gr_find(s:value,c:59)!=value.len: return false

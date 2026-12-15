@@ -68,9 +68,11 @@ pub fn web_modes_folded(plan, literals: Slice[u8], enabled, count: u32, edit dig
 	var base: u32=0
 	var pos: u32=0
 	for i in 0..<count:
+		if literals.len-pos<4: return KH_NO
 		let len=literals.read_u32_le(pos)
 		if len==KH_NO: return KH_NO
 		pos+=4
+		if len>literals.len-pos: return KH_NO
 		let word=literals.tail(pos).take(len)
 		let pinned=kh_window_with(p:plan,base:,pins:word,pairs:false,edit digits:)
 		if pinned==0: return KH_NO
