@@ -107,6 +107,10 @@ run(2,'python3','oracle/check.py',expect=[f'^matched {count} .*failed 0'])
 run(2,'python3','oracle/reach.py',expect=['^matched .* function entries'])
 result['entries']=json.loads((D/'reach.json').read_text())
 run(2,laser,'build',md,'--target=wasm32','--release','--lean','-o',D/'md.wasm',expect=['wasm32'])
+wasm=(D/'md.wasm').read_bytes()
+result['wasm']=dict(bytes=len(wasm),sha256=hashlib.sha256(wasm).hexdigest(),
+                    tools={t:subprocess.check_output([t,'--version'],text=True).splitlines()[0]
+                           for t in ['clang','wasm-ld'] if shutil.which(t)})
 run(2,'node','oracle/wasm.js',D/'md.wasm',D/'vectors.bin',words,count,expect=[f'replayed {count} vectors'])
 run(2,laser,'build',md,'--target=native64','--release','--lean','--force-all-checks','--emit-abi',D/'checked',expect=['CheckIr sites approved by Lean'])
 run(2,'clang','-O1','-ffp-contract=off','-fsanitize=address,undefined','-fno-sanitize-recover=all','-I',D/'checked',D/'checked/md.c','oracle/replay.c','-o',D/'checked-test')
@@ -125,7 +129,7 @@ adapter=run(3,'bash','oracle/adapter/run.sh',expect=[
     'test admission::abi_boundaries .*ok','test small_loan .*ok','test large_structured .*ok','test large_plain .*ok','test large_json .*ok',
     'test audit_paragraph .*ok','test window_boundaries .*ok','test bounded_stream .*ok',
     'test wide_limits .*ok','^matched validation and both case mappings on','matched large 8506923','matched large 9000000','^matched emphasis 99996',
-    '^refused .* adapter bypasses','^matched 1000000 generated inputs per typed entry'])
+    '^refused 5 adapter bypasses','^matched 30 public functions','^refused stock wire::json_string','^matched 1000000 generated inputs per typed entry'])
 # Unit module paths and doctest line numbers change when bodies move.
 def cases(log,states):
     names=re.findall(r'^test (.+?) \.\.\. (?:'+states+r')',log,re.M)

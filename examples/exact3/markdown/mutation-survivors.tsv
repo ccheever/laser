@@ -30,3 +30,4 @@
 "dest.lsrk"	"24"	"23"	"<"	"<="	"Only a final backslash changes this bump. Either cursor reaches or passes b, so the immediate i>=b guard rejects the unterminated title. Word b is readable in the padded source."
 "edit.lsrk"	"291"	"12"	"<"	"<="	"At y equal to MD_END the zero padding set by md_init cannot equal LF. Both versions fall through to the preceding-line check."
 "segment.lsrk"	"153"	"7"	">="	">"	"md_figure starts with a nonempty range. The only way x can equal b is after advancing over a lone exclamation mark. Then w[b-1] is 33, never the required closing parenthesis. The following word at b is in the padded region."
+"stream.lsrk"	"23"	"18"	"end"	"end-1"	"The window before a cut ends with LF because stop is below s.len. The loop ignores that byte. Audit round four m3."
