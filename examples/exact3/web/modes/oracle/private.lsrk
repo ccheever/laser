@@ -267,6 +267,9 @@ pub fn test_web_modes_path() -> bool:
 	if web_modes_ink_reach(site:5,pin:1,scheme:0,included:1,parents:parents.as_slice(),colors:,edit reach:reach.as_mut_slice(),edit targets:targets.as_mut_slice().take_mut(2))!=-1: return false
 	reach[5]=0
 	if web_modes_ink_reach(site:5,pin:1,scheme:0,included:1,parents:parents.as_slice(),colors:b"\x00\x02\x01\x00\x00\x00",edit reach:reach.as_mut_slice(),edit targets:targets.as_mut_slice())!=0: return false
+	if reach[5]!=0: return false
+	// A scheme boundary with only unthemed colours does not read a token.
+	if web_modes_ink_reach(site:5,pin:0,scheme:1,included:1,parents:parents.as_slice(),colors:b"\x00\x01\x01\x00\x00\x00",edit reach:reach.as_mut_slice(),edit targets:targets.as_mut_slice())!=0: return false
 	return reach[5]==0
 
 @export_abi

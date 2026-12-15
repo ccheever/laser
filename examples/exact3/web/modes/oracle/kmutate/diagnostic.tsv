@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+diagnostic.lsrk	9	1	<	<=	refused	5	while i<value.len:
+diagnostic.lsrk	13	1	tag==0	false	refused	3	if tag==0:
+diagnostic.lsrk	14	1	<	<=	refused	4	if rest.len<8: return -3
+diagnostic.lsrk	14	1	rest.len<8	true	refused	4	if rest.len<8: return -3
+diagnostic.lsrk	21	1	tag==2	true	refused	5	else if tag==2:
+diagnostic.lsrk	23	1	tag==3	true	refused	4	else if tag==3:
+diagnostic.lsrk	24	1	rest.len<4	false	refused	4	if rest.len<4: return -3
+diagnostic.lsrk	28	1	not web_modes_valid(s)	true	refused	3	if not web_modes_valid(s): return -2
+diagnostic.lsrk	28	1	not web_modes_valid(s)	false	refused	4	if not web_modes_valid(s): return -2
+diagnostic.lsrk	41	1	tag==7 or tag==8	false	refused	4	else if tag==7 or tag==8:
+diagnostic.lsrk	41	1	==	!=	refused	4	else if tag==7 or tag==8:
+diagnostic.lsrk	42	1	<	<=	refused	3	if rest.len<4: return -3
+diagnostic.lsrk	42	1	rest.len<4	true	refused	3	if rest.len<4: return -3
+diagnostic.lsrk	42	1	rest.len<4	false	refused	5	if rest.len<4: return -3
+diagnostic.lsrk	44	1	>	>=	refused	4	if count>rest.len-4: return -3
+diagnostic.lsrk	48	1	count!=0	false	refused	4	if count!=0:
+diagnostic.lsrk	54	1	!=	==	refused	3	while pending.len!=0:
+diagnostic.lsrk	57	1	left==KH_NO	true	refused	3	if left==KH_NO:
+diagnostic.lsrk	59	1	==	!=	refused	3	else if left==1:
+diagnostic.lsrk	59	1	left==1	true	refused	4	else if left==1:
+diagnostic.lsrk	66	1	pending.len==0	true	refused	4	if pending.len==0:
+diagnostic.lsrk	66	1	==	!=	refused	5	if pending.len==0:
+diagnostic.lsrk	78	1	n==rest.len	true	refused	3	if n==rest.len: return -3
+diagnostic.lsrk	85	1	c!=37	false	refused	4	if c!=37:
+diagnostic.lsrk	88	1	formats[i]==83	true	refused	5	if formats[i]==83:
+diagnostic.lsrk	90	1	pos>4294967295	true	refused	5	if pos>4294967295: return -3
+diagnostic.lsrk	103	1	not web_modes_valid(reason)	false	refused	3	if not web_modes_valid(reason): return -2
+diagnostic.lsrk	103	1	not	(removed)	refused	4	if not web_modes_valid(reason): return -2
+diagnostic.lsrk	104	1	kind==4	false	refused	4	if kind==4:
+diagnostic.lsrk	104	1	==	!=	refused	4	if kind==4:
+diagnostic.lsrk	114	1	kind==3	false	refused	4	else if kind==3:
+diagnostic.lsrk	117	1	pos>4294967295	false	refused	4	if pos>4294967295: return -3
+diagnostic.lsrk	117	1	pos>4294967295	true	refused	4	if pos>4294967295: return -3
+diagnostic.lsrk	119	1	==	!=	refused	4	else if kind==6:
+diagnostic.lsrk	120	1	payload.len!=8	true	refused	4	if payload.len!=8: return -3
+diagnostic.lsrk	120	1	!=	==	refused	5	if payload.len!=8: return -3
+diagnostic.lsrk	126	1	==	!=	refused	4	else if kind==2 or kind==5:
+diagnostic.lsrk	127	1	kind==2	true	refused	4	if kind==2:
+diagnostic.lsrk	133	1	pos>4294967295	false	refused	5	if pos>4294967295: return -3
+diagnostic.lsrk	140	1	pos>as_u64(dst.len)	false	refused	4	if pos>as_u64(dst.len): return -1

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-turn.lsrk	6	1	enabled==0	false	refused	2	if enabled==0:
-turn.lsrk	7	1	step==1	true	refused	2	if step==1: web_modes_put(edit dst:, edit p:, s:b"body();")
-turn.lsrk	7	1	step==1	false	refused	2	if step==1: web_modes_put(edit dst:, edit p:, s:b"body();")
-turn.lsrk	8	1	!=	==	refused	2	else if simple!=0:
-turn.lsrk	9	1	step==0	false	refused	2	if step==0: web_modes_put(edit dst:, edit p:, s:b"const mode={};let undo;")
-turn.lsrk	10	1	step==1	true	refused	2	if step==1: web_modes_put(edit dst:, edit p:, s:b"body(mode);")
-turn.lsrk	11	1	==	!=	refused	2	if step==2: web_modes_put(edit dst:, edit p:, s:b"if(mode.word){undo=r.dataset.exactMode;writeMode(mode.word);}")
-turn.lsrk	12	1	step==5	true	refused	3	if step==5: web_modes_put(edit dst:, edit p:, s:b"if(undo)writeMode(undo);")
-turn.lsrk	14	1	step==0	true	refused	2	if step==0: web_modes_put(edit dst:, edit p:, s:b"const mode={parent:modeTurn,saved:saved.slots};modeTurn=mode;")
-turn.lsrk	14	1	step==0	false	refused	3	if step==0: web_modes_put(edit dst:, edit p:, s:b"const mode={parent:modeTurn,saved:saved.slots};modeTurn=mode;")
-turn.lsrk	15	1	step==1	false	refused	2	if step==1: web_modes_put(edit dst:, edit p:, s:b"body(mode);mode.edits=edits;")
-turn.lsrk	16	1	==	!=	refused	2	if step==2: web_modes_put(edit dst:, edit p:, s:b"publishMode(mode);")
-turn.lsrk	16	1	step==2	true	refused	3	if step==2: web_modes_put(edit dst:, edit p:, s:b"publishMode(mode);")
-turn.lsrk	16	1	step==2	false	refused	2	if step==2: web_modes_put(edit dst:, edit p:, s:b"publishMode(mode);")
-turn.lsrk	19	1	step==5	false	refused	2	if step==5:
-turn.lsrk	19	1	step==5	true	refused	3	if step==5:
-turn.lsrk	20	1	==	!=	refused	2	if platforms==0: web_modes_put(edit dst:, edit p:, s:b"if(mode.dirty||mode.innerWrites&&mode.edits.length){prepared=view();commitView();}")
-turn.lsrk	22	1	pins!=0	false	refused	2	if pins!=0: web_modes_put(edit dst:, edit p:, s:b"prunePins(mode);")
-turn.lsrk	29	1	step==0	true	refused	3	if step==0: web_modes_put(edit dst:, edit p:, s:b"/*mode.begin*/")
-turn.lsrk	30	1	==	!=	refused	3	if step==1: web_modes_put(edit dst:, edit p:, s:b"/*mode.body*/")
-turn.lsrk	30	1	step==1	true	refused	2	if step==1: web_modes_put(edit dst:, edit p:, s:b"/*mode.body*/")
-turn.lsrk	31	1	step==2	false	refused	10	if step==2: web_modes_put(edit dst:, edit p:, s:b"/*mode.publish*/")
-turn.lsrk	32	1	==	!=	refused	3	if step==3: web_modes_put(edit dst:, edit p:, s:b"/*mode.accept*/")
-turn.lsrk	33	1	==	!=	refused	2	if step==4: web_modes_put(edit dst:, edit p:, s:b"/*mode.restore*/")
-turn.lsrk	40	1	step>=6	false	refused	2	if step>=6: return -3
-turn.lsrk	40	1	>=	>	refused	3	if step>=6: return -3
-turn.lsrk	56	1	<	<=	refused	2	if found<0: break
-turn.lsrk	56	1	found<0	true	refused	2	if found<0: break
-turn.lsrk	56	1	found<0	false	refused	2	if found<0: break
-turn.lsrk	62	1	and	or	refused	2	if enabled!=0 and hits!=1: return -4-as_i64(step)
-turn.lsrk	67	1	size>4294966783	false	refused	2	if size>4294966783: return 4294967295
-turn.lsrk	67	1	>	>=	SURVIVED	2	if size>4294966783: return 4294967295
-turn.lsrk	73	1	not web_modes_valid(source)	false	refused	3	if not web_modes_valid(source): return -2
-turn.lsrk	73	1	not	(removed)	refused	3	if not web_modes_valid(source): return -2
-turn.lsrk	73	1	not web_modes_valid(source)	true	refused	2	if not web_modes_valid(source): return -2
+turn.lsrk	6	1	enabled==0	false	refused	4	if enabled==0:
+turn.lsrk	7	1	step==1	true	refused	4	if step==1: web_modes_put(edit dst:, edit p:, s:b"body();")
+turn.lsrk	7	1	step==1	false	refused	4	if step==1: web_modes_put(edit dst:, edit p:, s:b"body();")
+turn.lsrk	8	1	!=	==	refused	5	else if simple!=0:
+turn.lsrk	9	1	step==0	false	refused	4	if step==0: web_modes_put(edit dst:, edit p:, s:b"const mode={};let undo;")
+turn.lsrk	10	1	step==1	true	refused	4	if step==1: web_modes_put(edit dst:, edit p:, s:b"body(mode);")
+turn.lsrk	11	1	==	!=	refused	4	if step==2: web_modes_put(edit dst:, edit p:, s:b"if(mode.word){undo=r.dataset.exactMode;writeMode(mode.word);}")
+turn.lsrk	12	1	step==5	true	refused	4	if step==5: web_modes_put(edit dst:, edit p:, s:b"if(undo)writeMode(undo);")
+turn.lsrk	14	1	step==0	true	refused	4	if step==0: web_modes_put(edit dst:, edit p:, s:b"const mode={parent:modeTurn,saved:saved.slots};modeTurn=mode;")
+turn.lsrk	14	1	step==0	false	refused	4	if step==0: web_modes_put(edit dst:, edit p:, s:b"const mode={parent:modeTurn,saved:saved.slots};modeTurn=mode;")
+turn.lsrk	15	1	step==1	false	refused	4	if step==1: web_modes_put(edit dst:, edit p:, s:b"body(mode);mode.edits=edits;")
+turn.lsrk	16	1	==	!=	refused	4	if step==2: web_modes_put(edit dst:, edit p:, s:b"publishMode(mode);")
+turn.lsrk	16	1	step==2	true	refused	4	if step==2: web_modes_put(edit dst:, edit p:, s:b"publishMode(mode);")
+turn.lsrk	16	1	step==2	false	refused	4	if step==2: web_modes_put(edit dst:, edit p:, s:b"publishMode(mode);")
+turn.lsrk	19	1	step==5	false	refused	4	if step==5:
+turn.lsrk	19	1	step==5	true	refused	5	if step==5:
+turn.lsrk	20	1	==	!=	refused	4	if platforms==0: web_modes_put(edit dst:, edit p:, s:b"if(mode.dirty||mode.innerWrites&&mode.edits.length){prepared=view();commitView();}")
+turn.lsrk	22	1	pins!=0	false	refused	4	if pins!=0: web_modes_put(edit dst:, edit p:, s:b"prunePins(mode);")
+turn.lsrk	29	1	step==0	true	refused	4	if step==0: web_modes_put(edit dst:, edit p:, s:b"/*mode.begin*/")
+turn.lsrk	30	1	==	!=	refused	5	if step==1: web_modes_put(edit dst:, edit p:, s:b"/*mode.body*/")
+turn.lsrk	30	1	step==1	true	refused	5	if step==1: web_modes_put(edit dst:, edit p:, s:b"/*mode.body*/")
+turn.lsrk	31	1	step==2	false	refused	12	if step==2: web_modes_put(edit dst:, edit p:, s:b"/*mode.publish*/")
+turn.lsrk	32	1	==	!=	refused	5	if step==3: web_modes_put(edit dst:, edit p:, s:b"/*mode.accept*/")
+turn.lsrk	33	1	==	!=	refused	4	if step==4: web_modes_put(edit dst:, edit p:, s:b"/*mode.restore*/")
+turn.lsrk	40	1	step>=6	false	refused	4	if step>=6: return -3
+turn.lsrk	40	1	>=	>	refused	4	if step>=6: return -3
+turn.lsrk	56	1	<	<=	refused	4	if found<0: break
+turn.lsrk	56	1	found<0	true	refused	4	if found<0: break
+turn.lsrk	56	1	found<0	false	refused	4	if found<0: break
+turn.lsrk	62	1	and	or	refused	4	if enabled!=0 and hits!=1: return -4-as_i64(step)
+turn.lsrk	67	1	size>4294966783	false	refused	4	if size>4294966783: return 4294967295
+turn.lsrk	67	1	>	>=	SURVIVED	4	if size>4294966783: return 4294967295
+turn.lsrk	73	1	not web_modes_valid(source)	false	refused	5	if not web_modes_valid(source): return -2
+turn.lsrk	73	1	not	(removed)	refused	5	if not web_modes_valid(source): return -2
+turn.lsrk	73	1	not web_modes_valid(source)	true	refused	4	if not web_modes_valid(source): return -2
 turn.lsrk	79	1	<	<=	refused	0	for i in 0..<limit:
-turn.lsrk	88	1	step==0	true	refused	2	if step==0:
-turn.lsrk	88	1	step==0	false	refused	2	if step==0:
-turn.lsrk	90	1	==	!=	refused	2	else if step==5:
-turn.lsrk	96	1	<	<=	SURVIVED	3	if used<0: return used
+turn.lsrk	88	1	step==0	true	refused	4	if step==0:
+turn.lsrk	88	1	step==0	false	refused	4	if step==0:
+turn.lsrk	90	1	==	!=	refused	4	else if step==5:
+turn.lsrk	96	1	<	<=	SURVIVED	4	if used<0: return used

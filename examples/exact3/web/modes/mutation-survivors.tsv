@@ -10,3 +10,5 @@ window_mode.lsrk	78	1	<	<=	An empty decoded name cannot equal a declared axis na
 window_mode.lsrk	82	1	<	<=	An empty decoded value cannot name a declared mode.
 window_mode.lsrk	116	1	p<0	false	The cursor is sticky on failure and the remaining tuple loop has no other side effects.
 leaf.lsrk	24	1	<	<=	The diagnostic cursor follows a literal prefix or equals sign and cannot be zero.
+pins.lsrk	71	1	<	<=	Exactly four bytes leave no payload. Positive lengths fail the next bounds check and kh_window_with refuses an empty text pin. Scratch digits are discarded on refusal.
+pins.lsrk	73	1	len==KH_NO	false	KH_NO is u32 MAX. With at least four bytes already consumed it exceeds the remaining u32 slice length and fails the next bounds check.

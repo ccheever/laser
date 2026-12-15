@@ -118,6 +118,15 @@ to new cases for marker bounds, missing numeric payload bytes, short
 buffers, selector escapes and declaration refusals. See the per-file
 tables and mutation-survivors.tsv for the final sample.
 
+The first complete sample missed a mutation at ink.lsrk line 54
+that set the reads bit unconditionally. I added a scheme boundary
+with plain ancestors to test_web_modes_path. The repeated ink run
+refused all 40 faults, including that mutation. The independent
+./check.sh k run with RUST_TREE unset reran all 766 cases after this
+test change. The final tables include 437 refusals and 13 equivalent
+changes across 450 mutations. No production file or Rust fixture
+changed during the run.
+
 ## Measurement
 
 The nine release pairs in baseline.json alternate order. Each process
