@@ -20,7 +20,7 @@ return and discards unpublished results on a trap. No retry cursor, work
 budget or asynchronous storage belongs to this crate.
 
 The first differential slice compares the encoded plans, including empty,
-unequal-length and single-byte changes. The baseline workload will compare
+unequal-length and single-byte changes. The baseline workload compares
 pairs of equal and changed encodings with optimized Rust and K, alternating
 order and retaining raw samples and process peak memory.
 
@@ -32,7 +32,7 @@ Set `RUST_TREE` to the Exact3 checkout and use the pinned environment with
 Cargo dependencies, Python 3, Clang, Node and kmutate available. It rebuilds
 a private workspace under the target directory, leaving the reference
 untouched. It compares freshly harvested TSV with the checked-in oracle
-before replaying the inputs and writing `evidence.json`.
+before accepting the replay and writing `evidence.json`.
 
 * `./check.sh build` builds K alone on both targets.
 * `./check.sh replay` runs committed vectors on all three Laser test arms.
@@ -40,5 +40,38 @@ before replaying the inputs and writing `evidence.json`.
 * `./check.sh record` leaves a candidate oracle under the target directory.
 * `./check.sh bench` prints paired timing samples and peak resident sizes.
 
-This checkpoint has 8 K lines, 92 Rust harness lines and no adapter.
-The 4 shell, 227 Python, 13 JS and 38 Rust benchmark lines are scaffolding.
+## Scope and counts
+
+[Development](development.lsrk) has 117 K lines. The 12 lines in
+[origin](origin.lsrk) supply the temporary origin link selection and
+a session check for the one direct dependency test. Unchanged snapshots
+under vendor total 3,620 lines, of which 883 join the executable. The
+[research notes](research.md) identify the remaining dependency calls.
+
+The following scaffolding earns no port coverage.
+
+| Scaffolding | Lines |
+| --- | ---: |
+| Rust capture | 278 |
+| Adapter and link script | 243 + 7 |
+| K protocol tests | 102 |
+| Python check and integration drivers | 240 + 80 |
+| Shell and Node launchers | 4 + 13 |
+| Rust and Python benchmark | 38 + 37 |
+| Captured TSV and targeted edits | 59 + 23 |
+
+The driver derives the Rust request constants from the K declarations and
+uses compiler-generated FFI wrappers. It records which wrappers completed
+after native calls. The overlay replaces the entire library source and
+builds the session CLI in the same private tree. The unmodified Rust tests
+still exercise real filesystem, compiler, engine, collection and style calls.
+The direct session mismatch case remains an origin test in that suite.
+Two replay inputs cover its guard independently. The only hand-written
+Rust outside the harness and adapter is in the pinned dependencies.
+
+The default run also needs the Rust wasm32-unknown-unknown standard library
+for the session CLI and the platform tools used by the Exact3 session suite.
+Session tests create short Unix socket paths in the system temporary
+directory. The lane uses a private mount for those paths via Cargo's
+target runner. All generated files, including candidate records and detailed
+logs, live under `CARGO_TARGET_DIR/origin_development`.

@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 root = Path.cwd()
-work = Path(os.environ["CARGO_TARGET_DIR"]) / "origin_dev"
+work = Path(os.environ["CARGO_TARGET_DIR"]) / "origin_development"
 os.environ.update(EOD_ABI=str(work), TMPDIR=str(work))
 shutil.copy(root / "oracle/vectors.tsv", work)
 subprocess.run(["rustc", "--edition=2021", "-C", "opt-level=3", root / "oracle/bench.rs",

@@ -11,10 +11,13 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+from integrate import integrate
+
 root = Path.cwd()
 oracle = root / "oracle"
 env = os.environ
-work = Path(env["CARGO_TARGET_DIR"]).resolve() / "origin_dev"
+work = Path(env["CARGO_TARGET_DIR"]).resolve() / "origin_development"
 work.mkdir(parents=True, exist_ok=True)
 if sys.argv[1:] == ["replay"]:
     # kmutate may run two copies concurrently.
@@ -82,7 +85,7 @@ def build():
 
 
 def source():
-    return (root / "development.lsrk").read_text()
+    return "\n".join((root / p).read_text() for p in (root / "order").read_text().split())
 
 
 def discover():
@@ -112,7 +115,10 @@ def setup():
     tests = (crate / "tests/compiled.rs").read_text()
     examples = crate / "examples"
     examples.mkdir()
-    (examples / "fixtures.inc").write_text(re.search(r'const NOTES: .*?"#;', tests, re.S)[0])
+    fixtures = [re.search(r'const ' + name + r': .*?"#;', tests, re.S)[0]
+                for name in ("NOTES", "PRODUCTS", "PAGED")]
+    fixtures.append(tests[tests.index("struct Fixed;"):tests.index("#[test]")])
+    (examples / "fixtures.inc").write_text("\n".join(fixtures))
     shutil.copy(oracle / "vectors.rs", examples / "eod.rs")
 
 
@@ -126,12 +132,51 @@ def replay(data):
         if value not in blobs:
             blobs[value] = "EOD_BYTES_" + str(len(blobs))
         return blobs[value]
+    def test(name, expr):
+        tests.append(f"@export_abi\npub fn test_eod_{name}() -> bool:\n\treturn {expr}\n")
+
     for row in data.splitlines():
         fields = row.split("\t")
-        if fields[0] == "pair":
+        kind = fields[0]
+        if fields[:2] == ["answer", "changed"]:
+            message = json.loads(fields[2][4:-1])
+            test("diagnostic", f"eod_output(request: 21, value: {literal(message.encode().hex())})")
+        elif kind == "pair":
             _, name, a, b, ok = fields
-            tests.append(f"@export_abi\npub fn test_eod_{name}() -> bool:\n"
-                         f"\treturn eod_compare(running: {literal(a)}, again: {literal(b)})=={ok}\n")
+            args = f"running: {literal(a)}, again: {literal(b)}"
+            if name in ("notes", "served", "changed"):
+                test(name, f"eod_recompile({args}, expected: {0 if ok == 'true' else 21})")
+            else:
+                test(name, f"eod_compare({args})=={ok}")
+        elif kind == "session":
+            _, built, session, result = fields
+            ok = str(result == "Ok(())").lower()
+            test("session_" + built, f"eod_same_session(built: {built}, session: {session})=={ok}")
+        elif kind == "viewport":
+            _, w, h, font = fields
+            test("viewport", f"eod_expected_viewport(width: {w}, height: {h}, font: {font})")
+        elif kind == "failure":
+            _, name, phase, _ = fields
+            test(name, f"eod_trace_next(request: {phase}, ok: false)==1")
+        elif kind == "invalid":
+            test("truncated", "eod_open_next(request: eod_compiled(), ok: false, accounts: false)==1")
+        elif kind == "open":
+            _, name, entry, session, stamps, paging, accounts, result = fields
+            authored = str(entry == "test").lower()
+            start = {"compiled": "eod_compiled()", "selected": "eod_compiled_selected()",
+                     "normal": "eod_compiled_with_application(false)",
+                     "test": "eod_compiled_with_application(true)"}[entry]
+            ctor = 11 + 2 * (entry == "test") + (accounts == "true")
+            links = 1 if stamps == "true" else 2 if paging == "true" else 3
+            ok = result == f"Ok({session})"
+            assert ok or (session == "0" and result.startswith("Err("))
+            test("open_" + name,
+                 f"eod_admitted_links(stamps: {stamps}, paging: {paging})=={links} and "
+                 f"eod_requests(entry: {start}, authored: {authored}, accounts: {accounts}, "
+                 f"expected: {ctor}, accepted: {str(ok).lower()})")
+        else:
+            # Opaque dependency outputs are compared verbatim by the linked oracle.
+            assert kind in ("scene", "answer", "pages")
     constants = []
     for value, key in blobs.items():
         raw = "".join(f"\\x{b:02x}" for b in bytes.fromhex(value))
@@ -141,7 +186,7 @@ def replay(data):
 
 def check_vectors():
     expected = (oracle / "vectors.tsv").read_text()
-    src = source() + "\n" + replay(expected)
+    src = source() + "\n" + (oracle / "protocol.lsrk").read_text() + "\n" + replay(expected)
     (work / "replay.lsrk").write_text(src)
     args = ["--target=native64", "--json"]
     v = json.loads(run(laser, "test", "replay.lsrk", *args))
@@ -154,8 +199,9 @@ def check_vectors():
     mutations = {}
     for row in (oracle / "mutations.tsv").read_text().splitlines():
         name, old, new = row.split("\t")
-        assert src.count(old) == 1, name
-        (work / "mutant.lsrk").write_text(src.replace(old, new))
+        old, new = [s.replace(r'\n', '\n').replace(r'\t', '\t') for s in (old, new)]
+        assert source().count(old) == 1, name
+        (work / "mutant.lsrk").write_text(src.replace(old, new, 1))
         result = run(laser, "test", "mutant.lsrk", *args, reject=True)
         assert result["passed"] + result["failed"] == v["passed"]
         mutations[name] = result["failed"]
@@ -176,15 +222,19 @@ elif mode == ["build"]:
     build()
 elif mode in ([], ["record"]):
     build()
+    if not mode:
+        check_vectors()
+        evidence["rungs"][2]["kmutate"] = discover()
     setup()
     data = run(*cargo, cwd=tree)
     (work / "vectors.tsv").write_text(data)
     if not mode:
         assert data == (oracle / "vectors.tsv").read_text(), "stock oracle differs from committed vectors"
-        check_vectors()
-        evidence["rungs"][2]["kmutate"] = discover()
+        evidence["rungs"][2]["oracle_rows"] = len(data.splitlines())
         evidence.update(source_sha256=hashlib.sha256(source().encode()).hexdigest(),
                         vectors_sha256=hashlib.sha256(data.encode()).hexdigest())
+        (work / "differential.json").write_text(json.dumps(evidence, indent=2) + "\n")
+        evidence["rungs"][3] = integrate(work, tree, crate, oracle, source(), cargo, data, run)
         (root / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
 else:
     sys.exit("usage: check.sh [build|record|replay|discover|bench]")

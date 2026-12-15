@@ -1,19 +1,19 @@
 {
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1,
-        "residual": 0,
+        "approved": 138,
+        "residual": 54,
         "commands": [
           "laser verify development.lsrk --target=native64 --lean --json",
           "laser build development.lsrk --target=native64 --lean --release --emit-abi . --static-lib libeod.a"
         ]
       },
       "wasm32": {
-        "approved": 1,
-        "residual": 0,
+        "approved": 138,
+        "residual": 54,
         "commands": [
           "laser verify development.lsrk --target=wasm32 --lean --json",
           "laser build development.lsrk --target=wasm32 --lean --release -o development.wasm"
@@ -28,27 +28,53 @@
         "node oracle/wasm.js replay.wasm",
         "laser test mutant.lsrk --target=native64 --json"
       ],
-      "tests": 33,
+      "tests": 58,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 33,
+      "wasm": 58,
       "failed_tests_by_mutation": {
-        "length": 13,
-        "contents": 20
+        "length": 16,
+        "contents": 20,
+        "admission": 5,
+        "selection": 5,
+        "selected": 6,
+        "directory": 10,
+        "viewport": 1,
+        "admitted_paging": 2,
+        "notebook": 1,
+        "session": 3,
+        "mapped": 8,
+        "accounts": 8,
+        "authored_accounts": 3,
+        "ordinary": 7,
+        "running": 4,
+        "source": 1,
+        "changed": 4,
+        "diagnostic": 1,
+        "table": 3,
+        "trace": 3,
+        "capacity": 2,
+        "open_error": 3,
+        "trace_error": 5
       },
       "kmutate": {
         "development.lsrk": {
           "command": "kmutate development.lsrk --root . --max 1000 --jobs 2 --run ./check.sh replay --out $WORK/development.tsv",
-          "refused": 5
+          "refused": 143
+        },
+        "origin.lsrk": {
+          "command": "kmutate origin.lsrk --root . --max 1000 --jobs 2 --run ./check.sh replay --out $WORK/origin.tsv",
+          "refused": 11
         }
-      }
+      },
+      "oracle_rows": 59
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "774168f45bb5ffea2079ef60ff688b825ddaaa0832a847e0e452f30bf7ee15ba",
-  "vectors_sha256": "2eb881f7466a75b5f58a11df856d9f1264e01c50d74bb9a600ffb725eb1ca0e6"
+  "source_sha256": "85a2f125de5f077c8e1911ed9add735f278220d06802dd6e60dd8c41591793a1",
+  "vectors_sha256": "d5b7421b043d9e2cf41b9857c0f089e9b2eeb0f795722033e572f55101224ffa"
 }
