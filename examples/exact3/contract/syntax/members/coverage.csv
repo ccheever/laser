@@ -7,4 +7,4 @@ contract/syntax/src/params.rs,83,src,untouched,0,,Interface only
 contract/syntax/src/sequence.rs,38,src,untouched,0,,Interface only
 contract/syntax/src/tap.rs,49,src,untouched,0,,Interface only
 contract/syntax/src/test_steps.rs,633,src,untouched,0,,Interface only
-contract/syntax/src/tool.rs,69,src,untouched,0,,Interface only
+contract/syntax/src/tool.rs,69,src,partial,1,shared.lsrk members/tool.lsrk,Words and derives. Row builder pending

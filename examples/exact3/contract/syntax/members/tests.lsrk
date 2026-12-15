@@ -1,0 +1,6 @@
+pub fn test_cs_mem_tool_refusal() -> bool:
+  var dst: FixedArray[u8, 8]=fixed_new()
+  if cs_consequence_word(tag: 3, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_tool_derive(tool: b"ab", clause: b"c", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_tool_derive(tool: b"\xff", clause: b"", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  return cs_tool_derive(tool: b"", clause: b"\xff", edit dst: dst.as_mut_slice())==CS_NONE
