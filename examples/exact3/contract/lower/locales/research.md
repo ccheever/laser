@@ -143,7 +143,7 @@ incomplete transform fields, a transform-only region, a misplaced script
 and a five-letter variant. Reapplying the nine individual changes from
 the two reports against the expanded fixtures refused all nine.
 
-## Current build
+## Earlier build
 
 The pin in evidence.json is the authoritative build identity. The
 2f0700f0 [repeat benchmark](oracle/bench-current.csv) again accepted
@@ -183,9 +183,9 @@ misuse tests for strings and formats were independently replayed
 while the integration suites were running. No production code,
 adapter or committed vector changed during that check.
 
-## Integrated result
+## Pre-audit integrated result
 
-The final check on compiler 2f0700f0 and Rust 1.100.1 passed with 739
+The pre-audit check on compiler 2f0700f0 and Rust 1.100.1 passed with 739
 approved and 497 residual sites in the production join. All 787 vectors
 matched through the native adapter. The three-arm and Node Wasm runs
 each passed 142 batches. All 20 targeted faults were refused. Of the 320
@@ -213,3 +213,19 @@ and private use retain their own validation, and the entry validates
 the whole UTF-8 loan. A separate two-million-tag diagnostic run with
 the same subtag grammar found no further differences. The replay now
 includes the original miss and fifteen adjacent cases.
+
+Two more limits needed direct K tests. A mutation that unconditionally
+advanced the locale cursor survived on short inputs. The cursor now
+has a helper tested at the final two u32 positions. Replacing the guard
+with true failed laser_test_cl_locales_direction_limits on Wasm. Review
+of the table order loop also exposed a missing base with an odd number
+of output words. For base ar, only table en and three output words,
+the old implementation tried to write word three. Wasm reported
+`AssertionError [ERR_ASSERTION]: laser_test_cl_locales_strings_edges`
+and a nonzero call status instead of CL_NONE. K now checks the pair
+ordinal against the number of tables. The corrected test also covers
+a valid base, a base ordered last, duplicate bases and descending ends.
+All ten strings batches passed the isolated Wasm replay. I stopped
+the earlier archive check during format generation to retest the new
+source. That interruption produced `Broken pipe` and
+`Rust -6, adapter -15` in the old log.
