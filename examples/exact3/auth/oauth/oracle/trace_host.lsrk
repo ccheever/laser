@@ -1,0 +1,91 @@
+// The final six words stand for the lease double. Values are immutable
+// spans in the test bank. A production driver compacts between calls.
+fn oa_test_slot(m: Slice[u64],d: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let x=m[OA_KEY]
+  let s=d.tail(oa_at(x)).take(oa_len(x))
+  if gr_eq(a: s,b: b"auth.store"): return 140
+  if s.len!=28 and s.len!=29: return 0
+  let slot=as_u32(s[s.len-1])-48
+  if slot>1: return 0
+  if gr_starts(s:,p: b"auth.slot."): return 136+slot*2
+  if gr_starts(s:,p: b"auth.rslot."): return 137+slot*2
+  return 0
+
+fn oa_test_init(edit m: Slice[u64],edit d: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not oa_save(edit m:,edit d:,k: OA_ISSUER,s: b"https://issuer.test"): return false
+  if not oa_save(edit m:,edit d:,k: OA_AUTH,s: b"https://issuer.test/authorize"): return false
+  if not oa_save(edit m:,edit d:,k: OA_ENDPOINT,s: b"https://issuer.test/token"): return false
+  if not oa_save(edit m:,edit d:,k: OA_CLIENT,s: b"fixture"): return false
+  if not oa_save(edit m:,edit d:,k: OA_CALLBACK,s: b"fixture://login/callback"): return false
+  return oa_save(edit m:,edit d:,k: OA_SECRET,s: b"auth.access")
+
+fn oa_trace(fault: u32,body,events: Slice[u8],code,generation,revision,turn: u64,signed: bool) -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,141]=fixed_new()
+  var d: FixedArray[u8,4096]=fixed_new()
+  var w: FixedArray[u8,2048]=fixed_new()
+  var random: FixedArray[u8,64]=fixed_new()
+  if not oa_test_init(edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+  m[14]=4
+  var p: u32=0
+  var failed=false
+  for step in 0..<100:
+    let op=oa_step(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())
+    if op==0:
+      if m[14]==4:
+        if m[2]!=0: return false
+        if not oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_INPUT,s: b"fixture://login/callback?state=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&code=fixture-code"): return false
+        m[14]=5
+        if fault==1: m[14]=11
+        continue
+      if m[14]==11:
+        if m[16]!=1: return false
+        m[14]=5
+        continue
+      if m[14]==5:
+        if m[2]==as_u64(fault) and fault>=20: continue
+        if m[2]!=code: return false
+        if fault==2:
+          m[14]=6
+          continue
+        if fault==3:
+          if not oa_available(m.as_slice()): return false
+          m[14]=9
+          continue
+      if m[14]==9:
+        if m[2]!=0 or m[20]!=0 or p>=events.len or events[p]!=10: return false
+        p+=1
+        if not oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_ANSWER,s: body): return false
+        m[14]=10
+        continue
+      if m[14]==10:
+        if m[2]!=0 or m[20]!=1: return false
+        m[14]=1
+        continue
+      return p==events.len and m[2]==code and m[4]==generation and m[49]==revision and m[51]==turn and (m[5]==1)==signed
+    if op==1 or op==4 or op==13 or op==16: continue
+    if op==9 or op==12:
+      var n: u32=64
+      if op==12: n=16
+      if not oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: random.as_slice().take(n)): return false
+      continue
+    if p>=events.len or as_u32(events[p])!=op: return false
+    p+=1
+    if op==14: m[OA_REPLY]=m[135]
+    if op==7 or op==15:
+      m[135]=m[OA_VALUE]
+      m[3]=1
+    if op==5 or op==6:
+      let slot=oa_test_slot(m: m.as_slice(),d: d.as_slice())
+      if slot==0: return false
+      if op==5: m[OA_REPLY]=m[slot]
+      if op==6: m[slot]=m[OA_VALUE]
+    if op==10:
+      if fault>=20 and not failed:
+        m[2]=as_u64(fault)
+        failed=true
+      else:
+        if not oa_save(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),k: OA_REPLY,s: body): return false
+  return false

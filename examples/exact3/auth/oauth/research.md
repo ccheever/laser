@@ -66,3 +66,23 @@ or return. K compacts the retained spans into a new bank at the call
 boundary. This uses considerably more copying than the original. A trap
 has no recovery protocol beyond discarding the call and reloading durable
 state. No timing or allocation claim is made about the integrated path.
+
+## Call traces and mutation sampling
+
+The journal in oracle/traces.rs wraps the original memory lease. It records
+ordered reads, writes, leases, confirmation, exchange, installation and
+flight attempts. Eight traces compare retryable and terminal exchanges,
+cancellation, a login, a sign-out and a refresh followed by reload.
+The K double supplies deterministic entropy, since random bytes differ
+between real runs. Each trace checks the observed error, publication,
+generation, revision and turn. The native suites additionally check names,
+values and concurrency. They remain the only evidence for many fault paths.
+
+The first kmutate sample (one fault per implementation file, default seed)
+missed the empty callback code, retry after a fence, empty tagged access and
+non-Bearer token type. New tests refused all four on rerun. See
+oracle/kmutate.tsv. This is a sample, far short of exhaustive mutation
+coverage. The regular gate replays explicit seeds in oracle/mutations.tsv.
+The optimized grammar harness compares a million inputs per reader for
+five families. These grammar distributions do not span arbitrary URLs or
+serde values. They exercise output and refusal, not allocation failure.

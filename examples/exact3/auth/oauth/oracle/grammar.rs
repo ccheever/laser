@@ -1,0 +1,229 @@
+// Seeded grammar comparisons link the unmodified crate and the K archive.
+use exact_auth_oauth::{callback_scheme, committed_revision, AuthConfig, AuthError, TokenResponse};
+use exact_secrets::{CredentialLease, LeasedBackend, OAuthMemoryStore};
+include!(concat!(env!("K_ABI"), "/oauth.rs"));
+struct Rng(u64);
+impl Rng {
+    fn word(&mut self) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 as usize
+    }
+    fn one<'a>(&mut self, options: &'a [&'a str]) -> &'a str {
+        options[self.word() % options.len()]
+    }
+    fn damage(&mut self, s: &mut Vec<u8>) {
+        let n = self.word() % s.len();
+        match self.word() % 16 {
+            0 => s.truncate(n),
+            1 => s[n] = self.word() as u8,
+            2 => s.push(b'\n'),
+            3 => s[n] = 0,
+            _ => (),
+        }
+    }
+}
+fn main() {
+    let mut r = Rng(0xd14a_6775_bc93_9919);
+    let mut tmp = vec![0; 4096];
+    let mut words = [0; 12];
+    let store = OAuthMemoryStore::new();
+    let lease = store.lease().unwrap();
+    let mut cfg = AuthConfig {
+        issuer: "https://example.test".into(),
+        authorization_endpoint: "https://example.test/auth".into(),
+        token_endpoint: "https://example.test/token".into(),
+        client_id: "id".into(),
+        scopes: vec![],
+        callback_uri: "abc:/x".into(),
+        access_secret: "secret".into(),
+    };
+    let mut done = [0u32; 5];
+    for i in 0..1_000_000 {
+        let val = r.word();
+        let key = r.one(&[
+            "x",
+            "unknown",
+            "code",
+            "n",
+            "💬",
+            "token_type",
+            "access_token",
+            "expires_in",
+            "refresh_token",
+            "issuer",
+            "subject",
+            "subject",
+            "unknown",
+        ]);
+        let extra = r.one(&[
+            "null",
+            "42",
+            "false",
+            "[]",
+            "-0",
+            "1e400",
+            "[1,{\"a\":true}]",
+            "\"x\"",
+            "\"\\ud800\"",
+            "{}",
+            "-1",
+            "1.5",
+            "18446744073709551616",
+        ]);
+        let access = r.one(&[
+            "TOK", "-a", "T~_", "=", "a b", "a==b", "abc==", "", "\\u0054", "x/Y", "TOKEN",
+        ]);
+        let mut token=format!(r#"{{"token_type":"Bearer","access_token":"{access}","subject":"u{val}","issuer":"https://login","{key}":{extra}}}"#).into_bytes();
+        r.damage(&mut token);
+        let rust = TokenResponse::from_json(&token)
+            .ok()
+            .map(|t| t.expires_in());
+        let k = ffi::oa_token(&token, &mut words, &mut tmp)
+            .unwrap()
+            .then(|| (words[5] != 0).then_some(words[4]));
+        assert_eq!(rust, k, "token {i} {token:?}");
+        done[0] += 1;
+        let status = [399, 400, 400, 401, 401, 402, 429, 500][r.word() % 8];
+        let key = r.one(&["err\\u006fr", "error", "optional", "x", "error_description"]);
+        let mut body =
+            format!(r#"{{"error":"invalid_grant","{key}":{extra},"n":{val}}}"#).into_bytes();
+        r.damage(&mut body);
+        let rust = TokenResponse::refusal(status, &body);
+        let k = match ffi::oa_refusal(status.into(), &body).unwrap() {
+            26 => AuthError::InvalidGrant,
+            x => AuthError::TokenHttp((x - 65536) as u16),
+        };
+        assert_eq!(rust, k, "refusal {i} {body:?}");
+        done[1] += 1;
+        let scheme = r.one(&[
+            "x",
+            "APP.Scheme",
+            "notes",
+            "1test",
+            "ftp",
+            "about",
+            "web+demo",
+            "http",
+            "abc-",
+            "xyz",
+            "data",
+            "mailto",
+            "https",
+        ]);
+        let path = r.one(&[
+            "/",
+            "//host/",
+            "/a/../b",
+            "//localhost:0/x",
+            "//[::1]:80/",
+            "//user@x/",
+            "///",
+            "//",
+            "//x:65536/",
+            "//x:42",
+            "/中",
+            "/a\t",
+            "/\\",
+            "/x#",
+        ]);
+        let query = r.one(&[
+            "a",
+            "a&b",
+            "&a%20b&a+b",
+            "%73tate",
+            "code",
+            "from",
+            "iss",
+            "error_uri",
+            "from&from",
+            "%ff",
+        ]);
+        let s = format!("{scheme}:{path}?{query}={val}");
+        let rust = callback_scheme(&s).ok();
+        let n = ffi::oa_url(s.as_bytes(), 3, &mut tmp).unwrap() as usize;
+        let k = (n != 0).then(|| std::str::from_utf8(&tmp[..n]).unwrap().to_owned());
+        assert_eq!(rust, k, "scheme {i} {s}");
+        done[2] += 1;
+        let proto = r.one(&["https", "http", "HTTP", "HTTPS", "ws"]);
+        let host = r.one(&[
+            "127.0.0.1",
+            "localhost",
+            "LOCALHOST",
+            "x.test",
+            "a.b:0",
+            "127.1",
+            "a@test",
+            "x:65535",
+            "x:65536",
+            "[::1]",
+            "host:",
+            "x%20y",
+            "x\\z",
+            "127.0.0.2",
+            "é.example",
+        ]);
+        let key = r.one(&[
+            "code",
+            "state",
+            "code_challenge",
+            "client_id",
+            "redirect_uri",
+            "%63ode",
+            "grant_type",
+            "q",
+            "q&q",
+            "q%20w&q+w",
+        ]);
+        let s = format!("{proto}://{host}/a{val}?{key}={i}");
+        let role = (r.word() % 3) as u32;
+        let field = match role {
+            0 => &mut cfg.issuer,
+            1 => &mut cfg.authorization_endpoint,
+            _ => &mut cfg.token_endpoint,
+        };
+        let old = std::mem::replace(field, s.clone());
+        let rust = cfg.validate().is_ok();
+        let k = ffi::oa_url(s.as_bytes(), role, &mut tmp).unwrap() != 0;
+        assert_eq!(rust, k, "endpoint {i} {role} {s}");
+        match role {
+            0 => cfg.issuer = old,
+            1 => cfg.authorization_endpoint = old,
+            _ => cfg.token_endpoint = old,
+        }
+        done[3] += 1;
+        let deadline = r.one(&[
+            "null",
+            "0",
+            "18446744073",
+            "18446744074",
+            "-1",
+            "{}",
+            "[1,2]",
+            r#"{"secs":0,"nanos":999999999}"#,
+            r#"{"secs":18446744073,"nanos":709551615}"#,
+            r#"{"nanos":709551616,"secs":18446744073}"#,
+        ]);
+        let binding = r.one(&["secret", "abc", ".hidden", "X", "auth.access", "x_"]);
+        let mask = r.one(&["", "0", "1", "0,1", "1,0", "2", "0,0"]);
+        let raw = if val % 3 == 0 {
+            format!(
+                r#"{{"v":1,"state":"signed_out","rev":{val},"access_secret":"{binding}","cleanup":[{mask}]}}"#
+            )
+        } else {
+            format!(
+                r#"{{"v":1,"slot":{},"rev":{val},"access_secret":"{binding}","issuer":"i","subject":"s","expires_at":{deadline},"turn":{i}}}"#,
+                val % 2
+            )
+        };
+        lease.write_credential("auth.session", Some(&raw)).unwrap();
+        let rust = committed_revision(&lease).ok();
+        let k = ffi::oa_record(raw.as_bytes(), &mut words, &mut tmp)
+            .unwrap()
+            .then_some(words[1]);
+        assert_eq!(rust, k, "record {i} {raw}");
+        done[4] += 1;
+    }
+    println!("{done:?}");
+}

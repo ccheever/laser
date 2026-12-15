@@ -8,3 +8,61 @@ pub fn test_oa_utf8() -> bool:
   var dst: FixedArray[u8,64]=fixed_new()
   if oa_account_key(issuer: b"\xff",subject: b"",edit dst: dst.as_mut_slice()): return false
   return not oa_account_key(issuer: b"",subject: b"\xf0",edit dst: dst.as_mut_slice())
+
+pub fn test_oa_empty_authorization_code() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u8,128]=fixed_new()
+  var info: FixedArray[u64,3]=fixed_new()
+  return oa_callback(raw: b"app:/a?state=x&code=",expected: b"app:/a",state: b"x",issuer: b"https://x",edit w: w.as_mut_slice(),edit info: info.as_mut_slice())==OA_InvalidCallback
+
+pub fn test_oa_retry_fenced() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  m[14]=3
+  m[7]=1
+  return oa_start(edit m: m.as_mut_slice(),d: b"")==2 and m[1]==10
+
+pub fn test_oa_empty_access() -> bool:
+  facets no_gc, fuel
+  var tag: FixedArray[u8,65]=fixed_new()
+  var r: FixedArray[u64,12]=fixed_new()
+  var w: FixedArray[u8,128]=fixed_new()
+  if not oa_tag(raw: b"",access: b"",edit dst: tag.as_mut_slice()): return false
+  tag[64]=10
+  return oa_access(r: r.as_slice(),d: tag.as_slice(),x: oa_span(p: 0,n: 65),edit w: w.as_mut_slice())==0
+
+pub fn test_oa_storage_error_map() -> bool:
+  if oa_secret_error(tag: 0,metadata: false)!=3: return false
+  if oa_secret_error(tag: 1,metadata: false)!=4: return false
+  if oa_secret_error(tag: 2,metadata: false)!=5: return false
+  if oa_secret_error(tag: 3,metadata: true)!=4: return false
+  if oa_secret_error(tag: 4,metadata: false)!=4: return false
+  if oa_secret_error(tag: 4,metadata: true)!=2: return false
+  if oa_secret_error(tag: 5,metadata: false)!=6: return false
+  return oa_secret_error(tag: 6,metadata: false)==7
+
+pub fn test_oa_expiry_edges() -> bool:
+  if oa_expiry(kind: 0,deadline: 0,now: 0,bad: true)!=0: return false
+  if oa_expiry(kind: 1,deadline: 10,now: 9,bad: false)!=0: return false
+  if oa_expiry(kind: 2,deadline: 10,now: 10,bad: false)!=23: return false
+  if oa_expiry(kind: 2,deadline: 10,now: 11,bad: false)!=23: return false
+  return oa_expiry(kind: 1,deadline: 10,now: 9,bad: true)==22
+
+pub fn test_oa_retry_schedule() -> bool:
+  if oa_pause(at: 0,e: 0)!=0: return false
+  if oa_pause(at: 1,e: 3)!=50: return false
+  if oa_pause(at: 2,e: 7)!=250: return false
+  if oa_pause(at: 3,e: 6)!=1000: return false
+  return oa_pause(at: 1,e: 8)==1000
+
+pub fn test_oa_transport_policy() -> bool:
+  facets no_gc, fuel
+  var p: FixedArray[u64,5]=fixed_new()
+  if not oa_post(s: b"https://example.test",local: false,edit policy: p.as_mut_slice()): return false
+  if p[0]!=10 or p[1]!=16384 or p[2]!=32768 or p[3]!=0 or p[4]!=0: return false
+  if oa_post(s: b"http://localhost",local: false,edit policy: p.as_mut_slice()): return false
+  if not oa_post(s: b"http://localhost",local: true,edit policy: p.as_mut_slice()): return false
+  if p[4]!=1: return false
+  if oa_response(status: 200,read_ok: false,s: b"")!=22: return false
+  if oa_response(status: 299,read_ok: true,s: b"")!=0: return false
+  return oa_response(status: 300,read_ok: true,s: b"")==65836

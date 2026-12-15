@@ -5,3 +5,10 @@ if not oa_bearer(a)	if oa_bearer(a)
 port>65535	port>=65535
 if role==7: return sec_name	if role==6: return sec_name
 r[2]>1: return false	r[2]>=0: return false
+if oa_len(code)==0: return OA_InvalidCallback	if false: return OA_InvalidCallback
+if m[6]==0 and m[7]==0 and m[54]==0	if m[6]==0 or m[7]==0 and m[54]==0
+if oa_len(x)<=65	if oa_len(x)<65
+if not gr_ci(a: dst.tail(n).take(len),b: b"Bearer"): return false	if not gr_ci(a: dst.tail(n).take(len),b: b"Bearer"): return true
+if pc==83:	if pc!=83:
+if standing!=0: return oa_finished	if standing==0: return oa_finished
+if m[14]==2:	if m[14]!=2:

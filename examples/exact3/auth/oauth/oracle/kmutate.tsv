@@ -1,0 +1,12 @@
+file	line	was	became	first	final
+browser.lsrk	140	oa_len(code)==0	false	SURVIVED	refused
+config.lsrk	77	path.len<2 or path[1]!=47	true	refused	refused
+error.lsrk	68	tag==OA_StateMismatch	false	refused	refused
+flow.lsrk	10	and	or	SURVIVED	refused
+frame.lsrk	163	<=	<	SURVIVED	refused
+install.lsrk	127	==	!=	refused	refused
+lib.lsrk	35	i+1==blocks	true	refused	refused
+record.lsrk	151	root==1 and pos<9	true	refused	refused
+refresh.lsrk	47	!=	==	refused	refused
+session.lsrk	85	==	!=	refused	refused
+transport.lsrk	107	false	true	SURVIVED	refused

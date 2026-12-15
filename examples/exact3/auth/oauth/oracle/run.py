@@ -60,7 +60,7 @@ def workspace():
     (crate/"examples").mkdir(exist_ok=True)
 
 def vectors():
-    return (P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()).replace("\t","  ")
+    return (P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
 
 def test():
     stage("rung2")
@@ -69,6 +69,9 @@ def test():
     (work/"vectors.lsrk").write_text(oracle)
     assert oracle == P("oracle/vectors.lsrk").read_text(), "Rust oracle changed"
     section.update(oracle=oracle.count("pub fn test_"),sha256=hashlib.sha256(oracle.encode()).hexdigest())
+    traces=run("cargo","run",*cargo,"--quiet","--example","traces",cwd=ws)
+    assert traces==P("oracle/traces.lsrk").read_text()
+    section["traces"]=traces.count("pub fn test_")
     tests=work/"cases.lsrk"
     tests.write_text(raw+vectors())
     result=json.loads(run(laser,"test",tests,"--json"))
@@ -83,6 +86,11 @@ def test():
         r=json.loads(run(laser,"test",path,"--json",reject=True))
         assert r["failed"]>0
         section["mutations"].append([old,new,r["failed"]])
+    stage("grammar")
+    run("cargo","rustc",*cargo,"--release","--example","grammar","--","-Lnative="+str(abi),"-lstatic=port",cwd=ws)
+    amounts=json.loads(run(target/"release/examples/grammar"))
+    assert len(amounts)==5 and min(amounts)>=1000000
+    section["compared"]=dict(zip(["token","refusal","callback_scheme","endpoint","record"],amounts))
     stage("wasm32")
     version=run("clang","-dumpversion").strip().split(".")[0]
     host=re.search(r"(?m)^host: (.+)$",run("rustc","-vV"))[1]

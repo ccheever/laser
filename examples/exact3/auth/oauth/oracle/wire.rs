@@ -10,6 +10,8 @@ fn wire() {
         .unwrap();
     let mut cases = vec![
         valid.to_owned(),
+        valid.replace("Bearer", "Basic"),
+        valid.replace("Bearer", "bEaReR"),
         String::new(),
         "{}".into(),
         r#"["xx",null,"alice","test",null,"BEARER"]"#.into(),
