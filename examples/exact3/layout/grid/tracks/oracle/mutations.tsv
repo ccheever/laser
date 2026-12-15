@@ -1,0 +1,1 @@
+unit	return lu_narrow(raw)	return as_i32(raw)

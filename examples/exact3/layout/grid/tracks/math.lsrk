@@ -1,0 +1,3 @@
+@export_abi
+pub fn gd_unit(raw: i64) -> i32:
+	return lu_narrow(raw)

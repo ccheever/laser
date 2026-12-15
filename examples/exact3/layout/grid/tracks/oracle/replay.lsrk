@@ -1,0 +1,10 @@
+fn gd_read64(buf: Slice[u8], i: u32) -> u64:
+	return as_u64(buf.read_u32_le(i))|(as_u64(buf.read_u32_le(i+4))<<32)
+
+fn gd_check_unit(buf: Slice[u8]) -> bool:
+	facets fuel
+	let n=buf.len/12
+	for j in 0..<n:
+		let i=j*12
+		if gd_unit(as_i64(gd_read64(buf:, i:)))!=as_i32(buf.read_u32_le(i+8)): return false
+	return n>0 and n*12==buf.len
