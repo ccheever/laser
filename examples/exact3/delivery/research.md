@@ -454,3 +454,29 @@ All 429 tests passed on native O3, native ASan/UBSan and Pilot. All
 were rejected by a failing test. The internal K controls above include
 test-only probes and are separate from the ignored upstream Rust mutation
 driver and from the external 200-mutation sample.
+
+[observed] Independent replay of the committed vectors with RUST_TREE
+set to a missing path passed 429 tests across the same 17 joins. All
+12 vendored K files matched the corresponding source snapshots. A separate
+64 MiB one-shot probe still reported `Trap(FuelExhausted)` in Pilot.
+An exported arena still failed in Wasm clang with `unknown type name
+'LaserArena'`. These probes are outside the passing product suites.
+
+[observed] The two Cargo suites each reported 126 passing tests and one
+ignored. Those include three exact-apple-delivery tests. In delivery,
+120 of 124 declared tests completed a recorded K call. Three clean-machine
+cases returned before using their absent fixtures. The ignored seeds
+driver compiles patched Rust. The helper module has no cases. Three test
+rows have focused rung 3 evidence, one has a rung 2 replay and seven have
+mixed native replay with only a conservative rung 1 claim. No source
+file has received independent review.
+
+[observed] The named-thread observations include 14 of the 15 exported
+asset functions, 11 of 14 collection functions, eight of ten directory
+functions and all four transfer functions. Calls inside K are invisible
+to that instrument. Windowed reads call del_read_asset, retention calls
+del_retention_length, the set operations call del_keep and del_digest_name,
+and directory traversal uses del_entry. The fallback del_ancestor is
+tested portably. Of the eight exports in files.lsrk, six were recorded
+in these runs. The two missing ones, del_bundle and del_lookup, serve
+host.rs, which remains partial.
