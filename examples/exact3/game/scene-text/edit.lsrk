@@ -1,0 +1,61 @@
+// Tuning paths have no ceiling on the number of type segments.
+fn st_type_path(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	var i: u32=0
+	while i<s.len:
+		if s[i]==58:
+			if not st_ident(s.tail(start).take(i-start)): return false
+			i+=1
+			if i==s.len or s[i]!=58: return false
+			start=i+1
+		i+=1
+	return st_ident(s.tail(start))
+
+// A decimal step must fit the native reference's 64-bit index.
+// Return the first significant digit, retaining one zero for index zero.
+fn st_index(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var first: u32=0
+	var n: u64=0
+	for i in 0..<s.len:
+		if not st_digit(s[i]): return s.len
+		let digit=as_u64(s[i]-48)
+		if n>1844674407370955161 or (n==1844674407370955161 and digit>5): return s.len
+		n=n*10+digit
+		if n==0 and i+1<s.len: first+=1
+	return first
+
+// Accepted bytes are all ASCII. Publish only the reported prefix.
+// -1 means Unwritable::Path and -2 asks for a larger destination.
+@export_abi
+pub fn st_canonical_path(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<s.len: return -2
+	var at: u32=0
+	var step: u32=0
+	var written: u32=0
+	while at<s.len:
+		var end=at
+		while end<s.len and s[end]!=47:
+			end+=1
+		let part=s.tail(at).take(end-at)
+		var skip: u32=0
+		if step==0:
+			if not st_type_path(part): return -1
+		else if step==1:
+			if not st_key(s: part, unlimited: false): return -1
+		else if not st_ident(part):
+			skip=st_index(part)
+			if skip==part.len: return -1
+		for j in skip..<part.len:
+			dst[written]=part[j]
+			written+=1
+		if end==s.len:
+			if step==0: return -1
+			return as_i64(written)
+		dst[written]=47
+		written+=1
+		step+=1
+		at=end+1
+	return -1

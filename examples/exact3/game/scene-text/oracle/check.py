@@ -1,0 +1,101 @@
+import csv, hashlib, json, os, platform, re, subprocess, sys, tempfile
+from pathlib import Path
+
+here = Path.cwd()
+env = os.environ
+target = Path(env['CARGO_TARGET_DIR'])
+out = Path(tempfile.mkdtemp(prefix='st-',dir=target))
+print(out, flush=True)
+laser = env['LASER']
+mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+commands = []
+root = Path(env.get('RUST_TREE','.')).resolve()
+game = root/'game'
+if platform.system()=='Darwin':
+    # Apple ld understands the SDK's arm64e.x1 TAPI records.
+    env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
+
+def run(*args, cwd=out, reject=False):
+    args = [str(x) for x in args]
+    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    log = out/f'{len(commands)}.log'
+    log.write_text(p.stdout)
+    cmd = ' '.join(args).replace(laser,'laser').replace(str(out),'$OUT').replace(str(target),'$TARGET').replace(str(here),'$HERE').replace(str(root),'$RUST_TREE')
+    commands.append(dict(command=cmd,exit=p.returncode))
+    if bool(p.returncode) != reject:
+        print(cmd,log,p.stdout[-2000:])
+        raise SystemExit(1)
+    return p.stdout
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+def joined():
+    return '\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+
+def literal(blob):
+    return 'b"'+''.join('\\x%02x'%x for x in blob)+'"'
+
+def test(source, reject=False):
+    path = out/'replay.lsrk'
+    path.write_text(source+tests)
+    answer = json.loads(run(laser,'test',path,'--pilot-fuel','100000000','--json',reject=reject))
+    if reject:
+        assert answer['failed']>0 and not answer['ok']
+    else:
+        assert answer['ok'] and len(answer['arms'])==3 and answer['passed']>0
+    return answer['failed' if reject else 'passed']
+
+source=joined()
+k=out/'st.lsrk'
+k.write_text(source)
+if mode!='replay':
+    native=json.loads(run(laser,'build',k,'--lean','--release','--emit-abi','abi','--static-lib','libst.a','--json'))
+    assert native['ok'] and native['verification_mode']=='lean4'
+    if mode!='bench':
+        wasm=json.loads(run(laser,'build',k,'--lean','--release','--target=wasm32','-o','st.wasm','--json'))
+        assert wasm['ok']
+    if mode=='k': sys.exit(0)
+    assert 'RUST_TREE' in env
+    build=run('cargo','build','--offline','--locked','--release','--message-format=json','-p','exact-game-scene-text',cwd=game)
+    dirs={Path(f).parent for l in build.splitlines() if l.startswith('{') for f in json.loads(l).get('filenames',[])}
+    env['ST_ABI']=str(out/'abi/st.rs')
+    env['ST_EDIT']=str(game/'scene-text/src/edit_tests.rs')
+    run('rustc','--edition=2021','-O','-Coverflow-checks=yes',here/'oracle/probe.rs','--extern',
+        'exact_game_scene_text='+str(target/'release/libexact_game_scene_text.rlib'),
+        *['-Ldependency='+str(d) for d in sorted(dirs)],'-Lnative=.','-lstatic=st','-o','probe')
+    if mode=='bench':
+        rows=['pair,engine,ns,checksum,peak_rss_bytes']
+        mac=platform.system()=='Darwin'
+        for i in range(7):
+            check=set()
+            for engine in (['K','Rust'] if i%2 else ['Rust','K']):
+                raw=run('time',*(['-l'] if mac else ['-f','%M maximum resident set size']),'./probe',engine)
+                ns,checksum=raw.splitlines()[0].split()
+                rss=int(re.search(r'(\d+)\s+maximum resident set size',raw)[1])
+                rows.append(f'{i},{engine},{ns},{checksum},{rss if mac else rss*1024}')
+                check.add(checksum)
+            assert len(check)==1
+        print('\n'.join(rows))
+        sys.exit(0)
+    data=run('./probe','record')
+    if mode=='record': Path('oracle/paths.hex').write_text(data)
+    assert data==Path('oracle/paths.hex').read_text()
+    generated=int(run('./probe','random'))
+    assert generated>=1000000
+
+vectors=Path('oracle/paths.hex').read_text().splitlines()
+tests='\n'+Path('oracle/replay.lsrk').read_text()
+tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('+literal(bytes.fromhex(''.join(vectors)))+')\n'
+passed=test(source)
+if mode=='replay': sys.exit(0)
+mutations={}
+for before,after in [('segments==ST_KEY_SEGMENTS','segments>ST_KEY_SEGMENTS'),('digit>5','digit>=5'),('return as_i64(written)','return -1')]:
+    assert source.count(before)==1
+    mutations[before]=test(source.replace(before,after),True)
+evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
+    host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
+    rungs={1:dict(approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
+           2:dict(path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+print(evidence['rungs'])

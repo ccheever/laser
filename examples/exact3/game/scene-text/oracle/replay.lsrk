@@ -1,0 +1,19 @@
+fn st_paths(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let n=data.read_u32_le(at)
+		let expected=data.read_u32_le(at+4)
+		at+=8
+		let got=st_canonical_path(s: data.tail(at).take(n), edit dst: buf.as_mut_slice().take_mut(n))
+		if as_u32(got)!=expected: return at
+		at+=n
+		if got>=0:
+			if not data.eq_at(at,buf.as_slice().take(expected)): return at
+			at+=expected
+	return 0
+
+pub fn test_path_short() -> bool:
+	var small: FixedArray[u8,2]=fixed_new()
+	return st_canonical_path(s: b"x/y", edit dst: small.as_mut_slice()) == -2
