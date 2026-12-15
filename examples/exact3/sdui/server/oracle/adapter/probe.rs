@@ -113,6 +113,7 @@ fn public_results() {
         JsonlCompiler::new().feed_line_checked(r#"{"op":"patch","cells":{"x":1}}"#)
     );
     for raw in [
+        r#"{"op":"patch","nodes":{"α":{"style":{"tone":"mutd"}}}}"#,
         r#"{"op":"patch","cells":[]}"#,
         r#"{"op":"patch","calcs":0}"#,
         r#"{"op":"patch","nodes":false}"#,
@@ -159,6 +160,16 @@ fn public_results() {
     ]
     .join("\r\n");
     println!("PROBE {:?}", dry_run_widget(&mixed).diagnostics);
+    for raw in [
+        r#"{"op":"node","kind":"text","style":{"surfac":"card"}}"#,
+        r#"{"op":"node","kind":"text","style":{"tone":0}}"#,
+        r#"{"op":"node","kind":"text","style":{"surface":"crd"}}"#,
+    ] {
+        println!(
+            "PROBE {:?}",
+            JsonlCompiler::new().feed_line_checked(raw).unwrap_err()
+        );
+    }
     for n in [512, 513, 600] {
         let doc = [
             r#"{"op":"init","id":"ovf","title":"Ovf"}"#.to_owned(),

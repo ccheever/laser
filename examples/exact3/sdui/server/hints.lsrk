@@ -39,24 +39,38 @@ fn ss_series_hint(t,p,a: Slice[u64],pool: Slice[u8],edit dst: Slice[u8]) -> u32:
 				if c.err==0: return c.p
 	return 0
 
-fn ss_style_hint(t: Slice[u64],pool: Slice[u8],edit dst: Slice[u8]) -> u32:
+fn ss_style_hint(t: Slice[u64],pool: Slice[u8],pos: u32,edit spans: Slice[u64],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let at=ss_key(t:,pool:,at: 0,name: b"style")
+	var at=pos
+	if at==0: at=ss_key(t:,pool:,at: 0,name: b"style")
+	if at>=t.len or t.len-at<2: return 0
 	if at==0 or t[at+1]!=7: return 0
 	var i=at+3
 	while i<as_u32(t[at]):
 		let key=t[i+2]
 		let field=sw_lookup(t: SW_FIELDS,name: pool.tail(as_u32(key)).take(sw_len(key)))
-		if field==255: return ss_hint(words: SW_FIELDS,pool:,key:,edit dst:)
+		if field==255:
+			if spans.len>=3:
+				spans[1]=key
+				spans[2]=70
+			return ss_hint(words: SW_FIELDS,pool:,key:,edit dst:)
 		let val=t[i+5]
-		if t[i+4]!=2: return 0
+		if t[i+4]!=2:
+			if spans.len>=3:
+				spans[1]=key
+				spans[2]=71
+			return 0
 		if sw_style_name(field:,name: pool.tail(as_u32(val)).take(sw_len(val)))==255:
+			if spans.len>=3:
+				spans[1]=val
+				spans[2]=72+as_u64(field)
 			if field==0: return ss_hint(words: SW_SURFACE,pool:,key: val,edit dst:)
 			if field==1: return ss_hint(words: SW_TONE,pool:,key: val,edit dst:)
 			if field==2: return ss_hint(words: SW_EMPHASIS,pool:,key: val,edit dst:)
 			if field==5: return ss_hint(words: SW_ALIGN,pool:,key: val,edit dst:)
 			return ss_hint(words: SW_SPACING,pool:,key: val,edit dst:)
 		i=as_u32(t[i+3])
+	if spans.len>=3: spans[2]=78
 	return 0
 
 fn ss_json_message(reason: u32,t: Slice[u64],edit dst: Slice[u8]) -> u32:
@@ -177,6 +191,6 @@ pub fn ss_diagnostic(r: u64,t,p,a: Slice[u64],pool: Slice[u8],edit dst: Slice[u8
 		if sw_lookup(t: SS_CANONICAL_OPS,name: word)==1: return ss_hint(words: SS_CANONICAL_CELL_KINDS,pool:,key:,edit dst:)
 		return ss_hint(words: SW_KINDS,pool:,key:,edit dst:)
 	if code==11 and sw_lookup(t: SS_CANONICAL_OPS,name: word)==5: return ss_series_hint(t:,p:,a:,pool:,edit dst:)
-	if code==14: return ss_style_hint(t:,pool:,edit dst:)
+	if code==14: return ss_style_hint(t:,pool:,pos: as_u32(r>>32),edit spans:,edit dst:)
 	if code==15: return ss_hint(words: SW_FMTS,pool:,key: ss_jstr(t:,pool:,name: b"fmt"),edit dst:)
 	return 0

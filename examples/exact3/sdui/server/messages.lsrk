@@ -232,9 +232,48 @@ fn ss_patch_report(status: u32,key,hint: Slice[u8],edit b: Slice[u8],edit ends: 
 	ends[3]=p
 	return p<=b.len and p!=4294967295
 
+fn ss_style_word(status: u32,key: Slice[u8],edit b: Slice[u8],at: u32) -> u32:
+	if status<=71: return ss_msg_put(edit b:,at:,s: key)
+	if status==72: return ss_msg_put(edit b:,at:,s: b"surface")
+	if status==73: return ss_msg_put(edit b:,at:,s: b"tone")
+	if status==74: return ss_msg_put(edit b:,at:,s: b"emphasis")
+	if status==75: return ss_msg_put(edit b:,at:,s: b"padding")
+	if status==76: return ss_msg_put(edit b:,at:,s: b"gap")
+	return ss_msg_put(edit b:,at:,s: b"align")
+
+fn ss_style_report(status: u32,key,hint: Slice[u8],edit b: Slice[u8],edit ends: Slice[u32]) -> bool:
+	requires ends.len>=4
+	if status==78:
+		ends[0]=ss_msg_put(edit b:,at: 0,s: b"BUDGET_EXCEEDED")
+		ends[1]=ss_msg_put(edit b:,at: ends[0],s: b"style")
+		ends[2]=ss_msg_put(edit b:,at: ends[1],s: b"exceeded 64 distinct SPT1 style presets")
+		ends[3]=ss_msg_put(edit b:,at: ends[2],s: b"reuse existing style presets across nodes")
+		return ends[3]!=4294967295
+	ends[0]=ss_msg_put(edit b:,at: 0,s: b"UNKNOWN_STYLE")
+	let prefix=ss_msg_put(edit b:,at: ends[0],s: b"style.")
+	ends[1]=ss_style_word(status:,key:,edit b:,at: prefix)
+	var p=ends[1]
+	if status==71:
+		p=ss_msg_put(edit b:,at: p,s: b"style.")
+		p=ss_msg_put(edit b:,at: p,s: key)
+		p=ss_msg_put(edit b:,at: p,s: b" must be a closed Forma token string")
+	else:
+		if status==70:
+			p=ss_msg_put(edit b:,at: p,s: b"unknown style key '")
+		else:
+			p=ss_msg_put(edit b:,at: p,s: b"unknown style.")
+			p=ss_style_word(status:,key:,edit b:,at: p)
+			p=ss_msg_put(edit b:,at: p,s: b" '")
+		p=ss_msg_put(edit b:,at: p,s: key)
+		p=ss_msg_put(edit b:,at: p,s: b"'")
+	ends[2]=p
+	ends[3]=ss_msg_put(edit b:,at: p,s: hint)
+	return ends[3]!=4294967295
+
 @export_abi
 pub fn ss_describe(status: u32,op,key,hint: Slice[u8],edit b: Slice[u8],edit ends: Slice[u32]) -> bool:
 	if ends.len<4: return false
+	if status>=70 and status<=78: return ss_style_report(status:,key:,hint:,edit b:,edit ends:)
 	if status>=60 and status<=69: return ss_patch_report(status:,key:,hint:,edit b:,edit ends:)
 	let code=ss_code_name(status:,edit b:)
 	let field=ss_problem_field(status:,op:,key:,edit b:,at: code)

@@ -202,3 +202,4 @@ template	current.len-size<4	current.len-size<=4	seedguard_0
 preview	rows.len-pos<5	rows.len-pos<=5	previewguard_0
 preview	row[1]=spans[2]	row[1]=0	previewguard_0
 preview	if status<=1: return pos/5	if status<=1: return 0	previewguard_0
+hints	spans[2]=72+as_u64(field)	spans[2]=72	styleguard_0

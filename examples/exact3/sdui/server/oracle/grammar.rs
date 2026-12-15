@@ -183,7 +183,7 @@ fn line(s: &str) {
         let n = ffi::ss_diagnostic(r, &rejected, &state, &[], &[], &mut buf, &mut [0; 3]).unwrap();
         assert_eq!(e.message.as_bytes(), &buf[..n as usize], "syntax {s:?}");
     }
-    if matches!(r as u32, 11 | 12) {
+    if matches!(r as u32, 11 | 12 | 14) {
         let original = reference::JsonlCompiler::new()
             .feed_line_checked(s)
             .unwrap_err();
@@ -232,7 +232,7 @@ fn line(s: &str) {
             })
             .collect()),
         7 => Err(exact_sdui_wire::WireError::BudgetExceeded),
-        1..=4 | 6 | 11 | 12 => Err(exact_sdui_wire::WireError::InvalidTag),
+        1..=4 | 6 | 11 | 12 | 14 => Err(exact_sdui_wire::WireError::InvalidTag),
         _ => panic!("unexpected status {r} for {s:?}"),
     };
     assert_eq!(expected, got, "line {s:?}");
@@ -593,6 +593,17 @@ fn main() {
         };
         let patch = format!(r#"{{"op":"patch","{section}":{bad}}}"#);
         line(&patch);
+        let field = [
+            "surface", "tone", "emphasis", "padding", "gap", "align", "algn",
+        ][z % 7];
+        let val = if x & 4 == 0 {
+            format!("\"bad{i}\"")
+        } else {
+            x.to_string()
+        };
+        line(&format!(
+            r#"{{"op":"node","kind":"text","style":{{"{field}":{val}}}}}"#
+        ));
         batch(i, x);
         policy(i, x);
         site_directory(i, x);
@@ -604,7 +615,7 @@ fn main() {
         serde_json::json!({"seed":seed,"cases_per_entry":count,"entries":[
             "validate_first_party_url","diagram_kind","parse_query","request_host_name",
             "read_request","negotiate","parse_formula","parse_interp","parse_tex_to_math_ast",
-            "compile_tex_to_wire","feed_line","patch_diagnostic","float_session","compile_document","dry_run_widget","site_policies","site_directory"
+            "compile_tex_to_wire","feed_line","patch_diagnostic","style_diagnostic","float_session","compile_document","dry_run_widget","site_policies","site_directory"
         ]})
     );
 }

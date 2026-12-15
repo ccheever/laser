@@ -1,5 +1,24 @@
 use exact_sdui_server::{dry_run_widget, JsonlCompiler, JsonlDiagnostic};
 fn messages() {
+    for (i, (field, value, key)) in [
+        ("surfac", "0", "surfac"),
+        ("tone", "true", "tone"),
+        ("surface", r#""crd""#, "crd"),
+        ("tone", r#""mutd""#, "mutd"),
+        ("emphasis", r#""captio""#, "captio"),
+        ("padding", r#""xss""#, "xss"),
+        ("gap", r#""tiny""#, "tiny"),
+        ("align", r#""lft""#, "lft"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let line = format!(r#"{{"op":"node","kind":"text","style":{{"{field}":{value}}}}}"#);
+        let d = JsonlCompiler::new().feed_line_checked(&line).unwrap_err();
+        let b = |s: &str| bytes(s.as_bytes());
+        let fix = b(d.fix.as_deref().unwrap_or(""));
+        test("stylemsg",i,format!("ss_check_message(status: {},op: {},key: {},hint: {},code: {},field: {},msg: {},repair: {})",70+i,b(&d.op),b(key),fix,b(&d.code),b(&d.field),b(&d.message),fix));
+    }
     for (i, (line, code, op, key, msg, fix)) in [
         (0, "", "", "", "", None),
         (

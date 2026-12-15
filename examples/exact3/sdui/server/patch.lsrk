@@ -12,7 +12,7 @@ fn ss_patch_node(t: Slice[u64],pool: Slice[u8],ctx: Slice[u64],at,old,start: u32
 		a[start+k]=a[old+k]
 	if style!=0:
 		let sr=ss_json_style(t:,pool:,at: style,edit styles:)
-		if sr>64: return 0
+		if sr>64: return 0xffffffff
 		a[start+3]=as_u64(sr)
 	var n=start+24
 	for j in 0..<7:
@@ -76,6 +76,7 @@ fn ss_patch(t: Slice[u64],pool: Slice[u8],ctx: Slice[u64],edit d: Slice[u64],edi
 					cursor=as_u32(t[cursor+3])
 				if unknown!=0: return (as_u64(unknown)<<32)|6
 				size=ss_patch_node(t:,pool:,ctx:,at: i+3,old:,start: n,edit a:,edit styles:,edit b:)
+				if size==0xffffffff: return 14|(as_u64(ss_key(t:,pool:,at: i+3,name: b"style"))<<32)
 				if size==0: return 11
 			else:
 				a[n]=a[old]
