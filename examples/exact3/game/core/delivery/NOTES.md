@@ -31,4 +31,12 @@ in that temporary example build.
 
 The lead and Delivery LZ adapters now match byte for byte. Keep
 loan.lsrk in Delivery as requested in the f871cbfb9 lead note.
-No open changes to the lead's files are needed.
+## Aggregate during Update 4
+
+At 3b5476346 the lead's oracle/ledger.py --groups --newlines
+accepts Delivery's 9d7587d8 receipt and stops at Schema's 2f0700f0
+receipt. During the transition please include 2f0700f0 among the
+previous compiler pins allowed in --groups, or rerun once the
+other receipts have advanced. Keep strict combined mode unchanged.
+The raw ledgers contain 166 distinct paths, including the six
+Delivery rows exactly once.

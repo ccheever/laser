@@ -330,7 +330,7 @@ public results and failed on gc_delivery_loan:decompress as intended.
 After restoring that method the same probe rejected all 69 skips.
 The five directional controls remain part of the regular check.
 
-The 2f0700f0 [raw timing pairs](oracle/bench.csv) compare eight
+The 2f0700f0 pairs in d861c67e1 compare eight
 8,000-cue histories per sample with all counts, digests and checksums
 equal. Medians were 7.26 ms Rust and 5.76 ms K. The paired median
 change was −18.10% with range −35.36% to −15.74%. The Rust control
@@ -365,3 +365,29 @@ page for the result before the first call and reacquires the memory
 view after calls that can grow the arena. It uses no stack export.
 The separate 19-test base build remains useful for the mutation
 runner. The combined base and Garden build passes all 24 tests.
+
+The [current receipt](evidence.json) records the 9d7587d8 run.
+The added Garden Wasm step ran separately while the exported check
+was in progress. Running the final wasm.sh again reproduced the
+release test binary, 60 Delivery tests, 129,318 folds and all 24
+base and Garden cases. The five new Wasm cases exercise unchanged
+implementations. The fresh sweep used the prior host view for
+non-arena Wasm tests and native Garden. Rerunning both non-arena
+control builds with the new view gave the same 19 and 60 passes.
+
+All nine million generated comparisons and 63 runtime mutations
+passed. The sweep on all 14 implementation files refused 449 of
+467 mutations with 18 equivalences and zero timeouts. Cargo reported
+887 core passes including 74 doctests, 19 ignored and 16 passes in
+Drift. The 15 assigned fixtures passed on each side including the
+ignored measurement. All 12 traces agreed, covering 852 messages,
+149,976 cues and 316 takes. The probe compared 131 public outcomes
+and observed each of the 69 suppressed calls. Regenerating both
+JSON receipts from their underlying logs gave identical files.
+
+The [Update 4 pairs](oracle/bench.csv) measured 7.02 ms Rust and
+5.43 ms K at the median. Median peak RSS was 4,624 KiB Rust and
+5,056 KiB K. All counts, digests and checksums matched. The median
+paired time change was −24.34%, ranging from −31.90% to −14.32%.
+The repeated Rust control ranged from −19.96% to +6.95%. This
+shared-host comparison cannot establish a general speedup.

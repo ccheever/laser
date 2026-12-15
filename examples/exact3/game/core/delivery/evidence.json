@@ -1,6 +1,6 @@
 {
   "group": "delivery",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "entry": "./check.sh",
   "host": {
@@ -59,6 +59,7 @@
         "bash oracle/fixtures.sh $out stock",
         "python3 oracle/folds.py",
         "bash oracle/wasm.sh",
+        "bash delivery/oracle/fault.sh garden-wasm",
         "python3 oracle/mutate.py"
       ],
       "generated_native": {
@@ -117,6 +118,7 @@
       ],
       "base_tests": 24,
       "base_wasm": 19,
+      "with_garden_wasm": 24,
       "edges_sha256": "184999c096de84014cfac8f9926462d5eb6cbf2d3677f5dfcfbaba33290957e5",
       "replay_tests": 60,
       "vectors_sha256": "978e502b598ec6374eae9655639265183498a214b6e5f5d4a3f518347f47c580",
