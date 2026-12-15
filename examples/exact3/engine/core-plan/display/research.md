@@ -146,9 +146,13 @@ process peaked at 2,031,616 bytes RSS again. This is an observed slowdown
 for this FFI microbenchmark. The data do not isolate call cost from
 predicate execution.
 
-[Observed] The [steering rerun](baseline.steer.txt) retained the
+[Observed] The [Update 2 rerun](baseline.steer.txt) retained the
 same checksum over 65,536 IDs. Eleven pairs had medians of 34,584 ns
 for Rust and 67,666 ns for K. The median paired difference was 33,083 ns
-and combined peak RSS was 2,048,000 bytes. The standalone packet runners
+and combined peak RSS was 2,048,000 bytes.
+[Observed] The [Update 3 run](baseline.update3.txt) measured 33,541 ns
+for Rust and 65,625 ns for K at the median of 11 pairs, with a median
+paired difference of 31,958 ns. Both predicates found six hits per scan.
+Combined RSS peaked at 2,048,000 bytes. The standalone packet runners
 from a fresh archive checked 1,289 of 1,289 packets each, native and
 wasm32, without a Rust source directory.
