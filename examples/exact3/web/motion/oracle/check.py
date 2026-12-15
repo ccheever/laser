@@ -39,6 +39,10 @@ def stock():
                     libs.extend(['--extern',row['target']['name']+'='+name,'-L',str(Path(name).parent)])
     return libs
 
+def literal(name,rows):
+    data=b"".join(struct.pack("<Q",int(x,16)) for x in rows.split())
+    return f'const {name}: Slice[u8]=b"'+"".join(chr(92)+"x%02x"%b for b in data)+chr(34)+chr(10)
+
 def replay(body):
     global stage
     stage=evidence['rung2']={'commands':[]}
@@ -49,14 +53,22 @@ def replay(body):
     stage['node_vectors']=len(rows.splitlines())
     data=b''.join(struct.pack('<Q',int(x,16)) for x in rows.split())
     tests='const WM_NODE: Slice[u8]=b"'+''.join('\\x%02x'%b for b in data)+'"\n'+Path('oracle/node.lsrk').read_text()
-    for mutation in [False,True]:
+    run('rustc','-Cpanic=abort','--edition=2021','oracle/codec.rs',*libs,'-o',work/'codec')
+    rows=run(work/'codec')
+    assert rows==Path('oracle/codec.txt').read_text()
+    stage['codec_vectors']=len(rows.splitlines())
+    tests+=literal('WM_CODEC',rows)+Path('oracle/codec.lsrk').read_text()
+    stage['refused']=[]
+    mutations=[line.split('\t') for line in Path('oracle/mutations.tsv').read_text().splitlines()]
+    for mutation,before,after in [('', '', ''),*mutations]:
         src=work/('mutant.lsrk' if mutation else 'test.lsrk')
-        src.write_text((body.replace('x<=WM_MAX','x<WM_MAX') if mutation else body)+tests)
-        v=json.loads(run(laser,'test',src,'--json',reject=mutation))
+        if mutation: assert body.count(before)==1,mutation
+        src.write_text(body.replace(before,after)+tests)
+        v=json.loads(run(laser,'test',src,'--json',reject=bool(mutation)))
         assert v['arms']==['native-o3','native-asan-ubsan','pilot']
         if mutation:
             assert v['failed']>0
-            stage['refused']=['safe integer upper endpoint']
+            stage['refused'].append(mutation)
         else:
             assert v['passed'] and v['ok']
             stage.update(passed=v['passed'],arms=v['arms'])

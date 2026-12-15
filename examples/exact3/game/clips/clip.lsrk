@@ -1,0 +1,98 @@
+@export_abi
+pub fn gcx_frame(f: i32) -> f32:
+	if f>16777216: return 33554432.0
+	if f< -16777216: return -33554432.0
+	return f64_to_f32(i64_to_f64(as_i64(f)))
+
+@export_abi
+pub fn gcx_flipbook(count, ticks: u32) -> u32:
+	let n=as_u64(count)*%as_u64(ticks)
+	if n>4294967295: return 801
+	if n==0 or n>as_u64(GCX_MAX_LENGTH): return 802
+	return 0
+
+fn gcx_width(kind: u32) -> u32:
+	if kind==0 or kind==5: return 1
+	if kind==1: return 2
+	if kind==2: return 3
+	return 4
+
+// Only positive zero pads unused lanes. Active lanes may contain -0.
+@export_abi
+pub fn gcx_check_key(kind, tick, length, previous: u32, first: bool, interp: u32, lanes: Slice[f32]) -> u32:
+	if tick>length or (not first and tick<=previous): return 806
+	let width=gcx_width(kind)
+	var n: u32=4
+	if interp==2: n=12
+	if lanes.len<n or kind>5 or interp>2: return 807
+	for i in 0..<n:
+		if not gm_finite(lanes[i]): return 807
+		if i%4>=width and f32_to_bits(lanes[i])!=0: return 807
+	if kind==3:
+		let one: f32=1.0
+		let tolerance: f32=0.0001
+		let q=gcx_quat(v: lanes, i: 0)
+		if gm_abs(gm_q_dot(a: q, b: q)-one)>tolerance: return 808
+	if kind==5:
+		let f=f32_to_f64(lanes[0])
+		if interp!=0 or gcx_abs(f)>16777216.0 or f!=i64_to_f64(f64_to_i64_sat(f)): return 809
+	return 0
+
+fn gcx_cubic_length(v: Slice[f32], span, sign, t: f64, term: u32) -> f64:
+	var square: f64=0.0
+	for i in 0..<4:
+		let c=gcx_power(left: v[i], right: v[i+4], slope: v[i+8], incoming: v[i+12], span:, sign:)
+		var x=gcx_eval(c:, t:)
+		if term==1: x=c.b
+		if term==2: x=c.c
+		if term==3: x=c.d
+		square+=x*x
+	return f64_sqrt(square)
+
+@export_abi
+pub fn gcx_cubic_bound(kind, ticks: u32, v: Slice[f32]) -> GcxBound:
+	facets fuel
+	let good=GcxBound(status: 0, value: 0.0, mid: 0.0)
+	if v.len<16: return GcxBound(status: 807, value: 0.0, mid: 0.0)
+	let span=u32_to_f64(ticks)
+	if kind!=3:
+		var bound: f64=0.0
+		for i in 0..<4:
+			var ends=gm_abs(v[i])
+			if gm_abs(v[i+4])>ends: ends=gm_abs(v[i+4])
+			let slopes=f32_to_f64(gm_abs(v[i+8]))+f32_to_f64(gm_abs(v[i+12]))
+			let limit=f32_to_f64(ends)+4.0/27.0*span*slopes
+			if limit>bound: bound=limit
+		if bound>f32_to_f64(f32_from_bits(0x7f7fffff)): return GcxBound(status: 812, value: bound, mid: 0.0)
+		return good
+	let zero: f32=0.0
+	var sign: f64=1.0
+	if gm_q_dot(a: gcx_quat(v:, i: 0), b: gcx_quat(v:, i: 4))<zero: sign= -1.0
+	let a=gcx_cubic_length(v:, span:, sign:, t: 0.0, term: 1)
+	let b=gcx_cubic_length(v:, span:, sign:, t: 0.0, term: 2)
+	let c=gcx_cubic_length(v:, span:, sign:, t: 0.0, term: 3)
+	let slope=a+2.0*b+3.0*c
+	// DFS visits the high half first. Store only the pending left halves.
+	// A dyadic interval in [0,1] contracts at most 1074 times before
+	// it is one subnormal wide. A repeated interval exhausts the visit limit.
+	var lows: FixedArray[f64, 1075]=fixed_new()
+	var highs: FixedArray[f64, 1075]=fixed_new()
+	var lo: f64=0.0
+	var hi: f64=1.0
+	var depth: u32=0
+	for seen in 0..<65537:
+		let mid=(lo+hi)/2.0
+		let here=gcx_cubic_length(v:, span:, sign:, t: mid, term: 0)
+		if here<0.25 or seen==65536: return GcxBound(status: 813, value: here, mid:)
+		if here-slope*(hi-lo)/2.0<0.25:
+			if mid==lo or mid==hi: return GcxBound(status: 813, value: here, mid:)
+			lows[depth]=lo
+			highs[depth]=mid
+			depth+=1
+			lo=mid
+		else:
+			if depth==0: return good
+			depth-=1
+			lo=lows[depth]
+			hi=highs[depth]
+	return good

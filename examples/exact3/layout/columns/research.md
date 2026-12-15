@@ -25,3 +25,18 @@ gap arithmetic, track fitting, edge propagation, scope checks, iterative
 candidate and piece traversals. The stack is a K arena and the graph is a
 breadth-first snapshot. A native build caught a C keyword collision on the
 inline field. The initial differential replay still covers admission only.
+
+At the frame integration checkpoint all 22 crate tests including the five
+hourly cases passed through the owner. The first run exposed an unresolved
+floor_f64 call. Native results included 3 instead of 130 and 1 instead of
+2147483647. lc_floor uses the available saturating conversion. The hourly
+anchor test then caught the document offset being added twice
+(36000, 40320 instead of 36000, 960). The frame now stores the local
+anchor coordinates from the containing fragment. The compiler note
+WORKAROUNDS items 02, 05 and 11 also apply here.
+
+The first adapter intentionally still projects several compound style
+conditions. The coverage table keeps the corresponding paths partial.
+The newly available block schema and bands code are vendored unchanged.
+Bands is independent of this solver. The geometry, lines and positioning
+services in the block plan are still absent.

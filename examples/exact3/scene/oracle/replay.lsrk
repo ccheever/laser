@@ -411,3 +411,31 @@ fn scene_replay_measure(b: Slice[u8]) -> bool:
 			if result[j]!=b.read_u32_le(i+4*j): return false
 		i+=12
 	return i==b.len
+
+fn scene_replay_positions(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u64, 64]=fixed_new()
+	var table: FixedArray[u32, 128]=fixed_new()
+	var work: FixedArray[u64, 1]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let n=b.read_u32_le(i)
+		i+=8
+		for j in 0..<n:
+			ids[j]=scene_wide(b:, i:)
+			i+=8
+		let all=ids.as_slice()
+		let visits=all.take(n)
+		if scene_positions(visits:, edit slots: table.as_mut_slice())!=scene_wide(b:, i:): return false
+		i+=8
+		let queries=n+3
+		for j in 0..<queries:
+			let visit=scene_wide(b:, i:)
+			let entry=scene_wide(b:, i: i+8)
+			i+=16
+			for mode in 0..<4:
+				let got=scene_present(visits:, slots: table.as_slice(), route: 1, active: mode<2, linear: mode%2==1, visit:, entry:, edit comparisons: work.as_mut_slice())
+				if scene_stack(as_u32(got>>32))!=b.read_u32_le(i+4) or as_u32(got)!=b.read_u32_le(i): return false
+				if work[0]!=scene_wide(b:, i: i+8): return false
+				i+=16
+	return i==b.len

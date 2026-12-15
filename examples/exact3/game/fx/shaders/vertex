@@ -1,0 +1,16 @@
+
+if particle.frame != 0xffffffffu {
+    if fx_word(record.word0, 35u) != 0u {
+        let f = record.word0 + fx_word(record.word0, 35u) + particle.frame;
+        let c = corners[vertex % 6u] + vec2f(0.5);
+        let low = vec2f(fx_float(f, 4u), fx_float(f, 5u));
+        let high = vec2f(fx_float(f, 6u), fx_float(f, 7u));
+        out.uv_or_local = mix(low, high, vec2f(c.x, 1.0 - c.y));
+        out.meta_word = fx_word(f, 11u);
+        if out.meta_word == 13u { out.colour = vec4f(1.0, 0.0, 1.0, out.colour.a); }
+        let pivot = vec2f(fx_float(f, 2u), fx_float(f, 3u));
+        let delta = (vec2f(0.5) - pivot) * particle.size * vec2f(1.0, 1.0 + stretch * speed);
+        let rotated = vec2f(delta.x * cos(angle) - delta.y * sin(angle), delta.x * sin(angle) + delta.y * cos(angle));
+        out.position = depth_2d(exact_clip(center + vec3f(local + rotated, 0.0)), record.word1);
+        return out;
+    }

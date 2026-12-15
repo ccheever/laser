@@ -1,0 +1,27 @@
+controls-paragraph-line-edges-differing.tsv is not the list the controls give; refresh it with EXACT_CONTROLS_REFRESH=1 and read the change
+not kept: 8 rows
+nested 2 space continues false Rtl BreakSpaces 30px	1 pieces 3 2
+nested 2 space continues false Rtl BreakSpaces 40px	1 pieces 3 2
+nested 2 space continues false Rtl BreakSpaces 50px	1 pieces 3 2
+nested 2 space continues false Rtl BreakSpaces 80px	1 pieces 3 2
+nested 3 space continues false Rtl BreakSpaces 30px	1 pieces 3 2
+nested 3 space continues false Rtl BreakSpaces 40px	1 pieces 3 2
+nested 3 space continues false Rtl BreakSpaces 50px	1 pieces 3 2
+nested 3 space continues false Rtl BreakSpaces 80px	1 pieces 3 2
+kept and gone: 0 rows
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+block-seeds/kept-space-prefix-level.tsv is not the list the controls give; refresh it with EXACT_CONTROLS_REFRESH=1 and read the change
+not kept: 0 rows
+
+kept and gone: 8 rows
+paragraph-line-edges	nested 2 space continues false Rtl BreakSpaces 30px	1 pieces 3 2
+paragraph-line-edges	nested 2 space continues false Rtl BreakSpaces 40px	1 pieces 3 2
+paragraph-line-edges	nested 2 space continues false Rtl BreakSpaces 50px	1 pieces 3 2
+paragraph-line-edges	nested 2 space continues false Rtl BreakSpaces 80px	1 pieces 3 2
+paragraph-line-edges	nested 3 space continues false Rtl BreakSpaces 30px	1 pieces 3 2
+paragraph-line-edges	nested 3 space continues false Rtl BreakSpaces 40px	1 pieces 3 2
+paragraph-line-edges	nested 3 space continues false Rtl BreakSpaces 50px	1 pieces 3 2
+paragraph-line-edges	nested 3 space continues false Rtl BreakSpaces 80px	1 pieces 3 2
+FAILED

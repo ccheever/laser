@@ -2,7 +2,7 @@ use super::*;
 use exact_store_api::{Batch, Operation::*, Refusal};
 use journal::Files;
 
-fn status(e: Refusal) -> u32 {
+pub(crate) fn status(e: Refusal) -> u32 {
     match e {
         Refusal::CannotRecover(s) if s == "required file bytes are missing" => 269,
         Refusal::Busy => 11,
@@ -13,7 +13,7 @@ fn status(e: Refusal) -> u32 {
     }
 }
 
-fn fields(log: log::Log) -> [u64; 5] {
+pub(crate) fn fields(log: log::Log) -> [u64; 5] {
     [
         log.end,
         log.record_bytes,
