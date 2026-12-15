@@ -32,7 +32,7 @@ impl PaintOp {
             tag,
             x,
             y,
-            m,
+            m.into(),
             self.apply[5],
             side as u32,
             (side >> 32) as u32,
