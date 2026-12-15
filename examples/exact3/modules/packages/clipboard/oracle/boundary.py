@@ -1,4 +1,6 @@
 """Run the Rust oracle driver a second time over the installed K adapter."""
+from probe import audit
+from public import compare
 import hashlib
 import json
 import os
@@ -11,7 +13,7 @@ work = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "clipboard_audit"
 tree = work / "exact"
 crate = tree / "modules/packages/clipboard"
 env = dict(os.environ, TMPDIR=str(work))
-report = Path("evidence.json")
+report = work / "evidence.json"
 evidence = json.loads((work / "pending.json").read_text())
 stage = evidence["rung3"]
 assert (crate / "src/kernel.rs").read_bytes() == (work / "clipboard.rs").read_bytes()
@@ -43,4 +45,8 @@ cases = sorted(re.findall(r"^test (.+?) \.\.\. ok$", log, re.M))
 assert cases == stage["cases"]
 stage["jni_feature_host_tests"] = len(cases)
 print(len(cases), "package tests passed with the JNI feature enabled", flush=True)
+audit(crate,tree,work,env,stage)
+compare(crate, tree, work, env, stage)
+assert all(stage["byte_c_and_vm_dispatch"][key] == evidence["rung2"]["generated"][key]
+           for key in ("html", "png", "invalid_utf8", "seed"))
 report.write_text(json.dumps(evidence, indent=2) + "\n")

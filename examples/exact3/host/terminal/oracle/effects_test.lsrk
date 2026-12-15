@@ -97,3 +97,106 @@ fn term_check_view(total,top,rows,overlay,layer,start,show: u32) -> bool:
 	var dst: FixedArray[u32,4]=fixed_new()
 	if not term_inline_view(total:,top:,rows:,overlay:,layer:,live: 0,cursor: 0,edit dst: dst.as_mut_slice()): return false
 	return dst[2]==start and dst[3]==show
+
+fn term_check_handler(op: u32,method,url,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=term_handlers_text(op:,method:,url:,edit dst: dst.as_mut_slice())
+	return n==want.len and dst.as_slice().eq_at(0,want)
+
+pub fn test_term_edit() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,12]=fixed_new()
+	var ends: FixedArray[u32,12]=fixed_new()
+	let code=term_input_edit(text: b"ab",replacement: b"\xcc\x81",first: 1,last: 1,edit ends: ends.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if code!=4294967300 or not dst.as_slice().eq_at(0,b"a\xcc\x81b"): return false
+	let dropped=term_input_edit(text: b"abc",replacement: b"",first: 1,last: 2,edit ends: ends.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if dropped!=4294967298 or not dst.as_slice().eq_at(0,b"ac"): return false
+	if not term_input_shortcut(list: b"a\x09Ctrl+x  b",chord: b"Ctrl+x"): return false
+	return not term_input_shortcut(list: b"a\x0bCtrl+x",chord: b"Ctrl+x")
+
+pub fn test_term_query_credit() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let last=term_inline_cursor(live: 4,row: 1,cx: 2,cy: 0,pending: 15,shown: true,mouse: true,want: true,finish: false,edit dst: dst.as_mut_slice())
+	if (last&0x80000000)==0 or (last>>32)!=0: return false
+	if not dst.as_slice().eq_at(0,b"\x1b[1A\x1b[3G\x1b[5 q\x1b[?25h\x1b[6n\x1b[?2026l"): return false
+	let full=term_inline_cursor(live: 4,row: 0,cx: 0,cy: 0,pending: 16,shown: false,mouse: false,want: true,finish: false,edit dst: dst.as_mut_slice())
+	if (full&0x80000000)!=0 or (full>>32)!=3: return false
+	let n=term_inline_cursor(live: 4,row: 1,cx: 0,cy: 0,pending: 0,shown: false,mouse: false,want: false,finish: true,edit dst: dst.as_mut_slice())
+	return n==6 and dst.as_slice().eq_at(0,b"\x1b[2B\x0d\x0a")
+
+pub fn test_term_overlay_spans() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,8]=fixed_new()
+	var spans: FixedArray[u32,12]=fixed_new()
+	let n=term_reload_line(text: b"\x09a\xe7\x95\x8cb\x0ac",cols: 3,edit ends: ends.as_mut_slice(),edit spans: spans.as_mut_slice())
+	return n==6 and spans[0]==1 and spans[3]==2 and spans[4]==5 and spans[5]==2
+
+pub fn test_term_vt_progress() -> bool:
+	facets fuel
+	let text=b"abc\x0a\x0ax"
+	if term_vt_piece(bytes: text,start: 0)!=4 or term_vt_piece(bytes: text,start: 4)!=5: return false
+	if term_vt_piece(bytes: text,start: 5)!=6 or term_vt_piece(bytes: text,start: 6)!=0: return false
+	return term_vt_trim(b" \x09x\xe3\x80\x80 ")==3 and term_vt_trim(b"\xff")==0xffffffff
+
+pub fn test_term_guard() -> bool:
+	facets fuel
+	var step: FixedArray[u32,1]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	var d: FixedArray[u32,4]=fixed_new()
+	if not term_unix_size(ok: false,cols: 0,rows: 0,x: 0,y: 0,edit dims: d.as_mut_slice()): return false
+	if d[0]!=80 or d[1]!=24 or d[2]!=8 or d[3]!=16: return false
+	if not term_unix_size(ok: true,cols: 100,rows: 2,x: 50,y: 24,edit dims: d.as_mut_slice()): return false
+	if d[2]!=1 or d[3]!=12: return false
+	let n=term_unix_guard(edit step: step.as_mut_slice(),alt: true,ok: true,edit dst: buf.as_mut_slice())
+	if n!=15 or not buf.as_slice().eq_at(0,b"\x1b[?1049h\x1b[2J\x1b[H"): return false
+	if term_unix_guard(edit step: step.as_mut_slice(),alt: true,ok: false,edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	step[0]=4
+	if term_unix_guard(edit step: step.as_mut_slice(),alt: false,ok: true,edit dst: buf.as_mut_slice())==0: return false
+	if term_unix_guard(edit step: step.as_mut_slice(),alt: false,ok: false,edit dst: buf.as_mut_slice())!=65: return false
+	return term_unix_guard(edit step: step.as_mut_slice(),alt: false,ok: false,edit dst: buf.as_mut_slice())==66
+
+pub fn test_term_settle() -> bool:
+	facets fuel
+	var st: FixedArray[u32,3]=fixed_new()
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: false,progress: false)!=3: return false
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: false,progress: true)!=3: return false
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: false,progress: false)!=4: return false
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: false,progress: false)!=5: return false
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: false,progress: false)!=0: return false
+	st[0]=0
+	st[1]=0
+	for i in 0..<64:
+		if term_host_settle(edit st: st.as_mut_slice(),deferred: true,progress: true)!=1: return false
+		for op in 2..<6:
+			if term_host_settle(edit st: st.as_mut_slice(),deferred: true,progress: false)!=op: return false
+	if term_host_settle(edit st: st.as_mut_slice(),deferred: true,progress: true)!=0: return false
+	if term_host_revision(held: true,applied: false)!=0: return false
+	return term_host_revision(held: true,applied: true)==2 and term_host_revision(held: false,applied: false)==3
+
+fn term_check_float(value: f32,bits: u32) -> bool:
+	if (bits&0x7fffffff)>0x7f800000: return (f32_to_bits(value)&0x7fffffff)>0x7f800000
+	return f32_to_bits(value)==bits
+
+pub fn test_term_ibex_retire() -> bool:
+	facets fuel
+	var f: FixedArray[u64,1]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 4,ok: true,retired: false)!=0: return false
+	if term_ibex_next(edit faults: f.as_mut_slice().take_mut(0),done: 0,ok: true,retired: false)!=0: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 2,ok: true,retired: false)!=4: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 1,ok: false,retired: false)!=5: return false
+	if f[0]!=1: return false
+	f[0]=0
+	if term_ibex_message(init: true,error: b"\xff",edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	if term_ibex_message(init: true,error: b"bad",edit dst: buf.as_mut_slice())!=15: return false
+	if not buf.as_slice().eq_at(0,b"init ibex3: bad"): return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 0,ok: true,retired: false)!=1: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 1,ok: false,retired: true)!=3: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 3,ok: false,retired: true)!=5: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 3,ok: true,retired: true)!=6: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 1,ok: true,retired: false)!=2: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 2,ok: false,retired: false)!=5: return false
+	if term_ibex_message(init: false,error: b"bad",edit dst: buf.as_mut_slice())!=20: return false
+	return f[0]==2 and buf.as_slice().eq_at(0,b"malformed reply: bad")

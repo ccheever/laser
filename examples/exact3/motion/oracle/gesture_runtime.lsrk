@@ -1,0 +1,166 @@
+fn motion_runtime_check_registration(edit a: Slice[u64],row: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var i=0
+	let mode=as_u32(row[1])
+	let node=row[2]
+	let pid=as_u32(row[3])
+	let nd=as_u32(row[13])
+	let nh=as_u32(row[14])
+	let nc=as_u32(row[15])
+	var feel: FixedArray[f64,5]=fixed_new()
+	i=0
+	while i<5:
+		feel[i]=f64_from_bits(row[8+i])
+		i+=1
+	if row[7]!=0:
+		let _=motion_gesture_runtime_set_platform_feel(edit a:,feel: feel.as_slice())
+	if motion_gesture_runtime_platform_feel(a: a.tail(0),edit feel: feel.as_mut_slice())!=(row[7]!=0): return 1
+	i=0
+	while i<5:
+		if f64_to_bits(feel[i])!=row[8+i]: return 2
+		i+=1
+	var spec: FixedArray[f64,9]=fixed_new()
+	i=0
+	while i<9:
+		spec[i]=f64_from_bits(row[16+i])
+		i+=1
+	var p: FixedArray[f64,38]=fixed_new()
+	i=0
+	while i<38:
+		p[i]=f64_from_bits(row[34+i])
+		i+=1
+	if mode==1:
+		let _=motion_gesture_runtime_register_photo_drag(node:,edit row: p.as_mut_slice())
+		i=0
+		while i<38:
+			if f64_to_bits(p[i])!=row[34+i]: return 3
+			i+=1
+	var tail: FixedArray[f64,112]=fixed_new()
+	let n=nd+nh+nc
+	i=0
+	while i<n:
+		tail[i]=f64_from_bits(row[110+i])
+		i+=1
+	let d=tail.as_slice().take(nd)
+	let h=tail.as_slice().tail(nd).take(nh)
+	let c=tail.as_slice().tail(nd+nh).take(nc)
+	let r=as_u32(a[0])
+	let extent=motion_runtime_reserve(a.tail(0))
+	let code=motion_gesture_runtime_register(edit a:,mode:,node:,p: p.as_slice(),d:,h:,c:,edit spec: spec.as_mut_slice())
+	if code!=0: return 400+code
+	i=0
+	while i<9:
+		if f64_to_bits(spec[i])!=row[25+i]: return 10+i
+		i+=1
+	i=0
+	while i<38:
+		if a[r+16+i]!=row[72+i]: return 20+i
+		i+=1
+	if motion_runtime_publish(edit a:,ids: row.tail(4))!=pid or a[0]!=as_u64(extent): return 60
+	if motion_runtime_find(a: a.tail(0),pid:)!=r: return 61
+	let meta=row.tail(110+n)
+	if motion_gesture_runtime_primary_gesture_id(a: a.tail(0),pid:)!=as_u32(meta[0]): return 62
+	var bounds: FixedArray[f64,2]=fixed_new()
+	if motion_gesture_runtime_handoff_detent_bounds(a: a.tail(0),node:,edit dst: bounds.as_mut_slice())!=(meta[1]!=0): return 63
+	if f64_to_bits(bounds[0])!=meta[2] or f64_to_bits(bounds[1])!=meta[3]: return 64
+	var nodes: FixedArray[u64,16]=fixed_new()
+	let count=motion_gesture_runtime_height_program_nodes(a: a.tail(0),edit dst: nodes.as_mut_slice())
+	if as_u64(count)!=meta[4]: return 65
+	i=0
+	while i<count:
+		if nodes[i]!=meta[5+i]: return 66
+		i+=1
+	return 0
+
+fn motion_runtime_check_dispatch(edit a: Slice[u64],row: Slice[u64],edit q: Slice[u64]) -> u32:
+	let ev=row.tail(5).take(12)
+	let env=row.tail(17).take(36)
+	let pid=as_u32(row[1])
+	let r=motion_runtime_find(a: a.tail(0),pid:)
+	if r==0: return 80
+	var status=0
+	if row[0]==3:
+		let _=motion_gesture_runtime_unregister(edit a:,r:,arena_now: f64_from_bits(ev[3]),env:,edit q:)
+		if motion_runtime_find(a: a.tail(0),pid:)!=0: return 81
+	else:
+		if motion_runtime_gesture(a: a.tail(0),gid: ev[0])!=r: return 82
+		status=motion_runtime_event(edit a:,r:,ev:,env:,edit q:)
+		if q[3]!=0:
+			status=motion_runtime_acquire(edit a:,r:,ev:,env:,edit q:)
+		if a[r+1]==2:
+			let _=motion_runtime_recognizer(edit a:,r:,serial: env[18])
+		if a[r+15]!=motion_runtime_flag(env[18]!=0): return 83
+	if as_u64(status)!=row[2] or q[2]!=row[1] or q[1]!=env[17]: return 84
+	let count=as_u32(row[3]+row[4])
+	if q[0]!=as_u64(4+16*count): return 85
+	var cmd=53
+	var event=53+16*as_u32(row[3])
+	for i in 0..<count:
+		let base=4+i*16
+		let emitted=q[base]>=12 and q[base]<=15
+		var at=cmd
+		if emitted: at=event
+		for j in 0..<16:
+			if q[base+j]!=row[at+j]: return 1000+16*i+j
+		if emitted: event=event+16
+		else: cmd=cmd+16
+	if cmd!=53+16*as_u32(row[3]): return 86
+	return 0
+
+@export_abi
+fn motion_runtime_diff() -> u32:
+	facets no_gc, fuel
+	var a: FixedArray[u64,1400]=fixed_new()
+	var q: FixedArray[u64,600]=fixed_new()
+	var row: FixedArray[u64,384]=fixed_new()
+	let data=MOTION_GESTURE_RUNTIME_VECTORS
+	var line=0
+	var pos=0
+	while pos<data.len:
+		let bytes=data.read_u32_le(pos)
+		line+=1
+		if bytes==0:
+			let _=motion_gesture_runtime_new(edit a: a.as_mut_slice())
+		else:
+			let n=bytes/8
+			for i in 0..<n:
+				row[i]=data.read_u64_le(pos+4+8*i)
+			let v=row.as_slice().take(n)
+			var code=0
+			if row[0]==1:
+				code=motion_runtime_check_registration(edit a: a.as_mut_slice(),row: v)
+			else:
+				code=motion_runtime_check_dispatch(edit a: a.as_mut_slice(),row: v,edit q: q.as_mut_slice())
+			if code!=0: return line*10000+code
+			if motion_gesture_runtime_next_deadline(arena: row[n-3],reorder: row[n-2])!=row[n-1]: return line*10000+87
+		pos+=4+bytes
+	return 0
+
+@export_abi
+pub fn test_motion_runtime() -> bool:
+	facets no_gc, fuel
+	return motion_runtime_diff()==0
+
+// The private registration index must keep the old prefix live after
+// failure and preserve the Rust rollback asymmetry for staged programs.
+@export_abi
+pub fn test_motion_runtime_private() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,912]=fixed_new()
+	var ids: FixedArray[u64,4]=fixed_new()
+	let _=motion_gesture_runtime_new(edit a: a.as_mut_slice())
+	for i in 0..<4:
+		let r=as_u32(a[0])
+		a[r]=as_u64(i+1)
+		a[r+1]=2
+		if i==2: a[r+1]=0
+		a[r+5]=10
+		ids[0]=as_u64(7+i)
+		let _=motion_runtime_publish(edit a: a.as_mut_slice(),ids: ids.as_slice())
+	if motion_gesture_runtime_register_dsl(a: a.as_slice(),start: 1,i: 0,j: 2)!=0x0000000a00000008: return false
+	if motion_gesture_runtime_detach_node(a: a.as_slice(),node: 10,edit ids: ids.as_mut_slice())!=4 or ids[3]!=4: return false
+	if motion_runtime_rollback(edit a: a.as_mut_slice(),start: 1,edit ids: ids.as_mut_slice())!=2: return false
+	if ids[0]!=8 or ids[1]!=10 or a[1]!=2 or a[2]!=4: return false
+	if motion_runtime_gesture(a: a.as_slice(),gid: 9)!=MOTION_NONE or motion_runtime_find(a: a.as_slice(),pid: 3)!=0: return false
+	if motion_gesture_runtime_step_down()!=0x0601 or motion_gesture_runtime_step()!=0x0602 or motion_gesture_runtime_advance()!=0x080603 or motion_gesture_runtime_cancel_node()!=0x070504: return false
+	return motion_runtime_find(a: a.as_slice(),pid: 1)==16

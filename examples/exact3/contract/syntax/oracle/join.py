@@ -65,7 +65,7 @@ for row in groups:
             continue
         for item in claim["k_paths"].split():
             path = src/item
-            # This bridge consumes both tree and cursor and is linked last.
+            # This bridge consumes the full parser and is linked last.
             if path==src/"cursor/assembly.lsrk":
                 continue
             if path.parent!=group or path.suffix!=".lsrk" or path.stem in ("test","tests"):
@@ -80,7 +80,7 @@ for row in groups:
         landed.append(name)
     if name=="lex":
         lex_count = len(files)
-if len(sys.argv)==2 and {"tree","cursor","expr"}<=set(landed):
+if len(sys.argv)==2 and {"tree","cursor","expr","decl","view"}<=set(landed):
     files.append(src/"cursor/assembly.lsrk")
 assert len(files)==len(set(files))
 def join(paths):

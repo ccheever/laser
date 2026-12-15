@@ -93,8 +93,9 @@ os.environ["CARGO_TARGET_DIR"]=str(s/"integrated-target")
 counts={}
 execute("rustc","--edition=2021","--test",Path(__file__).parent/"profile_check.rs","-Ldependency="+str(s),
         "--extern","pc_bridge="+str(s/"libpc_bridge.rlib"),"-o",s/"profile_check")
-execute(s/"profile_check")
-counts["profile_smoke"]=1
+commands.append([str(s/"profile_check")])
+profile=subprocess.run(commands[-1],check=True,text=True,stdout=subprocess.PIPE)
+counts["profile_and_terminal"]=int(re.search(r"test result: ok. (\d+) passed",profile.stdout)[1])
 for package in ["core","sources","2d","3d"]:
     args=["cargo","test","--offline","--locked","-p","exact-game-physics-"+package]
     if package in ["2d","3d"]:args+=["--lib","--test","kinematic","--test","authoring","--test","queries","--test","save_layout"]
@@ -104,7 +105,7 @@ for package in ["core","sources","2d","3d"]:
     if r.returncode:print(r.stdout[-3500:]);r.check_returncode()
     counts[package]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",r.stdout)))
     assert counts[package]
-ignored={p:sum(map(int,re.findall(r"(\d+) ignored;",(s/f"{p}.log").read_text()))) for p in counts if p!="profile_smoke"}
+ignored={p:sum(map(int,re.findall(r"(\d+) ignored;",(s/f"{p}.log").read_text()))) for p in counts if p!="profile_and_terminal"}
 from extended import compare
 saved={}
 for dim in ['2d','3d']:
@@ -115,7 +116,9 @@ for dim in ['2d','3d']:
 from traces import traces
 stock=json.loads((s/"stock.json").read_text())
 live=traces(ws)
+assert stock.keys()==live.keys()
 for tier in stock:
+    assert len(stock[tier]["hashes"])==len(live[tier]["hashes"]),tier
     for i,(a,b) in enumerate(zip(stock[tier]["hashes"],live[tier]["hashes"])):
         assert a==b,(tier,i,a,b)
     commands.append(live[tier]["command"])

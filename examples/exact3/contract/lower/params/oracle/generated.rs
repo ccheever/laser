@@ -254,6 +254,17 @@ mod scaling {
                 super::refusal(kind, d, &v),
                 "{kind:?} {v:?}"
             );
+            let values_in = [s.to_string(), d.to_string(), s.to_string()];
+            assert_eq!(
+                expanded(kind, &values_in),
+                super::expanded(kind, &values_in),
+                "{values_in:?}"
+            );
+            assert_eq!(
+                place(kind, &values_in, "4px"),
+                super::place(kind, &values_in, "4px"),
+                "{values_in:?}"
+            );
             let cx = LowerCx {
                 scale_declared: vec![d.into()],
             };
@@ -354,6 +365,7 @@ fn main() {
         "component App\n  params\n    x: length = \"4px\"\n  view\n    text \"t\"\n",
     )
     .unwrap();
+    let mut use_file=contract_syntax::parse("component App\n  params\n    a: length = \"4px\"\n    b: length = \"1px\"\n  view\n    column padding=\"1px\"\n      text \"t\"\n").unwrap();
     for i in 0..limit {
         let bits = r.next();
         let mut s = String::new();
@@ -379,6 +391,8 @@ fn main() {
             "exact-safe-area-inset-left",
             &s,
         ]);
+        selections(&s, i);
+        uses(&mut use_file, &s, i);
         word::compare(&s, g, q);
         classes::compare(&s, key, g);
         timing::compare(&s, g, q, key, &t);
@@ -473,7 +487,7 @@ fn main() {
         count += 1;
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "found written grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
+    for entry in "variable_selection motion_selection unused expanded place found written grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }
@@ -718,4 +732,86 @@ fn declarations(
         params::folds(&one, &[], file).list[0].from_design,
         "{file:?}"
     );
+}
+
+fn selections(s: &str, i: usize) {
+    let declarations = [s, "param.x", "ink", "duration.fast"];
+    let table = cl_ffi::pairs(declarations.iter().map(|&n| (n, "")));
+    let mut rows = [0; 8];
+    let checked = i % 6;
+    let reuse = i % 2 == 0;
+    let n =
+        cl_ffi::cl_var_tokens_tokens_from_parsed(&table, checked as u32, reuse, &mut rows).unwrap();
+    let expected: Vec<_> = declarations
+        .iter()
+        .enumerate()
+        .take(if reuse { checked } else { declarations.len() })
+        .filter(|(_, name)| !name.starts_with(params::PREFIX))
+        .flat_map(|(i, _)| {
+            [
+                i as u32,
+                if reuse || checked == declarations.len() {
+                    i as u32
+                } else {
+                    u32::MAX
+                },
+            ]
+        })
+        .collect();
+    assert_eq!(&rows[..2 * n as usize], expected, "{s:?} {checked}");
+    let inputs = [
+        ("duration", s),
+        (s, "1"),
+        ("easing", if reuse { "1" } else { "" }),
+    ];
+    let table = cl_ffi::pairs(inputs.iter().copied());
+    let n = cl_ffi::cl_motion_tokens(&table, &mut rows).unwrap();
+    let expected: Vec<_> = inputs
+        .iter()
+        .enumerate()
+        .filter(|(_, (k, v))| {
+            matches!(
+                exact_forma::Kind::parse(k),
+                Some(exact_forma::Kind::Duration | exact_forma::Kind::Easing)
+            ) && !v.is_empty()
+        })
+        .map(|(i, _)| i as u32)
+        .collect();
+    assert_eq!(&rows[..n as usize], expected, "{s:?}");
+}
+fn uses(file: &mut contract_syntax::File, s: &str, i: usize) {
+    let keys = [
+        params::token_name("App", "a"),
+        params::token_name("App", "b"),
+    ];
+    let a = if i % 2 == 0 { keys[1].as_str() } else { s };
+    let b = if i % 3 == 0 { keys[0].as_str() } else { s };
+    let read = format!(
+        "{} {}",
+        s,
+        [keys[0].as_str(), keys[1].as_str(), "", "param.b"][i % 4]
+    );
+    let c = &mut file.components[0];
+    c.params.list[0].default = a.to_owned();
+    c.params.list[1].default = b.to_owned();
+    let contract_syntax::Node::Element { attrs, .. } = &mut c.view[0] else {
+        unreachable!()
+    };
+    attrs[0].value = contract_syntax::Expr::Str(read.clone(), Span::default());
+    let defaults = cl_ffi::pairs([(keys[0].as_str(), a), (keys[1].as_str(), b)].into_iter());
+    let mut indices = [0; 2];
+    let n =
+        cl_ffi::cl_params_unused(&defaults, read.as_bytes(), &mut [0; 2], &mut indices).unwrap();
+    let expected: Vec<_> = params::unused(file)
+        .into_iter()
+        .map(|e| {
+            file.components[0]
+                .params
+                .list
+                .iter()
+                .position(|p| p.span == e.span)
+                .unwrap() as u32
+        })
+        .collect();
+    assert_eq!(&indices[..n as usize], expected, "{read:?} {a:?} {b:?}");
 }

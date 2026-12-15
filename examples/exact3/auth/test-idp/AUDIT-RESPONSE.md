@@ -65,3 +65,26 @@ loop, stream operations, threads, mutexes, condition variable, waits,
 wakes, joining, clock and entropy. K owns provider state, service
 phases and the hold epoch. The protocol row retains its integrated
 claim after the redirect correction. Original tests remain replayed.
+
+## Reapplying the audit changes
+
+Both deadline mutations failed case 123. The refresh comparison
+failed case 126. Both query and space mutations failed case 61.
+Raising the seconds threshold by one trapped on multiplication
+overflow. Lowering it by one failed the stored deadline comparison
+in case 127. The latter change was previously thought equivalent.
+
+## HTTP parser follow-up
+
+The wire sample accepted ten changes. test_id_read_header_edges
+distinguishes nine of them on individual replay, including an invalid
+UTF-8 byte, incomplete start lines, a bad leading CR, LF-only headers,
+a truncated terminator and a complete buffer with a shorter end bound.
+Two changes read past the loan and trap. Restarting the delimiter scan
+from byte 3 costs more on a growing prefix but returns the same result.
+The equivalence table records the cursor invariant.
+
+The fields sample forced the invalid-scalar branch to false at line
+24. The decoder then treats an error length as an absolute byte index
+and stops making progress on malformed UTF-8. The replay exceeded
+70 seconds. This is recorded separately from ordinary rejections.

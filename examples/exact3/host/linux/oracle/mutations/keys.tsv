@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-keys.lsrk	7	1	as_u32(LX_MODS[i])==code	true	refused	8	if as_u32(LX_MODS[i])==code: return 1<<i
+keys.lsrk	7	1	as_u32(LX_MODS[i])==code	true	refused	7	if as_u32(LX_MODS[i])==code: return 1<<i
 keys.lsrk	13	1	<	<=	refused	1	for i in 0..<4:
-keys.lsrk	24	1	tag==5	false	refused	8	if tag==5: return 0
-keys.lsrk	26	1	==	!=	refused	7	if tag==0: return 103
-keys.lsrk	26	1	tag==0	true	refused	11	if tag==0: return 103
-keys.lsrk	27	1	==	!=	refused	7	if tag==1: return 108
+keys.lsrk	24	1	tag==5	false	refused	6	if tag==5: return 0
+keys.lsrk	26	1	==	!=	refused	6	if tag==0: return 103
+keys.lsrk	26	1	tag==0	true	refused	9	if tag==0: return 103
+keys.lsrk	27	1	==	!=	refused	10	if tag==1: return 108
 keys.lsrk	27	1	tag==1	false	refused	8	if tag==1: return 108
-keys.lsrk	28	1	tag==2	false	refused	9	if tag==2: return 105
-keys.lsrk	28	1	tag==2	true	refused	8	if tag==2: return 105
+keys.lsrk	28	1	tag==2	false	refused	5	if tag==2: return 105
+keys.lsrk	28	1	tag==2	true	refused	5	if tag==2: return 105
 keys.lsrk	34	1	<	<=	refused	1	for i in 0..<codes.len:
-keys.lsrk	39	1	==	!=	refused	8	return s.len==word.len and s.eq_at(0,word)
-keys.lsrk	42	1	k.len!=0 and as_u32(base_scalar(s: k, at: 0)>>32)==k.len	true	refused	9	if k.len!=0 and as_u32(base_scalar(s: k, at: 0)>>32)==k.len: return true
-keys.lsrk	42	1	==	!=	refused	8	if k.len!=0 and as_u32(base_scalar(s: k, at: 0)>>32)==k.len: return true
-keys.lsrk	42	1	k.len!=0 and as_u32(base_scalar(s: k, at: 0)>>32)==k.len	false	refused	11	if k.len!=0 and as_u32(base_scalar(s: k, at: 0)>>32)==k.len: return true
-keys.lsrk	43	1	and	or	refused	10	if k.len>=2 and k[0]==70 and k[1]>=49 and k[1]<=57:
-keys.lsrk	43	1	and	or	refused	13	if k.len>=2 and k[0]==70 and k[1]>=49 and k[1]<=57:
-keys.lsrk	43	1	<=	<	refused	11	if k.len>=2 and k[0]==70 and k[1]>=49 and k[1]<=57:
-keys.lsrk	43	1	>=	>	refused	5	if k.len>=2 and k[0]==70 and k[1]>=49 and k[1]<=57:
-keys.lsrk	44	1	true	false	refused	11	if k.len==2: return true
-keys.lsrk	44	1	k.len==2	true	refused	12	if k.len==2: return true
-keys.lsrk	44	1	k.len==2	false	refused	8	if k.len==2: return true
-keys.lsrk	45	1	k.len==3 and k[2]>=48 and k[2]<=57	true	refused	8	if k.len==3 and k[2]>=48 and k[2]<=57:
+keys.lsrk	39	1	==	!=	refused	4	return s.len==word.len and s.eq_at(0,word)
+keys.lsrk	42	1	k.len!=0 and as_u32(base_scalar(s: k, at: 0)>>32)==k.len	true	refused	8	if k.len!=0 and as_u32(base_scalar(s: k, at: 0)>>32)==k.len: return true
+keys.lsrk	42	1	==	!=	refused	6	if k.len!=0 and as_u32(base_scalar(s: k, at: 0)>>32)==k.len: return true
+keys.lsrk	42	1	k.len!=0 and as_u32(base_scalar(s: k, at: 0)>>32)==k.len	false	refused	10	if k.len!=0 and as_u32(base_scalar(s: k, at: 0)>>32)==k.len: return true
+keys.lsrk	43	1	and	or	refused	5	if k.len>=2 and k[0]==70 and k[1]>=49 and k[1]<=57:
+keys.lsrk	43	1	and	or	refused	6	if k.len>=2 and k[0]==70 and k[1]>=49 and k[1]<=57:
+keys.lsrk	43	1	<=	<	refused	10	if k.len>=2 and k[0]==70 and k[1]>=49 and k[1]<=57:
+keys.lsrk	43	1	>=	>	refused	9	if k.len>=2 and k[0]==70 and k[1]>=49 and k[1]<=57:
+keys.lsrk	44	1	true	false	refused	6	if k.len==2: return true
+keys.lsrk	44	1	k.len==2	true	refused	7	if k.len==2: return true
+keys.lsrk	44	1	k.len==2	false	refused	7	if k.len==2: return true
+keys.lsrk	45	1	k.len==3 and k[2]>=48 and k[2]<=57	true	refused	7	if k.len==3 and k[2]>=48 and k[2]<=57:
 keys.lsrk	45	1	<=	<	refused	7	if k.len==3 and k[2]>=48 and k[2]<=57:
-keys.lsrk	45	1	and	or	refused	8	if k.len==3 and k[2]>=48 and k[2]<=57:
-keys.lsrk	46	1	==	!=	refused	11	return k[1]<51 or (k[1]==51 and k[2]<=53)
-keys.lsrk	46	1	<=	<	refused	10	return k[1]<51 or (k[1]==51 and k[2]<=53)
-keys.lsrk	47	1	or	and	refused	10	return lx_eq(s: k, word: b"Enter") or lx_eq(s: k, word: b"Tab") or lx_eq(s: k, word: b"Escape") or lx_eq(s: k, word: b"Backspace") or lx_eq(s: k, word: b"Delete") or lx_eq(s: k, word: b"Insert") or lx_eq(s: k, word: b"ArrowUp") or lx_eq(s: k, word: b"ArrowDown") or lx_eq(s: k, word: b"ArrowLeft") or lx_eq(s: k, word: b"ArrowRight") or lx_eq(s: k, word: b"Home") or lx_eq(s: k, word: b"End") or lx_eq(s: k, word: b"PageUp") or lx_eq(s: k, word: b"PageDown")
-keys.lsrk	47	1	or	and	refused	8	return lx_eq(s: k, word: b"Enter") or lx_eq(s: k, word: b"Tab") or lx_eq(s: k, word: b"Escape") or lx_eq(s: k, word: b"Backspace") or lx_eq(s: k, word: b"Delete") or lx_eq(s: k, word: b"Insert") or lx_eq(s: k, word: b"ArrowUp") or lx_eq(s: k, word: b"ArrowDown") or lx_eq(s: k, word: b"ArrowLeft") or lx_eq(s: k, word: b"ArrowRight") or lx_eq(s: k, word: b"Home") or lx_eq(s: k, word: b"End") or lx_eq(s: k, word: b"PageUp") or lx_eq(s: k, word: b"PageDown")
-keys.lsrk	54	1	base_validate(chord)!=as_u64(chord.len)	false	SURVIVED	13	if base_validate(chord)!=as_u64(chord.len): return false
+keys.lsrk	45	1	and	or	refused	5	if k.len==3 and k[2]>=48 and k[2]<=57:
+keys.lsrk	46	1	==	!=	refused	7	return k[1]<51 or (k[1]==51 and k[2]<=53)
+keys.lsrk	46	1	<=	<	refused	9	return k[1]<51 or (k[1]==51 and k[2]<=53)
+keys.lsrk	47	1	or	and	refused	6	return lx_eq(s: k, word: b"Enter") or lx_eq(s: k, word: b"Tab") or lx_eq(s: k, word: b"Escape") or lx_eq(s: k, word: b"Backspace") or lx_eq(s: k, word: b"Delete") or lx_eq(s: k, word: b"Insert") or lx_eq(s: k, word: b"ArrowUp") or lx_eq(s: k, word: b"ArrowDown") or lx_eq(s: k, word: b"ArrowLeft") or lx_eq(s: k, word: b"ArrowRight") or lx_eq(s: k, word: b"Home") or lx_eq(s: k, word: b"End") or lx_eq(s: k, word: b"PageUp") or lx_eq(s: k, word: b"PageDown")
+keys.lsrk	47	1	or	and	refused	7	return lx_eq(s: k, word: b"Enter") or lx_eq(s: k, word: b"Tab") or lx_eq(s: k, word: b"Escape") or lx_eq(s: k, word: b"Backspace") or lx_eq(s: k, word: b"Delete") or lx_eq(s: k, word: b"Insert") or lx_eq(s: k, word: b"ArrowUp") or lx_eq(s: k, word: b"ArrowDown") or lx_eq(s: k, word: b"ArrowLeft") or lx_eq(s: k, word: b"ArrowRight") or lx_eq(s: k, word: b"Home") or lx_eq(s: k, word: b"End") or lx_eq(s: k, word: b"PageUp") or lx_eq(s: k, word: b"PageDown")
+keys.lsrk	54	1	base_validate(chord)!=as_u64(chord.len)	false	SURVIVED	6	if base_validate(chord)!=as_u64(chord.len): return false
 keys.lsrk	54	1	base_validate(chord)!=as_u64(chord.len)	true	refused	7	if base_validate(chord)!=as_u64(chord.len): return false
-keys.lsrk	57	1	<	<=	refused	1	for i in 0..<chord.len:
-keys.lsrk	58	1	!=	==	refused	10	if chord[i]!=43 or i+1==chord.len: continue
-keys.lsrk	61	1	lx_eq(s: part, word: b"Shift")	false	refused	9	if lx_eq(s: part, word: b"Shift"): mods=mods|1
-keys.lsrk	67	1	mods!=mask	true	refused	9	if mods!=mask: return false
-keys.lsrk	67	1	false	true	refused	13	if mods!=mask: return false
-keys.lsrk	70	1	lx_eq(s: key, word: b"Space")	false	refused	10	if lx_eq(s: key, word: b"Space"): return lx_eq(s: name, word: b" ")
+keys.lsrk	57	1	<	<=	refused	0	for i in 0..<chord.len:
+keys.lsrk	58	1	!=	==	refused	7	if chord[i]!=43 or i+1==chord.len: continue
+keys.lsrk	61	1	lx_eq(s: part, word: b"Shift")	false	refused	8	if lx_eq(s: part, word: b"Shift"): mods=mods|1
+keys.lsrk	67	1	mods!=mask	true	refused	7	if mods!=mask: return false
+keys.lsrk	67	1	false	true	refused	6	if mods!=mask: return false
+keys.lsrk	70	1	lx_eq(s: key, word: b"Space")	false	refused	5	if lx_eq(s: key, word: b"Space"): return lx_eq(s: name, word: b" ")
 keys.lsrk	70	1	lx_eq(s: key, word: b"Space")	true	refused	8	if lx_eq(s: key, word: b"Space"): return lx_eq(s: name, word: b" ")
-keys.lsrk	71	1	not lx_named(key)	false	refused	11	if not lx_named(key): return false
-keys.lsrk	76	1	and	or	refused	9	return n>=0 and n==m and lx_eq(s: a.as_slice(), word: b.as_slice())
-keys.lsrk	76	1	==	!=	refused	9	return n>=0 and n==m and lx_eq(s: a.as_slice(), word: b.as_slice())
+keys.lsrk	71	1	not lx_named(key)	false	refused	9	if not lx_named(key): return false
+keys.lsrk	76	1	and	or	refused	8	return n>=0 and n==m and lx_eq(s: a.as_slice(), word: b.as_slice())
+keys.lsrk	76	1	==	!=	refused	8	return n>=0 and n==m and lx_eq(s: a.as_slice(), word: b.as_slice())

@@ -98,3 +98,5 @@ def cases(tests,s):
         f.write('fn terminal(from:f32,end:f32,error:f32,limit:f32,work:&mut u64)->Result<bool,()>{let at=|x:f32|Ok::<_,()>(x);let gap=|x:f32|if x<=limit{2f64}else{0.5};let terminal=end;')
         start=paths.index('    let mut room = gap(terminal)')
         f.write(paths[start:paths.index('\n}',start)+2].replace('#[cfg(test)]',''))
+    text=(s/'turning.rs').read_text()
+    (s/'terminal.rs').write_text(text[text.index('fn terminal('):])

@@ -1,0 +1,75 @@
+// A vertex is interior only if every incident edge is paired and all
+// incident triangles belong to the same planar cluster.
+fn p3_mesh_closed(s: Slice[u32], m: P3Mesh, tmp: Slice[u32], v, lo, hi: u32) -> bool:
+	facets fuel
+	let labels=2*m.triangles.count
+	let list=m.incident.start+m.vertices.count+1
+	let first=tmp[labels+s[list+lo]]
+	for i in lo..<hi:
+		let tri=s[list+i]
+		if tmp[labels+tri]!=first: return false
+		for j in 0..<3:
+			let e=3*tri+j
+			if s[m.neighbors.start+e]!=0xffffffff: continue
+			if s[m.triangles.start+e]==v or s[m.triangles.start+p3_mesh_next(e)]==v: return false
+	return true
+
+fn p3_mesh_features(edit s: Slice[u32], m: P3Mesh, tmp: Slice[u32]) -> u32:
+	facets fuel
+	let labels=2*m.triangles.count
+	let list=m.incident.start+m.vertices.count+1
+	for tri in 0..<m.triangles.count:
+		var flags: u32=0
+		for j in 0..<3:
+			let nb=s[m.neighbors.start+3*tri+j]
+			if nb!=0xffffffff and tmp[labels+nb]==tmp[labels+tri]: flags=flags|(8<<j)
+		s[m.interior.start+tri]=flags
+	for v in 0..<m.vertices.count:
+		let lo=s[m.incident.start+v]
+		let hi=s[m.incident.start+v+1]
+		if lo==hi: continue
+		if not p3_mesh_closed(s:, m:, tmp:, v:, lo:, hi:): continue
+		for i in lo..<hi:
+			let tri=s[list+i]
+			let pos=m.interior.start+tri
+			for j in 0..<3:
+				if s[m.triangles.start+3*tri+j]==v: s[pos]=s[pos]|(1<<j)
+	return 0
+
+pub fn p3_mesh_scratch(t: u32) -> u64:
+	return 6*as_u64(t)
+
+// Only success publishes the table. The shape owner can reuse both
+// unpublished loans immediately on refusal and release tmp on success.
+@export_abi
+pub fn p3_mesh_seal(src: Slice[u32], edit s: Slice[u32], edit tmp: Slice[u32]) -> u32:
+	facets fuel
+	let status=p3_mesh_faces(src:, edit s:)
+	if status!=0: return status
+	let m=p3_mesh_view(s)
+	if p3_mesh_scratch(m.triangles.count)>as_u64(tmp.len): return 8
+	let edges=p3_mesh_adjacency(edit s:, m:, edit tmp:)
+	if edges!=0: return edges
+	let count=p3_mesh_clusters_build(edit s:, m:, edit tmp:)
+	return p3_mesh_features(edit s:, m:, tmp:)
+
+// Called on a published mesh only. Enumeration is by saved face ordinal.
+@export_abi
+pub fn p3_mesh_clusters(s: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let m=p3_mesh_view(s)
+	if dst.len<m.triangles.count: return 8
+	for k in 0..<m.clusters.count:
+		let first=s[m.clusters.start+k]
+		let end=s[m.nodes.start+first*8+6]
+		for j in first..<end:
+			let tri=s[m.nodes.start+j*8+7]
+			if tri!=0xffffffff: dst[tri]=k
+	return 0
+
+fn p3_mesh_canonical(s: Slice[u32], m: P3Mesh, cluster, feature: u32) -> u32:
+	let tri=feature/7
+	if tri>=m.triangles.count: return feature
+	let j=feature%7
+	if j==6 or (s[m.interior.start+tri]&(1<<j))!=0: return s[m.representatives.start+cluster]*7+6
+	return feature

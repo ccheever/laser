@@ -85,3 +85,19 @@ pub fn test_gc_looks_row_stale() -> bool:
 		let stale=gc_look_change_value(edit s: a, rows: left.as_slice(), order: order.as_slice(), keys: b"x", change:, look: 1)
 		if stale.found: return false
 	return true
+
+pub fn test_gc_looks_change_accessors() -> bool:
+	var s=gc_looks_default()
+	s.serial=4294967299
+	s.emptied=4294967297
+	s.breaks=GcSpan(first: 7, count: 2)
+	let breaks=gc_looks_breaks(s)
+	if gc_looks_serial(s)!=4294967299 or gc_looks_reset_serial(s)!=4294967297 or breaks.first!=7 or breaks.count!=2: return false
+	let key=gc_looks_entity(entity: GcEntity(index: 3, generation: 9), look: 4294967301)
+	var change=GcLookChange(key:, kind: 1, slot: 1, born: 2)
+	let entity=gc_look_change_owner(change)
+	if entity.entity.index!=3 or entity.entity.generation!=9 or gc_look_change_look(change)!=4294967301: return false
+	change.key=GcLooksKey(instance: true, pair: gc_looks_pair(a: 15, b: 19), span: gc_looks_pair(a: 2, b: 4), look: 7)
+	let owner=gc_look_change_owner(change)
+	let back=gc_looks_key(owner:, look: gc_look_change_look(change))
+	return back.instance and back.look==7 and owner.scope_namespace==15 and owner.scope_index==19 and owner.key.first==2 and owner.key.count==4

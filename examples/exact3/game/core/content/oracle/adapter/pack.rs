@@ -36,8 +36,10 @@ impl Packed {
                     row[2] = fields.len() as u64;
                     row[3] = matches!(n, Node::Record(_, _, Form::Positional, _)) as u64;
                     for f in fields {
-                        p.spans
-                            .push(p.names.len() as u64 | ((f.name.len() as u64) << 32));
+                        p.spans.push(
+                            u64::from(u32::try_from(p.names.len()).unwrap())
+                                | (u64::from(u32::try_from(f.name.len()).unwrap()) << 32),
+                        );
                         p.names.extend(f.name.as_bytes());
                         p.members.extend([f.tag as u64, f.node as u64]);
                         let at = if f.defaulted {

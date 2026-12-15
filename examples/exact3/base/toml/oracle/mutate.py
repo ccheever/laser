@@ -6,8 +6,8 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
 
-def mutations(laser, work, code, tests):
-    rules = Path("oracle/mutations.tsv").read_text().splitlines()
+def mutations(laser, work, code, tests, group="mutations"):
+    rules = Path(f"oracle/{group}.tsv").read_text().splitlines()
 
     def check(line):
         name, before, after = line.split("\t")

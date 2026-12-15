@@ -1,0 +1,43 @@
+fn cl_styles_test_stacks(input: Slice[u8], count: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,64]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  var p: u32=0
+  var reply: u32=0
+  var row: u32=0
+  while p<expected.len:
+    let op=cl_styles_theme_stacks(input:, reply:, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if op!=as_u32(expected[p]) or state[1]!=row: return false
+    p+=1
+    if op==2:
+      reply=3
+      continue
+    let size=expected.read_u32_le(p)
+    p+=4
+    let value=expected.tail(p).take(size)
+    p+=size
+    if op==3:
+      if state[5]!=size or not dst.as_slice().eq_at(0,value): return false
+      row+=1
+      reply=4
+    else:
+      if state[7]<state[6] or state[7]-state[6]!=size: return false
+      if not input.eq_at(state[6],value): return false
+      reply=expected.read_u32_le(p)
+      p+=4
+  let end=cl_styles_theme_stacks(input:, reply:, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return end==0 and state[1]==count and row==count
+
+pub fn test_cl_styles_stack_protocol() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,12]=fixed_new()
+  var dst: FixedArray[u8,2]=fixed_new()
+  let input=b"\x08\x01\x00\x00\x00\x01\x00\x00\x00A"
+  if cl_styles_theme_stacks(input:, reply: 0, edit state: state.as_mut_slice().take_mut(8), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_theme_stacks(input: input.take(9), reply: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_theme_stacks(input:, reply: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+  if cl_styles_theme_stacks(input:, reply: 4, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_theme_stacks(input:, reply: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+  if cl_styles_theme_stacks(input:, reply: 65546, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_theme_stacks(input:, reply: 0, edit state: state.as_mut_slice().take_mut(9), edit dst: dst.as_mut_slice())!=1: return false
+  return cl_styles_theme_stacks(input:, reply: 65536, edit state: state.as_mut_slice().take_mut(9), edit dst: dst.as_mut_slice())==CL_NONE

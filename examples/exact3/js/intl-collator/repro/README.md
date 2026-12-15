@@ -1,4 +1,15 @@
-After the native build, run these commands from the crate with the same environment as check.sh.
+Run from the collator directory with the environment used for check.sh after the full check has built the native reference and library.
+
+```sh
+python3 repro/compare.py
+python3 repro/probe.py
+python3 repro/probe.py further
+python3 repro/probe.py tailorings
+```
+
+The first command reduces the length of the root trie index by one byte. Rust prints the exact CollationRootV1 postcard error. The reduced K reader must return 0 for rejection, the full miss must return 901 without publishing a cache slot, and the diagnostic must occupy 150 bytes. The native oracle also compares the complete message. The other commands compare the two public APIs on unmodified data. They cover 748 mixed pairs, 32,364 default-option comparisons across 31 locale settings and 20,996 comparisons across four strengths and 19 settings. These exploratory runs report differences separately from the fixed acceptance corpus.
+
+The small K reader and formatter can also be run without generating the damaged catalogue.
 
 ```sh
 work="$CARGO_TARGET_DIR/k-intl-collator"
@@ -6,9 +17,3 @@ cat "$work/jc.lsrk" repro/typed_index.lsrk > "$work/typed_index.lsrk"
 "$LASER" run "$work/typed_index.lsrk" --entry typed_index
 "$LASER" run "$work/typed_index.lsrk" --entry typed_diagnostic
 ```
-
-The original reader returned 1 for the one-byte u16 index. It must now return 0 for rejection, also checked by test_jc_bad_index. This short input isolates the nested decoder, not a complete catalogue.
-
-The remaining limitation is visible in typed_diagnostic. A malformed payload maps to status 6 regardless of which marker or internal field failed. The K formatter returns length zero for that status and the adapter supplies a generic error. It cannot reproduce ICU4X's typed deserialization error for that request. The public open operation checks the outer framing. A cache miss selects and loads individual marker payloads, and failure needs to retain the marker and detailed decoding reason before publication.
-
-For the public-path comparison, run `python3 repro/compare.py` from the crate after check.sh. The script runs a Rust example in the staged reference workspace and appends the same damaged catalogue to the K program under CARGO_TARGET_DIR. It changes only the low byte of the CollationRootV1 index length. Both operations should refuse the miss without inserting a slot or counting a build.

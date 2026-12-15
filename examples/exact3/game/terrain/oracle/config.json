@@ -10,5 +10,28 @@
   ],
   "unit_tests": {
     "lib.rs": "#[cfg(all(test, not(exact_baked_shaders)))]"
-  }
+  },
+  "control": "tr_elevation",
+  "calls": [
+    "tr_center",
+    "tr_default",
+    "tr_draw",
+    "tr_elevation",
+    "tr_encode",
+    "tr_mesh",
+    "tr_new",
+    "tr_pack",
+    "tr_patch",
+    "tr_register",
+    "tr_report",
+    "tr_shader",
+    "tr_sync",
+    "tr_until",
+    "tr_validate"
+  ],
+  "observers": [
+    "./through",
+    "./k_private/probe",
+    "./k_private/probe frame"
+  ]
 }

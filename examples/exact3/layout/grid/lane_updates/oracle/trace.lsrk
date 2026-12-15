@@ -1,0 +1,148 @@
+@export_abi
+fn gd_update_trace(bytes: Slice[u8]) -> u32:
+	facets fuel
+	var s: FixedArray[i64,240]=fixed_new()
+	var input: FixedArray[i64,156]=fixed_new()
+	var at: u32=0
+	while at<bytes.len:
+		let op=bytes.read_u32_le(at)
+		let n=bytes.read_u32_le(at+8)
+		let expected=bytes.read_u32_le(at+16)
+		let length=bytes.read_u32_le(at+24)
+		at=at+32
+		for i in 0..<n: input[i]=as_i64(bytes.read_u64_le(at+8*i))
+		at=at+n*8
+		let action=gd_update_step(op:,a: input.as_slice().take(n),edit s: s.as_mut_slice())
+		if action!=expected: return 0
+		for i in 0..<length:
+			let index=bytes.read_u32_le(at)
+			if s[index]!=as_i64(bytes.read_u64_le(at+8)): return 0
+			at=at+16
+	return 1
+
+pub fn test_gd_update_policy() -> bool:
+	facets fuel
+	var v: FixedArray[i64,21]=fixed_new()
+	v[1]=1
+	v[5]=1
+	v[8]=9
+	v[9]=1
+	v[11]=1
+	v[16]=16384
+	if gd_update_parent(v.as_slice().take(17))!=1: return false
+	v[8]=10
+	for i in 0..<17:
+		let save=v[i]
+		v[i]=1-save
+		if i==16: v[i]=16385
+		if gd_update_parent(v.as_slice().take(17))!=0: return false
+		v[i]=save
+	if gd_update_repeat(pending: 0,steps: 8)!=2 or gd_update_repeat(pending: 1,steps: 8)!=0 or gd_update_repeat(pending: 1,steps: 7)!=1: return false
+	for i in 0..<15: v[i]=1
+	if gd_update_record(v.as_slice().take(14))!=2 or gd_update_record(v.as_slice().take(15))!=1: return false
+	for i in 0..<15:
+		v[i]=0
+		if gd_update_record(v.as_slice().take(15))!=0: return false
+		v[i]=1
+	var sizes: FixedArray[i64,65]=fixed_new()
+	if gd_update_tracks(gap: 1,sizes: sizes.as_slice(),edit dst: v.as_mut_slice())!=0: return false
+	if gd_update_tracks(gap: -2,sizes: sizes.as_slice().take(64),edit dst: v.as_mut_slice())!=1 or v[0]!=0 or v[1]!=1: return false
+	sizes[3]=72
+	if gd_update_tracks(gap: 5,sizes: sizes.as_slice().take(4),edit dst: v.as_mut_slice())!=1 or v[0]!=5 or v[1]!=0: return false
+	if gd_update_route(axis: 0,matched: 1,n: 33,prior: 1)!=2 or gd_update_route(axis: 0,matched: 1,n: 34,prior: 1)!=1: return false
+	if gd_update_route(axis: 0,matched: 1,n: 1,prior: 1)!=3 or gd_update_route(axis: 0,matched: 1,n: 0,prior: 0)!=1: return false
+	if gd_update_route(axis: 1,matched: 1,n: 2,prior: 1)!=1 or gd_update_route(axis: 0,matched: 0,n: 2,prior: 1)!=1: return false
+	if gd_try_answer_cold_grid_lanes(mode: 1,success: 0)!=0 or gd_try_answer_cold_grid_lanes(mode: 2,success: 0)!=1: return false
+	if gd_try_answer_cold_grid_lanes(mode: 3,success: 0)!=1 or gd_try_answer_cold_grid_lanes(mode: 3,success: 1)!=2: return false
+	return true
+
+pub fn test_gd_update_overlays() -> bool:
+	facets fuel
+	var a: FixedArray[i64,3]=fixed_new()
+	if gd_update_overlay(index: 3,limit: 3,first: 1,end: 2,facts: a.as_slice())!=1: return false
+	if gd_update_overlay(index: 1,limit: 3,first: 1,end: 2,facts: a.as_slice())!=1: return false
+	if gd_update_overlay(index: 2,limit: 3,first: 1,end: 2,facts: a.as_slice().take(0))!=2: return false
+	if gd_update_overlay(index: 0,limit: 3,first: 1,end: 2,facts: a.as_slice())!=0: return false
+	a[0]=1
+	if gd_update_overlay(index: 0,limit: 3,first: 1,end: 2,facts: a.as_slice())!=0: return false
+	a[2]=1
+	if gd_update_overlay(index: 0,limit: 3,first: 1,end: 2,facts: a.as_slice())!=3: return false
+	a[1]=1
+	return gd_update_overlay(index: 0,limit: 3,first: 1,end: 2,facts: a.as_slice())==1
+
+pub fn test_gd_update_children() -> bool:
+	facets fuel
+	var a: FixedArray[i64,21]=fixed_new()
+	a[0]=2
+	a[3]=1
+	a[9]=1
+	a[15]=2
+	if gd_update_child(a.as_slice())!=3: return false
+	for i in 0..<17:
+		if i==7 or i==8 or i==10 or i==11 or i==12 or i==13: continue
+		let save=a[i]
+		a[i]=1-save
+		if i==1: a[i]=3
+		if gd_update_child(a.as_slice())!=0: return false
+		a[i]=save
+	a[13]=1
+	if gd_update_child(a.as_slice())!=3: return false
+	a[0]=5
+	a[10]=1
+	if gd_update_child(a.as_slice())!=0: return false
+	a[13]=0
+	a[7]=1
+	a[12]=1
+	if gd_update_child(a.as_slice())!=1: return false
+	a[10]=0
+	if gd_update_child(a.as_slice())!=0: return false
+	a[0]=10
+	if gd_update_child(a.as_slice())!=1: return false
+	a[12]=0
+	if gd_update_child(a.as_slice())!=0: return false
+	a[12]=1
+	a[8]=1
+	if gd_update_child(a.as_slice())!=0: return false
+	a[7]=0
+	a[11]=1
+	a[20]=1
+	if gd_update_child(a.as_slice())!=2: return false
+	for i in 11..<21:
+		if i==12: continue
+		let save=a[i]
+		a[i]=1-save
+		if gd_update_child(a.as_slice())!=0: return false
+		a[i]=save
+	if gd_update_accept(0)!=0 or gd_update_accept(1)!=1: return false
+	return gd_update_relative(position: 1,automatic: 0)==1 and gd_update_relative(position: 1,automatic: 1)==0 and gd_update_relative(position: 0,automatic: 0)==0
+
+pub fn test_gd_update_offsets() -> bool:
+	facets fuel
+	var a: FixedArray[i64,18]=fixed_new()
+	var dst: FixedArray[i64,5]=fixed_new()
+	a[1]=5
+	a[2]=100
+	a[3]=3
+	a[4]=9
+	a[5]=12
+	a[6]=30
+	a[7]=20
+	a[14]=30
+	a[15]=20
+	a[16]=40
+	a[17]=2
+	if gd_update_offset(a: a.as_slice(),edit dst: dst.as_mut_slice())!=1 or dst[0]!=32 or dst[1]!=12 or dst[2]!=108 or dst[4]!=1: return false
+	for i in 0..<17:
+		if i==1 or i==6 or i==7 or i==9 or i==10: continue
+		let save=a[i]
+		a[i]=-1
+		if i==14 or i==15: a[i]=save+1
+		if i==2: a[i]=-100
+		if gd_update_offset(a: a.as_slice(),edit dst: dst.as_mut_slice())!=1 or dst[4]!=0: return false
+		a[i]=save
+	a[0]=1
+	a[8]=1
+	a[9]=2
+	a[10]=-5
+	if gd_update_offset(a: a.as_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	return dst[0]==42 and dst[1]==110 and dst[2]==7 and dst[3]==12 and dst[4]==0

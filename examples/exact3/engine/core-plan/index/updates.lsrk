@@ -1,7 +1,14 @@
+// Only the central rows use the Rust Entries observer.
+fn cp_index_row_charge(s: CpIndexState, i: u32) -> u64:
+	facets no_gc
+	if i>=s.front and i<s.length-s.back: return 1
+	return 0
+
 fn cp_index_leaf(edit s: CpIndexState, nodes: Arena[CpIndexNode], i: u32) -> CpIndexNode:
 	facets no_gc
 	let at=s.base+s.head+i
-	return cp_index_read(edit s:, nodes:, at:)
+	s.entries+=cp_index_row_charge(s:, i:)
+	return nodes.at(s.start+at)
 
 fn cp_index_measure(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit undo: Arena[CpIndexUndo], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
@@ -13,16 +20,23 @@ fn cp_index_measure(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit u
 	if i>=s.length: return 0
 	var row=cp_index_leaf(edit s:, nodes:, i:)
 	if not cp_index_token_matches(epoch: s.epoch, generation: row.generation, sent_epoch: msg[1], sent_generation: msg[2]): return 0
+	let cost=cp_index_row_charge(s:, i:)
+	s.entries+=cost
+	if row.bits==msg[3]: s.entries+=cost
 	if row.bits!=msg[3] or row.measured!=s.epoch:
+		// note_row reads the old row even outside a checkpoint.
+		s.entries+=cost
+		if s.armed: s.rollback_work+=1+cp_index_restore_work(s.base)
 		let at=s.base+s.head+i
 		if not cp_index_fits(edit s:, nodes:, at:, value: height): return 5
 		if not cp_index_save_path(s:, nodes:, edit undo:, at:): return 6
+		s.entries+=1
 		if f64_from_bits(row.bits)==0.0: s.zeros-=1
 		if height==0.0: s.zeros+=1
 		row.bits=msg[3]
 		row.measured=s.epoch
 		nodes[s.start+at]=row
-		let pulled=cp_index_update(edit s:, edit nodes:, at:)
+		let pulled=cp_index_update(edit s:, edit nodes:, at:, both: true)
 	msg[0]=1
 	return 0
 
@@ -34,12 +48,13 @@ fn cp_size_index_invalidate_row(edit s: CpIndexState, edit nodes: Arena[CpIndexN
 	if s.generation==CP_UNUSED: return 7
 	let at=s.base+s.head+i
 	if not cp_index_save_path(s:, nodes:, edit undo:, at:): return 6
+	if s.armed: s.rollback_work+=1+cp_index_restore_work(s.base)
 	s.generation+=1
 	var row=cp_index_leaf(edit s:, nodes:, i:)
 	row.generation=s.generation
 	row.measured=0
 	nodes[s.start+at]=row
-	let pulled=cp_index_update(edit s:, edit nodes:, at:)
+	let pulled=cp_index_update(edit s:, edit nodes:, at:, both: false)
 	msg[0]=s.epoch
 	msg[1]=row.generation
 	return 0
@@ -65,18 +80,22 @@ fn cp_index_spread(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit un
 	if count==0: return 0
 	let part=delta/u32_to_f64(count)
 	for i in start..<n:
-		var row=cp_index_leaf(edit s:, nodes:, i:)
+		let at=s.base+s.head+i
+		var row=nodes.at(s.start+at)
 		if row.measured!=s.epoch:
-			let at=s.base+s.head+i
+			// Rust already selected the open rows. Read height and note_row.
+			s.entries+=2*cp_index_row_charge(s:, i:)
 			let old=f64_from_bits(row.bits)
 			let h=cp_index_hi(a: old+part, b: 0.0)
+			if s.armed: s.rollback_work+=1+cp_index_restore_work(s.base)
 			if not cp_index_fits(edit s:, nodes:, at:, value: h): return 5
 			if not cp_index_save_path(s:, nodes:, edit undo:, at:): return 6
+			s.entries+=1
 			if old==0.0: s.zeros-=1
 			if h==0.0: s.zeros+=1
 			row.bits=f64_to_bits(h)
 			nodes[s.start+at]=row
-			let pulled=cp_index_update(edit s:, edit nodes:, at:)
+			let pulled=cp_index_update(edit s:, edit nodes:, at:, both: false)
 	return 0
 
 fn cp_index_resize(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], estimate, gap: f64, kept: Slice[u32]) -> u32:
@@ -84,7 +103,12 @@ fn cp_index_resize(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit by
 	if cp_index_height_status(estimate)!=0 or cp_index_height_status(gap)!=0: return 1
 	let n=s.length
 	let mark=nodes.len
-	if s.armed: s.journal_work+=cp_index_copy_cost(s)
+	if s.armed:
+		let visits=s.tree_visits
+		let _=cp_index_save_visits(edit s:, count: visits)
+		let copied=cp_index_copy_cost(s)
+		s.journal_work+=copied
+		s.entries+=copied
 	var next=s
 	if not cp_index_allocate(edit s: next, edit nodes:, n:): return 6
 	next.front=0
@@ -109,8 +133,12 @@ fn cp_index_resize(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit by
 			row.measured=0
 		if f64_from_bits(row.bits)==0.0: next.zeros+=1
 		let placed=cp_index_place(s: next, edit nodes:, at: next.base+next.head+i, value: row)
-	next.entries+=as_u64(n)*2
+	// Clone the rows, fill the leaves and check the rebuilt total.
+	next.entries+=1+as_u64(n)*2
 	if not cp_index_rebuild(edit s: next, edit nodes:):
+		s.entries=next.entries
+		s.front=0
+		s.back=0
 		while nodes.len>mark: nodes.pop()
 		return 5
 	s=next

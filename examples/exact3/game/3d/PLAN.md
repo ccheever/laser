@@ -2,12 +2,12 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns all 142 Rust paths, 37,373 physical
 lines. [inventory.csv](inventory.csv) gives counts and kinds. One writer
-per directory. The lead owns the root, vendor, values, and integration.
+per directory. The lead owns the root, vendor, values, sun, clusters and integration.
 Each other writer puts sources, sources.order, oracle, check.sh,
 coverage.csv, evidence.json, README.md and research.md under its group.
 Use a group NOTES.md for requests to the lead. Only the owning group
 claims a path, including tests and macro-generated methods. Root coverage
-is the lead's values group. Readers may borrow all Rust test fixtures.
+is the lead's values group. The sun and clusters groups keep their own ledgers. Readers may borrow all Rust test fixtures.
 Keep test sources unmodified. The table below is also the join order.
 All groups can start now by harvesting their own reference inputs and
 replaying typed rows. The needs column gives prerequisites for joining
@@ -62,8 +62,12 @@ Each group lists implementation files in sources.order and any K units
 to draw provider definitions from in providers.order. Paths are relative
 to the group. Include neither the frozen schema nor test suffixes.
 Only the 91 records in types.lsrk define the shared data. All 91 passed
-the import experiment. The graph in oracle/modules.py shows a
-cross-module call with the imported records. The aggregate ABI joins
+the import experiment. Each value crossed into a sibling module that
+incremented its own copy of every field and returned the record. The
+caller checked all 502 original and returned fields on all four builds. The graph in oracle/modules.py shows a
+cross-module call with the imported records. The same graph constructs
+a G3Shadows in values/lib.lsrk, sets the high filter limit and sends
+both quality levels to sun/shadow_quality.lsrk using record imports. The aggregate ABI joins
 writable calls as described above. See LEAD-NOTES.md for coordination.
 
 ## Ownership and release
@@ -118,7 +122,7 @@ dispatched on data rows to break callback cycles.
 | clusters | 3386 | g3_lamp_illuminance and g3_spot_illuminance sample incident rays. g3_grid_update consumes camera, posed G3LampRow and tile rows and publishes changed light and cell runs plus G3ClusterWork. |
 | sky | 1937 | g3_lighting_* publishes ordered global looks. g3_environment_map_from_bytes returns validated image and SH spans. g3_bounce_sync and g3_cloud_sync emit payload edits and deadlines. |
 | effects | 3017 | g3_effects_sync and g3_glow_words consume tracks and emit edits and deadlines. g3_particles_3d_sync/register/draw validate emitter rows, publish 160-byte payloads and ordered batches. |
-| sun | 2143 | g3_cascade_room and g3_cascade_fit take G3Shadows, sun and camera, publish G3Fit and pass matrices. g3_shadow_receiver_wgsl builds receiver text. |
+| sun | 2143 | g3_cascade_fit borrows G3Shadows, 16 camera and direction words, flag bits and room, and writes 48 matrix words. The producer publishes G3Fit. g3_sun_plan writes triples of registration commands. g3_shadow_receiver_wgsl builds receiver text. |
 | visibility | 1631 | g3_culling_put maps shape and part bounds to record order. g3_panes_declare consumes material class and handedness, publishes pass indices and shader changes. |
 | atlas | 1826 | g3_local_shadows_fit ranks posed lights and publishes G3ShadowTile, dropped counts and pending atlas writes. Input poses include resolved socket rows. |
 | models | 4822 | g3_model_assets_group, g3_model_arrival_record and g3_model_arrival_step publish G3Progress, residency and bounds. g3_models_sync emits part, waiting and fallback rows. |

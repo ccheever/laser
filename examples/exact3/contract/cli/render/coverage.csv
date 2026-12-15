@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/diff.rs,161,src,complete,2,diff.lsrk,K indexes lines and three-line anchors. Retry word and UTF-8 output loans.
+contract/cli/src/excerpt.rs,136,src,complete,2,excerpt.lsrk cap.lsrk,Unix path components. K selects indexes and requests overlay and read effects.
+contract/cli/tests/it/fmt.rs,447,test,untouched,0,,render. Two diff fixtures captured. Requires edits and command for full printer and flag replay.
+contract/cli/tests/it/unsaved.rs,215,test,untouched,0,,render. Both refusal traces captured. Requires session and driver and command for full stdin replay.

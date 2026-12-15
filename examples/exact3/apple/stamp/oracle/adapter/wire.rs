@@ -161,3 +161,214 @@ pub fn candidates(plan: &exact_plan::Plan) -> Vec<u8> {
     }
     d
 }
+
+// Tape transport from vector/oracle/plans.rs. The lower_plan producer
+// remains an upstream Exact3 dependency.
+pub fn drawings(p: &exact_plan::Plan) -> (Vec<u32>, Vec<u8>) {
+    use exact_vector::record::*;
+    fn segments(segs: &[Seg]) -> Vec<u32> {
+        let mut a = vec![u32::try_from(segs.len()).expect("length exceeds u32")];
+        for s in segs {
+            match *s {
+                Seg::Move(x, y) => a.extend([0, x.to_bits(), y.to_bits()]),
+                Seg::Line(x, y) => a.extend([1, x.to_bits(), y.to_bits()]),
+                Seg::Cubic(x, y, b, c, d, e) => {
+                    a.push(2);
+                    a.extend([x, y, b, c, d, e].map(f32::to_bits));
+                }
+                Seg::Close => a.push(3),
+            }
+        }
+        a
+    }
+    fn paint(p: Paint) -> [u32; 3] {
+        match p {
+            Paint::None => [0, 0, 0],
+            Paint::Current => [1, 0, 0],
+            Paint::Row(i) => [4, i as u32, 0],
+            Paint::Color { light, dark } => [3, light, dark],
+        }
+    }
+    fn geometry(g: &Geometry) -> (u32, Vec<u32>) {
+        match *g {
+            Geometry::Path(ref s) => (1, segments(s)),
+            Geometry::Ellipse { cx, cy, rx, ry } => {
+                (2, [cx, cy, rx, ry].map(f32::to_bits).to_vec())
+            }
+            Geometry::Rect { x, y, w, h, rx, ry } => {
+                (3, [x, y, w, h, rx, ry].map(f32::to_bits).to_vec())
+            }
+        }
+    }
+    fn record(r: &Record) -> Vec<u32> {
+        let flags = r.view_box.is_some() as u32 + 2 * r.slice as u32 + 4 * r.label.is_some() as u32;
+        let mut t = vec![
+            flags,
+            match r.align {
+                Align::None => 0,
+                Align::Fit(x, y) => (1 + x + 3 * y) as u32,
+            },
+            u32::try_from(r.nodes.len()).expect("length exceeds u32"),
+            u32::try_from(r.rows.len()).expect("length exceeds u32"),
+        ];
+        if let Some(v) = r.view_box {
+            t.extend(v.map(f32::to_bits));
+        }
+        if let Some(s) = &r.label {
+            t.push(u32::try_from(s.len()).expect("length exceeds u32"));
+            t.extend(s.bytes().map(u32::from));
+        }
+        for n in &r.nodes {
+            let (kind, points) = n
+                .shape
+                .as_ref()
+                .map(|s| geometry(&s.geometry))
+                .unwrap_or_default();
+            t.extend([
+                match n.parent {
+                    Some(65535) => 65536,
+                    Some(i) => i as u32,
+                    None => 65535,
+                },
+                kind,
+                n.transform.is_some() as u32,
+            ]);
+            if let Some(v) = n.transform {
+                t.extend(v.map(f32::to_bits));
+            }
+            t.push(n.opacity.to_bits());
+            if let Some(s) = &n.shape {
+                t.extend(paint(s.fill));
+                t.extend([s.fill_opacity.to_bits(), s.even_odd as u32]);
+                t.extend(paint(s.stroke));
+                t.extend([
+                    s.width.to_bits(),
+                    s.cap as u32,
+                    s.join as u32,
+                    s.miter.to_bits(),
+                    u32::try_from(s.dashes.len()).expect("length exceeds u32"),
+                ]);
+                t.extend(s.dashes.iter().map(|x| x.to_bits()));
+                t.extend([s.dash_offset.to_bits(), s.stroke_opacity.to_bits()]);
+                t.extend(points);
+            }
+        }
+        for row in &r.rows {
+            t.extend([row.site, row.what as u32]);
+        }
+        t
+    }
+    let (records, rejected) = exact_vector::lower::lower_plan(p, None);
+    let mut words = vec![];
+    let mut refused = vec![];
+    for r in rejected {
+        refused.extend(r.site.to_le_bytes());
+        for s in [r.what, r.fix] {
+            refused.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+            refused.extend(s.as_bytes());
+        }
+    }
+    for r in records {
+        let tape = record(&r.record);
+        words.extend([r.site, u32::try_from(tape.len()).unwrap()]);
+        words.extend(tape);
+    }
+    (words, refused)
+}
+// Font loan projection from engine/core-link/oracle/projection.rs.
+use exact_plan::Plan;
+#[derive(Default)]
+pub(crate) struct Query {
+    pub a: Vec<u32>,
+    pub text: Vec<u8>,
+}
+
+pub(crate) fn size(n: usize) -> u32 {
+    n.try_into().expect("display table exceeds u32")
+}
+
+impl Query {
+    pub fn push(&mut self, s: &str) -> u32 {
+        self.text.extend_from_slice(s.as_bytes());
+        size(self.text.len())
+    }
+}
+pub fn font_rows(p: &Plan) -> Query {
+    let mut q = Query::default();
+    q.a.extend([size(p.stacks.len()), size(p.families.len())]);
+    for fam in &p.families {
+        let start = size(q.text.len());
+        let end = q.push(p.str(fam.name));
+        q.a.extend([start, end]);
+    }
+    for stack in &p.stacks {
+        q.a.push(stack.members.len);
+        for id in stack.members.iter() {
+            let m = p.stack_member(id);
+            q.a.extend([m.kind as u32, m.family.map_or(u32::MAX, |x| x.0)]);
+        }
+    }
+    for fam in &p.families {
+        q.a.push(fam.faces.len);
+        for id in fam.faces.iter() {
+            let f = p.face(id);
+            let start = size(q.text.len());
+            let end = q.push(p.str(f.source));
+            q.a.extend([
+                start,
+                end,
+                f.weight.into(),
+                f.weight_max.into(),
+                u32::from(f.italic),
+            ]);
+        }
+    }
+    q
+}
+
+// module-schema length/tag rows for check_ota_containment. All enum
+// discriminants come from the schema's field order.
+pub fn surface_rows(
+    linked: &exact_module_schema::closure::ArtifactSurfaceSet,
+    candidate: &exact_module_schema::closure::ArtifactSurfaceSet,
+) -> Vec<u8> {
+    fn row(out: &mut Vec<u8>, tag: u8, body: impl FnOnce(&mut Vec<u8>)) {
+        let start = out.len();
+        out.extend([0, 0, 0, 0, tag]);
+        body(out);
+        let size = u32::try_from(out.len() - start - 4).unwrap();
+        out[start..start + 4].copy_from_slice(&size.to_le_bytes());
+    }
+    fn text(out: &mut Vec<u8>, s: &str) {
+        row(out, 1, |o| o.extend(s.as_bytes()))
+    }
+    let mut result = Vec::new();
+    row(&mut result, 7, |o| {
+        for set in [linked, candidate] {
+            row(o, 6, |o| {
+                row(o, 7, |o| {
+                    row(o, 2, |o| o.extend((set.artifact_kind as u64).to_le_bytes()));
+                    text(o, &set.artifact_id);
+                    row(o, 6, |o| {
+                        for e in &set.entries {
+                            row(o, 7, |o| {
+                                for s in [&e.package_id, &e.provider, &e.slice, &e.symbol_kind] {
+                                    text(o, s);
+                                }
+                                row(o, 6, |o| {
+                                    for command in &e.view_commands {
+                                        text(o, command)
+                                    }
+                                });
+                                text(o, &e.symbol_name);
+                                text(o, &e.target_schema_digest);
+                            });
+                        }
+                    });
+                    text(o, &set.surface_digest);
+                })
+            })
+        }
+    });
+    result
+}

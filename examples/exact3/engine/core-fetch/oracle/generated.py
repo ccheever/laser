@@ -23,19 +23,60 @@ skips = {
 }
 
 
+# Trace only the additional fault-injection build. Log a call after the
+# generated wrapper has accepted the status returned by the K library.
+def trace_bindings(work, root):
+    for rel in ('abi/fetch.rs','diag/diagnose.rs'):
+        src=(work/rel).read_text()
+        dst=root/rel
+        dst.parent.mkdir(exist_ok=True)
+        def record(match):
+            return match[0]+'\n    eprintln!("returned '+match[1]+'");'
+        code=re.sub(r'(?ms)^pub fn (fetch_\w+)\([^\n]*\n[^}]*?let st = unsafe .*?LaserError::from_status\(st\)\?;',record,src)
+        assert code!=src,rel
+        dst.write_text(code)
+
+
+def traced_calls(exe, count):
+    expected={
+        'decode':'select', 'reply':'select', 'bound':'select', 'flat':'select',
+        'mapped':'select paths', 'listed':'select listing_request',
+        'page':'select page', 'failure':'failure', 'paged':'select continuation',
+        'spelled':'select continuation', 'normalize':'normalize', 'request':'request variables',
+    }
+    result=subprocess.run([exe,str(count)],capture_output=True,check=True,text=True)
+    assert int(result.stdout)==count
+    calls={name:set() for name in expected}
+    seen=dict.fromkeys(expected,0)
+    current=set()
+    for line in result.stderr.splitlines():
+        if line.startswith('returned fetch_'):
+            current.add(line.split('fetch_',1)[1])
+        if line.startswith('checked '):
+            name=line.split()[1]
+            assert set(expected[name].split())<=current,(name,current)
+            calls[name].update(current)
+            seen[name]+=1
+            current.clear()
+    assert all(n==count for n in seen.values()),seen
+    assert {'link','cursor','landing','plan','graphql','hook'}<=set.union(*calls.values()),calls
+    return {name:sorted(items) for name,items in calls.items()}
+
+
 def driver(libs, work, tree, faults):
     src=Path('oracle/generated.rs').resolve()
     exe=work/('bypass' if faults else 'generated')
     if faults:
         root=work/'bypass-src'
         root.mkdir(exist_ok=True)
+        trace_bindings(work,root)
         shutil.copyfile(src,root/src.name)
         src=root/src.name
         adapter=root/'adapter'
         shutil.copytree('oracle/adapter',adapter,dirs_exist_ok=True)
         inserted=[]
         for path in adapter.glob('*.rs'):
-            code=path.read_text()
+            code=path.read_text().replace('env!("FETCH_OUT")','env!("FETCH_TRACE")')
             for name,value in skips.items():
                 m=re.search(r'\bfn '+name+r'\b[^{]*\{',code)
                 if m:
@@ -49,7 +90,11 @@ def driver(libs, work, tree, faults):
         lib,=[x for x in libs.values() if re.fullmatch('lib'+name+'(-[a-f0-9]+)?[.]rlib',Path(x).name)]
         args.extend(['--extern',name+'='+lib])
     args.extend('-Ldependency='+p for p in sorted({str(Path(x).parent) for x in libs.values()}))
-    subprocess.run(args,cwd=tree,env=dict(os.environ,FETCH_OUT=str(work)),check=True)
+    env=dict(os.environ,FETCH_OUT=str(work))
+    if faults:
+        env['FETCH_TRACE']=str(root)
+        args.extend(['--cfg','fetch_trace'])
+    subprocess.run(args,cwd=tree,env=env,check=True)
     return exe
 
 
@@ -60,9 +105,10 @@ def compare(libs,work,tree):
     assert int(result)==n
     print(n,'generated comparisons per entry')
     bad=driver(libs,work,tree,True)
-    assert int(subprocess.check_output([bad,'32']))==32
+    calls=traced_calls(bad,32)
+    print(len(calls),'entries returned from K at runtime')
     for name in skips:
         p=subprocess.run([bad,'32'],env=dict(os.environ,SKIP_ENTRY=name),capture_output=True,text=True)
         assert p.returncode==2 and 'DIFFERENCE' in p.stderr,(name,p.stderr)
     print(len(skips),'adapter bypasses rejected')
-    return dict(command='oracle/generated.py compare via ./check.sh',seed='0x9e3779b9',per_entry=n,entries=list(skips),bypasses_refused=len(skips))
+    return dict(command='oracle/generated.py compare via ./check.sh',seed='0x9e3779b9',per_entry=n,entries=list(skips),bypasses_refused=len(skips),returned_from_k=calls)

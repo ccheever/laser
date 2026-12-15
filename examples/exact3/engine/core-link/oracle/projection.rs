@@ -145,3 +145,23 @@ pub fn body_rows(p: &Plan) -> Vec<u32> {
     p.each_code(&mut |code| rows.extend([code.offset, code.len]));
     rows
 }
+
+// Project the supplied serde_json::Value without reserializing or
+// descending into ignored subtrees. Empty spans cannot name a grant.
+pub fn value_rows(value: &serde_json::Value) -> Query {
+    let mut q = Query::default();
+    if let Some(obj) = value.as_object() {
+        for (key, v) in obj {
+            let start = size(q.text.len());
+            let end = q.push(key);
+            let items = v.as_array().map_or(&[][..], |a| &a[..]);
+            q.a.extend([start, end, size(items.len())]);
+            for x in items {
+                let start = size(q.text.len());
+                let end = q.push(x.as_str().unwrap_or(""));
+                q.a.extend([start, end]);
+            }
+        }
+    }
+    q
+}

@@ -77,7 +77,8 @@ The checked-in evidence and oracle/bench.csv are snapshots.
 
 The [fault log](oracle/kmutate.tsv) records each original result.
 A `retested` entry failed when replayed with the expanded cases.
-All three survivors failed replay after adding cases.
+Four survivors failed after adding cases. The remaining stack check
+is unreachable under this schema. See [the reason](mutation-survivors.tsv).
 The fixed seeds run by `./check.sh` are separate from that sample.
 
 ## Scaffolding

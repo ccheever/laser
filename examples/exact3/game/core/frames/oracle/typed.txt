@@ -1,3 +1,5 @@
 failed row: 2
 first 927 Some("first") 5
 first 927 Some("first") 5
+nested 18
+outer reentrant init cached 18

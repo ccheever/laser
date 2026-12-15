@@ -207,8 +207,8 @@ fn gr_ops_order(a,b: gr_Grant,t: Slice[u8]) -> u32:
 		y=as_u32(right)
 		let cmp=gr_cmp(a: t.tail(i).take(x-i),b: t.tail(j).take(y-j),sep: 0)
 		if cmp!=1: return cmp
-		if a.mask!=256 and x<a.c: x+=1
-		if b.mask!=256 and y<b.c: y+=1
+		if a.mask!=256: x=gr_after_separator(at: x,end: a.c)
+		if b.mask!=256: y=gr_after_separator(at: y,end: b.c)
 	if x<a.c: return 2
 	if y<b.c: return 0
 	return 1

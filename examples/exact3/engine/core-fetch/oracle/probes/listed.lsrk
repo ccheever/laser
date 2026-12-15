@@ -109,3 +109,31 @@ pub fn test_fetch_unit_identity() -> bool:
 	w[21]=FETCH_UNIT
 	var r=fetch_work(top: 0, end: 0, flags: 0, nodes: 0, bytes: 0)
 	return fetch_identical(w: w.as_slice(), b: b"", a: 16, z: 21, edit r:)
+
+// Held [A,B,B] becomes [C,C,C,C,A,B]. Removing A must swap the last
+// real skip into the first slot, so the duplicate B comes from row 2.
+@export_abi
+pub fn test_fetch_duplicate_skips() -> bool:
+	var w: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u32, 26]=fixed_new()
+	w[16]=FETCH_LIST
+	w[17]=26
+	w[18]=3
+	w[21]=FETCH_LIST
+	w[22]=32
+	w[23]=6
+	w[26]=44
+	w[28]=49
+	w[30]=49
+	for i in 0..<4:
+		w[32+2*i]=54
+	w[40]=44
+	w[42]=49
+	w[44]=FETCH_NUM
+	w[49]=FETCH_NUM
+	w[51]=0x3ff00000
+	w[54]=FETCH_NUM
+	w[56]=0x40000000
+	if fetch_listed(w: w.as_slice(), b: b"", v: 21, held: 16, shifted: true, asked: true, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=4 or dst[1]!=6 or dst[8]!=0 or dst[9]!=4 or dst[10]!=1: return false
+	return dst[11]==2 and dst[12]==5 and dst[13]==1

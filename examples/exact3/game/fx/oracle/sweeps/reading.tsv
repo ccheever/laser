@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-reading.lsrk	50	1	!=	==	refused	11	if fx_compile(e: e.as_slice(), hz: 60, cells: 8, valid: true, edit dst: meta.as_mut_slice())!=0: return 0xffffffffffffffff
-reading.lsrk	50	1	fx_compile(e: e.as_slice(), hz: 60, cells: 8, valid: true, edit dst: meta.as_mut_slice())!=0	false	refused	13	if fx_compile(e: e.as_slice(), hz: 60, cells: 8, valid: true, edit dst: meta.as_mut_slice())!=0: return 0xffffffffffffffff
-reading.lsrk	56	1	!=	==	refused	7	if code!=1: return 0xffffffffffffffff
-reading.lsrk	68	1	i==1	false	refused	13	if i==1: return 128
-reading.lsrk	73	1	i==2	false	refused	21	if i==2: return 18
-reading.lsrk	74	1	==	!=	refused	19	if i==3: return 35
-reading.lsrk	74	1	i==3	false	refused	18	if i==3: return 35
+reading.lsrk	50	1	!=	==	refused	10	if fx_compile(e: e.as_slice(), hz: 60, cells: 8, valid: true, edit dst: meta.as_mut_slice())!=0: return 0xffffffffffffffff
+reading.lsrk	50	1	fx_compile(e: e.as_slice(), hz: 60, cells: 8, valid: true, edit dst: meta.as_mut_slice())!=0	false	refused	9	if fx_compile(e: e.as_slice(), hz: 60, cells: 8, valid: true, edit dst: meta.as_mut_slice())!=0: return 0xffffffffffffffff
+reading.lsrk	56	1	!=	==	refused	10	if code!=1: return 0xffffffffffffffff
+reading.lsrk	68	1	i==1	false	refused	16	if i==1: return 128
+reading.lsrk	73	1	i==2	false	refused	16	if i==2: return 18
+reading.lsrk	74	1	==	!=	refused	12	if i==3: return 35
+reading.lsrk	74	1	i==3	false	refused	12	if i==3: return 35
 reading.lsrk	75	1	i==4	true	refused	14	if i==4: return 36
-reading.lsrk	75	1	i==4	false	refused	16	if i==4: return 36
+reading.lsrk	75	1	i==4	false	refused	13	if i==4: return 36
 reading.lsrk	75	1	==	!=	refused	11	if i==4: return 36
-reading.lsrk	76	1	==	!=	refused	15	if i==5: return 45
-reading.lsrk	78	1	i==7	false	refused	16	if i==7: return 4294967296
-reading.lsrk	98	1	!=	==	refused	7	if fx_compile(e: e.as_slice(), hz: 60, cells: 8, valid: true, edit dst: meta.as_mut_slice())!=0: return 0
-reading.lsrk	103	1	<	<=	refused	2	for i in 0..<9:
+reading.lsrk	76	1	==	!=	refused	17	if i==5: return 45
+reading.lsrk	78	1	i==7	false	refused	14	if i==7: return 4294967296
+reading.lsrk	98	1	!=	==	refused	10	if fx_compile(e: e.as_slice(), hz: 60, cells: 8, valid: true, edit dst: meta.as_mut_slice())!=0: return 0
+reading.lsrk	103	1	<	<=	refused	1	for i in 0..<9:
 reading.lsrk	108	1	status==0	false	refused	14	if status==0:
-reading.lsrk	108	1	==	!=	refused	18	if status==0:
-reading.lsrk	108	1	status==0	true	refused	17	if status==0:
-reading.lsrk	111	1	<	<=	refused	2	for k in 0..<16:
-reading.lsrk	122	1	==	!=	refused	17	if i==1: boundary=1.0
-reading.lsrk	122	1	i==1	false	refused	21	if i==1: boundary=1.0
+reading.lsrk	108	1	==	!=	refused	12	if status==0:
+reading.lsrk	108	1	status==0	true	refused	14	if status==0:
+reading.lsrk	111	1	<	<=	refused	1	for k in 0..<16:
+reading.lsrk	122	1	==	!=	refused	15	if i==1: boundary=1.0
+reading.lsrk	122	1	i==1	false	refused	15	if i==1: boundary=1.0
 reading.lsrk	123	1	<	<=	refused	1	for j in 0..<3:
-reading.lsrk	125	1	<	<=	refused	2	for k in 0..<2:
-reading.lsrk	127	1	k==1	true	refused	17	if k==1: drag=boundary/(ticks/hz)
-reading.lsrk	144	1	not	(removed)	refused	9	if not fx_pack(h:, edit dst: buf.as_mut_slice()): return 0
-reading.lsrk	144	1	not fx_pack(h:, edit dst: buf.as_mut_slice())	true	refused	16	if not fx_pack(h:, edit dst: buf.as_mut_slice()): return 0
-reading.lsrk	153	1	choice==4	true	refused	15	if choice==4: boundary=2
+reading.lsrk	125	1	<	<=	refused	1	for k in 0..<2:
+reading.lsrk	127	1	k==1	true	refused	13	if k==1: drag=boundary/(ticks/hz)
+reading.lsrk	144	1	not	(removed)	refused	13	if not fx_pack(h:, edit dst: buf.as_mut_slice()): return 0
+reading.lsrk	144	1	not fx_pack(h:, edit dst: buf.as_mut_slice())	true	refused	13	if not fx_pack(h:, edit dst: buf.as_mut_slice()): return 0
+reading.lsrk	153	1	choice==4	true	refused	11	if choice==4: boundary=2
 reading.lsrk	171	1	==	!=	refused	12	if i==0: t=8
-reading.lsrk	172	1	choice==1	true	refused	17	if choice==1: t=1
-reading.lsrk	173	1	==	!=	refused	15	if choice==2: t=9
-reading.lsrk	173	1	choice==2	true	refused	19	if choice==2: t=9
-reading.lsrk	174	1	true	false	refused	9	let _=fx_restore(edit h: h.as_mut_slice(), tick: as_u64(t), present: true)
-reading.lsrk	175	1	i==0 and not each	true	refused	18	if i==0 and not each: continue
-reading.lsrk	180	1	<	<=	refused	2	for birth in start..<end:
-reading.lsrk	182	1	<	<=	refused	2	for j in 0..<3:
-reading.lsrk	193	1	<	<=	refused	2	for shape in 0..<4:
+reading.lsrk	172	1	choice==1	true	refused	13	if choice==1: t=1
+reading.lsrk	173	1	==	!=	refused	12	if choice==2: t=9
+reading.lsrk	173	1	choice==2	true	refused	12	if choice==2: t=9
+reading.lsrk	174	1	true	false	refused	10	let _=fx_restore(edit h: h.as_mut_slice(), tick: as_u64(t), present: true)
+reading.lsrk	175	1	i==0 and not each	true	refused	14	if i==0 and not each: continue
+reading.lsrk	180	1	<	<=	refused	1	for birth in start..<end:
+reading.lsrk	182	1	<	<=	refused	1	for j in 0..<3:
+reading.lsrk	193	1	<	<=	refused	1	for shape in 0..<4:
 reading.lsrk	199	1	<	<=	refused	1	for t in 0..<101:
-reading.lsrk	208	1	true	false	refused	18	v=fx_gap(hash: v, choice:, each: true)
-reading.lsrk	216	1	t==101 or t==102 or t==200	false	refused	17	if t==101 or t==102 or t==200:
-reading.lsrk	216	1	==	!=	refused	11	if t==101 or t==102 or t==200:
-reading.lsrk	216	1	t==101 or t==102 or t==200	true	refused	25	if t==101 or t==102 or t==200:
+reading.lsrk	208	1	true	false	refused	12	v=fx_gap(hash: v, choice:, each: true)
+reading.lsrk	216	1	t==101 or t==102 or t==200	false	refused	13	if t==101 or t==102 or t==200:
+reading.lsrk	216	1	==	!=	refused	17	if t==101 or t==102 or t==200:
+reading.lsrk	216	1	t==101 or t==102 or t==200	true	refused	18	if t==101 or t==102 or t==200:

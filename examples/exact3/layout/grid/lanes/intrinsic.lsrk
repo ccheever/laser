@@ -1,0 +1,96 @@
+// A frame owns item order and the intrinsic replies. The provider lends
+// track descriptors only while resolving or finalizing the track list.
+record GdLaneItem:
+	node: u64
+	code: u32
+	span: u32
+	low: i32
+	high: i32
+	probed: bool
+
+record GdLaneTrack:
+	maximum: u32
+	base: i32
+	finite: bool
+	limit: i32
+	start: i64
+	depth: i64
+	used: bool
+
+fn gd_lane_limit(t: GdLaneTrack) -> i32:
+	if t.finite: return t.limit
+	return t.base
+
+fn gd_lane_intrinsic(t: GdLaneTrack) -> bool:
+	return t.maximum==1 or t.maximum==3
+
+fn gd_lane_single(edit tracks: Arena[GdLaneTrack], start: u32, item: GdLaneItem) -> void:
+	var t=tracks.at(start)
+	if item.low>t.base: t.base=item.low
+	if t.maximum==2 or gd_lane_intrinsic(t):
+		var size=item.high
+		if t.maximum==2: size=item.low
+		t.limit=gd_lane_limit(t)
+		if size>t.limit: t.limit=size
+		t.finite=true
+	tracks[start]=t
+
+// Spread the shortfall over every base first. The second pass counts
+// only intrinsic maxima and uses the updated base for an absent limit.
+fn gd_lane_range(edit tracks: Arena[GdLaneTrack], start: u32, item: GdLaneItem, gap: i32) -> void:
+	facets fuel
+	if item.span==1:
+		let _=gd_lane_single(edit tracks:,start:,item:)
+		return
+	let gaps=as_i64(lu_narrow(as_i64(gap)*as_i64(item.span-1)))
+	let end=start+item.span
+	for stage in 0..<2:
+		var need=as_i64(item.low)-gaps
+		if stage==1: need=as_i64(item.high)-gaps
+		var count: i64=0
+		for i in start..<end:
+			let t=tracks.at(i)
+			if stage==0:
+				need=need-as_i64(t.base)
+				count=count+1
+			else:
+				need=need-as_i64(gd_lane_limit(t))
+				if gd_lane_intrinsic(t): count=count+1
+		if need>0 and count>0:
+			let each=need/count
+			var remainder=need%count
+			for i in start..<end:
+				var t=tracks.at(i)
+				if stage==0 or gd_lane_intrinsic(t):
+					var extra=each
+					if remainder>0:
+						extra=extra+1
+						remainder=remainder-1
+					if stage==0:
+						t.base=lu_narrow(as_i64(t.base)+extra)
+					else:
+						t.limit=lu_narrow(as_i64(gd_lane_limit(t))+extra)
+						t.finite=true
+					tracks[i]=t
+
+fn gd_lane_draft(edit tracks: Arena[GdLaneTrack], items: Arena[GdLaneItem], order: Arena[u32], gap: i32) -> i32:
+	facets fuel
+	for i in 0..<order.len:
+		let it=items.at(order.at(i))
+		if it.probed:
+			let last=tracks.len-it.span
+			if it.code!=0:
+				var start=it.code-1
+				if start>last: start=last
+				let _=gd_lane_range(edit tracks:,start:,item: it,gap:)
+			else:
+				for start in 0..<last+1:
+					let _=gd_lane_range(edit tracks:,start:,item: it,gap:)
+	var total=as_i64(gap)*as_i64(tracks.len-1)
+	for i in 0..<tracks.len:
+		var t=tracks.at(i)
+		total=total+as_i64(t.base)
+		if t.finite and t.limit<t.base:
+			t.limit=t.base
+			tracks[i]=t
+	return lu_narrow(total)

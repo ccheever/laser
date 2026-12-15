@@ -121,3 +121,13 @@ pub fn pt_advance(nodes,baseline,now,events: Slice[u8], stepped,limit: u64, paus
 pub fn pt_elapsed(start,end: u64) -> u64:
 	if end<start: return 0
 	return end-start
+
+// 0 starts a world or attaches a provider, 1 invalidates a snapshot.
+// A reset dominates later changes until the callback has completed.
+// 2 polls for work and 3 acknowledges a successful reset or sync.
+@export_abi
+pub fn pt_sync(state,op: u32) -> u32:
+	if op==0: return 3
+	if op==1: return state|2
+	if op==2: return pt_look_request(reset: (state&1)!=0,dirty: (state&2)!=0)
+	return 0

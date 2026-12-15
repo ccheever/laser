@@ -6,6 +6,14 @@ fn cd_ws(s: Slice[u8], start: u32) -> u32:
 	return s.len
 
 fn cd_quad(s: Slice[u8], p: u32) -> u32:
+	// Rust's u16::from_str_radix accepts one leading plus.
+	if p<=s.len and s.len-p>=4 and s[p]==43:
+		var x: u32=0
+		for i in 1..<4:
+			let d=base_nibble(as_u32(s[p+i]))
+			if d==16: return CD_NONE
+			x=x*16+d
+		return x
 	let unit=base_hex4(s:, at: p)
 	if unit==65536: return CD_NONE
 	return unit
@@ -89,7 +97,7 @@ fn cd_json_number(s: Slice[u8], start: u32, edit bits: u64) -> u32:
 
 fn cd_json_tree(s: Slice[u8], edit tree: Arena[CdJson]) -> bool:
 	facets fuel
-	if as_u64(s.len)>CD_MAX_SURFACE_BYTES or not ce_valid(s): return false
+	if not ce_valid(s): return false
 	var stack: FixedArray[u32, 33]=fixed_new()
 	var depth: u32=0
 	var p=cd_ws(s:, start: 0)
@@ -229,44 +237,47 @@ fn cd_decode_tree(s: Slice[u8], tree: Arena[CdJson], types, fields: Slice[u32], 
 		let count=types[p+4]
 		let elem=types[p+2]
 		let absent_node=task.node==CD_NONE
-		if task.depth>64 or (not absent_node and task.depth>32): return 0
+		// A missing node is checked at its JSON depth before zero().
+		// Descendants synthesized by zero() do not consume JSON depth.
+		if task.depth>32: return 0
 		var row=CdJson(kind:, key: 0, start: 0, end: 0, after: 0, count: 0, bits: 0)
 		if not absent_node: row=tree.at(task.node)
 		if kind==4:
 			if absent_node or row.kind==3:
-				if not ce_byte(edit dst:, edit w:, b: 4): return 0
+				if not ce_byte(edit dst:, edit w:, b: 4): return cd_write_failure(w)
 			else:
-				if not ce_byte(edit dst:, edit w:, b: 5): return 0
+				if not ce_byte(edit dst:, edit w:, b: 5): return cd_write_failure(w)
 				if not tasks.push(CdDecode(ty: elem, node: task.node, depth: task.depth+1)): return 0
 			continue
 		if kind!=row.kind: return 0
 		if kind==0:
-			if not ce_value_number(edit dst:, edit w:, raw: row.bits): return 0
+			if not ce_value_number(edit dst:, edit w:, raw: row.bits): return cd_write_failure(w)
 		if kind==1:
-			if not cd_bool(edit dst:, edit w:, kind:, value: row.bits!=0): return 0
+			if not cd_bool(edit dst:, edit w:, kind:, value: row.bits!=0): return cd_write_failure(w)
 		if kind==2:
 			if absent_node:
 				if count==0:
-					if not cd_str(edit dst:, edit w:, text: b""): return 0
+					if not cd_str(edit dst:, edit w:, text: b""): return cd_write_failure(w)
 				else:
 					let id=fields[first*2]
 					let tail=names.tail(id+4)
 					let text=tail.take(names.read_u32_le(id))
-					if not cd_str(edit dst:, edit w:, text:): return 0
+					if not cd_str(edit dst:, edit w:, text:): return cd_write_failure(w)
 			else:
 				var allowed=count==0
 				for j in 0..<count:
 					let id=fields[(first+j)*2]
 					if cd_text_match(s:, at: row.start, names:, id:): allowed=true
-				if not allowed or not cd_emit_text(s:, at: row.start, edit dst:, edit w:): return 0
+				if not allowed or not cd_emit_text(s:, at: row.start, edit dst:, edit w:): return cd_write_failure(w)
 		if kind==3:
-			if not ce_byte(edit dst:, edit w:, b: 3): return 0
+			if not ce_byte(edit dst:, edit w:, b: 3): return cd_write_failure(w)
 		if kind==5:
+			if not absent_node and elem==CD_NONE: return 0
 			let maximum=types[p+5]
 			let n=row.count
 			if maximum!=0 and n>maximum: return 0
-			if not ce_byte(edit dst:, edit w:, b: 6): return 0
-			if not ce_word(edit dst:, edit w:, u: n): return 0
+			if not ce_byte(edit dst:, edit w:, b: 6): return cd_write_failure(w)
+			if not ce_word(edit dst:, edit w:, u: n): return cd_write_failure(w)
 			let base=tasks.len
 			var index=task.node
 			if n>0: index+=1
@@ -282,17 +293,19 @@ fn cd_decode_tree(s: Slice[u8], tree: Arena[CdJson], types, fields: Slice[u32], 
 				tasks[a]=tasks.at(b)
 				tasks[b]=swap
 		if kind==6:
-			if not cd_record(edit dst:, edit w:, fields: count): return 0
+			if not cd_record(edit dst:, edit w:, fields: count): return cd_write_failure(w)
 			for j in 0..<count:
 				let offset=(first+count-1-j)*2
 				var child=CD_NONE
 				if not absent_node:
 					child=cd_find_field(s:, tree:, row:, first: task.node+1, names:, id: fields[offset])
-				if task.depth==0 and overlay!=CD_NONE:
+				if task.node==0 and overlay!=CD_NONE:
 					let id=fields[offset]
 					if names.read_u32_le(id)==6 and names.eq_at(id+4, b"linked"): child=overlay
 				if strict and child==CD_NONE: return 0
-				if not tasks.push(CdDecode(ty: fields[offset+1], node: child, depth: task.depth+1)): return 0
+				var depth=task.depth+1
+				if absent_node: depth=0
+				if not tasks.push(CdDecode(ty: fields[offset+1], node: child, depth: depth)): return 0
 	return w.pos
 
 @export_abi
@@ -345,14 +358,23 @@ pub fn cd_plan_reads_surface(selectors, strings: Slice[u32], names, code, name: 
 	return false
 
 @export_abi
-pub fn cd_validate_surface_record(selectors, strings, types, fields: Slice[u32], names, code, name, text: Slice[u8], edit scratch: Slice[u8]) -> bool:
-	if not ce_valid(name): return false
+pub fn cd_validate_surface_status(selectors, strings, types, fields: Slice[u32], names, code, name, text: Slice[u8], edit scratch: Slice[u8]) -> u32:
+	if not cd_surface_fits(as_u64(text.len)): return 0
+	if not ce_valid(name): return 0
 	var tree: Arena[CdJson]=arena_new(0)
-	if not cd_json_tree(s: text, edit tree:): return false
+	if not cd_json_tree(s: text, edit tree:): return 0
 	let n=selectors.len/6
 	for i in 0..<n:
 		if not cd_matches_surface(selectors:, strings:, names:, code:, name:, i:): continue
 		let root=selectors[i*6+5]
-		if root>=types.len/6 or types[root*6]!=6: return false
-		if cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent: false, strict: false, overlay: CD_NONE, offset: 0, edit dst: scratch)==0: return false
-	return true
+		if root>=types.len/6 or types[root*6]!=6: return 0
+		let result=cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent: false, strict: false, overlay: CD_NONE, offset: 0, edit dst: scratch)
+		if result==0 or result==CE_SPACE: return result
+	return 1
+
+fn cd_surface_fits(size: u64) -> bool:
+	return size<=CD_MAX_SURFACE_BYTES
+
+@export_abi
+pub fn cd_validate_surface_record(selectors, strings, types, fields: Slice[u32], names, code, name, text: Slice[u8], edit scratch: Slice[u8]) -> bool:
+	return cd_validate_surface_status(selectors:, strings:, types:, fields:, names:, code:, name:, text:, edit scratch:)==1

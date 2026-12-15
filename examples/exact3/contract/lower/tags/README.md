@@ -82,3 +82,12 @@ an empty-href conditional (2). Pass this choice to cl_tags_link_color with
 zero for a builder request, then 1 on success or 2 on expression failure.
 A returned CL_NONE suppresses publication. Otherwise the low 16 bits
 name the style and the other 16 carry the authored flag.
+
+Standalone parity and faults are in [group evidence](evidence.json).
+The four rung 3 rows use the [root integration runs](../evidence.json).
+The combined library supplies each tag call in the private Rust overlay.
+
+The default check also compiles the seeded driver in oracle/generate.rs
+against the generated native ABI and unchanged Rust lookup functions.
+A failure prints its input and the generator state. Counts for each
+input family are under rung2.generated in evidence.json.

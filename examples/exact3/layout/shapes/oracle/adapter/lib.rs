@@ -17,6 +17,7 @@ impl PlacedShape {
             ShapeOutside::AlphaMask { .. } => 4,
         };
         let row = k::sh_new(kind).unwrap();
+        eprintln!("shapes-k new");
         Self {
             shape,
             origin: LayoutPoint {

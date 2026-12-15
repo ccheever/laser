@@ -6,8 +6,17 @@ fn collect(root: &Path, files: &mut Capture) -> Result<(), String> {
     let mut step = 0;
     loop {
         let name = path.file_name().unwrap_or_default().as_bytes();
-        step =
-            k::se_directory(step, stack.len().try_into().unwrap(), done, directory, name).unwrap();
+        step = k::se_directory(
+            step,
+            stack
+                .len()
+                .try_into()
+                .map_err(|_| "directory depth exceeds storage limit")?,
+            done,
+            directory,
+            name,
+        )
+        .map_err(|_| "directory entry exceeds storage limit")?;
         match step {
             0 => return Ok(()),
             1 => stack.push(fs::read_dir(&path).map_err(|e| format!("{}: {e}", path.display()))?),
@@ -31,7 +40,9 @@ fn collect(root: &Path, files: &mut Capture) -> Result<(), String> {
     }
 }
 
-fn revision(root: &Path) -> Result<String, String> {
+// Also exercised by the installed revision-error probe.
+#[doc(hidden)]
+pub fn revision(root: &Path) -> Result<String, String> {
     let mut path = PathBuf::new();
     let mut design = Vec::new();
     let mut source = Vec::new();
@@ -43,6 +54,7 @@ fn revision(root: &Path) -> Result<String, String> {
         match step {
             1 => {
                 let bytes = fs::read(root.join("app.json")).unwrap_or_default();
+                u32::try_from(bytes.len()).map_err(|_| "manifest exceeds storage limit")?;
                 let mut name = vec![0; bytes.len()];
                 let len = k::se_design(&bytes, &mut name).unwrap();
                 found = len >= 0;
@@ -77,7 +89,11 @@ fn revision(root: &Path) -> Result<String, String> {
             }
             0 => {
                 let mut dst = [0; 16];
-                assert!(k::se_digest(&design, &source, &mut dst).unwrap());
+                if !k::se_digest(&design, &source, &mut dst)
+                    .map_err(|_| "revision exceeds storage limit")?
+                {
+                    return Err("invalid revision digest".into());
+                }
                 return Ok(String::from_utf8(dst.to_vec()).unwrap());
             }
             _ => unreachable!(),

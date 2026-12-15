@@ -1,0 +1,122 @@
+fn plan_builder_bit(flag: bool) -> u64:
+	facets no_gc
+	if flag: return 1
+	return 0
+
+fn plan_builder_body(v: PlanCode) -> u64:
+	facets no_gc
+	return plan_builder_pair(first: v.offset, second: v.len)
+
+fn plan_builder_range(v: PlanRange) -> u64:
+	facets no_gc
+	return plan_builder_pair(first: v.start, second: v.len)
+
+fn plan_builder_set_router(edit header: PlanHeader, slot: u32) -> bool:
+	facets no_gc
+	header.router=slot
+	return true
+
+fn plan_builder_set_locale(edit header: PlanHeader, slot: u32) -> bool:
+	facets no_gc
+	header.locale=slot
+	return true
+
+fn plan_builder_set_format(edit header: PlanHeader, slot: u32) -> bool:
+	facets no_gc
+	header.format=slot
+	return true
+
+fn plan_builder_set_slot_init(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, init: PlanCode) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_SLOTS, row: id, field: 2, value: plan_builder_body(init))
+
+fn plan_builder_set_slot_owner(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, arm: u32) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_SLOTS, row: id, field: 3, value: as_u64(arm))
+
+fn plan_builder_set_slot_late(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_SLOTS, row: id, field: 4, value: 1)
+
+fn plan_builder_set_slot_persist(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, persist: bool) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_SLOTS, row: id, field: 5, value: plan_builder_bit(persist))
+
+fn plan_builder_set_derive_body(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, body: PlanCode) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_DERIVES, row: id, field: 2, value: plan_builder_body(body))
+
+fn plan_builder_set_derive_unsettled(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, owner: u32) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_DERIVES, row: id, field: 4, value: 1) and plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_DERIVES, row: id, field: 3, value: as_u64(owner))
+
+fn plan_builder_set_mutation_mode(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, mode: PlanMutationMode) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_MUTATIONS, row: id, field: 5, value: as_u64(mode.wire))
+
+fn plan_builder_set_mutation_then(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, action: u32) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_MUTATIONS, row: id, field: 4, value: as_u64(action))
+
+fn plan_builder_set_action_body(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, body: PlanCode) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_ACTIONS, row: id, field: 3, value: plan_builder_body(body))
+
+fn plan_builder_set_resource_args(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, args: PlanRange) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 2, value: plan_builder_range(args))
+
+fn plan_builder_set_resource_context(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, context: u32) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 3, value: as_u64(context))
+
+fn plan_builder_set_resource_placeholder(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, placeholder: u32) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 8, value: as_u64(placeholder))
+
+fn plan_builder_set_resource_reader(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, reader: bool) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 7, value: plan_builder_bit(reader))
+
+fn plan_builder_set_resource_transient(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 11, value: 1)
+
+fn plan_builder_set_resource_keep(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 12, value: 1)
+
+fn plan_builder_set_timer_wait(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, wait: u8, max_ms: u32) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_TIMERS, row: id, field: 1, value: as_u64(wait)) and plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_TIMERS, row: id, field: 2, value: as_u64(max_ms))
+
+fn plan_builder_set_timer_tolerance(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, tolerance_ms: u32) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_TIMERS, row: id, field: 3, value: as_u64(tolerance_ms))
+
+fn plan_builder_set_timer_name(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, name: Slice[u8], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return false
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_TIMERS, row: id, field: 8, value: as_u64(name_id))
+
+fn plan_builder_set_route_presentation(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, presentation: PlanRoutePresentation, detents: Slice[u8], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let detents_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: detents)
+	if detents_id==PLAN_NONE: return false
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_ROUTES, row: id, field: 10, value: as_u64(presentation.wire)) and plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_ROUTES, row: id, field: 11, value: as_u64(detents_id))
+
+fn plan_builder_set_route_policy(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, render: PlanRenderPolicy, activate: PlanActivatePolicy, paint: PlanPaintPolicy) -> bool:
+	facets no_gc
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_ROUTES, row: id, field: 5, value: as_u64(render.wire)) and plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_ROUTES, row: id, field: 6, value: as_u64(activate.wire)) and plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_ROUTES, row: id, field: 7, value: as_u64(paint.wire))
+
+fn plan_builder_set_timer_gate(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, gated: bool, gate: PlanCode, keyed: bool, key: PlanCode) -> bool:
+	facets no_gc
+	if id>=tables.at(PLAN_TABLE_TIMERS).rows: return false
+	if gated:
+		if not plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_TIMERS, row: id, field: 9, value: 1): return false
+		if not plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_TIMERS, row: id, field: 10, value: plan_builder_body(gate)): return false
+	if keyed:
+		if not plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_TIMERS, row: id, field: 11, value: 1): return false
+		if not plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_TIMERS, row: id, field: 12, value: plan_builder_body(key)): return false
+	return true

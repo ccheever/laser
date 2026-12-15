@@ -28,7 +28,7 @@ def check(game):
     assert assigned == files.keys()
     covered = set()
     for group,paths in groups.items():
-        table = Path("coverage.csv") if group=="rotation" else Path(group)/"coverage.csv"
+        table = Path(group)/"coverage.csv"
         if not table.is_file():
             continue
         for item in csv.DictReader(table.open()):

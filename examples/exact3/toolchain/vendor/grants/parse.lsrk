@@ -1,0 +1,306 @@
+fn gr_origin_reason(code: u32,s: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if code==1: return gr_put(edit dst:,p:,s: b"expected scheme://host")
+	if code==2: return gr_put(edit dst:,p:,s: b"an origin has no path, query or fragment")
+	if code==3: return gr_put(edit dst:,p:,s: b"empty host")
+	if code==4: return gr_put(edit dst:,p:,s: b"invalid port number")
+	if code==5: return gr_put(edit dst:,p:,s: b"host contains an empty DNS label")
+	if code==6: return gr_put(edit dst:,p:,s: b"the suffix must be a domain, not an address")
+	if code==7: return gr_put(edit dst:,p:,s: b"the suffix needs at least two labels (`*.example.com`, not `*.com`)")
+	if code==8: return gr_put(edit dst:,p:,s: b"invalid IPv6 address")
+	if code==9: return gr_put(edit dst:,p:,s: b"invalid IPv4 address")
+	if code==10: return gr_put(edit dst:,p:,s: b"invalid domain character")
+	if code==11: return gr_put(edit dst:,p:,s: b"`*` is allowed only as the whole leftmost label")
+	if code==12:
+		var n=gr_put(edit dst:,p:,s: b"no default port for `")
+		let end=gr_find(s:,c: 58)
+		var start: u32=0
+		while start<end and s[start]<=32:
+			start+=1
+		for i in start..<end:
+			if gr_url_space(s[i]): continue
+			if n>=dst.len: return gr_NONE
+			dst[n]=gr_lower(s[i])
+			n+=1
+		return gr_put(edit dst:,p: n,s: b"`")
+	if code==14: return gr_put(edit dst:,p:,s: b"expected `scheme://*.domain`")
+	if code==17: return gr_put(edit dst:,p:,s: b"origin has no host")
+	if code==16: return gr_put(edit dst:,p:,s: b"invalid international domain name")
+	if code==15: return gr_put(edit dst:,p:,s: b"relative URL without a base")
+	return gr_NONE
+
+fn gr_network(s,cap: Slice[u8],edit g: gr_Grant,edit t: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if gr_find(s:,c: 64)<s.len: return gr_format(edit dst:,p:,fmt: b"`$`: an origin has no user or password",a: s,b: cap)
+	if gr_scheme_source(s):
+		g.kind=3
+		g.scheme=gr_scheme(s.take(s.len-1))
+		if gr_family_scheme(f: g.f,id: g.scheme): return 0
+		if g.f==1: return gr_format(edit dst:,p:,fmt: b"`$`: a scheme-wide `%` line is `http:` or `https:`",a: s,b: cap)
+		return gr_format(edit dst:,p:,fmt: b"`$`: a scheme-wide `%` line is `ws:` or `wss:`",a: s,b: cap)
+	let wild=gr_separator(s:,wild: true)<s.len
+	if not wild and gr_find(s:,c: 42)<s.len: return gr_format(edit dst:,p:,fmt: b"`$`: `*` is allowed only as `% scheme://*.domain`",a: s,b: cap)
+	var o=gr_Origin(scheme: 0,port: 0,n: 0)
+	if p>dst.len: return gr_NONE
+	let code=gr_grant_origin(s:,wild:,edit dst: t.tail_mut(g.a),edit scratch: dst.tail_mut(p),edit o:)
+	if code!=0:
+		var k=p
+		if wild:
+			k=gr_format(edit dst:,p:,fmt: b"bad origin pattern `$`: ",a: s,b: cap)
+		else:
+			k=gr_format(edit dst:,p:,fmt: b"bad origin `$`: ",a: s,b: cap)
+		return gr_origin_reason(code:,s:,edit dst:,p: k)
+	if not gr_family_scheme(f: g.f,id: o.scheme):
+		var m=gr_format(edit dst:,p:,fmt: b"`$`: a ",a: s,b: cap)
+		if wild: m=gr_put(edit dst:,p: m,s: b"subdomain ")
+		if g.f==1: return gr_put(edit dst:,p: m,s: b"`net.fetch` line needs `http` or `https`")
+		return gr_put(edit dst:,p: m,s: b"`net.websocket` line needs `ws` or `wss`")
+	g.kind=1
+	if wild: g.kind=2
+	g.scheme=o.scheme
+	g.port=o.port
+	g.b=g.a+o.n
+	return 0
+
+fn gr_path_entry(s,cap: Slice[u8],edit g: gr_Grant,edit t: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if t.len-g.a<s.len: return gr_NONE
+	let n=gr_path(s:,edit dst: t.tail_mut(g.a))
+	if n==gr_NONE: return gr_format(edit dst:,p:,fmt: b"`$` must be an absolute, resolved path",a: s,b: cap)
+	g.b=g.a+n
+	let e=gr_namespace_refusal(s: t.tail(g.a).take(n),read: g.f==3)
+	if e==1: return gr_format(edit dst:,p:,fmt: b"`$`: home-grant-whole: a line names a subtree of the home directory, such as `home:/.ssh`",a: s,b: cap)
+	if e==2: return gr_format(edit dst:,p:,fmt: b"`$`: the bundle is read only: `%` cannot name it",a: s,b: cap)
+	return 0
+
+fn gr_json_error(code,cursor: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	var n=p
+	if code==1: n=gr_put(edit dst:,p:,s: b"EOF while parsing a string")
+	if code==2: n=gr_put(edit dst:,p:,s: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==3: n=gr_put(edit dst:,p:,s: b"invalid escape")
+	if code==4: n=gr_put(edit dst:,p:,s: b"lone leading surrogate in hex escape")
+	if code==5: n=gr_put(edit dst:,p:,s: b"unexpected end of hex escape")
+	if code==6: n=gr_put(edit dst:,p:,s: b"trailing characters")
+	n=gr_put(edit dst:,p: n,s: b" at line 1 column ")
+	return gr_number(edit dst:,p: n,v: as_u64(cursor),radix: 10)
+
+fn gr_entry(line: Slice[u8],edit g: gr_Grant,edit t: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	let w=gr_words(line)
+	let cap=line.tail(w.a).take(w.b-w.a)
+	let s=line.tail(w.c).take(w.d-w.c)
+	if s.len==0: return gr_format(edit dst:,p:,fmt: b"`$` needs a target",a: cap,b: s)
+	g.f=gr_family(cap)
+	var extra=w.e
+	if g.f==0 or g.f==9: return gr_format(edit dst:,p:,fmt: b"unknown capability `$`",a: cap,b: s)
+	if g.f<=2:
+		if gr_eq(a: s,b: gr_LOCAL_NETWORK):
+			g.kind=4
+			let end=gr_end(s: line,i: extra)
+			if gr_eq(a: line.tail(extra).take(end-extra),b: gr_DEVELOPMENT):
+				g.port=1
+				extra=gr_skip(s: line,i: end)
+		else:
+			let e=gr_network(s:,cap:,edit g:,edit t:,edit dst:,p:)
+			if e!=0: return e
+	else:
+		if gr_path_family(g.f):
+			if g.f!=6 and s[0]==34:
+				let raw=line.tail(w.c)
+				var cursor: u32=0
+				var size: u32=0
+				var code=gr_unquote(s: raw,edit cursor:,edit dst: tmp,edit size:)
+				if code==gr_NONE: return gr_NONE
+				if code==0:
+					while cursor<raw.len and (raw[cursor]==32 or raw[cursor]==9 or raw[cursor]==13):
+						cursor+=1
+					if cursor<raw.len:
+						code=6
+						cursor+=1
+				if code!=0:
+					let k=gr_put(edit dst:,p:,s: b"bad quoted filesystem target: ")
+					return gr_json_error(code:,cursor:,edit dst:,p: k)
+				if gr_control(tmp.take(size)): return gr_put(edit dst:,p:,s: b"quoted filesystem target contains a control character")
+				return gr_path_entry(s: tmp.take(size),cap:,edit g:,edit t:,edit dst:,p:)
+			let e=gr_path_entry(s:,cap:,edit g:,edit t:,edit dst:,p:)
+			if e!=0: return e
+		else:
+			if g.f==7:
+				if not gr_valid_name(s): return gr_format(edit dst:,p:,fmt: b"`$` is not a secret name ([a-z0-9._-]{1,64})",a: s,b: cap)
+				if gr_starts(s:,p: gr_PRESENCE_PREFIX): return gr_format(edit dst:,p:,fmt: b"`$`: `exact.presence.` names are the runner's own",a: s,b: cap)
+				if p>dst.len: return gr_NONE
+				let r=gr_presence_words(s: line.tail(extra),edit error: dst.tail_mut(p))
+				let len=as_u32(r>>32)
+				if len==gr_NONE: return gr_NONE
+				if len!=0: return p+len
+				extra=line.len
+			if g.f==8 and not gr_valid_name(s): return gr_format(edit dst:,p:,fmt: b"`$` is not a kv scope ([a-z0-9._-]{1,64})",a: s,b: cap)
+			g.b=gr_put(edit dst: t,p: g.a,s:)
+			if g.b==gr_NONE: return gr_NONE
+	if extra<line.len:
+		let end=gr_end(s: line,i: extra)
+		return gr_format(edit dst:,p:,fmt: b"unexpected `$` after the target",a: line.tail(extra).take(end-extra),b: cap)
+	return 0
+
+// The high word holds the first diagnostic length, the low word the
+// published row count. No prefix is returned on failure.
+pub fn gr_parse(s: Slice[u8],edit rows: Slice[u32],edit t: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(s): return 18446744073709551615
+	var pos: u32=0
+	var line: u64=0
+	var n: u32=0
+	var size: u32=0
+	while pos<s.len:
+		line+=1
+		let end=pos+gr_find(s: s.tail(pos),c: 10)
+		let raw=s.tail(pos).take(end-pos)
+		pos=end
+		if pos<s.len: pos+=1
+		let lo=gr_skip(s: raw,i: 0)
+		if lo==raw.len or raw[lo]==35: continue
+		let hi=gr_trim(raw)
+		var p=gr_put(edit dst:,p: 0,s: b"line ")
+		p=gr_number(edit dst:,p:,v: line,radix: 10)
+		p=gr_put(edit dst:,p:,s: b": ")
+		var g=gr_blank(f: 0,a: size)
+		let e=gr_entry(line: raw.tail(lo).take(hi-lo),edit g:,edit t:,edit tmp:,edit dst:,p:)
+		if e!=0: return as_u64(e)<<32
+		g.c=g.b
+		let k=gr_insert(edit rows:,t:,n:,g:)
+		if k==gr_NONE: return 18446744073709551615
+		if k>n: size=g.c
+		n=k
+	return as_u64(n)
+
+fn gr_labels(rows: Slice[u32],count: u32,t: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	for i in 0..<count:
+		if i>0: p=gr_put(edit dst:,p:,s: b"\n")
+		if p>=dst.len: return gr_NONE
+		let n=gr_label(g: gr_get(rows:,i:),t:,edit dst: dst.tail_mut(p))
+		if n==gr_NONE: return gr_NONE
+		p+=n
+	return p
+
+pub fn gr_parse_labels(s: Slice[u8],edit rows: Slice[u32],edit t: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let v=gr_parse(s:,edit rows:,edit t:,edit tmp:,edit dst:)
+	if (v>>32)!=0: return v
+	let n=gr_labels(rows:,count: as_u32(v),t:,edit dst:)
+	if n==gr_NONE: return 18446744073709551615
+	return as_u64(n)
+
+// Ask for the next POSIX path in set order. Opaque namespaces never cross
+// the resolver boundary. Process completions into a separate staged set.
+fn gr_resolve_path(g: gr_Grant,t: Slice[u8]) -> bool:
+	facets no_gc
+	return gr_path_family(g.f) and g.b>g.a and t[g.a]==47
+
+fn gr_map_fs(g: gr_Grant,t,real: Slice[u8],edit dst: Slice[u8],edit mapped: gr_Grant) -> bool:
+	facets no_gc, fuel
+	let start=mapped.a
+	if start>dst.len: return false
+	var end=gr_NONE
+	if gr_resolve_path(g:,t:):
+		if real.len>dst.len-start or not gr_utf8(real): return false
+		let n=gr_path(s: real,edit dst: dst.tail_mut(start))
+		if n!=gr_NONE: end=start+n
+	if end==gr_NONE: end=gr_put(edit dst:,p: start,s: t.tail(g.a).take(g.b-g.a))
+	if end==gr_NONE: return false
+	let last=gr_put(edit dst:,p: end,s: t.tail(g.b).take(g.c-g.b))
+	if last==gr_NONE: return false
+	mapped=g
+	mapped.a=start
+	mapped.b=end
+	mapped.c=last
+	return true
+
+// A request enters with the normalized Origin fields, or a raw path/name.
+// Module operation text is separate, an absent method is zero.
+pub fn gr_check(s: Slice[u8],f,scheme,port,method: u32,name,op: Slice[u8],edit rows: Slice[u32],edit t: Slice[u8],edit tmp: Slice[u8],edit error: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(name) or not gr_utf8(op) or f<1 or f>9 or port>65535: return 18446744073709551615
+	let r=gr_parse(s:,edit rows:,edit t:,edit tmp:,edit dst: error)
+	if (r>>32)!=0: return r
+	if gr_path_family(f) and tmp.len<name.len: return 18446744073709551615
+	if gr_permit_rows(rows: rows.take(as_u32(r)*8),t:,f:,scheme:,port:,method:,name:,op:,edit tmp:): return 1
+	return 0
+
+// These views require rows and text from the same successful constructor.
+pub fn gr_permit_rows(rows: Slice[u32],t: Slice[u8],f,scheme,port,method: u32,name,op: Slice[u8],edit tmp: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if rows.len%8!=0 or not gr_utf8(name) or not gr_utf8(op) or f<1 or f>9 or port>65535: return false
+	let count=rows.len/8
+	if gr_path_family(f):
+		let n=gr_path(s: name,edit dst: tmp)
+		return n!=gr_NONE and gr_permits(rows:,count:,t:,f:,scheme:,port:,method:,name: tmp.take(n),op:)
+	return gr_permits(rows:,count:,t:,f:,scheme:,port:,method:,name:,op:)
+
+// Project borrowed rows in stable order. Family zero asks for callbacks.
+pub fn gr_next(rows: Slice[u32],t: Slice[u8],f,start: u32) -> u32:
+	facets no_gc, fuel
+	let total=rows.len/8
+	var i=start
+	while i<total:
+		let g=gr_get(rows:,i:)
+		if f==0:
+			if gr_resolve_path(g:,t:): return i
+		else:
+			if f==g.f: return i
+		i+=1
+	return gr_NONE
+
+pub fn gr_realized(rows: Slice[u32],t: Slice[u8],index: u32,real: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if index>=rows.len/8: return gr_NONE
+	let g=gr_get(rows:,i: index)
+	if not gr_resolve_path(g:,t:): return gr_NONE
+	var result=gr_blank(f: 0,a: 0)
+	if not gr_map_fs(g:,t:,real:,edit dst:,edit mapped: result): return gr_NONE
+	return result.b
+
+// Unlike the compact scheme enum, this form can represent a custom
+// scheme with an explicit port. It returns the canonical origin spelling.
+pub fn gr_origin_text(s: Slice[u8],edit host: Slice[u8],edit dst: Slice[u8],edit clean: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var start: u32=0
+	var end=s.len
+	while start<end and s[start]<=32:
+		start+=1
+	while end>start and s[end-1]<=32:
+		end-=1
+	let input=s.tail(start).take(end-start)
+	if gr_find(s: input,c: 9)==input.len and gr_find(s: input,c: 10)==input.len and gr_find(s: input,c: 13)==input.len:
+		return gr_request_origin(s: input,edit host:,edit dst:)
+	var n: u32=0
+	for i in 0..<input.len:
+		if input[i]==9 or input[i]==10 or input[i]==13: continue
+		if n>=clean.len: return 18446744073709551615
+		clean[n]=input[i]
+		n+=1
+	return gr_request_origin(s: clean.take(n),edit host:,edit dst:)
+
+fn gr_request_origin(s: Slice[u8],edit host: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(s): return 18446744073709551615
+	var o=gr_Origin(scheme: 0,port: 0,n: 0)
+	let code=gr_origin(s:,grant: false,wild: false,edit dst: host,edit scratch: dst,edit o:)
+	if code!=0: return as_u64(gr_origin_reason(code:,s:,edit dst:,p: 0))<<32
+	let end=gr_find(s:,c: 58)
+	if end>dst.len: return 18446744073709551615
+	for i in 0..<end:
+		dst[i]=gr_lower(s[i])
+	let p=gr_format(edit dst:,p: end,fmt: b"://$:",a: host.take(o.n),b: b"")
+	let n=gr_number(edit dst:,p:,v: as_u64(o.port),radix: 10)
+	if n==gr_NONE: return 18446744073709551615
+	return as_u64(n)
+
+pub fn gr_namespace_error(cap,s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let code=gr_namespace_refusal(s:,read: gr_eq(a: cap,b: b"fs.read"))
+	if code==1: return gr_put(edit dst:,p: 0,s: b"home-grant-whole: a line names a subtree of the home directory, such as `home:/.ssh`")
+	if code==2: return gr_format(edit dst:,p: 0,fmt: b"the bundle is read only: `$` cannot name it",a: cap,b: b"")
+	return 0

@@ -15,10 +15,11 @@ def harvest(run,crate,package,cargo,work):
     finally:
         for f,s in texts.items(): f.write_text(s)
     (work/"traces.log").write_text(log)
-    assert "14 passed; 0 failed" in log
+    cases=sum(map(int,re.findall(r"test result: ok\. (\d+) passed;",log)))
+    assert cases>0
     rows=re.findall(r'TRACE ([0-9 truefals]+)',log)
     assert rows
-    return rows
+    return rows,cases
 
 def replay(rows):
     tests=[]

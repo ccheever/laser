@@ -14,6 +14,7 @@ with tempfile.TemporaryDirectory() as tmp:
     body = source()
     flags = []
     if browser:
+        body += Path("oracle/results.lsrk").read_text()
         body += abi_test(Path('oracle/wasm.jsonl').read_text().splitlines())
         body += Path('oracle/private.lsrk').read_text()
         flags = ['--cfg', 'browser_trace']

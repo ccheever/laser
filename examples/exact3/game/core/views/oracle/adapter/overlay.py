@@ -53,7 +53,20 @@ s=sub(s,'pub fn id(&self) -> ViewId {\n        self.id','pub fn id(&self) -> Vie
 s=sub(s,'anchors: Vec<(String, Rect)>,','anchors: Vec<u32>, anchor_names: Vec<u8>,')
 s=method(s,'pub fn with_anchor(', 'anchors.rs')
 s=method(s,'pub fn anchor(', 'lookup.rs')
-s=sub(s,'if from.save() != to.save() {','if !crate::kv::gc_views_same_save(&from.save(),&to.save()).unwrap() {')
+s=sub(s,'if from.save() != to.save() {','''let source=from.save();
+        let target=to.save();
+        // Lend bounded ranges, including any unmatched tail. K checks
+        // both byte equality and length for every pair.
+        let mut a=source.chunks(65536);
+        let mut b=target.chunks(65536);
+        let same=loop {
+            let pair=(a.next(),b.next());
+            if !crate::kv::gc_views_same_save(pair.0.unwrap_or_default(),pair.1.unwrap_or_default()).unwrap() {
+                break false;
+            }
+            if pair.0.is_none() { break true; }
+        };
+        if !same {''')
 for dim,a,b in [('width','left','right'),('height','top','bottom')]:
     s=sub(s,f'(s.{dim} - i.{a} - i.{b}).max(0.0)',f'crate::kv::gc_views_extent(s.{dim},i.{a},i.{b}).unwrap()')
 s=replace(s,'        if !unchecked {\n            if kept.id', '        kept.configured = Some(sim.tick());','''
@@ -70,7 +83,7 @@ s=replace(s,'        if !unchecked {\n            if kept.id', '        kept.con
             }
         }
 ''')
-s=replace(s,'        if self.lifetime.as_ref() != Some(from.lifetime())','        if !crate::kv::gc_views_same_save(', '''
+s=replace(s,'        if self.lifetime.as_ref() != Some(from.lifetime())','        let source=from.save();', '''
         #[cfg(all(test, debug_assertions))]
         let unchecked=self.unchecked_transfer;
         #[cfg(not(all(test, debug_assertions)))]

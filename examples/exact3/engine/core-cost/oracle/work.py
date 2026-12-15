@@ -46,3 +46,10 @@ if sys.platform!='darwin':
 t=(root/'engine/core-cost/tests/peak.rs').read_text()
 cells=t[t.index('use exact_core_cost::drive'):t.index('/// The child\'s peak footprint')]
 write(crate/'examples/cc_cells.rs', (cells+Path('oracle/cells.rs').read_text()).encode())
+if sys.platform!='darwin':
+    # Preserve the original guards in the actual suite. The probes only
+    # run tests that require no macOS readings, plus the timed profile.
+    for name in ('deciding','product'):
+        text=(root/f'engine/core-cost/tests/{name}.rs').read_text()
+        text=re.sub(r'^#!?\[cfg\(target_os = "macos"\)\]\n','',text,flags=re.M)
+        write(crate/f'tests/cc_{name}.rs',text.encode())

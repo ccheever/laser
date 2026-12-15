@@ -88,3 +88,699 @@ pub fn test_gr_executor_state() -> u32:
 			if k==4 and not gr_eq(a: s,b: b"host contains an empty DNS label"): return 11
 			if (k==2 or k==5) and not gr_eq(a: s,b: b"invalid URL origin"): return 12
 	return 0
+
+pub fn test_gr_entry_points() -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,16]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let spec=b"env.read HOME"
+	let n=gr_parse_labels(s: spec,edit rows: rows.as_mut_slice(),edit t: text.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=13 or not gr_eq(a: dst.as_slice().take(13),b: spec): return 1
+	if gr_check(s: spec,f: 5,scheme: 0,port: 0,method: 0,name: b"HOME",op: b"",edit rows: rows.as_mut_slice(),edit t: text.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=1: return 2
+	if gr_check(s: spec,f: 5,scheme: 0,port: 0,method: 0,name: b"X",op: b"",edit rows: rows.as_mut_slice(),edit t: text.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=0: return 3
+	if gr_public_prefix(drive: 255,parts: b"",count: 0,component: true,edit dst: dst.as_mut_slice())!=6: return 4
+	if not gr_eq(a: dst.as_slice().take(6),b: b"win:\xc3\xbf"): return 5
+	if gr_public_prefix(drive: 65,parts: b"a",count: 1,component: false,edit dst: dst.as_mut_slice())!=gr_NONE: return 6
+	if gr_public_prefix(drive: 65,parts: b"\x80\xff",count: 1,component: false,edit dst: dst.as_mut_slice())!=gr_NONE: return 7
+	return 0
+
+pub fn test_gr_text_helpers() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	if base_find(s: b"abcabc",needle: b"abc",start: 1)!=3: return 1
+	if base_find(s: b"a",needle: b"",start: 1)!=1: return 2
+	if base_find(s: b"a",needle: b"x",start: 0)!=-1: return 3
+	if base_find(s: b"a",needle: b"aa",start: 0)!=-1: return 4
+	if base_split(s: b"a::",sep: 58,edit ends: ends.as_mut_slice())!=3: return 5
+	if ends[0]!=1 or ends[1]!=2 or ends[2]!=3: return 6
+	if base_split(s: b":::",sep: 58,edit ends: ends.as_mut_slice())!=-1: return 7
+	if base_case(s: b"a\xc3\x9f\xf0\x9f\x98\x80",upper: true,edit dst: dst.as_mut_slice())!=7: return 8
+	if not gr_eq(a: dst.as_slice().take(7),b: b"ASS\xf0\x9f\x98\x80"): return 9
+	if base_case(s: b"A\xce\xa3B\xce\xa3",upper: false,edit dst: dst.as_mut_slice())!=6: return 10
+	if not gr_eq(a: dst.as_slice().take(6),b: b"a\xcf\x83b\xcf\x82"): return 11
+	if base_case(s: b"\xff",upper: true,edit dst: dst.as_mut_slice())!=-2: return 12
+	if base_case(s: b"xx",upper: true,edit dst: dst.as_mut_slice().tail_mut(15))!=-1: return 13
+	return 0
+
+pub fn test_gr_scalar_edges() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	dst[0]=97
+	dst[1]=90
+	if base_ascii(edit s: dst.as_mut_slice(),upper: true)!=16 or dst[0]!=65 or dst[1]!=90: return 1
+	if base_ascii(edit s: dst.as_mut_slice(),upper: false)!=16 or dst[0]!=97 or dst[1]!=122: return 2
+	if gr_utf8(b"\xe0\x9f\xbf") or gr_utf8(b"\xed\xa0\x80") or not gr_utf8(b"\xf0\x90\x80\x80"): return 3
+	if not base_follow(s: b"\xcc\x81A",start: 0): return 4
+	if base_emit(edit dst: dst.as_mut_slice(),at: 0,x: 2048)!=3: return 5
+	if gr_space(b"")!=0 or gr_space(b"\xc2\xa1")!=0 or gr_space(b"\xe1\x9a\x80")!=3: return 6
+	if gr_space(b"\xe2\x80\x80")!=3 or gr_space(b"\xe2\x81\x9f")!=3 or gr_space(b"\xe3\x80\x80")!=3: return 7
+	if gr_space(b"\xe1\x80\x90")!=0 or gr_space(b"\xe2\x80\x90")!=0 or gr_space(b"\xe2\x81\x80")!=0: return 8
+	if gr_space(b"\xe4\x80\x80")!=0 or gr_space(b"\xe1\x9a\x81")!=0 or gr_space(b"\xe2\x82\x9f")!=0: return 9
+	if gr_space(b"\xc2")!=0 or gr_space(b"\xc3\xa0")!=0: return 10
+	return 0
+
+pub fn test_gr_sha_loans() -> u32:
+	facets no_gc, fuel
+	var h: FixedArray[u32,27]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if gr_sha_init(edit h: h.as_mut_slice()): return 1
+	if gr_sha_update(edit h: h.as_mut_slice(),s: b"abc"): return 2
+	if gr_sha_final(edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice()): return 3
+	if not gr_sha_init(edit h: h.as_mut_slice().tail_mut(1)): return 4
+	if gr_sha_final(edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice().tail_mut(33)): return 5
+	if not gr_compress(edit h: h.as_mut_slice().tail_mut(1)): return 6
+	let data=b"0123456789abcdef0123456789abcdef"
+	if gr_hex_digest(s: data.tail(1),edit dst: dst.as_mut_slice()): return 7
+	if gr_hex_digest(s: data,edit dst: dst.as_mut_slice().tail_mut(1)): return 8
+	if not gr_hex_digest(s: data,edit dst: dst.as_mut_slice()): return 9
+	return 0
+
+pub fn test_gr_network_and_paths() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	var w: FixedArray[u32,8]=fixed_new()
+	if not gr_is_service_type(b"_abcdefghijklmno._tcp"): return 1
+	if gr_v4(b"10.0.0.1x")!=4294967296 or gr_v4(b"1")!=4294967296 or gr_v4(b"1.2.3.")!=4294967296: return 2
+	if not gr_v6(s: b"1:2:3:4:5:6:255.255.255.255",edit words: w.as_mut_slice()): return 3
+	if not gr_is_cloud_metadata(b"[169.254.169.254]"): return 4
+	if (gr_windows_path(s: b"D:/a/b",normalize: false,edit dst: dst.as_mut_slice().tail_mut(4))>>32)!=5: return 5
+	if gr_windows_prefix(s: b"D:/a/b",count: 2)!=6 or gr_windows_prefix(s: b"/a",count: 0)!=gr_NONE: return 6
+	if gr_windows_prefix(s: b"C:/\x80",count: 1)!=gr_NONE or gr_windows_prefix(s: b"C:/a",count: 2)!=gr_NONE: return 7
+	if gr_display(s: b"\x80",edit dst: dst.as_mut_slice())!=gr_NONE: return 8
+	if gr_display(s: b"\x01",edit dst: dst.as_mut_slice())!=8 or not gr_eq(a: dst.as_slice(),b: b"\x22\\u0001\x22"): return 9
+	return 0
+
+pub fn test_gr_presence_bounds() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,160]=fixed_new()
+	var req: FixedArray[u8,64]=fixed_new()
+	if gr_admits(s: b"path:",program: b"path:",edit tmp: dst.as_mut_slice(),edit request: req.as_mut_slice()): return 1
+	if gr_admits(s: b"path:\xff",program: b"path:\xff",edit tmp: dst.as_mut_slice(),edit request: req.as_mut_slice()): return 2
+	if gr_policy_word(id: 5,edit dst: dst.as_mut_slice(),p: 0)!=gr_NONE: return 3
+	if gr_platform_word(id: 2,edit dst: dst.as_mut_slice(),p: 0)!=43: return 4
+	if not gr_may_use_biometry(3) or gr_may_use_biometry(4) or gr_may_use_biometry(0): return 5
+	if not gr_has(value: 49,s: b"apple.orWatch") or gr_has(value: 49,s: b"?") or gr_has(value: 49,s: b"android.strongBox"): return 6
+	if (gr_presence_push(value: 49,word: b"apple.orWatch",edit error: dst.as_mut_slice())>>32)==0: return 7
+	if gr_presence_push(value: 1,word: b"apple.orWatch",edit error: dst.as_mut_slice())!=49: return 8
+	if gr_line_presence(s: b"secret.keep \xff user-presence",edit name: dst.as_mut_slice())!=0: return 9
+	if gr_line_presence(s: b"secret.hold key user-presence",edit name: dst.as_mut_slice())!=0: return 10
+	if gr_presence_name(b"secret.keep key user-presence")!=12: return 11
+	if gr_presence_public(code: 1,words: b"x",query: b"",edit dst: dst.as_mut_slice())!=4294967295: return 12
+	if gr_presence_public(code: 1,words: b"\x80\xff",query: b"",edit dst: dst.as_mut_slice())!=4294967295: return 13
+	if gr_method_word(id: 0,edit dst: dst.as_mut_slice(),p: 0)!=gr_NONE: return 14
+	if gr_scheme_word(id: 5,edit dst: dst.as_mut_slice(),p: 0)!=3: return 15
+	return 0
+
+pub fn test_gr_document_views() -> u32:
+	facets no_gc, fuel
+	var j: FixedArray[u32,128]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	var t: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if gr_document(s: b"{\x22version\x22:1}",edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit dst: dst.as_mut_slice())!=12: return 1
+	if gr_parse(s: b"fs.read /a",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: d.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return 2
+	if gr_realized(rows: rows.as_slice(),t: t.as_slice(),index: 0,real: b"/b",edit dst: dst.as_mut_slice())!=2 or dst[1]!=98: return 3
+	if not gr_compare(wr: rows.as_slice(),nr: rows.as_slice(),wt: t.as_slice(),nt: t.as_slice(),single: true): return 4
+	if not gr_compare(wr: rows.as_slice(),nr: rows.as_slice(),wt: t.as_slice(),nt: t.as_slice(),single: false): return 5
+	if gr_compare(wr: rows.as_slice().take(7),nr: rows.as_slice(),wt: t.as_slice(),nt: t.as_slice(),single: true): return 6
+	if gr_namespace_error(cap: b"fs.write",s: b"bundle:/a",edit dst: dst.as_mut_slice())==0: return 7
+	if not gr_mask_less(a: 1,b: 2) or gr_mask_less(a: 2,b: 1) or gr_mask_less(a: 1,b: 1): return 8
+	return 0
+
+pub fn test_gr_codec_boundaries() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	if gr_number(edit dst: dst.as_mut_slice(),p: 7,v: 10,radix: 10)!=gr_NONE: return 1
+	if gr_format(edit dst: dst.as_mut_slice(),p: 8,fmt: b"x",a: b"",b: b"")!=gr_NONE: return 2
+	if gr_utf8_put(edit dst: dst.as_mut_slice(),p: 5,cp: 2048)!=8: return 3
+	var pos: u32=0
+	var size: u32=0
+	if gr_unquote(s: b"\x22\\b\\r\x22",edit cursor: pos,edit dst: dst.as_mut_slice(),edit size:)!=0 or dst[0]!=8 or dst[1]!=13: return 4
+	pos=0
+	if gr_unquote(s: b"\x22\\ud800\\x1234\x22",edit cursor: pos,edit dst: dst.as_mut_slice(),edit size:)!=5: return 5
+	if gr_presence_push(value: 17,word: b"apple.orWatch",edit error: dst.as_mut_slice())!=785: return 6
+	return 0
+
+pub fn test_gr_context_boundaries() -> u32:
+	facets no_gc, fuel
+	if gr_compose(a: 4352,b: 4449)!=44032 or gr_compose(a: 44033,b: 4520)!=0 or gr_compose(a: 44032,b: 4519)!=0: return 1
+	if gr_compose(a: 4370,b: 4469)!=55176 or gr_compose(a: 4371,b: 4449)!=0: return 10
+	if gr_compose(a: 4352,b: 4470)!=0 or gr_compose(a: 4352,b: 4448)!=0: return 11
+	var l: FixedArray[u32,4]=fixed_new()
+	if gr_map_points(s: b"abcde",edit points: l.as_mut_slice())!=gr_NONE or gr_map_points(s: b"\x80",edit points: l.as_mut_slice())!=gr_NONE: return 2
+	l[0]=2381
+	l[1]=8205
+	if not gr_joining(label: l.as_slice(),i: 1): return 3
+	l[0]=1576
+	l[1]=8204
+	l[2]=1614
+	l[3]=1576
+	if not gr_joining(label: l.as_slice(),i: 1): return 4
+	l[1]=8205
+	if gr_joining(label: l.as_slice(),i: 1): return 5
+	l[0]=97
+	l[1]=8204
+	if gr_joining(label: l.as_slice(),i: 1): return 6
+	if gr_context(label: l.as_slice().take(0),encoded: false)!=0: return 7
+	l[1]=45
+	if gr_context(label: l.as_slice().take(2),encoded: false)!=2: return 8
+	l[1]=1488
+	l[2]=97
+	if gr_context(label: l.as_slice().take(3),encoded: false)!=3: return 9
+	return 0
+
+pub fn test_gr_long_labels() -> u32:
+	facets no_gc, fuel
+	var points: FixedArray[u32,1000]=fixed_new()
+	if not gr_already_nfc(points.as_slice()): return 1
+	var label: FixedArray[u8,1004]=fixed_new()
+	var dst: FixedArray[u8,1004]=fixed_new()
+	for i in 0..<1001:
+		label[i]=97
+	label[1001]=46
+	label[1002]=215
+	label[1003]=144
+	let len=gr_normalize_host(host: label.as_slice(),edit dst: dst.as_mut_slice())
+	if len!=1004: return 2
+	label[0]=195
+	label[1]=137
+	if gr_normalize_host(host: label.as_slice().take(1001),edit dst: dst.as_mut_slice())!=1001 or dst[1]!=169: return 3
+	return 0
+
+pub fn test_gr_authority_bounds() -> u32:
+	facets no_gc, fuel
+	var o=gr_Origin(scheme: 2,port: 0,n: 0)
+	var dst: FixedArray[u8,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var points: FixedArray[u32,8]=fixed_new()
+	if gr_label_ascii(s: b"\xf0\x9f\x98\x80",edit dst: dst.as_mut_slice().tail_mut(59))!=gr_NONE: return 1
+	if gr_host_bytes(raw: b"ab",edit decoded: tmp.as_mut_slice().tail_mut(63))!=gr_NONE: return 2
+	if gr_host_bytes(raw: b"\xef\xbb\xbf",edit decoded: tmp.as_mut_slice())!=3: return 3
+	if gr_host_name(host: b"/",wild: false,edit dst: dst.as_mut_slice(),edit o:)!=10: return 4
+	if gr_origin(s: b"file:\\\\server/path",grant: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit o:)==17: return 5
+	o.scheme=2
+	if gr_authority(host: b"a-b",ipv6: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice().tail_mut(64),edit o:)!=0: return 11
+	if gr_authority(host: b"xn--a",ipv6: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit o:)!=16: return 10
+	if gr_authority(host: b"xn--",ipv6: false,wild: false,edit dst: dst.as_mut_slice().tail_mut(60),edit scratch: tmp.as_mut_slice(),edit o:)==0: return 6
+	if gr_authority(host: b"%61",ipv6: false,wild: false,edit dst: dst.as_mut_slice().tail_mut(61),edit scratch: tmp.as_mut_slice(),edit o:)!=0: return 7
+	if gr_authority(host: b"[::1]",ipv6: true,wild: false,edit dst: dst.as_mut_slice().tail_mut(63),edit scratch: tmp.as_mut_slice(),edit o:)!=gr_NONE: return 8
+	if gr_puny_payload(s: b"zy0c",edit points: points.as_mut_slice())!=gr_NONE or gr_puny_payload(s: b"a",edit points: points.as_mut_slice())!=gr_NONE: return 9
+	return 0
+
+pub fn test_gr_set_order() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var rows: FixedArray[u32,16]=fixed_new()
+	var a=gr_blank(f: 9,a: 0)
+	a.b=1
+	a.c=1
+	let t=b"ma,b"
+	let n=gr_label(g: a,t:,edit dst: dst.as_mut_slice())
+	if n==gr_NONE or not gr_eq(a: dst.as_slice().take(n),b: b"native.module m ops=*"): return 1
+	if gr_label(g: a,t:,edit dst: dst.as_mut_slice().tail_mut(128))!=gr_NONE: return 2
+	if not gr_in_ops(g: a,t:,op: b"x"): return 3
+	a.mask=0
+	a.c=4
+	var b=a
+	b.c=2
+	if gr_ops_order(a:,b:,t:)!=2 or gr_ops_order(a: b,b: a,t:)!=0 or gr_ops_order(a:,b: a,t:)!=1: return 4
+	if gr_op_item(g: a,t:,p: 4)!=0: return 5
+	a.mask=256
+	if gr_in_ops(g: a,t:,op: b""): return 6
+	if not gr_mask_less(a: 1,b: 3) or gr_mask_less(a: 127,b: 127): return 7
+	var g=gr_blank(f: 1,a: 0)
+	g.kind=3
+	g.scheme=6
+	g.c=4
+	if gr_label(g:,t: b"test",edit dst: dst.as_mut_slice())==gr_NONE: return 8
+	if not gr_set(edit rows: rows.as_mut_slice(),i: 0,g:): return 9
+	if gr_row_text(rows: rows.as_slice(),t: b"test",i: 0,mode: 1,edit dst: dst.as_mut_slice())!=10: return 10
+	if not gr_set(edit rows: rows.as_mut_slice(),i: 1,g: gr_blank(f: 9,a: 0)): return 15
+	if not gr_permit_rows(rows: rows.as_slice().tail(8),t: b"",f: 9,scheme: 0,port: 0,method: 0,name: b"",op: b"run",edit tmp: dst.as_mut_slice()): return 16
+	if gr_position(rows: rows.as_slice().take(8),t: b"test")!=0 or gr_position(rows: rows.as_slice().take(9),t: b"test")!=gr_NONE: return 11
+	if gr_order(a: g,b: g,t: b"test")!=1: return 12
+	var o=gr_Origin(scheme: 2,port: 0,n: 0)
+	if gr_host_name(host: b"#",wild: false,edit dst: dst.as_mut_slice(),edit o: o)!=10: return 13
+	return 0
+
+pub fn test_gr_set_coverage() -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,16]=fixed_new()
+	var a=gr_blank(f: 1,a: 0)
+	var b=a
+	a.kind=4
+	b.kind=2
+	b.scheme=2
+	if not gr_target_covers(w: a,n: b,a: b"",b: b"local"): return 1
+	a.kind=3
+	a.scheme=1
+	let plain=gr_set(edit rows: rows.as_mut_slice(),i: 0,g: a)
+	a.scheme=2
+	a.mask=1
+	let secure=gr_set(edit rows: rows.as_mut_slice(),i: 1,g: a)
+	b.kind=4
+	b.mask=1
+	if not gr_set_covers_grant(rows: rows.as_slice(),count: 2,wt: b"",nt: b"",n: b): return 2
+	b.kind=1
+	b.scheme=5
+	if gr_set_covers_grant(rows: rows.as_slice(),count: 2,wt: b"",nt: b"",n: b): return 3
+	if gr_compare(wr: rows.as_slice(),nr: rows.as_slice(),wt: b"",nt: b"",single: true): return 4
+	if gr_compare(wr: rows.as_slice(),nr: rows.as_slice(),wt: b"\x80",nt: b"",single: false): return 5
+	var m=gr_blank(f: 9,a: 0)
+	m.mask=0
+	m.b=1
+	m.c=2
+	let first=gr_set(edit rows: rows.as_mut_slice(),i: 0,g: m)
+	m.a=2
+	m.b=3
+	m.c=4
+	let second=gr_set(edit rows: rows.as_mut_slice(),i: 1,g: m)
+	m.a=0
+	m.b=1
+	m.mask=256
+	m.c=19
+	if not gr_set_covers_grant(rows: rows.as_slice(),count: 2,wt: b"mamb",nt: b"m00000001a00000001b",n: m): return 6
+	if gr_set_covers_grant(rows: rows.as_slice(),count: 2,wt: b"mamb",nt: b"m00000001a00000001c",n: m): return 7
+	return 0
+
+pub fn test_gr_parser_capacity() -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,8]=fixed_new()
+	var t: FixedArray[u8,128]=fixed_new()
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var extra: FixedArray[u32,16]=fixed_new()
+	if gr_parse(s: b"env.read X\nenv.read Y",edit rows: extra.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return 13
+	if gr_labels(rows: extra.as_slice(),count: 2,t: t.as_slice(),edit dst: dst.as_mut_slice().tail_mut(116))!=gr_NONE: return 14
+	if gr_origin_reason(code: 12,s: b"new:a",edit dst: dst.as_mut_slice(),p: 107)!=gr_NONE: return 1
+	var g=gr_blank(f: 1,a: 0)
+	if gr_network(s: b"https://a",cap: b"net.fetch",edit g:,edit t: t.as_mut_slice(),edit dst: dst.as_mut_slice(),p: 128)!=0: return 2
+	if gr_entry(line: b"env.read ABC",edit g:,edit t: t.as_mut_slice().tail_mut(127),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),p: 0)!=gr_NONE: return 3
+	if gr_parse(s: b"fs.read /a",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return 4
+	if gr_labels(rows: rows.as_slice(),count: 1,t: t.as_slice(),edit dst: dst.as_mut_slice().tail_mut(127))!=gr_NONE: return 5
+	if gr_next(rows: rows.as_slice(),t: t.as_slice(),f: 0,start: 0)!=0: return 6
+	if not gr_permit_rows(rows: rows.as_slice(),t: t.as_slice(),f: 3,scheme: 0,port: 65535,method: 0,name: b"/a",op: b"",edit tmp: tmp.as_mut_slice()): return 7
+	if gr_permit_rows(rows: rows.as_slice(),t: t.as_slice(),f: 3,scheme: 0,port: 65536,method: 0,name: b"/a",op: b"",edit tmp: tmp.as_mut_slice()): return 8
+	if gr_origin_text(s: b"https://a",edit host: t.as_mut_slice(),edit dst: dst.as_mut_slice(),edit clean: tmp.as_mut_slice().tail_mut(128))!=13: return 9
+	if gr_origin_text(s: b"ht\ntps://a",edit host: t.as_mut_slice(),edit dst: dst.as_mut_slice(),edit clean: tmp.as_mut_slice())!=13: return 10
+	if gr_request_origin(s: b"https://a",edit host: t.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(116))!=18446744073709551615: return 11
+	var m=gr_blank(f: 9,a: 0)
+	m.b=1
+	m.c=3
+	var mapped=gr_blank(f: 0,a: 0)
+	if gr_map_fs(g: m,t: b"mab",real: b"",edit dst: dst.as_mut_slice().tail_mut(127),edit mapped:): return 12
+	return 0
+
+fn gr_probe_graph(graph: Slice[u8],cursor: u32,limit: u32) -> u64:
+	facets no_gc, fuel
+	var st: FixedArray[u32,4]=fixed_new()
+	var j: FixedArray[u32,512]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u32,64]=fixed_new()
+	var t: FixedArray[u8,128]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	st[0]=cursor
+	if limit==130: st[2]=65
+	else: st[3]=limit
+	return gr_resolve_policy(source: b"{\x22version\x22:1}",graph_data: graph,edit state: st.as_mut_slice(),edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice())
+
+pub fn test_gr_graph_validation() -> u32:
+	facets no_gc, fuel
+	let bad=as_u64(gr_NONE)<<32
+	if gr_probe_graph(graph: b"[{},{}]",cursor: 12,limit: 130)!=bad: return 9
+	if gr_probe_graph(graph: b"[[],{}]",cursor: 0,limit: 0)!=bad: return 1
+	if gr_probe_graph(graph: b"[{},[]]",cursor: 0,limit: 0)!=bad: return 2
+	if gr_probe_graph(graph: b"[{},{},{}]",cursor: 0,limit: 0)!=bad: return 3
+	if gr_probe_graph(graph: b"[{},{\x22app\x22:[1]}]",cursor: 0,limit: 0)!=bad: return 4
+	if gr_probe_graph(graph: b"[{\x22x\x22:1},{}]",cursor: 0,limit: 0)!=bad: return 5
+	if gr_probe_graph(graph: b"[{},{}]",cursor: 12,limit: 128)!=12: return 6
+	if gr_probe_graph(graph: b"[{},{}]",cursor: 12,limit: 129)!=bad: return 7
+	if gr_probe_graph(graph: b"[{},{}]",cursor: 1,limit: 0)!=bad: return 8
+	return 0
+
+pub fn test_gr_limit_and_ceiling() -> u32:
+	facets no_gc, fuel
+	var j: FixedArray[u32,1024]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var doc=gr_doc()
+	let source=b"{\x22app\x22:[{\x22cap\x22:\x22device.camera\x22,\x22target\x22:\x22a\x22}],\x22limits\x22:{\x22fs.read\x22:{\x22maxCalls\x22:1}},\x22packages\x22:{\x22sdk\x22:{\x22limits\x22:{\x22fs.read\x22:{\x22maxCalls\x22:2,\x22maxRequestBytes\x22:4}}}}}"
+	let store=b"{\x22app\x22:[{\x22cap\x22:\x22device.camera\x22,\x22target\x22:\x22b\x22}],\x22limits\x22:{\x22fs.read\x22:{\x22maxCalls\x22:1}}}"
+	let root=gr_json(s: source,edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit doc:)
+	let ceiling=gr_json(s: store,edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit doc:)
+	let pkgs=gr_field(j: j.as_slice(),d: d.as_slice(),i: root,key: b"packages")
+	let limits=gr_field(j: j.as_slice(),d: d.as_slice(),i: root,key: b"limits")
+	if limits==0 or gr_resolution_limits(j: j.as_slice(),d: d.as_slice(),owner: root,edit dst: dst.as_mut_slice(),p: 0)!=0: return 4
+	let n=gr_check_packages(edit j: j.as_mut_slice(),d: d.as_slice(),root:,pkgs:,hashes: 0,rows: rows.as_slice(),t: b"",edit dst: dst.as_mut_slice())
+	let reason=b"fs.read has no outbound body to meter"
+	if n<=reason.len or not gr_eq(a: dst.as_slice().take(reason.len),b: reason): return 1
+	let m=gr_ota(j: j.as_slice(),d: d.as_slice(),root:,ceiling:,rows: rows.as_slice(),t: b"",store: rows.as_slice(),count: 0,wt: b"",edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(m),b: b"OTA runner entitlement \x60device.camera a\x60 exceeds store binary ceiling\xffOTA package \x60sdk\x60 limits.fs.read exceeds store binary ceiling"): return 2
+	return 0
+
+pub fn test_gr_ota_capacity() -> u32:
+	facets no_gc, fuel
+	var j: FixedArray[u32,24]=fixed_new()
+	var dst: FixedArray[u8,40]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	let app: u32=12
+	j[app+9]=1
+	rows[0]=5
+	rows[5]=1
+	for i in 0..<40:
+		if gr_ota_grants(j: j.as_slice(),d: b"",i: app,pkg: 0,rows: rows.as_slice(),t: b"X",store: rows.as_slice(),count: 0,wt: b"",edit dst: dst.as_mut_slice().tail_mut(i+1),p: 0)!=gr_NONE: return 3
+	return 0
+
+pub fn test_gr_typed_cursor() -> u32:
+	facets no_gc, fuel
+	var j: FixedArray[u32,1024]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var state: FixedArray[u32,3]=fixed_new()
+	let source=b"{\x22app\x22:[],\x22count\x22:0,\x22packages\x22:{\x22x\x22:{\x22grants\x22:0}}}"
+	let bad=as_u64(gr_NONE)<<32
+	state[0]=1
+	if gr_typed(source:,graph: b"",rows: rows.as_slice(),t: b"",edit state: state.as_mut_slice(),edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice())!=bad: return 1
+	state[0]=12
+	state[2]=8
+	if gr_typed(source:,graph: b"",rows: rows.as_slice(),t: b"",edit state: state.as_mut_slice(),edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice())!=12: return 2
+	if gr_typed(source: b"{\x22app\x22:1,\x22count\x22:0}",graph: b"",rows: rows.as_slice(),t: b"",edit state: state.as_mut_slice(),edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice())!=bad: return 3
+	var spare: FixedArray[u8,128]=fixed_new()
+	if gr_resolve_policy(source: b"{\x22version\x22:1}",graph_data: b"[{},{}]",edit state: state.as_mut_slice(),edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit rows: rows.as_mut_slice(),edit t: buf.as_mut_slice(),edit buf: spare.as_mut_slice(),edit dst: dst.as_mut_slice())!=bad: return 4
+	var values: FixedArray[u64,7]=fixed_new()
+	if gr_ceiling(values: values.as_slice(),limits: values.as_slice()) or gr_diff_has(counts: state.as_slice(),approval: true): return 5
+	if gr_diff_words(value: 1,edit dst: dst.as_mut_slice(),p: 250)!=gr_NONE: return 6
+	return 0
+
+pub fn test_gr_map_changes() -> u32:
+	facets no_gc, fuel
+	var j: FixedArray[u32,1024]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var doc=gr_doc()
+	let x=gr_json(s: b"{\x22a\x22:[4],\x22b\x22:[2],\x22c\x22:[1,\x22x\x22],\x22d\x22:[2],\x22f\x22:[1]}",edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit doc:)
+	let y=gr_json(s: b"{\x22a\x22:[2],\x22b\x22:[3],\x22c\x22:[1,\x22y\x22],\x22e\x22:[4],\x22g\x22:[2]}",edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit doc:)
+	let c=gr_field(j: j.as_slice(),d: d.as_slice(),i: x,key: b"c")
+	let other=gr_field(j: j.as_slice(),d: d.as_slice(),i: y,key: b"c")
+	if gr_same_words(j: j.as_slice(),d: d.as_slice(),a: c,b: other): return 5
+	let n=gr_diff_raw(j: j.as_slice(),d: d.as_slice(),a: x,b: y,cat: 3,edit dst: dst.as_mut_slice(),p: 0)
+	if n==0 or n==gr_NONE: return 1
+
+	if base_find(s: dst.as_slice().take(n),needle: b"presence:b:",start: 0)<0 or base_find(s: dst.as_slice().take(n),needle: b"presence:e:",start: 0)<0 or base_find(s: dst.as_slice().take(n),needle: b"presence:g:",start: 0)<0: return 2
+	if base_find(s: dst.as_slice().take(n),needle: b"presence:a:",start: 0)>=0 or base_find(s: dst.as_slice().take(n),needle: b"presence:c:",start: 0)>=0 or base_find(s: dst.as_slice().take(n),needle: b"presence:f:",start: 0)>=0: return 3
+	let wide=gr_diff_raw(j: j.as_slice(),d: d.as_slice(),a: x,b: y,cat: 1,edit dst: dst.as_mut_slice(),p: 0)
+	if wide==gr_NONE or base_find(s: dst.as_slice().take(wide),needle: b"presence:f:",start: 0)<0: return 6
+	let m=gr_diff_raw(j: j.as_slice(),d: d.as_slice(),a: y,b: x,cat: 3,edit dst: dst.as_mut_slice(),p: 0)
+	if m==gr_NONE or base_find(s: dst.as_slice().take(m),needle: b"presence:f:",start: 0)<0: return 4
+	// A typed presence map can be absent on just one side.
+	var rows: FixedArray[u32,8]=fixed_new()
+	let left=doc.next
+	let right=left+12
+	j[left+11]=x
+	let one=gr_diff_presence(j: j.as_slice(),d: d.as_slice(),a: left,b: right,cat: 1,rows: rows.as_slice(),t: b"",edit dst: dst.as_mut_slice(),p: 0)
+	if one==0 or one==gr_NONE: return 7
+	let two=gr_diff_presence(j: j.as_slice(),d: d.as_slice(),a: right,b: left,cat: 3,rows: rows.as_slice(),t: b"",edit dst: dst.as_mut_slice(),p: 0)
+	if two==0 or two==gr_NONE: return 8
+	return 0
+
+pub fn test_gr_digest_edges() -> u32:
+	facets no_gc, fuel
+	var j: FixedArray[u32,256]=fixed_new()
+	var d: FixedArray[u8,256]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var h: FixedArray[u32,26]=fixed_new()
+	var doc=gr_doc()
+	let x=gr_json(s: b"{\x22k\x22:[1,\x22word\x22]}",edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit doc:)
+	let app=doc.next
+	j[app+11]=x
+	let init=gr_sha_init(edit h: h.as_mut_slice())
+	if gr_hash_extras(edit h: h.as_mut_slice(),j: j.as_slice(),d: d.as_slice(),app:,rows: rows.as_slice(),t: b"",edit work: buf.as_mut_slice().tail_mut(63)): return 1
+	if gr_digests(j: j.as_slice(),d: d.as_slice(),root: 0,rows: rows.as_slice(),t: b"",edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(63)): return 2
+	j[app+9]=1
+	rows[0]=9
+	rows[7]=128
+	let reset=gr_sha_init(edit h: h.as_mut_slice())
+	if not gr_hash_grants(edit h: h.as_mut_slice(),j: j.as_slice(),i: app,rows: rows.as_slice(),t: b"",specs: true,edit buf: buf.as_mut_slice()): return 3
+	if h[8]!=26: return 4
+	return 0
+
+pub fn test_gr_reply_limits() -> u32:
+	facets no_gc, fuel
+	var st: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if gr_origin_request(target: b"\xff",wild: false,edit state: st.as_mut_slice()): return 1
+	let reply=b"x\x00a\x00+1"
+	if (gr_origin_complete(edit state: st.as_mut_slice(),reply:,copied: 6,edit dst: dst.as_mut_slice())>>32)==0 or st[0]!=0: return 2
+	st[0]=2
+	st[3]=6
+	if gr_origin_complete(edit state: st.as_mut_slice(),reply:,copied: 6,edit dst: dst.as_mut_slice())!=7: return 3
+	st[0]=2
+	st[3]=5
+	if (gr_origin_complete(edit state: st.as_mut_slice(),reply:,copied: 5,edit dst: dst.as_mut_slice())>>32)!=16: return 4
+	st[0]=2
+	st[3]=4
+	if (gr_origin_complete(edit state: st.as_mut_slice(),reply: b"x\x00\x001",copied: 4,edit dst: dst.as_mut_slice())>>32)!=32: return 5
+	st[0]=2
+	st[3]=6
+	if (gr_origin_complete(edit state: st.as_mut_slice(),reply:,copied: 6,edit dst: dst.as_mut_slice().tail_mut(62))>>32)!=4294967295: return 6
+	return 0
+
+pub fn test_gr_absent_side() -> u32:
+	facets no_gc, fuel
+	var j: FixedArray[u32,48]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	j[20]=8
+	j[33]=1
+	rows[0]=7
+	rows[5]=1
+	if gr_diff_presence(j: j.as_slice(),d: b"",a: 12,b: 24,cat: 3,rows: rows.as_slice(),t: b"k",edit dst: dst.as_mut_slice(),p: 0)!=0: return 1
+	return 0
+
+pub fn test_gr_exhausted_cursor() -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var j: FixedArray[u32,24]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var t: FixedArray[u8,16]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	state[0]=24
+	let err=gr_resolve_policy(source: b"",graph_data: b"",edit state: state.as_mut_slice(),edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if (err>>32)==0 or (err>>32)==4294967295: return 1
+	if state[0]!=24: return 2
+	return 0
+
+pub fn test_gr_terminal_offsets() -> u32:
+	facets no_gc, fuel
+	if gr_after_separator(at: 0,end: 0)!=0 or gr_after_separator(at: 0,end: 2)!=1: return 1
+	if gr_after_separator(at: 4294967294,end: gr_NONE)!=gr_NONE: return 2
+	if gr_after_separator(at: gr_NONE,end: gr_NONE)!=gr_NONE: return 3
+	var dst: FixedArray[u8,8]=fixed_new()
+	if gr_public_prefix(drive: 65,parts: b"",count: 4294967295,component: true,edit dst: dst.as_mut_slice())!=5: return 4
+	return 0
+
+pub fn test_gr_process_loans() -> u32:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var req: FixedArray[u8,8]=fixed_new()
+	let bad: u64=18446744073709551615
+	if gr_spawn(s: b"/x",edit tmp: tmp.as_mut_slice().tail_mut(63))!=gr_NONE: return 1
+	if gr_spawn(s: b"/",edit tmp: tmp.as_mut_slice())!=0: return 2
+	if gr_process(s: b"x",program: b"a",mode: 1,index: 0,edit tmp: tmp.as_mut_slice().tail_mut(63),edit request: req.as_mut_slice().tail_mut(7))!=0: return 3
+	if gr_process(s: b"x",program: b"a",mode: 1,index: 0,edit tmp: tmp.as_mut_slice().tail_mut(64),edit request: req.as_mut_slice())!=bad: return 4
+	if gr_process(s: b"x",program: b"a",mode: 1,index: 0,edit tmp: tmp.as_mut_slice(),edit request: req.as_mut_slice().tail_mut(8))!=bad: return 5
+	if gr_process(s: b"x",program: b"\xff",mode: 1,index: 0,edit tmp: tmp.as_mut_slice(),edit request: req.as_mut_slice())!=bad: return 6
+	if gr_process(s: b"process.spawn path:..",program: b"",mode: 1,index: 0,edit tmp: tmp.as_mut_slice(),edit request: req.as_mut_slice())!=0: return 7
+	if gr_process(s: b"env.read login:X\nenv.read login:X",program: b"",mode: 2,index: 1,edit tmp: tmp.as_mut_slice(),edit request: req.as_mut_slice())!=0: return 8
+	return 0
+
+pub fn test_gr_variant_order() -> u32:
+	facets no_gc, fuel
+	var a=gr_blank(f: 1,a: 0)
+	a.kind=4
+	if gr_rank(a)!=7: return 1
+	a.mask=1
+	var b=a
+	b.kind=3
+	b.scheme=1
+	if gr_order(a:,b:,t: b"")!=2: return 2
+	a=b
+	b.mask=2
+	if gr_order(a:,b:,t: b"")!=0: return 3
+	b.scheme=2
+	if gr_scheme_order(a:,b:,t: b"")!=0: return 4
+	var rows: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	let ok=gr_set(edit rows: rows.as_mut_slice(),i: 0,g: a)
+	if gr_row_text(rows: rows.as_slice(),t: b"",i: 0,mode: 2,edit dst: dst.as_mut_slice())!=9: return 5
+	var path=gr_blank(f: 3,a: 0)
+	path.b=2
+	path.c=2
+	if gr_label(g: path,t: b"/a",edit dst: dst.as_mut_slice().tail_mut(7))!=gr_NONE: return 6
+	return 0
+
+pub fn test_gr_multiple_sources() -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,16]=fixed_new()
+	var w=gr_blank(f: 2,a: 0)
+	w.kind=3
+	w.scheme=3
+	let a=gr_set(edit rows: rows.as_mut_slice(),i: 0,g: w)
+	w.scheme=4
+	let b=gr_set(edit rows: rows.as_mut_slice(),i: 1,g: w)
+	var n=gr_blank(f: 2,a: 0)
+	n.kind=4
+	if not gr_set_covers_grant(rows: rows.as_slice(),count: 2,wt: b"",nt: b"",n: n): return 1
+	if not gr_compare(wr: rows.as_slice(),nr: rows.as_slice(),wt: b"",nt: b"",single: false): return 2
+	var m=gr_blank(f: 9,a: 0)
+	m.b=1
+	m.c=19
+	m.mask=256
+	let ops=b"m00000001a00000001b"
+	if not gr_in_ops(g: m,t: ops,op: b"b"): return 3
+	if gr_set_covers_grant(rows: rows.as_slice(),count: 2,wt: b"",nt: ops,n: m): return 4
+	return 0
+
+// A missing package reports every grant. An existing package with an
+// empty grant set covers vacuous grants and has no corresponding change.
+pub fn test_gr_whole_package() -> u32:
+	facets no_gc, fuel
+	var j: FixedArray[u32,24]=fixed_new()
+	var rows: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u8,160]=fixed_new()
+	j[21]=2
+	let fetch=gr_Grant(f: 1,kind: 3,scheme: 2,port: 0,a: 0,b: 0,c: 0,mask: 0)
+	let native=gr_Grant(f: 9,kind: 0,scheme: 0,port: 0,a: 0,b: 1,c: 1,mask: 256)
+	let first=gr_set(edit rows: rows.as_mut_slice(),i: 0,g: fetch)
+	let second=gr_set(edit rows: rows.as_mut_slice(),i: 1,g: native)
+	for i in 0..<2:
+		let cat=i*4
+		if gr_diff_grants(whole: false,j: j.as_slice(),a: 12,b: 0,cat:,scope: b"b",rows: rows.as_slice(),t: b"m",edit dst: dst.as_mut_slice(),p: 0)!=0: return 1
+		let n=gr_diff_grants(whole: true,j: j.as_slice(),a: 12,b: 0,cat:,scope: b"b",rows: rows.as_slice(),t: b"m",edit dst: dst.as_mut_slice(),p: 0)
+		if n>dst.len: return 2
+		if i==0 and not gr_eq(a: dst.as_slice().take(n),b: b"0\xfeb\xfenet.fetch scheme=https: methods=[]\xff0\xfeb\xfenative.module m ops=[]"): return 3
+		if i==1 and not gr_eq(a: dst.as_slice().take(n),b: b"4\xfeb\xfenet.fetch scheme=https: methods=[]\xff4\xfeb\xfenative.module m ops=[]"): return 4
+	return 0
+
+pub fn test_gr_mapping_edges() -> u32:
+	facets no_gc, fuel
+	var label: FixedArray[u32,2]=fixed_new()
+	label[0]=8204
+	if gr_joining(label: label.as_slice(),i: 0): return 1
+	label[0]=1614
+	label[1]=8204
+	if gr_joining(label: label.as_slice(),i: 1): return 2
+	var dst: FixedArray[u8,16]=fixed_new()
+	if gr_normalize_host(host: b"ab",edit dst: dst.as_mut_slice().tail_mut(15))!=gr_NONE: return 3
+	if gr_normalize_host(host: b"a.",edit dst: dst.as_mut_slice().tail_mut(15))!=gr_NONE: return 4
+	if gr_ipv4_url(s: b"08",edit dst: dst.as_mut_slice())!=1: return 5
+	if gr_ipv4_url(s: b"07",edit dst: dst.as_mut_slice())!=7: return 6
+	if gr_host_bytes(raw: b"\xe3\x80\x82\xef\xbd\xa1\xef\xbc\x81\xef\xbd\x9e",edit decoded: dst.as_mut_slice())!=4: return 7
+	if not gr_eq(a: dst.as_slice().take(4),b: b"..!~"): return 8
+	var o=gr_Origin(scheme: 2,port: 443,n: 0)
+	if gr_host_name(host: b"ab",wild: false,edit dst: dst.as_mut_slice().tail_mut(15),edit o:)!=gr_NONE: return 9
+	if gr_opaque(host: b"\x00",edit dst: dst.as_mut_slice())!=gr_NONE or gr_opaque(host: b" ",edit dst: dst.as_mut_slice())!=gr_NONE: return 10
+	if gr_opaque(host: b"<>",edit dst: dst.as_mut_slice())!=gr_NONE or gr_opaque(host: b"[",edit dst: dst.as_mut_slice())!=gr_NONE: return 11
+	if gr_opaque(host: b"]",edit dst: dst.as_mut_slice())!=gr_NONE or gr_opaque(host: b"\\",edit dst: dst.as_mut_slice())!=gr_NONE: return 12
+	if gr_opaque(host: b"^",edit dst: dst.as_mut_slice())!=gr_NONE or gr_opaque(host: b"|",edit dst: dst.as_mut_slice())!=gr_NONE: return 13
+	if gr_namespace_error(cap: b"fs.read",s: b"bundle:/a",edit dst: dst.as_mut_slice())!=0: return 14
+	var rows: FixedArray[u32,8]=fixed_new()
+	var t: FixedArray[u8,32]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	if gr_parse_labels(s: b"env.read X",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(7))!=18446744073709551615: return 15
+	if gr_ipv4_url(s: b"4294967295",edit dst: dst.as_mut_slice())!=15 or not gr_eq(a: dst.as_slice().take(15),b: b"255.255.255.255"): return 16
+	if gr_ipv4_url(s: b"4294967296",edit dst: dst.as_mut_slice())!=1: return 17
+	if gr_host_bytes(raw: b"%g1",edit decoded: dst.as_mut_slice())!=gr_NONE or gr_host_bytes(raw: b"%1g",edit decoded: dst.as_mut_slice())!=gr_NONE: return 18
+	if gr_host_bytes(raw: b"%ff",edit decoded: dst.as_mut_slice())!=gr_NONE: return 19
+	if gr_host_bytes(raw: b"%c3%a9",edit decoded: dst.as_mut_slice())!=2: return 20
+	if gr_host_name(host: b">",wild: false,edit dst: dst.as_mut_slice(),edit o:)!=10: return 21
+	if gr_host_name(host: b"%",wild: false,edit dst: dst.as_mut_slice(),edit o:)!=10: return 22
+	if gr_check(s: b"",f: 1,scheme: 2,port: 65535,method: 0,name: b"x",op: b"",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=0: return 23
+	if gr_check(s: b"",f: 1,scheme: 2,port: 65536,method: 0,name: b"x",op: b"",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=18446744073709551615: return 24
+	if gr_check(s: b"",f: 9,scheme: 2,port: 0,method: 0,name: b"x",op: b"",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=0: return 25
+	if gr_check(s: b"",f: 10,scheme: 2,port: 0,method: 0,name: b"x",op: b"",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=18446744073709551615: return 26
+	if gr_check(s: b"",f: 0,scheme: 2,port: 0,method: 0,name: b"x",op: b"",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=18446744073709551615: return 27
+	if gr_check(s: b"",f: 9,scheme: 2,port: 0,method: 0,name: b"\xff",op: b"",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=18446744073709551615: return 28
+	if gr_check(s: b"",f: 9,scheme: 2,port: 0,method: 0,name: b"x",op: b"\xff",edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: dst.as_mut_slice())!=18446744073709551615: return 29
+	return 0
+
+pub fn test_gr_audit_bounds() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var doc=gr_doc()
+	if gr_json_number(s: b"0.1",start: 0,edit doc:)!=3: return 1
+	if gr_long_ascii(s: b"a",edit dst: dst.as_mut_slice(),at: 64)!=gr_NONE: return 2
+	if gr_long_ascii(s: b"\xef\xac\x81",edit dst: dst.as_mut_slice(),at: 62)!=64 or dst[63]!=105: return 3
+	if gr_long_ascii(s: b"\xef\xac\x81",edit dst: dst.as_mut_slice(),at: 63)!=gr_NONE: return 4
+	if gr_ascii_context(b"")!=0 or gr_ascii_context(b"a-")!=2 or gr_ascii_context(b"a-a")!=0: return 5
+	if gr_origin_text(s: b"ht\ttp://a",edit host: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit clean: scratch.as_mut_slice().tail_mut(57))!=18446744073709551615: return 6
+	if gr_origin_text(s: b"http://a",edit host: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(54),edit clean: scratch.as_mut_slice())!=18446744073709551615: return 7
+	if gr_origin_text(s: b"  https://x ",edit host: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit clean: scratch.as_mut_slice())!=13: return 8
+	var g=gr_blank(f: 3,a: 0)
+	g.b=2
+	g.c=2
+	var mapped=gr_blank(f: 0,a: 0)
+	if gr_map_fs(g:,t: b"/a",real: b"\xff",edit dst: dst.as_mut_slice(),edit mapped:): return 9
+	if gr_map_fs(g:,t: b"/a",real: b"",edit dst: dst.as_mut_slice().tail_mut(63),edit mapped:): return 10
+	var o=gr_Origin(scheme: 2,port: 0,n: 0)
+	if gr_origin(s: b"ftp://x",grant: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit o:)!=0 or o.port!=21: return 11
+	if gr_origin(s: b"file://C|",grant: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit o:)!=17: return 12
+	if gr_origin(s: b"http://\xc2\xad",grant: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit o:)!=3: return 13
+	if gr_ipv4_url(s: b"0x",edit dst: dst.as_mut_slice())!=7 or not gr_eq(a: dst.as_slice().take(7),b: b"0.0.0.0"): return 14
+	if gr_ipv4_url(s: b"0xAf",edit dst: dst.as_mut_slice())!=9 or not gr_eq(a: dst.as_slice().take(9),b: b"0.0.0.175"): return 18
+	o.scheme=0
+	if gr_authority(host: b"\x09",ipv6: false,wild: false,edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit o:)!=3: return 15
+	// Punycode for 1995 or 1996 basic a's followed by U+00E9.
+	// Test the payload bound separately from the decoded label limit.
+	var payload: FixedArray[u8,2001]=fixed_new()
+	var points: FixedArray[u32,2000]=fixed_new()
+	for i in 0..<1995:
+		payload[i]=97
+	let exact=gr_put(edit dst: payload.as_mut_slice(),p: 1995,s: b"-9y6o")
+	if gr_puny_payload(s: payload.as_slice().take(exact),edit points: points.as_mut_slice())!=1996 or points[1995]!=233: return 16
+	let over=gr_put(edit dst: payload.as_mut_slice(),p: 1995,s: b"a-b26o")
+	if gr_puny_payload(s: payload.as_slice().take(over),edit points: points.as_mut_slice())!=gr_NONE: return 17
+	return 0
+
+// A duplicate can use the next free byte temporarily. Only a new row
+// advances the published cursor, leaving the byte for the third grant.
+pub fn test_gr_duplicate_space() -> u32:
+	facets no_gc, fuel
+	var doc=gr_doc()
+	var j: FixedArray[u32,256]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	var rows: FixedArray[u32,24]=fixed_new()
+	var t: FixedArray[u8,2]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let src=b"[{\x22cap\x22:\x22env.read\x22,\x22name\x22:\x22X\x22},{\x22cap\x22:\x22env.read\x22,\x22name\x22:\x22X\x22},{\x22cap\x22:\x22env.read\x22,\x22name\x22:\x22Y\x22}]"
+	let root=gr_json(s: src,edit j: j.as_mut_slice(),edit d: d.as_mut_slice(),edit doc:)
+	if root==0: return 1
+	if gr_grants(edit j: j.as_mut_slice(),d: d.as_slice(),i: root,app: true,edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit doc:,edit dst: dst.as_mut_slice(),p: 0)!=0: return 2
+	if doc.used_text!=2 or doc.used_rows!=16 or t[1]!=89: return 3
+	return 0
+
+pub fn test_gr_placeholder_capacity() -> u32:
+	facets no_gc, fuel
+	var j: FixedArray[u32,36]=fixed_new()
+	j[12]=1
+	var doc=gr_doc()
+	doc.next=24
+	if gr_placeholder(edit j: j.as_mut_slice().tail_mut(1),d: b"x",hashes: 12,start: 0,len: 1,edit doc:): return 1
+	if doc.next!=24: return 2
+	if not gr_placeholder(edit j: j.as_mut_slice(),d: b"x",hashes: 12,start: 0,len: 1,edit doc:): return 3
+	if doc.next!=36 or j[34]!=16: return 4
+	return 0

@@ -6,6 +6,13 @@ from workspace import suite
 
 def adapt(src):
     measure.adapt(src)
+    import start,lines
+    start.adapt(src,measure.item.replace)
+    lines.adapt(src,measure.item.replace)
+    import placement
+    placement.adapt(src,measure.item.replace)
+    import finish
+    finish.adapt(src,measure.item.replace)
     (src/"resume.rs").write_text("\n".join((BASE/f"adapter/{name}.rs").read_text() for name in ("resume","resume_wire")))
 
 def library():
@@ -19,4 +26,4 @@ def integration():
 if __name__=="__main__":
     from groups import gate
     from seeds import SEEDS
-    gate("layout",library,observe,2,integration,SEEDS)
+    gate("layout",library,observe,6,integration,SEEDS)

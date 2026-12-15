@@ -377,3 +377,176 @@ and exact refusals from the pinned Rust module. The pointer replay
 extracts the original two-row block fixture. The split writer cases
 compare all emitted bytes. They use repeated keys to stress placement
 alone. The original integrated writer tests supply ordered rows.
+
+[observed] On 2f0700f0 the joined run passed 1,201 cases in all
+three arms and Wasm, rejected 335 mutations and passed all 456
+ordinary and six scheduled Cargo cases. Final publication failed
+with `OSError: [Errno 18] Invalid cross-device link` from scratch/web
+to the checkout (scratch/twelfthjoin.log). A first attempt to
+repeat publication alone lacked the temporary process variable
+(`NameError: name 'p' is not defined`). Checked the successful
+Cargo result, source and vector hashes and replay inventory again.
+The committed evidence matches the completed run byte for byte.
+Publication now stages the final JSON beside its destination.
+
+## Quota and maintenance
+
+[observed] The first reservation vectors reported `[LSR0002]
+expected binding name; found \`out\`` (scratch/gprobe2.log). Renamed
+that binding. The level threshold compiled for native but failed
+on Wasm with `undefined symbol: __multi3` (scratch/gprobe6.log).
+The second adapter attempt stopped with `RuntimeError: see
+gprobe6.log`. The lane blocker contains the reduced guarded product.
+For a nonzero ratio and a length below u64::MAX the equivalent
+comparison divides length by ratio. At u64::MAX the saturated
+threshold always fits.
+
+[observed] merge_deletes and route_held each survived their first
+96 route cases with `"ok":true,"passed":96,"failed":0` in
+scratch/gmut1.log. One new two-run case crosses the delete threshold.
+A three-run case applies pressure with a merge reservation. Each
+mutation now fails a case. All 215 unmutated focused cases passed
+on the three arms and Wasm. The scratch integration with policy
+passed 347 store, three allocation and 106 dependent cases,
+with 141 ignored. The integrated passes exercise other Rust paths
+as well. The maintenance state machine is still a separate task.
+
+## Batches and scan merge
+
+[observed] heap_stop survived the first eight inputs with
+`"ok":true,"passed":8,"failed":0` (scratch/hmut1.log).
+The last two remaining keys were equal. Two additional descending
+inputs with distinct minima both reject early termination. One
+has two items, the other seventeen. The range vectors include
+126 pairs of bounds and limits and 180 forward or reverse
+histories over live, frozen and two persisted generations.
+The 538 combined policy and read cases passed in all arms and
+Wasm. The first aggregate name check stopped with
+`AssertionError: duplicate joined definition` in
+scratch/thirteenthjoin.log. Both suites had a test_sw_bounds_0.
+The read suites now use readbounds and readscan. The inventory
+reports any duplicate names directly.
+
+[observed] The H scratch adapter passed all 456 active tests.
+Seven further scheduled cases passed in scratch/extra7.log.
+The writer comparison reports differences through stdout and
+does not assert byte equality. The upgrade results alone do
+not establish it.
+
+[observed] The 2f0700f0 join passed 1,739 cases in each arm and
+Wasm, with 438 rejected mutations. Both targets approved 2,667 of
+4,403 sites. The active integrated run passed 347 unit tests, three
+allocation tests and 106 dependent tests. Thirteen of the 141
+ignored cases were run separately and passed. The file inventory
+matches 46 rows at rung 3, including eleven partial sources. See
+scratch/fourteenthjoin.log and scratch/web/extended.log. Cargo
+waited for the scratch target during concurrent development
+and rebuilt the overlay before running the scheduled cases.
+
+## Lease and commit histories
+
+[observed] The 658 focused cases include the earlier policy and
+read vectors. The three arms and Wasm passed, as did 347 store,
+three allocation and 106 dependent tests. All 43 added seeds were
+rejected. The recorder compares the guard counts and published
+pairs after claims, failed claims, release and repeated records.
+It asks Rust for the outcome of an append at the last two sequence
+numbers. Other cases inject a lost writer and refused write or
+flush, check event order, and repeat a commit after sticky failure.
+See scratch/lprobe3.log, lmut1.log, lmut2.log and labi1.log.
+The traces cover zero and one inline slice. The longer histories
+in the real store also check a host allowance changing in flight.
+
+## Native job and read cases
+
+[observed] scratch/iprobe1.log reported 892/898 passed. The six
+failures were test_sw_readbudget_11, 21, 22, 28, 77 and 84. The
+first had one byte of credit. Rust admitted the byte and consumed
+it, so a second admission failed. The original recorder compared
+that second result against the first credit. It now captures both
+admissions and the exact read count including the header. 907 cases
+passed on all arms and Wasm in scratch/iprobe2.log.
+
+[observed] After adding remaining-work fractions, decoded pins,
+read windows and range bounds, 1,172 cases passed on all arms and
+Wasm. The 81 added mutations failed their suites. The integrated
+run passed 347, three and 106 cases, with 141 ignored. See
+scratch/iprobe3.log, imut1.log, imut3.log and iabi1.log. The cache
+test recorder uses the original page constructors. The native job
+recorder attaches observers to private Rust modules in scratch and
+uses a host with an initially empty native layout. Window probes
+compare actual read cost and suffix reuse. They do not model a
+crash in the host or cover every native maintenance path.
+
+## Native block cache
+
+[observed] The reference uses two trees. K uses an indexed hash
+table and two links per pin for the eviction order. Ten histories
+of 85 operations deliberately collide aligned keys and compare the
+first and last addresses, hits and live counts at every step.
+The other vectors use the Rust allocator rounding and the original
+two-pointer fixture through its checked and raw cache transitions.
+All 59 focused cases passed on the three arms and Wasm. All 17
+mutants were refused. The active integrated run passed 347, three
+and 106 cases including all six private block cache tests.
+Logs are scratch/bprobe1.log, bmut1.log and babi1.log.
+
+## Opening and destruction
+
+[observed] The 26 focused traces passed on all three arms and
+Wasm. The 20 changes to the decisions were refused. The two Rust
+packages passed 347, three and 106 cases with 141 ignored. See
+scratch/oprobe1.log, omut1.log and oabi1.log. A separate run
+of eleven scheduled tests passed in scratch/extra11.log. These
+exercise interruptions during maintenance, full disks, long
+keys and the number of runs. The scheduled check now requests
+24 cases in all.
+
+## Joined directory and native cache check
+
+[observed] At compiler 2f0700f0 the full check passed 2,458 cases
+on native optimized, native with ASan and UBSan, Pilot and Wasm.
+The 599 mutations all failed their corresponding suites. Lean
+approved 2,976 sites and retained 1,902 checks on each target.
+The ordinary Cargo run passed 347, three and 106 cases. Of the
+141 ignored by default, 24 passed in a separate run. Coverage
+at this point is eight complete and 16 partial sources and 34
+replayed test files at rung 3. The other 39 remain at zero.
+
+## Detached reads and part walks
+
+[observed] LSR0102 caught a duplicate sw_test_gather in the
+recorder (scratch/vprobe1.log). With the helper renamed,
+detachedDeductions survived the first 50 plans. None exhausted
+the budget after paying for one gap. Three 1,024-byte values
+spaced 4,096 bytes apart under an 8,192-byte total made the
+second gap unaffordable. The added trace refused this mutant.
+See scratch/vmut1.log and vmut2.log.
+
+[observed] The 74 detached cases and 174 walk and encoder cases
+passed on all arms and Wasm. All 27 and 24 mutations respectively
+were refused. The scratch join passed 347, three and 106 cases
+including four private advice tests. See scratch/vprobe3.log,
+xprobe1.log, xmut1.log and xabi1.log. The walk recorder builds
+original encoder images and calls Chain::fill in both directions.
+For the forwarding and read credit decisions it also checks
+individual branches using the original bounds and budget helpers.
+
+## Observer and run-file list
+
+[observed] The deterministic recorder supplies a clock to the
+original read and write observers. The first compilation omitted
+std::mem in that namespace (E0433, scratch/yprobe1.log). A literal
+backslash in generated format.rs:124 stopped the first profiling
+build (scratch/yabi1.log). After correcting the imports and the
+newline, the observer passed 26 cases on all arms and Wasm.
+The 12 mutations were refused. The observe feature passed 348,
+three and 106 cases, including the hardware checksum assertion.
+See scratch/yprobe2.log, ymut1.log and yabi2.log.
+
+[observed] The file-list recorder exercises the original page
+encoder, validator, packing and regrouping at both capacities.
+All 79 cases passed on the three arms and Wasm and all 21 changes
+were refused. The ordinary suites passed 347, three and 106 cases.
+See scratch/zprobe1.log, zmut1.log and zabi1.log. The earlier
+scratch/extraV.log passed 28 further scheduled cases in 456.92 s.

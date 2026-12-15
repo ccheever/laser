@@ -1,15 +1,15 @@
 history-600k first rust_ns k_ns checksum
-history-600k Rust 648875 6713416 1288490188800000
-history-600k K 530791 6681875 1288490188800000
-history-600k Rust 608667 6632542 1288490188800000
-history-600k K 552417 7049458 1288490188800000
-history-600k Rust 552291 7522709 1288490188800000
-history-600k K 600833 6528416 1288490188800000
-history-600k Rust 540291 7590875 1288490188800000
-history-600k K 571959 6705125 1288490188800000
-history-600k Rust 537959 6374417 1288490188800000
-history-600k K 603209 6761792 1288490188800000
-        0.20 real         0.07 user         0.00 sys
+history-600k Rust 613292 8933250 1288490188800000
+history-600k K 922208 10028958 1288490188800000
+history-600k Rust 716792 9210959 1288490188800000
+history-600k K 624542 11127458 1288490188800000
+history-600k Rust 613375 9433750 1288490188800000
+history-600k K 616959 8751875 1288490188800000
+history-600k Rust 611042 9679416 1288490188800000
+history-600k K 941958 9594625 1288490188800000
+history-600k Rust 1125875 10500792 1288490188800000
+history-600k K 913333 9693958 1288490188800000
+        0.25 real         0.11 user         0.00 sys
              2146304  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
@@ -23,7 +23,7 @@ history-600k K 603209 6761792 1288490188800000
                    0  messages received
                    0  signals received
                    0  voluntary context switches
-                 576  involuntary context switches
-          1804937696  instructions retired
-           328941730  cycles elapsed
+                 276  involuntary context switches
+          1801949375  instructions retired
+           390596931  cycles elapsed
              1425816  peak memory footprint
