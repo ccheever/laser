@@ -1,0 +1,9 @@
+// Pinned app.contract line 63 and the exact needle of cold-scroll line 27.
+// The unchanged Rust test requires one occurrence before any build.
+pub fn test_web_split_cold_precondition() -> bool:
+	facets no_gc, fuel
+	let actual=b"            if visit.name == \"other\" && marks != 0:\n"
+	let expected=b"            if visit.name == \"other\" and marks != 0\n"
+	for i in 0..<actual.len:
+		if expected.len<=actual.len-i and actual.eq_at(i,expected): return false
+	return true

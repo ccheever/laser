@@ -58,25 +58,19 @@ def vectors(ev,data):
 def combine():
     # A long audit can be run in stages. No passing exit for failed suites.
     ev=json.loads((work/'verified.json').read_text())
-    assert ev['compiler_pin']==os.environ['K_PIN']
+    assert ev['compiler_pin']==os.environ['K_PIN'] and ev['rust_pin']==os.environ['EXACT3_PIN']
     data=json.loads((work/'new.json').read_text())
     assert data==replay.vectors()
     vectors(ev,data)
     ev['rung2']['mutations']=collect_mutations()
-    ev['rung2']['mutation_command']='./oracle/audit.sh arms documents library publication runtime selector'
+    ev['rung2']['commands'].append('./oracle/audit.sh '+' '.join(Path(p).stem for p in ev['rung2']['mutations']))
     joined(ev,json.loads((work/'joined.json').read_text()))
     results=json.loads((work/'integration.json').read_text())
     for key,entry in list(results.items()):
         entry.update(comparison.summarize(key,entry['command'].split(),entry['code']))
-    if 'sites' not in results:
-        results.update(json.loads((work/'site-tests.json').read_text()))
     ref=json.loads((work/'baseline-tests.json').read_text())
     for key,entry in ref.items():
         entry.update(comparison.summarize('ref-'+key,entry['command'].split(),entry['code']))
-    if 'fixtures' not in ref:
-        ref['fixtures']=json.loads((work/'reference-fixtures.json').read_text())
-    if 'requests' not in ref:
-        ref['requests']=json.loads((work/'reference-requests.json').read_text())
     attach(ev,results,ref)
     Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
     return int(bool(ev['failures']))

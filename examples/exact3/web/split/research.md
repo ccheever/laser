@@ -13,7 +13,9 @@ language change. No adoption is recommended.
 
 [observed] The staged checkpoints started with the runtime writer, then
 added document admission and boot, route recognition, common declarations,
-exclusive arm movement and publication. The [interface table](README.md)
+exclusive arm movement and publication. The second pass moved library
+envelopes, initializer classification, census JSON and SDUI style rewrites
+into K. The [interface table](README.md)
 names every dependency that remains in the host. This is partial coverage
 of all three Rust sources. The generated bindings cross a safe Rust
 interface in a separate library because the web crate forbids unsafe code.
@@ -22,13 +24,13 @@ interface in a separate library because the web crate forbids unsafe code.
 The K portions use base text validation, comparison, search and
 JSON quoting. SHA-256 and encoding come through the regions and chunks
 helpers. [Staging](oracle/siblings.py) imports the same-crate implementation
-of chunk addressing and map integrity. It removes a redundant routing
+of chunk addressing, map integrity and SDUI style rewriting. It removes a redundant routing
 import and an unused display import in scratch. No private replacement
 of a shared Exact3 crate was added. The lead join also needs routing.
 Omitting it in the first combined build left routing_bytes.lsrk unresolved.
 Adding the owning group resolved it. The [lead recipe](oracle/joined.py)
-verified and built both targets with all eight groups. Each had 5,670
-approved sites and 3,099 residual checks. All 13 split exports survived.
+verified and built both targets with nine groups. Each had 6,418 approved
+sites and 3,845 residual checks. All 17 split exports survived.
 The lead's embed smoke check ran 189 wasm calls. It tests the combined
 artifact's embed interface. The split tests use the smaller staged graph.
 
@@ -70,13 +72,55 @@ The generated boot omitted the closing parenthesis on the runtime import.
 Fixing the bytes made the three vectors and all 16 tests pass. Rerunning
 after moving the route views and publishing the import map kept all 16 green.
 
-[observed] The 123 Rust vectors comprise 85 selectors, 15 library cases,
-12 arm cases, four publications, three boots and four runtimes. Eleven
-additional tests cover limits, internal shape and misuse. All 134 passed
-optimized native, forced checks with ASan and UBSan, Pilot and wasm32.
-Eight direct wasm ABI checks also passed. The native module differential
-covered 1,000,000 seeded inputs, including short outputs, invalid UTF-8,
-malformed wrappers and a byte beyond the output boundary.
+[observed] On compiler 91ed8193 with Rust 1.100.1, five injected Rust
+tests and the extracted loader supplied 168 vectors. These cover 85
+selectors, 35 initializer classifications, 15 common libraries, 13 arm
+moves, five style rewrites, four publications, four boots, four runtimes
+and three census values. Another 15 cases exercise limits, invalid tables
+and misuse. All 183 passed optimized native, ASan/UBSan, Pilot and wasm32.
+Eight direct wasm ABI checks passed. A fresh K-only run with RUST_TREE
+pointing at an absent directory also passed.
+
+[observed] The local construction audit compared all nine vendored
+snapshot 006 sources to the base files. It found 68 distinct declarations,
+19 eq_at calls and no f32, Slice[i64] or fixed arrays in the production
+split unit. The current compiler resolves calls and accepts variable
+needles. The variable-needle test checks a same-size final-byte mismatch.
+The replay unit, which does use local arrays, runs every test on wasm.
+
+[observed] The first hostile inline route strings exposed a byte error.
+The original quote call emitted valid JSON but left inline script
+characters unescaped. The initial result on each build was
+
+```text
+134 passed, 2 failed
+test_web_split_boot_85
+test_web_split_arms_104
+```
+
+Following base quoting with the sanitize provider now agrees with
+resource::quote. The initial initializer harvest also rejected an arrow
+using new.target outside its enclosing function. Oxc reported
+`Unexpected new.target expression`. The test now parses each expression
+inside an activation as the publisher does. Staging the style provider
+first raised `ValueError: substring not found` looking for a brace at the
+end of a K function. Extracting the three helper definitions by paragraph
+fixed the isolated build. The first verification run was stopped and
+restarted to include the newly available surfaces provider.
+
+[observed] Three seeded native comparisons each ran one million cases.
+The two envelope readers check returned bytes, the output boundary and
+refusal class. Arrow cases compare lexical capture, including Unicode
+neighbors, with Rust's predicate. The generated cases do not compare
+JavaScript parsing or Oxc scope resolution. The publication oracle uses
+the pinned serde_json representation. The adapter converts the K-written
+JSON to the host Value type, which is still Rust work.
+
+| Reader | Accepted | Short buffer | Invalid UTF-8 | Other result |
+|---|---:|---:|---:|---:|
+| Route activation | 121,477 | 60,408 | 745,686 | 72,429 bad wrappers |
+| Arm library | 207,779 | 102,311 | 507,557 | 182,353 bad wrappers |
+| Arrow initializer | 291,756 inert | n/a | 507,557 | 200,687 captured |
 
 [observed] Three of 18 sampled source mutations initially survived.
 The tests now reject each one. The table records the first failure.
@@ -88,7 +132,7 @@ The tests now reject each one. The table records the first failure.
 | arms.lsrk 188 | or changed to and | Invalid dispatch and selector shapes independently |
 
 All 18 were refused after the additions. The zero-result bypass experiment
-also has a failing witness for each of the 13 exported split functions.
+also has a failing witness for each of the 17 exported split functions.
 That experiment changes direct replay calls. It cannot detect Rust work
 left outside those calls. Mutation sampling leaves untested combinations.
 
@@ -119,16 +163,17 @@ authoring friction only. The lane blocker file records the arena reproducer.
 after one discarded warm-up pair for each input. Both allocate and compare
 every byte to the same answer. Rust uses the pinned format expression.
 K uses the generated ABI with a zeroed destination and checked conversion
-back into a String. Both implementations run in one process. Peak resident memory was 2,588,672 bytes. The [raw pairs](baseline.json)
+back into a String. Both implementations run in one process. Peak resident memory was 2,605,056 bytes. The [raw pairs](baseline.json)
 give these batch medians and observed ranges in milliseconds.
 
 | Input | Rust median [range] | K median [range] | Median paired K/Rust |
 |---|---:|---:|---:|
-| No library | 0.987 [0.884, 1.296] | 10.027 [9.515, 10.612] | 9.68 |
-| With library | 1.091 [0.842, 1.802] | 13.180 [12.425, 14.497] | 12.38 |
+| No library | 1.146 [0.898, 1.753] | 10.050 [9.551, 12.643] | 9.40 |
+| With library | 0.893 [0.842, 1.044] | 11.424 [10.558, 13.482] | 12.75 |
 
 [observed] K lost all 14 pairs. This is one loader microbenchmark on a
-shared host. Seven pairs per input and one combined RSS cannot establish
+shared host while other checks were active. Paired ratios ranged from
+5.58 to 13.07 without a library and 11.48 to 13.21 with one. Seven pairs per input and one combined RSS cannot establish
 uncertainty for a full build or memory by implementation. No integrated
 optimized comparison was run. An earlier run without RUST_TREE raised
 KeyError. The launcher now uses the reference under LANE_ROOT when present.

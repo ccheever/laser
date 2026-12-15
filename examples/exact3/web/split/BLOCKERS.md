@@ -14,8 +14,8 @@ do not credit the rest of any file as complete.
 | data_split.rs | Publish against the enclosing web plan and its mutable file and census state | 83–89, 147–150, 162, 166–168, 172, 213, 217–232, 294–295, 319, 325, 339, 348 | 39/370 (10.5%) |
 
 Run `./check.sh k` followed by `./repro/check.sh` from split with the
-lane environment. The three K examples append to the same staged unit.
-On 91ed8193 all three passed on native-o3, native-asan-ubsan and Pilot,
+lane environment. The four K examples append to the same staged unit.
+On 91ed8193 all four passed on native-o3, native-asan-ubsan and Pilot,
 demonstrating the limitations below. The separate word loan check then
 exited 1 as recorded under Friction. None counts as an acceptance test.
 
@@ -60,9 +60,29 @@ pub fn probe() -> u32:
 	var a: Arena[u32]=arena_new(0)
 	if not a.push(0): return 1
 	return first(edit words: a.as_mut_slice())
-check repro/word_loan.lsrk: FAILED (21.13 ms, 1 diags, 0/1 checks deleted)
+check repro/word_loan.lsrk: FAILED (0.82 ms, 1 diags, 0/1 checks deleted)
   [LSR0107] Error line 6:2 (142..184): unknown Arena method `as_mut_slice`
 ```
+
+### Short suffix in a comparison
+
+The first reduced cold-scroll loop compared a 52-byte needle at every
+offset. Pilot trapped on the 51-byte suffix while native builds returned
+false. Run `"$LASER" test repro/short_needle.lsrk --json` for the two-byte
+reduction on 91ed8193. The result is one failed test.
+
+```text
+pilot: Err("Trap(Bounds { detail: \"slice.take(2) out of bounds (len=1)\" })")
+native-o3: test_short_suffix 1 0
+native-asan-ubsan: test_short_suffix 1 0
+o3_success: true
+checked_success: true
+```
+
+I wanted eq_at to answer false consistently for a short suffix. Guarding
+the available length before the call worked on all three builds. The
+19 production calls have bounds from prior span checks, row widths or
+explicit length guards. The discrepancy was in the reduced example.
 
 ## Cold scroll stops before build
 
@@ -78,6 +98,11 @@ assertion `left == right` failed
   left: 0
  right: 1
 ```
+
+The sole case stops at line 28 and leaves lines 29–106 unreachable
+(78/106, 73.6%). The whole file remains untouched at rung 0.
+`repro/delivery_cold_scroll.lsrk` compares the two exact lines with a
+guarded scan. The original Rust test remains authoritative.
 
 Keep both inputs unchanged. The fixture and test need reconciliation
 upstream. No compiler change.
