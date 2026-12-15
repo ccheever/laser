@@ -1,0 +1,201 @@
+const at_symbols_unowned: Slice[u8]=b"headers-alignment-and-linkedit"
+const at_symbols_build_paths: Slice[u8]=b"build-source-paths"
+
+fn at_symbols_file(s: Slice[u8]) -> AtSpan:
+	facets fuel
+	var end=s.len
+	while end>0:
+		if s[end-1]==47:
+			end-=1
+			continue
+		var start=end
+		while start>0 and s[start-1]!=47: start-=1
+		let name=s.tail(start).take(end-start)
+		if at_symbols_eq(a: name,b: b".."): break
+		if not at_symbols_eq(a: name,b: b"."): return AtSpan(start:,length: end-start)
+		end=start
+	return AtSpan(start: 0,length: s.len)
+
+fn at_symbols_group(name, object: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	let span=at_symbols_root(name)
+	if span!=0:
+		if not at_symbols_put(edit buf:,s: b"rust:"): return false
+		return at_symbols_put(edit buf:,s: name.tail(as_u32(span>>32)).take(as_u32(span)))
+	if at_symbols_eq(a: object,b: b"linker synthesized"): return at_symbols_put(edit buf:,s: b"linker-synthesized")
+	if at_symbols_ends(s: object,word: b".tbd") or at_symbols_ends(s: object,word: b".dylib") or at_symbols_contains(s: object,word: b".framework/"):
+		return at_symbols_put(edit buf:,s: b"system-imports")
+	if at_symbols_contains(s: object,word: b"compiler_builtins"): return at_symbols_put(edit buf:,s: b"rust:compiler_builtins")
+	if at_symbols_contains(s: object,word: b".a("):
+		if at_symbols_starts(s: name,word: b"literal string: exact3/generated/") and at_symbols_ends(s: name,word: b".rs"):
+			return at_symbols_put(edit buf:,s: at_symbols_build_paths)
+		if at_symbols_contains(s: object,word: b"libExactTransport.a("): return at_symbols_put(edit buf:,s: b"swift:ExactTransport")
+		if at_symbols_contains(s: object,word: b"libExactVectors.a("): return at_symbols_put(edit buf:,s: b"swift:ExactVectors")
+		return at_symbols_put(edit buf:,s: b"rust-unnamed-data")
+	if at_symbols_contains(s: object,word: b"ExactHello"): return at_symbols_put(edit buf:,s: b"swift:ExactHello")
+	let file=at_symbols_file(object)
+	if not at_symbols_put(edit buf:,s: b"object:"): return false
+	return at_symbols_put(edit buf:,s: object.tail(file.start).take(file.length))
+
+@export_abi
+pub fn at_ledger_group(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var cur=AtSymbolsCursor(pos: 0,ok: true)
+	let span=at_symbols_take(s:,edit cur:)
+	if not cur.ok: return at_symbols_refused
+	let name=s.tail(span.start).take(span.length)
+	let object=s.tail(cur.pos)
+	if base_validate(name)!=as_u64(name.len) or base_validate(object)!=as_u64(object.len): return at_symbols_refused
+	var buf: Arena[u8]=arena_new(0)
+	if not at_symbols_group(name:,object:,edit buf:): return at_symbols_refused
+	return at_symbols_publish(buf:,edit dst:)
+
+record AtSymbolsInteger:
+	valid: bool
+	value: u64
+
+fn at_symbols_parse_int(s: Slice[u8], hex: bool) -> AtSymbolsInteger:
+	facets fuel
+	let span=at_symbols_trim(s)
+	let text=s.tail(span.start).take(span.length)
+	var p: u32=0
+	var radix: u64=10
+	var limit: u64=0xffffffff
+	if hex:
+		radix=16
+		limit=0xffffffffffffffff
+		while text.len-p>=2 and text.eq_at(p,b"0x"): p+=2
+	if p<text.len and text[p]==43: p+=1
+	let bad=AtSymbolsInteger(valid: false,value: 0)
+	if p==text.len: return bad
+	var value: u64=0
+	for i in p..<text.len:
+		let d=as_u64(base_nibble(as_u32(text[i])))
+		if d>=radix or value>(limit-d)/radix: return bad
+		value=value*radix+d
+	return AtSymbolsInteger(valid: true,value:)
+
+record AtSymbolsObject:
+	idx: u32
+	start: u32
+	length: u32
+
+fn at_symbols_object(objects: Arena[AtSymbolsObject], idx: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=objects.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if objects.at(mid).idx<idx: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn at_symbols_register(line: Slice[u8], offset: u32, edit objects: Arena[AtSymbolsObject]) -> bool:
+	facets fuel
+	if line.len==0 or line[0]!=91: return true
+	let close=at_symbols_find(s: line,start: 1,c: 93)
+	if close==line.len: return true
+	let n=at_symbols_parse_int(s: line.take(close).tail(1),hex: false)
+	if not n.valid: return true
+	let idx=as_u32(n.value)
+	let span=at_symbols_trim(line.tail(close+1))
+	let obj=AtSymbolsObject(idx:,start: offset+close+1+span.start,length: span.length)
+	let pos=at_symbols_object(objects:,idx:)
+	if pos==objects.len or objects.at(pos).idx!=idx:
+		if not objects.push(obj): return false
+		var j=objects.len-1
+		while j>pos:
+			objects[j]=objects.at(j-1)
+			j-=1
+	objects[pos]=obj
+	return true
+
+record AtSymbolsLines:
+	pos: u32
+	section: u32
+
+// Rust str::lines drops CR only in a CRLF pair. A non-section
+// comment is skipped without leaving the current section.
+fn at_symbols_line(s: Slice[u8],edit lines: AtSymbolsLines) -> AtSpan:
+	facets fuel
+	let start=lines.pos
+	var end=at_symbols_find(s:,start:,c: 10)
+	lines.pos=end
+	if end<s.len:
+		lines.pos+=1
+		if end>start and s[end-1]==13: end-=1
+	let line=s.tail(start).take(end-start)
+	if at_symbols_starts(s: line,word: b"# "):
+		if line[line.len-1]==58:
+			lines.section=0
+			if at_symbols_eq(a: line,b: b"# Object files:"): lines.section=1
+			if at_symbols_eq(a: line,b: b"# Symbols:"): lines.section=2
+		return AtSpan(start:,length: 0)
+	return AtSpan(start:,length: end-start)
+
+record AtSymbolsFields:
+	size: AtSymbolsInteger
+	rest: u32
+
+fn at_symbols_fields_of(line: Slice[u8]) -> AtSymbolsFields:
+	facets fuel
+	let bad=AtSymbolsFields(size: AtSymbolsInteger(valid: false,value: 0),rest: at_symbols_none)
+	let a=at_symbols_find(s: line,start: 0,c: 9)
+	if a==line.len: return bad
+	let b=at_symbols_find(s: line,start: a+1,c: 9)
+	if b==line.len: return bad
+	return AtSymbolsFields(size: at_symbols_parse_int(s: line.take(b).tail(a+1),hex: true),rest: b+1)
+
+fn at_symbols_map(s: Slice[u8], total: u64, edit rows: Arena[AtSymbolsRow], edit keys: Arena[u8], edit error: Arena[u8]) -> bool:
+	facets fuel
+	var objects: Arena[AtSymbolsObject]=arena_new(0)
+	var lines=AtSymbolsLines(pos: 0,section: 0)
+	var live: u64=0
+	var group: Arena[u8]=arena_new(0)
+	while lines.pos<s.len:
+		let span=at_symbols_line(s:,edit lines:)
+		if span.length==0: continue
+		let line=s.tail(span.start).take(span.length)
+		if lines.section==1:
+			if not at_symbols_register(line:,offset: span.start,edit objects:): return false
+			continue
+		if lines.section!=2: continue
+		let f=at_symbols_fields_of(line)
+		if not f.size.valid: continue
+		let rest=line.tail(f.rest)
+		if rest.len==0 or rest[0]!=91: continue
+		let close=at_symbols_find(s: rest,start: 1,c: 93)
+		if close==rest.len: continue
+		let num=at_symbols_parse_int(s: rest.take(close).tail(1),hex: false)
+		let idx=as_u32(num.value)
+		let j=at_symbols_object(objects:,idx:)
+		if not num.valid or j==objects.len or objects.at(j).idx!=idx:
+			if not at_symbols_put(edit buf: error,s: b"link map names no object file for "): return false
+			return at_symbols_put(edit buf: error,s: line)
+		let obj=objects.at(j)
+		let tail=rest.tail(close+1)
+		let name=at_symbols_trim(tail)
+		group.clear()
+		if not at_symbols_group(name: tail.tail(name.start).take(name.length),object: s.tail(obj.start).take(obj.length),edit buf: group): return false
+		if not at_symbols_add(edit rows:,edit keys:,name: group.as_slice(),value: f.size.value,replace: false): return false
+		live=live+%f.size.value
+	if live>total:
+		if not at_symbols_put(edit buf: error,s: b"link-map symbols "): return false
+		if not at_symbols_number(edit buf: error,n: live,width: 0): return false
+		if not at_symbols_put(edit buf: error,s: b" exceed executable bytes "): return false
+		return at_symbols_number(edit buf: error,n: total,width: 0)
+	return at_symbols_add(edit rows:,edit keys:,name: at_symbols_unowned,value: total-live,replace: true)
+
+@export_abi
+pub fn at_ledger_of_link_map(s: Slice[u8], total: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var text: Arena[u8]=arena_new(0)
+	var rows: Arena[AtSymbolsRow]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	if not at_symbols_lossy(s:,edit buf: text): return at_symbols_refused
+	if not at_symbols_map(s: text.as_slice(),total:,edit rows:,edit keys:,edit error: buf): return at_symbols_refused
+	if buf.len>0: return at_symbols_error(message: buf.as_slice(),edit dst:)
+	if not buf.push(0): return at_symbols_refused
+	if not at_symbols_rows(rows:,keys: keys.as_slice(),edit buf:): return at_symbols_refused
+	return at_symbols_publish(buf:,edit dst:)

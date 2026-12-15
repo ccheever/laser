@@ -82,6 +82,7 @@ def main():
         tests.append(f"pub fn test_root_{i}() -> bool:\n\treturn at_ledger_rust_crate({literal(s.encode())})=={expected}\n")
     for i,line in enumerate(Path("oracle/vectors.tsv").read_text().splitlines()):
         op,x,y,data,expected=line.split("\t")
+        if int(op)>7: continue
         tests.append(f"pub fn test_vector_{i}() -> bool:\n\treturn at_symbols_replay(op: {op},s: {literal(bytes.fromhex(data))},x: {x},y: {y},expected: {literal(bytes.fromhex(expected))})\n")
     source+="\n"+Path("oracle/replay.lsrk").read_text()
     (work/"replay.lsrk").write_text(source+"\n"+"\n".join("@export_abi\n"+t for t in tests))

@@ -1,0 +1,94 @@
+fn at_symbols_escapes(x: u32) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=at_symbols_escaped.len/3
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let at=mid*3
+		let point=as_u32(at_symbols_escaped[at])|(as_u32(at_symbols_escaped[at+1])<<8)|(as_u32(at_symbols_escaped[at+2])<<16)
+		if point<=x: lo=mid+1
+		else: hi=mid
+	return (lo&1)!=0
+
+fn at_symbols_quote(s: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if not buf.push(34): return false
+	var p: u32=0
+	while p<s.len:
+		let step=base_scalar(s:,at: p)
+		let x=as_u32(step)
+		let next=as_u32(step>>32)
+		if x==0 or x==9 or x==10 or x==13 or x==34 or x==92:
+			if not buf.push(92): return false
+			var c=as_u8(x)
+			if x==0: c=48
+			if x==9: c=116
+			if x==10: c=110
+			if x==13: c=114
+			if not buf.push(c): return false
+		else if at_symbols_escapes(x):
+			if not at_symbols_put(edit buf:,s: b"\\u{"): return false
+			var shift: u32=20
+			while shift>0 and (x>>shift)==0: shift-=4
+			while true:
+				if not buf.push(base_hex_digit(n: (x>>shift)&15,upper: false)): return false
+				if shift==0: break
+				shift-=4
+			if not buf.push(125): return false
+		else:
+			if not at_symbols_put(edit buf:,s: s.take(next).tail(p)): return false
+		p=next
+	return buf.push(34)
+
+fn at_symbols_blank(s: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<s.len:
+		let c=s[i]
+		if c!=32 and c!=9 and c!=10 and c!=12 and c!=13: return false
+	return true
+
+fn at_symbols_name_start(line: Slice[u8]) -> u32:
+	facets fuel
+	let a=at_symbols_find(s: line,start: 0,c: 9)
+	if a==line.len: return 0
+	let b=at_symbols_find(s: line,start: a+1,c: 9)
+	if line.len-b<2 or line[b+1]!=91: return 0
+	let close=at_symbols_find(s: line,start: b+2,c: 93)
+	if line.len-close<3 or line[close+1]!=32: return 0
+	return close+2
+
+@export_abi
+pub fn at_ledger_live_symbols(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if not buf.push(0): return at_symbols_refused
+	var p: u32=0
+	var found=false
+	var header=true
+	while p<s.len:
+		let start=p
+		p=at_symbols_find(s:,start:,c: 10)
+		let line=s.take(p).tail(start)
+		if p<s.len: p+=1
+		if not found:
+			found=at_symbols_eq(a: line,b: b"# Symbols:")
+			continue
+		if at_symbols_blank(line): continue
+		if header and at_symbols_starts(s: line,word: b"# Address"): continue
+		header=false
+		if at_symbols_starts(s: line,word: b"# "): break
+		let pos=at_symbols_name_start(line)
+		if pos==0:
+			var text: Arena[u8]=arena_new(0)
+			if not at_symbols_lossy(s: line,edit buf: text): return at_symbols_refused
+			buf.clear()
+			if not buf.push(1): return at_symbols_refused
+			if not at_symbols_put(edit buf:,s: b"invalid live symbol row: "): return at_symbols_refused
+			if not at_symbols_quote(s: text.as_slice(),edit buf:): return at_symbols_refused
+			if not at_symbols_put(edit buf:,s: b". Rebuild the device product."): return at_symbols_refused
+			return at_symbols_publish(buf:,edit dst:)
+		if not at_symbols_word(edit buf:,value: as_u64(start+pos),width: 4): return at_symbols_refused
+		if not at_symbols_word(edit buf:,value: as_u64(line.len-pos),width: 4): return at_symbols_refused
+	if not found: return at_symbols_error(message: b"link map lacks live symbols. Rebuild the device product.",edit dst:)
+	if buf.len==1: return at_symbols_error(message: b"link map has no live symbols. Rebuild the device product.",edit dst:)
+	return at_symbols_publish(buf:,edit dst:)

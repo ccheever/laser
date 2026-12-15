@@ -15,3 +15,11 @@ spans by role for a direct comparison with the four Rust fields. The first
 222 v0 cases and 53 root scans passed all three arms and Wasm. The tests
 include all ASCII letters as tags and disambiguator digits, malformed
 lengths, generic types, function signatures, constants and vendor suffixes.
+
+Map and live readers deliberately differ at CRLF, headers and malformed
+rows. The first normalizes lossy UTF-8 into local storage. The second
+publishes offsets into the original bytes. Only diagnostics use a lossy
+copy and a generated Debug escape table. The first ledger replay
+passed 442 cases per arm including Wasm. The Rust harness ran the
+19 original tests and two additional tests, with gate outputs reserved
+for the next slice.

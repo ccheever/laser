@@ -7,6 +7,6 @@ fi
 export RUST_TREE="${RUST_TREE:-${LANE_ROOT:-}/rust}"
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
 export CARGO_NET_OFFLINE=true
-export TMPDIR="$CARGO_TARGET_DIR/symbols"
+export TMPDIR="${SYMBOL_WORK:-$CARGO_TARGET_DIR/symbols/job}"
 mkdir -p "$TMPDIR"
 exec python3 -B oracle/check.py "$@"

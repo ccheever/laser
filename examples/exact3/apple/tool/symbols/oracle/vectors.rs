@@ -39,3 +39,93 @@ fn grammar() {
         record(1,s.as_bytes(),0,0,&named(&s));
     }
 }
+
+use exact_apple_tool::{ledger as lt, Result};
+use lt::{Ledger, Held, UNOWNED, BUILD_PATHS, rust_crate};
+
+fn of_link_map(map:&[u8],n:u64)->Result<Ledger>{
+    let r=lt::of_link_map(map,n);
+    record(2,map,n,0,&reply(&r,ledger_bytes));
+    r
+}
+fn live_symbols(map:&[u8])->Result<Vec<&[u8]>> {
+    let r=lt::live_symbols(map);
+    record(3,map,0,0,&reply(&r,|names|live_bytes(map,names)));
+    r
+}
+fn group(name:&str,path:&str)->String {
+    let mut input=vec![];
+    string(&mut input,name.as_bytes());
+    input.extend(path.as_bytes());
+    let map=format!("# Object files:\n[0] {path}\n# Symbols:\nx\t1\t[0] {name}");
+    let rows=lt::of_link_map(map.as_bytes(),1).unwrap();
+    let g=rows.into_iter().find(|(_,v)|*v==1).unwrap().0;
+    record(4,&input,0,0,g.as_bytes());
+    g
+}
+fn components(m:&Ledger)->Ledger {
+    let r=lt::components(m);
+    record(5,&ledger_bytes(m),0,0,&ledger_bytes(&r));
+    r
+}
+fn executable_bytes(m:&Ledger)->u64 {
+    let n=lt::executable_bytes(m);
+    record(6,&ledger_bytes(m),0,0,&n.to_le_bytes());
+    n
+}
+fn check(app:&str,m:&Ledger,r:&Ledger,x:u64,y:u64)->Vec<String> {
+    let mut buf=vec![];
+    string(&mut buf,app.as_bytes());
+    string(&mut buf,&ledger_bytes(m));
+    buf.extend(ledger_bytes(r));
+    let result=lt::check(app,m,r,x,y);
+    record(7,&buf,x,y,&strings(&result));
+    result
+}
+
+#[derive(Default, Debug, PartialEq)]
+struct Forbidden {
+    objects:Vec<String>, crates:Vec<Held>, sentinels:Vec<String>, unread:Option<(usize,u64,String)>
+}
+impl Forbidden {
+    fn rust(&self)->lt::Forbidden{
+        lt::Forbidden{objects:self.objects.clone(),crates:self.crates.clone(),
+                      sentinels:self.sentinels.clone(),unread:self.unread.clone()}
+    }
+    fn findings(&self)->Vec<String>{let f=self.rust();let v=f.findings();record(9,&report(&f),0,0,&strings(&v));v}
+    fn copied_engine_findings(&self)->Vec<String>{let f=self.rust();let v=f.copied_engine_findings();record(10,&report(&f),0,0,&strings(&v));v}
+    fn named_only(&self)->Vec<String>{let f=self.rust();let v=f.named_only();record(11,&report(&f),0,0,&strings(&v));v}
+    fn table(&self)->String{let f=self.rust();let v=f.table();record(12,&report(&f),0,0,v.as_bytes());v}
+}
+fn forbidden(map:&[u8])->Forbidden{
+    let f=lt::forbidden(map);
+    record(8,map,0,0,&report(&f));
+    Forbidden{objects:f.objects,crates:f.crates,sentinels:f.sentinels,unread:f.unread}
+}
+
+#[path="ledger_tests.rs"]
+mod tests;
+
+#[test]
+fn extra_maps(){
+    for map in [b"".as_slice(),b"# Symbols:\nx\t1\t[1] missing",b"# Symbols:\nx\t00\t[+] \xff",
+        b"# Object files:\r\n[+1] /old\r\n[1] /new/./\r\n[0] b\n# Symbols:\r\nx\t0x0x+1\t[1] n\r\nx\t2\t[0] z\n",
+        b"# Object files:\n[0] a\n# Symbols:\nx\tffffffffffffffff\t[0] a",
+        b"# Object files:\n[4294967295] a\n# Symbols:\nx\t1\t[4294967295] a",
+        b"# Object files:\n[4294967296] a\n# Symbols:\nx\t1\t[4294967296] a",
+        b"# Object files:\n[ 1 ] b\n[ 0 ] x\n[ 2 ] a\n# Symbols:\nx\t1\t[2] x\nx\t1\t[0] y\nx\t1\t[1] z",
+        b"# Symbols:\n\t0x\t[0] \xff\nx\t10000000000000000\t[0] x\nx\t+\t[0] z",
+        b"# Symbols:\n# Address\n\t\t[] \xff\n\t\t[] x\n# Address\n",
+        b"# Symbols:\n\n\x0b\x00\t\r\x7f\x01\"\\\xff\xe2\x82", b"# Symbols:\n# Address\n",
+        b"# Symbols:\n\t\t[] ",b"# Symbols:\n\t\t[]x",b"# Symbols:\n\t\t[",b"# Symbols:\n\t\t[1]xX",
+        "# Symbols:\n\u{301}\u{2028}💜\u{10ffff}".as_bytes()] {
+        for n in [0,1,3,u64::MAX] {let _=of_link_map(map,n);}
+        let _=live_symbols(map);
+    }
+    for obj in ["x.dylib","x.tbd","/x.framework/a","/compiler_builtins.a(x)","libExactTransport.a(a)","libExactVectors.a(a)","a.a(x)","dir/f/./","/","",".","..","/a/..","a/ExactHello.1.o","linker synthesized"]{
+        for name in ["x","__ZN1a","literal string: exact3/generated/a.rs"] {group(name,obj);}
+    }
+    let m:Ledger=[("a".into(),0),("b".into(),2),("swift:".into(),15),("swift".into(),20),("swift:n".into(),1),("resource:".into(),4)].into();
+    components(&m); executable_bytes(&m);
+    check("α",&m,&[("b".into(),2),("c".into(),0),("swift".into(),35)].into(),38,42);
+}
