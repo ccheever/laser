@@ -29,7 +29,7 @@ const CE_STATE_TURN_WORDS: u32=11
 @export_abi
 pub fn ce_record(edit rows: Slice[u64], n: u32, index, cause, writes: u64, verdict: u32, released, cancelled: u64, url: Slice[u8], edit saved: Slice[u8], ingress, observed: u64) -> u32:
 	facets fuel
-	if verdict>EA_REPLY_REFUSED or not ce_valid(url): return 2
+	if verdict>EA_REPLY_REFUSED or not ce_state_utf8(url): return 2
 	if ingress!=0 and not ea_reading(~ingress): return 2
 	if observed!=0 and (ingress==0 or not ea_reading(~observed)): return 2
 	if n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len: return 1
