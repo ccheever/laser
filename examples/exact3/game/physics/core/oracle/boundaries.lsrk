@@ -116,6 +116,14 @@ pub fn test_extra_geometry() -> bool:
 	var a: FixedArray[u64, 160]=fixed_new()
 	var b: FixedArray[u64, 160]=fixed_new()
 	var w=PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)
+	var bad: FixedArray[u32, 1]=fixed_new()
+	var xyz: FixedArray[u64, 3]=fixed_new()
+	if pc_convex(kind: 3, vertices: xyz.as_slice(), radius: 0.0, edges: 0, topology: bad.as_slice(), solid: false, edit dst: a.as_mut_slice())!=0: return false
+	bad[0]=3
+	if pc_convex(kind: 2, vertices: xyz.as_slice(), radius: 0.0, edges: 0, topology: bad.as_slice(), solid: true, edit dst: a.as_mut_slice())!=0: return false
+	let once=pc_feature_count(debug: true, prior: w, delta: w, single: true)
+	if once.feature_tests!=1: return false
+	if pc_feature_count(debug: false, prior: w, delta: once, single: true).feature_tests!=0: return false
 	// A point starts inside a rounded core. Its own position is the witness.
 	if pc_geo_make(i: 0, edit dst: a.as_mut_slice())==0: return false
 	if pc_geo_make(i: 1, edit dst: b.as_mut_slice())==0: return false
@@ -125,6 +133,12 @@ pub fn test_extra_geometry() -> bool:
 	// Two zero-radius edges meet at their interiors at exactly half time.
 	if pc_geo_make(i: 2, edit dst: a.as_mut_slice())==0: return false
 	if pc_geo_make(i: 7, edit dst: b.as_mut_slice())==0: return false
+	b[5]=f64_to_bits(2.0)
+	b[8]=f64_to_bits(2.0)
+	let closest=pc_closest_cores(a: a.as_slice(), b: b.as_slice(), edit work: w)
+	if closest.squared!=0.0: return false
+	b[5]=f64_to_bits(4.0)
+	b[8]=f64_to_bits(4.0)
 	a[0]=0
 	b[0]=0
 	let delta=PcPoint(x: 4.0, y: 0.0, z: 0.0)

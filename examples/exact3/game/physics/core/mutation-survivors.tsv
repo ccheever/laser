@@ -1,3 +1,7 @@
 file	line	was	became	reason
 math.lsrk	13	>	>=	Equal non-NaN operands have identical bits except signed zeros, which both arms normalize. NaNs compare false in both versions.
 wide.lsrk	100	(bits&0x7fffffff)==0	false	A rounded zero strictly above its input is negative zero. The following sign arm increments 0x80000000 to 0x80000001, exactly the same result.
+query/geometry.lsrk	263	pair.denom!=0.0	true	An extra solve with a zero denominator only yields infinite or NaN segment parameters. pc_between rejects them before pc_choose.
+query/geometry.lsrk	362	pair.denom==0.0	false	Parallel normals have zero speed. Even a cross product whose square underflows must pass pc_edge_closest, which rejects division by zero. Both versions charge the feature before this guard.
+query/geometry.lsrk	364	speed==0.0	false	For either sign of zero the time division gives infinity or NaN. pc_between rejects both and no witness is published.
+query/geometry.lsrk	366	>=	>	Both signs of zero already continued at the speed test two lines above.

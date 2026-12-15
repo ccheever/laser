@@ -12,12 +12,19 @@ pub struct Work{
 }
 impl Work{
     pub fn feature(&mut self){
-        #[cfg(debug_assertions)]
-        {self.counts.feature_tests+=1;}
+        self.update(PcQueryWork::default(),true)
     }
     pub(super) fn add(&mut self,_w:PcQueryWork){
+        self.update(_w,false)
+    }
+    fn update(&mut self,w:PcQueryWork,single:bool){
         #[cfg(debug_assertions)]
-        {self.counts.feature_tests+=_w.feature_tests;self.counts.parts+=_w.parts;}
+        let prior=PcQueryWork{parts:self.counts.parts,feature_tests:self.counts.feature_tests,..Default::default()};
+        #[cfg(not(debug_assertions))]
+        let prior=PcQueryWork::default();
+        let _r=pc_feature_count(cfg!(debug_assertions),&prior,&w,single).unwrap();
+        #[cfg(debug_assertions)]
+        {self.counts.feature_tests=_r.feature_tests;self.counts.parts=_r.parts;}
     }
 }
 #[derive(Clone,Copy)]
@@ -35,7 +42,7 @@ impl Convex{
         let n=pc_convex(kind,&v,radius,edges,topology,solid,&mut raw).unwrap();
         assert_ne!(n,0);
         raw.truncate(n as usize);
-        Self{vertices,radius,raw}
+        Self{vertices,radius:f64::from_bits(raw[0]),raw}
     }
     pub fn rounded(v:Vec<Point>,r:f64)->Self{Self::make(0,v,r,0,&[],false)}
     pub fn planar(v:Vec<Point>,r:f64)->Self{Self::make(1,v,r,0,&[],false)}
