@@ -114,3 +114,12 @@ accept that request and a span, returning its unknown_attr and
 unknown_tag messages. The module predicate comes from native. A
 ClOccurrence holds no tag descriptor payload or static Rust borrow.
 See the open LowerCx vocabulary and tag naming seams in SEAMS.tsv.
+
+## Style host visits
+
+In cl_style_hosts_undrawn pass a slice of span coordinates after exprs.
+Rows are source ID, line, column and end column. Use an empty slice for
+canonical span IDs. Repeated attributes lend separate expression offsets
+and K compares the coordinates independently of visit identity. The group
+still needs the class-expanded child list and icons target descriptions
+as generation-local projections. Neither is present in ClOccurrence.
