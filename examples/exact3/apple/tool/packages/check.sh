@@ -22,6 +22,9 @@ if [[ $(uname) == Darwin ]]; then
 fi
 if [[ ${1:-} == extended ]]; then
     shift
+    if [[ ${1:-} == ratchet ]]; then
+        exec python3 -B oracle/ratchet.py
+    fi
     exec python3 -B oracle/extended.py "$@"
 fi
 exec python3 -B oracle/check.py "$@"

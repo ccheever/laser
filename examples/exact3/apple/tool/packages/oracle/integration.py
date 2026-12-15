@@ -100,6 +100,9 @@ def launch(command,name):
         r=subprocess.run(command,cwd=tree,env=env,stdout=out,stderr=subprocess.STDOUT)
     text=log.read_text()
     counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
+    # Some library tests launch their own cargo test. Their results
+    # already belong to the outer binary's pass/fail decision.
+    if '--lib' in command or '--test' in command: counts=counts[-1:]
     totals=dict(command=' '.join(command),exit=r.returncode,
                 **dict(zip(['passed','failed','ignored'],[sum(map(int,col)) for col in zip(*counts)] if counts else [0]*3)))
     minimum={'library':8,'native_swift':5,'views':2,'links':1,'dependent':1}.get(name,1)

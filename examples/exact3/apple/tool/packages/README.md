@@ -77,6 +77,9 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   excluding vendor. Set LIMIT to change the sample size.
 * `./check.sh bench` measures the eight pump flag combinations and
   replaces baseline.json. See research.md for interpretation.
+* `./check.sh extended ratchet` runs the Swift budget assertion against
+  the Rust probe binary and again against the linked library. It returns
+  failure if either fails. The assertion is unchanged.
 * `./check.sh extended device` and `./check.sh extended tool` use
   the already installed overlay. The tool run omits the unrelated
   test that targets PID 1. Both preserve the exit code in separate

@@ -163,3 +163,21 @@ paths in tool order including duplicates. The stage check visits
 all selected install names before publishing a missing requirement.
 Rust still invokes the tools, validates plist and load commands,
 stages the bundle and drives signing.
+
+## Source budget
+
+[observed] The earlier linked library ran the tool's wider unit suite.
+The outer harness reported 423 passes, one failure and 43 ignored.
+The lead's PID 1 exclusion removes one case. Two embedded build
+fixtures each ran a separate one-test executable. Counting every
+summary would overstate the library passes by two. The checker now
+uses the outer summary for a single binary. See tool-initial.json.
+
+Both the Rust reference test executable and the linked executable
+failed the same unchanged assertion at ratchets_tests.rs:119. The
+reported Swift count is 23,066 and the ceiling is 23,000. The direct
+comparison uses the Cargo test executables from harvest.log and
+library.log. The reference has added private probes with the original
+production bodies. The linked copy replaces the selected bodies.
+See ratchet-reference.json and ratchet-linked.json. No Swift count
+or budget edit belongs to this lane. This blocks rung 3.
