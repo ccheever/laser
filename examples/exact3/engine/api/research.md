@@ -69,17 +69,17 @@ bit for bit across processes. This sample cannot prove global uniqueness.
 The drawing serial has its own lock and explicit exhaustion refusal.
 
 [observed] Native -O3, ASan/UBSan with forced checks, Pilot and Wasm
-each passed 427 tests. There were 284 frame chunks, 74 direct K checks,
+each passed 460 tests. There were 284 frame chunks, 107 direct K checks,
 68 matrix vectors and one matrix boundary test. The standalone K
-build passed 150 checks with RUST_TREE, LANE_ROOT and KPORT unset.
+build passed 183 checks with RUST_TREE, LANE_ROOT and KPORT unset.
 It replays seven compact sample chunks in place of the full log.
-Lean approved 2,711 of 3,670 sites for each API target, leaving 959
-runtime checks. The replay Wasm build approved 3,186 of 4,338 and
+Lean approved 2,923 of 3,923 sites for each API target, leaving 1,000
+runtime checks. The standalone run produced the same counts. The replay Wasm build approved 3,398 of 4,591 and
 the separate matrix builds approved 177 of 219.
 Native comparisons matched 10,009 readings, 3,072 verdict and access
 count cases and 20,000 viewport cases. The sweep varies six identity
 and authority faults, three classes, two doors, four outcomes and two
-window sizes. All 69 API mutations and three matrix edits produced a
+window sizes. All 82 API mutations and three matrix edits produced a
 failing K test. The reduced mutation corpus keeps two requests per method,
 six examples of frequent operations and six per issue class and ticket
 equality combination, subject to availability.
@@ -123,9 +123,51 @@ native::rebuilding_only_the_companion_discards_the_old_native_callback
 test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 99 filtered out
 ~~~
 
+## Third audit and compiler updates 4 and 5
+
+[observed] During the first long Cargo comparison the shared compiler
+and checker switched from 9d7587d8 to 91ed8193. The standalone and
+full builds of the same bytes differed by two Lean approvals. The extra
+approvals were in gm_err and ea_admission_probe. I discarded that
+mixed run as evidence. For the new runs I copied both tools to scratch
+and checked their SHA-256 hashes against the installed pair before use.
+The collection vendor matches 513a16a27, including the three new status
+constants.
+
+[observed] The previous reader misclassified an exhausted skip stack.
+The audit case failed on the original build at depth 65,536 with an
+equally long loan. The enclosing object adds another level. The empty
+loan also failed on a 65,535-level array. K now grows local storage on
+demand. The depth prepass ignores escaped delimiters in strings. The
+grammar and subsequent field validation still run in base and wire.
+The native sweep covers 54 combinations of reader, array or object,
+depth and scratch size. Both targets pass direct small-loan regressions.
+The fallback uses O(depth) extra bytes and a linear scan of the input.
+A caller can avoid the extra pass with sufficient scratch.
+
+[observed] The adapter exercises the separate byte path without using
+serde on the K side. The host still supplies generic serde transport for
+typed callers. ea_runtime calls the public viewport and collection API
+and observes entry bits from the generated C functions in addition to
+stock output. K returns are also checked by the separate probe programs.
+Replacing the overlay viewport.rs with the stock file in a separate
+scratch build failed the guard. Its mask was 1920 instead of 2047,
+leaving just the four collection bits set. The reference and generator
+link against uninstrumented native code.
+
+[observed] Four enum declarations supply 60 names before sorting. K
+orders and deduplicates these, and checks every configuration name.
+The private fixture helper supplies identity mutations and expected
+refusals. Independent parts of the harness supply the expected result
+for all eight combinations of refused or accepted delivery, state
+change and revision change. The inputs include both Snapshot debug
+strings. K compares them, with Rust still responsible for constructing
+and formatting the actual scene. The helper tests also cover fixed
+measurement, response bodies and output capacities.
+
 ## Independent rerun
 
-[observed] The pinned compiler is 2f0700f0. The reference and the
+[observed] The pinned compiler is 91ed8193. The reference and the
 scratch overlay both use rustc 1.100.1. The two reported silent
 findings were negative language probes containing Rust declarations.
 They now have .invalid extensions. The build copies them to scratch
@@ -152,18 +194,24 @@ check the escape table independently. The generated JSON comparison
 also found a single-precision rendering threshold mismatch. See
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for each repair and limitation.
 
-[observed] The expanded sweep covered 29 files with 1,080 seeded faults.
-There were 1,055 refusals, 25 equivalent survivors and zero timeouts.
+[observed] The expanded sweep covered 31 files with 1,160 seeded faults.
+There were 1,126 refusals, 34 equivalent survivors and zero timeouts.
 types.lsrk and vendor/base/fields.lsrk had no candidates. I ran the
 sweep by file groups in scratch copies, added direct tests and reran
-affected samples. oracle/results.py checks source lines, totals and
+affected samples. For the repeat with 91ed8193 I used the standard
+driver for the updated collection snapshot. For the rest I copied only
+the file under mutation, joining each copy with immutable neighbours and
+the committed tests from the same export. Each unchanged join had to
+match the standalone build input byte for byte. The shipped faults
+driver copies the entire crate. Both runs agreed on all per-file totals and survivor identities.
+oracle/results.py checks source lines, totals and
 every survivor against mutation-results.tsv and mutation-survivors.tsv.
 
 [observed] The extra sweep uses laser lower-k and the compiler's checked
 Pilot library with five million fuel per test. It includes 776 committed
 sample records or the 68 stock matrix observations and a boundary test.
 The ordinary gate still runs the fresh replay on all arms. The separate
-negative checks for 69 API variants share unchanged code to limit
+negative checks for 82 API variants share unchanged code to limit
 compiler work. Each changed function and its transitive callers get a
 distinct name. The runner requires an attributed failure and falls
 back to an isolated variant when a batch cannot supply it.
@@ -177,8 +225,8 @@ and the default suite passed 70. The unmodified exact-engine-worker
 suite passed 41. The overlay matched 103 collection cases, 28 wire
 cases and 62 scoped image batches.
 
-[observed] Across five probe modes all 55 individually injected early
-returns were refused. For 51, output or exit status changed. The
+[observed] Across six probe modes all 75 individually injected early
+returns were refused. For 71, output or exit status changed. The
 remaining four were detected by the missing successful return.
 Substituting the stock Rust executable for ea_probe in scratch also
 failed the check despite byte-identical stdout and successful exit.
@@ -186,13 +234,23 @@ failed the check despite byte-identical stdout and successful exit.
 [observed] The two partial rows credited at rung 3 are collections and
 viewport. The remaining four source rows include independently tested
 K byte codecs. The generic serde overlay exercises only part of that
-work, so those rows stay at rung 2. The nine test replays and the partial
-scene fixture also stay at rung 2. Coverage excludes six Rust-only test
-or support files. No macOS arm64 run was available.
+work, so those rows stay at rung 2. The nine test replays and the five partial
+test fixtures also stay at rung 2. The compiler probes in borrowing.rs
+and inventory.rs are untouched. No macOS arm64 run was available.
+
+## Repository gate
+
+[observed] npm run check repeatedly timed out on this shared host.
+The final attempt reported "Gate exceeded its 60-second budget" and
+"4 check(s) failed in 60.45s." The caps tests hit the deadline, then
+the issues and LLP commands had no time left. Running the four commands
+individually passed the budgets, all 22 caps tests, issue format and
+2,089 references in 310 LLP documents across 47,005 files. The timed
+gate remains a failure.
 
 ## Authoring friction
 
-[observed] Pin 2f0700f0 accepts public records made of fixed-width
+[observed] Pin 91ed8193 accepts public records made of fixed-width
 integers. Geometry uses floats. Authority uses private checked records.
 Functions pass nested records. The update removed no joins or duplicate
 declarations here. types.lsrk remains the single declaration site.
@@ -207,7 +265,7 @@ Cargo fetch resolved it. The first native links produced E0514 and
 “requires panic strategy abort”. Use the reference toolchain, the same
 panic convention and Cargo unit output paths. Clang reported
 “posix_spawn failed: No such file or directory” for wasm-ld-21 until
-the scratch linker alias was installed. The test logger initially moved
+the scratch exec wrapper was installed. The test logger initially moved
 a CapabilityInfo (E0382) and had a formatting argument count mismatch.
 The final logger borrows the capability and writes one line per batch.
 
@@ -260,7 +318,7 @@ also changes the link request. On the first retry Cargo reused the old
 script output, including its old link search path. The same three
 errors recurred. The bridge now takes a package version derived from
 the library, binding source and overlay path. A focused preflight with
-the warm cache embedded the current object byte for byte. I then
+the warm cache embedded the current object byte for byte. In that earlier round I then
 repeated the whole gate from a new archive and a fresh scratch overlay,
 retaining the Cargo cache. For each profile I extracted api.o with ar
 from the newly built ea-k rlib. Both objects matched the current
@@ -282,13 +340,13 @@ counts, with no measurement of process RSS or compiler stack spills.
 
 ~~~
 arrival_ingress samples_ns elements=1048576 input_bytes=32768 result_bytes=8 heap_bytes_in_loop=0
-pair=0 rust=4774059 k=3915113 rust_repeat=4540901 sum=2899414331082552320
-pair=1 rust=4685111 k=3890087 rust_repeat=4750194 sum=2899414331082552320
-pair=2 rust=5047693 k=3273176 rust_repeat=4682085 sum=2899414331082552320
+pair=0 rust=4352908 k=2859679 rust_repeat=4315108 sum=2899414331082552320
+pair=1 rust=3272185 k=3221430 rust_repeat=3288366 sum=2899414331082552320
+pair=2 rust=3305929 k=1979072 rust_repeat=3203517 sum=2899414331082552320
 ~~~
 
 The paired change in elapsed time for K relative to Rust had
-median -18.0% and range -35.2% to -17.0%. The second Rust traversal relative to
-the first had median -4.9% and range -7.2% to +1.4%. These measurements describe
+median -34.3% and range -40.1% to -1.6%. The second Rust traversal relative to
+the first had median -0.9% and range -3.1% to +0.5%. These measurements describe
 one small workload on a shared machine. They do not estimate whole-engine
 performance.
