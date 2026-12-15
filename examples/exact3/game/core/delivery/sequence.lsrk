@@ -1,4 +1,3 @@
 record GDSeq:
 	len: u32
 	empty: u64
-

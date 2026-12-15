@@ -4,3 +4,4 @@ delivery/state.lsrk	51	<	<=	Equality assigns 16 to a variable already equal to 1
 delivery/state.lsrk	52	<	<=	Equality assigns need to a variable already equal to need.
 delivery/state.lsrk	85	false	true	Topic UTF-8 was validated before any write. The second validation sees the same immutable bytes.
 base/sections.lsrk	15	result.status==GC_BLOCK_OK	true	Every non-OK block result has length zero. Adding used to that length has the same effect as assigning used.
+delivery/policy.lsrk	51	>	>=	At equality the plan already contains through, which equals confirmed.
