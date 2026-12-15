@@ -16,6 +16,7 @@ la_txn_changed_range
 la_txn_chunk
 la_txn_chunk_length
 la_txn_close_request
+la_txn_deliver
 la_txn_dirty_mark
 la_txn_end_enter
 la_txn_end_poll
@@ -52,6 +53,7 @@ la_txn_review_drop
 la_txn_review_node
 la_txn_review_poll
 la_txn_review_status
+la_txn_review_view
 la_txn_run_request
 la_txn_save_chain
 la_txn_seed_lookup

@@ -26,7 +26,7 @@ def focus(replay,before,after):
     users={}
     refs={}
     for name,body in decl.items():
-        refs[name]=set(re.findall(r"\w+",body)) & decl.keys()
+        refs[name]=set(re.findall(r"\w+",re.sub(r"//[^\n]*","",body))) & decl.keys()
         for word in refs[name]: users.setdefault(word,set()).add(name)
     def closure(seed,edges):
         todo=list(seed)

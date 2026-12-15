@@ -5,7 +5,6 @@ from pathlib import Path
 here = Path.cwd()
 sys.path.insert(0, str(here.parent / "oracle"))
 from run import API, LASER, RUST, SOURCES, build, run, rust, verify, join
-from groups import names
 sys.path.insert(0,str(here/"oracle"))
 sys.path.insert(0,str(here/"oracle"/"adapter"))
 from integrate import integrate, binding
@@ -74,11 +73,20 @@ code="\n".join([core,joined(paths),style.probes(),jobs_exports])
 import products, loans
 owners=loans.paths()
 owner_tests=[Path("oracle")/p for p in owners]
+# laser test exposes the private lists.la_child_empty at link time.
+# Keep that test unit separate from frames.la_child_empty. Production
+# and the Wasm replay compile all callers together with private linkage.
+answers=Path("owners/answers.lsrk")
+answer_tests=Path("oracle")/answers
+answer_replay=loans.join("",[answers,answer_tests])
+test_code=loans.join(code,[p for p in owners if p!=answers])
 code=loans.join(code,owners)
 from root_cases import root_cases
 test_sources=["repro/live_session.lsrk","oracle/control.lsrk","oracle/publication.lsrk","oracle/undo.lsrk","oracle/product_guards.lsrk","oracle/common.lsrk","oracle/tree.lsrk","oracle/replay.lsrk","oracle/policy.lsrk",
               "oracle/retirement.lsrk","oracle/holds.lsrk","oracle/isolated.lsrk","oracle/snapshot.lsrk"]
-replay="\n".join([code,joined(test_sources),turns(),root_cases(),products.replay()])
+vectors_k="\n".join([joined(test_sources),turns(),root_cases(),products.replay()])
+test_replay=loans.join(test_code+"\n"+vectors_k,[p for p in owner_tests if p!=answer_tests])
+replay=code+"\n"+vectors_k
 replay=loans.join(replay,owner_tests)
 modules=loans.stage(work,API/"shared",replay)
 from audit_source import inspect_sources
@@ -96,7 +104,8 @@ if mode=="snapshot":
     print("snapshot matches compiler, production join, transaction replay and base inputs",source_hash)
     sys.exit()
 if mode=="replay":
-    test(replay,"fast")
+    test(answer_replay,"answers_test")
+    test(test_replay,"fast")
     sys.exit()
 if mode=="audit":
     run(sys.executable,"-B","oracle/mutate.py",*sys.argv[2:],cwd=here)
@@ -116,7 +125,7 @@ if mode=="check":
     audit=subprocess.Popen([sys.executable,"-B","oracle/mutate.py"],cwd=here)
     atexit.register(audit.wait)
 src.write_text(code)
-names([src,*loans.declarations(work,code)])
+loans.check_names(src)
 e={"modules":modules,"base":base,"audit_source":inspection,"host":platform.platform(),"source_sha256":source_hash,"replay_sha256":replay_hash}
 e["rung1"]={"commands":["laser verify txn.lsrk --target={native64,wasm32} --lean --json",
     "laser build txn.lsrk --target=native64 --release --lean --static-lib libtxn.a --emit-abi . --json",
@@ -148,11 +157,12 @@ if mode=="bench":
     sys.exit()
 e["products"]=products.check()
 vectors=check_text("turns")+check_text("roots")
-result=test(replay,"replay")
+answers_result=test(answer_replay,"answers_test")
+result=test(test_replay,"replay")
 e["rung2"]={"commands":["cargo build --offline --locked --release -p exact-layout (LTO off)",
     "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=... oracle/turns.rs -o turns",
-    "turns and roots compared with oracle/{turns,roots}.txt","laser test style_cases.lsrk --json","laser test replay.lsrk --json","laser test seed.lsrk --json"],
-    "vectors":vectors,"tests":result}
+    "turns and roots compared with oracle/{turns,roots}.txt","laser test style_cases.lsrk --json","laser test replay.lsrk --json","laser test answers_test.lsrk --json","laser test seed.lsrk --json"],
+    "vectors":vectors,"tests":result,"answer_tests":answers_result}
 style_cases,_=style.replay(sorted(set(style.vectors(here/"oracle/style.bin"))))
 wasm_replay=replay+"\n"+style_cases
 cases=re.findall(r"^pub fn (test_la_\w+)\(\) -> (bool|u32):",wasm_replay,re.M)
@@ -184,21 +194,21 @@ assert insertions==1048576 and 0<infinite<insertions
 e["rung2"]["calculation"]=dict(command="rustc oracle/calc.rs against exact-layout and txn_k, then calc",
     seed="0xe7ce6e2138190001",insertions=insertions,infinite_fractions=infinite)
 print("calculation inserts",insertions,"infinite fractions",infinite)
-e["style_forms"]=style.check(code,test,link)
+e["style_forms"]=style.check(test_code,test,link)
 run("rustc",*flags,*link.split(),here/"oracle/percent.rs","-o",work/"percent",cwd=RUST)
 ok,exp,number,precision,invalid=map(int,run(work/"percent",capture=True).split())
 e["style_forms"]["percentage"]=dict(command="rustc oracle/percent.rs against exact-layout and txn_k, then percent",
     seed="0x923d7a11",valid=ok,exponent=exp,number=number,precision=precision,invalid_utf8_k_only=invalid)
 print("percentage comparisons",ok+exp+number+precision,"K byte refusals",invalid)
 e["rung2"]["targeted"]=[
-    reject(replay,"seed","cursor.records=32","cursor.records=31"),
-    reject(replay,"seed_detached","if current.present or tag==LA_TXN_INSERT:","if current.present:"),
-    reject(replay,"seed_serial","kind==0 and serial!=0 and has_children","kind==0 and has_children"),
-    reject(replay,"seed_inside","(q.old!=q.fresh or q.inside)","q.old!=q.fresh"),
-    reject(code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
-    reject(code+"\n"+style_cases,"seed_style","if property!=0: return property","if false: return property")]
+    reject(test_replay,"seed","cursor.records=32","cursor.records=31"),
+    reject(test_replay,"seed_detached","if current.present or tag==LA_TXN_INSERT:","if current.present:"),
+    reject(test_replay,"seed_serial","kind==0 and serial!=0 and has_children","kind==0 and has_children"),
+    reject(test_replay,"seed_inside","(q.old!=q.fresh or q.inside)","q.old!=q.fresh"),
+    reject(test_code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
+    reject(test_code+"\n"+style_cases,"seed_style","if property!=0: return property","if false: return property")]
 suites,adapted=integrate()
-e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects. Rust retains provider payloads, solver callbacks, live cache writes, tree restoration, ancestor walks and async validation orchestration. The standalone validation cursor is replay-only."}
+e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, review decisions, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects, dirty ranges, accepted-root and ancestor-count tables, link transfers and isolated answer delivery. Rust retains provider payloads, solver callbacks, live cache writes, tree restoration, ancestor walks and async validation orchestration. The standalone validation cursor is replay-only."}
 status=audit.wait()
 if not (work/"mutation.json").is_file(): raise RuntimeError(f"mutation audit exited {status} without a report")
 mutations=json.loads((work/"mutation.json").read_text())

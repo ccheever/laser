@@ -2,14 +2,13 @@
 import csv
 import re
 from pathlib import Path
-from groups import names
 import loans
 
 def inspect_sources(paths, replay, work, api, modules):
     # Includes all generated test declarations and ABI bridges.
     joined=work/"audit.lsrk"
     joined.write_text(replay)
-    declarations=names([joined,*loans.declarations(work,replay)])
+    declarations=loans.check_names(joined)
     largest={}
     for path in [*paths,*map(str,modules)]:
         text=re.sub(r"//[^\n]*","",Path(path).read_text())

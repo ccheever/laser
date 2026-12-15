@@ -206,6 +206,16 @@ impl<T> Chunked<T> {
     return s
 
 def frame_events(s):
+    s=s.replace("        let root_q = Question { solver, node, kind };","""
+        let waiting=[self.state.session,self.state.generation,self.state.serial];
+        let root_q = Question { solver, node, kind };""")
+    s=s.replace("                let answer = self.step_until_answer(budget, counts);","""
+                let answer=self.step_until_answer(budget,counts).map(|a|a.map(|answer|
+                    txn_deliver(waiting,&self.state,answer,None).0));""")
+    s=s.replace("                    w.answer = Some(Ok(answer));","""
+                    let (answer,proof)=txn_deliver([self.state.session,self.state.generation,self.state.serial],
+                        &self.state,answer,proof);
+                    w.answer=Some(Ok(answer));""")
     s=change(s, "                let (cold_q, cold_leaf) = w.cold_obs.take_counts();",
              "                    let ans = w.answer.take()", """
                 let (q,l)=w.cold_obs.take_counts();
@@ -229,6 +239,22 @@ def frame_events(s):
     s=s.replace("if self.shape_sync(&mut w, inputs) {","let ok=self.shape_sync(&mut w,inputs); if txn_k::la_txn_work_event(6,budget.remaining,false,ok).unwrap()==0 {")
     s=s.replace("counts.spent = counts.spent.saturating_add(budget.spent - before);","txn_count_work(counts,budget,budget.spent-before,0,0);")
     return s+"""
+fn txn_deliver(waiting:[u64;3],state:&crate::job::JobState,answer:FrameAnswer,proof:Option<HeightProof>)
+    ->(FrameAnswer,Option<HeightProof>) {
+    let (kind,id,min,max)=match answer {
+        FrameAnswer::Layout(f)=>(1,f.0,0,0),
+        FrameAnswer::Intrinsic(s)=>(2,0,s.min_content.raw(),s.max_content.raw())
+    };
+    let mut result=[0;2];
+    match txn_k::la_txn_deliver(&waiting,state.session,state.generation,state.serial,
+        kind,id,proof.map_or(0,|p|1+p as u32),min,max,&mut result).unwrap() {
+        1=>(FrameAnswer::Layout(FragmentId(result[0])),
+            [None,Some(HeightProof::Definite),Some(HeightProof::Measured),Some(HeightProof::Unproved)][result[1] as usize]),
+        2=>(FrameAnswer::Intrinsic(MinMaxSizes{min_content:LayoutUnit::from_raw(result[0] as i32),
+            max_content:LayoutUnit::from_raw(result[1] as i32)}),None),
+        _=>panic!("stale isolated answer")
+    }
+}
 fn txn_count_work(counts:&mut RevalidationResult,budget:&mut Budget,spent:u32,q:u32,l:u32) {
     #[cfg(debug_assertions)]
     let mut totals=[counts.spent,counts.child_questions,counts.measured_leaf_questions,budget.layout_work.child_questions];

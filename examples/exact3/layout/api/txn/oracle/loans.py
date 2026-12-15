@@ -34,9 +34,6 @@ def join(base,sources):
     text="\n".join([base,*[p.read_text() for p in sources]])
     return header(text)+body(text)
 
-def declarations(work,source):
-    return [work/file for file,_ in imports(source)]
-
 def focused(replay,source,work,shared):
     # A small mutation join needs the transitive fields of records in
     # signatures too. Let the compiler diagnose any incomplete imports.
@@ -56,3 +53,18 @@ def focused(replay,source,work,shared):
         names=sorted(set(items.split(", ")) & used)
         if names: lines.append(f'from "{file}" import {", ".join(names)}')
     return "\n".join([*lines,source])
+
+def check_names(path):
+    # Check the caller's scope. For example lists has a private
+    # la_child_empty and frames exports its own unrelated constructor.
+    text=re.sub(r"//[^\n]*","",path.read_text())
+    names=re.findall(r"^(?:pub )?(?:fn|const|record|slab|sum|owner) +(\w+)",text,re.M)
+    for file,items in imports(text):
+        public=set(re.findall(r"^pub (?:fn|record) +(\w+)",(path.parent/file).read_text(),re.M))
+        direct=items.split(", ")
+        assert set(direct)<=public,(file,set(direct)-public)
+        names.extend(direct)
+    assert len(set(names))==len(names), "duplicate declaration or import"
+    calls=set(re.findall(r"\b((?:la_|lu_|base_|La[A-Z])\w*)\(",text))
+    assert not calls-set(names),sorted(calls-set(names))
+    return len(names)

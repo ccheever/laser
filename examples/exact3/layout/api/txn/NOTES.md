@@ -47,6 +47,31 @@ before recycling that handle. The shared style and LeafTable undo runs
 against K heaps in replay. Wiring it into the job needs the matching
 heap, undo depth, source ID reference counts and memo slot across polls.
 
+### src/incremental/revalidate.rs
+
+The review adapter borrows the 74 observation words from observe, the
+accepted triple from the K page adapter, and the typed live patch. It
+uses the K view for root comparison, parent routing, question flags
+and patch presence. Isolated completion checks the suspended session,
+generation and job before delivering the answer. Layout proof and
+intrinsic limits travel through LaChildResult. Replay also covers
+the cold retry and 25-word scene cursor with both graph holds.
+
+To keep those objects across the actual Rust await, provide the job’s
+persistent LaFrameOwner and provider continuation arena in the same
+K session as the cache and the live patch handles. The Rust future
+still holds HeldAnswers, HeldFragment, HeldMarks and the validation
+heap. The scene bridge must lend the consumed keys, operation chunks,
+pending pages, heap and stack for each diff, with its two graph holds
+and the same cursor on resume. An isolated 25-word image carries
+indices into those objects. LayoutCheckpoints still polls in Rust.
+
+Please disambiguate lists/child_list.lsrk's private la_child_empty
+from shared/frames.lsrk’s public la_child_empty. The three-arm test
+link exports both symbols. We take the empty answer initialized by
+la_frame_owner and test frames in a separate entry. Release native
+and Wasm builds use one production join.
+
 ### Earlier session work
 
 The combined Rust adapter uses the jobs stack, scheduler, cold paths,
