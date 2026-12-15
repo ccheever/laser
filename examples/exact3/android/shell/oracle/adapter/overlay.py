@@ -185,7 +185,16 @@ def patch_boundary(src,adapter,work,run):
     path=src/'boundary.rs'
     path.write_text(replace(path.read_text(),'macro_rules! boundary {','pub(crate) mod handlers;',table))
     path=src/'android/events.rs'
-    data=replace(path.read_text(),'macro_rules! decode_key {','#[cfg(test)]\npub(crate) use',(adapter/'events.rs').read_text())
+    decoder=(adapter/'motion.rs').read_text()+(adapter/'events.rs').read_text()
+    data=replace(path.read_text(),'macro_rules! decode_motion {','#[cfg(test)]\npub(crate) use',decoder)
+    data=replace(data,'            NonNull::new(raw.cast_mut())','        }\n    }','''            let ptr=NonNull::new(raw.cast_mut());
+            match ash::ash_event_object(false,ptr.is_some()).unwrap() {
+                1=>Ok(Self(ptr.unwrap())),
+                2=>Err(Error::NullPtr(source)),
+                _=>unreachable!()
+            }
+''')
+    data=data.replace('Ok(!device.l()?.is_null())','Ok(ash::ash_event_object(true,!device.l()?.is_null()).unwrap()==1)')
     path.write_text(data)
     path=src/'boundary/handlers.rs'
     data=path.read_text().replace('super::BOUNDARY_FINGERPRINT','ash::ash_fingerprint().unwrap()')

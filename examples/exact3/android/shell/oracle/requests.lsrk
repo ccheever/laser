@@ -401,3 +401,13 @@ pub fn test_ash_offer() -> bool:
 	if ash_offer(0)!=1 or ash_offer(1)!=2 or ash_offer(2)!=3 or ash_offer(3)!=4: return false
 	if ash_offer(4)!=5 or ash_offer(5)!=6 or ash_offer(6)!=7 or ash_offer(7)!=0: return false
 	return not ash_attempt(tried: 5, budget: 3)
+
+pub fn test_ash_moments() -> bool:
+	if ash_moment(current_done: false, history: true, accepted: true)!=1: return false
+	if ash_moment(current_done: false, history: true, accepted: false)!=1: return false
+	if ash_moment(current_done: false, history: false, accepted: true)!=2: return false
+	if ash_moment(current_done: false, history: false, accepted: false)!=2: return false
+	if ash_moment(current_done: true, history: false, accepted: false)!=3: return false
+	if ash_moment(current_done: true, history: false, accepted: true)!=4: return false
+	if ash_event_object(device: false, present: false)!=2 or ash_event_object(device: false, present: true)!=1: return false
+	return ash_event_object(device: true, present: false)==0 and ash_event_object(device: true, present: true)==1

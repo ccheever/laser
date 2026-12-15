@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 android/shell/src/android.rs,250,src,untouched,0,,"JNI registration and Android Boot, AssetManager and Product platform entry points."
-android/shell/src/android/events.rs,285,src,partial,2,events.lsrk,K routes keys and joystick reads. Host obtains events and walks history.
+android/shell/src/android/events.rs,285,src,partial,2,events.lsrk,K routes keys and joystick reads and orders history delivery. Android NDK acquisition and release are untested.
 android/shell/src/android/status.rs,28,src,untouched,0,,JNI weak Activity status callback and thread attachment.
 android/shell/src/android/thermal.rs,352,src,partial,1,platform.lsrk,K initial read and unregister decisions. Host registration and worker untested.
 android/shell/src/android/thermal/tests.rs,1121,test,untouched,0,,"Linux manager, parked frame and callback races excluded on macOS."

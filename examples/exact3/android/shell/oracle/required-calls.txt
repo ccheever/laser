@@ -75,3 +75,4 @@ ash_needs_help
 ash_candidate
 ash_attempt
 ash_offer
+ash_moment

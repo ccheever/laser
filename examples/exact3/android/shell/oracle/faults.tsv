@@ -90,3 +90,5 @@ publication	tried<budget	tried<=budget
 publication	waking and helping	waking or helping
 publication	if step==5: return 6	if step==5: return 7
 publication	if changed: return 4	if changed: return 3
+events	if history: return 1	if history: return 2
+events	if device: return 0	if device: return 2
