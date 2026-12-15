@@ -1,0 +1,6 @@
+seam	kind	rows waiting	lines waiting	state
+theme proposal sources	storage	forma/src/import/astryx.rs,forma/src/import/shadcn.rs,forma/src/import/tailwind.rs	2542	open
+CSS sheet and first theme block	object	forma/src/import/shadcn.rs,forma/src/import/tailwind.rs	1967	open
+shadcn literal fallback	callback	forma/src/import/shadcn.rs	863	open
+shadcn draft replies	payload	forma/src/import/shadcn.rs	863	open
+shadcn theme axis	payload	forma/src/import/shadcn.rs	863	open
