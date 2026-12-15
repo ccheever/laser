@@ -24,7 +24,7 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline","engine_path","engine_played"]
+entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline","engine_path","engine_played","engine_hold"]
 module_paths = {k:k.replace("_","/")+".rs" for k in entries}
 module_paths["engine_first_frame"]="engine/first_frame.rs"
 color_math = ["vendor/color/"+f for f in ("common","math","trig")]
@@ -149,6 +149,9 @@ def engine_cases():
 def vectors(entry, lib):
     if entry=="engine_slots":
         raw=internal_cases()
+    elif entry=="engine_hold":
+        from holds import probe
+        raw=probe(workspace("holds")/"motion",cargo)
     elif entry=="engine_played":
         from tracks import probe
         raw=probe(workspace("tracks")/"motion",cargo)
@@ -252,6 +255,7 @@ def replay(body):
         playback=["engine_first_frame","engine_schedule","engine_clock"]
         playback_deps=["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","animation"]
         deps = {
+            "engine_hold": playback_deps+["engine_slots","engine_links","engine","engine_first_frame","engine_clock"],
             "engine_played": playback_deps+["engine_slots","engine_links","engine","engine_path"],
             "engine_path": playback_deps+["engine_slots","engine_links","engine","engine_played"],
             "engine_animate": playback_deps+["engine_slots","engine_first_frame","engine_clock","engine_timeline"],
@@ -401,6 +405,11 @@ def integrate():
         impl=(adapt/(entry+".rs")).read_text()
         if entry=="engine_links": impl=link_adapter(original,impl)
         if entry=="engine": impl=engine_adapter(original,impl)
+        if entry=="engine_hold":
+            decl=original[original.index("use super::"):original.index("impl HoldToken {")]
+            decl+=original[original.index("/// A hold's identity"):original.index("impl TransformHold {")]
+            decl+=original[original.index("/// How ownership"):original.index("impl Engine {")]
+            impl=impl.replace("// DECLARATIONS",decl)
         if entry=="engine_path":
             impl=impl.replace("// DECLARATIONS",original[original.index("/// One path"):original.index("impl PathTrack {")])
         if entry=="engine_played":

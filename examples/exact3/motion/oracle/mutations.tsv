@@ -305,3 +305,24 @@ engine_played	restore	if restore: return retire	if not restore: return retire
 engine_played	resume	if not done: return retire|MOTION_ENGINE_PRESENT|MOTION_ENGINE_INDEX	if not done: return retire|MOTION_ENGINE_PRESENT
 engine_played	path	return played and running and tracked	return running and tracked
 engine_played	retire	if running and not done	if running and done
+engine_hold	reserve	count>0xffffffffffffffff-serial	count>=0xffffffffffffffff-serial
+engine_hold	pair	p: 1, serial: serial+1	p: 1, serial: serial
+engine_hold	time	if at<now: return 3	if at<=now: return 3
+engine_hold	missing	if not observed: return 0	if observed: return 0
+engine_hold	supplied	if supplied: return input	if supplied: return presented
+engine_hold	preflight	if not translation or not scale	if not translation and not scale
+engine_hold	second	if not first or not second	if not first and not second
+engine_hold	held	return kind==1 and current==serial	return kind==1 or current==serial
+engine_hold	returning	kind==2 and current==serial and running	kind==1 and current==serial and running
+engine_hold	update	if not live: return 0	if live: return 0
+engine_hold	velocity	return live and motion_finite(at)	return live or motion_finite(at)
+engine_hold	sample	return motion_engine_hold_velocity(live:, at:) and	return motion_engine_hold_velocity(live:, at:) or
+engine_hold	cleanup	if held[i]==serial: return true	if held[i]!=serial: return true
+engine_hold	cancel	if release: return v	if not release: return v
+engine_hold	fallback	if fallback: return 2	if fallback: return 0
+engine_hold	still	if still: return 0	if not still: return 0
+engine_hold	declaration	if starts: return 1	if starts: return 2
+engine_hold	fling	let launch=fling and kind==MOTION_TRANSITION_SPRING	let launch=not fling and kind==MOTION_TRANSITION_SPRING
+engine_hold	release	let wait=frame and not fling	let wait=frame or not fling
+engine_hold	duration	duration: s[54], delay: s[55]	duration: s[54], delay: 0.0
+engine_hold	tracker	if not begin: return update	if begin: return update
