@@ -3,13 +3,14 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "base": "007",
-  "source_sha256": "8bbcc3d9673da30c45207e581e9e081230eb94464b2f4dd2a0184162ea987feb",
-  "vector_sha256": "b4ace3ce85f80206ee729b13e843c506ec19fe46cd68f68919b50f92eed8e595",
+  "source_sha256": "14ad8ec6f2ddf94b53e6a98e4f93e45251708c321d450f675e3b638d62f4652c",
+  "vector_sha256": "90a3d7fdcb1fd618b9ef98423c6f21ed580b67d9fcd1d1f121be2700a4f07fc9",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "debug_table_sha256": "b3698cd314db0ff85a599ec76ec6a75373fff543cc8eb81b90c31bd70a533d3f",
   "oracle": {
     "command": "cargo test --offline --locked -p exact-loop --lib -- process::lo_process_vectors process::lo_entry_witness --exact --test-threads=1",
-    "vectors": 399,
+    "vectors": 435,
     "cases": [
       "process::lo_entry_witness",
       "process::lo_process_vectors"
@@ -18,13 +19,13 @@
   "rung1": {
     "native": {
       "command": "laser build process.lsrk --release --lean --emit-abi abi --static-lib libprocess.a --json",
-      "approved": 1767,
-      "residual": 1427
+      "approved": 2063,
+      "residual": 1552
     },
     "wasm": {
       "command": "laser build process.lsrk --release --lean --target=wasm32 -o process.wasm --json",
-      "approved": 1767,
-      "residual": 1427
+      "approved": 2063,
+      "residual": 1552
     },
     "digest": {
       "command": "laser build digest.lsrk --release --lean --emit-abi digest_abi --static-lib libdigest.a --json",
@@ -44,7 +45,7 @@
   "rung2": {
     "replay": {
       "command": "laser test replay.lsrk --json",
-      "passed": 60,
+      "passed": 72,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -284,18 +285,23 @@
     "tests": 2,
     "results": {
       "holder": {
-        "accepted": 384780,
+        "accepted": 288552,
         "classes": {},
         "first_difference": null,
         "message_differences": 0,
+        "messages": 1000000,
         "no_parent": 23436,
         "paths": 1000000,
-        "refused": 615220
+        "refused": 711448
       },
       "process": {
         "checks": {
+          "ancestors": 1000000,
           "capture_text": 1000000,
           "channel": 1000000,
+          "config_error": 1000000,
+          "environment": 1000000,
+          "home": 1000000,
           "identity": 1000000,
           "includes": 1000000,
           "io_error": 1000000,
@@ -306,13 +312,18 @@
           "resolve": 1000000,
           "scrub": 1000000,
           "shell": 1000000,
-          "tail": 1000000
+          "tail": 1000000,
+          "tool": 1000000,
+          "usage": 1000000
         },
         "first_difference": {},
         "mismatches": {},
         "refusals": {
           "capture_text": 666666,
           "channel": 712854,
+          "config_error": 312854,
+          "environment": 494950,
+          "home": 83334,
           "identity": 650000,
           "includes": 312854,
           "pid": 714495,
@@ -332,6 +343,7 @@
       "tail",
       "read_holder",
       "holder_error",
+      "lease_failure",
       "lossy",
       "pid",
       "identity",
@@ -345,8 +357,15 @@
       "resolve",
       "io_error",
       "failure_text",
+      "subscription",
+      "environment",
+      "tool",
+      "pin_file",
+      "home",
+      "usage",
       "includes",
       "channel",
+      "config_error",
       "fixture",
       "fixture_text",
       "base_sha256"
@@ -376,7 +395,7 @@
         "failed": [
           "process::tests::leader_matches_reads_wide_ps_output_under_80_columns"
         ],
-        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 39.50s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
+        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 59.78s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
       },
       "stock": {
         "cases": {
@@ -399,7 +418,7 @@
         "failed": [
           "process::tests::leader_matches_reads_wide_ps_output_under_80_columns"
         ],
-        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 39.98s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
+        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 55.56s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
       }
     },
     "established": false,

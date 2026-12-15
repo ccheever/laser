@@ -336,3 +336,28 @@ names per arm. Every sample counted 1,480,000 matches. Median wall
 time was 14,615,916 ns in Rust and 29,417,125 ns in K. Each reported
 peak RSS of 2,113,536 bytes. This measures the override filter only.
 The byte storage probes exactly reproduced repro/observed.txt.
+
+[observed] The clean checkout of a5d38333dd regenerated 435 Rust
+vectors. It passed 72 tests in each of native O3, native ASan/UBSan
+and Pilot, compared 278 results directly on Wasm and refused all
+27 named faults including the nine audit cases. Native and Wasm
+each reported 2,063 Lean approvals and 1,552 residual checks.
+The digest reported 142 and 17, the fixture 24 and 21. The standalone
+build and replay also ran without a Rust checkout. Recomputing the
+source, vector and debug table hashes after the additional subscription
+assertions gave the same three hashes as the full run.
+
+[observed] All 22 million generated comparisons matched. Nineteen
+process projections had one million apiece. These include ancestor
+names, Cargo home, wait4 microseconds, tool arguments, environment
+edits and the configuration diagnostic for sampled inputs. The three
+lease series are one million parent and holder path checks, one million
+path messages and one million typed JSON results including refusal text.
+23,436 paths lacked a parent. The typed sample accepted 288,552 and
+refused 711,448. The harness detected all 31 skipped calls.
+
+[observed] The process check exited 1. Stock and adapter each passed
+12 of 13 selected tests. The wide ps assertion at process_tests.rs:314
+expected Some(true) and observed Some(false) on Darwin. Both copies
+of the test are unchanged. Cargo metadata reported no dependent.
+The two production rows remain partial at rung 2.
