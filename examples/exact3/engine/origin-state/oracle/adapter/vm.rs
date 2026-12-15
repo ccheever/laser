@@ -22,6 +22,23 @@ impl Vm {
         vm.call(0, &[]);
         vm
     }
+    // No K handles may be held across collection except pinned site offsets.
+    pub fn collect(&self) {
+        if self.call(57, &[]) == 0 {
+            return;
+        }
+        let old = std::mem::take(&mut *self.mirrors.borrow_mut());
+        let keys = old.keys().copied().collect::<Vec<_>>();
+        let mut ids = keys.clone();
+        let live = self.session.borrow_mut().reclaim(0, &mut ids).unwrap();
+        assert_ne!(live, 0);
+        self.records.borrow_mut().clear();
+        for (p, id) in keys.into_iter().zip(ids) {
+            if id != 0 {
+                self.mirror(id, &old[&p]);
+            }
+        }
+    }
     pub fn call(&self, op: u32, args: &[u32]) -> u32 {
         self.wide(op, args, 0)
     }

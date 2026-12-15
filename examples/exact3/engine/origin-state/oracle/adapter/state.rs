@@ -157,6 +157,7 @@ impl OriginState {
             });
         }
         v.wide(9, &[], viewport.to_bits());
+        v.call(56, &[]);
         Self {
             declarations: BTreeMap::from([(v.get(OS_NAME), declaration)]),
             vm: v,
@@ -184,6 +185,7 @@ impl OriginState {
         }
     }
     fn sync(&self) -> &Vm {
+        self.vm.collect();
         #[cfg(debug_assertions)]
         {
             let v = &self.vm;
@@ -225,6 +227,7 @@ impl OriginState {
         self.vm.get(OS_LIMIT) as usize
     }
     pub fn take_work(&mut self) -> Vec<OriginWork> {
+        self.vm.collect();
         let v = &self.vm;
         v.items(v.call(8, &[OS_WORK]))
             .map(|p| match v.get(p) {
@@ -329,6 +332,7 @@ impl OriginState {
         wrote: bool,
         logs: &mut Vec<String>,
     ) -> bool {
+        self.vm.collect();
         let v = &self.vm;
         let lines = v.call(3, &[]);
         let due = v.call(25, &[accepted as u32, wrote as u32, lines]);
@@ -339,6 +343,8 @@ impl OriginState {
         due != 0
     }
     pub fn owe(&mut self, writes: Vec<(SlotsId, Value)>) {
+        self.vm.collect();
+        self.vm.size(writes.len());
         for (s, x) in writes {
             self.vm.call(22, &[s.0, self.vm.put_value(&x)]);
         }
@@ -389,6 +395,7 @@ impl OriginState {
     }
     #[cfg(debug_assertions)]
     pub fn force_demand_read(&mut self) {
+        self.vm.collect();
         self.vm.call(11, &[]);
     }
     #[cfg(debug_assertions)]
@@ -422,6 +429,7 @@ impl OriginState {
         )
     }
     pub fn begin_publish(&mut self) -> Vec<(SlotsId, Value)> {
+        self.vm.collect();
         self.vm.writes(self.vm.call(20, &[]))
     }
     pub fn conclude_publish(
@@ -456,6 +464,7 @@ impl OriginState {
         ) -> Result<(), E>,
         on_refusal: impl Fn(usize, &'static str) -> E,
     ) -> Result<Vec<(SlotsId, Value)>, E> {
+        self.vm.collect();
         let Some((offsets, sites)) = self.markers(action).zip(self.marker_sites(action)) else {
             return Ok(vec![]);
         };

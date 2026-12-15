@@ -116,4 +116,11 @@ fn os_call(edit h:Arena[u32], op,a,b,c,d,e:u32, x:u64) -> u32:
 		let names=h[h[OS_JOB]+1]
 		if h[site+3]!=OS_NONE and h[site+4]!=OS_NONE and os_lookup(h:,v:names,key:h[site+4],off:1)==OS_NONE:
 			if h[site+3]>=b or h[site+4]>=b: return 1
+	if op==56:
+		let end=os_mark(h)
+		h[OS_PREFIX]=end
+		h[OS_LIVE_WORDS]=end
+	if op==57:
+		let n=os_mark(h)
+		return os_bit(n>=65536 and n/2>=h[OS_LIVE_WORDS])
 	return 0

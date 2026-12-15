@@ -656,3 +656,34 @@ fn os_contract_depth(edit h:Arena[u32]) -> u32:
 	let step=os_step(edit h:,kind:3,key:0,data:fields)
 	if os_merged(edit h:,s:step,row:)==row: return 3
 	return 0
+
+fn os_contract_reclaim(edit h:Arena[u32]) -> u32:
+	var weak:FixedArray[u32,3]=fixed_new()
+	if os_reclaim(edit h:,edit weak:weak.as_mut_slice())!=0: return 1
+	let _=os_call(edit h:,op:56,a:0,b:0,c:0,d:0,e:0,x:0)
+	if h[OS_PREFIX]!=os_mark(h): return 2
+	let dead=os_text(edit h:,s:b"gone")
+	let _=os_alloc(edit h:,n:1024)
+	let text=os_text(edit h:,s:b"kept")
+	let row=os_vec(edit h:,tag:4)
+	let _=os_add(edit h:,v:row,x:text)
+	let base=h[OS_BASE]
+	let _=os_add(edit h:,v:base,x:row)
+	h[base+3]=row
+	h[OS_SHOWN]=base
+	weak[0]=row
+	weak[1]=dead
+	weak[2]=text
+	let count=os_reclaim(edit h:,edit weak:weak.as_mut_slice())
+	if count!=os_mark(h) or count!=h[OS_LIVE_WORDS] or count>=512: return 3
+	if h[OS_SHOWN]!=h[OS_BASE] or weak[1]!=0 or weak[0]==0: return 4
+	if h[h[OS_BASE]+3]!=weak[0] or os_at(h:,v:h[OS_BASE],i:0)!=weak[0]: return 5
+	if os_at(h:,v:weak[0],i:0)!=weak[2] or not os_eq(h:,a:weak[2],s:b"kept"): return 6
+	if os_reclaim(edit h:,edit weak:weak.as_mut_slice())!=count: return 7
+	let item=os_at(h:,v:h[OS_WORK],i:0)
+	if h[item]!=1: return 8
+	let next=os_text(edit h:,s:b"append")
+	let run=h[OS_BASE]
+	let _=os_add(edit h:,v:run,x:next)
+	if os_at(h:,v:run,i:1)!=next: return 9
+	return 0
