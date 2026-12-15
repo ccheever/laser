@@ -1,0 +1,51 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "reference": {
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0
+  },
+  "inputs": [
+    "vendor/scene/bytes.lsrk",
+    "effects/vendor/schema/wire.lsrk",
+    "effects/vendor/clipboard/identity.lsrk",
+    "effects/vendor/clipboard/writer.lsrk",
+    "effects/clipboard.lsrk"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 173,
+      "residual": 86
+    },
+    "wasm32": {
+      "approved": 173,
+      "residual": 86
+    }
+  },
+  "replay": {
+    "vectors": 87,
+    "cases": {
+      "0": 2,
+      "2": 28,
+      "3": 22,
+      "1": 17,
+      "5": 17,
+      "4": 1
+    },
+    "tests": 1,
+    "arms": 3
+  },
+  "wasm": 87,
+  "commands": [
+    "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib clipboard::",
+    "$LASER test cases.lsrk --pilot-fuel 200000000",
+    "$LASER build cases.lsrk --target=wasm32 --release --lean -o cases.wasm",
+    "node $ROOT/oracle/group.js effects",
+    "rustc --version"
+  ]
+}

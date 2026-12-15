@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/clipboard.rs,121,src,untouched,0,,Pending group check.
+android/hybrid/src/clipboard.rs,121,src,complete,1,clipboard.lsrk,Mounted FIFO and writer in K. Mutation checks pending.
 android/hybrid/src/local_calls.rs,268,src,untouched,0,,Pending group check.
 android/hybrid/src/http.rs,230,src,untouched,0,,Pending group check.
 android/hybrid/src/deadlines.rs,259,src,untouched,0,,Pending group check.

@@ -1,0 +1,17 @@
+fn ah_effects_case(tag: u32, x, want: Slice[u8], edit st: Slice[u64], edit store: Slice[u8]) -> bool:
+	facets fuel
+	if tag==0:
+		for i in 0..<st.len:
+			st[i]=0
+		return true
+	if tag==1:
+		if not ah_clipboard_observe(edit st:, session: scene_wide(b: x, i: 0), generation: x.read_u32_le(8), lifecycle: as_i64(scene_wide(b: x, i: 16)), account: as_i64(scene_wide(b: x, i: 24))): return false
+	if tag==2: return ah_clipboard_push(edit st:, edit queue: store, text: x)>=0
+	if tag==3:
+		var dst: FixedArray[u8, 512]=fixed_new()
+		let size=ah_clipboard_next(edit st:, queue: store, edit dst: dst.as_mut_slice())
+		if want.len==0: return size==-3
+		if size!=as_i64(want.len-8) or not dst.as_slice().eq_at(0, want.tail(8)): return false
+	if tag==5:
+		let _=ah_clipboard_finish(edit st:, ticket: scene_wide(b: x, i: 0), success: x[8]!=0)
+	return ah_clipboard_active_ticket(st)==scene_wide(b: want, i: 0)

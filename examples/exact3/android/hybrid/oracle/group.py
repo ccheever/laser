@@ -1,0 +1,104 @@
+"""One group, built from its release manifest and a disposable Rust package."""
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import runpy
+import struct
+import subprocess
+import sys
+import check as c
+import combined
+import integration
+
+name = sys.argv[1]
+mode = sys.argv[2] if len(sys.argv)>2 else "check"
+root = c.ROOT / name
+oracle = root / "oracle"
+work = c.WORK
+(work/"abi").mkdir(exist_ok=True)
+inputs = combined.joined(work, [name])
+program = (work/"hybrid.lsrk").read_text()
+trace = work/"trace.txt"
+vectors = oracle/"vectors.txt"
+
+
+def build():
+    lean = {}
+    for target, flags in [
+        ("native",["--static-lib","libfields.a","--emit-abi","abi"]),
+        ("wasm32",["--target=wasm32","-o","group.wasm"]),
+    ]:
+        out = c.run([c.LASER,"build","hybrid.lsrk","--release","--lean",*flags])
+        print(out,flush=True)
+        a,b = map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups())
+        lean[target] = dict(approved=a,residual=b-a)
+    return lean
+
+
+def harvest():
+    tree = c.workspace()
+    pkg = tree / "android/hybrid"
+    trace.unlink(missing_ok=True)
+    (pkg/"src/ah_trace.rs").write_text((c.ROOT/"oracle/trace.rs").read_text())
+    with (pkg/"src/lib.rs").open("a") as out:
+        out.write("\npub mod ah_trace;\n")
+    config = runpy.run_path(str(oracle/"setup.py"))
+    args = config["prepare"](pkg, oracle)
+    cmd = ["cargo","test","--offline","--locked","-p","exact-android",*c.FEATURES,*args]
+    env = dict(os.environ,RUSTFLAGS=c.FLAGS,RUST_TEST_THREADS="1",AH_ABI=str(work/"abi"),
+               AH_ADAPTER=str(work),AH_TRACE=str(trace),AH_MODE=mode)
+    c.LOG.append(" ".join(cmd))
+    counts = integration.suite(tree,cmd,env,work/"capture.log")
+    return counts
+
+
+def replay():
+    raw = bytearray()
+    tags = Counter()
+    for row in vectors.read_text().splitlines():
+        tag,a,b = row.split()
+        x,y = c.unhex(a),c.unhex(b)
+        raw.extend(struct.pack("<3I",int(tag),len(x),len(y))+x+y)
+        tags[tag]+=1
+    assert raw
+    body = (oracle/"replay.lsrk").read_text()
+    driver = (c.ROOT/"oracle/group.lsrk").read_text().replace("GROUP",name)
+    src = program+c.literal("TRACES",raw)+body+"\n"+driver
+    (work/"cases.lsrk").write_text(src)
+    out = c.run([c.LASER,"test","cases.lsrk","--pilot-fuel","200000000"])
+    print(out,flush=True)
+    passed,total = map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
+    assert total == passed > 0 and "Native -O3 == ASan/UBSan == Pilot" in out
+    return dict(vectors=sum(tags.values()),cases=tags,tests=passed,arms=3),src
+
+
+def main():
+    if mode=="replay":
+        replay()
+        return
+    lean = build()
+    if mode=="build":
+        return
+    counts = harvest()
+    if mode=="capture":
+        print(trace)
+        return
+    if mode=="bench":
+        return
+    if trace.read_bytes()!=vectors.read_bytes():
+        raise SystemExit("inspect changed trace at "+str(trace))
+    info,src = replay()
+    c.run([c.LASER,"build","cases.lsrk","--target=wasm32","--release","--lean","-o","cases.wasm"])
+    c.run(["node",str(c.ROOT/"oracle/group.js"),name])
+    result = dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
+                  rustc=c.run(["rustc","--version"]).strip(),host=platform.platform(),
+                  reference=counts,inputs=inputs,rung1=lean,replay=info,wasm=info["vectors"],
+                  commands=c.LOG)
+    (root/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
+
+
+if __name__=="__main__":
+    main()
