@@ -8,6 +8,7 @@ fn main() {
         );
     }
     key_edges();
+    session_scripts();
     examples();
     extra();
     completions();
@@ -489,4 +490,145 @@ fn key_edges() {
         "ha_manycase(s: b\"xyz\",keys: b\"\\x01\\x02\\x00\\x00\\x00xy\\x01\\x00\\x00\\x00\\x00\",expected: b\"{}\")",
         bytes(&keys::scrub("xyz", &keys))
     );
+}
+
+/// Seeded session scripts through the public HarnessData. Each step is a
+/// type byte (0 session call, 1 background notice, 2 poll), a mode byte
+/// (1 fullscreen), the sequence number and four length-prefixed strings:
+/// printed, kind, text and argument. A call chains the hash of its whole
+/// view, where every assistant and notice entry keeps only the deferral tag
+/// 11 for its blocks. A poll chains its flag.
+fn session_scripts() {
+    for name in keys::NAMES {
+        std::env::remove_var(name);
+    }
+    let prompts = [
+        "hello", "run ls", "run echo x", "bash it", "please approve", "/help", "/clear", "/diff",
+        "/unicode", "/ascii", "/image", "/stress 3", "/stress 0", "/stress abc", "/model mock-fast",
+        "/model openai/default", "/model", "/key", "/nope", "", "  hi  ", "use sk-123456 now",
+        "abcdef twice abcdef",
+    ];
+    let printed = ["", "1", "2", "3", "5", "0", "01", "x", "4294967295", "4294967296"];
+    let models = ["mock", "mock-fast", "anthropic/default", "openai/default", "nope"];
+    let providers = ["openai", "anthropic", "openrouter", "bogus"];
+    let values = ["sk-123456", "", " short ", "abcdef", "  x  "];
+    let notices = ["background done", "**bold** note", ""];
+    let mut seed = 0x2545f491u32;
+    let mut next = |n: u32| {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed % n
+    };
+    for script in 0..40 {
+        let data = HarnessData::new(Options::offline(None));
+        let mut steps = vec![];
+        let mut hash = 0u32;
+        let mut seq = 0i64;
+        let mut images: Vec<String> = vec![];
+        let count = if script % 10 == 9 { 120 } else { 30 };
+        for _ in 0..count {
+            let pick = next(20);
+            let kind_of = if pick < 2 { 1 } else if pick < 4 { 2 } else { 0 };
+            let mode = next(4) == 0;
+            seq += [1, 1, 1, 0, -1, 2][next(6) as usize];
+            let seq_byte = seq.clamp(0, 255);
+            let p = printed[next(printed.len() as u32) as usize];
+            let (kind, a, arg) = match next(10) {
+                0..=4 => ("submit", prompts[next(prompts.len() as u32) as usize].to_string(), ""),
+                5 => ("approve", format!("appr-{}", next(8)), ["yes", "no", "always", ""][next(4) as usize]),
+                6 => ("interrupt", String::new(), ""),
+                7 => ("setModel", models[next(models.len() as u32) as usize].to_string(), ""),
+                8 => ("setKey", providers[next(4) as usize].to_string(), values[next(values.len() as u32) as usize]),
+                _ => ("bogus", "x".to_string(), ""),
+            };
+            let note = notices[next(3) as usize];
+            steps.extend([kind_of, mode as u8, seq_byte as u8]);
+            for t in [p, kind, if kind_of == 1 { note } else { &a }, arg] {
+                steps.push(t.len() as u8);
+                steps.extend(t.as_bytes());
+            }
+            match kind_of {
+                1 => data.push_background_notice(note),
+                2 => {
+                    let mut d = data.clone();
+                    hash = hash.wrapping_mul(31).wrapping_add(d.poll_changed() as u32);
+                }
+                _ => {
+                    let input = [
+                        Value::str(if mode { "fullscreen" } else { "inline" }),
+                        Value::str(p),
+                        Value::Unit,
+                        Value::Number(seq_byte as f64),
+                        Value::str(kind),
+                        Value::str(&a),
+                        Value::str(arg),
+                    ];
+                    let mut d = data.clone();
+                    let view = d.call("session", &input).unwrap();
+                    let Value::Record(r) = &view else { panic!() };
+                    let Value::List(entries) = &r[7] else { panic!() };
+                    for e in entries.iter() {
+                        if let Value::Record(f) = e {
+                            let path = f[7].as_str().unwrap_or("");
+                            if f[1].as_str() == Some("image") && !images.iter().any(|x| x == path) {
+                                let _ = std::fs::remove_file(path);
+                                images.push(path.to_string());
+                            }
+                        }
+                    }
+                    hash = session_hash(hash, &view, &images);
+                }
+            }
+        }
+        println!(
+            "ha_play(steps: b\"{}\",expected: {hash})",
+            steps.iter().map(|x| format!("\\x{x:02x}")).collect::<String>()
+        );
+    }
+}
+
+fn session_hash(h: u32, v: &Value, images: &[String]) -> u32 {
+    fn enc(v: &Value, images: &[String], b: &mut Vec<u8>) {
+        match v {
+            Value::Number(x) => {
+                b.push(2);
+                b.extend(x.to_le_bytes());
+            }
+            Value::Bool(x) => b.push(if *x { 6 } else { 5 }),
+            Value::List(items) | Value::Record(items) => {
+                let record = matches!(v, Value::Record(_));
+                b.push(if record { 3 } else { 4 });
+                let deferred = record
+                    && items.len() == 9
+                    && matches!(items[8], Value::List(_))
+                    && matches!(items[1].as_str(), Some("assistant" | "notice"));
+                for (j, item) in items.iter().enumerate() {
+                    if deferred && j == 8 {
+                        b.push(11);
+                    } else {
+                        enc(item, images, b)
+                    }
+                }
+                b.push(0)
+            }
+            _ => {
+                if let Some(s) = v.as_str() {
+                    let mut s = s.to_string();
+                    for image in images {
+                        s = s.replace(image.as_str(), "IMAGE");
+                    }
+                    b.push(1);
+                    b.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+                    b.extend(s.as_bytes())
+                } else {
+                    b.push(7)
+                }
+            }
+        }
+    }
+    let mut b = vec![];
+    enc(v, images, &mut b);
+    b.iter()
+        .fold(h, |h, c| h.wrapping_mul(31).wrapping_add(*c as u32))
 }

@@ -368,3 +368,144 @@ pub fn test_lib_refusals() -> bool:
 	let n=ha_view(m: m.as_slice(),log: b.as_slice(),queue: b"",toast: b"",cwd: b"/workspace",mode: b"inline",edit b: v.as_mut_slice())
 	if n==0 or n>v.len: return false
 	return ha_view(m: m.as_slice(),log: b.as_slice(),queue: b"",toast: b"",cwd: b"/workspace",mode: b"inline",edit b: v.as_mut_slice().take_mut(n-1))==0
+
+// Position after the wire value that starts at p.
+fn ha_skipv(s: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	var q=p
+	var depth: u32=0
+	while q<s.len:
+		let t=s[q]
+		q+=1
+		if t==1: q+=4+s.read_u32_le(q)
+		else if t==2: q+=8
+		else if t==11: q+=5+s.read_u32_le(q+1)
+		else if t==3 or t==4: depth+=1
+		else if t==0: depth-=1
+		if depth==0: return q
+	return q
+
+// Hash the tokens of s[a..z), keeping only the tag of a deferred value.
+fn ha_hashv(h: u32,s: Slice[u8],a,z: u32) -> u32:
+	facets no_gc, fuel
+	var g=h
+	var p=a
+	while p<z:
+		let t=s[p]
+		g=g*%31+%as_u32(t)
+		p+=1
+		var n: u32=0
+		if t==1: n=4+s.read_u32_le(p)
+		else if t==2: n=8
+		else if t==11: p+=5+s.read_u32_le(p+1)
+		g=ha_hashbytes(h: g,s: s.tail(p).take(n))
+		p+=n
+	return g
+
+fn ha_hashbytes(h: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var g=h
+	for i in 0..<s.len:
+		g=g*%31+%as_u32(s[i])
+	return g
+
+// The whole view with the blocks of every assistant and notice entry
+// reduced to the tag 11, as session_hash in ref.rs encodes it.
+fn ha_vhash2(h: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=1
+	for i in 0..<7:
+		p=ha_skipv(s:,p:)
+	var g=ha_hashv(h:,s:,a: 0,z: p+1)
+	p+=1
+	while s[p]!=0:
+		let k=ha_skipv(s:,p: p+1)
+		var e=k
+		for i in 0..<7:
+			e=ha_skipv(s:,p: e)
+		let end=ha_skipv(s:,p: e)
+		g=ha_hashv(h: g,s:,a: p,z: e)
+		let kind=s.tail(k+5).take(s.read_u32_le(k+1))
+		if ha_eq(s: kind,t: b"assistant") or ha_eq(s: kind,t: b"notice"): g=g*%31+%11
+		else: g=ha_hashv(h: g,s:,a: e,z: end)
+		g=g*%31+%as_u32(s[end])
+		p=end+1
+	return ha_hashv(h: g,s:,a: p,z: s.len)
+
+fn ha_copy(s: Slice[u8],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<s.len: return false
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	return true
+
+// Replay a seeded session script (session_scripts in ref.rs) as the
+// adapter drives K: redact a submitted prompt, complete a host request,
+// keep the key store and publish the view.
+fn ha_play(steps: Slice[u8],expected: u32) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,8192]=fixed_new()
+	var log: FixedArray[u8,65536]=fixed_new()
+	var queue: FixedArray[u8,4096]=fixed_new()
+	var toast: FixedArray[u8,4096]=fixed_new()
+	var view: FixedArray[u8,65536]=fixed_new()
+	var kv: FixedArray[u8,512]=fixed_new()
+	var kv2: FixedArray[u8,512]=fixed_new()
+	var sec: FixedArray[u8,512]=fixed_new()
+	var red: FixedArray[u8,512]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var name: FixedArray[u8,32]=fixed_new()
+	var kn: u32=0
+	if not ha_init(edit m: m.as_mut_slice(),edit b: log.as_mut_slice(),cwd: b"/workspace",mask: 0): return false
+	var hash: u32=0
+	var p: u32=0
+	while p<steps.len:
+		let kind_of=steps[p]
+		let full=steps[p+1]!=0
+		let seq=as_i64(steps[p+2])
+		let n1=as_u32(steps[p+3])
+		let printed=steps.tail(p+4).take(n1)
+		let q1=p+4+n1
+		let n2=as_u32(steps[q1])
+		let kind=steps.tail(q1+1).take(n2)
+		let q2=q1+1+n2
+		let n3=as_u32(steps[q2])
+		let a=steps.tail(q2+1).take(n3)
+		let q3=q2+1+n3
+		let n4=as_u32(steps[q3])
+		let arg=steps.tail(q3+1).take(n4)
+		p=q3+1+n4
+		if kind_of==1:
+			if not ha_session(edit m: m.as_mut_slice(),edit b: log.as_mut_slice(),edit queue: queue.as_mut_slice(),edit toast: toast.as_mut_slice(),cwd: b"/workspace",printed: b"",seq: 0,kind: b"",s: a,arg: b"",notice: true): return false
+			continue
+		if kind_of==2:
+			if ha_poll(edit m: m.as_mut_slice()): hash=hash*%31+%1
+			else: hash=hash*%31
+			continue
+		var ok=false
+		if ha_redact_prompt(kind:,notice: false):
+			let ns=ha_list(data: kv.as_slice().take(kn),names: false,edit b: sec.as_mut_slice())
+			if ns<2: return false
+			let r=ha_trim(s: a)
+			let lo=as_u32(r>>32)
+			let nr=ha_redactions(s: a.tail(lo).take(as_u32(r)-lo),keys: sec.as_slice().take(ns-1).tail(1),edit tmp: tmp.as_mut_slice(),edit b: red.as_mut_slice())
+			if nr==0xffffffff: return false
+			ok=ha_session(edit m: m.as_mut_slice(),edit b: log.as_mut_slice(),edit queue: queue.as_mut_slice(),edit toast: toast.as_mut_slice(),cwd: b"/workspace",printed:,seq:,kind:,s: red.as_slice().take(nr),arg:,notice: false)
+		else: ok=ha_session(edit m: m.as_mut_slice(),edit b: log.as_mut_slice(),edit queue: queue.as_mut_slice(),edit toast: toast.as_mut_slice(),cwd: b"/workspace",printed:,seq:,kind:,s: a,arg:,notice: false)
+		if not ok: return false
+		if m[16]==1:
+			if not ha_complete(edit m: m.as_mut_slice(),edit log: log.as_mut_slice(),edit b: toast.as_mut_slice(),mask: ha_mask(data: kv.as_slice().take(kn)),failed: false,cleared: arg.len==0,s: b"IMAGE"): return false
+		else if m[16]!=0:
+			let nn=ha_name(id: m[16]-1,edit b: name.as_mut_slice())
+			let r=ha_trim(s: arg)
+			let lo=as_u32(r>>32)
+			let nk=ha_update(data: kv.as_slice().take(kn),name: name.as_slice().take(nn),value: arg.tail(lo).take(as_u32(r)-lo),edit b: kv2.as_mut_slice())
+			if nk==0xffffffff or not ha_copy(s: kv2.as_slice().take(nk),edit dst: kv.as_mut_slice()): return false
+			kn=nk
+			if not ha_complete(edit m: m.as_mut_slice(),edit log: log.as_mut_slice(),edit b: toast.as_mut_slice(),mask: ha_mask(data: kv.as_slice().take(kn)),failed: false,cleared: arg.len==0,s: name.as_slice().take(nn)): return false
+		var nv: u32=0
+		if full: nv=ha_view(m: m.as_slice(),log: log.as_slice(),queue: queue.as_slice(),toast: toast.as_slice(),cwd: b"/workspace",mode: b"fullscreen",edit b: view.as_mut_slice())
+		else: nv=ha_view(m: m.as_slice(),log: log.as_slice(),queue: queue.as_slice(),toast: toast.as_slice(),cwd: b"/workspace",mode: b"inline",edit b: view.as_mut_slice())
+		if nv==0: return false
+		hash=ha_vhash2(h: hash,s: view.as_slice().take(nv))
+	return hash==expected

@@ -237,18 +237,31 @@ impl Session {
             };
             let failed = result.is_err();
             let msg = result.unwrap_or_else(|e| e);
-            next.bytes.resize(next.bytes.len() + msg.len() + 64, 0);
-            next.toast.resize(next.toast.len() + msg.len() + 64, 0);
-            assert!(k::ha_complete(
-                &mut next.m,
-                &mut next.bytes,
-                &mut next.toast,
-                mask(&self.keys),
-                failed,
-                arg.is_empty(),
-                msg.as_bytes()
-            )
-            .unwrap())
+            // K refuses only for want of room: an entry row, log or toast
+            // bytes. Retry the completion with larger loans, as above.
+            let mut cap = 1;
+            next = loop {
+                let mut v = next.clone();
+                v.m.resize(width(v.m.len() * cap) as usize, 0);
+                v.bytes
+                    .resize(width(v.bytes.len() * cap + msg.len() + 64) as usize, 0);
+                v.toast
+                    .resize(width(v.toast.len() * cap + msg.len() + 64) as usize, 0);
+                if k::ha_complete(
+                    &mut v.m,
+                    &mut v.bytes,
+                    &mut v.toast,
+                    mask(&self.keys),
+                    failed,
+                    arg.is_empty(),
+                    msg.as_bytes(),
+                )
+                .unwrap()
+                {
+                    break v;
+                }
+                cap *= 2
+            };
         }
         self.store = next
     }
