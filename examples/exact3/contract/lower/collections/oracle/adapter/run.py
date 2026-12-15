@@ -5,7 +5,10 @@ adapter=Path(__file__).resolve().parent
 tree=Path(os.environ['RUST_TREE']).resolve()
 work=Path.cwd()
 overlay=work/'exact3'
-shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+if not overlay.exists():
+    shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+else:
+    shutil.copyfile(tree/'contract/lower/src/collection.rs',overlay/'contract/lower/src/collection.rs')
 lower=overlay/'contract/lower/src'
 
 def replace(path,start,end,name):
@@ -16,9 +19,11 @@ def replace(path,start,end,name):
     f.write_text(s[:i]+(adapter/name).read_text()+'\n'+s[j:])
 
 replace('collection.rs','/// Refuse publication','fn is_virtual_list','port.rs')
-env=dict(os.environ,RUSTC_WORKSPACE_WRAPPER=str(adapter/'wrapper.py'),
+shutil.copyfile(adapter/'origin.rs',lower/'origin.rs')
+shutil.copyfile(adapter/'actions.rs',lower/'origin/actions.rs')
+env=dict(os.environ,RUSTC_WRAPPER=str(adapter/'wrapper.py'),
          CL_FFI=str(work/'libcl_ffi.rlib'),RUST_TEST_THREADS='2',
-         RUSTDOCFLAGS=f'--extern cl_ffi={work}/libcl_ffi.rlib')
+         RUSTDOCFLAGS=f'-L dependency={work} --extern cl_ffi={work}/libcl_ffi.rlib')
 def suite(package,*args):
     cmd=['cargo','test','--offline','--locked','-p',package,*args]
     print(' '.join(cmd),flush=True)

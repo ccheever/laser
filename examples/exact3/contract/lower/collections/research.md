@@ -28,3 +28,27 @@ port projections. The three seeds change mixed-authority precedence,
 the second span and capacity refusal. All failed as expected. The
 initial harness had to include proc macro directories in rustc lookup
 and ignore Cargo progress lines when consuming artifact JSON.
+
+## Descriptor preparation
+
+[The paired samples](oracle/bench.txt) count 50,000 calls each. Their
+joint peak was 3,840 KiB. K took longer in each of the nine pairs.
+The checksum and span checks are inside each timed iteration.
+
+Actions use a bracket stream. An alternative reuses its parent's incoming
+count and contributes its maximum at close. Only the outermost call is
+saved for an indirect ninth write. A sorted span table permits binary
+search without a Rust map in the K path. Set arguments use a direct
+index by field ordinal. The draft key lists are variable-width entries
+in a caller loan. On capacity failure the used prefix is unchanged.
+The initial loop with nested key comparisons failed the Lean cutpoint
+gate. Extracting the equality helper allowed the build to pass.
+
+The replay compares 298 projections plus five private tests on all three
+arms. The slot initializer and set-field vectors derive from decoded
+plans. The set replay reverses the named arguments to distinguish field
+order from input order. Exact-plan supplies Rust's GraphQL and pointer
+predicates. The local K equivalents have no callable implementation in
+the current plan snapshot. The hosted adapter still constructs the
+syntax projections and typed Plan values. The Plan encoder remains a
+dependency. Do not infer standalone lowering from ABI parity.

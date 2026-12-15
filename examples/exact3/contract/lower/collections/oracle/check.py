@@ -16,7 +16,9 @@ vectors = oracle/'vectors.jsonl'
 commands = []
 
 def run(*cmd, cwd=work, label=None, reject=False):
-    commands.append(' '.join(map(str, cmd)).replace(str(work),'$BUILD').replace(str(target),'$CARGO_TARGET_DIR').replace(str(src),'$GROUP').replace(laser,'laser'))
+    commands.append(' '.join(map(str, cmd)).replace(str(work),'$BUILD').replace(str(target),'$CARGO_TARGET_DIR').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').replace(str(src),'$GROUP').replace(laser,'laser'))
+    if cmd[0]=='rustc' and '-L' in cmd:
+        commands[-1]=commands[-1].split(' -L ')[0]+' [library paths from Cargo artifacts or generated ABI]'
     p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if label:
         (work/(label+'.log')).write_text(p.stdout)
@@ -26,6 +28,7 @@ def run(*cmd, cwd=work, label=None, reject=False):
     return p.stdout
 
 def lit(s):
+    if isinstance(s,int): return str(s).lower()
     if isinstance(s,list):
         s = b''.join(struct.pack('<I',w) for w in s)
     elif isinstance(s,str):
@@ -36,7 +39,12 @@ def suite(rows):
     code = (oracle/'replay.lsrk').read_text()
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
-        labels = {'port':'ds a b text expect'}[tag].split()
+        labels = dict(port='ds a b text expect',actions='events coords table error expected',
+            graphql='path ok',paths='text fields expected',write='input expected',
+            slot='subject i name init',status='name slots expected',subject='reads expected',
+            order='key field served ordered descending account paged result',
+            bound='n words visits bound admission',set='fields key args expected')[tag].split()
+        if tag in ('write','slot','subject','status','order'): values[-1]=bytes(values[-1])
         args = ', '.join(f'{k}: {lit(v)}' for k,v in zip(labels,values,strict=True))
         code += f'\npub fn test_cl_col_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n  return cl_col_test_{tag}({args})\n'
     return code
@@ -51,6 +59,14 @@ def parity(source, tests, label, reject=False):
         return n
 
 source = library()
+def subset(module,raw):
+    tags=dict(port=['port'],work=['bound'],actions=['actions','status','slot','subject'],
+        writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach'])
+    return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
+
+if mode==['probe']:
+    parity(source,subset(env['CL_MODULE'],vectors.read_text()),'parity')
+    sys.exit(0)
 if mode==['replay']:
     parity(source,suite(vectors.read_text().splitlines()),'parity')
     sys.exit(0)
@@ -69,7 +85,6 @@ def harness():
             paths.add(Path(f).parent)
             if f.endswith('.rlib'):
                 deps[row['target']['name']]=f
-                paths.add(Path(f).parent)
     args = ['rustc','--edition=2021','--test','harvest.rs','-o','harvest']
     for d in sorted(paths):
         args.extend(['-L',f'dependency={d}'])
@@ -88,6 +103,13 @@ def harness():
     inputs=(work/'inputs').read_text().splitlines()
     cases={json.loads(row)[0] for row in inputs}
     assert int(re.search(r'(\d+) passed',res)[1])==len(cases)
+    original=(manifest/'src/origin/work.rs').read_text()
+    def section(a,b):
+        i=original.index(a)
+        return original[i:original.index(b,i)]
+    (work/'work.rs').write_text(section('#[derive','fn source')+section('fn within_descriptor_bound','#[test]')+
+        section('fn within_admission_bound','#[test]')+(oracle/'probes.rs').read_text())
+    shutil.copyfile(oracle/'adapter/actions.rs',work/'actions.rs')
     shutil.copyfile(oracle/'vectors.rs',work/'vectors.rs')
     run('rustc','--edition=2021','vectors.rs','-o','vectors',*args[6:],label='compile_vectors')
     raw=run('./vectors',label='vectors')
@@ -95,8 +117,10 @@ def harness():
     print(counts,flush=True)
     return raw,counts
 
-if mode not in ([],['record'],['bench']): sys.exit('usage: ./check.sh [bench|replay|record]')
-if mode!=['bench']:
+if mode not in ([],['record'],['bench'],['kernels']): sys.exit('usage: ./check.sh [bench|replay|record]')
+if mode==['kernels']:
+    raw=vectors.read_text()
+elif mode!=['bench']:
     raw,counts=harness()
     if mode==['record']:
         vectors.write_text(raw)
@@ -127,10 +151,27 @@ replay=suite(raw.splitlines())
 total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
+mutations.extend([
+    ('actions','if count==8:', 'if count==7:'),
+    ('actions','if call!=CL_NONE: slots[0]=call','if false: slots[0]=call'),
+    ('actions','code[6]=22','code[6]=21'),
+    ('actions','b"#collection:pending:"','b"#collection:current:"'),
+    ('work','work[3]!=','work[3]=='),
+    ('work','as_u64(visits)<=','as_u64(visits)<'),
+    ('writes','dst[1]=n','dst[1]=0'),
+    ('writes','site[2]=5-op','site[2]=op'),
+    ('writes','return as_u64(cache[p+1])','return as_u64(next)'),
+    ('served','count>127','count>1'),
+    ('served','or path[0]!=47','or path[0]==47'),
+    ('served','if argc!=0: return 1','if argc!=0: return 3'),
+    ('origin','serial!=job[2]','serial==job[2]'),
+    ('origin','if descending: dst[7]=1','if descending: dst[7]=0'),
+])
 for i,(module,before,after) in enumerate(mutations):
+    print(i,module,before,flush=True)
     piece=(src/(module+'.lsrk')).read_text()
     assert piece.count(before)==1
-    parity(source.replace(piece,piece.replace(before,after)),replay,f'mut{i}',True)
+    parity(source.replace(piece,piece.replace(before,after)),subset(module,raw),f'mut{i}',True)
 wasm=replay.replace('pub fn test_cl_', '@export_abi\npub fn test_cl_')
 names=re.findall('pub fn (test_cl_\\w+)\\(',wasm)
 assert len(names)==total
@@ -138,6 +179,7 @@ assert len(names)==total
 run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
     *[x for name in names for x in ('--wasm-export','laser_'+name)],label='wasm')
 print(run('node',oracle/'wasm.js',str(total),label='wasm_run'),flush=True)
+if mode==['kernels']: sys.exit(0)
 pin=Path(env['KPORT'])/'compiler-pin' if 'KPORT' in env else None
 exact=run('git','rev-parse','HEAD',cwd=tree).strip() if (tree/'.git').exists() else env['EXACT3_PIN']
 info=dict(exact3=exact,laser=pin.read_text().strip() if pin else env['K_PIN'],
