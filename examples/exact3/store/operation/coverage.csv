@@ -7,7 +7,7 @@ store/operation/src/lib.rs,594,src,complete,1,evaluate.lsrk snapshot.lsrk bridge
 store/operation/src/sha256.rs,184,src,complete,1,sha256.lsrk tests/sha.lsrk,Streaming SHA and split update
 store/operation/tests/checks/agent.rs,828,test,replayed,1,tests/agent.lsrk tests/evaluate.lsrk tests/receipt.lsrk,Five cases including bounded probe
 store/operation/tests/checks/fault.rs,32,test,complete,1,tests/evaluate.lsrk,Corrupted private form
-store/operation/tests/checks/form.rs,467,test,replayed,1,tests/form.lsrk tests/private.lsrk,14 operation cases. Two manifest checks run only in Rust
+store/operation/tests/checks/form.rs,467,test,replayed,1,tests/form.lsrk tests/private.lsrk,13 operation cases. Two manifest checks run only in Rust
 store/operation/tests/checks/generated.rs,229,test,replayed,1,tests/stream.lsrk tests/form.lsrk,100000 seeds including arbitrary and damaged bytes
 store/operation/tests/checks/main.rs,123,test,replayed,1,tests/stream.lsrk form.lsrk,Shared fixture builder. Allocator self-test stays Rust. K allocation mutation
 store/operation/tests/checks/model.rs,948,test,replayed,1,tests/stream.lsrk tests/evaluate.lsrk,Five cases including retries and generated trees

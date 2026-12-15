@@ -11,20 +11,15 @@ The macOS system archive tool rejected the static library flag with
 `ar: illegal option -- D` and `ar rcsD failed (exit status: 1)`.
 Link the emitted C object directly. The pinned ABI includes safe Rust slice wrappers.
 
-[inferred] Measure integrated decode and receipt generation for the rename fixture
-against release Rust, alternating paired timings and a Rust repeat as noise control.
-Use median paired changes and report the spread with memory. No adoption on a noisy tie.
-No language change proposed for hex. Review seats remain open under the lane fence.
 [observed] Initial harness link failed with `error[E0514]: found crate exact_operation compiled by an incompatible version of rustc`. Use the toolchain selected in the Exact3 checkout for the harness too.
 [observed] The system linker then reported `ld: could not parse bitcode object file` (LLVM 23 producer, Apple 21 reader). Thin LTO in the matching Rust compiler resolved it. All 1,280 hex comparisons passed.
 [observed] Streaming SHA uses 26 u32 words and no heap. The three FIPS cases pass including split padding. K requires explicit bindings for unit calls and u64 counts on shifts of u64.
-[observed] The manifest lists build-only serde_json and sha2. K accepts the concrete ordered JSON grammar at the pin, checks all scalar layouts and tag sets and emits 32 constants. Digest 17923411978058691225 agrees. The codec is specialized to this grammar. A new layout needs a codec edit.
+[observed] The manifest lists build-only serde_json and sha2. K accepts the concrete ordered JSON grammar at the pin, checks all scalar layouts and tag sets and emits 32 Rust-equivalent constants and 13 instruction widths. Digest 17923411978058691225 agrees. The codec is specialized to this grammar. A new layout needs a codec edit.
 
 [observed] Decode and re-encode passed the Rust generator with all 100,000 seeds.
 The first three-arm replay passed 29 entries. Validation precedes publication of the
 offset count. The checked copy and borrowed form share the checker, so the Rust
-refusal comparison is important. The generated replay is a sample, while the
-native differential traverses the full loops. No language change needed for wire reads.
+refusal comparison is important. This first replay sampled the generator. The full stream below supersedes it. No language change needed for wire reads.
 
 [observed] The full native evaluation differential includes the Rust tree oracle,
 lazy retries and 2,048 UTF-8 cases. K uses a snapshot table rather than a stored
@@ -47,3 +42,71 @@ receipt hashing. Each snapshot operation is issued once. Rust retains its
 public value types and loans. The initial overlay compile reported
 `error[E0432]: unresolved import Instruction` from work.rs. Restoring the
 type import under cfg(test) was enough. No changes to the tests.
+
+## Reassessment after the steering change
+
+[observed] The final compiler is dc92ac9b. It can import an integer
+record declaration. The only shared record here crosses the helper
+boundary as a value. op_value returns OpValue and op_compare takes two.
+The new import capability cannot remove that join. There is still just
+one private definition, in snapshot.lsrk. There was no numbered base
+snapshot available. Local helpers cover UTF-8 validation, hex, little
+endian fields and limits, ordered key comparison, the build-time JSON
+subset and the bytewise SHA-256 transcript. No other workspace crate
+was needed. No new language proposal or sub-RFC. The lane excludes
+reviewers, leaving Astra, Fable and Neon seats open.
+
+[observed] The scratch harness replaces calls in copies of the reference
+integration tests. The linked library stays original. The three cases
+without operation inputs check the Cargo manifest twice and calibrate
+the Rust global allocator once. The latter cannot see native K allocations.
+The allocation mutation yielded `op_finish failed certify no_alloc`.
+The harness suspends allocation accounting for its own vector writes.
+The independent integration run preserves the original tests, allocator,
+manifest and assertions. The adapter's Cargo build warns about unused
+build dependencies sha2 and serde_json because K performs that work.
+
+[observed] Reversing signed less-than initially survived the small
+replay with `signed 0` and `{"ok":true,"passed":32,"failed":0}`.
+The full generator had no guarantee of reaching that operation in
+the focused subset. Added 18 Rust programs using the six comparisons
+on signed extrema, a negative value and equality. These contribute
+18 decodes and 18 executions. Other additions include prefix truncations,
+seeded corruption, UTF-8 overlongs, surrogates and out-of-range scalars.
+A K-only suspension test checks request identity, no publication, error
+and successful reuse. The generator suite checks 32 constants against
+the Rust output and the two generated artifacts across three backends.
+A new schema needs a review of the fixed header, field offsets, numeric
+tag ranges, and array sizes even if the table parser accepts it.
+
+[observed] The full stream retains duplicate trials and retries. Frame
+counts measure calls, not distinct inputs. It covers the 100,000 byte
+generator seeds, 20,000 model seeds and 2,048 note cases. The stream
+compares observable state and ordered outputs. It does not prove every
+possible interleaving of field callbacks. The request test, Rust work
+bounds and unmodified integration tests check ordering and work directly.
+The original fault injection corrupts the decoded Rust view's count.
+K rejects the mismatch with its cache. The separate K test corrupts a
+private offset to reach the interpreter's fault path.
+
+[inferred] Passing the functional gate leaves integration costs open.
+The native API consumes a contiguous blob and validates the snapshot
+on entry. The Rust callback path packs unrelated strings and recomputes
+prefixes, including SHA work, for each suspension. The work bounds
+count logical steps and observable calls. They exclude recomputed
+steps. Preserving a continuation would avoid that repeated work.
+A future comparison should isolate snapshot packing, validation,
+callback replay and hashing before optimizing any one component.
+There is no adoption decision in this lane.
+
+## Timing rule
+
+Run `./check.sh bench` once. Alternate the order of optimized K and
+shipping release Rust in five pairs of 10,000 rename decodes and dry
+runs. Both check verdict, changed counts and all receipt bytes. Use
+the paired ratios and their range as a smoke test. No inference of
+parity or stable regression from one run on the shared machine.
+The Rust provider branches over one immutable row. K scans the same
+prepacked row and checks the byte view. Neither arm includes staging,
+the Rust compatibility overlay or transport. The interface differences
+and shared host limit any conclusion about service performance.
