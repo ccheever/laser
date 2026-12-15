@@ -96,7 +96,7 @@ release static library. The adapter cost includes environment checks,
 allocation, producer projection, copying and publication. This measures
 one hosted path. It cannot isolate compiler or visitor time.
 
-The timing baseline predates the adapter size checks added for audit.
+The timing baseline predates the adapter size checks and the Update 5 compiler.
 The first [raw run](oracle/bench-first.tsv) reported a uniform 44,372 KiB
 peak inherited from the Python driver. The [repeat](oracle/bench.tsv)
 uses GNU time to measure the same compiled test binary and adds a
@@ -115,31 +115,31 @@ would be worth measuring before changing the compiler.
 
 The final table includes every direct invocation observed from the
 original lower tests and five constructed families. Capture observed
-48,469 calls. A second independent capture compared byte for byte with
-the 9,754 distinct committed vectors. Cases include edit fixture values,
+48,892 calls. A second independent capture compared byte for byte with
+the 9,855 distinct committed vectors. Cases include edit fixture values,
 neighbors of 4.0, nonfinite numbers and a sequence starting from seed
 71. The remaining generators enumerate style, shape, layout, path,
 shadowing, alias, index and guard cases. All twelve diagnostic codes
 appear among the expected answers. Capture deduplicates whole calls
 while retaining the full order and multiplicity within each result.
 
-All 263 batches and 37 additional private checks passed on native,
+All 268 batches and 42 additional private checks passed on native,
 ASan/UBSan, Pilot and freestanding Wasm in Node. Private checks include
 zero, one byte short, exact and ample capacity for every operation.
 They also cover empty input, broken row links, bad offsets, invalid
 UTF-8, unknown operations, missing envelopes and drag property limits. Native Lean
-approved 1,821 sites with 655 residual. Wasm including tests approved
-2,344 with 677 residual. The marks certify individual checks. The
+approved 1,840 sites with 650 residual. Wasm including tests approved
+2,390 with 672 residual. The marks certify individual checks. The
 boundary still assumes producer-correct typed rows and service replies.
 
-All 18 manual faults produced a false result on all three builds. For
+All 21 manual faults produced a false result on all three builds. For
 each fault `oracle/faults.py` copies the changed function and its callers,
 renames them independently and runs that operation's original cases.
 A compile failure cannot satisfy this check. The separate [kmutate
-sample](oracle/kmutate.tsv) refused one change per implementation file
-with seed 1116 except for container, which uses 42. The first
-container seed changed range syntax. The new one changes a numeric
-comparison. All 15 samples now compile and fail at run time.
+sample](oracle/kmutate.tsv) used four changes per file and seed 2401.
+Of 60 changes, 59 were refused, including three invalid range tokens.
+One equivalent retry is explained in [the ledger](mutation-survivors.tsv).
+The [audit response](AUDIT-RESPONSE.md) lists the new checks.
 
 The first access sample set the known-row early return unconditionally.
 It survived a run restricted to container visitors. Adding operations
@@ -154,30 +154,33 @@ branch or arbitrary producer tree is covered.
 
 The original 205 active lower tests passed with 47,210 calls into K.
 Cargo ignored three full-width operand tests by default. The five
-constructed families passed through the same Rust surface with 1,259
+constructed families passed through the same Rust surface with 1,682
 calls covering every operation and no answers missing from the
 reference table. The two counts add up to the live capture count.
 The generated ABI also passed a direct replay of all distinct inputs.
-Forcing each of the 13 operations in turn to return no bytes failed
+Forcing each of the 14 operations in turn to return no bytes failed
 the ABI comparison. Both Cargo filters exclude only the named new
 harness tests, which run separately.
 
 The 25 tests of `exact-core-eval` passed and made five calls, all to
-horizontal flex. The active lower suite exercises ten operations. The
-fixed-beside and both transform paths rely on the supplemental cases.
-The downstream run proves that the library participates in actual
-lowering. It provides no independent coverage of those three paths.
+horizontal flex. The active lower suite exercises ten operations.
+The two original Contract CLI modules exercise all 14, including
+38 fixed-beside calls, 200 owner calls, 200 drag calls and 892 drag
+orderings in the focused integration run. Both the untouched Rust
+and the replacement builds passed 40 of 41 tests. They failed at the
+same Runner error assertion after the warning check. The failure
+and the comparison rule are described in [the response](AUDIT-RESPONSE.md).
 Rust still produces service rows in the adapter and allocates its input
 projection and returned objects. This group does not replace the other
 lowering groups. See [the evidence](evidence.json) and [lead notes](NOTES.md).
 
-I separately ran the generated integration workspace's original
+On Update 4 I separately ran the generated integration workspace's original
 `operand_limits` test binary with `--ignored` and one test thread. All
 three full-width tests passed in 173.26 s and the trace recorded four
 additional horizontal-flex calls. These cases are separate from the
 default Cargo and harvest counts.
 
-## Independent replay preparation
+## Earlier independent replay preparation on Update 4
 
 The first runtime trace reached 147 of 150 layout functions. The old
 next-sibling helper had no callers. Removing it and exercising class
@@ -217,3 +220,58 @@ binary hash and queries rustc. Each of the five shared base modules
 matched snapshot 006. The lead's 225-input join separately built with
 12,455 of 20,431 Lean sites approved. No macOS host was available for
 a second execution.
+
+## Update 5 audit run
+
+A fresh archive of f06656a63 passed the full comparison gate on
+Linux x86-64. All 49,096 archived entries retained their contents,
+modes and symlink targets. The reference capture reproduced every
+committed vector. The generated run compared one million inputs
+for each of 14 operations plus one million decimal inputs, including
+243,757 errors. K rejected all one million private malformed inputs.
+The CLI outcome contains the same failing test in both builds as
+reported above. No macOS host was available.
+
+The compiler and crates match 91ed8193. The joined lower library built
+from 283 inputs with 15,391 of 24,678 Lean sites approved. A separate
+instrumented copy of the group library reached all 149 layout functions
+on the committed cases. This measures function entry only. With
+`RUST_TREE` unset the archived K sources passed 310 three-arm tests and
+310 Wasm tests. The five shared base files matched snapshot 006.
+
+### Long borders
+
+In the old loop each token lookup started at the beginning of the
+string. The new loop advances past the token just processed. Checking
+the first width adds one pass over that token. The work is linear in
+the length of the border. A later hidden style can still cancel an
+earlier solid style.
+
+The generated run builds each input by repeating `1px ` before a final
+`solid`. The table shows elapsed milliseconds for a single call on a
+shared Linux x86-64 host. Rust uses the visitor directly. K uses the
+release ABI with prepared bytes, including structural validation and
+result comparison, excluding projection construction. These are scaling
+observations with different overheads. No timing threshold gates the
+test. The raw nanosecond samples are in the gate's `readers.txt`.
+
+| Tokens | Rust (ms) | K and comparison (ms) |
+|---:|---:|---:|
+| 1,000 | 0.071 | 0.116 |
+| 4,000 | 0.117 | 0.384 |
+| 16,000 | 0.632 | 1.573 |
+| 160,000 | 5.612 | 21.713 |
+
+The audit measured 2.51 seconds on the old algorithm at 16,000 tokens.
+Per-visitor deduplication uses a lazily allocated table with one bucket
+per four input rows plus one, then one overflow entry per collision.
+Each insertion checks full keys in the chosen chain. The allocation is
+linear in rows and distinct keys. The hash does not give a worst-case
+lookup guarantee. The one-bucket test inserts three colliding keys and
+finds two repeats behind the head.
+
+The separate Update 5 run of
+`cargo test --offline --locked -p contract-lower --test operand_limits -- --ignored --test-threads=1`
+in the replacement workspace passed all three full-width tests in
+141.72 seconds, with four horizontal-flex calls. The default counts
+in the evidence keep those tests under ignored.

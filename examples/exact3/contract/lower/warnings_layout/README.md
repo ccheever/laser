@@ -24,6 +24,7 @@ all unpublished state. No visitor suspends.
 | rows::row_lookup | cl_warnings_rows | Outer tables, region ownership, key reads and holding styles |
 | rows::own_list::own_list | cl_warnings_own_list | Scoped paths and bounded receiver propagation |
 | transform::owners | cl_warnings_transform | Target ancestors, local reads, branch choices and repeated rows |
+| transform_drag::rows | cl_wl_drag_order | Class and direct attribute ordering |
 | transform_drag::check | cl_warnings_transform_drag | Path, static style knowledge and ordered unique repairs |
 
 ## Calling the visitors
@@ -60,6 +61,7 @@ matter. The caller preserves the original references and spans.
 | 13 | Display and direction defaults and attributes | One byte for unknown, false or true, numbered from zero |
 | 14 | Style rows and direct attributes | One known byte followed by borrowed u32 ordinals |
 | 15 | Name and ordered attribute references | Empty or one u32 ordinal |
+| 16 | Direct and inherited attribute names and ordinals | Ordered u32 ordinals for style services |
 
 Each diagnostic holds its inclusive byte size, code, the four span
 words and source occurrence ID, then its UTF-8 message. Codes index the
@@ -77,7 +79,15 @@ style rows, components of shorthands, dimension parsing, kernel defaults
 and independent setter responses. K decides which responses are effective,
 handles unknowns and masks, computes lexical identities and publishes the
 ordered diagnostics. The Rust caller retains its owned syntax and output
-vector. See NOTES.md for the handoff to full K lowering.
+vector.
+
+For a drag target the adapter asks operation 16 for an ordering. It
+borrows those attributes to call the grouped and box services. Operation
+12 gets both raw (75) and available boxed (76) sequences. Each attribute
+(77) carries the state lookup and shorthand result, with child rows for
+expanded properties (72), fallback tags (73) and state tags (74). K
+chooses the sequence, applies defaults (71), chooses the property rows,
+then processes states last. See NOTES.md for the handoff to full K lowering.
 
 ## Verification
 
@@ -106,11 +116,17 @@ decimal reader gets a million generated tokens against Rust parsing.
 NaNs compare by class and every other float by bits, including signed
 zeros. See the run's seed and actual counts under `rung2.generated`.
 
+The reference tests also include `oracle/readers.rs`. They compare a
+million cases per remaining operation, including reference ordinals,
+and time four border sizes. Run `./check.sh readers` to isolate them.
+See `rung2.readers` and the scratch file `readers.txt`.
+
 Use `./check.sh replay` for three-arm replay, `./check.sh faults` for
-the deliberate changes and `./check.sh mutate` for a kmutate sample
-per implementation file. The mutation driver runs in the copied group
+the deliberate changes and `./check.sh mutate` for four seeded
+kmutate trials per implementation file. The mutation driver runs in the copied group
 and borrows only the shared join and foundation from its parent.
-`./check.sh integration` runs the adapter tests and both packages.
+`./check.sh integration` runs the adapter tests, contract-lower, exact-core-eval
+and the fixed_beside and transform_binding modules of the contract CLI.
 After a full run, `python3 oracle/reached.py` traces the committed
 vectors through a separate scratch build of the emitted C with entry
 counters. This audit leaves the checked library untouched.
@@ -122,11 +138,11 @@ on macOS to KiB. See research.md for the workload and limitations.
 
 ## Size
 
-The 15 implementation files contain 2,500 lines of K, excluding the
-unchanged vendors. The 1,012 adapter lines comprise 162 lines of Rust
-forwarding and ABI checks, 753 lines of Rust projection and 97 lines
-of staging Python. Other scaffolding totals 1,730 lines. This includes
-1,195 lines of Rust capture and input construction, 37 of Rust timing,
-432 of Python, 43 of K helpers, 12 of Wasm execution JavaScript and
-11 of shell. Counts exclude data tables, documentation and generated
-outputs. No scaffolding contributes to coverage.
+The 15 implementation files contain 2,575 lines of K, excluding the
+unchanged vendors. The 1,097 adapter lines comprise 176 lines of Rust
+forwarding and ABI checks, 784 of Rust projection and 137 of staging
+Python. Other scaffolding totals 2,597 lines. This includes 1,927 lines
+of Rust capture and input construction, 37 of Rust timing, 567 of Python,
+43 of K helpers, 12 of Wasm execution JavaScript and 11 of shell. Counts
+exclude data tables, documentation and generated outputs. No scaffolding
+contributes to coverage.
