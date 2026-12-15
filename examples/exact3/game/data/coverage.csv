@@ -11,7 +11,7 @@ game/data/src/slots.rs,227,src,complete,2,slots.lsrk,K requests typed skips proj
 game/data/tests/ambiguous_shapes.rs,29,test,replayed,2,oracle/replay_shape.lsrk,Three nested duplicate tag cases.
 game/data/tests/byte_list.rs,50,test,complete,2,tests/codec.lsrk oracle/replay.lsrk,Eight cases and seeded unbounded take.
 game/data/tests/hash.rs,174,test,complete,2,tests/hash.lsrk oracle/replay.lsrk,Published vectors and all splits in K. Other keys and word state via differential.
-game/data/tests/index.rs,800,test,partial,2,tests/index.lsrk oracle/replay.lsrk oracle/replay_extra.lsrk,Limit and retry trace on all arms. Larger mixed streams via native ABI only. Rust retains generic layouts drop unwind and some cost faults.
+game/data/tests/index.rs,800,test,partial,2,tests/index.lsrk oracle/replay.lsrk oracle/replay_extra.lsrk,Limit and retry plus both original sort laws including reverse ties on all arms. Large mixed traces native only. Rust retains drop and unwind and some cost laws.
 game/data/tests/migration/work.rs,40,test,replayed,2,oracle/replay_work.lsrk,Both counts and both algorithms including exact comparisons.
 game/data/tests/nested.rs,214,test,replayed,2,oracle/replay_slots.lsrk,Depth 3 and 24 including DecodeToSkip. K decoder certifies no_alloc with fixed workspace.
 game/data/tests/skip.rs,36,test,replayed,2,oracle/replay_shape.lsrk oracle/replay.lsrk,Counts steps and fixed Seq refusals.

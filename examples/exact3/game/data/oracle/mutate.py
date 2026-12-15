@@ -23,6 +23,8 @@ edits = [
     ("digit+%87","digit+%86"),
 ]
 controls = [
+    ('answer==1 and not reverse','answer==1 and reverse'),
+    ('dest[target]=target','dest[target]=i'),
     ('if kind==1 or kind==4 or kind==7:', 'if kind==1 or kind==4:'),
     ('a mixed fallback page has two backing','a mixed fallback page has one backing'),
     ('why: len+%1','why: len'),
@@ -70,7 +72,7 @@ controls = [
     ("if r.fault!=3: r.pos=offset","if r.fault==3: r.pos=offset"),
     ("if r.fault!=2 and end!=GD_NONE","if r.fault==2 and end!=GD_NONE"),
     ("if required and r.fault!=4","if required and r.fault==4"),
-    ("if fault==1:", "if fault==99:"),
+    ("if fault==1:\n", "if fault==99:\n"),
     ("if not step.keep: return pos","if not step.keep: return GD_NONE"),
     ("if arrivals[2*i+2]==key: continue","if arrivals[2*i+2]!=key: continue"),
     ("storage!=18","storage==18"),("if n>cap:\n\t\tlet bad=gd_error(edit r:, code: 6, at: cap, why: n)\n\t\treturn 0", "if n==cap:\n\t\tlet bad=gd_error(edit r:, code: 6, at: cap, why: n)\n\t\treturn 0"),
@@ -86,11 +88,50 @@ cases=[(replay,*pair) for pair in controls]+[(private,*pair) for pair in edits]
 for src,before,after in cases:
     assert src.count(before)==1,before
 
+# Keep every controller that calls the edited function, directly or
+# transitively. The complete, unedited suite always runs first. There
+# are no function pointers in these units, so this graph is static.
+import re
+from functools import lru_cache
+@lru_cache(maxsize=2)
+def graph(src):
+    parts=re.split(r'(?m)(?=^(?:@export_abi\n|(?:pub )?fn |const |record ))',src)
+    blocks=[]
+    for part in parts:
+        if blocks and blocks[-1].strip()=='@export_abi':
+            part=blocks.pop()+part
+        blocks.append(part)
+    defs={}
+    for part in blocks:
+        m=re.search(r'^(?:pub )?fn (\w+)\(',part,re.M)
+        if m:defs[m[1]]=part
+    edges={name:set(re.findall(r'\b(\w+)\(',body)) & defs.keys() for name,body in defs.items()}
+    tests={}
+    for root in defs:
+        if not root.startswith('test_gd_'):continue
+        todo=[root]
+        seen=set()
+        while todo:
+            name=todo.pop()
+            if name in seen:continue
+            seen.add(name)
+            todo.extend(edges[name]-seen)
+        tests[root]=seen
+    return blocks,defs,tests
+
+def focus(src,before):
+    blocks,defs,tests=graph(src)
+    target,=[name for name,body in defs.items() if before in body]
+    needed=set().union(*(calls for calls in tests.values() if target in calls))
+    assert target in needed, target
+    omit={body for name,body in defs.items() if name not in needed}
+    return ''.join(block for block in blocks if block not in omit)
+
 def check(case):
     src,before,after=case
     with tempfile.TemporaryDirectory(dir=d) as tmp:
         path=Path(tmp)/'mut.lsrk'
-        path.write_text(src.replace(before,after))
+        path.write_text(focus(src,before).replace(before,after))
         p=subprocess.run([os.environ['LASER'],'test',str(path),'--target=native64'],capture_output=True,text=True)
         msg=p.stdout+p.stderr
         if not p.returncode or 'FAIL test_gd_' not in msg:

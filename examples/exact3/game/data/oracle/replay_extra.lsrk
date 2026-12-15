@@ -170,3 +170,47 @@ fn gd_replay_messages(v: Slice[u8]) -> bool:
 		b=0x3ff0000000000000
 	let n=gd_message(id:, a:, b:, text: b"\xc3\xa9", edit dst: dst.as_mut_slice())
 	return n==v.read_u32_le(4) and gd_match(src: dst.as_slice(), pat: v.tail(8), at: 0)
+
+fn gd_test_cmp(v: Slice[u8], s: GDOrder) -> u32:
+	let a=v.read_u64_le(5+s.left*12)
+	let b=v.read_u64_le(5+s.right*12)
+	if a==b: return 1
+	if a>b: return 2
+	return 0
+
+fn gd_test_sort_rows(edit order, edit work: Slice[u32], v: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	var s=GDOrder(width: 0, start: 0, a: 0, b: 0, at: 0, left: 0, right: 0, request: 0)
+	var answer: u32=0
+	let rev=v[0]==1
+	while true:
+		let next=gd_sort_step(state: s, edit order:, edit work:, n:, answer:, reverse: rev)
+		s=next
+		if s.request==2: return true
+		if s.request!=1: return false
+		answer=gd_test_cmp(v:, s:)
+	return false
+
+fn gd_replay_sort(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var order: FixedArray[u32, 64]=fixed_new()
+	var work: FixedArray[u32, 64]=fixed_new()
+	let n=v.read_u32_le(1)
+	if not gd_test_sort_rows(edit order: order.as_mut_slice(), edit work: work.as_mut_slice(), v:, n:): return false
+	for i in 0..<n:
+		order[i]=i
+	var start: u32=0
+	for i in 0..<n:
+		let swap=gd_swap_next(edit dest: work.as_mut_slice(), n:, start:)
+		if swap==18446744073709551615: break
+		start=as_u32(swap>>32)
+		let target=as_u32(swap)
+		let old=order.at(start)
+		let other=order.at(target)
+		order[start]=other
+		order[target]=old
+	for i in 0..<n:
+		let p=5+12*order.at(i)
+		let q=5+12*(i+n)
+		if v.read_u64_le(p)!=v.read_u64_le(q) or v.read_u32_le(p+8)!=v.read_u32_le(q+8): return false
+	return true
