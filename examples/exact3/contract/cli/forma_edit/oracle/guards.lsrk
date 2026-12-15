@@ -167,3 +167,17 @@ pub fn test_cli_fe_spelling() -> bool:
 	rows[12]=1
 	rows[0]=6
 	return cli_param_names(s:, rows: rows.as_slice(), edit choices: result.as_mut_slice())==-2
+
+pub fn test_cli_fe_component_projection() -> bool:
+	var spans: FixedArray[u32, 9]=fixed_new()
+	for i in 0..<3:
+		spans[i*3+1]=i+1
+		spans[i*3+2]=1
+	spans[6]=1
+	let c=cli_fe_component(total: 3, names: b"CCx", spans: spans.as_slice(), component: b"C", name: b"x")
+	if c.header!=1 or c.count!=0: return false
+	if cli_fe_component(total: 2, names: b"CCx", spans: spans.as_slice(), component: b"C", name: b"x").header!=CLI_FE_NONE: return false
+	if cli_fe_component(total: 3, names: b"CCxy", spans: spans.as_slice(), component: b"C", name: b"x").header!=CLI_FE_NONE: return false
+	if cli_fe_component(total: 3, names: b"C\xc3\xa9", spans: spans.as_slice(), component: b"C", name: b"x").header!=CLI_FE_NONE: return false
+	spans[0]=1
+	return cli_fe_component(total: 3, names: b"CCx", spans: spans.as_slice(), component: b"C", name: b"x").header==CLI_FE_NONE
