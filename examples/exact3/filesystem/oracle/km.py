@@ -1,4 +1,4 @@
-"""Additional copy-isolated mutation gate for the directory and visitor."""
+"""Additional copy-isolated mutation gate for every local implementation file."""
 import csv
 import os
 from pathlib import Path
@@ -17,7 +17,9 @@ def read(path):
 known = {key(r): r["reason"] for r in read("mutation-survivors.tsv")}
 seen = set()
 total = refused = 0
-for name in ("visit", "api", "directory", "types"):
+for name in Path("order").read_text().split():
+    if name == "tests" or name.endswith("_tests"):
+        continue
     path = Path(os.environ["TMPDIR"]) / f"{name}.tsv"
     cmd = ["kmutate", name + ".lsrk", "--root", ".", "--run", "python3 oracle/fault.py",
            "--jobs", "2", "--timeout", "90", "--out", path]

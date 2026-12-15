@@ -1,0 +1,361 @@
+// Inputs whose state cannot be arranged reliably with real scheduling.
+pub fn test_fs_message_boundaries() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let b=buf.as_mut_slice()
+	var io=fs_init(1)
+	let empty=fs_uint(b:, start: 5, end: 5)
+	if empty.tag!=6: return false
+	var js: Arena[FsNode]=arena_new(0)
+	let root=fs_document(edit io:, edit b:, edit js:, s: b"0")
+	let other=fs_document(edit io:, edit b:, edit js:, s: b"1")
+	if root!=2 or other!=4 or js.len!=5: return false
+	let bad=fs_document(edit io:, edit b:, edit js:, s: b"[\n  ?")
+	if io.err!=FS_BAD: return false
+	let reported=fs_diagnostic(edit io:, edit b:, line: b"[\n  ?")
+	if not reported or io.c!=2 or io.d!=3: return false
+	io.err=0
+	let text=fs_text(edit io:, edit b:, s: b"\x00\x08\t\n\x0c\r\x1f \"\\")
+	let at=io.top
+	if not fs_quote(edit io:, edit b:, p: text): return false
+	if not b.eq_at(at,b"\"\\u0000\\b\\t\\n\\f\\r\\u001f \\\"\\\\\""): return false
+	var rows: FixedArray[u64, 6]=fixed_new()
+	io.err=2
+	let reply=fs_response(edit io:, log: rows.as_slice(), edit b:, js:, value: other, missing: true)
+	return b.eq_at(reply,b"{\"value\":null}\n")
+
+pub fn test_fs_diagnostics() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let b=buf.as_mut_slice()
+	var io=fs_init(1)
+	let at16=fs_label(edit io:, edit b:, code: 16)
+	if not fs_eq(b:, p: at16, s: b"EOF while parsing a list"): return false
+	let at17=fs_label(edit io:, edit b:, code: 17)
+	if not fs_eq(b:, p: at17, s: b"EOF while parsing an object"): return false
+	let at18=fs_label(edit io:, edit b:, code: 18)
+	if not fs_eq(b:, p: at18, s: b"EOF while parsing a string"): return false
+	let at19=fs_label(edit io:, edit b:, code: 19)
+	if not fs_eq(b:, p: at19, s: b"EOF while parsing a value"): return false
+	let at20=fs_label(edit io:, edit b:, code: 20)
+	if not fs_eq(b:, p: at20, s: b"expected `:`"): return false
+	let at21=fs_label(edit io:, edit b:, code: 21)
+	if not fs_eq(b:, p: at21, s: b"expected `,` or `]`"): return false
+	let at22=fs_label(edit io:, edit b:, code: 22)
+	if not fs_eq(b:, p: at22, s: b"expected `,` or `}`"): return false
+	let at23=fs_label(edit io:, edit b:, code: 23)
+	if not fs_eq(b:, p: at23, s: b"expected ident"): return false
+	let at24=fs_label(edit io:, edit b:, code: 24)
+	if not fs_eq(b:, p: at24, s: b"expected value"): return false
+	let at25=fs_label(edit io:, edit b:, code: 25)
+	if not fs_eq(b:, p: at25, s: b"invalid escape"): return false
+	let at26=fs_label(edit io:, edit b:, code: 26)
+	if not fs_eq(b:, p: at26, s: b"invalid number"): return false
+	let at27=fs_label(edit io:, edit b:, code: 27)
+	if not fs_eq(b:, p: at27, s: b"number out of range"): return false
+	let at28=fs_label(edit io:, edit b:, code: 28)
+	if not fs_eq(b:, p: at28, s: b"invalid unicode code point"): return false
+	let at29=fs_label(edit io:, edit b:, code: 29)
+	if not fs_eq(b:, p: at29, s: b"control character (\\u0000-\\u001F) found while parsing a string"): return false
+	let at30=fs_label(edit io:, edit b:, code: 30)
+	if not fs_eq(b:, p: at30, s: b"key must be a string"): return false
+	let at31=fs_label(edit io:, edit b:, code: 31)
+	if not fs_eq(b:, p: at31, s: b"lone leading surrogate in hex escape"): return false
+	let at32=fs_label(edit io:, edit b:, code: 32)
+	if not fs_eq(b:, p: at32, s: b"trailing comma"): return false
+	let at33=fs_label(edit io:, edit b:, code: 33)
+	if not fs_eq(b:, p: at33, s: b"trailing characters"): return false
+	let at34=fs_label(edit io:, edit b:, code: 34)
+	if not fs_eq(b:, p: at34, s: b"unexpected end of hex escape"): return false
+	let at10002=fs_error(edit io:, edit b:, code: 10002)
+	if not fs_eq(b:, p: at10002, s: b"invalid JSON"): return false
+	let at10019=fs_error(edit io:, edit b:, code: 10019)
+	if not fs_eq(b:, p: at10019, s: b"locked stream directory was replaced"): return false
+	let at10030=fs_error(edit io:, edit b:, code: 10030)
+	if not fs_eq(b:, p: at10030, s: b"retained size overflow"): return false
+	let at10052=fs_error(edit io:, edit b:, code: 10052)
+	if not fs_eq(b:, p: at10052, s: b"not a relative filesystem name"): return false
+	let at10055=fs_error(edit io:, edit b:, code: 10055)
+	if not fs_eq(b:, p: at10055, s: b"invalid directory name"): return false
+	let at10057=fs_error(edit io:, edit b:, code: 10057)
+	if not fs_eq(b:, p: at10057, s: b"invalid directory offset"): return false
+	return io.err==0
+
+pub fn test_fs_publication_failures() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let b=buf.as_mut_slice()
+	var io=fs_init(1)
+	var rows: FixedArray[u64, 66]=fixed_new()
+	let path=fs_text(edit io:, edit b:, s: b"d/.lock")
+	let token=fs_text(edit io:, edit b:, s: b"xx")
+	rows[0]=1
+	rows[6]=1
+	if not fs_all(edit io:, log: rows.as_slice().take(12), b:, fd: 1, body: token) or io.pos!=12: return false
+	io.pos=0
+	rows[18]=25
+	rows[26]=32768
+	rows[53]=1
+	let denied=fs_acquire(edit io:, log: rows.as_slice(), edit b:, root: 1, path:, token:)
+	if io.err!=10017 or denied.fd!=FS_NONE: return false
+	let lock=FsLock(root: 1, dir: 2, fd: 3, leaf: token, path: token, head: 0, token:, previous: 0)
+	// dup, held, now, named, file, open, stat, EOF, close, close
+	for i in 0..<3:
+		io.pos=0
+		io.err=0
+		rows[11]=as_u64(i==0)
+		rows[17]=0
+		rows[23]=as_u64(i==1)
+		rows[29]=0
+		rows[38]=32768
+		let valid=fs_verify(edit io:, log: rows.as_slice().take(60), edit b:, lock:)
+		if valid: return false
+		if i==0 and io.err!=10019: return false
+		if i!=0 and io.err!=10020: return false
+	io.pos=0
+	io.err=0
+	let plan=fs_copy_plan(root: 1, path:)
+	if fs_commit(edit io:, log: rows.as_slice().take(0), edit b:, lock:, plan:, dir: 1, leaf: token): return false
+	io.err=0
+	if not fs_commit(edit io:, log: rows.as_slice().take(0), edit b:, lock: fs_unheld(), plan:, dir: 1, leaf: token): return false
+	if fs_alias(edit io:, log: rows.as_slice().take(6), b:, fd: 1, a: token, other: token): return false
+	io.err=0
+	io.pos=0
+	rows[7]=2
+	if fs_alias(edit io:, log: rows.as_slice().take(12), b:, fd: 1, a: token, other: token): return false
+	io.pos=0
+	rows[7]=0
+	let stream=fs_text(edit io:, edit b:, s: b".exact/a/b/.lock")
+	io.top=489
+	if fs_stream_file(edit io:, log: rows.as_slice().take(12), edit b:, root: 1, dir: 2, path: stream, leaf: token): return false
+	return io.err==FS_MORE and io.pos==12 and io.op==1
+
+pub fn test_fs_link_failure() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let b=buf.as_mut_slice()
+	var io=fs_init(1)
+	let token=fs_text(edit io:, edit b:, s: b"0123456789abcdef0123456789abcdef0123456789abcdef")
+	let leaf=fs_text(edit io:, edit b:, s: b"a")
+	let plan=FsCommit(root: 1, path: leaf, mode: 0, digest: 0, immutable: true, sync: false)
+	var rows: FixedArray[u64, 48]=fixed_new()
+	// target, open temporary, fstat, write, target, link, unlink, close
+	rows[6]=13
+	rows[14]=32768
+	rows[18]=1
+	rows[31]=13
+	let v=fs_write(edit io:, log: rows.as_slice(), edit b:, lock: fs_unheld(), plan:, dir: 1, leaf:, body: leaf, token:)
+	return v==0 and io.err==10026 and io.pos==48
+
+pub fn test_fs_cache_refusals() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let b=buf.as_mut_slice()
+	var io=fs_init(1)
+	var rows: FixedArray[u64, 60]=fixed_new()
+	var js: Arena[FsNode]=arena_new(0)
+	var named: Arena[u32]=arena_new(0)
+	let malformed=fs_text(edit io:, edit b:, s: b"[")
+	if fs_indexed(edit io:, edit b:, edit js:, edit named:, p: malformed) or io.err!=10040: return false
+	io.err=0
+	let array=fs_document(edit io:, edit b:, edit js:, s: b"[0]")
+	if fs_blob_exists(edit io:, log: rows.as_slice(), edit b:, js:, blobs: array, digest: 0): return false
+	let req=fs_document(edit io:, edit b:, edit js:, s: b"{\"token\":\"x\",\"quota\":69,\"path\":\"0123456789abcdef0123456789abcdef/0\",\"files\":{\"exact.json\":false}}")
+	let bad=fs_cache(edit io:, log: rows.as_slice(), edit b:, edit js:, input: req, root: 1, retain: true)
+	if io.err!=10025: return false
+	io.err=0
+	rows[0]=11
+	let v=fs_retain(edit io:, log: rows.as_slice().take(24), edit b:, edit js:, input: req, lock: fs_unheld())
+	if io.err!=10035: return false
+	io.err=0
+	io.pos=0
+	let req2=fs_document(edit io:, edit b:, edit js:, s: b"{\"quota\":21,\"reserve\":1,\"path\":\"0123456789abcdef0123456789abcdef/0\",\"files\":{\"exact.json\":\"\"}}")
+	rows[25]=2
+	let next=fs_retain(edit io:, log: rows.as_slice().take(30), edit b:, edit js:, input: req2, lock: fs_unheld())
+	if io.err!=FS_MORE or io.op!=7: return false
+	io.err=0
+	io.pos=0
+	let release=fs_document(edit io:, edit b:, edit js:, s: b"{\"blobs\":[\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"]}")
+	rows[25]=0
+	rows[30]=12
+	rows[43]=2
+	let count=fs_release(edit io:, log: rows.as_slice().take(54), edit b:, edit js:, input: release, root: 1)
+	if io.err!=0 or count==0: return false
+	let node=js.at(count)
+	return node.num==0 and io.pos==54
+
+pub fn test_fs_walk_loans() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let b=buf.as_mut_slice()
+	var io=fs_init(1)
+	var rows: FixedArray[u64, 36]=fixed_new()
+	let x=fs_enter(edit io:, log: rows.as_slice().take(0), edit b:, parent: 0, back: 0, child: 1, prefix: 0)
+	if x!=0 or b[16]!=0 or io.op!=2: return false
+	io=fs_init(1)
+	var walk=fs_idle()
+	b[0]=17
+	io.top=128
+	if fs_capture(edit io:, log: rows.as_slice(), edit b:, edit w: walk, mode: 0, dir: 1, leaf: 0, path: 0) or b[0]!=17: return false
+	rows[0]=24
+	rows[12]=1
+	rows[32]=4096
+	io=fs_init(1)
+	io.top=84
+	b[118]=97
+	let list=fs_enter(edit io:, log: rows.as_slice().take(30), edit b:, parent: 0, back: 0, child: 1, prefix: 0)
+	if list!=0 or io.err!=FS_MORE or io.a!=129: return false
+	var tiny: FixedArray[u8, 58]=fixed_new()
+	tiny[47]=97
+	let q=fs_probe(op: 15, arg: 0, name: b"", log: rows.as_slice(), edit b: tiny.as_mut_slice())
+	return q.err==FS_MORE and q.op==1 and q.a==64
+
+pub fn test_fs_pump_limits() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 1042]=fixed_new()
+	let b=buf.as_mut_slice()
+	var q=fs_init(1)
+	q.op=12
+	q.a=12
+	q.b=1024
+	q.c=1
+	b[12]=97
+	let stop=fs_pump(previous: q, count: 0, error: 0, edit b:)
+	if stop.op!=0: return false
+	let failed=fs_pump(previous: q, count: 1, error: 5, edit b:)
+	if failed.op!=0: return false
+	let exact=fs_pump(previous: q, count: 1, error: 0, edit b:)
+	if exact.op!=12 or exact.a!=18 or exact.c!=0 or exact.pos!=6: return false
+	b[13]=98
+	let short=fs_pump(previous: q, count: 2, error: 0, edit b:)
+	if short.op!=0: return false
+	q.op=8
+	q.limit=4
+	let more=fs_pump(previous: q, count: 3, error: 0, edit b:)
+	if more.op!=8 or more.b!=1 or more.a!=15 or more.limit!=1: return false
+	let last=fs_pump(previous: q, count: 4, error: 0, edit b:)
+	return last.op==0
+
+pub fn test_fs_host_flags() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 6]=fixed_new()
+	let log=rows.as_slice().take(0)
+	var io=fs_init(1)
+	let path=fs_text(edit io:, edit b:, s: b"/tmp")
+	let child=fs_child(edit io:, log:, b:, fd: 1, leaf: path, create: false, ancestor: false)
+	if io.b!=(FS_DIR|FS_SAFE): return false
+	io=fs_init(1)
+	let slash=fs_root(edit io:, log:, edit b:, path:, create: false)
+	if io.fd!=4294967196: return false
+	io=fs_init(1)
+	io.mac=true
+	let mac=fs_text(edit io:, edit b:, s: b"/tmp")
+	let alias=fs_root(edit io:, log:, edit b:, path: mac, create: false)
+	if io.fd!=4294967294 or not fs_eq(b:, p: 17, s: b"/private/tmp"): return false
+	io=fs_init(1)
+	let bad=fs_text(edit io:, edit b:, s: b"bad\x00")
+	let result=fs_publish(edit io:, log:, b:, fd: 1, src: path, target: 2, dst: bad, immutable: false)
+	if io.err!=10004: return false
+	io.err=0
+	let read=fs_read_fd(edit io:, log: rows.as_slice(), cap: 512, fd: 11, limit: 3)
+	if read==0 or io.limit!=0: return false
+	var names: Arena[u32]=arena_new(4)
+	let leaf=fs_text(edit io:, edit b:, s: b"a")
+	if not fs_entry(edit io:, b:, edit names:, start: 0, leaf:, limit: 2): return false
+	return not fs_entry(edit io:, b:, edit names:, start: 0, leaf:, limit: 2) and io.err==FS_FULL
+
+pub fn test_fs_partial_stream() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 36]=fixed_new()
+	rows[0]=23
+	rows[12]=1
+	rows[18]=1
+	rows[25]=5
+	b[18]=122
+	b[24]=97
+	var io=fs_init(1)
+	var names: Arena[u32]=arena_new(0)
+	let listed=fs_names(edit io:, log: rows.as_slice(), edit b:, edit names:, dir: 11, limit: 4)
+	return not listed and io.err==5 and names.len==2 and fs_eq(b:, p: names.at(0), s: b"z")
+
+pub fn test_fs_session_publication() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 6]=fixed_new()
+	rows[1]=2
+	let log=rows.as_slice().take(0)
+	var st=FsSession(walk: fs_idle(), held: fs_unheld(), base: 0, again: false)
+	let eof=fs_step(edit session: st, line: b"", log:, edit b:, pid: 7, reads: false, eof: true, mac: false)
+	if eof.err!=10062 or not b.eq_at(eof.a,b"missing request"): return false
+	let invalid=fs_step(edit session: st, line: b"[", log:, edit b:, pid: 7, reads: false, eof: false, mac: false)
+	if invalid.err!=FS_BAD or invalid.c!=1 or invalid.d!=1: return false
+	let waiting=fs_step(edit session: st, line: b"{\"op\":\"get\",\"root\":\"/\"}", log:, edit b:, pid: 7, reads: true, eof: false, mac: false)
+	if waiting.op!=2 or st.again or st.base!=0: return false
+	let missing=fs_step(edit session: st, line: b"{\"op\":\"names\",\"root\":\"/\",\"optionalRoot\":true}", log: rows.as_slice(), edit b:, pid: 7, reads: false, eof: false, mac: false)
+	if missing.err!=0 or missing.op!=0 or st.again or st.base!=0 or not b.eq_at(missing.a,b"{\"value\":null}\n"): return false
+	let request=fs_step(edit session: st, line: b"{\"op\":\"lock\",\"root\":\"relative\"}", log:, edit b:, pid: 7, reads: false, eof: false, mac: false)
+	if request.err!=0 or st.again or st.base!=0: return false
+	var js: Arena[FsNode]=arena_new(0)
+	var io=fs_init(1)
+	let name=fs_text(edit io:, edit b:, s: b"missing")
+	let listed=fs_list(edit io:, log: rows.as_slice(), edit b:, edit js:, dir: 1, leaf: name)
+	return io.err==2 and io.pos==6 and listed==0
+
+pub fn test_fs_release_missing_child() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 78]=fixed_new()
+	rows[0]=2
+	rows[12]=32
+	rows[30]=3
+	rows[36]=4
+	rows[48]=1
+	rows[67]=2
+	for i in 0..<32: b[18+i]=97
+	b[66]=49
+	var js: Arena[FsNode]=arena_new(0)
+	var io=fs_init(1)
+	let value=fs_release(edit io:, log: rows.as_slice(), edit b:, edit js:, input: 0, root: 1)
+	return value==0 and io.err==2 and io.pos==78
+
+pub fn test_fs_api_incomplete() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 42]=fixed_new()
+	rows[0]=23
+	rows[7]=2
+	let denied=fs_probe(op: 1, arg: 0, name: b"/child", log: rows.as_slice().take(12), edit b:)
+	if denied.op!=3 or denied.fd!=23: return false
+	rows[7]=0
+	let pending=fs_probe(op: 7, arg: 0, name: b"x", log: rows.as_slice().take(0), edit b:)
+	if pending.op!=4 or pending.a!=12 or pending.b!=256: return false
+	let get=fs_probe(op: 19, arg: 0, name: b"{\"op\":\"get\",\"path\":\"a\"}", log: rows.as_slice().take(6), edit b:)
+	if get.op!=2 or get.a==0 or get.b!=FS_SAFE: return false
+	rows[12]=1
+	var small: FixedArray[u8, 32]=fixed_new()
+	small[23]=97
+	let list=fs_probe(op: 6, arg: 1, name: b"", log: rows.as_slice().take(30), edit b: small.as_mut_slice())
+	if list.err!=FS_MORE or list.a!=34 or small[0]!=0: return false
+	rows[6]=37
+	rows[12]=0
+	rows[14]=32768
+	rows[18]=1
+	var st=FsSession(walk: fs_idle(), held: fs_unheld(), base: 0, again: false)
+	let link=fs_api(edit session: st, op: 13, fd: 11, arg: 1, limit: 0, name: b"a", aux: b"", data: b"x", token: b"0123456789abcdef0123456789abcdef0123456789abcdef", log: rows.as_slice(), edit b:, pid: 7, mac: false)
+	if link.op!=11 or link.fd!=11: return false
+	let visited=fs_api(edit session: st, op: 14, fd: 11, arg: 0, limit: 0, name: b"", aux: b"", data: b"", token: b"", log: rows.as_slice().take(24), edit b:, pid: 7, mac: false)
+	let walk=st.walk
+	return visited.err==0 and walk.top==0
+
+pub fn test_fs_prior_digest() -> bool:
+	let absent=fs_prior(fs_node(tag: 0, val: 0))
+	let present=fs_prior(fs_node(tag: 1, val: 8))
+	let wrong=fs_prior(fs_node(tag: 2, val: 0))
+	return absent==0 and present==8 and wrong==FS_NONE

@@ -40,8 +40,7 @@ fn fs_operate(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[
 		let token=fs_field(edit io:, b:, js:, obj: input, key: b"token", missing: 10045)
 		let immutable=js.at(fs_get(b:, js:, obj: input, key: b"immutable"))
 		let prior=js.at(fs_get(b:, js:, obj: input, key: b"previousDigest"))
-		var digest=prior.val
-		if prior.tag!=1 and prior.tag!=0: digest=FS_NONE
+		let digest=fs_prior(prior)
 		let plan=FsCommit(root:, path:, mode: 1+as_u32(head), digest:, immutable: immutable.tag==5, sync: true)
 		let result=fs_write(edit io:, log:, edit b:, lock:, plan:, dir: parent.fd, leaf: parent.leaf, body:, token:)
 		value=fs_result(edit io:, edit js:, node: fs_node(tag: 1, val: result))
@@ -138,3 +137,7 @@ pub fn fs_step(edit session: FsSession, line: Slice[u8], log: Slice[u64], edit b
 
 pub fn fs_resident(arg: Slice[u8]) -> bool:
 	return arg.len==13 and arg.eq_at(0,b"--serve-reads")
+
+fn fs_prior(prior: FsNode) -> u32:
+	if prior.tag!=1 and prior.tag!=0: return FS_NONE
+	return prior.val
