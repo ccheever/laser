@@ -1,0 +1,30 @@
+# Profile study
+
+## Schema queries
+
+The fixed row discriminants allow one byte per row, including holes in
+the property table. The 844-byte read-only columns replace lazy schema
+parsing and maps. Rust supplied all 256 style and 326 property answers.
+The three replays also check one-past and maximum IDs. Three zero-return
+mutations failed. The harness initially missed Cargo's hashed artifact
+directories, then encoded the absent ID outside the byte range and mixed
+indentation in the generated replay. It now reads the artifact messages,
+encodes absence separately and uses tabs.
+
+The warm terminal batch uses optimized terminal.rs and K with the same
+checked sum, alternating order. Rust dependencies used the dev profile.
+Peak RSS covers both implementations and startup. The combined memory
+reading cannot isolate the map, and the comparison says little about a
+whole compile or release parity.
+
+```
+warm-terminal 1048576 lookups, Rust_ns K_ns
+47321448 3459086 3008263813210112
+47308704 3444128 3008263813210112
+47326748 3456581 3008263813210112
+47341225 3447364 3008263813210112
+47368877 3454488 3008263813210112
+47321238 3450270 3008263813210112
+47307281 3450951 3008263813210112
+Combined process peak RSS (host units) 15828
+```
