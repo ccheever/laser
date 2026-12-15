@@ -61,3 +61,30 @@ budget refusals. The unmodified tests supply the complete byte stream.
 All 223 three-arm checks and wasm checks pass, six mutations fail.
 Debug retains the same failing move assertion. Fetch passes all 32.
 Release passes seven and runs the decoder-size example.
+
+[observed] The third pass reuses the dead move buffer and the base 002
+sort64 permutation for outstanding deletions. This removes the repeated
+minimum scan. After the move phase the same runs and work loans hold
+rank and packed ID. Sorted deletions precede unread cursor deletions.
+K also decides whether skipping or reading a string can acquire a byte.
+Seventy-two skip cases compare success or fault and the following byte,
+including calls starting at depths 63 and 64. The new example requests
+boot, revision, root, collection and decode in order. A private test
+injects refusal after each request. Run both the unchanged executable
+and the K-directed one. For the latter a static OnceLock projects the
+descriptor because exact-core accepts only a static slice.
+
+The host owns iterator lookahead, typed Scalar and receipt allocations,
+sink dispatch, CoreSession and order-tree operations. Core does not
+yet publish their portable APIs. The K request codes keep this boundary
+explicit. Function types and a borrowed record field are unavailable
+on this pin. Replacing the typed output projection needs those APIs
+or a shared byte representation. The merged lead tree at 4c2a6677 has
+no compatible collection or codec index. The current table loans total
+68 bytes per old row before the lazy packed IDs, stored keys and headers.
+
+[observed] Final gate has 295 differential vectors and one private
+probe test, 296 on wasm32 too, and eight killed seeds. Lean approved
+569 sites with 657 residual on each target. The two release examples,
+seven release tests and 32 dependent tests passed. The debug suite
+still reaches the stock failure. No parity claim or adoption.

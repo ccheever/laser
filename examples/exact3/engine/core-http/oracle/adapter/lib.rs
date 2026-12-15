@@ -362,3 +362,4 @@ impl<'a> StreamingJsonDecoder<'a> {
         Ok(IngestionCounters)
     }
 }
+pub use k::http_probe;

@@ -1,7 +1,7 @@
 // Use exactly the ROWS collection and mount used in streaming.rs.
 include!(concat!(
-    env!("LANE_ROOT"),
-    "/rust/engine/core-http/tests/streaming.rs"
+    env!("RUST_TREE"),
+    "/engine/core-http/tests/streaming.rs"
 ));
 use super::hex;
 fn body(keys: &[u8]) -> String {

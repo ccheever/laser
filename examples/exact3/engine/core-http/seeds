@@ -4,3 +4,5 @@ if cost[0]==0: return false@if cost[0]==0: return true
 if sorted: return 0@if not sorted: return 0
 if hashes[id]!=hash: continue@if hashes[id]==hash: continue
 if state[3]<state[4]:@if state[3]>state[4]:
+if phase!=0 and reply==0: return 2@if phase!=0 and reply==0: return 1
+if stack[1]==0 and base+stack[0]>=64:@if stack[1]==0 and base+stack[0]>=63:

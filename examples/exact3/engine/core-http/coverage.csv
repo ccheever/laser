@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-http/examples/http_decoder_size.rs,52,example,partial,1,json.lsrk lib.lsrk,Rust owns boot and executable probe
-engine/core-http/src/json.rs,396,src,partial,2,json.lsrk,vectors for chunks and numeric coercion. Rust retains iterator and callback transport
+engine/core-http/examples/http_decoder_size.rs,52,example,partial,1,http_decoder_size.lsrk lib.lsrk,K directs the five host requests. Rust owns process and core boot
+engine/core-http/src/json.rs,396,src,partial,2,json.lsrk,vectors for chunks and numbers and nested skip. Rust retains iterator and callback transport
 engine/core-http/src/lib.rs,275,src,partial,2,lib.lsrk,127 row traces. Host holds typed edits and callbacks
 engine/core-http/src/matching.rs,193,src,partial,2,matching.lsrk index.lsrk,K owns cursor decisions and index. Core rows and order cursor borrowed via Rust
 engine/core-http/tests/cost_controls.rs,482,test,untouched,0,,adapter reached stock move failure at line 385
-engine/core-http/tests/streaming.rs,366,test,replayed,1,json.lsrk lib.lsrk matching.lsrk,adapter debug 5 release 6
+engine/core-http/tests/streaming.rs,366,test,replayed,1,json.lsrk lib.lsrk matching.lsrk index.lsrk,adapter debug 5 release 6
 engine/core-http/tests/token_capacity/check.rs,83,test,replayed,1,json.lsrk lib.lsrk,adapter debug and release. Test seed uses Rust reservation

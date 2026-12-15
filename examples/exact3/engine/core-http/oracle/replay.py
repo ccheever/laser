@@ -20,3 +20,8 @@ def replay(lines):
             yield f"""pub fn test_http_match_{i}() -> bool:
 	return http_match_trial(old: {lit(old)}, packed: {lit(slots)}, keys: {lit(keys)}, budget: {budget}, status: {status}, used: {used}, edits: {lit(edits)})
 """
+        elif op=='skip':
+            base,s,status,nxt=args
+            yield f"""pub fn test_http_skip_{i}() -> bool:
+	return http_skip_trial(s: {lit(s)}, base: {base}, status: {status}, next: {nxt})
+"""

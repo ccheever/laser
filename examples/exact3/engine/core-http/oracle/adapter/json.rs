@@ -102,7 +102,7 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
     ) -> Result<(), CoreFault> {
         let (mut state, mut raw, mut chunk) = ([0; 5], [0; 12], [0; 64]);
         loop {
-            let c = if state[0] != 0 && state[0] >= self.limit {
+            let c = if !k::http_string_poll(state[0], self.limit).unwrap() {
                 256
             } else {
                 self.look()
@@ -125,14 +125,13 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
         let mut out = Some(String::new());
         let result = self.string(|s| {
             if let Some(v) = &mut out {
-                if !k::http_room(v.len() as u64, s.len() as u64, max as u64).unwrap() {
-                    if !name {
-                        return Err(Bad);
+                match k::http_bound(v.len() as u64, s.len() as u64, max as u64, name).unwrap() {
+                    0 => out = None,
+                    1 => {
+                        v.try_reserve(s.len())?;
+                        v.push_str(s)
                     }
-                    out = None;
-                } else {
-                    v.try_reserve(s.len())?;
-                    v.push_str(s)
+                    code => return Err(fault(code)),
                 }
             }
             Ok(())
@@ -223,11 +222,10 @@ impl<I: Iterator<Item = u8>> Tokens<I> {
     pub fn skip(&mut self, depth: u8) -> Result<(), CoreFault> {
         let mut stack = [0; 66];
         loop {
-            if stack[1] == 4 && stack[0] == 0 {
-                return Ok(());
-            }
-            if !(stack[1] == 0 && depth as u32 + stack[0] >= 64) {
-                self.space();
+            match k::http_skip_gate(depth.into(), &stack).unwrap() {
+                0 => self.space(),
+                1 => return Ok(()),
+                code => return Err(fault(code)),
             }
             let code = k::http_skip(self.look(), depth.into(), &mut stack).unwrap();
             match code {
