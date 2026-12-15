@@ -5,7 +5,7 @@ def cases(tree):
         src=(tree/'web/tests'/file).read_text()
         for a,b in re.findall(r'\.replace\(("(?:[^"\\]|\\.)*"), ("(?:[^"\\]|\\.)*")\)',src):
             yield json.loads(a), json.loads(b), False
-    for a,b in [('', ''),('0',''),('1','1"x"'),('"x"','1"x"'),('','1'),('1','2'),('0.2','0.75'),
+    for a,b in [('', ''),('0',''),('1','1"x"'),('"x"','1"x"'),('','1'),('\n','1\n'),('1','2'),('0.2','0.75'),
                 ('1px','2px'),('x','y'),('a\nb','a\nc'),('a\n','a'),
                 ('a','a\n'),('a\nb','ab'), ('a\nb','x\nb'),
                 ('"é"','"ê"'),(' "a"\r\n',' "hello"\r\n'),

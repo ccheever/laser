@@ -2,8 +2,8 @@ from pathlib import Path
 import os,shutil,sys
 
 src=Path(__file__).resolve().parent
-def stage(tree,work,adapter=False):
-    dest=work/('linked' if adapter else 'reference')
+def stage(tree,work,adapter=False,stock=False):
+    dest=work/('stock' if stock else 'linked' if adapter else 'reference')
     dest.mkdir(exist_ok=True)
     for p in tree.iterdir():
         if p.name in ('web','target','.git'):continue
@@ -11,6 +11,11 @@ def stage(tree,work,adapter=False):
         if not d.is_symlink():
             d.symlink_to(p,target_is_directory=p.is_dir())
     shutil.copytree(tree/'web',dest/'web',symlinks=True,dirs_exist_ok=True)
+    # generate::root() writes comparison products into the workspace target
+    # even when Cargo uses a separate build directory.
+    (dest/'target').mkdir(exist_ok=True)
+    if stock:
+        return dest
     web=dest/'web/src'
     if adapter:
         (web/'paint_edit/omission.rs').unlink()

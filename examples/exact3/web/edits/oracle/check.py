@@ -1,8 +1,10 @@
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 from native import grammar,link,native
-from integration import integrate, negative
+from integration import integrate, negative, feed_probe
+from modules import modules, wasm_tests
 from mutate import sample
+from targeted import targeted
 from stage import stage
 from join import joined, root
 from paint import generate
@@ -66,6 +68,7 @@ def main():
         tests(joined(True))
         return
     run('python3',root.parent.parent/'base/refresh.py',root/'vendor/base')
+    shared = modules(work)
     (work/'web.lsrk').write_text(joined())
     log=run(laser,'verify','web.lsrk','--lean')
     (work/'verify.log').write_text(log)
@@ -96,7 +99,8 @@ def main():
     sweep=native(work,tree,lib)
     assert '1000000 cases' in sweep['output']
     result=tests(joined(True))
-    evidence=dict(compiler=env['K_PIN'],rust=env['EXACT3_PIN'],rustc=run('rustc','--version').strip(),
+    suite = wasm_tests(work,result['passed'])
+    evidence=dict(shared=shared,wasm_suite=suite,compiler=env['K_PIN'],rust=env['EXACT3_PIN'],rustc=run('rustc','--version').strip(),
                   host=platform.system()+' '+platform.machine(),
                   rung1=dict(command='laser verify web.lsrk --lean',approved=a,residual=n-a),
                   differential=result,range_sweep=sweep,
@@ -113,14 +117,20 @@ def main():
     def write():
         (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     write()
+    evidence['semantic_mutations']=targeted(work)
+    write()
     evidence['mutations']=sample(work)
     write()
     evidence['integration']=integrate(work,tree,lib)
+    write()
+    evidence['feed']=feed_probe(work,work/'linked',lib)
     write()
     evidence['negative']=negative(work,work/'linked')
     write()
     if any(m['refused']!=m['tried'] for m in evidence['mutations'].values()):
         raise SystemExit('surviving mutations')
+    if evidence['feed']['exit'] or not evidence['feed']['passed']:
+        raise SystemExit('feed probe failed')
     if any(m['exit'] for k,m in evidence['integration'].items() if k.startswith('linked-')):
         raise SystemExit('integration failed, see evidence.json and oracle/failures')
 

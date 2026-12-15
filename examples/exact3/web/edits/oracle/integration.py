@@ -4,6 +4,7 @@ import json
 import os
 import platform
 import re
+import shutil
 import subprocess
 import sys
 
@@ -90,6 +91,7 @@ def comparison(linked, stock):
 
 def integrate(work, tree, lib):
     dest = stage(tree, work, True)
+    original = stage(tree, work, stock=True)
     runs = {}
     runs['linked-scoped'] = execute(work, dest, 'linked-scoped', web, scoped, lib)
     for pkg, key in [(routes, 'routes'), (web, 'web')]:
@@ -101,7 +103,7 @@ def integrate(work, tree, lib):
             continue
         args = control_args(linked) if pkg == web else []
         label = 'stock-'+key
-        runs[label] = execute(work, tree, label, pkg, args, target=work/'control-target')
+        runs[label] = execute(work, original, label, pkg, args, target=work/'control-target')
         runs[label]['comparison'] = comparison(linked, runs[label])
     return runs
 
@@ -133,3 +135,19 @@ def negative(work, dest):
         raise RuntimeError('linked test did not detect disabled K shifts')
     report['fault'] = fault
     return report
+
+
+def feed_probe(work, dest, lib):
+    """Additional private harness after the unmodified Rust tests."""
+    tokens = dest/'web/src/tokens.rs'
+    original = tokens.read_bytes()
+    test = dest/'web/tests/paint_edits/feed_probe.rs'
+    shutil.copyfile(root/'oracle/feed.rs', test)
+    try:
+        with tokens.open('a') as f:
+            f.write('\n#[cfg(test)]\n#[path = "../tests/paint_edits/feed_probe.rs"]\nmod feed_probe;\n')
+        return execute(work, dest, 'feed-probe', web,
+                       ['--lib', '--', '--exact', 'tokens::feed_probe::repeat_feed_shadow'], lib)
+    finally:
+        tokens.write_bytes(original)
+        test.unlink()

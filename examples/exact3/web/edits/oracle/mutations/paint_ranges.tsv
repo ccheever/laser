@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+paint_ranges.lsrk	13	1	and	or	refused	13	while stop<src.len and src[stop]!=10:
+paint_ranges.lsrk	13	1	!=	==	refused	13	while stop<src.len and src[stop]!=10:
+paint_ranges.lsrk	15	1	>	>=	refused	14	if stop<src.len and stop>0 and src[stop-1]==13: stop-=1
+paint_ranges.lsrk	24	1	!=	==	refused	13	if result.status!=CS_OK: return -1
+paint_ranges.lsrk	31	1	<=	<	refused	13	if start<=first and last<=end:
+paint_ranges.lsrk	55	1	==	!=	refused	15	if first==before.len and first==after.len: return 0
+paint_ranges.lsrk	62	1	web_edits_multiline(src: after, first:, last: b)	false	refused	14	if web_edits_multiline(src: after, first:, last: b): return 0
+paint_ranges.lsrk	65	1	not token	true	refused	14	if not token:
+paint_ranges.lsrk	91	1	!=	==	refused	14	if (file!=1 and file!=2) or shift.len!=5: return -3
+paint_ranges.lsrk	91	1	or	and	refused	14	if (file!=1 and file!=2) or shift.len!=5: return -3
+paint_ranges.lsrk	92	1	<	<=	refused	14	if events.len<24: return -1
+paint_ranges.lsrk	95	1	file==1	false	refused	13	if file==1: n=web_edits_put(edit dst: text, at: n, s: b"app.contract")
