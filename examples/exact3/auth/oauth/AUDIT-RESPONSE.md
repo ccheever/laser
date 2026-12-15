@@ -96,3 +96,21 @@ names and source spans and requires their execution on Linux. The
 unmodified tests retain their upstream platform conditions. The memory
 journal exercises controller behavior without reproducing the host's
 filesystem, process locking, staging or umask semantics.
+
+## Mutation results beyond the sampled audit
+
+The [11 sweep reports](oracle/sweeps) contain 440 seeded changes.
+The focused runs reported 366 refusals. One of those changes removed
+the invalid UTF-8 branch at config.lsrk line 109. It made the decoder
+loop without advancing. I stopped the two looping native processes by
+PID. The tool classified the run as refused. The cause was nontermination.
+
+The 74 initially surviving rows corresponded to 77 distinct edits after
+expanding repeated operators on a single line. The follow-up reports show
+69 test failures. [Eight equivalent changes](mutation-survivors.tsv)
+remain. Every initial survivor has a matching replay row. The replays
+use full controller traces for session, flow, refresh and install.
+[Additional tests](oracle/sweep_cases.lsrk) cover refresh flight names,
+digest lengths, scalar fields during compaction, positional record tails,
+authority characters, query separators, default ports and diagnostics.
+The reference probe separately checks both positional record endings.
