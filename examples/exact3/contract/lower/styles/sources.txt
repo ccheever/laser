@@ -55,3 +55,4 @@ decor_registry.lsrk
 state_parts.lsrk
 state_press.lsrk
 state_choose.lsrk
+state_route.lsrk

@@ -257,6 +257,9 @@ def shorthand_bridge(text, tag_data):
 
 
 def state_bridge(text):
+    start=text.index("        // Each part's row,")
+    end=text.index("        // The conditions,",start)
+    text=text[:start]+(here/'state_route.rs').read_text()+text[end:]
     start=text.index('fn over(')
     end=text.index('/// Whether `e` names a metric',start)
     text=text[:start]+text[end:]

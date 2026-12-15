@@ -782,3 +782,7 @@ The joined 218 files compiled with 11,601 of 19,532 sites approved.
 The state choice checkpoint passed all 1,808 Wasm tests and all
 twenty changed rules were caught. The separate targeted runs now
 account for 608 mutations. Upstream was unchanged at 16:08 UTC.
+
+The state routing checkpoint passed 63 focused tests. Its 275 new
+answers use the original fold_states prelude with its pinned row
+checker and a trace around the pinned computed-list checker.

@@ -979,3 +979,16 @@ next window. The choice replay passed all 1,808 native tests.
 The state choice checkpoint passed 1,808 tests on both backends.
 All twenty mutations were caught. An inner synthetic name collision
 and a stale ancestor at a subtree boundary needed the second window.
+
+## State targets and routing
+
+The state plan reuses cs_state_of from the vendored syntax tree.
+Each triple specifies the split point, class ownership and list
+check. An illegal native target takes precedence over row checking.
+The press opacity collision is deferred until the individual rows
+are valid. K returns the first applicable source index and exact
+diagnostic bytes. A capture driver initially looked for computed_list
+at crate level. Using the pinned helper in side_cases fixed the
+import. The 275 new answers exercise controls, native focus outlines,
+buttons, list rows, class boundaries and duplicate opacity. All
+63 focused native tests passed.

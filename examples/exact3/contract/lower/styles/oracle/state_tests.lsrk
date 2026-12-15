@@ -183,3 +183,32 @@ pub fn test_cl_styles_state_choose_capacity() -> bool:
   nodes[2]=1
   if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: false, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_state_choose(nodes: nodes.as_slice(), text: b"x", reads: b"bad", empty: false, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())==CL_TAGS_BAD
+
+fn cl_styles_test_state_route(input, expected: Slice[u8], status: u64) -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,32]=fixed_new()
+  var message: FixedArray[u8,256]=fixed_new()
+  let action=cl_styles_state_route(names: input.tail(2), target: as_u32(input[0]), inherited: as_u32(input[1]), edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())
+  if (action>>32)!=status: return false
+  if status==0: return action==0
+  if status>=2:
+    if as_u32(expected[0])!=plan[1] or expected.len-1!=as_u32(action): return false
+    return message.as_slice().eq_at(0,expected.tail(1))
+  let count=as_u32(action)
+  if plan[0]!=as_u32(expected[0]) or count*3+1!=expected.len: return false
+  for i in 0..<count:
+    let at=3*i
+    var split=as_u32(expected[1+at])
+    if split==255: split=CL_NONE
+    if plan[2+at]!=split or plan[3+at]!=as_u32(expected[2+at]) or plan[4+at]!=as_u32(expected[3+at]): return false
+  return true
+
+pub fn test_cl_styles_state_route_capacity() -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,5]=fixed_new()
+  var message: FixedArray[u8,8]=fixed_new()
+  let names=b"\x0d\x00\x00\x00:active scale"
+  if cl_styles_state_route(names:, target: 3, inherited: 0, edit plan: plan.as_mut_slice().take_mut(4), edit message: message.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_state_route(names:, target: 3, inherited: 0, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())!=cl_tags_failure(p: 1, size: 1): return false
+  if cl_styles_state_route(names:, target: 2, inherited: 0, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_styles_state_route(names: names.take(16), target: 0, inherited: 0, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())==CL_TAGS_BAD

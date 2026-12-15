@@ -725,3 +725,20 @@ seeds += [
     ('state_choose','op: 11, node: parent, edit plan:', 'op: 11, node: i, edit plan:'),
     ('state_choose','if empty and work[1]!=0:', 'if empty or work[1]!=0:'),
 ]
+
+seeds += [
+    ('state_route','if target==1: return cl_same(a: state, b: b"focus-visible")','if target==1: return cl_same(a: state, b: b"hover")'),
+    ('state_route','if target==2: return false\n  return cl_same(a: state','if target==2: return true\n  return cl_same(a: state'),
+    ('state_route','return cl_same(a: state, b: b"active")\n\nfn cl_state_target_error','return false\n\nfn cl_state_target_error'),
+    ('state_route','a native control that accepts only a keyboard','a native control that accepts a keyboard'),
+    ('state_route','a native button, whose non-press','a native button, whose press'),
+    ('state_route',"a list's row, whose non-press","a list's row, whose press"),
+    ('state_route','if plan[0]==0: plan[0]=i+1','if plan[0]==0: plan[0]=i'),
+    ('state_route','if i<inherited: plan[at+1]=1','if i<=inherited: plan[at+1]=1'),
+    ('state_route','b"border-color"): plan[at+2]=1','b"border-color"): plan[at+2]=0'),
+    ('state_route','if opacity==CL_NONE and cl_same','if opacity!=CL_NONE and cl_same'),
+    ('state_route','if paint and opacity!=CL_NONE:', 'if not paint and opacity!=CL_NONE:'),
+    ('state_route','plan[1]=opacity','plan[1]=0'),
+    ('state_route','both say the press\'s look: keep one spelling','both say the press\'s look: keep a spelling'),
+    ('state_route','plan[at]=split\n    plan[at+1]=0','plan[at]=0\n    plan[at+1]=0'),
+]
