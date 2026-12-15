@@ -308,3 +308,23 @@ extracts Rust type declarations and intact tests from the pinned sources.
 It computes no Markdown answers at build time. The integrated suite
 exercises the public API and a private selection row view. The real
 dependent is apps/llp, whose reader calls segments, pieces and plain.
+
+All 52 edited K programs built successfully and produced concrete
+differing requests. The result list in evidence.json records the index
+of each first difference. Nine private tests and 2,224 vector batches
+passed on all three arms. Of the combined 84,967 differential cases,
+81,371 used the original request on Pilot and 3,596 used the paired
+smaller request there. No fixture was omitted.
+
+The refreshed K overlay passed 20 unit tests, 69 integration tests and
+one doctest, including the ignored stress test. A byte comparison
+against the pinned Rust tree confirmed the three embedded unit-test
+bodies in reply, segment and style, plus 11 test, fixture and dependent
+files. The filtered subprocess belongs to the nesting test and is
+counted once.
+
+All three llp-terminal reader tests passed on the fresh workspace.
+The complete check.sh invocation exited zero. Under the updated rule
+allowing a smaller same-operation witness for an individually oversized
+input, all 12 source and six test rows now have rung 3 evidence. Rung 4
+belongs to the coordinator.
