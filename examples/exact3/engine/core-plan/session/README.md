@@ -331,7 +331,10 @@ caller must supply the stand-in for a pending value. A failed request
 always hides the value. For tag 1, words 3 and 4 carry f64 bits. For
 tag 2, the text loan concatenates two UTF-8 strings and word 3 gives
 the first byte length. Tag 4 takes two booleans. For any other Value
-pair use tag 3 and the host's structural equality bit in word 3.
+pair use the direct cp_session_other entry, trace op 92. Lend two
+independent mutable canonical byte buffers. K converts the tags and
+calls ce_equal with IEEE comparison. A malformed loan returns 8.
+Tag 3 of op 51 is now invalid.
 Only a pending value equal to its stand-in is hidden on this second
 call. The Rust graph still holds the cells and the borrowed results.
 
@@ -574,8 +577,13 @@ sources. The runner exclusion comes from plan_runner_owned_source.
 
 ## Settlement values
 
-The adapter lends the schema at most once per turn and serializes
-each candidate into its own scratch loan. Trace op 75 enters the same
+The adapter projects the schema at most once per turn. For number
+lists it loans up to 256 raw words at a time to cp_session_number_page.
+The three cursor words hold the count consumed, first refusal and
+number of reply visits. K checks the declared length against the
+whole list. An incompatible outer type refuses before the first
+item. For other values, including a nonnumber found partway through
+a list, the adapter supplies a fresh canonical loan. Trace op 75 enters the same
 cp_session_candidate ABI directly. Use 1 for an authored write, 2
 for a derive and 3 for a delivered value. A write distinguishes a
 type mismatch, a nonfinite number and excessive text. A derive
@@ -713,3 +721,12 @@ per vertex. K returns the number of vertices to evaluate before guard
 enforcement. The returned order preserves both subsequences. An
 invalid span, resource namespace or scratch size returns u64::MAX
 without changing the order.
+
+
+Op 93 probes a windowed parent. First pass the selection and
+u32::MAX in place of a node type. Only status 2 permits reading the
+node. An unselected window returns 0 even for a missing parent.
+On the second call pass the node type, pool and pairs of binding
+keys and code spans. A span packs the offset above the length.
+K uses the bytecode group's literal decoder and the lists group's
+local binding predicate. It returns 1 for a virtualized list.

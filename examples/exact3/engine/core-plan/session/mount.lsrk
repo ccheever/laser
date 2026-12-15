@@ -37,3 +37,35 @@ pub fn cp_session_initializer(second, owned, late: bool, slot: u32, router: u64)
 	if late: return 2
 	if as_u64(slot)==router: return 3
 	return 4
+
+// Query selection with node ~0 before touching the parent. Products
+// without WINDOWS can have no parent row. Otherwise lend the packed
+// binding keys and code spans. Feed each literal to the lists group
+// as one local declaration, stopping at its first positive answer.
+pub fn cp_session_parent(selection, node: u32, pool: Slice[u8], bindings: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if (selection&CP_LINKS_WINDOWS)==0: return 0
+	if node==0xffffffff: return 2
+	if node>255 or bindings.len%2!=0: return 8
+	var facts: FixedArray[u32,42]=fixed_new()
+	var literal: FixedArray[u64,3]=fixed_new()
+	facts[0]=1
+	facts[1]=1
+	let n=cp_lists_node(0)
+	let b=cp_lists_binding(d: facts.as_slice(), id: 0)
+	facts[n]=node
+	facts[n+6]=1
+	facts[b+2]=40
+	facts[40]=3
+	for i in 0..<bindings.len/2:
+		if bindings[i*2]!=as_u64(CP_LISTS_VIRTUALIZED): continue
+		let span=bindings[i*2+1]
+		let start=as_u32(span>>32)
+		let size=as_u32(span)
+		if start>pool.len or size>pool.len-start: return 8
+		let code=pool.tail(start).take(size)
+		if cp_literal(code:, edit dst: literal.as_mut_slice())!=0 or literal[1]!=0: continue
+		facts[b]=as_u32(bindings[i*2])
+		facts[41]=as_u32(literal[2])
+		if cp_lists_enabled(d: facts.as_slice(), id: 0): return 1
+	return 0

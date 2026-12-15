@@ -19,7 +19,7 @@ def evaluator():
         "handles": "ce_alias",
         "lib": "CE_WORDS ce_frame ce_init ce_merge",
         "expressions": "ce_rem ce_push ce_push_bool ce_push_number ce_dup ce_collection_size "
-                       "ce_collect ce_nth ce_compare ce_wire ce_cursor ce_callback_end ce_branch ce_expression",
+                       "ce_collect ce_nth ce_compare ce_equal ce_wire ce_cursor ce_callback_end ce_branch ce_expression",
         "callback": "CE_CALLBACK_WORDS ce_begin ce_callback",
     }
     chunks = []
@@ -123,9 +123,20 @@ def implementation():
     order = (root / "../vendor/base/order.lsrk").read_text()
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
     links = (root.parent / "links/links.lsrk").read_text().splitlines()
-    for flag in ["CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED"]:
+    for flag in ["CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS"]:
         line, = [v for v in links if v.startswith("const " + flag + ":")]
         chunks.append(line)
+    # The full join already contains the lists helpers. The session
+    # fixture only needs the binding predicate and its table offsets.
+    import re
+    for module, names in [
+        ("keys", "CP_LISTS_VIRTUALIZED"),
+        ("options", "cp_lists_node cp_lists_binding cp_lists_first cp_lists_end cp_lists_true cp_lists_enabled"),
+    ]:
+        source = (root.parent / "lists" / (module + ".lsrk")).read_text()
+        for name in names.split():
+            block, = re.findall(r"^(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            chunks.append(block)
     chunks.extend(runner_declarations())
     chunks.extend(code for _, code in data_declarations())
     chunks.append((root / "../bytecode/scan.lsrk").read_text())

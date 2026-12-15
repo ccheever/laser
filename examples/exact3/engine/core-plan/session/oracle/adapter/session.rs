@@ -633,7 +633,14 @@ impl Port {
                     text.push_str(b);
                     decide(2, a.len() as u64, 0, text.as_bytes()) == 1
                 } else {
-                    decide(3, (value == other) as u64, 0, &[]) == 1
+                    let answer = native::ffi::cp_session_other(
+                        &mut value.to_bytes(), &mut other.to_bytes(),
+                    ).unwrap();
+                    assert!(answer <= 1);
+                    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                        std::eprintln!("K resource 3 decision {answer}");
+                    }
+                    answer == 1
                 }
             }
             code => panic!("resource decision {code}"),
@@ -1066,6 +1073,7 @@ impl Port {
 }
 
 include!("params.rs");
+include!("number_pages.rs");
 
 pub(super) fn check_parameters(
     p: &super::Plan,
@@ -1080,15 +1088,19 @@ pub(super) fn check_parameters(
     for (id, arg) in row.params.iter().zip(params) {
         let param = p.param(id);
         let name = p.str(param.name);
-        let status = loop {
-            let frames = if extra.is_empty() { &mut stack[..] } else { &mut extra[..] };
-            let n = native::ffi::cp_session_param(
-                name.as_bytes(), param.ty.0, &table.rows, &table.fields, &table.names,
-                &mut arg.to_bytes(), frames,
-            ).unwrap();
-            if n != u32::MAX - 7 { break n; }
-            let size = frames.len() * 2;
-            extra.resize(size, 0);
+        let status = if let Some((status, _)) = number_pages(&table, 0, name.as_bytes(), param.ty.0, arg) {
+            status
+        } else {
+            loop {
+                let frames = if extra.is_empty() { &mut stack[..] } else { &mut extra[..] };
+                let n = native::ffi::cp_session_param(
+                    name.as_bytes(), param.ty.0, &table.rows, &table.fields, &table.names,
+                    &mut arg.to_bytes(), frames,
+                ).unwrap();
+                if n != u32::MAX - 7 { break n; }
+                let size = frames.len() * 2;
+                extra.resize(size, 0);
+            }
         };
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
             std::eprintln!("K param {name} {} {status}", param.ty.0);
@@ -1183,6 +1195,13 @@ pub(super) struct TypeCheck(core::cell::OnceCell<ParamSchema>, pub(super) core::
 impl TypeCheck {
     pub(super) fn check(&self, p: &super::Plan, kind: u32, ty: exact_plan::TypesId, v: &super::Value) -> u32 {
         let table = self.0.get_or_init(|| ParamSchema::new(p));
+        if let Some((status, visits)) = number_pages(table, kind, &[], ty.0, v) {
+            if kind == 3 { self.1.set(visits); }
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K candidate {kind} {} {status}", ty.0);
+            }
+            return status;
+        }
         let mut stack = [0; 192];
         let mut extra = Vec::new();
         loop {

@@ -155,6 +155,7 @@ include!("settings.rs");
 include!("viewport.rs");
 include!("mount.rs");
 include!("boot_order.rs");
+include!("parent.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
@@ -188,6 +189,7 @@ fn main() {
     geometry_turns();
     resource_views();
     resource_refresh_views();
+    structural_cases();
     resource_page_views();
     component_cases();
     component_failures();
@@ -211,6 +213,7 @@ fn main() {
     viewport_cases();
     mount_cases();
     boot_partitions();
+    parent_cases();
     scalar_intents();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {

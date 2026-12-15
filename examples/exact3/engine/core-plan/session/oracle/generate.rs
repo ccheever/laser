@@ -69,6 +69,9 @@ impl Seed {
 }
 
 fn main() {
+    differential_parent();
+    differential_other();
+    differential_pages();
     differential_dimensions();
     differential_boot_order();
     differential_viewports();
@@ -536,4 +539,136 @@ fn differential_dimensions() {
         }
     }
     println!("1000000 {rejected}");
+}
+
+mod native {
+    pub use super::ffi;
+}
+
+include!("number_pages.rs");
+
+fn differential_pages() {
+    let source = r#"component App:
+  state visible = false
+  action count(cpCount: number[]):
+    visible = true
+  action flags(cpFlags: bool[]):
+    visible = false
+  action word(cpWord: string):
+    visible = true
+  view:
+    text "ok"
+"#;
+    let plan = contract::compile(source).unwrap();
+    let schema = ParamSchema::new(&plan);
+    let mut rng = Seed(0xda7a55c014f5);
+    let mut overflow = 0;
+    let mut invalid = 0;
+    for i in 0..1_000_000 {
+        let n = if i % 128 == 0 { 255 + (rng.next()%261) as usize } else { (rng.next()%17) as usize };
+        let row = if i % 13 == 0 { 1 } else if i % 11 == 0 { 2 } else { 0 };
+        let ty = plan.param(plan.actions[row].params.iter().next().unwrap()).ty;
+        let mode = (rng.next()%4) as u32;
+        let capture = mode == 0 && rng.next()%2 == 0;
+        let name: &[u8] = if capture { b"@field" } else { b"field" };
+        let at = (rng.next()%(n as u64 + 1)) as usize;
+        let mut items: Vec<_> = (0..n).map(|j| if at == j { rng.number() } else {
+            Value::Number(f64::from_bits(rng.next()))
+        }).collect();
+        if n>256 { overflow+=1; }
+        if n>256 && i%512 == 0 {
+            items[0] = Value::Number(f64::NAN);
+            items[256] = Value::Bool(false);
+            let mixed = Value::list(items);
+            let result = number_pages(&schema, mode, name, ty.0, &mixed);
+            let want = if mode == 3 { 4 } else { 1 };
+            assert!(matches!(check_value(&plan,ty,&mixed,capture), Err(ValueError::Type)));
+            if row == 2 {
+                // A scalar type rejects the list before inspecting any element.
+                assert_eq!(result, Some((want,0)), "non-list type at {i}");
+            } else {
+                assert_eq!(result, None, "mixed list at {i}");
+                let mut raw = mixed.to_bytes();
+                let mut stack = [0; 96];
+                let got = if mode == 0 {
+                    ffi::cp_session_param(name,ty.0,&schema.rows,&schema.fields,&schema.names,&mut raw,&mut stack).unwrap()
+                } else {
+                    ffi::cp_session_candidate(mode,ty.0,&schema.rows,&schema.fields,&schema.names,&mut raw,&mut stack).unwrap()
+                };
+                assert_eq!(got,want,"canonical list path at {i}");
+                if mode == 3 { assert_eq!(stack[0],1,"first item at {i}"); }
+            }
+            invalid+=1;
+            continue;
+        }
+        let visits = if row == 0 {
+            let elem = plan.type_(ty).elem.unwrap();
+            items.iter().position(|v| !v.conforms(&plan,elem)).map_or(n, |i| i+1)
+        } else if row == 1 { n.min(1) } else { 0 };
+        let value = Value::list(items);
+        let expected = match check_value(&plan,ty,&value,capture) {
+            Ok(()) => 0,
+            Err(_) if mode == 3 => 4,
+            Err(ValueError::Type) => 1,
+            Err(ValueError::NonFinite) => 2,
+            Err(ValueError::StringTooLong) => unreachable!(),
+        };
+        let (got, checked) = number_pages(&schema,mode,name,ty.0,&value).unwrap();
+        assert_eq!(got,expected,"page {i} {n} mode {mode} row {row}");
+        if mode==3 { assert_eq!(checked as usize,visits,"visits {i} {n} row {row}"); }
+    }
+    println!("1000000 {overflow} {invalid}");
+}
+
+fn differential_other() {
+    let mut rng = Seed(0xda7a55c014f6);
+    let mut same = 0;
+    for i in 0..1_000_000 {
+        let a = rng.value(5);
+        let b = if rng.next()%2 == 0 { a.clone() } else { rng.value(5) };
+        let got = ffi::cp_session_other(&mut a.to_bytes(), &mut b.to_bytes()).unwrap();
+        assert_eq!(got, (a != b) as u32, "aggregate pair {i} {a:?} {b:?}");
+        if got == 0 { same += 1; }
+    }
+    println!("1000000 {same}");
+}
+
+fn differential_parent() {
+    use exact_core_plan::WINDOWS;
+    use exact_schema::{NodeType, PropId};
+    use original::{Scan, Value as Lit};
+    let mut rng = Seed(0xda7a55c014f7);
+    let mut enabled = 0;
+    for i in 0..1_000_000 {
+        let selection = rng.next() as u32;
+        let list = NodeType::List as u32;
+        let node = if rng.next()%2 == 0 { list } else { rng.next() as u8 as u32 };
+        let mut keys = Vec::new();
+        let mut pool = Vec::new();
+        let mut expected = false;
+        for _ in 0..rng.next()%7 {
+            let key = match rng.next()%4 {
+                0 => (1<<16) | PropId::Virtualized as u64,
+                1 => rng.next() as u16 as u64,
+                _ => PropId::Virtualized as u64,
+            };
+            let code: &[u8] = match rng.next()%6 {
+                0 => &[1,0,40],
+                1 => &[0,1,0,0,0,0,0,0,0,40],
+                2 => &[1,1,1,0,40],
+                3 => &[2,1,0,0,0,40],
+                _ => &[1,1,40],
+            };
+            if selection & WINDOWS != 0 && node == list && key == PropId::Virtualized as u64
+                && matches!(Scan::default().literal(code), Ok(Lit::Bool(true))) {
+                expected = true;
+            }
+            keys.extend([key, ((pool.len() as u64)<<32) | code.len() as u64]);
+            pool.extend_from_slice(code);
+        }
+        let answer = ffi::cp_session_parent(selection,node,&pool,&keys).unwrap();
+        assert_eq!(answer, expected as u32, "parent {i} {selection} {node} {keys:?} {pool:?}");
+        if expected { enabled+=1; }
+    }
+    println!("1000000 {enabled}");
 }

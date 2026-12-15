@@ -1049,3 +1049,60 @@ packed value with Constraints::from_points. Its inputs include signed
 zeros, adjacent words at the upper boundary, arbitrary float bits
 and half-grid cases. All one million pairs matched with 612,035
 refusals on seed da7a55c014f4.
+
+## Whole-list allocation regression
+
+On a supplied append and prepend of a million numbers, the original
+work bound is 98,304 bytes. Serializing the input parameter and the
+candidate write independently added 67,108,848 allocated bytes to
+each edit. Both already had the right node, key and entry counts.
+The input had been constructed outside the measured turn.
+
+The adapter now projects at most 256 numeric words to the stack.
+The K cursor retains the first refusal and visits through that
+element. Capture still permits nonfinite numbers. K checks the type
+and maximum against the full length before looking at a page.
+Encountering any nonnumber in a list restarts the independent
+canonical K check so that a later shape error can outrank an earlier
+nonfinite number. Arbitrary nested or mixed values still need the
+full byte loan. There is no general memory bound for that path.
+
+The unchanged Rust test passed in a fresh mounted process. Append
+used 47,140 bytes with 521 entry visits. Prepend used 67,392 bytes
+with 517. The two refused concatenations used 580 bytes each.
+A complete million-key replacement used 716,140,419 bytes.
+The initial generated check incorrectly expected the canonical
+fallback even when a scalar declaration had already rejected the
+outer list. It failed at the assertion on number_pages(...).is_none().
+The check now verifies the immediate refusal and zero visits for
+that declaration. Both list declarations must still restart and
+match the canonical refusal, including reply visits.
+
+## Resource stand-ins
+
+The earlier tag 3 host equality result has been retired. Op 92
+borrows both Value encodings on demand. The evaluator's ce_equal
+takes the two validated buffers after the same tag conversion used
+by the parameter checker. It distinguishes incomparable structures
+from unequal values. Both cases expose the pending result. The
+private tests reject truncated fields, an invalid Boolean and an
+incomplete option. All 196 pairs of a fourteen-value table use the
+original PartialEq, including nested NaNs and signed zeros.
+
+## Windowed parents
+
+Op 93 uses the product selection before asking for a parent.
+The harness reads the original contract from landed_tests.rs,
+flips its literal for a negative control and borrows the actual
+keys and code. Stock compiles the original private predicates.
+The overlay calls the mounted predicate through a test entry.
+Each positive binding needs a property key and Boolean literal.
+The bytecode group supplies cp_literal and lists supplies
+cp_lists_enabled. The K helper uses a fixed local node and binding
+table and a slice of original code for each candidate.
+
+All 289 cases passed natively and on wasm32, spanning 6,275 operations
+and 52 private tests. Lean certified 2,973 of 4,352 trace sites.
+On seeds da7a55c014f5 through da7a55c014f7 each million comparisons
+matched. The number lists included 7,753 multi-page inputs and 1,943
+mixed lists. There were 512,999 equal pairs and 95,707 selected parents.

@@ -313,6 +313,29 @@ impl Budget<'_> {
 """)
     pin = Path(os.environ["RUST_TREE"])
     mount = (pin / "engine/core-plan/src/state/mount.rs").read_text()
+    landed = (src / "src/state/landed_tests.rs").read_text()
+    window = landed.split("fn an_unselected_window_never_reads_the_parent_bindings()", 1)[1]
+    contract = re.search(r'contract::compile\(\s*("component App(?:\\.|[^"\\])*")', window)
+    (work / "parent.contract").write_text(json.loads(contract[1]))
+    if "self.port.component_chain(" in hooks:
+        parent = """
+pub fn windowed_parent<const SELECT:u32>(p:&Plan,id:NodesId)->bool {
+    exact_core_plan::Session::cp_window_parent::<SELECT>(p,id)
+}
+"""
+    else:
+        lists = (src / "src/lists.rs").read_text()
+        parent = """
+use exact_schema::{NodeType, PropId};
+use exact_plan::{BindingsRow, BindingKind, Value};
+use exact_core_plan::AdmissionSite;
+"""
+        for marker in ["fn option(", "fn bindings(", "fn binding_sites(", "pub(crate) fn enabled("]:
+            start = lists.index(marker)
+            parent += lists[start:lists.index("\n}", start)+2].replace("crate::literal_value", "exact_core_plan::literal_value") + "\n"
+        start=mount.index("pub(super) fn windowed_parent")
+        parent += mount[start:mount.index("\n}",start)+2].replace("crate::WINDOWS", "exact_core_plan::WINDOWS").replace("crate::lists::enabled", "enabled")
+    (work / "parent_reference.rs").write_text(parent)
     boot = (pin / "engine/core-plan/src/state/boot.rs").read_text()
     body = mount[mount.index("    let points = inputs"):mount.index("    let mut session = Session {")]
     for expr, param in [("crate::AdmissionHost::CURRENT.uikit_viewport(links.style_column)", "ios"),
@@ -391,9 +414,10 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
 }
 """
     (work / "setting_test.rs").write_text(settings)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
+    shutil.copy(Path(__file__).with_name("adapter") / "number_pages.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "window.rs", work)
 
 
@@ -409,7 +433,7 @@ def dependencies(run, rust, appkit):
               "-p", "exact-core-link", "-p", "contract", cwd=rust, wrapper=wrapper)
     files = [Path(f) for line in log.splitlines() if line.startswith("{")
              for f in json.loads(line).get("filenames", []) if f.endswith((".rlib", ".so", ".dylib"))]
-    for name in ["contract", "exact_plan", "exact_core", "exact_core_data", "exact_core_eval", "exact_core_regions", "exact_core_plan", "exact_core_link"]:
+    for name in ["contract", "exact_plan", "exact_schema", "exact_core", "exact_core_data", "exact_core_eval", "exact_core_regions", "exact_core_plan", "exact_core_link"]:
         matches = [p for p in files if re.fullmatch("lib" + name + "(-[a-f0-9]+)?.rlib", p.name)]
         if len(matches) != 1:
             raise ValueError(f"{name} produced {matches}")

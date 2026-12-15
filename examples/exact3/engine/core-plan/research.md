@@ -1341,3 +1341,13 @@ allocation bound. The index work counts stayed within their limits.
 The shared geometry provider now replaces the local point conversion.
 A million pairs matched the pinned layout constraints, including
 612,035 rejections. See session/research.md for the input mix.
+
+## Bounded parameter and candidate checks
+
+The original allocation regression is reproduced and fixed on the
+targeted run. The two supplied million-row edits now take 47,140
+and 67,392 bytes. Only numeric list projections have this bound.
+The direct resource comparison uses the evaluator's ce_equal for
+nested values. The session also joins the list group's local
+binding predicate for windowed parents. Details and the failed
+generated assertion are in session/research.md.

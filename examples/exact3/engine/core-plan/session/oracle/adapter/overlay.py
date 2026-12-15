@@ -16,6 +16,7 @@ def install(root):
     directory = state.with_suffix("")
     shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
     shutil.copyfile(Path(__file__).with_name("params.rs"), directory / "params.rs")
+    shutil.copyfile(Path(__file__).with_name("number_pages.rs"), directory / "number_pages.rs")
     shutil.copyfile(Path(__file__).with_name("window.rs"), directory / "window.rs")
     replace(state, "mod mount;", "mod root_font;", "mod mount;\nmod port;\n")
     replace(state, "    anchored_sub_arenas: BTreeMap<SlotId, u32>,", "\n", "")
@@ -244,6 +245,33 @@ def install(root):
     install_viewport(directory)
     install_mount(mount)
     install_boot_order(mount)
+    replace(mount, "    if const { SELECT & crate::WINDOWS == 0 }", "\n}", """
+    if port::native::ffi::cp_session_parent(SELECT, u32::MAX, &[], &[]).unwrap() == 0 {
+        return false;
+    }
+    let node = plan.node(parent);
+    let mut bindings = Vec::with_capacity(node.bindings.len as usize * 2);
+    for id in node.bindings.iter() {
+        let b = plan.binding(id);
+        bindings.push(((b.kind as u64) << 16) | u64::from(b.id));
+        bindings.push((u64::from(b.expr.offset) << 32) | u64::from(b.expr.len));
+    }
+    let answer = port::native::ffi::cp_session_parent(
+        SELECT, node.node_type.into(), &plan.code, &bindings,
+    ).unwrap();
+    assert!(answer <= 1);
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K parent {SELECT} {} {answer}",parent.0);
+    }
+    answer != 0""")
+    with state.open("a") as stream:
+        stream.write("""
+impl Session {
+    pub fn cp_window_parent<const SELECT: u32>(plan: &Plan, id: exact_plan::NodesId) -> bool {
+        mount::windowed_parent::<SELECT>(plan, id)
+    }
+}
+""")
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",

@@ -140,8 +140,18 @@ def adapted_session(work, dest, env, records):
     resource_names = [row for row in resources if row[1] == "33"]
     wanted.extend((str(len(row[3].split(","))), row[6]) for row in resource_names)
     log = (work / "adapted-session.log").read_text()
+    parents = re.findall(r"^K parent (\d+) (\d+) ([01])$", log, re.M)
+    direct = [answer for mask, _, answer in parents if mask == str(1 << 16)]
+    expected_parent = [row.split("\t")[6] for row in expected.splitlines()
+                       if row.startswith(("parent_on\t", "parent_off\t")) and row.split("\t")[4].startswith(str(1 << 16) + ",")]
+    if "1" not in direct or "0" not in direct or direct != expected_parent:
+        raise RuntimeError(f"windowed parents {direct} != {expected_parent}")
+    item.update(window_parent_reads=len(parents), direct_parents=len(direct))
     views = re.findall(r"^K resource (\d+) decision (\d+)$", log, re.M)
-    decisions = [((row[4].split(",") + ["0"])[2], row[6]) for row in resources if row[1] == "51"]
+    decisions = [("3" if row[1] == "92" else (row[4].split(",") + ["0"])[2], row[6])
+                 for row in resources if row[1] in ("51", "92")]
+    if sum(kind == "3" for kind, _ in decisions) < 2:
+        raise RuntimeError("no pair of pending aggregate reads")
     failures = re.findall(r"^K failure ([01,]+) target (\d+)$", log, re.M)
     targets = [(row[4], row[6]) for row in resources if row[1] == "52"]
     if not resource_names or not decisions or views != decisions:

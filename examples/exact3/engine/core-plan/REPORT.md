@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,741 and 2,289 production K lines respectively. All twenty
+and session, 1,741 and 2,360 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 513a16a27. The
 lead answered their notes without changing the shared layout. All
@@ -50,13 +50,13 @@ comparison and clock faults ran before the pin change.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 36/36 native and wasm32 | 2,198 operations in 31 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 283/283 native and wasm32 | 6,073 operations in 234 traces plus 49 private tests |
+| Session owner | 289/289 native and wasm32 | 6,275 operations in 237 traces plus 52 private tests |
 | Session portable subset | Node passed | 226 launch and modal cases |
 | Native session adapter | 6,073/6,073 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 10/10 | Eleven groups through op 91 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,028 references in 299 LLP documents |
 
-Lean certified 662/1,323 sites on the index trace, 2,857/4,190 on the
+Lean certified 662/1,323 sites on the index trace, 2,973/4,352 on the
 session trace and 5,954/11,675 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
@@ -495,3 +495,23 @@ The 18:01 UTC synchronization was unchanged. All 440 K files and
 the two mounted regions sources matched. The op 91 join after the
 constraint conversion passed 10/10 steps with 5,954 of 11,675 sites
 certified, including the forced link of both owners and regions.
+
+## Bounded list loans and resource comparison
+
+The unmodified million-row test now passes. The two end edits
+allocated 47,140 and 67,392 bytes against the original 98,304-byte
+limit. The mounted check through op 91 still matched 6,073
+operations and passed routes 5/5, state 2/2, regions 34/34, ten
+selected tests and four cost phases with one ignored. The retained
+measurements were 153,788 and 81,681,964 bytes. The entire adapted
+suite is rerunning with the subsequent comparison and window changes.
+
+The first new generator stopped at
+`assertion failed: number_pages(&schema, mode, name, ty.0, &mixed).is_none()`.
+A scalar declaration had correctly refused the outer list. The test
+now checks that exact refusal and zero visits, plus the full fallback
+and visit count for list declarations. All three million-case
+comparisons passed. Number lists used multiple pages in 7,753 cases
+and included 1,943 mixed inputs. Of the structural comparisons,
+512,999 pairs were equal. The parent test selected 95,707 windows.
+The native and wasm32 session each passed 289/289 tests through op 93.

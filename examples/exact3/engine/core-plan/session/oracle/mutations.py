@@ -205,7 +205,7 @@ EDITS.update({
     "resource_number": ("f64_from_bits(msg[3])!=f64_from_bits(msg[4])", "msg[3]!=msg[4]"),
     "resource_text": ("or not text.eq_at(split,value)", "or false"),
     "resource_scalar": ("if base_validate(value)!=as_u64(split)", "if false"),
-    "resource_other": ("if msg[3]==0: msg[0]=1", "if msg[3]!=0: msg[0]=1"),
+    "resource_other": ("if equal==1: return 0", "if equal!=1: return 0"),
     "resource_bool": ("if msg[3]!=msg[4]: msg[0]=1", "if msg[3]==msg[4]: msg[0]=1"),
 })
 
@@ -568,4 +568,32 @@ EDITS.update({
     'order_new_binary': ('if resources[mid]<id: lo=mid+1', 'if resources[mid]<=id: lo=mid+1'),
     'order_new_resource': ('wait=not cp_session_guard_resource', 'wait=cp_session_guard_resource'),
     'order_new_copy': ('order[before+i]=work[n+i]', 'order[before+i]=work[n]'),
+})
+
+EDITS.update({
+    'numbers_limit': ('limit!=0 and total>limit', 'limit!=0 and total>=limit'),
+    'numbers_advance': ('cursor[0]=start+bits.len', 'cursor[0]=bits.len'),
+    'numbers_visit': ('cursor[2]=start+i+1', 'cursor[2]=i+1'),
+    'numbers_finite': ('(bits[i]&CE_ABS)>=CE_INF', '(bits[i]&CE_ABS)>CE_INF'),
+    'numbers_kind': ('if rows[elem*5]!=0: cursor[1]=1', 'if rows[elem*5]==0: cursor[1]=1'),
+    'numbers_capture': ('use_case==0 and name.len!=0', 'use_case==1 and name.len!=0'),
+    'numbers_sticky': ('if cursor[1]!=0: break', 'if cursor[1]==1: break'),
+})
+
+EDITS.update({
+    'compare_raw': ('ce_equal(a: value, b: fallback, bits: false)', 'ce_equal(a: value, b: fallback, bits: true)'),
+    'compare_shape': ('if equal==1: return 0', 'if equal!=0: return 0'),
+    'compare_bad': ('if equal==CE_BAD: return 8', 'if equal==CE_BAD: return 1'),
+    'compare_left': ('cp_session_retag(edit value:)!=0: return 8', 'cp_session_retag(edit value:)!=0: return 0'),
+    'compare_right': ('cp_session_retag(edit value: fallback)!=0: return 8', 'cp_session_retag(edit value: fallback)!=0: return 0'),
+})
+
+EDITS.update({
+    'parent_new_mask': ('if (selection&CP_LINKS_WINDOWS)==0:', 'if (selection&CP_LINKS_WINDOWS)!=0:'),
+    'parent_new_probe': ('if node==0xffffffff: return 2', 'if node==0xffffffff: return 0'),
+    'parent_new_shape': ('if node>255 or bindings.len%2!=0:', 'if node>255:'),
+    'parent_new_node': ('facts[n]=node', 'facts[n]=4'),
+    'parent_new_type': ('or literal[1]!=0: continue', 'or literal[1]==0: continue'),
+    'parent_new_bool': ('facts[41]=as_u32(literal[2])', 'facts[41]=0'),
+    'parent_new_size': ('size>pool.len-start: return 8', 'size>=pool.len-start: return 8'),
 })
