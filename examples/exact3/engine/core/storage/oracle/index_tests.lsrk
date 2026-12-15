@@ -99,3 +99,43 @@ pub fn test_core_index_budget() -> bool:
 	let retry=core_keyed_index_insert(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"two", value: 18)
 	let got=core_keyed_index_lookup(edit index:, nodes:, links:, entries:, keys:, key: b"two")
 	return retry==0 and got.present and got.value==18 and entries.len==1 and keys.len==3
+
+// One bucket contains a key, its prefix and the empty key. A swap
+// removal in the middle must keep the last key reachable.
+pub fn test_core_index_prefixes() -> bool:
+	facets no_gc, fuel
+	if not core_index_fits(mark: 4294967292, size: 3): return false
+	if core_index_fits(mark: 4294967292, size: 4): return false
+	if not core_index_fits(mark: 4294967295, size: 0): return false
+	var store=core_index_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var entries: Arena[CoreIndexEntry]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var index=core_keyed_index_new(seed: 89, debug: false)
+	index.forced=true
+	if core_keyed_index_insert(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"ab", value: 4)!=0: return false
+	if core_keyed_index_insert(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"a", value: 7)!=0: return false
+	if core_keyed_index_insert(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"", value: 8)!=0: return false
+	let removed=core_keyed_index_erase(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"a")
+	if not removed.present or removed.value!=7 or removed.status!=0: return false
+	let empty=core_keyed_index_lookup(edit index:, nodes:, links:, entries:, keys:, key: b"")
+	let full=core_keyed_index_lookup(edit index:, nodes:, links:, entries:, keys:, key: b"ab")
+	if not empty.present or empty.value!=8 or not full.present or full.value!=4: return false
+	let done=core_keyed_index_drop(edit index:, edit store:, edit nodes:, links:, edit entries:)
+	return index.work==0 and store.dirs.available==nodes.len
+
+pub fn test_core_index_erase_refused() -> bool:
+	facets no_gc, fuel
+	var store=core_index_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(1152)
+	var entries: Arena[CoreIndexEntry]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var index=core_keyed_index_new(seed: 1, debug: true)
+	let status=core_keyed_index_insert(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"x", value: 42)
+	if status!=0: return false
+	let result=core_keyed_index_erase(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: b"x")
+	if result.present or result.status!=CORE_ALLOCATION_REFUSED or result.value!=0: return false
+	let kept=core_keyed_index_lookup(edit index:, nodes:, links:, entries:, keys:, key: b"x")
+	return kept.present and kept.value==42 and store.free==0

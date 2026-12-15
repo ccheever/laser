@@ -19,8 +19,8 @@ The gate snapshots the crate under the Cargo target, builds
 the original crate offline and locked, and generates vectors. It checks
 imports, runs each landed group's check in a scratch copy, builds the
 joined crate and runs replay, mutations, native and Wasm bindings,
-the adapter suites and stock Rust controls. It writes [evidence.json](evidence.json)
-after each phase. Any failing suite makes the overall command nonzero,
+the adapter suites and stock Rust controls. It saves intermediate reports in the printed scratch
+directory and replaces [evidence.json](evidence.json) after all phases. Any failing suite makes the overall command nonzero,
 including a failing stock control. See [research.md](research.md) for
 the observed failures. Run `./check.sh bench` separately to print one
 sticky-window workload, its paired samples and a heap probe.
@@ -101,9 +101,9 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 1,994 lines of harness and measurement
+`oracle/` and `check.sh` contain 2,026 lines of harness and measurement
 code outside `oracle/adapter/`, which has 681 lines of adapter scaffolding.
-The storage check and its oracle contribute another 1,436 lines.
+The storage check and its oracle contribute another 1,520 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.
 
 ## Interface contract

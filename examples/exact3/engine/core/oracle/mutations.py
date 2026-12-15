@@ -47,6 +47,7 @@ check("column",["lead/column","oracle/column_replay"],["columns"],[
     ("column_vectors","old.generation!=id.generation","old.generation==id.generation"),
     ("column_vectors","cell.generation==id.generation","cell.generation!=id.generation"),
     ("column_vectors","cells[i]=core_paged_column_default()","cells[i]=cells.at(i)"),
+    ("column_directory_edges","if p>=directory.len: return CORE_NO_SLOT","if p>directory.len: return CORE_NO_SLOT"),
     ("column_budget","cells.len>base:","cells.len>base+1:"),
     ("discarded_page_reuse","directory[0]=base","directory[0]=CORE_NO_SLOT"),
 ])
@@ -57,6 +58,7 @@ check("slots",["lead/slot","oracle/slot_replay","lead/slot_tests"],["slots"],[
     ("slot_vectors","h.issued+=1","h.issued+=2"),
     ("slot_vectors","state.heads=item.heads","state.heads=state.heads"),
     ("nested_rewind","a.watermark==b.watermark","a.watermark==a.watermark"),
+    ("slot_release_budget","if status==0: state.heads=h","if true: state.heads=h"),
     ("slot_budget","if not undo.push(page): return CORE_ALLOCATION_REFUSED","if not undo.push(page): return CORE_OUT_OF_BOUNDS"),
     ("slot_invalid_heads","if slot!=base: return CORE_OUT_OF_BOUNDS","if slot!=base: return CORE_STALE_SLOT"),
     ("permanent_retirement","epoch>state.acknowledged","epoch!=state.acknowledged"),

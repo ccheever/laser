@@ -346,3 +346,28 @@ a specific precondition violation from Pilot and status 4 from both
 native executables. Both invalid values ran to completion with the
 weakened precondition. The normal check and the survey now enforce
 this boundary.
+
+The expanded slot survey initially accepted six changes. A two-record
+undo budget distinguishes failing to save the mount stack from failing
+to save the released row. The tests inspect heads before rewind, then
+check both rows after rewind. The new tests also check the membership
+predicates and precedence of saturation over an invalid mount stack.
+All 40 sampled faults were refused on the next run.
+
+The directory survey originally missed seven faults. The replay modified
+all leaves before releasing a snapshot. Sharing only a root, releasing
+the copy first and inspecting the exact payload and checkpoint on the
+next call covered the shared release branch. A directory with link
+storage for exactly one reservation exposes a refused removal. All 40
+sampled changes then failed.
+
+A column mutant dropped the only progress operation in a growth loop.
+Both native arms ran indefinitely. The same growth now uses the exact
+range of missing directory entries. Another edit made rollback pop
+an empty arena forever. A nonempty preceding page exposes the extra
+pop as a wrong length and checks that the old value survives. The
+original empty case remains. The keyed index now tests byte capacity
+at u32 saturation without allocating a four GiB arena. The collision
+tests cover an empty key and two prefixes, a middle removal and
+uncharged probes with counters disabled. See [the survivor list](mutation-survivors.tsv)
+for equivalent changes.

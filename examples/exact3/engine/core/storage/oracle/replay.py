@@ -51,11 +51,15 @@ seeds = [
     ("table", "dst[i]=rows.at(offset+i)", "dst[i]=0"),
     ("table", "(align&(align-1))!=0", "align==0"),
     ("shared", "cells.len>slot:", "cells.len>slot+1:", "shared_budget"),
+    ("directory", "if node.refs>1:", "if node.refs>2:", "dir_shared_release"),
+    ("directory", "if node.key==key: return CoreColumnRead", "if true: return CoreColumnRead", "dir_remove_budget"),
     ("directory", "links.len>mark:", "links.len>mark+1:", "dir_budget"),
     ("ordered", "CoreOrderedChange(ok: false", "CoreOrderedChange(ok: true", "ordered_budget"),
     ("wire", "result.pop()\n\t\t\treturn CORE_ALLOCATION_REFUSED", "result.pop()\n\t\t\treturn CORE_MALFORMED_RECORD", "wire_budget"),
     ("wire", "result.len>mark:", "result.len>mark+1:", "wire_rollback"),
     ("wire", "result.len>mark:", "result.len>0:", "wire_rollback"),
+    ("index", "if tail.next==0: break", "if true: break", "index_prefixes"),
+    ("index", "status: CORE_ALLOCATION_REFUSED, present: false", "status: CORE_ALLOCATION_REFUSED, present: true", "index_erase_refused"),
     ("index", "keys.len>mark:", "keys.len>mark+1:", "index_budget"),
     ("table", "dst.len>mark:", "dst.len>mark+1:", "table_budget"),
 ]
@@ -65,6 +69,7 @@ source = "\n".join(p.read_text() for p in [
 ])
 info = {
     "compiler_pin": pin(),
+    "exact3_pin": os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
     "host": {"rust": subprocess.check_output([os.environ["RUSTC"],"--version"],text=True).strip(),
              "system": platform.platform()},
     "inputs": {}, "mutations": [],

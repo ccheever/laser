@@ -74,3 +74,40 @@ pub fn test_core_dir_budget() -> bool:
 	if links.len!=16 or nodes.len!=1 or store.available!=1 or store.free!=1: return false
 	if core_directory_put(edit tree:, edit store:, edit nodes:, edit links:, key: 0, value: 2): return false
 	return links.len==16 and nodes.len==1 and tree.root==0
+
+pub fn test_core_dir_remove_budget() -> bool:
+	facets no_gc, fuel
+	var tree=core_directory_default()
+	var store=CoreDirectoryStore(free: 0, available: 0)
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	// Exactly one reserve fits. The next edit cannot refill the free list.
+	var links: Arena[u32]=arena_new(1152)
+	if not core_directory_put(edit tree:, edit store:, edit nodes:, edit links:, key: 12, value: 9): return false
+	let missing=core_directory_get(tree:, nodes:, links:, key: 13)
+	if missing.present or store.available!=17: return false
+	if core_directory_remove(edit tree:, edit store:, edit nodes:, edit links:, key: 12): return false
+	let original=core_directory_get(tree:, nodes:, links:, key: 12)
+	return original.present and original.value==9 and store.available==17 and nodes.len==18 and links.len==288
+
+pub fn test_core_dir_shared_release() -> bool:
+	facets no_gc, fuel
+	var tree=core_directory_default()
+	var store=CoreDirectoryStore(free: 0, available: 0)
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var stack: FixedArray[u32,241]=fixed_new()
+	let empty=core_directory_iter(tree:, edit stack: stack.as_mut_slice())
+	if empty.top!=0: return false
+	for i in 0..<3:
+		if not core_directory_put(edit tree:, edit store:, edit nodes:, edit links:, key: as_u64(i), value: as_u64(i)+9): return false
+	if not core_directory_remove(edit tree:, edit store:, edit nodes:, edit links:, key: 1): return false
+	if store.available+3!=nodes.len: return false
+	var snap=core_directory_clone(tree:, edit nodes:)
+	var held=core_directory_drop_start(edit tree: snap, edit stack: stack.as_mut_slice())
+	let silent=core_directory_drop_next(edit store:, edit nodes:, links:, edit stack: stack.as_mut_slice(), edit walk: held)
+	if silent.present or held.top!=0 or held.released!=0 or store.available+3!=nodes.len: return false
+	var walk=core_directory_drop_start(edit tree:, edit stack: stack.as_mut_slice())
+	let right=core_directory_drop_next(edit store:, edit nodes:, links:, edit stack: stack.as_mut_slice(), edit walk:)
+	if not right.present or right.value!=11 or walk.released!=2 or walk.checkpoint: return false
+	let left=core_directory_drop_next(edit store:, edit nodes:, links:, edit stack: stack.as_mut_slice(), edit walk:)
+	return left.present and left.value==9 and walk.top==0 and walk.released==3 and store.available==nodes.len
