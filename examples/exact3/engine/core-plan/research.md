@@ -1277,3 +1277,17 @@ test and overlay. The dependent examples failed to link after the
 device filled. My manual retry missed CLOCK_ABI and the build script
 failed. Retrying in the original scratch overlay with its ABI path
 passed all 25 dependent tests with six ignored.
+
+## Repository gate in a frozen run
+
+At 17:34 UTC the coordinator ref was still 0b618a2e6. All 440 K
+files and the two regions adapter files matched upstream. The sites
+check invokes npm five parents above its directory. The old replica
+had only three levels inside its scratch root. I restored the full
+examples/exact3 path there and linked the real package and check.mjs
+entry point. Node resolves that entry point back to the checkout for
+the repository checks. The group sources, coverage and base snapshots
+are still isolated copies. A run from the replica passed in 13.56 s
+with 22 budget tests, issue checks and 2,028 references in 299 LLP
+documents across 45,957 files. The new combined run uses compiler
+91ed8193 through the settings slice and all eleven landed groups.

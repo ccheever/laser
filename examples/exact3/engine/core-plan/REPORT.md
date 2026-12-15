@@ -54,7 +54,7 @@ comparison and clock faults ran before the pin change.
 | Session portable subset | Node passed | 226 launch and modal cases |
 | Native session adapter | 4,623/4,623 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 10/10 | Eleven groups through op 86 on base 006 with the upstream static site archive |
-| Repository gate | Passed | 22/22 budget tests, issue checks and 1,978 references in 299 LLP documents |
+| Repository gate | Passed | 22/22 budget tests, issue checks and 2,028 references in 299 LLP documents |
 
 Lean certified 662/1,323 sites on the index trace, 2,628/3,913 on the
 session trace and 5,858/11,551 on the joined helpers. Focused replay evidence is separate from the
@@ -319,7 +319,7 @@ and 12 router positions. Both targets passed 227/227. The separate
 native comparison matched all 1,000,004 ordered batches and detected
 all five targeted mutations. The expanded lists graph joined in ten
 stages. The new repository gate passed, including 22/22 tests and
-1,978 references in 299 LLP documents.
+2,028 references in 299 LLP documents.
 The mounted checks passed routes 5/5, state 2/2, regions 34/34
 and five targeted cases. The cost phases passed four and ignored
 one, retaining 153,880 and 81,681,964 bytes. The new ticket
@@ -425,3 +425,9 @@ selected cases, routes 5/5, state 2/2, regions 34/34 and four cost
 phases passed with one cost case ignored. The K replay passed all
 246 cases per target and rejected seven mutations. The eleven-group
 build passed all ten steps. The affected source files remain partial.
+
+The settings overlay retained 153,880 and 81,681,964 bytes. The
+17:34 UTC sync was unchanged. All 440 K vendor files and both
+regions adapter sources matched. The frozen scratch tree now gives
+sites the real repository gate, which passed in 13.56 seconds. A full
+eleven-group rerun started on compiler 91ed8193 through op 86.
