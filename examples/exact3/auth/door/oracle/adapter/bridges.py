@@ -92,12 +92,8 @@ pub(crate) fn enqueue<T>(slots: &mut Vec<T>, payload: T) {
     slots.push(payload);
 }
 ''')
-    f=d/'fence.rs'
-    replace(f,'self.live.load(SeqCst) != self.opened','ad_bindings::ad_passed(self.opened,self.live.load(SeqCst)).unwrap()')
-    change(f,'            if !self.passed() {','\n        };','''            match ad_bindings::ad_fence(self.opened,self.live.load(SeqCst),then.is_some()).unwrap() {
-                0=>(), 1=>out=then.take().map(|then|then()), 2=>out=None, _=>unreachable!()
-            }''')
-    replace(f,'held.ok().and(out)','ad_bindings::ad_publish(held.is_ok(),out.is_some()).unwrap().then_some(out).flatten()')
+    from . import fence
+    fence.install(d/'fence.rs')
 
 def work(d):
     w=d/'work.rs'

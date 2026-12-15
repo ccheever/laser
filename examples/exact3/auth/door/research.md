@@ -258,3 +258,12 @@ whether to exchange. Requeued answers stay in the next snapshot. K selects
 which errors retain the completion. A shared allocation request now sizes
 the pending, step, call, work, reply and parked queues. Rust supplies typed
 slots, mutex guards and atomic operations. The queue loan uses u32 indexes.
+
+## Fence
+
+The captured pair is initialized as a single K operation. Post checks the
+live generation without blocking. The directory and commit paths differ
+in whether a lease ends before the requested operation or spans it. The
+guard publishes the exact requested and recorded epochs on refusal.
+Three stock directory opens against a retired generation returned matching
+Superseded fields at zero, one and u64::MAX and created no files.

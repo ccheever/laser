@@ -18,6 +18,17 @@ def replay(vectors):
 	return false
 """)
             continue
+        if kind=='directory':
+            epoch,requested,recorded=args
+            tests.append(f'''pub fn test_ad_directory_{i}() -> bool:
+	var stamp: FixedArray[u64, 2]=fixed_new()
+	var why: FixedArray[u64, 2]=fixed_new()
+	if not ad_capture(edit stamp: stamp.as_mut_slice(), opened: 1, revision: 17): return false
+	let held=ad_fence(opened: stamp[0], live: 2, available: true)==1
+	let next=ad_guard(op: 1, stamp: stamp.as_slice(), live: 2, epoch: {epoch}, checked: true, granted: held, edit reason: why.as_mut_slice())
+	return next==5 and why[0]=={requested} and why[1]=={recorded}
+''')
+            continue
         if kind=='lease':
             wait,revision,mode,count,status=args
             tests.append(f"""pub fn test_ad_lease_{i}() -> bool:

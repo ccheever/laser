@@ -76,3 +76,21 @@ pub fn cases() {
         }
     }
 }
+
+pub fn refused_directories() {
+    use exact_auth_door::FencedDirectory;
+    use exact_store_api::{StoreDirectory, Refusal};
+    use exact_store_file_host::NativeDirectory;
+    for epoch in [0,1,u64::MAX] {
+        let live=Arc::new(AtomicU64::new(1));
+        let fence=Fence::new(live.clone(),Arc::new(Completion(0)),17);
+        live.store(2,SeqCst);
+        let d=FencedDirectory::new(NativeDirectory::new(1,Default::default()),fence);
+        let temp=tempfile::tempdir().unwrap();
+        let Err(Refusal::Superseded{requested,recorded})=d.open(temp.path(),epoch) else {
+            panic!("a retired fence admitted a directory")
+        };
+        assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(),0);
+        println!("directory\t{epoch}\t{requested}\t{recorded}");
+    }
+}

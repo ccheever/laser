@@ -14,6 +14,7 @@ mod support;
 mod workflow;
 fn main() {
     store::cases();
+    store::refused_directories();
     workflow::cases();
     decisions::cases();
     headers();

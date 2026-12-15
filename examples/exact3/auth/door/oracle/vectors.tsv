@@ -30,6 +30,9 @@ fence	3	0	true	0	false
 fence	3	1	false	1	false
 fence	3	2	true	0	false
 fence	3	18446744073709551615	true	0	false
+directory	0	0	0
+directory	1	1	1
+directory	18446744073709551615	18446744073709551615	18446744073709551615
 product	7	0	1	true
 product	7	37	1	true
 lease	true	0	0	1	0
