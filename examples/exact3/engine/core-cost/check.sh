@@ -4,6 +4,7 @@ if [[ -f ${LANE_ROOT:-.}/lane-env.sh ]]; then source "$LANE_ROOT/lane-env.sh"; f
 cd "$(dirname "$0")"
 export RUST_TREE=${RUST_TREE:-${LANE_ROOT:?}/rust}
 export CC_WORK="$CARGO_TARGET_DIR/cc-audit"
+if [[ ${1:-} == bench ]]; then export CC_WORK="$CARGO_TARGET_DIR/cc-baseline"; fi
 mkdir -p "$CC_WORK/abi"
 export TMPDIR="$CC_WORK"
 w=$CC_WORK
