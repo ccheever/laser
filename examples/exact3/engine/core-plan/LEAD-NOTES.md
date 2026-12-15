@@ -26,3 +26,22 @@ still need more of the production graph.
 
 At ff3c572c6 only index and session have landed. There were no new
 shared declaration requests.
+
+## styles
+
+Ready to start with the independent theme predicates in PLAN.md.
+
+## admission
+
+Ready to start with selection and usage checks. Publish cp_direct for
+tabs. Please report any proposed change to the presence encoding.
+
+## tabs
+
+Ready to work against the borrowed plan and cp_direct interface. The
+first scan does not require mounted rows.
+
+## windows
+
+Ready to exercise mount generations and CpSizeIndex with fixture trees.
+The index message protocol is in index/README.md.
