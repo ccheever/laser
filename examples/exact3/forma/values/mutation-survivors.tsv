@@ -3,3 +3,4 @@ values/css.lsrk	46	false	true	The diagnostic count is a u32 widened to u64. Its 
 values/css.lsrk	228	<	<=	At equality the empty range makes forma_cut return close. The immediate break precedes any writes or cursor updates.
 values/measure.lsrk	23	0	1	Changing frac from 0 to 1 leaves num_float mode 0 unchanged. Only fixed-point mode 3 consults the precision.
 values/typeface.lsrk	108	<	<=	The family reader already rejects empty stacks and trailing empty members. Each successful last member ends at s.len and advances i to s.len+1, so equality is unreachable.
+values/shadow_fold.lsrk	179	>	>=	If p equals the loan length then dst.len-p is zero and the second disjunct already refuses the 12-byte header. Both conditions refuse at exactly the same positions.

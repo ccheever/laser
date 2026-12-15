@@ -131,6 +131,7 @@ pub fn test_forma_rpacket() -> bool:
 pub fn test_forma_value_edges() -> bool:
 	var exact: FixedArray[u8,1]=fixed_new()
 	var small: FixedArray[u8,8]=fixed_new()
+	if forma_value(op: 40, tag: 8, aux: 0, bits: 0, child: b"\xff", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
 	if forma_kind_name(kind: 9, edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
 	if forma_number(bits: 0x4000000000000000, edit dst: exact.as_mut_slice())!=1 or exact[0]!=50: return false
 	if forma_number(bits: 0x4024000000000000, edit dst: exact.as_mut_slice())!=FORMA_SHORT: return false
@@ -197,3 +198,31 @@ pub fn test_forma_quantity_loans() -> bool:
 	src[56]=76
 	src[68]=0
 	return forma_quantity(op: 37, s: src.as_slice().take(76), x: answers.as_slice().take(8), edit pool: pool.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())==FORMA_SHORT
+
+@export_abi
+pub fn test_forma_shadow_loans() -> bool:
+	var data: FixedArray[u8,48]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	var small: FixedArray[u8,8]=fixed_new()
+	// One member without items. Publication needs a 12-byte member header.
+	data[0]=1
+	if forma_shadow_fold(op: 42, data: data.as_slice().take(24), x: b"", edit dst: small.as_mut_slice())!=FORMA_SHORT: return false
+	// A zero-length identifier is representable by Item even though the
+	// CSS grammar requires a nonempty name.
+	data[12]=24
+	data[20]=24
+	if forma_shadow_fold(op: 42, data: data.as_slice(), x: b"", edit dst: buf.as_mut_slice())!=4: return false
+	if buf.as_slice().read_u32_le(0)!=3: return false
+	// Simulate a relative length returned by an alternate resolver.
+	var item: FixedArray[u8,28]=fixed_new()
+	var reply: FixedArray[u8,16]=fixed_new()
+	item[0]=6
+	item[4]=28
+	item[16]=4
+	if forma_add(edit dst: item.as_mut_slice(), pos: 24, s: b"calc")!=28: return false
+	reply[0]=3
+	reply[4]=8
+	reply[15]=64
+	let result=forma_slength(s: item.as_slice(), x: reply.as_slice(), i: 0, at: 0, p: 0, index: 0, edit dst: buf.as_mut_slice())
+	if as_u32(result>>32)!=FORMA_SHORT or as_u32(result)==FORMA_SHORT: return false
+	return buf.as_slice().read_u32_le(0)==1 and buf.as_slice().eq_at(4,b"`2rem` in a shadow: ")
