@@ -42,10 +42,42 @@ def install():
     state.source(body)
     state.page()
     state.callbacks(body)
+    replace('links','use records::origin::EditLink;', 'use records::origin::EditLink;\nuse crate::paged::PagingLinks as PageLinks;')
+    replace('links','pub(super) read_plan: ReadPlan,','tags:u32,')
+    replace('links','read_plan: CollectionPlan::decode_flat,','tags:0,')
+    replace('links','let mut links = Self::FLAT.with_projected_order();','let mut links = Self::FLAT; links.tags=40;')
+    for op,name in enumerate(('mapped_fields','paging','composite_window','served_order','projected_order'),1):
+        sig=f'pub const fn with_{name}(mut self)'
+        body('links',sig,f'        Self::from_mask(k::eo_with(self.tags,{op}).unwrap())')
+        replace('links',sig,f'pub fn with_{name}(self)')
+    body('links','pub fn decode(','''        match k::eo_reader(self.tags).unwrap() {
+            0=>CollectionPlan::decode_flat(envelope,admission),
+            1=>CollectionPlan::decode_served_extended(envelope,admission),
+            2=>CollectionPlan::decode(envelope,admission),
+            3=>(self.paging.unwrap().read)(envelope,admission).map(|(plan,_)|plan),
+            _=>unreachable!(),
+        }''')
+    body('links','pub fn development_plan(','''    match k::eo_envelope(&bytes[..bytes.len().min(12)]).unwrap() {
+        0=>CollectionPlan::decode_extended(bytes,admission),
+        1=>CollectionPlan::decode_paged(bytes,admission).map(|(plan,_)|plan),
+        2=>CollectionPlan::decode_account(bytes,admission,CollectionPlan::decode_extended).map(|(plan,_)|plan),
+        _=>unreachable!(),
+    }''')
+    body('links','pub const fn bits(', '        k::eo_bits(self.wall,self.elapsed,self.wake).unwrap() as u8')
+    body('links','pub const fn from_bits(','''        let tags=k::eo_unbits(bits as u32).unwrap();
+        Self {wall:tags&1!=0,elapsed:tags&2!=0,wake:tags&4!=0}''')
+    for name in ('bits','from_bits'):
+        replace('links','pub const fn '+name+'(', 'pub fn '+name+'(')
     state.rows(body)
     state.session(body)
     body('links','pub fn reads_wall_clock(','''    let p=opened.plan();
-    p.resources.iter().any(|r|k::eo_wall(p.str(r.source).as_bytes()).unwrap())''')
+    let mut names=Vec::new();
+    for r in &p.resources {
+        let name=p.str(r.source).as_bytes();
+        names.extend((name.len() as u32).to_le_bytes());
+        names.extend(name);
+    }
+    match k::eo_resources(&names).unwrap(){0=>false,1=>true,_=>unreachable!()}''')
     body('links','pub fn reads_elapsed_clock(','''    k::eo_elapsed(&wire::instructions(opened)).unwrap()''')
     body('links','pub fn for_plan(opened:', '''        let wake=!exact_core_engine::never_wakes(opened.plan());
         Self::from_bits(k::eo_clocks(reads_wall_clock(opened),reads_elapsed_clock(opened),wake).unwrap() as u8)''')
