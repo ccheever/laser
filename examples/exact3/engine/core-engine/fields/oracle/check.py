@@ -26,7 +26,7 @@ def run(*cmd, cwd=None, reject=False):
             return
         raise RuntimeError('mutation did not fail replay: ' + p.stdout[-400:])
     if p.returncode:
-        print((p.stdout + p.stderr)[-3000:])
+        print((p.stdout + p.stderr)[-3000:],flush=True)
         p.check_returncode()
     return p.stdout
 
@@ -60,12 +60,45 @@ def compile_reference():
     carried=scratch/'carried.rs'
     carried.write_text(extract.carried(code))
     os.environ['CE_CARRIED']=str(carried)
+    start=code.index('pub(super) fn sanitize_range_value(')
+    sanitize=scratch/'sanitize.rs'
+    sanitize.write_text(code[start:code.index('\n}',start)+2])
+    os.environ['CE_SANITIZE']=str(sanitize)
+    run('rustc','--edition=2021','-O','--cfg','exact_core_no_std','oracle/math.rs',
+        '--extern',f'exact_libm={paths["libm"]}','-o',scratch/'math')
     deps = ['exact_plan','exact_markdown','exact_schema','exact_scene','exact_core_layout','exact_core_engine','exact_core','exact_core_plan','exact_engine_api']
     run('rustc', '-O', '-Cdebug-assertions=yes', '--edition=2021', '-Awarnings', 'oracle/reference.rs',
         '-L', abi, '-lstatic=fields',
         *[a for d in sorted(search) for a in ('-L',d)],
         *[a for name in deps for a in ('--extern',f'{name}={paths[name]}')],
         '-o', scratch/'reference')
+
+
+def check_math(actual):
+    stats={key:dict(calls=0,differing=0,max_ulp=0) for key in ('range','floor','round')}
+    observed=iter(run(scratch/'math',scratch/'vectors.tsv').splitlines())
+    tests=[]
+    converted=[]
+    for row in actual.splitlines():
+        if row.startswith('range\t'):
+            while True:
+                key,*bits=next(observed).split('\t')
+                if key=='range':
+                    std=row.split('\t')[-1]
+                    value=bits[0]
+                    row=row.rsplit('\t',1)[0]+'\t'+value
+                else:
+                    x,value,std=bits
+                    tests.append(f'if base_{key}({x})!={value}: return false')
+                stat=stats[key]
+                stat['calls']+=1
+                stat['differing']+=int(value!=std)
+                stat['max_ulp']=max(stat['max_ulp'],abs(int(value)-int(std)))
+                if key=='range': break
+        converted.append(row)
+    assert not list(observed)
+    evidence['libm_vs_platform']=stats
+    return '\n'.join(converted)+'\n',tests
 
 
 def read(name):
@@ -155,13 +188,20 @@ def main(mode):
             return
         actual = run(scratch/'reference')
         (scratch/'vectors.tsv').write_text(actual)
+        actual,math_checks=check_math(actual)
         assert actual==vectors.read_text(), 'stale vectors'
     if not mode:
-        task=pool.submit(integrated,rust,scratch,abi)
+        def integration():
+            report=integrated(rust,scratch,abi)
+            evidence['rungs'][3]=report
+            return report
+        task=pool.submit(integration)
     rows = list(csv.reader(vectors.open(), delimiter='\t'))
     for group in carried_tests.names:
         if mode!='quick' or sys.argv[-1]==group:
             tests,count=carried_tests.group_cases(rows,group)
+            if group=='controls' and mode!='quick':
+                tests+='\n@export_abi\npub fn test_ce_fields_libm() -> bool:\n\t'+'\n\t'.join(math_checks)+'\n\treturn true\n'
             replay(group,carried_tests.source(group),tests,count,seeds[group],mode=='quick')
             if mode=='quick': return
     pub_rows=[r for r in rows if r[0] in ('key','nav','fault','extent','sort')]
@@ -187,7 +227,6 @@ def main(mode):
     evidence['differential_passed']=True
     if mode=='differential': return
     report=task.result()
-    evidence['rungs'][3]=report
     evidence['passed']=all(case['exit']==0 for case in report.values())
     if not evidence['passed']: raise SystemExit(1)
 

@@ -8,6 +8,7 @@ def body(code, name, replacement):
 
 
 def publication(code):
+    code=accounting(code)
     code=body(code,'header_flags', '''
     let declaration=site.declaration;
     let appearance=row.layout.map_or(0, |l| l.appearance as u32);
@@ -163,3 +164,51 @@ def columns(code):
     let word=s.try_string().ok()?;
     fields_bindings::ce_shortcut_prop(word.as_bytes()).unwrap().then_some(word)''')
     return code
+
+
+def accounting(code):
+    code=body(code,'extent(t:', '''
+    struct Sizes<'a>(&'a exact_scene::Sides, Vec<u32>, Vec<u32>);
+    impl exact_scene::Visit for Sizes<'_> {
+        fn side<R: exact_scene::Side>(&mut self) {
+            for (_,text) in R::of(self.0).values() {
+                self.1.push(core::mem::size_of::<(u64,R,String)>() as u32);
+                self.2.push(text.len().try_into().unwrap());
+            }
+        }
+    }
+    let mut rows=Sizes(&t.sides,vec![],vec![]);
+    exact_scene::each_side(&mut rows);
+    let children:Vec<u32>=t.items.iter().map(|item|item.children.len().try_into().unwrap()).collect();
+    let mut totals=[0;2];
+    assert_eq!(fields_bindings::ce_extent(true,core::mem::size_of::<Item>() as u32,
+        &children,&rows.1,&rows.2,&mut totals).unwrap(),0);
+    (totals[0],totals[1])''')
+    code=body(code,'extent(_:', '''
+    let mut totals=[0;2];
+    assert_eq!(fields_bindings::ce_extent(false,0,&[],&[],&[],&mut totals).unwrap(),0);
+    (totals[0],totals[1])''')
+    return body(code,'fault(', '''
+    use exact_core::CoreFault::*;
+    let (tag,reason)=match e {
+        DivByZero=>(0,0),CycleDetected=>(1,0),InvalidPhase=>(2,0),
+        StepBudgetExceeded=>(3,0),DepthBudgetExceeded=>(4,0),InvalidOpcode=>(5,0),
+        UnsupportedOpcode=>(6,0),TypeMismatch=>(7,0),StackUnderflow=>(8,0),
+        OutOfBounds=>(9,0),AllocationRefused=>(10,0),ResourceExhausted=>(11,0),
+        InvalidPlan=>(12,0),MalformedRecord=>(13,0),MalformedStyle=>(14,0),
+        IntegerOverflow=>(15,0),StaleSlot=>(16,0),StaleBase=>(17,0),
+        BudgetExceeded=>(18,0),StaleScope=>(19,0),
+        LayoutRefused(key)=>{
+            use exact_core::layout_seam::LayoutRefusalKey::*;
+            (20,match key {
+                GridTrackLimit=>0,WritingMode=>1,PositionedBlockAlignment=>2,
+                UnlinkedFlex=>3,UnlinkedGrid=>4,UnlinkedInline=>5,
+                UnlinkedColumns=>6,UnlinkedSolver=>7,Space=>8,Fragmentation=>9,
+                Length=>10,Leaf=>11,Node=>12,FontRange=>13,
+            })
+        }
+    };
+    let mut dst=[0;96];
+    let n=fields_bindings::ce_fault(tag,reason,&mut dst).unwrap();
+    assert!(n>0);
+    String::from_utf8(dst[..n as usize].to_vec()).unwrap()''')

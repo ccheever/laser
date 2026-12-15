@@ -1,11 +1,13 @@
 @export_abi
 pub fn test_ce_fields_controls() -> bool:
 	var b: FixedArray[u64,3]=fixed_new()
+	var short: FixedArray[u64,2]=fixed_new()
+	if ce_range_bounds_from_props(low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit bounds:short.as_mut_slice())!=1: return false
 	var st: FixedArray[u32,2]=fixed_new()
 	var tiny: FixedArray[u32,1]=fixed_new()
 	var row: FixedArray[u32,5]=fixed_new()
 	if ce_progress_valued_state(present:false,value:b"1",max_text:b"1")!=-1: return false
-	if f64_to_bits(ce_fields_round(-0.1))!=0x8000000000000000: return false
+	if base_round(f64_to_bits(-0.1))!=0x8000000000000000: return false
 	if ce_form_control_row(kind:1,checkbox:1,toggle:2,date_id:3,time_id:4,range_id:5,checked:true,accessibility:b"mixed",low:b"",high:b"",value:b"",bounds:b.as_slice(),edit state:tiny.as_mut_slice(),edit row:row.as_mut_slice())!=1: return false
 	if ce_form_control_row(kind:1,checkbox:1,toggle:2,date_id:3,time_id:4,range_id:5,checked:true,accessibility:b"mixed",low:b"",high:b"",value:b"",bounds:b.as_slice(),edit state:st.as_mut_slice(),edit row:row.as_mut_slice())!=0: return false
 	if row[0]!=3 or st[0]!=2: return false

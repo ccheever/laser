@@ -44,14 +44,6 @@ fn ce_fields_clamp(x, lo, hi: f64) -> f64:
 	if x>hi: return hi
 	return x
 
-fn ce_fields_round(x: f64) -> f64:
-	if x==0.0 or x>=4503599627370496.0 or x<=-4503599627370496.0: return x
-	let whole=i64_to_f64(f64_to_i64_sat(x))
-	if x-whole>=0.5: return whole+1.0
-	if whole-x>=0.5: return whole-1.0
-	if whole==0.0 and x<0.0: return f64_from_bits(0x8000000000000000)
-	return whole
-
 @export_abi
 pub fn ce_sanitize_range_value(low, high, step, value: u64) -> u64:
 	let lo=f64_from_bits(low)
@@ -59,11 +51,10 @@ pub fn ce_sanitize_range_value(low, high, step, value: u64) -> u64:
 	let size=f64_from_bits(step)
 	let clamped=ce_fields_clamp(x:f64_from_bits(value),lo:,hi:)
 	if size==0.0: return f64_to_bits(clamped)
-	var n=(clamped-lo)/size+0.5
-	if n<4503599627370496.0: n=i64_to_f64(f64_to_i64_sat(n))
+	let n=f64_from_bits(base_floor(f64_to_bits((clamped-lo)/size+0.5)))
 	var snapped=lo+n*size
 	if snapped>hi: snapped=snapped-size
-	let tidy=ce_fields_round(snapped*1000000000.0)/1000000000.0
+	let tidy=f64_from_bits(base_round(f64_to_bits(snapped*1000000000.0)))/1000000000.0
 	return f64_to_bits(ce_fields_clamp(x:tidy,lo:,hi:))
 
 @export_abi
