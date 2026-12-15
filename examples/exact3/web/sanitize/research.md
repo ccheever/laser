@@ -94,3 +94,27 @@ already implies two continuation bytes. Removing those guards avoids
 the addition mutation that can overflow on very large strings.
 The second exhaustive sweep uses unoptimized Lean Wasm to shorten
 turnaround. The 22 explicit source changes still use release Lean Wasm.
+
+The [second sweep](oracle/faults.tsv) tried all 703 mutations. It
+refused 679 with zero timeouts. The [24 survivors](mutation-survivors.tsv)
+have individual equivalence arguments. Several remove checks whose
+failure still prevents any publication. Others change boundaries
+that a preceding check or a nonempty prefix makes unreachable.
+These arguments depend on the caller discarding the entire draft
+after any negative return.
+
+## Verification
+
+On both native64 and wasm32 the sanitizer has 122 approved and 43
+residual Lean sites. The release graph with dependencies has 494
+approved and 280 residual sites per target. The remaining checks
+stay in the executable. Running the K checks without a Rust source
+path gave 24 passing tests in optimized native, forced ASan/UBSan
+and Pilot. The 21 batches cover all 1,675 vectors. Three direct K
+tests exercise malformed loans and refusal boundaries. Pilot exhausted
+no fuel. The same bytes and private tests also passed in Wasm.
+
+Writable loans need `dst.as_mut_slice().take_mut(n)`. Using `take(n)`
+instead drops writability and led to LSR0105. The extra method name
+makes the borrow explicit. Shared record imports and fixed byte tables
+worked without modifying the compiler or web declarations.
