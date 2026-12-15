@@ -634,10 +634,10 @@
         "cwd": "$WORK/tree",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "hardening_and_reads.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n     Running tests/mcp.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test growth`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "ed in 0.14s\n\n     Running tests/hardening_and_reads.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/mcp.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
-          "passed": 2272,
-          "failed": 119,
+          "passed": 2275,
+          "failed": 116,
           "ignored": 4
         },
         "exact-agent-mcp": {
@@ -666,7 +666,6 @@
           "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
           "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
           "compose::a_view_when_and_a_state_as_name_the_contract_form",
-          "composed_stateful_uses_scale_linearly_curve_b2",
           "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
           "current::a_refresh_and_a_with_value_leave_it_current",
           "current::new_arguments_are_not_current_until_their_answer_lands",
@@ -682,9 +681,7 @@
           "document::the_innermost_active_head_wins_field_by_field",
           "every_app_compiles_to_the_same_plan_through_the_ported_entry",
           "forma_icons::a_grouped_row_carries_an_svg_only_icon",
-          "forma_rows_check::a_worst_case_write_is_checked_within_the_budget",
           "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
-          "gallery::the_gallery_never_writes_over_the_apps_sources_nor_where_another_install_is_reached",
           "headings::font_inherit_clears_every_font_longhand",
           "insets::dismiss_reaches_the_host_as_a_blur_command",
           "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
@@ -782,10 +779,10 @@
         "cwd": "$WORK/tree",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "hardening_and_reads.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n     Running tests/mcp.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test growth`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "ed in 0.14s\n\n     Running tests/hardening_and_reads.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/mcp.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
-          "passed": 2273,
-          "failed": 118,
+          "passed": 2275,
+          "failed": 116,
           "ignored": 4
         },
         "exact-agent-mcp": {
@@ -830,8 +827,6 @@
           "every_app_compiles_to_the_same_plan_through_the_ported_entry",
           "forma_icons::a_grouped_row_carries_an_svg_only_icon",
           "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
-          "four_times_the_uses_compile_in_about_four_times_as_long",
-          "gallery::the_gallery_never_writes_over_the_apps_sources_nor_where_another_install_is_reached",
           "headings::font_inherit_clears_every_font_longhand",
           "insets::dismiss_reaches_the_host_as_a_blur_command",
           "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
@@ -926,14 +921,10 @@
     "groups": 48
   },
   "vectors": 173,
+  "integration_tmpdir": "$CARGO_TARGET_DIR/../contract-fixtures",
   "integration_delta": {
-    "only_in_adapter": [
-      "four_times_the_uses_compile_in_about_four_times_as_long"
-    ],
-    "only_in_stock": [
-      "composed_stateful_uses_scale_linearly_curve_b2",
-      "forma_rows_check::a_worst_case_write_is_checked_within_the_budget"
-    ]
+    "only_in_adapter": [],
+    "only_in_stock": []
   },
   "failed_steps": [
     "reference_suite",
