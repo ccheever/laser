@@ -9,16 +9,47 @@ import shutil
 
 def verify(run, laser, source, target):
     result = json.loads(run(laser, "verify", source, "--lean", "--target="+target, "--json"))
-    assert result["ok"] and result["lean_certify_ok"] and result["counterexamples"] == 0
+    assert result["ok"] and result["lean_certify_ok"] and result["counterexamples"] == 0, result["repair_queue"]
     n = result["lean_approved_sites"]
     return dict(approved=n, residual=result["lean_total_sites"]-n)
 
 def files():
     return sorted(p for p in (here/"shared").glob("*.lsrk") if not p.name.endswith("_test.lsrk"))
 
+def published(ledger, groups, coverage):
+    """Require a real sibling, test, export list and per-consumer instructions."""
+    with (here/"shared/checks.tsv").open() as table:
+        builds = list(csv.DictReader(table, delimiter="\t"))
+    listed = [s for s in ledger if s["state"] != "open"]
+    assert [b["seam"] for b in builds] == [s["seam"] for s in listed]
+    exports = (here/"EXPORTS.md").read_text()
+    notes = (here/"LEAD-NOTES.md").read_text().split("## Import by group", 1)[1]
+    sources = {p.stem:p for p in files()}
+    for seam, build in zip(listed, builds):
+        module = build["module"]
+        source = sources[module]
+        assert (here/"shared"/(module+"_test.lsrk")).is_file(), module
+        path = str(source.relative_to(here))
+        assert path in exports, path
+        for name in re.findall(r"^pub (?:fn|record) (\w+)", source.read_text(), re.M):
+            assert re.search(r"\b"+name+r"\b", exports), name
+        waiting = seam["rows waiting"].split(",")
+        for group, assigned in groups.items():
+            callers = set(assigned).intersection(waiting)
+            if not callers:
+                continue
+            section = notes.split("### "+group+"\n", 1)[1].split("\n### ", 1)[0]
+            instructions = [line for line in section.splitlines() if "("+path+")" in line]
+            for caller in callers:
+                assert any(caller.removeprefix("text/engine/") in line for line in instructions), (group, path, caller)
+        if seam["state"] == "adopted":
+            assert any(coverage[p]["status"] == "complete" and int(coverage[p]["rung"]) >= 3
+                       and path in coverage[p]["k_paths"].split() for p in waiting), path
+
+
 def check(run):
     from groups import inventory
-    inventory()
+    groups = inventory()
     rows = {}
     for table in [here/"coverage.csv", *here.glob("*/coverage.csv")]:
         with table.open() as f:
@@ -39,6 +70,7 @@ def check(run):
         covered.update(paths)
     assert totals==sorted(totals,reverse=True)
     assert all(k in covered for k,v in rows.items() if v["status"]=="partial")
+    published(ledger, groups, rows)
     directory = scratch / "siblings"
     if directory.exists():
         shutil.rmtree(directory)

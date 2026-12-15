@@ -5,7 +5,8 @@ All nine groups were taken by the lead in dependency order. Each row
 remains marked lead because the integrated code still needs the host
 operations in [BLOCKERS.md](BLOCKERS.md). The 37 paths are disjoint.
 For the latest group and integrated results see [REPORT.md](REPORT.md).
-The 78 shared declarations remain frozen. On 335a4d45 import mutable records, row loans and
+The original 78 declarations and the new sibling layouts are frozen.
+On 335a4d45 import mutable records, row loans and
 named operations using the modules below. Keep the sibling filenames
 when staging a caller. Direct parent imports are refused. The linked
 program keeps arena functions internal to each invocation.

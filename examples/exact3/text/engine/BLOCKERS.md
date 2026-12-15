@@ -87,6 +87,54 @@ The same issue applies to flow storage and edits.
 
 ## Friction
 
+### A guarded field in an imported precondition on 335a4d45
+
+The scheduled checkpoint used a u32 step count under 256. Testing the
+same field immediately before the call still produced a counterexample.
+Put these two files together and run
+`"$LASER" verify example.lsrk --target=native64 --lean --json`.
+
+```text
+// work.lsrk
+pub record Counter:
+	steps: u32
+
+pub fn fresh() -> Counter:
+	return Counter(steps: 0)
+
+pub fn charge(edit work: Counter) -> bool:
+	requires work.steps<256
+	work.steps=(work.steps+1)&255
+	return true
+
+// example.lsrk
+from "work.lsrk" import Counter, fresh, charge
+
+@export_abi
+fn test_counter() -> bool:
+	var work: Counter=fresh()
+	if work.steps>=256: return false
+	return charge(edit work:)
+```
+
+The result has `counterexamples=1` and `callee_requires` with
+"could not prove imported `charge` `requires:` at call site".
+I would like the proof of the preceding guard to reach the sibling.
+The working version in [checkpoints](shared/checkpoints.lsrk) uses the
+Rust u8 field and widens only for the sum. No guard is needed for
+that representation. This no longer blocks the checkpoint module.
+
+### Importing a type mentioned only through inference
+
+In a scratch copy of [the paint handoff test](shared/paint_state_test.lsrk),
+remove TeEndCursor from the first import and leave te_end_open. Stage
+paint/ends.lsrk and shared/flow.lsrk as siblings. Checking reports
+LSR0203, "missing type `TeEndCursor` required by import from `ends`".
+I would like the constructor result to infer the nominal type across
+modules. Importing the type directly from its defining file works.
+
+The dated diagnostics below predate update 6.
+
 ### Scope of shared declaration imports on 378c10b8
 
 The repeatable native probe in oracle/schema.py imported 78 of 78 Te

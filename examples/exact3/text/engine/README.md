@@ -9,7 +9,8 @@ alone earns no coverage. Shipping Rust stays in place.
 
 [PLAN.md](PLAN.md) defines the group boundaries, the numeric tags, the
 pending-work protocol and the release order. [shared.lsrk](shared.lsrk)
-holds all shared values. The owner in each row controls writes, publication
+holds the original value schema. The [sibling modules](EXPORTS.md)
+add typed storage and callbacks. The owner in each row controls writes, publication
 and retirement. A scalar result transfers directly to the caller. A returned
 descriptor borrows its named table unless ownership explicitly transfers.
 Only the owner holds durable references. There are no process globals.
@@ -22,7 +23,12 @@ seam. The totals overlap. See [stable interfaces](EXPORTS.md),
 Run `./check.sh seams` for native and Wasm sibling tests and both
 joined builds. The default run also checks the Rust callers. Stage
 the named shared files beside a consumer in scratch. The compiler
-requires sibling basenames. Each publication has a result in [checks.tsv](shared/checks.tsv).
+requires sibling basenames. Each publication has a result in
+[checks.tsv](shared/checks.tsv). The check verifies the catalog against
+the group assignments, waiting paths, exports and sibling tests.
+The paint end walk is the first integrated consumer. The other modules
+have import tests pending caller migration. Use the [caller contracts](EXPORTS.md#caller-contracts)
+for sibling dependencies, optional values and lifetime rules.
 
 ## Integrated scope
 
@@ -352,11 +358,11 @@ digests, both pins and the tiny-arena regression probe in evidence.json.
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
 Across the nine oracle directories there are 2,220 lines of Rust
-recording and test code, 683 of timing and memory measurement and
-935 of Rust adapters. The harness has 2,605 lines of Python including
-staging templates, 1,667 of K replay and probes, 96 of native export
+recording and test code, 696 of timing and memory measurement and
+935 of Rust adapters. The harness has 2,848 lines of Python including
+staging templates, 1,680 of K replay and probes, 99 of native export
 lists, 38 of C headers and 17 of JavaScript. The nine check scripts
-have 146 lines. Each run records fresh little-endian
+have 148 lines. Each run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.
 Set EXACT_UCD_DIR only with the complete pinned external data. The check
 verifies its listed digests before running the additional four cases.

@@ -2,8 +2,8 @@
 
 Copy the named modules unchanged as siblings. Import a public record
 from the file defining it. No function lends a durable pointer.
-A caller owns each arena for one invocation. A failed allocation
-returns false. Discard unpublished work if a call traps. Tags and
+A caller owns each arena for one invocation. An append refuses a failed allocation.
+See the return codes below. Discard unpublished work if a call traps. Tags and
 field order below are frozen. Add a new type to change a layout.
 
 ## Flow.cells
@@ -273,3 +273,48 @@ Use te_walk_open to select metrics only or range publication. te_visit_line adva
 `te_loan_copy`, `te_loan_same`, `te_loan_byte`
 
 Use te_loan_copy once after base_validate in core/scan. Retain the epoch and immutable snapshot, compare renewed loans with te_loan_same and read through te_loan_byte. End the loan by dropping the owner arena. No host pointers survive a call.
+
+## Caller contracts
+
+Place the named sources beside the caller. The following imports also
+need the listed siblings. Always import a record directly from its
+defining module, even when the only use is an inferred result.
+
+| Import | Additional siblings |
+|---|---|
+| [item_rows.lsrk](shared/item_rows.lsrk) | [shared.lsrk](shared.lsrk), which defines TeItem and TeAtomicCell |
+| [paint_state.lsrk](shared/paint_state.lsrk) | [ends.lsrk](paint/ends.lsrk) and [flow.lsrk](shared/flow.lsrk) |
+| [ends.lsrk](paint/ends.lsrk) | [flow.lsrk](shared/flow.lsrk) |
+
+Construct lists with their own append functions and read them through
+immutable loans. Do not reorder rows or mutate tree links through
+another view. Keep handles local to the allocating owner. Resolve
+foreign IDs before calling. Do not recycle a slot while a span,
+request, cached line or snapshot still refers to it. Numeric record
+fields describe a state. The records alone cannot extend its lifetime.
+A false result from a polling function may mean pending work.
+
+| Call or state | Required convention |
+|---|---|
+| Columns, breaks and discretionary ranges | Offsets and ends are in logical order. A search returning the arena length points past the end. Check equality separately for an exact lower-bound hit. |
+| Bidi levels | Classes use the 23-value local encoding. Level 255 denotes removal. For the explicit stack, direction 0 means neutral, 1 means left and 2 means right. Keep the root until disposal. |
+| Boxes and isolates | Supply the current head or 0xffffffff for the root. On entry retain the appended index. After successful closure restore its parent or outer index. Each stack is local to a traversal. |
+| Core leases | Slots are append-only. The initial reference belongs to Prepared. Detach once with owner set. Drop each acquired loan once. Only result 2 permits reclamation. A failed acquisition returns 0xffffffff. |
+| Shape wait | Reserve 0xffffffff for an absent reply. Phases 0, 1, 2 and 3 mean waiting, validate, project and cancelled respectively. Only the matching ticket may finish a wait. |
+| Run safety | Tags 0, 1, 2 and 3 mean all unsafe, all safe, inline and heap. Match the frozen run to the word range. Partial flags never imply a safe suffix. |
+| Work and release | A false charge poll leaves a single pending continuation. Resume before consuming additional work. A page may include repeated payload IDs. Use the slot as well as the ID when acknowledging release. |
+| Placements and paint | Append exclusively to one open span at a time. Keep the trim cursor paired with the same job and flow until the slot phase. |
+| Item payloads | Style and box references belong to the input tables. Item kind 4 refers to a row in the same atomic arena. Kind 8 carries a scalar. |
+| Balance and bands | Keep the forced prefix, candidate count, origin and band list fixed over a pending request. On a successful fit consume the selected index. On failure probe the next one. |
+| Projection | The visible and original columns contain boundary starts and a terminal boundary. Restoration returns -1 on a miss. The callback receives a checked row index. |
+| Group and piece trees | Preserve the original arena order and child links. Use the group count for a missing group and -1 for a missing piece. Piece insertion has a separate refusal code 2. |
+| Cache and source | Restart IDs must be interned by exact compatibility, including the complete ordered box stack. Never compare hashes alone. A missing insertion run returns the piece count. |
+| Visitor | A successful visit commits the next cursor. Consume each published ID once. A failed append leaves the cursor unchanged. |
+| Scan | Start from a fresh arena and zeroed loan. Validate UTF-8 before copying. An invalid or expired byte read returns 256. Drop the snapshot after its last consumer. |
+
+Each test is named after its module with the suffix `_test.lsrk`.
+Use [the shared check](shared/evidence.json) to identify the exact files
+tested together. [The publication ledger](shared/checks.tsv) records
+the earlier builds. For example, a fresh sample for an edited module
+can be run from the crate directory with a private scratch TMPDIR and
+`python3 oracle/shared_mutate.py 5 columns`. Preserve unchanged samples.
