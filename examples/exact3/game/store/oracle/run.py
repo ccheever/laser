@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 from base.harvest import prepare
 from extra import vectors
+from dependencies import verify_snapshots
 from owners import check_owner
 from records import joined_fragment, stage, exercise, replay_graph
 from groups import manifest, group_checks, sources, combined, NATIVE
@@ -173,6 +174,7 @@ def check(bench):
     if work.exists():
         shutil.rmtree(work)
     work.mkdir()
+    report['base_snapshots'] = verify_snapshots()
     src = work / 'store.lsrk'
     report['rustc'] = run('rustc', '--version').strip()
     writers = manifest(report)

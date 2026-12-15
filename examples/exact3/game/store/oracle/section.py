@@ -54,7 +54,7 @@ def verify(group, fresh):
     if stats['by_rung']['3']['files']:
         assert entries and r3['release_check'] == 'passed'
         assert all(c['passed'] and not c['failed'] for c in r3['tests'].values())
-    result = {key: fresh[key] for key in ('compiler_pin', 'rust_pin', 'rustc', 'host', 'failures')}
+    result = {key: fresh[key] for key in ('compiler_pin', 'rust_pin', 'rustc', 'host', 'failures', 'base_snapshots')}
     result.update(group=group, command='./check.sh', coverage=stats, sources=hashes,
                   scope='Only operations named in coverage.csv. Lean and Rust suite totals cover the shared build.',
                   rung1=fresh['rung1'], joined=fresh['joined'], owners=owners,

@@ -20,6 +20,9 @@ def check(args):
         (layout/'rust').symlink_to(rust, target_is_directory=True)
         stage = layout/'laser/examples/exact3/game/store'
         shutil.copytree(crate, stage, ignore=shutil.ignore_patterns('__pycache__', 'target'))
+        snapshots = (stage/'../../base/snapshot').resolve()
+        snapshots.parent.mkdir(parents=True, exist_ok=True)
+        snapshots.symlink_to((crate/'../../base/snapshot').resolve(strict=True), target_is_directory=True)
         if output:
             (stage/output).unlink(missing_ok=True)
         env = dict(os.environ, STORE_STAGED='1', LANE_ROOT=str(layout),

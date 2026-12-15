@@ -64,6 +64,8 @@ def implementations():
 
 
 if __name__ == '__main__':
+    from dependencies import verify_snapshots
+    verify_snapshots()
     paths = sys.argv[1:]
     if paths == ['--all']:
         paths = list(implementations())

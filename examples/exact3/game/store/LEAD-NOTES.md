@@ -76,4 +76,4 @@ At 04:00 Pacific on Dec 15, the shared branch held exactly the published GROUPS.
 
 ## Dependency update
 
-Use vendor/data at a04b82624 with vendor/base/005. The aggregate already provides the text, digest, codec and refusal operations. Use the shared provider list in oracle/groups.py for a local join. The store types and group calls retain their previous signatures.
+Use vendor/data at a04b82624 with vendor/base/006. The aggregate already provides the text, digest, codec and refusal operations. Use the shared provider list in oracle/groups.py for a local join. The store types and group calls retain their previous signatures.

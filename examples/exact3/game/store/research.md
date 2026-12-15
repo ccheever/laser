@@ -276,3 +276,7 @@ Changing the fold divisor from 8 to 9 survived 40 sampled changes because the sh
 The repeated hash and capture samples in the save group now refuse 80 of 80 edits without a timeout. The new marks cases use the fallback contract's transparent source and destination types. Changing source occupancy, selection and existing destination presence separates the eligibility test from individual writes. A page may have a different backing on adjacent rows even when both are present. The observer records source tags and run endpoints plus each row's public value. Duplicate watches cross 64-entry loan boundaries and include one key just outside the run.
 
 The first watch fixture passed keys.as_mut_slice().take(used) and failed with “expected MutSlice[u32], found Slice[u32]” (LSR0105) and conflicting loans (LSR1003). Passing the array and a checked used length preserves exclusive access. The 120 observations passed in three arms and Node, 12 targeted changes failed, and seven skipped adapter calls failed.
+
+## Base 006
+
+The merge check noticed the new R13 guidance even though this group was absent from STALE-BASE.tsv. The number module differed from 006 at line 317. Refreshed fields, number and text from the published 006 tree. The store selects base_digits from number and does not use the changed hexadecimal reader. Root and clean builds compare the raw bytes of every copy and record each matching snapshot before running. A mismatch with the latest snapshot is fatal.
