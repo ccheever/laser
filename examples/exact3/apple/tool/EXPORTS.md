@@ -59,3 +59,14 @@ as siblings. Retain the argument byte arena for the lifetime of both sets.
 
 The caller discards both unpublished arenas on any failure. The collector
 finishes the entire package pass before checking targets.
+
+## Catalogue inputs
+
+Use `shared/input_rows.lsrk` with the unchanged AtInputs and AtSettings
+definitions. at_inputs_new starts with the settings hash, bypass and
+wrapper plus the discovery job's collection handles. at_inputs_refuse
+preserves the first reason. at_inputs_bypassed tests its presence.
+at_inputs_resolved records the computed digest and host directory.
+at_inputs_publish appends an early bypass or a resolved row to
+Arena[AtInputs]. at_inputs_get returns a valid row by index. Optional
+absence uses 4294967295.

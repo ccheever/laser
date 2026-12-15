@@ -18,7 +18,7 @@ env=os.environ.copy()
 if env.get("AT_SDKROOT"):
     env["SDKROOT"]=env["AT_SDKROOT"]
 modules={"store":["store_rows"], "recipe":["recipe_rows"],
-         "set":["recipe_set","recipe_rows"]}
+         "set":["recipe_set","recipe_rows"], "input":["input_rows"]}
 
 
 def configure(name):
@@ -81,8 +81,12 @@ def sweep():
     cmd=["kmutate",files[1],"--root",".","--max","1000","--seed","1","--jobs",os.environ.get("AT_MUTATION_JOBS","1"),"--out",output,"--run",command]
     status=subprocess.call(cmd,cwd=root)
     assert status in (0,1)
+    return audit(output)
+
+
+def audit(output):
     rows=list(csv.DictReader(output.open(),delimiter="\t",quoting=csv.QUOTE_NONE))
-    assert 0<len(rows)<1000 and all(x["result"] in ("refused","SURVIVED") for x in rows)
+    assert 0<len(rows)<1000 and all(x["file"]==files[1] and x["result"] in ("refused","SURVIVED") for x in rows)
     reasons=list(csv.DictReader((root/"shared/mutation-survivors.tsv").open(),delimiter="\t",quoting=csv.QUOTE_NONE))
     def key(r):
         return tuple(r[k] for k in ("file","line","was","became"))

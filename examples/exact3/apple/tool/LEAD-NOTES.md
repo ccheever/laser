@@ -127,6 +127,17 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+Use AtInputs and AtSettings from types.lsrk and the calls in
+shared/input_rows.lsrk. In catalogue_inputs.rs (1,487 lines) replace
+both Self constructors in Inputs::load_from with at_inputs_new. Preserve
+the first bypass via at_inputs_refuse. Call at_inputs_resolved with the
+final digest and host directory only on the resolution path, including
+a late bypass. Use at_inputs_publish to append the completed row. In
+catalogue.rs (1,439 lines) hold its index and borrow at_inputs_get for
+verification, wrapper and loader. Use at_inputs_bypassed before looking
+up a package or target digest. The resolver and its maps still need K
+storage and OS continuations.
+
 Import AtRecipeMember and at_recipe_sets from shared/recipe_set.lsrk
 alongside AtRecipeRange and AtSpan. Replace the two BTreeSet collectors
 in Catalogue::load_recipes with one at_recipe_sets call before
@@ -209,6 +220,17 @@ lifetime. An isolated test with recorded provider answers covers the
 consumer only. No shared record changed.
 
 ## catalogue_inputs
+
+Use AtInputs and AtSettings from types.lsrk and the calls in
+shared/input_rows.lsrk. In catalogue_inputs.rs (1,487 lines) replace
+both Self constructors in Inputs::load_from with at_inputs_new. Preserve
+the first bypass via at_inputs_refuse. Call at_inputs_resolved with the
+final digest and host directory only on the resolution path, including
+a late bypass. Use at_inputs_publish to append the completed row. In
+catalogue.rs (1,439 lines) hold its index and borrow at_inputs_get for
+verification, wrapper and loader. Use at_inputs_bypassed before looking
+up a package or target digest. The resolver and its maps still need K
+storage and OS continuations.
 
 Import AtRecipeMember and at_recipe_sets from shared/recipe_set.lsrk
 alongside AtRecipeRange and AtSpan. Replace the two BTreeSet collectors

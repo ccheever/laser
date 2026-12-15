@@ -864,3 +864,12 @@ from two copies of exact-canvas. Its standalone launcher re-sourced the
 lane environment and lost the per-group target. The combined launcher
 now runs the same Python entry with the isolated target. The original
 failures remain in joined-update6-328-build.json.
+
+## Input publication
+
+The input row shared by 2,926 lines is published. Both cross-file tests
+passed on native and Wasm, including allocation failure and late bypass.
+The sweep rejected 29 of 30 changes. Only a weaker caller precondition
+survived. The 331-source build passed on both targets with 13,213
+approvals and 7,695 residuals. Five ABI calls passed. See
+joined-catalogue-inputs.json. No row status changes for this interface.
