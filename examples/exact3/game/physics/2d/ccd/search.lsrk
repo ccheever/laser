@@ -1,0 +1,49 @@
+// Each step of a turning search names one end pose for the caller to sample.
+// Stage 0 tries the whole interval. Stage 1 halves until a safe prefix is
+// known. Stage 2 refines the bracket. Stage 3 is terminal.
+pub fn p2_bracket(s: P2Bracket, clear: bool) -> P2Bracket:
+	let zero: f32=0.0
+	let half: f32=0.5
+	if s.stage==3: return s
+	if s.stage==0:
+		if clear: return P2Bracket(stage: 3, left: 0, yes: s.dt, no: s.dt, dt: s.dt)
+		return P2Bracket(stage: 1, left: 24, yes: zero, no: s.dt, dt: s.dt*half)
+	if s.stage==1:
+		if clear: return P2Bracket(stage: 2, left: 7, yes: s.dt, no: s.no, dt: (s.dt+s.no)*half)
+		if s.left==1: return P2Bracket(stage: 3, left: 0, yes: zero, no: s.dt, dt: zero)
+		return P2Bracket(stage: 1, left: s.left-1, yes: zero, no: s.dt, dt: s.dt*half)
+	var yes=s.yes
+	var no=s.no
+	if clear: yes=s.dt
+	else: no=s.dt
+	if s.left==1: return P2Bracket(stage: 3, left: 0, yes:, no:, dt: yes)
+	return P2Bracket(stage: 2, left: s.left-1, yes:, no:, dt: (yes+no)*half)
+
+pub fn p2_clearance(a, b, error: f32) -> bool:
+	let zero: f32=0.0
+	let two: f32=2.0
+	return a>=zero and b>=zero and error<=a+b+two*gm_sqrt(a*b)
+
+pub fn p2_clear_path(beta, sigma, left, eps, room, allowance, slop: f32, owes, segment: bool) -> bool:
+	let zero: f32=0.0
+	if room<p2_positive(beta)*left: return false
+	if beta<=zero or sigma>beta*left+eps: return true
+	var margin=eps
+	if allowance<slop: margin= -eps
+	return not owes and not segment and allowance>zero and sigma<=eps and sigma+allowance>beta*left+margin
+
+pub fn p2_search_step(prescribed: bool, turning, time, sigma, room, beta, straight, remain: f32, advances, budget: u32, tiny: bool) -> P2Advance:
+	let zero: f32=0.0
+	let eps: f32=0.000001
+	let minimum: f32=0.0000001
+	let floor=prescribed and turning==zero and time==zero and sigma<=zero and room>zero
+	if sigma<=zero and not floor: return P2Advance(clamp: true, time:, tiny:)
+	var travel=room
+	if not floor: travel=p2_positive(pc_det_min(a: sigma, b: room))
+	var dt=travel/beta
+	if dt!=dt or dt<straight: dt=straight
+	if dt>remain-time: dt=remain-time
+	let next=time+dt
+	if advances==budget or beta<=eps or tiny or next==time:
+		return P2Advance(clamp: true, time: pc_det_min(a: next, b: remain), tiny:)
+	return P2Advance(clamp: false, time: next, tiny: dt<minimum)
