@@ -20,7 +20,7 @@ exe = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
 bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
-sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
+sources = ["vendor/api/store"]
 sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "C/manifest", "C/log", "C/frame"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
 src = d / "web.lsrk"
