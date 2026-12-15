@@ -1,0 +1,8 @@
+{"args":[],"entry":0,"message":"build Apple archives on a Mac with Xcode","simulator":false,"tag":1}
+{"args":[],"entry":1,"message":"build Apple archives on a Mac with Xcode","simulator":false,"tag":1}
+{"args":["-p","exact-example","--"],"entry":1,"message":"build Apple archives on a Mac with Xcode","simulator":true,"tag":1}
+{"args":[],"entry":2,"message":"build Apple archives on a Mac with Xcode","simulator":false,"tag":1}
+{"args":["-p","exact-example","--"],"entry":2,"message":"build Apple archives on a Mac with Xcode","simulator":true,"tag":1}
+{"args":[],"entry":3,"message":"build Apple archives on a Mac with Xcode","simulator":false,"tag":1}
+{"args":[],"entry":4,"message":"build Apple archives on a Mac with Xcode","simulator":false,"tag":1}
+{"args":["-p","exact-example","--"],"entry":4,"message":"build Apple archives on a Mac with Xcode","simulator":true,"tag":1}

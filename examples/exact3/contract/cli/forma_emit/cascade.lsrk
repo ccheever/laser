@@ -1,0 +1,230 @@
+// A declaration index refers to the raw value field. The scope, rank
+// and selected light/dark values are never round-tripped through Rust.
+fn cli_fe_resolve(s: Slice[u8], i: u32, edit raw: Slice[u8], edit result: Slice[u8]) -> i64:
+	facets fuel
+	let value=s.tail(cli_fe_start(s:, i:)).take(cli_fe_size(s:, i:))
+	let n=cli_fe_importance(s: value, edit dst: raw)
+	if n<1: return n
+	return cli_fe_css_value(s: raw.take(as_u32(n)).tail(1), edit dst: result)
+
+fn cli_fe_read_block(s: Slice[u8], context, count, start, end: u32, edit rows: Arena[CliFeWinner], edit slots: Arena[u32], edit dst: Slice[u8], p0: i64) -> i64:
+	facets fuel
+	var tmp: Arena[u8]=arena_new(0)
+	var size: u32=256
+	for i in context..<context+count:
+		let bytes=cli_fe_size(s:, i:)
+		if size>0xfffffffa or bytes>0xffffffff-size-5: return -3
+		size+=bytes+5
+	if not cli_fe_reserve(edit buf: tmp, size:): return -3
+	let scope=cli_fe_scope_at(s:, first: context, n: count, edit dst: tmp.as_mut_slice())
+	if scope<0: return scope
+	var p=p0
+	var j=start
+	if tmp.get(0)==69:
+		let why=tmp.as_slice().take(as_u32(scope)).tail(1)
+		while j<end:
+			let key=s.tail(cli_fe_start(s:, i: j)).take(cli_fe_size(s:, i: j))
+			p=cli_fe_row(edit dst:, p0: p, tag: 4, a: key, b: why)
+			if p<0: return p
+			j+=2
+		return p
+	let dark=tmp.get(0)==49
+	let specificity=as_u32(tmp.get(1))-48
+	while j<end:
+		let at=cli_fe_start(s:, i: j)
+		let len=cli_fe_size(s:, i: j)
+		let raw=s.tail(at+len).take(cli_fe_size(s:, i: j+1))
+		if not cli_fe_reserve(edit buf: tmp, size: raw.len+1): return -3
+		let n=cli_fe_importance(s: raw, edit dst: tmp.as_mut_slice())
+		if n<0: return n
+		var rank=specificity
+		if tmp.get(0)==49: rank+=4
+		if not cli_fe_consider(s:, start: at, len:, field: j+1, rank:, dark:, edit rows:, edit slots:): return -3
+		j+=2
+	return p
+
+// Refusals precede accepted rows in the result. Each list preserves
+// first occurrence order. Only the caller consumes a completed prefix.
+fn cli_fe_finish(s: Slice[u8], rows: Arena[CliFeWinner], edit dst: Slice[u8], p0: i64) -> i64:
+	facets fuel
+	var p=p0
+	var sent: i64=0
+	var tokens: Arena[u8]=arena_new(0)
+	if not cli_fe_reserve(edit buf: tokens, size: dst.len): return -3
+	var raw: Arena[u8]=arena_new(0)
+	var light: Arena[u8]=arena_new(0)
+	var dark: Arena[u8]=arena_new(0)
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let key=s.tail(row.start).take(row.len)
+		let largest=cli_fe_size(s:, i: row.light)+cli_fe_size(s:, i: row.dark)
+		if largest>0x3fffffff or key.len>0x3fffffff: return -3
+		let size=512+2*largest+key.len
+		if not cli_fe_reserve(edit buf: raw, size:): return -3
+		if key.len<2 or not key.eq_at(0,b"--") or not forma_is_name(key.tail(2)):
+			var n=cli_fe_put(edit dst: raw.as_mut_slice(), p: 0, s: b"\x60")
+			n=cli_fe_put(edit dst: raw.as_mut_slice(), p: n, s: key)
+			n=cli_fe_put(edit dst: raw.as_mut_slice(), p: n, s: b"\x60 names no Forma token: past its \x60--\x60, a name is identifiers joined by dots")
+			if n<0: return n
+			p=cli_fe_row(edit dst:, p0: p, tag: 4, a: key, b: raw.as_slice().take(as_u32(n)))
+		else if row.lrank==0:
+			p=cli_fe_row(edit dst:, p0: p, tag: 4, a: key, b: b"declared only under \x60prefers-color-scheme: dark\x60: \x60:root\x60 gives it no light side")
+		else:
+			if not cli_fe_reserve(edit buf: light, size:): return -3
+			let l=cli_fe_resolve(s:, i: row.light, edit raw: raw.as_mut_slice(), edit result: light.as_mut_slice())
+			if l<1: return l
+			let a=light.as_slice().take(as_u32(l)).tail(1)
+			if light.get(0)==69:
+				p=cli_fe_row(edit dst:, p0: p, tag: 4, a: key, b: a)
+			else:
+				let original=s.tail(cli_fe_start(s:, i: row.light)).take(cli_fe_size(s:, i: row.light))
+				var flags: u8=0
+				if light.get(0)==49: flags=1
+				if not cli_fe_contains(s: original, needle: b"var(") and not cli_fe_contains(s: a, needle: b"light-dark("): flags+=2
+				if row.dark==row.light:
+					sent=cli_fe_row(edit dst: tokens.as_mut_slice(), p0: sent, tag: flags, a: key.tail(2), b: a)
+				else:
+					if not cli_fe_reserve(edit buf: dark, size:): return -3
+					let d=cli_fe_resolve(s:, i: row.dark, edit raw: raw.as_mut_slice(), edit result: dark.as_mut_slice())
+					if d<1: return d
+					let b=dark.as_slice().take(as_u32(d)).tail(1)
+					if dark.get(0)==49: flags=flags|1
+					if dark.get(0)==69:
+						var n=cli_fe_put(edit dst: raw.as_mut_slice(), p: 0, s: b"its dark value: ")
+						n=cli_fe_put(edit dst: raw.as_mut_slice(), p: n, s: b)
+						if n<0: return n
+						p=cli_fe_row(edit dst:, p0: p, tag: 4, a: key, b: raw.as_slice().take(as_u32(n)))
+					else if cli_fe_eq(a:, b:):
+						sent=cli_fe_row(edit dst: tokens.as_mut_slice(), p0: sent, tag: flags, a: key.tail(2), b: a)
+					else:
+						var n=cli_fe_put(edit dst: raw.as_mut_slice(), p: 0, s: b"light-dark(")
+						n=cli_fe_put(edit dst: raw.as_mut_slice(), p: n, s: a)
+						n=cli_fe_put(edit dst: raw.as_mut_slice(), p: n, s: b", ")
+						n=cli_fe_put(edit dst: raw.as_mut_slice(), p: n, s: b)
+						n=cli_fe_put(edit dst: raw.as_mut_slice(), p: n, s: b")")
+						if n<0: return n
+						sent=cli_fe_row(edit dst: tokens.as_mut_slice(), p0: sent, tag: flags&1, a: key.tail(2), b: raw.as_slice().take(as_u32(n)))
+		if p<0: return p
+		if sent<0: return sent
+	return cli_fe_put(edit dst:, p:, s: tokens.as_slice().take(as_u32(sent)))
+
+fn cli_fe_deep(line: u32, prelude, why: Slice[u8], edit dst: Slice[u8], p0: i64) -> i64:
+	facets fuel
+	let base=as_u32(p0)
+	if dst.len-base<11: return -1
+	dst[base]=4
+	cli_fe_length(edit dst:, at: base+1, bytes: prelude.len)
+	var p=cli_fe_put(edit dst:, p: p0+11, s: prelude)
+	if p<0: return p
+	let start=as_u32(p)
+	p=cli_fe_put(edit dst:, p:, s: b"line ")
+	if p<0: return p
+	p=base_padded(x: as_u64(line), hex: false, upper: false, width: 0, at: as_u32(p), edit dst:)
+	p=cli_fe_put(edit dst:, p:, s: b": ")
+	p=cli_fe_put(edit dst:, p:, s: why)
+	p=cli_fe_put(edit dst:, p:, s: b", not read")
+	if p>=0:
+		cli_fe_length(edit dst:, at: base+6, bytes: as_u32(p)-start)
+	return p
+
+record CliFeBlock:
+	context: u32
+	count: u32
+	start: u32
+	end: u32
+
+// Exchange emits little-endian lengths and bytes. Keep string offsets
+// until the complete field count is known. Deep reports precede scopes.
+fn cli_fe_blocks(tape: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var blocks: Arena[CliFeBlock]=arena_new(0)
+	var fields: Arena[u32]=arena_new(0)
+	var at: u32=0
+	var p: i64=0
+	while at<tape.len:
+		let tag=tape.read_u32_le(at)
+		let count=tape.read_u32_le(at+4)
+		at+=8
+		if tag==2:
+			let a=tape.read_u32_le(at)
+			let prelude=tape.tail(at+4).take(a)
+			at+=4+a
+			let b=tape.read_u32_le(at)
+			let why=tape.tail(at+4).take(b)
+			at+=4+b
+			p=cli_fe_deep(line: count, prelude:, why:, edit dst:, p0: p)
+			if p<0: return p
+			continue
+		if tag!=1: return -2
+		let context=fields.len
+		at=cli_fe_offsets(tape:, begin: at, count:, edit fields:)
+		if at==0xffffffff: return -3
+		let start=fields.len
+		let pairs=tape.read_u32_le(at)
+		at+=4
+		at=cli_fe_offsets(tape:, begin: at, count: 2*pairs, edit fields:)
+		if at==0xffffffff: return -3
+		if not blocks.push(CliFeBlock(context:, count:, start:, end: fields.len)): return -3
+	return cli_fe_table(tape:, blocks:, fields:, edit dst:, p0: p)
+
+fn cli_fe_table(tape: Slice[u8], blocks: Arena[CliFeBlock], fields: Arena[u32], edit dst: Slice[u8], p0: i64) -> i64:
+	facets fuel
+	var p=p0
+	if tape.len>0xffffffff-12: return -3
+	var data: Arena[u8]=arena_new(0)
+	if not cli_fe_reserve(edit buf: data, size: tape.len+12): return -3
+	cli_fe_u32(edit dst: data.as_mut_slice(), at: 0, value: fields.len)
+	var size=as_i64(12+4*fields.len)
+	for i in 0..<fields.len:
+		let from_id=fields.get(i)
+		let part=tape.tail(from_id+4).take(tape.read_u32_le(from_id))
+		size=cli_fe_put(edit dst: data.as_mut_slice(), p: size, s: part)
+		if size<0: return size
+		cli_fe_u32(edit dst: data.as_mut_slice(), at: 12+4*i, value: as_u32(size))
+	let packed=data.as_slice().take(as_u32(size))
+	var rows: Arena[CliFeWinner]=arena_new(0)
+	var slots: Arena[u32]=arena_new(0)
+	for i in 0..<fields.len+1:
+		if not slots.push(0): return -3
+	for i in 0..<blocks.len:
+		let block=blocks.at(i)
+		p=cli_fe_read_block(s: packed, context: block.context, count: block.count, start: block.start, end: block.end, edit rows:, edit slots:, edit dst:, p0: p)
+		if p<0: return p
+	return cli_fe_finish(s: packed, rows:, edit dst:, p0: p)
+
+// Input length bounds the number of marks and offsets. Four words per
+// declaration, three per diagnostic plus the per-byte diagnostic heads.
+// Only the variable-size context tape needs a grow-and-retry loop.
+@export_abi
+pub fn cli_fe_cascade(s: Slice[u8], edit lines: Slice[u32], edit marks: Slice[u32], edit decl: Slice[u32], edit deep: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	if s.len>0x3ffffffe: return -3
+	var text: Arena[u8]=arena_new(0)
+	if lines.len<=s.len or marks.len<s.len or decl.len<=s.len or deep.len<4*(s.len+1): return -1
+	if not cli_fe_reserve(edit buf: text, size: s.len): return -3
+	let n=forma_strip_comments(s:, edit text: text.as_mut_slice(), edit lines:)
+	if n>s.len: return -2
+	return cli_fe_parse_sheet(s: text.as_slice().take(n), lines:, edit marks:, edit decl:, edit deep:, edit dst:)
+
+fn cli_fe_parse_sheet(s: Slice[u8], lines: Slice[u32], edit marks: Slice[u32], edit decl: Slice[u32], edit deep: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var tape: Arena[u8]=arena_new(0)
+	var capacity=128+s.len
+	while true:
+		if not cli_fe_reserve(edit buf: tape, size: capacity): return -3
+		let used=forma_css_read(s:, lines:, edit marks:, edit decl:, edit deep:, edit dst: tape.as_mut_slice())
+		if used<=capacity:
+			return cli_fe_blocks(tape: tape.as_slice().take(used), edit dst:)
+		if used!=0xffffffff: return -2
+		if capacity>0x7fffffff: return -3
+		capacity=capacity*2
+	return -3
+
+fn cli_fe_offsets(tape: Slice[u8], begin, count: u32, edit fields: Arena[u32]) -> u32:
+	facets fuel
+	var at=begin
+	for i in 0..<count:
+		if not fields.push(at): return 0xffffffff
+		at+=4+tape.read_u32_le(at)
+	return at

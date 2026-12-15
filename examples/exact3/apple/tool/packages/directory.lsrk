@@ -1,0 +1,296 @@
+// Borrow raw OS path frames by offset. Only an accepted completion
+// advances the log. A pending effect is never replayed by the driver.
+record AtPackagesWalk:
+	generation: u64
+	sequence: u32
+	cursor: u32
+	error: u32
+	path: u32
+	detail: u32
+
+fn at_packages_observe(s: Slice[u8], path, flags: u32, edit w: AtPackagesWalk, edit req: Slice[u64]) -> u32:
+	facets fuel
+	var op: u64=4
+	if flags==4: op=12
+	let seq=as_u64(w.sequence)
+	if w.cursor==s.len:
+		req[0]=w.generation
+		req[1]=seq
+		req[2]=op
+		req[3]=0xffffffff
+		req[4]=as_u64(path)
+		req[5]=0
+		req[6]=as_u64(s.read_u32_le(path))
+		req[7]=as_u64(flags)
+		return MS_NONE
+	let p=w.cursor
+	if p>s.len or s.len-p<64 or s.read_u64_le(p)!=w.generation or s.read_u64_le(p+8)!=seq or s.read_u64_le(p+16)!=op or s.read_u64_le(p+24)!=0xffffffff:
+		w.error=99
+		return MS_NONE
+	let result=s.read_u64_le(p+32)
+	let errno=s.read_u64_le(p+40)
+	let data=p+64
+	let end=ms_end(s:, p: data)
+	if end==0 or s.read_u64_le(p+48)!=as_u64(data) or s.read_u64_le(p+56)!=as_u64(end-data-4):
+		w.error=99
+		return MS_NONE
+	w.cursor=end
+	w.sequence+=1
+	if errno!=0:
+		w.detail=data
+		w.path=path
+		w.error=flags+1
+		if result==2: w.error=14
+		return MS_NONE
+	return data
+
+fn at_packages_probe(s: Slice[u8], path, flags: u32, edit w: AtPackagesWalk, edit req: Slice[u64]) -> u32:
+	facets fuel
+	let p=at_packages_observe(s:, path:, flags:, edit w:, edit req:)
+	if p==MS_NONE: return MS_NONE
+	if s.read_u32_le(p)!=1:
+		w.error=99
+		return MS_NONE
+	return as_u32(s[p+4])
+
+fn at_packages_under(s: Slice[u8], path, root: u32) -> bool:
+	facets fuel
+	let n=s.read_u32_le(root)
+	let size=s.read_u32_le(path)
+	if size<n or n==0: return false
+	if not s.eq_at(path+4,s.tail(root+4).take(n)): return false
+	return size==n or s[root+3+n]==47 or s[path+4+n]==47
+
+// Canonical paths sort component by component. Separator precedes
+// every non-NUL filename byte, including punctuation below slash.
+fn at_packages_before(a,b: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<a.len:
+		if i>=b.len: return false
+		if a[i]==b[i]: continue
+		if a[i]==47: return true
+		if b[i]==47: return false
+		return a[i]<b[i]
+	return a.len<b.len
+
+fn at_packages_insert(s: Slice[u8], path: u32, edit paths: Arena[u32]) -> bool:
+	facets fuel
+	var i=paths.len
+	if not paths.push(path): return false
+	while i>0:
+		let prev=paths[i-1]
+		if not at_packages_before(a: s.tail(path+4).take(s.read_u32_le(path)), b: s.tail(prev+4).take(s.read_u32_le(prev))): break
+		paths[i]=prev
+		i=i-1
+	paths[i]=path
+	return true
+
+fn at_packages_seen(s: Slice[u8], path: u32, seen: Arena[u32]) -> bool:
+	facets fuel
+	for i in 0..<seen.len:
+		if ms_cmp(s:, a: path, b: seen[i])==0: return true
+	return false
+
+record AtPackagesDir:
+	path: u32
+	next: u32
+	end: u32
+
+fn at_packages_directory(s: Slice[u8], path, depth: u32, edit dirs: Arena[AtPackagesDir], edit w: AtPackagesWalk, edit req: Slice[u64]) -> bool:
+	facets fuel
+	let listing=at_packages_observe(s:, path:, flags: 4, edit w:, edit req:)
+	if listing==MS_NONE: return false
+	let row=AtPackagesDir(path:, next: listing+4, end: w.cursor)
+	if dirs.len==depth:
+		if not dirs.push(row):
+			w.error=99
+			return false
+	else:
+		dirs[depth]=row
+	return true
+
+fn at_packages_walk(s: Slice[u8], swift: bool, edit w: AtPackagesWalk, edit req: Slice[u64], edit paths: Arena[u32]) -> bool:
+	facets fuel
+	let root=ms_end(s:, p: 0)
+	if root==0 or ms_end(s:, p: root)==0:
+		w.error=99
+		return false
+	w.cursor=ms_end(s:, p: root)
+	var base=root
+	if not swift:
+		let link=at_packages_probe(s:, path: root, flags: 3, edit w:, edit req:)
+		if link==MS_NONE: return false
+		if link!=0:
+			w.path=root
+			w.error=7
+			return false
+	let exists=at_packages_probe(s:, path: root, flags: 0, edit w:, edit req:)
+	if exists==MS_NONE: return false
+	if exists==0: return true
+	if swift:
+		let app=at_packages_observe(s:, path: 0, flags: 1, edit w:, edit req:)
+		if app==MS_NONE: return false
+		base=at_packages_observe(s:, path: root, flags: 2, edit w:, edit req:)
+		if base==MS_NONE: return false
+		if not at_packages_under(s:, path: base, root: app) or ms_cmp(s:, a: app, b: base)==0:
+			w.error=8
+			return false
+		let kind=at_packages_probe(s:, path: base, flags: 6, edit w:, edit req:)
+		if kind==MS_NONE: return false
+		if kind!=1:
+			w.error=9
+			return false
+	var dirs: Arena[AtPackagesDir]=arena_new(0)
+	var seen: Arena[u32]=arena_new(0)
+	if not seen.push(base):
+		w.error=99
+		return false
+	if not at_packages_directory(s:, path: base, depth: 0, edit dirs:, edit w:, edit req:): return false
+	var depth: u32=1
+	while depth>0:
+		var row=dirs[depth-1]
+		if row.next==row.end:
+			depth=depth-1
+			continue
+		let path=row.next
+		let end=ms_end(s:, p: path)
+		if end==0 or end>row.end or end==path+4:
+			w.error=99
+			return false
+		row.next=end
+		dirs[depth-1]=row
+		var name=end
+		while name>path+4 and s[name-1]!=47:
+			name=name-1
+		if name==end or s[name]==46: continue
+		var canon=path
+		if swift:
+			canon=at_packages_observe(s:, path:, flags: 5, edit w:, edit req:)
+			if canon==MS_NONE: return false
+			if not at_packages_under(s:, path: canon, root: base):
+				w.error=10
+				w.path=path
+				return false
+		let symlink=at_packages_probe(s:, path:, flags: 3, edit w:, edit req:)
+		if symlink==MS_NONE: return false
+		if symlink!=0:
+			w.path=path
+			w.error=7
+			if swift:
+				w.error=11
+				if at_packages_seen(s:, path: canon, seen:): w.error=12
+			return false
+		if not swift:
+			if not at_packages_insert(s:, path:, edit paths:):
+				w.error=99
+				return false
+			continue
+		let suffix=canon+4+s.read_u32_le(base)
+		let stop=ms_end(s:, p: canon)
+		if stop-suffix>=13 and s.eq_at(suffix,b"/apple/launch") and (stop-suffix==13 or s[suffix+13]==47): continue
+		let kind=at_packages_probe(s:, path: canon, flags: 6, edit w:, edit req:)
+		if kind==MS_NONE: return false
+		if kind==1:
+			if row.path==base and end-name==10 and s.eq_at(name,b"Frameworks"): continue
+			if at_packages_seen(s:, path: canon, seen:):
+				w.error=13
+				w.path=canon
+				return false
+			if not seen.push(canon):
+				w.error=99
+				return false
+			if not at_packages_directory(s:, path: canon, depth:, edit dirs:, edit w:, edit req:): return false
+			depth+=1
+		else if kind==2 and stop-canon>10 and s.eq_at(stop-6,b".swift") and s[stop-7]!=47:
+			if not at_packages_insert(s:, path: canon, edit paths:):
+				w.error=99
+				return false
+	return true
+
+fn at_packages_display(s: Slice[u8], p: u32, edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let v=s.tail(p+4).take(s.read_u32_le(p))
+	var i: u32=0
+	var start: u32=0
+	while i<v.len:
+		let step=base_scalar(s: v, at: i)
+		let next=as_u32(step>>32)
+		if as_u32(step)==MS_NONE:
+			let _=at_packages_append(edit dst:, edit n:, v: v.tail(start).take(i-start))
+			let _=at_packages_append(edit dst:, edit n:, v: b"\xef\xbf\xbd")
+			if next==0: return true
+			i+=next
+			start=i
+		else:
+			i=next
+	return at_packages_append(edit dst:, edit n:, v: v.tail(start))
+
+fn at_packages_issue(s: Slice[u8], w: AtPackagesWalk, swift: bool, edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let e=w.error
+	if e==2:
+		let _=at_packages_append(edit dst:, edit n:, v: b"cannot canonicalize app dir ")
+	if e==3:
+		let _=at_packages_append(edit dst:, edit n:, v: b"cannot open modules/apple: ")
+	if e==5 and swift:
+		let _=at_packages_append(edit dst:, edit n:, v: b"cannot read ")
+	if e==6:
+		let _=at_packages_append(edit dst:, edit n:, v: b"cannot resolve ")
+	if e==8: return at_packages_append(edit dst:, edit n:, v: b"modules/apple escapes the app directory")
+	if e==9: return at_packages_append(edit dst:, edit n:, v: b"modules/apple must be a directory")
+	if e==10:
+		let _=at_packages_append(edit dst:, edit n:, v: b"modules/apple file ")
+	if e==11:
+		let _=at_packages_append(edit dst:, edit n:, v: b"native Swift source ")
+	if e==12:
+		let _=at_packages_append(edit dst:, edit n:, v: b"remove the directory cycle in modules/apple at ")
+	if e==13:
+		let _=at_packages_append(edit dst:, edit n:, v: b"remove the cycle or duplicate directory in modules/apple at ")
+	if e==14 and swift:
+		let _=at_packages_append(edit dst:, edit n:, v: b"cannot read directory entry: ")
+	if e!=1 and e!=3 and e!=14:
+		let _=at_packages_display(s:, p: w.path, edit dst:, edit n:)
+		if w.detail!=MS_NONE:
+			let _=at_packages_append(edit dst:, edit n:, v: b": ")
+	if e==7 or e==11: return at_packages_append(edit dst:, edit n:, v: b" may not be a symlink")
+	if e==10: return at_packages_append(edit dst:, edit n:, v: b" escapes modules/apple")
+	if w.detail!=MS_NONE: return at_packages_field(s:, p: w.detail, edit dst:, edit n:)
+	return true
+
+fn at_packages_scan(generation: u64, s: Slice[u8], swift: bool, edit req: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if req.len!=8: return AT_PACKAGES_INVALID
+	var w=AtPackagesWalk(generation:, sequence: 0, cursor: 0, error: 0, path: 0, detail: MS_NONE)
+	var paths: Arena[u32]=arena_new(0)
+	let done=at_packages_walk(s:, swift:, edit w:, edit req:, edit paths:)
+	if w.error==99 or w.cursor!=s.len: return AT_PACKAGES_INVALID
+	if not done and w.error==0: return 0
+	req[0]=generation
+	req[1]=as_u64(w.sequence)
+	req[2]=0
+	req[7]=as_u64(w.error)
+	var size: u64=0
+	if w.error!=0:
+		let _=at_packages_issue(s:, w:, swift:, edit dst: dst.take_mut(0), edit n: size)
+	else:
+		for i in 0..<paths.len:
+			size+=4+as_u64(s.read_u32_le(paths[i]))
+	if size>as_u64(dst.len): return -as_i64(size)
+	var n: u64=0
+	if w.error!=0:
+		let _=at_packages_issue(s:, w:, swift:, edit dst:, edit n:)
+	else:
+		for i in 0..<paths.len:
+			let p=paths[i]
+			let _=at_packages_append(edit dst:, edit n:, v: s.tail(p).take(4+s.read_u32_le(p)))
+	return as_i64(n)
+
+@export_abi
+pub fn at_discover_swift_sources(generation: u64, s: Slice[u8], edit req: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return at_packages_scan(generation:, s:, swift: true, edit req:, edit dst:)
+
+@export_abi
+pub fn at_packages_entries(generation: u64, s: Slice[u8], edit req: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return at_packages_scan(generation:, s:, swift: false, edit req:, edit dst:)

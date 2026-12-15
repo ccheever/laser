@@ -72,7 +72,7 @@ fn mime(s: &str, bytes: u64, p: &PickPolicy) -> Result<(MediaKind, String), Phot
         &mut buf,
     )
     .unwrap();
-    buf.truncate(v as u32 as usize);
+    buf.truncate(usize::try_from(v & u64::from(u32::MAX)).unwrap());
     let text = String::from_utf8(buf).unwrap();
     match v >> 32 {
         1 => Ok((MediaKind::Image, text)),

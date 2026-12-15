@@ -57,3 +57,32 @@ pub fn test_ce_state_batch_limits() -> bool:
 	if ce_state_write_batch(input: b"\x04x", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=CE_BAD: return false
 	if ce_state_write_batch(input: b"\x04", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=1: return false
 	return rows[0]==0 and rows[1]==0 and rows[2]==4 and rows[3]==0 and text.as_slice().eq_at(0,b"null")
+
+@export_abi
+pub fn test_ce_state_nested_capacity() -> bool:
+	// Fail at the name, each delimiter and each atom, then fit exactly.
+	let value=b"\x0e\x02\x00\x00\x00\x05\x03\x0d\x00\x00\x00\x00"
+	let expected=b"x[null,[]]"
+	var dst: FixedArray[u8, 10]=fixed_new()
+	for n in 0..<expected.len:
+		if ce_write(name: b"x", value:, edit text: dst.as_mut_slice().take_mut(n))!=CE_SPACE: return false
+	if ce_write(name: b"x", value:, edit text: dst.as_mut_slice())!=expected.len: return false
+	return dst.as_slice().eq_at(0,expected)
+
+// Stock untyped values from value_stream.rs at base-ten exponents -7, -6, 20 and 21.
+@export_abi
+pub fn test_ce_state_plain_decimals() -> bool:
+	var dst: FixedArray[u8, 48]=fixed_new()
+	// Sample 80903
+	if ce_write(name: b"", value: b"\x0e\x01\x00\x00\x00\x00\xcb\x8f\x15\xb9\x2e\xa1\xa8\x3e", edit text: dst.as_mut_slice())!=26: return false
+	if not dst.as_slice().eq_at(0,b"[0.0000007340198512725944]"): return false
+	// Sample 4283
+	if ce_write(name: b"", value: b"\x0e\x01\x00\x00\x00\x00\x57\x31\x2e\x2e\x03\x16\xd1\x3e", edit text: dst.as_mut_slice())!=25: return false
+	if not dst.as_slice().eq_at(0,b"[0.000004073616511568053]"): return false
+	// Sample 16843
+	if ce_write(name: b"", value: b"\x0d\x02\x00\x00\x00\x04\x0e\x01\x00\x00\x00\x00\xc7\x8c\xc8\x76\x3d\x57\x37\x44", edit text: dst.as_mut_slice())!=30: return false
+	if not dst.as_slice().eq_at(0,b"[null,[430561424953926160000]]"): return false
+	// Sample 12703
+	if ce_write(name: b"", value: b"\x0d\x02\x00\x00\x00\x04\x0e\x01\x00\x00\x00\x00\xf3\xc2\x7d\x58\xc6\xe8\x7a\x44", edit text: dst.as_mut_slice())!=31: return false
+	if not dst.as_slice().eq_at(0,b"[null,[7942216593212819000000]]"): return false
+	return true

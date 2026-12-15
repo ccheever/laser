@@ -3,12 +3,26 @@
     "embed",
     "sanitize",
     "facts",
+    "edits",
     "lower",
     "expressions"
   ],
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "identical_vendor_declarations": 0,
   "sources": [
     "sanitize/vendor/base/ascii.lsrk",
+    "edits/vendor/base/fields.lsrk",
+    "edits/vendor/base/radix.lsrk",
+    "edits/vendor/base/number.lsrk",
+    "edits/vendor/syntax/shared.lsrk",
+    "edits/vendor/syntax/lex/grammar_table.lsrk",
+    "edits/vendor/syntax/lex/text.lsrk",
+    "edits/vendor/syntax/lex/lib.lsrk",
+    "edits/vendor/syntax/lex/lex_raw.lsrk",
+    "edits/vendor/syntax/lex/literals.lsrk",
+    "edits/vendor/syntax/lex/rows.lsrk",
+    "edits/vendor/syntax/lex/cook.lsrk",
+    "edits/vendor/syntax/lex/lexer.lsrk",
     "sanitize/vendor/contract/shared.lsrk",
     "sanitize/vendor/contract/url.lsrk",
     "embed/route_embed.lsrk",
@@ -32,6 +46,28 @@
     "facts/vendor/base/006/json.lsrk",
     "facts/list_maximum.lsrk",
     "facts/list_hint.lsrk",
+    "edits/vendor/base/table.lsrk",
+    "edits/vendor/num/records.lsrk",
+    "edits/vendor/num/utf8.lsrk",
+    "edits/vendor/num/decimal.lsrk",
+    "edits/vendor/num/writer.lsrk",
+    "edits/vendor/num/lib.lsrk",
+    "edits/vendor/num/digits.lsrk",
+    "edits/vendor/num/text.lsrk",
+    "edits/vendor/color/platform.lsrk",
+    "edits/vendor/color/types.lsrk",
+    "edits/vendor/color/named.lsrk",
+    "edits/vendor/color/common.lsrk",
+    "edits/vendor/color/syntax.lsrk",
+    "edits/vendor/color/parse.lsrk",
+    "edits/vendor/motion/linked.lsrk",
+    "edits/bytes.lsrk",
+    "edits/paint_ranges.lsrk",
+    "edits/shadow.lsrk",
+    "edits/paint_parts.lsrk",
+    "edits/paint_edit.lsrk",
+    "edits/proof.lsrk",
+    "edits/omission.lsrk",
     "lower/vendor/base/006/digest.lsrk",
     "lower/vendor/plan/code/bytecode.lsrk",
     "lower/expr_calls.lsrk",
@@ -48,18 +84,10 @@
     "lower/web_decode.lsrk",
     "lower/alternative_values.lsrk",
     "lower/witness_plan.lsrk",
-    "expressions/vendor/base/006/fields.lsrk",
-    "expressions/vendor/base/006/number.lsrk",
-    "expressions/vendor/base/006/radix.lsrk",
     "expressions/vendor/engine/stdlib/decimal.lsrk",
     "expressions/vendor/engine/stdlib/parse.lsrk",
     "expressions/vendor/engine/stdlib/records.lsrk",
     "expressions/vendor/engine/stdlib/text.lsrk",
-    "expressions/vendor/num/decimal.lsrk",
-    "expressions/vendor/num/digits.lsrk",
-    "expressions/vendor/num/records.lsrk",
-    "expressions/vendor/num/text.lsrk",
-    "expressions/vendor/num/writer.lsrk",
     "expressions/vendor/plan/code/number.lsrk",
     "expressions/number_rows.lsrk",
     "expressions/dataset_format.lsrk",
@@ -77,30 +105,32 @@
     "expressions/entry.lsrk",
     "expressions/finish.lsrk",
     "expressions/walk.lsrk",
-    "expressions/frames.lsrk"
+    "expressions/frames.lsrk",
+    "expressions/paint.lsrk"
   ],
   "sha256": {
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-    "webjoined.lsrk": "d333ce37ef9eba9e476acfd540969d9821ffdb0e6ac0c84615d1e980c3ce20a8"
+    "webjoined.lsrk": "7811b07f62ebc40d156c7a8a9f711586ed8a9d5789b546a704c8e1291a41f5e7"
   },
   "native64": {
-    "approved": 3881,
-    "residual": 2073
+    "approved": 5710,
+    "residual": 3048
   },
   "wasm32": {
-    "approved": 3881,
-    "residual": 2073
+    "approved": 5710,
+    "residual": 3048
   },
   "public_functions": {
     "embed": 10,
     "sanitize": 16,
     "facts": 24,
+    "edits": 46,
     "lower": 54,
-    "expressions": 39
+    "expressions": 41
   },
   "embed": {
     "calls": 189,
-    "bytes": 488187
+    "bytes": 644793
   },
   "lower_roster": 63
 }

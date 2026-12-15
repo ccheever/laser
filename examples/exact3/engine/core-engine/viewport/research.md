@@ -37,9 +37,9 @@ bridge exercises the real session in the assigned cases. Separate
 probes cover capacity, stale revisions, failure paths, callback order,
 credit and state before publication.
 
-[Observed] The [58 additional rows](oracle/observations.tsv) record
+[Observed] The [169 additional rows](oracle/observations.tsv) record
 32 callback traces from two successive polls of all presence and result
-pairs, ten policy and dismissal inputs, ten whitespace inputs and six
+pairs, 121 policy and dismissal inputs, ten whitespace inputs and six
 hyphen values. Harvest invokes the original retirement wrapper and the
 K-backed closure on separate queues and asserts the exact call order
 and ready bit. The replay uses the same rows on all four execution paths.
@@ -93,8 +93,8 @@ and publication APIs. It constructs the private BodyFont from K's
 accepted points and translates typed errors. K selects the source,
 admission and output for each row. This is completion of the viewport
 module under those loans. The adapter depends on other owners to run
-the engine. It does not establish a standalone K engine. The 127-input
-combined graph at 74a884c05 passed laser check with zero diagnostics.
+the engine. It does not establish a standalone K engine. The 130-input
+combined graph at 513a16a27 passed laser check with zero diagnostics.
 
 ## Authoring and negative checks
 
@@ -110,7 +110,7 @@ binary32 halfway point. The [gap generator](oracle/sample.rs) compares
 the double rounding.
 
 [Observed] The [text generator](oracle/strings.rs) uses a deterministic
-seed, all literal values, arbitrary bytes, truncation and insertion,
+seed, all literal values, arbitrary bytes, truncation, substitution and insertion,
 soft hyphens and multibyte text. It runs one million inputs each through
 keyboard policy, dismissal, refusal key selection and displayed text.
 The reference uses the original Rust match arms and the public Rust
@@ -126,7 +126,7 @@ duplicate declarations before laser check. It uses no signed i64 slice
 and its largest local array is 55 words. The paint finding elsewhere in
 the engine had already been corrected by the lead.
 
-The 132 tests passed on native optimized code, ASan/UBSan with forced
+The 144 tests passed on native optimized code, ASan/UBSan with forced
 checks, Pilot and freestanding Wasm. The initial Wasm test build gave
 `wasm32 Lean certify gate failed (1252/1520 sites Lean-certified)`
 in the owner and length loops. Extracting the dynamic slice calls
@@ -136,6 +136,15 @@ Overlapping local runs initially shared the replay source and yielded
 a deliberately changed announcement. Negative probes now use a separate
 path. One kmutate copy encountered a disappearing sed temporary. The
 campaign was repeated from isolated inputs.
+
+The [audit response](AUDIT-RESPONSE.md) records the first-byte
+mutation and the macOS link failure. The first clean replay after
+adding the missing inactive-field cases reported
+`wasm32 Lean certify gate failed (1767/2067 sites Lean-certified)`
+for test_ce_viewport_owner_quantization. I moved those cases to a
+separate test with its own buffers. This kept the original length
+sweeps and passed all four paths. The current native replay uses the
+platform linker and keeps ASan and UBSan enabled.
 
 [Observed] The resize campaign exposed missing coverage of the boxed
 inset path, the finish length guard and the sign of a zero keyboard
@@ -147,10 +156,13 @@ zero and safe -0 produced +0 in an optimized probe and -0 in debug.
 K follows the optimized probe. Opposite-sign ties can therefore differ
 by build profile. The observed refusal and nonzero cases are unchanged.
 
-The [seeded campaigns](oracle/mutations.tsv) sampled 40 mutations in
+The [seeded campaigns](oracle/mutations.tsv) used seed 2 and sampled 40 mutations in
 each of seven files. Checks refused 34 sample, 39 resize, 40 owner,
-38 scroll, 40 host, 40 measurement and 40 effects mutations. No timeouts
-occurred. [Nine survivors](mutation-survivors.tsv) have unchanged behavior.
+39 scroll, 39 host, 40 measurement and 40 effects mutations. No timeouts
+occurred. The [ledger](mutation-survivors.tsv) explains nine equivalent
+survivors and the independent audit’s equivalent M4 change. The first
+pass accepted six additional changes. After adding cases, I reran all
+40 mutations for each of resize, owner and effects. All six failed.
 Earlier runs exposed missing checks for an explicit left alignment in
 a right-to-left paragraph, signed zero, owner bounds and short drafts.
 The final campaign covers a sample of possible faults. A clean sample
@@ -161,11 +173,13 @@ cannot establish that every defect will be found.
 [Observed] The named workload is 189,000 sample conversions per batch.
 The [nine paired batches](oracle/baseline.txt) alternate call order,
 include generated K binding overhead, and validate equal checksums.
-Median Rust elapsed time was 3.47 ms and K was 3.84 ms. The median
-paired slowdown was 10.1%. Combined peak RSS on Linux was 9,984 KiB.
+Median Rust elapsed time was 9.46 ms and K was 8.82 ms. The median
+of the nine individual K/Rust ratios was 1.023. The ratio of medians
+and median of ratios differ under this load. Combined peak RSS on
+Linux was 10,752 KiB.
 The timed loop reuses its inputs and stack outputs. RSS includes
 both implementations and the harness. Other machine work was active,
-and K ranged from 3.67 to 10.66 ms. This baseline does not isolate
+and K ranged from 6.82 to 15.88 ms. This baseline does not isolate
 memory costs, measure integrated rendering or justify replacing Rust.
 
 ## Runtime integration
@@ -190,8 +204,11 @@ A temporary binary
 independently bypassed sample, resize_with_sample, resize_viewport,
 resize_with_insets, viewport_sample, update_owner,
 update_owner_with_keyboard and report_owner. Each early return caused
-a selected original fixture to fail. The check restores the bridge
-before the dependent and full crate runs. These controls cover the
+a selected original fixture to fail. Eight additional controls replaced
+results in the generated bindings. These exercise the path below the
+adapter. The same binary passed all 79 tests with faults disabled.
+The check restores the bridge and bindings before the dependent and
+full crate runs. These controls cover the
 assigned routes. They cannot establish runtime coverage of host-specific
 methods such as Tier 2 factory installation.
 
@@ -216,6 +233,6 @@ Native residual checks include 109 bounds, 47 overflow, 19 precondition
 and one division check. Of these, the new exchange retains eight bounds
 checks on loan accesses and overflow checks for serial and run index.
 The new inset helper retains a call precondition. All remain active at
-runtime. All 14 targeted K faults in the main check were rejected. Of
-the million generated inputs per text entry, 258,441 were malformed
+runtime. All 16 targeted K faults in the main check were rejected. Of
+the million generated inputs per text entry, 323,347 were malformed
 UTF-8. Both stock and adapted fixture builds returned 101.

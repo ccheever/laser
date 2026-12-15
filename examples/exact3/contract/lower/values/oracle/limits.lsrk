@@ -39,6 +39,9 @@ pub fn test_cl_values_metric_limits() -> bool:
   if cl_values_refuse_authored(name: b"\x80", text: b"", written: true, kind: 1, edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_values_metric_assert(written: b"\xff", edit dst: dst.as_mut_slice())!=CL_NONE: return false
   let text=b"-exact-grouped-card-fill"
+  // m7. Keep the text fixed while changing the projected expression kind.
+  if cl_values_refuse_authored(name: b"x", text:, written: true, kind: 6, edit dst: dst.as_mut_slice())!=0: return false
+  if cl_values_refuse_authored(name: b"x", text:, written: true, kind: 1, edit dst: tiny.as_mut_slice())!=CL_NONE: return false
   var nodes: FixedArray[u32,6]=fixed_new()
   nodes[0]=1
   nodes[2]=text.len

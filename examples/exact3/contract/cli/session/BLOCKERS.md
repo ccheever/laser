@@ -1,0 +1,116 @@
+# Incremental compiler session
+
+## Remaining work by file
+
+Counts are whole rows withheld from completion. The spans identify
+specific Rust operations that still need the named capability. A partial
+row also contains work that K already owns. All locations refer to
+contract/cli at fa6a2bcc. Run `laser check NAME.lsrk` in a scratch copy
+of [repro](repro) beside the unchanged ../shared.lsrk. The
+[diagnostics](oracle/failures/ownership.txt) are from 335a4d45.
+
+| Path | Lines held at current rung | Missing capability and example |
+|---|---:|---|
+| src/session.rs | 390 | A synchronous, capturing callback borrowing the live compilation. Lines 41–54, 171–188 and 317–325 use FnOnce with caller state, including the publication closure. [session.lsrk](repro/session.lsrk) fails at the simpler record edit. A finite request tag can select a driver call, but the external caller still owns its closure and the Rust Plan. |
+| src/retained.rs | 264 | A K projection of the checker's typed result. Kept at 17–24 and verify at 136–147 require contract_types::Types including Shapes.field_indexes, a private Arc of Mutex in contract/types/src/lib.rs at 215. [retained.lsrk](repro/retained.lsrk) shows the unsupported lease. The adapter still formats Debug, compares Expanded, Strings and cleared File, and passes contract_lower captures. |
+| src/cache.rs | 248 | A lease for a parser-owned object graph. Lines 25–28, 105–161 and 176–201 need contract_syntax::File, FileRefSummary and exact_forma::Design. [cache.lsrk](repro/cache.lsrk) shows the Arc field. Retaining numeric rows cannot implement File.remap_source_id or supply an Arc clone to an unmodified Rust consumer. |
+| src/cx.rs | 143 | A shared mutable overlay view accepted by the resolver. Lines 19–28 and 37–46 expose a map whose actual Rust type is required by ResolveInputs at resolve.rs:169. Edits inserts and restores keys at edits.rs:691–695 and 850–858. [cx.lsrk](repro/cx.lsrk) names this foreign alias. The session converts a temporary map for these callers and K searches the borrowed key bytes. |
+| tests/incremental_session.rs | 473 | A joined K driver for the complete app traces. [incremental_session.lsrk](repro/incremental_session.lsrk) illustrates the missing PLAN entry, without assuming a final signature. The eight tests stay Rust. Their original native run includes one source scan, so it cannot supply three-arm workload evidence. |
+
+The last four examples describe integration needs. A rejected foreign
+type does not imply a defect in the compiler. The driver, graph, analysis
+and imports directories on origin/port/exact3 at b6a8643bd contain
+coverage tables only. Base snapshot 006 and the paths group's parent
+helpers are available. No shared type edit is requested.
+
+## Friction
+
+- Update 6 accepts named private scalar operations. The Rust observe_source_paths
+  closure captures state and edits a record. Use a borrowed suffix per nested frame and finish it before
+  the parent resumes. The ideal call would borrow a scoped callback
+  with the same synchronous edit restrictions. This is a known limit
+  (WORKAROUNDS 15–17). No compiler change required for this trial.
+
+- Taking a shorter live bitmap with `live.as_mut_slice().take(rows+1)`
+  lost mutability. I passed the whole array and bounded indices by
+  `ends.len-1`. A mutable prefix loan would express that limit locally.
+  The compiler messages are in session/oracle/failures/path-loan.txt.
+
+- The local fixed array of imported CliRange rows was refused, and an
+  arena did not supply a mutable slice for these rows. I passed disjoint
+  initialized backing to the K entry from native and Wasm harnesses.
+  The desired local form is `var rows: FixedArray[CliRange, 8]=fixed_new()`
+  followed by `rows.as_mut_slice()`. See oracle/failures/rows.txt.
+- A byte literal receiver in `b"x".take(n)` was refused as an unsupported
+  call target. Binding `let x=b"x"` first allowed `x.take(n)`.
+
+## Native imports
+
+The joined module must put imports before its first declaration.
+A reproducer for the group join is the following file next to shared.lsrk.
+
+```
+const CLI_SESSION_NONE: u32=4294967295
+from "shared.lsrk" import CliCompileCx
+```
+
+The original join of observe followed by cx reported
+`q.lsrk: K line 33: imports require a native K project or a script entry`.
+Joining cache then cx reported
+`K line 138: place native imports before all declarations`.
+The Rust modules declare imports independently. I collected the sibling
+imports in imports.lsrk at the start of order. An import-aware join can
+do this without compiler changes.
+
+## Callback and integration boundary
+
+`laser check closure.lsrk` on 91ed8193
+
+```
+pub fn cli_apply(callback: fn(u32) -> u32, id: u32) -> u32:
+	return callback(id)
+```
+
+```
+closure.lsrk: K line 1: [LSR0005] expected type; found `fn`
+```
+
+On 335a4d45 the same file reports
+
+```
+[LSR0105] Error line 1:1 (0..59): function parameters require a private function. Export a wrapper with a concrete target
+```
+
+Making the function private still leaves a record-editing operation.
+Run `laser check captured.lsrk` beside the unmodified shared.lsrk.
+
+```
+from "shared.lsrk" import CliCompileSession
+fn cli_attempt(op: fn(edit s: CliCompileSession) -> u32, edit s: CliCompileSession) -> u32:
+    return op(edit s:)
+```
+
+```
+captured.lsrk: K line 2: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs
+```
+
+The sources are session.rs observe_source_paths, with_cx and the
+edit_design_token publication callback. A synchronous checked function
+argument would express the borrow directly. K instead uses CliRequest
+and CliCompletion and the observation suffix in observe.lsrk. Rust can
+still run closure bodies until the driver's K continuation is joined.
+There is no proposed language change beyond the existing workarounds.
+
+## CLI integration
+
+The unmodified case stack_depth::deep_whens_fit_a_small_stack aborts
+with a stack overflow on both builds. The runner preserves the abort
+and runs the other cases in a separate process. The test sets its own
+thread size. Changing that limit, other packages or shared fixtures
+falls outside this group. See REPORT.md for the full failure counts.
+
+The control reproduced every one of the 118 ordinary failures at the
+same panic location, plus the abort. The six affected targets are
+compile_cost, it, llp1248_wave1, pages, ported and vnext. See the
+paired output under oracle/failures. Each remains a rung 3 blocker
+even though no failure was unique to the adapter.

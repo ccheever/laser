@@ -67,6 +67,9 @@ checks. The optional bench runs the paired SHA-256 workload separately.
 
 From a clean checkout, set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, RUST_TREE, RUSTUP_TOOLCHAIN, K_PIN and EXACT3_PIN.
+The supplied environment also sets LASER_PIN. When the coordinator's
+compiler-pin file is available, both values must match it. Otherwise
+the check requires LASER_PIN and K_PIN to agree.
 Keep the target and cache outside the checkout. The full check uses
 Bash, Python 3, Node, kmutate and the populated offline Cargo registry.
 From the crate directory run
@@ -84,9 +87,13 @@ API at the commit in vendor/store-api/REVISION.
 
 The standard check includes a mutation audit. Run it separately with `./check.sh audit`. It
 uses kmutate on each first-party implementation file with seed 1 and
-one fault per file where a candidate exists. This is a sample. Each copy builds K for
+two faults per eligible file. This is a sample. Each copy builds K for
 Wasm with Lean and checks the committed oracle/vectors.gz as well as
-checks of private K state. See mutation-survivors.tsv for equivalent
+checks of private K state. Each module also runs its corresponding
+oracle/guards tests when present. The three-arm supplemental suite runs
+all of them together. oracle/reviewer.py checks the eight independent
+review mutations in smaller programs with their unmodified controls.
+See mutation-survivors.tsv for equivalent
 changes and evidence.json for the outcome of every sampled change.
 To repeat a file, append its name after audit. A standard
 check regenerates the same vectors from Rust and compares all bytes.
@@ -106,9 +113,10 @@ logs match saved hashes. The stock and integrated Rust tests, generated
 inputs, native and Wasm runs and Lean verification still rerun. A clean
 checkout needs no previous outputs.
 
-The scripts in oracle/ outside adapter/ contain 4,121 lines, including
-the order file, K test drivers and the bench. oracle/adapter/ contains
-2,690 lines, including the stock client, bypass tests and adapter generation.
+The files under oracle/ outside adapter/ contain 4,445 lines, including
+the order file, K test drivers, guard tests and the bench. oracle/adapter/
+contains 2,890 lines, including the stock client, bypass tests and adapter
+generation.
 Neither count includes the compressed vectors, generated bindings, the reference
 tests, scratch output or ported K. The reference source stays unchanged.
 The private origin work observer instruments a scratch copy of origin.rs
@@ -157,8 +165,14 @@ the comparator also checks every Unicode scalar.
 
 The same client is compiled against the stock and substituted libraries.
 With K enabled the complete output must match. The check then skips
-each ABI entry in a separate process and requires a different answer or
-a failure. oracle/adapter/entries.txt guards against disappearing calls.
+each ABI entry, then each individual call site, in separate processes
+and requires a different answer or a failure. The generated inventory
+must equal oracle/adapter/entries.txt and sites.txt. Site names identify
+the file, caller, K function and occurrence within the caller. The fixed
+Wire macro also includes the primitive type. A separate scratch build
+restores the original Rust body of FormatRange::reads. It must still match
+stock and still depend on ca_format_query through is_valid. The site
+check must expose the missing call in reads.
 A separate streaming comparison runs both source traversal modes and
 generic option and vector reads. The generated inputs supplement the
 three-arm vectors. They run natively and are counted separately.

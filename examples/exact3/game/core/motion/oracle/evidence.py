@@ -74,10 +74,20 @@ for group in ("replay", "phases", "bells", "structure", "edges"):
     arms.update(tests(group))
 assert arms["bells.lsrk"] == len(list(Path().glob("bell_*.bin"))) == 9
 assert arms["rotation.lsrk"] == 1 and arms["structure.lsrk"] == 5
-assert len(arms) == 8 and sampling >= 22 and keeper >= 33
+assert len(arms) == 8 and sampling >= 27 and keeper >= 37
+triples, nan, keys = map(int, re.search(
+    r'(\d+) sampling triples, (\d+) NaN results, (\d+) binary keys',
+    Path('generated.log').read_text()).groups())
+assert triples == keys == 1_000_000 and nan > 0
 with (here/'coverage.csv').open() as stream:
     rows = list(csv.DictReader(stream))
 assert len(rows) == 6 and len({row["rust_path"] for row in rows}) == 6
+for table in here.parents[2].rglob('coverage.csv'):
+    if table == here/'coverage.csv':
+        continue
+    with table.open() as stream:
+        assert not {r.get("rust_path") for r in csv.DictReader(stream)}.intersection(
+            r["rust_path"] for r in rows), f"duplicate coverage in {table}"
 for row in rows:
     path = Path(os.environ["RUST_TREE"]) / row["rust_path"]
     assert path.read_bytes().count(b"\n") == int(row["rust_lines"]), path
@@ -94,6 +104,7 @@ evidence = {
     "rungs": {
         "1": {
             "commands": [
+                "compare math and data snapshots and run python3 ../../../base/refresh.py vendor/base",
                 "laser build expand.lsrk --lean --release --target=wasm32 -o expand.wasm",
                 "node oracle/expand.mjs and cmp generated sampling.lsrk",
                 "laser verify motion.lsrk --lean --json --target={native64,wasm32}",
@@ -106,6 +117,7 @@ evidence = {
         "2": {
             "commands": [
                 "source oracle/record.sh (cargo build --offline --locked -p exact-game-core and rustc harnesses)",
+                "rustc oracle/differential.rs and run differential",
                 "python3 oracle/audit.py compare", "python3 oracle/replay.py", "python3 oracle/phase.py", "python3 oracle/bells.py",
                 "node oracle/wasm.mjs", "python3 oracle/mutate.py", "python3 oracle/audit.py structure",
                 "python3 oracle/edges.py (shader, projections, node oracle/wakes.mjs, keeper mutations)",
@@ -113,6 +125,7 @@ evidence = {
             ],
             "arms": ["native-O3", "ASan/UBSan with forced checks", "Pilot"],
             "tests": arms, "total_tests": sum(arms.values()), "vectors": counts,
+            "generated_native": dict(sampling_triples=triples, nan_by_class=nan, binary_keys=keys),
             "vector_sha256": {p.name: digest(p) for p in vectors},
             "wasm": dict(samples=counts["sample"], frames=counts["frames"],
                          binary_keys=binary, binary_edits=edits),
@@ -123,6 +136,8 @@ evidence = {
 if "--differential" not in sys.argv:
     evidence["host"]["bun"] = Path("bun-version").read_text().strip()
     assert Path("panic-probe/refusals.bin").read_bytes() == Path("refusals.bin").read_bytes()
+    hits = json.loads(Path("hits.json").read_text())
+    assert hits["rejected_substitutions"] == ["sampling", "deadlines"] and not hits["stock"]
     core = Path("exact-game-core.log").read_text()
     assert 'test every_test_file_is_registered ... ok' in core
     cases = {}
@@ -132,8 +147,11 @@ if "--differential" not in sys.argv:
         assert cases[test] == original.read_text().count("#[test]"), test
     evidence["rungs"]["3"] = {
         "commands": ["bash oracle/adapter/test.sh",
+                     "python3 oracle/adapter/hits.py instrument",
                      "cargo test --offline --locked -p exact-game-core",
+                     "python3 oracle/adapter/probe.py",
                      "cargo test --offline --locked -p exact-game-clips"],
+        "successful_native_calls": hits,
         "core": rust("exact-game-core"), "dependent": "exact-game-clips",
         "adapter_refusal_cases": counts["refusals"], "dependent_tests": rust("exact-game-clips"), "assigned_tests": cases,
         "scope": [row["rust_path"] for row in rows],

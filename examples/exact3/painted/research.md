@@ -129,12 +129,22 @@ on the stock implementation. There is no dependent for rung 3. The
 ignored browser comparison does not call painted. Native-only builds
 with different scene representations remain untested.
 
+## Standalone audit
+
+[observed] A clean git archive ran the driver on macOS arm64.
+SHA-256 checks before and after found no changed file in the crate.
+Linux x86-64 was not available for this run. An additional check
+instrumented the entry of each function in a disposable unoptimized
+Wasm build with a fresh hit flag. The replay executed all 38
+functions defined in the local implementation files. This establishes
+entry coverage only. The ordinary replay used the uninstrumented build.
+
 ## Recorded measurements
 
 [observed] Lean approved 471 sites on native64 with
 537 residual and 471 on wasm32 with
 537 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-1,043,583 ns in Rust and 2,046,042 ns in K. The separate single-sided
-processes peaked at 2,031,616 and 2,064,384 bytes of RSS
+1,419,750 ns in Rust and 9,859,542 ns in K. The separate single-sided
+processes peaked at 2,031,616 and 2,048,000 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

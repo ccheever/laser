@@ -913,3 +913,220 @@ arena append, and compare with `eq_at` on equal-length spans.
 [observed] Host ownership. None in the derivation. The caller decodes
 the plan and owns the result arenas. No integrated (rung 3) caller
 exists yet, so the rung stays 2.
+
+## Account classification, envelopes and paging
+
+[observed] `account/` ports collection/account.rs, collection/paging.rs
+and units.rs. classify.lsrk holds Plan::needs_account_classification,
+account_call and resource_sources. units.lsrk holds each_code and
+CollectionPlan::each_unit. envelope.lsrk holds AccountPartition
+validation, the account origin frame and the CollectionPlan
+classification cache. paging.lsrk holds Paging, its validation, the
+query-name rules and the paged frame. Rust's `read: fn(&[u8],
+Admission)` becomes a reader number (0 decode_flat, 1 decode, 2
+decode_served_extended, 3 decode_extended). K has no function values
+here and the four readers are the only ones in the crate. Rust's
+`Box<Paging>` becomes an index into a caller-owned `Arena[PlanPaging]`.
+The once-computed classification sits in the low two bits of the
+existing `classification` word, and the bits above count the
+computations as Rust's development-only `classifications()` does.
+
+[observed] Correctness (account/check.sh, account/evidence.json, compiler
+91ed8193):
+- Classification. corpus.rs compiles every app and the account
+  fixtures with the pinned compiler, derives 70 variants and adds 11
+  PlanBuilder plans for edges no app reaches. K matches all 112 on
+  native-o3, ASan/UBSan and the pilot. 27 seeded edits are refused.
+- Envelopes. envelope.rs records 1,041 Rust results: every reader and
+  admission on the account fixture and apps/notebook-auth, 20 byte
+  edits of each frame, frames around plan edits validation reads, 40
+  pagings on the served PRODUCTS source of contract-lower's tests, 10
+  query names against 18 compiled URL queries, plan edits of method,
+  body, pointer and URL, the tests' three single-reply uses, and byte
+  edits of one paged frame. Each success compares the plan image, the
+  declaration name, the policy, the paging, every unit and the cached
+  classification. Each failure compares the refusal (and an
+  AccountFetch source) or the format error. The release build replays
+  all 1,041 through an exported probe. 52 records, one per op and
+  outcome, replay on the three arms. 56 seeded edits are refused,
+  including six early returns that skip K's work entirely (R9).
+- Generated inputs (fuzz.rs, R11). One million iterations with seed
+  20261215. Each iteration edits the bytes of an account or paged
+  frame, draws a random paging, a random query name and a random URL
+  against it, then replays every resulting record in K. That gave
+  4,667,159 records with no mismatch. The query-name check agreed on
+  all one million names, and the URL collision check agreed on all one
+  million URLs. Every Unicode scalar went through the refused-character
+  rule (1,112,064) and K agreed with Rust on each.
+
+[observed] Weak evidence:
+- No stock exact-plan test calls any of these functions. The inputs
+  come from the two corpus oracles. They reuse the contract tests'
+  sources (the account fixture, PRODUCTS and its single-reply uses),
+  but the edits are the lead's.
+- The AccountFrameWork counters are behind the dev-only `account-work`
+  feature, which the contract library build does not enable. K now
+  keeps them in a caller slice (account/README.md). They are compared
+  with an `account-work` build of exact_plan on the nine frames
+  contract/tests/account_work.rs builds, each once on fresh write sites
+  and once on sites a previous wrap already advanced (18 cases). The
+  first full run used only fresh sites. There every wrap counts one
+  encode, so an edit that stored the constant 1 survived; the reused
+  round refuses it. Frame site visits are zero on every input. No
+  integrated caller reads these counters, so the claim is rung 2.
+- sends_from treats an undecodable unit as a send. An admitted plan
+  has no such unit, so no record reaches that arm.
+- Removing the record-kind test in the projection check is equivalent
+  on admitted plans: only a record type has fields, so an empty field
+  range already refuses the others. It is not seeded.
+
+[observed] Authoring friction. The limits launch met applied again:
+`as_slice()` only on a local owner (frames copy an origin `Arena[u8]`
+with a push loop), no view returned without `project` (paging texts are
+clamped `PlanText` spans), no `+%=`, `out` reserved, one loop per helper.
+The collection readers take 19 parameters, so each wrapper repeats them.
+A workspace record would shorten every call. That is a types.lsrk change
+for a later pass, not a language change.
+
+[observed] Time and allocation baseline (account/oracle/bench.*, raw log
+bench-31-rounds.log). Workloads were named before measuring:
+- W1: classify the account fixture's plan (needs_account_classification
+  and resource_sources).
+- W2: decode_account of its frame with CollectionPlan::decode.
+- W3: decode_paged of the items frame with a body cursor.
+
+Rule: the same bytes, one binary at -O3 with `-C panic=abort`,
+checksums asserted equal, 2,000 operations per timing, 31 rounds
+alternating order, a second K run as the A/A control, pinned to one
+core. The load average was ~100.
+
+| Workload | K median | Rust median | K/Rust median [min, max] | A/A [min, max] |
+|---|---|---|---|---|
+| W1 | 4,280 ns | 1,423 ns | 2.986 [1.601, 6.522] | [0.873, 1.307] |
+| W2 | 20,983 ns | 10,184 ns | 2.045 [1.563, 2.383] | [0.833, 1.385] |
+| W3 | 18,551 ns | 9,267 ns | 1.941 [1.045, 3.745] | [0.478, 1.909] |
+
+Rust allocates 14 times (1,126 bytes) per W1 operation, 48 (7,240
+bytes) per W2 and 43 (4,482 bytes) per W3. K's W1 allocates only its
+result and graph arenas. After one W2 decode, K's caller arenas hold
+48 spans, 60 tables, 376 cells, 2 work words and 2 texts, beside the
+caller's normalized copy. These are counts, not equivalent byte
+measures.
+
+[inferred] All three are measured losses. Every paired round has K
+slower, so Rust stays in place. W2 and W3 are dominated by the
+collection reader (frame, declaration, normalized copy, codec read,
+check). The account and paging code adds one frame parse and one
+validation. W1 rebuilds the dependency graph in arenas on every call,
+and Rust's cost is near its allocations. Candidates for the
+optimization pass: classify with one pass over resources and fetches
+before building any graph, which is Rust's shortcut. Reuse caller
+graph arenas. Profile the shared collection reader in the integrated
+pass rather than here.
+
+[observed] Host ownership. None. The caller owns the envelope, the
+normalized and workspace buffers and the result arenas. No integrated
+(rung 3) caller exists yet.
+
+[observed] Review. LLP guidance asks for independent panel review.
+The lane brief forbids other agents, reviewers and remote commands, so
+no panel was run. The assessment above is the author's alone.
+
+## Collection tests replayed in K
+
+[observed] `collection_tests/` ports the five collection test files:
+collection.rs with collection/projected_order.rs, served_extended.rs,
+collection_add_id.rs and collection_allocation.rs. The tests keep their
+Rust assertions. Their plans and declarations come from the Rust
+builder, which K has no typed counterpart for. oracle/harvest.py reruns
+copies of the files against the pinned exact_plan build. It routes
+every CollectionPlan encode and decode and every ordinary Plan decode
+through oracle/capture.rs. The capture records Rust's result, Display
+text and nested-error labels in the account record layout, and
+oracle/replay.lsrk replays each record in K.
+
+[observed] Correctness (collection_tests/check.sh, collection_tests/evidence.json):
+- Cargo first runs the four targets unchanged: 58 + 2 + 2 + 2 pass,
+  with one ignored test each in collection and collection_allocation.
+- The tests make 941 calls. 17 lead encodes, built from the tests' own
+  Notes plan, reach the encode preflight branches no test does. Each
+  early check is paired with a later failure it must precede. The
+  first full run failed without them: removing K's snapshot-entry
+  check left all 941 records and all 45 three-arm cases passing.
+- The certified release build matches all 958 records: 473 collection
+  decodes, 383 encodes and 102 ordinary decodes, with 345 accepted,
+  169 format errors, 441 named refusals and 3 product-link refusals.
+  The comparison covers the plan image, declaration name, policy,
+  paging, units, classification, frame bytes, error operands and
+  Display text. A refused encode must leave the output arena unchanged.
+- 49 records replay on the three arms.
+- 17 seeded edits and six early returns (R9) are refused. Two of
+  them refuse by trapping, which R12 counts.
+
+[observed] Weak evidence:
+- Nested plan errors need host-supplied labels, which are the quoted
+  strings of Rust's error. K checks the template and the words, not
+  how the labels are resolved. In K's API resolving them is the
+  caller's job, as in the semantics adapter, and no K caller does it
+  yet.
+- The harness reads each declaration without wire limits and each
+  plan in GUI, then terminal, then snapshot mode. A host with typed
+  values would do the same, but no integrated caller exists yet.
+- collection_allocation's allocation counts stay Rust observations.
+  The ignored damaged-tail test still fails upstream on one body-sized
+  allocation. Its encode and Truncated decode are replayed.
+
+[observed] Authoring friction. Nothing new. K's lack of function values
+again turns `[CollectionPlan::decode, CollectionPlan::decode_flat]`
+into reader numbers. The 19-parameter reader calls repeat in every
+harness function.
+
+[observed] Time and allocation baseline for the collection reader and
+writer (collection_tests/oracle/bench.*, raw log bench-31-rounds.log,
+compiler 335a4d45). Workloads were named before measuring:
+- C1: CollectionPlan::decode of the 1,356-byte notes envelope from
+  collection_envelope_roundtrips_the_notes_declaration.
+- C2: CollectionPlan::encode of the plan and declaration that decode
+  yields.
+- C3: decode_extended of the 955-byte served-extended envelope.
+
+The rule is the account one:
+- the same bytes in one binary at -O3 with `-C panic=abort` and one
+  codegen unit;
+- checksums asserted equal;
+- 2,000 operations per timing and 31 rounds alternating order;
+- a second K run as the A/A control;
+- pinned to one core.
+
+The load average was about 165.
+
+| Workload | K median | Rust median | K/Rust median [min, max] | A/A [min, max] |
+|---|---|---|---|---|
+| C1 | 14,506 ns | 7,012 ns | 2.068 [1.948, 2.805] | [0.777, 1.048] |
+| C2 | 17,146 ns | 5,559 ns | 3.083 [1.785, 3.655] | [0.839, 1.093] |
+| C3 | 10,189 ns | 4,997 ns | 2.037 [1.892, 2.771] | [0.738, 1.027] |
+
+Rust allocates 36 times (3,817 bytes) per C1 operation, 39 (7,493
+bytes) per C2 and 40 (3,189 bytes) per C3. K's arenas are reused
+across operations. After one C1 they hold 24 spans, 60 tables, 172
+cells, 3 sites, 2 work words and 2 texts, beside the caller's
+normalized copy.
+
+[inferred] All three are measured losses: every round has K slower,
+so Rust stays in place. C2's K side re-encodes the ordinary plan from
+decoded tables (plan_encode), then runs the body guard, validation and
+the decoded check on that copy. Rust encodes its typed plan once and
+checks it. Profile the shared codec read and write in the integrated
+pass. That pass can also try caller-owned output reuse for plan_encode,
+which currently allocates its ordinary arena on every call.
+
+[observed] Update 6 (compiler 335a4d45) adds function parameters.
+Rust's `read: fn(&[u8], Admission)` in account.rs and the test's
+`[CollectionPlan::decode, CollectionPlan::decode_flat]` could now take
+a named K operation instead of a reader number. The ports keep the
+numbers, which still pass, and the update advises against rewrites
+for style.
+
+[observed] Review. LLP guidance asks for independent panel review.
+The lane brief forbids other agents, reviewers and remote commands, so
+no panel was run. The assessment above is the author's alone.

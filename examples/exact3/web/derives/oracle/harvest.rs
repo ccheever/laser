@@ -9,14 +9,6 @@ fn emit(scoped: bool, journal: bool) -> String {
     String::from_utf8(bytes).unwrap()
 }
 
-fn sample(f: fn(bool, bool) -> String) -> u128 {
-    let start = Instant::now();
-    for i in 0..10000 {
-        black_box(f(i & 1 != 0, i & 2 != 0));
-    }
-    start.elapsed().as_nanos()
-}
-
 fn reference(a: bool, b: bool) -> String {
     derive::runtime(a, b).unwrap()
 }
@@ -26,7 +18,12 @@ fn hex(text: &str) -> String {
 }
 
 fn main() {
+    if std::env::args().any(|arg| arg == "generated") { return generated(); }
     let bench = std::env::args().any(|arg| arg == "bench");
+    if bench && std::env::var_os("DERIVES_MEMORY").is_some() {
+        measure();
+        return;
+    }
     for a in [false, true] {
         for b in [false, true] {
             let rust = reference(a, b);
@@ -36,17 +33,13 @@ fn main() {
             }
         }
     }
-    if !bench { leaf_cases(); field_cases(); graph::cases(); validators::cases(); }
+    if !bench {
+        leaf_cases();
+        field_cases();
+        graph::cases();
+        validators::cases();
+    }
     if bench {
-        println!("derive-runtime,10000 calls per arm,ns,Rust,K");
-        for i in 0..9 {
-            let (r, k) = if i % 2 == 0 {
-                (sample(reference), sample(emit))
-            } else {
-                let k = sample(emit);
-                (sample(reference), k)
-            };
-            println!("{i},{r},{k}");
-        }
+        measure();
     }
 }

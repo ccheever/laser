@@ -1,0 +1,59 @@
+// Transfer a checked diagnostic forest in declaration order. The schema
+// code distinguishes absent optionals and the two action variants have
+// explicit tags. Parent links replace a recursive traversal.
+fn xcli_f_transfer(t: Slice[u64], b: Slice[u8], root: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	var n=root
+	while true:
+		let code=as_u32(t[n+7])
+		let value=t[n+2]
+		xcli_p_u(edit d: dst, edit p:, x: code)
+		if code==1:
+			let start=as_u32(value)
+			let size=dg_len(a: value)
+			xcli_p_s(edit d: dst, edit p:, s: b.tail(start).take(size))
+		else if code==2:
+			xcli_p_u(edit d: dst, edit p:, x: as_u32(value))
+			xcli_p_u(edit d: dst, edit p:, x: as_u32(value>>32))
+		else if code==6:
+			xcli_p_u(edit d: dst, edit p:, x: dg_class(b:, a: value))
+		else if code==7:
+			xcli_p_u(edit d: dst, edit p:, x: dg_severity(b:, a: value))
+		else if code==8:
+			xcli_p_u(edit d: dst, edit p:, x: dg_level(b:, a: value))
+		else if code>=20:
+			var count: u32=0
+			var child=dg_first(t:, n:)
+			while child!=0:
+				child=dg_next(t:, n: child)
+				count+=1
+			xcli_p_u(edit d: dst, edit p:, x: count)
+		var next=dg_first(t:, n:)
+		if code==15:
+			var tag: u32=0
+			if dg_eq(b:, a: t[next+2], v: b"edit"): tag=1
+			xcli_p_u(edit d: dst, edit p:, x: tag)
+			next=dg_next(t:, n: next)
+		if next!=0:
+			n=next
+			continue
+		while n!=root and t[n+5]==0:
+			n=as_u32(t[n+6])
+		if n==root: return p
+		n=dg_next(t:, n:)
+	return p
+
+// A zero result delegates noncanonical serde inputs and error wording
+// to the compatibility adapter. A positive result is the full byte count,
+// including on short output. A negative result requests more scratch.
+@export_abi
+pub fn xcli_fix_decode(s: Slice[u8], code: u32, edit t: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if code!=20 and code!=29: return 0
+	if not dg_init(edit t:): return -1
+	var p=dg_state()
+	let root=dg_parse(edit p:, edit t:, edit b:, s:, code: as_u64(code))
+	if p.err==1: return -1
+	if root==0: return 0
+	return as_i64(xcli_f_transfer(t:, b:, root:, edit dst:))

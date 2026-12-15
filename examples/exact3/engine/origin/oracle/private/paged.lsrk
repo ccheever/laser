@@ -78,3 +78,13 @@ pub fn test_eo_page_routes() -> bool:
 		if eo_recover(port: true, kind: i)!=(i>0 and i<4): return false
 		if eo_recover(port: false, kind: i): return false
 	return true
+
+@export_abi
+pub fn test_eo_page_rollover() -> bool:
+	var state: FixedArray[u64, 13]=fixed_new()
+	for i in 0..<6: state[i]=0xffffffffffffffff
+	if eo_page(edit state: state.as_mut_slice(), event: 5, value: 0, number: 0, final_page: false)!=2: return false
+	if state[2]!=0 or state[5]!=0: return false
+	state[9]=1
+	state[11]=1
+	return eo_page(edit state: state.as_mut_slice(), event: 8, value: 0, number: 0, final_page: false)==2 and state[0]==0 and state[1]==0 and state[3]==0

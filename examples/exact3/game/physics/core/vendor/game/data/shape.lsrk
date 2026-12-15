@@ -169,6 +169,12 @@ fn gd_leaf(edit r: GDReader, src: Slice[u8], kind: u32) -> bool:
 fn gd_skip(edit r: GDReader, src: Slice[u8], nodes: Slice[u64], root: u32) -> bool:
 	facets no_gc, fuel
 	var stack: FixedArray[u32, 195]=fixed_new()
+	return gd_traverse(edit r:, src:, nodes:, root:, edit stack: stack.as_mut_slice())
+
+// A decoded schema has a wire nesting limit. A declaration provided
+// by the caller can be deeper and supplies three words per level.
+fn gd_traverse(edit r: GDReader, src: Slice[u8], nodes: Slice[u64], root: u32, edit stack: Slice[u32]) -> bool:
+	facets no_gc, fuel
 	var sp: u32=0
 	var p=root
 	while true:
@@ -198,28 +204,32 @@ fn gd_skip(edit r: GDReader, src: Slice[u8], nodes: Slice[u64], root: u32) -> bo
 			fields=1
 		if r.code!=0: return false
 		if n>0:
+			if stack.len-sp<3:
+				r.code=8
+				return false
 			stack[sp]=p+8
 			stack[sp+1]=n
 			stack[sp+2]=fields
 			sp+=3
-		for j in 0..<66:
+		let frames=sp/3+1
+		for j in 0..<frames:
 			if sp==0: return true
-			let left=stack.at(sp-2)
+			let left=stack[sp-2]
 			if left==0:
 				sp-=3
 				continue
-			p=stack.at(sp-3)
-			if stack.at(sp-1)==1: stack[sp-3]=as_u32(nodes[p+4])
+			p=stack[sp-3]
+			if stack[sp-1]==1: stack[sp-3]=as_u32(nodes[p+4])
 			stack[sp-2]=left-1
 			break
 	return false
 
 @export_abi
-pub fn gd_skip_value(nodes: Slice[u64], src: Slice[u8], fault: u32) -> GDReader:
+pub fn gd_skip_value(nodes: Slice[u64], src: Slice[u8], fault: u32, edit stack: Slice[u32]) -> GDReader:
 	facets no_gc, fuel
 	var r=gd_reader()
 	r.fault=fault
-	let ok=gd_skip(edit r:, src:, nodes:, root: 0)
+	let ok=gd_traverse(edit r:, src:, nodes:, root: 0, edit stack:)
 	return r
 
 // Normalize a declaration marshalled into the same layout as a decoded

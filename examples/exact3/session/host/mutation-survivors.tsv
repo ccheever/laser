@@ -1,0 +1,8 @@
+file	line	was	became	reason
+stage.lsrk	111	<	<=	base_skip_field returns a negative error or an absolute offset after consuming at least the colon and a value. Zero cannot be returned.
+stage.lsrk	118	>=	>	This pull immediately follows an object key. Its phase is 3 at object depth 1. Code 16 is EOF in the array delimiter phase, which cannot occur on this pull.
+launch.lsrk	159	base_pull(s:, edit state: st.as_mut_slice())==3	true	Moving the first pull into the loop consumes the opening object with forma false and has no effect. Other roots have no object key at depth one, so fall back identically. Both readers exit on syntax errors.
+lease.lsrk	194	event>=16 or event==0	false	An error or EOF cannot be a closing token. The object path rejects it as a non-key at line 209. The tuple path rejects it at the index limit or its integer or string type check. All paths return -2.
+lease.lsrk	194	>=	>	Only array EOF (16) changes. In a holder tuple it fails the index limit or the expected integer or string type. Outside the tuple line 209 rejects a non-key. The result is still -2.
+lease.lsrk	209	event!=5	false	After rejecting errors, EOF and closing events, the non-tuple state is at the next object key. base_pull can only produce event 5 there. Unknown values were already consumed to the saved depth.
+lease.lsrk	237	event!=6	false	Only string events begin at a double quote, which host_decode requires. A syntax error leaves a sticky error in base_pull, so even a stale key position cannot publish a record. Failed reads discard scratch and return -2.

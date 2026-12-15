@@ -1,0 +1,95 @@
+// Complete each transfer locally, including both PQ powers or the
+// cube root followed by polar conversion. No step escapes to a caller.
+fn color_apply(v: f64,step: ColorStep,bit: u32) -> f64:
+	if (step.mask&bit)==0: return v
+	if step.op==COLOR_CBRT: return color_cbrt(v)
+	if step.op==COLOR_EXP: return color_exp(v)
+	if step.op==COLOR_LOG: return color_log(v)
+	return color_pow(x: v,y: step.param)
+
+fn color_next(step: ColorStep) -> ColorStep:
+	if step.op==0: return step
+	if step.op==COLOR_SINCOS: return color_resume(step:,v: color_sincos(step.param))
+	if step.op==COLOR_ANGLE:
+		let angle=color_atan2(y: step.z,x: step.y)
+		return color_resume(step:,v: ColorTriple(x: angle,y: 0.0,z: 0.0))
+	let x=color_apply(v: step.x,step:,bit: 1)
+	let y=color_apply(v: step.y,step:,bit: 2)
+	let z=color_apply(v: step.z,step:,bit: 4)
+	return color_resume(step:,v: ColorTriple(x:,y:,z:))
+
+fn color_run(t: ColorTriple,space: u32,encode: bool) -> ColorStep:
+	let first=color_convert(t:,space:,encode:)
+	return color_next(color_next(first))
+
+fn color_result(step: ColorStep) -> ColorTriple:
+	return ColorTriple(x: step.x,y: step.y,z: step.z)
+
+@export_abi
+fn color_to_linear_srgb(space: u32,v: ColorTriple) -> ColorTriple:
+	certify no_alloc
+	requires space<=17
+	return color_result(color_run(t: v,space:,encode: false))
+
+@export_abi
+fn color_from_linear_srgb(space: u32,v: ColorTriple) -> ColorTriple:
+	certify no_alloc
+	requires space<=17
+	return color_result(color_run(t: v,space:,encode: true))
+
+@export_abi
+fn color_linear_to_oklab(v: ColorTriple) -> ColorTriple:
+	return color_from_linear_srgb(space: COLOR_OKLAB,v:)
+
+fn color_components(w: ColorWide) -> ColorTriple:
+	return ColorTriple(x: w.x,y: w.y,z: w.z)
+
+@export_abi
+fn color_linear_srgb(w: ColorWide) -> ColorTriple:
+	requires w.space<=17 and w.missing<=15
+	return color_to_linear_srgb(space: w.space,v: color_components(w))
+
+@export_abi
+fn color_in_srgb(w: ColorWide) -> bool:
+	requires w.space<=17 and w.missing<=15
+	return color_gamut(color_linear_srgb(w))
+
+@export_abi
+fn color_srgb_to_linear(c: f64) -> f64:
+	let t=ColorTriple(x: c,y: 0.0,z: 0.0)
+	return color_to_linear_srgb(space: COLOR_SRGB,v: t).x
+
+@export_abi
+fn color_linear_to_srgb(c: f64) -> f64:
+	let t=ColorTriple(x: c,y: 0.0,z: 0.0)
+	return color_from_linear_srgb(space: COLOR_SRGB,v: t).x
+
+@export_abi
+fn color_rec2100_from_linear_srgb(space: u32,v: ColorTriple) -> ColorOptional:
+	if not color_is_hdr(space): return ColorOptional(x: 0.0,y: 0.0,z: 0.0,valid: 0)
+	let t=color_from_linear_srgb(space:,v:)
+	return ColorOptional(x: t.x,y: t.y,z: t.z,valid: 1)
+
+fn color_encode8(t: ColorTriple,alpha: f64,to_p3,from_p3: bool) -> ColorPixel:
+	let encoded=color_next(color_encode(t:,to_p3:))
+	return color_pixel(t: color_result(encoded),alpha:,from_p3:)
+
+@export_abi
+fn color_srgb8(w: ColorWide) -> ColorPixel:
+	requires w.space<=17 and w.missing<=15
+	return color_encode8(t: color_linear_srgb(w),alpha: w.alpha,to_p3: false,from_p3: false)
+
+@export_abi
+fn color_display_p3_8(w: ColorWide) -> ColorPixel:
+	requires w.space<=17 and w.missing<=15
+	return color_encode8(t: color_linear_srgb(w),alpha: w.alpha,to_p3: true,from_p3: false)
+
+@export_abi
+fn color_srgb8_to_p3(c: ColorPixel) -> ColorPixel:
+	let t=color_to_linear_srgb(space: COLOR_SRGB,v: color_unpack(c.rgb))
+	return color_encode8(t:,alpha: c.alpha,to_p3: true,from_p3: false)
+
+@export_abi
+fn color_p3_8_to_srgb(c: ColorPixel) -> ColorPixel:
+	let t=color_to_linear_srgb(space: COLOR_SRGB,v: color_unpack(c.rgb))
+	return color_encode8(t: color_from_p3(t),alpha: c.alpha,to_p3: false,from_p3: true)

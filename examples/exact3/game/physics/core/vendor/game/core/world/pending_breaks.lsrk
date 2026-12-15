@@ -1,0 +1,44 @@
+// The hierarchy consumes World break requests after the step.
+// Word zero counts requests. The rest store index and generation
+// together, including duplicate requests and stale handles. Only
+// Tree filters those. Draining keeps the backing for the next step.
+@export_abi
+pub fn gc_pending_break_words(queue: Slice[u64], extra: u32) -> u32:
+	facets no_gc
+	var used: u64=0
+	if queue.len!=0:
+		used=queue[0]
+		if used>=as_u64(queue.len): return 0
+	let required=used+as_u64(extra)+1
+	if required>4294967295: return 0
+	if required<=as_u64(queue.len): return queue.len
+	let doubled=as_u64(queue.len)*2
+	if doubled>required and doubled<=4294967295: return as_u32(doubled)
+	return as_u32(required)
+
+@export_abi
+pub fn gc_pending_break_push(edit queue: Slice[u64], index, generation: u32) -> bool:
+	facets no_gc
+	if queue.len==0: return false
+	let used=queue[0]
+	if used>=as_u64(queue.len-1): return false
+	queue[as_u32(used)+1]=as_u64(index)|(as_u64(generation)<<32)
+	queue[0]=used+1
+	return true
+
+// The consumer keeps an exclusive loan until it has read the
+// returned prefix. The empty queue needs no allocation.
+@export_abi
+pub fn gc_pending_break_take(edit queue: Slice[u64]) -> u32:
+	facets no_gc
+	if queue.len==0: return 0
+	let used=queue[0]
+	if used>=as_u64(queue.len): return 4294967295
+	queue[0]=0
+	return as_u32(used)
+
+@export_abi
+pub fn gc_pending_break_entity(queue: Slice[u64], ordinal: u32) -> GcEntity:
+	facets no_gc
+	let pair=queue[ordinal+1]
+	return GcEntity(index: as_u32(pair&4294967295), generation: as_u32(pair>>32))

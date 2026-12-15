@@ -1,0 +1,6 @@
+// Diagnostic only. Observe the result of eq_at with one byte left.
+pub fn test_short_suffix() -> bool:
+	facets no_gc, fuel
+	let source=b"ab"
+	let word=b"ab"
+	return not source.eq_at(1,word)

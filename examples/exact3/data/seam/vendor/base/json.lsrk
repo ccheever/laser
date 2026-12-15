@@ -1,6 +1,6 @@
 from "fields.lsrk" import BaseJsonStep
 from "text.lsrk" import base_validate, base_scalar, base_encode_scalar
-from "radix.lsrk" import base_hex4
+from "radix.lsrk" import base_hex4_strict
 from "number.lsrk" import base_display
 from "pull.lsrk" import base_read_number, base_pull
 
@@ -22,12 +22,12 @@ fn base_unit(s: Slice[u8], at: u32) -> u64:
 	var end=at+2
 	var x=b
 	if b==117:
-		x=base_hex4(s:, at: end)
+		x=base_hex4_strict(s:, at: end)
 		if x>65535 or (x>=56320 and x<=57343): return 0
 		end+=4
 		if x>=55296 and x<56320:
 			if s.len-end<6 or s[end]!=92 or s[end+1]!=117: return 0
-			let y=base_hex4(s:, at: end+2)
+			let y=base_hex4_strict(s:, at: end+2)
 			if y<56320 or y>57343: return 0
 			x=65536+(x-55296)*1024+(y-56320)
 			end+=6
@@ -127,32 +127,76 @@ fn base_string(s: Slice[u8], start: u32, edit dst: Slice[u8], at: u32) -> BaseJs
 		n=as_u32(end)
 	return base_bad(-2)
 
-// tape[opening brace] heads an ordered list of key quotes. The final
-// link points to the closing brace. Replace equal keys with the last one.
-fn base_link(s: Slice[u8], edit tape: Slice[u32], head, key: u32) -> bool:
+// Compare decoded Unicode scalar sequences. An end quote sorts first.
+// The pull reader has already checked both strings.
+fn base_key_order(s: Slice[u8], left, right: u32) -> i64:
 	facets no_gc, fuel
-	var prev=head
-	while tape[prev]!=s.len:
-		let old=tape[prev]
-		var i=old+1
-		var j=key+1
-		var greater=false
-		while i<s.len:
-			let a=base_unit(s:, at: i)
-			let b=base_unit(s:, at: j)
-			if as_u32(a)!=as_u32(b):
-				greater=as_u32(a)>as_u32(b)
+	var i=left+1
+	var j=right+1
+	while true:
+		let a=base_unit(s:, at: i)
+		let b=base_unit(s:, at: j)
+		let diff=as_i64(as_u32(a))-as_i64(as_u32(b))
+		if diff!=0 or as_u32(a)==0: return diff
+		i=as_u32(a>>32)
+		j=as_u32(b>>32)
+	return 0
+
+// Find strictly increasing runs,
+// keeping equal keys in separate runs until they meet at a merge.
+fn base_key_run(s: Slice[u8], tape: Slice[u32], first, stop: u32) -> u32:
+	facets no_gc, fuel
+	var last=first
+	while tape[last]!=stop:
+		if base_key_order(s:, left: last, right: tape[last])>=0: break
+		last=tape[last]
+	return last
+
+// Reverse once so already-sorted input takes one pass. Each merge
+// consumes two adjacent runs. The right run wins ties (last write).
+fn base_key_sort(s: Slice[u8], edit tape: Slice[u32], head, close: u32) -> bool:
+	facets no_gc, fuel
+	var key=tape[head]
+	var prev=close
+	while key!=s.len:
+		let next=tape[key]
+		tape[key]=prev
+		prev=key
+		key=next
+	tape[head]=prev
+	if prev==close: return true
+	while true:
+		var tail=head
+		var a=tape[head]
+		while a!=close:
+			let end_a=base_key_run(s:, tape:, first: a, stop: close)
+			var b=tape[end_a]
+			if b==close:
+				if tail==head: return true
 				break
-			if as_u32(a)==0:
-				tape[key]=tape[old]
-				tape[prev]=key
-				return true
-			i=as_u32(a>>32)
-			j=as_u32(b>>32)
-		if greater: break
-		prev=old
-	tape[key]=tape[prev]
-	tape[prev]=key
+			let end_b=base_key_run(s:, tape:, first: b, stop: close)
+			let next=tape[end_b]
+			tape[end_a]=close
+			tape[end_b]=close
+			while a!=close and b!=close:
+				let order=base_key_order(s:, left: a, right: b)
+				if order<0:
+					tape[tail]=a
+					tail=a
+					a=tape[a]
+				else:
+					if order==0: a=tape[a]
+					tape[tail]=b
+					tail=b
+					b=tape[b]
+			if a==close:
+				tape[tail]=b
+				tail=end_b
+			else:
+				tape[tail]=a
+				tail=end_a
+			tape[tail]=next
+			a=next
 	return true
 
 fn base_space(s: Slice[u8], start: u32) -> u32:
@@ -173,12 +217,12 @@ fn base_index(s: Slice[u8], edit tape: Slice[u32]) -> bool:
 		if tape.len==0: continue
 		if event==3: tape[state[3]]=s.len
 		if event==5:
-			let linked=base_link(s:, edit tape:, head: state[7+state[1]], key: state[3])
+			let head=state[7+state[1]]
+			let key=state[3]
+			tape[key]=tape[head]
+			tape[head]=key
 		if event==4:
-			var last=state[8+state[1]]
-			while tape[last]!=s.len:
-				last=tape[last]
-			tape[last]=state[3]
+			let sorted=base_key_sort(s:, edit tape:, head: state[8+state[1]], close: state[3])
 	return false
 
 fn base_indent(edit dst: Slice[u8], at, depth: u32) -> i64:

@@ -7,3 +7,8 @@ collect.lsrk	79	next!=at	true	An unmoved block copies every word from itself to 
 shapes.lsrk	139	<	<=	At equality assigning top to first stores its current value. Former line 137.
 errors.lsrk	187	p==4294967295	false	Once the cursor is u32::MAX every remaining nonempty append or direct write fails its bounds check, including the closing quote. The same prefix and error result remain. The input has already been validated in full, and the mutant may walk more of it.
 shapes.lsrk	126	>	>=	Swapping endpoints with equal y leaves top equal to bottom. Both orders skip the horizontal edge before computing a slope or adding any edge.
+dashes.lsrk	83	>	>=	At equality left and limit already hold the same u64. Assigning limit to left preserves all later credit decisions.
+records.lsrk	7	<=	<	At the end of the slice the remaining length is zero. The eight-byte header condition is false and neither loop enters.
+shapes.lsrk	112	>	>=	When row equals height either return path yields that same i64.
+gradient.lsrk	119	<	<=	Only x equal to signed zero differs. For nonzero non-NaN y the slope is zero, so phi is 1/4 and 1/2 minus phi is also 1/4. Zero or NaN y gives a NaN slope and both paths return zero.
+gradient.lsrk	196	<	<=	The extra equal case requires identical u and t bits. Selecting u then returns exactly the same finite valid root, including its sign. Distinct signed zeros still use the strict bit ordering.

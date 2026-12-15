@@ -15,7 +15,10 @@ from the other groups. Operation 8 appends the sorted component
 definition ids after the arm owners. Operation 9 emits reason ordinals
 and site pairs. Operation 10 returns the cell program used by
 cp_cells_dispatch and cp_cells_apply. The bridge in oracle/adapter
-binds these providers for testing. There is no change to CpSession.
+binds these providers for testing. Operation 6 takes the existing
+rule count as its argument. Its vectors include both zero and two.
+There is no change to CpSession or the public ABI. Parent validation
+uses a private arena only if a parent has an equal or higher index.
 
 The standalone suite has no Rust dependency once its vectors exist.
 The full check also runs the unmodified stock and K-linked suites

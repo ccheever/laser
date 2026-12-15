@@ -53,13 +53,12 @@ fn cl_term_missing(edit m: Slice[u64], x: u64) -> u32:
   m[q+6]=as_u64(cause)
   return q
 
-fn cl_term_link(edit m: Slice[u64], q: u32, target: u32, fallback: u64) -> bool:
+fn cl_term_link(edit m: Slice[u64], q: u32, target: u32, fallback: u64) -> unit:
   m[22]+=1
   m[q]=7
   m[q+1]=as_u64(target)
   m[q+3]=fallback
   m[q+6]=0
-  return true
 
 fn cl_term_charge(edit m: Slice[u64], q: u32, mask: u64) -> u32:
   if q==0: return 0
@@ -111,9 +110,9 @@ fn cl_term_reason(edit m: Slice[u64], q: u32) -> u32:
   if m[q]==7: x=m[q+3]
   return cl_term_leaf(edit m:, x:)
 
-fn cl_term_solve_one(edit m: Slice[u64], q: u32) -> bool:
+fn cl_term_solve_one(edit m: Slice[u64], q: u32) -> unit:
   let kind=as_u32(m[q])
-  if kind==0: return true
+  if kind==0: return
   let a=as_u32(m[q+1])
   let b=as_u32(m[q+2])
   let left=cl_term_reason(edit m:, q: a)
@@ -152,7 +151,6 @@ fn cl_term_solve_one(edit m: Slice[u64], q: u32) -> bool:
   m[q+5]=n
   m[q+6]=as_u64(cause)
   m[q+7]=mask
-  return true
 
 fn cl_term_solve(edit m: Slice[u64]) -> bool:
   facets fuel
@@ -175,7 +173,7 @@ fn cl_term_solve(edit m: Slice[u64]) -> bool:
             m[child+9]=as_u64(q)
             q=child
           continue
-        let _=cl_term_solve_one(edit m:, q:)
+        cl_term_solve_one(edit m:, q:)
         m[q+4]=4
         if q==root: break
         q=as_u32(m[q+9])

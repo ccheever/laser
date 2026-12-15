@@ -1,0 +1,78 @@
+from "text.lsrk" import base_validate, base_scalar, base_whitespace
+
+// The ledger receipt authenticates a prefix, even if later appends
+// have made it stale. A legacy signature proves only row membership.
+@export_abi
+pub fn xtc_backup_receipt(raw: Slice[u8],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=72: return false
+	var length=as_u64(raw.len)
+	for i in 0..<8:
+		dst[7-i]=as_u8(length&255)
+		length=length>>8
+	return xtc_publish_digest(raw:,edit dst: dst.tail_mut(8))
+
+// Start with a zero job. On 4 supply one signature by row number.
+// On 5 observe a hash of the requested length, then resume with 5.
+// No other operation is requested. Status 0 needs a fresh backup,
+// 1 is covered, 2 is invalid and 3 is behind the saved receipt.
+@export_abi
+pub fn xtc_backup_check(event: u32,raw,receipt,sig: Slice[u8],rows: u64,edit job: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len!=2: return 255
+	if job[0]==0:
+		if event==0:
+			if raw.len==0: return 1
+			return 0
+		if event==1: return 2
+		if event!=2: return 255
+		if receipt.len==128:
+			if rows<1: return 3
+			job[0]=4
+			job[1]=0
+			return 4
+		if receipt.len!=72: return 2
+		var size: u64=0
+		for i in 0..<8:
+			size=(size<<8)|as_u64(receipt[i])
+		if size>as_u64(raw.len): return 3
+		job[0]=5
+		job[1]=size
+		return 5
+	if job[0]!=as_u64(event): return 255
+	if event==4:
+		if receipt.len!=128 or job[1]>=rows: return 255
+		if sig.len==128 and sig.eq_at(0,receipt): return 0
+		job[1]=job[1]+1
+		if job[1]==rows: return 3
+		return 4
+	if event!=5 or receipt.len!=72 or job[1]>as_u64(raw.len): return 255
+	var hash: FixedArray[u8,64]=fixed_new()
+	let ok=xtc_publish_digest(raw: raw.take(as_u32(job[1])),edit dst: hash.as_mut_slice())
+	if not ok: return 255
+	if not receipt.eq_at(8,hash.as_slice()): return 3
+	if job[1]==as_u64(raw.len): return 1
+	return 0
+
+// Match Rust lines().any(|line| line.trim()==expected) only after
+// validating the entire bounded buffer, including later lines.
+@export_abi
+pub fn xtc_backup_ack(data,hash: Slice[u8],truncated: bool) -> bool:
+	facets no_gc, fuel
+	if truncated or data.len>65536 or hash.len!=64: return false
+	if base_validate(data)!=as_u64(data.len): return false
+	var at: u32=0
+	while at<data.len:
+		var start=at
+		var end=at
+		while at<data.len and data[at]!=10:
+			let cp=base_scalar(s: data,at:)
+			let next=as_u32(cp>>32)
+			if not base_whitespace(as_u32(cp)): end=next
+			else if start==at:
+				start=next
+				end=next
+			at=next
+		if end-start==83 and data.eq_at(start,b"exact-trust-backup ") and data.eq_at(start+19,hash): return true
+		if at<data.len: at+=1
+	return false

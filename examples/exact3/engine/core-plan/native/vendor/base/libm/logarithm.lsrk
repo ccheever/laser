@@ -1,0 +1,112 @@
+// libm 0.2.16 log, log2, log10 and log1p. See libm-LICENSE.txt.
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this software is freely
+// granted, provided that this notice is preserved.
+
+// Each base uses the same reduction. Preserve the separate high and low
+// words until after the base conversion and the exponent correction.
+fn base_m_log(x: f64,mode: u32) -> f64:
+	var bits=f64_to_bits(x)
+	var k: i32=0
+	var c=0.0
+	var f=x
+	var direct=false
+	if mode==1:
+		if x== -1.0: return -base_m_inf()
+		if x< -1.0: return base_m_invalid()
+		let hx=bits>>32
+		if (hx&0x7fffffff)<0x3ca00000: return x
+		direct=(hx<0x3fda827a or x<0.0) and hx<=0xbfd2bec4
+		bits=f64_to_bits(1.0+x)
+	else:
+		if x==0.0: return -base_m_inf()
+		if x<0.0: return base_m_invalid()
+		if x==1.0: return 0.0
+		if bits<0x10000000000000:
+			bits=f64_to_bits(x*18014398509481984.0)
+			k= -54
+	if not direct:
+		let h=as_u32(bits>>32)+%0x95f62
+		k=k+%as_i32(h>>20)-%1023
+		if mode==1 and k<54:
+			let u=f64_from_bits(bits)
+			if k>=2: c=1.0-(u-x)
+			else: c=x-(u-1.0)
+			c=c/u
+		let m=(h&0xfffff)+%0x3fe6a09e
+		f=f64_from_bits((as_u64(m)<<32)|(bits&0xffffffff))-1.0
+	let half=0.5*f*f
+	let s=f/(2.0+f)
+	let z=s*s
+	let w=z*z
+	let a=w*(0.3999999999940941908+w*(0.2222219843214978396+w*0.1531383769920937332))
+	let b=z*(0.6666666666666735130+w*(0.2857142874366239149+w*(0.1818357216161805012+w*0.1479819860511658591)))
+	let dk=i32_to_f64(k)
+	let tail=s*(half+(b+a))
+	if mode<2: return tail+(dk*f64_from_bits(0x3dea39ef35793c76)+c)-half+f+dk*f64_from_bits(0x3fe62e42fee00000)
+	let hi=base_m_hi(f-half)
+	let lo=f-hi-half+tail
+	var ih=f64_from_bits(0x3ff7154765200000)
+	var il=f64_from_bits(0x3de705fc2eefa200)
+	var y=dk
+	var l=0.0
+	if mode==10:
+		ih=f64_from_bits(0x3fdbcb7b15200000)
+		il=f64_from_bits(0x3dbb9438ca9aadd5)
+		y=dk*f64_from_bits(0x3fd34413509f6000)
+		l=dk*f64_from_bits(0x3d59fef311f12b36)
+	let vh=hi*ih
+	let vl=l+(lo+hi)*il+lo*ih
+	let t=y+vh
+	return (vl+((y-t)+vh))+t
+
+fn base_m_logf(x: f32,mode: u32) -> f32:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let two: f32=2.0
+	if mode==0 or mode==2: return base_m_f_log(x:,binary: mode==2)
+	var bits=f32_to_bits(x)
+	var k: i32=0
+	var c=zero
+	var f=x
+	var direct=false
+	if mode==1:
+		if x== -one: return f32_from_bits(0xff800000)
+		if x< -one: return base_m_f_nan()
+		if (bits&0x7fffffff)<0x33800000: return x
+		direct=(bits<0x3ed413d0 or x<zero) and bits<=0xbe95f619
+		bits=f32_to_bits(one+x)
+	else:
+		if x==zero: return f32_from_bits(0xff800000)
+		if x<zero: return base_m_f_nan()
+		if x==one: return zero
+		if bits<0x800000:
+			bits=f32_to_bits(x*f32_from_bits(0x4c000000))
+			k= -25
+	if not direct:
+		let h=bits+%0x4afb0d
+		k=k+%as_i32(h>>23)-%127
+		if mode==1 and k<25:
+			let u=f32_from_bits(bits)
+			if k>=2: c=one-(u-x)
+			else: c=x-(u-one)
+			c=c/u
+		f=f32_from_bits((h&0x7fffff)+%0x3f3504f3)-one
+	let hfsq=half*f*f
+	let s=f/(two+f)
+	let z=s*s
+	let w=z*z
+	let a: f32=0.66666662693
+	let b: f32=0.40000972152
+	let d: f32=0.28498786688
+	let e: f32=0.24279078841
+	let r=z*(a+w*d)+w*(b+w*e)
+	let dk=f64_to_f32(i32_to_f64(k))
+	let tail=s*(hfsq+r)
+	if mode==1: return tail+(dk*f32_from_bits(0x3717f7d1)+c)-hfsq+f+dk*f32_from_bits(0x3f317180)
+	let hi=base_m_f_high(f-hfsq)
+	let lo=f-hi-hfsq+tail
+	let ih=f32_from_bits(0x3ede6000)
+	return dk*f32_from_bits(0x355427db)+(lo+hi)*f32_from_bits(0xb804ead9)+lo*ih+hi*ih+dk*f32_from_bits(0x3e9a2080)
