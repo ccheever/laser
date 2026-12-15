@@ -3,7 +3,7 @@ sdui/server/examples/sdui_demo_server.rs,680,example,untouched,0,,Rust reference
 sdui/server/src/contract_screen.rs,508,src,untouched,0,,Rust reference
 sdui/server/src/demo.rs,632,src,untouched,0,,Rust reference
 sdui/server/src/diagnostics.rs,815,src,untouched,0,,Rust reference
-sdui/server/src/diagram.rs,469,src,untouched,0,,Rust reference
+sdui/server/src/diagram.rs,469,src,complete,2,diagram.lsrk types.lsrk,All three layouts and DGL1. Trig equivalence sampled only
 sdui/server/src/expr_parser.rs,547,src,untouched,0,,Rust reference
 sdui/server/src/jsonl.rs,1417,src,untouched,0,,Rust reference
 sdui/server/src/lib.rs,39,src,untouched,0,,Rust reference

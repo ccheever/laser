@@ -10,32 +10,38 @@
     "$LASER verify $WORK/server.lsrk --lean --target=native64 --json",
     "$LASER verify $WORK/server.lsrk --lean --target=wasm32 --json",
     "$LASER test $WORK/replay.lsrk --json",
-    "$LASER build $WORK/replay.lsrk --release --lean --target=wasm32 -o $WORK/tests.wasm",
+    "$LASER build $WORK/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/tests.wasm",
     "node oracle/wasm.js $WORK/tests.wasm",
     "$LASER test $WORK/mut0.lsrk --json",
     "$LASER test $WORK/mut1.lsrk --json",
     "$LASER test $WORK/mut2.lsrk --json",
     "$LASER test $WORK/mut3.lsrk --json",
-    "$LASER test $WORK/mut4.lsrk --json"
+    "$LASER test $WORK/mut4.lsrk --json",
+    "$LASER test $WORK/mut5.lsrk --json",
+    "$LASER test $WORK/mut6.lsrk --json",
+    "$LASER test $WORK/mut7.lsrk --json",
+    "$LASER test $WORK/mut8.lsrk --json",
+    "$LASER test $WORK/mut9.lsrk --json",
+    "$LASER test $WORK/mut10.lsrk --json"
   ],
   "rung1": {
     "native64": {
-      "approved": 82,
-      "residual": 60
+      "approved": 817,
+      "residual": 419
     },
     "wasm32": {
-      "approved": 82,
-      "residual": 60
+      "approved": 817,
+      "residual": 419
     }
   },
   "rung2": {
-    "passed": 89,
+    "passed": 125,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "68d332d2552a8702aa3b1ef364e4e0b172efb59e7784f277c2139e65ce57f687",
+    "vectors_sha256": "08bcb31d4317e78f117c6e4e8de7da46bd7c1daca362c9eb406dd66f0419919a",
     "mutations": [
       [
         "sdk",
@@ -66,9 +72,45 @@
         "dev and loopback",
         "loopback",
         1
+      ],
+      [
+        "diagram",
+        "return 255",
+        "return 2",
+        2
+      ],
+      [
+        "diagram",
+        "n>SS_MAX_DIAGRAM_NODES",
+        "n>=SS_MAX_DIAGRAM_NODES",
+        3
+      ],
+      [
+        "diagram",
+        "v>u and rank",
+        "v<u and rank",
+        1
+      ],
+      [
+        "diagram",
+        "y-8.0",
+        "y-7.0",
+        1
+      ],
+      [
+        "diagram",
+        "radius>220.0",
+        "radius>2190.0",
+        2
+      ],
+      [
+        "diagram",
+        "h: 18.0",
+        "h: 17.0",
+        2
       ]
     ],
-    "wasm": 89
+    "wasm": 120
   },
   "rung3": {
     "dependents": 0,

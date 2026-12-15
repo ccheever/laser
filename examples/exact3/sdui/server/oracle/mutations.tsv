@@ -3,3 +3,9 @@ sdk	fields<8	fields<1
 sdk	n>255	n>254
 sdk	x==92	x==93
 sdk	dev and loopback	loopback
+diagram	return 255	return 2
+diagram	n>SS_MAX_DIAGRAM_NODES	n>=SS_MAX_DIAGRAM_NODES
+diagram	v>u and rank	v<u and rank
+diagram	y-8.0	y-7.0
+diagram	radius>220.0	radius>2190.0
+diagram	h: 18.0	h: 17.0

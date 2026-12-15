@@ -229,3 +229,10 @@ The URL entry returns 0 for success, 1 for invalid characters, 2 for
 the production scheme error and 3 for a bad authority. It borrows the
 input and allocates no heap. The first checkpoint has 140 Rust oracle
 lines including timing, 106 runner lines and zero adapter lines.
+
+Diagram inputs pack SsDiagramSpec node pairs followed by edge triples.
+SsDiagramKind uses tags 0 through 2. The SsDiagramLowering label tape
+holds dimension bits and count followed by x, y, width, height bits and
+a text span for each SsDiagramTextLabel. See research.md for limits.
+The scratch adapter compiles generated bindings separately and replaces
+selected functions only. The original source tree remains the oracle.

@@ -24,6 +24,10 @@ def rustc(name,*extra):
 url=re.findall(r'validate_first_party_url\((".*?", (?:false|true))\)',(rust/"tests/first_party.rs").read_text())
 (work/"url.rs").write_text("vec!["+','.join('('+s+')' for s in url)+"]")
 os.environ["URL_CASES"]=str(work/"url.rs")
+doc=(rust/"tests/math_and_diagram.rs").read_text()
+def section(a,b): return doc[doc.index(a):doc.index(b,doc.index(a))]
+(work/"diagram.rs").write_text("{"+section("let specs =", "for spec in &specs")+section("let too_many_nodes =","assert!(layout_diagram(&too_many_nodes)")+section("let too_many_edges =","assert!(layout_diagram(&too_many_edges)")+"let mut v=specs.to_vec();v.extend([too_many_nodes,too_many_edges]);v}")
+os.environ["DIAGRAM_CASES"]=str(work/"diagram.rs")
 artifacts=run("cargo","build","--manifest-path",rust/"Cargo.toml","--offline","--locked","--release","--message-format=json")
 deps=[]
 for item in map(json.loads,artifacts.splitlines()):
@@ -38,7 +42,7 @@ saved=Path("oracle/vectors.txt")
 if "record" in sys.argv: saved.write_text(vectors)
 assert saved.read_text()==vectors, "reference drift"
 src=work/"server.lsrk"
-modules=["vendor/base/text","sdk"]
+modules=Path("order").read_text().split()
 def join():
     return "\n".join(Path(m+".lsrk").read_text() for m in modules)
 src.write_text(join())
@@ -63,16 +67,16 @@ for target in ["native64","wasm32"]:
     evidence["rung1"][target]=dict(approved=a,residual=v["lean_total_sites"]-a)
 print(evidence["rung1"],flush=True)
 replay=work/"replay.lsrk"
-replay.write_text(join()+"\n"+vectors)
+replay.write_text(join()+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"+vectors)
 v=json.loads(run(laser,"test",replay,"--json"))
-assert v["ok"] and v["passed"]==vectors.count("pub fn test_ss_")
+assert v["ok"] and v["passed"]==join().count("pub fn test_")+vectors.count("pub fn test_ss_")
 assert set(v["arms"])=={"native-o3","native-asan-ubsan","pilot"}
 r=evidence["rung2"]
 r.update(passed=v["passed"],arms=v["arms"],vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=[])
 print(v["passed"],v["arms"],flush=True)
-run(laser,"build",replay,"--release","--lean","--target=wasm32","-o",work/"tests.wasm")
+run(laser,"build",replay,"--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",work/"tests.wasm")
 r["wasm"]=int(run("node","oracle/wasm.js",work/"tests.wasm").split()[-1])
-assert r["wasm"]==v["passed"]
+assert r["wasm"]==vectors.count("pub fn test_ss_")
 for line in Path("oracle/mutations.tsv").read_text().splitlines():
     m,old,new=line.split("\t")
     raw=Path(m+".lsrk").read_text()

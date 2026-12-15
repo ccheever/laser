@@ -75,6 +75,8 @@ fn urls() {
         )
     }
 }
+include!("diagram.rs");
 fn main() {
     urls();
+    diagrams();
 }

@@ -24,3 +24,31 @@ The workspace's Rust release profile needs panic=abort when linking the
 oracle. The initial invocation reported `requires panic strategy abort
 which is incompatible with this crate's strategy of unwind`. The runner
 uses the matching profile. See the lane BLOCKERS.md for Wasm tool lookup.
+
+## Diagram
+
+K validates IDs before indexing, ranks with Kahn traversal and forward
+cycle fallback, emits all three geometries, validates exact-vector records
+and encodes DGL1 with exact-sdui-wire. The input carries little-endian
+lengths and UTF-8. An absent edge label uses 0xffffffff. A layout result
+has the status in the low word and the failing ordinal or byte count in
+the high word. Only success publishes the caller's byte and label buffers.
+K allocates the temporary scene on stack. Its 9,000 u32 slots cover at
+most 64 rectangles, 64 dashed lines, 128 arrows and a header. Additional
+label and wire output storage is caller-owned.
+
+All five specs harvested from math_and_diagram.rs and additional tree,
+cycle, Unicode, self-edge and bad-reference cases matched. The 120 cases
+including URL and kind checks pass Wasm and three arms. Native totals
+include five additional engine-wire tests. Six diagram mutants failed.
+State coordinates use a local reflected sine series for the bounded
+angle range. These byte comparisons sample sizes, without proving the
+same f32 rounding for every libc. The Rust adapter translates layout
+tags and spans. It has no ranking or geometry. The generic error fallback
+for an unexpected vector failure omits the original vector message.
+
+The order file joins intact dependencies. Plain integer field imports
+cannot pass the edited scene or wire cursor records between functions.
+Vendor copies include engine/wire, kernel/schema, plan, sdui/wire and
+vector from Laser 310118ca and base snapshot 002. Only modules listed in
+order are used. The native and Wasm checks need no platform shim.
