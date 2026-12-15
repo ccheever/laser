@@ -54,5 +54,19 @@ def audit(files):
         raise SystemExit(1)
 
 
+def implementations():
+    with Path('GROUPS.tsv').open() as f:
+        for row in csv.DictReader(f, delimiter='\t'):
+            group = Path(row['group'])
+            for path in sorted(group.rglob('*.lsrk')):
+                if 'oracle' not in path.parts:
+                    yield str(path)
+
+
 if __name__ == '__main__':
-    audit(sys.argv[1:] or sorted(map(str, Path('base').rglob('*.lsrk'))))
+    from dependencies import verify_snapshots
+    verify_snapshots()
+    paths = sys.argv[1:]
+    if paths == ['--all']:
+        paths = list(implementations())
+    audit(paths or sorted(map(str, Path('base').rglob('*.lsrk'))))
