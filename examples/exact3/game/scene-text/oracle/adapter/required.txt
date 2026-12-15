@@ -15,6 +15,8 @@ st_canonical
 st_canonical_path
 st_catalog
 st_chain
+st_change
+st_change_next
 st_color
 st_command_reply
 st_command_split

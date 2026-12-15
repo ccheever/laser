@@ -933,3 +933,25 @@ pub fn test_st_work_events() -> u32:
 	if st_work(edit work: w, event: 4, count: 9, extra: 8): return 10
 	if w.probes!=8 or w.near!=9: return 11
 	return 0
+
+pub fn test_st_change_windows() -> u32:
+	facets no_gc, fuel
+	var calls: FixedArray[u32,3]=fixed_new()
+	if st_change_next(last: 0, same: false, valid: true, edit calls: calls.as_mut_slice().take_mut(2))!=0: return 1
+	if st_change_next(last: 4, same: false, valid: true, edit calls: calls.as_mut_slice())!=0: return 2
+	if st_change_next(last: 1, same: true, valid: false, edit calls: calls.as_mut_slice())!=4: return 3
+	if st_change_next(last: 2, same: false, valid: false, edit calls: calls.as_mut_slice())!=6: return 4
+	for i in 0..<3:
+		if st_change_next(last: i, same: false, valid: true, edit calls: calls.as_mut_slice())!=i+1 or calls[i]!=1: return 5
+	if st_change_next(last: 3, same: false, valid: true, edit calls: calls.as_mut_slice())!=5: return 6
+	var dst: FixedArray[u8,144]=fixed_new()
+	for kind in 0..<5:
+		for j in 0..<4:
+			let n=st_change(kind:, path: b"p", file: b"f", text: b"x", was: b"w", present: j==3, a: 1, b: 2, fields: b"\"a\":1", calls: calls.as_slice().take(j), edit dst: dst.as_mut_slice())
+			if kind==4 or j==1 or j==2:
+				if n!= -2: return 7
+				continue
+			if n<=0 or dst[as_u32(n)-1]!=125: return 8
+			for cap in 0..<as_u32(n):
+				if st_change(kind:, path: b"p", file: b"f", text: b"x", was: b"w", present: j==3, a: 1, b: 2, fields: b"\"a\":1", calls: calls.as_slice().take(j), edit dst: dst.as_mut_slice().take_mut(cap))!= -1: return 9
+	return 0

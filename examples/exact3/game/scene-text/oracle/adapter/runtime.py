@@ -12,6 +12,10 @@ def substitution(name, body):
         return 'if out_ret<0 { return Ok(out_ret); } out_ret=-1;'
     if name=='st_work':
         return 'if event!=3 { return Ok(out_ret); } work.probes=0; work.nodes=0; work.tokens=0; work.values=0; work.near=0; work.joined=0;'
+    if name=='st_change':
+        return 'if out_ret<=0 { return Ok(out_ret); } out_ret=0;'
+    if name=='st_change_next':
+        return 'if last!=1 { return Ok(out_ret); } out_ret=4;'
     if name=='st_bind':
         return 'if errors.is_empty() || errors[0]!=0 { return Ok(out_ret); } errors[0]=2;'
     if name=='st_table':
@@ -125,11 +129,12 @@ def bypass(trace,tree,out,env):
         extra.unlink()
     columns={(exe,case) for exe,case,entry in calls(aux) if entry=='st_table'}
     assert len(columns)==1
+    assert columns=={(exe,case) for exe,case,entry in calls(aux) if entry=='st_work'}
     changed={}
     for entry,tests in sorted(candidates.items()):
         # Keep the audited lexer witness independent of incidental callers.
         # A passing result with the replacement is a discarded answer.
-        if entry=='st_table': tests=columns
+        if entry in ('st_table','st_work'): tests=columns
         if entry=='st_lex':
             tests={(exe,case) for exe,case in tests
                    if Path(exe).name.startswith('acceptance-') and case=='case_6_durations'}

@@ -237,6 +237,8 @@ mutants=[
     ('transport', 'if name.len>6 and name.eq_at', 'if name.len>=6 and name.eq_at'),
     ('transport', 'if count==offsets.len: return -2', 'if count!=offsets.len: return -2'),
     ('transport', 'work.near=extra', 'work.near=count'),
+    ('transport', 'if last==1 and same: return 4', 'if last==1 and not same: return 4'),
+    ('transport', 'if kind>3 or (calls.len', 'if kind>=3 or (calls.len'),
     ('keyed','return a<b\n\nfn st_sift','return a>b\n\nfn st_sift'),
     ('keyed','cmp==0 and upper','cmp==0 and not upper'),
     ('keyed','if duplicate and mode!=2:', 'if duplicate and mode==2:'),

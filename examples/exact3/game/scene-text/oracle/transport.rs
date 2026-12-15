@@ -404,6 +404,32 @@ fn replies(i: usize, text: &str, save: bool) {
         rows.extend([item.pos.line, item.pos.col]);
     }
     let mut dst = [0; 2048];
+    let debug = i & 4 != 0;
+    let present = i & 8 != 0;
+    let kind = (i % 4) as u32;
+    let mut calls = [0; 3];
+    assert_eq!(k::st_change_next(0,false,false,&mut calls).unwrap(),1);
+    assert_eq!(k::st_change_next(1,kind==2,false,&mut calls).unwrap(),if kind==2 {4} else {2});
+    if kind!=2 {
+        assert_eq!(k::st_change_next(2,false,present,&mut calls).unwrap(),if present {3} else {6});
+    }
+    assert_eq!(calls,[1,u32::from(kind!=2),u32::from(kind!=2 && present)]);
+    let path = q(text);
+    let was = if present { path.clone() } else { "null".into() };
+    let work = if debug {
+        format!(",\"work\":{{\"rewrite\":{},\"check\":{},\"bake\":{}}}",calls[0],calls[1],calls[2])
+    } else {String::new()};
+    let span = u64::MAX-i as u64;
+    let expected = match kind {
+        0 => format!("{{\"ok\":true,\"path\":{path},\"file\":{path},\"was\":{was}}}"),
+        1 => format!("{{\"ok\":true,\"path\":{path},\"file\":{path},\"text\":{path},\"span\":[{i},{span}],\"was\":{was}}}"),
+        2 => format!("{{\"ok\":true,\"path\":{path},\"unchanged\":true{work}}}"),
+        _ => format!("{{\"ok\":true,\"path\":{path},\"file\":{path},\"text\":{path},\"fields\":[]{work}}}"),
+    };
+    let s = text.as_bytes();
+    let len = k::st_change(kind,s,s,s,s,present,i as u64,span,b"\"fields\":[]",if debug {&calls} else {&[]},&mut dst).unwrap();
+    assert_eq!(len,expected.len() as i64);
+    assert_eq!(&dst[..expected.len()],expected.as_bytes());
     let want = crate::replies::diagnostics(&ds);
     let n = k::st_diagnostics(&pool, &rows, &mut dst).unwrap();
     assert_eq!(n, i64::try_from(want.len()).unwrap(), "{i}: {text:?}");

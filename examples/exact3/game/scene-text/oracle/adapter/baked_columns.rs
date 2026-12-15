@@ -7,6 +7,7 @@ fn baked_table_matches_authored_values() {
     let text = "table of Row\n  first { n: 1, tags: [] }\n  second { n: 2, tags: [] }\n";
     let checked = common::one(&desc, "fixture.scene", text);
     assert!(checked.diagnostics.is_empty(), "{}", checked.report());
+    assert!(checked.work.tokens > 0 && checked.work.values > 0);
     let bundle = exact_game_scene_text::bake(&desc, &checked).unwrap();
     let table = &bundle.tables[0];
     assert_eq!(table.order.len(), 2);

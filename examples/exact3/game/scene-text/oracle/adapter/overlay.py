@@ -136,6 +136,8 @@ def integrate(here, out, root, run, env, timings=False):
         lambda m:f'pub const {m[1]}: {m[2]} = {limits[m[1]]};',lib.read_text(),flags=re.M)
     assert count==11
     lib.write_text(body)
+    replace('resident','        let path = q(at);','        return done.unwrap_or_else','spliced')
+    replace('resident','#[derive(Default)]\nstruct Work', '/// Both edits and saves','change')
     rate=re.search(r'const ST_NEAR_PER_BYTE: u64=(\d+)',(here/'types.lsrk').read_text())[1]
     with (out/'abi/st.rs').open('a') as abi:
         abi.write('\npub const NEAR_PER_BYTE:u64='+rate+';\n')
