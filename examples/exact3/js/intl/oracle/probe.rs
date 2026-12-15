@@ -342,6 +342,22 @@ fn main() {
             bad.formatter_builds()
         );
     }
+    // Fill the FIFO past the adapter's initial pool, then revisit both
+    // ends and force compaction without promoting hits.
+    let mut large = IntlCatalogue::from_postcard(&raw).unwrap();
+    for i in (0..67).chain([66, 3, 4, 1, 3, 1]) {
+        let mut tag = format!("en-{i:03}");
+        for k in 0..360 {
+            tag.push_str(&format!("-aaaa{k:03}"));
+        }
+        let result = large.validate_number_options(&tag, &NumberOptions::default());
+        println!(
+            "key {i} {} {result:?} {:?} {}",
+            tag.len(),
+            large.cache_len(),
+            large.formatter_builds()
+        );
+    }
     for start in (0..0x110000).step_by(1024) {
         let s: String = (start..start + 1024).filter_map(char::from_u32).collect();
         println!(

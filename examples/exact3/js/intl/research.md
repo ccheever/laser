@@ -247,3 +247,14 @@ assets can exceed those limits. Full locale grammar, historical zone
 names and extreme calendar years require additional reference coverage.
 In particular, the GMT fallback uses whole minutes. These limitations
 keep catalogue.rs partial even with all of its public entry points in K.
+
+### Key storage growth
+
+A separate native trace, now included in oracle/probe.rs, inserts 67
+number keys of 2,886 bytes each, then revisits 66, 3, 4, 1, 3 and 1.
+Each key includes 360 variants. A full 64-entry FIFO consumes 184,704
+bytes, exceeding the initial 163,840-byte backing allocation. Rust and
+K agreed on every validation, count and build total in the 73-line trace.
+Both ended with 64 entries and 69 builds. Revisiting 3 before inserting 1
+left 3 eligible for eviction. This checks storage growth, compaction and
+FIFO order across calls in the native adapter.
