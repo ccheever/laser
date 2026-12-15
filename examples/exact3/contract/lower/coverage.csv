@@ -95,7 +95,7 @@ contract/lower/src/sites.rs,484,src,partial,2,sites/regions.lsrk sites/sites.lsr
 contract/lower/src/sites/region_tests.rs,195,test,untouched,0,,sites
 contract/lower/src/sounds.rs,229,src,complete,3,assets/sounds.lsrk,File requests and WAV validations with base 004 SHA-256
 contract/lower/src/spelling.rs,86,src,complete,3,tags/spelling.lsrk tags/lookup.lsrk tags/tables.lsrk,All admission predicates used by lowering
-contract/lower/src/states.rs,807,src,partial,2,styles/states.lsrk,"Paint admission, refusals and state row names. Rust owns selection, folds and press scaling."
+contract/lower/src/states.rs,807,src,partial,2,styles/states.lsrk styles/state_choices.lsrk,"Paint admission, state names and refusals, metric lookup and unset-arm detection. Rust still chooses branches and folds rows."
 contract/lower/src/static_data.rs,192,src,untouched,0,,expressions
 contract/lower/src/stmts.rs,643,src,untouched,0,,expressions
 contract/lower/src/strings.rs,138,src,untouched,0,,locales

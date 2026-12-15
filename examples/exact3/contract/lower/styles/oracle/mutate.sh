@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 out=$(mktemp -d "$CARGO_TARGET_DIR/lower-style-mutations.XXXXXXXX")
 export TMPDIR="$out"
 echo "$out"
-if [ "$#" -eq 0 ]; then set -- fields words class shorthands states lengths type_tokens keyframes sides template branches computed literals text_box timeline trim_policy columns font decoration; fi
+if [ "$#" -eq 0 ]; then set -- fields words class shorthands states lengths type_tokens keyframes sides template branches computed literals text_box timeline trim_policy columns font decoration state_choices; fi
 for part in "$@"; do
     echo "$part"
     kmutate "styles/$part.lsrk" --root . --out "$out/$part.tsv" --jobs 1 \

@@ -5,5 +5,5 @@ contract/lower/src/class.rs,437,src,partial,2,class.lsrk,Default axes only. Rust
 contract/lower/src/decorations.rs,161,src,partial,2,fields.lsrk,Field admission only. Rust owns declarations and bindings.
 contract/lower/src/keyframes.rs,532,src,partial,1,keyframes.lsrk,Theme name and role replacement including axis errors. Rust owns the constant folder.
 contract/lower/src/shorthands.rs,1190,src,partial,2,words.lsrk shorthands.lsrk sides.lsrk template.lsrk branches.lsrk computed.lsrk literals.lsrk text_box.lsrk timeline.lsrk trim_policy.lsrk columns.lsrk lengths.lsrk font.lsrk decoration.lsrk,"Row IDs, words, names, trim, box expressions, computed lists, literal choices, text-box, trim policy, timeline, columns, fonts and text decorations replayed. Rust owns remaining component grammars."
-contract/lower/src/states.rs,807,src,partial,2,states.lsrk,"Paint admission, refusals and state row names. Rust owns selection, folds and press scaling."
+contract/lower/src/states.rs,807,src,partial,2,states.lsrk state_choices.lsrk,"Paint admission, state names and refusals, metric lookup and unset-arm detection. Rust still chooses branches and folds rows."
 contract/lower/src/type_tokens.rs,322,src,partial,1,type_tokens.lsrk,Typeface row presence and order. Rust owns theme stacks and token resolution.

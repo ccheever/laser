@@ -100,6 +100,8 @@ def shorthand_bridge(text, tag_data):
 
 
 def state_bridge(text):
+    text=replace(text,'fn metric_in(', '    crate::lower_style_k::state_choices(e) & 1 != 0')
+    text=replace(text,'fn unset_in(', '    crate::lower_style_k::state_choices(e) & 2 != 0')
     k=(group/'states.lsrk').read_text()
     literal=re.search(r'^const CL_PRESS_OPACITY_TO: [^=]+=(.*)$',k,re.M)[1]
     value=json.dumps(ast.literal_eval(literal).decode())

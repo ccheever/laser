@@ -278,3 +278,20 @@ The Rust capture kept the original decoration and role edit functions.
 It generated 640 inputs, including every three-word combination of
 seven keywords or invalid components and every role. The 56 focused
 tests passed across the three engines. Lean approved 1,881/2,992 sites.
+
+## State choices
+
+The two walks in states.rs agree on ternary and match result arms.
+Only metric_in descends into a let body. In the preorder stream,
+remembering the outstanding child count at the outermost let is
+enough to skip absent arms there. Once the unconsumed count drops
+below that mark, a sibling is outside the let again. The parser
+checks both streams to exhaustion.
+
+Metric lookup calls the unchanged sc_named implementation in the
+kernel/style schema snapshot. It also brings in numbers, vocabulary
+and node. The four schema tests are included in the 95 three-arm
+tests for this step. The 1,212 Rust answers cover the complete metric
+table, case changes, trailing spaces and nested choices on either
+side of a let. Lean approved 2,086/3,246 sites. Selection, shadowing
+and the rest of the state fold still run in Rust.

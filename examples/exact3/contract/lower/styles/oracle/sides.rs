@@ -16,6 +16,7 @@ include!("font.rs");
 mod font_cases { include!("font_cases.rs"); }
 mod box_cases { include!("box_cases.rs"); }
 mod choice_input { include!("choice_input.rs"); }
+mod state_choice_cases { include!("state_choice_cases.rs"); }
 mod choices { include!("choices.rs"); }
 mod computed { include!("computed.rs"); }
 mod computed_cases { include!("computed_cases.rs"); }
@@ -30,6 +31,7 @@ pub fn run() {
     decoration_cases::run();
     box_cases::run();
     choices::run();
+    state_choice_cases::run();
     computed_cases::run();
     branches::run();
     templates::run();

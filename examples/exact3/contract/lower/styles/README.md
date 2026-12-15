@@ -227,3 +227,11 @@ length plus two and a byte buffer of three times the length plus 256.
 Zero in the high word publishes the canonical string. One publishes
 the diagnostic ID, NUL and message at the literal span. The low word
 counts bytes. CL_TAGS_BAD discards the private buffers.
+
+## State choices
+
+cl_styles_state_choices takes the literal-choice preorder kinds and
+one u32 little-endian length and UTF-8 string per kind 1 node.
+The low bit marks a style metric anywhere among the results. Bit 1
+marks an absent arm outside a let. CL_NONE rejects malformed input.
+No stack or retained storage is needed.

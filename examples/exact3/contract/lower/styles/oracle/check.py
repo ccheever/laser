@@ -23,7 +23,9 @@ def body_code():
 def tests(raw):
     cases=collections.defaultdict(list)
     for tag,key,data,code,expected in csv.reader(raw.splitlines(),delimiter='\t'):
-        if tag=='decoration':
+        if tag=='state_choices':
+            test=f'cl_styles_state_choices(kinds: {lit(key)}, strings: {lit(data)})=={code}'
+        elif tag=='decoration':
             test=f'cl_styles_test_decoration(text: {lit(key)}, code: {code}, expected: {lit(expected)})'
         elif tag=='font':
             test=f'cl_styles_test_font(text: {lit(key)}, code: {code}, expected: {lit(expected)})'

@@ -658,3 +658,11 @@ pub(crate) fn decoration(text: &str, span: Span) -> Result<String, crate::LowerE
         span,
     })
 }
+
+pub(crate) fn state_choices(e: &Expr) -> u32 {
+    let choices = crate::lower_choice_k::Choices::from_expr(e);
+    let code = cl_ffi::cl_styles_state_choices(&choices.kinds, &choices.strings()).unwrap();
+    assert!(code <= 3);
+    record("state_choices");
+    code
+}

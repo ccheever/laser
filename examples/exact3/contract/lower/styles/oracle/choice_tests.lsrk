@@ -28,3 +28,15 @@ pub fn test_cl_styles_choice_bounds() -> bool:
   if cl_styles_portable_literal(kinds: b"\x04", name: b"key", edit dst: bytes.as_mut_slice())!=CL_TAGS_BAD: return false
   if cl_styles_portable_literal(kinds: b"\x00", name: b"key", edit dst: bytes.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_portable_literal(kinds: b"\x01", name: b"\xff", edit dst: bytes.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_styles_state_choice_errors() -> bool:
+  facets no_gc, fuel
+  if cl_styles_state_choices(kinds: b"", strings: b"")!=CL_NONE: return false
+  if cl_styles_state_choices(kinds: b"\x00\x01", strings: b"")!=CL_NONE: return false
+  if cl_styles_state_choices(kinds: b"\x03\x02", strings: b"")!=CL_NONE: return false
+  if cl_styles_state_choices(kinds: b"\x04", strings: b"")!=CL_NONE: return false
+  if cl_styles_state_choices(kinds: b"\x05", strings: b"")!=CL_NONE: return false
+  if cl_styles_state_choices(kinds: b"\x01", strings: b"abc")!=CL_NONE: return false
+  if cl_styles_state_choices(kinds: b"\x01", strings: b"\x01\x00\x00\x00")!=CL_NONE: return false
+  if cl_styles_state_choices(kinds: b"\x01", strings: b"\x01\x00\x00\x00\xff")!=CL_NONE: return false
+  return cl_styles_state_choices(kinds: b"\x00", strings: b"x")==CL_NONE

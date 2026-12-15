@@ -58,6 +58,8 @@ def prepare(work):
     (work/'decoration.rs').write_text(section('shorthands','fn decoration(', 'impl Lowerer'))
     (work/'edits.rs').write_text(section('edits','use contract_syntax::Expr;', '/// The edit that fixes'))
     shutil.copyfile(here/'decoration_cases.rs',work/'decoration_cases.rs')
+    (work/'state_choices.rs').write_text(section('states','pub(crate) fn metric_in(', '/// `value` as the cases'))
+    shutil.copyfile(here/'state_choice_cases.rs',work/'state_choice_cases.rs')
     shutil.copyfile(here/'box_cases.rs',work/'box_cases.rs')
     shutil.copyfile(here/'choices.rs',work/'choices.rs')
     shutil.copyfile(here/'computed_cases.rs',work/'computed_cases.rs')

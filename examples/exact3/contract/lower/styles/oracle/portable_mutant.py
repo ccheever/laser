@@ -18,6 +18,7 @@ families = {
     'timeline': ['timeline'],
     'font': ['font','font_clear'],
     'decoration': ['decoration'],
+    'state_choices': ['state_choices'],
     'columns': ['columns','column_long'],
     'trim_policy': ['trim_policy'],
     'text_box': ['text_box'],

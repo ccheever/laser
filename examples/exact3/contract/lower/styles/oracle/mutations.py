@@ -209,3 +209,13 @@ seeds += [
     ('decoration','if base_whitespace(c) or c==44 or c==40 or c==41:', 'if base_whitespace(c) or c==40 or c==41:'),
     ('decoration','if sc_ci(a: name, b: word): return field','if sc_ci(a: name, b: word): return 0'),
 ]
+seeds += [
+    ('state_choices','if hidden==0: hidden=pending', 'if hidden==0: hidden=0'),
+    ('state_choices','if pending<hidden: hidden=0','if pending<hidden: hidden=1'),
+    ('state_choices','if kind==2 and hidden==0: flags=flags|2','if kind==2 and hidden!=0: flags=flags|2'),
+    ('state_choices','if sc_named(text)!=SC_NONE:', 'if sc_named(text)==SC_NONE:'),
+    ('state_choices','if length>strings.len-pos: return CL_NONE', 'if length>=strings.len-pos: return CL_NONE'),
+    ('state_choices','if pending!=0 or pos!=strings.len: return CL_NONE','if pending!=0: return CL_NONE'),
+    ('state_choices','if strings.len-pos<4: return CL_NONE','if strings.len-pos<4: return flags'),
+    ('state_choices','if kind>4: return CL_NONE\n    if kind==4:', 'if kind>5: return CL_NONE\n    if kind==4:'),
+]

@@ -55,3 +55,15 @@ pub fn attributes(attrs: &[contract_syntax::Attr]) -> (Vec<u8>, Vec<u32>) {
     }
     (bytes, offsets)
 }
+
+impl Choices<'_> {
+    pub fn strings(&self) -> Vec<u8> {
+        let mut data = Vec::new();
+        for node in &self.nodes {
+            if let Expr::Str(s, _) = node {
+                counted(&mut data, s.as_bytes());
+            }
+        }
+        data
+    }
+}

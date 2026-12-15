@@ -17,3 +17,4 @@ trim_policy.lsrk
 columns.lsrk
 font.lsrk
 decoration.lsrk
+state_choices.lsrk
