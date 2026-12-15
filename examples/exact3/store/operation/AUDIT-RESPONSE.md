@@ -98,3 +98,13 @@ overflow cases without allocating 4 GiB.
 The rename timing covers optimized decode and dry run on one row.
 It excludes string staging and callback replay. It cannot establish
 service-level parity. Shipping Rust stays in place.
+
+## Clean rerun
+
+A full check from a Git archive with a new Cargo target and Laser
+cache, two workers and no lane variables exited 0. Its 115 batches,
+all 64 K rejections and four integration controls, 33 crate tests
+and 19 dependent tests matched the lane run. The two evidence objects
+were equal. Worker completion order affected only JSON key order.
+Sorting the mutation maps and regenerating evidence from each run's
+logs produced byte-identical files.
