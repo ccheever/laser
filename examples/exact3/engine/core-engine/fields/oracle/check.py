@@ -83,7 +83,7 @@ def compile_reference():
     run('rustc','--edition=2021','-O','--cfg','exact_core_no_std','oracle/math.rs',
         '--extern',f'exact_libm={paths["libm"]}','-o',scratch/'math')
     deps = ['exact_plan','exact_markdown','exact_schema','exact_scene','exact_core_layout','exact_core_engine','exact_core','exact_core_plan','exact_engine_api']
-    run('rustc', '-O', '-Cdebug-assertions=yes', '--edition=2021', '-Awarnings', 'oracle/reference.rs',
+    run('rustc', '-O', '-Cdebug-assertions=yes', '-Coverflow-checks=no', '--edition=2021', '-Awarnings', 'oracle/reference.rs',
         '-L', abi, '-lstatic=fields',
         *[a for d in sorted(search) for a in ('-L',d)],
         *[a for name in deps for a in ('--extern',f'{name}={paths[name]}')],
