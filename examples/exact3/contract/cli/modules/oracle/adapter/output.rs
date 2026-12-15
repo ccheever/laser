@@ -85,6 +85,33 @@ impl Doc {
     pub fn string(&self, id: u32) -> String {
         String::from_utf8(self.bytes[self.range(id)].to_vec()).unwrap()
     }
+    #[allow(dead_code)]
+    pub fn schema_value(&self, id: u32) -> serde_json::Value {
+        use serde_json::Value;
+        let h = self.header(id);
+        match (h[0], h[1]) {
+            (0, 0) => Value::String(self.string(id)),
+            (0, 2) => Value::Array(
+                self.items(id)
+                    .iter()
+                    .map(|&x| self.schema_value(x))
+                    .collect(),
+            ),
+            (0, 3) => Value::Object(
+                (0..h[3] as usize)
+                    .map(|i| {
+                        let pair = self.get(id, i);
+                        (
+                            self.string(self.get(pair, 0)),
+                            self.schema_value(self.get(pair, 1)),
+                        )
+                    })
+                    .collect(),
+            ),
+            (0, 4) => Value::from(self.cells[self.range(id)][0]),
+            _ => panic!("unexpected schema row {h:?}"),
+        }
+    }
     fn site(&self, id: u32) -> Span {
         self.spans[&id]
     }

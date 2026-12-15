@@ -94,15 +94,22 @@ fn cli_m_import(edit d: Slice[u64], edit b: Slice[u8], bytes: Slice[u8], edges, 
 	d[4]=as_u64(errors)
 	return as_u32(d[3])
 
-fn cli_m_export(d: Slice[u64], edit links: Slice[u32], edit directory: Slice[u32]) -> u32:
+fn cli_m_export(d: Slice[u64], schema_rows: bool, edit links: Slice[u32], edit directory: Slice[u32]) -> u32:
 	facets fuel
 	let count=as_u32(d[1])
 	if count>directory.len/4: return 2
 	var p: u32=0
 	for i in 0..<count:
-		let k=cli_m_kind(d:, id: i)
-		let t=cli_m_tag(d:, id: i)
+		var k=cli_m_kind(d:, id: i)
+		var t=cli_m_tag(d:, id: i)
 		let n=cli_m_len(d:, id: i)
+		// A schema contains only strings, ordered objects, arrays and
+		// unsigned maxItems. Publish ordinary store rows for typed callers.
+		if schema_rows and k==201:
+			k=0
+			if t==1: t=2
+			else if t==9: t=4
+			else if t!=3: return 3
 		directory[4*i]=k
 		directory[4*i+1]=t
 		directory[4*i+2]=cli_m_at(d:, id: i)
@@ -154,11 +161,13 @@ fn cli_m_run(op, root: u32, bytes: Slice[u8], edges, rows: Slice[u32], cells: Sl
 		if cli_m_kind(d:, id: root)!=139: return 3
 		result_id=cli_m_list(edit d:)
 		cli_module_records(edit d:, edit b:, m: root, shapes: result_id)
-	else if op==5:
+	else if op==5 or op==6:
 		if cli_m_kind(d:, id: root)!=0 or cli_m_tag(d:, id: root)!=3 or cli_m_len(d:, id: root)!=2: return 3
 		var why: u32=CLI_M_NONE
 		let obj=cli_shape_schema(edit d:, edit b:, name: cli_m_get(d:, id: root, i: 0), shapes: cli_m_get(d:, id: root, i: 1), edit why:)
-		if why==CLI_M_NONE: result_id=cli_m_encode(edit d:, edit b:, root: obj)
+		if why==CLI_M_NONE:
+			if op==5: result_id=cli_m_encode(edit d:, edit b:, root: obj)
+			else: result_id=obj
 		else:
 			result_id=why
 			d[6]=1
@@ -166,13 +175,13 @@ fn cli_m_run(op, root: u32, bytes: Slice[u8], edges, rows: Slice[u32], cells: Sl
 	if d[3]!=0:
 		reply[0]=as_u32(d[3])
 		return reply[0]
-	let published=cli_m_export(d:, edit links:, edit directory:)
+	let published=cli_m_export(d:, schema_rows: op==6, edit links:, edit directory:)
 	reply[0]=published
 	if published!=0: return published
 	if cli_m_len(d:, id: as_u32(d[4]))>0:
 		result_id=as_u32(d[4])
 		reply[0]=1
-	if op==5 and d[6]==1: reply[0]=1
+	if d[6]==1: reply[0]=1
 	reply[1]=result_id
 	return reply[0]
 

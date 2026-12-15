@@ -14,3 +14,4 @@ dispatch	if op==0 or op==1:	if false:
 arity	if k==20: return n==29	if k==20: return n==28
 utf8	if base_validate(tail.take(n))!=as_u64(n): return 3	if base_validate(tail.take(n))>as_u64(n): return 3
 needle	if b[start+i]!=word[i]: return false	if b[start+i]==word[i]: return false
+schema_rows	else if t==9: t=4	else if t==9: t=3

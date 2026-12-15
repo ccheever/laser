@@ -112,6 +112,17 @@ fn schema_case(shapes: &[contract_syntax::ShapeDecl], name: &str) {
         let (actual, id, status) = d.run(5, root);
         assert_eq!(status, u32::from(op == "reason"));
         assert_eq!(actual.string(id), bytes);
+        let mut typed = Doc::default();
+        let key = typed.text(name);
+        let list = typed.map(shapes, Doc::shape);
+        let root = typed.row(0, 3, &[key, list]);
+        let (actual, id, status) = typed.run(6, root);
+        let result = if status == 1 {
+            Err(actual.string(id))
+        } else {
+            Ok(actual.schema_value(id))
+        };
+        assert_eq!(result, shape_schema::schema(name, &map));
     }
 }
 fn schemas() {
@@ -123,6 +134,14 @@ fn schemas() {
     let mut set = types();
     set.push(T::Named("bool".into(), span));
     set.push(T::Named("Unit".into(), span));
+    set.push(T::Named("strinG".into(), span));
+    for n in [1, u32::MAX] {
+        set.push(T::BoundedList(
+            Box::new(T::Named("string".into(), span)),
+            std::num::NonZeroU32::new(n).unwrap(),
+            span,
+        ));
+    }
     set.push(T::Enum(vec!["\n\"\\\u{0}".into(), "\u{301}".into()], span));
     for t in set {
         let mut d = Doc::default();

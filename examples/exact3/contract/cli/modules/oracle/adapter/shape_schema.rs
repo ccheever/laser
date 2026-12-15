@@ -1,7 +1,6 @@
 #[cfg(test)]
 use serde_json::json;
-// The inline Rust assertion indexes a serde_json::Value. Only its test
-// bridge needs the conversion from K's completed schema text.
+// Copy typed rows into the value indexed by the original assertion.
 #[cfg(test)]
 fn schema(
     name: &str,
@@ -11,11 +10,10 @@ fn schema(
     let key = d.text(name);
     let list = d.map(&shapes.values().collect::<Vec<_>>(), |d, s| d.shape(s));
     let root = d.row(0, 3, &[key, list]);
-    let (result, id, status) = d.run(5, root);
-    let text = result.string(id);
+    let (result, id, status) = d.run(6, root);
     if status == 1 {
-        Err(text)
+        Err(result.string(id))
     } else {
-        Ok(serde_json::from_str(&text).unwrap())
+        Ok(result.schema_value(id))
     }
 }
