@@ -290,6 +290,30 @@ fn main() {
             );
         }
     }
+    let mut tag = String::from("en");
+    for n in 0..70 {
+        tag.push_str(&format!("-aaaa{n:03}"));
+    }
+    println!(
+        "long-key {:?} {:?}",
+        c.validate_locale(&tag),
+        c.validate_number_options(&tag, &Default::default())
+    );
+    for tag in ["en-u-ca-chinese", "en-u-ca-buddhist"] {
+        println!(
+            "missing {:?}",
+            c.validate_datetime_options(tag, &DateTimeOptions::default())
+        );
+    }
+    let mut broken = raw.clone();
+    let zero = b"\x010\x011\x012\x013\x014\x015\x016\x017\x018\x019";
+    let i = broken.windows(zero.len()).position(|w| w == zero).unwrap();
+    broken[i] = 255;
+    let mut bad = IntlCatalogue::from_postcard(&broken).unwrap();
+    println!(
+        "digits {:?}",
+        bad.validate_number_options("en", &NumberOptions::default())
+    );
     for start in (0..0x110000).step_by(1024) {
         let s: String = (start..start + 1024).filter_map(char::from_u32).collect();
         println!(

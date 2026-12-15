@@ -76,7 +76,7 @@ fn f64_to_decimal_scaled(
 }
 
 fn locale_error(tag: &str) -> String {
-    let id = intl_parse(tag.as_bytes(), false, &mut [0; 512]).unwrap();
+    let id = intl_parse(tag.as_bytes(), false, &mut vec![0; tag.len()]).unwrap();
     let reason = match id {
         1 => "The given language subtag is invalid",
         2 => "Invalid subtag",
@@ -87,6 +87,16 @@ fn locale_error(tag: &str) -> String {
     format!("invalid BCP 47 locale `{tag}`: {reason}")
 }
 fn status(n: i64, tag: &str, code: &[u8], value: f64) -> Result<usize, String> {
+    if n <= -4294967296 {
+        let id = (-4294967296 - n) as u32;
+        let [a, b, c, d] = id.to_be_bytes();
+        let marker = format!("DataMarkerId {{ hash: [116, 100, 109, 104, {a}, {b}, {c}, {d}] }}");
+        return if id == 2571620857 {
+            Err(format!("DecimalFormatter({tag}): ICU4X data error: Deserialize (marker: {marker}): postcard"))
+        } else {
+            Err(format!("DateTimeFormatter({tag}): ICU4X data error: Missing data for marker (marker: {marker})"))
+        };
+    }
     match n {
         -2 => return Err(locale_error(tag)),
         -5 => {
@@ -130,12 +140,19 @@ impl IntlCatalogue {
         (s[1] as _, s[2] as _, s[3] as _, s[4] as _, s[5] as _)
     }
     pub fn validate_locale(&self, tag: &str) -> Result<(), String> {
-        if intl_locale(tag.as_bytes(), false, &mut [0; 512]).unwrap() == 0 {
+        if intl_locale(tag.as_bytes(), false, &mut vec![0; tag.len()]).unwrap() == 0 {
             return Err(locale_error(tag));
         }
         Ok(())
     }
+    fn reserve(&mut self, tag: &str) {
+        let space = self.state[6] as usize + tag.len();
+        if space > self.keys.len() {
+            self.keys.resize(space, 0)
+        }
+    }
     fn ensure(&mut self, tag: &str, category: u32, opts: u32, code: &[u8]) -> Result<(), String> {
+        self.reserve(tag);
         let n = intl_ensure(
             &self.provider.bytes,
             &self.provider.index,
@@ -143,6 +160,7 @@ impl IntlCatalogue {
             category,
             opts,
             code,
+            &mut vec![0; tag.len()],
             &mut self.state,
             &mut self.keys,
         )
@@ -180,6 +198,7 @@ impl IntlCatalogue {
         ends: &[u32],
         dst: &mut [u8],
     ) -> Result<usize, String> {
+        self.reserve(tag);
         status(
             intl_call(
                 &self.provider.bytes,
@@ -193,6 +212,7 @@ impl IntlCatalogue {
                 precision.1,
                 text,
                 ends,
+                &mut vec![0; tag.len()],
                 &mut self.state,
                 &mut self.keys,
                 dst,
@@ -307,7 +327,15 @@ impl IntlCatalogue {
         let start = range as u32 as usize;
         let data = &self.provider.bytes[start..start + (range >> 32) as usize];
         let n = status(
-            intl_case(data, tag.as_bytes(), text.as_bytes(), upper, &mut dst).unwrap(),
+            intl_case(
+                data,
+                tag.as_bytes(),
+                text.as_bytes(),
+                upper,
+                &mut vec![0; tag.len()],
+                &mut dst,
+            )
+            .unwrap(),
             tag,
             &[],
             0.,
@@ -333,6 +361,7 @@ impl IntlCatalogue {
         dst: &mut [u8],
     ) -> Result<usize, String> {
         let zone = opts.time_zone.as_deref().unwrap_or_default();
+        self.reserve(tag);
         let value = intl_datetime(
             &self.provider.bytes,
             &self.provider.index,
@@ -344,6 +373,7 @@ impl IntlCatalogue {
             include_bytes!(concat!(env!("INTL_WORK"), "/tz.bin")),
             epoch,
             validate,
+            &mut vec![0; tag.len()],
             &mut self.state,
             &mut self.keys,
             dst,

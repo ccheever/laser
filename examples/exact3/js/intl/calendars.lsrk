@@ -163,7 +163,9 @@ fn intl_convert(kind: u32, seconds: i64, edit fields: Slice[u32]) -> bool:
 			if y<=0:
 				fields[0]=0
 				y=1-y
-		if y<=0: return false
+		if y<0:
+			fields[10]=1
+			y=0-y
 		fields[1]=as_u32(y)
 		return true
 	let day=intl_floor(x: seconds, div: 86400)+719163
@@ -211,7 +213,9 @@ fn intl_convert(kind: u32, seconds: i64, edit fields: Slice[u32]) -> bool:
 	if (kind==8 or kind==13 or kind==14) and low<=0:
 		low=1-low
 		fields[0]=1
-	if low<=0: return false
+	if low<0:
+		fields[10]=1
+		low=0-low
 	fields[1]=as_u32(low)
 	fields[2]=m
 	fields[4]=rest+1
