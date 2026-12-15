@@ -20,7 +20,12 @@ images.lsrk	135	false	true	1	The u32 generation widens to u64 with bit 63 clear.
 vendor/location/store.lsrk	63	<=	<	1	When end equals i the following allocation has length zero and the copy loop has no iterations.
 dependencies.lsrk	10	arena[1]!=0	false	1	loc_lit can only latch the capacity flag in slot 1. After failure all allocations stay disabled and the following check returns -1 before writing output.
 dependencies.lsrk	10	1	2	1	loc_lit can only latch the capacity flag in slot 1. After failure all allocations stay disabled and the following check returns -1 before writing output.
-wire.lsrk	137	not seq and s[at]!=123	false	1	Only valid scalar documents reach the removed branch. Their tails contain no quoted schema key (internal quotes in a string are escaped), so no fields are seen and all schemas reject.
-wire.lsrk	141	<	<=	1	A validated container starts at its opener. Each continuation is at a comma strictly before the end. A closing delimiter exits the loop.
-wire.lsrk	152	>=	>	1	An empty key matches no field name. Its lookup returns the initial value 255.
-wire.lsrk	164	or	and	1	After a value in a validated container the next nonspace byte is a comma or closer. For the closer the extra iteration skips trailing whitespace and breaks at end without recording a field.
+vendor/collection/lib.lsrk	102	s[i]>=128	true	1	The prefix contains only ASCII. Validating the whole slice at the first iteration and validating from the first high byte recognize the same UTF-8.
+wire.lsrk	103	unit_bits==0	false	1	Zero gives at=0 and code=0. The next branch rejects because the string has at least two bytes.
+wire.lsrk	130	end== -1	true	1	An unconditional retry repeats the same base_ignore on the same bytes with enough scratch. It changes work and storage, with identical acceptance given available memory.
+wire.lsrk	131	<	<=	1	A complete value consumes at least one byte. base_ignore started at zero returns a positive end or a negative error.
+wire.lsrk	153	>=	>	1	An empty key matches no field name. Its lookup returns the initial value 255.
+wire.lsrk	165	>=	>	1	After a value inside a validated container the next nonspace byte is a comma or a closer strictly before the end.
+oracle/census.lsrk	21	<=	<	1	Equality already marked the variant as a duplicate. Continuing the search does not write offsets or insert another copy.
+oracle/census.lsrk	38	<	<=	1	The separator copy returns two on success and minus one on insufficient space.
+oracle/census.lsrk	41	<	<=	1	Every copied name includes a terminator. Even an empty name copies one byte, so the result cannot be zero.

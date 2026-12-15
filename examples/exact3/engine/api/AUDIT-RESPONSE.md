@@ -1,4 +1,81 @@
-# Response to the independent audit
+# Response to the third independent audit
+
+This round uses compiler 9d7587d8 and integration base 49a000de2.
+All six source rows remain partial. Linux x86-64 is the measured host.
+
+## L1 — portable check
+
+oracle/build.sh writes executable sh launchers that exec the original
+rustup linker by its absolute path. Clang can look up either the plain
+or versioned name. oracle/env.sh disables release LTO for the Cargo
+artifacts consumed by bare rustc. oracle/matrix.py reads just the pinned
+inventory fields with Python 3.9 facilities and cross-checks them with
+tomllib when available. The Rust tests still parse the full inventory.
+The standalone and full gates exercise these paths. A macOS arm64
+rerun remains unverified.
+
+## F1 — independent Cargo integration guard
+
+The overlay adds ea_runtime alongside the unmodified upstream tests.
+The same public API calls in oracle/guard.rs run against stock and the
+overlay. In both default and selected configurations the guard requires
+identical output and all eleven native entry bits from the generated C
+functions. A stock viewport replacement cannot set the seven viewport
+bits. This check runs inside Cargo without probes.py or EA_TRACE.
+oracle/adapter/run.sh also requires Cargo to fail with the expected
+diagnostic when ea_lookup_segment or ea_collection_kind is skipped.
+
+## F2 — accepted mutations
+
+tests/third.lsrk exercises both sides of posture 1/2, grid 4/5 in
+both orientations, the count below an otherwise valid grid, recovery
+1/2, step 3/4, refusal 14/15 and the mask boundary at 16. The K gate
+seeds A1, A2, A4, A5, A6, A9 and A14 in oracle/mutate.py. It also
+removes the depth retry. The broader sweep is recorded by file in
+mutation-results.tsv with each equivalent edit in mutation-survivors.tsv.
+
+## F3 — valid JSON with a short stack
+
+Before changing the reader I reproduced the stock success and K refusal
+on a 65,536-level unknown array with 65,536 bytes lent. The outer object
+needs another byte. All three new short-loan K tests also failed.
+ea_fields_in now retries on stack exhaustion using a local growing byte
+arena. The scan skips quoted strings and allocates in proportion to
+maximum open depth. The original grammar still decides acceptance.
+oracle/depth.rs compares box, image and list readers with serde_json
+for arrays and objects at depths 65,535, 65,536 and 600,000, with an
+empty loan, 65,536 bytes and depth plus one. All 54 comparisons match.
+Allocation failure and the u32 ABI length limit remain resource limits.
+
+## F4 — uncalled exports
+
+The image fixture checks the direct batch path on matching scopes.
+ea_extra compares a K byte adapter for six types, location and authority
+operations against a stock Rust driver. probes.py derives the production
+export set from generated bindings and requires a successful return for
+every member. Only the two differential-only probes are excluded. It
+also bypasses every called binding in each mode and checks output and
+status separately from the marker. These extra examples leave generic
+serde and host operations in Rust. The four affected rows stay at rung 2.
+
+## F5 — collection snapshot
+
+vendor/collection/lib.lsrk matches store/collection-api at 49a000de2.
+The UTF-8 path now uses base_validate. tests/third.lsrk checks the
+updated path, and the generator compares one million collection names.
+oracle/snapshot.py checks the seven base copies against snapshot 006.
+
+## Further test coverage
+
+oracle/census.lsrk implements set ordering, prefixing and deduplication
+for the four selected receiver enums and checks all eight configuration
+names. oracle/names.py regenerates the Rust answers for byte comparison
+with tests/names.lsrk. enum_names.rs and receivers.rs are partial because
+Rust still supplies declaration metadata and performs the source probes.
+
+---
+
+# Earlier response to the independent audit
 
 The audit used aa1a78cb3. All six implementation rows are partial. The
 K byte codecs have their own differential tests. They do not replace

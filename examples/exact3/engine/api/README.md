@@ -3,7 +3,7 @@
 This is a partial port of `exact-engine-api`, `exact-image-api` and
 `exact-collection-door` at the [Exact3 pin](../../PORTING.md). The
 [coverage table](coverage.csv) separates source ownership from test
-evidence. The [audit response](AUDIT-RESPONSE.md) covers F1 through F8.
+evidence. The [audit response](AUDIT-RESPONSE.md) records the findings and checks for each round.
 [Recorded results](evidence.json) include per-case call counts.
 
 ## Boundary and ownership
@@ -35,8 +35,10 @@ refuses larger arenas. The host supplies distinct live keys.
 K reads and writes ImageSize JSON, DrawBox, DrawList and DrawFailure, including
 nested arrays, duplicate and unknown fields, UTF-8 and size failures.
 ea_decode_image, ea_box_read and ea_list_read take a mutable byte
-stack. One byte per input byte is sufficient. The derived records
-skip unknown values with base_ignore. The untagged Arrival reader
+stack as a hint. One byte per open container suffices. If it runs
+short, K measures the maximum depth outside strings, grows a local byte
+arena to that depth and retries base_ignore. Even an empty hint works.
+Allocation failure still returns a failed read. The untagged Arrival reader
 validates all JSON content under the ordinary serde recursion rules.
 K normalizes URLs, hashes collection names, selects operation and reply
 kinds and formats store and origin refusals with their payloads. A
@@ -145,7 +147,7 @@ checkout. The standalone build needs no Rust source tree.
 ./check.sh bench
 ```
 
-The full gate uses Python 3.11 or newer, Node, offline locked Cargo, the
+The full gate uses Python 3.9 or newer, Node, offline locked Cargo, the
 Exact3 Rust toolchain, Clang with contraction disabled and the toolchain
 Wasm linker. Build products and the scratch Rust overlay stay under
 CARGO_TARGET_DIR. Use the pinned RUSTUP_TOOLCHAIN for copies outside
@@ -163,7 +165,7 @@ Run npm run check from the Laser root for repository checks.
 The standalone k option runs with RUST_TREE unset. It uses the 776
 committed sample calls and 68 committed matrix expectations. The full
 gate regenerates the matrix and checks it against that snapshot, and
-replays the entire fresh call log. It runs 69 API and three matrix
+replays the entire fresh call log. It runs 79 API and three matrix
 mutations through laser test. API variants share unchanged functions
 and constants. Each has its own changed function, transitive callers
 and tests. A variant without a separately identified failure on all
@@ -188,7 +190,11 @@ unexplained change to the [survivor list](mutation-survivors.tsv).
 
 The stock matrix test prints the group it selected for each active
 inventory row. K checks those groups, comparison flags and both drawing
-selections. The harvest instruments temporary copies of receivers and the
+selections. The names helper captures the enabled Event, Reply,
+Observed and NativeEvent variants in declaration order. It compares
+the K set against the stock sorted, qualified set. It also evaluates
+the stock configuration match for all eight flag combinations. Both
+sets of expectations are committed in tests/names.lsrk. The harvest instruments temporary copies of receivers and the
 test-only image publisher. The stock oracle also supplies boundary and
 seeded examples. K processes typed helper calls, authority and scoped
 batch data. For open receiver calls it checks routing and payload lifetime
@@ -201,11 +207,16 @@ binding source and scratch path. This keeps the link search directory
 with the overlay that produced it when Cargo reuses a target directory.
 The adapter restores the test and receiver sources and diffs them against
 the reference before testing both API configurations and exact-engine-worker.
-The selected build enables native, typography and canvas drawing. Two
+Each API profile also runs a Cargo test that compares public results
+with stock and checks entry into eleven generated native functions.
+The test-specific native archive records thread-local entry bits. The
+Rust return probes independently cover all 63 production exports,
+including the separate K byte path in ea_extra. The full gate tests
+the Cargo guard with two skipped calls. The selected build enables native, typography and canvas drawing. Two
 ignored native tests fail on stock, harvest and adapter. A separate check
 compares their names and observations. They are excluded from pass totals.
 
-The harness has 2,394 lines in `oracle/*.*`. The adapter adds 778 lines in
+The harness has 2,690 lines in `oracle/*.*`. The adapter adds 932 lines in
 `oracle/adapter/`. These exclude generated bindings, vector snapshots and
 the top-level shell driver. Neither contributes ported lines.
 See [research.md](research.md) for scope and timing.
