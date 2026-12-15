@@ -305,3 +305,23 @@ pub fn test_au_publication() -> bool:
 	if ends[0]!=1 or ends[1]!=2 or ends[2]!=3 or ends[3]!=4 or ends[4]!=1 or ends[5]!=1: return false
 	if not au_publish(callback: b"",state: b"",code: b"",error: b"",has_code: false,has_error: false,edit bytes: bytes.as_mut_slice(),edit ends: ends.as_mut_slice()): return false
 	return ends[4]==0 and ends[5]==0
+
+pub fn test_au_grant_ends() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	if au_request(url: b"https://x",callback: b"b",state: b"s",grants: b"ab",ends: ends.as_slice(),activated: true,gesture: false)!=0: return false
+	ends[1]=3
+	if au_request(url: b"https://x",callback: b"b",state: b"s",grants: b"ab",ends: ends.as_slice(),activated: true,gesture: false)!=16: return false
+	ends[1]=0
+	return au_request(url: b"https://x",callback: b"b",state: b"s",grants: b"ab",ends: ends.as_slice(),activated: true,gesture: false)==16
+
+pub fn test_au_cancel_listener() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,6]=fixed_new()
+	if au_core(edit s: s.as_mut_slice(),op: 1,id: 8,loopback: true,ephemeral: false,outcome: 0)!=35: return false
+	if au_core(edit s: s.as_mut_slice(),op: 5,id: 9,loopback: true,ephemeral: false,outcome: 0)!=8: return false
+	if au_core(edit s: s.as_mut_slice(),op: 5,id: 8,loopback: true,ephemeral: false,outcome: 0)!=32: return false
+	if s[1]!=0: return false
+	return au_core(edit s: s.as_mut_slice(),op: 6,id: 8,loopback: true,ephemeral: false,outcome: 0)==8
