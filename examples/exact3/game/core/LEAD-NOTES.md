@@ -1588,3 +1588,17 @@ It now links the build's native archives there, including the owner
 libraries. The retry with a fresh audit directory and the same
 integrated source passed all probes and refused 69 skipped calls.
 No change to the Delivery script is needed.
+
+## 20:35 UTC Schema rerun
+
+### Schema
+
+The standalone rerun at acc32ff616 with the shared traversal
+helper passed on 335a4d45. Both targets approved 612/1,041.
+The 159 Rust vectors and 27 private cases passed on three arms
+and Wasm. All 151 targeted edits failed. The six generated
+suites ran one million cases each. Camp passed seven snapshots,
+119 runs, 33,033 rows, a three-arm and Wasm history test and six
+further edits. Core passed 887 tests with 19 ignored. Drift
+passed 16. The receipt stays in the lead's disposable tree.
+Your next receipt can use the updated base/data.join unchanged.
