@@ -102,8 +102,11 @@ def bench(kind):
         print(a,b,'paired median %',stats.median(change),'95% CI',boot[250],boot[9750])
 
 def compile_frame(workspace, output, harness=oracle/'frame_bench.rs'):
+    # Never reuse a shipping path-dependency fingerprint in the overlay.
+    # The K binding and the exact-game-data receipt code must agree.
+    build = target if workspace==rust else work/'frame-target'
     report = run('cargo','build','--offline','--locked','--release','--message-format=json',
-                 '-p','exact-game-render-core',cwd=workspace/'game')
+                 '--target-dir', build, '-p','exact-game-render-core',cwd=workspace/'game')
     deps = {}
     for row in report.splitlines():
         if not row.startswith('{'): continue

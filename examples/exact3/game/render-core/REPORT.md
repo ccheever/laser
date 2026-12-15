@@ -390,3 +390,13 @@ fixed the check. The frame group now passes all 30 tests on all
 three arms and Wasm, comparing 2,708 rows, rejecting 25 directed
 changes and 127 of 129 sampled changes. Both survivors affect the
 unreachable modulo guard. See frame/research.md for paired timings.
+
+## Supplemental trace audit
+
+The seven track_text cases passed. Successful calls showed four
+renderer routes and three validator-only routes. The generated key
+harness now runs the latter three exact strings against the original
+and K assembly and scanner, and all three agree. The five million
+generated checks also passed again. The registration test is a
+host-only check on Bun source paths. The pipeline-size unit test
+checks Rust object layout. Neither supplies an input to the renderer.
