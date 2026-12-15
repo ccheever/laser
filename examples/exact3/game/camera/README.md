@@ -54,7 +54,7 @@ are reviewed snapshots. Running a check leaves them unchanged.
 |---|---|
 | `./check.sh build` | Verify both targets with Lean. Build a static library, native example and freestanding wasm module. No Rust tree required |
 | `./check.sh` | Also regenerate and compare the vectors, run the three K builds, exercise both exports, render every recorded Rust panic text in K on all three builds and wasm32, reject the named faults in oracle/faults.py, run the camera and session suites, compare traces, panic text and generated inputs, detect skipped calls and write evidence.json |
-| `./check.sh audit` | Additionally run kmutate on each first-party K file. Seed 1, up to 16 per file. The per-file TSVs go under the work directory. Requires kmutate on PATH. Only exact changes explained in mutation-survivors.tsv may survive |
+| `./check.sh audit` | Additionally run kmutate on each first-party K file: every condition and arithmetic fault and 40 constants chosen with seed 1 (`oracle/sweep.py`). Each candidate library must pass `oracle/mutant.sh`: the vectors, texts and typed refusals, the private tests, the unit tests, the traces, the generated comparisons and the random rig trees. Only changes explained in mutation-survivors.tsv may survive. Takes hours |
 | `./check.sh bench` | Run one warmup and seven alternating release pairs of the unchanged 600-tick example. Prints samples and writes benchmark.json |
 
 For a separate entry count, run `python3 oracle/reach.py "$workdir"` using
@@ -144,9 +144,12 @@ compare by class. Other float results compare by bits, including signed
 zeros. Copied input words retain their raw bits. Two clamp tests exercise
 game-data alone and the Send test checks trait bounds only.
 
-The adapter reruns both vector generators. Their results and all 114
-panic messages must match the pinned Rust programs, and built for typed
-delivery, stock and the adapter must raise the same 96 `Refusal` values.
+The adapter reruns both vector generators. Their results and every
+panic message must match the pinned Rust programs. Built for typed
+delivery, the same programs record each `Refusal` Rust raises
+(`oracle/*.typed`); the K replay compares K's argument list and texts
+with them, and the adapter must raise equal values. The crate's own unit
+tests also run against K through a dynamically linked binary.
 The seeded numeric generator compares 1,262,144 inputs each for
 `safe_rect` and `look_rotation` and reports the first difference in hex.
 `oracle/text.rs` compares K's refusal text with `format!` for five

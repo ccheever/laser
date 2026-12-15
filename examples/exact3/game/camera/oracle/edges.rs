@@ -1561,3 +1561,145 @@ pub fn frame_orbit_edges() {
     answer(3, &q, o.reframe_shot(&w, &square, previous));
     let _ = hero;
 }
+
+// Boundaries of the shared numeric helpers, through the rigs that use them.
+pub fn math_edges() {
+    let mut sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let hero = hero_of(&sim.world());
+    let old = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let b = f32::to_bits;
+    let at = view(0);
+    let a = args(at);
+    let lens = Lens::orthographic(4.);
+    let pos = |sim: &Sim| {
+        let w = sim.world();
+        w.admit_world_pose(hero, &w.get::<WorldPose>(hero).unwrap())
+            .translation
+    };
+    let place = |sim: &mut Sim, x: f32| {
+        sim.edit(|w| w.require_mut::<Transform>(hero).0.translation = Vec3::new(x, 0., 0.))
+    };
+    // Follow steps: a zero half-life snaps even where a + (b - a) is not b;
+    // a half-life of 1 lands exactly the snap distance short of the goal;
+    // f32::MAX leaves zero weight, so the focus leaves 0 by one ulp.
+    for (half_life, xs) in [
+        (0., [1e10f32, 1.]),
+        (1., [-2e-4, 0.]),
+        (f32::MAX, [0., 5.]),
+    ] {
+        println!();
+        let mut f = Follow::new(hero, lens).half_life(half_life);
+        new(1, lens);
+        set(14, &[b(half_life)]);
+        for x in xs {
+            place(&mut sim, x);
+            row(1, &a, 10, 0, &[]);
+            answer(1, &[&a[..], &v(pos(&sim))].concat(), f.step(&sim.world(), &at));
+        }
+    }
+    place(&mut sim, 0.);
+    // Orbit aims. A yaw of 2 snaps is reached exactly halfway at a
+    // half-life of 1 (with StepPastAim the snap rule is the only stop); a
+    // pitch of -0 against limits starting at +0 and +0 against limits
+    // ending at -0 keep their own sign; a yaw of -pi rounded down wraps.
+    let snap = 1e-5f32;
+    let pi_down = -f32::from_bits(0x40490fda);
+    let cases: [(f32, f32, f32, Option<CameraFault>, (f32, f32), f32); 5] = [
+        (1., 2. * snap, 0., None, (-1.4, 1.4), 2.),
+        (1., 2. * snap, 0., Some(CameraFault::StepPastAim), (-1.4, 1.4), 2.),
+        (0., 0., -0., None, (0., 1.), 0.),
+        (0., 0., 0., None, (-1., -0.), 0.),
+        (1., pi_down, 0., None, (-1.4, 1.4), 2.),
+    ];
+    for (half_life, yaw, pitch, fault, limits, _) in cases {
+        println!();
+        let mut o = Orbit::new::<Aim>(hero, lens, |a| (a.yaw, a.pitch))
+            .aim_half_life(half_life)
+            .pitch_limits(limits.0, limits.1);
+        new(2, lens);
+        set(14, &[b(half_life)]);
+        set(18, &[b(limits.0), b(limits.1)]);
+        if let Some(fault) = fault {
+            o = o.seeded(fault);
+            set(8, &[fault as u32 + 1]);
+        }
+        for aim in [(0., pitch), (yaw, pitch)] {
+            sim.edit(|w| {
+                *w.require_mut::<Aim>(hero) = Aim {
+                    yaw: aim.0,
+                    pitch: aim.1,
+                }
+            });
+            row(1, &a, 10, 0, &[]);
+            row(1, &[&a[..], &v(pos(&sim))].concat(), 11, 0, &[]);
+            answer(1, &[&a[..], &[b(aim.0), b(aim.1)]].concat(), o.step(&sim.world(), &at));
+        }
+    }
+    // Blends between rotations whose quaternion dot is exactly 0.
+    println!();
+    let turned = Pose {
+        rotation: Quat {
+            x: 1.,
+            y: 0.,
+            z: 0.,
+            w: 0.,
+        },
+        ..Pose::IDENTITY
+    };
+    let from = Shot::new(Camera::new(Pose::IDENTITY, lens), false, false);
+    let to = Shot::new(Camera::new(turned, lens), false, false);
+    let mut r = Blend::between(FixedRig(from), FixedRig(to), 2, Curve::Linear);
+    set(5, &[5, 2, 0, 1]);
+    row(1, &a, 16, 3, &[0]);
+    row(1, &[&a[..], &shot(to)].concat(), 16, 3, &[1]);
+    answer(1, &[&a[..], &shot(from)].concat(), r.step(&sim.world(), &at));
+    // Squared lengths of exactly f32::MIN_POSITIVE are used as they are
+    // (found by search: rescaling them first rounds differently).
+    println!();
+    let tiny = Vec3::new(f32::from_bits(0x1fcfbb3e), f32::from_bits(0x1f959c97), 0.);
+    let look = look_rotation(tiny, Vec3::Y);
+    row(6, &[v(tiny), v(Vec3::Y)].concat(), 0, 29, &q(look));
+    let spin = Quat {
+        x: tiny.x,
+        y: tiny.y,
+        z: 0.,
+        w: 0.,
+    };
+    let mut f = Follow::new(hero, lens).rotation(spin);
+    new(1, lens);
+    set(12, &q(spin));
+    row(1, &a, 10, 0, &[]);
+    answer(1, &[&a[..], &v(pos(&sim))].concat(), f.step(&sim.world(), &at));
+    // A quaternion dot of exactly 0.9995 interpolates on the arc. At t=1/3
+    // (not 1/2, where a normalized lerp equals the arc) the two differ.
+    println!();
+    let w = 0.9995f32;
+    let near = Pose {
+        rotation: Quat {
+            x: (1. - w * w).sqrt(),
+            y: 0.,
+            z: 0.,
+            w,
+        },
+        ..Pose::IDENTITY
+    };
+    let to = Shot::new(Camera::new(near, lens), false, false);
+    let mut r = Blend::between(FixedRig(from), FixedRig(to), 3, Curve::Linear);
+    set(5, &[5, 3, 0, 1]);
+    row(1, &a, 16, 3, &[0]);
+    row(1, &[&a[..], &shot(to)].concat(), 16, 3, &[1]);
+    answer(1, &[&a[..], &shot(from)].concat(), r.step(&sim.world(), &at));
+    // A zero view size with a non-empty safe rectangle holds, and the
+    // reverse too: each dimension alone decides.
+    for (w, h, sw, sh) in [(0., 600., 100., 100.), (800., 0., 100., 100.), (800., 600., 0., 100.), (800., 600., 100., 0.)] {
+        println!();
+        let mut tick = at;
+        tick.size = Size { width: w, height: h };
+        tick.safe = Rect { x: 0., y: 0., width: sw, height: sh };
+        let mut f = Follow::new(hero, lens);
+        new(1, lens);
+        answer(1, &args(tick), f.step(&sim.world(), &tick));
+    }
+    std::panic::set_hook(old);
+}

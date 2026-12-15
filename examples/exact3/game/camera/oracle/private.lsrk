@@ -8,6 +8,7 @@ pub fn cam_private() -> u32:
 	if not test_cam_lens_refusal(): return 92
 	if not test_cam_unknown_kind(): return 93
 	if not test_cam_ops(): return 94
+	if not test_cam_pose_words(): return 95
 	var words: FixedArray[u32, 200]=fixed_new()
 	words[198]=1
 	let load=cam_load(words.as_slice())
@@ -264,4 +265,26 @@ pub fn test_cam_ops() -> bool:
 	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 19, a: a.as_slice(), points: points.as_slice().take(0))!=24: return false
 	state[1]=18
 	if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 19, a: a.as_slice(), points: points.as_slice().take(0))!=0: return false
+	return true
+
+// math.rs pose(translation, rotation) is that pose with unit scale; the
+// words are translation, rotation and scale. Short slices are refused.
+pub fn test_cam_pose_words() -> bool:
+	var words: FixedArray[u32, 10]=fixed_new()
+	var p: FixedArray[u32, 3]=fixed_new()
+	var q: FixedArray[u32, 4]=fixed_new()
+	var rect: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<3: p[i]=11+i
+	for i in 0..<4: q[i]=21+i
+	if cam_pose(edit pose_words: words.as_mut_slice(), p: p.as_slice(), q: q.as_slice())!=0: return false
+	for i in 0..<3:
+		if words[i]!=11+i: return false
+	for i in 0..<4:
+		if words[3+i]!=21+i: return false
+	for i in 7..<10:
+		if words[i]!=0x3f800000: return false
+	if cam_pose(edit pose_words: words.as_mut_slice().take_mut(9), p: p.as_slice(), q: q.as_slice())!=255: return false
+	if cam_pose(edit pose_words: words.as_mut_slice(), p: p.as_slice().take(2), q: q.as_slice())!=255: return false
+	if cam_pose(edit pose_words: words.as_mut_slice(), p: p.as_slice(), q: q.as_slice().take(3))!=255: return false
+	if cam_rect(edit words: rect.as_mut_slice().take_mut(5))!=255: return false
 	return true

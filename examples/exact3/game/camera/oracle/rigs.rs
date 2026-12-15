@@ -83,6 +83,7 @@ fn main() {
     edges::shake_reads();
     edges::follow_edges();
     edges::frame_orbit_edges();
+    edges::math_edges();
     println!();
     let mut sim = Sim::new::<Stage>(StageArgs { scripted: true }, 7, Identity::default()).unwrap();
     let hero = hero_of(&sim.world());
