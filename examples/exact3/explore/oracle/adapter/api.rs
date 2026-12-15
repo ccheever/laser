@@ -16,6 +16,10 @@ pub fn alphabet(o: &Observation, app: Fixture) -> Vec<Command> {
         dst.resize(n, 0)
     }
 }
+fn grow(current: usize, needed: usize) -> usize {
+    let n = u32::try_from(needed).expect("explorer region exceeds K slice limit");
+    (current * 2).min(u32::MAX as usize).max(n as usize)
+}
 fn drive<S: DoorSubject>(
     factory: &impl Fn(PressMode) -> S,
     mode: u64,
@@ -26,7 +30,9 @@ fn drive<S: DoorSubject>(
     failure: Option<Failure>,
 ) -> Exploration {
     let mut images = vec![];
-    let mut m = vec![0; 4096 + input.len() * 6];
+    let initial = input.len().checked_mul(6).and_then(|n| n.checked_add(4096))
+        .and_then(|n| u32::try_from(n).ok()).expect("schedule exceeds K slice limit");
+    let mut m = vec![0; initial as usize];
     m[2] = scenario as u64;
     m[3] = seed;
     m[4] = limit as u64;
@@ -50,16 +56,19 @@ fn drive<S: DoorSubject>(
         len = 0;
         match request {
             0 => break,
+            93 => panic!("explorer region exceeds K slice limit"),
+            94 => panic!("no entry found for key"),
+            95 => panic!("restored request"),
             98 => {
-                m.resize(m.len() * 2, 0);
+                m.resize(grow(m.len(), m.len() + 1), 0);
                 continue;
             }
             97 => {
-                scratch.resize(scratch.len() * 2, 0);
+                scratch.resize(grow(scratch.len(), scratch.len() + 1), 0);
                 continue;
             }
             96 => {
-                words.resize(words.len() * 2, 0);
+                words.resize(grow(words.len(), words.len() + 1), 0);
                 continue;
             }
             _ => {}
@@ -68,7 +77,7 @@ fn drive<S: DoorSubject>(
         let p = m[0] as usize;
         len = u32::try_from(reply.len()).unwrap();
         if p + reply.len() > m.len() {
-            m.resize((p + reply.len()) * 2, 0)
+            m.resize(grow(m.len(), p + reply.len()), 0)
         }
         m[p..p + reply.len()].copy_from_slice(&reply);
     }
@@ -84,7 +93,7 @@ fn drive<S: DoorSubject>(
             .map(|row| unpack(row, &images))
             .collect();
         let mut bytes = [0; 256];
-        let n = k::explore_detail(&mut bytes, m[8] as u32).unwrap() as usize;
+        let n = k::explore_detail(&mut bytes, u32::try_from(m[8]).unwrap()).unwrap() as usize;
         assert!(n > 0 && n <= bytes.len(), "missing K diagnostic {}", m[8]);
         let text = std::str::from_utf8(&bytes[..n]).unwrap();
         Some(Failure {

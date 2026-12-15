@@ -29,3 +29,4 @@ fn padded() {
 mod codec;
 mod fixed;
 mod index;
+mod generated;

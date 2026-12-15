@@ -1,0 +1,314 @@
+// Opcode numbers follow plan/tables/format.json. A zero head means
+// no edges. Vertex zero is a valid slot, so absence uses a sentinel.
+const WEB_DERIVES_NONE: u32=4294967295
+record WebDerivesVertex:
+	head: u32
+	marked: bool
+
+record WebDerivesEdge:
+	target: u32
+	next: u32
+
+record WebDerivesBranch:
+	end: u32
+	base: u32
+	callbacks: u32
+	locals: u32
+	last: u32
+	tested: u32
+	otherwise: u32
+	yes: u32
+	outer: u32
+	shorted: bool
+
+record WebDerivesCallback:
+	end: u32
+	source: u32
+	filter: bool
+
+fn web_derives_edge(edit nodes: Arena[WebDerivesVertex], edit edges: Arena[WebDerivesEdge], clean, src, dest: u32) -> bool:
+	if src>=nodes.len or dest>=nodes.len: return false
+	if src==clean: return true
+	var node=nodes.at(src)
+	if not edges.push(WebDerivesEdge(target: dest, next: node.head)): return false
+	node.head=edges.len
+	nodes[src]=node
+	return true
+
+fn web_derives_value(edit nodes: Arena[WebDerivesVertex], edit edges: Arena[WebDerivesEdge], clean, a, b, c: u32) -> u32:
+	let dest=nodes.len
+	if not nodes.push(WebDerivesVertex(head: 0, marked: false)): return WEB_DERIVES_NONE
+	if not web_derives_edge(edit nodes:, edit edges:, clean:, src: a, dest:): return WEB_DERIVES_NONE
+	if not web_derives_edge(edit nodes:, edit edges:, clean:, src: b, dest:): return WEB_DERIVES_NONE
+	if not web_derives_edge(edit nodes:, edit edges:, clean:, src: c, dest:): return WEB_DERIVES_NONE
+	return dest
+
+fn web_derives_pop(edit stack: Arena[u32]) -> u32:
+	if stack.len==0: return WEB_DERIVES_NONE
+	let result=stack.at(stack.len-1)
+	stack.pop()
+	return result
+
+fn web_derives_close(edit nodes: Arena[WebDerivesVertex], edges: Arena[WebDerivesEdge], seeds: Slice[u32], edit marked: Slice[u8]) -> i64:
+	facets fuel
+	var pending: Arena[u32]=arena_new(0)
+	for i in 0..<seeds.len:
+		let seed=seeds[i]
+		if seed>=nodes.len: return -3
+		var node=nodes.at(seed)
+		if not node.marked:
+			node.marked=true
+			nodes[seed]=node
+			if not pending.push(seed): return -1
+	while pending.len>0:
+		let source=web_derives_pop(edit stack: pending)
+		let node=nodes.at(source)
+		var p=node.head
+		while p!=0:
+			let link=edges.at(p-1)
+			var other=nodes.at(link.target)
+			if not other.marked:
+				other.marked=true
+				nodes[link.target]=other
+				if not pending.push(link.target): return -1
+			p=link.next
+	var n: i64=0
+	for i in 0..<marked.len:
+		let node=nodes.at(i)
+		marked[i]=0
+		if node.marked:
+			marked[i]=1
+			n+=1
+	return n
+
+fn web_derives_join(edit nodes: Arena[WebDerivesVertex], edit edges: Arena[WebDerivesEdge], edit stack: Arena[u32], edit locals: Arena[u32], edit branches: Arena[WebDerivesBranch], edit callbacks: Arena[WebDerivesCallback], edit control: u32, address: bool, clean, pc: u32) -> i64:
+	facets fuel
+	while true:
+		if branches.len>0:
+			let b=branches.at(branches.len-1)
+			if b.end==pc and b.callbacks==callbacks.len:
+				branches.pop()
+				if b.yes!=WEB_DERIVES_NONE:
+					let no=web_derives_pop(edit stack:)
+					if no==WEB_DERIVES_NONE: return -4
+					var result=clean
+					if not address or not b.shorted:
+						result=web_derives_value(edit nodes:, edit edges:, clean:, a: b.tested, b: b.yes, c: no)
+					if result==WEB_DERIVES_NONE or not stack.push(result): return -1
+				control=b.outer
+				continue
+		if callbacks.len>0:
+			let cb=callbacks.at(callbacks.len-1)
+			if cb.end==pc:
+				callbacks.pop()
+				let body=web_derives_pop(edit stack:)
+				if body==WEB_DERIVES_NONE or locals.len<2: return -4
+				locals.pop()
+				locals.pop()
+				var result=body
+				if not address:
+					result=web_derives_value(edit nodes:, edit edges:, clean:, a: cb.source, b: body, c: clean)
+				else:
+					if cb.filter: result=cb.source
+				if result==WEB_DERIVES_NONE or not stack.push(result): return -1
+				continue
+		break
+	return 0
+
+// First four words are the starts of derives, resources, arms and
+// the clean vertex. Caller supplies plan vertices through limit-1.
+// Rows are op, pc, operand, auxiliary, extra. Structural rows are
+// 61 begin(params, frame), 62 end(destination or NONE), 63 edge.
+// Item/bound auxiliary indexes the capture or outer frame. Store
+// auxiliary is router sink+1. Send carries slot, count and start of
+// count sink+1 entries in urls. Zero entries skip non-address args.
+@export_abi
+pub fn web_visit_writes(carried: u8, limit: u32, program, urls, seeds: Slice[u32], edit marked: Slice[u8]) -> i64:
+	facets fuel
+	if program.len<4 or (program.len-4)%5!=0 or carried>1 or marked.len>limit: return -3
+	let derives=program[0]
+	let resources=program[1]
+	let arms=program[2]
+	let clean=program[3]
+	if derives>resources or resources>arms or arms>clean or clean>=limit: return -3
+	for i in 0..<seeds.len:
+		if seeds[i]>=limit: return -3
+	var nodes: Arena[WebDerivesVertex]=arena_new(0)
+	var edges: Arena[WebDerivesEdge]=arena_new(0)
+	for i in 0..<limit:
+		if not nodes.push(WebDerivesVertex(head: 0, marked: false)): return -1
+	var stack: Arena[u32]=arena_new(0)
+	var locals: Arena[u32]=arena_new(0)
+	var branches: Arena[WebDerivesBranch]=arena_new(0)
+	var callbacks: Arena[WebDerivesCallback]=arena_new(0)
+	var control=clean
+	var params: u32=0
+	var frame=clean
+	var active=false
+	let address=carried==1
+	let count=(program.len-4)/5
+	for i in 0..<count:
+		let row=4+i*5
+		let op=program[row]
+		let pc=program[row+1]
+		let id=program[row+2]
+		let aux=program[row+3]
+		let extra=program[row+4]
+		if op==63:
+			if active or id>=limit or aux>=limit: return -3
+			if not web_derives_edge(edit nodes:, edit edges:, clean:, src: id, dest: aux): return -1
+			continue
+		if op==61:
+			if active or aux>=limit or id>limit: return -3
+			params=id
+			frame=aux
+			active=true
+			continue
+		if not active: return -3
+		if op==62:
+			if callbacks.len!=0 or branches.len!=0 or stack.len>1: return -4
+			if stack.len==1:
+				let source=web_derives_pop(edit stack:)
+				if id!=WEB_DERIVES_NONE:
+					if id>=limit: return -3
+					if not web_derives_edge(edit nodes:, edit edges:, clean:, src: source, dest: id): return -1
+			while locals.len>0: locals.pop()
+			control=clean
+			active=false
+			continue
+		let joined=web_derives_join(edit nodes:, edit edges:, edit stack:, edit locals:, edit branches:, edit callbacks:, edit control:, address:, clean:, pc:)
+		if joined!=0: return joined
+		var value=clean
+		var arity: u32=0
+		var combine=false
+		var carries=true
+		if op<=4:
+			value=clean
+		else if op==6:
+			if id>=derives: return -3
+			value=id
+		else if op==7:
+			if id>=resources-derives: return -3
+			value=derives+id
+		else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
+			if id>=arms-resources: return -3
+			value=resources+id
+		else if op==9:
+			if id>=limit-params: return -3
+			value=params+id
+		else if op==10 or op==11 or op==47:
+			if not address: value=frame
+			else if op!=47: value=aux
+		else if op==44 or op==51 or op==52:
+			if not address: value=aux
+		else if op==38:
+			if id>=locals.len: return -4
+			value=locals.at(id)
+		else if op==37 or op==36:
+			let v=web_derives_pop(edit stack:)
+			if v==WEB_DERIVES_NONE: return -4
+			if op==37 and not locals.push(v): return -1
+			continue
+		else if op==39:
+			if locals.len==0: return -4
+			locals.pop()
+			continue
+		else if op==40 or op==42 or op==54 or op==55:
+			continue
+		else if op==35:
+			if aux>stack.len: return -4
+			for j in 0..<aux: stack.pop()
+			continue
+		else if op==34:
+			let v=web_derives_pop(edit stack:)
+			if v==WEB_DERIVES_NONE: return -4
+			if id>=derives or aux>limit: return -3
+			var target=id
+			if address and aux!=0: target=aux-1
+			if not web_derives_edge(edit nodes:, edit edges:, clean:, src: v, dest: target): return -1
+			if not address and not web_derives_edge(edit nodes:, edit edges:, clean:, src: control, dest: id): return -1
+			continue
+		else if op==41:
+			if aux>stack.len: return -4
+			if address and (extra>urls.len or aux>urls.len-extra): return -3
+			if not address and id>=derives: return -3
+			for j in 0..<aux:
+				let v=web_derives_pop(edit stack:)
+				var target=id
+				if address:
+					let sink=urls[extra+(aux-1-j)]
+					if sink==0: continue
+					if sink>limit: return -3
+					target=sink-1
+				if not web_derives_edge(edit nodes:, edit edges:, clean:, src: v, dest: target): return -1
+			if not address and not web_derives_edge(edit nodes:, edit edges:, clean:, src: control, dest: id): return -1
+			continue
+		else if op==30 or op==31:
+			let v=web_derives_pop(edit stack:)
+			if v==WEB_DERIVES_NONE: return -4
+			var last=WEB_DERIVES_NONE
+			if locals.len!=0: last=locals.at(locals.len-1)
+			var otherwise=WEB_DERIVES_NONE
+			if op==31: otherwise=v
+			var tested=v
+			if address: tested=clean
+			if not branches.push(WebDerivesBranch(end: WEB_DERIVES_NONE, base: stack.len, callbacks: callbacks.len, locals: locals.len, last:, tested:, otherwise:, yes: WEB_DERIVES_NONE, outer: control, shorted: false)): return -1
+			if not address:
+				control=web_derives_value(edit nodes:, edit edges:, clean:, a: control, b: v, c: clean)
+				if control==WEB_DERIVES_NONE: return -1
+			if op==31 and not stack.push(v): return -1
+			continue
+		else if op==29:
+			if branches.len==0: return -4
+			let top=branches.len-1
+			var branch=branches.at(top)
+			branch.end=id
+			if stack.len<branch.base or stack.len-branch.base>1: return -4
+			if stack.len>branch.base: branch.yes=web_derives_pop(edit stack:)
+			if branch.otherwise!=WEB_DERIVES_NONE and not stack.push(branch.otherwise): return -1
+			if locals.len>branch.locals or branch.locals-locals.len>1: return -4
+			if locals.len<branch.locals:
+				if not locals.push(branch.last): return -1
+				branch.shorted=true
+			branches[top]=branch
+			continue
+		else if op==48 or op==49:
+			let list=web_derives_pop(edit stack:)
+			if list==WEB_DERIVES_NONE: return -4
+			if not callbacks.push(WebDerivesCallback(end: id, source: list, filter: op==49)): return -1
+			var index=list
+			if address: index=clean
+			if not locals.push(list) or not locals.push(index): return -1
+			continue
+		else:
+			combine=true
+			if op==5 or op==12 or op==20 or op==32 or op==27:
+				arity=1
+				if op==27 and address: carries=false
+			else if (op>=15 and op<=19) or op==28 or (op>=21 and op<=26):
+				arity=2
+				if address and op>=21 and op<=26: carries=false
+			else if op==33:
+				if id>=WEB_DERIVES_ARITY.len: return -4
+				arity=as_u32(WEB_DERIVES_ARITY[id])-48
+				if address and (id==2 or id==3 or id==17 or id==22 or id==34 or id==35 or id==40): carries=false
+			else if op==13: arity=aux
+			else if op==14: arity=id
+			else if op==46:
+				if id>stack.len/2: return -4
+				arity=id*2
+			else: return -3
+		if combine:
+			if arity>stack.len: return -4
+			if carries:
+				value=nodes.len
+				if not nodes.push(WebDerivesVertex(head: 0, marked: false)): return -1
+			for j in 0..<arity:
+				let v=web_derives_pop(edit stack:)
+				if carries and not web_derives_edge(edit nodes:, edit edges:, clean:, src: v, dest: value): return -1
+		if value>=nodes.len: return -3
+		if not stack.push(value): return -1
+	if active: return -4
+	return web_derives_close(edit nodes:, edges:, seeds:, edit marked:)
+
+const WEB_DERIVES_ARITY: Slice[u8]=b"041111222221222111221121132224411222331222221111322511131113211"

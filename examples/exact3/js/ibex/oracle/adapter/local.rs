@@ -7,7 +7,7 @@ impl Host {
                     self.ids.push(0);
                     self.pending.push(None);
                 }
-                4294967294 => return Err("local request id exhausted".into()),
+                4294967294 => panic!("attempt to add with overflow"),
                 4294967295 => unreachable!(),
                 _ => {
                     self.pending[slot as usize] = Some(shape);

@@ -20,6 +20,11 @@ def run(*args, fail=False, **kwargs):
     label = clean(shlex.join(list(map(str, args))))
     print(label, flush=True)
     stage['commands'].append(label)
+    # Older LLVM linkers cannot parse the arm64e.x1 stanza of SDK 27.
+    if args[:2] == (laser, 'test') and sys.platform == 'darwin' and not env.get('SDKROOT'):
+        sdk = Path('/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk')
+        if sdk.is_dir():
+            kwargs['env'] = dict(env, SDKROOT=str(sdk))
     p = subprocess.run(args, capture_output=True, text=True, **kwargs)
     if bool(p.returncode) != fail:
         raise RuntimeError(clean(p.stdout[-3000:]+p.stderr[-3000:]))
@@ -97,11 +102,12 @@ def main():
             print('fragment roots: Rust ns, K ns, checksum')
             print(*rows,sep='\n')
             return
-    import fragments
+    import fragments, observed
     if mode not in ['k','replay']:
         fragments.harvest(work,run,mode)
-    tests = '\n'.join([cases(),fragments.vectors(literal),Path('oracle/private.lsrk').read_text()])
+    tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),Path('oracle/private.lsrk').read_text()])
     stage['fragments']=len(Path('oracle/fragment.tsv').read_text().splitlines())
+    stage['observed']=len(Path('oracle/observed.tsv').read_text().splitlines())
     replay = work/'replay.lsrk'
     replay.write_text(text+'\n'+tests)
     info = json.loads(run(laser,'test',replay,'--json'))
@@ -110,6 +116,10 @@ def main():
     stage.update(passed=info['passed'],arms=info['arms'])
     if mode=='replay':
         return
+    wasm = work/'replay.wasm'
+    run(laser,'build',replay,'--release','--lean','--target=wasm32','-o',wasm)
+    stage['wasm_passed'] = int(run('node','oracle/wasm.mjs',wasm))
+    assert stage['wasm_passed'] == info['passed']
     stage['refused'] = []
     for before,after in [('if i==0: return false','if i==1: return false')]:
         assert before in text

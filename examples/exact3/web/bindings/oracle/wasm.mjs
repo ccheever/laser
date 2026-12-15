@@ -193,4 +193,6 @@ if (k.laser_web_bindings_private_constants) query("bindings_private_constants",[
 if (k.laser_web_bindings_private_rows) query("bindings_private_rows",[],1)
 if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_selection_limits) query("bindings_selection_limits",[],1)
 if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_visit_limits) query("bindings_visit_limits",[],1)
+if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_style_limits) query("bindings_style_limits",[],1)
+if (process.env.BINDINGS_LIMITS || k.laser_web_bindings_constant_limits) query("bindings_constant_limits",[],1)
 console.log(calls)

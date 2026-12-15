@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/types/src/closed.rs,630,src,complete,2,components/eligibility.lsrk components/reach.lsrk components/closed.lsrk,"K checks local declarations and the view, reaches components, counts uses, taints candidates and prunes cycles and excessive depths."
+contract/types/src/component.rs,1443,src,untouched,0,,Original Rust body remains.
+contract/types/src/component/derives.rs,286,src,untouched,0,,Original Rust body remains.
+contract/types/src/uses.rs,567,src,untouched,0,,Original Rust body remains.
