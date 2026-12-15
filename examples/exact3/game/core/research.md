@@ -1355,3 +1355,11 @@ three native tests. All 16 targeted edits failed. The runtime
 observer reproduced all 6,204 bytes of the name and error table.
 The native World archive approved 919/1,742. Its omission check
 passed 30 controls with one ignored and refused 50 skipped calls.
+
+[observed] The 17:38 snapshot f1170d791 joined 197 sources.
+The matching Update 5 compiler and checker approved 6,732 of
+12,244 check sites on each target, with 5,512 residual. The
+Wasm module occupied 801,505 bytes. The fresh automatic sweep
+of world/fixed_rows.lsrk rejected all 248 edits, with zero
+timeouts. Both tool hashes matched at completion. The previous
+17 survivors and the changes they prompted are recorded above.

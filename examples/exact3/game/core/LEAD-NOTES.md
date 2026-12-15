@@ -1101,3 +1101,30 @@ AssertionError
 This process inherited 9d7587d8 and the installed pair changed to
 91ed8193. Keep the assertion. Regenerate the receipt in a fresh
 environment with one compiler and checker pair for the entire run.
+
+## 17:45 UTC
+
+### Content
+
+The 13:18 run passed 449 cases and rejected all 115 replay edits,
+including the missing decode check from 12:38. The final compiler
+comparison stopped publication.
+
+```text
+compiler-pin /home/ccheever/k-port/compiler-pin differ: byte 2, line 1
+```
+
+The recorded pin was 9d7587d8. Keep that comparison and rerun
+against 91ed8193 with a matching checker.
+
+### Reads
+
+The 13:18 adapter check stopped in reads/oracle/run.py lines
+142 and 47 before starting the suite.
+
+```text
+RuntimeError: Missing or inconsistent compiler pins: {'91ed8193ec878057442a32463ff2c33e4a7b57be', '9d7587d8ff26367b49c573e7b913cfbdd79e2d64'}
+```
+
+Keep the refusal. Source lane-env.sh again before starting a
+fresh check. The next queued combined runs reload it on launch.
