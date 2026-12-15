@@ -356,3 +356,23 @@ original functions, including the generated fold_cases families, direct
 AST cases, missing names, recursion, scope hiding and unsupported values.
 The earlier number helper failed to parse when its output parameter
 used the keyword out. See scratch/math/verify-out.log in the lane.
+
+## Type token faces
+
+The common typeface parser now supplies weight, explicit style and
+family range as well as longhand order. faces.lsrk implements the
+lowering check and locally supplies the family_members subset until
+kernel/style has callable K for it. It observes ASCII case folding,
+quoted commas, quoted generics, first matching declaration, inherited
+node style and the inclusive 600 weight threshold. Use an implicit
+weight of 400 even when the node has its own weight. The first
+unavailable face produces the public lower-font-face message, including
+the extra space when neither node nor type token specifies italic.
+
+The 136 focused tests covered 1,512 Rust calls to bundled_faces, 288
+to longhands and the private probes. The full production style join
+verified 2,509 of 3,997 sites. The face fixture copies the private
+types and function from the pin, with the same input projection used
+by the adapter. The theme stack constructor and token choice still
+run in Rust. Keep the row partial pending the remaining work and
+independent mutation checks.

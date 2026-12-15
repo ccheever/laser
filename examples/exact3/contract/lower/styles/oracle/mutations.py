@@ -179,7 +179,7 @@ seeds += [
     ('columns','if cl_same(a: word, b: b"auto"): continue','if cl_same(a: word, b: b"Auto"): continue'),
     ('columns','if parsed.status==0 and f64_from_bits(parsed.bits)>=0.0:\n    return cl_styles_column_number',
                'if parsed.status==0 and f64_from_bits(parsed.bits)>0.0:\n    return cl_styles_column_number'),
-    ('column_long','if n==0 or n==CL_NONE:', 'if n==CL_NONE:'),
+    ('column_long','if n==0 or n==CL_NONE: return CL_TAGS_BAD', 'if n==CL_NONE: return CL_TAGS_BAD'),
     ('column_long','if parsed.status==0 and f64_from_bits(parsed.bits)>=0.0: return parsed.bits',
                    'if parsed.status==0 and f64_from_bits(parsed.bits)>0.0: return parsed.bits'),
     ('column_long','a positive integer or `auto`','a positive number or `auto`'),
@@ -264,4 +264,17 @@ seeds += [
     ('fold','dst[at+i]=dst[start+i]','dst[at+i]=0'),
     ('fold','if end<top or end-top<16: return 6','if end<top or end-top<=16: return 6'),
     ('fold','if graph.len<17 or mode>6: return 5','if graph.len<17 or mode>7: return 5'),
+]
+seeds += [
+    ('faces','if style==0: style=as_u32(data[p])', 'if style!=0: style=as_u32(data[p])'),
+    ('faces','if weight<600 or data.read_u16_le(face)>=600:', 'if weight<=600 or data.read_u16_le(face)>=600:'),
+    ('faces','if weight<600 or data.read_u16_le(face)>=600:', 'if weight<600 or data.read_u16_le(face)>600:'),
+    ('faces','and style!=1+as_u32(data[face+2])', 'and style==1+as_u32(data[face+2])'),
+    ('faces','if named: return CL_NONE', 'if named: return at'),
+    ('faces','if cl_faces_generic(name): return CL_NONE','if not cl_faces_generic(name): return CL_NONE'),
+    ('faces','if c==quote: quote=0','if c!=quote: quote=0'),
+    ('faces','if weight==CL_NONE: weight=400', 'if weight==CL_NONE: weight=600'),
+    ('faces','if info[1]!=0: style=2','if info[1]!=0: style=1'),
+    ('faces','if bad==CL_NONE: return 0','if bad==CL_NONE: return CL_NONE'),
+    ('faces','has no real ', 'has a real '),
 ]

@@ -33,6 +33,10 @@ def prepare(work):
              ('pub(crate) fn row_name(', '/// The press row an')]
     (work/'state_rules.rs').write_text(''.join(section('states',*pair) for pair in parts))
     (work/'entry.rs').write_text(section('theme','pub(crate) struct ThemeEntry', "/// The plan's `theme.kind`"))
+    (work/'face_types.rs').write_text(section('lib','#[derive(Debug, Clone, PartialEq)]\nstruct DeclaredFont', '/// At most this many refusals'))
+    (work/'face_body.rs').write_text(section('type_tokens','fn bundled_faces(', '/// The tokens of'))
+    shutil.copyfile(here/'adapter/faces.rs',work/'face_data.rs')
+    shutil.copyfile(here/'face_cases.rs',work/'face_cases.rs')
     (work/'type_rows.rs').write_text(section('type_tokens','fn longhands(', 'impl Lowerer'))
     (work/'lengths.rs').write_text(section('atoms/style','fn line_width(', "/// A shorthand's words"))
     (work/'frame_tokens.rs').write_text(section('keyframes','pub(crate) fn tokens(', '#[cfg(test)]'))

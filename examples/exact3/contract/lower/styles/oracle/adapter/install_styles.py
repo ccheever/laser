@@ -149,6 +149,17 @@ def length_bridge(text):
 
 
 def type_bridge(text):
+    text += '\n'+(here/'faces.rs').read_text()
+    text = replace(text,'fn bundled_faces(','''
+    let data=face_data(font,declared);
+    let mut dst=vec![0; name.len()+value.len()+data.len()+192];
+    let n=cl_ffi::cl_styles_bundled_faces(name.as_bytes(),value.as_bytes(),&data,&mut dst).unwrap();
+    crate::tags::record("bundled_faces");
+    if n==0 { return Ok(()); }
+    let bytes=std::str::from_utf8(&dst[..n as usize]).unwrap();
+    let (id,message)=bytes.split_once(char::from(0)).unwrap();
+    assert_eq!(id,"lower-font-face");
+    err("lower-font-face",message,span)''')
     return replace(text,'fn longhands(','''
     let mut dst=[0;5];
     let n=cl_ffi::cl_styles_type_longhands(value.as_bytes(),&mut dst).unwrap();

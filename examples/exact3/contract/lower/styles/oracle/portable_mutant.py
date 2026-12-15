@@ -31,7 +31,8 @@ families = {
     'template': ['template'],
     'sides': ['sides', 'side_arm'],
     'lengths': ['px','line_width','measure'],
-    'type_tokens': ['type_rows'],
+    'faces': ['faces'],
+    'type_tokens': ['type_rows', 'faces'],
     'keyframes': ['tokens'],
     'states': ['press', 'row_name', 'target', 'state', 'lint', 'value'],
 }

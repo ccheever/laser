@@ -30,3 +30,21 @@ pub fn test_cl_styles_token_boundary() -> bool:
   if cl_styles_theme_valid(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00"): return false
   if cl_styles_theme_valid(b"\x01\x00\x00\x00\x00\x00\x00\x00\x00"): return false
   return not cl_styles_theme_valid(b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00")
+
+fn cl_styles_test_faces(name, input: Slice[u8], expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let size=input.read_u32_le(0)
+  let n=cl_styles_bundled_faces(name:, value: input.tail(4).take(size), data: input.tail(4+size), edit dst: dst.as_mut_slice())
+  return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cl_styles_faces_boundary() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  let font=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+  if cl_styles_bundled_faces(name: b"x", value: b"600 1em", data: font, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_bundled_faces(name: b"x", value: b"1em", data: font.take(8), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_faces_validate(b"\x04\x00\x00\x00\x00\x00\x00\x00\x00")!=CL_NONE: return false
+  if cl_faces_validate(b"\x03\xff\xff\xff\xff\x00\x00\x00\x00")!=CL_NONE: return false
+  if cl_faces_validate(b"\x01\x00\x00\x00\x00\x01\x00\x00\x00")!=CL_NONE: return false
+  return cl_faces_validate(b"\x02\x00\x00\x00\x00\x01\x00\x00\x00\x20\x00\x02")==CL_NONE

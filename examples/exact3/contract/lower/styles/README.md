@@ -33,8 +33,6 @@ cl_styles_rows and cl_styles_longhands outputs are style bytes and
 NUL-separated authored identifiers respectively. A bad stream or
 insufficient space returns CL_NONE for u32 and CL_TAGS_BAD for u64.
 Discard private output on failure. The calling job owns all storage.
-The check and oracle have 318 Rust, 206 Python, 51 test K, 13 JavaScript
-and 7 shell lines at this checkpoint, excluded from coverage.
 
 cl_styles_refusal consumes exactly one tag attribute row and a state
 name without its leading colon. On a diagnostic the high word is 1
@@ -169,11 +167,6 @@ the literal span, and the result holds the diagnostic ID, NUL and message.
 The low word is the byte count. Invalid UTF-8 or insufficient storage
 returns CL_TAGS_BAD. The job drops all unpublished data.
 
-At this checkpoint the oracle directory contains 1,647 Rust, 463 Python,
-357 K, 13 JavaScript and 16 shell lines, excluding the adapter.
-The driver adds seven shell lines. The adapter has 702 Rust and 174
-Python lines. All of these counts exclude data and generated bindings.
-
 ## Timeline components
 
 cl_styles_timeline takes the property name and literal, a u32 offset
@@ -292,3 +285,20 @@ word 6 selects f64 bits, bool or string (1, 2, 3). Word 7 is the
 scalar or offset in the high word and byte length in the low word.
 Copy or consume the range before releasing the storage. The test
 observer also reads remaining visits at 0 and constructed bytes at 8.
+
+## Bundled typefaces
+
+cl_styles_bundled_faces takes a token name, value and borrowed font
+stream. Emit node uses in source order then declarations in BTreeMap
+order. Each record starts with one byte for unknown, normal, italic or
+declared (0 through 3). Follow it with the u32 name length, UTF-8 name
+(empty for uses), u32 face count and pairs of u16 maximum weight and
+u8 italic flag. All integers use little endian. Supply output space for
+both inputs, the longest declaration name and 192 extra bytes. Zero
+accepts the face. A positive size identifies a diagnostic ID, NUL and
+message at the token span. CL_NONE rejects the projection or capacity.
+Release all buffers on return. No family ID allocation happens here.
+
+The style driver and oracle have 2,243 Rust, 618 Python, 509 test K,
+13 JavaScript and 23 shell lines excluding generated data and bindings.
+The adapter adds 1,121 Rust and 198 Python lines.
