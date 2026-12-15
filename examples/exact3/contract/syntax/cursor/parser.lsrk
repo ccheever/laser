@@ -8,23 +8,37 @@ const CS_P_NEWLINE: u32=11
 fn cs_p_init(count: u32) -> CsParser:
   return CsParser(source: 0, lines: 0, tokens: count, pos: 0, names: 0, margin_ranges: 0, expression_ranges: 0, depth: 0, type_depth: 0, stmt_depth: 0, view_depth: 0, last: 0, free: 0, retired: 0, edits: 0, canonical_option_edits: CS_NONE, methods: 0, in_block: false, recover: false, recovered: 0, hidden: 0, first_refused: false, opt_seq: 0, cst: CS_NONE, stop_before_strict_eq: false)
 
+// Distinguish the token selected at a saturated cursor from the
+// position left after next. A caller already beyond EOF stays there.
+@export_abi
+pub fn cs_p_position(start, count: u32) -> CsResult:
+  if count==0: return CsResult(status: CS_NONE, value: start)
+  let last=count-1
+  if start>=last: return CsResult(status: last, value: start)
+  return CsResult(status: start, value: start+1)
+
+@export_abi
+pub fn cs_p_lookahead(start, count: u32) -> u32:
+  if count==0: return CS_NONE
+  if start>=count-1: return count-1
+  return start+1
+
 fn cs_p_peek(p: CsParser, tokens: Slice[u32]) -> CsToken:
-  var pos=p.pos
-  if pos>=p.tokens: pos=p.tokens-1
-  return cs_token_at(tokens:, idx: pos)
+  let current=cs_p_position(start: p.pos, count: p.tokens)
+  return cs_token_at(tokens:, idx: current.status)
 
 fn cs_p_peek_kind(p: CsParser, tokens: Slice[u32]) -> u32:
   let t=cs_p_peek(p:, tokens:)
   return t.kind
 
 fn cs_p_peek2(p: CsParser, tokens: Slice[u32]) -> u32:
-  var pos=p.tokens-1
-  if p.pos<pos: pos=p.pos+1
+  let pos=cs_p_lookahead(start: p.pos, count: p.tokens)
   return tokens[pos*11]
 
 fn cs_p_next(edit p: CsParser, tokens: Slice[u32]) -> CsToken:
-  let t=cs_p_peek(p:, tokens:)
-  if p.pos<p.tokens-1: p.pos=p.pos+1
+  let current=cs_p_position(start: p.pos, count: p.tokens)
+  let t=cs_token_at(tokens:, idx: current.status)
+  p.pos=current.value
   return t
 
 fn cs_p_at_ident(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
@@ -316,3 +330,20 @@ pub fn cs_p_consume(mode, start: u32, tokens: Slice[u32], text, word: Slice[u8],
     size=cs_p_name_message(tokens:, text:, id: start, edit dst:)
   if size==CS_NONE: return invalid
   return CsResult(status: token.status, value: size)
+
+// Test an identifier (0) or punctuation (1), or consume punctuation
+// on a match (2). The caller lends the same token prefix on retries.
+@export_abi
+pub fn cs_p_word(mode, start: u32, tokens: Slice[u32], text, word: Slice[u8]) -> CsResult:
+  let count=tokens.len/11
+  let invalid=CsResult(status: CS_NONE, value: start)
+  if tokens.len%11!=0 or count==0 or mode>2: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  var hit=false
+  if mode==0: hit=cs_p_at_ident(p:, tokens:, text:, word:)
+  else if mode==1: hit=cs_p_at_punct(p:, tokens:, text:, word:)
+  else: hit=cs_p_eat_punct(edit p:, tokens:, text:, word:)
+  if hit: return CsResult(status: 1, value: p.pos)
+  return CsResult(status: 0, value: p.pos)

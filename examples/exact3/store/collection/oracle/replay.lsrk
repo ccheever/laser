@@ -222,6 +222,8 @@ fn col_case_cut(b: Slice[u8]) -> bool:
 
 fn col_case_reclaim(b: Slice[u8]) -> bool:
 	var plan: FixedArray[u32,6]=fixed_new()
+	if col_reclaim_begin(complete: true,steps: 10,deletes: 1,edit plan: plan.as_mut_slice())!=0: return false
+	if col_reclaim_begin(complete: true,steps: 9,deletes: 1,edit plan: plan.as_mut_slice().take_mut(5))!=0: return false
 	var cmd=col_reclaim_begin(complete: b[1]!=0, steps: as_u32(b[0]), deletes: 4, edit plan: plan.as_mut_slice())
 	var replies=as_u32(b[4])*256+as_u32(b[5])
 	var at: u32=6
@@ -376,7 +378,8 @@ fn col_case_probe_row(b: Slice[u8]) -> bool:
 fn col_case_probe_drive(b: Slice[u8]) -> bool:
 	let i=col_u64(src: b,at: 0)
 	if col_probe_id(index: i,width: 100,i: 99,rows: 3000)!=col_u64(src: b,at: 8): return false
-	if col_probe_ns(seconds: i,nanos: 234567890)!=col_u64(src: b,at: 16): return false
+	var ns: FixedArray[u64,1]=fixed_new()
+	if not col_probe_ns(seconds: i,nanos: 234567890,edit value: ns.as_mut_slice()) or ns[0]!=col_u64(src: b,at: 16): return false
 	var token: FixedArray[u8,8]=fixed_new()
 	let n=col_probe_token(cursor: i,edit dst: token.as_mut_slice())
 	return col_eq(a: token.as_slice().take(n),b: b.tail(24))
@@ -607,6 +610,10 @@ fn col_case_width(b: Slice[u8]) -> bool:
 	var h: FixedArray[u64,1536]=fixed_new()
 	var dst: FixedArray[u8,1024]=fixed_new()
 	if not col_primary_begin(spec: spec.as_slice().take(n),count: 1,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	h[7]=1024
+	if ca_marked(h: h.as_slice(),c: as_u32(h[5])): h[7]=1020
+	if col_primary_push(edit h: h.as_mut_slice(),tag: 5,bits: 0,data: b"",edit dst: dst.as_mut_slice()) or h[1]!=as_u64(CA_LENGTH): return false
+	if not col_primary_begin(spec: spec.as_slice().take(n),count: 1,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
 	let ok=col_primary_push(edit h: h.as_mut_slice(),tag: 5,bits: 0,data: data.as_slice().take(zeros+as_u32(body[4])),edit dst: dst.as_mut_slice())
 	if not ok: return body.len==5
 	return col_eq(a: body.tail(5),b: dst.as_slice().take(as_u32(h[7])))
@@ -827,6 +834,7 @@ fn col_case_recover(b: Slice[u8]) -> bool:
 	let canonical=rest.tail(1).take(as_u32(rest[0])-1)
 	var h: FixedArray[u64,512]=fixed_new()
 	var keys: FixedArray[u8,21]=fixed_new()
+	if col_origin_select(spec: spec.as_slice().take(1),app:,name:,projected: false,edit h: h.as_mut_slice(),edit keys: keys.as_mut_slice())!=CA_LENGTH: return false
 	if col_origin_select(spec: spec.as_slice().take(n),app:,name:,projected: body[0]!=0,edit h: h.as_mut_slice(),edit keys: keys.as_mut_slice())!=0: return false
 	if col_origin_gate(h: h.as_slice(),uncertain: false,opening: true,app:,name:)!=1: return false
 	var dst: FixedArray[u8,256]=fixed_new()
@@ -1030,3 +1038,16 @@ fn col_case_identity(b: Slice[u8]) -> bool:
 	for i in 0..<count: meta[i]=col_u64(src: b,at: 4+i*8)
 	var h: FixedArray[u64,128]=fixed_new()
 	return col_origin_identity(generation: as_u64(b[0]),stamp: as_u64(b[1]),seq: 2,meta: meta.as_slice().take(count),bytes: b.tail(4+8*count),edit h: h.as_mut_slice())==(b[2]!=0)
+
+fn col_case_frame(b: Slice[u8]) -> bool:
+	var meta: FixedArray[u64,128]=fixed_new()
+	var heap: FixedArray[u64,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=as_u32(b[1])
+	for i in 0..<n: meta[i]=col_u64(src: b,at: 3+8*i)
+	let tail=b.tail(3+8*n)
+	let data=tail.take(as_u32(b[2]))
+	let expected=tail.tail(data.len)
+	if col_frame(meta: meta.as_slice().take(n),bytes: data,ticket: b[0]!=0,edit h: heap.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=CA_FULL: return false
+	if col_frame(meta: meta.as_slice().take(n),bytes: data,ticket: b[0]!=0,edit h: heap.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len))!=0: return false
+	return heap[6]==as_u64(expected.len) and col_eq(a: dst.as_slice().take(expected.len),b: expected)

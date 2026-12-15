@@ -1,0 +1,57 @@
+// Settled records have one opaque payload pin and an optional sealed
+// move run. The second word charges both, not just the number of pins.
+@export_abi
+pub fn ash_settle(edit q: Slice[u32], moves: u32) -> u32:
+	if moves>=64 or q[1]>=64-moves: return 64
+	let slot=q[0]
+	q[0]+=1
+	q[1]+=1+moves
+	return slot
+
+@export_abi
+pub fn ash_record(q: Slice[u32], newest: u32) -> u32:
+	if newest>=q[0]: return 64
+	return q[0]-1-newest
+
+@export_abi
+pub fn ash_input_len(records, moves: u32, loss: bool) -> u32:
+	if loss: return records+moves+1
+	return records+moves
+
+@export_abi
+pub fn ash_pad_stamp(stamp, removed: u64) -> u64:
+	if stamp<removed: return removed
+	return stamp
+
+// Returns bit 0 for primary, bit 1 to terminate the previous gesture.
+@export_abi
+pub fn ash_primary(primary: bool, phase, held: u32) -> u32:
+	if not primary or phase!=0: return 0
+	if held!=0: return 3
+	return 1
+
+// Cancel action 0 refuses, 1 requests the next supplied contact,
+// 2 cancels the outstanding remainder, 3 completes. A cancel whose
+// first point released the last held ID still visits all later samples.
+@export_abi
+pub fn ash_cancel(focused: bool, held: u32, started, next: bool) -> u32:
+	if not started and (not focused or held==0): return 0
+	if next: return 1
+	if held!=0: return 2
+	return 3
+
+// Input tags are pointer, key, button, axis, removal, cancel and focus.
+// Return the dispatch request, or zero on refusal. A fresh empty down
+// acknowledges cancellation without accepting the new gesture.
+@export_abi
+pub fn ash_dispatch(tag: u32, focused: bool, held: u32, fresh: bool) -> u32:
+	if not focused: return 0
+	if tag<5: return tag+1
+	if tag!=5 or held==0: return 0
+	if fresh: return 7
+	return 6
+
+@export_abi
+pub fn ash_pointer_id(id: i32) -> u32:
+	if id<0 or id>=32: return 32
+	return as_u32(id)

@@ -1,0 +1,292 @@
+// A missing u16 is one past the glyph domain. Read u32 into u64 so
+// a legal 0xffffffff is distinct from a short read.
+fn ct_be(d: Slice[u8], p: u32) -> u32:
+	if p>=d.len or d.len-p<2: return 65536
+	return (as_u32(d[p])<<8)|as_u32(d[p+1])
+
+fn ct_long(d: Slice[u8], p: u32) -> u64:
+	if p>=d.len or d.len-p<4: return 0x100000000
+	return (as_u64(ct_be(d:, p:))<<16)|as_u64(ct_be(d:, p: p+2))
+
+fn ct_kern(d: Slice[u8], edit a: Slice[u64]) -> bool:
+	facets fuel
+	let version=ct_be(d:, p: 0)
+	var p: u32=4
+	var count=as_u64(ct_be(d:, p: 2))
+	var header: u32=6
+	if version==1 and count==0:
+		p=8
+		count=ct_long(d:, p: 4)
+		header=8
+	else if version!=0 or count==65536: return false
+	if count>0xffffffff: return false
+	for i in 0..<as_u32(count):
+		if p>d.len or d.len-p<header: return false
+		let cov=ct_be(d:, p: p+4)
+		var length=as_u64(ct_be(d:, p: p+2))
+		if version==1:
+			length=ct_long(d:, p:)
+			if (cov&255)!=0: return false
+		else if (cov>>8)!=0: return false
+		if length<as_u64(header+8) or length>as_u64(d.len-p): return false
+		let n=ct_be(d:, p: p+header)
+		if header+8+n*6>as_u32(length): return false
+		for j in 0..<n:
+			let q=p+header+8+j*6
+			if ct_be(d:, p: q+4)!=0:
+				let _=ct_pair(edit a:, left: ct_be(d:, p: q), right: ct_be(d:, p: q+2))
+		p=p+as_u32(length)
+	return true
+
+// Coverage lists and class definitions have the same range format.
+// A class active in the hyphen row also marks its glyphs in bank 3.
+fn ct_group(d: Slice[u8], p, mask: u32, classes: bool, active: Slice[u8], edit a: Slice[u64]) -> bool:
+	facets fuel
+	let fmt=ct_be(d:, p:)
+	if fmt!=1 and fmt!=2: return false
+	var count=ct_be(d:, p: p+2)
+	var first: u32=0
+	if classes and fmt==1:
+		first=count
+		count=ct_be(d:, p: p+4)
+	if count>65535: return false
+	for j in 0..<count:
+		var start: u32=0
+		var end: u32=0
+		var cls: u32=1
+		if fmt==2:
+			let q=p+4+j*6
+			start=ct_be(d:, p: q)
+			end=ct_be(d:, p: q+2)
+			if classes: cls=ct_be(d:, p: q+4)
+			if end>65535: return false
+		else if classes:
+			cls=ct_be(d:, p: p+6+j*2)
+			start=first+j
+			end=start
+		else:
+			start=ct_be(d:, p: p+4+j*2)
+			end=start
+		if cls>65535: return false
+		if cls!=0:
+			var banks=mask
+			if classes and cls<active.len and active[cls]!=0: banks=banks|8
+			if not ct_mark(edit a:, mask: banks, first: start, last: end): return false
+	return true
+
+fn ct_coverage(d: Slice[u8], p, mask: u32, edit a: Slice[u64]) -> bool:
+	facets fuel
+	return ct_group(d:, p:, mask:, classes: false, active: b"", edit a:)
+
+fn ct_class(d: Slice[u8], p, target: u32) -> u32:
+	facets fuel
+	let fmt=ct_be(d:, p:)
+	let n=ct_be(d:, p: p+2)
+	if fmt==1:
+		let count=ct_be(d:, p: p+4)
+		if target>=n and target-n<count: return ct_be(d:, p: p+6+(target-n)*2)
+	else if fmt==2:
+		for j in 0..<n:
+			let q=p+4+j*6
+			if target>=ct_be(d:, p: q) and target<=ct_be(d:, p: q+2): return ct_be(d:, p: q+4)
+	return 0
+
+fn ct_value_size(fmt: u32) -> u32:
+	facets fuel
+	var n: u32=0
+	for i in 0..<16: n=n+((fmt>>i)&1)*2
+	return n
+
+fn ct_nonzero(d: Slice[u8], off: u64, size: u32) -> bool:
+	facets fuel
+	if off+as_u64(size)>as_u64(d.len): return true
+	for i in 0..<size:
+		if d[as_u32(off)+i]!=0: return true
+	return false
+
+// Stream coverage in source order. Only the first setCount glyphs
+// have pair sets, but even unused coverage records must be readable.
+fn ct_explicit(d: Slice[u8], cov, size: u32, edit a: Slice[u64]) -> bool:
+	facets fuel
+	let fmt=ct_be(d:, p: cov)
+	let n=ct_be(d:, p: cov+2)
+	let sets=ct_be(d:, p: 8)
+	if (fmt!=1 and fmt!=2) or n>65535 or sets>65535: return false
+	let sp=as_u32(a[6145])
+	let hy=as_u32(a[6146])
+	var used: u32=0
+	for j in 0..<n:
+		var left=ct_be(d:, p: cov+4+j*2)
+		var last=left
+		if fmt==2:
+			left=ct_be(d:, p: cov+4+j*6)
+			last=ct_be(d:, p: cov+6+j*6)
+		if last>65535 or left>last: return false
+		while used<sets and left<=last:
+			let p=ct_be(d:, p: 10+used*2)
+			let pairs=ct_be(d:, p:)
+			if p>65535 or pairs>65535 or p+2+pairs*(size+2)>d.len: return false
+			if pairs!=0:
+				let _=ct_mark(edit a:, mask: 4+ct_yes(left!=sp), first: left, last: left)
+			for k in 0..<pairs:
+				let q=p+2+k*(size+2)
+				let right=ct_be(d:, p: q)
+				if left==sp or right==sp or left==hy:
+					if ct_nonzero(d:, off: as_u64(q+2), size:):
+						let _=ct_pair(edit a:, left:, right:)
+				else:
+					let _=ct_mark(edit a:, mask: 5, first: right, last: right)
+			used=used+1
+			left=left+1
+	return used==sets
+
+fn ct_matrix(d: Slice[u8], cov, size: u32, edit a: Slice[u64]) -> bool:
+	facets fuel
+	a[6144]=a[6144]&3
+	if not ct_coverage(d:, p: cov, mask: 69, edit a:): return false
+	let cd1=ct_be(d:, p: 8)
+	let cd2=ct_be(d:, p: 10)
+	let rows=ct_be(d:, p: 12)
+	let cols=ct_be(d:, p: 14)
+	if cols>65535: return false
+	if not ct_group(d:, p: cd1, mask: 5, classes: true, active: b"", edit a:): return false
+	let stride=as_u64(cols*size)
+	if cols>0:
+		for r in 0..<rows:
+			if ct_nonzero(d:, off: as_u64(16)+as_u64(r)*stride, size:): return false
+	if (a[6144]&8)!=0:
+		let row=ct_class(d:, p: cd1, target: as_u32(a[6146]))
+		if row<rows:
+			var active: FixedArray[u8, 65536]=fixed_new()
+			for c in 1..<cols:
+				let off=as_u64(16)+as_u64(row)*stride+as_u64(c*size)
+				if ct_nonzero(d:, off:, size:): active[c]=1
+			return ct_group(d:, p: cd2, mask: 5, classes: true, active: active.as_slice(), edit a:)
+	return ct_group(d:, p: cd2, mask: 5, classes: true, active: b"", edit a:)
+
+// Ligature, contextual and chained contextual rules share a set
+// directory. A class-zero slot is opaque even if its rule list is empty.
+fn ct_rules(d: Slice[u8], chain, lig: bool, edit a: Slice[u64]) -> bool:
+	facets fuel
+	let fmt=ct_be(d:, p: 0)
+	if fmt!=1 and (fmt!=2 or lig): return false
+	let cov=ct_be(d:, p: 2)
+	if cov>65535 or not ct_coverage(d:, p: cov, mask: 7, edit a:): return false
+	var head: u32=4
+	var seqs: u32=1
+	if chain: seqs=3
+	if fmt==2:
+		for i in 0..<seqs:
+			let cd=ct_be(d:, p: head)
+			if cd>65535 or not ct_group(d:, p: cd, mask: 7, classes: true, active: b"", edit a:): return false
+			head=head+2
+	let sets=ct_be(d:, p: head)
+	if sets>65535: return false
+	for i in 0..<sets:
+		let base=ct_be(d:, p: head+2+i*2)
+		if base>65535: return false
+		if base==0 and not lig: continue
+		if i==0 and fmt==2: return false
+		let rules=ct_be(d:, p: base)
+		if rules>65535: return false
+		for j in 0..<rules:
+			let rel=ct_be(d:, p: base+2+j*2)
+			if rel>65535: return false
+			var q=base+rel
+			if lig: q=q+2
+			for seq in 0..<seqs:
+				var n=ct_be(d:, p: q)
+				if n>65535: return false
+				q=q+2
+				if not lig and not chain: q=q+2
+				if (seq==1 or not chain) and n>0: n=n-1
+				for k in 0..<n:
+					let gid=ct_be(d:, p: q)
+					// Rust class rules reject Some(0), not a missing final class.
+					if fmt==2:
+						if gid==0: return false
+					else if not ct_mark(edit a:, mask: 7, first: gid, last: gid): return false
+					q=q+2
+	return true
+
+fn ct_sequences(d: Slice[u8], chain, rev: bool, edit a: Slice[u64]) -> bool:
+	facets fuel
+	var q: u32=2
+	var seqs: u32=1
+	if chain: seqs=3
+	if rev:
+		let cov=ct_be(d:, p: q)
+		if cov>65535 or not ct_coverage(d:, p: cov, mask: 7, edit a:): return false
+		q=4
+		seqs=2
+	for seq in 0..<seqs:
+		let n=ct_be(d:, p: q)
+		if n>65535: return false
+		q=q+2
+		if not chain and not rev: q=q+2
+		for j in 0..<n:
+			let cov=ct_be(d:, p: q)
+			var mask: u32=7
+			if chain and seq==0 and j+1==n: mask=3
+			if cov>65535 or not ct_coverage(d:, p: cov, mask:, edit a:): return false
+			q=q+2
+	return true
+
+fn ct_sub(d: Slice[u8], pos: bool, kind: u32, edit a: Slice[u64]) -> bool:
+	facets fuel
+	let fmt=ct_be(d:, p: 0)
+	if pos and kind==2:
+		let cov=ct_be(d:, p: 2)
+		let vf=ct_be(d:, p: 6)
+		if vf>65535: return false
+		let size=ct_value_size(ct_be(d:, p: 4))+ct_value_size(vf)
+		if fmt==1: return ct_explicit(d:, cov:, size:, edit a:)
+		if fmt==2: return ct_matrix(d:, cov:, size:, edit a:)
+		return false
+	if pos and kind>=3 and kind<=6:
+		let c1=ct_be(d:, p: 2)
+		if c1>65535 or not ct_coverage(d:, p: c1, mask: 7, edit a:): return false
+		if kind==3: return true
+		let c2=ct_be(d:, p: 4)
+		var mask: u32=7
+		if kind==4: mask=3
+		return c2<=65535 and ct_coverage(d:, p: c2, mask:, edit a:)
+	if not pos and kind==4: return ct_rules(d:, chain: false, lig: true, edit a:)
+	if not pos and kind==8: return fmt==1 and ct_sequences(d:, chain: false, rev: true, edit a:)
+	let chain=(pos and kind==8) or (not pos and kind==6)
+	if chain or (pos and kind==7) or (not pos and kind==5):
+		if fmt==3: return ct_sequences(d:, chain:, rev: false, edit a:)
+		return ct_rules(d:, chain:, lig: false, edit a:)
+	return false
+
+fn ct_layout(d: Slice[u8], pos: bool, edit a: Slice[u64]) -> bool:
+	facets fuel
+	if ct_be(d:, p: 0)!=1: return false
+	let base=ct_be(d:, p: 8)
+	if base==0: return true
+	let count=ct_be(d:, p: base)
+	if base>65535 or count>65535: return false
+	for i in 0..<count:
+		let rel=ct_be(d:, p: base+2+i*2)
+		let p=base+rel
+		let lt=ct_be(d:, p:)
+		let flags=ct_be(d:, p: p+2)
+		let subs=ct_be(d:, p: p+4)
+		if rel>65535 or subs>65535: return false
+		for j in 0..<subs:
+			let local=ct_be(d:, p: p+6+j*2)
+			if local>65535: return false
+			var off=as_u64(p+local)
+			var kind=lt
+			if (pos and lt==9) or (not pos and lt==7):
+				let q=p+local
+				if ct_be(d:, p: q)!=1: return false
+				kind=ct_be(d:, p: q+2)
+				let delta=ct_long(d:, p: q+4)
+				if delta>0xffffffff: return false
+				off=off+delta
+			if kind==1 or (not pos and (kind==2 or kind==3)): continue
+			if (flags&2)!=0: a[6144]=a[6144]&2
+			if off>as_u64(d.len): return false
+			if not ct_sub(d: d.tail(as_u32(off)), pos:, kind:, edit a:): return false
+	return true

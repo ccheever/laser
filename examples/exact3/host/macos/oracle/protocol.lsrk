@@ -1,0 +1,91 @@
+// Failure during the third install must reverse two successful operations.
+// Refusing the first restore must not skip the second restore.
+pub fn test_mac_publish_recover() -> bool:
+	facets fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	let row=b"\x01\x00\x01"
+	if mac_publish(swapped:row,completion:0,edit state:state.as_mut_slice())!=2: return false
+	if mac_publish(swapped:row,completion:1,edit state:state.as_mut_slice())!=1: return false
+	if mac_publish(swapped:row,completion:1,edit state:state.as_mut_slice())!=2: return false
+	if mac_publish(swapped:row,completion:2,edit state:state.as_mut_slice())!=3: return false
+	if mac_publish(swapped:row,completion:2,edit state:state.as_mut_slice())!=4: return false
+	if mac_publish(swapped:row,completion:1,edit state:state.as_mut_slice())!=7: return false
+	return mac_publish(swapped:row,completion:1,edit state:state.as_mut_slice())==0
+
+pub fn test_mac_publish_rollback() -> bool:
+	facets fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	let row=b"\x00\x01"
+	if mac_publish(swapped:row,completion:2,edit state:state.as_mut_slice())!=0: return false
+	if mac_publish(swapped:row,completion:0,edit state:state.as_mut_slice())!=1: return false
+	if mac_publish(swapped:row,completion:0,edit state:state.as_mut_slice())!=0: return false
+	if mac_publish(swapped:row,completion:1,edit state:state.as_mut_slice())!=2: return false
+	if mac_publish(swapped:row,completion:2,edit state:state.as_mut_slice())!=3: return false
+	return mac_publish(swapped:row,completion:1,edit state:state.as_mut_slice())==6
+
+pub fn test_mac_publish_success() -> bool:
+	facets fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	if mac_publish(swapped:b"",completion:0,edit state:state.as_mut_slice().take_mut(3))!=0: return false
+	if mac_publish(swapped:b"\x01",completion:0,edit state:state.as_mut_slice())!=2: return false
+	if mac_publish(swapped:b"\x01",completion:1,edit state:state.as_mut_slice())!=5: return false
+	if mac_pack_entry(regular:false,name:b"host.json"): return false
+	if mac_pack_entry(regular:true,name:b"HOST.A"): return false
+	return mac_pack_entry(regular:true,name:b"host.json") and mac_pack_entry(regular:true,name:b"host.a")
+
+pub fn test_mac_package_timeout() -> bool:
+	facets fuel
+	if mac_disk_job(reply:0,elapsed:0,timeout:1)!=3: return false
+	if mac_disk_job(reply:0,elapsed:1,timeout:1)!=4: return false
+	if mac_disk_job(reply:0,elapsed:2,timeout:1)!=4: return false
+	if mac_disk_job(reply:1,elapsed:1,timeout:0)!=1: return false
+	if mac_disk_job(reply:2,elapsed:1,timeout:0)!=2: return false
+	if mac_disk_job(reply:3,elapsed:1,timeout:0)!=5: return false
+	if mac_disk_job(reply:4,elapsed:1,timeout:0)!=0: return false
+	if mac_accepted(id:b" ",status:b"Accepted"): return false
+	if mac_accepted(id:b"ticket",status:b"Invalid"): return false
+	if mac_accepted(id:b"ticket",status:b"In Progress"): return false
+	if mac_accepted(id:b"\xff",status:b"Accepted"): return false
+	return mac_accepted(id:b"ticket",status:b"Accepted")
+
+pub fn test_mac_select_modes() -> bool:
+	facets fuel
+	if not mac_segments(tabs:true,radio:false): return false
+	if not mac_segments(tabs:false,radio:true): return false
+	if mac_segments(tabs:false,radio:false): return false
+	if mac_menu_rows(native:false,context:true,status:true,dialogs:true): return false
+	if mac_menu_rows(native:true,context:false,status:true,dialogs:false): return false
+	if not mac_menu_rows(native:true,context:false,status:true,dialogs:true): return false
+	if not mac_menu_rows(native:true,context:true,status:false,dialogs:false): return false
+	var w: FixedArray[u32,2]=fixed_new()
+	w[0]=400
+	w[1]=900
+	if mac_faces(families:false,weights:w.as_slice()): return false
+	if not mac_faces(families:true,weights:w.as_slice()): return false
+	if not mac_faces(families:false,weights:w.as_slice().take(0)): return false
+	w[1]=401
+	if not mac_faces(families:false,weights:w.as_slice()): return false
+	for i in 0..<64:
+		let flag=mac_worker(enabled:(i&1)!=0,release:(i&2)!=0,scroll:(i&4)!=0,no_std:(i&8)!=0,lists:(i&16)!=0,workspace:(i&32)!=0)
+		if flag!=(i==23 or i==39 or i==55): return false
+	return true
+
+pub fn test_mac_workspace_roles() -> bool:
+	facets fuel
+	if mac_workspace(panes:1,dividers:0,names:b"")!=1: return false
+	if mac_workspace(panes:3,dividers:1,names:b"")!=1: return false
+	if mac_workspace(panes:2,dividers:1,names:b"\x01\x00\x00\x00a\x01\x00\x00\x00a")!=2: return false
+	if mac_workspace(panes:2,dividers:1,names:b"\x01\x00\x00\x00\x00")!=2: return false
+	if mac_workspace(panes:2,dividers:1,names:b"\x03\x00\x00\x00a b")!=0: return false
+	for i in 0..<7:
+		for tag in 0..<5:
+			let role=mac_workspace_kind(index:i,panes:2,dividers:1,kind:tag,ty:b"range")
+			var required: u32=1
+			if i==2: required=2
+			if i==3: required=3
+			if i>=4: required=4
+			if i==6 or tag==required:
+				if role!=0: return false
+			else if role!=required: return false
+	if mac_workspace_kind(index:2,panes:2,dividers:1,kind:2,ty:b"button")!=2: return false
+	return mac_workspace_kind(index:5,panes:2,dividers:1,kind:4,ty:b"password")==4

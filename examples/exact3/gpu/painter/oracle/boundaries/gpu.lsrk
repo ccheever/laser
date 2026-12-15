@@ -13,3 +13,26 @@ pub fn test_gp_batch_features() -> bool:
 	if gp_sample_ink(tag: 2,src: rows.as_slice().take(4),edit dst: value.as_mut_slice())!=0 or value[0]!=0x3f800000: return false
 	if gp_sample_ink(tag: 1,src: rows.as_slice(),edit dst: value.as_mut_slice())!=1: return false
 	return gp_transparent(tag: 0,alpha: 0x80000000) and not gp_transparent(tag: 1,alpha: 0) and gp_transparent(tag: 2,alpha: 0)
+
+pub fn test_gp_session_refusals() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,21]=fixed_new()
+	if gp_begin(s: s.as_slice(),empty: false,has_last: false,last: 0,stale: true)!=4: return false
+	if gp_commit(edit s: s.as_mut_slice(),slot: 2,pipelines: 0,optional: 0): return false
+	if gp_commit(edit s: s.as_mut_slice().tail_mut(3),slot: 0,pipelines: 1,optional: 0): return false
+	if gp_trim(edit s: s.as_mut_slice().tail_mut(3))!=3: return false
+	s[17]=2
+	if gp_observe(edit s: s.as_mut_slice(),kind: 0,sub: 0,tag: 0,embedded: false)!=8: return false
+	s[17]=1
+	s[18]=11
+	s[20]=2
+	if not gp_rebind(edit s: s.as_mut_slice(),old: 11,fresh: 12): return false
+	if gp_observe(edit s: s.as_mut_slice(),kind: 2,sub: 12,tag: 0,embedded: true)!=6: return false
+	s[8]=1
+	s[9]=42
+	if gp_observe(edit s: s.as_mut_slice(),kind: 3,sub: 42,tag: 42,embedded: false)!=0 or s[8]!=1: return false
+	if gp_observe(edit s: s.as_mut_slice(),kind: 5,sub: 42,tag: 42,embedded: true)!=4: return false
+	var src: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	if gp_sample_ink(tag: 0,src: src.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	return gp_features(dst.as_slice())==8 and gp_features(dst.as_slice().take(3))==0

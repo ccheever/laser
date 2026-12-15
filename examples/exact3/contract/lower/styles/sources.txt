@@ -27,3 +27,12 @@ faces.lsrk
 named.lsrk
 stacks.lsrk
 type_bindings.lsrk
+vertical.lsrk
+class_defaults.lsrk
+class_project.lsrk
+absolute.lsrk
+class_select.lsrk
+class_pairs.lsrk
+class_merge.lsrk
+class_check.lsrk
+class_index.lsrk

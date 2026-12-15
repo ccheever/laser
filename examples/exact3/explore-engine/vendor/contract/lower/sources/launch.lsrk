@@ -1,0 +1,114 @@
+const CL_SOURCES_PURE: Slice[u8]=b"length isEmpty toString floor max min stack top depth params searchParam encodeURIComponent encodeRouteSegment includes trim first map filter join at startsWith endsWith slice replaceAll escapeHtml toLowerCase concat indexOf split parseNumber ceil round calendarDiff toFixed formatDecimal sin cos sum sortBy toUpperCase range flat fragment"
+
+// Projection of the checked expression store. Node words are tag,
+// text offset and length, first edge, edge count and reference.
+// Tags 0..10 are structural, string, transparent, call, record call,
+// derive, slot, resource, mutation, other identifier and binding.
+// Resources carry a source range in the edge columns. A reference is
+// the derive body, helper body or slot ID. Body roots are shared.
+@export_abi
+pub fn cl_sources_literal(data: Slice[u8], nodes, edges, roots: Slice[u32], params: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_sources_pairs(data:, rows: params, width: 2, offset: 0): return CL_NONE
+  let slot=cl_sources_find(data:, rows: params, width: 2, name: b"query")
+  if slot>=roots.len: return CL_NONE
+  var node=roots[slot]
+  for step in 0..<8:
+    if node>=nodes.len/6: return CL_NONE
+    let p=node*6
+    let tag=nodes[p]
+    if tag==1 and cl_sources_valid(data:, start: nodes[p+1], size: nodes[p+2]): return node
+    if tag==2 and nodes[p+4]==1 and nodes[p+3]<edges.len:
+      node=edges[nodes[p+3]]
+    else if (tag==3 or tag==4) and nodes[p+4]==0:
+      node=nodes[p+5]
+    else: return CL_NONE
+  return CL_NONE
+
+// Frames store node, next edge and helper depth. Active binder frames
+// determine lexical scope, including the body of a derive or helper.
+fn cl_sources_bound(data: Slice[u8], nodes, frames: Slice[u32], word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var n=frames.len
+  while n>=3:
+    n-=3
+    let p=frames[n]*6
+    if nodes[p]==10 and cl_sources_word(data:, rows: nodes, p: p+1, word:): return true
+  return false
+
+fn cl_sources_read(data: Slice[u8], nodes, frames: Slice[u32], p, router: u32, account: bool) -> u32:
+  facets no_gc, fuel
+  let name=data.tail(nodes[p+1]).take(nodes[p+2])
+  if cl_sources_bound(data:, nodes:, frames:, word: name): return 0
+  let tag=nodes[p]
+  if tag==5: return 1
+  if tag==6:
+    if router!=CL_NONE and nodes[p+5]==router: return 0
+    return 32
+  if tag==7:
+    if not cl_sources_valid(data:, start: nodes[p+3], size: nodes[p+4]): return CL_NONE
+    if account and cl_sources_word(data:, rows: nodes, p: p+3, word: b"exactAccount"): return 0
+    return 33
+  if tag==8: return 33
+  return 34
+
+// Identical derive visits in the gate and the arguments share seen.
+// The caller can grow the frame store on 2 and restart the traversal.
+// Invalid addresses return CL_NONE. A semantic refusal returns the
+// offending node and a stable reason before touching its children.
+@export_abi
+pub fn cl_sources_launch(data: Slice[u8], nodes, edges, roots: Slice[u32], argc, router: u32, partition: bool, edit seen: Slice[u32], edit frames: Slice[u32], edit bad: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if seen.len<nodes.len/6 or frames.len<3 or bad.len==0: return 2
+  if not cl_sources_pairs(data:, rows: nodes, width: 6, offset: 1) or argc>roots.len or roots.len-argc>1: return CL_NONE
+  for i in 0..<seen.len:
+    seen[i]=0
+  for i in 0..<roots.len:
+    var top: u32=3
+    frames[0]=roots[i]
+    frames[1]=0
+    frames[2]=0
+    while top!=0:
+      let f=top-3
+      let node=frames[f]
+      if node>=nodes.len/6: return CL_NONE
+      let p=node*6
+      let tag=nodes[p]
+      if tag>10: return CL_NONE
+      let depth=frames[f+2]
+      bad[0]=node
+      if tag>=5 and tag<=9:
+        let reason=cl_sources_read(data:, nodes:, frames: frames.take(f), p:, router:, account: i==argc and partition)
+        if reason>1: return reason
+        if reason==1:
+          let body=nodes[p+5]
+          if body>=nodes.len/6: return CL_NONE
+          if seen[body]==0:
+            seen[body]=1
+            frames[f]=body
+            continue
+        top=f
+        continue
+      var expand=false
+      if tag==3:
+        let word=data.tail(nodes[p+1]).take(nodes[p+2])
+        expand=plan_semantics_words(s: word, words: CL_SOURCES_PURE, fold: false)==PLAN_NONE
+        if expand and nodes[p+5]==CL_NONE: return 31
+        if expand and depth>=8: return 30
+      let start=nodes[p+3]
+      let count=nodes[p+4]
+      if start>edges.len or count>edges.len-start: return CL_NONE
+      let next=frames[f+1]
+      if next<count:
+        if frames.len-top<3: return 2
+        frames[f+1]=next+1
+        frames[top]=edges[start+next]
+        frames[top+1]=0
+        frames[top+2]=depth
+        top+=3
+      else if expand:
+        frames[f]=nodes[p+5]
+        frames[f+1]=0
+        frames[f+2]=depth+1
+      else: top=f
+  return 0

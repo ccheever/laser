@@ -1,0 +1,83 @@
+// The renderer supplies one typed frame loan per request. All counts,
+// phase progression and output framing live here, including the initial
+// draw that warms the renderer without contributing a byte.
+@export_abi
+pub fn g3_room_begin(lamps, moving, loops: u32, edit s: Slice[u32]) -> u32:
+	if s.len<7: return 0
+	s[0]=1
+	s[1]=lamps
+	s[2]=moving
+	s[3]=loops
+	s[4]=0
+	s[5]=0x3f800000
+	s[6]=0
+	return 1
+
+@export_abi
+pub fn g3_room_complete(kind, bytes: u32, edit s: Slice[u32]) -> u32:
+	if s.len<7 or kind<1 or kind>3 or s[0]!=kind: return 0
+	if kind==1:
+		s[0]=2
+		return 2
+	if kind==3:
+		if s[4]>=s[3]: return 0
+		s[4]=s[4]+1
+		s[6]=s[6]+%bytes
+	if s[4]==s[3]:
+		s[0]=4
+		return 4
+	let period: f32=100.0
+	if s[2]!=0: s[5]=f32_to_bits(g3_cluster_float(s[4]%100)/period)
+	s[0]=3
+	return 3
+
+// Capacity is a bound. Each scalar occupies at most eight bytes.
+// prior includes the size prefix and is zero for a new stream.
+@export_abi
+pub fn g3_room_capacity(prior, words: u32) -> u32:
+	var used=prior
+	if prior==0: used=4
+	if used<4 or used>0xffffffdb or words<128: return 0
+	if words>(0xffffffff-used-36)/8: return 0
+	return used+36+words*8
+
+@export_abi
+pub fn g3_room_frame(prior: u32, edit frame: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let room=g3_room_capacity(prior:, words: frame.len)
+	if room==0 or dst.len<room: return 0
+	var pos=prior
+	if prior==0: pos=4
+	else:
+		if dst.read_u32_le(0)!=prior-4: return 0
+	if gd_encode(edit w: frame, edit dst: dst.tail_mut(pos+4), mode: 0, web: false)!=0: return 0
+	let n=frame[2]
+	if n>dst.len-pos-4: return 0
+	let end=pos+4+n
+	for i in 0..<4:
+		dst[pos+i]=as_u8(n>>(i*8))
+		dst[i]=as_u8((end-4)>>(i*8))
+	return end
+
+// A start request (kind 0) receives the number of opaque frames.
+// A completion (kind 1) lends just the requested index. Status 1 asks
+// for the next loan, 2 releases the finished prefix to the consumer.
+// A refusal leaves the published length and next index unchanged.
+@export_abi
+pub fn g3_room_stream(kind, value: u32, edit s: Slice[u32], edit frame: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len<3 or dst.len<4: return 0
+	if kind==0:
+		s[0]=0
+		s[1]=value
+		s[2]=4
+		for i in 0..<4:
+			dst[i]=0
+	else:
+		if kind!=1 or value!=s[0] or value>=s[1] or s[2]<4: return 0
+		let n=g3_room_frame(prior: s[2], edit frame:, edit dst:)
+		if n==0: return 0
+		s[2]=n
+		s[0]=value+1
+	if s[0]==s[1]: return 2
+	return 1

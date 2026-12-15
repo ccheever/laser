@@ -4,7 +4,10 @@ Experimental port for Apple devices. [PLAN.md](PLAN.md) specifies the
 ownership transfers and [GROUPS.tsv](GROUPS.tsv) lists the single writer
 for each Rust file. The contract below includes debug, macOS and snapshot
 APIs. A name is planned until its file has evidence in the owning group's
-coverage table. [Lead coverage](coverage.csv) is confined to reports.
+coverage table. [Lead coverage](coverage.csv) covers reports. The lead's second group
+has its own [native coverage](native/coverage.csv) and
+[request conventions](native/README.md). Other groups publish their
+own tables as they land. The full device is still experimental.
 
 ## Public interface
 
@@ -70,7 +73,9 @@ Memory starts at request 1. Requests 1, 4, 5 and 6 take the next live
 object, flight, retired object and layer respectively. A missing element
 ends that iterator. Requests 0, 2, 3 and 7 read device bytes, belt bytes,
 indirect bytes and zero-buffer bytes. Result 8 publishes the report and
-9 rejects the completion. Probe requests 0 through 3 read support, fetch
+9 rejects the completion. Requests 10 and 11 read the same retired
+buffer or texture a second time. The Rust pair projection takes the
+first texture size and the second buffer size. Probe requests 0 through 3 read support, fetch
 the list, advance and compare a name. Results 4 and 5 select or refuse.
 A timestamp attachment returns a pair of 16-bit indices, u32 MAX for an
 unsampled pass or a nonzero page size in the high word. On a size request
@@ -85,14 +90,22 @@ CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE set. RUST_TREE names
 the pinned Exact3 root. Use its pinned toolchain and the locked offline
 GPU workspace. Only scratch copies receive the test sibling, generated
 bindings and adapter. The original crate and all upstream test files
-stay unchanged. The script checks the file inventory and the 41 vendored
+stay unchanged. The script checks the file inventory and the 44 vendored
 blobs. It records the host, pins, commands, counts, Lean results and
 negative controls in [evidence.json](evidence.json) after success.
 
+The default check builds the reports providers and runs the other
+landed group checks in [manifest order](GROUPS.tsv). Each group check
+gets an isolated scratch copy and target. The final native library is
+a single import graph containing all listed production modules. The
+check uses `nm -g` to require one definition per generated ABI declaration. A
+separate two-module test round-trips the fields of every shared record.
+[LEAD-NOTES.md](LEAD-NOTES.md) describes the handoff for new groups.
+
 * `./check.sh build` builds the release libraries with Lean and no Rust
   sources. K directly imports the frozen integer records and the unchanged
-  base 005 integral provider.
-* `./check.sh replay` runs committed vectors on optimized native, sanitizer
+  base 006 integral provider.
+* `./check.sh replay` runs committed reports vectors on optimized native, sanitizer
   and Pilot builds. Set GM_FOCUS to one reports source stem for a fault
   sweep. The default check also seeds faults in staged source.
 * On macOS the default check harvests the original Rust observations,
@@ -104,7 +117,7 @@ negative controls in [evidence.json](evidence.json) after success.
   peak process RSS. `./check.sh harvest` replaces the saved observations
   on macOS. Use it only when intentionally refreshing the fixtures.
 
-The test harness has 1046 lines of Rust, including the benchmark, and 422
-lines of handwritten Rust adapters. A further 509 Python lines, 258 K replay
+The root test harness has 1,067 lines of Rust, including the benchmark, and 427
+lines of handwritten Rust adapters. A further 731 Python lines, 258 K replay
 lines and 22 shell lines drive the checks. These totals exclude generated
 bindings and vector data. None count toward the port.

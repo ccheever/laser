@@ -230,6 +230,9 @@ fn test_vector_private_plan() -> bool:
 	if vector_dynamic_row(site: 1,kind: 1,count: 65535,refused: false,edit slots: slots.as_mut_slice())!=0x20000: return false
 	if vector_dynamic_row(site: 1,kind: 1,count: 65535,refused: true,edit slots: slots.as_mut_slice())!=0x30000: return false
 	if vector_dynamic_row(site: 2,kind: 0,count: 0,refused: false,edit slots: slots.as_mut_slice())!=0xffffffff: return false
+	if vector_dynamic_row(site: 0,kind: 0,count: 65536,refused: false,edit slots: slots.as_mut_slice())!=0x20000: return false
+	if vector_dynamic_row(site: 0,kind: 0,count: 65536,refused: true,edit slots: slots.as_mut_slice())!=0x30000: return false
+	if slots[0]!=0: return false
 	var nodes: FixedArray[u32,12]=fixed_new()
 	nodes[0]=0xffffffff
 	nodes[4]=2

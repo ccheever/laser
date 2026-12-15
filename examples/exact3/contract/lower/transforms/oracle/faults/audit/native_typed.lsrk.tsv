@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+native_typed.lsrk	44	1	false	true	refused	10	if not cl_text(decl) or not cl_text(value): return false
+native_typed.lsrk	44	1	not	(removed)	refused	10	if not cl_text(decl) or not cl_text(value): return false
+native_typed.lsrk	175	1	>	>=	SURVIVED	9	if at>nodes.len or nodes.len-at<2: return 0
+native_typed.lsrk	395	1	pos==CL_NONE	false	SURVIVED	9	if pos==CL_NONE: return 0xffffffffffffffff

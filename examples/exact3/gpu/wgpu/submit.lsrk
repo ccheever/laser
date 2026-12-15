@@ -116,3 +116,23 @@ pub fn wg_read_limit(width, height, fmt: u32, limit: u64) -> bool:
 @export_abi
 pub fn wg_present_limit(window: bool, usage: u32) -> bool:
 	return not window or (usage&4)!=0
+
+// A validation scope completion is pending, clear, or an error. Keep
+// unfinished handles. Only ask for a diagnostic for a new earliest error.
+@export_abi
+pub fn wg_scope(done: u32, refused: bool, old, index: u32) -> u32:
+	if done==0: return 1
+	if done==2 and wg_earlier(has_refusal: refused, old:, index:): return 2
+	return 0
+
+// On the final resolve an open pass keeps its attribution. A barrier
+// may already have submitted it, leaving a fresh encoder to attribute.
+@export_abi
+pub fn wg_resolve_index(open: bool, first, count: u32) -> u32:
+	if open: return first
+	if count==0: return 0
+	return count-1
+
+@export_abi
+pub fn wg_fallback_time(compute, timers, active: bool) -> bool:
+	return not active and (not compute or timers)

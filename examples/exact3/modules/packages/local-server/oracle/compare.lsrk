@@ -25,7 +25,7 @@ fn ls_check_map(buf: Slice[u8], rows: Slice[u32], count: u32, want: Slice[u8]) -
 			let b=rows[i*3+j+1]
 			if want.len-pos<4 or want.read_u32_le(pos)!=b-a: return false
 			pos+=4
-			if b-a>want.len-pos or not want.eq_at(pos,buf.tail(a).take(b-a)): return false
+			if b-a>want.len-pos or base_compare(a: want.tail(pos).take(b-a), b: buf.tail(a).take(b-a))!=0: return false
 			pos+=b-a
 	return pos==want.len
 

@@ -1,0 +1,71 @@
+// Negative means the value is absent, fractional or out of range.
+// Extracting the integer from the significand also accepts signed zero.
+fn ab_index(t: Slice[u32], node: u32) -> i64:
+	if t[node]!=3: return -1
+	let hi=t[node+5]
+	let lo=t[node+4]
+	if (hi&0x7fffffff)==0 and lo==0: return 0
+	let exp=hi>>20
+	if exp<1023 or exp>1054: return -1
+	let mantissa=(as_u64((hi&1048575)|1048576)<<32)|as_u64(lo)
+	let value=mantissa>>as_u64(1075-exp)
+	if (value<<as_u64(1075-exp))!=mantissa: return -1
+	return as_i64(value)
+
+fn ab_decode_uri(s: Slice[u8], edit bin: Slice[u8], edit info: Slice[u32]) -> u32:
+	if s.len>178956974 or s.len%4!=0: return 32
+	if bin.len<s.len/4*3:
+		info[1]=s.len/4*3
+		return 254
+	var written: u32=0
+	for i in 0..<s.len/4:
+		let p=i*4
+		var pad: u32=0
+		if s[p+2]==61: pad=2
+		else if s[p+3]==61: pad=1
+		if pad>0 and (p+4!=s.len or s[p+3]!=61): return 34
+		let a=base_six(s[p])
+		let b=base_six(s[p+1])
+		var c: u32=0
+		var d: u32=0
+		if pad<2: c=base_six(s[p+2])
+		if pad==0: d=base_six(s[p+3])
+		if (a|b|c|d)>=64: return 33
+		if (pad==2 and (b&15)!=0) or (pad==1 and (c&3)!=0): return 35
+		let bits=(a<<18)|(b<<12)|(c<<6)|d
+		for j in 0..<3-pad:
+			bin[written]=as_u8(bits>>(16-8*j))
+			written+=1
+	info[1]=written
+	return 0
+
+fn ab_embedded(t: Slice[u32], text: Slice[u8], edit bin: Slice[u8], edit info: Slice[u32]) -> u32:
+	let rows=ab_get(t:, text:, node:6, key:b"buffers")
+	if t[rows]!=5: return 28
+	if t[rows+4]!=1: return 29
+	let uri=ab_get(t:, text:, node:rows+6, key:b"uri")
+	if t[uri]!=4: return 30
+	let start=t[uri+4]
+	let s=text.tail(start).take(t[uri+5]-start)
+	var prefix: u32=0
+	if s.len>=37 and s.eq_at(0,b"data:application/octet-stream;base64,"): prefix=37
+	else if s.len>=36 and s.eq_at(0,b"data:application/gltf-buffer;base64,"): prefix=36
+	else: return 31
+	let err=ab_decode_uri(s:s.tail(prefix), edit bin:, edit info:)
+	if err!=0: return err
+	let length=ab_index(t:, node:ab_get(t:, text:, node:rows+6, key:b"byteLength"))
+	if length<0: return 37
+	if as_u32(length)!=info[1]: return 36
+	return 0
+
+// info[0] points into the GLB, or zero for a decoded data URI.
+// Return 255 to grow the tape and 254 to lend the decoded byte count.
+@export_abi
+pub fn ab_document(s: Slice[u8], edit t: Slice[u32], edit text: Slice[u8], edit bin: Slice[u8], edit info: Slice[u32]) -> u32:
+	if info.len<2: return 255
+	info[0]=0
+	if s.len>=4 and s.eq_at(0,b"glTF"):
+		return ab_chunks(s:, edit t:, edit text:, edit info:)
+	let err=ab_json(s:, edit t:, edit text:)
+	if err!=0: return err
+	return ab_embedded(t:, text:, edit bin:, edit info:)

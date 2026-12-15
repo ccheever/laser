@@ -26,13 +26,15 @@ Seven alternating release pairs measure an en-US Gregorian pack including the AB
 
 ~~~
 pack base en-US Gregorian, Rust ns, K ns
-41901018,9784167
-37016175,320491
-40765223,366791
-37059750,1656176
-33207718,12581016
-45430165,1986182
-33335710,386239
+8748954,443967
+8666651,254022
+9012711,914943
+8933752,2227404
+8509735,2120975
+7964197,313942
+8941223,373891
 
-peak RSS KiB 9984
+peak RSS KiB 47900
 ~~~
+
+The line above reports wait4 for the child launched from Python. It can include the launcher's pre-exec memory high-water mark. A separate direct Linux time run of the same benchmark binary measured 9,984 KiB peak RSS for both implementations together.

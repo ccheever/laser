@@ -1,0 +1,38 @@
+from "gm_validation.lsrk" import gm_validation_clip, gm_validation_threads, gm_validation_draw, gm_validation_texture
+fn gm_test_draw(indexed, wide: bool, size, step, stride, bound, tag, offset: u64) -> u32:
+	facets fuel
+	var rows: FixedArray[u64, 8]=fixed_new()
+	rows[0]=step
+	rows[1]=stride
+	rows[2]=bound
+	rows[3]=2
+	rows[6]=tag
+	rows[7]=offset
+	return gm_validation_draw(indexed:, wide:, size:, end: 3, instances: 2, rows: rows.as_slice())
+
+fn gm_test_empty_layout(bound: u64) -> bool:
+	facets fuel
+	var r: FixedArray[u64, 10]=fixed_new()
+	r[1]=16
+	r[2]=32
+	r[4]=1
+	r[6]=bound
+	r[7]=1
+	return gm_validation_draw(indexed: false, wide: false, size: 0, end: 3, instances: 2, rows: r.as_slice())==0
+
+fn gm_test_pair(bound: u64) -> bool:
+	facets fuel
+	var r: FixedArray[u64, 12]=fixed_new()
+	r[2]=4
+	r[3]=1
+	r[6]=1
+	r[8]=bound
+	r[9]=1
+	return gm_validation_draw(indexed: false, wide: false, size: 0, end: 3, instances: 2, rows: r.as_slice())==0
+
+fn gm_test_header(bound: u64) -> bool:
+	facets fuel
+	var r: FixedArray[u64, 4]=fixed_new()
+	r[1]=16
+	r[2]=bound
+	return gm_validation_draw(indexed: false, wide: false, size: 0, end: 3, instances: 2, rows: r.as_slice())==0
