@@ -194,6 +194,7 @@ pub fn test_ea_review_clock_records() -> bool:
 	if ea_json_float(s: b"1", single: true, edit dst: w.as_mut_slice().take_mut(0))!=2: return false
 	if ea_arrival_read(s: b"1", edit dst: w.as_mut_slice().take_mut(1)): return false
 	if ea_arrival_read(s: b"-1", edit dst: w.as_mut_slice()): return false
+	if ea_arrival_read(s: b"1 2", edit dst: w.as_mut_slice()): return false
 	if not ea_arrival_read(s: b"18446744073709551615", edit dst: w.as_mut_slice()): return false
 	if (~w[0])!=0x43f0000000000000 or w[1]!=0: return false
 	if ea_arrival_write(ingress: 0, observed: 0, edit dst: d.as_mut_slice())!=-2: return false
