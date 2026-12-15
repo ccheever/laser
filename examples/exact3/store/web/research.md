@@ -501,3 +501,14 @@ of eleven scheduled tests passed in scratch/extra11.log. These
 exercise interruptions during maintenance, full disks, long
 keys and the number of runs. The scheduled check now requests
 24 cases in all.
+
+## Joined directory and native cache check
+
+[observed] At compiler 2f0700f0 the full check passed 2,458 cases
+on native optimized, native with ASan and UBSan, Pilot and Wasm.
+The 599 mutations all failed their corresponding suites. Lean
+approved 2,976 sites and retained 1,902 checks on each target.
+The ordinary Cargo run passed 347, three and 106 cases. Of the
+141 ignored by default, 24 passed in a separate run. Coverage
+at this point is eight complete and 16 partial sources and 34
+replayed test files at rung 3. The other 39 remain at zero.
