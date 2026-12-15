@@ -5,6 +5,7 @@ import re
 # game/collide placement routines when concatenating the full manifest.
 # The smaller runtime join keeps the fixed codecs and layer predicate.
 manifest_only={
+    'vendor/base/fields.lsrk',
     'vendor/base/text.lsrk','vendor/base/number.lsrk',
     'vendor/game/collide/placed.lsrk','vendor/game/collide/pair.lsrk',
     'vendor/game/collide/near.lsrk',
