@@ -139,6 +139,9 @@ def main():
         stage['fixture_vectors']=len(source_rows.splitlines())
         stage=info['rung3']={'commands':[], 'passed':0}
         adapter.integrate(root,work,run,stage)
+        import generated
+        stage=info['rung2']
+        stage['generated']=generated.check(root,work,run)
 
 try:
     main()

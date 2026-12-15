@@ -5,6 +5,12 @@ import json,re
 # The witness is the unchanged passing test with only its callee renamed.
 # A helper fault also needs its immediate consumer under the same suffix.
 FAULTS=[
+    ('section_zero','section','if a<0: return err','if a<=0: return err'),
+    ('dynamic_bytes','at','if s[offset+j]!=word[j]','if false'),
+    ('page_flow','page_step','if app: return 9','if app: return 6'),
+    ('wire_actions','wire_step','done==5 and development','done==5 or development'),
+    ('member_actions','member_step','if app: return 6','if app: return 5'),
+
     ('gate_only','can_reask','if gates[i]!=0: return true','if false: return true'),
     ('carrier_3','carrier','if tag==3: return 1','if tag==2: return 1'),
     ('invalid','carrier','tag>7','tag>8'),
