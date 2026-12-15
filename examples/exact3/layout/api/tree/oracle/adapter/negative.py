@@ -40,10 +40,11 @@ def check_calls(src):
         "--extern",f"exact_layout={probe}/libexact_layout.rlib","-o",probe/"calls",cwd=rust)
     assert run("./calls",cwd=probe)==expected
     panics={}
-    for case_name in ["stale-read","stale-write","anonymous-write","cycle","index"]:
+    for case_name in ["stale-read","stale-write","anonymous-write","cycle","index","cycle-index","stale-index","local-cycle","local-index","index-wide"]:
         answers=[]
         for program in ["reference","calls"]:
             result=subprocess.run(["./"+program,case_name],cwd=probe,capture_output=True,text=True,timeout=30)
+            evidence["commands"].append(f"./{program} {case_name}")
             assert result.returncode==77 and result.stdout.strip(),(case_name,program,result)
             answers.append(result.stdout.strip())
         assert answers[0]==answers[1],(case_name,answers)
@@ -61,7 +62,8 @@ def check_calls(src):
     test_at=admission.rindex("#[test]")
     # This unit only needs std and the generated bindings. The release
     # Cargo dependencies use panic=abort and cannot link a libtest binary.
-    module="mod admission {\n"+admission[start:end]+admission[test_at:]
+    module=(here/"oracle/adapter/writes.rs").read_text().split("fn tree_count",1)[-1]
+    module="fn tree_count"+module+"mod admission {\nuse super::tree_count;\n"+admission[start:end]+admission[test_at:]
     (probe/"unit.rs").write_text(module)
     run("rustc","--edition=2021","--test",probe/"unit.rs",
         "--extern",f"tree_k={probe}/libtree_k.rlib","-o",probe/"unit",cwd=rust)
@@ -72,6 +74,7 @@ def check_calls(src):
         cmd=test if name==bits else ["./calls"]
         p=subprocess.run(cmd,cwd=probe,env={**os.environ,"LA_TREE_SKIP":name},
                          capture_output=True,text=True,timeout=30)
+        evidence["commands"].append("LA_TREE_SKIP="+name+" "+" ".join(cmd))
         assert "early return: "+name in p.stderr,("adapter never entered",name)
         assert p.returncode!=0 or (name!=bits and p.stdout!=expected),("adapter accepted skipped call",name)
         refused.append(name)

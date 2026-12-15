@@ -112,7 +112,7 @@ def implementation():
 
 def replay_source(src):
     src+="\n"+(api/"leaf/table.lsrk").read_text()
-    return src+"\n"+"\n".join(Path(f"oracle/{p}.lsrk").read_text() for p in ["lengths","trace","rollback","children"])+"\n"+vectors()
+    return src+"\n"+"\n".join(Path(f"oracle/{p}.lsrk").read_text() for p in ["lengths","trace","rollback","children","boundaries"])+"\n"+vectors()
 
 def generated():
     (out/"generated.rs").write_text(Path("oracle/generated.rs").read_text())

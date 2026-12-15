@@ -63,7 +63,24 @@ def install(src, folder, method):
             self.touch"""+suffix+"""(key);
             self.bump_natural_gen()
         }""")
+        t=guards(t,2 if local else 1)
         if local:other=t
         else:s=t
     path.write_text(s)
     undo.write_text(other)
+
+def guards(source, removals):
+    import re
+    cycle='assert_ne!(a, k, "cycle in layout tree");'
+    index="assert!(index <= self.children(p).len() - usize::from(same_parent));"
+    assert source.count(cycle)==source.count(index)==1
+    source=source.replace(cycle,r'''if !tree_k::la_tree_ancestor_allowed(k.index,k.generation,a.index,a.generation).unwrap() {
+                panic!("assertion `left != right` failed: cycle in layout tree\n  left: {:?}\n right: {:?}",a,k);
+            }''').replace(index,'''assert!(tree_k::la_tree_position_allowed(index as u64,self.children(p).len() as u64,same_parent).unwrap(),
+            "assertion failed: index <= self.children(p).len() - usize::from(same_parent)");''')
+    source,n=re.subn(r'slot\.0 \+= 1;\s+assert!\(\s+slot\.0 < NodeKey::ANONYMOUS_TEXT,\s+"node generation exhausted"\s+\);',
+        '''let allowed=tree_k::la_tree_can_recycle(slot.0.into()).unwrap();
+        slot.0 += 1;
+        assert!(allowed,"node generation exhausted");''',source)
+    assert n==removals
+    return source

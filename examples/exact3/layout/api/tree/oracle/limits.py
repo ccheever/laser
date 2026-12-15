@@ -29,6 +29,7 @@ if not os.environ.get("KMUTATE_ROOT"):
     data["limits"]["command"]=tree.evidence["commands"][0]
     from reach import measure
     data["direct_replay"]=measure()
+    assert not data["direct_replay"]["absent"],data["direct_replay"]
     data["direct_replay"]["commands"]=tree.evidence["commands"][1:]
     assert data["compiler_sha256"]==tree.digest()
     report=json.dumps(data,indent=2)+"\n"

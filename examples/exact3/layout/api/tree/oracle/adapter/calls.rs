@@ -17,11 +17,18 @@ fn main() {
             "stale-write"=>{t.remove(a);t.touch(a);}
             "anonymous-write"=>t.touch_local(a.anonymous_text()),
             "cycle"=>t.reparent(root,a,0),
+            "cycle-index"=>t.reparent(root,b,usize::MAX),
+            "stale-index"=>{t.remove(b);t.reparent(b,root,usize::MAX)}
+            "local-cycle"=>t.reparent_local(a,a,usize::MAX,&mut Vec::new()),
+            "local-index"=>t.reparent_local(a,b,1,&mut Vec::new()),
+            "index-wide"=>t.reparent(a,b,usize::MAX),
             "index"=>t.reparent(b,root,2),
             _=>unreachable!()
         }
         return
     }
+    let retired=t.insert(None,BoxStyle::default());
+    t.remove(retired);
     println!("{:?}",TreeMutations::begin_turn(&mut t));
     println!("{:?}",TreeMutations::turn(&t));
     println!("{} {}",Display::GridLanes.is_grid_lanes(),Display::Grid.is_grid_like());
