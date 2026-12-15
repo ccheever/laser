@@ -252,7 +252,7 @@ With kmutate on PATH, `./check.sh audit` reruns the separate fixed-seed
 campaign against the committed K vector readers. Each command operates
 on an independent copy, runs its unchanged control first and samples
 40 faults per implementation file. The regular check retains its own
-three-arm replay and all 78 targeted mutations. See the
+three-arm replay and all 80 targeted mutations. See the
 [raw campaign](oracle/mutation-audit.tsv), [counts](oracle/mutation-audit.json)
 and [equivalence explanations](mutation-survivors.tsv).
 

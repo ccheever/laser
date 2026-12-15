@@ -386,3 +386,24 @@ test regenerates the Rust whitespace set and compares snapshot 004,
 snapshot 005 and the lexer on every scalar. All three give exactly the
 same 25 characters. The updated native values archive verifies with
 1,755 approved sites and 1,591 residual checks across 268 functions.
+
+### Repeatability after the provider change
+
+The old whitespace fault changed an inline test for U+3000. The
+corresponding new fault suppresses the shared result at U+3000.
+The scanner also checks the u32 sum limit before appending two spans
+and backs up to a scalar boundary when resuming a rewrite. The new
+capacity and previous-scalar mutations both failed the three-arm
+comparison. The native audit totals across the seven core modules
+are 276 refusals, three equivalent changes and one diagnosed timeout
+in the mutated formatter. Across 12 values modules the seed-1 samples
+gave 460 refusals, five equivalent changes and no timeouts. Values
+sampling was incremental over the update 2 and 3 compiler builds.
+The regular group check uses one compiler from start to finish.
+
+The update 3 name benchmark ran 1,466,368 operations in each of nine
+rounds. Median times were 14.844 ms K, 29.878 ms Rust and 31.088 ms
+for the Rust control, with a median peak of 2,162,688 bytes for each.
+The median paired K/Rust ratio was 0.493, range 0.339 to 0.702. The
+control/Rust ratio ranged from 0.508 to 1.637. Shared machine load
+makes the ratios noisy. They describe the name predicate only.
