@@ -141,3 +141,14 @@ pub fn test_la_txn_review_escalate() -> bool:
 	if la_txn_escalate(observed: true, observed_live: false, tree_live: true)!=0: return false
 	if la_txn_escalate(observed: false, observed_live: true, tree_live: true)!=0x05040302: return false
 	return la_txn_escalate(observed: false, observed_live: true, tree_live: false)==0
+
+pub fn test_la_txn_review_mismatched_kind() -> bool:
+	facets fuel
+	var r: FixedArray[u64, 14]=fixed_new()
+	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 2, root: false)!=1: return false
+	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 2, box_answer: true, old: 0, fresh: 9, serial: 1, equal: false, children: false, inside: false, refusal: 0)!=4: return false
+	if r[9]!=1 or r[1]!=0 or r[7]!=0: return false
+	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 2, root: false)!=1: return false
+	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 1, box_answer: true, old: 0, fresh: 9, serial: 1, equal: true, children: false, inside: false, refusal: 0)!=1: return false
+	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 0, box_answer: false, old: 0, fresh: 0, serial: 0, equal: false, children: false, inside: false, refusal: 0)!=4: return false
+	return r[9]==2 and r[1]==1 and r[11]==0

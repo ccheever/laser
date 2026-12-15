@@ -80,6 +80,7 @@ pub fn la_txn_review_answer(edit state: Slice[u64], root: bool, kind: u32, box_a
 	q.fresh=as_u32(state[5])
 	q.serial=state[6]
 	if box_answer!=(kind!=2) and refusal==0:
+		if next==0 and not root: state[9]=state[9]+1
 		state[2]=4
 		return 4
 	var handles: FixedArray[u64, 3]=fixed_new()
