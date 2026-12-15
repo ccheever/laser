@@ -68,3 +68,8 @@ frame and slot indices unchanged. The caller lends a u32 workspace
 for the ordered result, marks and stack. Return codes 0 and 1 mean
 false and true. Code 2 asks for a larger loan and restart, and 3 rejects
 an invalid parent or arm. Only a Control or Pressable ancestor counts.
+
+The image_roots query borrows the symbol text and seven output bytes.
+K publishes the matching name ordinals in catalogue order and returns
+the count. The caller interns those names as static strings. A shorter
+loan returns 0xffffffff without writing, even for an empty symbol table.

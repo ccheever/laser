@@ -175,7 +175,11 @@ def main():
             continue
         args = mode if group == "controls" or mode == ["build"] else []
         print("Checking", group, flush=True)
-        status = run_group(group, args)
+        try:
+            status = run_group(group, args)
+        except OSError as err:
+            print(f"Checking {group} failed to start: {err}", file=sys.stderr, flush=True)
+            status = 1
         checks[group] = {"command": " ".join(
             (["python3", "-B", "oracle/check.py"] if group == "controls" else [group+"/check.sh"]) + args),
             "exit": status}
@@ -183,9 +187,13 @@ def main():
             failures.append(group)
     if mode != ["build"] and "selection" in groups and "joined" not in failures:
         import linked
-        results["linked"] = linked.check()
-        results["selection_probe"] = json.loads((WORK / "joined/field-probe.json").read_text())
-        if any(s["exit"] or not s["passed"] for s in results["linked"]):
+        try:
+            results["linked"] = linked.check()
+            results["selection_probe"] = json.loads((WORK / "joined/field-probe.json").read_text())
+            if any(s["exit"] or not s["passed"] for s in results["linked"]):
+                failures.append("linked")
+        except Exception as err:
+            print(f"Joined adapters failed: {err}", file=sys.stderr, flush=True)
             failures.append("linked")
     results.update(checks=checks, failures=failures)
     if mode != ["build"]:

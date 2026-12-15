@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 
-from replay import rows, source
+from replay import rows, source, ROOTS
 
 work = Path(os.environ["AT_WORK"]) / "selection"
 
@@ -18,6 +18,9 @@ def checker():
         (LaserSliceU8){(const uint8_t*)"\x07\x00\x00\x00\x00\x28",6},&id) || id!=UINT32_MAX) return 1;
     """)
     lines.append("""
+    uint8_t refs[7]={88};
+    if(laser_at_selection_image_roots((LaserSliceU8){(const uint8_t*)"ImageLoader",11},
+        (LaserMutSliceU8){refs,6}, &id) || id!=UINT32_MAX || refs[0]!=88) return 1;
     uint32_t sites_bad[36]={1,26}, short_dst[1]={0};
     sites_bad[26]=sites_bad[27]=UINT32_MAX; sites_bad[28]=2;
     if(laser_at_selection_image_control_hit((LaserSliceU32){sites_bad,36},(LaserMutSliceU32){short_dst,1},&id) || id!=2) return 1;
@@ -53,6 +56,12 @@ def checker():
         check("growing_textarea","bindings,"+inputs,r["growing"])
         check("secure_field_text","nodes,bindings,"+inputs,r["secure"])
         check("field_policy","nodes,bindings,events,"+inputs,r["policy"])
+        for value, matches in r["roots"] or []:
+            word = "".join("\\x"+value[i:i+2] for i in range(0,len(value),2))
+            lines.append(f'if(laser_at_selection_image_roots((LaserSliceU8){{(const uint8_t*)"{word}",{len(value)//2}}},'
+                         f'(LaserMutSliceU8){{refs,7}},&id) || id!={len(matches)})return 1;')
+            for j, name in enumerate(matches):
+                lines.append(f"if(refs[{j}]!={ROOTS.index(name)})return 1;")
         if scene := r["scene"]:
             for name, expected in scene["names"]:
                 word = "".join("\\x%02x" % b for b in name.encode())

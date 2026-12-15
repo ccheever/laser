@@ -107,3 +107,11 @@ fn control_kind(plan: &exact_plan::Plan, n: &exact_plan::NodesRow) -> Option<exa
     [Checkbox, Switch, Radio, File, Select, Range, Date, Time, DateTimeLocal, Button, Progress,
         ProgressBar].get(result as usize).copied()
 }
+
+pub fn image_roots(symbols: &str) -> Vec<&'static str> {
+    let names = ["SceneImageView", "ImageLoader", "ImageDecodeScheduler", "ImageDiskCache",
+        "ImagePixels", "exact_images_clock_shown_create", "exact_images_snapshot_source"];
+    let mut ids = [0; 7];
+    let n = crate::at_bridge::at_selection_image_roots(symbols.as_bytes(), &mut ids).expect("K image roots");
+    ids[..n as usize].iter().map(|&i| names[i as usize]).collect()
+}

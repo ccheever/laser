@@ -34,8 +34,17 @@ fn record(name: &str, p: &Plan) {
             .map(|(i,n)| (i, control_kind(p,&n).unwrap() as u32)).collect::<Vec<_>>();
         json!({"names":named, "controls":controls, "hit":image_control_hit(p), "sites":views::sites(p)})
     });
+    let roots = (name == "bound").then(|| {
+        let original = include!("at_symbols.in");
+        let mut cases = vec![original, "", "Image", "imagepixels", "ImageLoaderImageLoader",
+            "ImagePixels\0ImageDiskCache\nx", "SceneImageVie", "xéImageDecodeSchedulerZ",
+            "exact_images_snapshot_source exact_images_clock_shown_create ImagePixels ImageDiskCache ImageDecodeScheduler ImageLoader SceneImageView"];
+        cases.extend(["SceneImageView", "ImageLoader", "ImageDecodeScheduler", "ImageDiskCache",
+            "ImagePixels", "exact_images_clock_shown_create", "exact_images_snapshot_source"]);
+        cases.into_iter().map(|s| (hex(s.as_bytes()), selection::image_roots(s))).collect::<Vec<_>>()
+    });
     println!("{}", json!({
-        "scene":scene,
+        "roots":roots, "scene":scene,
         "router":p.router.is_some(), "generic":generic,
         "features":{"heading":selection::heading(p),
                     "test_identifiers":selection::test_identifiers(p),

@@ -55,6 +55,10 @@ fn main() {
     let mut router = contract::compile_path(&path).unwrap().router;
     let ids = [PropId::TestId, PropId::TransferFiles, PropId::Autofocus, PropId::Href];
     let numbers = ids.map(|id| id as u32);
+    let roots = ["SceneImageView", "ImageLoader", "ImageDecodeScheduler", "ImageDiskCache",
+                 "ImagePixels", "exact_images_clock_shown_create", "exact_images_snapshot_source"];
+    let mut tokens = String::new();
+    let mut symbols = Random(0x726f_6f74_735f_3031);
     let mut literals = 0;
     for turn in 0..1_000_000 {
         let seed = random.0;
@@ -139,6 +143,21 @@ fn main() {
                     stringify!($rust), code.as_ref());
             };
         }
+        tokens.clear();
+        for _ in 0..symbols.index(10) {
+            let root = roots[symbols.index(roots.len())];
+            match symbols.index(6) {
+                0 => tokens.push_str(&root[1..]),
+                1 => tokens.push_str(&root[..root.len()-1]),
+                2 => tokens.push_str(&root.to_lowercase()),
+                _ => tokens.push_str(root),
+            }
+            tokens.push_str(["", "\n", "\0", "é", "_x", "\u{7f}"][symbols.index(6)]);
+        }
+        let mut ids_out = [0; 7];
+        let used = k::at_selection_image_roots(tokens.as_bytes(), &mut ids_out).unwrap();
+        let actual = ids_out[..used as usize].iter().map(|&i| roots[i as usize]).collect::<Vec<_>>();
+        assert_eq!(selection::image_roots(&tokens), actual, "turn={turn} symbols={tokens:?}");
         let expected = literal_string(&p, expr);
         literals += usize::from(expected.is_some());
         compare!(expected, k::at_selection_literal_string(d, code, p.code(expr)).map(|i|

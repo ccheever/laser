@@ -98,3 +98,13 @@ an undersized workspace and then supplies an invalid parent.
 The repeated sweep refused all 115 catalogue changes. The 27-entry
 generated comparison agreed on all one million plans. All original
 image-hit assertions passed against the joined production archive.
+
+## Image symbols
+
+The Rust oracle takes the original live constructor symbol and adds
+complete names, partial names, reverse order, repetitions, a NUL and
+mixed Unicode. K uses the existing base_find search and writes each
+matching ordinal once in the original order. The generator composes
+one million strings from full, truncated and folded names and separators.
+All results matched Rust. A first declaration used the reserved word
+out as a parameter and got LSR0002. Renaming it to dest compiled.

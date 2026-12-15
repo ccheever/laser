@@ -9,6 +9,9 @@ import sys
 sys.path.append(str(Path(__file__).resolve().parents[2] / 'oracle'))
 from projections import declarations
 
+ROOTS = ["SceneImageView", "ImageLoader", "ImageDecodeScheduler", "ImageDiskCache",
+         "ImagePixels", "exact_images_clock_shown_create", "exact_images_snapshot_source"]
+
 def byte_literal(value):
     return 'b"' + ''.join('\\x' + value[i:i+2] for i in range(0, len(value), 2)) + '"'
 
@@ -28,7 +31,7 @@ def source():
              alias[:alias.index("// A host callback")],
              ascii_ops[ascii_ops.index("@export_abi"):ascii_ops.index("@export_abi\npub fn base_percent_custom")]]
     text = (vendor / "base/text.lsrk").read_text()
-    parts.append(text[:text.index("@export_abi\npub fn base_find")])
+    parts.append(text[:text.index("// Exclusive field ends")])
     parts.append(text[text.index("pub fn base_scalar"):text.index("// Case data")])
     parts.extend(declarations(Path(p), Path(p).read_text()) for p in Path("order").read_text().splitlines()
                  if p and not p.startswith(("../vendor/plan/", "../vendor/base/")))
@@ -54,6 +57,13 @@ pub fn test_at_selection_hit_status() -> bool:
 	if at_selection_image_control_hit(sites: sites.as_slice(), edit scratch: scratch.as_mut_slice())!=2: return false
 	sites[26]=1
 	return at_selection_image_control_hit(sites: sites.as_slice(), edit scratch: scratch.as_mut_slice())==3
+
+pub fn test_at_selection_roots_short() -> bool:
+	facets fuel
+	var dest: FixedArray[u8, 6]=fixed_new()
+	dest[0]=88
+	let n=at_selection_image_roots(symbols: b"ImageLoader", edit dest: dest.as_mut_slice())
+	return n==PLAN_NONE and dest[0]==88
 
 fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 	facets no_gc, fuel
@@ -97,6 +107,12 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         check("textarea", "nodes:, bindings:, " + args, "textarea")
         check("secure_field_text", "nodes:, bindings:, " + args, "secure")
         check("growing_textarea", "bindings:, " + args, "growing")
+        if row["roots"]:
+            lines.append("\tvar ids: FixedArray[u8, 7]=fixed_new()")
+            for value, matches in row["roots"]:
+                check("image_roots", f"symbols: {byte_literal(value)}, edit dest: ids.as_mut_slice()", len(matches))
+                for j, name in enumerate(matches):
+                    lines.append(f"\tif ids[{j}]!={ROOTS.index(name)}: return false")
         if scene := row["scene"]:
             args = "nodes:, bindings:, derives:, pool: code, spans:, text:"
             for name, answer in scene["names"]:
@@ -132,7 +148,7 @@ def replay(folder, program, data):
     if result.returncode or "3-arm parity" not in result.stdout:
         raise SystemExit(1)
     passed, total = map(int, re.search(r"(\d+)/(\d+) passed", result.stdout).groups())
-    if passed != total or total != len(data)+2:
+    if passed != total or total != len(data)+3:
         raise SystemExit(1)
     return passed
 

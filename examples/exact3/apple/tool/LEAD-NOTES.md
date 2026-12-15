@@ -22,7 +22,9 @@ The public slice scanner also runs in Wasm. No shared layout change.
 
 The field and linked-input queries are available in selection/order.
 The joined archive passed the original filtered library tests. No
-shared layout requests were present at the 03:59 Pacific refresh.
+shared layout requests were present at the 04:18 Pacific refresh.
+The archive includes image symbol selection and the view catalogue.
+Use at_selection_image_roots for ordered image constructor and loader IDs.
 
 ## canvas
 

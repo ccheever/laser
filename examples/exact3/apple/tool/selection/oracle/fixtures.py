@@ -14,3 +14,6 @@ def scene_inputs(app, examples):
         native_cases.append(tests[start:end].replace("        assert_eq!(",
             '        record(&format!("scene-' + name + '-{body}"), &plan);\n        assert_eq!('))
     (examples / "at_scene.in").write_text("{\n" + "\n".join([image, *native_cases]) + "\n}\n")
+    start = tests.index("    let symbols =", tests.index("fn a_non_image_product_refuses"))
+    end = tests.index("    assert_eq!", start)
+    (examples / "at_symbols.in").write_text("{\n" + tests[start:end] + "    symbols\n}\n")
