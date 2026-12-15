@@ -1,0 +1,148 @@
+fn ca_made(x: Slice[u8], a,i: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let frame=ca_ancestor(x:, i:, tag: CA_CALL)
+	if frame==0:
+		p=ca_text(edit d:, p:, s: b"in `")
+		p=ca_shown(edit d:, pos: p, x:, i: a)
+		p=ca_text(edit d:, p:, s: b"` at line ")
+		p=ca_num(edit d:, pos: p, n: ca_line(x:, i:))
+	else:
+		p=ca_text(edit d:, p:, s: b"in `")
+		p=ca_shown(edit d:, pos: p, x:, i: frame)
+		p=ca_text(edit d:, p:, s: b"` (called at line ")
+		p=ca_num(edit d:, pos: p, n: ca_line(x:, i: frame))
+		p=ca_text(edit d:, p:, s: b")")
+	return p
+
+fn ca_both(x: Slice[u8], a,i,j: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	p=ca_error(edit d:, pos: p, span: ca_span(x:, i: j), id: b"analyze-send-assigned")
+	p=ca_text(edit d:, p:, s: b"`")
+	p=ca_shown(edit d:, pos: p, x:, i: a)
+	p=ca_text(edit d:, p:, s: b"` both sends `")
+	p=ca_name(edit d:, p:, x:, i: j)
+	p=ca_text(edit d:, p:, s: b"` and assigns it on one path: it ")
+	if ca_tag(x:, i:)==CA_SEND:
+		p=ca_text(edit d:, p:, s: b"sends ")
+	else:
+		p=ca_text(edit d:, p:, s: b"assigns ")
+	p=ca_made(x:, a:, i:, edit d:, pos: p)
+	if ca_tag(x:, i: j)==CA_SEND:
+		p=ca_text(edit d:, p:, s: b" and sends ")
+	else:
+		p=ca_text(edit d:, p:, s: b" and assigns ")
+	p=ca_made(x:, a:, i: j, edit d:, pos: p)
+	p=ca_text(edit d:, p:, s: b". A send is asked when the action runs; once the writes land, a request still in flight for a mutation the action assigned is forgotten and its reply dropped, and `")
+	p=ca_name(edit d:, p:, x:, i: j)
+	p=ca_text(edit d:, p:, s: b"` keeps the assigned value (LLP 1016 D5), whichever line comes first. To clear an old result before a retry, keep the send and hide the result while `pending(")
+	p=ca_name(edit d:, p:, x:, i: j)
+	p=ca_text(edit d:, p:, s: b")`; to sign out, forget the sign-in mutation here and send the logout through a mutation of its own; to dismiss an answer, assign alone")
+	p=ca_related(edit d:, pos: p, span: ca_span(x:, i:))
+	p=ca_text(edit d:, p:, s: b"`")
+	p=ca_name(edit d:, p:, x:, i: j)
+	if ca_tag(x:, i:)==CA_SEND:
+		p=ca_text(edit d:, p:, s: b"` is sent here")
+		p=ca_byte(edit d:, p:, v: 0)
+	else:
+		p=ca_text(edit d:, p:, s: b"` is assigned here")
+		p=ca_byte(edit d:, p:, v: 0)
+	return p
+
+fn ca_twice(x: Slice[u8], a,m,i,j: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let armed=ca_ancestor(x:, i:, tag: CA_ARM)!=0 or ca_ancestor(x:, i: j, tag: CA_ARM)!=0
+	let calls=ca_ancestor(x:, i:, tag: CA_CALL)!=0 or ca_ancestor(x:, i: j, tag: CA_CALL)!=0
+	var assigned=false
+	var k=ca_start(x:, i: a)
+	while k<ca_end(x:, i: a):
+		if ca_tag(x:, i: k)==CA_ASSIGN and ca_same(x:, a: k, b: j): assigned=true
+		k=ca_start(x:, i: k)
+	p=ca_error(edit d:, pos: p, span: ca_span(x:, i: j), id: b"analyze-send-twice")
+	p=ca_text(edit d:, p:, s: b"`")
+	p=ca_shown(edit d:, pos: p, x:, i: a)
+	p=ca_text(edit d:, p:, s: b"` sends `")
+	p=ca_name(edit d:, p:, x:, i: j)
+	p=ca_text(edit d:, p:, s: b"` twice")
+	if armed or calls:
+		if armed:
+			p=ca_text(edit d:, p:, s: b" on one path, ")
+		else:
+			p=ca_text(edit d:, p:, s: b" on one path: ")
+		if calls:
+			p=ca_made(x:, a:, i:, edit d:, pos: p)
+			p=ca_text(edit d:, p:, s: b" and ")
+			p=ca_made(x:, a:, i: j, edit d:, pos: p)
+		else:
+			p=ca_text(edit d:, p:, s: b"at lines ")
+			p=ca_num(edit d:, pos: p, n: ca_line(x:, i:))
+			p=ca_text(edit d:, p:, s: b" and ")
+			p=ca_num(edit d:, pos: p, n: ca_line(x:, i: j))
+		if armed:
+			p=ca_text(edit d:, p:, s: b": every `if` is read as one that can run, unless the two sends are arms of one `if`/`else` or `match`, or sit in `if`s testing one unchanged name against different literals")
+		p=ca_text(edit d:, p:, s: b". Only")
+	else:
+		p=ca_text(edit d:, p:, s: b"; only")
+	p=ca_text(edit d:, p:, s: b" the last send's reply reaches `")
+	let then=ca_first(x:, root: m, tag: CA_THEN)
+	if then!=0:
+		p=ca_text(edit d:, p:, s: b"then ")
+		p=ca_name(edit d:, p:, x:, i: then)
+	else:
+		p=ca_name(edit d:, p:, x:, i: j)
+	p=ca_text(edit d:, p:, s: b"` (LLP 1016 D5)")
+	if armed or calls:
+		p=ca_text(edit d:, p:, s: b": send once, ")
+	else:
+		p=ca_text(edit d:, p:, s: b". Send once, ")
+	if armed:
+		p=ca_text(edit d:, p:, s: b"make the sends arms of one `if \xe2\x80\xa6 else if`, ")
+	if assigned:
+		p=ca_text(edit d:, p:, s: b"or use a mutation per request")
+	else:
+		p=ca_text(edit d:, p:, s: b"use a mutation per request, or declare `mutation ")
+		p=ca_name(edit d:, p:, x:, i: j)
+		p=ca_text(edit d:, p:, s: b" \xe2\x80\xa6 queue` to run both in order")
+	p=ca_related(edit d:, pos: p, span: ca_span(x:, i:))
+	p=ca_text(edit d:, p:, s: b"`")
+	p=ca_name(edit d:, p:, x:, i: j)
+	p=ca_text(edit d:, p:, s: b"` is sent here first")
+	p=ca_byte(edit d:, p:, v: 0)
+	return p
+
+fn ca_sends(x: Slice[u8], c: u32, both: bool, edit w: Slice[u32], edit d: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	var a=ca_child(x:, i: c)
+	while a!=0:
+		if ca_tag(x:, i: a)==CA_ACTION:
+			var m=ca_child(x:, i: c)
+			while m!=0:
+				w[m]=0
+				m=ca_next(x:, i: m)
+			var j=ca_start(x:, i: a)
+			while j<ca_end(x:, i: a):
+				let t=ca_tag(x:, i: j)
+				if t==CA_SEND or (both and t==CA_ASSIGN):
+					m=ca_find(x:, root: c, tag: CA_MUTATION, key: j)
+					let newest=ca_first(x:, root: m, tag: CA_QUEUE)==0 and ca_first(x:, root: m, tag: CA_PARALLEL)==0
+					if newest and (not both or (m!=0 and w[m]==0)):
+						var i=ca_start(x:, i: a)
+						while i<j:
+							let s=ca_tag(x:, i:)
+							if (s==CA_SEND or s==CA_ASSIGN) and ((t!=s)==both) and ca_same(x:, a: i, b: j) and not ca_siblings(x:, a: i, b: j):
+								if not ca_exclusive(x:, c:, left: i, right: j, last: j, mode: 2):
+									if both: w[m]=1
+									if not ca_seen(d:, start:, limit: p, at: ca_span(x:, i: j), related: CA_FULL):
+										if both:
+											p=ca_both(x:, a:, i:, j:, edit d:, pos: p)
+										else:
+											p=ca_twice(x:, a:, m:, i:, j:, edit d:, pos: p)
+									break
+							i=ca_start(x:, i:)
+				j=ca_start(x:, i: j)
+		a=ca_next(x:, i: a)
+	return p
+

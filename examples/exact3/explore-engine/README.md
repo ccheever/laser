@@ -35,5 +35,5 @@ microbenchmark measures elapsed nanoseconds over equal mixes of valid and
 invalid policy inputs, checks the same output and alternates order. Record
 raw pairs and process peak RSS. No performance gate.
 
-Scaffolding at interface freeze is zero lines of oracle and zero of adapter.
+Oracle scaffolding is 187 lines plus check.sh. No adapter yet.
 The workspace has no dependent package for the second integration gate.
