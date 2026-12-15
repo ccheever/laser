@@ -34,11 +34,12 @@ fn gr_network(s,cap: Slice[u8],edit g: gr_Grant,edit t: Slice[u8],edit dst: Slic
 		if gr_family_scheme(f: g.f,id: g.scheme): return 0
 		if g.f==1: return gr_format(edit dst:,p:,fmt: b"`$`: a scheme-wide `%` line is `http:` or `https:`",a: s,b: cap)
 		return gr_format(edit dst:,p:,fmt: b"`$`: a scheme-wide `%` line is `ws:` or `wss:`",a: s,b: cap)
-	let wild=gr_separator(s:,wild: true)<s.len
+	let i=gr_find(s:,c: 58)
+	let wild=i<s.len and gr_starts(s: s.tail(i),p: b"://*.")
 	if not wild and gr_find(s:,c: 42)<s.len: return gr_format(edit dst:,p:,fmt: b"`$`: `*` is allowed only as `% scheme://*.domain`",a: s,b: cap)
 	var o=gr_Origin(scheme: 0,port: 0,n: 0)
 	if p>dst.len: return gr_NONE
-	let code=gr_grant_origin(s:,wild:,edit dst: t.tail_mut(g.a),edit scratch: dst.tail_mut(p),edit o:)
+	let code=gr_origin(s:,grant: true,wild:,edit dst: t.tail_mut(g.a),edit scratch: dst.tail_mut(p),edit o:)
 	if code!=0:
 		var k=p
 		if wild:

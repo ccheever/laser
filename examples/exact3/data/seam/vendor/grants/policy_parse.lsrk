@@ -156,7 +156,7 @@ fn gr_target(j: Slice[u32],d: Slice[u8],i: u32,edit t: Slice[u8],edit g: gr_Gran
 	if not wild and gr_find(s:,c: 42)<s.len: return gr_put(edit dst:,p: p,s: b": `*` requires kind `subdomains`")
 	var o=gr_Origin(scheme: 0,port: 0,n: 0)
 	if p>dst.len: return gr_NONE
-	let code=gr_grant_origin(s:,wild:,edit dst: t.tail_mut(g.a),edit scratch: dst.tail_mut(p),edit o:)
+	let code=gr_origin(s:,grant: true,wild:,edit dst: t.tail_mut(g.a),edit scratch: dst.tail_mut(p),edit o:)
 	if code!=0:
 		let q=gr_format(edit dst:,p: p,fmt: b": bad $ `%`: ",a: kind,b: s)
 		return gr_origin_reason(code:,s:,edit dst:,p: q)

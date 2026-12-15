@@ -42,6 +42,13 @@ the results at and around that limit. Numeric results compare by bits
 including signed zero, with NaN results matched by class. JSON output
 and error messages compare byte for byte.
 
+The seeded native generator compares a million rounds of field lookup,
+duplicate keys, strings, numbers, Booleans, quoting, base64, auth URL
+parts, origins, percent decoding, preload validation and HTTP mode
+parsing against stock Rust. It stops at the first difference. This
+supplements the replay for those entries. Other entries use harvested
+cases and guard tests.
+
 The script uses Laser and Lean, Cargo and rustc, Python 3.9 or later,
 clang, system ar and Node. It creates stock and integrated
 workspaces under that directory, including independent
@@ -62,11 +69,13 @@ The portable source order is in `order`. The hosted build appends
 Native K can now import plain integer records, but these modules also
 pass nested records and editable arguments. The join removes the
 individual imports. It rejects duplicate declarations and unresolved prefixed calls. Vendor files
-are unchanged copies from 9a723f226 and base snapshot 005. See
+are unchanged copies from 9a723f226, with base snapshot 005 and
+grants from 57ddbe47c. The newer grants origin parser failed its Lean
+cutpoint check with compiler 2f0700f0. See
 [research](research.md) for the original build, subsequent dependency
 refresh and remaining differences.
 
-The oracle has 4,688 lines of Rust, K, Python, shell and JavaScript at
+The oracle has 4,948 lines of Rust, K, Python, shell and JavaScript at
 its top level, with 1,527 more under adapter and a 20-line check script.
 These totals exclude data, logs, bindings and generated batches. None
 counts toward the port. The main mutation pass changes

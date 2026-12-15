@@ -137,3 +137,4 @@ fetches	return seam_fetch_template_argument(names:,ends:,name: source)	return SE
 fetches_native	if graphql: p=gr_put	if not graphql: p=gr_put
 encoding	return p<s.len and seam_numeric	return p>s.len and seam_numeric
 request	if seam_request_other(f:,url:): return 5	if seam_request_other(f:,url:): return 0
+encoding	s.len-i>=4 and s[i]==43	s.len-i>=4 and s[i]==45

@@ -86,6 +86,12 @@ if bench:
     assert pid.returncode==0
     print("peak RSS bytes",usage.ru_maxrss*(1 if sys.platform=="darwin" else 1024))
     sys.exit()
+import resource
+resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+rust("generated","-L",d,"-lstatic=seam")
+generated=int(run(d/"generated"))
+assert generated==1_000_000
+print("Generated rounds",generated)
 proof = {}
 for target_name in ("native64","wasm32"):
     j=json.loads(run(laser,"verify",lib,"--lean","--target="+target_name,"--json"))
@@ -156,8 +162,6 @@ if paired!=vectors:
     (d/"overlay-vectors.txt").write_text(paired)
     raise SystemExit("Adapter mismatch. Compare $TMPDIR/vectors.txt with $TMPDIR/overlay-vectors.txt")
 print("Adapter matched",len(paired.splitlines()))
-import resource
-resource.setrlimit(resource.RLIMIT_CORE,(0,0))
 panics=["absent-request","absent-reply"]
 for exe in ["vectors","overlay-vectors"]:
     for case in panics:
@@ -176,5 +180,5 @@ data=dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     host=platform.platform(),reference=counts,commands=log,
     k_sha256=hashlib.sha256(source.encode()).hexdigest(),
     hosted_sha256=hashlib.sha256(native_source.encode()).hexdigest(),
-    rung3=dict(scope="Selected bodies only",installed=bindings,panics=panics,counts=integrated_counts,paired_vector_rows=len(paired.splitlines())),rung1=proof,rung2=dict(hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),private=private,native_private=private_host,arms=result["arms"],wasm=n,refused=refused))
+    rung3=dict(scope="Selected bodies only",installed=bindings,panics=panics,counts=integrated_counts,paired_vector_rows=len(paired.splitlines())),rung1=proof,rung2=dict(generated_rounds=generated,hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),private=private,native_private=private_host,arms=result["arms"],wasm=n,refused=refused))
 evidence.write_text(json.dumps(data,indent=2)+"\n")

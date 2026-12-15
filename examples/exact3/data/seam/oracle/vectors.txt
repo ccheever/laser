@@ -1126,6 +1126,27 @@ seam_encoding_bool(s: b"{\x22a\x22:1,\x22\x5cu0061\x22:2}",key: b"ok")==false
 seam_test_dup(b"{\x22url\x22:\x22\x5cq\x22,\x22ok\x22:true}")==false
 seam_encoding_str(s: b"{\x22url\x22:\x22\x5cq\x22,\x22ok\x22:true}",key: b"url",edit dst: buf.as_mut_slice())==1 and gr_eq(a: buf.as_slice().take(1),b: b"q")
 seam_encoding_bool(s: b"{\x22url\x22:\x22\x5cq\x22,\x22ok\x22:true}",key: b"ok")==true
+seam_test_dup(b"{\x22url\x22:\x22\x5cu+061\x22}")==false
+seam_encoding_str(s: b"{\x22url\x22:\x22\x5cu+061\x22}",key: b"url",edit dst: buf.as_mut_slice())==1 and gr_eq(a: buf.as_slice().take(1),b: b"a")
+seam_encoding_bool(s: b"{\x22url\x22:\x22\x5cu+061\x22}",key: b"ok")==false
+seam_test_dup(b"{\x22url\x22:\x22\x5cu+fff\x5cu+000\x22}")==false
+seam_encoding_str(s: b"{\x22url\x22:\x22\x5cu+fff\x5cu+000\x22}",key: b"url",edit dst: buf.as_mut_slice())==4 and gr_eq(a: buf.as_slice().take(4),b: b"\xe0\xbf\xbf\x00")
+seam_encoding_bool(s: b"{\x22url\x22:\x22\x5cu+fff\x5cu+000\x22}",key: b"ok")==false
+seam_test_dup(b"{\x22url\x22:\x22\x5cu-061\x22}")==false
+seam_encoding_str(s: b"{\x22url\x22:\x22\x5cu-061\x22}",key: b"url",edit dst: buf.as_mut_slice())==SEAM_NONE
+seam_encoding_bool(s: b"{\x22url\x22:\x22\x5cu-061\x22}",key: b"ok")==false
+seam_test_dup(b"{\x22url\x22:\x22\x5cu+g00\x22}")==false
+seam_encoding_str(s: b"{\x22url\x22:\x22\x5cu+g00\x22}",key: b"url",edit dst: buf.as_mut_slice())==SEAM_NONE
+seam_encoding_bool(s: b"{\x22url\x22:\x22\x5cu+g00\x22}",key: b"ok")==false
+seam_test_dup(b"{\x22url\x22:\x22\x5cu+0g0\x22}")==false
+seam_encoding_str(s: b"{\x22url\x22:\x22\x5cu+0g0\x22}",key: b"url",edit dst: buf.as_mut_slice())==SEAM_NONE
+seam_encoding_bool(s: b"{\x22url\x22:\x22\x5cu+0g0\x22}",key: b"ok")==false
+seam_test_dup(b"{\x22url\x22:\x22\x5cu+00g\x22}")==false
+seam_encoding_str(s: b"{\x22url\x22:\x22\x5cu+00g\x22}",key: b"url",edit dst: buf.as_mut_slice())==SEAM_NONE
+seam_encoding_bool(s: b"{\x22url\x22:\x22\x5cu+00g\x22}",key: b"ok")==false
+seam_test_dup(b"{\x22\x5cu+061\x22:\x22x\x22}")==true
+seam_encoding_str(s: b"{\x22\x5cu+061\x22:\x22x\x22}",key: b"url",edit dst: buf.as_mut_slice())==SEAM_NONE
+seam_encoding_bool(s: b"{\x22\x5cu+061\x22:\x22x\x22}",key: b"ok")==false
 seam_test_dup(b"{\x22url\x22:\x22")==true
 seam_encoding_str(s: b"{\x22url\x22:\x22",key: b"url",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_encoding_bool(s: b"{\x22url\x22:\x22",key: b"ok")==false

@@ -65,7 +65,7 @@ fn gr_check_packages(edit j: Slice[u32],d: Slice[u8],root,pkgs,hashes: u32,rows:
 fn gr_placeholder(edit j: Slice[u32],d: Slice[u8],hashes,start,len: u32,edit doc: gr_Doc) -> bool:
 	facets no_gc, fuel
 	let key=d.tail(start).take(len)
-	if gr_field(j:,d:,i: hashes,key:)!=0: return true
+	if gr_field(j:,d:,i: hashes,key:)!=0 or gr_eq(a: key,b: b"app"): return true
 	let h=doc.next
 	if h>j.len or j.len-h<12: return false
 	doc.next=h+12
@@ -155,12 +155,10 @@ fn gr_resolve(edit j: Slice[u32],d: Slice[u8],root,graph: u32,edit doc: gr_Doc,r
 	var edge=j[edges+2]
 	while edge!=0:
 		if j[edge]!=2: return gr_NONE
-		if not gr_eq(a: d.tail(j[edge+4]).take(j[edge+5]),b: b"app"):
-			if not gr_placeholder(edit j:,d:,hashes:,start: j[edge+4],len: j[edge+5],edit doc:): return gr_NONE
 		let sorted=gr_sort_values(edit j:,d:,i: edge)
 		var target_node=j[edge+2]
 		while target_node!=0:
-			if not gr_value_eq(j:,d:,i: target_node,s: b"app") and not gr_placeholder(edit j:,d:,hashes:,start: j[target_node+6],len: j[target_node+7],edit doc:): return gr_NONE
+			if not gr_placeholder(edit j:,d:,hashes:,start: j[target_node+6],len: j[target_node+7],edit doc:): return gr_NONE
 			target_node=j[target_node+3]
 		edge=j[edge+3]
 	let start=gr_check_packages(edit j:,d:,root:,pkgs:,hashes:,rows:,t:,edit dst:)
@@ -180,7 +178,7 @@ fn gr_resolve(edit j: Slice[u32],d: Slice[u8],root,graph: u32,edit doc: gr_Doc,r
 			if (dep==0 or (j[dep+10]&16)!=0) and not gr_eq(a: target,b: b"app"):
 				n=gr_newline(edit dst:,n:)
 				n=gr_format(edit dst:,p: n,fmt: b"module graph edge target `$` is missing from graph.packages",a: target,b: b"")
-			if (j[dep+10]&1)!=0 and ((j[dep+10]&16)==0 or gr_eq(a: target,b: b"app")):
+			if (j[dep+10]&17)==1:
 				let pkg=gr_field(j:,d:,i: pkgs,key: target)
 				let allow=gr_field(j:,d:,i: pkg,key: b"allowImporters")
 				if not gr_in_list(j:,d:,i: allow,name: imp,default_app: true):
@@ -188,8 +186,6 @@ fn gr_resolve(edit j: Slice[u32],d: Slice[u8],root,graph: u32,edit doc: gr_Doc,r
 					n=gr_format(edit dst:,p: n,fmt: b"unauthorized import edge `$` -> privileged package `%` (not listed in allowImporters)",a: imp,b: target)
 				else:
 					j[v+10]=1
-					// An allowed edge also covers a missing non-app importer.
-					if not gr_eq(a: imp,b: b"app"): j[importer+10]=j[importer+10]|2
 			v=j[v+3]
 		edge=j[edge+3]
 	var h=j[hashes+2]

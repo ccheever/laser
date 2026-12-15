@@ -74,7 +74,7 @@ fn gr_diff_strings(j: Slice[u32],d: Slice[u8],a,b,cat: u32,scope: Slice[u8],edit
 		v=j[v+3]
 	return n
 
-fn gr_diff_grants(whole: bool,j: Slice[u32],a,b,cat: u32,scope: Slice[u8],rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+fn gr_diff_grants(j: Slice[u32],a,b,cat: u32,scope: Slice[u8],rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
 	facets no_gc, fuel
 	var n=p
 	let count=j[a+9]
@@ -83,7 +83,7 @@ fn gr_diff_grants(whole: bool,j: Slice[u32],a,b,cat: u32,scope: Slice[u8],rows: 
 	let items=rows.tail(j[a+8])
 	for k in 0..<count:
 		let g=gr_get(rows: items,i: k)
-		if not whole and gr_set_covers_grant(rows: set,count: other,wt: t,nt: t,n: g): continue
+		if gr_set_covers_grant(rows: set,count: other,wt: t,nt: t,n: g): continue
 		var same=false
 		for i in 0..<other:
 			let h=gr_get(rows: set,i:)
@@ -199,7 +199,7 @@ fn gr_diff_category(j: Slice[u32],d: Slice[u8],before,after,cat: u32,rows: Slice
 		to_root=after
 	let a=gr_field(j:,d:,i: from_root,key: b"app")
 	let b=gr_field(j:,d:,i: to_root,key: b"app")
-	var n=gr_diff_grants(whole: false,j:,a:,b:,cat:,scope: b"app",rows:,t:,edit dst:,p:)
+	var n=gr_diff_grants(j:,a:,b:,cat:,scope: b"app",rows:,t:,edit dst:,p:)
 	if cat==1 or cat==3:
 		n=gr_diff_presence(j:,d:,a: gr_field(j:,d:,i: before,key: b"app"),b: gr_field(j:,d:,i: after,key: b"app"),cat:,rows:,t:,edit dst:,p: n)
 	else:
@@ -224,7 +224,7 @@ fn gr_diff_category(j: Slice[u32],d: Slice[u8],before,after,cat: u32,rows: Slice
 		let v=gr_field(j:,d:,i: right,key:)
 		if u!=0: x=j[u+3]
 		if v!=0: y=j[v+3]
-		n=gr_diff_grants(whole: v==0,j:,a: gr_field(j:,d:,i: u,key: b"grants"),b: gr_field(j:,d:,i: v,key: b"grants"),cat:,scope: key,rows:,t:,edit dst:,p: n)
+		n=gr_diff_grants(j:,a: gr_field(j:,d:,i: u,key: b"grants"),b: gr_field(j:,d:,i: v,key: b"grants"),cat:,scope: key,rows:,t:,edit dst:,p: n)
 		if cat==1 or cat==3:
 			n=gr_diff_strings(j:,d:,a: gr_field(j:,d:,i: u,key: b"allowImporters"),b: gr_field(j:,d:,i: v,key: b"allowImporters"),cat:,scope: key,edit dst:,p: n)
 			if cat==1:

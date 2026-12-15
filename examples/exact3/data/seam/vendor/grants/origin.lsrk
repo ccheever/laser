@@ -248,64 +248,15 @@ fn gr_host_name(host: Slice[u8],wild: bool,edit dst: Slice[u8],edit o: gr_Origin
 // 1 syntax, 2 path, 3 empty host, 4 invalid port, 5 empty label,
 // 6 address suffix, 7 too short, 8 IPv6, 9 IPv4, 10 domain, 11 star,
 // 12 no default, 13 userinfo, 14 expected wildcard.
-fn gr_separator(s: Slice[u8],wild: bool) -> u32:
-	facets no_gc, fuel
-	for i in 0..<s.len:
-		if s[i]!=58: continue
-		if wild and gr_starts(s: s.tail(i),p: b"://*."): return i
-		if not wild and gr_starts(s: s.tail(i),p: b"://"): return i
-	return s.len
-
-// Check the written authority before the URL parser strips C0 and spaces.
-// The wildcard grammar checks the entire pattern before the path check.
-fn gr_grant_origin(s: Slice[u8],wild: bool,edit dst: Slice[u8],edit scratch: Slice[u8],edit o: gr_Origin) -> u32:
-	facets no_gc, fuel
-	let sep=gr_separator(s:,wild:)
-	if wild:
-		if sep==s.len: return 14
-		for k in 0..<s.len:
-			if s[k]==42 and k!=sep+3: return 11
-	if sep==s.len: return 1
-	if gr_find(s: s.take(sep),c: 58)!=sep: return 2
-	for k in sep+3..<s.len:
-		let c=s[k]
-		if (c==47 and k+1!=s.len) or c==92 or c==63 or c==35: return 2
-	var start: u32=0
-	var end=s.len
-	while start<end and s[start]<=32:
-		start+=1
-	while end>start and s[end-1]<=32:
-		end-=1
-	return gr_origin(s: s.tail(start).take(end-start),grant: true,wild:,edit dst:,edit scratch:,edit o:)
-
-fn gr_url_space(c: u8) -> bool:
-	facets no_gc
-	return c==9 or c==10 or c==13
-
-fn gr_url_copy(s: Slice[u8],edit dst: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	var n: u32=0
-	for i in 0..<s.len:
-		if gr_url_space(s[i]): continue
-		if n>=dst.len: return gr_NONE
-		dst[n]=s[i]
-		n+=1
-	return n
-
 fn gr_origin(s: Slice[u8],grant,wild: bool,edit dst: Slice[u8],edit scratch: Slice[u8],edit o: gr_Origin) -> u32:
 	facets no_gc, fuel
 	let i=gr_find(s:,c: 58)
-	if i>=s.len: return 15
-	var file=false
-	if gr_scheme_source(s.take(i+1)):
-		o.scheme=gr_scheme(s.take(i))
-		file=gr_ci(a: s.take(i),b: b"file")
-	else:
-		let size=gr_url_copy(s: s.take(i+1),edit dst: scratch)
-		if size==gr_NONE: return gr_NONE
-		if not gr_scheme_source(scratch.take(size)): return 15
-		o.scheme=gr_scheme(scratch.take(size-1))
-		file=gr_ci(a: scratch.take(size-1),b: b"file")
+	if i>=s.len and not grant: return 15
+	if i>=s.len: return 1
+	if grant and (s.len-i<3 or s[i+1]!=47 or s[i+2]!=47): return 1
+	if not gr_scheme_source(s.take(i+1)): return 15
+	o.scheme=gr_scheme(s.take(i))
+	let file=gr_ci(a: s.take(i),b: b"file")
 	var start=i+1
 	if not grant and o.scheme!=0:
 		while start<s.len and (s[start]==47 or s[start]==92):
@@ -319,8 +270,6 @@ fn gr_origin(s: Slice[u8],grant,wild: bool,edit dst: Slice[u8],edit scratch: Sli
 	if wild:
 		if end-start<2 or s[start]!=42 or s[start+1]!=46: return 14
 		start+=2
-	while start<end and gr_url_space(s[start]):
-		start+=1
 	let scan_start=start
 	let scan_end=end
 	for j in scan_start..<scan_end:
@@ -333,7 +282,7 @@ fn gr_origin(s: Slice[u8],grant,wild: bool,edit dst: Slice[u8],edit scratch: Sli
 			if grant: return 13
 			start=j+1
 		if c==42 and grant: return 11
-	if start>=end and o.scheme==0 and (start==scan_start or start==scan_start+1 or (start==scan_start+2 and s[scan_start]==58)): return 17
+	if start>=end and o.scheme==0 and start==scan_start: return 17
 	if start>=end: return 3
 	if file:
 		if end-start==2 and gr_alpha(s[start]) and (s[start+1]==58 or s[start+1]==124): return 17
@@ -355,13 +304,9 @@ fn gr_origin(s: Slice[u8],grant,wild: bool,edit dst: Slice[u8],edit scratch: Sli
 	if status!=0 and status!=5 and status!=6 and status!=7: return status
 	if file and status==0 and gr_ci(a: dst.take(o.n),b: b"localhost"): return 17
 	var port: u32=0
-	var digits=stop+1
-	while digits<end and gr_url_space(s[digits]):
-		digits+=1
-	if digits<end:
-		let port_start=digits
+	if stop<end and end-stop>1:
+		let port_start=stop+1
 		for j in port_start..<end:
-			if gr_url_space(s[j]): continue
 			if not gr_digit(s[j]): return 4
 			port=port*10+as_u32(s[j])-48
 			if port>65535: return 4
@@ -375,41 +320,38 @@ fn gr_origin(s: Slice[u8],grant,wild: bool,edit dst: Slice[u8],edit scratch: Sli
 
 fn gr_authority(host: Slice[u8],ipv6,wild: bool,edit dst: Slice[u8],edit scratch: Slice[u8],edit o: gr_Origin) -> u32:
 	facets no_gc, fuel
-	var special=false
-	for k in 0..<host.len:
-		if host[k]>=128 or host[k]==37 or gr_url_space(host[k]): special=true
-		if host[k]==45 and k>0 and host[k-1]==45: special=true
-	if not special and o.scheme!=0 and not ipv6:
-		let plain=gr_host_name(host:,wild:,edit dst:,edit o:)
-		if plain==10: return 16
-		return plain
-	let size=gr_url_copy(s: host,edit dst: scratch)
-	if size==gr_NONE: return gr_NONE
-	if size==0: return 3
 	if ipv6:
-		if size<2 or scratch[size-1]!=93: return 8
-		o.n=gr_ipv6_text(s: scratch.tail(1).take(size-2),edit dst:)
+		if host.len<2 or host[host.len-1]!=93: return 8
+		o.n=gr_ipv6_text(s: host.tail(1).take(host.len-2),edit dst:)
 		if o.n==0: return 8
 		if wild: return 6
-		if o.n==gr_NONE: return gr_NONE
-		return 0
-	if o.scheme==0:
-		o.n=gr_opaque(host: scratch.take(size),edit dst:)
-		if o.n==gr_NONE: return 10
-		if gr_empty_label(scratch.take(size)): return 5
-		if wild and (gr_find(s: scratch.take(size),c: 46)==size or scratch[size-1]==46): return 7
-		return 0
-	var m=size
-	if special:
-		if size>dst.len: return gr_NONE
-		let n=gr_host_bytes(raw: scratch.take(size),edit decoded: dst)
-		if n==gr_NONE: return 16
-		m=gr_normalize_host(host: dst.take(n),edit dst: scratch)
-		if m==gr_NONE: return 16
-		if m==0: return 3
-	let result=gr_host_name(host: scratch.take(m),wild:,edit dst:,edit o:)
-	if result==10: return 16
-	return result
+	else:
+		if o.scheme==0:
+			o.n=gr_opaque(host:,edit dst:)
+			if o.n==gr_NONE: return 10
+			if gr_empty_label(host): return 5
+			if wild and (gr_find(s: host,c: 46)==host.len or host[host.len-1]==46): return 7
+			return 0
+		if o.scheme!=0:
+			var special=false
+			for k in 0..<host.len:
+				if host[k]>=128 or host[k]==37: special=true
+				if host[k]==45 and k>0 and host[k-1]==45: special=true
+			if special:
+				if host.len>dst.len: return gr_NONE
+				let n=gr_host_bytes(raw: host,edit decoded: dst)
+				if n==gr_NONE: return 16
+				let m=gr_normalize_host(host: dst.take(n),edit dst: scratch)
+				if m==gr_NONE: return 16
+				if m==0: return 3
+				let result=gr_host_name(host: scratch.take(m),wild:,edit dst:,edit o:)
+				if result==10: return 16
+				return result
+		let result=gr_host_name(host:,wild:,edit dst:,edit o:)
+		if result==10: return 16
+		return result
+	if o.n==gr_NONE: return gr_NONE
+	return 0
 
 pub fn gr_origin_of(s: Slice[u8],edit dst: Slice[u8],edit scratch: Slice[u8]) -> u64:
 	facets no_gc, fuel
