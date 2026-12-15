@@ -12,14 +12,27 @@ pub fn gr_policy(policy, kind: u32, pause_only: bool) -> u32:
 	if policy!=0 and kind==6: return 965
 	return 0
 
-// The schema walker supplies the checked extent of the boolean field.
+// The schema is the current game's argument record, encoded by game/data.
+// Workspace has eight u64 words per shape node. Each changed field must
+// be the one permitted by the claim. Reject incomplete or extra values.
 @export_abi
-pub fn gr_pause_only(was, now: Slice[u8], pause: u32) -> bool:
-	if was.len!=now.len or pause>=was.len: return false
-	if was[pause]>1 or now[pause]>1: return false
-	for i in 0..<now.len:
-		if i!=pause and now[i]!=was[i]: return false
-	return true
+pub fn gr_pause_only(shape, was, now: Slice[u8], pause: u32, edit nodes: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let schema=gd_shape_decode(src: shape, edit nodes:)
+	if schema.code!=0 or schema.pos!=shape.len or nodes.len<8 or nodes[0]!=15: return false
+	var a=gd_reader()
+	var b=gd_reader()
+	let count=as_u32(nodes[2])
+	var pos: u32=8
+	for i in 0..<count:
+		let x=a.pos
+		let y=b.pos
+		if not gd_skip(edit r: a, src: was, nodes:, root: pos): return false
+		if not gd_skip(edit r: b, src: now, nodes:, root: pos): return false
+		if i!=pause:
+			if base_compare(a: was.tail(x).take(a.pos-x), b: now.tail(y).take(b.pos-y))!=0: return false
+		pos=as_u32(nodes[pos+4])
+	return a.pos==was.len and b.pos==now.len
 
 @export_abi
 pub fn gr_supply_new(tick, start: u64) -> GrSupply:
@@ -43,3 +56,91 @@ pub fn gr_supply_before(state: GrSupply, tick, end: u64) -> GrSupply:
 		s.started=1
 		s.queue=1
 	return s
+
+// Field names are development metadata, absent from the wire Shape.
+// Return the *first* matching field even when a later duplicate is Bool.
+@export_abi
+pub fn gr_claim_field(name, fields: Slice[u8]) -> u32:
+	var at: u32=0
+	for i in 0..<fields.len:
+		if fields.len-at<5: return GD_NONE
+		let n=fields.read_u32_le(at)
+		if n>fields.len-at-5: return GD_NONE
+		let field=fields.tail(at+4).take(n)
+		at=at+5+n
+		if base_compare(a: name, b: field)==0:
+			if fields[at-1]==0: return GD_NONE
+			return i
+	return GD_NONE
+
+@export_abi
+pub fn gr_rule_new(policy, pause: u32, every: u64, args: u32) -> GrRule:
+	return GrRule(policy:, pause:, every:, args:, store: 0, code: 0)
+
+// Validate before publishing. A store request changes the argument range
+// only on acceptance. The host copies into storage via gr_rule_store.
+@export_abi
+pub fn gr_rule_check(state: GrRule, kind: u32, note, seed: bool, shape, was, now: Slice[u8], edit nodes: Slice[u64]) -> GrRule:
+	facets no_gc, fuel
+	var q=state
+	q.store=0
+	q.code=0
+	if state.policy!=2: return q
+	var valid=true
+	if kind==4 and not seed:
+		valid=false
+		if state.pause!=GD_NONE: valid=gr_pause_only(shape:, was:, now:, pause: state.pause, edit nodes:)
+	q.code=gr_policy(policy: state.policy, kind:, pause_only: valid)
+	if q.code==0 and kind==4 and note:
+		q.store=1
+		q.args=now.len
+	return q
+
+@export_abi
+pub fn gr_rule_store(edit dst: Slice[u8], data: Slice[u8]) -> u32:
+	return gd_copy(edit dst:, at: 0, src: data)
+
+// Request 1 reads after a cursor. 2 restarts once at the retained prefix.
+// 3 publishes a contiguous range of opaque events in enqueue order.
+@export_abi
+pub fn gr_take(seen, count: u64) -> GrCursor:
+	return GrCursor(request: 1, since: seen, first: count, next: count, code: 0)
+
+@export_abi
+pub fn gr_taken(state: GrCursor, ok, stale_fault: bool, cursor, count: u64) -> GrCursor:
+	var q=state
+	if ok:
+		q.request=3
+		q.since=cursor
+		q.next=state.first+count
+	else if state.request==1 and not stale_fault:
+		q.request=2
+		q.since=0
+	else:
+		q.request=0
+		q.code=962
+	return q
+
+@export_abi
+pub fn gr_supply_after(now: u64) -> u64:
+	if now==0: return 18446744073709551615
+	return now-1
+
+// A supply position packs frame and event indices. Empty frames are
+// skipped and the all-ones result ends this tick's input requests.
+@export_abi
+pub fn gr_feed(state: GrSupply, counts: Slice[u32], position: u64) -> u64:
+	if state.queue!=0 and state.code==0:
+		let begin=as_u32(position>>32)
+		var index=as_u32(position&4294967295)
+		for i in begin..<counts.len:
+			if index<counts[i]: return (as_u64(i)<<32)|as_u64(index)
+			index=0
+	return 18446744073709551615
+
+// Claim configuration has two distinct programmer errors. A non-record
+// shape takes precedence over any missing or non-boolean field.
+@export_abi
+pub fn gr_claim_select(is_record: bool, name, fields: Slice[u8]) -> u64:
+	if not is_record: return 4294967296
+	return as_u64(gr_claim_field(name:, fields:))

@@ -13,7 +13,7 @@ def constant(file,name):
     return 'pub(crate) const '+name+': &str = '+quote(rom(file,name).decode())+';\n'
 def array(name,file,key,public=False):
     items=rom(file,key).decode().split('\0')
-    prefix='/// Ordered format field names.\npub ' if public else ''
+    prefix='/// Ordered names from the K declaration.\npub ' if public else ''
     return f'{prefix}const {name}:[&str;{len(items)}] = ['+','.join(map(quote,items))+'];\n'
 def install(lower):
     main=lower/'lib.rs'
@@ -33,13 +33,16 @@ def install(lower):
             for key in ['CL_INTERSECT_ID','CL_INTERSECT_MSG']: body+=constant(name,key)
         if name=='live_time':
             body+=constant(name,'CL_LIVE_TIME_INSTANT_REFUSAL').replace('CL_LIVE_TIME_','')
+        if name=='strings':
+            for key in ['STRINGS_ID','NAMED_ERROR','KEY_ERROR','SLOT','FORMAT_SLOT','FIELD']:
+                body+=constant(name,'CL_LOCALES_'+key)
         if name=='formats':
             body+=array('FIELDS','cldr','CL_FORMATS_FIELDS',True)
             tests=original[original.index('#[test]'):]
             body+=tests
         if name=='media':
             body+=array('FIELDS',name,'CL_LOCALES_FIELDS')
-            body+=array('SESSION_ACTIONS',name,'CL_MEDIA_SESSION_ACTIONS')
+            body+=array('SESSION_ACTIONS',name,'CL_MEDIA_SESSION_ACTIONS',True)
             body+=array('AUDIO_NAMES',name,'CL_LOCALES_AUDIO_NAMES')
             for key in ['WIDTH','HEIGHT']:
                 body+=f'const {key}: f64 = '+str(rom(name,'CL_LOCALES_AUDIO_'+key))+'.0;\n'
@@ -52,5 +55,5 @@ def install(lower):
 '''
             body+=f'const _: () = assert!(AUDIO.node_type as u8=={tag[0]} && PropId::SemanticTag as u8=={tag[1]} && PropId::Src as u8=={tag[2]});\n'
         # Record actual completed adapter calls once per process and module.
-        body=re.sub(r'(cl_ffi::cl_\w+\([^;]*?\)\.unwrap\(\))',r'crate::locales_projection::trace("'+name+r'",\1)',body)
+        body=re.sub(r'(cl_ffi::cl_\w+\([^;]*?\)\s*\.unwrap\(\))',r'crate::locales_projection::trace("'+name+r'",\1)',body)
         path.write_text(body)

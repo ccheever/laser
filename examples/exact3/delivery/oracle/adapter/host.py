@@ -18,3 +18,5 @@ def install_host(body,here,read,write):
         _=>Ok(secs)
     }''')
     write("host",s)
+    s=read("host")
+    write("host",s[:s.index("impl CrashMarkerSlot {")]+(here/"slot.rs").read_text()+s[s.index("/// Session-owned"):])

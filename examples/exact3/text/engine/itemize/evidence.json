@@ -1,7 +1,7 @@
 {
   "ok": true,
   "group": "itemize",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
@@ -78,6 +78,32 @@
       }
     },
     "3": {
+      "extra": {
+        "values": 292,
+        "sha256": "85dc38e6b97e59b4bc8ef4e26ee3ca658d1e3cf4250c78a555691881c770f5c1"
+      },
+      "native": {
+        "successful": [
+          "te_bit_safe",
+          "te_hidden",
+          "te_joining",
+          "te_line_source",
+          "te_pack_safe",
+          "te_script_finish",
+          "te_script_step",
+          "te_window"
+        ],
+        "missing_return_refused": [
+          "te_bit_safe",
+          "te_hidden",
+          "te_joining",
+          "te_line_source",
+          "te_pack_safe",
+          "te_script_finish",
+          "te_script_step",
+          "te_window"
+        ]
+      },
       "commands": [
         "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
         "ar rcs libengine.a engine.o",
@@ -85,7 +111,9 @@
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
         "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)"
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --lib te_witness_native -- --nocapture)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --lib te_witness_native -- --nocapture)"
       ],
       "tests": {
         "exact-text": {

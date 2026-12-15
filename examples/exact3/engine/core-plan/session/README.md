@@ -92,11 +92,11 @@ Run `./check.sh bench` here for paired open and close measurements.
 
 ## Shared storage
 
-The session owns one word arena with geometry first, the journal next, open modals
-next and queued commands last. Three exclusive ends live in
+The session packs geometry, journal lines, open modals and queued
+commands into one word arena, in that order. Three exclusive ends live in
 CpSessionMeta. Insertion reserves all words before moving a suffix.
 Only inserts before a later partition move that partition. A modal
-close changes only the second boundary. Drain compacts the command
+close changes only the third boundary. Drain compacts the command
 suffix and the caller can still read the previous result on refusal.
 The result arena, attachments and root slot arena are independent.
 
@@ -151,3 +151,78 @@ The geometry table precedes the journal in the shared arena. A prefix
 of offsets supports binary search. The owner validates every key and
 reserves any growth before moving the queue suffix. A lookup borrows
 the table for the duration of a call. No view of packed storage escapes.
+
+## Host command predicates
+
+Pass one boolean decision word for each pending command to op 29,
+in queue order. The caller evaluates its predicate exactly once per
+name and arity. K builds two sequences of row indices, reserves the
+new drain result, then compacts the retained rows in place. Op 29
+returns the number removed in word 0. Read either sequence with ops
+13 and 14. A missing, extra or non-boolean answer returns 8. A failed
+allocation returns 6. Neither refusal changes the previous result.
+
+For mounted commands whose arguments are still owned by Rust, call
+cp_session_command_order with the same decision words and an output
+loan of u32 ids. On success the low result word gives the number
+selected and the high word is zero. Copy the selected prefix and then
+the retained suffix from the original command table. Both preserve
+source order. Ignore the output when the high word reports an error.
+
+## Pending values on mounted graphs
+
+The root arena accepts either a dense numeric table or sparse pending
+facts from a mounted graph. Ops 30–32 use the latter form. Mixing the
+two forms while either table is present returns 8.
+
+* On op 30 pass a u32 slot in word 0 and a u64 host value token in
+  word 1. The result in word 0 is the position in the host loan table.
+  A repeated id replaces the token at its original position.
+* Op 31 accepts the slot and an optional fallback token. Word 0 reports
+  presence. For a hit words 1 and 2 give the token and its position.
+  A miss preserves word 1. Unmounted sessions ignore writes and miss
+  reads.
+* No action is needed on refusal. On accepted graph publication send
+  op 32 and release the loans. The next batch starts at position zero.
+
+A full arena refuses a new slot with 6. Replacing an existing one
+requires no allocation. The adapter holds borrowed graph values at
+these K-selected indices until successful settlement.
+
+## Root declarations
+
+Op 33 looks up a root slot or derive in a borrowed declaration table.
+Pass the query followed by all names in declaration order as the key.
+Word 0 holds the query byte length. Each argument contains an exclusive
+byte end in the low 32 bits and the component ownership flag in the
+high 32 bits. Use 0 for root and 1 for component scope.
+
+On success word 0 gives the first matching root index or 0xffffffff
+on a miss. Unmounted sessions always miss. K validates every UTF-8
+span, flag and end before returning a result. The host can then use
+the index to borrow a graph value. Replacing the plan requires no
+name-cache invalidation. The current native adapter marshals the
+whole table per lookup.
+
+## Timer inspection
+
+Op 34 previews the initial deadlines of unkeyed timers at launch.
+Each argument packs interval_ms in the high word. The low bits are
+frame, once, change and gated in clocks order, with the supplied gate
+answer in bit 8. The caller must supply the actual gate answer. Keyed
+timers require further evaluation. The standalone build reads the
+clocks provider from ../clocks/timers.lsrk and the combined graph
+supplies that provider once.
+
+Op 35 inspects an immutable snapshot. The arguments are alternating
+armed flags and raw next_ms bits. On both operations word 0 gives the
+number of eligible timers to skip on input and the total armed finite
+count on output. Words 1–8 return up to four index and deadline pairs
+in declaration order. Ignore unused words. An unmounted session has
+no active timers. A malformed input returns 8.
+
+The mounted graph can call cp_session_armed with the same snapshot
+and an output buffer of one plus twice the timer count, skipping zero.
+The result then fits in one call. Rust retains the live slots, borrowed
+code and keys. The adapter initializes each slot through cp_clocks_init
+before the Rust gate step, which still processes key and gate effects.

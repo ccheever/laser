@@ -84,3 +84,6 @@ if [[ -n ${KPORT:-} && -f $KPORT/exact3-pin ]]; then
     cmp exact3-pin "$KPORT/exact3-pin"
 fi
 python3 "$GC_ROOT/oracle/base/evidence.py"
+python3 "$GC_ROOT/oracle/ledger.py" > verified.csv
+cmp coverage.csv verified.csv
+echo "Aggregate coverage in $out/coverage.csv"

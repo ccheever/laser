@@ -52,15 +52,15 @@ pub fn seam_request_http_prefetch(f: u32,method,url: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	return (f&SEAM_PREFETCH)!=0 and (seam_request_class(f:,method:,url:)&2)==0
 
-fn seam_request_http_set_preload(edit req: SeamHttp,name: Slice[u8],span: SeamSpan) -> bool:
+@export_abi
+pub fn seam_request_http_set_preload(name: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if not seam_request_http_preload(name): return false
-	req.preload=span
-	return true
+	if not seam_request_http_preload(name): return SEAM_NONE
+	return gr_put(edit dst:,p: 0,s: name)
 
-fn seam_request_http_set_prefetch(edit req: SeamHttp) -> bool:
-	req.flags=req.flags|SEAM_PREFETCH
-	return true
+@export_abi
+pub fn seam_request_http_set_prefetch(flags: u32) -> u32:
+	return flags|SEAM_PREFETCH
 
 // Absence differs from an explicitly named default only for cache.
 @export_abi
@@ -76,3 +76,17 @@ pub fn seam_request_http_error(cache: bool,s: Slice[u8],edit dst: Slice[u8]) -> 
 	if not gr_utf8(s): return SEAM_NONE
 	if cache: return gr_format(edit dst:,p: 0,fmt: b"invalid cache mode: $",a: s,b: b"")
 	return gr_format(edit dst:,p: 0,fmt: b"redirect: follow, manual or error, not $",a: s,b: b"")
+
+// Equality of the HTTP options when the rest of the request is shared.
+// Empty text denotes an absent checked preload (empty names are invalid).
+@export_abi
+pub fn seam_request_http_equal(cache,other: u32,prefetch,prefetched: bool,name,preload: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return cache==other and prefetch==prefetched and gr_eq(a: name,b: preload)
+
+// Rust's static references are bound to these two spellings by the shim.
+@export_abi
+pub fn seam_request_http_reason(preload: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if preload: return gr_put(edit dst:,p: 0,s: b"exactPreload must match ^[a-z][a-z0-9-]*$")
+	return gr_put(edit dst:,p: 0,s: b"exactPrefetch requires a plain HTTP read")

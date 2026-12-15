@@ -236,3 +236,14 @@ fn test_lu_value_keys() -> bool:
 	if not lu_equal(x: maxc,y: alias): return false
 	if lu_hash(key: maxc,seed: 7)!=lu_hash(key: alias,seed: 7): return false
 	return lu_hash(key: sides,seed: 7)==15071518469344836571
+
+fn test_lu_key_boundary() -> bool:
+	let a=lu_available_fields(tag: 0,raw: -4)
+	let b=lu_available_fields(tag: 1,raw: 9)
+	let c=lu_available_fields(tag: 2,raw: 7)
+	if a.a!=0 or a.b!=-4 or b.a!=1 or b.b!=0: return false
+	if c.a!=2 or c.b!=0 or not lu_equal(x: c,y: lu_default_available_key()): return false
+	if lu_default_unit()!=0 or lu_default_wide()!=0: return false
+	var dst: FixedArray[u8,80]=fixed_new()
+	let missing=lu_conversion(index: LU_CONVERSION_COUNT,edit dst: dst.as_mut_slice())
+	return missing.rounding==LU_INVALID_MODE and missing.site==0 and missing.source==0

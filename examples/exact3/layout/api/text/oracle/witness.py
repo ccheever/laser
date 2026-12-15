@@ -1,0 +1,64 @@
+"""Re-run the exact non-equivalent survivors on their new private tests.
+
+Give each changed call path a distinct name so one Wasm build suffices.
+Only one occurrence on the indicated source line is changed. Each test
+must pass on the original path before a refusal counts.
+"""
+import csv
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from gate import LASER, OUT, join, run
+
+
+def witness():
+    source = join() + "\n".join(Path("oracle", f"{name}.lsrk").read_text()
+                                  for name in ("shape_abi", "line_abi", "replay", "records", "audit"))
+    pattern = r"(?m)^(?:pub )?fn (\w+)\(.*(?:\n\t.*)*"
+    functions = {m[1]: m[0] for m in re.finditer(pattern, source)}
+    with open("oracle/witnesses.tsv") as cases:
+        rows = list(csv.DictReader(cases, delimiter="\t"))
+    copies = []
+    tests = set()
+    for i, row in enumerate(rows):
+        lines = Path(row["file"]).read_text().splitlines()
+        at = int(row["line"])-1
+        line = lines[at]
+        assert line.count(row["was"]) == 1, row
+        before = next(j for j in range(at, -1, -1) if lines[j].startswith("fn "))
+        name = lines[before][3:].split("(")[0]
+        body = functions[name].splitlines()
+        assert body[at-before] == line, row
+        body[at-before] = line.replace(row["was"], row["became"])
+        test = "test_la_text_" + row["test"]
+        tests.add(test)
+        changed = {name}
+        def visit(f):
+            if f not in changed:
+                callees = set(re.findall(r"\b(la_\w+)\(", functions[f])) - {f}
+                if any([visit(c) for c in callees]):
+                    changed.add(f)
+            return f in changed
+        assert visit(test), row
+        renamed = {f: f"la_trial_{i}_{f}" for f in changed}
+        renamed[test] = f"test_fault_{i}"
+        for f in sorted(changed):
+            code = "\n".join(body) if f == name else functions[f]
+            copies.append(re.sub(r"\b\w+\b", lambda m: renamed.get(m[0], m[0]), code))
+    path = OUT/"witness.lsrk"
+    module = path.with_suffix(".wasm")
+    path.write_text((source+"\n"+"\n".join(copies)+"\n").replace(
+        "pub fn test_", "@export_abi\npub fn test_"))
+    subprocess.run([LASER, "build", path, "--target=wasm32", "--dev", "--force-all-checks",
+                    "--wasm-ld-arg", "-z", "--wasm-ld-arg", "stack-size=1048576", "-o", module], check=True)
+    survived = json.loads(run("node", "oracle/witness.mjs", module, str(len(rows)), *sorted(tests)))
+    if survived:
+        raise AssertionError([rows[i] for i in survived])
+    print("New witnesses rejected", len(rows), "mutations")
+    return len(rows)
+
+
+if __name__ == "__main__":
+    witness()

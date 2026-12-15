@@ -25,6 +25,10 @@ fn labi_replay(data: Slice[u8]) -> u32:
 		let wire=data.tail(p).take(size)
 		p+=size
 		if mode>=100:
+			// Check the private success signal before publication checks.
+			var w=LabiWriter(pos: 0,index: 0,error: 0)
+			let built=labi_construct(edit w:,edit dst: dst.as_mut_slice(),f: words,b: blob,mode: mode-100)
+			if built!=(w.error==0): return id
 			let encoded=labi_encode(mode: mode-100, f: words, b: blob, edit dst: dst.as_mut_slice())
 			if as_u32(encoded>>32)!=error: return id
 			if error!=0: continue
@@ -32,6 +36,9 @@ fn labi_replay(data: Slice[u8]) -> u32:
 			for j in 0..<size:
 				if dst[j]!=wire[j]: return id
 		else:
+			var r=LabiReader(grants: false,pos: 0,count: 3,error: 0,x: 0,y: 0)
+			let parsed=labi_parse(edit r:,b: wire,mode:,keys: words,names: blob,edit fields: fields.as_mut_slice())
+			if parsed!=(r.error==0): return id
 			let decoded=labi_decode(mode:, b: wire, keys: words, names: blob, edit fields: fields.as_mut_slice())
 			if as_u32(decoded>>32)!=error: return id
 			if error==1 or error==10 or error==16:

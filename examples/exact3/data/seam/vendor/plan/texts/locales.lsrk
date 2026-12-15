@@ -68,17 +68,20 @@ fn plan_resolve_locale(data: Slice[u8], rows: Arena[PlanTextsLocale], requested:
 	return 0
 
 fn plan_texts_lookup(data: Slice[u8], entries: Arena[PlanTextsEntry], texts: PlanRange, key: PlanText) -> u32:
-	var lo=texts.start
-	var hi=lo+texts.len
-	while lo<hi:
-		let m=lo+(hi-lo)/2
-		let row=entries.at(m)
-		let order=plan_texts_cmp(data:, x: row.key, y: key)
-		if order==0: return m
-		if order<0:
-			lo=m+1
-		else:
-			hi=m
+	// Match slice::binary_search_by at the Rust pin. Equality advances
+	// the base, and only the last probe decides membership. A builder
+	// can expose unsorted input and duplicates before validation.
+	var base=texts.start
+	var size=texts.len
+	if size==0: return PLAN_NONE
+	while size>1:
+		let half=size/2
+		let mid=base+half
+		let row=entries.at(mid)
+		if plan_texts_cmp(data:, x: row.key, y: key)<=0: base=mid
+		size-=half
+	let candidate=entries.at(base)
+	if plan_texts_cmp(data:, x: candidate.key, y: key)==0: return base
 	return PLAN_NONE
 
 fn plan_localized(data: Slice[u8], rows: Arena[PlanTextsLocale], entries: Arena[PlanTextsEntry], locale, key: PlanText) -> u32:

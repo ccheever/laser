@@ -1,31 +1,23 @@
 """Generate Rust vectors, replay each exact answer in K and link a scratch overlay."""
+from collections import Counter
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from selection import select
 from replay import join, replay
 
 root = Path.cwd()
-rust_tree = Path(os.environ['RUST_TREE']).resolve()
 laser = os.environ['LASER']
 scratch = Path(os.environ['SCHEMA_SCRATCH']).resolve()
-work = scratch / 'workspace'
 d = scratch / 'schema'
 d.mkdir(exist_ok=True)
-if not work.exists():
-    shutil.copytree(rust_tree, work, symlinks=True)
-crate = work / 'modules/schema'
-src = crate / 'src'
-orig = rust_tree / 'modules/schema/src'
-examples = crate / 'examples'
-examples.mkdir(exist_ok=True)
-evidence = root / 'evidence.json'
-report = dict(rust_pin=os.environ['EXACT3_PIN'],
-              compiler_pin=os.environ['K_PIN'],
-              host=platform.platform(), machine=platform.machine(), rustc=subprocess.check_output(['rustc','--version'],text=True).strip())
-stage = report['rung2'] = dict(commands=[])
+if sys.argv[1:] not in ([], ['bench'], ['k']):
+    sys.exit("usage: ./check.sh [k|bench]")
 bench = sys.argv[1:] == ['bench']
-if not bench:
-    evidence.unlink(missing_ok=True)
+k_only = sys.argv[1:] == ['k']
+evidence = scratch / ('k-build.json' if k_only else 'evidence.json')
+report = dict(compiler_pin=os.environ['K_PIN'], host=platform.platform(), machine=platform.machine())
+stage = report['rung1' if k_only else 'rung2'] = dict(commands=[])
+print('Output directory', scratch, flush=True)
 
 
 def run(*args, cwd=d, mutation=False):
@@ -70,7 +62,6 @@ names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',body)
 assert len(names)==len(set(names)), 'duplicate top-level declaration'
 assert not re.search(r'\.eq_at\([^,]+,\s*(?!\s*b")\S', body), 'unexpected comparison needle'
 assert not re.search(r'\bf32\b|Slice\[i64\]|arena_new\(',body)
-assert report['rustc'].split()[1]==os.environ['RUSTUP_TOOLCHAIN']
 assert report['compiler_pin']==os.environ.get('LASER_PIN',report['compiler_pin'])
 lib=d/'schema.lsrk'
 lib.write_text(body)
@@ -89,6 +80,30 @@ def proof(target):
     return dict(approved=a,residual=r['lean_total_sites']-a)
 
 
+if k_only:
+    build()
+    run(laser,'build',lib,'--target=wasm32','--release','--lean','-o','library.wasm')
+    for target in ['native64','wasm32']:
+        stage[target]=proof(target)
+    evidence.write_text(json.dumps(report,indent=2)+'\n')
+    print(stage['native64'],stage['wasm32'],flush=True)
+    sys.exit(0)
+
+rust_tree = Path(os.environ.get('RUST_TREE') or os.environ['EXACT3_BASE']).resolve()
+report['rust_pin']=os.environ['EXACT3_PIN']
+report['rustc']=run('rustc','--version').strip()
+assert report['rustc'].split()[1]==os.environ['RUSTUP_TOOLCHAIN']
+# Never reuse a previous overlay, including after an interrupted run.
+import tempfile
+work = Path(tempfile.mkdtemp(prefix='workspace-',dir=scratch))
+shutil.copytree(rust_tree, work, symlinks=True, dirs_exist_ok=True,
+                ignore=shutil.ignore_patterns('.git','target'))
+crate = work / 'modules/schema'
+src = crate / 'src'
+orig = rust_tree / 'modules/schema/src'
+examples = crate / 'examples'
+examples.mkdir(exist_ok=True)
+
 if not bench:
     run('rustc','--edition=2021','-O',root/'oracle/unicode.rs','-o',d/'unicode')
     table=run(d/'unicode')
@@ -97,6 +112,7 @@ if not bench:
     stage['unique_declarations']=len(names)
     (examples/'fixtures.inc').write_text(fixtures())
     local=(orig/'local.rs').read_text()
+    (examples/'scheme.inc').write_text(local[local.index('fn valid_scheme('):local.index('/// A Kotlin')])
     libsrc=(orig/'lib.rs').read_text()
     (examples/'private.inc').write_text(local[local.index('struct Interface {'):local.index('/// Map a local export')]+libsrc[libsrc.index('fn is_slug('):])
     fs=local[local.index("fn child("):local.index("struct Workspace {")]
@@ -129,8 +145,35 @@ if not bench:
     shutil.copyfile("oracle/surface.rs",examples/"surface.rs")
     surface=cargo('run','-q','-p','exact-module-schema','--example','surface')
     raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')
-    Path('oracle/vectors.jsonl').write_text(raw)
-    vectors=[json.loads(line) for line in raw.splitlines()]
+    (scratch/'vectors.jsonl').write_text(raw)
+    # Replay the committed corpus unchanged. Also exercise every fresh
+    # response, including host-specific directory enumeration orders.
+    recorded=Path('oracle/vectors.jsonl').read_bytes()
+    vectors=[json.loads(line) for line in recorded.splitlines()]
+    fresh=[json.loads(line) for line in raw.splitlines()]
+    def key(v): return v[0], bytes(v[1]), v[2], v[3]
+    def jobs(rows): return Counter(v[0] for v in rows)
+    assert jobs(fresh)==jobs(vectors), (jobs(fresh)-jobs(vectors),jobs(vectors)-jobs(fresh))
+    missing=Counter(map(key,vectors))-Counter(map(key,fresh))
+    extra=Counter(map(key,fresh))-Counter(map(key,vectors))
+    for job,src_bytes,ok,value in missing.keys() | extra.keys():
+        assert job in ('source_files','child','mac_framework_alias','add_sources','declaration'), (job, value[:120])
+    stage['committed_vectors']=len(vectors)
+    stage['fresh_vectors']=len(fresh)
+    stage['fresh_sha256']=hashlib.sha256(raw.encode()).hexdigest()
+    stage['additional_host_rows']=sum(extra.values())
+    for row in fresh:
+        if extra[key(row)]:
+            vectors.append(row)
+            extra[key(row)]-=1
+    exports=set(re.findall(r'(?m)^pub fn ms_(\w+)\(',body))
+    assert exports==set(jobs(vectors)), exports.symmetric_difference(jobs(vectors))
+    # Enforce at least one tested entry for each private implementation.
+    definition=r'(?m)^(?:pub )?fn (ms_\w+)\('
+    own=set(re.findall(definition,body))
+    reachable=set().union(*(set(re.findall(definition,select(body,job))) for job in exports))
+    assert not own-reachable, sorted(own-reachable)
+    stage['reachable_functions']=len(reachable)
     tests=[replay(i,v) for i,v in enumerate(vectors)]
     limits=Path("oracle/boundaries.lsrk").read_text()
     count=limits.count("pub fn test_ms_limit_")
@@ -140,7 +183,7 @@ if not bench:
     verdict=json.loads(run(laser,'test',test,'--json'))
     assert verdict['ok'] and verdict['passed']==len(tests)+count>count
     assert set(verdict['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-    stage.update(arms=verdict['arms'],passed=len(tests),boundary_passed=count,sha256=hashlib.sha256(raw.encode()).hexdigest(),refused={})
+    stage.update(arms=verdict['arms'],passed=len(tests),boundary_passed=count,sha256=hashlib.sha256(recorded).hexdigest(),refused={})
     print('Three arms',len(tests),'boundary tests',count,flush=True)
     stage['commands'].append('./oracle/faults.sh')
     sample_log=(scratch/'schema-mutations.log').open('w')
@@ -177,13 +220,12 @@ if not bench:
     for target in ['native64','wasm32']:
         stage[target]=proof(target)
     build()
-    run(laser,'build',test,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o','schema.wasm')
+    run(laser,'build',test,'--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','-o','schema.wasm')
     wasm=run('node',root/'oracle/wasm.js','schema.wasm')
     assert int(wasm.split()[-1])==len(tests)+count
     stage['wasm_boundary_passed']=count
     stage['wasm_passed']=len(tests)
     print(stage['native64'],wasm,flush=True)
-    evidence.write_text(json.dumps(report,indent=2)+'\n')
 
 if bench:
     import statistics
@@ -204,11 +246,13 @@ if bench:
     result=dict(workload='pascal_slug 5 names x 100000',units=['elapsed_ns','peak_process_rss_bytes'],
                 pairs=pairs,medians={a:[statistics.median(p[a][i] for p in pairs) for i in range(2)] for a in arms})
     print(json.dumps(result,indent=2))
-    Path('oracle/baseline.json').write_text(json.dumps(result,indent=2)+'\n')
+    (scratch/'baseline.json').write_text(json.dumps(result,indent=2)+'\n')
 
 if not bench:
     from adapter.overlay import install
     stage=report['rung3']=dict(commands=[],scope='original tests through K over typed loans and host request dispatch')
+    stage['executed_functions']=int(run('python3','-B',root/'oracle/trace.py',root/'oracle/vectors.jsonl'))
+    assert stage['executed_functions']==len(own)
     run('rustc','--edition=2021','--crate-name','schema_k','--crate-type=rlib',d/'schema.rs',
         '-Lnative='+str(d),'-lstatic=schema','-o',d/'libschema_k.rlib',cwd=work)
     run('rustc','--edition=2021','-O',root/'oracle/scalars.rs','--extern','schema_k='+str(d/'libschema_k.rlib'),
@@ -232,10 +276,23 @@ if not bench:
                     continue
                 assert a==b,p
         (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");}\n')
-        os.environ['RUSTFLAGS']='-Ldependency='+str(d)+' --extern schema_k='+str(d/'libschema_k.rlib')
+        os.environ['CARGO_ENCODED_RUSTFLAGS']='\x1f'.join(['-Ldependency='+str(d),'--extern','schema_k='+str(d/'libschema_k.rlib')])
+        bindings=(d/'schema.rs').read_text()
+        dispatch=[]
+        for job, signature in re.findall(r'(?m)^pub fn ms_(\w+)\(([^)]*)\) -> Result<i64, LaserError>',bindings):
+            args=[arg.split(':')[0] for arg in signature.split(', ')]
+            assert args[0]=='s' and args[-1]=='dst' and job in exports
+            call=', '.join(['s']+['&mut '+arg for arg in args[1:]])
+            dispatch.append(f'                "{job}" => schema_k::ms_{job}({call}),')
+        assert len(dispatch)==len(exports)
+        (examples/'linked.rs').write_text(Path('oracle/linked.rs').read_text().replace('                // DISPATCH','\n'.join(dispatch)))
+        calls=json.loads(cargo('run','-q','-p','exact-module-schema','--example','linked','--',root/'oracle/vectors.jsonl'))
+        assert calls==jobs([json.loads(line) for line in recorded.splitlines()])
+        stage['linked_calls']=calls
+        print('Linked K entries',len(calls),'calls',sum(calls.values()),flush=True)
         observed=cargo('run','-q','-p','exact-module-schema','--example','surface')
-        assert surface==observed and len(surface.splitlines())==16
-        stage["surface_outputs"]=16
+        assert surface==observed and len(surface.splitlines())==18
+        stage["surface_outputs"]=len(surface.splitlines())
         stage["surface_sha256"]=hashlib.sha256(observed.encode()).hexdigest()
         for pkg in ['exact-module-schema','exact-module-receipts']:
             output=cargo('test','--lib','-p',pkg)

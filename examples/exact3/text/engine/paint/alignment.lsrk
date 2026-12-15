@@ -1,0 +1,16 @@
+// The first pair holds the group's extent. The second pair is its child.
+// Include a shifted child, or meet a top or bottom group's required height.
+@export_abi
+pub fn te_extent(edit row: Slice[f64], op: u32, down: f64) -> bool:
+	if row.len<4 or op>2: return false
+	if op==0:
+		let above=row[2]-down
+		let below=row[3]+down
+		if above>row[0] or row[0]!=row[0]: row[0]=above
+		if below>row[1] or row[1]!=row[1]: row[1]=below
+		return true
+	let required=row[2]+row[3]
+	if required>row[0]+row[1]:
+		if op==1: row[1]=required-row[0]
+		else: row[0]=required-row[1]
+	return true

@@ -167,6 +167,39 @@ fn columns() {
 }
 
 fn identity() {
+    let Shape::Record(record) = Entity::shape() else {
+        unreachable!()
+    };
+    let mut names = record.name.as_bytes().to_vec();
+    let mut parts = vec![
+        names.len() as u32,
+        record.fields.len() as u32,
+        record.retired.0.len() as u32,
+    ];
+    for field in &record.fields {
+        names.extend_from_slice(field.name.as_bytes());
+        let kind = match field.shape {
+            Shape::U32 => 3,
+            _ => panic!("unexpected field {field:?}"),
+        };
+        parts.extend([
+            field.tag,
+            kind,
+            field.default.is_some() as u32,
+            names.len() as u32,
+        ]);
+    }
+    assert!(names.len() <= 24);
+    names.resize(24, 0);
+    print!("schema");
+    for bytes in names.chunks_exact(4) {
+        print!(",{}", u32::from_le_bytes(bytes.try_into().unwrap()));
+    }
+    for part in parts {
+        print!(",{part}");
+    }
+    println!();
+
     for (index, generation) in [
         (0, 0),
         (9, 2),
@@ -339,6 +372,8 @@ mod holds;
 mod life;
 #[path = "../page/observations.rs"]
 mod page;
+#[path = "../slots/observations.rs"]
+mod slots;
 #[path = "../page/table.rs"]
 mod table;
 #[path = "../ties/observations.rs"]
@@ -356,6 +391,7 @@ pub fn all() {
     distances();
     walks();
     page::trace();
+    slots::trace();
     holds::trace();
     life::trace();
     query::trace();

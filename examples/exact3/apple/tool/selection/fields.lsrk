@@ -1,0 +1,55 @@
+// Node type 5 is TextInput. Only handlers belonging to the same node
+// can satisfy the pair of requirements for completion.
+fn at_selection_node_handles(nodes, events: Slice[u8], at: u32, event: u8) -> bool:
+	facets no_gc, fuel
+	let first=nodes.read_u32_le(at+21)
+	let count=nodes.read_u32_le(at+25)
+	for j in 0..<count:
+		if events[first+j]==event: return true
+	return false
+
+@export_abi
+pub fn at_selection_field_handles(nodes, events: Slice[u8], event: u8) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<nodes.len/33:
+		let at=i*33
+		if nodes[at]==5 and at_selection_node_handles(nodes:, events:, at:, event:): return true
+	return false
+
+@export_abi
+pub fn at_selection_field_submit(nodes, events: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_field_handles(nodes:, events:, event: 6)
+
+@export_abi
+pub fn at_selection_field_completion(nodes, events: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<nodes.len/33:
+		let at=i*33
+		if nodes[at]!=5: continue
+		if at_selection_node_handles(nodes:, events:, at:, event: 37) and at_selection_node_handles(nodes:, events:, at:, event: 1): return true
+	return false
+
+// PaddingTop through PaddingLeft, then the four BorderWidth edges.
+@export_abi
+pub fn at_selection_content_insets(nodes, bindings: Slice[u8], kind: u8) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<nodes.len/33:
+		let at=i*33
+		if nodes[at]!=kind: continue
+		let first=nodes.read_u32_le(at+13)
+		let count=nodes.read_u32_le(at+17)
+		for j in 0..<count:
+			let p=(first+j)*12
+			if bindings[p]!=1: continue
+			let id=bindings.read_u16_le(p+1)
+			if (id>=6 and id<=9) or (id>=43 and id<=46): return true
+	return false
+
+@export_abi
+pub fn at_selection_field_insets(nodes, bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_content_insets(nodes:, bindings:, kind: 5)
