@@ -76,6 +76,7 @@ def install(work,root):
     s=s.replace('mod local_tests;', '#[path = "modules/local_tests.rs"]\nmod local_tests;')
     s=s.replace('(first.op == Opcode::Str && second.op == Opcode::Return && ops.next().is_none())',
         '(crate::kw::k::web_modules_native_view_tag(true,true,true, if ops.next().is_some(){3}else{2}, first.op==Opcode::Str,second.op==Opcode::Return,1).unwrap()!=0)')
+    s=splice(s,'fn bundle_app_web_dir(', '/// Emit the ',adapter('walk')+'\n')
     write('modules_adapter.rs',s)
     local=splice(read('modules/local.rs'),'    let bytes = format!','    Ok((\n        name,',adapter('local'))
     local=splice(local,'    let has =', '    for view in &schema.views',adapter('exports'))

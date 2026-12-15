@@ -1,0 +1,85 @@
+from "types.lsrk" import WebRequest, WebCompletion
+
+// Host handles are one-based. A list reply lends file names and a contiguous
+// interval of handles. A min-heap puts the smallest path on top of the DFS stack.
+fn web_modules_sift(data: Slice[u8], ends: Slice[u32], base, count, root: u32, edit heap: Slice[u32]) -> bool:
+	facets fuel
+	var at=root
+	while at<count/2:
+		var child=at*2+1
+		if child+1<count and web_modules_cmp(data:, ends:, left: heap[child+1]-base, right: heap[child]-base)<0: child+=1
+		if web_modules_cmp(data:, ends:, left: heap[at]-base, right: heap[child]-base)<=0: break
+		let saved=heap[child]
+		heap[child]=heap[at]
+		heap[at]=saved
+		at=child
+	return true
+
+fn web_modules_directory(data: Slice[u8], ends: Slice[u32], base: u32, edit heap: Slice[u32]) -> i64:
+	facets fuel
+	if base==0 or ends.len>0xffffffff-base or not web_modules_table(data:, ends:): return -2
+	if heap.len<ends.len: return -1
+	var count: u32=0
+	for j in 0..<ends.len:
+		let span=web_modules_span(ends:, index: j)
+		if span.count==0: return -2
+		if data[span.start]==46: continue
+		heap[count]=base+j
+		count+=1
+	var at=count/2
+	while at>0:
+		at-=1
+		if not web_modules_sift(data:, ends:, base:, count:, root: at, edit heap:): return -2
+	at=count
+	while at>1:
+		at-=1
+		let saved=heap[at]
+		heap[at]=heap[0]
+		heap[0]=saved
+		if not web_modules_sift(data:, ends:, base:, count: at, root: 0, edit heap:): return -2
+	return as_i64(count)
+
+// Operation 1 lists a directory, 2 resolves a child and 3 reads a file.
+// The request carries the retained stack height. Only a matching successful
+// reply may release it. Negative values leave the caller's publication alone.
+@export_abi
+pub fn web_modules_walk_assets(edit request: WebRequest, reply: WebCompletion, cancel: bool, root, data: Slice[u8], ends: Slice[u32], base, kind: u32, edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if request.epoch==0 or request.serial==0 or request.handle==0 or request.payload>stack.len: return -2
+	if cancel:
+		request.epoch=0
+		return -6
+	if reply.serial!=request.serial or reply.epoch!=request.epoch or reply.handle!=request.handle or reply.payload!=request.payload: return -2
+	if reply.status!=0:
+		request.epoch=0
+		return -7
+	if request.serial==0xffffffffffffffff: return -2
+	var retained=request.payload
+	var next: u32=0
+	var handle=request.handle
+	var result: i64=0
+	if request.operation==1:
+		if reply.count!=ends.len or reply.bytes!=as_u64(data.len): return -2
+		let n=web_modules_directory(data:, ends:, base:, edit heap: stack.tail_mut(retained))
+		if n<0: return n
+		retained+=as_u32(n)
+	else if request.operation==2:
+		if reply.bytes!=as_u64(data.len) or kind>2: return -2
+		var dir: u8=0
+		var file: u8=0
+		if kind==1: dir=1
+		if kind==2: file=1
+		let n=web_modules_asset(root:, canonical: data, directory: dir, regular: file, edit dst:)
+		if n== -4: next=1
+		else if n<0: return n
+		else if n>0:
+			next=3
+			result=n
+	else if request.operation!=3: return -2
+	if next==0 and retained>0:
+		retained-=1
+		handle=stack[retained]
+		if handle==0: return -2
+		next=2
+	request=WebRequest(serial: request.serial+1, epoch: request.epoch, operation: next, handle:, payload: retained, capacity: 0xffffffff)
+	return result
