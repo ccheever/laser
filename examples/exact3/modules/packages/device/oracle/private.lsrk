@@ -219,3 +219,14 @@ pub fn test_fragment_ends() -> bool:
 	let end=b"{\"x\":1"
 	if dev_field(s: end, start: 0, key: b"y")!=end.len: return false
 	return dev_field(s: b"{", start: 0, key: b"")==1
+
+pub fn test_input_order() -> bool:
+	var dst: FixedArray[u8,7]=fixed_new()
+	dst[0]=42
+	if dev_step(tag: 1, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dev_step(tag: 1, name: b"getInfo", id: 0, now: 0, target: b"\xff", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=42: return false
+	if dev_step(tag: 0, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"[{},[]]"): return false
+	if dev_step(tag: 1, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967295: return false
+	return dev_step(tag: 2, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())==7

@@ -37,3 +37,5 @@ media_labels	if code==28: n=med_put	if false: n=med_put
 fragment_ends:med_field	while i<s.len and s[i]==34:	while i<s.len or s[i]==34:
 fragment_ends:med_field	if i>=s.len or s[i]!=44: break	if i>s.len or s[i]!=44: break
 fragment_ends:med_field	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break
+input_order	not med_valid(durable)	false
+input_order	base_validate(target)!=as_u64(target.len)	false
