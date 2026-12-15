@@ -142,6 +142,9 @@ fn g2_layout_capacity() -> bool:
 	var pairs: FixedArray[u32, 3]=fixed_new()
 	var dst: FixedArray[u32, 19]=fixed_new()
 	dst[0]=42
+	// Both errors precede decoding, capacity and glyph-set validation.
+	if g2_layout(text: b"\xff", size: 0, gap: 0xbf800000, align: 0, line_height: 0, baseline: 0, replacement: 0, glyphs: glyphs.as_slice(), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice().take_mut(0))!=281: return false
+	if g2_layout(text: b"A", size: 0x3f800000, gap: 0x80000001, align: 0, line_height: 0x3f800000, baseline: 0, replacement: 0, glyphs: glyphs.as_slice(), pairs: pairs.as_slice().take(0), edit dst: dst.as_mut_slice())!=282: return false
 	// A newline emits no glyphs. Even a mutated guard can be tested without a trap.
 	if g2_layout(text: b"\n", size: 0x3f800000, gap: 0, align: 0, line_height: 0x3f800000, baseline: 0, replacement: 0, glyphs: glyphs.as_slice(), pairs: pairs.as_slice().take(0), edit dst: dst.as_mut_slice().take_mut(18))!=2: return false
 	if dst[0]!=42: return false
