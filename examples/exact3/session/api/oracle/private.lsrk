@@ -67,3 +67,10 @@ pub fn test_sa_io_progress() -> bool:
 	if sa_write(total: 5, previous: 2, status: 0, count: 3)!=0x100000005: return false
 	if sa_write(total: 5, previous: 0x100000005, status: 1, count: 0)!=0x300000005: return false
 	return sa_write(total: 5, previous: 0x100000005, status: 0, count: 0)==0x200000005
+
+pub fn test_sa_build_loan() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	var row: FixedArray[u8, 16]=fixed_new()
+	let s=b"{\"target\":\"x\",\"key\":\"y\",\"steps\":[]}"
+	if sa_build(s:, obj: 0, edit row: row.as_mut_slice().take_mut(15), edit dst: dst.as_mut_slice())!=SA_FAIL: return false
+	return sa_build(s:, obj: 0, edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())!=SA_FAIL
