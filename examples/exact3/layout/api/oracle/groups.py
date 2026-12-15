@@ -13,7 +13,7 @@ import tempfile
 from run import API, OUT, SOURCES, build, check_pin, provenance, verify
 
 
-SESSION = ("projection.lsrk","boundary.lsrk","observation.lsrk","work.lsrk","journal.lsrk","roots.lsrk")
+SESSION = ("projection.lsrk","boundary.lsrk","observation.lsrk","work.lsrk","journal.lsrk","roots.lsrk","shaping.lsrk")
 
 
 def inventory():

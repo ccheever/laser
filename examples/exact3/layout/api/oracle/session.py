@@ -6,7 +6,7 @@ import subprocess
 from run import LASER, OUT, build, run
 
 def fixtures():
-    return "\n".join(Path(f"oracle/{name}.lsrk").read_text() for name in ("boundary","journal","publication"))
+    return "\n".join(Path(f"oracle/{name}.lsrk").read_text() for name in ("boundary","journal","publication","shaping"))
 
 
 def private_names():
@@ -18,7 +18,7 @@ def private_names():
         batch_capacity install_mixed compact_journal work_identity work_bookmark
         work_no_keep work_child work_refusal overlay_swap overlay_limits
         invalid_batch tree_restore tree_discard commit_root multiple_roots
-        rollback_root cancel_root
+        rollback_root cancel_root shape_reply shape_queue shape_epoch shape_retirement shape_late
         """.split()
     assert len(set(names))==len(names)==source.count("fn test_")
     assert set("test_la_session_"+name for name in required)<=set(names)
@@ -26,6 +26,18 @@ def private_names():
 
 
 SEEDS=[
+    ("shape pending leak","bindings[take.id-1]=0","bindings[take.id-1]=id"),
+    ("shape ticket reuse","ticket.run_index<s.next","ticket.run_index>s.next"),
+    ("shape stale delivery","if take.present: return 2","if true: return 2"),
+    ("shape deferred order","if s.last==0: s.first=id","if true: s.first=id"),
+    ("shape cluster across chunks","id: words[start*5-1]","id: 0"),
+    ("shape early finish","if rows[p+10]==0 or not la_job_ticket_same","if false or not la_job_ticket_same"),
+    ("shape provisional","frame.provisional=LaOptionalRevision(present: true, value: job.serial)","frame.provisional=LaOptionalRevision(present: false, value: 0)"),
+    ("shape live at finish","let decision=la_job_shape_finish(live:, success: rows[p+10]==1)","let decision=la_job_shape_finish(live: true, success: rows[p+10]==1)"),
+    ("shape target frame","if frame.handle!=as_u32(rows[p+6]>>32) or index","if false or index"),
+    ("shape retire twice","if rows[p+1]==0: return 1","if false: return 1"),
+    ("shape recycled run","rows[p+7]=0\n\tbindings[slot-1]=id","bindings[slot-1]=id"),
+    ("shape answer offset","let at=span.start+index\n\t\tif answers","let at=index\n\t\tif answers"),
     ("lost root lease","if not la_fragment_arena_release(edit slots:, edit fifo:, id: q.fresh): return false","if false: return false"),
     ("published stale root","root.solver!=w.old.solver","false"),
     ("root snapshot edges","if not save_legacy and old.present:","if false:"),
@@ -146,6 +158,7 @@ def check():
         path.write_text(source.replace(old,new) if old else source)
         p=subprocess.run([LASER,"test",path,"--target=native64","--json"],
                          capture_output=True,text=True)
+        if not p.stdout.strip(): raise RuntimeError((name,p.returncode,p.stderr))
         report=json.loads(p.stdout)
         assert report["passed"]+report["failed"]==len(tests),(name,report)
         assert set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}

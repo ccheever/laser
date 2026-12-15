@@ -1113,3 +1113,28 @@ LA_MAP_BAD, a limitation of this partial port.
 The revised control passed 31/31. Nine separate edits to lookup,
 unlink, reserve and growth each failed at least one test. No generic
 hashbrown or bucket iteration equivalence is inferred.
+
+### Shaping lifetime across a pending slot reuse
+
+The single-use ticket and a queued run have different lifetimes.
+The jobs hash table can give a pending slot to the next ticket as
+soon as deliver_shaping removes the original. The first run may
+still have thousands of unchecked glyphs. Reserve a separate payload
+row when publishing the ticket. Keep it through the final transfer.
+The K session owns this free list and the checking FIFO. Short replies
+are synchronous. Empty successful runs still validate their font.
+
+Check currentness twice. At delivery only a live ticket increments
+the received count. At completion a changed epoch still permits
+caching a valid run. It excludes both the frame write and any new
+provisional revision. Preserve a failed glyph run for retirement.
+Check the previous cluster even when the new chunk starts at 1,024.
+
+Five cases cover reply order, pending slot reuse, the cluster at a
+chunk edge, epoch changes before or after delivery, failure tags and
+retirement with both pending and accepted inputs. The first generated
+fixture used the reserved name out (LSR0002). Rename the output loan
+to released. The driver now reports stderr when compilation returns
+no JSON. All 33 session cases passed on the three arms and separately
+in Wasm. All twelve new seeded changes failed one or more tests.
+The typed provider, cache and recursive solver remain external.

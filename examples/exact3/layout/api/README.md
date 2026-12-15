@@ -28,8 +28,9 @@ These are the individual writers' claims. Core, [tree](tree/coverage.csv),
 [graph](graph/coverage.csv), [scene](scene/coverage.csv), [views](views/coverage.csv),
 [leaf](leaf/coverage.csv) and [observe](observe/coverage.csv) report
 complete sources and any assigned tests as replayed. See LEAD-NOTES.md
-for integration failures. The previous combined evidence predates this
-merge. A group claim does not imply a passing combined rerun.
+for integration failures. The checked-in evidence names the exact production snapshot and
+records which suites ran. A group claim does not imply a passing
+combined rerun.
 
 ## Lead delivery
 
@@ -48,7 +49,9 @@ last page. The Rust adapter supplies typed V storage and the arena queue.
 A drain releases handle storage and retains at most one partial dense
 chunk of the pool. The K-backed map adapter covers operations used here
 and by block layout. Generic key hashing and equality are callbacks.
-DefaultHasher uses K. Hashbrown's broader API and exact bucket order
+DefaultHasher uses K. Each map token needs four bucket words. The
+last growth step can request 1,073,741,823 tokens, subject to the
+host's available memory. Hashbrown's broader API and exact bucket order
 remain outside this partial claim.
 Declarations alone earn no port credit. See [the gate](#reproduction) and
 [the evidence](evidence.json) for the distinction between an implemented
@@ -251,6 +254,50 @@ Only single-root sessions also replace the separate legacy hold.
 The provider still schedules the diff, walks roots, runs callbacks,
 selects the top journal entry and lends live stores. The joined
 tests exercise K publication with supplied answers and receipts.
+
+## Shaping replies
+
+[shaping.lsrk](shaping.lsrk) binds a job's pending table to owned input
+and run handles. The pending slot becomes reusable on delivery. The
+payload can outlive that slot through multiple glyph checks. Initialize
+LaSessionShapes with la_session_shapes and the tree's full identity.
+Keep it across job serials for late replies. Lend these arrays together.
+
+| Loan | Contents |
+|---|---|
+| pending | The jobs ticket directory with three header words and nine u64 words per slot. Call la_job_rehash after growing. |
+| bindings | One u32 payload ID per pending slot. Preserve the old prefix on growth. |
+| rows | Twelve u64 words per outstanding payload, including the deferred checks. |
+| answers | The top frame's shaping span in a u64 array. Zero means awaiting a reply. Tag 1 holds the run ID and tag 2 the failure code. |
+
+1. Issue with la_job_ticket. When the batch reaches the caller, use
+   la_session_shape_post in run index order. Pass the original input
+   handle and the destination index within the frame. Grow a short
+   loan before retrying the same unpublished ticket.
+2. la_session_shape_receive consumes a known ticket once. Return 2
+   means live and 1 means stale. Both transfer the result. Return 0
+   leaves an unknown ticket with the caller. On 3 restore the loans
+   or complete the synchronous reply first. Only live replies increase
+   the received count.
+3. Read la_session_shape_loan. Stage 3 means no work. At stage 0 lend
+   the original request, paragraph bytes, font size and the run's
+   glyph words to la_session_shape_check. Each call checks up to 1,024
+   glyphs. A return of 1 suspends. Return 0 requires the correct loan.
+   Short replies finish before the next deferred check.
+4. Stage 1 is eligible for caching, even after the job changes. Stage 2
+   carries the failure and any rejected run to retire. Reserve cache
+   and retirement work before calling la_session_shape_finish. Return
+   0 keeps the payload for retry. Return 1 consumes it without touching
+   a stale frame. Return 2 installs it and marks a failed frame
+   provisional. Transfer the handles once on either successful return.
+5. On session close detach the ticket table and bindings. Poll
+   la_session_shape_retire until zero. Return 1 skips a previously
+   transferred row. Return 2 supplies an input and optional run.
+   Supply two output words and the full row storage on retry after 3.
+
+The host still supplies the typed payloads, synchronous shaper and
+cache storage. The checks use real K tree, frame and ticket operations
+with supplied glyph data. They add no Rust file claim.
 
 ## State and publication
 
@@ -1375,12 +1422,12 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 35 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1531 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1666 |
+| oracle/*.py excluding bench.py | 1547 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1793 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
 | oracle/storage sources | 1592 |
-| core/tests.lsrk | 555 |
+| core/tests.lsrk | 573 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
 The 368 vendored unit lines belong to layout/unit. The 61 table lines come from base snapshot 002. The adapter implements

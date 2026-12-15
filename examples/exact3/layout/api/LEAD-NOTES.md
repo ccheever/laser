@@ -525,3 +525,13 @@ root, single-root legacy value and observation. See the README for
 rollback order. The provider selects directory entries and schedules
 solver callbacks and the patch walk. Keep these out of the saved
 fragment count. No shared type or group manifest changes are needed.
+
+## Jobs and text at the 12:47 UTC integration
+
+No upstream changes since aa1a78cb3. The lead supplies the pending
+payload directory and deferred check queue in shaping.lsrk. Keep the
+jobs table, original ticket, frame shaping span and full tree identity.
+The README describes the separate lifetimes of pending slots and
+runs, growth, immediate errors, delayed validation and retirement.
+Job polling still selects the check and the provider still lends the
+immutable input, glyphs and cache. No changes to shared.lsrk.
