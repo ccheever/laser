@@ -1,0 +1,149 @@
+// Each edit owns three identity words followed by a design token.
+// Rebuild into spare storage. No prior state is lost on refusal.
+fn kh_owner(saved: Slice[u8], pos: u32, key: Slice[u8]) -> bool:
+	return saved.read_u64_le(pos)==key.read_u64_le(0) and saved.read_u64_le(pos+8)==key.read_u64_le(8) and saved.read_u64_le(pos+16)==key.read_u64_le(16)
+
+fn kh_original(p,token: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let rows=kh_count(p:,t:15)
+	for i in 0..<rows:
+		let row=kh_at(p:,t:15,i:i*6)
+		if not kh_same_blob(p:,a:kh_str(p:,id:p.read_u32_le(row)),q:token,b:0): continue
+		let v=kh_after(p:token,a:0)
+		if not kh_same_blob(p:,a:kh_str(p:,id:p.read_u32_le(row+8)),q:token,b:v): return false
+		let n=p.read_u32_le(row+20)
+		let count=kh_after(p:token,a:v)
+		if token.read_u32_le(count)!=n: return false
+		var b=count+4
+		for j in 0..<n:
+			let id=kh_get(p:,t:16,i:p.read_u32_le(row+16)+j)
+			if not kh_same_blob(p:,a:kh_str(p:,id:),q:token,b:): return false
+			b=kh_after(p:token,a:b)
+		return true
+	return false
+
+@export_abi
+pub fn kh_edit_token(p,key,saved,token: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let boot=token.len==0
+	var same=false
+	var found=false
+	var a: u32=0
+	var pos: u32=0
+	while a<saved.len:
+		let end=kh_token_end(p:saved,a:a+24)
+		if kh_owner(saved:,pos:a,key:) and (boot or kh_same_blob(p:saved,a:a+24,q:token,b:0)):
+			found=true
+			if not boot: same=gr_eq(a:token,b:saved.tail(a+24).take(end-a-24))
+		else:
+			pos=gr_put(edit dst:,p:pos,s:saved.tail(a).take(end-a))
+		a=end
+	if not boot:
+		if not found: same=kh_original(p:,token:)
+		pos=gr_put(edit dst:,p:pos,s:key.take(24))
+		pos=gr_put(edit dst:,p:pos,s:token)
+	if pos==KH_NO: return 0xffffffff
+	if same or boot: return as_u64(pos)
+	return as_u64(pos)|0x100000000
+
+// 0 switches owners, 1 adds a tuple, 2 and up reuse the host handle.
+@export_abi
+pub fn kh_theme_cache(key,owner: Slice[u8], slots: Slice[u32], tuple: u32) -> u32:
+	facets no_gc, fuel
+	if owner.len!=24 or not kh_owner(saved:owner,pos:0,key:): return 0
+	for i in 0..<slots.len:
+		if slots[i]==tuple: return i+2
+	return 1
+
+fn kh_type_family(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var italic=false
+	var weight=false
+	var a: u32=0
+	while a<s.len:
+		let end=gr_end(s:,i:a)
+		let word=s.tail(a).take(end-a)
+		a=gr_skip(s:,i:end)
+		if kh_size_word(word): return a
+		if not italic and gr_eq(a:word,b:b"italic"):
+			italic=true
+		else:
+			var num: FixedArray[u64,1]=fixed_new()
+			if weight or base_integer(s:word,is_signed:false,edit dst:num.as_mut_slice())!=0 or num[0]>65535: return KH_NO
+			weight=true
+	return KH_NO
+
+fn kh_entry_text(p,s: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==5 or kind==6:
+		let t=sc_trim(s)
+		let trimmed=s.tail(t.a).take(t.b-t.a)
+		var a: u32=0
+		if kind==5:
+			a=kh_type_family(trimmed)
+			if a==trimmed.len: return gr_put(edit dst:,p:0,s:trimmed)
+		if a!=KH_NO:
+			let stack=kh_plan_stack(p:,family:trimmed.tail(a))
+			if stack!=KH_NO:
+				let pos=gr_put(edit dst:,p:0,s:trimmed.take(a))
+				let end=gr_put(edit dst:,p:pos,s:b"#")
+				if end==KH_NO: return KH_NO
+				let n=base_digits(bits:as_u64(stack),is_signed:false,edit dst:dst.tail_mut(end))
+				if n<0: return KH_NO
+				return end+as_u32(n)
+	return gr_put(edit dst:,p:0,s:)
+
+fn kh_theme_value(p,source: Slice[u8], at,kind,flags: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let s=source.tail(at+4).take(source.read_u32_le(at))
+	let n=kh_entry_text(p:,s:,kind:,edit dst:)
+	return (as_u64(flags)<<32)|as_u64(n)
+
+// Low flag bits indicate a token, role alias, and tuple dependence.
+@export_abi
+pub fn kh_theme_entry(p,key,saved: Slice[u8], i,tuple: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let row=kh_at(p:,t:15,i:i*6)
+	let kind=p.read_u32_le(row+12)
+	if kind>6: return 0
+	let role=kh_str(p:,id:p.read_u32_le(row+4))
+	let s=p.tail(role+4).take(p.read_u32_le(role))
+	let t=sc_trim(s)
+	let id=kh_role(s.tail(t.a).take(t.b-t.a))
+	if id!=KH_NO and ((as_u32(KH_FLAGS[id])-48)&4)!=0: return 0
+	var flags: u32=1
+	if kind==0 and s.len!=0: flags=3
+	let name=kh_str(p:,id:p.read_u32_le(row))
+	var a: u32=0
+	while a<saved.len:
+		if kh_owner(saved:,pos:a,key:) and kh_same_blob(p:saved,a:a+24,q:p,b:name):
+			var value=kh_after(p:saved,a:a+24)
+			let count=kh_after(p:saved,a:value)
+			let n=saved.read_u32_le(count)
+			if n!=0: flags=flags|4
+			if tuple<n:
+				value=count+4
+				for j in 0..<tuple: value=kh_after(p:saved,a:value)
+			return kh_theme_value(p:,source:saved,at:value,kind:,flags:,edit dst:)
+		a=kh_token_end(p:saved,a:a+24)
+	var v=p.read_u32_le(row+8)
+	let n=p.read_u32_le(row+20)
+	if n!=0:
+		flags=flags|4
+		var k=tuple
+		if k>=n: k=n-1
+		v=kh_get(p:,t:16,i:p.read_u32_le(row+16)+k)
+	return kh_theme_value(p:,source:p,at:kh_str(p:,id:v),kind:,flags:,edit dst:)
+
+@export_abi
+pub fn kh_role_colour(s: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let code=kh_face_color(raw:s,edit dst:)
+	return code
+
+@export_abi
+pub fn kh_role_id(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(s): return KH_NO
+	let t=sc_trim(s)
+	return kh_role(s.tail(t.a).take(t.b-t.a))

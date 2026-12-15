@@ -1,19 +1,25 @@
-source /Users/ccheever/k-port/lanes/crypto/lane-env.sh
-here="$LANE_ROOT/laser/examples/exact3/data/crypto"
-source "$here/oracle/env.sh"
+#!/bin/sh
+# Each seeded fault must fail the K replay.
+here=$(cd "$(dirname "$0")/.." && pwd -P)
+shared="$here/oracle"
+CHECK_CRATE=crypto
+export CHECK_CRATE
+. "$shared/env.sh"
 cd "$s"
-mutate() {
-  sed "$1" crypto.lsrk >mut.lsrk
-  bash "$here/oracle/join.sh" "$s/mut"
-  if "$LASER" test mut.lsr >mut.log 2>&1; then exit 1; fi
-  grep -q 'FAIL test_crypto_' mut.log
-  echo "mutation refused $1"
-}
-mutate 's/(x\&63)|128/(x\&63)|64/'
-mutate 's/(x\&15)|64/(x\&15)|32/'
-mutate 's/n: 7)/n: 6)/'
-mutate 's/state\[12\]+%1/state[12]+%2/'
-mutate 's/nonce\[i\]=label\[i\]/nonce[i]=0/'
-mutate 's/sha256_digest(msg: data)/sha256_digest(msg: b"")/'
-mutate 's/0xcbbb9d5dc1059ed8/0xcbbb9d5dc1059ed9/'
-mutate 's/0x6a09e667f3bcc908/0x6a09e667f3bcc909/'
+while IFS= read -r row; do
+  python3 - "$row" <<'PY'
+import sys
+from pathlib import Path
+old, new = sys.argv[1].split(" => ")
+s = Path("crypto.lsrk").read_text()
+assert old in s, old
+Path("mut.lsrk").write_text(s.replace(old, new, 1))
+PY
+  sh "$here/oracle/join.sh" "$s/mut" </dev/null
+  if "$LASER" test mut.lsr >mut.log 2>&1 </dev/null; then
+    echo "survived $row"
+    exit 1
+  fi
+  grep -q 'FAIL test_crypto_' mut.log || { tail -12 mut.log; exit 1; }
+  echo "mutation refused $row"
+done <"$here/oracle/mutations.txt"

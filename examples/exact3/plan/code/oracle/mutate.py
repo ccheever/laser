@@ -14,7 +14,7 @@ cases={
     "patch":"labels sugar retry writer",
     "page":"keys views paged pages",
     "unsettled":"reads cuts walks orders frames",
-    "decode":"steps checks paged cursor",
+    "decode":"checks steps paged cursor",
     "check_code":"checks paged cursor",
     "layout":"steps checks emit generate",
     "owner":"",
@@ -49,6 +49,14 @@ def replay():
     if target=="bytecode":
         source=source.split("fn plan_code_same")[0]
     assert set(re.findall(r"pub fn test_plan_code_(\w+)\(",source))==set(cases)
+    if target=="decode":
+        # A broken binary search can hang on a nonempty page list. Test
+        # the empty-list guard first and stop on the first failure.
+        source=source.replace("pub fn test_plan_code_", "fn plan_code_probe_")
+        source+="\npub fn test_plan_code_decoder() -> bool:\n\tfacets no_gc, fuel\n"
+        for name in cases:
+            source+="\tif not plan_code_probe_"+name+"(): return false\n"
+        source+="\treturn true\n"
     constants=""
     for path in Path("oracle/vectors").glob("*.bin"):
         name="PLAN_CODE_"+path.stem.upper()

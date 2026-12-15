@@ -19,6 +19,9 @@ use crate::types::{CertifySet, Diagnostic, FacetSet, LayoutKind, Severity, Ty};
 pub struct ModuleInterface {
     pub name: String,
     pub record_names: Vec<String>,
+    /// Record slots usable in native K signatures, including imported
+    /// declarations that are deliberately absent from the export table.
+    pub native_slots: Option<BTreeMap<crate::RecordId, ExportedRecord>>,
     pub sum_names: Vec<String>,
     pub consts: BTreeMap<String, ExportedConst>,
     pub records: BTreeMap<String, ExportedRecord>,
@@ -36,12 +39,41 @@ pub struct ExportedConst {
 
 #[derive(Clone, Debug)]
 pub struct ExportedRecord {
+    pub defining_mod: String,
+    pub offsets: Vec<u32>,
     pub name: String,
     pub layout_kind: LayoutKind,
     pub export_abi: bool,
     pub fields: Vec<(String, Ty)>,
     pub size: u32,
     pub align: u32,
+}
+
+impl ExportedRecord {
+    pub(crate) fn from_def(module: &str, r: &crate::RecordDef) -> Self {
+        Self {
+            defining_mod: r.defining_mod.as_deref().unwrap_or(module).to_string(),
+            name: r.name.clone(),
+            layout_kind: r.layout_kind,
+            export_abi: r.export_abi,
+            fields: r.fields.iter().map(|f| (f.name.clone(), f.ty)).collect(),
+            offsets: r.fields.iter().map(|f| f.offset).collect(),
+            size: r.size,
+            align: r.align,
+        }
+    }
+
+    // The importing module gives its private copy no ABI visibility.
+    // Visibility is checked on the original edge, outside type identity.
+    pub(crate) fn same_declaration(&self, other: &Self) -> bool {
+        self.defining_mod == other.defining_mod
+            && self.name == other.name
+            && self.layout_kind == other.layout_kind
+            && self.fields == other.fields
+            && self.offsets == other.offsets
+            && self.size == other.size
+            && self.align == other.align
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -102,17 +134,9 @@ pub fn extract_interface(m: &IrModule) -> ModuleInterface {
     }
     for r in &m.records {
         if r.is_pub || r.export_abi {
-            iface.records.insert(
-                r.name.clone(),
-                ExportedRecord {
-                    name: r.name.clone(),
-                    layout_kind: r.layout_kind,
-                    export_abi: r.export_abi,
-                    fields: r.fields.iter().map(|f| (f.name.clone(), f.ty)).collect(),
-                    size: r.size,
-                    align: r.align,
-                },
-            );
+            iface
+                .records
+                .insert(r.name.clone(), ExportedRecord::from_def(&m.name, r));
         }
     }
     for s in &m.sums {
@@ -436,9 +460,17 @@ pub(crate) fn elaborate_sources(
         let ready = crate::k_program::map_ready(&group, workers, |&index| {
             let name = &topo[index];
             let (ir, dep_names, global) = elaborate_one(
-                name, &sources[name], &parsed_deps, &interfaces, k,
-                |dep, sym| results.iter().find(|(_, m, ..)| m.name == dep)
-                    .and_then(|(_, m, ..)| crate::k_program::exclusion(m, sym)),
+                name,
+                &sources[name],
+                &parsed_deps,
+                &interfaces,
+                k,
+                |dep, sym| {
+                    results
+                        .iter()
+                        .find(|(_, m, ..)| m.name == dep)
+                        .and_then(|(_, m, ..)| crate::k_program::exclusion(m, sym, native_records))
+                },
             );
             let iface = if k {
                 crate::k_program::interface(&ir, native_records)

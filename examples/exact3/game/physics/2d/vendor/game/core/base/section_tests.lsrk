@@ -1,0 +1,39 @@
+// Loan exhaustion and retry have no equivalent in Rust's Vec API.
+pub fn test_gc_short_block_retry() -> bool:
+	facets no_gc, fuel
+	var store: FixedArray[u8, 24]=fixed_new()
+	store[0]=91
+	let input=b"\x05\x00\x00\x00\x10a\x01\x00"
+	let full=gc_section_append(src: input, edit store: store.as_mut_slice().take_mut(5), used: 1, decode: true)
+	if full.status!=GC_BLOCK_FULL or full.length!=1: return false
+	let ok=gc_section_append(src: input, edit store: store.as_mut_slice(), used: 1, decode: true)
+	if ok.status!=GC_BLOCK_OK or ok.length!=6: return false
+	let bad=gc_section_append(src: b"\x05\x00\x00\x00\x10a\x00\x00", edit store: store.as_mut_slice(), used: 6, decode: true)
+	if bad.status!=GC_BLOCK_INVALID or bad.at!=8 or bad.length!=6: return false
+	if store[0]!=91: return false
+	for i in 1..<6:
+		if store[i]!=97: return false
+	return true
+
+pub fn test_gc_short_encoder_retry() -> bool:
+	facets no_gc, fuel
+	var store: FixedArray[u8, 64]=fixed_new()
+	var raw: FixedArray[u8, 512]=fixed_new()
+	store[0]=211
+	let short=gc_section_append(src: raw.as_slice(), edit store: store.as_mut_slice().take_mut(6), used: 1, decode: false)
+	if short.status!=GC_BLOCK_FULL or short.length!=1: return false
+	let ok=gc_section_append(src: raw.as_slice(), edit store: store.as_mut_slice(), used: 1, decode: false)
+	if ok.status!=GC_BLOCK_OK or ok.length<=5: return false
+	if store[0]!=211 or store[1]!=0 or store[2]!=2: return false
+	let skip=gc_section_append(src: b"tiny", edit store: store.as_mut_slice(), used: ok.length, decode: false)
+	return skip.status==GC_BLOCK_RAW and skip.length==ok.length
+
+pub fn test_gc_loan_admission() -> bool:
+	facets no_gc
+	if not gc_lz_candidate(4294967295): return false
+	if gc_lz_candidate(4294967296): return false
+	var src: FixedArray[u8, 512]=fixed_new()
+	if gc_section_capacity(src: src.as_slice(), decode: false)!=448: return false
+	if gc_section_capacity(src: b"\x00\x00\x00\x10", decode: true)!=268435456: return false
+	if gc_section_capacity(src: b"\x01\x00\x00\x10", decode: true)!=0: return false
+	return gc_section_capacity(src: b"bad", decode: true)==0

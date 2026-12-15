@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+arena.lsrk	6	1	h[2]!=0	false	SURVIVED	5	if h[2]!=0: return 0
+arena.lsrk	8	1	<	<=	refused	1	for i in 0..<limit5:
+arena.lsrk	12	1	h[4]==0	false	SURVIVED	8	if h[4]==0: return 0
+arena.lsrk	14	1	h[2]!=0	false	SURVIVED	8	if h[2]!=0: return 0
+arena.lsrk	14	1	h[2]!=0	true	refused	4	if h[2]!=0: return 0
+arena.lsrk	23	1	<	<=	refused	1	for i in 0..<limit11:
+arena.lsrk	26	1	h[2]!=0	true	refused	5	if h[2]!=0: return 0
+arena.lsrk	26	1	!=	==	refused	7	if h[2]!=0: return 0
+arena.lsrk	37	1	<	<=	refused	1	for i in 0..<limit23:
+arena.lsrk	45	1	==	!=	refused	8	if h[a]==1: n=vl_text(h:, edit d:, pos: n, a: h[a+1])
+arena.lsrk	45	1	h[a]==1	false	refused	3	if h[a]==1: n=vl_text(h:, edit d:, pos: n, a: h[a+1])
+arena.lsrk	58	1	h[8]==0	true	SURVIVED	6	if h[8]==0:
+arena.lsrk	58	1	==	!=	refused	10	if h[8]==0:
+arena.lsrk	65	1	<	<=	refused	1	for j in 0..<limit47:
+arena.lsrk	73	1	==	!=	refused	7	if op==0:
+arena.lsrk	73	1	op==0	false	refused	5	if op==0:
+arena.lsrk	73	1	op==0	true	refused	6	if op==0:
+arena.lsrk	75	1	h[2]!=0	false	refused	5	if h[2]!=0: return 4294967295
+arena.lsrk	76	1	==	!=	refused	6	if args==0: return 4294967294
+arena.lsrk	76	1	args==0	true	refused	7	if args==0: return 4294967294
+arena.lsrk	76	1	args==0	false	SURVIVED	4	if args==0: return 4294967294
+arena.lsrk	78	1	op==1	false	refused	3	if op==1: v=vl_ternary(edit h:, c: vl_node(h:, id: x), a: vl_node(h:, id: y), b: vl_node(h:, id: z))
+arena.lsrk	79	1	==	!=	refused	6	if op==2: v=vl_and(edit h:, a: vl_node(h:, id: x), b: vl_node(h:, id: y))
+arena.lsrk	79	1	op==2	false	refused	6	if op==2: v=vl_and(edit h:, a: vl_node(h:, id: x), b: vl_node(h:, id: y))
+arena.lsrk	80	1	op==3	false	refused	7	if op==3: v=vl_not(edit h:, a: vl_node(h:, id: x))
+arena.lsrk	80	1	op==3	true	refused	4	if op==3: v=vl_not(edit h:, a: vl_node(h:, id: x))
+arena.lsrk	81	1	==	!=	refused	8	if op==4: v=vl_node(h:, id: x)
+arena.lsrk	81	1	op==4	false	SURVIVED	4	if op==4: v=vl_node(h:, id: x)
+arena.lsrk	82	1	==	!=	refused	7	if op==5:
+arena.lsrk	82	1	op==5	true	refused	6	if op==5:
+arena.lsrk	87	1	!=	==	refused	7	while a!=0 and h[2]==0:
+arena.lsrk	87	1	a!=0 and h[2]==0	false	refused	6	while a!=0 and h[2]==0:
+arena.lsrk	87	1	==	!=	refused	8	while a!=0 and h[2]==0:
+arena.lsrk	93	1	op==6	true	refused	5	if op==6:
+arena.lsrk	93	1	==	!=	refused	5	if op==6:
+arena.lsrk	102	1	!=	==	refused	6	if h[2]!=0: return 4294967295
+arena.lsrk	103	1	op<=4	false	refused	7	if op<=4:
+arena.lsrk	103	1	op<=4	true	refused	10	if op<=4:
+arena.lsrk	104	1	v==0	true	refused	5	if v==0: return 4294967294
+arena.lsrk	109	1	<	<=	refused	1	for i in old..<end:

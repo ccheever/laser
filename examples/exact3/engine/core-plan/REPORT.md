@@ -10,18 +10,19 @@ and wasm32 still require standalone joins. See BLOCKERS.md for probes.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,332 and 597 production K lines respectively. Seventeen
-other groups can start from the published interfaces. Window, display and hello test groups await linked execution. Eight collaborator directories
-landed by d45a2a5d3. All eight have K code. Three notes answered,
-no shared layout changes. All 328 vendored K files match upstream.
+and session, 1,332 and 698 production K lines respectively. All twenty
+other groups can start from the published interfaces and linked slices.
+Eight collaborator directories have landed through 57ddbe47c. Four
+notes answered, no shared layout changes. All 332 vendored K files
+match upstream.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 97 | 46,191 | 96 untouched including 43 tests, one partial |
-| 1 | 5 | 3,171 | Build and verification only |
-| 2 | 13 | 8,036 | One complete paint file and 12 partial |
+| 0 | 91 | 44,073 | 90 untouched including 42 tests, one partial |
+| 1 | 6 | 3,453 | One complete, five partial |
+| 2 | 18 | 9,872 | Four complete, 13 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | One complete file |
+| Total | 115 | 57,398 | Five complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 The group and aggregate ledgers now count physical lines at the pin.
@@ -33,26 +34,25 @@ charges, indexed map transfer and allocation refusal parity remain open.
 The session owner stores clocks, attachments, modal order, command
 and journal queues and dense numeric root tables. K can stage direct
 writes, evaluate numeric actions and check one candidate derive.
-The full evaluator,
-arbitrary values, hooks, admission, mounted graph, resource and
+A commit selects the first occurrence of each UTF-8 journal line.
+The full evaluator, arbitrary values, hooks, admission, mounted graph, resource and
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
 
-The index compares 54 scalar vectors and 1,223 operations over 17
+The index compares 54 scalar vectors and 1,293 operations over 18
 traces. Scalar replay passed 1/1 on the three arms and in wasm32 under
-Node. All 18 stateful and private tests passed. The armed copy and
-collision tests caught nine new faults. Session passed 29/29 with 775
-operations in 25 traces, including refusal and retry on the input
-from tests/expressions.rs. The prior 761-operation session passed 61
-portable vectors and rejected all 51 seeded changes. Four new derive
-mutants are in progress. Earlier random samples used four mutations per
-source. The latest sample exposed a collision, two invalid splice inputs
-and a partial spread gap. The collision is fixed. Other retests continue.
+Node. All 19 stateful and private tests passed. The latest 40 sampled
+changes failed after adding collision, splice and partial-spread cases.
+Session passed 32/32 with 902 operations in 26 traces. Both bad action
+operands and derive stack faults were caught. The journal includes
+credit refusal, retry, allocation failure and two colliding strings.
+The last full session evidence covers an earlier 761-operation slice.
 
-The native import graph, joined helper verification, library, both
-standalone owners and an all-members native link passed. Lean
-certified 1,330 sites in the joined helpers and retained 1,392 checks.
+The ten-group import graph, joined verification, library, both owners
+and native link passed at 57ddbe47c. Lean certified 2,392 sites in
+the joined helpers and retained 2,624 checks. This snapshot precedes
+the journal extension. The combined check is running on that snapshot.
 
 The first two integration runs each had identical stock and adapted
 outcomes. exact-core-plan passed 457 and failed the census, with
@@ -83,6 +83,7 @@ passed 16/16 and caught seven mutations. An independent stock harvest
 to scan_words matched all 113 native vectors. At d45a2a5d3 the links check
 also fails. Its new column harness needs exact_core and exact_plan.
 These failures and the clocks error are assigned in LEAD-NOTES.md.
+The next links revision supplies both extra dependencies.
 
 ## Baselines
 

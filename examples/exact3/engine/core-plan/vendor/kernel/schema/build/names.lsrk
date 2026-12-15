@@ -10,6 +10,14 @@ fn sc_insert_name(edit ends: Slice[u32],id,p: u32) -> bool:
 	ends[id]=p
 	return true
 
+fn sc_pack_name(text: Slice[u8],used: u32,edit names: Slice[u8]) -> u32:
+	if not sc_ascii_name(text): return SC_NONE
+	return sc_pack_end(sc_copy(edit dst:names,pos:used,s:text))
+
+fn sc_pack_end(end: u32) -> u32:
+	if end>65535: return SC_NONE
+	return end
+
 // Packed spelling by wire discriminant, including empty sparse holes.
 // The public offsets are widened to u32, with Rust's 65535 byte limit.
 @export_abi
@@ -43,9 +51,8 @@ fn sc_pack(family: Slice[u8],edit names: Slice[u8],edit ends: Slice[u32]) -> u32
 		let p=ends[id]
 		if p!=0:
 			let text=SC_ROM.tail(p+5).take(sc_len(p))
-			if not sc_ascii_name(text): return SC_NONE
-			used=sc_copy(edit dst:names,pos:used,s:text)
-			if used>65535: return SC_NONE
+			used=sc_pack_name(text:,used:,edit names:)
+			if used==SC_NONE: return SC_NONE
 		ends[id]=used
 		id+=1
 	return count

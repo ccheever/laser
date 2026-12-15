@@ -1,0 +1,98 @@
+const GM_VULKAN_SHADER_ABI: Slice[u8]=b"vulkan-1.1/spirv-1.3/one-entry-point-modules/naga-30.0.2/spirv-tools-2025.1/restrict/negative-viewport/wgsl-invariance"
+
+fn gm_f16(cap: u32) -> bool:
+	facets no_gc
+	return cap==9 or cap==4433 or cap==4434
+
+fn gm_uses_f16(s: Slice[u8], p, n: u32) -> bool:
+	facets no_gc, fuel
+	var i: u32=5
+	while i<n:
+		let word=s.read_u32_le(p+4*i)
+		let count=word>>16
+		if count==0 or count>n-i: break
+		if (word&65535)==17 and i+1<n and gm_f16(s.read_u32_le(p+4*i+4)): return true
+		i+=count
+	return false
+
+fn gm_requires_f16(s: Slice[u8], v: GMRecord) -> bool:
+	facets no_gc, fuel
+	let count=s.read_u32_le(v.payload)
+	var q=v.payload+8
+	for i in 0..<count:
+		let n=s.read_u32_le(q)
+		if gm_uses_f16(s:, p: q+8, n:): return true
+		q+=8+4*n
+	return false
+
+fn gm_header(s: Slice[u8], p, n: u32) -> bool:
+	facets no_gc
+	return n>=5 and s.read_u32_le(p)==0x07230203 and s.read_u32_le(p+4)==0x10300
+
+fn gm_local_size(s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=s.len/4
+	if not gm_header(s:, p: 0, n:):
+		return gm_error(edit dst:, text: b"malformed SPIR-V header; fix: run the Vulkan bake")
+	var compute: u32=0
+	var size: u32=0
+	var i: u32=5
+	while i<n:
+		let p=i*4
+		let word=s.read_u32_le(p)
+		let count=word>>16
+		if count==0 or count>n-i:
+			return gm_error(edit dst:, text: b"malformed SPIR-V instruction word count; fix: run the Vulkan bake")
+		if (word&65535)==15 and count>=4 and s.read_u32_le(p+4)==5: compute=p+8
+		if (word&65535)==16 and count==6 and s.read_u32_le(p+8)==17: size=p+4
+		i+=count
+	if compute==0:
+		return gm_error(edit dst:, text: b"SPIR-V compute module missing GLCompute entry point; fix: bake a compute entry")
+	if size==0 or s.read_u32_le(compute)!=s.read_u32_le(size) or s.read_u32_le(size+8)==0 or s.read_u32_le(size+12)==0 or s.read_u32_le(size+16)==0:
+		return gm_error(edit dst:, text: b"SPIR-V compute module missing non-zero OpExecutionMode LocalSize; fix: rebake compute shader")
+	if dst.len<12: return GM_SPACE
+	return as_u64(gm_copy(edit dst:, at: 0, s:, p: size+8, n: 12))
+
+fn gm_spv_error(edit dst: Slice[u8], what: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var at=gm_add(edit dst:, at: 0, text: b"malformed SPIR-V: ")
+	at=gm_add(edit dst:, at:, text: what)
+	return gm_err(gm_add(edit dst:, at:, text: b"; fix: run the Vulkan bake"))
+
+fn gm_instructions(s: Slice[u8], p, n: u32, e: gd_ShaderEntryReflection, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gm_header(s:, p:, n:) or s.read_u32_le(p+12)==0 or s.read_u32_le(p+16)!=0:
+		return gm_spv_error(edit dst:, what: b"header")
+	var i: u32=5
+	var entries: u32=0
+	var matches=false
+	while i<n:
+		let q=p+4*i
+		let word=s.read_u32_le(q)
+		let count=word>>16
+		let op=word&65535
+		if count==0 or count>n-i: return gm_spv_error(edit dst:, what: b"instruction word count")
+		if op==17:
+			if count<2: return gm_spv_error(edit dst:, what: b"capability")
+			let c=s.read_u32_le(q+4)
+			if c!=1 and c!=43 and c!=44 and c!=50 and c!=51 and not gm_f16(c):
+				return gm_spv_error(edit dst:, what: b"capability")
+		if op==11:
+			if count<6 or not gm_eq(s:, p: q+8, text: b"GLSL.std.450\x00"):
+				return gm_spv_error(edit dst:, what: b"extended instruction set")
+		if op==15:
+			if count<4: return gm_spv_error(edit dst:, what: b"entry point")
+			let model=s.read_u32_le(q+4)
+			if model!=0 and model!=4 and model!=5: return gm_spv_error(edit dst:, what: b"entry point")
+			entries+=1
+			let name=s.read_u32_le(e.name)
+			var actual: u32=0
+			while actual<(count-3)*4 and s.at(q+12+actual)!=0:
+				actual+=1
+			let stage=(model==0 and e.stage==0) or (model==4 and e.stage==1) or (model==5 and e.stage==3)
+			matches=stage and actual<(count-3)*4 and actual==name and gm_cmp(s:, a: q+12, b: e.name+8, n: name)==1
+		i+=count
+	if e.stage==2: return gm_spv_error(edit dst:, what: b"combined entry stage")
+	if entries>1: return gm_spv_error(edit dst:, what: b"more than one entry point in a module")
+	if not matches: return gm_spv_error(edit dst:, what: b"the entry point the reflection names is missing")
+	return 0
