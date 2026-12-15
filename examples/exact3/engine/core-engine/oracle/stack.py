@@ -111,6 +111,7 @@ def cases(kind, *row):
 
 def mutants():
     changes = [
+        ('empty symbol suffix', 'image.len>=7', 'image.len>7'),
         ('opacity binding', 'id!=48 and id!=86', 'id!=49 and id!=86'),
         ('property binding', 'id!=217 and id!=54', 'id!=218 and id!=54'),
         ('view sentinel', 'if declaration==4294967295: return false', 'if declaration==4294967294: return false'),

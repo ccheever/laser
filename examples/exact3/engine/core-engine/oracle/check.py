@@ -1,4 +1,5 @@
 """Rebuild from the pin and refuse stale evidence."""
+import combined
 import csv
 import hashlib
 import json
@@ -133,7 +134,13 @@ def inset_cases(rows):
             arg, mode, answer = row.split("\t")
             tests += f"\tif ce_inset_rgba(rgba:0x{arg},shadowed:{mode})!=0x{answer}: return false\n"
         tests += "\treturn true\n"
-    return tests
+    return tests + """
+@export_abi
+fn test_ce_scale_and_black() -> bool:
+	let gain: f32=2.0
+	if ce_scale(channel:255,factor:gain)!=255: return false
+	return ce_shade(rgba:137,light:false)==137
+"""
 
 
 def inset(source):
@@ -176,6 +183,7 @@ def main(bench):
     source_check()
     assert linear.table() == Path("paint/linear.lsrk").read_text()
     source = "\n".join(Path(f"paint/{part}.lsrk").read_text() for part in ["linear", "inset"])
+    joined = bench or combined.check(sys.modules[__name__], not sys.argv[1:])
     build("paint", join.engine)
     rust_build()
     if bench:
@@ -190,11 +198,17 @@ def main(bench):
     palette.test(sys.modules[__name__], join.paint)
     report["differential_passed"] = True
     if sys.argv[1:] == ["differential"]:
-        report["passed"] = True
+        report["passed"] = joined
+        if not joined:
+            raise SystemExit("Failed to assemble the combined crate")
         return
+    if 'combined' not in report["rungs"][1]:
+        raise SystemExit("No fresh joined library for the integrated check. See evidence.json.")
     integrated(sys.modules[__name__])
     assert (pins / "compiler-pin").read_text().strip() == compiler_pin
-    report["passed"] = report["rungs"][3]["passed"]
+    report["passed"] = joined and report["rungs"][3]["passed"]
+    if not joined:
+        raise SystemExit("The combined check failed. See evidence.json for group and join results.")
     if not report["passed"]:
         raise SystemExit("Rung 3 blocked. See evidence.json for the stock Rust error and separate diagnostic.")
 
