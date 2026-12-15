@@ -1,0 +1,87 @@
+// One atomic replacement. A private five-word job contains the outstanding
+// request, offset, total bytes, terminal reply and visible-rename flag.
+// A negative completion on sync after rename leaves a visible commit.
+const DEL_TEMP: u32=1
+const DEL_APPEND: u32=2
+const DEL_DATA_SYNC: u32=3
+const DEL_RENAME: u32=4
+const DEL_OPEN_DIR: u32=5
+const DEL_DIR_SYNC: u32=6
+const DEL_REMOVE: u32=7
+const DEL_PUBLISHED: u32=8
+const DEL_FILE_ERROR: u32=9
+const DEL_SYNC_ERROR: u32=10
+const DEL_CANCELED: u32=11
+const DEL_PROTOCOL: u32=12
+const DEL_WRITE_ZERO: u32=13
+
+@export_abi
+pub fn del_replace(edit j: Slice[u64], completed,status: u32, count,total: u64) -> u32:
+  facets no_gc
+  certify no_alloc
+  if j.len!=5: return DEL_PROTOCOL
+  let op=as_u32(j[0])
+  if completed!=op or op>DEL_REMOVE: return DEL_PROTOCOL
+  if op==0:
+    if status!=0 or count!=0: return DEL_PROTOCOL
+    j[2]=total
+    j[0]=1
+    return DEL_TEMP
+  if j[2]!=total: return DEL_PROTOCOL
+  if op==DEL_REMOVE:
+    j[0]=j[3]
+    return as_u32(j[0])
+  if op==DEL_APPEND and status==1: return DEL_APPEND
+  var error=DEL_FILE_ERROR
+  if op==DEL_DIR_SYNC: error=DEL_SYNC_ERROR
+  if status==3: error=DEL_CANCELED
+  if op==DEL_APPEND and status==0 and count==0: error=DEL_WRITE_ZERO
+  if status!=0 or error==DEL_WRITE_ZERO:
+    j[3]=as_u64(error)
+    if op>=DEL_APPEND and op<=DEL_RENAME:
+      j[0]=7
+      return DEL_REMOVE
+    j[0]=j[3]
+    return error
+  if op==DEL_APPEND:
+    if count>total-j[1]: return DEL_PROTOCOL
+    j[1]+=count
+    if j[1]<total: return DEL_APPEND
+  if op==DEL_RENAME: j[4]=1
+  var next=op+1
+  if op==DEL_TEMP and total==0: next=DEL_DATA_SYNC
+  if op==DEL_DIR_SYNC: next=DEL_PUBLISHED
+  j[0]=as_u64(next)
+  return next
+
+// Return the exact padded length, or zero without publishing the prefix.
+@export_abi
+pub fn del_frame(header,body: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if header.len>=383 or dst.len<385 or body.len>dst.len-385: return 0
+  dst[0]=91
+  for i in 0..<header.len:
+    dst[i+1]=header[i]
+  let start=header.len+1
+  for i in start..<383:
+    dst[i]=32
+  dst[383]=44
+  for i in 0..<body.len:
+    dst[384+i]=body[i]
+  dst[384+body.len]=93
+  return 385+body.len
+
+@export_abi
+pub fn del_boot_frame(data: Slice[u8],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if data.len>1024 or dst.len!=1024: return false
+  for i in 0..<data.len:
+    dst[i]=data[i]
+  for i in data.len..<1024:
+    dst[i]=32
+  return true
+
+@export_abi
+pub fn del_checkpoint(header: Slice[u8]) -> bool:
+  facets no_gc
+  return header.len==384 and header[0]==91 and header[383]==44

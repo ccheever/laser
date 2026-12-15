@@ -73,3 +73,31 @@ record SwChunk:
 record SwSplit:
 	hi: f64
 	lo: f64
+
+record SwValue:
+	k: u32
+	x: u64
+
+record SwGraph:
+	n: u32
+	tables: u32
+	calcs: u32
+	series: u32
+	t0: u32
+	c0: u32
+	s0: u32
+	scans: u32
+	ops: u32
+	pos: u32
+	err: u32
+
+record SwTurn:
+	err: u32
+	changed: bool
+	words: u32
+	bytes: u32
+
+record SwTree:
+	used: u32
+	count: u32
+	depth: u32

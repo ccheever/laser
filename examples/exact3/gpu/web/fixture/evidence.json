@@ -1,0 +1,45 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "package": "exact-gpu-web-fixture",
+  "source_sha256": "496286ef28bc2b5f48418c06939107c3b94e650d7100824dbe1345c4bd458f80",
+  "rung2": {
+    "commands": [
+      "cargo build --manifest-path $LANE_ROOT/scratch/gpu/web/fixture/Cargo.toml --offline --locked --example vectors_gpu",
+      "$LANE_ROOT/scratch/target/debug/examples/vectors_gpu",
+      "$LASER test $LANE_ROOT/scratch/gpu-checks/test.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/gpu-checks/mutant.lsrk --json"
+    ],
+    "vectors_sha256": "3cbbcac0eb598f896deb099715e1a3296dd3e0bd14678e637f9b894bfeceb919",
+    "vectors": 5,
+    "tests": 5,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "dst[as_u32(end)]=10",
+        "dst[as_u32(end)]=13",
+        5
+      ]
+    ]
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/gpu-checks/gpu.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/gpu-checks/gpu.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/gpu-checks/abi --static-lib $LANE_ROOT/scratch/gpu-checks/abi/libport.a"
+    ],
+    "approved": 51,
+    "residual": 43
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $LANE_ROOT/scratch/gpu-checks/test.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/gpu-checks/port.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/gpu-checks/port.wasm"
+    ],
+    "passed": 5
+  }
+}

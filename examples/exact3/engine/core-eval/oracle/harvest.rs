@@ -376,7 +376,13 @@ fn observe_wire(p: &Plan, wire: &[u8], n: usize) {
     ] {
         word(&mut lens, l)
     }
+    for ty in &p.types{word(&mut lens,ty.fields.len as usize)}
+    let linked=ce::linked_body(wire);
+    let bad=linked.is_err();
+    vecrow("link",21,0,0,bad as u64,wire,&[],&[],linked.unwrap_or_else(|e|e).as_bytes());
+    let slots=seq(&[Value::list((0..n).map(|i|Value::Number(i as f64)).collect()),Value::Number(0.)]);
     for _ in 0..if n == 0 { 1 } else { 2 } {
+        let initial=snap.reads;
         let mut want = vec![];
         match ce::lower(wire) {
             Err(e) => {
@@ -399,15 +405,27 @@ fn observe_wire(p: &Plan, wire: &[u8], n: usize) {
             15,
             n as u64,
             snap.reads as u64,
-            0,
+            initial as u64,
             wire,
             &lens,
-            &[],
+            &slots,
             &want,
         );
     }
 }
 fn main() {
+    let mut nested=Value::str("海");
+    for i in 0..66{
+        let mut size=ce::ValueSize::container();
+        let (code,n,b)=match size.add_value(&nested,0){
+            Ok(())=>{let (n,b)=size.remaining();(0,n,b as u64)}
+            Err(Trap::ValueTooDeep{..})=>(13,0,0),
+            e=>panic!("{e:?}")
+        };
+        vecrow("bounds",22,n,b,code,&val(&nested),&[],&[],&[]);
+        nested=if i%2==0{Value::some(nested)}else{Value::list(vec![nested,Value::Unit])};
+    }
+
     strings::harvest();
     lists::harvest();
     more_lists();

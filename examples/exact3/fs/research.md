@@ -53,3 +53,40 @@ grant rows are input facts. The host still needs to perform the requested
 I/O. The serialization cost of an entire borrowed grant set is unmeasured.
 The path stack and guest text require output loans. The generic Rust
 admit function also takes non-filesystem operations outside this subset.
+
+## Digest and lock state
+
+[observed] SHA-256 uses vendored exact-grants. SHA-384/512 use the
+unchanged data/crypto/sha512.lsrk compression function, with local
+streaming, wide length padding and hex in fs_more.lsrk. The build
+normalizes indentation in scratch. The 277 tests include 37 digest
+comparisons using two input pieces, 7 actual chmod outcomes and a
+two-session contention and release trace. All 24 mutations failed.
+Lock storage uses two header words plus one per descriptor and linear
+lookup. This has different scaling from the stock HashMap.
+
+## Completion traces
+
+[observed] The 302 three-arm and Wasm tests cover 301 Rust vectors and
+one private state test. The additional observations are physical target
+and leftover state, success or refusal, elapsed cancellation polls and
+read length. Internal sync ordering and post-rename sync failure use
+synthetic completions. No OS fault injector ran. The first runner stopped
+with "AssertionError: private" because it selected a private test as an
+oracle vector. Repaired selection retains the private test and includes
+the atomic vectors. All 31 mutations are now refused.
+
+## Linux adapter
+
+[observed] The adapter extracts 96 lines of declarations, rejecting any
+function. It links generated K bindings, libc, getrandom, exact-grants
+value types and tempfile. The original seeded.rs compiles against this
+library as exact_fs. Six runtime cases pass. The seventh opens text
+under the pinned CARGO_MANIFEST_DIR and checks literal Rust statements.
+That assertion is unchanged and supplies no K evidence. The separate
+private Windows path tests run unchanged against a K bridge on Linux.
+The adapter regenerates the same 301 vectors byte for byte, including
+the private Windows path module through its own bridge. Rung 3 remains
+unavailable with no consumer at the pin. The bridge still has host
+policy and allocation (see coverage), so these results do not establish
+replacement. Compiler dc92ac9b approved 610 sites and left 241 checked.

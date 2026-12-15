@@ -1,0 +1,102 @@
+{
+  "crate": "exact-route",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "command": "bash check.sh",
+  "coverage": {
+    "complete_source_files": 5,
+    "replayed_rust_test_files": 3,
+    "lines": 4556,
+    "cumulative_rung": 1
+  },
+  "rungs": {
+    "1": {
+      "passed": true,
+      "commands": [
+        "bash oracle/build.sh",
+        "bash oracle/hinge.sh"
+      ],
+      "targets": [
+        "native64",
+        "wasm32"
+      ],
+      "lean_approved": 1644,
+      "lean_total": 1899,
+      "lean_residual": 255,
+      "hinge_cases": 40000
+    },
+    "2": {
+      "passed": false,
+      "commands": [
+        "cargo test --offline --locked --release -p exact-route -- --test-threads=3",
+        "bash oracle/reference.sh",
+        "HARVEST_ONLY=1 python3 oracle/compare.py",
+        "python3 oracle/compare.py",
+        "node oracle/wasm.js",
+        "bash oracle/forced.sh",
+        "python3 oracle/replay.py all",
+        "python3 oracle/replay.py 0 1 2 44 88 109 122 129 146 154 160 162 1668 1891 1905 5142 4847 4973 1944 1842 2023 1701 1702 1703 1961 4842 4958 5248 5249 4936",
+        "python3 oracle/mutate.py"
+      ],
+      "rust_tests": {
+        "exact-route": 40
+      },
+      "vector_seed": 1038,
+      "operations": {
+        "canonical": 338,
+        "location": 271,
+        "fragment": 263,
+        "component": 257,
+        "search": 275,
+        "fragment_id": 257,
+        "protocol": 8,
+        "params_map": 1,
+        "check": 112,
+        "names": 3,
+        "tabs": 3,
+        "named": 54,
+        "match": 441,
+        "pattern": 80,
+        "chain": 9,
+        "path": 29,
+        "indices": 73,
+        "run": 2333,
+        "read": 86,
+        "validate": 94,
+        "project": 216,
+        "rects": 108,
+        "insert": 4
+      },
+      "vectors_sha256": "ca38a41b662acc9b66eb8369fd579e949ef1b7c064e2be8369e3ff980b1d1a79",
+      "rust_vectors": 5315,
+      "native_optimized": 5315,
+      "forced_asan_ubsan": 5315,
+      "wasm32": 5315,
+      "three_arm_vectors": 30,
+      "three_arm_k_tests": 4,
+      "mutations_refused": 46,
+      "full_laser_test_error": "[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576",
+      "oversize_words": {
+        "2108": 1213228,
+        "2109": 2221186
+      }
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/run.sh"
+      ],
+      "integrated_tests": {
+        "exact-core-route": 22,
+        "exact-route": 40
+      },
+      "integration_passed": true,
+      "credited": false
+    },
+    "4": {
+      "commands": [],
+      "reviews": 0,
+      "credited": false
+    }
+  }
+}

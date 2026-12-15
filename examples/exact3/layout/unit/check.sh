@@ -22,6 +22,7 @@ fi
 
 bash oracle/reference.sh
 (cd "$d/ref" && cargo test --offline --locked --release -p exact-layout-unit) >"$d/reference.log" 2>&1
+(cd "$d/ref" && RUSTFLAGS="--cfg exact_core_no_std" cargo test --offline --locked --release --target-dir "$d/no_std" -p exact-layout-unit) >"$d/no_std.log" 2>&1
 bash oracle/harvest.sh
 bash oracle/check.sh
 # The separate ignored workspace check has five failures on the Rust pin.

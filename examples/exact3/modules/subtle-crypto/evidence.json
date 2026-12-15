@@ -1,28 +1,56 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-subtle-crypto --example vectors"
   ],
-  "source_sha256": "0544184765d15ce6524639f1776f302023ab02abad2c9d219f54127f12816afd",
+  "source_sha256": "9657dd1a65adf2f87fa2d01cad8266586208232509572f733d0fba6a7ca1275f",
   "rung2": {
-    "vectors": 4,
-    "sha256": "7086b6fbe6ce416e0bf639ab860bd8ba4170f7fc0f4883e263f14752fe3228ba",
+    "vectors": 73,
+    "sha256": "623ea26eec985da98e54605439cb94a2e06d1f62dddbb5e22c415e2471bf933e",
     "commands": [
       "$LASER test $LANE_ROOT/scratch/subtle-crypto/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/subtle-crypto/mutant.lsrk --json"
     ],
     "refused": [
-      "iv!=12|iv!=8"
+      "iv!=12|iv!=8|check0",
+      "tag[15]=1|tag[15]=2|seal0",
+      "rcon: u8=1|rcon: u8=2|seal1",
+      "if key.len==0|if key.len==1|empty",
+      "pad[i]^54|pad[i]^55|mac256",
+      "tag): return 0|tag): return 1|verify256_0",
+      "if iterations==0|if iterations==1|pb256_0_32",
+      "counter.as_slice().tail(3)|counter.as_slice().tail(2)|hkdf256_42",
+      "expanded[0]&248|expanded[0]&240|seed2",
+      "as_u32(r[i])|as_u32(r[i])+1|edsign",
+      "key.len!=32 or sig.len!=64|key.len==32 or sig.len!=64|edverify0",
+      "secret.len<24|secret.len<32|scalar24",
+      "tag: 1,seed: seed|tag: 0,seed: seed|psign",
+      "a: 72,b: 88|a: 64,b: 88|pverify0",
+      "key[0]!=2 and key[0]!=3|key[0]!=2 or key[0]!=3|pverify2"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 4
+    "passed": 73
   },
   "rung1": {
     "commands": [
@@ -33,13 +61,13 @@
       "node /Users/ccheever/k-port/lanes/modules-small/laser/examples/exact3/modules/subtle-crypto/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 0,
-      "residual": 0
+      "approved": 632,
+      "residual": 288
     },
     "wasm32": {
-      "approved": 0,
-      "residual": 0
+      "approved": 632,
+      "residual": 288
     },
-    "wasm_tests": 4
+    "wasm_tests": 73
   }
 }

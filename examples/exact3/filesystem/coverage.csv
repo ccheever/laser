@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-filesystem/src/directory.rs,396,src,partial,0,types.lsrk directory.lsrk publish.lsrk api.lsrk,Linux only. Rust shim executes OS calls and transfers handles
+filesystem/src/directory.rs,396,src,partial,2,types.lsrk directory.lsrk publish.lsrk api.lsrk,Linux only. Rust shim executes OS calls and transfers handles
 filesystem/src/directory_windows.rs,632,src,untouched,0,,Platform interface is the substance of the NT backend
-filesystem/src/lib.rs,46,src,complete,0,types.lsrk visit.lsrk api.lsrk,K visitor emits callbacks with borrowed parents
-filesystem/src/main.rs,543,src,partial,0,main.lsrk guard.lsrk bytes.lsrk codec.lsrk json.lsrk publish.lsrk visit.lsrk reply.lsrk retain.lsrk,Host supplies OS and line transport. Invalid JSON diagnostics differ
-filesystem/src/tests.rs,692,test,replayed,0,guard_tests.lsrk oracle/replay.lsrk,17 unmodified tests against K. Live race through adapter
+filesystem/src/lib.rs,46,src,complete,2,types.lsrk visit.lsrk api.lsrk,K visitor emits callbacks with borrowed parents
+filesystem/src/main.rs,543,src,partial,2,main.lsrk guard.lsrk bytes.lsrk codec.lsrk json.lsrk publish.lsrk visit.lsrk reply.lsrk retain.lsrk,Host supplies OS and line transport. Invalid JSON diagnostics differ
+filesystem/src/tests.rs,692,test,replayed,2,guard_tests.lsrk oracle/replay.lsrk,17 unmodified tests against K. Live race through adapter
 filesystem/src/windows_tests.rs,373,test,untouched,0,,Needs NT filesystem and Windows tests

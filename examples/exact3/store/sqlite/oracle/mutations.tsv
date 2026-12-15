@@ -1,2 +1,9 @@
 boundary	<=local	<local
 empty	value==0 or 	
+header CRC	0x82f63b78	0x82f63b79
+selector CRC	0xedb88320	0xedb88321
+incarnation	name.len!=38	name.len!=37
+canonical log	n<=4294967295	n<4294967295
+slot count	s[5]<6	s[5]<5
+sibling	op==10 and status==1	op==10 and status==2
+selector end	if status==5: return 2	if status==0: return 2

@@ -161,7 +161,7 @@ fn jv_decode_text(spec, s: Slice[u8], envelope, lazy, projection: bool, edit dst
 	var fields: Arena[JvField]=arena_new(0)
 	var t: Arena[JvNode]=arena_new(0)
 	var pool: Arena[u8]=arena_new(0)
-	var c=JvCursor(at: 0, back: 0)
+	var c=JvCursor(native: false, at: 0, back: 0)
 	let e=jv_parse(s:, edit t:, edit pool:, edit c:)
 	if e==JV_END: return false
 	if e!=0:

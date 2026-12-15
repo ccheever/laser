@@ -9,6 +9,7 @@ fn jv_observe(op: u32, a, b: Slice[u8], edit buf: Arena[u8]) -> bool:
 	if op==6: return jv_encode(spec: a, s: b, edit buf:)
 	if op==8 or op==9 or (op>=13 and op<=15): return jv_slab_probe(op:, spec: a, s: b, edit dst: buf)
 	if op==10: return jv_plan(s: a, query: b, edit buf:)
+	if op==17: return jv_source(a:, b:, edit dst: buf)
 	if op==11 or op==16: return jv_access(s: a, path: b, pointer: op==16, edit buf:)
 	return false
 

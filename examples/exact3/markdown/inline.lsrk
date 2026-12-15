@@ -112,9 +112,9 @@ fn md_construct(a: u32, x: u32, y: u32, b: u32, k: u32, h: u32, edit w: Slice[u3
 fn md_delimiter(i: u32, j: u32, a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let before=md_prev(i:, w:)
-	let lspace=i==a or md_ws(i: before, w:)
+	let lspace=i==a or w[w[MD_COL_CONTENT]+i]!=0 or md_ws(i: before, w:)
 	let rspace=j==b or md_ws(i: j, w:)
-	let lp=i>a and md_punctuation(i: before, w:)
+	let lp=i>a and w[w[MD_COL_CONTENT]+i]==0 and md_punctuation(i: before, w:)
 	let rp=j<b and md_punctuation(i: j, w:)
 	let l=not rspace and (not rp or lspace or lp)
 	let r=not lspace and (not lp or rspace or rp)

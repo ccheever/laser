@@ -53,7 +53,7 @@ vk-read	p: 0, text: b"EXVKMNF1"	p: 0, text: b"EXVKMNF0"
 dx-write	at:, text: b"EXDXMNF1"	at:, text: b"EXDXMNF0"
 dx-read	p: 0, text: b"EXDXMNF1"	p: 0, text: b"EXDXMNF0"
 source	r.err==0 and r.p==s.len	r.err!=0 and r.p==s.len
-utf8	if c==237: hi=159	if c==237: hi=191
+utf8	base_validate(span)==as_u64(n)	as_u32(base_validate(span))<=n
 quote	c=110	c=111
 unicode	if c<128: return c<32	if c>127: return false
 library-unknown	kind=255	kind=1

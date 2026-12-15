@@ -43,6 +43,50 @@ def native():
         "--static-lib", s/"libefs.a")
 
 
+def integrate():
+    # Keep Rust value layouts and names, excluding all reference functions.
+    specs = {"lib":"FsError", "fs":"ResultLimits FsOp FsResult Stat FsContext",
+             "documents":"DocumentAccess DocumentErrorKind DocumentError",
+             "fs_roots":"KnownFolder FsRoots"}
+    declarations = []
+    for module, types in specs.items():
+        src = (rust/"fs/src"/(module+".rs")).read_text()
+        for name in types.split():
+            header = r"(?m)^(?:#\[derive\([^\n]*\)\]\n)?pub (?:struct|enum) "+name+r"\b.*?\n\}"
+            found = re.search(header, src, re.S)[0]
+            assert "fn " not in found
+            declarations.append(found)
+    decls = s/"decls.rs"
+    decls.write_text("\n".join(declarations))
+    os.environ["FS_DECLS"] = str(decls)
+    bridge = s/"libadapter.rlib"
+    compile_rs("oracle/adapter/lib.rs",bridge,"--crate-type=rlib","--crate-name","efs_adapter",
+               deps=("exact_grants","libc","getrandom"))
+    compile_rs(rust/"fs/tests/seeded.rs","integrated","--test","--extern","exact_fs="+str(bridge),
+               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+    result = run(s/"integrated")
+    print(result,flush=True)
+    phase["tests"] = sorted(re.findall(r"^test (\w+) \.\.\. ok$",result,re.M))
+    assert len(phase["tests"]) == 7
+    phase["functional"] = 6
+    phase["rust_source_checks"] = 1
+    phase["dependent"] = None
+    compile_rs("oracle/vectors.rs","adapter_vectors","--cfg","adapter","--extern","exact_fs="+str(bridge),
+               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+    other = run(s/"adapter_vectors")
+    (s/"adapter.txt").write_text(other)
+    assert other == Path("oracle/vectors.txt").read_text(), "mismatched adapter transcript"
+    win=(rust/"fs/src/windows_path.rs").read_text()
+    unit=s/"windows_tests.rs"
+    unit.write_text(win[win.index("#[cfg(test)]"):win.index("#[derive(Clone, Debug)]")])
+    os.environ["WIN_CASES"]=str(unit)
+    compile_rs("oracle/adapter/windows.rs","win_unit","--test","-Lnative="+str(s),"-lstatic=efs",deps=())
+    tests=run(s/"win_unit")
+    assert "3 passed" in tests
+    phase["windows_path_unit"]=3
+    phase["matched_vectors"] = other.count("pub fn test_efs_")
+
+
 def check():
     global phase, libs
     stock = run("cargo", "test", "--offline", "--locked", "--release", "-p", "exact-fs",
@@ -63,9 +107,13 @@ def check():
                     link = s/"deps"/Path(path).name
                     if not link.exists():
                         link.symlink_to(path)
-    body = "\n".join(Path(f).read_text() for f in Path("order").read_text().split())
+    body = "\n".join(Path(f).read_text().expandtabs(2) for f in Path("order").read_text().split())
     (s/"efs.lsrk").write_text(body)
     report["source_sha256"] = hashlib.sha256(body.encode()).hexdigest()
+    if sys.argv[1:] == ["adapter"]:
+        native()
+        integrate()
+        return
     if sys.argv[1:] == ["bench"]:
         native()
         compile_rs("oracle/bench.rs", "bench", "--cfg", "bench", "-Lnative="+str(s), "-lstatic=efs")
@@ -74,23 +122,32 @@ def check():
     phase = steps["rung2"]
     compile_rs("oracle/vectors.rs", "vectors")
     vectors = run(s/"vectors")
+    helpers = Path("oracle/trace.lsrk").read_text().expandtabs(2)
+    body += "\n"+helpers
     Path("oracle/vectors.txt").write_text(vectors)
     phase["vectors"] = vectors.count("pub fn test_efs_")
     replay = s/"replay.lsrk"
-    replay.write_text(body+"\n"+vectors)
+    replay.write_text(body+"\n"+vectors.expandtabs(2))
     test = json.loads(run(laser,"test",replay,"--json"))
     assert set(test["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
-    assert test["ok"] and test["passed"] == phase["vectors"] > 0
+    assert test["ok"] and test["passed"] == phase["vectors"] + helpers.count("pub fn test_efs_") > 0
     phase.update(arms=test["arms"], passed=test["passed"], refused=[])
     print("Three arms",test["passed"],flush=True)
-    for row in Path("oracle/mutations.tsv").read_text().splitlines():
-        label, old, new = row.split("\t")
+    def mutate(row):
+        suite, label, old, new = row.split("\t")
         assert old in body, label
-        mutant = s/"mutant.lsrk"
-        mutant.write_text(body.replace(old,new,1)+"\n"+vectors)
+        mutant = s/("mutant"+str(rows.index(row))+".lsrk")
+        cases = [case for case in re.split(r"(?=^pub fn test_efs_)", vectors, flags=re.M)
+                 if case.startswith("pub fn test_efs_"+suite)]
+        assert cases, suite
+        mutant.write_text(body.replace(old,new,1)+"\n"+"".join(cases).expandtabs(2))
         result = json.loads(run(laser,"test",mutant,"--json",reject=True))
         assert result["failed"], label
-        phase["refused"].append(label)
+        return label
+    rows=Path("oracle/mutations.tsv").read_text().splitlines()
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        phase["refused"] = list(pool.map(mutate,rows))
     print("Mutations refused",len(phase["refused"]),flush=True)
     for target, key in [("native64","rung1"), ("wasm32","wasm")]:
         phase = steps[key]
@@ -109,9 +166,10 @@ def check():
     phase["tree"] = run("cargo","tree","--offline","--locked","-i","exact-fs",cwd=rust).strip().replace(str(lane),"$LANE_ROOT")
     phase["rung3"] = False
     print(phase["tree"])
+    integrate()
 
 
-if sys.argv[1:] == ["bench"]:
+if sys.argv[1:] in (["bench"],["adapter"]):
     check()
 else:
     try:

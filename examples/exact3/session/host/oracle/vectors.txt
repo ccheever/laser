@@ -1,0 +1,335 @@
+pub fn test_host_edit_0() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b""
+	let z=b""
+	if host_splice(before: a, after: z)!=0: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=0: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x30\x61\x39\x39\x63\x39\x30\x37\x62\x36\x66\x36\x34\x37\x36\x33")==0
+pub fn test_host_edit_1() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\xc3\xa9\xe6\x97\xa5"
+	let z=b"\xc3\xaa\xe6\x97\xa5"
+	if host_splice(before: a, after: z)!=2: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=1: return false
+	if span[3]!=3: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x61\x38\x37\x63\x63\x63\x31\x38\x36\x31\x61\x66\x66\x31\x31\x30")==0
+pub fn test_host_edit_2() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\x78\x0a\x41"
+	let z=b"\x78\x0a\x41\x42"
+	if host_splice(before: a, after: z)!=12884901891: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=2: return false
+	if span[1]!=2: return false
+	if span[2]!=2: return false
+	if span[3]!=2: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x65\x33\x34\x64\x32\x30\x65\x30\x63\x37\x32\x62\x61\x37\x65\x66")==0
+pub fn test_host_edit_3() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\xf0\x9f\xa7\xb0\x0a\x78\xc3\xa9"
+	let z=b"\xf0\x9f\xa7\xb0\x0a\x79\xc2\xa9"
+	if host_splice(before: a, after: z)!=21474836488: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=2: return false
+	if span[1]!=1: return false
+	if span[2]!=2: return false
+	if span[3]!=4: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x34\x62\x64\x32\x65\x30\x37\x37\x61\x30\x33\x37\x34\x36\x30\x35")==0
+pub fn test_host_edit_4() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\x61\x0a\x62\x0a"
+	let z=b"\x61\x0a"
+	if host_splice(before: a, after: z)!=8589934596: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=2: return false
+	if span[1]!=1: return false
+	if span[2]!=3: return false
+	if span[3]!=1: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x65\x31\x64\x38\x39\x31\x65\x36\x30\x63\x37\x66\x34\x37\x32\x31")==0
+pub fn test_host_edit_5() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\x61\xc3\xa9"
+	let z=b"\x61\xc3\xaa"
+	if host_splice(before: a, after: z)!=4294967299: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=2: return false
+	if span[2]!=1: return false
+	if span[3]!=4: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x35\x35\x61\x30\x32\x36\x65\x36\x38\x62\x61\x32\x36\x30\x64\x61")==0
+pub fn test_host_edit_6() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\xc3\xa9\xf0\x9f\xa7\xb0\x61\xc3\xa9\xc3\xa9\x0a\xf0\x9f\xa7\xb0\x61\xf0\x9f\xa7\xb0"
+	let z=b"\x0a\x0a\x61\xf0\x9f\xa7\xb0\x0a\x0a\x61\x61\x61"
+	if host_splice(before: a, after: z)!=21: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=2: return false
+	if span[3]!=10: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x30\x33\x63\x31\x36\x30\x61\x38\x64\x39\x31\x36\x66\x34\x35\x33")==0
+pub fn test_host_edit_7() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\x61\xc3\xa9\xf0\x9f\xa7\xb0\xc3\xa9\x0a\xc3\xa9\x0a\x0a\xc3\xa9"
+	let z=b"\xc3\xa9\xc3\xa9\x0a\xc3\xa9\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0\x0a\x61\x0a"
+	if host_splice(before: a, after: z)!=16: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=4: return false
+	if span[3]!=3: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x66\x31\x34\x31\x34\x61\x61\x61\x30\x33\x36\x34\x61\x37\x39\x62")==0
+pub fn test_host_edit_8() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0\x61\x61\xf0\x9f\xa7\xb0\x61\x61\x0a\x61"
+	let z=b"\x61\x61\x0a\x0a\x61\xc3\xa9\xc3\xa9\xc3\xa9\x0a"
+	if host_splice(before: a, after: z)!=18: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=2: return false
+	if span[3]!=2: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x61\x61\x66\x32\x39\x30\x35\x34\x65\x64\x38\x65\x65\x36\x32\x62")==0
+pub fn test_host_edit_9() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\x0a\xc3\xa9\x61\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0\x0a\xf0\x9f\xa7\xb0\x61\x61"
+	let z=b"\x61\xc3\xa9\x61\x0a\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0\x0a\x0a"
+	if host_splice(before: a, after: z)!=19: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=3: return false
+	if span[3]!=7: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x38\x61\x66\x63\x37\x33\x37\x32\x38\x36\x39\x66\x66\x36\x37\x34")==0
+pub fn test_host_edit_10() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\xf0\x9f\xa7\xb0\x61\x0a\x61\xf0\x9f\xa7\xb0\x61\x0a\x61\x0a"
+	let z=b"\xc3\xa9\xc3\xa9\xf0\x9f\xa7\xb0\x61\x61\x61\xc3\xa9\xf0\x9f\xa7\xb0\x0a"
+	if host_splice(before: a, after: z)!=14: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=3: return false
+	if span[3]!=2: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x39\x65\x64\x65\x32\x32\x34\x63\x39\x34\x32\x34\x34\x32\x34\x30")==0
+pub fn test_host_edit_11() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\xf0\x9f\xa7\xb0\xc3\xa9\xf0\x9f\xa7\xb0\x0a\xf0\x9f\xa7\xb0\xc3\xa9\x0a\x61\xc3\xa9"
+	let z=b"\x61\x0a\x0a\xc3\xa9\xf0\x9f\xa7\xb0\x61\x61\xf0\x9f\xa7\xb0\x0a"
+	if host_splice(before: a, after: z)!=21: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=3: return false
+	if span[3]!=4: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x37\x33\x65\x30\x39\x66\x63\x38\x34\x30\x38\x36\x63\x65\x36\x66")==0
+pub fn test_host_edit_12() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\x61\xc3\xa9\x61\xc3\xa9\xc3\xa9\xc3\xa9\xf0\x9f\xa7\xb0\x0a\x0a"
+	let z=b"\xc3\xa9\x61\x0a\x0a\x61\xc3\xa9\x61\x61\xc3\xa9"
+	if host_splice(before: a, after: z)!=16: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=3: return false
+	if span[3]!=1: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x32\x38\x61\x63\x34\x63\x38\x38\x61\x34\x35\x65\x31\x38\x37\x62")==0
+pub fn test_host_edit_13() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\xc3\xa9\x61\x61\xc3\xa9\x61\xc3\xa9\x0a\x61\xf0\x9f\xa7\xb0"
+	let z=b"\xf0\x9f\xa7\xb0\x0a\xf0\x9f\xa7\xb0\x61\x61\x61\xf0\x9f\xa7\xb0\x0a\xf0\x9f\xa7\xb0"
+	if host_splice(before: a, after: z)!=11: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=2: return false
+	if span[3]!=2: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x39\x32\x61\x37\x33\x32\x39\x32\x65\x39\x36\x35\x36\x32\x34\x61")==0
+pub fn test_host_edit_14() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\x61\x61\xc3\xa9\xc3\xa9\xc3\xa9\x0a\xf0\x9f\xa7\xb0\xc3\xa9\x61"
+	let z=b"\x0a\x61\xc3\xa9\xc3\xa9\xf0\x9f\xa7\xb0\xc3\xa9\xf0\x9f\xa7\xb0\x61\xf0\x9f\xa7\xb0"
+	if host_splice(before: a, after: z)!=16: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=2: return false
+	if span[3]!=8: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x61\x61\x32\x61\x62\x32\x65\x39\x65\x35\x39\x32\x66\x31\x63\x65")==0
+pub fn test_host_edit_15() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\xf0\x9f\xa7\xb0\x0a\x61\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0\xc3\xa9\xf0\x9f\xa7\xb0\x0a"
+	let z=b"\x0a\xf0\x9f\xa7\xb0\x61\xf0\x9f\xa7\xb0\x61\xf0\x9f\xa7\xb0\xc3\xa9\x0a\x61"
+	if host_splice(before: a, after: z)!=25: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=3: return false
+	if span[3]!=1: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x64\x66\x64\x61\x66\x33\x39\x61\x64\x32\x65\x35\x64\x34\x30\x39")==0
+pub fn test_host_edit_16() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\x0a\x0a\xc3\xa9\x0a\xf0\x9f\xa7\xb0\xc3\xa9\x0a\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0"
+	let z=b"\xc3\xa9\x61\xc3\xa9\x0a\xc3\xa9\x0a\x0a\xc3\xa9\x0a"
+	if host_splice(before: a, after: z)!=20: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=5: return false
+	if span[3]!=9: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x62\x36\x33\x33\x39\x62\x34\x36\x38\x35\x35\x34\x38\x66\x39\x63")==0
+pub fn test_host_edit_17() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\xc3\xa9\xc3\xa9\xc3\xa9\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9"
+	let z=b"\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0\x0a\xc3\xa9\x0a\xc3\xa9\x0a\xf0\x9f\xa7\xb0\x0a"
+	if host_splice(before: a, after: z)!=22: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=1: return false
+	if span[3]!=23: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x31\x66\x64\x36\x64\x61\x31\x66\x63\x66\x65\x62\x32\x61\x30\x64")==0
+pub fn test_host_edit_18() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\x0a\x61\x61\xc3\xa9\x61\x0a\x61\xc3\xa9\x61"
+	let z=b"\x61\x0a\xc3\xa9\x61\x61\xc3\xa9\x61\x0a\x61"
+	if host_splice(before: a, after: z)!=10: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=3: return false
+	if span[3]!=4: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x34\x31\x64\x66\x32\x38\x65\x61\x66\x38\x35\x39\x32\x34\x37\x39")==0
+pub fn test_host_edit_19() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\xc3\xa9\xc3\xa9\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0\xc3\xa9\x0a\xc3\xa9\xc3\xa9\x61"
+	let z=b"\x0a\x0a\x61\xf0\x9f\xa7\xb0\x61\x0a\xf0\x9f\xa7\xb0\x0a\x61"
+	if host_splice(before: a, after: z)!=19: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=2: return false
+	if span[3]!=5: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x30\x38\x33\x36\x38\x34\x39\x65\x65\x35\x63\x66\x64\x33\x66\x62")==0
+pub fn test_host_edit_20() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32, 4]=fixed_new()
+	let a=b"\x61\x0a\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0\x61\xf0\x9f\xa7\xb0\xf0\x9f\xa7\xb0\xc3\xa9"
+	let z=b"\xf0\x9f\xa7\xb0\x0a\xf0\x9f\xa7\xb0\xc3\xa9\xc3\xa9\x0a\x0a\xf0\x9f\xa7\xb0\x61"
+	if host_splice(before: a, after: z)!=25: return false
+	let change=host_changed(before: a, after: z, edit span: span.as_mut_slice())
+	if change!=1: return false
+	if span[0]!=1: return false
+	if span[1]!=1: return false
+	if span[2]!=2: return false
+	if span[3]!=24: return false
+	var hex: FixedArray[u8, 16]=fixed_new()
+	if not host_revision(design: a, source: z, edit dst: hex.as_mut_slice()): return false
+	return base_compare(a: hex.as_slice(), b: b"\x39\x64\x66\x32\x38\x34\x36\x38\x38\x63\x61\x36\x36\x63\x66\x34")==0
+pub fn test_host_apply_0() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let n=host_apply(before: b"\xc3\xa9\x61\x21", was: b"a", written: b"\xf0\x9f\xa7\xb0", sha: b"\x62\x64\x36\x33\x35\x35\x33\x31\x61\x34\x65\x34\x32\x63\x32\x34\x66\x36\x34\x66\x34\x66\x37\x64\x65\x64\x39\x35\x30\x64\x34\x38\x32\x66\x62\x35\x35\x30\x35\x63\x37\x35\x36\x32\x65\x30\x38\x66\x33\x34\x34\x39\x61\x33\x63\x61\x30\x63\x35\x37\x35\x32\x65\x33", start: 2, edit dst: dst.as_mut_slice())
+	let v=dst.as_slice()
+	return n==7 and base_compare(a: v.take(7), b: b"\xc3\xa9\xf0\x9f\xa7\xb0\x21")==0
+pub fn test_host_apply_1() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let n=host_apply(before: b"\xc3\xa9\x61\x21", was: b"a", written: b"\xf0\x9f\xa7\xb0", sha: b"\x62\x64\x36\x33\x35\x35\x33\x31\x61\x34\x65\x34\x32\x63\x32\x34\x66\x36\x34\x66\x34\x66\x37\x64\x65\x64\x39\x35\x30\x64\x34\x38\x32\x66\x62\x35\x35\x30\x35\x63\x37\x35\x36\x32\x65\x30\x38\x66\x33\x34\x34\x39\x61\x33\x63\x61\x30\x63\x35\x37\x35\x32\x65\x33", start: 1, edit dst: dst.as_mut_slice())
+	return n==-2
+pub fn test_host_apply_2() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let n=host_apply(before: b"\xc3\xa9\x61\x21", was: b"a", written: b"\xf0\x9f\xa7\xb0", sha: b"\x62\x64\x36\x33\x35\x35\x33\x31\x61\x34\x65\x34\x32\x63\x32\x34\x66\x36\x34\x66\x34\x66\x37\x64\x65\x64\x39\x35\x30\x64\x34\x38\x32\x66\x62\x35\x35\x30\x35\x63\x37\x35\x36\x32\x65\x30\x38\x66\x33\x34\x34\x39\x61\x33\x63\x61\x30\x63\x35\x37\x35\x32\x65\x33", start: 9, edit dst: dst.as_mut_slice())
+	return n==-2
+pub fn test_host_apply_3() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let n=host_apply(before: b"\xc3\xa9\x61\x21", was: b"a", written: b"\xf0\x9f\xa7\xb0", sha: b"\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30\x30", start: 2, edit dst: dst.as_mut_slice())
+	return n==-2
+pub fn test_host_timing() -> bool:
+	facets no_gc, fuel
+	return host_timings(ios: false, clear: false, present: true)==true and host_timings(ios: false, clear: true, present: true)==false

@@ -63,3 +63,21 @@ record CaPlace:
 record CaRangeIter:
 	left: CaPlace
 	right: CaPlace
+
+record CaOrigin:
+	app: u32
+	name: u32
+	c: u32
+	projected: bool
+	stored: bool
+	seq: u64
+	last: bool
+	epoch: u64
+	counter: u64
+	blocked: u32
+	uncertain: u32
+	work: u32
+
+record CaRecordEdit:
+	name: u32
+	value: u32
