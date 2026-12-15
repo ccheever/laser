@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/derive.rs,767,src,untouched,0,,
+web/src/derive.rs,767,src,partial,1,derives/runtime.lsrk,Scoped and journaled runtime. Isolated Rust comparison only
 web/src/derive_tests.rs,246,test,untouched,0,,
 web/src/leaf_updates.rs,338,src,untouched,0,,
 web/src/leaf_updates_tests.rs,92,test,untouched,0,,
