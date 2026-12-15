@@ -1,0 +1,16 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/sqlite/src/lib.rs,18,src,untouched,0,,Pending
+store/sqlite/src/native.rs,1194,src,untouched,0,,Pending
+store/sqlite/src/native/kind.rs,216,src,untouched,0,,Pending
+store/sqlite/src/native/tests/exclusive.rs,364,test,untouched,0,,Pending
+store/sqlite/src/native/tests/format.rs,375,test,untouched,0,,Pending
+store/sqlite/src/native/tests/mod.rs,1423,test,untouched,0,,Pending
+store/sqlite/src/native/tests/opening.rs,519,test,untouched,0,,Pending
+store/sqlite/src/native/tests/range_cost.rs,111,test,untouched,0,,Pending
+store/sqlite/tests/schema_cost.rs,77,test,untouched,0,,Pending
+store/sqlite/tests/schema_cost/law.rs,689,test,untouched,0,,Pending
+store/sqlite/tests/schema_cost/matrix.rs,984,test,untouched,0,,Pending
+store/sqlite/tests/schema_cost/meter.rs,233,test,untouched,0,,Pending
+store/sqlite/tests/schema_cost/search.rs,172,test,untouched,0,,Pending
+store/sqlite/tests/schema_cost/sidecar.rs,137,test,untouched,0,,Pending
+store/sqlite/tests/schema_cost/timing.rs,393,test,untouched,0,,Pending
