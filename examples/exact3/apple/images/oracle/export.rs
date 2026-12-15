@@ -1,0 +1,92 @@
+// Link the original build helper directly. It is separate from the library.
+mod reference {
+    include!(concat!(env!("RUST_TREE"), "/apple/images/export.rs"));
+}
+include!(env!("AIM_ABI"));
+
+use std::{hint::black_box, time::Instant};
+const SNAPSHOT: &str = include_str!(concat!(env!("RUST_TREE"), "/apple/src/snapshot.rs"));
+const REVISION: &str = include_str!(concat!(env!("RUST_TREE"), "/apple/src/revision.rs"));
+const OBSERVATION: &str = include_str!(concat!(env!("RUST_TREE"), "/apple/src/observation.rs"));
+const ANCHOR: &str = "#[no_mangle]\npub unsafe extern \"C\" fn exact_snapshot_create";
+
+fn k(src: &str) -> Result<String, String> {
+    let mut dst = vec![0; src.len() * 2 + 128];
+    let code = aim_exports(src.as_bytes(), &mut dst).unwrap();
+    assert!(code >> 32 <= 1 && code as u32 as usize <= dst.len());
+    dst.truncate(code as u32 as usize);
+    let s = String::from_utf8(dst).unwrap();
+    if code >> 32 == 0 { Ok(s) } else { Err(s) }
+}
+
+fn hex(s: &str) -> String {
+    s.bytes().map(|b| format!("{b:02x}")).collect()
+}
+
+fn check(src: &str, emit: bool) {
+    let expected = reference::exports(src);
+    let got = k(src);
+    if got != expected {
+        panic!("input {src:?}, got {got:?}, expected {expected:?}");
+    }
+    if emit {
+        let error = expected.is_err();
+        let text = expected.unwrap_or_else(|e| e);
+        println!("{}\t{}\t{}", hex(src), error as u8, hex(&text));
+    }
+}
+
+fn sample(arm: &str) -> u128 {
+    let op = if arm == "k" { k } else { reference::exports };
+    let start = Instant::now();
+    for _ in 0..100 {
+        drop(black_box(op(black_box(SNAPSHOT)).unwrap()));
+    }
+    start.elapsed().as_nanos()
+}
+
+fn main() {
+    let mode = std::env::args().nth(1).unwrap();
+    if mode == "bench" {
+        assert_eq!(reference::exports(SNAPSHOT), k(SNAPSHOT));
+        for arm in ["rust", "k"] { sample(arm); }
+        for i in 0..11 {
+            let mut arms = ["rust", "k", "control"];
+            arms.rotate_left(i % 3);
+            for arm in arms { println!("{i} {arm} {}", sample(arm)); }
+        }
+        return;
+    }
+    if mode == "rust" || mode == "k" { println!("{}", sample(&mode)); return; }
+    let vectors = mode == "vectors";
+    if vectors {
+        for s in [SNAPSHOT, REVISION, OBSERVATION, &SNAPSHOT.replace(ANCHOR,
+            "pub unsafe extern \"C\" fn exact_snapshot_create"), &SNAPSHOT.repeat(2),
+            "", "pub unsafe extern \"C\" fn exact_f(", "#[no_mangle]\npub unsafe extern \"C\" fn bad(",
+            "#[no_mangle]\npub unsafe extern \"C\" fn aaaaaa(",
+            "#[no_mangle]\npub unsafe extern \"C\" fn exact_(",
+            "#[no_mangle]\npub unsafe extern \"C\" fn ",
+            "#[no_mangle]\npub unsafe extern \"C\" fn exact_é//!//!\r\n\r\n//!a//!\r",
+            &format!("{ANCHOR}()\n{ANCHOR}()"), &format!("//!\n//!\n{ANCHOR}()\n"),
+            &format!("{ANCHOR}()\n{}", ANCHOR.replace("create","delete"))] {
+            check(s, true);
+        }
+    }
+    let choices = ["", "\n", "\r\n", "x\0", "\r", "//!//!", "é🌵", "#[no_mangle]\n",
+        "pub unsafe extern \"C\" fn ", "exact_", "(", ANCHOR, "fine(", "junk\n", "//!\n",
+        "pub unsafe extern \"C\" fn exact_f()", "\n#[no_mangle]\r\n", ")\n", "\n\n"];
+    let mut state = 17847_u64;
+    let mut next = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state as usize
+    };
+    let count = if vectors { 12 } else { 1_000_000 };
+    for _ in 0..count {
+        let mut s = String::new();
+        for _ in 0..next()%15 { s.push_str(choices[next()%choices.len()]); }
+        check(&s, vectors);
+    }
+    if !vectors { println!("{count}"); }
+}

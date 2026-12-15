@@ -1,0 +1,3 @@
+record AimName:
+	start: u32
+	count: u32

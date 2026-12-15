@@ -8,7 +8,7 @@ Use `./check.sh bench` for paired export generation.
 
 ## Public interface and ownership
 
-Names below omit the K prefix `ai_`. The entry family uses the Rust names
+Names below omit the K prefix `aim_`. The entry family uses the Rust names
 within `entries::selected` and the link prefix `exact_images_clock_shown_`.
 Rows with several suffixes identify every member of that family.
 
@@ -52,3 +52,5 @@ Expected refusals return status and progress. A trap discards unpublished
 work with charge unknown. The host must supply live exclusive handles,
 disjoint writable outputs and readable ranges. Portable indices use u32,
 byte charges and revision identifiers use u64.
+
+Oracle harness in oracle/export.rs (92 Rust lines), 0 adapter lines at this checkpoint.

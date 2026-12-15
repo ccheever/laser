@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+export PYTHONDONTWRITEBYTECODE=1 TMPDIR="${CARGO_TARGET_DIR:?}/aim"
+mkdir -p "$TMPDIR" "${LASER_CACHE_DIR:?}"
+exec python3 oracle/check.py "$@"

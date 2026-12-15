@@ -1,0 +1,40 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": {
+    "1": [
+      "$LASER verify $BUILD/images.lsrk --lean --json",
+      "$LASER build $BUILD/images.lsrk --release --lean --emit-abi $BUILD/abi --static-lib $BUILD/libimages.a"
+    ],
+    "2": [
+      "rustc --edition=2021 -O oracle/export.rs -L $BUILD -lstatic=images -o $BUILD/compare",
+      "$BUILD/compare vectors",
+      "$LASER test $BUILD/cases.lsrk --pilot-fuel 200000000",
+      "$LASER build $BUILD/cases.lsrk --release --lean --target=wasm32 -o $BUILD/cases.wasm",
+      "node oracle/wasm.js $BUILD/cases.wasm",
+      "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (exact_images_ => wrong_images_)",
+      "$BUILD/compare fuzz",
+      "rustc --version"
+    ]
+  },
+  "counts": {
+    "1": {
+      "verified_fns": 13,
+      "total_fns": 27,
+      "lean_approved_sites": 87,
+      "lean_total_sites": 155,
+      "residual": 68
+    },
+    "2": {
+      "three_arm": 28,
+      "wasm": 28,
+      "refused": [
+        "exact_images_"
+      ],
+      "exports": 27,
+      "generated": 1000000
+    }
+  }
+}

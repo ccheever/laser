@@ -1,0 +1,116 @@
+import json, os, platform, re, resource, statistics, subprocess, sys, tempfile
+from pathlib import Path
+
+env = os.environ
+laser = env['LASER']
+work = Path(tempfile.mkdtemp(dir=env['TMPDIR'])).resolve()
+mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+stage = '1'
+commands = {}
+def run(*args, cwd=None):
+    args = [str(a) for a in args]
+    label = ' '.join(args).replace(laser,'$LASER').replace(str(work),'$BUILD')
+    label = label.replace(env.get('RUST_TREE','<absent>'),'$RUST_TREE')
+    commands.setdefault(stage,[]).append(label)
+    print(label, flush=True)
+    p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
+    if p.returncode:
+        print(p.stdout[-2000:],p.stderr[-3000:])
+        p.check_returncode()
+    return p.stdout.strip()
+
+def literal(x):
+    return 'b"'+''.join(chr(c) if 32<=c<127 and c not in [34,92] else '\\x%02x'%c for c in bytes.fromhex(x))+'"'
+
+def seed(before,after):
+    assert source.count(before)==1,before
+    program=work/'fault.lsrk'
+    program.write_text((work/'cases.lsrk').read_text().replace(before,after,1))
+    cmd=[laser,'test',str(program),'--pilot-fuel','200000000']
+    commands[stage].append('$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 ('+before+' => '+after+')')
+    result=subprocess.run(cmd,capture_output=True,text=True)
+    assert result.returncode!=0 and 'passed' in result.stdout+result.stderr,(result.stdout[-500:],result.stderr[-500:])
+    return before
+
+def replay():
+    lines=Path('oracle/exports.tsv').read_text().splitlines()
+    tests=[]
+    for i,line in enumerate(lines):
+        src,err,dst=line.split('\t')
+        n=len(dst)//2
+        tests.append(f'''pub fn test_aim_exports_{i}() -> bool:
+	var buf: FixedArray[u8,{n}]=fixed_new()
+	let value=aim_exports(src: {literal(src)},edit dst: buf.as_mut_slice())
+	return value=={(int(err)<<32)+n} and buf.as_slice().eq_at(0,{literal(dst)})
+''')
+    tests.append('''pub fn test_aim_capacity() -> bool:
+	var buf: FixedArray[u8,4]=fixed_new()
+	let bad=aim_exports(src: b"\\xff",edit dst: buf.as_mut_slice())
+	let short=aim_exports(src: b"",edit dst: buf.as_mut_slice())
+	return bad==AIM_LIMIT and short==4294967357 and buf.as_slice().eq_at(0,b"the ")
+''')
+    program=work/'cases.lsrk'
+    program.write_text(source+'\n'.join(tests))
+    log=run(laser,'test',program,'--pilot-fuel','200000000')
+    print(log[-500:])
+    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
+    assert passed==total==len(tests)
+    if mode=='replay': return
+    wasm=work/'cases.wasm'
+    run(laser,'build',program,'--release','--lean','--target=wasm32','-o',wasm)
+    count=int(run('node','oracle/wasm.js',wasm))
+    assert count==passed
+    return dict(three_arm=passed,wasm=count)
+
+source='\n'.join(Path(n).read_text() for n in Path('order').read_text().splitlines())+'\n'
+if mode=='replay':
+    replay()
+    sys.exit()
+base=Path('../../base/snapshot')
+latest=sorted(base.iterdir())[-1]
+for f in Path('vendor/base').glob('*.lsrk'):
+    assert f.read_bytes()==(latest/f.name).read_bytes()
+    print(f,latest.name)
+program=work/'images.lsrk'
+program.write_text(source)
+proof=json.loads(run(laser,'verify',program,'--lean','--json'))
+assert proof['ok'] and proof['lean_certify_ok']
+lean={k:proof[k] for k in ['verified_fns','total_fns','lean_approved_sites','lean_total_sites']}
+lean['residual']=lean['lean_total_sites']-lean['lean_approved_sites']
+run(laser,'build',program,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libimages.a')
+env['AIM_ABI']=str(work/'abi/images.rs')
+stage='2'
+exe=work/'compare'
+run('rustc','--edition=2021','-O','oracle/export.rs','-L',work,'-lstatic=images','-o',exe)
+if mode=='bench':
+    log=run(exe,'bench')
+    print(log)
+    samples={a:[] for a in ('rust','k','control')}
+    for row in log.splitlines():
+        i,a,t=row.split()
+        samples[a].append(int(t))
+    rss={}
+    for a in ['rust','k']:
+        with tempfile.TemporaryFile() as out:
+            p=subprocess.Popen([exe,a],stdout=out)
+            _,status,r=os.wait4(p.pid,0)
+            p.returncode=os.waitstatus_to_exitcode(status)
+            assert not p.returncode
+            rss[a]=r.ru_maxrss*(1 if sys.platform=='darwin' else 1024)
+    print(json.dumps(dict(workload='snapshot exports x100',ns=samples,peak_rss_bytes=rss)))
+    sys.exit()
+vectors=run(exe,'vectors')+'\n'
+saved=Path('oracle/exports.tsv')
+if mode=='harvest':
+    saved.write_text(vectors)
+    sys.exit()
+assert vectors==saved.read_text()
+results=replay()
+results['refused']=[seed('exact_images_', 'wrong_images_')]
+results['exports']=len(vectors.splitlines())
+results['generated']=int(run(exe,'fuzz'))
+assert results['generated']>=1000000
+evidence=dict(compiler=env['K_PIN'],rust=env['EXACT3_PIN'],rustc=run('rustc','--version'),
+              host=platform.platform(),commands=commands,counts={'1':lean,'2':results})
+print(evidence['counts'])
+Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
