@@ -1,0 +1,24 @@
+// Private request protocol and loan boundaries. The public Rust
+// interface cannot pass malformed spans or synthetic host completions.
+pub fn test_efs_private_app_parse() -> bool:
+	facets no_gc, fuel
+	if efs_app_root(s: b"doc:/data/x",win: false)!=0: return false
+	if efs_app_root(s: b"app:////",win: false)!=0: return false
+	if efs_app_root(s: b"app:////cache/x",win: true)!=2: return false
+	if efs_app_root(s: b"app:/tmp/aux",win: true)!=0: return false
+	if efs_app_root(s: b"app:/tmp/aux",win: false)!=3: return false
+	if efs_single(s: b"app:/data/f",rights: 0,need: 4)!=11: return false
+	if efs_single(s: b"app:/data/f",rights: 4,need: 4)!=0: return false
+	if efs_single(s: b"app:/data/f",rights: 0,need: 1)!=1: return false
+	if efs_single(s: b"app:/data/f",rights: 0,need: 2)!=10: return false
+	return efs_single(s: b"app:/data/f",rights: 1,need: 1)==0
+
+pub fn test_efs_private_app_loans() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,3]=fixed_new()
+	if efs_extend(leaf: b"abc",suffix: b"x",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	if efs_extend(leaf: b"\xff",suffix: b"a",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	if efs_sqlite(dev: 1,ino: 2,pinned_dev: 1,pinned_ino: 2,kind: 1)!=0: return false
+	if efs_platform(unix: true,windows: false,document: false,edit detail: dst.as_mut_slice())!=1: return false
+	if efs_platform(unix: false,windows: true,document: false,edit detail: dst.as_mut_slice())!=2: return false
+	return efs_fallback(item: 19,edit detail: dst.as_mut_slice())==8
