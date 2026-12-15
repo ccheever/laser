@@ -1,0 +1,64 @@
+// A table maps a page number to a per-kind slab id. GS_NONE is a hole.
+// The smallest page has 64 rows and indices are u32. A resize may drop
+// trailing holes, never a reference that the caller still has to release.
+const GS_TABLE_LIMIT: u32=67108864
+
+fn gs_slots_resize(edit cells: Arena[u32], size, limit: u32) -> bool:
+	facets no_gc
+	if size>limit: return false
+	let old=cells.len
+	if size<old:
+		for i in size..<old:
+			if cells.at(i)!=GS_NONE: return false
+		for i in 0..<old-size:
+			cells.pop()
+		return true
+	for i in old..<size:
+		if not cells.push(GS_NONE):
+			let added=cells.len-old
+			for j in 0..<added:
+				cells.pop()
+			return false
+	return true
+
+fn gs_slots_at(cells: Arena[u32], page: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if page>=cells.len: return GS_NONE
+	return cells.at(page)
+
+// Replacement transfers the previous reference to the caller. The caller
+// already holds the replacement and releases any retired page separately.
+fn gs_slots_put(edit cells: Arena[u32], page, id: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	if page>=cells.len or id==GS_NONE: return false
+	cells[page]=id
+	return true
+
+fn gs_slots_present(cells: Arena[u32]) -> u32:
+	facets no_gc
+	certify no_alloc
+	var n: u32=0
+	let used=cells.len
+	for i in 0..<used:
+		if cells.at(i)!=GS_NONE: n+=1
+	return n
+
+fn gs_slots_copy(cells: Arena[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc
+	certify no_alloc
+	if dst.len!=cells.len: return false
+	let used=cells.len
+	for i in 0..<used:
+		dst[i]=cells.at(i)
+	return true
+
+// Prepare a private copy. Publish it only after the matching slab retain.
+fn gs_slots_install(edit cells: Arena[u32], ids: Slice[u32]) -> bool:
+	facets no_gc
+	if cells.len!=0: return false
+	if not gs_slots_resize(edit cells:, size: ids.len, limit: GS_TABLE_LIMIT): return false
+	for i in 0..<ids.len:
+		cells[i]=ids[i]
+	return true
