@@ -249,3 +249,47 @@ for rerun on this host. Load and variation preclude a speed claim.
 2,304 KiB combined. Median paired increase was 4.60%, ranging from
 -82.64% to +934.03%. The back-to-back release runs and the predicate
 samples are baselines for a repeat on an isolated machine.
+
+## Pre-audit checks
+
+[observed] The reference boundary fixture prints all eleven dependency
+names, their diagnostic groups, optional columns, ordering against Lives,
+mask transitions, instance identity and mandatory component results.
+A real Row or Column at usize::MAX collided with the previous sentinel.
+The adapter now checks a separate K presence result, preserving the
+largest native payload even when the value equals the sentinel. Ordinary
+schema slots and entity indices are limited to u32. K checks the fields
+selected by each operation before narrowing and returns Refused on a bad
+request before considering cancellation. A bad observation sent directly
+to the ABI returns a reserved target and cannot mutate either bank.
+
+[observed] The first automatic mutation run missed the exact output length
+and four diagnostic spellings (Row, Resource, Tick and Reset). The new
+K test takes the expected names from the Rust boundary transcript and
+checks each name at exact capacity and one byte short. A Tree guard
+mutation is equivalent for every mask that Tree can return. See
+[the survivor analysis](mutation-survivors.tsv).
+
+[observed] The 140-source parent build from an archive of 9ed09c71f
+passed native64 and wasm32 with RUST_TREE unset, approving 4,872
+of 8,966 sites on each. The independent reads build approved 188 of
+317 sites with 129 residual on each. Running the benchmark in the
+archive preserved the hit count in all nine rounds. The Python wait4
+measurement includes memory inherited across fork before exec. The
+22,272 KiB peak is not directly comparable to the old time utility.
+
+[observed] Three session mutations survived initially. Two now have
+direct checks for the inactive, unowned initial state and a logical
+mask occupying exactly the lent storage. The remaining edit changes
+the initial value of ok. Both arms assign the operation result before
+testing ok. The accepted edit is listed with its reason in the TSV.
+
+[observed] The adapter audit builds a separate private test after the
+unmodified core, Drift, assigned and measurement runs. It compares all
+537 snapshots and the boundary transcript from the same probe used on
+stock Rust. Then it repeats the probe once for each exported reads
+binding with an early return in that binding. The injected branch must
+print its marker and the test must fail or produce a different vector.
+The harness treats a missing marker as an audit failure. Nonzero
+answers are used where a default value already equals the correct one.
+The scratch copy restores read.rs after building that test executable.
