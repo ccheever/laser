@@ -1,0 +1,66 @@
+"""Exercise the real consumer graph in an isolated checkout."""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+root=Path.cwd()
+work=Path(os.environ["work"]).resolve()
+rust=Path(os.environ["RUST_TREE"]).resolve()
+tree=work/"adapter"
+crate=Path("engine/core-layout")
+src=tree/crate/"src"
+adapter=root/"oracle/adapter"
+if not tree.exists():
+    shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+digest=hashlib.sha256((work/"cl.lsrk").read_bytes()).hexdigest()
+def source(name):
+    return (rust/crate/"src"/name).read_text()
+
+def save(name,s):
+    path=src/name
+    if path.read_text()!=s:
+        path.write_text(s)
+
+def substitute(text,start,end,body):
+    i=text.index(start)
+    j=text.index(end,i+len(start))
+    return text[:i]+body+"\n"+text[j:]
+
+save("lib.rs",source("lib.rs")+f"\n// K implementation {digest}\n")
+t=source("templates.rs")
+t=substitute(t,"fn breadth(","impl super::CoreLayoutDriver",(adapter/"tracks.rs").read_text().replace("pub fn ","fn "))
+save("templates.rs",t.replace("resolve_tracks(tracks, rem)","k_tracks(tracks, rem)"))
+t=source("table.rs")
+t=substitute(t,"            // Active downward-growing","        }\n        let parts = out.iter()", (adapter/"group.rs").read_text())
+t=substitute(t,"fn place(area","fn anonymous_style(",(adapter/"place.rs").read_text())
+save("table.rs",t)
+for name in ["engine/core-layout","engine/core-plan"]:
+    for path in (rust/name/"tests").rglob("*"):
+        if path.is_file():
+            assert (tree/path.relative_to(rust)).read_bytes()==path.read_bytes()
+(work/"linked").mkdir(exist_ok=True)
+shutil.copyfile(work/"abi/libcl_abi.rlib",work/"linked/libcl_abi.rlib")
+os.environ["RUSTC_WORKSPACE_WRAPPER"]=str(adapter/"rustc")
+results={}
+for package in ["exact-core-layout","exact-core-http","exact-core-plan"]:
+    cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",package]
+    print(" ".join(cmd),file=sys.stderr,flush=True)
+    path=work/(package+".log")
+    with path.open("w") as log:
+        p=subprocess.run(cmd,cwd=tree,stdout=log,stderr=subprocess.STDOUT)
+    text=path.read_text()
+    totals=[list(map(int,m)) for m in re.findall(r"test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored",text)]
+    fails=re.findall(r"^test (\S+) \.\.\. FAILED$",text,re.M)
+    results[package]=dict(command=" ".join(cmd),exit=p.returncode,passed=sum(a for a,b,c in totals),
+                         failed=sum(b for a,b,c in totals),ignored=sum(c for a,b,c in totals),
+                         failures=fails,targets=len(totals))
+    print(results[package],file=sys.stderr,flush=True)
+    if p.returncode:
+        print(text[-1800:],file=sys.stderr)
+(work/"integration.json").write_text(json.dumps(dict(digest=digest,results=results),indent=2))
+sys.exit(int(any(v["exit"] for v in results.values())))

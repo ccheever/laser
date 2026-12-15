@@ -40,3 +40,22 @@ scratch before changing K. Joining shared.lsrk avoids duplicating tags.
 Native record imports cannot represent its nested and floating fields or
 serve the Wasm build. No new language change proposed. The lane forbids
 reviewers, so Astra, Fable and Neon seats remain open.
+
+## Sparse table formation
+
+[observed] K walks a linked list of downward spans per row group and
+writes placements without expanding column spans. The first overflow
+mutation survived when the overflowing cell came last. A third cell
+exposed the incorrect x on the next placement. The 201-row regression
+uses 601 input, 401 output and 201 scratch u32s, 4,812 bytes excluding
+typed DOM and result rows. A link per input cell replaces the Rust
+vector of sorted, merged active runs. Expired links are retired when
+the cursor reaches them. A row cannot block itself.
+
+[inferred] Tall groups with many equal expiries could favor Rust's
+coalescing. The two-column benchmark measures a different operation.
+No table speed claim. The grid cap of 4096 is a local stand-in for
+layout/grid placement, absent from the snapshot. Rust owns DOM traversal,
+group ordering, solver jobs, allocation and style application. No new
+syntax proposal. The first adapter replaces only group placement, line
+conversion and template resolution. All Rust tests remain intact.

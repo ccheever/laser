@@ -42,7 +42,7 @@ def join(paths):
     return "\n".join((root/p).read_text() for p in paths)
 
 
-production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk"])
+production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk"])
 (work/"cl.lsrk").write_text(production)
 proof = {}
 for target in ("native64", "wasm32"):
@@ -69,6 +69,14 @@ pub fn reference(t: &[Track], rem: f32) -> (Vec<GridTrackSize>, Option<GridAutoR
 fixture = (rust/crate/"tests/generated/mod.rs").read_text()
 columns = re.search(r'let columns = (\[Track::Size.*?\]);', fixture)[1]
 (src/"bin").mkdir(exist_ok=True)
+put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};\n")
+put(src/"table.rs",(original/"table.rs").read_text()+"\n"+join(["oracle/table.rs"]))
+sparse = (rust/crate/"tests/table_sparse_grid.rs").read_text()
+cells = re.findall(r"let td\d = add_cell\(t, r(\d), (.*?), (.*?)\)\?;",sparse)
+assert len(cells)==6 and sparse.count("for _ in 0..200")==2
+def span(v):
+    return 1 if v=="None" else int(v[5:-1])
+put(src/"bin/sparse.in", str([4]+[x for r,c,h in cells for x in [int(r),span(c),span(h)]]))
 put(src/"bin/columns.in",columns)
 put(src/"bin/record.rs",join(["oracle/record.rs","oracle/adapter/tracks.rs"])+
     "\nuse exact_layout::{GridAutoRepeat,AuthoredPercentage};\n")
@@ -86,7 +94,7 @@ suite=production+"\n"+join(["oracle/replay.lsrk"])
 counts=collections.Counter()
 for index,line in enumerate(vectors.splitlines()):
     words=list(map(int,line.split()))
-    assert len(words)==3+words[1]+words[2] and max(words[1:3])<=256
+    assert len(words)==3+words[1]+words[2] and max(words[1:3])<=1024
     counts[words[0]]+=1
     data=struct.pack("<"+"I"*len(words),*words)
     literal="".join(f"\\x{x:02x}" for x in data)
@@ -105,6 +113,7 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
     bad=json.loads(run(laser,"test","bad.lsrk","--target=native64","--json",reject=True))
     assert bad["failed"]>0 and bad["failed"]+bad["passed"]==wasm
     mutations[name]=bad["failed"]
+    print(name,bad["failed"],file=sys.stderr)
 del tests["elapsed_ms"]
 result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],host=platform.platform(),
             k_sha256=hashlib.sha256(production.encode()).hexdigest(),
