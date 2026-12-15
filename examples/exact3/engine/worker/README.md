@@ -80,7 +80,7 @@ slot position are K outputs. Foreign objects never cross the K ABI.
 The implementation has 430 K lines. The 1,468 vendor lines are unchanged
 engine API files and their base dependencies. The adapter has 638 Rust
 lines plus 30 Python lines. The remaining harness, including check.sh,
-has 1,582 source lines. These counts exclude generated bindings, vectors,
+has 1,589 source lines. These counts exclude generated bindings, vectors,
 documentation and the borrowed reference declarations.
 
 ## Reproduction

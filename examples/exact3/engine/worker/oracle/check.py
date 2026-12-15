@@ -49,14 +49,18 @@ def mutations():
     result={}
     all_rows=[]
     for stem in ('capacity','state','mailbox'):
-        dst=work/(stem+'.tsv')
-        print(run('kmutate',stem+'.lsrk','--root','.','--run','./check.sh replay',
-                  '--jobs','2','--max','40','--seed','1','--out',dst))
-        with dst.open() as f:
-            rows=list(csv.DictReader(f,delimiter='\t'))
-        assert rows
-        all_rows.extend(rows)
-        result[stem]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
+        # The first seed exhausts capacity. The second state sample
+        # exercises clearing motion metadata when a batch reuses a row.
+        for seed in ([1] if stem=='capacity' else [1,2]):
+            key=f'{stem}-{seed}'
+            dst=work/(key+'.tsv')
+            print(run('kmutate',stem+'.lsrk','--root','.','--run','./check.sh replay',
+                      '--jobs','2','--max','40','--seed',seed,'--out',dst))
+            with dst.open() as f:
+                rows=list(csv.DictReader(f,delimiter='\t'))
+            assert rows
+            all_rows.extend(dict(seed=seed,**r) for r in rows)
+            result[key]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
     with (work/'mutations.tsv').open('w',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=all_rows[0],delimiter='\t',lineterminator='\n')
         writer.writeheader()
