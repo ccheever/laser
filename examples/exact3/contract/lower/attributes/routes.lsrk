@@ -140,3 +140,49 @@ pub fn cl_compile_route_guards(parents,targets,codes: Slice[u32],row: u32,edit c
     selected[n]=at
     n+=1
   return n
+
+// The row directory gives the length of each row's field stream and a
+// component/presentation mask. The output holds a back offset and ordered
+// pairs of route ordinal and row-local scroll offset. Zero means absent.
+@export_abi
+pub fn cl_routes_from_file(header,rows,fields: Slice[u8],edit selected: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_tags_valid(header) or rows.len%5!=0 or selected.len==0: return CL_NONE
+  let back=cl_tags_get(a:header,name:b"back",last:false)
+  selected[0]=CL_NONE
+  if back!=CL_NONE and header[back]==1: selected[0]=back
+  var active=selected[0]!=CL_NONE or cl_attributes_has(a:header,name:b"shell")
+  var n: u32=1
+  var p: u32=0
+  for i in 0..<rows.len/5:
+    let length=rows.read_u32_le(i*5)
+    let flags=rows[i*5+4]
+    if flags>3 or length>fields.len-p: return CL_NONE
+    let row=fields.tail(p).take(length)
+    if not cl_tags_valid(row): return CL_NONE
+    if flags!=0: active=true
+    let pos=cl_tags_get(a:row,name:b"scroll",last:false)
+    if pos!=CL_NONE:
+      if selected.len-n<2: return CL_NONE
+      active=true
+      selected[n]=i
+      selected[n+1]=pos
+      n+=2
+    p+=length
+  if p!=fields.len: return CL_NONE
+  if not active: return 0
+  return n
+
+@export_abi
+pub fn cl_is_stack_list(kind: u32,field,slot,arg: Slice[u8],count: u32,ident: bool) -> bool:
+  if not cl_text(field) or not cl_text(slot) or not cl_text(arg): return false
+  if not cl_same(a:field,b:b"stack"): return false
+  return kind==2 or (kind==1 and count==1 and ident and cl_same(a:slot,b:arg))
+
+// Operand tags 1 member, 2 literal, 0 other. Select the literal side.
+@export_abi
+pub fn cl_route_arm_match(equal: bool,left,right: u32,a,b: Slice[u8]) -> u32:
+  if not equal or not cl_text(a) or not cl_text(b): return 0
+  if left==1 and right==2 and cl_same(a:,b:b"name"): return 2
+  if left==2 and right==1 and cl_same(a:b,b:b"name"): return 1
+  return 0

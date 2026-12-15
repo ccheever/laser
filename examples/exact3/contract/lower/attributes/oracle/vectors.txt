@@ -535,6 +535,25 @@ binding cl_attributes_asm(kind:1,pattern:4,variant:b"",gate:false,id:0,expected:
 binding cl_attributes_asm(kind:2,pattern:4,variant:b"",gate:false,id:0,expected:b"2\x11\x00\x00\x00\x1f\x10\x00\x00\x00 \x1d\x1a\x00\x00\x00$\x00\x00\x00\x00\x00\x00\x00\x00\x00(")
 binding cl_attributes_asm(kind:3,pattern:4,variant:b"",gate:false,id:0,expected:b"4\x17\x00\x00\x00\x1f\x10\x00\x00\x00 \x1d\x1a\x00\x00\x00$\x00\x00\x00\x00\x00\x00\x00\x00\x00(")
 binding cl_attributes_asm(kind:4,pattern:4,variant:b"",gate:false,id:0,expected:b"\x01\x00\x0c\x04\x00(")
+subject cl_attributes_subject_case(mode:0,inferred:0,display:b"number",kind:4294967295,pos:1,msg:b"lower-match-subject\x00exhaustive `match` needs a declared `enum`, string `enum<...>`, `string`, or outcome, given `number`")
+subject cl_attributes_subject_case(mode:0,inferred:3,display:b"",kind:3,pos:0,msg:b"")
+subject cl_attributes_subject_case(mode:1,inferred:0,display:b"number",kind:4294967295,pos:0,msg:b"lower-match-subject\x00outcome subject `missing` is not a resource in scope")
+subject cl_attributes_subject_case(mode:1,inferred:3,display:b"",kind:4294967295,pos:0,msg:b"lower-match-subject\x00outcome subject `missing` is not a resource in scope")
+subject cl_attributes_subject_case(mode:2,inferred:0,display:b"number",kind:4294967295,pos:0,msg:b"lower-match-subject\x00outcome subject `missing` is not a mutation in scope")
+subject cl_attributes_subject_case(mode:2,inferred:3,display:b"",kind:4294967295,pos:0,msg:b"lower-match-subject\x00outcome subject `missing` is not a mutation in scope")
+transfer cl_attributes_transfer_case(call:b"DataTransfer",fields:b"",published:b"",at:20,msg:b"lower-attr-value\x00use DataTransfer(text=...) with optional html, pictures for html and paired type and data, or DataTransfer(files=..., names=...)")
+transfer cl_attributes_transfer_case(call:b"DataTransfer",fields:b"\x01\x04\x00\x00\x00\x01\x00\x00\x00textx",published:b"\x00",at:0,msg:b"")
+transfer cl_attributes_transfer_case(call:b"DataTransfer",fields:b"\x01\x04\x00\x00\x00\x01\x00\x00\x00textx\x01\x04\x00\x00\x00\x01\x00\x00\x00htmlx",published:b"\x00\x01",at:0,msg:b"")
+transfer cl_attributes_transfer_case(call:b"DataTransfer",fields:b"\x01\x04\x00\x00\x00\x01\x00\x00\x00htmlx\x01\x04\x00\x00\x00\x01\x00\x00\x00textx",published:b"\x01\x00",at:0,msg:b"")
+transfer cl_attributes_transfer_case(call:b"DataTransfer",fields:b"\x01\x04\x00\x00\x00\x01\x00\x00\x00textx\x01\x04\x00\x00\x00\x01\x00\x00\x00textx",published:b"\x00",at:2,msg:b"lower-attr-value\x00duplicate transfer field `text`")
+transfer cl_attributes_transfer_case(call:b"DataTransfer",fields:b"\x01\x04\x00\x00\x00\x01\x00\x00\x00htmlx",published:b"\x01",at:20,msg:b"lower-attr-value\x00use DataTransfer(text=...) with optional html, pictures for html and paired type and data, or DataTransfer(files=..., names=...)")
+transfer cl_attributes_transfer_case(call:b"DataTransfer",fields:b"\x01\x04\x00\x00\x00\x01\x00\x00\x00typex\x01\x04\x00\x00\x00\x01\x00\x00\x00textx",published:b"\x02\x00",at:20,msg:b"lower-attr-value\x00use DataTransfer(text=...) with optional html, pictures for html and paired type and data, or DataTransfer(files=..., names=...)")
+transfer cl_attributes_transfer_case(call:b"DataTransfer",fields:b"\x01\x04\x00\x00\x00\x01\x00\x00\x00datax\x01\x04\x00\x00\x00\x01\x00\x00\x00textx\x01\x04\x00\x00\x00\x01\x00\x00\x00typex",published:b"\x03\x00\x02",at:0,msg:b"")
+transfer cl_attributes_transfer_case(call:b"DataTransfer",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",published:b"",at:1,msg:b"lower-attr-value\x00unsupported transfer field `other`, use DataTransfer(text=...) with optional html, pictures for html and paired type and data, or DataTransfer(files=..., names=...)")
+transfer cl_attributes_transfer_case(call:b"DataTransfer",fields:b"\x01\x04\x00\x00\x00\x01\x00\x00\x00textx\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",published:b"\x00",at:2,msg:b"lower-attr-value\x00unsupported transfer field `other`, use DataTransfer(text=...) with optional html, pictures for html and paired type and data, or DataTransfer(files=..., names=...)")
+transfer cl_attributes_transfer_case(call:b"DataTransfer",fields:b"\x01\x04\x00\x00\x00\x01\x00\x00\x00textx\x01\x01\x00\x00\x00\x01\x00\x00\x00?x",published:b"\x00",at:2,msg:b"lower-attr-value\x00use DataTransfer(text=...) with optional html, pictures for html and paired type and data, or DataTransfer(files=..., names=...)")
+transfer cl_attributes_transfer_case(call:b"DataTransfer",fields:b"\x01\x01\x00\x00\x00\x01\x00\x00\x00?x",published:b"",at:1,msg:b"lower-attr-value\x00use DataTransfer(text=...) with optional html, pictures for html and paired type and data, or DataTransfer(files=..., names=...)")
+transfer cl_attributes_transfer_case(call:b"wrong",fields:b"\x01\x01\x00\x00\x00\x01\x00\x00\x00!x",published:b"",at:20,msg:b"lower-attr-value\x00use DataTransfer(text=...) with optional html, pictures for html and paired type and data, or DataTransfer(files=..., names=...)")
 aritymsg cl_attributes_arity_error(event:b"press",msg:b"lower-handler-arity\x00`press=moved` calls `moved` with nothing; declare `action moved`, or `action moved(event: MouseEvent)` for its `MouseEvent`")
 aritymsg cl_attributes_arity_error(event:b"keydown",msg:b"lower-handler-arity\x00`keydown=moved` calls `moved` with the key's name, `key` (string); declare `action moved(key: string)`, or `action moved(key: string, event: KeyboardEvent)` for its `KeyboardEvent`")
 aritymsg cl_attributes_arity_error(event:b"navigate",msg:b"lower-handler-arity\x00`navigate=moved` passes no arguments of its own, then the location (string) when the action takes one; declare `action moved` or `action moved(location: string)`")
@@ -647,6 +666,59 @@ guard cl_attributes_guard_case(tag:b"textarea",name:b"text-transform",only:false
 guard cl_attributes_guard_case(tag:b"view",name:b"selectionchange",only:false,hint:b"",kind:0,bits:0,msg:b"lower-attr-tag\x00`selectionchange` belongs to `text`: it reports the part of the reader's text selection inside one paragraph, not `view`")
 guard cl_attributes_guard_case(tag:b"view",name:b"markup",only:false,hint:b"",kind:0,bits:0,msg:b"lower-attr-tag\x00`markup` belongs to `text` (the reader) or `textarea` (the editor), not `view`")
 guard cl_attributes_guard_case(tag:b"view",name:b"mode",only:true,hint:b"",kind:0,bits:0,msg:b"lower-attr-tag\x00`mode` is an SVG element's attribute; it does nothing on `view`")
+meta cl_attributes_meta(header:b"",rows:b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:0,back:4294967295)
+meta cl_attributes_meta(header:b"",rows:b"\x0f\x00\x00\x00\x00)\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx\x01\x06\x00\x00\x00\x05\x00\x00\x00scrollfirst\x01\x06\x00\x00\x00\x06\x00\x00\x00scrollsecond",n:3,back:4294967295)
+meta cl_attributes_meta(header:b"",rows:b"\x0f\x00\x00\x00\x00\x0f\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:0,back:4294967295)
+meta cl_attributes_meta(header:b"",rows:b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x02",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:1,back:4294967295)
+meta cl_attributes_meta(header:b"\x00\x04\x00\x00\x00\x00\x00\x00\x00back",rows:b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:0,back:4294967295)
+meta cl_attributes_meta(header:b"\x00\x04\x00\x00\x00\x00\x00\x00\x00back",rows:b"\x0f\x00\x00\x00\x00)\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx\x01\x06\x00\x00\x00\x05\x00\x00\x00scrollfirst\x01\x06\x00\x00\x00\x06\x00\x00\x00scrollsecond",n:3,back:4294967295)
+meta cl_attributes_meta(header:b"\x00\x04\x00\x00\x00\x00\x00\x00\x00back",rows:b"\x0f\x00\x00\x00\x00\x0f\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:0,back:4294967295)
+meta cl_attributes_meta(header:b"\x00\x04\x00\x00\x00\x00\x00\x00\x00back",rows:b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x02",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:1,back:4294967295)
+meta cl_attributes_meta(header:b"\x00\x04\x00\x00\x00\x00\x00\x00\x00back\x01\x04\x00\x00\x00\x03\x00\x00\x00backxyz",rows:b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:0,back:4294967295)
+meta cl_attributes_meta(header:b"\x00\x04\x00\x00\x00\x00\x00\x00\x00back\x01\x04\x00\x00\x00\x03\x00\x00\x00backxyz",rows:b"\x0f\x00\x00\x00\x00)\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx\x01\x06\x00\x00\x00\x05\x00\x00\x00scrollfirst\x01\x06\x00\x00\x00\x06\x00\x00\x00scrollsecond",n:3,back:4294967295)
+meta cl_attributes_meta(header:b"\x00\x04\x00\x00\x00\x00\x00\x00\x00back\x01\x04\x00\x00\x00\x03\x00\x00\x00backxyz",rows:b"\x0f\x00\x00\x00\x00\x0f\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:0,back:4294967295)
+meta cl_attributes_meta(header:b"\x00\x04\x00\x00\x00\x00\x00\x00\x00back\x01\x04\x00\x00\x00\x03\x00\x00\x00backxyz",rows:b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x02",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:1,back:4294967295)
+meta cl_attributes_meta(header:b"\x01\x04\x00\x00\x00\x02\x00\x00\x00backgo",rows:b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:1,back:0)
+meta cl_attributes_meta(header:b"\x01\x04\x00\x00\x00\x02\x00\x00\x00backgo",rows:b"\x0f\x00\x00\x00\x00)\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx\x01\x06\x00\x00\x00\x05\x00\x00\x00scrollfirst\x01\x06\x00\x00\x00\x06\x00\x00\x00scrollsecond",n:3,back:0)
+meta cl_attributes_meta(header:b"\x01\x04\x00\x00\x00\x02\x00\x00\x00backgo",rows:b"\x0f\x00\x00\x00\x00\x0f\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:1,back:0)
+meta cl_attributes_meta(header:b"\x01\x04\x00\x00\x00\x02\x00\x00\x00backgo",rows:b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x02",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:1,back:0)
+meta cl_attributes_meta(header:b"\x00\x05\x00\x00\x00\x00\x00\x00\x00shell",rows:b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:1,back:4294967295)
+meta cl_attributes_meta(header:b"\x00\x05\x00\x00\x00\x00\x00\x00\x00shell",rows:b"\x0f\x00\x00\x00\x00)\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx\x01\x06\x00\x00\x00\x05\x00\x00\x00scrollfirst\x01\x06\x00\x00\x00\x06\x00\x00\x00scrollsecond",n:3,back:4294967295)
+meta cl_attributes_meta(header:b"\x00\x05\x00\x00\x00\x00\x00\x00\x00shell",rows:b"\x0f\x00\x00\x00\x00\x0f\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:1,back:4294967295)
+meta cl_attributes_meta(header:b"\x00\x05\x00\x00\x00\x00\x00\x00\x00shell",rows:b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x02",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:1,back:4294967295)
+stack cl_is_stack_list(kind:2,field:b"stack",slot:b"nav",arg:b"",count:0,ident:false)==true
+stack cl_is_stack_list(kind:1,field:b"stack",slot:b"nav",arg:b"nav",count:0,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"stack",slot:b"nav",arg:b"else",count:0,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"stack",slot:b"nav",arg:b"nav",count:1,ident:true)==true
+stack cl_is_stack_list(kind:1,field:b"stack",slot:b"nav",arg:b"else",count:1,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"stack",slot:b"nav",arg:b"nav",count:2,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"stack",slot:b"nav",arg:b"else",count:2,ident:true)==false
+routearm cl_route_arm_match(equal:true,left:1,right:2,a:b"stack",b:b"x")==0
+routearm cl_route_arm_match(equal:false,left:1,right:2,a:b"stack",b:b"x")==0
+routearm cl_route_arm_match(equal:true,left:2,right:1,a:b"x",b:b"stack")==0
+routearm cl_route_arm_match(equal:false,left:2,right:1,a:b"x",b:b"stack")==0
+stack cl_is_stack_list(kind:2,field:b"name",slot:b"nav",arg:b"",count:0,ident:false)==false
+stack cl_is_stack_list(kind:1,field:b"name",slot:b"nav",arg:b"nav",count:0,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"name",slot:b"nav",arg:b"else",count:0,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"name",slot:b"nav",arg:b"nav",count:1,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"name",slot:b"nav",arg:b"else",count:1,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"name",slot:b"nav",arg:b"nav",count:2,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"name",slot:b"nav",arg:b"else",count:2,ident:true)==false
+routearm cl_route_arm_match(equal:true,left:1,right:2,a:b"name",b:b"x")==2
+routearm cl_route_arm_match(equal:false,left:1,right:2,a:b"name",b:b"x")==0
+routearm cl_route_arm_match(equal:true,left:2,right:1,a:b"x",b:b"name")==1
+routearm cl_route_arm_match(equal:false,left:2,right:1,a:b"x",b:b"name")==0
+stack cl_is_stack_list(kind:2,field:b"id",slot:b"nav",arg:b"",count:0,ident:false)==false
+stack cl_is_stack_list(kind:1,field:b"id",slot:b"nav",arg:b"nav",count:0,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"id",slot:b"nav",arg:b"else",count:0,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"id",slot:b"nav",arg:b"nav",count:1,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"id",slot:b"nav",arg:b"else",count:1,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"id",slot:b"nav",arg:b"nav",count:2,ident:true)==false
+stack cl_is_stack_list(kind:1,field:b"id",slot:b"nav",arg:b"else",count:2,ident:true)==false
+routearm cl_route_arm_match(equal:true,left:1,right:2,a:b"id",b:b"x")==0
+routearm cl_route_arm_match(equal:false,left:1,right:2,a:b"id",b:b"x")==0
+routearm cl_route_arm_match(equal:true,left:2,right:1,a:b"x",b:b"id")==0
+routearm cl_route_arm_match(equal:false,left:2,right:1,a:b"x",b:b"id")==0
 nav cl_attributes_nav(place:0,known:false,a:b"",p:4294967295,flags:0)
 nav cl_attributes_nav(place:0,known:false,a:b"\x00\x0d\x00\x00\x00\x00\x00\x00\x00navigationKey",p:4294967295,flags:4)
 nav cl_attributes_nav(place:0,known:false,a:b"\x00\x0d\x00\x00\x00\x00\x00\x00\x00navigationKey\x00\x0e\x00\x00\x00\x00\x00\x00\x00navigationBack",p:4294967295,flags:0)

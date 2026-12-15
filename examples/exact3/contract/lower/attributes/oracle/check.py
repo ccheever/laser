@@ -94,6 +94,10 @@ if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 faults=[
+    ('b"DataTransfer"','b"DataTransferX"','transfer'),
+    ('if flags!=0: active=true','if flags!=0: active=false','meta'),
+    ('b"stack"','b"stacks"','stack'),
+    ('left==1 and right==2','left==1 and right==1','routearm'),
     ('request[1]=given','request[1]=count','arity'),
     ('b"lower-handler-arity','b"lower-wrong-arity','aritymsg'),
     ('if inferred==1:','if inferred!=1:','subject'),

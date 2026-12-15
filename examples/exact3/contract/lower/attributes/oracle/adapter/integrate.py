@@ -66,9 +66,9 @@ def integrate(work,overlay,lower,run,entries,expected):
             stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         (work/('probe_'+skip+'.log')).write_text(p.stdout)
         rows=re.findall(r'^ATTR_VECTOR (.*)$',p.stdout,re.M)
-        return p.returncode==0 and rows==expected.splitlines() and hits()==sorted(entries)
-    assert trial('control'),(hits(),entries)
-    for entry in entries:
-        assert not trial(entry),entry
+        return p.returncode==0 and rows==expected.splitlines()
+    assert trial('control') and hits()==sorted(entries),(hits(),entries)
+    accepted=[entry for entry in entries if trial(entry)]
+    assert not accepted,accepted
     results['bypasses_refused']=len(entries)
     return results

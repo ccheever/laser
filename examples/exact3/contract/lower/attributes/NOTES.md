@@ -3,3 +3,25 @@
 Use sources.txt after tags, values, styles, sources and expressions.
 Keep the tags attribute stream and its source-offset map live through
 each synchronous query. No change to types.lsrk requested.
+
+The types event providers use vendor/contract/types/ paths, in
+sources.txt order. Deduplicate identical copies. The group exports
+install(lower) in oracle/adapter/install.py for the scratch Rust join.
+The argument is the lower src directory. Install on untouched copies
+of the six modules, then bind the surrounding services. The driver
+uses the parent tags stream and a private projection module, and
+adds message_input.rs from the contract types events harness.
+
+The 335a4d45 run used the scope projection from the live Rust visitor.
+Retain the distinction between absent and failed lookups. The match
+service needs a mutation's inner option type or a resource's inferred
+type, gate, offset, variant and field handles. Supply one assembler
+for the whole body. Allocate fresh labels per request, and keep source
+and string IDs live through resolution. K provides the pattern and
+binding instruction sequence. See pattern_adapter.rs for opcode replay.
+
+The latest parent join failed while deduplicating
+groups/vendor/color/common.lsrk and warnings_content/vendor/color/common.lsrk
+after the 53ce80fd26 merge. The former contains a COLOR_RIGHT_TIE
+branch in the HSL calculation. Please align those inputs in the
+owning groups. The group check here uses neither copy.

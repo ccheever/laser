@@ -11,7 +11,7 @@ def install(lower):
     shutil.copy(here/'scroll_bounds.rs',lower/'scroll_bounds.rs')
     shutil.copy(here/'tables.rs',lower/'tables.rs')
     proj=lower/'attribute_projection.rs'
-    code=proj.read_text().replace('u8::from(tag=="tr")','u8::from(cl_ffi::cl_tables_tag(tag.as_bytes()).unwrap()==5)')
+    code=proj.read_text().replace('u8::from(tag == "tr")','u8::from(cl_ffi::cl_tables_tag(tag.as_bytes()).unwrap()==5)')
     proj.write_text(code)
     attrs=lower/'attrs.rs'
     code=attrs.read_text()
@@ -30,6 +30,8 @@ def install(lower):
                 ('// A choice is closed','/// A route\'s literal')]:
         start=code.index(a)
         code=code[:start]+code[code.index(b,start):]
+    code=code[:code.index("    pub(crate) fn from_file(")]+(here/"metadata.rs").read_text()+code[code.index("    pub(crate) fn scroll_expr("):]
+    code=code[:code.index("pub(crate) fn is_stack_list(")]+(here/"selectors.rs").read_text()+code[code.index("impl Lowerer"):]
     routes.write_text(code+'\n'+(here/'routes.rs').read_text())
 
     path=lower/'match_view.rs'
@@ -53,6 +55,10 @@ def install(lower):
     code=code[:code.index('        let mut codes')]+(here/'publish.rs').read_text()
     handlers.write_text(code)
     code=attrs.read_text()
+    code=code.replace("if prop == exact_kernel_style::PropId::Text && ty == Ty::Number {",
+        "if cl_ffi::cl_compile_positional_prop(prop==exact_kernel_style::PropId::Text,ty==Ty::Number).unwrap() {")
+    start=code.index("        use exact_kernel_style::PropId::*;",code.index('fn bind_transfer('))
+    code=code[:start]+(here/"transfer.rs").read_text()+code[code.index("    #[allow(clippy::too_many_arguments)]",start):]
     start=code.index('        match a.name.as_str()')
     stop=code.index('        let Some(mut target)',start)
     special=code[start:stop].replace('match a.name.as_str()', 'match cl_ffi::cl_attrs(tag.as_bytes(),a.name.as_bytes()).unwrap()')
@@ -63,6 +69,7 @@ def install(lower):
     start=code.index('        let module = native::is_module_tag')
     attrs.write_text(code[:start]+(here/'guard.rs').read_text()+code[code.index('        match target {',start):])
     code=path.read_text()
+    code=code[:code.index("    if let Some(o) = outcome {")]+(here/"subject.rs").read_text()+code[code.index("/// Emit bytecode leaving"):]
     code=code[:code.index("    match pattern {")]+(here/"pattern_call.rs").read_text()+"\n"+code[code.index("/// Descriptor of one payload"):]
     code=code[:code.index("    match source {")]+(here/"binding_call.rs").read_text()+"\n"+code[code.index("impl Lowerer"): ]
     path.write_text(code+"\n"+(here/"pattern_adapter.rs").read_text())

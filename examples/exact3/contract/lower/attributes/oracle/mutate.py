@@ -10,7 +10,7 @@ def replay():
     root=Path.cwd()
     work=Path(os.environ['CL_ATTR_WORK'])
     part=sys.argv[2]
-    all_src=(work/'prefix.lsrk').read_text()+'\n'+'\n'.join((root/p).read_text() for p in (root/'sources.txt').read_text().splitlines())+'\n'+(work/'tests.lsrk').read_text()
+    all_src=(work/'prefix.lsrk').read_text()+'\n'+'\n'.join((root/p).read_text() for p in (root/'sources.txt').read_text().splitlines() if not p.startswith('vendor/'))+'\n'+(work/'tests.lsrk').read_text()
     decl={}
     for block in re.split(r'\n(?=[^ \t\n])',all_src):
         ns=names(block)

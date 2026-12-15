@@ -173,3 +173,20 @@ pub fn cl_emit_arm_binding_value(source: u32,edit dst: Slice[u8]) -> u32:
   if source==2: dst[0]=114
   if source==3: dst[0]=109
   return cl_emit_guarded_unwrap(start:1,edit dst:)
+
+// Scope and type IDs stay in the checked generation. A resource success
+// asks the caller for inference. A mutation reads the option payload only
+// when present. Scope mismatches precede all expression service requests.
+@export_abi
+pub fn cl_attributes_subject(outcome,reference,inferred: u32,optional: bool,name,display: Slice[u8],edit reply: Slice[u32],edit dst: Slice[u8]) -> u64:
+  if outcome>2 or reference>2 or inferred>3 or not cl_text(name) or not cl_text(display) or reply.len<2: return CL_TAGS_BAD
+  let k=cl_classify_subject(outcome:,reference:,inferred:,payload:0)
+  if k.tag==CL_NONE:
+    if outcome==0:
+      return cl_attributes_diag(p:1,fmt:b"lower-match-subject\x00exhaustive `match` needs a declared `enum`, string `enum<...>`, `string`, or outcome, given `\x01`",a:display,b:b"",c:b"",edit dst:)
+    if outcome==2:
+      return cl_attributes_diag(p:0,fmt:b"lower-match-subject\x00outcome subject `\x01` is not a mutation in scope",a:name,b:b"",c:b"",edit dst:)
+    return cl_attributes_diag(p:0,fmt:b"lower-match-subject\x00outcome subject `\x01` is not a resource in scope",a:name,b:b"",c:b"",edit dst:)
+  reply[0]=k.tag
+  reply[1]=sc_flag(on:k.tag==1 and optional,mask:1)
+  return 0

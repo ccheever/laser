@@ -18,6 +18,7 @@ pub fn error(data: &[u8], span: Span) -> LowerError {
         "lower-attr-value" => "lower-attr-value",
         "lower-attr-tag" => "lower-attr-tag",
         "lower-layout-pan-cancel" => "lower-layout-pan-cancel",
+        "lower-match-subject" => "lower-match-subject",
         "lower-handler-tag" => "lower-handler-tag",
         "lower-handler-arity" => "lower-handler-arity",
         "lower-handler" => "lower-handler",
@@ -28,78 +29,90 @@ pub fn error(data: &[u8], span: Span) -> LowerError {
         "lower-route-field" => "lower-route-field",
         _ => panic!("unmapped diagnostic {id}"),
     };
-    LowerError {id, message: message.into(), span}
+    LowerError {
+        id,
+        message: message.into(),
+        span,
+    }
 }
 pub fn checked(value: u32) -> bool {
-    assert!(value<=1);
-    value!=0
+    assert!(value <= 1);
+    value != 0
 }
 use contract_syntax::Node;
-pub fn children_stream(children:&[Node])->Stream{
-    let mut stream=Stream::new();
-    for child in children{
-        match child{
-            Node::Element{tag,span,..}=>stream.push(tag,&Expr::Str(String::new(),*span)),
-            _=>stream.push("",&Expr::Ident(String::new(),child.span()))
+pub fn children_stream(children: &[Node]) -> Stream {
+    let mut stream = Stream::new();
+    for child in children {
+        match child {
+            Node::Element { tag, span, .. } => stream.push(tag, &Expr::Str(String::new(), *span)),
+            _ => stream.push("", &Expr::Ident(String::new(), child.span())),
         }
     }
     stream
 }
-type List<'a>=(&'a [Node],Vec<usize>,Vec<Vec<usize>>);
-pub fn tree(nodes:&[Node])->(Vec<u8>,Vec<List<'_>>){
-    let mut data=Vec::new();
-    let mut lists:Vec<List>=vec![(nodes,vec![],vec![])];
-    let mut stack=vec![(0,0,None::<usize>)];
-    while let Some((id,i,close))=stack.pop(){
-        if let Some(at)=close{
-            let end=u32::try_from(data.len()/9).unwrap();
-            data[at+5..at+9].copy_from_slice(&end.to_le_bytes());
+type List<'a> = (&'a [Node], Vec<usize>, Vec<Vec<usize>>);
+pub fn tree(nodes: &[Node]) -> (Vec<u8>, Vec<List<'_>>) {
+    let mut data = Vec::new();
+    let mut lists: Vec<List> = vec![(nodes, vec![], vec![])];
+    let mut stack = vec![(0, 0, None::<usize>)];
+    while let Some((id, i, close)) = stack.pop() {
+        if let Some(at) = close {
+            let end = u32::try_from(data.len() / 9).unwrap();
+            data[at + 5..at + 9].copy_from_slice(&end.to_le_bytes());
             continue;
         }
-        let siblings=lists[id].0;
-        let Some(n)=siblings.get(i) else{continue};
-        let at=data.len();
-        let k=match n {
-            Node::Element{tag,..}=>u8::from(tag=="tr"),
-            Node::Use{..}|Node::Children{..}=>0,
-            Node::Match{..}|Node::When{..}|Node::Each{..}=>2,
-            _=>3,
+        let siblings = lists[id].0;
+        let Some(n) = siblings.get(i) else { continue };
+        let at = data.len();
+        let k = match n {
+            Node::Element { tag, .. } => u8::from(tag == "tr"),
+            Node::Use { .. } | Node::Children { .. } => 0,
+            Node::Match { .. } | Node::When { .. } | Node::Each { .. } => 2,
+            _ => 3,
         };
         data.push(k);
         data.extend(u32::try_from(id).unwrap().to_le_bytes());
         data.extend(0u32.to_le_bytes());
-        stack.push((id,i+1,None));
-        stack.push((id,i,Some(at)));
-        let mut subs=Vec::new();
-        if k>=2{
-            for sub in n.child_lists(){
+        stack.push((id, i + 1, None));
+        stack.push((id, i, Some(at)));
+        let mut subs = Vec::new();
+        if k >= 2 {
+            for sub in n.child_lists() {
                 subs.push(lists.len());
-                lists.push((sub,vec![],vec![]));
+                lists.push((sub, vec![], vec![]));
             }
-            for &s in subs.iter().rev(){stack.push((s,0,None))}
+            for &s in subs.iter().rev() {
+                stack.push((s, 0, None))
+            }
         }
-        lists[id].1.push(at/9);
+        lists[id].1.push(at / 9);
         lists[id].2.push(subs);
     }
-    (data,lists)
+    (data, lists)
 }
-pub fn policy_stream(fields:&[Attr])->Stream{
-    let mut result=Stream::new();
-    for a in fields{
-        result.push(&a.name,&match &a.value {
-            Expr::Ident(id,s)=>Expr::Str(id.clone(),*s),
-            _=>Expr::Ident(String::new(),a.span)
-        });
+pub fn policy_stream(fields: &[Attr]) -> Stream {
+    let mut result = Stream::new();
+    for a in fields {
+        result.push(
+            &a.name,
+            &match &a.value {
+                Expr::Ident(id, s) => Expr::Str(id.clone(), *s),
+                _ => Expr::Ident(String::new(), a.span),
+            },
+        );
     }
     result
 }
-pub fn leaves(value:&Expr)->Vec<u8>{
-    let mut s=Stream::new();
-    let mut stack=vec![value];
-    while let Some(v)=stack.pop(){
-        match v{
-            Expr::Ternary(_,a,b,_)=>{stack.push(b);stack.push(a)}
-            _=>s.push("",v)
+pub fn leaves(value: &Expr) -> Vec<u8> {
+    let mut s = Stream::new();
+    let mut stack = vec![value];
+    while let Some(v) = stack.pop() {
+        match v {
+            Expr::Ternary(_, a, b, _) => {
+                stack.push(b);
+                stack.push(a)
+            }
+            _ => s.push("", v),
         }
     }
     s.data
