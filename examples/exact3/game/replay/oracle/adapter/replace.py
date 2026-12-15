@@ -452,7 +452,8 @@ def apply(src):
             if action==1 {''')
     swap('history','self.records(capsule.header.start_tick, capsule.end_tick())?', 'self.records(Tick(k::gr_history_export(capsule.header.start_tick.0,self.keeper.last().0.0,false).unwrap()),capsule.end_tick())?')
     swap('history','let (from, save) = (from, checkpoint.open().save());','let (from,save)=(Tick(k::gr_history_export(self.recorder.capsule.header.start_tick.0,from.0,true).unwrap()),checkpoint.open().save());')
-    swap('recorder','hash_every <= crate::capsule::HASH_INTERVAL_CEILING,','grbindings::ffi::gr_record_period(hash_every,0,false).unwrap(),')
+    swap('recorder','assert!(hash_every > 0,','let interval=grbindings::ffi::gr_record_interval(hash_every).unwrap();\n        assert!(interval!=1,')
+    swap('recorder','hash_every <= crate::capsule::HASH_INTERVAL_CEILING,','interval!=2,')
     swap('recorder','every > 0 && every.is_multiple_of(POLICY_HASH_EVERY),','grbindings::ffi::gr_record_period(POLICY_HASH_EVERY,every,true).unwrap(),')
     swap('recorder','ticks == 0 || ticks.is_multiple_of(self.capsule.header.hash_every),','grbindings::ffi::gr_record_period(self.capsule.header.hash_every,ticks,false).unwrap(),')
     for _ in range(2):

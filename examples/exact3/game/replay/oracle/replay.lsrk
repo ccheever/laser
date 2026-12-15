@@ -88,6 +88,7 @@ fn gr_check_encode(row: Slice[u8]) -> bool:
 	return gd_match(src: dst.as_slice(), pat: row, at: 0)
 
 fn gr_check_grow(row: Slice[u8]) -> bool:
+	if not gr_growth_edges(): return false
 	if not gr_roll_keep(tick: 7, start: 7, checkpoint: false): return false
 	if gr_roll_keep(tick: 7, start: 7, checkpoint: true): return false
 	if not gr_record_period(every: row.read_u64_le(8), spacing: row.read_u64_le(16), rolling: false): return false
@@ -907,3 +908,37 @@ fn gr_check_fingerprint(row: Slice[u8]) -> bool:
 
 fn gr_check_publiclimit(row: Slice[u8]) -> bool:
 	return gr_limit(9)==0 and gr_limit(row.read_u32_le(0))==row.read_u64_le(4)
+
+fn gr_growth_edges() -> bool:
+	if gr_record_interval(0)!=1 or gr_record_interval(1)!=0 or gr_record_interval(64)!=0 or gr_record_interval(65)!=2: return false
+	if gr_record_period(every: 64, spacing: 0, rolling: true) or gr_record_period(every: 64, spacing: 65, rolling: true): return false
+	if not gr_record_period(every: 64, spacing: 64, rolling: true): return false
+	if gr_recorder_roll(start: 5, tick: 5, every: 2) or gr_recorder_roll(start: 5, tick: 6, every: 0): return false
+	if not gr_recorder_roll(start: 5, tick: 7, every: 2) or gr_recorder_roll(start: 5, tick: 8, every: 2): return false
+	if gr_measure(length: 7, limit: 7, starting: true)!=0: return false
+	if gr_measure(length: 8, limit: 7, starting: true)!=958 or gr_measure(length: 8, limit: 7, starting: false)!=900: return false
+	if gr_recording_content(6)!=965 or gr_recording_content(5)!=0: return false
+	if gr_recording_status(full: true, attached: false)!=1 or gr_recording_status(full: false, attached: true)!=0: return false
+	if gr_log(attach: true, world: true, same: true, retained: false, active: false)!=2: return false
+	if gr_recorder_observe(latched: 957, attached: false, same: false, tick: 1, end: 1, confirmed: false)!=957: return false
+	if gr_recorder_observe(latched: 0, attached: true, same: false, tick: 1, end: 1, confirmed: false)!=960: return false
+	if gr_recorder_observe(latched: 0, attached: true, same: true, tick: 1, end: 1, confirmed: false)!=1: return false
+	if gr_recorder_observe(latched: 0, attached: true, same: true, tick: 2, end: 1, confirmed: false)!=961: return false
+	if gr_recorder_observe(latched: 0, attached: true, same: true, tick: 2, end: 1, confirmed: true)!=0: return false
+	if not gr_record_release(confirmed: true, through: 3, tick: 3): return false
+	if gr_record_release(confirmed: false, through: 3, tick: 3) or gr_record_release(confirmed: true, through: 2, tick: 3): return false
+	var words: FixedArray[u64, 2]=fixed_new()
+	words[0]=2
+	words[1]=3
+	if gr_record_length(words.as_slice())!=42: return false
+	words[1]=18446744073709551615
+	if gr_record_length(words.as_slice())!=18446744073709551615: return false
+	if gr_grow(start: 0, tick: 1, now: 3, every: 1, spacing: 0, length: 0, frame_bytes: 0, save_bytes: 0, limit: 1, dense: false, history: false).code!=964: return false
+	if gr_grow(start: 2, tick: 1, now: 2, every: 1, spacing: 0, length: 0, frame_bytes: 0, save_bytes: 0, limit: 1, dense: false, history: false).code!=964: return false
+	if gr_grow(start: 0, tick: 1, now: 2, every: 0, spacing: 0, length: 0, frame_bytes: 0, save_bytes: 0, limit: 1, dense: false, history: false).code!=964: return false
+	let max: u64=18446744073709551615
+	if gr_grow(start: 0, tick: 0, now: 1, every: 1, spacing: 0, length: 0, frame_bytes: max, save_bytes: 0, limit: max, dense: false, history: false).code!=957: return false
+	if gr_grow(start: 0, tick: 0, now: 1, every: 1, spacing: 1, length: 0, frame_bytes: 0, save_bytes: max, limit: max, dense: false, history: false).code!=957: return false
+	if gr_grow(start: 0, tick: 0, now: 1, every: 1, spacing: 0, length: max, frame_bytes: 0, save_bytes: 0, limit: max, dense: false, history: true).code!=957: return false
+	if gr_grow(start: 0, tick: 0, now: 1, every: 1, spacing: 0, length: 0, frame_bytes: 0, save_bytes: 0, limit: 59, dense: false, history: false).code!=957: return false
+	return gr_grow(start: 0, tick: 0, now: 1, every: 1, spacing: 0, length: 0, frame_bytes: 0, save_bytes: 0, limit: 59, dense: false, history: true).code==0
