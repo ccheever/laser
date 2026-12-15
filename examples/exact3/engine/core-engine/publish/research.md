@@ -123,3 +123,46 @@ general fallback for reordered items. Compute equality of the two
 edge lists once. A match means both parents of every item agree. Avoid
 materializing all snapshot tables to retrieve a few held generations.
 Rerun the same paired measurement and all affected checks.
+
+[observed] The fast path took a median 0.4648 times optimized Rust
+[0.4537, 0.4667] on those same 128-child inputs. The Rust repeat was
+0.9954 [0.6025, 1.0030]. The layout with stable preorders avoids most
+lookup work. Reordered siblings and reverse insertions still permit
+quadratic behavior. See publication-fast.txt. This result cannot
+establish a win on reordered or text-heavy workloads.
+
+## Payloads, reuse and latest measurements
+
+[observed] The production join takes base/snapshot/007/text.lsrk
+and scene/revision.lsrk unchanged. They supply base_validate and
+scene_table_bit. The former matches the lead's 006 copy byte for
+byte. No new shared helper is needed. A bounds-checked child list or
+UTF-8 entry now copies only after complete span validation. Tests cover
+an empty tail, invalid continuation, truncated scalar and a short
+destination. K consumes slot-generation keys and returns removal
+handles. The revision pool and Rust Snapshot still have to outlive
+the merge. Scene's K packet does not support the complete navigation
+entry path. The column selection for the default collector stays with
+the engine owner. See BLOCKERS.md for the missing providers.
+
+[observed] On the final code the same publication benchmark took
+0.4612 [0.4578, 0.4634] times Rust, with Rust repeat 0.9929
+[0.8183, 1.0067]. One cycle requested 290 allocations and 177024
+cumulative bytes on Rust, 128 and 133636 on the bridge. Both checksums
+were 158. The meter counts allocation and reallocation requests in
+the Rust allocator on the calling thread. It excludes peak live memory,
+the K stack, engine setup and any direct runtime allocations. The
+isolated acknowledgement cycle still cost 1.1227 [1.1146, 1.2485]
+times Rust. Its repeat was 1.0002 [0.9984, 1.0083]. The live fields
+of the reduced Rust receiver use 40 bytes, the K loan 48 bytes.
+Both benchmarks discard one warmup triplet and bootstrap the median
+of 15 paired ratios with replacement 5000 times, seed 73. The
+comparison uses the pin's actual publisher.rs with optimized rustc
+and the same exact-scene release library for both programs. It does
+not measure a shipping engine executable. Keep Rust in place.
+
+[inferred] A callback held between calls can remain a typed host
+handle under PLAN.md. No language or syntax change proposed. The
+compiler and storage boundaries, the remaining time regression and
+the failing stock contract target preclude adoption. The lane brief
+prohibits independent review, so the three seats remain open.

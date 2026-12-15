@@ -8,5 +8,6 @@ export CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false RUST_TEST_THRE
 if [[ ${1:-} == k ]]; then export TMPDIR="$TMPDIR/mutations"; fi
 if [[ ${1:-} == bench || ${1:-} == unit ]]; then export TMPDIR="$TMPDIR/run-$1"; fi
 mkdir -p "$TMPDIR"
+if [[ ${1:-} == bypass ]]; then exec python3 -B oracle/audit.py; fi
 if [[ ${1:-} == native ]]; then exec python3 -B oracle/native.py; fi
 exec python3 -B oracle/run.py "$@"

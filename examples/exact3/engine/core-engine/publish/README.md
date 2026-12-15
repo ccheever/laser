@@ -15,7 +15,7 @@ six files. Publisher and its public methods are crate-internal.
 | fold_behind, snapshot | ce_publish_fold, ce_publish_drain | Publisher retains shown nodes, child lists, navigation entries and up to 64 unapplied deltas. A read drains them. |
 | CoreEngine::set_row_pairs, virtualized_list_node_ids_with, attach_row_pairs | ce_set_row_pairs, ce_publish_parents, ce_publish_attach | View owns optional callback handle. The engine group's collector borrows old numbering and the matching row index. |
 | settle | ce_settle, ce_acknowledge, ce_refuse | Check caller identity before session receipt. Clear matching command and dialog flights on refusal. Session owns epochs. |
-| take_whole_revision, walk_native, delta, freeze_revision | ce_take_revision, ce_publish_walk, ce_publish_delta, ce_publish_freeze | Projection lends candidate state. Install numbers only on success. Session freezes reader. Input owns text and commands. |
+| take_whole_revision, walk_native, finish_native_delta, delta, freeze_revision | ce_take_revision, ce_publish_walk, ce_publish_effect, ce_publish_delta, ce_publish_freeze | Projection lends candidate state. Install numbers only on success. Session freezes reader. Input owns text and commands. |
 | Seed, compare_publication | Rust oracle | Seeds instrument production code only in tests. The oracle compares revisions, tables and installed numbers. |
 | kept_tests::{normal, seen, shown_agrees, settle, booted, first_difference, run, schedules, panic_text, Schedule} and generated, row_pairs | Rust oracle | Test schedules, fixtures and expected answers stay Rust. |
 
@@ -101,6 +101,10 @@ on the fixture error. See [blockers](BLOCKERS.md).
 
 * `./check.sh k` uses the checked-in vectors without a Rust checkout.
 * `./check.sh unit` writes fresh evidence for the first two rungs only.
+* `./check.sh bypass` runs the same publish tests with every bridge
+  entry replaced by stock Rust. The answers still pass. The trace
+  gate must reject this run for missing calls. The default command
+  includes this negative control and the vendor snapshot check.
 * `./check.sh native` repeats the native and typography configuration
   on the bridge already staged by the default command.
 * `./check.sh bench` compares receipts and a whole plus four deltas
@@ -111,8 +115,8 @@ on the fixture error. See [blockers](BLOCKERS.md).
 
 The two production files contain 421 K lines. The immutable vendor
 copies provide base 007 text validation and scene table masks.
-The Rust test harness and benchmarks use 254 lines, plus 405 Python
-lines and 12 shell lines. The adapter uses 366 Rust lines and 133
+The Rust test harness and benchmarks use 254 lines, plus 449 Python
+lines and 13 shell lines. The adapter uses 366 Rust lines and 133
 Python lines. The private probes use 330 K lines. All counts use
 wc -l. Exclude all of these supporting files, the Rust bodies left
 in the scratch checkout and generated bindings from port totals.

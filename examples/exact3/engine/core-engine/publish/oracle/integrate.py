@@ -9,7 +9,8 @@ def suite(tree,work,label,args):
     env=os.environ.copy()
     calls=log.with_suffix('.calls')
     calls.unlink(missing_ok=True)
-    tracked=label in ('library','row_pairs','ignored_pairs','native_pairs','native_ignored','native_kept')
+    bypass=label.startswith("bypass_")
+    tracked=bypass or label in ('library','row_pairs','ignored_pairs','native_pairs','native_ignored','native_kept')
     if tracked: env['CE_CALLS']=str(calls)
     with log.open('w') as f:
         result=subprocess.run(cmd,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT)
@@ -25,7 +26,7 @@ def suite(tree,work,label,args):
         info['failure']=detail.replace(str(work),'$TMPDIR').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
     if tracked and not result.returncode:
         entries={}
-        for line in calls.read_text().splitlines():
+        for line in calls.read_text().splitlines() if calls.exists() else []:
             case,op=line.split('\t')
             if '--lib' not in args or case.startswith(('kept_tests::','publisher::')):
                 entries.setdefault(case,set()).add(op)
@@ -33,7 +34,13 @@ def suite(tree,work,label,args):
         expected={line[5:].split(' ')[0] for line in out.splitlines()
                   if line.startswith('test ') and line.endswith(' ... ok')
                   and ('--lib' not in args or line.startswith(('test kept_tests::','test publisher::')))}
-        assert expected and expected==set(entries), (expected-set(entries),set(entries)-expected)
+        assert expected
+        accepted=expected==set(entries)
+        if bypass:
+            info['bypass_rejected']=not accepted and not entries
+            info['missing_calls']=sorted(expected-set(entries))
+        else:
+            assert accepted, (expected-set(entries),set(entries)-expected)
     if label=='library':
         info['owned_cases']=[line.split(' ...')[0][5:] for line in out.splitlines()
             if line.startswith(('test kept_tests::','test publisher::')) and line.endswith(' ... ok')]

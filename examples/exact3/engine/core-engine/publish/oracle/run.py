@@ -68,7 +68,8 @@ def source_code():
 
 def main():
     source=source_code()
-    import pairs, mutations, deltas
+    import pairs, mutations, deltas, audit
+    copies=audit.vendor() if 'k' not in sys.argv else {}
     info=build(source) if "k" not in sys.argv else {}
     vectors=P('oracle/receipts.txt')
     if 'k' not in sys.argv:
@@ -96,7 +97,7 @@ def main():
     bad.write_text(packet)
     failed=run(laser,'test',bad,negative=True)
     assert set(re.findall(r'FAIL (test_ce_\w+): pilot=Ok\(0\)',failed))==set(denied),failed[-2000:]
-    report=dict(host=platform.platform(),compiler=run(laser,'--version').strip(),
+    report=dict(base=copies,host=platform.platform(),compiler=run(laser,'--version').strip(),
         rustc=run('rustc','--version').strip(),exact3=os.environ['EXACT3_PIN'],
         sha256=hashlib.sha256(source.encode()).hexdigest(),
         rungs={1:info,2:dict(tests=n,wasm=n,mutants=len(denied),faults=mutations.faults)},commands=commands)
@@ -104,6 +105,8 @@ def main():
 
     if 'unit' not in sys.argv:
         import integrate
+        subprocess.run([sys.executable,'-B','oracle/audit.py'],check=True)
+        report['bypass']=json.loads(P('bypass.json').read_text())['stock']
         results=integrate.check(rust,work,abi)
         report['rungs'][3]=results
         P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
