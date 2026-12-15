@@ -64,6 +64,23 @@ The integration bridge transfers the fields of the borrowed row and
 the two cells K requests. The K row requires no heap allocation or
 persistent pointer into a caller's memory.
 
+### Result of the second review work
+
+The active compiler and the merged compiler source were update 5,
+91ed8193. The check ran in stages. It passed 2,415 Rust vectors on
+three K test builds, wasm and native ABI, 51,350 additional generated
+inputs, four buffer cases, all 131 named faults and all 76 skipped
+entries. The final samples refused 127 of 130 changes across 20
+implementation files. See [the equivalence arguments](mutation-survivors.tsv).
+
+I also left six row methods in their original Rust form in a scratch
+adapter and reran the trace. It failed its K reachability assertion on
+record_contact, response, solve, targets, update, warm and window.
+With the adapter restored all exports were reached. The integration
+report still returns 1 on failures shared with stock Rust. The wide
+scene reports differ on one completed scene's time classification.
+The full [evidence](evidence.json) retains those results.
+
 ## First review history
 
 [Evidence](evidence.json) records the compiler and reference identities

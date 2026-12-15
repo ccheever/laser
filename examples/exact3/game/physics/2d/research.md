@@ -562,3 +562,44 @@ The combined high water mark was 12,188 KiB on Linux. The small
 World, resource and terrain dependency probes passed on all three
 builds. The shape and visitor examples still report LSR1001 and
 LSR0005. These probes describe remaining integration boundaries.
+
+### Integration, bypass control and remaining failures
+
+I built a separate scratch adapter that left the Rust bodies of
+apply, refresh, capture, warm, solve_inner and bounce intact. I ran
+the trace against the same Cargo dependencies. The assertion for
+missing K returns rejected record_contact, response, solve, targets,
+update, warm and window. The ordinary diagnostic build reached
+all 76 operations across 249 of 279 cases. Of those operations, 66
+were observed directly through Rust bindings and ten only within K.
+
+The report exited 1. All 16 paired groups agreed on case results
+and failure details. The reserved-body fixture, expected clamp panic
+and two drawn controls still fail on both sides. The six generators
+that require SWEEP_CASES failed without it and all 66 configured
+invocations passed. The 40 captured files matched. Both builds
+passed the nine release and three profiling cases and 20 Wharf cases.
+
+The generated run covered 200,000 in-domain scenes and 20,000 outside
+per build. Both passed the recorded adjudication. Completed slow
+scenes are excluded by the upstream counted predicate. Seed 111831
+crossed the one-second threshold only on the adapted side in this
+run. This accounts for the change from seven to eight slow scenes and
+from 793 to 794 reported in-domain law violations. Both reports show
+zero outside the domain. The diff is retained in evidence.json.
+
+I ran each release test executable three more times with
+DRAWN_SEED=111831 and the arguments `--ignored --exact drawn::one
+--show-output --test-threads=1`. All six returned success. After removing
+the run timer, judge timer and libtest timer, the six outputs matched,
+including the reported tick positions, velocities, refusals and clamps.
+
+| Trial | Rust seconds for three runs | Adapter seconds for three runs |
+|---|---:|---:|
+| 1 | 5.1365 | 7.6852 |
+| 2 | 4.4700 | 7.1145 |
+| 3 | 4.4451 | 8.5350 |
+
+The initial repository check timed out in ref-check at 60 seconds.
+The four constituent checks passed separately and the combined retry
+passed in 16.31 seconds with 22 caps tests and 310 LLP documents.
