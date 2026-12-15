@@ -345,3 +345,16 @@ command and executable helpers. K returns the corresponding selection
 or rejection through xtc_file. All ten parsers, metadata skip and the
 four direct file refusals occurred. This is a branch comparison only.
 The separate live tests still cover directory enumeration and errors.
+
+## Marker-last installation
+
+A K job now selects each write in the install sequence, then requests
+stamp collection, encoding and exclusive publication. Twelve live
+comparisons cover an empty payload beside the manifest, large and empty
+files, name conflicts, an existing completion, incomplete directories,
+Unicode and an unexpected link. Both visible trees and refusals matched.
+Before comparing the two trees the oracle verifies each stored stamp
+against the file that produced it. The two runs necessarily get distinct
+inode numbers and timestamps. All six new sampled faults were refused,
+bringing the storage sample to 82 refusals and two equivalents in 84
+attempts. The 63 targeted changes also failed their assertions.

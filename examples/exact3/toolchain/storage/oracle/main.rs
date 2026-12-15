@@ -8,13 +8,18 @@ use serde_json::json;
 use std::{fs, os::unix::fs::symlink, path::Path};
 #[allow(dead_code)]
 mod driver;
+use driver as xtc_storage;
 #[allow(dead_code, unused_imports)]
 mod xtc;
 use exact_toolchain::{component_entry, Component};
 include!("validation_reference.rs");
 fn main() {
-    if std::env::args().nth(1).as_deref()==Some("admit"){
-        println!("{}",markers::admit_pairs());
+    if std::env::args().nth(1).as_deref() == Some("tree") {
+        println!("{}", markers::tree_pairs());
+        return;
+    }
+    if std::env::args().nth(1).as_deref() == Some("admit") {
+        println!("{}", markers::admit_pairs());
         return;
     }
     if std::env::args().nth(1).as_deref() == Some("generated") {

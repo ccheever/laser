@@ -170,3 +170,18 @@ valid and stale entries to missing, damaged, unreadable and extra files.
 Stock and K runs compare complete serialized markers or the full refusal.
 The Unix crate suite did not invoke xtc_admit_step. These 40 comparisons
 are a separate differential check and receive no crate-test credit.
+
+## Cache tree installation
+
+Use xtc_cache_tree with a six-word job and the ordered file count.
+Request 1 computes the manifest digest. Each request 2 selects the
+next file by index in word 3 and runs an install job. Request 3 walks
+the installed tree, request 4 encodes its marker and request 5 writes
+it exclusively. Return a ticket and error flag after each request.
+Word 5 becomes one only after the marker write succeeds. A failure
+leaves the staging directory with its caller, who owns its cleanup.
+Cancel only before issuing the pending operation.
+
+The oracle compares twelve pairs of installation results and visible
+trees. It checks the stamps in each marker against that tree before
+masking file identities and timestamps for comparison across trees.

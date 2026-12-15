@@ -5,7 +5,7 @@ import re
 # Keep this contract independent of the adapter text. Removing a whole
 # adapter body must also fail the check.
 CONTRACT={"xtc_"+n for n in """
-cache_install cache_names cache_stage_name cache_walk marker_read cache_fast cache_listed cache_difference admit_step
+cache_tree cache_install cache_names cache_stage_name cache_walk marker_read cache_fast cache_listed cache_difference admit_step
 diagnostic host_kind keep_name keep_step local_checked local_confirm
 local_located local_overlap local_reason local_record local_record_bound
 local_require_origin payload payload_step storage_step

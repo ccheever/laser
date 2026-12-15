@@ -77,3 +77,9 @@ storage/admission.lsrk	59	1	action==0	true	refused	2	if action==0:
 storage/admission.lsrk	63	1	or	and	refused	2	if action!=1 or reply.len!=6 or reply[0]!=j[1]: return 255
 storage/admission.lsrk	68	1	!=	==	refused	2	if reply[2]==0 or reply[3]==0 or base_compare(a: hash,b: recorded)!=0: return xtc_resolve_finish(edit j:, status: 0)
 storage/admission.lsrk	86	1	op==6	false	refused	2	if op==6:
+storage/tree.lsrk	11	1	j[1]!=0 or count==0	true	refused	2	if j[1]!=0 or count==0: return 255
+storage/tree.lsrk	14	1	==	!=	refused	2	if j[0]==0 or j[0]>5 or count!=j[4]: return 255
+storage/tree.lsrk	14	1	!=	==	refused	2	if j[0]==0 or j[0]>5 or count!=j[4]: return 255
+storage/tree.lsrk	16	1	action!=1 or reply.len!=2 or reply[0]!=j[1]	false	refused	2	if action!=1 or reply.len!=2 or reply[0]!=j[1]: return 255
+storage/tree.lsrk	20	1	==	!=	refused	2	if op==2:
+storage/tree.lsrk	24	1	op==3	false	refused	2	if op==3: return xtc_resolve_request(edit j:, op: 4)

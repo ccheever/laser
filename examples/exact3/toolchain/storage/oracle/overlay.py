@@ -83,10 +83,8 @@ def install(base):
     s=replace(s,'listed','    cache_listed(files,manifest)')
     s=replace(s,'without_archive','    cache_admit(root,hash,target)')
     s=replace(s,'write_private','''    crate::xtc_storage::install(3,path,path,"",bytes,false,false,false).map(|_|())''')
-    s=replace(s,'write_files','''    for (name,(content,exec)) in files {
-        crate::xtc_storage::install(4,&root.join(name),root,"",&content,false,false,exec)?;
-    }
-    Ok(())''')
+    s=replace(s,'write_files','    unreachable!("K owns payload installation order")')
+    s=replace(s,'write_tree','    cache_write_tree(root,hash,archive_bytes,files)')
     s=replace(s,'stage','''    crate::xtc_storage::install(0,cache,cache,hash,&[],false,false,false).map(|x|x.1)''')
     s=replace(s,'publish','''    crate::xtc_storage::install(1,stage,directory,"",&[],false,false,false).map(|x|x.0)''')
     s=replace(s,'restamp','''    let marker=serde_json::to_vec(&complete).map_err(io)?;
@@ -99,14 +97,11 @@ def install(base):
     s=replace(s,'sweep','    cache_walk(cache,true,&mut BTreeMap::new())')
     s=replace(s,'read_marker','    cache_read_marker(root)')
     s=s.replace('serde_json::to_vec(&complete).map_err(io)?','marker_encode(&complete)')
-    s=s.replace('serde_json::to_vec(&marker).map_err(io)?','marker_encode(&marker)')
-    s=s.replace('serde_json::from_slice(&bytes).ok()', 'marker_decode(&bytes)')
     s=s.replace('serde_json::from_slice(&read).map_err(|_| refuse(', 'marker_decode(&read).ok_or_else(|| refuse(')
-    s=s.replace('digest(&files[','cache_digest(&files[').replace('digest(&bytes)','cache_digest(&bytes)')
     s=s.replace('#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]','#[derive(Debug, PartialEq, Eq)]')
     s=s.replace('#[derive(Serialize, Deserialize)]','').replace('#[serde(default)]','')
     s+='\n'+Path(__file__).with_name('marker.rs').read_text()
     s+='\n'+Path(__file__).with_name('walk.rs').read_text()
-    for name in ('admission.rs','admit_driver.rs'):
+    for name in ('admission.rs','admit_driver.rs','tree.rs'):
         s+='\n'+Path(__file__).with_name(name).read_text()
     (src/'cache.rs').write_text(s)

@@ -80,6 +80,8 @@ fn xtc_storage_cancel(which: u32) -> bool:
 
 pub fn test_xtc_storage_private() -> bool:
 	facets no_gc, fuel
+	for i in 0..<11:
+		if not xtc_tree_case(stop: i): return false
 	if not xtc_admit_private(): return false
 	if not xtc_marker_read_test(8388607) or not xtc_marker_read_test(8388608): return false
 	if not xtc_win_absent(0) or not xtc_win_absent(4) or not xtc_win_absent(5): return false
@@ -658,3 +660,27 @@ fn xtc_admit_private() -> bool:
 	let name=b"\x01\x00\x00\x00a"
 	if xtc_cache_listed(present: true, mode: 0, is_unix: false, target: b"linux", held: name, pinned: name, actual: a.as_slice().take(2), wanted: b.as_slice().take(2))!=0: return false
 	return xtc_cache_listed(present: true, mode: 0, is_unix: false, target: b"x86_64-pc-windows-msvc", held: name, pinned: name, actual: a.as_slice().take(2), wanted: b.as_slice().take(2))==0x400000000
+
+fn xtc_tree_case(stop: u32) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64, 6]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	let expect=b"\x01\x02\x02\x02\x03\x04\x05\x00"
+	var action: u32=0
+	for i in 0..<expect.len:
+		var count: u64=3
+		if stop==10 and i==4: count=4
+		let op=xtc_cache_tree(action:, count:, edit j: job.as_mut_slice(), reply: r.as_slice())
+		if i==stop and i>0: return op==0 and job[2]==1 and job[5]==0
+		if stop==8 and i==5: return op==0 and job[2]==99 and job[5]==0
+		if stop==9 and i==6 or stop==10 and i==4: return op==255 and job[5]==0 and job[1]==as_u64(i)
+		if op!=as_u32(expect[i]): return false
+		if op==0: return job[2]==0 and job[5]==1 and job[3]==3
+		if job[5]!=0 or job[1]!=as_u64(i)+1: return false
+		if op==2 and job[3]+1!=as_u64(i): return false
+		r[0]=job[1]
+		if stop==9 and i==5: r[0]=1
+		if i+1==stop: r[1]=1
+		action=1
+		if stop==8 and i==4: action=2
+	return false
