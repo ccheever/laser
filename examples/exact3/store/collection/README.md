@@ -89,7 +89,9 @@ The host supplies typed descriptors and the storage session.
 
 Run `./check.sh audit` with kmutate on PATH for the separate automated
 mutation sample. The default budget is 40 per implementation file.
-Set COL_FAULTS to change the budget or name specific files after audit.
+Set COL_FAULTS to change the budget and COL_SEED to change the seed.
+The default seed is 1. The [second sample](oracle/sample-audit.tsv)
+uses `COL_SEED=2 COL_FAULTS=20 ./check.sh audit`.
 Each temporary copy joins its local K sources and runs laser test on
 the committed vectors. The baseline covers all callers of the file.
 Declaration hashes restrict a single change to its transitive callers.
@@ -218,7 +220,7 @@ host invalidates the private layout.
 Use the tools and pins from the port environment. The check needs
 LASER, LASER_LEAN_CHECK, K_PIN (or LASER_PIN), EXACT3_PIN, the pinned
 Rust toolchain, a populated offline Cargo registry, Python 3, Node
-and the system linker. Set RUST_TREE to the pinned Exact3 checkout,
+and the system C toolchain (cc, ar and linker). Set RUST_TREE to the pinned Exact3 checkout,
 or supply EXACT3_BASE. On macOS an explicit SDKROOT takes precedence
 over the compatibility SDK discovered from the package receipts.
 CARGO_TARGET_DIR and LASER_CACHE_DIR are optional. Use absolute paths
@@ -246,6 +248,17 @@ compares the test file contents in both workspaces with the pin.
   stock and adapter confirmation case. These extra tests are excluded
   from the pinned totals. Entries used only by K callers can also have
   a supplemental direct ABI witness.
+* A second pass records calls made inside K. It compiles a scratch copy
+  of emitted C with a trap switch at each of 27 function entries. The
+  pinned test selected for each entry must fail when that trap fires.
+  The ordinary integration pass links the original archive. The additional
+  execution of pinned tests does not increase the suite counts.
+* Five paired tests run in the private Rust modules in the two scratch
+  workspaces. The binding in the adapter workspace then substitutes a
+  different successful value or suppresses one state change. The harness
+  requires the exact predicted change in the typed result. See
+  [the audit response](AUDIT-RESPONSE.md) for the separate witness groups
+  and [evidence.json](evidence.json) for their names.
 * `./check.sh extended` repeats the gate and then runs ignored release
   workloads, additional file-host sync and mark cases, three comparison
   backends, the stock window regressions and isolated hourly seeds.
