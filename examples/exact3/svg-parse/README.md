@@ -94,10 +94,25 @@ with equal segment counts, using ordered binary32 words across zero.
 adds boundaries and deterministic cases. [replay.lsrk](oracle/replay.lsrk)
 checks output words, failure, progress and order. NaN results compare by
 class. All other values compare bit for bit, including signed zeros.
-In the pinned optimized Rust builds, x86-64 min and max select the
-second operand on opposite signed zeros. On macOS arm64 min selects
-−0 and max selects +0 in either order. The shared color target
-constant selects that rule for extrema and for meet and slice scales.
+
+Rust floating-point `min` and `max` allow either operand when both
+compare equal. Opposite signed zeros compare equal, so the optimized
+instructions chosen for the target can change the sign of the result.
+[The join](join.sh) selects one shared color constant using
+`SVG_TARGET` or, by default, `clang -dumpmachine`.
+
+- [platform_x86_64.lsrk](vendor/color/platform_x86_64.lsrk) sets
+  `COLOR_RIGHT_TIE` to true. The pinned x86-64 Rust build selects
+  the second operand for both extrema, as x86 MIN and MAX do.
+- [platform.lsrk](vendor/color/platform.lsrk) sets it to false on
+  other targets. This matches the arm64 numeric minimum and maximum
+  instructions used by macOS Rust, which give −0 for min and +0 for
+  max in either order.
+
+The rule affects `bounds()` and tied viewport scales. Native and Wasm
+use the same joined source, so a Wasm module keeps the build profile
+wherever it runs. `check.sh` identifies the file in that source and
+records its path as `signed_zero_profile` in [evidence.json](evidence.json).
 For example, a move to (+0,+0) followed by a line to (−0,−0) gives
 a negative-zero origin on both hosts. Reversing them gives +0 on
 x86-64 and −0 on arm64. For a 24-square box with viewport (−0,+0),
