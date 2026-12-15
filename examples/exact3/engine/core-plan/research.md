@@ -666,3 +666,29 @@ edits from parallel_previews through generated bindings. It compares
 both totals, the unchanged source and entry deltas after every edit,
 then drops both borrows and reopens a loan. The focused run passed
 25/25 with 543/1,087 Lean approvals.
+
+## Work for measurement and estimate updates
+
+The height and epoch arrays have separate read observers in Rust.
+The K tree stores both in one node. Its accounting now distinguishes
+height-only or epoch-only updates from updates to both arrays. The
+first read for a measurement checks the token. Equal height bits add
+a measured-epoch check. On a write the old row is read again even
+when there is no undo journal. End rows use ordinary vectors outside
+the observer. The keyed methods charge the lookup before validating
+a height, even for an unknown key.
+
+For an estimate spread the first pass tests every row in the clipped
+range. The second pass reads only unmeasured heights and their undo
+values. In the new overflow case the first and last estimates start
+at zero, with the middle row measured at half the maximum finite
+double. The first estimate takes its half successfully. Applying the
+other half fails at the root. The test sees the first change, 16
+logical entries and a rollback to the original tree.
+
+On the emitted native bindings 283 measurement and geometry calls
+and 126 membership calls matched Rust. They include shared keys and
+order, gap and padding, keyed tokens, measurements, denoising,
+padded fit, windows and estimate spreading. The 12 interleaved
+preview edits and both refused replacements also passed. All ten
+targeted preview mutations were detected on the preceding build.

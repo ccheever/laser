@@ -55,7 +55,7 @@ pub struct Window {
 pub struct SizeIndex {
     owner: RefCell<native::host::Session>,
     // The Rust &str returned by key must stay valid through other reads.
-    keys: OnceCell<Vec<Rc<str>>>,
+    keys: OnceCell<Rc<[Rc<str>]>>,
 }
 
 fn position(i: u64) -> Option<usize> {
@@ -262,11 +262,35 @@ impl SizeIndex {
         );
         Rc::from(std::str::from_utf8(&data).unwrap())
     }
+    fn key_snapshot(&self) -> &Rc<[Rc<str>]> {
+        self.keys.get_or_init(|| {
+            let size = self.call(36, 0);
+            let mut data = vec![0; size[0] as usize];
+            let mut ends = vec![0; size[1] as usize];
+            assert!(
+                self.owner
+                    .borrow_mut()
+                    .order(0, &mut data, &mut ends)
+                    .unwrap()
+            );
+            let mut start = 0;
+            ends.into_iter()
+                .map(|end| {
+                    let key = Rc::from(std::str::from_utf8(&data[start..end as usize]).unwrap());
+                    start = end as usize;
+                    key
+                })
+                .collect()
+        })
+    }
+    pub(crate) fn order(&self) -> Rc<[Rc<str>]> {
+        Rc::clone(self.key_snapshot())
+    }
+    pub(crate) fn shared_key(&self, i: usize) -> Option<&Rc<str>> {
+        (self.call(48, number(i))[0] != 0).then(|| &self.key_snapshot()[i])
+    }
     pub fn key(&self, i: usize) -> Option<&str> {
-        self.keys
-            .get_or_init(|| (0..self.len()).map(|i| self.read_key(i)).collect())
-            .get(i)
-            .map(|k| k.as_ref())
+        self.shared_key(i).map(Rc::as_ref)
     }
     pub fn height(&self, i: usize) -> Option<f64> {
         let m = self.call(12, number(i));
@@ -289,11 +313,14 @@ impl SizeIndex {
     pub fn total_height(&self) -> f64 {
         f64::from_bits(self.call(14, 0)[0])
     }
+    pub(crate) fn item_gap(&self) -> f64 {
+        f64::from_bits(self.call(47, 0)[2])
+    }
     pub fn leading(&self) -> f64 {
-        f64::from_bits(self.call(14, 0)[1])
+        f64::from_bits(self.call(47, 0)[0])
     }
     pub fn trailing(&self) -> f64 {
-        f64::from_bits(self.call(14, 0)[2])
+        f64::from_bits(self.call(47, 0)[1])
     }
     pub fn scroll_extent(&self) -> f64 {
         f64::from_bits(self.call(14, 0)[3])
@@ -310,6 +337,51 @@ impl SizeIndex {
     }
     pub fn max_offset(&self, viewport: f64) -> f64 {
         f64::from_bits(self.call(17, viewport.to_bits())[0])
+    }
+    pub(crate) fn measurement_token(&self, key: &str) -> Option<MeasurementToken> {
+        let m = self.send(28, key.as_bytes(), &[], word(0)).unwrap();
+        (m[0] != 0).then_some(MeasurementToken {
+            epoch: m[1],
+            generation: m[2],
+        })
+    }
+    pub(crate) fn is_measured(&self, key: &str) -> bool {
+        self.send(28, key.as_bytes(), &[], word(0)).unwrap()[3] != 0
+    }
+    pub(crate) fn set_measured_height(
+        &mut self,
+        key: &str,
+        token: MeasurementToken,
+        height: f64,
+    ) -> Result<bool, IndexError> {
+        let mut m = word(0);
+        m[1] = token.epoch;
+        m[2] = token.generation;
+        m[3] = height.to_bits();
+        Ok(self.send(29, key.as_bytes(), &[], m)?[0] != 0)
+    }
+    pub(crate) fn padded_extent_definitely_fits(&self, maximum: f64) -> bool {
+        self.call(19, maximum.to_bits())[0] != 0
+    }
+    pub(crate) fn spread_estimates(
+        &mut self,
+        range: Range<usize>,
+        delta: f64,
+    ) -> Result<(), IndexError> {
+        let mut m = word(number(range.start));
+        m[1] = number(range.end);
+        m[2] = delta.to_bits();
+        self.send(25, &[], &[], m).map(drop)
+    }
+    pub(crate) fn noise_at(&self, i: usize, size: f64) -> bool {
+        let mut m = word(number(i));
+        m[1] = size.to_bits();
+        self.send(18, &[], &[], m).unwrap()[0] != 0
+    }
+    pub(crate) fn denoised(&self, i: usize, size: f64) -> f64 {
+        let mut m = word(number(i));
+        m[1] = size.to_bits();
+        f64::from_bits(self.send(49, &[], &[], m).unwrap()[1])
     }
     pub fn set_measured_height_at(
         &mut self,
@@ -375,6 +447,14 @@ impl SizeIndex {
         m[7] = Self::resolve(anchor, f);
         let answer = self.send(32, &[], &[], m)?;
         Ok((f64::from_bits(answer[0]), f64::from_bits(answer[1])))
+    }
+    pub fn window(
+        &self,
+        offset: f64,
+        viewport: f64,
+        pins: [Option<&str>; 2],
+    ) -> Result<Window, IndexError> {
+        self.window_led(offset, viewport, [viewport; 2], pins)
     }
     pub fn window_led(
         &self,

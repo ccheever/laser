@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,514 and 1,161 production K lines respectively. All twenty
+and session, 1,545 and 1,161 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Eight collaborator directories have landed through aa1a78cb3. The
 lead answered their notes without changing the shared layout. All
@@ -43,19 +43,19 @@ layout turns still use Rust. See the two group READMEs.
 | Check | Result | Scope |
 |---|---|---|
 | Index scalars | 1/1 and Node | 54 Rust vectors |
-| Index owner | 25/25 | 1,541 operations in 22 traces plus three private tests |
-| Native index surface | 51 membership operations, 12 preview edits and two refused replacements matched | Original indexed, splice, resize and anchor observations |
+| Index owner | 28/28 | 1,742 operations in 25 traces plus three private tests |
+| Native index surface | 126 membership operations, 283 measurement and geometry calls, 12 preview edits and two refused replacements matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 52/52 | 1,281 operations in 36 traces plus 16 private tests |
 | Session portable subset | Node passed | 74 launch and modal cases |
 | Native session adapter | 1,281/1,281 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
-| Joined graph | 9/9 | All ten landed groups, through the end-buffer change |
+| Joined graph | 9/9 | All ten landed groups, through the native preview pool |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,673 references in 271 LLP documents |
 
-Lean certified 543/1,087 sites on the index trace, 972/1,557 on the
-session trace and 4,629/9,151 on the joined helpers. The join predates
-the native preview pool. Focused replay evidence is separate from the
+Lean certified 552/1,130 sites on the index trace, 972/1,557 on the
+session trace and 4,647/9,191 on the joined helpers. The join predates
+the measurement work changes. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
-splice work and four more for the end buffers and resize failed as expected. The earlier 1,059-call command slice
+splice work and four more for the end buffers and resize failed as expected. All ten preview mutations were detected. The earlier 1,059-call command slice
 caught all 87 seeded mutations. The new mounted harness observed 17
 numeric actions and 30 stores, six nonempty journal batches, 50 geometry
 calls, 316 name lookups, 98 write-position reads, 14 timer snapshots,
@@ -74,7 +74,11 @@ All 1,081 mounted operations matched. Catalogue passed 41/41.
 The bytecode group passed 482 and ignored six across both packages on
 each side. Its single failure on each side was the same census. The
 files and test results matched. Clocks passed 1/1 schema and 40/40
-on both native and wasm32. Its remaining checks are running.
+on both native and wasm32. It detected 12 mutations. The stock
+census and the adapted plan run failed the same census with identical
+output. The latter also passed 457 tests. The adapted cost tests
+passed 25 and ignored six. Paint passed native and wasm32 replay.
+Its integration tests are running.
 
 ## Earlier failures and corrections
 

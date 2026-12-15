@@ -133,6 +133,8 @@ def index(data):
     evidence["rungs"]["2"][-1]["membership"]=int(membership)
     previews,=re.findall(r"^(\d+) interleaved previews matched$",output,re.M)
     evidence["rungs"]["2"][-1]["previews"]=int(previews)
+    methods,=re.findall(r"^(\d+) measurement and geometry operations matched$",output,re.M)
+    evidence["rungs"]["2"][-1]["methods"]=int(methods)
     return base, tests
 
 

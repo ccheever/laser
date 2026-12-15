@@ -357,8 +357,23 @@ impl Trace {
                 }
             }
             35 => Ok(vec![bits(idx.tree.sums[i]), idx.tree.measured[i]]),
+            47 => Ok(vec![bits(idx.leading()),bits(idx.trailing()),bits(idx.item_gap())]),
+            48 => Ok(vec![idx.shared_key(i).is_some() as u64]),
+            49 => {
+                let noise = idx.noise_at(i, f(1));
+                let before = work::entries();
+                let result = idx.denoised(i,f(1));
+                return self.observed(op, key, &[], x, 0,
+                    vec![noise as u64, bits(result),work::entries()-before]);
+            }
             _ => unreachable!(),
         };
+        if matches!(op, 20 | 22 | 25 | 29 | 47 | 48) {
+            let code = res.as_ref().err().map_or(0, status);
+            let mut answer = res.unwrap_or_default();
+            answer.push(work::entries() - before);
+            return self.observed(op, key, &[], x, code, answer);
+        }
         let res = res.map(|mut answer| {
             if matches!(op, 13 | 15 | 16) {
                 answer.resize(8, 0);
@@ -729,6 +744,51 @@ pub fn traces() {
     t.do_op(3, &[]);
     t.do_op(7, &[]);
     t.do_op(8, &[]);
+    t.inspect();
+    let mut t = Trace::new("accessors", 5.);
+    t.replace(&["one","", "β", "four"],None);
+    t.step(5,"tail",&[]);
+    t.step(6,"head",&[]);
+    t.do_op(23,&[bits(2.)]);
+    t.do_op(24,&[bits(1.5)]);
+    t.do_op(47,&[]);
+    t.measure(1,2.5);
+    t.measure(0,0.);
+    for i in [0,1,2,5,6] {
+        t.do_op(48,&[i]);
+        for n in [2.499,0.,0.001,9.] {
+            t.do_op(49,&[i,bits(n)]);
+        }
+    }
+    t.do_op(33,&[bits(8.),bits(2.),bits(2.),bits(2.),0,5]);
+    t.do_op(26,&[bits(4.),bits(1.),1,2]);
+    t.do_op(47,&[]);
+    t.do_op(33,&[bits(0.),bits(0.),bits(0.),bits(0.),3,NONE]);
+    t.inspect();
+    let mut t = Trace::new("spread_work", 4.);
+    t.replace(&["one","two","three"],None);
+    t.step(5,"tail",&[]);
+    t.step(6,"head",&[]);
+    t.do_op(1,&[]);
+    t.measure(1,4.);
+    t.measure(1,4.);
+    t.measure(0,3.);
+    t.step(22,"head",&[]);
+    t.step(22,"two",&[]);
+    t.do_op(25,&[0,9,bits(16.)]);
+    t.do_op(25,&[1,2,bits(1.)]);
+    t.do_op(25,&[0,5,bits(-128.)]);
+    t.do_op(25,&[0,5,bits(f64::INFINITY)]);
+    t.inspect();
+    t.do_op(3,&[]);
+    t.inspect();
+    let mut t = Trace::new("spread_overflow", 0.);
+    t.replace(&["one","two","three"],None);
+    t.measure(1,f64::MAX/2.);
+    t.do_op(1,&[]);
+    t.do_op(25,&[0,3,bits(f64::MAX)]);
+    t.inspect();
+    t.do_op(3,&[]);
     t.inspect();
     let mut t = Trace::new("parallel_previews", 3.5);
     t.replace(&["a", "b", "c", "d", "e"], None);

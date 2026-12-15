@@ -171,7 +171,7 @@ fn cp_index_push_one(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit 
 	s.generation+=1
 	let leaf=CpIndexNode(bits: s.estimate, measured: 0, generation: s.generation, first:, count: key.len, hash:, link: CP_MISS)
 	let placed=cp_index_place(s:, edit nodes:, at:, value: leaf)
-	let pulled=cp_index_update(edit s:, edit nodes:, at:)
+	let pulled=cp_index_update(edit s:, edit nodes:, at:, both: true)
 	if height==0.0: s.zeros+=1
 	if front:
 		s.head-=1
@@ -213,7 +213,7 @@ fn cp_index_pop(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes
 	before.link=leaf.link
 	nodes[s.start+prev]=before
 	nodes[s.start+at]=cp_index_vacant()
-	let pulled=cp_index_update(edit s:, edit nodes:, at:)
+	let pulled=cp_index_update(edit s:, edit nodes:, at:, both: true)
 	if f64_from_bits(leaf.bits)==0.0: s.zeros-=1
 	if front:
 		s.head+=1

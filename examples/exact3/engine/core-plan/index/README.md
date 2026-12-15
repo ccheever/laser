@@ -60,6 +60,9 @@ Rollback an armed turn on refusal. A trap invalidates the owner.
 | 44 | Token, row position, height bits | Replace one preview leaf |
 | 45 | Token | Raw root bits, without gap adjustment |
 | 46 | Token | Release preview and all edited paths |
+| 47 | None | Leading, trailing and item gap, without reading the tree |
+| 48 | Row number | Presence of a shared key, charging one read if present |
+| 49 | Row number and candidate height | Same as 18 with the work of denoised rather than noise_at |
 
 Use read_key after 12 or order after 36 with caller storage for the
 reported sizes. Order returns concatenated key bytes and exclusive u32
@@ -168,3 +171,17 @@ The native Rust adapter passes a map as position pairs, sends both
 elements of each splice move and uses the paired byte offsets to
 recover a rejected key. The adapter probe checks these methods through
 the emitted Rust bindings.
+
+## Logical measurement work
+
+Word 9 covers measurement by position and key, invalidation of one
+key and spreading over estimates. The central rows contribute one
+logical entry per access. The end buffers do not. Updating only
+height or only epoch counts two child reads per ancestor. Updating
+both counts four. A refused estimate spread can leave an earlier
+height visible until rollback.
+
+The native adapter keeps a borrowed key snapshot from order. A shared
+key access charges one entry even when the cache is warm. The cache
+preserves the key contents and the borrow lifetime. Pointer identity
+with an Rc passed in by the caller is outside this projection.

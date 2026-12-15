@@ -55,6 +55,19 @@ fn main() {
     assert!(cases > 0);
     println!("{cases} refused replacements matched");
     println!("{} interleaved previews matched", replay_previews());
+    let methods = [
+        "measure",
+        "preview",
+        "spread_work",
+        "spread_overflow",
+        "accessors",
+    ]
+    .map(replay_membership);
+    assert!(methods.iter().all(|n| *n != 0));
+    println!(
+        "{} measurement and geometry operations matched",
+        methods.iter().sum::<usize>()
+    );
     let membership = ["indexed", "indexed_overflow", "refused_ends"].map(replay_membership);
     assert!(membership.iter().all(|n| *n != 0));
     println!(
@@ -96,6 +109,7 @@ fn replay_membership(trace: &str) -> usize {
     ))
     .unwrap();
     let mut cases = 0;
+    let mut segments = vec![];
     for line in lines {
         let row: Vec<_> = line.split('\t').collect();
         let data: Vec<u8> = row[3]
@@ -141,6 +155,7 @@ fn replay_membership(trace: &str) -> usize {
             "36" => {
                 let order = keys(&data, &ends, 1);
                 assert_eq!(order.len(), index.len());
+                assert_eq!(index.order().as_ref(), order);
                 for (i, key) in order.iter().enumerate() {
                     assert_eq!(index.key(i), Some(key.as_ref()));
                 }
@@ -155,17 +170,156 @@ fn replay_membership(trace: &str) -> usize {
                 }
                 index.replace_keys_indexed(order, map)
             }
-            "11" | "12" | "13" | "14" | "35" => continue,
+            "11" => Ok(assert_eq!(
+                index.position(core::str::from_utf8(&data).unwrap()),
+                position(expected[0])
+            )),
+            "12" => {
+                let i = args[0] as usize;
+                assert_eq!(index.height(i).map(f64::to_bits), expected.get(1).copied());
+                if expected[0] == 1 {
+                    assert_eq!(
+                        index.measurement_token_at(i),
+                        Some(MeasurementToken {
+                            epoch: expected[2],
+                            generation: expected[3]
+                        })
+                    );
+                    assert_eq!(index.is_measured_at(i), expected[2] == expected[4]);
+                    assert_eq!(index.shared_key(i).unwrap().len() as u64, expected[5]);
+                }
+                Ok(())
+            }
+            "13" => {
+                let prefix = index.prefix(args[0] as usize);
+                assert_eq!(prefix.is_some() as u64, expected[0]);
+                if let Some(size) = prefix {
+                    assert_eq!(size.to_bits(), expected[1]);
+                }
+                Ok(())
+            }
+            "14" => Ok(assert_eq!(
+                [
+                    index.total_height(),
+                    index.leading(),
+                    index.trailing(),
+                    index.scroll_extent(),
+                    index.item_gap()
+                ]
+                .map(f64::to_bits),
+                expected[..5]
+            )),
+            "15" => Ok(assert_eq!(
+                index.range_measured(args[0] as usize..args[1] as usize) as u64,
+                expected[0]
+            )),
+            "18" => {
+                let i = args[0] as usize;
+                let size = f64::from_bits(args[1]);
+                assert_eq!(index.noise_at(i, size) as u64, expected[0]);
+                assert_eq!(index.denoised(i, size).to_bits(), expected[1]);
+                Ok(())
+            }
+            "19" => Ok(assert_eq!(
+                index.padded_extent_definitely_fits(f64::from_bits(args[0])) as u64,
+                expected[0]
+            )),
+            "21" => index.invalidate_all(),
+            "22" => index
+                .invalidate_row(core::str::from_utf8(&data).unwrap())
+                .map(|tok| assert_eq!([tok.epoch, tok.generation], expected[..2])),
+            "23" => Ok(index.set_leading(f64::from_bits(args[0]))),
+            "24" => Ok(index.set_trailing(f64::from_bits(args[0]))),
+            "25" => {
+                index.spread_estimates(args[0] as usize..args[1] as usize, f64::from_bits(args[2]))
+            }
+            "27" => {
+                let mut preview = index.preview_heights();
+                for (&p, bytes) in ends.iter().zip(data.chunks_exact(8)) {
+                    preview.set_height(p as usize, f64::from_le_bytes(bytes.try_into().unwrap()));
+                }
+                assert_eq!(preview.total_height().to_bits(), expected[0]);
+                Ok(())
+            }
+            "28" => {
+                let key = core::str::from_utf8(&data).unwrap();
+                let tok = index.measurement_token(key);
+                assert_eq!(tok.is_some() as u64, expected[0]);
+                if let Some(t) = tok {
+                    assert_eq!(
+                        [t.epoch, t.generation, index.is_measured(key) as u64],
+                        expected[1..4]
+                    );
+                }
+                Ok(())
+            }
+            "29" => index
+                .set_measured_height(
+                    core::str::from_utf8(&data).unwrap(),
+                    MeasurementToken {
+                        epoch: args[1],
+                        generation: args[2],
+                    },
+                    f64::from_bits(args[3]),
+                )
+                .map(|ok| assert_eq!(ok as u64, expected[0])),
+            "33" => {
+                let pins = [args[4], args[5]].map(|at| position(at).and_then(|i| index.key(i)));
+                assert_eq!([args[2], args[3]], [args[1]; 2]);
+                let window = index
+                    .window(f64::from_bits(args[0]), f64::from_bits(args[1]), pins)
+                    .unwrap();
+                assert_eq!(window.offset.to_bits(), expected[0]);
+                assert_eq!(window.visible, range(expected[1]));
+                assert_eq!(window.overscan, range(expected[2]));
+                assert_eq!(window.segments.len() as u64, expected[3]);
+                segments = window.segments;
+                Ok(())
+            }
+            "34" => Ok(assert_eq!(segments[args[0] as usize], range(expected[0]))),
+            "35" => continue,
+            "47" => Ok(assert_eq!(
+                [index.leading(), index.trailing(), index.item_gap()].map(f64::to_bits),
+                expected[..3]
+            )),
+            "48" => Ok(assert_eq!(
+                index.shared_key(args[0] as usize).is_some() as u64,
+                expected[0]
+            )),
+            "49" => Ok(assert_eq!(
+                index
+                    .denoised(args[0] as usize, f64::from_bits(args[1]))
+                    .to_bits(),
+                expected[1]
+            )),
+
             op => panic!("missing wrapper for {op}"),
         };
         match (row[6], result) {
             ("0", Ok(()))
             | ("1", Err(IndexError::InvalidHeight))
             | ("5", Err(IndexError::ExtentOverflow)) => (),
+            ("4", Err(IndexError::UnknownKey(key))) => assert_eq!(key, "lost"),
             ("3", Err(IndexError::DuplicateKey(key))) => assert_eq!(key, "tail"),
             pair => panic!("{pair:?} on {line}"),
         }
-        if matches!(row[2], "4" | "9" | "26" | "42") {
+        if matches!(
+            row[2],
+            "4" | "9"
+                | "11"
+                | "13"
+                | "15"
+                | "20"
+                | "22"
+                | "25"
+                | "26"
+                | "27"
+                | "29"
+                | "42"
+                | "47"
+                | "48"
+                | "49"
+        ) {
             assert_eq!(
                 work::entries() - before,
                 *expected.last().unwrap(),

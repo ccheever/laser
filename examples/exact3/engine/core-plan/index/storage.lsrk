@@ -142,11 +142,13 @@ fn cp_index_place(s: CpIndexState, edit nodes: Arena[CpIndexNode], at: u32, valu
 	nodes[s.start+at]=leaf
 	return true
 
-fn cp_index_pull(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], p: u32) -> bool:
+fn cp_index_pull(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], p: u32, both: bool) -> bool:
 	facets no_gc
 	let left=nodes.at(s.start+p*2)
 	let right=nodes.at(s.start+p*2+1)
-	s.entries+=4
+	// Both fields share a K node. Rust can update sums and epochs separately.
+	s.entries+=2
+	if both: s.entries+=2
 	let at=s.start+p
 	var item=nodes.at(at)
 	item.bits=f64_to_bits(f64_from_bits(left.bits)+f64_from_bits(right.bits))
@@ -159,7 +161,7 @@ fn cp_index_rebuild(edit s: CpIndexState, edit nodes: Arena[CpIndexNode]) -> boo
 	var p=s.base
 	while p>1:
 		p-=1
-		let pulled=cp_index_pull(edit s:, edit nodes:, p:)
+		let pulled=cp_index_pull(edit s:, edit nodes:, p:, both: true)
 	let root=nodes.at(s.start+1)
 	return cp_index_finite(f64_from_bits(root.bits))
 
@@ -179,12 +181,12 @@ fn cp_index_save_path(s: CpIndexState, nodes: Arena[CpIndexNode], edit undo: Are
 		p=p/2
 	return true
 
-fn cp_index_update(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], at: u32) -> bool:
+fn cp_index_update(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], at: u32, both: bool) -> bool:
 	facets no_gc, fuel
 	var p=at
 	while p>1:
 		p=p/2
-		let pulled=cp_index_pull(edit s:, edit nodes:, p:)
+		let pulled=cp_index_pull(edit s:, edit nodes:, p:, both:)
 	return true
 
 fn cp_index_fits(edit s: CpIndexState, nodes: Arena[CpIndexNode], at: u32, value: f64) -> bool:

@@ -102,7 +102,7 @@ EDITS.update({
     'map_end_rows': ('old>=s.front and old<s.length-s.back', 'old<s.length'),
     'map_prefix': ('if not indexed: prefix=as_u64(i)+1', 'if false: prefix=as_u64(i)+1'),
     'splice_slices': ('as_u64(kept_total)*2+as_u64(n)+1', 'as_u64(kept_total)+as_u64(n)+1'),
-    'splice_copy': ('s.entries+=cost\n', 's.entries+=0\n'),
+    'splice_copy': ('s.entries+=cost\n\tvar next=s', 's.entries+=0\n\tvar next=s'),
 })
 
 EDITS.update({
@@ -130,4 +130,14 @@ EDITS.update({
     "loan_reclaim": ("if at!=handle and node.right!=CP_MISS:", "if false:"),
     "loan_root": ("if status==0: view[handle].left=pool.root", "if status==0: view[handle].left=CP_MISS"),
     "loan_exhaustion": ("if pool.generation==CP_MISS: return 7", "if pool.generation==CP_MISS: return 6"),
+})
+
+EDITS.update({
+    "charge_buffer": ("if i>=s.front and i<s.length-s.back: return 1", "if i<s.length: return 1"),
+    "charge_repeat": ("if row.bits==msg[3]: s.entries+=cost", "if row.bits==msg[3]: s.entries+=0"),
+    "charge_epoch": ("if both: s.entries+=2", "if true: s.entries+=2"),
+    "charge_spread": ("s.entries+=2*cp_index_row_charge(s:, i:)", "s.entries+=cp_index_row_charge(s:, i:)"),
+    "charge_denoised": ("if op==49: s.entries+=cp_index_row_charge(s:, i:)", "if op==49: s.entries+=0"),
+    "charge_gap": ("msg[2]=s.gap", "msg[2]=s.leading"),
+    "charge_borrow": ("s.entries+=1\n\t\t\tmsg[0]=1", "s.entries+=0\n\t\t\tmsg[0]=1"),
 })
