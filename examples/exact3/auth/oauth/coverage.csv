@@ -3,9 +3,9 @@ auth/oauth/src/config.rs,167,src,partial,2,config.lsrk vendor/secrets/lib.lsrk,U
 auth/oauth/src/error.rs,124,src,partial,2,error.lsrk,Public diagnostics and retry policy. Secret mapping awaiting differential
 auth/oauth/src/lib.rs,28,src,complete,2,lib.lsrk vendor/base/digest.lsrk vendor/base/codec.lsrk vendor/base/text.lsrk,Account key and UTF-8 checks
 auth/oauth/src/refresh.rs,508,src,untouched,0,,Pending
-auth/oauth/src/session.rs,1124,src,untouched,0,,Pending
+auth/oauth/src/session.rs,1124,src,partial,2,record.lsrk,Stored metadata and deadlines only
 auth/oauth/src/tests.rs,56,test,untouched,0,,Pending
-auth/oauth/src/tests/expiry.rs,753,test,untouched,0,,Pending
+auth/oauth/src/tests/expiry.rs,753,test,partial,2,record.lsrk,Legacy and out-of-range metadata only
 auth/oauth/src/tests/refresh.rs,201,test,untouched,0,,Pending
 auth/oauth/src/transport.rs,197,src,partial,2,transport.lsrk,Token acceptance and expiry and HTTP refusal. Host exchange pending
 auth/oauth/tests/refresh.rs,846,test,partial,2,transport.lsrk,Refusal bodies and response statuses only

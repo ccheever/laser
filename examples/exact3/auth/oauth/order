@@ -14,3 +14,4 @@ error.lsrk
 transport.lsrk
 vendor/secrets/local.lsrk
 config.lsrk
+record.lsrk

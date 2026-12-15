@@ -1,14 +1,14 @@
 {
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "source_sha256": "c5f76cb2af92eb0241a78b5b113875f814336fb0899861501c8fa9de6d6ebed9",
+  "source_sha256": "873a331547345807d237186417fbc59f350cba9ee38a5ec63c98ca7f92bfb717",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/oauth-check/abi --static-lib $CARGO_TARGET_DIR/oauth-check/abi/libport.a"
     ],
-    "approved": 1123,
-    "residual": 574
+    "approved": 1224,
+    "residual": 619
   },
   "tools": {
     "commands": [
@@ -26,11 +26,12 @@
       "$LASER test $CARGO_TARGET_DIR/oauth-check/seed2.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/oauth-check/seed3.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/oauth-check/seed4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed5.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed5.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed6.lsrk --json"
     ],
-    "oracle": 241,
-    "sha256": "5a5ea7840acdf91652f83dcacc79d4a4a04d4d685a48b879de64488e29dec93c",
-    "tests": 243,
+    "oracle": 262,
+    "sha256": "032a3a4504153421d675f0ad92e0af39b6b1cefabd851126273af62e545ebaea",
+    "tests": 264,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -66,6 +67,11 @@
         "if role==7: return sec_name",
         "if role==6: return sec_name",
         14
+      ],
+      [
+        "r[2]>1: return false",
+        "r[2]>=0: return false",
+        7
       ]
     ]
   },
@@ -76,6 +82,6 @@
       "$LASER build $CARGO_TARGET_DIR/oauth-check/cases.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=2097152 -o $CARGO_TARGET_DIR/oauth-check/oauth.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/oauth-check/oauth.wasm"
     ],
-    "passed": 243
+    "passed": 264
   }
 }

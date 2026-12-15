@@ -1,3 +1,4 @@
+include!("records.rs");
 include!("config_cases.rs");
 include!("wire.rs");
 include!("errors.rs");
@@ -5,7 +6,7 @@ use exact_auth_oauth::account_key;
 fn bytes(s: &[u8]) -> String {
     format!("b\"{}\"",s.iter().map(|b|format!("\\x{b:02x}")).collect::<String>())
 }
-fn main() { config_cases(); errors(); wire();
+fn main() { records(); config_cases(); errors(); wire();
     let source=include_str!("../tests/session.rs");
     let keys=source.split("fn assert_account_keys").nth(1).unwrap().split("Ok(())").next().unwrap();
     let mut pairs=vec![];

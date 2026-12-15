@@ -36,3 +36,12 @@ boundaries, controls, encoded duplicate and reserved query fields, port
 ranges and callback schemes. The IPv6 reader comes from grants/local.
 The local URL subset has no complete IDNA or WHATWG host normalization.
 Acceptance outside these cases remains a risk, especially malformed domains.
+
+## Durable records
+
+The reader respects unknown-field rejection and distinguishes null,
+absent, legacy integer and precise deadlines. Using the Rust lease API,
+21 vectors compare committed revision or refusal. Accepted canonical
+inputs must serialize byte-for-byte, including omitted zero turn and
+the original deadline type. The 264 checks include short and malformed
+input, but do not exhaust serde untagged representations.
