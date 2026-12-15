@@ -112,7 +112,10 @@ def overlay(src):
         finished+=1;
     }""")
     code=body(code,'fn continue_drive(', (here/'drive.rs').read_text())
-    p.write_text(code[:code.index('fn enqueue(')]+(here/'drive_message.rs').read_text())
+    code=code.replace('data::decode(bytes).map_err(|error| error.to_string())?', 'decode_drive(bytes)?')
+    code=code.replace('data::decode::<Drive>(bytes).map_err(|e|e.to_string())?', 'decode_drive(bytes)?')
+    assert code.count('decode_drive(bytes)?')==2
+    p.write_text(code[:code.index('fn enqueue(')]+(here/'drive_message.rs').read_text()+(here/'decode.rs').read_text())
 
 def integrated(s,r,run,ev):
     dest=workspace(s/'adapter',r.parents[1])

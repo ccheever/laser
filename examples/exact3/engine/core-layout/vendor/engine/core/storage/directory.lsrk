@@ -1,0 +1,255 @@
+// A forest shares one store, node arena and edge arena. Zero denotes the
+// empty subtree. A branch key is any representative of its upper prefix.
+record CoreDirectory:
+	root: u32
+
+record CoreDirectoryStore:
+	free: u32
+	available: u32
+
+record CoreDirNode:
+	key: u64
+	value: u64
+	refs: u64
+	shift: u32
+	next: u32
+
+fn core_directory_default() -> CoreDirectory:
+	facets no_gc
+	return CoreDirectory(root: 0)
+
+fn core_directory_is_empty(tree: CoreDirectory) -> bool:
+	facets no_gc
+	return tree.root==0
+
+fn core_dir_nibble(key: u64, shift: u32) -> u32:
+	facets no_gc
+	return as_u32((key>>shift)&15)
+
+fn core_dir_diff(a, b: u64) -> u32:
+	facets no_gc, fuel
+	let bits=a^b
+	var shift: u32=60
+	while shift>0 and (bits>>shift)==0:
+		shift-=4
+	return shift
+
+fn core_dir_fits(node: CoreDirNode, key: u64) -> bool:
+	facets no_gc
+	if node.shift==60: return true
+	return ((node.key^key)>>(node.shift+4))==0
+
+fn core_directory_get(tree: CoreDirectory, nodes: Arena[CoreDirNode], links: Arena[u32], key: u64) -> CoreColumnRead:
+	facets no_gc, fuel
+	var id=tree.root
+	while id!=0:
+		let node=nodes.at(id-1)
+		if node.shift==64:
+			if node.key==key: return CoreColumnRead(value: node.value, present: true)
+			break
+		if not core_dir_fits(node:, key:): break
+		id=links.at((id-1)*16+core_dir_nibble(key:, shift: node.shift))
+	return CoreColumnRead(value: 0, present: false)
+
+fn core_dir_retain(edit nodes: Arena[CoreDirNode], id: u32) -> unit:
+	facets no_gc
+	if id!=0:
+		var node=nodes.at(id-1)
+		node.refs+=1
+		nodes[id-1]=node
+
+fn core_directory_clone(tree: CoreDirectory, edit nodes: Arena[CoreDirNode]) -> CoreDirectory:
+	facets no_gc
+	let held=core_dir_retain(edit nodes:, id: tree.root)
+	return tree
+
+// At most sixteen copied branches and either a copied entry or a fork
+// with its new entry. All fallible growth precedes the first tree edit.
+fn core_dir_reserve(edit store: CoreDirectoryStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	while store.available<18:
+		if nodes.len>=268435455: return false
+		let blank=CoreDirNode(key: 0, value: 0, refs: 0, shift: 64, next: store.free)
+		if not nodes.push(blank): return false
+		let mark=links.len
+		for i in 0..<16:
+			if not links.push(0):
+				while links.len>mark:
+					links.pop()
+				nodes.pop()
+				return false
+		store.free=nodes.len
+		store.available+=1
+	return true
+
+fn core_dir_alloc(edit store: CoreDirectoryStore, edit nodes: Arena[CoreDirNode], node: CoreDirNode) -> u32:
+	facets no_gc
+	let id=store.free
+	let blank=nodes.at(id-1)
+	store.free=blank.next
+	store.available-=1
+	nodes[id-1]=node
+	return id
+
+fn core_dir_recycle(edit store: CoreDirectoryStore, edit nodes: Arena[CoreDirNode], id: u32) -> unit:
+	facets no_gc
+	nodes[id-1]=CoreDirNode(key: 0, value: 0, refs: 0, shift: 64, next: store.free)
+	store.free=id
+	store.available+=1
+
+fn core_dir_own(edit store: CoreDirectoryStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], id: u32) -> u32:
+	facets no_gc, fuel
+	var node=nodes.at(id-1)
+	if node.refs==1: return id
+	node.refs-=1
+	nodes[id-1]=node
+	node.refs=1
+	let copy=core_dir_alloc(edit store:, edit nodes:, node:)
+	if node.shift!=64:
+		for i in 0..<16:
+			let child=links.at((id-1)*16+i)
+			let held=core_dir_retain(edit nodes:, id: child)
+			links[(copy-1)*16+i]=child
+	return copy
+
+fn core_dir_install(edit tree: CoreDirectory, edit links: Arena[u32], edge, id: u32) -> unit:
+	facets no_gc
+	if edge==4294967295:
+		tree.root=id
+	else:
+		links[edge]=id
+
+fn core_directory_put(edit tree: CoreDirectory, edit store: CoreDirectoryStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], key, value: u64) -> bool:
+	facets no_gc, fuel
+	if not core_dir_reserve(edit store:, edit nodes:, edit links:): return false
+	let leaf=CoreDirNode(key:, value:, refs: 1, shift: 64, next: 0)
+	var edge: u32=4294967295
+	var id=tree.root
+	while id!=0:
+		let node=nodes.at(id-1)
+		if node.shift==64 and node.key==key:
+			let owned=core_dir_own(edit store:, edit nodes:, edit links:, id:)
+			let installed=core_dir_install(edit tree:, edit links:, edge:, id: owned)
+			nodes[owned-1]=leaf
+			return true
+		if node.shift==64 or not core_dir_fits(node:, key:):
+			let shift=core_dir_diff(a: key, b: node.key)
+			let entry=core_dir_alloc(edit store:, edit nodes:, node: leaf)
+			let fork=CoreDirNode(key:, value: 0, refs: 1, shift:, next: 0)
+			let parent=core_dir_alloc(edit store:, edit nodes:, node: fork)
+			let base=(parent-1)*16
+			for i in 0..<16:
+				links[base+i]=0
+			links[base+core_dir_nibble(key: node.key, shift:)]=id
+			links[base+core_dir_nibble(key:, shift:)]=entry
+			let installed=core_dir_install(edit tree:, edit links:, edge:, id: parent)
+			return true
+		let owned=core_dir_own(edit store:, edit nodes:, edit links:, id:)
+		let installed=core_dir_install(edit tree:, edit links:, edge:, id: owned)
+		edge=(owned-1)*16+core_dir_nibble(key:, shift: node.shift)
+		id=links.at(edge)
+	let entry=core_dir_alloc(edit store:, edit nodes:, node: leaf)
+	let installed=core_dir_install(edit tree:, edit links:, edge:, id: entry)
+	return true
+
+// Exclusive replacement of an existing word. A missing key never grows a tree.
+fn core_directory_get_mut(edit tree: CoreDirectory, edit store: CoreDirectoryStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], key, value: u64) -> bool:
+	facets no_gc, fuel
+	let prev=core_directory_get(tree:, nodes:, links:, key:)
+	if not prev.present: return false
+	return core_directory_put(edit tree:, edit store:, edit nodes:, edit links:, key:, value:)
+
+fn core_directory_remove(edit tree: CoreDirectory, edit store: CoreDirectoryStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], key: u64) -> bool:
+	facets no_gc, fuel
+	let prev=core_directory_get(tree:, nodes:, links:, key:)
+	if not prev.present: return true
+	if not core_dir_reserve(edit store:, edit nodes:, edit links:): return false
+	var id=tree.root
+	var edge: u32=4294967295
+	var parent: u32=0
+	var above: u32=4294967295
+	while id!=0:
+		var node=nodes.at(id-1)
+		if node.shift==64:
+			if node.refs==1:
+				let freed=core_dir_recycle(edit store:, edit nodes:, id:)
+			else:
+				node.refs-=1
+				nodes[id-1]=node
+			let removed=core_dir_install(edit tree:, edit links:, edge:, id: 0)
+			if parent==0: return true
+			var only: u32=0
+			for i in 0..<16:
+				let child=links.at((parent-1)*16+i)
+				if child!=0:
+					if only!=0: return true
+					only=child
+			let folded=core_dir_install(edit tree:, edit links:, edge: above, id: only)
+			let gone=core_dir_recycle(edit store:, edit nodes:, id: parent)
+			return true
+		parent=core_dir_own(edit store:, edit nodes:, edit links:, id:)
+		let installed=core_dir_install(edit tree:, edit links:, edge:, id: parent)
+		above=edge
+		edge=(parent-1)*16+core_dir_nibble(key:, shift: node.shift)
+		id=links.at(edge)
+	return false
+
+// A DFS stack needs one current edge plus fifteen siblings at each
+// of sixteen levels. The stack is loaned for the cursor lifetime.
+record CoreDirWalk:
+	top: u32
+	released: u32
+	checkpoint: bool
+
+fn core_directory_iter(tree: CoreDirectory, edit stack: Slice[u32]) -> CoreDirWalk:
+	facets no_gc
+	var walk=CoreDirWalk(top: 0, released: 0, checkpoint: false)
+	if tree.root!=0:
+		stack[0]=tree.root
+		walk.top=1
+	return walk
+
+fn core_directory_next(nodes: Arena[CoreDirNode], links: Arena[u32], edit stack: Slice[u32], edit walk: CoreDirWalk) -> u32:
+	facets no_gc, fuel
+	while walk.top>0:
+		walk.top-=1
+		let id=stack[walk.top]
+		let node=nodes.at(id-1)
+		if node.shift==64: return id
+		for i in 0..<16:
+			let child=links.at((id-1)*16+(15-i))
+			if child!=0:
+				stack[walk.top]=child
+				walk.top+=1
+	return 0
+
+fn core_directory_drop_start(edit tree: CoreDirectory, edit stack: Slice[u32]) -> CoreDirWalk:
+	facets no_gc
+	let walk=core_directory_iter(tree:, edit stack:)
+	tree.root=0
+	return walk
+
+// Dispose a returned payload before yielding at a checkpoint. Continue
+// until both top and checkpoint are zero. Shared subtrees stay alive.
+fn core_directory_drop_next(edit store: CoreDirectoryStore, edit nodes: Arena[CoreDirNode], links: Arena[u32], edit stack: Slice[u32], edit walk: CoreDirWalk) -> CoreColumnRead:
+	facets no_gc, fuel
+	walk.checkpoint=false
+	while walk.top>0:
+		walk.top-=1
+		let id=stack[walk.top]
+		var node=nodes.at(id-1)
+		if node.refs>1:
+			node.refs-=1
+			nodes[id-1]=node
+		else:
+			let gone=core_dir_recycle(edit store:, edit nodes:, id:)
+			walk.released+=1
+			walk.checkpoint=walk.released%16==0
+			if node.shift==64: return CoreColumnRead(value: node.value, present: true)
+			for i in 0..<16:
+				let child=links.at((id-1)*16+i)
+				if child!=0:
+					stack[walk.top]=child
+					walk.top+=1
+			if walk.checkpoint: break
+	return CoreColumnRead(value: 0, present: false)

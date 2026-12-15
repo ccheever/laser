@@ -1,19 +1,24 @@
 {
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "7bba7e348fcd1c4935e67b10def3852fb6812cc40aa17e7658ea4165f98b589f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin_command": "cat $KPORT/compiler-pin",
+  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
   "rung1": {
     "commands": [
+      "rustc --version",
       "$LASER build corepkg.lsrk --lean --release --emit-abi $WORK --static-lib libcorepkg.a",
       "$LASER verify corepkg.lsrk --lean --json",
       "$LASER build corepkg.lsrk --lean --release --target=wasm32 -o pkg.wasm"
     ],
-    "approved": 311,
-    "residual": 93
+    "source_sha256": "ec29d025e65488e62cc64fbbdb91a941fe2f246f0e0b302af1d9c48efcd057f8",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "approved": 469,
+    "residual": 176
   },
   "rung2": {
     "commands": [
+      "cargo test --offline --locked -p exact-pkg-sign-in --lib",
       "cargo run --offline --locked -p exact-pkg-sign-in -q --example vectors",
       "$LASER test replay.lsrk --json",
       "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o test.wasm",
@@ -26,14 +31,32 @@
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json"
     ],
+    "original": [
+      "tests::apple_and_google_slices_are_closure_scoped_and_verify_nonces",
+      "tests::google_ios_client_id_is_optional_beside_required_server_client_id",
+      "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+      "tests::seeded_refuses_ungranted_client_id_wrong_target_and_tampered_nonce",
+      "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+    ],
+    "tests_sha256": "8373831b6836e9db50a5c3d133d7cf774eef6b6cb8d32c88883dbe6d18ca28c2",
+    "private_tests": 7,
+    "vectors_sha256": "1179f4e050f543aae258720b30766195832a3fa9be00010a7a3923ecc1fce3a1",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 76,
+    "passed": 87,
     "refused": {
       "@exact/sign-in": 1,
       "target<=2": 1,
@@ -43,15 +66,24 @@
       "no platform Apple": 1,
       "double-google-jwt": 1,
       "id:)<users.len: return 3": 1,
-      "dst.len<64: return 5": 1
+      "dst.len<64: return 5": 1,
+      "event>=16: return false": 1,
+      "if failed: return 9": 1,
+      "if op==1: return 6": 1,
+      "raw.len<16": 1,
+      "raw.len>256": 1,
+      "client.len==0 or": 1,
+      "args[2]=1": 1,
+      "b\"google.iosClientId\"": 1
     },
-    "wasm_passed": 76
+    "wasm_passed": 87
   },
   "rung3": {
     "commands": [
       "cargo test --offline --locked -p exact-pkg-sign-in",
       "cargo test --offline --locked -p exact-module-registry"
     ],
+    "matched_package_tests": 5,
     "package": {
       "name": "exact-pkg-sign-in",
       "passed": 5,

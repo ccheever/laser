@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 if test -f ../../../../../lane-env.sh && test -z "${RUST_TREE:-}"; then
     source ../../../../../lane-env.sh
 fi
+: "${EXACT3_PIN:?set the Exact3 revision}" "${K_PIN:?set the Laser revision}"
 : "${LASER:?set the K compiler}" "${LASER_LEAN_CHECK:?set the Lean checker}"
 : "${CARGO_TARGET_DIR:?set the Cargo output directory}" "${LASER_CACHE_DIR:?set the Laser cache}"
 export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?set RUST_TREE}/rust}"

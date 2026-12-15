@@ -304,3 +304,84 @@ uses a variable eq_at needle. With 378c10b8, all 38 production sources
 including the Hot column built without unknown names. Native64 and
 wasm32 approved 1,030/1,815 sites, leaving 785 residual. The native
 record experiment still accepts 17 of 49 layouts.
+
+[observed] For game/store holds the World guard implementation uses
+the published bounded projection from a4758abd. It rewrites arena
+accessors to loaned slices for Wasm. The join checks the projection
+against the vendored original during the group check. Forty production
+sources built with RUST_TREE unset on 378c10b8. Both targets approved
+1,115/1,960 sites and left 845 residual.
+
+## Eleven group manifests at ff3c572c
+
+[observed] Delivery, Motion and Pose now cover all their assigned
+paths at rung 3 in their individual ledgers. Pose reports one ignored
+mid-tick diagnostic that fails on both sides. The aggregate counts
+include ten dc92ac9b group receipts and World on 378c10b8. The 09:27
+run has no receipt. Its last line is `Checking world`.
+
+[observed] On 378c10b8, the 103-source native and Wasm production
+builds approved 4,060/7,566 sites, leaving 3,506 residual. Moving the
+three shared reader dependencies into [base/data.join](base/data.join)
+preserved the joined source byte for byte. Delivery and Events still
+use local manifest entries when built alone. A base/join addition
+would duplicate their declarations in those builds. The new extension
+is shared only by builds that need the additional data operations.
+All 49 shared record probes gave the same results on this pin.
+
+[observed] Delivery passed its 23 initial replay tests, 129,318 folds,
+Wasm and 49 mutants before the first new adapter build stopped with
+``error[E0425]: cannot find function `gc_resource_digest` in module
+`crate::gc``` and the same error for gc_world_tick, gc_world_hz and
+gc_world_dt. The lead overlay assumed every caller supplied libjoined.a.
+Delivery supplies libgc.a. The root runner now requests --joined and
+keeps those extra four calls specific to the combined production build.
+
+[observed] World now implements the missing game/store sort for a
+dense development walk in [dense/order.lsrk](world/dense/order.lsrk).
+The page and row comparison is the unchanged store/query/mask.lsrk.
+K owns ordering and the temporary banks in a caller loan. The count
+observer and its limits are in [the World notes](world/NOTES.md).
+The 35 traces matched 244 tick folds and all 18 mutations failed tests.
+This provides no general order script or sort work accounting.
+
+[observed] The first scratch bridge preserved the original trait,
+typed Rust payloads, histories, formatted diagnostics and refusal text.
+Nine tests selected by the scratch filter passed with one ignored.
+The follow-up exports the required metadata size from K. The full
+group check now links the base and World library and runs both original
+Rust packages. Keep the preceding receipt until those runs pass. Each
+ticket, epoch, first-use decision, retry and mismatch key is selected
+by K. The callback and ownership of the arbitrary typed S stay in Rust.
+The extra host token table and metadata loan have no measured cost yet.
+
+[observed] The 103-source Pages run passed 54 Rust tests, 672 Wasm
+edits, 25 three-arm tests and its initial mutations before numeric.rs
+reported Rust E0463 for exact_game_core. The saved Pages dependency
+path identified d3bb236c3dc068fb (debuginfo 2). The top-level
+libexact_game_core.rlib had the same inode as 4cebd7e7b9c95802,
+built by a simultaneous standalone World check (debuginfo 0).
+The combined runner now isolates Cargo artifacts by run. Its groups
+still share the cache in sequence. This consumes more build space.
+
+[observed] Replaying the Delivery adapter stage against the original
+libgc.a passed the 887 default core and 16 Drift tests. The 15
+additional cue, hash and roll fixture cases passed with native trace
+equality. Schema passed 151 three-arm tests, Wasm, 120 refused edits
+and 887 core and 16 Drift tests. Neither result converts the failed
+combined run into a passing receipt.
+
+[observed] The exact Pages numeric probe, retried with the archives
+identified by Cargo's saved metadata, passed all 34,815 operations
+and the signed boundary round trip on 378c10b8. This isolates the
+failure to library selection. The first failed run skipped the
+following store and adapter steps in Pages. A complete combined
+rerun is still needed.
+
+[observed] The two-call plan for Resources::hash leaves typed data in
+the application. K can reuse a sealed or cached digest without borrowing
+that data. An absent paged value returns to the planner without the
+page callback. The actual byte path calls the existing K digest. The
+new recorder covers 194 actions, including the rehash fault at both
+content sizes, and 16 rejected mutations. See [World](world/NOTES.md)
+for the distinction between supplied callback results and byte hashing.

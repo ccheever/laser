@@ -239,3 +239,95 @@ record GrTextPart:
 	tick: u64
 	events: u32
 	code: u32
+
+record GrEmit:
+	tag: u32
+	required: u32
+	record_index: u32
+	frame: u32
+	save: u32
+	stage: u32
+
+record GrCheckpoints:
+	code: u32
+	comparisons: u64
+
+record GrArchive:
+	tick: u64
+	hash: u64
+	emitted: u64
+	chain: u64
+	hashed: u32
+	digest: u32
+	frames: u32
+	pos: u32
+	code: u32
+	at: u32
+	why: u32
+
+record GrPlay:
+	tick: u64
+	to: u64
+	steps: u64
+	next: u32
+	request: u32
+
+record GrChunk:
+	index: u32
+	request: u32
+	offset: u64
+	length: u64
+	digest: u64
+
+record GrQueue:
+	count: u32
+	ordinal: u64
+	tag: u32
+	append: u32
+	code: u32
+
+record GrCommit:
+	end: u64
+	length: u64
+	chain: u64
+	record_index: u32
+	save_index: u32
+	publish: u32
+	checkpoint: u32
+
+record GrConfirmation:
+	request: u32
+	tick: u64
+	through: u64
+	staged: u32
+	index: u32
+	flags: u32
+
+record GrRun:
+	request: u32
+	tick: u64
+	target: u64
+	steps: u64
+	restore: u32
+	halted: u32
+
+record GrShapeDiff:
+	code: u32
+	id: u64
+
+record GrWalk:
+	node: u32
+	kind: u32
+	count: u32
+	id: u64
+	empty: u32
+	code: u32
+
+record GrDeclared:
+	tag: u32
+	fingerprint: u64
+	start: u32
+	end: u32
+	code: u32
+	at: u32
+	why: u32

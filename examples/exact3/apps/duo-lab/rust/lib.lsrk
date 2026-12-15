@@ -221,3 +221,17 @@ pub fn duo_query(s: Slice[u8], argc, size, factor: u32, edit dst: Slice[u8]) -> 
 		let _=duo_tag(edit w:, edit dst:, tag: 6, n: count)
 	if not duo_rows(edit w:, edit dst:, kind:, start: 0, end: count) or w.full: return -1
 	return as_i64((as_u64(w.draws)<<32)|as_u64(w.pos))
+
+// The production query has no seed, size or factor knobs.
+@export_abi
+pub fn duo_answer(s: Slice[u8], argc: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return duo_query(s:, argc:, size: 0xffffffff, factor: 1664525, edit dst:)
+
+@export_abi
+pub fn duo_bad_arguments(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let message=b"expected no arguments"
+	if dst.len<message.len: return 0
+	for i in 0..<message.len: dst[i]=message[i]
+	return message.len

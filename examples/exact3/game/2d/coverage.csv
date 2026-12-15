@@ -10,20 +10,20 @@ game/2d/src/encode.rs,71,src,complete,3,encode.lsrk,Quad UV and payload bytes
 game/2d/src/font.rs,268,src,partial,3,font.lsrk,K raster format and glyph logic. Host supplies Vec storage
 game/2d/src/hud.rs,842,src,partial,3,hud.lsrk,Anchor validation and key. Rust owns clips and producer
 game/2d/src/kinds.rs,14,src,complete,3,kinds.lsrk,Directory
-game/2d/src/late.rs,157,src,untouched,0,,Rust owns implementation
-game/2d/src/layers.rs,729,src,untouched,0,,Rust owns implementation
-game/2d/src/lib.rs,747,src,untouched,0,,Rust owns implementation
-game/2d/src/numbers.rs,156,src,untouched,0,,Rust owns implementation
-game/2d/src/particle_report.rs,158,src,untouched,0,,Rust owns implementation
-game/2d/src/particles.rs,672,src,untouched,0,,Rust owns implementation
+game/2d/src/late.rs,157,src,partial,3,late.lsrk,Arrival payload rewrite. Rust owns wait maps and renderer calls
+game/2d/src/layers.rs,729,src,partial,3,layers.lsrk,Allocation sizing and array placement and sample. Rust owns shelf and texture storage
+game/2d/src/lib.rs,747,src,partial,3,lib.lsrk,Fault and cutout policy. Rust owns producer installation and passes
+game/2d/src/numbers.rs,156,src,partial,3,numbers.lsrk,Digit metrics and placement. Rust owns Number and record lifetime
+game/2d/src/particle_report.rs,158,src,partial,3,particle_report.lsrk,Display clock. Rust owns particle evaluation and projection
+game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,Whole owner credit and generation identity. Rust owns history and scope rows
 game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,Pending frame cursor and bytes. Rust owns shelf and glyph pictures
-game/2d/src/pixel.rs,180,src,untouched,0,,Rust owns implementation
-game/2d/src/refusal.rs,77,src,untouched,0,,Rust owns implementation
+game/2d/src/pixel.rs,180,src,partial,3,pixel.lsrk,Parallax checks and lookup. Rust owns storage and view registration
+game/2d/src/refusal.rs,77,src,partial,3,refusal.lsrk,Delivery codes and typed arguments. Rust retains formatting and raising
 game/2d/src/report.rs,251,src,partial,3,report.lsrk,Architecture digest. Rust report and projection
-game/2d/src/shader.rs,428,src,untouched,0,,Rust owns implementation
+game/2d/src/shader.rs,428,src,partial,3,shader.lsrk,Source and patch engine. Host owns callback order and storage
 game/2d/src/shapes.rs,280,src,partial,3,shapes.lsrk,Geometry and validation. Rust registers and synchronizes
 game/2d/src/sort.rs,55,src,complete,3,sort.lsrk,Y and explicit order plus ranges and refusal
-game/2d/src/sync.rs,460,src,untouched,0,,Rust owns implementation
+game/2d/src/sync.rs,460,src,partial,3,sync.lsrk,Order faults and glyph reuse and digest. Rust owns cache storage and record updates
 game/2d/src/text.rs,768,src,partial,3,text.lsrk,UTF-8 layout and glyph lookup. Rust table preparation and retained parts
 game/2d/tests/common/mod.rs,198,test,untouched,0,,Rust oracle
 game/2d/tests/fields/mod.rs,349,test,untouched,0,,Rust oracle
@@ -66,5 +66,5 @@ game/2d/tests/screen_hud.rs,1139,test,untouched,0,,Rust oracle
 game/2d/tests/sprites.rs,1065,test,untouched,0,,Rust oracle
 game/2d/tests/text.rs,639,test,untouched,0,,Rust oracle
 game/2d/tests/unit/particle_pending.rs,72,test,replayed,3,pictures.lsrk,Both visitor scenarios. Retained frame seed refused
-game/2d/tests/unit/refusal.rs,85,test,untouched,0,,Rust oracle
+game/2d/tests/unit/refusal.rs,85,test,replayed,3,refusal.lsrk,Delivery build with both settings of exact_2d_seed_refusal
 game/2d/tests/uploads.rs,500,test,untouched,0,,Rust oracle

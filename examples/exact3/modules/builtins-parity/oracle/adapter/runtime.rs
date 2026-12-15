@@ -1,0 +1,36 @@
+use super::*;
+
+#[test]
+fn codecs_and_callbacks() {
+    for backend in BACKENDS {
+        let name = backend.label();
+        assert_eq!(
+            BACKENDS[k::bi_parse_backend(name.as_bytes()).unwrap() as usize],
+            backend
+        );
+        assert_eq!(WakeLockSession::new(backend).backend(), backend);
+    }
+    let mut dst = [0; 128];
+    let n = k::bi_pack(b"T", b"x", b"", b"\xff", 14, &mut dst).unwrap();
+    assert_eq!(
+        &dst[..n as usize],
+        br#"{"title":"T","text":"x","url":null,"png_bytes":[255]}"#
+    );
+    let mut parts = [0; 8];
+    let mut text = [0; 3];
+    assert_eq!(
+        k::bi_unpack(&dst[..n as usize], &mut parts, &mut text).unwrap(),
+        14
+    );
+    assert_eq!(&text, b"Tx\xff");
+    let result = dispatch_open_url("A:x", &BTreeSet::from(["a".into()]), |url| Err(url.into()));
+    assert_eq!(result, Err(OpenUrlError::NoHandler("A:x".into())));
+}
+
+#[test]
+#[should_panic(expected = "attempt to add with overflow")]
+fn exhausted_token() {
+    let mut session = WakeLockSession::new(WakeLockBackend::WebScreenWakeLock);
+    session.0[2] = u64::MAX;
+    session.acquire();
+}

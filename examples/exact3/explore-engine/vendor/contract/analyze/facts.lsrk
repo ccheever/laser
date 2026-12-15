@@ -1,0 +1,148 @@
+// Compute derive postorder once. The frame and next operand live on
+// the declaration while it is active. A seen back edge is ignored.
+fn ca_order(x: Slice[u8], c: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let reset=ca_clear(x:, root: c, offset: 5, edit w:)
+	var start: u32=0
+	var tail: u32=0
+	var i=ca_child(x:, i: c)
+	while i!=0:
+		if ca_tag(x:, i:)==CA_DERIVE and w[i+5]==0:
+			w[i+5]=ca_start(x:, i:)
+			w[i+6]=0
+			var a=i
+			while a!=0:
+				let j=w[a+5]
+				if j>=ca_end(x:, i: a):
+					if tail==0:
+						start=a
+					else:
+						w[tail+7]=a
+					w[a+7]=0
+					tail=a
+					a=w[a+6]
+				else:
+					w[a+5]=ca_start(x:, i: j)
+					if ca_tag(x:, i: j)==CA_IDENT and ca_bound(x:, i: j, stop: a, mode: 0)==0:
+						let dep=ca_find(x:, root: c, tag: CA_DERIVE, key: j)
+						if dep!=0 and w[dep+5]==0:
+							w[dep+5]=ca_start(x:, i: dep)
+							w[dep+6]=a
+							a=dep
+		i=ca_next(x:, i:)
+	return start
+
+fn ca_argument_values(x: Slice[u8], c,key,args: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let action=ca_find(x:, root: c, tag: CA_ACTION, key:)
+	var param=ca_child(x:, i: action)
+	var a=ca_child(x:, i: args)
+	while param!=0 and ca_tag(x:, i: param)==CA_PARAM:
+		let value=ca_eval(x:, c:, root: a, edit w:)
+		let typed=ca_typed(x:, edit w:, v: value, ty: ca_first(x:, root: param, tag: CA_TYPE))
+		w[param+22]=ca_join_value(x:, edit w:, left: w[param+22], right: typed)
+		a=ca_next(x:, i: a)
+		param=ca_next(x:, i: param)
+	return true
+
+fn ca_body_values(x: Slice[u8], c,a: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var i=ca_start(x:, i: a)
+	while i<ca_end(x:, i: a):
+		let t=ca_tag(x:, i:)
+		if t==CA_LET or t==CA_ASSIGN or t==CA_SEND:
+			w[i+21]=1
+			if t!=CA_SEND: w[i+21]=ca_eval(x:, c:, root: ca_child(x:, i:), edit w:)
+			if t!=CA_LET:
+				let slot=ca_slot(x:, c:, key: i)
+				if slot!=0: w[slot+22]=ca_join_value(x:, edit w:, left: w[slot+22], right: w[i+21])
+		if t==CA_COMMAND or t==CA_CALL:
+			var args=i
+			if t==CA_CALL: args=ca_child(x:, i:)
+			let call=ca_argument_values(x:, c:, key: i, args:, edit w:)
+			i=ca_end(x:, i:)
+		else:
+			if t==CA_BIND: w[i+21]=1
+			i=ca_start(x:, i:)
+	return true
+
+fn ca_view_values(x: Slice[u8], c: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let root=ca_first(x:, root: c, tag: CA_VIEW)
+	var i=ca_start(x:, i: root)
+	while i<ca_end(x:, i: root):
+		let t=ca_tag(x:, i:)
+		if t==CA_ATTR and ca_tag(x:, i: ca_parent(x:, i:))==CA_ELT:
+			let arg=ca_child(x:, i:)
+			if ca_tag(x:, i: arg)==CA_INVOKE or ca_tag(x:, i: arg)==CA_IDENT:
+				let call=ca_argument_values(x:, c:, key: arg, args: arg, edit w:)
+		if t==CA_BIND:
+			let parent=ca_parent(x:, i:)
+			let kind=ca_tag(x:, i: parent)
+			w[i+21]=1
+			if kind==CA_LOOP or kind==CA_LETVIEW:
+				if kind==CA_LOOP and i!=ca_first(x:, root: parent, tag: CA_BIND):
+					w[i+21]=2
+				else:
+					let value=ca_eval(x:, c:, root: ca_child(x:, i: parent), edit w:)
+					if kind==CA_LETVIEW or value==0:
+						w[i+21]=value
+					else if value>=5 and w[value]==33:
+						w[i+21]=w[value+1]
+		i=ca_start(x:, i:)
+	return true
+
+fn ca_facts(x: Slice[u8], c: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	w[23]=x.len
+	w[24]=0
+	let first=ca_order(x:, c:, edit w:)
+	var i=ca_start(x:, i: 1)
+	while i<x.len:
+		w[i+4]=0
+		w[i+21]=0
+		if ca_tag(x:, i:)==CA_MUTATION: w[i+21]=1
+		i=ca_start(x:, i:)
+	var changed=true
+	while changed:
+		changed=false
+		i=ca_start(x:, i: c)
+		while i<ca_end(x:, i: c):
+			w[i+22]=w[i+21]
+			if ca_tag(x:, i:)==CA_DERIVE: w[i+21]=1
+			i=ca_start(x:, i:)
+		i=first
+		while i!=0:
+			w[i+21]=ca_eval(x:, c:, root: ca_child(x:, i:), edit w:)
+			i=w[i+7]
+		i=ca_child(x:, i: c)
+		while i!=0:
+			if ca_tag(x:, i:)==CA_STATE:
+				let value=ca_eval(x:, c:, root: ca_child(x:, i:), edit w:)
+				w[i+22]=ca_join_value(x:, edit w:, left: w[i+22], right: value)
+			if ca_tag(x:, i:)==CA_ACTION:
+				let body=ca_body_values(x:, c:, a: i, edit w:)
+			i=ca_next(x:, i:)
+		let view=ca_view_values(x:, c:, edit w:)
+		for phase in 0..<4:
+			i=ca_child(x:, i: c)
+			if phase==1: i=ca_child(x:, i: 1)
+			while i!=0:
+				let tag=ca_tag(x:, i:)
+				var target: u32=0
+				if phase==0 and (tag==CA_TASK or tag==CA_SEQUENCE): target=ca_first(x:, root: i, tag: CA_TIMER)
+				if phase==1 and tag==CA_MODULE: target=ca_first(x:, root: i, tag: CA_TARGET)
+				if phase==2 and tag==CA_MUTATION: target=ca_first(x:, root: i, tag: CA_THEN)
+				if phase==3 and tag==CA_TARGET: target=i
+				if target!=0:
+					let handler=ca_argument_values(x:, c:, key: target, args: 0, edit w:)
+				i=ca_next(x:, i:)
+		if w[24]!=0: return false
+		i=ca_start(x:, i: c)
+		while i<ca_end(x:, i: c):
+			let t=ca_tag(x:, i:)
+			if t==CA_STATE or t==CA_PARAM or t==CA_MUTATION:
+				if not ca_equal_value(x:, w:, left: w[i+21], right: w[i+22]): changed=true
+				w[i+21]=w[i+22]
+			i=ca_start(x:, i:)
+	return true

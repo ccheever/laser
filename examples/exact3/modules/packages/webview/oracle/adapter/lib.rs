@@ -219,8 +219,14 @@ impl PartitionStore {
             }
             3 => return Err(GrantDenied(GRANT_ATTACH)),
             4 => return Err(GrantDenied(GRANT_ADMIN)),
-            5 => return Err(InvalidIdentifier(format!("invalid app_id: {app:?}"))),
-            6 => return Err(InvalidIdentifier(format!("invalid partition_id: {id:?}"))),
+            5 | 6 => {
+                let value = if request == 5 { app } else { id };
+                let mut dst = vec![0; value.len() * 10 + 32];
+                let n = wv_invalid(request == 5, value.as_bytes(), &mut dst).unwrap();
+                assert_ne!(n, 0);
+                dst.truncate(n as usize);
+                return Err(InvalidIdentifier(String::from_utf8(dst).unwrap()));
+            }
             11 | 12 => (),
             _ => panic!("store ABI refusal {request}"),
         }
@@ -309,6 +315,7 @@ impl L1Reducer for WebViewReducer {
         let data = serde_json::to_vec(&state.durable).unwrap();
         let mut dst = vec![0; data.len() * 18 + 256];
         let r = wv_reduce(call, env.target == Target::Web, op, &args, &data, &mut dst).unwrap();
+        assert_ne!(r, -3, "cannot access partitions on a non-object");
         assert!(r >= 0);
         let mut next = state.clone();
         let value = &dst[..r as u32 as usize];

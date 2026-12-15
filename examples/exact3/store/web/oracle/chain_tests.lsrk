@@ -1,0 +1,37 @@
+fn sw_test_chain_rows(b: Slice[u8], c, rows: Slice[u64], expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var head: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u8, 9216]=fixed_new()
+	let n=as_u32(c[13])
+	var pos: u32=0
+	for i in 0..<n:
+		let row=rows.tail(i*4)
+		if row[1]==SW_LIMIT:
+			if not sw_chain_segment(b:, row:, edit head: head.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4096)): return false
+			if expected[pos]!=0 or as_u64(expected.read_u32_le(pos+1))!=head[0]: return false
+			if sw_u64_at(b: expected, pos: pos+5)!=head[1]: return false
+			if sa_compare(a: expected.tail(pos+13).take(4096), b: dst.as_slice().take(4096))!=0: return false
+			pos+=4109
+		else:
+			if as_u64(expected[pos])!=1+row[3]: return false
+			if sw_u64_at(b: expected, pos: pos+1)!=row[1]: return false
+			let length=expected.read_u32_le(pos+9)
+			if not sw_chain_record(b:, row:, edit dst: dst.as_mut_slice().take_mut(length)): return false
+			if sa_compare(a: expected.tail(pos+13).take(length), b: dst.as_slice().take(length))!=0: return false
+			pos+=13+length
+	return pos==expected.len
+
+fn sw_test_chain(b: Slice[u8], from_pos, until: u64, mode, status: u32, cost: u64, summary, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64, 26]=fixed_new()
+	var data: FixedArray[u8, 65536]=fixed_new()
+	var cache: FixedArray[u64, 34]=fixed_new()
+	var kept: FixedArray[u64, 8192]=fixed_new()
+	var rows: FixedArray[u64, 4096]=fixed_new()
+	let result=sw_replay_by(b:, lo: 331902, hi: 0, file: 61726, from_pos:, until:, mode:, edit c: c.as_mut_slice(), edit data: data.as_mut_slice(), edit cache: cache.as_mut_slice(), edit kept: kept.as_mut_slice(), edit rows: rows.as_mut_slice())
+	if result!=status or c[4]!=cost: return false
+	if status!=0: return true
+	if c[5]!=sw_u64_at(b: summary, pos: 0) or c[22]!=as_u64(summary[8]) or c[17]!=as_u64(summary[9]): return false
+	if c[20]!=sw_u64_at(b: summary, pos: 10) or c[25]!=as_u64(summary[18]): return false
+	if c[25]!=0 and (c[8]!=sw_u64_at(b: summary, pos: 19) or c[16]!=sw_u64_at(b: summary, pos: 27)): return false
+	return sw_test_chain_rows(b:, c: c.as_slice(), rows: rows.as_slice(), expected:)

@@ -1,0 +1,20 @@
+fn ss_check_http(section,accept,epoch,id,seq: Slice[u8],flags: u32,a,b,c: u64) -> bool:
+	var v: FixedArray[u64,3]=fixed_new()
+	let result=ss_negotiate(section:,accept:,epoch:,id:,seq:,edit v: v.as_mut_slice())
+	return result==flags and v[0]==a and v[1]==b and v[2]==c
+
+fn ss_check_chunk(data,expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	if ss_stream_step(event: 1,failed: false)!=2 or ss_stream_step(event: 2,failed: false)!=3: return false
+	if ss_stream_step(event: 0,failed: true)!=0 or ss_stream_step(event: 0,failed: false)!=1: return false
+	if data.len!=0 and ss_http_chunk(data:,edit dst: dst.as_mut_slice().take_mut(data.len))!=1: return false
+	let result=ss_http_chunk(data:,edit dst: dst.as_mut_slice())
+	return result==(as_u64(expected.len)<<32) and ss_http_eq(a: expected,b: dst.as_slice().take(expected.len))
+
+fn ss_check_action(name: Slice[u8],rev,clicks,flag,r,c,f,rotate: u32) -> bool:
+	var state: FixedArray[u32,3]=fixed_new()
+	state[0]=rev
+	state[1]=clicks
+	state[2]=flag
+	let result=ss_action_step(name:,edit state: state.as_mut_slice())
+	return result==rotate and state[0]==r and state[1]==c and state[2]==f

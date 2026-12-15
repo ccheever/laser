@@ -1,0 +1,8 @@
+pub fn test_gc_looks_track_seed_bounds() -> bool:
+	let v: f32=1.0
+	let goal: f32=2.0
+	let phase: f32=0.0
+	let t=GcTrack(value: v, target: goal, start: 0, phase: GcPhase(bits: 1), ticks: 0, curve: GcCurve.Linear)
+	if gc_track_at_seeded(t:, tick: 4294967295, phase:, fault: 2)!=v: return false
+	if gc_track_at_seeded(t:, tick: 4294967296, phase:, fault: 2)!=goal: return false
+	return gc_track_at_seeded(t:, tick: 1, phase:, fault: 2)==v

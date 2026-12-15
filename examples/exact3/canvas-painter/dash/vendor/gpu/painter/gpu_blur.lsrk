@@ -47,11 +47,12 @@ pub fn gp_gaussian_weights(sigma: f32,edit dst: Slice[u32]) -> u32:
 @export_abi
 pub fn gp_uniform(src: Slice[u32],edit dst: Slice[u32]) -> bool:
 	facets no_gc, fuel
+	let scalar_one=gp_one
 	if src.len!=55 or dst.len!=64: return false
 	for i in 0..<52:
 		dst[i]=src[i]
 	for i in 4..<6:
-		dst[i]=f32_to_bits(gp_one/gp_float(src[i]))
+		dst[i]=f32_to_bits(scalar_one/gp_float(src[i]))
 	for i in 6..<8:
 		dst[i]=f32_to_bits(f64_to_f32(i32_to_f64(as_i32(src[i]))))
 	for i in 8..<12:

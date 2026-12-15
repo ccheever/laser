@@ -1,0 +1,55 @@
+"""Re-run a file's vector families and their transitive K dependencies."""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from parts import joined, make_cases
+
+# Group selection is fixed across all copies, including the control.
+groups = {
+    "lib": "vector",
+    "text": "vector xml font byte_edges",
+    "xml": "xml budget",
+    "natural": "size",
+    "css": "css work sheet",
+    "alnum": "css",
+    "types": "tree budget xml",
+    "schema": "prop row",
+    "attribute": "prop row patch font_index",
+    "lower": "tree island",
+    "cascade": "merge css",
+    "values": "value font",
+    "diagnostics": "msg patch row",
+}
+
+
+def select(source, group):
+    starts = list(re.finditer(
+        r"(?m)^(?:@export_abi\n)?(?:pub )?(?:fn|const|record|sum|owner) +(\w+)", source))
+    bodies = {}
+    for i, match in enumerate(starts):
+        end = starts[i+1].start() if i+1 < len(starts) else len(source)
+        assert match[1] not in bodies
+        bodies[match[1]] = source[match.start():end]
+    roots = tuple("test_svg_"+prefix for prefix in groups[group].split())
+    used = {name for name in bodies if name.startswith(roots)}
+    assert used and all(any(k.startswith(r) for k in used) for r in roots)
+    todo = list(used)
+    while todo:
+        body = bodies[todo.pop()]
+        deps = set(re.findall(r"\b\w+\b", body)).intersection(bodies) - used
+        used.update(deps)
+        todo.extend(deps)
+    return "\n".join(body for name, body in bodies.items() if name in used)
+
+
+if __name__ == "__main__":
+    code = joined()+make_cases()[1]
+    if len(sys.argv)>1:
+        code = select(code, sys.argv[1])
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d)/"cases.lsrk"
+        path.write_text(code)
+        subprocess.run([os.environ["LASER"],"test",path],check=True)

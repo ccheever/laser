@@ -113,3 +113,7 @@ pub fn bi_backend(tag: u32,edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn bi_grow(state: Slice[u64]) -> bool:
   return state.len>=4 and state[1]==0 and state[3]==as_u64(state.len-4)
+
+@export_abi
+pub fn bi_exhausted(state: Slice[u64]) -> bool:
+  return state.len>=4 and state[1]==0 and state[2]==0xffffffffffffffff

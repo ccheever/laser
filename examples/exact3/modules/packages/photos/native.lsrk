@@ -117,3 +117,52 @@ pub fn ph_asset_json(id: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u32:
 	n=ph_put(edit dst:, at: n, v: id)
 	if kind==1: return ph_put(edit dst:, at: n, v: b"\",\"kind\":\"image\"}")
 	return ph_put(edit dst:, at: n, v: b"\",\"kind\":\"video\"}")
+
+@export_abi
+pub fn ph_default(edit policy: Slice[u64]) -> u32:
+	if policy.len<4: return 1
+	policy[0]=16
+	policy[1]=52428800
+	policy[2]=1
+	policy[3]=1
+	return 0
+
+// 1 validate MIME, 2 compare URI, 3 mkdir, 4 reserve name and write,
+// 5 cancel the request, 6 publish, 7 propagate the saved failure.
+@export_abi
+pub fn ph_next(completed: u32, given, failed: bool) -> u32:
+	if completed==5:
+		if failed: return 7
+		return 6
+	if failed or completed==4: return 5
+	if completed==1 and not given: return 3
+	return completed+1
+
+@export_abi
+pub fn ph_message(tag: u32, arg: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(arg)!=as_u64(arg.len): return 4294967294
+	if tag==0: return ph_put(edit dst:, at: 0, v: b"Android MediaStore URI kind does not match MIME type")
+	if tag==1: return ph_put(edit dst:, at: 0, v: b"OutOfBeta")
+	if tag==2: return ph_put(edit dst:, at: 0, v: b"queryLibrary belongs to the `library` slice, outside the `picker` Beta slice (LLP 1209.003 D1); use pickMedia")
+	if tag==3: return ph_put(edit dst:, at: 0, v: b"UnknownOperation")
+	if tag==4:
+		var n=ph_put(edit dst:, at: 0, v: b"unsupported photos operation `")
+		n=ph_put(edit dst:, at: n, v: arg)
+		return ph_put(edit dst:, at: n, v: b"`")
+	var m=ph_put(edit dst:, at: 0, v: b"asset id `")
+	m=ph_put(edit dst:, at: m, v: arg)
+	return ph_put(edit dst:, at: m, v: b"` must be 1..=256 safe ASCII characters without traversal")
+
+// Completion count is independent of pending grants. A caller may still
+// take its answered calls after teardown.
+@export_abi
+pub fn ph_result(edit count: Slice[u64], take: bool) -> u64:
+	let old=count[0]
+	if take: count[0]=0
+	else: count[0]+=1
+	return old
+
+@export_abi
+pub fn ph_forward(owned, holds: bool) -> bool:
+	return not owned and holds

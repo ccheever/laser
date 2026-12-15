@@ -1,5 +1,4 @@
-// Join only for a development build. Schema-specific value encoders
-// provide canonical payload bytes. No declaration names live in the core.
+// Join only for a development build. Declaration names come from the game.
 @export_abi
 pub fn gc_development_topic(name: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if not gd_utf8(name): return GC_EVENTS_BAD
@@ -8,8 +7,8 @@ pub fn gc_development_topic(name: Slice[u8], edit dst: Slice[u8]) -> u32:
 
 @export_abi
 pub fn gc_development_event(tick: u64, name, payload: Slice[u8], edit dst: Slice[u8]) -> u32:
-	if not gd_utf8(name) or name.len>4294967285: return GC_EVENTS_BAD
-	if dst.len<31 or name.len>dst.len-31 or payload.len>dst.len-31-name.len: return GC_EVENTS_BAD
+	if not gd_utf8(name): return GC_EVENTS_BAD
+	if gc_development_size(name: name.len, payload: payload.len)>as_u64(dst.len): return GC_EVENTS_BAD
 	let t=gc_events_tick(edit dst:, at: 0, tick:)
 	dst[8]=0
 	let k=gc_events_word(edit dst:, at: 9, value: 5)
@@ -27,3 +26,33 @@ pub fn gc_input_development(topic, name: Slice[u8]) -> bool:
 record GcDevelopmentDevelopmentCommands:
 	name: GcSpan
 	shape: GcSpan
+
+// A declaration supplies typed fields, including its discriminant. K owns
+// their width, canonicalization and emitted extent. Raw runs are already
+// bytes and are copied by the envelope writer.
+@export_abi
+pub fn gc_development_field(kind: u32, bits: u64, edit dst: Slice[u8]) -> u32:
+	return gd_put(edit dst:, at: 0, kind:, bits:)
+
+// The caller may reserve exactly this many bytes, or refuse before writing.
+@export_abi
+pub fn gc_development_size(name, payload: u32) -> u64:
+	return 31+as_u64(name)+as_u64(payload)
+
+// The name table stores one length-prefixed UTF-8 topic per message.
+// Return matching indices in arrival order, including duplicates. Payload
+// decoding happens only when the consumer requests the selected message.
+@export_abi
+pub fn gc_development_select(topics, name: Slice[u8], edit indices: Slice[u32]) -> GcBlockResult:
+	var r=gc_events_start()
+	let n=gc_events_count(src: topics, edit r:)
+	var count: u32=0
+	for i in 0..<n:
+		let at=r.pos
+		if not gc_events_blob(src: topics, edit r:, text: true): return gc_events_result(r:, size: topics.len, written: 0)
+		let data=topics.tail(at+4)
+		if gc_input_development(topic: data.take(r.pos-at-4), name:):
+			if count>=indices.len: return GcBlockResult(status: 9, at:, length: 0)
+			indices[count]=i
+			count+=1
+	return gc_events_result(r:, size: topics.len, written: count)

@@ -1,8 +1,10 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
     {
       "command": "$LASER verify $S/port.lsrk --lean --target=native64 --json",
       "exit": 0
@@ -220,25 +222,65 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "checked_names": 249,
-  "source_sha256": "87396bb664a72858001c4c8b3619b69f624bf17d879874777bac2d0cd4e2ae07",
+  "checked_names": 260,
+  "source_sha256": "cbe2ca75e6b751819ed41bccdb0b0563fb9b9005425ac494440a6ba662554c30",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "2c6b0d6a8e11d7635e9d881d4c8535c324725a8dd305ec9841af6dc0c93f2e9a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 1019,
-    "lean_total_sites": 1405,
-    "residual": 386
+    "lean_approved_sites": 1058,
+    "lean_total_sites": 1448,
+    "residual": 390
   },
   "wasm32": {
-    "lean_approved_sites": 1019,
-    "lean_total_sites": 1405,
-    "residual": 386
+    "lean_approved_sites": 1058,
+    "lean_total_sites": 1448,
+    "residual": 390
   },
-  "vectors": 275,
-  "three_arm_passed": 279,
-  "wasm_passed": 275,
+  "vectors": 344,
+  "three_arm_passed": 354,
+  "wasm_passed": 344,
   "mutations": [
     [
       "x^0x80000000",
@@ -353,7 +395,7 @@
     [
       "return x*x+y*y+z*z+w*w",
       "return x*x+y*y+z*z",
-      66
+      67
     ],
     [
       "pos: p,tag:,bits:,data: b\"\"",
@@ -378,12 +420,12 @@
     [
       "if index>=3: return false",
       "if index>=2: return false",
-      2
+      3
     ],
     [
       "co_mul(v: a,k: b.x)",
       "co_mul(v: a,k: b.y)",
-      2
+      3
     ],
     [
       "a==3 and b==3",
@@ -454,6 +496,51 @@
       "if m!=m or m==0.0",
       "if m==0.0",
       1
+    ],
+    [
+      "u>=0.0 and u<=1.0",
+      "u>0.0 and u<=1.0",
+      1
+    ],
+    [
+      "v>=0.0 and v<=1.0",
+      "v>=0.0 and v<1.0",
+      1
+    ],
+    [
+      "if t>0.0 and t<1.0: return t",
+      "if t>0.0 and t<=1.0: return t",
+      1
+    ],
+    [
+      "return m>h or m< -h",
+      "return m>=h or m< -h",
+      1
+    ],
+    [
+      "if qa>0.0: star",
+      "if false: star",
+      1
+    ],
+    [
+      "return d-radius<=tol",
+      "return d-radius<tol",
+      1
+    ],
+    [
+      "if n.d>tol*(1.0/256.0)",
+      "if true",
+      1
+    ],
+    [
+      "token>=16 and token<26",
+      "token>16 and token<26",
+      19
+    ],
+    [
+      "start=ends[j-1]",
+      "start=0",
+      15
     ]
   ],
   "integration": {

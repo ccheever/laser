@@ -1,0 +1,30 @@
+fn cp_session_replay(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	// owner fields
+	var pos: u32=0
+	var step: u32=0
+	while pos<data.len:
+		step+=1
+		let op=as_u32(data[pos])
+		let k=as_u32(data[pos+1])
+		let n=as_u32(data[pos+2])
+		let a=as_u32(data[pos+3])
+		let status=as_u32(data[pos+4])
+		let m=as_u32(data[pos+5])
+		pos+=6
+		let key=data.tail(pos).take(k)
+		pos+=k
+		var args: FixedArray[u64,48]=fixed_new()
+		for i in 0..<n:
+			args[i]=data.read_u64_le(pos)
+			pos+=8
+		var msg: FixedArray[u64,10]=fixed_new()
+		for i in 0..<a:
+			msg[i]=data.read_u64_le(pos)
+			pos+=8
+		let answer=OWNER_SEND()
+		if answer!=status: return step*100+80+answer
+		for i in 0..<m:
+			if msg[i]!=data.read_u64_le(pos): return step*100+i+1
+			pos+=8
+	return 0

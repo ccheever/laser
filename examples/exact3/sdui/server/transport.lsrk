@@ -1,0 +1,116 @@
+// The HTTP worker borrows UTF-8 request fields from the host. Transport
+// requests are returned as tags. Only the lock holder calls ss_action_step.
+fn ss_http_eq(a,b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for j in 0..<a.len:
+		if a[j]!=b[j]: return false
+	return true
+
+@export_abi
+pub fn ss_route(path,method: Slice[u8],sandbox: bool) -> u32:
+	if sandbox:
+		if ss_http_eq(a: path,b: b"/artifact/pendulum"): return 10
+		return 0
+	if ss_http_eq(a: path,b: b"/api/meta"): return 1
+	if ss_http_eq(a: path,b: b"/api/resource-screen"): return 2
+	if ss_http_eq(a: path,b: b"/api/screen"): return 3
+	if ss_http_eq(a: path,b: b"/api/stream"): return 4
+	if ss_http_eq(a: path,b: b"/api/action") and ss_http_eq(a: method,b: b"POST"): return 5
+	if ss_http_eq(a: path,b: b"/api/widget/mortgage"): return 6
+	if ss_http_eq(a: path,b: b"/api/widget/quiz"): return 7
+	if ss_http_eq(a: path,b: b"/api/widget/math-diagram"): return 8
+	if ss_http_eq(a: path,b: b"/api/artifact/html"): return 9
+	return 0
+
+@export_abi
+pub fn ss_action_step(name: Slice[u8],edit state: Slice[u32]) -> u32:
+	if state.len<3 or state[2]>1 or state[0]==4294967295: return 0
+	let bump=ss_http_eq(a: name,b: b"bump_counter")
+	if bump and state[1]==4294967295: return 0
+	state[0]+=1
+	if bump: state[1]+=1
+	if ss_http_eq(a: name,b: b"toggle_unknown"):
+		state[2]=1-state[2]
+		return 2
+	return 1
+
+fn ss_http_u64(s: Slice[u8],hex: bool,edit v: Slice[u64],at: u32) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var radix: u64=10
+	if hex:
+		radix=16
+		while s.len-i>=2 and s[i]==48 and s[i+1]==120:
+			i+=2
+	if i<s.len and s[i]==43: i+=1
+	if i==s.len: return false
+	var n: u64=0
+	while i<s.len:
+		let ch=s[i]
+		var x: u64=16
+		if ch>=48 and ch<=57: x=as_u64(ch)-48
+		if ch>=65 and ch<=70: x=as_u64(ch)-55
+		if ch>=97 and ch<=102: x=as_u64(ch)-87
+		if x>=radix or n>(0xffffffffffffffff-x)/radix: return false
+		n=n*%radix+x
+		i+=1
+	v[at]=n
+	return true
+
+@export_abi
+pub fn ss_negotiate(section,accept,epoch,id,seq: Slice[u8],edit v: Slice[u64]) -> u32:
+	if v.len<3: return 0
+	var flags: u32=32
+	if ss_http_eq(a: section,b: b"finance"): flags+=1
+	if ss_http_eq(a: section,b: b"study"): flags+=2
+	let mime=b"application/vnd.exact.x3rs+stream"
+	for i in 0..<accept.len:
+		if accept.len-i<mime.len: break
+		if ss_http_eq(a: accept.tail(i).take(mime.len),b: mime):
+			flags+=4
+			break
+	for j in 0..<3:
+		v[j]=0
+	if ss_http_u64(s: epoch,hex: false,edit v:,at: 0) and v[0]!=0: flags+=8
+	if ss_http_u64(s: id,hex: false,edit v:,at: 1) or ss_http_u64(s: id,hex: true,edit v:,at: 1): flags+=16
+	if ss_http_u64(s: seq,hex: false,edit v:,at: 2): flags+=32
+	return flags
+
+// 0 writes nothing, 1 sends data, 2 sends KEEPALIVE_PING and 3 sends
+// the last chunk. A failed write stops consumption before the next read.
+@export_abi
+pub fn ss_stream_step(event: u32,failed: bool) -> u32:
+	if failed or event>2: return 0
+	return event+1
+
+fn ss_hex_count(data: Slice[u8]) -> u32:
+	var n=data.len
+	var len: u32=1
+	for j in 0..<7:
+		if n<16: break
+		n=n/16
+		len+=1
+	return len
+
+@export_abi
+pub fn ss_http_chunk(data: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if data.len==0: return 0
+	let digits=b"0123456789abcdef"
+	let len=ss_hex_count(data)
+	if dst.len<data.len or dst.len-data.len<len+4: return 1
+	var n=data.len
+	let size=len
+	var cursor=size
+	while cursor>0:
+		cursor-=1
+		dst[cursor]=digits[n%16]
+		n=n/16
+	dst[size]=13
+	dst[size+1]=10
+	for i in 0..<data.len:
+		dst[size+2+i]=data[i]
+	let end=size+2+data.len
+	dst[end]=13
+	dst[end+1]=10
+	return as_u64(end+2)<<32

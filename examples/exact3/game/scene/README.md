@@ -20,7 +20,8 @@ Rust.
 
 Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
 `CARGO_TARGET_DIR` and `RUST_TREE` set. The Rust tree is the root above
-`game/`. A sourced lane also supplies a default tree. Cargo runs locked
+`game/`. A sourced lane supplies a default tree and pin files. Outside the lane,
+set K_PIN and EXACT3_PIN to the full tool and reference revisions. Cargo runs locked
 and offline. The harness joins production K in the order listed in
 `modules`, verifies both targets with Lean, compares regenerated vectors
 with [the recorded answers](oracle/vectors.txt), runs three K execution
@@ -31,7 +32,7 @@ exit and is retained in [evidence](evidence.json).
 Run `./check.sh bench` for six alternating pairs with checksums and peak
 process RSS. The [samples](oracle/bench.csv) time only the named workload
 in [research](research.md). All build products stay under the target
-directory. The harness and replay contain 739 lines and the adapter
+directory. The harness and replay contain 752 lines and the adapter
 contains 210 lines. These are physical lines of Rust, K, Python and
 JavaScript under the two oracle directories, excluding vectors, mutation
 data and generated bindings. The shell launcher adds 21 lines.

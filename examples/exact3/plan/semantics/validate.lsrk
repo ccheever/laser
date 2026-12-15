@@ -59,4 +59,3 @@ fn plan_validate_semantics(tables: Arena[PlanTable], cells: Arena[u64], data: Sl
 	e=plan_semantics_pages(tables:, cells:, data:, spans:, text:, code:, derives:, owners:, resources:, args:)
 	if e.tag!=0: return e
 	return plan_validate_components(tables:, cells:, data:)
-

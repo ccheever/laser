@@ -1,7 +1,7 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "26feabfe48664929dcfe5179ae9b55615b62fefbaa6dedf46486aae19b409170",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -18,6 +18,18 @@
     },
     {
       "command": "clang -O3 -std=c11 -ffp-contract=off -c $S/abi/port.c -o $S/port.o",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/joined_audio.lsrk --release --lean --target=native64 --emit-abi $S/audioabi",
+      "exit": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c $S/audioabi/joined_audio.c -o $S/joined_audio.o",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/joined_audio.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/joined_audio.wasm",
       "exit": 0
     },
     {
@@ -141,12 +153,8 @@
       "exit": 1
     },
     {
-      "command": "$LASER build $S/joined_audio.lsrk --release --lean --target=native64 --emit-abi $S/audioabi",
-      "exit": 0
-    },
-    {
-      "command": "clang -O3 -std=c11 -ffp-contract=off -c $S/audioabi/joined_audio.c -o $S/joined_audio.o",
-      "exit": 0
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
     },
     {
       "command": "python3 oracle/adapter/run.py",
@@ -160,23 +168,32 @@
     "largest_fixed_locals_bytes": 0,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "06e5e5c3314bfc2c2a185992eb092d166d00fb0b2b7c813bfe47fb1183532712",
+  "source_sha256": "1c61f1022ddd276aa14fc36d033af558d0c8f4f8d008b0ea74db3c4be10bfae8",
   "native64": {
-    "lean_approved_sites": 207,
-    "lean_total_sites": 341,
+    "lean_approved_sites": 203,
+    "lean_total_sites": 324,
     "lean_certify_ok": true,
-    "residual": 134
+    "residual": 121
   },
   "wasm32": {
-    "lean_approved_sites": 207,
-    "lean_total_sites": 341,
+    "lean_approved_sites": 203,
+    "lean_total_sites": 324,
     "lean_certify_ok": true,
-    "residual": 134
+    "residual": 121
   },
+  "audio_audit": {
+    "declarations": 719,
+    "unresolved": [],
+    "duplicates": [],
+    "largest_fixed_locals_bytes": 1940,
+    "wasm_stack_bytes": 1048576
+  },
+  "audio_sha256": "301f8c086a5db263ab4608b2f30ef0567588ae4f1240cf1a5ba77b4de65a2714",
+  "audio_wasm_bytes": 229695,
   "reference_passed": 32,
-  "vectors": 154,
+  "vectors": 161,
   "replay_audit": {
-    "declarations": 297,
+    "declarations": 305,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 4220,
@@ -187,8 +204,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 154,
-  "wasm_passed": 154,
+  "three_arm_passed": 161,
+  "wasm_passed": 161,
   "mutations": [
     [
       "rate/1000",
@@ -304,44 +321,56 @@
       "else if phase==3: c.action=4",
       "else if phase==3: c.action=3",
       3
+    ],
+    [
+      "if n<=src.len-32: commands=n",
+      "if n<src.len-32: commands=n",
+      1
     ]
   ],
-  "audio_audit": {
-    "declarations": 541,
-    "unresolved": [],
-    "duplicates": [],
-    "largest_fixed_locals_bytes": 1940,
-    "wasm_stack_bytes": 1048576
-  },
-  "audio_sha256": "0b313628b233c797de32dc5e761db0131717566dab4b727940a9c02c1a6af7dd",
   "integration": {
     "audio-player": {
       "k_bodies": [
+        "ga_bank_bytes",
+        "ga_bank_capacity",
         "ga_bank_decode",
         "ga_bank_encode",
-        "ga_batch",
+        "ga_bank_new",
+        "ga_bank_room",
+        "ga_batch_finish",
         "ga_builder",
         "ga_changes",
+        "ga_command_at",
+        "ga_count",
         "ga_declare",
         "ga_delivery",
         "ga_digest",
         "ga_display",
         "ga_fixed",
+        "ga_ledger_apply",
+        "ga_ledger_beyond",
         "ga_ledger_clear",
         "ga_ledger_init",
-        "ga_ledger_push",
+        "ga_mark",
         "ga_mixer",
-        "ga_pose",
-        "ga_publish",
+        "ga_named",
         "ga_push",
+        "ga_query_listener",
+        "ga_query_next",
+        "ga_queue_room",
         "ga_receipt",
+        "ga_refused",
         "ga_register",
-        "ga_render",
+        "ga_render_finish",
         "ga_reserve",
         "ga_room",
         "ga_shift",
+        "ga_shot_end",
+        "ga_source_defaults",
         "ga_stream_begin",
+        "ga_stream_room",
         "ga_wire",
+        "ga_wire_room",
         "game_music_mix",
         "ply_admit",
         "ply_all",
@@ -435,33 +464,50 @@
       "k_bodies": [
         "ga_argument",
         "ga_arity",
+        "ga_bank_bytes",
+        "ga_bank_capacity",
         "ga_bank_decode",
         "ga_bank_encode",
-        "ga_batch",
+        "ga_bank_new",
+        "ga_bank_room",
+        "ga_batch_finish",
         "ga_builder",
         "ga_changes",
         "ga_declare",
         "ga_delivery",
         "ga_digest",
         "ga_fixed",
+        "ga_ledger_apply",
+        "ga_ledger_beyond",
         "ga_ledger_clear",
         "ga_ledger_init",
-        "ga_ledger_push",
-        "ga_listener",
         "ga_look",
+        "ga_mark",
         "ga_mixer",
+        "ga_named",
         "ga_offset",
-        "ga_pose",
-        "ga_publish",
         "ga_push",
+        "ga_query_listener",
+        "ga_query_next",
+        "ga_query_place",
+        "ga_queue_room",
         "ga_receipt",
+        "ga_refused",
         "ga_register",
-        "ga_render",
+        "ga_render_finish",
         "ga_reserve",
         "ga_room",
+        "ga_scan_row",
         "ga_shift",
+        "ga_shot_begin",
+        "ga_shot_end",
+        "ga_shot_reply",
+        "ga_source_defaults",
         "ga_stream_begin",
+        "ga_stream_room",
+        "ga_voice_key",
         "ga_wire",
+        "ga_wire_room",
         "ply_all",
         "ply_apply",
         "ply_bank",

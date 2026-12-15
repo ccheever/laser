@@ -1,4 +1,4 @@
-fn pc_query_filter_all() -> PcQueryFilter:
+pub fn pc_query_filter_all() -> PcQueryFilter:
 	return PcQueryFilter(layers: 0xffffffff, include_sensors: true, has_except: false, except: 0)
 
 fn pc_query_vertex(v: GMV3, planar: bool) -> PcPoint:

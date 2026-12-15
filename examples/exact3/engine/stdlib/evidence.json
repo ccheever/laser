@@ -1,7 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
   "host": "Darwin 27.0.0 arm64",
   "rungs": {
     "1": {
@@ -13,20 +14,20 @@
       "modules": {
         "stdlib": {
           "native64": {
-            "approved": 1308,
-            "residual": 182
+            "approved": 1323,
+            "residual": 183
           },
           "wasm32": {
-            "approved": 1308,
-            "residual": 182
+            "approved": 1323,
+            "residual": 183
           },
-          "tests": 27,
+          "tests": 28,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm_tests": 27
+          "wasm_tests": 28
         }
       }
     },
@@ -40,7 +41,7 @@
       ],
       "vectors": 755,
       "sha256": "2ea254f8be3456e1d3e3f646394578aba701e5e113aeef505a7839894660eb87",
-      "mutations": 18,
+      "mutations": 33,
       "native": [
         "1112064 scalar space checks and both full case maps matched",
         "20000 seeded rows of 13 numeric, text and calendar comparisons matched"

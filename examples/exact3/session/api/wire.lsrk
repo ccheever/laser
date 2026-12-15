@@ -36,7 +36,8 @@ fn sa_member(s: Slice[u8], p: u32, row: Slice[u8], edit v: SaVisit, edit dst: Sl
 		return 1
 	let tagged=row[0]==124
 	let unit_tag=tagged and s[p]==34
-	if not unit_tag and s[p]!=123: return 2
+	let positional=not tagged and s[p]==91
+	if not positional and not unit_tag and s[p]!=123: return 2
 	var i=v.cursor
 	var tag=p
 	if first:
@@ -67,8 +68,15 @@ fn sa_member(s: Slice[u8], p: u32, row: Slice[u8], edit v: SaVisit, edit dst: Sl
 			field=sa_value(s:, key: tag)
 			if field>=s.len or sa_next_item(s:, p: field)!=s.len: return 2
 		else:
-			field=sa_field(s:, obj: p, name:)
-			if field==SA_FAIL: return 2
+			if positional:
+				field=sa_first(s:, p:)
+				for j in 0..<start:
+					if row[j]==32: field=sa_next_item(s:, p: field)
+				if field==s.len and mode!=33: return 2
+				if i>=row.len and field!=s.len and sa_next_item(s:, p: field)!=s.len: return 2
+			else:
+				field=sa_field(s:, obj: p, name:)
+				if field==SA_FAIL: return 2
 			if mode==45 and not sa_some(s:, p: field): continue
 			if mode==33:
 				if field==s.len: continue
@@ -95,7 +103,7 @@ fn sa_leaf(s: Slice[u8], p, kind: u32, edit dst: Slice[u8], at: u32) -> i64:
 	if p>=s.len: return -2
 	if kind==1:
 		if s[p]!=34: return -2
-		let word=base_string(s:, start: p, write: true, edit dst:, at:)
+		let word=base_string(s:, start: p, edit dst:, at:)
 		if word.status!=0: return word.status
 		return as_i64(word.written)
 	if kind==3 and s[p]!=116 and s[p]!=102: return -2
@@ -110,7 +118,7 @@ fn sa_leaf(s: Slice[u8], p, kind: u32, edit dst: Slice[u8], at: u32) -> i64:
 	return as_i64(sa_raw(s:, p:, edit dst:, at:))
 
 @export_abi
-pub fn sa_wire(kind: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn sa_encode(kind: u32, s: Slice[u8], edit tape: Slice[u32], edit nodes: Slice[u64], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if not base_accept(s): return -2
 	var stack: FixedArray[u32, 384]=fixed_new()
@@ -121,9 +129,16 @@ pub fn sa_wire(kind: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	while true:
 		if v.written>dst.len: return -1
 		if id<10:
-			let n=sa_leaf(s:, p: obj, kind: id, edit dst:, at: v.written)
-			if n<0: return n
-			v.written=as_u32(n)
+			if id==6 or id==8:
+				if obj>=s.len: return -2
+				let end=sa_end(s:, pos: obj)
+				let n=sa_payload(kind: id, value: s.tail(obj).take(end-obj), edit tape:, edit nodes:, edit text:, edit dst: dst.tail_mut(v.written))
+				if n<0: return n
+				v.written+=as_u32(n)
+			else:
+				let n=sa_leaf(s:, p: obj, kind: id, edit dst:, at: v.written)
+				if n<0: return n
+				v.written=as_u32(n)
 		else:
 			let step=sa_schema(s:, p: obj, id:, edit v:, edit dst:)
 			if step==2: return -2

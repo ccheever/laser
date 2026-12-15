@@ -152,3 +152,32 @@ fn la_release_queue_drain(edit slots: Slice[u32], rows: Slice[u64], edit fifo: S
 		result.remaining-=1
 		result.request=0
 	return result
+
+// A callback may enqueue more work before this cursor is returned. The
+// caller owns the current item until resume succeeds, including on refusal.
+record LaGraphCallback:
+	active: bool
+	handle: u32
+
+fn la_graph_suspend(edit fifo: Slice[u64]) -> LaGraphCallback:
+	let request=la_graph_front(fifo)
+	if as_u32(request>>32)!=LA_GRAPH_ITEMS: return LaGraphCallback(active: false, handle: 0)
+	let _=la_graph_pop(edit fifo:)
+	return LaGraphCallback(active: true, handle: as_u32(request))
+
+fn la_graph_resume(edit fifo: Slice[u64], edit cursor: LaGraphCallback, more: bool) -> bool:
+	if not cursor.active: return false
+	if more and not la_graph_enqueue(edit fifo:, tag: LA_GRAPH_ITEMS, id: cursor.handle): return false
+	cursor.active=false
+	return true
+
+@export_abi
+pub fn la_graph_next(fifo: Slice[u64], remaining: u64) -> u64:
+	if remaining==0: return 0
+	return la_graph_front(fifo)
+
+// Zero ends a chunk. A continuation always names a strictly later row.
+@export_abi
+pub fn la_graph_chunk_next(index, count: u32) -> u32:
+	if index>=count or index+1==count: return 0
+	return index+1

@@ -28,6 +28,9 @@ fn policy<const HZ: u32, const ROWS: usize>() {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("marks") {
+        return engine_vectors::marks();
+    }
     layout::<0>();
     layout::<1>();
     layout::<2>();

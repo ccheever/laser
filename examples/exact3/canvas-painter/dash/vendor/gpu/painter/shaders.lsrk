@@ -41,3 +41,24 @@ pub fn gp_vertex_layout(edit dst: Slice[u32]) -> bool:
 	dst[9]=20
 	dst[10]=2
 	return true
+
+// Destination fragments are declared in pipeline order in the suffix.
+@export_abi
+pub fn gp_fragment(index: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let data=gp_DESTINATION_SUFFIX
+	var pos: u32=0
+	var count: u32=0
+	while pos<data.len:
+		if data.eq_at(pos,b"@fragment fn "):
+			pos+=13
+			if count==index:
+				let start=pos
+				while pos<data.len and data[pos]!=40:
+					if pos-start>=dst.len: return 0
+					dst[pos-start]=data[pos]
+					pos+=1
+				return pos-start
+			count+=1
+		pos+=1
+	return 0
