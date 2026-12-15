@@ -114,7 +114,7 @@ NO_SLEEP and zero mass. K now agrees on the invalid reserved byte pair
 even at the failing earlier-tree assertion. The adapter preserves the
 stock error and does not change the archived row.
 
-The final differential across 67 operations has 1,545 answers. Each
+The earlier differential across 67 operations has 1,545 answers. Each
 matched in native optimized, forced-check sanitizer, Pilot and Wasm.
 Lean approved 836 of 1,062 sites per target. The remaining 226 retain
 checks. Rust's reach scaling uses platform log2. The differential uses
@@ -141,7 +141,7 @@ unaudited.
 
 The first run's median durations for 200,000 calls were 16.574 ms Rust,
 18.287 ms K and 17.184 ms Rust repeat. Peak RSS was 12,120 KiB combined.
-In the [later run](oracle/bench.txt) the respective medians were 8.589,
+In the second run the respective medians were 8.589,
 9.094 and 8.591 ms with peak RSS 12,088 KiB. Both use nine pairs. See
 [the initial run](oracle/bench-initial.txt) for the earlier raw samples.
 Host load varied significantly. Only shape validation is timed and the
@@ -229,3 +229,41 @@ the warm start control at line 449 rises from 0.0000000105355866253376
 to 284057.25. The drawn, ignored unit and default failure outputs are in
 evidence.json. Unmodified release allocation and timing tests had nine
 passes per arm. Their counts overlap the default suite.
+
+
+## Compiler 2f0700f0 and shared code
+
+The repeated audit found no planar entry in SILENT-FINDINGS. The joined
+library uses u32 vertex and row words, typed constants, a single u64
+accumulator slot and no arena or byte matcher. The compiler now rejects
+a missing helper. This caught a new centroid mutation whose replacement
+introduced a reference outside the isolated declaration set. Using the
+centroid itself as the invalid basis keeps the seed executable. No error
+or trap earns mutation credit for the explicit seeds.
+
+The imported math declarations still require a join because GMV2,
+GMQuat, and GMPose contain floating-point fields. The snapshots under
+vendor/game are copied without changes. Base snapshot 006 now supplies
+base_log2f, replacing the earlier game/math path. The platform comparison
+uses the same Rust reach inputs separately. No shape-table decoding or
+serialization is claimed. The saved field derives on the unchanged Rust
+side still belong to Rust.
+
+The assembly walk carries its first pose failure in a P2Path until a
+contributing solid or owning root requests it. The compound pass sorts
+entity indices with pc_merge_rows before accumulating binary32 moments.
+The cast gate precedes geometry lookup. Vertex replies contain a binary64
+position and a continuation index. The planar point has zero z by
+construction. A borrowed slice is passed with the index on every call.
+
+P2Constraint contains the scalar row, its scheduling key, locator and
+history. A transition borrows two endpoint values, then returns replacement
+state and velocities. In the first mutation sample 17 of 40 changes escaped
+the existing cases. The next sample left a signed-zero comparison and a
+friction coupling branch. With cross term 0.75 and tangent speed 2.75,
+fixing point two at its limit changes the new impulse at point one. A
+separate negative-zero input with nonzero second impulse prevented the
+early exit and exposed a positive-zero floor in the Rust single-coordinate
+solve. The correction is local to that operation. The harness now includes
+these inputs and applies an independent skipped-call control to every
+ABI entry.

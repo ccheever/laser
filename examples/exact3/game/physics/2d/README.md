@@ -38,17 +38,25 @@ Indices are u32, counters and byte charges u64.
 
 ## Implemented boundaries
 
-K exports 67 planar operations. [The ledger](coverage.csv) identifies
+K exports 74 planar operations. [The ledger](coverage.csv) identifies
 which part of each Rust file they cover. The port is partial.
 
 | Runtime data | K work | Retained by Rust |
 |---|---|---|
 | Saved rigid columns | Admission in body/admit.lsrk, normalized poses, targets, integration | World lookup, membership and saved column storage |
-| Shape tables | Validation, mass and point transforms, support, clipped points, terrain names and sweep bounds | Sharing, codecs, source receipts, hierarchy and vertex allocation |
+| Shape tables | Validation, ordered compound mass, hierarchy path status, support, clipped points, terrain names, cast refusal and the binary64 vertex cursor | Sharing, codecs, source receipts, hierarchy and vertex allocation |
 | Candidate pairs | Layer filter, swept bounds, pair activation, anchor and impulse selection | Proxy grid, edit marks, walks and collection |
-| Contacts and joints | Island compression, stable row order, batch grouping, one scalar or packed lane, impulses and responses | Live row storage, pack gather and scatter, iteration and substeps |
+| Contacts and joints | Island compression, stable row order, batch grouping, scalar row state and transitions, packed lane arithmetic | Live row storage, pack gather and scatter, iteration and substeps |
 | CCD | Carrier rate and movement, brackets, clearance and advance decisions | Pose sampling, flights, event queue, fallback and redirection |
 | Publication | Admission counts, contact transitions, scratch charges | Transaction, saved pairs, invalidation, retry and tool report |
+
+The scheduler and the scalar solver use the same twelve-word P2RowKey.
+P2Constraint adds the map locator, geometry, optional coefficients and
+impulse history. Operations 0 through 4 refresh the axes, capture closing
+speeds, warm start, solve and bounce. K derives both the joint and second
+point flags. The host copies two endpoint values in and writes returned
+values back into the current step. Outside those operations the Rust
+solver still stores the live row array and drives its phase order.
 
 The K scheduler writes a permutation and groups into exclusive scratch
 slices supplied by its caller. Row IDs, generation numbers, offsets and
@@ -70,10 +78,20 @@ clang, ar, wasm-ld and kmutate. Run from this directory.
 | `./check.sh` | Rebuild and compare, sample mutations, run both default Rust suites, extra tests and adapters, then write evidence. Exits nonzero on the reference failures. |
 | `./check.sh differential` | Verify both targets with Lean, build the ABI, regenerate and compare the committed Rust answers, run three test builds, wasm and seeded faults. Writes differential evidence only. |
 | `./check.sh replay` | Three builds from committed vectors, independent of Rust sources |
+| `./check.sh reference` and `./check.sh adapted` | Run the two halves separately using the same P2_SCRATCH. Run reference first for the test dependencies. Combine with `./check.sh report`. |
+| `./check.sh isolated` | Build the three intermediate adapters and the per-case trace after the stock Cargo test build |
+| `./check.sh extra` | Exercise the ignored, sweep, release, profiling and drawn suites on the latest integrated build |
 | `./check.sh audit` | Fast native comparison through the generated C ABI used by `./oracle/sample.sh` |
 | `./check.sh latest` | Rebuild and run unmodified physics-2d and Wharf tests against the combined adapter |
 | `./check.sh trace` | Observe successful planar calls per test in a separate native build after the Cargo test build. The two reference failures produce a nonzero result. |
 | `./check.sh bench` | Optimized paired topology run, with timing and the process high water mark in oracle/bench.txt |
+
+The check identifies the published base snapshot for each vendored file.
+The three math sources and the accompanying license match snapshot 006.
+For a relocated mutation copy, oracle/sample.sh passes P2_SNAPSHOTS from
+the checkout. Each entry must fail at least one comparison if the harness
+skips the ABI call and returns an empty result. The oracle compares NaN
+outputs by class. Otherwise it compares every bit, including signed zeros.
 
 The adapter modifies a scratch copy of the production modules. It
 byte-compares all test files with the originals. The smaller contacts,
@@ -86,7 +104,10 @@ K. Native scene tests alone are recorded at rung 1. The diagnostic log
 the sorted K operations seen in that case. It covers a subset of the
 Cargo run. A nonempty list does not imply that K owns the whole step.
 
-The oracle and test drivers have 1,642 source lines. The adapter has
-476 lines, excluding the generated bindings. Neither is counted as a
-port. The original Rust pin fails one default saved-world test and one
-ignored clamp control. See [the results](evidence.json) for both assertions.
+The oracle and test drivers have 2,148 source lines. The adapter has
+549 lines, excluding the generated bindings. Neither is counted as a
+port. The original Rust pin fails one default saved-world test and the
+ignored clamp and drawn controls. See [the results](evidence.json) for
+the observed assertions. Run `python3 repro/run.py` to inspect the shared
+World, retained resource and terrain interfaces and the two earlier
+compiler diagnostics.
