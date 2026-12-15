@@ -128,8 +128,9 @@ recorded run. Use a separate target directory for concurrent jobs.
   slice end. The plan projection starts with six table lengths, followed
   by record widths and an optional route table. The independent type
   projection is documented in value.lsrk.
-- Start ce_drive with 22 zero u64 words, setting word 1 to the step
-  count and word 2 to the call depth. The first reply supplies outer
+- Start ce_drive with 23 zero u64 words, setting word 1 to the step
+  count and word 2 to the call depth. Set word 22 for checked wire
+  offset addition in debug builds. The first reply supplies outer
   locals. Keep the job’s slices and code intact across suspensions.
   Words 3 through 9 locate the operand stack, frame base, locals,
   callbacks, next step, append cursor and list charge. ce_enter and
