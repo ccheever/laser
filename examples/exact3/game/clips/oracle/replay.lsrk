@@ -7,3 +7,89 @@ fn gcx_replay_names(data: Slice[u8]) -> bool:
 		if gcx_id(name)!=data.read_u64_le(i): return false
 		i+=12+n
 	return i==data.len
+
+fn gcx_replay_cursor(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let r=gcx_cursor(length: d.read_u32_le(0), start: d.read_u64_le(16), now: d.read_u64_le(24), phase: f32_from_bits(d.read_u32_le(12)), rate: as_i32(d.read_u32_le(4)), mode: d.read_u32_le(8))
+		if r.pos!=d.read_u64_le(32): return false
+		i+=40
+	return true
+
+fn gcx_replay_sample(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let p=gcx_sample(length: d.read_u32_le(0), tick: d.read_u32_le(4), phase: f32_from_bits(d.read_u32_le(8)))
+		if p!=d.read_u64_le(12): return false
+		i+=20
+	return true
+
+fn gcx_replay_frames(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let mode=d.read_u32_le(0)
+		let rate=as_i32(d.read_u32_le(4))
+		let pos=d.read_u32_le(8)
+		let crossed=d[16]!=0
+		let p=gcx_frame_at(length: 3, pos:, mode:, back: d[12]!=0, crossed:, rate:, phase: f32_from_bits(d.read_u32_le(20)))
+		if p!=as_u64(d.read_u32_le(24)): return false
+		if gcx_moving(length: 3, pos:, mode:, crossed:, rate:)!=(d[28]!=0): return false
+		i+=32
+	return true
+
+fn gcx_replay_markers(data: Slice[u8]) -> bool:
+	facets fuel
+	var ticks: FixedArray[u32, 4]=fixed_new()
+	ticks[1]=1
+	ticks[2]=1
+	ticks[3]=3
+	var events: FixedArray[u32, 32]=fixed_new()
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let rate=as_i32(d.read_u32_le(4))
+		let r=gcx_travel(ticks: ticks.as_slice(), edit events: events.as_mut_slice(), pos: as_u64(d.read_u32_le(8)), end: 196608, distance: gcx_speed(rate), mode: d.read_u32_le(0), ahead: rate>=0, back: d[12]!=0, crossed: d[16]!=0)
+		if r.status!=0 or r.pos!=as_u64(d.read_u32_le(20)): return false
+		if r.back!=(d[24]!=0) or r.crossed!=(d[28]!=0): return false
+		if r.markers!=d.read_u32_le(32): return false
+		if not gcx_compare_markers(events: events.as_slice(), n: r.markers, d:): return false
+		i+=36+r.markers*4
+	return true
+
+fn gcx_replay_fades(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let weight=gcx_fade_weight(elapsed: d.read_u32_le(0), ticks: d.read_u32_le(4), curve: d.read_u32_le(8), phase: f32_from_bits(d.read_u32_le(12)))
+		if f32_to_bits(weight)!=d.read_u32_le(16): return false
+		i+=20
+	return true
+
+fn gcx_compare_markers(events: Slice[u32], n: u32, d: Slice[u8]) -> bool:
+	var at: u32=36
+	for j in 0..<n:
+		if events[j]!=d.read_u32_le(at): return false
+		at+=4
+	return true
+
+fn gcx_float(d: Slice[u8], at: u32) -> f32:
+	return f32_from_bits(d.read_u32_le(at))
+
+fn gcx_replay_spring(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let d=data.tail(i)
+		let s=GcxSpring(value: gcx_float(d:, at: 0), velocity: gcx_float(d:, at: 4), target: gcx_float(d:, at: 8), start: d.read_u64_le(32), phase: gcx_float(d:, at: 12), stiffness: gcx_float(d:, at: 16), damping: gcx_float(d:, at: 20), mass: gcx_float(d:, at: 24))
+		let v=gcx_at(s:, now: d.read_u64_le(40), phase: gcx_float(d:, at: 28), hz: d.read_u32_le(48))
+		if v.status!=d.read_u32_le(52): return false
+		if f32_to_bits(v.value)!=d.read_u32_le(56) or f32_to_bits(v.velocity)!=d.read_u32_le(60): return false
+		i+=64
+	return true

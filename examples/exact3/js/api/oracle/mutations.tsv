@@ -1,0 +1,3 @@
+mode==3 and actor	mode==3 and not actor
+0x0304040304	0x0304040404
+index-=1	index-=0

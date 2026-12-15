@@ -216,7 +216,12 @@ fn pt_value(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8]
 			let obj=t[par]==4
 			var close: u8=93
 			if obj: close=125
-			if not pt_space(edit p:, s:, json:, lines: true): return pt_fail(edit p:, code: 2)
+			let previous=p.i
+			if not pt_space(edit p:, s:, json:, lines: true):
+				if not obj:
+					p.i=previous
+					return pt_fail(edit p:, code: 7)
+				return pt_fail(edit p:, code: 2)
 			if not fresh and s[p.i]!=close:
 				if not pt_eat(edit p:, s:, x: 44): return pt_fail(edit p:, code: 2)
 				if not pt_space(edit p:, s:, json:, lines: true): return pt_fail(edit p:, code: 2)

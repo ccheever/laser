@@ -1,0 +1,11 @@
+@export_abi
+pub fn vim_chars(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		let next=base_scalar(s:, at: i)
+		if as_u32(next)==0xffffffff: return 0xffffffff
+		i=as_u32(next>>32)
+		n+=1
+	return n

@@ -1,0 +1,8 @@
+const JC_MAGIC: Slice[u8]=b"EXICU02\x00"
+
+@export_abi
+pub fn jc_header(blob: Slice[u8]) -> bool:
+	if blob.len<8: return false
+	for i in 0..<8:
+		if blob[i]!=JC_MAGIC[i]: return false
+	return true

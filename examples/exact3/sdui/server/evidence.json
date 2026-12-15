@@ -1,0 +1,119 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "commands": [
+    "cargo build --manifest-path $LANE_ROOT/rust/sdui/server/Cargo.toml --offline --locked --release --message-format=json",
+    "rustc --edition=2021 -O -Cpanic=abort oracle/vectors.rs -Ldependency=$LANE_ROOT/scratch/target/release/deps --extern serde_json=$LANE_ROOT/scratch/target/release/deps/libserde_json-f1d44d1a050abc08.rlib --extern exact_sdui_wire=$LANE_ROOT/scratch/target/release/deps/libexact_sdui_wire-8712d02a513daff0.rlib --extern exact_vector=$LANE_ROOT/scratch/target/release/deps/libexact_vector-a0c9190ed57363b4.rlib --extern serde_json=$LANE_ROOT/scratch/target/release/deps/libserde_json-6f5b6c14b5eb1f7c.rlib -Ldependency=$LANE_ROOT/scratch/target/release --extern exact_sdui_server=$LANE_ROOT/scratch/target/release/libexact_sdui_server.rlib -o $WORK/vectors",
+    "$WORK/vectors",
+    "$LASER build $WORK/server.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libss.a",
+    "$LASER verify $WORK/server.lsrk --lean --target=native64 --json",
+    "$LASER verify $WORK/server.lsrk --lean --target=wasm32 --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER build $WORK/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/tests.wasm",
+    "node oracle/wasm.js $WORK/tests.wasm",
+    "$LASER test $WORK/mut0.lsrk --json",
+    "$LASER test $WORK/mut1.lsrk --json",
+    "$LASER test $WORK/mut2.lsrk --json",
+    "$LASER test $WORK/mut3.lsrk --json",
+    "$LASER test $WORK/mut4.lsrk --json",
+    "$LASER test $WORK/mut5.lsrk --json",
+    "$LASER test $WORK/mut6.lsrk --json",
+    "$LASER test $WORK/mut7.lsrk --json",
+    "$LASER test $WORK/mut8.lsrk --json",
+    "$LASER test $WORK/mut9.lsrk --json",
+    "$LASER test $WORK/mut10.lsrk --json"
+  ],
+  "rung1": {
+    "native64": {
+      "approved": 817,
+      "residual": 419
+    },
+    "wasm32": {
+      "approved": 817,
+      "residual": 419
+    }
+  },
+  "rung2": {
+    "passed": 125,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors_sha256": "08bcb31d4317e78f117c6e4e8de7da46bd7c1daca362c9eb406dd66f0419919a",
+    "mutations": [
+      [
+        "sdk",
+        "n>65535",
+        "n>65534",
+        1
+      ],
+      [
+        "sdk",
+        "fields<8",
+        "fields<1",
+        3
+      ],
+      [
+        "sdk",
+        "n>255",
+        "n>254",
+        2
+      ],
+      [
+        "sdk",
+        "x==92",
+        "x==93",
+        13
+      ],
+      [
+        "sdk",
+        "dev and loopback",
+        "loopback",
+        1
+      ],
+      [
+        "diagram",
+        "return 255",
+        "return 2",
+        2
+      ],
+      [
+        "diagram",
+        "n>SS_MAX_DIAGRAM_NODES",
+        "n>=SS_MAX_DIAGRAM_NODES",
+        3
+      ],
+      [
+        "diagram",
+        "v>u and rank",
+        "v<u and rank",
+        1
+      ],
+      [
+        "diagram",
+        "y-8.0",
+        "y-7.0",
+        1
+      ],
+      [
+        "diagram",
+        "radius>220.0",
+        "radius>2190.0",
+        2
+      ],
+      [
+        "diagram",
+        "h: 18.0",
+        "h: 17.0",
+        2
+      ]
+    ],
+    "wasm": 120
+  },
+  "rung3": {
+    "dependents": 0,
+    "passed": 0
+  }
+}

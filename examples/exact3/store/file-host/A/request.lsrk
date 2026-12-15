@@ -1,0 +1,6 @@
+const FH_LIGHT_ENTRIES: u64=32
+
+@export_abi
+pub fn fh_light(bytes, entries: u64) -> bool:
+	let request=FhRequest(bytes:, entries:)
+	return request.bytes<=as_u64(SW_COPY_LIMIT) and request.entries<=FH_LIGHT_ENTRIES

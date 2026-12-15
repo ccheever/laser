@@ -1,0 +1,17 @@
+fn lb_replay(rows: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<rows.len:
+		let ox=as_i32(rows.read_u32_le(p))
+		let oy=as_i32(rows.read_u32_le(p+4))
+		let top=as_i32(rows.read_u32_le(p+8))
+		let bottom=as_i32(rows.read_u32_le(p+12))
+		let width=as_i32(rows.read_u32_le(p+16))
+		let direction=rows.read_u32_le(p+20)
+		let low=as_i32(rows.read_u32_le(p+24))
+		let high=as_i32(rows.read_u32_le(p+28))
+		let free=lb_band_project(ox:,oy:,top:,bottom:,width:,direction:,low:,high:)
+		if as_u32(free>>32)!=rows.read_u32_le(p+32): return false
+		if as_u32(free)!=rows.read_u32_le(p+36): return false
+		p+=48
+	return p==rows.len

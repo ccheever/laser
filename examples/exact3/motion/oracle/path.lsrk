@@ -1,0 +1,84 @@
+fn motion_path_decode(data: Slice[u8], p,n: u32, edit verbs: Slice[u8], edit args: Slice[f64]) -> bool:
+	for i in 0..<n:
+		let row=p+i*58
+		let v=data[row]
+		let expected=as_u32(data[row+1])
+		let arity=motion_path_arity(v)
+		if expected==255:
+			if arity!=MOTION_NONE: return false
+		else if arity!=expected: return false
+		verbs[i]=v
+		for j in 0..<7:
+			args[7*i+j]=f64_from_bits(data.read_u64_le(row+2+8*j))
+	return true
+
+fn motion_path_compare(data: Slice[u8], p,n: u32, verbs: Slice[u8], args: Slice[f64], finite: bool, size: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		let row=p+i*58
+		if verbs[i]!=data[row]: return false
+		for j in 0..<7:
+			if f64_to_bits(args[7*i+j])!=data.read_u64_le(row+2+8*j): return false
+	if motion_path_value_is_finite(args)!=finite: return false
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	let result=motion_path_value_to_d(verbs:, args:, edit dst: buf.as_mut_slice())
+	if result.status!=0 or result.end!=size: return false
+	for j in 0..<size:
+		if data[p+58*n+j]!=buf[j]: return false
+	return true
+
+fn motion_path_check(data: Slice[u8], p,n,m,size: u32) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8, 4]=fixed_new()
+	var b: FixedArray[u8, 4]=fixed_new()
+	var x: FixedArray[f64, 28]=fixed_new()
+	var y: FixedArray[f64, 28]=fixed_new()
+	var verbs: FixedArray[u8, 4]=fixed_new()
+	var args: FixedArray[f64, 28]=fixed_new()
+	let finite=data[p+3]!=0
+	let t=f64_from_bits(data.read_u64_le(p+8))
+	if not motion_path_decode(data:, p: p+16, n:, edit verbs: a.as_mut_slice(), edit args: x.as_mut_slice()): return false
+	if not motion_path_decode(data:, p: p+16+58*n, n: m, edit verbs: b.as_mut_slice(), edit args: y.as_mut_slice()): return false
+	let av=a.as_slice().take(n)
+	let bv=b.as_slice().take(m)
+	let xa=x.as_slice().take(7*n)
+	let ya=y.as_slice().take(7*m)
+	let ok=motion_path_value_interpolable(a: av, b: bv)
+	if ok!=(data[p+2]!=0): return false
+	let result=motion_path_value_lerp(a: av, b: bv, x: xa, y: ya, t:, edit verbs: verbs.as_mut_slice(), edit args: args.as_mut_slice())
+	let r=p+16+58*(n+m)
+	if not ok:
+		if result.status!=2 or result.published!=0 or result.remaining!=4: return false
+		return motion_path_compare(data:, p: r, n:, verbs: av, args: xa, finite:, size:)
+	if result.status!=0 or result.published!=n or result.consumed!=n or result.remaining!=4-n or result.bytes!=57*as_u64(n): return false
+	return motion_path_compare(data:, p: r, n:, verbs: verbs.as_slice().take(n), args: args.as_slice().take(7*n), finite:, size:)
+
+@export_abi
+pub fn test_motion_path() -> bool:
+	facets no_gc, fuel
+	let data=MOTION_PATH_VECTORS
+	var p=0
+	while p<data.len:
+		let n=as_u32(data[p])
+		let m=as_u32(data[p+1])
+		let size=data.read_u32_le(p+4)
+		if not motion_path_check(data:, p:, n:, m:, size:): return false
+		p+=16+58*(n+n+m)+size
+	return p==data.len and p>0
+
+@export_abi
+pub fn test_motion_path_retry() -> bool:
+	facets no_gc, fuel
+	var verbs: FixedArray[u8, 1]=fixed_new()
+	var args: FixedArray[f64, 7]=fixed_new()
+	var x: FixedArray[f64, 7]=fixed_new()
+	let src=x.as_slice()
+	let short=motion_path_value_lerp(a: b"M", b: b"M", x: src, y: src, t: 0.0, edit verbs: verbs.as_mut_slice(), edit args: args.as_mut_slice().take_mut(6))
+	if short.status!=1 or short.published!=0 or short.bytes!=0 or verbs[0]!=0: return false
+	let full=motion_path_value_lerp(a: b"M", b: b"M", x: src, y: src, t: 0.0, edit verbs: verbs.as_mut_slice(), edit args: args.as_mut_slice())
+	if full.status!=0 or full.published!=1 or verbs[0]!=77: return false
+	var buf: FixedArray[u8, 4]=fixed_new()
+	let size=motion_path_value_to_d(verbs: verbs.as_slice(), args: args.as_slice(), edit dst: buf.as_mut_slice().take_mut(3))
+	if size.status!=1 or size.needed!=4 or size.end!=0: return false
+	let result=motion_path_value_to_d(verbs: verbs.as_slice(), args: args.as_slice(), edit dst: buf.as_mut_slice())
+	return result.status==0 and result.end==4

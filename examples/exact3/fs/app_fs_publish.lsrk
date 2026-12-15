@@ -25,3 +25,35 @@ pub fn efs_transfer(edit state: Slice[u32],event,err,kind: u32) -> u32:
 		state[2]=1
 	state[0]=next
 	return next
+
+// A Unix host path may contain non-UTF-8 parent bytes. Only the leaf
+// crosses the string boundary. Parent length 0 is a real empty parent
+// (so the host open fails) rather than the current directory.
+pub fn efs_publish_source(path: Slice[u8],edit span: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if span.len<3: return 12
+	var end=path.len
+	while end>0:
+		while end>0 and path[end-1]==47: end-=1
+		if end==0: break
+		var start=end
+		while start>0 and path[start-1]!=47: start-=1
+		let leaf=path.take(end).tail(start)
+		if gr_eq(a: leaf,b: b"."):
+			end=start
+			continue
+		var parent=start
+		while parent>1 and path[parent-1]==47: parent-=1
+		span[0]=parent
+		span[1]=start
+		span[2]=end
+		if not gr_utf8(leaf) or gr_eq(a: leaf,b: b".."): return 2
+		return 0
+	return 1
+
+pub fn efs_publish_message(event,reason: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if event==1: return gr_put(edit dst:,p: 0,s: b"filesystem: write needs a regular file")
+	if event==3: return gr_put(edit dst:,p: 0,s: b"filesystem: source needs a regular file")
+	if reason==1: return gr_put(edit dst:,p: 0,s: b"filesystem: missing source parent")
+	return gr_put(edit dst:,p: 0,s: b"filesystem: invalid source name")

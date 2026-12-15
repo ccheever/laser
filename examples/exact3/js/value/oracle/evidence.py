@@ -1,0 +1,100 @@
+"""Publish only after Rust, all batches, both full replays and the adapter ran."""
+import ast
+import hashlib
+import json
+import os
+import platform
+import re
+from pathlib import Path
+from vectors import d, records
+
+port = Path(os.environ['KPORT'])
+def read(path):
+    return (d/path).read_text()
+
+def load(name):
+    return json.loads(read(name+'.json'))
+
+def rust_counts(path):
+    log = read(path)
+    assert 'test result: FAILED' not in log
+    return list(map(int, re.findall(r'test result: ok\. (\d+) passed; 0 failed', log)))
+
+def build(name):
+    obj = load(name)
+    assert obj['ok'] and obj['verification_mode']=='lean4'
+    return dict(approved=obj['lean_approved'], total=obj['lean_total'],
+                residual=obj['target_k']['residual_sites'],
+                checks_emitted=obj['checks_emitted'], checks_elided=obj['checks_elided'])
+
+def test(name):
+    info = load(name)
+    assert info['ok'] and info['failed']==0
+    assert info['arms']==['native-o3','native-asan-ubsan','pilot']
+    return info['passed']
+
+counts = load('counts')
+expected = {int(key): n for key, n in counts['total'].items()}
+for path in ('diff.log','san.log'):
+    assert ast.literal_eval(read(path)) == expected
+omitted = {key: n-counts['pilot'][key] for key,n in counts['total'].items()
+           if n!=counts['pilot'][key]}
+assert omitted=={'2':2,'7':818}
+mutations = load('mutations')
+assert all(row['refused'] and row['status']==1 for row in mutations)
+oracle = rust_counts('rust.log')
+adapter = rust_counts('adapter.log')
+assert oracle == [3,29,0] and adapter == [9,2,3,29,0,0]
+cases = [a.decode() for op,a,_,_ in records() if op==0]
+names = [x for x in cases if '::' in x]
+assert len(set(names))==32
+verify = load('verify')
+assert verify['ok']
+assert (d/'vectors').read_bytes()==(d/'adapter-vectors').read_bytes()
+wasm_error = next(x for x in read('wasm.log').splitlines() if 'LaserArena' in x)
+compiler = (port/'compiler-pin').read_text().strip()
+assert compiler==read('compiler-pin').strip()
+groups = {g:test(g) for g in ('tests','writer','reader','shapes')}
+evidence = dict(
+    crate='exact-js-value', exact3_pin=(port/'exact3-pin').read_text().strip(),
+    compiler_pin=compiler,
+    host=dict(system=platform.platform(), machine=platform.machine(), name=platform.node()),
+    entry='./check.sh',
+    module_sha256=hashlib.sha256((d/'value.lsrk').read_bytes()).hexdigest(),
+    rungs={
+        '1':dict(commands=['laser verify value.lsrk --lean --target=native64 --json',
+                           'laser build value.lsrk --target=native64 --release --lean --emit-abi . --static-lib libjv.a --json'],
+                 verified=verify['ok'], native=build('native'), forced=build('forced')),
+        '2':dict(commands=['cargo test --offline --locked --release -p exact-js-value',
+                           'python3 oracle/cases.py', 'bash oracle/link.sh harvest', 'run_harvest vectors',
+                           'python3 oracle/replay.py',
+                           'laser test {check,writer,reader,shapes}.lsrk --target=native64 --json (each module)',
+                           'python3 oracle/mutate.py', 'bash oracle/link.sh value', 'run_value vectors',
+                           'bash oracle/sanitize.sh'],
+                 rust_cases=sum(oracle), cases=names,
+                 vectors_sha256=hashlib.sha256((d/'vectors').read_bytes()).hexdigest(),
+                 native_and_sanitized_each=sum(expected.values()), by_opcode=counts,
+                 three_arm_vectors=sum(counts['pilot'].values()),
+                 three_arm_tests=groups, tests_passed=sum(groups.values()), failed=0,
+                 arms=load('tests')['arms'], missing_pilot_by_opcode=omitted,
+                 mutations_refused=len(mutations), mutations=[r['label'] for r in mutations],
+                 complete_groups=['declared sources','plans','text decode and ordinary replies','slabs'],
+                 gaps=['two wide JSON objects','original row cache sequences']),
+        '3':dict(commands=['bash oracle/adapter/test.sh','bash oracle/adapter/build.sh',
+                           'bash oracle/link.sh adapter','cmp vectors adapter-vectors',
+                           'cargo test --release --offline --locked --no-fail-fast -p exact-js-value -p exact-core-fetch'],
+                 crate_passed=sum(adapter[2:4]), dependent='exact-core-fetch',
+                 dependent_passed=sum(adapter[:2]), failed=0,
+                 adapter_lean=build('adapter-build'), adapter_vectors=sum(expected.values()),
+                 bypassed=['declared.rs','slab.rs','from_json_text','json::reply','json::parse',
+                           'json::encode','json::decode','Json::write','from_json','project_json'],
+                 remaining_rust=['Rows and reply visitor','JSON container traits','native shape builder and sharing'],
+                 whole_crate=False)
+    },
+    wasm32=dict(commands=['laser build index.lsrk --target=wasm32 --release --lean -o index.wasm',
+                          'node oracle/wasm.js index.wasm',
+                          'laser build value.lsrk --target=wasm32 --release --lean -o value.wasm'],
+                index_passed=4,full_build=False,diagnostic=wasm_error)
+)
+Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+print('Recorded',sum(groups.values()),'three-arm tests and',sum(expected.values()),'vectors')

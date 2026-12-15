@@ -119,3 +119,9 @@ in a scratch checkout. Generated bindings live in a separate rlib. The
 original structs retain their Serialize derivations. The adapter converts
 Rust structures to and from the K tape, including enum discriminants.
 The script runs exact-vector and exact-sdui-host with unchanged tests.
+
+The integrated lower.rs overlay forwards view_box and dashes to
+vector_lengths (u32 f32 payloads with status 255 for invalid), length
+to vector_length or vector_numeric_length and aspect to vector_aspect.
+The latter returns alignment 0–9 with bit 4 for slice. Plan evaluation,
+binding and row resolution, paint cascade and SVG parsing remain Rust.

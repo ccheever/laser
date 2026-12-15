@@ -9,4 +9,4 @@ if ! command -v "wasm-ld-$major" >/dev/null; then
     ln -sf "$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/rust-lld" "$TMPDIR/bin/wasm-ld-$major"
     export PATH="$TMPDIR/bin:$PATH"
 fi
-exec python3 oracle/run.py "$@"
+exec python3 -B oracle/run.py "$@"

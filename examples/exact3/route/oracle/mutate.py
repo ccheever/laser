@@ -12,7 +12,7 @@ seeds = [
     for i,name in enumerate(("canonical","component","incoming","fragment","search",
                              "protocol","segment","fragment-id","decode"))
 ] + [
-    ("ascii", "i: i, h: h)\n  if c<128: return 1", "i: i, h: h)\n  if c<128: return 9"),
+    ("utf8", "if lead<128: return", "if lead<64: return"),
     ("json-control", "if c<32:\n      let ignored206", "if c<10:\n      let ignored206"),
     ("params-order", "i: mid*2, h: h), b: key, h: h)==0", "i: mid*2, h: h), b: key, h: h)==1"),
     ("params-replace", "return old\n  let ignored189", "return 0\n  let ignored189"),

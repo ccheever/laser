@@ -1,10 +1,10 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "passed": true,
-  "source_sha256": "3862e83c7e96fdbde5520e0e0d8a0983a6dd1cf474df5fb852ae45b75c07f13d",
+  "source_sha256": "b1e312835f2fdf33fc980e60ea186126aba49155e86658d5860b71d7c26b357f",
   "stock": {
     "command": "cargo test -p exact-game-data --offline --locked",
     "passed": 55
@@ -14,20 +14,20 @@
       "commands": [
         "laser verify gd.lsrk --lean --target={native64,wasm32} --json",
         "laser build gd.lsrk --release --lean --target=native64 --emit-abi abi",
-        "laser build suite.lsrk --release --lean --target=wasm32",
+        "laser build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm",
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 298,
-        "residual": 284,
+        "approved": 727,
+        "residual": 756,
         "ok": true
       },
       "wasm32": {
-        "approved": 298,
-        "residual": 284,
+        "approved": 727,
+        "residual": 756,
         "ok": true
       },
-      "wasm_tests": 45
+      "wasm_tests": 62
     },
     "2": {
       "commands": [
@@ -38,24 +38,46 @@
         "python3 oracle/mutate.py"
       ],
       "vectors": {
+        "join": 6,
+        "stream": 9,
+        "refusal": 8,
+        "fixed": 5,
+        "rewrite": 6,
+        "metadata": 1,
+        "merge": 5,
+        "view": 32,
+        "error": 7,
+        "wire": 1,
+        "spans": 11,
+        "convert": 36,
         "tree": 1,
         "digits": 4225,
         "search": 102,
         "sip": 300,
         "list": 8,
+        "schema": 264,
         "fields": 256,
+        "skip": 7,
         "cap": 5,
+        "slot": 17,
+        "loose": 2,
         "work": 4
       },
-      "count": 4901,
-      "vector_sha256": "a8e387f043740acda656ad3d3ae62ba68219b47f4aa778b4678939f7377d8929",
-      "native_tests": 45,
+      "count": 5318,
+      "vector_sha256": "f04d4c8a6e601576b499f8626d738d7adf585b61751e977855f61460f7f8a1b4",
+      "native_tests": 62,
       "differential": 26,
-      "mutants": 29
+      "mutants": 55
     },
     "3": {
-      "commands": [],
-      "passed": 0,
+      "commands": [
+        "bash oracle/adapter/run.sh",
+        "cargo test --offline --locked -p exact-game-data",
+        "cargo test --offline --locked -p exact-game-input"
+      ],
+      "data": 55,
+      "dependent": 88,
+      "scope": "runtime Sip, text, Str constructor, numeric Reader/Writer and float clamps only",
       "complete": false
     },
     "4": {

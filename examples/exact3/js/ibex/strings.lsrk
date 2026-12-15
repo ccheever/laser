@@ -1,0 +1,80 @@
+// A two-pass reply writer. Refuse before touching the published prefix.
+// Raw UTF-16 is little endian. Rust as_chunks discards a final odd byte.
+const IBX_MAX: u32=67108864
+
+fn ibx_scalar(raw: Slice[u8], i: u32, wide: bool) -> u32:
+	facets no_gc
+	if not wide: return as_u32(raw[i])
+	let a=as_u32(raw.read_u16_le(i))
+	if a<0xd800 or a>0xdfff: return a
+	if a<0xdc00 and raw.len-i>=4:
+		let b=as_u32(raw.read_u16_le(i+2))
+		if b>=0xdc00 and b<=0xdfff: return 65536+(a-0xd800)*1024+(b-0xdc00)
+	return 0xfffd
+
+fn ibx_width(c: u32) -> u32:
+	facets no_gc
+	if c<128: return 1
+	if c<2048: return 2
+	if c<65536: return 3
+	return 4
+
+fn ibx_stride(c: u32, wide: bool) -> u32:
+	facets no_gc
+	if not wide: return 1
+	if c>=65536: return 4
+	return 2
+
+@export_abi
+pub fn ibx_measure(raw: Slice[u8], wide: bool) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var end=raw.len
+	if wide: end=end&0xfffffffe
+	if end>IBX_MAX*2: return 0
+	var n: u32=0
+	var i: u32=0
+	while i<end:
+		let c=ibx_scalar(raw:, i:, wide:)
+		n+=ibx_width(c)
+		if n>IBX_MAX: return 0
+		i+=ibx_stride(c:, wide:)
+	return n+5
+
+fn ibx_emit(c: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc
+	if c<128:
+		dst[at]=as_u8(c)
+		return at+1
+	let width=ibx_width(c)
+	if width==2:
+		dst[at]=as_u8(192|(c>>6))
+	else:
+		if width==3:
+			dst[at]=as_u8(224|(c>>12))
+		else:
+			dst[at]=as_u8(240|(c>>18))
+			dst[at+1]=as_u8(128|((c>>12)&63))
+		dst[at+width-2]=as_u8(128|((c>>6)&63))
+	dst[at+width-1]=as_u8(128|(c&63))
+	return at+width
+
+@export_abi
+pub fn ibx_string(raw: Slice[u8], wide: bool, edit dst: Slice[u8], start: u32, limit: u64) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let size=ibx_measure(raw:, wide:)
+	if size==0 or start>dst.len: return 0
+	if size>dst.len-start or as_u64(start)+as_u64(size)>limit: return 0
+	dst[start]=2
+	for j in 0..<4:
+		dst[start+1+j]=as_u8((size-5)>>(8*j))
+	var end=raw.len
+	if wide: end=end&0xfffffffe
+	var i: u32=0
+	var pos=start+5
+	while i<end:
+		let c=ibx_scalar(raw:, i:, wide:)
+		pos=ibx_emit(c:, edit dst:, at: pos)
+		i+=ibx_stride(c:, wide:)
+	return pos
