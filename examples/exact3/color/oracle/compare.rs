@@ -27,6 +27,7 @@ fn check_hue() {
 fn main() {
     check_hue();
     check_named();
+    check_text();
 }
 
 fn check_named() {
@@ -44,4 +45,148 @@ fn check_named() {
     }
     assert_eq!(count,444);
     println!("Matched {count} named cases");
+}
+const SPACES: [Space; 18] = [
+    Space::Srgb,
+    Space::SrgbLinear,
+    Space::DisplayP3,
+    Space::DisplayP3Linear,
+    Space::A98Rgb,
+    Space::ProphotoRgb,
+    Space::Rec2020,
+    Space::XyzD50,
+    Space::XyzD65,
+    Space::Lab,
+    Space::Lch,
+    Space::Oklab,
+    Space::Oklch,
+    Space::Rec2100Pq,
+    Space::Rec2100Hlg,
+    Space::Rec2100Linear,
+    Space::Hsl,
+    Space::Hwb,
+];
+const MIX: [MixSpace; 15] = [
+    MixSpace::Srgb,
+    MixSpace::SrgbLinear,
+    MixSpace::DisplayP3,
+    MixSpace::DisplayP3Linear,
+    MixSpace::A98Rgb,
+    MixSpace::ProphotoRgb,
+    MixSpace::Rec2020,
+    MixSpace::XyzD50,
+    MixSpace::XyzD65,
+    MixSpace::Lab,
+    MixSpace::Lch,
+    MixSpace::Oklab,
+    MixSpace::Oklch,
+    MixSpace::Hsl,
+    MixSpace::Hwb,
+];
+const METHODS: [HueMethod; 4] = [
+    HueMethod::Shorter,
+    HueMethod::Longer,
+    HueMethod::Increasing,
+    HueMethod::Decreasing,
+];
+
+fn bits(v: f64) -> u64 {
+    if v.is_nan() {
+        f64::NAN.to_bits()
+    } else {
+        v.to_bits()
+    }
+}
+fn triple(v: [f64; 3]) -> [u64; 3] {
+    v.map(bits)
+}
+fn pixel(c: Rgba8) -> (u8, u8, u8, u64) {
+    (c.r, c.g, c.b, bits(c.a))
+}
+
+
+fn kw(w: Wide) -> k::ColorWide {
+    let [x,y,z] = w.c;
+    let missing = w.missing.into_iter().enumerate().map(|(i,m)| (m as u32)<<i).sum();
+    k::ColorWide{x,y,z,space:w.space as u32,alpha:w.alpha,missing}
+}
+
+fn compare_css(w: Wide) {
+    let mut text = [0xa5;160];
+    let n = k::color_css(&kw(w), &mut text).unwrap() as usize;
+    assert_eq!(std::str::from_utf8(&text[..n]).unwrap(),w.css(),"{w:?}");
+    assert_eq!(text[n],0xa5);
+}
+
+fn compare_text(s: &str) {
+    let p = k::color_parse(s.as_bytes()).unwrap();
+    let mut buf=vec![0;s.len()+8];
+    let why=k::color_refusal(s.as_bytes(),&mut buf).unwrap();
+    let mut msg=[0;180];
+    let size=k::color_reason(why,&mut msg).unwrap() as usize;
+    assert_eq!(std::str::from_utf8(&msg[..size]).unwrap(),refusal(s).unwrap_or(""),"{s:?}");
+    let profile=k::color_parse_profiled(s.as_bytes(),&mut buf).unwrap();
+    match parse_profiled(s) {
+        None=>assert_eq!(profile.count,0,"{s:?}"),
+        Some((name,c,a))=>{
+            assert_eq!(&buf[..profile.length as usize],name.as_bytes(),"{s:?}");
+            assert_eq!(profile.count as usize,c.len(),"{s:?}");
+            assert_eq!(&[profile.x,profile.y,profile.z,profile.w].map(bits)[..c.len()],c.into_iter().map(bits).collect::<Vec<_>>());
+            assert_eq!(bits(profile.alpha),bits(a));
+        }
+    }
+    let w = match parse(s) {
+        None=>return assert_eq!(p.tag,0,"{s:?}"),
+        Some(Parsed::Current)=>return assert_eq!(p.tag,3,"{s:?}"),
+        Some(Parsed::Legacy(c,w))=>{
+            assert_eq!(p.tag,1,"{s:?}");
+            assert_eq!(p.rgb,u32::from_be_bytes([0,c.r,c.g,c.b]),"{s:?}");
+            assert_eq!(bits(p.alpha),bits(c.a));
+            w
+        }
+        Some(Parsed::Wide(w))=>{assert_eq!(p.tag,2,"{s:?}");w}
+    };
+    assert_eq!(p.space,w.space as u32,"{s:?}");
+    assert_eq!(p.missing,kw(w).missing,"{s:?}");
+    assert_eq!(triple([p.x,p.y,p.z]),triple(w.c),"{s:?}");
+    assert_eq!(bits(p.alpha),bits(w.alpha),"{s:?}");
+    compare_css(w);
+}
+
+fn draw(seed:&mut u64)->u64 {
+    *seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+    *seed
+}
+
+fn check_text(){
+    for (i,(name,platform,count)) in PROFILES.into_iter().enumerate(){
+        let mut a=[0;64]; let mut b=[0;64];
+        let code=k::color_profile(i as u32,&mut a,&mut b).unwrap();
+        assert_eq!((code&255) as usize,count);
+        assert_eq!(&a[..((code>>8)&255) as usize],name.as_bytes());
+        assert_eq!(&b[..(code>>16) as usize],platform.as_bytes());
+        compare_text(&format!("COLOR({} 1 2 3 4 / none)",name.to_uppercase()));
+    }
+    for space in SPACES {
+        let mut buf=[0;32];
+        let n=k::color_name(space as u32,&mut buf).unwrap();
+        assert_eq!(&buf[..n as usize],space.name().as_bytes());
+        assert_eq!(k::color_is_hdr(space as u32).unwrap(),space.is_hdr());
+    }
+    let fixtures:Vec<_>=include_str!("cases.txt").lines().collect();
+    for s in &fixtures {compare_text(s);}
+    let mut seed=0x00c0_10ff;
+    let choices=b" +-e.\t\x0c\r\n%,(0/1)9xE";
+    for _ in 0..10000 {
+        let mut s=fixtures[draw(&mut seed) as usize%fixtures.len()].as_bytes().to_vec();
+        let i=draw(&mut seed) as usize%(s.len()+1);
+        s.insert(i,choices[draw(&mut seed) as usize%choices.len()]);
+        if let Ok(s)=std::str::from_utf8(&s){compare_text(s);}
+    }
+    for i in 0..2048 {
+        let v=std::array::from_fn(|_| f64::from_bits(draw(&mut seed)));
+        compare_css(Wide::new(SPACES[i%18],v,f64::from_bits(draw(&mut seed))));
+        compare_text(&format!("color(xyz {} {} {})",v[0],v[1],v[2]));
+    }
+    println!("Matched {} fixtures, 12 profiles, 18 space names, 10000 mutations and 2048 decimal triples",fixtures.len());
 }

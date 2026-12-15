@@ -7,11 +7,11 @@ export TMPDIR="$d"
 mkdir -p "$d/native"
 python3 oracle/reference.py
 cargo build --manifest-path "$d/reference/Cargo.toml" --release --offline --locked -p exact-color
-cat hue.lsrk named.lsrk tests.lsrk > "$d/color.lsrk"
+cat $(cat join) tests.lsrk text_tests.lsrk > "$d/color.lsrk"
 "$LASER" test "$d/color.lsrk" --target=native64
 "$LASER" build "$d/color.lsrk" --release --lean --target=native64 --emit-abi "$d/native"
 clang -std=c11 -O3 -ffp-contract=off -c "$d/native/color.c" -o "$d/native/color.o"
-cp oracle/names.txt oracle/compare.rs "$d/native/"
+cp oracle/cases.txt oracle/names.txt oracle/compare.rs "$d/native/"
 rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort "$d/native/compare.rs" \
     --extern exact_color="$CARGO_TARGET_DIR/release/libexact_color.rlib" \
     -Ldependency="$CARGO_TARGET_DIR/release/deps" -Clink-arg="$d/native/color.o" -o "$d/compare"
