@@ -4,6 +4,9 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='error':
+        k,linux,file,general,display,dirs,tag,text,remedy=args
+        return f'return xtc_http_error_trial(kind: {k},linux: {flag(linux)},file: {flag(file)},general: {lit(general)},display: {lit(display)},dirs: {lit(dirs)},tag: {tag},text: {lit(text)},fix: {lit(remedy or "")})'
     if kind=='ca':
         enable,a,b,probes,value=args
         return f'return xtc_ca_trial(enable: {flag(enable)},primary: {flag(a!=None)},fallback: {flag(b!=None)},probes: {probes},chosen: {0 if value==None else probes})'

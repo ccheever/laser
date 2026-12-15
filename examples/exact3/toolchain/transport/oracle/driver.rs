@@ -673,3 +673,97 @@ pub(crate) fn route(
         _ => unreachable!(),
     }
 }
+
+pub(crate) fn error_response(
+    kind: u32,
+    linux: bool,
+    file: bool,
+    general: &str,
+    display: &str,
+    dirs: &[u8],
+    label: &str,
+    unavailable: &'static str,
+) -> Refusal {
+    let mut msg = vec![0; label.len() + display.len() + 160];
+    let mut fix = vec![0; 160];
+    let mut lengths = [0; 2];
+    let tag = xtc::xtc_http_error(
+        kind,
+        linux,
+        file,
+        general.as_bytes(),
+        display.as_bytes(),
+        dirs,
+        label.as_bytes(),
+        &mut msg,
+        &mut fix,
+        &mut lengths,
+    )
+    .unwrap();
+    let code = match tag {
+        3 => unavailable,
+        7 => "toolchain.origin-truncated",
+        8 => "toolchain.origin-timeout",
+        9 | 21 => "toolchain.origin-tls",
+        19 => "toolchain.origin-connection",
+        20 => "toolchain.origin-invalid",
+        _ => panic!("unexpected error class {tag}"),
+    };
+    assert!(lengths[0] <= msg.len() as u64 && lengths[1] <= fix.len() as u64);
+    msg.truncate(lengths[0] as usize);
+    fix.truncate(lengths[1] as usize);
+    Refusal {
+        code,
+        reason: String::from_utf8(msg).unwrap(),
+        remedy: (!fix.is_empty()).then(|| String::from_utf8(fix).unwrap()),
+    }
+}
+pub(crate) fn map_error(err: &ureq::Error, label: &str, unavailable: &'static str) -> Refusal {
+    use std::os::unix::ffi::OsStrExt;
+    let mut general = "";
+    let mut text = String::new();
+    let mut file = false;
+    let mut dirs = std::ffi::OsString::new();
+    let kind = match err {
+        ureq::Error::Timeout(_) => 0,
+        ureq::Error::Tls(_) => 1,
+        ureq::Error::Rustls(e) => {
+            if let rustls::Error::General(s) = e {
+                general = s;
+            }
+            text = e.to_string();
+            if cfg!(target_os = "linux") {
+                file = std::env::var_os("SSL_CERT_FILE").is_some();
+                dirs = std::env::var_os("SSL_CERT_DIR").unwrap_or_default();
+            }
+            2
+        }
+        ureq::Error::HostNotFound => 3,
+        ureq::Error::ConnectionFailed => 4,
+        ureq::Error::ConnectProxyFailed(_) => 5,
+        ureq::Error::Io(e) => match e.kind() {
+            ErrorKind::TimedOut => 6,
+            ErrorKind::WouldBlock => 7,
+            ErrorKind::ConnectionRefused => 8,
+            ErrorKind::HostUnreachable => 9,
+            ErrorKind::NetworkUnreachable => 10,
+            ErrorKind::AddrNotAvailable => 11,
+            ErrorKind::InvalidData => 12,
+            _ => 13,
+        },
+        ureq::Error::BodyStalled => 14,
+        ureq::Error::Protocol(_) => 15,
+        ureq::Error::BadUri(_) => 16,
+        _ => 17,
+    };
+    error_response(
+        kind,
+        cfg!(target_os = "linux"),
+        file,
+        general,
+        &text,
+        dirs.as_bytes(),
+        label,
+        unavailable,
+    )
+}

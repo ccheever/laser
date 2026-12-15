@@ -1109,8 +1109,11 @@ version = "0.1.0"
 dependencies = [
  "exact-toolchain",
  "ring",
+ "rustls",
  "serde_json",
  "tempfile",
+ "ureq",
+ "ureq-proto",
 ]
 
 [[package]]

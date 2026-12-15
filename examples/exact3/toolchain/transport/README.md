@@ -29,7 +29,7 @@ not accept a partial body.
 
 ## Evidence boundary
 
-437 fixed comparisons and a private protocol suite run in the native
+499 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
 release hex decoders, commit names, HTTP response headers, release heads and commit records. The
@@ -169,3 +169,17 @@ of the wrong recorded length. The host supplies the OS handle and
 service callbacks. The fixed comparisons extract the Rust origin
 methods and record the effect name, path, limit, error codes and
 final outcome. CA probes record the order of environment accesses.
+
+## Transport error mapping
+
+The adapter projects ureq and I/O error variants as integers.
+xtc_http_error maps them to refusal classes, text and optional remedies.
+It recognizes the Linux empty-store diagnostic and reads the borrowed
+directory search path to decide whether it contains any nonempty
+component. The output spans share no storage with the original error.
+Two u64 lengths report required reason and remedy sizes.
+
+The oracle links the pinned error types and extracts map_error_ref.
+A separate Linux comparison uses the same refusal function with only
+its platform gate and environment reads supplied by the fixture.
+That comparison does not exercise a Linux TLS installation.

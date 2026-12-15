@@ -583,3 +583,23 @@ matched and the 107 targeted edits all failed. Of the 54 sampled
 changes, 52 failed. The two equivalent edits are in
 mutation-survivors.tsv. The original CLI still reports the single
 push.evolution-refused fixture failure with 166 passes.
+
+## HTTP client errors
+
+K maps library and nested I/O variants to the caller's exact refusal,
+including the Linux advice for an empty trust store. The adapter
+borrows the unclassified library display text. The oracle supplies
+18 concrete ureq errors and 44 configuration cases. The Linux cases
+simulate the platform selector and environment reads on macOS. They
+compare the original lookup and remedy code, including empty search
+path components, without accessing the machine's certificate store.
+The first sweep found a missed Protocol branch. A real
+BodyContentAfterFinish value from the pinned ureq-proto closes it.
+
+All 499 fixed comparisons and one private suite passed on the three
+K builds and Wasm. All 116 targeted edits and 58 of 60 sampled edits
+failed, with the two previously documented equivalents. Lean approved
+2,349 sites and left 1,199 runtime checks in the transport library.
+The preceding joined routing check at 8232e1d00 observed 60,417 calls
+and the same 53 of 55 entries as the earlier isolated integration.
+Retry counts vary with scheduling. The same CLI fixture still failed.

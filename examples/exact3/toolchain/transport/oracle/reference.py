@@ -35,3 +35,10 @@ def extract(tree,work):
     route=fetch[fetch.index('    #[cfg(any(unix, test))]'):fetch.index('\n}',fetch.index('    #[cfg(any(unix, test))]'))]
     policy=fetch[fetch.index('struct TransportPolicy'):fetch.index("\nimpl<'a> Origin")]
     (work/'route_reference.rs').write_text(policy+"impl<'a> Origin<'a> {\n"+route+"\n}\n")
+    error=body(http,'fn ca_refusal(')+body(http,'fn map_error_ref(')+body(http,'fn tls_client_refusal(')+body(http,'fn trust_store_remedy(')
+    tls=body(http,'fn tls_client_refusal(')
+    linux=tls.replace('fn tls_client_refusal(', 'fn linux_refusal(').replace('path_label: &str)', 'path_label: &str,file:bool,paths:&str)')
+    linux=linux.replace('#[cfg(target_os = "linux")]','').replace('let file = std::env::var_os("SSL_CERT_FILE").is_some();','')
+    linux=linux.replace('std::env::var_os("SSL_CERT_DIR")','Some(std::ffi::OsString::from(paths))')
+    other=tls[:tls.index('#[cfg(')].replace('tls_client_refusal','platform_refusal')+tls[tls.index('let reason = format!("{path_label}: the TLS client'):]
+    (work/'errors_reference.rs').write_text(error+linux+other)

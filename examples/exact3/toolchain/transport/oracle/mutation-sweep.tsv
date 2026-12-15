@@ -53,3 +53,9 @@ transport/route.lsrk	46	1	==	!=	refused	4	if reply[1]==2:
 transport/route.lsrk	49	1	!=	==	refused	4	if reply[1]!=0: return 255
 transport/route.lsrk	50	1	op==5 and job[6]!=0 and reply[2]!=job[3]	false	refused	4	if op==5 and job[6]!=0 and reply[2]!=job[3]: return xtc_http_done(edit job:,tag: 2)
 transport/route.lsrk	68	1	present	true	refused	4	if present: return 3
+transport/errors.lsrk	4	1	or	and	refused	3	if kind==0 or kind==6 or kind==7: return 8
+transport/errors.lsrk	5	1	==	!=	refused	3	if kind==1 or kind==12: return 9
+transport/errors.lsrk	7	1	(kind>=3 and kind<=5) or (kind>=8 and kind<=11)	true	refused	4	if (kind>=3 and kind<=5) or (kind>=8 and kind<=11): return 19
+transport/errors.lsrk	8	1	and	or	refused	4	if kind>=13 and kind<=15: return 7
+transport/errors.lsrk	8	1	<=	<	refused	4	if kind>=13 and kind<=15: return 7
+transport/errors.lsrk	14	1	and	or	refused	4	if not file and not dirs:

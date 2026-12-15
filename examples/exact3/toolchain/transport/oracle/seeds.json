@@ -105,5 +105,14 @@
  ["if not enabled: return 0","if enabled: return 0"],
  ["if present: return 3","if not present: return 3"],
  ["if debug: bits=3","if debug: bits=1"],
- ["if located: bits=bits|4","if not located: bits=bits|4"]
+ ["if located: bits=bits|4","if not located: bits=bits|4"],
+ ["if kind==0 or kind==6 or kind==7","if kind==0 or kind==6 or kind==8"],
+ ["if kind==1 or kind==12","if kind==1 or kind==11"],
+ ["if kind>=13 and kind<=15","if kind>13 and kind<=15"],
+ ["kind>=3 and kind<=5","kind>=3 and kind<5"],
+ ["if kind==16: return 20","if kind==17: return 20"],
+ ["if not file and not dirs:","if not file or not dirs:"],
+ ["if dirs[i]!=58:","if dirs[i]==58:"],
+ ["if linux and general.len>=30","if not linux and general.len>=30"],
+ ["b\" to use the system store\"","b\" to use a system store\""]
 ]
