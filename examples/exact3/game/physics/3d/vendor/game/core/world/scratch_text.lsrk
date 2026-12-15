@@ -1,0 +1,88 @@
+// Host names are opaque str loans. Ask for one Unicode scalar at a
+// time. A completed call writes a whole UTF-8 chunk. No truncation.
+record GcScratchText:
+	action: u32
+	index: u64
+	written: u32
+
+fn gc_scratch_escaped(x: u32) -> bool:
+	facets no_gc
+	var lo: u32=0
+	var hi=GD_ESCAPE.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if GD_ESCAPE.read_u32_le(mid*4)<=x:
+			lo=mid+1
+		else:
+			hi=mid
+	return (lo&1)!=0
+
+fn gc_scratch_char(x: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc
+	if x==0: return gd_copy(edit dst:, at: 0, src: b"\x5c0")
+	if x==9: return gd_copy(edit dst:, at: 0, src: b"\x5ct")
+	if x==10: return gd_copy(edit dst:, at: 0, src: b"\x5cn")
+	if x==13: return gd_copy(edit dst:, at: 0, src: b"\x5cr")
+	if x==34: return gd_copy(edit dst:, at: 0, src: b"\x5c\x22")
+	if x==92: return gd_copy(edit dst:, at: 0, src: b"\x5c\x5c")
+	if gc_scratch_escaped(x):
+		var hex: FixedArray[u8, 16]=fixed_new()
+		let _=gd_hex16(edit dst: hex.as_mut_slice(), n: as_u64(x))
+		var first: u32=0
+		for i in 0..<15:
+			if hex.at(i)!=48: break
+			first+=1
+		let at=gd_copy(edit dst:, at: 0, src: b"\x5cu{")
+		let end=gd_copy(edit dst:, at:, src: hex.as_slice().tail(first))
+		return gd_copy(edit dst:, at: end, src: b"}")
+	if x<128:
+		dst[0]=as_u8(x)
+		return 1
+	let last=as_u8(128|(x&63))
+	if x<2048:
+		dst[0]=as_u8(192|(x>>6))
+		dst[1]=last
+		return 2
+	let prev=as_u8(128|((x>>6)&63))
+	if x<65536:
+		dst[0]=as_u8(224|(x>>12))
+		dst[1]=prev
+		dst[2]=last
+		return 3
+	dst[0]=as_u8(240|(x>>18))
+	dst[1]=as_u8(128|((x>>12)&63))
+	dst[2]=prev
+	dst[3]=last
+	return 4
+
+fn gc_scratch_suffix(tick: u64, pos: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc
+	let start=gd_copy(edit dst:, at: pos, src: b"] changes the hash at tick ")
+	let n=gd_decimal(edit dst: dst.tail_mut(start), n: tick)
+	return gd_copy(edit dst:, at: start+n, src: b"; clear every value a tick reads, or overwrite it before reading")
+
+// Pass 0xfffffffe with index zero to begin. On action 1 start the
+// requested name. On action 2 continue it. Pass 0xffffffff to finish
+// a name. Action zero ends the message, 3 refuses a bad loan or cursor.
+@export_abi
+pub fn gc_scratch_text(tick, count, index: u64, scalar: u32, edit dst: Slice[u8]) -> GcScratchText:
+	facets no_gc, fuel
+	let bad=GcScratchText(action: 3, index:, written: 0)
+	if dst.len<128: return bad
+	if scalar==4294967294:
+		if index!=0: return bad
+		if count!=0:
+			let n=gd_copy(edit dst:, at: 0, src: b"scratch [\x22")
+			return GcScratchText(action: 1, index:, written: n)
+		let p=gd_copy(edit dst:, at: 0, src: b"scratch [")
+		return GcScratchText(action: 0, index:, written: gc_scratch_suffix(tick:, pos: p, edit dst:))
+	if index>=count: return bad
+	if scalar==4294967295:
+		if index+1<count:
+			let n=gd_copy(edit dst:, at: 0, src: b"\x22, \x22")
+			return GcScratchText(action: 1, index: index+1, written: n)
+		dst[0]=34
+		return GcScratchText(action: 0, index:, written: gc_scratch_suffix(tick:, pos: 1, edit dst:))
+	if scalar>1114111 or (scalar>=55296 and scalar<=57343): return bad
+	let n=gc_scratch_char(x: scalar, edit dst:)
+	return GcScratchText(action: 2, index:, written: n)

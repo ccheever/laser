@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/physics/3d/src/solver/lanes.rs,795,src,complete,2,pack.lsrk apply.lsrk ../rows/locate.lsrk,K owns masks and all active transitions. Rust caller projects fixed storage.
+game/physics/3d/src/solver/lanes/check.rs,328,src,partial,1,check.lsrk,K emits normalized comparison words and reach. Rust shadow retains dispatch and body and drift hooks.
+game/physics/3d/src/solver/lanes/solve.rs,333,src,complete,2,solve.lsrk ../rows/solve.lsrk,Contact stages in K preserve point order and the independent reassociation fault.
+game/physics/3d/tests/unit/lanes.rs,1247,test,untouched,0,,All 19 ran with the adapter. Some count and storage tests still exercise only Rust caller state.
+game/physics/3d/tests/architecture/packs.rs,85,test,replayed,1,pack.lsrk apply.lsrk solve.lsrk,Pinned whole-pack trace and both seeded variants ran through the K projection.
