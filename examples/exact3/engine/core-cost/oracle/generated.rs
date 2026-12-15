@@ -197,32 +197,41 @@ fn options() {
 }
 
 fn unicode_fields() {
-    let spaces: Vec<char> = (0..=0x10ffff).filter_map(char::from_u32)
-        .filter(|c|c.is_whitespace()).chain(['\u{200b}','\u{feff}','\0']).collect();
-    let mut seed=0x9e3779b97f4a7c15u64;
-    let mut count=0;
+    let spaces: Vec<char> = (0..=0x10ffff)
+        .filter_map(char::from_u32)
+        .filter(|c| c.is_whitespace())
+        .chain(['\u{200b}', '\u{feff}', '\0'])
+        .collect();
+    let mut seed = 0x9e3779b97f4a7c15u64;
+    let mut count = 0;
     for i in 0..1_000_000 {
-        seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        let x=spaces[seed as usize % spaces.len()];
-        let y=spaces[(seed>>32) as usize % spaces.len()];
-        let n=match i%10 {
-            0=>"18446744073709551616".to_string(),
-            1=>"-1".to_string(),
-            2=>String::new(),
-            3=>format!("+{seed}"),
-            4=>format!("{}{seed}","0".repeat(i%512)),
-            _=>seed.to_string(),
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let x = spaces[seed as usize % spaces.len()];
+        let y = spaces[(seed >> 32) as usize % spaces.len()];
+        let n = match i % 10 {
+            0 => "18446744073709551616".to_string(),
+            1 => "-1".to_string(),
+            2 => String::new(),
+            3 => format!("+{seed}"),
+            4 => format!("{}{seed}", "0".repeat(i % 512)),
+            _ => seed.to_string(),
         };
-        let s=format!("C {{{x}α{x}z{y}: {x}{n}{y}, {x}b:{y}2, bad:xx,{y}:1}}");
-        let mut d=[0;12];
-        let size=cc_counter(s.as_bytes(),&mut d).unwrap() as usize;
-        let got:Vec<_>=d[..size*3].chunks_exact(3).map(|p|(&s[p[0] as usize..(p[0]+p[1]) as usize],p[2])).collect();
-        let want:Vec<_>=s.split(['{','}',',']).filter_map(|field| {
-            let (k,v)=field.split_once(':')?;
-            Some((k.trim(),v.trim().parse::<u64>().ok()?))
-        }).collect();
-        assert_eq!(got,want,"counter {i} {s:?}");
-        count+=1;
+        let s = format!("C {{{x}α{x}z{y}: {x}{n}{y}, {x}b:{y}2, bad:xx,{y}:1}}");
+        let mut d = [0; 12];
+        let size = cc_counter(s.as_bytes(), &mut d).unwrap() as usize;
+        let got: Vec<_> = d[..size * 3]
+            .chunks_exact(3)
+            .map(|p| (&s[p[0] as usize..(p[0] + p[1]) as usize], p[2]))
+            .collect();
+        let want: Vec<_> = s
+            .split(['{', '}', ','])
+            .filter_map(|field| {
+                let (k, v) = field.split_once(':')?;
+                Some((k.trim(), v.trim().parse::<u64>().ok()?))
+            })
+            .collect();
+        assert_eq!(got, want, "counter {i} {s:?}");
+        count += 1;
     }
     println!("generated Unicode counters {count}");
 }
