@@ -29,6 +29,9 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as director
         original=same=generated=0
         for path in sorted((rust/name/"src").rglob("*.rs")):
             if "tests" in path.parts or path.name.endswith("_tests.rs") or path.name=="tests.rs": continue
+            # The replacement trust lib has no child modules. The original
+            # sibling files are still on disk for the reference rebuild.
+            if name=="trust" and path.name!="lib.rs": continue
             before=path.read_text().splitlines()
             after=(dst/path.relative_to(rust)).read_text().splitlines()
             matches=sum(m.size for m in SequenceMatcher(None,before,after,autojunk=False).get_matching_blocks())

@@ -27,14 +27,6 @@ fn pack_attempt(p:&Attempt)->[u64;6] {
         let mut answer=classify(false,None);
         if answer==2 {answer=classify(true,self.marker(attempt.id)?.flatten());}
         Ok(answer==1)''')
-    s=body(s,"    fn marker(","""
-        let Some(mut file)=record::open(&self.root.join("crash"))? else{return Ok(None)};
-        let mut bytes=[0;17];
-        file.read_exact(&mut bytes)?;
-        let mut time=[0];
-        Ok(match delivery_k::boot::del_marker(&bytes,id.0,&mut time).unwrap(){
-            0=>None,1=>Some(None),2=>Some(Some(time[0])),_=>unreachable!()
-        })""")
     s=body(s,"    fn demote(",'''
         let different=boot.active.zip(boot.healthy).is_some_and(|(a,h)|a.id!=h.id);
         let reads=boot.healthy.is_some_and(|h|h.schema.reads(schema_version));
