@@ -96,8 +96,8 @@ replace('devices/travel.rs','if ticks == 0 {','if !crate::ffi::gs_device_advanci
 section('views.rs','    fn remove_dirty(', '    fn touch_dirty(','''
     fn remove_dirty(&mut self,at:usize,last:usize){
         let slot=|i:usize| self.dirty_at[i].map_or(0,|p|(p+1).try_into().unwrap());
-        let plan=crate::ffi::gs_remove_dirty(at as u32,last.try_into().unwrap(),slot(at),slot(last),
-            self.dirty.len().try_into().unwrap(),self.dirty.last().copied().unwrap_or(0) as u32).unwrap();
+        let plan=crate::ffi::gs_remove_dirty(at.try_into().unwrap(),last.try_into().unwrap(),slot(at),slot(last),
+            self.dirty.len().try_into().unwrap(),self.dirty.last().copied().unwrap_or(0).try_into().unwrap()).unwrap();
         if plan.drop_at!=0 {self.dirty.swap_remove(plan.drop_at as usize-1);}
         if plan.fill!=0 {
             let i=plan.fill as usize-1;

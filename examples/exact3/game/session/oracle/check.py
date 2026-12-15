@@ -15,16 +15,16 @@ env["TMPDIR"]=str(w)
 if shutil.which("llvm-ar"):
     (w/"ar").symlink_to(shutil.which("llvm-ar"))
     env["PATH"]=str(w)+os.pathsep+env["PATH"]
-def pin(file, variable):
-    if env.get('KPORT') and (P(env['KPORT'])/file).is_file():
-        return (P(env['KPORT'])/file).read_text().strip()
-    return env[variable]
-proof=dict(exact3=pin('exact3-pin','EXACT3_PIN'),compiler=pin('compiler-pin','K_PIN'),
+results=P(env['SESSION_RESULTS'])
+compiler=env.get('K_PIN') or env['LASER_PIN']
+if env.get('LASER_PIN'):
+    assert compiler==env['LASER_PIN'], 'inconsistent compiler pins'
+proof=dict(exact3=env['EXACT3_PIN'],compiler=compiler,
            compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
            host=platform.platform(),commands=[])
 def run(*args,cwd=None,mutant=False,extra=None):
     cmd=list(map(str,args))
-    desc=' '.join(cmd)
+    desc=' '.join(cmd).replace(str(P.cwd())+'/', '')
     for path,name in [(str(w),'$WORK'),(str(target),'$CARGO_TARGET_DIR'),
                       (env.get('RUST_TREE','<unset>'),'$RUST_TREE'),(laser,'$LASER')]:
         desc=desc.replace(path,name)
@@ -34,12 +34,12 @@ def run(*args,cwd=None,mutant=False,extra=None):
     if extra and 'CARGO_PKG_NAME' in extra:desc=desc.replace('rustc ', 'CARGO_PKG_NAME=exact-game-session rustc ')
     proof['commands'].append(desc)
     p=subprocess.run(cmd,cwd=cwd,env={**env,**(extra or {})},text=True,
-                     stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+                     stdout=subprocess.PIPE,stderr=subprocess.PIPE if '--message-format=json' in cmd else subprocess.STDOUT)
     if mutant:
         if not p.returncode or 'FAIL test_gs_' not in p.stdout:
             raise RuntimeError(desc+' mutation survived or failed to compile\n'+p.stdout)
     elif p.returncode:
-        raise RuntimeError(desc+'\n'+p.stdout)
+        raise RuntimeError(desc+'\n'+p.stdout+(p.stderr or ''))
     return p.stdout
 
 def join(files):
@@ -52,7 +52,7 @@ k=w/'session.lsrk'
 k.write_text(src)
 run(laser,'verify',k,'--lean','--json')
 b=json.loads(run(laser,'build',k,'--release','--lean','--emit-abi',w/'abi',
-                 '--static-lib',w/'libsession.a','--json'))
+                 '--symbol-prefix','session_', '--static-lib',w/'libsession.a','--json'))
 assert b['verification_mode']=='lean4'
 proof['rung1']=dict(functions=len(b['portable_k']['functions']),approved=b['lean_approved'],
                     residual=b['lean_total']-b['lean_approved'],ir=b['ir_hash'])
@@ -73,26 +73,42 @@ print(proof['rung1'],flush=True)
 if 'build' in sys.argv:
     sys.exit(0)
 r=P(env['RUST_TREE']).resolve()/'game'
+import runtime
+bindings=w/'abi/session.rs'
+if 'bench' not in sys.argv:
+    runtime.instrument(bindings,w/'traced.rs')
+    bindings=w/'traced.rs'
 rlib=w/'libsession_k.rlib'
 run('rustc','--edition=2021','--crate-name','session_k','--crate-type','rlib',
-    w/'abi/session.rs','-L',w,'-lstatic=session','-o',rlib,cwd=r)
+    bindings,'-L',w,'-lstatic=session','-o',rlib,cwd=r)
 def compile_rust(source,output,release=False):
-    run('cargo','build','--offline','--locked','-p','exact-game-session',
-        *(['--release'] if release else []),cwd=r)
-    t=target/('release' if release else 'debug')
-    dirs=['-Ldependency='+str(x) for x in sorted((t/'build').rglob('out')) if any(x.glob('*.rlib')) or any(x.glob('*.dylib'))]+['-Ldependency='+str(t/'deps')]
-    options=['-O','-Coverflow-checks=yes','--extern',f'session_k={rlib}'] if release else ['--test']
+    # Resolve dependencies from this exact build, including Linux proc macros.
+    packages=['exact-game-session']
     if source.name in ['inputs.rs','moves.rs','scene.rs']:
-        run('cargo','build','--offline','--locked','-p','exact-game-core',*(['--release'] if release else []),cwd=r)
-        options+=['--extern',f'exact_game_core={t}/libexact_game_core.rlib']
-    if source.name=='scene.rs':options.remove('--test')
+        packages.append('exact-game-core')
     if source.name=='inputs.rs':
-        run('cargo','build','--offline','--locked','-p','exact-gpu-device',cwd=r)
-        run('cargo','build','--offline','--locked','-p','exact-game-input',cwd=r)
-        options+=['--extern',f'exact_game_input={t}/libexact_game_input.rlib']
-        options+=['--extern',f'exact_gpu_device={t}/libexact_gpu_device.rlib']
-    run('rustc','--edition=2021',*options,source,*dirs,'--extern',
-        f'exact_game_session={t}/libexact_game_session.rlib','-o',output,cwd=r,
+        packages.extend(['exact-gpu-device','exact-game-input'])
+    args=[flag for package in packages for flag in ('-p',package)]
+    messages=run('cargo','build','--offline','--locked','--message-format=json',
+                 *args,*(['--release'] if release else []),cwd=r)
+    libs={}
+    directories=set()
+    for line in messages.splitlines():
+        item=json.loads(line)
+        if item['reason']!='compiler-artifact':continue
+        name=item['target']['name']
+        for file in map(P,item['filenames']):
+            if file.suffix in ('.rlib','.rmeta','.so','.dylib','.dll','.a'):
+                directories.add(file.parent)
+            if file.suffix=='.rlib' and name in {p.replace('-','_') for p in packages}:
+                libs[name]=file
+    options=['-O','-Coverflow-checks=yes','--extern',f'session_k={rlib}'] if release else ['--test']
+    if source.name=='scene.rs':options.remove('--test')
+    for package in packages:
+        lib=package.replace('-','_')
+        options+=['--extern',f'{lib}={libs[lib]}']
+    run('rustc','--edition=2021',*options,source,
+        *['-Ldependency='+str(x) for x in sorted(directories)],'-o',output,cwd=r,
         extra={'CARGO_PKG_NAME':'exact-game-session'} if source.name=='scene.rs' else None)
 
 if 'bench' in sys.argv:
@@ -138,15 +154,15 @@ for i,case in enumerate(cases):
 proof['rung2']=dict(clock_harness=int(re.search(r'(\d+) passed',summary)[1]),
                     clock_rows=len(trace.read_text().splitlines()),
                     clock_wasm=int(run('node','oracle/wasm.js',wasm,trace)),mutations=[])
-import inputs
-actual=inputs.harvest(r,w,compile_rust,run)
+import inputs, floats
+actual=floats.observations(inputs.harvest(r,w,compile_rust,run))
 if 'capture' in sys.argv:
     print(actual,end='')
     sys.exit(0)
-assert actual==P('oracle/inputs.txt').read_text()
+assert actual==floats.observations(P('oracle/inputs.txt').read_text())
 proof['rung2']['inputs']=len(actual.splitlines())
 proof['rung2']['operations']=Counter(line.split()[1 if line.startswith('check ') else 0] for line in actual.splitlines())
-proof['rustc']=run('rustc','-V',cwd=r).strip()
+proof['rustc']=run('rustc','--version',cwd=r).strip()
 proof['rung2']['policy_rows']=sum(line.startswith('check ') for line in actual.splitlines())
 clock_tests=tests
 input_tests=inputs.replay(actual)+P('oracle/seed.lsrk').read_text()
@@ -170,11 +186,14 @@ def integrate():
         R='$RUST_TREE/game',OVERLAY='$WORK/overlay')
     extra=dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,CARGO_TARGET_DIR=str(w/'integrated'))
     proof['rung3']={}
+    calls=set()
+    def observed(*args,**kwargs):
+        return runtime.record(run(*args,**kwargs),calls)
     tests=r/'session/tests'
     for path in tests.rglob('*.rs'):
         assert path.read_bytes()==(overlay/'game/session/tests'/path.relative_to(tests)).read_bytes()
     for package in ['exact-game-session','exact-game-hosted']:
-        output=run('cargo','test','--offline','--locked','-p',package,cwd=overlay/'game',extra=extra)
+        output=observed('cargo','test','--offline','--locked','-p',package,cwd=overlay/'game',extra=extra)
         counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;',output)
         assert counts and sum(int(a) for a,_ in counts)>0
         proof['rung3'][package]=dict(passed=sum(int(a) for a,_ in counts),ignored=sum(int(b) for _,b in counts))
@@ -196,12 +215,12 @@ def integrate():
         assert seed and int(seed[1])>20480
         return dict(rows=rows,seed_moves=int(seed[1]))
     stock=report_law(run(*law,cwd=r))
-    replay=report_law(run(*law,cwd=overlay/'game',extra=extra))
+    replay=report_law(observed(*law,cwd=overlay/'game',extra=extra))
     assert stock==json.loads(P('oracle/report-law.json').read_text())
     proof['rung3']['report_law']=dict(rust=stock,native=replay)
     example=['cargo','run','--offline','--locked','-p','exact-game-session','--example','elapsed_level']
     before=run(*example,cwd=r).splitlines()[-1]
-    after=run(*example,cwd=overlay/'game',extra=extra).splitlines()[-1]
+    after=observed(*example,cwd=overlay/'game',extra=extra).splitlines()[-1]
     assert before==after
     proof['rung3']['elapsed_level']=after
     def scene(tree):
@@ -210,9 +229,10 @@ def integrate():
     compile_rust(w/'scene.rs',w/'scene')
     stock=run(w/'scene',cwd=r).splitlines()[-1]
     (overlay/'game/session/examples/scene.rs').write_text(scene(overlay/'game'))
-    replay=run(*example[:-1],'scene',cwd=overlay/'game',extra=extra).splitlines()[-1]
+    replay=observed(*example[:-1],'scene',cwd=overlay/'game',extra=extra).splitlines()[-1]
     assert stock==replay
     proof['rung3']['appkit_trace']=replay
+    proof['rung3']['abi']=runtime.inventory(calls)
 
 def mutations():
     # Only colour tests call the report codec and its private dependencies.
@@ -263,4 +283,4 @@ with ThreadPoolExecutor(max_workers=1) as pool:
     integration=pool.submit(integrate)
     mutations()
     integration.result()
-P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
+(results/'evidence.json').write_text(json.dumps(proof,indent=2)+'\n')

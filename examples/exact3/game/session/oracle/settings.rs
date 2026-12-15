@@ -23,7 +23,7 @@ fn settings(w: &mut impl Write) {
             writeln!(
                 w,
                 "volume {bus} {level} {}",
-                result.map_or(u32::MAX, |_| source.volumes().len() as u32)
+                result.map_or(u32::MAX, |_| u32::try_from(source.volumes().len()).unwrap())
             )
             .unwrap();
             bytes.push(source.encode());
