@@ -56,6 +56,7 @@ fn main() {
     fields();
     statuses();
     state_bag();
+    native_errors();
 }
 use exact_tui_stub::reload::{OverlayMode, ReloadDiagnostic, ReloadPhase, current_stub_profile};
 
@@ -594,6 +595,78 @@ fn state_bag() {
     assert_eq!(vm.get_global("previous").as_f64(), Some(2.0));
     assert!(vm.get_global("first").is_undefined());
     assert_eq!(vm.get_global("second").as_f64(), Some(23.0));
+    reload::clear_hot_reload_api();
+    println!("\treturn true");
+}
+
+fn native_errors() {
+    let mut vm = Vm::new(VmConfig {
+        lockdown: false,
+        ..VmConfig::default()
+    })
+    .unwrap();
+    let (tx, _) = mpsc::channel();
+    reload::install_hot_reload_api(&mut vm, false, tx, Arc::new(|| {}), Arc::default()).unwrap();
+    println!("pub fn test_tui_native_errors() -> bool:");
+    for (op, available, expression) in [
+        (1, false, "hot.state('absent')"),
+        (2, false, "hot.onCommit(1)"),
+        (3, false, "hot.dispose(false)"),
+        (5, false, "hot.onStatus(null)"),
+        (12, false, "hot.setOverlay({toString(){throw 1}})"),
+        (1, true, "hot.state('fresh',()=>1)"),
+        (2, true, "hot.onCommit(()=>{})"),
+        (3, true, "hot.dispose({})"),
+        (5, true, "hot.onStatus({})"),
+        (12, true, "hot.setOverlay('auto')"),
+        (
+            7,
+            false,
+            "hot.apply().then(undefined,e=>{globalThis.err=e.message})",
+        ),
+        (
+            8,
+            false,
+            "hot.rollback().then(undefined,e=>{globalThis.err=e.message})",
+        ),
+        (
+            14,
+            false,
+            "hot.resetKernel('t').then(undefined,e=>{globalThis.err=e.message})",
+        ),
+    ] {
+        script(
+            &mut vm,
+            &format!(
+                "globalThis.err=''; try {{ {expression}; }} catch(e) {{globalThis.err=e.message}}"
+            ),
+        );
+        let _ = vm.drain_microtasks();
+        let value = vm.get_global("err");
+        let s = ibex_vm::coerce::to_string_val(&mut vm, value).unwrap();
+        assert_eq!(available, s.is_empty(), "{expression}: {s}");
+        println!(
+            "\tif not tui_native_case(op: {op},available: {available},want: {}): return false",
+            bytes(&s)
+        );
+    }
+    reload::clear_hot_reload_api();
+    let registry = Arc::new(KernelMetricsRegistry::default());
+    let item = registry.entry("kernel");
+    let (tx, _) = mpsc::channel();
+    reload::install_hot_reload_api(&mut vm, true, tx, Arc::new(|| {}), registry).unwrap();
+    for active in [false, true] {
+        if active {
+            item.set_vm_active(99);
+        }
+        script(&mut vm, "globalThis.mode=hot.kernels()[0].mode;");
+        let value = vm.get_global("mode");
+        let s = ibex_vm::coerce::to_string_val(&mut vm, value).unwrap();
+        println!(
+            "\tif not tui_native_mode(active: {active},want: {}): return false",
+            bytes(&s)
+        );
+    }
     reload::clear_hot_reload_api();
     println!("\treturn true");
 }

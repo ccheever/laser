@@ -119,6 +119,46 @@ reload/metrics.lsrk	75	1	>	>=	refused
 reload/metrics.lsrk	75	1	ends[i]>used	true	refused
 reload/metrics.lsrk	79	1	<	<=	refused
 reload/metrics.lsrk	80	1	<	<=	refused
+reload/native.lsrk	7	1	dst.len<text.len	true	refused
+reload/native.lsrk	7	1	dst.len<text.len	false	refused
+reload/native.lsrk	7	1	<	<=	refused
+reload/native.lsrk	8	1	<	<=	refused
+reload/native.lsrk	14	1	==	!=	refused
+reload/native.lsrk	14	1	==	!=	refused
+reload/native.lsrk	14	1	or	and	refused
+reload/native.lsrk	14	1	op==0 or op>14 or op==4 or op==6 or op==9 or op==13	true	refused
+reload/native.lsrk	14	1	or	and	refused
+reload/native.lsrk	14	1	>	>=	refused
+reload/native.lsrk	14	1	or	and	refused
+reload/native.lsrk	14	1	==	!=	refused
+reload/native.lsrk	14	1	or	and	refused
+reload/native.lsrk	14	1	==	!=	refused
+reload/native.lsrk	14	1	op==0 or op>14 or op==4 or op==6 or op==9 or op==13	false	refused
+reload/native.lsrk	14	1	or	and	refused
+reload/native.lsrk	14	1	==	!=	refused
+reload/native.lsrk	15	1	available	true	refused
+reload/native.lsrk	15	1	available	false	refused
+reload/native.lsrk	16	1	op==1	true	refused
+reload/native.lsrk	16	1	==	!=	refused
+reload/native.lsrk	16	1	op==1	false	refused
+reload/native.lsrk	17	1	==	!=	refused
+reload/native.lsrk	17	1	op==2	true	refused
+reload/native.lsrk	17	1	op==2	false	refused
+reload/native.lsrk	18	1	op==3	false	refused
+reload/native.lsrk	18	1	op==3	true	refused
+reload/native.lsrk	18	1	==	!=	refused
+reload/native.lsrk	19	1	op==5	true	refused
+reload/native.lsrk	19	1	op==5	false	refused
+reload/native.lsrk	20	1	==	!=	refused
+reload/native.lsrk	20	1	op==12	true	refused
+reload/native.lsrk	20	1	op==12	false	refused
+reload/native.lsrk	21	1	==	!=	refused
+reload/native.lsrk	21	1	op==10 or op==11	false	refused
+reload/native.lsrk	21	1	or	and	refused
+reload/native.lsrk	21	1	op==10 or op==11	true	refused
+reload/native.lsrk	21	1	==	!=	refused
+reload/native.lsrk	27	1	active	true	refused
+reload/native.lsrk	27	1	active	false	refused
 reload/ring.lsrk	8	1	<	<=	refused
 reload/ring.lsrk	8	1	state.len<3	true	refused
 reload/ring.lsrk	8	1	state.len<3	false	refused

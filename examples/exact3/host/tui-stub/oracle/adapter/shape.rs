@@ -119,7 +119,7 @@ fn build_kernel_obj(vm: &mut Vm, snap: &KernelOverrideSnapshot) -> Result<JsValu
         "OOM allocating KernelOverrideStatus",
         |vm, field| match field {
             37 => alloc_str(vm, &snap.name),
-            38 => alloc_str(vm, if snap.is_vm { "vm" } else { "aot" }),
+            38 => kernel_mode(vm, snap.is_vm),
             16 => Ok(JsValue::from_f64(snap.generation as f64)),
             39 => Ok(JsValue::from_f64(snap.last_ms)),
             24 => snap

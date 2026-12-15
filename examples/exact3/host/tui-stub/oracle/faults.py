@@ -26,3 +26,9 @@ FAULTS = [('count>=2', 'count>2'),
  ('if arg>=3: words', 'if arg>3: words'),
  ('words[i]=packet[i]', 'words[i]=packet[0]'),
  ('cell[0]=value\n\t\treturn 6', 'cell[0]=value\n\t\treturn 3')]
+
+FAULTS += [
+    ('b"tui.hot.dispose(cb) requires a function"', 'b"tui.hot.dispose(cb) requires an object"'),
+    ('if available: return 0', 'if not available: return 0'),
+    ('if active: return tui_native_text', 'if not active: return tui_native_text'),
+]

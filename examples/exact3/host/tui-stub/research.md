@@ -182,3 +182,31 @@ the explicit call gate. Rust and mixed suites agree by test name. Cargo
 metadata confirms an empty list of reverse dependencies. Across the first
 seven modules kmutate refused 277 of 280 changes. The raw changes and
 the arguments for three equivalent programs are in the two mutation TSVs.
+
+## JS admission and handoff
+
+The stock VM supplies rejection messages for missing state initializers,
+invalid callback values, overlay string conversion, and disabled apply,
+rollback and reset promises. It also supplies both kernel mode names.
+Non-callable objects can pass an object-tag check. A later attempted
+call can still throw. Rust retains VM calls, coercion, exception objects,
+OOM handling, promise mechanics, aggregate construction, locks, memory
+allocation, cancellation effects and some dispatch in the scratch adapter.
+No stand-in implementation of another Exact3 crate was used.
+
+The combined archive including dependencies has 475 approved and 200
+residual Lean sites. All 50 tests passed on native O3, native ASan/UBSan,
+Pilot and Wasm. There are 690 generated vector assertions including 26
+pipe histories. Both parsers matched one million inputs each. The 28
+explicit K changes all failed tests. The eight kmutate jobs refused 317
+of 320 changes with no timeouts. The three equivalent comparisons or
+reads are documented in mutation-survivors.tsv. The extra three outcomes
+are not counted as refusals.
+
+The unmodified default suite passed all 15 named tests in both builds.
+The linked harvest reached all 21 TUI entry points and the check detected
+each early return. The default profile and raw descriptor require the
+call gate because returning the stock value can still give matching
+answers. The stock reference has no dependent Cargo package. The mixed
+adapter is unsuitable for a claim of full body replacement. The lead
+claims differential evidence only for the rows in coverage.csv.

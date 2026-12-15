@@ -26,7 +26,7 @@ fn main() {
     code=replace_between(code,'#[cfg(feature = "dev-reload")]\npub struct GenerationRing',
                          '/// Portable non-blocking',Path("oracle/adapter/ring.rs").read_text())
     from adapter.hot import hot
-    reload.write_text(status(shape(hot(metrics(labels(code))))))
+    reload.write_text(native(status(shape(hot(metrics(labels(code)))))))
     with (crate/"examples/harvest.rs").open("a") as out:
         out.write('\n#[allow(unused_imports)] mod tui_abi { include!(env!("TUI_ABI")); }\n')
     shutil.copyfile("oracle/adapter/wake.rs",src/"wake.rs")
@@ -97,3 +97,25 @@ def status(code):
         assert code.count(old)==count,(old,code.count(old))
         code=code.replace(old,new)
     return code
+
+def native(code):
+    # The VM supplies raw object tags and executes the selected conversion.
+    for name in ("onCommit", "dispose", "onStatus"):
+        check = f'''            if !cb.is_object() {{
+                return Err(make_err(vm, "tui.hot.{name}(cb) requires a function"));
+            }}'''
+        assert code.count(check) == 1
+        code = code.replace(check, "            admit(vm, op, cb.is_object())?;")
+    for message, n in [
+        ("tui.hot.state(key, init) requires a function", 1),
+        ("timer native not installed", 1),
+        ("hot reload disabled in release build", 2),
+    ]:
+        old = f'make_err(vm, "{message}")'
+        assert code.count(old) == n
+        code = code.replace(old, "missing(vm, op)")
+    code = replace_between(code, "        OP_HOT_SET_OVERLAY => {", "            let mode = OverlayMode::parse_strict",
+                           """        OP_HOT_SET_OVERLAY => {
+            let raw = to_string_val(vm, args.first().copied().unwrap_or(JsValue::UNDEFINED))
+                .map_err(|_| missing(vm, op))?;""")
+    return code + "\n" + Path("oracle/adapter/native.rs").read_text()

@@ -298,6 +298,36 @@
       "expected": "test failure"
     },
     {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/native.lsrk",
+        "before": "b\"tui.hot.dispose(cb) requires a function\"",
+        "after": "b\"tui.hot.dispose(cb) requires an object\""
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/native.lsrk",
+        "before": "if available: return 0",
+        "after": "if not available: return 0"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/native.lsrk",
+        "before": "if active: return tui_native_text",
+        "after": "if not active: return tui_native_text"
+      },
+      "expected": "test failure"
+    },
+    {
       "command": "cargo rustc --locked --offline -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=tui",
       "exit": 0
     },
@@ -335,21 +365,22 @@
     "debug_toggles": 1825
   },
   "rung1": {
-    "approved": 464,
+    "approved": 475,
     "residual": 200
   },
   "rung2": {
-    "tests_per_arm": 48,
+    "tests_per_arm": 50,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 48,
-    "vectors": 675,
+    "wasm": 50,
+    "vectors": 690,
     "wake_traces": 26,
-    "mutations_refused": 25,
+    "mutations_refused": 28,
     "by_module": {
+      "native": 3,
       "status": 2,
       "shape": 2,
       "hot": 5,
@@ -386,6 +417,7 @@
     ],
     "calls": {
       "integration_tests": [
+        "tui_admit",
         "tui_capacity",
         "tui_diagnostic",
         "tui_hot_state",
@@ -406,12 +438,14 @@
         "tui_wake"
       ],
       "probe_calls": [
+        "tui_admit",
         "tui_capacity",
         "tui_diagnostic",
         "tui_hot_state",
         "tui_hot_step",
         "tui_hot_take",
         "tui_hot_timer",
+        "tui_kernel_mode",
         "tui_label",
         "tui_metric",
         "tui_metric_index",
@@ -428,17 +462,19 @@
       ],
       "stock_substitution_refused": true
     },
-    "adapter_vectors": 423,
+    "adapter_vectors": 438,
     "bypass": {
       "command": "TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
-      "refused": 19,
+      "refused": 21,
       "results": {
+        "tui_admit": "process failure",
         "tui_capacity": "process failure",
         "tui_diagnostic": "answer mismatch",
         "tui_hot_state": "process failure",
         "tui_hot_step": "process failure",
         "tui_hot_take": "process failure",
         "tui_hot_timer": "answer mismatch",
+        "tui_kernel_mode": "answer mismatch",
         "tui_label": "process failure",
         "tui_metric": "answer mismatch",
         "tui_metric_index": "answer mismatch",

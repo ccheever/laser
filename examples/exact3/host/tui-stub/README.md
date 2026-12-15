@@ -7,6 +7,44 @@ Experimental port of the single-file terminal runtime and packager.
 report in their own directories. The table is the interface design.
 Coverage and evidence determine which bodies actually run in K.
 
+## Lead scope and current ownership
+
+The lead implemented the reload group. The other six groups are open for
+one writer each under the coordinator. A rung applies to the behavior
+covered in that file. See [evidence.json](evidence.json) and
+[research.md](research.md) for what the checks establish.
+
+| Rust file | Status | What runs |
+| --- | --- | --- |
+| src/wake.rs | complete, rung 2 | K owns setup, flag changes, signal, drain, error exits and release order. Rust lends two owned descriptors, executes each requested OS operation and retains the OS error. |
+| src/reload.rs | partial, rung 2 | K owns bounded history, labels and diagnostics, the sorted kernel name index, metric updates, hot session decisions, visible status, JS validation and field order. Rust holds Arc payloads and backing stores, implements locks and atomics, constructs VM objects and invokes callbacks. |
+| src/lib.rs | untouched, rung 0 | Rust exposes modules and feature-gated reexports. K users import the frozen declarations directly. |
+
+The hot adapter still uses parts of the original Rust dispatch and
+session code. It builds and roots the state bag, manages VM arrays and
+JS promises, handles exceptions and allocation failures, and sends
+channel messages. It retains the Rust value types and derives, including
+the default result and simple diagnostic constructors. A full K-owned
+Ibex session and a real dependent test are missing. No rung 3 or Rust
+test-file replay is claimed here.
+
+### Size of the lead work
+
+Physical lines, excluding generated bindings. Only the first two rows
+are new production K.
+
+| Files | Lines |
+| --- | ---: |
+| reload/*.lsrk | 463 |
+| types.lsrk | 179 |
+| Unchanged vendor K | 731 |
+| Rust adapter in oracle/adapter | 607 |
+| Adapter installation in oracle/integrate.py and oracle/adapter/hot.py | 213 |
+| Rust probes and benchmark in oracle | 976 |
+| K replay helpers in oracle | 339 |
+| Other Python, JavaScript and shell harness | 501 |
+| Generated oracle/vectors.txt | 1,011 |
+
 ## Public interface
 
 Rust names are grouped by module. The crate root reexports the same
@@ -24,12 +62,12 @@ OS descriptor or VM root while live.
 | ReloadPhase { Idle, Compiling, Staged, WaitingForMatch, Applying, Error }, parse, as_str | phase, label. Driver publishes TuiStatus.phase |
 | OverlayMode { Auto, ErrorsOnly, Off }, default, parse_strict, as_str | overlay, label. Driver publishes TuiStatus.overlay |
 | ReloadDiagnostic { file, line, column, id, message, fix }, default, simple, format_one_line | TuiDiagnostic, diagnostic. Creator owns strings until transfer, formatter returns the initialized byte count |
-| ReloadStatus, ReloadResult and their defaults | TuiStatus, TuiResult, defaults. Driver owns active state, worker owns last delivered copy |
+| ReloadStatus, ReloadResult and their defaults | TuiStatus, TuiResult, status and shape. Driver owns active state, worker owns last delivered copy |
 | KernelMetricsEntry, default, set_vm_active, set_aot_active, set_fault, record_call_us, last_error | TuiMetric, metric. Entry owns activity, generation, elapsed time and fault slot |
-| KernelMetricsRegistry, default, entry, snapshot, KernelOverrideSnapshot | metric_index, metric_ms. Registry owns ordered names and entry handles. Snapshot caller owns copies |
+| KernelMetricsRegistry, default, entry, snapshot, KernelOverrideSnapshot | metric_index, metric_insert, metric_ms and kernel_mode. Registry owns ordered names and entry handles. Snapshot caller owns copies |
 | WorkerReloadEvent { StageResult, RequestReload, RequestRollback, SetAutoReload, SetOverlay, ResetKernel } | TuiEvent. Worker transfers to driver on successful send |
-| install_hot_reload_api, clear_hot_reload_api | hot_install, hot_clear. VM session owns state bag, listener array, unsubscribe and hot object roots |
-| set_hot_reload_staging, set_hot_reload_visible_generation, dispatch_reload_status | hot_generation, hot_status. Worker owns staged and visible generations separately |
+| install_hot_reload_api, clear_hot_reload_api | hot_step, shape and admit. Rust installs and clears the VM session, which owns state bag, listener array, unsubscribe and hot object roots |
+| set_hot_reload_staging, set_hot_reload_visible_generation, dispatch_reload_status | hot_step and status. Worker owns staged and visible generations separately |
 | install_staging_timer_guard, cancel_staging_timers, commit_staging_timers | hot_timer. Staging owns timer roots until clear or commit |
 | dispose_hot_gen, run_on_commit_for_gen, settle_reload_request | hot_take. Detach generation listeners and hooks or the request root before invoking user code |
 | current_stub_profile | profile, label. Immutable build flags |
@@ -56,6 +94,33 @@ OS descriptor or VM root while live.
 
 ## Reproduce
 
-Use the port environment with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
-CARGO_TARGET_DIR and LASER_CACHE_DIR. Set RUST_TREE to the disposable
-Exact3 tree. Run `./check.sh` here and `./check.sh bench` for raw pairs.
+Source the port environment. Supply LASER, LASER_LEAN_CHECK, K_PIN,
+EXACT3_PIN, the pinned Rust toolchain, CARGO_TARGET_DIR and LASER_CACHE_DIR.
+Set RUST_TREE to the disposable Exact3 root. The lane environment also
+allows the default $LANE_ROOT/rust. The full check uses Cargo offline
+with the lockfile, Python 3 and Node. It builds a private copy of this
+package under CARGO_TARGET_DIR, leaving the source tree unchanged.
+
+* `./check.sh` builds and verifies the archive, regenerates Rust observations
+  for comparison with the committed vectors, runs three K arms and Wasm,
+  challenges explicit mutations and parser inputs, runs both Cargo suites
+  and checks that bypassing each K binding fails. It writes evidence.json
+  only after success. An expected K mutant failure has an explicit entry.
+* `./check.sh k` builds the verified archive without the Exact3 source.
+  `./check.sh replay` runs the committed vectors without a Rust build.
+* `./check.sh record` refreshes vectors from the unmodified crate before
+  running the same checks. Review the diff before accepting new answers.
+* `./check.sh mutate` runs kmutate on every lead implementation module
+  and writes mutation-results.tsv. A timeout or unexplained survivor fails.
+  Optionally name a module, for example `./check.sh mutate wake`, to focus
+  the run without replacing the aggregate.
+* `./check.sh bench` measures generation history at capacity eight, prints
+  nine paired triples and writes bench.csv. The Rust control uses the same
+  workload as the first Rust arm.
+
+The integration checks use the default builder, crypto and dev-reload
+features. The two serve tests use TCP with the net feature and stay with
+the serve owner. Cargo metadata enumerates workspace dependents each run.
+The native K archive and Wasm replay share the same K source and vectors.
+Wasm runs the pure controller tests, including scripted syscall replies.
+The live VM and pipe probes run on the native host only.

@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 
 MODULES = {
+    "native": ("native",),
     "status": ("status",),
     "shape": ("shape",),
     "hot": ("hot",),
