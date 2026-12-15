@@ -1,7 +1,12 @@
+use exact_game_fx::*;
+#[path="adapter/fields.rs"] mod fields;
+mod content;
+include!(concat!(env!("TMPDIR"),"/corpus.rs"));
 use exact_game_fx::definition::*;
 use std::io::{self, Write};
 fn main() {
     scalar();
+    content::cases();
     let mut dst = io::BufWriter::new(io::stdout().lock());
     let mut case = |ticks: u64, phase, period| {
         let hi = (ticks >> 32) as u32;

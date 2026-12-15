@@ -50,15 +50,16 @@ if sys.argv[1:]==['bench']:
     compile_rs('bench','-C',f'link-arg={work}/fx.o')
     print(run('./bench'),end='')
     sys.exit()
+(work/'corpus.rs').write_text(f'#[path="{game}/fx/tests/corpus/mod.rs"] mod corpus;')
 compile_rs('vectors')
 data=run('./vectors',binary=True)
 section.update(division=len(data)//24,sha256=hashlib.sha256(data).hexdigest())
 tests='\nconst FX_DIV: Slice[u8]='+literal(data)+'\n' 
-for name,width in [('density',12),('motion',32),('draw',92),('compact',0)]:
+for name,width in [('density',12),('motion',32),('draw',92),('compact',0),('content',56)]:
     v=(work/(name+'.bin')).read_bytes()
     tests+=f'const FX_{name.upper()}: Slice[u8]='+literal(v)+'\n'
     section[name]=len(v)//width if width else 8
-tests+=Path('oracle/replay.lsrk').read_text()
+tests+=Path('oracle/replay.lsrk').read_text()+Path('oracle/content.lsrk').read_text()
 for name in ['definition','full','local','vertex','picture']:
     file=(work/(name+'.wgsl')) if name not in ('vertex','picture') else Path('shaders',name)
     assert file.read_bytes()==(work/(name+'.rust')).read_bytes(),name
@@ -71,12 +72,7 @@ def replay(source,bad=False):
         assert verdict['ok'] and verdict['passed'] and len(verdict['arms'])==3
         section.update(tests=verdict['passed'],arms=verdict['arms'])
 replay(src)
-section['rejected']=[]
-for line in Path('oracle/mutations.tsv').read_text().splitlines():
-    a,b=line.split('\t')
-    assert a in src,a
-    assert replay(src.replace(a,b,1),True),a
-    section['rejected'].append(a)
-    print('refused',a,flush=True)
-section.update(mutations=len(section['rejected']))
+if sys.argv[1:]==['dev']: sys.exit()
+from mutate import run_all
+run_all(run,laser,root,work,src+tests,section)
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

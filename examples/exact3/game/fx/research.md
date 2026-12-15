@@ -29,3 +29,15 @@ all three matched byte sequences. The expander needs labels for builtins
 and the generated calls need trailing commas removed. A 32 KiB pair of
 shader buffers returned zero on Wasm. A 16 KiB pair passed. These sizes
 bound generation of the pinned shaders, not general token compaction.
+
+## Content
+
+Compiled all pinned corpus definitions at every rate and atlas size.
+The differential compares specific refusal messages through the status
+dictionary, hashes each accepted payload and checks each reach component.
+The integrated test must still compare the complete payload bytes. A
+mutant allowing cell == cells survived on explicit runs until the added
+Cell(1) case. Mutation batches now retain the original definitions and
+clone the edited call paths for individual Wasm execution. A passing
+mutant or a trap fails the check. The Rust constant sites require a
+mechanical expression lowering because rustc rejects foreign calls there.

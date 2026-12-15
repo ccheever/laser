@@ -15,3 +15,5 @@ vendor/math/vector.lsrk
 part3.lsrk
 minify.lsrk
 shader.lsrk
+frames.lsrk
+effect.lsrk
