@@ -52,10 +52,18 @@ def survivors(here):
     for path in ["sample.tsv","sample3.tsv"]:
         with (here/path).open() as stream:
             samples.extend(csv.DictReader(stream,delimiter="\t"))
+    # A sampled line that a later fix rewrote is restated, or retired with
+    # the reason and the vectors that now refuse its faults.
+    with (here/"restated.tsv").open() as stream:
+        restated={r["source"]:r["now"] for r in csv.DictReader(stream,delimiter="\t")}
     equivalent=set()
     for i,row in enumerate(samples):
         if row["result"]!="SURVIVED":
             continue
+        if row["source"] in restated:
+            if not restated[row["source"]]:
+                continue
+            row=dict(row,source=restated[row["source"]])
         lines=(here.parent/row["file"]).read_text().splitlines()
         at=int(row["line"])-1
         # A later edit may move an unchanged sampled line.

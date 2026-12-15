@@ -1,0 +1,4 @@
+source	now	reason
+if i==2: return GcTreePatch(entity: child, field: 0, value: none, prev: none)	if i==2: return GcTreePatch(entity: child, field: 0, value: none, prev: none, some: 1)	Patches carry presence bits since the audit F2 fix; same condition.
+if i==5: return GcTreePatch(entity: child, field: 0, value: parent, prev: last)	if i==5: return GcTreePatch(entity: child, field: 5, value: parent, prev: last, some: 3|(gc_tree_bit(some:, bit: 4)<<2))	Attach uses field 5 and presence bits since the audit F2 fix; same condition.
+if n>0 and n<4: r.checked+=4-as_u64(n)		Retired by the audit F1 fix: the charge is pages+n+gc_tree_collected_capacity(n), whose boundaries the q and k vectors refuse.

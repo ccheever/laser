@@ -36,16 +36,19 @@ h=between(h,"/// Changes an entity's links","fn local(",(here/"links.rs").read_t
 h=between(h,"fn ancestors(","/// An entity's world now","")
 h=h.replace("detach(w, e);","splice(w,e,None);")
 a=(original/"hier/api.rs").read_text()
-a=between(a,"#[cfg(debug_assertions)]","use crate::pose", """use super::{bits,entity,after,frame_now,links,splice,HierFault,Links,ParentRefused,ROOT,k};""")
+a=between(a,"#[cfg(debug_assertions)]","use crate::pose", """use super::{bits,opt,some,after,frame_now,links,splice,HierFault,Links,ParentRefused,ROOT,k};""")
 a=body(a,"    fn reparent(",(here/"reparent.rs").read_text())
-a=body(a,"pub fn parent(","        entity(k::gc_world_parent(bits(links(self,e).parent),self.alive(e)).unwrap())")
+a=body(a,"pub fn parent(",'''        let up=links(self,e).parent;
+        let r=k::gc_world_parent(bits(up),up.is_some(),self.alive(e)).unwrap();
+        opt(r.value,r.some)''')
 a=body(a,"pub fn children(",'''        let row=links(self,e);
-        let cursor=k::gc_world_children(bits(row.first),bits(row.last)).unwrap();
-        Children{world:self,front:entity(cursor.front),back:entity(cursor.back)}''')
+        let cursor=k::gc_world_children(bits(row.first),bits(row.last),some(row.first)|some(row.last)<<1).unwrap();
+        Children{world:self,front:opt(cursor.front,cursor.some),back:opt(cursor.back,cursor.some>>1)}''')
 a=body(a,"pub fn forge_links(",'''        let [parent,prev,next,first,last]=l;
         super::publish(self,e,links(self,e),Links{parent,prev,next,first,last});''')
 a=body(a,"pub fn pose_epoch(",'''        self.tree_observe(3,e);
-        k::gc_read_pose_epoch(self.world.alive(e),e.index,&self.epochs.at).unwrap()''')
+        let i=e.index as usize;
+        k::gc_read_pose_epoch(self.world.alive(e),self.epochs.at.get(i..i+1).unwrap_or(&[])).unwrap()''')
 a=body(a,"pub fn epochs_start_over(",'''        self.tree_observe(4,Entity::default());
         k::gc_read_epochs_start_over(since.0,self.epochs.started.0).unwrap()''')
 a=a.replace("self.row::<Links>(e);","self.tree_observe(0,e);").replace("self.column::<Links>();","self.tree_observe(1,e);",1).replace("self.column::<Links>();","self.tree_observe(2,e);")
@@ -66,10 +69,10 @@ impl Read<'_> {
 """
 for method,side,field in [("next","front","next"),("next_back","back","prev")]:
     a=body(a,"    fn "+method+"(",f"""        let near=self.{side}.and_then(|e| links(self.world,e).{field});
-        let r=k::gc_tree_{method}(bits(self.front),bits(self.back),bits(near)).unwrap();
-        self.front=entity(r.front);
-        self.back=entity(r.back);
-        entity(r.value)""")
+        let r=k::gc_tree_{method}(bits(self.front),bits(self.back),bits(near),some(self.front)|some(self.back)<<1|some(near)<<2).unwrap();
+        self.front=opt(r.front,r.some);
+        self.back=opt(r.back,r.some>>1);
+        opt(r.value,r.some>>2)""")
 c=(here/"copy.rs").read_text()
 orig_copy=(original/"hier/copy.rs").read_text()
 c+=orig_copy[orig_copy.index("impl World {"):]
@@ -90,9 +93,11 @@ c=body(c,"pub fn poses_marked(", """        self.tree_observe(5,Entity::default(
 h=between(h,"/// What is known above", "pub(super) fn links", (here/"roots.rs").read_text())
 h=h.replace("sort: crate::data::SortScratch,","sort: SortLoans,")
 h=between(h,"/// The step after a tick","/// Every parented entity",(here/"step.rs").read_text())
-h=body(h,"pub fn start_over(","""        self.serial=k::gc_tree_start_over(&mut self.at,self.serial,flags(hier)).unwrap();
+h=body(h,"pub fn start_over(","""        let r=k::gc_tree_start_over(self.serial,flags(hier)).unwrap();
+        if r.clear!=0 {self.at.clear();}
+        self.serial=r.serial;
         self.started=at;""")
-h=h.replace("self.at[i] = serial;", "assert!(k::gc_tree_epoch(&mut self.at,e.index,serial).unwrap());")
+h=h.replace("self.at[i] = serial;", "assert!(k::gc_tree_epoch(&mut self.at[i..i+1],serial).unwrap());")
 h=body(h,"pub(crate) fn fault(","        k::gc_tree_fault(flags(self),_fault as u32).unwrap()")
 h=body(h,"pub fn inject(","        self.faults.set(k::gc_tree_inject(flags(self),fault as u32).unwrap());")
 h=body(h,"pub fn resume(","""        let sizes=k::gc_tree_resume().unwrap();
@@ -114,7 +119,7 @@ h=body(h,"fn frame_now(", """    chain.clear();
     let mut frame=ROOT;
     let mut total=0;
     loop {
-        let q=k::gc_tree_chain(bits(current),u32::try_from(chain.len()).expect("tree count exceeds u32"),total).unwrap();
+        let q=k::gc_tree_chain(current.is_some(),u32::try_from(chain.len()).expect("tree count exceeds u32"),total).unwrap();
         match q.op {
             0=>return frame,
             1=>{

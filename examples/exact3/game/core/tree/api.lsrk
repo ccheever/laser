@@ -1,5 +1,8 @@
-// The store never allocates generation 0xffffffff. Keep both halves of
-// each handle, even while walking a list whose slots might be recycled.
+// The store never allocates generation 0xffffffff, but a forged row can
+// name Entity(u32::MAX, u32::MAX), whose bits equal GC_TREE_NONE. So
+// every optional handle that crosses the ABI travels with a presence bit,
+// and only K's own World (which stores live handles alone) may read the
+// sentinel as absence.
 const GC_TREE_NONE: u64=0xffffffffffffffff
 
 record GcTreeLinks:
@@ -8,44 +11,66 @@ record GcTreeLinks:
 	next: u64
 	first: u64
 	last: u64
+	some: u32
 
+// Bit 0 front, bit 1 back.
 record GcChildren:
 	front: u64
 	back: u64
+	some: u32
 
+// Bit 0 front, bit 1 back, bit 2 value.
 record GcTreeYield:
 	value: u64
 	front: u64
 	back: u64
+	some: u32
+
+record GcTreeHandle:
+	value: u64
+	some: u32
+
+// Presence for the sentinel encoding of K's own World.
+fn gc_tree_some(x: u64) -> u32:
+	if x==GC_TREE_NONE: return 0
+	return 1
+
+fn gc_tree_row_some(row: GcTreeLinks) -> u32:
+	return gc_tree_some(row.parent)|(gc_tree_some(row.prev)<<1)|(gc_tree_some(row.next)<<2)|(gc_tree_some(row.first)<<3)|(gc_tree_some(row.last)<<4)
 
 @export_abi
-pub fn gc_world_children(first, last: u64) -> GcChildren:
-	return GcChildren(front: first, back: last)
+pub fn gc_world_children(first, last: u64, some: u32) -> GcChildren:
+	return GcChildren(front: first, back: last, some: some&3)
 
+// some: bit 0 front, bit 1 back, bit 2 the front's next sibling.
 @export_abi
-pub fn gc_tree_next(front, back, next: u64) -> GcTreeYield:
-	if front==GC_TREE_NONE: return GcTreeYield(value: front, front:, back:)
-	if front==back: return GcTreeYield(value: front, front: GC_TREE_NONE, back: GC_TREE_NONE)
-	return GcTreeYield(value: front, front: next, back:)
+pub fn gc_tree_next(front, back, next: u64, some: u32) -> GcTreeYield:
+	if (some&1)==0: return GcTreeYield(value: GC_TREE_NONE, front:, back:, some: some&2)
+	if (some&2)!=0 and front==back: return GcTreeYield(value: front, front: GC_TREE_NONE, back: GC_TREE_NONE, some: 4)
+	return GcTreeYield(value: front, front: next, back:, some: 4|((some>>2)&1)|(some&2))
 
+// some: bit 0 front, bit 1 back, bit 2 the back's previous sibling.
 @export_abi
-pub fn gc_tree_next_back(front, back, prev: u64) -> GcTreeYield:
-	let rev=gc_tree_next(front: back, back: front, next: prev)
-	return GcTreeYield(value: rev.value, front: rev.back, back: rev.front)
+pub fn gc_tree_next_back(front, back, prev: u64, some: u32) -> GcTreeYield:
+	let swapped=((some&1)<<1)|((some>>1)&1)|(some&4)
+	let rev=gc_tree_next(front: back, back: front, next: prev, some: swapped)
+	let flipped=((rev.some&1)<<1)|((rev.some>>1)&1)|(rev.some&4)
+	return GcTreeYield(value: rev.value, front: rev.back, back: rev.front, some: flipped)
 
+// The owner lends the slot of the index, or nothing past its end.
 @export_abi
-pub fn gc_read_pose_epoch(alive: bool, index: u32, epochs: Slice[u32]) -> u32:
-	if not alive or index>=epochs.len: return 0
-	return epochs[index]
+pub fn gc_read_pose_epoch(alive: bool, slot: Slice[u32]) -> u32:
+	if not alive or slot.len==0: return 0
+	return slot[0]
 
 @export_abi
 pub fn gc_read_epochs_start_over(since, started: u64) -> bool:
 	return since<started
 
 @export_abi
-pub fn gc_world_parent(parent: u64, live: bool) -> u64:
-	if not live: return GC_TREE_NONE
-	return parent
+pub fn gc_world_parent(parent: u64, some, live: bool) -> GcTreeHandle:
+	if not live or not some: return GcTreeHandle(value: GC_TREE_NONE, some: 0)
+	return GcTreeHandle(value: parent, some: 1)
 
 // Row, column, epoch plus life, reset, and WorldPose plus lives respectively.
 // The caller records these before issuing the corresponding read.
@@ -57,28 +82,34 @@ pub fn gc_tree_dependency(op: u32) -> u32:
 	if op==4: return 16
 	return 96
 
-fn gc_read_parent(row: GcTreeLinks, live: bool) -> u64:
-	return gc_world_parent(parent: row.parent, live:)
+fn gc_read_parent(row: GcTreeLinks, live: bool) -> GcTreeHandle:
+	return gc_world_parent(parent: row.parent, some: (row.some&1)!=0, live:)
 
 fn gc_read_children(row: GcTreeLinks) -> GcChildren:
-	return gc_world_children(first: row.first, last: row.last)
+	return gc_world_children(first: row.first, last: row.last, some: (row.some>>3)&3)
 
+// Bit 0 value, bit 1 climb.
 record GcTreeVisit:
 	value: u64
 	climb: u64
+	some: u32
 
 // A climb requests another row without yielding a descendant. Never
 // follow the top's next sibling, even if the top was itself attached.
+// some: bit 0 parent, bit 1 next, bit 2 first.
 @export_abi
-pub fn gc_world_descendants(top, x, parent, next, first: u64, ascending: bool) -> GcTreeVisit:
-	if not ascending and first!=GC_TREE_NONE:
-		return GcTreeVisit(value: first, climb: GC_TREE_NONE)
-	if x==top: return GcTreeVisit(value: GC_TREE_NONE, climb: GC_TREE_NONE)
-	if next!=GC_TREE_NONE: return GcTreeVisit(value: next, climb: GC_TREE_NONE)
-	return GcTreeVisit(value: GC_TREE_NONE, climb: parent)
+pub fn gc_world_descendants(top, x, parent, next, first: u64, some: u32, ascending: bool) -> GcTreeVisit:
+	let none=GC_TREE_NONE
+	if not ascending and (some&4)!=0:
+		return GcTreeVisit(value: first, climb: none, some: 1)
+	if x==top: return GcTreeVisit(value: none, climb: none, some: 0)
+	if (some&2)!=0: return GcTreeVisit(value: next, climb: none, some: 1)
+	if (some&1)!=0: return GcTreeVisit(value: none, climb: parent, some: 2)
+	return GcTreeVisit(value: none, climb: none, some: 0)
 
 fn gc_read_descendants(top, x: u64, row: GcTreeLinks, ascending: bool) -> GcTreeVisit:
-	return gc_world_descendants(top:, x:, parent: row.parent, next: row.next, first: row.first, ascending:)
+	let some=(row.some&1)|((row.some>>1)&2)|((row.some>>1)&4)
+	return gc_world_descendants(top:, x:, parent: row.parent, next: row.next, first: row.first, some:, ascending:)
 
 record GcParentRefused:
 	code: u32
@@ -87,18 +118,25 @@ record GcParentRefused:
 
 // Codes 1..5 follow the public error order. 6 requests the next ancestor,
 // 7 is unchanged and 8 asks for the two current frames.
+// some: bit 0 parent, bit 1 the child's current parent, bit 2 ancestor.
+// The ancestor starts at the parent and climbs on each code 6.
 @export_abi
-pub fn gc_world_set_parent(child, parent, old, ancestor: u64, child_live, parent_live, keep, skip_cycle: bool) -> GcParentRefused:
+pub fn gc_world_set_parent(child, parent, old, ancestor: u64, some: u32, child_live, parent_live, keep, skip_cycle: bool) -> GcParentRefused:
 	var code: u32=0
+	let has_parent=(some&1)!=0
+	let has_old=(some&2)!=0
+	let has_ancestor=(some&4)!=0
 	if not child_live: return GcParentRefused(code: 1, child:, parent:)
 	if not parent_live: return GcParentRefused(code: 1, child: parent, parent:)
-	if child==parent: code=2
-	else if not skip_cycle and ancestor==child: code=3
-	else if not skip_cycle and ancestor!=GC_TREE_NONE: code=6
-	else if parent==old: code=7
+	if has_parent and child==parent: code=2
+	else if not skip_cycle and has_ancestor and ancestor==child: code=3
+	else if not skip_cycle and has_ancestor: code=6
+	else if has_parent==has_old and (not has_parent or parent==old): code=7
 	else if keep: code=8
 	return GcParentRefused(code:, child:, parent:)
 
+// The parent here passed the liveness check, so it is None or a live
+// handle, never the all-ones bits.
 @export_abi
 pub fn gc_world_set_parent_keep_world(child, parent: u64, invertible, inverse_finite, local_finite, unchecked_root, unchecked: bool) -> GcParentRefused:
 	var code: u32=0
@@ -107,45 +145,66 @@ pub fn gc_world_set_parent_keep_world(child, parent: u64, invertible, inverse_fi
 	if unchecked: code=0
 	return GcParentRefused(code:, child:, parent:)
 
+// some: bit 0 entity, bit 1 value, bit 2 prev.
 record GcTreePatch:
 	entity: u64
 	field: u32
 	value: u64
 	prev: u64
+	some: u32
+
+fn gc_tree_bit(some, bit: u32) -> u32:
+	return (some>>bit)&1
 
 // Compute each patch from the same before-image. The receiver reloads
 // its destination because both ends can belong to the same parent.
-// Fields 0..4 follow Links. Field 0 replaces the whole sibling triple.
+// Fields 1..4 follow Links. Field 0 clears the whole sibling triple as a
+// detach does; field 5 sets parent and prev as an attach does, keeping
+// next (a root's forged next survives an attach in Rust).
+// some: bit 0 old parent, bit 1 prev, bit 2 next, bit 3 parent, bit 4 last.
 @export_abi
-pub fn gc_tree_patch(i: u32, child, old, prev, next, parent, last: u64, keep_last: bool) -> GcTreePatch:
+pub fn gc_tree_patch(i: u32, child, old, prev, next, parent, last: u64, some: u32, keep_last: bool) -> GcTreePatch:
 	let none=GC_TREE_NONE
-	if i<3 and old!=none:
+	let has_next=gc_tree_bit(some:, bit: 2)
+	let has_prev=gc_tree_bit(some:, bit: 1)
+	if i<3 and (some&1)!=0:
 		if i==0:
-			if prev!=none: return GcTreePatch(entity: prev, field: 2, value: next, prev: none)
-			return GcTreePatch(entity: old, field: 3, value: next, prev: none)
+			if has_prev!=0: return GcTreePatch(entity: prev, field: 2, value: next, prev: none, some: 1|(has_next<<1))
+			return GcTreePatch(entity: old, field: 3, value: next, prev: none, some: 1|(has_next<<1))
 		if i==1:
-			if next!=none: return GcTreePatch(entity: next, field: 1, value: prev, prev: none)
-			if not keep_last: return GcTreePatch(entity: old, field: 4, value: prev, prev: none)
-		if i==2: return GcTreePatch(entity: child, field: 0, value: none, prev: none)
-	if parent!=none:
+			if has_next!=0: return GcTreePatch(entity: next, field: 1, value: prev, prev: none, some: 1|(has_prev<<1))
+			if not keep_last: return GcTreePatch(entity: old, field: 4, value: prev, prev: none, some: 1|(has_prev<<1))
+		if i==2: return GcTreePatch(entity: child, field: 0, value: none, prev: none, some: 1)
+	if (some&8)!=0:
 		if i==3:
-			if last!=none: return GcTreePatch(entity: last, field: 2, value: child, prev: none)
-			return GcTreePatch(entity: parent, field: 3, value: child, prev: none)
-		if i==4: return GcTreePatch(entity: parent, field: 4, value: child, prev: none)
-		if i==5: return GcTreePatch(entity: child, field: 0, value: parent, prev: last)
-	return GcTreePatch(entity: none, field: 0, value: none, prev: none)
+			if (some&16)!=0: return GcTreePatch(entity: last, field: 2, value: child, prev: none, some: 3)
+			return GcTreePatch(entity: parent, field: 3, value: child, prev: none, some: 3)
+		if i==4: return GcTreePatch(entity: parent, field: 4, value: child, prev: none, some: 3)
+		if i==5: return GcTreePatch(entity: child, field: 5, value: parent, prev: last, some: 3|(gc_tree_bit(some:, bit: 4)<<2))
+	return GcTreePatch(entity: none, field: 0, value: none, prev: none, some: 0)
 
+fn gc_tree_set_bit(some, bit, on: u32) -> u32:
+	return (some&(~(as_u32(1)<<bit)))|((on&1)<<bit)
+
+// some: the row's five presence bits. given: bit 0 value, bit 1 before.
 @export_abi
-pub fn gc_tree_links(parent, prev, next, first, last: u64, field: u32, value, before: u64) -> GcTreeLinks:
-	var row=GcTreeLinks(parent:, prev:, next:, first:, last:)
-	if field==0:
+pub fn gc_tree_links(parent, prev, next, first, last: u64, some: u32, field: u32, value, before: u64, given: u32) -> GcTreeLinks:
+	var row=GcTreeLinks(parent:, prev:, next:, first:, last:, some: some&31)
+	let v=given&1
+	if field==0 or field==5:
 		row.parent=value
 		row.prev=before
-		row.next=GC_TREE_NONE
-	if field==1: row.prev=value
-	if field==2: row.next=value
-	if field==3: row.first=value
-	if field==4: row.last=value
+		row.some=gc_tree_set_bit(some: row.some, bit: 0, on: v)
+		row.some=gc_tree_set_bit(some: row.some, bit: 1, on: given>>1)
+		if field==0:
+			row.next=GC_TREE_NONE
+			row.some=gc_tree_set_bit(some: row.some, bit: 2, on: 0)
+	if field>=1 and field<=4:
+		if field==1: row.prev=value
+		if field==2: row.next=value
+		if field==3: row.first=value
+		if field==4: row.last=value
+		row.some=gc_tree_set_bit(some: row.some, bit: field, on: v)
 	return row
 
 @export_abi

@@ -120,13 +120,13 @@ pub fn test_gc_tree_pipeline() -> bool:
 	return walks==2 and writes==4 and op==11
 
 pub fn test_gc_tree_report_path() -> bool:
-	let empty=gc_tree_report(done: 1, at: 0, serial: 3, pending: 0, roots: 1, current: 0, faults: 0)
+	let empty=gc_tree_report(done: 1, at: 0, serial: 3, pending: 0, roots: 1, current: true, faults: 0)
 	if empty.op!=0 or empty.serial!=3: return false
-	let pending=gc_tree_report(done: 1, at: 0, serial: 0xffffffff, pending: 1, roots: 1, current: 0, faults: 0)
+	let pending=gc_tree_report(done: 1, at: 0, serial: 0xffffffff, pending: 1, roots: 1, current: true, faults: 0)
 	if pending.op!=2 or pending.serial!=1 or pending.mode!=1: return false
-	let done=gc_tree_report(done: 4, at: 0, serial: 4, pending: 1, roots: 1, current: 0, faults: 32)
-	let descend=gc_tree_report(done: 4, at: 0, serial: 4, pending: 1, roots: 1, current: 0, faults: 0)
-	let more=gc_tree_report(done: 5, at: 0, serial: 4, pending: 1, roots: 2, current: GC_TREE_NONE, faults: 0)
+	let done=gc_tree_report(done: 4, at: 0, serial: 4, pending: 1, roots: 1, current: true, faults: 32)
+	let descend=gc_tree_report(done: 4, at: 0, serial: 4, pending: 1, roots: 1, current: true, faults: 0)
+	let more=gc_tree_report(done: 5, at: 0, serial: 4, pending: 1, roots: 2, current: false, faults: 0)
 	return done.op==0 and descend.op==5 and more.op==3 and more.at==1
 
 pub fn test_gc_tree_restore_path() -> bool:
@@ -137,8 +137,8 @@ pub fn test_gc_tree_restore_path() -> bool:
 	let matrix=gc_tree_restore(done: 4, at: 0, sink: 1, roots: 1, rows: 1, parented: true, local: true, matrix: true, faults: 16)
 	let none=gc_tree_restore(done: 3, at: 0, sink: 1, roots: 1, rows: 1, parented: true, local: false, matrix: false, faults: 0)
 	if flat.op!=4 or matrix.op!=5 or matrix.mode!=10 or none.op!=0: return false
-	let chain=gc_tree_chain(current: GC_TREE_NONE, count: 2, total: 2)
-	let leaf=gc_tree_chain(current: GC_TREE_NONE, count: 1, total: 2)
+	let chain=gc_tree_chain(current: false, count: 2, total: 2)
+	let leaf=gc_tree_chain(current: false, count: 1, total: 2)
 	if chain.at!=1 or chain.mode!=1 or leaf.at!=0 or leaf.mode!=0: return false
 	if gc_tree_grow(count: 0, kind: 1)!=4 or gc_tree_grow(count: 2, kind: 0)!=4: return false
 	if gc_tree_grow(count: 715827881, kind: 0)!=715827882 or gc_tree_grow(count: 715827882, kind: 0)!=0: return false

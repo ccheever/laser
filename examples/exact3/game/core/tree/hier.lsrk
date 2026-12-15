@@ -125,17 +125,31 @@ pub fn gc_tree_apply_breaks(serial: u32, pending: bool, faults: u64) -> GcTreeBr
 	if (faults&32)!=0: r.descend=0
 	return r
 
+// The owner lends the one slot of the index it grew to. Rust's epochs
+// reach index u32::MAX for a forged handle (2^32 entries), more than a
+// u32 slice can lend, so the slot crosses and never the whole vector.
 @export_abi
-pub fn gc_tree_epoch(edit epochs: Slice[u32], index, serial: u32) -> bool:
+pub fn gc_tree_epoch(edit slot: Slice[u32], serial: u32) -> bool:
+	if slot.len!=1 or serial==0: return false
+	slot[0]=serial
+	return true
+
+// K's own World lends its whole epochs table.
+fn gc_tree_epoch_at(edit epochs: Slice[u32], index, serial: u32) -> bool:
 	if index>=epochs.len or serial==0: return false
 	epochs[index]=serial
 	return true
 
+record GcTreeStartOver:
+	serial: u32
+	clear: u32
+
+// Starting over clears the epochs (the owner truncates its vector, as
+// Vec::clear does) unless the development fault keeps them.
 @export_abi
-pub fn gc_tree_start_over(edit epochs: Slice[u32], serial: u32, faults: u64) -> u32:
-	if gc_tree_fault(mask: faults, bit: 7): return serial
-	for i in 0..<epochs.len: epochs[i]=0
-	return 0
+pub fn gc_tree_start_over(serial: u32, faults: u64) -> GcTreeStartOver:
+	if gc_tree_fault(mask: faults, bit: 7): return GcTreeStartOver(serial:, clear: 0)
+	return GcTreeStartOver(serial: 0, clear: 1)
 
 record GcTreePending:
 	moved: u32
@@ -212,7 +226,7 @@ pub fn gc_tree_tick(done, at, inputs, moved, dirty, roots, rows: u32, since, fau
 // A break keeps its serial for the whole traversal. Select a root,
 // emit one epoch and presentation report, then ask for the successor.
 @export_abi
-pub fn gc_tree_report(done, at, serial, pending, roots: u32, current, faults: u64) -> GcTreeRequest:
+pub fn gc_tree_report(done, at, serial, pending, roots: u32, current: bool, faults: u64) -> GcTreeRequest:
 	var r=gc_tree_request()
 	r.serial=serial
 	if done==0:
@@ -227,7 +241,7 @@ pub fn gc_tree_report(done, at, serial, pending, roots: u32, current, faults: u6
 		if done==4 and (faults&32)==0:
 			r.op=5
 			return r
-		if done==3 or (done==5 and current!=GC_TREE_NONE):
+		if done==3 or (done==5 and current):
 			r.op=4
 			return r
 		if done!=2: r.at+=1
@@ -287,9 +301,9 @@ pub fn gc_tree_feed(done: u32, faults: u64) -> u32:
 // First gather the chain of handles, then fold root first. The driver
 // lends storage and observes a single parent or Transform per request.
 @export_abi
-pub fn gc_tree_chain(current: u64, count, total: u32) -> GcTreeRequest:
+pub fn gc_tree_chain(current: bool, count, total: u32) -> GcTreeRequest:
 	var r=gc_tree_request()
-	if current!=GC_TREE_NONE:
+	if current:
 		r.op=1
 		r.at=count
 	else if count!=0:
