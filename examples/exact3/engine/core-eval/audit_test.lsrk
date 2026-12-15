@@ -152,3 +152,121 @@ pub fn test_ce_schema_edges() -> bool:
 	let v=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00"
 	if ce_typed(v:, schema: b"{}", start: 0, edit dst: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=6: return false
 	return ce_match(s: buf.as_slice(), t: b"5e-324", i: 0)
+
+// Two live tabs, one entry each. Jump to an existing URL with a new
+// fragment, then try adding an entry with the last safe integer id.
+pub fn test_ce_route_limits() -> bool:
+	var f=ce_frame(n: 0, limit: 1, depth: 0)
+	var h: FixedArray[u32, 2048]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let plan=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x03\x00\x00\x00\x0e\x02\x00\x00\x00\x0d\x06\x00\x00\x00\x02\x01\x00\x00\x00a\x02\x02\x00\x00\x00/a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0?\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0d\x06\x00\x00\x00\x02\x01\x00\x00\x00b\x02\x02\x00\x00\x00/b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0?\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let args=b"\x0e\x02\x00\x00\x00\x0d\x03\x00\x00\x00\x02\x01\x00\x00\x00a\x0e\x02\x00\x00\x00\x0d\x02\x00\x00\x00\x02\x01\x00\x00\x00a\x0e\x01\x00\x00\x00\x0d\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0?\x02\x01\x00\x00\x00a\x02\x02\x00\x00\x00/a\x02\x01\x00\x00\x00a\x0d\x00\x00\x00\x00\x02\x00\x00\x00\x00\x0d\x02\x00\x00\x00\x02\x01\x00\x00\x00b\x0e\x01\x00\x00\x00\x0d\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02\x01\x00\x00\x00b\x02\x02\x00\x00\x00/b\x02\x01\x00\x00\x00b\x0d\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff?C\x02\x04\x00\x00\x00/b#z"
+	let jump=b"\x0d\x03\x00\x00\x00\x02\x01\x00\x00\x00b\x0e\x02\x00\x00\x00\x0d\x02\x00\x00\x00\x02\x01\x00\x00\x00a\x0e\x01\x00\x00\x00\x0d\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0?\x02\x01\x00\x00\x00a\x02\x02\x00\x00\x00/a\x02\x01\x00\x00\x00a\x0d\x00\x00\x00\x00\x02\x00\x00\x00\x00\x0d\x02\x00\x00\x00\x02\x01\x00\x00\x00b\x0e\x01\x00\x00\x00\x0d\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02\x01\x00\x00\x00b\x02\x02\x00\x00\x00/b\x02\x01\x00\x00\x00b\x0d\x00\x00\x00\x00\x02\x01\x00\x00\x00z\x00\xff\xff\xff\xff\xff\xff?C"
+	if ce_routes(edit f:, id: 13, plan:, args:, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=jump.len: return false
+	if not ce_match(s: dst.as_slice(), t: jump, i: 0): return false
+	let why=b"router entry ids exhausted"
+	if ce_routes(edit f:, id: 9, plan:, args:, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=why.len+5: return false
+	if f.detail!=3 or not ce_match(s: dst.as_slice(), t: why, i: 5): return false
+	// An explicit parameter list takes precedence over inference.
+	let named=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x04\x00\x00\x00\x0e\x00\x00\x00\x00\x0e\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x01\x00\x00\x00\x02\x02\x00\x00\x00id"
+	let values=b"\x0e\x01\x00\x00\x00\x0d\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0?\x02\x01\x00\x00\x00a\x02\x02\x00\x00\x00/a\x02\x01\x00\x00\x00a\x0d\x01\x00\x00\x00\x02\x02\x00\x00\x0017\x02\x01\x00\x00\x00z"
+	if ce_routes(edit f:, id: 61, plan: named, args: values, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=6: return false
+	return dst[0]==2 and dst[5]==122
+
+pub fn test_ce_writer_refusals() -> bool:
+	var dst: FixedArray[u8, 2]=fixed_new()
+	var w=ce_writer(2)
+	if not ce_put(edit dst: dst.as_mut_slice(), edit w:, s: b"ab"): return false
+	if ce_byte(edit dst: dst.as_mut_slice(), edit w:, b: 97) or w.err!=CE_LONG: return false
+	if ce_byte(edit dst: dst.as_mut_slice(), edit w:, b: 98): return false
+	var pending=ce_writer(8)
+	pending.pending=55296
+	let p=CeCursor(at: 0, low: 0)
+	if ce_substitute(s: b"x", repl: b"$&", p:, end: 1, edit dst: dst.as_mut_slice(), edit w: pending): return false
+	return pending.err==CE_SPACE
+
+pub fn test_ce_cause_boundaries() -> bool:
+	var e: FixedArray[u32, 12]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	e[0]=22
+	e[4]=1
+	e[7]=1
+	e[8]=4
+	e[9]=7
+	let expected=b"Trap(Reader { site: Region(7), cause: Constraint(\x22x\x22) }) in derive \x22d\x22"
+	if ce_chain(e: e.as_slice(), names: b"d", text: b"x", request: true, edit dst: dst.as_mut_slice())!=expected.len: return false
+	if not ce_match(s: dst.as_slice(), t: expected, i: 0): return false
+	var w=ce_writer(26)
+	if ce_debug_cause(e: e.as_slice(), start: 8, text: b"x", edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.pos!=24 or w.err!=CE_LONG: return false
+	e[8]=10
+	let n=ce_chain(e: e.as_slice(), names: b"d", text: b"x", request: false, edit dst: dst.as_mut_slice())
+	if n>=128: return false
+	e[8]=11
+	return ce_chain(e: e.as_slice(), names: b"d", text: b"x", request: false, edit dst: dst.as_mut_slice())==CE_BAD
+
+pub fn test_ce_quadrant_edges() -> bool:
+	let before=ce_angle(0x4015fdbcffffffff)
+	let after=ce_angle(0x4015fdbd00000000)
+	if before.q!=3 or after.q!=0: return false
+	for i in 0..<32:
+		let raw=0x3fe921fb54442d10+as_u64(i)
+		let value=ce_kernel(x: f64_from_bits(raw), y: 0.0, cosine: false, reduced: false)
+		if ce_trig(raw:, cosine: false)!=f64_to_bits(value): return false
+	return true
+
+pub fn test_ce_value_sizes() -> bool:
+	if ce_value_len(CE_BAD) or not ce_value_len(CE_BAD-1): return false
+	var dst: FixedArray[u8, 3]=fixed_new()
+	var w=ce_writer(4)
+	if ce_word(edit dst: dst.as_mut_slice(), edit w:, u: 7) or w.pos!=3 or w.err!=CE_SPACE: return false
+	w=ce_writer(0)
+	if ce_value_number(edit dst: dst.as_mut_slice(), edit w:, raw: 0): return false
+	return w.err==CE_LONG and w.pos==0
+
+pub fn test_ce_type_projection() -> bool:
+	var rows: FixedArray[u32, 10]=fixed_new()
+	var fields: FixedArray[u32, 2]=fixed_new()
+	let names=b"\x01\x00\x00\x00a"
+	let v=b"\x02\x01\x00\x00\x00a"
+	rows[0]=2
+	rows[3]=1
+	if ce_check_value(s: v, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:)!=0: return false
+	if ce_check_value(s: v, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names: names.take(4))!=1: return false
+	rows[5]=13
+	rows[8]=1
+	let rec=b"\x0d\x01\x00\x00\x00\x02\x01\x00\x00\x00a"
+	if ce_check_value(s: rec, ty: 1, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:)!=0: return false
+	rows[8]=0
+	if ce_check_value(s: rec, ty: 1, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:)!=1: return false
+	rows[0]=0
+	rows[3]=0
+	let num=b"\x00\x00\x00\x00\x00\x00\x00\xf0\x3f"
+	if ce_check_value(s: num, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:)!=0: return false
+	let inf=b"\x00\x00\x00\x00\x00\x00\x00\xf0\x7f"
+	if ce_check_value(s: inf, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names:)!=2: return false
+	return ce_check_value(s: inf, ty: 0, capture: true, rows: rows.as_slice(), fields: fields.as_slice(), names:)==0
+
+pub fn test_ce_wire_capacity() -> bool:
+	var steps: FixedArray[u64, 3]=fixed_new()
+	if ce_projected_length(slot: 1, index: 1, edit step: steps.as_mut_slice()): return false
+	if ce_lower(s: b"\x03\x04", edit steps: steps.as_mut_slice())!=ce_failure(code: CE_SPACE, detail: 1): return false
+	if ce_lower(s: b"\x03\xff", edit steps: steps.as_mut_slice())!=ce_failure(code: 1, detail: 1): return false
+	if ce_lower(s: b"\x21\xff", edit steps: steps.as_mut_slice())!=ce_failure(code: 2, detail: 0): return false
+	if ce_lower(s: b"\x21\x19", edit steps: steps.as_mut_slice())!=ce_failure(code: 3, detail: 25): return false
+	if ce_lower(s: b"\x29\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00", edit steps: steps.as_mut_slice())!=ce_failure(code: 4, detail: 0): return false
+	if ce_lower(s: b"\x1d\x00\x00\x00\x00", edit steps: steps.as_mut_slice())!=ce_failure(code: 5, detail: 0): return false
+	if ce_lower(s: b"\x1d\x01\x00\x00\x00", edit steps: steps.as_mut_slice())!=ce_failure(code: 6, detail: 1): return false
+	return ce_lower(s: b"\x1d\x05\x00\x00\x00", edit steps: steps.as_mut_slice())==1
+
+pub fn test_ce_route_codec() -> bool:
+	var h: FixedArray[u32, 2048]=fixed_new()
+	if not rtInit(edit h: h.as_mut_slice()): return false
+	let overlong=rtStr(s: b"\xe0\x80\x80", edit h: h.as_mut_slice())
+	if rtUtf(a: overlong, i: 0, h: h.as_slice())!=9: return false
+	let src=b" \x09\x0a\x0d{\x22a\x22: [\x22\\u0062\\b\x22]}"
+	let root=rtParse(src:, edit h: h.as_mut_slice())
+	if root==0: return false
+	let json=rtJson(root:, edit h: h.as_mut_slice())
+	if json==0 or not rtIs(a: json, s: b"{\x22a\x22:[\x22b\\u0008\x22]}", h: h.as_slice()): return false
+	return rtParse(src: b"[0, ", edit h: h.as_mut_slice())==0
