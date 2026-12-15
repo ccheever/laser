@@ -38,3 +38,15 @@ hostile key counts. The math dependency is a selection of unchanged
 functions from vendor/game/math/vector.lsrk, joined with its types.
 Scalar and record calls among those helpers require a join even with
 native record imports. Use typed f32 locals for the rounding thresholds.
+
+## Publication
+
+K allocates slots by catalogue index and keeps a separate ordered list.
+A refusal leaves the current record unpublished. Taking model bytes is
+gated by sealing the entire group. The write callback is a request and
+acknowledgement pair. The host lends storage, implements the allocation
+requests, and keeps foreign buffer identities stable. The portable ABI
+does not transfer Rust allocations. See lane BLOCKERS.md. Family and
+record descriptors are triples sharing a byte store. This can add copies
+relative to Rust. The dependency search and metric deduplication can take
+quadratic time. Base snapshot 002 supplies the fact permutation.

@@ -92,7 +92,9 @@ pub fn ga_model(b: Slice[u8], edit spans: Slice[u32]) -> u32:
 		let p=40+i*36
 		if not ga_finite(b:, p:, n: 6) or not ga_finite(b:, p: p+28, n: 2): return 824
 		let normal=ga_norm(b:, p: p+12, n: 3)
-		if normal<0.998 or normal>1.0021: return 824
+		let low: f32=0.998
+		let high: f32=1.0021
+		if normal<low or normal>high: return 824
 	let code=ga_parts(b:, spans:)
 	if code!=0: return code
 	for i in 0..<materials:
