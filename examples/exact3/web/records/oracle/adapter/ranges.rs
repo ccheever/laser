@@ -12,10 +12,7 @@ pub(crate) fn key(file: &Path) -> Cow<'_, str> {
 fn display<'a>(file: &'a Path, app: &Path) -> Result<Cow<'a, str>, String> {
     let offset = k::web_records_path(raw(app), raw(file), true).unwrap();
     if offset < 0 {
-        return Err(format!(
-            "Source {} lies outside the app tree",
-            file.display()
-        ));
+        return Err(source_message(2, &key(file), 0));
     }
     Ok(key(Path::new(std::ffi::OsStr::from_bytes(
         &raw(file)[offset as usize..],
@@ -68,5 +65,54 @@ impl<'a> Lines<'a> {
         )
         .unwrap());
         unpack(file.into(), row)
+    }
+}
+
+fn source_message(code: u32, name: &str, node: usize) -> String {
+    String::from_utf8(crate::diagnostic::bytes(|dst| {
+        k::web_records_source_message(code, name.as_bytes(), node as u64, dst)
+    }))
+    .unwrap()
+}
+struct Snapshot<'a> {
+    names: Vec<u8>,
+    texts: Vec<&'a str>,
+}
+impl<'a> Snapshot<'a> {
+    fn new(map: &'a contract::SourceMap) -> Self {
+        let mut names = vec![];
+        let mut texts = vec![];
+        for (path, text) in map.compiled_sources() {
+            let name = raw(path);
+            names.extend(u32::try_from(name.len()).unwrap().to_le_bytes());
+            names.extend(name);
+            texts.push(text);
+        }
+        Self { names, texts }
+    }
+    fn index(&self, file: &Path) -> Result<usize, String> {
+        usize::try_from(k::web_records_source(&self.names, raw(file)).unwrap())
+            .map_err(|_| source_message(1, "", 0))
+    }
+}
+fn source<'a>(map: &'a contract::SourceMap, file: &Path) -> Result<&'a str, String> {
+    let table = Snapshot::new(map);
+    Ok(table.texts[table.index(file)?])
+}
+pub(crate) struct NodeRanges<'a> {
+    map: &'a contract::SourceMap,
+    table: Snapshot<'a>,
+    files: Vec<Lines<'a>>,
+}
+impl<'a> NodeRanges<'a> {
+    pub(crate) fn new(map: &'a contract::SourceMap) -> Self {
+        let table = Snapshot::new(map);
+        let files = table.texts.iter().map(|text| Lines::new(text)).collect();
+        Self { map, table, files }
+    }
+    pub(crate) fn range(&mut self, node: usize, app: &Path) -> Result<Range, String> {
+        let (file, at) = node_span(self.map, node)?;
+        let slot = self.table.index(file)?;
+        Ok(self.files[slot].range(display(file, app)?, at))
     }
 }

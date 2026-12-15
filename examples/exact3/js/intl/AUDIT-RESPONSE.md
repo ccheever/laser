@@ -1,5 +1,50 @@
 # Response to the independent JS Intl audit
 
+## Second review on compiler update 4
+
+The second review of `3b5476346` reopened the provider and catalogue.
+Commit `8e36b1207` lowered both rows. Commit `30cc6dd1f` added the
+[public calls](oracle/domain.rs) before the implementation changed.
+Against the original K on compiler `9d7587d8`, 122 date results, 52 number
+results and two provider lookups differed from Rust. Those 176 differing
+lines included all eleven findings. Commit `9dc358919` contains the
+implementation and expanded checks. Shared base files matched snapshot
+006 byte for byte after refresh.
+
+### Formatting and validation
+
+The default check runs the same example against the reference crate and
+the K-backed consumer. It compares complete output lines, including
+validation, error text, invisible marks and spacing, on both data sets.
+
+| Finding | Change in K | Regression checks |
+|---|---|---|
+| F1 | `intl_period_name` reads the hour transitions from the first flexible label, counts through the requested hour and wraps before the first transition. | Each hour in Taiwan, Hong Kong, Traditional Chinese and ROC calendar cases, plus Chinese and 24-hour controls. `test_intl_dates_flexible` checks wraparound and buffer exhaustion. |
+| F2 | `intl_gmt` emits a localized seconds field for non-minute offsets, retaining zero minutes when necessary. | Montevideo and Monrovia, plus direct checks for 3,601 seconds and 119 seconds and a short destination. |
+| F3 | `intl_metazone` retains the active period's offset pair. `intl_zone_variant` declines a specific name if neither offset matches the actual wall offset. | Historical Berlin, New York, Athens, Regina and Whitehorse, including whole hours where the name would be wrong. |
+| F4 | `intl_build` requests CurrencyEssentials for the selected numbering system before trying the empty attribute. | Negative USD with code, symbol and narrow symbol, in all three notations, with Arabic, default and Latin digits. |
+| F5 | `intl_significand` keeps the selected pattern when a carry reaches another power using the same divisor. Plural selection uses the rounded significand. | Arabic compact 9999, 9999.999 and 10000, plus 99.5 percent. `test_intl_compact_promotion` separates the pattern's power and divisor. |
+| F6 | `intl_subregion` parses one subdivision subtag. An explicit region takes precedence over `sd`. A valid `rg` overrides either for region-priority calendar selection. The cache retains the canonical key. | All reported `rg` and `sd` calls, including successful and refused formatter construction on pruned data. Tests include numeric regions, conflicting keys and invalid lengths. |
+| F7 | `intl_fixed_key` follows fixed-width ZeroMap search. `intl_parent` follows VarZeroVec search, which removes the midpoint after each unsuccessful comparison. Absent optional parent fields must be zero filled. | Parents byte 38 bit 0 and likely-subtags byte 281 bit 7, all other single-bit flips, and each prefix of each table. The check compares response locale and bytes or error kind, including a marker without a root entry. |
+| F8 | Compact promotion requires a carry into the next divisor exponent. An input already at that magnitude retains its original pattern. | Spanish compact 999999999 versus 1000000000, the trillion boundary and 99999999 percent. |
+| F9 | The name variant comes from the provider's standard and daylight offsets at its quarter-hour timestamp. The zone transition still supplies the actual local clock. | Fort Wayne, Madeira, Portugal and Boise. `test_intl_dates_variants` exercises special timestamps, signed eighth-hour encodings and daylight offsets. |
+| F10 | The same numbering-system lookup as F4 selects Persian currency spacing with Latin digits. | USD 12.5 and compact CHF 958, with and without the Latin override. |
+| F11 | Negative years with the Hebrew numeric override use its 19-digit decimal width. Date-only patterns use the plain decimal fallback. A clock loads localized signs and digits. | Both reported negative dates and English controls, plus a combined date and time from the expanded generator. `test_intl_dates_padded_year` checks every short destination. |
+
+### Mutations accepted during review
+
+All three changes are in [the targeted mutation list](oracle/mutations.tsv).
+`test_intl_cache_payload_end` counts the marker entries while skipping a
+payload ID at the count boundary (B). `test_intl_dates_cycle_end` checks
+29 February and 1 March 2000 (G). `test_intl_case_signed_delta` exercises
+a synthetic negative case delta at the scalar boundary (H). The review
+found no observable difference for H in the shipped case table. The
+synthetic data tests the helper's refusal and the adjacent valid result.
+The [per-file sweep](oracle/mutation-counts.tsv) has a separate
+[reason for each surviving edit](mutation-survivors.tsv).
+
+## First review on compiler update 3
+
 The review covered `aa1a78cb3`. I marked the provider and catalogue
 partial, refreshed the shared code, then committed the Rust examples and
 regression tests in `8514baff8` before changing the implementation. The
@@ -113,7 +158,7 @@ have equivalent outcomes under the documented interface. The sweep
 samples sites. Its results do not imply that every possible change to
 the implementation is observable.
 
-## Clean export results
+## First review export results
 
 On Linux x86-64 with compiler `2f0700f0`, all 194 groups passed on each
 of the four backends. The full check rejected 93 targeted K changes

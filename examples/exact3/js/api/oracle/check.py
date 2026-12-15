@@ -35,13 +35,22 @@ def sha(b):
 e['compiler_sha256'] = sha(Path(laser).read_bytes())
 phase = 'setup'
 def run(*args, mutant=False, cwd=root, **kw):
-    cmd = shlex.join(map(str,args)).replace(str(work),'$WORK').replace(str(Path(__file__).parent),'$RUNNER').replace(laser,'$LASER').replace(str(target),'$CARGO_TARGET_DIR')
+    cmd = shlex.join(map(str,args)).replace(str(work),'$WORK').replace(str(Path(__file__).parent),'$RUNNER').replace(str(root),'$CRATE').replace(laser,'$LASER').replace(str(target),'$CARGO_TARGET_DIR')
     e.setdefault(phase,[]).append(cmd)
     p = subprocess.run(args,cwd=cwd,text=True,capture_output=True,**kw)
     if bool(p.returncode) != mutant:
         print(p.stdout,p.stderr,flush=True)
         raise RuntimeError(cmd)
     return p.stdout
+
+# Require the published base snapshot even for an archive without Git metadata.
+base = root.parents[1]/"base"
+e["base_snapshot"]=max(p.name for p in (base/"snapshot").iterdir() if p.name.isdigit())
+for directory in sorted(Path("vendor").rglob("base")):
+    if directory.is_dir():
+        print(run("python3","../../base/refresh.py",directory).replace(str(root), "."),end="",flush=True)
+        for f in directory.rglob("*.lsrk"):
+            assert f.read_bytes()==(base/"snapshot"/e["base_snapshot"]/f.relative_to(directory)).read_bytes(),f
 
 if os.environ.get("K_PIN") and e["compiler_pin"]!=os.environ["K_PIN"]:
     sys.exit("LASER_PIN does not match K_PIN")
@@ -174,6 +183,15 @@ assert set(e["generated"])==required[short]
 print(name,e["generated"],flush=True)
 reference_trace=example("entry")
 assert reference_trace.strip()
+if short=="jp":
+    # Re-export provider records in scratch. Neither build consumes this copy.
+    run("python3","oracle/freeze.py",ref)
+    run("python3",root/"oracle/data.py",ref,cwd=work)
+    e["provider_export"]={}
+    for leaf in ["tables.lsrk","baked.lsrk"]:
+        actual=(work/leaf).read_bytes()
+        assert actual==Path(leaf).read_bytes(),leaf
+        e["provider_export"][leaf]=sha(actual)
 def test(code,mutant=False):
     path=work/(short+('_bad' if mutant else '_tests')+'.lsrk')
     path.write_text(code+'\n'+vectors)
@@ -210,8 +228,10 @@ if short=='ja':
     host.write_text(host_code)
     e['native_plan']=proof(host,'native64')
     vectors=vectors.replace('ja_decode(', 'ja_plan_decode(')
+    columns=Path("oracle/plan_cases.lsrk").read_text()
+    vectors+="\n"+columns
     result=test(host_code)
-    assert result['ok'] and result['passed']==e['tests'] and result['arms']==stats['arms']
+    assert result['ok'] and result['passed']==e['tests']+columns.count('pub fn test_') and result['arms']==stats['arms']
     e['native_plan'].update(tests=result['passed'],arms=result['arms'])
     for row in Path('oracle/host_mutations.tsv').read_text().splitlines():
         old,new=row.split('\t')

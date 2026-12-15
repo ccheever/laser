@@ -33,7 +33,7 @@ record MusicBlock:
 
 
 record MusicCommand:
-	track: u32
+	track: u64
 	offset: u32
 	bytes: u32
 	transition: u32

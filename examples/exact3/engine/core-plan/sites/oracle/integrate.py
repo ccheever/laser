@@ -123,6 +123,7 @@ def collect(work,evidence):
         else:
             extra=['sites_audit::entries',
                    'sites_probe::sites_boundary_vectors' if mode=='probe' else 'sites_generated::readers']
+            if mode=='adapter': extra.append('sites_committed::committed_replies')
             added=Counter(('exact-core-plan',test,'ok') for test in extra)
             row.update(extra_tests=extra,original_tests_preserved=outcomes==original+added,
                        same_census=bool(digest and digest==row.get('census_sha256')))

@@ -12,7 +12,7 @@ def prepare(rust,oracle,work,profiles):
     (work/'refusal.rs').write_text(text[text.index('fn refusal('):text.index('fn expression(')])
     shutil.copyfile(oracle/'harvest.rs',work/'harvest.rs')
     (work/'harvest.rs').write_text((work/'harvest.rs').read_text().replace('mod terminal;',f'#[path="{src}/terminal.rs"] mod terminal;'))
-    shutil.copyfile(oracle/'adapter/view.rs',work/'view.rs')
+    (work/'view.rs').write_bytes((oracle/'adapter/view.rs').read_bytes()+(oracle/'qualified.rs').read_bytes())
     test=src.parent/'tests/it'
     orientation=(test/'orientationlock.rs').read_text()
     snippets=['fn fixtures(){']

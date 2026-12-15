@@ -1,5 +1,6 @@
 // Compile this same client against the untouched and the integrated crate.
 use exact_collection_api::*;
+mod limits;
 #[allow(dead_code, unused_imports)]
 mod source_client {
     include!("views.rs");
@@ -84,6 +85,10 @@ fn main() {
     for x in 0..80 {
         map.insert(x, x * 3);
     }
+    for end in [64, 65] {
+        let bounds = (std::ops::Bound::Included(&63), std::ops::Bound::Excluded(&end));
+        println!("{:?}", map.range(bounds).collect::<Vec<_>>());
+    }
     map.retain(|key, _| *key != 5);
     println!(
         "{:?}",
@@ -100,6 +105,7 @@ fn main() {
         "{:?}",
         origin::check_catalog(&Descriptor::default(), "a", "b", false).map(|c| c.id)
     );
+    limits::exercise();
     source_client::exercise();
     ports_client::exercise();
 }

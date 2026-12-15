@@ -5,8 +5,11 @@ vendor/base/number.lsrk
 vendor/base/pull.lsrk
 vendor/base/json.lsrk
 linked/private.lsrk
+build_fields.lsrk
 build_record.lsrk
+carrier.lsrk
 diagnostic.lsrk
+effects.lsrk
 input_error.lsrk
 inputs.lsrk
 names.lsrk
@@ -15,5 +18,6 @@ provenance.lsrk
 ranges.lsrk
 reader.lsrk
 selections.lsrk
+sources.lsrk
 stage.lsrk
 writer.lsrk

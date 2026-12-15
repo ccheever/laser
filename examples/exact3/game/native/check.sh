@@ -7,8 +7,12 @@ fi
 cd "$(dirname "$0")"
 case "${1:-}" in
     ""|isolated|integrate)
-        python3 -B oracle/check.py "$@"
-        if [ "${1:-}" != isolated ]; then python3 -B oracle/children.py; fi
-        exec python3 -B oracle/audit.py "$@" ;;
+        result=0
+        python3 -B oracle/check.py "$@" || result=$?
+        if [ "${1:-}" != isolated ]; then
+            python3 -B oracle/children.py
+        fi
+        python3 -B oracle/audit.py "$@"
+        exit "$result" ;;
 esac
 exec python3 -B oracle/check.py "$@"

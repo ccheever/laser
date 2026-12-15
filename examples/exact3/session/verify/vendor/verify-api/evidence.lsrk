@@ -1,0 +1,7 @@
+// Merge tags follow Path, Key, ExactState. Zero refuses unknown tags.
+pub fn sv_evidence(merge: u32, cut: u64, degraded: bool) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if merge>2: return 0
+	if cut==0 and (merge==0 or (merge==2 and not degraded)): return 1
+	return 2

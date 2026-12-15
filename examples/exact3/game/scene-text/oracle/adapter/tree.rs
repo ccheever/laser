@@ -10,6 +10,8 @@ struct Tree {
 
 impl Tree {
     fn read(tokens: Vec<Token>, single: bool, seeds: Seeds) -> Option<Self> {
+        let capacity = tokens.len().checked_mul(10)?.checked_add(3)?;
+        u32::try_from(capacity).ok()?;
         let mut tags = Vec::with_capacity(tokens.len());
         let mut ends = Vec::with_capacity(tokens.len());
         let mut pool = String::new();
@@ -29,10 +31,10 @@ impl Tree {
                 Tok::End => 6,
                 Tok::Punct(c) => {
                     pool.push(*c);
-                    *c as u8
+                    u8::try_from(*c).ok()?
                 }
             });
-            ends.push(u32::try_from(pool.len()).unwrap());
+            ends.push(u32::try_from(pool.len()).ok()?);
         }
         let flags = [
             Seed::NamesUnchecked,
@@ -43,7 +45,7 @@ impl Tree {
         .into_iter()
         .enumerate()
         .fold(0, |mask, (i, seed)| mask | ((seeds.has(seed) as u32) << i));
-        let mut rows = vec![0; 3 + 10 * tokens.len()];
+        let mut rows = vec![0; capacity];
         let result =
             st_k::st_parse(&tags, pool.as_bytes(), &ends, flags, single, &mut rows).unwrap();
         if single && result == 3 {
@@ -86,12 +88,12 @@ impl Tree {
         let [kind, a, b, _, end] = self.row();
         let at = self.tokens[a as usize].at;
         let bounds = st_k::st_span(
-            self.tokens[a as usize].span.0 as u32,
-            self.tokens[b as usize - 1].span.1 as u32,
+            u32::try_from(self.tokens[a as usize].span.0).expect("lexer start exceeds ABI"),
+            u32::try_from(self.tokens[b as usize - 1].span.1).expect("lexer end exceeds ABI"),
             self.short != 0,
         )
         .unwrap();
-        let span = (bounds as u32 as usize, (bounds >> 32) as usize);
+        let span = ((bounds & u64::from(u32::MAX)) as usize, (bounds >> 32) as usize);
         let v = match kind {
             10 => V::Word(self.text(a, b).into()),
             11 => V::Str(self.text(a, b).into()),
@@ -227,9 +229,9 @@ pub(crate) fn parsed_value(text: &str) -> Option<Value> {
     let mut t = Tree::read(tokens, true, Seeds::default())?;
     let v = t.value();
     st_k::st_alone(
-        v.span.0 as u32,
-        v.span.1 as u32,
-        text.len() as u32,
+        v.span.0.try_into().ok()?,
+        v.span.1.try_into().ok()?,
+        text.len().try_into().ok()?,
         !faults.is_empty(),
     )
     .unwrap()
@@ -246,7 +248,7 @@ pub(crate) fn place(tokens: Vec<Token>, path: &str, seeds: Seeds, out: &mut [u32
     let spans: Vec<_> = t
         .tokens
         .iter()
-        .flat_map(|x| [x.span.0 as u32, x.span.1 as u32])
+        .flat_map(|x| [u32::try_from(x.span.0).expect("lexer start exceeds ABI"), u32::try_from(x.span.1).expect("lexer end exceeds ABI")])
         .collect();
     st_k::st_locate(
         path.as_bytes(),

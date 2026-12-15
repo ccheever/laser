@@ -2,15 +2,19 @@ pub(super) fn publish_drop(node: u32, props: &Properties, sides: &mut Sides, pre
     let mut p = packet::Packet::new(Default::default());
     let accept = p.column(props, PropId::DropAccept);
     let reject = p.column(props, PropId::DropReject);
-    let mut bytes = vec![0; 2 * p.pool.len()];
+    if p.overflow {
+        return;
+    }
+    let mut bytes = vec![0; p.pool.len().saturating_mul(2).min(u32::MAX as usize)];
     let mut a = [0; 6];
-    assert_eq!(
+    if !matches!(
         ce_native_abi::ce_native_publish_drop(
             &p.pool, accept, reject, &preview, &mut a, &mut bytes
-        )
-        .unwrap(),
-        0
-    );
+        ),
+        Ok(0)
+    ) {
+        return;
+    }
     if a[0] != 0 {
         bytes.truncate(a[5] as usize);
         insert(
@@ -30,6 +34,7 @@ pub(super) fn local_drop(
     let mut p = packet::Packet::new(Default::default());
     let accept = p.column(props, PropId::DropAccept);
     let reject = p.column(props, PropId::DropReject);
+    p.check().ok()?;
     let tag = match event {
         EventKind::Dragleave => 1,
         EventKind::Drop => 2,
@@ -37,7 +42,7 @@ pub(super) fn local_drop(
     };
     let mut a = [0u64; 11];
     if ce_native_abi::ce_native_local_drop(&p.pool, accept, reject, wire.as_bytes(), tag, &mut a)
-        .unwrap()
+        .ok()?
         != 0
     {
         return None;
@@ -88,6 +93,7 @@ pub(super) fn publish_drag_offer(
     {
         a[i + 1] = p.column(props, key);
     }
+    p.check()?;
     a[9] = (site.declaration == exact_core_plan::lists::VIEW) as u32;
     let mut handlers = vec![];
     if a[9] == 0 {
@@ -109,22 +115,24 @@ pub(super) fn publish_drag_offer(
             Some(Value::Float(bits)) => (3, *bits),
             _ => (0, 0),
         };
-        f32::from_bits(ce_native_abi::ce_native_pixel(tag, raw).unwrap())
+        ce_native_abi::ce_native_pixel(tag, raw)
+            .map(f32::from_bits)
+            .map_err(|e| format!("{e:?}"))
     };
     let mut dst = [0; 14];
-    let mut bytes = vec![0; p.pool.len() * 6];
+    let mut bytes = vec![0; p.pool.len().saturating_mul(6).min(u32::MAX as usize)];
     let s = ce_native_abi::ce_native_publish_drag_offer(
         &a,
         &p.pool,
         &handlers,
-        pixel(PropId::LiftInset),
-        pixel(PropId::LiftRadius),
+        pixel(PropId::LiftInset)?,
+        pixel(PropId::LiftRadius)?,
         &mut dst,
         &mut bytes,
     )
     .map_err(|e| format!("{e:?}"))?;
     if s != 0 {
-        return Err("link transfer exceeds scene capacity".into());
+        return Err(packet::CAPACITY.into());
     }
     if dst[0] != 0 {
         bytes.truncate(dst[13] as usize);
@@ -160,5 +168,9 @@ pub(super) fn needs_dialogs(plan: &exact_plan::Plan) -> bool {
             rows.extend([prop, b.id as u32, 1, h]);
         }
     }
-    ce_native_abi::ce_native_needs_dialogs(&rows, &p.pool).unwrap() == 1
+    !p.overflow
+        && matches!(
+            ce_native_abi::ce_native_needs_dialogs(&rows, &p.pool),
+            Ok(1)
+        )
 }

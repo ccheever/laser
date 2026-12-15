@@ -1,0 +1,64 @@
+// Plan values belong to the immutable plan. Decode one complete value per
+// call and emit field links and borrowed-text copies in depth-first order.
+// Row and text origins are offsets in the caller's existing walk tables.
+record WebImagesVisit:
+	value: PlanValue
+	path: u32
+	field: u32
+
+fn web_images_resource_row(edit rows: Slice[u32], i, kind, a, b, c, path: u32) -> bool:
+	if i>=rows.len/8: return false
+	let at=i*8
+	rows[at]=kind
+	rows[at+1]=a
+	rows[at+2]=b
+	rows[at+3]=c
+	rows[at+4]=path
+	for j in 5..<8: rows[at+j]=0
+	return true
+
+fn web_images_resource_fill(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], root: PlanValue, rid, first, offset: u32, edit rows: Slice[u32], edit text: Slice[u8]) -> i64:
+	facets fuel
+	var stack: Arena[WebImagesVisit]=arena_new(0)
+	if not stack.push(WebImagesVisit(value: root, path: 0, field: 0)): return -1
+	var count: u32=0
+	var used: u32=0
+	while stack.len>0:
+		let next=stack.at(stack.len-1)
+		stack.pop()
+		var path=next.path
+		if next.field!=0:
+			if count>0xffffffff-first: return -1
+			if not web_images_resource_row(edit rows:, i: count, kind: 14, a: path, b: next.field-1, c: 0, path: 0): return -1
+			path=first+count
+			count+=1
+		let v=next.value
+		if plan_value_is_str(v):
+			let n=plan_value_text_len(slots:, v:)
+			if n>text.len-used or used>0xffffffff-offset or n>0xffffffff-offset-used: return -1
+			if not web_images_resource_row(edit rows:, i: count, kind: 13, a: rid, b: offset+used, c: n, path:): return -1
+			count+=1
+			for i in 0..<n: text[used+i]=plan_value_text(slots:, cells:, v:, i:)
+			used+=n
+		else:
+			let range=plan_items_as_slice(slots:, v:)
+			let size=range.len
+			for i in 0..<size:
+				let j=size-i
+				var field: u32=0
+				if plan_value_tag(v)==7: field=j
+				if not stack.push(WebImagesVisit(value: cells.at(range.start+j-1), path:, field:)): return -1
+	return as_i64((as_u64(count)<<32)|as_u64(used))
+
+@export_abi
+pub fn web_assets_resource(data: Slice[u8], rid, first, offset: u32, edit rows: Slice[u32], edit text: Slice[u8]) -> i64:
+	if first==0: return -3
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var r=plan_reader_new()
+	let v=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data:)
+	if plan_value_tag(v)==255:
+		let error=r.error
+		if error.tag==PLAN_CAPACITY: return -1
+		return -2
+	return web_images_resource_fill(slots:, cells:, root: v, rid:, first:, offset:, edit rows:, edit text:)
