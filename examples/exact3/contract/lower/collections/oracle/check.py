@@ -129,13 +129,13 @@ def harness():
     raw=run('./vectors',label='vectors')
     counts=dict(cases=len(cases),calls=len(inputs),distinct=len(set(json.loads(row)[1] for row in inputs)))
     print(counts,flush=True)
-    return raw,counts
+    return raw,counts,args[6:]
 
 if mode not in ([],['record'],['bench'],['kernels']): sys.exit('usage: ./check.sh [bench|replay|record]')
 if mode==['kernels']:
     raw=vectors.read_text()
 elif mode!=['bench']:
-    raw,counts=harness()
+    raw,counts,reference_args=harness()
     if mode==['record']:
         vectors.write_text(raw)
         sys.exit(0)
@@ -162,6 +162,18 @@ if mode==['bench']:
     print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',label='bench'))
     sys.exit(0)
 if not mode:
+    from generated import reference
+    reference(manifest,work)
+    shutil.copyfile(oracle/'generate.rs',work/'generate.rs')
+    run('rustc','--edition=2021','-O','generate.rs','-o','generate','--extern',
+        'cl_ffi=libcl_ffi.rlib',*reference_args,label='compile_generator')
+    comparison=run('./generate',label='generator')
+    print(comparison,flush=True)
+    generated=dict(v.split('=') for v in comparison.split())
+    seed=generated.pop('seed')
+    assert set(generated)=={'reach','graphql','fetch','paths','port'}
+    generated={name:int(n) for name,n in generated.items()}
+    assert min(generated.values())>=1_000_000
     # Cargo has two workers. Run one K check alongside the hosted tests.
     executor=ThreadPoolExecutor(max_workers=1)
     hosted=executor.submit(run,sys.executable,'-B',oracle/'adapter/run.py',label='adapter')
@@ -237,6 +249,6 @@ info=dict(exact3=exact,laser=started[0],
           compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
           rust=run('rustc','--version').strip(),host=platform.platform(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
-          rung1=dict(approved=approved,residual=sites-approved),rung2=dict(harvest=counts,vectors=len(raw.splitlines()),tests=total,wasm=total,wasm_approved=wa,wasm_residual=wt-wa,mutations=len(mutations)),
+          rung1=dict(approved=approved,residual=sites-approved),rung2=dict(harvest=counts,generated=generated,seed=seed,vectors=len(raw.splitlines()),tests=total,wasm=total,wasm_approved=wa,wasm_residual=wt-wa,mutations=len(mutations)),
           integration=integrated,commands=[cmd.replace(sys.executable, 'python3') for cmd in commands])
 (src/'evidence.json').write_text(json.dumps(info,indent=2)+'\n')
