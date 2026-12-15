@@ -554,12 +554,15 @@ encoding or reply.
 
 ### Indexing declarations
 
-Supply existing names as for class_find. Encode the file's declarations
-as a u32 parameter count and a length-prefixed UTF-8 name for each
-style. cl_styles_class_index emits three u32 words per nonparameterized
-style in file order. They are the zero-based file index, a duplicate
-flag and the byte offset of the name length in the declaration loan.
-The result counts words, or CL_NONE on refusal.
+Encode the file's declarations as a u32 parameter count and a
+length-prefixed UTF-8 name for each style. Start a four-word u32
+cursor at zero. Pass the current class registry, declarations and
+cursor to cl_styles_class_index. It returns 1 for a selected style,
+0 at end of file or CL_NONE on refusal. On selection, the words hold
+the next byte offset, zero-based file index, duplicate flag and
+byte offset of the name length. Keep the declaration loan and cursor
+together. Publish and store each result before resuming the cursor.
+Parameterized styles never enter the registry.
 
 After validation and inheritance partition, call cl_styles_class_publish
 with the selected name, duplicate flag and number of omitted attributes.
@@ -574,7 +577,7 @@ The [class registry](class_store.lsrk) shares a single handle between
 the kept and omitted views. Start with three zero u32 words. Their
 values are the distinct name count, number of name bytes in use and
 number of names with omitted rows. The name arena is the exact
-length-prefixed stream consumed by cl_styles_class_index. The index
+length-prefixed stream used by cl_styles_class_read. The index
 follows the header with three words per distinct name, in UTF-8 byte
 order. Those words hold the name offset, stable one-based row handle
 and omitted bit.

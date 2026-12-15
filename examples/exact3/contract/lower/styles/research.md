@@ -1275,3 +1275,13 @@ The border slot change at e7fadb5df passed 225 focused tests with
 still agreed byte for byte. Lean approved 5,290 of 8,361 sites for
 the native library. The entry named part in evidence.json describes
 that run, before the declaration cursor.
+
+Declaration selection now resumes from a four-word cursor after each
+publication. The previous scan for earlier occurrences visited every
+retained name for each new distinct declaration. This version reads
+the ordered registry, including changes from earlier files and earlier
+rows of this file. The adapter holds no plan array. Ordered insertion
+can still move a linear number of entries. The class_index vectors
+check the same ordinals, diagnostics and omission actions, publishing
+each row into the registry before the next step. Coverage stays partial
+pending replay and the combined adapter.

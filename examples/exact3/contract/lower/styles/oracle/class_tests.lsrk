@@ -242,31 +242,58 @@ fn cl_styles_test_index(input: Slice[u8], count: u32, expected: Slice[u8]) -> bo
   facets no_gc, fuel
   let keys=input.tail(1).take(as_u32(input[0]))
   let decls=input.tail(1+keys.len)
-  var plan: FixedArray[u32,64]=fixed_new()
+  var index: FixedArray[u32,64]=fixed_new()
+  var arena: FixedArray[u8,128]=fixed_new()
+  var cursor: FixedArray[u32,4]=fixed_new()
   var dst: FixedArray[u8,128]=fixed_new()
-  let n=cl_styles_class_index(keys:, decls:, edit plan: plan.as_mut_slice())
-  if n!=count*3: return false
   var p: u32=0
+  while p<keys.len:
+    let n=keys.read_u32_le(p)
+    let name=keys.tail(p+4).take(n)
+    if cl_styles_class_store(name:, action: 2, edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())==CL_NONE: return false
+    p+=4+n
+  p=0
   for i in 0..<count:
-    if plan[3*i]!=as_u32(expected[p]): return false
-    let at=plan[3*i+2]
+    if cl_styles_class_index(index: index.as_slice(), arena: arena.as_slice(), decls:, edit cursor: cursor.as_mut_slice())!=1: return false
+    if cursor[1]!=as_u32(expected[p]): return false
+    let at=cursor[3]
+    if at>decls.len or decls.len-at<4: return false
     let name=decls.tail(at+4).take(decls.read_u32_le(at))
-    let code=cl_styles_class_publish(style: name, duplicate: plan[3*i+1], omitted: as_u32(expected[p+1]), edit dst: dst.as_mut_slice())
+    if cursor[0]!=at+4+name.len: return false
+    let code=cl_styles_class_publish(style: name, duplicate: cursor[2], omitted: as_u32(expected[p+1]), edit dst: dst.as_mut_slice())
     let size=as_u32(expected[p+3])
     if as_u32(code>>32)!=as_u32(expected[p+2]) or as_u32(code)!=size: return false
     if not cl_same(a: dst.as_slice().take(size), b: expected.tail(p+4).take(size)): return false
+    if cl_styles_class_store(name:, action: as_u32(code>>32), edit index: index.as_mut_slice(), edit arena: arena.as_mut_slice())==CL_NONE: return false
     p+=4+size
-  return p==expected.len
+  return p==expected.len and cl_styles_class_index(index: index.as_slice(), arena: arena.as_slice(), decls:, edit cursor: cursor.as_mut_slice())==0
+
+fn cl_styles_index_step(decls: Slice[u8], edit cursor: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var index: FixedArray[u32,3]=fixed_new()
+  return cl_styles_class_index(index: index.as_slice(), arena: b"", decls:, edit cursor:)
 
 pub fn test_cl_styles_index_bounds() -> bool:
   facets no_gc, fuel
-  var plan: FixedArray[u32,3]=fixed_new()
+  var cursor: FixedArray[u32,4]=fixed_new()
   let decls=b"\x00\x00\x00\x00\x01\x00\x00\x00x"
   for i in 1..<decls.len:
-    if cl_styles_class_index(keys: b"", decls: decls.take(i), edit plan: plan.as_mut_slice())!=CL_NONE: return false
-  if cl_styles_class_index(keys: b"", decls:, edit plan: plan.as_mut_slice().take_mut(2))!=CL_NONE: return false
-  if cl_styles_class_index(keys: b"", decls:, edit plan: plan.as_mut_slice())!=3: return false
-  return plan[0]==0 and plan[1]==0 and plan[2]==4
+    if cl_styles_index_step(decls: decls.take(i), edit cursor: cursor.as_mut_slice())!=CL_NONE: return false
+  for i in 0..<4:
+    if cl_styles_index_step(decls:, edit cursor: cursor.as_mut_slice().take_mut(i))!=CL_NONE: return false
+  if cl_styles_index_step(decls:, edit cursor: cursor.as_mut_slice())!=1: return false
+  if cursor[0]!=9 or cursor[1]!=0 or cursor[2]!=0 or cursor[3]!=4: return false
+  if cl_styles_index_step(decls:, edit cursor: cursor.as_mut_slice())!=0: return false
+  cursor[1]=1
+  if cl_styles_index_step(decls:, edit cursor: cursor.as_mut_slice())!=CL_NONE: return false
+  cursor[0]=10
+  cursor[1]=0
+  if cl_styles_index_step(decls:, edit cursor: cursor.as_mut_slice())!=CL_NONE: return false
+  cursor[0]=0
+  let invalid=b"\x01\x00\x00\x00\x01\x00\x00\x00\xff"
+  if cl_styles_index_step(decls: invalid, edit cursor: cursor.as_mut_slice())!=CL_NONE: return false
+  let other=b"\x00\x00\x00\x00\x01\x00\x00\x00\xff"
+  return cl_styles_index_step(decls: other, edit cursor: cursor.as_mut_slice())==CL_NONE
 
 fn cl_styles_test_cover(tag, input: Slice[u8], want, reply: u32) -> bool:
   facets no_gc, fuel

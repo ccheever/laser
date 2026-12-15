@@ -426,14 +426,14 @@ seeds += [
     ('class_check','if kind==0 or kind==4 or kind==5: return 0\n  if kind==1', 'if kind==0 or kind==4: return 0\n  if kind==1'),
 ]
 seeds += [
-    ('class_index','if parameters==0:\n      if plan.len','if parameters!=0:\n      if plan.len'),
-    ('class_index','if previous==0:\n        duplicate=', 'if previous!=0:\n        duplicate='),
-    ('class_index','if cl_same(a: key, b: decls.tail', 'if not cl_same(a: key, b: decls.tail'),
-    ('class_index','plan[used]=ordinal','plan[used]=ordinal+1'),
+    ('class_index', 'if parameters==0:\n      let previous=', 'if parameters!=0:\n      let previous='),
+    ('class_index', 'if previous!=0: duplicate=1', 'if previous==0: duplicate=1'),
+    ('class_index', 'omitted: false, index:, arena:', 'omitted: true, index:, arena:'),
+    ('class_index', 'cursor[1]=ordinal', 'cursor[1]=ordinal+1'),
     ('class_index','if omitted!=0: action=2','if omitted==0: action=2'),
     ('class_index','if duplicate==1:\n    n=cl_put','if duplicate==0:\n    n=cl_put'),
     ('class_index','part: b"` is declared twice")\n  return cl_tags_failure(p: action','part: b"` is declared again")\n  return cl_tags_failure(p: action'),
-    ('class_index','if plan.len-used<3: return CL_NONE','if plan.len-used<=3: return CL_NONE'),
+    ('class_index', 'if cursor.len<4: return CL_NONE', 'if cursor.len<=4: return CL_NONE'),
 ]
 seeds += [
     ('class_cover','if cl_same(a: tag, b: b"list"):\n    if reply==0:', 'if not cl_same(a: tag, b: b"list"):\n    if reply==0:'),
@@ -985,4 +985,12 @@ seeds += [
     ('component','if slot==0:\n    let op=cl_styles_component_width', 'if slot==1:\n    let op=cl_styles_component_width'),
     ('component','if op!=0: return op\n  word[0]', 'if op==1: return op\n  word[0]'),
     ('component','word[0]=(as_u64(size)<<32)|as_u64(start)', 'word[0]=(as_u64(start)<<32)|as_u64(size)'),
+    ('class_index', 'cursor[0]=p+size', 'cursor[0]=p'),
+    ('class_index', 'cursor[3]=p-4', 'cursor[3]=p-3'),
+    ('class_index', 'if cursor[1]>=p/8', 'if cursor[1]>p/8'),
+    ('class_index', 'if p>decls.len: return CL_NONE\n  var ordinal', 'if p>=decls.len: return CL_NONE\n  var ordinal'),
+    ('class_index', 'if not cl_text(key): return CL_NONE\n    ordinal+=1', 'if false: return CL_NONE\n    ordinal+=1'),
+    ('class_index', 'if previous==CL_NONE: return CL_NONE\n      var duplicate', 'if previous==CL_NONE: return 0\n      var duplicate'),
+    ('class_index', 'ordinal=cursor[1]+1', 'ordinal=cursor[1]'),
+    ('class_index', 'cursor[2]=duplicate', 'cursor[2]=0'),
 ]

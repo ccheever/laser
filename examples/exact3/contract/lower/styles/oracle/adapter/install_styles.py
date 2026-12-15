@@ -120,13 +120,14 @@ def install_styles(lower, tag_data):
 ''' + text[end:]
             start=text.index('        for s in &file.styles {',text.index('fn declare_styles('))
             end=text.index('            for a in &s.attrs',start)
-            text=text[:start]+'''        let plan=crate::lower_index_k::index(self.styles.keys(),&file.styles);
-        for row in plan.chunks_exact(3) {
-            let s=&file.styles[row[0] as usize];
+            text=text[:start]+'''        let (_,decls)=crate::lower_index_k::encode(std::iter::empty(),&file.styles);
+        let mut cursor=[0;4];
+        while let Some((id,duplicate))=crate::lower_index_k::index(&self.styles,&decls,&mut cursor) {
+            let s=&file.styles[id];
 ''' + text[end:]
             start=text.index('            if omitted.is_empty()',start)
             end=text.index('\n        }\n    }',start)
-            text=text[:start]+'''            let (action,error)=crate::lower_index_k::publish(s,row[1],omitted.len());
+            text=text[:start]+'''            let (action,error)=crate::lower_index_k::publish(s,duplicate,omitted.len());
             self.styles.store(&s.name,action,kept,omitted);
             if let Some(e)=error { self.errors.push(e); }''' + text[end:]
             start=text.index('    let Some(c) = attrs.iter().find(', text.index('fn rows_mapped'))
