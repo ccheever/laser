@@ -64,7 +64,7 @@ shrink::runner.predicate	callback	semantics/difftest/src/verify.rs	1010	publishe
 verify::Found	payload	semantics/difftest/src/verify.rs	1010	published
 verify::Located	payload	semantics/difftest/src/verify.rs	1010	published
 Oracle.facts	storage	semantics/difftest/src/leanrun.rs,semantics/difftest/src/oracle.rs	853	published
-gen::Child	payload	semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/view.rs	849	open
+gen::Child	payload	semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/view.rs	849	published
 gen::expr.item	callback	semantics/difftest/src/gen/expr.rs	815	open
 lowering::Entry	storage	semantics/difftest/src/lowering.rs	691	open
 lowering::PrepFailure	payload	semantics/difftest/src/lowering.rs	691	open

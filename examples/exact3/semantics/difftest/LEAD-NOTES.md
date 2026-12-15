@@ -58,6 +58,7 @@ Import `shared/strings.lsrk` for `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `
 * For `gen/action.rs`, `gen/mod.rs`, `gen/root.rs`, replace `Gen.sends` with `DtGenSends` via `shared/generator.lsrk`. Use `dt_gen_sends_` with add, find, set. Retain each action’s ordered mutation list by declaration index.
 * For `gen/action.rs`, `gen/mod.rs`, `gen/root.rs`, replace `Gen.writes` with `DtGenWriteSet` via `shared/generator.lsrk`. Use `dt_gen_write_set_` with put, find. Map action names to their ordered write lists by name rank.
 * For `gen/action.rs`, `gen/mod.rs`, `gen/root.rs`, replace `gen::Mutation` with `DtGenMutation` via `shared/generator.lsrk`. Use `dt_gen_mutation_` with add, find, set. Keep the slot, source name, argument types and queue permission.
+* For `gen/mod.rs`, `gen/view.rs`, replace `gen::Child` with `DtGenChild` via `shared/generator.lsrk`. Use `dt_gen_child_` with add, find, set. Retain ordered props, optional callback signature, initializer names and control suffixes.
 
 ### driver
 

@@ -395,3 +395,32 @@ pub fn dt_gen_mutation_set(edit rows: Arena[DtGenMutation], id: u32, value: DtGe
 	if value.queue>1: return false
 	rows[id]=value
 	return true
+
+// gen::Child. Retain ordered props, optional callback signature, initializer names and control suffixes.
+pub record DtGenChild:
+	name: u32
+	props: u32
+	cb: u32
+	inits: u32
+	press: u32
+	inert: u32
+
+pub fn dt_gen_child_find(rows: Arena[DtGenChild], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_gen_child_add(edit rows: Arena[DtGenChild], value: DtGenChild, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_child_set(edit rows: Arena[DtGenChild], id: u32, value: DtGenChild) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
