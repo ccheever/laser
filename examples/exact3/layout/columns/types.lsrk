@@ -278,3 +278,26 @@ record LcBand:
 	index: u32
 	start: i32
 	end: i32
+
+record LcStyle:
+	node: LaNodeKey
+	first: u32
+	n: u32
+	display: u32
+	position: u32
+	button: bool
+	width: u32
+	height: u32
+	percent_h: bool
+	float_side: bool
+	empty: bool
+	auto_break: bool
+	clamp: bool
+	columns: bool
+	insets: u32
+	scroll: bool
+	auto_fill: bool
+	direction: u32
+	align: u32
+	self_align: u32
+	items: u32

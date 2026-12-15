@@ -1,0 +1,44 @@
+// Exercise the actual painter request and completion code around one
+// accepted dash pattern. The path has one cap dot and one ordinary run.
+pub fn test_dash_canvas() -> bool:
+	facets no_gc, fuel
+	if as_u64(DASH_LIMIT)>=cp_POINTS: return false
+	var state: FixedArray[u64,384]=fixed_new()
+	let h=state.as_mut_slice()
+	if cp_new(edit h:,w: 64,y: 64,unit_present: true)!=0: return false
+	var input: FixedArray[u64,4]=fixed_new()
+	input[1]=f64_to_bits(1.0)
+	input[2]=f64_to_bits(2.0)
+	input[3]=f64_to_bits(1.0)
+	var total: u32=0
+	var gaps: Arena[u32]=arena_new(0)
+	if dash_accept(src: input.as_slice(),edit gaps:,edit total:)!=DASH_ACTIVE: return false
+	var binding: FixedArray[u64,2]=fixed_new()
+	binding[1]=7
+	if cp_accept(edit h:,n: 4,reply: binding.as_slice())!=0: return false
+	h[11]=100
+	h[49]=1
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	if not cp_line_to(edit verbs:,tag: 0,p: gp_P(x: gp_zero,y: gp_zero)): return false
+	if not cp_line_to(edit verbs:,tag: 1,p: gp_P(x: gp_float(4),y: gp_zero)): return false
+	let shift=canvas_Point(x: 2.0,y: 3.0)
+	if cp_cut(edit h:,verbs:,matrix: canvas_identity(),shift:,rectangle: false)!=cp_CUT: return false
+	let p=as_u32(h[25])
+	let q=h.tail(p)
+	if q[0]!=7: return false
+	var trace: FixedArray[u64,4]=fixed_new()
+	var words: Arena[u64]=arena_new(0)
+	if dash_cut(gaps:,total:,q:,edit trace: trace.as_mut_slice(),edit result: words)!=0: return false
+	var reply: FixedArray[u64,9]=fixed_new()
+	if not dash_publish(words:,credit: trace[0],edit dst: reply.as_mut_slice()): return false
+	var left: u64=0
+	var raw: Arena[gp_P]=arena_new(0)
+	var runs: Arena[gp_Contour]=arena_new(0)
+	var dots: Arena[gp_P]=arena_new(0)
+	if cp_dashed(reply: reply.as_slice(),edit left:,edit raw:,edit runs:,edit dots:)!=0: return false
+	if left!=78 or raw.len!=2 or runs.len!=1 or dots.len!=1: return false
+	let a=raw.at(0)
+	let b=raw.at(1)
+	let d=dots.at(0)
+	let r=runs.at(0)
+	return not r.closed and d.x==gp_two and d.y==gp_float(3) and a.x==gp_float(3) and b.x==gp_float(5)

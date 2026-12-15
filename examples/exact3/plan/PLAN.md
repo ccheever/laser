@@ -23,7 +23,11 @@ u32s. K type privacy applies at the joined module boundary.
 
 ## Build and state
 
-Join sources into **one** scratch .lsrk in the order below. Native
+Use `./check.sh build` for the native libraries. oracle/groups.py
+collects the base modules once and reads each group's order file when
+present. It joins the function bodies into one scratch consumer in
+the order below and extracts the eligible declarations into a sibling
+module as described under Native imports. Native
 imports at dc92ac9b cover flat integer records. The shared types include
 nested records and booleans. Begin with types.lsrk then the lead's
 entry.lsrk, reader.lsrk, writer.lsrk, debug.lsrk and pool.lsrk.
@@ -142,7 +146,9 @@ The argument of records.py is the path to the joined .lsrk file.
 The aggregate check also builds the standalone join for comparison.
 
 A group using only the eligible records locally can import just those
-names from fields.lsrk, as demonstrated with values/page.lsrk. Keep
+names from fields.lsrk, as demonstrated with values/scalar.lsrk and
+values/page.lsrk. That pair needs PlanPage, PlanValue and the shared
+constants PLAN_NONE and PLAN_INLINE_CAP. Keep
 functions that pass or return records in the same consumer. Keep private
 and nested records, boolean fields and sums together. Wasm and three-arm
 tests use the standalone join. Place vendor/base/text.lsrk from snapshot

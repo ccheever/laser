@@ -1,0 +1,135 @@
+fn motion_anim_name_ok(data: Slice[u8], at,code: u32, span: MotionSpan) -> bool:
+	let n=data.read_u32_le(at)
+	if n==0: return code==MOTION_NONE
+	if n!=span.count or code==MOTION_NONE: return false
+	for i in 0..<n:
+		if data[at+4+i]!=MOTION_ANIMATION_NAMES[span.first+i]: return false
+	return true
+
+fn motion_anim_wire_case(r: Slice[u8]) -> u32:
+	let d=motion_direction_from_wire(r[1])
+	let f=motion_fill_mode_from_wire(r[1])
+	if not motion_anim_name_ok(data: r, at: 2, code: d, span: motion_direction_name(d)): return 0
+	let at=r.read_u32_le(2)+6
+	if not motion_anim_name_ok(data: r, at:, code: f, span: motion_fill_mode_name(f)): return 0
+	return at+4+r.read_u32_le(at)
+
+fn motion_anim_list_case(r: Slice[u8]) -> u32:
+	let n=r.read_u32_le(1)
+	var codes: FixedArray[u32, 10]=fixed_new()
+	var masks: FixedArray[u32, 10]=fixed_new()
+	var ends: FixedArray[f64, 10]=fixed_new()
+	var paused: FixedArray[u8, 10]=fixed_new()
+	for i in 0..<n:
+		let p=5+17*i
+		codes[i]=r.read_u32_le(p)
+		ends[i]=f64_from_bits(r.read_u64_le(p+4))
+		paused[i]=r[p+12]
+		masks[i]=r.read_u32_le(p+13)
+	let at=5+17*n
+	let statuses=codes.as_slice().take(n)
+	let times=ends.as_slice().take(n)
+	if motion_animations_validate(statuses)!=r.read_u32_le(at): return 0
+	if motion_animations_validate_ending(statuses:, ends: times, paused: paused.as_slice().take(n))!=r.read_u32_le(at+4): return 0
+	if motion_animations_is_finite(statuses)!=(r[at+8]!=0): return 0
+	if f64_to_bits(motion_animations_end_time(times))!=r.read_u64_le(at+9): return 0
+	if motion_animations_properties(masks.as_slice().take(n))!=r.read_u32_le(at+17): return 0
+	return at+21
+
+fn motion_anim_from_bytes(r: Slice[u8], at: u32) -> MotionValue:
+	return MotionValue(x: f64_from_bits(r.read_u64_le(at)), y: f64_from_bits(r.read_u64_le(at+8)), z: f64_from_bits(r.read_u64_le(at+16)), w: f64_from_bits(r.read_u64_le(at+24)), oklab: r.read_u64_le(at+32)!=0)
+
+fn motion_anim_compare(r: Slice[u8], at: u32, actual: MotionValue) -> bool:
+	if f64_to_bits(actual.x)!=r.read_u64_le(at) or f64_to_bits(actual.y)!=r.read_u64_le(at+8): return false
+	if f64_to_bits(actual.z)!=r.read_u64_le(at+16) or f64_to_bits(actual.w)!=r.read_u64_le(at+24): return false
+	return actual.oklab==(r.read_u64_le(at+32)!=0)
+
+fn motion_anim_option(r: Slice[u8], at: u32, actual: MotionNumber) -> bool:
+	if actual.present!=(r[at]!=0): return false
+	return not actual.present or f64_to_bits(actual.value)==r.read_u64_le(at+1)
+
+fn motion_anim_replay(a: MotionAnimation, frames,values,curves: Slice[f64], r: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	let code=motion_animation_validate(a:, frames:, values:, curves:)
+	if code!=r.read_u32_le(at) or motion_animation_is_finite(code)!=(r[at+4]!=0): return 0
+	if code!=0:
+		var msg: FixedArray[u8, 512]=fixed_new()
+		let w=motion_animation_error_fmt(code:, field: b"", edit dst: msg.as_mut_slice())
+		let size=w.end
+		if w.status!=0 or size!=r.read_u32_le(at+5): return 0
+		for i in 0..<size:
+			if r[at+9+i]!=msg[i]: return 0
+		return at+9+size
+	let t=f64_from_bits(r.read_u64_le(16))
+	let p=as_u32(r[1])
+	let dark=r[2]!=0
+	if f64_to_bits(motion_animation_active_duration(a))!=r.read_u64_le(at+5): return 0
+	if f64_to_bits(motion_animation_end_time(a))!=r.read_u64_le(at+13): return 0
+	if motion_animation_phase(a:, t:)!=as_u32(r[at+21]): return 0
+	if not motion_anim_option(r:, at: at+22, actual: motion_animation_directed_progress(a:, t:)): return 0
+	let mask=motion_keyframes_properties(frames:, values:)
+	if mask!=r.read_u32_le(at+121): return 0
+	var buf: FixedArray[f64, 280]=fixed_new()
+	let count=motion_keyframes_track(frames:, values:, curves:, p:, underlying: motion_anim_from_bytes(r:, at: 48), dark:, edit dst: buf.as_mut_slice())
+	if count!=r.read_u32_le(at+125): return 0
+	let track=buf.as_slice().take(8*count)
+	for j in 0..<count:
+		let pos=at+129+48*j
+		if f64_to_bits(track[8*j])!=r.read_u64_le(pos): return 0
+		if not motion_anim_compare(r:, at: pos+8, actual: motion_anim_value(s: track, at: 8*j+3)): return 0
+	var result: FixedArray[f64, 5]=fixed_new()
+	var present=0
+	if dark: present=motion_animation_sample_in(a:, t:, p:, mask:, track:, curves:, edit dst: result.as_mut_slice())
+	else: present=motion_animation_sample(a:, t:, p:, mask:, light: track, curves:, edit dst: result.as_mut_slice())
+	if present!=as_u32(r[at+31]): return 0
+	if present==1 and not motion_anim_compare(r:, at: at+32, actual: motion_anim_value(s: result.as_slice(), at: 0)): return 0
+	if not motion_anim_compare(r:, at: at+72, actual: motion_animation_value_at(track:, curves:, progress: 0.37)): return 0
+	if not motion_anim_option(r:, at: at+112, actual: motion_animation_next_change(a:, t:, track:, curves:)): return 0
+	return at+129+48*count
+
+fn motion_anim_case(r: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if r[0]==2: return motion_anim_wire_case(r)
+	if r[0]==1: return motion_anim_list_case(r)
+	let frames=as_u32(r[6])
+	let n=frames*5
+	let items=r.read_u32_le(8)
+	let size=r.read_u32_le(12)
+	var header: FixedArray[f64, 175]=fixed_new()
+	var values: FixedArray[f64, 480]=fixed_new()
+	var curves: FixedArray[f64, 160]=fixed_new()
+	for j in 0..<n:
+		header[j]=f64_from_bits(r.read_u64_le(88+8*j))
+	for j in 0..<items:
+		values[j]=f64_from_bits(r.read_u64_le(88+8*(n+j)))
+	for j in 0..<size:
+		curves[j]=f64_from_bits(r.read_u64_le(88+8*(n+items+j)))
+	let a=MotionAnimation(name: MotionSpan(first: 0, count: 0), duration: f64_from_bits(r.read_u64_le(32)), delay: f64_from_bits(r.read_u64_le(24)), easing: motion_anim_index(curves[0]), iterations: f64_from_bits(r.read_u64_le(40)), direction: as_u32(r[3]), fill: as_u32(r[4]), paused: r[5]!=0, keyframes: MotionKeyframes(item0: MotionSpan(first: 0, count: frames)))
+	return motion_anim_replay(a:, frames: header.as_slice().take(n), values: values.as_slice().take(items), curves: curves.as_slice().take(size), r:, at: 88+8*(n+items+size))
+
+fn motion_anim_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_ANIMATION_VECTORS
+	var p=0
+	var line=0
+	while p<data.len:
+		line+=1
+		let bytes=motion_anim_case(data.tail(p))
+		if bytes==0: return line
+		p+=bytes
+	if p!=data.len: return 1
+	return 0
+
+@export_abi
+pub fn test_motion_animation() -> bool:
+	facets no_gc, fuel
+	return motion_anim_diff()==0
+
+@export_abi
+pub fn test_motion_animation_refuse() -> bool:
+	facets no_gc, fuel
+	var empty: FixedArray[f64, 1]=fixed_new()
+	let s=empty.as_slice().take(0)
+	var short: FixedArray[f64, 15]=fixed_new()
+	let n=motion_keyframes_track(frames: s, values: s, curves: s, p: 0, underlying: motion_value_zero(), dark: false, edit dst: short.as_mut_slice())
+	return n==MOTION_NONE

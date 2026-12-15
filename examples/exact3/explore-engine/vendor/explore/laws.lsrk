@@ -1,0 +1,528 @@
+// A law failure packs a 1-based law in the hundreds and a detail in
+// the last two digits. List offsets in the transfer format are relative.
+// All comparisons are exact, including source spans and signed value bits.
+fn ex_at(m: Slice[u64], p,k: u32) -> u32:
+	return p+as_u32(m[p+k])
+
+fn ex_n(m: Slice[u64], p: u32) -> u32:
+	return as_u32(m[p])
+
+fn ex_same(m: Slice[u64], a,b,n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if m[a+i]!=m[b+i]: return false
+	return true
+
+fn ex_equal(m: Slice[u64], a,b,width: u32) -> bool:
+	facets no_gc, fuel
+	return m[a]==m[b] and ex_same(m:, a: a+1, b: b+1, n: as_u32(m[a])*width)
+
+fn ex_find(m: Slice[u64], list,width,col: u32, key: u64) -> u32:
+	facets no_gc, fuel
+	var p=list+1
+	let n=as_u32(m[list])
+	for i in 0..<n:
+		if m[p+col]==key: return p
+		if width==0:
+			p+=as_u32(m[p])
+		else:
+			p+=width
+	return 0
+
+fn ex_active(m: Slice[u64], o: u32, id,ancestor: u64, under: bool) -> u32:
+	facets no_gc, fuel
+	let owners=ex_at(m:, p: o, k: 6)
+	var who=id
+	let n=as_u32(m[owners])+1
+	for i in 0..<n:
+		if under and who==ancestor: return 1
+		let p=ex_find(m:, list: owners, width: 6, col: 0, key: who)
+		if p==0: return 8
+		if not under:
+			if m[p+5]==4: return 8
+			if m[p+5]==2: return 9
+			if m[p+5]==3: return 10
+		if m[p+1]==0: return 0
+		who=m[p+2]
+	return 8
+
+fn ex_life(m: Slice[u64], o: u32, id: u64) -> u32:
+	facets no_gc, fuel
+	return ex_active(m:, o:, id:, ancestor: 0, under: false)
+
+fn ex_accepted(m: Slice[u64], r: u32) -> u32:
+	return r+10+as_u32(m[r+9])
+
+fn ex_freed(m: Slice[u64], start,end: u32, op: u64) -> bool:
+	facets no_gc, fuel
+	var p=start
+	while p<end:
+		if m[p+5]==op: return true
+		p+=14
+	return false
+
+// Both kinds of refusal compare the complete checkpoint. Only a spent
+// completion may make earlier held operations visible.
+fn ex_refused(m: Slice[u64], before,after,r,spent: u32, verdict: u64) -> u32:
+	facets no_gc, fuel
+	let old=ex_at(m:, p: before, k: 9)
+	let issued=ex_at(m:, p: after, k: 9)
+	let start=issued+1+14*as_u32(m[old])
+	let end=issued+1+14*as_u32(m[issued])
+	let releases=ex_at(m:, p: r, k: 12)
+	if spent!=0:
+		let caps=ex_at(m:, p: after, k: 7)
+		let p=ex_find(m:, list: caps, width: 17, col: 0, key: m[spent])
+		if p==0 or m[p+14]!=1 or m[p+16]!=0 or not ex_same(m:, a: spent, b: p, n: 14): return 721
+	if start>end or (spent==0 and start!=end) or m[releases]!=(m[issued]-m[old]): return 722
+	if m[before+4]!=m[after+4] or not ex_equal(m:, a: ex_at(m:, p: before, k: 8), b: ex_at(m:, p: after, k: 8), width: 2): return 722
+	for k in 0..<3:
+		var field: u32=7
+		var width: u32=17
+		var col: u32=5
+		if k==1:
+			field=10
+			width=0
+			col=1
+		if k==2:
+			field=11
+			width=9
+			col=0
+		let x=ex_at(m:, p: before, k: field)
+		let y=ex_at(m:, p: after, k: field)
+		var a=x+1
+		var b=y+1
+		var j: u32=0
+		let count=as_u32(m[x])
+		for i in 0..<count:
+			var size=width
+			if size==0: size=as_u32(m[a])
+			if not ex_freed(m:, start:, end:, op: m[a+col]):
+				while k!=2 and j<as_u32(m[y]) and ex_freed(m:, start:, end:, op: m[b+col]):
+					if width==0:
+						b+=as_u32(m[b])
+					else:
+						b+=width
+					j+=1
+				if j>=as_u32(m[y]): return 722
+				if k==0 and a==spent:
+					if m[b+14]!=1 or m[b+16]!=0 or not ex_same(m:, a:, b:, n: 14): return 722
+				else:
+					if k==1 and spent!=0 and m[a+1]==m[spent+5]:
+						if not ex_same(m:, a:, b:, n: 3) or m[b+3]!=3 or m[b+4]!=verdict or not ex_same(m:, a: a+6, b: b+6, n: size-6): return 722
+					else:
+						if not ex_same(m:, a:, b:, n: size): return 722
+				b+=size
+				j+=1
+			a+=size
+		while j<as_u32(m[y]):
+			if k==2 or not ex_freed(m:, start:, end:, op: m[b+col]): return 722
+			if width==0:
+				b+=as_u32(m[b])
+			else:
+				b+=width
+			j+=1
+	return 0
+
+fn ex_rows(m: Slice[u64], list: u32, s: Slice[u64], head,width: u32, indirect: bool) -> bool:
+	facets no_gc, fuel
+	var row=as_u32(s[head])
+	let n=as_u32(m[list])
+	for i in 0..<n:
+		if row==0: return false
+		var p=row+1
+		if indirect: p=as_u32(s[p])
+		for j in 0..<width:
+			if m[list+1+i*width+j]!=s[p+j]: return false
+		row=as_u32(s[row])
+	return row==0
+
+fn ex_eval(m: Slice[u64], before,after,r,cmd,app,cap: u32, edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let v=m[r+8]
+	let queue=ex_at(m:, p: before, k: 12)
+	let live=m[before+2]==0 and m[before+3]==0
+	var owner=m[cmd+1]
+	var action=as_u32(m[cmd+3])
+	var completion: u32=0
+	if s.len<256: return 99
+	for i in 0..<90:
+		s[i]=0
+	if m[cmd]==0 and m[cmd+2]!=0 and v!=1 and m[queue]==0 and live and ex_life(m:, o: before, id: owner)==0:
+		action=as_u32(m[cmd+3])
+	else:
+		if m[cmd]==1 and live and m[queue]!=0 and ex_life(m:, o: before, id: m[queue+1])==0:
+			owner=m[queue+1]
+			action=as_u32(m[queue+2])
+		else:
+			if m[cmd]!=2 or cap==0: return 0
+			owner=m[cap+3]
+			action=as_u32(m[cap+8])
+			completion=76
+			s[81]=m[cmd+2]
+			s[82]=m[cmd+3]
+			s[83]=m[cmd+4]
+	s[0]=90
+	s[MODEL_APP]=as_u64(app)
+	let state=ex_at(m:, p: before, k: 8)
+	let slots=as_u32(m[state])
+	for i in 0..<slots:
+		let inserted=model_set(edit m: s, head: MODEL_STATE, key: m[state+1+i*2], value: m[state+2+i*2], duplicate: 0)
+	let code=model_propose(edit m: s, r: 64, owner:, action:, c: completion)
+	if s[1]!=0: return 99
+	if not ex_rows(m:, list: ex_at(m:, p: r, k: 9), s:, head: 66, width: 2, indirect: false): return 1323
+	if code!=0:
+		if v!=16: return 1329
+		return 0
+	if (m[before+5]==0 and v!=0) or (m[before+5]!=0 and v!=15): return 1824
+	let writes=ex_at(m:, p: r, k: 10)
+	let effects=ex_at(m:, p: r, k: 11)
+	if not ex_rows(m:, list: writes, s:, head: 67, width: 5, indirect: false) or not ex_rows(m:, list: effects, s:, head: 68, width: 8, indirect: true): return 1325
+	if v!=0: return 0
+	let n=as_u32(m[writes])
+	for i in 0..<n:
+		let set=model_set(edit m: s, head: MODEL_STATE, key: m[writes+1+i*5], value: m[writes+2+i*5], duplicate: 0)
+	let updated=ex_at(m:, p: after, k: 8)
+	if not ex_rows(m:, list: updated, s:, head: MODEL_STATE, width: 2, indirect: false): return 926
+	var revision=m[before+4]
+	if not ex_equal(m:, a: state, b: updated, width: 2): revision+=1
+	if m[after+4]!=revision: return 1627
+	let prior=ex_at(m:, p: before, k: 11)
+	let held=ex_at(m:, p: after, k: 11)
+	let old=ex_at(m:, p: before, k: 9)
+	let issued=ex_at(m:, p: after, k: 9)
+	let count=as_u32(m[prior]+m[effects])
+	let added=as_u32(m[issued]-m[old])
+	if added+as_u32(m[held])!=count: return 828
+	// Rank by (operation, original position) to preserve stable ties.
+	for i in 0..<count:
+		var actual=held+1
+		if i<added:
+			actual=issued+6+14*(as_u32(m[old])+i)
+		else:
+			actual+=9*(i-added)
+		var rank: u32=0
+		for j in 0..<count:
+			var other=held+1
+			if j<added:
+				other=issued+6+14*(as_u32(m[old])+j)
+			else:
+				other+=9*(j-added)
+			if m[other]<m[actual] or (m[other]==m[actual] and j<i): rank+=1
+		var want=prior+2+9*rank
+		var id=m[actual+1]
+		if rank>=as_u32(m[prior]):
+			want=effects+1+8*(rank-as_u32(m[prior]))
+			if m[want+1]>=2:
+				if id!=0: return 828
+				id=m[want]
+		if m[want]!=id or not ex_same(m:, a: want+1, b: actual+2, n: 7): return 828
+	return 0
+
+fn ex_delivery(m: Slice[u64], before,after,r,cmd,p: u32, edit admitted: u32) -> u32:
+	facets no_gc, fuel
+	let v=m[r+8]
+	let dropping=m[cmd]==5
+	var expected: u32=11
+	var law: u32=3
+	if p!=0:
+		let life=ex_life(m:, o: before, id: m[p+3])
+		if m[p+1]!=m[before]:
+			expected=5
+		else if m[p+4]<2 and m[p+2]!=m[before+1]:
+			expected=6
+			law=2
+		else if m[before+2]!=0:
+			expected=17
+		else if m[before+3]!=0:
+			expected=7
+			law=4
+		else if life!=0:
+			expected=life
+			law=1
+		else if m[p+14]==1:
+			expected=12
+			law=5
+		else if m[p+14]==2:
+			expected=14
+			law=14
+		else if not dropping and m[p+15]!=m[cmd+2]:
+			expected=13
+			law=6
+		else:
+			expected=0
+	let caps=ex_at(m:, p: after, k: 7)
+	let current=ex_find(m:, list: caps, width: 17, col: 0, key: m[cmd+1])
+	let changed=m[before+4]!=m[after+4] or not ex_equal(m:, a: ex_at(m:, p: before, k: 8), b: ex_at(m:, p: after, k: 8), width: 2)
+	if expected==0:
+		admitted=p
+		if dropping and (v!=4 or changed or current==0 or m[current+16]!=0 or m[current+14]!=2): return 2220
+		return 0
+	if v!=as_u64(expected):
+		if dropping and v==12 and p!=0 and m[p+14]!=1: return 2216
+		return law*100+16
+	let stale=(expected==6 or expected==8 or expected==10 or expected==14) and p!=0 and m[p+16]!=0
+	if stale and (current==0 or m[current+16]!=0): return 1517
+	let requests=ex_at(m:, p: before, k: 10)
+	let n=as_u32(m[requests])
+	var t=requests+1
+	for i in 0..<n:
+		let a=ex_find(m:, list: ex_at(m:, p: after, k: 10), width: 0, col: 1, key: m[t+1])
+		if a==0 or not ex_equal(m:, a: ex_accepted(m:, r: t), b: ex_accepted(m:, r: a), width: 3): return law*100+18
+		t+=as_u32(m[t])
+	if changed: return 719
+	if not stale:
+		for k in 7..<12:
+			if k==8: continue
+			let x=ex_at(m:, p: before, k:)
+			let y=ex_at(m:, p: after, k:)
+			let size=ex_at(m:, p: before, k: k+1)-x
+			if size!=ex_at(m:, p: after, k: k+1)-y or not ex_same(m:, a: x, b: y, n: size): return 719
+	return 0
+
+fn ex_requests(m: Slice[u64], before,after,app: u32, restore: bool) -> u32:
+	facets no_gc, fuel
+	let caps=ex_at(m:, p: after, k: 7)
+	let held=ex_at(m:, p: after, k: 11)
+	let requests=ex_at(m:, p: after, k: 10)
+	let n=as_u32(m[requests])
+	var a=requests+1
+	for i in 0..<n:
+		let p=a
+		a+=as_u32(m[p])
+		let op=m[p+1]
+		let view=ex_find(m:, list: caps, width: 17, col: 5, key: op)
+		let pending=ex_find(m:, list: held, width: 9, col: 0, key: op)!=0
+		if view==0:
+			if not pending and m[p+3]!=1: return 833
+			continue
+		let accepted=ex_accepted(m:, r: p)
+		let count=as_u32(m[accepted])
+		if m[view+4]==1:
+			for j in 0..<count:
+				if m[accepted+1+j*3]!=as_u64(j): return 634
+		else:
+			if count>1: return 535
+		if restore and m[view+4]>=2:
+			let old=ex_find(m:, list: ex_at(m:, p: before, k: 10), width: 0, col: 1, key: op)
+			var live=false
+			let size=as_u32(m[caps])
+			for j in 0..<size:
+				let c=caps+1+j*17
+				if m[c+5]==op and m[c+14]==0:
+					if live or m[c+1]!=m[after]: return 1036
+					live=true
+			if old==0: return 1037
+			if m[old+3]>=2 and (not ex_same(m:, a: old+3, b: p+3, n: 3) or not ex_equal(m:, a: old+9, b: p+9, width: 1) or not ex_equal(m:, a: ex_accepted(m:, r: old), b: accepted, width: 3)): return 1037
+			if m[old+3]==0 and m[p+3]==0 and not pending and not live: return 1038
+	if not restore: return 0
+	let prior=ex_at(m:, p: before, k: 11)
+	let size=as_u32(m[prior])
+	for i in 0..<size:
+		let p=prior+1+i*9
+		if m[p+2]<2 or ex_find(m:, list: held, width: 9, col: 0, key: m[p])!=0: continue
+		let count=as_u32(m[caps])
+		var live=false
+		for j in 0..<count:
+			let c=caps+1+j*17
+			if m[c+5]==m[p] and m[c+1]==m[after] and m[c+16]!=0: live=true
+		let req=ex_find(m:, list: requests, width: 0, col: 1, key: m[p])
+		if not live and (req==0 or m[req+3]!=1): return 1039
+	let state=ex_at(m:, p: after, k: 8)
+	if m[state]!=3: return 1040
+	for i in 0..<3:
+		var value: u64=0
+		if (app==6 or app==8 or app==9) and i!=1:
+			let old=ex_find(m:, list: ex_at(m:, p: before, k: 8), width: 2, col: 0, key: as_u64(i))
+			if old==0: return 1040
+			value=m[old+1]
+		if m[state+1+2*i]!=as_u64(i) or m[state+2+2*i]!=value: return 1040
+	return 0
+
+fn ex_before(m: Slice[u64], before,after,r,cmd: u32) -> u32:
+	facets no_gc, fuel
+	let tag=m[cmd]
+	let v=m[r+8]
+	let caps=ex_at(m:, p: after, k: 7)
+	let count=as_u32(m[caps])
+	for i in 0..<count:
+		let p=caps+1+i*17
+		if m[p+16]!=0 and (m[p+1]!=m[after] or (m[after+2]!=0 and m[p+4]<2)): return 2006
+	let owners=ex_at(m:, p: before, k: 6)
+	let people=as_u32(m[owners])
+	for i in 0..<people:
+		let p=owners+1+i*6
+		if m[p+5]==4:
+			let q=ex_find(m:, list: ex_at(m:, p: after, k: 6), width: 6, col: 0, key: m[p])
+			if q!=0 and m[q+5]!=4: return 107
+	let queue=ex_at(m:, p: before, k: 12)
+	if tag==1 and m[before+3]==0 and m[before+2]==0 and m[queue]!=0 and ex_life(m:, o: before, id: m[queue+1])==9 and not ex_equal(m:, a: queue, b: ex_at(m:, p: after, k: 12), width: 2): return 1908
+	let old=ex_at(m:, p: before, k: 9)
+	let issued=ex_at(m:, p: after, k: 9)
+	let n=as_u32(m[issued])
+	if tag!=15 and (m[old]>m[issued] or not ex_same(m:, a: old+1, b: issued+1, n: 14*as_u32(m[old]))): return 809
+	for i in 0..<n:
+		if as_u64(i)<m[old]: continue
+		let p=issued+1+i*14
+		if m[p+4]<2 and ex_life(m:, o: after, id: m[p+3])==9: return 1910
+		if m[p+9]!=0:
+			for j in 0..<count:
+				let c=caps+1+j*17
+				if m[c+5]<m[p+5] and m[c+16]!=0 and m[c+9]==2 and m[c+10]==m[p+10]: return 1511
+	let cancelled=ex_at(m:, p: r, k: 13)
+	var removed: u32=0
+	if tag==11 and m[before+2]==0:
+		for k in 0..<2:
+			var h=ex_at(m:, p: after, k: 11)
+			if k==1: h=ex_at(m:, p: before, k: 11)
+			let size=as_u32(m[h])
+			for i in 0..<size:
+				if m[h+3+i*9]<2:
+					if k==0: return 212
+					if as_u64(removed)>=m[cancelled] or m[cancelled+1+removed]!=m[h+1+i*9]: return 2313
+					removed+=1
+	if m[cancelled]!=as_u64(removed): return 2313
+	let requests=ex_at(m:, p: before, k: 10)
+	let total=as_u32(m[requests])
+	var a=requests+1
+	for i in 0..<total:
+		if m[a+3]!=0:
+			let q=ex_find(m:, list: ex_at(m:, p: after, k: 10), width: 0, col: 1, key: m[a+1])
+			if q!=0 and not ex_same(m:, a: a+3, b: q+3, n: 3): return 1014
+		a+=as_u32(m[a])
+	if tag==3:
+		var expect: u64=5
+		if m[cmd+1]==m[before]: expect=11
+		if v!=expect or m[before+13]!=m[after+13] or not ex_same(m:, a: before, b: after, n: as_u32(m[after+13])): return 315
+	return 0
+
+fn ex_turn(m: Slice[u64], before,resp,cmd,app: u32, edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let after=resp+5
+	let v=m[resp+1]
+	let rows=ex_at(m:, p: resp, k: 3)
+	let nr=as_u32(m[rows])
+	if nr==0: return 1204
+	var r=rows+1
+	let last=nr-1
+	for i in 0..<last:
+		r+=as_u32(m[r])
+	if not ex_same(m:, a: cmd, b: r+2, n: 6) or m[r+8]!=v: return 1205
+	let tag=m[cmd]
+	let first=ex_before(m:, before:, after:, r:, cmd:)
+	if first!=0: return first
+	let issued=ex_at(m:, p: after, k: 9)
+	let caps=ex_at(m:, p: after, k: 7)
+	let count=as_u32(m[caps])
+	let n=as_u32(m[issued])
+	var admitted: u32=0
+	if tag==2 or tag==5:
+		let p=ex_find(m:, list: ex_at(m:, p: before, k: 7), width: 17, col: 0, key: m[cmd+1])
+		let issue=ex_delivery(m:, before:, after:, r:, cmd:, p:, edit admitted:)
+		if issue!=0: return issue
+	var spent: u32=0
+	if tag==2 and v!=0: spent=admitted
+	if spent!=0 or v==15:
+		let issue=ex_refused(m:, before:, after:, r:, spent:, verdict: v)
+		if issue!=0: return issue
+	let check=ex_eval(m:, before:, after:, r:, cmd:, app:, cap: admitted, edit s:)
+	if check!=0: return check
+	let releases=ex_at(m:, p: r, k: 12)
+	if v!=0 and spent==0 and m[releases]!=0 and v!=6 and v!=8 and v!=10 and v!=14 and v!=4: return 830
+	for i in 0..<n:
+		let w=issued+1+i*14
+		if ex_find(m:, list: issued, width: 14, col: 0, key: m[w])!=w: return 831
+		var present=false
+		for j in 0..<count:
+			if ex_same(m:, a: w, b: caps+1+j*17, n: 14): present=true
+		if not present: return 832
+	let recovery=ex_requests(m:, before:, after:, app:, restore: tag==14 and v==0)
+	if recovery!=0: return recovery
+	if v==0 and (tag==6 or (tag==7 and m[cmd+2]>=3)):
+		for k in 0..<3:
+			var list=ex_at(m:, p: after, k: 11)
+			if k==1: list=ex_at(m:, p: after, k: 12)
+			if k==2: list=caps
+			let size=as_u32(m[list])
+			for i in 0..<size:
+				var id=m[list+1+2*i]
+				if k==0:
+					if m[list+3+i*9]>=2: continue
+					id=m[list+2+i*9]
+				if k==2:
+					if m[list+5+17*i]>=2 or m[list+15+17*i]!=0: continue
+					id=m[list+4+i*17]
+				if ex_active(m:, o: before, id:, ancestor: m[cmd+1], under: true)==1:
+					if k==0: return 1441
+					if k==1: return 1942
+					return 1443
+	let state=ex_at(m:, p: after, k: 8)
+	if m[state]!=3: return 1751
+	return 0
+
+// Check the whole wait chain before descending. The scratch stack stores
+// continuations, so nested waits consume loan space instead of native stack.
+fn ex_chain(m: Slice[u64], before,resp,cmd: u32) -> u32:
+	facets no_gc, fuel
+	let waits=ex_at(m:, p: resp, k: 4)
+	let n=as_u32(m[waits])
+	let v=m[resp+1]
+	let q=ex_at(m:, p: before, k: 12)
+	if m[cmd]==0 and m[cmd+2]!=0 and v!=1 and v!=20 and m[before+2]==0 and m[before+3]==0 and m[q]!=m[waits]:
+		var runnable=true
+		let size=as_u32(m[q])
+		for i in 0..<size:
+			if ex_life(m:, o: before, id: m[q+1+2*i])!=0: runnable=false
+		if runnable: return 2401
+	let list=ex_at(m:, p: resp, k: 3)
+	if m[list]==0: return 1202
+	let count=as_u32(m[list])-1
+	var p=list+1
+	for i in 0..<count:
+		p+=as_u32(m[p])
+	let nested=ex_at(m:, p:, k: 14)
+	var pos=nested+1
+	var w=waits+1
+	for i in 0..<n:
+		let records=ex_at(m:, p: w, k: 3)
+		let size=ex_at(m:, p: w, k: 4)-records-1
+		if pos+size>waits or not ex_same(m:, a: records+1, b: pos, n: size): return 1202
+		pos+=size
+		w+=as_u32(m[w])
+	if pos!=waits: return 1202
+	return 0
+
+fn ex_check(edit m: Slice[u64], before,resp,cmd,app: u32, edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var current=before
+	var response=resp
+	var command=cmd
+	let start=resp+as_u32(m[resp])
+	var top=start
+	var enter=true
+	var next: u32=0
+	while response!=0:
+		if enter:
+			let issue=ex_chain(m:, before: current, resp: response, cmd: command)
+			if issue!=0: return issue
+			next=ex_at(m:, p: response, k: 4)+1
+		if next<response+as_u32(m[response]):
+			let q=ex_at(m:, p: current, k: 12)
+			if m[q]==0: return 1903
+			if m.len-top<2: return 99
+			m[top]=as_u64(response)
+			m[top+1]=as_u64(command)
+			top+=2
+			response=next
+			command=50
+			enter=true
+		else:
+			let issue=ex_turn(m:, before: current, resp: response, cmd: command, app:, edit s:)
+			if issue!=0 or top==start: return issue
+			current=response+5
+			next=response+as_u32(m[response])
+			top-=2
+			response=as_u32(m[top])
+			command=as_u32(m[top+1])
+			enter=false
+	return 0

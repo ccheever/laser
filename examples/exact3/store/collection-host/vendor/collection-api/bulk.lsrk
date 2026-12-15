@@ -1,0 +1,25 @@
+// The wide-input profile uses the scalar routines on short inputs and
+// processes aligned groups in long byte strings. The suffix starts at an
+// ASCII boundary, before the first group that might contain non-ASCII.
+fn ca_bulk_bytes(edit h: Slice[u64], s: Slice[u8]) -> u32:
+	if s.len<4096: return ca_bytes(edit h:, s:)
+	let n=s.len/8
+	let p=ca_alloc(edit h:, n: 1+n+as_u32(s.len%8!=0))
+	if p==0: return 0
+	h[p]=as_u64(s.len)
+	for i in 0..<n:
+		h[p+1+i]=as_u64(s.read_u32_le(i*8))|(as_u64(s.read_u32_le(i*8+4))<<32)
+	if s.len%8!=0: h[p+1+n]=0
+	let rest=s.len%8
+	for j in 0..<rest:
+		let ok=ca_put(edit h:, p:, i: n*8+j, v: s[n*8+j])
+	return p
+
+fn ca_bulk_utf8(s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len<4096: return ca_utf8(s:)
+	var i: u32=0
+	while s.len-i>=4:
+		if (s.read_u32_le(i)&0x80808080)!=0: break
+		i+=4
+	return ca_utf8(s: s.tail(i))

@@ -1,0 +1,16 @@
+fn plan_values_static(edit r: PlanReader, data, expected: Slice[u8]) -> bool:
+	facets no_gc
+	let n=plan_reader_u32(edit r:, data:)
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if plan_reader_u8(edit r:, data:)!=expected[i]: return false
+	return not plan_sticky_failed(r)
+
+fn plan_values_names(data: Slice[u8]) -> bool:
+	facets no_gc
+	var r=plan_reader_new()
+	if not plan_values_static(edit r:, data:, expected: PLAN_PAGE_SOURCE): return false
+	if not plan_values_static(edit r:, data:, expected: PLAN_PAGE_FIELDS): return false
+	if not plan_values_static(edit r:, data:, expected: PLAN_PAGE_GPU_TIERS): return false
+	if not plan_values_static(edit r:, data:, expected: PLAN_PAGE_NAVIGATION_TYPES): return false
+	return r.pos==data.len

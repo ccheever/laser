@@ -1,2 +1,26 @@
 count>SA_LIMIT-held	count>=SA_LIMIT-held
 chunk[i]==10	chunk[i]==11
+if at==id.len: return false	if at==id.len: return true
+digest>0xfffffffffffffff	digest>=0xfffffffffffffff
+if at<id.len and id[at]==43	if at<id.len and id[at]==44
+dst[pos]=46	dst[pos]=45
+type {target} [text]	type {target} {text}
+lands {target}	locate {target}
+reply refused as invalid	reply refused
+write {path}	write!
+restore to	restored to
+bounded-retention	bounded
+there since launch	there
+excluded by the	excluded by a
+input {file}	inputs {file}
+line[value.len]=10	line[value.len]=32
+if not base_accept(line)	if base_accept(line)
+handle=01 kind=01	handle=01 type=01
+result=00 text=01	result=00 label=01
+unstored_replies!02	unstored_replies=02
+host-01	host=01
+field==SA_FAIL: return 2	field==SA_FAIL: return 0
+if id==3 and s[field]==102	if id==3 and s[field]==116
+code>8 or message.len	code>=8 or message.len
+dst.len<18	dst.len<=18
+value.len>=line.len	value.len+1>=line.len

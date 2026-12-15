@@ -1,0 +1,173 @@
+# Render core limits
+
+## Friction
+
+* macOS ar rejected the library archive step with
+  `ar: illegal option -- D` and `ar rcsD failed (exit status: 1)`.
+  The scratch bin directory selects the existing llvm-ar. K is unchanged.
+* The Rust development suite requires Bun 1.4.5 and the other test
+  programs built together. See REPORT.md for the original failures.
+
+### Shared arguments on dc92ac9
+
+The Rust `schedule.rs` builder accepts a rectangle and `depth_fit.rs`
+publishes tiles. A single shared layout is possible but a record-valued
+call to another native module still fails. Minimal sibling files follow.
+
+```text
+// fields.lsrk
+pub record RcTile:
+	x: u32
+
+// fit.lsrk
+from "fields.lsrk" import RcTile
+pub fn rc_x(tile: RcTile) -> u32:
+	return tile.x
+
+// use.lsrk
+from "fields.lsrk" import RcTile
+from "fit.lsrk" import rc_x
+pub fn rc_first() -> u32:
+	return rc_x(RcTile(x: 1))
+```
+
+`"$LASER" build use.lsrk --lean --release --emit-abi abi` returned
+
+```text
+use.lsrk: K line 2: [LSR0203] public symbol fit.rc_x cannot be imported into K because argument 1 is neither a scalar nor a slice
+```
+
+The native port uses scalar rc_validate_tile_rect across files and
+constructs RcTile locally. The test and ABI builds join the shared schema
+once. A checked by-value record parameter with one declaring module would
+allow direct calls. This limit leaves a workaround in K.
+
+### Index proof friction
+
+Rust writes `self.cameras[n] = Some(matrix)` in depth_fit.rs.
+The K version writes a presence word and sixteen raw words per camera.
+The smallest example I used is stride.lsrk.
+
+```text
+pub fn rc_place(n: u32, edit cameras: Slice[u32]) -> u32:
+	facets no_gc
+	if n>=4: return 4
+	let at=n*17
+	if cameras.len<at+17: return 3
+	cameras[at]=1
+	return 0
+```
+
+`"$LASER" verify stride.lsrk --lean --json` at dc92ac9 approved two
+of three sites and reported the following residual at line 5.
+
+```text
+cannot prove `at <= 4294967278` from cutpoint facts: at - 17*n <= 0, cameras.len >= 0, n >= 0, n <= 3, at >= 0
+```
+
+I wrote `if at>51 or matrix.len!=16 or cameras.len<at+17: return 3`.
+I want to omit the repeated `at>51` proof guard when the non-wrapping
+multiply and the original `n<4` bound suffice. The first joined build
+approved 56/75 sites. Local upper bounds raised this to 75/75. With
+the composed builder the current result is 81/81.
+
+## Integration dependencies
+
+The first handoff assigns eleven other groups exclusive files in PLAN.md.
+Do not write their implementations from this lane. The renderer and frame
+integration still require the other owners to publish K. In particular
+the game callbacks, producer loans, pose and record state, attachment
+tables and command writer are still Rust at the first join.
+The exact pending paths are the 125 rows at rung 0 in coverage.csv.
+The dispatch list and order are in the File assignments and Group
+interfaces sections of PLAN.md. Waiting for values (8), keys (10),
+storage (9), spatial (10), assets (6), records (10), producer (12),
+device (13), sync (19), passes (10) and frame (18). The lead would
+otherwise be a second writer on those files. The temporary
+RC_SCREEN_DEPTH constant mirrors view.rs until values lands.
+Only the two bypassed sources have integrated evidence.
+
+## Compile-time Rust builders
+
+Rust exposes most ScheduledPass builders as const fn. The runtime
+adapter forwards to K. A native library cannot be invoked in Rust constant
+evaluation. The pinned tests and dependent use the builders at runtime.
+Generate the existing SCHEDULE constant from rc_schedule only. A caller
+that builds its own const pass still needs a const-compatible binding.
+
+## Adoption
+
+The shared-host runs show a builder and a fit regression versus shipping
+Rust. The frame integration still pays for representation changes and
+calls across the ABI. Leave production Rust in place. The assignment
+also rules out independent reviewers, so the Astra 6.3, Fable and Neon
+seats remain open and no rung 4 is claimed.
+
+### Native result, explicit targets and record tests
+
+At dc92ac9 the schema probe imported all 98 records and round-tripped
+484 fields with native compilation and three-arm tests. Keep the schema
+unchanged. The restrictions below still affect scheduled passes and
+storage. Each example uses the tiny fields.lsrk above.
+
+A Rust constructor such as ScheduledPass::color returns a value. I want
+to call an equivalent constructor in a sibling module.
+
+```text
+// value.lsrk
+from "fields.lsrk" import RcTile
+pub fn rc_value(x: u32) -> RcTile:
+	return RcTile(x:)
+
+// ret.lsrk
+from "value.lsrk" import rc_value
+pub fn rc_result() -> u32:
+	let t=rc_value(1)
+	return t.x
+```
+
+`"$LASER" build ret.lsrk --lean --release --emit-abi returned` printed
+
+```text
+ret.lsrk: K line 1: [LSR0203] public symbol value.rc_value cannot be imported into K because its result is not scalar
+```
+
+For the frame's tile metadata I want the native import to work on
+both explicit targets. The following file passes `laser test app.lsrk`
+in all three arms.
+
+```text
+// app.lsrk
+from "fields.lsrk" import RcTile
+pub fn test_import() -> bool:
+	let t=RcTile(x: 1)
+	return t.x==1
+```
+
+Both `laser build app.lsrk --lean --release --target=native64 --emit-abi native`
+and `laser build app.lsrk --lean --release --target=wasm32 -o app.wasm`
+printed `--target requires a standalone K or Beam source file`. The root
+build resolves imports in the ordered standalone source for these targets.
+
+For value fields such as FrameAt.phase I would like to share a float.
+
+```text
+// wrong.lsrk
+pub record RcFloat:
+	x: f32
+
+// float.lsrk
+from "wrong.lsrk" import RcFloat
+pub fn rc_read(row: RcFloat) -> f32:
+	return row.x
+```
+
+`laser build float.lsrk --lean --release --emit-abi bad` printed the
+following message with the scratch directory elided.
+
+```text
+float.lsrk: K line 1: wrong.lsrk: K line 2: public record fields require a fixed-width integer
+```
+
+Use the existing u32 phase bits. Sums use the frozen tag and payload.
+No shared record in this crate currently needs the float exception.

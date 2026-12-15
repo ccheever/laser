@@ -1,0 +1,97 @@
+fn la_graph_test_child(words: Slice[u8]) -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 14]=fixed_new()
+	var rows: FixedArray[u64, 52]=fixed_new()
+	var fifo: FixedArray[u64, 6]=fixed_new()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	let none=LaOptionalId(present: false, id: 0)
+	let zero=LaOptionalId(present: true, id: 0)
+	let node=LaNodeKey(index: 17, generation: 1)
+	let other=LaNodeKey(index: 17, generation: 2)
+	var f=la_graph_blank()
+	f.node=node
+	f.key=LaFragmentKey(space: 0, epoch: 39)
+	f.has_scroll=true
+	f.size=LaLayoutSize(width: 8, height: 12)
+	f.baselines=LaBaselines(first: LaOptionalUnit(present: true, raw: -1), last: LaOptionalUnit(present: true, raw: 21))
+	let id=la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: ids.as_slice().take(0), reserved: true)
+	var root=la_graph_blank()
+	root.children=LaChildList(directory: 1, count: 1)
+	let parent=la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: root, children: ids.as_slice().take(1), reserved: true)
+	let copy=la_fragment_arena_with(slots: slots.as_slice(), rows: rows.as_slice(), id:)
+	if id!=words.read_u32_le(0) or parent!=words.read_u32_le(4): return false
+	if as_u32(copy.baselines.first.raw)!=words.read_u32_le(8) or as_u32(copy.baselines.last.raw)!=words.read_u32_le(12): return false
+	let prev=la_fragment_arena_prev_child_at(slots: slots.as_slice(), rows: rows.as_slice(), parent:, index: 0, node:, child: zero)
+	if not prev.present or prev.epoch!=as_u64(words.read_u32_le(16)): return false
+	let oob=la_fragment_arena_prev_child_at(slots: slots.as_slice(), rows: rows.as_slice(), parent:, index: 1, node:, child: zero)
+	let stale=la_fragment_arena_prev_child_at(slots: slots.as_slice(), rows: rows.as_slice(), parent:, index: 0, node: other, child: zero)
+	if oob.present!=(words.read_u32_le(20)!=0) or stale.present!=(words.read_u32_le(24)!=0): return false
+	let miss=la_fragment_arena_reuse_child_if_matches(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), parent:, index: 0, node:, child: zero, epoch: 40, normalized: zero)
+	let wrong=la_fragment_arena_reuse_child_if_matches(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), parent:, index: 0, node: other, child: zero, epoch: 39, normalized: zero)
+	if miss.present!=(words.read_u32_le(28)!=0) or wrong.present!=(words.read_u32_le(32)!=0): return false
+	let hit=la_fragment_arena_reuse_child_if_matches(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), parent:, index: 0, node:, child: zero, epoch: 39, normalized: zero)
+	if not hit.present or hit.id!=words.read_u32_le(36): return false
+	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id:): return false
+	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id:): return false
+	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: parent): return false
+	if not la_graph_child_drain(words:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), ids: ids.as_slice(), parent:): return false
+	if not la_graph_item_drain(words:, edit fifo: fifo.as_mut_slice()): return false
+	let content=la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: ids.as_slice().take(0), reserved: true)
+	if content!=words.read_u32_le(204): return false
+	var table: FixedArray[u64, 10]=fixed_new()
+	var value=LaColumnRecord(node:, content:, column_width: 10, block_size: 39, columns: LaSpan(start: 0, count: 1))
+	ids[0]=content
+	ids[1]=content
+	ids[2]=content
+	let ok=la_fragment_arena_set_column_record(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit table: table.as_mut_slice(), node:, handle: zero, value:, fresh: ids.as_slice(), old: ids.as_slice().take(0))
+	let foreign=la_fragment_arena_set_column_record(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit table: table.as_mut_slice(), node: other, handle: zero, value:, fresh: ids.as_slice(), old: ids.as_slice().take(0))
+	var bad: FixedArray[u32, 3]=fixed_new()
+	bad[0]=700
+	value.content=700
+	let missing=la_fragment_arena_set_column_record(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit table: table.as_mut_slice(), node:, handle: zero, value:, fresh: bad.as_slice(), old: ids.as_slice())
+	if ok!=(words.read_u32_le(208)!=0) or foreign!=(words.read_u32_le(212)!=0) or missing!=(words.read_u32_le(216)!=0): return false
+	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: content): return false
+	if la_graph_test_flush(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice())!=words.read_u32_le(220): return false
+	if la_fragment_arena_contains(slots: slots.as_slice(), id: content)!=(words.read_u32_le(224)!=0): return false
+	let cleared=la_fragment_arena_set_column_record(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit table: table.as_mut_slice(), node:, handle: none, value:, fresh: bad.as_slice().take(0), old: ids.as_slice())
+	if cleared!=(words.read_u32_le(228)!=0): return false
+	if la_graph_test_flush(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice())!=words.read_u32_le(232): return false
+	return slots[1]==words.read_u32_le(236)
+
+fn la_graph_child_drain(words: Slice[u8], edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64], ids: Slice[u32], parent: u32) -> bool:
+	facets fuel
+	let none=LaOptionalId(present: false, id: 0)
+	for i in 0..<5:
+		let at=40+i*16
+		let limit=words.read_u32_le(at)
+		var spent: u32=0
+		for j in 0..<limit:
+			let work=la_graph_front(fifo)
+			if work==0: break
+			if as_u32(work>>32)==LA_GRAPH_FRAGMENT:
+				let child=as_u32(work)
+				var count: u32=0
+				if child==parent: count=1
+				if not la_graph_retire(edit slots: slots, rows: rows, edit fifo: fifo, child:, following: none, inline_ids: ids.take(count)): return false
+			else:
+				if not la_graph_complete(edit fifo: fifo, request: work, first: none, second: none, directory: false): return false
+			spent+=1
+		if spent!=words.read_u32_le(at+4) or slots[1]!=words.read_u32_le(at+8): return false
+		if la_release_queue_is_empty(fifo)!=(words.read_u32_le(at+12)!=0): return false
+	return true
+
+fn la_graph_item_drain(words: Slice[u8], edit fifo: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<7:
+		let at=120+i*12
+		let n=words.read_u32_le(at)
+		if not la_fragment_arena_retire_list(edit fifo: fifo, handle: 11, length: n): return false
+		if la_release_queue_is_empty(fifo)!=(words.read_u32_le(at+4)==0): return false
+		var steps: u32=0
+		for j in 0..<256:
+			var cursor=la_graph_suspend(edit fifo: fifo)
+			if not cursor.active: break
+			if not la_graph_resume(edit fifo: fifo, edit cursor:, more: j<n): return false
+			steps+=1
+		if steps!=words.read_u32_le(at+8): return false
+	return true

@@ -1,0 +1,72 @@
+@export_abi
+pub fn test_forma_work() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,4]=fixed_new()
+	var before: FixedArray[u64,4]=fixed_new()
+	var nodes: FixedArray[u64,128]=fixed_new()
+	var message: FixedArray[u8,192]=fixed_new()
+	var error: FixedArray[u8,14]=fixed_new()
+	let data=FORMA_WORK
+	var at: u32=0
+	var depth: u32=0
+	while at<data.len:
+		let op=data[at]
+		let amount=data.read_u64_le(at+1)
+		let count=as_u32(data[at+9])
+		at+=10
+		for i in 0..<count:
+			nodes[i]=data.read_u64_le(at)
+			at+=8
+		let refused=as_u32(data[at])
+		let expected=data.read_u64_le(at+1)
+		let length=as_u32(data[at+9])
+		at+=10
+		let start=forma_work_left(state.as_slice())
+		var status: u32=0
+		if op==0:
+			status=forma_work_begin(edit state: state.as_mut_slice(), limit: amount)
+			before[depth]=forma_work_left(state.as_slice())
+			depth+=1
+		else if op==1:
+			depth-=1
+			if forma_import_measure_work(state: state.as_slice(), before: before[depth])!=amount: return false
+			status=forma_work_end(edit state: state.as_mut_slice())
+		else if op==2 or op==8:
+			status=forma_spend(edit state: state.as_mut_slice(), amount:)
+		else if op>=3 and op<=5:
+			let tape=nodes.as_slice().take(count)
+			if forma_size(nodes: tape, members: false)!=amount: return false
+			if op==5:
+				status=forma_tree(edit state: state.as_mut_slice(), nodes: tape, edit error: error.as_mut_slice())
+				if status==1:
+					let id=b"forma-export"
+					for j in 0..<id.len:
+						if error[j]!=id[j]: return false
+					if error[12]!=1 or error[13]!=1: return false
+			else:
+				status=forma_copy_charge(edit state: state.as_mut_slice(), nodes: tape, members: op==4)
+		else:
+			if forma_work_limit(op==7)!=amount: return false
+		if status!=refused: return false
+		if op>=2 and op<=5:
+			if forma_import_measure_work(state: state.as_slice(), before: start)!=expected: return false
+		if forma_spent(state.as_slice())!=(length!=0): return false
+		if forma_work_message(state: state.as_slice(), edit dst: message.as_mut_slice())!=length: return false
+		for i in 0..<length:
+			if message[i]!=data[at+i]: return false
+		at+=length
+	return depth==0 and at>0
+
+@export_abi
+pub fn test_forma_work_misuse() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,4]=fixed_new()
+	var bad: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	if forma_work_end(edit state: state.as_mut_slice())!=2: return false
+	if forma_work_begin(edit state: state.as_mut_slice(), limit: 1)!=0: return false
+	if forma_copy_charge(edit state: state.as_mut_slice(), nodes: bad.as_slice(), members: false)!=2: return false
+	if forma_work_left(state.as_slice())!=1: return false
+	if forma_spend(edit state: state.as_mut_slice(), amount: 2)!=1: return false
+	if forma_work_message(state: state.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	return forma_work_end(edit state: state.as_mut_slice())==0

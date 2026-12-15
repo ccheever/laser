@@ -3,7 +3,7 @@ import os
 import struct
 from pathlib import Path
 
-d=Path(os.environ['LANE_ROOT'])/'scratch'
+d=Path(os.environ['JV_OUT'])
 def records():
     with (d/'vectors').open('rb') as f:
         while op:=f.read(1):

@@ -2,10 +2,10 @@
 from pathlib import Path
 import ast, json, os, re, shutil
 
-lane = Path(os.environ["LANE_ROOT"])
+tree = Path(os.environ["RUST_TREE"])
 here = Path.cwd()
-assert here.is_relative_to(lane/"scratch")
-stock = lane/"rust/contract/syntax"
+assert here.is_relative_to(Path(os.environ["TMPDIR"]).resolve())
+stock = tree/"contract/syntax"
 dest = here/"work/contract/syntax"
 adapter = Path(__file__).parent
 shutil.copytree(stock, dest, dirs_exist_ok=True)

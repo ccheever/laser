@@ -1,0 +1,96 @@
+// The caller transfers a disposable vector. Keep the selection in place
+// so an adversarial order cannot consume the stack.
+fn ec_sift(edit xs: Slice[u64], start, end: u32) -> bool:
+	facets fuel
+	var p=start
+	while p<end/2:
+		var child=p*2+1
+		if child+1<end and xs[child+1]>xs[child]: child+=1
+		if xs[p]>=xs[child]: break
+		let v=xs[p]
+		xs[p]=xs[child]
+		xs[child]=v
+		p=child
+	return true
+
+@export_abi
+pub fn ec_median(edit xs: Slice[u64]) -> u64:
+	facets fuel
+	requires xs.len>0
+	certify no_alloc
+	let mid=xs.len/2
+	var p=mid
+	while p>0:
+		p-=1
+		let _=ec_sift(edit xs:, start: p, end: xs.len)
+	var end=xs.len-1
+	while end>mid:
+		let v=xs[0]
+		xs[0]=xs[end]
+		xs[end]=v
+		let _=ec_sift(edit xs:, start: 0, end:)
+		end-=1
+	return xs[0]
+
+// Interleaved instructions, ns. Sums retain the release u64 semantics.
+fn ec_total(pairs: Slice[u64]) -> EcCost:
+	facets fuel
+	var value=EcCost(instructions: 0, ns: 0)
+	let n=pairs.len/2
+	for i in 0..<n:
+		value.instructions=value.instructions+%pairs[2*i]
+		value.ns=value.ns+%pairs[2*i+1]
+	return value
+
+@export_abi
+pub fn ec_cost(pairs: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if pairs.len%2!=0 or dst.len<2: return false
+	let c=ec_total(pairs)
+	dst[0]=c.instructions
+	dst[1]=c.ns
+	return true
+
+// Rows start with the phase count. The first row fixes the output
+// columns. Extra phases in later rows still contribute to the total.
+@export_abi
+pub fn ec_summary(rows: Slice[u64], edit scratch: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if rows.len==0 or rows[0]>=as_u64(dst.len/3): return false
+	let columns=as_u32(rows[0])+1
+	var pos: u32=0
+	var n: u32=0
+	while pos<rows.len:
+		let count=rows[pos]
+		pos+=1
+		if count<as_u64(columns-1) or count>as_u64((rows.len-pos)/2): return false
+		pos+=as_u32(count)*2
+		n+=1
+	if scratch.len<n: return false
+	for column in 0..<columns:
+		for field in 0..<2:
+			var minimum: u64=0xffffffffffffffff
+			var j: u32=0
+			for i in 0..<n:
+				let size=as_u32(rows[j])*2
+				j+=1
+				var x: u64=0
+				if column==0:
+					let rest=rows.tail(j)
+					let c=ec_total(rest.take(size))
+					x=c.instructions
+					if field==1: x=c.ns
+				else:
+					x=rows[j+2*(column-1)+field]
+				scratch[i]=x
+				if x<minimum: minimum=x
+				j+=size
+			dst[column*3+field]=ec_median(edit xs: scratch.take_mut(n))
+			if field==1: dst[column*3+2]=minimum
+	return true
+
+@export_abi
+pub fn ec_same(frames: bool, a, b: Slice[u8]) -> u32:
+	facets fuel
+	if not frames or base_compare(a:, b:)!=0: return 8
+	return 0

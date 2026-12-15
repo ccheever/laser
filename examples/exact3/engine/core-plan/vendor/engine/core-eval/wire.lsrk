@@ -148,3 +148,31 @@ pub fn ce_linked_body(s: Slice[u8], edit steps: Slice[u64], edit dst: Slice[u8])
 pub fn ce_instruction_width(op: u32) -> u32:
 	if op>=CE_WIDTH.len: return CE_BAD
 	return as_u32(CE_WIDTH[op])
+
+// Private pseudo-ops 61 and 62 represent external Step.run and a projected
+// length read. High bits of the dispatch word hold outer-frame markers.
+pub fn ce_projected_length(slot, index: u32, edit step: Slice[u64]) -> bool:
+	if step.len!=2: return false
+	step[0]=(step[0]&0xffffffff00000000)|62
+	step[1]=(as_u64(slot)<<32)|as_u64(index)
+	return true
+
+pub fn ce_mark_steps(edit steps: Slice[u64], wire: Slice[u8], markers: Slice[u32]) -> u32:
+	facets fuel
+	if markers.len>32767: return CE_SPACE
+	var next: u32=0
+	let n=steps.len/2
+	for i in 0..<n:
+		let head=steps[i*2]
+		let pc=as_u32(head>>32)
+		while next<markers.len and markers[next]<pc:
+			next+=1
+		if next<markers.len and markers[next]==pc:
+			var mark=as_u64(next+1)<<16
+			if pc<wire.len and pc+1<wire.len and wire[pc+1]==37: mark=mark|0x80000000
+			steps[i*2]=head|mark
+	return 0
+
+pub fn ce_handler_word(head: u32, operand: u64) -> u32:
+	if head==21 and operand!=0: return 22
+	return head

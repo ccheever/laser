@@ -94,10 +94,14 @@ fn sr_version(b: Arena[u8], f: srFile) -> u32:
 	if f.size!=28672: return SR_MANIFEST
 	return 0
 
-fn sr_decode(edit b: Arena[u8], files: Arena[srFile], slots: srFile, lo,hi: u64, synced,durable: bool, edit dst: Slice[u8]) -> u32:
+fn sr_decode(edit b: Arena[u8], files: Arena[srFile], slots: srFile, lo,hi: u64, partition,synced,durable: bool, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	// Under a head, the slots snapshot is examined before opening the
+	// directory. A malformed slots length instead falls back to raw decode.
+	let under=synced and slots.size==28672
+	if not under and not partition: return SR_MISSING
 	let version=sr_version(b: b, f: slots)
-	if version!=0: return version
+	if not under and version!=0: return version
 	let base=slots.base
 	var sel=sr_blank()
 	let heads=sr_heads(b: b, base: base, lo: lo, hi: hi, edit sel: sel)
@@ -118,6 +122,8 @@ fn sr_decode(edit b: Arena[u8], files: Arena[srFile], slots: srFile, lo,hi: u64,
 			if g==wanted: found=true
 			if g>newest: newest=g
 		if not found and newest>=wanted: return SR_MISSING
+	if not partition: return SR_MISSING
+	if version!=0: return version
 	if status!=0: return status
 	var root=sel.root
 	if wanted!=0 and sel.under!=SR_NONE:
@@ -135,7 +141,8 @@ fn sr_decode(edit b: Arena[u8], files: Arena[srFile], slots: srFile, lo,hi: u64,
 @export_abi
 pub fn sr_native(partition_lo,partition_hi: u64, selector,input,names: Slice[u8], sizes: Slice[u32], mode: u32, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if not sr_selector(selector) or sr_word(b: selector, p: 16)!=partition_lo or sr_word(b: selector, p: 24)!=partition_hi: return SR_MISSING
+	if not sr_selector(selector): return SR_MISSING
+	let partition=sr_word(b: selector,p: 16)==partition_lo and sr_word(b: selector,p: 24)==partition_hi
 	let lo=sr_word(b: selector, p: 32)
 	let hi=sr_word(b: selector, p: 40)
 	var files: Arena[srFile]=arena_new(0)
@@ -144,9 +151,9 @@ pub fn sr_native(partition_lo,partition_hi: u64, selector,input,names: Slice[u8]
 	var b: Arena[u8]=arena_new(0)
 	if not sr_load(edit b: b, input: input): return SR_SPACE
 	let slots=sr_file(files: files, id: 0, kind: 0)
-	let result=sr_decode(edit b: b, files: files, slots: slots, lo: lo, hi: hi, synced: mode!=0, durable: false, edit dst: dst)
+	let result=sr_decode(edit b: b, files: files, slots: slots, lo: lo, hi: hi, partition: partition, synced: mode!=0, durable: false, edit dst: dst)
 	if mode==0 or result!=SR_MISSING or slots.size!=28672: return result
-	return sr_decode(edit b: b, files: files, slots: slots, lo: lo, hi: hi, synced: true, durable: true, edit dst: dst)
+	return sr_decode(edit b: b, files: files, slots: slots, lo: lo, hi: hi, partition: partition, synced: true, durable: true, edit dst: dst)
 
 // Advance the moving reader one host completion at a time. The caller retains
 // the previous slots until SR_REPLACE. Only the requested images are opened.
@@ -173,7 +180,8 @@ pub fn sr_moving(partition_lo,partition_hi: u64, selector,previous,input,names: 
 			progress[1]=0
 			return SR_REPLACE
 	var result=SR_MISSING
-	if valid and sr_word(b: selector,p: 16)==partition_lo and sr_word(b: selector,p: 24)==partition_hi:
+	if valid:
+		let partition=sr_word(b: selector,p: 16)==partition_lo and sr_word(b: selector,p: 24)==partition_hi
 		var b: Arena[u8]=arena_new(0)
 		if not sr_load(edit b: b,input: input): return SR_SPACE
 		var slots=current
@@ -182,7 +190,7 @@ pub fn sr_moving(partition_lo,partition_hi: u64, selector,previous,input,names: 
 			slots=srFile(id: 0,base: b.len,size: previous.len,kind: 0)
 			for i in 0..<previous.len:
 				if not b.push(previous[i]): return SR_SPACE
-		result=sr_decode(edit b: b,files: files,slots: slots,lo: sr_word(b: selector,p: 32),hi: sr_word(b: selector,p: 40),synced: synced,durable: again and synced,edit dst: dst)
+		result=sr_decode(edit b: b,files: files,slots: slots,lo: sr_word(b: selector,p: 32),hi: sr_word(b: selector,p: 40),partition: partition,synced: synced,durable: again and synced,edit dst: dst)
 	if again: return result
 	if progress[0]==SR_NONE: return SR_INVALID
 	progress[0]+=1

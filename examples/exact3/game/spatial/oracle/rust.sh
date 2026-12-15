@@ -1,6 +1,5 @@
-source "$LANE_ROOT/lane-env.sh"
 here="$PWD"
-cd "$LANE_ROOT/rust/game"
+cd "$RUST_TREE/game"
 cargo build --release --locked --offline -p exact-game-spatial -p exact-game-core -p exact-game-data -p exact-game-math
 deps=()
 for d in "$CARGO_TARGET_DIR"/release/build/*/*/out "$CARGO_TARGET_DIR"/release/deps; do

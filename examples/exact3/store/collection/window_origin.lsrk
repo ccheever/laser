@@ -1,0 +1,25 @@
+// Construct the two order keys in one buffer. Only an underfull
+// scan starting at the outer edge certifies the entire projection.
+@export_abi
+pub fn col_origin_bounds(family, cut: Slice[u8], reverse: bool, edit dst: Slice[u8]) -> u32:
+	if as_u64(family.len)*2+as_u64(cut.len)+1>as_u64(dst.len): return 0
+	var split=family.len+cut.len
+	var offset=family.len
+	if reverse:
+		split=family.len+1
+		offset=split+family.len
+		dst[family.len]=0
+	else:
+		dst[split+family.len]=2
+	for i in 0..<family.len:
+		dst[i]=family[i]
+		dst[split+i]=family[i]
+	for i in 0..<cut.len:
+		dst[offset+i]=cut[i]
+	return split
+
+@export_abi
+pub fn col_projection(edge: u32, reverse: bool, count, limit: u64) -> bool:
+	if count>=limit: return false
+	if reverse: return edge==2
+	return edge==0

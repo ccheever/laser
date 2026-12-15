@@ -1,0 +1,41 @@
+pub fn test_routes() -> bool:
+	var q: FixedArray[u64,3]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 4, action: 2, event: 0)!=0: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 3, action: 2, event: 0)!=4: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 4, action: 0, event: 2)!=2: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 4, action: 0, event: 2)!=0: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 4, action: 0, event: 3)!=0: return false
+	if a[0]!=1 or q[0]!=0: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: 0, event: 4)!=0: return false
+	return a[0]==0 and dev_clock(now: 3, incoming: 2)==3 and dev_logical_cpus(0)==1
+
+pub fn test_fifo() -> bool:
+	var q: FixedArray[u64,6]=fixed_new()
+	if dev_wakes(edit q: q.as_mut_slice(), push: true, id: 8, lease: 4)!=0: return false
+	if dev_wakes(edit q: q.as_mut_slice(), push: true, id: 5, lease: 9)!=0: return false
+	if dev_wakes(edit q: q.as_mut_slice(), push: true, id: 1, lease: 7)!=1: return false
+	let first=dev_wakes(edit q: q.as_mut_slice(), push: false, id: 0, lease: 0)
+	if q[first]!=8 or q[first+1]!=4: return false
+	if dev_wakes(edit q: q.as_mut_slice(), push: true, id: 1, lease: 7)!=0: return false
+	let second=dev_wakes(edit q: q.as_mut_slice(), push: false, id: 0, lease: 0)
+	if q[second]!=5 or q[second+1]!=9: return false
+	let last=dev_wakes(edit q: q.as_mut_slice(), push: false, id: 0, lease: 0)
+	if q[last]!=1 or q[last+1]!=7: return false
+	return dev_wakes(edit q: q.as_mut_slice(), push: false, id: 0, lease: 0)==0
+
+pub fn test_take_once() -> bool:
+	var slots: FixedArray[u64,3]=fixed_new()
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 7, next: 1, take: false)!=1: return false
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 7, next: 2, take: false)!=1: return false
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 7, next: 0, take: true)!=1: return false
+	return dev_publish(edit slots: slots.as_mut_slice(), id: 7, next: 0, take: true)==0
+
+pub fn test_checkpoint() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	dst[0]=66
+	if dev_step(tag: 1, name: b"", id: 1, now: 0, target: b"ios", session: b"{", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=66: return false
+	if dev_schema(edit dst: dst.as_mut_slice())!=-1: return false
+	if dst[0]!=66: return false
+	return dev_initial(edit dst: dst.as_mut_slice())==4294967295

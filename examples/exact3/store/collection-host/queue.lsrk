@@ -13,32 +13,38 @@ fn ch_release(edit words: Arena[ChWord], edit s: ChState, first: u32) -> bool:
 	facets no_gc, fuel
 	var p=first
 	while p!=0:
-		let w=words.at(p-1)
-		words[p-1]=ChWord(bits: 0, next: s.spare)
+		let w=ch_word(words:, i: p-1)
+		let stored_p=ch_set_word(edit words:, i: p-1, word: ChWord(bits: 0, next: s.spare))
 		s.spare=p
 		p=w.next
 	return true
 
 fn ch_link(edit nodes: Arena[ChNode], lane, p: u32) -> bool:
-	var list=nodes.at(lane)
+	var list=ch_node(nodes:, i: lane)
 	if list.next==0:
 		list.next=p
 	else:
 		let back=list.ticket
-		nodes[back].next=p
+		let linked=ch_next(edit nodes:, i: back, link: p)
 	list.ticket=p
 	list.length+=1
-	nodes[lane]=list
+	let stored_lane=ch_set_node(edit nodes:, i: lane, node: list)
 	return true
 
 // A missing suffix denotes zero fill. No links are published on refusal.
 // @ref LLP 0035#packed-release-ring — reserve before publishing.
 fn ch_push(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChState, lane, ticket, length: u32, data: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	return ch_push_limit(edit nodes:, edit words:, edit s:, lane:, ticket:, length:, data:, limit: 4294967295)
+
+// A word limit applies only to fresh cells. Reused storage has already
+// been charged. Enforce the budget before the native arena's inline push.
+fn ch_push_limit(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChState, lane, ticket, length: u32, data: Slice[u8], limit: u32) -> bool:
+	facets no_gc, fuel
 	if lane>CH_BARRIER or s.phase!=0 or data.len>length: return false
 	let empty=ChNode(ticket: 0, next: 0, first: 0, length: 0)
-	while nodes.len<4:
-		if not nodes.push(empty): return false
+	while ch_nodes(nodes)<4:
+		if not ch_add_node(edit nodes:, node: empty): return false
 	var first: u32=0
 	var end=data.len
 	while end!=0:
@@ -51,39 +57,39 @@ fn ch_push(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChState
 				bits=bits|(as_u64(data[i])<<((i-start)*8))
 		let fresh=ChWord(bits:, next: first)
 		if s.spare!=0:
-			let spare=words.at(s.spare-1)
-			words[s.spare-1]=fresh
+			let spare=ch_word(words:, i: s.spare-1)
+			let stored_spare=ch_set_word(edit words:, i: s.spare-1, word: fresh)
 			first=s.spare
 			s.spare=spare.next
 		else:
-			if not words.push(fresh):
+			if ch_words(words)>=limit or not ch_add_word(edit words:, word: fresh):
 				let rollback=ch_release(edit words:, edit s:, first:)
 				return false
-			first=words.len
+			first=ch_words(words)
 		end=start
 	let node=ChNode(ticket:, next: 0, first:, length:)
 	var slot=s.free
 	if slot==0:
-		slot=nodes.len
-		if not nodes.push(node):
+		slot=ch_nodes(nodes)
+		if not ch_add_node(edit nodes:, node: node):
 			let rollback=ch_release(edit words:, edit s:, first:)
 			return false
 	else:
-		let old=nodes.at(slot)
+		let old=ch_node(nodes:, i: slot)
 		s.free=old.next
-		nodes[slot]=node
+		let stored_slot=ch_set_node(edit nodes:, i: slot, node: node)
 	s.settling=false
 	s.stopped=false
 	return ch_link(edit nodes:, lane:, p: slot)
 
 fn ch_count(nodes: Arena[ChNode], lane: u32) -> u32:
-	if nodes.len<4: return 0
-	let list=nodes.at(lane)
+	if ch_nodes(nodes)<4: return 0
+	let list=ch_node(nodes:, i: lane)
 	return list.length
 
 fn ch_front(nodes: Arena[ChNode], lane: u32) -> ChNode:
-	let list=nodes.at(lane)
-	return nodes.at(list.next)
+	let list=ch_node(nodes:, i: lane)
+	return ch_node(nodes:, i: list.next)
 
 fn ch_copy(nodes: Arena[ChNode], words: Arena[ChWord], s: ChState, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -96,7 +102,7 @@ fn ch_copy(nodes: Arena[ChNode], words: Arena[ChWord], s: ChState, edit dst: Sli
 		if (i&7)==0:
 			bits=0
 			if p!=0:
-				let w=words.at(p-1)
+				let w=ch_word(words:, i: p-1)
 				p=w.next
 				bits=w.bits
 		dst[i]=as_u8(bits)
@@ -105,19 +111,19 @@ fn ch_copy(nodes: Arena[ChNode], words: Arena[ChWord], s: ChState, edit dst: Sli
 
 fn ch_pop(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChState, lane: u32, retry: bool) -> bool:
 	facets no_gc, fuel
-	var list=nodes.at(lane)
+	var list=ch_node(nodes:, i: lane)
 	let p=list.next
-	let item=nodes.at(p)
+	let item=ch_node(nodes:, i: p)
 	list.next=item.next
 	list.length-=1
 	if list.length==0: list.ticket=0
-	nodes[lane]=list
+	let stored_lane=ch_set_node(edit nodes:, i: lane, node: list)
 	s.ticket=item.ticket
 	if retry:
-		nodes[p].next=0
+		let linked=ch_next(edit nodes:, i: p, link: 0)
 		return ch_link(edit nodes:, lane: CH_RETRY, p:)
 	let free=s.free
-	nodes[p].next=free
+	let linked=ch_next(edit nodes:, i: p, link: free)
 	s.free=p
 	return ch_release(edit words:, edit s:, first: item.first)
 
@@ -258,3 +264,9 @@ fn ch_drive(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChStat
 		s.holds=true
 		return 11
 	return 3
+
+// A zero result means no held payload. A full-range ticket is valid.
+// A reader may take the payload while leaving the ticket in the FIFO.
+fn ch_held(s: ChState) -> u64:
+	if not s.holds: return 0
+	return 4294967296|as_u64(s.held)

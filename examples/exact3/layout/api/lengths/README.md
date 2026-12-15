@@ -24,7 +24,7 @@ the fields named by its Rust operation.
 | Rust item and public members | K interface |
 |---|---|
 | `AuthoredPercentage` | `LaAuthoredPercentage` |
-| `AuthoredPercentage<FromStr>::Err` | `LaAuthoredPercentageErr` |
+| `AuthoredPercentage<FromStr>::Err` | `u32 LA_PERCENT_EXPONENT, LA_PERCENT_NUMBER, LA_PERCENT_PRECISION` |
 | `AuthoredPercentage<FromStr>::from_str` | `la_authored_percentage_from_str` |
 | `AuthoredPercentage::from_basis_points` | `la_authored_percentage_from_basis_points` |
 | `AuthoredPercentage::fraction` | `la_authored_percentage_fraction` |
@@ -77,7 +77,7 @@ the fields named by its Rust operation.
 | `TextProperties { indent, tab_size, transform, line_height_number }` | `LaTextProperties` |
 | `SharedTextProperties` | `LaSharedTextProperties` |
 | `SharedTextProperties<From TextProperties>::from` | `la_shared_text_properties_from_text_properties` |
-| `SharedTextProperties<Deref>::Target` | `LaSharedTextPropertiesTarget` |
+| `SharedTextProperties<Deref>::Target` | `LaTextProperties` |
 | `SharedTextProperties<Deref>::deref` | `la_shared_text_properties_deref` |
 | `SharedTextProperties<Debug>::fmt` | `la_shared_text_properties_debug_fmt` |
 | `SharedTextProperties<PartialEq>::eq` | `la_shared_text_properties_partial_eq` |
@@ -96,3 +96,69 @@ the fields named by its Rust operation.
 |---|---|
 | `relative_offset` | `la_relative_offset` |
 | `abspos_self_alignment` | `la_abspos_self_alignment` |
+
+## Joining and calling
+
+`SOURCES` lists production files in order after the root's core sources.
+The default build follows standard Rust. For the Exact3 freestanding
+configuration select `LA_LENGTHS_NO_STD=true` when joining core_power.lsrk.
+The base-ten specialization in that file is separately tested against
+the unmodified crate built with `--cfg exact_core_no_std`.
+
+* Construct an empty `LaCalcTable(count: 0, compare: false)`. Lend it
+  a mutable `Slice[u32]` during insertion and read-only words during layout.
+  Each stored row has seven words, low word first, for binary64 pixels,
+  binary64 fraction, signed coefficient and decimal exponent. Borrow the
+  same words alongside the descriptor for each call. Grow the session
+  buffer and retry on LA_CALC_FULL. Only count rows have been published.
+* Build a prefix input with one control word followed by those seven
+  words per node. Control 0 is linear and 1 is a number in the px field.
+  A function uses 2 plus its shared function tag. A binary operation
+  uses 5 plus its operator tag. Set the argument count in bits 8 to 31.
+  The length and value insertion paths validate these inputs. The former
+  reports a dimension mismatch. The latter publishes a NaN entry.
+* Call `la_resolve_length(value:, basis:, table:, rows:)`. Diagnostics
+  follow the shared layout-unit port. Absent bases and absent answers
+  have explicit presence flags. For arbitrary N, `la_resolve_lengths`
+  accepts seven words per input (tag, word, three percentage words,
+  presence and raw basis) and writes two per output (presence and raw).
+  Discard the temporary output on a nonzero diagnostic.
+* Use `la_lengths_host_root` to service the core HostBlock requests.
+  The style is unchanged on diagnostic. The other functions accept the
+  exact fields they read, including the low four TRBL trim bits.
+* Project the font size, optional height and detached property value into
+  `LaTextHeight`. `la_text_style_properties_mut` materializes defaults.
+  Install the edited value back into the tree's side table. A refused
+  line-height edit does not alter the projection. Property codes 1 to 4
+  designate text-transform, text-indent, tab-size and line-height.
+  The Debug projection delegates presentation to the caller's formatter.
+
+## Verification boundary
+
+The harness links stock Rust for public probes. A scratch workspace
+records calls from intact test fixtures. Repeated identical requests and
+answers share one vector. Each row in `oracle/vectors.xz` contains two
+little-endian u32 counts followed by input and output words. The check
+regenerates these bytes before accepting the committed reference.
+
+The other scratch workspace replaces runtime bodies in the five modules.
+The adapter encodes Rust values, borrows a buffer, invokes generated K
+bindings and decodes the answer. Rust retains API-shaped Vec and Arc
+storage, test callbacks and formatter output. K computes the table rows,
+their IDs and publication state, and the values for detached text edits.
+The adapter rebuilds the Rust containers on edits. It exercises runtime
+calls and does not provide Rust const evaluation. Other groups' Rust
+bodies remain in these suites. The Rust checkout is read-only throughout.
+
+Scaffolding outside production totals 843 lines of Rust probes and timing
+code, 538 Rust adapter and observation lines, 163 Python overlay lines,
+381 K probe, replay, private and timing lines, plus 320 lines for the Python gate,
+mutation and timing drivers and the Node Wasm reader. None counts as
+ported source. The root oracle supplies the scratch workspace helpers.
+
+## Result
+
+All five source rows reached rung 3. See [coverage.csv](coverage.csv)
+for the source mapping and [evidence.json](evidence.json) for target
+checks, vector counts, mutation witnesses and suite totals. The timing
+baseline and unresolved costs are in [research.md](research.md).

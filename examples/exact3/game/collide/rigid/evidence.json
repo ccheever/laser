@@ -1,0 +1,135 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "laser_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "command": "$LASER verify $S/rigid.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $S/rigid.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/rigid.lsrk --release --lean --emit-abi $S/abi",
+      "exit": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c $S/abi/rigid.c -o $S/rigid.o",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-game-rigid-source -p exact-game-core -p exact-game-tiles -p exact-game-collide",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $S/vectors.rs -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$TARGET/release/build/libm/1cd494e18e871a5c/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/exact-gpu-manifest/13a71e8c249e9f1c/out -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-fx/15191bb5aafb354a/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out -L dependency=$TARGET/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$TARGET/release/build/quote/77982e4f52efaa00/out -L dependency=$TARGET/release/build/quote/2b60b84eead63e0e/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/b32898178859f031/out -L dependency=$TARGET/release/build/exact-game-asset/666dec069a6b989b/out -L dependency=$TARGET/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$TARGET/release/build/proc-macro2/c887f48275524516/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=$TARGET/release/build/exact-game-2d/b257273008c2c547/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/exact-gpu-device/321bbbe14368f538/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-game-tiles/2d3728f04b1a321e/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-rigid-source/56ab439ccb6dbcc0/out --extern exact_game_rigid_source=$TARGET/release/libexact_game_rigid_source.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_tiles=$TARGET/release/libexact_game_tiles.rlib --extern exact_game_collide=$TARGET/release/libexact_game_collide.rlib -Clink-arg=$S/rigid.o -o $S/vectors",
+      "exit": 0
+    },
+    {
+      "command": "$S/vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --release --lean --target=wasm32 -o $S/suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $DIR/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "llvm-ar rcs $S/librigid.a $S/rigid.o",
+      "exit": 0
+    },
+    {
+      "command": "python3 $DIR/oracle/adapter/stage.py",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --target-dir $S/target -p exact-game-rigid-source -p exact-game-physics-sources --no-fail-fast",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --release --target-dir $S/target -p exact-game-rigid-source -p exact-game-physics-sources --no-fail-fast",
+      "exit": 0
+    }
+  ],
+  "source_sha256": "f8df99028c3ae3ee7bf1c89a88bf30175e960dc148eb9f88a1f6816e396d9248",
+  "native64": {
+    "lean_approved_sites": 752,
+    "lean_total_sites": 1423,
+    "residual": 671
+  },
+  "wasm32": {
+    "lean_approved_sites": 752,
+    "lean_total_sites": 1423,
+    "residual": 671
+  },
+  "vectors": 2408,
+  "three_arm_passed": 38,
+  "wasm_passed": 2408,
+  "mutations": [
+    [
+      "as_i64(lo)+1",
+      "as_i64(lo)+2",
+      2
+    ],
+    [
+      "a.e+rg_width(a)>128",
+      "a.e+rg_width(a)>127",
+      9
+    ],
+    [
+      "rg_mix(rg_mix(co_part_as_cell(p))^value)",
+      "rg_mix(co_part_as_cell(p)^value)",
+      17
+    ],
+    [
+      "return rg_next(r)",
+      "return r",
+      1
+    ],
+    [
+      "0x200000000000000|u",
+      "0x300000000000000|u",
+      1
+    ]
+  ],
+  "integration": {
+    "debug": {
+      "rigid": 116,
+      "physics-sources": 2
+    },
+    "release": {
+      "rigid": 59,
+      "physics-sources": 2
+    }
+  }
+}

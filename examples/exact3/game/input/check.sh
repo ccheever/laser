@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source /home/ccheever/k-port/lanes/game-input/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/game/input"
-source oracle/env.sh
+source "$(dirname "${BASH_SOURCE[0]}")/oracle/env.sh"
+if [[ ${1:-} == build ]]; then
+    bash oracle/build.sh
+    exit
+fi
+: "${RUST_TREE:?set RUST_TREE to the Exact3 checkout root}"
 if [[ ${1:-} == bench ]]; then
     bash oracle/build.sh
     (cd "$R" && cargo build --offline --locked --release -p exact-game-input)
@@ -10,9 +13,11 @@ if [[ ${1:-} == bench ]]; then
     python3 oracle/bench.py
     exit
 fi
-export CHECK_PIN="$(cat "$KPORT/compiler-pin")"
+export CHECK_PIN="$(compiler_pin)"
 bash oracle/harvest.sh
 cmp "$W/vectors.json" oracle/vectors.json
+cmp "$W/manifest.json" oracle/manifest.json
+gzip -dc oracle/vectors.lsrk.gz | cmp - "$W/vectors.lsrk"
 bash oracle/test.sh | tee "$W/parity.log"
 python3 oracle/mutate.py | tee "$W/mutations.log"
 bash oracle/build.sh
@@ -26,5 +31,5 @@ bash oracle/integrate.sh
 "$LASER" verify "$W/input.lsrk" --lean --target=wasm32 > "$W/lean-wasm.log"
 "$LASER" build "$W/replay.lsrk" --target=wasm32 --lean --release --wasm-ld-arg '-zstack-size=4194304' -o "$W/check.wasm" | tee "$W/wasm-build.log"
 node oracle/run.js "$W/check.wasm" | tee "$W/wasm-run.log"
-test "$CHECK_PIN" = "$(cat "$KPORT/compiler-pin")"
+test "$CHECK_PIN" = "$(compiler_pin)"
 python3 oracle/evidence.py

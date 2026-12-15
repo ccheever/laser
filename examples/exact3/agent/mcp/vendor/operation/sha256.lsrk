@@ -1,0 +1,164 @@
+// State words 0..7, big-endian pending block 8..23, byte counter 24..25.
+fn op_rotate(x, n: u32) -> u32:
+	return (x>>n)|(x<<(32-n))
+
+fn op_init(edit s: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<26:
+		s[i]=0
+	s[0]=0x6a09e667
+	s[1]=0xbb67ae85
+	s[2]=0x3c6ef372
+	s[3]=0xa54ff53a
+	s[4]=0x510e527f
+	s[5]=0x9b05688c
+	s[6]=0x1f83d9ab
+	s[7]=0x5be0cd19
+
+fn op_compress(edit s: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	var w: FixedArray[u32,64]=fixed_new()
+	var k: FixedArray[u32,64]=fixed_new()
+	k[0]=0x428a2f98
+	k[1]=0x71374491
+	k[2]=0xb5c0fbcf
+	k[3]=0xe9b5dba5
+	k[4]=0x3956c25b
+	k[5]=0x59f111f1
+	k[6]=0x923f82a4
+	k[7]=0xab1c5ed5
+	k[8]=0xd807aa98
+	k[9]=0x12835b01
+	k[10]=0x243185be
+	k[11]=0x550c7dc3
+	k[12]=0x72be5d74
+	k[13]=0x80deb1fe
+	k[14]=0x9bdc06a7
+	k[15]=0xc19bf174
+	k[16]=0xe49b69c1
+	k[17]=0xefbe4786
+	k[18]=0x0fc19dc6
+	k[19]=0x240ca1cc
+	k[20]=0x2de92c6f
+	k[21]=0x4a7484aa
+	k[22]=0x5cb0a9dc
+	k[23]=0x76f988da
+	k[24]=0x983e5152
+	k[25]=0xa831c66d
+	k[26]=0xb00327c8
+	k[27]=0xbf597fc7
+	k[28]=0xc6e00bf3
+	k[29]=0xd5a79147
+	k[30]=0x06ca6351
+	k[31]=0x14292967
+	k[32]=0x27b70a85
+	k[33]=0x2e1b2138
+	k[34]=0x4d2c6dfc
+	k[35]=0x53380d13
+	k[36]=0x650a7354
+	k[37]=0x766a0abb
+	k[38]=0x81c2c92e
+	k[39]=0x92722c85
+	k[40]=0xa2bfe8a1
+	k[41]=0xa81a664b
+	k[42]=0xc24b8b70
+	k[43]=0xc76c51a3
+	k[44]=0xd192e819
+	k[45]=0xd6990624
+	k[46]=0xf40e3585
+	k[47]=0x106aa070
+	k[48]=0x19a4c116
+	k[49]=0x1e376c08
+	k[50]=0x2748774c
+	k[51]=0x34b0bcb5
+	k[52]=0x391c0cb3
+	k[53]=0x4ed8aa4a
+	k[54]=0x5b9cca4f
+	k[55]=0x682e6ff3
+	k[56]=0x748f82ee
+	k[57]=0x78a5636f
+	k[58]=0x84c87814
+	k[59]=0x8cc70208
+	k[60]=0x90befffa
+	k[61]=0xa4506ceb
+	k[62]=0xbef9a3f7
+	k[63]=0xc67178f2
+	for i in 0..<16:
+		w[i]=s[8+i]
+	for i in 16..<64:
+		let x=w[i-15]
+		let y=w[i-2]
+		let r=op_rotate(x:, n: 7)^op_rotate(x:, n: 18)^(x>>3)
+		let t=op_rotate(x: y, n: 17)^op_rotate(x: y, n: 19)^(y>>10)
+		w[i]=w[i-16]+%r+%w[i-7]+%t
+	var a=s[0]
+	var b=s[1]
+	var c=s[2]
+	var d=s[3]
+	var e=s[4]
+	var f=s[5]
+	var g=s[6]
+	var h=s[7]
+	for i in 0..<64:
+		let r=op_rotate(x: e, n: 6)^op_rotate(x: e, n: 11)^op_rotate(x: e, n: 25)
+		let ch=(e&f)^((~e)&g)
+		let t=h+%r+%ch+%k[i]+%w[i]
+		let q=op_rotate(x: a, n: 2)^op_rotate(x: a, n: 13)^op_rotate(x: a, n: 22)
+		let maj=(a&b)^(a&c)^(b&c)
+		h=g
+		g=f
+		f=e
+		e=d+%t
+		d=c
+		c=b
+		b=a
+		a=t+%q+%maj
+	s[0]=s[0]+%a
+	s[1]=s[1]+%b
+	s[2]=s[2]+%c
+	s[3]=s[3]+%d
+	s[4]=s[4]+%e
+	s[5]=s[5]+%f
+	s[6]=s[6]+%g
+	s[7]=s[7]+%h
+
+fn op_byte(edit s: Slice[u32], v: u32) -> unit:
+	facets no_gc, fuel
+	let i=s[24]&63
+	let j=8+(i>>2)
+	if (i&3)==0: s[j]=0
+	s[j]=(s[j]<<8)|(v&255)
+	s[24]=s[24]+%1
+	if s[24]==0: s[25]=s[25]+%1
+	if i==63: let done=op_compress(edit s:)
+
+fn op_number(edit s: Slice[u32], v: u64, width: u32) -> unit:
+	facets no_gc, fuel
+	for i in 0..<width:
+		let step138=op_byte(edit s:, v: as_u32(v>>as_u64(8*i)))
+
+fn op_update(edit s: Slice[u32], data: Slice[u8], start, n: u32) -> unit:
+	facets no_gc, fuel
+	for i in 0..<n:
+		let step143=op_byte(edit s:, v: as_u32(data[start+i]))
+
+fn op_final(edit s: Slice[u32], edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let bits=((as_u64(s[25])<<32)|as_u64(s[24]))<<3
+	let step148=op_byte(edit s:, v: 128)
+	while (s[24]&63)!=56:
+		let step150=op_byte(edit s:, v: 0)
+	for i in 0..<8:
+		let step152=op_byte(edit s:, v: as_u32(bits>>as_u64(56-8*i)))
+	for i in 0..<32:
+		dst[i]=as_u8(s[i/4]>>(24-8*(i%4)))
+
+pub fn op_sha(data: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if dst.len!=32: return false
+	var s: FixedArray[u32,26]=fixed_new()
+	let step161=op_init(edit s: s.as_mut_slice())
+	let step162=op_update(edit s: s.as_mut_slice(), data:, start: 0, n: data.len)
+	let step163=op_final(edit s: s.as_mut_slice(), edit dst:)
+	return true

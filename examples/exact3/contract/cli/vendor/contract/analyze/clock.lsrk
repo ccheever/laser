@@ -1,0 +1,79 @@
+fn ca_live(x: Slice[u8], c,root: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var i=ca_child(x:, i: root)
+	while i!=0:
+		if ca_child(x:, i:)!=0:
+			i=ca_child(x:, i:)
+			continue
+		while i!=root:
+			let t=ca_tag(x:, i:)
+			w[i]=0
+			if t==CA_IDENT or t==CA_INVOKE:
+				let binding=ca_bound(x:, i:, stop: root, mode: 0)
+				if binding!=0:
+					let scope=ca_parent(x:, i: ca_parent(x:, i: binding))
+					if ca_tag(x:, i: scope)==CA_LOCAL: w[i]=w[ca_child(x:, i: scope)]
+				else:
+					var def=ca_find(x:, root: c, tag: CA_DERIVE, key: i)
+					if def==0 and ca_find(x:, root: c, tag: CA_STATE, key: i)==0: def=ca_find(x:, root: 1, tag: CA_FUNCTION, key: i)
+					if def!=0: w[i]=w[def]
+				if t==CA_INVOKE and ca_is(x:, a: i, s: b"performanceNow"): w[i]=1
+			if t!=CA_BIND:
+				var child=ca_child(x:, i:)
+				if t==CA_LOCAL: child=ca_next(x:, i: child)
+				while child!=0:
+					if w[child]==1: w[i]=1
+					child=ca_next(x:, i: child)
+			if ca_next(x:, i:)!=0: break
+			i=ca_parent(x:, i:)
+		if i==root: break
+		i=ca_next(x:, i:)
+	var j=ca_child(x:, i: root)
+	while j!=0:
+		if ca_tag(x:, i: j)!=CA_BIND and ca_tag(x:, i: j)!=CA_PARAM and w[j]==1: return true
+		j=ca_next(x:, i: j)
+	return false
+
+fn ca_settle(x: Slice[u8], c,kind: u32, edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var i=ca_child(x:, i: c)
+	while i!=0:
+		if ca_tag(x:, i:)==kind: w[i]=0
+		i=ca_next(x:, i:)
+	var changed=true
+	while changed:
+		changed=false
+		i=ca_child(x:, i: c)
+		while i!=0:
+			if ca_tag(x:, i:)==kind and w[i]==0:
+				if ca_live(x:, c:, root: i, edit w:):
+					changed=true
+					w[i]=1
+			i=ca_next(x:, i:)
+	return true
+
+fn ca_resource_clock_warnings(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	let functions=ca_settle(x:, c: 1, kind: CA_FUNCTION, edit w:)
+	var c=ca_child(x:, i: 1)
+	while c!=0:
+		if ca_tag(x:, i: c)==CA_COMPONENT:
+			let derives=ca_settle(x:, c:, kind: CA_DERIVE, edit w:)
+			var i=ca_child(x:, i: c)
+			while i!=0:
+				if ca_tag(x:, i:)==CA_RESOURCE:
+					var arg=ca_child(x:, i: ca_first(x:, root: i, tag: CA_ARGS))
+					while arg!=0:
+						if ca_tag(x:, i: arg)==CA_ARG and ca_live(x:, c:, root: arg, edit w:):
+							p=ca_error(edit d:, pos: p, span: ca_span(x:, i:), id: b"analyze-resource-clock")
+							p=ca_text(edit d:, p:, s: b"resource `")
+							p=ca_name(edit d:, p:, x:, i:)
+							p=ca_text(edit d:, p:, s: b"`: performanceNow() changes its arguments every frame and re-requests data; sample the clock into state in an action, then pass that state (or refresh on one shared timer)")
+							p=ca_byte(edit d:, p:, v: 0)
+							break
+						arg=ca_next(x:, i: arg)
+				i=ca_next(x:, i:)
+		c=ca_next(x:, i: c)
+	return p
+

@@ -2,7 +2,7 @@
 
 Rust is pinned at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The first build used af0e038d40604495d1dd9d5f1d0fccee0baa4487.
-Final checks used dc92ac9bdf9c69cb80b57c2959c232341494323a on macOS arm64.
+The audit rerun used Rust 1.100.1 and Laser dc92ac9bdf9c69cb80b57c2959c232341494323a on macOS arm64.
 No shipping source or compiler changes are required.
 
 ## What ran
@@ -23,9 +23,10 @@ answers. To access private fixtures, a second crate root in scratch includes
 the original production modules by path with the same private visibility.
 The original candidate implementations, case constructors and generators
 supply the trial inputs. The recorder builds with debug assertions enabled
-for the observed index. The binary file has 161,549 records and 69,090,458
-bytes. Its SHA-256 is in evidence.json. A second harvest after formatting
-and linking with panic=abort compared byte-for-byte equal.
+for the observed index. The binary file has 162,736 records and 69,170,234
+bytes. Its SHA-256 is in evidence.json. The new inputs occupy one contiguous
+block. Removing it reproduces the original 161,549 records byte for byte.
+The four additional loan probes live in a separate 5,394,436-byte file.
 
 Each record has little-endian u32 operation, redirect status and outcome.
 Five length-prefixed byte fields follow in order, carrying input, auxiliary
@@ -36,16 +37,16 @@ pane counts, reversed addresses, typed stack entries and each pop.
 
 | Check | Observed |
 |---|---:|
-| Optimized native C, -O3 and -ffp-contract=off | 161,549 matched |
-| Forced checks, ASan and UBSan, -O0 | 161,549 matched |
-| Node, freestanding Wasm with a 1 MiB stack | 161,549 matched |
+| Optimized native C, -O3 and -ffp-contract=off | 162,736 matched |
+| Forced checks, ASan and UBSan, -O0 | 162,736 matched |
+| Node, freestanding Wasm with a 1 MiB stack | 162,736 matched |
 | Existing K tests on all three arms and separately on Wasm | 13/13 |
-| Full browser vectors under laser test | 22,699/22,699 |
-| Focused laser test vectors, including 13 browser records | 182/182 |
-| Distinct three-arm vectors | 22,868 |
+| Full browser vectors under laser test | 23,823/23,823 |
+| Focused laser test vectors, including 13 browser records | 242/242 |
+| Distinct three-arm vectors | 24,052 |
 | Lean-approved CheckIr sites, both targets | 2,621/2,940 |
 | Residual sites kept checked | 319 |
-| Seeded K source mutations refused by an output mismatch | 32/32 |
+| Seeded K source mutations refused by an output mismatch | 54/54 |
 
 All 19,999 declared seeds, the 1,848 exhaustive values, all 11 acceptance
 values, four codecs, altered encodings, Unicode, binary corruptions, cold
@@ -57,13 +58,26 @@ callback requests. Every mutation compiles with Lean, then executes against
 all records of its operation in Wasm. A compile error, trap or capacity
 mismatch cannot kill a mutant.
 
-For this run the browser job ran separately while other modules were being
-integrated. Before combining the logs I checked the full binary corpus,
-all 22,699 contiguous case IDs, every batch count, the URL, store and base
-source, the dispatch prefix through operation 10 and the comparator against
-the final build. The default check.sh runs both groups sequentially. The
-URL suite took 178 batches. Pilot receives generated K literals, never a
-Rust decision or a precomputed K digest.
+The audit rerun uses one check.sh invocation. It groups at most eight URL
+comparisons per test, with one fixed array sized for the largest loan in
+the group. Every call resets the header. The first mismatch returns the
+one-based record ID. The URL pass takes 24 batches with two simultaneous
+workers. Evidence joins test counts to the actual IDs in passing source
+files and removes overlap between the two passes. Each batch contains
+the complete joined implementation, with the existing tests made private.
+The original tests run once on their own. The audit host did not finish
+the former 178-batch pass. Linux runtime after this change is unmeasured.
+
+Large-input probes use the original 8,000,000-word native and 6,400,000-word
+Wasm initial loans. Before the retry change, 1,048,576 copies of x produced
+`trap=0 mismatch=1` on location_of in native and `FAIL 2 0 0 1` and
+`FAIL 3 3 0 1` in Wasm. The replay drivers grow only on explicit short
+loans. Each matched canonical and location_of at 300,000 and 1,048,576
+bytes with one workspace growth per driver. The ABI probes exceed the
+Pilot array bound and have no Pilot claim. The adapter checks lengths,
+caps its initial allocation, uses fallible reservation and stops doubling
+at the u32 limit. A host still needs sufficient address space and memory.
+No near-gigabyte run was attempted.
 
 ## Evidence limits and ownership
 
@@ -71,11 +85,12 @@ Only the fully covered operation sets can promote a row. URL and redirect
 reach rung 3. Entity reaches rung 2 because Rust const fn cannot call the
 generated policy binding. The other 19 rows stay at rung 1 even though
 many of their calls passed the original integrated tests. The three-arm
-suite leaves 138,681 records without Pilot evidence. The whole-corpus
+suite leaves 138,684 records without Pilot evidence. The whole-corpus
 native and sanitizer drivers use the same K comparator as the generated
 tests. They cannot establish Pilot parity by themselves.
 
-The diagnostic for the 196,620-byte URL at vector 24675 used a 983,638-word
+The diagnostic for the 196,620-byte URL at original vector 24675
+(now 25862) used a 983,638-word
 fixed test array. It exceeded a 60-second diagnostic deadline in laser test.
 The independent five-million-iteration reproducer reports Pilot
 `Trap(FuelExhausted)` while both compiled arms succeed. The CLI fixes
@@ -84,15 +99,14 @@ corpus was 983,651 words, below the 1,048,576-word fixed-array cap. The
 timeout is an observation, not a fuel diagnostic for that specific URL.
 Full Pilot coverage remains open. No speed or adoption conclusion follows.
 
-All nine production source modules have K counterparts. K also implements
-the three test spellings and the ticket lifetime model. The other five
-files in the private cfg(test) trial module are Rust fixtures, measurements
-and assertions. They have kind src as assigned in the brief and status
-replayed under the revised test rule. Together with the four assigned test
-rows, they represent 2,522 lines of Rust oracle code. The 13 complete rows
-represent 3,952 Rust lines. K does not claim to own trial Markdown, fixture
-generation, independent candidate implementations in the oracle or Rust's
-type layouts. The existing K tests predate the steering change.
+All nine production modules have K counterparts, covering 3,553 Rust
+lines. The ten private trial files are tests. Four have K counterparts
+for the three alternate spellings and the ticket lifetime model, adding
+386 lines of test code. Six trial files and the other three test files
+are replayed, covering 2,513 lines. Counts use wc -l. The supplied manifest
+included one extra line per file. K does not own the Markdown renderers,
+Rust fixtures or representation conversions. The original K tests predate
+the revised test policy.
 
 The generated ABI lends a mutable word store. K allocates and releases
 temporary state by request, owns sorted maps, hash chains, catalogues,
@@ -134,8 +148,16 @@ actual peak words before sizing a test.
 
 ## Failures encountered
 
+- The first portable link omitted the proc-macro directory and failed with
+  `E0463: can't find crate for exact_location`. The linker now includes the
+  dynamic libraries in Cargo's artifact list.
+- Removing the overflow guard alone caused a checked arithmetic trap,
+  `FAIL 4 13 2 0`. The audit mutation wraps arithmetic. The seeded m07
+  now uses wrapping multiplication and addition, so the gate requires a
+  real result mismatch.
+
 - Initial SDK linker output included `unknown target arm64e.x1-macos`.
-  The runner sets the installed CommandLineTools 26.5 SDK. Apple ar rejected
+  The caller supplied the Command Line Tools 26.5 SDK via SDKROOT. Apple ar rejected
   `illegal option -- D`. Compiling emitted C and using ar rcs works.
 - Rustc outside the reference toolchain returned E0514. Missing dependency
   paths gave E0463 and the system linker returned `Unknown attribute kind

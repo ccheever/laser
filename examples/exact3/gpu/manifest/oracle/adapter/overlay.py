@@ -94,9 +94,9 @@ pub(crate) fn unpack<T:Field>(b:&[u8])->T{let mut r=Reader(b);let x=T::get(&mut 
 # Build the external oracle's transport from identical declarations. The
 # linked library owns all public operations. Private functions are copied
 # from the pin below for test-only probes.
-transport=s[:s.index('macro_rules! entry_fields')]+'''
-fields!(BakedMetalVariant {manifest_sha256,key,vertex_layouts_hash,vertex_layouts,abi,reflection,stages,libraries});
-'''+s[s.index('pub(crate) fn pack'):]
+transport=s[:s.index('impl BakedMetalVariant {\n    /// Records')].replace(
+    'impl BakedMetalVariant {','trait Metadata {fn put_metadata(&self,w:&mut Writer);} impl Metadata for BakedMetalVariant {'
+).replace('#[cfg(test)]','')+s[s.index('pub(crate) fn pack'):]
 for i,f in enumerate(['metal','vulkan','dxil']):
     path='file.rs' if i==0 else f+'_file.rs'
     if i:
@@ -105,6 +105,14 @@ for i,f in enumerate(['metal','vulkan','dxil']):
         s=s[:s.index('fn ordered')]+s[s.index('pub fn encode'):]
     s=body(s,'encode_'+f+'_manifest',call(24+i*2,'pack(&entries.to_vec())',how='result'))
     s=body(s,'decode_'+f+'_manifest',call(25+i*2,'bytes',how='decode'))
+    if not record:
+        if i==0:
+            start=s.index('impl BakedMetalVariant {\n    /// Records')
+            s=s[:s.index('type Read')]+Path('oracle/adapter/values.rs').read_text()+Path('oracle/adapter/codec.rs').read_text()+s[start:s.index('pub(crate) fn pack')]
+            s=s[:s.index('#[cfg(test)]\nfn write(entries:',s.index('/// Records'))]+s[s.index('pub fn encode_metal_manifest'):]
+        else:
+            s=s[:s.index('const ')]+s[s.index('pub fn encode'):]
+        assert all(needle not in s for needle in ['trait Field','struct Reader','fields!','tags!','put_metadata'])
     (src/path).write_text(s.replace('trait Field:', 'pub(crate) trait Field:').replace('struct Reader','pub(crate) struct Reader').replace('struct Writer','pub(crate) struct Writer'))
 (src/'bridge.rs').write_text(Path('oracle/adapter/common.rs').read_text()+Path('oracle/adapter/'+('capture' if record else 'native')+'.rs').read_text())
 if record:

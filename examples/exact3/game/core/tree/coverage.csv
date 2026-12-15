@@ -1,0 +1,16 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/hier.rs,820,src,partial,2,hier.lsrk roots.lsrk batch.lsrk world.lsrk frames.lsrk error.lsrk,World loan specialization and sparse root walk
+game/core/src/hier/api.rs,241,src,partial,2,api.lsrk,Mixed cursor replay plus link and refusal decisions
+game/core/src/hier/copy.rs,146,src,partial,2,copy.lsrk,Marked words and sorted merge and placement decisions
+game/core/src/hier/validate.rs,187,src,partial,2,validate.lsrk,Run expansion and dense link checks on decoded rows. K decodes required tags under the supplied schema plan.
+game/core/src/tests/hier.rs,109,test,untouched,0,,tree
+game/core/tests/hier/breaks.rs,302,test,untouched,0,,tree
+game/core/tests/hier/copy.rs,179,test,untouched,0,,tree
+game/core/tests/hier/follow.rs,312,test,untouched,0,,tree
+game/core/tests/hier/history.rs,328,test,untouched,0,,tree
+game/core/tests/hier/lists.rs,385,test,untouched,0,,tree
+game/core/tests/hier/main.rs,432,test,untouched,0,,tree
+game/core/tests/hier/reads.rs,561,test,untouched,0,,tree
+game/core/tests/hier/refusals.rs,362,test,untouched,0,,tree
+game/core/tests/hier/subtrees.rs,213,test,untouched,0,,tree
+game/core/tests/hier/work.rs,308,test,untouched,0,,tree

@@ -2,7 +2,7 @@
 
 Experimental port of Exact3 game/store. The [plan](PLAN.md) fixes group ownership and the [ledger](coverage.csv) gives the evidence for each file. The interface below includes planned operations. A declaration alone earns no coverage. Until replaced in the ledger, Rust still owns the behavior and integration, including generic values, lifetimes, panic unwinding and destruction.
 
-From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 2009 lines under oracle (Rust, Python, JS and K). The adapter has 611 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
+From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 2998 lines under oracle (Rust, Python, JS and K). The adapter has 824 Python lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
 
 ## Public interface
 
@@ -212,13 +212,17 @@ The spelling in the last column is the suffix of the corresponding GS_COUNT_, GS
 
 ## Base integration
 
-The wrapper runs the original Rust harness with the lockfile in oracle and compares the output byte for byte with committed CSV before generating K tests. Every numeric vector field occupies one little-endian u32. Wide fields take two words, low first. Walks pack two visited row indices per word. The host never computes expected answers from K. For integration the driver builds a static library and patches only method bodies and backing fields in a scratch workspace. Rust owns generic callbacks, the row allocations, Rc handles, the debug tie queue and private witness types. The K mode and mask transitions operate on scalar copies, counters on exclusive loans. The unsafe injection entry remains behind Rust's existing unsafe API. Use the [evidence](evidence.json) for the executed calls and counts. Rung 3 on a partial file applies only to the K operations listed in the ledger.
+The wrapper runs the original Rust harness with the lockfile in oracle and compares the output byte for byte with committed CSV before generating K tests. Every numeric vector field occupies one little-endian u32. Wide fields take two words, low first. Walks pack two visited row indices per word. The host never computes expected answers from K. For integration the driver builds a static library and patches only method bodies and backing fields in a scratch workspace. Rust owns generic callbacks, the row allocations, Rc handles, static location references and private witness types. A K session holds settings and counter values. Counters handed out to a reader are independent snapshots. The unsafe injection entry remains behind Rust's existing unsafe API. Use the [evidence](evidence.json) for the executed calls and counts. Rung 3 on a partial file applies only to the K operations listed in the ledger.
 
 ## Native owners
 
 For each kind, GsSlab owns a growing array of counts and free links. Rust holds the actual aligned blocks, including initialized masks and the addresses for cached blocks. K quarantines the final release until destruction finishes. A Rust panic can leave a quarantined slot. K selects the next cached block or a fresh slot and drains cached blocks on kind teardown. The reference count is authoritative in K.
 
-GsHolds owns the nested borrow records and term spans in a second native owner. It asks for presence by recorded slot and row and resumes the conflict test on each answer. The adapter retains Rust locations and column addresses, evaluates those probes and unwinds the hold when a guard drops. Freestanding Wasm replays use caller buffers for the same transitions. Dynamic arenas are native only. See [research](research.md).
+GsHolds owns the nested borrow records and term spans in a separate native owner. It asks for presence by recorded slot and row and resumes the conflict test on each answer. The adapter retains Rust locations and column addresses, evaluates those probes and unwinds the hold when a guard drops. Freestanding Wasm replays use caller buffers for the same transitions. Dynamic arenas are native only. See [research](research.md).
+
+K selects the stride-aligned page head and payload size, checks each incoming run, counts distinct pages across run boundaries and caps slot and page bytes together. It scans presence words and publishes bits after initialized writes. Rust supplies fresh word snapshots and performs typed decode, payload copies, clone and destruction.
+
+GsWork owns the 39 counters, fault limbs, permutation mode, ordered diagnostics and exact UTF-8 key bytes. K allocates the counter bank on first charge and cancels a partial allocation. It rolls back a partial append and clears both diagnostic arenas after the caller reconstructs the output. The adapter supplies location tokens, retains the static Location references and constructs the returned strings. See [native imports](PLAN.md#native-record-imports) for using the fixed record subset.
 
 ## Allocator and mark loans
 
@@ -227,3 +231,13 @@ GsAllocator holds the allocator counters during a transition. The caller publish
 ## Query and dense traversal
 
 K intersects required terms and filters, unions fallback masks, checks whether an alternate page is needed, counts inspected words and rows and compares permuted keys. K identifies runs across word boundaries and splits them at changes of backing page. Rust supplies the page addresses and callbacks, builds the plan, schedules page reads, runs the comparison sort and maintains the lifetimes of the returned typed slices. The [query oracle](oracle/query) compares full masks, run fingerprints and work on data from the pinned tests.
+
+## Canonical rows and diagnostics
+
+K hashes the u64 entity index followed by the canonical encoding of a stored row. The column root combines a nonzero sum with its component id. A paged vector uses a length prefix and a u32 index. Its keyed form omits that index. K also computes tree height changes and the ordered sequence of child slots and checks dense reads for gaps. The host owns each tree node and initialized payload, invokes Data, caches sums and lends the resulting slices.
+
+K selects the six fallback refusal codes, renders advice into a caller buffer and encodes the six arguments for delivery with the unchanged game/data writer. The host supplies the two locations and raises the native panic. Receipt comparison covers the bytes passed to the delivery channel. No delivery host is linked.
+
+## Reading the evidence
+
+The [report](REPORT.md) separates operations from file completion. The [blockers](BLOCKERS.md) give reproductions and the affected files. The native test runs use an adapted scratch copy of the game workspace. The Rust oracle always links the original. The driver compares every committed vector, requires each selected mutation to compile and fail replay, checks the joined symbols, and records the bounds that Lean leaves checked at runtime. The native and bounded suites share cases. Their counts should be read separately.

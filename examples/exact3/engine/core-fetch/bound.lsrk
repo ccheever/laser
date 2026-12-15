@@ -1,4 +1,4 @@
-// Accumulate the bounded significand as in base snapshot 002, stopping
+// Accumulate the bounded significand as in base snapshot 003, stopping
 // before overflow. A selected spelled number only needs grammar checks.
 fn fetch_number(s: Slice[u8], edit r: FetchWork, convert: bool) -> u64:
 	let neg=s[r.at]==45
@@ -80,41 +80,35 @@ fn fetch_word(s, word: Slice[u8], edit r: FetchWork) -> bool:
 		if s[r.at-1]!=word[i]: return false
 	return true
 
-// Strings in ignored subtrees need no storage. Cap key scratch at the
-// metadata length, since a longer key cannot be selected.
+// core-http uses the base 002 name for this helper.
+fn base_quad(s: Slice[u8], at: u32) -> u32:
+	return base_hex4(s:, at:)
+
+// Feed the shared token reader. A failing byte can flush a pending run.
+// Charge the entire emitted chunk before publishing any part of it.
 fn fetch_text(s: Slice[u8], edit r: FetchWork, edit b: Slice[u8], limit: u32, charge: bool) -> u32:
 	let start=r.end
-	r.at=r.at+1
+	var state: FixedArray[u64,5]=fixed_new()
+	var raw: FixedArray[u8,12]=fixed_new()
+	var chunk: FixedArray[u8,64]=fixed_new()
 	var n: u32=0
-	while r.at<s.len:
-		let unit=base_unit(s:, at: r.at)
-		if unit==0 or as_u32(unit>>32)<=r.at:
-			r.at=r.at+1
-			break
-		r.at=as_u32(unit>>32)
-		if as_u32(unit)==0: return n
-		let x=as_u32(unit)-1
-		var width: u32=1
-		var lead: u32=0
-		if x>=128:
-			width=2
-			lead=192
-		if x>=2048:
-			width=3
-			lead=224
-		if x>=65536:
-			width=4
-			lead=240
-		if charge and not fetch_charge(edit r:, n: 0, size: width): return 0
-		n+=width
-		if n<=limit:
-			if n>b.len-start:
-				r.err=2
-				return 0
-			var v=x
-			for i in 1..<width:
-				b[start+n-i]=as_u8(128|(v&63))
-				v=v>>6
-			b[start+n-width]=as_u8(lead|v)
-	r.err=1
+	while true:
+		var c=HTTP_EOF
+		if r.at<s.len: c=as_u32(s[r.at])
+		let status=http_string(c:, limit: as_u64(s.len)+1, edit state: state.as_mut_slice(), edit raw: raw.as_mut_slice(), edit chunk: chunk.as_mut_slice())
+		r.at=r.at+as_u32(state[3])
+		let width=as_u32(state[4])
+		if width>0:
+			if charge and not fetch_charge(edit r:, n: 0, size: width): return 0
+			n+=width
+			if n<=limit:
+				if n>b.len-start:
+					r.err=2
+					return 0
+				for i in 0..<width:
+					b[start+n-width+i]=chunk[i]
+		if status==HTTP_END: return n
+		if status!=HTTP_MORE:
+			r.err=1
+			return 0
 	return 0

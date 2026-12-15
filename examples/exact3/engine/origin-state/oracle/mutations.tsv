@@ -1,0 +1,38 @@
+wall	time	z<=1080.0	z<1080.0
+clock	time	x<=OS_MAX_CLOCK	x<OS_MAX_CLOCK
+seed	time	if value>=4294967296	if value>=4294967295
+locale	time	b"-Latn"	b"-Cyrl"
+place	time	s.len>64	s.len>=64
+fields	time	if empty: return 3	if not empty: return 3
+decimal	time	return parsed.bits	return 0
+probes	fold	h[82]+=pos.probes	h[82]+=1+pos.probes
+cutoff	fold	row:cut))>0	row:cut))>=0
+merge	fold	h[h[next+1]+at]=val	h[h[next+1]+at]=h[h[row+1]+at]
+projected	fold	if h[OS_DESC]!=0: return 0-cmp	if h[OS_DESC]==0: return 0-cmp
+cache	cache	if h[s+3]==row: return h[s+4]	if h[s+3]==row: return row
+launch	nested	if place_only and old!=0	if not place_only and old!=0
+requests	requests	return 100	return 21
+stamp	stamp_1	return bits+1	return bits+2
+exhaustion	stamp_4	if not os_finite(high): return 36	if not os_finite(high): return 0
+admission	state_0	if h[OS_PHASE]!=0: return 8	if h[OS_PHASE]!=0: return 9
+publication	state_0	if stood:	if not stood:
+journal	state_0	target:OS_KEPT,p:staged	target:OS_KEPT,p:0
+rollback	state_0	if not accepted:	if accepted:
+viewport	state_0	OS_LEAD: u32=128	OS_LEAD: u32=127
+edits	state_0	h[64]+=1	h[64]+=2
+commit	state_2	if k==3 and not os_successor	if k==3 and os_successor
+repair	state_3	h[OS_DIFF]+=n+m	h[OS_DIFF]+=m
+validation	state_3	h[OS_VALID]+=1	h[OS_VALID]+=2
+page	state_3	if prior==seq: return 0	if prior==seq: return 2
+position	state_6	at=h[bucket+2]	found=false
+draw_order	state_9	code=24	code=23
+truncated	state_10	code=23	code=21
+extra	state_9	if finish or	if not finish or
+queue	boundary	committed:false)>=8	committed:false)>8
+retention	boundary	committed:true)>=64	committed:true)>64
+places	boundary	>=count: return 31	>count: return 31
+point_limit	boundary	>=OS_MAX_POINTS: return 25	>OS_MAX_POINTS: return 25
+negative_zero	boundary	b:b.as_slice(),bits:true)==1	b:b.as_slice(),bits:false)==1
+invalid_page	boundary	if seq<prior or	if seq>prior or
+reconciliation	boundary	if h[OS_PHASE]==4: return 1	if h[OS_PHASE]==4: return 2
+flat_journal	boundary	if why!=0 and h[p+5]==0 and n==0: h[p+5]=2	if why!=0 and h[p+5]==0 and n==0: h[p+5]=0

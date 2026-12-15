@@ -76,11 +76,14 @@ fn test_vector_retry() -> bool:
 
 fn vector_contains(src,word: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if word.len>src.len: return false
-	let n=src.len-word.len+1
-	for i in 0..<n:
-		if src.eq_at(i,word): return true
-	return false
+	return base_find(s: src,needle: word,start: 0)>=0
+
+@export_abi
+fn test_vector_swift_missing_guard() -> bool:
+	facets no_gc, fuel
+	let full=b"nonFinite invalidParent invalidRow budgetExceeded minDashPeriod maxComputedDashes"
+	let bad=b"nonFinite invalidParent invalidRow budgetExceeded minDashPeriod maxComputedDashXs"
+	return vector_swift_guards(full) and not vector_swift_guards(bad)
 
 @export_abi
 fn vector_swift_guards(src: Slice[u8]) -> bool:

@@ -1,0 +1,37 @@
+position	line+=1	line+=2
+column	(bytes[j]&192)==128	(bytes[j]&192)==129
+utf8	return bt_error(valid)	return -1
+capacity	const bt_full: i64=-4294967297	const bt_full: i64=-4294967298
+key-match	if text[a+j]!=key[j]:	if text[a+j]==key[j]:
+bare-key	c!=45 and c!=95	c!=44 and c!=95
+bom	p.pos=3	p.pos=2
+comment	if bt_control(s[i]): return bt_error(i)	if bt_control(s[i]): return bt_error(i+1)
+crlf	if i==s.len or s[i]!=10: return bt_error(i)	if i==s.len or s[i]!=10: return bt_error(i-1)
+quote-run	i-run<5	i-run<4
+leading-newline	if s[i]==10: i+=1	if s[i]==10: i+=0
+escape	if c==101: return 27	if c==101: return 28
+unicode	x>1114111	x>1114110
+surrogate	x>=55296 and x<=57343	x>=55555 and x<=57343
+continuation	if multi and (bt_ws(esc) or bt_line(esc)):	if multi and bt_ws(esc):
+dotted	if header==0: tag=3	if header==0: tag=1
+implicit	header==1 and e[node]==2	header==1 and e[node]==3
+redefinition	if p.table_error!=0: return p.table_error	if p.table_error!=0: return 13
+duplicate	if conflict!=0:	if conflict==4294967295:
+array-depth	if depth>=80:	if depth>=79:
+key-depth	if depth==81:	if depth==80:
+array-order	e[tail+11]=n	e[tail+11]=0
+inline	e[node]=4	e[node]=5
+span	e[node+6]=p.pos	e[node+6]=p.pos-1
+boolean	s.eq_at(0,b"true")	s.eq_at(0,b"True")
+binary	if b==98: radix=2	if b==98: radix=3
+octal	if b==111: radix=8	if b==111: radix=7
+hex	if b==120: radix=16	if b==120: radix=15
+signed-limit	if neg: limit=limit+1	if neg: limit+=0
+underscore	bt_digit(s[j+1])>=adjacent	bt_digit(s[j+1])>16
+float	p.bits=bits[0]	p.bits=bits[0]^1
+inf	p.bits=0x7ff0000000000000	p.bits=0x7ff0000000000001
+nan	p.bits=0x7ff8000000000000	p.bits=0x7ff8000000000001
+leap	high%4==0	high%4==1
+second	bt_pair(s:, at: i+1)>60	bt_pair(s:, at: i+1)>59
+offset	offset=1440-m	offset=1440+m
+fraction	var scale: u32=100000000	var scale: u32=10000000

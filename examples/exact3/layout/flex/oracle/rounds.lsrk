@@ -1,0 +1,82 @@
+@export_abi
+fn fx_replay_weights(data: Slice[u8], count: u32) -> u32:
+	facets no_gc, fuel
+	if data.len!=count*40: return 1
+	for i in 0..<count:
+		let pos=i*40
+		let kind=data.read_u32_le(pos)
+		let a=data.read_u64_le(pos+8)
+		let b=data.read_u64_le(pos+16)
+		let c=data.read_u64_le(pos+24)
+		let expected=data.read_u64_le(pos+32)
+		if kind==7:
+			if f64_to_bits(fx_factor(f32_from_bits(as_u32(a))))!=expected: return i+1
+		else if kind==8:
+			var shares=fx_shares(remaining: as_i64(a))
+			let n=fx_next(edit shares:, weight: f64_from_bits(b), through: f64_from_bits(c))
+			if as_u64(n)!=expected or shares.remaining!=as_i64(a-%expected): return i+1
+		else if kind==9:
+			let t=fx_target(base: as_i32(a), low: as_i32(b), high: as_i32(c), grow: 0, shrink: 0)
+			if as_u64(fx_hypothetical(t))!=expected: return i+1
+		else:
+			return i+1
+	return 0
+
+// FixedArray stores scalars. Immutable CSS words stay in the vector.
+// Keep all four edited fields separately across calls to the credit step.
+fn fx_replay_line(data: Slice[u8], base: u32, count: u32) -> bool:
+	facets no_gc, fuel
+	if count>128: return false
+	let capacity=as_i64(data.read_u64_le(base))
+	let growing=data.read_u32_le(base+8)!=0
+	let steps=data.read_u32_le(base+16)
+	let expected=data.read_u64_le(base+24)
+	var sizes: FixedArray[i32, 128]=fixed_new()
+	var signs: FixedArray[i32, 128]=fixed_new()
+	var frozen: FixedArray[u32, 128]=fixed_new()
+	var prefixes: FixedArray[u64, 128]=fixed_new()
+	var s=fx_start(capacity:, growing:)
+	var digest: u64=0
+	for i in 0..<count:
+		let pos=base+32+i*40
+		sizes[i]=as_i32(data.read_u32_le(pos))
+		prefixes[i]=data.read_u64_le(pos+24)
+	for i in 0..<steps:
+		let j=s.index
+		var status: u32=0
+		if j==count:
+			status=fx_boundary(edit s:, count:)
+		else:
+			if j>=count: return false
+			let pos=base+32+j*40
+			var t=fx_target(base: as_i32(data.read_u32_le(pos)), low: as_i32(data.read_u32_le(pos+4)), high: as_i32(data.read_u32_le(pos+8)), grow: data.read_u32_le(pos+12), shrink: data.read_u32_le(pos+16))
+			t.through=prefixes[j]
+			t.size=sizes[j]
+			t.frozen=frozen[j]
+			t.sign=signs[j]
+			status=fx_advance(edit s:, edit t:, count:)
+			prefixes[j]=t.through
+			sizes[j]=t.size
+			frozen[j]=t.frozen
+			signs[j]=t.sign
+		digest=digest*%0x100000001b3+%as_u64(s.remaining)
+		if status==2:
+			if i+1!=steps: return false
+		else if status!=1: return false
+	if s.phase!=FX_DONE or digest!=expected: return false
+	for j in 0..<count:
+		let pos=base+32+j*40
+		if sizes[j]!=as_i32(data.read_u32_le(pos+20)): return false
+		if prefixes[j]!=data.read_u64_le(pos+32): return false
+	return true
+
+@export_abi
+fn fx_replay_lines(data: Slice[u8], count: u32) -> u32:
+	facets no_gc, fuel
+	var pos: u32=0
+	for i in 0..<count:
+		let n=data.read_u32_le(pos+12)
+		if not fx_replay_line(data:, base: pos, count: n): return i+1
+		pos=pos+32+n*40
+	if pos!=data.len: return count+1
+	return 0

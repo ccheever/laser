@@ -1,0 +1,66 @@
+@export_abi
+pub fn oa_callback(known, required, supplied: bool, expected, actual, code: Slice[u8]) -> u32:
+  facets fuel
+  if not known: return 1
+  if required and (not supplied or base_compare(a: expected, b: actual)!=0): return 2
+  if code.len==0: return 3
+  return 0
+
+// Client words: token presence, rotation, revocation complete.
+@export_abi
+pub fn oa_client(edit state: Slice[u64], op: u32, flag, present: bool) -> u32:
+  if state.len<3: return 5
+  if op==1:
+    state[0]=1
+    state[1]=state[1]+1
+    state[2]=0
+  if op==2:
+    if not flag: return 1
+    state[0]=0
+    state[1]=0
+    state[2]=1
+  if op==3:
+    if flag and state[2]==0: return 2
+    if not present: return 3
+  if op==4 and (state[0]==0 or not flag): return 4
+  return 0
+
+fn oa_number(edit dst: Slice[u8], p: u32, n: u64) -> u32:
+  facets fuel
+  if p>dst.len: return OA_FULL
+  let size=base_digits(bits: n, is_signed: false, edit dst: dst.tail_mut(p))
+  if size<0: return OA_FULL
+  return p+as_u32(size)
+
+@export_abi
+pub fn oa_reduce(op: Slice[u8], epoch, now: u64, refresh, initial: bool, edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if initial: return oa_text(s: b"[{\x22epoch\x22:0},{\x22hasRefresh\x22:false}]", edit dst:)
+  let login=base_compare(a: op, b: b"signIn")==0
+  if not login:
+    if base_compare(a: op, b: b"refresh")!=0: return 0
+    if not refresh: return oa_text(s: b"\x22NoRefreshToken\x22", edit dst:)
+  let next=epoch+1
+  var p=oa_append(edit dst:, p: 0, value: b"[")
+  p=oa_number(edit dst:, p:, n: next)
+  if login: p=oa_append(edit dst:, p:, value: b",true")
+  else: p=oa_append(edit dst:, p:, value: b",false")
+  p=oa_append(edit dst:, p:, value: b",{\x22accessToken\x22:\x22double-access-")
+  p=oa_number(edit dst:, p:, n: next)
+  p=oa_append(edit dst:, p:, value: b"\x22,\x22expiresAtSecs\x22:")
+  p=oa_number(edit dst:, p:, n: now/1000+3600)
+  return oa_size(oa_append(edit dst:, p:, value: b"}]"))
+
+// An absent nonce is represented by the absence of a fifth field.
+// A present but empty nonce is a fifth field of length zero.
+@export_abi
+pub fn oa_pending(state, verifier, challenge, url, nonce: Slice[u8], present: bool, edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if base_validate(state)!=as_u64(state.len) or base_validate(verifier)!=as_u64(verifier.len): return -2
+  if base_validate(challenge)!=as_u64(challenge.len) or base_validate(url)!=as_u64(url.len) or base_validate(nonce)!=as_u64(nonce.len): return -2
+  var p=oa_put(edit dst:, p: 0, value: state)
+  p=oa_put(edit dst:, p:, value: verifier)
+  p=oa_put(edit dst:, p:, value: challenge)
+  p=oa_put(edit dst:, p:, value: url)
+  if present: p=oa_put(edit dst:, p:, value: nonce)
+  return oa_size(p)

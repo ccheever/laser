@@ -1,0 +1,391 @@
+const gd_repair: Slice[u8]=b"repair descriptor"
+// The first 128 words belong to the session. Word 0 is the allocation
+// cursor, word 1 the root, word 2 the encoded byte count, 3 the scan count.
+// Reserve before writing so exhaustion is ordinary refusal (10).
+const gd_start: u32=128
+
+fn gd_alloc(edit w: Slice[u32], n: u32) -> u32:
+	facets no_gc, fuel
+	let p=w[0]
+	if p>w.len or n>w.len-p: return 0
+	w[0]=p+n
+	return p
+
+fn gd_long(w: Slice[u32], p: u32) -> u64:
+	facets no_gc, fuel
+	return as_u64(w[p])|(as_u64(w[p+1])<<32)
+
+fn gd_word(src: Slice[u8], p: u32) -> u64:
+	facets no_gc, fuel
+	return as_u64(src.read_u32_le(p))|(as_u64(src.read_u32_le(p+4))<<32)
+
+fn gd_put(edit dst: Slice[u8], p, n: u32, x: u64) -> bool:
+	facets no_gc, fuel
+	if p>dst.len or n>dst.len-p: return false
+	for i in 0..<n:
+		dst[p+i]=as_u8(x>>(i*8))
+	return true
+
+pub fn gd_checksum(src: Slice[u8], n: u32) -> u64:
+	facets no_gc, fuel
+	var h: u64=0xcbf29ce484222325
+	for i in 0..<n:
+		h=(h^as_u64(src[i]))*%0x100000001b3
+	return h
+
+// UTF-8 lead bytes put a tighter interval on the first continuation
+// for overlong, surrogate and out-of-range sequences.
+fn gd_utf8(w: Slice[u32], p, n: u32) -> bool:
+	facets no_gc, fuel
+	var need: u32=0
+	var lo: u32=128
+	var hi: u32=191
+	for i in 0..<n:
+		let c=w[p+i]
+		if need>0:
+			if c<lo or c>hi: return false
+			need-=1
+			lo=128
+			hi=191
+		else if c>=128:
+			if c<194 or c>244: return false
+			need=1
+			if c>=224: need=2
+			if c>=240: need=3
+			if c==224: lo=160
+			if c==237: hi=159
+			if c==240: lo=144
+			if c==244: hi=143
+	return need==0
+
+fn gd_examples(t: u32, web: bool) -> u32:
+	facets no_gc, fuel
+	if web: return gd_meta.read_u16_le(t*10+6)
+	return gd_meta.read_u16_le(t*10+4)
+
+fn gd_variant(t, value: u32, web: bool) -> u32:
+	facets no_gc, fuel
+	let base=gd_meta.read_u16_le(t*10+2)
+	let n=as_u32(gd_meta[t*10+1])
+	for j in 0..<n:
+		let p=base+j*7
+		if as_u32(gd_cases[p])==value and (not web or gd_cases[p+1]==0): return p+1
+	return 0
+
+fn gd_sample(t, i: u32) -> u64:
+	facets no_gc, fuel
+	if t==gd_Scalar:
+		if i==1: return 0x80000000
+		if i==2: return 0x7fc00001
+		if i==3: return 0x3f800000
+		return 0
+	if i<=1: return as_u64(i)
+	if t==gd_u64: return 18446744073709551615
+	if t==gd_u8: return 255
+	if t==gd_i32: return 2147483647
+	if i+1<gd_examples(t: t, web: false): return as_u64(1)<<(i-1)
+	return 4294967295
+
+// The first examples select a variant with all fields at their base.
+// Remaining examples vary one field in one variant at a time.
+fn gd_choice(t, ordinal: u32, web: bool) -> u32:
+	facets no_gc, fuel
+	let base=gd_meta.read_u16_le(t*10+2)
+	let n=as_u32(gd_meta[t*10+1])
+	var ix=ordinal
+	for phase in 0..<2:
+		for j in 0..<n:
+			let p=base+7*j
+			if not web or gd_cases[p+1]==0:
+				var count: u32=1
+				if phase==1:
+					count=0
+					let a=gd_cases.read_u16_le(p+3)
+					let arity=as_u32(gd_cases[p+2])
+					for f in 0..<arity:
+						count+=gd_examples(t: as_u32(gd_fields[a+f*3]), web: web)
+				if ix<count:
+					if phase==0: return as_u32(gd_cases[p])
+					return as_u32(gd_cases[p])|((ix+1)<<8)
+				ix-=count
+	return 255
+
+fn gd_special(edit w: Slice[u32], t, p, ix: u32) -> bool:
+	facets no_gc, fuel
+	if t==gd_Handle:
+		w[p]=ix
+		w[p+1]=ix
+		if ix==0: w[p+1]=1
+		if ix==1: w[p+1]=0
+		if ix==2: w[p]=4294967295
+		if ix==3: w[p+1]=4294967295
+		return true
+	if t==gd_ShaderKey:
+		for i in 0..<32:
+			w[p+i]=ix*90
+		return true
+	if t==gd_String:
+		if ix==1:
+			for i in 0..<17:
+				w[p+1+i]=as_u32(gd_repair[i])
+		if ix==2:
+			w[p+1]=206
+			w[p+2]=187
+		return true
+	return false
+
+// op 0 decodes, 1 encodes, 2 constructs the numbered example.
+// Stack frames hold type, first field, remaining count, next field,
+// field table offset and remaining example index. The schema is acyclic.
+fn gd_tree(edit w: Slice[u32], src: Slice[u8], edit dst: Slice[u8], root, cell, op, ordinal, start, end: u32, web: bool) -> u32:
+	facets no_gc, fuel
+	var stack: FixedArray[u32, 192]=fixed_new()
+	var sp: u32=0
+	var pos=start
+	var slot=cell
+	var t=root
+	var ix=ordinal
+	var enter=true
+	while true:
+		invariant sp<=192
+		if enter:
+			enter=false
+			let k=as_u32(gd_meta[t*10])
+			var count=as_u32(gd_meta[t*10+1])
+			var ref=gd_meta.read_u16_le(t*10+2)
+			var size: u32=4
+			if k==1 or k==4 or k==9: size=1
+			if k==3 or k==8 or k==11: size=8
+			if k==6 or k==10: size=0
+			var value: u64=0
+			var ptr: u32=0
+			if op==0:
+				if size>end-pos: return 3
+				if size==1: value=as_u64(src[pos])
+				if size==4: value=as_u64(src.read_u32_le(pos))
+				if size==8: value=gd_word(src: src, p: pos)
+			else if op==1:
+				ptr=w[slot]
+				value=as_u64(ptr)
+				if k==3: value=gd_long(w: w, p: ptr)
+				if k==7 or k==8 or k==11: value=as_u64(w[ptr])
+				if k==9 and ptr!=0: value=1
+				if not gd_put(edit dst: dst, p: pos, n: size, x: value): return 10
+			else:
+				if k<=4: value=gd_sample(t: t, i: ix)
+				if k==5 or k==7:
+					let choice=gd_choice(t: t, ordinal: ix, web: web)
+					value=as_u64(choice&255)
+					ix=choice>>8
+				if k==8 and ix!=0: value=as_u64(gd_examples(t: ref, web: web))
+				if k==9 and ix!=0: value=1
+				if k==11 and ix==1: value=17
+				if k==11 and ix==2: value=2
+			if op!=2: pos+=size
+			let x=as_u32(value)
+			if (k==4 or k==9) and x>1: return 7
+			if k==5 or k==7:
+				let found=gd_variant(t: t, value: x, web: web)
+				if found==0: return 100+t
+				count=as_u32(gd_cases[found+1])
+				ref=gd_cases.read_u16_le(found+2)
+			if k<=5 and k!=3:
+				if op!=1: w[slot]=x
+			else if k==3:
+				if op!=1:
+					let pair=gd_alloc(edit w: w, n: 2)
+					if pair==0: return 10
+					w[slot]=pair
+					w[pair]=x
+					w[pair+1]=as_u32(value>>32)
+			else if k==9 and x==0:
+				if op!=1: w[slot]=0
+			else:
+				var prefix: u32=0
+				if k==7: prefix=1
+				if k==9: count=1
+				if k==8 or k==11:
+					if op==0:
+						if web and value>4294967295: return 5
+						if value>as_u64(end-pos):
+							if t==gd_Vecu8 and root==gd_Frame and w[4]==1: return 3
+							return 6
+					count=x
+					prefix=1
+				if op!=1:
+					ptr=gd_alloc(edit w: w, n: count+prefix)
+					if ptr==0: return 10
+					w[slot]=ptr
+					if prefix==1: w[ptr]=x
+				if t==gd_Vecu8 and root==gd_Frame: w[3]=pos
+				if op==2 and gd_special(edit w: w, t: t, p: ptr, ix: ix):
+					count=0
+				if count>0:
+					if sp>186: return 10
+					stack[sp]=t
+					stack[sp+1]=ptr+prefix
+					stack[sp+2]=count
+					stack[sp+3]=0
+					stack[sp+4]=ref
+					stack[sp+5]=ix
+					sp+=6
+		if sp==0:
+			w[2]=pos
+			return 0
+		let a=sp-6
+		let parent=stack[a]
+		let j=stack[a+3]
+		if j==stack[a+2]:
+			if parent==gd_String and not gd_utf8(w: w, p: stack[a+1], n: j): return 8
+			sp=a
+		else:
+			let form=gd_meta[parent*10]
+			slot=stack[a+1]+j
+			stack[a+3]=j+1
+			t=stack[a+4]
+			if form==6 or form==7: t=as_u32(gd_fields[t+j*3])
+			ix=0
+			if op==2:
+				if form==8:
+					ix=j
+				else if stack[a+5]!=0:
+					let limit=gd_examples(t: t, web: web)
+					if stack[a+5]<=limit:
+						ix=stack[a+5]-1
+						stack[a+5]=0
+					else:
+						stack[a+5]=stack[a+5]-limit
+			enter=true
+	return 10
+
+fn gd_range(w: Slice[u32], bytes, r: u32) -> bool:
+	facets no_gc, fuel
+	let n=w[bytes]
+	return w[r]<=n and w[r+1]<=n-w[r]
+
+fn gd_valid_ranges(w: Slice[u32], frame: u32) -> bool:
+	facets no_gc, fuel
+	let cmds=w[frame]
+	let data=w[frame+1]
+	let n=w[cmds]
+	for i in 0..<n:
+		let c=w[cmds+1+i]
+		let t=w[c]
+		if t==4 and not gd_range(w: w, bytes: data, r: w[c+2]): return false
+		if (t==10 or t==11 or t==27) and not gd_range(w: w, bytes: data, r: w[c+3]): return false
+		if t==8 or t==31:
+			let d=w[c+2]
+			if not gd_range(w: w, bytes: data, r: w[d+2]): return false
+			if t==8 and w[d+3]!=0 and not gd_range(w: w, bytes: data, r: w[w[d+3]]): return false
+	return true
+
+// Modes: 0 recording, 1 live handoff, 2 replies. Read into a fresh root.
+// A failed read discards only the candidate tree, preserving the previous one.
+fn gd_read(edit w: Slice[u32], src: Slice[u8], mode: u32, web: bool) -> u32:
+	facets no_gc, fuel
+	if src.len<8: return 1
+	let end=src.len-8
+	let footer=gd_word(src: src, p: end)
+	if mode!=1 and footer!=gd_checksum(src: src, n: end): return 2
+	if end<4: return 3
+	var magic: u32=0x55504745
+	var version: u32=5
+	var t=gd_Frame
+	if mode==1: version=0x80000005
+	if mode==2:
+		t=gd_VecReply
+		magic=0x50524745
+		version=1
+	if src.read_u32_le(0)!=magic: return 4
+	if end<8: return 3
+	if src.read_u32_le(4)!=version: return 4
+	var empty: FixedArray[u8, 1]=fixed_new()
+	w[4]=mode
+	let code=gd_tree(edit w: w, src: src, edit dst: empty.as_mut_slice(), root: t, cell: 1, op: 0, ordinal: 0, start: 8, end: end, web: web)
+	if code!=0: return code
+	if w[2]!=end: return 9
+	if mode==1:
+		if gd_checksum(src: src, n: w[3])!=footer: return 2
+		if not gd_valid_ranges(w: w, frame: w[1]): return 11
+	return 0
+
+pub fn gd_decode(edit w: Slice[u32], src: Slice[u8], mode: u32, web: bool) -> u32:
+	facets no_gc, fuel
+	if w.len<gd_start: return 10
+	if w[0]<gd_start: w[0]=gd_start
+	let saved=w[0]
+	let root=w[1]
+	let code=gd_read(edit w: w, src: src, mode: mode, web: web)
+	if code!=0:
+		w[0]=saved
+		w[1]=root
+	return code
+
+pub fn gd_encode(edit w: Slice[u32], edit dst: Slice[u8], mode: u32, web: bool) -> u32:
+	facets no_gc, fuel
+	if w.len<gd_start or dst.len<16: return 10
+	var magic: u64=0x55504745
+	var version: u64=5
+	var t=gd_Frame
+	if mode==1: version=0x80000005
+	if mode==2:
+		magic=0x50524745
+		version=1
+		t=gd_VecReply
+	let header=gd_put(edit dst: dst, p: 0, n: 4, x: magic)
+	let mark=gd_put(edit dst: dst, p: 4, n: 4, x: version)
+	let code=gd_tree(edit w: w, src: b"", edit dst: dst, root: t, cell: 1, op: 1, ordinal: 0, start: 8, end: 0, web: web)
+	if code!=0: return code
+	let end=w[2]
+	if mode!=1: w[3]=end
+	let hash=gd_checksum(src: dst, n: w[3])
+	if not gd_put(edit dst: dst, p: end, n: 8, x: hash): return 10
+	w[2]=end+8
+	return 0
+
+pub fn gd_example(edit w: Slice[u32], ordinal, mode: u32, web: bool) -> u32:
+	facets no_gc, fuel
+	if w.len<140: return 10
+	var empty: FixedArray[u8, 1]=fixed_new()
+	var t=gd_Command
+	if mode==2: t=gd_Reply
+	if ordinal>=gd_examples(t: t, web: web): return 12
+	w[0]=140
+	w[1]=128
+	var cell: u32=131
+	if mode==2:
+		w[128]=1
+		cell=129
+	else:
+		w[128]=130
+		w[129]=132
+		w[130]=1
+		w[132]=3
+		w[133]=0
+		w[134]=1
+		w[135]=255
+	return gd_tree(edit w: w, src: b"", edit dst: empty.as_mut_slice(), root: t, cell: cell, op: 2, ordinal: ordinal, start: 0, end: 0, web: web)
+
+fn gd_name(edit dst: Slice[u8], pos, at: u32) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(gd_names[at])
+	for i in 0..<n:
+		if pos+i<dst.len: dst[pos+i]=gd_names[at+1+i]
+	return pos+n
+
+pub fn gd_error(edit dst: Slice[u8], code, mode: u32) -> u32:
+	facets no_gc, fuel
+	if code==1: return gd_append(edit dst: dst, pos: 0, text: b"truncated checksum")
+	if code==2: return gd_append(edit dst: dst, pos: 0, text: b"checksum mismatch")
+	if code==3: return gd_append(edit dst: dst, pos: 0, text: b"truncated field")
+	if code==4 and mode==2: return gd_append(edit dst: dst, pos: 0, text: b"reply magic or version")
+	if code==4: return gd_append(edit dst: dst, pos: 0, text: b"magic or version")
+	if code==5: return gd_append(edit dst: dst, pos: 0, text: b"length overflow")
+	if code==6: return gd_append(edit dst: dst, pos: 0, text: b"length exceeds input")
+	if code==7: return gd_append(edit dst: dst, pos: 0, text: b"bool")
+	if code==8: return gd_append(edit dst: dst, pos: 0, text: b"reply UTF-8")
+	if code==9: return gd_append(edit dst: dst, pos: 0, text: b"trailing bytes")
+	if code==10: return gd_append(edit dst: dst, pos: 0, text: b"storage exhausted")
+	if code==11: return gd_append(edit dst: dst, pos: 0, text: b"byte range outside arena; append bytes before naming them")
+	if code>=101 and code<=188: return gd_name(edit dst: dst, pos: 0, at: gd_meta.read_u16_le((code-100)*10+8))
+	return 0

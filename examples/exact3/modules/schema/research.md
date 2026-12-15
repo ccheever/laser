@@ -149,3 +149,119 @@ The local integration merge at 00:39 still offered snapshot 002. Plan
 package_extensions and the contract parser are still absent. The compiler
 update for flat record imports does not replace the joined ABI. The loans
 carry nested collections and strings, with no duplicated record declarations.
+
+## Closure resolution
+
+One byte at each source offset in an unpublished arena marks selected
+declarations. Reached slices have a per-artifact bit and a union bit.
+The other marks retain actual operation grants, slice grants and bundle
+contributions. K sorts and deduplicates with stable scans, computes the
+target projections, hashes the emitted surface entry bytes, then feeds the
+compatibility preimage to the base compressor as it emits each artifact.
+The adapter decodes K's finished JSON as ABI transport only. All decisions
+and serialized bytes are compared independently against the unmodified
+crate. The Rust oracle includes the original three closure tests, multiple
+artifacts, duplicate requests, profile refusal, missing declarations and
+config, ordering of vector keys, and embedded alias escaping. A reached
+symbol referencing a nonexistent slice is an invalid input to this solver
+(the Rust implementation unwraps). 322 vectors and 68 mutations passed,
+plus partial linkage. Production time on large plans may be dominated by
+repeated projection work. The portable algorithm favors bounded state.
+
+## Contract declaration export
+
+The writer constructs typed descriptors, selects target requirements and
+collects sorted and deduplicated contribution names. Base snapshot 002
+canonicalizes the compact JSON through a u32 tape. The final pass emits
+two-space indentation and a newline while preserving string escapes.
+The adapter lends disjoint workspace for JSON and the tape. The valid and
+invalid export fixtures, reversed declaration order, optional types, nested
+wire data, repeated adapter keys and multiple providers pass byte comparison.
+The full run reached 331 answers, 74 refused mutations and both Rust suites.
+Weak points include the base parser depth limit and potential rounding when
+canonicalizing numeric text. The current compiler cannot share nested record
+loans through plain record imports.
+
+## Generated files
+
+K emits both the path and complete contents. The first pass stores a
+reachability mask and interleaved declaration names and origins. The same
+identifier writer emits file contents and supplies collision keys. Only
+after declaration and path checks does the writer reuse scratch for the
+final files. An empty package, missing slice, normalized-name collision
+and duplicate shared types file all preserve the original diagnostics.
+The ten native generation and reachability tests are read from tests.rs.
+Their generator calls forward to the unmodified crate while collecting
+vectors. Three seed reports initially polluted the JSONL stream with
+"seed refused". Sending those reports to stderr in the harvesting copy
+fixed the JSONDecodeError. The original integration tests stay byte-identical.
+Other inputs from the 18 tests are covered by the two digest jobs, validation,
+plain media support lookups, the three harvested closure cases, and the
+Recorder and media generation jobs. 52 native and 12 other generator vectors
+passed in isolation. Full parity and Wasm reached 403 with 87 mutations.
+
+The first overlay extraction retained a duplicate Kotlin function after an
+indented Swift closing brace. Cargo failed with E0428 and E0425 for
+kotlin_header, kotlin_native and native_slice. The repaired extraction
+passed 34 schema and 6 receipts tests with the same K source and vector hashes.
+
+## Manifest reads
+
+Rust supplies app.json bytes in response to a K read request for nonempty
+grants or permissions. K validates raw JSON with base, decodes escaped strings
+into local rows and retains the last occurrence of each object key. It owns
+route validation, scheme case folding and filtering, Apple purpose trimming,
+Mac fallback and Android permission insertion order. The harness checks
+48 cases in an isolated app directory. The suite reached 451 vectors and
+96 mutations plus both linked suites. Missing file and invalid JSON diagnostics
+remain weaker than Rust. File access uses the existing child helper, and
+base_accept returns only a boolean. Malformed JSON returns "invalid JSON"
+without the source position or the detailed serde_json reason. This limits
+the scope of the Apple claim even though the valid JSON projections agree.
+
+## Local module syntax
+
+The parser builds the same typed rows as the public document ABI, retaining
+line numbers for diagnostics, checking duplicate exports and collecting
+per-view defaults. The Contract dependency has no parser in this checkout.
+parse_type.lsrk and the header and field routines in parse.lsrk stand in
+for type, use and field parsing. The accepted subset includes named shapes,
+option and suffix lists, bounded lists, operations, grants, stream policies,
+views and replay types. It is not the full Contract grammar. Diagnostics for
+uncommon syntax, comments, positions in multiline types and invalid literal
+JSON can differ. Replace the stand-in when the dependency is published.
+The oracle compiles a byte-for-byte copy of the private reader, its Interface
+and the two identifier checks alongside the unmodified public crate. On the
+first replay 31/32 passed. Duplicate arguments get rejected by Contract's
+shape parser first, with the earlier field offset. After correcting the
+message all 32 passed. Full check reached 483 answers, 103 mutations and
+both unmodified suites. npm run check passed all 22 cap tests and ref-check.
+
+## Imports
+
+The workspace compiler issues a read request for the next contract. It
+uses completion rows to traverse imports in declaration order, identify
+cycles and missing types, and propagate transitive origins. Cache and
+pending reference storage belong to K. The 22 new cases include the
+request traces. The full suite reached 505, with 108 mutations refused.
+The overlay initially stopped at "ValueError: substring not found" while
+searching for a type annotation absent from read_inputs. Repaired the
+anchor and reran integration after checking both evidence hashes. All
+34 schema and 6 receipts tests passed.
+
+## Filesystem requests and declarations
+
+K requests existence, metadata, listing, readlink and nested alias checks.
+Discovery replays the ordered replies with a 65-slot stack, records selected
+sources separately from consulted inputs, and returns the latter even for a
+failed scan. This avoids reading through untrusted links. Replay plus stable
+selection is expensive on large directory trees. The host still unions
+published path batches to hand back the requested Rust BTreeSet order.
+The initial web-directory fix checks a selected directory after its children.
+Local declarations now include full published values, defaults and origins.
+The first full run stopped at "AssertionError: newline: true, edit dst:"
+after splitting the declaration writer. Retargeted that seed at the new
+newline condition. 581 vectors and 120 seeds passed with both test suites.
+The machine changed compiler pins during this check, so use the subsequent
+rerun for final evidence. The schema generator's eq_at entry is classified
+as a false alarm in SILENT-FINDINGS.md. It always emits literal bytes.

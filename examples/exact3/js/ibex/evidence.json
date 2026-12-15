@@ -9,14 +9,14 @@
       "$LASER verify $LANE_ROOT/scratch/ibx.lsrk --lean --target=wasm32 --json",
       "$LASER build $LANE_ROOT/scratch/ibx.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/native --static-lib $LANE_ROOT/scratch/native/libibx.a"
     ],
-    "sha256": "3521a866e13405da08611c6252be7d326648e8a875aef21a6e576035c3fad4a7",
+    "sha256": "6d28bd570f5e9614aaa8a95daa361c2121cb9582cf21a4f1c24b36fdec00dceb",
     "native64": {
-      "approved": 425,
-      "residual": 229
+      "approved": 538,
+      "residual": 285
     },
     "wasm32": {
-      "approved": 425,
-      "residual": 229
+      "approved": 538,
+      "residual": 285
     }
   },
   "rung2": {
@@ -29,6 +29,7 @@
       "$LASER test $LANE_ROOT/scratch/textmut1.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/textmut2.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/textmut3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/textmut4.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/wire.lsrk --json",
       "$LASER build $LANE_ROOT/scratch/wire.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/wire.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/wire.wasm",
@@ -67,18 +68,74 @@
       "$LASER test $LANE_ROOT/scratch/capsecmut0.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/capsecmut1.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/capsecmut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/capsecmut3.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/capsec_carriers.lsrk --json",
       "$LASER build $LANE_ROOT/scratch/capsec_carriers.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/capsec_carriers.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/capsec_carriers.wasm",
       "$LASER test $LANE_ROOT/scratch/capsec_carriersmut0.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/capsec_carriersmut1.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/capsec_carriersmut2.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/capsec_carriersmut3.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/capsec_carriersmut3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/turn_host.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/turn_host.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/turn_host.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/turn_host.wasm",
+      "$LASER test $LANE_ROOT/scratch/turn_hostmut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/turn_hostmut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/turn_hostmut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/runtime.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/runtime.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/runtime.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/runtime.wasm",
+      "$LASER test $LANE_ROOT/scratch/runtimemut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/carrier.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/carrier.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/carrier.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/carrier.wasm",
+      "$LASER test $LANE_ROOT/scratch/carriermut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/carriermut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/carriermut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/local.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/local.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/local.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/local.wasm",
+      "$LASER test $LANE_ROOT/scratch/localmut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/localmut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/localmut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/localmut3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/intl.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/intl.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/intl.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/intl.wasm",
+      "$LASER test $LANE_ROOT/scratch/intlmut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/intlmut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/intlmut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web_events.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/web_events.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/web_events.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/web_events.wasm",
+      "$LASER test $LANE_ROOT/scratch/web_eventsmut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web_eventsmut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web_eventsmut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web_eventsmut3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web_eventsmut4.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typed.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/typed.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/typed.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/typed.wasm",
+      "$LASER test $LANE_ROOT/scratch/typedmut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typedmut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typedmut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typedmut3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typedmut4.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typedmut5.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/typedmut6.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/response.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/response.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/response.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/response.wasm",
+      "$LASER test $LANE_ROOT/scratch/responsemut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/responsemut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/responsemut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/responsemut3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/responsemut4.lsrk --json"
     ],
     "writer_inputs": 149,
     "writer_limits": 447,
-    "rust_tests": 12,
-    "vectors_sha256": "ce14b859bae7aa629fb430b32fe061cc240e9aad42b8cb76af6b5037e8b72dcb",
+    "rust_tests": 20,
+    "vectors_sha256": "df99a86b035df5a89901e838a60e7f01d076449d296bbb6c630517a53e7572a1",
     "text": {
       "arms": [
         "native-o3",
@@ -87,7 +144,7 @@
       ],
       "passed": 149,
       "wasm_passed": 149,
-      "replay_sha256": "2b754a480aa7124dfe0e6ea971eb75dc9bffa973e4a678fc6343ea37140e9402",
+      "replay_sha256": "6d1ece3ef67b093cb2309abde3ad383a762be5e53397048658bfd08660fa897d",
       "rejected": [
         [
           "return 0xfffd",
@@ -98,8 +155,12 @@
           "dst[start]=3"
         ],
         [
-          "as_u64(size)>limit",
-          "as_u64(size)>=limit"
+          "as_u64(size)>left",
+          "as_u64(size)>=left"
+        ],
+        [
+          "bound-=16",
+          "bound-=15"
         ],
         [
           "if not wide: return as_u32(raw[i])",
@@ -115,7 +176,7 @@
       ],
       "passed": 72,
       "wasm_passed": 72,
-      "replay_sha256": "598e15ff48345bb9c77ede5440446b572c5364b56547774c5b0e60a1a0b4eb9f",
+      "replay_sha256": "974d49b548f1ba3623298bbfd42246fa8d13d16873116145347e29d357e1e299",
       "rejected": [
         [
           "if d==64:",
@@ -151,7 +212,7 @@
       ],
       "passed": 4,
       "wasm_passed": 4,
-      "replay_sha256": "3c3ae2ebda32fcf2e8c7381b135e8778219b08289e9171523e27d2a7a23315fa",
+      "replay_sha256": "eb569d05d15dc58896e6eec223982d66295f8d186e5308aa2d1a53bab5384d52",
       "rejected": [
         [
           "if period>1:",
@@ -183,7 +244,7 @@
       ],
       "passed": 5,
       "wasm_passed": 5,
-      "replay_sha256": "d750cd529f7243fd7e5767851b0b9718e234e7d4c6a2b14a56e9f126d071505e",
+      "replay_sha256": "82c5edf8a71eb2dc00ac8b907f29e8395cddaee42ef3803fcc8c7036ebe6ef5f",
       "rejected": [
         [
           "if timeout==0:",
@@ -215,7 +276,7 @@
       ],
       "passed": 6,
       "wasm_passed": 6,
-      "replay_sha256": "1aeb0e07d38e2155dbe5d208ca800daec2a926b86cdb0a9dfd099159d89bccf7",
+      "replay_sha256": "74d73214869c701e29bbce7930bb68dceafc9b69c3826d17cae65daf3974ada4",
       "rejected": [
         [
           "label: b\"typescript\"",
@@ -241,9 +302,9 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 7,
-      "wasm_passed": 7,
-      "replay_sha256": "ae9fb051a91a59b2f82a95b31dfce9725878d74f209d6c29dc5225b1aa259e85",
+      "passed": 11,
+      "wasm_passed": 11,
+      "replay_sha256": "2ea2ac927d0335237eb574a73342bf2fb7f70e2ec683068f8e2a8a8c67446886",
       "rejected": [
         [
           "usage[4]<limits[4]",
@@ -256,6 +317,10 @@
         [
           "usage[4]+1",
           "usage[4]+2"
+        ],
+        [
+          "epoch!=current",
+          "epoch==current"
         ]
       ]
     },
@@ -267,7 +332,7 @@
       ],
       "passed": 1,
       "wasm_passed": 1,
-      "replay_sha256": "a9ede1017332f0e7d7b599b2865c03d4462f88b5ec9c6c5d45d58464d2e1e9c1",
+      "replay_sha256": "2691c362d711307d970737844e498b0ac61ad6a379eedbde99aa52aceea8840c",
       "rejected": [
         [
           "status==308",
@@ -284,6 +349,226 @@
         [
           "a==0x2002",
           "a==0x2003"
+        ]
+      ]
+    },
+    "turn_host": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 5,
+      "wasm_passed": 5,
+      "replay_sha256": "9d6499383f9b04a22ea112298a9c9cb025e3fdce54030353a14767ae55c8e312",
+      "rejected": [
+        [
+          "steps[1]=steps[1]+1",
+          "steps[1]=steps[1]+2"
+        ],
+        [
+          "if answer!=1: return 8",
+          "if answer!=1: return 7"
+        ],
+        [
+          "if answer==1: next=1",
+          "if answer==1: next=2"
+        ]
+      ]
+    },
+    "runtime": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 8,
+      "wasm_passed": 8,
+      "replay_sha256": "770cbbac571067ac7c3ca33351c885207c70fd042c9f69c85a2d59423d43927c",
+      "rejected": [
+        [
+          "name.len<5",
+          "name.len<=5"
+        ]
+      ]
+    },
+    "carrier": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 20,
+      "wasm_passed": 20,
+      "replay_sha256": "d8d6bd6e33fa08a48858c983cc8d8d06f037f886fe9b7df778bd1632fc9e56de",
+      "rejected": [
+        [
+          "b\"exactTime\"",
+          "b\"exactClock\""
+        ],
+        [
+          "and not module_row",
+          "and module_row"
+        ],
+        [
+          "and not fetch",
+          "and fetch"
+        ]
+      ]
+    },
+    "local": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 10,
+      "wasm_passed": 10,
+      "replay_sha256": "f3dfbbe368ba33e7013cf44180abe43fb4036d79a369cc9e2f918bded13d3a1c",
+      "rejected": [
+        [
+          "op[j]==46",
+          "op[j]==45"
+        ],
+        [
+          "if not send",
+          "if send"
+        ],
+        [
+          "b\"poll\"",
+          "b\"poll_\""
+        ],
+        [
+          "b\"{}\")!=0: return 4",
+          "b\"{}\")!=0: return 5"
+        ]
+      ]
+    },
+    "intl": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 21,
+      "wasm_passed": 21,
+      "replay_sha256": "7b60c856fd0225f31fc593219b0b32d35dd6d495b9354416672aa6acf03d7c46",
+      "rejected": [
+        [
+          "b\"medium\"",
+          "b\"mid\""
+        ],
+        [
+          "lower>122",
+          "lower>121"
+        ],
+        [
+          "value<=21.0",
+          "value<21.0"
+        ]
+      ]
+    },
+    "web_events": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 13,
+      "wasm_passed": 13,
+      "replay_sha256": "dd5642b0a75a29de4e93a830f2a16dc41391614ceb4623791519718a43262ebc",
+      "rejected": [
+        [
+          "step&63",
+          "step&127"
+        ],
+        [
+          "return budget or memory",
+          "return budget and memory"
+        ],
+        [
+          "if once: return 2",
+          "if once: return 1"
+        ],
+        [
+          "if not live: return 0",
+          "if not live: return 2"
+        ],
+        [
+          "return backing",
+          "return backing+1"
+        ]
+      ]
+    },
+    "typed": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 93,
+      "wasm_passed": 93,
+      "replay_sha256": "15faa26a1f0fd3eff5a89387c89b64473d4720aa2dbaafe3fb20a9920c378d16",
+      "rejected": [
+        [
+          "count>row[4]",
+          "count>=row[4]"
+        ],
+        [
+          "if cursor[7]<=1: return 2",
+          "if cursor[7]<=1: return 1"
+        ],
+        [
+          "count!=row[3]",
+          "count==row[3]"
+        ],
+        [
+          "if d==64: return 1",
+          "if d==63: return 1"
+        ],
+        [
+          "if kind!=row[0]: return 2",
+          "if kind!=row[0]: return 1"
+        ],
+        [
+          "if pos!=bytes.len: return 1",
+          "if pos==bytes.len: return 1"
+        ],
+        [
+          "if tag>7: return 1",
+          "if tag>7: return 2"
+        ]
+      ]
+    },
+    "response": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 10,
+      "wasm_passed": 10,
+      "replay_sha256": "d08058c885e2e75f1793c6af8f0615ef2af63b33d289064804708a9fb93129fa",
+      "rejected": [
+        [
+          "state[2]>headroom-state[1]",
+          "state[2]>=headroom-state[1]"
+        ],
+        [
+          "if state[3]==2:",
+          "if state[3]==1:"
+        ],
+        [
+          "next=5",
+          "next=7"
+        ],
+        [
+          "tail[j]=chunk[j]",
+          "tail[j]=0"
+        ],
+        [
+          "next=8",
+          "next=4"
         ]
       ]
     }

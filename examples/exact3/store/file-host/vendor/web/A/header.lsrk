@@ -27,13 +27,18 @@ pub fn sw_change_header(edit b: Slice[u8], before, after: u8) -> u32:
 	let end=sw_seal(edit dst: b, end: 12, enclosing: false)
 	return kind
 
-fn sw_valid(b: Slice[u8], kind, size, used: u32) -> bool:
+fn sw_covered(b: Slice[u8], kind, size, used: u32) -> bool:
 	facets no_gc, fuel
 	if b.len!=size: return false
 	var version: u32=2
 	if kind==2 or kind==5 or kind==6: version=SW_VERSION
 	if sw_version_kind(b:, version:)!=kind: return false
 	if not sw_zero(b:, pos: used, end: size-4): return false
+	return true
+
+fn sw_valid(b: Slice[u8], kind, size, used: u32) -> bool:
+	facets no_gc, fuel
+	if not sw_covered(b:, kind:, size:, used:): return false
 	return b.read_u32_le(size-4)==sw_crc32(prior: 0, bytes: b.take(size-4))
 
 @export_abi
@@ -70,12 +75,16 @@ pub fn sw_run_header(lo, hi, id: u64, values: bool, edit dst: Slice[u8]) -> bool
 	let c=sw_put64(edit dst:, pos: b, n: id)
 	return sw_seal(edit dst:, end: c, enclosing: true)==64
 
+fn sw_run_covered(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if b.len<SW_RUN_HEADER or sw_version_kind(b:, version: 2)!=3: return false
+	return b[16]<=1 and sw_zero(b:, pos: 17, end: 36)
+
 @export_abi
 pub fn sw_run_file(b: Slice[u8], lo, hi, id: u64, values: bool) -> u32:
 	facets no_gc, fuel
 	if b.len<SW_RUN_HEADER: return SW_RUN_SHORT
-	if sw_version_kind(b:, version: 2)!=3: return SW_RUN_INVALID
-	if b[16]>1 or not sw_zero(b:, pos: 17, end: 36): return SW_RUN_INVALID
+	if not sw_run_covered(b): return SW_RUN_INVALID
 	if b.read_u32_le(60)!=sw_crc32(prior: 0, bytes: b.take(60)): return SW_RUN_INVALID
 	if sw_u64_at(b:, pos: 36)!=lo or sw_u64_at(b:, pos: 44)!=hi or sw_u64_at(b:, pos: 52)!=id: return SW_RUN_ID
 	if (b[16]==1)!=values: return SW_RUN_KIND

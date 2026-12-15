@@ -3,9 +3,9 @@ import os
 import re
 from pathlib import Path
 
-root = Path(os.environ['LANE_ROOT'])
-src = root / 'rust/js/value/tests/it'
-out = root / 'scratch'
+root = Path(os.environ['RUST_TREE'])
+src = root / 'js/value/tests/it'
+out = Path(os.environ['JV_OUT'])
 with (out / 'fixtures.rs').open('w') as dest:
     for name in ['json', 'decode', 'rows', 'slab']:
         s = (src / (name + '.rs')).read_text()
@@ -23,6 +23,8 @@ with (out / 'fixtures.rs').open('w') as dest:
             s = s.replace('let mut shapes =', 'crate::dag(&plan, root); let mut shapes =')
             s = s.replace('let err = Shape::from_plan', 'crate::dag(&deep_plan, combined); let err = Shape::from_plan')
         if name == 'rows':
+            s = s.replace('fn window() -> Shape', 'pub(super) fn window() -> Shape')
+            s = s.replace('body.join(",")', 'crate::remember(&body)')
             s = s.replace('reply_reusing(', 'crate::reuse(')
             s = s.replace('RefCell::new(Rows::default())', 'crate::fresh()')
         if name == 'slab':

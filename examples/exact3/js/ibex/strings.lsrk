@@ -1,4 +1,4 @@
-// A two-pass reply writer. Refuse before touching the published prefix.
+// A bounded reply writer. Refuse before touching the published prefix.
 // Raw UTF-16 is little endian. Rust as_chunks discards a final odd byte.
 const IBX_MAX: u32=67108864
 
@@ -59,22 +59,53 @@ fn ibx_emit(c: u32, edit dst: Slice[u8], at: u32) -> u32:
 	dst[at+width-1]=as_u8(128|(c&63))
 	return at+width
 
+// A full block of eight plain code units costs eight bytes. For all
+// other units the conservative bound is three. Tight replies use the
+// exact decoder only when that bound would rule out a possible fit.
+fn ibx_ascii(raw: Slice[u8], at: u32) -> bool:
+	facets no_gc
+	let word=raw.read_u64_le(at)|raw.read_u64_le(at+8)
+	return (word&0xff80ff80ff80ff80)==0
+
+@export_abi
+pub fn ibx_reservation(raw: Slice[u8], wide: bool, left: u64) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if wide:
+		let units=raw.len/2
+		if units>IBX_MAX: return 0
+		var bound=units*3
+		let count=units/8
+		for j in 0..<count:
+			if ibx_ascii(raw:, at: j*16): bound-=16
+		if bound<=IBX_MAX and as_u64(bound+5)<=left: return bound+5
+	let size=ibx_measure(raw:, wide:)
+	if as_u64(size)>left: return 0
+	return size
+
 @export_abi
 pub fn ibx_string(raw: Slice[u8], wide: bool, edit dst: Slice[u8], start: u32, limit: u64) -> u32:
 	facets no_gc, fuel
 	certify no_alloc
-	let size=ibx_measure(raw:, wide:)
-	if size==0 or start>dst.len: return 0
-	if size>dst.len-start or as_u64(start)+as_u64(size)>limit: return 0
-	dst[start]=2
-	for j in 0..<4:
-		dst[start+1+j]=as_u8((size-5)>>(8*j))
+	if start>dst.len or as_u64(start)>limit: return 0
+	var left=limit-as_u64(start)
+	if left>as_u64(dst.len-start): left=as_u64(dst.len-start)
+	if ibx_reservation(raw:, wide:, left:)==0: return 0
 	var end=raw.len
 	if wide: end=end&0xfffffffe
 	var i: u32=0
 	var pos=start+5
 	while i<end:
+		if wide and end-i>=16 and ibx_ascii(raw:, at: i):
+			for j in 0..<8:
+				dst[pos+j]=raw[i+2*j]
+			pos+=8
+			i+=16
+			continue
 		let c=ibx_scalar(raw:, i:, wide:)
 		pos=ibx_emit(c:, edit dst:, at: pos)
 		i+=ibx_stride(c:, wide:)
+	dst[start]=2
+	for j in 0..<4:
+		dst[start+1+j]=as_u8((pos-start-5)>>(8*j))
 	return pos

@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/packages/local-auth/src/lib.rs,406,src,partial,3,lib.lsrk schema.lsrk,K service and reducer decisions. Rust lends typed payloads and converts serde values
+modules/packages/local-auth/src/native.rs,215,src,partial,3,native.lsrk schema.lsrk,K prompt and count transitions. Rust invokes door and supplies typed args
+modules/packages/local-auth/src/tests.rs,397,test,replayed,3,oracle/adapter,All three original tests including real and double door traces

@@ -47,6 +47,8 @@ record CeSize:
 	err: u32
 
 record CeFrame:
+	cut: u32
+	skip_mark: bool
 	pc: u32
 	op: u32
 	next: u32
@@ -60,3 +62,8 @@ record CeFrame:
 	detail: u32
 	limit: u32
 
+
+record CeAngle:
+	q: u32
+	hi: f64
+	lo: f64

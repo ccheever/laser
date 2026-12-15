@@ -1,0 +1,44 @@
+// Each pre-order node occupies two words. Text spans borrow the call bytes.
+// Node 0 is the list itself. Zero nodes means BadArguments.
+@export_abi
+pub fn ja_decode(data: Slice[u8], edit nodes: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if data.len==0 or data[0]!=6: return 0
+	var left: FixedArray[u32, 65]=fixed_new()
+	left[0]=1
+	var depth: u32=0
+	var n: u32=0
+	var r=plan_sticky_new(plan_reader_new())
+	while true:
+		if left[depth]==0:
+			if depth==0: break
+			depth-=1
+			continue
+		left[depth]=left[depth]-1
+		if n>=nodes.len/2: return 0
+		let tag=as_u32(plan_reader_u8(edit r:, data:))
+		var bits: u64=0
+		var children: u32=0
+		if tag>7: return 0
+		if tag==0:
+			bits=plan_reader_f64(edit r:, data:)
+			if ((bits>>52)&2047)==2047: return 0
+		if tag==1:
+			if plan_reader_u8(edit r:, data:)!=0: bits=1
+		if tag==2:
+			let text=plan_reader_str(edit r:, data:)
+			bits=as_u64(text.offset)|(as_u64(text.len)<<32)
+		if tag==5: children=1
+		if tag>=6:
+			children=plan_reader_count(edit r:, data:)
+			bits=as_u64(children)
+		if plan_sticky_failed(r): return 0
+		nodes[n*2]=as_u64(tag)
+		nodes[n*2+1]=bits
+		n+=1
+		if children!=0:
+			if depth==64: return 0
+			depth+=1
+			left[depth]=children
+	if r.pos!=data.len: return 0
+	return n

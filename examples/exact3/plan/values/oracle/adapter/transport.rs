@@ -68,3 +68,8 @@ pub fn schema(plan: &Plan) -> Vec<u8> {
     }
     d
 }
+pub fn items(values: &[Value]) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    children(&mut bytes, values, 6);
+    bytes
+}

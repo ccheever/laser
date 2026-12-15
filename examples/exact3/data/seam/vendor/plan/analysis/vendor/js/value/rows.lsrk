@@ -1,0 +1,159 @@
+// Live rows are the next generation. Relocate surviving byte ranges
+// in storage order so no write can overtake an unread range.
+fn jv_settle(edit rows: Arena[JvRow], edit data: Arena[u8], ok: bool) -> bool:
+	facets fuel, no_gc
+	var size: u32=0
+	var count: u32=0
+	let n=rows.len
+	for i in 0..<n:
+		var r=rows[i]
+		if not ok or not r.live: continue
+		let width=r.size+r.count
+		if r.at!=size:
+			for j in 0..<width:
+				data[size+j]=data[r.at+j]
+		r.at=size
+		r.live=false
+		rows[count]=r
+		size+=width
+		count+=1
+	while rows.len>count:
+		invariant rows.len>=count
+		rows.pop()
+	while data.len>size:
+		invariant data.len>=size
+		data.pop()
+	return true
+
+fn jv_same_row(data: Arena[u8], r: JvRow, s: Slice[u8], start: u32) -> bool:
+	let n=r.size
+	for i in 0..<n:
+		if data[r.at+i]!=s[start+i]: return false
+	return true
+
+fn jv_distinct(spec: Slice[u8], row: JvType, fields: Arena[JvField]) -> bool:
+	let n=row.count
+	for i in 0..<n:
+		let a=fields[row.first+i]
+		for j in 0..<i:
+			let b=fields[row.first+j]
+			if a.size!=b.size: continue
+			var same=true
+			let size=a.size
+			for k in 0..<size:
+				if spec[a.name+k]!=spec[b.name+k]:
+					same=false
+					break
+			if same: return false
+	return true
+
+fn jv_keep(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty, id: u32, edit t: Arena[JvNode], edit pool: Arena[u8], edit rows: Arena[JvRow], edit data: Arena[u8], edit hits: u32, collide: bool) -> bool:
+	var v=t[id]
+	let size=v.end-v.start
+	if size<64 or v.tag!=JV_OBJECT: return true
+	var hash=JV_FNV
+	for i in 0..<64:
+		hash=jv_hash(hash:, x: as_u32(s[v.start+i]))
+	if collide: hash=0
+	var bucket: u32=0
+	var found=JV_END
+	for i in 0..<rows.len:
+		let r=rows[i]
+		if r.hash!=hash or r.ty!=ty: continue
+		if r.live:
+			bucket+=1
+		else:
+			if found==JV_END and r.size==size and jv_same_row(data:, r:, s:, start: v.start): found=i
+	if found!=JV_END:
+		let r=rows[found]
+		if bucket<8: rows[found].live=true
+		hits+=1
+		v.off=pool.len
+		v.count=r.count
+		if not jv_copy(edit buf: pool, pool: data, at: r.at+size, n: r.count): return false
+	else:
+		if bucket>=8: return true
+		var why: Arena[u8]=arena_new(0)
+		var value: Arena[u8]=arena_new(0)
+		if not jv_decode(spec:, types:, fields:, ty:, t:, pool:, root: id, projection: false, edit buf: value, edit why:): return false
+		if why.len!=0: return true
+		let at=data.len
+		if not jv_part(edit buf: data, s:, at: v.start, n: size): return false
+		if not jv_copy(edit buf: data, pool: value, at: 0, n: value.len): return false
+		if not rows.push(JvRow(hash:, ty:, at:, size:, count: value.len, live: true)): return false
+		v.off=pool.len
+		v.count=value.len
+		if not jv_copy(edit buf: pool, pool: value, at: 0, n: value.len): return false
+	v.tag=JV_REF
+	t[id]=v
+	return true
+
+// Reuse stops at a list. A cached outer record already contains every
+// nested list value. Independent sibling lists retain separate type IDs.
+fn jv_prepare(s, spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], root: u32, edit t: Arena[JvNode], edit pool: Arena[u8], edit rows: Arena[JvRow], edit data: Arena[u8], edit hits: u32, collide: bool) -> bool:
+	var work: Arena[JvFrame]=arena_new(0)
+	if not work.push(jv_frame(ty: types.len-1, id: root, field: JV_END)): return false
+	let limit=t.len
+	for i in 0..<limit:
+		if i==work.len: break
+		let f=work[i]
+		let obj=t[f.id]
+		var shape=types[f.ty]
+		for j in 0..<types.len:
+			if shape.tag!=JV_OPTION: break
+			shape=types[shape.elem]
+		if shape.tag!=obj.tag: continue
+		if obj.tag==JV_OBJECT:
+			if not jv_distinct(spec:, row: shape, fields:): continue
+			// A duplicate input key overwrites the answer, but the earlier
+			// value has already contributed rows to the cache.
+			var id=obj.raw
+			let n=shape.count
+			for member in 0..<limit:
+				if id==JV_END: break
+				let v=t[id]
+				for j in 0..<n:
+					let field=fields[shape.first+j]
+					if jv_match(pool:, at: v.key, size: v.size, s: spec, field:):
+						if not work.push(jv_frame(ty: field.ty, id:, field: JV_END)): return false
+						break
+				id=v.link
+		if obj.tag==JV_ARRAY:
+			let row=types[shape.elem]
+			if row.tag!=JV_OBJECT or not jv_distinct(spec:, row:, fields:): continue
+			let n=obj.count
+			var id=obj.first
+			for j in 0..<n:
+				let child=t[id]
+				if not jv_keep(s:, spec:, types:, fields:, ty: shape.elem, id:, edit t:, edit pool:, edit rows:, edit data:, edit hits:, collide:): return false
+				id=child.next
+	return true
+
+fn jv_reuse(s, spec: Slice[u8], edit rows: Arena[JvRow], edit data: Arena[u8], edit hits: u32, collide: bool, edit dst: Arena[u8]) -> bool:
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var c=JvCursor(native: false, at: 0, back: 0)
+	let e=jv_parse(s:, edit t:, edit pool:, edit c:)
+	if e==JV_END: return false
+	if e!=0:
+		let reset=jv_settle(edit rows:, edit data:, ok: false)
+		if not dst.push(1): return false
+		return jv_error_text(edit buf: dst, s:, c:, code: e)
+	if not jv_types(s: spec, edit types:, edit fields:): return false
+	let envelope=t[0]
+	var candidate=envelope.raw
+	let limit=t.len
+	if envelope.tag==JV_OBJECT:
+		for i in 0..<limit:
+			if candidate==JV_END: break
+			let v=t[candidate]
+			if jv_bytes(pool:, at: v.key, n: v.size, s: b"value"):
+				if not jv_prepare(s:, spec:, types:, fields:, root: candidate, edit t:, edit pool:, edit rows:, edit data:, edit hits:, collide:): return false
+			candidate=v.link
+	let root=jv_remove(edit t:, pool:, root: 0, key: b"value")
+	if not jv_envelope(edit dst:, t:, pool:): return false
+	if root!=JV_END:
+		let settled=jv_settle(edit rows:, edit data:, ok: true)
+	return jv_answer(spec:, types:, fields:, ty: types.len-1, t:, pool:, root:, projection: false, edit dst:)

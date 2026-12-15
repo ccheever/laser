@@ -32,7 +32,7 @@ contract/lower/src/disabled_look.rs,70,src,untouched,0,,groups
 contract/lower/src/editor_grammar.rs,311,src,untouched,0,,vocabulary
 contract/lower/src/edits.rs,388,src,untouched,0,,values
 contract/lower/src/entry.rs,618,src,untouched,0,,entry
-contract/lower/src/error.rs,128,src,complete,2,foundation/operand.lsrk foundation/error.lsrk foundation/bytes.lsrk,Diagnostics and unsigned operand checks
+contract/lower/src/error.rs,128,src,complete,3,foundation/operand.lsrk foundation/error.lsrk foundation/bytes.lsrk,Diagnostics and unsigned operand checks
 contract/lower/src/expr.rs,1353,src,untouched,0,,expressions
 contract/lower/src/fetches.rs,689,src,untouched,0,,sources
 contract/lower/src/fields.rs,197,src,untouched,0,,controls
@@ -55,7 +55,7 @@ contract/lower/src/headings.rs,124,src,untouched,0,,controls
 contract/lower/src/icon_svg.rs,839,src,untouched,0,,assets
 contract/lower/src/icons.rs,514,src,untouched,0,,assets
 contract/lower/src/icons/confined.rs,112,src,untouched,0,,assets
-contract/lower/src/identity.rs,11,src,complete,2,foundation/identity.lsrk,Package version 0.1.0 at pin
+contract/lower/src/identity.rs,11,src,complete,3,foundation/identity.lsrk,Package version 0.1.0 at pin
 contract/lower/src/images.rs,207,src,untouched,0,,assets
 contract/lower/src/intersect.rs,40,src,untouched,0,,locales
 contract/lower/src/keyframes.rs,532,src,untouched,0,,styles
@@ -100,7 +100,7 @@ contract/lower/src/static_data.rs,192,src,untouched,0,,expressions
 contract/lower/src/stmts.rs,643,src,untouched,0,,expressions
 contract/lower/src/strings.rs,138,src,untouched,0,,locales
 contract/lower/src/style_hosts.rs,156,src,untouched,0,,vocabulary
-contract/lower/src/style_names.rs,489,src,complete,2,foundation/style_names.lsrk foundation/style_table.lsrk foundation/bytes.lsrk,292 style targets and 19 renames plus press checks
+contract/lower/src/style_names.rs,489,src,complete,3,foundation/style_names.lsrk foundation/style_table.lsrk foundation/bytes.lsrk,292 style targets and 19 renames plus press checks
 contract/lower/src/surface_signatures.rs,137,src,untouched,0,,sources
 contract/lower/src/svg.rs,1491,src,untouched,0,,graphics
 contract/lower/src/svg/hoist.rs,174,src,untouched,0,,graphics
@@ -138,7 +138,7 @@ contract/lower/src/values/style_syntax.rs,146,src,untouched,0,,values
 contract/lower/src/values/tests.rs,157,test,untouched,0,,values
 contract/lower/src/var_tokens.rs,1014,src,untouched,0,,params
 contract/lower/src/vocab.rs,539,src,untouched,0,,vocabulary
-contract/lower/src/warning_rank.rs,171,src,complete,2,foundation/warning_rank.lsrk foundation/error.lsrk foundation/bytes.lsrk,Stable rank and one-scheme formatting
+contract/lower/src/warning_rank.rs,171,src,complete,3,foundation/warning_rank.lsrk foundation/error.lsrk foundation/bytes.lsrk,Stable rank and one-scheme formatting
 contract/lower/src/warnings.rs,1410,src,untouched,0,,diagnostics
 contract/lower/src/warnings/container.rs,191,src,untouched,0,,warnings_layout
 contract/lower/src/warnings/contrast.rs,109,src,untouched,0,,warnings_content

@@ -1,0 +1,10 @@
+pub fn test_ch_admit() -> bool:
+	var dst: FixedArray[u8, 320]=fixed_new()
+	if ch_admit(target: b"native", edit dst: dst.as_mut_slice())!=0: return false
+	return ch_admit(target: b"wasm32-unknown-unknown", edit dst: dst.as_mut_slice())==12884901888
+
+pub fn test_ch_admission_packet() -> bool:
+	var h: FixedArray[u64, 128]=fixed_new()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let n=ca_roundtrip(s: b"\x01\x0a\x02\x0f", tag: 10, edit h: h.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==17179869184 and dst.as_slice().eq_at(0, b"\x01\x0a\x02\x0f")

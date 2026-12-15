@@ -1,0 +1,136 @@
+fn svg_float(s: Slice[u8]) -> f32:
+	facets no_gc, fuel
+	let x=num_parse_f64(s)
+	if x.status!=0: return f32_from_bits(0x7fc00000)
+	return f64_to_f32(f64_from_bits(x.bits))
+
+fn svg_finite(x: f32) -> bool:
+	return (f32_to_bits(x)&0x7fffffff)<0x7f800000
+
+fn svg_pixels(s: Slice[u8],initial: bool) -> f32:
+	facets no_gc, fuel
+	var i=s.len
+	while i!=0:
+		let num=num_parse_f64(s.take(i))
+		if num.status!=0:
+			i-=1
+			continue
+		let n=f64_to_f32(f64_from_bits(num.bits))
+		if not svg_finite(n) or n<0.0: return -1.0
+		let u=s.tail(svg_trim(s:,i:))
+		if u.len==0 or svg_ci(s: u,t: b"px"): return n
+		var factor: f32=0.0
+		let inch: f32=96.0
+		let four: f32=4.0
+		let three: f32=3.0
+		let mm: f32=25.4
+		let cm: f32=2.54
+		let quarter: f32=101.6
+		if svg_ci(s: u,t: b"pt"): factor=four/three
+		if svg_ci(s: u,t: b"pc"): factor=16.0
+		if svg_ci(s: u,t: b"mm"): factor=inch/mm
+		if svg_ci(s: u,t: b"cm"): factor=inch/cm
+		if svg_ci(s: u,t: b"in"): factor=inch
+		if svg_ci(s: u,t: b"q"): factor=inch/quarter
+		if initial and (svg_ci(s: u,t: b"em") or svg_ci(s: u,t: b"rem")): factor=16.0
+		let x=n*factor
+		if factor==0.0 or not svg_finite(x): return -1.0
+		return x
+	return -1.0
+
+fn svg_view_box(s: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var n: u32=0
+	var a: u32=0
+	var p: u32=0
+	while p<s.len:
+		let next=base_scalar(s:,at: p)
+		let x=as_u32(next)
+		if x==44 or svg_white(x):
+			if a<p:
+				let val=num_parse_f64(s.tail(a).take(p-a))
+				if val.status==0:
+					let f=f64_to_f32(f64_from_bits(val.bits))
+					if n>=4 or not svg_finite(f) or (n>=2 and f<=0.0): return false
+					dst[3+n]=f32_to_bits(f)
+					n+=1
+			a=as_u32(next>>32)
+		p=as_u32(next>>32)
+	if a<p:
+		let val=num_parse_f64(s.tail(a))
+		if val.status==0:
+			let f=f64_to_f32(f64_from_bits(val.bits))
+			if n!=3 or not svg_finite(f) or f<=0.0: return false
+			dst[6]=f32_to_bits(f)
+			n+=1
+	return n==4
+
+// The Rust type is public. Presence is independent of payload even
+// for caller-constructed zero dimensions.
+@export_abi
+pub fn svg_size(edit dst: Slice[u32]) -> bool:
+	if dst.len<9: return false
+	let flags=dst[0]
+	var w: f32=300.0
+	var h: f32=150.0
+	if (flags&1)!=0: w=f32_from_bits(dst[1])
+	if (flags&2)!=0: h=f32_from_bits(dst[2])
+	if (flags&4)!=0:
+		let x=f32_from_bits(dst[5])
+		let y=f32_from_bits(dst[6])
+		if (flags&3)==0:
+			w=x
+			h=y
+		if (flags&3)==1: h=w/(x/y)
+		if (flags&3)==2: w=h*(x/y)
+	dst[7]=f32_to_bits(w)
+	dst[8]=f32_to_bits(h)
+	return true
+
+@export_abi
+pub fn svg_read(s,data: Slice[u8],rows: Slice[u32],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len<9 or rows.len%6!=0: return false
+	if as_u32(base_validate(s))!=s.len or as_u32(base_validate(data))!=data.len: return false
+	var seen: u32=0
+	dst[0]=0
+	let count=rows.len/6
+	for i in 0..<count:
+		let k=i*6
+		let a=rows[k+2]
+		let b=rows[k+3]
+		let c=rows[k+4]
+		let d=rows[k+5]
+		if b<a or b>s.len or d<c or d>data.len: return false
+		let name=s.tail(a).take(b-a)
+		let raw=data.tail(c).take(d-c)
+		if as_u32(base_validate(raw))!=raw.len: return false
+		if svg_eq(s: name,t: b"viewBox") and (seen&4)==0:
+			seen=seen|4
+			if svg_view_box(s: raw,edit dst:): dst[0]=dst[0]|4
+		var bit: u32=0
+		if svg_eq(s: name,t: b"width"): bit=1
+		if svg_eq(s: name,t: b"height"): bit=2
+		if bit==0 or (seen&bit)!=0: continue
+		seen=seen|bit
+		let j=svg_trim(s: raw,i: 0)
+		let end=svg_end(s: raw,i: j)
+		let f=svg_pixels(s: raw.tail(j).take(end-j),initial: true)
+		if f>0.0:
+			dst[0]=dst[0]|bit
+			dst[bit]=f32_to_bits(f)
+	return svg_size(edit dst:)
+
+@export_abi
+pub fn svg_natural(s: Slice[u8],edit data: Slice[u8],edit rows: Slice[u32],edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not svg_sniff(s): return 2
+	let text=s.take(as_u32(base_validate(s)))
+	var meta: FixedArray[u32,5]=fixed_new()
+	let rc=svg_xml(s: text,mode: 1,limit: 1048576,edit dst: data,edit rows:,edit meta: meta.as_mut_slice())
+	if rc==1: return 1
+	if rc!=0 or meta[0]==0 or rows[0]>2: return 2
+	let tag=text.tail(rows[2]).take(rows[3]-rows[2])
+	if not svg_eq(s: tag,t: b"svg") and not svg_eq(s: tag,t: b"svg:svg"): return 2
+	if not svg_read(s: text,data: data.take(meta[1]),rows: rows.tail(6).take(meta[0]-6),edit dst:): return 1
+	return 0

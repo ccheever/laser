@@ -3,6 +3,7 @@ The separate oracle binary re-evaluates the vectors against the stock crate.
 """
 import os
 import shutil
+import receivers
 from pathlib import Path
 
 reference = Path(os.environ['RUST_TREE'])
@@ -15,12 +16,15 @@ stock = reference / 'engine/api/src'
 fixture = Path('engine/api/tests/completions/image_scene.rs')
 
 def prepare():
+    (api.parent/"examples/ea_wire.rs").unlink(missing_ok=True)
+    (api.parent/"collections/examples/ea_calls.rs").unlink(missing_ok=True)
     if root.exists():
         shutil.copy2(reference/"Cargo.lock", root/"Cargo.lock")
         shutil.copy2(stock.parent/"Cargo.toml", api.parent/"Cargo.toml")
     if not root.exists():
         shutil.copytree(reference, root, symlinks=True,
                         ignore=shutil.ignore_patterns('target', '.git'))
+    for path in receivers.sources: shutil.copy2(reference/path,root/path)
     shutil.copy2(reference/fixture,root/fixture)
     for path in stock.glob('*.rs'):
         shutil.copy2(path, api / path.name)
@@ -71,7 +75,10 @@ fn ea_log(value: String) {
         ('fn into_parts(', '"shown {} {:?}", self.secure_at_capture as u8,self.event'),
     ]:
         lib = splice(lib, name, f'ea_log(format!({fmt}));\n@body')
-    (api / 'lib.rs').write_text(lib)
+    (api / 'lib.rs').write_text(lib+receivers.helper)
+    for path in receivers.sources:
+        (root/path).write_text(receivers.instrument((reference/path).read_text(),splice))
+    (root/fixture).write_text(receivers.instrument((root/fixture).read_text(),splice))
     reply = (stock / 'reply_authority.rs').read_text()
     reply = splice(reply, 'fn check_construction(', """
     let seen=std::cell::Cell::new(0u32);

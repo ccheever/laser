@@ -17,6 +17,7 @@ for script in replay packets traces large lexemes oversize pages limit retained;
 done
 ulimit -s 65536
 python3 oracle/suites.py "$@"
+python3 oracle/owner.py
 (source oracle/check.sh) 2>&1 | tee "$S/build.log"
 PYTHONPATH=oracle python3 -c 'from suites import mutation_runs; mutation_runs()' "$@"
 (source oracle/adapter/run.sh)

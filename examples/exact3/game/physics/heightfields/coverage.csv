@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/physics/heightfields/src/field.rs,182,src,complete,3,field.lsrk,Physics 3D retains sealing and visitor callbacks
+game/physics/heightfields/src/lib.rs,7,src,complete,3,field.lsrk,Recipe exports
+game/physics/heightfields/src/tests.rs,64,test,replayed,3,oracle/vectors.lsrk,Full size also through native adapter and wasm

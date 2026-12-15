@@ -22,11 +22,15 @@ pub fn test_ibx_timer_{m}() -> bool:
 	var state: FixedArray[u64, 6]=fixed_new()
 	var slots: FixedArray[u64, 30]=fixed_new()
 	var due: FixedArray[u64, 40]=fixed_new()
+	if ibx_open_actor(edit state: state.as_mut_slice(), mode: {m}, epoch: 5)!={}: return false
+	if ibx_actor_meta(state: state.as_slice(), field: 5)!=5 or ibx_actor_meta(state: state.as_slice(), field: 3)!={m}: return false
+	if ibx_actor_result(state: state.as_slice(), draws: 1)!={}: return false
+	if not ibx_actor_result(state: state.as_slice(), draws: 0): return false
 	state[1]=1
 	state[3]={m}
 	state[5]=5
 	if ibx_can_turn(state: state.as_slice(), epoch: 4)!=2: return false
-	if ibx_can_turn(state: state.as_slice(), epoch: 5)!=0: return false"
+	if ibx_can_turn(state: state.as_slice(), epoch: 5)!=0: return false", (m%2==1) as u32,m!=3
         )
         .unwrap();
         let mut step = 0;
@@ -90,6 +94,7 @@ pub fn test_ibx_timer_{m}() -> bool:
         ));
         writeln!(f,"\tif ibx_shutdown(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice())!={cancelled}: return false
 	if ibx_schedule(edit state: state.as_mut_slice(), edit slots: slots.as_mut_slice(), delay: 0, period: 0, repeats: false)!=4294967294: return false
-	return state[2]==0 and ibx_can_turn(state: state.as_slice(), epoch: 5)==1").unwrap();
+	if not ibx_actor_closed(edit state: state.as_mut_slice()): return false
+	return state[4]==2 and state[2]==0 and ibx_can_turn(state: state.as_slice(), epoch: 5)==1").unwrap();
     }
 }

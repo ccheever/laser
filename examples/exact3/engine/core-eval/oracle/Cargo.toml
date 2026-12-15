@@ -21,3 +21,6 @@ path="../../rust/engine/core-eval/tests/record.rs"
 [[bin]]
 name="harvest"
 path="harvest.rs"
+[[test]]
+name="zz_abi"
+path="abi.rs"

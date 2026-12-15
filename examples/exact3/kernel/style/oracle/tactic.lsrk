@@ -8,5 +8,5 @@ pub fn test_ks_tactic() -> bool:
 	for i in 0..<count:
 		let got=ks_block_tactic_from_sides(data.read_u32_le(i*8))
 		if got!=data.read_u32_le(i*8+4): return false
-		if got!=0xffffffff and ks_block_tactic_sides(got)!=got: return false
+		if ks_block_tactic_sides(data.read_u32_le(i*8))!=got: return false
 	return true
