@@ -1,0 +1,90 @@
+{
+  "host": [
+    "Darwin",
+    "arm64"
+  ],
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    {
+      "command": "$LASER build $TMPDIR/gm_validation.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libcandidate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O $TMPDIR/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ],
+  "rung1": {
+    "approved": 8,
+    "residual": 22
+  },
+  "rung2": {
+    "vectors": {
+      "validation": 220
+    },
+    "generated": {},
+    "refused": {
+      "levels==1 -> levels==2": 2,
+      "clear and discard -> clear or discard": 8,
+      "<=as_u64(width) -> <as_u64(width)": 1,
+      "x>a -> x>=a": 4,
+      "<=cap/as_u64(z) -> <cap/as_u64(z)": 3,
+      "bytes>size -> bytes>=size": 6,
+      "width>room-offset -> width>=room-offset": 6,
+      "last=as_u64(instances) -> last=as_u64(end)": 6
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 22,
+    "failed": 0
+  }
+}

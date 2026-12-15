@@ -1,0 +1,11 @@
+from "gm_validation.lsrk" import gm_validation_clip, gm_validation_threads, gm_validation_draw, gm_validation_texture
+fn gm_test_draw(indexed, wide: bool, size, step, stride, bound, tag, offset: u64) -> u32:
+	facets fuel
+	var rows: FixedArray[u64, 8]=fixed_new()
+	rows[0]=step
+	rows[1]=stride
+	rows[2]=bound
+	rows[3]=2
+	rows[6]=tag
+	rows[7]=offset
+	return gm_validation_draw(indexed:, wide:, size:, end: 3, instances: 2, rows: rows.as_slice())

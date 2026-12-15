@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/metal/src/validate.rs,532,src,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/validate.rs,532,src,partial,2,gm_validation.lsrk,K decides transient and scissor uses plus workgroup and draw bounds. Rust retains the command visitor and the borrowed variant and invalidation tables.
 gpu/metal/src/validation_tests.rs,626,test,untouched,0,,Original Rust fixture or implementation.
 gpu/metal/src/invalidation_tests.rs,407,test,untouched,0,,Original Rust fixture or implementation.
 gpu/metal/src/serves_tests.rs,216,test,untouched,0,,Original Rust fixture or implementation.

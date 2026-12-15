@@ -11,3 +11,4 @@
 Run ./check.sh for the isolated differential and ../check.sh for the full
 device and painter adapter. The control flow for variant lookup, binding
 reflection and invalidation remains in the original command visitor.
+Scaffolding includes 242 Rust oracle lines and 39 Rust adapter lines.

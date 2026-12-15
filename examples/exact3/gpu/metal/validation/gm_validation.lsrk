@@ -1,0 +1,52 @@
+// Operation 0 checks the descriptor, 1 a color/depth attachment and
+// 2 the resolve or presentation target. Device usage bits come from types.rs.
+@export_abi
+pub fn gm_validation_texture(usage, op, levels, layers: u32, clear, discard: bool) -> bool:
+	if (usage&16)==0: return true
+	if op==0: return usage==24 and levels==1 and layers==0
+	return op==1 and clear and discard
+
+@export_abi
+pub fn gm_validation_clip(x, y, w, h, width, height: u32) -> bool:
+	return as_u64(x)+as_u64(w)<=as_u64(width) and as_u64(y)+as_u64(h)<=as_u64(height)
+
+@export_abi
+pub fn gm_validation_threads(x, y, z, a, b, c: u32, cap: u64) -> bool:
+	if x==0 or y==0 or z==0: return false
+	if x>a or y>b or z>c: return false
+	// The reference saturates to MAX, including when the cap is MAX.
+	if cap==0xffffffffffffffff: return true
+	return as_u64(x)*as_u64(y)<=cap/as_u64(z)
+
+// Layout loan repeats step, stride, size, attribute count, then
+// (format, offset) pairs. Refusals retain index, vertex, instance order.
+@export_abi
+pub fn gm_validation_draw(indexed, wide: bool, size: u64, end, instances: u32, rows: Slice[u64]) -> u32:
+	facets fuel
+	if indexed:
+		var bytes: u64=2
+		if wide: bytes=4
+		if as_u64(end)*bytes>size: return 1
+	var i: u32=0
+	while i<rows.len:
+		let instance=rows[i]==1
+		let stride=rows[i+1]
+		let bound=rows[i+2]
+		let n=as_u32(rows[i+3])
+		i=i+4
+		if instance or not indexed:
+			var last=as_u64(end)-1
+			var reason: u32=2
+			if instance:
+				last=as_u64(instances)-1
+				reason=3
+			if last!=0 and stride>bound/last: return reason
+			let room=bound-stride*last
+			for j in 0..<n:
+				let tag=rows[i+j*2]
+				let offset=rows[i+j*2+1]
+				var width: u64=4
+				if tag<4: width=(tag+1)*4
+				if offset>room or width>room-offset: return reason
+		i=i+n*2
+	return 0
