@@ -1,0 +1,22 @@
+@export_abi
+pub fn mac_segments(tabs, radio: bool) -> bool:
+	facets no_gc
+	return tabs or radio
+
+@export_abi
+pub fn mac_faces(families: bool, weights: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if families or weights.len==0: return true
+	for i in 0..<weights.len:
+		if weights[i]%100!=0: return true
+	return false
+
+@export_abi
+pub fn mac_menu_rows(native, context, status, dialogs: bool) -> bool:
+	facets no_gc
+	return native and (context or (status and dialogs))
+
+@export_abi
+pub fn mac_worker(enabled, release, scroll, no_std, lists, workspace: bool) -> bool:
+	facets no_gc
+	return enabled and release and scroll and not no_std and (lists or workspace)

@@ -17,3 +17,21 @@ fn observed(op: &'static str) {
         }
     }
 }
+
+// A separate process per negative control. Refuse only the first call
+// so that cleanup paths can still run normally on unwinding.
+fn bypass(op: &str) -> bool {
+    use std::sync::{
+        OnceLock,
+        atomic::{AtomicBool, Ordering},
+    };
+    static WANTED: OnceLock<String> = OnceLock::new();
+    static TRIPPED: AtomicBool = AtomicBool::new(false);
+    if WANTED.get_or_init(|| std::env::var("WG_BYPASS").unwrap_or_default()) == op
+        && !TRIPPED.swap(true, Ordering::Relaxed)
+    {
+        eprintln!("WG_BYPASS {op}");
+        return true;
+    }
+    false
+}

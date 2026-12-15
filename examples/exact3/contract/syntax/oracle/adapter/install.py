@@ -35,3 +35,10 @@ code=p.read_text()
 a=code.index("pub const HOST_COMMANDS")
 b=code.index("];",a)+2
 p.write_text(code[:a]+table("HOST_COMMANDS")+code[b:])
+code=p.read_text()
+a=code.index("    pub(crate) fn token(self) -> Self {")
+b=code.index("/// The commands a host answers",a)
+c=code.index("impl std::fmt::Display for TypeExpr",b)
+assert code[c:].count("pub fn ")==1
+shutil.copyfile(adapter/"type_rows.rs",src/"type_rows.rs")
+p.write_text(code[:a]+(adapter/"lib_impl.rs").read_text()+"\n"+code[b:c]+(adapter/"type_impl.rs").read_text())

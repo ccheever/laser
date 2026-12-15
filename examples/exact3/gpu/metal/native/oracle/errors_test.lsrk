@@ -1,0 +1,14 @@
+from "native_errors.lsrk" import gm_native_step
+
+fn gm_native_error_trace(log: Slice[u8], discard: bool) -> bool:
+	facets fuel
+	var stack: FixedArray[u32, 9]=fixed_new()
+	var request: u32=0
+	var offset: u32=0
+	for step in 0..<log.len/10:
+		if as_u32(log[offset])!=stack[0] or as_u32(log[offset+1])!=request: return false
+		request=gm_native_step(edit stack: stack.as_mut_slice(), request:, answer: log.read_u64_le(offset+2))
+		offset+=10
+	if offset!=log.len: return false
+	if discard: return request==10
+	return request==11

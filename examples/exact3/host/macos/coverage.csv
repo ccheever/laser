@@ -1,0 +1,46 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+host/macos/src/admit.rs,200,src,partial,1,admit.lsrk,Refusal hint table and projected motion predicates. Rust owns extraction of guarded declarations and admission sites and whole-plan validation
+host/macos/src/admit_tests.rs,23,test,untouched,0,,Pending
+host/macos/src/build.rs,1494,build,partial,1,build.lsrk prebuilt.lsrk,Swift job flag emission and plan digest only. Rust owns orchestration and dev host caching
+host/macos/src/build_tests.rs,143,test,untouched,0,,Pending
+host/macos/src/calls.rs,248,src,partial,2,calls.lsrk bytes.lsrk,Emitter only. Rust still selects providers and compiles app.ts
+host/macos/src/launch.rs,79,src,partial,2,launch.lsrk bytes.lsrk,Validation and emission. Rust still walks and sorts source paths
+host/macos/src/lib.rs,406,src,partial,1,config.lsrk validate.lsrk,Executable name reached rung 2. Default identifier and window and identity and store validation build. Rust still owns parsing
+host/macos/src/links.rs,1482,src,partial,2,links.lsrk weights.lsrk captured.lsrk,Both outputs replay. Rust projects selected flags including archive piece and retains image source for build cache hashing
+host/macos/src/links_desktop.rs,1237,src,complete,2,links_desktop.lsrk,K owns desktop branch selection and output. Two three-arm fixtures and 257 native pairs
+host/macos/src/links_optional.rs,1337,src,complete,2,links_optional.lsrk,K owns optional branch selection and output. Two three-arm fixtures and 257 native pairs
+host/macos/src/native_views.rs,42,src,complete,2,native_views.lsrk bytes.lsrk,All worker and module and native-view combinations replayed
+host/macos/src/package.rs,296,src,partial,1,package.lsrk,Notary acceptance after decoding and disk image poll decision. Rust still owns tool commands and staging
+host/macos/src/plist.rs,233,src,partial,1,plist.lsrk,XML body and entitlement emission. Rust still serializes workspace JSON and appends plan menu and permission fragments
+host/macos/src/prebuilt.rs,128,src,partial,1,prebuilt.lsrk,SHA-256 and hex. Rust still serializes recipe and manages staging and cache files
+host/macos/src/publish.rs,181,src,partial,1,publish.lsrk,Installation and rollback state and pack entry checks. Rust still walks source trees and prepares paths
+host/macos/src/reader.rs,204,src,partial,1,reader.lsrk documents.lsrk,Rung 2 emitter. K classifies literal sources. Rust still walks the plan and bundles resolved documents
+host/macos/src/resources.rs,412,src,partial,1,resources.lsrk,Path component and reserved and private key checks. Rust owns ICU folding and directory handles and collision map
+host/macos/src/resources_tests.rs,176,test,untouched,0,,Pending
+host/macos/src/select.rs,832,src,partial,1,select.lsrk,Worker eligibility and selected plan predicates. Rust still traverses the plan and builds the archive recipe
+host/macos/src/updates.rs,74,src,complete,2,updates.lsrk bytes.lsrk,Both delivery and Ibex flags exhaustively replayed
+host/macos/src/workspace.rs,101,src,partial,1,workspace.lsrk validate.lsrk,Shape and identifier and node kind checks. Rust still owns plan traversal and diagnostics
+host/macos/tests/app_modules.rs,161,test,untouched,0,,Pending
+host/macos/tests/appkit_hardware.rs,1491,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/buttons/mod.rs,346,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/fieldbook.rs,934,test,untouched,0,,Pending
+host/macos/tests/hostless.rs,1500,test,untouched,0,,Pending
+host/macos/tests/ibex.rs,453,test,untouched,0,,Pending
+host/macos/tests/mail/clipboard.rs,71,test,untouched,0,,Pending
+host/macos/tests/mail/load/mod.rs,83,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/mail/mod.rs,1058,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/mail/network.rs,127,test,untouched,0,,Pending
+host/macos/tests/mail/store.rs,61,test,untouched,0,,Pending
+host/macos/tests/menus/mod.rs,351,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/motion_admission.rs,122,test,untouched,0,,Pending
+host/macos/tests/navigation_insets.rs,148,test,untouched,0,,Pending
+host/macos/tests/package/mod.rs,336,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/reader.rs,161,test,untouched,0,,Pending
+host/macos/tests/reader/mod.rs,91,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/select.rs,331,test,untouched,0,,Pending
+host/macos/tests/select/mod.rs,14,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/tabs/mod.rs,16,test,untouched,0,,UI and hardware fixtures
+host/macos/tests/tabs/selection.rs,67,test,untouched,0,,Pending
+host/macos/tests/updates.rs,119,test,untouched,0,,Pending
+host/macos/tests/worker.rs,1043,test,untouched,0,,Pending
+host/macos/tests/workspace.rs,183,test,untouched,0,,Pending

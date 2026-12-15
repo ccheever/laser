@@ -3,7 +3,7 @@
   "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "39dcec18072d4063e01a37f89da14da2783cc65c0743cdb33e1a7f8440875789",
+  "source_sha256": "f16e950c997873f0f3520a9cf8b8c7aaf3886400c61233ce8efdfdb82f7b2eda",
   "1": {
     "commands": [
       "laser build $S/bake.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libbake.a",
@@ -12,14 +12,14 @@
       "laser verify $S/bake.lsrk --lean --target=wasm32 --json"
     ],
     "native64": {
-      "functions": 98,
-      "approved": 487,
-      "residual": 477
+      "functions": 144,
+      "approved": 846,
+      "residual": 790
     },
     "wasm32": {
-      "functions": 98,
-      "approved": 487,
-      "residual": 477
+      "functions": 144,
+      "approved": 846,
+      "residual": 790
     }
   },
   "2": {
@@ -30,6 +30,9 @@
       "laser test $S/suite.lsrk",
       "laser build $S/suite.lsrk --target=wasm32 --lean --release -o $S/suite.wasm",
       "node oracle/wasm.mjs $S/suite.wasm",
+      "laser test $S/bad_json.lsrk",
+      "laser test $S/bad_uri.lsrk",
+      "laser test $S/bad_glb.lsrk",
       "laser test $S/bad_near.lsrk",
       "laser test $S/bad_facts.lsrk",
       "laser test $S/bad_resolved.lsrk",
@@ -42,9 +45,12 @@
       "rustc oracle/fuzz.rs (linked stock and K)",
       "$S/fuzz"
     ],
-    "parity": 521,
-    "wasm": 521,
+    "parity": 596,
+    "wasm": 596,
     "vectors": {
+      "json": 40,
+      "uri": 19,
+      "glb": 16,
       "zlib": 71,
       "header": 129,
       "png": 129,
@@ -60,6 +66,9 @@
       "adler": 23
     },
     "refused": [
+      "if b==110:",
+      "if s[p+3]==61: pad=1",
+      "if p!=20: return 44",
       "return a[i]<b[i]",
       "s==32767 or",
       "dst[0]=first",
@@ -70,7 +79,7 @@
       "-128)*256",
       "b+=a"
     ],
-    "vectors_sha256": "a13cc104e2cef4c9c7c112a5a351e3973159e92d9831133b9454262da611a098",
+    "vectors_sha256": "5e3bea31308ac04ece3655ebe29b97a42d6596f52d849447f03f2f0c886e2262",
     "generated_wav": {
       "accepted": 337863,
       "refused": 662137

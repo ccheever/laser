@@ -13,11 +13,11 @@
     "game/core/tests/fallback_contract.rs": "c86b492d06ccb5bae9e8ab2407a8a15051e377f57393f5fdf48b0e971c966472",
     "game/core/tests/hier/compose.rs": "e8bc727fed78377042042d47eb16b9cb4b5c63cbc4ec3cbad22b6b5a3372ec76"
   },
-  "source_sha256": "a6c693804aa052a3f51496f65f0fb5fb0ea55643a55b7e5d199acfd9b5a61daa",
-  "replay_sha256": "df3ef54ecefb7acaca2c6c20fb9ab4e2b0369470b655d8c5d898bd3c3bfdff6e",
+  "source_sha256": "a7c288f540e4984af67c4a6ee4156365962b5be3044dd3988940a8275332347e",
+  "replay_sha256": "0bff33cace092c4945f1a989fdf00249fe829a721b92464f9fef6f031150888b",
   "scaffold_lines": {
-    "harness": 1374,
-    "adapter": 499
+    "harness": 1581,
+    "adapter": 720
   },
   "rung1": {
     "commands": [
@@ -26,21 +26,22 @@
       "laser build pose.lsrk --lean --release --target=wasm32 -o pose.wasm"
     ],
     "native64": {
-      "approved": 417,
+      "approved": 419,
       "residual": 63,
-      "total": 480
+      "total": 482
     },
     "wasm32": {
-      "approved": 417,
+      "approved": 419,
       "residual": 63,
-      "total": 480
+      "total": 482
     },
-    "wasm_bytes": 55917
+    "wasm_bytes": 56227
   },
   "rung2": {
     "commands": [
       "cargo build --offline --locked -p exact-game-core",
       "rustc oracle/roots.rs with harvested cases.rs and cargo dependencies, then ./roots",
+      "rustc -O oracle/codec.rs with exact_game_core and libpose.a, then ./codec",
       "bash oracle/harvest.sh",
       "python3 oracle/replay.py",
       "laser test tests.lsrk --json",
@@ -85,7 +86,7 @@
         "fallback_contract::seeded_a_world_pose_that_outlives_its_transform_is_refused": 2886,
         "fallback_contract::seeded_raw_root_rows_are_refused": 44,
         "fallback_contract::under_an_identity_parent_an_entity_reads_the_composition_as_before": 111,
-        "hier::affine::capture::pose_edge_vectors": 3235,
+        "hier::affine::capture::pose_edge_vectors": 3265,
         "hier::compose::a_product_that_does_not_shear_has_no_matrix_and_is_its_pose": 21,
         "hier::compose::a_product_under_a_large_or_small_finite_scale_has_its_exact_pose": 12,
         "hier::compose::a_product_with_no_inverse_keeps_the_rotation_it_has": 25,
@@ -106,28 +107,35 @@
         "hier::old_step::same::sparse_survivors_are_all_compared": 64,
         "hier::old_step::same::the_step_derives_what_the_step_before_it_derived": 700
       },
-      "blocks": 238,
-      "packets": 15084,
+      "blocks": 239,
+      "packets": 15114,
       "per_op": {
         "10": 7946,
-        "0": 2910,
+        "0": 2916,
         "1": 370,
         "4": 419,
         "7": 787,
-        "8": 706,
-        "3": 504,
-        "5": 504,
+        "8": 710,
+        "3": 508,
+        "5": 516,
         "6": 424,
         "9": 374,
-        "2": 140
+        "2": 144
       },
       "roots": 404
     },
     "wasm": [
       "data_vectors 1",
       "roots 404",
-      "packets 15084"
+      "packets 15114"
     ],
+    "generated_codec": {
+      "seed": 3090870601,
+      "inputs_per_wrapper": 1310720,
+      "encoded_per_wrapper": 1048576,
+      "refused_per_wrapper": 262144,
+      "skips": 2621440
+    },
     "data": {
       "wrappers": 2,
       "length_boundaries": 41,
@@ -137,10 +145,10 @@
     },
     "vector_sha256": {
       "roots": "eb9e12be585ff4be72e5701b3f943f6745148a33340fc4545406605c00b55656",
-      "packets": "9a6bc409aa8d322b73a62c28ded3fd760742084fc5c7cd610884f746d0cc3c21",
+      "packets": "13c3c2f2468305ddfd2f9c18c28bcecef13c594e2d48577a89f4e530427849de",
       "data": "4ef0f6e89d7f9e9a9d5d9facbb952fa7c1b371654173428ac36126a65e289cd1"
     },
-    "retained_samples": 69,
+    "retained_samples": 99,
     "native_full_old_step": {
       "hier__old_step__same__seeded_a_mismatch_at_the_highest_live_index_is_refused": 200,
       "hier__old_step__same__seeded_a_step_that_leaves_pose_after_transform_removal_is_refused": 270,
@@ -148,8 +156,23 @@
       "hier__old_step__same__the_step_derives_what_the_step_before_it_derived": 1700868
     },
     "native_full_calls": 1701738,
-    "mutations_rejected": 54,
+    "mutations_rejected": 59,
     "mutation_first_mismatch": {
+      "nan-max": [
+        "packets",
+        "13835",
+        "1"
+      ],
+      "origin-threshold": [
+        "packets",
+        "13857",
+        "2"
+      ],
+      "even-yz": [
+        "packets",
+        "13844",
+        "5"
+      ],
       "admission-overflow": [
         "data_vectors",
         "0",
@@ -287,7 +310,7 @@
       ],
       "unscaled": [
         "packets",
-        "13997",
+        "14027",
         "6"
       ],
       "determinant": [
@@ -327,12 +350,12 @@
       ],
       "origin": [
         "packets",
-        "14030",
+        "13859",
         "2"
       ],
       "singular-fault": [
         "packets",
-        "14058",
+        "14088",
         "7"
       ],
       "polar": [
@@ -382,22 +405,22 @@
       ],
       "even": [
         "packets",
-        "13837",
+        "13835",
         "5"
       ],
       "structure": [
         "packets",
-        "14043",
+        "14073",
         "1"
       ],
       "force-pose": [
         "packets",
-        "14051",
+        "14081",
         "1"
       ],
       "stored": [
         "packets",
-        "14695",
+        "14725",
         "2"
       ],
       "stored-root": [
@@ -407,7 +430,7 @@
       ],
       "parent-matrix": [
         "packets",
-        "13917",
+        "13947",
         "2"
       ],
       "homogeneous": [
@@ -419,12 +442,28 @@
         "packets",
         "10601",
         "14"
+      ],
+      "dead-axis-nan": [
+        "private",
+        "edge",
+        "mismatch"
+      ],
+      "polar-translation": [
+        "private",
+        "edge",
+        "mismatch"
       ]
     }
   },
   "rung3": {
+    "adapter_calls": {
+      "exports": 30,
+      "expectations": 44,
+      "fallback_rejected": 44
+    },
     "commands": [
       "bash oracle/adapter/check.sh",
+      "python3 oracle/adapter/calls.py",
       "cargo test --offline --locked -p exact-game-core",
       "cargo test --offline --locked -p exact-game-drift",
       "cargo test --offline --locked -p exact-game-core --test suite -- --ignored fallback_contract::finding_",

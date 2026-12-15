@@ -237,7 +237,55 @@ mod generated {
         assert!(copied < tree.len() && tree.len() <= 65536 * 12);
         (count, tree.len() * 4)
     }
+    fn tables() -> usize {
+        let mut seed = SEED;
+        let mut count = 0;
+        for _ in 0..4096 {
+            let rows = draw(&mut seed) % 15 + 1;
+            let mut input = vec![rows];
+            for row in 0..rows {
+                for _ in 0..draw(&mut seed) % 10 {
+                    let col = match draw(&mut seed) % 64 {
+                        0 => u32::MAX,
+                        1 => 4096,
+                        k => k % 7,
+                    };
+                    input.extend([row, col, draw(&mut seed) % 10]);
+                }
+            }
+            let n = input.len() / 3;
+            let mut dst = vec![0; 2 * n + 1];
+            assert_eq!(
+                cl_form_group(&input, &mut dst, &mut vec![0; n + 1]),
+                Ok(0),
+                "{input:?}"
+            );
+            assert_eq!(dst, exact_core_layout::group(&input), "{input:?}");
+            count += 1;
+        }
+        count
+    }
     pub fn run() {
+        let groups = tables();
+        for tag in 2..=255 {
+            assert_eq!(
+                cl_option_labels(29, true, true, b"", &[tag, 0, 0], b"", &mut []).unwrap(),
+                (1 << 32) + 1,
+                "label tag {tag}"
+            );
+            if tag > 2 {
+                assert_eq!(
+                    cl_res_change(1, 168, tag, false, b"", b"").unwrap(),
+                    5,
+                    "change tag {tag}"
+                );
+                assert_eq!(
+                    cl_reservation_write(&[], 7, 0, 1, 168, tag, b"", &mut []).unwrap(),
+                    5 << 32,
+                    "write tag {tag}"
+                );
+            }
+        }
         let mut seed = SEED;
         let mut cases = 0;
         let mut invalids = 0;
@@ -308,6 +356,6 @@ mod generated {
             invalids += usize::from(std::str::from_utf8(&raw).is_err());
         }
         let (ops, bytes) = index();
-        println!("{{\"seed\":\"{SEED:x}\",\"per_entry\":{cases},\"extra_invalid\":{invalids},\"index_operations\":{ops},\"index_bytes\":{bytes}}}");
+        println!("{{\"seed\":\"{SEED:x}\",\"per_entry\":{cases},\"extra_invalid\":{invalids},\"index_operations\":{ops},\"index_bytes\":{bytes},\"tables\":{groups}}}");
     }
 }

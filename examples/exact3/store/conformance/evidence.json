@@ -87,7 +87,12 @@
     "$LASER build fixture.lsrk --release --lean --emit-abi fixture",
     "clang -std=c11 -O3 -ffp-contract=off -c fixture/fixture.c -o fixture.o",
     "cargo rustc --offline --locked --release --message-format=json -p exact-store-conformance --test lane_memory -- -C link-arg=$CARGO_TARGET_DIR/store-conformance/fixture.o",
-    "$CARGO_TARGET_DIR/release/build/exact-store-conformance/8bc6fa1c7d75c47b/out/lane_memory-8bc6fa1c7d75c47b"
+    "$CARGO_TARGET_DIR/release/build/exact-store-conformance/ad5ee3ba62546f84/out/lane_memory-ad5ee3ba62546f84",
+    "cargo run --offline --locked --release -p exact-store-conformance --example generated",
+    "cargo test --offline --locked --release -p exact-store-conformance --message-format=json --lib --no-run",
+    "$CARGO_TARGET_DIR/release/build/exact-store-conformance/2931c8fd424f022b/out/exact_store_conformance-2931c8fd424f022b --nocapture --test-threads=1",
+    "cargo build --offline --locked --release -p exact-store-conformance --message-format=json --example defects",
+    "$CARGO_TARGET_DIR/release/examples/defects"
   ],
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
@@ -98,7 +103,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 329,
+    "passed": 331,
     "mutations": [
       "preview delimiter",
       "full reason",
@@ -163,7 +168,7 @@
       "preview exact"
     ]
   },
-  "wasm_tests": 329,
+  "wasm_tests": 331,
   "rung1": {
     "native64": {
       "approved": 452,
@@ -202,5 +207,54 @@
       "passed": 8,
       "ignored": 0
     }
+  },
+  "generated": {
+    "seed": 1554062001,
+    "cases_per_entry": 1000000,
+    "entries": [
+      "step",
+      "preview",
+      "difference",
+      "display",
+      "refusal",
+      "reply",
+      "visitor tape",
+      "commit packet"
+    ]
+  },
+  "runtime_bypasses_rejected": {
+    "sc_close": "tests::reference_against_itself",
+    "sc_collect": "tests::reference_against_itself",
+    "sc_commit": "tests::reference_against_itself",
+    "sc_decode": "tests::reference_against_itself",
+    "sc_difference": "tests::seeded_bound_is_inclusive",
+    "sc_display": "tests::seeded_independent_get_many",
+    "sc_drive": "tests::reference_against_itself",
+    "sc_end_visit": "tests::reference_against_itself",
+    "sc_finish": "tests::reference_against_itself",
+    "sc_handover": "tests::reference_against_itself",
+    "sc_init": "tests::generated_keys_and_values_cross_the_byte_and_page_boundaries",
+    "sc_interleave": "tests::seeded_independent_get_many",
+    "sc_invalid": "tests::reference_against_itself",
+    "sc_lookup": "tests::reference_against_itself",
+    "sc_maintenance": "tests::reference_against_itself",
+    "sc_model_maintain": "tests::reference_against_itself",
+    "sc_model_space": "tests::reference_against_itself",
+    "sc_next": "tests::generated_keys_and_values_cross_the_byte_and_page_boundaries",
+    "sc_open": "tests::reference_against_itself",
+    "sc_probe": "tests::reference_against_itself",
+    "sc_refusal": "tests::seeded_visitor_cannot_read",
+    "sc_remember": "tests::reference_against_itself",
+    "sc_reply": "tests::reference_against_itself",
+    "sc_request": "tests::reference_against_itself",
+    "sc_rows": "tests::reference_against_itself",
+    "sc_snapshot": "tests::seeded_independent_get_many",
+    "sc_space": "tests::reference_against_itself",
+    "sc_stale_row": "tests::reference_against_itself",
+    "sc_takeovers": "tests::reference_against_itself",
+    "sc_target": "tests::reference_against_itself",
+    "sc_unsatisfied": "tests::seeded_maintenance_never_finishes",
+    "sc_view": "tests::reference_against_itself",
+    "sc_visitor": "tests::reference_against_itself"
   }
 }

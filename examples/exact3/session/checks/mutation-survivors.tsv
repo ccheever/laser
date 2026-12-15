@@ -1,0 +1,2 @@
+file	line	change	reason
+faults.lsrk	217	at<0 to at<=0	The cursor is ses_append at zero with the nonempty 13-byte prefix answer fetch and a space. Its only possible values are 13 and -1.

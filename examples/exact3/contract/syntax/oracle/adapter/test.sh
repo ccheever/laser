@@ -18,3 +18,5 @@ export K_ABI="$here/ffi/abi"
     cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate
 ) > integrated.log 2>&1 || { tail -75 integrated.log | cut -c1-240; exit 1; }
 grep -E 'Running |test result:' integrated.log
+source "$src/oracle/adapter/compare.sh" >projections.log 2>&1 || { tail -16 projections.log; exit 1; }
+cat projections.log

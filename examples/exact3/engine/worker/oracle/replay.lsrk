@@ -1,3 +1,32 @@
+// Only the finite trace fixture is packed into one slice. Keep the same
+// 32-word header and two-row exchange used by the live host.
+fn ew_row(slot: u64) -> u32:
+	facets no_gc
+	if slot==0 or slot>390451567: return 0
+	return EW_WINDOW+((as_u32(slot)-1)*EW_WIDTH)
+
+fn ew_flat(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let action=ew_step(edit s: s.take_mut(EW_HEADER), x:, edit y:)
+	if action!=EW_BORROW: return action
+	let first=ew_row(y[0])
+	let spare=ew_row(y[1])
+	if (first==0 and y[0]!=0) or (spare==0 and y[1]!=0): return EW_SHAPE
+	if first+EW_WIDTH>s.len or spare+EW_WIDTH>s.len: return EW_SHAPE
+	for i in 0..<EW_WIDTH:
+		if first!=0: s[EW_EXISTING+i]=s[first+i]
+		if spare!=0: s[EW_SPARE+i]=s[spare+i]
+	let status=ew_step(edit s: s.take_mut(EW_WINDOW), x:, edit y:)
+	if first!=0:
+		for i in 0..<EW_WIDTH:
+			s[first+i]=s[EW_EXISTING+i]
+	if status==EW_PUSH:
+		let dst=ew_row(y[0])
+		if dst==0 or dst+EW_WIDTH>s.len: return EW_SHAPE
+		for i in 0..<EW_WIDTH:
+			s[dst+i]=s[EW_SPARE+i]
+	return status
+
 // Same private mutations as the Rust tests, confined to the test driver.
 fn ew_reorder(edit s: Slice[u64]) -> bool:
 	facets no_gc, fuel
@@ -41,7 +70,7 @@ pub fn ew_replay(data: Slice[u8], edit s: Slice[u64]) -> u32:
 		let cap=s[EW_LIMIT]
 		if seed==7 and op!=15 and op!=16: s[EW_LIMIT]=18446744073709551615
 		if seed==2 and op==20 and s[EW_RUNNING]==14: s[EW_LATCH]=0
-		let status=ew_step(edit s:, x: row.as_slice().take(10), edit y: y.as_mut_slice())
+		let status=ew_flat(edit s:, x: row.as_slice().take(10), edit y: y.as_mut_slice())
 		if seed==7: s[EW_LIMIT]=cap
 		if seed==5 and op==23 and s[EW_COUNT]!=0: s[EW_LATCH]=1
 		if seed==6 and status==EW_PUSH and op==12 and s[EW_COUNT]>1:

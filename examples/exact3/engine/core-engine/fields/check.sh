@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
@@ -13,10 +12,8 @@ if [[ ${1:-} == quick ]]; then
     export TMPDIR=$(mktemp -d "$TMPDIR/replay.XXXXXXXX")
 fi
 mkdir -p "$TMPDIR"
-if [[ -z ${RUST_TREE:-} ]]; then
-    if [[ -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"
-    else export RUST_TREE="${EXACT3_BASE:-.}"; fi
-fi
+export RUST_TREE=${RUST_TREE:-${EXACT3_BASE:-.}}
+if [[ ${1:-} == quick ]]; then exec python3 -B oracle/check.py "$@"; fi
 host=$(rustc -vV | sed -n "s/^host: //p")
 mkdir -p "$TMPDIR/bin"
 ln -sf "$(rustc --print sysroot)/lib/rustlib/$host/bin/rust-lld" "$TMPDIR/bin/wasm-ld-$(clang -dumpversion | cut -d. -f1)"

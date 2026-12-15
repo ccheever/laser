@@ -222,7 +222,7 @@ fn md_pieces(edit w: Slice[u8]) -> u32:
 		let _=md_val(n: w.read_u32_le(4*(p+5)), edit w:)
 		let _=md_val(n: w.read_u32_le(4*(p+6)), edit w:)
 		let _=md_string(p: w.read_u32_le(4*(p+7)), edit w:)
-		if w.read_u32_le(4*(p+8))==0: let _=md_lit(s: b"0:0:", edit w:)
+		if w.read_u32_le(4*(p+8))==0: let _=md_put(c: 45, edit w:)
 		else: let _=md_pair(a: w.read_u32_le(4*(p+8)), b: w.read_u32_le(4*(p+9)), edit w:)
 		let atom=w.read_u32_le(4*(p+10))
 		if atom!=0:

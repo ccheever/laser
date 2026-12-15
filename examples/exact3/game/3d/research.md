@@ -42,7 +42,7 @@ renderer. The replay and the integration cover different boundaries.
 The manifest in vendor/sources.sha256 pins unchanged copies. Providers
 are game asset, clips and its indexed module, core, render-core and GPU
 device, with the required files of game math, game data and base snapshot
-005. The build selects the original base UTF-8 functions, game data FNV,
+006. The build selects the original base UTF-8 functions, game data FNV,
 reader and writer primitives and the game math dot product. Their bodies
 are not reimplemented. No local substitute or platform transcendental
 function is used. The origin merge refreshed the available core modules.
@@ -176,12 +176,83 @@ wrong replacement in the final slot. A pair of weak late arrivals now
 distinguishes it. Isolated changes of the camera origin and exactly
 15 candidates exercise separate branches from resizing and overflow.
 
-The overlay replaces clusters.rs and lamps/illuminance.rs. The test
+The overlay replaces clusters.rs, lamps.rs and lamps/illuminance.rs. The test
 observer logs frame inputs, completed work counters and writes, plus
 the visible permutation for oversized light sets. A separate stock
 process replayed 3,524 frames and 403 selections. It agreed on all
 75,130 writes and 66,728,720 bytes. Of 41 development tests, 38
-actually invoked the grid. One rejection exercised only K values
-and two shader-error-bound cases used their own arithmetic. Those
-three do not establish any additional grid coverage. The camera and
-ordered-write experiment makes no claim on the remaining lamp owner.
+actually invoked the grid. One rejection now reaches the K lamp admission
+pass. The two independent slack tests exercise their own arithmetic
+and have separate differential vectors. Those three cases do not issue
+grid writes.
+
+The lamp oracle compiles the original private sync method with typed
+change and record collectors, retaining the actual Lamp, Spot, Owner,
+Draw and FramePosePair definitions. The 126 validation batches include
+signed zero, NaNs, the adjacent floats at a right angle and invalid
+values alongside a reversed cone. The ordered owner trace adds 16
+batches with shared key prefixes, generation changes, global and scoped
+rows, stable replacements and the 64-slot and quarter-live thresholds.
+The Rust overlay keeps opaque pose loans and the callback signatures.
+K stores the key bytes, manages the sorted row permutation and chooses
+which cache survives each publication.
+
+## Lamp callbacks
+
+The callbacks expose a second ownership boundary inside the 3D producer.
+A count and one ID per live view suffice to let K select, reuse and
+release grids. The adapter binds the opaque render-core cache loans by
+index. The admission owner publishes a relocation for each retained row
+before any key can move. Both lookup tables preserve insertion order.
+
+The harness compiles the original registration, placement, view lookup,
+forget, text and counter bodies against small collectors. It records
+the registered looks and fragment buffers, 64 perspective and orthographic
+placements, 11 view edits, eight counter deltas and eight text edits.
+The K report uses the published render-core projection. Shader edits
+use the game-data replace implementation. The adapter still dispatches
+typed registration requests, links borrowed pose pairs and binds the
+K-owned view slots to their grid storage.
+
+The two independent cluster slack tests do not enter the production
+renderer. The oracle observes the exact inputs to the tolerance and
+window expressions in addition to running all three tests unchanged.
+The positive corpus has 138 boundary and 45 envelope rows, with 21
+samples per row. The millimetre case stops before sampling. The short
+window fails at the first sample. Replay checks the 3,844 f32 results
+bit for bit and uses the original f64 bound rounded to f32 for the
+negative control. The gap to that control is larger than one ulp.
+
+The first independent frame sweep missed five mutations of the tile
+loan checks. The new tests isolate the live slot, physical row capacity,
+zero token, light capacity, pool end and valid empty key boundaries.
+
+## Browser frame transport
+
+The page example originally returns a pointer truncated to u32. The
+native oracle captures its Vec just before Box::leak. That preserves
+the exact two nested lengths without exposing a truncated native
+address. The first native probe compared all 116,055 bytes of two
+frames from the real room and five CPU loop totals. The recorded suite
+contributed another 147 encoded frames across nine sequences. The
+processor's original encoder and decoder remain available in the
+temporary device crate. Its Flat implementations only marshal typed
+data into device provider loans.
+
+Both game-data and GPU device use the prefix gd_. Five identifiers
+overlap. The join qualifies put, word, utf8, read and error in the
+generated device unit. The provider files remain byte-identical.
+The portable state machine publishes the size only on successful
+encoding. An undersized destination can be grown and retried with
+the same index. This tests byte order and caller-owned storage. Browser rendering
+and GPU performance are outside the measurement.
+
+## Point and spot timing
+
+The 141 independent inputs are prepacked once for both sides. The
+benchmark repeats that stream 1,024 times. Each pass checks all three
+output words after timing. A separate typed Rust path returns f32s.
+The median of the paired K changes was +92.7%, with considerable
+machine load and a wide spread. The medians of the two Rust output
+word runs differed by 1.632 ms. The observed 16 KiB peak RSS difference
+is a process reading. It does not isolate the lamp owner.

@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import base_snapshot
 
 root = Path.cwd()
 oracle = root/'oracle'
@@ -14,7 +15,7 @@ target = Path(sys.argv[1])
 name = target.stem
 
 def source(parts):
-    return '\n'.join(re.sub(r'(?m)^from .* import .*\n','',(root/(p+'.lsrk')).read_text()) for p in parts)+'\n'
+    return '\n'.join(base_snapshot.read(root/(p+'.lsrk')) for p in parts)+'\n'
 
 def pinned(path,sha):
     data = path.read_bytes()
@@ -34,7 +35,7 @@ def envelope():
         literal = ''.join(f'\\x{b:02x}' for b in data)
         body = source(parts+['envelopes/fields','envelopes/oracle/fields','envelopes/oracle/loans'])
         return body+f'pub fn test_plan_env_wire() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_env_trace(b"{literal}")\n'
-    parts[1:1] = ['vendor/base/number','vendor/base/digest','vendor/base/json']
+    parts[:1] = base_snapshot.parts
     parts += ['schema/'+s for s in ('cursor','hash','json','digest','codec')]
     parts += ['envelopes/'+s.removesuffix('.lsrk') for s in (src/'order').read_text().split()]
     rows = json.loads(pinned(vectors/'cases.json',proof['cases']['sha256']))

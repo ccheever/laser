@@ -1,5 +1,11 @@
 use exact_pkg_local_server::callback::host_is_loopback;
 fn main() {
+    for listener in [false, true] {
+        for wake in [false, true] {
+            let result = reference::readiness(listener, wake);
+            println!("ls_poll(failed: false, interrupted: false, windows: false, listener: {listener}, wake: {wake})=={result}");
+        }
+    }
     more();
     lifecycle();
     let tests = include_str!("../src/callback_tests.rs");
@@ -47,6 +53,24 @@ fn main() {
             host_is_loopback(&h, p)
         );
     }
+    for q in ["z=0&a=1&z=2&a=3", "x=0&a=1&%61=2&x=3&a=4"] {
+        let key = cb::parse_query_params(q).unwrap_err().0;
+        println!(
+            "ls_check_query(q: {}, dup: true, want: {})",
+            bytes(q),
+            bytes(key)
+        );
+    }
+    // Duplicate empty names with identical end offsets and unequal values.
+    let head = b"GET / HTTP/1.1\r\n: first\r\n:\r\nHost: localhost:8123\r\n\r\n";
+    let (status, method, target, headers) = reference::general(head);
+    println!(
+        "ls_check_head(head: {}, status: {status}, method: {}, target: {}, headers: {})",
+        bytes(head),
+        bytes(method),
+        bytes(target),
+        bytes(headers)
+    );
 }
 
 use exact_pkg_local_server::{self as ls, callback as cb, LocalServerError};
@@ -125,8 +149,11 @@ fn more() {
         "~",
         "é",
         "other",
+        "spoof",
     ] {
-        let s = if name == "other" {
+        let s = if name == "spoof" {
+            r"\\.\pipe\exacX-ok".to_owned()
+        } else if name == "other" {
             r"\\.\pipe\other".to_owned()
         } else {
             format!(r"\\.\pipe\exact-{name}")

@@ -1,0 +1,292 @@
+// Contract difftest v1. All ids index session stores. 0xffffffff is absent.
+// A range addresses consecutive rows, bytes or edges as specified by its store.
+// Sum tags are zero based, in the order written beside their declaration.
+pub record DtSpan:
+	start: u32
+	count: u32
+
+pub record DtResult:
+	status: u32
+	value: u32
+	progress: u64
+	remaining: u64
+
+pub record DtRequest:
+	session: u32
+	generation: u32
+	sequence: u32
+	op: u32
+	handle: u32
+	flags: u32
+	payload: u32
+	offset: u64
+	size: u64
+
+pub record DtCompletion:
+	session: u32
+	generation: u32
+	sequence: u32
+	status: u32
+	handle: u32
+	payload: u32
+	count: u64
+
+pub record DtRng:
+	state: u64
+
+pub record DtSize:
+	states: u32
+	derives: u32
+	actions: u32
+	depth: u32
+	events: u32
+	schedule: u8
+
+pub record DtLaunch:
+	epoch_bits: u64
+	offset_bits: u64
+	zone: u32
+	present: u8
+
+// Tap(id), Type(id,text), Clock(ms), TestClock(ms), Land, InputLand
+pub record DtEvent:
+	tag: u32
+	target: u32
+	text: u32
+	ms_bits: u64
+
+// State(path,comparison,values), Text(id,text), Tree(id,has)
+pub record DtExpect:
+	tag: u32
+	target: u32
+	comparison: u32
+	values: u32
+
+// Event, Expect, Observe, Settle, Until(path,literal,within)
+pub record DtItem:
+	tag: u32
+	row: u32
+	span: u32
+	literal: u32
+	within: u64
+
+pub record DtCase:
+	name: u32
+	seed: u64
+	has_seed: u8
+	source: u32
+	events: u32
+	path: u32
+	stored: u8
+	prerendered: u8
+	launch: u32
+
+pub record DtScripted:
+	case_id: u32
+	items: u32
+	delivery: u32
+
+pub record DtDelivery:
+	stopped_span: u32
+	stopped_kind: u32
+	reason: u32
+	taken: u32
+	events: u32
+	settle_events: u32
+	settle_bounds: u32
+	until_met: u32
+	mutation_events: u32
+	mutation_bounds: u32
+	expansion: u32
+
+pub record DtTypedValue:
+	ty: u32
+	value: u32
+
+pub record DtCall:
+	source: u32
+	args: u32
+	answer: u32
+
+pub record DtOracle:
+	seed: u64
+	plan_id: u32
+	signatures: u32
+	transcript: u32
+	facts: u32
+	stored: u32
+	prerendered: u8
+	launch: u32
+	grants: u32
+
+// TimerFireLimit, UnknownView, NoHandler, Arity, ArgumentType, SlotType,
+// DeriveType, NonFiniteValue, NonFiniteClock, ClockOutOfRange, QueueFull,
+// HandlerArguments, Trap, Router, Data, Boot. Payloads follow Rust field order.
+pub record DtObserveError:
+	tag: u32
+	first: u32
+	second: u32
+	third: u32
+
+pub record DtStepped:
+	receipts: u32
+	error: u32
+	needs_apply: u8
+
+pub record DtControl:
+	id: u32
+	press: u32
+	input: u32
+
+pub record DtCoreRunner:
+	plan_id: u32
+	session: u32
+	mirror: u32
+	oracle: u32
+	persisted: u32
+	mutation_requests: u64
+	pending_http: u32
+	pending_modules: u32
+	failed_resources: u32
+	held: u32
+	trace: u32
+
+pub record DtDriver:
+	runner: u32
+	plan_id: u32
+	oracle: u32
+	step: u32
+
+pub record DtNode:
+	slot: u32
+	generation: u32
+	text: u32
+	test_id: u32
+	children: u32
+
+pub record DtCursor:
+	pos: u32
+	error: u32
+	detail: u32
+
+// Root tags Slot, Derive, Resource. Preserve the plan's order within each.
+pub record DtRoot:
+	tag: u32
+	start: u32
+	count: u32
+	ty: u32
+
+// Class indices Unclassified, World, Limit, Cycle, Value, App, Type.
+pub record DtCensus:
+	classes: u32
+	committed: u32
+	attempted: u32
+	tasks: u32
+	steps: u64
+	multiple: u64
+	omitted: u64
+
+pub record DtFinding:
+	category: u32
+	at: u32
+	line: u32
+	reason: u32
+
+// Property(property,line), Refusal(class,action)
+pub record DtPredicate:
+	tag: u32
+	first: u32
+	second: u32
+
+pub record DtCount:
+	checked: u64
+	counted: u64
+	falsified: u64
+
+pub record DtFailure:
+	property: u32
+	line: u32
+	step: u32
+	observed: u32
+	previous: u32
+
+pub record DtReport:
+	counts: u32
+	failures: u32
+	judged: u32
+
+pub record DtPrecision:
+	observed: u32
+	printed: u32
+	widened: u32
+	covered: u32
+	dropped: u32
+	details: u32
+	seconds_bits: u64
+
+pub record DtShrunk:
+	case_id: u32
+	observation: u32
+	kept: u32
+	candidates: u64
+
+pub record DtWalk:
+	scripted: u32
+	observation: u32
+	rendered: u32
+
+pub record DtLeanCase:
+	name: u32
+	program: u32
+	oracle: u32
+	events: u32
+
+pub record DtDigest:
+	left: u64
+	right: u64
+
+pub record DtPrepared:
+	runner: u32
+	has_component_defs: u8
+	lean: u32
+
+// Agree, Refused, Emit, Diverge, Expectation, Unsupported
+pub record DtVerdict:
+	tag: u32
+	message: u32
+	at: u32
+	runner: u32
+	lean: u32
+	lean_raw: u32
+
+pub record DtOutcome:
+	case_id: u32
+	verdict: u32
+	observations: u32
+
+// Agree, Refused, Emit, ExpandError, Structure, Diverge
+pub record DtExpansionVerdict:
+	tag: u32
+	message: u32
+	at: u32
+	flat: u32
+	comp: u32
+
+pub record DtExpansionOutcome:
+	case_id: u32
+	verdict: u32
+	types: u32
+
+// Literal, Field, ArgDrop, ArgAdd, ArgType, Eq, Cond
+pub record DtKind:
+	tag: u32
+
+pub record DtOptions:
+	types: u8
+	runner_only: u8
+	prove: u32
+	walks: u32
+	steps: u32
+	walk_seed: u64
+	has_seed: u8
+	confirm: u32

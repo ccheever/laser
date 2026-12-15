@@ -16,13 +16,13 @@ impl Trace {
             ID.fetch_add(1, Ordering::Relaxed)
         );
         let log = Self(std::fs::File::create(file).unwrap());
-        log.write(&[0, cap as u64, clock as u64, cfg!(exact_host_appkit) as u64]);
+        log.write(&[0, u64::try_from(cap).unwrap(), clock as u64, cfg!(exact_host_appkit) as u64]);
         log
     }
     fn write(&self, row: &[u64]) {
         use std::io::Write;
         let mut data = [0u8; 256];
-        data[0] = row.len() as u8;
+        data[0] = u8::try_from(row.len()).unwrap();
         for (dst, v) in data[1..].chunks_exact_mut(8).zip(row) {
             dst.copy_from_slice(&v.to_le_bytes());
         }
@@ -77,9 +77,9 @@ impl<C> State<C> {
             status,
             first,
             second,
-            self.capacity as _,
-            self.queue.len() as _,
-            self.reserved_ends as _,
+            u64::try_from(self.capacity).unwrap(),
+            u64::try_from(self.queue.len()).unwrap(),
+            u64::try_from(self.reserved_ends).unwrap(),
             self.next,
             self.active.unwrap_or(0),
             self.in_turn as _,
@@ -93,9 +93,9 @@ impl<C> State<C> {
                 Err(_) => 2,
             },
             p.revision_through,
-            p.work.len() as _,
-            p.cancelled.len() as _,
-            p.notifications.len() as _,
+            u64::try_from(p.work.len()).unwrap(),
+            u64::try_from(p.cancelled.len()).unwrap(),
+            u64::try_from(p.notifications.len()).unwrap(),
             self.url.is_some() as _,
             self.seed as u64,
         ]);

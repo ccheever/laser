@@ -22,3 +22,9 @@ def measure(ctx,tree,oracle):
             out=ctx.run("./"+name)
             if trace:print(out,end="")
             else:ctx.summarize("pages-classify" if name=="bench" else "checker-actions-32",out,count)
+
+            if name=="bench":
+                for mode,size in [("route-path",4096),("checker-routes",64)]:
+                    out=ctx.run("./bench",mode)
+                    if trace:print(out,end="")
+                    else:ctx.summarize(mode,out,size)

@@ -739,3 +739,145 @@ eight-tick schedule and both seeds. The twelve targeted edits
 failed comparisons. The unmodified Rust simulations save and load
 halfway. The K replay keeps its state at that boundary, so this
 result covers retention and restoration only.
+
+[observed] At faa7a4cae the 175-source production join passed both
+targets on 2f0700f0. Lean approved 6,007 of 10,954 sites and left
+4,947 residual. Wasm measured 718,240 bytes. The earlier 11:58
+snapshot reproduced the Pages duplicate export failure from 11:38.
+Events passed in the first run with 967 admissions, 1,115 tests and
+38 mutation refusals. The group receipts and the combined runs
+remain separate.
+
+[observed] The [block generator](oracle/base/generated.rs) first
+offered 72,000 bytes for a 131,252-byte output. K requested the full
+size and returned status 3 on the short loan. The corrected backing
+allows four maximal generated sequences plus the literal tail.
+On seed 0x827d3b164c8fa031, K and unmodified Rust agreed on 389,128
+successful decodes, 659,448 refusals, 327,561 compressed outputs
+and 721,015 raw selections. The name and purpose stream contained
+425,264 valid and 623,312 invalid strings. The native comparisons
+include K admission and named and numbered draws against RollKey
+and the public World. These are additional native checks.
+
+[observed] The 175-source join and the new standalone World archive
+each passed 23 [adapter controls](oracle/adapter/bypass.rs) with
+one existing ignore. All 37 early returns at the generated Rust
+bindings failed the selected test in each configuration. The
+older 11:33 World archive lacks gc_resource_difference. Trying
+the new audit on it failed before compiling the tests.
+The current World and joined archives both export that operation.
+
+[observed] After the new Transform guard control, the second
+automatic sweep refused all 124 edits with no timeout. The first
+sweep had 20 survivors among those 124.
+
+[observed] The [generated World staging comparison](world/oracle/generated/rows.rs)
+calls both status and staging on 1,048,576 inputs each. Both
+matched the unmodified Rust game. The accepted 336,227 values
+and 524,288 entity slots matched after commit and before reuse.
+This covers the built-in Transform and the four returned errors.
+The separate staging replay retains the out-of-batch panic.
+
+[observed] Joining the [dense column encoder](world/oracle/checkpoints/wire.lsrk)
+with the existing Saves writer and Delivery codec reproduced
+all 332,591 Rust bytes on each target. Four three-arm checks
+passed. The Wasm replay detected 12 seeded edits, including a
+wrong generation stream, an extra Links row and a missing
+compression request. The combined encoder approved 440 of 688
+sites on each target. Extracting the payload loop into its own
+function cleared the initial Lean cutpoint failure in gc_twin_save.
+The case covers the six registered columns of this game.
+
+[observed] At f871cbfb9 the independent ledger gives 30 complete,
+44 partial, 78 replayed and 14 untouched files. The 166 rows total
+55,081 assignment lines and 54,915 newline characters. The lead
+and group ledgers have no repeated paths. Two group receipts
+still use 378c10b8. The rest use 2f0700f0. Delivery's tighter
+outbox claim lowers that file to partial rung 2. Queue and
+Archives now report rung 3 across their assignments.
+
+[method] Use Delivery's one MiB initial loan and validate before
+retry on a larger compact section. Keep one definition of
+gc_delivery_loan in each joined archive. The root check compares
+the two copies of the Rust bridge before applying the Delivery
+overlay, so a change of binding cannot evade the omission audit.
+
+[observed] The 179-source f871cbfb9 join on 2f0700f0 approved
+6,241 of 11,320 sites on each target. Wasm size 743,720 bytes.
+The new bridge refused all 37 individual omissions, including
+gc_delivery_loan. The control executable passed 23 tests with
+one upstream ignore. This is separate from the pending full check.
+
+[observed] The [reload replay](world/oracle/checkpoints/load.lsrk)
+uses the Saves reader, Delivery's shape codec and the Store page
+table and header checks from adb5a59d7. The two Store files are
+vendored unchanged under world/vendor/game/store/base/page.
+Recovering into fresh storage filled with all ones detected
+stale state. The saved x coordinate selects the Spin slot, so
+the reader visits Transform first. Both targets matched 1,824
+hashes, including the first after each of 16 loads. The four
+small three-arm runs passed. All 12 edits changed an observed
+result. Lean approved 624 of 1,087 sites on each target.
+
+[observed] For the [one-row grammar](world/oracle/checkpoints/generate.rs)
+at seed 0x4a81d310fa67942e the unmodified Rust Sim::load and the
+native K replay agreed on 262,400 accepted hashes and 786,176
+refusals. The generator took 13.82 seconds elapsed and 2,304 KiB
+maximum resident memory for the paired process. It compares
+admission and hash, without claiming public diagnostics. The
+closed fixture assumes the six original columns and the original
+layout constraints. General loading and migration belong to Saves.
+
+[observed] The integrated [scratch search](world/scratch_search.lsrk)
+now requests each TypeId equality in order. It selects an existing
+slot or requests construction at the end of the table. The Rust
+bridge dropped its separate HashMap. Rust continues to supply
+opaque identity, storage, defaults, clear and unwind. Replaying
+the 405 requests across ten traces passed on both targets. The
+standalone World join approved 762 of 1,416 sites. The adapter
+refused 38 single omissions and all six new seeded edits failed.
+
+[observed] After the Delivery codec refresh from f871cbfb9 the
+writer comparison again matched all 16 saves on both targets.
+The encoder approved 453 of 701 sites and produced 66,665 bytes
+of Wasm. All 12 seeded edits failed.
+
+[observed] The [scratch display driver](world/oracle/diagnostics/message.rs)
+compared K with the unmodified debug-build ScratchMismatch over
+every valid Unicode scalar. All 1,112,064 names matched.
+[The escape boundaries](world/vendor/game/data/escape.lsrk) are
+unchanged game/data at ef2bbc8de. The host supplies Unicode scalars
+and passes complete chunks to the formatter. K selects the names,
+formats the tick and writes the punctuation, escapes and explanation.
+Both three-arm tests passed and Wasm matched the 1,767-byte trace.
+The first two-byte mutation survived the focused replay because
+the initial bit was already set in é. Adding ¢, € and 😀 exposed
+that edit. All 14 changes now fail the comparison. The World
+bridge refused all 39 individual skips. Separately, the automatic
+sweep refused all 23 scratch search mutations.
+
+[observed] The 182-source b4eb9f979 build approved 6,268 of
+11,366 sites on each target. Wasm size 754,699 bytes. The new
+Delivery probe depends on a generated deep-type fixture and on
+private access to its scratch example. Using Delivery's own probe
+script in a separate target matched 41 public comparisons and
+refused all 24 skipped calls. All three overlaid sources returned
+to their starting checksums. The lead executable on the same
+archive passed 23 tests with one upstream ignore and refused 39
+omissions. The two sets of binding names overlap.
+
+[observed] The 11:38 Pose trace hit three ABI traps while testing
+the admission-overflow, composition-overflow and debug mutations.
+The current Pose replay passed the same data block, 404 roots
+and 15,084 packets in a clean Wasm run. Those three changes
+returned semantic mismatches 20, 20 and 15 on data vector 0.
+
+[observed] The new [emission comparison](world/oracle/emission/observe.rs)
+records setup and tick attempts and repeats them in frozen
+boundary callbacks. It matches the actual panic payloads and
+the two work counters, including when both the read-only and
+undeclared-cue rules apply. Wasm and both three-arm checks passed.
+Fourteen edits were refused. The new World join approved 796
+of 1,468 sites per target. The separate omission audit passed
+24 tests with one upstream ignore, then rejected 40 skipped calls.
+The host supplies the schema lookup, typed encoding and effects.

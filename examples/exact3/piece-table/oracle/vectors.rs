@@ -313,4 +313,8 @@ fn edges() {
             &format!("[[piece]]\npath='x'\nceiling={n}\ngrow=[]"),
         );
     }
+    let _=validate("[[piece]]\r\npath='r1/p320'\r\nceiling=320\r\nlabel=\"\"\"\r\nline\r\r\n320\"\"\"\r\n");
+    for depth in [79,80,81,85,100] {
+        let _=validate(&format!("[[piece]]\npath='x'\nceiling=3\nmeta = {}0{}", "[".repeat(depth),"]".repeat(depth)));
+    }
 }

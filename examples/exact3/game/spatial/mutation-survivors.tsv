@@ -1,0 +1,3 @@
+file	line	change	reason
+front.lsrk	187	budget>n to budget>=n	The initial remaining credit is zero. At equality the extra assignment writes budget minus n, also zero. No other input changes branches.
+roots.lsrk	14	check of root plus three to false	This private self-check starts from the correctly rounded restoring root. Adding three makes the estimate too large for either one-step correction, so the function falls back to that same restoring root. Removing this redundant comparison cannot change this driver's result.

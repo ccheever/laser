@@ -49,6 +49,29 @@ fn test_ce_store_limits() -> bool:
 	return ce_stack_put(edit rows:rows.as_mut_slice(),id:3,value:0,erase:true)==SC_NONE and ce_stack_count(rows.as_slice())==SC_NONE
 
 @export_abi
+fn test_ce_store_boundaries() -> bool:
+	facets fuel
+	if ce_stacking_room(1073741820)!=4294967289: return false
+	if ce_stacking_room(1073741821)!=4294967293: return false
+	if ce_stacking_room(1073741822)!=4294967293: return false
+	if ce_stacking_room(2147483645)!=4294967293: return false
+	if ce_stacking_room(2147483646)!=SC_NONE: return false
+	var a: FixedArray[u64,3]=fixed_new()
+	var b: FixedArray[u64,3]=fixed_new()
+	if ce_stack_get(rows:a.as_slice().take(0),id:0)!=18446744073709551615: return false
+	if ce_stack_equal(a:a.as_slice().take(0),b:b.as_slice()): return false
+	if ce_stack_equal(a:a.as_slice(),b:b.as_slice().take(0)): return false
+	a[0]=1
+	if ce_stack_equal(a:a.as_slice(),b:b.as_slice()): return false
+	b[0]=1
+	b[2]=9
+	if ce_stack_equal(a:a.as_slice(),b:b.as_slice()): return false
+	a[2]=9
+	if not ce_stack_equal(a:a.as_slice(),b:b.as_slice()): return false
+	a[1]=7
+	return not ce_stack_equal(a:a.as_slice(),b:b.as_slice())
+
+@export_abi
 fn test_ce_missing_children() -> bool:
 	facets fuel
 	var rows: FixedArray[u64,1]=fixed_new()
@@ -103,3 +126,42 @@ fn test_ce_binding_spans() -> bool:
 	let bad=b"\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00"
 	if ce_stack_bindings(declaration:0,bindings:bad,code:)!=SC_NONE: return false
 	return ce_stack_bindings(declaration:0,bindings:b"",code:)==0
+
+@export_abi
+fn test_ce_live_style_ids() -> bool:
+	facets fuel
+	let ids=b"\x17\x1f\x23\x30\x56\x3c\x3d"
+	for i in 0..<ids.len:
+		if not ce_can_change(declaration:1,style:true,id:as_u32(ids[i]),code:b"\x01\x00\x10"): return false
+	if ce_can_change(declaration:1,style:true,id:0,code:b"\x01\x00\x10"): return false
+	if ce_can_change(declaration:1,style:false,id:0,code:b"\x01\x00\x10"): return false
+	return true
+
+@export_abi
+fn test_ce_malformed_stack_text() -> bool:
+	facets fuel
+	if ce_stack_read(kind:13,mode:0,display:0,parent:0,z:0,opacity:0,image:b"",semantic:b"",material:b"")!=ce_stack_pack(flags:8,z:0): return false
+	if ce_stack_read(kind:0,mode:0,display:0,parent:0,z:0,opacity:0,image:b"\xff",semantic:b"",material:b"")!=18446744073709551615: return false
+	if ce_stack_read(kind:0,mode:0,display:0,parent:0,z:0,opacity:0,image:b"",semantic:b"\xff",material:b"")!=18446744073709551615: return false
+	return ce_stack_read(kind:0,mode:0,display:0,parent:0,z:0,opacity:0,image:b"",semantic:b"",material:b"\xff")==18446744073709551615
+
+@export_abi
+fn test_ce_publish_preconditions() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,3]=fixed_new()
+	var nodes: FixedArray[u32,4]=fixed_new()
+	var kids: FixedArray[u32,1]=fixed_new()
+	var flags: FixedArray[u32,1]=fixed_new()
+	var mask: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u64,3]=fixed_new()
+	if ce_stack_publish(edit rows:rows.as_mut_slice().take_mut(0),nodes:nodes.as_slice(),children:kids.as_slice().take(0),edit flags:flags.as_mut_slice(),edit mask:mask.as_mut_slice(),edit dst:dst.as_mut_slice())!=SC_NONE: return false
+	if ce_stack_put(edit rows:rows.as_mut_slice(),id:0,value:0,erase:false)!=0: return false
+	nodes[3]=1
+	if ce_stack_publish(edit rows:rows.as_mut_slice(),nodes:nodes.as_slice(),children:kids.as_slice(),edit flags:flags.as_mut_slice().take_mut(0),edit mask:mask.as_mut_slice(),edit dst:dst.as_mut_slice())!=SC_NONE: return false
+	if ce_stack_publish(edit rows:rows.as_mut_slice(),nodes:nodes.as_slice(),children:kids.as_slice(),edit flags:flags.as_mut_slice(),edit mask:mask.as_mut_slice().take_mut(0),edit dst:dst.as_mut_slice())!=SC_NONE: return false
+	if ce_stack_publish(edit rows:rows.as_mut_slice(),nodes:nodes.as_slice(),children:kids.as_slice(),edit flags:flags.as_mut_slice(),edit mask:mask.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(2))!=SC_NONE: return false
+	nodes[1]=2
+	if ce_stack_publish(edit rows:rows.as_mut_slice(),nodes:nodes.as_slice(),children:kids.as_slice(),edit flags:flags.as_mut_slice(),edit mask:mask.as_mut_slice(),edit dst:dst.as_mut_slice())!=SC_NONE: return false
+	nodes[1]=0
+	kids[0]=1
+	return ce_stack_publish(edit rows:rows.as_mut_slice(),nodes:nodes.as_slice(),children:kids.as_slice(),edit flags:flags.as_mut_slice(),edit mask:mask.as_mut_slice(),edit dst:dst.as_mut_slice())==SC_NONE

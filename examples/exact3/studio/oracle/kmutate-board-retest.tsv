@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+board.lsrk	55	1	not	(removed)	refused	20	if not r.valid or b.len<SB_HEAD: return false
+board.lsrk	94	1	index==b[SB_LEN]	false	refused	18	if index==b[SB_LEN]: return studio_request(edit b:, pc: 0)
+board.lsrk	94	1	index==b[SB_LEN]	true	refused	19	if index==b[SB_LEN]: return studio_request(edit b:, pc: 0)
+board.lsrk	113	1	refresh	false	refused	19	if refresh:
+board.lsrk	143	1	b[SB_FAULT]==1	false	refused	17	if b[SB_FAULT]==1:
+board.lsrk	143	1	==	!=	refused	24	if b[SB_FAULT]==1:
+board.lsrk	146	1	pc==0 or pc==11 or pc==12	true	refused	20	if pc==0 or pc==11 or pc==12:
+board.lsrk	162	1	b[SB_OP]==3	true	refused	21	if b[SB_OP]==3:
+board.lsrk	162	1	==	!=	refused	26	if b[SB_OP]==3:
+board.lsrk	180	1	or	and	refused	15	if pc==16 or pc==17:
+board.lsrk	181	1	x==0	false	refused	19	if x==0: return studio_request(edit b:, pc: 105)
+board.lsrk	193	1	!=	==	refused	18	if pc!=17 and b[SB_OP]==4 and (pc!=19 or x==0):

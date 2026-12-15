@@ -1,8 +1,9 @@
+import artifacts
 from pathlib import Path
 import hashlib
 
 def compare(s,r,target,run,e):
-    device=next((target/"release").rglob("libexact_gpu_device*.rlib"))
+    device=artifacts.device()
     args=["--edition=2024","-O","-L","dependency="+str(device.parent),"--extern","exact_gpu_device="+str(device)]
     extras=[]
     for name in ['gp_k','gp_engine','gp_copy','gp_exgl','gp_driver']:

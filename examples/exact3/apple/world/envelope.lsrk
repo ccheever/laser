@@ -1,0 +1,43 @@
+// EXAW version 1 has two length-prefixed byte strings followed by
+// the absence mark, accumulated duration and origin. Return offsets
+// only on success. Identity and decoding are separate game requests.
+fn aw_get(bytes: Slice[u8], at: u32) -> u64:
+	facets fuel
+	var n: u64=0
+	for i in 0..<8:
+		n=n|(as_u64(bytes[at+i])<<(i*8))
+	return n
+
+@export_abi
+pub fn aw_read(bytes: Slice[u8]) -> AwWire:
+	facets fuel
+	var bad=AwWire(error: 1, sim: 0, queue: 0, mark: 0, away: 0, origin: 0)
+	if bytes.len<4 or not bytes.eq_at(0, b"EXAW"): return bad
+	bad.error=2
+	if bytes.len<5: return bad
+	if bytes[4]!=1:
+		bad.error=3
+		return bad
+	if bytes.len<30: return bad
+	let n=bytes.read_u32_le(5)
+	if n>bytes.len-30: return bad
+	let m=bytes.read_u32_le(9+n)
+	if m!=bytes.len-30-n: return bad
+	let mark=13+n+m
+	let rank=bytes[mark+16]
+	if rank>3: return bad
+	return AwWire(error: 0, sim: n, queue: m, mark: aw_get(bytes:, at: mark), away: aw_get(bytes:, at: mark+8), origin: rank)
+
+@export_abi
+pub fn aw_write(sim, queue: Slice[u8], mark, away: u64, rank: u8, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if as_u64(dst.len)<30+as_u64(sim.len)+as_u64(queue.len) or rank>3: return 0
+	let header=aw_put(edit dst:, pos: 0, data: b"EXAW\x01")
+	let a=gh_put(edit b: dst, pos: header, n: 4, word: as_u64(sim.len))
+	let mid=aw_put(edit dst:, pos: 9, data: sim)
+	let b=gh_put(edit b: dst, pos: mid, n: 4, word: as_u64(queue.len))
+	let tail=aw_put(edit dst:, pos: mid+4, data: queue)
+	let c=gh_put(edit b: dst, pos: tail, n: 8, word: mark)
+	let d=gh_put(edit b: dst, pos: tail+8, n: 8, word: away)
+	dst[tail+16]=rank
+	return tail+17

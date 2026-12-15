@@ -1,4 +1,5 @@
 set -eu
+here="$PWD/oracle/adapter"
 python3 oracle/adapter/stage.py
 cd "$RUST_TREE"
 cargo metadata --format-version 1 --offline --locked --manifest-path "$GR_WORK/oracle/Cargo.toml" > "$GR_WORK/metadata.json"
@@ -20,6 +21,7 @@ cargo test --offline --locked --release -p exact-secrets > "$GR_WORK/reference-s
 export GR_ORIGINS="$GR_WORK/origins.k"
 export CARGO_ENCODED_RUSTFLAGS="-Clink-arg=$GR_WORK/grants.o"
 cargo test --offline --locked --release --manifest-path "$GR_WORK/integration/Cargo.toml" --workspace
+python3 "$here/ownership.py"
 cargo run --offline --locked --release --manifest-path "$GR_WORK/integration/grants/Cargo.toml" --example typed
 cargo run --offline --locked --release --manifest-path "$GR_WORK/integration/grants/Cargo.toml" --example public > "$GR_WORK/public.k"
 cargo test --offline --locked --release --manifest-path "$GR_WORK/oracle/Cargo.toml" --test boundaries
@@ -30,3 +32,4 @@ cmp "$GR_WORK/public.rust" "$GR_WORK/public.k"
 echo "$(wc -l < "$GR_WORK/public.k" | tr -d ' ') public policy results matched"
 cmp "$GR_WORK/origins.rust" "$GR_WORK/origins.k"
 echo "$(wc -l < "$GR_WORK/origins.k" | tr -d ' ') URL results matched"
+python3 "$here/generated.py"

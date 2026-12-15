@@ -29,14 +29,17 @@ fn p3_mesh_outside(c, r, lo, hi: f64) -> bool:
 fn p3_mesh_query_triangles(s: Slice[u32], m: P3Mesh, frame: P3MeshFrame, lo, hi: PcPoint, start: u32) -> u32:
 	facets fuel
 	var node=start
-	while node<m.nodes.count:
+	for walk in start..<m.nodes.count:
+		if node>=m.nodes.count: break
 		let at=m.nodes.start+8*node
 		let a=pc_point_from(p3_mesh_vec(s:, at:))
 		let b=pc_point_from(p3_mesh_vec(s:, at: at+3))
 		let c=p3_mesh_place(frame:, v: pc_point_mul(a: pc_point_add(a:, b:), k: 0.5))
 		let r=p3_mesh_reach(frame:, h: pc_point_mul(a: pc_point_sub(a: b, b: a), k: 0.5))
 		if p3_mesh_outside(c: c.x, r: r.x, lo: lo.x, hi: hi.x) or p3_mesh_outside(c: c.y, r: r.y, lo: lo.y, hi: hi.y) or p3_mesh_outside(c: c.z, r: r.z, lo: lo.z, hi: hi.z):
+			let old=node
 			node=s[at+6]
+			if node<=old or node>m.nodes.count: return 0xffffffff
 			continue
 		if s[at+7]!=0xffffffff: return node
 		node=node+1

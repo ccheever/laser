@@ -15,9 +15,10 @@ def phase(src):
     replace(src,'assembly','owner','''let mut node=e;
         let mut state=initial_path();
         loop {
-            let parent=w.parent(node);
-            let pose=w.get::<Transform>(node).map_or(Pose::IDENTITY,|t|t.0);
-            state=k::p2_path(&state,&k::pose(pose),true,w.has::<RigidBody2D>(node),parent.is_some()).unwrap();
+            let rigid=w.has::<RigidBody2D>(node);
+            let parent=if rigid {None} else {w.parent(node)};
+            let pose=parent.and_then(|_|w.get::<Transform>(node).map(|t|t.0)).unwrap_or(Pose::IDENTITY);
+            state=k::p2_path(&state,&k::pose(pose),true,rigid,parent.is_some()).unwrap();
             match state.action {
                 0=>return Ok(Some((node,unpack_path(state)?))),
                 1=>node=parent.unwrap(),
@@ -27,8 +28,9 @@ def phase(src):
         }''')
     span(src,'assembly','                let centre =','                solids.push(','''                let centre=k::unpack(k::p2_centroid(&k::pose(local),k::v(xy(c.offset)),k::v(m.centre)).unwrap());
 ''')
-    span(src,'assembly','            if w.has::<RigidBody2D>(child)', '        }\n    }\n    if !solids', '''            let pose=w.get::<Transform>(child).map_or(Pose::IDENTITY,|t|t.0);
-            let next=k::p2_path(&path_from(local),&k::pose(pose),false,w.has::<RigidBody2D>(child),true).unwrap();
+    span(src,'assembly','            if w.has::<RigidBody2D>(child)', '        }\n    }\n    if !solids', '''            let rigid=w.has::<RigidBody2D>(child);
+            let pose=if rigid {Pose::IDENTITY} else {w.get::<Transform>(child).map_or(Pose::IDENTITY,|t|t.0)};
+            let next=k::p2_path(&path_from(local),&k::pose(pose),false,rigid,true).unwrap();
             if next.action==1 {walk.push((child,unpack_path(next)));}
 ''')
     span(src,'assembly','    if !solids.iter().any(', '\n}', '''    let words=solids.iter().flat_map(|(key,m)| [*key,m.area.to_bits(),m.centre.x.to_bits(),

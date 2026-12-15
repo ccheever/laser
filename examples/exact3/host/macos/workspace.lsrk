@@ -1,0 +1,26 @@
+@export_abi
+pub fn mac_workspace(panes, dividers: u32, names: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if panes<2 or dividers!=panes-1: return 1
+	if not mac_distinct(names:, workspace: true): return 2
+	return 0
+
+// Node and type tags are supplied by the plan projection. Compare only
+// after checking uniqueness across the plan, in manifest identifier order.
+@export_abi
+pub fn mac_workspace_kind(index, panes, dividers, kind: u32, ty: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if index<panes:
+		if kind!=1: return 1
+		return 0
+	let i=index-panes
+	if i<dividers:
+		if kind!=2 or base_compare(a: ty, b: b"range")!=0: return 2
+		return 0
+	let field=i-dividers
+	if field==0:
+		if kind!=3: return 3
+		return 0
+	if field<=2:
+		if kind!=4 or base_compare(a: ty, b: b"password")==0: return 4
+	return 0

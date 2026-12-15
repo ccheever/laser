@@ -142,7 +142,7 @@ const CS_VIEW_PAREN: u32=112
 const CS_VIEW_ASSERT: u32=113
 
 fn cs_view_finish(edit p: CsParser, tokens: Slice[u32], mark, kind, value: u32, edit events: Slice[u32]) -> CsResult:
-  if not cs_p_finish(edit p:, tokens:, mark:, kind:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if not cs_p_finish(edit p:, tokens:, mark:, kind:, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
   return CsResult(status: CS_OK, value: value)
 
 fn cs_view_open(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit dst: Slice[u8]) -> CsResult:
@@ -164,3 +164,11 @@ fn cs_view_item_done(edit p: CsParser, tokens: Slice[u32], edit f: Slice[u32], e
 fn cs_view_else_if(edit f: Slice[u32], id: u32, edit dst: Slice[u8]) -> CsResult:
   let n=cs_bytes(edit dst:, pos: 0, src: b"`else if` was retired in Contract Slate v1 (LLP 1248): write `elif <cond>:`")
   return cs_view_error(edit f:, status: CS_VIEW_ELSE_IF, id: id, size: n)
+
+// A literal-line child may legally stop before '}' without consuming it.
+// In an indented block this would submit the same child forever. Report
+// the unexpected terminator at the cursor before issuing the request.
+fn cs_view_literal_row(p: CsParser, tokens: Slice[u32], text: Slice[u8], action: u32, edit f: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  if cs_p_at_punct(p:, tokens:, text:, word: b"}"):
+    return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  return CsResult(status: CS_VIEW_LITERAL, value: action)

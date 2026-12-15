@@ -1,132 +1,35 @@
-// Local until layout/api supplies style/resolve and calculation. Reuse
-// its decimal parser and unit operations. Each CalcId selects seven words.
-fn fx_double(data: Slice[u32], i: u32) -> f64:
-	return f64_from_bits(as_u64(data[i])|(as_u64(data[i+1])<<32))
+// Repack the ABI's four words into an API length. Authored percentages
+// use the payload slot for their low coefficient word.
+fn fx_side_array(s: LaLayoutSides, edit dst: Slice[u32]) -> bool:
+	if dst.len<4: return false
+	dst[0]=as_u32(s.top)
+	dst[1]=as_u32(s.right)
+	dst[2]=as_u32(s.bottom)
+	dst[3]=as_u32(s.left)
+	return true
 
-fn fx_decimal(data: Slice[u32], i: u32) -> LaAuthoredPercentage:
-	return LaAuthoredPercentage(coeff_lo: data[i], coeff_hi: data[i+1], exponent: as_i32(data[i+2]))
+fn fx_outer(src: Slice[u32]) -> LaLayoutSides:
+	requires src.len>=4
+	return LaLayoutSides(top: as_i32(src[0]), right: as_i32(src[1]), bottom: as_i32(src[2]), left: as_i32(src[3]))
 
-fn fx_calc_term(data: Slice[u32], at: u32, basis: i32, compare: bool) -> f64:
+fn fx_length_value(d: Slice[u32], at: u32) -> LaLengthValue:
+	let decimal=LaAuthoredPercentage(coeff_lo: d[at+1], coeff_hi: d[at+2], exponent: as_i32(d[at+3]))
+	return LaLengthValue(tag: d[at], word: d[at+1], percent: decimal)
+
+fn fx_length_sides(d: Slice[u32], at: u32) -> LaLengthSides:
+	return LaLengthSides(top: fx_length_value(d:, at:), right: fx_length_value(d:, at: at+4), bottom: fx_length_value(d:, at: at+8), left: fx_length_value(d:, at: at+12))
+
+fn fx_table(d, calc: Slice[u32]) -> LaCalcTable:
+	return LaCalcTable(count: calc.len/7, compare: d[15]!=0)
+
+fn fx_length(d: Slice[u32], at: u32, has: bool, basis: i32, calc: Slice[u32]) -> LaResolvedLength:
 	facets fuel
-	let px=fx_double(data:, i: at)
-	let f=fx_double(data:, i: at+2)
-	let p=fx_decimal(data:, i: at+4)
-	let reads=f!=0.0 or not la_authored_percentage_is_zero(p)
-	if compare:
-		let x=f64_to_f32(px)
-		if not reads: return f32_to_f64(x)
-		let hundred=f64_to_f32(100.0)
-		let percent=f64_to_f32(la_authored_percentage_fraction(p)*100.0)
-		let b=f64_to_f32(lu_pixels(basis))
-		let binary=f64_to_f32(f)
-		let a=(percent/hundred)*b
-		return f32_to_f64((x+a)+binary*b)
-	return (px*64.0+f*i32_to_f64(basis)+la_authored_percentage_raw_units(p:, basis:))/64.0
+	let offer=LaOptionalUnit(present: has, raw: basis)
+	return la_resolve_length(value: fx_length_value(d:, at:), basis: offer, table: fx_table(d:, calc:), rows: calc)
 
-fn fx_calculate(tag: u32, a,b: f64) -> f64:
-	if a!=a: return a
-	if b!=b: return b
-	if tag==1:
-		if a<b: return a
-		return b
-	if tag==2:
-		if a>b: return a
-		return b
-	if tag==4: return a+b
-	if tag==5: return a-b
-	if tag==6: return a*b
-	return a/b
+fn fx_inline_basis(d: Slice[u32]) -> LaOptionalUnit:
+	return LaOptionalUnit(present: (d[90]&4)!=0, raw: as_i32(d[91]))
 
-// Walk the bounded prefix tree iteratively. Preserve the innermost
-// comparison precision and the first clamp operand until its last child.
-fn fx_comparison(data: Slice[u32], start: u32, basis: i32) -> f64:
-	facets fuel
-	var code: FixedArray[u32, 64]=fixed_new()
-	var done: FixedArray[u32, 64]=fixed_new()
-	var acc: FixedArray[u64, 64]=fixed_new()
-	var low: FixedArray[u64, 64]=fixed_new()
-	var depth: u32=0
-	var compares: u32=0
-	var at=start
-	let nan=f64_from_bits(0x7ff8000000000000)
-	for k in 0..<64:
-		if at>data.len or data.len-at<7: return nan
-		let px=fx_double(data:, i: at)
-		let f=fx_double(data:, i: at+2)
-		if (f64_to_bits(f)&0x7fffffffffffffff)==0x7ff0000000000000 and px>=1.0:
-			let header=as_u32(f64_to_i64_sat(px))
-			if header<8 or header>519 or (header&7)==0: return nan
-			if (header&7)<=3: compares=compares+1
-			code[depth]=header
-			done[depth]=0
-			depth=depth+1
-		else:
-			var v=fx_calc_term(data:, at:, basis:, compare: compares!=0)
-			while depth!=0:
-				let i=depth-1
-				let tag=code[i]&7
-				let count=code[i]>>3
-				let pos=done[i]
-				if pos==0:
-					low[i]=f64_to_bits(v)
-				else if tag==3:
-					if pos==2:
-						let bound=fx_calculate(tag: 1, a: f64_from_bits(acc[i]), b: v)
-						v=fx_calculate(tag: 2, a: f64_from_bits(low[i]), b: bound)
-				else:
-					v=fx_calculate(tag:, a: f64_from_bits(acc[i]), b: v)
-				done[i]=pos+1
-				acc[i]=f64_to_bits(v)
-				if pos+1<count: break
-				if tag<=3: compares=compares-1
-				depth=i
-			if depth==0:
-				if v!=v: return 0.0
-				return v
-		at=at+7
-	return nan
-
-fn fx_resolved(present: bool, raw: i32, diagnostic: u32) -> LaResolvedLength:
-	return LaResolvedLength(ok: diagnostic==0, diagnostic:, value: LaOptionalUnit(present:, raw:))
-
-fn fx_length(d: Slice[u32], at: u32, has: bool, basis: i32, edge: bool, calc: Slice[u32]) -> LaResolvedLength:
-	facets fuel
-	let tag=d[at]
-	let word=d[at+1]
-	let none=fx_resolved(present: false, raw: 0, diagnostic: 0)
-	let nan=fx_resolved(present: false, raw: 0, diagnostic: LU_NAN_INPUT)
-	if tag==LA_LENGTH_VALUE_AUTO: return none
-	if tag==LA_LENGTH_VALUE_KEYWORD:
-		if word<=LA_SIZE_KEYWORD_STRETCH: return none
-		return fx_resolved(present: false, raw: 0, diagnostic: LU_NEEDS_INTRINSIC)
-	var px: f64=0.0
-	if tag==LA_LENGTH_VALUE_PX:
-		px=f32_to_f64(f32_from_bits(word))
-	else if tag==LA_LENGTH_VALUE_PERCENT:
-		if (word&0x7fffffff)>=0x7f800000: return nan
-		if not has: return none
-		px=lu_percent(basis:, fraction: f32_from_bits(word))
-	else if tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
-		if not has: return none
-		let p=fx_decimal(data: d, i: at+1)
-		return fx_resolved(present: true, raw: la_authored_percentage_against(p:, basis:), diagnostic: 0)
-	else if tag==LA_LENGTH_VALUE_CALC:
-		if word>=calc.len/7: return nan
-		let pos=word*7
-		let fraction=fx_double(data: calc, i: pos+2)
-		let n=fx_double(data: calc, i: pos)
-		var b: i32=0
-		if has: b=basis
-		if n!=n or (f64_to_bits(fraction)&0x7fffffffffffffff)>=0x7ff0000000000000:
-			if d[15]==0: return nan
-			if not has and not edge: return none
-			if not (n>=1.0) or (f64_to_bits(fraction)&0x7fffffffffffffff)!=0x7ff0000000000000: return nan
-			px=fx_comparison(data: calc, start: pos, basis: b)
-		else:
-			if not has and not edge:
-				if fraction!=0.0 or calc[pos+4]!=0 or calc[pos+5]!=0: return none
-			px=fx_calc_term(data: calc, at: pos, basis: b, compare: false)
-	else:
-		return nan
-	let value=lu_saturating(px:, mode: LU_TRUNC)
-	return fx_resolved(present: value.diagnostic==0, raw: value.raw, diagnostic: value.diagnostic)
+fn fx_scroll_style(d: Slice[u32]) -> LaScrollStyle:
+	let pair=LaIndexPair(first: d[10], second: d[11])
+	return LaScrollStyle(overflow: pair, mode: d[0], sizing: d[2], content_ratio: d[9]!=0, border: fx_outer(d.tail(16)), gutter: fx_outer(d.tail(20)))

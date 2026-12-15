@@ -91,9 +91,9 @@ path="lib.rs"
     win.write_text(win.read_text().split('fn largest(')[0])
     replace(win,'trim','''let mut dst=[0;4];
         let [a,b]=sizes.each_ref().map(|s|s.iter().map(|&v|v as u64).collect::<Vec<_>>());
-        match col_boundary::col_trim(&a,&b,visible[0] as u32,visible[1] as u32,center as u64,forward,&mut dst).unwrap(){
+        match col_boundary::col_trim(&a,&b,u32::try_from(visible[0]).expect("collection ABI range"),u32::try_from(visible[1]).expect("collection ABI range"),center as u64,forward,&mut dst).unwrap(){
             1=>Ok([dst[0] as usize,dst[1] as usize]),
-            2=>Err(Refusal::OversizeDemand(DemandSize{size:Size{actual:dst[2],limit:dst[3]},before:dst[0] as u32,after:dst[1] as u32})),
+            2=>Err(Refusal::OversizeDemand(DemandSize{size:Size{actual:dst[2],limit:dst[3]},before:u32::try_from(dst[0]).expect("collection ABI range"),after:u32::try_from(dst[1]).expect("collection ABI range")})),
             _=>unreachable!()
         }''')
     spaces=p/'served_page/space.rs'
@@ -218,7 +218,7 @@ path="lib.rs"
     replace(rows,'edit','''let mut state=[self.number,self.body as u64,self.extra as u64];
         assert!(col_boundary::col_probe_edit(&mut state,kind as u32,id as u64).unwrap());
         self.number=state[0];
-        self.body=state[1] as u32;
+        self.body=u32::try_from(state[1]).expect("collection ABI range");
         self.extra=state[2] as usize;''')
     replace(rows,'row','''let mut body=vec![0;shape.body_size(id)+self.extra];
         assert!(col_boundary::col_probe_bytes(id as u64,self.body,0,&mut body).unwrap());
@@ -245,7 +245,7 @@ path="lib.rs"
         assert!(col_boundary::col_probe_ask(&mut state,gets,ranges,keys).unwrap());
         let [gets,ranges,keys]=state;
         self.asked.set(Asked{gets,ranges,keys});''')
-    replace(probe/'output.rs','ns','col_boundary::col_probe_ns(duration.as_secs(),duration.subsec_nanos()).unwrap()')
+    replace(probe/'output.rs','ns','let mut ns=[0]; if !col_boundary::col_probe_ns(duration.as_secs(),duration.subsec_nanos(),&mut ns).unwrap(){panic!("called `Result::unwrap()` on an `Err` value: TryFromIntError(())")} ns[0]')
     replace(probe/'output.rs','add','''let pack=|g:Given|[g.puts,g.key_bytes,g.value_bytes,g.deletes,g.fields];
         let mut totals=pack(self.given);
         assert!(col_boundary::col_probe_totals(&mut totals,&pack(commit.given)).unwrap());
@@ -253,7 +253,7 @@ path="lib.rs"
         self.given=Given{puts,key_bytes,value_bytes,deletes,fields};
         count_io(&mut self.io,commit.totals().1);''')
     segment('../probe/output','while first + 1 < worker.len()', '        fields.push','''let times=worker.iter().map(|t|ns(t.duration_since(origin))).collect::<Vec<_>>();
-        first=col_boundary::col_probe_first(first as u32,&times,ns(reply.arrival.duration_since(origin))).unwrap() as usize;
+        first=col_boundary::col_probe_first(u32::try_from(first).expect("collection ABI range"),&times,ns(reply.arrival.duration_since(origin))).unwrap() as usize;
 ''')
     replace(spaces,'show','''let mut state=[self.space.get()];
         col_boundary::col_space_switch(&mut state,space).unwrap();
@@ -275,7 +275,7 @@ path="lib.rs"
 ''')
     path=p/'storage.rs'
     initial=path.read_text()
-    path.write_text(initial[:initial.index('impl PrimaryRecord {')]+Path('oracle/adapter/record_loan.rs').read_text()+Path('oracle/adapter/primary.rs').read_text()+initial[initial.index('/// Reads a whole row'):])
+    path.write_text(initial[:initial.index('impl PrimaryRecord {')]+Path('oracle/adapter/record_loan.rs').read_text()+Path('oracle/adapter/frame.rs').read_text()+Path('oracle/adapter/primary.rs').read_text()+initial[initial.index('/// Reads a whole row'):])
     replace(p/'served_page/checkpoint.rs','wire','''let mut bytes=Vec::new();
         for row in rows{bytes.extend(crate::storage::RecordLoan::row(row).write(true,false).map_err(|_| Refusal::WrongShape)?);}
         Ok(bytes)''')
@@ -426,7 +426,7 @@ path="lib.rs"
             let rank=result[0];
 ''')
     page.write_text(page.read_text().replace('receipt == Some(next.receipt())','k::col_page_receipt(receipt.as_deref().unwrap_or_default(),&next.receipt()).unwrap()')
-        .replace('let space = next.target();','let space=plan[2] as u32;').replace('if space != 0 && next.next','if plan[3]!=0')
+        .replace('let space = next.target();','let space=u32::try_from(plan[2]).expect("collection ABI range");').replace('if space != 0 && next.next','if plan[3]!=0')
         .replace('retires: retired.iter().any(Option::is_some)','retires: plan[4]!=0')
         .replace('let mut seen = BTreeSet::new();','let mut seen=crate::pages::Supplied::new(rows.len());')
         .replace('!seen.insert(key.clone())','!seen.add(&key)')+Path('oracle/adapter/page_ops.rs').read_text())
@@ -636,7 +636,7 @@ path="lib.rs"
     rows.write_text(rows.read_text()+'''
 impl Version{
     pub(super) fn project(v:[u64;3])->Self{
-        Self{number:v[0],body:v[1]as u32,extra:v[2]as usize}
+        Self{number:v[0],body:u32::try_from(v[1]).expect("collection ABI range"),extra:v[2]as usize}
     }
 }
 ''')
@@ -648,7 +648,7 @@ impl Version{
     for name,body in bodies.items():
         replace(drive,name,body)
     segment('../probe/drive','let ids = first..label.rows.min','    let rows = ids.len();','''let mut h=[0;4];
-        assert_eq!(k::col_probe_read(label.rows as u32,6,&mut h).unwrap(),4);
+        assert_eq!(k::col_probe_read(u32::try_from(label.rows).expect("collection ABI range"),6,&mut h).unwrap(),4);
         let ids=first..h[3]as usize;
 ''')
     segment('../probe/drive','label.line(\n        out,\n        "hole",','    let mut totals = Totals::default();','''let fields=render(25,&[hole_ns,rows as u64],&[&hole.given.to_string(),&Traffic(io).to_string(),&asked.to_string()]);
@@ -659,13 +659,13 @@ impl Version{
     segment('../probe/drive','if seq.is_multiple_of(10) {','        [DeltaEdit::Replace', 'durability(k::col_probe_strict(seq).unwrap()),\n')
     segment('../probe/drive','let chunk = label.shape.chunk(true);','        let elapsed = page_started.elapsed();','''let mut h=[0;5];
     let started=Instant::now();
-    while k::col_probe_fill(&mut h,label.rows as u32,label.shape as u32,true).unwrap()==3{
+    while k::col_probe_fill(&mut h,u32::try_from(label.rows).expect("collection ABI range"),label.shape as u32,true).unwrap()==3{
         let(first,end)=(h[1]as usize,h[2]as usize);
         let page_started=Instant::now();
         let commit=page(&mut engine,label.shape,first..end,label.rows,h[0]);
 ''')
     segment('../probe/drive','assert_eq!(resumed.head,','        let row = engine.lookup','''let mut keys=[0;3];
-    assert!(k::col_probe_reopen(resumed.head,pages.len()as u64,label.rows as u32,&resumed.tokens,&mut keys).unwrap());
+    assert!(k::col_probe_reopen(resumed.head,pages.len()as u64,u32::try_from(label.rows).expect("collection ABI range"),&resumed.tokens,&mut keys).unwrap());
     for id in keys.map(|k|k as usize){
 ''')
     segment('../probe/drive','let batch = index + 1;','    output::calls(label, out, "first-sync-barrier"','''let mut pair=[0;2];
@@ -693,6 +693,6 @@ impl Version{
 ''')
     drive.write_text(drive.read_text()
         .replace('assert_eq!(ticket.captured_seq, seq - 1);','assert!(k::col_probe_capture(seq,ticket.captured_seq).unwrap());')
-        .replace('assert_eq!((ack.seq, ack.counts.inserted as usize), (seq, size));','assert!(k::col_probe_check(0,size as u32,ack.counts.inserted,0,seq,ack.seq).unwrap());')
-        .replace('if args == ["--help"] {','if !k::col_probe_launch(args.len()as u32,args.first().map_or(&[][..],|s|s.as_bytes())).unwrap(){')
+        .replace('assert_eq!((ack.seq, ack.counts.inserted as usize), (seq, size));','assert!(k::col_probe_check(0,u32::try_from(size).expect("collection ABI range"),ack.counts.inserted,0,seq,ack.seq).unwrap());')
+        .replace('if args == ["--help"] {','if !k::col_probe_launch(u32::try_from(args.len()).expect("collection ABI range"),args.first().map_or(&[][..],|s|s.as_bytes())).unwrap(){')
         .replace('output::ns(started.elapsed() + (started - arrival))','k::col_probe_elapsed(output::ns(arrival-origin),output::ns(origin.elapsed())).unwrap()'))

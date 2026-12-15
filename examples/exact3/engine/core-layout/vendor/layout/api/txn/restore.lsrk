@@ -1,0 +1,131 @@
+// Restore tree-owned payloads under exclusive access. Return 0 when
+// consumed, 1 for another bounded step, 2 for a refused producer.
+fn la_txn_parent(word: u64) -> LaOptionalNode:
+	if word==LA_TXN_NONE: return la_tree_none()
+	return LaOptionalNode(present: true, node: la_tree_unpack(word))
+
+@export_abi
+pub fn la_txn_wide(count: u32, adding: bool) -> bool:
+	if adding: return count>=127
+	return count>=128
+
+fn la_txn_wide_undo(m,log: Slice[u64], at: u32) -> bool:
+	let tag=log[at]
+	if tag!=LA_TXN_INSERT and tag!=LA_TXN_MOVE and tag!=LA_TXN_REMOVE: return false
+	var parent=la_txn_parent(log[at+2])
+	var adding=tag==LA_TXN_REMOVE
+	if tag!=LA_TXN_REMOVE:
+		let current=la_layout_tree_parent(m:, node: la_tree_unpack(log[at+1]))
+		if current.present or tag==LA_TXN_INSERT: parent=current
+		else: adding=true
+	if not parent.present: return false
+	return la_txn_wide(count: la_layout_tree_children(m:, node: parent.node).count, adding:)
+
+fn la_txn_undo_record(edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], at: u32, edit walk: LaAncestorUndo) -> u32:
+	facets fuel
+	let key=la_tree_unpack(log[at+1])
+	let parent=la_txn_parent(log[at+2])
+	let tag=log[at]
+	if tag==LA_TXN_INSERT:
+		if not la_simple_tree_undo_insert(edit m:, edit h:, key:, grew: log[at+4]!=0, edit walk:): return 2
+	if tag==LA_TXN_FIELDS:
+		var snap=la_txn_fields(log:, at:)
+		if not la_simple_tree_restore_fields(edit m:, edit h:, edit snap:, edit walk:): return 2
+	if tag==LA_TXN_EPOCH:
+		let _=la_simple_tree_set_epoch(edit m:, key:, epoch: log[at+3])
+	if tag==LA_TXN_MOVE:
+		let result=la_simple_tree_undo_reparent(edit m:, edit h:, key:, former: parent, index: as_u32(log[at+4]), edit walk:)
+		if result!=0: return result
+		let _=la_simple_tree_set_epoch(edit m:, key: la_tree_unpack(log[at+5]), epoch: log[at+6])
+	if tag==LA_TXN_REMOVE:
+		var saved=la_txn_removed(log:, at:)
+		if not la_simple_tree_restore_removed(edit m:, edit h:, edit saved:, edit walk:): return 2
+	if parent.present:
+		let _=la_simple_tree_set_epoch(edit m:, key: parent.node, epoch: log[at+3])
+	return 0
+
+fn la_txn_discard(edit h: Slice[u64], log: Slice[u64], at: u32) -> bool:
+	let tag=log[at]
+	if tag==LA_TXN_FIELDS:
+		var snap=la_txn_fields(log:, at:)
+		return la_tree_discard_snapshot(edit h:, edit snap:)
+	if tag==LA_TXN_REMOVE:
+		var saved=la_txn_removed(log:, at:)
+		return la_tree_discard_removed(edit h:, edit saved:)
+	return true
+
+// A tree-only session has no queued scene or observation holds. The
+// integrated job services these effects with the same end scheduler.
+fn la_txn_poll_tree(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit table: LaCalcTable, commit: bool, edit budget: LaBudget) -> u32:
+	facets fuel
+	if not t.active: return LA_TXN_DONE
+	if t.removing or (t.ending and t.end.commit!=commit) or (commit and t.validating): return 11
+	if not t.ending:
+		t.ending=true
+		if commit: t.end=la_layout_job_commit_txn()
+		else: t.end=la_layout_job_rollback_txn(t.undo)
+	var cursor=t.end
+	var walk=t.walk
+	var scratch: FixedArray[u64, 1]=fixed_new()
+	var status: u32=LA_TXN_YIELD
+	while true:
+		var at: u32=0
+		if t.undo>0: at=(t.undo-1)*16
+		let pending=la_ancestor_undo_pending(walk)
+		let a=la_txn_next(edit cursor:, edit budget:, pending:, wide: false, retiring: false, removed: t.evict!=0, undo: t.undo!=0, dirty: t.dirty!=0, saved: false, calc: table.count>t.calculations)
+		if a==LA_TXN_YIELD: break
+		if a==LA_TXN_ADVANCE:
+			// An empty walk cannot spend credit or change the cursor.
+			if not pending:
+				status=11
+				break
+			var left=cursor.ancestors
+			if not la_ancestor_undo_advance(edit m:, edit h:, edit w: walk, edit left:, edit crossed: scratch.as_mut_slice(), local: false): cursor.records=0
+			cursor.ancestors=left
+			continue
+		if a==LA_TXN_EVICT:
+			t.evict=t.evict-1
+			continue
+		if a==LA_TXN_DIRTY:
+			t.dirty=t.dirty-1
+			continue
+		if a==LA_TXN_CALC:
+			table.count=table.count-1
+			continue
+		if a==LA_TXN_DRAIN:
+			t.active=false
+			t.ending=false
+			t.validating=false
+			t.begun=false
+			t.flushed=false
+			t.evict=0
+			m[7]=0
+			cursor.done=true
+			status=LA_TXN_DONE
+			break
+		if log[at]>LA_TXN_REMOVE:
+			status=11
+			break
+		if a==LA_TXN_DISCARD:
+			if not la_txn_discard(edit h:, log:, at:):
+				status=11
+				break
+		else:
+			if log[at]==LA_TXN_REMOVE:
+				var saved=la_txn_removed(log:, at:)
+				let more=la_simple_tree_restore_children(edit m:, h:, edit saved:)
+				log[at+6]=as_u64(saved.progress)
+				if more: continue
+			if la_txn_wide_undo(m:, log:, at:):
+				let ready=la_txn_wide_credit(records: cursor.records, ancestors: cursor.ancestors)
+				cursor.records=0
+				if not ready: continue
+			let result=la_txn_undo_record(edit m:, edit h:, edit log:, at:, edit walk:)
+			if result==1: continue
+			if result==2:
+				status=11
+				break
+		t.undo=t.undo-1
+	t.end=cursor
+	t.walk=walk
+	return status

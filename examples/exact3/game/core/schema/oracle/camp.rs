@@ -7,7 +7,7 @@ include!(concat!(env!("SCHEMA_DIR"), "/oracle/adapter/shapes.rs"));
 
 fn check_runs(id: u64, rows: Vec<Vec<u8>>) {
     let reg = Camp::registration();
-    let (_, shape) = reg.saved_column(id).unwrap();
+    let (entry, shape) = reg.saved_column(id).unwrap();
     let mut header = data::Writer::new();
     shape.encode(&mut header);
     let mut caps = vec![];
@@ -29,6 +29,8 @@ fn check_runs(id: u64, rows: Vec<Vec<u8>>) {
             chunk as u32,
             &src,
             true,
+            (entry.kind)(64).page_bytes(),
+            64,
             &mut vec![0; 8 * caps.len()],
             &mut scratch,
         )

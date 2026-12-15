@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/file-host/src/disk.rs,807,src,partial,3,numbered.lsrk lease.lsrk,"K parses numeric names, selects namespace wait probes, name sync, request priority, length, held and available bytes. Rust retains inventory, lease lifetimes, retries, file effects, native dispatch and error payloads."
+store/file-host/src/held_tests.rs,439,test,replayed,3,numbered.lsrk lease.lsrk ../core/request.lsrk,Ten tests dispatch to disk. The remaining light threshold test is the direct fh_light omission witness in core/evidence.json. The root check runs both groups.
+store/file-host/src/native/explore_tests/lease_tests.rs,55,test,replayed,3,lease.lsrk,Both inherited lease tests dispatch to the K lease decision. Rust still performs locking and descriptor release.
+store/file-host/tests/files.rs,237,test,untouched,0,,"No whole-file replay claim where a feature, ignored case or test without a disk call is outside the default integrated trace."
+store/file-host/tests/process.rs,198,test,untouched,0,,"No whole-file replay claim where a feature, ignored case or test without a disk call is outside the default integrated trace."
