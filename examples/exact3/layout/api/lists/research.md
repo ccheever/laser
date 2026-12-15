@@ -160,3 +160,43 @@ changes survived, five in store and one in child_list. The
 [explanations](mutation-survivors.tsv) also cover two equivalent
 space edits from earlier samples. These tests sample the fault space.
 They do not prove exhaustive coverage of all operators.
+
+## Final macOS results
+
+The three-module adapter passed all 112 API release tests, 65 grid
+release tests and six debug publication tests. The adapted generator
+matched all seven reference streams. The extra checks for reader pins,
+lane chunk sharing and the upper rectangle boundary brought the corpus
+to 106 tests on each Laser arm and Wasm. The focused mutation gate also
+requires actual test failures for 57 independently edited programs.
+See [the evidence](evidence.json) and [the report](REPORT.md) for
+verification counts and earlier failures.
+
+The [seven paired samples](oracle/macos_samples.csv) include a fresh
+Rust control in each pair. The median normalization times were 19.76 ms
+for K, 6.06 ms for Rust and 6.62 ms for the control. The primary median
+process peaks were 2,416 KiB for K and 2,400 KiB for Rust. K lost six
+of seven pairs. Individual Rust times ranged from 3.18 to 13.75 ms.
+This shared-host baseline does not separate conversion, ABI or scheduler
+cost. Shipping Rust remains the reference.
+
+The lead's ledger failure occurs before the build. To isolate linking
+from metadata, I used assignments and production from oracle/groups.py,
+prepended the lead's SOURCES, checked the names and built the same
+ordered source with verify and build on both widths. The 94-source join
+has SHA-256 `04e8ca473423edb59d3a2fd56d4bbfa836bddf55a5d43eb23d65b5e82d6be578`.
+This establishes symbol resolution and build compatibility. The separate
+Rust integration exercises the lists group against the stock peers.
+
+## Reusing the Cargo target directory
+
+The adapter passes the generated Rust binding to Cargo with `--extern`.
+Its path stays constant across builds. A warm run reused the API crate
+after the binding changed and grid rustdoc reported E0463. Tracking
+the K archive alone missed this change. The adapter now compiles the
+binding first and writes both SHA-256 digests into the scratch API
+crate root. It restores source timestamps only for byte-identical files.
+This keeps the original Cargo test and doctest commands intact.
+After the fix, the full check and a warm adapter rerun each passed
+the 112 API, 65 grid and six debug tests, completed rustdoc and matched
+all seven streams byte for byte.

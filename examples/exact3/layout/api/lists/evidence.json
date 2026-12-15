@@ -49,17 +49,17 @@
     },
     "tests": {
       "ok": true,
-      "passed": 103,
+      "passed": 106,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 17444.447
+      "elapsed_ms": 9895.471
     },
     "wasm_normalization": 307,
-    "wasm_tests": 103,
+    "wasm_tests": 106,
     "traces": {
       "cases": {
         "count": 307,
@@ -141,7 +141,7 @@
       "release": 2,
       "token byte": 2,
       "exclusion side": 1,
-      "capacity": 4,
+      "capacity": 5,
       "inline calc": 4,
       "block percent": 5,
       "fixed inline": 3,
