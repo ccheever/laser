@@ -19,21 +19,11 @@ pub fn gd_utf8(src: Slice[u8]) -> bool:
 	return base_validate(src)==as_u64(src.len)
 
 fn gd_digits(edit dst: Slice[u8], magnitude: u64, negative: bool) -> u32:
-	var tmp: FixedArray[u8, 20]=fixed_new()
-	var x=magnitude
-	var len: u32=0
-	for i in 0..<20:
-		tmp[i]=as_u8(x%10)+%48
-		len+=1
-		x=x/10
-		if x==0: break
-	var at: u32=0
-	if negative: at=1
-	if at+len>dst.len: return 0
-	if negative: dst[0]=45
-	for i in 0..<len:
-		dst[at+i]=tmp.at(len-1-i)
-	return at+len
+	var bits=magnitude
+	if negative: bits=0-%magnitude
+	let n=base_digits(bits:, is_signed: negative, edit dst:)
+	if n<0: return 0
+	return as_u32(n)
 
 @export_abi
 pub fn gd_decimal(edit dst: Slice[u8], n: u64) -> u32:

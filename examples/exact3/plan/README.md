@@ -9,10 +9,11 @@ See [PLAN.md](PLAN.md) for writers, build order and the publication rules.
 The lead covers entry, bytes, pool and the [envelopes](envelopes/README.md)
 generators and field codecs. The join includes schema and row operations,
 instruction assembly and decoding, values and page state, strings, messages
-and surface arguments. The shared file has ID, span, error and row layouts.
-Remaining work includes complete schema generation, plan validation and
-codec, builders, launches and collections. No separate test file has full
-vector coverage. Run [check.sh](check.sh) for [evidence](evidence.json)
+and surface arguments, plus semantic validation and component traversal.
+The shared file has ID, span, error and row layouts. Schema supplies
+the generated constants and 60 typed accessors. The digest suite has
+a replay. Plan edits, redecode, codec, builders, launches, collections
+and their test files still need work. Run [check.sh](check.sh) for [evidence](evidence.json)
 and see [research.md](research.md) for limits and residual checks.
 
 ## Public interface
@@ -782,7 +783,7 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding totals 2,144 lines of oracle and gate code outside
+timings. Scaffolding totals 2,529 lines of oracle and gate code outside
 the adapter, plus 10 in check.sh. oracle/adapter/ has 464 Rust, 220 K
 and 40 Python lines. Counts exclude raw samples and generated bindings.
 These files earn no port coverage.
@@ -865,7 +866,7 @@ for dependency status, reader imports and shared type decisions.
 The lead vendors base snapshot 002. Include text.lsrk before reader.lsrk.
 
 
-The envelope group has 697 additional oracle lines, four launcher lines and a 39-line
+The envelope group has 721 additional oracle lines, four launcher lines and a 39-line
 Rust build-script I/O adapter. Its K generator runs in the root gate
 before compiling exact-plan. The check compares all three emitted
 files with the stock build and verifies that the crate and dependent
@@ -880,7 +881,12 @@ pinned release oracle, then runs the ordinary assertions from query,
 list_maxima and format with calls to Plan::decode and its variants
 recorded in scratch. The three invalid check_code ranges are included.
 The full gate also runs the unmodified stock and adapter suites.
-Use the report.json in format-inputs/ to check counts and digests.
+The gate checks report.json and the declaration block digest against
+[the pinned fixture hashes](oracle/fixture_hashes.json). It also runs
+the two originally ignored symbol assertions in unstripped Rust test
+executables before and after the lead substitutions. The upstream
+damaged-tail allocation assertion fails independently on stock Rust.
+See [research.md](research.md) for its output.
 
 Each per-test .bin concatenates records until EOF. Read one mode byte,
 a little-endian u128, then three byte strings each preceded by a
@@ -890,7 +896,7 @@ Mode 4 checks code on a plan with the offset and length in bits 0 to
 31 and 32 to 63. The strings are original input, canonical re-encoding
 on successful decode and the Rust Debug error on refusal. A successful
 code check has empty output and error. An empty file means the test
-made no captured calls. The link inspection is a separate ignored test.
+made no captured calls. The link inspection runs separately.
 The harvest gives no test-file credit until all cases run against K.
 
 The same command captures 116 launch sets and eight GraphQL predicates
@@ -918,8 +924,8 @@ The block replay uses the original successful envelope bytes from
 modes 7 through 10. It checks every name, declaration and optional
 served suffix as a unit. The driver takes digest classification from
 the pinned Rust output. Equal blocks share one test literal with a
-repeat count. Admission, magic, body validation and the ignored link
-and damaged-tail cases remain separate work.
+repeat count. Admission, magic, body validation, linkage of the K
+decoder and the damaged-tail case remain separate work.
 
 Additional format modes record 3,430 calls. All 32 ordinary format
 tests now contribute observations.
@@ -938,3 +944,71 @@ tests now contribute observations.
 
 The assembler and digest modes give expected outputs only. Preserve
 their source fixture steps when implementing the K replay.
+
+## Typed launch and collection observations
+
+Use the sibling `.rows` file with each fixture's `.bin` file. Walk
+the original calls in order. Only modes 5 and 7 through 10 have a
+matching record, consisting of the same mode byte, a u32 byte count
+and that many payload bytes. A refused decode has an empty payload
+and keeps its original diagnostic in the main file. A refused encode
+still has all input declarations. The reference writer is
+[projections.rs](oracle/projections.rs). The independent reader in
+[projections.py](oracle/projections.py) checks boundaries and recovers
+the whole declaration block of every successful call.
+
+All integers are little endian. Counts and IDs are u32. A list has
+a count followed by its elements. Text is a byte list in UTF-8.
+Each optional element starts with one presence byte, followed by its
+value if present. Every boolean, tag and operation takes one byte.
+This is a test interchange format. It preserves the presence of a
+sentinel-valued ID and all 64 bits of a pitch.
+
+- Mode 5 starts with eight u32 visit counters and a list of launch
+  rows. A row holds resource, source, method, URL, origin, a list of
+  header text pairs, body, gate term and a list of named terms.
+  Body 0 is empty, 1 is JSON and 2 carries GraphQL text. The rows are
+  followed by a list of refusal names, reason strings and optional gates.
+- Terms have a tag followed by their arguments in source order. Tag 0
+  takes a byte list from Value::to_bytes, 1 is RouteName, 2 takes a
+  u32 parameter, 3 takes query text, 4 takes two terms, 5 takes one,
+  6 takes three, 7 takes a list of named terms and 8 takes one term.
+  Each named term has its text key first.
+- Mode 10 carries a list of declarations. Each has name, shape, key,
+  authority byte, order bytes as a list, region, raw pitch bits,
+  pending, current, failure, a list of write sites, a list of entity
+  strings and an optional served part. Site fields are action, statement
+  offset, operation, argument offset and length, optional result and
+  optional pending. Served fields are source, optional second key and
+  a list of pointer strings.
+- Successful modes 7 through 9 carry a single declaration, optional
+  projected order (field and descending flag), a keep-sealed flag
+  and optional paging (u32 maximum pages and an optional pair of
+  cursor pointer and query name).
+
+## Additional mutation sweeps
+
+Set PLAN_VECTORS to the root check's printed scratch directory and
+PLAN_ENVELOPES to the directory on the first line of its envelopes.log.
+Set TMPDIR to the scratch parent. From this directory use
+`kmutate writer.lsrk --root . --run 'python3 oracle/fault.py writer.lsrk'`.
+Replace both occurrences of the path for each lead source, including
+envelopes/fields.lsrk and each generator module. Run against matching
+successful evidence. The helper verifies the pinned vector hashes in
+the scratch inputs before embedding them. It uses a native release
+entry point for the larger reader and generator inputs. The ordinary
+check runs those same tests on all three arms.
+
+### Cost and allocation observations for launch
+
+In format-inputs/launch_set/costs.dat each entry has one mode byte,
+a u32-length-prefixed encoded plan, eight visit counts, eight bounds
+(all u32) and two u64 values. All integers are little endian. Mode 0
+contains the 26 law checks and mode 1 the 14 linearity checks. Both
+store scale (1 or 8) and zero. Mode 2 stores constructed and charged
+node counts. Mode 3 stores extra peak and retained bytes. Capture
+happens after reading the counters. Host allocation sizes stay outside
+the portable digest. The original tests still check their bounds.
+The stream includes deliberate violations, so a replay of ordinary
+derivation should use the indexed cases as its reference. See
+oracle/launch_work.py for ordering and the exact expected violations.

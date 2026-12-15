@@ -5,6 +5,8 @@ const BALANCE_PENDING: u32=1
 const BALANCE_MEASURE: u32=2
 const BALANCE_INVALID: u32=3
 const BALANCE_SPACE: u32=4
+const BALANCE_INIT_SPACE: u32=5
+const BALANCE_TOO_LARGE: u32=6
 
 record BalanceJob:
 	width: f64
@@ -33,10 +35,13 @@ fn balance_new(count: u32, greedy: Slice[u32], raw: i32, limit: u32, edit words:
 		if i>0 and greedy[i]<=last: return s
 		last=greedy[i]
 	if last!=count-1: return s
-	s.status=BALANCE_SPACE
+	s.status=BALANCE_INIT_SPACE
 	if words.len<greedy.len: return s
 	if greedy.len>0 and greedy.len<=limit and greedy.len<count:
 		let columns=count-greedy.len
+		if columns>BALANCE_MAX/2 or greedy.len>BALANCE_MAX/(columns+1):
+			s.status=BALANCE_TOO_LARGE
+			return s
 		if columns>costs.len/2: return s
 		s.columns=columns
 		s.previous=1
@@ -76,6 +81,7 @@ fn balance_step(job: BalanceJob, remaining, spent: u32, answered: bool, used: f6
 	s.remaining=remaining
 	s.spent=spent
 	if s.status==BALANCE_INVALID: return s
+	if s.status==BALANCE_INIT_SPACE or s.status==BALANCE_TOO_LARGE: return s
 	let n=s.lines
 	let w=s.columns
 	if ends.len<n or words.len<n or costs.len/2<w:
@@ -165,3 +171,18 @@ fn balance_select(count: u32, greedy: Slice[u32], raw: i32, limit: u32, widths: 
 	while s.status==BALANCE_PENDING:
 		s=balance_poll(job: s, remaining: BALANCE_MAX, spent: 0, widths:, table:, edit words:, edit costs:, edit ends:)
 	return s.status
+
+// A skipped paragraph needs no indexed score or parent storage. Its
+// terminal opportunity and greedy endpoints may exceed the slice ABI.
+@export_abi
+fn balance_wide(count: u64, greedy: Slice[u64], limit: u64, edit ends: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if count<=as_u64(BALANCE_MAX) or greedy.len==0: return BALANCE_INVALID
+	for i in 1..<greedy.len:
+		if greedy[i]<=greedy[i-1]: return BALANCE_INVALID
+	if greedy[greedy.len-1]!=count-1: return BALANCE_INVALID
+	if as_u64(greedy.len)<=limit: return BALANCE_TOO_LARGE
+	if ends.len<greedy.len: return BALANCE_INIT_SPACE
+	for i in 0..<greedy.len:
+		ends[i]=greedy[i]
+	return BALANCE_READY

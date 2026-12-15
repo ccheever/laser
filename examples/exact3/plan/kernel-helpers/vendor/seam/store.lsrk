@@ -1,0 +1,171 @@
+const SEAM_KEPT: Slice[u8]=b"exact.kept."
+const SEAM_STATE: Slice[u8]=b"exact.state."
+const SEAM_KEPT_DATA_BYTES: u64=262144
+const SEAM_MAX_KEPT_BYTES: u64=262149
+const SEAM_KEPT_TOTAL_BYTES: u64=524298
+
+@export_abi
+pub fn seam_store_runner_owned(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return gr_starts(s: name,p: SEAM_KEPT) or gr_starts(s: name,p: SEAM_STATE) or gr_starts(s: name,p: gr_PRESENCE_PREFIX)
+
+// Returns policy + 1, zero for a refusal. Strict mode rejects the whole
+// scope. A module mirror may inspect only individually valid secret lines.
+@export_abi
+pub fn seam_store_grant(spec,name: Slice[u8],mirror: bool,edit t: Slice[u8],edit tmp: Slice[u8],edit error: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if seam_store_runner_owned(name) or not gr_valid_name(name): return 0
+	if not mirror and not seam_grants_valid(spec:,edit t:,edit tmp:,edit error:): return 0
+	var p: u32=0
+	var admitted: u32=0
+	while p<spec.len:
+		let r=seam_line(s: spec,edit pos: p)
+		let s=spec.take(r.end).tail(r.start)
+		let w=gr_words(s)
+		if not gr_eq(a: s.take(w.b),b: b"secret.keep") or not gr_eq(a: s.take(w.d).tail(w.c),b: name): continue
+		let policy=gr_presence_words(s: s.tail(w.e),edit error:)
+		if (policy>>32)!=0: continue
+		if policy==0:
+			admitted=1
+			continue
+		if (policy&8)!=0: return 3
+		return 2
+	return admitted
+
+// Action bits: remember old value, publish plaintext, emit host write,
+// remember marker, advance revision. The next occupancy occupies bits 8..10.
+// Errors are encoded above bit 15. Repeated forget still emits a tombstone.
+@export_abi
+pub fn seam_store_change(granted,unparsed,capable: bool,policy,occ: u32,bytes,same,forget,durable: bool) -> u32:
+	if not granted:
+		if unparsed: return 131072
+		return 65536
+	let old=occ<<8
+	if forget:
+		if not bytes and occ<=1: return old|4
+		if policy==0: return 21
+		return 285
+	if seam_store_presence_writes_locked(policy:,occ:):
+		if not capable: return 196608
+		if occ==1: return 1053
+		return old|29
+	if bytes and same:
+		if durable: return old|4
+		return old
+	if occ==1: return 543
+	return old|23
+
+// Persistent loans. Each slot holds value offset/length, occupancy and
+// a policy. Zero offset means absent. A stable slot ID indexes a granted
+// name. The caller lends disjoint zeroed metadata, value and log slabs.
+// Header: used bytes, write count, undo count, revision, copied bytes,
+// checkpoint used, checkpoint writes, checkpoint revision, read count.
+// Undo rows keep old spans alive until restore. Writes retain their own
+// offset even when locked bytes must never enter the readable map.
+@export_abi
+pub fn seam_store_step(edit state: Slice[u64],edit slots: Slice[u32],edit data: Slice[u8],edit undo: Slice[u32],edit writes: Slice[u32],op,key: u32,name,value: Slice[u8],arg: u32,capable: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len<9 or state[0]>as_u64(data.len) or state[1]>as_u64(writes.len/4) or state[2]>as_u64(undo.len/4): return 9
+	var used=as_u32(state[0])
+	let count=as_u32(state[1])
+	let log=as_u32(state[2])
+	if op==5:
+		state[2]=0
+		state[5]=state[0]
+		state[6]=state[1]
+		state[7]=state[3]
+		return 0
+	if op==6:
+		if state[5]>state[0] or state[6]>state[1]: return 9
+		for i in 0..<log:
+			let p=(log-1-i)*4
+			if undo[p]>=slots.len/4: return 9
+			let row=undo[p]*4
+			for j in 0..<3:
+				slots[row+j]=undo[p+j+1]
+		for j in as_u32(state[5])..<used:
+			data[j]=0
+		state[0]=state[5]
+		state[1]=state[6]
+		state[2]=0
+		state[3]=state[7]
+		return 0
+	if key>=slots.len/4 or not gr_utf8(name): return 1
+	let at=key*4
+	let offset=slots[at]
+	let size=slots[at+1]
+	let occ=slots[at+2]
+	let policy=slots[at+3]
+	let bytes=offset!=0
+	if bytes and (offset-1>used or size>used-(offset-1)): return 9
+	if op==7:
+		if bytes and not seam_presence_locked(occ) and size>dst.len: return 4
+		state[8]+=1
+		if seam_presence_locked(occ): return 2
+		if not bytes: return 1
+		let old=data.tail(offset-1).take(size)
+		if not gr_utf8(old): return 1
+		let saved=gr_put(edit dst:,p: 0,s: old)
+		return 0
+	if op==0:
+		// arg packs policy, marker and the snapshot's byte-presence bit.
+		let raw=(arg&256)!=0
+		let initial=seam_store_presence_settle(policy: arg&3,said: (arg>>2)&7,bytes: raw)
+		let keep=raw and not seam_presence_locked(initial)
+		if keep and (used==SEAM_NONE or value.len>data.len-used): return 4
+		slots[at]=0
+		slots[at+1]=0
+		if keep:
+			let end=gr_put(edit dst: data,p: used,s: value)
+			slots[at]=used+1
+			slots[at+1]=value.len
+			state[0]=as_u64(end)
+		slots[at+2]=initial
+		slots[at+3]=arg&3
+		return 0
+	if op>4: return 9
+	let forget=op==2 or op==4
+	let durable=op>=3
+	let same=bytes and gr_eq(a: data.tail(offset-1).take(size),b: value)
+	let action=seam_store_change(granted: arg!=0,unparsed: false,capable:,policy:,occ:,bytes:,same:,forget:,durable:)
+	if (action>>16)!=0: return action>>16
+	if (action&4)==0: return 0
+	let change=(action&1)!=0
+	if count==writes.len/4 or (change and log==undo.len/4): return 4
+	if not forget and (used==SEAM_NONE or value.len>data.len-used): return 4
+	var cost: u64=0
+	if change: cost=as_u64(name.len)+as_u64(size)
+	if (action&8)!=0:
+		var marker: FixedArray[u8,8]=fixed_new()
+		let width=seam_presence_name(id: occ,edit dst: marker.as_mut_slice())
+		cost+=as_u64(name.len)+as_u64(gr_PRESENCE_PREFIX.len)+as_u64(width)
+	if cost>18446744073709551615-state[4] or ((action&16)!=0 and state[3]==18446744073709551615): return 4
+	var loc: u32=0
+	var n: u32=0
+	if not forget:
+		loc=used+1
+		n=value.len
+		used=gr_put(edit dst: data,p: used,s: value)
+	if change:
+		let base=log*4
+		undo[base]=key
+		for j in 0..<3:
+			undo[base+j+1]=slots[at+j]
+		state[2]+=1
+		state[4]+=cost
+		slots[at]=0
+		slots[at+1]=0
+		if (action&2)!=0:
+			slots[at]=loc
+			slots[at+1]=n
+		slots[at+2]=(action>>8)&7
+	let entry=count*4
+	writes[entry]=key
+	writes[entry+1]=loc
+	writes[entry+2]=n
+	writes[entry+3]=0
+	if durable: writes[entry+3]=1
+	state[0]=as_u64(used)
+	state[1]+=1
+	if (action&16)!=0: state[3]+=1
+	return 0

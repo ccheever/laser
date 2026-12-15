@@ -7,9 +7,26 @@ rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
 target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 work = Path(tempfile.mkdtemp(dir=target, prefix="tracks-"))
 src = work / "tracks.lsrk"
-evidence = dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
-                host=platform.platform(), commands=[], rung3=None)
+evidence = dict(host=platform.platform(), commands=[], rung3=None)
+
+def provenance():
+    # The binary can live in a separate compiler checkout or be distributed
+    # with a manifest. Never use the revision of the checkout under test.
+    binary=Path(shutil.which(laser)).resolve()
+    rev=os.environ.get("LASER_COMMIT")
+    if not rev:
+        rev=run("git","rev-parse","HEAD",cwd=binary.parent).strip()
+    assert re.fullmatch(r"[a-f0-9]{8,40}",rev)
+    evidence.update(compiler=rev,compiler_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
+                    rustc=run("rustc","--version",cwd=rust).strip(),
+                    rust=os.environ.get("EXACT3_PIN"),rust_lines=(rust/"layout/grid/src/tracks.rs").read_bytes().count(b"\n"))
+    assert evidence["rust_lines"]==int(Path("coverage.csv").read_text().splitlines()[1].split(",")[1])
+    print("Toolchain",rev,evidence["rustc"],flush=True)
+
+def compare(name, data):
+    (work/Path(name).name).write_text(data)
+    if Path(name).read_bytes()!=data.encode():
+        raise AssertionError(f"{name} differs from fresh output in {work}")
 
 def run(*args, cwd=root, reject=False, **kwargs):
     args = list(map(str, args))
@@ -28,9 +45,9 @@ def run(*args, cwd=root, reject=False, **kwargs):
 
 def source():
     api=Path("../vendor/layout/api")
-    files=[api/"shared.lsrk", Path("../vendor/layout/unit/lib.lsrk")]
+    files=[api/"shared.lsrk", api.parent/"unit/types.lsrk", api.parent/"unit/lib.lsrk"]
     files += [api/"core"/(name+".lsrk") for name in ("types","ratio","host","budget")]
-    files += [Path("vendor/layout/api/lengths/percentage.lsrk"), Path("../shared.lsrk")]
+    files += [api/"lengths/percentage.lsrk", Path("../shared.lsrk")]
     files += list(map(Path,Path("SOURCES").read_text().splitlines()))
     prod="\n".join(f.read_text() for f in files)
     names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",prod)
@@ -40,9 +57,6 @@ def source():
 def build(prod):
     src.write_text(prod)
     abi = work/"abi"
-    if shutil.which("llvm-ar"):
-        (work/"ar").symlink_to(shutil.which("llvm-ar"))
-        os.environ["PATH"]=str(work)+os.pathsep+os.environ["PATH"]
     data=json.loads(run(laser,"build",src,"--release","--lean","--emit-abi",abi,
                         "--static-lib",abi/"libtracks.a","--json"))
     assert data["verification_mode"] == "lean4"
@@ -98,7 +112,7 @@ def harvest(rows):
     math=[r for r in rows if r.split()[0] in ("unit","share","expand","add")]
     raw=run(work/"harvest",input="\n".join(math)+"\n")
     raw+="".join(r+"\n" for r in rows if r.split()[0] not in ("unit","share","expand","add"))
-    Path("oracle/vectors.tsv").write_text(raw)
+    compare("oracle/vectors.tsv",raw)
     return raw.splitlines()
 
 def suite(rows):
@@ -153,6 +167,9 @@ if __name__=="__main__":
     if sys.argv[1:]==["build"]:
         print(abi)
         sys.exit()
+    if not os.environ.get("RUST_TREE"):
+        raise SystemExit("Set RUST_TREE to the Exact3 reference checkout")
+    provenance()
     if sys.argv[1:]==["bench"]:
         from bench import benchmark
         benchmark(run,root,rust,work,abi,rust_flags())
@@ -171,5 +188,6 @@ if __name__=="__main__":
     from integration import integrate
     evidence["rung3"]=integrate(run,rust,work,abi)
     from extra_checks import mixed
-    evidence["additional_ignored_block"]=mixed(run,rust,work)
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    evidence["additional_ignored_block"]=mixed(run,rust,work,compare)
+    print("Results",work,flush=True)
+    (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

@@ -3,21 +3,27 @@ use crate::{k, result};
 impl AssetBundle {
     pub fn encode(&self) -> Result<Vec<u8>, Refused> {
         let mut bytes = vec![];
-        let mut add = |key: u64, b: &[u8]| {
-            let desc = [key, bytes.len() as u64, b.len() as u64];
-            bytes.extend_from_slice(b);
-            desc
+        let mut cursor = [0; 2];
+        let mut add = |key: u64, src: &[u8], table: &mut Vec<u64>| -> Result<(), Refused> {
+            crate::count(src.len())?;
+            let mut desc = [0; 3];
+            loop {
+                let code = k::ga_store(key, src, &mut bytes, &mut desc, &mut cursor).unwrap();
+                if code != 838 {
+                    result(code)?;
+                    table.extend(desc);
+                    return Ok(());
+                }
+                bytes.resize(cursor[1] as usize, 0);
+            }
         };
-        let families = self
-            .families
-            .iter()
-            .flat_map(|f| add(f.encoding as _, &f.catalogue))
-            .collect::<Vec<_>>();
-        let records = self
-            .records
-            .iter()
-            .flat_map(|(key, b)| add(*key, b))
-            .collect::<Vec<_>>();
+        let (mut families, mut records) = (vec![], vec![]);
+        for f in &self.families {
+            add(f.encoding as _, &f.catalogue, &mut families)?;
+        }
+        for (key, b) in &self.records {
+            add(*key, b, &mut records)?;
+        }
         let mut dst = vec![];
         let mut order = vec![0; self.records.len() + 1];
         let mut need = [0];
@@ -33,6 +39,7 @@ impl AssetBundle {
         }
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, Refused> {
+        crate::count(bytes.len())?;
         let mut f = [0; 12];
         let mut r = vec![];
         let mut count = [0; 2];
@@ -44,7 +51,11 @@ impl AssetBundle {
             }
             r.resize(count[1] as usize * 3, 0);
         }
-        let own = |d: &[u64]| bytes[d[1] as usize..][..d[2] as usize].to_vec();
+        let own = |d: &[u64]| {
+            let mut value = vec![0; usize::try_from(d[2]).unwrap()];
+            assert_eq!(k::ga_extract(bytes, d, &mut value).unwrap(), 0);
+            value
+        };
         Ok(Self {
             families: f
                 .chunks_exact(3)

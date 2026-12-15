@@ -1,0 +1,16 @@
+// Token consumption is private. Two incorrect token ends can produce the
+// same line count, especially for a nonempty last line.
+pub fn test_pt_token_extent() -> bool:
+	facets no_gc, fuel
+	if pt_word(s: b"09AZaz_\xc3\xa9.", start: 0)!=9: return false
+	if pt_char(s: b"'", i: 0)!=1: return false
+	if pt_char(s: b"'x'", i: 0)!=3: return false
+	if pt_char(s: b"'\x5cu{1f600}'", i: 0)!=11: return false
+	if pt_char(s: b"'\x5cx41'", i: 0)!=6: return false
+	var st=PtLex(depth: 0, mode: 0, hashes: 0)
+	if pt_code(edit st:, s: b"x\x22", i: 0)!=1 or st.mode!=0: return false
+	if pt_code(edit st:, s: b"ab.", i: 0)!=2: return false
+	if pt_code(edit st:, s: b"br##\x22", i: 0)!=5: return false
+	if st.mode!=2 or st.hashes!=2: return false
+	if pt_scan(edit st:, s: b" \t\r\x0c"): return false
+	return not pt_counted(b"\xff.rs") and pt_lines(file: b"z.rs", text: b"\xff")==~as_u64(0)

@@ -121,7 +121,7 @@ fn ms_single_source(s: Slice[u8], tag: u8, edit dst: Slice[u8], edit n: u32) -> 
 	let done=ms_close(edit dst:, start:, n:)
 	if tag==11 and split<s.len:
 		let literal=s.tail(ms_space(s:, i: split+1))
-		if not base_accept(literal): return ms_parse_fail(msg: b"invalid default: invalid JSON", edit dst:)
+		if not base_accept(literal): return ms_invalid_json(s: literal, prefix: b"invalid default: ", edit dst:)
 		if not ms_default_valid(s: dst, literal:, ty:): return ms_parse_detail(msg: b"default has wrong type for ", v: name, edit dst:)
 		let entry=n
 		if not ms_open(tag: 39, edit dst:, edit n:): return -1

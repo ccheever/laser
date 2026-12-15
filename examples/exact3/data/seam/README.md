@@ -4,6 +4,77 @@ Experimental port at Exact3 fa6a2bcc. Run `./check.sh` in this directory from th
 Run `./check.sh bench` for alternating release samples of preload name validation on the same manifest names.
 Compare nanoseconds per batch after warmup and peak process RSS. Do not infer replacement parity.
 
+## Current scope
+
+This is a partial port. The table below records the destination of
+every public item, including work that still runs in Rust. Each prefix
+groups related operations. Several Rust methods can share one K entry point.
+[Coverage](coverage.csv) names the implemented files.
+[Evidence](evidence.json) lists the exact Rust methods replaced in
+the integration overlay under `rung3.replacements`. A row's highest
+rung applies to those operations only. The original crate and its
+dependents remain necessary.
+
+### Reproduction
+
+Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
+`CARGO_TARGET_DIR` and `RUST_TREE` set to absolute paths. With the
+lane environment sourced, `RUST_TREE` defaults to its Rust checkout.
+Use a dedicated target directory per checkout. The check writes its
+temporary files to `$CARGO_TARGET_DIR/seam-check`.
+The script uses the pinned Laser and Lean checker, Cargo and rustc,
+Python 3, Apple clang, system ar and Node. It creates stock and integrated
+workspaces under that directory, including independent
+copies of the lock file. It runs Cargo metadata offline to prune unrelated
+members before using offline locked builds. The integration workspace
+copies the seam sources and replaces method bodies. The tests and
+three dependents are unchanged. A generated bindings crate links the native
+static archive. The driver verifies test text against the source copy.
+After running the seam and logic ABI tests it relinks the vector collector
+against the overlay and checks every record against the stock output.
+A matching output still includes unreplaced Rust code. The final
+stage runs the Caltrain data and plan analysis tests on the same
+integrated workspace. Their counts appear in
+`rung3.additional_dependents` in the evidence.
+
+The portable source order is in `order`. The hosted build appends
+`order-native`. All seam record definitions are in `types.lsrk`.
+Native K can now import plain integer records, but these modules also
+pass nested records and editable arguments. The join removes the
+individual imports and scopes one private codec name. Vendor files
+are unchanged copies from a4758abd and base snapshot 003. See
+[research](research.md) for the original build, subsequent dependency
+refresh and remaining differences.
+
+The Rust harness and drivers in oracle comprise 2,849 source lines,
+plus 1,014 lines of adapter source and the 15-line check script.
+Those totals exclude the vector file, mutation definitions, timing
+samples, generated bindings and generated test batches. None counts
+toward the K port. The mutation pass changes one unique expression
+at a time and replays its dependent vectors on the three arms.
+A compile failure fails the gate. The complete positive suites run
+with all dependencies joined.
+
+### Live interfaces
+
+| Area | K operations and ownership | What still crosses into Rust or the host |
+|---|---|---|
+| Requests | `seam_request_class` computes ordered, plain, effectful, held, native, auth and process bits. HTTP setters publish the checked preload name and prefetch bit. Upload messages include the event, NUL id and body. The body, ceiling, timeout and long-poll routines select failures. Protocol diagnostics use the native Plan string writer. `seam_request_reply` consumes the delivery state. | Request and response allocation, headers, message aggregation, callbacks, trait implementors and some static error strings. |
+| Launch | `seam_launch_env_*` manages cache rows and text offsets. `seam_request_preload_step` orders URL validation, marker testing and secret lookups. | Process locking, environment access, template iteration, resolved secrets, opaque origin equality and the launch thread. |
+| Auth | `seam_auth_load`, `json`, `summary`, `accept`, `loopback`, `check`, `refusal` and `carrier` validate and encode lent fields. | Environment selection, collection wrappers and some public URL conveniences. |
+| Wire values | `seam_fetch_template_write` consumes tagged events. `seam_lib_untyped` imports Plan values and releases them after writing. `seam_fetches_body` processes shared shape rows. `jv_project_source` projects successful responses. | Borrowing the plan and arguments, constructing the row and event loans, assembling request objects, header iteration and handling some invalid plans. Plan and js/value arenas need the native build. |
+| Graphics | `seam_canvas_draw`, `limits`, `reply`, `fetch`, `image`, `read` own formatting and parsing. `seam_canvas_capture_step` describes serialized job transitions. | Geometry and settings wrappers, actual capture job locks, weak lifetime tokens, recorder and image storage. |
+| Grants and I/O | `seam_grants_normalized` retains trimmed source, order, diagnostics and seal. `seam_grants_admitting`, `seam_request_surface`, listener and reach checks use the shared grants code. | Parsed grant collection, complete grammar, physical path resolution, permission atomics, connections, process clocks and payload delivery. |
+| Store | `seam_store_step` owns a caller-backed transaction slab, byte frontier, slot offsets, undo and write logs. `seam_store_change` and `seam_store_read` select integrated actions. Presence and socket functions select occupancy, byte limits, stale tickets and failure. | The overlay applies actions to the existing Rust map. Snapshot lifetime, grant scopes, kept records, socket payload queues, canonical projection and full checkpoint storage remain Rust. |
+| Source | K selects native handler, sync key, cache action and target text. Retirement generations, wake transitions and lease actions have separate scalar interfaces. | Arc, Weak, Mutex, dynamic traits, actual publication and cancellation, cross-thread identity and callback release. The lease protocol has build evidence only. |
+
+All portable wire lengths and offsets use u32. Byte charges, timestamps
+and tickets use u64. A caller supplies disjoint byte and metadata loans.
+Only a successful result publishes the specified prefix. The u32
+maximum denotes a missing span or exhausted destination where allowed
+by the individual API. A trap discards unpublished work. The test
+facade assumes bounded inputs and is unsuitable for production use.
+
 ## Interface and ownership plan
 
 The table specifies destinations. See [coverage](coverage.csv) for implementation and evidence.

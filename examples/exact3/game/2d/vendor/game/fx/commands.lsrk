@@ -1,0 +1,73 @@
+fn fx_pose_input(s: Slice[u32], p: u32) -> GMPose:
+	let t=GMV3(x: f32_from_bits(s[p]), y: f32_from_bits(s[p+1]), z: f32_from_bits(s[p+2]))
+	let q=GMQuat(x: f32_from_bits(s[p+3]), y: f32_from_bits(s[p+4]), z: f32_from_bits(s[p+5]), w: f32_from_bits(s[p+6]))
+	let v=GMV3(x: f32_from_bits(s[p+7]), y: f32_from_bits(s[p+8]), z: f32_from_bits(s[p+9]))
+	return GMPose(t:, q:, s: v)
+
+fn fx_output(edit dst: Slice[u32], a: FxEntry) -> bool:
+	dst[0]=as_u32(a.tick)
+	dst[1]=as_u32(a.tick>>32)
+	dst[2]=as_u32(a.source)
+	dst[3]=as_u32(a.source>>32)
+	dst[4]=f32_to_bits(a.pose.t.x)
+	dst[5]=f32_to_bits(a.pose.t.y)
+	dst[6]=f32_to_bits(a.pose.t.z)
+	dst[7]=f32_to_bits(a.pose.q.x)
+	dst[8]=f32_to_bits(a.pose.q.y)
+	dst[9]=f32_to_bits(a.pose.q.z)
+	dst[10]=f32_to_bits(a.pose.q.w)
+	dst[11]=f32_to_bits(a.pose.s.x)
+	dst[12]=f32_to_bits(a.pose.s.y)
+	dst[13]=f32_to_bits(a.pose.s.z)
+	dst[14]=a.density
+	dst[15]=a.flags
+	return true
+
+@export_abi
+pub fn fx_query(h: Slice[u32], tick: u64, phase, density: u32, pose: Slice[u32], edit dst: Slice[u32]) -> bool:
+	let a=fx_birth(h:, tick:, phase:, pose: fx_pose_input(s: pose, p: 0), density:)
+	return fx_output(edit dst:, a:)
+
+@export_abi
+pub fn fx_change(edit h: Slice[u32], op: u32, tick: u64, density: u32, broke: bool, src: Slice[u32], edit dst: Slice[u32]) -> bool:
+	if op==2 or op==3: return fx_restore(edit h:, tick:, present: op==2)
+	if op==4:
+		for i in 6..<12:
+			h[i]=0
+		return true
+	if op==5:
+		let r=fx_latest(edit h:, tick:)
+		let _=fx_output(edit dst:, a: r.entry)
+		dst[16]=as_u32(r.value_tick)
+		dst[17]=as_u32(r.value_tick>>32)
+		return r.entry.flags!=0
+	if op==6:
+		let e=FxEntry(tick:, source: fx_time(lo: src[2], hi: src[3]), pose: fx_pose_input(s: src, p: 4), density: src[14], flags: src[15])
+		return fx_write(edit h:, a: e)
+	var flags: u32=5
+	if broke: flags=7
+	var pose=gm_pose_identity()
+	if op==0: pose=fx_pose_input(s: src, p: 0)
+	var a=FxEntry(tick:, source: tick, pose:, density:, flags:)
+	if h[12]!=0:
+		a.density=65536
+		return fx_append(edit h:, a:)
+	return fx_sample(edit h:, a:, local: op==1)
+
+@export_abi
+pub fn fx_entry_payload(tick, source: u64, pose: Slice[u32], density: u32, sample, broke: bool, edit dst: Slice[u8]) -> bool:
+	if dst.len<64: return false
+	var flags: u32=4
+	if sample: flags=flags|1
+	if broke: flags=flags|2
+	for i in 0..<16:
+		var w=flags
+		if i==0: w=as_u32(tick)
+		if i==1: w=as_u32(tick>>32)
+		if i==2: w=as_u32(source)
+		if i==3: w=as_u32(source>>32)
+		if i>=4 and i<14: w=pose[i-4]
+		if i==14: w=density
+		for j in 0..<4:
+			dst[i*4+j]=as_u8(w>>(j*8))
+	return true

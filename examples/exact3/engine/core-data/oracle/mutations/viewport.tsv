@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+viewport.lsrk	6	1	not ios	true	refused	1	if not ios: return 0
+viewport.lsrk	12	1	dst.len!=34	false	refused	2	if dst.len!=34: return false
+viewport.lsrk	13	1	<	<=	refused	0	for i in 0..<dst.len: dst[i]=0
+viewport.lsrk	23	1	<	<=	refused	0	for i in 0..<dst.len: dst[i]=env[i]
+viewport.lsrk	26	1	true	false	refused	1	return true
+viewport.lsrk	30	1	!=	==	refused	2	if current.len!=34 or next.len!=34 or old.len!=34: return false
+viewport.lsrk	30	1	current.len!=34 or next.len!=34 or old.len!=34	false	refused	1	if current.len!=34 or next.len!=34 or old.len!=34: return false
+viewport.lsrk	30	1	or	and	refused	2	if current.len!=34 or next.len!=34 or old.len!=34: return false
+viewport.lsrk	30	1	false	true	refused	2	if current.len!=34 or next.len!=34 or old.len!=34: return false
+viewport.lsrk	35	1	>=	>	refused	2	if i<7 or (i>=13 and i<29) or i>=30:
+viewport.lsrk	38	1	true	false	refused	1	if current[i]!=next[i]: changed=true
+viewport.lsrk	38	1	current[i]!=next[i]	false	refused	2	if current[i]!=next[i]: changed=true
+viewport.lsrk	39	1	not changed	false	refused	2	if not changed: return false
+viewport.lsrk	44	1	true	false	refused	1	return true
+viewport.lsrk	47	1	v.len!=34 or meta.len!=2 or shape.len<4	false	refused	2	if v.len!=34 or meta.len!=2 or shape.len<4: return false
+viewport.lsrk	51	1	false	true	refused	1	if not ce_byte(edit dst:, edit w:, b: 6): return false
+viewport.lsrk	52	1	false	true	refused	1	if not ce_word(edit dst:, edit w:, u: count): return false
+viewport.lsrk	65	1	cd_eq(a: name, b: b"x")	false	refused	2	if cd_eq(a: name, b: b"x"): k=0
+viewport.lsrk	69	1	k==4	true	refused	1	if k==4: return false
+viewport.lsrk	71	1	false	true	refused	1	if f.end!=shape.len: return false
+viewport.lsrk	78	1	cd_eq(a: name, b: b"width")	true	refused	1	if cd_eq(a: name, b: b"width"): k=0
+viewport.lsrk	87	1	kind!=4	true	refused	2	if kind!=4: return false
+viewport.lsrk	89	1	cd_eq(a: name, b: b"prefersReducedMotion")	true	refused	1	if cd_eq(a: name, b: b"prefersReducedMotion"): return cd_bool(edit dst:, edit w:, kind:, value: (prefs&1)!=0)
+viewport.lsrk	90	1	cd_eq(a: name, b: b"prefersReducedTransparency")	true	refused	1	if cd_eq(a: name, b: b"prefersReducedTransparency"): return cd_bool(edit dst:, edit w:, kind:, value: (prefs&2)!=0)
+viewport.lsrk	90	1	!=	==	refused	2	if cd_eq(a: name, b: b"prefersReducedTransparency"): return cd_bool(edit dst:, edit w:, kind:, value: (prefs&2)!=0)
+viewport.lsrk	91	1	cd_eq(a: name, b: b"horizontalViewportSegments")	true	refused	1	if cd_eq(a: name, b: b"horizontalViewportSegments"): k=9
+viewport.lsrk	93	1	k>7	true	refused	1	if k>7:
+viewport.lsrk	100	1	cd_eq(a: name, b: b"accessibilityTextSize")	true	refused	1	if cd_eq(a: name, b: b"accessibilityTextSize"):
+viewport.lsrk	106	1	(prefs&12)==8	true	refused	2	if (prefs&12)==8: return cd_label(schema:, field:, edit dst:, edit w:, value: b"less")
+viewport.lsrk	107	1	(prefs&12)==12	true	refused	2	if (prefs&12)==12: return cd_label(schema:, field:, edit dst:, edit w:, value: b"custom")
+viewport.lsrk	109	1	cd_eq(a: name, b: b"prefersColorScheme")	true	refused	1	if cd_eq(a: name, b: b"prefersColorScheme"):
+viewport.lsrk	110	1	(prefs&16)!=0	true	refused	1	if (prefs&16)!=0: return cd_label(schema:, field:, edit dst:, edit w:, value: b"dark")
+viewport.lsrk	112	1	cd_eq(a: name, b: b"colorGamut")	false	refused	2	if cd_eq(a: name, b: b"colorGamut"):
+viewport.lsrk	126	1	cd_eq(a: name, b: b"update")	false	refused	2	if cd_eq(a: name, b: b"update"):
+viewport.lsrk	134	1	v.len!=34 or schema.len<4	true	refused	2	if v.len!=34 or schema.len<4: return 0
+viewport.lsrk	137	1	not cd_record(edit dst:, edit w:, fields:)	true	refused	1	if not cd_record(edit dst:, edit w:, fields:): return 0
+viewport.lsrk	140	1	<	<=	refused	0	for i in 0..<fields:
+viewport.lsrk	151	1	start>shape.len or size>shape.len-start	true	refused	2	if start>shape.len or size>shape.len-start: return 0
+viewport.lsrk	151	1	or	and	refused	2	if start>shape.len or size>shape.len-start: return 0
+viewport.lsrk	157	1	!=	==	refused	1	if field.end!=schema.len: return 0

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-regions/src/gated.rs,525,src,partial,3,gated.lsrk walk.lsrk calls.lsrk matching.lsrk,Gate requests and branch choice. Node stack and slot initialization pending replay. Rust still suspends lexical calls.
-engine/core-regions/src/lib.rs,990,src,partial,3,lib.lsrk gated.lsrk matching.lsrk,Typed and numbered keys and charges. End edits and general matching and lexical dispatch pending replay. Rust still retains lazy read sets.
-engine/core-regions/src/mounted.rs,167,src,partial,3,mounted.lsrk event.lsrk argument.lsrk,Table dispatch and envelope integrated. Indexed argument programs and typed decoding pending full replay.
-engine/core-regions/src/template.rs,1429,src,partial,3,template.lsrk topology.lsrk forest.lsrk walk.lsrk calls.lsrk,Addresses and topology and leaf predicates. Forest queries and node stack pending replay. Rust retains lexical calls and read sets.
-engine/core-regions/src/template/components.rs,256,src,partial,3,components.lsrk,Scope and fill selection integrated. Call records and capture and initializer requests await full replay.
-engine/core-regions/src/template/delivered.rs,397,src,partial,3,delivered.lsrk landing.lsrk,Bytecode and delivered walk integrated. Admission requests and index conversion await full replay.
+engine/core-regions/src/gated.rs,525,src,partial,3,gated.lsrk walk.lsrk calls.lsrk matching.lsrk lib.lsrk,Iterative nodes and gate requests with charge and instance entry continuations. Rust suspends live Instances across lexical groups.
+engine/core-regions/src/lib.rs,990,src,partial,3,lib.lsrk gated.lsrk matching.lsrk landing.lsrk calls.lsrk,End edits and keys and matching and lexical selection and subscription union. Rust lends the live evaluator scope and owns publication.
+engine/core-regions/src/mounted.rs,167,src,complete,3,mounted.lsrk event.lsrk argument.lsrk calls.lsrk,K owns sites and dispatch and typed JSON. Adapter lends storage and calls Names and evaluator and PlanShapes services.
+engine/core-regions/src/template.rs,1429,src,partial,3,template.lsrk topology.lsrk forest.lsrk walk.lsrk calls.lsrk matching.lsrk lib.lsrk,Topology and node walk and leaf plans and indexed fill replay. Rust retains compiled declarations and shared window frames.
+engine/core-regions/src/template/components.rs,256,src,complete,3,components.lsrk calls.lsrk template.lsrk,K owns outlet reachability and call descriptors and capture and initializer sequence. Adapter translates program and instance requests.
+engine/core-regions/src/template/delivered.rs,397,src,complete,3,delivered.lsrk landing.lsrk lib.lsrk,K owns classification and admission and runs and fallback. Adapter supplies borrowed list identity and scope and Kept replies.

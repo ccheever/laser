@@ -19,7 +19,7 @@ def driver(c, src, flags=()):
                     libs[event["target"]["name"]] = path
     args = [a for d in sorted(dirs) for a in ('-L', d)]
     for name in ('exact_core', 'exact_core_plan', 'exact_scene', 'exact_plan', 'exact_core_engine',
-                 'exact_core_link', 'exact_schema', 'contract', 'serde_json'):
+                 'exact_core_link', 'exact_schema', 'exact_engine_api', 'contract', 'serde_json'):
         args += ['--extern', f'{name}={libs[name]}']
     binary = src.with_suffix('')
     c.run(compiler, '--edition=2021', '-Awarnings', *args, *flags, src, '-o', binary)
@@ -111,6 +111,7 @@ def cases(kind, *row):
 
 def mutants():
     changes = [
+        ('empty symbol suffix', 'image.len>=7', 'image.len>7'),
         ('opacity binding', 'id!=48 and id!=86', 'id!=49 and id!=86'),
         ('property binding', 'id!=217 and id!=54', 'id!=218 and id!=54'),
         ('view sentinel', 'if declaration==4294967295: return false', 'if declaration==4294967294: return false'),

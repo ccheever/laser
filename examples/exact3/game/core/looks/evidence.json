@@ -1,9 +1,23 @@
 {
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "library_sha256": "16cb03f40fd5fb6faf99b7d05aa9a26f7ca7ffc25f7025fb9a718c07d1f35472",
+  "library_sha256": "ebe61559b8d0639bda8768016985e5b2cbf6b86b654ef9aa930921c1e863dd7f",
   "rungs": {
+    "3": {
+      "exact-game-core": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-game-core",
+        "passed": 887,
+        "ignored": 19
+      },
+      "exact-game-session": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-game-session",
+        "passed": 261,
+        "ignored": 0
+      }
+    },
     "1": {
       "commands": [
         "laser verify looks.lsrk --lean --target=native64 --json",
@@ -12,14 +26,14 @@
         "laser build looks.lsrk --lean --target=wasm32 --release -o looks.wasm"
       ],
       "native64": {
-        "approved": 348,
-        "total": 599,
-        "residual": 251
+        "approved": 1260,
+        "total": 2406,
+        "residual": 1146
       },
       "wasm32": {
-        "approved": 348,
-        "total": 599,
-        "residual": 251
+        "approved": 1260,
+        "total": 2406,
+        "residual": 1146
       }
     },
     "2": {
@@ -27,10 +41,47 @@
         "cargo build --offline --locked -p exact-game-core",
         "rustc oracle/record.rs (see oracle/check.py)",
         "./record",
-        "laser test testlooks.lsrk"
+        "cargo test --offline --locked -p exact-game-core --lib -- --test-threads=1 --nocapture looks::proof_tests:: restarts::tests:: present::machine_tests::retirement:: present::prepare_tests::values:: present::prepare_tests::publication:: publish::limit_tests::",
+        "laser test testlooks.lsrk",
+        "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
+        "node oracle/wasm.mjs",
+        "laser test mutant.lsrk (oracle/mutations.py)"
       ],
-      "tests": 35,
-      "vectors": 678,
+      "fixtures": {
+        "cases": 8,
+        "wasm": 8,
+        "mutations": [
+          [
+            "count: s.free_count)",
+            "count: 0)"
+          ],
+          [
+            "rows[dest+8]=rows[dest+7]",
+            "rows[dest+8]=edits[at+8]"
+          ],
+          [
+            "if pos==GC_LOOKS_NONE: return GcLooksRead(status: 0",
+            "if pos==GC_LOOKS_NONE: return GcLooksRead(status: 2"
+          ],
+          [
+            "part: b\", requested \"",
+            "part: b\", wanted \""
+          ]
+        ],
+        "commands": [
+          "rustc messages.rs (see fixtures.py)",
+          "./messages",
+          "laser test fixture.lsrk",
+          "laser build fixture.lsrk --target=wasm32 --release --lean -o replay.wasm",
+          "node oracle/wasm.mjs",
+          "laser test fixture.lsrk for each mutation"
+        ]
+      },
+      "tests": 93,
+      "wasm_tests": 93,
+      "private_rust_cases": 20,
+      "private_records": 18,
+      "vectors": 775,
       "mutations": {
         "restarts": [
           [
@@ -116,6 +167,126 @@
           [
             "if pos!=bytes.len: r.unit_code=2",
             "if pos!=bytes.len: r.unit_code=4"
+          ]
+        ],
+        "decisions": [
+          [
+            "length>key.len-8",
+            "length>key.len-6"
+          ],
+          [
+            "key[4+i]!=channel[i]",
+            "key[4+i]==channel[i]"
+          ]
+        ],
+        "tracks": [
+          [
+            "if bits!=0: delta=delta+1",
+            "if bits==0: delta=delta+1"
+          ],
+          [
+            "delta>18446744073709551615-start",
+            "delta>=18446744073709551615-start"
+          ],
+          [
+            "full: precise",
+            "full: false"
+          ],
+          [
+            "if fault==2 and ticks==0",
+            "if fault==4 and ticks==0"
+          ],
+          [
+            "target:, ticks:, fault: 0",
+            "target:, ticks: 0, fault: 0"
+          ],
+          [
+            "if not finite and fault!=3",
+            "if not finite and fault==3"
+          ]
+        ],
+        "rows": [
+          [
+            "if row.born!=change.born",
+            "if row.born==change.born"
+          ],
+          [
+            "if change.key.look!=look",
+            "if change.key.look==look"
+          ],
+          [
+            "GC_LOOKS_EVENT+4]<=since",
+            "GC_LOOKS_EVENT+4]<since"
+          ],
+          [
+            "count: s.live",
+            "count: 0"
+          ]
+        ],
+        "transaction": [
+          [
+            "if kind==3:",
+            "if kind==9:"
+          ],
+          [
+            "s.serial=s.serial+1",
+            "s.serial=s.serial+2"
+          ],
+          [
+            "if remove: return 1",
+            "if remove: return 4"
+          ],
+          [
+            "log[base+5]=edits[at+4]",
+            "log[base+5]=2"
+          ]
+        ],
+        "proof": [
+          [
+            "s.emptied=s.serial",
+            "s.emptied=0"
+          ],
+          [
+            "ar.before!=br.before",
+            "false"
+          ],
+          [
+            "first[at+j]!=second[at+j]",
+            "false"
+          ],
+          [
+            "a.emptied!=b.emptied",
+            "false"
+          ]
+        ],
+        "publish": [
+          [
+            "v.born=data[pos*8+3]",
+            "v.born=p.serial"
+          ],
+          [
+            "v.born=p.serial",
+            "v.born=1"
+          ],
+          [
+            "if requested!=published",
+            "if requested==published"
+          ],
+          [
+            "since=serial-2",
+            "since=serial-1"
+          ],
+          [
+            "value: as_u64(slot)",
+            "value: as_u64(slot+1)"
+          ],
+          [
+            "or a.declaration.shape!=b.declaration.shape",
+            "or false"
+          ],
+          [
+            "src: b\"], refusal: None, born: \"",
+            "src: b\"], born: \""
           ]
         ]
       }

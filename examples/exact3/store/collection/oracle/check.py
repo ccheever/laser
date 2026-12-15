@@ -37,8 +37,20 @@ license="MIT"
 def literal(b):
     return 'b"'+''.join('\\x%02x'%v for v in b)+'"'
 
+from pathlib import Path
+api_dir=Path('vendor/collection-api')
+def join_wire():
+    apart=(api_dir/'apart.lsrk').read_text()
+    origin=(api_dir/'origin.lsrk').read_text()
+    clone=origin[:origin.index('fn ca_recovered(')]+origin[origin.index('fn ca_clone_row('):origin.index('fn ca_row_bytes(')]
+    layout=(api_dir/'layout.lsrk').read_text()
+    layout=layout[:layout.index('fn ca_apart_rows(')]+layout[layout.index('fn ca_open_layouts('):]
+    layout+=apart[apart.index('fn ca_push('):apart.index('fn ca_stored(')]
+    return '\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):apart.index('fn ca_complete(')]+layout
 ex=workspace(stock)
-src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/003/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint vendor/base/003/text vendor/base/003/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output'.split())
+src=join_wire()+'\n'+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/004/digest vendor/collection-api/digest storage layout checkpoint vendor/base/004/text vendor/base/004/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions'.split())
+# Snapshot 004 digest uses two spaces. Joined K permits a single style.
+src=re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),src,flags=re.M)
 module=s/'col.lsrk'
 def check_names(code):
     names=re.findall(r'^(?:pub )?(?:fn|const|record|owner|sum) (\w+)',code,re.M)
@@ -130,7 +142,8 @@ replay=s/'replay.lsrk'
 check_names(src+test)
 replay.write_text(src+test)
 run(laser,'test',replay,'--target=native64',log='test.log')
-print((s/'test.log').read_text()[-400:])
+parity=(s/'test.log').read_text()
+print(parity[-400:])
 run(laser,'build',replay,'--target=wasm32','--release','--lean','-o',s/'replay.wasm',log='wasm.log')
 wasm=int(run('node','oracle/wasm.js'))
 seeds=[('tag: 67','tag: 66'),('b"head"','b"Head"'),('b"state"','b"State"'),
@@ -155,12 +168,81 @@ seeds.extend([('if count>=64: return 2','if count>=63: return 2'),('nonce+=1','n
     ('if stamp>col_ticket_oldest','if stamp<col_ticket_oldest')])
 seeds.extend([('if pages: return 480','if pages: return 481'),('id%2==0): return 100','id%2==1): return 100'),('state[2]=id%16+1','state[2]=id%16+2'),('upper: false,width: 8','upper: false,width: 9'),('pattern%127','pattern%126'),('if end==rows: code','if end!=rows: code'),('i)*%7919','i)*%7920'),('if cursor==0 or dst.len<8','if cursor==1 or dst.len<8'),('seconds*%1000000000','seconds*%1000000001'),('key[6]==6: counts','key[6]!=6: counts'),('asked[1]+ranges','asked[1]+keys'),('totals[i]+given[i]','totals[i]+given[0]'),('worker[i]<=arrival','worker[i]<arrival')])
 seeds.extend([('view[0]=target','view[0]=old'),('return physical.len-5','return physical.len-6'),('state[8]=1001','state[8]=1000'),('if space==active or space==target','if space!=active or space!=target'),('state[9]=1','state[9]=0'),('span[0]=at+4','span[0]=at+3')])
+seeds.extend([('if only_row: return ca_write_row','if not only_row: return ca_write_row'),('if tag>6 or (tag','if tag>5 or (tag'),('if h[sums]==0:','if h[sums]!=0:'),('v: h[root+3],width: 8','v: h[root+4],width: 8'),('if src[0]!=1 and (src[0]!=2','if src[0]!=1 and (src[0]!=3'),('h[root+4]=stamp','h[root+4]=generation'),('if r.pos!=src.len: return CA_TRAILING','if r.pos!=src.len: return CA_LENGTH')])
+seeds.extend([('if more: state[2]=1','if more: state[2]=0'),('return active!=0 or staging!=0','return active!=0 and staging!=0')])
+seeds.extend([('hi[n-1]=hi[n-1]+1','hi[n-1]=hi[n-1]+2'),
+    ('if after.len<prefix.len','if after.len<=prefix.len'),
+    ('if next!=255-zero','if next==255-zero'),('if desc: flip=255','if desc: flip=0'),
+    ('if kind==2:\n\t\t\tpayload=payload^CA_SIGN','if kind==1:\n\t\t\tpayload=payload^CA_SIGN'),
+    ('if src[end]!=1','if src[end]==1'),('if src[end]==0: return 3','if src[end]==0: return 4'),
+    ('id:,family: 1,ordered: false,edit dst:)','id:,family: 3,ordered: false,edit dst:)'),
+    ('at: n+size,value: generation','at: n+size,value: 0'),
+    ('if h[as_u32(h[root+1])]!=h[c]','if h[as_u32(h[root+1])]==h[c]'),
+    ('if not ca_fill_row(edit h:', 'if ca_fill_row(edit h:'),
+    ('if marked[i]!=0: return i','if marked[i]==0: return i'),
+    ('return length==0','return length!=0'),('host_failure or not outer_failed','host_failure and not outer_failed'),
+    ('if found: return col_version','if not found: return col_version')])
+seeds.extend([('count==0 or h[as_u32(h[c+5])]','count!=0 or h[as_u32(h[c+5])]'),
+    ('h[7]+=as_u64(n)','h[7]+=as_u64(n)+1')])
+seeds.extend([('limit=1020','limit=1024'),('limit: room)\n\tif part==0 or','limit: room+1)\n\tif part==0 or')])
+seeds.extend([('if not marked: a.phase=5','if marked: a.phase=5'),
+    ('if phase==5:\n\t\tif h[a.stored]', 'if phase==2:\n\t\tif h[a.stored]'),
+    ('if found: return ca_error(edit h:,code: 113','if not found: return ca_error(edit h:,code: 113'),
+    ('if ca_is_paged(h:,bytes: stored)','if not ca_is_paged(h:,bytes: stored)'),
+    ('if a.first>4294967295','if a.first<4294967295'),
+    ('if phase==4: family=6','if phase==4: family=5'),
+    ('h[values]!=h[a.keys] or h[cs]!=h[values]','h[values]==h[a.keys] or h[cs]!=h[values]'),
+    ('if phase==3: return ca_probe_layout','if phase==2: return ca_probe_layout'),
+    ('why: ca_store_refusal(code: failure-1))\n\tif phase==5','why: 17)\n\tif phase==5'),
+    ('if n!=0 or local:', 'if n!=0 and local:')])
+seeds.extend([('state[0]=displaced','state[0]=displaced+1'),
+    ('if h[p+1]<h[best+1]','if h[p+1]<=h[best+1]'),
+    ('h[p+4]=as_u64(pressure)','h[p+4]=as_u64(not pressure)'),
+    ('h[p+1]<=after: break','h[p+1]>=after: break'),
+    ('if i==p: continue','if i>=p: continue'),
+    ('if cover!=0:\n\t\teffect','if cover==0:\n\t\teffect'),
+    ('result[0]=off+cursor+4','result[0]=off+cursor+3'),
+    ('if source.len<2 or source[0]==0','if source.len<2 or source[0]==1'),
+    ('if key.len!=15:', 'if key.len==15:'),
+    ('let right=col_family_key(id:,family: 5','let right=col_family_key(id:,family: 6'),
+    ('if state[2]!=0: return state[2]','if state[2]!=0: return 0'),
+    ('if failure!=0: return ca_store_refusal(code: failure-1)','if failure!=0: return 17'),
+    ('at: n,value: generation)','at: n,value: generation+1)'),
+    ('return key.len-8','return key.len-7')])
+seeds.extend([('if ca_key_ascending(h:, c:)==projected','if ca_key_ascending(h:, c:)!=projected'),
+    ('if projected: return 305','if not projected: return 305'),
+    ('if code==102: return 302','if code==102: return 303'),
+    ('h[5]=307','h[5]=308'),
+    ('s: app) or not col_blob_same','s: app) and col_blob_same'),
+    ('dst[at+12]=as_u8(h[c+1])','dst[at+12]=as_u8(h[c+1]+1)'),
+    ('dst[cursor+4]=as_u8(h[item+1])','dst[cursor+4]=as_u8(h[item+1]+1)'),
+    ('if n>installed.len-13-a','if n<installed.len-13-a'),
+    ('if not col_shape_whole(src: installed','if col_shape_whole(src: installed'),
+    ('return 306\n','return 308\n'),
+    ('s: name): return 302','s: name): return 304'),
+    ('if count!=3 or layout_size!=0','if count!=3 and layout_size!=0'),
+    ('else if has_head:', 'else if not has_head:'),
+    ('if has_head and col_origin_decode','if not has_head and col_origin_decode'),
+    ('if found:\n\t\th[5]=308','if not found:\n\t\th[5]=308'),
+    ('if uncertain: return 309','if uncertain: return 307'),
+    ('if failure<=7: return 400+failure','if failure<7: return 400+failure'),
+    ('if not creating and failure==7','if creating and failure==7')])
+seeds.extend([('if tag==4:\n\t\tkey=ca_position_key','if tag==3:\n\t\tkey=ca_position_key'),
+    ('if length!=0 or key.len<19','if length==0 or key.len<19'),
+    ('if not linked: return 1','if linked: return 1'),
+    ('if col_projection(edge:', 'if not col_projection(edge:'),
+    ('if h.len<8 or count!=as_u64(h[0])','if h.len<8 or count==as_u64(h[0])'),
+    ('if command==3: return 4','if command==3: return 5'),
+    ('if not col_eq(a: position,b: data.tail(start)','if col_eq(a: position,b: data.tail(start)'),
+    ('if h[4]!=0: return h[0]-i','if h[4]==0: return h[0]-i'),
+    ('h[2]==0 and h[3]==h[0]','h[2]==0 and h[3]!=h[0]')])
+seeds.extend([('return as_u64(h[0])+1','return as_u64(h[0])+2'),('count[0]+=1\n\treturn true','count[0]+=2\n\treturn true')])
 # Compile independent copies of the changed definitions and their callers
 # together. Each copy must fail its own named test on the real vectors.
 targets=('key key key key read start start start start start start rank declaration digest '
     'cover cover trim trim shape origin paged paged bounds space slice slice slice '
     'job job job job delivery delivery committed committed reclaim reclaim reclaim reclaim cut '
-    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4
+    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4+['primary']*4+['decode']*3+['start']*2+['range','range','locator','cut_read','cut_read','locator','cut_read','keys','keys','checked','checked','checked','visit','visit','head','keys','keys','width','width']+['layout']*10+['job_map']*8+['job_load']*5+['job']+['admit']*3+['recover']*12+['recover_stop']*3+['order_wire']+['projection_read']*10
 assert len(targets)==len(seeds)
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const )(\w+)',src+test,re.M))
 blocks={m[1]:(src+test)[m.start():decls[i+1].start() if i+1<len(decls) else None] for i,m in enumerate(decls)}
@@ -207,7 +289,7 @@ def results(pair): return dict(passed=int(pair[0]),ignored=int(pair[1]))
 assert pin.read_text().strip()==start
 evidence=dict(compiler_pin=start,rust_pin=(Path(os.environ['KPORT'])/'exact3-pin').read_text().strip(),
     host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
-    2:dict(commands=r2,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',(s/'test.log').read_text())[1]),
+    2:dict(commands=r2,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
         writes_tests=1,spans_tests=1,wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
     3:dict(commands=commands,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),file_host=results(file_counts[0]),probe=results(file_counts[1]),scope="partial K replacements in oracle/adapter")})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

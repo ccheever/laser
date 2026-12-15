@@ -1,0 +1,17 @@
+file	line	class	was	became	first	final	source
+api.lsrk	5	1	op==0	false	refused	refused	if op==0: return rc_pin_message(s:, edit dst:)
+api.lsrk	5	1	op==0	true	refused	refused	if op==0: return rc_pin_message(s:, edit dst:)
+api.lsrk	13	1	op==4	false	refused	refused	if op==4: return rc_roster(edit dst:)
+api.lsrk	14	1	op==5	true	SURVIVED	refused	if op==5: return rc_verify_beta_roster(s:, edit dst:)
+beta_roster.lsrk	3	1	false	true	refused	refused	if s.len!=64: return false
+beta_roster.lsrk	77	1	"rc_is(s:, at:, word: b""P"")"	true	refused	refused	"if rc_is(s:, at:, word: b""P""):"
+beta_roster.lsrk	132	1	and	or	refused	refused	if (rows&mask)!=0 and refusal:
+beta_roster.lsrk	132	1	(rows&mask)!=0 and refusal	true	refused	refused	if (rows&mask)!=0 and refusal:
+lib.lsrk	7	1	false	true	SURVIVED	refused	if b>=s.len: return false
+lib.lsrk	111	1	not	(removed)	refused	refused	if not failure: return rc_copy(edit dst:, p: start, s:, at: reason)
+lib.lsrk	136	1	cell<s.len	false	refused	refused	while cell<s.len:
+lib.lsrk	149	1	rc_bar(s:, at: receipt)	false	refused	refused	if rc_bar(s:, at: receipt): why=0
+wire.lsrk	9	1	false	true	SURVIVED	refused	if s.len-p<4: return false
+wire.lsrk	21	1	p>=s.len	false	SURVIVED	refused	if p>=s.len: return s.len
+wire.lsrk	38	1	<	<=	refused	refused	for i in 0..<value.len:
+wire.lsrk	65	1	==	!=	refused	refused	if p==RC_FULL: return -1

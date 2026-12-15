@@ -23,6 +23,8 @@ with (out / 'fixtures.rs').open('w') as dest:
             s = s.replace('let mut shapes =', 'crate::dag(&plan, root); let mut shapes =')
             s = s.replace('let err = Shape::from_plan', 'crate::dag(&deep_plan, combined); let err = Shape::from_plan')
         if name == 'rows':
+            s = s.replace('fn window() -> Shape', 'pub(super) fn window() -> Shape')
+            s = s.replace('body.join(",")', 'crate::remember(&body)')
             s = s.replace('reply_reusing(', 'crate::reuse(')
             s = s.replace('RefCell::new(Rows::default())', 'crate::fresh()')
         if name == 'slab':

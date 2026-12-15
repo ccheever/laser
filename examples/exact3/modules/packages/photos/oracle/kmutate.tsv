@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	6	1	i<uri.len	false	refused	3	while i<uri.len:
+lib.lsrk	28	1	start>=uri.len or ph_digits(uri:, start:)!=uri.len	true	refused	3	if start>=uri.len or ph_digits(uri:, start:)!=uri.len: return 0
+lib.lsrk	28	1	>=	>	refused	3	if start>=uri.len or ph_digits(uri:, start:)!=uri.len: return 0
+lib.lsrk	38	1	==	!=	refused	4	if op==1:
+native.lsrk	46	1	<=	<	refused	4	if c>=65 and c<=90: c+=32
+native.lsrk	89	1	not ph_asset(id)	false	refused	4	if not ph_asset(id): return 2
+native.lsrk	144	1	!=	==	refused	4	if base_validate(arg)!=as_u64(arg.len): return 4294967294
+native.lsrk	146	1	tag==1	false	refused	3	if tag==1: return ph_put(edit dst:, at: 0, v: b"OutOfBeta")
+queue.lsrk	7	1	or	and	refused	4	if q.len<1 or q[0]>as_u64((q.len-1)/2): return 18446744073709551615
+queue.lsrk	18	1	q[i]>=id	true	refused	3	if q[i]>=id: break
+queue.lsrk	51	1	or	and	refused	5	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+queue.lsrk	64	1	<	<=	refused	1	for i in 0..<live:
+reducer.lsrk	13	1	not ph_valid(payload) or base_validate(target)!=as_u64(target.len)	false	refused	4	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	18	1	base_compare(a: name, b: b"pickMedia")==0	true	refused	4	if base_compare(a: name, b: b"pickMedia")==0:
+reducer.lsrk	22	1	base_compare(a: name, b: b"queryLibrary")==0	false	refused	4	if base_compare(a: name, b: b"queryLibrary")==0:
+reducer.lsrk	23	1	false	true	refused	4	n=ph_reply(edit dst:, at: n, id:, err: false)
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: ph_declaration)	true	refused	3	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: ph_declaration)	false	refused	3	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
+schema.lsrk	8	1	not	(removed)	refused	4	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
+schema.lsrk	8	2	-	+	refused	1	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
+wire.lsrk	18	1	==	!=	refused	3	else if c==91 or c==123: depth+=1
+wire.lsrk	22	1	==	!=	refused	3	if depth==0: return i+1
+wire.lsrk	50	1	false	true	SURVIVED	3	return as_u32(base_padded(x:, hex: false, upper: false, width: 0, at:, edit dst:))
+wire.lsrk	77	1	event>=16	true	refused	3	if event>=16: return false

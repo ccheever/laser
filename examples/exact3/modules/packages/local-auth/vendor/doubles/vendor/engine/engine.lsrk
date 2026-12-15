@@ -1,0 +1,131 @@
+const EA_RUNNING: u32=0
+const EA_SUSPENDED_ACTIVITY: u32=1
+
+// Indexed event and reply variants include the optional families even in
+// configurations which do not select the corresponding receivers.
+const EA_NATIVE: u32=0
+const EA_PRESS: u32=1
+const EA_TEXT: u32=2
+const EA_BACK: u32=3
+const EA_DISMISS_MODAL: u32=4
+const EA_SCROLL_INPUT: u32=5
+const EA_CLOCK: u32=6
+const EA_OBSERVED: u32=7
+const EA_SHOWN: u32=8
+const EA_SUBMIT: u32=9
+const EA_RESPONSE: u32=0
+const EA_FAILED: u32=1
+const EA_CALLED: u32=2
+const EA_DURABLE_REPLY: u32=3
+const EA_DRAWN: u32=4
+
+fn ea_needs_firing(cause: EaCause) -> bool:
+	facets no_gc
+	return cause.tag==4
+
+fn ea_map_firing(cause: EaCause, mapped: u32) -> EaCause:
+	facets no_gc
+	var result=cause
+	if ea_needs_firing(cause): result.firing=mapped
+	return result
+
+fn ea_map_record(turn: EaTurn, firing: u32, arrival: EaArrival) -> EaTurn:
+	facets no_gc
+	var result=turn
+	result.cause=ea_map_firing(cause: turn.cause, mapped: firing)
+	result.arrival=arrival
+	return result
+
+// Each request refers to the named input table in the caller's epoch.
+// A drain returns an ordered row range. Absent results have present=false.
+const EA_METHOD_MEASURE: u32=0 // Platform
+const EA_METHOD_INFO: u32=1 // Engine
+const EA_METHOD_POST: u32=2 // Engine
+const EA_METHOD_POST_WORKER: u32=3 // Engine
+const EA_METHOD_RUN: u32=4 // Engine
+const EA_METHOD_SYNC: u32=5 // Engine
+const EA_METHOD_COMPLETIONS_HELD: u32=6 // Engine
+const EA_METHOD_DELIVER: u32=7 // Engine
+const EA_METHOD_REPLAY_DELIVERY: u32=8 // Engine
+const EA_METHOD_TAKE_WORK: u32=9 // Engine
+const EA_METHOD_TAKE_CANCELLED: u32=10 // Engine
+const EA_METHOD_RESIZE: u32=11 // Engine
+const EA_METHOD_RESIZE_RECORDED: u32=12 // Engine
+const EA_METHOD_ACKNOWLEDGE: u32=13 // Engine
+const EA_METHOD_REFUSE: u32=14 // Engine
+const EA_METHOD_TAKE_REVISION: u32=15 // Engine
+const EA_METHOD_OPEN: u32=16 // Engine
+const EA_METHOD_URL: u32=17 // Engine
+const EA_METHOD_TURNS: u32=18 // Engine
+const EA_METHOD_NEXT_TURN_INDEX: u32=19 // Engine
+const EA_METHOD_FORGET_TURNS: u32=20 // Engine
+const EA_METHOD_RETIRE_STEP: u32=21 // Engine
+const EA_METHOD_SHOWN_IDENTITY: u32=22 // ShownInputs
+const EA_METHOD_POST_SHOWN: u32=23 // ShownInputs
+const EA_METHOD_LIVE_CLOCK: u32=24 // Deadlines
+const EA_METHOD_DEADLINE: u32=25 // Deadlines
+const EA_METHOD_ARMED_DEADLINE: u32=26 // Deadlines
+const EA_METHOD_POST_DEADLINE: u32=27 // Deadlines
+const EA_METHOD_TAKE_CALLS: u32=28 // Calls
+const EA_METHOD_TAKE_DURABLE: u32=29 // Durable
+const EA_METHOD_ACKNOWLEDGE_DIALOGS: u32=30 // DialogCommands
+const EA_METHOD_SET_PRESENTED_DIALOGS: u32=31 // DialogCommands
+const EA_METHOD_RESIZE_WITH_INSETS: u32=32 // InsetViewport
+const EA_METHOD_POST_SESSION_ACTIVITY: u32=33 // SessionLifecycle
+const EA_METHOD_POST_VIEWPORT: u32=34 // SessionLifecycle
+const EA_METHOD_OPEN_KEPT: u32=35 // KeptAnswers
+const EA_METHOD_TAKE_KEPT: u32=36 // KeptAnswers
+const EA_METHOD_RESIZE_WITH_SAMPLE: u32=37 // EnvViewport
+const EA_METHOD_IMAGE_SIZES: u32=38 // ImageObservations
+const EA_METHOD_TAKE_DRAWS: u32=39 // Draws
+const EA_METHOD_TAKE_DRAW_RETIREMENTS: u32=40 // Draws
+const EA_METHOD_DRAW_FAILURE: u32=41 // Draws
+const EA_METHOD_TAKE_CANVAS_REVISION: u32=42 // Draws
+const EA_METHOD_ACKNOWLEDGE_CANVAS: u32=43 // Draws
+const EA_METHOD_REFUSE_CANVAS: u32=44 // Draws
+const EA_METHOD_COLLECTION_INFO: u32=45 // Collections
+const EA_METHOD_TAKE_COLLECTION_WORK: u32=46 // Collections
+const EA_METHOD_DELIVER_COLLECTION: u32=47 // Collections
+const EA_METHOD_MEASURE_STYLED: u32=48 // StyledPlatform
+const EA_METHOD_ORIGIN_OPEN: u32=49 // OriginPort
+const EA_METHOD_ORIGIN_HEAD: u32=50 // OriginPort
+const EA_METHOD_ORIGIN_EDIT: u32=51 // OriginPort
+const EA_METHOD_ORIGIN_READ: u32=52 // OriginPort
+
+// The default receiver handles untimed replay by issuing one ordinary
+// request. The caller checks this result before dispatching anything.
+@export_abi
+pub fn ea_default_method(method: u32, timed: bool) -> u32:
+	facets no_gc
+	if method==EA_METHOD_REPLAY_DELIVERY:
+		if timed: return 4294967295
+		return EA_METHOD_DELIVER
+	if method==EA_METHOD_RESIZE_RECORDED:
+		if timed: return 4294967295
+		return EA_METHOD_RESIZE
+	return method
+
+fn ea_default_dispatch(request: EaEngineRequest) -> EaEngineRequest:
+	facets no_gc
+	var next=request
+	next.method=ea_default_method(method: request.method, timed: request.arrival.ingress!=0)
+	next.arrival=ea_absent()
+	return next
+
+fn ea_default_result(request: EaEngineRequest, turns: u32) -> EaEngineResult:
+	facets no_gc
+	let empty=EaRange(start: 0, count: 0)
+	var response=EaEngineResult(verdict: EA_ACCEPTED, present: false, rows: empty, value: 0, arrival: ea_absent())
+	let method=request.method
+	if method==EA_METHOD_POST_WORKER:
+		response.rows=EaRange(start: request.row, count: 1)
+		return response
+	if method==EA_METHOD_NEXT_TURN_INDEX:
+		response.value=as_u64(turns)
+		return response
+	if method==EA_METHOD_RETIRE_STEP:
+		response.value=1
+		return response
+	if method==EA_METHOD_FORGET_TURNS or method==EA_METHOD_COMPLETIONS_HELD: return response
+	response.verdict=EA_APP_REFUSED
+	return response

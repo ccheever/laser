@@ -130,7 +130,17 @@ fn gr_label(g: gr_Grant,t: Slice[u8],edit dst: Slice[u8]) -> u32:
 		p=gr_put(edit dst:,p:,s: name)
 		if g.f!=9: return p
 		if g.mask==128: return gr_put(edit dst:,p:,s: b" ops=*")
-		return gr_format(edit dst:,p:,fmt: b" ops=[$]",a: t.tail(g.b).take(g.c-g.b),b: b"")
+		p=gr_put(edit dst:,p:,s: b" ops=[")
+		var at=g.b
+		while at<g.c:
+			if at!=g.b: p=gr_put(edit dst:,p:,s: b",")
+			let item=gr_op_item(g:,t:,p: at)
+			if item==0: return gr_NONE
+			let start=as_u32(item>>32)
+			at=as_u32(item)
+			p=gr_put(edit dst:,p:,s: t.tail(start).take(at-start))
+			if g.mask!=256 and at<g.c: at+=1
+		return gr_put(edit dst:,p:,s: b"]")
 	if g.kind==4:
 		if g.port==1:
 			p=gr_put(edit dst:,p:,s: b"local-network loopback=true")
@@ -140,7 +150,10 @@ fn gr_label(g: gr_Grant,t: Slice[u8],edit dst: Slice[u8]) -> u32:
 		if g.kind==1: p=gr_put(edit dst:,p:,s: b"origin=")
 		if g.kind==2: p=gr_put(edit dst:,p:,s: b"subdomains=")
 		if g.kind==3: p=gr_put(edit dst:,p:,s: b"scheme=")
-		p=gr_scheme_word(id: g.scheme,edit dst:,p:)
+		if g.scheme>=6 or g.scheme==0:
+			p=gr_put(edit dst:,p:,s: t.tail(g.b).take(g.c-g.b))
+		else:
+			p=gr_scheme_word(id: g.scheme,edit dst:,p:)
 		p=gr_put(edit dst:,p:,s: b":")
 		if g.kind!=3:
 			p=gr_put(edit dst:,p:,s: b"//")
@@ -157,3 +170,11 @@ fn gr_label(g: gr_Grant,t: Slice[u8],edit dst: Slice[u8]) -> u32:
 			p=gr_method_word(id: i+1,edit dst:,p:)
 			comma=true
 	return gr_put(edit dst:,p:,s: b"]")
+
+pub fn gr_row_text(rows: Slice[u32],t: Slice[u8],i,mode: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if i>=rows.len/8: return gr_NONE
+	let g=gr_get(rows:,i:)
+	if mode==0: return gr_label(g:,t:,edit dst:)
+	if mode==1: return gr_specifier(g:,t:,edit dst:)
+	return gr_family_word(id: g.f,edit dst:,p: 0)

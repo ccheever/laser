@@ -5,11 +5,11 @@ game/core/src/scratch.rs,173,src,partial,2,scratch.lsrk,"K handles epochs, neste
 game/core/src/staged.rs,109,src,partial,2,staged.lsrk world.lsrk,"K owns reservation, validation, abort and ordered commit for the built-in Transform schema. Arbitrary registered saved columns still require dispatch."
 game/core/tests/boundary.rs,173,test,replayed,2,oracle/resources/replay.lsrk oracle/resources/boundary.txt,All three hook cases supply the ordered events and refusal points. Host panic unwinding and history remain in Rust.
 game/core/tests/lending.rs,86,test,replayed,2,oracle/lending/replay.lsrk oracle/lending/lending.txt,"All three callbacks provide initial and final Value columns and handles. K traverses, checks peer reads and commits each write."
-game/core/tests/miri.rs,234,test,untouched,0,,World group.
-game/core/tests/scratch.rs,177,test,untouched,0,,World group.
-game/core/tests/scratch_boundaries.rs,126,test,untouched,0,,World group.
+game/core/tests/miri.rs,234,test,partial,2,guards.lsrk holds.lsrk oracle/guards/replay.lsrk oracle/guards/holds.txt,"Anchor row and page conflicts, refused repeated queries and nested guard probes. Checkpoint, owning-string and map paths remain Rust. Ordinary rustc only."
+game/core/tests/scratch.rs,177,test,partial,2,scratch.lsrk oracle/scratch/replay.lsrk oracle/callbacks/replay.lsrk oracle/callbacks/callbacks.txt,"Epoch, counter and proof events plus four-use resize callbacks. Histories and derived values remain Rust. One upstream ignore."
+game/core/tests/scratch_boundaries.rs,126,test,partial,2,scratch.lsrk oracle/scratch/replay.lsrk oracle/callbacks/replay.lsrk oracle/callbacks/callbacks.txt,"Loan transitions across edits and restore, retry after callback and clear failures. Rust owns poisoning, cache rebuilds and save equality."
 game/core/tests/staged.rs,127,test,replayed,2,oracle/replay.lsrk oracle/staging.txt,"All four staged transactions recorded including the panic, all handles and row bits. Sim hash comparisons remain in the Rust fixtures."
 game/core/tests/dense.rs,530,test,untouched,0,,World group.
-game/core/tests/dense/twins.rs,173,test,untouched,0,,World group.
-game/core/tests/cow_paging_020.rs,303,test,untouched,0,,World group.
-game/core/examples/dense_digest.rs,12,example,untouched,0,,World group.
+game/core/tests/dense/twins.rs,173,test,partial,2,dense/twins.lsrk dense/digest.lsrk oracle/dense/replay.lsrk,"Dense setup, ticks, replaced slots and uncached hash fold. Rust owns ordinary traversal, present and the panic variant."
+game/core/tests/cow_paging_020.rs,303,test,partial,2,column.lsrk oracle/cow/replay.lsrk oracle/cow/cow.txt,"Copy attribution, one checkpoint, reset and restored Hot values. The PagedMap and EntityMap cases remain in Rust."
+game/core/examples/dense_digest.rs,12,example,complete,2,dense/digest.lsrk dense/twins.lsrk dense/geometry.lsrk,"The full K example owns initialization, run scans, updates, hashing and digest. Six digests matched native and Wasm. Pilot exercises smaller layouts and the zero-tick entry."

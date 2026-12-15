@@ -1,10 +1,69 @@
 fn style_vector(root: u32, s: Slice[u8], ok: bool, expected: Slice[u8]) -> bool:
 	var buf: FixedArray[u8, 4096]=fixed_new()
 	var t: FixedArray[u32, 16388]=fixed_new()
-	var dst: FixedArray[u8, 4096]=fixed_new()
+	var dst: FixedArray[u8, 8192]=fixed_new()
 	let n=style_codec(root:, s:, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if not ok: return n==0
 	if n!=expected.len: return false
 	for i in 0..<n:
 		if dst[i]!=expected[i]: return false
 	return true
+
+pub fn test_style_access() -> bool:
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var buf: FixedArray[u8, 512]=fixed_new()
+	var t: FixedArray[u32, 2052]=fixed_new()
+	let origin=b"{\"kind\":\"default\",\"owner\":\"css\"}"
+	let n=style_value_new(node: 42, property: b"width", value: b"\"\n", origin:, selection: b"", edit dst: dst.as_mut_slice())
+	if n>512: return false
+	if style_parse(s: dst.as_slice().take(n), edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	let row=style_read_Value(b: buf.as_slice(), t: t.as_slice(), a: 4)
+	if row.node!=42 or row.selection!=0: return false
+	let source=style_read_Origin(b: buf.as_slice(), t: t.as_slice(), a: row.origin)
+	if source.tag!=12: return false
+	match style_read_owner(b: buf.as_slice(), t: t.as_slice(), a: source.owner):
+		StyleDefaultOwner.Css: return true
+		StyleDefaultOwner.Platform: return false
+
+pub fn test_style_short_storage() -> bool:
+	var buf: FixedArray[u8, 160]=fixed_new()
+	var dst: FixedArray[u8, 160]=fixed_new()
+	var t: FixedArray[u32, 644]=fixed_new()
+	if style_codec(root: 0, s: b"[]", edit buf: buf.as_mut_slice().take_mut(1), edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())!=STYLE_BAD: return false
+	if style_codec(root: 0, s: b"[]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice().take_mut(4), edit dst: dst.as_mut_slice())!=STYLE_BAD: return false
+	if style_parse(s: b"[]", edit buf: buf.as_mut_slice().take_mut(1), edit t: t.as_mut_slice())!=0: return false
+	if style_atom(s: b"5", i: 0)!=1: return false
+	let origin=b"{\"kind\":\"default\",\"owner\":\"platform\"}"
+	let selection=b"{\"candidates\":[],\"winner\":null,\"inputs\":[]}"
+	let n=style_value_new(node: 0, property: b"p", value: b"v", origin:, selection:, edit dst: dst.as_mut_slice())
+	if n>160: return false
+	if style_parse(s: dst.as_slice().take(n), edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	let v=style_read_Value(b: buf.as_slice(), t: t.as_slice(), a: 4)
+	if v.selection==0: return false
+	let o=style_read_Origin(b: buf.as_slice(), t: t.as_slice(), a: v.origin)
+	match style_read_owner(b: buf.as_slice(), t: t.as_slice(), a: o.owner):
+		StyleDefaultOwner.Css: return false
+		StyleDefaultOwner.Platform: let _=true
+	if style_parse(s: b"{\"kind\":\"mode\",\"axis\":\"x\",\"value\":\"v\"}", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	let m=style_read_SelectionInput(b: buf.as_slice(), t: t.as_slice(), a: 4)
+	if m.tag!=15 or m.axis==0: return false
+	for i in 0..<160:
+		if i>=n: break
+		if style_value_new(node: 0, property: b"p", value: b"v", origin:, selection:, edit dst: dst.as_mut_slice().take_mut(i))!=STYLE_BAD: return false
+	return true
+
+pub fn test_style_lexemes() -> bool:
+	var buf: FixedArray[u8, 64]=fixed_new()
+	var t: FixedArray[u32, 260]=fixed_new()
+	if base_nibble(103)!=16 or base_nibble(102)!=15: return false
+	if style_atom(s: b"1.2e+3", i: 0)!=6 or style_atom(s: b"0e-", i: 0)!=0: return false
+	if style_atom(s: b"1e", i: 0)!=0 or style_atom(s: b"1e-1", i: 0)!=4: return false
+	if style_parse(s: b"{1:0}", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice())!=0: return false
+	if style_parse(s: b"[1,]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice())!=0: return false
+	if style_parse(s: b" \"\\b\\uffff\" ", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	return buf[1]==92 and buf[2]==98
+
+pub fn test_style_ignored_marker() -> bool:
+	var dst: FixedArray[u8, 12]=fixed_new()
+	let n=style_string(s: b"\"\\ud800\"", start: 0, edit dst: dst.as_mut_slice(), at: 0)
+	return as_u32(n)==3 and dst[1]==255

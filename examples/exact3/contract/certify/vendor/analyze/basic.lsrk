@@ -1,0 +1,170 @@
+fn ca_nth(x: Slice[u8], root,t,index: u32) -> u32:
+	facets no_gc, fuel
+	var i=ca_child(x:, i: root)
+	var n: u32=0
+	while i!=0:
+		if t==0 or ca_tag(x:, i:)==t:
+			if n==index: return i
+			n+=1
+		i=ca_next(x:, i:)
+	return 0
+
+fn ca_index(x: Slice[u8], node: u32) -> u32:
+	facets no_gc, fuel
+	var i=ca_child(x:, i: ca_parent(x:, i: node))
+	var n: u32=0
+	while i!=0 and i!=node:
+		if ca_tag(x:, i:)==ca_tag(x:, i: node): n+=1
+		i=ca_next(x:, i:)
+	return n
+
+fn ca_attr(x: Slice[u8], node: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=ca_child(x:, i: node)
+	while i!=0:
+		if ca_tag(x:, i:)==CA_ATTR and ca_is(x:, a: i, s: key): return i
+		i=ca_next(x:, i:)
+	return 0
+
+fn ca_join(x: Slice[u8], node: u32, quoted: bool, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var i=ca_child(x:, i: node)
+	while i!=0:
+		if i!=ca_child(x:, i: node):
+			p=ca_text(edit d:, p:, s: b", ")
+		if quoted:
+			p=ca_text(edit d:, p:, s: b"`")
+		p=ca_name(edit d:, p:, x:, i:)
+		if quoted:
+			p=ca_text(edit d:, p:, s: b"`")
+		i=ca_next(x:, i:)
+	return p
+
+fn ca_check_surface_arguments(x: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var c=ca_child(x:, i: 1)
+	while c!=0:
+		if ca_tag(x:, i: c)==CA_COMPONENT:
+			var i=ca_start(x:, i: c)
+			while i<ca_end(x:, i: c):
+				let node=ca_parent(x:, i:)
+				let call=ca_child(x:, i:)
+				if ca_tag(x:, i:)==CA_ATTR and ca_tag(x:, i: node)==CA_ELT and ca_is(x:, a: node, s: b"canvas") and ca_is(x:, a: i, s: b"surface") and ca_tag(x:, i: call)==CA_INVOKE:
+					let decl=ca_find(x:, root: 1, tag: CA_ALLOW, key: call)
+					if decl==0:
+						p=ca_error(edit d:, pos: p, span: ca_span(x:, i: call), id: b"analyze-surface-arguments")
+						p=ca_text(edit d:, p:, s: b"unknown surface `")
+						p=ca_name(edit d:, p:, x:, i: call)
+						p=ca_text(edit d:, p:, s: b"`")
+						p=ca_byte(edit d:, p:, v: 0)
+					else:
+						var named=false
+						var arg=ca_child(x:, i: call)
+						while arg!=0:
+							if ca_tag(x:, i: arg)==CA_NAMED:
+								named=true
+								if ca_find(x:, root: decl, tag: CA_PARAM, key: arg)==0:
+									p=ca_error(edit d:, pos: p, span: ca_span(x:, i: arg), id: b"analyze-surface-arguments")
+									p=ca_text(edit d:, p:, s: b"unknown surface argument `")
+									p=ca_name(edit d:, p:, x:, i: arg)
+									p=ca_text(edit d:, p:, s: b"` for `")
+									p=ca_name(edit d:, p:, x:, i: call)
+									p=ca_text(edit d:, p:, s: b"`; the game declares: ")
+									p=ca_join(x:, node: decl, quoted: false, edit d:, pos: p)
+									p=ca_text(edit d:, p:, s: b" (.shells/surfaces.json, from its last GPU build)")
+									p=ca_byte(edit d:, p:, v: 0)
+							arg=ca_next(x:, i: arg)
+						let n=ca_count(x:, root: decl, tag: 0)
+						let given=ca_count(x:, root: call, tag: 0)
+						if not named and given>n:
+							p=ca_error(edit d:, pos: p, span: ca_span(x:, i: call), id: b"analyze-surface-arguments")
+							p=ca_text(edit d:, p:, s: b"surface `")
+							p=ca_name(edit d:, p:, x:, i: call)
+							p=ca_text(edit d:, p:, s: b"` expected at most ")
+							p=ca_num(edit d:, pos: p, n:)
+							p=ca_text(edit d:, p:, s: b" arguments (")
+							p=ca_join(x:, node: decl, quoted: false, edit d:, pos: p)
+							p=ca_text(edit d:, p:, s: b"), got ")
+							p=ca_num(edit d:, pos: p, n: given)
+							p=ca_byte(edit d:, p:, v: 0)
+				i=ca_start(x:, i:)
+		c=ca_next(x:, i: c)
+	return p
+
+fn ca_tasks(x: Slice[u8], c: u32, mutation: bool, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var m=ca_child(x:, i: c)
+	while m!=0:
+		var target: u32=0
+		if mutation and ca_tag(x:, i: m)==CA_MUTATION: target=ca_first(x:, root: m, tag: CA_THEN)
+		if not mutation and (ca_tag(x:, i: m)==CA_TASK or ca_tag(x:, i: m)==CA_SEQUENCE): target=ca_first(x:, root: m, tag: CA_TIMER)
+		if target!=0:
+			let a=ca_find(x:, root: c, tag: CA_ACTION, key: target)
+			let n=ca_count(x:, root: a, tag: CA_PARAM)
+			if a==0:
+				p=ca_error(edit d:, pos: p, span: ca_span(x:, i: target), id: b"analyze-unknown-action")
+				p=ca_text(edit d:, p:, s: b"`")
+				p=ca_name(edit d:, p:, x:, i: target)
+				p=ca_text(edit d:, p:, s: b"` is not an action")
+				p=ca_byte(edit d:, p:, v: 0)
+			else if n!=0:
+				p=ca_error(edit d:, pos: p, span: ca_span(x:, i: target), id: b"analyze-handler-arity")
+				p=ca_text(edit d:, p:, s: b"`")
+				p=ca_name(edit d:, p:, x:, i: target)
+				p=ca_text(edit d:, p:, s: b"` takes ")
+				p=ca_num(edit d:, pos: p, n:)
+				p=ca_text(edit d:, p:, s: b" parameter(s); ")
+				if mutation:
+					p=ca_text(edit d:, p:, s: b"an answer passes none (read it from `")
+					p=ca_name(edit d:, p:, x:, i: m)
+					p=ca_text(edit d:, p:, s: b"`)")
+					p=ca_byte(edit d:, p:, v: 0)
+				else:
+					p=ca_text(edit d:, p:, s: b"a timer passes none")
+					p=ca_byte(edit d:, p:, v: 0)
+			else if mutation:
+				var i=ca_start(x:, i: a)
+				while i<ca_end(x:, i: a):
+					if ca_tag(x:, i:)==CA_SEND and ca_same(x:, a: i, b: m):
+						p=ca_error(edit d:, pos: p, span: ca_span(x:, i:), id: b"analyze-then-self-send")
+						p=ca_text(edit d:, p:, s: b"`")
+						p=ca_name(edit d:, p:, x:, i: a)
+						p=ca_text(edit d:, p:, s: b"` cannot send `")
+						p=ca_name(edit d:, p:, x:, i: m)
+						p=ca_text(edit d:, p:, s: b"`")
+						let frame=ca_ancestor(x:, i:, tag: CA_CALL)
+						if frame!=0:
+							p=ca_text(edit d:, p:, s: b" (it calls `")
+							p=ca_shown(edit d:, pos: p, x:, i: frame)
+							p=ca_text(edit d:, p:, s: b"` at line ")
+							p=ca_num(edit d:, pos: p, n: ca_line(x:, i: frame))
+							p=ca_text(edit d:, p:, s: b", which sends it)")
+						p=ca_text(edit d:, p:, s: b": it runs when that mutation answers. To repeat while a condition holds, declare a root task: `task NAME when COND`, with `every(ms, action)` on the next indented line")
+						p=ca_byte(edit d:, p:, v: 0)
+						break
+					i=ca_start(x:, i:)
+		m=ca_next(x:, i: m)
+	return p
+
+fn ca_controls(x: Slice[u8], c: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let view=ca_first(x:, root: c, tag: CA_VIEW)
+	var i=ca_start(x:, i: view)
+	while i<ca_end(x:, i: view):
+		let node=ca_parent(x:, i:)
+		if ca_tag(x:, i:)==CA_ATTR and ca_is(x:, a: i, s: b"action") and ca_tag(x:, i: node)==CA_ELT:
+			var canvas=ca_ancestor(x:, i: node, tag: CA_ELT)
+			while canvas!=0 and not ca_is(x:, a: canvas, s: b"canvas"):
+				canvas=ca_ancestor(x:, i: canvas, tag: CA_ELT)
+			if canvas==0 or not ca_is(x:, a: node, s: b"button"):
+				p=ca_error(edit d:, pos: p, span: ca_span(x:, i:), id: b"analyze-control-parent")
+				p=ca_text(edit d:, p:, s: b"`action` requires a button inside a canvas")
+				p=ca_byte(edit d:, p:, v: 0)
+				return p
+		i=ca_start(x:, i:)
+	return p
+

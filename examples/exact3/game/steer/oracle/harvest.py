@@ -31,8 +31,24 @@ motion=(tests.parent/'src/motion.rs').read_text()
 Path(os.environ['S'],'wrap.rs').write_text(extract_item(motion,motion.index('fn wrap_angle(')))
 
 school=(tests.parent/'src/school.rs').read_text()
-Path(os.environ['S'],'coincident.rs').write_text(extract_item(school,school.index('fn coincident_dir(')).replace('return p.project(p.dir(angle) * sign);','unreachable!();'))
+# Compile the original private helpers together, including both planar paths.
+lib=(tests.parent/'src/lib.rs').read_text()
+plane=extract_item(lib,lib.index('enum Plane {'))
+methods='\n'.join(extract_item(motion,motion.index('fn '+f+'(')) for f in ['project','dir'])
+coincidence=extract_item(school,school.index('fn coincident_dir('))
+Path(os.environ['S'],'coincident.rs').write_text(
+    '#[derive(Copy,Clone)] '+plane+'\nimpl Plane {\n'+methods+'\n}\n'+coincidence)
 
 decl=(Path(os.environ['RUST_TREE'])/'game'/Path.cwd().name/'src/refusal.rs').read_text()
 records=sorted(re.findall(r'^    (\w+)\((.*?)\) = "E0(\d+)":',decl,re.M))
 Path(os.environ['S'],'diagnostics.rs').write_text(repr([(i,len(args.split(',')) if args else 0,int(code)) for i,(_,args,code) in enumerate(records)]))
+
+# Evaluate the reference format strings with distinct argument sentinels.
+# Display and Debug differ for a string, so this also checks the format mask.
+formats=[]
+for _,args,code,msg in re.findall(r'^    (\w+)\((.*?)\) = "E0(\d+)": "(.*)";$',decl,re.M):
+    names=[a.split(':')[0].strip() for a in args.split(',') if a]
+    fields=''.join(f'let {key}="{chr(65+i)}";' for i,key in enumerate(names))
+    formats.append('{'+fields+' emit('+code+','+str(len(names))+',format!("'+msg+'")); }')
+assert len(formats)==18
+Path(os.environ['S'],'formats.rs').write_text('{\n'+'\n'.join(formats)+'\n}')

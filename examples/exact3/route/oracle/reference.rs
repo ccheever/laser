@@ -11,7 +11,56 @@ fn reference(q: &V) -> V {
         let op = q["op"].as_str().unwrap();
         let indexed = q["indexed"] == true;
         return match op {
-            "project" | "rects" => projection(&t, q),
+            "name_refs" => json!(t
+                .param_names()
+                .iter()
+                .map(|name| {
+                    let ptr = name.as_ptr() as usize;
+                    let (i, offset) = t
+                        .routes
+                        .iter()
+                        .enumerate()
+                        .find_map(|(i, r)| {
+                            let p = ptr.checked_sub(r.pattern.as_ptr() as usize)?;
+                            (p + name.len() <= r.pattern.len()).then_some((i, p))
+                        })
+                        .unwrap();
+                    (i, offset, offset + name.len())
+                })
+                .collect::<Vec<_>>()),
+            "tab_refs" => json!(t
+                .tab_names()
+                .iter()
+                .map(|name| t
+                    .routes
+                    .iter()
+                    .position(|r| std::ptr::eq(r.name.as_str(), *name))
+                    .unwrap())
+                .collect::<Vec<_>>()),
+            "lookup" => json!(t.pattern_index(|| {}).lookup(a, || {})),
+            "publish" => {
+                if indexed || q["checked"] == true {
+                    if let Err(e) = t.check() {
+                        return json!(e);
+                    }
+                }
+                json!(t.pattern_index(|| {}).fallback())
+            }
+            "borrow" => {
+                let r = state(q);
+                let i = r
+                    .tabs
+                    .iter()
+                    .position(|tab| tab.name == r.tab)
+                    .unwrap_or(r.tabs.len());
+                let positions: Vec<_> = stack(&r)
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(j, e)| e.params.get(a).filter(|v| !v.is_empty()).map(|_| j))
+                    .collect();
+                json!([i, depth(&r), positions])
+            }
+            "project" | "layout" | "rects" => projection(&t, q),
             "run" => run(&t, q),
             "read" => {
                 let r = state(q);
@@ -69,6 +118,43 @@ fn reference(q: &V) -> V {
         };
     }
     match q["op"].as_str().unwrap() {
+        "scalars" => {
+            let g = ViewportGeometry::with_separating_hinge(
+                u(&q["width"]),
+                q["dual"] == true,
+                q["separating"] == true,
+                u(&q["x"]),
+                u(&q["w"]),
+            );
+            let s = SplitSpec {
+                route: 0,
+                width: 0,
+                min_width: u(&q["minimum"]),
+            };
+            json!([
+                g.hinge.map_or(0, |h| h.x_px),
+                g.width_class() == WidthClass::Regular,
+                ViewportGeometry::from_width_class(g.width_class()).width_px,
+                s.is_open(g)
+            ])
+        }
+        "entry_location" => json!(serde_json::from_value::<Entry>(q["arg"].clone())
+            .unwrap()
+            .location()),
+        "segment" => match encode_route_segment(a) {
+            Ok(v) => json!(v),
+            Err(e) => json!(e),
+        },
+        "slot" => {
+            let keys: Vec<_> = q["arg"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .step_by(2)
+                .map(|v| v.as_str().unwrap())
+                .collect();
+            json!([keys.partition_point(|v| *v < key), keys.contains(&key)])
+        }
         "canonical" => json!(canonical(a)),
         "location" => json!(location_of(a)),
         "fragment" => json!(fragment_of(a)),

@@ -28,7 +28,29 @@ pub fn cd_queued_work_count(terminal: bool, calls, http: u32) -> u64:
 	if not terminal: return 0
 	return as_u64(calls)+as_u64(http)
 
-fn cd_set_initial_terminal_surface(terminal, linked: bool, edit current: CdTerminal, sample: CdTerminal) -> bool:
-	if not terminal or not linked: return false
-	current=sample
+@export_abi
+pub fn cd_reload_flags(source: Slice[u8], family, closed, active, asked: bool) -> u32:
+	var flags: u32=0
+	if family: flags=flags|1
+	if closed: flags=flags|2
+	if active: flags=flags|4
+	if cd_eq(a: source, b: b"exactViewport"): flags=flags|8
+	if cd_eq(a: source, b: b"exactSurface"): flags=flags|16
+	if asked: flags=flags|32
+	return flags
+
+// Copy the selected immutable source and canonical arguments into a
+// separate reload image. No reference into the retiring Book survives.
+@export_abi
+pub fn cd_reload_snapshot(source, args: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if source.len>dst.len or args.len>dst.len-source.len: return false
+	for i in 0..<source.len: dst[i]=source[i]
+	for i in 0..<args.len: dst[source.len+i]=args[i]
 	return true
+
+// A sample is identified by its slot in the short-lived input table.
+// Publishing the returned slot transfers all of its strings together.
+@export_abi
+pub fn cd_set_initial_terminal_surface(terminal, linked: bool, current_id, next_id: u32) -> u32:
+	if not terminal or not linked: return current_id
+	return next_id

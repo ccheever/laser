@@ -34,3 +34,67 @@ pub fn col_shape_whole(src: Slice[u8], projected: bool) -> bool:
 @export_abi
 pub fn col_primary_valid(generation, stamp, seq: u64, same: bool) -> bool:
 	return generation==0 and same and stamp>0 and stamp<=seq
+
+// The installed declaration is canonical for the selected projection.
+// A mismatched declaration is parsed independently. A corrupt hash or
+// shape is damage even when the app name is different.
+@export_abi
+pub fn col_catalog(h: Slice[u64],app,name: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if h.len<14: return 0
+	let c=as_u32(h[6])
+	let fields=as_u32(h[c+4])
+	let count=as_u32(h[fields])
+	let projected=h[13]!=0
+	let size=30+as_u64(app.len)+as_u64(name.len)+6*as_u64(count)+5*as_u64(projected)
+	if size>as_u64(dst.len): return 0
+	dst[0]=1+as_u8(projected)
+	let first=col_vector(src: app,at: 1,edit dst:)
+	let at=col_vector(src: name,at: first,edit dst:)
+	let id=col_be32(edit dst:,at:,value: as_u32(h[c]))
+	let shape=col_be32(edit dst:,at: at+4,value: as_u32(h[c+2]))
+	let version=col_be32(edit dst:,at: at+8,value: as_u32(h[c+3]))
+	dst[at+12]=as_u8(h[c+1])
+	let primary=col_be32(edit dst:,at: at+13,value: as_u32(h[as_u32(h[c+5])+1]))
+	let n=col_be32(edit dst:,at: at+17,value: count)
+	var cursor=at+21
+	for i in 0..<count:
+		let f=as_u32(h[fields+1+i])
+		let number=col_be32(edit dst:,at: cursor,value: as_u32(h[f]))
+		dst[cursor+4]=as_u8(h[f+1]-1)
+		dst[cursor+5]=as_u8(h[f+2])
+		cursor+=6
+	if projected:
+		let item=as_u32(h[as_u32(h[c+6])+1])
+		let number=col_be32(edit dst:,at: cursor,value: as_u32(h[item]))
+		dst[cursor+4]=as_u8(h[item+1])
+		cursor+=5
+	return cursor
+
+fn col_blob_same(h: Slice[u64],p: u32,s: Slice[u8]) -> bool:
+	if h[p]!=as_u64(s.len): return false
+	for i in 0..<s.len:
+		if ca_byte(h:,p:,i:)!=s[i]: return false
+	return true
+
+fn col_installed(edit h: Slice[u64],expected,installed: Slice[u8]) -> u32:
+	if col_eq(a: expected,b: installed): return 0
+	if installed.len<13 or (installed[0]!=1 and installed[0]!=2): return 308
+	let a=col_u32(src: installed,at: 1)
+	if a>installed.len-13: return 308
+	let n=col_u32(src: installed,at: 5+a)
+	if n>installed.len-13-a: return 308
+	let app=installed.tail(5).take(a)
+	let name=installed.tail(9+a).take(n)
+	let id=col_u32(src: installed,at: 9+a+n)
+	if ca_collection_id(app:,name:)!=as_u64(id): return 308
+	if not col_shape_whole(src: installed.tail(13+a+n),projected: installed[0]==2): return 308
+	if not col_blob_same(h:,p: as_u32(h[8]),s: app):
+		h[0]=h[10]
+		let x=ca_bytes(edit h:,s: app)
+		let y=ca_bytes(edit h:,s: name)
+		if y==0: return CA_FULL
+		h[11]=as_u64(x)
+		h[12]=as_u64(y)
+		return 306
+	if h[as_u32(h[6])]==as_u64(id) and not col_blob_same(h:,p: as_u32(h[9]),s: name): return 302
+	return 304

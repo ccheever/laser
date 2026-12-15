@@ -459,7 +459,7 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The harness has 370 Rust lines and the adapters have 275. The benchmark
+The harness has 816 Rust lines and the adapters have 569. The benchmark
 has 37 more. All scaffolding is excluded from coverage. See
 [evidence](evidence.json) and [research](research.md).
 
@@ -472,3 +472,39 @@ ordered paths. The default is the sorted set of its top-level K files.
 Standalone builds skip the Rust checks. The native import probe exercises
 the full shared layout file, and Wasm uses one joined source. See the
 [lead notes](LEAD-NOTES.md) for current decisions.
+
+## Build adapter
+
+The generator example uses the stock build modules as its oracle.
+`ks_write_validate_domain` takes packed schema rows. Each row starts
+with two little-endian u32 lengths, then flags, then the field and
+codec UTF-8 bytes. Flags in bit order are rare, inherited, cold,
+separate, admits_auto, refuses_percent and ends. Success returns a
+byte length, -1 indicates malformed input, and -2 minus the length
+requests more capacity. A diagnostic carries bit 32 and its own
+length. The Rust build driver supplies schema data and writes the
+output. Generated row operations remain Rust pending their K ports.
+
+`ks_codec_emit` selects a Rust storage type, read or write expression,
+copy flag, optional grid dispatch or storage path. The adapter transports
+the Codec ordinal and borrowed dynamic type name. `ks_emit_row_code`
+emits a patch writer, rare or cold copy block or inherited color visitor.
+The schema provider supplies the codec names, variants, paths and errors.
+The generated Rust code is scaffolding for the runtime overlay.
+
+`ks_schema_default` handles `Codec::default_expr`, `default_of` and
+`role_default` with modes 0, 1 and 2. The adapter supplies JSON values
+already decoded by the outer Rust build driver. It borrows strings,
+passes numeric words as binary64 and passes pairs of tag and payload for
+arrays. K checks integer bounds before conversion, resolves color names
+in order and writes the actual Rust expression or refusal message.
+debug_data.lsrk contains the pinned non-ASCII escape ranges. The Rust
+regeneration tool in oracle/ is included in the harness line total.
+
+`ks_emit_storage` writes the full storage section or its rare, cold
+or separate subsections. Each row starts with four u32 lengths for the
+field, codec, default text and numeric words. The flags and JSON tag
+precede those three strings. Numeric words and color names travel in
+separate slices. Bit 33 requests scratch capacity. K checks storage
+overlap, selects fields, evaluates defaults and orders declarations.
+The constant templates in build_templates.lsrk supply Rust syntax.

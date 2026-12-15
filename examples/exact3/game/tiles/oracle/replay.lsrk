@@ -47,3 +47,261 @@ fn gt_replay_query(op: u32,flags: i32,x,y,h,dx,dy,limit: f32,edit state: Slice[i
 	var shape: FixedArray[u64,1]=fixed_new()
 	let zero: f32=0.0
 	return gt_query(rows: rows.as_slice(),placed: shape.as_slice().take(0),seeds: 0,op:,x:,y:,hx: h,hy: h,dx:,dy:,dz: zero,limit:,edit state:)
+
+fn gt_replay_picture(x,tile: i32,visible: u32) -> bool:
+	var rows: FixedArray[i32,66]=fixed_new()
+	rows[0]=x
+	rows[2]=tile+786432
+	rows[12]=tile+786432
+	var cache: FixedArray[i32,4099]=fixed_new()
+	var style: FixedArray[i32,4]=fixed_new()
+	var keys: FixedArray[i32,2]=fixed_new()
+	var events: FixedArray[i32,4]=fixed_new()
+	var cmds: FixedArray[i32,512]=fixed_new()
+	if not gt_style(edit style: style.as_mut_slice()): return false
+	let n=gt_dirty(rows: rows.as_slice(),before: rows.as_slice().take(0),style: style.as_slice(),prior: style.as_slice().take(0),slots: cache.as_slice(),flags: 0,edit keys: keys.as_mut_slice())
+	if n!=1 or keys[0]!=x: return false
+	if gt_preflight(rows: rows.as_slice(),keys: keys.as_slice(),slots: cache.as_slice(),flags: 0)!=0: return false
+	let count=gt_plan(rows: rows.as_slice(),keys: keys.as_slice(),flags: 0,drop_layer: false,edit slots: cache.as_mut_slice(),edit events: events.as_mut_slice())
+	if visible==0: return count==0
+	if count!=1 or events[0]!=0 or events[1]!=x or events[3]!=0: return false
+	if not gt_sprites(rows: rows.as_slice(),event: events.as_slice(),style: style.as_slice(),flags: 0,edit cmds: cmds.as_mut_slice()): return false
+	var drawn: u32=0
+	for i in 0..<64:
+		if cmds[i*8+1]>=0: drawn+=1
+	return drawn==visible and cmds[1]==tile-1 and cmds[4]==12 and cmds[81]==tile-1 and cmds[83]==1069547520
+
+pub fn test_slot_transaction() -> bool:
+	var slots: FixedArray[i32,4099]=fixed_new()
+	var keys: FixedArray[i32,4]=fixed_new()
+	var rows: FixedArray[i32,66]=fixed_new()
+	var events: FixedArray[i32,8]=fixed_new()
+	rows[2]=1
+	slots[0]=1024
+	slots[1]=65536
+	for i in 0..<1024:
+		slots[3+i*3]=as_i32(i)+1
+		slots[5+i*3]=as_i32(i)*64
+	keys[2]=1
+	if gt_preflight(rows: rows.as_slice(),keys: keys.as_slice().take(2),slots: slots.as_slice(),flags: 0)!=406: return false
+	if gt_preflight(rows: rows.as_slice(),keys: keys.as_slice(),slots: slots.as_slice(),flags: 0)!=0: return false
+	if gt_plan(rows: rows.as_slice(),keys: keys.as_slice(),flags: 0,drop_layer: false,edit slots: slots.as_mut_slice(),edit events: events.as_mut_slice())!=2: return false
+	return events[0]==0 and events[1]==1 and events[3]==1 and events[4]==0 and events[5]==0 and events[7]==0 and slots[0]==1024 and slots[1]==65536 and slots[2]==0
+
+pub fn test_kept_policy() -> bool:
+	var kept: FixedArray[u64,2]=fixed_new()
+	if gt_kept(texture: 10,wait: true,edit kept: kept.as_mut_slice().take_mut(1)): return false
+	if not gt_picture(mode: 2,flags: 1): return false
+	if not gt_kept(texture: 0xffffffffffffffff,wait: true,edit kept: kept.as_mut_slice()): return false
+	if kept[0]!=0xffffffffffffffff or kept[1]!=2: return false
+	if not gt_kept(texture: 10,wait: false,edit kept: kept.as_mut_slice()): return false
+	if kept[0]!=10 or kept[1]!=1: return false
+	if gt_policy(0)!=3 or gt_policy(4)!=2 or gt_policy(16)!=1: return false
+	return gt_picture(mode: 1,flags: 0) and not gt_picture(mode: 1,flags: 64) and not gt_picture(mode: 0,flags: 0)
+
+pub fn test_example_errors() -> bool:
+	var buf: FixedArray[u8,1]=fixed_new()
+	if gt_fixture(hash: 1,wasm: true,edit dst: buf.as_mut_slice())!=1: return false
+	if gt_fixture(hash: 1,wasm: false,edit dst: buf.as_mut_slice())!=2: return false
+	if gt_arrival(wait: false,completed: 0,ok: true)!=2: return false
+	if gt_arrival(wait: true,completed: 0,ok: true)!=1: return false
+	for i in 1..<5:
+		if gt_arrival(wait: true,completed: i,ok: true)!=i+1: return false
+		if gt_arrival(wait: true,completed: i,ok: false)!=0: return false
+	if gt_arrival(wait: true,completed: 5,ok: true)!=0: return false
+	if gt_arrived(tint: b"abcd",count: 1)!=0: return false
+	return gt_arrived(tint: b"\x28\xb4\x3c\xff",count: 1)==1
+
+pub fn test_refused_query() -> bool:
+	var state: FixedArray[i32,67]=fixed_new()
+	let nan=f32_from_bits(0x7fc00000)
+	let zero: f32=0.0
+	let one: f32=1.0
+	let edge: f32=4194304.0
+	if gt_replay_query(op: 2,flags: 1,x: nan,y: zero,h: zero,dx: zero,dy: zero,limit: zero,edit state: state.as_mut_slice())!=403: return false
+	if gt_replay_query(op: 6,flags: 2,x: one,y: one,h: zero,dx: zero,dy: zero,limit: zero,edit state: state.as_mut_slice())!=1: return false
+	if gt_replay_query(op: 0,flags: 0,x: edge,y: zero,h: zero,dx: zero,dy: zero,limit: zero,edit state: state.as_mut_slice())!=404: return false
+	if gt_replay_query(op: 6,flags: 0,x: zero,y: one-edge,h: zero,dx: zero,dy: zero,limit: zero,edit state: state.as_mut_slice())!=404: return false
+	if gt_replay_query(op: 2,flags: 1,x: zero,y: zero,h: zero,dx: nan,dy: zero,limit: zero,edit state: state.as_mut_slice())!=407: return false
+	if gt_replay_query(op: 2,flags: 1,x: zero,y: zero,h: zero,dx: zero,dy: nan,limit: zero,edit state: state.as_mut_slice())!=407: return false
+	if gt_replay_query(op: 0,flags: 1,x: zero,y: zero,h: -one,dx: zero,dy: zero,limit: zero,edit state: state.as_mut_slice())!=403: return false
+	if gt_replay_query(op: 1,flags: 1,x: nan,y: zero,h: zero,dx: zero,dy: zero,limit: -one,edit state: state.as_mut_slice())!=308: return false
+	if gt_replay_query(op: 1,flags: 1,x: zero,y: zero,h: zero,dx: zero,dy: zero,limit: -one,edit state: state.as_mut_slice())!=309: return false
+	return gt_replay_query(op: 1,flags: 1,x: zero,y: zero,h: zero,dx: zero,dy: zero,limit: one,edit state: state.as_mut_slice())==310
+
+pub fn test_retry() -> bool:
+	var rows: FixedArray[i32,66]=fixed_new()
+	var book: FixedArray[u32,2]=fixed_new()
+	book[0]=35
+	book[1]=65537
+	var buf: FixedArray[u8,1]=fixed_new()
+	if gt_rect(x: 0,y: 0,right: -1,top: 1)!=0xffffffff: return false
+	if gt_rect(x: 0,y: 0,right: 0,top: 1)!=0: return false
+	if gt_spell(rows: rows.as_slice(),x: 0,y: 0,right: 1,top: 1,book: book.as_slice(),edit dst: buf.as_mut_slice())!= -3: return false
+	if gt_set(edit rows: rows.as_mut_slice(),used: 0,pos: 0,x: 0,y: 0,value: 65537)!=2: return false
+	if gt_set(edit rows: rows.as_mut_slice(),used: 66,pos: 0,x: 0,y: 0,value: 65537)!=0: return false
+	if gt_spell(rows: rows.as_slice(),x: 0,y: 0,right: 1,top: 1,book: book.as_slice(),edit dst: buf.as_mut_slice().take_mut(0))!= -6: return false
+	return gt_spell(rows: rows.as_slice(),x: 0,y: 0,right: 1,top: 1,book: book.as_slice(),edit dst: buf.as_mut_slice())==1 and buf[0]==35
+
+pub fn test_region() -> bool:
+	var r: FixedArray[f32,6]=fixed_new()
+	if not gt_region(x: -4097,y: 500000,edit region: r.as_mut_slice()): return false
+	if gt_least(-4097)!= -32776 or f32_to_f64(r[0])!= -32776.0 or f32_to_f64(r[4])!=4000008.0: return false
+	if f32_to_f64(r[2])!= -1024.0 or f32_to_f64(r[5])!=1024.0: return false
+	if gt_retain(previous: false,changed: false,exclusive: false)!=1: return false
+	if gt_retain(previous: true,changed: false,exclusive: true)!=0: return false
+	if gt_retain(previous: true,changed: true,exclusive: true)!=2: return false
+	return gt_retain(previous: true,changed: true,exclusive: false)==3
+
+pub fn test_payload_generation() -> bool:
+	var a: FixedArray[u64,8]=fixed_new()
+	if gt_bind(edit index: a.as_mut_slice(),used: 0,r: 4,s: 5,t: 6,x: -1,y: -2,remove: false)!=4: return false
+	if gt_bind(edit index: a.as_mut_slice(),used: 4,r: 3,s: 5,t: 6,x: 8,y: 9,remove: false)!=8: return false
+	if gt_bind(edit index: a.as_mut_slice(),used: 8,r: 3,s: 5,t: 7,x: 1,y: 1,remove: false)!= -1: return false
+	if gt_payload(index: a.as_slice(),r: 4,s: 5,t: 6)!=0xfffffffffffffffe: return false
+	if (gt_payload(index: a.as_slice(),r: 3,s: 5,t: 7)>>32)!=0x80000000: return false
+	if gt_bind(edit index: a.as_mut_slice(),used: 8,r: 3,s: 5,t: 6,x: 7,y: 1,remove: false)!=8: return false
+	if gt_payload(index: a.as_slice(),r: 3,s: 5,t: 6)!=0x700000001: return false
+	if gt_bind(edit index: a.as_mut_slice(),used: 8,r: 3,s: 5,t: 6,x: 0,y: 0,remove: true)!=4: return false
+	if gt_bind(edit index: a.as_mut_slice(),used: 4,r: 4,s: 6,t: 6,x: 0,y: 0,remove: true)!=4: return false
+	return gt_payload(index: a.as_slice().take(4),r: 4,s: 5,t: 6)==0xfffffffffffffffe
+
+pub fn test_misplaced_insert() -> bool:
+	var a: FixedArray[i32,132]=fixed_new()
+	var b: FixedArray[i32,66]=fixed_new()
+	var keys: FixedArray[i32,4]=fixed_new()
+	if gt_set(edit rows: a.as_mut_slice(),used: 66,pos: 0,x: 8,y: 0,value: 1)!=400: return false
+	if gt_set(edit rows: a.as_mut_slice(),used: 66,pos: 66,x: -1,y: 0,value: 1)!=400: return false
+	if gt_set(edit rows: a.as_mut_slice(),used: 66,pos: 66,x: 0,y: 0,value: 1)!=400: return false
+	if gt_equal(a: a.as_slice().take(66),b: b.as_slice(),seed: true,identity: false): return false
+	b[0]= -1
+	if gt_changes(a: a.as_slice().take(66),b: b.as_slice(),edit keys: keys.as_mut_slice())!=2: return false
+	if keys[0]!= -1 or keys[2]!=0: return false
+	return gt_changes(a: a.as_slice().take(66),b: b.as_slice(),edit keys: keys.as_mut_slice().take_mut(2))== -1
+
+pub fn test_short_tint() -> bool:
+	if gt_arrival(wait: false,completed: 6,ok: true)!=0: return false
+	if gt_arrived(tint: b"\x28\xb4\x3c\xff\x00",count: 1)!=0: return false
+	return gt_arrived(tint: b"",count: 3)==0
+
+pub fn test_sweep_continuation() -> bool:
+	var state: FixedArray[i32,67]=fixed_new()
+	let z: f32=0.0
+	let half: f32=0.5
+	let one: f32=1.0
+	let two: f32=2.0
+	if gt_replay_query(op: 3,flags: 1,x: one,y: two,h: z,dx: z,dy: -two,limit: z,edit state: state.as_mut_slice())!=2: return false
+	if state[0]!=0 or state[1]!=0 or state[17]!=2: return false
+	let charged=state[12]
+	if gt_replay_query(op: 3,flags: 1,x: one,y: two,h: z,dx: z,dy: -two,limit: z,edit state: state.as_mut_slice())!=2: return false
+	if state[0]!=1 or state[1]!=0 or state[12]!=charged+1: return false
+	if gt_replay_query(op: 3,flags: 1,x: one,y: two,h: z,dx: z,dy: -two,limit: z,edit state: state.as_mut_slice())!=0: return false
+	if state[17]!=0: return false
+	if gt_replay_query(op: 7,flags: 1,x: half,y: half,h: z,dx: z,dy: z,limit: z,edit state: state.as_mut_slice())!=400: return false
+	if gt_replay_query(op: 0,flags: 1,x: half,y: half,h: z,dx: z,dy: z,limit: z,edit state: state.as_mut_slice().take_mut(66))!=400: return false
+	// Resume with the last cell of the candidate budget unpublished.
+	state[17]=2
+	state[12]=65535
+	state[14]=0
+	state[15]=0
+	state[16]=1
+	if gt_replay_query(op: 4,flags: 0,x: z,y: z,h: z,dx: z,dy: z,limit: z,edit state: state.as_mut_slice())!=405: return false
+	return state[12]==65536 and state[15]==1
+
+pub fn test_payload_bounds() -> bool:
+	var a: FixedArray[u64,12]=fixed_new()
+	if gt_bind(edit index: a.as_mut_slice(),used: 16,r: 4,s: 5,t: 6,x: 8,y: 9,remove: true)!= -2: return false
+	if gt_bind(edit index: a.as_mut_slice(),used: 1,r: 4,s: 5,t: 6,x: 8,y: 9,remove: true)!= -2: return false
+	if gt_bind(edit index: a.as_mut_slice(),used: 0,r: 0,s: 0,t: 0,x: 8,y: 9,remove: false)!=4: return false
+	if gt_bind(edit index: a.as_mut_slice(),used: 4,r: 2,s: 5,t: 5,x: 8,y: 9,remove: false)!=8: return false
+	if gt_bind(edit index: a.as_mut_slice(),used: 8,r: 2,s: 5,t: 6,x: 1,y: 2,remove: false)!=12: return false
+	if gt_payload(index: a.as_slice(),r: 2,s: 5,t: 6)!=0x100000002: return false
+	if gt_payload(index: a.as_slice(),r: 3,s: 5,t: 6)!=0x800000000000000c: return false
+	if gt_payload(index: a.as_slice(),r: 1,s: 5,t: 5)!=0x8000000000000004: return false
+	if gt_payload(index: a.as_slice(),r: 2,s: 4,t: 5)!=0x8000000000000004: return false
+	return gt_payload(index: a.as_slice(),r: 2,s: 5,t: 4)==0x8000000000000004
+
+pub fn test_dirty_windows() -> bool:
+	var a: FixedArray[i32,66]=fixed_new()
+	var style: FixedArray[i32,4]=fixed_new()
+	var prior: FixedArray[i32,4]=fixed_new()
+	var slots: FixedArray[i32,4099]=fixed_new()
+	var keys: FixedArray[i32,4]=fixed_new()
+	if gt_style(edit style: style.as_mut_slice().take_mut(3)): return false
+	a[2]=1
+	slots[0]=1
+	slots[3]=9
+	let rows=a.as_slice()
+	if gt_dirty(rows:,before: rows,style: style.as_slice(),prior: prior.as_slice(),slots: slots.as_slice(),flags: 0,edit keys: keys.as_mut_slice())!=0: return false
+	if gt_dirty(rows:,before: rows,style: style.as_slice(),prior: prior.as_slice(),slots: slots.as_slice(),flags: 1,edit keys: keys.as_mut_slice())!=2: return false
+	if keys[0]!=0 or keys[2]!=9: return false
+	style[3]=2
+	if gt_dirty(rows:,before: rows,style: style.as_slice(),prior: prior.as_slice(),slots: slots.as_slice(),flags: 2,edit keys: keys.as_mut_slice())!=1: return false
+	if gt_dirty(rows:,before: rows,style: style.as_slice(),prior: prior.as_slice(),slots: slots.as_slice(),flags: 0,edit keys: keys.as_mut_slice().take_mut(1))!= -1: return false
+	return gt_dirty(rows:,before: rows,style: style.as_slice(),prior: prior.as_slice(),slots: slots.as_slice(),flags: 0,edit keys: keys.as_mut_slice().take_mut(2))== -1
+
+pub fn test_plan_guard() -> bool:
+	var slots: FixedArray[i32,4099]=fixed_new()
+	var rows: FixedArray[i32,66]=fixed_new()
+	var keys: FixedArray[i32,2]=fixed_new()
+	var events: FixedArray[i32,4]=fixed_new()
+	if gt_plan(rows: rows.as_slice(),keys: keys.as_slice(),flags: 0,drop_layer: false,edit slots: slots.as_mut_slice().take_mut(4098),edit events: events.as_mut_slice())!= -400: return false
+	if gt_slot(edit slots: slots.as_mut_slice(),x: 4,y: 9,draw: true)!=0: return false
+	if slots[3]!=4 or slots[4]!=9: return false
+	if gt_slot(edit slots: slots.as_mut_slice(),x: 4,y: 9,draw: true)!=0 or slots[0]!=1: return false
+	if gt_plan(rows: rows.as_slice(),keys: keys.as_slice(),flags: 0,drop_layer: true,edit slots: slots.as_mut_slice(),edit events: events.as_mut_slice().take_mut(3))!= -1: return false
+	if gt_plan(rows: rows.as_slice(),keys: keys.as_slice(),flags: 0,drop_layer: true,edit slots: slots.as_mut_slice(),edit events: events.as_mut_slice())!=1: return false
+	if events[1]!=4 or events[2]!=9 or events[3]!=1 or slots[0]!=0 or slots[1]!=0: return false
+	// A caller that skips preflight must still be refused by the slot editor.
+	slots[0]=1024
+	rows[2]=1
+	keys[0]= -1
+	rows[0]= -1
+	return gt_plan(rows: rows.as_slice(),keys: keys.as_slice(),flags: 0,drop_layer: false,edit slots: slots.as_mut_slice(),edit events: events.as_mut_slice())== -406
+
+pub fn test_report_owners() -> bool:
+	var r: FixedArray[f32,4]=fixed_new()
+	var g: FixedArray[i32,8]=fixed_new()
+	if gt_report(producer: b"tiles",known: false,owner: 1,x: 8,y: 1,rect: r.as_slice(),edit groups: g.as_mut_slice(),used: 0)!=0: return false
+	if gt_report(producer: b"tiles2",known: true,owner: 1,x: 8,y: 1,rect: r.as_slice(),edit groups: g.as_mut_slice(),used: 0)!=0: return false
+	if gt_report(producer: b"tiler",known: true,owner: 1,x: 8,y: 1,rect: r.as_slice(),edit groups: g.as_mut_slice(),used: 0)!=0: return false
+	let one: f32=1.0
+	r[2]=one
+	if gt_report(producer: b"tiles",known: true,owner: 1,x: 8,y: 1,rect: r.as_slice(),edit groups: g.as_mut_slice(),used: 0)!=1: return false
+	r[2]= -one
+	if gt_report(producer: b"tiles",known: true,owner: 1,x: 8,y: 1,rect: r.as_slice(),edit groups: g.as_mut_slice(),used: 1)!=1: return false
+	if g[6]!=1065353216: return false
+	return gt_report(producer: b"tiles",known: true,owner: 2,x: 8,y: 1,rect: r.as_slice(),edit groups: g.as_mut_slice(),used: 1)==GT_NONE
+
+pub fn test_text_limits() -> bool:
+	if not gt_extent(height: 2147483647,width: 2147483647): return false
+	if gt_extent(height: 2147483648,width: 0) or gt_extent(height: 0,width: 2147483648): return false
+	var book: FixedArray[u32,2]=fixed_new()
+	var a: FixedArray[i32,2]=fixed_new()
+	var b: FixedArray[u8,4]=fixed_new()
+	if gt_legend(book.as_slice().take(1)): return false
+	book[0]=35
+	if gt_parse(x: 0,y: 0,text: b"#",book: book.as_slice(),edit writes: a.as_mut_slice())!= -6: return false
+	if gt_spell(rows: a.as_slice().take(0),x: 0,y: 1,right: 3,top: 0,book: book.as_slice(),edit dst: b.as_mut_slice())!= -401: return false
+	book[0]=57343
+	if gt_legend(book.as_slice()): return false
+	if gt_spell(rows: a.as_slice().take(0),x: 0,y: 0,right: 1,top: 1,book: book.as_slice(),edit dst: b.as_mut_slice())!= -1: return false
+	book[0]=55296
+	if gt_legend(book.as_slice()): return false
+	book[0]=1114112
+	if gt_legend(book.as_slice()): return false
+	book[0]=1114111
+	return gt_legend(book.as_slice())
+
+pub fn test_empty_and_flags() -> bool:
+	var a: FixedArray[u64,1]=fixed_new()
+	if gt_payload(index: a.as_slice().take(0),r: 0,s: 0,t: 0)!=0x8000000000000000: return false
+	if gt_bind(edit index: a.as_mut_slice().take_mut(0),used: 0,r: 0,s: 0,t: 0,x: 1,y: 2,remove: false)!= -1: return false
+	var rows: FixedArray[i32,66]=fixed_new()
+	var event: FixedArray[i32,4]=fixed_new()
+	var cmds: FixedArray[i32,512]=fixed_new()
+	var style: FixedArray[i32,4]=fixed_new()
+	if gt_find(rows: rows.as_slice().take(0),x: 0,y: 0)!=0: return false
+	rows[2]=851969
+	if not gt_sprites(rows: rows.as_slice(),event: event.as_slice(),style: style.as_slice(),flags: 0,edit cmds: cmds.as_mut_slice()): return false
+	return cmds[4]==12
