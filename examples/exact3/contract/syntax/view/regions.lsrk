@@ -36,6 +36,9 @@ fn cs_p_node_if(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: S
       f[0]=4
       f[12]=other
       f[13]=p.pos
+      let n=cs_bytes(edit dst:, pos: 0, src: b"elif")
+      if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+      f[3]=n
       return CsResult(status: CS_VIEW_OTHERWISE, value: other)
     if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
       let n=cs_bytes(edit dst:, pos: 0, src: b"braced `else { ... }` was retired in Contract Slate v1 (LLP 1248): write `else:` with an indented body")

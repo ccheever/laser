@@ -26,6 +26,9 @@ fn cs_view_dispatch(op: u32, edit p: CsParser, tokens: Slice[u32], text: Slice[u
   if op==25: return cs_p_parse_indented_fn_body(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
   if op==26: return cs_p_parse_assert_decl(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
   if op==27: return cs_p_parse_preview_decl(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==28: return cs_p_parse_style_vnext(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==29: return cs_p_parse_indented_style_rows_pub(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==30: return cs_p_parse_api_decl(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
   return CsResult(status: CS_OVERFLOW, value: op)
 
 // Only published lexer rows, scratch frames and packed name ranges from
