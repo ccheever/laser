@@ -19,6 +19,10 @@ def sample(adapter=None,skip=False):
         (scratch/dep).symlink_to(crate.parent/dep,target_is_directory=True)
     target=src/(harness/"module").read_text().strip()
     observer=(harness/"cases.rs").read_text()
+    if name=="drift":
+        sys.path.insert(0,str(harness.resolve()))
+        from observe import observe
+        observer=observe(crate,adapter)
     if (harness/"fixtures.py").exists():
         sys.path.insert(0,str(harness.resolve()))
         from fixtures import fixtures
@@ -163,6 +167,9 @@ def check():
     if name=="search":
         helper=Path("bodies/oracle/replay.lsrk").read_text()
         probe=helper[:helper.index("fn p3_bt_properties")]+probe
+    if name=="drift":
+        helper=Path("bodies/oracle/replay.lsrk").read_text()
+        probe=helper[:helper.index("fn p3_bt_state")]+probe
     if name=="packs":
         helper=Path("rows/oracle/replay.lsrk").read_text()
         probe=helper[:helper.index("@export_abi")]+probe

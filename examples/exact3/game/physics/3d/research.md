@@ -327,3 +327,27 @@ target_snap, prescribed_end and turning_cells. The native projection
 keeps the outer event decisions and future-plane search in Rust.
 No ownership is claimed for those decisions. The 304 files in
 vendor are byte copies of the current providers.
+
+## Drift
+
+The replay generator takes the impact and scheduling expressions
+from the original ccd.rs in the same order as the event loop. It
+uses the existing PhysicsConfig, bodies, Flight and Support variants.
+The fixture supplies two velocities sampled at the event time.
+The original strike runs before the normal impulse is checked.
+The result includes the updated support even on nonfinite refusal.
+The K operation returns the impulse and the classification together.
+The second operation resolves the friction disk in the two tangents.
+K applies the impulse to each non-clamped endpoint with the original
+sign. Separate checks cover the remaining budget, the first strictly
+earlier event, the terminal clock and the next-up recheck floor.
+The Rust adapter supplies live trajectory and terrain loans and still
+stages changed paths and publishes the event. No end-to-end K drift
+claim follows from those local comparisons.
+
+An earlier development mutation sample against 236 body vectors
+refused 34 of 40 validation edits, 34 of 40 motion edits and 31 of
+34 bridge edits with no timeouts. Survivors included principal-minor
+checks, stationary prescriptions, quaternion failure checks and
+unused bridge states. The sample predates the 590-row replay. Its
+survivors remain separate from the targeted production campaign.

@@ -8,10 +8,10 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 9 | 3,173 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 15 | 6,018 |
+| 1, partial source | 16 | 6,758 |
 | 3 or 4 | 0 | 0 |
 | 1, replayed test files | 14 | 3,910 |
-| 0, remaining and unclaimed | 70 | 21,830 |
+| 0, remaining and unclaimed | 69 | 21,090 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -76,7 +76,7 @@ limits of the samples and BLOCKERS.md in the lane root for reproducers.
 
 The revised steer assigns open groups to this lane in dependency order.
 Rotation, convex and scalar rows have K providers. Mesh, geometry, bodies, broad and
-packs are partial. Terrain and search are partial. Four groups remain open. No additional group directory was present at
+packs are partial. Terrain, search and drift are partial. Three groups remain open. No additional group directory was present at
 the last merge.
 
 The mesh check
@@ -253,3 +253,13 @@ reserves. The Cargo rerun passed all 57 unit tests with SWEEP_CASES
 set, then separately exercised the six full generated families. Both
 sweep runs reproduced the same one trace failure. The ten-group
 join approved 3,725 sites with 1,426 residual checks per target.
+
+## Drift
+
+All 480 impact and scheduler cases passed three-arm and WebAssembly
+replay. Each target approved 3,616 sites with 1,390 residual checks.
+The development run detected 30 edits. The initial Rust bridge failed
+E0308 on references to the velocity, inertia and endpoint values.
+After fixing the calls to match the generated ABI, all seven spin
+and clamp tests passed. The event loop and path staging retain the
+host's Ground and physics/core callbacks as detailed in BLOCKERS.md.
