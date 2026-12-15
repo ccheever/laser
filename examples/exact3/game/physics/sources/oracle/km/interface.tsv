@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+interface.lsrk	4	1	tag==0	false	refused	3	if tag==0: return PsInput(form: PsForm.BorrowTile, row:)
+interface.lsrk	4	1	==	!=	refused	3	if tag==0: return PsInput(form: PsForm.BorrowTile, row:)
+interface.lsrk	5	1	tag==1	true	refused	3	if tag==1: return PsInput(form: PsForm.BorrowHeight, row:)
+interface.lsrk	5	1	tag==1	false	refused	3	if tag==1: return PsInput(form: PsForm.BorrowHeight, row:)
+interface.lsrk	5	1	==	!=	refused	3	if tag==1: return PsInput(form: PsForm.BorrowHeight, row:)
+interface.lsrk	6	1	==	!=	refused	3	if tag==2: return PsInput(form: PsForm.OwnTile, row:)
+interface.lsrk	6	1	tag==2	true	refused	3	if tag==2: return PsInput(form: PsForm.OwnTile, row:)
+interface.lsrk	6	1	tag==2	false	refused	3	if tag==2: return PsInput(form: PsForm.OwnTile, row:)
+interface.lsrk	13	1	tag>3	false	refused	3	if tag>3: return 0
+interface.lsrk	13	1	tag>3	true	refused	3	if tag>3: return 0
+interface.lsrk	13	1	>	>=	refused	3	if tag>3: return 0
+interface.lsrk	25	1	==	!=	refused	3	if bits==1: return 0
+interface.lsrk	25	1	bits==1	false	refused	3	if bits==1: return 0
+interface.lsrk	25	1	bits==1	true	refused	3	if bits==1: return 0
+interface.lsrk	26	1	bits==2	false	refused	7	if bits==2: return 1
+interface.lsrk	26	1	bits==2	true	refused	3	if bits==2: return 1
+interface.lsrk	27	1	bits==29	false	refused	3	if bits==29: return 2
+interface.lsrk	27	1	==	!=	refused	3	if bits==29: return 2
+interface.lsrk	27	1	bits==29	true	refused	3	if bits==29: return 2
+interface.lsrk	28	1	==	!=	refused	3	if bits==14: return 3
+interface.lsrk	28	1	bits==14	true	refused	3	if bits==14: return 3
+interface.lsrk	28	1	bits==14	false	refused	3	if bits==14: return 3
+interface.lsrk	34	1	kind==0	true	refused	3	if kind==0: return PsRefusal(cause: PsCause.Producer, owner: 0, body: 0, payload:)
+interface.lsrk	34	1	kind==0	false	refused	3	if kind==0: return PsRefusal(cause: PsCause.Producer, owner: 0, body: 0, payload:)
+interface.lsrk	34	1	==	!=	refused	3	if kind==0: return PsRefusal(cause: PsCause.Producer, owner: 0, body: 0, payload:)
+interface.lsrk	35	1	kind==1	false	refused	3	if kind==1: return PsRefusal(cause: PsCause.Solver, owner: 0, body: 0, payload:)
+interface.lsrk	35	1	kind==1	true	refused	3	if kind==1: return PsRefusal(cause: PsCause.Solver, owner: 0, body: 0, payload:)
+interface.lsrk	36	1	==	!=	refused	3	if kind==2: return PsRefusal(cause: PsCause.Binding, owner:, body: 0, payload:)
+interface.lsrk	36	1	kind==2	false	refused	3	if kind==2: return PsRefusal(cause: PsCause.Binding, owner:, body: 0, payload:)
+interface.lsrk	37	1	==	!=	refused	3	if kind==3: return PsRefusal(cause: PsCause.Domain, owner:, body: 0, payload: 0)
+interface.lsrk	37	1	kind==3	false	refused	3	if kind==3: return PsRefusal(cause: PsCause.Domain, owner:, body: 0, payload: 0)
+interface.lsrk	37	1	kind==3	true	refused	3	if kind==3: return PsRefusal(cause: PsCause.Domain, owner:, body: 0, payload: 0)
+interface.lsrk	38	1	==	!=	refused	3	if kind==4: return PsRefusal(cause: PsCause.Exhausted, owner:, body: 0, payload: 0)
+interface.lsrk	38	1	kind==4	false	refused	3	if kind==4: return PsRefusal(cause: PsCause.Exhausted, owner:, body: 0, payload: 0)
+interface.lsrk	38	1	kind==4	true	refused	3	if kind==4: return PsRefusal(cause: PsCause.Exhausted, owner:, body: 0, payload: 0)
+interface.lsrk	43	1	kind>5 or fields.len<3	true	refused	3	if kind>5 or fields.len<3: return 0
+interface.lsrk	43	1	or	and	refused	3	if kind>5 or fields.len<3: return 0
+interface.lsrk	43	1	kind>5 or fields.len<3	false	refused	3	if kind>5 or fields.len<3: return 0
+interface.lsrk	43	1	>	>=	refused	3	if kind>5 or fields.len<3: return 0
+interface.lsrk	43	1	<	<=	refused	3	if kind>5 or fields.len<3: return 0
