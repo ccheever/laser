@@ -13,6 +13,25 @@ fn la_pg_index_size(current, minimum: u32) -> u64:
 	if grown>0xffffffff: return as_u64(minimum)
 	return grown
 
+// Translate the directory's minimum lengths into retry sizes. The
+// generic table and the inline counter table use the same growth policy.
+fn la_pg_grow(meta, pool: Slice[u64], status: u64, edit reply: Slice[u64]) -> u32:
+	facets no_gc
+	if (status>>32)==2:
+		reply[0]=la_pg_index_size(current: meta.len, minimum: as_u32(status))
+		return 1
+	if (status>>32)==3:
+		reply[0]=la_pg_reserve(current: pool.len, minimum: as_u32(status))
+		return 2
+	return 4
+
+fn la_pg_trim(meta: Slice[u64], edit reply: Slice[u64]) -> void:
+	facets no_gc
+	let capacity=as_u64((meta.len-LA_PG_HEADER)>>3)
+	let live=meta[LA_PG_PAGES]
+	if capacity>8 and (live<<2)<capacity:
+		reply[1]=as_u64(LA_PG_HEADER)+((live+2)<<4)
+
 // Insert, fresh insert, removal or pop. A nonzero reply requests a new
 // loan (1 index, 2 slots, 3 handles) of reply[0] words, or reports failure
 // (4). A successful reply gives the value token and a possible trim size.
@@ -39,13 +58,7 @@ fn la_table_change(edit meta: Slice[u64], edit pool: Slice[u64], edit spare: Sli
 			reply[0]=la_pg_reserve(current: spare.len, minimum: handle+1)
 			return 3
 		let status=la_pages_insert(edit meta:, edit pool:, key:, value: handle)
-		if (status>>32)==2:
-			reply[0]=la_pg_index_size(current: meta.len, minimum: as_u32(status))
-			return 1
-		if (status>>32)==3:
-			reply[0]=la_pg_reserve(current: pool.len, minimum: as_u32(status))
-			return 2
-		if status!=0: return 4
+		if status!=0: return la_pg_grow(meta:, pool:, status:, edit reply:)
 		if head==0: meta[LA_PG_HANDLES]=as_u64(count+1)<<32
 		else: meta[LA_PG_HANDLES]=(as_u64(count)<<32)|as_u64(spare[handle])
 		reply[0]=LA_PAGE_SOME|as_u64(handle)
@@ -60,10 +73,7 @@ fn la_table_change(edit meta: Slice[u64], edit pool: Slice[u64], edit spare: Sli
 		let handle=as_u32(old)
 		spare[handle]=as_u32(meta[LA_PG_HANDLES])
 		meta[LA_PG_HANDLES]=(meta[LA_PG_HANDLES]&0xffffffff00000000)|as_u64(handle+1)
-		let capacity=as_u64((meta.len-LA_PG_HEADER)>>3)
-		let live=meta[LA_PG_PAGES]
-		if capacity>8 and (live<<2)<capacity:
-			reply[1]=as_u64(LA_PG_HEADER)+((live+2)<<4)
+		let _=la_pg_trim(meta:, edit reply:)
 	return 0
 
 @export_abi

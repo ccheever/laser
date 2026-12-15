@@ -47,6 +47,11 @@ buffers and honor return codes as described in LEAD-NOTES.md. Pages uses a calle
 page and radix entries, publishes handles only after successful reservation,
 tracks free lists, compacts the directory, and walks retirement from the
 last page. The accepted root table uses a K slice of LaAcceptedRoot.
+For [patch counts](core/counters.lsrk) the slot contains the count
+itself. There is no separate token, value vector or free list for that
+payload. A count of one disappears on subtraction. Missing keys make
+subtraction a no-op. Growth and directory trims follow the same rules
+as the generic table. A saturated count refuses addition without an edit.
 For arbitrary V the adapter still supplies typed storage and the arena queue.
 A drain releases handle storage and retains at most one partial dense
 chunk of the pool. The K-backed map adapter covers operations used here
@@ -1533,11 +1538,11 @@ each row and the complete batch. See [research](research.md).
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
 | oracle/*.py excluding bench.py | 1772 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2283 |
-| oracle/adapter sources | 1483 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2307 |
+| oracle/adapter sources | 1606 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
 | oracle/storage sources | 1650 |
-| core/tests.lsrk | 588 |
+| core/tests.lsrk | 613 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
 The 368 vendored unit lines belong to layout/unit. The temporary

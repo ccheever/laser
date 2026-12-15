@@ -24,6 +24,7 @@ impl MeasureLeaf for Fixed {
 }
 
 fn main() {
+    held_counts();
     accepted_roots();
     let host = HostBlock::measure(&Fixed, [HostAxis::Definite; 2]).unwrap();
     let root = host
@@ -115,5 +116,57 @@ fn accepted_roots() {
             println!("{:?}", table.pop().unwrap());
         }
         assert!(table.pop().is_none());
+    }
+}
+
+fn held_counts() {
+    #[cfg(bypass)]
+    let mut table = HeldCounts::default();
+    #[cfg(not(bypass))]
+    let mut table = Pages::<u32>::default();
+    for pass in 0..2 {
+        for i in 0..513u32 {
+            let key = NodeKey {
+                index: i.wrapping_mul(1234567),
+                generation: (i << 27) | pass,
+            };
+            for _ in 0..=i % 5 {
+                #[cfg(bypass)]
+                table.add(key);
+                #[cfg(not(bypass))]
+                {
+                    *table.get_or_insert_with(key, || 0) += 1;
+                }
+            }
+            assert!(table.contains_key(&key));
+            for _ in 0..i % 4 {
+                #[cfg(bypass)]
+                table.subtract(key);
+                #[cfg(not(bypass))]
+                if let Some(n) = table.get_mut(&key) {
+                    *n -= 1;
+                    if *n == 0 {
+                        table.remove(&key);
+                    }
+                }
+            }
+            println!("{}", table.contains_key(&key));
+        }
+        #[cfg(not(bypass))]
+        let entries = table.iter().map(|(bits, value)| {
+            (
+                NodeKey {
+                    index: bits as u32,
+                    generation: (bits >> 32) as u32,
+                },
+                *value,
+            )
+        });
+        #[cfg(bypass)]
+        let entries = table.nodes();
+        println!("{:?}", entries.collect::<Vec<_>>());
+        while let Some(n) = table.pop() {
+            println!("{n}");
+        }
     }
 }

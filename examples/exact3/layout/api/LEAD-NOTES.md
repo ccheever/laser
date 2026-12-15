@@ -921,3 +921,11 @@ With LaAcceptedRoot the import probe accepts 130 of 138 records
 on each target. All eight rejections are unchanged. A loan shortened
 below the number of issued root slots now returns 4 before removal
 or replacement. Restore the original buffers before retrying.
+
+### Page counters
+
+The core overlay now supplies patched_above in job.rs:552 directly
+from the K slot pool. The service la_counter_change adds (20),
+subtracts (23) and pops (26). It uses the same keys as the generic
+table. No new shared records or transaction changes. The independent
+transaction replay can continue to use its current count map.

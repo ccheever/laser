@@ -1,0 +1,37 @@
+// Pages<u32> for the number of held boundaries below a node. Store the
+// count directly under the presence bit. There is no payload handle,
+// spare list or separately allocated value array for these pages.
+// 20 counts a boundary, 23 takes it back, 26 retires the last live row.
+// On success reply[0] is the prior entry, including the presence bit.
+@export_abi
+fn la_counter_change(edit meta: Slice[u64], edit pool: Slice[u64], op: u32, node: u64, edit reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if reply.len<3: return 4
+	reply[1]=0
+	reply[2]=0
+	var old: u64=0
+	if op==26: old=la_pages_pop(edit meta:, edit pool:)
+	else:
+		if op!=20 and op!=23: return 4
+		let key=la_page_key_slot(lo: node, hi: 0)
+		old=la_pages_get(meta:, pool:, key:)
+		let count=as_u32(old)
+		if op==20 or count>1:
+			var next: u32=0
+			if op==20:
+				if count==0xffffffff: return 4
+				if meta.len<LA_PG_HEADER:
+					reply[0]=as_u64(LA_PG_HEADER+32)
+					return 1
+				next=count+1
+			else: next=count-1
+			let status=la_pages_insert(edit meta:, edit pool:, key:, value: next)
+			if status!=old: return la_pg_grow(meta:, pool:, status:, edit reply:)
+			reply[0]=old
+			return 0
+		if old!=0: old=la_pages_remove(edit meta:, edit pool:, key:)
+	reply[0]=old
+	if old!=0:
+		let _=la_pg_trim(meta:, edit reply:)
+		reply[2]=la_table_drain(edit meta:, edit pool:)
+	return 0

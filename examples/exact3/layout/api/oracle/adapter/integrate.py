@@ -69,13 +69,25 @@ def storage(src):
         text=method(text,"slot",body="crate::bridge::page_slot("+args+")",start=text.index("impl PageKey for "+typ))
     a=text.index("const PAGES_PER_CHUNK:")
     b=text.index("#[cfg(test)]\nmod tests")
-    body="\n".join((API/"oracle/adapter"/name).read_text() for name in ["marks.rs","pages.rs","accepted.rs"])
+    body="\n".join((API/"oracle/adapter"/name).read_text() for name in ["marks.rs","pages.rs","accepted.rs","counters.rs"])
     path.write_text(text[:a]+body+"\n"+text[b:])
     assert path.read_text().endswith(text[b:])
 
-    # The accepted table lends no Rust references. Its callers already
-    # consume a copy. Remove only the dereferences at these call sites.
+    # Submit each count update as one K operation. The accepted table
+    # returns copies, so remove the dereferences at its read sites.
+    uncount="""if let Some(count) = state.patched_above.get_mut(&above) {
+                *count -= 1;
+                if *count == 0 {
+                    state.patched_above.remove(&above);
+                }
+            }"""
     for file,old,new in [
+        ("job.rs","patched_above: Pages<u32>","patched_above: crate::pages::HeldCounts"),
+        ("receipt.rs","above: &'a Pages<u32>","above: &'a crate::pages::HeldCounts"),
+        ("receipt.rs","above: &Pages<u32>","above: &crate::pages::HeldCounts"),
+        ("incremental.rs","*self.state.patched_above.get_or_insert_with(p, || 0) += 1;","self.state.patched_above.add(p);"),
+        ("incremental/rollback.rs","*self.state.patched_above.get_or_insert_with(above, || 0) += 1;","self.state.patched_above.add(above);"),
+        ("incremental.rs",uncount,"state.patched_above.subtract(above);"),
         ("job.rs","accepted_roots: Pages<(SpaceId, Solver, FragmentId)>","accepted_roots: crate::pages::AcceptedRoots"),
         ("incremental.rs",".accepted_roots\n            .get(&key)\n            .copied()",".accepted_roots\n            .get(&key)"),
         ("incremental/revalidate.rs","Some(&(old_space, old_solver, _))","Some((old_space, old_solver, _))"),

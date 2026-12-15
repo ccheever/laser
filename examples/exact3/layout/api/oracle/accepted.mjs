@@ -94,4 +94,28 @@ assert.deepEqual([...row], b)
 assert.equal(reply[2] >> 32n, 1n)
 assert(rows.every(x => !x))
 read(key, null)
-console.log(JSON.stringify({ calls, row_bytes: row.byteLength }))
+
+// Reuse the released buffers as an independent counter directory.
+meta.fill(0n)
+pool.fill(0n)
+let counterCalls = 0
+function count(op, id, prior) {
+  args[12] = 0xffffffff
+  assert.equal(instance.exports.laser_la_counter_change(base, base + 8,
+    op, id, base + 40, base + 48), 0)
+  assert.equal(args[12], 0)
+  assert.equal(reply[0], prior === null ? 0n : 0x100000000n + BigInt(prior))
+  counterCalls++
+}
+count(23, key, null)
+count(20, key, null)
+count(20, key, 1)
+count(20, 0n, null)
+count(23, key, 2)
+count(23, key, 1)
+count(23, key, null)
+count(20, 0n, 1)
+count(26, 0n, 2)
+assert.equal(reply[2] >> 32n, 1n)
+count(26, 0n, null)
+console.log(JSON.stringify({ calls, row_bytes: row.byteLength, counter_calls: counterCalls }))
