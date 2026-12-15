@@ -1043,3 +1043,25 @@ pub fn test_col_point_loans() -> bool:
 	if col_point_position(spec: spec.as_slice(),meta: m.as_slice(),edit h: h.as_mut_slice())!=CA_LENGTH: return false
 	m[2]=4294967296
 	return col_point_position(spec: spec.as_slice(),meta: m.as_slice(),edit h: h.as_mut_slice())==CA_LENGTH
+
+@export_abi
+pub fn test_col_reap_edges() -> bool:
+	var plan: FixedArray[u32,6]=fixed_new()
+	if col_reclaim_begin(complete: true,steps: 9,deletes: 1,edit plan: plan.as_mut_slice())!=1: return false
+	if col_reclaim_reply(edit plan: plan.as_mut_slice(),reply: 2,pressured: false,overflow: true,prefix: 2)!=0: return false
+	var h: FixedArray[u64,31]=fixed_new()
+	var cur: FixedArray[u8,6144]=fixed_new()
+	var raw: FixedArray[u8,1100]=fixed_new()
+	var pos: FixedArray[u8,1025]=fixed_new()
+	let n=col_job_write(prefix: b"",lo: b"a",hi: b"b",displaced: 0,point: b"",point_gen: 0,has_point: false,position: pos.as_slice(),has_position: true,tag: 0,search: b"",found_gen: 0,edit dst: raw.as_mut_slice())
+	if n==0 or col_reap_init(edit h: h.as_mut_slice(),edit cur: cur.as_mut_slice(),id: 1,generation: 1,pressured: false,raw: raw.as_slice().take(n)): return false
+	var a: FixedArray[u8,24]=fixed_new()
+	var b: FixedArray[u8,24]=fixed_new()
+	var family: FixedArray[u8,24]=fixed_new()
+	var log: FixedArray[u8,24]=fixed_new()
+	h[11]=0
+	if col_reap_rows(edit h: h.as_mut_slice(),prefix: b"",cur: b"",low: b"a",high: b"b",edit family: family.as_mut_slice(),edit a: a.as_mut_slice(),edit b: b.as_mut_slice().take_mut(19))!=8: return false
+	h[17]=0
+	if col_reap_next(edit h: h.as_mut_slice(),edit cur: cur.as_mut_slice(),edit log: log.as_mut_slice(),prefix: b"",lo: b"a",hi: b"b",edit family: family.as_mut_slice(),edit a: a.as_mut_slice(),edit b: b.as_mut_slice().take_mut(0))!=8: return false
+	h[17]=0
+	return col_reap_next(edit h: h.as_mut_slice(),edit cur: cur.as_mut_slice(),edit log: log.as_mut_slice(),prefix: b"",lo: b"a",hi: b"b",edit family: family.as_mut_slice(),edit a: a.as_mut_slice().take_mut(0),edit b: b.as_mut_slice())==8
