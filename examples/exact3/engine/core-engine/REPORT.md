@@ -317,3 +317,33 @@ The same path subsequently existed. Cross-group builds now use a
 common lock through the external rustc call. Two simulated overlapping
 groups passed a mutually exclusive directory test. This change and
 the isolated stock contract target apply to subsequent runs.
+
+## Earlier runner and mutation audit
+
+The engine group in the earlier run passed 26 tests per native arm
+and Wasm and rejected all 106 targeted faults. The K source, vectors,
+measurement, clock and post adapters matched the current engine suite.
+Both target builds reported 233 approvals and 192 residual sites.
+See engine/evidence.json. The root invocation began before input
+snapshots were added. It exited 1 when the new Rust build adapter
+reached the old in-memory K source.
+
+```text
+error[E0425]: cannot find function `ce_build_failure` in module `laser`
+  --> oracle/adapter/build.rs:57:32
+```
+
+The coherent failure-payload build compiled both and matched all
+one million generated inputs. The mixed root evidence was archived
+in scratch. Only the matching independent engine group is retained.
+
+The additional seeded audit on the older implementation exited 1.
+Of 364 faults it rejected 323. Forty survived and one timed out.
+See oracle/audit-93ce14fae.json for hashes and counts.
+
+```text
+AssertionError: {'file': 'paint/index.lsrk', 'line': '7', 'class': '1', 'was': '<', 'became': '<=', 'result': 'timeout', 'seconds': '600', 'source': 'while lo<hi:'}
+```
+
+This changes the loop exit at equality. The revised tests exercise
+a count-only store before looking up any existing key.
