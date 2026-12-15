@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/link_table.rs,18,src,untouched,0,,Interface only
-apple/src/links.rs,292,src,untouched,0,,Interface only
+apple/link_table.rs,18,src,complete,1,link_table.lsrk vendor/apple/tool/selection/rows.lsrk,Thirteen ordinals and filters
+apple/src/links.rs,292,src,partial,1,links.lsrk admission.lsrk seek.lsrk,Default Apple ABI only. Host projects the repr C fields and external PlanError
 apple/src/accessibility.rs,24,src,complete,2,accessibility.lsrk,All three selectors share one bit transition
-apple/src/identifiers.rs,138,src,untouched,0,,Interface only
-apple/src/revision.rs,31,src,untouched,0,,Interface only
-apple/tests/roles.rs,171,test,untouched,0,,Interface only
-apple/tests/swift_reader.rs,131,test,untouched,0,,Interface only
+apple/src/identifiers.rs,138,src,partial,1,identifiers.lsrk cursor.lsrk,Native K cursor owns names and since. Host still checks engine availability
+apple/src/revision.rs,31,src,partial,1,revision.lsrk,K selects header and array loans and release. Rust scene stores arrays
+apple/tests/roles.rs,171,test,untouched,0,,Rechecking integration
+apple/tests/swift_reader.rs,131,test,untouched,0,,Rechecking integration
