@@ -15,9 +15,9 @@ fn audit_payload() -> bool:
 	return e.tag==12 and e.a==24 and e.b==23
 
 fn audit_shared_edge() -> bool:
-	let a=IdpScreen(x: 0.0, y: 0.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
-	let b=IdpScreen(x: 1.0, y: 0.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
-	let c=IdpScreen(x: 0.0, y: 1.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
+	let a=IdpScreen(valid: true, x: 0.0, y: 0.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
+	let b=IdpScreen(valid: true, x: 1.0, y: 0.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
+	let c=IdpScreen(valid: true, x: 0.0, y: 1.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
 	let mask=IdpMask(w: 0, h: 0, cutoff: 0)
 	var z: FixedArray[f32, 1]=fixed_new()
 	var rgba: FixedArray[u8, 4]=fixed_new()
@@ -118,27 +118,27 @@ fn audit_validate() -> bool:
 	mask.w=1
 	if idp_validate(id: 1, vertices: v.as_slice(), mvp: m.as_slice(), indices: idx.as_slice(), mask:, bytes: 1, limit: 1, present: true)!=0: return false
 	let p=idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3)
-	if f32_to_bits(p.x)!=0: return false
+	if p.valid or f32_to_bits(p.x)!=0: return false
 	m[15]=1.0
 	m[12]=f32_from_bits(0x7f7fffff)
-	if f32_to_bits(idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3).inv)!=0: return false
+	if idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3).valid: return false
 	m[12]=0.0
 	m[14]=f32_from_bits(0x7f7fffff)
 	m[15]=0.5
-	if f32_to_bits(idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3).inv)!=0: return false
+	if idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3).valid: return false
 	m[12]=f32_from_bits(0x7f800000)
 	return idp_validate(id: 1, vertices: v.as_slice(), mvp: m.as_slice(), indices: idx.as_slice(), mask:, bytes: 1, limit: 1, present: true)==6
 
 fn audit_alpha() -> bool:
-	var a=IdpScreen(x: 0.0, y: 0.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
-	let b=IdpScreen(x: 1.0, y: 0.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
-	let c=IdpScreen(x: 0.0, y: 1.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
+	var a=IdpScreen(valid: true, x: 0.0, y: 0.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
+	let b=IdpScreen(valid: true, x: 1.0, y: 0.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
+	let c=IdpScreen(valid: true, x: 0.0, y: 1.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
 	let mask=IdpMask(w: 1, h: 1, cutoff: 7)
 	var z: FixedArray[f32, 1]=fixed_new()
 	var rgba: FixedArray[u8, 4]=fixed_new()
 	if not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"\x07", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice()): return false
 	if rgba.at(0)!=9: return false
-	a.inv=0.0
+	a.valid=false
 	if idp_triangle(a: b, b: a, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"7", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice()): return false
 	return not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"\x07", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice())
 

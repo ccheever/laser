@@ -22,3 +22,4 @@ if r.total==0: r.tag=1	if r.total!=0: r.tag=1
 dst[p+45]=1	dst[p+45]=0
 index: d.view, generation:	index: d.mask, generation:
 index: c.base+%10, generation:	index: c.base+%9, generation:
+if not a.valid or not b.valid or not c.valid:	if not a.valid or not b.valid or not c.valid or a.inv==v_idp_zero:
