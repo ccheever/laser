@@ -39,7 +39,9 @@ fn cl_diagnostics_white(s: Slice[u8]) -> bool:
 
 fn cl_diagnostics_opacity(c: ColorParsed) -> u32:
   facets no_gc, fuel
-  return color_byte(f32_to_f64(f64_to_f32(c.alpha)*f64_to_f32(255.0)))
+  let scale: f32=255.0
+  let opacity: f32=f64_to_f32(c.alpha)*scale
+  return color_byte(f32_to_f64(opacity))
 
 // Only two opaque-enough legacy colours with equal quantized RGBA can
 // stand for one colour. Neither branch can itself be a light-dark pair.

@@ -26,9 +26,10 @@ fn harvest_authoring() {
         let Node::Element { tag, .. } = &file.components[0].view[0] else {
             panic!()
         };
-        let mut d = (tag.len() as u32).to_le_bytes().to_vec();
+        let mut d = u32::try_from(tag.len()).unwrap().to_le_bytes().to_vec();
         d.extend(tag.as_bytes());
         d.extend(bad.as_bytes());
+        assert_eq!(crate::diagnostics_rows::call(1, &d), response(&e));
         record(1, &d, format!("{}\0{}", e.id, e.message).as_bytes());
     }
 }
@@ -52,6 +53,7 @@ fn repairs() {
         "div", "textPath", "feImage", "mesh", "animate", "veiw", "tezt", "你好", "", "box",
         "unknown",
     ] {
+        assert_eq!(crate::cd_lint::unknown_tag(tag, Span::default()), unknown_tag(tag, Span::default()));
         record(
             3,
             tag.as_bytes(),
@@ -61,8 +63,12 @@ fn repairs() {
     let names = "column-span page-break-before page-break-after page-break-inside paddingHorizontal paddingVertical marginHorizontal marginVertical shadowColor shadowOpacity shadowRadius shadowOffset elevation selectable inset-inline inset-block padding-y padding-x margin-y margin-x padding-block-start padding-block-end padding-inline-start padding-inline-end margin-block-start margin-block-end margin-inline-start margin-inline-end writing-mode contain-intrinsic-size contain-intrinsic-width contain-intrinsic-inline-size contain-intrinsic-block-size border-collapse word-break list-style list-style-any";
     for name in names.split_whitespace().chain("click change onChange onInput onClick background --v placeholder-color -exact-placeholder-color placeholderColor placeholderTextColor open -exact-press-foo -exact-press-scale -exact-press-color -exact-press-background-color allowsPictureInPicturePlayback entersFullScreenWhenPlaybackBegins pointercancel touchcancel lostpointercapture animationstart animationiteration animationend animationcancel transitionend className style style-width style-height aria-atomic aria-labl aria-zzyzx colro unknown zz".split_whitespace()).chain(["::placeholder margin","--",""]){
         let a=attr(name,None,0);
+        assert_eq!(crate::cd_lint::unknown_attr("dialog",&a), unknown_attr("dialog",&a));
         record(2,&attribute("dialog",&a,None),&response(&unknown_attr("dialog",&a)));
         if names.split_whitespace().any(|n|name==n)||name=="zz" {
+            assert_eq!(crate::cd_lint::css_hint(name),css_hint(name));
+            assert_eq!(crate::cd_lint::fragmentation(name).as_deref(),fragmentation(name));
+            assert_eq!(crate::cd_lint::react_native(name).as_deref(),react_native(name));
             record(4,name.as_bytes(),css_hint(name).unwrap_or_default().as_bytes());
             record(5,name.as_bytes(),fragmentation(name).unwrap_or_default().as_bytes());
             record(6,name.as_bytes(),react_native(name).unwrap_or_default().as_bytes());
@@ -79,6 +85,8 @@ fn repairs() {
         ("", ""),
     ] {
         let a = attr(name, Some("v"), 1);
+        assert_eq!(crate::cd_lint::attr_refusal("b", &a, Some(target)), attr_refusal("b", &a, Some(target)));
+        assert_eq!(crate::cd_lint::active_migration_hint(name, target), active_migration_hint(name, target));
         record(
             2,
             &attribute("b", &a, Some(Some(target))),
@@ -212,6 +220,7 @@ fn edges() {
                 for (i, x) in list.iter_mut().enumerate() {
                     x.written = mask & (1 << i) != 0;
                 }
+                assert_eq!(crate::cd_lint::inset_conflict(&list), inset_conflict(&list));
                 let mut answer = vec![];
                 if let Some(e) = inset_conflict(&list) {
                     answer.extend(e.span.col.to_le_bytes());

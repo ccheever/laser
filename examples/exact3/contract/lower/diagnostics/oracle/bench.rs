@@ -3,7 +3,7 @@ use contract_syntax::{Attr, Expr, Span};
 use std::hint::black_box;
 
 fn k(tag: &str, a: &Attr) -> LowerError {
-    let mut d = (tag.len() as u32).to_le_bytes().to_vec();
+    let mut d = u32::try_from(tag.len()).unwrap().to_le_bytes().to_vec();
     d.extend(tag.as_bytes());
     d.extend(a.name.as_bytes());
     let mut buf = vec![0; 256];

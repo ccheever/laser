@@ -20,7 +20,7 @@ commands=[]
 def run(tag, cmd, cwd=work, fail=False):
     if '--exact' in cmd:
         if 'oracle/adapter/rows.rs abi_guard per operation with and without CD_BYPASS' not in commands:commands.append('oracle/adapter/rows.rs abi_guard per operation with and without CD_BYPASS')
-    else: commands.append(' '.join(str(x).replace(laser,'laser').replace(str(work),'.').replace(str(here),'oracle') for x in cmd))
+    elif not tag.startswith('skip'): commands.append(' '.join(str(x).replace(laser,'laser').replace(str(work),'.').replace(str(here),'oracle') for x in cmd))
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(tag+'.log')).write_text(p.stdout)
     if bool(p.returncode)!=fail:
@@ -29,6 +29,8 @@ def run(tag, cmd, cwd=work, fail=False):
     return p.stdout
 
 def stage():
+    if not env.get('RUST_TREE'):
+        sys.exit('Set RUST_TREE to the pinned Rust workspace for this check')
     tree=Path(env['RUST_TREE']).resolve()
     ref=work/'rust'
     if ref.exists(): shutil.rmtree(ref)
@@ -83,9 +85,12 @@ mod authored {
     trace=work/'protocol.tsv'
     trace.unlink(missing_ok=True)
     env['CD_PROTOCOL']=str(trace)
+    calls=work/'reference.trace'
+    calls.unlink(missing_ok=True)
+    env['CD_TRACE']=str(calls)
     log=run('reference',cargo+['--lib','::capture::'],ref)
     assert 'harvest_authoring ... ok' in log
-    for key in ('CD_CAPTURE','CD_PROTOCOL'):env.pop(key)
+    for key in ('CD_CAPTURE','CD_PROTOCOL','CD_TRACE'):env.pop(key)
     rust=set(capture.read_text().splitlines(True))
     traces=set(trace.read_text().splitlines(True))
     raw=''.join(sorted(l[:-1]+'-\n' if l.endswith('\t\n') else l for l in rust|traces))
@@ -99,11 +104,27 @@ mod authored {
         assert ops==list(range(1,28)),ops
         for op in ops:
             env['CD_PROBE']=str(op)
-            assert '1 passed' in run('guard'+str(op),args,ref)
+            assert 'diagnostics_rows::abi_guard ... ok' in run('guard'+str(op),args,ref)
             env['CD_BYPASS']=str(op)
             assert 'bypass detected for operation '+str(op) in run('bypass'+str(op),args,ref,fail=True)
             del env['CD_BYPASS']
         evidence['bypass_refusals']=ops
+        # The same skips must also break the real adapter comparisons.
+        counts=Counter(calls.read_bytes())
+        assert sorted(counts)==ops,counts
+        evidence['reference_calls']=counts
+        skipped=[]
+        commands.append('contract-lower lib ::capture:: with CD_BYPASS per operation')
+        env['CD_CAPTURE']=str(work/'negative.tsv')
+        Path(env['CD_CAPTURE']).unlink(missing_ok=True)
+        for op in ops:
+            env['CD_BYPASS']=str(op)
+            log=run('skip'+str(op),[binary,'::capture::'],ref,fail=True)
+            assert 'test result: FAILED' in log and '::capture::' in log
+            skipped.append(op)
+        for key in ('CD_BYPASS','CD_CAPTURE'):env.pop(key)
+        evidence['adapter_skips']=skipped
+        print('adapter skips refused',len(skipped),flush=True)
         for key in ('CD_INPUT','CD_PROBE'):env.pop(key)
         # Lookup is now internal in the K navigation visitor. Exercise
         # the parent helper against its unmodified Rust equivalent too.
@@ -111,10 +132,10 @@ mod authored {
         commands.append('warnings::capture::passes --exact with and without CD_BYPASS=17')
         env['CD_TRACE']=str(work/'passes.trace')
         Path(env['CD_TRACE']).unlink(missing_ok=True)
-        assert '1 passed' in run('lookup',[binary,*fixture],ref)
+        assert 'warnings::capture::passes ... ok' in run('lookup',[binary,*fixture],ref)
         assert 17 in Path(env.pop('CD_TRACE')).read_bytes()
         env['CD_BYPASS']='17'
-        assert '1 failed' in run('lookup-bypass',[binary,*fixture],ref,fail=True)
+        assert 'warnings::capture::passes ... FAILED' in run('lookup-bypass',[binary,*fixture],ref,fail=True)
         del env['CD_BYPASS']
         evidence['lookup_bypass']='detected by comparison with warnings.rs'
     return raw
@@ -173,7 +194,7 @@ def suite(raw):
     return t
 
 vectors=here/'vectors.tsv'
-source=library(mode in ('integration','check','combined'))
+source=library(mode in ('integration','check','combined','k'))
 (work/'diagnostics.lsrk').write_text(source)
 build=[laser,'build','diagnostics.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libdiagnostics.a']
 if mode=='faults':
@@ -187,6 +208,9 @@ if mode!='sample':
     print(log[-300:],flush=True)
     a,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     evidence['rung1']=dict(approved=a,residual=n-a)
+    commit=re.search(r'laserc \(git ([a-f0-9]+)\)',(work/'abi/diagnostics.c').read_text())[1]
+    assert env['K_PIN'].startswith(commit),commit
+    evidence['emitted_commit']=commit
 if mode in ('build','combined'):sys.exit()
 if mode=='bench':
     import bench
@@ -196,10 +220,13 @@ if mode=='integration':
 if mode in ('record','check','generated'):
     raw=harvest()
     if mode=='record':
-        vectors.write_text(raw)
+        (work/'vectors.tsv').write_text(raw)
         sys.exit()
     assert vectors.read_text()==raw,'Rust vector drift'
 else:raw=vectors.read_text()
+if mode=='check':
+    import visits
+    evidence['function_calls']=visits.verify(group,work,raw,run)
 tests=suite(raw)
 (work/'tests.lsrk').write_text(source+'\n'+tests)
 test=[laser,'test','tests.lsrk','--pilot-fuel','200000000']
@@ -236,4 +263,11 @@ evidence['sweep']=dict(command='./check.sh mutate',recorded=Counter(row['compile
 evidence.update(rust=run('rustc',['rustc','--version']).strip(),compiler_sha256=digest(Path(laser).read_bytes()),
     source=digest(source.encode()),types=digest((work/'types.lsrk').read_bytes()),vectors=digest(raw.encode()),commands=commands)
 evidence['rung2']=dict(tests=total,wasm=total,vectors=Counter(l.split('\t')[0] for l in raw.splitlines()),refused=refused)
-(group/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+evidence['tests_sha256']=digest((here/'tests.lsrk').read_bytes())
+report=work/'evidence.json'
+report.write_text(json.dumps(evidence,indent=2)+'\n')
+# The parent runner removes the receipt from its own staged copy.
+# An existing receipt belongs to the checkout and stays untouched.
+if not (group/'evidence.json').exists():
+    shutil.copyfile(report,group/'evidence.json')
+print('receipt',report)

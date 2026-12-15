@@ -107,6 +107,7 @@ fn generated() {
     };
     let mut dst = vec![0u8; 65536];
     let mut literals = 0;
+    let mut checked = 0u32;
     for i in 0..1_000_000u32 {
         let mut s = String::new();
         for j in 0..(i % 4) {
@@ -180,19 +181,20 @@ fn generated() {
         assert_eq!(
             cd_ffi::cl_diagnostics(8 + i % 11, &malformed, &mut dst).unwrap(),
             u32::MAX - 1,
-            "tree {i}"
+            "tree {i} {malformed:?}"
         );
         let mut invalid = seed.to_le_bytes();
         invalid[i as usize % 8] = 255;
         assert_eq!(
             cd_ffi::cl_diagnostics(26, &invalid, &mut dst).unwrap(),
             u32::MAX - 1,
-            "utf8 {i}"
+            "utf8 {i} {invalid:?}"
         );
+        checked += 1;
     }
     std::fs::write(
         std::env::var("CD_GENERATED").unwrap(),
-        format!("{} 1000000 {literals}", 0x9de711u64),
+        format!("{} {checked} {literals}", 0x9de711u64),
     )
     .unwrap();
 }

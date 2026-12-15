@@ -1,5 +1,6 @@
 fn cl_diagnostics_starts(s, prefix: Slice[u8]) -> bool:
-  return s.len>=prefix.len and s.eq_at(0,prefix)
+  facets no_gc, fuel
+  return s.len>=prefix.len and cl_same(a: s.take(prefix.len), b: prefix)
 
 fn cl_diagnostics_in(s, words: Slice[u8]) -> bool:
   facets no_gc, fuel

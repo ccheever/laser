@@ -24,7 +24,7 @@ def samples(work,ref,outputs):
         p=subprocess.run(cmd,cwd=ref,env=dict(os.environ,CD_ARM=arm),text=True,
                          stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         (work/'bench.log').write_text(p.stdout)
-        assert p.returncode==0 and '1 passed' in p.stdout,p.stdout
+        assert p.returncode==0 and 'bench::paired_diagnostics ... ok' in p.stdout,p.stdout
         elapsed=re.search(r'elapsed_ns=(\d+)',p.stdout)[1]
         if sys.platform=='darwin':
             peak=str(int(re.search(r'(\d+)\s+maximum resident set size',p.stdout)[1])//1024)

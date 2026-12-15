@@ -108,6 +108,7 @@ pub(crate) fn call(op: u32, d: &[u8]) -> Vec<u8> {
     if std::env::var("CD_BYPASS").ok().and_then(|v| v.parse().ok()) == Some(op) {
         return vec![];
     }
+    word(d.len());
     let mut dst = vec![0; 256];
     loop {
         let n = cd_ffi::cl_diagnostics(op, d, &mut dst).unwrap();
@@ -129,7 +130,7 @@ pub(crate) fn call(op: u32, d: &[u8]) -> Vec<u8> {
                 .append(true)
                 .open(path)
                 .unwrap()
-                .write_all(&[op as u8])
+                .write_all(&[u8::try_from(op).unwrap()])
                 .unwrap();
         }
         #[cfg(test)]

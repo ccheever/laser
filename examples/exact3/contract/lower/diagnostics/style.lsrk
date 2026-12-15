@@ -23,7 +23,7 @@ fn cl_diagnostics_identifier(name: Slice[u8]) -> bool:
 
 fn cl_diagnostics_family(a,b: Slice[u8]) -> bool:
   facets no_gc, fuel
-  if a.len<b.len and b[a.len]==45 and b.eq_at(0,a): return true
+  if a.len<b.len and b[a.len]==45 and cl_diagnostics_starts(s: b, prefix: a): return true
   if cl_same(a:, b: b"font"): return cl_same(a: b, b: b"line-height")
   if cl_same(a:, b: b"inset"): return cl_wl_one(s: b, words: b"top|right|bottom|left", fold: false)
   if cl_same(a:, b: b"gap"): return cl_wl_one(s: b, words: b"row-gap|column-gap", fold: false)

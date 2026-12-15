@@ -5,7 +5,6 @@ src=Path(__file__).resolve().parents[1]
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'cl_diagnostics'/'sample'
 work.mkdir(exist_ok=True,parents=True)
 os.environ.update(TMPDIR=str(work),CD_LOWER=str(src.parent))
-if 'LANE_ROOT' in os.environ:os.environ['CD_SHELL_ENV']=os.environ['LANE_ROOT']+'/lane-env.sh'
 prefix='. "$CD_SHELL_ENV" && ' if os.environ.get('CD_SHELL_ENV') else ''
 def key(row):
     return tuple(row[k] for k in ('file','line','was','became'))
@@ -35,7 +34,7 @@ for f in sys.argv[1:] or sorted(p.stem for p in src.glob('*.lsrk')):
 if survivors:sys.exit('Survivors: '+', '.join(survivors))
 
 if not sys.argv[1:]:
-    with (src/'oracle/kmutate.tsv').open('w') as f:
+    with (work/'kmutate.tsv').open('w') as f:
         cols=['compiler','seed','file','line','class','was','became','result','source']
         writer=csv.DictWriter(f,fieldnames=cols,delimiter='\t',lineterminator='\n',extrasaction='ignore')
         writer.writeheader()

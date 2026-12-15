@@ -184,10 +184,10 @@ impl<'a> Tree<'a> {
             assert_eq!(
                 span,
                 Span::at(
-                    read(&r[8..]) as u32,
-                    read(&r[12..]) as u32,
-                    read(&r[16..]) as u32,
-                    read(&r[20..]) as u32
+                    crate::diagnostics_rows::word(read(&r[8..])),
+                    crate::diagnostics_rows::word(read(&r[12..])),
+                    crate::diagnostics_rows::word(read(&r[16..])),
+                    crate::diagnostics_rows::word(read(&r[20..]))
                 )
             );
             out.push(LowerError {
