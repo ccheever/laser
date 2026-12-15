@@ -138,3 +138,19 @@ pub fn test_assertion_quote() -> bool:
 
 pub fn test_empty_field() -> bool:
 	return si_field(s: b"{\"\":7}", start: 0, key: b"")==4
+
+pub fn test_sheet_steps() -> bool:
+	var params: FixedArray[u32,2]=fixed_new()
+	if si_scenario(step: 0, edit params: params.as_mut_slice())!=0 or params[1]!=15: return false
+	if si_scenario(step: 1, edit params: params.as_mut_slice())!=2 or params[1]!=17: return false
+	if si_scenario(step: 2, edit params: params.as_mut_slice())!=1 or params[1]!=16: return false
+	if si_scenario(step: 3, edit params: params.as_mut_slice())!=3: return false
+	for op in 0..<2:
+		if si_next(op:, completed: 0, failed: false)!=1: return false
+		if si_next(op:, completed: 1, failed: false)!=2+op: return false
+		if si_next(op:, completed: 2+op, failed: false)!=4: return false
+		if si_next(op:, completed: 4, failed: false)!=5: return false
+		if si_next(op:, completed: 5, failed: false)!=6: return false
+		for i in 0..<6:
+			if si_next(op:, completed: i, failed: true)!=9: return false
+	return true
