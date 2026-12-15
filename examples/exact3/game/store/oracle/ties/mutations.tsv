@@ -1,0 +1,12 @@
+tie_winner	index: as_u32(winner>>32)	index: as_u32(other>>32)
+tie_generation	generation: as_u32(other)	generation: as_u32(winner)
+tie_location	as_u64(item.at)<<32	as_u64(i)<<32
+tie_bytes	dst[j]=text.at(key.first+j)	dst[j]=text.at(j)
+tie_party	if second: entity=item.other	if not second: entity=item.other
+tie_length	as_u64(item.key.count)	as_u64(item.key.first)
+tie_limit	ties.len>=limit	ties.len>limit
+tie_taken	while ties.len>0:	while ties.len>1:
+charge_reset	counts[i]=0	counts[i]=1
+charge_snapshot	dst[i]=counts.at(i)	dst[i]=counts.at(0)
+charge_limit	if gs_charge_overflows(old:, n:): return false	if gs_charge_overflows(old:, n:): return true
+charge_slot	counts[count]=old+n	counts[count]=old

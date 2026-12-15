@@ -89,3 +89,15 @@ fn main() {
     observations::all();
     std::panic::set_hook(prior);
 }
+
+// Compile the pin's actual page implementation with its normal supporting
+// types so the oracle can observe crate-private mask and allocation behavior.
+mod component {
+    pub use exact_game_store::Class;
+}
+mod work {
+    pub use exact_game_store::{Count, Work};
+}
+#[allow(dead_code)]
+#[path = "../../../../../../rust/game/store/src/page.rs"]
+mod pinned_page;

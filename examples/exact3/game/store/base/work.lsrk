@@ -1,3 +1,6 @@
+fn gs_charge_overflows(old, n: u64) -> bool:
+	return n>18446744073709551615-old
+
 // A development session lends exactly GS_COUNT_SIZE slots. A release
 // session has no slots. Never change a counter after overflow refusal.
 @export_abi
@@ -5,7 +8,7 @@ pub fn gs_work_add(edit values: Slice[u64], count: u32, n: u64) -> bool:
 	if values.len==0: return true
 	if values.len!=GS_COUNT_SIZE or count>=values.len: return false
 	let old=values[count]
-	if n>18446744073709551615-old: return false
+	if gs_charge_overflows(old:, n:): return false
 	values[count]=old+n
 	return true
 

@@ -110,3 +110,16 @@ pub fn test_gs_growth_refusal() -> bool:
 	if slots.len!=128 or slots.at(127)!=1: return false
 	if not gs_test_drop(edit slots:, edit pool:, edit spare:, edit pooled:, id: 127): return false
 	return gs_page_alloc(limit: GS_NONE, edit slots:, edit pool:, edit spare:, edit pooled:)==127
+
+// Keep the logical slot ceiling independent of the arena's byte ceiling.
+// Even a growable arena must refuse a second live id at limit one.
+pub fn test_gs_logical_capacity() -> bool:
+	var slots: Arena[u64]=arena_new(0)
+	var pool: u32=GS_NONE
+	var spare: u32=GS_NONE
+	var pooled: u32=0
+	let first=gs_page_alloc(limit: 1, edit slots:, edit pool:, edit spare:, edit pooled:)
+	if first!=GS_NEW_BYTES: return false
+	let second=gs_page_alloc(limit: 1, edit slots:, edit pool:, edit spare:, edit pooled:)
+	if second!=GS_DENIED: return false
+	return slots.len==1 and slots.at(0)==1

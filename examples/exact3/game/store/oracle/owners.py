@@ -13,6 +13,24 @@ def byte_string(words):
 
 
 def payload(group, raw, info):
+    if group == 'ties':
+        actions = bytearray()
+        entries = 0
+        drains = 0
+        for tag, *values in csv.reader(raw.splitlines()):
+            if tag == 'clear':
+                drains += 1
+                actions.extend(struct.pack('<I', 2))
+                continue
+            assert tag in ('add', 'read')
+            entries += tag == 'add'
+            site, ai, ag, bi, bg = map(int, values[:-1])
+            key = bytes.fromhex(values[-1])
+            actions.extend(struct.pack('<7I', int(tag == 'read'), site, ag, ai, bg, bi, len(key)))
+            actions.extend(key)
+        info.update(entries=entries, drains=drains)
+        packed = ''.join('\\x%02x' % byte for byte in actions)
+        return f'\npub fn test_gs_queue() -> bool:\n\treturn gs_test_ties(b"{packed}")\n'
     if group == 'holds':
         pairs = list(csv.reader(raw.splitlines()))
         info['pairs'] = len(pairs)
@@ -35,6 +53,7 @@ def payload(group, raw, info):
 
 def check_owner(group, work, run, verify, digest):
     name, unit, transitions, dest = {
+        'ties': ('GsWork', 'ties', 'ties', 'queue'),
         'page': ('GsSlab', 'slab', 'slab', 'owner'),
         'holds': ('GsHolds', 'holds', 'stack', 'loans'),
     }[group]
@@ -43,8 +62,20 @@ def check_owner(group, work, run, verify, digest):
     assert raw == (here/'vectors.csv').read_text()
     info = dict(vectors_sha256=digest(raw), rejected=[])
     tests = (here/'replay.lsrk').read_text() + payload(group, raw, info)
-    src = Path('types.lsrk').read_text()+'\n'+((Path('base/page') if group == 'page' else Path(group))/(transitions+'.lsrk')).read_text()
-    owner = src+'\n'+((Path('base/page') if group == 'page' else Path(group))/'owner.lsrk').read_text()
+    folder = {'page': Path('base/page'), 'holds': Path('holds'), 'ties': Path('base')}[group]
+    src = Path('types.lsrk').read_text()+'\n'+(folder/(transitions+'.lsrk')).read_text()
+    if group == 'ties':
+        # The portable exports already live in libgs. This owner calls the
+        # same implementations with module-private linkage.
+        ops = (folder/'work.lsrk').read_text().replace('@export_abi\npub fn ', 'fn ')
+        src += '\n' + ops + '\n' + (folder/'counters.lsrk').read_text()
+        charges = [row[1:] for row in csv.reader((work/'vectors.csv').read_text().splitlines())
+                   if row[0] == 'counter']
+        inputs = byte_string([int(n) for row in charges for n in row])
+        info['counter_rows'] = len(charges)
+        tests += '\n' + (here/'counts.lsrk').read_text()
+        tests += f'\npub fn test_gs_charges() -> bool:\n\treturn gs_test_charges(b"{inputs}")\n'
+    owner = src+'\n'+(folder/'owner.lsrk').read_text()
     suite = work/(group+'-tests.lsrk')
     suite.write_text(src+'\n'+tests)
     laser = os.environ['LASER']

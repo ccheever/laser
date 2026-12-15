@@ -1,0 +1,84 @@
+owner GsWork:
+	counts: Arena[u64]=arena_new(0)
+	low: u64=0
+	high: u64=0
+	seed: u64=0
+	permuted: u32=0
+	ties: Arena[GsTie]=arena_new(0)
+	text: Arena[u8]=arena_new(0)
+
+	fn gs_note(at: u32, winner, other: u64, key: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return gs_tie_append(edit ties:, edit text:, at:, winner:, other:, key:, limit: GS_NONE)
+
+	fn gs_notes() -> u32:
+		facets no_gc
+		return ties.len
+
+	fn gs_header(i: u32) -> u64:
+		facets no_gc
+		return gs_tie_header(ties:, i:)
+
+	fn gs_party(i: u32, second: bool) -> u64:
+		facets no_gc
+		return gs_tie_entity(ties:, i:, second:)
+
+	fn gs_copy(i: u32, edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return gs_tie_key(ties:, text:, i:, edit dst:)
+
+	fn gs_taken() -> bool:
+		facets no_gc, fuel
+		return gs_ties_clear(edit ties:, edit text:)
+
+	fn gs_count(count: u32, n: u64) -> bool:
+		facets no_gc, fuel
+		return gs_charge(edit counts:, count:, n:)
+
+	fn gs_snapshot(edit dst: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		return gs_read_counts(counts:, edit dst:)
+
+	fn gs_reset() -> bool:
+		facets no_gc, fuel
+		return gs_zero_counts(edit counts:)
+
+	fn gs_fault(fault: u32) -> bool:
+		facets no_gc
+		return gs_work_fault(low:, high:, fault:)
+
+	fn gs_inject(fault: u32, privileged: bool) -> bool:
+		facets no_gc
+		var mask: FixedArray[u64, 2]=fixed_new()
+		mask[0]=low
+		mask[1]=high
+		if not gs_work_inject(edit mask: mask.as_mut_slice(), fault:, privileged:): return false
+		low=mask.at(0)
+		high=mask.at(1)
+		return true
+
+	fn gs_permute(value: u64, enabled: bool) -> bool:
+		facets no_gc
+		let mode=gs_work_permute(low:, high:, seed: value, enabled:)
+		seed=mode.seed
+		permuted=mode.permuted
+		return true
+
+	fn gs_settings(edit dst: Slice[u64]) -> bool:
+		facets no_gc
+		if dst.len!=4: return false
+		dst[0]=low
+		dst[1]=high
+		dst[2]=seed
+		dst[3]=as_u64(permuted)
+		return true
+
+	fn gs_install_settings(settings: Slice[u64]) -> bool:
+		facets no_gc
+		if settings.len!=4: return false
+		let mode=gs_work_copy_mode(low: settings[0], high: settings[1], seed: settings[2], permuted: as_u32(settings[3]))
+		low=mode.low
+		high=mode.high
+		seed=mode.seed
+		permuted=mode.permuted
+		return true

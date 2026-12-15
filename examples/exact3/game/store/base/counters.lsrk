@@ -1,0 +1,32 @@
+// Development owner. An empty arena denotes the all-zero reading. Build
+// all 39 cells together on first charge or leave the reading unchanged.
+fn gs_charge(edit counts: Arena[u64], count: u32, n: u64) -> bool:
+	facets no_gc, fuel
+	if count>=GS_COUNT_SIZE: return false
+	if counts.len==0:
+		for slot in 0..<GS_COUNT_SIZE:
+			if not counts.push(0):
+				while counts.len!=0:
+					counts.pop()
+				return false
+	let old=counts.at(count)
+	if gs_charge_overflows(old:, n:): return false
+	counts[count]=old+n
+	return true
+
+fn gs_read_counts(counts: Arena[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=GS_COUNT_SIZE: return false
+	for i in 0..<GS_COUNT_SIZE:
+		if counts.len==0:
+			dst[i]=0
+		else:
+			dst[i]=counts.at(i)
+	return true
+
+fn gs_zero_counts(edit counts: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	let n=counts.len
+	for i in 0..<n:
+		counts[i]=0
+	return true
