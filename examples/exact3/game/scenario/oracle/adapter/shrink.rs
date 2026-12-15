@@ -26,6 +26,7 @@
                 hit=predicate(sim);
             }
             7=>drop(child.take()),
+            10=>panic!("attempt to add with overflow"),
             8=>hash=child.as_ref().unwrap().hash(),
             5|6=>{
                 let detail=error.unwrap();

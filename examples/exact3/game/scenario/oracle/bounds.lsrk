@@ -12,3 +12,18 @@ pub fn test_sc_bounds_capture() -> bool:
 	if sc_capture(start: max-1,done: 1,ticks: 2,limit: 2,edit next: next.as_mut_slice())!=4: return false
 	if sc_capture(start: max,done: 0,ticks: 0,limit: 1,edit next: next.as_mut_slice())!=0: return false
 	return sc_workers(n: 3,threads: max)==3 and sc_workers(n: 3,threads: 2)==2
+
+@export_abi
+pub fn test_sc_bounds_shrink_clock() -> bool:
+	var st: FixedArray[u64,12]=fixed_new()
+	var life: FixedArray[u64,4]=fixed_new()
+	var times: FixedArray[u64,1]=fixed_new()
+	var best: FixedArray[u32,1]=fixed_new()
+	var trial: FixedArray[u32,1]=fixed_new()
+	let max: u64=18446744073709551615
+	let path=b"\x01\x07\x0a"
+	for i in 0..<path.len:
+		let op=sc_minimize(edit life: life.as_mut_slice(),edit st: st.as_mut_slice(),times: times.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: max,horizon: 1,limit: 2,ok: true,hit: false,hash: 0)
+		if op!=as_u32(path[i]): return false
+	st[0]=1
+	return sc_shrink(edit st: st.as_mut_slice(),times: times.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: max-1,horizon: 1,limit: 2,hit: false,hash: 0)==2
