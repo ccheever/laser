@@ -16,6 +16,8 @@ def run(*args, cwd=root, allow=False):
     for var in ['LASER','OUT_DIR','RUST_TREE','CARGO_TARGET_DIR']:
         if var in env:
             cmd = cmd.replace(env[var], '$'+var)
+    if 'WAIT_IMAGES' in env:cmd=cmd.replace('&& ', '&& WAIT_IMAGES=$OUT_DIR/'+Path(env['WAIT_IMAGES']).name+' ')
+    if 'WAIT_GENERATE' in env:cmd=cmd.replace('&& ', '&& WAIT_GENERATE=1 ')
     if 'SKIP_WAIT' in env: cmd=cmd.replace('&& ', '&& SKIP_WAIT='+env['SKIP_WAIT']+' ')
     commands.append(cmd)
     print(cmd,flush=True)
@@ -33,6 +35,7 @@ def join(small=False):
         s=Path(path).read_text()
         if path.startswith('vendor/'):
             s=s.replace('@export_abi\n','')
+            if not small: s=s.replace('pub fn plan_code_iter(', '@export_abi\npub fn plan_code_iter(')
             s=re.sub(r'^(  )+',lambda m:'\t'*(len(m[0])//2),s,flags=re.M)
         parts.append(re.sub('^from .*\n','',s,flags=re.M))
     return '\n'.join(parts)
@@ -90,7 +93,7 @@ def triple():
     print(lean,counts,flush=True)
     return lean,counts
 
-def runtime(rust):
+def runtime(rust,libs):
     import reference, integrate, gates, evaluator
     reference_source(rust)
     run('rustc','--edition=2021','oracle/harvest.rs','-o',d/'harvest')
@@ -99,14 +102,29 @@ def runtime(rust):
     expected=Path('oracle/cases.jsonl').read_text()
     assert reference.harvest(rust)==expected
     generated=reference.generated(rust)
-    libs=evaluator.build()
     w=integrate.install()
     assert reference.harvest(w,True)==expected
+    import hashlib
+    images=(d/'original.images').read_bytes()
+    assert images and (d/'adapter.images').read_bytes()==images
+    size=count=0
+    while size<len(images):
+        size+=8+int.from_bytes(images[size:size+8],'little')
+        count+=1
+    assert size==len(images)
+    env['WAIT_GENERATE']='1'
+    try: trials,accepted=map(int,run(d/'adapter',cwd=w).split())
+    finally: del env['WAIT_GENERATE']
+    assert trials==1000000 and 0<accepted<trials
     skipped=reference.bypass()
     from collections import Counter
     counts=Counter(json.loads(l)[0] for l in expected.splitlines())
     counts['revisions']=len(v.splitlines())
-    diff=dict(native=counts,skips_refused=skipped,dependencies=libs,generated_operands=generated,generated_utf8=generated,commands=commands.copy())
+    diff=dict(native=counts,skips_refused=skipped,dependencies=libs,generated_operands=generated,generated_utf8=generated,
+              generated_typed=generated,generated_lookup=generated,generated_bytecode=generated,
+              generated_plans=dict(trials=trials,accepted=accepted),
+              plan_images=dict(count=count,bytes=size,sha256=hashlib.sha256(images).hexdigest()),
+              commands=commands.copy())
     (d/'native.json').write_text(json.dumps(diff,indent=2))
     print(diff,flush=True)
     commands.clear()
@@ -166,15 +184,20 @@ def main():
             reference_source(Path(env['RUST_TREE']))
             bench()
             return
+        import evaluator, plan_image
+        libs=evaluator.build()
+        libs["plan"]=plan_image.build()
         lean,tests=triple()
-        capture('triple',dict(lean=lean,tests=tests))
+        capture('triple',dict(lean=lean,tests=tests,dependencies=libs))
         if mode=='build':return
-    if mode in ('all','mutations'):
+    if mode=='mutations':
         import mutate
         capture('mutants',dict(files=mutate.suite(),seed=41))
         if mode=='mutations':return
     if mode=='all':
-        runtime(Path(env['RUST_TREE']).resolve())
+        with subprocess.Popen([sys.executable,'oracle/check.py','mutations']) as proc:
+            runtime(Path(env['RUST_TREE']).resolve(),libs)
+            assert proc.wait()==0
         save()
     else:
         sys.exit('usage: ./check.sh [build|mutations|stock|bench]')

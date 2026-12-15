@@ -85,6 +85,17 @@ fn admission(app: &Path, x: &str, boolean: bool) {
         Ok(Until::State {
             plan, names, read, ..
         }) => {
+            use std::io::Write;
+            let file = std::env::var_os("WAIT_IMAGES");
+            if let Some(path) = file {
+                let mut f = std::fs::OpenOptions::new()
+                    .append(true)
+                    .create(true)
+                    .open(path)
+                    .unwrap();
+                f.write_all(&(plan.len() as u64).to_le_bytes()).unwrap();
+                f.write_all(&plan).unwrap();
+            }
             let p = Plan::decode(&plan).unwrap();
             let row = p
                 .derives

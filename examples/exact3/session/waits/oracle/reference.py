@@ -35,12 +35,20 @@ def harvest(rust,adapted=False):
             src+='\npub fn checked(app:&Path,x:&str,b:bool)->Result<Until,String>{compile_checked(app,x,b)}\n'
         parts.append('mod '+module+' {\n'+src+'\n}')
     parts.append('mod columns {\n'+Path('vendor/observe/oracle/adapter/wire.rs').read_text()+'\n}')
-    parts.append(Path('oracle/cases.rs').read_text())
+    cases=Path('oracle/cases.rs').read_text()
+    if adapted:
+        parts.append(Path('oracle/damaged.rs').read_text())
+        cases=cases.replace('fn main() {','fn main() {if std::env::var_os("WAIT_GENERATE").is_some(){damaged();return;}')
+    parts.append(cases)
     source=d/(a+'.rs')
     source.write_text('\n'.join(parts))
     log=run('cargo','build','--offline','--locked','-p','exact-session','--message-format=json',cwd=rust)
     rustc(rust,log,source,a)
-    data=run(d/a,cwd=rust)
+    images=d/(a+'.images')
+    images.unlink(missing_ok=True)
+    env['WAIT_IMAGES']=str(images)
+    try: data=run(d/a,cwd=rust)
+    finally: del env['WAIT_IMAGES']
     (d/(a+'.jsonl')).write_text(data)
     return data
 
@@ -53,7 +61,8 @@ def generated(rust):
     (d/'operands.rs').write_text(text[text.index('fn operands('):text.index('/// Whether')])
     fields=(d/'original.flags').read_text().splitlines()
     args=[s for s in fields if s.startswith('-Ldependency=')]
-    args+=['--extern',next(s for s in fields if s.startswith('contract_syntax='))]
+    for lib in ['contract_syntax','exact_plan','contract','exact_plan_observe']:
+        args+=['--extern',next(s for s in fields if s.startswith(lib+'='))]
     args+=['-O','--edition=2021','-Lnative='+str(d),'-lstatic=waits',str(Path('oracle/generated.rs').resolve()),'-o',str(d/'generated')]
     flags=d/'generated.flags'
     flags.write_text('\n'.join(args)+'\n')

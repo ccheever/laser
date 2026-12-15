@@ -38,7 +38,7 @@ def suite():
     for src in sorted(Path('.').glob('*.lsrk')):
         path=d/(src.stem+'.tsv')
         path.unlink(missing_ok=True)
-        log=run('kmutate',src,'--root','.','--run','python3 oracle/mutate.py','--seed','41','--max','40','--jobs','1','--out',path,allow=True)
+        log=run('kmutate',src,'--root','.','--run','python3 oracle/mutate.py','--seed','41','--max','40','--jobs','2','--out',path,allow=True)
         print(log,flush=True)
         assert 'unchanged copy passed' in log
         with path.open() as f:
