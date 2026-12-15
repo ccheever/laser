@@ -56,3 +56,10 @@ pub fn test_lo_process_variable_needle() -> bool:
 	if lo_process_equal_at(s: b"ab", offset: 1, key: needle): return false
 	if lo_process_equal_at(s: b"ab", offset: 3, key: b""): return false
 	return lo_process_equal_at(s: b"ab", offset: 2, key: b"")
+
+pub fn test_lo_process_rejected_argument() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	let result=lo_process_shell(script: b"t\x00s", edit dst: buf.as_mut_slice())
+	let bad=b"sh\x00-c\x00<string-with-nul>"
+	return (result>>63)==1 and as_u32(result)==bad.len and buf.as_slice().eq_at(0,bad)

@@ -29,6 +29,27 @@ pub fn lo_process_pid(name: Slice[u8]) -> u32:
 @export_abi
 pub fn lo_process_identity(ps, token, started: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	if base_validate(ps)==as_u64(ps.len):
+		return lo_process_identity_utf8(ps:, token:, started:)
+	// Rust applies from_utf8_lossy before trimming ps. Keep an invalid
+	// byte from turning a mismatched leader into an unknown identity.
+	var bytes: Arena[u8]=arena_new(0)
+	var i: u32=0
+	while i<ps.len:
+		let unit_value=base_scalar(s: ps, at: i)
+		let end=as_u32(unit_value>>32)
+		if as_u32(unit_value)==4294967295:
+			if not bytes.push(239) or not bytes.push(191) or not bytes.push(189): return 3
+			if end==0: break
+			i+=end
+		else:
+			while i<end:
+				if not bytes.push(ps[i]): return 3
+				i+=1
+	return lo_process_identity_utf8(ps: bytes.as_slice(), token:, started:)
+
+fn lo_process_identity_utf8(ps, token, started: Slice[u8]) -> u32:
+	facets no_gc, fuel
 	let span=lo_process_trim(ps)
 	if as_u32(span)==0: return 0
 	let line=ps.tail(as_u32(span>>32)).take(as_u32(span))
@@ -161,6 +182,7 @@ fn lo_process_reap(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
 	if stage==64:
 		let n=b.read_u32_le(row+8)
 		let identity=lo_process_record(ps: b.tail(as_u32(s[9])).take(as_u32(r[5])), meta: b.tail(row+12).take(n))
+		if identity==3: return lo_process_reap_error(edit s:, code: 61)
 		if r[2]==0 and identity==1: return lo_process_group_request(edit s:, b:, op: 9, stage: 67)
 		s[25]+=1
 		return lo_process_request(edit s:, op: 16, stage: 65, slot: 0)

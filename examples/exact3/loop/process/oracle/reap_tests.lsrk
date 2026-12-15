@@ -66,3 +66,10 @@ pub fn test_lo_process_last_whole_second() -> bool:
 	var reply: FixedArray[u64,6]=fixed_new()
 	let op=lo_process_step(action: 0, operation: 3, input: b"\x09\xfa\x82\x4b\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit state: state.as_mut_slice(), edit bytes: bytes.as_mut_slice(), reply: reply.as_slice())
 	return op==7 and state[20]==18446744073000000000
+
+pub fn test_lo_process_lossy_identity() -> bool:
+	facets no_gc, fuel
+	let ps=b"now \xff tail"
+	if lo_process_identity(ps:, token: b"never", started: b"now")!=1: return false
+	if lo_process_identity(ps:, token: b"\xef\xbf\xbd", started: b"now")!=2: return false
+	return lo_process_identity(ps: b"\xe2\x82", token: b"", started: b"") == 2

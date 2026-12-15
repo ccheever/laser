@@ -3,6 +3,13 @@
 @export_abi
 pub fn lo_process_shell(script: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
+	// Rust exposes a printable placeholder but retains its spawn error.
+	// Bit 63 requires the host to submit the original rejected argument.
+	if base_find(s: script, needle: b"\x00", start: 0)>=0:
+		let bad=b"sh\x00-c\x00<string-with-nul>"
+		if dst.len>=bad.len:
+			let used=lo_process_put(edit dst:, at: 0, src: bad)
+		return 0x8000000000000000|as_u64(bad.len)
 	let size=as_u64(script.len)+6
 	if size>as_u64(dst.len): return size
 	let start=lo_process_put(edit dst:, at: 0, src: b"sh\x00-c\x00")
