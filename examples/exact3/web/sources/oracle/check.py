@@ -43,7 +43,11 @@ def rust():
         run('rustc','--edition=2021','-O',src,'-L',work,'-lstatic=websources','-o',work/'page_bench',env=dict(env,BINDINGS=str(work/'websources.rs')))
         pairs=run(work/'page_bench')
         print(pairs)
-        info['page_helpers']=dict(iterations=1000,columns=['rust_ns','k_ns','rust_control_ns'],pairs=[list(map(int,p.split())) for p in pairs.splitlines()],k_buffer=12288)
+        capacities=[list(map(int,p.split()[1:])) for p in pairs.splitlines() if p.startswith('capacity ')]
+        samples=[list(map(int,p.split())) for p in pairs.splitlines() if not p.startswith('capacity ')]
+        info['page_helpers']=dict(iterations=1000,columns=['rust_ns','k_ns','rust_control_ns','rust_cached_ns'],
+            pairs=samples,k_buffer=12288,capacity_columns=['bytes','rust_capacity','rust_clone_capacity'],
+            rust_buffers=capacities,k_minus_cached_ns=sorted(k-cached for r,k,c,cached in samples))
         for key in ('carrier','page_helpers'):
             rows=info[key]['pairs']
             info[key]['paired_ns_per_batch']=sorted(k-r for r,k,*_ in rows)
