@@ -539,3 +539,123 @@ fn test_lc_splits() -> bool:
 	f.pt=1
 	boxes[1]=f
 	return not lc_leaf(boxes)
+
+fn test_lc_parallel_breaks() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var root=lc_load_box(d.as_slice())
+	root.n=1
+	root.first=1
+	var f=lc_load_box(d.as_slice())
+	f.node=LaNodeKey(index: 1,generation: 2)
+	f.first=2
+	f.n=2
+	f.display=2
+	f.h=150
+	f.direct_seq=true
+	var a=lc_load_box(d.as_slice())
+	a.node=LaNodeKey(index: 2,generation: 3)
+	a.parent=1
+	a.h=60
+	a.display=1
+	a.after=2
+	var b=a
+	b.node=LaNodeKey(index: 3,generation: 4)
+	b.y=20
+	b.after=0
+	var boxes: Arena[LcBox]=arena_new(0)
+	if not boxes.push(root) or not boxes.push(f) or not boxes.push(a) or not boxes.push(b): return false
+	var cut=lc_new_cut(at: lc_default(),limit: 100,left: 0,right: 1,purpose: 2,begin: 0)
+	let edge=lc_break(node: a.node,ordinal: 0,forced: false)
+	if not lc_holds(boxes:,id: 1,at: edge) or lc_holds(boxes:,id: 3,at: edge): return false
+	if lc_crossing(boxes:,cut:,f:,continues: true)!=0: return false
+	if lc_crossing(boxes:,cut:,f:,continues: false)!=106: return false
+	if lc_parallel_edges(boxes:,id: 1,depth: 1)!=0: return false
+	f.wrap=true
+	boxes[1]=f
+	if lc_parallel_edges(boxes:,id: 1,depth: 1)!=109: return false
+	a.after=0
+	boxes[2]=a
+	b.after=2
+	boxes[3]=b
+	if lc_parallel_edges(boxes:,id: 1,depth: 1)!=0: return false
+	f.direction=2
+	if lc_check_sides(boxes:,cut:,f:,p: root,top: 0,bottom: 150,index: 0,later: true,holds: false)!=106: return false
+	if lc_check_sides(boxes:,cut:,f:,p: root,top: 0,bottom: 100,index: 0,later: true,holds: false)!=0: return false
+	f.direction=0
+	if lc_check_sides(boxes:,cut:,f:,p: root,top: 0,bottom: 150,index: 0,later: false,holds: false)!=0: return false
+	f.display=1
+	f.position=1
+	b.height=1
+	a.height=1
+	boxes[2]=a
+	boxes[3]=b
+	if not lc_supported_percentage(boxes:,f:): return false
+	b.position=2
+	b.insets=144
+	b.text=true
+	b.width=1
+	if lc_fragment_child(root:,p: f,f: b)!=0: return false
+	b.position=3
+	if lc_fragment_child(root:,p: f,f: b)!=111: return false
+	b.text=false
+	if lc_fragment_child(root:,p: f,f: b)!=0: return false
+	f.lines=true
+	if lc_supported_percentage(boxes:,f:): return false
+	root.height=1
+	boxes[0]=root
+	if not lc_supported_percentage(boxes:,f:): return false
+	f.display=2
+	f.direction=2
+	f.n=1
+	a.node=la_node_key_anonymous_text(f.node)
+	a.h=f.h
+	a.lines=true
+	boxes[2]=a
+	cut.stop=LcCandidate(at: lc_break(node: a.node,ordinal: 1,forced: false),pos: 100,fit: 100,appeal: 3)
+	if not lc_flex_line(boxes:,cut:,f:): return false
+	f.n=2
+	return not lc_flex_line(boxes:,cut:,f:)
+
+fn test_lc_nested_modes() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var root=lc_load_box(d.as_slice())
+	root.first=1
+	root.n=1
+	var f=lc_load_box(d.as_slice())
+	f.columns=true
+	f.h=40
+	f.pt=8
+	var boxes: Arena[LcBox]=arena_new(0)
+	if not boxes.push(root) or not boxes.push(f): return false
+	let base=lc_new_cut(at: lc_default(),limit: 50,left: 0,right: 1,purpose: 2,begin: 0)
+	var cut=base
+	var s=lc_scan_begin(boxes:,id: 0,top: 0,start: 0,avoid: false)
+	if lc_check_nested(boxes:,edit cut:,s:,f:,top: 1)!=0 or cut.nested or cut.tallest!=8: return false
+	root.scroll=true
+	boxes[0]=root
+	if lc_check_nested(boxes:,edit cut:,s:,f:,top: 1)!=0 or not cut.nested: return false
+	root.scroll=false
+	root.height=1
+	boxes[0]=root
+	cut=base
+	if lc_check_nested(boxes:,edit cut:,s:,f:,top: 1)!=0 or cut.nested: return false
+	f.width=2
+	if lc_check_nested(boxes:,edit cut:,s:,f:,top: 1)!=0 or not cut.nested: return false
+	f.width=0
+	f.text=true
+	f.height=1
+	cut=base
+	if lc_check_nested(boxes:,edit cut:,s:,f:,top: 1)!=0 or not cut.nested or cut.tallest!=0: return false
+	f.avoid=true
+	cut=base
+	if lc_check_nested(boxes:,edit cut:,s:,f:,top: 1)!=0 or cut.nested: return false
+	f.has_positioned=true
+	if lc_check_nested(boxes:,edit cut:,s:,f:,top: 1)!=0 or not cut.nested: return false
+	root.height=0
+	boxes[0]=root
+	s.previous=1
+	s.fit=10
+	f.h=0
+	return lc_check_nested(boxes:,edit cut:,s:,f:,top: 10)==0
