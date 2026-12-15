@@ -21,7 +21,8 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity"]
+entries = ["velocity", "word"]
+num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","utf8")]
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
@@ -86,6 +87,17 @@ def suites(folder, env=None):
     return results
 
 
+def vectors(entry, lib):
+    src=shutil.copy(oracle/(entry+".rs"),d)
+    call("rustc","--edition=2021",src,"--extern","stock="+str(lib/"libexact_motion.rlib"),
+         "-L","dependency="+str(lib/"deps"),"-o",d/("harvest_"+entry))
+    raw = call(d/("harvest_"+entry))
+    assert raw and raw==(oracle/(entry+".txt")).read_text(), "vector drift in "+entry
+    stage["vectors"][entry]=len(raw.splitlines())
+    data = "".join("\\x%02x"%b for b in bytes.fromhex(raw))
+    return 'const MOTION_'+entry.upper()+'_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/(entry+".lsrk")).read_text()
+
+
 def harvest():
     cargo("stock", "build", "-p", "exact-motion")
     lib = target/"stock/debug"
@@ -102,7 +114,10 @@ def harvest():
     data = "".join("\\x%02x"%b for b in raw)
     stage["harvest_tests"] = 22
     stage["vectors"] = {"velocity":len(rows)}
-    return 'const MOTION_VELOCITY_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/"velocity.lsrk").read_text()
+    tests = 'const MOTION_VELOCITY_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/"velocity.lsrk").read_text()
+
+
+    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:]}}
 
 
 def verify(src, arch):
@@ -112,9 +127,15 @@ def verify(src, arch):
     stage[arch] = dict(approved=a, residual=n-a, functions=v["verified_fns"])
 
 
+
+
+def source(files):
+    return "\n".join(Path(f+".lsrk").read_text() for f in files)+"\n"
+
+
 def build():
     src = d/"motion.lsrk"
-    body = "\n".join(Path(f+".lsrk").read_text() for f in ["types"]+entries)
+    body = source(num+["types"]+entries)
     src.write_text(body)
     stage["sha256"] = hashlib.sha256(body.encode()).hexdigest()
     verify(src,"native64")
@@ -128,16 +149,19 @@ def build():
 def replay(body):
     global stage
     stage = report["rung2"]
-    tests = body + "\n" + harvest()
+    cases=harvest()
+    tests=body+"\n".join(cases.values())
     src = d/"replay.lsrk"
     src.write_text(tests)
     result = json.loads(call(laser,"test",src,"--json"))
     assert result["ok"] and result["arms"]==arms and result["passed"]>0
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for entry, label, before, after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
-        assert tests.count(before)==1 and before!=after, label
+        deps = [] if entry=="velocity" else num
+        original=source([entry])
+        assert original.count(before)==1 and before!=after, (entry,label)
         mutant = d/("mutant_"+entry+"_"+label+".lsrk")
-        mutant.write_text(tests.replace(before,after))
+        mutant.write_text(source(deps+["types"])+original.replace(before,after)+cases[entry])
         v = json.loads(call(laser,"test",mutant,"--json",reject=True))
         assert v["failed"]>0 and v["arms"]==arms and not v["ok"]
         stage["refused"].append(entry+"/"+label)
@@ -196,14 +220,20 @@ def main():
     if not bench: replay(body)
     stage=report["rung3"]
     base=workspace("integrated")
-    shutil.copy(adapt/"velocity.rs",base/"motion/src/velocity.rs")
+    for entry in entries:
+        dest=base/"motion/src"/(entry+".rs")
+        original=dest.read_text()
+        impl=(adapt/dest.name).read_text()
+        if "#[cfg(test)]" in original:
+            impl+="\n"+original[original.index("#[cfg(test)]"):]
+        dest.write_text(impl)
     flags=f"-Ldependency={abi} --extern=laser_motion={abi}/liblaser_motion.rlib"
     env={"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags}
     if bench:
         stage = report["bench"]={}
         timings(env)
     else:
-        stage["bypassed"]=["motion/src/velocity.rs"]
+        stage["bypassed"]=["motion/src/"+e+".rs" for e in entries]
         stage["passed"]=suites("integrated",env)
     assert pin.read_text().strip()==report["compiler_pin"], "compiler changed, repeat the run"
 

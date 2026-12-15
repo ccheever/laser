@@ -13,3 +13,11 @@
 ## Reproduction limits
 
 [observed] The full workspace command `cargo test --offline --locked -p exact-motion` failed before compiling with `failed to get ibex-bc as a dependency of package exact-js-ibex` and `can't checkout from 'https://github.com/expo/ibex3': you are in the offline mode (--offline)`. The isolated package closure avoids unrelated Git resolution. The per-file line counts follow the assignment, which counts the empty segment after a final newline. The compiler update to dc92ac9 accepts fixed-width integer record imports. MotionValue and the tracker need floating fields and cross-file record signatures, so the checker joins sources.
+
+## CSS words and the first join
+
+[observed] Group 02 and group 01 compile into a single library, using one unmodified types.lsrk. The checker prepends the required number sources and emits a single Rust binding for both groups. UTF-8 validation and decimal rounding come from the unchanged K number port. Motion admits syntactically valid overflowing numbers and leaves infinity for the calling grammar to diagnose. A finite-only CSS helper would silently reject them too early. UTF-8 input borrows end at return. The Rust adapter packs a borrowed string table and resolves the K-selected index. Production K needs neither retained pointers nor heap scratch for this call.
+
+[observed] 132 vectors cover all the original word test literals, all keywords and function names, Unicode, signed zeros, subnormal values and seeded decimal inputs. The joined three-arm and wasm32 replays and both integrated Rust suites passed. Eight additional mutations failed. Native and wasm32 verification retained runtime checks in numeric and slice operations. There is no timing comparison for the keyword packing path.
+
+[observed] The dependency sources in vendor/num and vendor/color are unchanged copies of the K implementations at the starting Laser tree, including the libm license. Base snapshot 001 supplies text helpers. The word group uses num_utf8 already present in the number dependency.

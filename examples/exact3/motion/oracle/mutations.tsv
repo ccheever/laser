@@ -5,3 +5,11 @@ velocity	eviction	next.head=(r.head+%1)	next.head=(r.head+%2)
 velocity	nonfinite	not motion_finite(value.w)	false
 velocity	fit	weight*dt*(p.y-my)	weight*dt*(p.x-my)
 velocity	reset	return motion_velocity_tracker_new()	return r
+word	fold	if n>=65 and n<=90: return n+32	if n>=65 and n<=90: return n
+word	number	if not motion_word_is_number(word):	if false:
+word	milliseconds	n.value*0.001	n.value*0.01
+word	time_like	word[start]==46	word[start]==47
+word	keyword	b: part): result=i	b: part): result=0
+word	call	if word[i]==40:	if word[i]==41:
+word	easing	table: MOTION_WORD_EASING_KEYWORDS	table: MOTION_PARSE_EASING_FUNCTIONS
+word	unit	at=word.len-suffix.len	at=word.len
