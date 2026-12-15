@@ -636,3 +636,11 @@ is claimed from this run. Previously any group failure prevented
 the final independent lexer run. The root check now records group
 statuses, runs lex even after failures, and refuses aggregate evidence
 unless every group succeeded.
+
+The separate node integration at e1a2f10a1 passed all 167 syntax
+tests and the contract-validate test with node_inner removed from
+the scratch parser. The 16 new node mutations and one existing CST
+mutation were refused in targeted runs. Wasm also repeated the 117
+tree and geometry checks and the 65 merge and 66 close streams.
+The Rust compiler reported the former stray diagnostic helper
+as unused after routing both keyword errors to K.
