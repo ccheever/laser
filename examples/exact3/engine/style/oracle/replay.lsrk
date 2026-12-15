@@ -342,3 +342,30 @@ pub fn test_es_name_boundaries() -> bool:
 	var near: FixedArray[u32, 3]=fixed_new()
 	if es_property(s: b"\xff", edit near: near.as_mut_slice())!=258: return false
 	return es_property(s: b"opacity", edit near: near.as_mut_slice().tail_mut(1))==258
+
+pub fn test_es_ranges_before_write() -> bool:
+	let s=b"[[\"f\",0,1,2,3,4,5],[\"g\",1,2,3,4,5,6]]"
+	var b: FixedArray[u8, 48]=fixed_new()
+	var t: FixedArray[u32, 80]=fixed_new()
+	var c: FixedArray[u32, 7]=fixed_new()
+	if es_parse(s:, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	let n=es_ranges(b: b.as_slice(), t: t.as_slice(), a: 4, edit cells: c.as_mut_slice())
+	return n==STYLE_BAD and c[0]==0
+
+fn es_message(s, expected: Slice[u8], a: u32) -> bool:
+	var b: FixedArray[u8, 96]=fixed_new()
+	var t: FixedArray[u32, 100]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	if es_parse(s:, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	let n=es_ranges_error(b: b.as_slice(), t: t.as_slice(), a:, edit dst: d.as_mut_slice())
+	if expected.len==0: return n==STYLE_BAD
+	return n==expected.len and base_compare(a: d.as_slice().take(n), b: expected)==0
+
+pub fn test_es_bad_candidates() -> bool:
+	if not es_message(s: b"{}", expected: b"invalid type: null, expected a sequence", a: 0): return false
+	if not es_message(s: b"{}", expected: b"invalid type: map, expected a sequence", a: 4): return false
+	if not es_message(s: b"[[\"f\",0,1,2,3,4,5],null]", expected: b"invalid type: null, expected struct StyleRange", a: 4): return false
+	if not es_message(s: b"[[\"f\",0,1,2,3,4,5]]", expected: b"", a: 4): return false
+	var dst: FixedArray[u8, 15]=fixed_new()
+	if es_bad_width(n: 10, kind: 2, pos: 0, edit dst: dst.as_mut_slice())!=STYLE_BAD: return false
+	return es_bad_width(n: 1, kind: 3, pos: 1, edit dst: dst.as_mut_slice())==STYLE_BAD

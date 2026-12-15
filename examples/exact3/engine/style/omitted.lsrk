@@ -29,6 +29,7 @@ fn es_chain(b: Slice[u8], t: Slice[u32], a: u32, edit cells: Slice[u32]) -> u32:
 			j=t[j+6]
 	else if b[t[a]]!=91 or style_nth(t:, a:, i: 7)!=0:
 		return 2
+	else if style_nth(t:, a:, i: 6)==0: return 2
 	cells[0]=es_column(b:, t:, a:, column: 0, name: b"token")
 	cells[1]=es_column(b:, t:, a:, column: 3, name: b"dial")
 	cells[2]=es_column(b:, t:, a:, column: 5, name: b"kind")
@@ -132,8 +133,9 @@ fn es_omitted_error(b: Slice[u8], t: Slice[u32], verdict: u64, edit dst: Slice[u
 	if code==1: return es_string(b:, t:, a:, edit dst:)
 	var p=style_write(edit dst:, p: 0, s: b"invalid omitted chain")
 	if code==2:
-		if b[t[a]]==110:
-			p=style_write(edit dst:, p:, s: b": invalid type: null, expected struct OmittedReader")
+		let pos=style_write(edit dst:, p:, s: b": ")
+		let end=es_chain_reason(b:, t:, a:, pos:, edit dst:)
+		if end!=pos: p=end
 	else if code>=3 and code<=9:
 		p=style_write(edit dst:, p:, s: b": missing field `")
 		p=es_missing_name(code:, edit dst:, p:)

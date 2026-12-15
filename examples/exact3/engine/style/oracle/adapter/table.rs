@@ -57,7 +57,11 @@ impl Tape {
         let mut cells = vec![0; self.t.len() / 4];
         let n = ffi::es_ranges(&self.buf, &self.t, a, &mut cells).unwrap();
         if n == u32::MAX {
-            return Err("invalid style ranges".into());
+            let mut message = vec![0; self.buf.len() + 256];
+            let len = ffi::es_ranges_error(&self.buf, &self.t, a, &mut message).unwrap();
+            assert_ne!(len, u32::MAX);
+            message.truncate(len as usize);
+            return Err(String::from_utf8(message).unwrap());
         }
         Ok(cells
             .chunks_exact(7)

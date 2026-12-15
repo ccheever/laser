@@ -115,12 +115,77 @@ fn more() {
         "-declaration",
         "-kind",
         "-value",
+        "alias-null",
+        "alias-string",
+        "alias-bool",
+        "alias-int",
+        "alias-short",
+        "alias-long",
+        "file-bool",
+        "end-high",
+        "start-neg",
+        "end-string",
+        "end-map",
+        "end-seq",
+        "end-null",
+        "no-start",
+        "no-end",
+        "no-file",
+        "no-line",
+        "no-col",
+        "no-end_line",
+        "no-end_col",
+        "token-map",
+        "token-int",
+        "token-null",
+        "kind-type",
+        "bad-list",
+        "short-struct",
+        "extra-struct",
+        "bad-number",
+        "bad-string",
     ]
     .into_iter()
     .enumerate()
     {
         let mut v = row.clone();
         match change {
+            "alias-null" => v["alias"] = Value::Null,
+            "alias-string" => v["alias"] = json!("bad"),
+            "alias-bool" => v["alias"] = json!(false),
+            "alias-int" => v["alias"] = json!(4),
+            "alias-short" => v["alias"] = json!(["f", 1]),
+            "alias-long" => v["alias"] = json!(["f", 1, 2, 3, 4, 5, 6, 7]),
+            "file-bool" => v["alias"]["file"] = json!(true),
+            "end-high" => v["alias"]["end"] = json!(4294967296u64),
+            "start-neg" => v["alias"]["start"] = json!(-2),
+            "end-string" => v["alias"]["end"] = json!("x"),
+            "end-map" => v["alias"]["end"] = json!({}),
+            "end-seq" => v["alias"]["end"] = json!([]),
+            "end-null" => v["alias"]["end"] = Value::Null,
+            s if s.starts_with("no-") => {
+                v["alias"].as_object_mut().unwrap().remove(&s[3..]);
+            }
+            "token-map" => v["token"] = json!({}),
+            "token-int" => v["token"] = json!(42),
+            "token-null" => v["token"] = Value::Null,
+            "kind-type" => v["kind"] = json!([]),
+            "bad-list" => v = json!([]),
+            "short-struct" => v = json!(["x"]),
+            "extra-struct" => {
+                v = json!([
+                    "x",
+                    v["applying"],
+                    v["alias"],
+                    "d",
+                    v["declaration"],
+                    "color",
+                    "inherit",
+                    1
+                ])
+            }
+            "bad-number" => v = json!(123),
+            "bad-string" => v = json!("bad"),
             "alias" => {
                 v.as_object_mut().unwrap().remove("alias");
             }
@@ -164,7 +229,7 @@ fn more() {
                 Err(e) if e == "refused" => 1,
                 Err(e) if e.contains("missing field `alias`") => 3,
                 Err(e) if e.contains("unknown field") => 20,
-                Err(e) if e.contains("missing field") => {
+                Err(e) if e.contains("missing field") && !change.starts_with("no-") => {
                     let fields = ["token", "applying", "dial", "declaration", "kind", "value"];
                     4 + fields
                         .iter()

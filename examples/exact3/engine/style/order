@@ -16,5 +16,6 @@ vendor/schema/rows.lsrk
 property.lsrk
 trace.lsrk
 table.lsrk
+diagnostics.lsrk
 omitted.lsrk
 selection.lsrk
