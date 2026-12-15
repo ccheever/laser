@@ -377,3 +377,97 @@ pub fn test_ca_view_refuses_out_of_order_field_end() -> bool:
 	if state==0 or h[state+9]!=1: return false
 	let request=ca_view_field(edit h:, state:, present: false, input: b"")
 	return request==0 and h[1]==as_u64(CA_TAG) and h[0]==mark
+
+pub fn test_ca_map_updates_and_reuse() -> bool:
+	var words: FixedArray[u64, 512]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return false
+	var a=ca_map(bytes: false)
+	var b=ca_map(bytes: false)
+	if ca_get_or_insert(edit h:, edit m: a, key: 4, value: 0)!=0 or a.count!=0: return false
+	let at=ca_get_or_insert(edit h:, edit m: a, key: 4, value: 9)
+	if at==0 or ca_get_or_insert(edit h:, edit m: a, key: 4, value: 8)!=at or h[at+1]!=9: return false
+	if not ca_add(edit h:, edit m: a, key: 2) or ca_add(edit h:, edit m: a, key: 2): return false
+	var odd: FixedArray[u32, 1]=fixed_new()
+	if ca_extend(edit h:, edit m: b, pairs: odd.as_slice()) or ca_maps_equal(h:, a:, b:): return false
+	var pairs: FixedArray[u32, 4]=fixed_new()
+	pairs[0]=2
+	pairs[1]=1
+	pairs[2]=4
+	pairs[3]=9
+	if not ca_extend(edit h:, edit m: b, pairs: pairs.as_slice()) or not ca_maps_equal(h:, a:, b:): return false
+	let old=ca_insert(edit h:, edit m: b, key: 4, value: 7)
+	if old!=9 or ca_maps_equal(h:, a:, b:): return false
+	if ca_pop_first(edit h:, edit m: a)!=2 or ca_pop_first(edit h:, edit m: a)!=4: return false
+	if ca_pop_first(edit h:, edit m: a)!=0 or not ca_clear(edit h:, edit m: b): return false
+	let top=h[0]
+	return ca_maps_equal(h:, a:, b:) and ca_add(edit h:, edit m: b, key: 1) and h[0]==top and h[1]==0
+
+pub fn test_ca_borrowed_empty_put_is_not_delete() -> bool:
+	var words: FixedArray[u64, 32]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return false
+	let name=ca_bytes(edit h:, s: b"key")
+	let empty=ca_bytes(edit h:, s: b"")
+	let put=ca_record_edit(name:, value: empty)
+	let del=ca_record_edit(name:, value: 0)
+	return put.name==name and del.name==name and del.value==0 and put.value!=0 and h[put.value]==0
+
+pub fn test_ca_field_bounds_and_lengths() -> bool:
+	var words: FixedArray[u64, 32]=fixed_new()
+	var dst: FixedArray[u8, 11]=fixed_new()
+	if ca_field_name(record: b"abcdef", number: 9, edit dst: dst.as_mut_slice())!=CA_INDEX: return false
+	if ca_field_name(record: b"abcdefg", number: 9, edit dst: dst.as_mut_slice())!=0 or dst[10]!=9: return false
+	if ca_field_name(record: b"abcdefgh", number: 9, edit dst: dst.as_mut_slice())!=CA_LENGTH: return false
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return false
+	let p=ca_bytes(edit h:, s: b"abcdef")
+	if ca_field_key(edit h:, record: p, number: 1)!=0 or h[1]!=14 or h[2]!=6 or h[3]!=6: return false
+	h[1]=0
+	h[p]=4294967292
+	if ca_field_key(edit h:, record: p, number: 1)!=0 or h[1]!=2: return false
+	h[1]=0
+	h[p]=4294967296
+	return ca_summary(edit h:, slot: 1, bytes: p)==0 and h[1]==2
+
+pub fn test_ca_map_cardinality() -> bool:
+	var a: FixedArray[u64, 10]=fixed_new()
+	a[6]=88
+	if ca_leaf_action(op: 5, edit a: a.as_mut_slice())!=0 or a[6]!=0: return false
+	a[2]=2
+	if ca_leaf_action(op: 5, edit a: a.as_mut_slice())!=1 or a[6]!=2: return false
+	a[4]=1
+	a[6]=42
+	return ca_leaf_action(op: 5, edit a: a.as_mut_slice())==1 and a[6]==42
+
+pub fn test_ca_wire_count_before_short_output() -> bool:
+	var w=CaWriter(pos: 0, error: 0)
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if not ca_write_int(edit dst: dst.as_mut_slice(), edit w:, v: 4294967295, width: 4): return false
+	if dst[0]!=255 or dst[3]!=255 or w.pos!=4: return false
+	var h: FixedArray[u64, 2]=fixed_new()
+	h[1]=4294967296
+	if ca_write_blob(h: h.as_slice(), edit dst: dst.as_mut_slice(), edit w:, v: 1) or w.error!=CA_LENGTH: return false
+	w.error=0
+	if ca_write_key(h: h.as_slice(), edit dst: dst.as_mut_slice(), edit w:, v: 1) or w.error!=CA_LENGTH: return false
+	w.error=0
+	return not ca_write_int(edit dst: dst.as_mut_slice(), edit w:, v: 4294967295, width: 4) and w.error==CA_FULL
+
+pub fn test_ca_adoption_and_changed_family_bounds() -> bool:
+	var words: FixedArray[u64, 128]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return false
+	let keys=ca_vec(edit h:, n: 0)
+	var a=ca_open_layouts(edit h:, d: 0, keys:, allow_local: true)
+	let k=ca_bytes(edit h:, s: b"abcde\xffg")
+	h[k]=5
+	if ca_probe_layout(edit h:, edit a:, key: k, phase: 2)!=0 or h[1]!=15 or h[2]!=5: return false
+	h[1]=0
+	h[k]=6
+	if ca_probe_layout(edit h:, edit a:, key: k, phase: 2)!=2 or h[a.hi]!=5 or ca_byte(h:, p: a.hi, i: 4)!=102: return false
+	if ca_probe_layout(edit h:, edit a:, key: k, phase: 3)!=0 or h[1]!=14 or h[2]!=6: return false
+	h[1]=0
+	h[k]=7
+	if ca_probe_layout(edit h:, edit a:, key: k, phase: 3)!=3 or ca_byte(h:, p: a.lo, i: 6)!=1: return false
+	let last=ca_bytes(edit h:, s: b"\xff\xff\xff\xff\xff\xff")
+	return ca_probe_layout(edit h:, edit a:, key: last, phase: 2)==0 and h[1]==16

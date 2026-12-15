@@ -40,6 +40,10 @@ fn ca_get_blob(edit h: Slice[u64], s: Slice[u8], edit r: CaReader, text: bool) -
 	return as_u64(ca_bytes(edit h:, s: raw))
 
 fn ca_write_int(edit dst: Slice[u8], edit w: CaWriter, v: u64, width: u32) -> bool:
+	// Counts and byte lengths must fit the wire even if the buffer is short.
+	if width==4 and v>4294967295:
+		w.error=CA_LENGTH
+		return false
 	if width>dst.len-w.pos:
 		w.error=CA_FULL
 		return false
