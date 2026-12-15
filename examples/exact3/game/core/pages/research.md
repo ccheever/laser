@@ -201,7 +201,7 @@ cow_paging_020.rs directly with the original optimized Rust library
 reproduced the zero against sixteen assertion at line 101. Reproduce
 with `bash oracle/reference.sh`. Keep both failures in the receipt.
 
-## Mutation findings on the current pin
+## Earlier 14-file mutation sweep
 
 The separate native kmutate sweep sampled 534 mutations across all 14
 files in the join. The initial reports labelled 494 refused and 40
@@ -211,7 +211,7 @@ includes runtime traps and loops. Three cursor runs reached the inner
 processes. These numbers cannot be read as assertion counts.
 
 Replaying the 40 survivors after extending the private tests refused
-26 more. The [remaining 14](mutation-survivors.tsv) involve unused
+26 more. The remaining 14 at that revision involved unused
 return values, unreachable cases, or equivalent state changes for the
 callers in this join. Recheck those reasons if the calling conventions
 change. The new observations include a stale child beyond the live
@@ -289,20 +289,20 @@ live in Rust. The open loan issue affects an estimated 40 of the
 555 source lines. See [the probe](repro/entry.lsrk) and the lane
 blocker report. All 555 lines stay in one partial row.
 
-## Final boundary sweep
+## Boundary sweep before the independent audits
 
-[The final sample](mutation-sample.tsv) includes 614 changes to the
+That sample included 614 changes to the
 16 production files and 40 to the store projection. Each run first
 checked an unchanged copy against the committed vectors. The native
 runner refused 600 production mutations and all 40 projection mutations.
 Refusal includes traps and nontermination, so these totals are separate
 from the named three-arm runtime failures. The 14 production survivors
-are explained individually in [mutation-survivors.tsv](mutation-survivors.tsv).
+included cases since moved to [the history](mutation-history.tsv).
 
 An earlier sample of the first block owner exposed 11 gaps. When I
 replayed those exact changes, the only survivor after the new tests
-was the identical-length tie at blocks.lsrk line 174. The last line
-in the survivor table explains that earlier change separately. The
+was the identical-length tie at blocks.lsrk line 174. The first
+block entry in the history explains that earlier change separately. The
 revised block owner drew a different sample. Its first pass let four
 changes through. Test cases now distinguish removing a row, dropping
 its leaf, retiring its entire branch, and keeping one live sibling.
@@ -310,7 +310,7 @@ They also check short loans and stale handles on either side. The new
 sample rerun refused all 40 block changes. The expanded 53-test replay
 uses the same library and freshly harvested vectors as the linked run.
 
-[The new seven pairs](bench.csv) use the same 65,536-key index
+[The prior seven pairs](oracle/before_update4.csv) use the same 65,536-key index
 benchmark. First-run medians were 4.10 ms in Rust and 17.22 ms in K.
 Median peak RSS was 3,888 KiB and 4,704 KiB respectively. All seven
 first runs favored Rust. The median paired ratio was 5.08. Second-run
@@ -425,9 +425,9 @@ and Entity sets as well. For the six layouts there were 2,019,370
 accepted prefixes, 2,041,115 end errors, 1,672,526 count errors and
 1,466,989 order errors. All results and all public error bytes matched.
 
-All 17 kmutate reports agree with mutation-sample.tsv. The 14 survivors
-match the entries in mutation-survivors.tsv by file, line, old and
-new expression. The extra earlier block tie remains separate. The
+The 17 kmutate reports at 48057eb81 had 14 survivors and the
+explanations also included one earlier block tie. The current sample
+and history are now in separate files. The
 canonical sweep first accepted three mutations. After extending the
 K replay for sign bias, short output and empty root capacity it refused
 40 of 40. Separate replays of M1, M3 and the two field-start defects
@@ -452,3 +452,56 @@ bytes respectively. The client measures process-wide allocation traffic
 while one thread calls the library. Timing includes the dormant
 trace-mode check and depends on machine load. The stock executable ran
 first. No performance win is claimed. Keep the Rust implementation.
+
+## Compiler update 4 and the second audit
+
+I used the published 13 edits with a short map that makes the aliased
+dead key observable. Removing the first of five rows moves the last
+row to zero. An untrimmed word beyond the live count can still spell
+that same key. In the original K the final value in slot zero is
+604510146. With the inclusive comparison, both edit counts remain
+13 but the final live value is 251800906. A count-only test would
+accept this change. The three-arm edge replay and a separate native
+link of the inclusive mutant against numeric.rs both detected it.
+
+A stale hint on another leaf can differ even with unique keys. With
+ample credit the keyed fallback produces the right value. With just
+one guard's worth of credit a bad guard reuse reports two published
+edits where only one should fit. I checked the value at each prefix
+and then retried on the original full pool. The numeric path now
+acquires the leaf during the first verified write. Keeping only a
+reset at close had made a seeded omission spin across a page change.
+The current path has no reset site.
+
+The stock comparison replays a deterministic removal and a 13-edit
+batch for every round. The generator samples live slots before removal
+to preserve stale hints. It also crosses 31/32 and 63/64 and uses
+u32::MAX. Both cached and fresh digests and all bytes must agree.
+Each read checks presence, value and slot. The 129 probes per batch
+include the maximum key. Typed loans use their own widths of 64 or
+512. The same K predicate checks their relative offsets.
+
+New typed work covers committing or retiring a key ticket, retaining
+a ticket during a slot rewrite and turning changed marks into callback
+slots. Products use u64 before narrowing. The tests cover the last
+valid slot and invalid coordinates at and above the u32 ceiling.
+The generic record probe still fails to parse. Even numeric record
+slices cannot give the caller a reference into storage of an unknown
+game-defined type. Keeping the original key identity matters when
+Ord and Data observe different fields.
+
+The new [sample](mutation-sample.tsv) covers all 16 files in join and
+the separate Store fixture. A forced nonempty reader and a missing
+detach on a one-leaf root initially survived. I added direct checks of
+each peek command on exhaustion and the first and second writes after
+a fork. Rerunning each affected sweep refused both. The final totals
+are 600 refusals among 614 production faults, plus 40 of 40 for Store.
+The [current explanations](mutation-survivors.tsv) match the 14
+survivors by file, line and both expressions. The [history](mutation-history.tsv)
+records five earlier equivalents. oracle/samples.py checks the exact
+multiset and per-file counts from all 17 reports.
+
+The seven [update 4 pairs](bench.csv) measure the same index workload.
+Median first-pass time was 3.66 ms stock and 17.62 ms in K. Median
+repeat time was 4.85 and 14.48 ms. Median peak RSS was 3,872 and
+4,688 KiB. This shared-host run still favors retaining the Rust path.
