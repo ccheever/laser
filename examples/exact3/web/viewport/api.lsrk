@@ -1,0 +1,14 @@
+// Caller publishes status 0 as output and 5 as diagnostic.
+@export_abi
+pub fn web_viewport_emit(op, flags, id: u32, source, extra: Slice[u8], meta: Slice[u32], edit status: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if status.len==0: return -1
+	status[0]=2
+	if base_validate(source)!=as_u64(source.len) or base_validate(extra)!=as_u64(extra.len): return -2
+	var result: i64=-3
+	if op<=7: result=web_viewport_list_emit(op:,flags:,id:,source:,extra:,edit dst:)
+	if result<=-4:
+		status[0]=5
+		return -4-result
+	if result>=0: status[0]=0
+	return result

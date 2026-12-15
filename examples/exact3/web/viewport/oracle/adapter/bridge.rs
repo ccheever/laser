@@ -1,0 +1,30 @@
+pub(crate) extern crate viewport_abi as k;
+
+pub fn flags(bits: &[bool]) -> u32 {
+    bits.iter().enumerate().fold(0, |word, (i,b)| word | ((*b as u32)<<i))
+}
+
+pub fn emit(op:u32, flags:u32, id:u32, s:&str, x:&str, m:&[u32], oracle:impl FnOnce()->Result<String,String>) -> Result<String,String> {
+    let mut status = [0u32];
+    let mut bytes = vec![0; s.len()+x.len()+8192];
+    let answer = loop {
+        let n=k::web_viewport_emit(op,flags,id,s.as_bytes(),x.as_bytes(),m,&mut status,&mut bytes).unwrap();
+        if n==-1 {
+            bytes.resize(bytes.len()*2,0);
+            continue;
+        }
+        assert!(n>=0,"viewport op={op} flags={flags} id={id} error={n}");
+        bytes.truncate(n as usize);
+        let text=String::from_utf8(bytes).unwrap();
+        break match status[0] {
+            0=>Ok(text), 5=>Err(text), _=>panic!("invalid viewport result")
+        }
+    };
+    // TRACE
+    if let Ok(file)=std::env::var("VP_CALLS") {
+        use std::io::Write;
+        let mut f=std::fs::OpenOptions::new().create(true).append(true).open(file).unwrap();
+        f.write_all(format!("{}\t{op}\n",std::thread::current().name().unwrap_or("-")).as_bytes()).unwrap();
+    }
+    answer
+}

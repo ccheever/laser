@@ -69,7 +69,7 @@ def main():
         shutil.copy(path,work)
     shutil.copy('../types.lsrk',work)
     src=work/'viewport.lsrk'
-    body='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+    body='\n'.join(p.read_text() for p in [Path('common.lsrk')]+sorted(set(Path('.').glob('*.lsrk'))-{Path('common.lsrk')}))
     src.write_text(body)
     for target in ['native64','wasm32']:
         r=json.loads(run(laser,'verify',src,'--lean','--target='+target,'--json'))
@@ -82,13 +82,16 @@ def main():
     if mode!='k': fields()
     if mode=='bench': return
     test=work/'replay.lsrk'
-    test.write_text(body+'\n'+field_tests())
-    r=json.loads(run(laser,'test',test,'--json'))
+    from replay import cases
+    rows=[json.loads(x) for x in Path('oracle/vectors.jsonl').read_text().splitlines()]
+    stage['vectors']=len(rows)
+    test.write_text(body+'\n'+field_tests()+cases(rows,literal))
+    r=json.loads(run(laser,'test',test,'--pilot-fuel','200000000','--json'))
     print(r,flush=True)
     assert r['ok'] and r['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=r['passed'],arms=r['arms'])
-    test.write_text(test.read_text().replace('return 5','return 4',1))
-    assert json.loads(run(laser,'test',test,'--json',reject=True))['failed']
+    test.write_text(test.read_text().replace('b"verticalViewportSegments"): return 5','b"verticalViewportSegments"): return 4',1))
+    assert json.loads(run(laser,'test',test,'--pilot-fuel','200000000','--json',reject=True))['failed']
     stage['refused']=['vertical field tag']
 
 try:

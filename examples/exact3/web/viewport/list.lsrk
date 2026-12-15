@@ -1,0 +1,196 @@
+const WEB_VIEWPORT_TOP: Slice[u8]=b"row.group?row.top:row.attrs['data-route-top']===true"
+const WEB_VIEWPORT_STABLE_CURSOR: Slice[u8]=b"let cursor=parent.firstElementChild,focus;"
+const WEB_VIEWPORT_RUNTIME: Slice[u8]=b"\nconst viewportRegions=new Map(),viewportJournals=[];\nfunction viewportBegin(){viewportJournals.push(new Map());}\nfunction viewportRemember(identity){const journal=viewportJournals.at(-1);if(journal&&!journal.has(identity))journal.set(identity,viewportRegions.get(identity));}\nfunction viewportRollback(){const journal=viewportJournals.at(-1);if(!journal)return;for(const [identity,entry]of journal)if(entry)viewportRegions.set(identity,entry);else viewportRegions.delete(identity);journal.clear();}\nfunction viewportEnd(){const journal=viewportJournals.pop(),parent=viewportJournals.at(-1);if(parent)for(const [identity,entry]of journal)if(!parent.has(identity))parent.set(identity,entry);}\nfunction viewportForget(identity){viewportRemember(identity);viewportRegions.delete(identity);}\nfunction viewportList(id,key,inputs,compute){const identity='viewport-list:'+id+'|'+key,old=viewportRegions.get(identity);if(old&&inputs.length===old.inputs.length&&inputs.every((value,i)=>cacheEqual(value,old.inputs[i])))bindingCache.set(identity,old);const value=kept('viewport-list:'+id,key,inputs,compute),entry=bindingCache.get(identity);if(entry!==old){viewportRemember(identity);viewportRegions.set(identity,entry);}return value;}\n\nfunction viewportFlatten(rows){/*viewport.flatten*/return rows.flatMap(row=>row.group?viewportFlatten(row.children):[row]);}\nfunction viewportCursor(parent,node){while(node&&node!==parent.end&&!node._viewportEdge&&!node.dataset?.k){/*viewport.foreign*/node=node.nextSibling;}return node===parent.end?null:node;}\nfunction viewportOld(parent){if(parent._slots){/*viewport.copy*/return new Map(parent._slots);}const old=new Map();for(const node of parent.children){/*viewport.scan*/if(!node.dataset.k)continue;old.set(old.has(node.dataset.k)?Symbol():node.dataset.k,node);}return old;}\nfunction viewportMove(parent,unit,cursor){viewportNodes(unit,node=>parent.insertBefore(node,cursor));}\nfunction viewportNodes(unit,visit){let node=unit.start;while(node){const next=node===unit.end?null:node.nextSibling;/*viewport.range*/visit(node);node=next;}}\nfunction viewportRange(parent,row,old,cursor){const start=document.createComment(''),end=document.createComment(''),physical=parent.physical||parent;start._viewportEdge=end._viewportEdge=true;const slots=new Map();for(const child of viewportFlatten(row.children)){/*viewport.transfer*/const node=old.get(child.key);if(node){slots.set(child.key,node);old.delete(child.key);}}const first=slots.values().next().value,last=Array.from(slots.values()).at(-1);parent.insertBefore(start,first||cursor);parent.insertBefore(end,last?last.nextSibling:cursor);return {start,end,physical,_slots:slots,get firstChild(){const node=start.nextSibling;return node===end?null:node;},insertBefore(node,before){physical.insertBefore(node,before||end);},remove(){viewportNodes(this,/*viewport.remove*/);}};}\n"
+const WEB_VIEWPORT_STYLE_RUNTIME: Slice[u8]=b"\nconst viewportStyles=new WeakMap();\nfunction viewportStyleRows(rows,style){/*viewport.style*/return rows.map(row=>{if(!row.group)return {...row,attrs:{...row.attrs,style:(row.attrs.style||'')+style}};const old=viewportStyles.get(row);if(old?.style===style)return old.value;const value={...row,children:viewportStyleRows(row.children,style)};viewportStyles.set(row,{style,value});return value;});}\n"
+
+@export_abi
+pub fn web_viewport_retained(platforms, each, window: bool) -> bool:
+	return platforms and each and not window
+
+@export_abi
+pub fn web_viewport_enabled(platforms: bool, regions: Slice[u8]) -> bool:
+	facets fuel
+	if not platforms: return false
+	for i in 0..<regions.len:
+		if web_viewport_retained(platforms:,each: regions[i]==1,window: false): return true
+	return false
+
+// Two phases let the census intern the computation between calls.
+fn web_viewport_region(call: bool, flags, id: u32, value, inputs: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: i64=0
+	if call:
+		p=web_viewport_put(edit dst:,p:,s: b"viewportList(")
+		p=web_viewport_number(edit dst:,p:,n: id)
+		p=web_viewport_put(edit dst:,p:,s: b",k,")
+		p=web_viewport_put(edit dst:,p:,s: inputs)
+		p=web_viewport_put(edit dst:,p:,s: b",")
+		if (flags&4)==0: p=web_viewport_put(edit dst:,p:,s: b"()=>{")
+		p=web_viewport_put(edit dst:,p:,s: value)
+		if (flags&4)==0: p=web_viewport_put(edit dst:,p:,s: b"}")
+		p=web_viewport_put(edit dst:,p:,s: b")")
+		return p
+	if value.len<3 or not value.eq_at(0,b"..."):
+		p=web_viewport_put(edit dst:,p:,s: b"viewport list needs its declared spread")
+		return web_viewport_error(p)
+	p=web_viewport_put(edit dst:,p:,s: b"const children=")
+	p=web_viewport_put(edit dst:,p:,s: value.tail(3))
+	p=web_viewport_put(edit dst:,p:,s: b";return {group:true,key:'viewport-list:")
+	p=web_viewport_number(edit dst:,p:,n: id)
+	p=web_viewport_put(edit dst:,p:,s: b"'+k,inert:children.every(row=>")
+	if (flags&1)!=0: p=web_viewport_put(edit dst:,p:,s: b"($work.patchRows++,row.inert===true)")
+	else: p=web_viewport_put(edit dst:,p:,s: b"row.inert===true")
+	p=web_viewport_put(edit dst:,p:,s: b")")
+	if (flags&2)!=0:
+		p=web_viewport_put(edit dst:,p:,s: b",top:children.some(row=>")
+		p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_TOP)
+		p=web_viewport_put(edit dst:,p:,s: b")")
+	p=web_viewport_put(edit dst:,p:,s: b",children};")
+	return p
+
+fn web_viewport_adopt(flags: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let dev=(flags&1)!=0
+	var p: i64=0
+	if (flags&2)!=0 and dev:
+		p=web_viewport_put(edit dst:,p:,s: b"const children=parent===r?Array.from(parent.children).filter(n=>n.dataset.k!==undefined):parent.children;if(children.length!==rows.length){hostAdoptionAgrees=false;return;}rows.forEach((row,i)=>{const node=children[i];")
+		return p
+	if (flags&2)!=0:
+		p=web_viewport_put(edit dst:,p:,s: b"const children=parent===r?Array.from(parent.children).filter(n=>n.dataset.k!==undefined):parent.children;if(children.length!==rows.length)return;rows.forEach((row,i)=>{const node=children[i];")
+		return p
+	if (flags&4)!=0 and dev:
+		p=web_viewport_put(edit dst:,p:,s: b"rows=viewportFlatten(rows);if(parent.children.length!==rows.length)hostAdoptionAgrees=false;let cursor=parent.firstElementChild;rows.forEach(row=>{while(cursor&&(!cursor.dataset.k||cursor.localName!==row.tag))cursor=cursor.nextElementSibling;const node=cursor;if(!node){hostAdoptionAgrees=false;return;}cursor=node.nextElementSibling;")
+		return p
+	if (flags&4)!=0:
+		p=web_viewport_put(edit dst:,p:,s: b"rows=viewportFlatten(rows);let cursor=parent.firstElementChild;rows.forEach(row=>{while(cursor&&(!cursor.dataset.k||cursor.localName!==row.tag))cursor=cursor.nextElementSibling;const node=cursor;if(!node)return;cursor=node.nextElementSibling;")
+		return p
+	if dev:
+		p=web_viewport_put(edit dst:,p:,s: b"let children=parent.children;if(parent===r&&globalThis.exactSessionCold&&children.length!==rows.length)children=Array.from(children).filter(node=>!['script','style','template'].includes(node.localName));if(children.length!==rows.length){hostAdoptionAgrees=false;return;}rows.forEach((row,i)=>{const node=children[i];")
+		return p
+	if (flags&8)!=0:
+		p=web_viewport_put(edit dst:,p:,s: b"let children=parent.children;if(parent===r&&children.length!==rows.length)children=Array.from(children).filter(n=>n.localName!=='script');if(children.length!==rows.length)return;rows.forEach((row,i)=>{const node=children[i];")
+		return p
+	if true:
+		p=web_viewport_put(edit dst:,p:,s: b"if(parent.children.length!==rows.length)return;rows.forEach((row,i)=>{const node=parent.children[i];")
+		return p
+	return -3
+
+fn web_viewport_dom(source, retire: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let dev=(flags&1)!=0
+	var p: i64=0
+	p=web_viewport_put(edit dst:,p:,s: source)
+	p=web_viewport_hook(edit dst:,p:,anchor: b"const old=new Map();for(const n of parent.children)old.set(old.has(n.dataset.k)?Symbol():n.dataset.k,n);",replacement: b"const old=viewportOld(parent),next=new Map();parent._slots=next;")
+	p=web_viewport_hook(edit dst:,p:,anchor: b"let cursor=parent.firstElementChild;",replacement: b"let cursor=viewportCursor(parent,parent.firstChild);")
+	p=web_viewport_hook(edit dst:,p:,anchor: b"for(const row of rows){",replacement: b"for(const row of rows){if(row.group){let unit=old.get(row.key);const fresh=!unit;old.delete(row.key);if(!unit)unit=viewportRange(parent,row,old,cursor);next.set(row.key,unit);patch(unit,row.children);if(!fresh&&unit.start!==cursor)viewportMove(parent,unit,cursor);cursor=viewportCursor(parent,unit.end.nextSibling);continue;}")
+	p=web_viewport_hook(edit dst:,p:,anchor: b"let node=old.get(row.key);",replacement: b"let node=old.get(row.key);if(node)next.set(row.key,node);")
+	p=web_viewport_hook(edit dst:,p:,anchor: b"node.dataset.k=row.key;}",replacement: b"node.dataset.k=row.key;}next.set(row.key,node);")
+	if p<0: return p
+	let cursor=b"cursor=cursor.nextElementSibling"
+	let first=web_viewport_find(s: dst.take(as_u32(p)),anchor: cursor,start: 0)
+	var next: i64=-1
+	if first>=0: next=web_viewport_find(s: dst.take(as_u32(p)),anchor: cursor,start: as_u32(first)+cursor.len)
+	if next<0 or web_viewport_find(s: dst.take(as_u32(p)),anchor: cursor,start: as_u32(next)+cursor.len)>=0:
+		p=0
+		p=web_viewport_put(edit dst:,p:,s: b"viewport list needs both DOM cursor advances")
+		return web_viewport_error(p)
+	let advance=b"cursor=viewportCursor(parent,cursor.nextSibling)"
+	let grow=advance.len-cursor.len
+	let n=as_u32(p)
+	if dst.len-n<2*grow: return -1
+	var i=n
+	while i>as_u32(first):
+		if i==as_u32(next)+cursor.len or i==as_u32(first)+cursor.len:
+			i-=cursor.len
+			var at=i
+			if i==as_u32(next): at+=grow
+			let _=web_viewport_put(edit dst:,p: as_i64(at),s: advance)
+		else:
+			i-=1
+			var at=i+grow
+			if i>as_u32(next): at+=grow
+			dst[at]=dst[i]
+	p+=as_i64(2*grow)
+	let base=as_u32(p)
+	let result=web_viewport_runtime(flags:,retire:,edit dst: dst.tail_mut(base))
+	if result<0: return result
+	return p+result
+
+fn web_viewport_runtime(flags: u32, retire: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let dev=(flags&1)!=0
+	var p: i64=0
+	p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_RUNTIME)
+	if (flags&2)!=0:
+		p=web_viewport_hook(edit dst:,p:,anchor: b"inputs.length===old.inputs.length&&inputs.every((value,i)=>cacheEqual(value,old.inputs[i]))",replacement: b"shapeSameInputs(inputs,old.inputs)")
+	if retire.len==0:
+		p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.remove*/",replacement: b"node=>node.remove()")
+	else:
+		p=web_viewport_put(edit dst:,p:,s: b"function viewportRetire(node){if(node.nodeType===1){")
+		p=web_viewport_put(edit dst:,p:,s: retire)
+		p=web_viewport_put(edit dst:,p:,s: b"}}")
+		p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.remove*/",replacement: b"node=>{viewportRetire(node);node.remove();}")
+	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.copy*/",replacement: b"$work.domScans+=parent._slots.size;")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.copy*/",replacement: b"")
+	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.foreign*/",replacement: b"$work.domScans++;")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.foreign*/",replacement: b"")
+	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.scan*/",replacement: b"$work.domScans++;")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.scan*/",replacement: b"")
+	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.range*/",replacement: b"$work.domScans++;")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.range*/",replacement: b"")
+	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.transfer*/",replacement: b"$work.domScans++;")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.transfer*/",replacement: b"")
+	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.flatten*/",replacement: b"$work.patchRows+=rows.length;")
+	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.flatten*/",replacement: b"")
+	if (flags&4)!=0:
+		p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_STYLE_RUNTIME)
+		if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.style*/",replacement: b"$work.patchRows+=rows.length;")
+		else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.style*/",replacement: b"")
+	return p
+
+fn web_viewport_preserve(source, retire, anchor: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: i64=0
+	let at=web_viewport_find(s: source,anchor:,start: 0)
+	if at<0 or web_viewport_find(s: source,anchor:,start: as_u32(at)+anchor.len)>=0:
+		p=web_viewport_put(edit dst:,p:,s: source)
+		p=web_viewport_hook(edit dst:,p:,anchor: anchor,replacement: b"")
+		return p
+	p=web_viewport_put(edit dst:,p:,s: source.take(as_u32(at)))
+	if (flags&2)==0: p=web_viewport_put(edit dst:,p:,s: b"if(parent._windowRail){")
+	if (flags&3)==3: p=web_viewport_put(edit dst:,p:,s: b"$work.patchRows+=rows.length;$work.domScans+=old.size;")
+	p=web_viewport_put(edit dst:,p:,s: b"const wanted=new Set(")
+	if (flags&4)!=0: p=web_viewport_put(edit dst:,p:,s: b"rows.flatMap(row=>row.group&&!old.has(row.key)?[row.key,...viewportFlatten(row.children).map(child=>child.key)]:[row.key])")
+	else: p=web_viewport_put(edit dst:,p:,s: b"rows.map(row=>row.key)")
+	p=web_viewport_put(edit dst:,p:,s: b");for(const [key,node]of old)if(!wanted.has(key)){")
+	p=web_viewport_put(edit dst:,p:,s: retire)
+	p=web_viewport_put(edit dst:,p:,s: b"node.remove();old.delete(key);}")
+	if (flags&2)==0: p=web_viewport_put(edit dst:,p:,s: b"}")
+	p=web_viewport_put(edit dst:,p:,s: source.tail(as_u32(at)))
+	return p
+
+fn web_viewport_list_emit(op, flags, id: u32, source, extra: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: i64=0
+	if op==0: return web_viewport_adopt(flags:,edit dst:)
+	if op==1 or op==2: return web_viewport_region(call: op==2,flags:,id:,value: source,inputs: extra,edit dst:)
+	if op==3 and (flags&8)!=0: return web_viewport_dom(source:,retire: extra,flags:,edit dst:)
+	if op==4 and (flags&10)!=0:
+		if (flags&4)!=0: return web_viewport_preserve(source:,retire: extra,anchor: b"let cursor=viewportCursor(parent,parent.firstChild);",flags:,edit dst:)
+		if web_viewport_find(s: source,anchor: WEB_VIEWPORT_STABLE_CURSOR,start: 0)>=0:
+			return web_viewport_preserve(source:,retire: extra,anchor: WEB_VIEWPORT_STABLE_CURSOR,flags:,edit dst:)
+		return web_viewport_preserve(source:,retire: extra,anchor: b"let cursor=parent.firstElementChild;",flags:,edit dst:)
+	if op==6:
+		p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_TOP)
+		return p
+	if op==7:
+		p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_STABLE_CURSOR)
+		return p
+	if op<3 or op>5: return -3
+	p=web_viewport_put(edit dst:,p:,s: source)
+	if op==5 and (flags&8)!=0:
+		p=web_viewport_hook(edit dst:,p:,anchor: b"const saved=snapshot();",replacement: b"const saved=snapshot();viewportBegin();")
+		p=web_viewport_hook(edit dst:,p:,anchor: b"function cacheRefuse(){",replacement: b"function cacheRefuse(){viewportRollback();")
+		if (flags&1)==0:
+			p=web_viewport_hook(edit dst:,p:,anchor: b"turn.error=error;}return verdict;}",replacement: b"turn.error=error;}viewportEnd();return verdict;}")
+	return p

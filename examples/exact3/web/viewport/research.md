@@ -23,3 +23,15 @@ fixture order followed by seeded byte mutations to ease reproduction.
 Keep the explicit length checks before eq_at. No language change proposed.
 Compare once per plan in a later integrated optimization pass. No independent
 reviews were run. The lane brief excludes all three reviewers.
+
+## Retained lists
+
+[observed] The first 30 distinct list edits from the viewport unit filter
+agreed on all three builds, including hook diagnostics. The emitter shifts
+the suffix in a private byte loan after each unique anchor check. It uses
+one output loan instead of successive Strings. The Rust boundary still
+collects plan and dependency facts. The existing field benchmark is the
+lane baseline. List timing and peak memory remain unmeasured.
+
+[inferred] Keep the ordered hooks. Combining searches would change which
+duplicate is refused first. No syntax change proposed.

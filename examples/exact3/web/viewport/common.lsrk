@@ -1,0 +1,67 @@
+from "types.lsrk" import WebSpan
+from "text.lsrk" import base_validate
+
+// Internal cursor. A negative value sticks until the publication boundary.
+// Domain refusals carry the diagnostic length as -4-length.
+fn web_viewport_put(edit dst: Slice[u8], p: i64, s: Slice[u8]) -> i64:
+	facets fuel
+	if p<0: return p
+	let at=as_u32(p)
+	if s.len>dst.len-at: return -1
+	for i in 0..<s.len: dst[at+i]=s[i]
+	return p+as_i64(s.len)
+
+fn web_viewport_number(edit dst: Slice[u8], p: i64, n: u32) -> i64:
+	facets fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	var i: u32=10
+	var value=n
+	while i>0:
+		i-=1
+		digits[i]=as_u8(48+(value%10))
+		value=value/10
+		if value==0: break
+	return web_viewport_put(edit dst:,p:,s: digits.as_slice().tail(i))
+
+fn web_viewport_error(p: i64) -> i64:
+	if p<0: return p
+	return -4-p
+
+fn web_viewport_find(s, anchor: Slice[u8], start: u32) -> i64:
+	facets fuel
+	if anchor.len==0 or anchor.len>s.len: return -1
+	let end=s.len-anchor.len+1
+	if start>=end: return -1
+	for i in start..<end:
+		if s[i]==anchor[0] and s.eq_at(i,anchor): return as_i64(i)
+	return -1
+
+// Each replacement sees the previous one's result. No writable alias
+// survives the search. Internal hooks are fixed ASCII without quotes.
+fn web_viewport_hook(edit dst: Slice[u8], p: i64, anchor, replacement: Slice[u8]) -> i64:
+	facets fuel
+	if p<0: return p
+	let len=as_u32(p)
+	let found=web_viewport_find(s: dst.take(len),anchor:,start: 0)
+	if found<0 or web_viewport_find(s: dst.take(len),anchor:,start: as_u32(found)+anchor.len)>=0:
+		var err=web_viewport_put(edit dst:,p: 0,s: b"event attachment needs exactly one \"")
+		err=web_viewport_put(edit dst:,p: err,s: anchor)
+		err=web_viewport_put(edit dst:,p: err,s: b"\" hook; restore the DOM attachment seam")
+		return web_viewport_error(err)
+	let at=as_u32(found)
+	let keep=len-anchor.len
+	if replacement.len>dst.len-keep: return -1
+	let end=keep+replacement.len
+	if replacement.len>anchor.len:
+		var i=len
+		while i>at+anchor.len:
+			i-=1
+			dst[i-anchor.len+replacement.len]=dst[i]
+	else:
+		for i in at+anchor.len..<len:
+			dst[i-anchor.len+replacement.len]=dst[i]
+	let _=web_viewport_put(edit dst:,p: found,s: replacement)
+	return as_i64(end)
+
+fn web_viewport_span_ok(s: Slice[u8], span: WebSpan) -> bool:
+	return span.start<=s.len and span.count<=s.len-span.start

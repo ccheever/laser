@@ -1,0 +1,66 @@
+"""Replace private entry points only in a disposable Cargo workspace."""
+import os, re, shutil, subprocess
+from pathlib import Path
+
+adapter=Path('oracle/adapter')
+def read(file):
+    return (adapter/file).read_text()
+
+def swapped(text,name,capture,indent=''):
+    at=text.index('fn '+name+'(')
+    start=text.rfind('\n',0,at)+1
+    end=text.index('\n'+indent+'}',at)+len(indent)+2
+    if capture:
+        return text[:at]+'fn reference_'+text[at+3:]
+    return text[:start]+text[end:]
+
+def install(work,root,capture):
+    tree=work.parent.parent/'tree'
+    if not tree.exists():
+        shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    original=root/'web'
+    target=tree/'web'
+    def write(path,code):
+        out=target/path
+        if not out.exists() or out.read_text()!=code: out.write_text(code)
+    def src(name): return (original/'src'/name).read_text()
+    bridge=read('bridge.rs')
+    if capture: bridge=bridge.replace('    // TRACE',read('trace.rs'))
+    else: bridge=bridge.replace(', oracle:impl FnOnce()->Result<String,String>','')
+    write('src/vp.rs',bridge)
+    write('src/lib.rs',src('lib.rs')+'\nmod vp;\n')
+    build=(original/'build.rs').read_text().replace('fn main() {','''fn main() {
+    println!("cargo:rustc-link-search={}", env!("VP_DIR"));
+    println!("cargo:rerun-if-changed={}/libviewport_abi.rlib", env!("VP_DIR"));''')
+    write('build.rs',build)
+
+    def glue(name):
+        data=read(name+'.rs')
+        if capture: return data
+        return re.sub(r',\s*\|\| (?:Ok\(reference_|reference_)[^\n]*?\)(?=\)(?:\.unwrap\(\)\))?;?\n)', '',data)
+
+    code=src('viewport_list.rs')
+    for name in ['enabled','retained','adopt_rows','dom','preserve','finish']:
+        code=swapped(code,name,capture)
+    if not capture:
+        a=code.index('    let rows = value')
+        b=code.index('\n}',a)
+        code=code[:a]+'''    let f=flags(&[plan.facts.development,crate::routes::split::active(plan,census),scope.flat]);
+    let id=u32::try_from(id).unwrap();
+    let mut compute=emit(1,f,id,&value,"",&[])?;
+    if scope.flat { compute=census.view_functions.compute(plan,scope,&compute).into(); }
+    emit(2,f,id,&compute,&inputs,&[])'''+code[b:]
+    write('src/viewport_list.rs',code+'\n'+glue('list'))
+    # MORE
+    return tree
+
+def link(work,capture):
+    root=Path(os.environ['RUST_TREE'])
+    subprocess.run(['rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','viewport_abi',
+        '-L','native='+str(work),'-lstatic=viewport',work/'viewport.rs','-o',work/'libviewport_abi.rlib'],check=True)
+    tree=install(work,root,capture)
+    return tree
+
+if __name__=='__main__':
+    import sys
+    link(Path(os.environ['CARGO_TARGET_DIR'])/'viewport',sys.argv[1]=='capture')
