@@ -50,3 +50,28 @@ pub fn dt_prep_failure_set(edit rows: Arena[DtPrepFailure], id: u32, value: DtPr
 	if value.tag>=3: return false
 	rows[id]=value
 	return true
+
+// lowering::Ready. Associate emitted Lean with its plan text.
+pub record DtLowerReady:
+	lean: u32
+	plan: u32
+
+pub fn dt_lower_ready_find(rows: Arena[DtLowerReady], lean: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.lean==lean: return i
+	return 0xffffffff
+
+pub fn dt_lower_ready_add(edit rows: Arena[DtLowerReady], value: DtLowerReady, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_lower_ready_set(edit rows: Arena[DtLowerReady], id: u32, value: DtLowerReady) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
