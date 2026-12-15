@@ -1,0 +1,7 @@
+// 0 absent, 1 disclosure, 2 checkmark. Invalid UTF-8 never names an accessory.
+@export_abi
+pub fn cl_grouped_accessory(apple: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: apple, b: b"chevron.forward") or cl_same(a: apple, b: b"chevron.right"): return 1
+  if cl_same(a: apple, b: b"checkmark"): return 2
+  return 0
