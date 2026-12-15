@@ -341,7 +341,21 @@ impl Hash for ChildList {
 }
 impl core::fmt::Debug for ChildList {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.debug_list().entries(self.iter()).finish()
+        self.flush();
+        let mut bytes = [0; 320];
+        for i in 0..=self.len() {
+            let n = la_lists_child_debug(
+                &self.mem.borrow(),
+                &self.state,
+                i as u32,
+                f.alternate().into(),
+                &mut bytes,
+            )
+            .unwrap();
+            assert_ne!(n, 0);
+            f.write_str(core::str::from_utf8(&bytes[..n as usize]).unwrap())?;
+        }
+        Ok(())
     }
 }
 pub struct ChildIter<'a>(core::slice::Iter<'a, PlacedChild>);

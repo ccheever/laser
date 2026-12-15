@@ -79,7 +79,7 @@ pub fn la_lists_children_view(a, state: Slice[u64], start, op: u32, edit dst: Sl
 	let limit=dst.len/2
 	var n: u32=0
 	for i in 0..<limit:
-		let found=la_child_list_debug_fmt(a:, edit it:)
+		let found=la_child_iter_iterator_next(a:, edit it:)
 		if not found.ok: break
 		let _=la_child_write(edit a: dst, p: i*2, v: found.value)
 		n=n+1
@@ -120,3 +120,8 @@ pub fn la_lists_from_vec(edit a: Slice[u64], edit state: Slice[u64], words: Slic
 	state[0]=as_u64(list.directory)
 	state[1]=as_u64(list.count)
 	return true
+
+@export_abi
+pub fn la_lists_child_debug(a, state: Slice[u64], index, pretty: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return la_child_list_debug_write(a:, list: la_lists_children_handle(state), index:, pretty: pretty!=0, edit dst:)
