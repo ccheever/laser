@@ -1,0 +1,40 @@
+{
+  "compiler_version": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+  "pins": {
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+  },
+  "compiler_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined_sha256": "9ad8b54bec6b428cd6785bc842707ab2a3a8fb9ba34bac3f3bc530ac5b00b7ac",
+  "vectors_sha256": "006d74ea11765a0caaf439704562e75d07d1c04f710f1df99a26880ccf365cf5",
+  "rung1": {
+    "commands": [
+      "laser build components.lsrk --release --lean --static-lib libcomponents.a --emit-abi abi",
+      "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_components_*"
+    ],
+    "native": {
+      "approved": 309,
+      "residual": 153
+    },
+    "wasm": {
+      "approved": 330,
+      "residual": 155
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo test --offline --locked -p contract-lower --lib components_oracle",
+      "laser test suite.lsrk",
+      "node oracle/wasm.js 3",
+      "laser test mutant.lsrk"
+    ],
+    "passed": 3,
+    "wasm": 3,
+    "cases": {
+      "name": 16
+    },
+    "mutations_refused": 1
+  }
+}

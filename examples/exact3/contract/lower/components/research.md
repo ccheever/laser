@@ -1,0 +1,90 @@
+# Component experiments
+
+The baseline is definition_names. Alternate order for eight pairs of
+100,000 calls. Sample zero warms both. Record wall nanoseconds, number
+and cumulative requested bytes of Rust allocator calls and output lengths.
+Both sides return owned UTF-8. The K arm includes the generated ABI,
+an upper-bound buffer and output validation. It uses no internal heap.
+The Rust arm uses the original ContextKey implementation compiled at -O.
+Allocation instrumentation is inside both timed loops. This measures one
+boundary, with no gate or claim about whole-program performance.
+
+[Observed](oracle/bench.txt) on the lane host, K used 100,000 host
+allocations and 1,500,000 requested bytes per sample. Rust used 162,500
+and 1,862,500 respectively. The first warm pair was 5.12 ms versus 5.06 ms.
+Shared host noise, atomic allocator counters and different reserve
+strategies limit interpretation.
+
+The first replay failed with LSR0105 and LSR1003 on a shared take at
+the mutable name destination. Using take_mut fixed the loan. Initial
+Wasm output on Linux was "clang: error: unable to execute command:
+posix_spawn failed: No such file or directory". The scratch PATH now
+supplies the versioned linker name for the pinned Rust wasm-ld.
+
+## Graph and admission
+
+A FIFO reserves one entry per reached vertex. One edge to an undeclared
+name still contributes a count. For pruning, each layer uses only
+children admitted at strictly smaller depths. A dropped non-leaf can
+never be an inline helper. Refusing all vertices still unassigned after
+16 layers therefore removes both cycles and their dependents. Rust
+supplies the syntax walk. Generated chain, cycle and seeded graphs
+compare every output ordinal. In the first projection build E0599
+reported no method len on Anatomy. The adapter now borrows is_empty.
+
+The initial overlay removed nearby helper definitions along with the
+two graph functions. The build returned E0425 for extra_framed_reads,
+split_action_arg, reachable_component_use_counts and collect_expr_idents.
+Replacing the second function before inserting the new pair fixed the
+staging bug. All 205 nonignored tests reached a build with six distinct
+K calls observed across the suite. The default run ignored three tests.
+
+One preparation call takes declaration-order candidate facts, dense
+source spans and responses from the expanded style checker. K owns the
+counts threshold, depth budget, lazy fold decision for the work meter,
+span index, refusal mask and ranking of the two largest specializations.
+The diagnostic coordinates and current file's design stay with the
+provider. Syntax expansion, literals and style checks still run in Rust.
+The oracle sends the full checked inputs of all five tests through their
+generation-local projection. The work and design rows in vectors.tsv
+retain human-readable Rust output next to the machine replay rows.
+
+## Projection and shared bodies
+
+The declaration projection uses sibling ordinals within an equal
+(parent, component, span) group. Different multiplicities leave all
+siblings unmatched. This first implementation rescans rows and has
+quadratic worst-case cost. It needs a keyed index before production.
+The type equality projection still relies on the checked Rust generation.
+
+The cache and lookup use one-based links so a zeroed borrowed array
+is already empty. Five key words preserve all coordinates used by Rust
+Span equality. Body entry and completion are separate calls to avoid
+recursion across the ABI. The test overlay retains the original test-only
+bad sibling and global scan seeds and uses the actual compiler for code
+and type completion. It also keeps the SVG seed and SVG path in Rust.
+A counted binder search in the scope loop failed Lean cutpoint checking.
+Extracting just the search kept the same event stream and passed.
+
+The initial dependent returned 25 passes with an empty trace. The driver
+rejected that result. Forwarding ordered node dispatch to K gave an
+observed cl_sharing_nodes call from exact-core-eval. An overlapping
+reference build caused the doctest to report “extern location for
+exact_kernel_style does not exist” and the same for exact_svg_file,
+status 101. The runner now stages and finishes the reference harvest
+before starting the overlay. The serial run passed the doctest, 205
+default lower tests and 25 dependent tests. The default tests do not
+exercise every ABI function. Separate probes reject silent bypasses.
+
+## Frame reads
+
+The frame pass borrows syntax walks, class resolution, inferred type
+completeness, statements, effects and font-use results. K consumes tag
+and attribute text, chooses the view tier, collects reads and selects
+result expressions. The derive queue marks names before appending so
+a cycle cannot grow the queue a second time. Stage helpers still create
+the borrowed tables and convert selected ordinals to Rust references.
+No vendored copy was needed beyond the lead's base and frozen types.
+The syntax and type generations, class rows, fonts, full expression
+visitor, host Plan and sites builder remain providers. No external
+crate hash or serialization API occurs in these four source files.
