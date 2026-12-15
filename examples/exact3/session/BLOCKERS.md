@@ -223,3 +223,16 @@ removing the failed Cargo build. It used the same joined archive.
 The comparison still failed on the stock cases above. The lead now runs
 the mutation cases before the Cargo comparisons to avoid overlapping
 their workers.
+
+## Carrier comparison on Linux
+
+The carrier harness at 513a16a27 exports RUST_TEST_THREADS=1 to
+unmodified child processes. In the stock control this prints
+`... close write` after the test name. The assertion at
+session/src/close_tests.rs line 211 counts zero lines instead of one.
+The parent in session/tests/notebook.rs waits for a prefix on stdout
+and reports `the first launch said nothing saved: Timeout` in two tests.
+With only the parent flag `--test-threads=1`, both entire stock targets
+passed those five cases. The three unrelated unit failures remained.
+See [stock child output check](oracle/runs/stock_children.json) and
+[the requested harness change](LEAD-NOTES.md).

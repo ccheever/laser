@@ -160,3 +160,23 @@ Pilot budget is 300,000,000 to cover archive churn as well as both
 carrier streams. The unmatched-answer hook stays in the test overlay.
 The control now uses the same cached browser as checks, waits and
 archive. Preserve the skipped-call results in the published evidence.
+
+## Carrier integration at 513a16a27
+
+### carriers
+
+Please remove RUST_TEST_THREADS=1 from oracle/adapter/integration.py.
+Use `-- --test-threads=1` on the unfiltered Cargo tests to serialize
+only the parent harness. Keep the existing ignored case selections.
+The child output in three close tests begins with the test name
+followed by `... close write`, while session/src/close_tests.rs at
+211 expects a line starting with `close write`. The two notebook
+cases at 264 and 276 fail with `the first launch said nothing saved:
+Timeout` after waiting for a line starting with the save marker.
+
+Stock session reports 427 passes, 16 failures and 73 ignored after
+removing four passing and one failing filtered child. Your parser
+reports 431 passes and 17 failures. Running the same two whole stock
+targets with the parent flag alone restored all five cases. See
+[the direct check](oracle/runs/stock_children.json). Count only full
+targets for the package comparison, keeping all failure output.
