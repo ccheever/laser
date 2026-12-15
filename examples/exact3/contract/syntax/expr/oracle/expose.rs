@@ -20,3 +20,6 @@ pub fn arrow_loop(source:&str,n:u32) -> (u32,usize,u128) {
     for _ in 0..n {count+=std::hint::black_box(&p).arrow_ahead() as u32;}
     (count,p.tokens.len()*std::mem::size_of::<Token>(),now.elapsed().as_nanos())
 }
+mod emit;
+/// Preorder AST with occurrence IDs and ordered ranges, or exact diagnostic.
+pub fn observe(src:&str,mode:u32)->Vec<u8>{emit::observe(src,mode)}

@@ -1,0 +1,101 @@
+// The oracle writes a typed preorder stream independent of the allocation
+// order. Compare every visible cell, including signed zero and span IDs.
+fn cs_ex_compare(expected: Slice[u8], root: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], buf: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var todo: FixedArray[u64, 256]=fixed_new()
+  todo[0]=as_u64(root)
+  var top: u32=1
+  var i: u32=0
+  while i<expected.len and top>0:
+    top-=1
+    let value=todo[top]
+    let id=as_u32(value)
+    let op=expected[i]
+    i+=1
+    if op==0:
+      let bits=as_u64(expected.read_u32_le(i))|(as_u64(expected.read_u32_le(i+4))<<32)
+      if value!=bits: return 1000+i
+      i+=8
+    else if op==3:
+      let at=id*4
+      let n=as_u32(expected[i+2])
+      if rows[at]!=as_u32(expected[i]) or rows[at+1]!=as_u32(expected[i+1]) or rows[at+3]-rows[at+2]!=n: return 2000+i
+      for j in 0..<n:
+        todo[top]=cells[rows[at+3]-1-j]
+        top+=1
+      i+=3
+    else:
+      let n=expected.read_u32_le(i)
+      i+=4
+      let r=cs_tree_range(id:, ranges:)
+      if r.end-r.start!=n: return 3000+i
+      for j in 0..<n:
+        if op==1:
+          if buf[r.start+j]!=expected[i+j]: return 4000+i+j
+        else:
+          todo[top]=as_u64(edges[r.end-1-j])
+          top+=1
+      if op==1: i+=n
+  if i!=expected.len or top!=0: return 5000+i
+  return 0
+
+@export_abi
+pub fn cs_ex_case(src, expected: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var tokens: FixedArray[u32, 1056]=fixed_new()
+  var text: FixedArray[u8, 512]=fixed_new()
+  var raw: FixedArray[u32, 640]=fixed_new()
+  var errors: FixedArray[u32, 140]=fixed_new()
+  var stk: FixedArray[u32, 512]=fixed_new()
+  var tmp: FixedArray[u8, 128]=fixed_new()
+  let r=cs_lex(src:, line: 2, col: 3, source_id: 17, mode: 1, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stk.as_mut_slice())
+  if r.status!=0 or r.errors!=0: return 1
+  let ext=cs_ex_expand(count: r.count, bytes: r.bytes, edit tokens: tokens.as_mut_slice(), edit text: text.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit raw: raw.as_mut_slice(), edit stack: stk.as_mut_slice())
+  if ext.count==0: return 2
+  var rows: FixedArray[u32, 512]=fixed_new()
+  var cells: FixedArray[u64, 640]=fixed_new()
+  var ranges: FixedArray[u32, 160]=fixed_new()
+  var kinds: FixedArray[u8, 80]=fixed_new()
+  var edges: FixedArray[u32, 160]=fixed_new()
+  var buf: FixedArray[u8, 256]=fixed_new()
+  var events: FixedArray[u32, 128]=fixed_new()
+  var side: FixedArray[u32, 256]=fixed_new()
+  var msg: FixedArray[u8, 1024]=fixed_new()
+  var state: FixedArray[u32, 22]=fixed_new()
+  let mode=expected.read_u32_le(0)
+  if mode==2: state[0]=1
+  state[1]=r.count
+  state[7]=1
+  let got=cs_ex_parse(mode:, tokens: tokens.as_slice().take(ext.count*11), text: text.as_slice().take(ext.bytes), edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice(), edit stk: stk.as_mut_slice(), edit side: side.as_mut_slice(), edit events: events.as_mut_slice(), edit msg: msg.as_mut_slice())
+  if got.status!=expected.read_u32_le(28): return 100+got.status
+  if state[0]!=expected.read_u32_le(4): return 3
+  for i in 2..<6:
+    if state[i]!=expected.read_u32_le(i*4): return 10+i
+  if state[7]!=expected.read_u32_le(24): return 17
+  for i in 0..<5:
+    if state[10+i]!=expected.read_u32_le(32+4*i): return 20+i
+  var cursor: u32=52
+  let n=state[7]*4
+  for i in 0..<n:
+    if events[i]!=expected.read_u32_le(cursor): return 30+i
+    cursor+=4
+  let logs=state[9]
+  var count: u32=0
+  for j in 0..<logs:
+    let k=j*4
+    if side[k]!=0 or side[k+1]>state[5]: continue
+    count+=1
+    if side[k+1]!=count: return 40
+    for end in 0..<2:
+      let base=side[k+2+end]*11
+      for a in 1..<5:
+        if tokens[base+a]!=expected.read_u32_le(cursor): return 41
+        cursor+=4
+  if count!=state[5]: return 42
+  if got.status!=0:
+    let size=state[14]
+    if expected.len!=cursor+size: return 43
+    for i in 0..<size:
+      if msg[i]!=expected[cursor+i]: return 6000+i
+    return 0
+  return cs_ex_compare(expected: expected.tail(cursor), root: got.value, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), buf: buf.as_slice())

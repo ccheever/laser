@@ -2,3 +2,9 @@ look.lsrk
 store.lsrk
 enums.lsrk
 vnext.lsrk
+frames.lsrk
+expr.lsrk
+items.lsrk
+match.lsrk
+template.lsrk
+driver.lsrk

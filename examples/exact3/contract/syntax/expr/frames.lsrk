@@ -1,0 +1,127 @@
+// An open production owns one frame. Items below a suspended frame
+// remain in source order until the enclosing list commits.
+const CS_EX_BEGIN: u32=0
+const CS_EX_POST: u32=1
+const CS_EX_INFIX: u32=2
+const CS_EX_DONE: u32=3
+const CS_EX_NEG: u32=4
+const CS_EX_GROUP: u32=5
+const CS_EX_SOME: u32=6
+const CS_EX_PARSEID: u32=7
+const CS_EX_RIGHT: u32=8
+const CS_EX_THEN: u32=9
+const CS_EX_ELSE: u32=10
+const CS_EX_ITEMS: u32=11
+const CS_EX_ITEM: u32=12
+const CS_EX_UPDATE: u32=13
+const CS_EX_FIELD: u32=14
+const CS_EX_ARGS: u32=15
+const CS_EX_ARG: u32=16
+const CS_EX_ARROW: u32=17
+const CS_EX_MATCH: u32=18
+const CS_EX_ARMS: u32=19
+const CS_EX_BODY: u32=20
+const CS_EX_TEMPLATE: u32=21
+const CS_EX_PART: u32=22
+const CS_EX_AGAIN: u32=99
+record CsExFrame:
+  start: u32
+  prec: u32
+  state: u32
+  left: u32
+  below: u32
+  op: u32
+  mark: u32
+  key: u32
+  index: u32
+  mode: u32
+  args: u32
+  first: u32
+  second: u32
+  third: u32
+  saved: u32
+  logs: u32
+  occ: u32
+  seq: u32
+  resume: u32
+  bound: u32
+  cst: u32
+  strict: u32
+
+fn cs_ex_frame(start, prec: u32) -> CsExFrame:
+  return CsExFrame(start:, prec:, state: 0, left: CS_NONE, below: 0, op: 0, mark: 0, key: CS_NONE, index: 0, mode: 0, args: 0, first: CS_NONE, second: CS_NONE, third: CS_NONE, saved: CS_NONE, logs: 0, occ: 0, seq: 0, resume: 0, bound: 0, cst: 0, strict: 0)
+
+fn cs_ex_suspend(edit x: CsEx, edit stk: Slice[u32], f: CsExFrame) -> bool:
+  let i=x.top
+  if i>stk.len or stk.len-i<22:
+    let _=cs_ex_full(edit x:)
+    return false
+  stk[i+0]=f.start
+  stk[i+1]=f.prec
+  stk[i+2]=f.state
+  stk[i+3]=f.left
+  stk[i+4]=f.below
+  stk[i+5]=f.op
+  stk[i+6]=f.mark
+  stk[i+7]=f.key
+  stk[i+8]=f.index
+  stk[i+9]=f.mode
+  stk[i+10]=f.args
+  stk[i+11]=f.first
+  stk[i+12]=f.second
+  stk[i+13]=f.third
+  stk[i+14]=f.saved
+  stk[i+15]=f.logs
+  stk[i+16]=f.occ
+  stk[i+17]=f.seq
+  stk[i+18]=f.resume
+  stk[i+19]=f.bound
+  stk[i+20]=f.cst
+  stk[i+21]=f.strict
+  x.top=i+22
+  return true
+
+fn cs_ex_resume(edit x: CsEx, edit stk: Slice[u32]) -> CsExFrame:
+  let i=x.top-22
+  x.top=i
+  return CsExFrame(start: stk[i+0], prec: stk[i+1], state: stk[i+2], left: stk[i+3], below: stk[i+4], op: stk[i+5], mark: stk[i+6], key: stk[i+7], index: stk[i+8], mode: stk[i+9], args: stk[i+10], first: stk[i+11], second: stk[i+12], third: stk[i+13], saved: stk[i+14], logs: stk[i+15], occ: stk[i+16], seq: stk[i+17], resume: stk[i+18], bound: stk[i+19], cst: stk[i+20], strict: stk[i+21])
+
+fn cs_ex_discard(p: CsParser, x: CsEx, edit f: CsExFrame, mark: u32) -> bool:
+  f.saved=mark
+  f.logs=x.logs
+  f.occ=p.expression_ranges
+  f.seq=p.opt_seq
+  return true
+
+fn cs_ex_restore(edit p: CsParser, edit x: CsEx, edit f: CsExFrame) -> bool:
+  x.logs=f.logs
+  p.expression_ranges=f.occ
+  p.opt_seq=f.seq
+  f.saved=CS_NONE
+  return true
+
+fn cs_ex_record(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit side: Slice[u32], edit f: CsExFrame, next: u32) -> u32:
+  if not cs_p_record_expression(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, start: f.start, id: f.left): return CS_EX_AGAIN
+  f.state=next
+  return CS_EX_AGAIN
+
+fn cs_ex_slash(edit x: CsEx, edit msg: Slice[u8], at: CsSpan) -> u32:
+  return cs_ex_error(edit x:, edit msg:, code: 105, at:, why: b"`/-` disables a whole declaration, member, view node, or list item \xe2\x80\x94 not a binary operand")
+
+fn cs_ex_update_op(p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8]) -> bool:
+  if not ((cs_ex_is(tokens:, text:, i: p.pos, word: b"-") and cs_ex_is(tokens:, text:, i: p.pos+1, word: b"-")) or (cs_ex_is(tokens:, text:, i: p.pos, word: b"+") and cs_ex_is(tokens:, text:, i: p.pos+1, word: b"+"))): return false
+  let a=cs_ex_token_span(tokens:, i: p.pos)
+  let b=cs_ex_token_span(tokens:, i: p.pos+1)
+  if a.line!=b.line or a.end_col!=b.col: return false
+  if cs_ex_is(tokens:, text:, i: p.pos, word: b"-"):
+    let _=cs_ex_error(edit x:, edit msg:, code: 106, at: a, why: b"Contract has no `--`: write `n - 1`, or `n = n - 1` in an action; for double negation write `-(-n)` or `- -n`")
+  else:
+    let _=cs_ex_error(edit x:, edit msg:, code: 106, at: a, why: b"Contract has no `++`: write `n + 1`, or `n = n + 1` in an action; for double negation write `-(-n)` or `- -n`")
+  return true
+
+fn cs_ex_expected_expr(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], t: CsToken) -> u32:
+  let n=cs_bytes(edit dst: msg, pos: 0, src: b"expected an expression, found ")
+  var end=cs_p_describe(t:, text:, edit dst: msg, pos: n)
+  if t.kind==CS_T_PUNCT and cs_token_word(t:, text:, word: b"{"):
+    end=cs_bytes(edit dst: msg, pos: end, src: b"; Contract has no `{\xe2\x80\xa6}`: a handler names an action (`press=add`, `press=add(item)`) and a value is written directly (`width=10`)")
+  return cs_ex_fail(edit x:, code: 107, at: t.span, n: end)
