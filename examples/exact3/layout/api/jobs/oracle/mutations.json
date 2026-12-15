@@ -24,10 +24,10 @@
     "sha256": "c2652bebb825312202c38413bd20943e0dd1de31fbdc310515632b350d335b8c"
   },
   "retirement.lsrk": {
-    "equivalent": 1,
-    "refused": 39,
+    "equivalent": 0,
+    "refused": 40,
     "seeded": 40,
-    "sha256": "6afe72f730a82853b3100181d07bdf2afe8ee44cbdac405dc04c7a7084ef002d"
+    "sha256": "e5de4b2e0163c375209635fd1a79f040bc263c8667c5f238197ccf096ea05d43"
   },
   "scheduler.lsrk": {
     "equivalent": 1,
