@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 context.lsrk	6	1	lead>=start	true	refused	1	if lead>=start:
 context.lsrk	6	1	lead>=start	false	refused	1	if lead>=start:
-context.lsrk	10	1	lead==stop	true	refused	2	if lead==stop:
+context.lsrk	10	1	lead==stop	true	refused	1	if lead==stop:
 context.lsrk	30	1	as_u32(word)>limit	true	refused	1	if as_u32(word)>limit: return limit
 context.lsrk	39	1	ch==unit and lead>=32768	false	refused	1	if ch==unit and lead>=32768: return at+1
 context.lsrk	46	1	<	<=	refused	1	if at<limit and unit==jc_u16(b:, s: ctx, i: at): return at+1
 context.lsrk	60	1	at<ctx.len/2	false	refused	1	while at<ctx.len/2:
 context.lsrk	62	1	linear==0	false	refused	1	if linear==0:
-context.lsrk	83	1	unit==0	false	refused	2	if unit==0:
+context.lsrk	83	1	unit==0	false	refused	1	if unit==0:
 context.lsrk	85	1	consumed>=start	true	refused	1	if consumed>=start: break
 context.lsrk	85	1	consumed>=start	false	refused	1	if consumed>=start: break
 context.lsrk	88	1	>=	>	refused	1	if start+consumed>=count: break
-context.lsrk	91	1	>=	>	refused	2	if unit>=65536:
-context.lsrk	91	1	unit>=65536	true	refused	2	if unit>=65536:
+context.lsrk	91	1	>=	>	refused	1	if unit>=65536:
+context.lsrk	91	1	unit>=65536	true	refused	1	if unit>=65536:
 context.lsrk	100	1	prefix	true	refused	1	if prefix: return best&4294967295
 context.lsrk	109	1	==	!=	refused	1	if (v&1024)==0: return best
-context.lsrk	109	1	(v&1024)==0	false	refused	2	if (v&1024)==0: return best
+context.lsrk	109	1	(v&1024)==0	false	refused	1	if (v&1024)==0: return best
 context.lsrk	109	1	(v&1024)==0	true	refused	1	if (v&1024)==0: return best
-context.lsrk	113	1	==	!=	refused	2	if low==0: break
+context.lsrk	113	1	==	!=	refused	1	if low==0: break
 context.lsrk	113	1	low==0	false	refused	1	if low==0: break
 context.lsrk	120	1	rank==0	false	refused	1	if rank==0: break
-context.lsrk	121	1	rank>blocked	false	refused	2	if rank>blocked:
+context.lsrk	121	1	rank>blocked	false	refused	1	if rank>blocked:
 context.lsrk	123	1	k>next	false	refused	1	while k>next:
 context.lsrk	128	1	(test>>32)>(best>>32)	true	refused	1	if (test>>32)>(best>>32):
-context.lsrk	133	1	k<j	false	refused	2	while k<j:
+context.lsrk	133	1	k<j	false	refused	1	while k<j:
 context.lsrk	139	1	not	(removed)	refused	1	if not matched: break
 context.lsrk	145	1	>	>=	refused	1	if (jc_lookup(b:, t: d.nfd, cp:)&0x3fffffff)>1: return 1
 context.lsrk	145	1	(jc_lookup(b:, t: d.nfd, cp:)&0x3fffffff)>1	false	refused	1	if (jc_lookup(b:, t: d.nfd, cp:)&0x3fffffff)>1: return 1
 context.lsrk	147	1	tailoring.limit>0	false	refused	1	if tailoring.limit>0:
-context.lsrk	154	1	(d.flags&256)!=0	false	refused	2	if (d.flags&256)!=0: return 0
+context.lsrk	154	1	(d.flags&256)!=0	false	refused	1	if (d.flags&256)!=0: return 0
 context.lsrk	157	1	<	<=	SURVIVED	1	while at<a.len and at<other.len:
-context.lsrk	157	1	<	<=	SURVIVED	1	while at<a.len and at<other.len:
+context.lsrk	157	1	<	<=	SURVIVED	0	while at<a.len and at<other.len:
 context.lsrk	162	1	==	!=	refused	1	if x==4294967295 or y==4294967295: return 0
 context.lsrk	163	1	!=	==	refused	1	if x!=y:
-context.lsrk	164	1	==	!=	refused	2	if at==0: return 0
+context.lsrk	164	1	==	!=	refused	1	if at==0: return 0
 context.lsrk	169	1	left==1 or right==1 or (left&255)==200 or (right&255)==200	false	refused	1	if left==1 or right==1 or (left&255)==200 or (right&255)==200: return 0
-context.lsrk	169	1	==	!=	refused	2	if left==1 or right==1 or (left&255)==200 or (right&255)==200: return 0
+context.lsrk	169	1	==	!=	refused	1	if left==1 or right==1 or (left&255)==200 or (right&255)==200: return 0
 context.lsrk	169	1	or	and	refused	1	if left==1 or right==1 or (left&255)==200 or (right&255)==200: return 0
 context.lsrk	169	1	==	!=	refused	1	if left==1 or right==1 or (left&255)==200 or (right&255)==200: return 0
-context.lsrk	170	1	numeric and (head&255)==202 and ((left&255)==202 or (right&255)==202)	false	refused	2	if numeric and (head&255)==202 and ((left&255)==202 or (right&255)==202): return 0
+context.lsrk	170	1	numeric and (head&255)==202 and ((left&255)==202 or (right&255)==202)	false	refused	1	if numeric and (head&255)==202 and ((left&255)==202 or (right&255)==202): return 0
