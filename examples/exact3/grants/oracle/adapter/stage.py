@@ -58,6 +58,7 @@ for name,tag in [('readable_env',5),('kept_secrets',7),('kv_scopes',8)]:
 s=s[:s.index('/// The suffix origin of')] + s[s.index('/// Secret and storage scope names'):]
 s+='\nmod views {\n'+Path("oracle/adapter/views.inc").read_text()+'\n}\n'
 s+='\ninclude!(concat!(env!("GR_WORK"),"/native/grants.rs"));\n'
+s+=Path("oracle/adapter/internal.inc").read_text()
 (src/"lib.rs").write_text(s)
 shutil.copy(Path('oracle/adapter/Cargo.lock') if Path('oracle/adapter/Cargo.lock').exists() else root/'Cargo.lock',stage/'Cargo.lock')
 

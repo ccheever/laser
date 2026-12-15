@@ -51,14 +51,13 @@ def push(raw):
         let old=prev.map_or(0,|st|st.epoch);
         let next_epoch=push_ffi::ss_push_epoch(self.epoch,old,mint_nonzero_epoch(old ^ """+salt+"""),prev.is_some_and(|s|s.has_skeleton)).unwrap();
 """+raw[b:]
-    a=raw.index("            .retain(|tx|")
+    a=raw.index("        self.subscribers")
     b=raw.index("    }\n",raw.index("            });",a))
-    raw=raw[:a]+"""
-            .retain(|tx| {
-                let sent=tx.try_send(wire_framed.to_vec());
-                let full=matches!(&sent,Err(TrySendError::Full(_)));
-                let disconnected=matches!(sent,Err(TrySendError::Disconnected(_)));
-                push_ffi::ss_push_delivery(if full{MAX_SUBSCRIBER_QUEUE as u32}else{0},disconnected).unwrap()
-            });
-"""+raw[b:]
+    raw=raw[:a]+"        self.subscribers.dispatch(wire_framed);\n"+raw[b:]
+    raw=raw.replace("subscribers: Vec<SyncSender<Vec<u8>>>","subscribers: Listeners").replace("subscribers: Vec::new()","subscribers: Listeners::default()")
+    raw=raw.replace("Mutex<BTreeMap<String, ChannelState>>","Mutex<Channels>").replace("Mutex::new(BTreeMap::new())","Mutex::new(Channels::new())")
+    raw=raw.replace("map.insert(channel.to_owned(), st);","map.enter(channel, Some(st), self.epoch);")
+    a=raw.index("        let st = map\n            .entry(")
+    b=raw.index("        let ch_epoch",a)
+    raw=raw[:a]+"        let st=map.enter(channel,None,self.epoch);\n"+raw[b:]
     return raw

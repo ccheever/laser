@@ -1,7 +1,10 @@
 #!/bin/bash
 set -e
 if [[ -n ${LANE_ROOT:-} && -z ${RUST_TREE:-} ]]; then
-    source "$LANE_ROOT/lane-env.sh"
+    # Preserve explicit build isolation when the launcher is already sourced.
+    if [[ -z ${LASER:-} || -z ${CARGO_TARGET_DIR:-} ]]; then
+        source "$LANE_ROOT/lane-env.sh"
+    fi
     export RUST_TREE="$LANE_ROOT/rust"
 fi
 set -uo pipefail

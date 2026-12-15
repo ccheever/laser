@@ -134,3 +134,83 @@ The registration test refuses Bun 1.3.14 against the 1.4.5 pin.
 retain the error output. No test was filtered. The automated survey
 and differential plus integration run were executed separately while
 the default driver was being assembled. The evidence includes both.
+
+## Compiler refresh and queries
+
+The previous join passed the updated unknown-name check. No duplicated
+declarations, variable eq_at needles, i64 slices, exported arenas or f32
+literal arithmetic appeared in it. The largest arrays were in tests.
+The wasm link now reserves a 1 MiB stack explicitly. The source join
+checks for duplicate declarations before verifying. The merged collision
+placement module required gd_copy and GD_NONE, diagnosed as LSR0102
+on the first refreshed join. I selected those unchanged definitions
+from the data dependency. The two f32 depth assignments now use a typed
+local and a half-ULP cancellation test guards float rounding.
+
+Queries use the base libm integral routines for floor and ceiling.
+A Rust harness linked to libm 0.2.16 compares both neighbouring doubles
+at eight cell boundaries. Both operations agreed with the Linux library
+on all 24 inputs each. K now requests contact list capacity and writes
+the eleven contact words, then reduces the list. The Rust sink only
+lends capacity and reconstructs the selected hit. K selects the precise
+pose, size or ray refusal before the engine formats it. The regenerated
+suite passed 106 cases on each execution path.
+
+## Editing shared layers
+
+gt_prepare runs before the adapter asks Rc for unique storage. A no-op
+or invalid flag therefore cannot detach a shared layer. K chooses the
+requested length and insertion position together. gt_band decides the
+rectangle cache size lazily. The text reader counts interior line feeds
+and runs one bounded iteration per line, so the former EOF non-progress
+loop no longer exists. Loading, saving and returning a borrowed engine map
+remain the unresolved part of lib.rs.
+
+## Picture selection
+
+The stock and adapter suites both reached 57/58 via the existing Chromium
+SwiftShader ICD, including every formerly blocked pixel test. The cached
+Mesa ICD lacked libxcb and Wayland dependencies. The initial rerun with
+that ICD gave the same 18 no-adapter failures. The new gt_sync controller
+selects cells, frames or pending resolution from the kept mode and
+completed work. It stops on a failed completion. A borrowed texture layer,
+the generic projection of L to TileLayer and the sprite calls are host
+operations. The private controller replay passed 21/21 checks.
+
+## View ownership
+
+The K scope table retains each full variable-length owner key alongside
+its scope and view. Entity rows instead retain index and generation. A
+failed reservation returns the required word and byte lengths without
+publishing. Retirement compacts both prefixes and releases the matching
+host snapshot by dense index. The same directory replaces the second
+Rust map in report grouping. Exact comparisons preserve embedded zero
+bytes and keys of different lengths. Rebuild accounting moved into K.
+The 22 private tests include short storage, reallocation, duplicate
+interning, view isolation, unscoped mode and removal from the middle.
+A linear directory is a potential regression for many live owners.
+
+## Picture example
+
+The example supplies its instance name, camera, view, picture and resource
+arguments from gt_stage. gt_start selects setup commands including the
+two simulation callbacks. gt_arrival orders recording, transfer and
+synchronization. The Rust driver reports failed setup or transfer back
+to K. The private checks cover each success and failure transition and
+short output buffers. The kernel suite passed 23/23 before integration.
+
+## Canonical pages
+
+A stock Rust probe encoded the borrowed map and verified that one
+entry after the count uses 200 bytes. Its independently hashed bytes
+equaled the map digest. The K specialization now writes the two signed
+coordinates and each three-byte cell. On load it checks the next key
+before requesting the cells, preserving the duplicate-key error even
+for a truncated payload. The sum of keyed SipHash-1-3 entries is cached
+per snapshot. First-difference selection uses the ordered K rows. A
+Rust adapter still supplies the public typed borrow, the core page-probe
+walk, data reflection and the diagnostic formatter. K controls storage
+requests, admission and comparison. A cold digest rescans all entries,
+where Rust can reuse unchanged subtrees. An additional Rust vector checks
+the bytes of two chunks including negative keys and high tile bits.
+The resulting 114 checks passed on all four execution paths.

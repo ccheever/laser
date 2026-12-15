@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -69,12 +70,9 @@ def sources(groups):
                     file = group/path
                     assert file.resolve().is_relative_to(group.resolve()) and file.suffix == '.lsrk'
                     files.append(file)
-        elif group.name == 'sizing':
-            # As published in sizing/NOTES.md until its SOURCES lands.
-            files.extend(group/(n+'.lsrk') for n in ('flex','track_math','spread','axis','groups','step'))
         else:
             files.extend(sorted(f for f in group.glob('*.lsrk') if f.name!='owner.lsrk'))
-        if group.name in ('geometry','place'):
+        if group.name in ('geometry','place','tracks','sizing'):
             expected={p for p in group.glob('*.lsrk') if p.name!='owner.lsrk'}
             assert expected=={p for p in files if p.parent==group},group
     assert len(set(files))==len(files), 'duplicate path in a SOURCES file'
@@ -119,8 +117,7 @@ def joined(run, laser, work, groups, names):
     return stats
 
 def group_directory(group, work):
-    # Stage legacy scripts without changing another writer's source tree.
-    # Both scripts read lib.lsrk on its own. Current unit splits the types.
+    # Stage each writer's sources and imports without changing its checkout.
     if group.name not in ('tracks','sizing'):
         return group
     stage=work/('stage_'+group.name)
@@ -129,26 +126,26 @@ def group_directory(group, work):
     shutil.copyfile(schema,stage/schema)
     shutil.copytree('vendor/layout',stage/'vendor/layout')
     script=(group/'oracle/check.py').read_text()
-    unit=stage/'vendor/layout/unit'
-    if 'unit/lib.lsrk' in script and 'types.lsrk' not in script and 'record LuResult:' not in (unit/'lib.lsrk').read_text():
-        print('Staging unit types and lib for',group,flush=True)
-        (unit/'lib.lsrk').write_bytes((unit/'types.lsrk').read_bytes()+b'\n'+(unit/'lib.lsrk').read_bytes())
+    if 'lengths/percentage.lsrk' in script and 'lengths/core_power.lsrk' not in script:
+        # Both group builds need the API's power helper beside percentage.
+        lengths=stage/'vendor/layout/api/lengths'
+        percent=lengths/'percentage.lsrk'
+        percent.write_bytes((lengths/'core_power.lsrk').read_bytes()+b'\n'+percent.read_bytes())
+        print('Staging core_power before percentage for', group, flush=True)
+    if group.name=='sizing':
+        (stage/'tracks').mkdir()
+        for src in track_inputs():
+            shutil.copyfile(src,stage/src)
     if group.name=='tracks' and sys.platform=='darwin' and '-Clto=' not in script:
         # The shipping release rlibs contain thin bitcode on macOS.
         flags='"-Cpanic=abort","-Adead_code"'
         assert script.count(flags)==1
         print('Linking the tracks harvest with -Clto=thin',flush=True)
         (stage/group.name/'oracle/check.py').write_text(script.replace(flags,flags+',"-Clto=thin"'))
-    if group.name=='sizing' and '--target-dir' not in (group/'oracle/integration.py').read_text():
-        # The binding archive changes with the owner hash, even at the same
-        # crate name/version. Keep Cargo fingerprints inside this run.
-        shell=stage/group.name/'check.sh'
-        anchor='mkdir -p "$CARGO_TARGET_DIR"'
-        content=shell.read_text()
-        assert content.count(anchor)==1
-        shell.write_text(content.replace(anchor,'export CARGO_TARGET_DIR="$PWD/../cargo"\n'+anchor))
-        print('Isolating sizing Cargo target',flush=True)
     return stage/group.name
+
+def track_inputs():
+    return [Path('tracks/math.lsrk'),Path('tracks/stages.lsrk')]
 
 def checks(groups,work,details=None):
     results = {}
@@ -157,10 +154,21 @@ def checks(groups,work,details=None):
         if script.exists():
             print('Running',script,flush=True)
             directory=group_directory(group,work)
-            results[str(group)] = subprocess.run(['bash','./check.sh'],cwd=directory).returncode
+            env=os.environ.copy()
+            if directory!=group:
+                # Both group scripts publish in a fresh child of the target.
+                # Isolate Cargo fingerprints and read only this run's evidence.
+                target=work/('cargo-'+group.name)
+                env['CARGO_TARGET_DIR']=str(target)
+                if env.get('GRID_COMPILER_COMMIT'):
+                    env['LASER_COMMIT']=env['GRID_COMPILER_COMMIT']
+            results[str(group)] = subprocess.run(['bash','./check.sh'],cwd=directory,env=env).returncode
             if not results[str(group)] and details is not None:
-                data=json.loads((directory/'evidence.json').read_text())
-                info={k:data[k] for k in ('rung1','rung2','rung3','wasm','harvest','abi_guards','additional_ignored_block','owner_cycles','targets','supplemental') if k in data}
+                artifact=directory/'evidence.json'
+                if directory!=group:
+                    (artifact,)=target.glob('*/evidence.json')
+                data=json.loads(artifact.read_text())
+                info={k:data[k] for k in ('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest','abi_guards','additional_ignored_block','owner_cycles','targets','supplemental') if k in data}
                 info['command']='cd '+str(group)+' && bash ./check.sh'
                 info['staged']=directory!=group
                 details[str(group)]=info
@@ -191,7 +199,7 @@ def provider_libraries(run, laser, work, abi):
     track=production([Path('tracks')],schema.read_text(),distribution=False)
     owner=track.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+Path('tracks/owner.lsrk').read_text()
     sizing=[Path('vendor/layout/unit/'+name+'.lsrk') for name in ('types','lib')]
-    sizing+=[schema,*sources([Path('sizing')]),Path('sizing/owner.lsrk')]
+    sizing+=[schema,*track_inputs(),*sources([Path('sizing')]),Path('sizing/owner.lsrk')]
     return dict(tracks=library('tracks',track),
                 session=library('session',owner,'GdTrackSession'),
                 sizing=library('sizing','\n'.join(p.read_text() for p in sizing),'GdSizing'))

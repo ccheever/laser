@@ -89,3 +89,18 @@ pub fn test_ct_ph_constant() -> bool:
 	if ct_placeholder_name(edit dst: dst.as_mut_slice().take_mut(4))!=0 or dst[0]!=44: return false
 	if ct_placeholder_name(edit dst: dst.as_mut_slice())!=5: return false
 	return base_compare(a: dst.as_slice(), b: b"empty")==0
+
+pub fn test_ct_ph_failure_publication() -> bool:
+	var r: FixedArray[u32, 22]=fixed_new()
+	var stack: FixedArray[u32, 7]=fixed_new()
+	var z: FixedArray[u32, 4]=fixed_new()
+	var v: FixedArray[u32, 4]=fixed_new()
+	var m: FixedArray[u32, 7]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	r[11]=22
+	r[0]=12
+	r[1]=1
+	if ct_placeholder_zero(data: b"", r: r.as_slice(), edit z: z.as_mut_slice(), edit v: v.as_mut_slice(), edit m: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=14: return false
+	r[1]=0
+	if ct_placeholder_materialize(data: b"", r: r.as_slice(), edit stack: stack.as_mut_slice(), edit z: z.as_mut_slice(), edit v: v.as_mut_slice(), edit m: m.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))!=15: return false
+	return ct_placeholder_materialize(data: b"", r: r.as_slice(), edit stack: stack.as_mut_slice(), edit z: z.as_mut_slice().take_mut(3), edit v: v.as_mut_slice(), edit m: m.as_mut_slice(), edit dst: dst.as_mut_slice())==15

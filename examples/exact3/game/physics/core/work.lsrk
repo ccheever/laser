@@ -1,7 +1,12 @@
-fn pc_work_empty() -> PcWork:
+pub fn pc_work_empty() -> PcWork:
 	return PcWork(active_gathers: 0, stamped_slots: 0, joint_visits: 0, constraint_rows: 0, written_rows: 0, published_events: 0)
 
-// The caller holds the exclusive session while applying a bump callback.
+// A user closure can reenter the same cell. Request a snapshot and
+// publish the completed value only on a normal return, as Cell::set does.
+@export_abi
+pub fn pc_work_request(debug: bool) -> bool:
+	return debug
+
 pub fn pc_work_bump(debug: bool, value: PcWork, edit cell: PcWork) -> bool:
 	if debug: cell=value
 	return debug

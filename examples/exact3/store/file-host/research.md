@@ -341,3 +341,46 @@ then verified and built without a Rust tree. A deliberately absent
 header constant in scratch produced the expected LSR0114 at joined
 line 517, which the runner attributed to core/request.lsrk line 11.
 The current eight-file release uses the constant subset only.
+
+The eight-module root check at ff3c572c6 passed 37,049 observations
+in 475 K tests on all three arms and rejected each of 143 targeted
+changes. Lean approved 128 sites with 94 left at runtime. The stock
+test name and outcome comparison matched all 1,187 entries, including
+ignored cases. Two hourly cases passed separately, bringing the total
+to 1,065. The error explorer reported 5,459 failed operations
+and no findings. The number of attempted faults varies across runs.
+
+## Cleanup lists and attempted work
+
+The volume uses the ordered list of names created by the current call
+to clean up a failure before publication. A successful rename can put
+two identical names in that list. The next unlink must remove both.
+K now projects the complete new ordering onto caller-owned path slots.
+Its comparisons retain leading current-directory components, ignore
+interior dots and redundant slashes and treat parent components as
+literal path components. The adapter materializes K's selected order
+as PathBuf values for Rust's volume. It repacks the whole list per
+operation, so growing a large list can take quadratic copying.
+
+An observer compared 676 pairs with Rust Path equality and recorded
+nine steps using the real Names operations on temporary files. The
+initial path mutation run stalled when a changed comparison caused a
+component scan to return the same offset. The optimized test process
+remained on that case for over three minutes. I terminated that run and
+bounded both loops by the input size. Flipping the same comparison now
+fails 14 tests. A new sample refused all 40 mutations in made.lsrk
+without timeout.
+
+For accounting the Rust observer captured 168 states after real or
+injected operations, starting from zero, 17 or u64::MAX. K charges
+the write attempt once across all partial completions. It separately
+charges speculative fill bytes and run allocations and counts sync,
+rename, directory sync and unlink before observing the result. All
+40 sampled changes in account.lsrk were refused without timeout.
+The adapter also submits stop and optional-work checks to K before
+issuing the callback. Native event storage, optional medium behavior,
+several primitive controls and platform calls remain in Rust.
+
+The ten-source admission sample had median times of 1,819,084 ns in
+Rust and 2,908,250 ns in K. Process peaks were 2,260,992 and 2,244,608
+bytes. This measures admission only, without path handling.

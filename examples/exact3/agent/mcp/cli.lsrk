@@ -71,3 +71,33 @@ pub fn mcp_exit(stage: u32, path, error: Slice[u8], edit dst: Slice[u8]) -> u64:
 	if stage==6: n=mcp_put(edit dst:, at: n, text: b"failed to serialize JSON output: ")
 	n=mcp_put(edit dst:, at: n, text: error)
 	return mcp_done(tag:, n:)
+
+// Last completed action and its outcome determine the next effect.
+// A directory and a regular file answer their respective predicates in yes.
+// io_error is true only when a fallible host action failed.
+@export_abi
+pub fn mcp_process(s: Slice[u8], action: u32, yes, io_error: bool, path, error: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if io_error:
+		var stage: u32=0
+		if action==10: stage=1
+		if action==12: stage=2
+		if action==15: stage=3
+		if action==16: stage=4
+		if action==18: stage=5
+		if action==17: stage=6
+		return mcp_exit(stage:, path:, error:, edit dst:)
+	if action==0: return mcp_cli(s:, stage: 0, edit dst:)
+	if action==10: return mcp_done(tag: 16, n: 0)
+	if action==11:
+		if yes: return mcp_done(tag: 13, n: mcp_cli_suffix(directory: true, edit dst:))
+		return mcp_done(tag: 14, n: 0)
+	if action==13: return mcp_done(tag: 14, n: 0)
+	if action==14:
+		if yes: return mcp_cli(s:, stage: 2, edit dst:)
+		return mcp_cli(s:, stage: 1, edit dst:)
+	if action==12: return mcp_done(tag: 15, n: 0)
+	if action==15: return mcp_cli(s:, stage: 3, edit dst:)
+	if action>=20 and action<=25: return mcp_done(tag: 17, n: 0)
+	if action==17: return mcp_done(tag: 18, n: 0)
+	if action==16 or action==18: return 0
+	return mcp_exit(stage: 0, path:, error: b"invalid process completion", edit dst:)

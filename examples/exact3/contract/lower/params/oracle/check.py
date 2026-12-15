@@ -11,10 +11,10 @@ env['TMPDIR']=str(work)
 laser=env['LASER']
 oracle=root/'oracle'
 cmds=[]
-def run(label, *args, cwd=work, fail=False):
+def run(label, *args, cwd=None, fail=False):
     cmds.append(' '.join(map(str,args)).replace(str(work),'$WORK').replace(str(target),'$CARGO_TARGET_DIR')
                 .replace(str(oracle),'oracle').replace(laser,'$LASER'))
-    result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    result=subprocess.run(args,cwd=cwd or work,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(label+'.log')).write_text(result.stdout)
     if bool(result.returncode)!=fail or (fail and 'FAIL test_cl_' not in result.stdout):
         sys.exit(f'{label} exit {result.returncode}\n'+result.stdout[:3000]+result.stdout[-600:])
@@ -27,7 +27,7 @@ def rust(name,*flags):
         deps.extend(["-L",f"dependency={d}"])
     for crate in ['contract_lower','contract_syntax','exact_kernel_style']:
         deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
-    run(name+'_build','rustc','--edition=2024','-O','-C','panic=abort',name+'.rs',*deps,*flags,'-o',name)
+    run(name+'_build','rustc','--edition=2024','-O','-C','panic=abort','-C','lto=thin','-C','embed-bitcode=yes','-C','codegen-units=1',name+'.rs',*deps,*flags,'-o',name)
 
 def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
@@ -36,7 +36,7 @@ def replay(raw):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*vals=line.split('\t')
-        labels={'names':'id p token full'}[tag].split()
+        labels={'shown':'s data value','collision':'data value want','rewrite':'s data value bad','names':'id p token full','motion':'s data _flags value want','found':'s _flags want','row':'s _yes','var':'s data _flags _status _quote value reason notes _owner whole _fb'}[tag].split()
         assert len(labels)==len(vals)
         args=', '.join(k.lstrip('_')+': '+(v if k.startswith('_') else lit(v)) for k,v in zip(labels,vals))
         cases[tag].append('  if not cl_params_test_'+tag+'('+args+'): return false\n')
@@ -65,6 +65,8 @@ if __name__=='__main__':
     assert mode in [[],['bench'],['harvest']]
     run('cargo','cargo','build','--offline','--locked','--release','-p','contract-lower',
         '-p','contract-syntax','-p','exact-kernel-style',cwd=tree)
+    from private import prepare
+    prepare(tree,work)
     rust('vectors')
     raw=run('vectors','./vectors')
     if mode==['harvest']:
@@ -83,7 +85,12 @@ if __name__=='__main__':
     print('Lean',approved,total,flush=True)
     if mode==['bench']:
         rust('bench','-L','.', '-l','static=params')
-        print(run('bench','/usr/bin/time','-f','peak_rss_kib=%M','./bench'))
+        if sys.platform=='darwin':
+            samples=run('bench','/usr/bin/time','-l','./bench')
+            print(samples.split('\n         ')[0].split(' real')[0].rsplit('\n',1)[0])
+            print('peak_rss_kib='+str(int(re.search(r'(\d+) +maximum resident set size',samples)[1])//1024))
+        else:
+            print(run('bench','/usr/bin/time','-f','peak_rss_kib=%M','./bench'))
         sys.exit()
     evidence['rung1']=dict(commands=cmds,approved=approved,residual=total-approved)
     cmds=rust_commands
@@ -93,9 +100,21 @@ if __name__=='__main__':
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
     assert passed==total>0 and '3-arm parity' in result
     mutations=[('0x01000193','0x01000191'),('pos: n, part: param)\n','pos: n, part: b"x")\n')]
+    mutations.extend([
+        ('if cl_same(a: old, b: file): break','if not cl_same(a: old, b: file): break'),
+        ('if size>best.value-best.key:', 'if size<best.value-best.key:'),
+        ('if text[i-1]==35 or','if text[i-1]==36 or'),
+        ('part: names.tail(p.value).take(p.end-p.value))','part: b"wrong")'),
+        ('if not dot or','if dot or'),
+        ('b"animationDelay"', 'b"animationLater"') if 'b"animationDelay"' in source else ('b"-timing-function"', 'b"-timed-function"'),
+        ('if hole and next==s.len:', 'if hole and next!=s.len:'),
+        ('if call.kind>1 or call.next!=s.len:', 'if call.kind>0 or call.next!=s.len:'),
+        ('if call.kind<2 and cl_var_tokens_host_property', 'if call.kind>2 and cl_var_tokens_host_property'),
+        ('b"exact-keyboard-inset-bottom"', 'b"exact-keyboard-inset-top"'),
+    ])
     for i,(before,after) in enumerate(mutations):
         assert before in source
-        parity('mut'+str(i),source.replace(before,after)+tests,True)
+        parity('mut'+str(i),source.replace(before,after,1)+tests,True)
     exports=re.findall(r'^pub fn (test_cl_\w+)\(',tests,re.M)
     assert len(exports)==total
     (work/'suite.lsrk').write_text(source+tests.replace('pub fn test_cl_','@export_abi\npub fn test_cl_'))

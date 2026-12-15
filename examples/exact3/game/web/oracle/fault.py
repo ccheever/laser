@@ -15,6 +15,7 @@ tests = Path("oracle/stamp.lsrk").read_text()+replay(
 source=joined()+'\n'+tests
 blocks={m[1]:m[0] for m in re.finditer(r'^(?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n)+',source,re.M)}
 constants='\n'.join(re.findall('^const .+$',source,re.M))+'\n'
+constants+="\n".join(re.findall(r"^(?:pub )?(?:sum|record) \w+:\n(?:\t[^\n]*\n)+",source,re.M))+"\n"
 def children(name):
     return set(re.findall(r'\b(\w+)\(',blocks[name])) & blocks.keys() - {name}
 def closure(name):

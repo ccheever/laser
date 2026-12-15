@@ -74,3 +74,15 @@ pub fn seam_upload_message(start: bool,loaded,total: u64,edit dst: Slice[u8],edi
 	sizes[1]=p-n
 	sizes[2]=written
 	return true
+
+@export_abi
+pub fn seam_upload_reason(status: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if status==0: return 0
+	if status==1: return gr_put(edit dst:,p: 0,s: b"exactUploadProgress reports an upload's progress to its stream: give exactStream too")
+	if status==2: return gr_put(edit dst:,p: 0,s: b"exactUploadProgress: a WebSocket sends no body")
+	if status==3: return gr_put(edit dst:,p: 0,s: b"exactUploadProgress: an upload is an http: or https: request")
+	if status==4: return gr_put(edit dst:,p: 0,s: b"exactUploadProgress: a long poll sends no body")
+	if status==5: return gr_put(edit dst:,p: 0,s: b"exactUploadProgress: a GET or HEAD request sends no body")
+	if status==6: return gr_put(edit dst:,p: 0,s: b"exactUploadProgress: an upload follows its redirects")
+	return SEAM_NONE

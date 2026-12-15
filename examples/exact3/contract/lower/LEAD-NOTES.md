@@ -48,3 +48,24 @@ expression and descriptor layouts. Names use UTF-8. Consume the five
 production sources in tags/sources.txt after foundation. No private copy
 of tables or types is needed. All tag and attribute lookup results, the
 head vocabulary, target rows and spelling functions are available now.
+
+## Tags validation and tree consumers
+
+The shared library now includes cl_tags_validate_list, cl_tags_check_exclusion,
+cl_tags_flex_container, cl_tags_multicol_on_flex, cl_tags_host_transform_recipients,
+cl_tags_link_colour and cl_tags_link_color. See the attribute stream, tree
+projection, publication order and builder requests in tags/README.md.
+These calls use the frozen schema without changing a field. The host
+transform pass uses the class and overflow producers' results. Geometry
+and OS requests are outside that pass.
+
+## groups
+
+Ready on the frozen records, tag dispatch and the first styles slice
+at 9216313cd. For grouped.rs call cl_styles_longhands with an authored
+UTF-8 name and a disjoint byte buffer. The result is the byte count
+for NUL-separated names in order or CL_NONE on refusal. The caller owns
+the bytes. Of the 13 files, grouped.rs still needs computed_list and
+sides, and grouped/shadow.rs needs keyframes::constant. Please leave
+those three calls explicit in the coverage notes until wired. The other
+11 files have no direct call into those modules.

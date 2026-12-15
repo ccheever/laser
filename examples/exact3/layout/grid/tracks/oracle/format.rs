@@ -1,7 +1,9 @@
 // Field transport shared by the tracing build and the K adapter.
 fn calc_data(table: &CalcTable) -> (Vec<u32>, bool) {
     let (entries, flag) = table.gd_data();
-    let mut data = Vec::new();
+    let count = u32::try_from(entries.len()).expect("calc table exhausted");
+    let words = count.checked_mul(7).expect("calc word count exhausted");
+    let mut data = Vec::with_capacity(words as usize);
     for e in entries {
         for v in [e.px, e.fraction] {
             let b = v.to_bits();

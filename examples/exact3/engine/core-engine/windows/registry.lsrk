@@ -13,6 +13,12 @@ fn ce_windows_find(rows: Slice[u64], sid: u64) -> u32:
 			hi=mid
 	return lo
 
+// Empty targets need no pool bytes. A one-based offset past the end of
+// a full u32 pool would spill into the length field.
+fn ce_windows_span(used, length: u32) -> u64:
+	if length==0: return 1
+	return (as_u64(length)<<32)|as_u64(used+1)
+
 fn ce_windows_target(edit rows: Slice[u64], edit pool: Slice[u8], index: u32, present: bool, target: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let n=as_u32(rows[0])
@@ -24,7 +30,7 @@ fn ce_windows_target(edit rows: Slice[u64], edit pool: Slice[u8], index: u32, pr
 		used+=as_u32(rows[2+3*i]>>32)
 	used-=removed
 	if present:
-		if target.len>pool.len-used or used==4294967295: return 1
+		if target.len>pool.len-used: return 1
 		if base_validate(target)!=as_u64(target.len): return 2
 	// No movement before capacity and encoding have been checked.
 	if removed>0:
@@ -38,7 +44,7 @@ fn ce_windows_target(edit rows: Slice[u64], edit pool: Slice[u8], index: u32, pr
 	if present:
 		for i in 0..<target.len:
 			pool[used+i]=target[i]
-		rows[slot]=(as_u64(target.len)<<32)|as_u64(used+1)
+		rows[slot]=ce_windows_span(used:, length: target.len)
 	return 0
 
 @export_abi
@@ -186,3 +192,31 @@ pub fn ce_exact_app_broadcast_fence(edit header: Slice[u64], edit url: Slice[u8]
 	header[3]=as_u64(next.len)
 	if header[1]!=18446744073709551615: header[1]=header[1]+1
 	return 0
+
+// Allocate the next backing loan only after a K capacity refusal. Never
+// enlarge the callback array merely because a target is long.
+@export_abi
+pub fn ce_windows_reserve(rows: Slice[u64], pool_size, incoming: u32, registering: bool, sid: u64, edit sizes: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if sizes.len<2: return false
+	let count=ce_exact_app_window_count(rows)
+	var at: u32=0
+	if count!=0: at=ce_windows_find(rows:, sid:)
+	let fresh=at==count or rows[1+3*at]!=sid
+	var need=as_u64(1)+as_u64(count)*3
+	if registering and fresh: need+=3
+	var bytes=as_u64(incoming)
+	for i in 0..<count:
+		if fresh or i!=at: bytes+=(rows[2+3*i]>>32)
+	if need>4294967295 or bytes>4294967295: return false
+	var cells=as_u64(rows.len)
+	if cells<need:
+		cells=need
+		if need<=2147483647: cells=need*2
+	var size=as_u64(pool_size)
+	if size<bytes:
+		size=bytes
+		if bytes<=2147483647: size=bytes*2
+	sizes[0]=as_u32(cells)
+	sizes[1]=as_u32(size)
+	return true

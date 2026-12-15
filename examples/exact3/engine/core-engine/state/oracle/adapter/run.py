@@ -1,10 +1,11 @@
 import os,re,subprocess,shutil
 from pathlib import Path
 from adapter.patch import install
+from reference import workspace
 
 def integrated(rust,tmp):
     os.environ['CE_STATE_ABI']=str(tmp)
-    root=install(rust,tmp)
+    root=workspace(rust,tmp/'reference')
     result={'passed':False,'packages':{},'commands':[]}
 
     def cargo(name,cmd,cwd=root,blocked=False):
@@ -31,13 +32,14 @@ def integrated(rust,tmp):
         return True
 
     cmd='cargo test --offline --locked -p exact-core-engine'
+    stock=cargo('stock',cmd+' --test contract',blocked=True)
+    assert root==install(rust,tmp)
     cargo('worker','cargo test --offline --locked -p exact-engine-worker')
     cargo('unit',cmd+' --lib')
     if cargo('integrated',cmd,blocked=True):
         result['passed']=True
         return result
-    # Establish the same failure in a tree with no injected adapter.
-    assert not cargo('stock',cmd+' --test contract',rust,True)
+    assert not stock
     examples=root/'engine/core-engine/examples'
     examples.mkdir(exist_ok=True)
     regen=examples/'ce_regen.rs'
@@ -51,7 +53,7 @@ def integrated(rust,tmp):
     original=fixture.read_bytes()
     try:
         fixture.write_bytes(data)
-        cargo('regenerated',cmd)
+        cargo('regenerated',cmd+' --test *')
     finally:
         fixture.write_bytes(original)
     return result

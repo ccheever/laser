@@ -8,6 +8,7 @@ mod placement {
     include!(concat!(env!("GRID_REF"), "/src/placement.rs"));
 
     include!("cells.rs");
+    include!("phases.rs");
 
     pub fn extents() {
         for (first, end, start, span, limit) in [
@@ -110,5 +111,6 @@ fn main() {
     placement::lines();
     placement::extents();
     placement::cells();
+    placement::phases();
     repeat::cases();
 }
