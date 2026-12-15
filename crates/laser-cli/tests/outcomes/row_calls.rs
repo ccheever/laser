@@ -351,3 +351,102 @@ fn bounds_trap_after_a_sibling_edit_unwinds_pilot() {
     ));
     assert_eq!(args, saved);
 }
+
+// @ref LLP 0043.025.005#one-suspended-local — trace mode retains
+// the copy path. Compare both paths at the same fuel and trap boundaries.
+#[test]
+fn read_length_before_the_move_and_restore_on_unwind() {
+    let t = trial("row-order");
+    t.write(
+        "app.lsrk",
+        r#"from "types.lsrk" import Row, Leaf
+from "bridge.lsrk" import apply
+pub fn length(src:Slice[Row], edit dst:Slice[Row]) -> bool:
+  return apply(src:,edit dst:,at:dst.len)
+pub fn late(src:Slice[Row], edit dst:Slice[Row], d:u32) -> bool:
+  return apply(src:,edit dst:,at:1/d)
+"#,
+    );
+    let p = load_k_program(&t.0.join("app.lsrk")).unwrap();
+    assert!(!p.has_errors());
+    let root = p.modules.last().unwrap();
+    let leaf = |x| Val::Record(RecordId(1), vec![Val::Int(1), Val::Int(x)]);
+    let row = |a, b| Val::Record(RecordId(0), vec![leaf(a), leaf(b)]);
+    let src = Val::Slice(vec![row(3, 4), row(8, 9)]);
+    let dst = Val::Slice(vec![row(1, 2)]);
+    for fuel in 0..=3 {
+        let mut plain = PilotState::new_program(root, &p.modules, fuel);
+        let mut traced = PilotState::new_program(root, &p.modules, fuel);
+        let mut args = [src.clone(), dst.clone()];
+        let mut slow = args.clone();
+        let result = plain.eval_fn("length", &mut args);
+        assert_eq!(result, traced.eval_fn_with_trace("length", &mut slow).0);
+        assert_eq!(args, slow);
+        if fuel < 2 {
+            assert_eq!(result, ExecOutcome::Trap(PilotTrap::FuelExhausted));
+            assert_eq!(args[1], dst);
+        } else {
+            assert_eq!(result, ExecOutcome::Return(Val::Bool(false)));
+            assert_eq!(args[1], Val::Slice(vec![row(9, 8)]));
+        }
+        assert_eq!(args[0], src);
+    }
+    let mut pilot = PilotState::new_program(root, &p.modules, 500);
+    let mut args = [src.clone(), dst.clone(), Val::Int(0)];
+    assert_eq!(
+        pilot.eval_fn("late", &mut args),
+        ExecOutcome::Trap(PilotTrap::DivByZero)
+    );
+    assert_eq!(args[1], dst);
+    args[2] = Val::Int(1);
+    assert_eq!(
+        pilot.eval_fn("late", &mut args),
+        ExecOutcome::Return(Val::Bool(false))
+    );
+    assert_eq!(args[1], Val::Slice(vec![row(9, 8)]));
+}
+
+#[test]
+fn multiple_edits_keep_validation_atomic() {
+    let t = trial("separate-row-edits");
+    t.write(
+        "ops.lsrk",
+        r#"from "types.lsrk" import Leaf, Row
+pub fn swap(edit a:Slice[Row],edit b:Slice[Row]) -> bool:
+  let first=a[0]
+  a[0]=b[0]
+  b[0]=first
+  return false
+"#,
+    );
+    t.write(
+        "app.lsrk",
+        r#"from "types.lsrk" import Row, Leaf
+from "ops.lsrk" import swap
+pub fn exchange(edit a:Slice[Row],edit b:Slice[Row]) -> bool:
+  return swap(edit a:,edit b:)
+"#,
+    );
+    let p = load_k_program(&t.0.join("app.lsrk")).unwrap();
+    assert!(!p.has_errors());
+    let mut pilot = PilotState::new_program(p.modules.last().unwrap(), &p.modules, 500);
+    let slice = |x| {
+        Val::Slice(vec![Val::Record(
+            RecordId(0),
+            vec![Val::Record(RecordId(1), vec![Val::Int(1), Val::Int(x)]); 2],
+        )])
+    };
+    let mut args = [slice(4), Val::Slice(vec![Val::Unit])];
+    let saved = args.clone();
+    assert!(matches!(
+        pilot.eval_fn("exchange", &mut args),
+        ExecOutcome::Trap(PilotTrap::Unsupported(_))
+    ));
+    assert_eq!(args, saved);
+    args[1] = slice(7);
+    assert_eq!(
+        pilot.eval_fn("exchange", &mut args),
+        ExecOutcome::Return(Val::Bool(false))
+    );
+    assert_eq!(args, [slice(7), slice(4)]);
+}
