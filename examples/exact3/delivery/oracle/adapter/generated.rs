@@ -183,7 +183,7 @@ fn main() {
                 s.push(b"0123456789ABCDEFabcdef"[random.next() % 22] as char);
             }
             if random.next() % 8 == 0 {
-                s.push(random.pick(&["é", "g", "_", "\n", " ", "\0"]));
+                s.push_str(random.pick(&["é", "g", "_", "\n", " ", "\0"]));
             }
             s
         };
