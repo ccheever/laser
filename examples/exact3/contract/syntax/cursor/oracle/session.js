@@ -61,3 +61,27 @@ for(const [lines,bytes,code] of [[3,10,3],[4,9,6],[4,10,0]]) {
   count++
 }
 console.log(count,"Wasm parser session cases matched")
+const history=words(1024,40)
+history.set([4,6,7,12,0,1,1,1,1,1, 4,5,7,12,1,1,1,1,1,1,
+             4,6,7,13,2,1,1,1,1,1, 4,6,7,12,3,1,1,1,1,1])
+let queries=0
+for(const [size,key,n] of [[6,0,3],[5,0,0xffffffff],[1,5,1]]) {
+  words(800,5).set([4,6,7,12,0])
+  assert.equal(api.laser_cs_p_span_map(slice(0,1024,40),slice(1,800,key),slice(2,1200,size),out),0)
+  assert.equal(words(64,1)[0],n)
+  if(n===3) assert.deepEqual([...words(1200,6)],[1,1,0,3,2,2])
+  if(n===1) assert.equal(words(1200,1)[0],3)
+  queries++
+}
+for(const [used,id,next,length] of [[0,0,1,1],[1,1,1,1],[1,2,0,1]]) {
+  assert.equal(api.laser_cs_p_store_extent(used,id,slice(1,1024,10),slice(2,1200,20),out),0)
+  assert.deepEqual([...words(64,2)],[next,length])
+  assert.deepEqual([...words(1200,10)],[...words(1024,10)])
+  queries++
+}
+for (const keep of [0,1]) {
+  assert.equal(api.laser_cs_p_extent_close(2,1,keep,out),0)
+  assert.equal(words(64,1)[0],1+keep)
+  queries++
+}
+console.log(queries,"Wasm span and extent cases matched")

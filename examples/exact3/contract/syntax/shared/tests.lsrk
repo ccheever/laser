@@ -1,3 +1,4 @@
+from "occurrences.lsrk" import CsOccurrenceTable, CsExpressionExtent, cs_occurrences, cs_occurrence_close, cs_occurrence_write, cs_occurrence_read
 from "session.lsrk" import CsParseSession, cs_session_open, cs_session_request, cs_session_resume, cs_session_write, cs_session_read
 from "locations.lsrk" import CsSpanEntry, cs_span_lower, cs_span_find, cs_span_set
 from "edits.lsrk" import CsRepairRange, cs_repair_after, cs_repair_insert
@@ -84,3 +85,32 @@ pub fn cs_storage_probe(key: u32) -> u32:
 
 pub fn test_cs_storage() -> bool:
   return cs_storage_probe(17)==42 and cs_storage_probe(4294967295)==0
+
+@export_abi
+pub fn cs_occurrence_probe(first, last: u32) -> u32:
+  var dst: FixedArray[u32, 20]=fixed_new()
+  var t=cs_occurrences(count: 0, mark: 0)
+  var pair=CsExpressionExtent(first_line: 1, first_col: first, first_end: 6, first_source: 11, first_id: 0, last_line: 5, last_col: 7, last_end: last, last_source: 11, last_id: 0)
+  if cs_occurrence_write(edit table: t, edit dst: dst.as_mut_slice(), prior: 1, pair:)!=0: return 1
+  if cs_occurrence_write(edit table: t, edit dst: dst.as_mut_slice(), prior: 0, pair:)!=1: return 2
+  var sub=cs_occurrences(count: t.count, mark: t.count)
+  pair.last_id=2
+  if cs_occurrence_write(edit table: sub, edit dst: dst.as_mut_slice(), prior: 0, pair:)!=2: return 3
+  if cs_occurrence_write(edit table: sub, edit dst: dst.as_mut_slice(), prior: 0, pair:)!=0: return 4
+  let b=cs_occurrence_read(src: dst.as_slice(), id: 2)
+  if b.first_col!=first or b.last_end!=last or b.last_id!=2 or b.last_source!=11: return 5
+  if cs_occurrence_close(edit table: sub, keep: false)!=1: return 6
+  pair.first_line=9
+  if cs_occurrence_write(edit table: t, edit dst: dst.as_mut_slice(), prior: 1, pair:)!=1: return 7
+  let a=cs_occurrence_read(src: dst.as_slice(), id: 1)
+  if a.first_line!=9 or a.last_line!=5 or a.first_end!=6 or a.last_col!=7: return 8
+  if cs_occurrence_close(edit table: t, keep: true)!=1: return 9
+  return 42
+
+pub fn test_cs_occurrence_probe() -> bool:
+  return cs_occurrence_probe(first: 4, last: 7)==42
+
+@export_abi
+pub fn cs_read_guard(src: Slice[u32], id: u32) -> u32:
+  let row=cs_occurrence_read(src:, id:)
+  return row.first_line

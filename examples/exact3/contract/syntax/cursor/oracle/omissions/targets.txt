@@ -20,6 +20,7 @@ cs_p_decl_result repair
 cs_p_duplicate_attr match
 cs_p_element_name repair
 cs_p_element_next match
+cs_p_extent_close repair
 cs_p_file_outcome match
 cs_p_file_refusals match
 cs_p_file_request repair
@@ -58,9 +59,11 @@ cs_p_session_open repair
 cs_p_side_frame match
 cs_p_signature_step match
 cs_p_source_text output
+cs_p_span_map match
 cs_p_spelling match
 cs_p_statement match
 cs_p_statement_close match
+cs_p_store_extent match
 cs_p_timeline_row match
 cs_p_view_plan output
 cs_p_word match

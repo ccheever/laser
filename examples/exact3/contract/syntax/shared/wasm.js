@@ -31,3 +31,18 @@ for(const key of [0,1,77,0x80000000,0xfffffffe,0xffffffff]){
   assert.equal(new Uint32Array(api.memory.buffer)[at+2],key===0xffffffff?0:42)
 }
 console.log("6 Wasm storage probes matched")
+for(const [first,last] of [[0,0],[1,1],[9,27],[0x80000000,0xffffffff]]) {
+  assert.equal(api.laser_cs_occurrence_probe(first,last,heap+8),0)
+  assert.equal(new Uint32Array(api.memory.buffer)[at+2],42)
+}
+console.log("4 Wasm occurrence probes matched")
+const guard=new Uint32Array(api.memory.buffer,heap,20)
+guard.set([heap+16,10,0,0,17])
+assert.equal(api.laser_cs_read_guard(heap,1,heap+8),0)
+assert.equal(guard[2],17)
+for (const id of [0,2,3]) {
+  // The K requires clause refuses a bad row before arithmetic or indexing.
+  assert.equal(api.laser_cs_read_guard(heap,id,heap+8),4)
+  assert.equal(guard[2],17)
+}
+console.log("4 Wasm range precondition probes matched")

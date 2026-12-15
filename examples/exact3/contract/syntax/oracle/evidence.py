@@ -154,15 +154,19 @@ def combined():
     checked,all_tests=numbers("shared.log",r"(\d+)/(\d+) passed")
     wasm,=numbers("shared.log",r"(\d+) Wasm session probes matched")
     storage,=numbers("shared.log",r"(\d+) Wasm storage probes matched")
-    assert checked==all_tests and checked>=4 and wasm>=22 and storage>=6
+    assert checked==all_tests and checked>=5 and wasm>=22 and storage>=6
     for module in (src/"shared/sources.txt").read_text().splitlines():
         assert graph["sha256"][module]==digest(src/"shared"/module)
         assert module in graph["modules"]
     assert graph["sha256"]["session.lsrk"]==digest(src/"shared/session.lsrk")
     graph_sessions,=numbers("graph.session.log",r"(\d+) Wasm parser session cases matched")
+    span_cases,=numbers("graph.session.log",r"(\d+) Wasm span and extent cases matched")
+    assert span_cases==8
+    for kind in ("occurrence","range precondition"):
+        assert (4,)==numbers("shared.log",r"(\d+) Wasm "+kind+" probes matched")
     assert graph_sessions==29 and "native session loans matched" in get("actions.log")
     graph["session"]=dict(command="bash shared/check.sh",tests=checked,wasm=wasm,storage=storage,
-                          graph_command="node cursor/oracle/session.js graph.wasm",graph_cases=graph_sessions)
+                          graph_command="node cursor/oracle/session.js graph.wasm",graph_cases=graph_sessions,span_cases=span_cases,occurrence=4,range_precondition=4)
     roots,refusals,controls=numbers("actions.log",r"(\d+) Wasm statement rows, (\d+) refusals, (\d+) control requests")
     assert roots+refusals+controls==115 and roots and refusals and controls==2
     assert (roots,refusals,controls)==(44,69,2)

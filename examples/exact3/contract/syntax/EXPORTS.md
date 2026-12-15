@@ -202,3 +202,16 @@ the remaining parser productions and normalization.
   and views. Keep this lease for cs_ast_extend, stage and commit.
   Expansion can append or redirect rows without renumbering an
   earlier occurrence.
+
+## occurrences.lsrk
+
+Vendor **shared/occurrences.lsrk** for the parser's per-source ranges.
+CsOccurrenceTable holds count and mark in u32 words. Initialize it
+with cs_occurrences(count, mark) where the mark is at most count.
+CsExpressionExtent stores two spans by value in first and last order,
+each with line, column, end column, source and occurrence. Supply ten
+words per entry. cs_occurrence_write appends on prior zero or updates
+an existing one-based ID. It returns zero on failure. cs_occurrence_read
+takes a live nonzero ID. cs_occurrence_close returns the count after
+keeping or discarding rows appended after the mark. An interpolation
+must only append or update its own new rows until it closes.

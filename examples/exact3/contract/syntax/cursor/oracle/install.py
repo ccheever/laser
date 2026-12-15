@@ -241,3 +241,21 @@ replace("parser/migration.rs", "//! Repairs recorded", "#[cfg(test)]\n#[derive(C
                   ("session.rs", "repair_adapter.rs", "margins.rs", "outcome.rs")))
 replace("migrate.rs", "    start: Span,\n    end: Span,\n    text: String,", "}\n\nimpl Edit {",
         "    pub(crate) start: Span,\n    pub(crate) end: Span,\n    pub(crate) text: String,\n")
+
+replace("parser.rs", "    names: NameSpans,", "    /// Expression IDs index",
+        "    names: ParserSpans,\n    margin_ranges: Vec<(Span, Span, Span)>,\n")
+replace("parser.rs", "    expression_ranges: Vec<(Span, Span)>,", "    /// Expressions (and prefix",
+        "    expression_ranges: OccurrenceLoan,\n")
+replace("parser.rs", "                        std::mem::take(&mut self.expression_ranges),",
+        "                    return self.publish_file(file, errors, normalize);", """                        std::mem::take(&mut self.expression_ranges).publish(),
+                    );
+                    file.names = std::mem::take(&mut self.names).publish();
+""")
+replace("parser.rs", "struct Parser<'src> {", "    source: &'src str,",
+        (adapter / "extent_loan.rs").read_text() + "\nstruct Parser<'src> {\n")
+replace("parser/expr.rs", "    #[inline(never)]\n    pub(super) fn record_expression(",
+        "    pub(super) fn expr(&mut self)", (adapter / "record.rs").read_text())
+replace("parser/expr.rs", "            if result.is_err() {\n                self.expression_ranges.truncate(mark);",
+        "            let e = result?;", "            self.expression_ranges.close(mark, result.is_ok());\n")
+replace("parser/expr.rs", "                self.expression_ranges.truncate(mark);",
+        '                return sub.err("syntax-template-expr"', "                self.expression_ranges.close(mark, false);\n")

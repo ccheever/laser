@@ -56,6 +56,7 @@ pub fn repair_samples() {
     for raw in [false, true] {
         for source in [
             "component A\n  view\n    column margin-top=-5%\n".to_owned(),
+            "fn f() -> string = `${(1 + 2)}`\n".to_owned(),
             "component App\n  view\n    input margin-top=- 8 margin-bottom=42\n".to_owned(),
             "component A\n  view\n    text \"unknown\\q\"\n".to_owned(),
             "component A\n  view\n    column margin-left=(2 + 5)\n".to_owned(),
@@ -68,7 +69,7 @@ pub fn repair_samples() {
                 Ok(file) => Some(file),
                 Err(partial) => partial.file.as_deref(),
             };
-            println!("session {:?} {:?} {}", file.map(|f| &f.names.margin_values),
+            println!("session {:?} {:?} {}", file.map(|f| (&f.names.margin_values, f.names.expressions.0.get(&73))),
                 result.as_ref().err().map(|p| &p.errors), edits.len());
         }
     }

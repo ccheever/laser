@@ -7,6 +7,15 @@ from seeds import run
 
 tests=Path('cursor_tests.lsrk').read_text()
 seeds=[
+    ('name_lookup','ids[0]=id\n    return 1','ids[0]=0\n    return 1','span_map'),
+    ('name_map_key','ids[2*i]=entry.key','ids[2*i]=entry.value','span_map'),
+    ('name_map_end','size>ids.len/2','size>=ids.len/2','span_map'),
+    ('name_map_source','source_id: pairs[j+3]','source_id: 0','span_map'),
+    ('extent_id','id=count+1\n    table.count=id','id=count\n    table.count=id','extent_loan'),
+    ('extent_tail','dst[i+9]=pair.last_id','dst[i+9]=pair.first_id','extent_loan'),
+    ('extent_first','dst[i+3]=pair.first_source','dst[i+3]=pair.last_source','extent_loan'),
+    ('extent_mark','if not keep: table.count=table.mark','if keep: table.count=table.mark','extent_loan'),
+    ('extent_prior','prior>count: return 0','prior>=count: return 0','extent_loan'),
     ('session_mode','if normalize: mode=1','if normalize: mode=2','entry_session'),
     ('session_options','if request==3: p.canonical_option_edits=0','if request==4: p.canonical_option_edits=0','entry_session'),
     ('session_lexical','if s.lexical>0:', 'if s.lexical>1:', 'entry_session'),
