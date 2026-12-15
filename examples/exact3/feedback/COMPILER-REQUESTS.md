@@ -33,7 +33,7 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 | 20 | Call for effects | **Changed**. A `unit` statement gives `"passed":1,"failed":0`. Discarding the original `bool` gives `[LSR0105] a call statement must return unit`. |
 | 21 | Match an integer | **Open**. `K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):` |
 | 22 | Assign `o.inner.x` | **Fixed**. `"passed":1,"failed":0` and `laser_test_ns_assign status 0 result 1`. |
-| 23 | Shift `u64` by `8*i` with `i: u32` | **Fixed**. `"passed":1,"failed":0` and `laser_test_sh_byte status 0 result 1`. |
+| 23 | Shift `u64` by `8*i` with `i: u32` | **Changed**. `"passed":1,"failed":0` and `laser_test_sh_byte status 0 result 1`. | The masked count gives ``[LSR0105] binary operands have different integer types: `u64` and `u32` ``.
 | 24 | Supply scalar operations on both targets | **Changed**. `laser_test_fm_mod status 0 result 1`. Floor, truncation and both population counts pass on all arms and wasm. ``[LSR0102] unknown K function `u32_to_f32` ``. |
 | 25 | Select an owner target and return a record | **Open**. Both targets with `--owner` give `--target requires check, verify, build or native test on a source file`. `native K build: only scalars and private messages may cross a persistent owner boundary`. |
 | 26 | Certify recursive traversal | **Open**. `"passed":1,"failed":0`, then `Lean cannot check this recursive call.` Wasm gives `error: wasm32 Lean certify gate failed (0/3 sites Lean-certified)`. |
@@ -46,7 +46,7 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 | 33 | Escape a file stem in generated C | **Fixed**. `"passed":1,"failed":0` and `laser_test_nd_const status 0 result 1`. Ordinary native and wasm builds pass. Owner and assembly paths still require identifier stems. |
 | 34 | Diagnose slice equality before Clang | **Fixed**. ``[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]` ``. |
 | 35 | Explain the exponent in `1e-9` | **Fixed**. `a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements`. |
-| 36 | End a temporary view after comparison | **Fixed**. `check 36-loan-hint.lsrk: OK` and `laser_test_ln_loan status 0 result 1`. |
+| 36 | End a temporary view after comparison | **Changed**. `check 36-loan-hint.lsrk: OK` and `laser_test_ln_loan status 0 result 1`. | A named slice gives ``aliasing conflict on `buf`: cannot acquire Exclusive access while Shared lock (from 50..64) is active (Law 1)``.
 | 37 | Give usable guidance for stored views | **Fixed**. `Keep the storage separate. For a slice, store an offset and length as integers, then check them against the original storage when borrowing again.` The second declaration still gets ``[LSR0101] unknown type `Span` ``. |
 | 38 | Raise a panic | **Open**. ``[LSR0102] unknown K function `panic_any` ``. |
 | 39 | Read a field while passing its record as `edit` | **Open**. ``aliasing conflict on `c`: cannot acquire Shared access while Exclusive lock (from 176..209) is active (Law 1)``. The hint recommends a local. |
@@ -156,3 +156,207 @@ nothing about the returned value.
 - **45**. From the repository root run
   `cargo test -p laser-emit-c --lib -- --test-threads=2 initialized_rows_keep_stride_and_writes natural_rows_widen_stored_and_literal_floats`.
   The tests use `laser-editable-rows-` and `laser-rows-` respectively.
+
+## Cases that narrow the status rows
+
+[observed] Use `laser check` unless the command below selects another phase.
+
+- **10**. `10-flag.lsrk` and `10-nested.lsrk` both get
+  `public record fields require a fixed-width integer, f32 or f64`.
+  In `10-edit/app.lsrk` a record travels beside an `edit` slice. In
+  `10-contract/app.lsrk` the provider has a precondition. Both fail on
+  both targets with `shared records require a contract-free function with read-only inputs, plain numeric records and no projections`.
+  `10-arena/app.lsrk` gets `public symbol provider.add cannot be imported into K because argument 1 is neither a scalar nor a slice`.
+  The provider files check alone. Keep the source of the provider and
+  consumer together where the signature needs one of these forms.
+- **23**. `23-masked-count.lsrk` uses `full>>(63-(finish&63))`.
+  A mask inside the count still requires a separate typed binding.
+- **25**. `laser build n25_signed_owner.lsrk --owner Depth --release --emit-abi "$OUT"`
+  gives `native K build: unsupported owner slice or mode` for `Slice[i64]`.
+  An ordinary standalone build omits the owner interface.
+- **36**. `36-named-view.lsrk` gets `Create and use the view inside a smaller block. Access the original storage after that block ends.`
+  The named slice stays live across the write even after its final read.
+- **42**. `42-const-fn.lsrk` gets `K line 2: expected fn or pub fn`.
+  Neither calling an ordinary function in a constant nor marking a
+  function `pub const fn` works here.
+
+## Additional requests
+
+[observed] These cases come from the checkout's lane records and the
+target and proof comparisons below. Each input is in `repro/`. Run the
+command with `OUT` set to a writable scratch directory. The requests
+describe the K the port needs. Some require a language decision.
+
+### 46. Keep high and guarded products in freestanding wasm32
+
+With Clang 22.1.2 and LLD 22.1.6 run
+
+```sh
+LASER_WASM_CC=clang-22 laser build 46-product-high.lsrk --target=wasm32 --release -o "$OUT/high.wasm"
+```
+
+Both this reduction and [the layout input](layout-api/multi3.lsrk) give
+`undefined symbol: __multi3`. The operation is the upper half of an
+unsigned product. Four wrapping 32-by-32 products and their carries
+compute `(hi*%y)+%(t>>32)+%(u>>32)`. Compiling the emitted C with
+`-O3 --target=wasm32 -ffreestanding -DLASER_FREESTANDING -S -emit-llvm`
+gives these two instructions with Clang 22.1.2.
+
+```llvm
+%6 = mul nuw i128 %4, %5
+%7 = lshr i128 %6, 64
+```
+
+Clang 21.1.8 emits four `mul nuw i64` operations. The high half links
+there and on Clang 18.1.3. Plain checked `a*b` in 19 links on all three.
+Keep the wrapping expression usable without a host import.
+
+For the layout/API join, use the source order in `oracle/groups.py`
+including `SESSION`. With bulk memory enabled and the published
+`vendor/layout/unit/lib.lsrk` unchanged, Clang 22 gives twelve references
+to `__multi3`. The checked-in `oracle/run.py` substitutes
+`core/product.lsrk` in the join. It splits one carry at 16 bits.
+That build links and `oracle/product.mjs` gives
+`{"products":66112,"imports":0,"exports":1753}`. Clang 21 links both joins.
+
+```sh
+laser build 46-guarded-product.lsrk --target=wasm32 --release -o "$OUT/guard.wasm"
+```
+
+The store needs a saturation guard `b>18446744073709551615/a` after
+excluding zero. With that guard both `a*%b` and `a*b` give
+`undefined symbol: __multi3` on Clang 18, 21 and 22.
+
+### 47. Give the storage test a consistent stack export
+
+With Clang 21.1.8, Ubuntu LLD 18.1.3 selected as the wasm linker,
+`laser` on `PATH` and `OUT` exported, run this single command.
+
+```sh
+node -e '
+const fs=require("node:fs"), cp=require("node:child_process"), p=process.env.OUT+"/store.wasm"
+cp.execFileSync("laser",["build","47-storage-export.lsrk","--target=wasm32","--release","-o",p])
+const e=new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(p))).exports
+console.log(Object.keys(e))
+console.log(e.__heap_base.value,e.__stack_pointer.value)'
+```
+
+The build succeeds. The output is
+
+```text
+[ 'memory', 'laser_grow', '__heap_base' ]
+TypeError: Cannot read properties of undefined (reading 'value')
+```
+
+Changing only the linker to LLD 22.1.6 gives
+
+```text
+[ 'memory', '__stack_pointer', 'laser_grow', '__heap_base' ]
+65552 65536
+```
+
+From the repository root the matching command is
+`cargo test -p laser-cli --test outcomes wasm_storage::two_units_reuse_spills_and_preserve_host_pages_on_success_and_checked_exit`.
+It fails on the read of `e.__stack_pointer.value` with LLD 18.1.3 and
+passes with LLD 22.1.6. Keep `var bytes: Arena[u8]=arena_new(0)` and
+`bytes.fill(n, 1)` portable. If the test needs the global, request it
+explicitly for the test. A host cannot assume that export exists.
+
+### 48. Preserve bounds when saving a destination index
+
+```sh
+laser verify 48-saved-index.lsrk --lean
+```
+
+Run the same function with each compiler and its own `LASER_LEAN_CHECK`.
+The extra scalar parameters reproduce pressure on the verifier's tracked
+locals. They do not change the data copied.
+
+| Compiler | One guarded function | `sdui/server/scope.lsrk` built with `--release --lean` |
+|---|---|---|
+| `2f0700f0` | `11/11 sites Lean-certified`, exit 0 | `53/83 CheckIr sites approved by Lean, 30 residual` |
+| `9d7587d8` | `9/11 sites Lean-certified`, exit 1 | `50/83 CheckIr sites approved by Lean, 33 residual` |
+
+The reduction gets `failed certify bounds_eliminated` and
+`failed certify no_trap (includes callees)`. Sites 5 and 8 for
+`rows[dest+1]` and `rows[dest+2]` report `expression is not directly linearizable in Lean CheckIr (opaque/untracked variable or cast)`.
+Keep the stores as written and carry the index facts across the load.
+
+To isolate the three sites in the port, omit the `certify` line and
+the destination guard in a copy. With `laser verify FILE --lean --json`
+the count falls from 7/10 to 4/10. The extra residuals are the additions
+`dest+2`, `dest+3` and the bound on `rows.tail_mut(dest+3)`. The full
+function's emitted C has those same three additional checks. The port
+build succeeds with runtime checks. Only the explicit claim fails.
+
+### 49. Verify loops that share a function
+
+Run `laser verify FILE --lean` on each of these. All five pass `laser check`.
+Each gets `Lean cutpoint check failed. Function not proved.` even with
+simple local bounds. These are separate from the range expressions in 11.
+
+| File | Diagnostic fragment | K to keep |
+|---|---|---|
+| `49-nested-search.lsrk` | `See loops on K lines 5, 7.` | Search inside the dispatch loop before `store.tail(x)` and `continue`. |
+| `49-key-cache.lsrk` | `See loops on K lines 8, 14, 21.` | Compare a key in the scan and append it on a miss. |
+| `49-scan.lsrk` | `See loops on K lines 4, 6.` | Scan while `i<s.len and s[i]>=48`, then traverse `pos..<end`. |
+| `49-prefix-loops.lsrk` | `See loops on K lines 4, 5.` | Copy a byte prefix and a name into the same buffer. |
+| `49-full-queue.lsrk` | `See the loop on K line 11.` | Check 30 refusals after filling seven slots. The test gives `"passed":1,"failed":0`. |
+
+A diagnostic naming the failed edge and fact would help decide which
+loop to split. In particular, the repeated calls in the last test come
+after the loop.
+
+### 50. Identify the compiler used for an audit
+
+The one command in `50-version.txt`, `laser --version`, gives
+``error: unknown subcommand `--version``` and exits 2. A build revision
+in this output would let a gate record the executable's identity before
+checking any K file. The command takes no source.
+
+### 51 to 78. Remaining reductions
+
+Run `laser check FILE` unless a row gives a different command.
+Each row quotes the refusal and shows the requested form. Where an
+existing spelling is enough, the request is for a shorter form or a hint.
+
+| # | File | Diagnostic | K the port wants |
+|---|---|---|---|
+| 51 | `51-return-slice.lsrk`, `51-return-literal.lsrk`, `51-project.lsrk` | ``function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)``. Following that hint gives `K line 1: expected parameter or edit parameter`. | Return `a.take(1)` tied to `project a: Slice[u8]` or return a literal with static storage. |
+| 52 | `52-loop-arena.lsrk` | `[LSR1005] cannot consume outer moved value inside a loop body` | Create `var dst: Arena[u8]=arena_new(0)` inside the loop and drop it each iteration. |
+| 53 | `53-shift-comparison.lsrk` | ``[LSR0010] mixing operator precedence classes requires explicit parentheses `(...)` `` | Read `x>>2==y` as `(x>>2)==y`. |
+| 54 | `54-multiply-assign.lsrk`, `54-divide-assign.lsrk` | `K line 3: invalid assignment target` | Write `cap*=2` and `cap/=2` with checked arithmetic. |
+| 55 | `55-literal-tail.lsrk` | `[LSR0107] unsupported call target in K` | Call `b"spritesanother".tail(0).take(7)` directly. |
+| 56 | `56-wide-literal.lsrk`, `56-negative-cast.lsrk` | ``integer literal 18446744073709551615 does not fit `u32` `` and ``integer literal -2 does not fit `u32` `` | Type the literal from `as_u64(18446744073709551615)` or the inner cast of `as_u32(as_i32(-2))`. |
+| 57 | `57-rebind-view.lsrk` | ``[LSR1013] derived slice/view `text` must be a non-rebindable `let` binding (not `var`)`` | Select either borrowed input with `var text=a` and `if pick: text=b` where both outlive the use. |
+| 58 | `58-saturating-cast.lsrk` | ``[LSR0102] unknown K function `f64_to_u32_sat` `` | Saturate to the full unsigned range with `f64_to_u32_sat(x)`. |
+| 59 | `59-row-copy.lsrk` | `undefined symbol: memmove` | Return `Twice(a: r, ok: true, b: r)` without a linker dependency. Use the wasm command below. |
+| 60 | `60-wide-product.lsrk` | ``[LSR0101] unknown type `u128` `` | Use `a*b` over `u128` for ratios and scaled products. |
+| 61 | `61-short-slice.lsrk` | ``[LSR0101] unknown type `u16` `` | Read a code unit directly from `Slice[u16]`. |
+| 62 | `62-if-expression.lsrk` | ``[LSR0013] `if` is a statement, not an expression`` | Initialize `let answer=if pick then 1 else 2`. |
+| 63 | `63-signed-shift.lsrk` | ``[LSR0117] `>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)`` | Unpack `packed>>32`. The hint distinguishes `shr_arith` from a logical shift after conversion. |
+| 64 | `64-nested-sum.lsrk` | `[LSR0105] nested outcome has no checked foreign mirror` | Export a position containing `axis: Axis` without replacing the sum by a number. |
+| 65 | `65-weak-handle.lsrk` | ``[LSR0101] unknown type `Weak` `` | Check `owner.upgrade()` on a weak foreign handle under an explicit lifetime contract. |
+| 66 | `66-format-float.lsrk` | ``[LSR0102] unknown K function `f64_format` `` | Write the shortest round-trip decimal with `f64_format(x:, edit buf:)`. |
+| 67 | `67-header-contract.lsrk` | `[LSR0107] contract expression cannot discard a call or checked read` | Write `requires words.len>0 and words[0]>0` with the read guarded by the length. |
+| 68 | `68-shared-counter.lsrk` | `K line 1: expected fn or pub fn` | Share a scoped observation counter across owners. The probe tries `var cp_entries: u64=0` outside a function. |
+| 69 | `69-element-reference.lsrk` | ``[LSR0005] expected type; found `&` `` | Return `&values[i]` tied to the input lifetime. |
+| 70 | `70-indexed-field.lsrk`, `70-field-value.lsrk` | `K line 6: invalid assignment target` and `K line 7: use a simple index and bind the new field value before assignment` | Write `rows[c.slot].next=2` and `rows[slot].next=c.slot+1`. Binding the index first works for a literal value. |
+| 71 | `71-edit-field.lsrk` | ``[LSR1003] edit argument `n` of `clear` needs a writable variable`` | Pass `clear(edit n: c.total)` with writeback into the editable record. |
+| 72 | `72-callable-field.lsrk` | `K line 2: expected one typed field per line` | Retain `encode: fn(u32) -> bool` in a record. Item 15 tests a parameter. |
+| 73 | `73-length-guard.lsrk` | ``cannot prove `name.len >= 4` from cutpoint facts: name.len >= 0`` | Certify `name.len==4 and name.eq_at(0,b"word")`. Use `laser verify FILE --lean`. A separate `if` gives `1/1 sites Lean-certified`. |
+| 74 | `74-mask.lsrk` | `bitwise/shift expression is non-linear in Lean CheckIr` | Certify `keys[x&15]` for sixteen elements. Use `laser verify FILE --lean`. |
+| 75 | `75-fixed-prefix.lsrk` | ``[LSR0107] unknown method `take_mut` for this receiver`` | Lend `a.take_mut(4)` on a fixed array. `a.as_mut_slice().take_mut(4)` checks. |
+| 76 | `76-fail.lsrk` | `K line 2: use an explicit return, binding or assignment` | Propagate an allocation refusal with `if not a.push(1): fail 1`. |
+| 77 | `77-constructor.lsrk` | `K line 5: close delimiters on the same line` | Split `Point(x: 0, y: 0)` after the comma. |
+| 78 | `78-root/app.lsrk` | ``[LSR0202] unused import `test_one` from module `provider` (Go/Roc hygiene rule)`` | Include a test provider at a graph root without an artificial call to each entry. |
+
+For 59 use Clang and LLD 18.1.3 together.
+
+```sh
+LASER_WASM_CC=clang-18 laser build 59-row-copy.lsrk --target=wasm32 --release -o "$OUT/copy.wasm"
+```
+
+The repeated 72-byte row triggers the missing move. Clang 18 with
+`-mbulk-memory` via the layout wrapper gives `built 59-row-copy (wasm32 freestanding, -O3, 850 bytes`.
+Clang 21 and 22 link this input with their default options.
