@@ -3,4 +3,5 @@ from "types.lsrk" import WebFacts
 // leaf_updates.rs:26. The published field is an index. Its generation's
 // backing slot mask is needed before the active read can be performed.
 pub fn web_derives_probe_writable(facts: WebFacts, slot: u32) -> bool:
-	return facts.writable[slot]!=0
+	let records=facts.writable
+	return records[slot]!=0

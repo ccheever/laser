@@ -2,4 +2,5 @@ from "types.lsrk" import WebScope
 
 // derive.rs:59. Frame depth needs the backing frame table and region owner.
 pub fn web_derives_probe_scope(scope: WebScope, depth: u32) -> u32:
-	return scope.frames[depth].region
+	let records=scope.frames
+	return records[depth]
