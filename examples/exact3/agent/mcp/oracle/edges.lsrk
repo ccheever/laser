@@ -131,3 +131,12 @@ pub fn test_mcp_limit_boundaries() -> bool:
 	var dst: FixedArray[u8, 64]=fixed_new()
 	let r=mcp_probe(s: b" {\x22candidates\x22:[{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}},{\x22operation\x22:\x22a\x22,\x22args\x22:{}}]}", c:, edit dst: dst.as_mut_slice())
 	return (r>>32)==13
+
+pub fn test_mcp_bad_list_limit() -> bool:
+	var st: FixedArray[u64, 12]=fixed_new()
+	if not mcp_init(edit st: st.as_mut_slice(), dev: true): return false
+	st[9]=1
+	let s=b" [{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"arguments\":{\"limit\":true},\"name\":\"list_contract_files\"}},[],{}]"
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let result=mcp_step(s:, st: st.as_slice(), edit dst: dst.as_mut_slice())
+	return (result>>32)==38 and dst.as_slice().eq_at(0,b"`limit` must be an integer")

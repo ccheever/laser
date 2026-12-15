@@ -110,4 +110,25 @@ def controls():
     labels=[[0,1,0,'a'],[1,1,2,'b'],[1,1,3,'c'],[1,2,2,'d'],[2,1,2,True]]
     row=[1,1,2,'new']
     buffer('label_replace',f'mcp_label(s: {arg([row,dict(cfg,l=labels)])}, {edit})',as_json([row,labels[0],*labels[2:]]))
+    loc=dict(file='a',line=1,col=1,end_col=2)
+    diag=dict(loc,warning=False,id='bad',message='π'*130,fixes=[],related=[],hole=None)
+    first=dict(diag,warning=True,message='a'*80)
+    with_holes=[dict(diag,hole={'i':i}) for i in range(2)]
+    def project(d):
+        v=d.copy()
+        v['severity']='warning' if v.pop('warning') else 'error'
+        return v
+    for i,(diags,shown,truncated,margin) in enumerate([
+        ([],[],True,0),([],[],False,1),
+        ([diag],[dict(diag,message='π'*64)],True,0),
+        ([first,dict(diag,message='b'*1400)],[first],True,250),
+        (with_holes,with_holes,False,128)]):
+        event=dict(file='a',ok=False,diags=diags)
+        warnings=sum(d['warning'] for d in diags)
+        expected=as_json(dict(diagnostics=list(map(project,shown)),errors=len(diags)-warnings,
+            file='a',holes=[dict(loc,info=d['hole']) for d in diags if d['hole']],
+            ok=False,total_diagnostics=len(diags),truncated=truncated,warnings=warnings))
+        limit=len(expected.encode())+margin
+        call=f'mcp_report(s: {arg(event)}, event: 1, limit: {limit}, buffer: true, {edit})'
+        out.append(test(f'report_fit_{i}',f'mcp_check_action(value: {call}, expected: {vectors.literal(expected)}, code: 2, buf: dst.as_slice())'))
     return ''.join(out)
