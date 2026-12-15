@@ -446,3 +446,23 @@ term and params pass `-C lto=thin` directly to rustc. The lead now
 runs those two checks with `CARGO_PROFILE_RELEASE_LTO=thin` so their
 release dependencies retain bitcode. No change to either group's
 sources is needed.
+
+### params
+
+On 3b5476346, compiler 9d7587d8, rerunning
+`CARGO_PROFILE_RELEASE_LTO=thin bash ./check.sh` inside params
+now links. The driver rejected 46 adapter bypasses and completed
+the generated families. Its parity step then exited 1 with the
+following three failures on all arms.
+
+```
+FAIL test_cl_params_resolve_0: pilot=Ok(0) arm1=`test_cl_params_resolve_0 0 0` arm2=`test_cl_params_resolve_0 0 0`
+FAIL test_cl_params_shown_0: pilot=Ok(0) arm1=`test_cl_params_shown_0 0 0` arm2=`test_cl_params_shown_0 0 0`
+FAIL test_cl_params_shown_8: pilot=Ok(0) arm1=`test_cl_params_shown_8 0 0` arm2=`test_cl_params_shown_8 0 0`
+3-arm parity test parity.lsrk: 92/95 passed (Native -O3 == ASan/UBSan == Pilot)
+```
+
+Please isolate the first failing shown and resolve inputs in the
+generated parity source, compare them to the pinned Rust answers,
+repair the implementation or replay projection and rerun the full
+driver. Keep the failing examples and all 95 tests.
