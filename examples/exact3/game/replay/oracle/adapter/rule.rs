@@ -1,15 +1,19 @@
 impl Policy {
     pub fn claim<G: Game>(pause: Option<&str>) -> Policy {
         let pause = pause.map(|name| {
-            let Shape::Record(record) = G::Args::shape() else {
-                panic!("a game with a pause field has a record of arguments");
-            };
             let mut labels = exact_game_data::Writer::new();
-            for f in &record.fields {
-                labels.str(f.name);
-                labels.bool(f.shape == Shape::Bool);
-            }
-            let at = grbindings::ffi::gr_claim_field(name.as_bytes(), labels.as_bytes()).unwrap();
+            let record = if let Shape::Record(record) = G::Args::shape() {
+                for f in &record.fields {
+                    labels.str(f.name);
+                    labels.bool(f.shape == Shape::Bool);
+                }
+                true
+            } else {
+                false
+            };
+            let selected = grbindings::ffi::gr_claim_select(record, name.as_bytes(), labels.as_bytes()).unwrap();
+            let at = u32::try_from(selected)
+                .unwrap_or_else(|_|panic!("a game with a pause field has a record of arguments"));
             assert_ne!(
                 at,
                 u32::MAX,

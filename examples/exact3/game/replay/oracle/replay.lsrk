@@ -462,6 +462,10 @@ fn gr_check_frames(row: Slice[u8]) -> bool:
 	return false
 
 fn gr_check_field(row: Slice[u8]) -> bool:
+	if gr_claim_select(is_record: false, name: b"x", fields: b"")!=4294967296: return false
+	if gr_claim_select(is_record: true, name: b"x", fields: b"")!=4294967295: return false
+	if gr_claim_select(is_record: true, name: b"x", fields: b"\x01\x00\x00\x00x\x01")!=0: return false
+	if gr_claim_select(is_record: true, name: b"x", fields: b"\x01\x00\x00\x00x\x00\x01\x00\x00\x00x\x01")!=4294967295: return false
 	if gr_claim_field(name: b"", fields: b"\x00\x00\x00\x00\x01")!=0: return false
 	if gr_claim_field(name: b"", fields: b"\x00\x00\x00\x00")!=GD_NONE: return false
 	if gr_claim_field(name: b"a", fields: b"\x01\x00\x00\x00a")!=GD_NONE: return false
