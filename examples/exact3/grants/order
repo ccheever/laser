@@ -15,3 +15,5 @@ json
 policy_parse
 resolve
 digest
+ota
+diff
