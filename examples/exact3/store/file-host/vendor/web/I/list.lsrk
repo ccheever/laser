@@ -1,0 +1,92 @@
+// The same four words describe a leaf entry or an inner edge.
+// For a leaf the high bit of the third word names a value file.
+// For an edge the first word is the child's smallest number.
+@export_abi
+pub fn sw_file_stated(end: u64, values: bool) -> u64:
+	if values: return end|SW_VALUES
+	return end
+
+@export_abi
+pub fn sw_file_kind(stated: u64) -> bool:
+	return (stated&SW_VALUES)!=0
+
+@export_abi
+pub fn sw_file_end(stated: u64) -> u64:
+	return stated&(~SW_VALUES)
+
+fn sw_list_width(level: u8) -> u32:
+	if level==0: return 28
+	return 20
+
+@export_abi
+pub fn sw_list_seal(edit b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if b.len!=4096: return false
+	return sw_seal(edit dst: b, end: 4092, enclosing: false)==4096
+
+@export_abi
+pub fn sw_list_encode(level: u8, lo, hi: u64, items: Slice[u64], edit b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=items.len/4
+	let width=sw_list_width(level:)
+	if b.len!=4096 or count*4!=items.len or count>4072/width: return false
+	let a=sa_word(edit dst: b, pos: 0, n: 64|as_u32(level)|(count<<16))
+	let c=sw_put64(edit dst: b, pos: a, n: lo)
+	var pos=sw_put64(edit dst: b, pos: c, n: hi)
+	for i in 0..<count:
+		let at=i*4
+		pos=sa_word(edit dst: b, pos:, n: as_u32(items[at]))
+		if level==0:
+			pos=sw_put64(edit dst: b, pos:, n: items[at+1])
+			pos=sw_put64(edit dst: b, pos:, n: items[at+2])
+			pos=sw_put64(edit dst: b, pos:, n: items[at+3])
+		else:
+			pos=sa_word(edit dst: b, pos:, n: as_u32(items[at+1]))
+			pos=sw_put64(edit dst: b, pos:, n: items[at+2])
+			pos=sa_word(edit dst: b, pos:, n: as_u32(items[at+3]))
+	if not sw_clear(edit dst: b, pos:, end: 4092): return false
+	return sw_list_seal(edit b:)
+
+@export_abi
+pub fn sw_list_decode(b: Slice[u8], level: u8, lo, hi: u64, sum: u32, trust: bool, edit items: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if b.len!=4096: return 0
+	let crc=b.read_u32_le(4092)
+	if crc!=sw_checksum(prior: 0, bytes: b.take(4092)): return 0
+	if not trust:
+		if sum!=crc or sw_u64_at(b:, pos: 4)!=lo or sw_u64_at(b:, pos: 12)!=hi: return 0
+	let count=as_u32(b.read_u16_le(2))
+	let width=sw_list_width(level:)
+	if b[0]!=(64|level) or b[1]!=0 or count==0 or count>4072/width: return 0
+	if count>items.len/4 or not sw_zero(b:, pos: 20+count*width, end: 4092): return 0
+	var last: u32=0
+	for i in 0..<count:
+		let at=i*4
+		let pos=20+i*width
+		let key=b.read_u32_le(pos)
+		if i!=0 and key<=last: return 0
+		last=key
+		items[at]=as_u64(key)
+		if level==0:
+			items[at+1]=sw_u64_at(b:, pos: pos+4)
+			items[at+2]=sw_u64_at(b:, pos: pos+12)
+			items[at+3]=sw_u64_at(b:, pos: pos+20)
+		else:
+			items[at+1]=as_u64(b.read_u32_le(pos+4))
+			items[at+2]=sw_u64_at(b:, pos: pos+8)
+			items[at+3]=as_u64(b.read_u32_le(pos+16))
+	return count
+
+@export_abi
+pub fn sw_list_pack(level: u8, count: u32) -> u32:
+	if count==0: return 0
+	let most=4072/sw_list_width(level:)
+	let pages=(count-1)/most+1
+	return (count-1)/pages+1
+
+// A small run takes the unchanged page on its right. At the end
+// the last kept page can instead be returned to the pool.
+@export_abi
+pub fn sw_list_small(level: u8, count: u32) -> bool:
+	let most=4072/sw_list_width(level:)
+	return count!=0 and count<most/4
