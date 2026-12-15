@@ -209,3 +209,6 @@ d=d.replace('Consecutive::Type => "notes-type".into(),','''Consecutive::Type => 
 d=d.replace('if sorted(a) != sorted(b) || a.url != b.url {','''if a.texts.len()!=b.texts.len() || crate::classes::difference(&sorted(a),&sorted(b)).is_some()
         || base_compare(a.url.as_bytes(),b.url.as_bytes()).unwrap()!=0 {''')
 save('drive',d.replace('if x.1 != y.1 {','if base_compare(x.1.as_bytes(),y.1.as_bytes()).unwrap()!=0 {'))
+n=read('notes').replace('if x.1 != y.1 {','if crate::k::base_compare(x.1.as_bytes(),y.1.as_bytes()).unwrap()!=0 {')
+n=block(n,'const ONE:', '/// Every schedule')
+save('notes',n.replace('use serde_json::json;', ''))
