@@ -48,7 +48,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 10622.498
+      "elapsed_ms": 9970.386
     },
     "wasm": {
       "calls": 5705,
@@ -114,7 +114,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 31199.234
+      "elapsed_ms": 17356.492
     },
     "vectors_sha256": "fe421a7731408a406af74daa776cd33b4bbd268d2c33b5fddf3dbc66ac46330d",
     "generated_checks": 10106496,
@@ -317,9 +317,9 @@
       "calls": 75,
       "output": [
         "standalone form ships 9664 bytes, above 8,909",
-        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.75s",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.21s",
         "error: the form publications did not build within their byte bar",
-        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 12.10s"
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 3.20s"
       ]
     },
     "stock": {
@@ -621,7 +621,7 @@
         "web_hooks_gestures": 17002,
         "web_hooks_ordered": 10377,
         "web_hooks_writer": 77847,
-        "web_control_emit": 104848,
+        "web_control_emit": 104850,
         "web_hooks_actions": 41175,
         "web_hooks_parts": 144223,
         "web_hooks_early": 7821,
@@ -665,8 +665,8 @@
         "seeded_active_browser_steps web/tests/browser_fixture.rs:873:5 bun test v1.4.2 (744846f84)",
         "std_site web/tests/browser_fixture.rs:288:56 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: \"Operation not permitted\" }",
         "seeded_text_geometry web/tests/browser_fixture.rs:790:9 assertion `left == right` failed: bun test v1.4.2 (744846f84)",
-        "cold_entry_browser_subset web/tests/cold-entries.rs:89:10 The comparison must start its resource server before building",
         "cold_entries_match_full_publications_in_chromium web/tests/cold-entries.rs:89:10 The comparison must start its resource server before building",
+        "cold_entry_browser_subset web/tests/cold-entries.rs:89:10 The comparison must start its resource server before building",
         "opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite web/tests/delivery.rs:360:53 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: \"Operation not permitted\" }",
         "cold_scroll_publications web/tests/delivery-cold-scroll.rs:28:5 assertion `left == right` failed",
         "plain_lengths_match_the_complete_prior_publications web/tests/dimensions.rs:907:5 assertion `left == right` failed: plain-length publication paths and SHA-256 digests",
@@ -681,13 +681,13 @@
         "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic web/tests/list_decl.rs:112:73 called `Result::unwrap()` on an `Err` value: \"expected 1 occurrence of style:\\\"color:unset;\\\"+\\\"height:36px;\\\", got 0\"",
         "static_long_list_emits_declarations_and_zero_script web/tests/list_decl.rs:159:5 assertion `left == right` failed",
         "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors web/tests/llp1184_regressions.rs:25:5 110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;",
-        "every_mechanism_and_pair_publishes web/tests/mechanism_matrix.rs:208:5 assertion `left == right` failed: native-checkbox+design-mode: [Diagnostic { id: \"web.static-required\", class: Finding, severity: Error, message: \"Style(BadColor { style: TextColor })\", range: Some(Range { file: \"app/app.contract",
+        "every_mechanism_and_pair_publishes web/tests/mechanism_matrix.rs:208:5 assertion `left == right` failed: navigation-listener+design-mode: [Diagnostic { id: \"web.static-required\", class: Finding, severity: Error, message: \"Style(BadColor { style: TextColor })\", range: Some(Range { file: \"app/app.cont",
         "inherited_rows_awaiting_live_pin_projection_are_named web/tests/mode_pins.rs:1190:69 called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"style.caret_color\\\": 1}\"",
         "changing_modes_refuse_incompatible_binding_shapes_by_name web/tests/mode_pins.rs:749:5 0/false: exit=1 messages=[\"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\", \"`color=\\\"ink\\\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transpar",
         "mode_delivery_is_selected_by_computed_pins_across_region_arms web/tests/mode_pins.rs:1000:5 selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b",
         "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check web/tests/mode_pins.rs:111:40 called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:4px; in  class=\\\"e0\\\"\"",
-        "repairs::total_pin_publications web/tests/mode-pins/repairs.rs:108:5 total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510",
         "static_mode_pins_fold_to_the_engines_css_without_release_script web/tests/mode_pins.rs:90:40 called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:8px; in  style=\\\"flex-direction:column;gap:8px;display:flex;\\\"\"",
+        "repairs::total_pin_publications web/tests/mode-pins/repairs.rs:108:5 total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510",
         "window::window_mode_script_bytes web/tests/mode-pins/window.rs:120:5 window-mode script exceeds its Brotli allowance: [(\"static\", false, \"document\", 279, 271), (\"controls\", false, \"script\", 526, 524), (\"changing-pin\", false, \"document\", 513, 505)]",
         "release_publications_keep_every_byte web/tests/omitted.rs:228:5 list tracked inputs for apps/chronobounce",
         "release_recorder_changes_only_selected_rows web/tests/omitted.rs:228:5 list tracked inputs for apps/web-fixture",
