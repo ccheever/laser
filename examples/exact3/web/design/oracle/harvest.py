@@ -7,6 +7,7 @@ def harvest():
     yield "shape",harvest_shape(tokens)
     (work/'private.rs').write_text(tokens[tokens.index('pub(crate) fn retained'):tokens.index('type StoredScripts')])
     (work/'methods.rs').write_text(tokens[:tokens.index('#[derive(Clone)]\nstruct Shape')]+tokens[tokens.index('fn with_dial_range('):tokens.index('#[cfg(test)]\n#[test]')])
+    shutil.copyfile(root/'oracle/streams.rs',work/'streams.rs')
     shutil.copyfile(root/'oracle/adapter/messages.rs',work/'messages.rs')
     for name in ('retained','vectors'):
         shutil.copyfile(root/f'oracle/{name}.rs',work/f'{name}.rs')

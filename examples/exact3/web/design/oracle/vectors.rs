@@ -126,6 +126,7 @@ fn range(
 }
 
 include!("messages.rs");
+include!("streams.rs");
 
 type Row<'a> = (&'a str, [&'a str; 5], Option<bool>);
 fn scripts(first: &[Row], second: &[Row], compare: bool, same: bool) {
@@ -171,6 +172,9 @@ fn main() {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         ((seed >> 8) as usize) % n
     };
+    if std::env::args().nth(1).as_deref() == Some("scripts") {
+        return stream_sweep();
+    }
     if std::env::args().len() > 1 {
         let words = [
             "0",
@@ -198,6 +202,7 @@ fn main() {
         ];
         let units = ["", "px", "px ", "", " px", "\u{a0}"];
         let sep = ["..", "..", "...", "..", ".", "\n..\t", "..", ""];
+        let mut completed = 0;
         for _ in 0..1_000_000 {
             let mut word = || format!("{}{}", words[pick(words.len())], units[pick(units.len())]);
             let (a, b, s) = (word(), word(), word());
@@ -212,8 +217,9 @@ fn main() {
                 if pick(9) == 1 { 13 } else { 11 },
                 true,
             );
+            completed += 1;
         }
-        println!("1000000");
+        println!("{completed}");
         return;
     }
     for (k, b) in [

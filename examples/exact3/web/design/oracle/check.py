@@ -53,11 +53,13 @@ def local():
         counts[name]=len(data.splitlines())
     if mode=='bench': return bench()
     sweep=int(run('./vectors','sweep'))
-    assert sweep>=1000000
+    scripts=int(run('./vectors','scripts'))
+    assert min(sweep,scripts)>=1000000
     evidence=dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],
                   rustc=run('rustc','--version').strip(),host=platform.platform(),
                   rung1=result,replay=replay(),wasm=replay(True),
-                  vectors=counts,sweep=dict(command='./vectors sweep',passed=sweep))
+                  vectors=counts,script_sweep=dict(command='./vectors scripts',passed=scripts),
+                  sweep=dict(command='./vectors sweep',passed=sweep))
     (work/'local.json').write_text(json.dumps(evidence,indent=2)+'\n')
     return evidence
 

@@ -95,3 +95,15 @@ through. Fixed vectors from Rust cannot supply invalid &str or violate
 the private loan convention. Tests in oracle/boundaries.lsrk, guards.py
 and session.lsrk now supply malformed views and missing handle cases.
 The sample remains a small fraction of all possible mutations.
+
+[observed] In the five-column [repeat](baseline.json) the adapter returning
+a String took 48.45% less time than the shipping formatter at the paired
+median (bootstrap 95% interval −54.77% to −40.17%). K using borrowed
+storage took 65.76% more time than Rust using borrowed storage (+29.76%
+to +114.42%). The repeat Rust control moved −17.56% (−30.89% to +5.63%).
+The combined high water mark was 2,605,056 bytes. Samples ran on a shared
+host under load. The borrowed writer uses 256 bytes of reusable output.
+In the adapter each call allocates the 256-byte buffer, checks UTF-8 and
+transfers it to String. This measurement covers the region writer only.
+It does not separate per-call heap peaks or measure an integrated page.
+No adoption recommendation follows.

@@ -80,5 +80,40 @@
       ],
       "output": "oracle/failures/dependent.txt"
     }
+  },
+  "mutations": {
+    "command": "kmutate FILE --root . --max 10 --run './check.sh replay' --out FILE.tsv",
+    "files": {
+      "policy.lsrk": {
+        "tried": 10,
+        "refused": 10,
+        "output": "oracle/mutations/policy.tsv"
+      },
+      "range.lsrk": {
+        "tried": 10,
+        "refused": 10,
+        "output": "oracle/mutations/range.tsv"
+      },
+      "retained.lsrk": {
+        "tried": 10,
+        "refused": 10,
+        "output": "oracle/mutations/retained.tsv"
+      },
+      "scripts.lsrk": {
+        "tried": 10,
+        "refused": 10,
+        "output": "oracle/mutations/scripts.tsv"
+      },
+      "session.lsrk": {
+        "tried": 10,
+        "refused": 10,
+        "output": "oracle/mutations/session.tsv"
+      },
+      "sources.lsrk": {
+        "tried": 10,
+        "refused": 10,
+        "output": "oracle/mutations/sources.tsv"
+      }
+    }
   }
 }
