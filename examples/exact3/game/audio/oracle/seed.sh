@@ -7,12 +7,12 @@ export S
 source oracle/prepare.sh
 cat "$S/expand.lsrk" "$S/definitions.lsrk" $(cat modules) \
     oracle/replay.lsrk oracle/fixtures.lsrk oracle/digest.lsrk \
-    oracle/reference.lsrk oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk oracle/audit.lsrk >"$S/seed.lsrk"
+    oracle/audit.lsrk oracle/reference.lsrk oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk oracle/schedules.lsrk >"$S/seed.lsrk"
 if [[ ${AUDIO_WASM:-0} == 1 ]]; then
     source oracle/toolchain.sh
     cp oracle/digests.txt "$S/digests"
     "$LASER" build "$S/seed.lsrk" --lean --release --target=wasm32 \
-        --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 -o "$S/suite.wasm"
+        --wasm-ld-arg -zstack-size=8388608 -o "$S/suite.wasm"
     node oracle/wasm.mjs
 elif [[ -n ${AUDIO_PILOT:-} ]]; then
     "$AUDIO_PILOT" "$S/seed.lsrk"

@@ -34,6 +34,23 @@ fn main() {
             facts.check(&e)
         );
     }
+    let minus_zero = Level {
+        rms: -0.0,
+        peak: 0.0,
+        clipped: 0,
+        silent: true,
+    };
+    let manual = Rendered {
+        levels: vec![(BusId::MASTER, vec![minus_zero])],
+        ..Default::default()
+    };
+    println!(
+        "rms {:08x}",
+        bits(AudioFacts::from_rendered(&manual).rms_linear)
+    );
+    if std::env::args().nth(1).as_deref() == Some("facts") {
+        return;
+    }
     let old = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     for rate in [
