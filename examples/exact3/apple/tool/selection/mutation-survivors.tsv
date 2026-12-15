@@ -134,3 +134,5 @@ selection/catalogue.lsrk	67	id>=sc_len(styles)	false	The three sparse IDs exit f
 selection/catalogue.lsrk	69	row==0	false	The length guard admits exactly 0 through 255. Every one of those bits exists and sc_by_id returns its nonzero offset.
 selection/catalogue.lsrk	69	0	1	Changing the comparison to offset one cannot match any row. Offset one is the root object of SC_ROM. All style rows are separate nonzero children.
 selection/catalogue.lsrk	69	0	1	Changing the refusal result cannot affect output. All 256 in-range IDs resolve and the preceding length guard rejects all others.
+selection/origin.lsrk	68	32	33	The four openers fit the 32-byte array. The consumer sees only the written prefix. The extra byte cannot reach the header or Swift binding.
+selection/origin.lsrk	80	0	1	After validation every constructor branch assigns n from at_registry_add before the first read of n.

@@ -7946,7 +7946,7 @@
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
-    "scope": "K spellings for opener and style IDs. Joined 238-source archive including catalogue_remote. Separate catalogue.lsrk sweep. Does not replace earlier whole-check failures.",
+    "scope": "Selection spellings and the 238-source archive. Three independent mutation sweeps. Earlier whole-check failures remain.",
     "commands": [
       "python3 -B oracle/harvest.py",
       "python3 -B oracle/matrix.py once",
@@ -8260,6 +8260,30 @@
       "refused": 109,
       "equivalent": 8,
       "entries_sha256": "bb238f42730d97e28cf9a977a38b26c8935ed6a738ab237db84f334aa82c0e97"
-    }
+    },
+    "sweeps": {
+      "stamp": {
+        "source_sha256": "52c2fd2a4b243a0d407599ba192e776bf3947e4776fa5241fe90f2a91e8d5e89",
+        "entries_sha256": "f93990d0b551241b9b1e545b0d2fc840383f01dbf9a55e401c5b7f52179d4241",
+        "attempted": 432,
+        "refused": 418,
+        "equivalent": 14
+      },
+      "origin": {
+        "source_sha256": "04d77f10fc23fc507a2b7082d5be5abce4041f4505dcd3cfa23272dd9dcaa6a9",
+        "entries_sha256": "4616fa3277b83344759467f0053c730c8118245f28e3d8d869a77112627a3d67",
+        "attempted": 158,
+        "refused": 151,
+        "equivalent": 7
+      },
+      "catalogue": {
+        "source_sha256": "beee39a84e29d52ea3386f73184733f505521e828ffbb31c6c650656f8fe9ea1",
+        "entries_sha256": "bb238f42730d97e28cf9a977a38b26c8935ed6a738ab237db84f334aa82c0e97",
+        "attempted": 117,
+        "refused": 109,
+        "equivalent": 8
+      }
+    },
+    "ledger_sha256": "cd2dcd37b44222e9d8779d293a21a842f53a55f9dab017bc5d718fa445f19c68"
   }
 }

@@ -755,3 +755,14 @@ Changing the flag loop to increment by zero hung both native binaries.
 I stopped those two verified scratch processes. Their exits are excluded
 from the new totals. The revised implementation uses a bounded range
 and no ignored Boolean result. See catalogue/research.md.
+
+## Rechecked selection mutations on 4,988 rows
+
+The new parent case starts its first binding at two. It rejects the
+line 61 subtraction that survived the previous sweep. Stamp now rejects
+418 of 432 mutations. Origin rejects 151 of 158. Together with the
+selection catalogue, 678 of 707 were refused. All 29 survivors match
+the documented occurrences, including both edits on catalogue line 69.
+No process timed out. See targeted_names.sweeps in selection/evidence.json.
+The repository gate passed 22 of 22 checks, as well as issue validation
+and 2,172 reference checks across 49,169 files at 1fc540581.

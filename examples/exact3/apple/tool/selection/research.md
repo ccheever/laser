@@ -1351,3 +1351,11 @@ IDs, every truncated name capacity and a missing slot. Each byte after
 the loan and the word beyond the slot must be unchanged. The name guard
 and exact row lookup intentionally overlap for the dense pinned schema.
 Both occurrences of the change from zero to one on line 69 are tracked.
+
+The parent case with a nonzero starting offset originally left equal
+values on opposite sides of the cursor. Starting at binding two maps
+the erroneous subtraction to a distinct preceding field. The stamp
+sweep now finds only the 14 documented equivalents. The origin sweep
+also tested the argument writer and all four opener spellings. Growing
+the scratch name by one and changing a value overwritten on all paths
+have no observable effect.
