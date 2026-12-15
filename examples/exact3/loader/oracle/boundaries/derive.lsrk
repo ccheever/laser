@@ -1,0 +1,168 @@
+// One resource, one source, one argument. Mutate decoded cells at the
+// projection boundary, without requiring the native decoder in wasm.
+fn probe_row(seed: u32) -> u32:
+	facets no_gc, fuel
+	let s=b"\x00\x00\x00\x00\x06\x00\x00\x00\x73\x6f\x75\x72\x63\x65\x03\x00\x00\x00\x47\x45\x54\x04\x00\x00\x00\x50\x4f\x53\x54\x04\x00\x00\x00\x6a\x73\x6f\x6e\x07\x00\x00\x00\x67\x72\x61\x70\x68\x71\x6c\x05\x00\x00\x00\x71\x75\x65\x72\x79\x02\x00\x00\x00\x7b\x7d\x0a\x00\x00\x00\x6d\x75\x74\x61\x74\x69\x6f\x6e\x7b\x7d\x01\x00\x00\x00\x7b\x0c\x00\x00\x00\x43\x6f\x6e\x74\x65\x6e\x74\x2d\x54\x79\x70\x65\x06\x00\x00\x00\x41\x63\x63\x65\x70\x74\x01\x00\x00\x00\x79\x01\x00\x00\x00\x78\x05\x00\x00\x00\x51\x55\x45\x52\x59\x08\x00\x00\x00\x51\x55\x45\x52\x59\x20\x7b\x7d\x07\x00\x00\x00\x73\x65\x63\x72\x65\x74\x3a\x05\x00\x00\x00\x4f\x54\x48\x45\x52\x0e\x00\x00\x00\x68\x74\x74\x70\x73\x3a\x2f\x2f\x61\x2e\x74\x65\x73\x74\x02\x07\x00\x00\x00\x28\x01\x00\x28\x01\x01\x28\x02\x08\x00\x00\x00\x28"
+	var h: FixedArray[u64, 138]=fixed_new()
+	var p: FixedArray[u64, 108]=fixed_new()
+	var t: FixedArray[u32, 2656]=fixed_new()
+	var index: FixedArray[u32, 29]=fixed_new()
+	var w: FixedArray[u32, 2060]=fixed_new()
+	h[20]=177
+	h[22]=19
+	h[48]=1
+	h[49]=20
+	h[58]=50
+	h[61]=55
+	h[67]=60
+	h[69]=1
+	h[70]=70
+	h[136]=95
+	p[0]=4
+	p[1]=8
+	p[2]=18
+	p[3]=25
+	p[4]=33
+	p[5]=41
+	p[6]=52
+	p[7]=61
+	p[8]=67
+	p[9]=81
+	p[10]=86
+	p[11]=102
+	p[12]=112
+	p[13]=117
+	p[14]=122
+	p[15]=131
+	p[16]=143
+	p[17]=154
+	p[18]=163
+	p[20]=1
+	p[21]=1
+	p[22]=4294967296
+	p[28]=4294967295
+	p[50]=25769803776
+	p[51]=12884901894
+	p[52]=12884901897
+	p[55]=1
+	p[60]=6
+	p[62]=10
+	p[63]=12
+	p[64]=11
+	p[65]=13
+	p[71]=2
+	p[72]=18
+	p[74]=4294967296
+	p[77]=7
+	p[95]=7
+	if seed==1: p[28]=0
+	if seed==2: p[30]=4294967296
+	if seed==3: p[25]=4294967296
+	if seed==4: h[69]=0
+	if seed==5: p[55]=0
+	if seed==6: p[71]=17
+	if seed==7: p[76]=4
+	if seed==8: p[71]=3
+	if seed>=9 and seed<=17:
+		p[71]=3
+		p[76]=5
+	if seed==10: p[77]=8
+	if seed>=11 and seed<=15: p[76]=4
+	if seed==12: p[60]=14
+	if seed==13: p[50]=25769803788
+	if seed==14: p[74]=0
+	if seed==15: p[50]=12884901897
+	if seed==16: p[75]=8589934593
+	if seed==17: p[75]=4294967297
+	if seed==18: p[33]=4294967297
+	if seed==19: p[33]=4294967298
+	if seed==20: h[135]=1
+	if seed==21:
+		h[48]=2
+		p[35]=1
+		p[42]=4294967295
+	if seed==22:
+		p[75]=4294967297
+		p[63]=9
+	if seed==23: p[75]=4294967298
+	if seed==24: p[74]=0
+	if seed==25: p[22]=0
+	if seed==26:
+		h[69]=2
+		p[80]=3
+	if seed==27: p[71]=0
+	if seed==28:
+		index[2]=1
+		index[0]=1
+	if seed==29: h[69]=3
+	if seed==30: h[22]=22
+	if seed==31: h[48]=4
+	if seed==32: h[48]=0
+	if seed==33: p[71]=1
+	let result=loader_derive(h: h.as_slice(), p: p.as_slice(), s:, edit index: index.as_mut_slice(), edit t: t.as_mut_slice(), edit w: w.as_mut_slice())
+	if result!=1: return result
+	if index[1]!=1 or index[0]!=1 or index[2]!=1: return 90
+	if t[7]!=0 or t[8]!=0 or t[t[5]]!=1 or t[t[5]+1]!=1: return 91
+	if t[6]==1 and (t[t[16]]!=3 or t[t[16]+1]!=7): return 92
+	if t[556]!=65 or t[562]!=67 or t[574]!=97 or t[589]!=110: return 93
+	let done=loader_derive(h: h.as_slice(), p: p.as_slice(), s:, edit index: index.as_mut_slice(), edit t: t.as_mut_slice(), edit w: w.as_mut_slice())
+	if done!=0: return 94
+	return 1000+t[9]*100+t[10]*10+t[11]+10000*t[6]
+
+pub fn test_loader_derive_0() -> bool:
+	facets no_gc, fuel
+	if probe_row(seed: 0)!=11010: return false
+	if probe_row(seed: 1)!=0: return false
+	if probe_row(seed: 2)!=0: return false
+	if probe_row(seed: 3)!=0: return false
+	if probe_row(seed: 4)!=0: return false
+	if probe_row(seed: 5)!=0: return false
+	return true
+
+pub fn test_loader_derive_6() -> bool:
+	facets no_gc, fuel
+	if probe_row(seed: 6)!=0: return false
+	if probe_row(seed: 7)!=0: return false
+	if probe_row(seed: 8)!=0: return false
+	if probe_row(seed: 9)!=11211: return false
+	if probe_row(seed: 10)!=0: return false
+	if probe_row(seed: 11)!=11111: return false
+	return true
+
+pub fn test_loader_derive_12() -> bool:
+	facets no_gc, fuel
+	if probe_row(seed: 12)!=0: return false
+	if probe_row(seed: 13)!=0: return false
+	if probe_row(seed: 14)!=0: return false
+	if probe_row(seed: 15)!=0: return false
+	if probe_row(seed: 16)!=11200: return false
+	if probe_row(seed: 17)!=11210: return false
+	return true
+
+pub fn test_loader_derive_18() -> bool:
+	facets no_gc, fuel
+	if probe_row(seed: 18)!=0: return false
+	if probe_row(seed: 19)!=11010: return false
+	if probe_row(seed: 20)!=0: return false
+	if probe_row(seed: 21)!=0: return false
+	if probe_row(seed: 22)!=0: return false
+	if probe_row(seed: 23)!=11000: return false
+	return true
+
+pub fn test_loader_derive_24() -> bool:
+	facets no_gc, fuel
+	if probe_row(seed: 24)!=1010: return false
+	if probe_row(seed: 25)!=1010: return false
+	if probe_row(seed: 26)!=11010: return false
+	if probe_row(seed: 27)!=0: return false
+	if probe_row(seed: 28)!=0: return false
+	if probe_row(seed: 29)!=2: return false
+	return true
+
+pub fn test_loader_derive_30() -> bool:
+	facets no_gc, fuel
+	if probe_row(seed: 30)!=2: return false
+	if probe_row(seed: 31)!=2: return false
+	if probe_row(seed: 32)!=0: return false
+	if probe_row(seed: 33)!=0: return false
+	return true
