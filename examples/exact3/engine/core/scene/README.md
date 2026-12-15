@@ -87,9 +87,11 @@ publication state (`Scene::take`, `ack`, `freeze_reader`, `has_revision`,
   refusal part way down, a copy that leaves the other directory as it was,
   the pool's reset and limit, and the decisions, publication states and
   host states the crate's tests do not reach.
-- The adapter in `oracle/adapter/` (generated from the originals with
-  asserted replacements) replaces `scene_delta.rs` and
-  `scene_delta_host.rs`. The unmodified exact-core, exact-sdui-host and
+- The adapter in `oracle/adapter/`, adapted from the originals, replaces
+  `scene_delta.rs` and `scene_delta_host.rs`. Its `scene_delta.rs` keeps
+  the projections and the pending delta; two child modules hold the K page
+  table and directory (`scene_delta_radix.rs`) and a revision's encoding
+  (`scene_delta_wire.rs`). The unmodified exact-core, exact-sdui-host and
   exact-core-plan (`hello`) tests run against it. One unit test in
   `scene_delta.rs` filled the page pool with empty pages through
   `Pool::put`; it holds empty K pages instead, with the same steps and

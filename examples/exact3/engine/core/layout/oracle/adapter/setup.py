@@ -1,15 +1,19 @@
 """Bypass the layout group's row tree with the K port: layout_seam.rs,
 inheritance.rs, runs.rs and session.rs are replaced, and tests.rs is adapted
-where it reads a row's fields. The journal gains a record of a K row's state
-(Undo::LayoutK), kept beside the cell images and trimmed with them, and the
-two conversions of its touch stamp the adapter needs."""
+where it reads a row's fields. The adapter's layout_seam.rs keeps the seam's
+types and its turn; three new child modules hold the K row table (k_rows.rs),
+the box tree's edits (tree.rs) and the style cascade (cascade.rs). The journal
+gains a record of a K row's state (Undo::LayoutK), kept beside the cell images
+and trimmed with them, and the two conversions of its touch stamp the adapter
+needs."""
 from pathlib import Path
 import shutil
 here = Path(__file__).parent
 src = Path("workspace/engine/core/src")
 for name, target in [("layout_seam.rs", "layout_seam.rs"), ("inheritance.rs", "layout_seam/inheritance.rs"),
                      ("runs.rs", "layout_seam/runs.rs"), ("session.rs", "layout_seam/session.rs"),
-                     ("tests.rs", "layout_seam/tests.rs")]:
+                     ("tests.rs", "layout_seam/tests.rs"), ("k_rows.rs", "layout_seam/k_rows.rs"),
+                     ("tree.rs", "layout_seam/tree.rs"), ("cascade.rs", "layout_seam/cascade.rs")]:
     shutil.copyfile(here/name, src/target)
 
 journal = src/"journal.rs"

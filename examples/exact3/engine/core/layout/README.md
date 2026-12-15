@@ -84,9 +84,12 @@ links to rows that are not live, and the typography word the scripts do not
 reach.
 
 The adapter in `oracle/adapter/` is scaffolding: `layout_seam.rs`,
-`inheritance.rs`, `runs.rs`, `session.rs` and `tests.rs` are generated from
-the originals with asserted replacements (`scratch` scripts are not part of
-the check). `setup.py` adds the journal record. The unmodified exact-core,
+`inheritance.rs`, `runs.rs`, `session.rs` and `tests.rs` replace the
+originals they were adapted from. The adapter's `layout_seam.rs` keeps the
+seam's types and its turn, and three child modules hold the rest: the K
+row table and its calls (`k_rows.rs`), the box tree's edits (`tree.rs`)
+and the style cascade (`cascade.rs`). `setup.py` copies them and adds the
+journal record. The unmodified exact-core,
 exact-sdui-host, exact-core-plan (`hello`) and exact-core-layout (`fresh`)
 tests run against it. No test of these packages nests text inside text, so
 none reaches `core_layout_runs` (a nested paragraph's run order); the
