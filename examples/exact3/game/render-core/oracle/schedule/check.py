@@ -271,7 +271,7 @@ def check():
         assert 'FAIL test_rc_' in run(laser,'test','mutant.lsrk',fail=True,label=name), name
     evidence['rungs'][2] = dict(cases={k:len(v.splitlines()) for k,v in vectors.items()},arms=3,mutations=len(edits))
     evidence['rungs'][3] = integrate(run,work,rust,target,laser)
-    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    (work/'schedule.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print(evidence['rungs'])
 
 if __name__ == '__main__':

@@ -106,7 +106,12 @@ fn ct_departures(edit codes: FixedArray[u32, 192], i, direction: u32, now, today
 				var k=n
 				while k>0:
 					let prev=codes[k-1]
-					if ct_time(code: prev, offset: s.offset, today:)<=at: break
+					let before=ct_time(code: prev, offset: s.offset, today:)
+					if before<at: break
+					if before==at:
+						// The widget gathers already sorted per-direction boards.
+						if prev/1000!=code/1000 or prev%2!=code%2: break
+						if ct_time(code: prev%1000, offset: s.offset, today: 0.0)<=ct_time(code: code%1000, offset: s.offset, today: 0.0): break
 					codes[k]=prev
 					k-=1
 				codes[k]=code

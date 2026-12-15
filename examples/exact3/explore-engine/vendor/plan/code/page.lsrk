@@ -1,0 +1,155 @@
+// Types project kind, elem, fields.start, fields.len. Resources project
+// ty, args.start, args.len, gate.start, gate.len. Missing item means None.
+fn plan_code_no_page() -> PlanPageProjection:
+	facets no_gc
+	return PlanPageProjection(resource: PLAN_NONE, field: PLAN_NONE, item: PLAN_NONE, pc: 0)
+
+fn plan_bytecode_page_projection(body: Slice[u8], pages, resources, types, fields: Slice[u32]) -> PlanPageProjection:
+	facets no_gc, fuel
+	let none=plan_code_no_page()
+	var r=plan_reader_new()
+	let load=plan_bytecode_instructions(edit r:, data: body)
+	let resource=as_u32(load.arg0)
+	if load.op!=8 or resource>=resources.len/5: return none
+	if not plan_code_paged(pages:, index: resource): return none
+	let map=plan_bytecode_instructions(edit r:, data: body)
+	if map.op!=48: return none
+	let local=plan_bytecode_instructions(edit r:, data: body)
+	if local.op!=38 or local.arg0!=0: return none
+	let get=plan_bytecode_instructions(edit r:, data: body)
+	if get.op!=12: return none
+	let call=plan_bytecode_instructions(edit r:, data: body)
+	if call.op!=33 or call.arg0!=58 or map.arg0!=as_u64(call.pc): return none
+	let ret=plan_bytecode_instructions(edit r:, data: body)
+	if ret.op!=40 or r.pos!=body.len or plan_sticky_failed(r): return none
+	let ty=resources[resource*5]
+	let limit=types.len/4
+	if ty>=limit: return none
+	let page=types[ty*4+1]
+	if page>=limit or types[page*4]!=6: return none
+	let field=as_u32(get.arg0)
+	let first=types[page*4+2]
+	if field>=types[page*4+3] or first>fields.len or field>=fields.len-first: return none
+	let list=fields[first+field]
+	if list>=limit or types[list*4]!=5: return none
+	let item=types[list*4+1]
+	if item==PLAN_NONE: return none
+	return PlanPageProjection(resource:, field:, item:, pc: call.pc)
+
+fn plan_bytecode_page_derive(rows: Slice[u32], pool: Slice[u8], index: u32, pages, resources, types, fields: Slice[u32]) -> PlanPageProjection:
+	facets no_gc, fuel
+	let none=plan_code_no_page()
+	if index>=rows.len/5: return none
+	if rows[index*5+3]!=0 or rows[index*5+2]!=PLAN_NONE: return none
+	let span=plan_code_derive(rows:, index:)
+	if not plan_code_fit(span:, limit: pool.len): return none
+	let tail=pool.tail(span.offset)
+	let view=plan_bytecode_page_projection(body: tail.take(span.len), pages:, resources:, types:, fields:)
+	if view.item==PLAN_NONE: return none
+	let ty=rows[index*5+4]
+	if ty>=types.len/4 or types[ty*4]!=5 or types[ty*4+1]!=view.item: return none
+	return view
+
+@export_abi
+pub fn plan_code_project(data: Slice[u8], derive: bool, index: u32, rows, pages, resources, types, fields: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var view=plan_code_no_page()
+	if derive:
+		view=plan_bytecode_page_derive(rows:, pool: data, index:, pages:, resources:, types:, fields:)
+	else:
+		view=plan_bytecode_page_projection(body: data, pages:, resources:, types:, fields:)
+	if view.item==PLAN_NONE or dst.len<4: return false
+	dst[0]=view.resource
+	dst[1]=view.field
+	dst[2]=view.item
+	dst[3]=view.pc
+	return true
+
+fn plan_code_page_call(f: u32, direct: bool) -> bool:
+	facets no_gc
+	if f==60: return not direct
+	if f>=63 or f==0 or f==26 or f==27 or f==31 or f==32 or f==59: return false
+	return f<42 or f>44
+
+// The distinct key is the pair (opcode, index), including resource loads
+// with unchecked indices. Never size a bitset from an unvalidated operand.
+fn plan_code_key_seen(seen: Arena[u64], pair: u64) -> bool:
+	facets no_gc, fuel
+	for i in 0..<seen.len:
+		if seen.at(i)==pair: return true
+	return false
+
+fn plan_code_key_field(pool: Slice[u8], rows, slots: Slice[u32], initial: PlanCode, params, field: u32, edit checked, edit seen: Arena[u64], edit dst: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	var stack: Arena[u32]=arena_new(0)
+	var direct=true
+	var span=initial
+	while true:
+		if not plan_code_fit(span:, limit: pool.len): return field
+		let tail=pool.tail(span.offset)
+		let data=tail.take(span.len)
+		var r=plan_reader_new()
+		while r.pos<data.len:
+			let ins=plan_bytecode_instructions(edit r:, data:)
+			if plan_sticky_failed(r): return field
+			let op=ins.op
+			let index=as_u32(ins.arg0)
+			if op==9 and (not direct or index>=params): return field
+			if op==33 and not plan_code_page_call(f: index, direct:): return field
+			if op==10 or op==11 or op==47 or op==46 or op==34 or op==35 or op==41 or op==42 or op==54 or op==55: return field
+			if op==6:
+				if index>=slots.len or slots[index]!=PLAN_NONE: return field
+			else if op==7:
+				if index>=rows.len/5 or rows[index*5+2]!=PLAN_NONE: return field
+				let visited=plan_code_visit(edit seen: checked, index:)
+				if visited==2: return PLAN_CAPACITY
+				if visited==1 and not stack.push(index): return PLAN_CAPACITY
+			else:
+				if op!=8 and (op<43 or op>45) and (op<50 or op>53) and (op<56 or op>60): continue
+			if direct:
+				let pair=(as_u64(op)<<32)|as_u64(index)
+				if plan_code_key_seen(seen:, pair:): continue
+				if not seen.push(pair): return PLAN_CAPACITY
+				if not plan_code_one(state: plan_asm_new(), edit dst:, op:, kind: 7, bits: as_u64(index)): return PLAN_CAPACITY
+		if stack.len==0: break
+		let n=stack.len
+		let derive=stack.at(n-1)
+		stack.pop()
+		span=plan_code_derive(rows:, index: derive)
+		direct=false
+	return 0
+
+// Error codes 1, 2 and 3 name args, gate and next_expr. The caller
+// supplies a fresh private writer and publishes it only on success.
+fn plan_bytecode_page_query_key(pool: Slice[u8], rows, slots, resources, args: Slice[u32], resource: u32, next: PlanCode, edit dst: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	if resource>=resources.len/5 or dst.len!=0: return PLAN_INVALID
+	var checked: Arena[u64]=arena_new(0)
+	var seen: Arena[u64]=arena_new(0)
+	for i in 0..<2:
+		let base=resource*5+1+i*2
+		let first=resources[base]
+		let n=resources[base+1]
+		if n==0: continue
+		let available=args.len/2
+		if first>available or n>available-first: return i+1
+		for j in 0..<n:
+			let at=(first+j)*2
+			let initial=PlanCode(offset: args[at], len: args[at+1])
+			let status=plan_code_key_field(pool:, rows:, slots:, initial:, params: 1-i, field: i+1, edit checked:, edit seen:, edit dst:)
+			if status!=0: return status
+	let status=plan_code_key_field(pool:, rows:, slots:, initial: next, params: 2, field: 3, edit checked:, edit seen:, edit dst:)
+	if status!=0: return status
+	if not plan_asm_list(state: plan_asm_new(), edit dst:, value: seen.len): return PLAN_CAPACITY
+	return PLAN_OK
+
+@export_abi
+pub fn plan_code_key(pool: Slice[u8], rows, slots, resources, args: Slice[u32], resource, offset, len: u32, edit result: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var dst: Arena[u8]=arena_new(0)
+	let status=plan_bytecode_page_query_key(pool:, rows:, slots:, resources:, args:, resource:, next: PlanCode(offset:, len:), edit dst:)
+	if status!=0: return 0-as_i64(status)
+	let n=dst.len
+	if n<=result.len:
+		let copied=plan_writer_into_vec(edit dst:, edit result:)
+	return as_i64(n)

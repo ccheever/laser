@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/grid/src/placement.rs,577,src,partial,2,lines.lsrk,Edge resolution only. Rust still owns the placement machine.
+layout/grid/src/repeat.rs,121,src,complete,3,lines.lsrk repeat.lsrk,Native plan bypassed in grid and block. Geometry and breadth are borrowed.

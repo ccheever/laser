@@ -1,0 +1,86 @@
+fn fetch_u32(s: Slice[u8], i: u32) -> u32:
+	return as_u32(s[i])|(as_u32(s[i+1])<<8)|(as_u32(s[i+2])<<16)|(as_u32(s[i+3])<<24)
+
+fn fetch_expected(w: Slice[u32], b: Slice[u8], v: u32, e: Slice[u8]) -> bool:
+	if v==0: return e.len==0
+	var stack: FixedArray[u32, 384]=fixed_new()
+	var x=v
+	var n: u32=0
+	var top: u32=0
+	while true:
+		if n>=e.len or w[x]!=as_u32(e[n]): return false
+		n+=1
+		let tag=w[x]
+		let val=w[x+1]
+		let size=w[x+2]
+		if tag==1:
+			if val!=fetch_u32(s: e, i: n) or size!=fetch_u32(s: e, i: n+4): return false
+			n+=8
+		if tag==2:
+			if val!=as_u32(e[n]): return false
+			n+=1
+		if tag==5:
+			let some=e[n]!=0
+			n+=1
+			if some!=(val!=0): return false
+			if some:
+				x=val
+				continue
+		if tag==3 or tag>=6:
+			if size!=fetch_u32(s: e, i: n): return false
+			n+=4
+			if tag==3:
+				for i in 0..<size:
+					if b[val+i]!=e[n+i]: return false
+				n+=size
+			else:
+				stack[top]=val
+				stack[top+1]=size
+				top+=2
+		while top!=0 and stack[top-1]==0:
+			top-=2
+		if top==0: return n==e.len
+		x=w[stack[top-2]]
+		stack[top-2]=stack[top-2]+2
+		stack[top-1]=stack[top-1]-1
+	return false
+
+@export_abi
+pub fn fetch_replay(s, words, text, expected, checks: Slice[u8], edit w: Slice[u32], edit b: Slice[u8]) -> u32:
+	let size=words.len/4
+	for i in 0..<size:
+		w[i]=fetch_u32(s: words, i: 4*i)
+	for i in 0..<text.len:
+		b[i]=text[i]
+	var t: FixedArray[u64,24]=fixed_new()
+	let nodes=as_u64(fetch_u32(s: checks, i: 0))
+	let bytes=as_u64(fetch_u32(s: checks, i: 4))
+	let v=fetch_select(s:, edit w:, edit b:, edit t: t.as_mut_slice(), nodes:, bytes:)
+	if t[7]==2: return 99
+	var dst: FixedArray[u32,4096]=fixed_new()
+	let count=checks.len/8
+	for i in 1..<count:
+		let index=fetch_u32(s: checks, i: 8*i)
+		let expected_word=fetch_u32(s: checks, i: 8*i+4)
+		if index<24:
+			if t[index]!=as_u64(expected_word): return index+1
+			continue
+		if index>=2000002:
+			if fetch_continuation(v:, t: t.as_slice(), cursor: index==2000003)!=expected_word: return 34
+			continue
+		if index>=2000000:
+			if fetch_page(v:, t: t.as_slice(), report: index==2000001)!=expected_word: return 35
+			continue
+		if index>=1000000:
+			if as_u32(b[as_u32(t[15])+(index-1000000)])!=expected_word: return 31
+			continue
+		if index==24:
+			if fetch_listed(w:, b:, v:, held: w[3], shifted: t[20]!=0, asked: expected_word!=0, edit dst: dst.as_mut_slice())!=1: return 32
+			continue
+		var pos=index-25
+		if index>=27:
+			pos=2+(index-27)/2
+			if (index&1)==0: pos+=w[v+2]
+		if dst[pos]!=expected_word: return 33
+	if not fetch_expected(w:, b:, v:, e: expected): return 30
+	return 0

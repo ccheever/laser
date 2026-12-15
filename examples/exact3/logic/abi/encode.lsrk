@@ -58,8 +58,7 @@ fn labi_send_call(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Sli
 		let _=labi_put(edit w:, edit dst:, width: 4, v: index)
 	if target==3:
 		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 8)
-	let _=labi_sequence(edit w:,edit dst:,f:,b:,kind: 0)
-	let _=labi_sequence(edit w:,edit dst:,f:,b:,kind: 2)
+	let _=labi_snapshot(edit w:,edit dst:,f:,b:)
 	if parse:
 		let _=labi_outcome(edit w:,edit dst:,f:,b:)
 	let turn=labi_next(edit w:, f:)
@@ -239,7 +238,10 @@ fn labi_construct(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Sli
 	if mode==2:
 		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
 		let _=labi_field(edit w:, edit dst:, f:, b:, kind: 11)
-	if mode==3: return labi_answer(edit w:,edit dst:,f:,b:)
+	if mode==3:
+		if f.len!=0: return labi_answer(edit w:,edit dst:,f:,b:)
+		let _=labi_put(edit w:,edit dst:,width: 1,v: 0)
+		let _=labi_put(edit w:,edit dst:,width: 1,v: 3)
 	if mode==4: return labi_send_effects(edit w:,edit dst:,f:,b:)
 	if mode==5:
 		let kind=labi_next(edit w:, f:)

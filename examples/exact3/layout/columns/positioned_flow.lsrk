@@ -88,6 +88,33 @@ fn lc_build_flow(boxes: Arena[LcBox],edit frame: LcFrame,cols: Arena[LcColumn],e
 		start=band.end
 	return 0
 
+// A replacement is observable even when its geometry is identical. It
+// adds a graph hold and one more charged retirement. Compare source ids,
+// order and offsets before asking for the replacement.
+fn lc_same_children(boxes: Arena[LcBox],pieces: Arena[LcPiece],original,parent: LcPiece) -> bool:
+	facets no_gc, fuel
+	let f=boxes.at(original.source)
+	var j=parent.first
+	if original.kind==1:
+		var old=original.first
+		while old!=LC_NONE:
+			if j==LC_NONE: return false
+			let a=pieces.at(old)
+			let b=pieces.at(j)
+			if b.kind!=0 or a.x!=b.x or a.y!=b.y: return false
+			if b.base_piece!=old and (a.kind!=0 or a.id!=b.id): return false
+			old=a.next
+			j=b.next
+	else:
+		let n=f.n
+		for i in 0..<n:
+			if j==LC_NONE: return false
+			let a=boxes.at(f.first+i)
+			let b=pieces.at(j)
+			if b.kind!=0 or a.id!=b.id or a.x!=b.x or a.y!=b.y: return false
+			j=b.next
+	return j==LC_NONE
+
 fn lc_positioned_in_flow(boxes: Arena[LcBox], lines: Arena[LcLine], edit frame: LcFrame, cols: Arena[LcColumn], edit places: Arena[LcPlaced], edit pieces: Arena[LcPiece], edit scroll: Arena[LcScroll], shift,used: i32) -> u32:
 	facets no_gc, fuel
 	var inner=shift
@@ -114,7 +141,6 @@ fn lc_positioned_in_flow(boxes: Arena[LcBox], lines: Arena[LcLine], edit frame: 
 		parent.base_piece=place.piece
 		parent.hold=false
 		parent.temporary=false
-		var changed=false
 		if original.kind==1:
 			var j=original.first
 			while j!=LC_NONE:
@@ -125,14 +151,12 @@ fn lc_positioned_in_flow(boxes: Arena[LcBox], lines: Arena[LcLine], edit frame: 
 				c.base_piece=j
 				if boxes.at(c.source).position<2:
 					if not lc_link(edit pieces:,edit parent:,child: c): return LC_FULL
-				else: changed=true
 				j=pieces.at(j).next
 		else:
 			let count=f.n
 			for k in 0..<count:
 				let c=boxes.at(f.first+k)
 				if c.position>=2:
-					changed=true
 					continue
 				let piece=lc_borrow(f: c,id: f.first+k,x: c.x,y: c.y)
 				if not lc_link(edit pieces:,edit parent:,child: piece): return LC_FULL
@@ -143,7 +167,6 @@ fn lc_positioned_in_flow(boxes: Arena[LcBox], lines: Arena[LcLine], edit frame: 
 				if boxes.at(id).position<2: continue
 				let error=lc_build_flow(boxes:,edit frame:,cols:,edit pieces:,edit scroll:,edit parent:,place:,child: id,shift:,inner:)
 				if error!=0: return error
-				changed=true
 		var bounds=lc_rect(w: f.w,h: original.h)
 		let line_count=f.length
 		for k in 0..<line_count:
@@ -160,7 +183,7 @@ fn lc_positioned_in_flow(boxes: Arena[LcBox], lines: Arena[LcLine], edit frame: 
 				bounds=lc_union(a: bounds,b: lc_translate(r: rect,x: c.x,y: c.y))
 			j=c.next
 		let r=original.overflow
-		if changed or r.x!=bounds.x or r.y!=bounds.y or r.width!=bounds.width or r.height!=bounds.height:
+		if not lc_same_children(boxes:,pieces:,original:,parent:) or r.x!=bounds.x or r.y!=bounds.y or r.width!=bounds.width or r.height!=bounds.height:
 			parent.overflow=bounds
 			place.piece=pieces.len
 			if not pieces.push(parent): return LC_FULL
@@ -208,3 +231,19 @@ fn lc_position(boxes: Arena[LcBox],edit frame: LcFrame,cols: Arena[LcColumn],pla
 		flows[i]=e
 	frame.phase=6
 	return 0
+
+fn lc_anchor(boxes: Arena[LcBox],edit flows: Arena[LcFlow],d: Slice[i32]) -> bool:
+	facets no_gc, fuel
+	if d[6]!=0: return true
+	let parent=LaNodeKey(index: as_u32(d[0]),generation: as_u32(d[1]))
+	let node=LaNodeKey(index: as_u32(d[2]),generation: as_u32(d[3]))
+	let n=flows.len
+	for i in 0..<n:
+		var e=flows.at(i)
+		let child=boxes.at(e.source)
+		if lc_same(a: child.node,b: node) and lc_same(a: child.real_parent,b: parent):
+			e.local=true
+			e.local_x=d[4]
+			e.local_y=d[5]
+			flows[i]=e
+	return true

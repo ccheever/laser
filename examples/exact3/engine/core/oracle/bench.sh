@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-source /home/ccheever/k-port/lanes/engine-core-lead/lane-env.sh
 set -euo pipefail
-export TMPDIR="$LANE_ROOT/scratch"
-src="$LANE_ROOT/laser/examples/exact3/engine/core"
+src="$CORE"
 out=$(mktemp -d "$TMPDIR/timing.XXXXXX")
-cd "$LANE_ROOT/rust"
+cd "$RUST_TREE"
 cargo build --offline --locked --release -p exact-core
 compiler=$(rustup which rustc)
 cd "$out"

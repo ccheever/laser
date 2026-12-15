@@ -4,6 +4,7 @@ use std::io::Write;
 #[test]
 fn budget_vectors() {
     let mut f = std::fs::File::create(std::env::var("IBX_CAPSEC").unwrap()).unwrap();
+    harvest_epochs(&mut f);
     for (i, max) in [0, 1, 4, 8, 12, 100, u64::MAX].into_iter().enumerate() {
         let spec = CarrierBudgetSpec {
             max_calls: Some(max),
@@ -77,4 +78,65 @@ pub fn test_ibx_budget_{i}() -> bool:
         }
         writeln!(f, "\treturn true").unwrap();
     }
+    for (i, (epoch, held, active)) in [(7, true, 2), (6, true, 2), (7, false, 2), (7, true, 0)]
+        .into_iter()
+        .enumerate()
+    {
+        let mut app_accounts = BTreeMap::new();
+        app_accounts.insert(
+            "x".into(),
+            BudgetUsage {
+                in_flight: active,
+                ..Default::default()
+            },
+        );
+        let live = Arc::new(Mutex::new(LiveSessionState {
+            session_grant: GrantSet::default(),
+            session_epoch: 7,
+            turn_id: 1,
+            revoked: false,
+            app_accounts,
+            pkg_accounts: BTreeMap::new(),
+        }));
+        drop(BudgetLease {
+            live: live.clone(),
+            session_epoch: epoch,
+            principal: APP_PRINCIPAL.into(),
+            family: "x".into(),
+            holding_concurrency: held,
+        });
+        let left = live.lock().unwrap().app_accounts["x"].in_flight;
+        writeln!(f,"@export_abi\npub fn test_ibx_release_{i}() -> bool:\n\treturn ibx_release(epoch: {epoch}, current: 7, held: {held}, active: {active})=={left}").unwrap();
+    }
+}
+
+use exact_grants::policy::{AppGrantPolicy, ModuleGraphInput};
+fn harvest_epochs(f: &mut std::fs::File) {
+    let s = CapSecSession::new(build_resolved_policy());
+    let mut vm = Vm::new(ibex_vm::VmConfig::default()).unwrap();
+    for (i, base) in [4, u64::MAX].into_iter().enumerate() {
+        {
+            let mut state = s.live.lock().unwrap();
+            state.session_epoch = base;
+            state.turn_id = base;
+        }
+        writeln!(f,"@export_abi\npub fn test_ibx_epochs_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar clock: FixedArray[u64, 3]=fixed_new()\n\tclock[0]={base}\n\tclock[1]={base}").unwrap();
+        for event in [1, 3, 1, 2, 1] {
+            match event {
+                1 => s.reset_turn(),
+                2 => {
+                    s.reset_session();
+                }
+                _ => {
+                    s.revoke_all(&mut vm, || {
+                        assert!(s.live.try_lock().is_ok());
+                    });
+                }
+            }
+            let st = s.live.lock().unwrap();
+            writeln!(f,"\tif ibx_epoch(edit words: clock.as_mut_slice(), event: {event})!={event}: return false\n\tif clock[0]!={} or clock[1]!={} or clock[2]!={}: return false",st.session_epoch,st.turn_id,st.revoked as u8).unwrap();
+        }
+        writeln!(f, "\treturn true").unwrap();
+    }
+    writeln!(f,"@export_abi\npub fn test_ibx_atomic() -> bool:\n\treturn ibx_live(current: 2,expected: 1,check: false,revoked: false) and not ibx_live(current: 2,expected: 1,check: true,revoked: false) and not ibx_live(current: 2,expected: 2,check: true,revoked: true) and ibx_live(current: 2,expected: 2,check: true,revoked: false) and not ibx_commit(app: true,package: false) and not ibx_commit(app: false,package: true) and ibx_commit(app: true,package: true)").unwrap();
 }

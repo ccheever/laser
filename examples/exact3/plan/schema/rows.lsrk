@@ -1,64 +1,17 @@
-// One descriptor per table. Only the validating decoder may install a loan.
-// Layout bytes are ASCII field widths, emitted from the schema in field order.
-fn plan_rows_new(layout: Slice[u8]) -> PlanTable:
+// The descriptor has passed plan_rows_fits. Offset is relative to one row.
+fn plan_schema_cell(t: PlanTable, cells: Arena[u64], data: Slice[u8], id, field, offset, width: u32) -> u64:
 	facets no_gc
-	var bytes: u32=0
-	for i in 0..<layout.len:
-		bytes+=as_u32(layout[i])-48
-	return PlanTable(first: 0, rows: 0, width: layout.len, lent: false, source: PlanBytes(offset: 0, len: 0), wire_size: bytes)
-
-fn plan_rows_lent(edit t: PlanTable, data: Slice[u8], span: PlanBytes, layout: Slice[u8]) -> bool:
-	facets no_gc
-	if span.offset>data.len or span.len>data.len-span.offset: return false
-	var fresh=plan_rows_new(layout)
-	if fresh.wire_size==0 or span.len%fresh.wire_size!=0: return false
-	fresh.rows=span.len/fresh.wire_size
-	fresh.lent=true
-	fresh.source=span
-	t=fresh
-	return true
-
-fn plan_rows_iter(t: PlanTable) -> PlanRowsIter:
-	facets no_gc
-	return PlanRowsIter(front: 0, back: t.rows)
-
-fn plan_rows_next(edit it: PlanRowsIter) -> u32:
-	facets no_gc
-	if it.front>=it.back: return PLAN_NONE
-	let id=it.front
-	it.front+=1
-	return id
-
-fn plan_rows_next_back(edit it: PlanRowsIter) -> u32:
-	facets no_gc
-	if it.front>=it.back: return PLAN_NONE
-	it.back-=1
-	return it.back
-
-// The Rust adapter uses the same index check and little endian projection.
-@export_abi
-pub fn plan_schema_wire_row(data, layout: Slice[u8], index: u32, edit row: Slice[u64]) -> bool:
-	facets no_gc
-	if row.len<layout.len: return false
-	let t=plan_rows_new(layout)
-	if t.wire_size==0 or index>=data.len/t.wire_size: return false
-	var pos=index*t.wire_size
-	for field in 0..<layout.len:
-		let width=as_u32(layout[field])-48
-		var v: u64=0
-		for j in 0..<width:
-			v=v|(as_u64(data[pos+j])<<(j*8))
-		row[field]=v
-		pos+=width
-	return true
+	if not t.lent: return cells.at(t.first+id*t.width+field)
+	return plan_schema_little(data:, pos: t.source.offset+id*t.wire_size+offset, width:)
 
 fn plan_rows_fits(t: PlanTable, cells: Arena[u64], data, layout: Slice[u8]) -> bool:
 	facets no_gc
-	if t.width!=layout.len or t.width==0: return false
+	if t.width!=layout.len or t.width==0 or t.wire_size==0: return false
+	let shape=plan_rows_new(layout)
+	if t.wire_size!=shape.wire_size: return false
 	if t.lent:
 		if t.source.offset>data.len or t.source.len>data.len-t.source.offset: return false
-		let shape=plan_rows_new(layout)
-		return t.wire_size==shape.wire_size and t.wire_size!=0 and t.rows==t.source.len/t.wire_size and t.source.len%t.wire_size==0
+		return t.rows==t.source.len/t.wire_size and t.source.len%t.wire_size==0
 	return t.first<=cells.len and t.rows<=(cells.len-t.first)/t.width
 
 fn plan_rows_get(t: PlanTable, cells: Arena[u64], data, layout: Slice[u8], id: u32, edit row: Slice[u64]) -> bool:
@@ -84,15 +37,15 @@ fn plan_rows_copy(edit t: PlanTable, edit cells: Arena[u64], data, layout: Slice
 	facets no_gc, fuel
 	if not plan_rows_fits(t:, cells:, data:, layout:): return false
 	let mark=cells.len
-	if t.width>64 or mark>limit or t.rows>(limit-mark)/t.width: return false
-	var row: FixedArray[u64,64]=fixed_new()
-	let count_i=t.rows
-	for i in 0..<count_i:
-		if not plan_rows_get(t:, cells:, data:, layout:, id: i, edit row: row.as_mut_slice()):
-			return plan_schema_rollback(edit cells:, mark:)
-		let count_j=t.width
-		for j in 0..<count_j:
-			if not cells.push(row[j]): return plan_schema_rollback(edit cells:, mark:)
+	if mark>limit or t.rows>(limit-mark)/t.width: return false
+	let count=t.rows
+	for i in 0..<count:
+		var offset: u32=0
+		for j in 0..<layout.len:
+			let width=as_u32(layout[j])-48
+			let value=plan_schema_cell(t:, cells:, data:, id: i, field: j, offset:, width:)
+			if not cells.push(value): return plan_schema_rollback(edit cells:, mark:)
+			offset+=width
 	t.first=mark
 	t.lent=false
 	t.source=PlanBytes(offset: 0, len: 0)
@@ -131,14 +84,29 @@ fn plan_rows_append(edit t: PlanTable, edit cells: Arena[u64], data, layout: Sli
 
 fn plan_rows_equal(a, b: PlanTable, cells: Arena[u64], data, layout: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if a.rows!=b.rows or a.width!=b.width or a.width>64: return false
-	var x: FixedArray[u64,64]=fixed_new()
-	var y: FixedArray[u64,64]=fixed_new()
-	let count_i=a.rows
-	for i in 0..<count_i:
-		if not plan_rows_get(t: a, cells:, data:, layout:, id: i, edit row: x.as_mut_slice()): return false
-		if not plan_rows_get(t: b, cells:, data:, layout:, id: i, edit row: y.as_mut_slice()): return false
-		let count_j=a.width
-		for j in 0..<count_j:
-			if x[j]!=y[j]: return false
+	if a.rows!=b.rows or a.width!=b.width: return false
+	if not plan_rows_fits(t: a, cells:, data:, layout:): return false
+	if not plan_rows_fits(t: b, cells:, data:, layout:): return false
+	let count=a.rows
+	for i in 0..<count:
+		var offset: u32=0
+		for j in 0..<layout.len:
+			let width=as_u32(layout[j])-48
+			let x=plan_schema_cell(t: a, cells:, data:, id: i, field: j, offset:, width:)
+			let y=plan_schema_cell(t: b, cells:, data:, id: i, field: j, offset:, width:)
+			if x!=y: return false
+			offset+=width
 	return true
+
+// The compatibility interface must return a Rust Vec loan. K computes the
+// complete projection before the adapter exposes the typed Vec.
+@export_abi
+pub fn plan_schema_rows_unpack(data, layout: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var t=plan_rows_new(layout)
+	if not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: data.len), layout:): return PLAN_NONE
+	var cells: Arena[u64]=arena_new(0)
+	if not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit: dst.len): return PLAN_NONE
+	for i in 0..<cells.len:
+		dst[i]=cells.at(i)
+	return t.rows

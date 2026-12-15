@@ -60,3 +60,113 @@ pinned number helper. Fixed-width row access joins the vendored sources
 and analysis stages because the syntax library contains sums and nested
 records. Arity propagation has concrete forwarding coverage but multiple
 injected contexts and event-specific arity advice need further comparison.
+
+[observed] Shortcut checks include the printable ASCII set and shifted
+variants, keys produced by component arguments and Windows reservations.
+Footprint rows add full result comparisons, not just the verdict, including
+order, witness chains, clocks, cycles and visit counts. Sorted intrusive
+lists share node storage. Frame and locality checks accept externally
+supplied tables. Input conversion traverses the supplied action table even
+when the query touches one entry. The Rust representation is faster here
+for repeated queries. The output protocol assumes property identifiers,
+action names and call-chain entries are nonempty identifiers or phrases.
+
+## Final implementation and evidence
+
+[observed] The later revisions supersede the pairwise guard scan and
+uncached derive walk above. history.lsrk snapshots guard lists and prior
+writes at arm entry. At exit it retains the common facts, merges write
+alternatives and handles mixed send/assignment warnings separately.
+memo.lsrk compares which previous writes are still possible for the
+same derive, source site and field. Checking all writes can miss a cache
+hit that a dependency-specific key would find. It avoids a separate
+per-derive closure table. The repeated-derive case doubles the references
+at each of twelve levels. The arity graph visits explicit props in
+declaration order and injected channels in byte order.
+
+[observed] Suggestions use immutable literal vectors, bounded to 32
+distinct values before widening. The high bit tracks numeric negation.
+An explicit expression stack carries the 4,096-step and 128-depth budget.
+Two generations of slot and action parameter values converge before a
+property is checked. Tests cover signed zero, lists, booleans, options,
+latches, calls, arithmetic, unknown writes, cycles and exact drop messages.
+The footprint walk uses an explicit active stack and stores one witness
+chain per slot. The same walk uses different call and unknown-target
+rules for suggestion frames.
+
+[observed] The final check passed all 456 oracle comparisons on optimized
+native, sanitizer with forced checks, Pilot and Wasm. Three refusal tests
+also passed under laser test. Every one of 32 isolated source variants
+differed on a vector. Both targets had 3,109 Lean-approved sites and
+1,192 residual sites. These totals include the joined dependency code.
+The unmodified inline tests passed in stock and integration. The integrated
+contract-lower run passed 205 tests with three ignored. The integrated
+oracle rerun reproduced all 456 lines, including the inputs. A row at
+rung 3 denotes this integration gate. Individual lower tests do not use
+all the analyzer APIs.
+
+## Dependency boundary and weak spots
+
+[observed] At local merge a4758abd, vendor/types contains the unaltered
+frozen schema and lead files. ca_http and ca_normal now use the real
+ct_normalize_http_origin. The syntax snapshot still supplies the shared
+schema, grammar tables, typed event selection and lexer helpers. The
+base 003 snapshot supplies fields, number and text, including integer
+rendering. Native scalar record imports alone cannot assemble the syntax
+sums and nested layouts across both targets. The scratch join removes
+import lines and changes one older syntax argument label from signed to
+is_signed. It leaves every vendor source file unchanged.
+
+[observed] Source parsing, typechecking, call expansion for retained
+components, scoped operand enumeration and the original contract-types
+reexports belong to the Rust dependencies of the adapter. The local K
+input tree, scopes, request walk, handler metadata, action lookup and
+argument-type fallback bridge the missing K producers. The Rust adapter
+copies spans and projects syntax and checked types. It does not call a
+Rust analyzer. The driver retains no Rust analysis bodies alongside K.
+Records and enum shells copied by run.py preserve Rust API layout.
+
+[inferred] The evidence is strongest for the supplied read-after-write
+fixtures and weakest for large nested programs. 209 vectors are chord
+decodings. There is one standalone resource-clock vector and one
+standalone expression-slot vector. Inputs are predominantly checked
+programs, with additional constructed states. Handler advice for a
+complex argument lacking a complete declared type can fall back to
+`<type>` where full contract-types inference might supply more detail.
+Payload control matching, debug escaping of unusual Unicode, repeated
+source spans and unusual synthetic trees deserve independent checks.
+Output text assumes no embedded NUL in diagnostic fields. The transport
+uses u32 offsets and reserves the high bit of literal references. The
+working model targets documents smaller than 2 GiB. Deep branches can
+consume substantial space for cloned histories. Suggestion writes
+revisit shared callees. There is no claim of exhaustive equivalence.
+
+## Failures and fixes
+
+[observed] With base 003 the syntax call failed with
+`[LSR0109] named argument \`signed:\` does not match parameter \`is_signed\` of \`base_digits\` (possible swapped arguments!)`.
+The build-only label adjustment above fixed it. The grouped mutation
+run initially stopped at seed 19 with `AssertionError [ERR_ASSERTION]:
+trap 3`. The intentionally wrong set head read data from a previous
+Wasm case. Clearing the workspace region used by the vector made it
+match the fresh native loan. The seed now fails with `MISMATCH 3 18`.
+A trap alone cannot satisfy the mutation check. During authoring,
+invalid oracle examples returned `syntax-method-form`,
+`syntax-legacy-boolean-op` and `type-arity`. Corrected inputs use
+`[1, 2].length`, `&&` and a legal number of explicitly bound arguments.
+No supplied fixture or test was edited or suppressed.
+
+## Page-clock baseline
+
+[observed] [Raw paired samples](oracle/page-clock.txt) are from
+`./check.sh bench`. Nine pairs alternate launch order in fresh processes.
+Each measures 5,000 optimized check_all calls on the same checked page
+whose next expression depends on the clock. Rust starts with Checked,
+K with the corresponding 1,238-byte document. Output and workspace
+allocation are timed. Input preparation and K-to-Rust reconstruction are
+excluded. The medians were 4,378,000 ns for Rust and 3,911,416 ns for K.
+Median whole-process peak RSS from macOS time -l was 4,538,368 bytes for
+Rust and 4,177,920 bytes for K. RSS includes startup and preparation.
+The first separate-process draft printed vectors before the benchmark
+branch. Moving that branch to the start of main removed the extra work.
+These small shared-host samples establish a baseline only.

@@ -1,0 +1,14 @@
+// The queue and near-limit post live in the caller's linear memory.
+// Dropping an early post moves the remaining bytes across overlapping ranges.
+@export_abi
+pub fn gh_stack(edit q: Slice[u8], post: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if gh_admit(edit q:, stamp: 10, tag: 1, event: 0, text: b"x")!=0: return false
+	if gh_admit(edit q:, stamp: 20, tag: 1, event: 0, text: post)!=0: return false
+	var run=gh_begin(edit q:, began: 20, hz: 100000000, k: 2)
+	if not gh_batch(q: q.tail(0), edit run:) or run.end!=1: return false
+	let tick=gh_finish_tick(edit q:, edit run:, failure: 0)
+	let done=gh_finish_run(edit q:, run:)
+	let item=gh_peek(q: q.tail(0), i: 0)
+	let tail=q.tail(item.start)
+	return q[0]==1 and item.stamp==20 and gh_eq(a: tail.take(item.length), b: post)

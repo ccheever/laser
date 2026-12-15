@@ -4,6 +4,9 @@ use std::hint::black_box;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::time::Instant;
 
+mod constants {
+    include!(concat!(env!("D"), "/constants.rs"));
+}
 mod k {
     include!(concat!(env!("D"), "/abi/svg.rs"));
 }

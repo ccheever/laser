@@ -1,0 +1,139 @@
+fn gp_upload_case(input,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u32,90]=fixed_new()
+	let n=input.len/4
+	for i in 0..<n:
+		src[i]=input.read_u32_le(i*4)
+	let m=gp_uploads(src: src.as_slice().take(n),edit dst: dst.as_mut_slice())
+	if m*4!=expected.len: return false
+	for i in 0..<m:
+		if dst[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn gp_queue_case(n: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var head: u32=0
+	let count=expected.len/4
+	for i in 0..<count:
+		if gp_queue(edit head:,len: n,pop: i%2==1)!=expected.read_u32_le(i*4): return false
+	return head==n
+
+fn gp_turn_case(trim: bool,progress: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var count: u32=0
+	for phase in 0..<4:
+		let code=gp_turn(phase:,trim:,blocking: false,failed: false,fatal: false,progress:)
+		if code==4: break
+		if code==1: continue
+		if code!=expected.read_u32_le(count*4): return false
+		count+=1
+	return count*4==expected.len
+
+fn gp_sample_case(y: u32,pixels,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var color: FixedArray[u32,4]=fixed_new()
+	let alpha: f32=0.625
+	if not gp_sample(x: 0,y:,origin_x: -1,origin_y: 1,width: 2,alpha:,pixels:,edit color: color.as_mut_slice()): return false
+	for i in 0..<4:
+		if color[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn gp_merge_case(a,b: Slice[u8],expected: bool) -> bool:
+	facets no_gc, fuel
+	var prev: FixedArray[u32,11]=fixed_new()
+	var next: FixedArray[u32,11]=fixed_new()
+	for i in 0..<11:
+		prev[i]=a.read_u32_le(i*4)
+		next[i]=b.read_u32_le(i*4)
+	return gp_coalesce(prev: prev.as_slice(),next: next.as_slice())==expected
+
+fn gp_command_case(input: Slice[u8],overlay: bool,expected: u32) -> bool:
+	facets no_gc, fuel
+	var list: FixedArray[u32,128]=fixed_new()
+	var payload: FixedArray[u32,100]=fixed_new()
+	let n=input.read_u32_le(4)
+	for i in 0..<n:
+		payload[i]=input.read_u32_le(8+i*4)
+	if not gp_list_init(edit list: list.as_mut_slice()): return false
+	if not gp_append(edit list: list.as_mut_slice(),tag: input.read_u32_le(0),payload: payload.as_slice().take(n)): return false
+	let end=gp_list_next(list: list.as_slice(),at: 2)
+	if end!=4+n: return false
+	var args: FixedArray[u32,5]=fixed_new()
+	if not gp_request(record_words: list.as_slice().take(end).tail(2),closed: false,edit dst: args.as_mut_slice()): return false
+	var left: u64=1000000
+	return gp_admit(tag: args[0],op: args[1],overlay:,empty: args[2]!=0,rasterizer: false,sigma: args[3],charge: 0,edit left:)==expected
+
+fn gp_byte_case(start,offset,length: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,100]=fixed_new()
+	for i in 0..<start:
+		dst[i]=expected[i]
+	let r=gp_bytes(edit frame: dst.as_mut_slice(),start:,data: expected.tail(start))
+	if r!=((as_u64(length)<<32)|as_u64(offset)): return false
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	return true
+
+fn gp_pair_case(input,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,54]=fixed_new()
+	var dst: FixedArray[u32,128]=fixed_new()
+	for i in 0..<54:
+		src[i]=input.read_u32_le(i*4)
+	if not gp_pair(src: src.as_slice(),edit dst: dst.as_mut_slice()): return false
+	if expected.len!=512: return false
+	for i in 0..<128:
+		if dst[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn gp_work_case(prefix,masked: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u32,5]=fixed_new()
+	src[4]=2097152
+	src[6]=11
+	src[7]=prefix
+	src[8]=3
+	src[9]=masked
+	if gp_work(src: src.as_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	for i in 0..<5:
+		if dst[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn gp_placed_case(format,x,y,pipe,origin: u32) -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u32,5]=fixed_new()
+	src[14]=1
+	if gp_work(src: src.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	var values: FixedArray[u32,2]=fixed_new()
+	var staging: u32=0
+	if gp_placed(status: 0,format:,x:,y:,charge: 0,edit staging:,edit dst: values.as_mut_slice())!=0: return false
+	return values[0]==pipe and values[1]==origin
+
+fn gp_pending_case(clear: bool,n: u32,hits,rows,data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,45]=fixed_new()
+	var slab: FixedArray[u8,180]=fixed_new()
+	var row: FixedArray[u32,7]=fixed_new()
+	let calls=hits.len/3
+	for i in 0..<calls:
+		if gp_cached(alpha: hits[3*i]!=0,color: hits[3*i+1]!=0)!=as_u32(hits[3*i+2]): return false
+	let count=rows.len/7
+	for i in 0..<count:
+		let at=7*i
+		let start=as_u32(rows[at+5])
+		let len=as_u32(rows[at+6])
+		if not gp_pending_push(edit queue: q.as_mut_slice(),edit slab: slab.as_mut_slice(),format: as_u32(rows[at]),x: as_u32(rows[at+1]),y: as_u32(rows[at+2]),w: as_u32(rows[at+3]),h: as_u32(rows[at+4]),data: data.tail(start).take(len)): return false
+	if clear and not gp_pending_clear(edit queue: q.as_mut_slice()): return false
+	for i in 0..<n:
+		if not gp_pending_next(edit queue: q.as_mut_slice(),edit dst: row.as_mut_slice()): return false
+		for j in 0..<7:
+			if row[j]!=as_u32(rows[7*i+j]): return false
+		let size=row[6]
+		for j in 0..<size:
+			let k=row[5]+j
+			if slab[k]!=data[k]: return false
+	if gp_pending_next(edit queue: q.as_mut_slice(),edit dst: row.as_mut_slice()): return false
+	return q[0]==0 and q[1]==0 and q[2]==0

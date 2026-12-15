@@ -1,0 +1,30 @@
+@export_abi
+fn la_views_replay(data: Slice[u8]) -> u32:
+	facets fuel
+	var state: FixedArray[u32, 9]=fixed_new()
+	var pos: u32=0
+	while pos<data.len:
+		let row=pos
+		let header=data.read_u32_le(pos)
+		let n=header&255
+		let m=header>>8
+		pos+=4
+		var s: FixedArray[u32, 25]=fixed_new()
+		for j in 0..<n:
+			s[j]=data.read_u32_le(pos)
+			pos+=4
+		if m==0:
+			let size=la_views_scroll(s: s.as_slice(), edit d: state.as_mut_slice())
+			if size!=9: return row+1
+		else:
+			var d: FixedArray[u32, 9]=fixed_new()
+			for i in 0..<9:
+				d[i]=state[i]
+			var count: u32=0
+			if s[0]==22: count=la_views_offset(s: s.as_slice(), edit d: d.as_mut_slice())
+			else: count=la_views_scroll(s: s.as_slice(), edit d: d.as_mut_slice())
+			if count!=m: return row+1
+			for i in 0..<m:
+				if data.read_u32_le(pos)!=d[i]: return row+1
+				pos+=4
+	return 0

@@ -202,3 +202,36 @@ per-language peak estimate.
 K was slower in all five pairs. The K boundary checks two borrowed
 slices and the scalar SHA-256 implementation feeds bytes individually.
 The measurements do not separate those costs. Other lanes were active.
+
+## Reproducibility and process
+
+The inventory counts fields split on LF, including the final empty field
+in each file. The evidence writer checks all 22 paths, all 7,283 inventory
+lines and all referenced K paths against the lane. The private lease suite
+tests exhaustion, retry and first-error retention. One mutation overwrote
+the first error. A second published the primary map before reserving space
+for the projected map. All three builds rejected both.
+
+An earlier repository check ran npm without disabling its update notifier.
+It made one metadata request outside the permitted network scope. The log
+records `http fetch GET 200 https://registry.npmjs.org/npm 105ms`.
+The crate check uses offline Cargo and does not invoke npm. Further
+repository checks used explicit npm offline mode with updates disabled.
+
+## Compiler update 2
+
+The coordinator changed the pin to
+378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe while Pilot was still running
+the source pages. I stopped the old run after 60 CPU minutes. Its log
+was empty. The new compiler resolves calls strictly. It accepted the
+joined program. The corrected variable-needle eq_at is now used after
+length checks for packet and source answers. The K byte copy, comparison,
+key hash and writer access packed words directly to avoid passing the
+whole lease through a call for every byte in Pilot.
+
+Cargo output directories for the previous Rust toolchain were set aside.
+Fresh stock tests and harvesting with rustc 1.100.1 produced the same
+vector file byte for byte. The single baseline was recorded before this
+toolchain update, on the previous Rust nightly and dc92ac9b. Keep it as
+historical timing only, outside the new correctness evidence. The timing
+instruction permits one run.

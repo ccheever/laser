@@ -113,3 +113,74 @@ c=c[:c.index('        let length = by.length();')]+'''        let to=rv(k::kin_c
     }
 '''+c[c.index('    fn commit(&self,'):]
 (target/'src/character.rs').write_text(c)
+lib=lib.replace('match L::BODIES','match flags&1!=0').replace('match L::RIDING','match flags&2!=0')
+flags='    let flags=laser_k::kin_register(L::PAIRS as u64,L::BODIES,L::RIDING).unwrap();\n'
+lib=lib.replace('    let registration = match flags&1',flags+'    let registration = match flags&1').replace('    Box::new(Kinematic {',flags+'    Box::new(Kinematic {')
+lib=lib.replace('if !has(self.seeds(), Seed::TouchingOutsideSaved) {','if laser_k::kin_load(has(self.seeds(),Seed::TouchingOutsideSaved)).unwrap() {')
+lib=lib[:lib.index('            self.0.set(Work {')]+'''            self.0.set(laser_k::kin_work(&a.into(),&b.into()).unwrap().into());
+        }
+    }
+}
+
+impl From<Work> for laser_k::KinWork {
+    fn from(w:Work)->Self {
+        Self{looked:w.looked,visited:w.visited,pairs:w.pairs,written:w.written,published:w.published}
+    }
+}
+impl From<laser_k::KinWork> for Work {
+    fn from(w:laser_k::KinWork)->Self {
+        Self{looked:w.looked,visited:w.visited,pairs:w.pairs,written:w.written,published:w.published}
+    }
+}
+'''+lib[lib.index('components! {'):]
+lib=lib.replace('work.0.set(Work::default());','work.0.set(laser_k::kin_reset_work().unwrap().into());')
+(target/'src/lib.rs').write_text(lib)
+t=t.replace('let whole = has(seeds, Seed::PublishesWhole);','''let whole = has(seeds, Seed::PublishesWhole);
+    let published=|total|laser_k::kin_publish(has(seeds,Seed::TouchingOutsideSaved),
+        whole,has(seeds,Seed::BoundPerChange),d.changes.len() as u64,total).unwrap();''')
+t=t.replace('c.published += all.len() as u64','c.published += published(all.len() as u64)').replace('c.published += d.changes.len() as u64','c.published += published(0)')
+p.write_text(t)
+c=c[:c.index('    let c = *w',c.index('fn walk_with<'))]+'''    let saved=w.get::<Character>(e).map(|v|*v);
+    let value=saved.map(|v|v.value()).unwrap_or_default();
+    let transform=w.get::<Transform>(e).map(|v|v.0.translation);
+    match k::kin_refusal(&value,kv(motion),saved.is_some(),w.parent(e).is_some(),transform.is_some()).unwrap(){
+        0=>{},
+        320=>crate::refusal::character_invalid(e,saved.unwrap()),
+        321=>crate::refusal::missing_character(e.index,e.generation),
+        322=>crate::refusal::non_finite_motion(e.index,e.generation,motion.x,motion.y,motion.z),
+        323=>crate::refusal::character_has_parent(e.index,e.generation),
+        324=>crate::refusal::missing_transform(e.index,e.generation),
+        _=>unreachable!()
+    }
+    let c=saved.unwrap();
+    let start=transform.unwrap();
+'''+c[c.index('    w.propagate();',c.index('fn walk_with<')):]
+(target/'src/character.rs').write_text(c)
+lib=lib.replace('        sort: SortScratch::new(),','''        sort: SortScratch::new(),
+        move_keys:Vec::new(), move_order:Vec::new(), moves:Vec::new(),''')
+lib=lib.replace('    sort: SortScratch,','''    sort: SortScratch,
+    move_keys:Vec<u64>,
+    move_order:Vec<u32>,
+    moves:Vec<(exact_game_core::Entity,exact_game_core::math::Vec3)>,''')
+(target/'src/lib.rs').write_text(lib)
+c=c[:c.index('    if !has(me.seeds(), Seed::EachAsGiven)')]+'''    let given=has(me.seeds(),Seed::EachAsGiven);
+    me.move_keys.clear();
+    me.move_keys.extend(moves.iter().map(|(e,_)|(u64::from(e.index)<<32)|u64::from(e.generation)));
+    me.move_order.resize(moves.len(),0);
+    assert!(k::kin_walk_each(&me.move_keys,&mut me.move_order,given).unwrap());
+    me.moves.clear();
+    me.moves.extend_from_slice(moves);
+    for (dst,&i) in moves.iter_mut().zip(&me.move_order){*dst=me.moves[i as usize];}
+'''+c[c.index('    walked.clear();'):]
+(target/'src/character.rs').write_text(c)
+digest=Path('oracle/adapter/digest.rs').read_text()
+(target/'examples/kinematic_digest.rs').write_text(digest+Path('oracle/adapter/print.rs').read_text())
+(target/'examples/kinematic_digest_wasm.rs').write_text(digest+'''
+#[no_mangle]
+pub extern "C" fn kinematic_digest()->u64 {
+    let (script,world)=observe();
+    k::kinematic_digest(script,world).unwrap()
+}
+''')
+bench=(base/'examples/kinematic_bench.rs').read_text().split('        let (n, side)')[0]
+(target/'examples/kinematic_bench.rs').write_text(bench+Path('oracle/adapter/bench.rs').read_text())

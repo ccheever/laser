@@ -1,0 +1,320 @@
+// Modes 0 replay, 1 exhaustive, 2 random, 3 shrink. Slots 2..11 hold
+// scenario, seed, limit, counts, reached bound, issue, mode, prefix, length.
+// Shrinking alternates buffers and retains a candidate only on the same law.
+fn explore_shrink(edit m: Slice[u64]) -> u32:
+	m[39]=m[10]
+	m[40]=m[11]
+	m[41]=m[8]
+	m[42]=0
+	m[43]=m[0]
+	m[44]=m[0]+m[11]*6
+	return ex_go(edit m:, stage: 51)
+
+fn ex_shrink_next(edit m: Slice[u64], stage: u32) -> u32:
+	facets no_gc, fuel
+	if stage==52:
+		if m[8]/100==m[41]/100:
+			let prev=m[39]
+			m[39]=m[10]
+			m[40]=m[11]
+			m[41]=m[8]
+			m[43]=prev
+			m[42]=0
+		else:
+			m[42]+=1
+	if m[42]>=m[40]:
+		m[10]=m[39]
+		m[11]=m[40]
+		m[8]=m[41]
+		return 0
+	m[0]=m[44]
+	m[10]=m[43]
+	m[11]=m[40]-1
+	let start=as_u32(m[39])
+	let pos=as_u32(m[10])
+	let skip=as_u32(m[42])*6
+	let tail=ex_copy(edit m:, dst: pos, src: start, n: skip)
+	let end=ex_copy(edit m:, dst: tail, src: start+skip+6, n: as_u32(m[11])*6-skip)
+	return explore_replay(edit m:, back: 52)
+
+fn ex_push(edit m: Slice[u64], tag,a,b,c: u64) -> u32:
+	let pos=as_u32(m[10]+m[11]*6)
+	let end=explore_simple(edit dst: m, pos:, tag:, a:, b:, c:)
+	m[11]+=1
+	return end
+
+fn ex_setup(edit m: Slice[u64], root: u32) -> u32:
+	facets no_gc, fuel
+	let app=m[2]
+	m[10]=128
+	m[11]=0
+	for i in 0..<3:
+		let owner=ex_push(edit m:, tag: 8, a: as_u64(i), b: as_u64(i)+1, c: as_u64(i)+1)
+	if app!=0 and app!=7:
+		let call=ex_push(edit m:, tag: 0, a: 3, b: 0, c: 0)
+		let drain=ex_push(edit m:, tag: 1, a: 0, b: 0, c: 0)
+	m[91]=m[11]
+	if root==1:
+		if app==0:
+			for i in 0..<8:
+				let call=ex_push(edit m:, tag: 0, a: 3, b: 0, c: 4)
+		if app==6:
+			let stop=ex_push(edit m:, tag: 13, a: 0, b: 0, c: 0)
+			let restore=ex_push(edit m:, tag: 14, a: 0, b: 0, c: 0)
+			let again=ex_push(edit m:, tag: 13, a: 0, b: 0, c: 0)
+		if app==2 or app==9:
+			if app==2:
+				let reload=ex_push(edit m:, tag: 11, a: 0, b: 0, c: 0)
+			let call=ex_push(edit m:, tag: 0, a: 3, b: 0, c: 1)
+			let drain=ex_push(edit m:, tag: 1, a: 0, b: 0, c: 0)
+			if app==9:
+				let stop=ex_push(edit m:, tag: 13, a: 0, b: 0, c: 0)
+	m[0]=m[10]+m[11]*6
+	return 0
+
+fn ex_seen_reset(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let base=as_u32(m[0])
+	m[80]=m[0]
+	m[0]+=1024
+	for i in 0..<1024:
+		m[base+i]=0
+	return 0
+
+// Keys stay in the region. Comparing the exact bytes in the FNV bucket
+// preserves distinct states even for an adversarial full-hash collision.
+fn ex_insert(edit m: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let key=as_u32(m[15])
+	let end=as_u32(m[0])
+	let n=end-key
+	var hash: u64=0xcbf29ce484222325
+	for i in key..<end:
+		hash=(hash^m[i])*%0x100000001b3
+	let bucket=as_u32(m[80])+as_u32(hash&as_u64(1023))
+	var p=as_u32(m[bucket])
+	while p!=0:
+		if m[p+1]==as_u64(n) and ex_same(m:, a: key, b: p-n, n: n):
+			m[0]=m[15]
+			return false
+		p=as_u32(m[p])
+	m[end]=m[bucket]
+	m[end+1]=as_u64(n)
+	m[bucket]=as_u64(end)
+	m[0]+=2
+	m[5]+=1
+	return true
+
+fn ex_enqueue(edit m: Slice[u64], depth: u64) -> u32:
+	let p=as_u32(m[0])
+	m[p]=0
+	m[p+1]=m[10]
+	m[p+2]=m[11]
+	m[p+3]=depth
+	if m[81]==0:
+		m[84]=m[0]
+	else:
+		m[as_u32(m[81])]=m[0]
+	m[81]=m[0]
+	m[0]+=4
+	return 0
+
+fn ex_prelude(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let setup=ex_setup(edit m:, root: as_u32(m[83]))
+	if m[83]==2: return ex_ask(edit m:, stage: 61, kind: 9, subject: 0, pos: 128, n: as_u32(m[11]))
+	return explore_replay(edit m:, back: 62)
+
+fn ex_root_next(edit m: Slice[u64]) -> u32:
+	m[83]+=1
+	let app=m[2]
+	if m[83]==1 and (app==0 or app==2 or app==6 or app==9): return ex_go(edit m:, stage: 60)
+	if m[83]==2 and app==6: return ex_go(edit m:, stage: 60)
+	m[7]=m[4]
+	return 0
+
+fn ex_new_main(edit m: Slice[u64], back,n: u32) -> u32:
+	return ex_ask(edit m:, stage: back, kind: 1, subject: 0, pos: as_u32(m[10]), n:)
+
+fn explore_exhaustive(edit m: Slice[u64], stage: u32, edit words: Slice[u64], edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if stage==60: return ex_prelude(edit m:)
+	if stage==61:
+		m[93]=m[as_u32(m[15])]
+		m[11]=0
+		let checkpoint=ex_push(edit m:, tag: 15, a: m[as_u32(m[15])], b: 0, c: 0)
+		m[0]=164
+		return explore_replay(edit m:, back: 62)
+	if stage==62:
+		m[7]=0
+		if m[8]!=0: return explore_shrink(edit m:)
+		let saved=m[10]
+		let n=m[11]
+		let start=as_u32(m[0])
+		let setup=ex_setup(edit m:, root: 0)
+		let finish=ex_copy(edit m:, dst: start, src: 128, n: 6*as_u32(m[11]))
+		m[0]=as_u64(finish)
+		m[10]=saved
+		m[11]=n
+		let restore=ex_setup(edit m:, root: as_u32(m[83]))
+		if m[83]==2:
+			m[11]=0
+			let checkpoint=ex_push(edit m:, tag: 15, a: m[93], b: 0, c: 0)
+		m[0]=as_u64(finish)
+		return ex_press(edit m:, prefix: start, n: as_u32(m[91]), cmd: 68, back: 63)
+	if stage==63:
+		if m[25]!=0:
+			m[10]=m[21]
+			m[11]=m[22]
+			let end=ex_push(edit m:, tag: 0, a: 3, b: 5, c: 0)
+			m[0]=as_u64(end)
+			m[8]=1149
+			return explore_shrink(edit m:)
+		m[81]=0
+		let reset=ex_seen_reset(edit m:)
+		return ex_new_main(edit m:, back: 64, n: as_u32(m[11]))
+	if stage==64: return ex_read(edit m:, stage: 65, kind: 7, subject: 0)
+	if stage==65:
+		let added=ex_insert(edit m:)
+		let queued=ex_enqueue(edit m:, depth: 0)
+		return ex_go(edit m:, stage: 66)
+	if stage==66:
+		let head=as_u32(m[84])
+		if head==0 or m[head+3]>=m[4]: return ex_root_next(edit m:)
+		m[82]=m[head+3]
+		m[10]=m[head+1]
+		m[11]=m[head+2]
+		m[87]=m[0]
+		return ex_new_main(edit m:, back: 67, n: as_u32(m[11]))
+	if stage==67: return ex_read(edit m:, stage: 68, kind: 5, subject: 0)
+	if stage==68:
+		m[18]=m[15]
+		m[85]=as_u64(explore_alphabet(obs: m, base: as_u32(m[15]), app: as_u32(m[2]), edit dst: words))
+		if m[85]>as_u64(words.len): return 96
+		m[86]=0
+		return ex_go(edit m:, stage: 69)
+	if stage==69:
+		let head=as_u32(m[84])
+		if m[86]==m[85]:
+			m[84]=m[head]
+			return ex_go(edit m:, stage: 66)
+		m[88]=m[0]
+		m[10]=m[0]
+		m[11]=m[head+2]+1
+		let pos=ex_copy(edit m:, dst: as_u32(m[0]), src: as_u32(m[head+1]), n: as_u32(m[head+2])*6)
+		for i in 0..<6:
+			m[pos+i]=words[as_u32(m[86])+i]
+		m[0]=as_u64(pos+6)
+		m[89]=as_u64(pos)
+		m[86]+=6
+		return ex_new_main(edit m:, back: 70, n: as_u32(m[11])-1)
+	let cmd=as_u32(m[89])
+	if stage==70: return ex_ask(edit m:, stage: 71, kind: 4, subject: 0, pos: cmd, n: 1)
+	if stage==71:
+		m[6]+=1
+		m[7]=m[82]+1
+		m[90]=m[15]
+		m[25]=0
+		if m[cmd]==0 and m[cmd+2]==5: return ex_press(edit m:, prefix: as_u32(m[10]), n: as_u32(m[11])-1, cmd:, back: 72)
+		return ex_go(edit m:, stage: 72)
+	if stage==72:
+		if m[25]!=0:
+			m[8]=1150
+			return explore_shrink(edit m:)
+		let issue=ex_check(edit m:, before: as_u32(m[18]), resp: as_u32(m[90]), cmd:, app: as_u32(m[2]), edit s:)
+		if issue==99: return 97
+		m[0]=m[90]
+		if issue!=0:
+			m[8]=as_u64(issue)
+			return explore_shrink(edit m:)
+		return ex_trace(edit m:, back: 73)
+	if stage==73:
+		if m[8]!=0: return explore_shrink(edit m:)
+		return ex_read(edit m:, stage: 74, kind: 7, subject: 0)
+	if ex_insert(edit m:):
+		let enqueue=ex_enqueue(edit m:, depth: m[82]+1)
+	else:
+		m[0]=m[88]
+	return ex_go(edit m:, stage: 69)
+
+fn explore_random(edit m: Slice[u64], stage: u32, edit words: Slice[u64], edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if stage==80:
+		let setup=ex_setup(edit m:, root: 0)
+		m[90]=m[3]
+		if m[90]==0: m[90]=0x9e3779b97f4a7c15
+		m[92]=m[11]
+		let reset=ex_seen_reset(edit m:)
+		return ex_new_main(edit m:, back: 81, n: as_u32(m[11]))
+	if stage==81: return ex_read(edit m:, stage: 82, kind: 7, subject: 0)
+	if stage==82:
+		let added=ex_insert(edit m:)
+		if m[6]==m[4]: return explore_replay(edit m:, back: 86)
+		if m[11]==m[92]:
+			let end=ex_copy(edit m:, dst: as_u32(m[0]), src: as_u32(m[10]), n: 6*as_u32(m[11]))
+			m[10]=m[0]
+			m[92]=m[92]*2
+			m[0]+=6*m[92]
+		return ex_read(edit m:, stage: 83, kind: 5, subject: 0)
+	if stage==83:
+		let length=explore_alphabet(obs: m, base: as_u32(m[15]), app: as_u32(m[2]), edit dst: words)
+		if length>words.len: return 96
+		var rng=m[90]
+		rng=rng^(rng>>12)
+		rng=rng^(rng<<25)
+		rng=rng^(rng>>27)
+		m[90]=rng
+		let selected=as_u32((rng*%0x2545f4914f6cdd1d)%as_u64(length/6))*6
+		let pos=as_u32(m[10])+6*as_u32(m[11])
+		for i in 0..<6:
+			m[pos+i]=words[selected+i]
+		m[11]+=1
+		m[89]=as_u64(pos)
+		m[0]=m[15]
+		return ex_read(edit m:, stage: 84, kind: 5, subject: 0)
+	if stage==84:
+		m[18]=m[15]
+		return ex_ask(edit m:, stage: 85, kind: 4, subject: 0, pos: as_u32(m[89]), n: 1)
+	if stage==85:
+		let issue=ex_check(edit m:, before: as_u32(m[18]), resp: as_u32(m[15]), cmd: as_u32(m[89]), app: as_u32(m[2]), edit s:)
+		if issue==99: return 97
+		m[6]+=1
+		m[7]=m[6]
+		m[0]=m[18]
+		if issue!=0:
+			m[8]=as_u64(issue)
+			return explore_shrink(edit m:)
+		return ex_go(edit m:, stage: 81)
+	if m[8]!=0: return explore_shrink(edit m:)
+	return 0
+
+fn ex_dispatch(edit m: Slice[u64], edit words: Slice[u64], edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let stage=as_u32(m[1])
+	if stage==0:
+		m[50]=1
+		m[56]=7
+		m[62]=10
+		m[69]=3
+		m[70]=5
+		if m[9]==1: return ex_go(edit m:, stage: 60)
+		if m[9]==2: return ex_go(edit m:, stage: 80)
+		if m[9]==3: return explore_shrink(edit m:)
+		return explore_replay(edit m:, back: 99)
+	if stage==99: return 0
+	if stage<20: return ex_replay_next(edit m:, stage:, edit s:)
+	if stage<40: return ex_press_next(edit m:, stage:)
+	if stage<50: return ex_trace_next(edit m:, stage:, edit s:)
+	if stage<60: return ex_shrink_next(edit m:, stage:)
+	if stage<80: return explore_exhaustive(edit m:, stage:, edit words:, edit s:)
+	return explore_random(edit m:, stage:, edit words:, edit s:)
+
+pub fn explore_next(edit m: Slice[u64], edit words: Slice[u64], edit s: Slice[u64], reply_len: u32) -> u32:
+	facets no_gc, fuel
+	if m.len<128: return 98
+	m[0]+=as_u64(reply_len)
+	while m[0]<=as_u64(m.len):
+		if as_u64(m.len)-m[0]<1280+m[11]*12: return 98
+		let status=ex_dispatch(edit m:, edit words:, edit s:)
+		if status!=10: return status
+	return 98

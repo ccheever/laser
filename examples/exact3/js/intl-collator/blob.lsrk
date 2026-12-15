@@ -1,8 +1,111 @@
-const JC_MAGIC: Slice[u8]=b"EXICU02\x00"
-
 @export_abi
 pub fn jc_header(blob: Slice[u8]) -> bool:
 	if blob.len<8: return false
 	for i in 0..<8:
-		if blob[i]!=JC_MAGIC[i]: return false
+		if blob[i]!=INTL_MAGIC[i]: return false
 	return true
+
+fn jc_var(b: Slice[u8], edit r: JcReader, wide: bool) -> u64:
+	var x: u64=0
+	for i in 0..<10:
+		if r.error!=0: return 0
+		if r.pos>=r.end:
+			r.error=2
+			return 0
+		let c=b[r.pos]
+		r.pos+=1
+		if (i==9 and c>1) or (not wide and i==4 and c>15):
+			r.error=3
+			return 0
+		let shift: u32=7*i
+		x=x|(as_u64(c&127)<<shift)
+		if c<128: return x
+	return x
+
+fn jc_bytes(b: Slice[u8], edit r: JcReader, text: bool) -> JcSpan:
+	facets no_gc, fuel
+	let len=as_u32(jc_var(b:, edit r:, wide: false))
+	let pos=r.pos
+	if len>r.end-pos:
+		r.error=2
+		return JcSpan(pos:, len: 0)
+	r.pos+=len
+	if text:
+		let tail=b.tail(pos)
+		let data=tail.take(len)
+		if base_validate(data)!=as_u64(len): r.error=6
+	return JcSpan(pos:, len:)
+
+@export_abi
+pub fn jc_open(b: Slice[u8], edit table: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not jc_header(b): return 1
+	let n=intl_decode(src: b, edit index: table)
+	if n==-6: return 4
+	if n==-4: return 5
+	if n==-5: return 6
+	if n<0: return as_u32(0-n)
+	if as_u64(n)>as_u64(table.len): return 7
+	return 0
+
+fn jc_lower(c: u8) -> u8:
+	if c>=65 and c<=90: return c+32
+	return c
+
+fn jc_hash(k: u32) -> u32:
+	if k==0: return 0x1b97d363
+	if k==1: return 0xee2aab00
+	if k==2: return 0x96bbc16b
+	if k==3: return 0xc26da1f2
+	if k==4: return 0x232d47c9
+	if k==5: return 0x6819b266
+	if k==6: return 0x011ad855
+	if k==7: return 0x77f84ee8
+	return 0xbe508063
+
+fn jc_lookup_id(b: Slice[u8], table: Slice[u32], k: u32, locale, attr: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let start=intl_find(src: b, index: table, hash: jc_hash(k))
+	if start==INTL_NONE: return 0
+	var id=intl_lookup(src: b, start:, locale:, attr:, prefix: false)
+	if id>=table[0]:
+		var resolved: FixedArray[u8, 64]=fixed_new()
+		id=intl_fallback(src: b, index: table, start:, locale:, attr:, prefix: false, priority: 0, edit resolved: resolved.as_mut_slice())
+	if id>=table[0]: id=intl_lookup(src: b, start:, locale: b"und", attr:, prefix: false)
+	if id>=table[0]: return 0
+	return id+2
+
+const JC_REQUESTS: Slice[u8]=b"\x01\x03\x06\x05\x08\x07\x02\x00\x04"
+
+fn jc_resolve(b: Slice[u8], table: Slice[u32], key: Slice[u8], n: u32, edit ids: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var end=n
+	var start: u32=0
+	var size: u32=0
+	for i in 0..<n:
+		if i+3<=n and key.eq_at(i,b"-u-"): end=i
+		if i+4<=n and i>end and key.eq_at(i,b"-co-"):
+			start=i+4
+			while start+size<n and key[start+size]!=45: size+=1
+	let locale=key.take(end)
+	let attr=key.tail(start).take(size)
+	// Load singletons before locale-specific metadata. Optional markers
+	// become required only when the metadata selects them.
+	var flags: u32=0
+	for step in 0..<9:
+		let k=as_u32(JC_REQUESTS[step])
+		if k==2 and (flags&8)==0: continue
+		if k==0 and (flags&32)==0: continue
+		var id: u32=0
+		if k==4 and (flags&16)==0:
+			id=jc_lookup_id(b:, table:, k:, locale: b"und", attr: b"")
+		else:
+			id=jc_lookup_id(b:, table:, k:, locale:, attr:)
+			if id==0 and size>0: id=jc_lookup_id(b:, table:, k:, locale:, attr: b"")
+		if id==0: return 8+k
+		ids[k]=id
+		if k==7:
+			var r=jc_reader(b:, table:, id:)
+			flags=as_u32(jc_var(b:, edit r:, wide: false))
+			if r.error!=0: return 6
+	return 0

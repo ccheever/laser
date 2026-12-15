@@ -3,18 +3,36 @@
 #![allow(dead_code)]
 extern crate exact_layout_flex;
 mod alignment {
-    include!(concat!(env!("LANE_ROOT"), "/rust/layout/flex/src/alignment.rs"));
+    include!(concat!(env!("RUST_TREE"), "/layout/flex/src/alignment.rs"));
 }
 
+mod distribution;
 mod packing;
-use alignment::{Packing, cross_packing, cross_offset, share_prefix};
+mod geometry {
+    pub type U = exact_layout_unit::LayoutUnit;
+    pub const ZERO: U = U::ZERO;
+}
+mod stock {
+    include!(concat!(env!("TMPDIR"), "/stock.rs"));
+    impl Resolution {
+        pub fn remainder(&self) -> i64 {
+            self.shares.remaining
+        }
+    }
+}
+use alignment::{cross_offset, cross_packing, share_prefix, Packing};
 use packing::*;
 use std::collections::BTreeSet;
 use std::io::Write;
 
 fn main() {
-    let mut cases: BTreeSet<Vec<u64>> = std::fs::read_to_string("inputs.txt").unwrap().lines()
-        .map(|s| s.split_whitespace().map(|x| x.parse().unwrap()).collect()).collect();
+    let mut cases: BTreeSet<Vec<u64>> = std::fs::read_to_string("inputs.txt")
+        .unwrap()
+        .lines()
+        .map(|s| s.split_whitespace().map(|x| x.parse().unwrap()).collect())
+        .collect();
+    let dist = cases.split_off(&vec![7]);
+    distribution::write(dist);
     for count in [1, 2, 3, 7, 64, u32::MAX as u64] {
         for index in [0, count / 2, count - 1, count] {
             for free in [i64::MIN, -5, -1, 0, 1, 5, i64::MAX] {
@@ -50,20 +68,22 @@ fn main() {
             }
             for free in [i64::MIN, -5, 0, 1, 5, 19, i64::MAX] {
                 for n in [1, 2, 7, u32::MAX as u64] {
-                    for i in [0, n/2, n-1] {
+                    for i in [0, n / 2, n - 1] {
                         cases.insert(vec![4, free as u64, i, n, pack]);
                     }
                 }
             }
             for _ in 0..16 {
                 let n = (next() >> 32).max(1);
-                cases.insert(vec![4, next(), next()%n, n, pack]);
+                cases.insert(vec![4, next(), next() % n, n, pack]);
             }
         }
     }
     let mut out = std::io::BufWriter::new(std::fs::File::create("axes.bin").unwrap());
     for row in cases {
-        let [kind, a, b, c, d] = row[..] else { panic!("bad axis vector") };
+        let [kind, a, b, c, d] = row[..] else {
+            panic!("bad axis vector")
+        };
         let (i, n, r) = (b as usize, c as usize, d != 0);
         assert!(b <= u32::MAX as u64 && c <= u32::MAX as u64);
         let answer = match kind {

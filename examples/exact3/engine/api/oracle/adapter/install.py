@@ -84,6 +84,43 @@ lib=splice(lib,'fn completions_held(', 'ea_k::ea_default_value(6,0).unwrap()!=0'
 lib=splice(lib,'fn retire_step(', 'ea_k::ea_default_value(21,0).unwrap()!=0')
 lib=splice(lib,'fn next_turn_index(', 'ea_k::ea_default_value(19,self.turns(0).len().try_into().unwrap()).unwrap()')
 lib=splice(lib,'fn post_worker(', 'match ea_k::ea_default_value(3,0).unwrap() {1=>Err(event),_=>unreachable!()}')
+lib=splice(lib,'fn forget_turns(', 'let _=ea_k::ea_default_value(20,0).unwrap();')
+lib=splice(lib,'pub fn observed_ms(', """
+    let bits=ea_k::ea_current_observation(self.observed_ms.to_bits()).unwrap();
+    (bits!=0).then(||f64::from_bits(!bits))
+""")
+lib=splice(lib,'pub fn into_parts(', '(self.event,ea_k::ea_capture_policy(0,false,self.secure_at_capture).unwrap())')
+lib=splice(lib,'fn from(event: Event)', 'Self{event,secure_at_capture:ea_k::ea_capture_policy(0,true,false).unwrap()}')
+lib=splice(lib,'pub fn observation(', """
+    Self{event:Event::Observed{record,value},secure_at_capture:ea_k::ea_capture_policy(0,false,secure_at_capture).unwrap()}
+""")
+lib=splice(lib,'pub fn text(', """
+    let mut w=[0;7];
+    let secure_at_capture=ea_k::ea_capture_fields(2,0,node,0,text.len().try_into().unwrap(),secure_at_capture,&mut w).unwrap();
+    assert_eq!((w[0],w[6]),(2,text.len() as u64));
+    Self{event:Event::Text{node:w[2] as u32,text},secure_at_capture}
+""")
+lib=splice(lib,'pub fn key(', """
+    let mut w=[0;7];
+    let secure_at_capture=ea_k::ea_capture_fields(0,target.revision,target.node,target.generation,
+        value.len().try_into().unwrap(),secure_at_capture,&mut w).unwrap();
+    assert_eq!((w[0],w[6]),(0,value.len() as u64));
+    let target=exact_scene::Target::new(w[1],w[2] as u32,w[3] as u32);
+    let kind=match w[4]{6=>exact_scene::NativeEvent::Key,_=>unreachable!()};
+    Self{event:Event::Native{target,kind,request:w[5],value},secure_at_capture}
+""")
+lib=splice(lib,'pub fn map_firing<G>', """
+    let tag=match &self {Self::Open(_)=>0,Self::Event(_)=>1,Self::Deliver(_)=>2,
+        Self::Edit(_)=>3,Self::ClockFired(_)=>4};
+    match (ea_k::ea_firing_request(tag).unwrap(),self) {
+        (true,Self::ClockFired(row))=>Cause::ClockFired(map(row)),
+        (false,Self::Open(row))=>Cause::Open(row),
+        (false,Self::Event(row))=>Cause::Event(row),
+        (false,Self::Deliver(row))=>Cause::Deliver(row),
+        (false,Self::Edit(row))=>Cause::Edit(row),
+        _=>unreachable!()
+    }
+""")
 (api/'lib.rs').write_text(lib)
 
 view = (stock/'viewport.rs').read_text()
@@ -118,11 +155,20 @@ draw=(stock/'drawing.rs').read_text()
 draw=draw.replace('DrawStamp(std::sync::Arc<()>)','DrawStamp(u64)')
 draw=splice(draw,'pub fn advance(', """
     static SERIAL: std::sync::Mutex<u64>=std::sync::Mutex::new(0);
-    let mut serial=SERIAL.lock().unwrap();
-    let next=ea_k::ea_draw_stamp(self.0,*serial).unwrap();
-    assert_ne!(next,0,"drawing identity space exhausted");
-    *serial=next;
-    DrawIncarnation{session:self.0,stamp:DrawStamp(next)}
+    let mut guard=None;
+    let mut words=[0;2];
+    let mut done=0;
+    loop {
+        done=ea_k::ea_draw_step(self.0,done,&mut words).unwrap();
+        match done {
+            0=>break,
+            1=>{let serial=SERIAL.lock().unwrap();words[0]=*serial;guard=Some(serial);}
+            3=>{*guard.take().unwrap()=words[0];}
+            4=>drop(guard.take()),
+            _=>panic!("drawing identity space exhausted")
+        }
+    }
+    DrawIncarnation{session:self.0,stamp:DrawStamp(words[1])}
 """)
 draw=splice(draw,'fn eq(', 'ea_k::ea_stamp_equal(self.0,other.0).unwrap()')
 draw=splice(draw,'pub fn for_incarnation(', """
@@ -134,6 +180,8 @@ draw=splice(draw,'pub fn for_incarnation(', """
         6=>Err(exact_model::Verdict::StaleGeneration), other=>panic!("unexpected canvas code {other}")
     }
 """)
+draw=draw.replace(', Serialize, Deserialize)]',')]')
+draw+=Path('oracle/adapter/record.rs').read_text()+Path('oracle/adapter/drawing.rs').read_text()
 (api/'drawing.rs').write_text(draw)
 
 # Public re-export in the overlay lets the split image and collection
@@ -160,3 +208,12 @@ use exact_collection_api as store;
 fn hex(data:&[u8])->String {data.iter().map(|b|format!("{b:02x}")).collect()}
 fn main(){collection()}
 '''+Path('oracle/collection.rs').read_text())
+
+record=Path('oracle/adapter/record.rs').read_text()
+images=(stock/'images.rs').read_text().replace('PartialEq, Serialize, Deserialize','PartialEq')
+(api/'images.rs').write_text(images+'\nuse exact_engine_api::ea_k;\n'+record+'''
+ea_record!(ImageSize,0,0=>session,1=>revision,2=>node,3=>generation,4=>source,5=>width,6=>height);
+''')
+example=api.parent/'examples/ea_wire.rs'
+example.parent.mkdir(exist_ok=True)
+example.write_text(Path('oracle/adapter/wire.rs').read_text()+Path('oracle/images.rs').read_text()+'\n#[cfg(exact_canvas_draw)]\n'+Path('oracle/draw.rs').read_text())

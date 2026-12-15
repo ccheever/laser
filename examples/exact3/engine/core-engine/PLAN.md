@@ -8,6 +8,10 @@ its oracle, checks, evidence and coverage rows. Report changes to the common
 interface to the lead. Merge evidence by path. Keep Rust tests verbatim,
 including fixtures in src and tests/support. Group dependencies order the
 integrated build. Independent writers can use the frozen interface now.
+All production groups can start against these declarations. In particular
+the engine lead can check lifecycle decisions independently of input and
+publish. Needs gives integration order. The four test-only groups await
+an executable engine slice. Published file assignments stay fixed.
 
 ## Frozen interface
 

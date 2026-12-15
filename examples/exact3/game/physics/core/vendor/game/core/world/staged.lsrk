@@ -1,0 +1,134 @@
+// One staging holds an exclusive world loan. All batch state is in the
+// owning store. The ordinal, never the predicted index, addresses a row.
+record GcStaging:
+	count: u32
+	live: u32
+	active: bool
+
+record GcUnstaged:
+	status: u32
+	at: u32
+	column: u64
+
+const GC_STAGE_OK: u32=0
+const GC_STAGE_COLUMN: u32=1
+const GC_STAGE_END: u32=2
+const GC_STAGE_TRAILING: u32=3
+const GC_STAGE_DUPLICATE: u32=4
+const GC_STAGE_PAST: u32=5
+const GC_STAGE_CLOSED: u32=6
+
+fn gc_staging_world(store: Slice[u32]) -> GcStaging:
+	facets no_gc
+	return GcStaging(count: store[2], live: store[0], active: store[3]!=0)
+
+fn gc_world_staging(edit store: Slice[u32], n: u32) -> bool:
+	facets no_gc, fuel
+	if store[3]!=0: return false
+	let layout=gc_world_layout(store.len)
+	if n>layout.capacity-store[0]-store[5]: return false
+	if n>layout.break_limit-store[4]: return false
+	var index: u32=0
+	for k in 0..<n:
+		var generation: u32=0
+		while index<store[1]:
+			let slot=gc_world_slot(index)
+			if store[slot+1]==0 and store[slot]!=GC_WORLD_RETIRED:
+				generation=store[slot]
+				break
+			index+=1
+		let at=layout.pending+k*GC_WORLD_SLOT
+		store[at]=generation
+		store[at+1]=index
+		store[at+2]=0
+		index+=1
+	store[2]=n
+	store[3]=1
+	return true
+
+// The caller checks k against the current batch. MAX is never a live index.
+fn gc_staging_entity(store: Slice[u32], k: u32) -> GcEntity:
+	facets no_gc
+	if store[3]==0 or k>=store[2]: return GcEntity(index: GC_WORLD_RETIRED, generation: 0)
+	let layout=gc_world_layout(store.len)
+	let at=layout.pending+k*GC_WORLD_SLOT
+	return GcEntity(index: store[at+1], generation: store[at])
+
+// The only saved game column in this specialization is Transform.
+// Report unknown and engine columns before the ordinal check. A duplicate
+// takes precedence over decoding. Reader::finish rejects any trailing byte.
+@export_abi
+pub fn gc_world_row_status(column: u64, k, count: u32, occupied: bool, bytes: Slice[u8]) -> GcUnstaged:
+	facets no_gc
+	if column!=GC_WORLD_TRANSFORM:
+		return GcUnstaged(status: GC_STAGE_COLUMN, at: 0, column:)
+	if k>=count: return GcUnstaged(status: GC_STAGE_PAST, at: 0, column:)
+	if occupied: return GcUnstaged(status: GC_STAGE_DUPLICATE, at: 0, column:)
+	if bytes.len<40: return GcUnstaged(status: GC_STAGE_END, at: bytes.len, column:)
+	if bytes.len>40: return GcUnstaged(status: GC_STAGE_TRAILING, at: 40, column:)
+	return GcUnstaged(status: GC_STAGE_OK, at: 0, column:)
+
+fn gc_staging_stage(edit store: Slice[u32], column: u64, k: u32, bytes: Slice[u8]) -> GcUnstaged:
+	facets no_gc
+	if store[3]==0: return GcUnstaged(status: GC_STAGE_CLOSED, at: 0, column:)
+	let layout=gc_world_layout(store.len)
+	var at: u32=0
+	var occupied=false
+	if k<store[2]:
+		at=layout.pending+k*GC_WORLD_SLOT
+		occupied=store[at+2]!=0
+	let result=gc_world_row_status(column:, k:, count: store[2], occupied:, bytes:)
+	if result.status!=GC_STAGE_OK: return result
+	for i in 0..<10:
+		store[at+3+i]=bytes.read_u32_le(i*4)
+	store[at+2]=1
+	return result
+
+fn gc_staging_cancel(edit store: Slice[u32]) -> bool:
+	facets no_gc
+	if store[3]==0: return false
+	store[2]=0
+	store[3]=0
+	return true
+
+// Reservation included break capacity. All operations that could change
+// the set of free indices refuse while open. Publish each handle once.
+fn gc_staging_commit(edit store: Slice[u32]) -> bool:
+	facets no_gc
+	if store[3]==0: return false
+	let layout=gc_world_layout(store.len)
+	let n=store[2]
+	let start=store[4]
+	for k in 0..<n:
+		let at=layout.pending+k*GC_WORLD_SLOT
+		let generation=store[at]
+		let index=store[at+1]
+		let dst=gc_world_slot(index)
+		store[dst]=generation
+		store[dst+1]=1
+		let has=store[at+2]
+		store[dst+2]=has
+		if has!=0:
+			for j in 0..<10:
+				let word=store[at+3+j]
+				store[dst+3+j]=word
+		let b=layout.breaks+(start+k)*2
+		store[b]=index
+		store[b+1]=generation
+		if index>=store[1]: store[1]=index+1
+	store[0]+=n
+	store[4]+=n
+	return gc_staging_cancel(edit store:)
+
+fn gc_world_spawn(edit store: Slice[u32], bytes: Slice[u8]) -> GcEntity:
+	facets no_gc, fuel
+	let none=GcEntity(index: GC_WORLD_RETIRED, generation: 0)
+	if not gc_world_staging(edit store:, n: 1): return none
+	let entity=gc_staging_entity(store:, k: 0)
+	if bytes.len!=0:
+		let result=gc_staging_stage(edit store:, column: GC_WORLD_TRANSFORM, k: 0, bytes:)
+		if result.status!=GC_STAGE_OK:
+			let released=gc_staging_cancel(edit store:)
+			return none
+	if not gc_staging_commit(edit store:): return none
+	return entity

@@ -5,13 +5,15 @@ export E="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
 export PYTHONDONTWRITEBYTECODE=1
+if [[ -x "$HOME/.bun-1.4.5/bin/bun" ]]; then export PATH="$HOME/.bun-1.4.5/bin:$PATH"; fi
+export LASER="$(command -v "$LASER")"
 if [[ ${1:-check} != build ]]; then
     export RUST_TREE="$(realpath "${RUST_TREE:?}")"
 fi
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/events.XXXXXXXX")"
 echo "events scratch $TMPDIR"
 cd "$TMPDIR"
-( cd "$E/.."; xargs cat < base/join; cd events; xargs cat < join ) > events.lsrk
+( cd "$E/.."; xargs cat < base/join; cd events; cat vendor/game/data/{reader,codec,shape}.lsrk; xargs cat < join ) > events.lsrk
 cat "$E/commands.lsrk" >> events.lsrk
 for target in native64 wasm32; do
     "$LASER" verify events.lsrk --lean --target="$target" --json > "$target.json"
@@ -32,7 +34,9 @@ compile_oracle() {
 }
 if [[ ${1:-check} == bench ]]; then
     compile_oracle -Lnative="$TMPDIR" -lstatic=events "$E/oracle/bench.rs" -o "$TMPDIR/bench"
-    exec "$TMPDIR/bench"
+    "$TMPDIR/bench"
+    source "$E/oracle/paired.sh"
+    exit 0
 fi
 cp "$E/oracle/topics.rs" "$TMPDIR"
 sed 's@^//!@//@' core/tests/development_delivery.rs >"$TMPDIR/delivery.rs"
@@ -41,4 +45,18 @@ cp core/src/input/contacts.rs "$TMPDIR/contacts.rs"
 compile_oracle --test --cfg exact_game_two_contacts "$TMPDIR/topics.rs" -o "$TMPDIR/topics"
 cd "$TMPDIR"
 ./topics --include-ignored --nocapture --test-threads=1 >topics.log
-python3 "$E/oracle/check.py"
+bash "$E/oracle/harvest.sh"
+bash "$E/oracle/queries.sh" "$TMPDIR/harvest-target"
+( cd "$RUST_TREE/game"; compile_oracle -Lnative="$TMPDIR" -lstatic=events "$E/oracle/trace.rs" -o "$TMPDIR/trace" )
+./trace | tee native.log
+node "$E/oracle/wasm.mjs" | tee wasm.log
+bash "$E/oracle/private.sh"
+# Cargo has two workers in this lane. Run the independent three-arm
+# mutation checks alongside the adapter, and require both exit codes.
+bash "$E/oracle/adapter/test.sh" &
+adapter=$!
+replay_status=0
+python3 -u "$E/oracle/check.py" || replay_status=$?
+wait "$adapter"
+if (( replay_status )); then exit "$replay_status"; fi
+python3 "$E/oracle/evidence.py"

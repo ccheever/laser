@@ -1,0 +1,42 @@
+// Zero ingress is None, zero observed is the missing second reading.
+// Both store complemented finite bits so signed zero survives copying.
+fn ea_absent() -> EaArrival:
+	facets no_gc
+	return EaArrival(ingress: 0, observed: 0)
+
+fn ea_reading(bits: u64) -> bool:
+	facets no_gc
+	return bits<0x7ff0000000000000 or bits==0x8000000000000000
+
+fn ea_arrival(ms: f64) -> EaArrival:
+	facets no_gc
+	let bits=f64_to_bits(ms)
+	if not ea_reading(bits): return ea_absent()
+	return EaArrival(ingress: ~bits, observed: 0)
+
+fn ea_with_observation(a: EaArrival, ms: f64) -> EaArrival:
+	facets no_gc
+	let b=ea_arrival(ms)
+	if a.ingress==0 or b.ingress==0: return ea_absent()
+	return EaArrival(ingress: a.ingress, observed: b.ingress)
+
+fn ea_ms(a: EaArrival) -> f64:
+	facets no_gc
+	return f64_from_bits(~a.ingress)
+
+fn ea_observed_ms(a: EaArrival) -> f64:
+	facets no_gc
+	return f64_from_bits(~a.observed)
+
+fn ea_equal_arrival(a, b: EaArrival) -> bool:
+	facets no_gc
+	if a.ingress==0 or b.ingress==0: return a.ingress==b.ingress
+	if ea_ms(a)!=ea_ms(b): return false
+	if a.observed==0 or b.observed==0: return a.observed==b.observed
+	return ea_observed_ms(a)==ea_observed_ms(b)
+
+@export_abi
+pub fn ea_checked_reading(bits: u64) -> u64:
+	facets no_gc
+	let a=ea_arrival(f64_from_bits(bits))
+	return a.ingress

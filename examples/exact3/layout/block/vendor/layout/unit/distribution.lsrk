@@ -1,0 +1,216 @@
+const LU_NO_SPACE: u32=8
+
+// A binary32 factor times 2^43 is already integral in this range.
+// The largest value alone exceeds i64::MAX, so handle it first.
+const LU_ONE_FACTOR: u64=8796093022208
+
+fn lu_factor(input: f32) -> LuFactor:
+	facets no_gc
+	let f=f32_to_f64(input)
+	if not (f>0.0): return LuFactor(value: 0, clamped: f!=0.0)
+	if f<0.00000095367431640625: return LuFactor(value: 8388608, clamped: true)
+	if f>=1048576.0: return LuFactor(value: LU_SIGN, clamped: f>1048576.0)
+	return LuFactor(value: as_u64(f64_to_i64_sat(f*8796093022208.0)), clamped: false)
+
+// Exact floor(n*w/s), with 0<=w<=s and s<2^126. Remove a common
+// binary scale for the single-word case. The full product can exceed
+// 128 bits, so the wide case appends one numerator bit at a time.
+// q and r represent the processed prefix times w as q*s+r.
+fn lu_fraction(n,w,s: LuWide) -> LuDivision:
+	facets no_gc, fuel
+	let zero=lu_wide(value: 0)
+	if w.hi==0 and w.lo==0: return LuDivision(quotient: zero, inexact: false)
+	if w.hi==s.hi and w.lo==s.lo: return LuDivision(quotient: n, inexact: false)
+	if n.hi==0 and w.hi==0 and s.hi==0 and s.lo!=0:
+		let shift=as_u64(ctz64(w.lo|s.lo)&63)
+		let weight=w.lo>>shift
+		let sum=s.lo>>shift
+		if clz64(n.lo)+%clz64(weight)>=64 and sum!=0:
+			let p=n.lo*%weight
+			return LuDivision(quotient: lu_wide(value: p/sum), inexact: p%sum!=0)
+	var q=zero
+	var r=zero
+	let count=lu_bits(a: n)
+	for j in 0..<count:
+		q=lu_twice(a: q)
+		r=lu_twice(a: r)
+		if lu_nth(a: n, i: count-%1-%j)!=0: r=lu_plus(a: r, b: w)
+		if not lu_less(a: r, b: s):
+			r=lu_minus(a: r, b: s)
+			q=lu_plus(a: q, b: lu_wide(value: 1))
+			if not lu_less(a: r, b: s):
+				r=lu_minus(a: r, b: s)
+				q=lu_plus(a: q, b: lu_wide(value: 1))
+	return LuDivision(quotient: q, inexact: r.hi!=0 or r.lo!=0)
+
+fn lu_space(initial, free: i64, factors: LuWide) -> LuSpace:
+	facets no_gc
+	let a=lu_mag(value: free)
+	if factors.hi==0 and factors.lo<LU_ONE_FACTOR:
+		let p=lu_product(a: lu_mag(value: initial), b: factors.lo)
+		if lu_less(a: p, b: lu_product(a:, b: LU_ONE_FACTOR)):
+			return LuSpace(amount: p, negative: initial<0, scaled: true)
+	return LuSpace(amount: lu_wide(value: a), negative: free<0, scaled: false)
+
+// floor(floor(x)/2^43) = floor(x/2^43). For negative x the discarded
+// bits and the division remainder both decide whether to round down.
+fn lu_portion(pool: LuSpace, weight,sum: LuWide, floor: bool) -> i64:
+	facets no_gc, fuel
+	let div=lu_fraction(n: pool.amount, w: weight, s: sum)
+	let q=div.quotient
+	var result=q.lo
+	var more=div.inexact
+	if pool.scaled:
+		result=(q.hi<<21)|(q.lo>>43)
+		more=more or (q.lo&(LU_ONE_FACTOR-%1))!=0
+	if pool.negative:
+		if floor and more: result=result+%1
+		result=as_u64(0)-%result
+	return as_i64(result)
+
+@export_abi
+fn lu_distribute(total: i32, factors: Slice[f32], cumulative: bool, edit dst: Slice[i32]) -> u32:
+	facets no_gc, fuel
+	let n=factors.len
+	if dst.len!=n: return LU_INVALID_BUFFER
+	var sizes: Arena[i32]=arena_new(0)
+	if not sizes.fill(n,0): return LU_NO_SPACE
+	var status: u32=0
+	var sum=lu_wide(value: 0)
+	for i in 0..<n:
+		let f=lu_factor(input: factors[i])
+		if f.clamped: status=LU_FACTOR_CLAMPED
+		sum=lu_plus(a: sum, b: lu_wide(value: f.value))
+	let pool=LuSpace(amount: lu_wide(value: lu_mag(value: as_i64(total))), negative: total<0, scaled: false)
+	var prefix=lu_wide(value: 0)
+	var assigned: i64=0
+	for i in 0..<n:
+		let f=lu_factor(input: factors[i])
+		var weight=lu_wide(value: f.value)
+		if cumulative:
+			prefix=lu_plus(a: prefix, b: weight)
+			weight=prefix
+		let stop=lu_portion(pool:, weight:, sum:, floor: cumulative)
+		// Monotone prefixes stay between zero and total, even at MIN.
+		sizes[i]=as_i32(stop-%assigned)
+		if cumulative: assigned=stop
+	for i in 0..<n:
+		dst[i]=sizes[i]
+	return status
+
+fn lu_item(base,lower,upper: i32, grow,shrink: f32) -> LuFlex:
+	return LuFlex(base:, lower:, upper:, grow:, shrink:)
+
+fn lu_flex_factor(item: LuFlex, growing: bool) -> LuFactor:
+	facets no_gc
+	if growing: return lu_factor(input: item.grow)
+	return lu_factor(input: item.shrink)
+
+fn lu_flex_weight(item: LuFlex, growing: bool, value: u64) -> LuWide:
+	facets no_gc
+	if growing: return lu_wide(value:)
+	if item.base<=0: return lu_wide(value: 0)
+	return lu_product(a: value, b: as_u64(item.base))
+
+fn lu_bound(item: LuFlex, change: i64) -> i32:
+	facets no_gc
+	// Compare the change, since base+change can exceed i64. The
+	// minimum wins if it exceeds the maximum, then clamp to zero.
+	let base=as_i64(item.base)
+	var value=item.upper
+	if change<as_i64(item.upper)-%base:
+		if change<=as_i64(item.lower)-%base: value=item.lower
+		else: value=as_i32(base+%change)
+	if value<item.lower: value=item.lower
+	if value<0: return 0
+	return value
+
+fn lu_extend(a: i64) -> LuWide:
+	facets no_gc
+	if a<0: return LuWide(hi: 0xffffffffffffffff, lo: as_u64(a))
+	return lu_wide(value: as_u64(a))
+
+const LU_LOCKED: u8=1
+const LU_BELOW: u8=2
+const LU_ABOVE: u8=3
+
+// A slice has at most 2^32-1 rows. Each raw basis is an i32. Subtracting
+// them from an i32 offer fits i64. Shrink weights fit 94 bits apiece,
+// so even their largest prefix fits in 126 bits. Freeze at least one
+// item each round. Only the final copy publishes any output.
+@export_abi
+fn lu_flex(container: i32, bases,lower,upper: Slice[i32], grow,shrink: Slice[f32], cumulative: bool, edit dst: Slice[i32]) -> u32:
+	facets no_gc, fuel
+	let n=bases.len
+	if lower.len!=n or upper.len!=n or grow.len!=n or shrink.len!=n or dst.len!=n: return LU_INVALID_BUFFER
+	var sizes: Arena[i32]=arena_new(0)
+	if not sizes.fill(n,0): return LU_NO_SPACE
+	var state: Arena[u8]=arena_new(0)
+	if not state.fill(n,0): return LU_NO_SPACE
+	var status: u32=0
+	var hypothetical: i64=0
+	for i in 0..<n:
+		let hyp=lu_bound(item: lu_item(base: bases[i],lower: lower[i],upper: upper[i],grow: grow[i],shrink: shrink[i]), change: 0)
+		hypothetical=hypothetical+%as_i64(hyp)
+		sizes[i]=hyp
+	let growing=hypothetical<as_i64(container)
+	var initial=as_i64(container)
+	var open: u32=0
+	for i in 0..<n:
+		let item=lu_item(base: bases[i],lower: lower[i],upper: upper[i],grow: grow[i],shrink: shrink[i])
+		let f=lu_flex_factor(item:, growing:)
+		if f.clamped: status=LU_FACTOR_CLAMPED
+		let hyp=sizes[i]
+		state[i]=LU_LOCKED
+		if f.value!=0 and ((growing and item.base<=hyp) or (not growing and item.base>=hyp)):
+			sizes[i]=item.base
+			state[i]=0
+			open=open+%1
+		initial=initial-%as_i64(sizes[i])
+	for round in 0..<n:
+		if open==0: break
+		var free=as_i64(container)
+		var factors=lu_wide(value: 0)
+		var sum=lu_wide(value: 0)
+		for i in 0..<n:
+			if state[i]==LU_LOCKED:
+				free=free-%as_i64(sizes[i])
+			else:
+				let item=lu_item(base: bases[i],lower: lower[i],upper: upper[i],grow: grow[i],shrink: shrink[i])
+				free=free-%as_i64(item.base)
+				let f=lu_flex_factor(item:, growing:)
+				factors=lu_plus(a: factors, b: lu_wide(value: f.value))
+				sum=lu_plus(a: sum, b: lu_flex_weight(item:, growing:, value: f.value))
+		let pool=lu_space(initial:, free:, factors:)
+		var assigned: i64=0
+		var prefix=lu_wide(value: 0)
+		var violations=lu_wide(value: 0)
+		for i in 0..<n:
+			if state[i]==LU_LOCKED: continue
+			let item=lu_item(base: bases[i],lower: lower[i],upper: upper[i],grow: grow[i],shrink: shrink[i])
+			let f=lu_flex_factor(item:, growing:)
+			var weight=lu_flex_weight(item:, growing:, value: f.value)
+			if cumulative:
+				prefix=lu_plus(a: prefix, b: weight)
+				weight=prefix
+			let stop=lu_portion(pool:, weight:, sum:, floor: cumulative)
+			let share=stop-%assigned
+			if cumulative: assigned=stop
+			let size=lu_bound(item:, change: share)
+			sizes[i]=size
+			let delta=as_i64(size)-%as_i64(item.base)
+			state[i]=0
+			if delta<share: state[i]=LU_BELOW
+			if delta>share: state[i]=LU_ABOVE
+			violations=lu_plus(a: violations, b: lu_minus(a: lu_extend(a: delta), b: lu_extend(a: share)))
+		let all=violations.hi==0 and violations.lo==0
+		var match_sign=LU_ABOVE
+		if violations.hi>=LU_SIGN: match_sign=LU_BELOW
+		for i in 0..<n:
+			if state[i]!=LU_LOCKED and (all or state[i]==match_sign):
+				state[i]=LU_LOCKED
+				open=open-%1
+	if open!=0: return LU_INVALID_BUFFER
+	for i in 0..<n:
+		dst[i]=sizes[i]
+	return status

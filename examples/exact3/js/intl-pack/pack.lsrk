@@ -10,23 +10,16 @@ fn jp_keep(coll, all: bool, marker, locale: u32, keep: Slice[u8]) -> bool:
 	return keep[locale]!=0
 
 fn jp_var(edit dst: Slice[u8], pos: u32, value: u64) -> u32:
-	var x=value
-	var p=pos
-	for i in 0..<10:
-		if p>=dst.len: return 4294967295
-		if x<128:
-			dst[p]=as_u8(x)
-			return p+1
-		dst[p]=as_u8(x|128)
-		p+=1
-		x=x>>7
-	return 4294967295
+	if pos>dst.len: return 4294967295
+	var w=IntlCursor(at: pos, err: 0)
+	if not intl_write(edit dst:, edit w:, v: value): return 4294967295
+	return w.at
 
 fn jp_write(edit dst: Slice[u8], pos: u32, src: Slice[u8], start, len: u32) -> u32:
-	if pos>dst.len or len>dst.len-pos: return 4294967295
-	for i in 0..<len:
-		dst[pos+i]=src[start+i]
-	return pos+len
+	if pos>dst.len: return 4294967295
+	var w=IntlCursor(at: pos, err: 0)
+	if not intl_copy(edit dst:, edit w:, data: src.tail(start).take(len)): return 4294967295
+	return w.at
 
 fn jp_string(edit dst: Slice[u8], pos: u32, pool: Slice[u8], start: u32) -> u32:
 	let n=as_u32(pool[start])

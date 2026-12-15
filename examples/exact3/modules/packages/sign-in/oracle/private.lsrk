@@ -1,0 +1,15 @@
+pub fn test_revocation() -> bool:
+	var a: FixedArray[u8,5]=fixed_new()
+	var b: FixedArray[u8,5]=fixed_new()
+	if si_revocations(op: 1, users: b"", id: b"a", edit dst: a.as_mut_slice())!=5: return false
+	if si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"a")!=3: return false
+	if si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"b")!=2: return false
+	if si_revocations(op: 1, users: a.as_slice(), id: b"b", edit dst: b.as_mut_slice())!=4294967295: return false
+	if si_revocations(op: 1, users: a.as_slice(), id: b"a", edit dst: b.as_mut_slice())!=5: return false
+	return si_revocations(op: 2, users: a.as_slice(), id: b"a", edit dst: b.as_mut_slice())==0
+
+pub fn test_short() -> bool:
+	var a: FixedArray[u8,63]=fixed_new()
+	a[0]=42
+	if si_hash_nonce_sha256_hex(raw: b"0123456789abcdef", edit dst: a.as_mut_slice())!=5: return false
+	return a[0]==42

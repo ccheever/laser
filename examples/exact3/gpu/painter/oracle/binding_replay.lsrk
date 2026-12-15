@@ -1,0 +1,29 @@
+fn gp_create_case(section,dim,format: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u32,770]=fixed_new()
+	let n=gp_create(section:,dim:,format:,edit dst: d.as_mut_slice())
+	if n*4!=expected.len: return false
+	for i in 0..<n:
+		if d[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn gp_destroy_case(mask: u64,flags: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u32,139]=fixed_new()
+	let n=gp_destroy(pipelines: mask,flags:,edit dst: d.as_mut_slice())
+	if n*4!=expected.len: return false
+	for i in 0..<n:
+		if d[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn gp_desc_case(index: u32,expected,text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u32,12]=fixed_new()
+	var names: FixedArray[u8,48]=fixed_new()
+	if not gp_pipeline_desc(i: index,edit d: d.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	for i in 0..<12:
+		if d[i]!=expected.read_u32_le(i*4): return false
+	if d[10]+d[11]!=text.len: return false
+	for j in 0..<text.len:
+		if names[j]!=text[j]: return false
+	return true

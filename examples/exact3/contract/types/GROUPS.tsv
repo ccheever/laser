@@ -1,0 +1,14 @@
+group	paths	needs	ready	state
+algebra	contract/types/src/ids.rs,contract/types/src/enums.rs,contract/types/src/bounds.rs,contract/types/src/held.rs,contract/types/src/tagged_enums.rs,contract/types/src/list_maximum.rs,contract/types/src/lists.rs	-	yes	open
+lead	contract/types/src/url.rs,contract/types/src/frame.rs,contract/types/src/frames.rs,contract/types/src/records.rs,contract/types/src/placeholder.rs,contract/types/src/sink.rs,contract/types/src/surface_arguments.rs,contract/types/src/strings.rs,contract/types/src/shadows.rs,contract/types/src/literals.rs	algebra	yes	lead
+events	contract/types/src/payload.rs,contract/types/src/selection.rs,contract/types/src/failure.rs,contract/types/src/geometry.rs,contract/types/src/decorations.rs,contract/types/src/frame_commands.rs,contract/types/src/media.rs,contract/types/src/activities.rs,contract/types/src/pages.rs,contract/types/src/mutations.rs,contract/types/src/account.rs	lead	yes	open
+routes	contract/types/src/routes.rs,contract/types/src/routes_guards.rs,contract/types/src/routes_pages.rs	algebra,lead	yes	open
+collections	contract/types/src/collections.rs,contract/types/src/collections/bindings.rs,contract/types/tests/origin_collections.rs,contract/types/tests/origin_row_fields.rs	lead,events	yes	open
+data	contract/types/src/static_data.rs	lead	yes	open
+checks	contract/types/src/checks.rs,contract/types/src/checks/list_maximum_tests.rs,contract/types/src/checks/midi.rs,contract/types/src/checks/observe.rs,contract/types/src/checks/open_url.rs,contract/types/src/checks/permission.rs,contract/types/src/checks/sounds.rs,contract/types/src/checks/values.rs	algebra,lead,events	yes	open
+calls	contract/types/src/calls.rs,contract/types/src/actions.rs,contract/types/src/posts.rs,contract/types/src/tasks.rs,contract/types/src/tasks/sequences.rs	checks,collections	yes	open
+patterns	contract/types/src/match_arms.rs,contract/types/src/each.rs,contract/types/src/properties.rs,contract/types/src/persist.rs,contract/types/src/owned.rs,contract/types/src/injects.rs	checks,calls	yes	open
+components	contract/types/src/component.rs,contract/types/src/component/derives.rs,contract/types/src/closed.rs,contract/types/src/uses.rs	patterns,calls	yes	open
+facts	contract/types/src/refinements/domain.rs,contract/types/src/refinements/eval.rs,contract/types/src/refinements/mod.rs	algebra,components	yes	open
+holes	contract/types/src/holes.rs,contract/types/src/vnext.rs	components,facts,events	yes	open
+driver	contract/types/src/lib.rs,contract/types/src/scope_tests.rs,contract/types/tests/pages.rs	algebra,lead,events,routes,collections,data,checks,calls,patterns,components,facts,holes	yes	open

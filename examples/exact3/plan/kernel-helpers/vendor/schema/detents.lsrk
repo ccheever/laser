@@ -1,0 +1,95 @@
+
+fn sc_height(s: Slice[u8]) -> ScHeight:
+	let fit=sc_eq(a:s,b:b"fit-content")
+	let large=sc_eq(a:s,b:b"large")
+	if fit or large or sc_eq(a:s,b:b"medium"):
+		return ScHeight(number:50.0,share:true,fit:,large:,parsed:true,valid:true)
+	let share=s.len>0 and s[s.len-1]==37
+	let d=base_read_decimal(s:s.take(s.len-sc_flag(on:share,mask:1)),single:false)
+	let number=f64_from_bits(d.bits)
+	let parsed=d.status==0
+	let finite=(d.bits&0x7ff0000000000000)!=0x7ff0000000000000
+	let valid=parsed and finite and number>0.0 and (not share or number<=100.0)
+	return ScHeight(number:,share:,fit:false,large:share and number>=100.0,parsed:,valid:)
+
+@export_abi
+fn sc_detent_word(s: Slice[u8]) -> bool:
+	return sc_utf8(s) and sc_height(s).valid
+
+// 0 valid, 1 Word, 2 Fit, 3 Order, 4 malformed input or missing slots.
+// Defer the order error until every word and the fit rule have passed.
+@export_abi
+fn sc_detents(s: Slice[u8], edit bad: Slice[u32]) -> u32:
+	if bad.len<2 or not sc_utf8(s): return 4
+	var start: u32=0
+	var count: u32=0
+	var fit=false
+	var fit_ok=true
+	var large=false
+	var prev=false
+	var share=false
+	var last: f64=0.0
+	var order=ScSpan(a:0,b:0)
+	for i in 0..<s.len:
+		if s[i]==32:
+			start=i+1
+			continue
+		if i+1<s.len and s[i+1]!=32: continue
+		let word=s.tail(start).take(i+1-start)
+		let h=sc_height(word)
+		if not h.valid:
+			bad[0]=start
+			bad[1]=i+1
+			return 1
+		count+=1
+		if h.fit: fit=true
+		if (count==1 and not h.fit) or (count==2 and not sc_eq(a:word,b:b"large")) or count>2: fit_ok=false
+		if order.b!=0: continue
+		if large:
+			order=ScSpan(a:start,b:i+1)
+		else if h.large:
+			large=true
+		else if not h.fit:
+			if prev and (share!=h.share or h.number<=last): order=ScSpan(a:start,b:i+1)
+			prev=true
+			share=h.share
+			last=h.number
+	if fit and not fit_ok: return 2
+	if order.b==0: return 0
+	bad[0]=order.a
+	bad[1]=order.b
+	return 3
+
+// Unlike validate, order accepts arbitrary strings, including empty words.
+@export_abi
+fn sc_order(s: Slice[u8], ends: Slice[u32]) -> u32:
+	var start: u32=0
+	var prev=false
+	var share=false
+	var last: f64=0.0
+	var large=false
+	for i in 0..<ends.len:
+		if ends[i]<start or ends[i]>s.len: return SC_NONE
+		let word=s.tail(start).take(ends[i]-start)
+		start=ends[i]
+		if not sc_utf8(word): return SC_NONE
+		if large: return i
+		let h=sc_height(word)
+		if not h.parsed: return SC_NONE
+		if h.fit: continue
+		if h.large:
+			large=true
+			continue
+		if prev and (share!=h.share or h.number<=last): return i
+		prev=true
+		share=h.share
+		last=h.number
+	return SC_NONE
+
+@export_abi
+fn test_sc_detents() -> bool:
+	var bad: FixedArray[u32,2]=fixed_new()
+	if sc_detents(s:b"50% medium bad",edit bad:bad.as_mut_slice())!=1 or bad[0]!=11: return false
+	if sc_detents(s:b"50% medium",edit bad:bad.as_mut_slice())!=3 or bad[0]!=4: return false
+	if sc_detents(s:b"fit-content 100%",edit bad:bad.as_mut_slice())!=2: return false
+	return sc_detents(s:b" fit-content large ",edit bad:bad.as_mut_slice())==0

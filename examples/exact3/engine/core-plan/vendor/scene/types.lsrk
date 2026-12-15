@@ -78,3 +78,35 @@ record SceneWireCursor:
 	error: u32
 	invalid: u32
 	prev: u32
+
+record SceneWindow:
+	old: u32
+	new: u32
+	removed: u32
+	positions: u32
+	kids: u32
+	replaced: bool
+	images: bool
+	indexed: bool
+	seed: u32
+
+record ScenePairWork:
+	reads: u32
+	count: u32
+	left: u32
+	right: u32
+	request: u32
+	pending: bool
+	stale: bool
+	visits: u32
+
+record SceneEmitter:
+	split: u32
+	pos: u32
+	too_small: bool
+	mod_at: u32
+	name_at: u32
+	field_at: u32
+	ty_at: u32
+	repeat_count: u32
+	number: u64

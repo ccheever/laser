@@ -1,8 +1,8 @@
 # Game core schema
 
-This is the schema group's interface plan. See [coverage.csv](coverage.csv)
+The tables describe the intended interface and state owners. Both source files remain partial. See [coverage.csv](coverage.csv)
 for implemented behavior. Each row below takes its public name from
-the [core index](../README.md). Private resolution uses gc_schema_new,
+the [core index](../README.md). The private resolution targets are gc_schema_new,
 gc_schema_check_layouts, gc_schema_owner, gc_schema_kinds,
 gc_schema_has_cue and gc_schema_name.
 
@@ -89,10 +89,88 @@ gc_schema_has_cue and gc_schema_name.
 | function `Registration::read_rows` | `gc_registration_read_rows` | schema | src/registry.rs#656 |
 | enum `SimError` &nbsp; InitialContent (0), DuplicateId (name, other), DuplicateList (name), DerivedReadsNothing (name), DerivedReadsUnknown (name, id), Shape (what), Pause (field, why), DuplicateCapability (name, first, second), Content (id, why) · impl Clone, Debug, Display, Eq, Error, PartialEq, StructuralPartialEq | `GcSimError` | schema | src/registry.rs#700 |
 
-## Replay plan
+## Runtime ownership
 
-Join the lead's base/join once, then the production files in join.
-Run ./check.sh with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE as in PORTING.md. Measure admission of
-a registration on identical inputs with alternating optimized builds,
-checking outputs before recording paired times and storage.
+The group join uses the lead's `base/join`, then delivery's reader,
+codec and shape sources. Append this directory's `join` in order.
+The full core join includes the rest of delivery and the other groups.
+
+* `registry.lsrk` decides defaults, rate and page admission, list
+  uniqueness, the first tracked list, column and resource ordinals,
+  duplicate name order, derived read validity, maker requests, saved
+  orders and content membership. It also checks ordinary paged
+  declarations in standalone use. The runtime adapter calls the
+  registered pages validator so that a replacement validator can run.
+  K resolves core and capability ownership, cue membership, saved
+  column and name lookups. A standalone projection exposes spans,
+  argument and event handles, tick rate and chance id for descriptions.
+* `layouts.lsrk` walks canonical shape bytes in preorder. It compares
+  repeated named subtrees and computes identities for the two shared
+  paged shapes. `diagnostics.lsrk` renders all SimError variants
+  except InitialContent, whose fragment belongs to the content owner.
+* `rows.lsrk` resolves a structural read using shape bytes and a separate
+  capacity per node. A refusal leaves the destination Writer unchanged.
+  Only success transfers the canonical bytes. This path handles standard
+  layouts within the delivery reader's depth limit. Custom Data readers,
+  allocator budgets and physical multi-page store behavior remain open.
+* `engine.lsrk` admits writes, filters changed entities, selects live
+  activity samples and decides derived cache invalidation and cost.
+  The cold resource digest runs in differential tests. Rust still owns
+  caching, paged dispatch, actual activity enumeration and publication,
+  mark retrieval, tree changes, entity resolution, typed writes, loans,
+  component names for panic messages and capability instances.
+* `builder.lsrk` owns standalone list, maker and boundary slot allocation,
+  pause and fault selection, game term admission and the generation and
+  reference count of a sealed schema. These are private K state tests.
+  Rust still builds the original Vecs, owns the live reference counts
+  and chooses typed constructors, decoders, hooks and specializations.
+  The authoring metadata projection also runs only in differential tests.
+
+### Storage contract
+
+Each descriptor takes four u64 words, in order tag, id, UTF-8 start and
+length. Names live in a separate byte loan. List tags 0 and 7 open a list,
+where 7 supplies deadlines. Tags 1 through 6 identify saved, derived,
+resource, look, derived read and cue. Append reads immediately after
+their derived declaration. Tags 8 and 9 declare capabilities without
+and with a list. Tags 10 through 12 carry content, paged and supplied
+content ids. Use a separate candidate table of eight u32 words per
+descriptor. Its columns store list, component and resource rows, saved
+order, resource order, maker order, content order and per-row ordinal.
+The last column of a list holds its resource base.
+
+A successful `gc_schema_new` publishes counts. A maker request returns
+11 with its zero-based index. Append the answer and retry with the full
+input. Only the next requested maker runs. Refusals 1 through 10 carry
+policy, duplicate, read, content or paged errors. Codes 12 and 13 reject
+invalid transport or an undersized table. A short table reports required
+and available row counts. Reuse scratch after a refusal. Retain all
+immutable loans together until final release. No slice escapes a K call.
+
+## Reproduction
+
+Run in this directory with the environment from PORTING.md, including
+`LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`.
+For checks and timing set `RUST_TREE` to the pinned Exact3 checkout.
+Cargo uses its game workspace toolchain offline with the lockfile.
+The upstream discovery test needs the Bun version in package.json.
+
+* `./check.sh build` verifies and builds native64 and wasm32 without Rust.
+* `./check.sh` also harvests Rust answers, requires an exact vector match,
+  runs three-arm tests and standalone Wasm, overlays a scratch copy of
+  the two Rust source files, runs core and Drift tests, checks individual
+  K mutations, compares Camp row runs on the native ABI and writes [evidence.json](evidence.json). The overlay
+  checks the original test files byte for byte. The differential harvest
+  instruments separate copies. All logs stay in the printed build directory.
+* `../check.sh build` verifies the combined group join.
+* `./check.sh bench` measures alternating runs of registered name lookups
+  for Drift. See [the paired samples](oracle/bench.csv).
+
+### Scaffolding
+
+Physical line counts exclude generated artifacts and data vectors.
+The production group has 694 K lines. The oracle has 989 Rust lines
+(including the benchmark), 524 Python lines, 141 K lines of private
+checks and 15 JavaScript lines. The adapter adds 255 Rust lines and
+104 Python lines. The shell entry has 15 lines. Shared source files
+in the adapter count once. No scaffolding earns source coverage.

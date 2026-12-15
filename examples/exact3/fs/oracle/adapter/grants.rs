@@ -102,11 +102,12 @@ pub fn admit(g: &GrantSet, op: &Operation) -> Answer<()> {
         &mut vec![0; req.len()],
     )
     .unwrap();
-    if ok {
+    let decision = efs_permission_result(family, ok).unwrap();
+    if decision == 0 {
         return Ok(());
     }
     Err(FsError::Denied {
-        capability: CAPABILITIES[family as usize],
+        capability: CAPABILITIES[decision as usize],
     })
 }
 pub(super) const CAPABILITIES: [&str; 10] = [

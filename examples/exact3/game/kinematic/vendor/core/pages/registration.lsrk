@@ -1,0 +1,16 @@
+// Validation returns the first invalid declaration, or the end on success.
+fn gc_pages_has(ids: Slice[u64], id: u64) -> bool:
+	facets fuel
+	for i in 0..<ids.len:
+		if ids[i]==id: return true
+	return false
+
+@export_abi
+pub fn gc_registration_paged(listed, content, declared: Slice[u64]) -> u32:
+	facets fuel
+	for i in 0..<declared.len:
+		let id=declared[i]
+		if not gc_pages_has(ids: listed, id:): return i
+		if gc_pages_has(ids: content, id:): return i
+		if gc_pages_has(ids: declared.take(i), id:): return i
+	return declared.len
