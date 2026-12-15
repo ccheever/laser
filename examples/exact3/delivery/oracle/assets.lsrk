@@ -149,3 +149,37 @@ fn del_expect_prefix(names: Slice[u8],a,b: u32,key: Slice[u8],index: u32) -> boo
   ends[1]=b
   ends[2]=names.len
   return del_asset_lookup(names:,ends: ends.as_slice(),name: key)==index
+
+@export_abi
+pub fn test_del_wide_lookup() -> bool:
+  facets no_gc, fuel
+  var s: FixedArray[u64,4]=fixed_new()
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: true,count: 0,left: b"",right: b"",more: false)!=0: return false
+  let total: u64=8589934593
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: true,count: total,left: b"",right: b"",more: false)!=1: return false
+  if s[2]!=4294967296: return false
+  s[3]=4294967295
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: total,left: b"a",right: b"a",more: true)!=1: return false
+  if s[3]!=4294967296: return false
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: total,left: b"aa",right: b"a",more: false)!=1: return false
+  if s[2]!=2147483648 or s[3]!=0: return false
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: total,left: b"a",right: b"aa",more: false)!=1: return false
+  if s[0]!=2147483649: return false
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: total,left: b"b",right: b"a",more: true)!=1: return false
+  return del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: total,left: b"",right: b"",more: false)==2
+
+@export_abi
+pub fn test_del_asset_limits() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,2]=fixed_new()
+  j[0]=11
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 11,failed: false,value: true)!=12: return false
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 12,failed: false,value: true)!=17: return false
+  if del_snapshot(op: 3,status: 2,length: 0,actual: 0)!=8: return false
+  var dst: FixedArray[u8,52]=fixed_new()
+  if del_temp_name(edit dst: dst.as_mut_slice(),pid: 0,attempt: 0,seconds: 0,nanos: 0)!=0: return false
+  var s: FixedArray[u64,4]=fixed_new()
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: true,count: 3,left: b"",right: b"",more: false)!=1: return false
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: 3,left: b"aa",right: b"ab",more: false)!=1: return false
+  if s[2]!=2: return false
+  return del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: 3,left: b"ac",right: b"ab",more: false)==0
