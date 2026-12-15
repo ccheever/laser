@@ -1,0 +1,61 @@
+from "resolve.lsrk" import cli_specifier
+from "package.lsrk" import cli_package
+
+fn cli_trace_package(tag, mode: u32, spec: Slice[u8], kind, reason: u32, key, watch, unread, ops, name, version, root, manifest: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var info: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let what=cli_specifier(view: tag==4, origin: tag%4, spec:, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())
+	if what!=5: return false
+	var state: FixedArray[u32, 32]=fixed_new()
+	state[7]=info[1]
+	state[8]=info[2]
+	var arena: FixedArray[u8, 1024]=fixed_new()
+	var base: FixedArray[u8, 1024]=fixed_new()
+	var nodes: FixedArray[u32, 1024]=fixed_new()
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	var tmp: FixedArray[u8, 1024]=fixed_new()
+	var aux: FixedArray[u8, 1024]=fixed_new()
+	var value: FixedArray[u8, 1024]=fixed_new()
+	var w: u32=0
+	var u: u32=0
+	var i: u32=0
+	var ok=true
+	var lo: u32=0
+	var hi: u32=0
+	for tick in 0..<64:
+		let code=cli_package(member: false, pins: tag!=4, bounded: mode==1, active: mode==2, ok:, spec:, dir: b"/w/app", app: b"/w/app", importer: b"/w/app", policy: b"/w/app", sdk: b"/sdk", reply: ops.tail(lo).take(hi-lo), edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice(), edit base: base.as_mut_slice(), edit dst: dst.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit value: value.as_mut_slice())
+		let sent=dst.as_slice().take(state[1])
+		if code>0 and code<6:
+			if i>=ops.len or as_i64(ops[i])!=code: return false
+			ok=ops[i+1]!=0
+			if as_u32(ops[i+2])!=sent.len or not ops.eq_at(i+3,sent): return false
+			i+=3+sent.len
+			let n=as_u32(ops[i])
+			if code==1 and (state[2]!=n or not ops.eq_at(i+1,base.as_slice().take(n))): return false
+			i+=n+1
+			lo=i+1
+			hi=lo+as_u32(ops[i])
+			i=hi
+			continue
+		if code==6:
+			if w>=watch.len or as_u32(watch[w])!=sent.len or not watch.eq_at(w+1,sent): return false
+			w+=1+sent.len
+			lo=hi
+			ok=true
+			continue
+		if code==7:
+			if u!=0 or unread.len!=sent.len or not unread.eq_at(0,sent): return false
+			u=sent.len
+			lo=hi
+			ok=true
+			continue
+		if w!=watch.len or u!=unread.len or i!=ops.len: return false
+		if code<0: return kind==0 and state[15]==reason and code==-10-as_i64(key.len) and dst.as_slice().eq_at(0,key)
+		if code!=as_i64(kind) or key.len!=sent.len or not key.eq_at(0,sent): return false
+		if name.len!=state[7] or not spec.eq_at(0,name): return false
+		if code==8: return true
+		if code!=9 or state[16]!=root.len or not arena.as_slice().eq_at(state[26],root): return false
+		if state[27]-state[26]!=manifest.len or not arena.as_slice().eq_at(state[26],manifest): return false
+		return state[29]-state[28]==version.len and arena.as_slice().eq_at(state[28],version)
+	return false

@@ -1,0 +1,74 @@
+from "resolve.lsrk" import cli_specifier, cli_relative, cli_source, cli_module_path
+
+fn cli_trace_resolve(tag, mode: u32, spec: Slice[u8], kind, reason: u32, key, watch, unread, ops: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var info: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 320]=fixed_new()
+	let what=cli_specifier(view: false, origin: tag, spec:, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())
+	if what<0:
+		return kind==0 and info[0]==reason and what==-10-as_i64(key.len) and dst.as_slice().eq_at(0,key) and ops.len==0 and watch.len==0
+	if what!=3: return what==as_i64(kind) and spec.len==key.len and spec.eq_at(0,key)
+	var state: FixedArray[u32, 5]=fixed_new()
+	var target: FixedArray[u8, 96]=fixed_new()
+	var folded: FixedArray[u8, 96]=fixed_new()
+	var w: u32=0
+	var u: u32=0
+	var i: u32=0
+	var status: u32=0
+	var lo: u32=0
+	var hi: u32=0
+	var a: u32=0
+	var b: u32=0
+	for tick in 0..<12:
+		let code=cli_relative(package: tag==1, overlays: true, bounded: mode==2, status:, spec:, dir: b"/w/app", root: b"/w/app", name: b"owner", policy: b"/w/app", key: ops.tail(lo).take(hi-lo), error: ops.tail(a).take(b-a), edit state: state.as_mut_slice(), edit target: target.as_mut_slice(), edit folded: folded.as_mut_slice(), edit dst: dst.as_mut_slice())
+		let sent=dst.as_slice().take(state[1])
+		if code==1 or code==2:
+			if w>=watch.len or as_u32(watch[w])!=sent.len or not watch.eq_at(w+1,sent): return false
+			w+=1+sent.len
+			continue
+		if code==3 or code==4:
+			if i>=ops.len: return false
+			if (code==3 and ops[i]!=2) or (code==4 and ops[i]!=5): return false
+			let ok=ops[i+1]!=0
+			if as_u32(ops[i+2])!=sent.len or not ops.eq_at(i+3,sent): return false
+			i+=4+sent.len
+			let n=as_u32(ops[i])
+			if ok:
+				lo=i+1
+				hi=lo+n
+				status=0
+			else:
+				status=2
+				if code==3:
+					a=i+1
+					b=a+n
+					if ops.eq_at(a,b"entity not found"): status=1
+			i+=n+1
+			continue
+		if code==5:
+			status=1
+			if sent.len==20 and sent.eq_at(0,b"/w/app/held.contract"): status=0
+			continue
+		if code==7:
+			if unread.len!=sent.len or not unread.eq_at(0,sent): return false
+			u=sent.len
+			continue
+		if w!=watch.len or u!=unread.len or i!=ops.len: return false
+		if code<0: return kind==0 and state[4]==reason and code==-10-as_i64(key.len) and dst.as_slice().eq_at(0,key)
+		return code==6 and kind==3 and key.len==sent.len and key.eq_at(0,sent)
+	return false
+
+pub fn test_cli_resolver_selectors() -> bool:
+	facets no_gc, fuel
+	if cli_source(origin: 0, reading: true, id: b"")!=0: return false
+	if cli_source(origin: 1, reading: false, id: b"a")!=1: return false
+	if cli_source(origin: 2, reading: true, id: b"")!=2: return false
+	if cli_source(origin: 3, reading: false, id: b"local/n")!=2: return false
+	if cli_source(origin: 3, reading: true, id: b"local/n")!=3: return false
+	if cli_source(origin: 3, reading: true, id: b"@exact/n")!=4: return false
+	var tmp: FixedArray[u8, 80]=fixed_new()
+	var dst: FixedArray[u8, 80]=fixed_new()
+	if cli_module_path(mode: 0, dir: b"/a", spec: b"local/n", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=11 or not dst.as_slice().eq_at(0,b"/a/app.json"): return false
+	if cli_module_path(mode: 1, dir: b"/a", spec: b"local/n", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=28 or not dst.as_slice().eq_at(0,b"/a/modules/n/module.contract"): return false
+	if cli_module_path(mode: 2, dir: b"/a", spec: b"", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=32 or not dst.as_slice().eq_at(0,b"/a/modules/registry/declarations"): return false
+	return cli_module_path(mode: 3, dir: b"/a/b/..", spec: b"", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())==32 and dst.as_slice().eq_at(0,b"/a/modules/registry/declarations")

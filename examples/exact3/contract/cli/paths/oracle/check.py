@@ -246,6 +246,37 @@ def check_manifest(module):
         evidence['rungs']['2'][-1].update(negative=int(match[3]))
 
 
+def check_resolution():
+    for name in ('resolution_cases.rs','resolve_traces.rs','resolution.tsv','resolution_replay.py',
+                 'package_test.in','resolve_test.in'):
+        shutil.copyfile(oracle / name, work / name)
+    deps = ('serde_json','glob','exact_filesystem','exact_module_schema')
+    rustc('resolve_traces','resolver_vectors',deps=deps)
+    rows = run(2,'resolution_answers',['./resolver_vectors'])
+    assert rows==(oracle/'resolution.tsv').read_text() and rows, 'changed resolver transcripts'
+    evidence['rungs']['2'][-1]['cases'] = len(rows.splitlines())
+    run(2,'generate_resolution',['python3','resolution_replay.py'])
+    for module in ('resolve','package'):
+        path = module+'_test.lsrk'
+        run(2,'replay_'+module,[laser,'test',path])
+        assert evidence['rungs']['2'][-1]['passed']==(work/path).read_text().count('pub fn test_cli_')
+    rustc('resolution_cases','resolution_cases','-L','native=.','-l','static=package',deps=deps)
+    run(2,'control_resolver',['./resolution_cases','control'])
+    for name in (work/'resolve_entries.txt').read_text().splitlines():
+        text = run(2,'bypass_resolver_'+name,['./resolution_cases',name],exits=(7,))
+        assert text.strip()=='mismatch '+name
+        evidence['rungs']['2'][-1]['refused']=True
+    text = run(2,'resolution_filesystem',['./resolution_cases'])
+    match = re.search(r'resolver comparisons (\d+) refused (\d+)',text)
+    assert match and 0<int(match[2])<int(match[1])
+    evidence['rungs']['2'][-1].update(cases=int(match[1]),refused=int(match[2]))
+    rustc('resolve_traces','resolver_sweep','--cfg','sweep','-L','native=.','-l','static=package',deps=deps)
+    text = run(2,'generated_resolution',['./resolver_sweep'])
+    match = re.search(r'seed (\w+) resolve (\d+) refused (\d+) io (\d+)',text)
+    assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
+    evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),refused=int(match[3]),io=int(match[4]))
+
+
 def integrate():
     # A standalone group check uses the same full-suite runner as the
     # aggregate and installs only the paths modules.
@@ -270,7 +301,7 @@ def main():
         shutil.copyfile(path, work/path.name)
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
                    '--message-format=json'],cwd=rust)
-    for module in ('root','workspace_policy','read','walk','exports','glob','manifest'):
+    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package'):
         run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
         run(1,'build_'+module,[laser,'build',module+'.lsrk','--release','--lean','--emit-abi','abi',
                                '--static-lib','lib'+module+'.a'])
@@ -280,7 +311,8 @@ def main():
     check_exports()
     check_manifest('glob')
     check_manifest('manifest')
-    for module in ('root','workspace_policy','read','walk','exports','glob','manifest'):
+    check_resolution()
+    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package'):
         audit(module)
     if not sys.argv[1:]:
         integrate()

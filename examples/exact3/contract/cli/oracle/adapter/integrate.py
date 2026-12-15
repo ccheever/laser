@@ -47,6 +47,8 @@ def install():
             libraries.append(module)
             for name in ('lib'+module+'.a', 'abi/'+module+'.rs'):
                 shutil.copyfile(artifacts/name, work/name)
+        for module in ('resolve','manifest'):
+            shutil.copyfile(artifacts/('abi/'+module+'.rs'), work/('abi/'+module+'.rs'))
         bindings += (path_adapter / 'link.rs').read_text()
     (work / 'link.rs').write_text(bindings)
     args = ['rustc', '--edition=2024', '--crate-name', 'cli_k', '--crate-type', 'rlib',

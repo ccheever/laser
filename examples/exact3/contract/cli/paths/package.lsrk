@@ -1,0 +1,377 @@
+from "root.lsrk" import cli_parent
+from "workspace_policy.lsrk" import cli_policy_copy, cli_under
+from "manifest.lsrk" import cli_path_join, cli_segments_valid, cli_inspect_manifest
+from "resolve.lsrk" import cli_msg, cli_contract_file, cli_module_path, cli_leaves, cli_not_contract
+from "text.lsrk" import base_find, base_validate
+
+const CLI_NO_ANCESTOR: u32=4294967295
+
+// The retained byte arena contains the boundary, pinned declaration,
+// declared version, canonical manifest, package version and entry.
+// Each store appends once. The caller never interprets a private phase.
+fn cli_keep(slot: u32, s: Slice[u8], edit state: Slice[u32], edit arena: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let at=state[3]
+	let end=cli_policy_copy(s:, pos: at, edit dst: arena)
+	state[slot]=at
+	state[slot+1]=end
+	state[3]=end
+	return end
+
+fn cli_package_request(code: i64, phase, length: u32, edit state: Slice[u32]) -> i64:
+	state[0]=phase
+	state[1]=length
+	return code
+
+fn cli_package_outside(spec: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	state[15]=6
+	return cli_msg(a: b"`", b: spec, c: b"` resolves outside the app and pinned declarations; install it inside the app or use the pinned declaration.", d: b"", e: b"", edit dst:)
+
+fn cli_install(dir, name, suffix: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=cli_path_join(dir:, name: b"node_modules/", edit dst:)
+	n=cli_policy_copy(s: name, pos: n, edit dst:)
+	if suffix.len!=0:
+		dst[n]=47
+		n+=1
+		n=cli_policy_copy(s: suffix, pos: n, edit dst:)
+	return n
+
+fn cli_package_unavailable(spec: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	state[15]=5
+	return cli_msg(a: b"standard module `", b: spec, c: b"` is not available in this tree; remove its import and uses or restore its pinned checkout declaration and use the package's root name", d: b"", e: b"", edit dst:)
+
+fn cli_package_read_error(name, why: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	state[15]=3
+	return cli_msg(a: name, b: b"/package.json: ", c: why, d: b"", e: b"", edit dst:)
+
+// Phases 1..6 find the enclosing workspace. 10..25 resolve installed
+// and pinned modules. 30..45 validate the manifest and target. 50..55
+// implement a cached lookup in the nearest declaring package.
+// Requests 1 read under base, 2 canonicalize, 3 is_file, 4 is_symlink,
+// 5 read text, 6 register watcher, 7 register unreadable export,
+// 8 publish pinned, 9 publish package, 10/11 member false/true. Reply bytes carry data or I/O text.
+@export_abi
+pub fn cli_package(member, pins, bounded, active, ok: bool, spec, dir, app, importer, policy, sdk, reply: Slice[u8], edit state: Slice[u32], edit arena: Slice[u8], edit base: Slice[u8], edit dst: Slice[u8], edit nodes: Slice[u32], edit buf: Slice[u8], edit tmp: Slice[u8], edit aux: Slice[u8], edit value: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<32: return -2
+	if state[3]>arena.len or state[7]>spec.len or state[8]>spec.len: return -2
+	// A single transition writes at most two host responses and paths
+	// formed by joining current inputs. -1 precedes all state changes.
+	let need=as_u64(state[3])+as_u64(reply.len)*2+as_u64(spec.len)*3+as_u64(dir.len)+as_u64(app.len)+as_u64(importer.len)+as_u64(policy.len)+as_u64(sdk.len)+512
+	if as_u64(arena.len)<need or as_u64(base.len)<need or as_u64(dst.len)<need: return -1
+	if as_u64(buf.len)<need or as_u64(tmp.len)<need or as_u64(aux.len)<need or as_u64(value.len)<need: return -1
+	if as_u64(nodes.len)<as_u64(reply.len)*7: return -1
+	let name=spec.take(state[7])
+	let sub=spec.tail(state[8])
+	var phase=state[0]
+	var meta: FixedArray[u32, 3]=fixed_new()
+	while true:
+		if phase==0:
+			if base_validate(spec)!=as_u64(spec.len): return -2
+			if member:
+				let stored=cli_keep(slot: 20, s: dir, edit state:, edit arena:)
+				state[4]=1
+				state[10]=0
+				state[13]=55
+				phase=50
+				continue
+			state[4]=0
+			if bounded or active:
+				state[4]=1
+				state[5]=cli_parent(path: app)
+				phase=1
+			else:
+				phase=10
+			continue
+		if phase==1:
+			let end=state[5]
+			if end==CLI_NO_ANCESTOR or (active and cli_under(root: policy, path: app.take(end))<0):
+				phase=5
+				continue
+			state[2]=cli_policy_copy(s: app.take(end), pos: 0, edit dst: base)
+			let n=cli_path_join(dir: app.take(end), name: b"package.json", edit dst:)
+			return cli_package_request(code: 1, phase: 2, length: n, edit state:)
+		if phase==2:
+			let end=state[5]
+			let ws=app.take(end)
+			var pos=end
+			while pos<app.len and app[pos]==47:
+				pos+=1
+			if ok and cli_inspect_manifest(mode: 0, s: reply, query: app.tail(pos), root: b"", edit nodes:, edit buf:, edit tmp:, edit aux:, edit dst: value, edit meta: meta.as_mut_slice())==1:
+				if cli_under(root: ws, path: dir)>=0:
+					let n=cli_path_join(dir: importer, name: b"package.json", edit dst:)
+					return cli_package_request(code: 2, phase: 3, length: n, edit state:)
+				phase=5
+				continue
+			state[5]=cli_parent(path: ws)
+			phase=1
+			continue
+		if phase==3:
+			if ok and cli_under(root: importer, path: reply)>=0:
+				state[2]=cli_policy_copy(s: importer, pos: 0, edit dst: base)
+				let n=cli_policy_copy(s: reply, pos: 0, edit dst:)
+				return cli_package_request(code: 1, phase: 4, length: n, edit state:)
+			phase=5
+			continue
+		if phase==4:
+			if ok and cli_inspect_manifest(mode: 1, s: reply, query: name, root: b"", edit nodes:, edit buf:, edit tmp:, edit aux:, edit dst: value, edit meta: meta.as_mut_slice())>=0:
+				phase=6
+			else:
+				phase=5
+			continue
+		if phase==5 or phase==6:
+			var n: u32=0
+			if phase==6:
+				n=cli_policy_copy(s: app.take(state[5]), pos: 0, edit dst: tmp)
+			else:
+				if cli_under(root: app, path: importer)>=0:
+					n=cli_policy_copy(s: app, pos: 0, edit dst: tmp)
+				else:
+					n=cli_policy_copy(s: importer, pos: 0, edit dst: tmp)
+			if active and cli_under(root: policy, path: tmp.take(n))<0:
+				n=cli_policy_copy(s: policy, pos: 0, edit dst: tmp)
+			let stored=cli_keep(slot: 20, s: tmp.take(n), edit state:, edit arena:)
+			phase=10
+			continue
+		if phase==10:
+			if not cli_segments_valid(s: spec, relative: false) or (spec[0]==64 and base_find(s: spec, needle: b"/", start: 0)<0):
+				state[15]=0
+				return cli_msg(a: b"`", b: spec, c: b"` is not a package name", d: b"", e: b"", edit dst:)
+			state[6]=dir.len
+			state[9]=0
+			state[10]=0
+			if pins and name.len>=7 and name.eq_at(0,b"@exact/"):
+				state[9]=1
+				let n=cli_policy_copy(s: sdk, pos: 0, edit dst:)
+				return cli_package_request(code: 2, phase: 11, length: n, edit state:)
+			phase=12
+			continue
+		if phase==11:
+			var n: u32=0
+			if ok:
+				n=as_u32(cli_module_path(mode: 2, dir: reply, spec: b"", edit tmp: buf, edit dst: tmp))
+			else:
+				n=as_u32(cli_module_path(mode: 3, dir: sdk, spec: b"", edit tmp: buf, edit dst: tmp))
+			tmp[n]=47
+			var at=n+1
+			at=cli_policy_copy(s: name.tail(7), pos: at, edit dst: tmp)
+			at=cli_policy_copy(s: b".json", pos: at, edit dst: tmp)
+			let stored=cli_keep(slot: 22, s: tmp.take(at), edit state:, edit arena:)
+			phase=12
+			continue
+		if phase==12:
+			let pin=arena.tail(state[22]).take(state[23]-state[22])
+			let bound=arena.tail(state[20]).take(state[21]-state[20])
+			let end=state[6]
+			if end==CLI_NO_ANCESTOR or (state[4]!=0 and cli_under(root: bound, path: dir.take(end))<0):
+				state[6]=CLI_NO_ANCESTOR
+				if state[9]!=0:
+					if sub.len!=0: return cli_package_unavailable(spec:, edit state:, edit dst:)
+					let n=cli_policy_copy(s: pin, pos: 0, edit dst:)
+					return cli_package_request(code: 3, phase: 18, length: n, edit state:)
+				state[14]=dir.len
+				phase=22
+				continue
+			if state[9]!=0:
+				let n=cli_install(dir: dir.take(end), name:, suffix: b"", edit dst:)
+				return cli_package_request(code: 4, phase: 13, length: n, edit state:)
+			phase=15
+			continue
+		if phase==13:
+			if not ok:
+				phase=17
+			else:
+				state[13]=14
+				phase=50
+			continue
+		if phase==14:
+			let version=arena.tail(state[24]).take(state[25]-state[24])
+			phase=17
+			if state[10]==2 and version.len>=10 and version.eq_at(0,b"workspace:"): phase=15
+			continue
+		if phase==15:
+			let n=cli_install(dir: dir.take(state[6]), name:, suffix: b"package.json", edit dst:)
+			return cli_package_request(code: 3, phase: 16, length: n, edit state:)
+		if phase==16:
+			if ok:
+				state[14]=dir.len
+				phase=22
+			else:
+				phase=17
+			continue
+		if phase==17:
+			state[6]=cli_parent(path: dir.take(state[6]))
+			phase=12
+			continue
+		if phase==18:
+			let pin=arena.tail(state[22]).take(state[23]-state[22])
+			if not ok: return cli_package_unavailable(spec:, edit state:, edit dst:)
+			let n=cli_policy_copy(s: pin, pos: 0, edit dst:)
+			return cli_package_request(code: 2, phase: 19, length: n, edit state:)
+		if phase==19:
+			let pin=arena.tail(state[22]).take(state[23]-state[22])
+			var n: u32=0
+			if ok:
+				if state[4]!=0:
+					let a=cli_parent(path: pin)
+					let b=cli_parent(path: reply)
+					if a!=b or (a!=CLI_NO_ANCESTOR and not reply.eq_at(0,pin.take(a))):
+						return cli_package_outside(spec:, edit state:, edit dst:)
+				n=cli_policy_copy(s: reply, pos: 0, edit dst:)
+			else:
+				n=cli_policy_copy(s: pin, pos: 0, edit dst:)
+			return cli_package_request(code: 8, phase: 99, length: n, edit state:)
+		if phase==22:
+			let bound=arena.tail(state[20]).take(state[21]-state[20])
+			let end=state[14]
+			if end==CLI_NO_ANCESTOR or (state[4]!=0 and cli_under(root: bound, path: dir.take(end))<0):
+				state[13]=25
+				phase=50
+				continue
+			let n=cli_install(dir: dir.take(end), name:, suffix: b"package.json", edit dst:)
+			if end==state[6]:
+				return cli_package_request(code: 6, phase: 23, length: n, edit state:)
+			state[14]=cli_parent(path: dir.take(end))
+			return cli_package_request(code: 6, phase: 22, length: n, edit state:)
+		if phase==23:
+			return cli_package_request(code: 2, phase: 30, length: state[1], edit state:)
+		if phase==25:
+			state[15]=4
+			if state[10]==2:
+				return cli_msg(a: b"package `", b: name, c: b"` is declared in an enclosing `package.json` but not installed: run `bun install --frozen-lockfile` in that directory", d: b"", e: b"", edit dst:)
+			let n=cli_policy_copy(s: b"`, or `\x22", pos: 0, edit dst: tmp)
+			let m=cli_policy_copy(s: name, pos: n, edit dst: tmp)
+			let end=cli_policy_copy(s: b"\x22: \x22file:../path\x22` for a local library)", pos: m, edit dst: tmp)
+			return cli_msg(a: b"no package `", b: name, c: b"` in an enclosing `node_modules`: add it to the app's `package.json` and install (`bun add ", d: name, e: tmp.take(end), edit dst:)
+		if phase==30:
+			if not ok: return cli_package_read_error(name:, why: reply, edit state:, edit dst:)
+			if active and cli_under(root: policy, path: reply)<0: return cli_package_outside(spec:, edit state:, edit dst:)
+			let linked=state[4]!=0 and cli_under(root: arena.tail(state[20]).take(state[21]-state[20]), path: reply)<0
+			let stored=cli_keep(slot: 26, s: reply, edit state:, edit arena:)
+			state[16]=cli_parent(path: reply)
+			if state[16]==CLI_NO_ANCESTOR: state[16]=0
+			phase=33
+			if linked:
+				state[13]=31
+				phase=50
+			continue
+		if phase==31:
+			let version=arena.tail(state[24]).take(state[25]-state[24])
+			if state[10]!=2 or version.len<5 or not version.eq_at(0,b"file:"):
+				return cli_package_outside(spec:, edit state:, edit dst:)
+			let at=cli_path_join(dir: dir.take(state[17]), name: version.tail(5), edit dst: tmp)
+			let n=cli_path_join(dir: tmp.take(at), name: b"package.json", edit dst:)
+			return cli_package_request(code: 2, phase: 32, length: n, edit state:)
+		if phase==32:
+			let manifest=arena.tail(state[26]).take(state[27]-state[26])
+			if not ok or reply.len!=manifest.len or not reply.eq_at(0,manifest):
+				return cli_package_outside(spec:, edit state:, edit dst:)
+			phase=33
+			continue
+		if phase==33:
+			let manifest=arena.tail(state[26]).take(state[27]-state[26])
+			let n=cli_policy_copy(s: manifest, pos: 0, edit dst:)
+			return cli_package_request(code: 6, phase: 34, length: n, edit state:)
+		if phase==34:
+			let manifest=arena.tail(state[26]).take(state[27]-state[26])
+			state[2]=cli_policy_copy(s: manifest.take(state[16]), pos: 0, edit dst: base)
+			return cli_package_request(code: 1, phase: 35, length: state[1], edit state:)
+		if phase==35:
+			if not ok: return cli_package_read_error(name:, why: reply, edit state:, edit dst:)
+			let entry=cli_inspect_manifest(mode: 2, s: reply, query: sub, root: b"", edit nodes:, edit buf:, edit tmp:, edit aux:, edit dst: value, edit meta: meta.as_mut_slice())
+			state[15]=4
+			if entry<=-10:
+				return cli_msg(a: name, b: b"/package.json: not JSON: ", c: value.take(as_u32(-10-entry)), d: b"", e: b"", edit dst:)
+			if entry==-3:
+				if sub.len==0:
+					return cli_msg(a: b"the package `", b: name, c: b"` does not export `.` (its `package.json` `exports`)", d: b"", e: b"", edit dst:)
+				return cli_msg(a: b"the package `", b: name, c: b"` does not export `", d: sub, e: b"` (its `package.json` `exports`)", edit dst:)
+			if entry==-4:
+				let a=cli_policy_copy(s: b"` to `", pos: 0, edit dst: tmp)
+				let b=cli_policy_copy(s: value.take(meta[2]), pos: a, edit dst: tmp)
+				let n=cli_policy_copy(s: b"`, which is not a `./` path inside the package", pos: b, edit dst: tmp)
+				return cli_msg(a: b"`", b: name, c: b"`'s `exports` maps `", d: spec, e: tmp.take(n), edit dst:)
+			if entry<2: return -2
+			let v=cli_keep(slot: 28, s: aux.take(meta[0]), edit state:, edit arena:)
+			let rel=value.tail(2).take(as_u32(entry)-2)
+			let stored=cli_keep(slot: 30, s: rel, edit state:, edit arena:)
+			let n=cli_install(dir: dir.take(state[6]), name:, suffix: rel, edit dst:)
+			if pins: return cli_package_request(code: 6, phase: 37, length: n, edit state:)
+			return cli_package_request(code: 3, phase: 36, length: n, edit state:)
+		if phase==36 and ok:
+			return cli_package_request(code: 6, phase: 37, length: state[1], edit state:)
+		if phase==36 or phase==37:
+			return cli_package_request(code: 2, phase: 38, length: state[1], edit state:)
+		if phase==38:
+			let manifest=arena.tail(state[26]).take(state[27]-state[26])
+			if not ok:
+				let rel=arena.tail(state[30]).take(state[31]-state[30])
+				let a=cli_policy_copy(s: name, pos: 0, edit dst:)
+				dst[a]=47
+				let n=cli_policy_copy(s: rel, pos: a+1, edit dst:)
+				if not pins:
+					state[15]=3
+					let size=cli_policy_copy(s: dst.take(n), pos: 0, edit dst: tmp)
+					return cli_msg(a: b"`", b: tmp.take(size), c: b"`: ", d: reply, e: b"", edit dst:)
+				state[2]=cli_policy_copy(s: reply, pos: 0, edit dst: base)
+				return cli_package_request(code: 7, phase: 39, length: n, edit state:)
+			state[15]=0
+			if cli_under(root: manifest.take(state[16]), path: reply)<0:
+				return cli_leaves(spec:, name:, package: true, edit dst:)
+			if not cli_contract_file(path: reply, package: true):
+				return cli_not_contract(spec:, edit dst:)
+			let n=cli_policy_copy(s: reply, pos: 0, edit dst:)
+			return cli_package_request(code: 9, phase: 99, length: n, edit state:)
+		if phase==39:
+			state[15]=3
+			let n=cli_policy_copy(s: dst.take(state[1]), pos: 0, edit dst: tmp)
+			return cli_msg(a: b"`", b: tmp.take(n), c: b"`: ", d: base.take(state[2]), e: b"", edit dst:)
+		if phase==50:
+			if state[10]!=0:
+				phase=state[13]
+			else:
+				state[11]=dir.len
+				phase=51
+			continue
+		if phase==51:
+			let bound=arena.tail(state[20]).take(state[21]-state[20])
+			let end=state[11]
+			if end==CLI_NO_ANCESTOR or (state[4]!=0 and cli_under(root: bound, path: dir.take(end))<0):
+				state[10]=1
+				phase=state[13]
+				continue
+			let n=cli_path_join(dir: dir.take(end), name: b"package.json", edit dst:)
+			if state[4]!=0: return cli_package_request(code: 2, phase: 52, length: n, edit state:)
+			return cli_package_request(code: 5, phase: 53, length: n, edit state:)
+		if phase==52:
+			let bound=arena.tail(state[20]).take(state[21]-state[20])
+			if ok and cli_under(root: bound, path: reply)>=0:
+				state[2]=cli_policy_copy(s: bound, pos: 0, edit dst: base)
+				let n=cli_policy_copy(s: reply, pos: 0, edit dst:)
+				return cli_package_request(code: 1, phase: 53, length: n, edit state:)
+			phase=54
+			continue
+		if phase==53:
+			if ok:
+				let n=cli_inspect_manifest(mode: 1, s: reply, query: name, root: b"", edit nodes:, edit buf:, edit tmp:, edit aux:, edit dst: value, edit meta: meta.as_mut_slice())
+				if n>=0:
+					let stored=cli_keep(slot: 24, s: value.take(as_u32(n)), edit state:, edit arena:)
+					state[17]=state[11]
+					state[10]=2
+					phase=state[13]
+					continue
+			phase=54
+			continue
+		if phase==55:
+			if state[10]==2: return 11
+			return 10
+		if phase==54:
+			state[11]=cli_parent(path: dir.take(state[11]))
+			phase=51
+			continue
+		return -2
+	return -2

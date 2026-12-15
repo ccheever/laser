@@ -29,7 +29,13 @@ for group in groups:
 render = json.loads(Path('render/evidence.json').read_text())
 index = {k: render[k] for k in ('host', 'exact3_pin', 'compiler_pin', 'rustc_version', 'inventory')}
 integrated = [name for name in ('render','paths') if name in results]
-if not failed:
+# Retain audit failures but still compare suites if every library built.
+def ready(group):
+    report = json.loads((Path(group)/'evidence.json').read_text())
+    errors = report.get('failed_steps', [])
+    return bool(errors) and all(e.startswith('audit_') for e in errors)
+
+if all(ready(group) for group in failed):
     import os
     command = ['python3','-u','oracle/check.py','--suites',','.join(integrated)]
     status = subprocess.call(command)
