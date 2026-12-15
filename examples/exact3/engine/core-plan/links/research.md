@@ -369,3 +369,20 @@ Each of nine paired processes agreed on checksum 101753344 over
 2,097,152 carried_kind queries. Median K and Rust times were
 3,033,917 ns and 15,855,458 ns, with median process peaks of 2,032
 KiB each. The median paired time ratio was 0.191 on this shared host.
+
+The final stock and adapted runs each passed 457 core-plan tests of
+458. The sole failure in both was app_and_declared_fixture_plans.
+The stock and adapted ledgers matched byte for byte, including the
+83 apps, 103 plans and 16 fixtures. Their SHA-256 starts 7158f7fd.
+Each exact-core-cost run passed 35 tests with 17 ignored. Each
+package's complete per-test outcome multiset matched. Runtime guards
+refused an early return at 28 distinct entries in core-plan and 25
+in core-cost. A separate scratch executable checked the six IntoPlan
+conversions including pointer identity and retain counts. The extra
+conversion run used the focused build and earns no file credit.
+
+Both trunc and round agreed between libm and platform Rust on 68/68
+inputs per function. A clean archive also built and replayed all
+147 tests without a Rust tree or preset target and cache directories.
+The check still exits 1 for the original census failure. No integrated
+rung is claimed.
