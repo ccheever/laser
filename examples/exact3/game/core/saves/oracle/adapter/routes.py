@@ -7,6 +7,11 @@ def replace(s, left, right, body):
 
 
 def routes(s):
+    s=s.replace('format!($message)', '''{
+        let mut dst=[0;512];
+        let n=crate::ks::gc_saves_diagnostic(&[$($arg),*],&mut dst).unwrap();
+        String::from_utf8(dst[..n as usize].to_vec()).unwrap()
+    }''')
     s += '''
 fn path_ids(m: &Migrations) -> Vec<u64> {
     m.paths.iter().flat_map(|(id,_)|[id.logic,id.content]).collect()
