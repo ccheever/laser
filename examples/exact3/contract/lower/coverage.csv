@@ -81,7 +81,7 @@ contract/lower/src/params/rewrite.rs,951,src,untouched,0,,params
 contract/lower/src/part_colors.rs,81,src,untouched,0,,vocabulary
 contract/lower/src/popover_surface.rs,84,src,untouched,0,,controls
 contract/lower/src/resource_args.rs,397,src,untouched,0,,sources
-contract/lower/src/roles.rs,63,src,complete,2,tags/roles.lsrk tags/valued.lsrk tags/spelling.lsrk tags/lookup.lsrk tags/tables.lsrk,Literal result tree and ARIA checks
+contract/lower/src/roles.rs,63,src,complete,3,tags/roles.lsrk tags/valued.lsrk tags/spelling.lsrk tags/lookup.lsrk tags/tables.lsrk,Literal result tree and ARIA checks
 contract/lower/src/root_names.rs,27,src,untouched,0,,sources
 contract/lower/src/routes.rs,1328,src,untouched,0,,attributes
 contract/lower/src/row_look.rs,51,src,untouched,0,,groups
@@ -94,7 +94,7 @@ contract/lower/src/shorthands.rs,1190,src,untouched,0,,styles
 contract/lower/src/sites.rs,484,src,untouched,0,,sites
 contract/lower/src/sites/region_tests.rs,195,test,untouched,0,,sites
 contract/lower/src/sounds.rs,229,src,untouched,0,,assets
-contract/lower/src/spelling.rs,86,src,complete,2,tags/spelling.lsrk tags/lookup.lsrk tags/tables.lsrk,All admission predicates used by lowering
+contract/lower/src/spelling.rs,86,src,complete,3,tags/spelling.lsrk tags/lookup.lsrk tags/tables.lsrk,All admission predicates used by lowering
 contract/lower/src/states.rs,807,src,untouched,0,,styles
 contract/lower/src/static_data.rs,192,src,untouched,0,,expressions
 contract/lower/src/stmts.rs,643,src,untouched,0,,expressions
@@ -110,8 +110,8 @@ contract/lower/src/symbols/ink.rs,100,src,untouched,0,,graphics
 contract/lower/src/symbols/tint.rs,225,src,untouched,0,,graphics
 contract/lower/src/tables.rs,339,src,untouched,0,,attributes
 contract/lower/src/tagged_enums.rs,243,src,untouched,0,,expressions
-contract/lower/src/tags.rs,1501,src,complete,2,tags/tables.lsrk tags/lookup.lsrk tags/validation.lsrk tags/tree.lsrk tags/link.lsrk,Lookup and validation plus ordered recipient keys and link binding requests
-contract/lower/src/tags/valued.rs,67,src,complete,2,tags/valued.lsrk tags/lookup.lsrk tags/tables.lsrk,Admission and full row order
+contract/lower/src/tags.rs,1501,src,complete,3,tags/tables.lsrk tags/lookup.lsrk tags/validation.lsrk tags/tree.lsrk tags/link.lsrk,Lookup and validation plus ordered recipient keys and link binding requests
+contract/lower/src/tags/valued.rs,67,src,complete,3,tags/valued.lsrk tags/lookup.lsrk tags/tables.lsrk,Admission and full row order
 contract/lower/src/termination.rs,1107,src,untouched,0,,term
 contract/lower/src/termination/code.rs,814,src,untouched,0,,term
 contract/lower/src/termination/coverage.rs,95,src,untouched,0,,term
