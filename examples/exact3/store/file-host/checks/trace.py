@@ -1,5 +1,6 @@
 """List test cases with observed K calls after a single group integration."""
 import csv
+import json
 import os
 from pathlib import Path
 import re
@@ -10,6 +11,17 @@ work=Path(os.environ['CARGO_TARGET_DIR'])/'file_host_groups'/g/'fh'
 log=(work/'exact-store-file-host.log').read_text()
 tested={name:status for name,status in re.findall(r'^test (\S+) \.\.\. (ok|ignored|FAILED)',log,re.M)}
 seen={line.split(' fh_',1)[0] for line in (work/'calls.txt').read_text().splitlines()}
+# The held-request threshold test exercises debt directly. Its core
+# omission control proves the call even though no Disk was constructed.
+if g.name=='disk':
+    core=json.loads(Path('core/evidence.json').read_text())
+    local=json.loads((g/'evidence.json').read_text())
+    assert not core.get('failure') and not local.get('failure')
+    assert all(core[k]==local[k] for k in ('rust_pin','compiler_pin','compiler_sha256','host','rustc'))
+    audit=core['rung3']['bypass']
+    if audit['rejected']['fh_light']=='changed outcome':
+        seen.add(audit['witnesses']['fh_light'])
+        print('core witness',audit['witnesses']['fh_light'])
 for row in csv.DictReader((g/'coverage.csv').open()):
     if row['kind']!='test':
         continue

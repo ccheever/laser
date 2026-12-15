@@ -11,10 +11,6 @@ store/file-host/src/lib.rs,960,src,untouched,0,,group store
 store/file-host/src/native/clean_tests.rs,97,test,untouched,0,,group store
 store/file-host/src/native/counters_tests.rs,107,test,untouched,0,,group recovery
 store/file-host/src/native/create_tests.rs,278,test,untouched,0,,group native
-store/file-host/src/native/cuts_tests.rs,1469,test,untouched,0,,group segments
-store/file-host/src/native/explore_tests/images_tests.rs,1409,test,untouched,0,,group segments
-store/file-host/src/native/explore_tests/images_tests/runs_tests.rs,277,test,untouched,0,,group segments
-store/file-host/src/native/explore_tests/images_tests/values_tests.rs,107,test,untouched,0,,group segments
 store/file-host/src/native/explore_tests/readers_tests/head_sync_tests.rs,663,test,untouched,0,,group recovery
 store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests.rs,329,test,untouched,0,,group native
 store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/admission_tests.rs,255,test,untouched,0,,group native
@@ -36,7 +32,6 @@ store/file-host/src/native/open.rs,473,src,untouched,0,,group recovery
 store/file-host/src/native/open_work_tests.rs,241,test,untouched,0,,group recovery
 store/file-host/src/native/opens_tests.rs,1108,test,untouched,0,,group recovery
 store/file-host/src/native/reopen_histories_tests.rs,1134,test,untouched,0,,group recovery
-store/file-host/src/native/segments.rs,537,src,untouched,0,,group segments
 store/file-host/src/native/spares_tests.rs,501,test,untouched,0,,group volume
 store/file-host/src/native/volume.rs,1341,src,untouched,0,,group volume
 store/file-host/src/native/witness.rs,211,src,untouched,0,,group fill
@@ -54,7 +49,6 @@ store/file-host/tests/comparison/values.rs,166,test,untouched,0,,group probes
 store/file-host/tests/comparison/vfs.rs,203,test,untouched,0,,group probes
 store/file-host/tests/comparison/workload.rs,1358,test,untouched,0,,group probes
 store/file-host/tests/comparison/write.rs,350,test,untouched,0,,group probes
-store/file-host/tests/native/apart.rs,444,test,untouched,0,,group segments
 store/file-host/tests/native/clean.rs,681,test,untouched,0,,group store
 store/file-host/tests/native/fill.rs,222,test,untouched,0,,group fill
 store/file-host/tests/native/fill_checks.rs,266,test,untouched,0,,group fill

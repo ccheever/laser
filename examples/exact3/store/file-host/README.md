@@ -217,3 +217,9 @@ After running a group beyond core, use `python3 -B checks/trace.py identity`
 with its name to list matched and unmatched test functions. The trace
 checks names, success and dispatch separately. A feature-gated, ignored
 or ambiguous name cannot establish full replay with this tool.
+
+The disk trace also checks core/evidence.json for the held-request
+threshold case. That test calls Request::light directly and never
+constructs a disk. The core omission check records it as the witness
+for fh_light. Its three vectors are in oracle/vectors.txt. Both suites
+must pass for the held_tests.rs row.
