@@ -115,3 +115,49 @@ for value in [b'',b'null',b'[]',table[:-3],table+b'x']:
     run('bad-json-or-root',value,False,'all')
 (out/'cases.json').write_text(json.dumps(rows,indent=2)+'\n')
 print(f'{len(rows)} schemas, {sum(r["ok"] for r in rows)} accepted')
+
+# The upstream kernel loan is independent of collection declarations.
+# Invoke the same binary on each candidate. Keep the emitted suffix.
+source=json.loads(kernel)
+def project(rows,names):
+    return [{key:row[key] for key in ('id','name','kind') if key in row}
+            for row in rows if row['name'] in names]
+model=dict(nodeTypes=project(source['nodeTypes'],['List']),
+           props=project(source['props'],['virtualized','estimatedItemHeight']))
+model['props'].sort(key=lambda row:row['name'],reverse=True)
+assert [r['name'] for r in model['props']]==['virtualized','estimatedItemHeight']
+(root/'plan/tables/collection.json').write_bytes(table)
+checks=[]
+def probe(label,candidate,ok):
+    target=out/f'kernel-{len(checks)}'
+    target.mkdir()
+    raw=candidate if isinstance(candidate,bytes) else json.dumps(candidate,separators=(',',':')).encode()
+    (root/'kernel/tables/schema.json').write_bytes(raw)
+    child=subprocess.run([exe],cwd=root/'plan',env={**os.environ,'OUT_DIR':str(target)},capture_output=True)
+    (target/'stderr.log').write_bytes(child.stderr)
+    assert (child.returncode==0)==ok,(label,child.stderr[-500:])
+    suffix=b''
+    if ok:
+        emitted=(target/'collection.rs').read_bytes()
+        suffix=emitted[emitted.index(b'const LIST_NODE:'):]
+        if not checks:
+            assert emitted==(original/'collection.rs').read_bytes()
+    checks.append(dict(label=label,ok=ok,raw=raw.hex(),suffix=suffix.hex()))
+probe('projection',model,True)
+for section,index,limit in [('nodeTypes',0,255),('props',0,65535),('props',1,65535)]:
+    for value in (0,limit,limit+1,-1,None,'1'):
+        candidate=copy.deepcopy(model)
+        candidate[section][index]['id']=value
+        probe(f'{section}-{index}-{value}',candidate,value in (0,limit))
+    candidate=copy.deepcopy(model)
+    del candidate[section][index]
+    probe(f'{section}-{index}-missing',candidate,False)
+    if section=='props':
+        candidate=copy.deepcopy(model)
+        candidate[section][index]['kind']='string'
+        probe(f'{section}-{index}-kind',candidate,False)
+probe('syntax',b'{',False)
+probe('root',b'[]',False)
+(root/'kernel/tables/schema.json').write_bytes(kernel)
+(out/'kernels.json').write_text(json.dumps(checks,indent=2)+'\n')
+print(f'{len(checks)} kernel inputs, {sum(r["ok"] for r in checks)} accepted')

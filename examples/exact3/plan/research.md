@@ -238,3 +238,19 @@ group order also includes the K number and shape operations. Each
 group has its own integration adapter and suite. Coverage combines
 their successful receipts by path. It does not imply a run with all
 the Rust adapters linked simultaneously.
+
+## Kernel and loan probes
+
+The build script consumes only the List node and two kernel properties
+for the body guard. The Rust projection produces the same file as the
+original full input. Across 26 variants the K kernel function matched
+seven successful suffixes and 19 refusals on all three arms. Four
+mutations of the ordinal, kind and output choice were refused. Three
+private loan tests and six mutations exercise rollback and invalid
+borrowed descriptors beyond what the Rust types allow.
+
+In an isolated missing-callee probe the compiler checked and built the
+function that called an absent base_validate. The test then failed with
+a Pilot binary operand type mismatch and both native results false.
+After prepending snapshot 002 text the test passed on all three arms.
+See BLOCKERS.md for the two-function reproducer.

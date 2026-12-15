@@ -191,3 +191,11 @@ declarations. See README for the wire layout. The allocation driver
 measures the original call before saving its bytes. The field group
 owns block replay. The collection and test groups still own admission,
 body, linkage, allocation behavior and complete case replay.
+
+### code follow-up on base_validate
+
+An isolated client that called the missing base_validate passed check,
+verify and build. A test of the single byte x returned false on both
+native arms and Pilot trapped with "binary operand type mismatch".
+Prepending vendor/base/text.lsrk made all three pass. Even a passing
+build-only check needs that definition. Use one copy per module.
