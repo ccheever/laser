@@ -131,3 +131,81 @@ pub fn test_intl_retry() -> bool:
 	var short: FixedArray[u8, 1]=fixed_new()
 	if intl_number(symbols: b"", digits: b"", percent: b"", bits: 0x7ff0000000000000, style: 1, grouping: true, minimum: 256, maximum: 256, edit buf: short.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
 	return intl_number(symbols: b"", digits: b"", percent: b"", bits: 0x7ff0000000000000, style: 1, grouping: true, minimum: 256, maximum: 256, edit buf: work.as_mut_slice(), edit dst: dst.as_mut_slice())== -2
+
+@export_abi
+pub fn test_intl_subtags() -> bool:
+	facets no_gc, fuel
+	var key: FixedArray[u8, 32]=fixed_new()
+	if not intl_valid_part(src: b"US\x00", pos: 0, kind: 2): return false
+	return intl_locale(tag: b"en-t-en-xyz", all_unicode: false, edit key: key.as_mut_slice())==0
+
+@export_abi
+pub fn test_intl_sparse() -> bool:
+	facets no_gc, fuel
+	if intl_matches(dfa: b"", text: b""): return false
+	var d: FixedArray[u8, 642]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	if not intl_copy(edit dst: d.as_mut_slice(), edit w:, data: b"rust-regex-automata-dfa-sparse"): return false
+	d[32]=255
+	d[33]=254
+	d[36]=2
+	d[312]=10
+	d[586]=6
+	d[634]=8
+	d[325]=128
+	if true:
+		if not intl_matches(dfa: d.as_slice(), text: b""): return false
+	d[634]=9
+	d[326]=128
+	if true:
+		if intl_matches(dfa: d.as_slice(), text: b""): return false
+	d[634]=1
+	if true:
+		if intl_matches(dfa: d.as_slice(), text: b""): return false
+	d[317]=1
+	d[321]=8
+	if true:
+		if not intl_matches(dfa: d.as_slice(), text: b""): return false
+	d[0]=0
+	return not intl_matches(dfa: d.as_slice(), text: b"")
+
+@export_abi
+pub fn test_intl_joiners() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	for i in 0..<4:
+		ends[i]=i+1
+	let data: Slice[u8]=b"\x01A\x01\x01B\x02C!\x01\x00\x00"
+	if intl_list(data:, text: b"abcd", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=8: return false
+	if true:
+		if not dst.as_slice().eq_at(0,b"aAbBcCd!"): return false
+	if intl_list(data:, text: b"\xff", ends: ends.as_slice().take(1), edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_list(data: b"\x00\x00\x00\x00\x00\x00\x02", text: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())!= -2: return false
+	var c=IntlCursor(at: 0, err: 0)
+	let row=intl_joiner(data: b"\x00\x00\x01\x00\x00\x01", edit c:, last: b"")
+	if c.err!=5: return false
+	var big: FixedArray[u8, 65540]=fixed_new()
+	big[0]=255
+	big[1]=255
+	big[2]=3
+	var reader=IntlCursor(at: 0, err: 0)
+	let huge=intl_joiner(data: big.as_slice(), edit c: reader, last: b"")
+	return reader.err==0 and (huge>>32)==65535
+
+@export_abi
+pub fn test_intl_relations() -> bool:
+	facets no_gc, fuel
+	var ops: FixedArray[u64, 8]=fixed_new()
+	if not intl_operands(decimal: b"123456789012345678", edit ops: ops.as_mut_slice()): return false
+	if ops[0]!=123456789012345678: return false
+	if not intl_operands(decimal: b"1234567890123456789", edit ops: ops.as_mut_slice()): return false
+	if ops[0]!=1234567890123456789: return false
+	if intl_rule(rule: b"", operands: ops.as_slice())!=1: return false
+	if intl_rule(rule: b"\x00\x00", operands: ops.as_slice())!=1: return false
+	if intl_rule(rule: b"\x01\x00\xc0\x00\x00\x00\x00", operands: ops.as_slice())!=0: return false
+	if intl_rule(rule: b"\x01\x00abcd", operands: ops.as_slice())!=2: return false
+	if intl_rule(rule: b"\x01\x00abcdef", operands: ops.as_slice())!=2: return false
+	if intl_rule(rule: b"\x02\x00\x05\x00abcd", operands: ops.as_slice())!=2: return false
+	if intl_rule(rule: b"\x03\x00\x05\x00\x04\x00abcdef", operands: ops.as_slice())!=2: return false
+	return intl_category(data: b"\x01\x01a\x00\x00\x00\x00", digits: b"0")==6
