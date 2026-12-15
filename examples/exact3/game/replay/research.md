@@ -772,3 +772,36 @@ with the tick interval, a missing end anchor and a short topic error
 buffer. Seven assertions now distinguish those cases and valid
 neighbors. The verification run with the earlier assertions was
 superseded after native parity. All tests run from the updated join.
+
+## Integrated run from 814c90f41
+
+The Linux x86-64 run started with a Git archive, empty Cargo target
+and compiler cache directories, the disposable Rust reference and
+unset lane variables. All 107 crate files had identical hashes after
+check.sh returned. The evidence file is copied from its output directory.
+macOS arm64 was not available. The independent mutation sample for
+capsule rejected all 40 faults after the seven additional assertions.
+
+The compiler was 2f0700f0 and rustc was 1.100.1. All 1,643 vectors
+in 57 families matched the Rust oracle. The 69 batches passed on
+optimized native, ASan/UBSan, Pilot and Node Wasm. All 120 targeted
+mutations failed in their named batches. The generated comparison
+accepted 114,293 binary inputs and 35,376 text inputs out of one
+million each. All successes, refusals and both binary size probes
+agreed with Rust. The example passed ten malformed cases, the legacy
+recording, four limits and the complete Unicode whitespace check.
+
+All 21 test and fixture files matched the originals. Release passed
+101 replay and 61 scenario tests. Debug passed 147 and 68. The extra
+two-contact library run passed 99. For each of 166 replay entries
+and three example entries, the selected passing case failed when the
+binding returned the injected error before calling K. Of 142 original
+test names, 140 entered replay K beyond the two excluded helpers.
+The two previously described Rust-only cases remain at zero. The
+coverage inventory is unchanged at 23 files on rung 3, six on rung 2
+and five on rung 0. The crate remains partial.
+
+The offline repository check passed 22 caps tests, issue format and
+1,637 references in 271 LLP documents. The six provider reductions
+were checked again at 9a723f226. The next integration work depends
+on the missing simulator operations described above.
