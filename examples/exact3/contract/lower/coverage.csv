@@ -32,7 +32,7 @@ contract/lower/src/disabled_look.rs,70,src,untouched,0,,groups
 contract/lower/src/editor_grammar.rs,311,src,untouched,0,,vocabulary
 contract/lower/src/edits.rs,388,src,untouched,0,,values
 contract/lower/src/entry.rs,618,src,untouched,0,,entry
-contract/lower/src/error.rs,128,src,untouched,0,,foundation
+contract/lower/src/error.rs,128,src,partial,2,foundation/operand.lsrk,Operand limit and local advance only
 contract/lower/src/expr.rs,1353,src,untouched,0,,expressions
 contract/lower/src/fetches.rs,689,src,untouched,0,,sources
 contract/lower/src/fields.rs,197,src,untouched,0,,controls
@@ -55,7 +55,7 @@ contract/lower/src/headings.rs,124,src,untouched,0,,controls
 contract/lower/src/icon_svg.rs,839,src,untouched,0,,assets
 contract/lower/src/icons.rs,514,src,untouched,0,,assets
 contract/lower/src/icons/confined.rs,112,src,untouched,0,,assets
-contract/lower/src/identity.rs,11,src,untouched,0,,foundation
+contract/lower/src/identity.rs,11,src,complete,2,foundation/identity.lsrk,Package version 0.1.0 at pin
 contract/lower/src/images.rs,207,src,untouched,0,,assets
 contract/lower/src/intersect.rs,40,src,untouched,0,,locales
 contract/lower/src/keyframes.rs,532,src,untouched,0,,styles

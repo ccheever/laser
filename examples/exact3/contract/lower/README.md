@@ -349,3 +349,10 @@ Trait implementations with custom behavior appear separately.
 | `vocab::tags` | `cl_vocab_tags` | vocabulary |
 | `vocab::takes_roles` | `cl_vocab_takes_roles` | vocabulary |
 | `vocab::transition_properties` | `cl_vocab_transition_properties` | vocabulary |
+
+## Foundation progress
+
+K owns the pinned version hash, unsigned operand narrowing and local
+allocation decision. Rust still constructs diagnostics and supplies
+caller-specific messages. The test driver has 69 Rust lines, 135 Python
+lines and 12 JavaScript lines. No integrated adapter yet.
