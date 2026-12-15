@@ -26,6 +26,8 @@ record ScHeight:
 	valid: bool
 
 
+const SC_NONE: u32=4294967295
+
 fn sc_eq(a,b: Slice[u8]) -> bool:
 	return base_compare(a:,b:)==0
 
@@ -66,6 +68,11 @@ fn sc_word(s: Slice[u8], pos: u32) -> ScSpan:
 	for i in a..<s.len:
 		if sc_space(s[i]): return ScSpan(a:,b:i)
 	return ScSpan(a:,b:s.len)
+
+
+fn sc_flag(on: bool, mask: u32) -> u32:
+	if on: return mask
+	return 0
 
 
 fn sc_finite(x: f32) -> bool:
