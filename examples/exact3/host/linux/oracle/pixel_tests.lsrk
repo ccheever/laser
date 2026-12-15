@@ -54,7 +54,7 @@ fn lx_test_wrap(s: Slice[u8],limit,mode: u32,expected: Slice[u8]) -> bool:
   facets fuel
   var dst: FixedArray[u8,128]=fixed_new()
   let n=lx_wrap(s:,limit:,mode:,edit dst: dst.as_mut_slice())
-  return as_u32(n)==expected.len and dst.as_slice().eq_at(0,expected)
+  return n!=0xffffffffffffffff and as_u32(n)==expected.len and  dst.as_slice().eq_at(0,expected)
 
 fn lx_test_snap(v: u32,x,y,w,h: i32) -> bool:
   var a: FixedArray[i32,4]=fixed_new()

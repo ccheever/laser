@@ -7,6 +7,24 @@ mod linux;
 unsafe extern "C" {}
 
 fn main() {
+    let mut scalars = 0u32;
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        let mut lower = [0; 3];
+        let n = linux::base_char_case(c as u32, false, &mut lower).unwrap();
+        assert!(n > 0 && n <= 3, "{c:?}");
+        assert!(
+            c.to_lowercase().eq(lower[..n as usize]
+                .iter()
+                .map(|&v| char::from_u32(v).unwrap())),
+            "{c:?}"
+        );
+        assert_eq!(
+            c.is_whitespace(),
+            linux::base_whitespace(c as u32).unwrap(),
+            "{c:?}"
+        );
+        scalars += 1;
+    }
     let mut seed = 0x127896a3u32;
     let mut next = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -149,5 +167,5 @@ fn main() {
         }
         tests += 1;
     }
-    println!("{{\"per_entry\":{tests},\"invalid\":{invalid}}}");
+    println!("{{\"scalars\":{scalars},\"per_entry\":{tests},\"invalid\":{invalid}}}");
 }

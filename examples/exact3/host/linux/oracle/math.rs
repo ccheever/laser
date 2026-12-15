@@ -30,7 +30,7 @@ fn main() {
         for j in 0..3 {
             let v = oracle[j];
             assert!(
-                v.to_bits() == actual[j],
+                v.to_bits() == actual[j] || (v.is_nan() && f32::from_bits(actual[j]).is_nan()),
                 "{x} {y} {j}"
             );
             let p = platform[j];

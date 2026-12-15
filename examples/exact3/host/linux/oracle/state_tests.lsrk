@@ -131,4 +131,4 @@ fn lx_test_atlas(src,expected: Slice[u8]) -> bool:
   facets fuel
   var atlas: FixedArray[u8,3515]=fixed_new()
   if lx_bdf(src:,edit dst: atlas.as_mut_slice())!=0: return false
-  return atlas.as_slice().eq_at(0,expected) and expected.len==3515
+  return expected.len==3515 and atlas.as_slice().eq_at(0,expected)

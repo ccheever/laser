@@ -108,6 +108,42 @@ fn keyboard() {
     ] {
         test(s, n, m)
     }
+    for key in [
+        "F1",
+        "F2",
+        "F8",
+        "F11",
+        "F19",
+        "F20",
+        "F29",
+        "F30",
+        "F34",
+        "F90",
+        "F00",
+        "F0x",
+        "FA",
+        "F2a",
+        "F",
+        "F000",
+        "FÆ",
+        "F/",
+        "F/1",
+        "F:0",
+        "E1",
+        "G1",
+        "a+b",
+        "Shift++",
+        "PluX",
+        "Spare",
+        "Tob",
+        "Enterr",
+        "Arrowleft",
+        "ShifT+x",
+        "Shift",
+        "AlT+q",
+    ] {
+        test(key, key, 0);
+    }
     for m in 0..16 {
         test("Control+V", "v", m)
     }
@@ -168,6 +204,64 @@ fn remote() {
         emit(start, &[]);
         emit(start, &placed);
         emit(start, &[(u32::MAX, placed[0].1), (0, placed[0].1)]);
+        let unit = Rect {
+            x: 0,
+            y: 0,
+            w: 2,
+            h: 2,
+        };
+        for (x, y, w, h) in [
+            (2, 2, 0, 0),
+            (2, 1, 0, 2),
+            (1, 2, 2, 0),
+            (1, 1, 1, 1),
+            (0, 0, 2, 2),
+            (0, 0, 3, 3),
+            (-1, -1, 1, 1),
+            (2, 2, 1, 1),
+        ] {
+            emit(unit, &[(1, Rect { x, y, w, h })]);
+        }
+        for offset in [0, 1, 2, 3, 4, 6] {
+            let straight = Rect {
+                x: 0,
+                y: 2 + offset,
+                w: 2,
+                h: 2,
+            };
+            for side in [-2, -1, 1, 2, 3] {
+                let other = Rect {
+                    x: side,
+                    y: 2,
+                    w: 2,
+                    h: 2,
+                };
+                emit(unit, &[(1, other), (2, straight)]);
+            }
+            emit(
+                unit,
+                &[
+                    (
+                        1,
+                        Rect {
+                            x: 0,
+                            y: 2,
+                            w: 1,
+                            h: 3,
+                        },
+                    ),
+                    (
+                        2,
+                        Rect {
+                            x: 0,
+                            y: 2 + offset,
+                            w: 1,
+                            h: 3,
+                        },
+                    ),
+                ],
+            );
+        }
         for _ in 0..48 {
             let mut item = || Rect {
                 x: draw() - 32,
