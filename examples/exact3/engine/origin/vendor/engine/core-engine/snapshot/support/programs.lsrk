@@ -1,0 +1,83 @@
+const CE_SNAPSHOT_BAD: u32=4294967295
+const CE_SNAPSHOT_SPACE: u32=4294967293
+const CE_SNAPSHOT_WIDTH: Slice[u8]=b"\x08\x01\x04\x00\x00\x00\x04\x04\x04\x02\x02\x02\x02\x04\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x04\x04\x00\x01\x04\x06\x00\x00\x02\x00\x00\x0a\x04\x04\x04\x04\x04\x02\x04\x04\x04\x04\x04\x04\x04\x04\x04\x04\x04\x04\x04"
+const CE_SNAPSHOT_ARITY: Slice[u8]=b"\x00\x04\x01\x01\x01\x01\x02\x02\x02\x02\x02\x01\x02\x02\x02\x01\x01\x01\x02\x02\x01\x01\x02\x01\x01\xff\xff\xff\x02\x04\x04\x01\x01\x02\x02\x02\x03\x03\x01\x02\x02\x02\xff\xff\xff\x01\x01\x01\x03\x02\x02\x05\x01\x01\x01\x03\x01\x01\x01\xff\xff\x01\x01"
+const CE_SNAPSHOT_ROSTER: Slice[u8]=b"performanceNow\x00formatTime\x00length\x00isEmpty\x00toString\x00floor\x00max\x00min\x00open\x00push\x00replace\x00back\x00select\x00go\x00reset\x00stack\x00top\x00depth\x00params\x00searchParam\x00encodeURIComponent\x00encodeRouteSegment\x00includes\x00trim\x00first\x00t\x00map\x00filter\x00join\x00formatDate\x00formatNumber\x00frame\x00measure\x00at\x00startsWith\x00endsWith\x00slice\x00replaceAll\x00toLowerCase\x00concat\x00indexOf\x00split\x00elementFromPoint\x00elementsFromPoint\x00querySelectorAll\x00parseNumber\x00ceil\x00round\x00calendarDiff\x00toFixed\x00formatDecimal\x00formatDay\x00sin\x00cos\x00sum\x00sortBy\x00toUpperCase\x00range\x00flat\x00rangeFrame\x00sharedFiles\x00fragment\x00escapeHtml\x00"
+pub fn ce_snapshot_roster(id: u32) -> u32:
+	if id>=CE_SNAPSHOT_ARITY.len or CE_SNAPSHOT_ARITY[id]==255: return CE_SNAPSHOT_BAD
+	return as_u32(CE_SNAPSHOT_ARITY[id])
+
+fn ce_snapshot_jump_op(op: u32) -> bool:
+	return (op>=29 and op<=31) or op==48 or op==49
+
+pub fn ce_snapshot_instruction(s: Slice[u8], pc: u32, edit args: Slice[u64]) -> u32:
+	if args.len<4: return CE_SNAPSHOT_SPACE
+	if pc>=s.len: return CE_SNAPSHOT_BAD
+	let op=as_u32(s[pc])
+	if op>=CE_SNAPSHOT_WIDTH.len: return CE_SNAPSHOT_BAD
+	let n=as_u32(CE_SNAPSHOT_WIDTH[op])
+	if n>=s.len-pc: return CE_SNAPSHOT_BAD
+	let p=pc+1
+	args[0]=as_u64(op)
+	args[1]=0
+	args[2]=0
+	args[3]=0
+	if n==1: args[1]=as_u64(s[p])
+	if n==2: args[1]=as_u64(s.read_u16_le(p))
+	if n>=4: args[1]=as_u64(s.read_u32_le(p))
+	if n==6: args[2]=as_u64(s.read_u16_le(p+4))
+	if n==8: args[1]=s.read_u64_le(p)
+	if n==10:
+		args[2]=as_u64(s.read_u32_le(p+4))
+		args[3]=as_u64(s.read_u16_le(p+8))
+	return p+n
+
+fn ce_snapshot_failure(code, detail: u32) -> u64:
+	return (as_u64(code)<<32)|as_u64(detail)
+
+// Each step is two words. First comes the original PC, roster ID
+// and opcode. Resolve forward edges only after all wire reads succeed.
+pub fn ce_snapshot_lower(s: Slice[u8], edit steps: Slice[u64]) -> u64:
+	facets fuel
+	var args: FixedArray[u64, 4]=fixed_new()
+	var pc: u32=0
+	var n: u32=0
+	while pc<s.len:
+		let next=ce_snapshot_instruction(s:, pc:, edit args: args.as_mut_slice())
+		if next==CE_SNAPSHOT_BAD: return ce_snapshot_failure(code: 1, detail: pc)
+		if n>=steps.len/2: return ce_snapshot_failure(code: CE_SNAPSHOT_SPACE, detail: n)
+		let op=as_u32(args[0])
+		var head=(as_u64(pc)<<32)|args[0]
+		var operand=args[1]
+		if op==33:
+			let id=as_u32(operand)
+			if id>=CE_SNAPSHOT_ARITY.len: return ce_snapshot_failure(code: 2, detail: pc)
+			let arity=ce_snapshot_roster(id)
+			if arity==CE_SNAPSHOT_BAD: return ce_snapshot_failure(code: 3, detail: id)
+			head=head|(operand<<8)
+			operand=as_u64(arity)
+		if op==22: operand=1
+		if op==41:
+			if operand>=16777216 or args[2]>=16777216: return ce_snapshot_failure(code: 4, detail: pc)
+			operand=(operand<<40)|(args[2]<<16)|args[3]
+		if op==35: operand=(operand<<16)|args[2]
+		steps[n*2]=head
+		steps[n*2+1]=operand
+		n+=1
+		pc=next
+	for i in 0..<n:
+		let header=steps[i*2]
+		if not ce_snapshot_jump_op(as_u32(header)&255): continue
+		let target=steps[i*2+1]
+		if target<=(header>>32): return ce_snapshot_failure(code: 5, detail: as_u32(header>>32))
+		var lo=i+1
+		var hi=n
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if (steps[mid*2]>>32)<target:
+				lo=mid+1
+			else:
+				hi=mid
+		if target!=as_u64(s.len) and (lo==n or (steps[lo*2]>>32)!=target): return ce_snapshot_failure(code: 6, detail: as_u32(target))
+		steps[i*2+1]=as_u64(lo)
+	return as_u64(n)

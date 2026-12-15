@@ -1,0 +1,122 @@
+// Format a binary64 to fixed decimal just as the kept-reading fixture
+// does. Multiply the exact significand by 5^places, then shift by the
+// binary exponent plus places. Round discarded bits to nearest even.
+fn game_space_decimal(edit dst: Slice[u8], start: u32, value: f64, width, places: u32) -> u32:
+	facets no_gc, fuel
+	let bits=f64_to_bits(value)
+	let e=as_i32((bits>>52)&2047)
+	let mantissa=bits&0xfffffffffffff
+	var minus=as_u32(bits>>63)
+	var digits: FixedArray[u8, 320]=fixed_new()
+	var n: u32=0
+	if e==2047:
+		n=3
+		if mantissa==0:
+			digits[0]=102
+			digits[1]=110
+			digits[2]=105
+		else:
+			minus=0
+			digits[0]=78
+			digits[1]=97
+			digits[2]=78
+	else:
+		var v=mantissa|0x10000000000000
+		var shift=e-1075+as_i32(places)
+		if places==3: v=v*%125
+		else: v=v*%25
+		if shift<=-64: v=0
+		else if shift<0:
+			let by=as_u64(-shift)
+			let whole=v>>by
+			let half: u64=as_u64(1)<<(by-1)
+			let rest=v-(whole<<by)
+			v=whole
+			if rest>half or (rest==half and (v&1)!=0): v+=1
+		while v!=0:
+			digits[n]=as_u8(v%10)
+			n+=1
+			v=v/10
+		while shift>0:
+			var carry: u32=0
+			let count=n
+			for i in 0..<count:
+				let d=as_u32(digits[i])*2+carry
+				digits[i]=as_u8(d%10)
+				carry=d/10
+			if carry!=0:
+				digits[n]=as_u8(carry)
+				n+=1
+			shift-=1
+		if n<=places: n=places+1
+		let count=n
+		for i in 0..<count:
+			let j=count-i-1
+			if j>=places: digits[j+1]=digits[j]+48
+			else: digits[j]=digits[j]+48
+		digits[places]=46
+		n+=1
+	var at=start
+	while at-start+n+minus<width:
+		dst[at]=32
+		at+=1
+	if minus!=0:
+		dst[at]=45
+		at+=1
+	let count=n
+	for i in 0..<count:
+		dst[at+i]=digits[count-i-1]
+	return at+n
+
+fn game_space_put_str(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	facets no_gc
+	for i in 0..<text.len:
+		dst[at+i]=text[i]
+	return at+text.len
+
+fn game_space_reading_tail(edit dst: Slice[u8], ms: f64, r: SpaceReading) -> u32:
+	facets no_gc
+	var at=game_space_decimal(edit dst:, start: 0, value: ms, width: 9, places: 3)
+	if not r.found: return game_space_put_str(edit dst:, at:, text: b"   (no kept reading)")
+	at=game_space_put_str(edit dst:, at:, text: b"   base ")
+	at=game_space_decimal(edit dst:, start: at, value: r.base, width: 8, places: 3)
+	at=game_space_put_str(edit dst:, at:, text: b" x")
+	at=game_space_decimal(edit dst:, start: at, value: r.base_ratio, width: 0, places: 2)
+	at=game_space_put_str(edit dst:, at:, text: b"   last ")
+	at=game_space_decimal(edit dst:, start: at, value: r.last, width: 8, places: 3)
+	at=game_space_put_str(edit dst:, at:, text: b" x")
+	at=game_space_decimal(edit dst:, start: at, value: r.last_ratio, width: 0, places: 2)
+	if r.slower: at=game_space_put_str(edit dst:, at:, text: b"  SLOWER")
+	return at
+
+// The fixture is part of this module. No generator or Rust checkout is
+// needed to build it. Header and line calls report required byte counts.
+@export_abi
+pub fn game_space_readout(cell: Slice[u8], ms: f64, header: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc
+	let src: Slice[u8]=b"# Read 2026-11-23 on Apple M4 Pro (arm64, macOS), release; 1-min load 13.74-15.52. Columns: cell, starting revision 33fad762 ms, final implementation a1d06198 ms. Medians of three interleaved runs each; each run takes five samples. No other lane-owned process runs during timings.\x0a# A lane changing this crate records both columns from interleaved runs on one machine.\x0a1000,uniform,within,single 3.208 3.190\x0a1000,uniform,in_box,single 2.921 3.001\x0a1000,uniform,nearest,single 5.181 4.473\x0a1000,uniform,ray,single 5.633 5.337\x0a1000,uniform,within,batched 3.169 3.035\x0a1000,uniform,in_box,batched 2.982 2.739\x0a1000,uniform,nearest,batched 4.093 3.908\x0a1000,uniform,ray,batched 4.293 4.479\x0arefresh,1000,uniform,1% 0.003 0.003\x0arefresh,1000,uniform,100% 0.106 0.102\x0a1000,clustered,within,single 18.456 17.458\x0a1000,clustered,in_box,single 15.128 14.396\x0a1000,clustered,nearest,single 3.869 3.624\x0a1000,clustered,ray,single 6.353 6.062\x0a1000,clustered,within,batched 17.692 16.851\x0a1000,clustered,in_box,batched 14.822 14.358\x0a1000,clustered,nearest,batched 3.637 3.423\x0a1000,clustered,ray,batched 5.781 5.603\x0arefresh,1000,clustered,1% 0.003 0.003\x0arefresh,1000,clustered,100% 0.105 0.092\x0a64000,uniform,within,single 5.077 5.578\x0a64000,uniform,in_box,single 4.476 4.474\x0a64000,uniform,nearest,single 8.358 6.700\x0a64000,uniform,ray,single 9.846 9.392\x0a64000,uniform,within,batched 3.840 3.588\x0a64000,uniform,in_box,batched 3.584 3.280\x0a64000,uniform,nearest,batched 5.425 5.193\x0a64000,uniform,ray,batched 6.474 6.230\x0arefresh,64000,uniform,1% 0.243 0.205\x0arefresh,64000,uniform,100% 6.833 6.810\x0a64000,clustered,within,single 25.617 24.031\x0a64000,clustered,in_box,single 21.392 20.881\x0a64000,clustered,nearest,single 4.331 4.257\x0a64000,clustered,ray,single 14.645 14.680\x0a64000,clustered,within,batched 23.087 21.840\x0a64000,clustered,in_box,batched 19.946 19.105\x0a64000,clustered,nearest,batched 4.144 3.929\x0a64000,clustered,ray,batched 12.104 12.200\x0arefresh,64000,clustered,1% 0.171 0.174\x0arefresh,64000,clustered,100% 6.232 5.896\x0abench,250,refresh 0.001 0.001\x0abench,250,within 2.606 2.663\x0abench,250,batched 2.711 2.718\x0abench,250,ray 4.596 4.386\x0abench,1000,refresh 0.003 0.003\x0abench,1000,within 3.037 3.018\x0abench,1000,batched 2.934 3.071\x0abench,1000,ray 5.728 5.730\x0abench,4000,refresh 0.010 0.010\x0abench,4000,within 3.464 3.317\x0abench,4000,batched 3.094 2.997\x0abench,4000,ray 6.423 6.475\x0abench,16000,refresh 0.047 0.042\x0abench,16000,within 3.414 3.478\x0abench,16000,batched 3.076 3.100\x0abench,16000,ray 7.081 7.186\x0abench,64000,refresh 0.262 0.195\x0abench,64000,within 6.267 5.949\x0abench,64000,batched 3.892 3.564\x0abench,64000,ray 13.513 13.863\x0abench,crowded 16.256 16.279\x0a"
+	if header:
+		let n=game_space_line(src:, start: 0, sep: 10)
+		if n<=dst.len:
+			for i in 0..<n:
+				dst[i]=src[i]
+		return n
+	if not gd_utf8(src: cell): return 0xffffffff
+	let r=game_space_reading(src:, cell:, ms:)
+	var tail: FixedArray[u8, 1200]=fixed_new()
+	let n=game_space_reading_tail(edit dst: tail.as_mut_slice(), ms:, r:)
+	var columns: u32=0
+	for i in 0..<cell.len:
+		if (cell[i]&192)!=128: columns+=1
+	var pad: u32=1
+	if columns<34: pad+=34-columns
+	if cell.len>0xffffffff-n-pad: return 0xffffffff
+	let required=cell.len+pad+n
+	if required>dst.len: return required
+	let copied=game_space_put_str(edit dst:, at: 0, text: cell)
+	let gap=pad
+	for i in 0..<gap:
+		dst[copied+i]=32
+	for i in 0..<n:
+		dst[copied+gap+i]=tail[i]
+	return required

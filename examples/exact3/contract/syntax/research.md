@@ -588,3 +588,16 @@ Wasm, certifying 1,752 of 2,970 sites with 1,218 residual. This join
 includes controls.lsrk via the group coverage rule. The long lexical
 checks are still running from the earlier merge snapshots, separately
 from the 39-source builds.
+
+## Single-writer ledgers
+
+The seventh merge brought a second source of coverage for members.
+R6 assigns every row to its writer. The root now holds just ten rows
+and a clean full check creates a scratch inventory against the Rust
+pin. At 57ddbe47c the manifest and assigned ledgers reconciled to
+93 paths and 41,181 lines. One foreign untouched declaration placeholder
+was excluded and reported to its writer. The resulting program matched
+the combined build byte for byte. Lexical reachability of test inputs
+remains independently checked for all twelve test files, including
+four AST-only cases in inline/tests.rs. No test claim is inferred
+for a group whose ledger has yet to land.

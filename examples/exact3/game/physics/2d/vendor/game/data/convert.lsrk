@@ -1,0 +1,274 @@
+// Holes are sorted triples of id, path length, and offset into steps.
+// The first placement word is a count, followed by rows of five words
+// (id, encounter ordinal, output offset, input end, current node).
+fn gd_partition(holes, steps: Slice[u32], lo, hi, depth, step: u32, upper: bool) -> u32:
+	var a=lo
+	var b=hi
+	for j in 0..<32:
+		if a>=b: break
+		let mid=a+(b-a)/2
+		let x=steps[holes[3*mid+2]+depth]
+		if x<step or (upper and x==step):
+			a=mid+1
+		else:
+			b=mid
+	return a
+
+fn gd_place(edit placed: Slice[u32], id, at, end, node: u32) -> bool:
+	let met=placed[0]
+	let p=1+5*met
+	if placed.len-p<5: return false
+	placed[p]=id
+	placed[p+1]=met
+	placed[p+2]=at
+	placed[p+3]=end
+	placed[p+4]=node
+	placed[0]=met+1
+	return true
+
+fn gd_hollow(edit r: GDReader, n, cap, holes, rest: u32, least, budget: u64) -> u64:
+	if r.fault==6: return budget
+	var bare: u32=0
+	if n>holes: bare=n-holes
+	var charge: u64=0
+	if least==0 and cap==GD_NONE: charge=as_u64(n)
+	var need=gd_sat_mul(a: as_u64(bare), b: least)
+	if r.fault==7: need=as_u64(n)
+	if charge>budget or need>as_u64(rest):
+		let start=r.pos-4
+		let bad=gd_error(edit r:, code: 2, at: start, why: 10)
+		return 0
+	if n>cap:
+		let bad=gd_error(edit r:, code: 6, at: cap, why: n)
+	return budget-charge
+
+// Classify first, before reading a single field. A retired field
+// consumes saved bytes with no destination.
+fn gd_order(edit r: GDReader, old, now, retired: Slice[u64], p, q: u32) -> bool:
+	let ty=gd_record_id(nodes: old, p:)
+	let n=as_u32(old[p+2])
+	var a=p+8
+	var prev: u32=0
+	var ordered=true
+	for i in 0..<n:
+		let tag=as_u32(old[a+3])
+		let b=gd_find_field(nodes: now, p: q, tag:)
+		if b==GD_NONE:
+			if not gd_retired(retired:, ty:, tag:): return gd_schema_error(edit r:, code: 3, ty:, tag:)
+		else:
+			if b<=prev: ordered=false
+			prev=b
+		a=as_u32(old[a+4])
+	return ordered
+
+// Each active field uses four words of span storage at node/2.
+// A reorder borrows the suffix temporarily, after its children finish.
+fn gd_reorder(edit r: GDReader, old, now: Slice[u64], p, q, base, first: u32, defaults: Slice[u8], edit dst: Slice[u8], edit placed, edit work: Slice[u32]) -> bool:
+	let tmp=as_u32(now[4])/2
+	let len=r.written-base
+	let marks=(placed[0]-first)*5
+	if work.len-tmp<len: return gd_error(edit r:, code: 8, at: 0, why: 0)
+	let mid=tmp+len
+	if work.len-mid<marks: return gd_error(edit r:, code: 8, at: 0, why: 0)
+	for i in 0..<len:
+		work[tmp+i]=as_u32(dst[base+i])
+	for i in 0..<marks:
+		work[mid+i]=placed[1+first*5+i]
+	r.written=base
+	placed[0]=first
+	let count=as_u32(now[q+2])
+	var b=q+8
+	for i in 0..<count:
+		let tag=as_u32(now[b+3])
+		if gd_find_field(nodes: old, p:, tag:)==GD_NONE:
+			if not gd_default(edit r:, edit dst:, defaults:, index: b/8, ty: gd_record_id(nodes: now, p: q), tag:): return false
+		else:
+			let at=work[b/2]
+			let n=work[b/2+1]-at
+			let from=work[b/2+2]
+			let m=work[b/2+3]-from
+			let start=r.written
+			if dst.len-start<n: return gd_error(edit r:, code: 8, at: 0, why: 0)
+			for j in 0..<n:
+				dst[start+j]=as_u8(work[tmp+(at-base)+j])
+			r.written=start+n
+			for j in 0..<m:
+				let x=mid+(from-first+j)*5
+				let y=1+placed[0]*5
+				for k in 0..<5:
+					placed[y+k]=work[x+k]
+				placed[y+2]=start+(work[x+2]-at)
+				placed[0]+=1
+		b=as_u32(now[b+4])
+	return true
+
+// Frame words are old, current, phase, next, limit, input start,
+// hole range, visited holes, output start, prior placements, next field,
+// zero-width representative and pending destination.
+fn gd_conv_frame(edit stack: Slice[u32], sp, p, q, lo, hi, start, base, first: u32) -> u32:
+	stack[sp]=p
+	stack[sp+1]=q
+	stack[sp+2]=0
+	stack[sp+3]=0
+	stack[sp+4]=0
+	stack[sp+5]=start
+	stack[sp+6]=lo
+	stack[sp+7]=hi
+	stack[sp+8]=0
+	stack[sp+9]=base
+	stack[sp+10]=first
+	stack[sp+11]=q+8
+	stack[sp+12]=GD_NONE
+	stack[sp+13]=GD_NONE
+	return sp+14
+
+// Modes 0 Write, 1 Locate, 2 Filled. Locate and Filled take the same
+// schema twice. Sorted paths must not be prefixes of one another.
+@export_abi
+pub fn gd_convert(old, now, retired: Slice[u64], src, defaults: Slice[u8], holes, steps: Slice[u32], edit dst: Slice[u8], edit placed, edit work: Slice[u32], mode, fault: u32) -> GDReader:
+	facets no_gc, fuel
+	var r=gd_reader()
+	r.fault=fault
+	if placed.len==0 or work.len<as_u32(now[4])/2:
+		r.code=8
+		return r
+	placed[0]=0
+	var frames: FixedArray[u32, 952]=fixed_new()
+	let total=holes.len/3
+	var budget=as_u64(src.len)+as_u64(total)
+	var sp=gd_conv_frame(edit stack: frames.as_mut_slice(), sp: 0, p: 0, q: 0, lo: 0, hi: total, start: 0, base: 0, first: 0)
+	while sp>0:
+		let f=sp-14
+		let depth=f/14
+		let p=frames.at(f)
+		let q=frames.at(f+1)
+		let phase=frames.at(f+2)
+		let it=frames.at(f+3)
+		let limit=frames.at(f+4)
+		let start=frames.at(f+5)
+		let lo=frames.at(f+6)
+		let hi=frames.at(f+7)
+		let kind=old[p]
+		if phase==0:
+			r.steps=r.steps+1
+			if lo<hi:
+				if holes[3*lo+1]==depth:
+					if hi-lo!=1:
+						let bad=gd_error(edit r:, code: 2, at: start, why: 11)
+						return r
+					frames[f+2]=5
+					if mode==2:
+						sp=gd_conv_frame(edit stack: frames.as_mut_slice(), sp:, p:, q:, lo: 0, hi: 0, start:, base: r.written, first: placed[0])
+					continue
+			if kind!=now[q] or old[p+1]!=now[q+1] or (kind==13 and old[p+2]!=now[q+2]):
+				let bad=gd_schema_error(edit r:, code: 7, ty: 0, tag: 0)
+				return r
+			if kind<12:
+				if not gd_skip(edit r:, src:, nodes: old, root: p): return r
+				frames[f+2]=6
+			if kind>=12 and kind<15:
+				var n=as_u32(old[p+2])
+				if kind==14: n=as_u32(gd_read(edit r:, src:, kind: 0))
+				if kind==12:
+					n=as_u32(gd_read(edit r:, src:, kind: 3))
+					if r.code!=0: return r
+					let remaining=src.len-r.pos
+					budget=gd_hollow(edit r:, n:, cap: as_u32(now[q+7]), holes: hi-lo, rest: remaining, least: old[p+13], budget:)
+					if old[p+13]==0 and now[q+13]==0 and fault!=6: frames[f+12]=0
+				frames[f+2]=1
+				frames[f+4]=n
+			if kind==15 or kind==16:
+				var a=p
+				var b=q
+				if kind==16:
+					a=gd_variant(edit r:, src:, nodes: old, p:)
+					if r.code!=0: return r
+					let tag=as_u32(old[a+3])
+					b=gd_find_field(nodes: now, p: q, tag:)
+					if b==GD_NONE:
+						let bad=gd_schema_error(edit r:, code: 5, ty: old[p+1], tag:)
+						return r
+				let ordered=gd_order(edit r:, old:, now:, retired:, p: a, q: b)
+				if r.code!=0: return r
+				frames[f]=a
+				frames[f+1]=b
+				frames[f+2]=2
+				if not ordered: frames[f+2]=3
+				frames[f+3]=a+8
+				frames[f+4]=as_u32(old[a+4])
+				frames[f+11]=b+8
+			if r.code!=0: return r
+			if mode==0:
+				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+			frames[f+9]=r.written
+			continue
+		if phase==5:
+			var at=start
+			if mode==0: at=r.written
+			if not gd_place(edit placed:, id: holes[lo*3], at:, end: r.pos, node: q):
+				r.code=8
+				return r
+			sp=f
+			continue
+		if phase==6:
+			if frames.at(f+8)!=hi-lo:
+				let bad=gd_error(edit r:, code: 2, at: start, why: 11)
+				return r
+			sp=f
+			continue
+		var a=p+8
+		var b=q+8
+		var step=it
+		if phase==1:
+			if it>=limit:
+				frames[f+2]=6
+				continue
+			if frames.at(f+12)!=GD_NONE:
+				let i=lo+frames.at(f+8)
+				step=limit
+				if i<hi: step=steps[holes[3*i+2]+depth]
+				if step>=limit:
+					step=frames.at(f+12)
+					frames[f+3]=limit
+					if step>=limit: continue
+				else:
+					if step==frames.at(f+12): frames[f+12]=step+1
+			else:
+				frames[f+3]=it+1
+		else:
+			let pending=frames.at(f+13)
+			if pending!=GD_NONE:
+				work[pending+1]=r.written
+				work[pending+3]=placed[0]
+				frames[f+13]=GD_NONE
+			a=it
+			b=as_u32(now[q+4])
+			if a<limit:
+				step=as_u32(old[a+3])
+				b=gd_find_field(nodes: now, p: q, tag: step)
+				if b==GD_NONE:
+					if not gd_skip(edit r:, src:, nodes: old, root: a): return r
+					frames[f+3]=as_u32(old[a+4])
+					continue
+			if phase==2:
+				let next=frames.at(f+11)
+				if next<b:
+					if not gd_default(edit r:, edit dst:, defaults:, index: next/8, ty: gd_record_id(nodes: now, p: q), tag: as_u32(now[next+3])): return r
+					frames[f+11]=as_u32(now[next+4])
+					continue
+			if a>=limit:
+				if phase==3:
+					if not gd_reorder(edit r:, old:, now:, p:, q:, base: frames.at(f+9), first: frames.at(f+10), defaults:, edit dst:, edit placed:, edit work:): return r
+				frames[f+2]=6
+				continue
+			frames[f+3]=as_u32(old[a+4])
+			frames[f+11]=as_u32(now[b+4])
+			if phase==3:
+				work[b/2]=r.written
+				work[b/2+2]=placed[0]
+				frames[f+13]=b/2
+		let left=gd_partition(holes:, steps:, lo:, hi:, depth:, step:, upper: false)
+		let right=gd_partition(holes:, steps:, lo: left, hi:, depth:, step:, upper: true)
+		frames[f+8]=frames.at(f+8)+(right-left)
+		sp=gd_conv_frame(edit stack: frames.as_mut_slice(), sp:, p: a, q: b, lo: left, hi: right, start: r.pos, base: r.written, first: placed[0])
+	return r

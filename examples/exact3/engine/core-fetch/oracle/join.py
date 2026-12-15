@@ -1,5 +1,5 @@
 from pathlib import Path
-order=['vendor/base/004/'+x for x in ('fields','text','radix','number','pull','json')]+['vendor/num/'+x for x in ('records','decimal','digits','utf8','writer','text','js')]+['vendor/grants/'+x for x in ('types','sha256','text','local','vocabulary','codec','origin')]+['vendor/engine/core-http/json','types','url','bound','fields','listed','select','paged','link','request']
+order=['vendor/base/005/'+x for x in ('fields','text','radix','ascii','number','pull','json')]+['vendor/num/'+x for x in ('records','decimal','digits','utf8','writer','text','js')]+['vendor/grants/'+x for x in ('types','sha256','text','local','vocabulary','codec','ucd','unicode','origin')]+['vendor/engine/core-http/json','types','url','bound','fields','listed','select','paged','link','request']
 def joined():
     return '\n'.join('\n'.join(x for x in Path(f+'.lsrk').read_text().splitlines() if not x.startswith('from "'))+'\n' for f in order)
 if __name__=='__main__':print(joined())

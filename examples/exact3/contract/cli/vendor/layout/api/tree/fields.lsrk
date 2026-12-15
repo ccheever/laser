@@ -102,7 +102,7 @@ fn la_simple_tree_set_text_style(edit m: Slice[u64], edit h: Slice[u64], key: La
 	if m[r+12]==2:
 		var changed=false
 		if old!=0:
-			changed=not la_tree_same_words(h:, a: old, b: id, n: LA_TREE_TEXT_STYLE_WORDS)
+			changed=not la_tree_same_text_style(h:, a: old, b: id)
 		else:
 			var plain: FixedArray[u64, 27]=fixed_new()
 			let _=la_tree_write_text_style(edit m: plain.as_mut_slice(), at: 0, v: la_tree_init_text_style())
@@ -142,18 +142,13 @@ fn la_tree_placement(h: Slice[u64], old, fresh: u32, parent: LaBoxStyle, s: LaBo
 		if s.host.position!=2 or parent.host.position==0 or s.has_aspect_ratio: return false
 		if not la_length_value_is_nonneg_finite_px(s.host.size.first) or not la_length_value_is_nonneg_finite_px(s.host.size.second): return false
 	// Skip only the four insets at the end of the host projection.
-	return la_tree_same_words(h:, a: old, b: fresh, n: 66) and la_tree_same_words(h:, a: old+86, b: fresh+86, n: LA_TREE_BOX_STYLE_WORDS-86)
+	return la_tree_equal_box(h:, a: old, b: fresh, placement: true)
 
 fn la_tree_self_only(m, h: Slice[u64], old, fresh: u32, s, parent: LaBoxStyle, prior: bool, size: LaLayoutSize) -> bool:
 	facets fuel
 	if s.leaf_sizing.tag==4 or s.has_aspect_ratio or (s.display!=2 and (s.display<5 or s.display>10)): return false
-	for i in 0..<LA_TREE_BOX_STYLE_WORDS:
-		if i>=42 and i<66: continue
-		if i==113 or i==114 or i==125 or i==126 or i==128: continue
-		if i>=129 and i<139: continue
-		if i>=146 and i<174: continue
-		if h[old+i]!=h[fresh+i]: return false
-	if la_tree_same_words(h:, a: old+42, b: fresh+42, n: 24): return true
+	if not la_tree_equal_box(h:, a: old, b: fresh, placement: false): return false
+	if la_tree_equal_lengths(h:, a: old+42, b: fresh+42, count: 4) and la_tree_same_words(h:, a: old+62, b: fresh+62, n: 4): return true
 	if not prior or s.host.box_sizing!=LA_BOX_SIZING_BORDER_BOX: return false
 	if s.display==2 and (parent.display<5 or parent.display>10) and s.overflow.first==0 and s.overflow.second==0 and s.host.position==0 and s.float_side==0: return false
 	let before=la_tree_read_box_style(m: h, at: old)
@@ -214,9 +209,9 @@ fn la_tree_edge_bound(m, h: Slice[u64], v: LaLengthValue, old, fresh: i32) -> bo
 		let x=lu_quantize32(px: f32_from_bits(v.word), mode: LU_TRUNC)
 		return x.diagnostic==LU_NAN_INPUT or (old<=x.raw and fresh<=x.raw)
 	if v.tag==4:
-		let e=la_calc_table_get(m:, h:, id: v.word)
+		let e=la_tree_expression(h:, table: la_tree_calc_span(m), id: v.word)
 		if la_calc_expression_reads_basis(e): return true
-		let x=la_calc_table_resolve(m:, h:, id: v.word, basis: 0, round: LU_TRUNC, comparison: false, reply: 0.0)
+		let x=lu_saturating(px: la_calc_expression_at(e:, basis: 0), mode: LU_TRUNC)
 		return x.diagnostic==LU_NAN_INPUT or (old<=x.raw and fresh<=x.raw)
 	return true
 
@@ -233,3 +228,98 @@ fn la_tree_edges_fit(m, h: Slice[u64], before, s: LaBoxStyle, size: LaLayoutSize
 	let z=la_tree_edges(a: q.top, b: q.bottom, first: b.top, second: b.bottom)
 	if x>=size.width or y>=size.height or w>size.width or z>size.height: return false
 	return la_tree_edge_bound(m:, h:, v: s.host.size.first, old: x, fresh: w) and la_tree_edge_bound(m:, h:, v: s.host.size.second, old: y, fresh: z) and la_tree_edge_bound(m:, h:, v: s.min_size.first, old: x, fresh: w) and la_tree_edge_bound(m:, h:, v: s.min_size.second, old: y, fresh: z)
+
+// Compare immutable payloads by value even if their handles differ.
+// Floating lengths follow PartialEq, while same_flex_factors compares bits.
+fn la_tree_equal_lengths(h: Slice[u64], a, b, count: u32) -> bool:
+	facets fuel
+	for i in 0..<count:
+		let x=la_tree_read_length_value(m: h, at: a+i*5)
+		let y=la_tree_read_length_value(m: h, at: b+i*5)
+		if not la_lengths_equal(a: x, b: y): return false
+	return true
+
+fn la_tree_equal_tracks(h: Slice[u64], a, b: LaSpan) -> bool:
+	facets fuel
+	if a.count!=b.count: return false
+	let n=a.count
+	for i in 0..<n:
+		let x=la_tree_read_grid_track_size(m: h, at: a.start+i*LA_TREE_GRID_TRACK_SIZE_WORDS)
+		let y=la_tree_read_grid_track_size(m: h, at: b.start+i*LA_TREE_GRID_TRACK_SIZE_WORDS)
+		if x.tag!=y.tag: return false
+		if x.tag==4 and x.fr!=y.fr: return false
+		if x.tag==3 or x.tag==6 or x.tag==7:
+			if not la_lengths_equal(a: x.lengths.first, b: y.lengths.first): return false
+			if x.tag==7 and not la_lengths_equal(a: x.lengths.second, b: y.lengths.second): return false
+	return true
+
+fn la_tree_equal_repeat(h: Slice[u64], a, b: LaOptionalId) -> bool:
+	facets fuel
+	if a.present!=b.present: return false
+	if not a.present: return true
+	let x=la_tree_read_grid_auto_repeat(m: h, at: a.id)
+	let y=la_tree_read_grid_auto_repeat(m: h, at: b.id)
+	return x.at==y.at and x.fit==y.fit and la_tree_equal_tracks(h:, a: x.tracks, b: y.tracks)
+
+fn la_tree_equal_grid(h: Slice[u64], a, b: u32) -> bool:
+	facets fuel
+	for i in 0..<4:
+		var j=146+i*2
+		if i>=2: j=j+2
+		if not la_tree_equal_tracks(h:, a: la_tree_read_span(m: h, at: a+j), b: la_tree_read_span(m: h, at: b+j)): return false
+	for i in 0..<2:
+		let j=156+i*2
+		if not la_tree_equal_repeat(h:, a: la_tree_read_optional_id(m: h, at: a+j), b: la_tree_read_optional_id(m: h, at: b+j)): return false
+	if not la_tree_same_words(h:, a: a+150, b: b+150, n: 2): return false
+	if not la_tree_same_words(h:, a: a+160, b: b+160, n: 7): return false
+	if not la_tree_same_words(h:, a: a+172, b: b+172, n: 2): return false
+	return h[a+166]==0 or la_tree_equal_lengths(h:, a: a+167, b: b+167, count: 1)
+
+fn la_tree_equal_box(h: Slice[u64], a, b: u32, placement: bool) -> bool:
+	facets fuel
+	if not la_tree_equal_lengths(h:, a: a+2, b: b+2, count: 8): return false
+	if not la_tree_equal_lengths(h:, a: a+94, b: b+94, count: 2): return false
+	if not la_tree_equal_lengths(h:, a: a+117, b: b+117, count: 1): return false
+	if placement:
+		if not la_tree_equal_lengths(h:, a: a+42, b: b+42, count: 4): return false
+		if not la_tree_same_words(h:, a: a+62, b: b+62, n: 4): return false
+		if not la_tree_equal_lengths(h:, a: a+129, b: b+129, count: 2): return false
+		if not la_tree_equal_grid(h:, a:, b:): return false
+	else:
+		if not la_tree_equal_lengths(h:, a: a+66, b: b+66, count: 4): return false
+	if h[a+122]!=0:
+		if h[b+122]==0: return false
+		if not la_tree_same_words(h:, a: as_u32(h[a+123]), b: as_u32(h[b+123]), n: LA_TREE_FLEX_OUTSET_WORDS): return false
+	if h[a+139]!=0:
+		if h[b+139]==0: return false
+		let first=as_u32(h[a+140])
+		let second=as_u32(h[b+140])
+		if not la_tree_same_words(h:, a: first, b: second, n: 3): return false
+		if not la_tree_equal_lengths(h:, a: first+3, b: second+3, count: 1): return false
+		if not la_tree_same_words(h:, a: first+8, b: second+8, n: 6): return false
+	for i in 0..<LA_TREE_BOX_STYLE_WORDS:
+		if i>=2 and i<86: continue
+		if i>=94 and i<104: continue
+		if i>=117 and i<122: continue
+		if i==123 or i==140: continue
+		if i>=129 and i<139: continue
+		if i>=146 and i<174: continue
+		if not placement and (i==113 or i==114 or i==125 or i==126 or i==128): continue
+		if placement and (i==115 or i==116):
+			if f32_from_bits(as_u32(h[a+i]))!=f32_from_bits(as_u32(h[b+i])): return false
+			continue
+		if h[a+i]!=h[b+i]: return false
+	return true
+
+fn la_tree_same_text_style(h: Slice[u64], a, b: u32) -> bool:
+	facets fuel
+	if not la_tree_same_words(h:, a:, b:, n: 13): return false
+	if not la_tree_same_words(h:, a: a+18, b: b+18, n: 6): return false
+	if not la_tree_same_words(h:, a: a+25, b: b+25, n: 2): return false
+	let size=f32_from_bits(as_u32(h[a+2]))
+	if size!=size: return false
+	if h[a+12]==8 and not la_tree_equal_lengths(h:, a: a+13, b: b+13, count: 1): return false
+	if h[a+23]==0: return true
+	let x=la_shared_text_properties_from_text_properties(la_tree_read_text_properties(m: h, at: as_u32(h[a+24])))
+	let y=la_shared_text_properties_from_text_properties(la_tree_read_text_properties(m: h, at: as_u32(h[b+24])))
+	return la_shared_text_properties_partial_eq(a: x, b: y)

@@ -12,7 +12,12 @@ mod records {
         }
         fn read(d: &Output, id: u64) -> Self {
             let (_, a) = d.row(id, 2);
-            Span::at(a[0] as u32, a[1] as u32, a[2] as u32, a[3] as u32)
+            Span::at(
+                u32::try_from(a[0]).unwrap(),
+                u32::try_from(a[1]).unwrap(),
+                u32::try_from(a[2]).unwrap(),
+                u32::try_from(a[3]).unwrap(),
+            )
         }
     }
     fn case<T: Wire + PartialEq + std::fmt::Debug>(cases: &mut BTreeSet<String>, item: T) {
@@ -47,10 +52,10 @@ mod records {
             lengths,
             [
                 w.nr,
-                w.words.len() as u32,
+                u32::try_from(w.words.len()).unwrap(),
                 w.np,
-                w.items.len() as u32,
-                w.bytes.len() as u32
+                u32::try_from(w.items.len()).unwrap(),
+                u32::try_from(w.bytes.len()).unwrap()
             ]
         );
         assert_eq!(item, T::read(&d, id));

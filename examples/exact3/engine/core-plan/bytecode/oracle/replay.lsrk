@@ -1,3 +1,11 @@
+// IEEE results admit any NaN payload and sign. The scanner separately
+// checks every raw instruction word, including embedded number bytes.
+fn cp_bytecode_number_result(got, want: u64) -> bool:
+	if got==want: return true
+	let magnitude: u64=0x7fffffffffffffff
+	let infinity: u64=0x7ff0000000000000
+	return (got&magnitude)>infinity and (want&magnitude)>infinity
+
 fn cp_bytecode_replay(code, expected: Slice[u8]) -> bool:
 	facets fuel
 	var dst: FixedArray[u64, 256]=fixed_new()
@@ -10,7 +18,11 @@ fn cp_bytecode_replay(code, expected: Slice[u8]) -> bool:
 	let status=cp_literal(code:, edit dst: dst.as_mut_slice())
 	if as_u64(status)!=expected.read_u64_le(n*8): return false
 	for j in 0..<3:
-		if dst[j]!=expected.read_u64_le((n+1+j)*8): return false
+		let word=expected.read_u64_le((n+1+j)*8)
+		if status==0 and j==2 and dst[1]==1:
+			if not cp_bytecode_number_result(got: dst[j], want: word): return false
+		else:
+			if dst[j]!=word: return false
 	return true
 
 fn cp_bytecode_flow_case(code: Slice[u8], ok: bool) -> bool:
@@ -21,7 +33,7 @@ fn cp_bytecode_replay_plan(rows, text, pool, expected: Slice[u8]) -> u32:
 	facets fuel
 	var p: FixedArray[u32, 1024]=fixed_new()
 	var w: FixedArray[u32, 1024]=fixed_new()
-	var dst: FixedArray[u64, 1024]=fixed_new()
+	var dst: FixedArray[u64, 1152]=fixed_new()
 	let n=rows.len/4
 	for i in 0..<n:
 		p[i]=rows.read_u32_le(4*i)
@@ -41,6 +53,18 @@ fn cp_bytecode_replay_plan(rows, text, pool, expected: Slice[u8]) -> u32:
 		if rc!=status: return index*1000+op*10+1
 		if dst[0]!=as_u64(count): return index*1000+op*10+2
 		for j in 0..<count:
-			if dst[j+1]!=expected.read_u64_le(pc): return index*1000+op*10+3
+			let want=expected.read_u64_le(pc)
+			let tagged=(op>=10 and op<=12) or op==19 or op==21
+			if op==13 or (tagged and j%2==1 and dst[j]==1):
+				if not cp_bytecode_number_result(got: dst[j+1], want: want): return index*1000+op*10+3
+			else:
+				if dst[j+1]!=want: return index*1000+op*10+3
 			pc+=8
 	return 0
+
+@export_abi
+pub fn test_cp_bytecode_number_classes() -> bool:
+	if not cp_bytecode_number_result(got: 0x7ff8000000000000, want: 0xfff8000000000001): return false
+	if cp_bytecode_number_result(got: 0x7ff0000000000000, want: 0x7ff0000000000001): return false
+	if cp_bytecode_number_result(got: 0xfff0000000000001, want: 0xfff0000000000000): return false
+	return not cp_bytecode_number_result(got: 0, want: 0x8000000000000000)

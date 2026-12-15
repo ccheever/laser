@@ -35,3 +35,32 @@ def install(src):
         path=src/(name+".rs")
         path.write_text(path.read_text().replace("use lists_k::*;", "use graph_k::*;")
                         .replace("use text_k as k;", "use graph_k as k;"))
+    # Share the core page directory for the callback and payload tables.
+    page=src/"pages.rs"
+    original=page.read_text()
+    prefix=original[:original.index("const PAGES_PER_CHUNK:")]
+    tests=original[original.index("#[cfg(test)]\nmod tests"):]
+    body="\n".join((API/"oracle/adapter"/part).read_text() for part in ["marks.rs","pages.rs"])
+    page.write_text(prefix+body.replace("layout_k::","graph_k::")+"\n"+tests)
+
+def fixtures(work,env,out):
+    import json
+    from run import run, RUST
+    # Cargo 1.100.1 can place every dependency in a separate build directory.
+    log=run("cargo","build","--offline","--locked","-p","exact-layout",
+            "--message-format=json", cwd=work,env=env,capture=True)
+    libs={row["target"]["name"]:Path(f) for row in map(json.loads,log.splitlines())
+          if row["reason"]=="compiler-artifact" for f in row["filenames"] if f.endswith(".rlib")}
+    deps=sorted({f"-Ldependency={lib.parent}" for lib in libs.values()})
+    flags=["--edition=2024",*deps,f"-Ldependency={out}",f"--extern=graph_k={out}/libgraph_k.rlib"]
+    shim=out/"libgraph_fixture.rlib"
+    run("rustc",*flags,"--crate-type=rlib","--crate-name=graph_fixture",f"--extern=actual={libs['exact_layout']}",
+        Path(__file__).with_name("reuse.rs"),"-o",shim,cwd=RUST)
+    results={}
+    for name in ("publication","reuse"):
+        exe=out/("joined_"+name)
+        run("rustc",*flags,"--test",f"--extern=exact_layout={shim}",RUST/f"layout/api/tests/{name}.rs","-o",exe,cwd=RUST)
+        output=run(exe,"--include-ignored",capture=True)
+        assert "6 passed; 0 failed; 0 ignored" in output
+        results[name]=6
+    return results

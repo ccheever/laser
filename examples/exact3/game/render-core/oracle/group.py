@@ -1,0 +1,128 @@
+"""Independent group differential. Integration runs once for the combined production join."""
+import hashlib, json, os, platform, re, subprocess, sys, tempfile
+from pathlib import Path
+from providers import pose_math,receipts
+from join import sources
+
+def source(group):
+    root=group.parent
+    pieces=[(root/'types.lsrk').read_text()]
+    if group.name=='values':
+        pieces.extend([receipts(True),pose_math(),(root/'schedule/projection.lsrk').read_text(),(root/'storage/endpoints.lsrk').read_text()])
+    pieces.extend(p.read_text() for p in sources(group))
+    return re.sub(r'^from .*','', '\n'.join(pieces), flags=re.M)
+
+def wasm(run,laser,root):
+    run(laser,'build','tests.lsrk','--release','--lean','--target=wasm32','-o','tests.wasm')
+    return int(run('node',root/'oracle/schedule/wasm.js'))
+
+def main(mode):
+    group=Path.cwd()
+    root=group.parent
+    oracle=group/'oracle'
+    rust=Path(os.environ['RUST_TREE']).resolve()
+    target=Path(os.environ['CARGO_TARGET_DIR'])
+    target.mkdir(exist_ok=True,parents=True)
+    work=Path(tempfile.mkdtemp(prefix=group.name+'.',dir=target))
+    os.environ['TMPDIR']=str(work)
+    print('Logs in',work,flush=True)
+    laser=os.environ['LASER']
+    commands=[]
+    def run(*args,cwd=work):
+        cmd=list(map(str,args))
+        p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        (work/f'log{len(commands)}').write_text(p.stdout)
+        short=' '.join(cmd).replace(str(work),'$work').replace(str(root),'$root').replace(str(rust),'$RUST_TREE').replace(laser,'$LASER')
+        commands.append(dict(command=short.split(' -Ldependency')[0],exit=p.returncode))
+        if p.returncode:
+            raise SystemExit(short[:180]+'\n'+p.stdout[-1600:])
+        return p.stdout
+    src=source(group)
+    (work/'unit.lsrk').write_text(src)
+    lean={}
+    for t in ['native64','wasm32']:
+        r=json.loads(run(laser,'verify','unit.lsrk','--lean','--json','--target='+t))
+        assert r['ok'] and r['lean_certify_ok']
+        lean[t]={k:r[k] for k in ('verified_fns','lean_total_sites','lean_approved_sites')}
+        lean[t]['residual_sites']=len(r['lean_residuals'])
+    if mode=='build':return
+    game=rust/'game'
+    artifacts=run('cargo','build','--message-format=json','--offline','--locked','--release','-p','exact-game-render-core',cwd=game)
+    libs={json.loads(s)['target']['name']:f for s in artifacts.splitlines() if s.startswith('{')
+          for f in json.loads(s).get('filenames',[]) if f.endswith('.rlib')}
+    names=['exact_game_store','exact_game_core','exact_game_render_core','exact_gpu_device','exact_gpu_manifest']
+    flags=['-Ldependency='+d for d in sorted({str(Path(f).parent) for s in artifacts.splitlines() if s.startswith("{") for f in json.loads(s).get("filenames",[])})]
+    for name in names:
+        flags+=['--extern',name+'='+libs[name]]
+    if mode=='bench':
+        import random,statistics
+        run(laser,'build','unit.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libunit.a')
+        (work/'bench.rs').write_bytes((oracle/'bench.rs').read_bytes())
+        run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,work/'bench.rs','-Lnative='+str(work),
+            '-lstatic=unit','-o',work/'bench',cwd=game)
+        samples=run('./bench')
+        print(samples,end='')
+        pairs=[row.split(',') for row in samples.splitlines()[1:]]
+        ratios=[100*(int(r[3])/int(r[2])-1) for r in pairs]
+        rng=random.Random(387)
+        medians=sorted(statistics.median(rng.choices(ratios,k=len(ratios))) for i in range(10000))
+        print('paired median percent and bootstrap 95% interval',statistics.median(ratios),medians[250],medians[9750])
+        return
+    os.environ['RENDER_SRC']=str(game/'render-core/src')
+    os.environ['OUT_DIR']=str(work)
+    if group.name=='values':
+        srcdir=game/'render-core/src'
+        pixel=(srcdir/'pixel.rs').read_text()
+        names=re.findall(r'^    (\w+),$',(srcdir/'faults.rs').read_text(),re.M)
+        (work/'tags.rs').write_text('&['+','.join('RenderFault::'+n+' as u32' for n in names)+']')
+        test=(game/'render-core/tests/refusal_wire.rs').read_text()
+        (work/'receipt.rs').write_text('{'+test.split('exact_tagged_arguments() {')[1].split('let mut bytes')[0]+'refusal}')
+        producer=(srcdir/'producer.rs').read_text()
+        enums=''.join(re.search('pub enum '+name+r' \{[^}]*\}',producer)[0]+'\n' for name in ['Role','Sampled'])
+        (work/'original.rs').write_text(enums+f'#[path="{srcdir}/view.rs"] mod view; #[path="{srcdir}/refusal.rs"] mod actual;\n'+
+            'mod producer {use exact_game_core::data::refusal::Fragment;\n'+
+            '#[derive(Clone,Copy)] '+
+            'pub struct PixelView {'+(srcdir/'producer.rs').read_text().split('pub struct PixelView {')[1].split('}')[0]+'}\n'+
+            pixel[pixel.index('impl PixelView {'):pixel.index('#[derive(Clone, Copy)]\npub(crate) struct PixelConfig')]+'}\n')
+    run('rustc','--edition=2021' ,'-O','-C','overflow-checks=yes',*flags,oracle/'reference.rs','-o',work/'reference',cwd=game)
+    trace=run('./reference')
+    if mode=='record': (oracle/'vectors.txt').write_text(trace)
+    assert trace==(oracle/'vectors.txt').read_text(), 'oracle changed'
+    from collections import defaultdict
+    tables=defaultdict(list)
+    for line in trace.splitlines():
+        name,*data=line.split()
+        tables[name].append(b''.join(int(i).to_bytes(4,'little') for i in data))
+    suite='\n'+(oracle/'replay.lsrk').read_text()
+    for name,rows in tables.items():
+        assert re.fullmatch('[a-z0-9_]+',name)
+        for i in range(0,len(rows),96):
+            blob=b''.join(rows[i:i+96])
+            literal=''.join('\\x%02x'%x for x in blob)
+            suite+=f'\npub fn test_rc_{name}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn rc_replay_{name}(b"{literal}")\n'
+    (work/'tests.lsrk').write_text(src+suite)
+    print('Vectors', {k:len(v) for k,v in tables.items()}, flush=True)
+    tests=run(laser,'test','tests.lsrk')
+    print(tests[-420:],flush=True)
+    n=int(re.search(r'(\d+)/(\d+) passed',tests)[1])
+    assert n==wasm(run,laser,root)
+    refused=[]
+    if mode not in ('smoke','record'):
+        for line in (oracle/'seeds.tsv').read_text().splitlines():
+            name,a,b=line.split('\t')
+            assert src.count(a)==1, (name,a)
+            (work/'tests.lsrk').write_text(src.replace(a,b)+suite)
+            try: wasm(run,laser,root)
+            except SystemExit as e:
+                if 'failed with status' not in str(e):raise
+                refused.append(name)
+            else:raise AssertionError(name)
+        (work/'tests.lsrk').write_text(src+suite)
+        assert refused
+        report=dict(exact3=os.getenv('EXACT3_PIN') or (Path(os.environ['KPORT'])/'exact3-pin').read_text().strip(),
+            compiler=os.getenv('K_PIN') or os.environ['LASER_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
+            host=platform.platform(), source_sha256=hashlib.sha256(src.encode()).hexdigest(), commands=commands,
+            rungs={1:lean,2:dict(cases={k:len(v) for k,v in tables.items()},native_arms=3,tests=n,wasm=n,refused=refused)})
+        (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        print(len(refused),'faults refused')
+if __name__=='__main__':main(sys.argv[1])

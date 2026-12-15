@@ -33,7 +33,7 @@ The numerical store in rows.lsrk uses 32-row leaves on the same K free
 list as directory nodes. This local game/store specialization is needed
 because the store group has no joined typed row implementation here.
 Its physical page size differs from the stock store. The first version
-compared every key for unequal row roots. Integration uses the actual store
+compared every key for unequal row roots. The first integration used the actual store
 dependency for the generic rows including 512-row work laws. Do not
 generalize the local costs to that store.
 
@@ -164,7 +164,7 @@ key. The selection machine separates predicate calls from removals.
 The wire machine checks ordering before requesting a value. K supplies
 record field ids, tags and children. Rust binds those children to the
 actual user types. Tests check the commands and refusals as well as the
-public results. The driver still owns the concrete generic containers,
+public results. At this stage the driver still owned the concrete generic containers,
 the user methods and their panic transport. This remains a partial map.
 
 The two store-only projections now run inside the scratch integration
@@ -186,7 +186,7 @@ when the host has no SDKROOT. The first offline build lacked naga
 rest of the runs used offline locked builds.
 
 The earlier Linux samples are in [linux.csv](oracle/linux.csv). The
-[Mac samples](bench.csv) use the same 65,536-key workload and report
+[earlier Mac samples](oracle/before_blocks.csv) use the same 65,536-key workload and report
 peak resident bytes from the system time command converted to KiB.
 First-run medians were 5.96 ms for Rust and 43.83 ms for K. The paired
 ratios ranged from 0.71 to 14.13, with a median of 6.17. The second
@@ -233,3 +233,98 @@ accepted exponent limits, the minimum output loan, unsupported input,
 failure after a partial write and two deliberately wrong renderings.
 The expanded projection refused all 40 in a fresh sweep and passed all
 ten tests on all three arms. The projection library itself is unchanged.
+
+## Typed rows on 378c10b8
+
+No Pages paths were listed in SILENT-FINDINGS. The joined program
+has floating-point fields in the shared type declarations only.
+The audit checks the production join, tests and the two fixture joins
+for duplicate declarations, local array sizes, floating operations,
+signed slices, eq_at and native arenas. The pin diagnoses missing
+calls. Local arrays top out at 16,384 bytes in the production join
+and 33,768 bytes in the tests. The typed row replay calls the actual
+Wasm file as well. An attempted name collision between a typed key
+request and the numeric candidate helper failed before lowering.
+The two names are now distinct.
+
+[typed.lsrk](typed.lsrk) selects the difference stream, requests both
+stored keys of a differing physical slot and chooses the spellings
+for a reported pair. The candidate directory orders keys and suppresses
+duplicates. A moved but unchanged row leaves both changes and equality
+unchanged. A first difference must keep the current key for an addition,
+the previous key for a deletion, and both spellings of a replacement.
+The old Rust glue that assembled the pair now follows these K decisions.
+Only the two shared ids and the associated INLINE constant are queried
+at build time. Runtime shape and wire requests still go through K.
+
+The new game/store specialization in [blocks.lsrk](blocks.lsrk) uses
+the same page pool, retain, path copy, cache and release helpers as the
+index. Its leaves each hold a block number and used count. A size up to
+128 bytes selects 512 cells and a larger type selects 64. The slot
+locates a row in this block. The host allocates and copies arrays only
+under K requests. When an append grows the tree, moving the retained
+root under a new parent preserves its sharing. Detaching it first
+would leave two independent metadata leaves naming one borrowed array.
+A single-block swap reuses the tail loan, so there is one write charge.
+Two blocks require two exclusive loans. The paired walk skips retained
+subtrees and simulates missing upper levels at child zero.
+
+The [independent comparison](oracle/block_test.rs) matched 36,876
+typed edits against stock keyed PagedVec at both widths. It checks
+retained values and hashes, order of changed slots, same-block and
+cross-block removals, page copies and write counts. It crosses the
+first 32-block boundary. [Wasm](oracle/block_wasm.mjs) made 18,438
+edits checking the request, the typed row position and the balance of
+the pool on release. This Wasm check ran separately on the same built
+module and is now in check.sh. The earlier 34,815 numeric operations
+remain an independent comparison with stock PagedMap.
+
+The direct map adapter no longer uses Rust PagedVec for rows. The
+separate store reexports still need the disposable projection for
+their own tests. The array of opaque keys can copy on first fork edit
+and the typed binding table can copy then too. The K work counters
+measure page operations, excluding binding-table copies. User-defined
+Copy values, references into them, callbacks and user codecs still
+live in Rust. The open loan issue affects an estimated 40 of the
+555 source lines. See [the probe](repro/entry.lsrk) and the lane
+blocker report. All 555 lines stay in one partial row.
+
+## Final boundary sweep
+
+[The final sample](mutation-sample.tsv) includes 614 changes to the
+16 production files and 40 to the store projection. Each run first
+checked an unchanged copy against the committed vectors. The native
+runner refused 600 production mutations and all 40 projection mutations.
+Refusal includes traps and nontermination, so these totals are separate
+from the named three-arm runtime failures. The 14 production survivors
+are explained individually in [mutation-survivors.tsv](mutation-survivors.tsv).
+
+An earlier sample of the first block owner exposed 11 gaps. When I
+replayed those exact changes, the only survivor after the new tests
+was the identical-length tie at blocks.lsrk line 174. The last line
+in the survivor table explains that earlier change separately. The
+revised block owner drew a different sample. Its first pass let four
+changes through. Test cases now distinguish removing a row, dropping
+its leaf, retiring its entire branch, and keeping one live sibling.
+They also check short loans and stale handles on either side. The new
+sample rerun refused all 40 block changes. The expanded 53-test replay
+uses the same library and freshly harvested vectors as the linked run.
+
+[The new seven pairs](bench.csv) use the same 65,536-key index
+benchmark. First-run medians were 4.10 ms in Rust and 17.22 ms in K.
+Median peak RSS was 3,888 KiB and 4,704 KiB respectively. All seven
+first runs favored Rust. The median paired ratio was 5.08. Second-run
+medians were 6.37 and 20.10 ms. The index workload does not measure
+the new typed row store. Concurrent work on this machine changed
+substantially between batches, so this comparison cannot attribute a
+speedup to the edits.
+
+During the second profile run I added the Wasm block invocation to the
+script that Bash was reading. The old shell resumed at a shifted byte
+offset after Cargo and printed `./check.sh: line 86: -a: command not
+found`. The module, vector files and both profile logs were already
+complete. I ran the remaining commands against that workspace, then
+started a full run from the fixed script with a new scratch directory.
+The reference command for the release failure again exited 101 with
+one pass and one failure. game/store/src/work.rs explicitly makes its
+counters empty in release builds. The column audit still expects 16.

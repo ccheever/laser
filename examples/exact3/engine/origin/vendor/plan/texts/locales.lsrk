@@ -1,0 +1,184 @@
+// Read-only projections into one input. Catalogs use the same sorted entries.
+record PlanTextsLocale:
+	name: PlanText
+	format: PlanText
+	texts: PlanRange
+
+record PlanTextsEntry:
+	key: PlanText
+	value: PlanText
+
+record PlanTextsSlot:
+	id: u32
+	kind: u8
+	owned: bool
+	late: bool
+	persist: bool
+
+fn plan_texts_slot(edit r: PlanReader, data: Slice[u8]) -> PlanTextsSlot:
+	let id=plan_reader_u32(edit r:, data:)
+	let kind=plan_reader_u8(edit r:, data:)
+	let owned=plan_reader_u8(edit r:, data:)!=0
+	let late=plan_reader_u8(edit r:, data:)!=0
+	let persist=plan_reader_u8(edit r:, data:)!=0
+	return PlanTextsSlot(id:, kind:, owned:, late:, persist:)
+
+fn plan_texts_tables(edit r: PlanReader, data: Slice[u8], edit rows: Arena[PlanTextsLocale], edit entries: Arena[PlanTextsEntry]) -> bool:
+	let n=plan_reader_u32(edit r:, data:)
+	for i in 0..<n:
+		let name=plan_texts_input_string(edit r:, data:)
+		let format=plan_texts_input_string(edit r:, data:)
+		let count=plan_reader_u32(edit r:, data:)
+		if plan_sticky_failed(r): return false
+		let texts=PlanRange(start: entries.len, len: count)
+		for j in 0..<count:
+			let key=plan_texts_input_string(edit r:, data:)
+			let value=plan_texts_input_string(edit r:, data:)
+			if plan_sticky_failed(r): return false
+			if not entries.push(PlanTextsEntry(key:, value:)): return false
+		if not rows.push(PlanTextsLocale(name:, format:, texts:)): return false
+	return not plan_sticky_failed(r)
+
+fn plan_texts_equal_ci(data: Slice[u8], a, b: PlanText) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if plan_texts_lower(data[a.offset+i])!=plan_texts_lower(data[b.offset+i]): return false
+	return true
+
+fn plan_texts_table(data: Slice[u8], rows: Arena[PlanTextsLocale], tag: PlanText, fold: bool, count: u32) -> u32:
+	for i in 0..<count:
+		let row=rows.at(i)
+		if fold:
+			if plan_texts_equal_ci(data:, a: tag, b: row.name): return i
+		else:
+			if plan_texts_cmp(data:, x: tag, y: row.name)==0: return i
+	return PLAN_NONE
+
+fn plan_resolve_locale(data: Slice[u8], rows: Arena[PlanTextsLocale], requested: PlanText) -> u32:
+	if rows.len==0: return PLAN_NONE
+	var tag=requested
+	while true:
+		let k=plan_texts_table(data:, rows:, tag:, fold: true, count: rows.len)
+		if k!=PLAN_NONE: return k
+		var n=tag.len
+		while n>0 and data[tag.offset+n-1]!=45:
+			n-=1
+		if n==0: break
+		tag.len=n-1
+	return 0
+
+fn plan_texts_lookup(data: Slice[u8], entries: Arena[PlanTextsEntry], texts: PlanRange, key: PlanText) -> u32:
+	var lo=texts.start
+	var hi=lo+texts.len
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		let row=entries.at(m)
+		let order=plan_texts_cmp(data:, x: row.key, y: key)
+		if order==0: return m
+		if order<0:
+			lo=m+1
+		else:
+			hi=m
+	return PLAN_NONE
+
+fn plan_localized(data: Slice[u8], rows: Arena[PlanTextsLocale], entries: Arena[PlanTextsEntry], locale, key: PlanText) -> u32:
+	if rows.len==0: return PLAN_NONE
+	let i=plan_texts_table(data:, rows:, tag: locale, fold: false, count: rows.len)
+	if i!=PLAN_NONE:
+		let row=rows.at(i)
+		let found=plan_texts_lookup(data:, entries:, texts: row.texts, key:)
+		if found!=PLAN_NONE: return found
+	let base=rows.at(0)
+	return plan_texts_lookup(data:, entries:, texts: base.texts, key:)
+
+fn plan_format_data(data: Slice[u8], rows: Arena[PlanTextsLocale], locale: PlanText, edit cycle: u32) -> u32:
+	var tag=locale
+	cycle=plan_texts_cycle(data:, tag:)
+	let end=locale.offset+locale.len
+	for p in locale.offset..<end:
+		if data[p]==32:
+			tag.len=p-locale.offset
+			let word=plan_texts_span(a: p+1, b: end)
+			cycle=0
+			if plan_texts_is(data:, x: word, s: b"h12"): cycle=12
+			if plan_texts_is(data:, x: word, s: b"h23"): cycle=23
+			break
+	let i=plan_texts_table(data:, rows:, tag:, fold: false, count: rows.len)
+	if i==PLAN_NONE: return PLAN_NONE
+	let row=rows.at(i)
+	let format=row.format
+	if format.len==0: return PLAN_NONE
+	return i
+
+// BadReference fields 1..5 are header.locale, locales.name, header.format,
+// locales.format and locales.texts. Table 44 is locales at this pin.
+fn plan_texts_reference(field, row: u32) -> PlanError:
+	var e=plan_error(tag: PLAN_BAD_REFERENCE, x: 0, y: 0)
+	if field!=1 and field!=3: e.table=44
+	e.field=field
+	e.row=row
+	return e
+
+fn plan_texts_check_table(data: Slice[u8], entries: Arena[PlanTextsEntry], texts: PlanRange, i: u32) -> PlanError:
+	var error: Arena[u8]=arena_new(0)
+	let total=texts.len
+	for j in 0..<total:
+		let entry=entries.at(texts.start+j)
+		if not plan_validate_message(data:, text: entry.value, edit error:):
+			if error.len==0: return plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
+			return plan_texts_reference(field: 5, row: i)
+		if j!=0:
+			let prev=entries.at(texts.start+j-1)
+			if plan_texts_cmp(data:, x: prev.key, y: entry.key)>=0: return plan_texts_reference(field: 5, row: i)
+	return plan_error(tag: PLAN_OK, x: 0, y: 0)
+
+fn plan_texts_check_rows(data: Slice[u8], rows: Arena[PlanTextsLocale], entries: Arena[PlanTextsEntry]) -> PlanError:
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let name=row.name
+		if name.len==0 or plan_texts_table(data:, rows:, tag: name, fold: true, count: i)!=PLAN_NONE:
+			return plan_texts_reference(field: 2, row: i)
+		let e=plan_texts_check_table(data:, entries:, texts: row.texts, i:)
+		if e.tag!=PLAN_OK: return e
+	return plan_error(tag: PLAN_OK, x: 0, y: 0)
+
+fn plan_validate_texts(data: Slice[u8], rows: Arena[PlanTextsLocale], entries: Arena[PlanTextsEntry], locale, format: PlanTextsSlot) -> PlanError:
+	if locale.id!=PLAN_NONE:
+		if locale.kind!=2 or locale.owned or rows.len==0: return plan_texts_reference(field: 1, row: 0)
+	else:
+		if rows.len!=0: return plan_texts_reference(field: 2, row: 0)
+	var formats: u32=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let fmt=row.format
+		if fmt.len>0: formats+=1
+	if format.id!=PLAN_NONE:
+		if format.kind!=2 or format.owned or format.late or format.persist or format.id==locale.id or formats!=rows.len or formats==0:
+			return plan_texts_reference(field: 3, row: 0)
+	else:
+		if formats!=0: return plan_texts_reference(field: 4, row: 0)
+	return plan_texts_check_rows(data:, rows:, entries:)
+
+fn plan_texts_locale_call(op: u32, data: Slice[u8], edit r: PlanReader, edit dst: Arena[u8]) -> bool:
+	var rows: Arena[PlanTextsLocale]=arena_new(0)
+	var entries: Arena[PlanTextsEntry]=arena_new(0)
+	if not plan_texts_tables(edit r:, data:, edit rows:, edit entries:): return false
+	if op==6:
+		let locale=plan_texts_slot(edit r:, data:)
+		let format=plan_texts_slot(edit r:, data:)
+		let e=plan_validate_texts(data:, rows:, entries:, locale:, format:)
+		if e.tag==PLAN_OK: return true
+		if e.tag!=PLAN_BAD_REFERENCE: return false
+		if not dst.push(as_u8(e.field)): return false
+		return plan_writer_u32(edit dst:, v: e.row)
+	let locale=plan_texts_input_string(edit r:, data:)
+	var index: u32=PLAN_NONE
+	var cycle: u32=0
+	if op==7: index=plan_resolve_locale(data:, rows:, requested: locale)
+	if op==8:
+		let key=plan_texts_input_string(edit r:, data:)
+		index=plan_localized(data:, rows:, entries:, locale:, key:)
+	if op==9: index=plan_format_data(data:, rows:, locale:, edit cycle:)
+	if not plan_writer_u32(edit dst:, v: index): return false
+	if op==9 and index!=PLAN_NONE: return dst.push(as_u8(cycle))
+	return true

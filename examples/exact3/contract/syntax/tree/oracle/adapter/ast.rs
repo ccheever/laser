@@ -46,7 +46,7 @@ pub fn message(
             name.as_bytes(),
             &data,
             &ends,
-            p as u32,
+            u32::try_from(p).unwrap(),
             &mut dst,
         )
     } else {

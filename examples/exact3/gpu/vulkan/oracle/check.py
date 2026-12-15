@@ -1,0 +1,95 @@
+"""Rebuild the reference in a disposable workspace and compare the committed vectors."""
+import json, os, platform, re, shutil, subprocess, sys
+from pathlib import Path
+
+S = Path(os.environ["S"])
+laser = os.environ["LASER"]
+mode = sys.argv[1] if len(sys.argv)>1 else "check"
+commands = []
+
+def run(args, log, **kw):
+    p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
+    (S/log).write_text(p.stdout)
+    cmd = " ".join(map(str,args)).replace(str(S),"$S").replace(laser, "$LASER")
+    commands.append(dict(command=cmd, exit=p.returncode))
+    if p.returncode:
+        print(p.stdout[-2500:], file=sys.stderr)
+        raise SystemExit(p.returncode)
+    return p.stdout
+
+def harvest():
+    gpu = Path(os.environ["RUST_TREE"]).resolve()/"gpu"
+    tree = S/"reference"
+    if tree.exists():
+        shutil.rmtree(tree)
+    shutil.copytree(gpu,tree,ignore=shutil.ignore_patterns("target",".git"))
+    tests=tree/"vulkan/tests"
+    (tests/"gv_core.rs").write_text((tests/"presentation.rs").read_text()+"\n"+Path("oracle/harvest.rs").read_text())
+    args=["cargo","test","--manifest-path",tree/"Cargo.toml","--locked","--offline","-p","exact-gpu-vulkan","--test","gv_core"]
+    result=run(args,"harvest.log",env={**os.environ,"GV_VECTORS":str(S/"vectors")})
+    assert "test gv_harvest ... ok" in result
+    return sum(map(int,re.findall(r'test result: ok\. (\d+) passed',result)))
+
+def replay():
+    tests=[]
+    count=0
+    for line in Path("oracle/vectors").read_text().splitlines():
+        op,*data=line.split()
+        if op=="texture":
+            fmt,samples,present,*values=map(int,data)
+            assert len(values)==64
+            b="".join(f"\\x{x:02x}" for x in values)
+            tests.append(f'''pub fn test_gv_texture_{fmt}_{samples}_{present}() -> bool:
+	facets fuel
+	let wanted=b"{b}"
+	for i in 0..<64:
+		if gv_texture_usage(fmt: {fmt}, samples: {samples}, usage: i, presentation: {present})!=as_u32(wanted[i]): return false
+	return true
+''')
+            count+=len(values)
+        else:
+            raise ValueError(op)
+    assert count
+    (S/"replay.lsrk").write_text((S/"gv.lsrk").read_text()+"\n".join(tests))
+    report=json.loads(run([laser,"test",S/"replay.lsrk","--json"],"test.log"))
+    assert report["ok"] and report["passed"]==len(tests) and len(report["arms"])==3
+    print(count,"vectors",report)
+    return dict(vectors=count,tests=report["passed"],arms=report["arms"])
+
+def build():
+    src="\n".join(Path("core",p).read_text() for p in Path("core/join.txt").read_text().splitlines())
+    (S/"gv.lsrk").write_text(src+"\n")
+    r=run([laser,"build",S/"gv.lsrk","--lean","--release","--emit-abi",S/"abi","--static-lib",S/"libgv.a"],"lean.log")
+    print(r.splitlines()[0],file=sys.stderr)
+    elided,emitted=map(int,re.search(r'elided=(\d+), emitted=(\d+)',r).groups())
+    assert "Lean" in r
+    return dict(approved=elided,residual=emitted)
+
+def mutations():
+    refused={}
+    for name,old,new in [("drop presentation copy","flags=flags|5","flags=flags|4")]:
+        src=(S/"replay.lsrk").read_text()
+        assert src.count(old)==1
+        (S/"fault.lsrk").write_text(src.replace(old,new))
+        p=subprocess.run([laser,"test",S/"fault.lsrk","--json"],capture_output=True,text=True)
+        stats=json.loads(p.stdout)
+        assert p.returncode and stats["failed"]>0, name
+        refused[name]=stats["failed"]
+    return refused
+
+if mode in ("record","check"):
+    n=harvest()
+    if mode=="record":
+        shutil.copyfile(S/"vectors","oracle/vectors")
+    assert (S/"vectors").read_bytes()==Path("oracle/vectors").read_bytes(), "Rust vectors changed"
+lean=build()
+if mode=="bench":
+    from bench import benchmark
+    benchmark(S,run)
+    sys.exit(0)
+stats=replay()
+if mode=="check":
+    data=dict(exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],
+              rustc=run(["rustc","--version"],"rustc.log").strip(),host=[platform.system(),platform.machine()],
+              rust_harness_tests=n,commands=commands,rung1=lean,rung2=stats,mutations=mutations(),rung3="pending")
+    Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")

@@ -1,0 +1,146 @@
+fn scene_tree(edit links: Slice[u32], edit xy: Slice[f64]) -> bool:
+	links[1]=4
+	links[14]=1
+	links[4]=2
+	links[6]=1
+	links[7]=3
+	links[9]=2
+	xy[3]=0.125
+	xy[5]=0.125
+	return true
+
+fn scene_grid_step(edit grid: Slice[f64], links: Slice[u32], xy: Slice[f64], whole: bool, scale: f64, dirty, removed: Slice[u32], edit changed: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var stack: FixedArray[u32, 97]=fixed_new()
+	return scene_update(edit grid:, links:, xy:, whole:, scale:, dirty:, removed:, edit stack: stack.as_mut_slice(), edit changed:)
+
+fn scene_project(grid: Slice[f64], id: u32, y, h, top, height: f64) -> bool:
+	facets no_gc, fuel
+	var rect: FixedArray[f64, 4]=fixed_new()
+	var dst: FixedArray[f64, 4]=fixed_new()
+	rect[1]=y
+	rect[2]=21.0
+	rect[3]=h
+	if not scene_frame(grid:, parent: id, rect: rect.as_slice(), edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0.0 and dst[1]==top and dst[2]==21.0 and dst[3]==height
+
+@export_abi
+fn test_scene_adjacent_edges_use_the_absolute_layout_position() -> bool:
+	facets no_gc, fuel
+	var grid: FixedArray[f64, 15]=fixed_new()
+	var links: FixedArray[u32, 15]=fixed_new()
+	var xy: FixedArray[f64, 10]=fixed_new()
+	var changed: FixedArray[u32, 4]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let ok=scene_tree(edit links: links.as_mut_slice(), edit xy: xy.as_mut_slice())
+	if scene_grid_step(edit grid: grid.as_mut_slice(), links: links.as_slice(), xy: xy.as_slice(), whole: true, scale: 3.0, dirty: empty.as_slice(), removed: empty.as_slice(), edit changed: changed.as_mut_slice())!=0: return false
+	let third: f64=1.0/3.0
+	if not scene_project(grid: grid.as_slice(), id: 1, y: 0.125, h: 52.0, top: third, height: 52.0): return false
+	if not scene_project(grid: grid.as_slice(), id: 2, y: 0.0, h: 52.0, top: 0.0, height: 52.0): return false
+	if not scene_project(grid: grid.as_slice(), id: 4, y: 0.125, h: 0.125, top: 0.0, height: third): return false
+	if not scene_project(grid: grid.as_slice(), id: 4, y: 0.25, h: 12.0, top: third, height: 12.0): return false
+	if not scene_project(grid: grid.as_slice(), id: 4, y: -0.5, h: 1.0, top: -third, height: 1.0): return false
+	if not scene_project(grid: grid.as_slice(), id: 4, y: 0.5, h: 1.0, top: 2.0/3.0, height: 1.0): return false
+	if not scene_project(grid: grid.as_slice(), id: 0, y: 0.25, h: 4.0, top: third, height: 4.0): return false
+	var rect: FixedArray[f64, 4]=fixed_new()
+	var dst: FixedArray[f64, 4]=fixed_new()
+	rect[1]=338.828125
+	rect[2]=352.0
+	rect[3]=50.0
+	if not scene_frame(grid: grid.as_slice(), parent: 0, rect: rect.as_slice(), edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0.0 and dst[1]==1016.0/3.0 and dst[2]==352.0 and dst[3]==50.0 and xy[3]==0.125
+
+@export_abi
+fn test_scene_only_moves_that_change_a_parent_fraction_revisit_its_descendants() -> bool:
+	facets no_gc, fuel
+	var grid: FixedArray[f64, 15]=fixed_new()
+	var links: FixedArray[u32, 15]=fixed_new()
+	var xy: FixedArray[f64, 10]=fixed_new()
+	var changed: FixedArray[u32, 4]=fixed_new()
+	var dirty: FixedArray[u32, 2]=fixed_new()
+	var removed: FixedArray[u32, 2]=fixed_new()
+	let ok=scene_tree(edit links: links.as_mut_slice(), edit xy: xy.as_mut_slice())
+	let first=scene_grid_step(edit grid: grid.as_mut_slice(), links: links.as_slice(), xy: xy.as_slice(), whole: true, scale: 3.0, dirty: dirty.as_slice(), removed: removed.as_slice(), edit changed: changed.as_mut_slice())
+	xy[3]=xy[3]+10.0
+	dirty[0]=1
+	if scene_grid_step(edit grid: grid.as_mut_slice(), links: links.as_slice(), xy: xy.as_slice(), whole: false, scale: 3.0, dirty: dirty.as_slice(), removed: removed.as_slice(), edit changed: changed.as_mut_slice())!=0: return false
+	xy[3]=0.0
+	dirty[1]=1
+	if scene_grid_step(edit grid: grid.as_mut_slice(), links: links.as_slice(), xy: xy.as_slice(), whole: false, scale: 3.0, dirty: dirty.as_slice(), removed: removed.as_slice(), edit changed: changed.as_mut_slice())!=3: return false
+	if changed[0]!=1 or changed[1]!=2 or changed[2]!=3: return false
+	if not scene_project(grid: grid.as_slice(), id: 1, y: 0.125, h: 52.0, top: 0.0, height: 52.0): return false
+	xy[5]=0.0625
+	xy[3]=0.125
+	dirty[0]=2
+	let second=scene_grid_step(edit grid: grid.as_mut_slice(), links: links.as_slice(), xy: xy.as_slice(), whole: false, scale: 3.0, dirty: dirty.as_slice(), removed: removed.as_slice(), edit changed: changed.as_mut_slice())
+	if not scene_project(grid: grid.as_slice(), id: 2, y: 0.125, h: 4.0, top: 0.0, height: 4.0): return false
+	links[4]=0
+	links[13]=2
+	links[6]=4
+	dirty[1]=0
+	let third=scene_grid_step(edit grid: grid.as_mut_slice(), links: links.as_slice(), xy: xy.as_slice(), whole: false, scale: 3.0, dirty: dirty.as_slice(), removed: removed.as_slice(), edit changed: changed.as_mut_slice())
+	if not scene_project(grid: grid.as_slice(), id: 2, y: 0.125, h: 4.0, top: 1.0/3.0, height: 4.0): return false
+	dirty[0]=0
+	if scene_grid_step(edit grid: grid.as_mut_slice(), links: links.as_slice(), xy: xy.as_slice(), whole: false, scale: 2.0, dirty: dirty.as_slice(), removed: removed.as_slice(), edit changed: changed.as_mut_slice())!=4: return false
+	if not scene_project(grid: grid.as_slice(), id: 2, y: 0.125, h: 4.0, top: 0.0, height: 4.0): return false
+	links[6]=SCENE_DEAD
+	links[9]=SCENE_DEAD
+	links[13]=0
+	removed[0]=2
+	removed[1]=3
+	let last=scene_grid_step(edit grid: grid.as_mut_slice(), links: links.as_slice(), xy: xy.as_slice(), whole: false, scale: 2.0, dirty: dirty.as_slice(), removed: removed.as_slice(), edit changed: changed.as_mut_slice())
+	return grid[6]==0.0 and grid[9]==0.0
+
+fn scene_absolute_pixel(x, scale: f64) -> f64:
+	let v=x*scale+0.5
+	let base=i64_to_f64(f64_to_i64_sat(v))
+	if v<base: return base-1.0
+	return base
+
+@export_abi
+fn test_scene_delta_frames_match_the_absolute_edges_of_a_fresh_tree() -> bool:
+	facets no_gc, fuel
+	var links: FixedArray[u32, 291]=fixed_new()
+	var grid: FixedArray[f64, 291]=fixed_new()
+	var xy: FixedArray[f64, 194]=fixed_new()
+	var changed: FixedArray[u32, 96]=fixed_new()
+	var dirty: FixedArray[u32, 3]=fixed_new()
+	var removed: FixedArray[u32, 1]=fixed_new()
+	dirty[0]=65
+	dirty[1]=8
+	dirty[2]=23
+	for id in 1..<97:
+		links[(id-1)*3+1]=id
+		links[id*3]=id-1
+		xy[id*2]=0.0-i64_to_f64(as_i64(id))/64.0
+		xy[id*2+1]=i64_to_f64(as_i64((id*13)%63))/64.0
+	for k in 0..<3:
+		var s: f64=2.0
+		if k==1: s=3.0
+		if k==2: s=1.5
+		if scene_grid_step(edit grid: grid.as_mut_slice(), links: links.as_slice(), xy: xy.as_slice(), whole: true, scale: s, dirty: dirty.as_slice(), removed: removed.as_slice(), edit changed: changed.as_mut_slice())!=0: return false
+		for t in 0..<4:
+			var delta: f64=17.0
+			if t==1: delta=0.0-4.125
+			if t==2: delta=0.328125
+			if t==3: delta=0.5
+			for i in 0..<3:
+				let j=dirty[i]*2+1
+				xy[j]=xy[j]+delta
+			if scene_grid_step(edit grid: grid.as_mut_slice(), links: links.as_slice(), xy: xy.as_slice(), whole: false, scale: s, dirty: dirty.as_slice(), removed: removed.as_slice(), edit changed: changed.as_mut_slice())==SCENE_DEAD: return false
+			var rect: FixedArray[f64, 4]=fixed_new()
+			var dst: FixedArray[f64, 4]=fixed_new()
+			var pos: FixedArray[f64, 2]=fixed_new()
+			var absolute: FixedArray[f64, 2]=fixed_new()
+			rect[2]=30.375
+			rect[3]=44.0
+			for id in 1..<97:
+				rect[0]=xy[id*2]
+				rect[1]=xy[id*2+1]
+				if not scene_frame(grid: grid.as_slice(), parent: id-1, rect: rect.as_slice(), edit dst: dst.as_mut_slice()): return false
+				for a in 0..<2:
+					absolute[a]=absolute[a]+rect[a]
+					pos[a]=pos[a]+dst[a]
+					if f64_round(pos[a]*s)!=scene_absolute_pixel(x: absolute[a], scale: s): return false
+					if f64_round((pos[a]+dst[a+2])*s)!=scene_absolute_pixel(x: absolute[a]+rect[a+2], scale: s): return false
+	return true

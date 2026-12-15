@@ -5,6 +5,9 @@ import inputs
 
 name = sys.argv[1]
 modules = {
+    'colours': ('vendor/game/data/types vendor/game/core/vendor/game/data/text vendor/game/data/digest vendor/game/data/index vendor/base/snapshot/004/fields vendor/base/snapshot/004/number report colours', 'colours', 'colour'),
+    'devices': ('devices vendor/base/libm/remainder travel', 'units|hostpad', 'unused'),
+    'report': ('report', 'paint', 'paint_space'),
     'advance': ('clock advance', 'advance|split', 'invalid_request'),
     'clock': ('clock', 'clock_can_live', 'dormant_clock'),
     'seed': ('seed keys', 'seeded', 'disabled_faults'),
@@ -14,7 +17,7 @@ modules = {
     'tape': ('tape deliver', 'queue|retry|commit|attach|detach', 'tape'),
     'live': ('clock live', 'draw_request', 'live'),
     'work': ('work', 'work', 'reader_capacity'),
-    'data': ('vendor/game/core/vendor/game/data/text vendor/game/core/vendor/game/data/digest data held deliver', 'axis|resume|control|binding|raw|same|query', 'sparse|binding'),
+    'data': ('vendor/game/core/vendor/game/data/text vendor/game/data/types vendor/game/data/digest data held deliver', 'axis|resume|control|binding|raw|same|query', 'sparse|binding'),
     'held': ('held', 'hold|take', 'sparse'),
     'travel': ('devices vendor/base/libm/remainder travel', 'units|travel|wheel|blend|source|drive', 'no_sum_space|wheel'),
     'settings': ('vendor/game/core/vendor/game/data/text settings', 'settings|volume|restore|no_capacity', 'restore'),
@@ -23,8 +26,9 @@ modules = {
 }
 order, match, guards = modules[name]
 if name=='held':
-    order+=' vendor/game/core/vendor/game/data/text vendor/game/core/vendor/game/data/digest data deliver'
-code = '\n'.join(P(x+'.lsrk').read_text() for x in ('types '+order).split())+'\n'
+    order+=' vendor/game/core/vendor/game/data/text vendor/game/data/types vendor/game/data/digest data deliver'
+from sources import joined
+code = joined([x+'.lsrk' for x in ('types '+order).split()])+'\n'
 data = P('oracle/inputs.txt').read_text()
 def select(src, pattern):
     return ''.join(t for t in re.split('(?=pub fn test_gs_)',src)
