@@ -116,6 +116,26 @@ if sys.argv[1:] == ['columns']:
         'slot_overflow': ('if slot>4294967295:', 'if false:'),
         'directory_miss': ('return as_u32(slot)\n\treturn 4294967295', 'return as_u32(slot)\n\treturn 0'),
     }
+if sys.argv[1:] == ['writes']:
+    suite = 'writes_test'
+    edits = {
+        'no_owner': ('if strong==0: return 3', 'if strong==0: return 1'),
+        'weak_owner': ('strong==1 and weak==0', 'strong==1'),
+        'strong_owner': ('strong==1 and weak==0', 'strong<=2 and weak==0'),
+        'first_write': ('if written:', 'if not written:'),
+        'failed_clone': ('if not unique: return 3', 'if not unique: return 0'),
+        'repeat_mark': ('return 0\n\tif unique:', 'return 1\n\tif unique:'),
+        'reclone': ('if unique: return 1', 'if unique: return 2'),
+        'skip_copy': ('return 2\n\n// One', 'return 1\n\n// One'),
+        'digest_option': ('if known: return', 'if not known: return'),
+        'digest_value': ('known:, digest:, pending: false', 'known:, digest: 0, pending: false'),
+        'digest_clear': ('known:, digest: 0, pending: false', 'known:, digest:, pending: false'),
+        'empty_exchange': ('if first and occupied:', 'if first:'),
+        'drop_order': ('if first and occupied:', 'if occupied:'),
+        'resume': ('pending: true)', 'pending: false)'),
+        'exchange_mark': ('revision:, known: false, digest: 0)', 'revision: 0, known: false, digest: 0)'),
+        'changed_since': ('return revision>since', 'return revision>=since'),
+    }
 text = Path(suite+'.lsrk').read_text()
 for name, (old, new) in edits.items():
     assert text.count(old) == 1, (name, old)

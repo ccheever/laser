@@ -8,6 +8,7 @@ resources.lsrk
 hash_plan.lsrk
 columns.lsrk
 restore.lsrk
+writes.lsrk
 boundary.lsrk
 lending.lsrk
 vendor/game/store/base/column_stats.lsrk

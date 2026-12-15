@@ -362,3 +362,22 @@ The expanded four-row test passed all three arms on the original.
 The exact surviving edit now fails test_gc_restore_digest_options,
 with Pilot reporting slice.at(22) out of bounds (len=20). Retain that
 edit in the regular mutation suite.
+
+## Registered writes and retirement
+
+The write guard has four outcomes. A unique first mutable access
+marks the resource, a shared first access also requests a clone,
+and a repeat access reuses the unique value. A missing owner or
+a still shared value on retry refuses mutable access. A weak owner
+also rules out direct mutation. The K stamp carries the current mark
+and digest option. Replacement publishes a cleared stamp before
+releasing an old value. The DropResourceFirst fault reverses those
+events, so a panicking destructor can interrupt publication. The
+retained Rust code owns the payload, Rc lifetime, RefCell borrowing,
+the revision clock and calls into the registered clone and drop.
+
+On 378c10b8 the private ownership, revision boundary and interrupted
+replacement tests passed optimized, checked sanitizer and Pilot
+execution. All 16 targeted edits were refused. This is only the
+private part of the test suite. The later Rust trace and integrated
+run must pass before these paths contribute to the ledger.
