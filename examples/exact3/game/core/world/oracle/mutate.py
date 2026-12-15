@@ -153,6 +153,31 @@ if sys.argv[1:] == ['directory']:
         'list_index': ('return base+as_u64(index)', 'return base'),
         'list_absent': ('return 4294967296', 'return 4294967297'),
     }
+if sys.argv[1:] == ['proof']:
+    suite = 'proof_test'
+    edits = {
+        'begin_size': ('state.len!=6: return 16', 'state.len<5: return 16'),
+        'start_empty': ('if ticks==0: return 0', 'if ticks==0: return 1'),
+        'budget': ('state[1]=ticks', 'state[1]=1'),
+        'finish_size': ('state.len!=6 or action', 'state.len<5 or action'),
+        'finish_empty': ('or action==0 or', 'or action==15 or'),
+        'finish_done': ('action>14', 'action>15'),
+        'skip_request': ('state[0]!=as_u64(action)', 'state[0]==as_u64(action)'),
+        'action_order': ('var next=action+1', 'var next=action+2'),
+        'pre_step': ('state[2]=value', 'state[2]=0'),
+        'kept_hash': ('state[3]=value', 'state[3]=0'),
+        'loaded_hash': ('state[4]=value', 'state[4]=0'),
+        'table_size': ('slots.len<4 or slots[1]', 'slots.len<3 or slots[1]'),
+        'table_rows': ('slots[1]>as_u64((slots.len-4)/6)', 'slots[1]>as_u64((slots.len-4)/5)'),
+        'keys_size': ('slots[1]>as_u64(keys.len)', 'slots[1]>=as_u64(keys.len)'),
+        'opened_hash': ('opened: value, edit keys:', 'opened: state[3], edit keys:'),
+        'diagnostic': ('state[5]=as_u64(result.count)+1', 'state[5]=as_u64(result.count)'),
+        'release': ('next=13', 'next=14'),
+        'charge': ('state[1]-=1', 'state[1]-=0'),
+        'first_error': ('state[5]!=0: next=15', 'state[5]!=0: next=0'),
+        'budget_end': ('state[1]==0: next=0', 'state[1]==0: next=1'),
+        'resume': ('else: next=1', 'else: next=2'),
+    }
 if sys.argv[1:] == ['owned']:
     suite = 'owned_test'
     edits = {

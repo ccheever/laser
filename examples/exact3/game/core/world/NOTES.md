@@ -433,3 +433,29 @@ that comparison to a boolean. The K counters check final release and
 never model the Rust allocator. The first law of miri.rs still needs
 the Drift bodies, guard relocation, history and save/load comparison.
 The replay used ordinary rustc. No Miri or performance result follows.
+
+## Three-history scratch proof
+
+The observer in oracle/proof records each actual hash operand separately
+and places a drop sentinel before each history binding. Rust scope exit
+drops each history just before that sentinel. This observes the release
+order on successful iterations and early returns without inserting
+explicit drops. The three original proof cases and one seed passed.
+One test that requires exact attribution is ignored upstream.
+Fourteen proof calls supplied 509 events with 37 tick attempts, seven
+normal exits and seven discrepancies. Two K tests passed the three
+native arms. Wasm matched and 21 targeted edits failed. The private
+test retries malformed completions without losing the outstanding
+request and checks the u64 maximum tick budget.
+
+The initial standalone observer compile used unrelated Cargo paths
+and reported E0463 for exact_game_core. Adding the direct archives
+alone still omitted libm. The full matching dependency set passed.
+The clean harness uses the Cargo JSON captured by columns/check.sh.
+The integrated native harness passed 19 tests with one upstream ignore.
+This is a focused run and does not update the group receipt. The
+library built for both targets. Wasm approved 692 of 1,253 sites.
+
+The earlier 85-test World count omitted two separate order controls
+that also passed. Future receipts derive the total from each parity
+log including order/control.log and record those counts separately.

@@ -504,3 +504,15 @@ release. This bounded case uses 4 KiB of payload pages and 36 bytes
 of metadata. Allocation behavior for longer strings, unbounded stores
 and general Rust destructors is outside the experiment. No production
 join changes. The miri.rs row stays partial.
+
+[observed] The new [scratch proof driver](world/proof.lsrk) takes
+six u64 words and requests each action from the caller. Rust keeps
+the histories, callback bodies and unwind guards. K now controls the
+order of capture, reset, stepping and hashing, the first divergent
+tick and the release of both shadows. The fixed trace is 509 events
+across 14 proof calls, including two empty calls and seven mismatches.
+Both three-arm tests and the Wasm replay passed. Twenty-one targeted
+mutations failed tests. The integrated adapter passed 19 focused
+tests, one ignored. This is a new round trip for each operation and a
+48-byte control loan. Its cost has not been measured. The full World
+receipt predates this change.

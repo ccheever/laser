@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 4,950 lines of oracle code include the Rust observers, K replay driver,
+Its 5,199 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -55,9 +55,20 @@ specializes CostGame and Panics. It advances epochs, applies the fault
 flag for repeated clears and checks retry after both kinds of failure.
 The proof comparison receives the three hash words from history and
 returns all type keys used at the first mismatch. A short key output
-reports the full count for retry. The simulation caller creates and
-steps the histories. The group check also records the real Rust scratch
-tests. Rust still executes arbitrary user callbacks in those traces.
+reports the full count for retry.
+
+The [proof driver](proof.lsrk) owns the tick budget, action order,
+three hashes and first divergent tick. Start with gc_proof_begin on six
+exclusive u64 words. Follow each returned request once, then pass its
+number to gc_proof_finish with the returned tick or hash. At the third
+hash, lend all current scratch metadata and one output key per registered
+type. A refused completion returns 16 and leaves the request pending.
+The mismatch action 12 reports state[2] and the first state[5] minus
+one keys. Complete both release requests before returning a mismatch
+(15) or success (0). The Rust adapter supplies the histories and runs
+the individual operations. During unwinding its scoped variables
+release the histories in reverse order. Scratch callbacks and typed
+destructors remain Rust.
 
 ## Resources and capability boundaries
 

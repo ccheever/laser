@@ -46,7 +46,9 @@ The integration adapter links the joined production library. It delegates
 the methods above, Tick construction, tick frequency, fixed-step duration
 and length-prefixed ordinary resource hashing to the generated ABI.
 It also delegates scratch storage sizing, epochs, loan conflicts, clear
-and retry policy, and proof comparison to [World](world/scratch.lsrk).
+and retry policy to [World](world/scratch.lsrk). K schedules the
+[proof histories](world/proof.lsrk) and decides when to stop,
+which scratch keys to report and when to release the two copies.
 The Rust scratch bridge translates opaque TypeId values into stable
 tokens, retains typed boxes and invokes game callbacks. The three
 simulation histories and unwind mechanism stay in Rust.
@@ -911,8 +913,8 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,179 lines of oracle/base code and 513 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 353
+The 1,179 lines of oracle/base code and 542 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 382
 lines are Rust forwarding code and 160 prepare and run the overlay.
 Another 189 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py
 and oracle/join.py probe record support, assemble the crate and map
