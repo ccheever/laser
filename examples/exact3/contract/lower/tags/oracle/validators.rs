@@ -117,7 +117,8 @@ fn validators() {
             list("list", &[("virtualized", yes.clone()), (name, v.clone())]);
         }
     }
-    for tag in ["view", "dialog"] {
+    list("list", &[("scroll-start", num(0.)), ("scroll-start", num(1.))]);
+    for tag in ["view", "dialog", "column"] {
         let t = tags::tag(tag).unwrap();
         let fixed = Stream::fixed(&t);
         for parent in [false, true] {

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/roles.rs,63,src,complete,3,roles.lsrk valued.lsrk spelling.lsrk lookup.lsrk tables.lsrk,Literal result tree and ARIA checks
-contract/lower/src/spelling.rs,86,src,complete,3,spelling.lsrk lookup.lsrk tables.lsrk,All admission predicates used by lowering
-contract/lower/src/tags.rs,1501,src,complete,3,tables.lsrk lookup.lsrk validation.lsrk tree.lsrk link.lsrk,Lookup and validation plus ordered recipient keys and link binding requests
-contract/lower/src/tags/valued.rs,67,src,complete,3,valued.lsrk lookup.lsrk tables.lsrk,Admission and full row order
+contract/lower/src/roles.rs,63,src,complete,2,roles.lsrk valued.lsrk spelling.lsrk lookup.lsrk tables.lsrk,Literal result tree and ARIA checks
+contract/lower/src/spelling.rs,86,src,complete,2,spelling.lsrk lookup.lsrk tables.lsrk,All admission predicates used by lowering
+contract/lower/src/tags.rs,1501,src,complete,2,tables.lsrk lookup.lsrk validation.lsrk tree.lsrk link.lsrk,Lookup and validation plus ordered recipient keys and link binding requests
+contract/lower/src/tags/valued.rs,67,src,complete,2,valued.lsrk lookup.lsrk tables.lsrk,Admission and full row order

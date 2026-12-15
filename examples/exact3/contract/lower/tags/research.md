@@ -84,3 +84,13 @@ Spelling probes include the nonletter state separator, a last-byte
 mismatch, the short-name filter and ambiguity inherited from an earlier
 token. The length prefilter in the style loop duplicates the first guard
 in the edit test. See [equivalent mutations](../mutation-survivors.tsv).
+
+The validation audit found four omissions in 40 trials. Added a
+minimum-size opaque row, duplicate scroll starts at different offsets,
+the column fixed styles in every wrap case and separate invalid tag and
+row streams. Each change also has a dedicated mutation in check.sh.
+One extra tree mutation changed the binary search from lo < hi to
+lo <= hi and stalled in Node for 169 seconds. The process was stopped
+and logged separately in scratch/tree-m19-timeout.log. This was a
+timeout, even if kmutate classifies the process exit as refusal.
+The portable visitor driver now bounds the Node child to 30 seconds.

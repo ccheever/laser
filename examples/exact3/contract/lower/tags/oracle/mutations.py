@@ -66,3 +66,9 @@ seeds += [
     ('link','if completion!=1: return CL_NONE','if completion==1: return CL_NONE'),
     ('link','  return 75\n','  return 74\n'),
 ]
+seeds += [
+    ('list','if attrs.len-p<9:', 'if attrs.len-p<=9:'),
+    ('list','name: b"scroll-start", last: false', 'name: b"scroll-start", last: true'),
+    ('wrap','if cl_tags_named(a: fixed, p:, name: b"position_type") and cl_tags_is(a: fixed, p:, word: b"absolute"):', 'if true:'),
+    ('flex','if not cl_text(tag) or not cl_tags_valid(attrs): return CL_NONE', 'if not cl_text(tag) and not cl_tags_valid(attrs): return CL_NONE'),
+]

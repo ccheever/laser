@@ -20,4 +20,4 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as work:
                     '--dev','--lean',*[arg for name in names for arg in
                                      ('--wasm-export','laser_'+name)]],
                    cwd=work,check=True)
-    subprocess.run(['node',oracle/'wasm.js',str(len(names))],cwd=work,check=True)
+    subprocess.run(['node',oracle/'wasm.js',str(len(names))],cwd=work,check=True,timeout=30)

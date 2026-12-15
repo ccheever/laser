@@ -131,6 +131,9 @@ fn cl_tags_test_validation(mode: u32, a, b: Slice[u8], parent: bool, code: u64, 
 pub fn test_cl_tags_bad_attr_stream() -> bool:
   facets no_gc, fuel
   var dst: FixedArray[u8,1]=fixed_new()
+  if not cl_tags_valid(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+  if cl_tags_flex_container(tag: b"\xff", attrs: b"", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_tags_flex_container(tag: b"", attrs: b"x", edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_tags_valid(b"\x01"): return false
   if cl_tags_valid(b"\x01\x01\x00\x00\x00\x00\x00\x00\x00"): return false
   if cl_tags_valid(b"\x01\x01\x00\x00\x00\x00\x00\x00\x00\xff"): return false
