@@ -163,13 +163,13 @@
     "vendor/base: 6 files match 006, copied 0"
   ],
   "lean": {
-    "approved": 617,
-    "residual": 448,
+    "approved": 619,
+    "residual": 444,
     "modules": 8
   },
   "tests": {
     "ok": true,
-    "passed": 105,
+    "passed": 108,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -179,12 +179,12 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 4545.053
+    "elapsed_ms": 6172.418
   },
   "wasm32": {
-    "approved": 617,
-    "residual": 448,
-    "calls": 267
+    "approved": 619,
+    "residual": 444,
+    "calls": 273
   },
   "adapter_skips_refused": 8,
   "generated": {

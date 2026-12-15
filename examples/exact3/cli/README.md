@@ -2,7 +2,7 @@
 
 Experimental. Keep shipping Rust in place. The [plan](PLAN.md) defines
 ownership and the [ledger](coverage.csv) distinguishes working code from
-the target API below. [Groups](GROUPS.tsv) includes every source and test
+the target API below. See the [lane report](REPORT.md) for the integration results. [Groups](GROUPS.tsv) includes every source and test
 at the pin. This crate has no Cargo reverse dependency. The session
 verifier invokes the real binary in its cli integration suite.
 
@@ -69,15 +69,17 @@ and projects typed arguments. It contains no fallback formatter.
 * Run `./check.sh k` for the committed K and vectors without a Rust tree.
 * Run `./check.sh` with RUST_TREE at the pin to compare fresh and stored
   vectors, check Lean, run three-arm replay and Wasm, probe skipped
-  adapter calls, and run both stock and integrated suites. Test workspaces
+  adapter calls, compare one million generated rows, and run both stock
+  and integrated suites. The driver compares every named outcome and
+  checks that the test files still match the pin. Test workspaces
   and full logs are under CARGO_TARGET_DIR/xcli. A failing Rust suite
   makes the command fail even if stock and adapter agree.
 * Run `./check.sh bench` for matched samples. [Research](research.md)
   explains the controls and performance regression against tuned Rust.
-* Use `kmutate manual/help.lsrk --root . --run './check.sh core' --max 40`.
-  Use core also for spec, words for words and replay for reference.
+* Use `kmutate manual/help.lsrk --root . --run './check.sh core' --max 200`.
+  Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-Scaffolding at this revision is 860 lines of driver, benchmark and
+Scaffolding at this revision is 940 lines of driver, benchmark and
 harness source in oracle/ plus 315 lines in oracle/adapter/ including
 the negative probe. Generated bindings and vectors earn no source credit.
