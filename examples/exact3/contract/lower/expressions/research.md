@@ -36,3 +36,58 @@ locale baking. The adapter exercises the crate tests in a disposable copy.
 The first run with shape and command substitution passed 205 ordinary tests,
 25 exact-core-eval tests and 3 width tests. Only shape registration ran in
 the last group, so the width ledger remained open.
+
+## What the tests establish
+
+The ordinary lowering tests alone missed both evaluator cursors. A separate
+Cargo example invokes the real public evaluation APIs in the adapted
+workspace and compares the harvested output. The stock harvest compiles
+the private shape source against a recorder. The adapted capture invokes
+the K schedule through the same recorder. The stock Plan assembler also
+supplies reference bytes for private checked rows where no source context
+is available. These synthetic rows test instruction order and operands,
+not type checking. The action, function, route, assertion and constant
+fixtures additionally start with source text and the pinned front end.
+Only four reveal inputs are extracted from a repository regression test.
+The harness does not extract every fixture of the surrounding crate.
+
+The value generator uses seed 1243. One eighth of its inputs enumerate
+all tag bytes with varying suffixes. The others nest scalar, option,
+record and list encodings and vary truncation, byte corruption, trailing
+data and depth. Unmodified Plan accepted 399,236 and refused 600,764.
+On accepted inputs the comparison covers each operation, raw numeric
+bits and concatenated text. On refusal it compares the Rust debug text
+including counts and lengths. The generated comparison uses the native
+release ABI. The smaller committed set also runs in the sanitizer,
+interpreter and Wasm. Validated static references retain one cache entry
+per declared name. No type ID enters the K cache before publication.
+
+The command workload includes Vec allocation, projection to explicit
+indices, UTF-8 range checks, ABI crossing and reconstruction of borrowed
+references. Median elapsed time in the first seven pairs was 4.71 ms for
+Rust and 63.07 ms for K per 100,000 calls. Median process peak RSS was
+2,228,224 and 2,441,216 bytes respectively. In the final rerun recorded
+in oracle/bench-current.csv the respective medians were 6.25 and 91.71
+ms, and 2,211,840 and 2,457,600 bytes. Other builds were running on this
+shared machine. The result measures a bridge with packing on each call,
+and cannot predict the performance of a K caller retaining its rows.
+
+## Dependencies and limitations
+
+The unchanged Plan files in vendor/plan are from the lead's Plan snapshot.
+The type algebra and collection files are copied from the contract types
+port. The base snapshot is supplied by the lead. For picture validation
+the K pass uses base_map_bytes and its own last-attribute selection.
+The group-local postorder projection, request cursors and checked row
+conversions stand in for live job services. No host string or number
+formatter has been substituted for expression templates. Template
+compilation remains in the unported visitor.
+
+A marker written after each ABI call permits the adapter probe to detect
+a skipped call even when the selected fixture has the same final output.
+The recorded answers_changed field distinguishes these cases. A marker
+alone is weaker than an observed result change. The three operand tests
+exercise the original generated wide programs. The first refusal belongs
+to the type checker, the second to the expression operand check and the
+last to foundation's local cursor. They share a single sequential run.
+None of their Rust test bodies is translated or edited.

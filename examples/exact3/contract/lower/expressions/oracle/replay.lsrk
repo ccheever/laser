@@ -349,3 +349,36 @@ fn cl_expressions_picture_check(name, want: Slice[u8], expected: u32) -> bool:
   if got!=expected: return false
   nodes[3]=1
   return cl_expressions_share_pictures(text: buf.as_slice().take(end), nodes: nodes.as_slice(), attrs: attrs.as_slice(), files: files.as_slice(), edit slots: slots.as_mut_slice())==0
+
+pub fn test_cl_expressions_statement_boundary() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,15]=fixed_new()
+  var edges: FixedArray[u32,2]=fixed_new()
+  var body: FixedArray[u8,8]=fixed_new()
+  rows[0]=24
+  rows[5]=32
+  rows[7]=1
+  rows[10]=42
+  rows[11]=1
+  rows[12]=1
+  edges[1]=1
+  let expression=cl_stmts(rows: rows.as_slice(), edges: edges.as_slice(), edit code: body.as_mut_slice(), body: 0, scope: 0)
+  if expression!=CL_NONE: return false
+  let single=cl_stmts(rows: rows.as_slice(), edges: edges.as_slice(), edit code: body.as_mut_slice(), body: 1, scope: 0)
+  if single!=3 or body[0]!=4 or body[1]!=37: return false
+  let block=cl_stmts(rows: rows.as_slice(), edges: edges.as_slice(), edit code: body.as_mut_slice(), body: 2, scope: 0)
+  return block==4 and body[2]==39
+
+pub fn test_cl_expressions_assert_commit() -> bool:
+  var flags: FixedArray[u32,1]=fixed_new()
+  flags[0]=1
+  var c: FixedArray[u32,5]=fixed_new()
+  var out: FixedArray[u32,3]=fixed_new()
+  var errors: FixedArray[u32,1]=fixed_new()
+  if cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: out.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 0, value: 0, locale: false, format_ready: false)!=0x100000000: return false
+  if cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: out.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 1, value: 7, locale: false, format_ready: false)!=0x200000000: return false
+  let short=cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: out.as_mut_slice().take_mut(2), edit errors: errors.as_mut_slice(), reply: 1, value: 8, locale: true, format_ready: false)
+  if short!=0x7ffffffff or c[2]!=7 or c[3]!=0: return false
+  if cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: out.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 1, value: 8, locale: false, format_ready: true)!=0x300000000: return false
+  if out[0]!=0 or out[1]!=7 or out[2]!=8 or c[3]!=1: return false
+  return cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: out.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 1, value: 9, locale: false, format_ready: false)==0x7ffffffff

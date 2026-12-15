@@ -158,12 +158,22 @@ for name in re.findall(r'pub fn (test_cl_expressions_\w+)\(',suite):
 run('wasm',laser,*wasm)
 print(run('wasm_test','node',oracle/'wasm.js',str(total)),flush=True)
 faults=[('modules[j]!=0 or','modules[j]==0 or'),('size+i\n','size+i+1\n'),('b"title text url files "', 'b"url text title files "')]
+faults.extend([
+    ('if budget.steps>=32768:', 'if budget.steps>32768:'),
+    ('if tag==31: op=49', 'if tag==31: op=48'),
+    ('if tag==33: return plan_asm_store_slot', 'if tag==33: return plan_asm_load_slot'),
+    ('        op=14', '        op=13'),
+    ('if phase==2:', 'if phase==1:'),
+    ('and want==2 and same_entity', 'and want==2 and not same_entity'),
+    ('if body>=rows.len/5 or rows[body*5]<32:', 'if body>=rows.len/5 or rows[body*5]<=32:'),
+])
 for i,(old,new) in enumerate(faults):
     assert body.count(old)==1
     (work/'fault.lsrk').write_text(prefix+body.replace(old,new)+'\n'+tests)
     p=subprocess.run([laser,'test','fault.lsrk'],cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     (work/f'fault{i}.log').write_text(p.stdout)
     assert p.returncode and 'FAIL test_cl_expressions_' in p.stdout,p.stdout[-300:]
+    print('rejected',i+1,old.strip(),flush=True)
 ev=dict(host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
         rust=run('rust','rustc','--version').strip(),
         compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
