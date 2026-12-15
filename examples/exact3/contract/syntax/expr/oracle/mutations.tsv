@@ -19,8 +19,8 @@ template.lsrk	55	1	end.status!=0	true	refused
 template.lsrk	64	1	not cs_ex_marker(edit tail:, edit tokens:, kind: 11, at:, begin:, code: 0)	true	refused
 driver.lsrk	2	1	f.state==CS_EX_BEGIN	true	refused
 driver.lsrk	94	1	mode==1	false	refused
-flow.lsrk	100	1	h.dup==0	false	refused
-flow.lsrk	118	1	true	false	refused
+flow.lsrk	85	1	false	true	refused
+flow.lsrk	101	1	h.dup==0	false	refused
 slate.lsrk	84	1	cs_p_peek_kind(p:, tokens:)==CS_T_NEWLINE and cs_ex_kind(tokens:, i: p.pos+1)==CS_T_INDENT	false	refused
 slate.lsrk	103	1	h.indent==1 and cs_ex_disabled(edit p:, tokens:, text:, edit h:)	true	refused
 annotations.lsrk	78	1	==	!=	refused

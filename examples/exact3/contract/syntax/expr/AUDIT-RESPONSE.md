@@ -47,6 +47,17 @@ duplicates. A mutation that accepts differing bytes as equal must
 fail surface_82. The native audit includes the corresponding Slate
 declarations. The change requires no shared ABI update.
 
+### Third audit verification
+
+The clean Linux x86-64 archive at e9fb341e2 passed the full check
+on compiler 91ed8193. The 382 three-arm tests and Wasm replay agreed
+with Rust. All 33 mandatory mutations failed their designated cases.
+The 82 audit comparisons, 1.2 million mixed inputs, 38 million direct
+calls, one million UTF-8 comparisons and 168 Cargo tests passed.
+Both targets built without RUST_TREE. The four vendor files already
+matched snapshot 006. The separate sweep rejected all 32 sampled
+changes with no timeouts. All four coverage rows remain at rung 3.
+
 ## Second audit of 49a000de2
 
 I reopened expr.rs and vnext.rs at rung 2. The earlier adapter differed
