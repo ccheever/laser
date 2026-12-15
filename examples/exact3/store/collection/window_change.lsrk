@@ -245,3 +245,48 @@ pub fn col_notice_actions(coverage,affected,commit: bool) -> u32:
 @export_abi
 pub fn col_notice_track(id,target: u32,selected,anchor: bool) -> bool:
 	return target==id and selected and anchor
+
+@export_abi
+pub fn col_values_equal(meta: Slice[u64],bytes: Slice[u8],edit h: Slice[u64]) -> bool:
+	if not ca_init(edit h:): return false
+	var ix: FixedArray[u32,2]=fixed_new()
+	let a=col_in_values(edit h:,meta:,bytes:,edit cursor: ix.as_mut_slice())
+	let b=col_in_values(edit h:,meta:,bytes:,edit cursor: ix.as_mut_slice())
+	if a==0 or b==0: return false
+	return ca_key_same(h:,a:,b:)
+
+// Walk marks before inspecting the point journal. A positive intersection
+// stops the walk immediately. Cursor words are the operation and span slot.
+@export_abi
+pub fn col_notice_walk(edit cur: Slice[u64],count: u64,overlap,coverage,commit: bool) -> u32:
+	if cur.len<2: return 0
+	if cur[0]==0:
+		cur[1]=0
+		if count!=0:
+			cur[0]=1
+			return 1
+	if cur[0]==2 and not overlap and cur[1]<count: cur[1]+=1
+	if not overlap and cur[1]<count:
+		cur[0]=2
+		return 2
+	let action=col_notice_actions(coverage:,affected: overlap,commit:)
+	if action==1: return 3
+	if action==2: return 4
+	return 0
+
+// Two independent Store iterators. 1 reads the next order or field,
+// 2 reads the next point. A missing item ends just its own pass.
+@export_abi
+pub fn col_notice_visit(pass: u32,present: bool) -> u32:
+	if pass==0: return 1
+	if pass==1:
+		if present: return 1
+		return 2
+	if pass==2 and present: return 2
+	return 0
+
+@export_abi
+pub fn col_notice_update(tracked,anchor,prior,replacement: bool) -> u32:
+	var flags=as_u32(replacement)
+	if tracked and anchor and (prior or replacement): flags=flags|2
+	return flags

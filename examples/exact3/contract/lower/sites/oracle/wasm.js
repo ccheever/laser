@@ -3,11 +3,12 @@ const assert = require("node:assert/strict");
 const suite = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("suite.wasm"))).exports;
 const tests = Object.keys(suite).filter(k => k.startsWith("laser_test_cl_sites_"));
 assert.equal(tests.length, Number(process.argv[2]));
-const bytes = new Uint8Array(suite.memory.buffer);
-const ptr = bytes.length - 8;
+// Reserve a host page for the result. A guest arena can grow memory,
+// detaching previous JS views even when the result address is unchanged.
+const ptr = suite.memory.grow(1) * 65536;
 for (const name of tests) {
-  bytes[ptr] = 0;
+  new Uint8Array(suite.memory.buffer)[ptr] = 0;
   assert.equal(suite[name](ptr), 0, name);
-  assert.equal(bytes[ptr], 1, name);
+  assert.equal(new Uint8Array(suite.memory.buffer)[ptr], 1, name);
 }
 console.log(tests.length, "wasm tests passed");

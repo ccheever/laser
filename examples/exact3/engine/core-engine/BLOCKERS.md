@@ -258,3 +258,31 @@ require making it public. Explicit target builds would still need a join.
 Joining all of bounds.lsrk made the mutation anchor
 `if not opened: return 0` ambiguous. The replay now targets the nested
 branch in the revision controller.
+
+### Returning a literal view at 9d7587d8
+
+The usage probe varied the borrowed package name for successive rows.
+Its Rust loan was a static string. The attempted equivalent was
+
+```text
+fn ce_example_name() -> Slice[u8]:
+	return b"local/"
+
+@export_abi
+fn test_ce_loan() -> bool:
+	var name=b""
+	name=ce_example_name()
+	return name.len==6
+```
+
+The actual probe reported
+
+```text
+[LSR1002] function `ce_usage_name` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+[LSR1013] derived slice/view `name` must be a non-rebindable `let` binding (not `var`)
+[LSR1013] cannot rebind slice/view `name` (prevents stack-view escape, LLP 0017.000 §1.1–1.2)
+```
+
+A function returning a view into literal storage would suffice. The
+working probe calls ce_usage with the literal at each branch and
+returns its scalar token. No persistent owner retains the slice.

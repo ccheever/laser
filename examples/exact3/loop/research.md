@@ -251,3 +251,55 @@ and retained the byte check. Base 006 was already current. No other
 group directory or type change request had arrived. The check now
 compares replay field counts explicitly for Python 3.9 and turns off
 release Cargo LTO for the portable integration build.
+
+The complete check on the new compiler passed both group drivers,
+including 779 distinct scheduler cases in 78 batches, 1,952 Wasm
+observations, 4,899 unit cases and both release comparisons. The joined
+native and Wasm targets each retained 122 approvals and 53 residual
+sites. No approval was lost. Standalone scheduler and query builds also
+kept their previous counts. The joined binary replayed 978 scheduler
+observations and 4,897 unit observations. The per-group timings and
+original broad mutation sweeps above predate update 4. Both groups ran
+their named faults again with the new compiler.
+
+The old workaround for typed row slices changed. The previously rejected
+local Slice[LoEntry] now builds. Imported LoJob fails as either a Slice
+or SlabView with LSR1003. A one-field imported row reproduces it. All 89
+record parameters and results still succeed. Keep the existing projections.
+
+## Stock fixture volume
+
+After merging 3b5476346, the unmodified scheduler suite stopped at
+hourly/schedule_tests.rs:127 in the case
+real_shell_resources_quiet_failure_and_tree_writes_use_the_same_runner.
+Its second run dispatches through the normal free-space check.
+This occurred before the adapter or replay. The relevant output was
+
+```
+called `Result::unwrap()` on an `Err` value: "hourly-disk-space: 29463003136 bytes available on the volume for target/hourly. To dispatch, free disk space until 34359738368 bytes are available and retry scripts/hourly."
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 495 filtered out; finished in 21.23s
+```
+
+LOOP_FIXTURE_DIR allows the temporary test repositories to use the
+larger local volume. The disk test and the fixture are unchanged.
+
+The rerun with the alternate fixture directory passed all 13 stock cases,
+15 capture cases and the adapter checks. It exercised 771 distinct
+scheduler observations in 78 batches per arm and 1,956 calls in Wasm.
+The units replay passed 228 batches per arm. See units/research.md for
+its scope. The joined builds now include Active and report 164 approvals
+and 161 remaining sites on each target. The same Wasm module replayed
+978 scheduler calls, 4,897 unit queries and 828 price events, plus all
+503 fields across 89 records. No other group directories or requests had
+landed as of 3b5476346.
+
+## Joined ranking and package queries
+
+The 14:55 UTC fetch returned 3b5476346 again. No additional group
+directories or notes appeared. The complete check at ecb4da07f passed
+with 204 approvals and 220 residual sites per joined target. Its Wasm
+module replayed 978 scheduler observations, 4,897 unit queries, 836 price
+events, 71 ranking calls and 185 dependency queries alongside all 503
+field checks. Schedule had 776 distinct answers in 78 batches and the
+units suite passed 466 batches in each arm. The coverage snapshot in
+this run preceded the final budget mutation sweep at 30bc1f244.

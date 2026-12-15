@@ -59,6 +59,17 @@ FAULTS = [
     ('gap_projection','if id!=28 or rows[1]!=29','if id!=28 and rows[1]!=29'),
     ('gap_projection','rows[1]!=29 or not cl_same','rows[1]!=29 and not cl_same'),
     ('gap_projection','if id!=28 or rows[1]!=29 or not cl_same(a: name, b: b"gap")','if false'),
+    ('binary_depth','if depth<2: return 5','if depth<1: return 5'),
+    ('key_spaces','if slot==CL_NONE or dst[slot]!=kind:', 'if slot==CL_NONE:'),
+    ('declared','for j in 0..<name.len:', 'for j in 1..<name.len:'),
+    ('body','if not cl_sites_parent_fits(base:, parent:):', 'if parent>=count or not cl_sites_parent_fits(base:, parent:):'),
+    ('binding_pages','if id>65535:', 'if id>=65535:'),
+    ('binding_pages','slots[key]=slot', 'slots[key]=CL_NONE'),
+    ('arm_operands','next==code.len or code[next]!=CL_SITES_NEG', 'false'),
+    ('arm_operands','if name[i]!=ch: return false','if name[i]!=ch: return true'),
+    ('parents','return parent<=CL_NONE-base', 'return parent<CL_NONE-base'),
+    ('declaration_limits','if start>text.len or size>text.len-start:', 'if start>=text.len or size>text.len-start:'),
+    ('declaration_limits','if start>text.len or size>text.len-start:', 'if start>text.len or size>=text.len-start:'),
 ]
 
 def variants(body,tests):

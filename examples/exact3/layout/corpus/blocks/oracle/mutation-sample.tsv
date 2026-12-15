@@ -1,0 +1,27 @@
+file	line	class	was	became	result	seconds	source
+blocks/aligned_collapse.lsrk	4	1	<	<=	refused	5	if index>=270 or row.len<4: return false
+blocks/aligned_collapse.lsrk	9	1	true	false	refused	5	return true
+blocks/block_justify.lsrk	4	1	>=	>	refused	5	if index>=2 or row.len<1: return false
+blocks/block_justify.lsrk	11	1	index>=8 or row.len<1	true	refused	5	if index>=8 or row.len<1: return false
+blocks/button_box.lsrk	20	1	>=	>	refused	7	if index>=4 or row.len<3: return false
+blocks/button_box.lsrk	36	1	<	<=	refused	5	if index>=3 or row.len<1: return false
+blocks/calculated_width.lsrk	6	1	==	!=	refused	4	if name.len==14 and name.eq_at(0,b"zero-over-zero"): return 0
+blocks/calculated_width.lsrk	10	1	name.len==18 and name.eq_at(0,b"negative-over-zero")	false	refused	5	if name.len==18 and name.eq_at(0,b"negative-over-zero"): sign=-1
+blocks/clamp.lsrk	21	1	or	and	refused	6	if index>=4 or row.len<2: return false
+blocks/clamp.lsrk	29	1	index>=2 or row.len<1	true	refused	12	if index>=2 or row.len<1: return false
+blocks/clearance_nested.lsrk	4	1	<	<=	refused	6	if index>=96 or row.len<6: return false
+blocks/clearance_nested.lsrk	15	1	true	false	refused	5	return true
+blocks/floats.lsrk	7	1	==	!=	refused	5	if (index/16)==2: row[0]=287
+blocks/floats.lsrk	31	1	true	false	refused	5	return true
+blocks/margins.lsrk	20	1	pair==1	true	refused	5	if pair==1: minimum=1
+blocks/margins.lsrk	24	1	pair>=8	true	refused	6	if pair>=8: height=173*64+33
+blocks/rtl_overflow.lsrk	4	1	>=	>	refused	5	if index>=300 or row.len<5: return false
+blocks/rtl_overflow.lsrk	15	1	index>=5 or row.len<1	true	refused	7	if index>=5 or row.len<1: return false
+blocks/rtl_placement.lsrk	4	1	<	<=	refused	5	if index>=432 or row.len<5: return false
+blocks/rtl_placement.lsrk	15	1	<	<=	refused	5	if index>=96 or row.len<5: return false
+blocks/style_support.lsrk	4	1	<	<=	refused	4	if index>=2 or row.len<1: return false
+blocks/style_support.lsrk	11	1	<	<=	refused	4	if index>=3 or row.len<1: return false
+blocks/viewport_direction.lsrk	8	1	==	!=	refused	4	if (index/4)%3==2: row[1]=961
+blocks/viewport_direction.lsrk	14	1	(index/4)%3==2	false	refused	4	if (index/4)%3==2: row[3]=41
+blocks/writing_mode.lsrk	4	1	==	!=	refused	5	if count==0: return -1
+blocks/writing_mode.lsrk	4	1	count==0	false	refused	4	if count==0: return -1

@@ -1,0 +1,101 @@
+fn tc_profile(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	var id: u32=5
+	if tc_fold(s:, a:, t: b"app-store") or tc_fold(s:, a:, t: b"appstore") or tc_fold(s:, a:, t: b"app store"): id=0
+	if tc_fold(s:, a:, t: b"play"): id=1
+	if tc_fold(s:, a:, t: b"enterprise"): id=2
+	if tc_fold(s:, a:, t: b"app-drop") or tc_fold(s:, a:, t: b"appdrop"): id=3
+	if tc_fold(s:, a:, t: b"direct"): id=4
+	if id==5: return tc_refuse(edit d:, edit w:, s:, why: 3, a:, other: 0)
+	let wrote8=tc_put(edit d:, edit w:, t: b"[\"")
+	let wrote9=tc_DistributionProfile(edit d:, edit w:, i: id)
+	if id>=2:
+		let wrote11=tc_put(edit d:, edit w:, t: b"\",true]")
+	else:
+		let wrote13=tc_put(edit d:, edit w:, t: b"\",false]")
+	return true
+
+fn tc_host(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a, host, target: u32, ios: bool) -> bool:
+	facets no_gc, fuel
+	let h=tc_tag_id(s:, a: host)
+	if h>=4: return tc_refuse(edit d:, edit w:, s:, why: 0, a: host, other: 0)
+	var t=tc_ReleasePlatform_id(s:, a: target)
+	if ios: t=1
+	let sdk=tc_get(s:, a: a, key: b"sdk")
+	let xcode=tc_get(s:, a: a, key: b"xcode")
+	let remote=tc_get(s:, a: a, key: b"remote")
+	let stamp=tc_get(s:, a: a, key: b"stampable")
+	let release=tc_get(s:, a: a, key: b"release")
+	var mode: u32=0
+	if t>=5: return false
+	if t==1:
+		if ios and not tc_yes(s:, a: release) and tc_yes(s:, a: stamp) and (h==0 or h==2):
+			mode=3
+		else:
+			if h==2 and tc_yes(s:, a: xcode):
+				mode=2
+			else:
+				if not tc_yes(s:, a: remote):
+					if h==2: return tc_refuse(edit d:, edit w:, s:, why: 5, a: host, other: 0)
+					return tc_refuse(edit d:, edit w:, s:, why: 6, a: host, other: 0)
+				mode=4
+	if t==2:
+		if not tc_yes(s:, a: sdk): return tc_refuse(edit d:, edit w:, s:, why: 4, a: host, other: 0)
+		mode=1
+	if t==3:
+		if h!=2 or not tc_yes(s:, a: xcode): return tc_refuse(edit d:, edit w:, s:, why: 7, a: host, other: 0)
+		mode=2
+	if t==4 and h!=3: return tc_refuse(edit d:, edit w:, s:, why: 8, a: host, other: 0)
+	let wrote46=tc_quote(edit d:, edit w:)
+	let wrote47=tc_HostBuildMode(edit d:, edit w:, i: mode)
+	let wrote48=tc_quote(edit d:, edit w:)
+	return true
+
+fn tc_privacy(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if not tc_strings(s:, a:): return false
+	var file=false
+	var defaults=false
+	var j=a+5
+	while j<s.at(a+1):
+		if tc_match(s:, a: j, pos: 0, t: b"storage.") or tc_match(s:, a: j, pos: 0, t: b"fs."): file=true
+		if tc_match(s:, a: j, pos: 0, t: b"secret.") or tc_match(s:, a: j, pos: 0, t: b"auth."): defaults=true
+		j=s.at(j+1)
+	let wrote60=tc_put(edit d:, edit w:, t: b"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+	let wrote61=tc_put(edit d:, edit w:, t: b"<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n")
+	let wrote62=tc_put(edit d:, edit w:, t: b"<plist version=\"1.0\">\n<dict>\n<key>NSPrivacyTracking</key>\n<false/>\n")
+	let wrote63=tc_put(edit d:, edit w:, t: b"<key>NSPrivacyTrackingDomains</key>\n<array/>\n<key>NSPrivacyCollectedDataTypes</key>\n<array/>\n")
+	let wrote64=tc_put(edit d:, edit w:, t: b"<key>NSPrivacyAccessedAPITypes</key>\n<array>\n")
+	for i in 0..<2:
+		if (i==0 and file) or (i==1 and defaults):
+			let wrote67=tc_put(edit d:, edit w:, t: b"    <dict>\n      <key>NSPrivacyAccessedAPIType</key>\n      <string>NSPrivacyAccessedAPICategory")
+			if i==0:
+				let wrote69=tc_put(edit d:, edit w:, t: b"FileTimestamp")
+			else:
+				let wrote71=tc_put(edit d:, edit w:, t: b"UserDefaults")
+			let wrote72=tc_put(edit d:, edit w:, t: b"</string>\n      <key>NSPrivacyAccessedAPITypeReasons</key>\n      <array>\n        <string>")
+			if i==0:
+				let wrote74=tc_put(edit d:, edit w:, t: b"C617.1")
+			else:
+				let wrote76=tc_put(edit d:, edit w:, t: b"CA92.1")
+			let wrote77=tc_put(edit d:, edit w:, t: b"</string>\n      </array>\n    </dict>\n")
+	let wrote78=tc_put(edit d:, edit w:, t: b"  </array>\n</dict>\n</plist>\n")
+	return true
+
+fn tc_inventory(edit d: Slice[u8], edit w: tc_Writer) -> bool:
+	facets no_gc, fuel
+	let wrote82=tc_put(edit d:, edit w:, t: b"[{\"id\":\"authoring-surface\",\"family\":\"Primary authoring surface & CSS vocabulary\",\"owner_llp\":\"LLP 1207 D6 / LLP 1209.009\",\"status\":\"experimental\",\"freeze_gate\":\"1.0.0-rc.1 after LLP 1207 D6 settles\"},")
+	let wrote83=tc_put(edit d:, edit w:, t: b"{\"id\":\"plan-format\",\"family\":\"Plan IR format & per-cohort OTA compilation\",\"owner_llp\":\"LLP 1172.014 / LLP 1209.008 D1\",\"status\":\"frozen\",\"freeze_gate\":\"1.0.0-rc.1 after 200-screen cold-load reading\"},")
+	let wrote84=tc_put(edit d:, edit w:, t: b"{\"id\":\"module-schema\",\"family\":\"Native module schema & decentralized external package format\",\"owner_llp\":\"LLP 1172.008 / LLP 1209.003 D3\",\"status\":\"frozen\",\"freeze_gate\":\"1.0.0-rc.1\"},")
+	let wrote85=tc_put(edit d:, edit w:, t: b"{\"id\":\"embedding-api\",\"family\":\"Embedding API (ExactSession, ExactView, <exact-app>)\",\"owner_llp\":\"LLP 1172.017 / LLP 1209.010 D1\",\"status\":\"frozen\",\"freeze_gate\":\"1.0.0-rc.1\"},")
+	let wrote86=tc_put(edit d:, edit w:, t: b"{\"id\":\"js-rust-logic-api\",\"family\":\"TS & Rust logic APIs and E14 runtime floor\",\"owner_llp\":\"LLP 1198.001 / LLP 1209.001 D1\",\"status\":\"frozen\",\"freeze_gate\":\"1.0.0-rc.1\"},")
+	let wrote87=tc_put(edit d:, edit w:, t: b"{\"id\":\"storage-driver-port\",\"family\":\"External storage & sync driver port (C-ABI/Wasm)\",\"owner_llp\":\"LLP 1203 D1 / LLP 1209.000 D2\",\"status\":\"frozen\",\"freeze_gate\":\"1.0.0-rc.1\"},")
+	let wrote88=tc_put(edit d:, edit w:, t: b"{\"id\":\"fault-telemetry-sink\",\"family\":\"Release fault capture, symbolication, and RUM sink contract\",\"owner_llp\":\"LLP 1209.004 D1-D3\",\"status\":\"frozen\",\"freeze_gate\":\"1.0.0-rc.1\"},")
+	let wrote89=tc_put(edit d:, edit w:, t: b"{\"id\":\"manifest-cli-envelope\",\"family\":\"App manifest, toolchainRelease receipt, and CLI JSON envelopes\",\"owner_llp\":\"LLP 1172.025 / LLP 1209.002\",\"status\":\"frozen\",\"freeze_gate\":\"1.0.0-rc.1\"},")
+	let wrote90=tc_put(edit d:, edit w:, t: b"{\"id\":\"store-wire-format\",\"family\":\"Framework byte-store format & directional schema evolution\",\"owner_llp\":\"LLP 1172.026.004 / LLP 1209.000 D3\",\"status\":\"frozen\",\"freeze_gate\":\"1.0.0-rc.1\"}]")
+	return true
+
+fn tc_policy(edit d: Slice[u8], edit w: tc_Writer) -> bool:
+	facets no_gc, fuel
+	let wrote94=tc_put(edit d:, edit w:, t: b"{\"required_ga_platforms\":[\"web\",\"ios\",\"android\",\"macos\"],\"conditional_ga_platforms\":[\"windows\"],\"post_1_0_platforms\":[\"linux\",\"watchos\",\"tvos\"],\"prior_minor_overlap_months\":6,\"deprecation_min_minors\":2,\"deprecation_min_months\":6}")
+	return true

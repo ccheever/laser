@@ -1,0 +1,8 @@
+fn clear(edit n: u32) -> unit:
+	n=0
+	return
+record Counts:
+	total: u32
+pub fn reset(edit c: Counts) -> unit:
+	clear(edit n: c.total)
+	return

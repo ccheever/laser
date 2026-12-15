@@ -72,3 +72,12 @@ The replay example exposes private methods and records calls only in
 its own copy. The integrated crate retains the original test modules.
 The unchanged tests remain the end-to-end comparison for complete
 designs, including the count and depth limits.
+
+The update 4 check recorded 168 vectors, 41 three-arm tests and the
+same 41 tests in Node, with 157 targeted mutations refused. Both
+targets certify 4,009 sites with 3,545 residual checks. The independent
+sample covers 600 mutations, 40 per file. Of those, 583 failed the
+replay and the 17 others have an equivalence argument in
+mutation-survivors.tsv. Stock and integrated suites both passed 279
+Forma tests, 205 dependent tests and the three explicitly enabled
+operand limit tests. See [evidence.json](evidence.json).

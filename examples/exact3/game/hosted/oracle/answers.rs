@@ -80,6 +80,9 @@ fn main() {
         "a".repeat(64),
         "F".repeat(64),
         "G".repeat(64),
+        format!("+{}", "0".repeat(63)),
+        format!("{}+0", "0".repeat(62)),
+        format!(" {}+0 ", "0".repeat(62)),
         "5".repeat(65),
         format!("\u{2003}{}\r\n", "A8".repeat(32)),
     ] {

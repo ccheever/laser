@@ -1,0 +1,80 @@
+from "face_read.lsrk" import cli_face_value
+from "text.lsrk" import base_find, base_validate, base_scalar, base_alphanumeric
+
+fn cli_child(rows: Slice[u32], buf: Slice[u8], parent: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if parent>=rows.len or rows[parent]!=8: return rows.len
+	var i=parent+6
+	while i<rows[parent+5]:
+		let a=rows[i+1]
+		if rows[i+2]-a==key.len and buf.eq_at(a,key): return i
+		i=rows[i+5]
+	return rows.len
+
+fn cli_process_dep(rows: Slice[u32], buf, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let dep=cli_child(rows:, buf:, parent: 0, key:)
+	return cli_child(rows:, buf:, parent: dep, key: b"@exact/child-process")<rows.len
+
+// Dependency mode returns a boolean. Module mode publishes byte ranges
+// in buf. An empty nameGrants array suppresses inheritance. Non-array
+// overrides fall back to grants. Malformed JSON defaults to no entries.
+@export_abi
+pub fn cli_grant_metadata(src: Slice[u8], dependencies: bool, edit json: Slice[u32], edit buf: Slice[u8], edit ranges: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var err: FixedArray[u8, 256]=fixed_new()
+	var used: FixedArray[u32, 2]=fixed_new()
+	let size=cli_face_value(s: src, edit rows: json, edit buf:, edit err: err.as_mut_slice(), edit used: used.as_mut_slice())
+	if size==-1: return -1
+	if size<0: return 0
+	let rows=json.take(as_u32(size))
+	if dependencies:
+		if cli_process_dep(rows:, buf:, key: b"dependencies") or cli_process_dep(rows:, buf:, key: b"devDependencies"): return 1
+		return 0
+	var a=cli_child(rows:, buf:, parent: 0, key: b"nameGrants")
+	if a==rows.len or rows[a]!=7:
+		a=cli_child(rows:, buf:, parent: 0, key: b"grants")
+	if a==rows.len or rows[a]!=7: return 0
+	var p=a+6
+	var n: u32=0
+	while p<rows[a+5]:
+		if rows[p]==6:
+			if ranges.len-n<2: return -1
+			ranges[n]=rows[p+3]
+			ranges[n+1]=rows[p+4]
+			n+=2
+		p=rows[p+5]
+	return as_i64(n)
+
+fn cli_process_char(c: u32) -> bool:
+	return c==95 or base_alphanumeric(c)
+
+// The low word selects a call in priority order, the high word is the
+// one-based source line of the first matching module specifier.
+@export_abi
+pub fn cli_child_import(text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(text)!=as_u64(text.len): return 0
+	let end=base_find(s: text, needle: b"@exact/child-process", start: 0)
+	if end<0: return 0
+	let s=text.take(as_u32(end))
+	var line: u64=1
+	var i: u32=0
+	for j in 0..<s.len:
+		if s[j]==10: line+=1
+		if s.len-j>=6 and s.eq_at(j,b"import"): i=j
+	var call: u64=0
+	while i<s.len:
+		let next=base_scalar(s:, at: i)
+		let start=i
+		i=as_u32(next>>32)
+		if not cli_process_char(as_u32(next)): continue
+		while i<s.len:
+			let c=base_scalar(s:, at: i)
+			if not cli_process_char(as_u32(c)): break
+			i=as_u32(c>>32)
+		if i-start==5 and s.eq_at(start,b"spawn"): return (line<<32)|1
+		if i-start==8 and s.eq_at(start,b"execFile"): call=2
+		if call==0 and i-start==8 and s.eq_at(start,b"execPath"): call=3
+	if call==0: return 0
+	return (line<<32)|call

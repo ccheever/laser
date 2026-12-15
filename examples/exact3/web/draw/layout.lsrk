@@ -1,0 +1,266 @@
+from "types.lsrk" import WebLayout, WebDrawingShape
+
+fn web_draw_enum(edit buf: Arena[u8], s: Slice[u8], words: u32, debug: bool) -> bool:
+	var pos=words+4
+	let count=s.read_u32_le(words)
+	if not web_draw_put(edit buf:, s: b"["): return false
+	for j in 0..<count:
+		let span=web_draw_span(s:,edit pos:)
+		let rest=s.tail(span.start)
+		if j!=0:
+			if not web_draw_put(edit buf:, s: b","): return false
+			if debug:
+				if not web_draw_put(edit buf:, s: b" "): return false
+		if not web_draw_quote(edit buf:, s: rest.take(span.count)): return false
+	return buf.push(93)
+
+fn web_draw_scalar_json(edit buf: Arena[u8],s: Slice[u8], part: WebDrawPart) -> bool:
+	if part.ty==0: return web_draw_put(edit buf:,s: b"\"Number\"")
+	if part.ty==1: return web_draw_put(edit buf:,s: b"\"Text\"")
+	if part.ty==3: return web_draw_put(edit buf:,s: b"\"Boolean\"")
+	if not web_draw_put(edit buf:, s: b"{\"Enum\":"): return false
+	if not web_draw_enum(edit buf:,s:,words: part.words,debug: false): return false
+	if not web_draw_put(edit buf:, s: b"}"): return false
+	return true
+
+fn web_draw_descriptor(edit buf: Arena[u8],s: Slice[u8],parts: Arena[WebDrawPart]) -> bool:
+	let layout=WebLayout(version: 3,args: 0)
+	if not web_draw_put(edit buf:, s: b"{\"version\":"): return false
+	if not web_draw_num(edit buf:, x: as_u64(layout.version)): return false
+	if not web_draw_put(edit buf:, s: b",\"args\":["): return false
+	var p=layout.args
+	while p<parts.len:
+		let part=parts.at(p)
+		if p!=0:
+			if not web_draw_put(edit buf:, s: b","): return false
+		if part.list==1:
+			if not web_draw_put(edit buf:, s: b"{\"List\":"): return false
+		if part.fields==0:
+			if not web_draw_put(edit buf:, s: b"{\"Scalar\":"): return false
+			if not web_draw_scalar_json(edit buf:,s:,part:): return false
+			if not web_draw_put(edit buf:, s: b"}"): return false
+		else:
+			if not web_draw_put(edit buf:, s: b"{\"Record\":["): return false
+			for i in 0..<part.fields:
+				if i!=0:
+					if not web_draw_put(edit buf:, s: b","): return false
+				let field=parts.at(p+1+i)
+				let name=s.tail(field.name.start)
+				if not web_draw_put(edit buf:, s: b"["): return false
+				if not web_draw_quote(edit buf:,s: name.take(field.name.count)): return false
+				if not web_draw_put(edit buf:, s: b","): return false
+				if not web_draw_scalar_json(edit buf:,s:,part: field): return false
+				if not web_draw_put(edit buf:, s: b"]"): return false
+			if not web_draw_put(edit buf:, s: b"]}"): return false
+		if part.list==1:
+			if not web_draw_put(edit buf:, s: b"}"): return false
+		p+=1+part.fields
+	if not web_draw_put(edit buf:, s: b"]}"): return false
+	return true
+
+fn web_draw_type(edit buf: Arena[u8],tag: u32) -> bool:
+	if tag==0: return web_draw_put(edit buf:,s: b"f64")
+	if tag==3: return web_draw_put(edit buf:,s: b"Boolean")
+	return web_draw_put(edit buf:,s: b"Text")
+
+fn web_draw_struct(edit buf: Arena[u8],s: Slice[u8],parts: Arena[WebDrawPart],p,index: u32) -> bool:
+	let row=parts.at(p)
+	if not web_draw_put(edit buf:, s: b"#[repr(C)]\n#[derive(Clone, Copy)]\n#[allow(non_snake_case)]\nstruct Arg"): return false
+	if not web_draw_num(edit buf:, x: as_u64(index)): return false
+	if not web_draw_put(edit buf:, s: b"Row {\n"): return false
+	for j in 0..<row.fields:
+		let field=parts.at(p+1+j)
+		if not web_draw_put(edit buf:, s: b"    r#"): return false
+		if not web_draw_field(edit buf:,s:,span: field.name): return false
+		if not web_draw_put(edit buf:, s: b": "): return false
+		if not web_draw_type(edit buf:,tag: field.ty): return false
+		if not web_draw_put(edit buf:, s: b",\n"): return false
+	return web_draw_put(edit buf:,s: b"}\n")
+
+fn web_draw_rust_body(edit buf: Arena[u8],s: Slice[u8],parts: Arena[WebDrawPart],descriptor: Slice[u8]) -> bool:
+	let id=web_draw_id(descriptor)
+	if id>4294967295: return false
+	if not web_draw_put(edit buf:, s: b"const DRAW_LAYOUT: u32 = "): return false
+	if not web_draw_num(edit buf:, x: as_u64(id)): return false
+	if not web_draw_put(edit buf:, s: b";\n#[allow(dead_code)]\n#[unsafe(link_section = \""): return false
+	if not web_draw_put(edit buf:, s: WEB_DRAW_SECTION): return false
+	if not web_draw_put(edit buf:, s: b"\")]\nstatic DRAW_SIGNATURE: [u8; "): return false
+	if not web_draw_num(edit buf:, x: as_u64(descriptor.len)): return false
+	if not web_draw_put(edit buf:, s: b"] = ["): return false
+	for i in 0..<descriptor.len:
+		if i!=0:
+			if not web_draw_put(edit buf:, s: b", "): return false
+		if not web_draw_num(edit buf:, x: as_u64(descriptor[i])): return false
+	if not web_draw_put(edit buf:, s: b"];\n"): return false
+	var p: u32=0
+	var index: u32=0
+	while p<parts.len:
+		let row=parts.at(p)
+		if row.fields!=0:
+			if not web_draw_struct(edit buf:,s:,parts:,p:,index:): return false
+		p+=row.fields+1
+		index+=1
+	if not web_draw_put(edit buf:, s: b"#[repr(C)]\nstruct Args {\n    width: f64,\n    height: f64,\n    scale: f64,\n"): return false
+	p=0
+	index=0
+	while p<parts.len:
+		let row=parts.at(p)
+		if not web_draw_put(edit buf:, s: b"    a"): return false
+		if not web_draw_num(edit buf:, x: as_u64(index)): return false
+		if not web_draw_put(edit buf:, s: b": "): return false
+		if row.list==1:
+			if not web_draw_put(edit buf:, s: b"List<"): return false
+		if row.fields!=0:
+			if not web_draw_put(edit buf:, s: b"Arg"): return false
+			if not web_draw_num(edit buf:, x: as_u64(index)): return false
+			if not web_draw_put(edit buf:, s: b"Row"): return false
+		else:
+			if not web_draw_type(edit buf:,tag: row.ty): return false
+		if row.list==1:
+			if not web_draw_put(edit buf:, s: b">"): return false
+		if not web_draw_put(edit buf:, s: b",\n"): return false
+		p+=row.fields+1
+		index+=1
+	return web_draw_put(edit buf:,s: b"}\n")
+
+fn web_draw_writer(tag: u32) -> u32:
+	if tag==3: return 2
+	if tag==0: return 0
+	return 1
+
+fn web_draw_layout_info(parts: Arena[WebDrawPart]) -> u64:
+	var mask: u32=0
+	var size: u64=24
+	for i in 0..<parts.len:
+		let row=parts.at(i)
+		var shape=WebDrawingShape(tag: 0,scalar: row.ty,fields: row.fields,item: i)
+		if row.fields!=0: shape.tag=1
+		if row.list!=0: mask=mask|8
+		if shape.tag==1:
+			mask=mask|16
+		else:
+			mask=mask|(1<<web_draw_writer(shape.scalar))
+		if row.name.start==0:
+			if row.list==1 or shape.fields==0:
+				size+=8
+			else:
+				size+=as_u64(shape.fields)*8
+	if size>4294967295: return 0
+	return (as_u64(mask)<<32)|size
+
+fn web_draw_name(edit buf: Arena[u8],i: u32) -> bool:
+	if i==0: return web_draw_put(edit buf:,s: b"number")
+	if i==1: return web_draw_put(edit buf:,s: b"text")
+	if i==2: return web_draw_put(edit buf:,s: b"boolean")
+	if i==3: return web_draw_put(edit buf:,s: b"list")
+	return web_draw_put(edit buf:,s: b"record")
+
+fn web_draw_arguments(edit buf: Arena[u8], mask: u32) -> bool:
+	var first=true
+	for i in 0..<5:
+		if (mask&(1<<i))==0: continue
+		if not first:
+			if not web_draw_put(edit buf:, s: b","): return false
+		if not web_draw_name(edit buf:,i:): return false
+		first=false
+	return true
+
+fn web_draw_value(edit buf: Arena[u8],index,list: u32) -> bool:
+	if list!=0: return web_draw_put(edit buf:,s: b"row")
+	if not web_draw_put(edit buf:, s: b"args["): return false
+	if not web_draw_num(edit buf:, x: as_u64(index)): return false
+	if not web_draw_put(edit buf:, s: b"]"): return false
+	return true
+
+fn web_draw_write_js(edit buf: Arena[u8],parts: Arena[WebDrawPart],p,index,offset: u32) -> bool:
+	let row=parts.at(p)
+	if row.list!=0:
+		var width: u64=8
+		if row.fields!=0: width=as_u64(row.fields)*8
+		if not web_draw_put(edit buf:, s: b"list("): return false
+		if not web_draw_num(edit buf:, x: as_u64(offset)): return false
+		if not web_draw_put(edit buf:, s: b","): return false
+		if not web_draw_value(edit buf:,index:,list: 0): return false
+		if not web_draw_put(edit buf:, s: b","): return false
+		if not web_draw_num(edit buf:, x: as_u64(width)): return false
+		if not web_draw_put(edit buf:, s: b",(at,row)=>{"): return false
+	var count: u32=1
+	var first=p
+	if row.fields!=0:
+		count=row.fields
+		first+=1
+		if not web_draw_put(edit buf:, s: b"record("): return false
+		if not web_draw_value(edit buf:,index:,list: row.list): return false
+		if not web_draw_put(edit buf:, s: b","): return false
+		if not web_draw_num(edit buf:, x: as_u64(count)): return false
+		if not web_draw_put(edit buf:, s: b");"): return false
+	for j in 0..<count:
+		let field=parts.at(first+j)
+		if not web_draw_name(edit buf:,i: web_draw_writer(field.ty)): return false
+		if not web_draw_put(edit buf:, s: b"("): return false
+		if row.list!=0:
+			if not web_draw_put(edit buf:, s: b"at"): return false
+		else:
+			if not web_draw_num(edit buf:, x: as_u64(offset)): return false
+		if row.fields!=0:
+			if not web_draw_put(edit buf:, s: b"+"): return false
+			if not web_draw_num(edit buf:, x: as_u64(as_u64(j)*8)): return false
+		if not web_draw_put(edit buf:, s: b","): return false
+		if not web_draw_value(edit buf:,index:,list: row.list): return false
+		if row.fields!=0:
+			if not web_draw_put(edit buf:, s: b"["): return false
+			if not web_draw_num(edit buf:, x: as_u64(j)): return false
+			if not web_draw_put(edit buf:, s: b"]"): return false
+		if not web_draw_put(edit buf:, s: b");"): return false
+	if row.list!=0:
+		if not web_draw_put(edit buf:, s: b"});"): return false
+	return true
+
+fn web_draw_javascript(edit buf: Arena[u8],parts: Arena[WebDrawPart],size,mask: u32) -> bool:
+	if not web_draw_put(edit buf:, s: b"(args,box,scale)=>packDrawing("): return false
+	if not web_draw_num(edit buf:, x: as_u64(size)): return false
+	if not web_draw_put(edit buf:, s: b",("): return false
+	if not web_draw_arguments(edit buf:,mask:): return false
+	if not web_draw_put(edit buf:, s: b")=>{number(0,box.width);number(8,box.height);number(16,scale);"): return false
+	var offset: u32=24
+	var p: u32=0
+	var index: u32=0
+	while p<parts.len:
+		let row=parts.at(p)
+		if not web_draw_write_js(edit buf:,parts:,p:,index:,offset:): return false
+		if row.list==1 or row.fields==0:
+			offset+=8
+		else:
+			offset+=8*row.fields
+		p+=1+row.fields
+		index+=1
+	return web_draw_put(edit buf:,s: b"})")
+
+// Operation 0 publishes the checked signature, 1 declarations, 2 the browser function.
+@export_abi
+pub fn web_layout_from_contract(s: Slice[u8],op,mask: u32,edit info: Slice[u32],edit dst: Slice[u8]) -> i64:
+	if info.len<3: return -1
+	if op>2 or mask>31: return -3
+	var parts: Arena[WebDrawPart]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	let code=web_draw_scan(s:,edit parts:,edit buf:)
+	if code==1: return -1
+	if code==3: return -3
+	info[0]=as_u32(code)
+	if code==5: return web_draw_copy(s: buf.as_slice(),edit dst:)
+	let meta=web_draw_layout_info(parts)
+	if meta==0: return -1
+	info[1]=as_u32(meta)
+	info[2]=as_u32(meta>>32)
+	if op==2:
+		if not web_draw_javascript(edit buf:,parts:,size: as_u32(meta),mask:): return -1
+	else:
+		var json: Arena[u8]=arena_new(0)
+		if not web_draw_descriptor(edit buf: json,s:,parts:): return -1
+		if op==0: return web_draw_copy(s: json.as_slice(),edit dst:)
+		if not web_draw_rust_body(edit buf:,s:,parts:,descriptor: json.as_slice()): return -1
+	return web_draw_copy(s: buf.as_slice(),edit dst:)
+
+@export_abi
+pub fn web_layout_rust(s: Slice[u8],edit info: Slice[u32],edit dst: Slice[u8]) -> i64:
+	return web_layout_from_contract(s:,op: 1,mask: 0,edit info:,edit dst:)

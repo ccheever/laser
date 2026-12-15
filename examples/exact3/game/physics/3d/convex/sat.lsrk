@@ -11,10 +11,21 @@ fn p3_sat_select(best: P3ConvexWinner, n: GMV3, score: f32, tag, i, j: u32) -> P
 	if score>best.score: return P3ConvexWinner(n:, score:, tag:, i:, j:)
 	return best
 
+@export_abi
+fn p3_sat_skip(len2: f32) -> bool:
+	return len2<=1.0e-12
+
+@export_abi
+fn p3_sat_direction(unit: GMV3, k: u32) -> GMV3:
+	if k==1: return gm_v3_neg(unit)
+	return unit
+
+@export_abi
 fn p3_sat_edge_score(gap, tol: f32, handicap: bool) -> f32:
 	if gap>0.0 and not handicap: return gap
 	return gap-tol
 
+@export_abi
 fn p3_sat_screen(gap, rounding, len2, score, tol, screen: f32) -> bool:
 	let high=gap+rounding
 	var bar=score
@@ -52,7 +63,7 @@ fn p3_sat_boxes(a: P3Geometry, sa: Slice[u32], b: P3Geometry, sb: Slice[u32], in
 		for j in 0..<3:
 			let axis=gm_cross(a: p3_convex_axis(g: a, i:), b: p3_convex_axis(g: b, i: j))
 			let len2=gm_v3_length_squared(axis)
-			if len2<=1.0e-12: continue
+			if p3_sat_skip(len2): continue
 			if screened:
 				let d=gm_abs(gm_v3_dot(a: delta, b: axis))
 				let ra=p3_convex_radius_on(g: a, n: axis)
@@ -101,11 +112,10 @@ fn p3_sat_poly(a: P3Geometry, sa: Slice[u32], b: P3Geometry, sb: Slice[u32], ini
 			let q=p3_sat_segment(g: b, s: sb, e: be)
 			let v=gm_v3_unit(gm_v3_sub(a: q.b, b: q.a))
 			let axis=gm_cross(a: u, b: v)
-			if gm_v3_length_squared(axis)<=1.0e-12: continue
+			if p3_sat_skip(gm_v3_length_squared(axis)): continue
 			let unit=gm_v3_unit(axis)
 			for k in 0..<2:
-				var n=unit
-				if k==1: n=gm_v3_neg(unit)
+				let n=p3_sat_direction(unit:, k:)
 				if not p3_convex_admits(g: a, s: sa, e: ae, n:): continue
 				if not p3_convex_admits(g: b, s: sb, e: be, n: gm_v3_neg(n)): continue
 				let gap=gm_v3_dot(a: gm_v3_sub(a: q.a, b: p.a), b: n)

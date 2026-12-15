@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+answer.lsrk	5	1	==	!=	refused	15	if ending==1: return -1
+answer.lsrk	6	1	ending!=0 or callback.len==0 or not gr_utf8(callback)	true	refused	15	if ending!=0 or callback.len==0 or not gr_utf8(callback): return -2
+answer.lsrk	7	1	callback.len>dst.len	false	refused	16	if callback.len>dst.len: return -4
+answer.lsrk	7	1	callback.len>dst.len	true	refused	16	if callback.len>dst.len: return -4
+sheet.lsrk	33	1	or	and	refused	147	if not gr_utf8(callback) or not gr_utf8(url): return -2
+sheet.lsrk	40	1	and	or	refused	180	while start<end and url[end-1]<=32:
+sheet.lsrk	47	1	and	or	refused	207	if not gr_ci(a: scheme,b: b"http") and not gr_ci(a: scheme,b: b"https"): return -2
+sheet.lsrk	52	1	or	and	refused	153	if q==page.len or not aa_fields(query: page.tail(q+1),callback:,edit tmp: temp): return -3
+hold.lsrk	25	1	<=	<	refused	31	if result_code!=0 and not (phase<=2 and result_code==3): return 103
+hold.lsrk	25	1	and	or	refused	17	if result_code!=0 and not (phase<=2 and result_code==3): return 103
+hold.lsrk	43	1	phase==6	true	refused	20	if phase==6:
+hold.lsrk	79	1	status==AA_LOCKED	false	refused	25	if status==AA_LOCKED: return 7
+keychain.lsrk	54	1	not	(removed)	refused	56	if not ok: return 27
+keychain.lsrk	58	1	==	!=	refused	64	if phase==5 and status==AA_MISSING:
+keychain.lsrk	73	1	field==2	true	refused	53	if field==2: return 4
+keychain.lsrk	74	1	==	!=	refused	47	if rc==0 or err==unsupported or err==invalid or err==tty: return 0
+security.lsrk	6	1	==	!=	refused	15	if kind==1: return gr_put(edit dst: tags,p: 0,s: b"\x01\x02\x03\x04\x07\x08")
+security.lsrk	7	1	kind==2	false	refused	20	if kind==2: return gr_put(edit dst: tags,p: 0,s: b"\x01\x02\x03\x04\x05\x06")
+security.lsrk	9	1	kind==3 or kind==5	false	refused	16	if kind==3 or kind==5: return gr_put(edit dst: tags,p: 0,s: b"\x01\x02\x03\x04")
+security.lsrk	9	1	kind==3 or kind==5	true	refused	18	if kind==3 or kind==5: return gr_put(edit dst: tags,p: 0,s: b"\x01\x02\x03\x04")

@@ -3,6 +3,7 @@ cache.lsrk	64	64	0
 common.lsrk	64	62	2
 core.lsrk	64	64	0
 debug.lsrk	64	61	3
+derive.lsrk	64	64	0
 digest.lsrk	3	2	1
 exls.lsrk	64	64	0
 faults.lsrk	64	64	0
@@ -11,6 +12,8 @@ launch.lsrk	64	63	1
 loaded.lsrk	64	60	4
 payload.lsrk	64	64	0
 plan.lsrk	64	64	0
-top.lsrk	64	64	0
+query.lsrk	64	63	1
+terms.lsrk	64	63	1
+top.lsrk	64	63	1
 types.lsrk	0	0	0
 url.lsrk	64	61	3

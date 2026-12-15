@@ -1,0 +1,62 @@
+// The working loan grows payloads up and a row directory down. This
+// keeps IDs stable when a list grows. The two cursors meet on exhaustion.
+// Header words are next payload, rows, bytes, status, errors, progress.
+const CLI_M_NONE: u32=4294967295
+
+fn cli_m_slot(d: Slice[u64], id: u32) -> u32:
+	return d.len-(id+1)*5
+
+fn cli_m_kind(d: Slice[u64], id: u32) -> u32:
+	if as_u64(id)>=d[1]: return CLI_M_NONE
+	return as_u32(d[cli_m_slot(d:, id:)])
+
+fn cli_m_tag(d: Slice[u64], id: u32) -> u32:
+	if as_u64(id)>=d[1]: return CLI_M_NONE
+	return as_u32(d[cli_m_slot(d:, id:)+1])
+
+fn cli_m_at(d: Slice[u64], id: u32) -> u32:
+	if as_u64(id)>=d[1]: return 0
+	return as_u32(d[cli_m_slot(d:, id:)+2])
+
+fn cli_m_len(d: Slice[u64], id: u32) -> u32:
+	if as_u64(id)>=d[1]: return 0
+	return as_u32(d[cli_m_slot(d:, id:)+3])
+
+fn cli_m_get(d: Slice[u64], id, i: u32) -> u32:
+	if i>=cli_m_len(d:, id:): return CLI_M_NONE
+	return as_u32(d[cli_m_at(d:, id:)+i])
+
+fn cli_m_row(edit d: Slice[u64], kind, tag, n: u32) -> u32:
+	let id=as_u32(d[1])
+	let space=d.len-id*5-as_u32(d[0])
+	if space<5 or n>space-5:
+		d[3]=2
+		return CLI_M_NONE
+	let slot=cli_m_slot(d:, id:)
+	d[slot]=as_u64(kind)
+	d[slot+1]=as_u64(tag)
+	d[slot+2]=d[0]
+	d[slot+3]=as_u64(n)
+	d[slot+4]=as_u64(n)
+	d[0]+=as_u64(n)
+	d[1]+=1
+	return id
+
+fn cli_m_string(edit d: Slice[u64], at, n: u32) -> u32:
+	let id=cli_m_row(edit d:, kind: 0, tag: 0, n: 0)
+	if id!=CLI_M_NONE:
+		let slot=cli_m_slot(d:, id:)
+		d[slot+2]=as_u64(at)
+		d[slot+3]=as_u64(n)
+	return id
+
+fn cli_m_equal(d: Slice[u64], b: Slice[u8], x, y: u32) -> bool:
+	facets fuel
+	if x==CLI_M_NONE or y==CLI_M_NONE: return false
+	let n=cli_m_len(d:, id: x)
+	if n!=cli_m_len(d:, id: y): return false
+	let a=cli_m_at(d:, id: x)
+	let c=cli_m_at(d:, id: y)
+	for i in 0..<n:
+		if b[a+i]!=b[c+i]: return false
+	return true

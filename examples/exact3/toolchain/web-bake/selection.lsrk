@@ -1,0 +1,207 @@
+const WB_PREAMBLE: Slice[u8]=b"use exact_plan :: Value ; # [allow (dead_code)] # [derive (Debug)] enum DataError { BadArguments (String) , Unavailable (String) , UnknownSource (String) , }"
+const WB_IMPL: Slice[u8]=b") ; impl SourceData { pub (super) fn query (& mut self , name : & str , args : & [Value]) -> Result < Value , String > { self . 0 . query (name , args) . map_err (| error | format ! (\"{error:?}\")) } } pub (super) fn source_data () -> SourceData { SourceData ("
+
+fn wb_runner(s: Slice[u8], ts: Arena[WbToken], i: u32) -> bool:
+	if not wb_is(s:, ts:, i:, word: b"{"): return false
+	let end=ts.at(i).next-1
+	if end!=i+6 and end!=i+7: return false
+	var mask: u32=0
+	for j in 0..<3:
+		let k=i+1+j*2
+		if wb_is(s:, ts:, i: k, word: b"Value"): mask=mask|1
+		if wb_is(s:, ts:, i: k, word: b"DataError"): mask=mask|2
+		if wb_is(s:, ts:, i: k, word: b"DataSource"): mask=mask|4
+		if k+1<end and ts.at(k+1).kind!=44: return false
+	return mask==7
+
+fn wb_attrs(s: Slice[u8], ts: Arena[WbToken], start: u32) -> u32:
+	facets fuel
+	var i=start
+	while i+1<ts.len and ts.at(i).kind==35 and ts.at(i+1).kind==91:
+		i=ts.at(i+1).next
+	return i
+
+fn wb_docs(s: Slice[u8], ts: Arena[WbToken], a, b: u32) -> bool:
+	facets fuel
+	var i=a
+	while i<b:
+		if not wb_is(s:, ts:, i: i+2, word: b"doc"): return false
+		i=ts.at(i+1).next
+	return true
+
+fn wb_methods(s: Slice[u8], ts: Arena[WbToken], start: u32, edit info: Slice[u32]) -> u32:
+	facets fuel
+	let end=ts.at(start).next-1
+	var i=start+1
+	var query=WB_BAD
+	var attrs: u32=0
+	while i<end:
+		let attr=i
+		i=wb_attrs(s:, ts:, start: i)
+		let sig=i
+		while i<end and (wb_is(s:, ts:, i:, word: b"async") or wb_is(s:, ts:, i:, word: b"unsafe") or wb_is(s:, ts:, i:, word: b"const")): i+=1
+		if not wb_is(s:, ts:, i:, word: b"fn") or i+1>=end: return 9
+		let name=i+1
+		if query==WB_BAD and wb_is(s:, ts:, i: name, word: b"query"):
+			query=sig
+			attrs=attr
+		else:
+			if not wb_is(s:, ts:, i: name, word: b"app_id") and not wb_is(s:, ts:, i: name, word: b"canvas_surfaces") and not wb_is(s:, ts:, i: name, word: b"draw_2d"):
+				info[2]=ts.at(name).start
+				info[3]=ts.at(name).stop
+				return 10
+		while i<end and ts.at(i).kind!=123: i=ts.at(i).next
+		if i>=end: return 9
+		i=ts.at(i).next
+	if query==WB_BAD or not wb_pattern(s:, ts:, i: query, pat: b"fn query ( & mut self ,"): return 11
+	let param=query+7
+	if not wb_pattern(s:, ts:, i: param+1, pat: b": & str ,"): return 11
+	if not wb_pattern(s:, ts:, i: param+6, pat: b": & [ Value ]"): return 11
+	i=param+11
+	if i<end and ts.at(i).kind==44: i+=1
+	if not wb_pattern(s:, ts:, i:, pat: b") -> Result < Value , DataError > {"): return 11
+	if not wb_docs(s:, ts:, a: attrs, b: query): return 12
+	let block=i+8
+	if not wb_is(s:, ts:, i: block+1, word: b"match") or not wb_eq(s:, ts:, a: block+2, b: param): return 13
+	let body=block+3
+	if body>=end or ts.at(body).kind!=123 or ts.at(body).next+1!=ts.at(block).next: return 13
+	info[2]=attrs
+	info[3]=body
+	return 0
+
+// Names are a sorted sequence of UTF-8 strings terminated by zero.
+fn wb_selected(names, name: Slice[u8]) -> u32:
+	facets fuel
+	var start: u32=0
+	for i in 0..<names.len:
+		if names[i]==0:
+			if i-start==name.len and names.eq_at(start,name): return start
+			start=i+1
+	return WB_BAD
+
+fn wb_arms(s: Slice[u8], ts: Arena[WbToken], names: Slice[u8], edit dst: Slice[u8], edit info: Slice[u32]) -> u32:
+	facets fuel
+	let body=info[3]
+	let end=ts.at(body).next-1
+	var n=wb_emit(s:, ts:, a: info[2], b: body+1, edit dst:, pos: info[0])
+	var found: Arena[u8]=arena_new(0)
+	if not found.fill(names.len,0): return 99
+	var fallback: u32=0
+	var i=body+1
+	while i<end:
+		let arm=i
+		let t=ts.at(i)
+		if not wb_is(s:, ts:, i: i+1, word: b"=>"): return 15
+		var keep=true
+		if t.kind==34:
+			var text: Arena[u8]=arena_new(0)
+			if not text.fill(t.stop-t.start,0): return 99
+			var next: FixedArray[u32,1]=fixed_new()
+			let size=base_unquote(s:, start: t.start, edit next: next.as_mut_slice(), edit dst: text.as_mut_slice())
+			if size<0: return 14
+			let at=wb_selected(names:, name: text.as_slice().take(as_u32(size)))
+			keep=at!=WB_BAD
+			if keep:
+				if found.at(at)!=0:
+					info[1]=at
+					return 16
+				found[at]=1
+		else:
+			if t.kind>=48 and t.kind<=57: return 14
+			if not wb_ident(as_u8(t.kind)): return 15
+			fallback+=1
+		i+=2
+		if i>=end: return 15
+		if ts.at(i).kind==123:
+			i=ts.at(i).next
+		else:
+			while i<end and ts.at(i).kind!=44: i=ts.at(i).next
+		if i<end and ts.at(i).kind==44: i+=1
+		if keep:
+			n=wb_put(edit dst:, at: n, s: b" ")
+			n=wb_emit(s:, ts:, a: arm, b: i, edit dst:, pos: n)
+	for j in 0..<names.len:
+		if (j==0 or names[j-1]==0) and found.at(j)==0:
+			info[1]=j
+			return 17
+	if fallback!=1: return 18
+	info[0]=n
+	return 0
+
+@export_abi
+pub fn wb_project(s, ty, names: Slice[u8], edit dst: Slice[u8], edit info: Slice[u32]) -> u32:
+	facets fuel
+	var ts: Arena[WbToken]=arena_new(0)
+	if info.len<4 or names.len==0 or names[names.len-1]!=0: return 99
+	if not wb_lex(s:, edit ts:) or base_validate(names)!=as_u64(names.len) or base_validate(ty)!=as_u64(ty.len): return 1
+	var runner=false
+	var chosen=WB_BAD
+	var unconditional=false
+	var i: u32=0
+	var n=wb_put(edit dst:, at: 0, s: WB_PREAMBLE)
+	info[1]=0
+	while i<ts.len:
+		let attrs=i
+		i=wb_attrs(s:, ts:, start: i)
+		let item=i
+		var discard=false
+		if wb_macro(s:, ts:, i:, name: b"export") or wb_macro(s:, ts:, i:, name: b"export_draw"): discard=true
+		var head=i
+		if wb_is(s:, ts:, i:, word: b"pub"): head+=1
+		let use_item=wb_is(s:, ts:, i: head, word: b"use")
+		if use_item and (wb_is(s:, ts:, i: head+1, word: b"exact_runner") or wb_is(s:, ts:, i: head+1, word: b"exact_data_seam")):
+			runner=attrs==item and wb_is(s:, ts:, i: head+2, word: b"::") and wb_runner(s:, ts:, i: head+3)
+			discard=true
+		if wb_is(s:, ts:, i: head, word: b"mod") and wb_is(s:, ts:, i: head+2, word: b";"): discard=true
+		if wb_pattern(s:, ts:, i:, pat: b"impl DataSource for") and wb_is(s:, ts:, i: i+3, word: ty) and wb_is(s:, ts:, i: i+4, word: b"{"):
+			if chosen!=WB_BAD: runner=false
+			chosen=i+4
+			unconditional=wb_docs(s:, ts:, a: attrs, b: i)
+			discard=true
+		while i<ts.len:
+			let t=ts.at(i)
+			i=t.next
+			if t.kind==59 or (t.kind==123 and not use_item): break
+		if not discard:
+			n=wb_put(edit dst:, at: n, s: b" ")
+			n=wb_emit(s:, ts:, a: attrs, b: i, edit dst:, pos: n)
+	if not runner or chosen==WB_BAD: return 7
+	if not unconditional: return 8
+	let methods=wb_methods(s:, ts:, start: chosen, edit info:)
+	if methods!=0: return methods
+	n=wb_put(edit dst:, at: n, s: b" impl ")
+	n=wb_put(edit dst:, at: n, s: ty)
+	info[0]=wb_put(edit dst:, at: n, s: b" { ")
+	let arms=wb_arms(s:, ts:, names:, edit dst:, edit info:)
+	if arms!=0: return arms
+	n=wb_put(edit dst:, at: info[0], s: b" } } } pub (super) struct SourceData (")
+	n=wb_put(edit dst:, at: n, s: ty)
+	n=wb_put(edit dst:, at: n, s: WB_IMPL)
+	n=wb_put(edit dst:, at: n, s: ty)
+	n=wb_put(edit dst:, at: n, s: b") }")
+	if n==WB_BAD: return 99
+	info[0]=n
+	return 0
+
+@export_abi
+pub fn wb_dispatch(code: u32, method: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if code==2: return wb_put(edit dst:, at: 0, s: b"Expected an exact_logic_abi::export data declaration")
+	if code==3: return wb_put(edit dst:, at: 0, s: b"Expected one unconditional data declaration")
+	if code==4: return wb_put(edit dst:, at: 0, s: b"Expected a named data type and constructor")
+	if code==5: return wb_put(edit dst:, at: 0, s: b"Expected the data type's unit constructor")
+	if code==6: return wb_put(edit dst:, at: 0, s: b"Expected a local data type or a direct data dependency")
+	if code==7: return wb_put(edit dst:, at: 0, s: b"Expected a DataSource implementation over exact_runner's Value and DataError")
+	if code==8: return wb_put(edit dst:, at: 0, s: b"Expected an unconditional data implementation")
+	if code==9: return wb_put(edit dst:, at: 0, s: b"Expected a value-only query implementation")
+	if code==10:
+		let n=wb_put(edit dst:, at: 0, s: method)
+		return wb_put(edit dst:, at: n, s: b" is outside value-only dispatch and can take a store snapshot or return host requests")
+	if code==11: return wb_put(edit dst:, at: 0, s: b"Query must take only a source and arguments and return a plan Value")
+	if code==12: return wb_put(edit dst:, at: 0, s: b"Expected an unconditional query")
+	if code==13: return wb_put(edit dst:, at: 0, s: b"Query must match its source parameter")
+	if code==14: return wb_put(edit dst:, at: 0, s: b"Expected source-name string arms")
+	if code==15: return wb_put(edit dst:, at: 0, s: b"Expected source-name arms and one unconditional fallback")
+	if code==16: return wb_put(edit dst:, at: 0, s: b"Query repeats the source name")
+	if code==17: return wb_put(edit dst:, at: 0, s: b"No checked query arm serves this source")
+	if code==18: return wb_put(edit dst:, at: 0, s: b"Expected one query fallback")
+	return wb_put(edit dst:, at: 0, s: b"Cannot parse selected Rust source")

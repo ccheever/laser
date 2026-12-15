@@ -59,8 +59,8 @@ byte against the newest base snapshot, 006 for this run. The syntax
 declarations, lexical helpers, debug ranges, display and failure-line
 provider are copied unchanged from contract/syntax. The check compares
 every scalar alone and after an ASCII letter against the pinned Rust
-debug spelling through the K answer formatter. No substitute Exact3
-dependency function or private Unicode table is in use. Local K code
+debug spelling through the K answer formatter. The checks group uses no substitute Exact3
+dependency function or private Unicode table. Local K code
 covers the session-specific decimal normalization, key order and
 single-byte diagnostic spelling. Engine variants remain typed slots
 at the boundary. See [the interface](checks/README.md) for lifetimes.
@@ -127,10 +127,84 @@ includes the commands, full failure lists and differences. See
 
 The [paired baseline](checks/bench.json) alternates two implementations
 of eight owned failure messages. Each measured sample covers 160,000
-replies. After two warmups, eleven triples had medians of 18.35 ms
-for Rust, 25.01 ms for K and 12.99 ms for the Rust control. The median
-of paired percentage differences was +54.1% for K. Each standalone
+replies. After two warmups, eleven triples had medians of 11.47 ms
+for Rust, 18.10 ms for K and 11.57 ms for the Rust control. The median
+of paired percentage differences was +58.1% for K. Each standalone
 process peaked at 1,572,864 bytes RSS. This includes the FFI call,
 name validation and message projection. It excludes general session
 startup. The noisy Rust control and high machine load make this a
 baseline for the coordinator to repeat.
+
+## Source snapshots and edits
+
+A snapshot keeps a sorted table of public names and separate byte storage.
+Insertion, search, replacement, text eligibility, revision calculation
+and the order of stale-selection checks run in K. The host revision
+closure is extracted without edits from the vendored session/host launch
+provider. The local ses_src_digest stands in for session/src/lib.rs
+until the launch group publishes digest. It hashes the base revision
+and the little-endian lengths, public names and file revisions of extra
+entries. The compiler provides the reached graph and parsed spans.
+The Rust adapter retains a path slot per row. It no longer mirrors
+the text or per-file revisions. A replacement checks free space plus
+the size of the outgoing segment before moving any byte, adjusts
+all later offsets and appends the replacement. Repeated edits use
+storage proportional to the peak live graph. A replacement near the
+front can still move most graph bytes. The one-loan u32 bound remains.
+
+A K cursor yields app.contract before the other contracts in name
+order. The parser supplies spans. The uniqueness test compares only
+parsed uses and requires exactly one match at the saved offset.
+The anchor search refuses a second matching literal across any two
+contracts. A relative name walks ancestors in order. K decides when
+to stop and when to ask for a manifest. The base pull reader and
+unquoter consume the full JSON value and retain the last top-level
+name. They reject invalid trailing bytes even if a string appeared
+earlier. A generation pass compares those names against the same
+serde_json::Value operation on one million documents.
+
+The clipboard oracle reads the real standard-module fixture and requires
+a pinned declaration outside the app root. Another eight edits cover
+reordering, invalidating a revision, replacing an existing entry and
+path extensions. Identity vectors compare the entire declaration, direct
+call and enclosing caller after both accepted and refused movement.
+The reader mutations that first survived changed a text check, the
+equal-revision shortcut and a zero-length path. Separate regressions
+now reject all three. No session code executes in the two style tests.
+
+The [range benchmark](sources/bench.json) exercises 100,000 lookups
+across 32 lines of UTF-8 with CRLF, consecutive newlines and non-ASCII
+text. Eleven triples gave median Rust, K and control times of 40.03,
+87.70 and 43.98 ms. Peak RSS was 1.5 MiB on either side. K checks the
+UTF-8 loan on every call. Rust already holds a validated string.
+
+The source adapter is compiled next to stock Rust in a disposable
+release example. Its fixed seed drives one million revisions, text
+lookups, checks against the previous revision, resolutions, spans
+and forward or reverse edits. It compares all identity fields and the
+typed errors. A byte suffix separately exercises all 256 final byte
+values, including incomplete UTF-8. Each used FFI entry is omitted in
+one child process. The parent requires the trace of the omitted call
+and a failed assertion or panic. A normal run brackets those children.
+A two-wrapper app is necessary for the engine to return the enclosing
+use records that test this bridge.
+
+
+## Mounted sources and file checks
+
+The reference generates 48 combinations of row keys, ordinary,
+missing and builtin declarations, instance presence and use IDs
+(including zero). The K replay checks the refusal bytes in order.
+The adapter differential compares each full successful Identity
+as well. The original Rust module is also included unchanged in
+the example so its private advance_graph, contract_revision and
+read_contracts methods serve as controls for the same graph labels,
+changes and overlays.
+
+A fresh mutation sample exposed a missing unfinished array, a
+top-level string and an index containing the count without the byte
+cursor. Those cases are now in the suite. A nonterminal pull event
+must advance the cursor. The only reachable completion with no
+advance has already returned. The [ledger](sources/mutation-survivors.tsv)
+explains why relaxing that defensive comparison cannot change a
+result using the current shared reader.

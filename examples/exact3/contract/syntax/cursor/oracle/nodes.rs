@@ -25,7 +25,10 @@
                     unit = syntax_ffi::cs_known_unit_static(u.as_bytes()).unwrap();
                     2
                 }
-                TokenKind::Str(_) => 3,
+                TokenKind::Str(s) => {
+                    text.extend_from_slice(s.as_bytes());
+                    3
+                }
                 TokenKind::Template(_) => 4,
                 TokenKind::Punct(s) => {
                     text.extend_from_slice(s.as_bytes());

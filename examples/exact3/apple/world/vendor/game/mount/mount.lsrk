@@ -134,6 +134,7 @@ fn gm_mount(edit s: Slice[u64], edit runs: Slice[u64], pc: u64) -> u32:
 	if pc==41:
 		s[GM_COMMAND_F]=0
 		if s[GM_PICTURE_F]!=0 and s[GM_FITS_F]!=0:
+			if s[GM_V_F]>4294967295: return gm_fail(edit s:, code: 9)
 			s[GM_COMMAND_F]=s[GM_V_F]+1
 			return gm_request(edit s:, op: GM_PRESENT_OP, resume: 42)
 		s[GM_PC_F]=42
@@ -144,6 +145,12 @@ fn gm_mount(edit s: Slice[u64], edit runs: Slice[u64], pc: u64) -> u32:
 		if s[GM_ACCEPT]>s[GM_REMAIN_F]: consumed=s[GM_ACCEPT]-s[GM_REMAIN_F]
 		if s[GM_ADMITTED_F]!=consumed: return gm_fail(edit s:, code: 6)
 		if s[GM_V_F]!=0 or s[GM_PICTURE_F]!=0:
+			let count=s[GM_RUNS]
+			if not gm_runs_fit(pairs: count, extend: false): return gm_fail(edit s:, code: 9)
+			let offset=as_u32(count)*2
+			let extend=offset==0 or runs[offset-1]!=s[GM_SURFACE_F]
+			if not gm_runs_fit(pairs: count, extend:): return gm_fail(edit s:, code: 9)
+			if s[GM_SERIAL_F]==18446744073709551615: return GM_SERIAL_PANIC_OP
 			s[GM_SERIAL_F]+=1
 			return gm_request(edit s:, op: GM_SUBMIT_OP, resume: 43)
 		s[GM_PC_F]=44
@@ -171,6 +178,7 @@ fn gm_mount(edit s: Slice[u64], edit runs: Slice[u64], pc: u64) -> u32:
 		s[GM_SLEEP_F]=s[GM_FUTURE_F]
 		let admitted=s[GM_ADMITTED_F]
 		let a=gm_admit(edit s:, n: admitted)
+		if a!=0: return GM_PANIC_OP
 		if s[GM_PICTURE_F]!=0:
 			let id=s[GM_SERIAL_F]
 			let start=s[GM_BEGAN_F]
@@ -180,6 +188,7 @@ fn gm_mount(edit s: Slice[u64], edit runs: Slice[u64], pc: u64) -> u32:
 			let command=s[GM_COMMAND_F]
 			let surface=s[GM_SURFACE_F]
 			let p=gm_picture(edit s:, id:, began: start, target:, period:, kind:, command:, surface:)
+			if p!=0: return GM_PANIC_OP
 		return gm_call(edit s:, entry: 270, resume: 47)
 	if pc==47:
 		if s[GM_LOST_F]==0 and s[GM_HZ_F]!=s[GM_RATE_F]: return gm_request(edit s:, op: GM_RATE_OP, resume: 48)
