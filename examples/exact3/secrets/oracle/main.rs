@@ -1,3 +1,4 @@
+mod memory;
 use exact_secrets::*;
 use std::collections::BTreeSet;
 use std::fmt::Write;
@@ -70,6 +71,9 @@ fn code(r: Result<(), SecretError>) -> u32 {
 }
 
 fn main() {
+    if std::env::args().nth(2).as_deref() == Some("memory") {
+        return memory::emit();
+    }
     let root = std::env::args().nth(1).unwrap();
     let root = Path::new(&root);
     for (i, name) in names(root).iter().enumerate() {

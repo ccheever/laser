@@ -1,4 +1,6 @@
 from pathlib import Path
+import re
+from adapter.overlay import prepare
 import hashlib, json, os, platform, shlex, subprocess as sp, sys
 
 lane = Path(os.environ["LANE_ROOT"])
@@ -41,31 +43,88 @@ def test():
         "--static-lib",work/"libsec.a")
     commands=report["rung2"]["commands"]=[]
     run("cargo","build","--manifest-path",Path("oracle/Cargo.toml").resolve(),
-        "--offline","--locked","--release",cwd=rust)
-    vectors=run(work/"target/release/vectors",rust/"secrets")
-    replay=work/"replay.lsrk"
-    replay.write_text(body+"\n"+vectors)
+        "--offline","--locked","--release","--bin","vectors",cwd=rust)
+    if bench:
+        env=dict(os.environ, BINDING=str(work/"native/sec.rs"))
+        run("cargo","rustc","--manifest-path",Path("oracle/Cargo.toml").resolve(),
+            "--offline","--locked","--release","--bin","pairs","--",
+            "-Lnative="+str(work),"-lstatic=sec",cwd=rust,env=env)
+        print("pair,rust_ns,k_ns,checksum")
+        print(run("/usr/bin/time","-f","peak_combined_rss_kib=%M",work/"target/release/pairs"),end="")
+        return
+    replay("names",parts)
+    commands=report["rung1"]["commands"]
+    owner=work/"records.lsrk"
+    owner.write_text(join(["types","memory","owner"]))
+    report["rung1"]["owner"]=verify(owner,"native64")
+    run(laser,"build",owner,"--owner","SecRecords","--lean","--release","--emit-abi",work/"native",
+        "--static-lib",work/"librecords.a")
+    replay("memory",["vendor/grants/text","types","lib","memory"],hosted=True)
+    integration()
+    assert pin.read_text().strip()==report["compiler_pin"]
+
+
+def join(parts):
+    return "\n".join(Path(f+".lsrk").read_text() for f in parts)
+
+
+def replay(name,parts,hosted=False):
+    global commands
+    info=report["rung2"][name]={}
+    commands=info["commands"]=[]
+    vectors=run(work/"target/release/vectors",rust/"secrets",name)
+    Path("oracle/"+name+"_vectors.lsrk").write_text(vectors)
+    cases=Path("oracle/"+name+"_cases.lsrk")
+    tests=cases.read_text() if cases.exists() else ""
+    body=join(parts)
+    src=work/(name+"_test.lsrk")
+    src.write_text(body+"\n"+tests+"\n"+vectors)
     count=vectors.count("pub fn test_sec_")
-    v=json.loads(run(laser,"test",replay,"--json"))
-    assert count>0 and v["ok"] and v["passed"]==count
+    v=json.loads(run(laser,"test",src,"--json"))
+    assert count>0 and v["ok"] and v["passed"]==count+tests.count("pub fn test_sec_")
     assert set(v["arms"])=={"native-o3","native-asan-ubsan","pilot"}
-    report["rung2"].update(vectors=count,arms=v["arms"],rejected=[])
-    print("Passed on three arms", count,flush=True)
+    info.update(vectors=count,tests=v["passed"],arms=v["arms"],rejected=[])
+    print(name,"passed on three arms", v["passed"],flush=True)
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
-        module,old,new=line.split("\t")
+        group,module,old,new=line.split("\t")
+        if group!=name:continue
         assert old in Path(module+".lsrk").read_text() and body.count(old)==1, old
         mut=work/"mut.lsrk"
-        mut.write_text(body.replace(old,new,1)+"\n"+vectors)
+        mut.write_text(body.replace(old,new,1)+"\n"+tests+"\n"+vectors)
         result=json.loads(run(laser,"test",mut,"--json",reject=True))
         assert result["failed"]>0
-        report["rung2"]["rejected"].append([module,old,new,result["failed"]])
-    wasm=work/"sec.wasm"
-    run(laser,"build",replay,"--target=wasm32","--lean","--release","-o",wasm)
-    n=int(run("node","oracle/wasm.js",wasm).split()[-1])
-    assert n==count
-    report["rung2"]["wasm32"]=n
-    Path("oracle/vectors.lsrk").write_text(vectors)
-    assert pin.read_text().strip()==report["compiler_pin"]
+        info["rejected"].append([module,old,new,result["failed"]])
+    wasm=work/(name+".wasm")
+    args=[laser,"build",src,"--target=wasm32","--lean","--release","-o",wasm]
+    if hosted:
+        failure=run(*args,reject=True)
+        assert "LaserArena" in failure
+        info["wasm_blocked"]=failure.splitlines()[:3]
+        result=run(laser,"test","oracle/limit.lsrk",reject=True)
+        assert "FAIL test_sec_limit" in result
+        info["budget_disagreement"]=result.splitlines()[0]
+    else:
+        run(*args)
+        n=int(run("node","oracle/wasm.js",wasm).split()[-1])
+        assert n==v["passed"]
+        info["wasm32"]=n
+
+
+def integration():
+    global commands
+    commands=report["rung3"]["commands"]=[]
+    root=prepare(rust,work)
+    env=dict(os.environ,RECORDS_RS=str(work/"native/records.rs"),SECRETS_RS=str(work/"native/sec.rs"))
+    for package in ["exact-secrets","exact-pkg-local-auth"]:
+        features=["--features","desktop"] if package=="exact-secrets" else []
+        output=run("cargo","test","--offline","--locked","-p",package,*features,
+                   "--","--test-threads=2",cwd=root,env=env)
+        (work/(package+".log")).write_text(output)
+        counts=[int(n) for n in re.findall(r"test result: ok[.] (\d+) passed",output)]
+        assert sum(counts)>0 and "0 failed" in output
+        report["rung3"][package]=dict(passed=sum(counts),binaries=counts)
+        print(package,counts,flush=True)
+    report["rung3"]["status"]="Linux partial overlay"
 
 try:
     test()

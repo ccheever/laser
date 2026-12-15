@@ -2,9 +2,30 @@
 
 [observed] The Rust rule rejects all-period names before checking an app's
 first byte. The vendored grants text module already does this. The first
-71 pairs in oracle/vectors.lsrk include literal arguments from six test files,
+71 pairs in oracle/names_vectors.lsrk include literal arguments from six test files,
 length boundaries and LCG-generated names. Both mutations changed results.
 The first direct rustc experiment hit E0514 then E0463 with the workspace's
 toolchain and dependency layout. The standalone Cargo harness links the
 unchanged crate. Clang requested wasm-ld-21 and reported posix_spawn failure.
 check.sh gives the installed rust-lld this driver name in scratch.
+
+[observed] The memory slice replaces both maps and the flight set with
+persistent K arenas. Allocation precedes publication and failed growth
+pops unpublished rows. Reads do binary search and trace probes. The
+instrumented Rust keys exist only for test insertion and the seeded
+linear walk. Test lookups charge each K comparison through RecordName.
+Host mutexes, deadlines, callbacks and Drop still bridge the Rust API.
+The scratch overlay passed 83 + 3 tests. Local auth passed 3 tests but
+still used the Rust desktop path at this checkpoint.
+
+[observed] The budget repro in oracle/limit.lsrk disagrees at byte nine.
+The separate 1024-byte spill case passes. The Wasm emitter lacks LaserArena.
+dc92ac9b's record imports cannot express private SecSpot with a bool or
+carry an arena across calls. Keep one joined declaration. Splitting growth
+from shifting and binding field loop limits made Lean verification succeed.
+
+[observed] oracle/baseline.txt contains eight alternating pairs for 80,000
+names per sample. Rust ranged from 3.025 to 3.064 ms and K from 0.911 to
+0.956 ms. Peak RSS was 2,356 KiB for the combined process. K returned
+codes while Rust built and dropped errors. This measures classification
+only. It does not establish full error or shipping parity.
