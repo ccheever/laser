@@ -26,3 +26,4 @@ shared/typed.lsrk	91	scope<4294967295	scope<=4294967295	cl_typed_commit calls cl
 shared/functions.lsrk	66	found!=0	false	Only the invalid-range or odd-table status can reach this guard. On the same arguments base_map_bytes rejects insertion before writing, so even after a successful push the following pop restores the old length and the absent handle is returned.
 shared/theme.lsrk	34	>	>=	The only additional case is equality, which writes the same mode count already stored.
 shared/cli_params.lsrk	50	3	4	cl_params_range requires at least three words and reads or writes only those three. The private fourth word is never observed.
+shared/checked_job.lsrk	73	id==none	false	On refused emission job.pending was necessarily absent. The changed path writes that same value back into the same job and returns the same absent ID.

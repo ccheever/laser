@@ -1511,3 +1511,43 @@ entry services are exercised separately in join_cli_app. These runs
 do not establish a passing whole-crate check. The earlier parent
 run was interrupted in params, and the 117 failures of the prior
 broad params CLI run remain recorded separately.
+
+## Joining e8e8008207 and Update 7
+
+The compiler changed during tags. The 335a4d45 run reached 228 native
+and 228 Wasm cases, 22 bypass probes and 76 fixed refusals, then the
+identity guard rejected the result. No credit for the mixed run. The
+first 3214567e full attempt stopped on a previously unlisted controls
+color file. Six additional controls and diagnostics paths matched
+already reviewed hashes. The joined design module now qualifies the
+private publish helper as well as reuse. The native build accepted
+524 files, with 30,536 approvals out of 47,734 sites. Standalone group
+snapshots were left intact. The full rerun began with that join.
+
+The earlier 451-file source snapshot passed both targets on 3214567e
+with 26,194 approvals and 14,690 residual checks, three joined Wasm
+calls, 143 record probes on all 647 fields, 50 service cases, 46
+contract checks, 15 capacity cases and the combined 66 CLI tests
+covering 662 Rust answers. That snapshot preceded the added immediate
+diagnostic rollback assertion. See join_3214567e_first in evidence.json.
+The shared runner now reacquires its Wasm return view after each call
+because growth detaches the old byte view. The old runner produced
+undefined after the traversal suite grew memory.
+
+Each positive lead test invocation already names a single file.
+With Update 7 the lead driver checks exit status, report version 2,
+ok, all three arms, the exact complete entry, every test name and
+its passed status. The explicit negative foundation replays still
+require an actual named test failure. A synthetic missing path, an
+invalidated entry, an empty suite and a shortened test list were all
+rejected. No native timeout has been observed in a positive lead suite.
+
+The shared_mutations_by_file section pins each edited service separately.
+For the first seven services 253 of 280 faults were refused by direct
+Wasm cases and 26 by isolated contract, short buffer or rollback cases.
+Removing the early return after refused checked emission writes the
+already absent pending ID back unchanged. The equivalent variant is in
+mutation-survivors.tsv. The first messages rollback loop mutant timed
+out on an empty arena. Checking the immediately preceding rejected ID
+now catches that fault without a timeout. No unchanged file was selected
+for a new kmutate sweep.
