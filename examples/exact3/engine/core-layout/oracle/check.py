@@ -127,9 +127,13 @@ def native_row(line):
     if row[0]==8 and set(row[4:6])=={0,2147483648}:
         return bool(row[3]&65536)==(platform.machine() in ("x86_64","AMD64"))
     return True
-if "".join(line for line in committed.splitlines(True) if native_row(line))!=vectors:
-    raise SystemExit("oracle changed, inspect $work/vectors.txt")
+from compare import compare
+compare("".join(line for line in committed.splitlines(True) if native_row(line)),vectors)
 native_rows=len(vectors.splitlines())
+(work/"bridge.json").unlink(missing_ok=True)
+run(sys.executable,"oracle/integrate.py","bridge",cwd=root)
+bridge=json.loads((work/"bridge.json").read_text())
+assert bridge["compared"]==native_rows
 vectors=committed
 suite=production+"\n"+orphan_source()+join(["oracle/poll_replay.lsrk","oracle/undo_replay.lsrk","oracle/reservation_replay.lsrk","oracle/select_replay.lsrk","oracle/columns_replay.lsrk","oracle/text_replay.lsrk","oracle/turn_replay.lsrk","oracle/replay.lsrk"])
 counts=collections.Counter()
@@ -151,7 +155,7 @@ assert wasm==tests["passed"]
 mutations={}
 # One mutation test, one wasm build and at most two Cargo jobs.
 pool=ThreadPoolExecutor(max_workers=2)
-for result_file in ("integration.json","sweep.json"):
+for result_file in ("integration.json","sweep.json","hand.done"):
     (work/result_file).unlink(missing_ok=True)
 integration_run=pool.submit(subprocess.run,[sys.executable, "oracle/integrate.py"])
 sweep_run=pool.submit(subprocess.run,[sys.executable, "oracle/sweep.py"])
@@ -162,8 +166,11 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
         common=audit.suite(group[-1],ops)
         continue
     name,a,b=line.split(" | ")
-    assert production.count(a)==1,(name,a)
-    assert common.count(a)==1,(name,a)
+    # Shared predicates in the packed and live representations are faulted separately.
+    if name in ("reservation conditional", "reservation cleared"):
+        assert production.count(a)==common.count(a)==2
+    else:
+        assert production.count(a)==common.count(a)==1,(name,a)
     mutant=common.replace(a,b,1)
     (work/"bad.lsrk").write_text(mutant)
     bad=json.loads(run(laser,"test","bad.lsrk","--target=native64","--json",reject=True))
@@ -171,12 +178,13 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
     assert name not in mutations, name
     mutations[name]=bad["failed"]
     print(name,bad["failed"],file=sys.stderr)
+(work/"hand.done").touch()
 del tests["elapsed_ms"]
 result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],compiler=compiler,rustc=rustc,host=platform.platform(),
             k_sha256=hashlib.sha256(production.encode()).hexdigest(),
             rungs={"1":dict(commands=commands["1"],lean=proof),
                    "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,native_rows=native_rows,tests=tests,
-                            wasm=wasm,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
+                            wasm=wasm,adapter=bridge,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
                             rejected_mutations=list(mutations)),
                    "3":dict(commands=[],passed=0)})
 pool.shutdown()

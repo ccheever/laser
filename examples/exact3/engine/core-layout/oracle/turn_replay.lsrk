@@ -86,3 +86,15 @@ pub fn test_cl_extreme_offset() -> bool:
 	let high=as_i64((as_u64(1)<<63)-1)
 	if cl_keyboard_depth(height: 2147483647, y: low, box_height: 0, units: 10)!=0: return false
 	return cl_keyboard_depth(height: -2147483647, y: high, box_height: 100, units: 10)==10
+
+pub fn test_cl_turn_edges() -> bool:
+	facets fuel
+	var dst: FixedArray[u32, 6]=fixed_new()
+	if cl_root_meta(space: true, viewport: false, width: 4, height: 5, slot: 0, generation: 0, edit words: dst.as_mut_slice().take_mut(3))!=4: return false
+	if cl_orphans(removed: true, left: 9)!=8: return false
+	if cl_shift(policy: 1, bottom: 9)!=0: return false
+	if cl_keyboard_depth(height: 3, y: 3, box_height: 0, units: 1)!=1: return false
+	if cl_leaf_sizing(kind: 12, position: 0, content_sized: false, ratio_auto: true, has_ratio: true)!=3: return false
+	dst[4]=1
+	if not cl_delta_frame(participates: true, edit frame: dst.as_mut_slice()): return false
+	return dst[4]==0

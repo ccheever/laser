@@ -17,7 +17,7 @@ high tag | high>10 | high>11
 size | form==0 and high!=10 | form==4 and high!=10
 missing max | form==1 and high==10 | form==4 and high==10
 # 2 3
-overflow | return 4294967295 | return 0
+overflow | if span>4294967295-x: return 4294967295 | if span>4294967295-x: return 0
 skip | if at>x | if at>=x
 expiry | +dst[id*2]<=row | +dst[id*2]<row
 whole group | covers==0 or covers>rows-row | covers>rows-row
@@ -192,14 +192,14 @@ select cache | cache[0]=1 | cache[0]=0
 reservation stale generation | gen==generation: return 4294967296 | gen!=generation: return 4294967296
 reservation length | store.len-pos<12 | store.len-pos<13
 reservation invalid length | n>store.len-pos-12 | n>=store.len-pos-12
-reservation first snapshot | if (flags&96)==32 | if (flags&96)==96
+reservation first snapshot | if (flags&96)==32: action= | if (flags&96)==96: action=
 reservation conditional | if op!=0 and (flags&128)==0 | if op!=0 and (flags&128)!=0
 reservation equality | equal=store.eq_at(at+12, text) | equal=true
 reservation copy prefix | dest[i]=store[i] | dest[i]=1
 reservation copy text | dest[at+12+j]=text[j] | dest[at+12+j]=99
 reservation suffix | dest[at+add+i]=store[at+old+i] | dest[at+add+i]=1
 reservation capacity | if dest.len<total | if dest.len<=total
-reservation UTF8 | base_validate(text)!=as_u64(text.len) | base_validate(text)==as_u64(text.len)
+reservation UTF8 | base_validate(text)!=as_u64(text.len): return 21474836480 | base_validate(text)==as_u64(text.len): return 21474836480
 reservation cleared | if not exists: return 0 | if exists: return 0
 reservation upper bound | add>4294967295-kept | add>=4294967295-kept
 reservation entry bound | if n>4294967283 | if n>=4294967283
@@ -252,3 +252,12 @@ audit M12 width | widest>2147481087 | widest>2147481085
 audit M14 absent | title!=0 or reserved!=0 | title!=0
 # 7
 audit M13 huge | ratio>=4503599627370496.0 | ratio>=18446744073709551616.0
+# 25
+indexed bit | split=63-clz64 | split=62-clz64
+indexed leaf | if bit==64: return id | if bit==64: return 0
+indexed compare | old.eq_at(0,text) | false
+indexed snapshot | if (flags&96)==32: return action | if (flags&96)==96: return action
+indexed capacity | if need>tree.len/3-1-tree[2] | if need>=tree.len/3-1-tree[2]
+indexed free | tree[1]=tree[3*free+1] | tree[1]=0
+indexed sibling | tree[parent_link]=sibling | tree[parent_link]=0
+indexed generation | tree[3*id+2]!=generation | tree[3*id+2]==generation

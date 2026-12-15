@@ -172,3 +172,22 @@ pub fn test_cl_index_edges() -> bool:
 	if tree[2]!=5: return false
 	if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 1)!=2: return false
 	return cl_res_find(tree: tree.as_slice(), slot: 1, generation: 0)==1
+
+pub fn test_cl_bad_path() -> bool:
+	facets fuel
+	var tree: FixedArray[u32, 12]=fixed_new()
+	tree[2]=4
+	if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 0)!=4294967295: return false
+	tree[2]=2
+	tree[0]=1
+	tree[3]=65
+	tree[4]=2
+	tree[6]=64
+	if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 0)!=4294967295: return false
+	tree[0]=2
+	tree[1]=1
+	tree[3]=64
+	if cl_res_index(edit tree: tree.as_mut_slice(), slot: 2, generation: 0, remove: false)!=4294967295: return false
+	if cl_res_change(kind: 1, flags: 128, op: 3, exists: false, old: b"", text: b"")!=5: return false
+	if cl_res_change(kind: 1, flags: 128, op: 1, exists: false, old: b"", text: b"a")!=5: return false
+	return cl_res_change(kind: 1, flags: 160, op: 2, exists: true, old: b"a", text: b"a")==0

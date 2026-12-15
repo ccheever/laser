@@ -124,3 +124,19 @@ pub fn test_cl_bad_hist_state() -> bool:
 	state[5]=0
 	if cl_copy_edit(value: b"a\nb", grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=3: return false
 	return state[0]==0 and state[4]==100 and part[0]==32
+
+pub fn test_cl_partial_state() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 6]=fixed_new()
+	var hist: FixedArray[u32, 8]=fixed_new()
+	var part: FixedArray[u8, 4]=fixed_new()
+	for i in 1..<5:
+		state[i]=2
+		if cl_copy_edit(value: b"abc", grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=3: return false
+		state[i]=0
+	state[0]=1
+	state[4]=1
+	state[5]=1
+	if cl_copy_edit(value: b"abc", grid: true, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=3: return false
+	state[5]=0
+	return cl_copy_edit(value: b"abc", grid: false, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())==3

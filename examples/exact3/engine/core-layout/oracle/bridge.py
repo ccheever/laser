@@ -1,0 +1,95 @@
+"""Replay the recorder through the actual substitutions and fault each FFI entry."""
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+
+def probe(root, work, tree, crate, source, adapter):
+    src = tree/crate/"src"
+    ref = work/"ref"/crate/"src"
+    def read(name):
+        return (root/"oracle"/name).read_text()
+    def append(name, text):
+        with (src/name).open("a") as f:
+            f.write("\n"+text+"\n")
+
+    # Make the same private observations as the Rust recorder. Only host
+    # access to changed representations differs between these binaries.
+    entries = sorted(set(re.findall(r'cl_abi::(cl_\w+)', "\n".join(
+        p.read_text() for p in src.rglob("*.rs") if "bin" not in p.parts))))
+    assert entries
+    append("lib.rs", (ref/"lib.rs").read_text()[len(source("lib.rs")):].replace(
+        "reservations.contains_key(&id)", "reservations.entry(&id).is_some()"))
+    for module in ["inline", "modal", "observations", "terminal", "table"]:
+        append(module+".rs",read(module+".rs"))
+    append("undo.rs",read("undo.rs").replace(".flatten()", ".flat_map(Chunk::retire)"))
+    tracks=read("adapter/tracks.rs")
+    entry=tracks[tracks.index("pub fn k_tracks("):tracks.index("fn decode_tracks")]
+    append("templates.rs",read("columns.rs")+"\n"+entry.replace("fn k_tracks(", "fn reference("))
+    append("leaf/reservation.rs", """
+impl Reservations {
+    pub(super) fn insert(&mut self, id: SlotId, value: Rc<str>) {
+        self.apply(id, Some(&value)).unwrap();
+    }
+}""")
+    append("leaf.rs",read("leaf.rs")+read("select.rs"))
+    append("text_edit.rs",read("text.rs").replace("copy.advance(value);","copy.advance(value).unwrap();")+"""
+pub(crate) fn check_size() {
+    assert!(matches!(TextCopy::new(u32::MAX as usize, true), Err(CoreFault::IntegerOverflow)));
+    assert!(matches!(TextCopy::new(u32::MAX as usize + 1, false), Err(CoreFault::IntegerOverflow)));
+}""")
+    append("lib.rs", """
+pub fn check_limits() { text_edit::check_size(); }
+""")
+    shutil.copytree(ref/"bin",src/"bin",dirs_exist_ok=True)
+    record=src/"bin/record.rs"
+    record.write_text(record.read_text().replace("fn main() {", "fn main() { exact_core_layout::check_limits();"))
+    # Instrument only this binary. A successful call records its name
+    # after checking K's status. A fault returns before the native call.
+    bindings=(work/"abi/cl.rs").read_text()
+    def wrap(m):
+        name=m[2]
+        body=m[1]
+        pos=body.index("{")+1
+        return (body[:pos]+f'''
+    if std::env::var("CL_SKIP").as_deref()==Ok("{name}") {{
+        eprintln!("skipping {name}");
+        return Err(LaserError::ContractViolation);
+    }}
+'''+body[pos:]+f'''
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| eprintln!("completed {name}"));''')
+    traced=re.sub(r'(pub fn (cl_\w+)\([^\n]+\{.*?LaserError::from_status\(st\)\?;)',wrap,bindings,flags=re.S)
+    assert traced.count("completed cl_")==bindings.count("pub fn cl_")
+    (work/"trace.rs").write_text(traced)
+    out=work/"traced"
+    out.mkdir(exist_ok=True)
+    subprocess.run(["rustc","--edition","2021","-O","--crate-type","rlib","--crate-name","cl_abi",
+        "trace.rs","-Lnative=abi","-lstatic=cl","--out-dir",out],cwd=work,check=True)
+    os.environ["CL_LIB"]=str(out)
+    cmd=["cargo","rustc","--offline","--locked","--release","-p","exact-core-layout","--bin","record",
+        "--","--extern","cl_abi="+str(out/"libcl_abi.rlib")]
+    subprocess.run(cmd,cwd=tree,check=True)
+    exe=Path(os.environ["CARGO_TARGET_DIR"])/"release/record"
+    base=subprocess.run([exe],cwd=tree,capture_output=True,text=True,timeout=60)
+    (work/"bridge.txt").write_text(base.stdout)
+    print(base.stderr,flush=True)
+    base.check_returncode()
+    from compare import compare
+    compare((work/"vectors.txt").read_text(),base.stdout)
+    seen=set(re.findall(r"completed (cl_\w+)",base.stderr))
+    assert not set(entries)-seen, sorted(set(entries)-seen)
+    refused={}
+    for name in sorted(seen):
+        p=subprocess.run([exe],cwd=tree,env=dict(os.environ,CL_SKIP=name),capture_output=True,text=True,timeout=60)
+        assert f"completed {name}" not in p.stderr and f"skipping {name}" in p.stderr
+        if p.returncode:
+            assert "panicked at" in p.stderr,(name,p.stderr[-400:])
+        else:
+            assert p.stdout!=base.stdout,name
+        refused[name]=p.returncode
+    (work/"bridge.json").write_text(json.dumps(dict(compared=len(base.stdout.splitlines()),
+        entries=entries, skipped=refused),indent=2))

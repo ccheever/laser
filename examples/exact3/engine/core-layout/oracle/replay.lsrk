@@ -65,7 +65,16 @@ fn cl_case(data: Slice[u8]) -> bool:
 	if rc!=0: return false
 	let base=12+n*4
 	for i in 0..<m:
-		if y[i]!=data.read_u32_le(base+i*4): return false
+		let expected=data.read_u32_le(base+i*4)
+		if y[i]!=expected:
+			if (y[i]&2147483647)<=2139095040 or (expected&2147483647)<=2139095040: return false
+			if op==7 and i>=10 and i<=28 and i%2==0 and y[i-1]==2: continue
+			var j=i
+			if op==20 and j>0: j-=1
+			if (op==1 or op==20) and j>=3 and (j%7==3 or j%7==6):
+				let kind=y[i-2]
+				if kind==4 or ((kind==3 or kind==6) and y[i-1]==1): continue
+			return false
 	return true
 
 pub fn test_cl_rejected_plan() -> bool:
@@ -116,7 +125,9 @@ pub fn test_cl_rejected_group() -> bool:
 	if links[0]!=1 or links[1]!=2147483650 or links[2]!=0: return false
 	data[6]=2
 	if cl_form_group(src: data.as_slice(), edit dst: dst.as_mut_slice(), edit links: links.as_mut_slice())!=0: return false
-	return links[0]==1 and links[1]==2 and links[2]==0
+	if links[0]!=1 or links[1]!=2 or links[2]!=0: return false
+	let _=cl_coalesce(src: data.as_slice(), dst: dst.as_slice(), edit links: links.as_mut_slice(), row: 3)
+	return links[0]==1 and links[1]==0
 
 pub fn test_cl_geometry_loans() -> bool:
 	facets fuel
@@ -141,6 +152,21 @@ pub fn test_cl_math_loan() -> bool:
 	if cl_eval_font_ops(src: data.as_slice(), edit stack: stack.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())!=2: return false
 	if cl_eval_font_ops(src: data.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))!=2: return false
 	if dst[0]!=44: return false
+	if cl_basis(axis: 1, width: 9.0, height: 3.0, second_tie: false)!=3.0: return false
+	if cl_basis(axis: 2, width: 9.0, height: 3.0, second_tie: false)!=3.0: return false
+	if cl_basis(axis: 3, width: 9.0, height: 3.0, second_tie: false)!=9.0: return false
+	if cl_narrow_font(f64_from_bits(as_u64(1)<<63))!=0: return false
+	for i in 0..<6:
+		data[5]=15+i
+		data[6]=0
+		data[7]=4
+		if i==1: data[5]=28
+		if i>=4:
+			data[5]=21
+			data[7]=0
+			data[i+2]=65536
+		if cl_eval_font_ops(src: data.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	data[7]=0
 	data[5]=23
 	if cl_eval_font_ops(src: data.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	return dst[0]==0
