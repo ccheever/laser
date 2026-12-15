@@ -85,6 +85,9 @@ fn main() {
         };
         let item = format!(r#"{{"id":{number},"title":"{text}"}}"#);
         let token = match z % 11 {
+            _ if i % 16384 == 1 || i % 16384 == 2 => {
+                format!("\"{}\"", "a".repeat(4095 + (i % 16384) as usize))
+            }
             0 => "null".into(),
             1 => "true".into(),
             2 => "\"\"".into(),
@@ -101,7 +104,11 @@ fn main() {
         } else {
             format!("{item}{suffix}")
         };
-        let depth = (z % 6) as usize;
+        let depth = match i % 16384 {
+            3 => 126,
+            4 => 127,
+            _ => (z % 6) as usize,
+        };
         let prefix = "[".repeat(depth);
         let end = "]".repeat(depth);
         data.clear();
