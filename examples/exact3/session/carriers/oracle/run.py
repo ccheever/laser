@@ -113,8 +113,8 @@ def suite():
 
 if __name__=="__main__":
     compile_k()
-    if sys.argv[1:]!=["build"]: suite()
-    if not sys.argv[1:]:
+    if sys.argv[1:] not in (["build"],["pipe"]): suite()
+    if not sys.argv[1:] or sys.argv[1:]==["pipe"]:
         from adapter.integration import integrated
         # The test-only unmatched seed lives outside the product module.
         overlay=build/"adapter"
@@ -123,4 +123,8 @@ if __name__=="__main__":
             shutil.copy(build/f,overlay)
         (overlay/"channel.lsrk").write_text(sources()+"\n"+Path("oracle/seed_hook.lsrk").read_text())
         run(laser,"build","channel.lsrk","--lean","--release","--emit-abi",".","--static-lib","libcarrier.a",cwd=overlay)
-        if not integrated(tree,overlay,evidence): raise SystemExit(1)
+        if sys.argv[1:]:
+            from adapter.pipe import run as run_pipe
+            run_pipe(tree,overlay,build.parent)
+        elif not integrated(tree,overlay,evidence):
+            raise SystemExit(1)

@@ -71,3 +71,33 @@ optional function pointers at the three distinct constructor sites.
 Combining those sites and naming the writer in a common function would
 make it reachable even when K chose an empty link mask. This matters to
 the symbol assertion in engine/js-carrier/tests/module_only.rs.
+
+The second wake run (compiler 91ed8193, oracle/timing.txt) gave median
+times of 29,173,209 ns for Rust and 136,488,958 ns for K per 500,000
+pairs. Host load varied during the run. The Rust record occupied 88
+bytes and the K flag word four. The K mailbox additionally needs a
+128-byte header, 32 bytes per index or queue cell, unused capacity
+and host payload storage. No whole-channel memory advantage was measured.
+
+On the same pin the first isolated control passed all eight cases and
+the linked run passed seven. In another four runs with output enabled,
+both controls and both linked runs missed the repeated-answer deadline.
+See oracle/pipe-repeat.txt. The deadline is part of the correctness
+check. These observations neither establish parity nor isolate the
+cost of K in a concurrent process.
+
+The published record layouts import directly from types.lsrk on both
+targets. The private bit index uses no other package. The startup
+descriptor projects opaque application callbacks to local IDs. Engine
+API capabilities, compiled plans, compiler objects, engine replies
+and process transports stay with their respective Exact3 owners.
+The isolated Rust projections are harness fixtures only.
+
+The two captured_calls_tests.rs tests drive State and replay journals
+without a CarrierChannel. Several calls_tests.rs cases also inject
+answers directly, including the seeded Caltrain journal cases.
+Those inputs need the resident group's implementation to count as K
+replays. Three CLI cases construct support::Scratch directories at
+absolute /tmp paths. TMPDIR cannot redirect those directories. The
+on-lane Darwin runner applies the same file and network restrictions
+to both builds and preserves the resulting failures.
