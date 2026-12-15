@@ -4,7 +4,10 @@ pub struct LaunchClock(u64, bool);
 impl LaunchClock {
     pub fn start(sample: impl FnOnce() -> (u64, u64)) -> Self {
         let (real, boot) = sample();
-        Self(ash::ash_clock(real, boot).unwrap(), ash::ash_negative(real, boot).unwrap())
+        Self(
+            ash::ash_clock(real, boot).unwrap(),
+            ash::ash_negative(real, boot).unwrap(),
+        )
     }
 
     pub fn wall_at(self, boottime: u64) -> u64 {
@@ -21,7 +24,7 @@ fn time_ns(clock: rustix::time::ClockId) -> u64 {
 #[cfg(any(target_os = "android", target_os = "linux"))]
 fn sample(launch: bool, step: u32) -> u64 {
     use rustix::time::ClockId;
-    time_ns(match ash::ash_clock_request(launch,step).unwrap() {
+    time_ns(match ash::ash_clock_request(launch, step).unwrap() {
         1 => ClockId::Realtime,
         2 => ClockId::Boottime,
         3 => ClockId::Monotonic,
@@ -30,17 +33,21 @@ fn sample(launch: bool, step: u32) -> u64 {
 }
 
 #[cfg(any(target_os = "android", target_os = "linux"))]
-pub fn boottime_ns() -> u64 { sample(false,0) }
+pub fn boottime_ns() -> u64 {
+    sample(false, 0)
+}
 #[cfg(any(target_os = "android", target_os = "linux"))]
-pub fn monotonic_ns() -> u64 { sample(false,1) }
+pub fn monotonic_ns() -> u64 {
+    sample(false, 1)
+}
 
 #[cfg(any(target_os = "android", target_os = "linux"))]
 impl LaunchClock {
     pub fn for_activity() -> Self {
-        Self::start(|| (sample(true,0),sample(true,1)))
+        Self::start(|| (sample(true, 0), sample(true, 1)))
     }
     pub(crate) fn stamps(self) -> (u64, u64) {
-        (self.wall_at(boottime_ns()),monotonic_ns())
+        (self.wall_at(boottime_ns()), monotonic_ns())
     }
 }
 #[cfg(test)]

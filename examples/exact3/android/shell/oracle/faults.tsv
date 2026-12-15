@@ -55,3 +55,10 @@ moves	id+1	id+2
 moves	if slot==1: return 2	if slot==1: return 4
 moves	if older or duplicate	if older and duplicate
 moves	spare>=2	spare>2
+platform	attempt>=4	attempt>4
+platform	status<0	status<=0
+platform	code==0 or code==absent	code==0 and code==absent
+platform	q[0]=1000	q[0]=1001
+platform	if op==3 and ok	if op==3 or ok
+platform	if op==9: next=10	if op==9: next=0
+platform	dest[size-1]=10	dest[size-1]=13

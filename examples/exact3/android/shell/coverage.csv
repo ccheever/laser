@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 android/shell/src/android.rs,250,src,untouched,0,,Pending
 android/shell/src/android/events.rs,285,src,partial,2,events.lsrk,K routes keys and joystick reads. Host obtains events and walks history.
 android/shell/src/android/status.rs,28,src,untouched,0,,Pending
-android/shell/src/android/thermal.rs,352,src,untouched,0,,Pending
+android/shell/src/android/thermal.rs,352,src,partial,1,platform.lsrk,K initial read and unregister decisions. Host registration and worker untested.
 android/shell/src/android/thermal/tests.rs,1121,test,untouched,0,,Pending
 android/shell/src/android/view_reports.rs,79,src,untouched,0,,Pending
 android/shell/src/android/view_reports/tests.rs,321,test,untouched,0,,Pending
@@ -15,7 +15,7 @@ android/shell/src/boundary/handlers/tests/holders.rs,699,test,untouched,0,,Pendi
 android/shell/src/clock.rs,52,src,complete,2,clock.lsrk,Offset and requests tested. Host reads clocks on Linux or Android.
 android/shell/src/clock/tests.rs,38,test,partial,2,clock.lsrk,Recreation and shared seed replayed. Linux clock test unavailable.
 android/shell/src/crossing.rs,890,src,partial,2,crossing.lsrk lifecycle.lsrk,"K controls focus, wait and input effects. Rust retains snapshots and coordinated drain."
-android/shell/src/crossing/diagnostics.rs,130,src,untouched,0,,Pending
+android/shell/src/crossing/diagnostics.rs,130,src,partial,1,platform.lsrk,K renders lines and requests fd operations. Worker and live descriptors require Linux or Android.
 android/shell/src/crossing/diagnostics/tests.rs,852,test,untouched,0,,Pending
 android/shell/src/crossing/lifecycle.rs,156,src,partial,2,lifecycle.lsrk,Pending queue is K. Applied Arc prefix retained.
 android/shell/src/crossing/lifecycle/tests.rs,127,test,partial,2,lifecycle.lsrk,Refused losses and seeded mask. Not every private scenario replayed.

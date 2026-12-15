@@ -6,7 +6,7 @@ env = os.environ
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(dir=env['TMPDIR']))
 mode = (sys.argv[1:] or ['check'])[0]
-modules = ['vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','windows','crossing','moves']
+modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','windows','crossing','moves']
 vectors = Path('oracle/vectors.txt')
 records = []
 
@@ -24,6 +24,8 @@ def run(*args, cwd=None, native=False):
     return result.stdout
 
 def join(replay=False):
+    for name in ['fields.lsrk','number.lsrk']:
+        (work/name).write_bytes((Path('vendor/base')/name).read_bytes())
     files = [Path(m+'.lsrk') for m in modules]
     if replay:
         files.extend([vectors, Path('oracle/requests.lsrk')])
@@ -34,7 +36,9 @@ def join(replay=False):
 def selected(program,module):
     # Scope fault runs to the module's own replay groups. The baseline
     # always runs every test, including the wasm replay.
-    groups = dict(moves='links pointer_cases',windows='windows stage',crossing='deadlines exchange',clock='clock requests', view='view view_loans density', post='post post_misuse haptic',
+    if module!='platform':
+        program=program[program.index('// rust-lang/libm 0.2.16 hypot.rs'):]
+    groups = dict(platform='message diagnostic thermal backoff',moves='links pointer_cases',windows='windows stage',crossing='deadlines exchange',clock='clock requests', view='view view_loans density', post='post post_misuse haptic',
         input='distance pad input_private pad_exact_loan', lifecycle='focus lifecycle lifecycle_private seed_loss',
         events='events motion_requests', boundary='boundary extents motion_requests')
     wanted = set(groups[module].split())
@@ -54,7 +58,7 @@ def build():
     data = json.loads(run(laser,'build',join(),'--lean','--release','--emit-abi',work/'abi',
                           '--static-lib',work/'libash.a','--json',native=True))
     assert data['ok'] and data['verification_mode']=='lean4'
-    return dict(approved=data['lean_approved'], residual=data['checks_emitted'])
+    return dict(approved=data['lean_approved'], residual=data['lean_total']-data['lean_approved'], emitted=data['checks_emitted'])
 
 def stock():
     tree = Path(env['RUST_TREE']).resolve()
@@ -116,6 +120,10 @@ def main():
     (work/'abi/distance.rs').write_text(distance.replace(old,'libm::hypot(p[0] - anchor[0], p[1] - anchor[1])'))
     run(*args,'oracle/main.rs'  ,'-o',work/'oracle')
     answer = run(work/'oracle')
+    diag = (Path(env['RUST_TREE'])/'android/shell/src/crossing/diagnostics.rs').read_text()
+    (work/'abi/diagnostic.rs').write_text(diag[diag.index('pub(crate) enum Diagnostic'):diag.index('#[derive(Debug)]')])
+    run('rustc','--edition=2021','--cfg','test','oracle/platform.rs','-o',work/'messages')
+    answer += run(work/'messages')
     if mode=='capture':
         vectors.write_text(answer)
         return

@@ -18,16 +18,24 @@ fn main() {
     let offset = ash_clock(real, boot).unwrap();
     let sign = ash_negative(real, boot).unwrap();
     println!("launch wall_at, 1000000 timestamps per sample, no heap in either loop");
-    println!("Rust clock bytes {}, K carrier bytes {}", std::mem::size_of_val(&clock),
-             std::mem::size_of_val(&(offset, sign)));
+    println!(
+        "Rust clock bytes {}, K carrier bytes {}",
+        std::mem::size_of_val(&clock),
+        std::mem::size_of_val(&(offset, sign))
+    );
     let rust = || sample(|t| clock.wall_at(t));
     let k = || sample(|t| ash_wall(offset, t).unwrap());
     println!("rust_ns,k_ns,rust_control_ns,checksum");
     for i in 0..9 {
-        let (a,b) = if i%2 == 0 { (rust(),k()) } else { let b=k(); (rust(),b) };
+        let (a, b) = if i % 2 == 0 {
+            (rust(), k())
+        } else {
+            let b = k();
+            (rust(), b)
+        };
         let c = rust();
-        assert_eq!(a.1,b.1);
-        assert_eq!(a.1,c.1);
-        println!("{},{},{},{}",a.0,b.0,c.0,a.1);
+        assert_eq!(a.1, b.1);
+        assert_eq!(a.1, c.1);
+        println!("{},{},{},{}", a.0, b.0, c.0, a.1);
     }
 }

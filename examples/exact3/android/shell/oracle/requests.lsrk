@@ -216,3 +216,59 @@ pub fn test_ash_pointer_cases() -> bool:
 	if ash_pointer(phase: 2, held: true, valid: true, canceled: false, spare: 0)!=2: return false
 	if ash_pointer(phase: 3, held: true, valid: false, canceled: false, spare: 0)!=4: return false
 	return ash_pointer(phase: 2, held: false, valid: false, canceled: false, spare: 0)==0
+
+pub fn test_ash_diagnostic() -> bool:
+	var q: FixedArray[u32, 2]=fixed_new()
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=1: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=2: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=0: return false
+	q[0]=1
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=3: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=0: return false
+	q[0]=3
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=4: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=0: return false
+	q[0]=4
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=5: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=8: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=0: return false
+	q[0]=6
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=8: return false
+	q[0]=7
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=8: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=0: return false
+	q[0]=5
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=6: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=7: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=8: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=9: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: false)!=10: return false
+	if ash_diagnostic(edit state: q.as_mut_slice(), ok: true)!=0 or q[1]!=0: return false
+	var short: FixedArray[u8, 1]=fixed_new()
+	return ash_message(thermal: true, bits: 0, edit dest: short.as_mut_slice())==0
+
+pub fn test_ash_backoff() -> bool:
+	var q: FixedArray[u32, 2]=fixed_new()
+	if ash_unregister(edit q: q.as_mut_slice(), code: 0, absent: 22)!=0: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: -1, absent: 22)!=1 or q[1]!=10: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=20: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=40: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=80: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=160: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=320: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=640: return false
+	if ash_unregister(edit q: q.as_mut_slice(), code: 5, absent: 22)!=2 or q[1]!=1000: return false
+	return ash_unregister(edit q: q.as_mut_slice(), code: 22, absent: 22)==0
+
+pub fn test_ash_thermal() -> bool:
+	if ash_thermal(phase: 0, attempt: 4, closed: false, status: 0, changed: false, supplied: false, accepted: false)!=6: return false
+	if ash_thermal(phase: 0, attempt: 3, closed: true, status: 0, changed: false, supplied: false, accepted: false)!=0: return false
+	if ash_thermal(phase: 0, attempt: 3, closed: false, status: 0, changed: false, supplied: false, accepted: false)!=1: return false
+	if ash_thermal(phase: 1, attempt: 0, closed: false, status: -1, changed: false, supplied: false, accepted: false)!=2: return false
+	if ash_thermal(phase: 1, attempt: 0, closed: false, status: 0, changed: false, supplied: false, accepted: false)!=3: return false
+	if ash_thermal(phase: 2, attempt: 2, closed: false, status: -1, changed: true, supplied: true, accepted: true)!=7: return false
+	if ash_thermal(phase: 3, attempt: 3, closed: false, status: 7, changed: true, supplied: false, accepted: false)!=6: return false
+	if ash_thermal(phase: 2, attempt: 3, closed: false, status: -1, changed: false, supplied: true, accepted: true)!=0: return false
+	if ash_thermal(phase: 2, attempt: 0, closed: false, status: -1, changed: false, supplied: false, accepted: true)!=4: return false
+	if ash_thermal(phase: 3, attempt: 0, closed: false, status: 7, changed: false, supplied: true, accepted: false)!=5: return false
+	return ash_thermal(phase: 3, attempt: 0, closed: false, status: 7, changed: false, supplied: false, accepted: true)==0

@@ -9,17 +9,22 @@ impl LaunchClock {
     }
 }
 mod fixture {
-    include!(concat!(env!("RUST_TREE"), "/android/shell/src/clock/tests.rs"));
+    include!(concat!(
+        env!("RUST_TREE"),
+        "/android/shell/src/clock/tests.rs"
+    ));
     pub fn replay() {
         recreation_case(|sample| {
             let (real, boot) = sample();
             LaunchClock(real, boot)
         });
         let cache = std::cell::OnceCell::new();
-        recreation_case(|sample| *cache.get_or_init(|| {
-            let (real, boot) = sample();
-            LaunchClock(real, boot)
-        }));
+        recreation_case(|sample| {
+            *cache.get_or_init(|| {
+                let (real, boot) = sample();
+                LaunchClock(real, boot)
+            })
+        });
     }
 }
 
@@ -35,9 +40,11 @@ fn record(real: u64, boot: u64, at: u64) -> u64 {
 pub fn emit() {
     println!("pub fn test_ash_clock() -> bool:");
     fixture::replay();
-    for real in [0,1,u64::MAX] {
-        for boot in [0,1,u64::MAX] {
-            for at in [0,1,u64::MAX] { record(real,boot,at); }
+    for real in [0, 1, u64::MAX] {
+        for boot in [0, 1, u64::MAX] {
+            for at in [0, 1, u64::MAX] {
+                record(real, boot, at);
+            }
         }
     }
     let mut seed = 0x697405d1_u64;
@@ -45,6 +52,8 @@ pub fn emit() {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         seed
     };
-    for _ in 0..16 { record(next(), next(), next()); }
+    for _ in 0..16 {
+        record(next(), next(), next());
+    }
     println!("\treturn true");
 }

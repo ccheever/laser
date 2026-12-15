@@ -100,3 +100,22 @@ multi-sample planning. The oracle includes the original Moves code
 and checks newest-first order after each operation. A short first
 window build missed the Posted import still used in a closure signature
 and by private queue tests. Restoring it fixed compilation.
+
+## Thermal and diagnostic requests
+
+K issues thermal query, revision check, publish and bounded retry
+decisions. Unregister reports the first failure, doubles delay up to
+1000 ms and stops on success or an already absent registration. The
+diagnostic writer requests socket and pipe probes, duplication,
+revalidation, nonblocking reopen, a single write and cleanup. The
+renderer uses fields and number from base snapshot 005. The Rust
+fixture compiles the original Diagnostic definition and line method
+under test cfg. Eleven messages including signed and unsigned extremes
+match byte for byte. The initial replay used the reserved name out
+(LSR0002). Renaming the buffer to line fixed it. Protocol tests use
+synthetic completions. This Mac cannot run the Linux-only thread,
+registration, signal and pipe fixtures. No platform adapter is claimed.
+
+The platform mutation at the 500 ms threshold is equivalent for every
+delay, including an injected value exactly at the boundary. Both paths
+write 1000 ms there. See mutation-survivors.tsv.
