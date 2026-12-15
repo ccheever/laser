@@ -97,14 +97,23 @@
       "$LASER test $CARGO_TARGET_DIR/ks-build/basis_invalidBasis.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/pretty_debugDuplicates.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/ratio_invalid.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/attempts_duplicatePayload.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/ks-build/attempts_duplicatePayload.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/tactic_sides.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/attempts_cssHole.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/attempts_debugHole.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/attempts_lastByte.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_cancelBefore.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_pastEnd.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_chunkUTF8.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/diagnostic_overrun.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/ratio_shortCss.lsrk --json"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 13,
+    "passed": 14,
     "refused": [
       "tactic/range",
       "tactic/opposites",
@@ -152,7 +161,16 @@
       "basis/invalidBasis",
       "pretty/debugDuplicates",
       "ratio/invalid",
-      "attempts/duplicatePayload"
+      "attempts/duplicatePayload",
+      "tactic/sides",
+      "attempts/cssHole",
+      "attempts/debugHole",
+      "attempts/lastByte",
+      "diagnostic/cancelBefore",
+      "diagnostic/pastEnd",
+      "diagnostic/chunkUTF8",
+      "diagnostic/overrun",
+      "ratio/shortCss"
     ]
   },
   "rung3": {
@@ -212,7 +230,7 @@
       "verified": 40
     },
     "style_bytes": 45175,
-    "replay_bytes": 90356,
+    "replay_bytes": 90816,
     "tests": [
       "laser_test_ks_diagnostic",
       "laser_test_ks_diagnostic_failures",
@@ -224,6 +242,7 @@
       "laser_test_ks_invalid_ratio",
       "laser_test_ks_attempts",
       "laser_test_ks_attempts_storage",
+      "laser_test_ks_attempt_bytes",
       "laser_test_ks_pretty",
       "laser_test_ks_debug_transport",
       "laser_test_ks_tactic"

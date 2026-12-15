@@ -201,3 +201,27 @@ and 2,342,912 bytes in that order. The paired median change in time
 was −34.13%. The range was −47.76% to +33.37%. K took longer in
 one pair. The amount of variation between stock runs and the lack of
 a whole-crate workload limit what can be inferred from this result.
+
+## Lead checkpoint
+
+[observed] The [combined check](evidence.json) matched 1,324 Rust
+vectors. All 14 tests passed on optimized native, forced-check ASan
+and UBSan, Pilot and Wasm in Node. All 56 seeded changes produced
+mismatches. An exhaustive check of the private representation found
+15 valid one-byte attempts and 241 refusals in each of CSS, compact
+Debug and alternate Debug. The boundary tests also cover exact-size
+writes, invalid packed sides, a cursor past the last byte and
+cancellation before requesting the lock.
+
+[observed] Native and Wasm each approved 377 sites and retained 184.
+The standalone library Wasm measured 45,175 bytes. The three native
+modules for fallbacks approved 66 sites and retained 16. Both stock
+and integrated builds passed 153 style and 30 SVG tests. The separate
+adapter run matched all vectors, including the 197 pixel calls and
+five stderr captures, and survived a closed stream.
+
+[observed] The 80 rows cover 25,696 listed Rust lines. At the highest
+rung per file, three are complete at 3 (362 lines), one partial at
+3 (1,088), one partial at 2 (67) and 75 untouched (24,179). No row
+is at 1 or 4. The partial counts are file sizes. They give no estimate
+of how many lines of those two files have been replaced.

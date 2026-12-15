@@ -16,7 +16,7 @@ pub fn test_ks_pretty() -> bool:
 		let items=all.take(as_u32(count))
 		let short=ks_position_try_fallbacks_debug(items:, pretty:, edit dst: buf.as_mut_slice().take_mut(m-1))
 		if short!= -2-as_i64(m): return false
-		let written=ks_position_try_fallbacks_debug(items:, pretty:, edit dst: buf.as_mut_slice())
+		let written=ks_position_try_fallbacks_debug(items:, pretty:, edit dst: buf.as_mut_slice().take_mut(m))
 		if written!=as_i64(m): return false
 		p=p+9+n
 		for i in 0..<m:
