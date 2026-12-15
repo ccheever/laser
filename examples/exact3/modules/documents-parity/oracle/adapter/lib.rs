@@ -177,9 +177,13 @@ impl CrossPlatformKeptStore {
         self.len() == 0
     }
     pub fn get(&self, number: u64) -> Option<&KeptDocumentEntry> {
+        let span = k::doc_get(&self.index, number).unwrap();
+        if span == 0 {
+            return None;
+        }
         let i = k::doc_find(&self.index, number).unwrap();
         Some(self.views.get(i as usize)?.get_or_init(|| {
-            let span = k::doc_at(&self.index, i).unwrap();
+            debug_assert_eq!(span, k::doc_at(&self.index, i).unwrap());
             let entry = &self.blob[(span >> 32) as usize..][..span as u32 as usize];
             let mut row = [0; 7];
             let mut text = vec![0; entry.len()];

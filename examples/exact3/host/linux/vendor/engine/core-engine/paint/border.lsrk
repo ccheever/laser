@@ -1,0 +1,181 @@
+// Inputs: node, selection, ink, core role mask, 4 widths, 4 core pairs,
+// 4 styles, background pair, 8 radii, 5 roles, pair mask and 4 selected pairs.
+// Return paint and role presence in bits 0 and 1. Errors publish neither row.
+// A paint row occupies the first 23 words. Role fields start at word 23.
+@export_abi
+fn ce_paint(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if src.len!=44 or dst.len<31: return 6
+	let mode=src[1]
+	let borders=(mode&1)!=0
+	let scene=(mode&2)!=0
+	var ink: u32=0
+	if (mode&32)!=0: ink=src[2]&255
+	for i in 0..<31: dst[i]=0
+	dst[0]=src[0]
+	dst[1]=src[20]
+	dst[2]=src[21]
+	var drawn=src[30]!=0 or ((src[20]|src[21])&255)!=0
+	for i in 0..<8:
+		dst[i+15]=src[i+22]
+		if (src[i+22]&0x7fffffff)!=0: drawn=true
+	for i in 0..<5: dst[i+23]=src[i+30]
+	if (mode&20)==20: dst[28]=ink
+	if (mode&24)==24: dst[29]=ink
+	for i in 0..<4:
+		let at=3+3*i
+		if borders: dst[at]=src[4+i]
+		if (dst[at]&0x7fffffff)==0:
+			dst[24+i]=0
+			continue
+		drawn=true
+		let inset=src[16+i]==3
+		if dst[24+i]!=0:
+			if inset and scene: dst[30]=dst[30]|(1<<i)
+			continue
+		let selected=(src[35]&(1<<i))!=0
+		if not selected and (src[3]&(1<<i))==0:
+			dst[at+1]=src[8+i*2]
+			dst[at+2]=src[9+i*2]
+		else if inset:
+			for j in 0..<2:
+				var colour: u32=0xeeeeeeff
+				if selected: colour=src[36+i*2+j]
+				dst[at+1+j]=ce_inset_rgba(rgba:colour,shadowed:i==0 or i==3)
+		else if selected:
+			dst[at+1]=src[36+i*2]
+			dst[at+2]=src[37+i*2]
+		else if ink!=0:
+			dst[24+i]=ink
+		else:
+			if not scene: return 5
+			dst[24+i]=2
+	var result_bits: u32=0
+	if drawn: result_bits=1
+	if scene:
+		for i in 23..<30:
+			if dst[i]>44: return 4
+			if dst[i]!=0: result_bits=result_bits|2
+	return result_bits
+
+// A vector colour is absent (0), none (1), current (2), a pair (3)
+// or a one-based role (4). Resolve both channels independently. A missing
+// ancestor row terminates the caller's reader view.
+fn ce_colour(code, a, b, ink, light, dark, pos: u32, edit dst: Slice[u32]) -> bool:
+	if code==4 and a!=2 and a!=13: return false
+	if code>4 or code==0: return false
+	dst[pos]=0
+	dst[pos+1]=0
+	dst[pos+2]=0
+	if code==1: dst[pos]=1
+	if code==2:
+		dst[pos]=ink
+		dst[pos+1]=light
+		dst[pos+2]=dark
+	if code==3:
+		dst[pos]=1
+		dst[pos+1]=a
+		dst[pos+2]=b
+	return true
+
+// Header: node, site, is-part, layout (colour, role, paired), light, dark.
+// Each subsequent six-word row holds two colour triples, nearest first.
+@export_abi
+fn ce_vector(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if src.len<12 or src.len%6!=0 or dst.len<11: return 2
+	dst[0]=src[0]
+	dst[1]=src[1]
+	let style=src[3]
+	var code: u32=4
+	var a: u32=2
+	var b: u32=0
+	if (style&2)!=0:
+		a=src[4]&255
+	else if (style&5)!=0:
+		code=3
+		a=src[4]
+		b=a
+		if (style&4)!=0: b=src[5]
+	if not ce_colour(code:,a:,b:,ink:0,light:0,dark:0,pos:2,edit dst:): return 1
+	let ink=dst[2]
+	let light=dst[3]
+	let dark=dst[4]
+	var count=src.len/6
+	if src[2]==0: count=2
+	for channel in 0..<2:
+		var tag=2-channel
+		var first: u32=0
+		var second: u32=0
+		for i in 1..<count:
+			let p=i*6+channel*3
+			if src[p]!=0:
+				tag=src[p]
+				first=src[p+1]
+				second=src[p+2]
+				break
+		if not ce_colour(code:tag,a:first,b:second,ink:,light:,dark:,pos:5+channel*3,edit dst:): return 1
+	return 0
+
+// Pair result 0, install tint 1. Preserve the role in dst[2] for diagnostics.
+// Unknown roles on a colour-capable target still create the vacant side entry.
+@export_abi
+fn ce_tint(scene: bool, code, a, b, style, light, dark: u32, edit dst: Slice[u32]) -> u32:
+	if dst.len<3 or code>2: return 5
+	dst[0]=0
+	dst[1]=0
+	dst[2]=0
+	if code==1:
+		dst[0]=a
+		dst[1]=b
+		return 0
+	var role=a
+	if code==0:
+		if (style&2)!=0:
+			role=light&255
+		else if (style&1)!=0:
+			dst[0]=light
+			dst[1]=light
+			if (style&4)!=0: dst[1]=dark
+			return 0
+		else:
+			if not scene: return 2
+			role=2
+	dst[2]=role
+	if not scene: return 3
+	if role>44: return 4
+	return 1
+
+// Only these two stored names match the development diagnostics at this
+// schema pin. The four border names in the table end in the side name.
+@export_abi
+fn ce_unsupported(style: bool, id: u32, code, raw: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not style or (id!=47 and id!=75): return 0
+	if code.len!=6 or code[0]!=2 or code[5]!=40: return 0
+	if not sc_utf8(raw): return 0
+	let trim=sc_trim(raw)
+	if raw.len-trim.a<6 or not raw.eq_at(trim.a,b"color("): return 0
+	if id==47: return 1
+	return 2
+
+// Request one more reader row only while there is an unfilled channel.
+@export_abi
+fn ce_parent(src: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if src.len<12 or src.len%6!=0 or src[2]==0: return false
+	if (src[3]&2)!=0 and (src[4]&255)!=2 and (src[4]&255)!=13: return false
+	var fill=false
+	var stroke=false
+	let n=src.len/6
+	for i in 1..<n:
+		if src[6*i]!=0: fill=true
+		if src[6*i+3]!=0: stroke=true
+	return not fill or not stroke
+
+@export_abi
+fn ce_literal_id(style: bool, id: u32, code: Slice[u8]) -> u64:
+	if not style or (id!=47 and id!=75): return 0
+	if code.len!=6 or code[0]!=2 or code[5]!=40: return 0
+	return as_u64(code.read_u32_le(1))+1

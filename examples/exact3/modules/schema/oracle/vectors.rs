@@ -33,11 +33,14 @@ fn vector(job: &str, src: impl AsRef<[u8]>, answer: Result<String, String>) {
 
 include!("fixtures.inc");
 
+include!("scheme.inc");
+
 fn main() {
-    android_cases();
-    digest_cases();
-    lookups();
-    spellings();
+    for scheme in ["","0","a","Z","A0","z+","A.","A-","A_","a:","x/y","é","aé","+a","a+b.c-9","http","https"] {
+        vector("valid_scheme",scheme,Ok(u8::from(valid_scheme(scheme)).to_string()));
+    }
+    android_cases(); digest_cases();
+    lookups(); spellings();
     reachability();
     schema_json();
     projections();
@@ -93,6 +96,17 @@ fn android_cases() {
     };
     let perm = |name: &str| AndroidPermission { name: name.into() };
     let frag = |xml: &str| AndroidManifestFragment { path: "broken.xml".into(), xml: xml.into() };
+    let reversed="</application><application>";
+    let none: &[BundleContribution]=&[];
+    assert!(std::panic::catch_unwind(||android::assemble_android_manifest(reversed, none)).is_err());
+    println!("{}",json!(["assemble_android_manifest",wire::manifest(reversed,none),null,""]));
+    check(reversed,&[frag("<broken>")]);
+    check(reversed,&[frag("<application"),frag("no app")]);
+    check("<application>",&[frag("no app")]);
+    check("no app",&[frag("<application")]);
+    check(BASE,&[frag("<application>"),frag("<application")]);
+    check(BASE,&[frag("<application"),frag("<application>")]);
+    check("<application></application>",&[frag("<application></application>")]);
     let a = "android/AndroidManifest.xml";
     let receiver = "        <receiver android:name=\"a.B\" android:exported=\"false\" />\n";
     check(BASE, &[perm("android.permission.INTERNET"), perm("android.permission.POST_NOTIFICATIONS"),
@@ -444,6 +458,13 @@ fn release_cases() {
             provisioning_entitlements:Default::default(),has_app_icon:false,has_arm64_required_device_cap:false,
             has_privacy_manifest:false,has_gradle_lockfile:false,signed_head_bytes:usize::MAX};
         let _=preflight_offline(&c,&i);
+        let mut boundary=i;
+        boundary.cert_valid=true;
+        boundary.cert_revoked_cached=false;
+        for size in [511,512,513] {
+            boundary.signed_head_bytes=size;
+            let _=preflight_offline(&c,&boundary);
+        }
     }
     let entry=SurfaceEntry{package_id:"local/mod".into(),provider:"default".into(),slice:"core".into(),symbol_kind:"view".into(),
         view_commands:vec!["draw".into()],symbol_name:"test".into(),target_schema_digest:"0".into()};
@@ -729,6 +750,13 @@ use serde_json::Value;
 
 fn parser_cases() {
     let id="local/scanner";
+    for bad in ["short","12345é"] {
+        let src="module:\n  value item: int\n";
+        assert!(std::panic::catch_unwind(||reference::read(src,bad)).is_err());
+        println!("{}",json!(["parse_read",(bad,src).ms_bytes(),null,""]));
+        let invalid="type Broken\nmodule:\n  value item: int\n";
+        vector("parse_read",(bad,invalid).ms_bytes(),Err(reference::read(invalid,bad).err().unwrap()));
+    }
     let check=|s:&str| {
         let expected=reference::read(s,id).map(|(unit,uses)| {
             let imports=uses.into_iter().map(|u|(u.path,u.names.into_iter().map(|n|(n.name,n.alias)).collect::<Vec<_>>())).collect::<Vec<_>>();
@@ -942,6 +970,9 @@ fn fs_cases() {
             match op {
                 "test"|"have" if completion.1==8=>pending.push(("stat",path.clone())),
                 "stat" if completion.1==2=>pending.push(("list",path.clone())),
+                "stat" if completion.1==3 && t==Target::Macos && path.starts_with(dir.join("Frameworks/macosx"))=>{
+                    pending.push(("alia",path.clone()));
+                }
                 "list"=>{
                     if path==dir && t.is_apple(){pending.push(("have",app.join("modules/Package.resolved")));}
                     for (name,_) in completion.3.iter().rev(){
@@ -1008,6 +1039,14 @@ fn fs_cases() {
     fs::remove_file(root.join("web/index.mjs")).unwrap();
     fs::create_dir(root.join("web/index.mjs")).unwrap();
     sample(Target::Web,&[]);
+    fs::remove_dir_all(root.join("web")).unwrap();
+    let deep=root.join("web").join("a/".repeat(63));
+    fs::create_dir_all(&deep).unwrap();
+    fs::write(deep.join("x"),"").unwrap();
+    assert!(sample(Target::Web,&[]).1.is_none());
+    fs::create_dir(deep.join("a")).unwrap();
+    fs::write(deep.join("a/y"),"").unwrap();
+    assert!(sample(Target::Web,&[]).1.unwrap().contains("too deep"));
     let framework=root.join("macos/Frameworks/macosx/Camera.framework");
     for key in ["A","B"]{
         let version=framework.join("Versions").join(key);
@@ -1031,6 +1070,7 @@ fn fs_cases() {
         let mut ops=vec![("stat",versions.as_path()),("link",current.as_path())];
         if !key.contains('/') {ops.push(("stat",&physical));}
         alias(&current,ops);
+        assert_eq!(sample(Target::Macos,&[]).1.is_none(),matches!(key,"A"|"B"));
         if key!="A" {fs::remove_file(&current).unwrap();}
     }
     let physical=versions.join("A");
@@ -1041,6 +1081,7 @@ fn fs_cases() {
         let mut ops=vec![("stat",versions.as_path()),("link",current.as_path()),("stat",physical.as_path()),("link",path.as_path())];
         if dest.contains("Current"){ops.push(("stat",&file));}
         alias(&path,ops);
+        assert_eq!(sample(Target::Macos,&[]).1.is_none(),dest.contains("Current"));
         fs::remove_file(path).unwrap();
     }
     for p in [&current,&physical,&versions.join("Missing"),&root.join("module.contract")]{

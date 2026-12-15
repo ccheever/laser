@@ -1,0 +1,206 @@
+// Configuration commands use the first words for typed arguments.
+// Failures carry the parameter identity. The caller retains the rejected words.
+fn cam_vec(a: Slice[u32], i: u32) -> GMV3:
+	return GMV3(x: f32_from_bits(a[i]), y: f32_from_bits(a[i+1]), z: f32_from_bits(a[i+2]))
+
+fn cam_bounds(a: Slice[u32]) -> CamBounds:
+	return CamBounds(lo: GMV2(x: f32_from_bits(a[0]), y: f32_from_bits(a[1])), hi: GMV2(x: f32_from_bits(a[2]), y: f32_from_bits(a[3])))
+
+fn cam_plane(q: GMQuat) -> u32:
+	let axes=cam_axes(q)
+	let limit: f32=0.0001
+	if gm_abs(axes.r.z)<=limit and gm_abs(axes.u.z)<=limit: return 0
+	return 367
+
+fn cam_validate(l: CamLens) -> u32:
+	let reason=gc_views_lens(perspective: l.mode!=0, value: l.size, near: l.near, x: l.shift.x, y: l.shift.y)
+	if reason==0: return 0
+	return 149+reason
+
+fn cam_new(edit s: CamState, a: Slice[u32]) -> u32:
+	s.kind=a[0]
+	s.rot=gm_identity()
+	if s.kind<=3:
+		s.lens=CamLens(mode: a[1], size: f32_from_bits(a[2]), near: f32_from_bits(a[3]), shift: GMV2(x: f32_from_bits(a[4]), y: f32_from_bits(a[5])))
+		let status=cam_validate(s.lens)
+		if status!=0: return status
+	if s.kind==2:
+		s.requested=5.0
+		s.lo=-1.4
+		s.hi=1.4
+		s.recover=8.0
+	if s.kind==3:
+		let thousand: f32=1000.0
+		s.lo=gm_max(a: s.lens.near, b: 1.0)
+		s.hi=gm_min(a: s.lo*thousand, b: f32_from_bits(0x7f7fffff))
+		s.margin=0.05
+	if s.kind==4:
+		s.seed=cam_wide(lo: a[1], hi: a[2])
+		s.maximum=a[3]!=0
+		s.mt=GMV3(x: 0.25, y: 0.25, z: 0.0)
+		s.mr=GMV3(x: 0.0, y: 0.0, z: 0.03)
+		s.freq=16384
+	if s.kind==5:
+		s.span=a[1]
+		s.easing=a[2]
+		s.mixing=s.span!=0
+		if a[3]!=0 and not s.mixing:
+			s.pending=true
+			return 30
+	if s.kind==6:
+		if a[1]==0: return 370
+		s.count=a[1]
+	return 0
+
+fn cam_config(edit s: CamState, op: u32, a: Slice[u32]) -> u32:
+	let x=f32_from_bits(a[0])
+	let y=f32_from_bits(a[1])
+	let v=cam_vec(a:, i: 0)
+	if op==5: return cam_new(edit s:, a:)
+	if op==6: return cam_look(edit s:, d: v, up: cam_vec(a:, i: 3))
+	if op==7:
+		let b=cam_bounds(a)
+		if not (gm_finite3(v) and gm_finite(b.hi.y)): return 107
+		if b.lo.x>b.hi.x or b.lo.y>b.hi.y: return 366
+		s.bounds=b
+		return 0
+	if op==8:
+		s.fault=a[0]
+		if s.fault==18 and s.kind!=4: return 23
+		if s.fault==19 and s.kind==2 and s.clearance: return 24
+		return 0
+	if op==9:
+		let b=cam_input(a)
+		let p=cam_input(a.tail(17))
+		s.last=cam_mix(a: b, b: p, curve: a[0], elapsed: a[1], duration: a[2], nearer: a[3]!=0)
+		return 0
+	if op==10 or op==11:
+		if not gm_finite3(v): return 108
+		s.offset=v
+		if op==11:
+			let status=cam_look(edit s:, d: gm_v3_neg(v), up: cam_vec(a:, i: 3))
+			if status!=0: return status
+			let q=s.rot
+			let ok=cam_rotation(edit s:, q:)
+			if ok!=0: return ok
+			if s.bounded: return cam_plane(s.rot)
+		return 0
+	if op==12:
+		let q=GMQuat(x:, y:, z: v.z, w: f32_from_bits(a[3]))
+		let ok=cam_rotation(edit s:, q:)
+		if ok!=0: return ok
+		if s.bounded: return cam_plane(s.rot)
+		return 0
+	if op==13:
+		if not (x>=0.0 and x<=1.0 and y>=0.0 and y<=1.0): return 368
+		s.zone=GMV2(x:, y:)
+		return 0
+	if op==14:
+		if not cam_nonnegative(x): return 109
+		s.half_life=x
+		return 0
+	if op==15:
+		if not (cam_nonnegative(x) and cam_nonnegative(y)): return 110
+		s.lead=x
+		s.lead_hl=y
+		return 0
+	if op==16:
+		if s.lens.mode!=0: return 369
+		s.bounds=cam_bounds(a)
+		s.bounded=true
+		return cam_plane(s.rot)
+	if op==17:
+		if not cam_pos(x): return 111
+		s.requested=x
+		return 0
+	if op==18:
+		let pole=f32_from_bits(0x3fc90fdb)
+		if not (gm_finite(x) and gm_finite(y)): return 112
+		if not (-pole<x and x<=y and y<pole): return 375
+		s.lo=x
+		s.hi=y
+		return 0
+	if op==19:
+		if s.sampled: s.dist=s.arm
+		s.sampled=false
+		s.clearance=true
+		if s.fault==19: return 24
+		return 0
+	if op==20:
+		if not (cam_nonnegative(x) and cam_nonnegative(y)): return 113
+		if x>y: return 376
+		s.shorten=x
+		s.recover=y
+		return 0
+	if op==21:
+		if not (x>=0.0 and x<0.5): return 372
+		s.margin=x
+		return 0
+	if op==22:
+		if not cam_pos(x): return 114
+		if not cam_pos(y): return 115
+		if x>y: return 373
+		s.lo=x
+		s.hi=y
+		return 0
+	if op==23:
+		s.reads=0
+		return 0
+	if op==24 or op==25:
+		if not (cam_nonnegative(x) and cam_nonnegative(y) and cam_nonnegative(v.z)): return 116
+		if op==24: s.mt=v
+		else: s.mr=v
+		return 0
+	if op==26:
+		let scale: f32=65536.0
+		if not cam_pos(x): return 117
+		if x>scale: return 377
+		s.freq=as_u64(f64_to_i64_sat(f32_to_f64(gm_round(x*scale))))
+		if s.freq==0: s.freq=1
+		return 0
+	if op==27 or op==28:
+		if a[0]==0 or op==28:
+			s.mixing=false
+			s.span=0
+			s.elapsed=0
+			s.pending=true
+			s.has=false
+			if (op==27 and s.fault==16) or (op==28 and s.fault==17): return 20
+			return 21
+		if s.fault==15:
+			s.pending=false
+			s.mixing=false
+			s.span=0
+			s.elapsed=0
+			s.easing=a[1]
+			return 20
+		let interrupted=s.mixing
+		s.mixing=true
+		s.elapsed=0
+		s.span=a[0]
+		s.easing=a[1]
+		if interrupted: return 22
+		return 25
+	if op==29:
+		if s.kind==5 or s.mixing: s.elapsed=a[0]
+		return 0
+	if op==30:
+		s.duration=a[0]
+		s.curve=a[1]
+		return 0
+	if op==31:
+		s.duration=0
+		return 0
+	if op==32:
+		if a[0]>=s.count or a[1]!=0: return 1
+		s.slot=a[0]
+		return 0
+	if op==33:
+		s.kind=7
+		s.fault=0
+		var last=s.last
+		last.cut=false
+		last.moving=true
+		s.last=last
+		return 0
+	return 255

@@ -424,3 +424,21 @@ fn test_la_marks_deepest_path() -> bool:
 	if la_node_marks_insert(edit marks:, edit nodes: nodes.as_mut_slice(), key: first)!=LA_MARK_DUPLICATE: return false
 	if la_node_marks_contains(marks:, nodes: nodes.as_slice(), key: LaNodeKey(index: 63, generation: 0)): return false
 	return la_node_marks_insert(edit marks:, edit nodes: nodes.as_mut_slice(), key: LaNodeKey(index: 63, generation: 0))==LA_MARK_INSERTED
+
+fn test_la_mark_header_and_growth_limits() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u64, 6914]=fixed_new()
+	// Reading just the two header words is enough for a count.
+	buf[0]=1
+	buf[1]=7
+	if la_mark_query(buf: buf.as_slice().take(2), op: 12, index: 0, generation: 0)!=7: return false
+	if la_mark_query(buf: buf.as_slice().take(1), op: 11, index: 0, generation: 0)!=0: return false
+	if la_mark_reserve(0xfffffcff)!=0xffffffff00000000: return false
+	if la_mark_reserve(0xfffffd00)!=as_u64(LA_MARK_LIMIT): return false
+	let small=la_mark_change(edit buf: buf.as_mut_slice().take_mut(770), op: 14, index: 0, generation: 0)
+	if small!=0x30200000000 or buf[0]!=0 or buf[1]!=0: return false
+	// A clear forgets the entries but never enqueues chunks.
+	buf[0]=2049
+	buf[1]=1025
+	let clear=la_mark_change(edit buf: buf.as_mut_slice(), op: 14, index: 0, generation: 0)
+	return clear==0 and buf[0]==0 and buf[1]==0

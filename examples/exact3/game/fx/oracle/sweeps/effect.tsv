@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+effect.lsrk	6	1	false	true	SURVIVED	8	if dst.len<32: return false
+effect.lsrk	7	1	<	<=	refused	1	for i in 0..<32:
+effect.lsrk	31	1	<	<=	refused	10	return x<zero
+effect.lsrk	45	1	not	(removed)	refused	8	if not gm_finite(fx_f(e: e, i: 6)): return 21
+effect.lsrk	47	1	not	(removed)	refused	10	if not gm_finite(fx_f(e: e, i: 8)) or not gm_finite(fx_f(e: e, i: 9)): return 23
+effect.lsrk	48	1	not	(removed)	refused	10	if not gm_finite(fx_f(e: e, i: 10)): return 24
+effect.lsrk	50	1	not	(removed)	refused	7	if not gm_finite(fx_f(e: e, i: 15)) or not gm_finite(fx_f(e: e, i: 16)): return 26
+effect.lsrk	51	1	not	(removed)	refused	11	if not gm_finite(fx_f(e: e, i: 21)): return 27
+effect.lsrk	53	1	<	<=	refused	1	for i in 3..<6:
+effect.lsrk	55	1	<	<=	refused	1	for i in 11..<14:
+effect.lsrk	64	1	not valid	true	refused	8	if not valid: return 8
+effect.lsrk	66	1	!=	==	refused	21	if e[23]!=0:
+effect.lsrk	73	1	<	<=	refused	8	if e.len<32 or dst.len<7: return 99
+effect.lsrk	76	1	bad!=0	true	refused	12	if bad!=0: return bad
+effect.lsrk	87	1	<	<=	refused	6	if spread<zero or spread>pi or e[2]>3: return 9
+effect.lsrk	88	1	fx_f(e: e, i: 8)>fx_f(e: e, i: 9)	false	refused	10	if fx_f(e: e, i: 8)>fx_f(e: e, i: 9): return 9
+effect.lsrk	88	1	>	>=	refused	14	if fx_f(e: e, i: 8)>fx_f(e: e, i: 9): return 9
+effect.lsrk	89	1	fx_negative(fx_f(e: e, i: 22))	false	refused	11	if fx_negative(fx_f(e: e, i: 22)): return 9
+effect.lsrk	91	1	fx_negative(fx_f(e: e, i: i))	true	refused	12	if fx_negative(fx_f(e: e, i: i)): return 9
+effect.lsrk	93	1	fx_negative(fx_f(e: e, i: i))	true	refused	9	if fx_negative(fx_f(e: e, i: i)): return 9
+effect.lsrk	96	1	e[28]==1	false	refused	10	if e[28]==1:
+effect.lsrk	107	1	slots==0	false	refused	13	if slots==0:
+effect.lsrk	114	1	interval>=limit	true	refused	8	if interval>=limit: return 6
+effect.lsrk	119	1	>=	>	SURVIVED	13	if candidate>=16777216: break
+effect.lsrk	125	1	error<epsilon	false	refused	11	if error<epsilon: break
+effect.lsrk	125	1	error<epsilon	true	refused	13	if error<epsilon: break
+effect.lsrk	131	1	period>=16777216	true	refused	7	if period>=16777216: return 13
+effect.lsrk	133	1	not gm_finite(fx_reach(e: e, hz: hz, extent: one, axis: axis))	true	refused	11	if not gm_finite(fx_reach(e: e, hz: hz, extent: one, axis: axis)): return 31
+effect.lsrk	150	1	<=	<	refused	7	if i>=7 and i<=27: w=e[i-5]
+effect.lsrk	155	1	i==29	true	refused	14	if i==29:
+effect.lsrk	157	1	or	and	refused	10	if e[23]!=0 or e[28]==2: w=e[25]
+effect.lsrk	157	1	e[23]!=0 or e[28]==2	true	refused	10	if e[23]!=0 or e[28]==2: w=e[25]
+effect.lsrk	157	1	e[23]!=0 or e[28]==2	false	refused	14	if e[23]!=0 or e[28]==2: w=e[25]
+effect.lsrk	158	1	i==30	false	refused	15	if i==30: w=e[26]
+effect.lsrk	158	1	==	!=	refused	10	if i==30: w=e[26]
+effect.lsrk	159	1	==	!=	refused	11	if i==31: w=e[27]
+effect.lsrk	160	1	==	!=	refused	6	if i==32: w=meta[6]
+effect.lsrk	167	1	and	or	refused	7	return id<count and (kind==1)==trail
+effect.lsrk	178	1	cached	true	refused	8	if cached:
+effect.lsrk	185	1	e[28]==2	true	refused	10	if e[28]==2: cursor[1]=1

@@ -1,0 +1,201 @@
+file	line	class	was	became	result	seconds	source
+frames/box_page.lsrk	16	1	or	and	refused	5	if base_validate(markup)!=as_u64(markup.len) or base_validate(before)!=as_u64(before.len): return -2
+frames/box_page.lsrk	16	1	!=	==	refused	7	if base_validate(markup)!=as_u64(markup.len) or base_validate(before)!=as_u64(before.len): return -2
+frames/box_page.lsrk	16	1	base_validate(markup)!=as_u64(markup.len) or base_validate(before)!=as_u64(before.len)	false	refused	9	if base_validate(markup)!=as_u64(markup.len) or base_validate(before)!=as_u64(before.len): return -2
+frames/box_page.lsrk	17	1	>	>=	refused	10	if lc_box_page_size(markup: markup.len, before: before.len)>as_u64(dst.len): return -1
+frames/box_page.lsrk	17	1	lc_box_page_size(markup: markup.len, before: before.len)>as_u64(dst.len)	false	refused	8	if lc_box_page_size(markup: markup.len, before: before.len)>as_u64(dst.len): return -1
+frames/box_page.lsrk	17	1	lc_box_page_size(markup: markup.len, before: before.len)>as_u64(dst.len)	true	refused	4	if lc_box_page_size(markup: markup.len, before: before.len)>as_u64(dst.len): return -1
+frames/box_page.lsrk	30	1	and	or	refused	4	if action==1 and not success: return 4
+frames/box_page.lsrk	30	1	==	!=	refused	9	if action==1 and not success: return 4
+frames/box_page.lsrk	30	1	not	(removed)	refused	8	if action==1 and not success: return 4
+frames/box_page.lsrk	30	1	action==1 and not success	true	refused	5	if action==1 and not success: return 4
+frames/box_page.lsrk	31	1	or	and	refused	7	if action>2 or not success: return 5
+frames/box_page.lsrk	31	1	action>2 or not success	false	refused	7	if action>2 or not success: return 5
+frames/box_page.lsrk	31	1	not	(removed)	refused	7	if action>2 or not success: return 5
+frames/box_page.lsrk	40	1	!=	==	refused	8	if base_pull(s: data, edit state: state.as_mut_slice())!=1: return -2
+frames/box_page.lsrk	40	1	base_pull(s: data, edit state: state.as_mut_slice())!=1	true	refused	4	if base_pull(s: data, edit state: state.as_mut_slice())!=1: return -2
+frames/box_page.lsrk	42	1	true	false	refused	3	while true:
+frames/box_page.lsrk	42	1	true	false	refused	4	while true:
+frames/box_page.lsrk	44	1	next==2	true	refused	6	if next==2: break
+frames/box_page.lsrk	44	1	next==2	false	refused	10	if next==2: break
+frames/box_page.lsrk	44	1	==	!=	refused	6	if next==2: break
+frames/box_page.lsrk	46	1	<	<=	refused	0	for i in 0..<6:
+frames/box_page.lsrk	48	1	==	!=	refused	10	if event==9:
+frames/box_page.lsrk	48	1	event==9	true	refused	8	if event==9:
+frames/box_page.lsrk	49	1	state[6]!=0 or state[5]>2147483647	true	refused	5	if state[6]!=0 or state[5]>2147483647: return -2
+frames/box_page.lsrk	49	1	!=	==	refused	8	if state[6]!=0 or state[5]>2147483647: return -2
+frames/box_page.lsrk	49	1	or	and	refused	9	if state[6]!=0 or state[5]>2147483647: return -2
+frames/box_page.lsrk	51	1	or	and	refused	5	if event!=10 or state[6]!=0xffffffff or state[5]<2147483648: return -2
+frames/box_page.lsrk	51	1	event!=10 or state[6]!=0xffffffff or state[5]<2147483648	false	refused	5	if event!=10 or state[6]!=0xffffffff or state[5]<2147483648: return -2
+frames/box_page.lsrk	51	1	event!=10 or state[6]!=0xffffffff or state[5]<2147483648	true	refused	5	if event!=10 or state[6]!=0xffffffff or state[5]<2147483648: return -2
+frames/box_page.lsrk	51	1	<	<=	refused	6	if event!=10 or state[6]!=0xffffffff or state[5]<2147483648: return -2
+frames/box_page.lsrk	51	1	!=	==	refused	8	if event!=10 or state[6]!=0xffffffff or state[5]<2147483648: return -2
+frames/box_page.lsrk	51	1	!=	==	refused	7	if event!=10 or state[6]!=0xffffffff or state[5]<2147483648: return -2
+frames/box_page.lsrk	51	1	or	and	refused	4	if event!=10 or state[6]!=0xffffffff or state[5]<2147483648: return -2
+frames/box_page.lsrk	52	1	used>=dst.len	false	refused	5	if used>=dst.len: return -1
+frames/box_page.lsrk	52	1	>=	>	refused	4	if used>=dst.len: return -1
+frames/box_page.lsrk	55	1	base_pull(s: data, edit state: state.as_mut_slice())!=2	false	refused	5	if base_pull(s: data, edit state: state.as_mut_slice())!=2: return -2
+frames/box_page.lsrk	55	1	base_pull(s: data, edit state: state.as_mut_slice())!=2	true	refused	4	if base_pull(s: data, edit state: state.as_mut_slice())!=2: return -2
+frames/box_page.lsrk	56	1	!=	==	refused	7	if base_pull(s: data, edit state: state.as_mut_slice())!=0: return -2
+frames/box_page.lsrk	56	1	base_pull(s: data, edit state: state.as_mut_slice())!=0	true	refused	6	if base_pull(s: data, edit state: state.as_mut_slice())!=0: return -2
+frames/box_page.lsrk	56	1	base_pull(s: data, edit state: state.as_mut_slice())!=0	false	refused	5	if base_pull(s: data, edit state: state.as_mut_slice())!=0: return -2
+frames/geometry.lsrk	10	1	n>(rows.len-1)/17	true	refused	3	if n>(rows.len-1)/17: return false
+frames/geometry.lsrk	15	1	==	!=	refused	5	if flags!=0 and ((flags&1)==0 or flags>31): return false
+frames/geometry.lsrk	21	1	at<end or at>rows.len	true	refused	5	if at<end or at>rows.len: return false
+frames/geometry.lsrk	21	1	<	<=	refused	4	if at<end or at>rows.len: return false
+frames/geometry.lsrk	30	1	false	true	refused	3	if not lc_geometry_inline(as_u32(want[p])) or want[p+14]==0: return false
+frames/geometry.lsrk	30	1	==	!=	refused	4	if not lc_geometry_inline(as_u32(want[p])) or want[p+14]==0: return false
+frames/geometry.lsrk	31	1	not	(removed)	refused	6	return got[p]!=0 and (not lc_geometry_inline(as_u32(got[p])) or got[p+14]==0)
+frames/geometry.lsrk	36	1	not lc_geometry_valid(want) or not lc_geometry_valid(got)	true	refused	3	if not lc_geometry_valid(want) or not lc_geometry_valid(got): return -2
+frames/geometry.lsrk	42	1	used>=nodes.len	false	refused	4	if used>=nodes.len: return -1
+frames/geometry.lsrk	49	1	false	true	refused	5	if row.len<17 or rect.len!=4 or scroll.len!=2: return false
+frames/geometry.lsrk	55	1	==	!=	refused	6	if port.len==4:
+frames/geometry.lsrk	57	1	<	<=	refused	0	for i in 0..<4: row[i+7]=port[i]
+frames/geometry.lsrk	63	1	==	!=	refused	5	if (mask==0 or mask==3) and a==b: return false
+frames/geometry.lsrk	73	1	lc_geometry_change(edit q:, node:, edge: edge+i, mask: 3, a: want[a+i], b: got[b+i])	true	refused	4	if lc_geometry_change(edit q:, node:, edge: edge+i, mask: 3, a: want[a+i], b: got[b+i]): return true
+frames/geometry.lsrk	74	1	false	true	refused	3	return false
+frames/geometry.lsrk	80	1	bit==16	false	refused	3	if bit==16: return LcSpan(first: p+1, count: 1)
+frames/geometry.lsrk	86	1	<	<=	refused	0	for i in 0..<a.count:
+frames/geometry.lsrk	87	1	true	false	refused	5	if lc_geometry_edges(edit q:, node:, edge:, want:, got:, a: a.first+4*i, b: b.first+4*i): return true
+frames/geometry.lsrk	105	1	lc_geometry_unpublished(want:, got:, p:)	false	refused	5	if lc_geometry_unpublished(want:, got:, p:):
+frames/geometry.lsrk	110	1	true	false	SURVIVED	5	if lc_geometry_rects(edit q:, node: i, count_edge: 2, edge: 10, want:, got:, a:, b:): return true
+frames/geometry.lsrk	112	1	((wf|gf)&16)!=0	true	refused	5	if ((wf|gf)&16)!=0:
+frames/geometry.lsrk	117	1	<	<=	refused	0	for i in 0..<n:
+frames/geometry.lsrk	119	1	(as_u32(want[p])&4)!=0	true	refused	4	if (as_u32(want[p])&4)!=0:
+frames/geometry.lsrk	122	1	lc_geometry_rects(edit q:, node: i, count_edge: 4, edge: 14, want:, got:, a:, b:)	true	refused	5	if lc_geometry_rects(edit q:, node: i, count_edge: 4, edge: 14, want:, got:, a:, b:): return true
+frames/geometry.lsrk	135	1	lc_geometry_change(edit q:, node: i, edge: 22+j, mask: 0, a: 0, b: 0)	false	refused	4	if lc_geometry_change(edit q:, node: i, edge: 22+j, mask: 0, a: 0, b: 0): return true
+frames/geometry.lsrk	144	1	want[0]!=got[0]	true	refused	8	if want[0]!=got[0]: return 1
+frames/geometry.lsrk	160	1	<	<=	refused	5	if difference.len<5: return 2
+frames/geometry.lsrk	175	1	edge==1	false	refused	8	if edge==1: return base_append(s: b" box", edit dst:, edit state: pos)
+frames/geometry.lsrk	176	1	edge==2	true	refused	3	if edge==2: return base_append(s: b" pieces", edit dst:, edit state: pos)
+frames/geometry.lsrk	176	1	==	!=	refused	3	if edge==2: return base_append(s: b" pieces", edit dst:, edit state: pos)
+frames/geometry.lsrk	179	1	edge==5	false	refused	5	if edge==5: return base_append(s: b" scrollport", edit dst:, edit state: pos)
+frames/geometry.lsrk	180	1	edge==6	false	refused	3	if edge==6: return base_append(s: b" x", edit dst:, edit state: pos)
+frames/geometry.lsrk	181	1	edge==7	true	refused	4	if edge==7: return base_append(s: b" y", edit dst:, edit state: pos)
+frames/geometry.lsrk	187	1	edge==13	false	refused	4	if edge==13: return base_append(s: b" piece-height", edit dst:, edit state: pos)
+frames/geometry.lsrk	189	1	==	!=	refused	5	if edge==15: return base_append(s: b" line-y", edit dst:, edit state: pos)
+frames/geometry.lsrk	191	1	==	!=	refused	4	if edge==17: return base_append(s: b" line-height", edit dst:, edit state: pos)
+frames/geometry.lsrk	197	1	edge==23	false	refused	9	if edge==23: return base_append(s: b" scroll-height", edit dst:, edit state: pos)
+frames/geometry.lsrk	206	1	edge==0 or edge>23 or mask>3	false	refused	5	if edge==0 or edge>23 or mask>3: return -2
+frames/geometry.lsrk	206	1	>	>=	refused	3	if edge==0 or edge>23 or mask>3: return -2
+frames/geometry.lsrk	212	1	not	(removed)	refused	3	if not base_append(s: b" -", edit dst:, edit state: pos.as_mut_slice()): return -1
+frames/measurements.lsrk	4	1	node>390451572	true	refused	4	if node>390451572: return 0
+frames/measurements.lsrk	9	1	not finished or node==0 or data.len==0	false	refused	2	if not finished or node==0 or data.len==0: return 0
+frames/measurements.lsrk	9	1	or	and	refused	3	if not finished or node==0 or data.len==0: return 0
+frames/measurements.lsrk	9	1	==	!=	refused	2	if not finished or node==0 or data.len==0: return 0
+frames/measurements.lsrk	9	1	or	and	refused	3	if not finished or node==0 or data.len==0: return 0
+frames/measurements.lsrk	9	1	==	!=	refused	5	if not finished or node==0 or data.len==0: return 0
+frames/measurements.lsrk	9	1	not	(removed)	refused	4	if not finished or node==0 or data.len==0: return 0
+frames/measurements.lsrk	10	1	and	or	refused	2	if parent!=LA_DISPLAY_FLEX and parent!=LA_DISPLAY_INLINE_FLEX and parent!=LA_DISPLAY_GRID and parent!=LA_DISPLAY_INLINE_GRID: return 0
+frames/measurements.lsrk	10	1	and	or	refused	2	if parent!=LA_DISPLAY_FLEX and parent!=LA_DISPLAY_INLINE_FLEX and parent!=LA_DISPLAY_GRID and parent!=LA_DISPLAY_INLINE_GRID: return 0
+frames/measurements.lsrk	10	1	!=	==	refused	3	if parent!=LA_DISPLAY_FLEX and parent!=LA_DISPLAY_INLINE_FLEX and parent!=LA_DISPLAY_GRID and parent!=LA_DISPLAY_INLINE_GRID: return 0
+frames/measurements.lsrk	10	1	and	or	refused	3	if parent!=LA_DISPLAY_FLEX and parent!=LA_DISPLAY_INLINE_FLEX and parent!=LA_DISPLAY_GRID and parent!=LA_DISPLAY_INLINE_GRID: return 0
+frames/measurements.lsrk	10	1	!=	==	refused	3	if parent!=LA_DISPLAY_FLEX and parent!=LA_DISPLAY_INLINE_FLEX and parent!=LA_DISPLAY_GRID and parent!=LA_DISPLAY_INLINE_GRID: return 0
+frames/measurements.lsrk	10	1	!=	==	refused	4	if parent!=LA_DISPLAY_FLEX and parent!=LA_DISPLAY_INLINE_FLEX and parent!=LA_DISPLAY_GRID and parent!=LA_DISPLAY_INLINE_GRID: return 0
+frames/measurements.lsrk	10	1	parent!=LA_DISPLAY_FLEX and parent!=LA_DISPLAY_INLINE_FLEX and parent!=LA_DISPLAY_GRID and parent!=LA_DISPLAY_INLINE_GRID	true	refused	5	if parent!=LA_DISPLAY_FLEX and parent!=LA_DISPLAY_INLINE_FLEX and parent!=LA_DISPLAY_GRID and parent!=LA_DISPLAY_INLINE_GRID: return 0
+frames/measurements.lsrk	12	1	==	!=	refused	3	if data.len!=10 or end==0: return 2
+frames/measurements.lsrk	12	1	data.len!=10 or end==0	false	refused	6	if data.len!=10 or end==0: return 2
+frames/measurements.lsrk	12	1	!=	==	refused	4	if data.len!=10 or end==0: return 2
+frames/measurements.lsrk	12	1	data.len!=10 or end==0	true	refused	4	if data.len!=10 or end==0: return 2
+frames/measurements.lsrk	12	1	or	and	refused	3	if data.len!=10 or end==0: return 2
+frames/measurements.lsrk	14	1	slots.len<end	false	refused	2	while slots.len<end:
+frames/measurements.lsrk	14	1	<	<=	refused	4	while slots.len<end:
+frames/measurements.lsrk	15	1	not	(removed)	refused	2	if not slots.push(0):
+frames/measurements.lsrk	16	1	slots.len>old	false	refused	4	while slots.len>old:
+frames/measurements.lsrk	20	1	<	<=	refused	0	for i in 0..<10: slots[start+1+i]=data[i]
+frames/measurements.lsrk	26	1	false	true	refused	3	if index>=slots.len/11 or data.len!=10: return false
+frames/measurements.lsrk	26	1	or	and	refused	4	if index>=slots.len/11 or data.len!=10: return false
+frames/measurements.lsrk	26	1	>=	>	refused	5	if index>=slots.len/11 or data.len!=10: return false
+frames/measurements.lsrk	28	1	slots[start]==0	true	refused	2	if slots[start]==0: return false
+frames/measurements.lsrk	28	1	==	!=	refused	3	if slots[start]==0: return false
+frames/measurements.lsrk	28	1	slots[start]==0	false	refused	4	if slots[start]==0: return false
+frames/measurements.lsrk	28	1	false	true	refused	4	if slots[start]==0: return false
+frames/measurements.lsrk	29	1	<	<=	refused	0	for i in 0..<10:
+frames/measurements.lsrk	30	1	false	true	refused	3	if slots[start+1+i]!=data[i]: return false
+frames/measurements.lsrk	30	1	!=	==	refused	2	if slots[start+1+i]!=data[i]: return false
+frames/measurements.lsrk	30	1	slots[start+1+i]!=data[i]	false	refused	2	if slots[start+1+i]!=data[i]: return false
+frames/measurements.lsrk	30	1	slots[start+1+i]!=data[i]	true	refused	3	if slots[start+1+i]!=data[i]: return false
+frames/measurements.lsrk	41	1	status==1	true	refused	3	if status==1: posts+=1
+frames/measurements.lsrk	41	1	status==1	false	refused	4	if status==1: posts+=1
+frames/measurements.lsrk	50	1	lookups	true	refused	4	if lookups: return reads
+frames/measurements.lsrk	50	1	lookups	false	refused	5	if lookups: return reads
+frames/ranges.lsrk	22	1	==	!=	refused	4	return corpus==9
+frames/ranges.lsrk	26	1	and	or	refused	4	if corpus==LC_RANGES_LEGACY and index<6: return index
+frames/ranges.lsrk	26	1	==	!=	refused	4	if corpus==LC_RANGES_LEGACY and index<6: return index
+frames/ranges.lsrk	26	1	<	<=	refused	4	if corpus==LC_RANGES_LEGACY and index<6: return index
+frames/ranges.lsrk	34	1	corpus>=LC_RANGES_CORPORA	true	refused	4	if corpus>=LC_RANGES_CORPORA: return 0
+frames/ranges.lsrk	34	1	>=	>	refused	4	if corpus>=LC_RANGES_CORPORA: return 0
+frames/ranges.lsrk	39	1	>=	>	refused	9	if corpus>=LC_RANGES_CORPORA or set_id>=LC_RANGES_BOTH: return 0xffffffffffffffff
+frames/ranges.lsrk	39	1	or	and	refused	4	if corpus>=LC_RANGES_CORPORA or set_id>=LC_RANGES_BOTH: return 0xffffffffffffffff
+frames/ranges.lsrk	39	1	corpus>=LC_RANGES_CORPORA or set_id>=LC_RANGES_BOTH	true	refused	3	if corpus>=LC_RANGES_CORPORA or set_id>=LC_RANGES_BOTH: return 0xffffffffffffffff
+frames/ranges.lsrk	41	1	set_id==0	false	refused	5	if set_id==0: return row.development
+frames/ranges.lsrk	41	1	==	!=	refused	5	if set_id==0: return row.development
+frames/ranges.lsrk	47	1	<	<=	refused	5	if seed<6000: return LC_RANGES_LEGACY
+frames/ranges.lsrk	47	1	seed<6000	true	refused	5	if seed<6000: return LC_RANGES_LEGACY
+frames/ranges.lsrk	53	1	==	!=	refused	4	if corpus==LC_RANGES_NONE or set_id>=LC_RANGES_BOTH: return LC_RANGES_NONE
+frames/ranges.lsrk	55	1	or	and	refused	4	if seed<start or seed>=start+lc_ranges_len(corpus): return LC_RANGES_NONE
+frames/ranges.lsrk	55	1	seed<start or seed>=start+lc_ranges_len(corpus)	true	refused	5	if seed<start or seed>=start+lc_ranges_len(corpus): return LC_RANGES_NONE
+frames/ranges.lsrk	55	1	<	<=	refused	5	if seed<start or seed>=start+lc_ranges_len(corpus): return LC_RANGES_NONE
+frames/ranges.lsrk	60	1	or	and	refused	5	if index>=9500 or set_id>=LC_RANGES_BOTH: return 0xffffffffffffffff
+frames/ranges.lsrk	60	1	>=	>	SURVIVED	5	if index>=9500 or set_id>=LC_RANGES_BOTH: return 0xffffffffffffffff
+frames/ranges.lsrk	61	1	index<3000	true	refused	5	if index<3000: return lc_ranges_seeds(corpus: 0, set_id:)+as_u64(index)
+frames/ranges.lsrk	74	1	set_id==0	false	refused	5	if set_id==0: return lc_ranges_copy(s: b"development", edit dst:)
+frames/ranges.lsrk	75	1	set_id==1	true	refused	5	if set_id==1: return lc_ranges_copy(s: b"held-out", edit dst:)
+frames/ranges.lsrk	81	1	corpus==0	true	refused	6	if corpus==0: return lc_ranges_copy(s: b"legacy", edit dst:)
+frames/ranges.lsrk	81	1	corpus==0	false	refused	5	if corpus==0: return lc_ranges_copy(s: b"legacy", edit dst:)
+frames/ranges.lsrk	85	1	corpus==4	false	refused	4	if corpus==4: return lc_ranges_copy(s: b"scroll", edit dst:)
+frames/ranges.lsrk	86	1	==	!=	refused	6	if corpus==5: return lc_ranges_copy(s: b"margins", edit dst:)
+frames/ranges.lsrk	87	1	corpus==6	true	refused	4	if corpus==6: return lc_ranges_copy(s: b"sizing", edit dst:)
+frames/ranges.lsrk	87	1	==	!=	refused	3	if corpus==6: return lc_ranges_copy(s: b"sizing", edit dst:)
+frames/ranges.lsrk	88	1	==	!=	refused	4	if corpus==7: return lc_ranges_copy(s: b"replaced", edit dst:)
+frames/ranges.lsrk	88	1	corpus==7	false	refused	4	if corpus==7: return lc_ranges_copy(s: b"replaced", edit dst:)
+frames/ranges.lsrk	89	1	corpus==8	false	refused	5	if corpus==8: return lc_ranges_copy(s: b"deep", edit dst:)
+frames/ranges.lsrk	91	1	corpus==10	false	refused	6	if corpus==10: return lc_ranges_copy(s: b"line-clamp", edit dst:)
+frames/ranges.lsrk	93	1	corpus==12	true	refused	4	if corpus==12: return lc_ranges_copy(s: b"grid-style", edit dst:)
+frames/ranges.lsrk	94	1	corpus==13	false	refused	6	if corpus==13: return lc_ranges_copy(s: b"length-math", edit dst:)
+frames/ranges.lsrk	100	1	base_validate(name)!=as_u64(name.len)	true	refused	6	if base_validate(name)!=as_u64(name.len): return LC_RANGES_NONE
+frames/ranges.lsrk	104	1	size==as_i64(name.len) and buf.as_slice().eq_at(0, name)	false	refused	6	if size==as_i64(name.len) and buf.as_slice().eq_at(0, name): return i
+frames/ranges.lsrk	104	1	size==as_i64(name.len) and buf.as_slice().eq_at(0, name)	true	refused	5	if size==as_i64(name.len) and buf.as_slice().eq_at(0, name): return i
+frames/ranges.lsrk	115	1	at>=dst.len or name.len>dst.len-at-1	false	refused	4	if at>=dst.len or name.len>dst.len-at-1: return -1
+frames/ranges.lsrk	129	1	<	<=	refused	0	for i in 0..<LC_RANGES_CORPORA:
+frames/ranges.lsrk	133	1	not base_append(s: buf.as_slice().take(as_u32(n)), edit dst:, edit state: pos.as_mut_slice())	true	refused	4	if not base_append(s: buf.as_slice().take(as_u32(n)), edit dst:, edit state: pos.as_mut_slice()): return -1
+frames/scroll_hosts.lsrk	12	1	stack.len<count or dst.len<count	false	refused	8	if stack.len<count or dst.len<count: return -1
+frames/scroll_hosts.lsrk	12	1	<	<=	refused	8	if stack.len<count or dst.len<count: return -1
+frames/scroll_hosts.lsrk	12	1	or	and	refused	12	if stack.len<count or dst.len<count: return -1
+frames/scroll_hosts.lsrk	21	1	>	>=	refused	11	if v!=0xffffffff and v>LA_OVERFLOW_AUTO: return -2
+frames/scroll_hosts.lsrk	21	1	and	or	refused	7	if v!=0xffffffff and v>LA_OVERFLOW_AUTO: return -2
+frames/scroll_hosts.lsrk	21	1	v!=0xffffffff and v>LA_OVERFLOW_AUTO	false	refused	15	if v!=0xffffffff and v>LA_OVERFLOW_AUTO: return -2
+frames/scroll_hosts.lsrk	22	1	child!=count	true	refused	10	if child!=count: return -2
+frames/scroll_hosts.lsrk	29	1	==	!=	refused	8	if nodes[p]==3: both=LA_OVERFLOW_CLIP
+frames/scroll_hosts.lsrk	30	1	nodes[p]==4	true	refused	12	if nodes[p]==4: both=LA_OVERFLOW_HIDDEN
+frames/scroll_hosts.lsrk	30	1	==	!=	refused	9	if nodes[p]==4: both=LA_OVERFLOW_HIDDEN
+frames/scroll_hosts.lsrk	31	1	nodes[p+1]!=0xffffffff	true	refused	14	if nodes[p+1]!=0xffffffff: both=nodes[p+1]
+frames/scroll_hosts.lsrk	31	1	nodes[p+1]!=0xffffffff	false	refused	7	if nodes[p+1]!=0xffffffff: both=nodes[p+1]
+frames/scroll_hosts.lsrk	34	1	!=	==	refused	7	if nodes[p+2]!=0xffffffff: x=nodes[p+2]
+frames/scroll_hosts.lsrk	35	1	!=	==	refused	9	if nodes[p+3]!=0xffffffff: y=nodes[p+3]
+frames/scroll_hosts.lsrk	52	1	and	or	refused	10	if current and (v&255)==LA_OVERFLOW_SCROLL: b=b|2
+frames/scroll_hosts.lsrk	52	1	current and (v&255)==LA_OVERFLOW_SCROLL	false	refused	17	if current and (v&255)==LA_OVERFLOW_SCROLL: b=b|2
+frames/scroll_hosts.lsrk	68	1	or	and	refused	9	if policies.len!=n or frozen.len!=n or next.len<n or published.len%6!=0: return false
+frames/scroll_hosts.lsrk	68	1	!=	==	refused	9	if policies.len!=n or frozen.len!=n or next.len<n or published.len%6!=0: return false
+frames/scroll_hosts.lsrk	68	1	false	true	refused	8	if policies.len!=n or frozen.len!=n or next.len<n or published.len%6!=0: return false
+frames/scroll_hosts.lsrk	68	1	policies.len!=n or frozen.len!=n or next.len<n or published.len%6!=0	true	refused	8	if policies.len!=n or frozen.len!=n or next.len<n or published.len%6!=0: return false
+frames/scroll_hosts.lsrk	72	1	or	and	refused	12	if as_u32(published[j*6])>=n or as_u32(published[j*6+5])>1: return false
+frames/scroll_hosts.lsrk	72	1	>	>=	refused	13	if as_u32(published[j*6])>=n or as_u32(published[j*6+5])>1: return false
+frames/scroll_hosts.lsrk	74	1	<	<=	refused	1	for j in 0..<count:
+frames/scroll_hosts.lsrk	78	1	and	or	refused	11	if frozen[i]!=0 and measured: continue
+frames/scroll_hosts.lsrk	80	1	(v>>8)==LA_OVERFLOW_AUTO and lc_scroll_hosts_overflows(extent: published[p+2], port: published[p+4])	true	refused	8	if (v>>8)==LA_OVERFLOW_AUTO and lc_scroll_hosts_overflows(extent: published[p+2], port: published[p+4]):
+frames/scroll_hosts.lsrk	80	1	==	!=	refused	8	if (v>>8)==LA_OVERFLOW_AUTO and lc_scroll_hosts_overflows(extent: published[p+2], port: published[p+4]):
+frames/scroll_hosts.lsrk	80	1	(v>>8)==LA_OVERFLOW_AUTO and lc_scroll_hosts_overflows(extent: published[p+2], port: published[p+4])	false	refused	17	if (v>>8)==LA_OVERFLOW_AUTO and lc_scroll_hosts_overflows(extent: published[p+2], port: published[p+4]):
+frames/scroll_hosts.lsrk	85	1	measured and next[i]!=bars[i]	true	refused	11	if measured and next[i]!=bars[i]: frozen[i]=1
+frames/scroll_hosts.lsrk	90	1	<	<=	refused	12	if bits>3 or direction>1 or vertical>65535 or horizontal>65535 or sides.len<4: return false
+frames/scroll_hosts.lsrk	90	1	>	>=	refused	10	if bits>3 or direction>1 or vertical>65535 or horizontal>65535 or sides.len<4: return false
+frames/scroll_hosts.lsrk	90	1	>	>=	refused	8	if bits>3 or direction>1 or vertical>65535 or horizontal>65535 or sides.len<4: return false
+frames/scroll_hosts.lsrk	90	1	or	and	refused	12	if bits>3 or direction>1 or vertical>65535 or horizontal>65535 or sides.len<4: return false
+frames/scroll_hosts.lsrk	93	1	!=	==	refused	8	if (bits&2)!=0: sides[3]=as_i32(horizontal*64)
+frames/scroll_hosts.lsrk	93	1	(bits&2)!=0	true	refused	8	if (bits&2)!=0: sides[3]=as_i32(horizontal*64)
+frames/scroll_hosts.lsrk	94	1	true	false	refused	9	return true
+frames/scroll_hosts.lsrk	105	1	false	true	refused	14	if pixels.len<2: return false
+frames/scroll_hosts.lsrk	110	1	or	and	refused	14	if s[6]!=0 or s[5]>65535: return false
+frames/scroll_hosts.lsrk	110	1	false	true	refused	13	if s[6]!=0 or s[5]>65535: return false
+frames/scroll_hosts.lsrk	112	1	false	true	refused	13	if base_pull(s: data, edit state: s.as_mut_slice())!=2: return false
+frames/scroll_hosts.lsrk	113	1	==	!=	refused	7	return base_pull(s: data, edit state: s.as_mut_slice())==0

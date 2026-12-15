@@ -17,6 +17,10 @@ assert n==total and n>0
 report['2']=dict(commands=['cargo build --offline --locked -p exact-game-asset -p exact-game-core','python3 oracle/harvest.py','rustc oracle/vectors.rs + run','python3 oracle/replay.py','laser test suite.lsrk --target=native64','cargo build --target wasm32-unknown-unknown --offline --locked -p exact-game-asset --example asset_refusals_wasm --release','node oracle/wasm.mjs','python3 oracle/mutate.py'],vectors=load('counts'),parity_tests=n,wasm=(d/'wasm.log').read_text().strip(),mutations=(d/'mutations.log').read_text().splitlines())
 assert f'wasm32 {n} passed' in report['2']['wasm']
 assert report['2']['wasm'].count('matches Rust')==3
+report['2']['commands'].append('bash oracle/campaign.sh (kmutate --seed 1 --max 40 per K file)')
+report['2']['campaign']=load('campaign')
+assert report['2']['campaign']['files']==len(list(Path('.').glob('*.lsrk')))
+assert report['2']['campaign']['table_sha256']==hashlib.sha256((d/'mutation-results.tsv').read_bytes()).hexdigest()
 report['2']['vector_count']=sum(load('counts').values())
 report['2']['vectors_sha256']=hashlib.sha256((d/'vectors').read_bytes()).hexdigest()
 report['2']['mutation_count']=len(report['2']['mutations'])

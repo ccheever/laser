@@ -50,3 +50,40 @@ fn ga_replay_faultsound(b: Slice[u8]) -> bool:
 	if info[3]*2!=want.len or info[4]!=ga_samples(b: wire, frames: true): return false
 	if ga_pcm(b: wire, edit dst: samples.as_mut_slice().take_mut(want.len))!=0: return false
 	return ga_same(a: want, b: samples.as_slice().take(want.len))
+
+fn ga_replay_zerowidth(b: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,2080]=fixed_new()
+	var rects: FixedArray[u32,1]=fixed_new()
+	let size=ga_write_picture(w: 0, h: 2, sampling: 0, border: 0, form: 0, a: 1, rows: 1, rects: rects.as_slice().take(0), src: b.tail(1), edit dst: buf.as_mut_slice())
+	if size==0: return b[0]==3
+	var info: FixedArray[u32,12]=fixed_new()
+	return b[0]==4 and ga_picture(b: buf.as_slice().take(size), seed: 0, edit info: info.as_mut_slice())==825
+
+fn ga_replay_mipoverflow(b: Slice[u8]) -> bool:
+	let enc=as_u32(b[0])
+	let chain=b[1]!=0
+	let side=b.read_u32_le(3)
+	let err=ga_mip_overflow(enc:, side:, chain:)
+	if err!=as_u32(b[2]): return false
+	if err!=0: return true
+	if chain: return ga_chain_bytes(enc:, side:)==ga_long(b:, p: 7)
+	return ga_level_bytes(enc:, side:)==ga_long(b:, p: 7)
+
+// Re-encode the Rust fixture's five entries and eleven variant rows.
+fn ga_write_multi(b: Slice[u8]) -> bool:
+	if b.len!=624 or b.read_u32_le(8)!=5 or b.read_u32_le(356)!=11: return false
+	var entries: FixedArray[u64,85]=fixed_new()
+	var variants: FixedArray[u64,44]=fixed_new()
+	var rects: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,625]=fixed_new()
+	for i in 0..<5:
+		if not ga_entry(b:, i:, edit e: entries.as_mut_slice().tail_mut(17*i)): return false
+	for i in 0..<11:
+		let p=360+24*i
+		variants[4*i]=ga_long(b:, p:)
+		variants[4*i+1]=ga_long(b:, p: p+8)
+		variants[4*i+2]=as_u64(b.read_u32_le(p+16))
+		variants[4*i+3]=as_u64(b.read_u32_le(p+20))
+	dst[624]=91
+	let used=ga_write_catalogue(layer: 0, near: 0, linear: 0, entries: entries.as_slice(), rects: rects.as_slice().take(0), variants: variants.as_slice(), edit dst: dst.as_mut_slice())
+	return used==624 and dst[624]==91 and ga_same(a: b, b: dst.as_slice().take(624))

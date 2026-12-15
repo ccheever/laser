@@ -1,0 +1,37 @@
+"""Run the same supplementary fixtures with the linked K, after the stock suites."""
+from pathlib import Path
+import os,json,shutil,subprocess
+work=Path.cwd()
+dst=work/'integrated'
+src=dst/'contract/lower/src'
+ref=work/'reference/contract/lower/src'
+for name in 'vectors schema_cases typed trees commands tx_tree attr_inputs inputs lowerer'.split():
+    shutil.copyfile(ref/(name+'.rs'),src/(name+'.rs'))
+if 'mod vectors;' not in (src/'lib.rs').read_text():
+    with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod vectors;\n')
+orig_src=Path(os.environ['RUST_TREE'])/'contract/lower/src'
+native=(orig_src/'native.rs').read_text()
+typed=(orig_src/'native_typed.rs').read_text()
+original='mod reference {\nuse crate::{tags,err,LowerError};\nuse super::*;\n'
+original+=native[native.index('const RESERVED'):native.index('/// The tag a module')]
+original+=native[native.index('pub(crate) fn check_command'):native.index('#[cfg(test)]')]
+original+=typed[typed.index('pub(crate) fn names_case'):typed.index('impl Lowerer')]
+(src/'stress.rs').write_text(original+'}\n'+(Path(__file__).resolve().parents[1]/'stress.rs').read_text())
+if 'mod stress;' not in (src/'lib.rs').read_text():
+    with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod stress;\n')
+trace=work/'extra.trace'
+trace.unlink(missing_ok=True)
+env=dict(os.environ,TRANSFORMS_LIB=str(work),TRANSFORMS_TRACE=str(trace),
+         TRANSFORM_STRESS=str(work/'samples'),TRANSFORM_VECTORS=str(work/'integrated.tsv'),TRANSFORM_DETAILS=str(work/'integrated-trees.txt'))
+cmd=['cargo','test','--offline','--locked','-p','contract-lower','--lib','--','vectors::harvest_transforms','stress::generated_transforms']
+subprocess.run(cmd,cwd=dst,env=env,check=True)
+results={'generated_per_entry':int((work/'samples').read_text()),'command':' '.join(cmd),'reached':sorted(set(trace.read_text().splitlines()))}
+for orig,actual in [('vectors.tsv','integrated.tsv'),('reference-trees.txt','integrated-trees.txt')]:
+    a=(work/orig).read_text().splitlines()
+    b=(work/actual).read_text().splitlines()
+    assert len(a)==len(b)
+    errors=[i+1 for i,(x,y) in enumerate(zip(a,b)) if x!=y]
+    assert not errors,(actual,errors)
+    results[actual]=len(a)
+(work/'extra.json').write_text(json.dumps(results))
+print(results)

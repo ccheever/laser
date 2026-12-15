@@ -1,17 +1,22 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "tools": [
+    "rustc --version",
+    "cat $KPORT/compiler-pin"
+  ],
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "package": "exact-session-api",
-  "source_sha256": "6ebf1342e8dc6da98a6f45eeca09ba8e286594ec19bec55d8d2d5a9802a61189",
+  "source_sha256": "6f8d0f641aa1fda2c6bd73abd32bd96889bdb8d2f629d053c3c6f6d2db99fe3c",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact-session-api/port.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/exact-session-api/port.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/exact-session-api/abi --static-lib $CARGO_TARGET_DIR/exact-session-api/abi/libport.a"
     ],
-    "approved": 889,
-    "residual": 362
+    "approved": 1703,
+    "residual": 704
   },
   "rung2": {
     "commands": [
@@ -43,12 +48,22 @@
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant.lsrk --json"
     ],
-    "vectors_sha256": "34e7263661352481f9ffc4945f69d86123d2e3a9c47c18f7733ecb7131a5fe8d",
-    "vectors": 163,
-    "private_tests": 2,
-    "tests": 163,
+    "corpus_sha256": "72c4b4c0737e961a1796a48954c96cd2b5d0ef99845f573b2b320dc98c39d771",
+    "vectors_sha256": "2c2ff75f05c09b11bae81c8292560faac03276d17be10bc148ab98dcc5ca460c",
+    "vectors": 210,
+    "private_tests": 8,
+    "tests": 210,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -56,14 +71,14 @@
     ],
     "rejected": [
       [
-        "count>SA_LIMIT-held",
-        "count>=SA_LIMIT-held",
+        "as_u64(n)>HOST_REPLY_LIMIT-previous",
+        "as_u64(n)>=HOST_REPLY_LIMIT-previous",
         2
       ],
       [
         "chunk[i]==10",
         "chunk[i]==11",
-        4
+        5
       ],
       [
         "if at==id.len: return false",
@@ -126,9 +141,9 @@
         1
       ],
       [
-        "input {file}",
-        "inputs {file}",
-        1
+        "let prefix=host_write(edit w:, edit dst:, s: b\"input \")",
+        "let prefix=host_write(edit w:, edit dst:, s: b\"inputs \")",
+        2
       ],
       [
         "line[value.len]=10",
@@ -143,12 +158,12 @@
       [
         "handle=01 kind=01",
         "handle=01 type=01",
-        3
+        4
       ],
       [
-        "result=00 text=01",
-        "result=00 label=01",
-        3
+        "result=06 text=01",
+        "result=06 label=01",
+        7
       ],
       [
         "unstored_replies!02",
@@ -163,7 +178,7 @@
       [
         "field==SA_FAIL: return 2",
         "field==SA_FAIL: return 0",
-        1
+        2
       ],
       [
         "if id==3 and s[field]==102",
@@ -184,15 +199,53 @@
         "value.len>=line.len",
         "value.len+1>=line.len",
         1
+      ],
+      [
+        "if status==1: return previous",
+        "if status==1: return 0",
+        1
+      ],
+      [
+        "if at+count==total",
+        "if at+count!=total",
+        1
+      ],
+      [
+        "if count==0 or count>total-at",
+        "if count==1 or count>total-at",
+        1
+      ],
+      [
+        "if not dg_init(edit t: nodes): return -3",
+        "if false: return -3",
+        1
+      ],
+      [
+        "if id==52: return sa_member",
+        "if false: return sa_member",
+        1
+      ],
+      [
+        "if id==67: return sa_member",
+        "if false: return sa_member",
+        2
+      ],
+      [
+        "if id==44: return sa_member",
+        "if false: return sa_member",
+        2
+      ],
+      [
+        "if child==3: id=2",
+        "if child==3: id=5",
+        2
+      ],
+      [
+        "if kind==104 and value[0]>65535",
+        "if kind==104 and value[0]>=65535",
+        1
       ]
     ]
-  },
-  "wasm32": {
-    "commands": [
-      "$LASER build $CARGO_TARGET_DIR/exact-session-api/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-api/port.wasm",
-      "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-api/port.wasm"
-    ],
-    "passed": 163
   },
   "rung3": {
     "commands": [
@@ -210,6 +263,13 @@
       "passed": 14,
       "ignored": 0
     },
-    "matching_oracle_answers": 161
+    "matching_oracle_answers": 202
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/exact-session-api/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-api/port.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-api/port.wasm"
+    ],
+    "passed": 210
   }
 }

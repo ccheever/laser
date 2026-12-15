@@ -11,9 +11,6 @@ fn gmsh_pose(words: Slice[f32]) -> GMPose:
 	let scale=GMV3(x: words[7], y: words[8], z: words[9])
 	return GMPose(t:, q:, s: scale)
 
-fn gmsh_eye(m: Slice[f32], v: GMV3, i: u32) -> f32:
-	return m[i]*v.x+m[4+i]*v.y+m[8+i]*v.z+m[12+i]
-
 fn gmsh_pick(p: Slice[u32], at, corner, axis: u32) -> f32:
 	let low=f32_from_bits(p[at+2+axis])
 	let high=f32_from_bits(p[at+5+axis])
@@ -36,20 +33,25 @@ pub fn gmsh_report(models, p: Slice[u32], packed, look: u32, payload: Slice[u8],
 	var top=left
 	var right=-left
 	var bottom=right
-	let half: f32=0.5
-	let zero: f32=0.0
+	var view: FixedArray[u32,26]=fixed_new()
+	var query: FixedArray[u32,9]=fixed_new()
+	var screen: FixedArray[u32,6]=fixed_new()
+	for i in 0..<16:
+		view[i]=f32_to_bits(matrix[i])
+	for i in 0..<4:
+		view[16+i]=viewport[i]
 	for corner in 0..<9:
 		let point=GMV3(x: gmsh_pick(p:, at:, corner:, axis: 0), y: gmsh_pick(p:, at:, corner:, axis: 1), z: gmsh_pick(p:, at:, corner:, axis: 2))
 		let world=gm_transform(p: parent, point: gm_transform(p: local, point:))
-		let w=gmsh_eye(m: matrix, v: world, i: 3)
-		if w<=zero: return false
+		query[0]=f32_to_bits(world.x)
+		query[1]=f32_to_bits(world.y)
+		query[2]=f32_to_bits(world.z)
+		if rc_view_project(m: view.as_slice(), query: query.as_slice(), edit dst: screen.as_mut_slice())!=0: return false
 		if corner==8:
-			placed[4]=f32_to_bits(gmsh_eye(m: matrix, v: world, i: 2)/w)
+			placed[4]=screen[2]
 		else:
-			let x=gmsh_eye(m: matrix, v: world, i: 0)/w
-			let y=gmsh_eye(m: matrix, v: world, i: 1)/w
-			let px=gm_f32(viewport[0])+(x*half+half)*gm_f32(viewport[2])
-			let py=gm_f32(viewport[1])+(half-y*half)*gm_f32(viewport[3])
+			let px=f32_from_bits(screen[0])
+			let py=f32_from_bits(screen[1])
 			left=gm_min(a: left, b: px)
 			top=gm_min(a: top, b: py)
 			right=gm_max(a: right, b: px)

@@ -1,6 +1,6 @@
 sort	<<49	<<48
 sort	mag>=0x7f800000	mag>0x7f800000
-sort	mag==0	bits==0
+sort	mag==0: return 0x7fffffff	bits==0: return 0x7fffffff
 sort	return as_u64(bits)	return as_u64(mag)
 sort	bits^0x7fffffff	bits^0x7ffffffe
 sort	word^0x80000000	word^0x80000001
@@ -14,7 +14,7 @@ quad	0xb34	0xb35
 quad	return 48	return 44
 kind	start=46	start=20
 kind	start=36	start=35
-encode	flip&1	flip&0
+encode	let u=flip&1	let u=flip&0
 encode	flip>>1	flip>>2
 encode	g2_float(x+w)	g2_float(x)
 encode	g2_float(y+h)	g2_float(y)
@@ -29,10 +29,10 @@ encode	blend==0 and alpha	blend!=0 and alpha
 bitmap	ch<32 or ch>126 or glyph	ch<33 or ch>126 or glyph
 bitmap	(ch-32)*5	(ch-32)*4
 bitmap	original: 0x40c00000	original: 0x40e00000
-bitmap	if not found: return	if found: return
+bitmap	if not found: return G2_REJECT	if found: return G2_REJECT
 bitmap	(ch-32)*7+j	(ch-32)*6+j
 metrics	index>=14	index>=13
-metrics	return G2_FONT_WIDTH	return G2_ASCII_WIDTH
+metrics	if i==2: return G2_FONT_WIDTH	if i==2: return G2_ASCII_WIDTH
 raster	bits>>(4-x)	bits>>x
 raster	channel=255	channel=254
 format	raw>>63	raw>>62
@@ -63,7 +63,7 @@ shape	radius>y	radius>=y
 shape	hy=ay+radius	hy=ay-radius
 shape	hx=ax+gm_abs(y/length)	hx=ax+gm_abs(x/length)
 shape	hx=hw	hx=radius
-admit	pixels==0 or pixels	pixels==1 or pixels
+admit	pixels==0 or (pixels	pixels==1 or (pixels
 admit	w%cols!=0	w%cols==0
 admit	h%rows!=0	h%rows==0
 flat	1+(count-1)/columns	1+count/columns
@@ -85,7 +85,7 @@ hudvalid	if not g2_positive(size): return as_u32(2)	if not g2_finite(size): retu
 layerbytes	count>G2_MAX_LAYERS	count>=G2_MAX_LAYERS
 layerbytes	w==0 or h==0: return 0	w==0 or h==0: return 4
 layerbytes	pixels*%as_u64(count)	pixels*%as_u64(1)
-layer	layer>=count	layer>count
+layer	layer>=count or not g2_inside	layer>count or not g2_inside
 layer	words[4]=x|(y<<16)	words[4]=x|(y<<15)
 layer	(11+linear)	(12+linear)
 layer	kind!=11 and kind!=12	kind!=11 and kind!=13
@@ -114,7 +114,7 @@ arrived	var at=8+i*4	var at=4+i*4
 lib	if not enabled: return false	if not enabled: return true
 lib	rgba[i*4+3]!=255	rgba[i*4+2]!=255
 lib	debug and (flags	debug or (flags
-digit	not g2_size_valid(size:)	g2_size_valid(size:)
+digit	not g2_size_valid(size:): return 212\n\tif info.len	g2_size_valid(size:): return 212\n\tif info.len
 digit	3+col	4+col
 digit	count-1-col	count-col
 digit	line=7.0	line=6.0
@@ -173,7 +173,7 @@ validate	glyphs[p+1]+x	glyphs[p+1]+y
 validate	glyphs[p+2]+y	glyphs[p+2]+x
 validate	replacement: found=i	replacement: found=0
 setpack	sets[j*3]==sets[i*3]	sets[j*3]!=sets[i*3]
-setpack	w>8192 or h>8192	w>=8192 or h>8192
+setpack	w>8192 or h>8192: return (as_u64(i)	w>=8192 or h>8192: return (as_u64(i)
 setpack	x+w>8192	x+w>=8192
 setpack	y+h>8192	y+h>=8192
 setpack	if width<x: width=x	if width<x: width=x+1
@@ -258,3 +258,9 @@ pixel	pair[1]=factor	pair[1]=0xffffffff
 spark	x*turn.cosine-y*turn.sine	x*turn.cosine+y*turn.sine
 shape	if blend!=0 or depth: return 1	if blend==0 or depth: return 1
 message	if seed: return 0	if seed: return count
+hudbase	if slot==3: return 300	if slot==3: return 301
+hudlayout	while at<text.len and count<256:	while at<=text.len and count<256:
+flatplan	columns==0: return 1	columns==0: return 2
+colour	pixel>0x3fffffff:	pixel>=0x3fffffff:
+colour	if start>rgba.len:	if start>=rgba.len:
+admit	pixels>0x3fffffffffffffff: return 2	pixels>=0x3fffffffffffffff: return 2

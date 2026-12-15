@@ -1,16 +1,16 @@
 # Contract types integration
 
-**Algebra in progress.** The lead now owns the open groups one
-at a time. Ten lead files and four algebra files passed their respective
-rung 3 checks. Next are tagged and finite enum rules.
-Full assembly and the remaining groups are pending. Keep shipping Rust.
+**Lead and algebra passed rung 3.** The combined library also passed
+the type, analyzer and lower suites. Eleven groups remain. Keep shipping
+Rust until the full port has correctness, ownership and performance
+evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 53 | 24,332 |
+| 0 | 50 | 23,151 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 14 | 2,391 |
+| 3 | 17 | 3,572 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -79,19 +79,40 @@ site. All tests and the reference checkout remain unchanged.
   Linux replay. The offline repository check covers file budgets,
   their regression suite, issue formatting and LLP references.
 
+### Seven-file algebra group
+
+[Group evidence](algebra/evidence.json) covers 1,609 vectors in 282
+tests per arm and on Node Wasm, 68 rejected directed mutations, 897
+approved and 648 residual sites in the native provider. Wasm with
+tests approved 2,925 and retained 764. Each of 26 suppressed exports
+changed at least one of 1,616 observations or stopped execution.
+All 78 type and two analyzer tests passed with only algebra installed.
+
+### Follow-up at compiler update 3
+
+* On compiler 2f0700f0, both the native and Wasm combined archives
+  passed verification with 1,814 approved and 1,456 residual checks.
+  Each of 40 records crossed a sibling module boundary and returned
+  with all fields intact on the three native arms and Wasm.
+* The combined adapter run passed all 285 active type, analyzer and
+  lower tests on the host. Three lower tests were ignored in both runs.
+  Skipping any one of 41 runtime lead bindings failed comparison.
+* The new seeded generators compared one million cases per URL, literal,
+  roster and type display operation. Another million invalid byte inputs
+  per URL and literal operation exercised the private transport boundary.
+  These are separate from the three-arm vector replay.
+
 ## Timings and memory
 
-`./check.sh bench` ran 21 rotating triples per workload against
-optimized shipping Rust and a repeat Rust control. Nine workloads
-regressed. The integrated check of 32 slots and 16 actions took
-40.46% longer (paired 95% interval +35.28% to +41.68%). Requested
-bytes rose from 166,300 in 1,732 allocations to 211,060 in 2,039.
-The 128-field construction and update fixture took 38.15% longer.
-Warm field queries were inconclusive at +7.24% [−2.37%, +56.32%].
-They made no allocation requests on either side. The allocator trace
-excludes stack and peak memory. The unported passes still run in Rust.
-See oracle/bench-syntax.txt for raw samples and research.md for
-controls and all intervals.
+The update 3 rerun measured 21 rotating triples per workload.
+All ten lead workloads regressed against optimized shipping Rust.
+The 32-slot, 16-action checker took 43.37% longer for lead alone and
+54.33% longer with algebra installed (paired 95% interval +52.59%
+to +56.40% for the latter). Requested bytes rose from 166,300 in 1,732
+allocations to 241,736 in 2,776. The trace excludes stack and peak
+memory. The unported passes still run in Rust. See oracle/bench-update3.txt,
+oracle/bench-joined.txt, algebra/oracle/bench-final.txt and the two
+research files for controls, raw samples and intervals. Keep Rust.
 
 ## Blockers
 
@@ -101,10 +122,9 @@ controls and all intervals.
   operations. The lead uses the upstream argument renderer and spelling
   comparisons directly on borrowed inputs. Plan performs shadow-name
   lookup over a K roster checked against every Stdlib::ALL entry.
-* Native record, sum, handle and arena signatures and explicit target
-  builds still need joining. The shared declaration import suffices
-  on native scalar and slice interfaces. Reproducers and compiler
-  diagnostics are in BLOCKERS.md.
+* Record parameters and returns now work on native and Wasm when both
+  modules import the declaration. Keep sums, handles and arenas within
+  a single unit. See BLOCKERS.md for the reductions.
 * The lane brief excludes reviewers and remote commands. The Astra
   6.3, Fable and Neon seats remain open. Only the coordinator can
   grant rung 4. No adoption or production changes.
@@ -174,3 +194,25 @@ for the coordinator. Small compiler reproductions are in BLOCKERS.md.
   six faults. The first repair still let `exponent<1023` become
   `false`. Adding 0.5 to the private classifier test closed that gap.
   The latest literal and URL audit samples each refused all 40.
+* The six-module algebra check stopped at `AssertionError` on its final
+  compiler hash comparison. The pin changed during that run. The next
+  full run stopped at `AssertionError: ('finite_member', 'if p[0]==2:
+  return 0x200000000')` because the anchor matched a list case too.
+  The new selector includes the line ending.
+* The partial independent mutation scans reported extra survivors in
+  tagged_enums at 120, enums at 47, 56, 68 and 81 and lists at 128.
+  Added cursor, type, invalid-loan and maximum-tracking probes. The
+  limited scans also reported absent survivors from omitted modules.
+* The first joined fault run gave `AssertionError` for ct_frame_prepare,
+  ct_placeholder_zero, ct_shadows_declare, ct_shadows_note and
+  ct_shapes_record_update_shape. Index publication, string zero, a
+  shadowing action and a missing site now distinguish those shortcuts.
+* The text generator hit `E0508` moving an expression from an array.
+  Clone the sample. Both generators hit `Not an int attribute` linking
+  Rust bitcode with the system linker. Enabled thin LTO for each and
+  stopped the in-flight group check with the old linker invocation.
+  The two standalone generator reruns passed.
+* The repository gate found “harvest.rs is 1551 lines, over the cap of
+  1500.” Split the list cases into an included Rust file. The replay
+  still checks all vectors. All six former mutation survivors named
+  above failed on a targeted rerun with the strengthened tests.

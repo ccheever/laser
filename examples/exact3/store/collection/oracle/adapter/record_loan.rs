@@ -27,12 +27,24 @@ impl RecordLoan {
     }
     pub(crate) fn row(row: &Row) -> Self {
         let mut loan = Self::default();
+        loan.meta.reserve(3 + 2 * row.fields.len());
         loan.meta.extend([row.shape as u64, row.version as u64]);
         loan.values(&row.fields);
         loan
     }
     pub(crate) fn primary(data: &PrimaryRecord) -> Self {
-        let mut loan = Self::row(&data.body);
+        let mut loan = Self::default();
+        loan.load(data);
+        loan
+    }
+    pub(crate) fn load(&mut self, data: &PrimaryRecord) {
+        self.meta.clear();
+        self.meta.reserve(3 + 2 * data.body.fields.len());
+        self.bytes.clear();
+        self.meta
+            .extend([data.body.shape as u64, data.body.version as u64]);
+        self.values(&data.body.fields);
+        let loan = self;
         loan.meta.push(data.identity.collection as u64);
         loan.values(&data.identity.key);
         loan.values(&data.position.order);
@@ -47,6 +59,5 @@ impl RecordLoan {
                 u64::from_be_bytes(s.hash[8..].try_into().unwrap()),
             ]);
         }
-        loan
     }
 }

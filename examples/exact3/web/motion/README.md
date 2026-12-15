@@ -1,10 +1,9 @@
 # exact-web-motion
 
 Experimental numeric web interface at Exact3 fa6a2bcc. Shipping Rust stays in
-place. The codec is complete. The Motion and browser rows are partial because
-their exact-motion dependency has no published engine or gesture runtime.
-The shipped subset and a failing two-contact example are in research.md.
-See coverage.csv for the evidence level of each file.
+place. K owns the Motion session, browser ABI and codec. See coverage.csv
+for file status and research.md for the dependency snapshot, experiments
+and limitations.
 
 ## Interface and ownership
 
@@ -51,18 +50,21 @@ types and presents the original signatures.
 
 Run python3 -B oracle/join.py to emit the module from committed sources.
 The join reads no Rust files. It puts the shared motion types and the
-numeric, color, velocity, word, easing, math and spring implementations
+reachable numeric, color, libm, engine, parser, program and arena functions
 before the web functions. The module builds on native64 and wasm32.
 
-wm_call uses a padded request of at least 17 u64 words. The first three
-are operation, node or serial, and time in binary64 bits. Text is a
+wm_call uses a padded request of at least 17 u64 words. For timed calls the
+first three are operation, node or serial, and time in binary64 bits. Text is a
 separate UTF-8 loan. Supply a reply of at least two words. Return zero
 asks the host to grow state and reply to the two requested word counts
 and resubmit the same call. A positive return publishes that many words,
 including the status. MOTION_NONE signals a malformed envelope. Interpret
 the status within the operation family. For engine calls 0 means absent,
 1 success and 2 through 5 mean clock reversal, nonfinite value, bad shape
-and serial exhaustion. Gesture calls use their own errors.
+and serial exhaustion. Gesture calls carry tagged errors with the static
+diagnostic bytes or structured details. Registration accepts the compact
+browser constructors or a 160-word typed program with its original counts.
+See oracle/adapter/program.rs and programs.lsrk for the matching layouts.
 
 | Code | wm_call operation |
 |---|---|
@@ -73,9 +75,10 @@ and serial exhaustion. Gesture calls use their own errors.
 | 22 and 23 | value and spring descriptor for private test queries |
 | 30 through 37 | typed registration, DSL, touch action, pointer, advance, deadline, unregister, detach |
 
-session.lsrk keeps a 128-word header, 576 words per sorted node and 128
-words per active program. K binary searches nodes, shifts rows when
-inserting, compacts after removal and reuses retired program storage.
+session.lsrk keeps a 128-word header, 2,016 words per sorted node and 288
+words per active program. The shared motion arena follows these rows.
+Its live extent travels with it when K inserts or removes a row.
+K uses binary search and reuses retired program storage.
 The header stores clocks and the serial cursor. K assigns serials
 and checks exhaustion. The Rust test host serializes access across
 instances with a mutex and returns the shared cursor to K on each call.
@@ -85,9 +88,10 @@ vectors at drop. Raw session storage is opaque to clients.
 wm_abi adapts the browser argument order, casts, options and status
 bits. Code 38 cancels at the arena clock. Codes 40 through 44 handle
 text, numeric input, scratch, event count and constants. The C shim
-exports the original signatures, returns pointer addresses, forwards
-wide multiplication to K and executes K storage requests. It lends
-four growable ranges for session, text, frame output and replies.
+exports the original signatures, returns pointer addresses, and executes K
+storage requests. The shim lends four growable ranges for session, text,
+frame output and replies. The linker reserves a 1 MiB stack for parser
+scratch.
 K specifies slot, copy count and capacity. The host traps on allocation
 failure. Growth uses whole Wasm pages and leaves old pages allocated
 until teardown. The shim also reserves 64 hit words, 9,216 event words
@@ -97,10 +101,11 @@ Reacquire JavaScript views after memory growth.
 ## Checks
 
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE
-to the compiler, checker, caches and Exact3 source. Run ./check.sh here.
-Run ./check.sh bench for the six-sample pan release from tests.rs. Alternate
-optimized implementations after warmup, compare output bits on every pair
-and retain raw samples, a repeated Rust control and memory measurements.
+to the compiler, checker, caches and Exact3 source. Run ./check.sh from
+this directory after loading the lane environment.
+Run ./check.sh bench for the six-sample pan release from tests.rs. It
+alternates optimized implementations after warmup, compares output bits on
+every pair and retains raw samples, a Rust control and memory measurements.
 
 The script selects the Rust tree's active toolchain and uses Cargo offline
 with the lockfile. It needs the wasm32-unknown-unknown target, Python 3,
@@ -112,23 +117,52 @@ for commands. The Rust package has no Cargo dependents. The dependent here
 is web/src/motion-runtime.js with web/tests/motion-gesture-e2e.test.mjs.
 Its prebuilt path points only at the K Wasm module.
 
+## Additional mutation audit
+
+Run the following after ./check.sh. Each command builds the K files
+from the working copy that kmutate supplies. A surviving mutation gives
+kmutate a nonzero exit code. See mutation-survivors.tsv and the raw
+outcomes in oracle/kmutate/. The codec uses three-arm replay. The native
+session uses a release archive. The browser test joins the ABI in the
+copy, forwards its requests to the K module from ./check.sh and reads
+the real answers back across separate Wasm memories.
+
+```sh
+export TMPDIR="$CARGO_TARGET_DIR/wm"
+kmutate codec.lsrk --root . --run '. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/codec_replay.py' --jobs 2 --out "$TMPDIR/codec.tsv"
+kmutate lib.lsrk --root . --run '. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/native_replay.py' --jobs 2 --out "$TMPDIR/lib.tsv"
+kmutate abi.lsrk --root . --run '. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/abi_bridge.py' --jobs 2 --out "$TMPDIR/abi.tsv"
+```
+
+For the eleven supporting modules the additional audit uses two faults
+per file and a native archive containing both traces. Each module also
+runs as part of the complete joined session.
+
+```sh
+for f in contacts diagnostics engine gesture holds programs recognizers relations session spring transitions
+do
+  kmutate "$f.lsrk" --root . --run '. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/native_replay.py --browser' --jobs 1 --max 2 --out "$TMPDIR/$f.tsv"
+done
+```
+
 ## Size accounting
 
-The 1,633 local K lines include web-specific dependency stand-ins.
-Another 6,291 K lines are unchanged vendored sources, some unused.
-Neither count is the Rust coverage total.
+There are 1,753 local K lines including the web-facing motion runtime.
+The vendored K files contain another 14,935 lines before the join
+selects reachable declarations. Rust coverage is counted separately.
 
 | Excluded scaffolding | Lines |
 |---|---:|
-| Rust harvest, comparisons and benchmark in oracle | 454 |
-| K replay and private checks in oracle | 154 |
-| JavaScript Wasm comparison and packing | 266 |
-| Python build, joining and verification | 292 |
+| Rust harvest, comparisons, additional cases and benchmark in oracle | 787 |
+| K replay and private checks in oracle | 260 |
+| JavaScript Wasm comparison and packing | 393 |
+| Python build, joining and verification | 492 |
 | check.sh | 9 |
-| Rust test adapter including shared event projection | 566 |
-| C Wasm ABI shim | 81 |
+| Rust test adapter including shared event projection | 682 |
+| C Wasm ABI shim | 76 |
 
-Counts exclude vectors, mutation tables and
-compiler-generated bindings. The adapter links exact-motion for the
-Rust test types and constructors. The K-backed executable does not
-link the Rust exact-web-motion crate. Only the harness build uses it.
+Counts exclude vectors, mutation tables and compiler-generated bindings.
+The adapter links exact-motion for Rust test types and constructors.
+Only the reference harness links the exact-web-motion crate. Native
+integration links the K archive, and the browser integration loads the
+K Wasm module.

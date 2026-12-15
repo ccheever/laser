@@ -83,16 +83,7 @@ pub fn aes_gcm_encrypt(
     aad: &[u8],
     plaintext: &[u8],
 ) -> Result<Vec<u8>, CryptoError> {
-    let n = u32::try_from(plaintext.len() + 16).map_err(|_| CryptoError::OperationFailed {
-        reason: message(99, 0, 0, ""),
-    })?;
-    let mut dst = vec![0; n as usize];
-    status(
-        k::sc_gcm(false, key, iv, aad, plaintext, &mut dst).unwrap(),
-        key.len(),
-        iv.len(),
-    )?;
-    Ok(dst)
+    gcm(false, key, iv, aad, plaintext, WINDOW)
 }
 pub fn aes_gcm_decrypt(
     key: &[u8],
@@ -100,12 +91,67 @@ pub fn aes_gcm_decrypt(
     aad: &[u8],
     ciphertext_and_tag: &[u8],
 ) -> Result<Vec<u8>, CryptoError> {
-    let n = u32::try_from(ciphertext_and_tag.len()).map_err(|_| CryptoError::OperationFailed {
-        reason: message(99, 0, 0, ""),
-    })?;
-    let mut dst = vec![0; n.saturating_sub(16) as usize];
+    gcm(true, key, iv, aad, ciphertext_and_tag, WINDOW)
+}
+
+// Multiple of all digest widths and the AES block size. Each individual
+// borrow fits the portable ABI, even for a result larger than u32::MAX.
+const WINDOW: usize = 192 * 4096;
+fn gcm(
+    opening: bool,
+    key: &[u8],
+    iv: &[u8],
+    aad: &[u8],
+    data: &[u8],
+    window: usize,
+) -> Result<Vec<u8>, CryptoError> {
+    let size = if opening {
+        data.len().saturating_sub(16)
+    } else {
+        data.len()
+    };
+    let mut dst = vec![0; if opening { size } else { size + 16 }];
+    if size <= window {
+        status(
+            k::sc_gcm(opening, key, iv, aad, data, &mut dst).unwrap(),
+            key.len(),
+            iv.len(),
+        )?;
+        return Ok(dst);
+    }
+    let mut state = [0; 3];
+    let mut at = 0;
+    while size - at > window {
+        let end = at + window;
+        status(
+            k::sc_gcm_part(
+                opening,
+                key,
+                iv,
+                aad,
+                &data[at..end],
+                false,
+                &mut state,
+                &mut dst[at..end],
+            )
+            .unwrap(),
+            key.len(),
+            iv.len(),
+        )?;
+        at = end;
+    }
     status(
-        k::sc_gcm(true, key, iv, aad, ciphertext_and_tag, &mut dst).unwrap(),
+        k::sc_gcm_part(
+            opening,
+            key,
+            iv,
+            aad,
+            &data[at..],
+            true,
+            &mut state,
+            &mut dst[at..],
+        )
+        .unwrap(),
         key.len(),
         iv.len(),
     )?;
@@ -157,7 +203,26 @@ fn derive(
     };
     let mut dst = vec![];
     let mut result = call(&mut dst);
-    if result == 99 && u32::try_from(n).is_ok() {
+    if result == 99 && pbkdf && n > WINDOW && (n as u64) <= k::sc_pb_limit(hash.bits()).unwrap() {
+        dst.resize(n, 0);
+        for (i, chunk) in dst.chunks_mut(WINDOW).enumerate() {
+            result = k::sc_derive_at(
+                true,
+                hash.bits(),
+                key,
+                salt,
+                info,
+                iterations,
+                chunk.len() as u64,
+                (i * WINDOW) as u64,
+                chunk,
+            )
+            .unwrap();
+            if result != 0 {
+                break;
+            }
+        }
+    } else if result == 99 && n <= WINDOW {
         dst.resize(n, 0);
         result = call(&mut dst);
     }

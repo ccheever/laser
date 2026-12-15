@@ -42,11 +42,18 @@ def combined():
     os.chdir(here)
     suites,products=integrate(with_styles=True)
     assert all(s["exit"]==0 and s["passed"]>0 and s["ignored"]==0 for s in suites)
-    return dict(suites=suites,products=products)
+    from runtime import probe
+    return dict(suites=suites,products=products,skips=probe())
 
 if __name__=="__main__":
     # This is the final step of check.sh, after the suites have succeeded.
-    data=json.loads(Path("evidence.json").read_text())
+    target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    data=json.loads((target/"txn/pending.json").read_text())
     data["rung3"]["adapter_vectors"]=replay()
     data["rung3"]["with_styles"]=combined()
-    Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
+    report=target/"txn/evidence.json"
+    report.write_text(json.dumps(data,indent=2)+"\n")
+    print("evidence",report)
+    # The lead runs a disposable group copy and deletes its snapshot first.
+    if Path.cwd().is_relative_to(target/"layout-api") and not Path("evidence.json").exists():
+        Path("evidence.json").write_bytes(report.read_bytes())

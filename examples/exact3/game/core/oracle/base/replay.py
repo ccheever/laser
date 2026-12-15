@@ -13,11 +13,24 @@ def sources(paths):
     return ''.join((g / p).read_text() + '\n' for p in paths.split())
 
 
-common = sources('types.lsrk')
-imports = ', '.join(json.loads(Path('imports.json').read_text())['used'])
-chance = f'from "fields.lsrk" import {imports}\n' + sources('vendor/game/data/text.lsrk vendor/game/data/digest.lsrk '
-                          'base/chance.lsrk base/world_chance.lsrk oracle/base/growth.lsrk oracle/base/replay.lsrk')
-blocks = common + sources('base/lz.lsrk base/lz_decode.lsrk oracle/base/blocks.lsrk')
+names = json.loads(Path('imports.json').read_text())['used']
+imports = ', '.join(n for n in names if n != 'GcBlockResult')
+draws = f'from "fields.lsrk" import {imports}\n' + sources(
+    'vendor/game/data/text.lsrk vendor/game/data/digest.lsrk '
+    'base/chance.lsrk base/world_chance.lsrk oracle/base/growth.lsrk')
+Path('draws.lsrk').write_text(draws)
+roll, addresses = sources('oracle/base/replay.lsrk').split('fn gc_replay_addresses(')
+statuses = ''.join(line for line in sources('types.lsrk').splitlines(True)
+                   if line.startswith('const GC_BLOCK_'))
+assert len(statuses.splitlines()) == 4
+drivers = {
+    'roll': draws + roll,
+    'addresses': ('from "fields.lsrk" import GcDraw\n'
+                  'from "draws.lsrk" import gc_draw, gc_chance_id, gc_growth\n'
+                  'fn gc_replay_addresses(' + addresses),
+    'block': ('from "fields.lsrk" import GcBlockResult\n'
+              + statuses + sources('base/lz.lsrk base/lz_decode.lsrk oracle/base/blocks.lsrk')),
+}
 escapes = [f'\\x{x:02x}' for x in range(256)]
 counts = {}
 
@@ -26,7 +39,7 @@ def run(kind, raw, size, number):
     name = f'{kind}{counts.get(kind, 0)}'
     test = Path(name + '.lsrk')
     log = test.with_suffix('.log')
-    code = chance if kind != 'block' else blocks
+    code = drivers[kind]
     data = ''.join(map(escapes.__getitem__, raw))
     if kind != 'block':
         body = f'\treturn gc_replay_{kind}(GC_VECTORS)'
@@ -46,7 +59,7 @@ def run(kind, raw, size, number):
     test.write_text(f'{code}\nconst GC_VECTORS: Slice[u8]=b"{data}"\n'
                     f'pub fn test_gc_replay_{name}() -> bool:\n\tfacets no_gc, fuel\n{body}\n')
     with log.open('w') as stream:
-        r = subprocess.run([os.environ['LASER'], 'test', str(test)],
+        r = subprocess.run([os.environ['LASER'], 'test', str(test), '--target=native64'],
                            stdout=stream, stderr=subprocess.STDOUT)
     print(name, number, 'vectors,', size, 'output bytes,', log.read_text()[:250], flush=True)
     if r.returncode:

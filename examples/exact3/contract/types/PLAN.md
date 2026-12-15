@@ -11,8 +11,9 @@ Start with constructed inputs on the frozen schema while producers land.
 ## Group launch
 
 [GROUPS.tsv](GROUPS.tsv) assigns all 67 files. Its needs column gives
-assembly order. Every group can begin independently using constructed
-inputs on the frozen schema. For driver begin with the stores and scope.
+assembly order. The lead takes one open group at a time after its dependencies
+pass. Separate group writers can use constructed inputs on the frozen schema.
+For driver begin with the stores and scope.
 The lead combines its three completed files (397 lines) with the original
 records group (1,238). Records had the most direct consumers among the
 open groups. This keeps the existing lead/ paths and gives the 12 other
@@ -41,13 +42,13 @@ Use sibling imports for native modules unless their calls need an
 unsupported parameter or result. There is no need to join just to
 share CtTy, CtSpan, CtShapes or any other layout.
 
-For native calls taking scalars and slices, stage the unmodified schema
-as a sibling and import each record by name, e.g.
-`from "shared.lsrk" import CtFrame`. No duplicate declarations or
-transitive imports. Compiler 378c10b8 does not carry a record, sum,
-arena or handle in an imported function signature. For those calls
-join the sources in scratch, schema once first, dropping its import
-lines. Also join for explicit --target builds including wasm32 and native64. Prefix with
+Stage the unmodified schema as a sibling and import each record by
+name, e.g. `from "shared.lsrk" import CtFrame`. Import the record in
+both the provider and its consumer when passing or returning one.
+Compiler 2f0700f0 accepts these calls and multi-file Wasm builds.
+Keep sums, arena and handle calls in the same unit. The integration
+build joins the group manifests into one library in scratch so the
+driver can use a single generated ABI. Prefix with
 Ct, ct_, CT_ or test_ct_. Order private helpers before callers and
 tests last. File groups define no shared types outside this schema.
 Use the unchanged syntax and plan schemas from vendor when a joined

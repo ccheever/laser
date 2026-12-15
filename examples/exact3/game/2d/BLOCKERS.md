@@ -5,8 +5,8 @@
 - Wasm emits a standalone file. Passing --emit-abi returned
   "wasm32 builds produce a Wasm module, not native artifacts".
   Use plain --target=wasm32 and the laser_ prefix on exports.
-- The native public integer import cannot express the shared Rust
-  Producer and its borrowed render store. The current work uses scalar
+- The shared records describe renderer values. They carry no live
+  authority over the Rust store. The current work uses scalar
   and slice exports with an explicit output lifetime.
 
 ### Pending picture test and Lean
@@ -74,17 +74,6 @@ collection and an explicit output window. Use separate slices for
 each call. Rust still holds backing storage and renderer capabilities.
 A borrow restriction alone does not preclude an indexed arena design.
 
-### Required upstream operations
-
-game/render-core/src/producer.rs makes four fields besides index part
-of PayloadId. Even putting the bytes into K cannot replace the private
-renderer and generation fields with an index. The shared K types, schedule, mirror and dirty-range code do not yet
-implement Producer, Records, Registrar, Changes or Reported. This stops whole-owner integration of sync, pending waits,
-view lifetime, particle history and drawing at this snapshot. Rust
-retains whole tokens. A K command stream plus a host token table can
-cover more operations until upstream owners exist. Do not count
-fixtures that still depend on that implementation as fully replayed.
-
 ### Direct literal method calls
 
 The producer-name fixture for report.rs used this expression.
@@ -98,74 +87,131 @@ $LASER test literal.lsrk
 ~~~
 Bind names to the byte literal, then call names.tail(start).take(7). I wanted the same method on the literal.
 
-### Portable ownership of retained rows
+### Additional attempts
 
-The following standalone file builds on native with the C export. The
-Wasm build fails with compiler 378c10b8. A successful archive does not
-establish a usable Rust binding. The coordinator's workaround 05 also
-warns against exporting arenas.
+* The original unoptimized test module stopped in
+  `laser_g2_check_shader` with `RuntimeError: memory access out of bounds`.
+  Relinking those same tests with a 1 MiB stack passed 143/143. The current
+  test driver uses `--wasm-ld-arg -zstack-size=1048576`. The library uses
+  the default. A frame-size diagnostic was the missing feedback on the
+  earlier compiler. Update 3 now checks oversized frames.
+* `for i in 0..<6` in the shape field edit fixture passed three-arm tests
+  but gave `error: wasm32 Lean certify gate failed (3423/4339 sites Lean-certified)`
+  and 288/357 in isolation. Verification pointed to a Lean cutpoint.
+  Checking all six fixed offsets explicitly worked. Prefer the original
+  loop with residual checks on unproved offsets. Update 3 permits these.
+* [LSR0109] named argument `dst:` does not match parameter `rows` of
+  `g2_columns` (possible swapped arguments!) was a caller error. Use
+  `edit rows:`. The projection buffer named `out` collided with syntax.
+  I used `box_words`. A location on the name itself would help.
+* Keep full scalar and slice definitions in the driver. Plain imports
+  now work for the renderer records in repro/. The portability question
+  is how to retain a live resource safely once its lending call ends.
+  Exporting an Arena still provides no usable Rust binding. I used
+  per-call windows, ordered K indices and full host tokens instead.
+
+## What keeps each remaining implementation mixed
+
+The frozen renderer schema explicitly treats public rows as untrusted.
+See game/render-core/PLAN.md and GROUPS.tsv at 9a723f226. Storage and
+scheduling include real K work. The groups for records, producer, assets,
+arrival, sync, passes and frame still lack the corresponding live owners.
+A legal slice and a matching index cannot independently grant access to
+that renderer. The port uses real Rust methods as completions. It never
+reconstructs ids, retains a transient reference or bypasses validation.
+
+The figures measure the remaining Rust surface of each affected region.
+Run `python3 repro/held.py WORK` on the workspace printed by the full
+check. It counts unchanged physical lines there, ignoring blank and
+comment-only lines, with the original file length as denominator.
+The counts include signatures and delimiters and exclude rewritten
+adapter glue. They estimate the affected share, not a measure of effort
+or a claim that every such line must stay Rust. For the separately
+implemented example the range counts the startup sequence directly.
+
+| Rust file and measured lines | Share | Capability needed and remaining work | Minimal K |
+|---|---:|---|---|
+| hud.rs 81–320,459–842 | 491/842 (58.3%) | Live producer clip table. K chooses acquisition, release, slot and view cleanup. Rust retains the real ClipId, HUD looks, shader and record publication. | identity.lsrk |
+| late.rs 10–157 | 89/157 (56.7%) | Renderer-owned wait subscription. K orders both token tables and handles cancellation, readiness, placement failure and rewriting. The shelf closure and Rc wait identity have to remain the same object until cancellation. | loans.lsrk |
+| layers.rs 53–572,608–673 | 416/729 (57.1%) | Live texture registrar. Rust keeps arrays, binding registration, glyph resource declarations and shader specializations. K handles the layer predicate and the checked data windows. | loans.lsrk |
+| lib.rs 204–747 | 478/747 (64.0%) | Producer registration with a live pass. K dispatches the closed kind list and draw plan. Rust retains installed objects and invokes the renderer. | loans.lsrk |
+| particle_report.rs 7–128 | 78/158 (49.4%) | Scoped Reported traversal. K directs generation lookup, budget rejection, style and geometry. Rust feeds posed records and FX readings to the visitor and publishes places. | loans.lsrk |
+| particles.rs 41–186,199–672 | 516/672 (76.8%) | Generation-safe payload allocation. Rust retains per-view rows and FX rings, groups owners, assembles the particle shader and calls the renderer. K controls credit, deadlines, history steps, arrival and payload writes. | identity.lsrk |
+| pictures.rs 33–255,317–419 | 204/419 (48.7%) | Shared live Shelf subscription. Rust holds catalogue and custom glyph state shared with the uploader. A snapshot would miss readiness changes. K chooses array, keep, region and pending actions. | loans.lsrk |
+| sync.rs 11–99,124–167,185–460 | 324/460 (70.4%) | Changes-to-Records session with intact payload generations. Rust enumerates owners and performs record edits. K directs ordering, cache edits, pose flags and batching. | identity.lsrk |
+| text.rs 19–49,400–439,591–768 | 198/768 (25.8%) | Const evaluation across the K ABI for Glyph and GlyphSetId. Rust also retains the live custom set selection and registration. K owns layout, validation, text edits and indexed parts. | glyph.lsrk |
+| examples/picture_wait_wasm.rs 57–70 | 14/86 (16.3%) | Live shelf and renderer bootstrap. K chooses inputs, runs the request sequence and checks tint. Rust constructs the game, arrival, sim and view. Both cfg paths ran on the native host. | loans.lsrk |
+
+The shader extensions, look wrappers and resource setup above contain
+further separable engineering work. The named capability blocks **full
+ownership**. These are not claims that a different data representation
+or more messages could never move another method. Public Rust const
+constructors are a separate interop limit even with an indexed table.
+
+### Reproduction
+
+Run `python3 repro/check.py` from the crate with the check environment.
+It stages the unchanged renderer types in scratch, then builds the K
+files and asks the pinned Rust compiler to project the actual restricted
+fields and to invoke a generated binding in a const function. The
+negative cases are outside the positive check. On 2f0700f0 and rustc
+1.100.1, identity.lsrk passed 2/2 and loans.lsrk passed 1/1 in all
+three arms. The former constructs two incompatible payload histories
+with identical public index and length and two different clips in the
+same slot. The latter demonstrates reuse of a producer number at a
+new epoch. The K compiler accepts both counterexamples. The missing
+part is the authoritative owner that can validate their identities.
+The exact Rust diagnostics from private.rs and constant.rs include
 
 ~~~
-@export_abi
-pub fn g2_use(a: Arena[u32]) -> u32:
-	return a.len
+error[E0616]: field `generation` of struct `PayloadId` is private
+error[E0616]: field `renderer` of struct `ClipId` is private
+error[E0616]: field `waiting` of struct `Records` is private
+error[E0616]: field `registered` of struct `Registrar` is private
+error[E0616]: field `rows` of struct `Changes` is private
+error[E0616]: field `store` of struct `Reported` is private
+error[E0616]: field `collected` of struct `Pass` is private
+error[E0616]: field `0` of struct `Shelf` is private
+error[E0015]: cannot call non-const function `glyph_set_id` in constant functions
+~~~
 
-$LASER build arena.lsrk --lean --release --emit-abi arena_abi --static-lib arena.a
-$LASER build arena.lsrk --lean --release --target=wasm32
+The original counterparts are render-core/src/producer.rs (PayloadId),
+clip.rs (ClipId), producer/sync.rs (Records and Changes),
+producer/registrar.rs, report.rs, batch.rs, asset/src/arrival.rs (Shelf)
+and game/2d/src/text.rs lines 20–49. The public methods remain usable
+through the adapter. Use an upstream owner with validated generation,
+disposal and epoch operations before eliminating these tokens.
+
+## Rust-only tests
+
+The 17 rows at rung 0 have no complete per-file input replay.
+Ten shared modules and the particle_arrival/wasm.rs page have no
+independent test invocation. The Placed size, clip lifecycle and arc
+diagnostic cases have no observed K call in particle_content.rs,
+screen_hud.rs and sprites.rs. The glyph declaration test in glyph_text.rs
+still relies on Rust's shader expansion. particle_readback.rs includes
+GPU and particle shader cases. particles.rs rejects invalid FX data
+before K installation. The remaining calls into K in these files do
+not justify whole-file credit. The original tests and fixtures stay
+unchanged, including these 17 files.
+
+### ABI probe for the proposed borrowed view
+
+The negative K files repro/borrow.lsrk and repro/arena.lsrk are
+separate from the identity probes. Copy them to scratch and run
+`$LASER build borrow.lsrk --lean --release --target=wasm32` and the
+same command on arena.lsrk. On 2f0700f0 the former still reports
+`borrow.lsrk: K line 2: public record fields require a fixed-width integer`.
+The latter reports
+
+~~~
 wasm32 clang failed (exit status: 1):
-<stdin>:1306:29: error: unknown type name 'LaserArena'
- 1306 | uint32_t laser_g2_use(const LaserArena * l_0, uint32_t *out_ret);
-      |                             ^
-<stdin>:1308:29: error: unknown type name 'LaserArena'
- 1308 | uint32_t laser_g2_use(const LaserArena * l_0, uint32_t *out_ret) {
-      |                             ^
+<stdin>:1319:29: error: unknown type name 'LaserArena'
+<stdin>:1321:29: error: unknown type name 'LaserArena'
 2 errors generated.
 ~~~
 
-In sync.rs the store is a Vec of (PayloadId, [u8; PAYLOAD]). In late.rs
-it is an Rc of a RefCell of maps keyed by Scope and PayloadId. K needs
-to retain rows and return a scoped view that cannot outlive a generation.
-The adapter lends slices per call. K decides to wait, overwrite, cancel
-and clear. Rust performs those requests and retains the map. A separate
-table of host capabilities and K indices would require a protocol for
-identity, invalidation on view disposal, ordering and release. The
-current producer does not publish such a table.
-
-### Ownership still required by file
-
-- In lib, sync, shapes, numbers and hud, constructors and look registration
-  are tied to the core component registry. Renderer methods borrow
-  Changes and Records for updates, clip lifetimes and drawing. In report,
-  pixel and particle_report the remaining camera projection, per-owner
-  enumeration and publication use ViewMath and Reported. The missing
-  renderer files include producer.rs, records.rs, report.rs and
-  frame/report.rs in the local render-core coverage manifest.
-- In atlas, font and text the host-facing constructors still return Rust
-  objects with Vec storage or typed references. Raster and glyph data,
-  layout and table construction are checked into K. Retaining the
-  prepared buffers without copying still requires a compatible lifetime
-  and release scheme. Rust also retains the text parts and glyph cache.
-- In pictures, late, layers and particles a running shelf, a renderer,
-  history and view disposal share live tokens. Asset lookup and FX
-  calculations exist in the provider snapshots. They do not provide the
-  lifecycle for the Rust renderer. Keeping a stale token after removal
-  or treating an index alone as identity would be a correctness bug.
-- In shader, K schedules the two callbacks and optional patches.
-  Dynamic Rust extensions still take and return an owned String. Rust
-  allocates the output and calls the extensions. In refusal, core
-  Argument text handles, debug sentence formatting and panic delivery
-  remain Rust. The ordinary and seeded delivery probes cover the codes
-  and argument sequence.
-- The three packet examples still need their scene, framebuffer and
-  page lifetime. picture_wait_wasm runs a Game with a real Sim, View,
-  Shelf and Renderer. It has no independent packet routine. The text
-  hash examples leave console and export mechanics to the host.
-- Tests stay in Rust. The 11 shared fixture and host modules have no
-  independent replay. Three cases exercise the renderer or a diagnostic
-  without any 2D call. Five mixed files have unproved inputs beyond K
-  setup or provider calls. See coverage.csv for the individual files.
-
-These are limits on whole-file credit at this revision. More transitions
-can move to K using indexed requests while the host owns the tokens.
-The two compiler examples do not establish that all possible K storage
-designs are blocked.
+The native `--emit-abi abi --static-lib arena.a` run succeeds but the
+generated Rust file says `// C only. No Rust ABI for g2_use.`.
+This is an ergonomic issue for glyph and kerning slices. Independent
+output windows work today and the integrated port uses them.

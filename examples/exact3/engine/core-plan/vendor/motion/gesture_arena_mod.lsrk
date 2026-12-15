@@ -1,0 +1,671 @@
+// Arena layout in u64 words. The prefix has counts, generation, time,
+// event cursor, result and epoch followed by sixteen stable contact slots.
+// Then come densely ordered recognizers, edges, disabled nodes and copied
+// hit chains. Each contact records the last eligible ID on down. A
+// recycled slot is unbound and pruned before its generation is reused.
+const MOTION_ARENA_BASE: u32=144
+const MOTION_ARENA_STRIDE: u32=96
+const MOTION_ARENA_NO_TIME: u64=0xffffffffffffffff
+
+fn motion_arena_ordinal(i: u32) -> u32:
+	return MOTION_ARENA_BASE+i*MOTION_ARENA_STRIDE
+
+fn motion_arena_end(a: Slice[u64]) -> u32:
+	return motion_arena_ordinal(as_u32(a[4]))
+
+fn motion_arena_disabled_start(a: Slice[u64]) -> u32:
+	return motion_arena_end(a)+8*as_u32(a[5])
+
+fn motion_arena_find(a: Slice[u64],id: u64) -> u32:
+	facets no_gc, fuel
+	var lo=0
+	var hi=as_u32(a[4])
+	while lo<hi:
+		let mid=(lo+hi)/2
+		let r=motion_arena_ordinal(mid)
+		if a[r]==id: return r
+		if a[r]<id: lo=mid+1
+		else: hi=mid
+	return 0
+
+fn motion_arena_disabled(a: Slice[u64],node: u64) -> u32:
+	let base=motion_arena_disabled_start(a)
+	let n=as_u32(a[6])
+	for j in 0..<n:
+		if a[base+j]==node: return base+j
+	return 0
+
+fn motion_arena_contact(a: Slice[u64],id: u64) -> u32:
+	for i in 0..<16:
+		let c=16+i*8
+		if a[c]!=0 and a[c+1]==id: return c
+	return 0
+
+fn motion_arena_shift(edit a: Slice[u64],at,n: u32,grow: bool) -> unit:
+	facets no_gc, fuel
+	let end=as_u32(a[0])
+	if grow:
+		var i=end
+		while i>at:
+			i-=1
+			a[i+n]=a[i]
+		for j in 0..<n:
+			a[at+j]=0
+		a[0]=as_u64(end+n)
+	else:
+		for j in at+n..<end:
+			a[j-n]=a[j]
+		a[0]=as_u64(end-n)
+	for i in 0..<16:
+		let c=16+8*i
+		if a[c]!=0 and a[c+5]>=as_u64(at):
+			if grow: a[c+5]=a[c+5]+as_u64(n)
+			else: a[c+5]=a[c+5]-as_u64(n)
+
+@export_abi
+fn motion_gesture_arena_new(edit a: Slice[u64]) -> u32:
+	if a.len<MOTION_ARENA_BASE: return MOTION_ARENA_BASE
+	for i in 0..<MOTION_ARENA_BASE:
+		a[i]=0
+	a[0]=as_u64(MOTION_ARENA_BASE)
+	return 0
+
+// The host reserves words requested for the next command, and transfers
+// the unused suffix back to the allocator when the arena is dropped.
+@export_abi
+fn motion_arena_reserve(a: Slice[u64],op: u32,arg: Slice[u64]) -> MotionSpan:
+	var words=a[0]
+	var graph=0
+	if op==1: words+=96
+	if op==2: words+=312
+	if op==4:
+		words+=8
+		graph=5*(as_u32(a[5])+1)
+	if op==5: words+=1
+	if op==9: words+=2*as_u64(arg.len)
+	if words>=0xffffffff: return MotionSpan(first: MOTION_NONE,count: 0)
+	return MotionSpan(first: as_u32(words),count: graph)
+
+@export_abi
+fn motion_arena_event_capacity(a: Slice[u64],op: u32,arg: Slice[u64]) -> u32:
+	if op<3 or op==4 or op>10: return 0
+	var rows=12*a[4]
+	if op==9 or op==10:
+		let c=motion_arena_contact(a:,id: arg[0])
+		if c!=0: rows+=a[c+6]*a[4]
+	if rows>357913941: return MOTION_NONE
+	return as_u32(rows*12)
+
+fn motion_arena_active(s: u64) -> bool:
+	return s==2 or s==3
+
+@export_abi
+fn motion_gesture_arena_active_contact_count(a: Slice[u64]) -> u32:
+	return as_u32(a[7])
+
+@export_abi
+fn motion_gesture_arena_is_active(a: Slice[u64],id: u32) -> bool:
+	let r=motion_arena_find(a:,id: as_u64(id))
+	return r!=0 and motion_arena_active(a[r+13])
+
+@export_abi
+fn motion_gesture_arena_now(a: Slice[u64]) -> f64:
+	return f64_from_bits(a[3])
+
+fn motion_arena_earlier(prior: u64,x: f64) -> u64:
+	if prior==MOTION_ARENA_NO_TIME or x<f64_from_bits(prior): return f64_to_bits(x)
+	return prior
+
+@export_abi
+fn motion_gesture_arena_next_deadline(a: Slice[u64]) -> u64:
+	var best=MOTION_ARENA_NO_TIME
+	let n=as_u32(a[4])
+	for i in 0..<n:
+		let r=motion_arena_ordinal(i)
+		if a[r+13]!=0 or a[r+4]>1: continue
+		if a[6]!=0 and motion_arena_disabled(a:,node: a[r+1])!=0: continue
+		if a[r+4]==1 and a[r+25]!=0:
+			best=motion_arena_earlier(prior: best,x: f64_from_bits(a[r+28])+f64_from_bits(a[r+5]))
+		if a[r+4]==0:
+			if a[r+25]!=0:
+				best=motion_arena_earlier(prior: best,x: f64_from_bits(a[r+28])+f64_from_bits(a[r+6]))
+			else if a[r+31]>0 and a[r+31]<a[r+7] and a[r+32]!=0:
+				best=motion_arena_earlier(prior: best,x: f64_from_bits(a[r+33])+f64_from_bits(a[r+8]))
+	let base=motion_arena_end(a)
+	let m=as_u32(a[5])
+	for i in 0..<m:
+		let j=base+8*i
+		if a[j]==2 and a[j+6]!=0: best=motion_arena_earlier(prior: best,x: f64_from_bits(a[j+7]))
+	return best
+
+@export_abi
+fn motion_gesture_arena_scroll_arbitration(a: Slice[u64],id,axes: u32) -> u32:
+	let r=motion_arena_find(a:,id: as_u64(id))
+	if r==0: return 8
+	if axes==0: return 0
+	let spec=a[r+4]
+	let pan=a[r+5]
+	let overlap=spec>=3 or (spec==2 and (axes==3 or pan==2 or pan+1==as_u64(axes)))
+	let scroll=a[r+2]
+	if scroll==1 or (scroll==3 and overlap): return 4
+	if scroll==2 or (scroll==4 and overlap): return 1
+	if scroll==0 and overlap: return 2
+	return 0
+
+fn motion_arena_touch(a: Slice[u64],r: u32) -> u8:
+	let p=a[r+2]
+	let kind=a[r+4]
+	if kind==0 and a[r+7]>=2: return 31
+	if p==1:
+		if kind==2 and a[r+5]!=2: return 16
+		return 0
+	if kind>=3: return 15
+	if p<3 or kind!=2: return 63
+	if a[r+5]==0: return 28
+	if a[r+5]==1: return 19
+	return 16
+
+@export_abi
+fn motion_gesture_arena_touch_action_for_node(a: Slice[u64],node: u64) -> u8:
+	if motion_arena_disabled(a:,node:)!=0: return 63
+	var mask: u8=63
+	let n=as_u32(a[4])
+	for i in 0..<n:
+		let r=motion_arena_ordinal(i)
+		if a[r+1]==node: mask=mask&motion_arena_touch(a:,r:)
+	return mask
+
+// 0 ID, 1 node, 2 scroll, 3 clipped, 4..12 spec. Spec ordinals and
+// counts use integer cells. Remaining spec fields store binary64 payloads.
+fn motion_arena_add(edit a: Slice[u64],node,scroll,clipped: u64,spec: Slice[f64]) -> u32:
+	let code=motion_gesture_spec_validate(spec)
+	if code!=0: return 200+code
+	if a[4]>=256 or a[1]>=0xffffffff: return 303
+	let r=motion_arena_end(a.tail(0))
+	let _=motion_arena_shift(edit a:,at: r,n: 96,grow: true)
+	a[1]=a[1]+1
+	a[4]=a[4]+1
+	a[r]=a[1]
+	a[r+1]=node
+	a[r+2]=scroll
+	a[r+3]=clipped
+	let kind=as_u64(f64_to_i32_sat(spec[0]))
+	a[r+4]=kind
+	for j in 1..<9:
+		a[r+4+j]=f64_to_bits(spec[j])
+	if kind==0: a[r+7]=as_u64(f64_to_i32_sat(spec[3]))
+	if kind==2:
+		a[r+5]=as_u64(f64_to_i32_sat(spec[1]))
+		a[r+7]=as_u64(f64_to_i32_sat(spec[3]))
+		a[r+8]=as_u64(f64_to_i32_sat(spec[4]))
+		a[r+10]=as_u64(f64_to_i32_sat(spec[6]))
+	if kind==3: a[r+27]=f64_to_bits(1.0)
+	return 0
+
+fn motion_arena_edge(edit a: Slice[u64],kind,x,y,mode,gap: u64) -> unit:
+	let j=motion_arena_disabled_start(a.tail(0))
+	let _=motion_arena_shift(edit a:,at: j,n: 8,grow: true)
+	a[j]=kind
+	a[j+1]=x
+	a[j+2]=y
+	a[j+3]=mode
+	a[j+4]=gap
+	a[5]=a[5]+1
+
+fn motion_gesture_arena_add_relation(edit a: Slice[u64],arg: Slice[u64],edit graph: Slice[f64]) -> u32:
+	if arg[1]==arg[2]: return 41
+	let x=motion_arena_find(a: a.tail(0),id: arg[1])
+	let y=motion_arena_find(a: a.tail(0),id: arg[2])
+	if x==0 or y==0: return 305
+	let m=as_u32(a[5])
+	let base=motion_arena_end(a.tail(0))
+	for i in 0..<m:
+		let j=base+8*i
+		graph[5*i]=u32_to_f64(as_u32(a[j]))
+		graph[5*i+1]=u32_to_f64((motion_arena_find(a: a.tail(0),id: a[j+1])-144)/96)
+		graph[5*i+2]=u32_to_f64((motion_arena_find(a: a.tail(0),id: a[j+2])-144)/96)
+		graph[5*i+3]=u32_to_f64(as_u32(a[j+3]))
+		graph[5*i+4]=f64_from_bits(a[j+4])
+	graph[5*m]=u32_to_f64(as_u32(arg[0]))
+	graph[5*m+1]=u32_to_f64((x-144)/96)
+	graph[5*m+2]=u32_to_f64((y-144)/96)
+	graph[5*m+3]=u32_to_f64(as_u32(arg[3]))
+	graph[5*m+4]=f64_from_bits(arg[4])
+	let e=motion_relation_check(n: as_u32(a[4]),edges: graph.tail(0).take(5*m+5))
+	if e==304: return 0
+	if e!=0: return e
+	let _=motion_arena_edge(edit a:,kind: arg[0],x: arg[1],y: arg[2],mode: arg[3],gap: arg[4])
+	return 0
+
+// State, bound and retired masks, survivor, last event, spec-specific
+// measurements, failure epoch, and a full sixteen-sample velocity ring.
+fn motion_arena_reset(edit a: Slice[u64],r: u32) -> unit:
+	let retired=a[r+15]
+	for i in 13..<96:
+		a[r+i]=0
+	a[r+15]=retired
+	if a[r+4]==3: a[r+27]=f64_to_bits(1.0)
+
+fn motion_arena_count(mask: u64) -> u32:
+	var n=0
+	for i in 0..<16:
+		if (mask&(as_u64(1)<<i))!=0: n+=1
+	return n
+
+fn motion_arena_bit(c: u32) -> u64:
+	return as_u64(1)<<((c-16)/8)
+
+// Return the lowest remaining pointer ID. Contact slot indices never
+// determine accumulation order or the direction of a two-contact angle.
+fn motion_arena_low(a: Slice[u64],mask: u64) -> u32:
+	var best=0
+	for i in 0..<16:
+		let c=16+8*i
+		if (mask&motion_arena_bit(c))!=0 and (best==0 or a[c+1]<a[best+1]): best=c
+	return best
+
+fn motion_arena_centroid(a: Slice[u64],mask: u64) -> MotionPoint:
+	facets no_gc, fuel
+	var m=mask
+	var x=0.0
+	var y=0.0
+	var count=0.0
+	while m!=0:
+		let c=motion_arena_low(a:,mask: m)
+		m=m^motion_arena_bit(c)
+		x+=f64_from_bits(a[c+3])
+		y+=f64_from_bits(a[c+4])
+		count+=1.0
+	return MotionPoint(x: x/count,y: y/count)
+
+// libm 0.2.16 hypot.rs. Split each square before adding small to large.
+fn motion_arena_square(x: f64) -> MotionPoint:
+	let c=x*134217729.0
+	let h=x-c+c
+	let l=x-h
+	let hi=x*x
+	return MotionPoint(x: hi,y: h*h-hi+2.0*h*l+l*l)
+
+fn motion_arena_hypot(dx,dy: f64) -> f64:
+	var x=motion_magnitude(dx)
+	var y=motion_magnitude(dy)
+	if f64_to_bits(x)<f64_to_bits(y):
+		let tmp=x
+		x=y
+		y=tmp
+	let ex=f64_to_bits(x)>>52
+	let ey=f64_to_bits(y)>>52
+	if ey==2047: return y
+	if ex==2047 or y==0.0: return x
+	if ex-ey>64: return x+y
+	var z=1.0
+	if ex>1533:
+		z=f64_from_bits(0x6bb0000000000000)
+		x=x*f64_from_bits(0x1430000000000000)
+		y=y*f64_from_bits(0x1430000000000000)
+	else if ey<573:
+		z=f64_from_bits(0x1430000000000000)
+		x=x*f64_from_bits(0x6bb0000000000000)
+		y=y*f64_from_bits(0x6bb0000000000000)
+	let a=motion_arena_square(x)
+	let b=motion_arena_square(y)
+	return z*f64_sqrt(b.y+a.y+b.x+a.x)
+
+fn motion_arena_geometry(a: Slice[u64],mask: u64) -> MotionFour:
+	let i=motion_arena_low(a:,mask:)
+	let j=motion_arena_low(a:,mask: mask^motion_arena_bit(i))
+	let x=f64_from_bits(a[i+3])
+	let y=f64_from_bits(a[i+4])
+	let u=f64_from_bits(a[j+3])
+	let v=f64_from_bits(a[j+4])
+	let span=motion_arena_hypot(dx: u-x,dy: v-y)
+	return MotionFour(x: (x+u)*0.5,y: (y+v)*0.5,z: span,w: color_atan2(y: v-y,x: u-x))
+
+fn motion_arena_wrap_pi(delta: f64) -> f64:
+	let d=motion_clock_remainder(elapsed: delta+COLOR_PI,period: 2.0*COLOR_PI)-COLOR_PI
+	if d<= -COLOR_PI: return d+2.0*COLOR_PI
+	return d
+
+fn motion_arena_history(a: Slice[u64],i: u32) -> MotionPointer:
+	return MotionPointer(time: f64_from_bits(a[i]),x: f64_from_bits(a[i+1]),y: f64_from_bits(a[i+2]))
+
+fn motion_arena_ring(a: Slice[u64],r: u32) -> MotionVelocityTracker:
+	return MotionVelocityTracker(count: as_u32(a[r+44]),head: as_u32(a[r+45]),p0: motion_arena_history(a:,i: r+46),p1: motion_arena_history(a:,i: r+49),p2: motion_arena_history(a:,i: r+52),p3: motion_arena_history(a:,i: r+55),p4: motion_arena_history(a:,i: r+58),p5: motion_arena_history(a:,i: r+61),p6: motion_arena_history(a:,i: r+64),p7: motion_arena_history(a:,i: r+67),p8: motion_arena_history(a:,i: r+70),p9: motion_arena_history(a:,i: r+73),p10: motion_arena_history(a:,i: r+76),p11: motion_arena_history(a:,i: r+79),p12: motion_arena_history(a:,i: r+82),p13: motion_arena_history(a:,i: r+85),p14: motion_arena_history(a:,i: r+88),p15: motion_arena_history(a:,i: r+91))
+
+fn motion_arena_track(edit a: Slice[u64],r: u32,now,x,y: f64,reset,estimate: bool) -> unit:
+	var ring=motion_velocity_tracker_new()
+	if not reset: ring=motion_arena_ring(a: a.tail(0),r:)
+	let value=motion_value_four(x:,y:,z: 0.0,w: 0.0)
+	let next=motion_velocity_tracker_push(r: ring,time: now,value:)
+	a[r+44]=as_u64(next.count)
+	a[r+45]=as_u64(next.head)
+	if next.count!=0:
+		let index=(next.count+next.head-1)&15
+		let v=motion_pointer(r: next,i: index)
+		let pos=r+46+3*index
+		a[pos]=f64_to_bits(v.time)
+		a[pos+1]=f64_to_bits(v.x)
+		a[pos+2]=f64_to_bits(v.y)
+	if estimate:
+		let speed=motion_velocity_tracker_estimate(r: next,now:)
+		a[r+35]=f64_to_bits(speed.x)
+		a[r+36]=f64_to_bits(speed.y)
+
+fn motion_arena_anchor(edit a: Slice[u64],r: u32,c: MotionPoint,now: f64) -> unit:
+	a[r+25]=1
+	a[r+26]=f64_to_bits(c.x)
+	a[r+27]=f64_to_bits(c.y)
+	a[r+29]=a[r+26]
+	a[r+30]=a[r+27]
+	a[r+31]=a[r+26]
+	a[r+32]=a[r+27]
+	a[r+33]=0
+	a[r+34]=0
+	a[r+35]=0
+	a[r+36]=0
+	let _=motion_arena_track(edit a:,r:,now:,x: 0.0,y: 0.0,reset: true,estimate: false)
+
+fn motion_arena_payload(edit a: Slice[u64],r: u32,now: f64) -> unit:
+	let kind=a[r+4]
+	a[r+17]=1
+	a[r+18]=a[r+29]
+	a[r+19]=a[r+30]
+	if kind==0:
+		a[r+18]=a[r+26]
+		a[r+19]=a[r+27]
+		if a[r+32]!=0:
+			a[r+18]=a[r+34]
+			a[r+19]=a[r+35]
+		a[r+20]=f64_to_bits(u32_to_f64(as_u32(a[r+31])))
+		if a[r+31]==0: a[r+20]=f64_to_bits(1.0)
+		if a[r+36]!=0:
+			a[r+18]=a[r+37]
+			a[r+19]=a[r+38]
+			a[r+20]=a[r+39]
+	else if kind==1:
+		var duration=0.0
+		if a[r+25]!=0 and now>f64_from_bits(a[r+28]): duration=now-f64_from_bits(a[r+28])
+		a[r+20]=f64_to_bits(duration)
+	else if kind==2:
+		for i in 0..<2:
+			let d=f64_from_bits(a[r+29+i])-f64_from_bits(a[r+31+i])
+			a[r+20+i]=f64_to_bits(f64_from_bits(a[r+33+i])+d)
+			a[r+22+i]=a[r+35+i]
+		a[r+24]=as_u64(motion_arena_count(a[r+14]))
+	else:
+		a[r+20]=a[r+27]
+		if kind==4: a[r+20]=f64_to_bits(f64_from_bits(a[r+27])-f64_from_bits(a[r+28]))
+		a[r+21]=a[r+35]
+
+fn motion_arena_emit(edit a: Slice[u64],r,kind: u32,now: f64,edit events: Slice[u64]) -> unit:
+	if kind!=3 or a[r+17]==0:
+		let _=motion_arena_payload(edit a:,r:,now:)
+	let pos=as_u32(a[8])
+	events[pos]=a[r]
+	events[pos+1]=a[r+1]
+	events[pos+2]=as_u64(kind)
+	events[pos+3]=f64_to_bits(now)
+	events[pos+4]=a[r+4]
+	for i in 0..<7:
+		events[pos+5+i]=a[r+18+i]
+	a[8]=a[8]+12
+
+fn motion_arena_epoch(edit a: Slice[u64]) -> u64:
+	a[10]=a[10]+%1
+	return a[10]
+
+fn motion_arena_allows(a: Slice[u64],r: u32) -> bool:
+	let base=motion_arena_end(a)
+	let m=as_u32(a[5])
+	for i in 0..<m:
+		let j=base+8*i
+		if a[j]==2 and a[j+2]==a[r] and a[j+5]==0: return false
+	return true
+
+fn motion_arena_latched(a: Slice[u64],r: u32) -> bool:
+	let base=motion_arena_end(a)
+	let m=as_u32(a[5])
+	for i in 0..<m:
+		let j=base+8*i
+		if a[j]==2 and a[j+1]==a[r] and a[j+6]!=0: return true
+	return false
+
+fn motion_arena_waiting(a: Slice[u64],r: u32) -> bool:
+	let base=motion_arena_end(a)
+	let m=as_u32(a[5])
+	for i in 0..<m:
+		let j=base+8*i
+		if a[j]==3 and a[j+1]==a[r]:
+			let dep=motion_arena_find(a:,id: a[j+2])
+			if dep!=0 and a[dep+13]<5: return true
+	return false
+
+fn motion_arena_priority(a: Slice[u64],r,q: u32) -> u32:
+	let base=motion_arena_end(a)
+	let m=as_u32(a[5])
+	var flags=0
+	for i in 0..<m:
+		let j=base+8*i
+		let forward=a[j+1]==a[r] and a[j+2]==a[q]
+		let reverse=a[j+1]==a[q] and a[j+2]==a[r]
+		if not forward and not reverse: continue
+		if a[j]==0 or (a[j]==2 and a[j+3]==0): flags=flags|1
+		if a[j]==1 and forward: flags=flags|2
+		if a[j]==1 and reverse: flags=flags|4
+	return flags
+
+fn motion_gesture_arena_advance(edit a: Slice[u64],now: f64,edit events: Slice[u64]) -> unit:
+	a[3]=f64_to_bits(now)
+	let deadline=motion_gesture_arena_next_deadline(a.tail(0))
+	if deadline==MOTION_ARENA_NO_TIME or now<f64_from_bits(deadline): return
+	let base=motion_arena_end(a.tail(0))
+	let m=as_u32(a[5])
+	for i in 0..<m:
+		let j=base+8*i
+		if a[j]==2 and a[j+6]!=0 and now>=f64_from_bits(a[j+7]):
+			a[j+5]=0
+			a[j+6]=0
+	let n=as_u32(a[4])
+	let epoch=motion_arena_epoch(edit a:)
+	for i in 0..<n:
+		let r=motion_arena_ordinal(i)
+		if a[r+13]!=0 or a[r+4]!=0: continue
+		let held=a[r+25]!=0 and now>=f64_from_bits(a[r+28])+f64_from_bits(a[r+6])
+		let gap=a[r+31]>0 and a[r+31]<a[r+7] and a[r+32]!=0 and now>=f64_from_bits(a[r+33])+f64_from_bits(a[r+8])
+		if held or gap:
+			let _=motion_arena_fail(edit a:,r:,epoch:)
+	let _=motion_arena_flush(edit a:,epoch:,now:,edit events:)
+	for i in 0..<n:
+		let r=motion_arena_ordinal(i)
+		if a[r+13]!=0 or a[r+4]!=1 or a[r+25]==0: continue
+		if motion_arena_disabled(a: a.tail(0),node: a[r+1])!=0: continue
+		if now>=f64_from_bits(a[r+28])+f64_from_bits(a[r+5]) and motion_arena_allows(a: a.tail(0),r:): a[r+42]=1
+	let _=motion_arena_activate(edit a:,now:,edit events:)
+	let _=motion_arena_ready(edit a:)
+
+fn motion_gesture_arena_unregister(edit a: Slice[u64],id: u64,now: f64,edit events: Slice[u64]) -> unit:
+	let r=motion_arena_find(a: a.tail(0),id:)
+	if r!=0:
+		if motion_arena_active(a[r+13]):
+			let _=motion_arena_emit(edit a:,r:,kind: 3,now:,edit events:)
+		let _=motion_arena_shift(edit a:,at: r,n: 96,grow: false)
+		a[4]=a[4]-1
+	let m=as_u32(a[5])
+	let base=motion_arena_end(a.tail(0))
+	var keep=0
+	var waiters: FixedArray[u64,256]=fixed_new()
+	var n=0
+	for i in 0..<m:
+		let j=base+8*i
+		if a[j]==3 and a[j+2]==id:
+			var found=false
+			let num_waiters=n
+			for t in 0..<num_waiters:
+				if waiters[t]==a[j+1]: found=true
+			if not found:
+				waiters[n]=a[j+1]
+				n+=1
+		if a[j+1]==id or a[j+2]==id: continue
+		if keep!=i:
+			for k in 0..<8:
+				a[base+8*keep+k]=a[j+k]
+		keep+=1
+	if keep<m:
+		let _=motion_arena_shift(edit a:,at: base+8*keep,n: 8*(m-keep),grow: false)
+		a[5]=as_u64(keep)
+	let ready=n
+	for i in 0..<ready:
+		let w=motion_arena_find(a: a.tail(0),id: waiters[i])
+		let epoch=motion_arena_pending(edit a:,r: w,now:,edit events:)
+		let _=motion_arena_flush(edit a:,epoch:,now:,edit events:)
+
+fn motion_gesture_arena_register(edit a: Slice[u64],arg: Slice[u64],photo: bool,edit events: Slice[u64]) -> u32:
+	var s: FixedArray[f64,9]=fixed_new()
+	for i in 0..<9:
+		s[i]=f64_from_bits(arg[3+i])
+	var count=1
+	if photo:
+		count=3
+		if arg[2]!=0: count=2
+	let before=a[1]
+	for i in 0..<count:
+		if i==1:
+			let _=motion_gesture_spec_pinch(edit dst: s.as_mut_slice())
+		if i==2:
+			let _=motion_gesture_spec_rotate(edit dst: s.as_mut_slice())
+		let e=motion_arena_add(edit a:,node: arg[0],scroll: arg[1],clipped: arg[2],spec: s.as_slice())
+		if e!=0:
+			let now=f64_from_bits(a[3])
+			for j in 0..<i:
+				let _=motion_gesture_arena_unregister(edit a:,id: before+1+as_u64(j),now:,edit events:)
+			return e
+		let id=a[1]
+		for j in 0..<i:
+			let _=motion_arena_edge(edit a:,kind: 0,x: before+1+as_u64(j),y: id,mode: 0,gap: 0)
+	a[9]=before+1
+	if photo: a[9]=a[9]|((before+2)<<32)
+	return 0
+
+fn motion_gesture_arena_set_node_enabled(edit a: Slice[u64],node: u64,enabled: bool,edit events: Slice[u64]) -> unit:
+	let old=motion_arena_disabled(a: a.tail(0),node:)
+	if enabled:
+		if old!=0:
+			let _=motion_arena_shift(edit a:,at: old,n: 1,grow: false)
+			a[6]=a[6]-1
+		return
+	if old==0:
+		let start=motion_arena_disabled_start(a.tail(0))
+		let _=motion_arena_shift(edit a:,at: start,n: 1,grow: true)
+		a[start]=node
+		a[6]=a[6]+1
+	let n=as_u32(a[4])
+	let now=f64_from_bits(a[3])
+	for i in 0..<n:
+		let r=motion_arena_ordinal(i)
+		if a[r+1]==node:
+			let _=motion_arena_cancel(edit a:,r:,now:,edit events:)
+
+fn motion_gesture_arena_detach_node(edit a: Slice[u64],node: u64,edit events: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	let _=motion_gesture_arena_set_node_enabled(edit a:,node:,enabled: true,edit events:)
+	let now=f64_from_bits(a[3])
+	var i=0
+	while i<as_u32(a[4]):
+		let r=motion_arena_ordinal(i)
+		if a[r+1]==node:
+			let id=a[r]
+			let _=motion_gesture_arena_unregister(edit a:,id:,now:,edit events:)
+		else: i+=1
+
+fn motion_gesture_arena_interrupt_all(edit a: Slice[u64],now: f64,edit events: Slice[u64]) -> unit:
+	a[3]=f64_to_bits(now)
+	let n=as_u32(a[4])
+	for i in 0..<n:
+		let _=motion_arena_cancel(edit a:,r: motion_arena_ordinal(i),now:,edit events:)
+	for i in 0..<16:
+		a[16+8*i]=0
+	a[7]=0
+	a[0]=as_u64(motion_arena_disabled_start(a.tail(0)))+a[6]
+	for i in 0..<n:
+		let r=motion_arena_ordinal(i)
+		a[r+15]=0
+		let _=motion_arena_reset(edit a:,r:)
+	let base=motion_arena_end(a.tail(0))
+	let m=as_u32(a[5])
+	for i in 0..<m:
+		a[base+8*i+5]=0
+		a[base+8*i+6]=0
+
+@export_abi
+fn motion_arena_reason(code: u32,edit dst: Slice[u8]) -> NumWrite:
+	var p: u64=0
+	if code==401: p=num_bytes(edit dst:,pos: 0,s: b"time_s must be finite >= 0")
+	else if code==402: p=num_bytes(edit dst:,pos: 0,s: b"time_s went backwards relative to arena clock")
+	else if code==403: p=num_bytes(edit dst:,pos: 0,s: b"pointer x/y must be finite coordinates")
+	else if code==404: p=num_bytes(edit dst:,pos: 0,s: b"edge distances must be non-NaN >= 0")
+	else if code==405: p=num_bytes(edit dst:,pos: 0,s: b"step_down requires PointerPhase::Down")
+	else if code==406: p=num_bytes(edit dst:,pos: 0,s: b"use step_down(sample, hit_chain) for PointerPhase::Down")
+	else: return num_reject(cap: dst.len,at: 0)
+	return num_finish(cap: dst.len,at: 0,pos: p)
+
+fn motion_arena_time(now,last: f64) -> u32:
+	if not motion_finite(now) or now<0.0: return 401
+	if now<last: return 402
+	return 0
+
+fn motion_arena_dispatch(edit a: Slice[u64],op: u32,arg: Slice[u64],edit graph: Slice[f64],edit events: Slice[u64]) -> u32:
+	if op==1 or op==2: return motion_gesture_arena_register(edit a:,arg:,photo: op==2,edit events:)
+	if op==3:
+		let _=motion_gesture_arena_unregister(edit a:,id: arg[0],now: f64_from_bits(arg[1]),edit events:)
+	else if op==4: return motion_gesture_arena_add_relation(edit a:,arg:,edit graph:)
+	else if op==5:
+		let _=motion_gesture_arena_set_node_enabled(edit a:,node: arg[0],enabled: arg[1]!=0,edit events:)
+	else if op==6:
+		let _=motion_gesture_arena_detach_node(edit a:,node: arg[0],edit events:)
+	else if op==7 or op==8:
+		let now=f64_from_bits(arg[0])
+		let e=motion_arena_time(now:,last: f64_from_bits(a[3]))
+		if e!=0: return e
+		if op==7:
+			let _=motion_gesture_arena_interrupt_all(edit a:,now:,edit events:)
+		else:
+			let _=motion_gesture_arena_advance(edit a:,now:,edit events:)
+	else if op==9 or op==10:
+		if op==9 and arg[1]!=0: return 405
+		if op==10 and arg[1]==0: return 406
+		let now=f64_from_bits(arg[4])
+		let e=motion_arena_time(now:,last: f64_from_bits(a[3]))
+		if e!=0: return e
+		let x=f64_from_bits(arg[2])
+		let y=f64_from_bits(arg[3])
+		if not motion_finite(x) or not motion_finite(y): return 403
+		let l=f64_from_bits(arg[5])
+		let t=f64_from_bits(arg[6])
+		if not (l>=0.0 and t>=0.0): return 404
+		let edge=MotionEdgeDistances(leading: l,trailing: t)
+		let s=MotionPointerSample(pointer_id: as_u32(arg[0]),phase: as_u32(arg[1]),x:,y:,time_s: now,edge:)
+		if op==9: return motion_gesture_arena_step_down(edit a:,s:,hits: arg.tail(7),edit events:)
+		let _=motion_gesture_arena_step(edit a:,s:,edit events:)
+	else if op==11:
+		if motion_gesture_arena_is_active(a: a.tail(0),id: as_u32(arg[0])): a[9]=1
+	else if op==12: a[9]=as_u64(motion_gesture_arena_scroll_arbitration(a: a.tail(0),id: as_u32(arg[0]),axes: as_u32(arg[1])))
+	else if op==13: a[9]=as_u64(motion_gesture_arena_touch_action_for_node(a: a.tail(0),node: arg[0]))
+	else: return 409
+	return 0
+
+@export_abi
+fn motion_arena_apply(edit a: Slice[u64],op: u32,arg: Slice[u64],edit graph: Slice[f64],edit events: Slice[u64]) -> u32:
+	if a.len<144 or a[0]>as_u64(a.len) or a[0]<144: return 409
+	var width=1
+	if op==1 or op==2: width=12
+	if op==3 or op==5 or op==12: width=2
+	if op==4: width=5
+	if op==9 or op==10: width=7
+	if arg.len<width: return 409
+	let cap=motion_arena_reserve(a: a.tail(0),op:,arg:)
+	if cap.first>a.len or cap.count>graph.len or motion_arena_event_capacity(a: a.tail(0),op:,arg:)>events.len: return 410
+	a[8]=0
+	a[9]=0
+	let e=motion_arena_dispatch(edit a:,op:,arg:,edit graph:,edit events:)
+	if e!=0: a[8]=0
+	return e
