@@ -120,3 +120,17 @@ The solid Wasm module passed 34 vectors under Node. The full engine still
 fails the freestanding build with `unknown type name 'LaserArena'`.
 [The isolated arena example](oracle/arena.lsrk) fails on the same pin.
 The check preserves the failed build's status and diagnostic.
+
+## Additional clear regression
+
+The independent run exposed another shape fault after the clean run.
+Setting the first row unconditionally to each edge's top can miss rows
+when the closing edge starts below the minimum. For a 4 by 2 rectangle
+at the origin, transform [1, -0.5, 0, 1, 0, 2] and a 4 by 4 canvas,
+Rust's original shapes::aliased returned spans [3,4), [1,4), [0,3),
+[0,1) with 80 of 100 points remaining. I extended `test_cp_clear_fit`
+with these answers, then reran the affected private suite using the
+check's generator and the same engine. All 63 passed on three arms with
+the same command and counts recorded in the evidence. The native driver
+passed all 440 cases and rejected the changed comparison on reseeding.
+No implementation or binding changed after the clean run.
