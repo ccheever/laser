@@ -293,3 +293,31 @@ distinct blocks on all three arms in 5.69 seconds. Lean approved 218 of
 fixture tests, the combined harvest recorded 6,446 observations. All
 eight driver reports reproduced the earlier hashes. A successful
 declaration replay alone earns no claim for checking the body.
+
+## Envelope boundaries and linkage
+
+The independent envelope gate passed four loan tests, 26 kernel
+projections and 89 generator tests. It also checked 426 field traces in
+one test. All 35 targeted mutations failed on the expected assertions.
+Lean approved 1,182 of 1,688 sites. The loan tests include the empty
+name at the cursor boundary, length prefix cuts, invalid descriptors,
+order width, insufficient capacity and rollback.
+
+Two symbol tests use nm on their own binary. They passed with an
+unstripped test profile and debug info disabled, first against Exact3
+and again against the lead adapter. The ordinary suites retain their
+three upstream ignores. An explicit stock run of the third ignored test
+damaged_tail_allocates_no_full_body_copy exited 101. It got through the
+Truncated assertion and failed at collection_allocation.rs line 199.
+
+```
+assertion `left == right` failed: 8906-byte body-sized allocations
+  left: 1
+ right: 0
+```
+
+The ordinary decoder copies a contiguous body. The collection writer
+needs a loan that restores the region kind without that copy. The
+test remains an open target even though it fails on the upstream pin.
+Link checks on the two Rust binaries do not establish which functions
+will survive linkage with the future K collection decoder.
