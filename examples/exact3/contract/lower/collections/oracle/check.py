@@ -98,7 +98,7 @@ def compiler():
             hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 if not mode: started=compiler()
 def subset(module,raw):
-    tags=dict(margin=[],session=[],bodies=[],symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
+    tags=dict(arguments=[],margin=[],session=[],bodies=[],symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
         writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach','dimension'])
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
@@ -219,7 +219,7 @@ if not mode:
     print(comparison,flush=True)
     generated=dict(v.split('=') for v in comparison.split())
     seed=generated.pop('seed')
-    assert set(generated)=={'bodies','modes','symbols','refusals','reach','graphql','fetch','paths','port','draft','subject'}
+    assert set(generated)=={'instructions','bodies','modes','symbols','refusals','reach','graphql','fetch','paths','port','draft','subject'}
     draft_ns={n:int(ns) for n,ns in (line.split() for line in (work/'index-times').read_text().splitlines())}
     generated={name:int(n) for name,n in generated.items()}
     assert min(generated.values())>=1_000_000
@@ -231,6 +231,8 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('arguments','dst[i*2]=visit.node','dst[i*2]=0'),
+    ('arguments','fragment: true, rows: row','fragment: false, rows: row'),
     ('margin','spans[6]<=spans[2]','spans[6]<spans[2]'),
     ('session','if i<paired: shared=i','if i>paired: shared=i'),
     ('session','dst[at+1]=as_u32(count!=0)','dst[at+1]=as_u32(count==0)'),

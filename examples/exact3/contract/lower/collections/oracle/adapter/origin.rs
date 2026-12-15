@@ -628,15 +628,14 @@ impl Lowerer<'_> {
     ) -> Result<(Code, Ty), LowerError> {
         let mut code = [0; 5];
         if let Some(o) = self.origin.as_ref().filter(|o| o.subject(list, &mut code)) {
-            let mut asm = Asm::new();
             assert_eq!(code[0], Opcode::List as u8);
-            asm.list(u32::from_le_bytes(code[1..].try_into().unwrap()));
-            return Ok((
-                self.b.code(asm),
-                Ty::List(Box::new(Ty::Record(o.decl.shape.clone()))),
-            ));
+            let n = u32::from_le_bytes(code[1..].try_into().unwrap());
+            let ty = Ty::List(Box::new(Ty::Record(o.decl.shape.clone())));
+            let (code, ty, _) = self.collection_admit(&[5, 0, n, 0, 0], &[], locals, ty);
+            return Ok((code, ty));
         }
-        self.typed_code(list, scope, locals)
+        self.collection_code(list, scope, locals)
+            .map(|(code, ty, _)| (code, ty))
     }
 
     pub(super) fn origin_status(
@@ -696,7 +695,7 @@ impl Lowerer<'_> {
         };
         let request = k::cl_col_input(op, constructor.is_some()).unwrap();
         let argument = if request as u32 == 3 {
-            self.expr_code(&args[0], scope, locals)?
+            self.collection_code(&args[0], scope, locals)?.0
         } else {
             let input = match request as u32 {
                 1 => constructor.unwrap(),
@@ -764,21 +763,53 @@ impl Lowerer<'_> {
             assert_eq!(result, 0);
             let mut body = Asm::new();
             let base = locals;
-            let count = dst[0] as usize;
+            let types: Vec<_> = schema
+                .iter()
+                .map(|id| self.b.plan().field(id).ty.0)
+                .collect();
+            let mut visits = vec![0; 2 * n];
+            let emitted = k::cl_col_write_visits(
+                w,
+                0,
+                u32::try_from(input.len()).unwrap(),
+                schema.start,
+                &types,
+                &dst,
+                &mut visits,
+            )
+            .unwrap();
+            assert_eq!(emitted, dst[0]);
+            let count = emitted as usize;
             let mut commands = vec![0; n + 1];
             let mut span = at;
             for i in 0..=count {
                 if i < count {
-                    let value = match &input[dst[3 + 2 * n + i] as usize] {
+                    let value = match &input[visits[2 * i] as usize] {
                         Expr::NamedArg(_, v, _) => v.as_ref(),
                         e => e,
                     };
                     span = value.span();
-                    let have = expr::compile(self, &mut body, value, scope, &mut locals)?;
+                    let have = if let Some((leaf, ty)) = self.collection_leaf(value, scope)? {
+                        let mut piece = [0; 16];
+                        let len = k::cl_col_instruction(
+                            &leaf,
+                            0,
+                            locals.into(),
+                            actions::type_tag(&ty),
+                            &mut piece,
+                        )
+                        .unwrap();
+                        assert!(len > 0 && len as usize <= piece.len());
+                        body.collection_append(&piece[..len as usize]);
+                        ty
+                    } else {
+                        // This expression needs the external checked AST visitor.
+                        expr::compile(self, &mut body, value, scope, &mut locals)?
+                    };
                     crate::tagged_enums::coerce_id(
                         &mut body,
                         &have,
-                        &fields[dst[3 + n + i] as usize].1,
+                        &fields[visits[2 * i + 1] as usize].1,
                     );
                 }
                 let len = k::cl_col_locals(

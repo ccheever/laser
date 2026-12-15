@@ -8,6 +8,15 @@ def services(lower,s):
         text=p.read_text().replace('    window_margin_themes: std::cell::OnceCell<Vec<exact_kernel_style::style::theme::Table>>,',"""    collection_file: &'a contract_syntax::File,
     collection_shared: &'a [contract_syntax::Expr],""").replace('window_margin_themes: std::cell::OnceCell::new(),','collection_file: file, collection_shared: &shared,')
         p.write_text(text)
+    asm=lower.parents[2]/'plan/src/asm.rs'
+    code=asm.read_text()
+    if 'pub fn collection_append' not in code:
+        asm.write_text(code+"""
+impl Asm {
+    /// Append the branch-free instruction emitted for a checked write argument.
+    pub fn collection_append(&mut self,bytes:&[u8]) { self.w.bytes(bytes); }
+}
+""")
     builder=lower.parents[2]/'plan/src/builder.rs'
     code=builder.read_text()
     if 'pub fn collection_body' not in code:

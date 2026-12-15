@@ -287,7 +287,7 @@ fn main() {
     let bodies = collection_bodies(&mut random);
     let modes = collection_tables(&mut random);
     println!(
-        "seed={SEED:x} bodies={bodies} modes={modes} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
+        "seed={SEED:x} instructions={bodies} bodies={bodies} modes={modes} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
         counters[0], counters[1], counters[2], counters[3], counters[4]
     );
 }
@@ -392,6 +392,12 @@ fn collection_bodies(random: &mut Stream) -> u32 {
             }
         }
         let expected = asm.finish();
+        let mut piece = [0; 16];
+        let size = k::cl_col_instruction(&rows[rows.len() - 5..], i, v + 1, 1, &mut piece).unwrap();
+        let end = expected.len() - 1;
+        let width = if i % 4 == 3 { 5 } else { end };
+        assert_eq!(size as usize, width);
+        assert_eq!(&piece[..width], &expected[end - width..end]);
         let mut dst = [0; 64];
         let mut receipt = [0; 4];
         let len = k::cl_col_body(&rows, &edges, i, v + 1, 1, &mut dst, &mut receipt).unwrap();

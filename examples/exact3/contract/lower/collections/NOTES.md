@@ -3,7 +3,7 @@
 Use `sources.txt` in order after the frozen records, foundation and
 locales. Include the number module in `base.txt` once. The equivalent
 standalone join is `python3 -B collections/oracle/join.py`. With
-`--body` it writes just this group's nine production files. The flow
+`--body` it writes just this group's thirteen production files. The flow
 reader uses cl_intersect_margin and cl_locales_space from locales.
 It does not use a private copy of ClStore or change the shared schema.
 
@@ -66,6 +66,19 @@ It does not use a private copy of ClStore or change the shared schema.
   Keep each ClOccurrence and ClTypedBody arena on the entry job across
   callbacks once the shared job can own them. The diagnostic/binding
   projections use scoped IDs, never addresses.
+
+* For origin.rs the shared occurrences now resolve each write argument
+  to a checked field under its write. cl_col_write_visits takes the
+  ordered cl_col_arguments planes, schema start and TypesId words. Keep
+  the expression span of the returned argument for diagnostics. Feed
+  checked leaf instructions into the same live Asm before ID coercion
+  and carrier checks. Only complete bodies pass through cl_col_commit.
+  The shared emitter still needs the checked Scope, Ty and Expr
+  projector above, the builder's intern table and a live Asm cursor for
+  branches, nested locals, labels and tagged ID coercion. Publish the
+  job's read index, write bindings, draft types and generation with its
+  typed Plan. Account finalization, admission and the paging codec
+  still need their owner callbacks and the checked Plan handle.
 
 * Lend cl_col_symbols one UTF-8 pool and the cumulative end of each
   name. CL_NONE skips an unnamed argument without consuming bytes.

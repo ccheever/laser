@@ -38,3 +38,5 @@ cl_col_modes	origin::abi_edges::theme_and_flow
 cl_col_visits	origin::abi_edges::theme_and_flow
 cl_col_publish	origin::abi_edges::live_collection
 cl_col_margin_source	origin::abi_edges::live_collection
+cl_col_instruction	origin::abi_edges::served_fields
+cl_col_write_visits	origin::abi_edges::served_fields

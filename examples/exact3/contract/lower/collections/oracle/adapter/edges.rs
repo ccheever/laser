@@ -95,6 +95,27 @@ fn theme_and_flow() {
 }
 #[test]
 fn served_fields() {
+    let mut visit = [u32::MAX; 4];
+    assert_eq!(
+        k::cl_col_write_visits(
+            2,
+            0,
+            2,
+            7,
+            &[8, 9],
+            &[2, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1],
+            &mut visit
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(visit, [1, 0, 0, 1]);
+    let mut fragment = [0; 8];
+    assert_eq!(
+        k::cl_col_instruction(&[7, 0, 0, 1, 10], 0, 2, 4, &mut fragment).unwrap(),
+        3
+    );
+    assert_eq!(fragment[..3], [38, 1, 0]);
     let mut ids = [u32::MAX; 3];
     assert_eq!(k::cl_col_symbols(b"aba", &[1, 2, 3], &mut ids).unwrap(), 0);
     assert_eq!(ids, [0, 1, 0]);
