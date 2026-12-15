@@ -1,0 +1,133 @@
+fn ks_svg_op(name: Slice[u8]) -> u32:
+	if ks_svg_word(s: name,word: b"url"): return 1
+	if ks_svg_word(s: name,word: b"blur"): return 2
+	if ks_svg_word(s: name,word: b"brightness"): return 3
+	if ks_svg_word(s: name,word: b"contrast"): return 4
+	if ks_svg_word(s: name,word: b"drop-shadow"): return 5
+	if ks_svg_word(s: name,word: b"grayscale"): return 6
+	if ks_svg_word(s: name,word: b"hue-rotate"): return 7
+	if ks_svg_word(s: name,word: b"invert"): return 8
+	if ks_svg_word(s: name,word: b"opacity"): return 9
+	if ks_svg_word(s: name,word: b"saturate"): return 10
+	if ks_svg_word(s: name,word: b"sepia"): return 11
+	return 0
+
+fn ks_svg_amount(s: Slice[u8],op: u32) -> u32:
+	if s.len==0:
+		if op==2 or op==7: return 0
+		return 0x3f800000
+	if op==2:
+		let bits=ks_style_parse_pixel_length(s)
+		if f32_from_bits(bits)<0.0: return 0xffffffff
+		return bits
+	var n=s.len
+	var scale: f64=1.0
+	if op==7:
+		if n>=3 and ks_svg_word(s: s.tail(n-3),word: b"deg"): n-=3
+		else if n>=4 and ks_svg_word(s: s.tail(n-4),word: b"grad"):
+			n-=4
+			scale=0.9
+		else if n>=3 and ks_svg_word(s: s.tail(n-3),word: b"rad"):
+			n-=3
+			scale=57.29577951308232
+		else if n>=4 and ks_svg_word(s: s.tail(n-4),word: b"turn"):
+			n-=4
+			scale=360.0
+	else if s[n-1]==37:
+		n-=1
+		scale=0.01
+	let parsed=num_css_f64(s.take(n))
+	if parsed.status!=0: return 0xffffffff
+	let v=f64_from_bits(parsed.bits)*scale
+	if op==7 and n==s.len:
+		if v==0.0: return 0
+		return 0xffffffff
+	let f=f64_to_f32(v)
+	if not svg_valid(f) or (op!=7 and v<0.0): return 0xffffffff
+	if f>1.0 and (op==6 or op==8 or op==9 or op==11): return 0x3f800000
+	return f32_to_bits(f)
+
+fn ks_svg_skip(s: Slice[u8],at: u32) -> u32:
+	facets fuel
+	var i=at
+	while i<s.len:
+		let n=svg_ws(s:,i:)
+		if n==0: break
+		i+=n
+	return i
+
+fn ks_svg_shadow(s: Slice[u8],start: u32,edit row: Slice[u32]) -> bool:
+	facets fuel
+	var i=ks_svg_skip(s:,at: start)
+	var n: u32=0
+	var color=false
+	var ended=false
+	while i<s.len:
+		let a=i
+		var depth: u32=0
+		while i<s.len:
+			if s[i]==40: depth+=1
+			else if s[i]==41:
+				if depth==0: return false
+				depth-=1
+			else if depth==0 and svg_ws(s:,i:)!=0: break
+			i+=1
+		let w=s.take(i).tail(a)
+		let bits=ks_style_parse_pixel_length(w)
+		if bits!=0xffffffff and n<3 and not ended:
+			n+=1
+			row[n]=bits
+		else if not color:
+			color=true
+			ended=n!=0
+			if not ks_svg_word(s: w,word: b"currentcolor"):
+				row[4]=a
+				row[5]=i
+		else: return false
+		i=ks_svg_skip(s:,at: i)
+	return n>=2 and f32_from_bits(row[3])>=0.0
+
+// Six words per function. Tags mirror declaration order plus one.
+// Payloads are three binary32 values and one optional source range
+// for a URL fragment or color. Each call starts with a clean row.
+@export_abi
+fn ks_svg_filter(s: Slice[u8],edit rows: Slice[u32]) -> u32:
+	facets fuel
+	if not num_utf8(s): return 0xffffffff
+	let t=svg_trim(s:,lo: 0,hi: s.len)
+	if ks_word(text: s,first: t.lo,end: t.hi,pattern: b"none"): return 0
+	var i=t.lo
+	var n: u32=0
+	while i<t.hi:
+		let open=svg_find(s:,start: i,c: 40)
+		if open>=t.hi: return 0xffffffff
+		let op=ks_svg_op(s.take(open).tail(i))
+		if op==0: return 0xffffffff
+		var depth: u32=1
+		i=open+1
+		while i<t.hi:
+			if s[i]==40: depth+=1
+			if s[i]==41:
+				depth-=1
+				if depth==0: break
+			i+=1
+		if i==t.hi: return 0xffffffff
+		if n>=rows.len/6: return 0xfffffffe
+		let p=n*6
+		rows[p]=op
+		for j in 1..<6: rows[p+j]=0
+		if op==1:
+			let id=ks_svg_fragment(s:,lo: open+1,hi: i)
+			if id==0: return 0xffffffff
+			rows[p+4]=as_u32(id)
+			rows[p+5]=as_u32(id>>32)
+		else if op==5:
+			if not ks_svg_shadow(s: s.take(i),start: open+1,edit row: rows.tail_mut(p).take_mut(6)): return 0xffffffff
+		else:
+			let a=svg_trim(s:,lo: open+1,hi: i)
+			let bits=ks_svg_amount(s: s.take(a.hi).tail(a.lo),op:)
+			if bits==0xffffffff: return bits
+			rows[p+1]=bits
+		n+=1
+		i=ks_svg_skip(s:,at: i+1)
+	return n

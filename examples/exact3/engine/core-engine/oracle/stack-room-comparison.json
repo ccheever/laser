@@ -1,0 +1,83 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "workspace": {
+    "seed": "c07e125a",
+    "valid": 500000,
+    "malformed": 500000,
+    "children": 540153537,
+    "peak_siblings_sum": 58398323
+  },
+  "joined_sha256": "121db338e5d8996d4fa9cc8eea11cdfaec0da5f25f8fa6d62fe017b7706152c2",
+  "rungs": {
+    "1": {
+      "paint": {
+        "commands": [
+          "laser verify paint.lsrk --lean --target=native64 --json",
+          "laser build paint.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libpaint.a",
+          "laser verify paint.lsrk --lean --target=wasm32 --json",
+          "laser build paint.lsrk --lean --target=wasm32 --release -o paint.wasm"
+        ],
+        "native64": {
+          "approved": 688,
+          "residual": 408
+        },
+        "wasm32": {
+          "approved": 688,
+          "residual": 408
+        }
+      },
+      "stack": {
+        "commands": [
+          "laser verify stack.lsrk --lean --target=native64 --json",
+          "laser build stack.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libstack.a",
+          "laser verify stack.lsrk --lean --target=wasm32 --json",
+          "laser build stack.lsrk --lean --target=wasm32 --release -o stack.wasm"
+        ],
+        "native64": {
+          "approved": 377,
+          "residual": 193
+        },
+        "wasm32": {
+          "approved": 377,
+          "residual": 193
+        }
+      }
+    },
+    "2": {
+      "stack": {
+        "commands": [
+          "laser test stack_test.lsrk",
+          "repeat for each source mutation",
+          "laser build stack_test.lsrk --lean --target=wasm32 --release -o stack_test.wasm",
+          "node oracle/wasm_test.js stack_test.wasm",
+          "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json --target-dir $CARGO_TARGET_DIR/core-engine/stock then rustc ce_stack.rs"
+        ],
+        "tests": 76,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "stack allocation",
+          "stack width",
+          "offset order",
+          "stack capacity"
+        ],
+        "wasm_tests": 76,
+        "vectors": 234,
+        "kinds": {
+          "absent": 4,
+          "bindings": 85,
+          "read": 112,
+          "retained": 1,
+          "tree": 32
+        }
+      }
+    }
+  }
+}

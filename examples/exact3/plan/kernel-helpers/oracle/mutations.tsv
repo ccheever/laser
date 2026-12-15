@@ -39,7 +39,7 @@ pins:23	narrow and i>=64	narrow and i>64
 pairs:11	narrow and i>=64	i>=64
 pairs:6	digits[i*2+1]!=0	digits[i*2+1]>1
 pins:9	if not seen: return 0	if seen: return 0
-tuples:1	total=total*kh_radix	total=total+1*kh_radix
+tuples:1	as_u64(total)*as_u64(kh_radix	as_u64(total)+as_u64(kh_radix
 tokens:1	i:at+2),edit dst:,pos:)	i:at+1),edit dst:,pos:)
 shape:2	b:italic)	b:false)
 digest:1	v:p.read_u32_le(at))	v:0)
@@ -66,7 +66,7 @@ members:17	not gr_digit(s[i]) and s[i]!=45	not gr_digit(s[i]) and s[i]==45
 members:21	b"serif") or gr_ci(a:,b:b"sans-serif"	b"SeriFf") or gr_ci(a:,b:b"sans-serif"
 intern:0	if same: return rows[2*i+2]	if same: return 0
 intern:0	as_u64(n)+compiled>65535	as_u64(n)+compiled>=65535
-intern:0	if n>rows[0]: return KH_NO	if n<rows[0]: return KH_NO
+intern:0	if n>as_u64(rows[0]): return KH_NO	if n<as_u64(rows[0]): return KH_NO
 intern:0	names[i]<names[j]	names[i]>names[j]
 stack:2	b"-apple-system"	b"-other"
 stack:4	family!=kh_generic(s)	family==kh_generic(s)
@@ -152,3 +152,10 @@ handle:1	left.tag==2 or right.tag==2	left.tag==2 and right.tag==2
 handle:2	if kh_platform_fallback(s.tail(22).take(s.len-23)): return 5	if kh_platform_fallback(s.tail(22).take(s.len-23)): return 0
 handle:3	b"color(--") and s[s.len-1]==41: return 6	b"color(--") and s[s.len-1]==41: return 4
 handle:4	refused=reply.len==0	refused=false
+truncate	if n>as_u64(rows[0]): return KH_NO	if n>=as_u64(rows[0]): return KH_NO
+covered	if covered:	if false:
+tuples:4	if product>4294967295:	if false:
+pins:31	if next>4294967295:	if false:
+mode_limit	or as_u32(result)==KH_NO:	or false:
+scan:10	s.len>d.len or s.len+2>j.len/12	s.len>=d.len or s.len+2>j.len/12
+structure:8	var arg=at+1	var arg=at+5

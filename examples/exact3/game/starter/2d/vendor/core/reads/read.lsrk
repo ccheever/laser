@@ -145,6 +145,8 @@ fn gc_read_route(context: GcRead, dep: GcDependency, row: bool, generation: u32)
 
 @export_abi
 pub fn gc_read_observe(recording, active, owned: bool, owner, generation: u32, faults: u64, op: u32, x, y, z: u64, step: u32) -> GcReadEffect:
+	if step>=gc_read_steps(op) or not gc_read_fits(op:, x:, y:, z:):
+		return GcReadEffect(target: GC_READ_FULL, tag: GC_READ_NONE, a: 0, b: 0)
 	let context=GcRead(recording:, active:, owned:, owner: GcEntity(index: owner, generation:), faults:)
 	let dep=gc_read_request(op:, x:, y:, z:, step:)
 	return gc_read_route(context:, dep:, row: op<=2 or op==17, generation: as_u32(z))
@@ -154,6 +156,7 @@ pub fn gc_read_observe(recording, active, owned: bool, owner, generation: u32, f
 fn gc_read_apply(edit bank: GcReadState, edit spill: Slice[u64], edit entries: Slice[u64], effect: GcReadEffect, earliest: bool) -> bool:
 	facets no_gc, fuel
 	if effect.target==0: return true
+	if effect.target>3: return false
 	if effect.target==1:
 		let next=gc_read_mark(first: bank.first, edit spill:, used: bank.words, slot: as_u32(effect.a))
 		if next.words==GC_READ_FULL: return false
@@ -186,3 +189,19 @@ pub fn gc_read_instance_needed(initialized: bool) -> bool:
 @export_abi
 pub fn gc_read_wake(op, target: u32) -> bool:
 	return op==6 and target!=0
+
+// Tree supplies the dependency bits in acquisition order. Call once per
+// set bit, lowest first. A full bank retries the same bit before advancing.
+fn gc_read_tree_effect(context: GcRead, op, bit, links, pose: u32, entity: GcEntity) -> GcReadEffect:
+	let empty=GcReadEffect(target: 0, tag: GC_READ_NONE, a: 0, b: 0)
+	if op>5 or bit>=7: return empty
+	if (gc_tree_dependency(op)&(as_u32(1)<<bit))==0: return empty
+	let index=as_u64(entity.index)
+	var dep=gc_read_get(slot: links, index: entity.index)
+	if bit==1: dep=gc_read_pages(links)
+	if bit==2: dep=gc_read_dep(tag: GC_READ_EPOCH, a: index, b: 0)
+	if bit==3: dep=gc_read_alive(entity.index)
+	if bit==4: dep=gc_read_dep(tag: GC_READ_RESET, a: 0, b: 0)
+	if bit==5: dep=gc_read_pages(pose)
+	if bit==6: dep=gc_read_len()
+	return gc_read_route(context:, dep:, row: bit==0, generation: entity.generation)

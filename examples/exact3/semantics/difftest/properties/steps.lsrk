@@ -1,0 +1,76 @@
+// Fields on a ran line are whitespace-separated, with any later text
+// ignored. Preserve raw spans so Step can continue to borrow the strings.
+fn dt_prop_word(s: Slice[u8], pos: u32) -> u64:
+	let a=dt_census_space(s:, pos:, skip: true)
+	let b=dt_census_space(s:, pos: a, skip: false)
+	return (as_u64(a)<<32)|as_u64(b)
+
+@export_abi
+pub fn dt_property_action(line: Slice[u8]) -> u64:
+	if not dt_census_has(s: line, word: b"ran "): return 0
+	let kind=dt_prop_word(s: line, pos: 4)
+	let name=dt_prop_word(s: line, pos: as_u32(kind))
+	if as_u32(name)==line.len and as_u32(name>>32)==line.len: return 0
+	return name
+
+fn dt_prop_span(s: Slice[u8], span: u64, word: Slice[u8]) -> bool:
+	let a=as_u32(span>>32)
+	return as_u32(span)-a==word.len and s.eq_at(a,word)
+
+fn dt_prop_cfg(s: Slice[u8]) -> bool:
+	if dt_census_has(s:, word: b"slot "): return true
+	if dt_census_has(s:, word: b"derive "): return true
+	if dt_census_has(s:, word: b"resource "): return true
+	if dt_census_has(s:, word: b"command "): return true
+	return dt_census_has(s:, word: b"view ")
+
+// Flags: config 1, omitted 2, input 4, explicit clock 8, landing 16,
+// handler 32, sole successful handler 64, only then/queue 128, label 256.
+@export_abi
+pub fn dt_property_step(text: Slice[u8], ends: Slice[u32], edit spans: Slice[u64], edit flags: u32) -> u32:
+	facets no_gc, fuel
+	requires ends.len<=spans.len/4
+	flags=128
+	var n: u32=0
+	for i in 0..<ends.len:
+		let start=dt_line_start(ends:, i:)
+		let line=text.tail(start).take(ends[i]-start)
+		if i==0 and dt_census_has(s: line, word: b"== "):
+			let label=line.tail(3)
+			flags=flags|256
+			if dt_census_has(s: label, word: b"tap ") or dt_census_has(s: label, word: b"type "): flags=flags|4
+			if dt_census_has(s: label, word: b"clock +"): flags=flags|8
+			if dt_census_eq(s: label, word: b"land"): flags=flags|16
+		if dt_prop_cfg(line): flags=flags|1
+		if dt_census_eq(s: line, word: b"# a commit the semantics has no branch for"): flags=flags|2
+		if not dt_census_has(s: line, word: b"ran "): continue
+		let k=dt_prop_word(s: line, pos: 4)
+		let a=dt_prop_word(s: line, pos: as_u32(k))
+		let r=dt_prop_word(s: line, pos: as_u32(a))
+		if as_u32(r>>32)==line.len: continue
+		if not dt_prop_span(s: line, span: k, word: b"then") and not dt_prop_span(s: line, span: k, word: b"queue"):
+			flags=flags&(~128)
+		if dt_prop_span(s: line, span: k, word: b"handler"):
+			flags=flags|32
+			if dt_prop_span(s: line, span: r, word: b"ok"): flags=flags|64
+		spans[4*n]=as_u64(i)
+		spans[4*n+1]=k
+		spans[4*n+2]=a
+		spans[4*n+3]=r
+		n+=1
+	if n!=1: flags=flags&(~64)
+	return n
+
+@export_abi
+pub fn dt_property_clock(previous, current: u32) -> bool:
+	return (current&8)!=0 or ((current&16)!=0 and (previous&36)!=36)
+
+// The previous step may be omitted. The current and landing may not.
+@export_abi
+pub fn dt_suggest_frame(previous, current, next: u32) -> u32:
+	if (previous&1)==0 or (current&3)!=1: return 0
+	if (current&4)!=0:
+		if (current&64)==0 or (next&147)!=145: return 0
+		return 1
+	if dt_property_clock(previous:, current:): return 2
+	return 0

@@ -150,3 +150,9 @@ fn cl_tx_replay_admission(decl, inferred, compiled, literal, display: Slice[u8],
   if short!=CL_NONE: return false
   let n=cl_native_binding_error(code:, tag: b"a-b", key: b"a", decl:, ty: display, edit dst: dst.as_mut_slice().take_mut(expected.len))
   return n==expected.len and cl_same(a: dst.as_slice().take(n), b: expected)
+
+fn cl_tx_replay_styles(flags: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<flags.len:
+    if cl_tx_style(as_u8(i))!=as_u32(flags[i]): return false
+  return true

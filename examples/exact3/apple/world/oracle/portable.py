@@ -2,6 +2,10 @@ from pathlib import Path
 import re,shutil,hashlib,os
 
 def vendored():
+    # A sibling checkout may advance independently of this immutable snapshot.
+    locked={name:digest for digest,name in (line.split('  ',1)
+        for line in Path('vendor.sha256').read_text().splitlines())}
+    assert set(locked)=={str(f) for f in Path('vendor').rglob('*.lsrk')},'vendor inventory mismatch'
     recorded={}
     snapshots=sorted(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
     latest=snapshots[-1].name
@@ -12,16 +16,14 @@ def vendored():
             matches=[p.name for p in snapshots if (p/name).is_file() and (p/name).read_bytes()==f.read_bytes()]
             print(f,'matches base snapshots',matches,flush=True)
             assert latest in matches, (f,'refresh from snapshot',latest)
-            relative=Path('base/snapshot')/latest/name
-        src=Path('../..')/relative
-        assert f.read_bytes()==src.read_bytes(),f
         recorded[str(f)]=hashlib.sha256(f.read_bytes()).hexdigest()
+        assert recorded[str(f)]==locked[str(f)],f
     return dict(files=len(recorded),base=latest,sha256=hashlib.sha256(str(recorded).encode()).hexdigest())
 
 def wasm(work,run,laser):
     tests=re.findall(r'^pub fn (test_aw_\w+)\(', (work/'suite.lsrk').read_text(),re.M)
     args=[s for t in tests for s in ('--wasm-export','laser_'+t)]
-    run(laser,'build','suite.lsrk','--lean','--target=wasm32','--release','--wasm-ld-arg','-zstack-size=4194304',*args,'-o','world.wasm')
+    run(laser,'build','suite.lsrk','--lean','--target=wasm32','--release',*args,'-o','world.wasm')
     shutil.copyfile('oracle/run.mjs',work/'run.mjs')
     print(run('node','run.mjs',str(len(tests))),flush=True)
     return dict(passed=len(tests),bytes=(work/'world.wasm').stat().st_size)

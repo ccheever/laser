@@ -14,7 +14,11 @@ fn gr_origin_reason(code: u32,s: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
 	if code==12:
 		var n=gr_put(edit dst:,p:,s: b"no default port for `")
 		let end=gr_find(s:,c: 58)
-		for i in 0..<end:
+		var start: u32=0
+		while start<end and s[start]<=32:
+			start+=1
+		for i in start..<end:
+			if gr_url_space(s[i]): continue
 			if n>=dst.len: return gr_NONE
 			dst[n]=gr_lower(s[i])
 			n+=1

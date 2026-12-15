@@ -1,0 +1,81 @@
+// Triple per output key: cumulative start tick, frame and cell. The
+// first refused tick is returned as two words. Successful prior
+// products are bounded by MAX_LENGTH*1000+499, so the next product
+// of duration and hz plus the carried remainder still fits in u64.
+@export_abi
+pub fn ab_tag_ticks(frames: Slice[u32], first,last,dir,hz: u32, edit ticks: Slice[u32], edit state: Slice[u32]) -> u32:
+	if state.len<5 or first>last or last>=frames.len/2 or dir>3: return 255
+	let n=last-first+1
+	var count=n
+	if dir>=2 and n>2: count+=n-2
+	state[0]=count
+	if ticks.len/3<count: return 254
+	var elapsed: u64=500
+	var end: u32=0
+	for i in 0..<count:
+		var pos=i
+		if pos>=n: pos=n-2-(i-n)
+		var index=first+pos
+		if (dir&1)!=0: index=last-pos
+		elapsed+=as_u64(frames[index*2])*as_u64(hz)
+		let rounded=elapsed/1000
+		if rounded<=as_u64(end) or rounded>as_u64(GCX_MAX_LENGTH):
+			state[1]=end
+			state[2]=index
+			state[3]=as_u32(rounded)
+			state[4]=as_u32(rounded>>32)
+			return 1
+		ticks[3*i]=end
+		ticks[3*i+1]=index
+		ticks[3*i+2]=frames[index*2+1]
+		end=as_u32(rounded)
+	state[1]=end
+	return 0
+
+@export_abi
+pub fn ab_numbers(ticks: Slice[u32], values: Slice[u32], edit scalar: Slice[u32]) -> u32:
+	let count=ticks.len/3
+	for i in 0..<count:
+		let index=ticks[i*3+1]
+		let value=i32_to_f64(as_i32(values[index]))
+		let x=f64_to_f32(value)
+		if f32_to_f64(x)!=value: return index
+		scalar[i]=f32_to_bits(x)
+	return 4294967295
+
+// Binding keeps the last matching name, as in BTreeMap::collect.
+// Store the name indices in an open-addressed directory to avoid a
+// quadratic scan when a sheet has many distinct cells.
+@export_abi
+pub fn ab_bind_cells(record_bytes,names: Slice[u8], offsets: Slice[u32], edit slots: Slice[u32], edit cells: Slice[u32], edit state: Slice[u32]) -> u32:
+	if state.len<1 or offsets.len<=cells.len: return 255
+	var info: FixedArray[u32,12]=fixed_new()
+	if ga_picture(b:record_bytes, seed:0, edit info:info.as_mut_slice())!=0: return 1
+	var n: u32=0
+	if info[9]==1: n=info[4]
+	state[0]=n*2+1
+	if slots.len<state[0]: return 254
+	for i in 0..<slots.len: slots[i]=0
+	for i in 0..<n:
+		let id=ga_long(b:record_bytes, p:28+i*32)
+		var at=as_u32(id)%slots.len
+		for k in 0..<slots.len:
+			let old=slots[at]
+			if old==0 or ga_long(b:record_bytes, p:28+(old-1)*32)==id:
+				slots[at]=i+1
+				break
+			at=(at+1)%slots.len
+	for i in 0..<cells.len:
+		let start=offsets[i]
+		let id=gd_fnv1a(names.tail(start).take(offsets[i+1]-start))
+		var at=as_u32(id)%slots.len
+		for k in 0..<slots.len:
+			let item=slots[at]
+			if item==0:
+				state[0]=i
+				return 2
+			if ga_long(b:record_bytes, p:28+(item-1)*32)==id:
+				cells[i]=item-1
+				break
+			at=(at+1)%slots.len
+	return 0

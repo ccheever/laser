@@ -12,7 +12,7 @@ thread_local! {
 fn emit(op: u8, input: &[u8], error: u32, answer: &[u8]) {
     FILE.with_borrow_mut(|f| {
         f.write_all(&[op]).unwrap();
-        for n in [input.len() as u32, error, answer.len() as u32] {
+        for n in [u32::try_from(input.len()).unwrap(), error, u32::try_from(answer.len()).unwrap()] {
             f.write_all(&n.to_le_bytes()).unwrap();
         }
         f.write_all(input).unwrap();
@@ -239,9 +239,9 @@ fn basics() {
         shape(next(&mut seed), &s);
     }
     let digest = |parts: &[&str]| {
-        let mut b = words(&[parts.len() as u32]);
+        let mut b = words(&[u32::try_from(parts.len()).unwrap()]);
         for part in parts {
-            b.extend(words(&[part.len() as u32]));
+            b.extend(words(&[u32::try_from(part.len()).unwrap()]));
         }
         b.extend(parts.concat().bytes());
         emit(

@@ -12,14 +12,42 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
     "command": "laser build ct.lsrk --release --lean --emit-abi . --static-lib libct.a",
-    "approved": 1101,
-    "residual": 945
+    "approved": 1112,
+    "residual": 948
   },
   "replay": {
     "command": "bash oracle/replay.sh mutations",
-    "ordinary": 70,
-    "refused": 17,
+    "ordinary": 85,
+    "refused": 21,
     "mutations": [
+      {
+        "file": "cmap.lsrk",
+        "function": "ct_fmt12",
+        "was": "gid>65535 or gid==0",
+        "mutant": "gid>65535",
+        "replay": "test_ct_cmap"
+      },
+      {
+        "file": "tables.lsrk",
+        "function": "ct_value_size",
+        "was": "0..<16:",
+        "mutant": "0..<15:",
+        "replay": "test_ct_tables"
+      },
+      {
+        "file": "tables.lsrk",
+        "function": "ct_rules",
+        "was": "i==0 and fmt==2",
+        "mutant": "i==0 and fmt==3",
+        "replay": "test_ct_tables"
+      },
+      {
+        "file": "cmap.lsrk",
+        "function": "ct_fmt4",
+        "was": "high=126",
+        "mutant": "high=127",
+        "replay": "test_ct_cmap"
+      },
       {
         "file": "word_cache.lsrk",
         "function": "ct_emit",
@@ -141,7 +169,7 @@
       }
     ],
     "ok": true,
-    "passed": 87,
+    "passed": 106,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -151,7 +179,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 26922.771
+    "elapsed_ms": 27063.635
   },
   "oracle": {
     "command": "cargo build --offline --locked --release -p exact-text-coretext and oracle/{record.rs,tables.sh,scalars.sh}",
@@ -162,8 +190,8 @@
       "rejected": 433905
     },
     "tables": {
-      "table_vectors": 70,
-      "cmap_vectors": 247,
+      "table_vectors": 98,
+      "cmap_vectors": 269,
       "font_tables": 14,
       "generated_kern": 1000000,
       "generated_gpos": 1000000,
@@ -283,7 +311,6 @@
         "ct_batch",
         "ct_begin",
         "ct_bound_step",
-        "ct_boundaries",
         "ct_bounds_commit",
         "ct_box",
         "ct_break",
@@ -353,6 +380,7 @@
         "ct_subslice",
         "ct_tab",
         "ct_tail",
+        "ct_token_ranges",
         "ct_train",
         "ct_try_batch",
         "ct_unit",
@@ -366,15 +394,15 @@
       ],
       "missing": [],
       "stock_refused": true,
-      "omission_controls": 60,
+      "omission_controls": 61,
       "passed": true
     }
   },
   "wasm": {
     "command": "bash oracle/wasm.sh",
-    "passed": 87,
-    "approved": 2127,
-    "residual": 1247
+    "passed": 106,
+    "approved": 2679,
+    "residual": 1385
   },
   "remaining": [
     {
@@ -392,8 +420,8 @@
     {
       "file": "text/coretext/src/shaper.rs",
       "lines": "1147",
-      "retained": "426",
-      "percent": "37.1"
+      "retained": "421",
+      "percent": "36.7"
     },
     {
       "file": "text/coretext/src/shaper/word_cache.rs",
@@ -429,7 +457,6 @@
       "ct_begin",
       "ct_best",
       "ct_bound_step",
-      "ct_boundaries",
       "ct_bounds_commit",
       "ct_box",
       "ct_break",
@@ -506,6 +533,7 @@
       "ct_subslice",
       "ct_tab",
       "ct_tail",
+      "ct_token_ranges",
       "ct_train",
       "ct_try_batch",
       "ct_unit",
@@ -557,11 +585,6 @@
       {
         "entry": "ct_bound_step",
         "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
-        "refused": true
-      },
-      {
-        "entry": "ct_boundaries",
-        "case": "adapter/a_reader_paints_the_engines_record_and_the_adapters_alike_on_the_pinned_corpus",
         "refused": true
       },
       {
@@ -945,6 +968,11 @@
         "refused": true
       },
       {
+        "entry": "ct_token_ranges",
+        "case": "adapter/a_reader_paints_the_engines_record_and_the_adapters_alike_on_the_pinned_corpus",
+        "refused": true
+      },
+      {
         "entry": "ct_train",
         "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
         "refused": true
@@ -1091,8 +1119,8 @@
         "exact_session_set_modal_bounds_relayouts_sheet_over_real_c_abi"
       ],
       "diagnostics": [
-        "assertion failed: exact_session_open(session, b\"/edit\".as_ptr(), 5)",
-        "assertion `left == right` failed: session creation in app must succeed, got: Refusal { reason: Table, detail: \"attach_shaper requires a Tier-2 driver constructor (driver_*_tier2)\", fix: \"repair the plan or launch URL, or regenerate its evaluator links\" }"
+        "assertion `left == right` failed: session creation in app must succeed, got: Refusal { reason: Table, detail: \"attach_shaper requires a Tier-2 driver constructor (driver_*_tier2)\", fix: \"repair the plan or launch URL, or regenerate its evaluator links\" }",
+        "assertion failed: exact_session_open(session, b\"/edit\".as_ptr(), 5)"
       ]
     },
     "dynamic-boot": {
@@ -1219,5 +1247,6 @@
     },
     "passed": true
   },
-  "passed": false
+  "passed": false,
+  "rust_comparison": "Apple and portable"
 }

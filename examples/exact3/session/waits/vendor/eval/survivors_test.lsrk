@@ -1,0 +1,227 @@
+// Exercise branches a seeded edit could bypass without changing the corpus.
+pub fn test_ce_budget_rejects_child() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[2]=4294967295
+	if ce_budget(edit state: state.as_mut_slice(), op: 1, value: b"\x03")!=CE_BAD: return false
+	state[2]=0
+	state[3]=7
+	var deep: FixedArray[u8, 66]=fixed_new()
+	for i in 0..<65:
+		deep[i]=5
+	deep[65]=3
+	if ce_budget(edit state: state.as_mut_slice(), op: 1, value: deep.as_slice())!=13: return false
+	return state[0]==0 and state[3]==7
+
+pub fn test_ce_callback_edges() -> bool:
+	var h: FixedArray[u8, 16]=fixed_new()
+	var mem: FixedArray[u32, 24]=fixed_new()
+	var steps: FixedArray[u64, 4]=fixed_new()
+	var w=ce_writer(16)
+	var f=ce_frame(n: 2, limit: 2, depth: 0)
+	f.lp=4
+	f.sp=1
+	f.op=37
+	if ce_callback(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=CE_WORDS: return false
+	f.op=48
+	f.next=1
+	h[0]=14
+	if ce_callback(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=9: return false
+	return ce_callback(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 1)==0
+
+pub fn test_ce_call_edges() -> bool:
+	for i in 9..<14:
+		if not ce_js_space(i): return false
+	for i in 8192..<8203:
+		if not ce_js_space(i): return false
+	if not (ce_js_space(32) and ce_js_space(160) and ce_js_space(5760) and ce_js_space(8232) and ce_js_space(8233) and ce_js_space(8239) and ce_js_space(8287) and ce_js_space(12288) and ce_js_space(65279)): return false
+	if ce_js_space(8) or ce_js_space(14) or ce_js_space(8203): return false
+	var args: FixedArray[u8, 23]=fixed_new()
+	args[12]=240
+	args[13]=63
+	var dst: FixedArray[u8, 9]=fixed_new()
+	var f=ce_frame(n: 0, limit: 2, depth: 0)
+	if ce_math(edit f:, id: 7, s: args.as_slice(), b: 14, edit dst: dst.as_mut_slice())!=9: return false
+	if dst.as_slice().read_u64_le(1)!=0: return false
+	args[13]=191
+	args[22]=192
+	if ce_math(edit f:, id: 7, s: args.as_slice(), b: 14, edit dst: dst.as_mut_slice())!=9: return false
+	return dst.as_slice().read_u64_le(1)==0xc000000000000000
+
+pub fn test_ce_decimal_edges() -> bool:
+	if ce_dec_medium(d: 9007199254740993, scale: 0, single: false)!=0x4340000000000000: return false
+	let parsed=ce_dec_read_decimal(s: b"xxxxxxxxinfinity", single: false)
+	return parsed.status==2
+
+pub fn test_ce_clone_ranges() -> bool:
+	var idx: FixedArray[u32, 2]=fixed_new()
+	var mem: FixedArray[u32, 24]=fixed_new()
+	var f=ce_frame(n: 0, limit: 2, depth: 0)
+	f.track=true
+	let text=b"\x02\x01\x00\x00\x00a"
+	if not ce_clones(edit f:, edit mem: mem.as_mut_slice(), h: text, idx: idx.as_slice(), id: 4, dst: 6, result_bytes: b"a"): return false
+	if f.aliases!=3 or mem[22]!=0 or mem[23]!=6: return false
+	let items=b"\x0e\x01\x00\x00\x00\x02\x01\x00\x00\x00a"
+	if not ce_clones(edit f:, edit mem: mem.as_mut_slice(), h: items, idx: idx.as_slice(), id: 28, dst: 12, result_bytes: b"a"): return false
+	return f.aliases==6 and mem[19]==5 and mem[20]==6
+
+pub fn test_ce_record_dispatch() -> bool:
+	var plan: FixedArray[u8, 28]=fixed_new()
+	plan[12]=1
+	var steps: FixedArray[u64, 4]=fixed_new()
+	steps[0]=13
+	steps[2]=40
+	var mem: FixedArray[u32, 16]=fixed_new()
+	var aux: FixedArray[u32, 2]=fixed_new()
+	var h: FixedArray[u8, 16]=fixed_new()
+	var tmp: FixedArray[u8, 2]=fixed_new()
+	var text: FixedArray[u8, 2]=fixed_new()
+	var schema: FixedArray[u8, 2]=fixed_new()
+	for i in 0..<2:
+		var f=ce_frame(n: 2, limit: 2, depth: 0)
+		var w=ce_writer(16)
+		let status=ce_dispatch(edit f:, steps: steps.as_slice(), plan: plan.as_slice().take(24+4*i), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+		if status!=1-i: return false
+	return h[0]==13
+
+pub fn test_ce_locale_edges() -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	if ce_format_plan(f: 29, args: b"", tables: b"", edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	if ce_iso(s: b"\x02\x0a\x00\x00\x000000-01-01", p: 0)!= -99999999: return false
+	if ce_iso(s: b"\x02\x0a\x00\x00\x002001-00-01", p: 0)!= -99999999: return false
+	if ce_iso(s: b"\x02\x0a\x00\x00\x002001-13-01", p: 0)!= -99999999: return false
+	if ce_iso(s: b"\x02\x0a\x00\x00\x002001-01-00", p: 0)!= -99999999: return false
+	if ce_iso(s: b"\x02\x0a\x00\x00\x002001-01-32", p: 0)!= -99999999: return false
+	var index: FixedArray[u32, 39]=fixed_new()
+	index[1]=4
+	index[2]=5
+	var w=ce_writer(16)
+	if not ce_fill(edit dst: dst.as_mut_slice(), edit w:, s: b"{Z}||", index:, f: 0, date: ce_date(0.0)): return false
+	return w.pos==3 and ce_match(s: dst.as_slice(), t: b"{Z}", i: 0)
+
+pub fn test_ce_json_exponent() -> bool:
+	return ce_json_num(s: b"1e", at: 0)==CE_BAD and ce_json_num(s: b"1e+1", at: 0)==4
+
+pub fn test_ce_precision_bounds() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if ce_numeric(raw: 0, mode: 4, places: 0, edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	if ce_numeric(raw: 0, mode: 2, places: 101, edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	if ce_numeric(raw: 0, mode: 3, places: 21, edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	if ce_numeric(raw: 0, mode: 2, places: 100, edit dst: dst.as_mut_slice())!=102: return false
+	return ce_numeric(raw: 0, mode: 3, places: 20, edit dst: dst.as_mut_slice())==22
+
+pub fn test_ce_untyped_loans() -> bool:
+	var left: FixedArray[u32, 1]=fixed_new()
+	var full: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let xs=b"\x0e\x00\x00\x00\x00"
+	if ce_untyped(s: xs, prefix: b"", edit left: left.as_mut_slice(), edit dst: dst.as_mut_slice())!=CE_WORDS: return false
+	return ce_untyped(s: xs, prefix: b"", edit left: full.as_mut_slice(), edit dst: dst.as_mut_slice())==2
+
+// The empty stack is rejected after recording the tab name.
+pub fn test_ce_route_seen() -> bool:
+	var h: FixedArray[u32, 80]=fixed_new()
+	if not rtInit(edit h: h.as_mut_slice()): return false
+	let router=rtNew(kind: RT_MAP, edit h: h.as_mut_slice())
+	let name=rtNew(kind: RT_TEXT, edit h: h.as_mut_slice())
+	let tabs=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+	let next=rtNew(kind: RT_NUM, edit h: h.as_mut_slice())
+	let tab=rtNew(kind: RT_MAP, edit h: h.as_mut_slice())
+	let stack=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+	let _=rtAdd(a: router, v: name, edit h: h.as_mut_slice())
+	let _=rtAdd(a: router, v: tabs, edit h: h.as_mut_slice())
+	let _=rtAdd(a: router, v: next, edit h: h.as_mut_slice())
+	let _=rtAdd(a: tabs, v: tab, edit h: h.as_mut_slice())
+	let _=rtAdd(a: tab, v: name, edit h: h.as_mut_slice())
+	let _=rtAdd(a: tab, v: stack, edit h: h.as_mut_slice())
+	let seen=h[4]
+	if ce_r_select(router:, names: 0, table: 0, edit h: h.as_mut_slice())!=0: return false
+	return rtAt(a: seen, i: 0, h: h.as_slice())==name and h[5]==0
+
+pub fn test_ce_sticky_writer() -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	var w=ce_writer(16)
+	w.err=CE_SPACE
+	if ce_copy(edit dst: dst.as_mut_slice(), edit w:, s: b"a", a: 0, z: 1): return false
+	if w.err!=CE_SPACE or w.pos!=0: return false
+	return ce_replace_all(s: b"abc", t: b"", repl: b"$", limit: 5, edit dst: dst.as_mut_slice())==CE_LONG
+
+pub fn test_ce_lexical_edges() -> bool:
+	var parent: FixedArray[u64, 17]=fixed_new()
+	var child: FixedArray[u64, 17]=fixed_new()
+	parent[2]=63
+	parent[14]=65535
+	parent[15]=65535
+	if ce_enter(parent: parent.as_slice(), cut: 65534, edit child: child.as_mut_slice())!=7: return false
+	if ce_enter(parent: parent.as_slice(), cut: 65536, edit child: child.as_mut_slice())!=7: return false
+	if ce_enter(parent: parent.as_slice(), cut: 65535, edit child: child.as_mut_slice())!=0: return false
+	if child[2]!=64 or child[14]!=65535 or child[15]!=65536: return false
+	parent[2]=64
+	return ce_enter(parent: parent.as_slice(), cut: 65535, edit child: child.as_mut_slice())==11
+
+pub fn test_ce_branch_edges() -> bool:
+	var f=ce_frame(n: 3, limit: 2, depth: 0)
+	var mem: FixedArray[u32, 17]=fixed_new()
+	var steps: FixedArray[u64, 6]=fixed_new()
+	steps[4]=0x0000002a00000000
+	f.cp=17
+	mem[4]=2
+	f.next=1
+	if ce_branch(edit f:, mem: mem.as_slice(), steps: steps.as_slice(), target: 0)!=9: return false
+	if ce_branch(edit f:, mem: mem.as_slice(), steps: steps.as_slice(), target: 1)!=0: return false
+	if ce_branch(edit f:, mem: mem.as_slice(), steps: steps.as_slice(), target: 2)!=0: return false
+	if ce_branch(edit f:, mem: mem.as_slice(), steps: steps.as_slice(), target: 3)!=9: return false
+	return f.detail==43 and f.next==2
+
+pub fn test_ce_message_guards() -> bool:
+	var e: FixedArray[u32, 8]=fixed_new()
+	var short: FixedArray[u8, 24]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	e[0]=19
+	e[4]=3
+	if ce_message(err: e.as_slice(), name: b"key", text: b"", request: true, edit dst: short.as_mut_slice())!=CE_SPACE: return false
+	e[4]=4
+	if ce_message(err: e.as_slice(), name: b"", text: b"", request: true, edit dst: dst.as_mut_slice())>=256: return false
+	e[4]=5
+	if ce_message(err: e.as_slice(), name: b"", text: b"", request: true, edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	e[4]=0
+	e[6]=6
+	e[0]=13
+	if ce_message(err: e.as_slice(), name: b"", text: b"", request: false, edit dst: dst.as_mut_slice())>=256: return false
+	e[6]=7
+	return ce_message(err: e.as_slice(), name: b"", text: b"", request: false, edit dst: dst.as_mut_slice())==CE_BAD
+
+pub fn test_ce_value_validation() -> bool:
+	if ce_end(s: b"", at: 0)!=CE_BAD or ce_end(s: b"\x05", at: 0)!=CE_BAD: return false
+	if ce_end(s: b"\x001234567", at: 0)!=CE_BAD or ce_end(s: b"\x0012345678", at: 0)!=9: return false
+	var stack: FixedArray[u32, 6]=fixed_new()
+	var small: FixedArray[u32, 5]=fixed_new()
+	var rows: FixedArray[u32, 10]=fixed_new()
+	var fields: FixedArray[u32, 2]=fixed_new()
+	rows[0]=5
+	if ce_check_value(s: b"\x03", ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names: b"", edit stack: stack.as_mut_slice())!=0: return false
+	rows[0]=14
+	rows[1]=1
+	rows[5]=4
+	rows[4]=1
+	let one=b"\x0e\x01\x00\x00\x00\x04"
+	let two=b"\x0e\x02\x00\x00\x00\x04\x04"
+	if ce_check_value(s: one, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names: b"", edit stack: small.as_mut_slice())!=CE_WORDS: return false
+	if ce_check_value(s: one, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names: b"", edit stack: stack.as_mut_slice())!=0: return false
+	if ce_check_value(s: two, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names: b"", edit stack: stack.as_mut_slice())!=1: return false
+	rows[4]=0
+	return ce_check_value(s: two, ty: 0, capture: false, rows: rows.as_slice(), fields: fields.as_slice(), names: b"", edit stack: stack.as_mut_slice())==0
+
+pub fn test_ce_opcode_names() -> bool:
+	if ce_opcode(b"Number")!=0 or ce_opcode(b"LoadSlot")!=6: return false
+	return ce_opcode(b"")==CE_BAD and ce_opcode(b"Load")==CE_BAD and ce_opcode(b"number")==CE_BAD
+
+pub fn test_ce_codec_edges() -> bool:
+	if rtDigit(9)!=57 or rtDigit(10)!=65: return false
+	var h: FixedArray[u32, 96]=fixed_new()
+	if not rtInit(edit h: h.as_mut_slice()): return false
+	let t=rtNew(kind: RT_TEXT, edit h: h.as_mut_slice())
+	if rtCode(a: t, c: 127, edit h: h.as_mut_slice())==0: return false
+	if rtCode(a: t, c: 128, edit h: h.as_mut_slice())==0: return false
+	if rtLen(a: t, h: h.as_slice())!=3 or rtAt(a: t, i: 1, h: h.as_slice())!=194 or rtAt(a: t, i: 2, h: h.as_slice())!=128: return false
+	let n=rtParse(src: b"17", edit h: h.as_mut_slice())
+	return n!=0 and rtU(a: n, h: h.as_slice())==17

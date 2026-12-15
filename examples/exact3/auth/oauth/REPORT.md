@@ -1,86 +1,99 @@
-# OAuth port audit
+# OAuth audit follow-up
 
-The local branch is `lane/auth-oauth`. The port replaces all six OAuth
-production modules in a scratch workspace. Shipping Rust and the
-pinned oracle remain unchanged. The evidence applies to macOS-27.0.1-arm64-arm-64bit.
-A Linux run remains outstanding.
+The local branch is `lane/auth-oauth`. The integrated base for this run
+is `49a000de2`. No change was made to the shipping Rust tree. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for F1 to F7 and
+[evidence.json](evidence.json) for the recorded commands and outcomes.
 
-## Seven audit steps
+## Coverage
 
-1. **Compiler and tools** — The merge was current. The environment selected
-   Laser `2f0700f0`, Exact3 `fa6a2bcc` and
-   `rustc 1.100.1 (20ddd0171 2026-11-25)`. Lean approved 2,222 sites and retained
-   1,490 checks. The compiler source diff against the pin was empty.
-   No OAuth entry appeared in SILENT-FINDINGS. The seven dynamic byte
-   comparisons have bounds checks and mismatch cases. There are no f32
-   arithmetic expressions, i64 slices or arenas in the implementation.
-2. **Clean archive** — Exported `git archive HEAD` at `56fe663cb` and
-   extracted it with tar in scratch. The full `./check.sh` passed without
-   Git metadata. The before and after SHA-256 manifests of all 97 files
-   in the archived crate matched. The check writes evidence under
-   CARGO_TARGET_DIR. The checked-in copy is from that run.
-3. **Independent build** — `env -u RUST_TREE -u EXACT3_BASE ./check.sh build`
-   passed in the archive. All 17 dependency snapshots matched upstream
-   byte for byte.
-4. **Runtime calls** — The reference and overlay each passed
-   85 OAuth tests and 34 Apple Auth tests with no ignored cases.
-   Both Swift checks ran, including seven Swift mutants. A separate
-   public probe matched. The scratch audit observed all 31 public
-   functions and methods. Skipping each of 28 distinct K bindings in turn
-   failed its paired test. The unmodified tests and the dependent's Rust
-   sources matched the pin after the overlay.
-5. **Coverage** — All 14 rows have rung 3 evidence for the exercised
-   scope. Rungs 1, 2 and 4 have zero rows as highest rung. The six complete
-   source files have 2,148 lines. Four replayed test files have 1,486 lines.
-   Four partial test files have 4,180 lines. The inventory totals 7,814
-   physical lines. Each path occurs once across the port.
-6. **Refusals and limits** — 409 tests passed on optimized native,
-   ASan/UBSan, Pilot and Wasm under Node. These include 278 Rust vectors,
-   8 validation-order cases, 82 effect traces, 24 private tests and
-   17 focused boundary tests. All 20 explicit faults were rejected.
-   Six release comparisons matched 6,000,000 generated inputs across token
-   replies, refusal objects, schemes, endpoints, records and callbacks.
-   Oversized cursors and scratch requests are checked before use.
-7. **Mutation sweeps** — The 11 implementation files received 40 faults
-   each. Of 440 sampled changes, 327 failed immediately. The 113 surviving
-   rows were replayed at every matching source position. Of 138 distinct
-   edits, 129 failed expanded tests. The nine remaining equivalent edits
-   are explained in [mutation-survivors.tsv](mutation-survivors.tsv).
-   [Sweep reports](oracle/sweeps) include both original and replay results.
+All 14 files have rung 3 evidence for the exercised portions. Highest
+rungs 1, 2 and 4 each have zero rows. Only the coordinator assigns rung 4.
+The inventory covers 7,814 physical lines. Each path occurs once in the
+port's coverage files.
 
-## Host boundary and limits
+| Status | Files | Lines |
+|---|---:|---:|
+| Complete production | 4 | 857 |
+| Partial production | 2 | 1,291 |
+| Replayed tests | 4 | 1,486 |
+| Partial tests | 4 | 4,180 |
 
-The four partial test rows contain 24 disabled cases covering 775 lines
-of test functions and attributes. The public OAuth file-store constructor
-returns Unavailable on Apple. One of these cases separately requires
-Linux umask behavior. The [blocker report](BLOCKERS.md) gives each file's
-share, the minimal K request and a Rust host probe. The gate requires
-these cases on Linux. Memory traces provide no proof of on-disk crash
-recovery or interprocess locking.
+The 32-bit slice limit can prevent validation of very large URLs or
+storage of valid configurations. K validates client IDs and scopes in
+UTF-8 chunks. K sizes the buffers before the adapter allocates them.
+The boundary tests use length values through u64::MAX. No 4 GiB
+allocation was attempted. [BLOCKERS.md](BLOCKERS.md) describes both
+partial production rows and the ABI reproducer.
 
-K owns OAuth policy, byte spans, state transitions, cleanup and publication.
-The adapter supplies backing allocations, native API representations,
-leased resources, entropy, clocks, sleep, sockets and TLS. It contains
-no serde derives. The sampled URL grammar does not establish arbitrary
-WHATWG equivalence. The u32 ABI, allocation failure on very large inputs
-and constant-time behavior of compiler output remain limitations.
-The portable vectors are a subset of native test behavior.
+Four partial test rows have 24 disabled cases covering 775 lines of
+test functions and attributes. The public OAuth file-store constructor
+returned Unavailable on Apple. One test is Linux-only and 23 exclude
+Apple and Android. The suite requires all of them on Linux. No Linux
+runner was available here. Memory traces do not establish disk crash
+recovery, interprocess locking, staging or umask behavior.
+
+## Checks on macOS-27.0.1-arm64-arm-64bit
+
+* **Compiler** — The installed Laser pin was `9d7587d8`,
+  the Exact3 pin was `fa6a2bcc` and Rust reported
+  `rustc 1.100.1 (20ddd0171 2026-11-25)`. Lean approved 2,225 sites and left
+  1,498 runtime checks. The integrated source tree can be
+  newer than the installed compiler. The executable and joined K source
+  are identified by their recorded SHA-256 values.
+* **Checkout and export** — The full check ran in Git. A crate-only
+  archive at `26a528067` passed build and replay with both RUST_TREE
+  and EXACT3_BASE unset. The before and after manifests matched for
+  104 files. Editing a scratch copy of vendor/base/text.lsrk then
+  produced `AssertionError: vendor/base/text.lsrk`. The original 17
+  files matched their recorded origins, including all nine base 006 files.
+* **Replay** — All 438 tests passed on native O3, ASan/UBSan,
+  Pilot and Wasm under Node. These include 278 original Rust vectors,
+  8 validation-order cases, 17 new audit cases, 82 journal traces,
+  24 private tests, 23 boundary tests and 6 sweep regressions.
+  All 26 explicit K faults failed assertions. Each of the six
+  audit faults failed at least one fast test.
+* **Rust comparison** — The six release grammars matched
+  6,000,000 inputs across token responses, refusals, callback
+  schemes, endpoints, stored records and complete callbacks.
+* **Integration** — The reference and overlay each passed
+  85 OAuth tests and 34 Apple Auth tests, including the two
+  Swift checks and seven Swift mutations. Neither suite ignored a case.
+  The separate public probe matched. The instrumented workspace observed
+  all 31 public entries. Each of 33 binding skips and both realistic
+  Rust substitutes failed its paired test. The OAuth tests and the
+  dependent's Rust files were byte-identical to the pinned sources.
+* **Mutation sweeps** — Each of 11 implementations received 40 changes.
+  Kmutate reported 366 refusals and 74 survivors. One refusal was a
+  nonterminating mutation of the invalid UTF-8 branch at config.lsrk
+  line 109. Its two native test processes were stopped by PID. This
+  result is separate from assertion failures. Replaying all matching
+  columns for the survivors produced 77 distinct edits, of which
+  69 failed tests and 8 were equivalent. The explanations are in
+  [mutation-survivors.tsv](mutation-survivors.tsv). The initial and
+  follow-up TSV files are in [oracle/sweeps](oracle/sweeps).
+
+K owns the OAuth decisions and requests effects. The host supplies
+backing allocations, Rust API representations, leases, clocks, entropy,
+sleep, socket operations and TLS. No serde derive remains in the
+adapter. The generated input sets sample URL and JSON behavior. They
+cannot prove arbitrary WHATWG equivalence or constant-time execution.
 
 ## Measurements
 
-The [audit benchmark](oracle/benchmark-audit.csv) alternated eight pairs
-of 20,000 account-key computations. Median times per call were 345 ns
-for Rust and 420 ns for K. The median paired ratio was 1.11. Peak RSS was
-5,600 KiB for the combined process. The earlier base 006 pair measured
-158 ns and 289 ns respectively. Load on the shared host varied during
-both samples. Neither measurement establishes end-to-end performance.
+[The update 4 sample](oracle/benchmark-update4.csv) alternated eight
+pairs of 20,000 account keys. Median elapsed time per key was 392 ns
+for Rust and 773 ns for K. The median paired K/Rust ratio was 2.43.
+Peak RSS was 5,584 KiB for the combined process. Shared host load and
+the concurrent gate varied across pairs, particularly the second one.
+These samples cannot establish a compiler regression or a performance
+improvement across the OAuth API.
 
 ## Repository checks
 
-The final `npm run check` passed repository budgets, 22 regression
-tests and issue formatting. The reference check covered 271 LLP
-documents and 1,709 references in 32,231 files with zero errors or
-unchecked references.
+The offline `npm run check` passed the repository budgets, 22 regression
+tests and issue formatting. The reference check covered 299 LLP documents
+and 1,889 references in 39,644 files with zero errors or unchecked references.
 
 ## Earlier failures and resolutions
 

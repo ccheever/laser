@@ -28,7 +28,22 @@ def install_selection(tool):
             end = source.index("\n}", start) + 2
             source = source[:start] + body + source[end:]
         if shim == "queries.rs":
+            a=source.index("    fn for_plan(",source.index("impl OriginCollection {"))
+            b=source.index("\n}",a)
+            source=source[:a]+(adapter/"origin_impl.rs").read_text()+source[b:]
+            a=source.index("    let open = origin_open(&opened);")
+            b=source.index("    Ok(((header, swift), router))",a)
+            source=source[:a]+"""    let (c,code)=at_origin_suffix(ClockEntries::for_plan(&opened));
+    header.push_str(&c);
+    swift.push_str(&code);
+"""+source[b:]
+            source+="\n"+(adapter/"origin.rs").read_text()
             source += "\nmod at_views;\n"
+            for unit in ("conflicts", "glyph", "handles", "blur"):
+                source += "\n" + (adapter / (unit + ".rs")).read_text()
+            a = source.index("pub(crate) fn style_refusals_for_product(")
+            b = source.index("\n}",a)+2
+            source = source[:a] + (adapter / "rulings.rs").read_text() + source[b:]
         target.write_text(source)
     for name, filename in [("fields.rs","fields.rs"), ("views.rs","at_views.rs")]:
         shutil.copyfile(adapter / name, tool / "src/selection" / filename)
@@ -51,6 +66,8 @@ def check():
         results = [
             overlay.test("exact-apple-tool", ["selection::", "build::swift_hooks::"], "joined/tool.log"),
             overlay.test("exact-macos", [], "joined/macos.log"),
+            overlay.test("exact-apple-tool", ["build::account_origin::tests::"], "joined/accounts.log"),
+            overlay.test("exact-apple-tool", ["--exact", "tests::plain_label_styles_agree_in_per_app_and_stamped_hosts"], "joined/label.log"),
         ]
     finally:
         os.environ["AT_WORK"] = previous

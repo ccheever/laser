@@ -1,0 +1,45 @@
+warning: unused import: `exact_plan::bytecode::instructions`
+ --> web/src/app_data.rs:6:5
+  |
+6 | use exact_plan::bytecode::instructions;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `Opcode` and `Stdlib`
+ --> web/src/app_data_rust_plan.rs:6:40
+  |
+6 | use exact_plan::{builder::PlanBuilder, Opcode, Plan, Stdlib, TypeKind, TypesId, Value};
+  |                                        ^^^^^^        ^^^^^^
+
+warning: constant `MODULE_BYTES` is never used
+  --> web/src/app_data.rs:28:7
+   |
+28 | const MODULE_BYTES: u64 = 1024;
+   |       ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `answer` is never used
+ --> web/src/baked_arms.rs:9:4
+  |
+9 | fn answer(plan: &Plan, mut code: Code, selected: &[bool]) -> Option<bool> {
+  |    ^^^^^^
+
+warning: function `mark` is never used
+  --> web/src/baked_arms.rs:43:15
+   |
+43 | pub(crate) fn mark(b: &mut PlanBuilder, selected: &[bool]) -> Vec<(usize, Code)> {
+   |               ^^^^
+
+warning: `exact-static-web` (lib) generated 5 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+warning: unused imports: `Opcode` and `Stdlib`
+ --> web/src/app_data_rust_plan.rs:6:40
+  |
+6 | use exact_plan::{builder::PlanBuilder, Opcode, Plan, Stdlib, TypeKind, TypesId, Value};
+  |                                        ^^^^^^        ^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+warning: `exact-static-web` (lib test) generated 2 warnings (1 duplicate) (run `cargo fix --lib -p exact-static-web --tests` to apply 1 suggestion)

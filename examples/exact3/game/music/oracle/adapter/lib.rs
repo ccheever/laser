@@ -188,12 +188,12 @@ impl StreamQueue {
         .unwrap()
     }
     pub fn render_add(&mut self, n: usize, g: f32, dst: &mut [f32]) {
-        self.q = k::game_music_render(
+        self.q = k::game_music_render_wide(
             &self.q,
             &self.tags,
             &self.pcm,
             dst,
-            n.try_into().unwrap(),
+            n as u64,
             g,
             self.h.loop_start_frame,
             self.h.loop_end_frame,
@@ -253,7 +253,7 @@ impl MusicScheduler {
                 fade_ticks,
                 gain,
             } => k::MusicCommand {
-                track: track.try_into().unwrap(),
+                track: track as u64,
                 transition: transition as u32,
                 fade: fade_ticks,
                 gain,

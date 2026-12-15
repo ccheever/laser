@@ -13,42 +13,53 @@ import sys
 here = Path.cwd()
 oracle = here / 'oracle'
 env = os.environ
-rust = Path(env['RUST_TREE']).resolve()
+rust = Path(env['RUST_TREE']).resolve() if env.get('RUST_TREE') else None
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 w = target / 'cli-modules'
 w.mkdir(exist_ok=True, parents=True)
 env['TMPDIR'] = str(w)
 laser = env['LASER']
 evidence = dict(exact3_pin=env['EXACT3_PIN'], compiler_pin=env['K_PIN'],
-                host=platform.platform(), rustc_version=subprocess.check_output(
-                    ['rustc','--version'],text=True).strip(), rungs={'1':[], '2':[], '3':[]})
-assert evidence['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
+                host=platform.platform(), rungs={'1':[], '2':[], '3':[]})
 
 def clean(s):
-    for path, name in [(w,'WORK'),(rust,'RUST_TREE'),(here,'GROUP'),(laser,'LASER'),(target,'CARGO_TARGET_DIR')]:
-        s=s.replace(str(path),'$'+name)
+    s=s.replace(sys.executable,'python3')
+    for path, name in [(w,'WORK'),(rust,'RUST_TREE'),(here,'GROUP'),(here.parent,'CLI'),
+                       (laser,'LASER'),(target,'CARGO_TARGET_DIR')]:
+        if path:
+            s=s.replace(str(path),'$'+name)
     return s
 
-def run(rung, name, args, cwd=w, refuse=False):
+def run(rung, name, args, cwd=w, refuse=False, bypass=False):
     print(name,flush=True)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     (w/(name+'.log')).write_bytes(p.stdout)
     s=p.stdout.decode(errors='replace')
     item=dict(name=name,command=clean(shlex.join(map(str,args))),cwd=clean(str(cwd)),exit=p.returncode)
     evidence['rungs'][str(rung)].append(item)
+    if m:=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',s):
+        item.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     if m:=re.search(r'LEAN (?:CHECKED \(.*?ms, )?(\d+)/(\d+)',s):
         item.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     if m:=re.search(r'(\d+)/(\d+) passed \(Native',s):
         item.update(passed=int(m[1]),tests=int(m[2]))
+    if bypass:
+        item["refused"]=bool(p.returncode and "assertion `left == right` failed" in s and "4294967295" in s)
     if refuse:
+        item['failed_tests']=re.findall(r'FAIL (test_cli_\w+)',s)
         item['refused']=bool(p.returncode and 'FAIL test_cli_' in s)
-    if not (item['refused'] if refuse else p.returncode==0):
+    if not (item['refused'] if (refuse or bypass) else p.returncode==0):
         item['error']=clean(s[-1600:])
         print(s[-2500:])
         raise RuntimeError(name)
     return s
 
 def reference():
+    if rust is None:
+        raise SystemExit('set RUST_TREE to the pinned Exact3 checkout')
+    version=subprocess.check_output(['rustc','--version'],text=True).strip()
+    evidence['rustc_version']=version
+    assert version.split()[1] in (rust/'rust-toolchain.toml').read_text()
     log=run(2,'artifacts',['cargo','build','--offline','--locked','--message-format=json','-p','contract','--lib'],rust)
     files=[Path(f) for line in log.splitlines() if line.startswith('{')
            for f in json.loads(line).get('filenames',[]) if f.endswith(('.rlib','.so','.dylib'))]
@@ -60,11 +71,21 @@ def reference():
         args.extend(['-L','dependency='+str(directory)])
     (w/'rust.args').write_text('\n'.join(args)+'\n')
     src=rust/'contract/cli/src'
+    # Capture the source strings built by the pinned test code. Only
+    # the fixture copy is instrumented. The reference bodies stay intact.
+    test=(src/'modules.rs').read_text().split('mod tests {',1)[1]
+    test=test.split('let errors = desugar')[0].replace('use super::*;', 'use contract_syntax::*;')
+    test=re.sub(r'#\[test\]\s*fn declare_\w+\(\)', 'pub fn run()',test)
+    fmt=(src.parent/'tests/it/modules.rs').read_text().split('let out =')[0]
+    fmt=fmt[fmt.index('const HEAD'):].replace('#[test]','')
+    (w/'fixture.rs').write_text(fmt+'crate::cases::dotted(&src); }\n'+test+
+        'crate::cases::case(&file,&[],false); } fmt_keeps_a_dotted_keyword_tight(); }')
+    shutil.copyfile(oracle/'cases.rs',w/'cases.rs')
     for f in ['modules.rs','module_events.rs','shape_schema.rs']:
         shutil.copyfile(src/f,w/f)
     s=(src/'shape_schema.rs').read_text()
     (w/'bounded.txt').write_text(json.loads(re.search(r'contract_syntax::parse\((".*")\)',s)[1]))
-    for f in [oracle/'harvest.rs',*sorted((oracle/'adapter').glob('*.rs'))]:
+    for f in [oracle/'harvest.rs',oracle/'adapter/store.rs']:
         shutil.copyfile(f,w/f.name)
     run(2,'compile_oracle',['rustc','@rust.args'])
     return run(2,'harvest',['./harvest'])
@@ -76,33 +97,109 @@ def stage():
     from join import join
     code=join()
     (w/'modules.lsrk').write_text(code)
-    replay=(oracle/'replay.lsrk').read_text()
+    replay=(oracle/'compare.lsrk').read_text()+'\n'+(oracle/'replay.lsrk').read_text()
     cases=list(csv.reader((oracle/'vectors.tsv').open(),delimiter='\t'))
     evidence['vectors']=len(cases)
     for i,(name,a,c,data,text,expected) in enumerate(cases):
-        op=['same','written','schema','reason'].index(name)
+        op=['same','written','schema','reason','expand','bind','outer'].index(name)
         replay+=f'\npub fn test_cli_modules_{name}_{i}() -> bool:\n\treturn cli_m_replay(op: {op}, a: {a}, c: {c}, data: {lit(data)}, text: {lit(text)}, expected: {lit(expected)})\n'
-    (w/'tests.lsrk').write_text(code+'\n'+replay)
+    joined=code+'\n'+replay
+    names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',joined,re.M)
+    assert len(set(names))==len(names), 'duplicate declaration in joined K'
+    evidence['declarations']=len(names)
+    (w/'tests.lsrk').write_text(joined)
     return code,replay
 
-def check():
-    if sys.argv[1:]!=['k']:
-        assert reference()==(oracle/'vectors.tsv').read_text(), 'Rust reference changed'
+def versions():
+    base=Path('../../../base/snapshot')
+    latest=max(x for x in base.iterdir() if x.is_dir())
+    files={}
+    for path in sorted(Path('vendor/base').rglob('*.lsrk')):
+        rel=path.relative_to('vendor/base')
+        assert (latest/rel).read_bytes()==path.read_bytes(), 'stale base '+str(rel)
+        files[str(rel)]=latest.name
+    print('base snapshot',latest.name,', '.join(files))
+    evidence['base']=files
+
+def build():
+    versions()
     code,replay=stage()
-    run(1,'verify',[laser,'verify','modules.lsrk','--lean'])
-    run(2,'replay',[laser,'test','tests.lsrk'])
-    assert evidence['rungs']['2'][-1]['passed']==evidence['vectors']
+    (w/'abi').mkdir(exist_ok=True)
+    run(1,'check',[laser,'check','modules.lsrk'])
+    run(1,'build',[laser,'build','modules.lsrk','--release','--lean','--static-lib','libmodules.a','--emit-abi','abi'])
+    return code,replay
+
+def faults(code,replay):
     for name,before,after in csv.reader((oracle/'faults.tsv').open(),delimiter='\t'):
         assert code.count(before)==1, before
         (w/'fault.lsrk').write_text(code.replace(before,after)+'\n'+replay)
         run(2,'fault_'+name,[laser,'test','fault.lsrk'],refuse=True)
 
-if __name__=='__main__':
-    if sys.argv[1:]==['harvest']:
+def mutations(code,replay):
+    from audit import audit
+    results=[]
+    for record in audit(w,code,replay):
+        results.append(record)
+        print(record['name'], [r['result'] for r in record['results']],flush=True)
+        if not record['results'] or any(r['result']!='refused' for r in record['results']):
+            evidence['failed_steps'].append(record['name'])
+    evidence['rungs']['2'].extend(results)
+
+def main(mode):
+    import native
+    import suites
+    from concurrent.futures import ThreadPoolExecutor
+    evidence['failed_steps']=[]
+    if mode=='harvest':
         reference()
-    else:
-        try:
-            check()
-        finally:
-            if len(sys.argv)==1:
-                Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        return
+    if mode!='k':
+        assert reference()==(oracle/'vectors.tsv').read_text(), 'Rust reference changed'
+    code,replay=build()
+    if mode=='k':
+        run(2,'replay',[laser,'test','tests.lsrk'])
+        return
+    native.compile_native(w,oracle,rust,run)
+    if mode=='bench':
+        output=run(2,'benchmark',['./native','bench'])
+        print(output,end='')
+        Path('baseline.txt').write_text(output)
+        return
+    checked=native.adapter_vectors(w,oracle,run)
+    evidence['rungs']['2'][-1]['cases']=checked
+    native.bypass(w,oracle,run)
+    cycles=run(2,'cycles',['./native','cycles'])
+    assert cycles==(oracle/'cycles.tsv').read_text()
+    evidence['rungs']['2'][-1]['cases']=len(cycles.splitlines())
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        # Cargo has two jobs. Run at most two separate K processes alongside it.
+        integrated=pool.submit(suites.integrate,w,oracle,target,evidence,clean)
+        run(2,'replay',[laser,'test','tests.lsrk'])
+        assert evidence['rungs']['2'][-1]['passed']==replay.count('pub fn test_cli_')
+        audit=pool.submit(mutations,code,replay)
+        n=native.wasm(w,oracle,laser,run)
+        evidence['rungs']['2'][-1]['passed']=n
+        counts=native.generated(w,oracle,laser,run)
+        evidence['generated']=dict(line.split(' ',1) for line in counts.splitlines())
+        assert set(evidence['generated'])=={'debug','color','utf8','json'}
+        evidence['json']=evidence['generated']['json']
+        faults(code,replay)
+        if not integrated.result():
+            evidence['failed_steps'].append('integration')
+        audit.result()
+    if evidence['failed_steps']:
+        print('Failed:',', '.join(evidence['failed_steps']))
+        raise SystemExit(1)
+
+if __name__=='__main__':
+    mode=sys.argv[1:] or ['all']
+    if mode not in (['all'],['bench'],['harvest'],['k']):
+        raise SystemExit('usage: ./check.sh [bench|k|harvest]')
+    try:
+        main(mode[0])
+    except Exception as e:
+        evidence.setdefault('failed_steps',[]).append(clean(str(e)))
+        raise
+    finally:
+        if mode==['all']:
+            Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

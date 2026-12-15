@@ -1,5 +1,14 @@
 def mutations():
     return [
+        ('binary source digest','if pool.eq_at(t[at+6],hash.as_slice()): return 0','if true: return 0'),
+        ('overlay substitution','if index==replace: rows[2*i+1]=0','if index!=replace: rows[2*i+1]=0'),
+        ('source path equality','a.len==b.len and a.eq_at(0,b)','a.len==b.len'),
+        ('source uniqueness','if not text.eq_at(first,needle): continue','if first==start: continue'),
+        ('signed source shift','as_i64(after.len)-as_i64(before.len)','as_i64(before.len)-as_i64(after.len)'),
+        ("restart reap","if last==6: return 0","if last==6: return 7"),
+        ("held claim","if host_equal(a: resource,b: held): return 1","if host_equal(a: resource,b: held): return 2"),
+        ("missing capture","fields[12]=1","fields[12]=0"),
+        ("empty reply","previous==0 and chunk.len==0","previous==0 or chunk.len==0"),
         ('rebase','if action==3: return 8','if action==3: return 10'),
         ('orphan offer','if not issued: return 0','if issued: return 0'),
         ('optional reload URL','if has_url:', 'if not has_url:'),
