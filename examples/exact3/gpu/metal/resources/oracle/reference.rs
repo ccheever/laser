@@ -103,6 +103,7 @@ mod rust {
                 println!("gm_resources_word(h: {x}, value: {w})=={}", orig.finish());
             }
         }
+        batch::run();
         let old = std::panic::take_hook();
         std::panic::set_hook(Box::new(|_| {}));
         for bytes in [

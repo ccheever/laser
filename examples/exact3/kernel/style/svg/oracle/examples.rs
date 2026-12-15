@@ -1,0 +1,277 @@
+include!("svg_reference.inc");
+fn emit(kind: u32, s: &str, t: &str, r: &[u8], w: &[u32]) {
+    print!("svg ");
+    for byte in [
+        kind,
+        s.len() as u32,
+        t.len() as u32,
+        r.len() as u32,
+        w.len() as u32,
+    ]
+    .into_iter()
+    .flat_map(u32::to_le_bytes)
+    .chain(s.bytes())
+    .chain(t.bytes())
+    .chain(r.iter().copied())
+    .chain(w.iter().copied().flat_map(u32::to_le_bytes))
+    {
+        print!("{byte:02x}")
+    }
+    println!()
+}
+fn scalar(s: &str) {
+    let d = Length::parse(s);
+    let x = d.map_or(0, |d| dim(&d.dimension()));
+    emit(
+        0,
+        s,
+        "",
+        &[],
+        &[
+            x as u32,
+            (x >> 32) as u32,
+            attribute(false).accepts(s) as u32,
+            attribute(true).accepts(s) as u32,
+            d.map_or(0, |v| v.resolve(73.).to_bits()),
+        ],
+    );
+    if let Some(o) = TransformOrigin::parse(s) {
+        let (x, y) = (dim(&o.x), dim(&o.y));
+        let (u, v) = o.resolve(31., 73.);
+        emit(
+            1,
+            s,
+            &o.css(),
+            &[],
+            &[
+                x as u32,
+                (x >> 32) as u32,
+                y as u32,
+                (y >> 32) as u32,
+                u.to_bits(),
+                v.to_bits(),
+            ],
+        );
+    } else {
+        emit(1, s, "", &[], &[])
+    }
+    if let Some(o) = PaintOrder::parse(s) {
+        let [a, b, c] = o.0;
+        emit(2, s, &o.css(), &[], &[u32::from_le_bytes([a, b, c, 0])])
+    } else {
+        emit(2, s, "", &[], &[u32::MAX])
+    }
+    if let Some(a) = DashArray::parse(s) {
+        let mut data = vec![a.0.len() as u32];
+        data.extend(a.0.iter().map(|x| x.to_bits()));
+        data.extend(a.pattern(-1.25).into_iter().map(f32::to_bits));
+        emit(3, s, &a.css(), &[], &data)
+    } else {
+        emit(3, s, "", &[], &[])
+    }
+}
+fn paint(s: &str) {
+    if let Some(p) = Paint::parse(s) {
+        let (tag, id, color) = match &p {
+            Paint::None => (1, "", None),
+            Paint::CurrentColor => (2, "", None),
+            Paint::Color(c) => (3, "", Some(*c)),
+            Paint::Url(id, fallback) => match fallback {
+                PaintFallback::Default => (4, &**id, None),
+                PaintFallback::None => (5, &**id, None),
+                PaintFallback::CurrentColor => (6, &**id, None),
+                PaintFallback::Color(c) => (7, &**id, Some(*c)),
+            },
+        };
+        let mut bytes = id.as_bytes().to_vec();
+        let n = bytes.len() as u32;
+        let code = color.map(Paint::Color);
+        for wire in [false, true] {
+            bytes.truncate(n as usize);
+            if let Some(c) = &code {
+                bytes.extend(if wire { c.wire() } else { c.css() }.bytes())
+            }
+            let text = if wire { p.wire() } else { p.css() };
+            emit(4, s, &text, &bytes, &[tag, n])
+        }
+    } else if matches!(s, "url(#)" | "url()" | "url(#a" | "") {
+        emit(4, s, "", &[], &[0, 0])
+    }
+    if let Some(m) = MarkerRef::parse(s) {
+        let id = m.url().unwrap_or("");
+        emit(
+            5,
+            s,
+            &m.css(),
+            id.as_bytes(),
+            &[if id.is_empty() { 1 } else { 4 }, id.len() as u32],
+        )
+    } else {
+        emit(5, s, "", &[], &[0, 0])
+    }
+}
+fn filter(s: &str) {
+    use filter::FilterFn::*;
+    let Some(list) = ks_filter(s) else {
+        emit(6, s, "", &[], &[]);
+        return;
+    };
+    let mut words = vec![list.0.len() as u32];
+    let mut bytes = Vec::new();
+    for f in &list.0 {
+        let mut index = [0; 5];
+        let single = |k, v: f32| [k, v.to_bits(), 0, 0, 0];
+        match f {
+            Url(id) => {
+                index[0] = 1;
+                index[4] = id.len() as u32;
+                bytes.extend(id.bytes())
+            }
+            Blur(v) => index = single(2, *v),
+            Brightness(v) => index = single(3, *v),
+            Contrast(v) => index = single(4, *v),
+            DropShadow(a, b, c, d) => {
+                index = [5, a.to_bits(), b.to_bits(), c.to_bits(), d.is_some() as u32]
+            }
+            Grayscale(v) => index = single(6, *v),
+            HueRotate(v) => index = single(7, *v),
+            Invert(v) => index = single(8, *v),
+            Opacity(v) => index = single(9, *v),
+            Saturate(v) => index = single(10, *v),
+            Sepia(v) => index = single(11, *v),
+        }
+        words.extend(index)
+    }
+    emit(6, s, &list.wire(), &bytes, &words)
+}
+fn commands(s: &str) {
+    let v = view(s).map(|v| [v.x, v.y, v.width, v.height].map(f32::to_bits));
+    emit(7, s, "", &[], v.as_ref().map_or(&[][..], |a| &a[..]));
+    let mut w = Vec::new();
+    if let Some(path) = parse_d_motion(s) {
+        for c in path.0 {
+            w.push(c.verb as u32);
+            w.extend(c.args.map(|x| (x as f32).to_bits()))
+        }
+    }
+    emit(8, s, "", &[], &w);
+    let (prefix, ends) = path::parse_d_commands(s);
+    assert_eq!(parse_d(s), prefix);
+    let mut data = vec![parse_d_whole(s).is_some() as u32, ends.len() as u32];
+    data.extend(ends.into_iter().map(|i| i as u32));
+    data.extend(shape_words(Some(prefix)));
+    emit(11, s, "", &[], &data);
+    let pts = parse_points(s)
+        .into_iter()
+        .flat_map(|(x, y)| [x.to_bits(), y.to_bits()])
+        .collect::<Vec<_>>();
+    emit(12, s, "", &[], &pts);
+    let authored = path::parse_d_authored(s).map(|v| {
+        v.into_iter()
+            .map(|c| (c.verb, c.args.map(f64::to_bits)))
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(
+        authored,
+        parse_d_motion(s).map(|p| p
+            .0
+            .into_iter()
+            .map(|c| (c.verb, c.args.map(f64::to_bits)))
+            .collect::<Vec<_>>())
+    );
+}
+fn main() {
+    let o = TransformOrigin {
+        x: D::Calc(50., 5.),
+        y: D::Points(12.),
+    };
+    let (x, y) = o.resolve(80., 50.);
+    emit(13, "", &o.css(), &[], &[x.to_bits(), y.to_bits()]);
+    for s in include_str!("svg_cases.inc").lines().chain([
+        "",
+        " ",
+        "\t",
+        "\u{a0}2px\u{3000}",
+        "\x0b4\x0b",
+        "\n4,\r\n 5",
+        "url(#x\0y)",
+        "\0",
+        "#fff",
+        "0%",
+        "center center",
+        "top top",
+        "right right",
+        "2% bottom -1px",
+        "bottom 3%",
+        "left left",
+        "top 0 0",
+        "2% 4% 0 0",
+        "5 6 7 8",
+        "url( #a )",
+        "url( ''#'' )",
+    ]) {
+        scalar(s);
+        paint(s);
+        filter(s);
+        commands(s);
+    }
+    for n in [63, 64, 65] {
+        scalar(&"1 ".repeat(n));
+    }
+    let env = Env::default();
+    for (w, h) in [
+        (100., 50.),
+        (33., 45.),
+        (1.5, 0.01),
+        (2., 3.),
+        (0., 0.),
+        (1., -2.),
+        (-2., 8.),
+        (f32::MAX, 2.),
+        (f32::INFINITY, 1.),
+        (f32::from_bits(1), 1.),
+    ] {
+        let d = Viewport {
+            width: w,
+            height: h,
+            env: &env,
+        }
+        .diagonal();
+        emit(9, "", "", &[], &[w.to_bits(), h.to_bits(), d.to_bits()]);
+        for (u, v) in [
+            (None, None),
+            (Some(1.), None),
+            (None, Some(2.)),
+            (Some(0.), Some(2.)),
+            (Some(3.), Some(4.)),
+            (Some(20.), Some(40.)),
+            (Some(-1.), Some(2.)),
+            (Some(f32::NAN), Some(2.)),
+            (Some(3.), Some(f32::NAN)),
+            (Some(0.001), Some(0.02)),
+        ] {
+            for kind in 0..3 {
+                let (x, y) = (1.25f32, -2.5f32);
+                let a = if kind == 2 { Some(u.unwrap_or(0.)) } else { u };
+                let b = if kind == 2 { a } else { v };
+                let path = match kind {
+                    0 => ellipse(x, y, a, b),
+                    1 => ks_rectangle(x, y, w, h, a, b),
+                    _ => circle(x, y, a.unwrap()),
+                };
+                let mut words = vec![
+                    (kind == 1) as u32,
+                    x.to_bits(),
+                    y.to_bits(),
+                    w.to_bits(),
+                    h.to_bits(),
+                    a.unwrap_or(0.).to_bits(),
+                    b.unwrap_or(0.).to_bits(),
+                    a.is_some() as u32 + 2 * b.is_some() as u32,
+                ];
+                words.extend(shape_words(path));
+                emit(10, "", "", &[], &words)
+            }
+        }
+    }
+}

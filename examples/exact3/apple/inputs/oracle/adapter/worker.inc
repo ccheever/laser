@@ -8,6 +8,41 @@ self.host_origin = if crate::k::ai_needs_origin(self.last_ms).unwrap() {
 } else {
     None
 };
+// @post_input
+if let Some(q)=queued.as_mut(){*q=false}
+let visible=if identity.is_null() {self.shown()} else {None};
+let shown=match crate::k::ai_input(!identity.is_null(),visible.is_some()).unwrap(){
+    1=>*identity,
+    2=>visible.unwrap(),
+    0=>{
+        self.error="missing shown identity; query shown_identity first".into();
+        return false;
+    }
+    _=>unreachable!(),
+};
+self.queue_input(t,shown,input,queued)
+// @take_waiting_ms
+if let Some(rev)=self.drain_mailbox(){return Some(rev)}
+let deadline=std::time::Instant::now()+std::time::Duration::from_millis(timeout_ms);
+let mut seen=self.meta.0.lock().unwrap().publish_seq;
+loop {
+    if let Some(rev)=self.drain_mailbox(){return Some(rev)}
+    let now=std::time::Instant::now();
+    let expired=u64::from(now>=deadline);
+    if crate::k::ai_wait(expired,1,seen,seen,false).unwrap()==0 {break}
+    let m=self.meta.0.lock().unwrap();
+    match crate::k::ai_wait(expired,1,seen,m.publish_seq,m.closed).unwrap(){
+        0=>break,
+        1=>{seen=m.publish_seq;continue}
+        2=>{},
+        _=>unreachable!(),
+    }
+    let (guard,res)=self.meta.1.wait_timeout(m,deadline-now).unwrap();
+    seen=guard.publish_seq;
+    drop(guard);
+    if res.timed_out(){break}
+}
+self.drain_mailbox()
 // @sample
 let raw = match self.now_fn {
     Some(f) => unsafe { f() },

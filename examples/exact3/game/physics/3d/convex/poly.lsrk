@@ -157,6 +157,7 @@ fn p3_clip_feature(g: P3Geometry, s: Slice[u32], face: u32, p: GMV3) -> u32:
 fn p3_convex_flip_hit(w: P3Witness) -> P3Witness:
 	return P3Witness(a: w.b, b: w.a, i: w.j, j: w.i)
 
+@export_abi
 fn p3_convex_flip(p: P3Patch) -> P3Patch:
 	var r=p
 	r.n=gm_v3_neg(p.n)

@@ -21,7 +21,7 @@ valid until their owner consumes or releases them.
 | DirectorySeed (CleanupUnlocked, ParentFlushFailsOnce, RelativeUnresolved, SkipParentFlush, SkipMissingDropFlush, WriteInPlace, DoneAtWrite, DirectoryOpenFails, DirectoryOpenFailureReturned, FullAt) | GnDirectorySeed | Store selects fault point |
 | DirectoryStore (open, open_seeded, open_through, directory, stopping, seeded, steps, take_steps, put_through, put, get, drop, names) | gn_store_ | Store owns lock, temp and step log. Rename commits. Host performs filesystem requests. |
 | held::Line (Event, Args, Draw), script | gn_script | Parser owns tick order, argument bytes and first refusal |
-| held::Drawn (frames, picture, report, render_workload, hash, sound), digest | GnDrawn, gn_digest | Held run accumulates captures from successful frames |
+| held::Drawn (frames, picture, report, render_workload, hash, sound), digest | GnDrawn, gn_frame_hash | Held run accumulates captures from successful frames |
 | held::RenderWorkload (render_passes, draws, direct_indices, direct_vertices, indirect_draws) | gn_work_ | Capture counts commands, with two limbs per direct count |
 | held::FrameMetrics (mean_luma, p5, p50, p95, p99, clipped_pct, left_mean_luma, right_mean_luma), frame_metrics | gn_metrics | K owns histogram and totals, writes eight float bit patterns on success |
 | held::run, run_with, run_on, run_on_with, json, png, write, write_seeded | gn_held_ | Held driver owns script cursor, output order and image buffers, host executes I/O |
@@ -68,7 +68,8 @@ table identifies the actual state owners in the mixed build.
 | command, script, names, reload | K retains parser state between tokens or lines, withholds publication on refusal, and emits tags, bit patterns, byte spans and ordered target ticks. Rust retains owned OS paths and strings and constructs typed events. The reload operator chooses held and staged refusals in K. Session calls and response formatting are still Rust. |
 | pacing, turn, events | The K deadline is a duration pair. A turn is an ordered sequence of requests to the display, session, clock and consumers. The carrier retains actual device objects, forwards their replies, and stores the completed turn and counters. K chooses resize, input, suspend, wake, acquisition and visibility effects. The event receiver, panic boundary and threads stay in Rust. |
 | pointer, display, screen | K decides cursor requests, capture ownership, button transitions, pixel comparison, recovery retries, surface timing, adapter admission and drawable acquisition. The host holds grab and layer lifetimes, submits work and reports OS or GPU failures. |
-| metrics, png, envelope, capture | K owns the histogram, byte layout, checksums, span counts, script advancement and draw retries. The carrier lends storage and retains frame objects. The report model, game frame encoding, digest, output writing and outer capture loop still run in Rust. |
+| metrics, png, envelope, capture | K owns the histogram, byte layout, checksums, span counts, script advancement and draw retries. The carrier lends storage and retains frame objects. The report model, game frame encoding, file handles and outer capture loop still run in Rust. |
+| publication | K hashes the length-prefixed frame, selects the owner spelling, number text, entry limit, visibility and output operations. Rust holds the session and receives the operations, assembles the outer JSON and formats the hash line. |
 | writer, store | K chooses directory and lock operations, cleanup, ordering, failure precedence, temporary writes and publication. The shim owns the PathBuf, File and directory iterator handles, the log and the storage lent for sorting. The caller drops file handles on return. |
 | restore, shelf | K requests game creation and restore operations, chooses recovery and builds the origin bytes from encoded arguments and facts. The host owns the typed configuration, producer functions and session, and performs file reads. |
 | atlas, examples | K builds pixels and initial parameters, selects timeout and verification policy, plans texture retirement, orders keys and validates a digest. The host owns fixture types, event loops, drawing and platform registration. |
@@ -93,7 +94,9 @@ No install or toolchain download is part of this check.
   replays with all three arms, seeds individual faults and links the
   pinned crate. It then runs the native and native-sound Rust tests
   through a private overlay and writes evidence.json. Cargo runs offline
-  with the lockfile. The two package logs stay in CARGO_TARGET_DIR.
+  with the lockfile. In the private workspace only the native package's
+  test profile uses opt-level 0 and debug 0. Assertions, overflow checks
+  and dependency profiles are unchanged. The two package logs stay in CARGO_TARGET_DIR.
 - `./check.sh replay script store` selects committed vector groups.
   Omit the names for all groups. This requires no Rust source.
 - `./check.sh build` verifies and builds the joined library. RUST_TREE
@@ -105,7 +108,14 @@ No install or toolchain download is part of this check.
   the count per file. The committed reports describe the samples used.
 
 Generated bindings, static archives and patched sources are build
-outputs. Handwritten scaffolding currently includes 1,084 Rust oracle and
-benchmark lines, 740 Python harness lines, 393 private K test lines,
-832 Rust adapter lines and 340 Python adapter lines. These counts exclude
-all generated source, fixtures, vendored K and ported code.
+outputs. Handwritten scaffolding excludes generated source, fixtures,
+vendored K and ported code. Physical counts are listed below.
+
+| Scaffolding | Lines |
+| --- | ---: |
+| Rust oracle and benchmark | 1,163 |
+| Python runner and oracle | 786 |
+| Private K tests | 404 |
+| Rust adapter | 900 |
+| Python adapter including inline Rust | 352 |
+| Shell runners | 23 |

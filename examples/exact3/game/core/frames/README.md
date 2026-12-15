@@ -54,14 +54,34 @@ reproduce the sparse index costs or allocation guarantees.
 
 The scratch adapter calls the exported K selectors in each of the six
 Rust implementation files and replaces the whole shared-fold body, dependency
-edit planning in judge_publish, target ordering and deduplication.
+edit planning in both judge_publish and judge_publish_retained, target
+ordering and deduplication.
 The Rust driver still runs the game and manages its heterogeneous values.
 The separate vector replay drives the K transaction through publication.
-Integration evidence covers only the forwarded operations. In particular
-the release retained-row fast path still computes its own read delta.
+A six-frame release game requires an observed K completion on the
+retained path. Its stable instance changes its deadline from tick 2 to
+tick 4. The old deadline no longer wakes the scope.
 The test-only sparse directory and single-reader spare index in oracle/
 exercise private inputs. The general session still needs typed Store
 ownership and reclamation.
+
+## Retained immutable rows
+
+For a run whose keys stayed in order, `gc_frames_warm` checks the saved
+slot and birth, skips equal tokens and writes one Looks edit for each
+change. `gc_frames_refresh` publishes that batch through the shared
+Looks implementation. The fast path requires increasing physical slots
+and unchanged owners. A stale hint or a different order requests the
+general path. See [the loan contract](NOTES.md).
+
+This part is standalone K. The Rust adapter still manages heterogeneous
+Look comparison and allocation. The [warm vectors](oracle/warm.txt)
+come from the original instance and presentation cost tests. They
+cover unseeded counts and work for stable rows. They omit the seeded
+rejudgment, duplicate and allocation faults, dense arrivals and timing.
+The four execution paths use tiles of at most 32 descriptors. A native
+ABI check also plans each complete input in one call, up to 64,000
+rows, and checks every change descriptor.
 
 ## Running checks
 
@@ -89,13 +109,13 @@ LASER_CACHE_DIR are optional. Without them the check uses temporary
 storage. Compare the receipt to [the recorded run](evidence.json).
 The wrapper leaves the checkout unchanged, including that file.
 After merging providers, run `./check.sh inputs` to check the pin and
-recompute the library, main, extra and adapter digests without Rust.
+recompute the library, main, extra, warm and adapter digests without Rust.
 If they changed, run the full check and review its scratch receipt
 before replacing the recorded file.
 
 Use `./check.sh replay` for the main three-arm tests, `./check.sh extra`
 for key, clock, turn, break and dependency edits, and `./check.sh folds`
-for the fold tests. The full command also runs the private storage
+for the fold tests. Use `./check.sh warm` for the retained rows. The full command also runs the private storage
 fixtures and all three replay programs on release wasm32. The adapter
 records successful K returns for each binding and fails if a probe
 accepts an injected early return. A separate release game compares
@@ -108,8 +128,8 @@ resident memory of the combined sorting process. The results describe
 only the target-order workload. See [the audit notes](research.md) for
 mutation commands and the limits of the implementation.
 
-The port contains 700 production K lines. Separate scaffolding comprises
-366 lines of Rust harvesters, 1,169 lines of K tests and private providers,
-610 lines of Python, 18 lines of JavaScript and a 45-line shell entry.
-The adapter directory adds 475 lines of Rust, Python and shell. Counts
+The port contains 772 production K lines. Separate scaffolding comprises
+400 lines of Rust harvesters, 1,325 lines of K tests and private providers,
+696 lines of Python, 18 lines of JavaScript and a 45-line shell entry.
+The adapter directory adds 517 lines of Rust, Python and shell. Counts
 exclude generated bindings, vectors and upstream fixtures.

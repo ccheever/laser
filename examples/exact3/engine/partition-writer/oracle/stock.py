@@ -2,7 +2,7 @@ import os, shutil, pathlib, subprocess, json
 
 P=pathlib.Path
 tree=P(os.environ['RUST_TREE']) if os.environ.get('RUST_TREE') else None
-base=P(os.environ['CARGO_TARGET_DIR']).parent/'pw'
+base=P(os.environ.get('PW_WORK', P(os.environ['CARGO_TARGET_DIR']).parent/'pw'))
 overlay=base/'tree'
 crate=overlay/'engine/partition-writer'
 capture=base/'capture'
@@ -14,6 +14,24 @@ def reset():
     shutil.copytree(tree/'engine/partition-writer',crate,dirs_exist_ok=True)
     (crate/'src/lib.rs').touch()
     (crate/'examples/device_worker.rs').touch()
+
+stock_cmd='cargo test --locked --offline --release -p exact-partition-writer --lib -- --include-ignored --test-threads=2'
+
+def copy_capture(previous):
+    """The Rust-only capture is independent of the installed K compiler."""
+    old=P(previous)
+    assert old.resolve()!=base.resolve()
+    text=(old/'stock.log').read_text()
+    assert 'test result: ok. 230 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;' in text
+    assert (old/'tree/Cargo.lock').read_bytes()==(tree/'Cargo.lock').read_bytes()
+    for f in (tree/'engine/partition-writer').rglob('*.rs'):
+        if f.name.endswith('tests.rs') or f.parent.name=='tests':
+            assert f.read_bytes()==(old/'tree'/f.relative_to(tree)).read_bytes()
+    capture.mkdir(exist_ok=True)
+    for group in P('oracle').glob('*.jsonl'):
+        shutil.copyfile(old/'capture'/group.stem,capture/group.stem)
+    shutil.copyfile(old/'stock.log',base/'stock.log')
+    return stock_cmd
 
 def observe():
     reset()
@@ -32,7 +50,7 @@ def observe():
     from instrument import instrument
     instrument(crate/'src')
     os.environ['PW_CAPTURE']=str(capture)
-    cmd='cargo test --locked --offline --release -p exact-partition-writer --lib -- --include-ignored --test-threads=2'
+    cmd=stock_cmd
     with (base/'stock.log').open('w') as log:
         subprocess.run(cmd.split(),cwd=overlay,check=True,stdout=log,stderr=subprocess.STDOUT)
     return cmd

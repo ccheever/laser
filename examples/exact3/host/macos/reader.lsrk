@@ -22,5 +22,17 @@ pub fn mac_reader(header, webview, worker: bool, edit dst: Slice[u8]) -> u64:
 	else:
 		n=mac_append(edit dst:, n:, value: b"if exact_session_webview_sizes(current, sessionID, &target, doc, width, height) {\n        host.take()\n      }\n      return true")
 	n=mac_append(edit dst:, n:, value: b"\n    },\n")
-	n=mac_append(edit dst:, n:, value: b"    csp: \"default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:image/png data:image/jpeg data:image/webp data:image/gif; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'\", rules: \"[{\\\"trigger\\\":{\\\"url-filter\\\":\\\".*\\\"},\\\"action\\\":{\\\"type\\\":\\\"block\\\"}}]\")\n  return true\n}\n")
-	return n
+	let script=b"script-src 'unsafe-inline'"
+	let pos=base_find(s:WV_CSP,needle:script,start:0)
+	if pos<0: return 0xffffffffffffffff
+	n=mac_append(edit dst:,n:,value:b"    csp: \"")
+	n=mac_append(edit dst:,n:,value:WV_CSP.take(as_u32(pos)))
+	n=mac_append(edit dst:,n:,value:b"script-src 'none'")
+	n=mac_append(edit dst:,n:,value:WV_CSP.tail(as_u32(pos)+script.len))
+	n=mac_append(edit dst:,n:,value:b"\", rules: \"")
+	for i in 0..<WV_RULE.len:
+		let c=WV_RULE[i]
+		if c==34 or c==92: n=mac_append(edit dst:,n:,value:b"\\")
+		if n<as_u64(dst.len): dst[as_u32(n)]=c
+		n+=1
+	return mac_append(edit dst:,n:,value:b"\")\n  return true\n}\n")

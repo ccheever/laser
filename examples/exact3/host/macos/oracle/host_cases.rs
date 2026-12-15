@@ -1,0 +1,86 @@
+// Native-only effect comparison against the pinned sources.rs counterpart.
+use std::{fs, path::{Path,PathBuf},io::{self,Read}};
+#[path="stock/launch.rs"] mod reference;
+mod adapter {
+    pub(crate) mod k { include!("abi/mac.rs"); }
+    pub(crate) fn render(f:impl Fn(&mut [u8])->Result<u64,k::LaserError>)->String{
+        let mut bytes=vec![0;f(&mut []).unwrap() as usize];
+        assert_eq!(f(&mut bytes).unwrap(),bytes.len() as u64);
+        String::from_utf8(bytes).unwrap()
+    }
+}
+include!("sources.rs");
+
+fn launch() {
+    use std::os::unix::{fs::symlink,ffi::OsStrExt};
+    let app=Path::new("app");
+    fs::create_dir(app).unwrap();
+    let mut n=0;
+    let mut check=|names:&[&str]| {
+        let names:Vec<String>=names.iter().map(|s|s.to_string()).collect();
+        let expected=reference::sources(app,&names);
+        let actual=sources(app,&names);
+        assert_eq!(actual,expected,"case {n}");
+        n+=1;
+    };
+    check(&[]);
+    let mut dir=app.to_owned();
+    for component in ["modules","sample","apple","launch"] {
+        check(&["sample"]);
+        dir.push(component);
+        fs::create_dir(&dir).unwrap();
+    }
+    check(&["sample"]);
+    for file in [".swift","ignored.SWIFT","a.txt","z.swift","é.swift","a.swift","0.swift"] {
+        fs::write(dir.join(file),"").unwrap();
+        check(&["sample"]);
+    }
+    fs::create_dir(dir.join("dir.swift")).unwrap();
+    check(&["sample"]);
+    fs::remove_dir(dir.join("dir.swift")).unwrap();
+    let bad=dir.join(std::ffi::OsStr::from_bytes(b"bad\xff.swift"));
+    match fs::write(&bad,"") {
+        Ok(())=>{
+            check(&["sample"]);
+            fs::remove_file(&bad).unwrap();
+        }
+        Err(e)=>{
+            // APFS refuses this filename before read_dir can see it.
+            assert!(cfg!(target_os="macos") && e.raw_os_error()==Some(92));
+            let mut state=[6,0];
+            let bytes=bad.as_os_str().as_bytes();
+            assert_eq!(adapter::k::mac_launch_step(1,bytes,&mut state).unwrap(),7);
+            assert_eq!(adapter::k::mac_launch_step(1,bytes,&mut state).unwrap(),10);
+        }
+    }
+    symlink("a.swift",dir.join("link.swift")).unwrap();
+    check(&["sample"]);
+    fs::remove_file(dir.join("link.swift")).unwrap();
+    symlink("sample",app.join("modules/other")).unwrap();
+    check(&["sample","other"]);
+    fs::remove_file(app.join("modules/other")).unwrap();
+    let other=app.join("modules/other/apple/launch");
+    fs::create_dir_all(&other).unwrap();
+    fs::write(other.join("b.swift"),"").unwrap();
+    check(&["sample","other"]);
+    check(&["other","sample"]);
+    println!("{n}");
+}
+
+fn main(){
+    launch();
+    let mut input=Vec::new();
+    io::stdin().read_to_end(&mut input).unwrap();
+    for len in [0,1,55,56,63,64,65,119,120,127,128,129,8191,8192,8193,65539,1048577] {
+        for size in [1,7,63,64,65,8192,32768] {
+            if size==1 && len>65539 {continue}
+            let mut state=[0;75];
+            let mut digest=[0;64];
+            for part in input[..len].chunks(size) {
+                assert_eq!(adapter::k::mac_digest_step(part,false,&mut state,&mut digest).unwrap(),1);
+            }
+            assert_eq!(adapter::k::mac_digest_step(&[],true,&mut state,&mut digest).unwrap(),2);
+            println!("{len} {size} {}",std::str::from_utf8(&digest).unwrap());
+        }
+    }
+}

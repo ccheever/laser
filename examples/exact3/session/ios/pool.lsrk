@@ -131,3 +131,95 @@ pub fn ios_container(id, path: Slice[u8]) -> bool:
 				if path.eq_at(i-id.len,id): found=true
 	if path.len-start==2 and path.eq_at(start,b".."): return false
 	return found
+
+// Watch a timeout on the same simulator once. Other failures are final.
+@export_abi
+pub fn ios_watch(previous, environment: bool) -> bool:
+	return environment and not previous
+
+// 0 record holder, 1 I/O failure, 2 read holder, otherwise wait in ms.
+@export_abi
+pub fn ios_lock(blocked, error, remaining: bool) -> u32:
+	if error: return 1
+	if not blocked: return 0
+	if remaining: return 20
+	return 2
+
+@export_abi
+pub fn ios_resource(id, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=HostWriter(at: 0, failed: false)
+	let _=host_write(edit w:, edit dst:, s: b"simulator:pool:")
+	if id.len==0:
+		let _=host_write(edit w:, edit dst:, s: b"pending:")
+		let _=host_write(edit w:, edit dst:, s: name)
+	else:
+		let _=host_write(edit w:, edit dst:, s: id)
+	return host_result(w)
+
+// Field order follows the durable simulator record. Even an empty string
+// is distinct from a missing optional value. No short write is published.
+@export_abi
+pub fn ios_row(name, id, app, alternate, container: Slice[u8], primary, secondary, path: bool, idle: u64, disposable: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=HostWriter(at: 0, failed: false)
+	let _=host_write(edit w:, edit dst:, s: b"{\"name\":")
+	let _=host_quote(edit w:, edit dst:, s: name)
+	let _=host_write(edit w:, edit dst:, s: b",\"id\":")
+	let _=host_quote(edit w:, edit dst:, s: id)
+	let _=host_write(edit w:, edit dst:, s: b",\"app\":")
+	if primary:
+		let _=host_quote(edit w:, edit dst:, s: app)
+	else:
+		let _=host_write(edit w:, edit dst:, s: b"null")
+	if secondary:
+		let _=host_write(edit w:, edit dst:, s: b",\"alternate\":")
+		let _=host_quote(edit w:, edit dst:, s: alternate)
+	let _=host_write(edit w:, edit dst:, s: b",\"container\":")
+	if path:
+		let _=host_quote(edit w:, edit dst:, s: container)
+	else:
+		let _=host_write(edit w:, edit dst:, s: b"null")
+	let _=host_write(edit w:, edit dst:, s: b",\"idle\":")
+	let _=host_dec(edit w:, edit dst:, x: idle)
+	if disposable:
+		let _=host_write(edit w:, edit dst:, s: b",\"disposable\":true")
+	let _=host_write(edit w:, edit dst:, s: b"}")
+	return host_result(w)
+
+// Issue shutdown before delete. A successful delete supersedes any
+// shutdown error. A failed delete always preserves the ownership file.
+@export_abi
+pub fn ios_delete(prev: u32, found, booted, shutdown_error, delete_error: bool) -> u32:
+	if prev==0:
+		if not found: return 3
+		if booted: return 1
+		return 2
+	if prev==1: return 2
+	if prev==2:
+		if not delete_error: return 3
+		if shutdown_error: return 5
+		return 4
+	return 0
+
+// Process authority is a dense prefix. 0 look up, 1 append, 2 erase
+// first after a stop, 3 forget all matches after an uninstall, 4 revoke.
+// Return a slot for lookup and the next length for mutations.
+@export_abi
+pub fn ios_pid(edit pids: Slice[i32], count, mode: u32, pid: i32) -> i64:
+	facets fuel
+	if count>pids.len or mode>4: return -2
+	if mode==4: return 0
+	if mode==1:
+		if count==pids.len: return -1
+		pids[count]=pid
+		return as_i64(count)+1
+	var n: u32=0
+	for i in 0..<count:
+		if pids[i]==pid:
+			if mode==0: return as_i64(i)
+			if mode==3 or n==i: continue
+		if n!=i: pids[n]=pids[i]
+		n+=1
+	if mode==0: return -1
+	return as_i64(n)

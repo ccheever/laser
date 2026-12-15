@@ -1,0 +1,36 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/webmodes.lsrk --release --lean --static-lib $TMPDIR/libwebmodes.a --emit-abi $TMPDIR",
+      "$LASER build $TMPDIR/webmodes.lsrk --release --lean --target=wasm32 -o $TMPDIR/modes.wasm"
+    ],
+    "native64": {
+      "approved": 76,
+      "residual": 47
+    },
+    "wasm32": {
+      "approved": 76,
+      "residual": 47
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 $TMPDIR/harvest.rs -o $TMPDIR/harvest",
+      "$TMPDIR/harvest",
+      "$LASER test $TMPDIR/cases.lsrk --json",
+      "$LASER test $TMPDIR/cases.lsrk --json"
+    ],
+    "passed": 19,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "mutations": 1
+  }
+}

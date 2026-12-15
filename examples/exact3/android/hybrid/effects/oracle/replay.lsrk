@@ -1,0 +1,129 @@
+fn ah_check_headers(x, want: Slice[u8]) -> bool:
+	facets fuel
+	var err: FixedArray[u8, 128]=fixed_new()
+	var offsets: FixedArray[u32, 1024]=fixed_new()
+	let n=ah_http_decode_http_headers(data: x, edit spans: offsets.as_mut_slice(), edit err: err.as_mut_slice())
+	if want[0]==0: return n==-3-as_i64(want.len-1) and err.as_slice().eq_at(0, want.tail(1))
+	if n!=as_i64(scene_wide(b: want, i: 5)): return false
+	var pos=5+8*want.read_u32_le(1)
+	let count=2*as_u32(n)
+	for j in 0..<count:
+		let length=offsets[2*j+1]
+		if as_u64(length)!=scene_wide(b: want, i: 13+j*8): return false
+		if base_compare(a: want.tail(pos).take(length), b: x.tail(offsets[2*j]).take(length))!=0: return false
+		pos+=length
+	return pos==want.len
+
+fn ah_effects_http(tag: u32, x, want: Slice[u8]) -> bool:
+	facets fuel
+	var err: FixedArray[u8, 128]=fixed_new()
+	if tag==10: return ah_check_headers(x:, want:)
+	if tag==14: return ah_http_failure_kind_from_wire(x.read_u32_le(0))==as_u32(want[0])
+	var start: u32=0
+	if tag==13: start=4+x.read_u32_le(0)
+	let n=x.read_u32_le(start)
+	var desc: FixedArray[u64, 1024]=fixed_new()
+	for i in 0..<n:
+		desc[i]=scene_wide(b: x, i: start+4+8*i)
+	let src=desc.as_slice().take(n)
+	let data=x.tail(start+4+8*n)
+	if tag==13:
+		return ah_http_preload_stands_in(method: x.tail(4).take(start-4), sizes: src.tail(1), headers: data)==(want[0]!=0)
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	var size: i64=0
+	dst[0]=91
+	if tag==11:
+		if ah_http_encode_http_headers(desc: src, data:, edit dst: dst.as_mut_slice().take_mut(want.len-1), edit err: err.as_mut_slice())!=-1 or dst[0]!=91: return false
+		size=ah_http_encode_http_headers(desc: src, data:, edit dst: dst.as_mut_slice().take_mut(want.len), edit err: err.as_mut_slice())
+	else:
+		if ah_http_encode_http_requests(desc: src, data:, edit dst: dst.as_mut_slice().take_mut(want.len-1), edit err: err.as_mut_slice())!=-1 or dst[0]!=91: return false
+		size=ah_http_encode_http_requests(desc: src, data:, edit dst: dst.as_mut_slice().take_mut(want.len), edit err: err.as_mut_slice())
+	return size==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+fn ah_effects_case(tag: u32, x, want: Slice[u8], edit st: Slice[u64], edit store: Slice[u8]) -> bool:
+	facets fuel
+	if tag>=10: return ah_effects_http(tag:,x:,want:)
+	if tag==0:
+		for i in 0..<st.len:
+			st[i]=0
+		return true
+	if tag==1:
+		if not ah_clipboard_observe(edit st:, session: scene_wide(b: x, i: 0), generation: x.read_u32_le(8), lifecycle: as_i64(scene_wide(b: x, i: 16)), account: as_i64(scene_wide(b: x, i: 24))): return false
+	if tag==2: return ah_clipboard_push(edit st:, edit queue: store, text: x)>=0
+	if tag==3:
+		var dst: FixedArray[u8, 512]=fixed_new()
+		let size=ah_clipboard_next(edit st:, queue: store, edit dst: dst.as_mut_slice())
+		if want.len==0: return size==-3
+		if size!=as_i64(want.len-8) or not dst.as_slice().eq_at(0, want.tail(8)): return false
+	if tag==5:
+		let _=ah_clipboard_finish(edit st:, ticket: scene_wide(b: x, i: 0), success: x[8]!=0)
+	return ah_clipboard_active_ticket(st)==scene_wide(b: want, i: 0)
+
+// These are storage and invalid-state cases that a Rust Vec cannot pass.
+pub fn test_ah_effects_queue_loans() -> bool:
+	var a: FixedArray[u64,15]=fixed_new()
+	var b: FixedArray[u8,15]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	if not ah_clipboard_observe(edit st: a.as_mut_slice(), session: 8, generation: 1, lifecycle: 1, account: 1): return false
+	if ah_clipboard_push(edit st: a.as_mut_slice(), edit queue: b.as_mut_slice(), text: b"x")!=1: return false
+	if ah_clipboard_push(edit st: a.as_mut_slice(), edit queue: b.as_mut_slice(), text: b"y")!=1: return false
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice().take_mut(0))!=-1: return false
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=1 or d[0]!=120: return false
+	if ah_clipboard_finish(edit st: a.as_mut_slice(),ticket: 0, success: true): return false
+	if not ah_clipboard_finish(edit st: a.as_mut_slice(),ticket: 1, success: false): return false
+	if ah_clipboard_finish(edit st: a.as_mut_slice(),ticket: 1, success: true): return false
+	if ah_clipboard_push(edit st: a.as_mut_slice(), edit queue: b.as_mut_slice(), text: b"z")!=1 or a[7]!=5: return false
+	if ah_clipboard_push(edit st: a.as_mut_slice(), edit queue: b.as_mut_slice(), text: b"ab")!=-1: return false
+	if ah_clipboard_push(edit st: a.as_mut_slice(), edit queue: b.as_mut_slice(), text: b"q")!=1 or a[7]!=0: return false
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=1 or d[0]!=121: return false
+	if not ah_clipboard_finish(edit st: a.as_mut_slice(),ticket: 2, success: true): return false
+	a[5]=0xffffffffffffffff
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=-3: return false
+	a[5]=2
+	a[11]=1
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=-3: return false
+	a[7]=13
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	a[7]=0
+	a[8]=16
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	a[8]=8
+	a[7]=9
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	return ah_clipboard_next(edit st: a.as_mut_slice().take_mut(14), queue: b.as_slice(), edit dst: d.as_mut_slice())==-2
+
+// Exercise sizes that would take four GiB or more in the Rust fixtures.
+fn ah_effects_large(field: u32, message: Slice[u8]) -> bool:
+	var d: FixedArray[u64,8]=fixed_new()
+	var err: FixedArray[u8,100]=fixed_new()
+	var data: FixedArray[u8,1]=fixed_new()
+	var outbuf: FixedArray[u8,4]=fixed_new()
+	d[0]=1
+	d[4]=1
+	var index=field
+	if field<2:
+		index=field
+	else:
+		if field==2: index=0
+		if field>=3 and field<7: index=field-1
+		if field==7: index=7
+	d[index]=4294967296
+	outbuf[0]=31
+	var size: i64=0
+	if field<2:
+		size=ah_http_encode_http_headers(desc: d.as_slice().take(3), data: data.as_slice(), edit dst: outbuf.as_mut_slice(), edit err: err.as_mut_slice())
+	else:
+		size=ah_http_encode_http_requests(desc: d.as_slice(), data: data.as_slice(), edit dst: outbuf.as_mut_slice(), edit err: err.as_mut_slice())
+	if size!=-3-as_i64(message.len) or not err.as_slice().eq_at(0,message) or outbuf[0]!=31: return false
+	d[index]=4294967295
+	return ah_http_admit(desc: d.as_slice(), data: data.as_slice(), requests: field>=2, edit err: err.as_mut_slice())==-2
+
+pub fn test_ah_effects_limits() -> bool:
+	if not ah_effects_large(field: 0,message: b"http.header-frame: count 4294967296 overflows u32"): return false
+	if not ah_effects_large(field: 1,message: b"http.header-frame: length 4294967296 overflows u32"): return false
+	if not ah_effects_large(field: 2,message: b"http.frame-overflow: the request count is 4294967296"): return false
+	if not ah_effects_large(field: 3,message: b"http.frame-overflow: a method is 4294967296"): return false
+	if not ah_effects_large(field: 4,message: b"http.frame-overflow: a URL is 4294967296"): return false
+	if not ah_effects_large(field: 5,message: b"http.frame-overflow: a header count is 4294967296"): return false
+	if not ah_effects_large(field: 6,message: b"http.frame-overflow: a header is 4294967296"): return false
+	return ah_effects_large(field: 7,message: b"http.frame-overflow: a body is 4294967296")

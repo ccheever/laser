@@ -49,6 +49,7 @@ pub fn gm_accept(edit s: Slice[u64], stamp: u64) -> u32:
 			if s[j]!=0:
 				slot=j
 				break
+		if s[slot]==0: return 1
 		s[slot]-=1
 		s[GM_UNMEASURED]+=1
 		let done=gm_erase(edit s:, first: 0, n: 1)
@@ -60,6 +61,7 @@ pub fn gm_accept(edit s: Slice[u64], stamp: u64) -> u32:
 @export_abi
 pub fn gm_admit(edit s: Slice[u64], n: u64) -> u32:
 	facets no_gc, fuel
+	if n>s[GM_ACCEPT]: return 2
 	if n>0 and n<s[GM_ACCEPT]:
 		let start=GM_STAMP+as_u32(s[GM_LIVE]-s[GM_ACCEPT])
 		let end=GM_STAMP+as_u32(s[GM_LIVE])
@@ -78,6 +80,7 @@ pub fn gm_admit(edit s: Slice[u64], n: u64) -> u32:
 @export_abi
 pub fn gm_picture(edit s: Slice[u64], id, began, target, period, kind, command, surface: u64) -> u32:
 	facets no_gc, fuel
+	if s[GM_PICS]>=10: return 3
 	let j=GM_FIRST+as_u32(s[GM_PICS])*GM_WIDTH
 	s[j]=id
 	s[j+1]=began

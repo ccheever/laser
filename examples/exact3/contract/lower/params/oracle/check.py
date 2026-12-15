@@ -1,12 +1,13 @@
 from pathlib import Path
-from join import root, library
+from join import root, library, check_snapshots
 import os, platform, subprocess, re, sys, json, hashlib, collections, shutil
 
 env = os.environ
-tree = Path(env['RUST_TREE']).resolve()
+tree = Path(env.get('RUST_TREE', '.')).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 work = target/('cl_params_'+sys.argv[1] if __name__=='__main__' and sys.argv[1:] else 'cl_params')
 work.mkdir(exist_ok=True, parents=True)
+env.setdefault('CL_FIXTURE_ROOT',env.get('TMPDIR') or str(target.parent))
 env['TMPDIR']=str(work)
 laser=env['LASER']
 oracle=root/'oracle'
@@ -42,12 +43,13 @@ def rust(name,*flags):
 def run_generated():
     import skip
     calls=skip.instrument(work,oracle/'adapter')
+    removed=skip.check_removed(work, oracle/'adapter')
     env['CL_ADAPTER']=str(oracle/'adapter')
     rust('generated','-L','.', '-l','static=params')
     refused=skip.check(work,calls)
     result=run('generated','./generated')
     print(result,flush=True)
-    return dict(skips_refused=refused,counts=dict((k,int(n)) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M)))
+    return dict(skips_refused=refused, removed_calls_refused=removed,counts=dict((k,int(n)) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M)))
 
 def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
@@ -56,7 +58,7 @@ def replay(raw,template=None):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*vals=line.split('\t')
-        labels={'columns':'data px flat msg','entries':'data entries want msg','identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
+        labels={'candidates':'names want','columns':'data px flat msg','entries':'data entries want msg','identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
                 'layout':'s supported msg','template':'data names _ok want','size':'_index value','scale':'s data value','px':'_bits value',
                 'range':'_present s _status want why','number':'_tag bits s _status want','shown':'s data value','collision':'data value want','rewrite':'s data value bad','names':'id p token full','motion':'s data _flags value want','found':'s _flags want','row':'s _yes','var':'s data _flags _status _quote value reason notes _owner whole _fb'}[tag].split()
         assert len(labels)==len(vals)
@@ -77,10 +79,14 @@ def digest(data):
     return hashlib.sha256(data.encode()).hexdigest()
 
 if __name__=='__main__':
+    snapshots=check_snapshots()
     source=library()
     (work/'params.lsrk').write_text(source)
     mode=sys.argv[1:]
     vectors=oracle/'vectors.tsv'
+    if mode==['library']:
+        print(run('native',laser,'build','params.lsrk','--release','--lean','--static-lib','libparams.a','--emit-abi','abi'))
+        sys.exit()
     if mode==['replay']:
         print(parity('parity',source+replay(vectors.read_text())[0]))
         sys.exit()
@@ -99,7 +105,7 @@ if __name__=='__main__':
         vectors.write_text(raw)
         sys.exit()
     if raw!=vectors.read_text():sys.exit('Rust vectors changed. Inspect vectors.log')
-    evidence=dict(host=platform.platform(),rust=run('rustc','rustc','--version').strip(),
+    evidence=dict(base_snapshot=snapshots,host=platform.platform(),rust=run('rustc','rustc','--version').strip(),
         laser=env['K_PIN'],
         exact3=env.get('EXACT3_PIN') or run('pin','git','-C',tree,'rev-parse','HEAD').strip(),
         source_sha256=digest(source),vectors_sha256=digest(raw))
@@ -137,6 +143,9 @@ if __name__=='__main__':
         adapter=subprocess.Popen(['python3','-B',oracle/'adapter/run.py'],cwd=work,stdout=log,stderr=subprocess.STDOUT)
     mutations=[('0x01000193','0x01000191'),('pos: n, part: param)\n','pos: n, part: b"x")\n')]
     mutations.extend([
+        ('if count>20:', 'if count>=20:'),
+        ('x==1.0 or x==2.0 or x==3.0','x==1.0 or x==2.0 or x==3.0 or x==4.0'),
+        ('if i>0 and cl_params_ident(s[i-1]):', 'if i>1 and cl_params_ident(s[i-1]):'),
         ('if duplicate: continue','if not duplicate: continue'),
         ('if n!=0: break\n      tuple=', 'if n==0: break\n      tuple='),
         ('meta[0]=slots[at+3]', 'meta[0]=slots[at+3]+1'),
@@ -157,7 +166,7 @@ if __name__=='__main__':
         ('if count==2: return cl_put', 'if count==3: return cl_put'),
         ('b"min-height"', 'b"min-Height"'),
 
-        ('if cl_same(a: old, b: file): break','if not cl_same(a: old, b: file): break'),
+        ('if not cl_same(a: old, b: file):','if cl_same(a: old, b: file):'),
         ('if size>best.value-best.key:', 'if size<best.value-best.key:'),
         ('if text[i-1]==35 or','if text[i-1]==36 or'),
         ('part: names.tail(p.value).take(p.end-p.value))\n      pos=end','part: b"wrong")\n      pos=end'),
@@ -176,7 +185,7 @@ if __name__=='__main__':
     ])
     # A seed tests one behavior. Keep the original assertions and the
     # corresponding Rust vectors on all three engines.
-    groups='names names columns columns resolve resolve entries entries identity tokens filter filter filter uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number'.split()
+    groups='names names candidates declared var columns columns resolve resolve entries entries identity tokens filter filter filter uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number'.split()
     assert len(groups)==len(mutations)
     failures=[]
     for i,(before,after) in enumerate(mutations):

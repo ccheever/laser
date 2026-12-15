@@ -92,6 +92,9 @@ def generator(tree, dest, path):
     (examples/'compare_units.rs').write_text('''fn main() {
         exact_loop::units::lo_compare(std::env::args().nth(1).as_deref()==Some("bench"));
     }''')
+    with (folder/'src/units/budget.rs').open('a') as f:
+        for name in ['price_data','price_compare','price_bench']:
+            f.write('\n'+Path('oracle',name+'.rs').read_text())
     with (folder/'src/units.rs').open('a') as f:
         for name in ['adapter','compare']:
             f.write('\n'+Path('oracle',name+'.rs').read_text())
