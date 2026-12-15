@@ -72,6 +72,12 @@ The root run rebuilt the sibling contracts after the incremental
 checks recorded for each publication. See evidence.json, the group
 evidence files, shared/contracts.json and the shared samples.
 
+All 62 cumulative import graphs passed on the three K arms and Wasm.
+The final graph had 70 tests. The policy uses the same text layout.
+Its six helper tests and the two received payload tests bring the
+joined count to 78. Recomputing the source digests and case counts
+matched every entry in shared/prefixes.json.
+
 The repository check passed all 22 budget tests. Its LLP scan found
 zero errors and zero unchecked references. An independent tally of
 the changed files matched all 65 K implementations to their samples.

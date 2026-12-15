@@ -465,3 +465,14 @@ was 16,515,072 bytes in all trials. K was slower by 23.06% to
 53.87% in the paired trials. The payload-only experiment in
 build/research.md showed a larger copy cost. Neither measurement
 covers an integrated terminal session. No shipping runtime changed.
+
+### Cumulative publication checks
+
+The 62 successive import graphs in shared/prefixes.json passed 2,300
+case executions per arm counting repetitions. The final set has 70
+cases. Recomputing each graph from the typed siblings, type file and
+combined tests matched every digest and count. The first auxiliary
+audit resolved an old scratch inventory generator as the seams module
+and raised `KeyError: 'helpers'`. Repeating it with Python's safe path
+option and only the repository oracle directory on PYTHONPATH loaded
+the intended checker. The committed check invokes that file directly.
