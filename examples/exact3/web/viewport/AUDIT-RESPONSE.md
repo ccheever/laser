@@ -1,0 +1,76 @@
+# Viewport audit response
+
+The independent audit found gaps in the tests. Its 1,120,198 direct
+comparisons found no wrong answer in the original K. The three fixes
+below extend the oracles and rejection tests. The production changes
+concern the three partial files.
+
+## F1 · Paint guards and Boolean constants
+
+The stock publisher builds six small apps in oracle/guards.py. The check
+extracts the complete pending-paint script from each page and requires
+byte equality with oracle/guards.jsonl. These include a whole pixel ratio,
+whole reduced motion, reduced motion compared with true and false, color
+compared with dark, and a height threshold. The height case exercises
+the size count opposite the pixel ratio case. Both K replay paths compare
+the complete output, including validation, default, visibility and reveal.
+
+The audit's M2 changes the ratio default from null to undefined. M10
+counts the first non-size input as a size. M12 reverses the Boolean
+constant. oracle/recheck.py rebuilds each change separately. Each must
+compile and then fail a Wasm assertion.
+
+## F2 · Field lengths
+
+oracle/fields.rs runs the original six Rust field names through
+Field::named with the last byte dropped and with an extra s, space, NUL
+or invalid byte. It also checks leading space and broken UTF-8 inside a
+name. An invalid byte string is rejected before conversion to a Rust str.
+oracle/fields.tsv holds all 198 results including the exact names.
+oracle/generated.rs now lengthens names during the million-case run
+and includes 5,000 repetitions of devicePosture. The Wasm recheck weakens
+each of the six exact length tests separately, including M7 on posture.
+
+## F3 · Unsupported comparison operator
+
+The ordinary plan never requests the invalid operator. The test links
+the unmodified Rust comparison function and its quoting helpers into a
+standalone oracle using the libraries Cargo reports for the publisher.
+Opcode Return supplies the Rust rejection. K receives 6, 1006 and 2006
+for the same unsupported operation. Both Boolean values exercise the six
+supported operators and all three unsupported codes. The replay checks
+the status, length and exact diagnostic. M5 admits 6 and must fail.
+
+oracle/comparisons.jsonl also covers escaped strings and decimal output
+including signed zero, infinities, NaN and a subnormal. The observable
+result of this formatter is text. No NaN payload equality is required.
+oracle/comparisons.rs compares a million generated expressions, alternating
+numbers, Booleans and strings, plus a separate million valid and malformed
+scalar replies. Large checks include a 3 MiB quoted input and the validity
+predicate on a 16 MiB input with exact and one-byte-short output space.
+
+## Other audit observations
+
+* M11 wraps cursor subtraction. A sticky negative cursor returns before
+  subtraction and a successful write advances by at most the available
+  space. See mutation-survivors.tsv.
+* The full check prints the repeated fixture result and retains the
+  ordered writer calls, two stock page comparisons and five engine frames
+  in oracle/repeated-check.json. Browser execution remains outside this
+  fixture.
+* Every writer operation has a seeded early-success check. The linked
+  test also requires all 14 operations the Rust suites exercise. It
+  removes each in turn from the observed counts to test the requirement.
+  The K-only command replays committed inputs. Generating new Rust
+  expectations and testing the Rust adapter require the full command.
+* All 19 base files including the evaluator's nested math files are
+  checked against the newest snapshot. Snapshot 006 matches and the
+  current compiler uses its original number formatter.
+* A live Rust plan still supplies external facts and owns the buffers.
+  K now follows enclosing node and arm indices, indexes declarations
+  after specialization, requests gates in order, and stores and retrieves
+  the three encoded replies per pointer derive. See NOTES.md for lifetimes.
+  The generic Rust specialization closure edits a live Plan and captures
+  host state. The K function parameter accepts a named K function with
+  scalar inputs and output. It cannot represent this closure. The
+  callback and other remaining host work are listed in coverage.csv.
