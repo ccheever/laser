@@ -125,3 +125,4 @@ beside each source shows exact call labels and imports.
 | `expansion::Verdict` | [validation_rows](shared/validation_rows.lsrk) | `DtExpansionVerdict` | `dt_expansion_verdict_` | add, find, set | Select Agree, Refused, Emit, ExpandError, Structure or Diverge with ordered projections. |
 | `Precision.dropped` | [property_rows](shared/property_rows.lsrk) | `DtDropCount` | `dt_drop_count_` | put, find | Replace the count for a ranked rule name without creating another entry. |
 | `Suggestions.frames` | [property_rows](shared/property_rows.lsrk) | `DtFrame` | `dt_frame_row_` | put, find | Keep trigger counts and changed-slot sets by handler name rank. |
+| `Suggestions.values` | [property_rows](shared/property_rows.lsrk) | `DtSuggestionValues` | `dt_suggest_values_` | put, find | Update observed values, writers and transition sets for a ranked slot name. |
