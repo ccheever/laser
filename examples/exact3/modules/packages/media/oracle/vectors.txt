@@ -30,6 +30,16 @@ pub fn test_filename() -> bool:
 	var dst: FixedArray[u8,50]=fixed_new()
 	if med_filename(prefix: b"audio", ext: b"m4a", pid: 123, tag: 456, seq: 789, nanos: 123456, attempt: 3, a: 0, b: 0, edit dst: dst.as_mut_slice())!=50: return false
 	return base_compare(a: dst.as_slice(), b: b"exact-media-audio-123-456-789-fb97c2721e2d1000.m4a")==0
+pub fn test_otherArray() -> bool:
+	var dst: FixedArray[u8, 27]=fixed_new()
+	if med_step(tag: 1, name: b"other", id: 0, now: 0, target: b"ios", session: b"[]", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=7: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(7), b: b"[[],[]]")==0
+pub fn test_resumeZero() -> bool:
+	var dst: FixedArray[u8, 105]=fixed_new()
+	if med_step(tag: 2, name: b"pcmChunk", id: 0, now: 0, target: b"ios", session: b"{\"pcmCapacity\":0,\"pcmRing\":[]}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=85: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(85), b: b"[{\"nextProducerSeq\":2,\"pcmCapacity\":0,\"pcmRing\":[{\"chunk\":null,\"producerSeq\":1}]},[]]")==0
 pub fn test_overlay() -> bool:
 	var dst: FixedArray[u8, 168]=fixed_new()
 	if med_step(tag: 1, name: b"startAudioRecording", id: 0, now: 0, target: b"ios", session: b"{\"a\":[],\"other\":{\"a\":\"b\"},\"recording\":false,\"rr\":1,\"z\":true}", durable: b"{\"preserved\":1}", payload: b"null", edit dst: dst.as_mut_slice())!=148: return false
