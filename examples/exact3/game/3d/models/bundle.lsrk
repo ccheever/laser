@@ -1,0 +1,72 @@
+from "types.lsrk" import G3Progress
+
+// The first call (at=0) yields the catalogue. Subsequent calls yield
+// a digest and a byte range borrowed from the immutable model bundle.
+// On success detail is the next cursor, completed the digest and
+// remaining the byte count. Status 2 is the end of the records.
+@export_abi
+pub fn g3_model_bundle(src: Slice[u8], at: u32) -> G3Progress:
+	if at>src.len: return g3_model_refuse(1)
+	var pos=at
+	var digest: u64=0
+	if at!=0:
+		if at==src.len: return g3_model_refuse(2)
+		if src.len-pos<12: return g3_model_refuse(1)
+		digest=src.read_u64_le(pos)
+		pos+=8
+	if src.len-pos<4: return g3_model_refuse(1)
+	let count=src.read_u32_le(pos)
+	pos+=4
+	if count>src.len-pos: return g3_model_refuse(1)
+	return G3Progress(status: 0, detail: pos+count, completed: digest, remaining: as_u64(count))
+
+// Frames borrowed from the producer are decoded to device-owned records
+// and encoded by the device provider. An exhausted arena requests a retry.
+// lit3d_frames emits the initial scene and the subsequent tint change.
+fn g3_model_recode(src: Slice[u8], edit arena: Slice[u32], edit buf: Slice[u8]) -> u32:
+	facets fuel
+	if arena.len<128: return 10
+	for i in 0..<128: arena[i]=0
+	let err=gd_decode(edit w: arena, src:, mode: 0, web: false)
+	if err!=0: return err
+	return gd_encode(edit w: arena, edit dst: buf, mode: 0, web: false)
+
+@export_abi
+pub fn g3_model_frames(first, second: Slice[u8], edit arena: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> G3Progress:
+	facets fuel
+	let size=as_u64(first.len)+as_u64(second.len)+12
+	if size>0xffffffff: return g3_model_refuse(5)
+	if as_u64(dst.len)<size: return G3Progress(status: 10, detail: 0, completed: 0, remaining: size)
+	var pos: u32=4
+	let code0=g3_model_recode(src: first, edit arena:, edit buf:)
+	if code0!=0: return g3_model_refuse(code0)
+	if arena[2]!=first.len: return g3_model_refuse(9)
+	pos=ga_put(edit b: dst, p: pos, v: arena[2])
+	pos=ga_copy(edit dst:, p: pos, src: buf.take(arena[2]))
+	let code1=g3_model_recode(src: second, edit arena:, edit buf:)
+	if code1!=0: return g3_model_refuse(code1)
+	if arena[2]!=second.len: return g3_model_refuse(9)
+	pos=ga_put(edit b: dst, p: pos, v: arena[2])
+	pos=ga_copy(edit dst:, p: pos, src: buf.take(arena[2]))
+	let _=ga_put(edit b: dst, p: 0, v: pos-4)
+	return G3Progress(status: 0, detail: pos, completed: 2, remaining: 0)
+
+// Cross-check the producer's reserved owner slots against the model range.
+@export_abi
+pub fn g3_model_parts(limit: u32, parts: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<parts.len:
+		if parts[i]!=0 and parts[i]<=limit: return false
+		for j in 0..<i:
+			if parts[j]==parts[i]: return false
+	return true
+
+@export_abi
+pub fn g3_model_picture_bytes(record: Slice[u8], colour: bool, encoding: u32) -> G3Progress:
+	var info: FixedArray[u32,4]=fixed_new()
+	let code=ga_mips(b: record, edit info: info.as_mut_slice())
+	if code!=0: return g3_model_refuse(code)
+	if (info[1]!=0)!=colour or info[2]!=encoding: return g3_model_refuse(836)
+	let i=g3_model_pool(side: info[0], border: info[1])
+	let q=g3_model_pool_shape(i:, layers: 1, enc: encoding)
+	return G3Progress(status: 0, detail: i, completed: q.offset, remaining: as_u64(info[3]))

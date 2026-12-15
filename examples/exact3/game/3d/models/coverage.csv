@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/examples/model_setup_wasm.rs,8,example,complete,2,setup.lsrk assets.lsrk,All three hostile layers and accepted layer 255 replayed. Wasm and native verdict digest matched the unmodified setup input.
-game/3d/examples/models_wasm.rs,15,example,untouched,0,,Interface published
+game/3d/examples/models_wasm.rs,15,example,partial,2,bundle.lsrk,K encodes and frames both GPU streams. The live renderer supplies input frames through the test adapter.
 game/3d/src/model_arrival.rs,412,src,partial,2,arrival.lsrk uploads.lsrk assets.lsrk,Group admission and uploads through publication. Live model and motion callbacks run in the adapter. Joined verification pending.
 game/3d/src/model_look.rs,236,src,partial,2,look.lsrk,All look operations compared to private fields and 32 GPU words. Joined integration pending.
-game/3d/src/models.rs,960,src,partial,2,assets.lsrk,"Catalogue admission, pool sizes, white blocks and GPU formats in K. Rigid sync, hooks, sockets and registration remain in Rust."
+game/3d/src/models.rs,960,src,partial,2,assets.lsrk sync.lsrk metadata.lsrk,"Catalogue and texture planning, rigid sync, counted stands and turns, sockets, work, attachment and bound decisions. Moving callbacks use a separate owner."
 game/3d/tests/compressed_models.rs,898,test,untouched,0,,Interface published
 game/3d/tests/model_corpus.rs,226,test,untouched,0,,Interface published
 game/3d/tests/model_lifecycle.rs,512,test,untouched,0,,Interface published

@@ -17,6 +17,16 @@ def harvest(run,work,src,flags,update):
     (work/'setup.rs').write_text(setup+'\npub fn input(layer:u32)->Vec<u8>{catalogue(layer)}\n')
     lib=(src/'lib.rs').read_text()
     (work/'material.rs').write_text(lib[lib.index('pub struct Material {'):lib.index('/// Parameters one solid draws')])
+    shutil.copy(base/'sync.rs',work)
+    m=(src/'models.rs').read_text()
+    producer=(src/'producer.rs').read_text()
+    consts='\n'.join(re.findall(r'(?m)^(?:pub\(crate\) )?const (?:NO_CAST|MIRRORED|STAND_PART|SPOT_PART|OWN|SHAPE|CLASS): .*?;',producer+'\n'+m))
+    original=consts+'\n'+m[m.index('impl State {'):m.index('pub type Waiting')]+m[m.index('const TURNED:'):m.index('impl ModelAssets {',m.index('const TURNED:'))]
+    original+=m[m.index('fn count(a: &Attached<()>'):m.index('impl ModelAssets {',m.index('fn sync_parts('))]
+    original+=m[m.index('pub(super) fn patch_mip_bias('):]
+    start=m.index('pub fn socket(&self, model: Model,')
+    original+='\nimpl Assets {\n'+m[start:m.index('\n            }',start)]+'\n}\n}\n'
+    (work/'rigid.rs').write_text(original)
     shutil.copy(base/'transport.rs',work)
     source=(src/'model_arrival.rs').read_text()
     (work/'original_arrival.rs').write_text(source.replace('use exact_game_render_core::Renderer;', 'use super::Renderer;')+'\npub(super) fn observe(s:&Shelf,r:&ModelRecord,idx:u32)->[u8;PAYLOAD]{material_payload(s,r,idx,&r.material(idx).unwrap()).unwrap()}\n')
@@ -26,7 +36,7 @@ def harvest(run,work,src,flags,update):
     shutil.copy(base/'observe.rs',work)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','debug-assertions=yes',*flags,'observe.rs','-o','observe')
     run('./observe')
-    for name in ['look','pools','catalogues','setup','mesh','pixels','scene','payload','factors','transfers']:
+    for name in ['look','pools','catalogues','setup','mesh','pixels','scene','payload','factors','rigid','frames','socket','mip_before','mip_after','transfers']:
         data=(work/(name+'.bin')).read_bytes()
         path=base/(name+'.hex')
         if update: path.write_text(''.join(data[i:i+64].hex()+'\n' for i in range(0,len(data),64)))
@@ -35,7 +45,7 @@ def harvest(run,work,src,flags,update):
 def cases(info,literal):
     code=''
     info['vectors']={}
-    for name,count,stride in [('look',320,256),('pools',72,48),('catalogues',90,0),('setup',1,8),('mesh',1,0),('pixels',1,0),('scene',1,156),('payload',1,128),('factors',32,524),('transfers',6,0)]:
+    for name,count,stride in [('look',320,256),('pools',72,48),('catalogues',90,0),('setup',1,8),('mesh',1,0),('pixels',1,0),('scene',1,156),('payload',1,128),('factors',32,524),('rigid',384,64),('frames',2,0),('socket',1,304),('mip_before',1,0),('mip_after',1,0),('transfers',6,0)]:
         data=bytes.fromhex((base/(name+'.hex')).read_text())
         if stride: assert len(data)==count*stride
         code+=literal('G3_MODEL_'+name.upper(),data)
@@ -49,7 +59,7 @@ def cases(info,literal):
         for _ in range(steps):
             pos+=48*(1+struct.unpack_from('<I',data,pos+16)[0])
     assert pos==len(data)
-    return code
+    return code+'\n'+(base/'sync.lsrk').read_text()+'\n'
 
 mutations=[]
 mutations += [
@@ -200,4 +210,92 @@ mutations += [
  ('op: 6, first: i, count: unwritten-bit','op: 6, first: i, count: 0'),
  ('state[21]=1','state[21]=0'),
  ('if culling and state[22]!=4: publish=1','if culling: publish=1'),
+]
+mutations += [
+ ('state[13]>as_u64(transfers.len)','state[13]>as_u64(transfers.len)+1'),
+ ('let animated=state[26]!=0','let animated=state[26]==0'),
+ ('if cmd==1 and debug','if cmd==1 or debug'),
+ ('if written>=bound: return 0','if written>=bound: return 1'),
+ ('if current>slot: hi=mid','if current!=slot: hi=mid'),
+ ('if dst.len<128 or spans.len<7','if dst.len<128 and spans.len<7'),
+ ('pic>=(spans[6]-spans[5])/8','pic>(spans[6]-spans[5])/8'),
+ ('if data.len<40 or count%3','if data.len<=40 or count%3'),
+ ('plan.len<14 or unwritten>63','plan.len<14 or unwritten>=63'),
+ ('plan.len<14 or unwritten>63:','plan.len<14 and unwritten>63:'),
+ ('if state[20]!=0 or state[1]!=state[2]','if state[20]!=0 and state[1]!=state[2]'),
+ ('bits<f32_to_bits(60000.0)','bits<=f32_to_bits(60000.0)'),
+ ('bits==0x80000000 or bits<f32','bits==0x80000001 or bits<f32'),
+ ('not g3_values_unit(over.base_b)','not g3_values_unit(over.base_a)'),
+ ('not g3_values_unit(over.metallic)','not g3_values_unit(over.base_r)'),
+ ('not g3_values_unit(over.roughness)','not g3_values_unit(over.base_g)'),
+ ('material>=cat.read_u32_le','material>cat.read_u32_le'),
+ ('if not g3_model_factors_valid(over)','if g3_model_factors_valid(over)'),
+ ('return index.status==0 and ready','return index.status==0 or ready'),
+ ('previous!=next: action=4','previous==next: action=4'),
+ ('present and has_stand and not ready','present and has_stand and ready'),
+ ('if i>=65536 or (stand','if i>65536 or (stand'),
+ ('(stand and shape>=256)','(stand and shape>256)'),
+ ('as_u64(i)<<40','as_u64(i)<<39'),
+ ('bits=bits|0x0800000000000000','bits=bits|0x0400000000000000'),
+ ('if stand: action=action|1','if stand: action=action|2'),
+ ('else: action=action|2','else: action=action|1'),
+ ('action=action|64','action=action|32'),
+ ('class=class|8','class=class|4'),
+ ('class=class|16','class=class|32'),
+ ('if own: action=action|16','if own: action=action|8'),
+ ('else: action=action|8','else: action=action|16'),
+ ('if own: action=action|32','if own: action=action|8'),
+ ('model>=16777216 or first','model>16777216 or first'),
+ ('part>=16777216-first','part>16777216-first'),
+ ('as_u64(first+part)<<32','as_u64(first+part)<<31'),
+ ('if own: word=word|0x80000000','if own: word=word|0x40000000'),
+ ('if part==0 and turned','if part==1 and turned'),
+ ('detail: part+1, completed: sort','detail: part, completed: sort'),
+ ('as_u32((class>>3)&3)*2','as_u32((class>>3)&3)'),
+ ('if counts[i]==0xffffffff: return false','if counts[i]==0xffffffff: return true'),
+ ('if counts[i]!=0: counts[i]-=1','if counts[i]>1: counts[i]-=1'),
+ ('if omit or (class&0xe3)!=64','if omit or (class&0xe2)!=64'),
+ ('as_u64(second^0x40000000)','as_u64(second|0x40000000)'),
+ ('as_u32((sort>>40)&65535)','as_u32((sort>>41)&65535)'),
+ ('(rows[mid]>>32)<key','(rows[mid]>>32)>key'),
+ ('if n>=rows.len: return g3_model_refuse(2)','if n+1>=rows.len: return g3_model_refuse(2)'),
+ ('rows[lo]=(key<<32)|1','rows[lo]=(key<<32)|2'),
+ ('rows[j]=rows[j+1]','rows[j]=rows[j]'),
+ ('if not ready or dst.len<16','if ready or dst.len<16'),
+ ('nodes.len%80!=0','nodes.len%80==0'),
+ ('if parent>=current','if parent!=current'),
+ ('x=x+a*f32_from_bits(matrix[(j/4)*4+k])','x=x-a*f32_from_bits(matrix[(j/4)*4+k])'),
+ ('remaining: visits+amount','remaining: visits'),
+ ('if entries.len/2<n','if entries.len/2<=n'),
+ ('as_u64(idx)*64+92>as_u64(cat.len)','as_u64(idx)*64+91>as_u64(cat.len)'),
+ ('entries[2*i+1]=size','entries[2*i+1]=0'),
+ ('if maximum<1 or maximum>16','if maximum<=1 or maximum>16'),
+ ('if maximum<1 or maximum>16:','if maximum<1 or maximum>=16:'),
+ ('if attached: return g3_model_refuse(2)','if attached: return g3_model_refuse(1)'),
+ ('if animated: hooks=1','if animated: hooks=0'),
+ ('if second: return gd_replace','if not second: return gd_replace'),
+ ('part>=plan[16+index*3]','part>plan[16+index*3]'),
+ ('let slot=plan[15+index*3]+part','let slot=plan[15+index*3]'),
+ ('return gd_fnv1a(name)','return gd_fnv1a(b"")'),
+ ('if not debug or bit>=64','if debug or bit>=64'),
+ ('if binding<2 or binding>=8','if binding<=2 or binding>=8'),
+ ('return attached and moving','return attached or moving'),
+]
+mutations += [
+ ('if at>src.len: return g3_model_refuse(1)','if at>=src.len: return g3_model_refuse(1)'),
+ ('if at==src.len: return g3_model_refuse(2)','if at==src.len: return g3_model_refuse(1)'),
+ ('digest=src.read_u64_le(pos)','digest=src.read_u64_le(0)'),
+ ('if count>src.len-pos: return g3_model_refuse(1)','if count>=src.len-pos: return g3_model_refuse(1)'),
+ ('detail: pos+count, completed: digest','detail: pos+count, completed: 0'),
+ ('if arena.len<128: return 10','if arena.len<128: return 9'),
+ ('return gd_encode(edit w: arena, edit dst: buf, mode: 0','return gd_encode(edit w: arena, edit dst: buf, mode: 1'),
+ ('as_u64(second.len)+12','as_u64(second.len)+13'),
+ ('if code0!=0: return g3_model_refuse(code0)','if code0!=0: return g3_model_refuse(2)'),
+ ('if code1!=0: return g3_model_refuse(code1)','if code1!=0: return g3_model_refuse(2)'),
+ ('p: 0, v: pos-4','p: 0, v: pos'),
+ ('detail: pos, completed: 2','detail: pos, completed: 1'),
+ ('parts[i]!=0 and parts[i]<=limit','parts[i]!=0 and parts[i]<limit'),
+ ('if parts[j]==parts[i]: return false','if parts[j]!=parts[i]: return false'),
+ ('(info[1]!=0)!=colour or info[2]!=encoding','(info[1]!=0)!=colour and info[2]!=encoding'),
+ ('detail: i, completed: q.offset','detail: i, completed: 0'),
 ]

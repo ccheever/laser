@@ -49,7 +49,7 @@ def exercise(run,work,src,flags):
         probe=probe.replace('fn main() {','fn main() {\n    check_visibility();')
         probe+='\n'+(here.parent/'visibility/oracle/bypass.rs').read_text()
     if 'g3_model_arrival_step' in bindings:
-        for name in ('scene','mesh','pixels','payload'):
+        for name in ('scene','mesh','pixels','payload','socket','frames'):
             (work/(name+'.bin')).write_bytes(bytes.fromhex((here.parent/'models/oracle'/(name+'.hex')).read_text()))
     if 'g3_model_look_pack' in bindings:
         probe=probe.replace('fn main() {','fn main() {\n    check_models();')

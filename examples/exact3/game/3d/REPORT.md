@@ -3,14 +3,14 @@
 The lead owns values, sun, clusters, effects, geometry, visibility and models. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
 Values, sun, clusters, effects, geometry and visibility have evidence on
-every row. Six open groups have no landed work here. Model looks have
-differential evidence and upload integration is in progress.
+every row. Six open groups have no landed work here. The models group has
+differential and development evidence. Its joined run is in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 79 | 22,037 | 19 sources, 54 tests and six examples |
+| Awaiting evidence | 78 | 22,022 | 19 sources, 54 tests and five examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 7 | 1,877 | Three model sources, three tests and one example. Includes partial models.rs. |
+| 2 only | 8 | 1,892 | Three model sources, three tests and two examples. Includes partial models.rs. |
 | 3, integrated | 56 | 13,459 | Nineteen sources (5,456), 36 test files (7,964) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -681,3 +681,33 @@ the bound, subtraction returns zero. When either section is empty,
 the index check still refuses part or picture zero. The other change
 joins two capacity guards with AND. Separate shortages for order
 and slot storage are now in the repeat suite.
+
+## Model scene and browser inputs
+
+The repeat stopped at `test_g3_refuse_192` on all three arms. Negating
+the products on both parent edges had cancelled. A one-edge identity
+case now distinguishes them. The targeted repeat also caught a missing
+intermediate observation at `test_g3_refuse_201`. Swapping two disjoint
+shader edits changed neither final output. The first expected length
+was off by four bytes and failed `test_g3_model_metadata`. The corrected
+intermediate size is 380 bytes, followed by 384 bytes. The repeated
+checks at indices 190 through 223 all passed, including all 27 original
+batches. The separate Wasm replay and all 257 native early-return checks
+passed. The full combined run is pending.
+
+The development overlay passed the 43 model tests again, plus eight
+focused cases. The latter include three unmodified ignored tests for
+a three-model contact sheet, the census input with 1,000 owners and
+the 90-tick measurement at 1,000 and 8,000 owners. The census release
+file was already present. No separate memory claim uses that run. Five
+additional checks covered the original reserved IDs, colour mismatch,
+24 compressed or reference records, browser bundle contents and every
+byte of the two exported GPU frames. The device produced a 1,920 by 96
+contact sheet and three manifest entries. This is a generated corpus.
+The browser test uses the original renderer to supply frame inputs.
+
+The upload sweep improved from 36 to 39 refusals out of 40. The one
+surviving conjunction now has separate short-state and short-plan
+cases. One trial was suspended between compiler jobs during a release
+build to respect the host process limit. The timed interval includes
+that pause. The 08:58 merge found no upstream changes or group requests.

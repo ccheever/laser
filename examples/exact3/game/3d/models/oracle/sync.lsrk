@@ -1,0 +1,237 @@
+fn g3_test_rigid_case(r: Slice[u8]) -> bool:
+	facets fuel
+	let bits=r.read_u32_le(0)
+	let previous=r.read_u32_le(4)
+	let next=r.read_u32_le(8)
+	let turned=(bits&4096)!=0
+	let own=previous!=0xffffffff and (bits&1024)!=0
+	let overrides=(bits&256)!=0
+	let q=g3_models_sync(previous:, next:, ready: (bits&2)!=0, had_stand: (bits&2048)!=0, has_stand: (bits&128)!=0, shape: 255, casts: (bits&64)==0, own:, overrides:, unready_fault: (bits&512)!=0)
+	if q.status!=0 or q.detail!=r.read_u32_le(12) or q.completed!=r.read_u64_le(16): return false
+	if next==0xffffffff: return q.remaining==0
+	var first: u32=0
+	if next==1: first=9
+	var tie: u32=0xffffffff
+	if (bits&1)!=0: tie=77
+	for j in 0..<2:
+		let p=g3_model_part(class: q.remaining, model: next, first:, part: j, tie:, shared: 41+j, own: overrides, turned:)
+		var sort=p.completed
+		if turned: sort=sort|0x0400000000000000
+		if p.status!=0 or p.detail!=j+1 or sort!=r.read_u64_le(24+j*16) or p.remaining!=r.read_u64_le(32+j*16): return false
+	let second=r.read_u32_le(36)
+	let slot=r.read_u32_le(56)
+	if g3_model_drawn_slot(class: q.remaining, second:)!=slot: return false
+	var counts: FixedArray[u32,8]=fixed_new()
+	if not g3_model_drawn(class: q.remaining, second:, add: true, edit counts: counts.as_mut_slice()): return false
+	if counts[slot]!=1: return false
+	if not g3_model_drawn(class: q.remaining, second:, add: false, edit counts: counts.as_mut_slice()): return false
+	if counts[slot]!=0: return false
+	let turn=g3_model_turn(sort: r.read_u64_le(24), second:, turned: (bits&8192)!=0, omit: false)
+	let expected=r.read_u32_le(60)
+	if expected==0xffffffff: return turn.detail==0
+	return turn.detail==1 and turn.completed==as_u64(next) and turn.remaining==as_u64(expected)
+
+@export_abi
+pub fn test_g3_model_rigid() -> bool:
+	facets fuel
+	for i in 0..<384:
+		if not g3_test_rigid_case(G3_MODEL_RIGID.tail(i*64)): return false
+	return true
+
+@export_abi
+pub fn test_g3_model_sync_edges() -> bool:
+	facets fuel
+	if g3_models_sync(previous: 0, next: 65536, ready: false, had_stand: false, has_stand: true, shape: 0, casts: true, own: false, overrides: false, unready_fault: false).status!=1: return false
+	if g3_models_sync(previous: 0, next: 65535, ready: false, had_stand: false, has_stand: true, shape: 255, casts: true, own: false, overrides: false, unready_fault: false).status!=0: return false
+	if g3_models_sync(previous: 0, next: 65535, ready: false, had_stand: false, has_stand: true, shape: 256, casts: true, own: false, overrides: false, unready_fault: false).status!=1: return false
+	if g3_model_part(class: 64, model: 0, first: 0xffffff, part: 1, tie: 0, shared: 1, own: false, turned: false).status!=1: return false
+	if g3_model_part(class: 64, model: 0xffffff, first: 0xffffff, part: 0, tie: 0, shared: 1, own: false, turned: false).status!=0: return false
+	if g3_model_part(class: 64, model: 0x1000000, first: 0, part: 0, tie: 0, shared: 1, own: false, turned: false).status!=1: return false
+	if g3_model_turn(sort: 0x4000000000000000, second: 0, turned: true, omit: true).detail!=0: return false
+	if g3_model_turn(sort: 0x4100000000000000, second: 0, turned: true, omit: false).detail!=0: return false
+	var counts: FixedArray[u32,8]=fixed_new()
+	if not g3_model_drawn(class: 64, second: 0, add: false, edit counts: counts.as_mut_slice()): return false
+	if counts[0]!=0: return false
+	counts[0]=0xffffffff
+	return not g3_model_drawn(class: 64, second: 0, add: true, edit counts: counts.as_mut_slice())
+
+@export_abi
+pub fn test_g3_model_stands() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,2]=fixed_new()
+	let hi: u64=0x880003ff00000000
+	let lo: u64=0x8100030000000000
+	let a=g3_model_stand_count(sort: hi, add: true, n: 0, edit rows: rows.as_mut_slice())
+	if a.detail!=1 or a.completed!=3 or a.remaining!=0: return false
+	let b=g3_model_stand_count(sort: lo, add: true, n: 1, edit rows: rows.as_mut_slice())
+	if b.detail!=2 or b.remaining!=0 or rows[0]!=0x10000000001 or rows[1]!=0x8ff00000001: return false
+	if g3_model_stand_count(sort: hi, add: true, n: 2, edit rows: rows.as_mut_slice()).remaining!=1: return false
+	if rows[1]!=0x8ff00000002: return false
+	if g3_model_stand_count(sort: 0x8400000100000000, add: true, n: 2, edit rows: rows.as_mut_slice()).status!=2: return false
+	if g3_model_stand_count(sort: hi, add: false, n: 2, edit rows: rows.as_mut_slice()).detail!=2: return false
+	if rows[1]!=0x8ff00000001: return false
+	if g3_model_stand_count(sort: lo, add: false, n: 2, edit rows: rows.as_mut_slice()).detail!=1: return false
+	if rows[0]!=0x8ff00000001: return false
+	return g3_model_stand_count(sort: lo, add: false, n: 1, edit rows: rows.as_mut_slice()).status==1
+
+@export_abi
+pub fn test_g3_model_lookup() -> bool:
+	facets fuel
+	var plan: FixedArray[u32,17]=fixed_new()
+	let cat=G3_MODEL_SCENE
+	if g3_model_assets_new(cat:, astc: true, bc: true, omit_place: false, omit_caps: false, edit plan: plan.as_mut_slice()).status!=0: return false
+	var over=g3_override_default()
+	let q=g3_model_assets_index(cat:, plan: plan.as_slice(), model: 7, check: true, material: 0, over:)
+	if q.status!=0 or q.detail!=0 or q.completed!=0 or q.remaining!=1: return false
+	if not g3_model_assets_ready(index: q, ready: true) or g3_model_assets_ready(index: q, ready: false): return false
+	let no=g3_model_assets_index(cat:, plan: plan.as_slice(), model: 13, check: false, material: 0, over:)
+	if no.status!=1 or g3_model_assets_ready(index: no, ready: true): return false
+	if g3_model_assets_index(cat:, plan: plan.as_slice(), model: 99, check: true, material: 0, over:).status!=1: return false
+	if g3_model_assets_index(cat:, plan: plan.as_slice(), model: 7, check: true, material: 1, over:).status!=2: return false
+	over.mask=135
+	over.emissive_r=0x80000000
+	over.emissive_g=f32_to_bits(59999.0)
+	over.base_a=f32_to_bits(1.0)
+	if not g3_model_factors_valid(over): return false
+	over.emissive_b=f32_to_bits(60000.0)
+	if g3_model_assets_index(cat:, plan: plan.as_slice(), model: 7, check: true, material: 0, over:).status!=3: return false
+	if g3_model_assets_index(cat:, plan: plan.as_slice(), model: 7, check: false, material: 1, over:).status!=0: return false
+	over.mask=7
+	over.metallic=0x7fc00000
+	if g3_model_factors_valid(over): return false
+	over.mask=5
+	over.roughness=0x3f800001
+	if g3_model_factors_valid(over): return false
+	over.mask=1
+	over.base_b=0xb0000000
+	if g3_model_factors_valid(over): return false
+	var entries: FixedArray[u64,2]=fixed_new()
+	var tiny: FixedArray[u64,1]=fixed_new()
+	let need=g3_model_assets_entries(cat:, plan: plan.as_slice(), edit entries: tiny.as_mut_slice())
+	if need.status!=2 or need.detail!=1 or need.remaining!=2: return false
+	let yes=g3_model_assets_entries(cat:, plan: plan.as_slice(), edit entries: entries.as_mut_slice())
+	if yes.status!=0 or yes.detail!=1 or yes.completed!=3 or entries[0]!=7 or entries[1]!=3: return false
+	if g3_model_assets_entries(cat: cat.take(91), plan: plan.as_slice(), edit entries: entries.as_mut_slice()).status!=1: return false
+	if g3_model_assets_entries(cat:, plan: plan.as_slice().take(16), edit entries: entries.as_mut_slice()).status!=1: return false
+	plan[15]=21
+	plan[16]=4
+	let b=g3_model_bounds(plan: plan.as_slice(), index: 0, part: 3, arrival: false)
+	if b.op!=1 or b.target!=24 or b.first!=0xbf000000 or b.count!=0x3f000000: return false
+	let d=g3_model_bounds(plan: plan.as_slice(), index: 0, part: 3, arrival: true)
+	if d.op!=2 or d.target!=24 or d.first!=3 or d.count!=1: return false
+	if g3_model_bounds(plan: plan.as_slice(), index: 0, part: 4, arrival: true).op!=0: return false
+	return g3_model_bounds(plan: plan.as_slice(), index: 1, part: 0, arrival: true).op==0
+
+@export_abi
+pub fn test_g3_model_socket() -> bool:
+	facets fuel
+	let nodes=G3_MODEL_SOCKET.take(240)
+	var dst: FixedArray[u32,16]=fixed_new()
+	if g3_model_assets_socket(nodes:, name: b"unknown", ready: true, edit dst: dst.as_mut_slice()): return false
+	if g3_model_assets_socket(nodes:, name: b"joint", ready: false, edit dst: dst.as_mut_slice()): return false
+	if g3_model_assets_socket(nodes: nodes.take(239), name: b"arm", ready: true, edit dst: dst.as_mut_slice()): return false
+	if not g3_model_assets_socket(nodes:, name: b"joint", ready: true, edit dst: dst.as_mut_slice()): return false
+	for j in 0..<16:
+		if dst[j]!=G3_MODEL_SOCKET.read_u32_le(240+j*4): return false
+	if not g3_model_assets_socket(nodes:, name: b"root", ready: true, edit dst: dst.as_mut_slice()): return false
+	for j in 0..<16:
+		if dst[j]!=nodes.read_u32_le(16+j*4): return false
+	var bad: FixedArray[u8,240]=fixed_new()
+	let _=ga_copy(edit dst: bad.as_mut_slice(), p: 0, src: nodes)
+	// Two negations cancel on a grandchild. Also check one edge,
+	// with the parent replaced by an exact identity matrix.
+	for j in 0..<16:
+		var word: u32=0
+		if j%5==0: word=0x3f800000
+		let _=ga_put(edit b: bad.as_mut_slice(), p: 16+4*j, v: word)
+	if not g3_model_assets_socket(nodes: bad.as_slice(), name: b"arm", ready: true, edit dst: dst.as_mut_slice()): return false
+	for j in 0..<16:
+		if f32_from_bits(dst[j])!=f32_from_bits(nodes.read_u32_le(96+j*4)): return false
+	let _=ga_put(edit b: bad.as_mut_slice(), p: 168, v: 2)
+	return not g3_model_assets_socket(nodes: bad.as_slice(), name: b"joint", ready: true, edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_g3_model_metadata() -> bool:
+	facets fuel
+	let w=g3_model_assets_work(batches: 25, visits: 9, amount: 12, debug: true)
+	if w.completed!=25 or w.remaining!=21: return false
+	if g3_model_assets_work(batches: 25, visits: 9, amount: 12, debug: false).remaining!=9: return false
+	if g3_solids_anisotropy(registered: true, maximum: 0).status!=1: return false
+	if g3_solids_anisotropy(registered: false, maximum: 0).status!=2: return false
+	if g3_solids_anisotropy(registered: false, maximum: 17).status!=2: return false
+	if g3_solids_anisotropy(registered: false, maximum: 1).detail!=1: return false
+	if g3_solids_anisotropy(registered: false, maximum: 16).detail!=16: return false
+	if g3_solids_models(registered: true, attached: true, animated: true).status!=1: return false
+	if g3_solids_models(registered: false, attached: true, animated: false).status!=2: return false
+	if g3_solids_models(registered: false, attached: false, animated: false).detail!=0: return false
+	let a=g3_solids_models(registered: false, attached: false, animated: true)
+	if a.status!=0 or a.detail!=1 or a.completed!=6 or a.remaining!=1: return false
+	var buf: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let first=g3_model_patch_mip_bias(src: G3_MODEL_MIP_BEFORE, second: false, edit dst: buf.as_mut_slice())
+	if first>512 or first+4!=G3_MODEL_MIP_AFTER.len: return false
+	let last=g3_model_patch_mip_bias(src: buf.as_slice().take(first), second: true, edit dst: dst.as_mut_slice())
+	return last==G3_MODEL_MIP_AFTER.len and dst.as_slice().eq_at(0,G3_MODEL_MIP_AFTER)
+
+@export_abi
+pub fn test_g3_model_hooks() -> bool:
+	facets fuel
+	if g3_model_group_id(b"joint")!=G3_MODEL_SOCKET.read_u64_le(160): return false
+	if not g3_model_seeded(faults: 0x8000000000000001, bit: 63, debug: true): return false
+	if g3_model_seeded(faults: 1, bit: 0, debug: false): return false
+	if g3_model_seeded(faults: 1, bit: 64, debug: true): return false
+	if g3_model_seeded(faults: 1, bit: 1, debug: true): return false
+	if g3_model_layer(binding: 1, layer: 0).status!=1 or g3_model_layer(binding: 8, layer: 0).status!=1: return false
+	if g3_model_layer(binding: 2, layer: 256).status!=1: return false
+	if g3_model_layer(binding: 2, layer: 0).status!=0: return false
+	let q=g3_model_layer(binding: 7, layer: 255)
+	if q.status!=0 or q.detail!=5 or q.completed!=255: return false
+	if g3_model_motion(attached: false, moving: true) or g3_model_motion(attached: true, moving: false): return false
+	return g3_model_motion(attached: true, moving: true)
+
+@export_abi
+pub fn test_g3_model_records() -> bool:
+	facets fuel
+	let src=b"\x03\x00\x00\x00cat12345678\x02\x00\x00\x00xy"
+	let cat=g3_model_bundle(src:, at: 0)
+	if cat.status!=0 or cat.detail!=7 or cat.completed!=0 or cat.remaining!=3: return false
+	let q=g3_model_bundle(src:, at: 7)
+	if q.status!=0 or q.detail!=21 or q.completed!=0x3837363534333231 or q.remaining!=2: return false
+	if g3_model_bundle(src:, at: 21).status!=2 or g3_model_bundle(src:, at: 22).status!=1: return false
+	if g3_model_bundle(src: src.take(20), at: 7).status!=1: return false
+	if g3_model_bundle(src: src.take(18), at: 7).status!=1: return false
+	if g3_model_bundle(src: src.take(3), at: 0).status!=1: return false
+	var parts: FixedArray[u32,5]=fixed_new()
+	for i in 1..<5: parts[i]=65531+i
+	if not g3_model_parts(limit: 256, parts: parts.as_slice()): return false
+	parts[4]=65532
+	if g3_model_parts(limit: 256, parts: parts.as_slice()): return false
+	parts[4]=256
+	if g3_model_parts(limit: 256, parts: parts.as_slice()): return false
+	parts[4]=257
+	if not g3_model_parts(limit: 256, parts: parts.as_slice()): return false
+	let p=g3_model_picture_bytes(record: G3_MODEL_PIXELS, colour: true, encoding: 2)
+	if p.status!=0 or p.detail!=0 or p.completed+16!=as_u64(G3_MODEL_PIXELS.len) or p.remaining!=9: return false
+	if g3_model_picture_bytes(record: G3_MODEL_PIXELS, colour: true, encoding: 1).status!=836: return false
+	if g3_model_picture_bytes(record: G3_MODEL_PIXELS, colour: false, encoding: 2).status!=836: return false
+	return g3_model_picture_bytes(record: b"", colour: true, encoding: 2).status==820
+
+@export_abi
+pub fn test_g3_model_frames() -> bool:
+	facets fuel
+	let src=G3_MODEL_FRAMES
+	let n=src.read_u32_le(4)
+	let first=src.tail(8).take(n)
+	let second=src.tail(12+n)
+	var arena: FixedArray[u32,512]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var tiny: FixedArray[u8,4]=fixed_new()
+	var short: FixedArray[u32,127]=fixed_new()
+	let need=g3_model_frames(first:, second:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: tiny.as_mut_slice())
+	if need.status!=10 or need.remaining!=as_u64(src.len): return false
+	if g3_model_frames(first:, second:, edit arena: short.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=10: return false
+	if g3_model_frames(first:, second: b"", edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
+	if g3_model_frames(first: b"", second:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
+	let q=g3_model_frames(first:, second:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return q.status==0 and q.detail==src.len and q.completed==2 and dst.as_slice().eq_at(0,src)
