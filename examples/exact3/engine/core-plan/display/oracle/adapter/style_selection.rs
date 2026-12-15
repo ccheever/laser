@@ -2,7 +2,7 @@ use crate::display_bridge::{Query, size};
 use crate::vocab::StyleId;
 use exact_core::layout_seam::eligibility::BoxStyle;
 use exact_core::style_ir::{StylePropId as P, StyleValue as V};
-use exact_plan::{BindingKind, BindingsId, BindingsRow, NodesId, NodesRow, Opcode, Plan, StrId};
+use exact_plan::{BindingsId, BindingsRow, NodesId, NodesRow, Opcode, Plan, StrId};
 
 fn flag(op: u32, a: Vec<u32>) -> bool {
     Query::from(a).flag(op)
@@ -27,11 +27,18 @@ pub(super) fn ordinal(kind: &str, rows: &[(u16, &'static str)], id: u16) -> Stri
     name(kind, crate::catalog::name(rows, id), id)
 }
 pub(super) fn binding_name(b: &BindingsRow) -> String {
-    let (kind, rows) = match b.kind {
-        BindingKind::Prop => ("prop", crate::catalog::PROPS),
-        BindingKind::Style => ("style", crate::catalog::STYLES),
-    };
-    ordinal(kind, rows, b.id)
+    let prop = crate::catalog::name(crate::catalog::PROPS, b.id);
+    let style = crate::catalog::name(crate::catalog::STYLES, b.id);
+    let mut q = Query::from(vec![
+        b.kind as u32,
+        b.id.into(),
+        prop.is_some() as u32,
+        style.is_some() as u32,
+    ]);
+    let mid = q.push(prop.unwrap_or(""));
+    q.a.push(mid);
+    q.push(style.unwrap_or(""));
+    q.string(59, q.text.len() + 20)
 }
 
 pub fn style_operand(id: StyleId) -> Option<P> {
@@ -171,14 +178,15 @@ fn insertions(p: &Plan) -> impl Iterator<Item = NodesId> + '_ {
 }
 pub fn selectable_group(p: &Plan, id: NodesId, b: &BindingsRow) -> bool {
     let mut q = label(p, Some(&p.node(id)), Some(b), 0);
-    q.a[3] = size(
+    let mut parents = vec![id.0];
+    parents.extend(
         p.nodes
             .iter()
             .filter_map(|n| n.parent)
             .chain(insertions(p))
-            .filter(|&v| v == id)
-            .count(),
+            .map(|v| v.0),
     );
+    q.a[3] = Query::from(parents).scalar(60);
     q.flag(26)
 }
 pub fn suppress_focus_ring<const SELECT: u32>(p: &Plan, n: &NodesRow) -> bool {
@@ -480,7 +488,8 @@ fn offset_box(
     parse: crate::StyleLink,
     terminal: bool,
     parent: Option<u32>,
-) -> Query {
+    cache: &mut [u32],
+) -> u32 {
     let mut q = Query::default();
     q.a.extend(parent);
     q.a.extend([
@@ -496,18 +505,6 @@ fn offset_box(
         let s = v.as_ref().and_then(|v| v.as_str());
         let lo = size(q.text.len());
         let hi = q.push(s.unwrap_or(""));
-        let prop = Query::from(vec![b.kind as u32, b.id.into()]).scalar(53);
-        let witness = prop != 0
-            && crate::code::offset_values(p, &b, terminal, |value| {
-                let exact = crate::baked::scalar(P(prop as u16), value, None)?;
-                let mut args = vec![prop];
-                args.extend(scalar(exact));
-                args.extend(match parse(p, &b, value)? {
-                    crate::Declaration::Set(x) => scalar(x),
-                    _ => [0; 3],
-                });
-                flag(54, args).then_some(())
-            });
         q.a.extend([
             b.kind as u32,
             b.id.into(),
@@ -516,10 +513,34 @@ fn offset_box(
             s.map_or(0, |s| token(p, s)),
             lo,
             hi,
-            witness as u32,
+            2,
         ]);
     }
-    q
+    let (op, base) = if parent.is_some() { (52, 6) } else { (51, 5) };
+    loop {
+        let reply = q.run(op, cache, &mut []);
+        if reply <= 2 {
+            return reply;
+        }
+        assert_ne!(reply, u32::MAX);
+        let index = reply - 3;
+        let b = p.binding(BindingsId(node.bindings.start + index));
+        let prop = Query::from(vec![b.kind as u32, b.id.into()]).scalar(53);
+        let witness = crate::code::offset_values(p, &b, terminal, |value| {
+            let exact = crate::baked::scalar(P(prop as u16), value, None)?;
+            let mut args = vec![prop];
+            args.extend(scalar(exact));
+            if !flag(61, vec![prop, args[1]]) {
+                return None;
+            }
+            args.extend(match parse(p, &b, value)? {
+                crate::Declaration::Set(x) => scalar(x),
+                _ => [0; 3],
+            });
+            flag(54, args).then_some(())
+        });
+        q.a[base + index as usize * 8 + 7] = witness as u32;
+    }
 }
 #[derive(Default)]
 pub(super) struct OffsetBases(Vec<u32>);
@@ -532,14 +553,16 @@ impl OffsetBases {
         terminal: bool,
     ) -> bool {
         self.0.resize(p.nodes.len(), 0);
-        let q = offset_box(p, node, parse, terminal, None);
-        let mut result = q.run(51, &mut self.0, &mut []);
+        let mut result = offset_box(p, node, parse, terminal, None, &mut self.0);
         if result == 2 {
             let parent = node.parent.unwrap();
-            result = offset_box(p, &p.node(parent), parse, terminal, Some(parent.0)).run(
-                52,
+            result = offset_box(
+                p,
+                &p.node(parent),
+                parse,
+                terminal,
+                Some(parent.0),
                 &mut self.0,
-                &mut [],
             );
         }
         assert!(result <= 1);

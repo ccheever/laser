@@ -43,17 +43,17 @@ fn cp_display_box(a: Slice[u32], text: Slice[u8], root: bool) -> u32:
 	if a[1]!=0 or a[2]!=0: return 0
 	if root and (a[0]!=CP_DISPLAY_NONE or a[3]!=0): return 0
 	if not root and a[0]==CP_DISPLAY_NONE: return 0
-	var height=false
+	var height=CP_DISPLAY_NONE
 	var relative=false
-	var top=false
-	var bottom=false
+	var top=CP_DISPLAY_NONE
+	var bottom=CP_DISPLAY_NONE
 	let n=a[4]
 	for j in 0..<n:
 		let i=5+8*j
 		let id=a[i+1]
 		let lo=a[i+5]
 		let hi=a[i+6]
-		if a[i]>1 or id>65535 or a[i+2]>1 or a[i+3]>1 or a[i+4]>1 or a[i+7]>1 or not cp_display_text(s: text, lo:, hi:): return CP_DISPLAY_NONE
+		if a[i]>1 or id>65535 or a[i+2]>1 or a[i+3]>1 or a[i+4]>1 or a[i+7]>2 or not cp_display_text(s: text, lo:, hi:): return CP_DISPLAY_NONE
 		if a[i]==0:
 			if cp_display_layout_prop(id): return 0
 			continue
@@ -64,21 +64,37 @@ fn cp_display_box(a: Slice[u32], text: Slice[u8], root: bool) -> u32:
 			if id==23: return 0
 			if id==31 and (not fixed or not cp_display_equal(s: word, lo: 0, hi: word.len, word: b"block")): return 0
 			if id==1:
-				if height or a[i+2]==0 or a[i+7]==0: return 0
-				height=true
+				if height!=CP_DISPLAY_NONE or a[i+2]==0: return 0
+				height=j
 			continue
 		if id==23:
 			if relative or a[i+2]==0 or not fixed or not cp_display_equal(s: word, lo: 0, hi: word.len, word: b"relative"): return 0
 			relative=true
-		if id==24 or id==26:
-			if (id==24 and top) or (id==26 and bottom): return 0
-			if id==24: top=true
-			if id==26: bottom=true
-			if fixed:
-				if not cp_display_stable(word): return 0
-			else:
-				if a[i+7]==0: return 0
-	return cp_display_flag(relative or height)
+		if id==24:
+			if top!=CP_DISPLAY_NONE: return 0
+			top=j
+		if id==26:
+			if bottom!=CP_DISPLAY_NONE: return 0
+			bottom=j
+	// Resolve callbacks after checking the shape. The consumer answers
+	// one request (3 + binding index) at a time, top before bottom.
+	if root:
+		if height==CP_DISPLAY_NONE: return 0
+		let status=a[12+height*8]
+		if status==2: return 3+height
+		return status
+	if not relative: return 0
+	for side in 0..<2:
+		var binding=top
+		if side==1: binding=bottom
+		if binding==CP_DISPLAY_NONE: continue
+		let i=5+8*binding
+		if a[i+3]==1 and a[i+4]==0:
+			if not cp_display_stable(text.tail(a[i+5]).take(a[i+6]-a[i+5])): return 0
+		else:
+			if a[i+7]==2: return 3+binding
+			if a[i+7]==0: return 0
+	return 1
 
 // Child success with an unknown parent requests one root projection.
 // A denied parent is cached just like a proven one.
@@ -90,7 +106,7 @@ pub fn cp_display_offset_covers(a: Slice[u32], text: Slice[u8], root: bool, edit
 	if parent>=w.len: return CP_DISPLAY_NONE
 	if root:
 		let proof=cp_display_box(a: a.tail(1), text:, root: true)
-		if proof>1: return CP_DISPLAY_NONE
+		if proof>1: return proof
 		w[parent]=proof+1
 		return proof
 	let child=cp_display_box(a:, text:, root: false)

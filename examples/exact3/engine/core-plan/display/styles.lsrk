@@ -110,3 +110,20 @@ fn cp_display_caption_request(a: Slice[u32]) -> u32:
 fn cp_display_request_percent(a: Slice[u32]) -> u32:
 	if a.len!=2: return CP_DISPLAY_NONE
 	return cp_display_flag(a[0]==1 and (a[1]==24 or a[1]==26))
+
+// Resolve the ordinal against the selected catalogue. The two replies
+// may differ even for the same wire id.
+fn cp_display_binding_name(a: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if a.len!=5 or a[0]>1 or a[1]>65535 or a[2]>1 or a[3]>1 or a[4]>text.len: return CP_DISPLAY_NONE
+	let mid=a[4]
+	if not cp_display_text(s: text, lo: 0, hi: mid) or not cp_display_text(s: text, lo: mid, hi: text.len): return CP_DISPLAY_NONE
+	var pos: u32=0
+	if a[0]==0:
+		pos=cp_display_append(edit dst:, pos: 0, s: b"prop.")
+		if a[2]==1: return cp_display_append(edit dst:, pos:, s: text.take(mid))
+	else:
+		pos=cp_display_append(edit dst:, pos: 0, s: b"style.")
+		if a[3]==1: return cp_display_append(edit dst:, pos:, s: text.tail(mid))
+	pos=cp_display_append(edit dst:, pos:, s: b"unknown-")
+	return cp_display_number(edit dst:, pos:, x: a[1])
