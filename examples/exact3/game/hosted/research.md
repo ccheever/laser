@@ -15,9 +15,11 @@ The standalone and full runs used a fresh archive of commit
 `af68a25c55e23b21becd44d22763fb16e22d4eb6` on macOS arm64. The first
 run had both Rust tree variables unset. The full run supplied the pinned
 tree explicitly. All 73 crate files retained the same SHA-256 digests and
-modification times through both runs. Only documentation, the recorded
-timings and the resulting evidence changed in the working checkout after
-archiving. Linux x86-64 was unavailable on this machine.
+modification times through both runs. After archiving, a whitespace
+check prompted removal of one trailing blank line in envelope.lsrk.
+The K-only rerun passed all 236 tests and produced byte-identical native
+libraries and bindings. Other changes were confined to documentation,
+timings and the recorded evidence. Linux x86-64 was unavailable here.
 
 The 236 compact rows break down as follows.
 

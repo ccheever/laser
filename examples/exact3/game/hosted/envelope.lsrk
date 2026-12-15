@@ -78,4 +78,3 @@ pub fn hw_load(edit w: Slice[u64], bytes: Slice[u8], total, now: u64, edit span:
 	if step==7 and w[HW_FOCUS]==0: return 8
 	if step<=8 and not reading: return 9
 	return 11
-
