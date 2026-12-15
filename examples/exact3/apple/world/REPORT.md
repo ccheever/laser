@@ -1,89 +1,108 @@
 # Apple world port
 
-Partial and blocked at rung 2. The combined check fails. Keep the Rust
-implementation in place. All changes are on lane/apple-world under
-examples/exact3/apple/world. REPORT.md and BLOCKERS.md are also in
-the lane root.
+**The port remains at rung 2.** The combined check fails at the Metal
+resume assertion on both the pinned Rust reference and the integrated
+build. Three source files still need application-specific Rust interfaces.
+The shipping crate and the compiler remain unchanged.
 
 | Highest rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 8 | 4,872 | Five replayed test files (3,571 lines) and three partial (1,301 lines) |
-| 1 | 0 | 0 | All seven source files also have differential evidence |
-| 2 | 7 | 4,629 | clocks.rs complete (91 lines), six partial (4,538 lines) |
-| 3 and 4 | 0 | 0 | No complete integration or independent audit |
+| 0 | 8 | 4,872 | Five replayed test files (3,571 lines) and three partial test files (1,301 lines) |
+| 1 | 0 | 0 | All source rows also have differential evidence |
+| 2 | 7 | 4,629 | Four complete source files (1,234 lines) and three partial files (3,395 lines) |
+| 3 | 0 | 0 | The full integrated test gate failed |
+| 4 | 0 | 0 | Independent audit belongs to the coordinator |
 
-The 9,501 lines describe original files. A partial row counts only
-the operations named in coverage.csv and README.md. Native Rust test
-files keep rung 0 even when every case exercises K in the mixed build.
-D33 exercises game core, the controller case runs Swift and a uniform
-clear check exercises the image sentinel. Two headless waits use
-unnamed workers. The trace gives direct credit to 69/74 named cases.
+These are the 9,501 original file lines. For partial rows only the
+operations listed in coverage.csv and README.md have K credit. Rust
+tests stay at rung 0. The implementation and its verification material
+are on lane/apple-world in examples/exact3/apple/world.
+
+## What changed
+
+- clocks.rs, store.rs, host.rs and rendered.rs now have K implementations
+  of the crate's decisions and state transitions. The drivers perform
+  clock reads, file operations, synchronization, Metal operations and
+  guest calls. Rust holds native handles and typed payloads.
+- ffi.rs now streams UTF-8 and registry names and requests retention
+  and release. hosted.rs now controls batches, releases, fixture output
+  and anchor comparisons. lib.rs selects save loading, suspension,
+  panic downcasts and diagnostic text.
 
 ## Verification
 
 Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, rustc 1.100.1,
 Laser 9d7587d8ff26367b49c573e7b913cfbdd79e2d64 on macOS arm64.
+Linux was not run. The 297 unchanged dependency files include base 006.
 
-- The default check reproduced 584 Rust examples. All 42 tests passed
-  on optimized native, ASan/UBSan and Pilot. All 42 also passed on Wasm.
-  Lean approved 210/297 sites, leaving 87 checks at runtime.
-- One million generated native comparisons and one million projection
-  comparisons passed. The 128-value round replay passed on three arms.
-  Platform rounding differed from libm on zero inputs.
-- Seed 17 sampled 433 mutations across 11 files. 419 were refused
-  and 14 were equivalent with individual reasons. No unresolved
-  mutation or harness timeout. All 47 unmodified focused groups passed.
-- Chronobounce passed 7/7. The Apple-world case directly called K for
-  renderer setup, wake decisions and record delivery.
-- The two-contact configuration passed 65/65, including three
-  changed or added paths with K calls. It overlaps the default suite.
-- Nine clock timing pairs and five peak-memory pairs matched checksums.
-  Median time was 7.841 ms in Rust and 7.817 ms in K. Median process
-  peak was 6,094,848 bytes each. The timings were too noisy to rank.
-- npm run check passed, including 22/22 regression cases, issue format
-  and 1,731 validated references.
+- 584 Rust examples matched. All 59 tests passed on each of optimized
+  native, ASan/UBSan, Pilot and Wasm. Lean approved 266/355 sites,
+  leaving 89 runtime checks.
+- One million generated iterations checked 17 entries. All 1,112,064
+  Unicode scalars matched Rust whitespace classification. A separate
+  million projection inputs and 128 rounding vectors passed. Platform
+  rounding differed from locked libm on zero inputs.
+- All 119 generated bindings were observed on normal calls. The trace
+  gate rejected all 119 early returns. This control checks execution
+  separately from result comparisons.
+- Seed 17 sampled 473 faults across 12 files. The tests rejected 459.
+  All 14 survivors have individual equivalence explanations in
+  mutation-survivors.tsv. No unresolved faults or timeouts. All 67
+  unmodified focused test groups passed.
+- Chronobounce passed 7/7. Its Apple case recorded five required K
+  operations. 69/74 Apple test cases recorded direct K calls on the
+  named test thread. Two headless tests use unnamed workers.
+- The two-contact and offscreen snapshot configuration passed 66/66,
+  including four conditional paths with K calls. This overlaps the
+  default suite. The repository check passed 22/22 regression tests,
+  issue format and validation of 1,840 references.
+- Nine timing pairs and five memory pairs produced identical event
+  conversion checksums. Rust and K medians were 5.625 ms and 4.026 ms.
+  Both median process peaks were 6,094,848 bytes. These were shared
+  machine measurements of one clock operation.
 
-## Failed checks
+## Failures
 
-Stock Rust passed 73/74. The integrated Apple suite passed 72/74.
-Both failed tests/d33_and_m3_m4.rs at line 259.
+Stock and integrated Apple tests each passed 73/74. Both failed
+tests/d33_and_m3_m4.rs at line 259.
 
 ```
 M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)
 ```
 
-The latest three isolated pairs passed 0/3 stock and 1/3 integrated.
-An earlier series passed 1/3 stock and 0/3 integrated. One previous
-integrated suite passed 74/74. No repeatable recovery was established.
+Both binaries failed all three alternating isolated M4 trials. An earlier
+integrated run passed 74/74, so the failure has varied between runs.
 
-Only the integrated default run also failed the anchor case at
-tests/world_host.rs line 348.
+A separate Rust-only trace in oracle/diagnose.json shows the mount
+became visible and active again. It requested a frame with free ledger
+space and no device loss. The executor returned Wait::Rest and the
+mount stopped requesting updates with no pending deadline. The trace
+does not explain why Metal delivered no update. This logging run
+is excluded from the pass counts.
+
+An earlier integrated build alone also failed tests/world_host.rs at
+line 348.
 
 ```
 assertion failed: session.frame_count() >= 2
 ```
 
-Two isolated series each passed 20/20 stock, 20/20 integrated and
-20/20 traced integrated. Seeing the new anchor before the host publishes
-its count may be timing sensitive. The cause remains unresolved.
+It passed in the current default suites and all 60 isolated runs,
+20 each on stock, integrated and traced integrated binaries. The
+cause of the earlier failure remains unresolved.
 
-## Remaining work and blockers
+## Remaining boundaries
 
-- ffi.rs needs the C ABI, retained pointers, dispatch and Objective-C,
-  audio callbacks and physical layer lifetime.
-- host.rs needs cross-thread atomic state and payload slots, Metal,
-  layer binding, the native executor and host wakeups.
-- hosted.rs needs generic Game and Sim ownership, identity registration,
-  InputQueue, typed game batches, held strings and GPU payloads.
-- lib.rs needs host macro expansion, panic and thread lifetimes, native
-  registration, shared locks, callbacks, mounts and the detached reaper.
-- rendered.rs needs WorldSurface and AudioPull dispatch, anchor comparison,
-  game-hosted rendering and typed payload storage.
-- store.rs uses native paths, lock and file handles, a synchronized
-  inhibit bit and returned Vec storage. A single u32 loan cannot
-  cover every Rust allocation.
+| File | Affected functions and declarations | Missing capability |
+|---|---:|---|
+| ffi.rs | 369/1,303 lines (28.3%) | Retain arbitrary foreign callbacks and their contexts across threads |
+| hosted.rs | 163/1,053 lines (15.5%) | Instantiate the caller's typed Game registration and ECS data |
+| lib.rs | 90/1,039 lines (8.7%) | Expand a downstream Rust world table into the application's mount symbol |
 
-See BLOCKERS.md for the compiler reproducers and research.md for the
-observed limitations. Further integration needs a guest and shared
-storage boundary that can transfer these lifetimes, plus investigation
-of both native assertions. No shipping or compiler source changed.
+These are affected regions, including portions already driven by K.
+See BLOCKERS.md for exact spans, diagnostics and repro/ examples. Three
+test files remain partial because the D33 benchmark, Swift controller
+executable and uniform image sentinel bypass Apple world entirely.
+The lifecycle failure independently prevents promotion of any row to
+rung 3. See research.md for historic failures, native storage limits
+and measurement details.

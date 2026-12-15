@@ -105,7 +105,8 @@ executes K tests in three arms, checks Lean, builds the archive, runs
 Wasm and libm comparisons, then exercises generated cases, stock Rust,
 Chronobounce and the integrated Apple suite. It samples up to 40 faults per
 implementation with seed 17, reports survivors and writes evidence even
-on a red integrated test. The fault runner uses the crate as its copy root. Each mutant runs the committed replay tests
+on a red integrated test. The fault runner uses the crate as its copy
+root. Each mutant runs the committed replay tests
 that transitively call the changed function. The runner limits CPU time
 for non-returning variants. The native check repeats the isolated M4 test
 in three alternating pairs of stock and integrated binaries, saving each
@@ -130,6 +131,11 @@ The trace must reject every bypass. This control checks reachability.
 A recorded call establishes execution of the named
 operation. A complete replacement also requires ownership of every
 body, allocation and failure in the source row.
+
+On macOS, run `python3 -B oracle/diagnose.py` separately to trace
+scheduling before and after suspension in a disposable stock build.
+The probe logs the mount scheduler and the executor result. It never
+changes the test. It is excluded from the verification counts.
 
 ## Protocol
 
@@ -162,7 +168,7 @@ inline Rust fragments.
 | Python overlay and native linker | 605 |
 | Rust probes, differential and benchmark | 392 |
 | K replay and private checks | 763 |
-| Other Python harness | 756 |
+| Other Python harness | 757 |
 | Node runner | 15 |
 | Shell entry and SDK selection | 35 |
 | Rejected K interface examples | 10 |

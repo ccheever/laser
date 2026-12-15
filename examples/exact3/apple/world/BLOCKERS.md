@@ -247,3 +247,20 @@ above with pictures and hidden count equal to three. The isolated M4
 runs passed 0/3 in each arm. The earlier anchor failure did not recur
 in this default run. No test, timing bound or reference implementation
 was changed to resolve these failures.
+
+In a disposable stock Rust copy, oracle/diagnose.py logged the scheduler
+and executor in game/mount/src/lib.rs around the same untouched test.
+The last three observations before the assertion were
+
+~~~
+hidden=false active=true asking=true full=false lost=false deadline=false
+return=rest
+hidden=false active=true asking=false full=false lost=false deadline=false
+~~~
+
+The mount received resume and show. Its executor returned Wait::Rest
+while a frame was requested. The mount's existing handling of Rest
+sets Next::Rest and disables updates. No deadline remained. The next
+wake was logged after the test panicked. The missing update inside the
+Metal wait remains unexplained. Changing the mount or the executor
+would cross the lane boundary. This probe is excluded from parity.

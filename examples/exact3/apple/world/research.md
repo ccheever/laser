@@ -250,7 +250,7 @@ control I enumerated the distinct test programs selected by
 a fault. All 47 passed on the three arms. A loop that exceeds the
 child CPU limit is a refusal. This sample cannot rule out other faults.
 
-## Repository checks
+## Earlier repository checks
 
 The repository check passed its size budgets, 22/22 regression cases,
 issue format check and reference validation with 271 LLP documents,
@@ -403,3 +403,31 @@ The release build retained 89 runtime checks after Lean approved
 five call requirements, six slice checks and one divisor check.
 Of these, 69 are local, 14 are in base and six are in game/host.
 The 297 vendored files matched the repository, including base 006.
+
+
+The conditional build combined exact_game_two_contacts with
+exact_world_snapshot. It passed 66/66 with observations on both added
+contact tests, the controller branch and the offscreen BGRA8 snapshot
+test. The default binaries each passed 0/3 isolated M4 trials. The
+anchor repeats passed 20/20 each on stock, integrated and traced
+integrated. The repository check passed all budgets, 22 regression
+cases, issue validation and 1,840 references across 299 LLPs.
+
+The streaming helpers cover names, C UTF-8 and file comparisons.
+The hosted EXAW codec still uses single u32 loans for the typed game's
+serialized buffers. The generated and live cases exercise small saved
+games. They do not establish behavior for a multi-gigabyte combined
+simulation and queue. The hosted source row stays partial.
+
+## M4 scheduling trace
+
+The optional [Rust-only probe](oracle/diagnose.json) instrumented a
+disposable game/mount copy. It failed the same unchanged M4 assertion.
+At the first visible, active request after suspension the ledger had
+room, the device was live and no other deadline was pending. The
+executor returned Wait::Rest. The mount set Next::Rest and disabled
+updates at game/mount/src/lib.rs lines 329–331. It then waited with
+no deadline until the assertion had fired. The Apple loop supplies a
+250 ms rest bound. This narrows the failure to the wait and subsequent
+rest transition. The trace cannot establish the reason for the missing
+display update. No GPU or mount policy was changed.

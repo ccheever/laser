@@ -30,9 +30,10 @@ def diagnose():
     log=proc.stdout+proc.stderr
     (c.work/'diagnose.log').write_text(log)
     rows=re.findall(r'AWSTEP ([^\n]+)',log)
+    before=re.findall(r'AWSTEP ([^\n]+)',log.split('panicked at',1)[0])
     if not rows: raise RuntimeError(log[-1500:])
     report=dict(rust_pin=os.environ['EXACT3_PIN'],command=cmd,stock_with_logging=True,
-        passed=proc.returncode==0,observations=len(rows),last=rows[-24:],
+        passed=proc.returncode==0,observations=len(rows),before_assertion=len(before),last=before[-24:],
         diagnostic=[line for line in log.splitlines() if line.startswith(('M3:', 'M4:'))])
     Path('oracle/diagnose.json').write_text(json.dumps(report,indent=2)+'\n')
     print(report)

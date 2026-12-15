@@ -1725,7 +1725,54 @@
         "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)",
         "error: test failed, to rerun pass `-p exact-apple-world --test d33_and_m3_m4`",
         "error: 1 target failed:"
-      ]
+      ],
+      "unexpected_untraced": []
+    }
+  },
+  "conditional": {
+    "commands": [
+      "$LASER build world.lsrk --release --lean --emit-abi abi --static-lib libworld.a",
+      "cargo test --offline --locked -p exact-apple-world --lib --test world_host --test host_safety --no-fail-fast -- --test-threads=1",
+      "rustc --version"
+    ],
+    "rustflags": "--cfg exact_game_two_contacts --cfg exact_world_snapshot",
+    "passed": 66,
+    "failed": [],
+    "ok": true,
+    "skipped": []
+  },
+  "resume": {
+    "test": "m3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend",
+    "flags": [
+      "--exact",
+      "m3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend",
+      "--test-threads=1"
+    ],
+    "runs": {
+      "stock": 3,
+      "integrated": 3
+    },
+    "passed": {
+      "stock": 0,
+      "integrated": 0
+    }
+  },
+  "anchors": {
+    "test": "anchors_update_with_zero_record_commits_and_hidden_view_rests",
+    "flags": [
+      "--exact",
+      "anchors_update_with_zero_record_commits_and_hidden_view_rests",
+      "--test-threads=1"
+    ],
+    "runs": {
+      "stock": 20,
+      "integrated": 20,
+      "traced": 20
+    },
+    "passed": {
+      "stock": 20,
+      "integrated": 20,
+      "traced": 20
     }
   }
 }
