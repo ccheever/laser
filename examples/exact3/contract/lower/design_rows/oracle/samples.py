@@ -25,7 +25,15 @@ def sample(root, work, rerun):
             assert row['file']==file
             assert source[int(row['line'])-1].strip()==row['source'],row
             if row['result']=='SURVIVED':
-                assert (file,row['line'],row['was'],row['became'])==('diagnostics.lsrk','167','n==CL_NONE','false')
+                change=(file,row['line'],row['was'],row['became'])
+                assert change in {
+                    ('diagnostics.lsrk','167','n==CL_NONE','false'),
+                    ('inherit.lsrk','56','dials.len==0 and mode==0','false'),
+                },change
+                with (root/'mutation-survivors.tsv').open() as details:
+                    proofs=list(csv.DictReader(details,delimiter='\t'))
+                assert any(p['file']==file and p['line']==row['line'] and p['reason']
+                           and p['change']==row['was']+' to '+row['became'] for p in proofs)
             else:
                 assert row['result']=='refused',row
         result[name]=sum(r['result']=='refused' for r in rows)

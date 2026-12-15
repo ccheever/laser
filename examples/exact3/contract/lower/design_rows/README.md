@@ -13,7 +13,7 @@ and folded entries. No handle or edit loan crosses generations.
 | Said, grouped, kept, typed | ClDesignSaid, cl_rows_grouped, cl_rows_kept, cl_rows_typed, cl_rows_program, cl_rows_calls | Scan lends occurrences. K selects representatives and typing requests |
 | Typing, new, pushed, eq | ClTyping, cl_rows_typing_new, cl_rows_typing_pushed, cl_rows_typing_eq | Generation owns immutable scope and shape handles. Push creates a new scope |
 | Fonts, of, font_row | ClFonts, cl_rows_fonts_of, cl_rows_font_row | Scan retains class and own attribute IDs and the declared snapshot |
-| Declared, new, FontFile | ClDesignDeclared, cl_rows_declared_new, cl_rows_font_step, cl_rows_stale | Capture retains paths, resolved identities, u64 lengths and optional times through last query. Host supplies filesystem observations |
+| Declared, new, FontFile | ClDesignDeclared handles, cl_rows_snapshot, cl_rows_font_step, cl_rows_stale | Capture retains paths, resolved identities, u64 lengths and optional times through last query. Host supplies filesystem observations |
 | Place, row, at, literal, element, order, index, plain | ClPlace with the same fields, cl_rows_place_plain | Group owns source and diagnostic spans and build order |
 | Broken, row, error, check, first_failing | ClBroken, cl_rows_service, cl_rows_review, cl_rows_check, cl_rows_first_failing | Query owns candidates, before and after decisions and ordered failures. Caller owns published row/error pairs |
 | inherit::dials, unsaid, unsaid_kind | cl_theme_inherit_dials, cl_theme_inherit, cl_theme_inherit_kind | Bound theme owns ordered inherited entries until the last read |
@@ -37,41 +37,64 @@ still stores the long-lived scopes, shapes, expressions, font declarations
 and contexts. K interns their encoded values, selects
 leaves through the design visitor and maintains the scope and operand
 stacks. Rust supplies answers from live provider objects and implements
-the quiet sink. A real design scan and
-bound theme generation are needed to move those lifetimes into the job.
+the quiet sink. A shared design scan and bound theme generation are needed to move those lifetimes into the job.
 The standalone overlay calls the original sibling implementations of
 tags, classes, icons, theme, values, fonts and type services. Joined mode
 adds the parent's available replacements. No Rust code is part of the K
 build. Neither test overlay edits the shipping crate.
 
+The integrated query uses cl_rows_select for Left as well as row
+reads. The older cl_rows_left_reaches helper has direct replay evidence
+only (rung 2). Construction of the actual Declared object and ClTyping
+payloads in the retained generation is still Rust work. K selects the
+first font snapshot from packet flags, including an empty snapshot.
+
 ## Reproduce
 
-Run from this directory after loading the port environment. Supply
-RUST_TREE, LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR
-and the pinned Rust toolchain. Pin discovery uses KPORT, or K_PIN and
-EXACT3_PIN when KPORT is absent. Use the same frozen sibling and manifest
-order as the parent.
+Run from the group after loading the port environment. Supply LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR and the pinned Rust toolchain.
+Set RUST_TREE to the reference tree. The fallback is EXACT3_BASE.
+Pin discovery uses KPORT, or K_PIN and EXACT3_PIN when KPORT is absent.
+The runner checks the actual compiler version and every linked base
+file against the newest snapshot in the checkout. Use a separate
+CARGO_TARGET_DIR for concurrent jobs. When omitted, the runner creates
+a temporary directory and prints the evidence path.
 
-* ./check.sh freshly harvests Rust, compares the committed JSON lines,
-  verifies and builds K, runs three-arm replay, targeted fault injections,
-  Wasm and the two Cargo suites. It requires completed calls for every
-  binding in oracle/adapter/entries.txt, reruns one witness per binding
-  with that call skipped, validates the sampled fault logs and
-  writes evidence.json. Cargo always uses offline locked resolution.
+* ./check.sh compares a fresh Rust harvest with the committed JSON
+  lines, runs Lean, three-arm replay, targeted faults, Wasm, matched
+  stock and integrated Cargo suites and a million generated inputs.
+  It checks successful returns for every entry in oracle/adapter/entries.txt
+  and repeats a real witness with each call skipped. Cargo uses offline
+  locked resolution. All fresh reports and vectors are under
+  `$CARGO_TARGET_DIR/design_rows`. An existing evidence.json in the
+  checkout stays untouched. The parent stages a copy without that file
+  and receives a fresh one there.
+* `env -u RUST_TREE -u EXACT3_BASE ./check.sh k` builds the K library,
+  checks the compiler pin and verifies the linked base snapshot with no
+  Rust inputs.
 * ./check.sh sweep additionally runs kmutate on every production file.
-  The one recorded equivalent survivor is documented in mutation-survivors.tsv. All targeted injections
-  remain mandatory in the default check.
-* ./check.sh joined assembles every landed group and runs the parent's
-  own adapter runner with this group's install hook in a private input
-  tree. The report preserves the parent exit code in joined.json.
+  Run `bash oracle/sweep.sh retention` to sample just one file. The
+  equivalent changes are documented in mutation-survivors.tsv.
+* ./check.sh joined invokes the parent in scratch. Assembly failure or
+  the parent exit code is recorded in the scratch joined.json.
 * ./check.sh bench runs seven alternating optimized Rust and K batches
   of 200,000 plain places. Each pair checks the same six output words
-  by checksum. The final line is the peak RSS for the combined process.
-* ./check.sh harvest intentionally refreshes the vector file and reruns
-  the default checks. Keep ordinal selectors in oracle/seeds.py in sync.
+  by checksum. The final line reports combined child peak RSS in KiB.
+* ./check.sh harvest prints the fresh vector path and runs the same
+  drift check. Intentional updates require reviewing the scratch file
+  before replacing the snapshot. Keep the ordinal selectors in
+  oracle/seeds.py in sync.
 
-The eleven production files contain 1,381 K lines, excluding unchanged
-vendor copies. The top-level oracle programs, including private K probes
-and the benchmark, have 2,166 lines. The adapter directory has 1,652 lines
-including its installer. Counts exclude check.sh, generated bindings,
-vectors, the entry list, the reproducer and measurement data.
+Generated cases compare original Rust functions with the K ABI in
+one test process. A failure reports the first ordinal and generator
+word. UTF-8 acceptance follows Rust str::from_utf8. The control snapshot
+copies raw u64 payloads, including signed zeros and NaN payloads. For
+computed values NaNs are compared by class. Formatting handles NaNs as
+one spelling, while structural expression equality treats them as
+unequal. Finite values and infinities retain their exact bits.
+
+The eleven production files contain 1,393 K lines excluding unchanged
+vendor copies. The top-level oracle programs including the private K
+probes and benchmark have 2,736 lines. The adapter directory has 1,675
+lines including its installer. Counts exclude check.sh, generated
+bindings, vectors, the entry list, the reproducer and measurement data.

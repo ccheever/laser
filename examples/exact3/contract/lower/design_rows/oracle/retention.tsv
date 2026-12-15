@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-retention.lsrk	69	1	or	and	refused	10	if k==1 or k==2 or k==3: ty=as_u32(k)
-retention.lsrk	71	1	stack.len<2	false	refused	11	if stack.len<2: return CL_NONE
-retention.lsrk	76	1	or	and	refused	10	if a==0 or a==b: ty=b
-retention.lsrk	78	1	not stack.push(ty)	true	refused	10	if not stack.push(ty): return CL_NONE
-retention.lsrk	92	1	!=	==	refused	9	if k!=2 and k!=3 and k!=4 and k!=7 and k!=8 and k!=9: return 0
-retention.lsrk	93	1	<	<=	refused	1	for i in 0..<refs.len:
-retention.lsrk	97	1	or	and	refused	10	if kind==3 or kind==4 or kind==8 or kind==9: return kind
-retention.lsrk	115	1	keys.len%6!=0	false	refused	11	if keys.len%6!=0: return CL_NONE
+retention.lsrk	16	1	meta.len%3!=0	true	refused	41	if meta.len%3!=0: return CL_NONE-1
+retention.lsrk	17	1	<	<=	refused	3	for i in 0..<meta.len/3:
+retention.lsrk	62	1	!=	==	refused	32	if pending!=0: return 5
+retention.lsrk	78	1	k==1 or k==2 or k==3	true	refused	48	if k==1 or k==2 or k==3: ty=as_u32(k)
+retention.lsrk	98	1	kind==6	false	refused	33	if kind==6: return 6
+retention.lsrk	104	1	or	and	refused	30	if (r>=4 and r<=6) or r>10: return 0
+retention.lsrk	118	1	==	!=	refused	30	if i==4 and keys[a+3]!=0: continue
+retention.lsrk	178	1	index>=count	true	refused	22	if index>=count: return 0

@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-inherit.lsrk	16	1	or	and	refused	4	if rows.len==0 or kind==5 or kind==6 or kind>8: return false
-inherit.lsrk	20	1	not ks_len_admits(kind: k,id: as_u32(rows[i]))	false	refused	4	if not ks_len_admits(kind: k,id: as_u32(rows[i])): return false
-inherit.lsrk	27	1	or	and	refused	5	if work.len<3 or dials.len%3!=0 or not cl_text(name): return 5
-inherit.lsrk	53	1	and	or	refused	4	if dials.len==0 and mode==0: return 3
-inherit.lsrk	53	1	==	!=	refused	5	if dials.len==0 and mode==0: return 3
-inherit.lsrk	60	1	false	true	refused	5	var drop=false
-inherit.lsrk	67	1	or	and	refused	5	if start>data.len or len>data.len-start or r>styles.len or m>styles.len-r: return 5
-inherit.lsrk	72	1	drop	false	refused	5	if drop:
+inherit.lsrk	7	1	==	!=	refused	16	if flags[i]==1:
+inherit.lsrk	27	1	<	<=	refused	11	if work.len<3 or dials.len%3!=0 or not cl_text(name): return 5
+inherit.lsrk	36	1	not	(removed)	refused	9	if not cl_text(token): return 5
+inherit.lsrk	40	1	==	!=	refused	12	if work[1]==18446744073709551615: return 5
+inherit.lsrk	44	1	work[2]==18446744073709551615	true	refused	17	if work[2]==18446744073709551615: return 5
+inherit.lsrk	56	1	dials.len==0 and mode==0	false	SURVIVED	15	if dials.len==0 and mode==0: return 3
+inherit.lsrk	70	1	or	and	refused	16	if start>data.len or len>data.len-start or r>styles.len or m>styles.len-r: return 5
+inherit.lsrk	74	1	scanning	false	refused	13	if scanning:
