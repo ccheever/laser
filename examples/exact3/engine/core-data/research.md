@@ -466,3 +466,78 @@ a case or probe. The only dependent call was cd_failure_new.
 The offline repository gate passed all 22 budget tests, issue
 formatting and the reference check. The final diff passed whitespace
 checks. Linux with the new pin and hosted Wasm remain unverified.
+
+## Second audit and Updates 4 and 5
+
+[observed] The second audit's four wrong answers all reproduced in K
+before the fixes. The wrong cases have small distinguishing inputs.
+An unrecognized poll field invokes zero and then needs conformance
+even for an empty list nested inside a record. A synthesized missing
+surface field takes a different path. Repeated interpreted fields all
+receive the same value, so their positive limits intersect. A String
+enum can expose window field names while remaining ineligible for
+record projection. The check now compares the 15 additional Rust
+observations independently of the earlier 23. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the mapping.
+
+[observed] Each binding used by a control also appears on a path through
+the installed Rust callers. In a separate scratch experiment, I replaced
+finite and within_steps with the original Rust answer in three ways
+each. Skipping K lost the corresponding path trace. Calling K and
+discarding a successful value let a corrupted result pass the test.
+Ignoring a returned error let a skipped entry pass the test. Each of
+these is a failing condition for the integration runner. Hashes of the
+installed source before adding any probes also catch edits to rarely
+exercised branches. Do not count control-only calls as adapter coverage.
+
+[observed] Shared files were refreshed against the local integration
+merge 513a16a27. Snapshot 006 fixed the 20 lowercase and 21 uppercase
+differences observed with the old exported tables on Rust 1.100.1.
+Core data itself uses whitespace, decimal parsing and hex escapes.
+The entire exported casing surface remains covered by the platform
+probe. The old leading-plus workaround is gone. The stack-limited
+Wasm store test now borrows a local arena populated by fill. The
+large input and the assertion are unchanged.
+
+### Complexity and memory
+
+[derived] The old duplicate-key scan made 199,990,000 pair comparisons
+on a valid 20,000-field object. The parser now keeps the preorder
+tree intact, fills a reusable u32 arena with the immediate children's
+key offsets, heap sorts by decoded scalar sequence and checks adjacent
+pairs. This takes O(n log n) key comparisons per object. A comparison
+still reads the common prefix. The cost is sensitive to long keys.
+The 64-key test checks a comparison budget and escaped duplicates.
+The large paired comparison separately rejects a final escaped alias
+of the first key.
+
+[derived] Each CdJson node has six u32 fields and one u64 field.
+At 20,000 scalar children the tree contains 640,032 bytes of record
+payload including the root. The added offsets cost 80,000 bytes.
+The analogous 2,000-key case uses 64,032 and 8,000 bytes. These are
+logical sizes, excluding the input, spare capacity, allocator overhead,
+stack and parser temporaries. No Rust heap parity or peak RSS claim.
+
+### Language and integration
+
+[observed] The new local arena loan removes the need for the large
+fixed test array. A counted table plus explicit optional descriptors
+makes it easy to conflate missing schema and absent input. Separate
+flags now preserve their distinct behavior. Using u64 at the page
+scalar boundary also avoids sacrificing a valid native index to the
+u32 sentinel. The Plan decoder, retained arena handles and generated
+slice lengths still use bounded indices. A native port needs a common
+representation for those indices or bounded transfers with a separate
+native identity. See the existing target-sized integer RFC and the
+[arena budget experiment](arena-budget.rfc.md). No new language
+change is proposed in this repair. The lane forbids reviewer calls,
+so the independent design seats remain open.
+
+[proposed] Profile the entire subsystem before another adoption
+attempt. For object keys compare the heap with a collision-safe table
+of decoded keys, measuring prefix-heavy and duplicate workloads as
+well as numeric suffixes. Measure the table's extra storage. For the
+deadline owner, combine the root reads with the update and compare
+calls with the same return contract in Rust. Keep the current Rust
+paths until the open ownership boundaries and aggregate cost can be
+tested together.
