@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 location/src/codec.rs,456,src,partial,1,codec.lsrk tree.lsrk declared.lsrk,K handles query and four closed codecs. No open-ended trait callbacks.
-location/src/declared.rs,379,src,partial,1,declared.lsrk,Generated legacy declarations matched. Typed and static membership vectors pending.
-location/src/entity.rs,390,src,partial,1,entity.lsrk,Policy conversion only. Rust owns entity keys.
+location/src/declared.rs,379,src,complete,1,declared.lsrk table.lsrk,"Checked construction, typed and legacy matching, fallback, static domains and canonicalization."
+location/src/entity.rs,390,src,complete,1,entity.lsrk identity.lsrk,"Policy conversions and filtered entity keys with declared routes, redirects and canonical origins."
 location/src/lib.rs,37,src,partial,1,api.lsrk,URL dispatch only. Rust retains other exports.
 location/src/model.rs,1395,src,partial,1,maps.lsrk model.lsrk tests.lsrk,Table validation and typed overlap. Rust retains index and location values.
 location/src/projection.rs,167,src,complete,1,projection.lsrk values.lsrk,Full pane and pop traces at both widths including cold Back on 1862 fixtures.
@@ -20,4 +20,4 @@ location/src/trial/regressions.rs,243,src,partial,1,projection.lsrk,Cold project
 location/src/trial/seeded_tests.rs,111,test,partial,1,restore.lsrk projection.lsrk,Mutation and back traces. Missing URL mutation.
 location/src/trial/tie.rs,277,src,partial,1,nested.lsrk,Route pattern checks and nested examples. Scaled comparisons pending.
 location/src/url.rs,297,src,complete,1,url.lsrk store.lsrk api.lsrk tests.lsrk,All 11 operations including both decode modes. Two original tests and 22688 comparisons.
-location/tests/declared.rs,242,test,partial,1,declared.lsrk,All 19999 seeds on native. Explicit static membership fixture pending.
+location/tests/declared.rs,242,test,replayed,1,oracle/fixtures.rs declared.lsrk,"All 19999 seeds and explicit typed and static cases on native, sanitizer and Wasm."

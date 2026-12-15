@@ -22,7 +22,7 @@ bash oracle/build.sh
 "$LASER" verify "$S/location.lsrk" --target=native64 --lean > "$S/verify.log"
 "$LASER" build "$S/location.lsrk" --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --release --lean -o "$S/location.wasm" | tee "$S/wasm.log"
 node oracle/wasm.js "$S/location.wasm" "$S/vectors.bin" | tee "$S/wasm-run.log" || fail=1
-"$S/replay" "$S/vectors.bin" | tee "$S/native-replay.log" || fail=1
+(cd "$S" && ./replay vectors.bin all) | tee "$S/native-replay.log" || fail=1
 "$LASER" build "$S/location.lsrk" --target=native64 --release --lean --force-all-checks --emit-abi "$S/forced" > "$S/forced.log"
 clang -std=c11 -ffp-contract=off -O0 -fsanitize=address,undefined -fno-sanitize-recover=all -I"$S/forced" "$S/forced/location.c" oracle/replay.c -o "$S/forced-check"
 "$S/forced-check" "$S/vectors.bin" | tee "$S/forced-replay.log" || fail=1

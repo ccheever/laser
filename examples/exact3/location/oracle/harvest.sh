@@ -1,3 +1,5 @@
+#!/bin/bash
+set -eu
 source /Users/ccheever/k-port/lanes/location/lane-env.sh
 export S="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch" LOC_ORACLE="$PWD/oracle"
 python3 oracle/prepare.py

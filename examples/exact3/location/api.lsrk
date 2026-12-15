@@ -23,6 +23,10 @@ pub fn loc_run(edit a: Slice[u32], op: u32, raw: Slice[u8], key: Slice[u8], conf
   if op==10: return loc_search(edit a: a, s: s, name: name)
   if op==12: return loc_web_entry_query(edit a: a, s: s, declared: loc_csv(edit a: a, s: name))
   if loc_table(edit a: a, config: config)==0: return 0
+  if op==31 or (op>=33 and op<=36):
+    if loc_check_redirects(edit a: a, checked: true)==0: return 0
+    if op==31: return loc_entity(edit a: a, s: s, origin: name, override_policy: 4)
+    return loc_entity(edit a: a, s: s, origin: name, override_policy: op-33)
   if op>=25 and op<=32:
     if loc_check_redirects(edit a: a, checked: true)==0: return 0
     if op==26: return loc_buf(edit a: a, n: 0)

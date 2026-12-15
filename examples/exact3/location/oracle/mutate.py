@@ -7,6 +7,7 @@ from three import vectors
 s=Path(os.environ['S'])
 source=(s/'location.lsrk').read_text()
 changes=[
+ ('identity',31,'if policy==2:','if policy==3:'),
  ('hex',5,'return n+55','return n+87'),
  ('fragment',2,'if mode==2: return c==96','if mode==2: return true'),
  ('scheme',3,'b"https", fold: true','b"htxps", fold: true'),

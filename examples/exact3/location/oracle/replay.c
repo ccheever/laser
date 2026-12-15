@@ -21,6 +21,7 @@ static void show(uint32_t *a,uint32_t p) {
 int main(int argc,char **argv) {
     FILE *f=fopen(argv[1],"rb");
     if(!f) return 2;
+    FILE *usage=argc==3 && !strcmp(argv[2],"all") ? fopen("usage.bin","wb") : NULL;
     uint32_t *a=calloc(8000000,4);
     uint32_t counts[128]={0}, failures[128]={0},total=0,bad=0,op;
     while (fread(&op,4,1,f)==1) {
@@ -30,6 +31,7 @@ int main(int argc,char **argv) {
         if(op>=128) abort();
         if(argc==2 || strstr(argv[2],"all") || atoi(argv[2])==(int)op) {
             uint32_t st=laser_loc_compare((LaserMutSliceU32){a,8000000},op,status,code,fields[0],fields[1],fields[2],fields[3],fields[4],&answer);
+            if(usage) fwrite(a,4,1,usage);
             counts[op]++;
             if(st || answer) {
                 if(failures[op]++<2) {
@@ -49,6 +51,7 @@ int main(int argc,char **argv) {
         replayed+=counts[i];
     }
     printf("vectors %u matched %u failed\n",replayed-bad,bad);
+    if(usage) fclose(usage);
     fclose(f);free(a);
     return bad || replayed==0;
 }

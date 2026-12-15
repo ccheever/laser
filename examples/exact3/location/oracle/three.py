@@ -12,11 +12,11 @@ def literal(data):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in data)+'"'
 def run(data,batch):
     source=s/f'replay_{batch}.lsrk'
+    usage=(s/'usage.bin').read_bytes()
     with open(source,'w') as f:
         f.write((s/'location.lsrk').read_text().replace('pub fn test_loc_', 'fn loc_historical_'))
         for i,(op,status,code,raw,key,cfg,want,fix) in data:
-            n=len(raw)+len(cfg)+len(want)+len(fix)+len(key)
-            words=max(160,64+6*n) if op<=10 else max(640,512+8*n)
+            words=struct.unpack_from('<I',usage,4*i)[0]+8
             if words>1048576:raise ValueError(f'vector {i} requires large workspace ({words} words)')
             f.write(f'\npub fn test_loc_vector_{i}() -> u32:\n  facets no_gc, fuel\n')
             f.write(f'  var mem: FixedArray[u32, {words}]=fixed_new()\n')

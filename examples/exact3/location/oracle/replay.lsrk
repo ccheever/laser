@@ -14,6 +14,6 @@ pub fn loc_compare(edit a: Slice[u32], op: u32, status: u32, code: u32, raw: Sli
     if not loc_is(a: a, s: a[3], b: want): return 4
     if not loc_is(a: a, s: a[4], b: fix): return 5
     return 0
-  if a[8]!=status: return 6
+  if (op==23 or op==24) and a[8]!=status: return 6
   if p==0 or not loc_is(a: a, s: p, b: want): return 7
   return 0
