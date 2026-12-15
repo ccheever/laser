@@ -1,6 +1,8 @@
+from "json.lsrk" import base_quote, base_unquote
+from "sanitize.lsrk" import web_escape_inline_script
 from "url.lsrk" import ct_admit_url_scheme
 from "types.lsrk" import WebSpan
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_validate, base_find, base_compare
 
 fn web_nodes_put(edit dst: Slice[u8], pos: i64, data: Slice[u8]) -> i64:
 	if pos<0: return pos

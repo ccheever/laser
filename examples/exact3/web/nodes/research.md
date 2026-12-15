@@ -46,3 +46,17 @@ The first replay of these operations passed under all three arms and
 the link vectors ran in Node wasm32. The integrated adapter uses a
 scratch workspace and the generated ABI in a separate Rust rlib to
 preserve the crate's unsafe-code prohibition.
+
+## Data and live projection
+
+The full base 006 number graph initially failed its Lean cutpoint checks
+on the 91ed8193 compiler while the checker still had an earlier timestamp.
+The native and wasm builds succeeded after the checker changed. The
+intermediate test selected only the quote and script writer declarations.
+The standalone check now stages the original files in full. The dataset
+writer owns decoding, duplicate-key replacement, sort order and HTML
+escaping. The reserved words from contract/lower dataset.rs and
+part_colors.rs are copied as K data. Lower has no public dataset helper
+in the landed group sources. Paint validation still belongs to the owner
+of paint_parts.rs. The live writer uses the sanitize group's script
+escaper. Base JSON and number imports are unchanged.
