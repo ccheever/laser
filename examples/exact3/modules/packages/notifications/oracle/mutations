@@ -26,3 +26,5 @@ b"DeferredToGa"|b"deferred"
 b"content_available"|b"contentAvailable"
 tags[3]<=2|tags[3]<=3
 if completed==5: return 6|if completed==5: return 7
+return base_whitespace(c)|return c!=133 and base_whitespace(c)
+words[at+1]=wake.lease|words[at+1]=wake.request

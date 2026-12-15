@@ -68,6 +68,7 @@ e['rust']=os.environ.get("EXACT3_PIN") or run("git","rev-parse","HEAD",cwd=game)
 e['rustc']=run("rustc","--version").strip()
 assert e['rustc'].startswith("rustc 1.100.1 "),e['rustc']
 bench=sys.argv[1:]==["bench"]
+if bench:os.environ['CARGO_PROFILE_RELEASE_LTO']='false'
 libs,paths=cargo_artifacts(bench)
 if bench:
     compile_rs("bench",True)
@@ -79,6 +80,21 @@ if bench:
 baseline=run("cargo","test","--offline","--locked","-p","exact-game-physics-core",cwd=game)
 e["stock_core_passed"]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",baseline)))
 assert e["stock_core_passed"] and "FAILED" not in baseline
+e['base_snapshot']=Path('vendor/base/SNAPSHOT').read_text().strip()
+(s/'text.lsrk').write_bytes(Path('vendor/base/text.lsrk').read_bytes())
+run(laser,'build','text.lsrk','--release','--lean','--target=native64','--emit-abi','textabi')
+run('clang','-O3','-ffp-contract=off','-std=c11','-c','textabi/text.c','-o','text.o')
+run('rustc','--edition=2021','-O',here/'oracle/unicode.rs','-Clink-arg=text.o','-o','unicode',cwd=s)
+e['case_mappings']=int(run(s/'unicode'))
+assert e['case_mappings']==2*(0x110000-0x800)
+compile_rs('edges',True)
+sequences,panics,requests,accepted=map(int,run(s/'edges').split())
+assert sequences==20000 and requests==1000000 and 0<accepted<requests
+e['edges']=dict(batch_sequences=sequences,panics=panics,requests=requests,accepted=accepted)
+print(e['case_mappings'],'case mappings',e['edges'],flush=True)
+from regressions import regressions
+e["audit_regressions"]=regressions(run,s)
+print(len(e["audit_regressions"]),"audit faults rejected",flush=True)
 compile_rs("decoder",True)
 lines=run(s/"decoder").splitlines()
 counts={k:json.loads(v) for k,v in (line.split(' ',1) for line in lines[1:])}

@@ -1,0 +1,2 @@
+file	line	was	became	reason
+pictures.lsrk	19	op>=3	op>=2	The line before returns 11 for op==2, so op>=2 and op>=3 admit the same operations here.

@@ -32,6 +32,50 @@ mod leaf_boundaries {
         MeasuredLeaves::default().restore(NodeKey::default(), true);
     }
 
+    #[test]
+    fn clear_saved_full_width() {
+        for keep in [0, 3, 4, 5, u32::MAX as usize, 1usize << 32, usize::MAX] {
+            let mut table = MeasuredLeaves::default();
+            let node = NodeKey {
+                index: 1,
+                generation: 1,
+            };
+            let source: Source = Rc::new(LeafMetrics::fixed([U::from_raw(1); 2]));
+            table.set(node, Some(Some(source.clone())));
+            assert!(table.save(node));
+            assert_eq!(Rc::strong_count(&source), 3);
+            table.clear_saved(keep);
+            assert_eq!(Rc::strong_count(&source), 2);
+            assert!(!table.retire_saved());
+            assert!(table.save(node));
+            assert!(table.retire_saved());
+            table.clear_saved(keep);
+        }
+    }
+
+    #[test]
+    fn sizing_tags_and_repeat_cache_hit() {
+        assert!(
+            LeafSizing::Replaced {
+                ratio_from_host: false
+            }
+            .is_replaced()
+        );
+        assert!(!LeafSizing::Button.is_replaced());
+        let mut tree = SimpleTree::default();
+        let node = tree.insert(None, BoxStyle::default());
+        let u = U::from_raw;
+        let mut source = LeafMetrics::fixed([u(19), u(7)]);
+        source.contributions[0].min_content = u(3);
+        let mut cache = Pages::default();
+        for _ in 0..2 {
+            assert_eq!(
+                measure_leaf_cached(&tree, node, &source, EnvRevision(1), [None; 2], &mut cache),
+                Some((u(3), u(19), u(7), None)),
+            );
+        }
+    }
+
     fn step(complex: bool, posted: bool) -> FrameStep {
         let mut tree = SimpleTree::default();
         let mut style = BoxStyle::default();

@@ -1,6 +1,6 @@
 """Standalone replay of the committed K vectors for kmutate."""
 from pathlib import Path
-import json, os, re, subprocess, tempfile
+import json, os, re, subprocess, sys, tempfile
 
 
 def canonical(s):
@@ -29,6 +29,13 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/'replay.lsrk'
         path.write_text(joined()+'\n'+vectors)
+        if sys.argv[1:]==['--wasm']:
+            wasm=path.with_suffix('.wasm')
+            subprocess.run([os.environ['LASER'],'build',path,'--target=wasm32','--release',
+                            '-o',wasm,'--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576'],check=True)
+            tests=subprocess.check_output(['node','oracle/wasm.js',wasm],text=True)
+            assert int(tests.split()[-1])==vectors.count('pub fn test_')
+            sys.exit(0)
         result=subprocess.run([os.environ['LASER'],'test',path,'--json'],capture_output=True,text=True)
         if result.returncode:
             raise SystemExit(result.stderr[-500:]+result.stdout[-250:])

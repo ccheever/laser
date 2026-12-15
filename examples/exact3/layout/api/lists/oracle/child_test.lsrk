@@ -174,8 +174,16 @@ pub fn test_la_lists_writer() -> bool:
 	if not la_child_list_index_mut(edit a: a.as_mut_slice(), list:, index: 32, offset: fresh): return false
 	let point=la_child_list_index(a: a.as_slice(), list:, index: 32)
 	if not point.ok or point.offset.y!=-23: return false
-	let refusal=la_child_list_clone_prefix(edit a: a.as_mut_slice(), list:, count: 34, arena: 1, edit events: events.as_mut_slice())
-	if refusal.status!=4: return false
+	let refusal=la_child_list_clone_prefix(edit a: a.as_mut_slice(), list:, count: 96, arena: 1, edit events: events.as_mut_slice())
+	if refusal.status!=10 or events[0]!=3 or events[1]!=2 or refusal.list.count!=0: return false
+	let whole=la_child_list_clone_prefix(edit a: a.as_mut_slice(), list:, count: 64, arena: 1, edit events: events.as_mut_slice())
+	if whole.status!=0 or whole.events!=0 or whole.list.count!=64 or la_lists_shared_mask(a: a.as_slice(), left: list, right: whole.list)!=3: return false
+	var gap=whole.list
+	if la_child_list_get(a: a.as_slice(), list: gap, index: 32).ok!=true or la_child_list_get(a: a.as_slice(), list: gap, index: 33).ok: return false
+	for i in 0..<2:
+		let link=as_u32(a[gap.directory+4+i])
+		if la_child_chunk_release(edit a: a.as_mut_slice(), p: link): return false
+	let _=la_child_forget(edit a: a.as_mut_slice(), edit list: gap)
 	let dropped=la_child_list_drop(edit a: a.as_mut_slice(), edit list:, live: true, edit events: events.as_mut_slice())
 	if dropped.status!=5 or list.count!=33: return false
 	let first=la_released_take_last_chunk(edit a: a.as_mut_slice(), edit cursor: list)
@@ -300,10 +308,11 @@ fn la_lists_drain_case(n, before: u32) -> u32:
 			let _=la_child_forget(edit a: a.as_mut_slice(), edit list: reader)
 	let mode=la_released_take_directory(edit a: a.as_mut_slice(), edit cursor:)
 	if mode==2:
-		while not la_released_is_empty(cursor):
-			let pin=la_released_take_last_chunk(edit a: a.as_mut_slice(), edit cursor:)
+		var pin=la_released_pop_link(edit a: a.as_mut_slice(), edit cursor:)
+		while pin!=0:
 			let _=la_child_unref(edit a: a.as_mut_slice(), chunk: pin)
 			work=work+1
+			pin=la_released_pop_link(edit a: a.as_mut_slice(), edit cursor:)
 	let _=la_child_forget(edit a: a.as_mut_slice(), edit list: reader)
 	if a[0]!=2 or a[1]!=0: return 0
 	return work
@@ -323,14 +332,14 @@ pub fn test_la_lists_child_limits() -> bool:
 	var events: FixedArray[u64, 5]=fixed_new()
 	var list=la_child_list_default()
 	if la_released_take_last_chunk(edit a: a.as_mut_slice(), edit cursor: list)!=0: return false
-	let empty=la_child_list_chunk_slice(list:, chunk: 0)
+	let empty=la_child_list_chunk_slice(a: a.as_slice(), list:, chunk: 0)
 	if empty.start!=0 or empty.count!=0: return false
 	let short=la_child_list_with_hint(edit a: a.as_mut_slice().take_mut(16), expected: 8)
 	if short.directory!=LA_LISTS_NONE or a[0]!=0 or a[3]!=0: return false
 	for i in 0..<5:
 		let r=la_child_list_push(edit a: a.as_mut_slice(), edit list:, arena: 1, item: la_child_empty(), edit events: events.as_mut_slice())
 		if r.status!=0: return false
-	let past=la_child_list_chunk_slice(list:, chunk: 1)
+	let past=la_child_list_chunk_slice(a: a.as_slice(), list:, chunk: 1)
 	if past.start!=0 or past.count!=0: return false
 	var reader=la_child_list_clone(edit a: a.as_mut_slice(), list:)
 	if a[la_child_ring(a: a.as_slice(), dir: reader.directory)]!=0: return false
@@ -581,11 +590,12 @@ pub fn test_la_lists_child_limits_index() -> bool:
 		state[1]=as_u64(n)
 		dst[0]=19
 		dst[1]=41
-		if la_lists_children_view(a: a.as_slice(), state: state.as_slice(), start: n, op: 8, edit dst: dst.as_mut_slice())!=0: return false
-		if la_lists_children_view(a: a.as_slice(), state: state.as_slice(), start: 0xffffffff, op: 8, edit dst: dst.as_mut_slice())!=0: return false
+		if la_lists_children_view(a: a.as_slice(), state: state.as_slice(), at: as_u64(n), op: 8, edit dst: dst.as_mut_slice())!=0: return false
+		if la_lists_children_view(a: a.as_slice(), state: state.as_slice(), at: 0xffffffff, op: 8, edit dst: dst.as_mut_slice())!=0: return false
+		if la_lists_children_view(a: a.as_slice(), state: state.as_slice(), at: 0x100000000, op: 8, edit dst: dst.as_mut_slice())!=0: return false
 		if dst[0]!=19 or dst[1]!=41: return false
 		if n!=0:
-			if la_lists_children_view(a: a.as_slice(), state: state.as_slice(), start: n-1, op: 8, edit dst: dst.as_mut_slice())!=1: return false
+			if la_lists_children_view(a: a.as_slice(), state: state.as_slice(), at: as_u64(n-1), op: 8, edit dst: dst.as_mut_slice())!=n: return false
 			if dst[0]!=as_u64(n-1) or dst[1]!=as_u64(n+1): return false
 		let item=LaPlacedChild(offset: LaLayoutPoint(x: as_i32(n), y: as_i32(n+2)), fragment: 7)
 		if not la_child_list_from_iterator_from_iter(edit a: a.as_mut_slice(), edit list:, item:): return false

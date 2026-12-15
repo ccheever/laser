@@ -1,0 +1,61 @@
+from "text.lsrk" import base_compare
+
+// One hourly record has one host OS and architecture. Within it only
+// the unit and scope vary. Each row holds two half-open byte ranges.
+fn xtc_leg_cmp(data: Slice[u8],ranges: Slice[u32],a,b: u32) -> i32:
+	facets no_gc, fuel
+	for field in 0..<2:
+		let x=a*4+field*2
+		let y=b*4+field*2
+		let left=data.tail(ranges[x]).take(ranges[x+1]-ranges[x])
+		let right=data.tail(ranges[y]).take(ranges[y+1]-ranges[y])
+		let cmp=base_compare(a: left,b: right)
+		if cmp!=0: return cmp
+	return 0
+
+fn xtc_leg_sink(data: Slice[u8],ranges: Slice[u32],start,end: u32,edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var pos=start
+	while pos<end/2:
+		var child=2*pos+1
+		if child+1<end and xtc_leg_cmp(data:,ranges:,a: order[child],b: order[child+1])<0:
+			child+=1
+		let row=order[pos]
+		let cmp=xtc_leg_cmp(data:,ranges:,a: row,b: order[child])
+		if cmp==0: return false
+		if cmp>0: return true
+		order[pos]=order[child]
+		order[child]=row
+		pos=child
+	return true
+
+// The caller supplies each command's xtc_qualify_command result.
+// Publish the sorted ordinals only after full success.
+@export_abi
+pub fn xtc_qualify_legs(passed: bool,status: Slice[u8],counts: Slice[u64],commands,data: Slice[u8],ranges: Slice[u32],edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not passed or status.len!=8 or not status.eq_at(0,b"complete"): return false
+	if counts.len!=6 or counts[5]!=as_u64(commands.len): return false
+	for i in 0..<5:
+		if counts[i]!=0: return false
+	for i in 0..<commands.len:
+		if commands[i]!=1: return false
+	if commands.len==0 or order.len==0 or ranges.len%4!=0 or ranges.len/4!=order.len: return false
+	for i in 0..<order.len:
+		let at=4*i
+		if ranges[at]>=ranges[at+1] or ranges[at+1]>data.len: return false
+		if ranges[at+2]>ranges[at+3] or ranges[at+3]>data.len: return false
+		order[i]=i
+	var root=order.len/2
+	while root>0:
+		root-=1
+		if not xtc_leg_sink(data:,ranges:,start: root,end: order.len,edit order:): return false
+	var n=order.len
+	while n>1:
+		n-=1
+		let top=order[0]
+		order[0]=order[n]
+		order[n]=top
+		if not xtc_leg_sink(data:,ranges:,start: 0,end: n,edit order:): return false
+		if xtc_leg_cmp(data:,ranges:,a: order[0],b: top)>=0: return false
+	return true

@@ -7,7 +7,7 @@ owners	if x<0.0: return 0.0	if x<0.0: return x
 owners	if x>bound: return bound	if x>bound: return x
 owners	groups>=cap	groups>cap
 owners	verdict=6	verdict=2
-owners	r.right>=rect.right	r.right<rect.right
+owners	if old>next: return old	if old<next: return old
 owners	if duplicate: continue	if not duplicate: continue
 owners	(flags&4)!=0 and pt_finite	(flags&4)==0 and pt_finite
 owners	dst[at+9+count]=cursor+j	dst[at+9+count]=j
@@ -182,3 +182,9 @@ input_detail	if code==17: span=d[8]	if code==17: span=d[1]
 protocol	if op==11: return 0x0e0d0c0b	if op==11: return 0x0e0c0d0b
 schedule	if count>(4294967295-2)/4: return 10	if count>=(4294967295-2)/4: return 10
 gesture	if n>(4294967295-2)/6:	if n>=(4294967295-2)/6:
+owners	if ordered_zero and old==next:	if false:
+lease	as_u64(id.len)>PT_MAX_GESTURE_ID_BYTES	as_u64(id.len)>=PT_MAX_GESTURE_ID_BYTES
+parse	if s[p-1]<32: return 14	if false: return 14
+protocol	input_bytes<=1800	input_bytes<1800
+schedule	or not pt_finite(f32_from_bits(y))	or false
+projection	if not a.valid or not b.valid or not c.valid:	if a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero:

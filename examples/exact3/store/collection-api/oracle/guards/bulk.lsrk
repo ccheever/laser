@@ -1,0 +1,21 @@
+// Both copies must overwrite a dirty lease and advance the same number
+// of words even when a threshold change switches implementations.
+pub fn test_ca_bulk_copy_threshold() -> bool:
+	var input: FixedArray[u8, 4097]=fixed_new()
+	for i in 0..<4097: input[i]=as_u8(i*37)
+	var words: FixedArray[u64, 1040]=fixed_new()
+	let h=words.as_mut_slice()
+	for n in 4095..<4098:
+		for i in 0..<1040: h[i]=18446744073709551615
+		if not ca_init(edit h:): return false
+		let s=input.as_slice().take(n)
+		let p=ca_bytes(edit h:, s:)
+		let q=ca_bulk_bytes(edit h:, s:)
+		if p!=8 or q==0 or h[p]!=as_u64(n) or h[q]!=as_u64(n): return false
+		if h[0]!=as_u64(q+q-p): return false
+		for i in 0..<(q-p):
+			if h[p+i]!=h[q+i]: return false
+		let mark=as_u64(h.len-(q-p)+1)
+		h[0]=mark
+		if ca_bulk_bytes(edit h:, s:)!=0 or h[0]!=mark or h[1]!=13: return false
+	return true

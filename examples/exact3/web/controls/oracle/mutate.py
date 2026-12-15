@@ -27,13 +27,14 @@ def trial():
                    check=True,stdout=subprocess.DEVNULL,timeout=60)
     subprocess.run(['node','oracle/wasm.mjs',wasm],cwd=home,check=True,timeout=20)
 
-def audit(work,limit=5):
+def audit(work,limit=5,skip=()):
     root=work/'seeds'
     root.mkdir(exist_ok=True)
     for p in home.glob('*.lsrk'):
         shutil.copyfile(p,root/p.name)
     summary={}
     for p in sorted(root.glob('*.lsrk')):
+        if p.name in skip:continue
         out=work/(p.stem+'.tsv')
         cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$MUTATOR"'
         run=['kmutate',str(p),'--root',str(root),'--max',str(limit),'--seed','1172',

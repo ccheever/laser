@@ -58,6 +58,7 @@ pub(crate) fn heading_tag(
     }
     let mut tag = [0; 2];
     let n = checked(web_resource_heading_emit(state, &mut tag).unwrap())?;
+    crate::resource::observe_call();
     Ok((n != 0).then(|| String::from_utf8(tag[..n as usize].to_vec()).unwrap()))
 }
 

@@ -27,6 +27,17 @@ results = {
     "compiler_sha256": hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     "rungs": {str(n): [] for n in range(1,4)},
 }
+snapshots = sorted(p for p in (src.parent/"base/snapshot").iterdir() if p.name.isdigit())
+vendor = src/"vendor/base"
+results["base"] = {}
+for path in sorted(vendor.glob("*.lsrk")):
+    matches = [p.name for p in snapshots if (p/path.name).is_file()
+               and (p/path.name).read_bytes() == path.read_bytes()]
+    print(path.name, "matches base snapshots", matches, flush=True)
+    if not matches or matches[-1] != snapshots[-1].name or matches[-1] != (vendor/"SNAPSHOT").read_text().strip():
+        sys.exit(f"refresh {path.name} from base {snapshots[-1].name}")
+    results["base"][path.name] = matches[-1]
+
 dest = src/"evidence.json"
 def save():
     if not bench and not build:
@@ -79,6 +90,12 @@ def integration():
     item["native_tabs"]="RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --test unbound_tabs"
     item["packages"]=["exact-scene","exact-scene-images","exact-painted"]
     item["cargo"]="cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests"
+    item["calls"]=sorted(set(Path("scene-integration.calls").read_text().splitlines())) if Path("scene-integration.calls").exists() else []
+    checks=re.findall(r"^rejected overlay edits (\d+)$",out,re.M)
+    item["overlay_edits_rejected"]=int(checks[-1]) if checks else 0
+    item["calls_verified"]="integration call audit passed" in out
+    if not item["exit"]:
+        assert item["calls_verified"] and item["overlay_edits_rejected"] and item["calls"]
     print(item["counts"])
     return item["exit"]
 

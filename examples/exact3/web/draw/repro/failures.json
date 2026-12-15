@@ -19,10 +19,10 @@
       "checked_success": true
     },
     {
-      "test": "test_draw_short_record_pair",
+      "test": "test_draw_invalid_sequence_column",
       "pilot": "Ok(0)",
-      "native-o3": "test_draw_short_record_pair 0 0",
-      "native-asan-ubsan": "test_draw_short_record_pair 0 0",
+      "native-o3": "test_draw_invalid_sequence_column 0 0",
+      "native-asan-ubsan": "test_draw_invalid_sequence_column 0 0",
       "o3_success": true,
       "checked_success": true
     },
@@ -35,5 +35,5 @@
       "checked_success": true
     }
   ],
-  "elapsed_ms": 17430.661
+  "elapsed_ms": 37342.704
 }

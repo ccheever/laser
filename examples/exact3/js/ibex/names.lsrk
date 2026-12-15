@@ -1,0 +1,46 @@
+// K maintains sorted keys and stable indices into the caller's opaque value
+// handles. Only K writes these rows and their byte pool. New keys append
+// their bytes once. A duplicate preserves its slot and replaces its value.
+pub record IbxName:
+	at: u32
+	size: u32
+	slot: u32
+
+fn ibx_key_order(rows: Slice[IbxName], pool, key: Slice[u8], compare: fn(a: Slice[u8], b: Slice[u8]) -> i32) -> u32:
+	facets no_gc, fuel
+	var left: u32=0
+	var right=rows.len
+	for step in 0..<rows.len:
+		if left>=right: break
+		let mid=left+(right-left)/2
+		let row=rows[mid]
+		let order=compare(a: pool.tail(row.at).take(row.size),b: key)
+		if order<0: left=mid+1
+		else: right=mid
+	return left
+
+@export_abi
+pub fn ibx_name_find(rows: Slice[IbxName], pool, key: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let i=ibx_key_order(rows:,pool:,key:,compare: base_compare)
+	if i==rows.len: return as_u64(i)
+	let row=rows[i]
+	if base_compare(a: pool.tail(row.at).take(row.size),b: key)!=0: return as_u64(i)
+	return 4294967296+as_u64(row.slot)
+
+// The host lends one extra row and enough initialized backing for key.
+// Existing rows are a trusted prefix, never supplied by the guest.
+@export_abi
+pub fn ibx_name_add(edit rows: Slice[IbxName], edit pool: Slice[u8], key: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	if rows.len==0 or pool.len<key.len: return 4294967295
+	let n=rows.len-1
+	let used=pool.len-key.len
+	if i>n: return 4294967295
+	for j in 0..<key.len:
+		pool[used+j]=key[j]
+	for offset in 0..<n-i:
+		let pos=n-offset
+		rows[pos]=rows[pos-1]
+	rows[i]=IbxName(at: used,size: key.len,slot: n)
+	return n

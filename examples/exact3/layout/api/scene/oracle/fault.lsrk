@@ -39,11 +39,15 @@ pub fn test_la_scene_skip_end() -> bool:
 	var heap: FixedArray[u64, 2]=fixed_new()
 	var ops: FixedArray[u64, 44]=fixed_new()
 	var consumed: FixedArray[u64, 2]=fixed_new()
-	for k in 0..<2:
+	for k in 0..<3:
+		if k==2:
+			rows[4]=257
+			edges[98]=17
+			edges[866]=17
 		var j=la_receipt_diff_job_new(base: 0, root: 1)
 		var budget=la_budget_new(1)
 		let done=la_receipt_diff_job_step(edit j:, edit budget:, rows: rows.as_slice(), edges: edges.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice())
-		if done!=(k==0) or j.depth!=k or j.count!=0: return false
+		if done!=(k!=1) or (j.depth==1)!=(k==1) or j.count!=0: return false
 		rows[30]=3298534883585
 	return true
 

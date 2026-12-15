@@ -372,3 +372,45 @@ pub fn surface_rows(
     });
     result
 }
+
+// Serialize an existing Value for transport without recursively walking
+// nested containers on the native stack. K inspects the resulting values.
+pub fn value_bytes(root: &serde_json::Value) -> Vec<u8> {
+    use serde_json::Value;
+    enum Item<'a> {
+        Visit(&'a Value),
+        Key(&'a str),
+        Byte(u8),
+    }
+    use Item::*;
+    let mut out = vec![];
+    let mut todo = vec![Visit(root)];
+    while let Some(item) = todo.pop() {
+        match item {
+            Byte(b) => out.push(b),
+            Key(s) => serde_json::to_writer(&mut out, s).unwrap(),
+            Visit(Value::Array(a)) => {
+                out.push(b'[');
+                todo.push(Byte(b']'));
+                for (i, v) in a.iter().enumerate().rev() {
+                    todo.push(Visit(v));
+                    if i > 0 {
+                        todo.push(Byte(b','));
+                    }
+                }
+            }
+            Visit(Value::Object(m)) => {
+                out.push(b'{');
+                todo.push(Byte(b'}'));
+                for (i, (k, v)) in m.iter().enumerate().rev() {
+                    todo.extend([Visit(v), Byte(b':'), Key(k)]);
+                    if i > 0 {
+                        todo.push(Byte(b','));
+                    }
+                }
+            }
+            Visit(v) => serde_json::to_writer(&mut out, v).unwrap(),
+        }
+    }
+    out
+}

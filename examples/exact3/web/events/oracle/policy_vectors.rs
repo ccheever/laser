@@ -53,6 +53,7 @@ fn policies(rows: &mut Vec<serde_json::Value>) {
         crate::shortcuts::publish(&policy, &mut page);
         let (values, table) =
             value_table(&json!({"in_editors":lists[0],"repeat":lists[1],"when_hidden":lists[2]}));
+        let values = String::from_utf8(values).unwrap();
         let mut state = [0; 8];
         let mut i = 5;
         while i < table.len() {
@@ -86,6 +87,18 @@ fn policy_failures(rows: &mut Vec<serde_json::Value>) {
         json!(null),
         json!(1.0),
         json!(1.25),
+        json!(-0.0),
+        json!(1e300),
+        json!(i64::MIN),
+        json!(u64::MAX),
+        json!(f64::from_bits(1)),
+        json!(f64::MAX),
+        json!({"repeat":[1.0]}),
+        json!({"hover_delay_ms":1.5e-7}),
+        json!({"viewport_inset":-0.0}),
+        json!({"viewport_inset":1e300}),
+        json!({"viewport_inset":i64::MIN}),
+        json!({"placement":{"below":1.25}}),
         json!(-1),
         json!("☃\n"),
         json!({"unknown":[]}),

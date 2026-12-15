@@ -169,3 +169,8 @@ pub fn web_events_field(kind: u32, edit dst: Slice[u8]) -> i64:
 	if row.attachment==13:
 		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22Reorder\x22]")
 	return pos
+
+@export_abi
+pub fn web_events_arity_error(edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return web_events_copy(s: b"event parameters need the carried value or record supported by their kind", edit dst:)

@@ -16,4 +16,6 @@ fn cam_rect_vectors(v: Slice[u8]) -> bool:
 			let _=cam_refusal(status: 100+status, kind: 0, op: 0, a: zero.as_slice().take(50), state: zero.as_slice(), edit fields: fields.as_mut_slice())
 			base=cam_text_matches(data: v, at: base, fields: fields.as_slice())
 			if base==GD_NONE: return false
+			base=cam_typed_matches(data: v, at: base, fields: fields.as_slice())
+			if base==GD_NONE: return false
 	return true

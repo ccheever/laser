@@ -1,0 +1,35 @@
+@export_abi
+pub fn gc_clone_failure_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len!=153: return 1
+	var reason: FixedArray[u8, 27]=fixed_new()
+	let text=reason.as_mut_slice()
+	var guard=false
+	var strong: u64=2
+	var value: u8=0
+	var copies: u8=0
+	for i in 0..<18:
+		let at=7*i
+		if input[at+1]==0:
+			guard=false
+			if input[at]==0:
+				value=input[at+2]
+				strong=2
+				copies=0
+		var outcome: u8=0
+		text[0]=255
+		let next=gc_resource_write_claim(written: guard, strong:, weak: 0, edit text:)
+		guard=next.written
+		if next.action==3:
+			outcome=2
+			if next.reason!=27 or not gd_match(src: input, pat: text, at: 126): return 2
+		else:
+			if next.reason!=0 or text[0]!=255: return 3
+			if next.action==2:
+				copies+=1
+				if copies==1: outcome=1
+				else: strong=1
+			else if next.action!=0: return 4
+			if outcome==0: value=input[at+3]
+		if value!=input[at+4] or copies!=input[at+5] or outcome!=input[at+6]: return 5
+	return 0

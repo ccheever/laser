@@ -294,6 +294,12 @@ pub fn test_web_modes_shape() -> bool:
 	if web_mode_read(id:61,unset:0,step:0)!=62 or web_mode_read(id:61,unset:0,step:1)!=0: return false
 	if web_modes_more(names:0,tuples:2) or web_modes_more(names:1,tuples:1) or not web_modes_more(names:1,tuples:2): return false
 	if web_modes_conflict(old:b"a",fresh:b"a") or not web_modes_conflict(old:b"a",fresh:b"b"): return false
+	if web_modes_value(css:b":",property:b"") or not web_modes_value(css:b":;",property:b""): return false
+	// A value that changes only across the wrap is constant on the
+	// inner axis. The same four values vary on the outer axis.
+	let groups=b"\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00"
+	if web_modes_axis_changes(values:groups,stride:1,radix:2): return false
+	if not web_modes_axis_changes(values:groups,stride:2,radix:2): return false
 	if web_modes_value(css:b"p",property:b"p") or web_modes_value(css:b"p:1",property:b"p"): return false
 	if web_modes_value(css:b"q:;",property:b"p") or web_modes_value(css:b"p!;",property:b"p"): return false
 	if web_modes_value(css:b"p:a;b;",property:b"p") or not web_modes_value(css:b"p:;",property:b"p"): return false
@@ -317,6 +323,8 @@ pub fn test_web_modes_shape() -> bool:
 pub fn test_web_modes_literal_refusal() -> bool:
 	facets fuel
 	var buf: FixedArray[u8,32]=fixed_new()
+	if web_modes_string(s:b"\"\" ",edit dst:buf.as_mut_slice())!=0: return false
+	if web_modes_string(s:b"\"\"x",edit dst:buf.as_mut_slice())!=-2: return false
 	let axis=b" \"a\""
 	let v=b"\t\"y\"\n"
 	if web_modes_literal(plan:WEB_TEST_AXIS,axis:,value:v,edit dst:buf.as_mut_slice())!=1: return false
@@ -338,6 +346,7 @@ pub fn test_web_modes_simple_validator() -> bool:
 	var buf: FixedArray[u8,2048]=fixed_new()
 	let n=web_window_mode_emit(plan:WEB_TEST_AXIS,enabled:1,simple:1,validate:1,pins:0,fragment:0,development:1,initial:b"a=x",edit dst:buf.as_mut_slice())
 	if n<=0: return false
+	if not buf.as_slice().eq_at(0,b"const modeWords=[\"a=x\",\"a=y\"];"): return false
 	let marker=b"if(modeWords.includes(word)){mode.word=word;return;}"
 	return base_find(s:buf.as_slice().take(as_u32(n)),needle:marker,start:0)>=0
 
@@ -437,7 +446,9 @@ pub fn test_web_modes_variable_needles() -> bool:
 	if web_modes_folded(plan:WEB_TEST_AXIS,literals:pin,enabled:0,count:1,edit digits:digits.as_mut_slice())!=1: return false
 	var buf: FixedArray[u8,512]=fixed_new()
 	if web_modes_bare_script(plan:WEB_TEST_AXIS,tuple:0,initial:b"a=x",outside:1,edit dst:buf.as_mut_slice())!=0: return false
-	return web_modes_bare_script(plan:WEB_TEST_AXIS,tuple:0,initial:b"a=y",outside:1,edit dst:buf.as_mut_slice())>0
+	let size=web_modes_bare_script(plan:WEB_TEST_AXIS,tuple:0,initial:b"a=y",outside:1,edit dst:buf.as_mut_slice())
+	if size<=0: return false
+	return base_find(s:buf.as_slice().take(as_u32(size)),needle:b"dataset.exactMode=\"a=x\");",start:0)>=0
 
 @export_abi
 pub fn test_web_modes_visit_order() -> bool:
@@ -531,6 +542,11 @@ pub fn test_web_modes_frame_edges() -> bool:
 	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice(),pool:b"",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
 	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice().take(2),pool:b"",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-3: return false
 	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice(),pool:b"",values:values.as_slice().take(1),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-3: return false
+	rows[2]=3
+	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice(),pool:b"",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-6: return false
+	rows[2]=4
+	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice(),pool:b"",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-3: return false
+	rows[2]=0
 	rows[1]=9
 	values[0]=9
 	if web_modes_compose(plan:WEB_TEST_AXIS,enabled:0,frames:rows.as_slice(),pool:b"\x0000000000",values:values.as_slice(),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-4: return false
@@ -596,11 +612,14 @@ pub fn test_web_modes_tuple_limits() -> bool:
 	if web_modes_control(plan:plan.as_slice(),folded:5,edit tuples:digits.as_mut_slice())!=1 or digits[0]!=5: return false
 	if web_modes_compose(plan:plan.as_slice(),enabled:0,frames:empty.as_slice().take(0),pool:b"",values:empty.as_slice().take(0),edit digits:digits.as_mut_slice(),edit dst:dst.as_mut_slice())!=-3: return false
 	if web_window_mode_emit(plan:plan.as_slice(),enabled:1,simple:0,validate:1,pins:0,fragment:0,development:0,initial:b"",edit dst:dst.as_mut_slice())!=-3: return false
+	if web_window_mode_emit(plan:plan.as_slice(),enabled:1,simple:0,validate:0,pins:1,fragment:0,development:0,initial:b"",edit dst:dst.as_mut_slice())!=-3: return false
+	if web_window_mode_emit(plan:plan.as_slice(),enabled:1,simple:0,validate:0,pins:0,fragment:1,development:0,initial:b"",edit dst:dst.as_mut_slice())!=-3: return false
 	let pin=b"\x03\x00\x00\x00a=y"
 	if web_modes_folded(plan:plan.as_slice(),literals:pin,enabled:0,count:1,edit digits:digits.as_mut_slice())!=2147483648: return false
 	plan[116]=33
 	if kh_window_with(p:plan.as_slice(),base:0,pins:b"a=y",pairs:false,edit digits:digits.as_mut_slice())!=8589934592: return false
-	return web_modes_folded(plan:plan.as_slice(),literals:pin,enabled:0,count:1,edit digits:digits.as_mut_slice())==KH_NO
+	if web_modes_folded(plan:plan.as_slice(),literals:pin,enabled:0,count:1,edit digits:digits.as_mut_slice())!=KH_NO: return false
+	return web_modes_max_product()
 
 @export_abi
 pub fn test_web_modes_leaf_failure_order() -> bool:
@@ -619,3 +638,33 @@ pub fn test_web_modes_leaf_failure_order() -> bool:
 	if web_modes_leaf_error(prior:1,style:b"gap",name:b"ink",error:b"second",edit dst:dst.as_mut_slice().take_mut(shape.len-1))!=-1: return false
 	if web_modes_leaf_error(prior:2,style:b"gap",name:b"ink",error:b"third",edit dst:dst.as_mut_slice().take_mut(shape.len))!=as_i64(shape.len): return false
 	return dst.as_slice().eq_at(0,shape)
+
+// 3 * 5 * 17 * 257 * 65537 = u32 MAX. The destination is deliberately
+// too short for the header. The count fits and enumeration stops at once.
+fn web_modes_max_product() -> bool:
+	facets fuel
+	var header: FixedArray[u8,180]=fixed_new()
+	header[0]=120
+	header[4]=5
+	header[112]=140
+	header[116]=5
+	var offset: u32=180
+	var separators: u32=2
+	for i in 0..<5:
+		header[144+8*i]=as_u8(i)
+		header[120+4*i]=as_u8(offset)
+		header[121+4*i]=as_u8(offset>>8)
+		offset+=4+separators
+		if i<4: separators=separators*separators
+	var blob: Arena[u8]=arena_new(0)
+	for i in 0..<180:
+		if not blob.push(header[i]): return false
+	separators=2
+	for i in 0..<5:
+		for j in 0..<4:
+			if not blob.push(as_u8(separators>>(8*j))): return false
+		for j in 0..<separators:
+			if not blob.push(124): return false
+		if i<4: separators=separators*separators
+	if kh_tuples(blob.as_slice())!=4294967295: return false
+	return web_window_mode_emit(plan:blob.as_slice(),enabled:1,simple:1,validate:1,pins:0,fragment:0,development:0,initial:b"",edit dst:header.as_mut_slice().take_mut(0))==-1

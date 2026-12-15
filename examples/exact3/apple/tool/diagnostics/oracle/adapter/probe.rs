@@ -77,6 +77,17 @@ fn main() {
     let mut projected: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     projected["receipt"]["elapsed_ms"] = serde_json::Value::from(e.receipt.elapsed_ms);
     assert_eq!(projected, serde_json::to_value(&e).unwrap());
+    // A reaped child is stopped; PID 1 refuses this user's signal zero
+    // (the probe runs with DIAG_PROBE_ONLY, so no TERM is sent).
+    let mut child = std::process::Command::new("/usr/bin/true").spawn().unwrap();
+    let pid = child.id() as i32;
+    child.wait().unwrap();
+    tool::terminate(pid).unwrap();
+    assert!(matches!(tool::terminate(1), Err(Failure::Internal(_))));
+    assert_eq!(
+        tool::run("/bin/sh", &["-c".into(), "printf ' \\342\\202 x\\n'".into()]).unwrap(),
+        "\u{fffd} x"
+    );
     let mut job = [0; 17];
     assert_eq!(diag_k::at_qualification_step(&mut job, &[]).unwrap(), 0);
     assert_eq!(job[3], 4);

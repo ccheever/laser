@@ -38,6 +38,11 @@ pub fn test_cp_native_field() -> bool:
 		spans[i*2]=as_u32(ends[i])
 		spans[i*2+1]=as_u32(ends[i+1])
 	let text=b"markdownWordsNUMERICdoneemailofffalse"
+	if cp_native_field(ty:b"text",text:,spans:spans.as_slice(),multiple:true,disabled:8,edit row:dst.as_mut_slice())!=1: return false
+	if cp_native_field(ty:b"text",text:,spans:spans.as_slice(),multiple:true,disabled:7,edit row:dst.as_mut_slice().take_mut(10))!=1: return false
+	if cp_native_field(ty:b"\xff",text:,spans:spans.as_slice(),multiple:true,disabled:7,edit row:dst.as_mut_slice())!=1: return false
+	if cp_native_field(ty:b"text",text:,spans:spans.as_slice().take(13),multiple:true,disabled:7,edit row:dst.as_mut_slice())!=1: return false
+	if dst[10]!=0 or dst[8]!=0: return false
 	if cp_native_field(ty:b"text",text:,spans:spans.as_slice(),multiple:true,disabled:5,edit row:dst.as_mut_slice())!=0: return false
 	if dst[1]!=2 or dst[2]!=2 or dst[3]!=1 or dst[4]!=37 or dst[5]!=1 or dst[6]!=1 or dst[7]!=0 or dst[8]!=1 or dst[10]!=5: return false
 	spans[3]=12
@@ -53,6 +58,9 @@ fn cp_native_test_admission(mask,id: u32, appkit,closed: bool, words: Slice[u8],
 
 @export_abi
 pub fn test_cp_native_admission() -> bool:
+	if cp_native_test_admission(mask:16,id:72,appkit:false,closed:true,words:b"",open_id:false,has_id:false)!=2: return false
+	if cp_native_test_admission(mask:1,id:72,appkit:false,closed:true,words:b"",open_id:false,has_id:false)!=0: return false
+	if cp_native_test_admission(mask:16,id:61,appkit:false,closed:true,words:b"none",open_id:false,has_id:false)!=0: return false
 	if cp_native_test_admission(mask:32,id:69,appkit:false,closed:true,words:b"foo",open_id:false,has_id:true)!=0: return false
 	if cp_native_test_admission(mask:32,id:69,appkit:false,closed:true,words:b"fo",open_id:false,has_id:true)!=1: return false
 	if cp_native_test_admission(mask:32,id:69,appkit:false,closed:true,words:b"bar",open_id:true,has_id:true)!=0: return false
@@ -96,6 +104,8 @@ pub fn test_cp_native_mounted() -> bool:
 @export_abi
 pub fn test_cp_native_error() -> bool:
 	var dst: FixedArray[u8,180]=fixed_new()
+	if cp_native_error(status:513,word:b"\xff",edit dst:dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	if cp_native_error(status:513,word:b"\xc3\xa9",edit dst:dst.as_mut_slice())==0: return false
 	let want=b"content \x60unknown\x60 has no UIKit meaning; use a token in scene/tables/scene.json"
 	let word=b" UnKnown webauthn \t"
 	let syntax=b"autocomplete \x60x y\x60 has invalid HTML autofill tokens; use one field token after its section and address/contact qualifiers"

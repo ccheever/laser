@@ -905,3 +905,48 @@ pub fn test_gc_archives_splice_room() -> bool:
 	if used!=992: return false
 	let next=gc_archives_splice(edit dst: many.as_mut_slice(), start: 0, used:, first: 1984, rows: 64, attempt: 2, offset: 1, end: 6, hash: 8)
 	return next==1024
+
+// Keys for the sort check: descending, a pseudo-random draw from 16 values
+// with repeats, rising then falling, or ascending (the largest key alone in
+// the last slot). Each pair carries size one.
+fn gc_ar_sort_fill(edit live: Slice[u64], n, pattern: u32) -> unit:
+	var x: u32=n*%2654435761+%pattern
+	for i in 0..<n:
+		x=x*%1664525+%1013904223
+		var key=as_u64(n-i)
+		if pattern==1: key=as_u64((x>>16)%16)
+		if pattern==2:
+			key=as_u64(i)
+			if i>n/2: key=as_u64(n-i)
+		if pattern==3: key=as_u64(i)
+		live[i*2]=key
+		live[i*2+1]=1
+
+fn gc_ar_sort_distinct(live: Slice[u64], n: u32) -> u32:
+	var seen: FixedArray[u8, 64]=fixed_new()
+	var d: u32=0
+	for i in 0..<n:
+		let k=as_u32(live[i*2])
+		if seen[k]==0: d+=1
+		seen[k]=1
+	return d
+
+fn gc_ar_sort_ok(live: Slice[u64], m, n: u32) -> bool:
+	var total: u64=0
+	for i in 0..<m:
+		if i!=0 and live[i*2]<=live[i*2-2]: return false
+		total+=live[i*2+1]
+	return total==as_u64(n)
+
+// Rust totals live attempts in a sorted map. The heap sort must leave the
+// distinct keys strictly ascending with every size counted once, for every
+// count from 1 to 40, odd and even.
+pub fn test_gc_archives_heap_order() -> bool:
+	var live: FixedArray[u64, 80]=fixed_new()
+	for n in 1..<41:
+		for pattern in 0..<4:
+			let filled=gc_ar_sort_fill(edit live: live.as_mut_slice(), n:, pattern:)
+			let d=gc_ar_sort_distinct(live: live.as_slice(), n:)
+			let m=gc_archives_totals(edit live: live.as_mut_slice(), words: n*2)
+			if m!=d or not gc_ar_sort_ok(live: live.as_slice(), m:, n:): return false
+	return true

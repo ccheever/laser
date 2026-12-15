@@ -173,3 +173,57 @@ fn tag_case(i: u32, seed: &mut u32) -> String {
         _ => format!("{lang}{region}{ext}"),
     }
 }
+
+// Mix valid and malformed extension parts at byte boundaries. Keep the
+// original generator and its seed independent of this extra million.
+fn extension_case(seed: &mut u32) -> String {
+    let mut tag = choose(
+        seed,
+        &[
+            "en", "co", "vG", "JJK", "fr-CA", "zh-Hant", "sr-Latn", "en-1901",
+        ],
+    )
+    .to_owned();
+    for _ in 0..=step(seed) % 3 {
+        tag.push('-');
+        tag.push_str(choose(
+            seed,
+            &["a", "B", "j", "s", "0", "9", "x", "T", "u", "k", "a", "b"],
+        ));
+        for _ in 0..=step(seed) % 5 {
+            tag.push('-');
+            tag.push_str(choose(
+                seed,
+                &[
+                    "ab",
+                    "true",
+                    "kf",
+                    "kn",
+                    "k0",
+                    "us",
+                    "abc",
+                    "Z3l9RaXi",
+                    "st_ECY0",
+                    "_",
+                    "__",
+                    "İ",
+                    "ı",
+                    "é",
+                    "K",
+                    "a\0",
+                    "a b",
+                    "a-b",
+                    "a1234567",
+                    "a12345678",
+                    "İ234567",
+                    "İ2345678",
+                    "",
+                    "0",
+                    "-",
+                    "e69",
+                ],
+            ));
+        }
+    }
+    tag
+}

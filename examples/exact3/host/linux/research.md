@@ -145,7 +145,9 @@ Rust binding checks every slice length with u32::try_from. Unpacking a
 low word from a tagged u64 or reinterpreting a signed coordinate is a
 bit projection. A single portable loan is limited to u32 elements.
 
-[Observed] The latest kmutate results in oracle/mutations/ came from
+[Observed] Superseded: before the audit, on compiler 2f0700f0, kmutate
+used the grouped probe command, and its rows were later replaced by the
+replay-based run described in the audit response section. Those results came from
 the dependency closure in each changed copy. Every implementation
 module had a run. The probe compares its groups of committed vectors
 and private checks. It packs repeated shapes into a single loop. Line
@@ -234,7 +236,100 @@ required a checked binary32 threshold and a signed conversion. Borrowed
 record fields, transferable shared handles and native callable values
 remain limiting. See the lane blocker report for minimal examples.
 
-## Measurements at the updated pin
+## Audit response, compilers 9d7587d8 and 335a4d45
+
+[Observed] An independent audit (AUDIT.md in the lane, answered in
+AUDIT-RESPONSE.md here) refuted frame.rs and build.rs. Frame drawing
+divided by zero for a rectangle or rounded clip with a negative size,
+and K answered where the debug Rust oracle panics on i32 overflow in
+inner, raster, text, picture and nearest. The lesson is the one R12
+states: a debug panic is a result. Every signed operation Rust checks
+now has a K guard in front of the wrapping arithmetic, and the K refusal
+becomes the adapter's panic. The vectors missed this because no fixed
+input had a negative size; a generator found it in its first case.
+
+[Observed] oracle/geometry.rs is that generator: one million inputs per
+entry point (draws, inner and rectangles, snap, nearest) against the
+stock debug crate, panics compared as refusals. Linked against the
+audited K it stops at draw case 0 with `K error in draw: DivZeroTrap`,
+then at `inner case 2` and `nearest case 0`. On the current K every
+input agrees.
+
+[Observed] build.rs now reproduces each panic text of the stock script:
+key names, code points, ParseIntError kinds, assert_eq values and the
+overflow messages. oracle/fonts.rs runs the verbatim stock body on one
+million generated fonts plus two rows of 2^30-1 and 2^30 digits (14 s,
+1 GiB peak), and prints 154 font vectors that the K replay compares
+byte for byte. The earlier check tested refusals by substring.
+
+[Observed] The integration stage used to prove only that K was entered.
+It now perturbs every visited binding's output (return value, or every
+element of its output slices) and requires the harvest or a stock test
+to change. Eight paint and measurement bindings were unobserved at
+first: the stock pixel tests compare with a tolerance. The harvest now
+hashes four whole frames, and the K-backed tree prints the same hashes
+as stock Rust.
+
+[Observed] kmutate ran 40 faults per implementation file (19 for
+keymap) with the full replay as the command; oracle/mutations/ holds
+the rows. Survivors were boundaries with no vector on one side (the
+`rx*ry` limit, a border edge past a valid inset, the panel shape, codes
+next to u32::MAX), diagnostic fields the replay never compared, and a
+few equivalences listed in mutation-survivors.tsv. Each survivor that
+got a vector is also seeded in oracle/mutations.py, so the ordinary
+check proves it is refused.
+
+[Observed] Two harness defects of my own appeared on the way. Editing a
+test while a full check ran mixed new tests with the old joined source
+(one spurious failure), so every full run now starts from a `git
+archive` of a commit. Rows that emit no K test shifted the test numbers
+of later rows, and the negative suite pointed 28 seeds at the wrong
+tests until each such row got a placeholder test.
+
+[Observed] On 9d7587d8 the joined library had 1,091 Lean-approved sites
+and 732 residual run-time checks (979 and 635 on 2f0700f0); the new
+guards account for most of the rise in both. On 335a4d45 the same
+source has 1,100 approved and 734 residual; the compiler notes say
+counted loops now replay their endpoint bounds, which can add sites.
+
+[Observed] The final check ran from a `git archive` of commit
+34df83410e on 335a4d45 and passed every stage in 14 minutes: 2,224
+replay cases on the three laser arms and on Wasm, 147 of 147 seeded
+faults refused, 1,000,000 generated inputs per entry point (text,
+BDF fragments, whole fonts, five geometry entry points), 72 + 4
+integration tests, 109 bypass witnesses and 108 result-use witnesses.
+The table is in AUDIT-RESPONSE.md. The kmutate sweeps were kept with
+the pin each ran under (frame, remote, font, keys, keymap on 9d7587d8;
+the rest on 335a4d45, bdf straddling the replacement) because no
+implementation file changed after its sweep.
+
+[Observed] Compiler 335a4d45 adds shared records, loans of K arenas
+across files and private function parameters. Its notes suggest
+moving storage into K where a row is partial because Rust holds
+storage. That does not reach either partial row here: host.rs is
+partial because the product engine and its capability handles
+(`dynamic_images`) do not exist in K, and paint.rs because the applied
+scene belongs to the engine. Rust keeps the scene for the length of an
+application callback, so even with shared records K could only hold a
+copy. The `fn` parameter form now passes parsing (repro/callable.lsrk
+fails with LSR0105, "function parameters require a private function")
+but still cannot take application code supplied at run time. I did
+not attempt the storage move in this round; it is the next work for
+host.rs's session maps.
+
+[Observed] `./check.sh bench` on the same archive and 335a4d45 passed
+every stage again and wrote oracle/bench.txt: ten paired runs of a
+million Held::bit lookups (columns: Rust ns, K ns, checksum, Rust and
+K allocator bytes). Medians 2,662,718 ns Rust and 2,697,775 ns K; the
+paired differences (K minus Rust) split five and five, median +63,274
+ns. The pair order alternates and Rust's time follows it: 3,022,586 ns
+when Rust runs first, 2,316,277 ns when it runs second, while K stays
+near 2,697,000 ns either way. The comparison is inconclusive, so Rust
+stays the shipping path for this lookup. The checksums are 1,992,083
+and neither arm allocates. The order effect, not the binding, is the
+largest term; a fairer harness would warm both arms before each pair.
+
+## Measurements at the earlier pin (2f0700f0)
 
 [Observed] On compiler 2f0700f0 the joined library had 979 approved
 checks and 635 residual checks.

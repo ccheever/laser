@@ -1,0 +1,194 @@
+// Type rows are (kind, element or u32::MAX, first field, count, maximum).
+// Field indices address both the type column and the name slab.
+fn web_sources_types(rows, fields, offsets: Slice[u32], names: Slice[u8]) -> bool:
+	facets fuel
+	if rows.len%5!=0 or offsets.len==0 or fields.len!=offsets.len-1: return false
+	if not web_sources_table(data: names, offsets:): return false
+	let count=rows.len/5
+	for i in 0..<count:
+		let at=i*5
+		if rows[at]>6: return false
+		if rows[at+1]!=4294967295 and rows[at+1]>=count: return false
+		if rows[at+2]>fields.len or rows[at+3]>fields.len-rows[at+2]: return false
+	for i in 0..<fields.len:
+		if fields[i]>=count: return false
+	return true
+
+fn web_sources_scalar(kind, first, count: u32, value, names: Slice[u8], offsets: Slice[u32], strict, page: u8, edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	var n=pos
+	if page==1 and kind==2: n=web_sources_put(edit dst:, n:, s: b"text(")
+	if kind==2 and count>0:
+		n=web_sources_put(edit dst:, n:, s: b"(v=>{if(![")
+		for j in 0..<count:
+			let i=first+j
+			if j>0: n=web_sources_put(edit dst:, n:, s: b",")
+			n=web_sources_quote(edit dst:, n:, s: names.take(offsets[i+1]).tail(offsets[i]))
+		n=web_sources_put(edit dst:, n:, s: b"].includes(v))throw Error('expected an enum member');return v})(")
+		n=web_sources_put(edit dst:, n:, s: value)
+	else:
+		if strict==1: n=web_sources_put(edit dst:, n:, s: b"$")
+		n=web_sources_put(edit dst:, n:, s: b"scalar(")
+		n=web_sources_put(edit dst:, n:, s: value)
+		if kind==0: n=web_sources_put(edit dst:, n:, s: b",'number'")
+		if kind==1: n=web_sources_put(edit dst:, n:, s: b",'boolean'")
+		if kind==2: n=web_sources_put(edit dst:, n:, s: b",'string'")
+	if page==1 and kind==2: n=web_sources_put(edit dst:, n:, s: b")")
+	return web_sources_put(edit dst:, n:, s: b")")
+
+fn web_sources_bound(edit dst: Slice[u8], pos: i64, maximum: u32, path: Slice[u8], named, page: u8) -> i64:
+	if maximum==0: return pos
+	var n=web_sources_put(edit dst:, n: pos, s: b",")
+	n=web_sources_number(edit dst:, n:, x: maximum)
+	if named==1:
+		n=web_sources_put(edit dst:, n:, s: b",")
+		return web_sources_quote(edit dst:, n:, s: path)
+	if page==1: return web_sources_put(edit dst:, n:, s: b",\"reply\"")
+	return n
+
+// Explicit frames preserve the ancestor path while visiting records in
+// declaration order. marks[0] requests the list helper from the fact owner.
+pub fn web_sources_decode(root: u32, rows, fields, offsets: Slice[u32], names, value, path: Slice[u8], named, strict, structured, page: u8, edit dst: Slice[u8], edit scratch: Slice[u8], edit marks: Slice[u8]) -> i64:
+	facets fuel
+	if named>1 or strict>1 or structured>1 or page>1 or marks.len==0: return -3
+	if not web_sources_types(rows:, fields:, offsets:, names:) or root>=rows.len/5: return -3
+	if not web_sources_valid(value) or not web_sources_valid(path): return -2
+	marks[0]=0
+	if page==0 and rows[root*5]==3 and named==1 and web_sources_same(s: path, word: b"@local/effects"):
+		return web_sources_put(edit dst:, n: 0, s: b"null")
+	if web_sources_put(edit dst: scratch, n: 0, s: path)<0: return -1
+	var stack: FixedArray[u32,65]=fixed_new()
+	var step: FixedArray[u32,65]=fixed_new()
+	var lengths: FixedArray[u32,65]=fixed_new()
+	stack[0]=root
+	lengths[0]=path.len
+	var d: u32=0
+	var n: i64=0
+	while true:
+		if n<0: return n
+		let at=stack[d]*5
+		let kind=rows[at]
+		let elem=rows[at+1]
+		let first=rows[at+2]
+		let count=rows[at+3]
+		let maximum=rows[at+4]
+		let j=step[d]
+		let size=lengths[d]
+		// Options pass their parent's expression to the child.
+		let outer=d==0 or (d==1 and rows[root*5]==4)
+		if kind<=2:
+			if outer:
+				n=web_sources_scalar(kind:, first:, count:, value:, names:, offsets:, strict:, page:, edit dst:, pos: n)
+			else:
+				n=web_sources_scalar(kind:, first:, count:, value: b"v", names:, offsets:, strict:, page:, edit dst:, pos: n)
+		else if kind==3:
+			return -60
+		else if kind==4 or kind==5:
+			if j==0:
+				if kind==4:
+					if elem==4294967295: return -61
+					if rows[elem*5]==4: return -62
+					n=web_sources_put(edit dst:, n:, s: b"(")
+				else:
+					if elem==4294967295: return -63
+					if page==1:
+						n=web_sources_put(edit dst:, n:, s: b"pageList(")
+					else if maximum>0:
+						n=web_sources_put(edit dst:, n:, s: b"$max(")
+					if page==1 or strict==1: n=web_sources_put(edit dst:, n:, s: b"$")
+					n=web_sources_put(edit dst:, n:, s: b"array(")
+				if outer:
+					n=web_sources_put(edit dst:, n:, s: value)
+				else:
+					n=web_sources_put(edit dst:, n:, s: b"v")
+				var len=as_i64(size)
+				if kind==4:
+					n=web_sources_put(edit dst:, n:, s: b"==null?null:")
+				else:
+					n=web_sources_put(edit dst:, n:, s: b")")
+					if page==1:
+						n=web_sources_put(edit dst:, n:, s: b",v=>")
+					else:
+						if maximum>0:
+							n=web_sources_bound(edit dst:, pos: n, maximum:, path: scratch.take(size), named:, page:)
+							n=web_sources_put(edit dst:, n:, s: b")")
+						n=web_sources_put(edit dst:, n:, s: b".map(v=>")
+					if named==1: len=web_sources_put(edit dst: scratch, n: len, s: b"[]")
+				if len<0: return len
+				if d==64: return -64
+				step[d]=1
+				d+=1
+				stack[d]=elem
+				step[d]=0
+				lengths[d]=as_u32(len)
+				continue
+			// list_maximum::limit is reached only after the item succeeds.
+			if kind==5 and page==0 and maximum>0: marks[0]=1
+			if kind==5 and page==1:
+				n=web_sources_put(edit dst:, n:, s: b",charge")
+				n=web_sources_bound(edit dst:, pos: n, maximum:, path: scratch.take(size), named:, page:)
+			n=web_sources_put(edit dst:, n:, s: b")")
+		else if strict==0 and structured==1 and count==0:
+			n=web_sources_put(edit dst:, n:, s: b"(v=>{if(!v||typeof v!=='object'||Array.isArray(v))throw Error('expected an object, got '+(Array.isArray(v)?'an array':v===null?'null':typeof v));return []})(")
+			if outer:
+				n=web_sources_put(edit dst:, n:, s: value)
+			else:
+				n=web_sources_put(edit dst:, n:, s: b"v")
+			n=web_sources_put(edit dst:, n:, s: b")")
+		else:
+			if j==0:
+				if page==1:
+					n=web_sources_put(edit dst:, n:, s: b"(charge(")
+					n=web_sources_number(edit dst:, n:, x: count)
+					n=web_sources_put(edit dst:, n:, s: b"),")
+				if strict==1 or structured==0:
+					if strict==1: n=web_sources_put(edit dst:, n:, s: b"$")
+					n=web_sources_put(edit dst:, n:, s: b"record(")
+					if outer:
+						n=web_sources_put(edit dst:, n:, s: value)
+					else:
+						n=web_sources_put(edit dst:, n:, s: b"v")
+					n=web_sources_put(edit dst:, n:, s: b",")
+				n=web_sources_put(edit dst:, n:, s: b"[")
+			else if strict==1:
+				if rows[fields[first+j-1]*5]==4:
+					n=web_sources_put(edit dst:, n:, s: b",true]")
+				else:
+					n=web_sources_put(edit dst:, n:, s: b",false]")
+			else if structured==1:
+				n=web_sources_put(edit dst:, n:, s: b")")
+			else:
+				n=web_sources_put(edit dst:, n:, s: b"]")
+			if j<count:
+				if d==64: return -64
+				if j>0: n=web_sources_put(edit dst:, n:, s: b",")
+				if strict==0 and structured==1:
+					n=web_sources_put(edit dst:, n:, s: b"field(")
+					if outer:
+						n=web_sources_put(edit dst:, n:, s: value)
+					else:
+						n=web_sources_put(edit dst:, n:, s: b"v")
+					n=web_sources_put(edit dst:, n:, s: b",")
+				else:
+					n=web_sources_put(edit dst:, n:, s: b"[")
+				let i=first+j
+				let key=names.take(offsets[i+1]).tail(offsets[i])
+				n=web_sources_quote(edit dst:, n:, s: key)
+				n=web_sources_put(edit dst:, n:, s: b",v=>")
+				var end=as_i64(size)
+				if named==1:
+					end=web_sources_put(edit dst: scratch, n: end, s: b".")
+					end=web_sources_put(edit dst: scratch, n: end, s: key)
+				if end<0: return end
+				step[d]=j+1
+				d+=1
+				stack[d]=fields[i]
+				step[d]=0
+				lengths[d]=as_u32(end)
+				continue
+			n=web_sources_put(edit dst:, n:, s: b"]")
+			if strict==1 or structured==0: n=web_sources_put(edit dst:, n:, s: b")")
+			if page==1: n=web_sources_put(edit dst:, n:, s: b")")
+		if d==0: return n
+		d-=1
+	return -3
