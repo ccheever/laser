@@ -24,43 +24,12 @@ def commands(body, replace):
         limits.rlim_cur as u64,&mut bytes).unwrap();
     bytes.truncate(n as usize);
     String::from_utf8(bytes).unwrap()''')
-    left=body.index('        let pinned = if let Some(text)')
-    right=body.index('        let mut args = vec!',left)
-    body=body[:left]+r'''
-        use std::os::unix::ffi::{OsStrExt,OsStringExt};
-        let toml=crate::units::read(root,"rust-toolchain.toml")?;
-        let is_toml=toml.is_some();
-        let raw=if is_toml {toml} else {crate::units::read(root,"rust-toolchain")?};
-        let mut pinned=None;
-        if let Some(raw)=raw {
-            let mut text=vec![0;raw.len()];
-            let mut events=vec![0;(raw.len()+2)*16];
-            let mut result=vec![0;raw.len()];
-            let n=k::ffi::lo_process_channel(raw.as_bytes(),is_toml,&mut events,&mut text,&mut result).unwrap();
-            if n == -2 { return Err("rust-toolchain.toml: declare toolchain.channel".into()); }
-            if n<0 { return Err("rust-toolchain.toml: invalid TOML".into()); }
-            result.truncate(n as usize);
-            pinned=Some(String::from_utf8(result).unwrap());
-        }
-''' +body[right:]
-    left=body.index('        let cargo = Path::new(cargo.trim());')
-    right=body.index('        Ok(Self { path, toolchain })',left)
-    body=body[:left]+r'''
-        let inherited=std::env::var_os("PATH").unwrap_or_default();
-        let mut bytes=vec![0;2*cargo.len()+inherited.len()+1];
-        let word=k::ffi::lo_process_resolve(cargo.as_bytes(),inherited.as_bytes(),
-            Path::new(cargo.trim()).is_file(),&mut bytes).unwrap();
-        match word {
-            0=>return Err("rustup which cargo did not resolve the pinned Cargo executable".into()),
-            1=>return Err("rustup which cargo returned no toolchain directory".into()),
-            2=>return Err("path segment contains separator `:`".into()),
-            3=>return Err("path storage exhausted".into()),
-            _=>{}
-        }
-        let n=(word>>32) as usize;
-        let path=std::ffi::OsString::from_vec(bytes[..n].to_vec());
-        let toolchain=std::ffi::OsString::from_vec(bytes[n..][..word as u32 as usize].to_vec());
-''' +body[right:]
+    left=body.index('pub(crate) struct BlockingEnvironment')
+    right=body.index('    pub(crate) fn shell(',left)
+    body=body[:left]+Path('oracle/adapter/environment.rs').read_text()+body[right:]
+    left=body.index('pub(crate) struct Interrupts(')
+    right=body.index('/// Set in every hourly',left)
+    body=body[:left]+Path('oracle/adapter/subscription.rs').read_text()+'\n'+body[right:]
     left=body.index('    if output.timed_out {',body.index('fn capture_unless_utf8('))
     right=body.index('\n}',left)
     body=body[:left]+r'''

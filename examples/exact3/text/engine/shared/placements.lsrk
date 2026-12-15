@@ -1,0 +1,33 @@
+pub record TePlacement:
+	tag: u32
+	payload: u32
+	start: u32
+	end: u32
+	pen: i32
+	baseline: i32
+
+pub record TePlacementSpan:
+	first: u32
+	count: u32
+	sealed: u32
+
+pub fn te_placements_open(rows: Arena[TePlacement]) -> TePlacementSpan:
+	return TePlacementSpan(first: rows.len, count: 0, sealed: 0)
+
+pub fn te_place(edit rows: Arena[TePlacement], edit span: TePlacementSpan, tag, payload, start, end: u32, pen, baseline: i32) -> bool:
+	requires tag<=3
+	if span.sealed!=0 or start>end or payload==0xffffffff: return false
+	if span.first>rows.len or span.count!=rows.len-span.first: return false
+	if not rows.push(TePlacement(tag:, payload:, start:, end:, pen:, baseline:)): return false
+	span.count+=1
+	return true
+
+pub fn te_placements_seal(edit span: TePlacementSpan) -> bool:
+	if span.sealed!=0: return false
+	span.sealed=1
+	return true
+
+pub fn te_placement(rows: Arena[TePlacement], span: TePlacementSpan, index: u64) -> u32:
+	if span.sealed!=1 or index>=as_u64(span.count): return rows.len
+	if span.first>rows.len or span.count>rows.len-span.first: return rows.len
+	return span.first+as_u32(index)

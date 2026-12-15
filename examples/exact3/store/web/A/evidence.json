@@ -1,0 +1,681 @@
+{
+  "group": "A",
+  "needs": [],
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "k_files": [
+    "A/crc.lsrk",
+    "A/eight.lsrk",
+    "A/format.lsrk",
+    "A/header.lsrk",
+    "A/manifest.lsrk",
+    "A/layout.lsrk",
+    "A/slot.lsrk",
+    "A/heads.lsrk",
+    "A/work.lsrk"
+  ],
+  "join_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
+  "rows": [
+    {
+      "rust_path": "store/web/src/format.rs",
+      "status": "partial",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/format/native.rs",
+      "status": "partial",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/crc_tests.rs",
+      "status": "replayed",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/heads_tests.rs",
+      "status": "replayed",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/mod.rs",
+      "status": "partial",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/native_parts/layout.rs",
+      "status": "replayed",
+      "rung": 3
+    }
+  ],
+  "rung1": {
+    "lean_join": {
+      "native64": {
+        "approved": 4468,
+        "residual": 2512
+      },
+      "wasm32": {
+        "approved": 4468,
+        "residual": 2512
+      }
+    },
+    "note": "Lean verifies the joined crate; the group's files build only inside that join."
+  },
+  "rung2": {
+    "suites": {
+      "append": 30,
+      "appendplaces": 32,
+      "arch": 1,
+      "bounds": 1,
+      "chainerror": 3,
+      "charge": 49,
+      "corrupt": 3,
+      "crc": 84,
+      "crcparts": 11,
+      "crcprefix": 11,
+      "cursorwalk": 56,
+      "detachedplan": 51,
+      "detachedpointer": 16,
+      "engine": 4,
+      "entry": 15,
+      "filelistpage": 45,
+      "finish": 3,
+      "floor": 2,
+      "frame": 11,
+      "frozen": 8,
+      "group": 6,
+      "groupwork": 1,
+      "header": 44,
+      "heads": 24,
+      "heldreserve": 30,
+      "host": 5,
+      "identity": 4,
+      "initialize": 14,
+      "large": 2,
+      "layout": 8,
+      "limits": 1,
+      "logfirst": 1,
+      "loghead": 78,
+      "logview": 12,
+      "manifest": 4,
+      "matrix": 8,
+      "mccopy": 96,
+      "meter": 1,
+      "mirror": 5,
+      "nativeworkmove": 34,
+      "packet": 37,
+      "pagerefusal": 6,
+      "prefix": 3,
+      "ptrlayout": 10,
+      "ptrpack": 2,
+      "readwork": 1,
+      "recording": 10,
+      "recover": 118,
+      "repair": 20,
+      "reservation": 14,
+      "route": 98,
+      "runbuild": 6,
+      "runcheck": 120,
+      "runfinish": 18,
+      "runhit": 22,
+      "runlarge": 4,
+      "runlevel": 12,
+      "runopen": 35,
+      "runpage": 102,
+      "runpoints": 10,
+      "runread": 18,
+      "runseek": 30,
+      "rwmove": 36,
+      "rwrow": 48,
+      "rwstep": 72,
+      "scan": 54,
+      "sebegin": 64,
+      "sefreeze": 48,
+      "segment": 3,
+      "sepublish": 64,
+      "sessions": 3,
+      "spaceadmit": 15,
+      "spacecharge": 8,
+      "spacemap": 4,
+      "spacerecord": 60,
+      "table": 5,
+      "token": 1,
+      "wide": 1,
+      "witness": 4,
+      "words": 7
+    },
+    "tests": 2007,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm32_passed": 2007,
+    "rejected": [
+      {
+        "name": "IEEE",
+        "suite": "crc",
+        "failed": 76
+      },
+      {
+        "name": "Castagnoli",
+        "suite": "crc",
+        "failed": 10
+      },
+      {
+        "name": "reset",
+        "suite": "crc",
+        "failed": 67
+      },
+      {
+        "name": "foreign",
+        "suite": "header",
+        "failed": 43
+      },
+      {
+        "name": "version",
+        "suite": "header",
+        "failed": 1
+      },
+      {
+        "name": "tear",
+        "suite": "header",
+        "failed": 1
+      },
+      {
+        "name": "change",
+        "suite": "header",
+        "failed": 9
+      },
+      {
+        "name": "short",
+        "suite": "header",
+        "failed": 4
+      },
+      {
+        "name": "delete",
+        "suite": "entry",
+        "failed": 5
+      },
+      {
+        "name": "key",
+        "suite": "entry",
+        "failed": 9
+      },
+      {
+        "name": "body",
+        "suite": "entry",
+        "failed": 5
+      },
+      {
+        "name": "boundary",
+        "suite": "bounds",
+        "failed": 1
+      },
+      {
+        "name": "files",
+        "suite": "bounds",
+        "failed": 1
+      },
+      {
+        "name": "options",
+        "suite": "bounds",
+        "failed": 1
+      },
+      {
+        "name": "stride",
+        "suite": "wide",
+        "failed": 1
+      },
+      {
+        "name": "extend",
+        "suite": "wide",
+        "failed": 1
+      },
+      {
+        "name": "selector",
+        "suite": "identity",
+        "failed": 4
+      },
+      {
+        "name": "partition",
+        "suite": "identity",
+        "failed": 4
+      },
+      {
+        "name": "run_kind",
+        "suite": "identity",
+        "failed": 2
+      },
+      {
+        "name": "run_file",
+        "suite": "identity",
+        "failed": 4
+      },
+      {
+        "name": "shown",
+        "suite": "manifest",
+        "failed": 4
+      },
+      {
+        "name": "manifest_logs",
+        "suite": "manifest",
+        "failed": 4
+      },
+      {
+        "name": "manifest_with",
+        "suite": "manifest",
+        "failed": 4
+      },
+      {
+        "name": "manifest_files",
+        "suite": "manifest",
+        "failed": 3
+      },
+      {
+        "name": "fits",
+        "suite": "limits",
+        "failed": 1
+      },
+      {
+        "name": "length",
+        "suite": "limits",
+        "failed": 1
+      },
+      {
+        "name": "log_name",
+        "suite": "limits",
+        "failed": 1
+      },
+      {
+        "name": "slots_version",
+        "suite": "limits",
+        "failed": 1
+      },
+      {
+        "name": "values",
+        "suite": "layout",
+        "failed": 3
+      },
+      {
+        "name": "file_id",
+        "suite": "layout",
+        "failed": 3
+      },
+      {
+        "name": "overflow",
+        "suite": "layout",
+        "failed": 1
+      },
+      {
+        "name": "frame",
+        "suite": "layout",
+        "failed": 1
+      },
+      {
+        "name": "flags",
+        "suite": "layout",
+        "failed": 1
+      },
+      {
+        "name": "count",
+        "suite": "layout",
+        "failed": 2
+      },
+      {
+        "name": "counters",
+        "suite": "layout",
+        "failed": 1
+      },
+      {
+        "name": "twins",
+        "suite": "heads",
+        "failed": 2
+      },
+      {
+        "name": "third",
+        "suite": "heads",
+        "failed": 12
+      },
+      {
+        "name": "above",
+        "suite": "heads",
+        "failed": 2
+      },
+      {
+        "name": "anchor",
+        "suite": "heads",
+        "failed": 4
+      },
+      {
+        "name": "epoch",
+        "suite": "heads",
+        "failed": 1
+      },
+      {
+        "name": "max_commit",
+        "suite": "heads",
+        "failed": 17
+      },
+      {
+        "name": "max_file",
+        "suite": "heads",
+        "failed": 1
+      },
+      {
+        "name": "roots",
+        "suite": "heads",
+        "failed": 1
+      },
+      {
+        "name": "durable",
+        "suite": "heads",
+        "failed": 10
+      },
+      {
+        "name": "oldest",
+        "suite": "heads",
+        "failed": 1
+      },
+      {
+        "name": "ends",
+        "suite": "heads",
+        "failed": 1
+      },
+      {
+        "name": "eight",
+        "suite": "matrix",
+        "failed": 8
+      },
+      {
+        "name": "meter",
+        "suite": "meter",
+        "failed": 1
+      },
+      {
+        "name": "word",
+        "suite": "words",
+        "failed": 1
+      },
+      {
+        "name": "native_version",
+        "suite": "prefix",
+        "failed": 1
+      },
+      {
+        "name": "ieee_cpu",
+        "suite": "arch",
+        "failed": 1
+      },
+      {
+        "name": "charge_seal",
+        "suite": "charge",
+        "failed": 2
+      },
+      {
+        "name": "charge_selector",
+        "suite": "charge",
+        "failed": 4
+      },
+      {
+        "name": "charge_run",
+        "suite": "charge",
+        "failed": 4
+      },
+      {
+        "name": "charge_root",
+        "suite": "charge",
+        "failed": 5
+      },
+      {
+        "name": "charge_all",
+        "suite": "charge",
+        "failed": 8
+      },
+      {
+        "name": "read_work",
+        "suite": "readwork",
+        "failed": 1
+      },
+      {
+        "name": "bad_table",
+        "suite": "corrupt",
+        "failed": 3
+      },
+      {
+        "name": "finish_sum",
+        "suite": "finish",
+        "failed": 3
+      },
+      {
+        "name": "space_frozen",
+        "suite": "spacecharge",
+        "failed": 8
+      },
+      {
+        "name": "allowance_ask",
+        "suite": "spaceadmit",
+        "failed": 10
+      },
+      {
+        "name": "block_evict",
+        "suite": "blockroom",
+        "failed": 10
+      },
+      {
+        "name": "open_bootstrap",
+        "suite": "directoryopen",
+        "failed": 6
+      },
+      {
+        "name": "writerTrail",
+        "suite": "walkwriter",
+        "failed": 5
+      },
+      {
+        "name": "listShort",
+        "suite": "filelistpage",
+        "failed": 12
+      },
+      {
+        "name": "crcSpan",
+        "suite": "crcprefix",
+        "failed": 4
+      },
+      {
+        "name": "crcState",
+        "suite": "crcparts",
+        "failed": 11
+      },
+      {
+        "name": "crcContinue",
+        "suite": "crcparts",
+        "failed": 10
+      },
+      {
+        "name": "crcAnswer",
+        "suite": "crcparts",
+        "failed": 10
+      },
+      {
+        "name": "crcStreamEnd",
+        "suite": "crcparts",
+        "failed": 10
+      },
+      {
+        "name": "crcStreamPart",
+        "suite": "crcparts",
+        "failed": 10
+      },
+      {
+        "name": "crcSelect",
+        "suite": "crcparts",
+        "failed": 10
+      },
+      {
+        "name": "crcStreamFinish",
+        "suite": "crcparts",
+        "failed": 11
+      },
+      {
+        "name": "cursorUpper",
+        "suite": "cursorwalk",
+        "failed": 12
+      },
+      {
+        "name": "mtShortFull",
+        "suite": "mtshort",
+        "failed": 3
+      },
+      {
+        "name": "fillRowsSize",
+        "suite": "fillrows",
+        "failed": 24
+      }
+    ],
+    "commands": [
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/group-A.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/groups-335a4d45/group-A.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $LANE_ROOT/scratch/groups-335a4d45/group-A.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/groups-335a4d45/group-A.wasm",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-IEEE.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-Castagnoli.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-reset.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-foreign.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-version.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-tear.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-change.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-short.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-delete.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-body.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-boundary.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-files.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-options.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-stride.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-extend.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-selector.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-partition.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-run_kind.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-run_file.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-shown.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-manifest_logs.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-manifest_with.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-manifest_files.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-fits.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-log_name.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-slots_version.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-values.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-file_id.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-overflow.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-frame.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-flags.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-count.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-counters.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-twins.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-third.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-above.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-anchor.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-epoch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-max_commit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-max_file.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-roots.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-durable.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-oldest.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-ends.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-eight.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-meter.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-word.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-native_version.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-ieee_cpu.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-charge_seal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-charge_selector.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-charge_run.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-charge_root.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-charge_all.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-read_work.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-bad_table.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-finish_sum.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-space_frozen.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-allowance_ask.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-block_evict.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-open_bootstrap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-writerTrail.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-listShort.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcSpan.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcState.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcContinue.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcAnswer.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcStreamEnd.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcStreamPart.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcSelect.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-crcStreamFinish.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-cursorUpper.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-mtShortFull.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/A-fillRowsSize.lsrk --json"
+    ]
+  },
+  "rung3": {
+    "source": "root evidence.json of the same join",
+    "root_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
+    "targets": {
+      "store": {
+        "passed": 347,
+        "ignored": 100
+      },
+      "allocations": {
+        "passed": 3,
+        "ignored": 0
+      },
+      "web_host": {
+        "passed": 106,
+        "ignored": 41
+      },
+      "docs": {
+        "passed": 0,
+        "ignored": 0
+      },
+      "file_host": {
+        "passed": 1007,
+        "ignored": 117,
+        "binaries": 8
+      }
+    },
+    "negative_control": {
+      "command": "EXACT_WEB_TEST_SKIP_K=1 cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --exact native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "entries": 514,
+      "rejected": "native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "exit_status": 101
+    },
+    "replayed_files": {
+      "store/web/src/native/crc_tests.rs": {
+        "ordinary": [
+          "native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+          "native::crc_tests::crc32_takes_the_processor_s_instructions_where_it_has_them",
+          "native::crc_tests::seeded_crc32c_instruction_in_crc32_s_place_is_refused"
+        ],
+        "scheduled": [],
+        "observe_only": []
+      },
+      "store/web/src/native/heads_tests.rs": {
+        "ordinary": [
+          "native::heads_tests::a_head_in_each_slot_is_read",
+          "native::heads_tests::the_newest_roots_slot_damaged_under_a_head_is_refused",
+          "native::heads_tests::two_heads_of_one_generation_are_refused"
+        ],
+        "scheduled": [],
+        "observe_only": []
+      },
+      "store/web/tests/native_parts/layout.rs": {
+        "ordinary": [
+          "native::parts::checks::layout::a_list_of_137_run_files_is_refused",
+          "native::parts::checks::layout::a_slot_holds_136_run_files_with_their_identities",
+          "native::parts::checks::layout::unhydrated_overflow_head_layout_round_trips_without_panic"
+        ],
+        "scheduled": [],
+        "observe_only": []
+      }
+    }
+  }
+}

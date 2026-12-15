@@ -1,0 +1,52 @@
+// Decode portable little-endian loans from the CLI tests. Limits apply
+// solely to the five recorded fixtures, never to the production library.
+fn xcli_cv_copy(data: Slice[u8], edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if data.len%4!=0 or data.len/4>dst.len: return false
+	for i in 0..<data.len/4: dst[i]=data.read_u32_le(4*i)
+	return true
+
+fn xcli_cv_query(key,host,sites,plan,text,pool,cols,names,expected: Slice[u8]) -> bool:
+	facets fuel
+	var p: FixedArray[u32,4096]=fixed_new()
+	var ids: FixedArray[u32,512]=fixed_new()
+	var extra: FixedArray[u32,512]=fixed_new()
+	var work: FixedArray[u32,128]=fixed_new()
+	var native: FixedArray[u64,129]=fixed_new()
+	var requests: FixedArray[u64,1024]=fixed_new()
+	if not xcli_cv_copy(data: plan,edit dst: p.as_mut_slice()): return false
+	if not xcli_cv_copy(data: sites,edit dst: ids.as_mut_slice()): return false
+	if not xcli_cv_copy(data: cols,edit dst: extra.as_mut_slice()): return false
+	let n=xcli_admit_requests(key:,host:,listed: true,missing: false,ids: ids.as_slice().take(sites.len/4),p: p.as_slice().take(plan.len/4),text:,pool:,extra: extra.as_slice().take(cols.len/4),names:,edit work: work.as_mut_slice(),edit native: native.as_mut_slice(),edit requests: requests.as_mut_slice())
+	if n==0 or n*8!=expected.len: return false
+	for i in 0..<n:
+		if requests[i]!=expected.read_u64_le(i*8): return false
+	return true
+
+fn xcli_cv_ranges(route: u32, paths,text,source,points,expected: Slice[u8]) -> bool:
+	facets fuel
+	var files: FixedArray[u32,128]=fixed_new()
+	var rows: FixedArray[u32,2048]=fixed_new()
+	var order: FixedArray[u32,512]=fixed_new()
+	var d: FixedArray[u8,5120]=fixed_new()
+	if not xcli_cv_copy(data: source,edit dst: files.as_mut_slice()): return false
+	if not xcli_cv_copy(data: points,edit dst: rows.as_mut_slice()): return false
+	let n=xcli_admit_ranges(route:,paths:,text:,files: files.as_slice().take(source.len/4),points: rows.as_slice().take(points.len/4),edit order: order.as_mut_slice(),edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+fn xcli_cv_locale(root,name,expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=xcli_admit_locale(root:,name:,edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+fn xcli_cv_next(keys,sites: Slice[u8]) -> bool:
+	facets fuel
+	var reply: FixedArray[u64,4]=fixed_new()
+	if not xcli_admit_next(keys:,sites:,cursor: 0,errors: 17,edit reply: reply.as_mut_slice()): return false
+	if reply[0]!=21 or reply[1]!=2 or reply[2]!=2 or reply[3]!=18: return false
+	if not xcli_admit_next(keys:,sites:,cursor: 21,errors: 18,edit reply: reply.as_mut_slice()): return false
+	if reply[0]!=50 or reply[1]!=3 or reply[2]!=0 or reply[3]!=19: return false
+	if not xcli_admit_next(keys:,sites:,cursor: 50,errors: 19,edit reply: reply.as_mut_slice()): return false
+	if reply[0]!=73 or reply[1]!=~0 or reply[2]!=3 or reply[3]!=20: return false
+	return not xcli_admit_next(keys:,sites:,cursor: 73,errors: 20,edit reply: reply.as_mut_slice())

@@ -6,7 +6,12 @@ impl EncoderScope<'_> {
         Encoding {
             encoder: Some(encoder),
             scope: self,
-            state: gm_encoding::gm_encoding_open().unwrap(),
+            state: {
+                let mut state = gm_owners::GmEncoding::default();
+                // Local slots one and two hold the command buffer and encoder.
+                gm_owners::gm_scope_open(&mut state, 1, 2, 0).unwrap();
+                state
+            },
         }
     }
 }
@@ -17,7 +22,7 @@ where
 {
     encoder: Option<Obj<E>>,
     scope: &'a EncoderScope<'a>,
-    state: u32,
+    state: gm_owners::GmEncoding,
 }
 
 impl<E: ?Sized + 'static> Encoding<'_, E>
@@ -25,11 +30,11 @@ where
     ProtocolObject<E>: MTLCommandEncoder,
 {
     pub fn end(mut self) {
-        self.state = gm_encoding::gm_encoding_close(self.state, 0).unwrap();
-        assert_eq!(self.state, 2);
+        gm_owners::gm_scope_event(&mut self.state, 0).unwrap();
+        assert_eq!(self.state.failed, 2);
         self.endEncoding();
-        self.state = gm_encoding::gm_encoding_close(self.state, 2).unwrap();
-        assert_eq!(self.state, 0);
+        gm_owners::gm_scope_event(&mut self.state, 2).unwrap();
+        assert_eq!(self.state.failed, 0);
         self.encoder = None;
     }
 }
@@ -52,9 +57,9 @@ where
         let Some(encoder) = self.encoder.take() else {
             return;
         };
-        self.state = gm_encoding::gm_encoding_close(self.state, 1).unwrap();
+        gm_owners::gm_scope_event(&mut self.state, 1).unwrap();
         loop {
-            let operation = match self.state {
+            let operation = match self.state.failed {
                 0 => return,
                 3 | 4 => "close refused encoder",
                 5 => "retry encoder close",
@@ -71,8 +76,7 @@ where
                 _ => unreachable!("invalid encoder request"),
             };
             let result = native(operation, || encoder.endEncoding());
-            self.state =
-                gm_encoding::gm_encoding_close(self.state, 2 + u32::from(result.is_err())).unwrap();
+            gm_owners::gm_scope_event(&mut self.state, 2 + u32::from(result.is_err())).unwrap();
         }
     }
 }
@@ -81,7 +85,7 @@ type EncodingOwners = (Obj<dyn MTLCommandEncoder>, Obj<dyn MTLCommandBuffer>);
 
 pub(super) struct FailedEncoding {
     owners: Option<EncodingOwners>,
-    state: u32,
+    state: gm_owners::GmEncoding,
 }
 
 impl FailedEncoding {
@@ -89,12 +93,11 @@ impl FailedEncoding {
         let Some((encoder, _)) = &self.owners else {
             return Ok(());
         };
-        self.state = gm_encoding::gm_encoding_close(self.state, event).unwrap();
-        assert!(matches!(self.state, 7 | 8));
+        gm_owners::gm_scope_event(&mut self.state, event).unwrap();
+        assert!(matches!(self.state.failed, 7 | 8));
         let result = native("close faulted encoder", || encoder.endEncoding());
-        self.state =
-            gm_encoding::gm_encoding_close(self.state, 2 + u32::from(result.is_err())).unwrap();
-        match self.state {
+        gm_owners::gm_scope_event(&mut self.state, 2 + u32::from(result.is_err())).unwrap();
+        match self.state.failed {
             0 => self.owners = None,
             6 => {}
             9 => std::mem::forget(self.owners.take()),

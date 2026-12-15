@@ -39,9 +39,15 @@ highest u32 values mean malformed loan and short storage respectively.
 The caller discards the draft in either case. Decoder zero means
 malformed wire. No image or URL is fetched by these functions.
 
-The session still owns the live sets. The adapter indexes the union
-of referenced rows and asks the original scene for parents and
-children. The href adapter makes the engine and dialog calls requested
+The session lends three independent banks to the [K node set](../EXPORTS.md).
+K merges the previous live set with event keys, supplies the sorted
+snapshot requests and publishes membership only after a successful
+encode. Flight reset calls the same K clear operation. Rust converts
+typed scene data and loads the requested rows. For vector paint it
+also lends the provider's complete structural node list and the keys
+of its VectorPaint table. The order of these two input streams is
+irrelevant. K walks child links and resolves parents and scopes.
+The href adapter makes the engine and dialog calls requested
 by K. The symbols adapter lends growable storage and returns a String.
 
 ## Checks
@@ -68,8 +74,8 @@ unchanged.
 
 ## Size
 
-The implementation has 441 lines of K. Rust adapters use 327 lines.
-The Rust comparison and boundary modules use 381 lines. The group
-driver adds 148 lines of Python and ten shell lines. The 293-line K replay is
+The implementation has 441 lines of K. Rust adapters use 325 lines plus the shared 34-line binding.
+The Rust comparison and boundary modules use 400 lines. The group
+driver adds 162 lines of Python and ten shell lines. The 293-line K replay is
 counted separately from the implementation. All counts exclude
 generated bindings, provider copies and the shared crate driver.

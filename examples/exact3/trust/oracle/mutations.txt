@@ -72,3 +72,5 @@ request_4679_2|    r[2]=as_u64(msg.len)|    r[2]=as_u64(msg.len+1)
 private|    if r[14]==0: r[3]=1|    if r[14]!=0: r[3]=1
 private|  if answers.len==0:<NL>    if trust_ed25519(key:,msg:,sig:): return 1|  if answers.len==1:<NL>    if trust_ed25519(key:,msg:,sig:): return 1
 private|or answers[p]>1: return 99|or answers[p]>2: return 99
+verify_4709|y: 1632+j*96,n: 96)|y: 1632+j*96,n: 95)
+verify_4711|y: 1632+j*96,n: 96)|y: 1632+j*97,n: 96)

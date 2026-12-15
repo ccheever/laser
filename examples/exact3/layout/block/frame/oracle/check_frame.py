@@ -20,6 +20,7 @@ def main(mode):
 
 changes={'solver baseline': ['lb_ru_solver(tag: r[1])!=LA_SOLVER_BLOCK', 'lb_ru_solver(tag: r[1])==LA_SOLVER_BLOCK'],
  'intrinsic initialization': ['if r[1]==2:\n\t\td[2]=r[2]', 'if r[1]==1:\n\t\td[2]=r[2]'],
+ 'alignment registration': ['if factory>=5: return 1', 'if factory>5: return 1'],
  'factory registration': ['if choice==1: d[2]=1', 'if choice==2: d[2]=1'],
  'export oof': ['if choice==6: d[4]=1', 'if choice==5: d[4]=1'],
  'retain child': ['for i in 1..<9: d[i]=r[i+1]', 'for i in 1..<8: d[i]=r[i+1]'],

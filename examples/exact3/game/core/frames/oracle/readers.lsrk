@@ -1,0 +1,52 @@
+from "readers.lsrk" import GcFramesReader, GcFramesWalk, gc_frames_subscribe, gc_frames_users
+
+fn gc_frames_range_law(n: u32, scan, expected, high: bool) -> bool:
+	facets fuel
+	var rows: Arena[GcFramesReader]=arena_new(0)
+	var targets: Arena[u32]=arena_new(0)
+	for i in 0..<n:
+		if not rows.push(GcFramesReader(dependency: 1, scope: i+1)): return false
+	if not gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 2, scope: 0)): return false
+	let walk=gc_frames_users(rows:, dep: 2, scan:, edit targets:)
+	if not walk.complete or walk.appended!=1 or targets.len!=1 or targets.at(0)!=0: return false
+	var bound: u64=4
+	var width=n+1
+	while width>0:
+		width=width/2
+		bound+=2
+	if (walk.probes<=bound)!=expected: return false
+	// Separate high-index scope. A dense seed materializes every slot.
+	rows.clear()
+	targets.clear()
+	if not gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 3, scope: n-1)): return false
+	let lookup=gc_frames_users(rows:, dep: 3, scan: false, edit targets:)
+	if not lookup.complete or lookup.appended!=1 or targets.at(0)!=n-1: return false
+	var dense: Arena[u32]=arena_new(0)
+	if scan:
+		if not dense.fill(n,0): return false
+		dense[n-1]=1
+		if dense.at(n-1)!=1: return false
+	return (as_u64(lookup.appended)+as_u64(dense.len)<=8)==high
+
+pub fn test_gc_frames_reader_edges() -> bool:
+	facets fuel
+	var rows: Arena[GcFramesReader]=arena_new(0)
+	var targets: Arena[u32]=arena_new(8)
+	let none=gc_frames_users(rows:, dep: 0, scan: false, edit targets:)
+	if not none.complete or none.probes!=0 or none.appended!=0: return false
+	for i in 0..<4:
+		if i==1 and gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 5, scope: 0)): return false
+		if not gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 5, scope: i)): return false
+	if gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 5, scope: 3)): return false
+	if gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 5, scope: 2)): return false
+	if gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 4, scope: 7)): return false
+	if not gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 18446744073709551615, scope: 0)): return false
+	let low=gc_frames_users(rows:, dep: 4, scan: false, edit targets:)
+	let gap=gc_frames_users(rows:, dep: 6, scan: false, edit targets:)
+	if low.probes!=4 or not low.complete or not gap.complete or targets.len!=0: return false
+	let full=gc_frames_users(rows:, dep: 5, scan: false, edit targets:)
+	if full.complete or full.appended!=2 or targets.len!=2: return false
+	if targets.at(0)!=0 or targets.at(1)!=1: return false
+	targets.clear()
+	let top=gc_frames_users(rows:, dep: 18446744073709551615, scan: false, edit targets:)
+	return top.complete and top.appended==1 and targets.len==1 and targets.at(0)==0

@@ -1,0 +1,43 @@
+from "shared.lsrk" import LcSpan
+from "clusters.lsrk" import LcCluster, lc_cluster_new, lc_cluster_less, lc_cluster_bind
+
+pub fn test_lc_cluster_ties() -> bool:
+	facets fuel
+	var rows: Arena[LcCluster]=arena_new(80)
+	var slots: FixedArray[u64,2]=fixed_new()
+	var score: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4: score[i]=i+2
+	let base=lc_cluster_new(seed: 4294967297, candidate: 1, score: score.as_slice())
+	let key=LcSpan(first: 0, count: 1)
+	if not lc_cluster_bind(edit rows:, edit slots: slots.as_mut_slice(), data: b"aab", shape: key, value: base): return false
+	if lc_cluster_bind(edit rows:, edit slots: slots.as_mut_slice(), data: b"aab", shape: LcSpan(first: 2, count: 1), value: base): return false
+	var other=lc_cluster_new(seed: 1, candidate: 2, score: score.as_slice())
+	if lc_cluster_less(a: other, b: base): return false
+	if not lc_cluster_bind(edit rows:, edit slots: slots.as_mut_slice(), data: b"aab", shape: LcSpan(first: 1, count: 1), value: other): return false
+	let tied=rows.at(0)
+	if tied.count!=2 or tied.seed!=4294967297 or tied.candidate!=1: return false
+	other.html-=1
+	if not lc_cluster_bind(edit rows:, edit slots: slots.as_mut_slice(), data: b"aab", shape: key, value: other): return false
+	let best=rows.at(0)
+	if best.count!=3 or best.seed!=1 or best.candidate!=2 or rows.len!=1: return false
+	other.text+=1
+	if lc_cluster_less(a: other, b: base): return false
+	other.properties-=1
+	if not lc_cluster_less(a: other, b: base): return false
+	other.nodes+=1
+	return not lc_cluster_less(a: other, b: base)
+
+pub fn test_lc_cluster_overflow() -> bool:
+	facets fuel
+	var rows: Arena[LcCluster]=arena_new(40)
+	var slots: FixedArray[u64,2]=fixed_new()
+	var score: FixedArray[u32,4]=fixed_new()
+	let v=lc_cluster_new(seed: 7, candidate: 1, score: score.as_slice())
+	let key=LcSpan(first: 0, count: 1)
+	if not lc_cluster_bind(edit rows:, edit slots: slots.as_mut_slice(), data: b"a", shape: key, value: v): return false
+	var full=v
+	full.count=18446744073709551615
+	rows[0]=full
+	if lc_cluster_bind(edit rows:, edit slots: slots.as_mut_slice(), data: b"a", shape: key, value: v): return false
+	let after=rows.at(0)
+	return after.count==18446744073709551615

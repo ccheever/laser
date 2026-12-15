@@ -196,6 +196,10 @@ def owner_tests(abi):
     assert evidence["owner_cycles"]==96
     run(work/"owner_vectors","oracle/traces.tsv")
     evidence["owner_traces"]=len(Path("oracle/traces.tsv").read_text().splitlines())
+    shutil.copyfile("oracle/cases.rs",abi/"cases.rs")
+    run("rustc","--edition=2021",abi/"cases.rs","-Lnative="+str(abi),"-lstatic=gd","-o",work/"cases")
+    evidence["owner_cases"]=int(run(work/"cases","oracle/cases.tsv"))
+    assert evidence["owner_cases"]==len(Path("oracle/cases.tsv").read_text().splitlines())
     shutil.copyfile("oracle/refusal.rs",abi/"refusal.rs")
     run("clang","-std=c11","-ffp-contract=off","-fno-strict-aliasing","-I",abi,
         "-c","oracle/refusal.c","-o",abi/"refusal.o")

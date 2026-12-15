@@ -1,0 +1,32 @@
+from "offscreen.lsrk" import GvOffscreenTarget, gv_offscreen_find, gv_offscreen_store, gv_offscreen_resize
+
+@export_abi
+pub fn test_gv_offscreen_table() -> bool:
+	facets fuel
+	var rows: Arena[GvOffscreenTarget]=arena_new(0)
+	var item=GvOffscreenTarget(view: 15, width: 16, height: 17, attached: 1)
+	if not gv_offscreen_store(edit rows:, item:): return false
+	let alt0=GvOffscreenTarget(view: 1, width: 16, height: 17, attached: 1)
+	if not gv_offscreen_store(edit rows:, item: alt0): return false
+	if gv_offscreen_find(rows:, view: alt0.view)!=1: return false
+	item.attached=0
+	if not gv_offscreen_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_offscreen_find(rows:, view: item.view)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.attached!=0 or other.attached!=1: return false
+	if gv_offscreen_resize(edit row: item, width: 0, height: 2, limit: 4, native: true)!=1: return false
+	if gv_offscreen_resize(edit row: item, width: 2, height: 0, limit: 4, native: false)!=1: return false
+	if gv_offscreen_resize(edit row: item, width: 5, height: 4, limit: 4, native: false)!=1: return false
+	if gv_offscreen_resize(edit row: item, width: 4, height: 5, limit: 4, native: false)!=1: return false
+	if gv_offscreen_resize(edit row: item, width: 4, height: 4, limit: 4, native: true)!=2: return false
+	if item.width!=16 or item.height!=17 or item.attached!=0: return false
+	if gv_offscreen_resize(edit row: item, width: 4, height: 4, limit: 4, native: false)!=0: return false
+	return item.attached==1 and item.width==4 and item.height==4
+
+@export_abi
+pub fn reject_2_offscreen(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvOffscreenTarget]=arena_new(0)
+	let item=GvOffscreenTarget(view: 15, width: 16, height: 17, attached: n)
+	return gv_offscreen_store(edit rows:, item:)

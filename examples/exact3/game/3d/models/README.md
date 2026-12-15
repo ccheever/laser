@@ -18,6 +18,14 @@ The renderer consumes one request before the caller re-enters K. Borrowed
 lookup and upload slices expire at that boundary. A model's fixed places
 stay alive while any arrival, motion or solids handle retains the session.
 
+## Batch and visit counts
+
+The catalogue retains a [G3ModelWork](../shared/model_work.lsrk)
+value. Rigid and moving syncs each count visits in a private K delta.
+Draws count ordinary batches and stand-in runs. K publishes both
+counters only after the pass and only for development builds.
+ModelAssets::work returns the two fields in their original order.
+
 ## Record updates
 
 For each changed owner the renderer supplies its previous first part,

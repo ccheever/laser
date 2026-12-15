@@ -1,0 +1,23 @@
+running 1 test
+test duo_lab_publication_matches_its_awaited_refusals ... FAILED
+
+failures:
+
+---- duo_lab_publication_matches_its_awaited_refusals stdout ----
+
+thread 'duo_lab_publication_matches_its_awaited_refusals' (4184401) panicked at web/tests/duo_lab_publication.rs:288:5:
+release: unlisted refusal web.rust-bake-tool at Some(Range { file: "duo-lab/app.contract", start: 2833, end: 2841, line: 111, column: 3 }): App source arrangementSupport: Cannot start exact-web-bake: No such file or directory (os error 2)
+release: publication exited 1
+release: missing document for /arrangement
+release: missing document for /panes
+development: unlisted refusal web.rust-bake-tool at Some(Range { file: "duo-lab/app.contract", start: 2833, end: 2841, line: 111, column: 3 }): App source arrangementSupport: Cannot start exact-web-bake: No such file or directory (os error 2)
+development: publication exited 1
+development: missing document for /arrangement
+development: missing document for /panes
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    duo_lab_publication_matches_its_awaited_refusals
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.38s

@@ -1,0 +1,35 @@
+from "types.lsrk" import AppleRevision, AppleHeld
+from "revisions.lsrk" import apple_shared_revision_find, apple_shared_revision_lend, apple_shared_revision_live, apple_shared_revision_drop, apple_shared_held_install
+
+@export_abi
+pub fn test_apple_revisions() -> bool:
+	facets fuel
+	var a: Arena[AppleRevision]=arena_new(0)
+	var r=AppleRevision(session: 0, generation: 2, revision: 0, handle: 1)
+	if apple_shared_revision_lend(edit rows: a, item: r): return false
+	r.session=9
+	r.handle=0
+	if apple_shared_revision_lend(edit rows: a, item: r): return false
+	r.handle=1
+	if not apple_shared_revision_lend(edit rows: a, item: r): return false
+	let initial=r
+	r.handle=2
+	if not apple_shared_revision_lend(edit rows: a, item: r): return false
+	if apple_shared_revision_find(rows: a, handle: 2)!=1 or apple_shared_revision_find(rows: a, handle: 3)!=2: return false
+	if apple_shared_revision_lend(edit rows: a, item: r): return false
+	r.session=8
+	if apple_shared_revision_live(rows: a, item: r): return false
+	r.session=9
+	r.generation=3
+	if apple_shared_revision_drop(edit rows: a, item: r): return false
+	r.generation=2
+	r.revision=1
+	if apple_shared_revision_live(rows: a, item: r): return false
+	r.revision=0
+	if not apple_shared_revision_drop(edit rows: a, item: initial): return false
+	if apple_shared_revision_drop(edit rows: a, item: initial) or a.len!=1: return false
+	if not apple_shared_revision_drop(edit rows: a, item: r) or a.len!=0: return false
+	var h=AppleHeld(scene: 1, grid: 0, roots: 2, order: 3, all_nodes: 4, ready: 3, modals: 5, entries: 6, name: 7, error: 8)
+	if apple_shared_held_install(edit held: h, scene: 0, grid: 3) or h.ready!=3: return false
+	if not apple_shared_held_install(edit held: h, scene: 2, grid: 3): return false
+	return h.scene==2 and h.grid==3 and h.ready==0 and h.roots==0 and h.order==0 and h.all_nodes==0 and h.modals==0 and h.entries==0 and h.name==7 and h.error==8

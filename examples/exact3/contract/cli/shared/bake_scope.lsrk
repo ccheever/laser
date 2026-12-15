@@ -1,0 +1,58 @@
+from "shared.lsrk" import CliBakeFrame, CliResult
+from "bake_frames.lsrk" import CliBakeBinding, CliComponentArgument, cli_bake_component_arg, cli_bake_owner_slot
+from "bake_eval.lsrk" import CliBakeDerive, cli_bake_derive_request
+
+// Stored operation: 0 slot, 1 derive, 2 explicit component property.
+// pc is a u64 so callers retain a wide fault position on both targets.
+pub record CliBakeQuery:
+	tag: u32
+	index: u32
+	pc: u64
+	depth: u32
+
+pub record CliBakeReply:
+	status: u32
+	value: u32
+	live: u32
+	pc: u64
+
+sum CliBakeOperation:
+	Slot
+	Derive
+	Property
+	Invalid
+
+fn cli_bake_operation(tag: u32) -> CliBakeOperation:
+	if tag==0: return CliBakeOperation.Slot
+	if tag==1: return CliBakeOperation.Derive
+	if tag==2: return CliBakeOperation.Property
+	return CliBakeOperation.Invalid
+
+// 0 ready, 1 malformed, 2 absent property, 4 evaluate an argument
+// with its caller's prefix, 5 execute derive steps, 7 call depth.
+pub fn cli_bake_dispatch(query: CliBakeQuery, frames: Arena[CliBakeFrame], cells: Arena[u64], bindings: Arena[CliBakeBinding], slots: Arena[u32], derives: Arena[CliBakeDerive], live, depth: u32) -> CliBakeReply:
+	facets no_gc, fuel
+	requires live<=frames.len
+	let bad=CliBakeReply(status: 1,value: 4294967295,live: live,pc: query.pc)
+	let limit=CliBakeReply(status: 7,value: 4294967295,live: live,pc: query.pc)
+	let op=cli_bake_operation(query.tag)
+	var property=false
+	match op:
+		CliBakeOperation.Invalid: return bad
+		CliBakeOperation.Slot:
+			let slot=cli_bake_owner_slot(frames:,cells:,bindings:,live:,key: query.index)
+			if slot!=4294967295: return CliBakeReply(status: 0,value: slot,live: live,pc: query.pc)
+			if query.index>=slots.len: return bad
+			return CliBakeReply(status: 0,value: slots.at(query.index),live: live,pc: query.pc)
+		CliBakeOperation.Derive:
+			if depth>=64: return limit
+		CliBakeOperation.Property: property=true
+	let arg=cli_bake_component_arg(frames:,cells:,bindings:,live:,key: query.index)
+	if arg.frame!=4294967295:
+		if arg.value!=4294967295: return CliBakeReply(status: 0,value: arg.value,live: live,pc: query.pc)
+		if depth>=64 or (property and query.depth>=64): return limit
+		return CliBakeReply(status: 4,value: arg.code,live: arg.frame,pc: query.pc)
+	if property: return CliBakeReply(status: 2,value: 4294967295,live: live,pc: query.pc)
+	let result=cli_bake_derive_request(derives:,index: query.index,depth:)
+	if result.status==4: return CliBakeReply(status: 5,value: result.value,live: live,pc: query.pc)
+	return CliBakeReply(status: result.status,value: result.value,live: live,pc: query.pc)

@@ -74,6 +74,7 @@ elif mode=='check':
         report['mutations']=mutations.result()
     prior(report)
     passed=verify_trace(report)
+    report["rung3"]=passed
     report['commands'].append('python3 -B oracle/sweep.py')
 destination=P('evidence.json') if mode=='check' else work/'standalone.json'
 destination.write_text(json.dumps(report,indent=2)+'\n')

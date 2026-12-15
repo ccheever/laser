@@ -1,0 +1,45 @@
+from "types.lsrk" import AtSnapshot
+
+// Path IDs come from the owning K path table. A file observation
+// holds the immutable state ID or 4294967295 for a known absence.
+// The table slot itself distinguishes absence from a first visit.
+pub record AtWatchedInput:
+	path: u32
+	state: u32
+
+pub fn at_snapshot_new(files, library_directories, manifests: u32) -> AtSnapshot:
+	return AtSnapshot(files:, library_directories:, listing: 4294967295, manifests:)
+
+pub fn at_snapshot_listing(edit snapshot: AtSnapshot, listing: u32) -> unit:
+	requires listing!=4294967295
+	snapshot.listing=listing
+
+pub fn at_snapshot_find(files: Arena[AtWatchedInput], path: u32) -> u32:
+	facets no_gc, fuel
+	requires path!=4294967295
+	for i in 0..<files.len:
+		if files.at(i).path==path: return i
+	return 4294967295
+
+// Only the first observation is retained. Never overwrite an absent
+// entry on a later read. A newly created file must invalidate it.
+pub fn at_snapshot_watch(edit files: Arena[AtWatchedInput], path, state: u32) -> bool:
+	facets fuel
+	requires path!=4294967295
+	if at_snapshot_find(files:, path:)!=4294967295: return true
+	return files.push(AtWatchedInput(path:, state:))
+
+pub fn at_snapshot_present(files: Arena[AtWatchedInput], slot: u32) -> bool:
+	facets no_gc
+	requires slot<files.len
+	return files.at(slot).state!=4294967295
+
+// The caller supplies path order (the entire map or the package's
+// watch list). The observation table retains stable indices.
+pub fn at_snapshot_first_change(files: Arena[AtWatchedInput], order, after: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires order.len==after.len
+	for i in 0..<order.len:
+		let row=files.at(order[i])
+		if row.state!=after[i]: return row.path
+	return 4294967295

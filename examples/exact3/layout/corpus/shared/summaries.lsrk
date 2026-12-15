@@ -1,0 +1,42 @@
+from "shared.lsrk" import LcOutcome
+
+pub record LcCounts:
+	matched: u64
+	differs: u64
+	refused: u64
+	trapped: u64
+	unpublished: u64
+	recoverable: u64
+	differing_unpublished: u64
+	total: u64
+
+pub fn lc_counts_new() -> LcCounts:
+	return LcCounts(matched: 0, differs: 0, refused: 0, trapped: 0, unpublished: 0, recoverable: 0, differing_unpublished: 0, total: 0)
+
+pub fn lc_counts_add(edit rows: Arena[LcCounts], index: u32, outcome: LcOutcome, recovered: bool) -> bool:
+	if index>=rows.len or outcome.tag>4: return false
+	var item=rows.at(index)
+	if item.total==18446744073709551615: return false
+	if recovered:
+		item.recoverable+=1
+	else:
+		if outcome.tag==0: item.matched+=1
+		if outcome.tag==1: item.unpublished+=1
+		if outcome.tag==2:
+			item.differs+=1
+			if outcome.unpublished!=0: item.differing_unpublished+=1
+		if outcome.tag==3: item.refused+=1
+		if outcome.tag==4: item.trapped+=1
+	item.total+=1
+	rows[index]=item
+	return true
+
+pub fn lc_counts_admit(row: LcCounts, total, minimum: u64) -> bool:
+	if row.total!=total or row.differing_unpublished>row.differs: return false
+	if row.matched>total or row.differs>total-row.matched: return false
+	let first=row.matched+row.differs
+	if row.unpublished>total-first: return false
+	let accepted=first+row.unpublished
+	if accepted<minimum or row.refused>total-accepted: return false
+	let left=total-accepted-row.refused
+	return row.trapped<=left and row.recoverable==left-row.trapped

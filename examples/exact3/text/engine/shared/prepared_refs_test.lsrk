@@ -1,0 +1,23 @@
+from "prepared_refs.lsrk" import TeCoreLease, te_core_publish, te_core_acquire, te_core_drop
+
+@export_abi
+fn test_te_core_loans() -> bool:
+	var rows: Arena[TeCoreLease]=arena_new(0)
+	if te_core_acquire(edit rows:, slot: 0)!=0xffffffff: return false
+	if te_core_drop(edit rows:, slot: 0, owner: true)!=0: return false
+	if not te_core_publish(edit rows:, core: 13): return false
+	if te_core_drop(edit rows:, slot: 0, owner: false)!=0: return false
+	if te_core_acquire(edit rows:, slot: 0)!=13: return false
+	if te_core_drop(edit rows:, slot: 0, owner: false)!=1: return false
+	if te_core_acquire(edit rows:, slot: 0)!=13: return false
+	if te_core_drop(edit rows:, slot: 0, owner: true)!=1: return false
+	if te_core_acquire(edit rows:, slot: 0)!=0xffffffff: return false
+	if te_core_drop(edit rows:, slot: 0, owner: true)!=0: return false
+	if te_core_drop(edit rows:, slot: 0, owner: false)!=2: return false
+	if te_core_drop(edit rows:, slot: 0, owner: false)!=0: return false
+	if not te_core_publish(edit rows:, core: 14): return false
+	if te_core_drop(edit rows:, slot: 1, owner: true)!=2: return false
+	if not rows.push(TeCoreLease(core: 6, refs: 0xffffffff, closed: 0)): return false
+	if te_core_acquire(edit rows:, slot: 2)!=0xffffffff: return false
+	if te_core_drop(edit rows:, slot: 2, owner: false)!=1: return false
+	return te_core_acquire(edit rows:, slot: 2)==6

@@ -1,0 +1,117 @@
+// The caller supplies byte offsets including the initial zero. Empty
+// arguments have equal adjacent offsets. Never split text on whitespace.
+const AT_CAT_MISSING: u32=4294967295
+
+fn at_cat_valid(args: Slice[u8], cuts: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if cuts.len==0 or cuts[0]!=0 or cuts[cuts.len-1]!=args.len: return false
+	for i in 1..<cuts.len:
+		if cuts[i]<cuts[i-1]: return false
+	return true
+
+fn at_cat_eq(args: Slice[u8], cuts: Slice[u32], i: u32, name: Slice[u8]) -> bool:
+	return cuts[i+1]-cuts[i]==name.len and args.eq_at(cuts[i],name)
+
+fn at_cat_flag(args: Slice[u8], cuts: Slice[u32], name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=cuts.len-1
+	if n==0: return AT_CAT_MISSING
+	for i in 0..<n-1:
+		if at_cat_eq(args:, cuts:, i:, name:): return i+1
+	return AT_CAT_MISSING
+
+// Result is the option boundary, package, target and directory argument
+// indices, followed by configuration byte spans (start, end). The first
+// separator ends option processing, not the lookup of flag/value pairs.
+@export_abi
+pub fn at_catalogue_arguments(args: Slice[u8], cuts: Slice[u32], edit words: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if not at_cat_valid(args:, cuts:): return 0
+	let n=cuts.len-1
+	var limit=n
+	var used: i64=4
+	for i in 0..<n:
+		if at_cat_eq(args:, cuts:, i:, name: b"--"):
+			limit=i
+			break
+		var lo=cuts[i]
+		var hi=cuts[i+1]
+		if at_cat_eq(args:, cuts:, i:, name: b"--config"):
+			if i+1>=n: continue
+			lo=hi
+			hi=cuts[i+2]
+		else:
+			if hi-lo<9 or not args.eq_at(lo,b"--config="): continue
+			lo+=9
+		if used+2<=as_i64(words.len):
+			words[as_u32(used)]=lo
+			words[as_u32(used)+1]=hi
+		used+=2
+	if used>as_i64(words.len): return -used
+	words[0]=limit
+	words[1]=at_cat_flag(args:, cuts:, name: b"-p")
+	words[2]=at_cat_flag(args:, cuts:, name: b"--target")
+	words[3]=at_cat_flag(args:, cuts:, name: b"--target-dir")
+	return used
+
+// Unix PathBuf::push preserves redundant separators. An absolute
+// component replaces the entire prefix. Do that selection before any
+// writes so even a discarded prefix cannot cross the published length.
+record AtCatPath:
+	used: i64
+	slash: bool
+
+fn at_cat_append(edit p: AtCatPath, part: Slice[u8], edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let start=p.used
+	p.used+=as_i64(part.len)
+	if part.len!=0: p.slash=part[part.len-1]==47
+	if p.used<=as_i64(dst.len):
+		for j in 0..<part.len: dst[as_u32(start)+j]=part[j]
+
+fn at_cat_join(edit p: AtCatPath, part: Slice[u8], edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	if p.used>1 and not p.slash: let _=at_cat_append(edit p:, part: b"/", edit dst:)
+	let _=at_cat_append(edit p:, part:, edit dst:)
+
+fn at_cat_error(message: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=1+as_i64(message.len)
+	if n>as_i64(dst.len): return -n
+	dst[0]=4
+	for i in 0..<message.len: dst[i+1]=message[i]
+	return n
+
+fn at_cat_absolute(args: Slice[u8], cuts: Slice[u32], i: u32) -> bool:
+	return cuts[i]!=cuts[i+1] and args[cuts[i]]==47
+
+// Byte zero denotes success or the AtFailure::Internal tag. No success
+// or error is published until all bytes fit. Discard on a negative size.
+@export_abi
+pub fn at_catalogue_archive_path(workspace, args: Slice[u8], cuts: Slice[u32], directory_only: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not at_cat_valid(args:, cuts:): return 0
+	let pkg=at_cat_flag(args:, cuts:, name: b"-p")
+	let target=at_cat_flag(args:, cuts:, name: b"--target")
+	let directory=at_cat_flag(args:, cuts:, name: b"--target-dir")
+	if not directory_only:
+		if pkg==AT_CAT_MISSING: return at_cat_error(message: b"archive recipe lacks its package", edit dst:)
+		if target==AT_CAT_MISSING: return at_cat_error(message: b"archive recipe lacks its target", edit dst:)
+	if directory==AT_CAT_MISSING: return at_cat_error(message: b"archive recipe lacks its directory", edit dst:)
+	var p=AtCatPath(used: 1, slash: false)
+	if directory_only or not at_cat_absolute(args:, cuts:, i: target):
+		if not at_cat_absolute(args:, cuts:, i: directory):
+			let _=at_cat_append(edit p:, part: workspace, edit dst:)
+		let _=at_cat_join(edit p:, part: args.tail(cuts[directory]).take(cuts[directory+1]-cuts[directory]), edit dst:)
+	if not directory_only:
+		let _=at_cat_join(edit p:, part: args.tail(cuts[target]).take(cuts[target+1]-cuts[target]), edit dst:)
+		let _=at_cat_join(edit p:, part: b"release/lib", edit dst:)
+		for i in cuts[pkg]..<cuts[pkg+1]:
+			var c=args[i]
+			if c==45: c=95
+			if p.used<as_i64(dst.len): dst[as_u32(p.used)]=c
+			p.used+=1
+		let _=at_cat_append(edit p:, part: b".a", edit dst:)
+	if p.used>as_i64(dst.len): return -p.used
+	dst[0]=0
+	return p.used

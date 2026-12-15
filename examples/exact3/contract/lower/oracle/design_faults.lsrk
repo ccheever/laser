@@ -1,0 +1,30 @@
+from "types.lsrk" import ClNoted, ClTokens
+from "forma_types.lsrk" import FormaDesign
+from "design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_publish, cl_design_probe
+
+@export_abi
+pub fn cl_design_guard(op, value: u32) -> bool:
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var cache: Arena[ClTokens]=arena_new(0)
+  let none: u32=4294967295
+  var state=cl_design_note(generation: 0, design: none, packages: none, theme: none)
+  if not cl_design_prepare(edit state:, generation: 0, designs:, parsed: none, merged: none, has_params: false): return false
+  if op==0: return cl_design_publish(edit state:, generation: 0, edit cache:, names: value)
+  if op==1: return cl_design_probe(state:, generation: 0, edit designs:, params: value, tokens: 0)==none
+  return cl_design_probe(state:, generation: 0, edit designs:, params: 0, tokens: value)==none
+
+@export_abi
+pub fn cl_design_capacity() -> bool:
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var cache: Arena[ClTokens]=arena_new(0)
+  let none: u32=4294967295
+  var state=cl_design_note(generation: 0, design: none, packages: none, theme: none)
+  if not cl_design_prepare(edit state:, generation: 0, designs:, parsed: none, merged: none, has_params: false): return false
+  if cl_design_publish(edit state:, generation: 0, edit cache:, names: 42): return false
+  if state.phase!=2 or state.source.tokens!=none or cache.len!=0: return false
+  if not cl_design_publish(edit state:, generation: 0, edit cache:, names: 0): return false
+  if not designs.push(FormaDesign(name: 0, axes: 1, dials: 2, tokens: 3, exports: 4, icons: 5, components: 6, params: 7)): return false
+  var app=cl_design_note(generation: 0, design: 0, packages: none, theme: none)
+  if not cl_design_prepare(edit state: app, generation: 0, designs:, parsed: 0, merged: 0, has_params: true): return false
+  if cl_design_probe(state: app, generation: 0, edit designs:, params: 42, tokens: 1)!=none: return false
+  return designs.len==1 and designs.at(0).params==7 and designs.at(0).tokens==3

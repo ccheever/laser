@@ -1,0 +1,179 @@
+// The grants JSON reader with linear linking. gr_json links each value
+// by walking its parent's list from the first child, which is quadratic
+// in the length of an array or object. This copy keeps the last child in
+// slot 11 while a container is open, then sorts an object's keys with a
+// stable merge sort and keeps the last of equal keys when it closes, as
+// gr_link's sorted insertion does. Slot 11 is zero again in the finished
+// tape, so every reachable node, link and text range is the one gr_json
+// writes. Errors, positions and storage use are unchanged.
+
+// gr_cmp of two keys: 0 before, 1 equal, 2 after.
+fn kh_key_cmp(j: Slice[u32], d: Slice[u8], a,b: u32) -> u32:
+	facets no_gc, fuel
+	return gr_cmp(a:d.tail(j[a+4]).take(j[a+5]),b:d.tail(j[b+4]).take(j[b+5]),sep:0)
+
+fn kh_sort_keys(edit j: Slice[u32], d: Slice[u8], parent: u32) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	var x=j[parent+2]
+	while x!=0:
+		count+=1
+		x=j[x+3]
+	var width: u32=1
+	while width<count:
+		var rest=j[parent+2]
+		var first: u32=0
+		var last: u32=0
+		while rest!=0:
+			let left=rest
+			var end=left
+			var k: u32=1
+			while k<width and j[end+3]!=0:
+				end=j[end+3]
+				k+=1
+			let right=j[end+3]
+			j[end+3]=0
+			rest=0
+			if right!=0:
+				end=right
+				k=1
+				while k<width and j[end+3]!=0:
+					end=j[end+3]
+					k+=1
+				rest=j[end+3]
+				j[end+3]=0
+			var l=left
+			var r=right
+			while l!=0 or r!=0:
+				var take=r
+				if r==0 or (l!=0 and kh_key_cmp(j:,d:,a:l,b:r)!=2):
+					take=l
+					l=j[l+3]
+				else:
+					r=j[r+3]
+				if last==0: first=take
+				else: j[last+3]=take
+				last=take
+			j[last+3]=0
+		j[parent+2]=first
+		width=width*2
+	// Equal keys are adjacent in input order; the last one stays.
+	var before: u32=0
+	x=j[parent+2]
+	while x!=0:
+		let next=j[x+3]
+		if next!=0 and kh_key_cmp(j:,d:,a:x,b:next)==1:
+			if before==0: j[parent+2]=next
+			else: j[before+3]=next
+		else:
+			before=x
+		x=next
+	return count
+
+fn kh_json(s: Slice[u8],edit j: Slice[u32],edit d: Slice[u8],edit doc: gr_Doc) -> u32:
+	facets no_gc, fuel
+	if j.len<12 or not gr_utf8(s): return 0
+	for i in 0..<12:
+		j[i]=0
+	let root=doc.next
+	var used=doc.used
+	var parent: u32=0
+	var depth: u32=0
+	var p=gr_json_ws(s:,at: 0)
+	var after=false
+	var comma=false
+	while p<s.len:
+		let c=s[p]
+		if (j[parent]==1 and c==125) or (j[parent]==2 and c==93):
+			if comma: return gr_syntax(s:,at: p,code: 4,edit doc:)
+			if j[parent]==1:
+				let sorted=kh_sort_keys(edit j:,d:,parent:)
+			j[parent+11]=0
+			parent=j[parent+1]
+			depth-=1
+			p=gr_json_ws(s:,at: p+1)
+			after=true
+			continue
+		if after:
+			if parent==0: return gr_syntax(s:,at: p,code: 5,edit doc:)
+			if c!=44 and j[parent]==1: return gr_syntax(s:,at: p,code: 9,edit doc:)
+			if c!=44: return gr_syntax(s:,at: p,code: 8,edit doc:)
+			comma=true
+			after=false
+			p=gr_json_ws(s:,at: p+1)
+			continue
+		comma=false
+		let node=doc.next
+		if node>j.len or j.len-node<12: return 0
+		doc.next=node+12
+		for k in 0..<12:
+			j[node+k]=0
+		j[node+1]=parent
+		if j[parent]==1:
+			if s[p]!=34: return gr_syntax(s:,at: p,code: 6,edit doc:)
+			j[node+4]=used
+			let code=gr_unquote(s:,edit cursor: p,edit dst: d,edit size: used)
+			if code==gr_NONE: return 0
+			if code!=0:
+				var at=p
+				if at>0 and code!=1: at-=1
+				return gr_syntax(s:,at:,code: 11+code,edit doc:)
+			j[node+5]=used-j[node+4]
+			p=gr_json_ws(s:,at: p)
+			if p>=s.len: return gr_syntax(s:,at: p,code: 2,edit doc:)
+			if s[p]!=58: return gr_syntax(s:,at: p,code: 7,edit doc:)
+			p=gr_json_ws(s:,at: p+1)
+			if p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)
+		if parent!=0:
+			if j[parent+2]==0: j[parent+2]=node
+			else: j[j[parent+11]+3]=node
+			j[parent+11]=node
+		let ch=s[p]
+		if ch==123 or ch==91:
+			depth+=1
+			if depth>=128: return gr_syntax(s:,at: p,code: 11,edit doc:)
+			j[node]=1
+			if ch==91: j[node]=2
+			parent=node
+			p=gr_json_ws(s:,at: p+1)
+			continue
+		j[node+6]=used
+		if ch==34:
+			j[node]=3
+			let code=gr_unquote(s:,edit cursor: p,edit dst: d,edit size: used)
+			if code==gr_NONE: return 0
+			if code!=0:
+				var at=p
+				if at>0 and code!=1: at-=1
+				return gr_syntax(s:,at:,code: 11+code,edit doc:)
+		else:
+			let start=p
+			if ch==116:
+				j[node]=5
+				p=gr_json_ident(s:,start:,word: b"true",edit doc:)
+			if ch==102:
+				j[node]=6
+				p=gr_json_ident(s:,start:,word: b"false",edit doc:)
+			if ch==110:
+				j[node]=7
+				p=gr_json_ident(s:,start:,word: b"null",edit doc:)
+			if j[node]==0:
+				if ch!=45 and not gr_digit(ch): return gr_syntax(s:,at: start,code: 10,edit doc:)
+				j[node]=4
+				p=gr_json_number(s:,start:,edit doc:)
+			if p==0: return 0
+			let raw=s.tail(start).take(p-start)
+			if j[node]==4:
+				let overflow=gr_overflow_at(raw)
+				if overflow!=0: return gr_syntax(s:,at: start+overflow-1,code: 18,edit doc:)
+			used=gr_put(edit dst: d,p: used,s: raw)
+			if used==gr_NONE: return 0
+		j[node+7]=used-j[node+6]
+		after=true
+		p=gr_json_ws(s:,at: p)
+	if comma: return gr_syntax(s:,at: p,code: 1,edit doc:)
+	if j[parent]==1: return gr_syntax(s:,at: p,code: 2,edit doc:)
+	if j[parent]==2: return gr_syntax(s:,at: p,code: 3,edit doc:)
+	if not after: return gr_syntax(s:,at: p,code: 1,edit doc:)
+	doc.used=used
+	return root

@@ -1,5 +1,5 @@
 // Public factories select independent capabilities. The caller keeps
-// typed function pointers, checkpoints and graph handles in their slots.
+// host service handles. K installs alignment without a function pointer.
 fn lb_alignment_baseline(r: Slice[u32],edit d: Slice[u32]) -> void:
 	if r[2]!=0 and lb_ru_solver(tag: r[1])!=LA_SOLVER_BLOCK:
 		d[0]=1
@@ -29,7 +29,8 @@ fn lb_block_factory(r: Slice[u32],edit d: Slice[u32]) -> void:
 	else: d[0]=2
 	if choice<=2: d[1]=1
 	if choice==1: d[2]=1
-	if choice>=5: d[3]=1
+	let rules=lb_alignment_for(factory: choice)
+	d[3]=rules.tag
 	if choice==6: d[4]=1
 
 fn lb_block_frame_recycle(r: Slice[u32],edit d: Slice[u32]) -> void:

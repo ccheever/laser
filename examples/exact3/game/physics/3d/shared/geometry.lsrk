@@ -1,0 +1,62 @@
+// One local or placed geometry. Each arena belongs to exactly one frame.
+// The key identifies the collider and includes its generation. A sealed
+// shape is identified by the pair (kind, ordinal) within its shape table.
+pub record P3GeometryRow:
+	key: u64
+	kind: u32
+	ordinal: u32
+	radius: f32
+	half_x: f32
+	half_y: f32
+	half_z: f32
+	cx: f32
+	cy: f32
+	cz: f32
+	xx: f32
+	xy: f32
+	xz: f32
+	yx: f32
+	yy: f32
+	yz: f32
+	zx: f32
+	zy: f32
+	zz: f32
+	parts: u32
+
+pub fn p3_geometry_create(frame: P3GeometryRow, clusters: u32) -> P3GeometryRow:
+	requires frame.kind<=4
+	var row=frame
+	row.parts=1
+	if frame.kind==0: row.parts=0
+	if frame.kind==4: row.parts=clusters
+	return row
+
+pub fn p3_geometry_find(rows: Arena[P3GeometryRow], key: u64) -> u32:
+	facets fuel
+	for slot in 0..<rows.len:
+		let row=rows.at(slot)
+		if row.key==key: return slot
+	return rows.len
+
+// Placement may move the shape but cannot change its backing table.
+pub fn p3_geometry_move(edit rows: Arena[P3GeometryRow], slot: u32, frame: P3GeometryRow) -> bool:
+	requires slot<rows.len
+	let old=rows.at(slot)
+	if old.key!=frame.key or old.kind!=frame.kind or old.ordinal!=frame.ordinal: return false
+	var row=frame
+	row.parts=old.parts
+	row.radius=old.radius
+	row.half_x=old.half_x
+	row.half_y=old.half_y
+	row.half_z=old.half_z
+	rows[slot]=row
+	return true
+
+pub fn p3_geometry_store(edit rows: Arena[P3GeometryRow], frame: P3GeometryRow, clusters: u32) -> bool:
+	facets fuel
+	requires frame.kind<=4
+	let row=p3_geometry_create(frame:, clusters:)
+	let slot=p3_geometry_find(rows:, key: frame.key)
+	if slot==rows.len: return rows.push(row)
+	rows[slot]=row
+	return true

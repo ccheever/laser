@@ -24,6 +24,8 @@ def run(args, cwd=work, rung=2, fault=False):
     if fault:
         assert p.returncode and json.loads(p.stdout)['failed']>0, p.stdout[:300]
     elif p.returncode:
+        if 'test' in args and '--json' in args and p.stdout.startswith('{'):
+            print([str(r)[:500] for r in json.loads(p.stdout).get('tests',[]) if r.get('passed') is False][:8])
         print(p.stdout[-1200:])
         p.check_returncode()
     entry = dict(command=cmd,exit=p.returncode)
@@ -68,6 +70,17 @@ def join():
         if f.name!='digest.lsrk': shutil.copyfile(f,work/f.name)
     imports='from "text.lsrk" import base_validate, base_compare, base_scalar, base_whitespace, base_alphanumeric\n'
     imports+='from "json.lsrk" import base_quote\nfrom "number.lsrk" import base_digits\n'
+    for f in Path('support').glob('*.lsrk'):
+        shutil.copyfile(f,work/f.name)
+    imports+='from "loc_rows.lsrk" import CliLocStep, CliLocSequence, CliLocBinding, CliLocPart, CliLocSpan, CliLocMember\nfrom "loc_members.lsrk" import cli_loc_member\n'
+    imports+='from "loc_store.lsrk" import cli_loc_span_id, cli_loc_step_id, cli_loc_walk_id, cli_loc_add_part\n'
+    # Forma grammar and lexer share private helpers. Keep the published
+    # files unchanged and hoist the imports only in the temporary join.
+    forma=Path('vendor/forma')
+    shutil.copyfile(forma/'types.lsrk',work/'types.lsrk')
+    imports+='from "types.lsrk" import FormaScan\n'
+    for unit in ('name','conditions','lex','grammar'):
+        imports+=re.sub(r'^from .*\n','',(forma/'core'/(unit+'.lsrk')).read_text(),flags=re.M)+'\n'
     return imports+'\n'.join(re.sub('^(  )+',lambda m:'\t'*(len(m[0])//2),f.read_text(),flags=re.M) for f in parts)+'\n'
 
 def test(source, fault=False):
@@ -92,7 +105,9 @@ if mode not in (['replay'],['build']):
         vectors.write_text(actual)
     assert actual==vectors.read_text(), 'Rust vectors differ'
     compile_driver('fixtures')
-    fixture=run([work/'fixtures'],rust)
+    starter,fixture=run([work/'fixtures'],rust).split('\n',1)
+    if mode==['capture']: Path('oracle/starter.tsv').write_text(starter+'\n')
+    assert starter+'\n'==Path('oracle/starter.tsv').read_text()
     if mode==['capture']:
         Path('oracle/hello.tsv').write_text(fixture)
     assert fixture==Path('oracle/hello.tsv').read_text()
@@ -106,6 +121,11 @@ assert hello[0]=='hello' and hello[13]=='[]' and len(json.loads(hello[14]))==1
 values=[literal(x) for x in hello[1:6]]+hello[6:13]+[str(json.loads(hello[14])[0])]
 labels='plan text expected verified selection line col last right calls bytes pool expr'.split()
 cases+='pub fn test_cli_loc_hello() -> bool:\n\treturn cli_loc_hello('+','.join(k+': '+v for k,v in zip(labels,values))+')\n'
+cases+='pub fn test_cli_loc_document() -> bool:\n\treturn cli_loc_sample(plan: '+literal(hello[1])+',text: '+literal(hello[2])+',expected: '+literal(hello[15])+')\n'
+starter=Path('oracle/starter.tsv').read_text().strip().split('\t')
+assert starter[0]=='starter'
+fields=[literal(v) for v in starter[1:4]]+[literal(bytes(json.loads(starter[4])).hex()),starter[5]]
+cases+='pub fn test_cli_loc_starter() -> bool:\n\treturn cli_loc_starter('+','.join(k+': '+v for k,v in zip('app design expected style_ids count'.split(),fields))+')\n'
 if mode==['replay']:
     try: test(cases)
     finally: shutil.rmtree(work)
@@ -113,6 +133,9 @@ if mode==['replay']:
 (work/'loc.lsrk').write_text(source)
 run([laser,'build','loc.lsrk','--release','--lean','--static-lib','libloc.a','--emit-abi','abi'],rung=1)
 if mode==['build']: sys.exit()
+if mode!=['bench']:
+    compile_driver('generated',['--extern','sha2='+str(libs['sha2']),'-L',str(work),'-lstatic=loc'])
+    info['generated']=json.loads(run([work/'generated'],rust))
 if mode==['bench']:
     compile_driver('bench',['--extern','sha2='+str(libs['sha2']),'-L',str(work),'-lstatic=loc'])
     report=run([work/'bench'],rust)
@@ -134,9 +157,11 @@ faults += [('if parent>=i: return -2','if parent>i: return -2'),
            ('if not base_whitespace(as_u32(ch)): return 0','if base_whitespace(as_u32(ch)): return 0'),
            ('if section==1: return','if section==0: return')]
 faults += [('dst[0]=node\n','dst[0]=CLI_LOC_NONE\n')]
+faults += [('dst[rows.len+i]=omitted[i]','dst[rows.len+i]=0'), ('records[pos+14]=declarations[2*d+1]','records[pos+14]=0'),
+           ('let legacy=rows.len!=0 or tokens.len!=0 or omitted.len!=0','let legacy=false')]
 for a,b in faults:
     assert source.count(a)==1, a
     test(cases.replace(a,b,1),True)
     info['rungs']['2'][-1].update(original=a,replacement=b)
-info.update(vectors=len(rows)+1, wasm_vectors=count, mutations=len(faults), snapshot='006')
+info.update(vectors=len(rows)+3, wasm_vectors=count, mutations=len(faults), snapshot='006')
 Path(env.get('LOC_EVIDENCE','evidence.json')).write_text(json.dumps(info,indent=2)+'\n')
