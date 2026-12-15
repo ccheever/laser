@@ -58,23 +58,45 @@ fn diagnostic(code: u32, tag: &str, a: &Attr, reason: &str) -> LowerError {
 }
 
 fn motion(value: &str) -> bool {
-    use exact_motion::{Property, TimingFunction, TransitionProperty, Transitions};
-    let Ok(ts) = Transitions::parse(value) else {
-        return false;
-    };
-    let first = ts.0.first();
-    crate::cl_ffi::cl_dataset_motion(
-        ts.0.len().try_into().unwrap(),
-        first.is_some_and(|t| t.property == TransitionProperty::Property(Property::BoxShadow)),
-        first.is_some_and(|t| matches!(t.timing, TimingFunction::Easing(_))),
-    )
-    .unwrap()
+    let mut scratch = vec![0.; 99 + 2 * value.len()];
+    crate::cl_ffi::cl_dataset_transition(value.as_bytes(), &mut scratch).unwrap()
+}
+
+fn gesture(value: &str, reason: &mut String) -> bool {
+    let s = value.as_bytes();
+    let n = (crate::cl_ffi::motion_dsl_capacity(s).unwrap() >> 32) as usize;
+    let mut clauses = vec![0.; 121 * n.min(256)];
+    let mut edges = vec![0.; 5 * n];
+    let mut dst = [0; 1024];
+    let len = crate::cl_ffi::cl_dataset_gesture(s, &mut clauses, &mut edges, &mut dst).unwrap();
+    *reason = std::str::from_utf8(&dst[..len as usize])
+        .unwrap()
+        .to_owned();
+    len == 0
+}
+
+fn shadow(value: &str) -> bool {
+    use exact_kernel_style::style::{Color, ColorValue};
+    let mut answers = Vec::new();
+    let mut range = [0; 2];
+    loop {
+        match crate::cl_ffi::cl_dataset_shadow(value.as_bytes(), &answers, &mut range).unwrap() {
+            0 => return true,
+            1 => return false,
+            3 => {
+                let s = &value[range[0] as usize..range[1] as usize];
+                let accepted =
+                    ColorValue::parse_light_dark(s).is_some() || Color::parse(s).is_some();
+                answers.push(accepted as u8);
+            }
+            _ => panic!("invalid shadow projection"),
+        }
+    }
 }
 
 /// Validate the text using the K property reader and provider projections.
 pub fn part_value(property: &str, value: &str) -> bool {
-    let shadow =
-        property == "box-shadow" && exact_kernel_style::style::BoxShadows::check(value).is_ok();
+    let shadow = property == "box-shadow" && shadow(value);
     let transition = property == "transition" && motion(value);
     crate::cl_ffi::cl_dataset_part_value(property.as_bytes(), value.as_bytes(), shadow, transition)
         .unwrap()
@@ -121,13 +143,7 @@ impl Lowerer<'_> {
                 colors[i] = self.check_part_colors(property, a, scope).err();
                 colors[i].is_none()
             } else if a.name == "gesture" {
-                match exact_motion::gesture::parse_gesture_dsl(value) {
-                    Ok(_) => true,
-                    Err(e) => {
-                        reasons[i] = e.to_string();
-                        false
-                    }
-                }
+                gesture(value, &mut reasons[i])
             } else {
                 let property = PAINT_PARTS.iter().find(|p| p.0 == a.name).unwrap().2;
                 part_value(property, value)
