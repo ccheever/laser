@@ -112,7 +112,7 @@ def generated(args):
     print(output,flush=True)
     ev['rungs'][2][-1]['results']=output.splitlines()
     counts=dict(re.findall(r'(\w+)=(\d+)',output))
-    for label in ['scan','literal','flow','guard','clipboard','resource_sets']:
+    for label in ['scan','literal','flow','guard','clipboard','raw_utf8','commands','replies','root_font','dialogs','haptic','seek','wakes','resource_sets']:
         if int(counts.get(label,0)) < 1_000_000: raise RuntimeError('missing generation: '+label)
     probe(work,run,args,ev['rungs'][2])
 

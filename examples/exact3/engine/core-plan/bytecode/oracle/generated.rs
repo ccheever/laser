@@ -300,15 +300,103 @@ fn main() {
             u32::from(!api::clipboard_command(&p, &name)),
             "clipboard {name:?}"
         );
+        let raw = next(&mut seed).to_le_bytes();
+        let raw = &raw[..(u % 9) as usize];
+        t.p[57] = raw.len() as u32;
+        let rc = k::cp_bytecode(&t.p, raw, &[], 2, 0, 0, &mut w, &mut dst).unwrap();
+        let want =
+            std::str::from_utf8(raw).map_or(2, |s| u32::from(!api::clipboard_command(&p, s)));
+        assert_eq!(rc, want, "raw name {raw:?}");
         done += 1;
     }
-    println!("seed={SEED} scan={done} literal={done} flow={done} guard={done} clipboard={done}");
+    println!("seed={SEED} scan={done} literal={done} flow={done} guard={done} clipboard={done} raw_utf8={done}");
     for depth in [65535, 65536, 65537] {
         let mut deep = vec![37; depth];
         deep.extend([38, 255, 255, 40]);
         check_flow(&deep);
     }
     println!("malformed={} deep=3", refusals());
+    command_cases(&mut seed, done);
     reads(&mut seed, done);
     println!("resource_sets={done}");
+}
+
+// Commands share an arity field but each fixed predicate has its own
+// acceptance boundary. The callback must see both pairs in body order.
+fn command_cases(seed: &mut u64, total: usize) {
+    let mut p = Plan::default();
+    for name in [
+        "setRootFontSize",
+        "close",
+        "showModal",
+        "haptic",
+        "scrollIntoView",
+        "sendMIDI",
+        "requestMIDIAccess",
+        "",
+        "close\0",
+        "haptíc",
+        "setRootFontSiz",
+        "scrollIntoView ",
+    ] {
+        p.strings.push(name);
+    }
+    action(&mut p, &[35, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0, 0, 0, 0, 40]);
+    let t = Tables::new(&p);
+    let mut w = [0; 256];
+    let mut dst = [0; 512];
+    let mut count = 0;
+    for _ in 0..total {
+        let bytes = p.code.to_mut();
+        for at in [0, 7] {
+            let v = next(seed);
+            bytes[at + 1] = (v % 12) as u8;
+            let argc = if v & 16 == 0 {
+                ((v >> 8) % 10) as u16
+            } else {
+                (v >> 8) as u16
+            };
+            bytes[at + 5..at + 7].copy_from_slice(&argc.to_le_bytes());
+        }
+        let mut pairs = Vec::new();
+        let hit = api::any_command(&p, |name, argc| {
+            pairs.push((name.to_owned(), argc));
+            argc == 7
+        });
+        let rc = k::cp_bytecode(&t.p, &t.text, &p.code, 23, 0, 0, &mut w, &mut dst).unwrap();
+        assert_eq!(rc, 0, "{:?}", &p.code[..]);
+        assert_eq!(dst[0] as usize, 1 + pairs.len() * 2);
+        let mut replies = Vec::new();
+        for (row, (name, argc)) in pairs.into_iter().enumerate() {
+            assert_eq!(
+                p.str(StrId(dst[2 + row * 2] as u32)),
+                name,
+                "{:?}",
+                &p.code[..]
+            );
+            assert_eq!(dst[3 + row * 2], argc, "{:?}", &p.code[..]);
+            replies.push(u8::from(argc == 7));
+        }
+        assert_eq!(k::cp_command_replies(&replies).unwrap(), hit as u32);
+        let expected = [
+            api::root_font_command_required(&p),
+            api::dialog_commands_required(&p),
+            api::haptic_commands_required(&p),
+            api::list_seek_required(&p),
+            api::never_wakes(&p),
+        ];
+        for (i, want) in expected.into_iter().enumerate() {
+            let (op, flags) = if i == 4 { (27, 0) } else { (23, i as u32 + 1) };
+            let rc =
+                k::cp_bytecode(&t.p, &t.text, &p.code, op, flags, 0, &mut w, &mut dst).unwrap();
+            assert_eq!(
+                rc,
+                u32::from(!want),
+                "op={op} flags={flags} bytes={:?}",
+                &p.code[..]
+            );
+        }
+        count += 1;
+    }
+    println!("commands={count} replies={count} root_font={count} dialogs={count} haptic={count} seek={count} wakes={count}");
 }
