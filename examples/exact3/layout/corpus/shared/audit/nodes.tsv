@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/nodes.lsrk	9	1	<=	<	refused	3	requires first<=available
+shared/nodes.lsrk	10	1	false	true	refused	2	if n>available-first: return false
+shared/nodes.lsrk	21	1	not rows.push(row)	true	refused	2	if not rows.push(row): return 4294967295

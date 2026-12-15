@@ -3,6 +3,9 @@ from pathlib import Path
 def benchmark(run,work,report):
     import shutil
     shutil.copy('oracle/bench.rs',work)
+    doc=Path('oracle/adapter/doc.rs').read_text()
+    (work/'bench_adapter.rs').write_text(doc[doc.index('pub(crate) fn bytes'):doc.index('fn role(')])
+    (work/'bench_delivery.rs').write_text('fn attach_k(canonical:Vec<u8>,files:&mut BTreeMap<String,Vec<u8>>){\n'+Path('oracle/adapter/delivery.rs').read_text())
     run('rustc','--edition=2021','-Awarnings','-O',work/'bench.rs','-L',work,'-lstatic=output','-o',work/'bench')
     def sample(engine):
         darwin=sys.platform=='darwin'

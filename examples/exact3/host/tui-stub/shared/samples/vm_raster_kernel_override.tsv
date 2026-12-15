@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+vm_raster_kernel_override.lsrk	16	1	rows.push(item)	true	refused
+vm_raster_kernel_override.lsrk	16	1	rows.push(item)	false	refused
+vm_raster_kernel_override.lsrk	17	3	0xffffffff	0x100000000	refused
+vm_raster_kernel_override.lsrk	17	3	0xffffffff	0xfffffffe	refused
+vm_raster_kernel_override.lsrk	22	1	i!=0	false	refused
+vm_raster_kernel_override.lsrk	22	1	!=	==	refused
+vm_raster_kernel_override.lsrk	22	3	0	1	refused
+vm_raster_kernel_override.lsrk	23	3	1	0	refused
+vm_raster_kernel_override.lsrk	23	3	1	2	refused
+vm_raster_kernel_override.lsrk	25	1	r.owner==owner and r.token==token	false	refused
+vm_raster_kernel_override.lsrk	25	1	==	!=	refused
+vm_raster_kernel_override.lsrk	25	1	r.owner==owner and r.token==token	true	refused
+vm_raster_kernel_override.lsrk	25	1	and	or	refused
+vm_raster_kernel_override.lsrk	25	1	==	!=	refused
+vm_raster_kernel_override.lsrk	26	3	0xffffffff	0xfffffffe	refused
+vm_raster_kernel_override.lsrk	26	3	0xffffffff	0x100000000	refused
+vm_raster_kernel_override.lsrk	29	1	<	<=	SURVIVED
+vm_raster_kernel_override.lsrk	31	1	r.owner!=item.owner or r.token!=item.token	true	refused
+vm_raster_kernel_override.lsrk	31	1	false	true	refused
+vm_raster_kernel_override.lsrk	31	1	!=	==	refused
+vm_raster_kernel_override.lsrk	31	1	or	and	refused
+vm_raster_kernel_override.lsrk	31	1	r.owner!=item.owner or r.token!=item.token	false	refused
+vm_raster_kernel_override.lsrk	31	1	!=	==	refused
+vm_raster_kernel_override.lsrk	33	1	true	false	refused

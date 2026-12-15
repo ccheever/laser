@@ -8,6 +8,7 @@ pub mod color {
     pub fn link_wide() {
         WIDE.store(true, Ordering::Release);
     }
+    pub(crate) fn linked() -> bool { WIDE.load(Ordering::Acquire) }
     fn read(s: &str, exact: bool) -> Option<Parsed> {
         let mut rgba = [0.; 4];
         let mut text = [0; 256];

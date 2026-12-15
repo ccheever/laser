@@ -40,18 +40,26 @@ pub fn test_sf_trace_short() -> bool:
 // Same visible rows at two prefixes. The last matching prefix must win.
 pub fn test_sf_checkpoint() -> bool:
 	facets no_gc, fuel
-	var matches: FixedArray[u32, 4]=fixed_new()
+	// Prefixes: the rows {k: v}, none, none, {k: v}; the store read {k: v}.
+	let one: Slice[u8]=b"\x01\x00\x00\x00\x01\x00\x00\x00k\x01\x00\x00\x00v"
+	let prefixes: Slice[u8]=b"\x01\x00\x00\x00\x01\x00\x00\x00k\x01\x00\x00\x00v\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00k\x01\x00\x00\x00v"
 	var flushed: FixedArray[u32, 2]=fixed_new()
 	var selected: FixedArray[u32, 1]=fixed_new()
-	matches[0]=1
-	matches[1]=0
-	matches[2]=0
-	matches[3]=1
 	flushed[0]=0
 	flushed[1]=2
-	if sf_prefix(matches: matches.as_slice(),flushed: flushed.as_slice(),end: 4,takeover: false,edit selected: selected.as_mut_slice())!=0 or selected[0]!=3: return false
-	if sf_prefix(matches: matches.as_slice(),flushed: flushed.as_slice(),end: 3,takeover: false,edit selected: selected.as_mut_slice())!=1: return false
-	return sf_prefix(matches: matches.as_slice(),flushed: flushed.as_slice(),end: 3,takeover: true,edit selected: selected.as_mut_slice())==2
+	if sf_prefix(prefixes: prefixes,rows: one,flushed: flushed.as_slice(),end: 4,takeover: false,edit selected: selected.as_mut_slice())!=0 or selected[0]!=3: return false
+	if sf_prefix(prefixes: prefixes,rows: one,flushed: flushed.as_slice(),end: 3,takeover: false,edit selected: selected.as_mut_slice())!=1: return false
+	if sf_prefix(prefixes: prefixes,rows: one,flushed: flushed.as_slice(),end: 3,takeover: true,edit selected: selected.as_mut_slice())!=2: return false
+	// The empty rows match prefixes 1 and 2; a value that differs, a longer
+	// prefix, a cut encoding and an end past the prefixes do not select.
+	if sf_prefix(prefixes: prefixes,rows: b"\x00\x00\x00\x00",flushed: flushed.as_slice().take(1),end: 4,takeover: false,edit selected: selected.as_mut_slice())!=0 or selected[0]!=2: return false
+	// A flush at `end` itself is not before it (Rust's rfind(index < end)).
+	if sf_prefix(prefixes: prefixes,rows: b"\x00\x00\x00\x00",flushed: flushed.as_slice(),end: 2,takeover: false,edit selected: selected.as_mut_slice())!=0 or selected[0]!=1: return false
+	if sf_prefix(prefixes: prefixes,rows: b"\x01\x00\x00\x00\x01\x00\x00\x00k\x01\x00\x00\x00w",flushed: flushed.as_slice(),end: 4,takeover: false,edit selected: selected.as_mut_slice())!=2: return false
+	if sf_prefix(prefixes: prefixes,rows: b"\x01\x00\x00\x00\x01\x00\x00\x00k\x00\x00\x00\x00",flushed: flushed.as_slice(),end: 4,takeover: false,edit selected: selected.as_mut_slice())!=2: return false
+	if sf_prefix(prefixes: prefixes.take(35),rows: one,flushed: flushed.as_slice(),end: 3,takeover: false,edit selected: selected.as_mut_slice())!=5: return false
+	if sf_prefix(prefixes: prefixes,rows: one.take(13),flushed: flushed.as_slice(),end: 3,takeover: false,edit selected: selected.as_mut_slice())!=5: return false
+	return sf_prefix(prefixes: prefixes,rows: one,flushed: flushed.as_slice(),end: 5,takeover: false,edit selected: selected.as_mut_slice())==5
 
 // Immutable queries must give the same refusal as a live disk. An
 // undersized host buffer cannot publish even the status byte.
@@ -165,3 +173,441 @@ pub fn test_sf_resolve_and_anchors() -> bool:
 	if n<19 or buf[0]!=0 or buf[17]!=49 or buf[18]!=58: return false
 	let big=sf_snapshot(input: wreq.as_slice(), path: b"", mode: 0, seed: 0, bound: 4294967296, samples: 0, edit output: buf.as_mut_slice())
 	return big>0 and buf[0]==1
+
+// A projected suffix holds four-byte scalars as Rust's String does; a scalar
+// cut short is refused (kmutate, components.lsrk sf_suffix_text).
+pub fn test_sf_suffix_four_byte_scalar() -> bool:
+	facets no_gc, fuel
+	var b: Arena[u8]=arena_new(0)
+	let text=b"a\xf0\x9d\x84\x9eb\xe2\x82\xac"
+	for i in 0..<text.len:
+		if not b.push(text[i]): return false
+	if not sf_suffix_text(b: b, p: 0, n: text.len): return false
+	if not sf_suffix_text(b: b, p: 1, n: 4): return false
+	if sf_suffix_text(b: b, p: 1, n: 3): return false
+	return not sf_suffix_text(b: b, p: 2, n: 3)
+
+fn sf_test_request(edit r: Slice[u8], pos, op, id: u32, at: u64, n: u32) -> u32:
+	facets no_gc, fuel
+	r[pos]=as_u8(op)
+	for i in 0..<4:
+		r[pos+1+i]=as_u8((id>>as_u32(8*i))&255)
+		r[pos+13+i]=as_u8((n>>as_u32(8*i))&255)
+	for i in 0..<8:
+		r[pos+5+i]=as_u8((at>>as_u64(8*i))&255)
+	// Only writes, initial images and paths carry their n bytes.
+	if op!=3 and op!=9 and op!=12: return pos+17
+	for i in 0..<n:
+		r[pos+17+i]=97
+	return pos+17+n
+
+fn sf_test_path(edit r: Slice[u8], pos: u32, path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let p=sf_test_request(edit r: r, pos: pos, op: 12, id: 0, at: 0, n: path.len)
+	for i in 0..<path.len:
+		r[pos+17+i]=path[i]
+	return p
+
+// Malformed paths Rust's resolve refuses, and one with a plus sign it accepts
+// (oracle/adapter/limits.rs k_paths_and_disk_edges_match_rust).
+pub fn test_sf_resolve_malformed() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8, 512]=fixed_new()
+	var answer: FixedArray[u8, 256]=fixed_new()
+	var p=sf_test_request(edit r: r.as_mut_slice(), pos: 0, op: 6, id: 1, at: 0, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 1, at: 0, n: 1)
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"5")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b":1")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"0:1\x00")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"0")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"-0:1")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"0:")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"+0:1")
+	let n=sf_session(input: r.as_slice().take(p), edit output: answer.as_mut_slice())
+	if n==SF_NONE or n<10 or answer[0]!=0 or answer[1]!=0: return false
+	for i in 2..<9:
+		if answer[i]!=1: return false
+	return answer[9]==0
+
+// An empty write reaches only the file lookup at any offset; a read past
+// 16 MiB is a short read; a NoSpace fault on a write within one sector keeps
+// none of its bytes (Rust: Ok, NotFound, ShortRead, NoSpace, length 0).
+pub fn test_sf_disk_edges() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8, 256]=fixed_new()
+	var answer: FixedArray[u8, 64]=fixed_new()
+	var p=sf_test_request(edit r: r.as_mut_slice(), pos: 0, op: 6, id: 1, at: 0, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 1, at: 1099511627776, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 9, at: 1099511627776, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 2, id: 1, at: 16777217, n: 1)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 8, id: 0, at: 4, n: 3)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 1, at: 10, n: 3)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 1, id: 1, at: 0, n: 0)
+	let n=sf_session(input: r.as_slice().take(p), edit output: answer.as_mut_slice())
+	if n!=15: return false
+	if answer[0]!=0 or answer[1]!=0 or answer[2]!=1 or answer[3]!=2 or answer[4]!=0 or answer[5]!=3: return false
+	for i in 6..<15:
+		if answer[i]!=0: return false
+	return true
+
+// Flushing one file leaves another's pending write to the crash: four images,
+// exhaustive (Rust: "0:1,1:", "-", "0:2", "0:1").
+pub fn test_sf_flush_scope() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8, 256]=fixed_new()
+	var answer: FixedArray[u8, 1024]=fixed_new()
+	var p=sf_test_request(edit r: r.as_mut_slice(), pos: 0, op: 6, id: 1, at: 0, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 6, id: 2, at: 0, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 1, at: 0, n: 1)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 2, at: 0, n: 1)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 5, id: 1, at: 0, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 13, id: 4294967295, at: 0, n: 0)
+	let n=sf_session(input: r.as_slice().take(p), edit output: answer.as_mut_slice())
+	return n==122 and answer[5]==0 and answer[6]==1 and answer[11]==4 and answer[12]==0
+
+// One snapshot record: kind u8, id, at, n (u32 each), then n bytes of v.
+fn sf_test_record(edit r: Slice[u8], pos, kind, id, at, n: u32, v: u8) -> u32:
+	facets no_gc, fuel
+	r[pos]=as_u8(kind)
+	for i in 0..<4:
+		r[pos+1+i]=as_u8((id>>as_u32(8*i))&255)
+		r[pos+5+i]=as_u8((at>>as_u32(8*i))&255)
+		r[pos+9+i]=as_u8((n>>as_u32(8*i))&255)
+	for i in 0..<n:
+		r[pos+13+i]=v
+	return pos+13+n
+
+// Crash::flipped: file 1 holds "A" with a pending write of "B". Flipping bit 1
+// of byte 0 gives a base of "C"; a missing file, an offset past the end and
+// bit 8 give none (oracle/adapter/limits.rs k_flipped_matches_rust).
+pub fn test_sf_flipped() -> bool:
+	facets no_gc, fuel
+	var req: FixedArray[u8,28]=fixed_new()
+	let p=sf_test_record(edit r: req.as_mut_slice(), pos: 0, kind: 0, id: 1, at: 0, n: 1, v: 65)
+	if sf_test_record(edit r: req.as_mut_slice(), pos: p, kind: 1, id: 1, at: 0, n: 1, v: 66)!=28: return false
+	var buf: FixedArray[u8,64]=fixed_new()
+	let n=sf_snapshot(input: req.as_slice(), path: b"", mode: 2, seed: 0, bound: 1, samples: 1, edit output: buf.as_mut_slice())
+	if n!=13: return false
+	let want: Slice[u8]=b"\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x43"
+	for i in 0..<13:
+		if buf[i]!=want[i]: return false
+	if sf_snapshot(input: req.as_slice(), path: b"", mode: 2, seed: 0, bound: 2, samples: 1, edit output: buf.as_mut_slice())!=0: return false
+	if sf_snapshot(input: req.as_slice(), path: b"", mode: 2, seed: 1, bound: 1, samples: 1, edit output: buf.as_mut_slice())!=0: return false
+	if sf_snapshot(input: req.as_slice(), path: b"", mode: 2, seed: 18446744073709551615, bound: 1, samples: 0, edit output: buf.as_mut_slice())!=0: return false
+	return sf_snapshot(input: req.as_slice(), path: b"", mode: 2, seed: 0, bound: 1, samples: 8, edit output: buf.as_mut_slice())==0
+
+// The snapshot transport refuses what crash.rs never sends: a cut record, an
+// unknown kind, data past the input, an op past the u32 range less a unit, and
+// an op on a file it does not hold. A record whose data ends the input is
+// whole. A too-small output gets the size and is left as it was.
+pub fn test_sf_snapshot_transport() -> bool:
+	facets no_gc, fuel
+	var req: FixedArray[u8,32]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	let none: u32=4294967295
+	let whole=sf_test_record(edit r: req.as_mut_slice(), pos: 0, kind: 0, id: 1, at: 0, n: 1, v: 65)
+	if sf_snapshot(input: req.as_slice().take(whole), path: b"-", mode: 1, seed: 0, bound: 0, samples: 0, edit output: buf.as_mut_slice())!=13: return false
+	if sf_snapshot(input: req.as_slice().take(whole+5), path: b"-", mode: 1, seed: 0, bound: 0, samples: 0, edit output: buf.as_mut_slice())!=none: return false
+	if sf_snapshot(input: req.as_slice().take(whole-1), path: b"-", mode: 1, seed: 0, bound: 0, samples: 0, edit output: buf.as_mut_slice())!=none: return false
+	var short: FixedArray[u8,12]=fixed_new()
+	for i in 0..<12: short[i]=7
+	if sf_snapshot(input: req.as_slice().take(whole), path: b"-", mode: 1, seed: 0, bound: 0, samples: 0, edit output: short.as_mut_slice())!=13: return false
+	for i in 0..<12:
+		if short[i]!=7: return false
+	var small: FixedArray[u8,13]=fixed_new()
+	if sf_snapshot(input: req.as_slice().take(whole), path: b"-", mode: 1, seed: 0, bound: 0, samples: 0, edit output: small.as_mut_slice())!=13 or small[12]!=65: return false
+	let bad=sf_test_record(edit r: req.as_mut_slice(), pos: whole, kind: 5, id: 1, at: 0, n: 0, v: 0)
+	if sf_snapshot(input: req.as_slice().take(bad), path: b"-", mode: 1, seed: 0, bound: 0, samples: 0, edit output: buf.as_mut_slice())!=none: return false
+	let far=sf_test_record(edit r: req.as_mut_slice(), pos: whole, kind: 1, id: 1, at: 4294963200, n: 0, v: 0)
+	if sf_snapshot(input: req.as_slice().take(far), path: b"-", mode: 1, seed: 0, bound: 0, samples: 0, edit output: buf.as_mut_slice())!=none: return false
+	let edge=sf_test_record(edit r: req.as_mut_slice(), pos: whole, kind: 1, id: 1, at: 4294963199, n: 1, v: 0)
+	if sf_snapshot(input: req.as_slice().take(edge), path: b"-", mode: 1, seed: 0, bound: 0, samples: 0, edit output: buf.as_mut_slice())!=none: return false
+	let fits=sf_test_record(edit r: req.as_mut_slice(), pos: whole, kind: 1, id: 1, at: 4294963199, n: 0, v: 0)
+	if sf_snapshot(input: req.as_slice().take(fits), path: b"-", mode: 1, seed: 0, bound: 0, samples: 0, edit output: buf.as_mut_slice())!=13: return false
+	let stray=sf_test_record(edit r: req.as_mut_slice(), pos: whole, kind: 4, id: 2, at: 0, n: 0, v: 0)
+	return sf_snapshot(input: req.as_slice().take(stray), path: b"-", mode: 1, seed: 0, bound: 0, samples: 0, edit output: buf.as_mut_slice())==none
+
+// sf_cut's transport refuses fewer than two counters and a record shorter
+// than its 21-byte frame; an empty stream is whole (kmutate images.lsrk).
+pub fn test_sf_cut_transport() -> bool:
+	facets no_gc, fuel
+	var one: FixedArray[u32,1]=fixed_new()
+	var two: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var req: FixedArray[u8,20]=fixed_new()
+	for i in 0..<20: req[i]=0
+	if sf_cut(root: b"/s", input: req.as_slice().take(0), edit counters: one.as_mut_slice(), edit output: dst.as_mut_slice())!=4294967295: return false
+	if sf_cut(root: b"/s", input: req.as_slice(), edit counters: two.as_mut_slice(), edit output: dst.as_mut_slice())!=4294967295: return false
+	return sf_cut(root: b"/s", input: req.as_slice().take(0), edit counters: two.as_mut_slice(), edit output: dst.as_mut_slice())!=4294967295
+
+// sf_include refuses a put whose value runs past the input, even when the
+// last byte it would cover is the closing tag (kmutate explorer.lsrk).
+pub fn test_sf_include_transport() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if sf_include(input: b"\x00\x01\x00\x00\x00k\x01\x00\x00\x00a\x02", edit output: dst.as_mut_slice())!=14 or dst[13]!=97: return false
+	return sf_include(input: b"\x00\x01\x00\x00\x00k\x05\x00\x00\x00a\x02", edit output: dst.as_mut_slice())==4294967295
+
+fn sf_test_next(edit s: u64) -> u64:
+	facets no_gc
+	var x=s
+	x=x^(x<<13)
+	x=x^(x>>7)
+	x=x^(x<<17)
+	s=x
+	return x
+
+fn sf_test_id(v: u64) -> u32:
+	facets no_gc
+	let k=as_u32(v%6)
+	if k==4: return 4294967295
+	if k==5: return 7
+	return k
+
+// One request: op, id, at, n, then n bytes for ops 3 and 9 as sf_drive reads.
+fn sf_test_put(edit r: Slice[u8], pos, op, id: u32, at: u64, n: u32, fill: u8) -> u32:
+	facets no_gc, fuel
+	r[pos]=as_u8(op)
+	for i in 0..<4:
+		r[pos+1+i]=as_u8((id>>as_u32(8*i))&255)
+		r[pos+13+i]=as_u8((n>>as_u32(8*i))&255)
+	for i in 0..<8:
+		r[pos+5+i]=as_u8((at>>as_u64(8*i))&255)
+	if op!=3 and op!=9: return pos+17
+	for i in 0..<n:
+		r[pos+17+i]=as_u8((as_u32(fill)+i)&255)
+	return pos+17+n
+
+// sf_view declines (SF_NONE) or answers exactly as sf_drive, output bytes too.
+fn sf_test_pair(input: Slice[u8], edit a: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<a.len:
+		a[i]=165
+		d[i]=165
+	let x=sf_view(input: input, edit output: a)
+	// sf_drive takes every stream and writes nothing past a short buffer.
+	let y=sf_drive(input: input, edit output: d)
+	if x==4294967295: return 0
+	if y!=x: return 2
+	for i in 0..<a.len:
+		if a[i]!=d[i]: return 2
+	return 1
+
+// sf_view is sf_driver's fast path for a freshly opened image: it must take
+// every canonical stream (image records in rising id order, then reads, a
+// trace mark of id 0, then a final len, read or state query) and decline the
+// rest, and what it answers must be what sf_drive, the path the committed
+// Rust traces check, answers (kmutate, view.lsrk).
+pub fn test_sf_view_matches_drive() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8, 512]=fixed_new()
+	// An empty host buffer: an empty u8 arena lent as a slice.
+	var a0: Arena[u8]=arena_new(0)
+	var d0: Arena[u8]=arena_new(0)
+	var a1: FixedArray[u8, 1]=fixed_new()
+	var d1: FixedArray[u8, 1]=fixed_new()
+	var a2: FixedArray[u8, 2]=fixed_new()
+	var d2: FixedArray[u8, 2]=fixed_new()
+	var a9: FixedArray[u8, 9]=fixed_new()
+	var d9: FixedArray[u8, 9]=fixed_new()
+	var a13: FixedArray[u8, 13]=fixed_new()
+	var d13: FixedArray[u8, 13]=fixed_new()
+	var a64: FixedArray[u8, 64]=fixed_new()
+	var d64: FixedArray[u8, 64]=fixed_new()
+	var s: u64=0x5eed1234
+	var accepted: u32=0
+	for c in 0..<40000:
+		var pos: u32=0
+		var canonical=true
+		var queried=false
+		var previous: u32=0
+		let records=as_u32(sf_test_next(edit s: s)%5)
+		for k in 0..<records:
+			let v=sf_test_next(edit s: s)
+			var op: u32=9
+			if v%4==0: op=as_u32((v>>3)%19)
+			let id=sf_test_id(v: v>>8)
+			let n=as_u32((v>>16)%6)
+			var at: u64=0
+			if (v>>24)%8==0: at=(v>>28)%3
+			if op==9:
+				if queried or (k!=0 and id<=previous): canonical=false
+				previous=id
+			else:
+				queried=true
+				if op!=1 and op!=2 and (op!=15 or id!=0): canonical=false
+			pos=sf_test_put(edit r: r.as_mut_slice(), pos: pos, op: op, id: id, at: at, n: n, fill: as_u8((v>>40)&255))
+		let v=sf_test_next(edit s: s)
+		var op: u32=2
+		let f=as_u32(v%16)
+		if f<4: op=1
+		if f==4 or f==5: op=17
+		if f==6: op=3
+		if f==7: op=4
+		if f==8: op=5
+		if f==9: op=15
+		if f==10: op=0
+		if f==11: op=18
+		if f==12: op=9
+		if op!=1 and op!=2 and op!=17: canonical=false
+		let id=sf_test_id(v: v>>8)
+		var at: u64=(v>>16)%6
+		if at==4: at=4294967296
+		if at==5: at=4294967297
+		var n=as_u32((v>>24)%5)
+		if n==4: n=9
+		pos=sf_test_put(edit r: r.as_mut_slice(), pos: pos, op: op, id: id, at: at, n: n, fill: as_u8((v>>32)&255))
+		var len=pos
+		let cut=as_u32((v>>40)%32)
+		if cut<4 and len>cut:
+			len-=cut+1
+			canonical=false
+		let input=r.as_slice().take(len)
+		let size=as_u32((v>>48)%6)
+		var got: u32=0
+		if size==5: got=sf_test_pair(input: input, edit a: a0.as_mut_slice(), edit d: d0.as_mut_slice())
+		if size==0: got=sf_test_pair(input: input, edit a: a1.as_mut_slice(), edit d: d1.as_mut_slice())
+		if size==1: got=sf_test_pair(input: input, edit a: a2.as_mut_slice(), edit d: d2.as_mut_slice())
+		if size==2: got=sf_test_pair(input: input, edit a: a9.as_mut_slice(), edit d: d9.as_mut_slice())
+		if size==3: got=sf_test_pair(input: input, edit a: a13.as_mut_slice(), edit d: d13.as_mut_slice())
+		if size==4: got=sf_test_pair(input: input, edit a: a64.as_mut_slice(), edit d: d64.as_mut_slice())
+		if got==2: return false
+		// A cut stream or a final record with data can parse by accident.
+		if cut>=4 and op!=3 and op!=9 and (got==1)!=canonical: return false
+		if got==1: accepted+=1
+	return accepted>4000
+
+// Requests explorer.rs makes of its own Files (Rust disk.rs refuse_next,
+// refusal_pending, edits, bytes, take_trace), as Rust answers them: a refusal
+// armed for writes refuses the next write with NoSpace once; edits counts
+// write, truncate and flush calls, refused ones too; bytes reads the live
+// file and refuses a missing, removed or overrunning range (kmutate,
+// driver.lsrk ops 14, 17, 18).
+pub fn test_sf_private_requests() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8, 256]=fixed_new()
+	var answer: FixedArray[u8, 64]=fixed_new()
+	let image=sf_test_put(edit r: r.as_mut_slice(), pos: 0, op: 9, id: 1, at: 0, n: 3, fill: 97)
+	var p=sf_test_put(edit r: r.as_mut_slice(), pos: image, op: 14, id: 3, at: 0, n: 0, fill: 0)
+	let armed=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 17, id: 0, at: 0, n: 0, fill: 0)
+	if sf_driver(input: r.as_slice().take(armed), edit output: answer.as_mut_slice())!=13 or answer[0]!=0 or answer[1]!=0 or answer[9]!=3: return false
+	p=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 3, id: 1, at: 0, n: 1, fill: 120)
+	let refused=p
+	if sf_driver(input: r.as_slice().take(refused), edit output: answer.as_mut_slice())!=1 or answer[0]!=3: return false
+	p=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 4, id: 1, at: 2, n: 0, fill: 0)
+	p=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 5, id: 1, at: 0, n: 0, fill: 0)
+	let counted=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 17, id: 0, at: 0, n: 0, fill: 0)
+	if sf_driver(input: r.as_slice().take(counted), edit output: answer.as_mut_slice())!=13 or answer[0]!=0 or answer[1]!=3 or answer[9]!=0: return false
+	let whole=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 18, id: 1, at: 0, n: 2, fill: 0)
+	if sf_driver(input: r.as_slice().take(whole), edit output: answer.as_mut_slice())!=3 or answer[0]!=0 or answer[1]!=97 or answer[2]!=98: return false
+	let over=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 18, id: 1, at: 1, n: 2, fill: 0)
+	if sf_driver(input: r.as_slice().take(over), edit output: answer.as_mut_slice())!=1 or answer[0]!=1: return false
+	let end=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 18, id: 1, at: 2, n: 0, fill: 0)
+	if sf_driver(input: r.as_slice().take(end), edit output: answer.as_mut_slice())!=1 or answer[0]!=0: return false
+	let missing=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 18, id: 2, at: 0, n: 0, fill: 0)
+	if sf_driver(input: r.as_slice().take(missing), edit output: answer.as_mut_slice())!=1 or answer[0]!=1: return false
+	let gone=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 7, id: 1, at: 0, n: 0, fill: 0)
+	let removed=sf_test_put(edit r: r.as_mut_slice(), pos: gone, op: 18, id: 1, at: 0, n: 0, fill: 0)
+	return sf_driver(input: r.as_slice().take(removed), edit output: answer.as_mut_slice())==1 and answer[0]==1
+
+// The points of a trace: their count, and each one's call and kind.
+fn sf_test_points(t: Slice[u8], edit calls: Slice[u32], edit kinds: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var p: u32=1
+	var count: u32=0
+	while p<t.len:
+		calls[count]=as_u32(t.read_u32_le(p))
+		kinds[count]=as_u32(t[p+8])
+		p+=9
+		let files=t.read_u32_le(p)
+		p+=4
+		for i in 0..<files:
+			p+=8+t.read_u32_le(p+4)
+		let ops=t.read_u32_le(p)
+		p+=4
+		for i in 0..<ops:
+			p+=13+t.read_u32_le(p+9)
+		count+=1
+	return count
+
+// take_trace: a trace mark starts a trace; a later one returns a point before
+// each write, truncate and flush, and one inside each flush, with the call it
+// was; reads join only when the mark asked for them; create is no call
+// (Rust disk.rs step, record and flush).
+pub fn test_sf_trace_points() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8, 256]=fixed_new()
+	var answer: FixedArray[u8, 512]=fixed_new()
+	var calls: FixedArray[u32, 8]=fixed_new()
+	var kinds: FixedArray[u32, 8]=fixed_new()
+	for reads in 0..<2:
+		var p=sf_test_put(edit r: r.as_mut_slice(), pos: 0, op: 9, id: 1, at: 0, n: 0, fill: 0)
+		p=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 15, id: reads, at: 0, n: 0, fill: 0)
+		p=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 2, id: 1, at: 0, n: 0, fill: 0)
+		p=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 3, id: 1, at: 0, n: 1, fill: 97)
+		p=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 6, id: 2, at: 0, n: 0, fill: 0)
+		p=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 5, id: 1, at: 0, n: 0, fill: 0)
+		p=sf_test_put(edit r: r.as_mut_slice(), pos: p, op: 15, id: 0, at: 0, n: 0, fill: 0)
+		let n=sf_driver(input: r.as_slice().take(p), edit output: answer.as_mut_slice())
+		if n>512 or answer[0]!=0: return false
+		let count=sf_test_points(t: answer.as_slice().take(n), edit calls: calls.as_mut_slice(), edit kinds: kinds.as_mut_slice())
+		if count!=3+reads: return false
+		var i: u32=0
+		if reads==1:
+			if calls[0]!=1 or kinds[0]!=0: return false
+			i=1
+		// The read is call 1 either way: Rust counts every read as a call.
+		if calls[i]!=2 or kinds[i]!=3: return false
+		if calls[i+1]!=3 or kinds[i+1]!=5 or calls[i+2]!=3 or kinds[i+2]!=6: return false
+	return true
+
+// explorer.rs decisions as Rust makes them (explore's step loop): a commit
+// after a refusal must fail, change no file and keep the rows; a refusal step
+// while stopped is invalid input; a stale writer must be fenced; a commit
+// that fails while running is invalid input. Codes: 0 go on, 3 Refusal,
+// 4 Fence, 5 Input; sf_accept's 6 is a recovery refused as required
+// (kmutate, explorer.lsrk).
+pub fn test_sf_step_verdicts() -> bool:
+	facets no_gc
+	if sf_after(tag: 0, stopped: true, success: false, pending: true, changed: false, edited: false)!=0: return false
+	if sf_after(tag: 0, stopped: true, success: true, pending: false, changed: false, edited: false)!=3: return false
+	if sf_after(tag: 0, stopped: true, success: false, pending: false, changed: false, edited: true)!=3: return false
+	if sf_after(tag: 0, stopped: true, success: false, pending: false, changed: true, edited: false)!=3: return false
+	if sf_after(tag: 0, stopped: false, success: false, pending: false, changed: false, edited: false)!=5: return false
+	if sf_after(tag: 0, stopped: false, success: true, pending: false, changed: true, edited: true)!=0: return false
+	if sf_after(tag: 1, stopped: true, success: false, pending: false, changed: false, edited: false)!=5: return false
+	if sf_after(tag: 1, stopped: false, success: false, pending: true, changed: false, edited: false)!=3: return false
+	if sf_after(tag: 1, stopped: false, success: false, pending: false, changed: false, edited: true)!=0: return false
+	if sf_after(tag: 3, stopped: false, success: false, pending: false, changed: false, edited: true)!=4: return false
+	if sf_after(tag: 3, stopped: false, success: false, pending: true, changed: true, edited: false)!=0: return false
+	if sf_accept(must_refuse: true, status: 1, edits: 0)!=6: return false
+	if sf_accept(must_refuse: true, status: 1, edits: 1)!=3: return false
+	if sf_accept(must_refuse: true, status: 0, edits: 0)!=3: return false
+	if sf_accept(must_refuse: false, status: 1, edits: 0)!=3: return false
+	return sf_accept(must_refuse: false, status: 0, edits: 9)==0
+
+// Report totals: script plus recovery, wrapping past u64 as release Rust
+// does; the wrong number of counts is refused. A finding's line names rule 4
+// Input, and fits a buffer of exactly its length. Prefix rows sort by raw
+// bytes, not as paths ("a-" before "a/b"; "a/b" and "a//b" are two keys).
+pub fn test_sf_report_finding_rows() -> bool:
+	facets no_gc, fuel
+	var coverage: FixedArray[u64, 8]=fixed_new()
+	var totals: FixedArray[u64, 4]=fixed_new()
+	for i in 0..<8: coverage[i]=as_u64(i+1)
+	coverage[3]=18446744073709551615
+	if not sf_report(coverage: coverage.as_slice(), edit totals: totals.as_mut_slice()): return false
+	if totals[0]!=6 or totals[2]!=10 or totals[3]!=7: return false
+	if sf_report(coverage: coverage.as_slice().take(7), edit totals: totals.as_mut_slice()): return false
+	var three: FixedArray[u64, 3]=fixed_new()
+	if sf_report(coverage: coverage.as_slice(), edit totals: three.as_mut_slice()): return false
+	let line: Slice[u8]=b"seed=10 point=p choices=- rule=Input"
+	var exact: FixedArray[u8, 36]=fixed_new()
+	if sf_finding(seed: 10, point: b"p", choices: b"-", rule: 4, edit output: exact.as_mut_slice())!=36: return false
+	for i in 0..<36:
+		if exact[i]!=line[i]: return false
+	var rows: FixedArray[u8, 64]=fixed_new()
+	let n=sf_include(input: b"\x00\x03\x00\x00\x00a/b\x01\x00\x00\x001\x00\x02\x00\x00\x00a-\x01\x00\x00\x002\x00\x04\x00\x00\x00a//b\x01\x00\x00\x003\x02", edit output: rows.as_mut_slice())
+	if n!=4+3*9+3+2+4 or rows[0]!=3: return false
+	return rows[8]==97 and rows[9]==45 and rows[19]==97 and rows[20]==47 and rows[21]==47

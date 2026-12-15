@@ -1,0 +1,61 @@
+file	line	class	was	became	result	seconds	source
+build.lsrk	8	1	<=	<	refused	6	if n<=name.len and (prefix or n==name.len):
+build.lsrk	9	1	base_compare(a: name.take(n), b: words.tail(start).take(n))==0	false	refused	6	if base_compare(a: name.take(n), b: words.tail(start).take(n))==0: return true
+build.lsrk	15	1	false	true	SURVIVED	6	if base_validate(name)!=as_u64(name.len): return false
+build.lsrk	15	1	base_validate(name)!=as_u64(name.len)	false	SURVIVED	6	if base_validate(name)!=as_u64(name.len): return false
+build.lsrk	26	1	<	<=	SURVIVED	6	while start<s.len:
+build.lsrk	30	1	and	or	refused	5	if end<s.len and end>start and s[end-1]==13: stop-=1
+build.lsrk	32	1	and	or	refused	6	if stop-p>=20 and s.eq_at(p,b"impl DataSource for "):
+build.lsrk	35	1	<	<=	refused	6	while j<stop and s[j]!=32 and s[j]!=123: j+=1
+build.lsrk	35	1	and	or	refused	0	while j<stop and s[j]!=32 and s[j]!=123: j+=1
+build.lsrk	38	1	end==s.len	true	refused	6	if end==s.len: break
+build.lsrk	46	1	state==1 or state==5	false	refused	6	if state==1 or state==5:
+build.lsrk	47	1	event==1	true	refused	6	if event==1: return 12
+build.lsrk	49	1	and	or	refused	6	if state==8 and event==1: return 8
+build.lsrk	49	1	state==8 and event==1	false	refused	6	if state==8 and event==1: return 8
+build.lsrk	51	1	!=	==	refused	6	if event!=0: return 11
+build.lsrk	52	1	==	!=	refused	6	if state==10: return 12
+build.lsrk	52	1	state==10	true	refused	6	if state==10: return 12
+build.lsrk	53	1	!=	==	refused	6	if state>=11 or event!=0: return 13
+build.lsrk	53	1	state>=11 or event!=0	false	refused	6	if state>=11 or event!=0: return 13
+build.lsrk	53	1	>=	>	refused	5	if state>=11 or event!=0: return 13
+build.lsrk	58	1	==	!=	refused	5	if name.len>0 and name[0]==46: return 0
+build.lsrk	60	1	kind==1 and cycle	true	refused	6	if kind==1 and cycle: return 0
+build.lsrk	68	1	state.len<9 or tail.len<64 or digest.len<32	false	SURVIVED	6	if state.len<9 or tail.len<64 or digest.len<32: return false
+build.lsrk	68	1	or	and	SURVIVED	6	if state.len<9 or tail.len<64 or digest.len<32: return false
+build.lsrk	70	1	==	!=	refused	6	if op==0:
+build.lsrk	70	1	op==0	true	refused	6	if op==0:
+build.lsrk	71	1	<	<=	refused	0	for j in 0..<8:
+build.lsrk	74	1	true	false	refused	6	return true
+build.lsrk	79	1	<	<=	refused	0	for j in 0..<at:
+build.lsrk	88	1	<	<=	refused	0	for j in 0..<8:
+build.lsrk	91	1	<	<=	refused	0	for j in 0..<32:
+build.lsrk	94	1	op==1	true	SURVIVED	6	if op==1:
+build.lsrk	98	1	==	!=	refused	5	if at==64:
+build.lsrk	102	1	<	<=	refused	0	for j in 0..<s.len:
+build.lsrk	111	1	<	<=	refused	0	for j in 0..<8:
+build.lsrk	120	1	stage<=2 and not success	true	refused	6	if stage<=2 and not success: return 7
+build.lsrk	121	1	not	(removed)	refused	5	if stage==3 and not success: return 8
+build.lsrk	122	1	stage==5 and not success	false	refused	6	if stage==5 and not success: return 9
+build.lsrk	129	1	i==0	false	SURVIVED	6	if i==0: return style_write(edit dst:, p: 0, s: b"Cargo.toml")
+build.lsrk	130	1	i==1	true	refused	6	if i==1: return style_write(edit dst:, p: 0, s: b"Cargo.lock")
+build.lsrk	131	1	==	!=	refused	5	if i==2: return style_write(edit dst:, p: 0, s: b"rust-toolchain.toml")
+build.lsrk	133	1	i==4	false	refused	5	if i==4: return style_write(edit dst:, p: 0, s: b"config.toml")
+build.lsrk	133	1	==	!=	refused	6	if i==4: return style_write(edit dst:, p: 0, s: b"config.toml")
+build.lsrk	140	1	==	!=	refused	6	if i==0: return style_write(edit dst:, p: 0, s: b"cargo")
+build.lsrk	141	1	i==1	false	SURVIVED	6	if i==1: return style_write(edit dst:, p: 0, s: b"build")
+build.lsrk	142	1	==	!=	refused	6	if i==2: return style_write(edit dst:, p: 0, s: b"--offline")
+build.lsrk	143	1	i==3	false	SURVIVED	6	if i==3: return style_write(edit dst:, p: 0, s: b"--quiet")
+build.lsrk	143	1	i==3	true	refused	6	if i==3: return style_write(edit dst:, p: 0, s: b"--quiet")
+build.lsrk	146	1	i==5	false	SURVIVED	6	if i==5: return style_write(edit dst:, p: 0, s: b"--config")
+build.lsrk	146	1	==	!=	refused	6	if i==5: return style_write(edit dst:, p: 0, s: b"--config")
+build.lsrk	147	1	i==6	true	refused	5	if i==6: return style_write(edit dst:, p: 0, s: b"build.rustflags=['--cfg','exact_canvas_draw']")
+build.lsrk	150	1	==	!=	refused	6	if n==7: return style_write(edit dst:, p: 0, s: b"--manifest-path")
+build.lsrk	150	1	n==7	true	refused	6	if n==7: return style_write(edit dst:, p: 0, s: b"--manifest-path")
+build.lsrk	152	1	n==9	false	SURVIVED	6	if n==9: return style_write(edit dst:, p: 0, s: b"--target-dir")
+build.lsrk	152	1	==	!=	refused	6	if n==9: return style_write(edit dst:, p: 0, s: b"--target-dir")
+build.lsrk	153	1	n==10	false	refused	6	if n==10: return 2
+build.lsrk	153	1	==	!=	refused	5	if n==10: return 2
+build.lsrk	153	1	n==10	true	refused	6	if n==10: return 2
+build.lsrk	154	1	n==11	false	SURVIVED	6	if n==11: return 3
+build.lsrk	163	1	error==1 or error==2	false	refused	6	if error==1 or error==2: return 0

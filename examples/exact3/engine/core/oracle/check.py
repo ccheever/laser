@@ -171,6 +171,15 @@ def landed():
             info["diagnostic"]=clean(log[-1800:])
             print(info["diagnostic"])
 
+def shared():
+    # The published K (shared/, EXPORTS.md): every module alone, on the
+    # three native arms, wasm32 and Lean for both targets.
+    entry,_=run(1,"shared",["bash",src/"shared/check.sh"])
+    detail=json.loads((src/"shared/evidence.json").read_text())
+    entry["modules"]=detail["modules"]
+    for name,module in detail["modules"].items():
+        print(name,module["native"],module["lean"],module["wasm_tests"],flush=True)
+
 def combined():
     files=production()
     unit=Path("joined.lsrk")
@@ -306,7 +315,7 @@ def phases(*checks):
             evidence["failures"].append(phase.__name__+": "+clean(str(e)))
         record()
 
-phases(combined,harvest,schema,landed,builds,contracts,parity)
+phases(shared,combined,harvest,schema,landed,builds,contracts,parity)
 # A later merge may finish K replay while this run is still using the
 # same Cargo target. Keep adapter builds and their stock controls together.
 with (out.parent/"adapter.lock").open("a") as lock:

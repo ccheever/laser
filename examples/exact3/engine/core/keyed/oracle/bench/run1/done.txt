@@ -1,0 +1,3 @@
+ 21:18:15 up 32 days, 14:10, 8192 users,  load average: 115.67, 130.84, 157.59
+ 21:26:11 up 32 days, 14:18, 8192 users,  load average: 111.14, 122.92, 144.22
+EXIT

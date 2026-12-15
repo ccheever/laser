@@ -1,7 +1,7 @@
 """Exercise the session producer and the two independent reorder consumers."""
 import json, os, re, runpy, shutil, subprocess, sys
 from pathlib import Path
-import apple_units, overlay
+import apple_units, overlay, storage, session_providers
 
 root = Path.cwd()
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -144,6 +144,8 @@ def main():
     for fault in ('SHOT_VISIT','GESTURE_SYNC'):
         run('skip-'+fault, dict(env, **{'SKIP_'+fault:'1'}), [session+['--',visitor,'--exact']])
     catalogues(env)
+    report['shared_storage'] = storage.check(root, target/'apple-shared'/'storage')
+    report['provider_clients']=session_providers.check(work/'provider-clients')
     assert report['stock_full'] == report['adapted_full']
     return bool(stock or adapted)
 

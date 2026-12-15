@@ -27,3 +27,4 @@ wire.lsrk	117	<	<=	At i==3 the mutant assigns the value i already holds.
 protocol.lsrk	89	start==id_nomem	false	id_redirect returns id_nomem only when an arena cannot grow. Allocation failure cannot be induced in the test arms.
 protocol.lsrk	252	fields==id_nomem	false	id_fields returns id_nomem only when an arena cannot grow. Allocation failure cannot be induced in the test arms.
 protocol.lsrk	270	or	and	Two of the three or mutants are refused by test_id_respond_short_header. The third joins target.len>id_span and form.len>id_span. Telling them apart needs a target or form above 1431655765 bytes which the test arms cannot allocate.
+redirect.lsrk	221	>=	>	Only the first comparison (a>=16) survives. base_nibble returns 16 for every non-hex byte, so the mutant goes on to decode a value of at least 256. No loopback spelling can come from it, so 127.0.0.1%z1 and 127.0.0.1%g0 return 0 either way (test_id_redirect_survivors). The second digit comparison is refused.

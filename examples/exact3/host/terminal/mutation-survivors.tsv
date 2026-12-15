@@ -1,33 +1,23 @@
 file	line	change	reason
-keys.lsrk	160	> to >=	At 65535 the new assignment stores the value already present.
-paint.lsrk	8	< to <=	For either signed zero truncating -0.5 and 0.5 to i32 yields zero.
-raster.lsrk	11	> to >=	The exact value 42 has already returned U+2590.
-unix.lsrk	30	< to <=	The terminator search starts after the nine-byte prefix so zero cannot occur.
-grid.lsrk	46	< to <=	At zero extent assigning zero leaves the clamped result unchanged.
-color.lsrk	70	>= to >	At average 8 the extra gray increment is (8-3)/10, which is zero.
-measure.lsrk	100	>= to >	For natural width 2 both the early return and the final conversion produce 2.
-measure.lsrk	110	> to >=	When cols equals width the assignment stores the same maximum.
-measure.lsrk	208	> to >=	At exactly 0xffffffff saturation assigns the original value.
-ibex.lsrk	26	false to true	The decode error passes status 1. Only a status 2 VM fault reads the retired flag.
-raster.lsrk	16	< to <=	Returning the floor 1 on equality returns n. The caller supplies a positive cap.
-raster.lsrk	17	> to >=	Returning the cap on equality returns n.
-raster.lsrk	43	< to <=	Both scale candidates are positive finite ratios and equal ratios have identical bits.
-raster.lsrk	66	>= to >	The three affected boundary scalars U+2500, U+2800 and U+1FB00 each have width one in the pinned fallback table.
-raster.lsrk	66	last or to and	The disjoint Braille and legacy ranges fall through. All 512 scalars have width one in the fallback table. U+25FD and U+25FE distinguish the other two substitutions.
-inline.lsrk	24	< to <=	At equality extra already equals overlay.
-inline.lsrk	26	room==0 to false	When room is zero the unsigned minimum is zero and the unconditional show floor at line 30 still gives one.
-inline.lsrk	29	< to <=	At equality remaining plus layer fits a u32 and already equals show.
-inline.lsrk	50	> to >=	Line 48 only enters this branch with distinct target and row.
-paint.lsrk	135	< to <=	When height equals zero the assignment stores the existing height.
-input.lsrk	55	> to >=	At first equal to count, the final boundary is text.len. Empty text has both boundary and length zero.
-input.lsrk	62	<= to <	At last equal to count and greater than first, the last grapheme ends at text.len, already in b.
-unix.lsrk	15	> to >=	A four-digit channel already has digits equal to four.
-input.lsrk	73	first < to <=	When caret equals n the last boundary equals the output length, which is at least after. Empty output implies after is zero. The loop stops in either case.
-vt.lsrk	3	<= to <	Equal counters produce delta zero, then the delta branch returns zero.
-vt.lsrk	5	<= to <	When delta equals rows the packed skip is zero and the low word is delta either way.
+color.lsrk	70	>= to > at column 12	At average 8 the extra gray increment is (8-3)/10, which is zero.
+grid.lsrk	230	j<=x to false at column 7	The loop starts no later than x and x is below limit. Its sole break requires j greater than x. Both exits advance beyond x.
+grid.lsrk	296	< to <= at column 12	At equality the new assignment repeats n, already equal to dst.len.
+ibex.lsrk	26	false to true at column 63	The decode error passes status 1. Only a status 2 VM fault reads the retired flag.
+input.lsrk	73	< to <= at column 13	When caret equals n the last boundary equals the output length, which is at least after. Empty output implies after is zero. The loop stops in either case.
+input.lsrk	101	< to <= at column 11	At equality the caret fits in u32 and already equals the last stop.
+input.lsrk	106	< to <= at column 10	At equality the caret fits in u32 and already equals the grapheme count.
+measure.lsrk	100	>= to > at column 12	For natural width 2 both the early return and the final conversion produce 2.
+measure.lsrk	110	> to >= at column 10	When cols equals width the assignment stores the same maximum.
+measure.lsrk	208	> to >= at column 10	At exactly 0xffffffff saturation assigns the original value.
+paint.lsrk	8	< to <= at column 6	For either signed zero truncating -0.5 and 0.5 to i32 yields zero.
+paint.lsrk	67	as_u32(s>>32)<=j to false at column 9	Both entry points validate UTF-8 and cluster ends before this loop. A valid scalar advances by at least one byte.
+raster.lsrk	16	< to <= at column 6	Returning the floor 1 on equality returns n. The caller supplies a positive cap.
+raster.lsrk	66	<= to < at column 33	U+25FF, U+28FF and U+1FBFF each have fallback width one in the pinned width table.
+raster.lsrk	66	<= to < at column 64	U+25FF, U+28FF and U+1FBFF each have fallback width one in the pinned width table.
+raster.lsrk	66	<= to < at column 96	U+25FF, U+28FF and U+1FBFF each have fallback width one in the pinned width table.
+raster.lsrk	86	< to <= at column 20	When the rectangle height equals the current height the assignment preserves it.
+vt.lsrk	3	<= to < at column 10	Equal counters produce delta zero, then the delta branch returns zero.
+vt.lsrk	35	or to and at column 15	Neither disjunct is reachable after the invalid scalar return. A valid decode consumes at least one byte within the slice.
+vt.lsrk	35	<= to < at column 10	Successful base_scalar strictly advances, so next cannot equal at.
+vt.lsrk	54	>= to > at column 8	At exact capacity term_copy rejects the nonempty suffix without writing. The final length guard returns the same failure before publishing an offset.
 measure.lsrk	192	+% and -% to checked	The width_bounds check proves every reachable edge preserves a nonnegative minimum and the largest input cannot overflow u64.
-image.lsrk	67	< to <=	At exact charge equality the extra assignment stores cost into bytes, which already equals cost. Subtraction gives zero in both cases.
-vt.lsrk	35	condition to false	Successful base_scalar consumes 1 to 4 available bytes. An invalid scalar already returned on line 33, so next always lies in (at,line.len].
-vt.lsrk	35	or to and	Neither disjunct is reachable after the invalid scalar return. A valid decode consumes at least one byte within the slice.
-vt.lsrk	35	<= to <	Successful base_scalar strictly advances, so next cannot equal at.
-vt.lsrk	35	0xffffffff to 0xfffffffe	On every valid scalar the progress guard is false. Invalid scalars exit before this return.

@@ -1,0 +1,23 @@
+// UAX 9 uses levels through 126. 255 means an X9-removed cell.
+pub record TeLevelRow:
+	original: u32
+	resolved: u32
+	level: u32
+
+pub fn te_level_add(edit rows: Arena[TeLevelRow], original, resolved, level: u32) -> bool:
+	if original>=23 or resolved>=23: return false
+	if level>126 and level!=255: return false
+	return rows.push(TeLevelRow(original:, resolved:, level:))
+
+pub fn te_level_resolve(edit rows: Arena[TeLevelRow], index, resolved, level: u32) -> bool:
+	if index>=rows.len or resolved>=23: return false
+	if level>126 and level!=255: return false
+	let before=rows.at(index)
+	rows[index]=TeLevelRow(original: before.original, resolved:, level:)
+	return true
+
+pub fn te_level_get(rows: Arena[TeLevelRow], base: u32, index: u64) -> u32:
+	requires base<=1
+	if rows.len==0: return base
+	if index>=as_u64(rows.len): return 255
+	return rows.at(as_u32(index)).level

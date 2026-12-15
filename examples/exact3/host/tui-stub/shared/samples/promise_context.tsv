@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+promise_context.lsrk	17	1	rows.push(item)	true	refused
+promise_context.lsrk	17	1	rows.push(item)	false	refused
+promise_context.lsrk	18	3	0xffffffff	0x100000000	refused
+promise_context.lsrk	18	3	0xffffffff	0xfffffffe	refused
+promise_context.lsrk	23	1	i!=0	false	refused
+promise_context.lsrk	23	1	!=	==	refused
+promise_context.lsrk	23	3	0	1	refused
+promise_context.lsrk	24	3	1	0	refused
+promise_context.lsrk	24	3	1	2	refused
+promise_context.lsrk	26	1	r.owner==owner and r.token==token	false	refused
+promise_context.lsrk	26	1	==	!=	refused
+promise_context.lsrk	26	1	r.owner==owner and r.token==token	true	refused
+promise_context.lsrk	26	1	and	or	refused
+promise_context.lsrk	26	1	==	!=	refused
+promise_context.lsrk	27	3	0xffffffff	0xfffffffe	refused
+promise_context.lsrk	27	3	0xffffffff	0x100000000	refused
+promise_context.lsrk	30	1	<	<=	SURVIVED
+promise_context.lsrk	32	1	r.owner!=item.owner or r.token!=item.token	true	refused
+promise_context.lsrk	32	1	false	true	refused
+promise_context.lsrk	32	1	!=	==	refused
+promise_context.lsrk	32	1	or	and	refused
+promise_context.lsrk	32	1	r.owner!=item.owner or r.token!=item.token	false	refused
+promise_context.lsrk	32	1	!=	==	refused
+promise_context.lsrk	34	1	true	false	refused

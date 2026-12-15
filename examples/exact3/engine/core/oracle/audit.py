@@ -70,8 +70,8 @@ if target.stem=="word_pool":
     check_paged(Path.cwd(), Path.cwd()/"storage")
 if target.stem=="types":
     from contract import check
-    check(read("types"))
+    check(read("shared/style")+read("types"))
 body=storage(target.stem) if target.parent.name=="storage" else lead(target.stem)
-Path("audit.lsrk").write_text(read("types")+body)
+Path("audit.lsrk").write_text(read("shared/style")+read("types")+body)
 laser=os.environ["LASER"]
 os.execl(laser,laser,"test","audit.lsrk","--target=native64")

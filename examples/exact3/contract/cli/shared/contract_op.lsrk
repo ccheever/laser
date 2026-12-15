@@ -1,0 +1,48 @@
+from "shared.lsrk" import CliContractOp, CliParamLine
+
+// The frozen operation's first and count refer to u64 cells. Each
+// contains one interned text ID or a typed AtRow / ParamLine index.
+pub record CliEditTarget:
+	component: bool
+	name: u32
+
+fn cli_contract_arity(tag: u32) -> u32:
+	if tag==0: return 4
+	if tag==1 or tag==3: return 3
+	if tag==2 or tag==4: return 1
+	if tag==5: return 2
+	return 0
+
+pub fn cli_contract_store(edit ops: Arena[CliContractOp], edit cells: Arena[u64], tag: u32, payload: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let count=cli_contract_arity(tag)
+	if count==0 or payload.len!=count: return false
+	let first=cells.len
+	for i in 0..<count:
+		if payload[i]==4294967295 or not cells.push(as_u64(payload[i])):
+			for j in 0..<i: cells.pop()
+			return false
+	if ops.push(CliContractOp(tag: tag,first: first,count: count)): return true
+	for j in 0..<count: cells.pop()
+	return false
+
+pub fn cli_contract_field(ops: Arena[CliContractOp], cells: Arena[u64], index, field: u32) -> u32:
+	if index>=ops.len: return 4294967295
+	let op=ops.at(index)
+	if op.count!=cli_contract_arity(op.tag) or field>=op.count: return 4294967295
+	if op.first>cells.len or op.count>cells.len-op.first: return 4294967295
+	let value=cells.at(op.first+field)
+	if value>=4294967295: return 4294967295
+	return as_u32(value)
+
+pub fn cli_contract_declared(ops: Arena[CliContractOp], cells: Arena[u64], params: Arena[CliParamLine], index, empty: u32) -> CliEditTarget:
+	requires empty!=4294967295
+	let bad=CliEditTarget(component: false,name: 4294967295)
+	let first=cli_contract_field(ops:,cells:,index:,field: 0)
+	if first==4294967295: return bad
+	let tag=ops.at(index).tag
+	if tag==2: return CliEditTarget(component: false,name: empty)
+	if tag==4:
+		if first>=params.len: return bad
+		return CliEditTarget(component: true,name: params.at(first).component)
+	return CliEditTarget(component: tag==5,name: first)

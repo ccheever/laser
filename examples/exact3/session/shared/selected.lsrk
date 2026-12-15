@@ -1,0 +1,34 @@
+from "types.lsrk" import SesSite
+
+// Resolve declaration and caller references against one source capture.
+// Host place and use identities have already been interned in that capture.
+pub fn ses_site_capture(edit sites: Arena[SesSite], selected, declared, revision, component, node_use, component_use, held_identity, held_call, instance_call: u32) -> i64:
+	if selected==0 or declared!=selected: return -1
+	if revision==0: return -2
+	if node_use!=component_use or (component==0)!=(component_use==0): return -3
+	var caller=instance_call
+	if held_identity!=0:
+		caller=held_call
+	else:
+		if component!=0 and instance_call==0: return -4
+		if component==0: caller=0
+	if not sites.push(SesSite(place: selected,revision:,component:,caller:,held: 0)): return -5
+	return as_i64(sites.len)
+
+pub fn ses_site_revalidate(edit sites: Arena[SesSite], ticket, revision, held: u32) -> bool:
+	requires ticket!=0 and held!=0
+	if ticket>sites.len: return false
+	var site=sites[ticket-1]
+	if site.revision!=revision: return false
+	site.held=held
+	sites[ticket-1]=site
+	return true
+
+pub fn ses_site_latest(edit sites: Arena[SesSite], place: u32) -> u32:
+	requires place!=0
+	facets fuel
+	var i=sites.len
+	while i>0:
+		i-=1
+		if sites[i].place==place: return i+1
+	return 0

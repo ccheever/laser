@@ -224,7 +224,7 @@ fn history() {
     use exact_vim::buffer::Buffer;
     let mut b = Buffer::from_text("x", None);
     for i in 0..257 {
-        b.replace_char(0, 0, if i % 2 == 0 { "a" } else { "b" })
+        b.replace_char(0, 0, ["a", "b", "c"][i % 3])
     }
     let mut count = 0;
     while b.undo(0, 0).is_some() {
@@ -573,22 +573,57 @@ fn edit_scripts() {
     let saved = std::path::Path::new("script-save.txt");
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
+    // Directed scripts after the seeded ones: (op, row, col, er, ec, flag,
+    // text). Joins, splits and pastes of a lone LF undone and redone, also
+    // after a public line edit; history offsets after undoing records of
+    // different sizes; multi-line yanks.
+    type Step = (u32, u32, u32, u32, u32, u32, &'static str);
+    let directed: Vec<(&str, Vec<Step>)> = vec![
+        ("ab\ncd", vec![(3, 1, 0, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, "")]),
+        ("ab\ncd", vec![(3, 1, 0, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (14, 0, 0, 0, 0, 0, "xyz"), (12, 0, 0, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, "")]),
+        ("ab\ncd", vec![(3, 1, 0, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (14, 0, 0, 0, 0, 0, "x"), (12, 0, 0, 0, 0, 0, "")]),
+        ("abcd", vec![(2, 0, 2, 0, 0, 0, ""), (14, 0, 0, 0, 0, 0, "日本"), (11, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, "")]),
+        ("abcd", vec![(2, 0, 2, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (14, 0, 0, 0, 0, 0, "é"), (12, 0, 0, 0, 0, 0, "")]),
+        ("abcd\nefgh", vec![(1, 0, 3, 0, 0, 0, "XY"), (14, 0, 0, 0, 0, 0, "a"), (11, 0, 0, 0, 0, 0, "")]),
+        ("x\nabcd\nefgh", vec![(1, 1, 3, 0, 0, 0, "XY"), (14, 1, 0, 0, 0, 0, "a"), (11, 0, 0, 0, 0, 0, "")]),
+        ("日本", vec![(1, 0, 1, 0, 0, 0, "X"), (14, 0, 0, 0, 0, 0, "abé"), (11, 0, 0, 0, 0, 0, "")]),
+        ("日本", vec![(1, 0, 1, 0, 0, 0, "X"), (14, 0, 0, 0, 0, 0, "abcé"), (11, 0, 0, 0, 0, 0, "")]),
+        ("abc", vec![(4, 0, 0, 0, 0, 0, ""), (5, 0, 0, 0, 0, 0, "X"), (11, 0, 0, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, "")]),
+        ("abc", vec![(1, 0, 0, 0, 0, 0, "PQ"), (4, 0, 3, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, "")]),
+        ("ab", vec![(13, 0, 0, 0, 0, 0, "\n"), (10, 0, 1, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, "")]),
+        ("ab", vec![(13, 0, 0, 0, 0, 0, "\nc"), (10, 0, 1, 0, 0, 1, ""), (14, 0, 0, 0, 0, 0, "z"), (11, 0, 0, 0, 0, 0, "")]),
+        ("ab\ncd\nef", vec![(8, 0, 1, 2, 1, 0, ""), (8, 0, 1, 2, 1, 1, ""), (8, 1, 0, 1, 1, 0, ""), (8, 2, 0, 0, 1, 1, ""), (8, 5, 0, 9, 0, 0, "")]),
+    ];
     let mut skipped = 0;
-    for script in 0..52 {
-        let start = starts[script % starts.len()];
+    for script in 0..52 + directed.len() {
+        let (start, fixed) = if script < 52 {
+            (starts[script % starts.len()], None)
+        } else {
+            (directed[script - 52].0, Some(&directed[script - 52].1))
+        };
         let mut b = Buffer::from_text(start, None);
         let mut ops = vec![];
         let mut hash = 0u32;
-        let count = if script >= 48 { 700 } else if script % 8 == 7 { 120 } else { 40 };
-        for _ in 0..count {
-            let op = 1 + next(17);
-            let rows = b.lines.len() as u32;
-            let row = next(rows + 2);
-            let col = next(6);
-            let er = next(rows + 2);
-            let ec = next(6);
-            let flag = next(4);
-            let text = texts[next(texts.len() as u32) as usize];
+        let count = match fixed {
+            Some(steps) => steps.len(),
+            None if script >= 48 => 700,
+            None if script % 8 == 7 => 120,
+            None => 40,
+        };
+        for step in 0..count {
+            let (op, row, col, er, ec, flag, text) = match fixed {
+                Some(steps) => steps[step],
+                None => {
+                    let op = 1 + next(17);
+                    let rows = b.lines.len() as u32;
+                    let row = next(rows + 2);
+                    let col = next(6);
+                    let er = next(rows + 2);
+                    let ec = next(6);
+                    let flag = next(4);
+                    (op, row, col, er, ec, flag, texts[next(texts.len() as u32) as usize])
+                }
+            };
             let (r, c, e, f) = (row as usize, col as usize, er as usize, ec as usize);
             // Rust indexes rows recorded before a public line change and can
             // panic on undo. Such an op is left out of the script.
@@ -608,9 +643,7 @@ fn edit_scripts() {
                     5 => b.replace_char(r, c, text),
                     6 => b.open_line_below(r),
                     7 => b.open_line_above(r),
-                    8 => {
-                        b.yank_range(r, c, e, f, flag & 1 != 0);
-                    }
+                    8 => out.extend(b.yank_range(r, c, e, f, flag & 1 != 0).as_bytes()),
                     9 => pos(b.delete_range(r, c, e, f, flag & 1 != 0, flag & 2 != 0), &mut out),
                     10 => pos(b.paste(r, c, flag & 1 != 0), &mut out),
                     11 | 12 => {

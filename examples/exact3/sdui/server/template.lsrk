@@ -1,3 +1,43 @@
+from "types.lsrk" import SsSessionRow
+
+// Public slot names may have been renamed since compilation. Bind the
+// projected public map by ordinal, keeping the immutable initial values
+// from K lowering. The sentinel marks an anonymous node.
+fn ss_seed_row(row: SsSessionRow,edit dst: Slice[u64]) -> unit:
+	requires dst.len>=4
+	dst[0]=row.id
+	dst[1]=row.name
+	dst[2]=2
+	dst[3]=row.value
+	return
+
+@export_abi
+pub fn ss_session_seed(id: u64,s: Slice[u8],named,catalog: Slice[u64],edit initial: Slice[u64],edit current: Slice[u64]) -> u32:
+	if named.len%2!=0 or catalog.len%2!=0 or named.len>8192: return 0
+	if initial.len<2 or current.len<2: return 0
+	let n=named.len/2
+	var reverse: FixedArray[u64,4096]=fixed_new()
+	for i in 0..<n:
+		reverse[i]=SS_NONE
+	for i in 0..<catalog.len/2:
+		let index=catalog[2*i]
+		let key=catalog[2*i+1]
+		if index>=as_u64(n) or not sw_utf8(b: s,s: key): return 0
+		reverse[as_u32(index)]=key
+	var size: u32=2
+	initial[0]=id
+	initial[1]=0
+	for i in 0..<n:
+		if named[i*2]==SS_NONE or reverse[i]==SS_NONE: continue
+		let value=named[i*2+1]
+		if not sw_utf8(b: s,s: value) or initial.len-size<4 or current.len-size<4: return 0
+		let row=SsSessionRow(id: as_u64(i),name: reverse[i],value:)
+		let _=ss_seed_row(row:,edit dst: initial.tail_mut(size))
+		size+=4
+	for i in 0..<size:
+		current[i]=initial[i]
+	return size
+
 // A packed preset has one byte per optional field. Unknown tokens report
 // their field in the high word of the error range, in StyleSpec order.
 @export_abi
@@ -320,8 +360,7 @@ pub fn ss_template_error(kind,detail: u32,name,screen,hint: Slice[u8],edit dst: 
 	if c.err!=0: return 0
 	return sw_span(p: split,n: c.p)
 
-// TemplateError codes have a static Rust lifetime. The host caches
-// the bytes returned here by (source, status) for the process lifetime.
+// TemplateError codes project to static strings in the public API.
 @export_abi
 pub fn ss_error_code(source,status: u32,edit dst: Slice[u8]) -> u32:
 	var c=sw_io()

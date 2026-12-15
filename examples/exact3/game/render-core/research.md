@@ -637,3 +637,36 @@ packets from the latter build matched the Rust packets and the prior
 [recorded hashes](oracle/adapter/readbacks.json). This checks the
 device outputs for the selected cases. It does not transfer ownership
 of the host queues, borrowed handles or callback lifetimes.
+
+## Update 6 registration
+
+[observed] The old header design described name and declaration
+offsets. Changing it would break a consumer that imports the
+original types file. A separate 16-byte row now carries identity,
+slot and five selectors, and a four-byte state controls the writer.
+The row is retained inside the existing slot. The Rust adapter
+lends the record to K and has no independent mutable flags. Each
+accepted producer publishes its request after key validation.
+One request affects the writer for all subsequent frames. Shader
+splicing and selection depend only on the individual registration.
+
+[observed] Cross-file edits avoided the scalar expansion needed for
+the previous bridge. Making every public helper an export when
+flattening a graph failed on an arena loan. The actual sibling
+test checks the loan in its intended scope. See BLOCKERS.md. A
+selector mutation initially survived because valid calls cannot
+exercise a precondition failure. shared/edges.js calls the Wasm
+entry from the host and checks status and every borrowed byte on
+either side of the boundary. It caught all five changes that
+weakened the bounds. The shared sample now refuses all 54 changes.
+
+[observed] The first Rust integration produced E0425 and E0609 on a
+slot variable in renderer/world.rs, E0308 on the frame colour format
+and E0433 on the binding alias in renderer.rs. Qualifying the call,
+preserving the slot expression and naming the output buffer separately
+fixed these. Reusing a scratch rlib name after a binding edit caused
+E0463 for exact_game_core. Rebuilding its data dependency fixed the
+trial. The full driver uses a separate target and binding identity.
+The original four displayed tick tests passed. Five independent wrong
+results reached the expected shader or byte diagnostic. No change to
+a test program was needed.

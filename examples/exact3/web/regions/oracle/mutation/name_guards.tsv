@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+name_guards.lsrk	6	1	!=	==	refused	42	if ops[12]!=21 or ops[15]!=40: return -1
+name_guards.lsrk	9	1	ops[0]==2	true	refused	46	if ops[0]==2:
+name_guards.lsrk	28	1	<=	<	refused	43	if op==1 or op==2 or op==7 or op==21 or op==22 or op==27 or op==29 or op==30 or (op>=37 and op<=40): continue
+name_guards.lsrk	45	1	==	!=	SURVIVED	41	if b<quiet.len and (a==kept.len or quiet[b]<kept[a]):
+name_guards.lsrk	64	1	or	and	refused	42	if kind==0 or (template and kind==3): continue
+name_guards.lsrk	65	1	kind==1 and route!=0	true	refused	44	if kind==1 and route!=0:
+name_guards.lsrk	68	1	values[i]==2	false	SURVIVED	44	if values[i]==2: continue
+name_guards.lsrk	85	1	not is_when	false	refused	46	if not is_when: return 0
+name_guards.lsrk	90	1	indirect<0	true	refused	41	if indirect<0: return 6
+name_guards.lsrk	111	1	>	>=	refused	44	if tags[i]>4: return -3
+name_guards.lsrk	116	1	false	true	SURVIVED	47	var index=false
+name_guards.lsrk	152	1	scan or keys.len==0 or keys[keys.len-1]!=WEB_REGIONS_SPARSE	true	refused	41	if scan or keys.len==0 or keys[keys.len-1]!=WEB_REGIONS_SPARSE: return -2

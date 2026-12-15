@@ -76,3 +76,7 @@ fn gd_replay_pathname(v: Slice[u8]) -> bool:
 	let t=tags.as_slice()
 	let bytes=gd_path_names(nodes: tab.as_slice(), names: y.take(b), path: t.take(n), edit dst: label.as_mut_slice())
 	return gd_view_matches(v: rest, text: label.as_slice(), pos: 4+4*n, len: bytes)
+
+fn gd_replay_debugview(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return gd_replay_view(v)

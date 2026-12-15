@@ -19,8 +19,8 @@ See [the audit response](AUDIT-RESPONSE.md) for the boundary checks, mutation re
 
 ## Scaffolding
 
-Adapter total 238 physical lines. `calls.py` (47), `flags.rs` (27), `ledger.rs` (33), `lookup.rs` (12), `overlay.py` (32), `selections.rs` (37), `stream.rs` (40), `writer.rs` (10).
+Adapter total 298 physical lines. `calls.py` (47), `flags.rs` (27), `history.rs` (44), `ledger.rs` (33), `lookup.rs` (13), `overlay.py` (42), `selections.rs` (38), `stream.rs` (44), `writer.rs` (10).
 
-Harness and tests total 768 physical lines. `check.sh` (6), `check.py` (231), `integration.py` (58), `probe.rs` (183), `tests.lsrk` (252), `wasm.js` (14), `wire_probe.rs` (24).
+Harness and tests total 924 physical lines. `check.sh` (6), `check.py` (238), `history.rs` (62), `integration.py` (60), `probe.rs` (183), `tests.lsrk` (337), `wasm.js` (14), `wire_probe.rs` (24).
 
 The driver records each test binary’s peak resident set in bytes. This includes the harness, fixtures and linked dependencies. It excludes the separate compiler processes. The mutation samples are separate runs. Repeat the command above for each top-level implementation. The full check verifies the sample rows against the source and reruns the faults in `oracle/faults`.
