@@ -369,3 +369,40 @@ gesture_commit	commit	return 0x0c0d0a0504	return 0x0c0d0a04
 gesture_commit	quick	if phase==1 and active	if phase==1 and not active
 gesture_commit	cancel	return 0x080b	return 0x08
 gesture_commit	limit	if x< -12000.0: return -12000.0	if x< -12000.0: return -13000.0
+gesture_program	power	if y==0.0 or x==1.0: return 1.0	if y==0.0 or x==1.0: return 0.0
+gesture_program	near	let t=a-1.0	let t=a-1.1
+gesture_program	lower	s=0.000001	s=0.00001
+gesture_program	inverse	power: 1.0/resistance	power: resistance
+gesture_program	map	if m[4]!=0.0	if m[4]==0.0
+gesture_program	height	if p==4 and (low<0.0	if p==4 and (low< -10.0
+gesture_program	scale	if p==1 and low<=0.0	if p==1 and low< -10.0
+gesture_program	opacity	high>1.0): return 32	high>5.0): return 32
+gesture_program	hard	b[5]>b[7]: return 11	b[5]<b[7]: return 11
+gesture_program	knee	if not motion_program_resistance(b[3])	if motion_program_resistance(b[3])
+gesture_program	order	d[i-1]>=d[i]	d[i-1]>d[i]
+gesture_program	detents	if d.len==0 or d.len>	if d.len==0 or d.len<
+gesture_program	tau	r[1]<0.0: return 17	r[1]< -2.0: return 17
+gesture_program	threshold	r[2]<0.0: return 16	r[2]< -2.0: return 16
+gesture_program	target	if r[4]!=0.0 and not motion_finite(r[5])	if r[4]==0.0 and not motion_finite(r[5])
+gesture_program	spring	if motion_spring_config_validate(s)!=0	if motion_spring_config_validate(s)==0
+gesture_program	transform	a[6]<=0.0: return 27	a[6]<0.0: return 27
+gesture_program	pan	a[32],high: a[33]	a[33],high: a[32]
+gesture_program	channel	a[2]==2.0 and p!=0	a[2]==2.0 and p==0
+gesture_program	gain	a[3]==0.0: return 5	a[3]==1.0: return 5
+gesture_program	haptic	h[i*4+2]<0.0	h[i*4+2]< -2.0
+gesture_program	companion	c[j]<1.0 or c[j]>4.0	c[j]<0.0 or c[j]>4.0
+gesture_program	range	c[j+3]==c[j+4]	c[j+3]!=c[j+4]
+gesture_program	initial	if not motion_value_is_finite(v) or	if motion_value_is_finite(v) or
+gesture_program	node	as_u64(f64_to_i64_sat(a[36]))<<32	as_u64(f64_to_i64_sat(a[36]))<<31
+gesture_program	capacity	if a.len<38 or h.len<need: return 0xffffffff	if a.len<38 or h.len<need: return 0
+gesture_program	swipe	a[6]= -knee	a[6]=knee
+gesture_program	sheet	a[14]=0.15	a[14]=0.2
+gesture_program	drag	gain: -1.0,resistance:	gain: 1.0,resistance:
+gesture_program	center	a[2]=y	a[2]=x
+gesture_program	catch	if delta==0.0: return MotionFour(x: caught	if delta==0.0: return MotionFour(x: origin
+gesture_program	clamp	if l<b[1] and v>l	if l>b[1] and v>l
+gesture_program	bound	raw: origin+delta	raw: caught+delta
+gesture_program	speed	if x< -limit: return -limit	if x< -limit: return limit
+gesture_program	mask	if p==0 and ch==1	if p==0 and ch==0
+gesture_program	projection	current+velocity*tau	current-velocity*tau
+gesture_program	tie	and velocity>0.0	and velocity<0.0

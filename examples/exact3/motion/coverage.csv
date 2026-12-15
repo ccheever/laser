@@ -22,7 +22,7 @@ motion/src/gesture/arena/step.rs,1309,src,untouched,0,,Group 15 arena
 motion/src/gesture/commit.rs,411,src,partial,0,gesture_commit.lsrk vendor/num,"Wire, validation, payloads, recognizer event sequence and host requests. Awaiting joined run"
 motion/src/gesture/dsl.rs,646,src,untouched,0,,Group 14 programs
 motion/src/gesture/mod.rs,90,src,partial,0,gesture_mod.lsrk types.lsrk,"Gesture definitions, presets, validation and swipe behavior. Full run pending"
-motion/src/gesture/program.rs,870,src,untouched,0,,Group 14 programs
+motion/src/gesture/program.rs,870,src,partial,0,gesture_program.lsrk gesture_mod.lsrk vendor/color/math.lsrk,"Validation, constructors, transfer, velocity, detent projection. Awaiting joined run"
 motion/src/gesture/reorder/a11y.rs,313,src,untouched,0,,Group 16 reorder
 motion/src/gesture/reorder/helpers.rs,603,src,untouched,0,,Group 16 reorder
 motion/src/gesture/reorder/mod.rs,1121,src,untouched,0,,Group 16 reorder
@@ -51,7 +51,7 @@ motion/tests/it/first_frame.rs,514,test,partial,0,oracle/players.rs oracle/playb
 motion/tests/it/gesture/commit.rs,484,test,partial,0,oracle/gesture_commit.rs,Commit actions and wire payloads harvested. Gesture runtime remains
 motion/tests/it/gesture/dsl.rs,125,test,untouched,0,,Group 14 programs
 motion/tests/it/gesture/mod.rs,1338,test,partial,0,oracle/gesture_types.rs,Recognizer validations observed. Arena arbitration and gestures remain
-motion/tests/it/gesture/program.rs,1095,test,untouched,0,,Group 14 programs
+motion/tests/it/gesture/program.rs,1095,test,partial,0,oracle/gesture_program.rs,Program calls observed. Runtime and arena remain
 motion/tests/it/gesture/reorder.rs,1461,test,untouched,0,,Group 16 reorder
 motion/tests/it/gesture/reorder/clipping.rs,147,test,untouched,0,,Group 16 reorder
 motion/tests/it/height.rs,198,test,partial,0,oracle/engine.rs oracle/players.rs oracle/holds.rs,Hold calls and ownership harvested. Full replay and coverage review pending

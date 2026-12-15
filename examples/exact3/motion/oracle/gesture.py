@@ -24,4 +24,15 @@ def adapter(entry,original,impl):
         head=original[original.index("/// Native scene"):original.index("impl GestureCommit {")]
         assert "fn " not in head
         return impl.replace("// DECLARATIONS",head).replace("// ROWS",Path("oracle/commit_rows.rs").read_text())
+    if entry=="gesture_program":
+        head=original[:original.index("/// Pure asymmetric")]
+        head+=original[original.index("/// Recognizer measurement"):original.index("impl RangeMap {")]
+        head+=original[original.index("/// Secondary scalar"):original.index("impl GestureProgram {")]
+        head+=original[original.index("/// Output events"):original.index("pub(crate) fn eval_scalar_bounds")]
+        assert "fn " not in head
+        k=Path("gesture_program.lsrk").read_text().split("fn motion_program_reason")[1].split("@export_abi")[0]
+        msgs=re.findall('s: b("[^"]+")',k)
+        assert len(msgs)==32
+        reasons="pub(crate) const PROGRAM_REASONS:&[&str]=&["+','.join(msgs)+"];"
+        return impl.replace("// DECLARATIONS",head).replace("// REASONS",reasons).replace("// ROWS",Path("oracle/program_rows.rs").read_text())
     raise ValueError(entry)

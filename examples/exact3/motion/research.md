@@ -149,3 +149,9 @@
 ## Joined playback checkpoint
 
 [observed] At d0f3bc2c the check ran 68,863 records in 30 tests on three arms and wasm32 and rejected all 288 mutations. Native Lean approved 3,024 sites with 1,284 residual and 453 of 632 functions fully verified. Both builds passed 273 motion and 13 web-motion tests. Six more original test modules now exercise K for all cases. The first-frame and animation suites also require the new holds or played adapters. Their file credit awaits the next run.
+
+## Program validation and transfers
+
+[observed] The program observer interposes on the original module in a private workspace. It captured 3,384 calls including the original program suite, all 32 distinct diagnostic strings, malformed programs, motion across the shrinking clamp interval, singular and extreme scales, ties and overflow in projected detents. Three arms passed, with a second K test for short-buffer refusal and replacement of a 64-bit node. The [initial compiler diagnostics](oracle/program-compile.log) required a binding on unit calls and a decimal point or expansion for an exponent literal. Integrated preflight passed 273 + 13.
+
+[observed] The 38-cell program header keeps the node in two exact limbs. Detents, haptics and companions have separate borrowed spans. The adapter projects the Rust declaration into those spans and owns the allocations returned to Rust. K computes required cue counts, all defaults, domains, rejection order and transfer calculations. For the multiplicative rubber band K extends the vendored positive-base power kernel with libm special cases and the near-one expansion at large exponents. Bit comparisons treat NaNs as one class. Unbounded host memory pressure and adversarial invalid float combinations are not exhaustively covered.
