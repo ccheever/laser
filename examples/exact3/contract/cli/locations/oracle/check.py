@@ -10,6 +10,7 @@ work = target / 'locations'
 work.mkdir(exist_ok=True, parents=True)
 if mode == ['replay']:
     work = Path(tempfile.mkdtemp(dir=work))
+env['LOC_WORK']=env['TMPDIR']=str(work)
 rust = Path(env.get('RUST_TREE', '.')).resolve()
 info = dict(host=platform.platform(), compiler_pin=env['K_PIN'], exact3_pin=env['EXACT3_PIN'],
             rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
@@ -89,8 +90,10 @@ if mode==['replay']:
 (work/'loc.lsrk').write_text(source)
 run([laser,'build','loc.lsrk','--release','--lean','--static-lib','libloc.a','--emit-abi','abi'],rung=1)
 if mode==['bench']:
-    compile_driver('bench',['-L',str(work),'-lstatic=loc'])
-    print(run([work/'bench'],rust))
+    compile_driver('bench',['--extern','sha2='+str(libs['sha2']),'-L',str(work),'-lstatic=loc'])
+    report=run([work/'bench'],rust)
+    Path('oracle/bench.csv').write_text(report)
+    print(report)
     sys.exit()
 test(cases)
 faults=[('b>>4','b>>5'),('b"contract:"','b"contracT:"')]

@@ -86,3 +86,18 @@ hex output before timing. No shipping performance claim.
 | `selection_sites` | `SourceMap::selection_keys` | `cli_source_map_selection_keys` | Map |
 | `selection_sites` | `SourceMap::selection_table` | `cli_source_map_selection_table` | Map |
 | `style_sites` | `SourceMap::style_rows` | `cli_source_map_style_rows` | Map |
+
+## Digest experiment
+
+The digest writer takes the original encoded plan and a caller buffer of
+64 bytes. The label writer expects a 32-byte revision and 73 writable
+bytes. Neither retains a pointer or touches a short destination. Snapshot
+006 supplies SHA-256 and UTF-8 in vendor/base. The harness joins the
+required helpers before this group's sources and stages bindings in scratch.
+
+Measure 256 calls on the encoded hello plan per batch. Include owned
+String construction and equality in every arm. Rotate the order of K,
+equivalent sha2 with a hex table, shipping contract and an identical
+Rust control over nine batches. Report paired ratios and the control
+spread. Retain Rust unless the upper confidence bound is below one
+on all primary workloads, including the integrated path.

@@ -1,0 +1,70 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build loc.lsrk --release --lean --static-lib libloc.a --emit-abi abi",
+        "exit": 0,
+        "approved": 153,
+        "total": 179,
+        "residual": 26
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --release --offline --locked -p contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc @$WORK/harvest.args",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/harvest",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 0,
+        "passed": 15,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 0,
+        "failed": 15,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 14,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0
+      }
+    ],
+    "3": []
+  },
+  "vectors": 15,
+  "mutations": 2
+}

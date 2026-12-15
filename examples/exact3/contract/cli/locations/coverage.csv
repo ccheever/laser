@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/component_costs.rs,97,src,untouched,0,,locations
-contract/cli/src/map.rs,1419,src,untouched,0,,locations
+contract/cli/src/map.rs,1419,src,partial,2,digest.lsrk,Plan digest and revision label only
 contract/cli/src/map_tests.rs,367,test,untouched,0,,locations
 contract/cli/src/omitted_sites.rs,79,src,untouched,0,,locations
 contract/cli/src/selection_sites.rs,333,src,untouched,0,,locations
