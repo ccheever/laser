@@ -554,3 +554,25 @@ The first sample exposed an unchecked route boundary and an
 unobservable equality result. The revised game refuses route 4,
 exposes the comparison result directly and lets the caller inspect
 the actual staged candidate on both successful and interrupted release.
+
+## Resource users and high scopes
+
+[The sorted reader arena](readers.lsrk) pairs a resource slot with
+each reader. Registration preserves strict key and scope order.
+Lookup descends to the first possible reader, then appends just that
+resource's interval. Exhaustion reports the appended prefix.
+
+The [fixture](oracle/readers.rs) calls both original development
+checks on 1,000 and 64,000 entities and includes their seeded dense
+storage and linear scan. The vectors compare the checks' Boolean
+outcomes and verify the reason each seed failed. The K side counts
+actual probes and materializes the dense seed. It compares with the
+Rust bounds, without asserting equal tree layouts or identical probe
+counts. Store's positioned mark cursor and a persistent all-dependency
+index are still missing.
+
+Calling a sibling once per inserted row made Pilot slow enough to stop
+the initial run. The replay now builds its sorted input in one local
+loop and passes the arena to the sibling for registration and search.
+The 64,000-row loan grew Wasm memory and invalidated the host's data
+view. The harness reacquires that view after calling K.

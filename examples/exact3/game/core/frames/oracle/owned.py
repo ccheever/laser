@@ -11,7 +11,7 @@ from extra import literals
 
 here=Path(__file__).resolve().parent
 home=here.parent
-subjects=['copies','cleanup','machine']
+subjects=['copies','cleanup','machine','readers']
 
 
 def fixture(name, game):
@@ -32,7 +32,15 @@ def fixture(name, game):
         compare=s[s.index('#[derive('):s.index('fn comparison<')]
         allocate=s[s.index('#[derive(Debug, Default)]'):s.index('fn cleanup_retry<')]
         return src.replace('// COMPARE',compare).replace('// ALLOCATE',allocate)
+    if name=='readers':
+        return (game/'core/tests/gather.rs').read_text()+'\n'+src
     raise ValueError(name)
+
+
+def reader_cases(lines):
+    for line in lines:
+        n,scan,expected,high=line.split()
+        yield f'gc_frames_range_law(n: {n}, scan: {scan}, expected: {expected}, high: {high})'
 
 
 def machine_cases(lines):
@@ -79,6 +87,8 @@ def replay(name):
     tests=[(here/(name+'.lsrk')).read_text()]
     if name=='copies':
         calls=copy_cases(list(map(json.loads,lines)))
+    elif name=='readers':
+        calls=reader_cases(lines)
     elif name=='machine':
         calls=machine_cases(lines)
     elif name=='cleanup':

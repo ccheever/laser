@@ -84,8 +84,14 @@ def harvest():
         src=subject+'.rs'
         Path(src).write_text(owned.fixture(subject,game))
         env['CARGO_PKG_NAME']='exact-game-core'
-        run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','-Adead_code',
-            '--extern',core_lib,'--extern',store_lib,*paths,src,'-o','stock_'+subject)
+        if subject=='readers':
+            dev=run(2,'cargo','build','--offline','--locked','-p','exact-game-core','--message-format=json',cwd=game)
+            dev_lib,dev_paths=artifacts(dev,'exact-game-core')
+            run(2,'rustc','--edition=2021','-O','-Cdebug-assertions=yes','-Coverflow-checks=yes','-Adead_code',
+                '--extern',dev_lib,*dev_paths,src,'-o','stock_'+subject)
+        else:
+            run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','-Adead_code',
+                '--extern',core_lib,'--extern',store_lib,*paths,src,'-o','stock_'+subject)
         del env['CARGO_PKG_NAME']
         stock=run(2,'./stock_'+subject)
         Path(subject+'.txt').write_text(stock)
