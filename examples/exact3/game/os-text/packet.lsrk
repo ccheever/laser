@@ -1,0 +1,8 @@
+// A larger result authorizes exactly one resize and retry. A nested call
+// receives fresh scratch when the shared buffer is busy.
+@export_abi
+pub fn got_packet(cap, written: u32, retry: bool) -> u32:
+	if cap==0: return 16384
+	if written<=cap: return written
+	if retry or written>262144: return 0
+	return written
