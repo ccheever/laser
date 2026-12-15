@@ -169,3 +169,93 @@ fn cl_params_test_uses(data, s, want: Slice[u8]) -> bool:
   var missing: FixedArray[u32,8]=fixed_new()
   let count=cl_params_unused(defaults: data, reads: s, edit marks: marks.as_mut_slice(), edit unused: missing.as_mut_slice())
   return cl_params_test_words(words: missing.as_slice(), count:, want:)
+
+// Capacity, malformed projections and retry are properties of the
+// borrowed K interface. Rust's owned strings have no corresponding input.
+pub fn test_cl_params_resolver_capacity() -> bool:
+  facets no_gc, fuel
+  let data=b"\x05\x00\x00\x00\x01\x00\x00\x00a#C.xT\x03\x00\x00\x00\x00\x00\x00\x00b#C"
+  var m: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,192]=fixed_new()
+  if cl_params_resolve(data:, name: b"C.x", edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(1))!=2: return false
+  if cl_params_resolve(data:, name: b"C.x", edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+  if cl_params_resolve(data:, name: b"z", edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(1))!=2: return false
+  if cl_params_resolve(data: b"bad", name: b"C.x", edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+  if cl_params_resolve(data:, name: b"a#C.x", edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  return m[0]==0 and m[1]==0 and m[2]==1
+
+pub fn test_cl_params_capacity() -> bool:
+  facets no_gc, fuel
+  var small: FixedArray[u8,1]=fixed_new()
+  var meta: FixedArray[u32,6]=fixed_new()
+  var scratch: FixedArray[u64,3]=fixed_new()
+  if cl_params_range(present: true, text: b"4..3", edit values: scratch.as_mut_slice(), edit why: small.as_mut_slice())!=2: return false
+  if cl_params_number(tag: 2, bits: 0, text: b"", edit result: scratch.as_mut_slice())!=5: return false
+  if cl_scale_px(bits: 0, edit dst: small.as_mut_slice())!=CL_NONE: return false
+  if cl_scale_sizes(index: 0, edit dst: small.as_mut_slice())!=CL_NONE: return false
+  if cl_scale_values(text: b"space.xs", declared: b"", edit dst: small.as_mut_slice())!=CL_NONE: return false
+  if cl_params_found(text: b"param.x", flags: 0, edit hits: meta.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_params_shown(message: b"xx", names: b"", edit dst: small.as_mut_slice())!=CL_NONE: return false
+  if cl_var_tokens_whole_var(text: b"var(--ink)", edit result: meta.as_mut_slice().take_mut(2))!=2: return false
+  if cl_var_tokens_whole_var(text: b"\xff", edit result: meta.as_mut_slice())!=5: return false
+  if cl_var_tokens_rewrite(text: b"var(--ink)", names: b"", flags: 2, edit dst: small.as_mut_slice(), edit meta: meta.as_mut_slice())!=6: return false
+  if cl_var_tokens_rewrite(text: b"x", names: b"bad", flags: 0, edit dst: small.as_mut_slice(), edit meta: meta.as_mut_slice())!=7: return false
+  if cl_var_tokens_fallback_warning(call: b"var(--x, y)", count: 2, edit dst: small.as_mut_slice())!=CL_NONE: return false
+  return cl_motion_layout_property_refusal(property: b"left", supported: b"", edit dst: small.as_mut_slice())==CL_NONE
+
+pub fn test_cl_params_pair_reject() -> bool:
+  facets no_gc, fuel
+  if cl_params_table(b"\xff\xff\xff\xff\x00\x00\x00\x00"): return false
+  if cl_params_table(b"\x00\x00\x00\x00\x01\x00\x00\x00"): return false
+  if cl_params_table(b"\x00\x00\x00\x00\x01\x00\x00\x00\xc0"): return false
+  if cl_params_table(b"\x01\x00\x00\x00\x00\x00\x00\x00\xff"): return false
+  return cl_params_table(b"\x00\x00\x00\x00\x00\x00\x00\x00")
+
+fn cl_params_test_identity(data: Slice[u8], flag: u32, a, b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var ids: FixedArray[u32,4]=fixed_new()
+  var present: FixedArray[u32,2]=fixed_new()
+  present[0]=flag
+  if cl_params_identities(components: data, present: present.as_slice(), edit ids: ids.as_mut_slice())!=0: return false
+  return ids[1]-ids[0]==a.len and ids[3]-ids[2]==b.len and data.eq_at(ids[0], a) and data.eq_at(ids[2], b)
+
+fn cl_params_test_tokens(data, msg, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,16]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=cl_params_tokens(data:, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n==CL_NONE or not cl_params_test_words(words: rows.as_slice(), count: n*5, want:): return false
+  return dst.as_slice().eq_at(0, msg)
+
+fn cl_params_test_filter(data, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,16]=fixed_new()
+  let n=cl_motion_tokens(kinds: data, edit rows: rows.as_mut_slice())
+  return cl_params_test_words(words: rows.as_slice(), count: n, want:)
+
+pub fn test_cl_params_folding_policy() -> bool:
+  facets no_gc, fuel
+  if cl_motion_tokens_and_var_tokens(design: true, parsed: false, packages: true, merged: true, params: true, theme: false)!=4: return false
+  if cl_motion_tokens_and_var_tokens(design: false, parsed: true, packages: true, merged: true, params: false, theme: true)!=5: return false
+  if cl_motion_tokens_and_var_tokens(design: false, parsed: true, packages: false, merged: false, params: true, theme: false)!=1: return false
+  if cl_motion_tokens_and_var_tokens(design: true, parsed: true, packages: false, merged: true, params: false, theme: true)!=7: return false
+  let data=b"\x01\x00\x00\x00\x00\x00\x00\x00a\x07\x00\x00\x00\x00\x00\x00\x00param.x\x01\x00\x00\x00\x00\x00\x00\x00b"
+  var rows: FixedArray[u32,6]=fixed_new()
+  if cl_var_tokens_tokens_from_parsed(declarations: data, checked: 3, reused: true, edit rows: rows.as_mut_slice())!=2: return false
+  if rows[0]!=0 or rows[1]!=0 or rows[2]!=2 or rows[3]!=2: return false
+  if cl_var_tokens_tokens_from_parsed(declarations: data, checked: 1, reused: true, edit rows: rows.as_mut_slice())!=1: return false
+  if cl_var_tokens_tokens_from_parsed(declarations: data, checked: 1, reused: false, edit rows: rows.as_mut_slice())!=2: return false
+  return rows[1]==CL_NONE and rows[3]==CL_NONE
+
+pub fn test_cl_params_token_capacity() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  var rows: FixedArray[u32,5]=fixed_new()
+  let pair=b"\x01\x00\x00\x00\x01\x00\x00\x00Ax"
+  if cl_params_tokens(data: b"?", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if dst[0]!=0: return false
+  if cl_params_tokens(data: pair, edit rows: rows.as_mut_slice().take_mut(4), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_params_tokens(data: pair, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(18))!=CL_NONE: return false
+  if cl_params_tokens(data: pair, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(21))!=CL_NONE: return false
+  let count=cl_params_tokens(data: pair, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(22))
+  return count==1 and rows[3]==19 and rows[4]==22

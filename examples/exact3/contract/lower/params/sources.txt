@@ -13,3 +13,4 @@ var_tokens.lsrk
 scale.lsrk
 declared.lsrk
 uses.lsrk
+tokens.lsrk

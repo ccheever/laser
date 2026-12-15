@@ -16,6 +16,7 @@ fn main() {
     resolver();
     declarations();
     uses();
+    projections();
     vars::templates();
     scaling::run();
     numbers();
@@ -694,6 +695,7 @@ fn declarations() {
             ] {
                 cases.push(vec![(k, v)]);
             }
+            cases.push(vec![("rang", "bad")]);
             cases.push(vec![("control", "stepper"), ("control", "bad")]);
         }
         for attrs in cases {
@@ -772,5 +774,78 @@ fn uses() {
             })
             .collect();
         println!("uses\t{}\t{}\t{}", pairs(&rows), hex(s), words(&missing));
+    }
+}
+
+fn projections() {
+    let src = "component App\n  params\n    x: length = \"4px\"\n    y: number = \"2\"\n  view\n    text \"t\"\ncomponent Card\n  params\n    ink: color = \"red\"\n  view\n    text \"t\"\n";
+    for id in [None, Some(""), Some("a#b#App"), Some("é.contract#App")] {
+        let mut f = contract_syntax::parse(src).unwrap();
+        f.components[0].params.identity = id.map(str::to_owned);
+        let ids = params::identities(&f);
+        let input = pairs(&[("App", id.unwrap_or("")), ("Card", "")]);
+        println!(
+            "identity\t{input}\t{}\t{}\t{}",
+            id.is_some() as u32,
+            hex(&ids[0]),
+            hex(&ids[1])
+        );
+        let mut msg = String::new();
+        let mut offsets = vec![];
+        let ps = params::tokens(&f);
+        let data = pairs(
+            &ps.iter()
+                .map(|p| (p.identity.as_str(), p.param.name.as_str()))
+                .collect::<Vec<_>>(),
+        );
+        let mut pos = 0;
+        for p in ps {
+            let at = msg.len();
+            msg.push_str(&p.token);
+            let full = msg.len();
+            msg.push_str(&p.full);
+            let key = pos + 8;
+            let split = key + p.identity.len();
+            offsets.extend([
+                key as u32,
+                split as u32,
+                at as u32,
+                full as u32,
+                msg.len() as u32,
+            ]);
+            pos = split + p.param.name.len();
+        }
+        println!("tokens\t{data}\t{}\t{}", hex(&msg), words(&offsets));
+    }
+    for theme in [
+        "  duration.fast = 150ms\n  easing.standard = cubic-bezier(0.2, 0, 0, 1)\n",
+        "  ink = #112233\n  space.row = 12px\n",
+        "  ink = #123456\n  duration.slow = 350ms\n  radius.md = 8px\n",
+    ] {
+        let design = format!("forma t\n\ntheme\n{theme}");
+        let folding = exact_forma::check_design(
+            exact_forma::parse(&design).unwrap(),
+            &contract_lower::forma_vocab(),
+        )
+        .unwrap();
+        let kinds = pairs(
+            &folding
+                .tokens
+                .iter()
+                .map(|t| (t.kind.name(), if t.values.is_empty() { "" } else { "1" }))
+                .collect::<Vec<_>>(),
+        );
+        let tokens = contract_lower::motion::tokens(Some(&design), &[], &[], &[]);
+        let indices: Vec<_> = tokens
+            .iter()
+            .map(|(name, val)| {
+                folding
+                    .tokens
+                    .iter()
+                    .position(|t| t.name == *name && t.values[0].css() == *val)
+                    .unwrap() as u32
+            })
+            .collect();
+        println!("filter\t{kinds}\t{}", words(&indices));
     }
 }

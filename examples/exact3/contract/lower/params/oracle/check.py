@@ -25,7 +25,7 @@ def rust(name,*flags):
     deps=['-L',f'dependency={target}/release/deps']
     for d in sorted(target.glob("release/build/*/*/out")):
         deps.extend(["-L",f"dependency={d}"])
-    for crate in ['contract_lower','contract_syntax','exact_kernel_style','exact_num']:
+    for crate in ['contract_lower','contract_syntax','exact_kernel_style','exact_num','exact_forma']:
         deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
     run(name+'_build','rustc','--edition=2024','-O','-C','panic=abort','-C','lto=thin','-C','embed-bitcode=yes','-C','codegen-units=1',name+'.rs',*deps,*flags,'-o',name)
 
@@ -36,7 +36,7 @@ def replay(raw):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*vals=line.split('\t')
-        labels={'uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
+        labels={'identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
                 'layout':'s supported msg','template':'data names _ok want','size':'_index value','scale':'s data value','px':'_bits value',
                 'range':'_present s _status want why','number':'_tag bits s _status want','shown':'s data value','collision':'data value want','rewrite':'s data value bad','names':'id p token full','motion':'s data _flags value want','found':'s _flags want','row':'s _yes','var':'s data _flags _status _quote value reason notes _owner whole _fb'}[tag].split()
         assert len(labels)==len(vals)
@@ -66,7 +66,7 @@ if __name__=='__main__':
         sys.exit()
     assert mode in [[],['bench'],['harvest']]
     run('cargo','cargo','build','--offline','--locked','--release','-p','contract-lower',
-        '-p','contract-syntax','-p','exact-kernel-style','-p','exact-num',cwd=tree)
+        '-p','contract-syntax','-p','exact-kernel-style','-p','exact-num','-p','exact-forma',cwd=tree)
     from private import prepare
     prepare(tree,work)
     rust('vectors')
@@ -102,8 +102,19 @@ if __name__=='__main__':
     print(result,flush=True)
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
     assert passed==total>0 and '3-arm parity' in result
+    # No test or Cargo process writes the library. The adapter runs in
+    # its own overlay while Laser checks independent mutant copies.
+    (work/'integration.json').unlink(missing_ok=True)
+    adapter_log=work/'integration.log'
+    with adapter_log.open('w') as log:
+        adapter=subprocess.Popen(['python3','-B',oracle/'adapter/run.py'],cwd=work,stdout=log,stderr=subprocess.STDOUT)
     mutations=[('0x01000193','0x01000191'),('pos: n, part: param)\n','pos: n, part: b"x")\n')]
     mutations.extend([
+        ('if present[i]==1:', 'if present[i]==0:'),
+        ('rows[n+2]=at\n    at=at+token', 'rows[n+2]=at+1\n    at=at+token'),
+        ('if cl_same(a: kind, b: b"duration")', 'if cl_same(a: kind, b: b"delay")'),
+        ('if merged and not params and', 'if merged and params and'),
+        ('let hidden=p.value-p.key>=6', 'let hidden=p.value-p.key>=8'),
         ('if marks[i]!=1: continue','if marks[i]!=1: return CL_NONE'),
         ('if k==CL_NONE:\n    pos=cl_params_label','if k!=CL_NONE:\n    pos=cl_params_label'),
         ('x>0.0 and value[0]', 'x>=0.0 and value[0]'),
@@ -116,7 +127,7 @@ if __name__=='__main__':
         ('if cl_same(a: old, b: file): break','if not cl_same(a: old, b: file): break'),
         ('if size>best.value-best.key:', 'if size<best.value-best.key:'),
         ('if text[i-1]==35 or','if text[i-1]==36 or'),
-        ('part: names.tail(p.value).take(p.end-p.value))','part: b"wrong")'),
+        ('part: names.tail(p.value).take(p.end-p.value))\n      pos=end','part: b"wrong")\n      pos=end'),
         ('if not dot or','if dot or'),
         ('b"-timing-function"', 'b"-timed-function"'),
         ('if hole and next==s.len:', 'if hole and next!=s.len:'),
@@ -132,14 +143,20 @@ if __name__=='__main__':
     ])
     # A seed tests one behavior. Keep the original assertions and the
     # corresponding Rust vectors on all three engines.
-    groups='names names uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number'.split()
+    groups='names names identity tokens filter filter filter uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number'.split()
     assert len(groups)==len(mutations)
+    failures=[]
     for i,(before,after) in enumerate(mutations):
         assert before in source
         tag=groups[i]
         subset=''.join(line for line in raw.splitlines(True) if line.startswith(tag+'\t'))
         assert subset
-        parity('mut'+str(i),source.replace(before,after,1)+replay(subset)[0],True)
+        try:
+            parity('mut'+str(i),source.replace(before,after,1)+replay(subset)[0],True)
+        except SystemExit as err:
+            failures.append(str(err))
+            print(err,flush=True)
+        print('seed',i,tag,'checked',flush=True)
     exports=re.findall(r'^pub fn (test_cl_\w+)\(',tests,re.M)
     assert len(exports)==total
     (work/'suite.lsrk').write_text(source+tests.replace('pub fn test_cl_','@export_abi\npub fn test_cl_'))
@@ -147,9 +164,15 @@ if __name__=='__main__':
         *[v for fn in exports for v in ['--wasm-export','laser_'+fn]])
     print(run('node','node',oracle/'wasm.js',str(total)))
     wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
-    evidence['rung2']=dict(wasm_approved=wa,wasm_residual=wt-wa,mutation_groups=groups,commands=cmds,tests=passed,vectors=counts,mutations_refused=len(mutations),wasm_tests=total)
+    evidence['rung2']=dict(wasm_approved=wa,wasm_residual=wt-wa,mutation_groups=groups,commands=cmds,tests=passed,vectors=counts,mutations_refused=len(mutations)-len(failures),failures=failures,wasm_tests=total)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    cmds=[]
-    print(run('integration','python3','-B',oracle/'adapter/run.py'),flush=True)
-    evidence['rung3']=dict(commands=cmds,**json.loads((work/'integration.json').read_text()))
+    code=adapter.wait()
+    log=adapter_log.read_text()
+    print(log,flush=True)
+    integrated=work/'integration.json'
+    if integrated.exists():
+        evidence['rung3']=dict(commands=['python3 -B oracle/adapter/run.py'],exit=code,
+                               **json.loads(integrated.read_text()))
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if code or failures:
+        sys.exit('integration exit %d, %d failed mutation checks'%(code,len(failures)))

@@ -110,3 +110,61 @@ pub fn declared(params: &[ParamToken]) -> (Vec<LowerError>, Vec<usize>) {
     }
     (errors, unkinded)
 }
+pub fn identities(file: &File) -> Vec<String> {
+    let data = cl_ffi::pairs(
+        file.components
+            .iter()
+            .map(|c| (c.name.as_str(), c.params.identity.as_deref().unwrap_or(""))),
+    );
+    let present: Vec<u32> = file
+        .components
+        .iter()
+        .map(|c| c.params.identity.is_some() as u32)
+        .collect();
+    let mut ids = vec![0; 2 * present.len()];
+    assert_eq!(
+        cl_ffi::cl_params_identities(&data, &present, &mut ids).unwrap(),
+        0
+    );
+    ids.chunks_exact(2)
+        .map(|p| String::from_utf8(data[p[0] as usize..p[1] as usize].to_vec()).unwrap())
+        .collect()
+}
+
+pub fn tokens(file: &File) -> Vec<ParamToken> {
+    let ids = identities(file);
+    let params: Vec<_> = file
+        .components
+        .iter()
+        .zip(&ids)
+        .flat_map(|(c, id)| c.params.list.iter().map(move |p| (c, id, p)))
+        .collect();
+    let data = cl_ffi::pairs(
+        params
+            .iter()
+            .map(|(_, id, p)| (id.as_str(), p.name.as_str())),
+    );
+    let mut rows = vec![0; params.len() * 5];
+    let mut dst = vec![0; data.len() * 2 + params.len() * 18];
+    let n = cl_ffi::cl_params_tokens(&data, &mut rows, &mut dst).unwrap();
+    assert_eq!(n as usize, params.len());
+    let mut result: Vec<_> = params
+        .iter()
+        .zip(rows.chunks_exact(5))
+        .map(|((c, id, p), r)| ParamToken {
+            identity: (*id).clone(),
+            token: String::from_utf8(dst[r[2] as usize..r[3] as usize].to_vec()).unwrap(),
+            full: String::from_utf8(dst[r[3] as usize..r[4] as usize].to_vec()).unwrap(),
+            param: (*p).clone(),
+            package: c.params.package.clone(),
+            root: c.params.root.clone(),
+        })
+        .collect();
+    result.extend(
+        file.design
+            .iter()
+            .chain(&file.package_designs)
+            .flat_map(|d| design_tokens(d).0),
+    );
+    result
+}
