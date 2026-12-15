@@ -1,1 +1,5 @@
 next<=limit	next<limit
+a.tag<b.tag	a.tag>b.tag
+ended and (landed or n==0)	ended and landed
+nd=repeats-1	nd=repeats
+state.touched+=1	state.touched+=2

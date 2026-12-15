@@ -31,3 +31,22 @@ Each arm retains the same 72-byte Rust entry outside the loop. The K
 clock is scalar with certified no allocation. Stack and process peaks
 were not measured. [inferred] Keep Rust. Test batching separately.
 No language change proposed for this calculation.
+
+## Hosted state
+
+[observed] oracle/state.txt includes both refresh sizes, both seed modes,
+the release batch, nine tree updates and eight member settlements. The
+initial result was 47/48. The oracle reports eight cancellations. A first
+repair counted those correctly but lost the repeated releases in the total.
+Now 48/48 pass including a refused allocation. Seeded edits to tie order,
+refresh, cancellation, visit count and phase all fail. Deadline storage
+is two 16-byte nodes per row before capacity rounding. A CdMember row
+has a u64 value handle and metadata. The eager path adds one u64 per
+member. Each native arena includes 1024 inline bytes. These sizes exclude
+referents. The clock baseline does not measure a complete turn.
+
+[inferred] Keep state in hosted arenas. Keep immutable Rust test cases and
+collect observations from temporary instrumented copies in scratch. The
+separate integration run must restore all originals. The K experiment uses
+opaque numeric value handles for members. It has no authority to dereference
+a Rust pointer. No language extension is needed for tree propagation.

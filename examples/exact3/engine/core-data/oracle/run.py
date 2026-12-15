@@ -1,3 +1,4 @@
+from harvest import harvest
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -38,6 +39,9 @@ def build():
     assert proof["ok"] and proof["lean_certify_ok"]
     approved=proof["lean_approved_sites"]
     run(laser,"build",src,"--release","--lean","--static-lib",lib,"--emit-abi",abi)
+    owner=scratch/"owner.lsrk"
+    owner.write_text(Path("types.lsrk").read_text()+Path("due.lsrk").read_text()+Path("owner.lsrk").read_text())
+    run(laser,"build",owner,"--owner","CdBook","--release","--lean","--emit-abi",scratch/"ownerabi","--static-lib",scratch/"libowner.a")
     report["rung1"]=dict(commands=commands.copy(),approved=approved,
                          residual=proof["lean_total_sites"]-approved)
     commands.clear()
@@ -46,6 +50,9 @@ def check():
     example("vectors","core_vectors")
     vectors=run("cargo","run","--quiet",*cargo,"--example","core_vectors",cwd=work)
     Path("oracle/vectors.lsrk").write_text(vectors)
+    hosted_vectors=harvest(run,work,crate,lane/"rust/engine/core-data")
+    portable_vectors=vectors
+    vectors+=hosted_vectors
     test=scratch/"replay.lsrk"
     test.write_text(raw+vectors)
     verdict=json.loads(run(laser,"test",test,"--json"))
@@ -65,9 +72,11 @@ def check():
                           passed=verdict["passed"],arms=verdict["arms"],mutations=refused)
     commands.clear()
     wasm=scratch/"cd.wasm"
+    test=scratch/"portable.lsrk"
+    test.write_text(portable+portable_vectors)
     run(laser,"build",test,"--target=wasm32","--release","--lean","-o",wasm)
     n=int(run("node","oracle/wasm.js",wasm))
-    assert n==verdict["passed"]
+    assert n==portable_vectors.count("pub fn test_cd_")
     report["wasm32"]=dict(commands=commands.copy(),passed=n)
     commands.clear()
     report["rung3"]=dict(commands=[],passed=0,complete=False)
@@ -81,6 +90,8 @@ def bench():
     Path("oracle/bench.csv").write_text(samples)
 
 raw="".join(Path(path).read_text()+"\n" for path in Path("order").read_text().split())
+portable=raw
+raw+="".join(Path(path).read_text()+"\n" for path in Path("hosted").read_text().split())
 src=scratch/"data.lsrk"
 src.write_text(raw)
 report["source_sha256"]=digest(raw)
