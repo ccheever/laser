@@ -176,7 +176,7 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         if "wire" in row:
             parts.append(wire_tests.test_lines(i, row, byte_literal))
             continue
-        if "wake_rows" in row:
+        if "typed_rows" in row or "wake_rows" in row:
             parts.append(wake_tests.test_lines(i, row, byte_literal))
             continue
         if "viewport_rows" in row:

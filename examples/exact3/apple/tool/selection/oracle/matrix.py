@@ -118,7 +118,7 @@ def checker():
         if "wire" in r:
             lines.extend(wire_tests.comparison(r))
             continue
-        if "wake_rows" in r:
+        if "typed_rows" in r or "wake_rows" in r:
             lines.extend(wake_tests.comparison(r))
             continue
         if "viewport_rows" in r:

@@ -572,3 +572,14 @@ It does not check a previously selected constructor against the input.
 The normalized inner plan supplies the ordinary code units. Write-site
 arguments follow them for link and elapsed-clock selection only. The
 account check and never_wakes inspect the ordinary units alone.
+
+## Admitted plan queries
+
+at_selection_classify_account and at_selection_clock_entries take the
+core-plan bytecode projection, its name bytes and the original code.
+For classification also pass two u32 words per fetch (the start and
+length of its header range), and two per fetch part (name and value
+string IDs). Only referenced headers count. For clock entries pass
+the declaration's argument offset and length pairs separately. The
+low three bits represent wall, elapsed and wake. Callers lend these
+columns for one call. No query retains an address or changes a plan.

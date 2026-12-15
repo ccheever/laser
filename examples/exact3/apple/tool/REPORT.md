@@ -256,13 +256,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 203-file joined archive had 7,291
-  approved and 4,442 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 204-file joined archive had 7,312
+  approved and 4,493 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 4,058 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 5201 with 3444 residual in the
-  library and 75,199 with 17,709 residual in the Wasm tests. All 101 adapter
+* Selection passed 4,106 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 5222 with 3495 residual in the
+  library and 75,664 with 17,760 residual in the Wasm tests. All 103 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -436,3 +436,10 @@ All 101 bypasses failed as expected. The first clock comparison
 incorrectly selected a monotonic opener for served-products (670
 bytes instead of 588). Reading the stdlib ID from the first operand
 fixed that result. All ten accepted frames and 34 refusals matched.
+
+The 204-source typed query build approved 7,312 of 11,805 sites.
+All 4,111 checks passed on each native arm and Wasm. The Rust probe
+refused 103 bypasses. The five unchanged Rust filters passed 125,
+13, 13, one and six cases. The six additions include write arguments,
+wakes, product order and account registration. Classification uses
+fresh table loans without copying the upstream memoization state.

@@ -1,0 +1,53 @@
+// Native plan callers already hold admitted tables. The p offsets
+// below match core-plan's Tables projection, including all each_code
+// ranges and the string offsets into its text loan.
+fn at_typed_name(p: Slice[u32], text: Slice[u8], id: u32) -> PlanBytes:
+	let i=p[0]+id*2
+	return PlanBytes(offset: p[i], len: p[i+1])
+
+fn at_typed_account(p: Slice[u32], text: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	let name=at_typed_name(p:, text:, id:)
+	return plan_is_account_source(name: text.tail(name.offset).take(name.len))
+
+@export_abi
+pub fn at_selection_classify_account(p: Slice[u32], text, pool: Slice[u8], headers, parts: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if p[8]==p[9]: return false
+	var pos=p[8]
+	while pos<p[9]:
+		if at_typed_account(p:, text:, id: p[pos+1]): return true
+		pos+=9
+	if p[11]!=p[12]:
+		pos=p[26]
+		while pos<p[27]:
+			let body=pool.tail(p[pos]).take(p[pos+1])
+			var cursor: FixedArray[u32, 2]=fixed_new()
+			var ins: FixedArray[u64, 6]=fixed_new()
+			while cursor[0]<body.len:
+				if plan_code_iter(data: body, edit cursor: cursor.as_mut_slice(), edit dst: ins.as_mut_slice())!=1: break
+				if ins[1]==41 and at_typed_account(p:, text:, id: as_u32(ins[3])): return true
+			pos+=2
+	for i in 0..<headers.len/2:
+		for j in 0..<headers[2*i+1]:
+			let k=(headers[2*i]+j)*2
+			let name=at_typed_name(p:, text:, id: parts[k])
+			let value=at_typed_name(p:, text:, id: parts[k+1])
+			if at_credentialed_header(key: text.tail(name.offset).take(name.len), value: text.tail(value.offset).take(value.len)): return true
+	return false
+
+@export_abi
+pub fn at_selection_clock_entries(p: Slice[u32], text, pool: Slice[u8], sites: Slice[u32]) -> u32:
+	facets fuel
+	let wake=at_selection_clock(p:, text:, pool:)
+	let bodies=p.tail(p[26]).take(p[27]-p[26])
+	let elapsed=at_wire_elapsed(units: bodies, pool:) or at_wire_elapsed(units: sites, pool:)
+	var wall=false
+	var pos=p[8]
+	while pos<p[9]:
+		let name=at_typed_name(p:, text:, id: p[pos+1])
+		if eo_wall(name: text.tail(name.offset).take(name.len)):
+			wall=true
+			break
+		pos+=9
+	return eo_clocks(wall:, elapsed:, wake:)

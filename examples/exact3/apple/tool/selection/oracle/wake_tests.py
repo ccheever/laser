@@ -1,10 +1,42 @@
 """Compare opt-in callbacks and every source name with the reference."""
+def typed_lines(i,r,literal):
+    lines=[f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel",
+           f"\tlet text={literal(r['names'])}",f"\tlet pool={literal(r['code'])}"]
+    for k in ("typed_rows","headers","parts","sites"):
+        blob=b"".join(n.to_bytes(4,"little") for n in r[k])
+        lines.extend([f"\tvar {k}_buf: FixedArray[u32, {max(1,len(r[k]))}]=fixed_new()",
+            f"\tif not at_test_words(raw: {literal(blob.hex())}, edit words: {k}_buf.as_mut_slice()): return false",
+            f"\tlet {k}={k}_buf.as_slice().take({len(r[k])})"])
+    args="p: typed_rows, text:, pool:, "
+    lines.append(f"\tif at_selection_classify_account({args}headers:, parts:)!={str(r['account']).lower()}: return false")
+    if r["clocks"] is not None:
+        lines.append(f"\tif at_selection_clock_entries({args}sites:)!={r['clocks']}: return false")
+    return "\n".join(lines+["\treturn true\n"])
+
+
+def typed_comparison(r):
+    from roster_tests import c_bytes
+    lines=["{"]
+    for k in ("names","code"):
+        b=bytes.fromhex(r[k])
+        lines.append(f'LaserSliceU8 {k}={{(const uint8_t*){c_bytes(b)},{len(b)}}};')
+    for k in ("typed_rows","headers","parts","sites"):
+        words=",".join(f"{n}u" for n in r[k]) or "0"
+        lines.extend([f"static const uint32_t {k}_buf[]={{{words}}};",
+                      f"LaserSliceU32 {k}={{{k}_buf,{len(r[k])}}};"])
+    lines.append(f"if(laser_at_selection_classify_account(typed_rows,names,code,headers,parts,&got)||got!={int(r['account'])})return 1;")
+    if r["clocks"] is not None:
+        lines.append(f"if(laser_at_selection_clock_entries(typed_rows,names,code,sites,&id)||id!={r['clocks']})return 1;")
+    return lines+["}"]
+
+
 def sizes(r):
     p=r["wake_rows"]
     n=len(p)+len(r["code"])//2
     return n,2*n+8,1+(p[20]-p[19])//4
 
 def test_lines(i,r,literal):
+    if "typed_rows" in r: return typed_lines(i,r,literal)
     work,values,cap=sizes(r)
     lines=[f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel"]
     for k in ("names","nodes","bindings","code","spans","text"):
@@ -37,6 +69,7 @@ def test_lines(i,r,literal):
     return "\n".join(lines)
 
 def comparison(r):
+    if "typed_rows" in r: return typed_comparison(r)
     work,values,cap=sizes(r)
     def lit(v):
         return '"'+''.join('\\x'+v[j:j+2] for j in range(0,len(v),2))+'"'

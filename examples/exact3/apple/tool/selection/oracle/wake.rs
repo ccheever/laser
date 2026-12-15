@@ -6,6 +6,7 @@ fn wake_record(p:&Plan,encoded:bool) {
     let v=views::project(p);
     let t=views::bytecode::Tables::new(p);
     let sources=encoded.then(|| {
+        typed_case(p,None);
         let data=p.encode();
         let names=app_sources(&data).unwrap();
         let result=required_links(&data);
@@ -207,4 +208,17 @@ fn wake_cases(bound:&Plan) {
     *p.nodes.to_mut()=vec![head;128];
     p.handlers.clear();
     wake_record(&p,false);
+}
+
+// Record the admitted plan projection separately from the byte path.
+// Development admission can provide plans the shipping reader refuses.
+fn typed_case(p:&Plan,opened:Option<&exact_plan::collection::CollectionPlan>) {
+    let t=views::bytecode::Tables::new(p);
+    let headers:Vec<_>=p.fetches.iter().flat_map(|r|[r.headers.start,r.headers.len]).collect();
+    let parts:Vec<_>=p.fetch_parts.iter().flat_map(|r|[r.name.0,r.value.0]).collect();
+    let sites:Vec<_>=opened.into_iter().flat_map(|o|o.declaration().sites.iter())
+        .flat_map(|s|[s.argument.offset,s.argument.len]).collect();
+    println!("{}",json!({"typed_rows":t.p,"names":hex(&t.text),"code":hex(&p.code),
+        "headers":headers,"parts":parts,"sites":sites,"account":classify_account(p),
+        "clocks":opened.map(clock_entries)}));
 }

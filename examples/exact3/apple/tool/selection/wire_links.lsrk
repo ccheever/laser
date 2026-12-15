@@ -41,6 +41,14 @@ fn at_wire_account_send(data: Slice[u8], spans: Arena[PlanText], pool: Slice[u8]
 			if ins[1]==41 and at_wire_account_name(data:, spans:, id: as_u32(ins[3])): return true
 	return false
 
+fn at_credentialed_header(key, value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_ascii_eq(a: key, b: b"authorization") or base_ascii_eq(a: key, b: b"cookie"): return true
+	if value.len<8: return false
+	for k in 0..<value.len-7:
+		if value.eq_at(k, b"{secret:"): return true
+	return false
+
 // Only headers belonging to a fetch count. Parameter rows in the
 // same backing table and unrelated strings do not classify a plan.
 fn at_wire_fetch_flag(data: Slice[u8], spans: Arena[PlanText], tables: Arena[PlanTable], cells: Arena[u64]) -> bool:
@@ -54,11 +62,8 @@ fn at_wire_fetch_flag(data: Slice[u8], spans: Arena[PlanText], tables: Arena[Pla
 			let name=spans.at(part.name.index)
 			let rest=data.tail(name.offset)
 			let key=rest.take(name.len)
-			if base_ascii_eq(a: key, b: b"authorization") or base_ascii_eq(a: key, b: b"cookie"): return true
 			let v=spans.at(part.value.index)
-			if v.len<8: continue
-			for k in 0..<v.len-7:
-				if data.eq_at(v.offset+k, b"{secret:"): return true
+			if at_credentialed_header(key:, value: data.tail(v.offset).take(v.len)): return true
 	return false
 
 fn at_wire_put_spans(spans: Arena[PlanText], edit packed: Slice[u8]) -> u32:

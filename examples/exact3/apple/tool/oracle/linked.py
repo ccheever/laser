@@ -33,7 +33,14 @@ def install_selection(tool):
             source=source[:a]+(adapter/"origin_impl.rs").read_text()+source[b:]
             source+="\n"+(adapter/"origin.rs").read_text()
             source += "\nmod at_views;\n"
-            for unit in ("conflicts", "glyph", "handles", "blur"):
+            for before, after in [
+                ("|| plan.needs_account_classification(),","|| classify_account(plan),"),
+                ("|| opened.needs_account_classification(),","|| classify_account(plan),"),
+                ("opener(ClockEntries::for_plan(opened))","opener(ClockEntries::from_bits(clock_entries(opened) as u8))"),
+            ]:
+                assert source.count(before)==1
+                source=source.replace(before,after)
+            for unit in ("conflicts", "glyph", "handles", "blur", "typed"):
                 source += "\n" + (adapter / (unit + ".rs")).read_text()
             a = source.index("pub(crate) fn style_refusals_for_product(")
             b = source.index("\n}",a)+2
@@ -62,6 +69,13 @@ def check():
             overlay.test("exact-macos", [], "joined/macos.log"),
             overlay.test("exact-apple-tool", ["build::account_origin::tests::"], "joined/accounts.log"),
             overlay.test("exact-apple-tool", ["--exact", "tests::plain_label_styles_agree_in_per_app_and_stamped_hosts"], "joined/label.log"),
+            overlay.test("exact-apple-tool", [
+                "the_origin_registry_selects_",
+                "a_timer_without_an_elapsed_read_selects_the_clocked_opener",
+                "origin_registry_selects_only_the_envelope_and_order_the_product_uses",
+                "the_apple_origin_selection_is_the_one_the_native_hosts_emit",
+                "a_selection_that_disagrees_with_the_plan_is_refused_by_name_before_linking",
+            ], "joined/origin.log"),
         ]
     finally:
         os.environ["AT_WORK"] = previous

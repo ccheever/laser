@@ -1061,3 +1061,20 @@ successful frames (five flat, two projected and three notebook) matched
 both strings and the router bit. All 34 errors matched byte for byte.
 The native C comparison retries from zero and checks the final sentinels.
 K tests also exercise reuse of the same initialized work loans.
+
+## Typed calls on 91ed8193
+
+The typed link wrappers still ask for account classification only when
+the scanner returns a request. K searches resource sources, Send targets
+and credentialed headers. The shared header helper also handles the
+byte entry. The original provider caches answers on a collection. The
+selection adapter computes the result from the current immutable loan
+and does not reproduce the provider's private cache or its instrumentation.
+The typed opener takes its clock byte from K. It reads the wake predicate
+from the ordinary plan and elapsed calls from both that plan and the
+separate site code ranges.
+
+The 48 new table comparisons include 36 ordinary plans, 12 collections,
+12 true account decisions and clock bytes 0, 1, 2, 3, 6 and 7. In
+addition to the four existing test filters, the joined check now runs
+six original origin_tests cases using the actual adapter. All six passed.

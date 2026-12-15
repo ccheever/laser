@@ -87,6 +87,7 @@ pub(super) fn cases() {
         // already refused its envelope, so all three checks still run.
         let decode=||exact_engine_origin::development_plan(&envelope,Admission::Open);
         let opened=decode().unwrap();
+        super::typed_case(opened.plan(),Some(&opened));
         let declaration=opened.declaration();
         let flags=[declaration.has_mapped_fields(),declaration.has_composite_key(),declaration.is_in_served_order(),
                    declaration.has_projected_order(),opened.paging().is_some(),notebook_write_stamps(&opened),

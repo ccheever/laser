@@ -27,6 +27,8 @@ def harvest(work, root):
     selection = (app / "src/selection.rs").read_text()
     excerpts = ["use exact_apple_stamp::classify::container_nodes;"]
     excerpts.append("use exact_apple_tool::selection::vector_sites;")
+    excerpts.append("fn classify_account(p:&Plan)->bool{p.needs_account_classification()}")
+    excerpts.append("fn clock_entries(o:&exact_plan::collection::CollectionPlan)->u32{ClockEntries::for_plan(o).bits() as u32}")
     shutil.copyfile("oracle/roster.rs", examples / "at_roster.in")
     start=selection.index("pub(crate) fn uses_box_transforms(")
     end=selection.index("\n}",start)+2
