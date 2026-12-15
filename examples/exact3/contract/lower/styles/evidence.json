@@ -8891,6 +8891,89 @@
     "indices_seed": "0x11212026",
     "wasm_tests": 139,
     "portable_approved": 7212,
-    "portable_residual": 3954
+    "portable_residual": 3954,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds selected by seed_indices, numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 15,
+      "seed_indices": [
+        552,
+        553,
+        554,
+        555,
+        556,
+        557,
+        558,
+        559,
+        560,
+        561,
+        937,
+        938,
+        939,
+        940,
+        941
+      ],
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_decor_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_decor_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_decor_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_decor_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed10_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed11_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed12_decor_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed13_decor_registry_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed14_decor_registry_capacity",
+          "first_input": 0
+        }
+      ]
+    }
   }
 }
