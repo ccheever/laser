@@ -138,8 +138,8 @@ def check(name, sources):
           "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
 
 
-modules = {"faults": ["vendor/base/007/text","wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
-    "handoff":["wire","handoff"],"lifecycle":["lifecycle"],"startup":["startup"],"files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519","vendor/trust/threshold","vendor/trust/epoch","vendor/trust/release","vendor/trust/verify"],
+modules = {"faults": ["vendor/base/007/text","wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/crypto/sha256","vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
+    "handoff":["wire","handoff"],"lifecycle":["lifecycle"],"startup":["startup"],"files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/crypto/sha256","vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519","vendor/trust/threshold","vendor/trust/epoch","vendor/trust/release","vendor/trust/verify"],
     "signature":["vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519"]}
 if entry[:1] in (["replay"],["sample"],["k"]):
     # This path deliberately needs neither an Exact3 checkout nor Cargo.
