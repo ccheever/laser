@@ -25,6 +25,8 @@ def prepare(work,run):
     println!("cargo:rerun-if-changed={}/libwebstyles_k.rlib", env!("STYLE_LIB"));'''))
     with (web/'src/lib.rs').open('a') as f:
         f.write('\nextern crate webstyles_k;\n')
+    shutil.copyfile('oracle/adapter/option_color.rs',web/'src/option_color.rs')
+    shutil.copyfile('oracle/adapter/keyframes.rs',web/'src/keyframes.rs')
     path=web/'src/styles.rs'
     s=path.read_text()
     for name in ['html_css','quoted_css']:

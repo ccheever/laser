@@ -10,6 +10,7 @@ def audit(stage,work,sources):
     command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$STYLE_MUTATE"'
     for name in sources:
         out=work/(name+'.tsv')
+        os.environ['STYLE_EDIT']=name
         cmd=['kmutate',name,'--root','.', '--max','40','--seed','1055','--out',out.name,'--run',command]
         stage['commands'].append(shlex.join(cmd))
         proc=subprocess.run(cmd,cwd=folder,env=dict(os.environ,STYLE_MUTATE=str(P('oracle/mutate.py').resolve())),

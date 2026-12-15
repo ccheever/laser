@@ -28,11 +28,14 @@ def harvest():
     with (tree/'web/src/styles.rs').open('a') as f:
         f.write('\n#[cfg(test)]\ninclude!("harvest.rs");\n')
     shutil.copyfile('oracle/harvest.rs',tree/'web/src/harvest.rs')
-    log = run('cargo','test','--offline','--locked','-p','exact-static-web','--lib',
+    with (tree/'web/src/keyframes.rs').open('a') as f:
+        f.write('\n#[cfg(test)]\ninclude!("frames.rs");\n')
+    shutil.copyfile('oracle/frames.rs',tree/'web/src/frames.rs')
+    log = run('cargo' ,'test','--offline','--locked','-p','exact-static-web','--lib',
               'harvest_styles_vectors',cwd=tree,
-              env=dict(env,STYLE_VECTORS=str(work/'vectors.jsonl'),STYLE_TABLE=str(work/'table.jsonl')))
-    assert '1 passed' in log
-    for name in ['vectors.jsonl','table.jsonl']:
+              env=dict(env,STYLE_FRAMES=str(work/'frames.jsonl'),STYLE_OPTIONS=str(work/'options.jsonl'),STYLE_VECTORS=str(work/'vectors.jsonl'),STYLE_TABLE=str(work/'table.jsonl')))
+    assert '2 passed' in log
+    for name in ['vectors.jsonl','table.jsonl','options.jsonl','frames.jsonl','styles.jsonl','layout.jsonl','aux.jsonl']:
         data = (work/name).read_bytes()
         dest = P('oracle')/name
         if mode=='harvest':
@@ -46,6 +49,8 @@ def literal(s):
 def replay():
     lines = [P('oracle/replay.lsrk').read_text(),P('oracle/private.lsrk').read_text()]
     import struct
+    from cases import options,frames,style_cases
+    lines.extend([options(),frames(),style_cases()])
     rows=[]
     for row in P('oracle/vectors.jsonl').read_text().split('\n')[:-1]:
         tag,s,want=json.loads(row)
@@ -63,7 +68,8 @@ def stage_source():
         print(file.name,'matches snapshot',newest.name)
         shutil.copyfile(file,work/file.name)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    return '\n'.join(P(p+'.lsrk').read_text() for p in ['escape'])
+    from dependencies import closure
+    return '\n'.join(['from "types.lsrk" import WebSpan, WebLayoutDefaults',P('escape.lsrk').read_text().replace('import base_validate','import base_validate, base_scalar, base_find'),closure('plan_bytecode_instructions plan_reader_new motion_animations_parse num_float num_unsigned'),P('option_color.lsrk').read_text(),P('keyframes.lsrk').read_text(),P('registry.lsrk').read_text(),P('layout.lsrk').read_text(),P('styles.lsrk').read_text()])
 
 def verify(source):
     src=work/'webstyles.lsrk'
@@ -87,7 +93,7 @@ def test(source):
     print(result,flush=True)
     if mode=='k': return
     stage['refused']=[]
-    for a,b in [('&amp;', '&AMP;'),('context>2','context>3'),('s.len>dst.len-at','s.len>=dst.len-at')]:
+    for a,b in [('&amp;', '&AMP;'),('context>2','context>3'),('b"@keyframes "','b"@keyframe "'),('kind==1 and id==111','kind==1 and id==112'),('op==5 and after==1','op==4 and after==1'),('restored[mid]==id: return -2','restored[mid]==id: return -1'),('s.len>dst.len-at','s.len>=dst.len-at')]:
         assert source.count(a)==1
         path.write_text(source.replace(a,b)+'\n'+tests)
         bad=json.loads(run(laser,'test',path,'--json',reject=True))
@@ -100,13 +106,15 @@ source=stage_source()
 if mode!='harvest': verify(source)
 stage=evidence['rung2']=dict(commands=[])
 from bench import compare
-if mode in ('check','bench'):
+if mode in ('check','bench','vectors'):
     stage['generated']=compare(work,mode,run)
     if mode=='bench': sys.exit(0)
     stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'webstyles.wasm'))
 if mode!='k': harvest()
+if mode=='harvest': sys.exit(0)
 test(source)
 if mode=='check':
     from audit import audit
-    audit(stage,work,['escape.lsrk'])
+    audit(stage,work,['escape.lsrk','option_color.lsrk'])
+if mode in ('check','vectors'):
     P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -27,3 +27,29 @@ the early exit after one emitted character from negative to nonpositive
 is equivalent because that write can never return zero. The first
 unmodified dimension run passed 18 cases and failed two complete-output
 hashes. The 8 style cases, 2 dial cases and 3 projection cases passed.
+
+## Literal option proof and animation names
+
+K joins the reachable, unchanged private definitions from the vendored plan
+reader, motion shorthand grammar and number codecs. A first join dropped
+the last return below a blank line in num_inverse. The dependency reader
+now preserves that line. Shared WebSpan comes from the web declarations.
+The option proof uses an arena per body with one instruction and two
+demand bits per row. Every edge goes forward, so a reverse sweep merges
+demands without a recursive walk. K discards that arena on every exit.
+Rust lends pool bytes, slot flags, restored indices and code extents.
+
+Frame names borrow spans in a lowered expression stream. Rust supplies
+lowering and view facts. K rejects irrelevant bindings, scans both arms
+and ignores conditions, uses the motion parser and falls back to all
+rules for a dynamic or malformed shorthand. Membership uses an arena
+with a linear scan, so large sets may cost more than the reference tree.
+Neither subsystem has a separate integrated timing comparison.
+
+The option corpus exposed three mutation gaps in the first audit
+(37 of 40 refused). Injecting a one-byte arena, checking consecutive
+returns and looking up the last restored index now reject all 40.
+A mutated binary search failed to advance and the first probe required
+termination. The runner now bounds each Node call. The frame harness
+uses Rows::to_mut before insertion. Its initial direct push failed to
+compile. The next slice adds the layout, disposition and printer vectors.

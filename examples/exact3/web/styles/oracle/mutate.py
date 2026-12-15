@@ -9,6 +9,10 @@ deps=[re.search(r'(?m)^pub fn '+name+r'\b[^\n]*(?:\n\t[^\n]*)*',text)[0]
 path=root/'joined.lsrk'
 path.write_text('\n'.join(deps)+'\n'+re.sub('^from .*','',(root/'escape.lsrk').read_text()))
 path.write_text(path.read_text()+'\n'+P('oracle/private.lsrk').read_text())
+if os.environ['STYLE_EDIT']=='option_color.lsrk':
+    from dependencies import closure
+    from cases import options
+    path.write_text(path.read_text()+'\n'+closure('plan_bytecode_instructions plan_reader_new')+'\n'+(root/'option_color.lsrk').read_text()+'\n'+options())
 binary=root/'mutated.wasm'
 subprocess.run([os.environ['LASER'],'build',path,'--lean','--release','--target=wasm32','-o',binary],check=True)
-subprocess.run(['node','oracle/wasm.mjs',binary],check=True)
+subprocess.run(['node','oracle/wasm.mjs',binary],check=True,timeout=8)
