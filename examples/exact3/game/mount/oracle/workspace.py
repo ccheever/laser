@@ -26,9 +26,9 @@ def overlay(dst, adapter=True):
     println!("cargo:rerun-if-env-changed=GM_LIB");
 }''')
     return game
-def prepare(tmp):
+def prepare(tmp,name='integrated'):
     import re
-    game=overlay(tmp/"integrated")
+    game=overlay(tmp/name)
     src=game/"mount/src"
     shutil.copyfile(tmp/"abi/api.rs",src/"api.rs")
     codes=re.findall(r'const GM_(\w+)_(F|OP): u32=(\d+)',Path("host.lsrk").read_text())

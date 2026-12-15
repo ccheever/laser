@@ -12,7 +12,7 @@ def small(file):
     return build.api()+capture.drive_case(Path.cwd())+Path('oracle/branches.lsrk').read_text()
 def mutations(tmp):
     result={}
-    for file in ('forecast','record','windows','channel','ledger','host','mount','lifecycle','replies','step'):
+    for file in ('replies','step','forecast','ledger','record','windows','channel','host','mount','lifecycle'):
         tsv=tmp/(file+'.tsv')
         command='if test -n "$LANE_ROOT"; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/seeds.py '+file
         cmd=['kmutate',file+'.lsrk','--root','.', '--max','1','--seed','1','--out',str(tsv),'--run',command]
