@@ -1,0 +1,52 @@
+[
+  {
+    "command": "kmutate active.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/active.tsv",
+    "tried": 8,
+    "refused": 8
+  },
+  {
+    "command": "kmutate auth.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/auth.tsv",
+    "tried": 8,
+    "refused": 8
+  },
+  {
+    "command": "kmutate build.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/build.tsv",
+    "tried": 8,
+    "refused": 8
+  },
+  {
+    "command": "kmutate effects.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/effects.tsv",
+    "tried": 8,
+    "refused": 8
+  },
+  {
+    "command": "kmutate live_reader.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh test' --out $TMPDIR/live_reader.tsv",
+    "tried": 8,
+    "refused": 8
+  },
+  {
+    "command": "kmutate live_replies.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/live_replies.tsv",
+    "tried": 8,
+    "refused": 8
+  },
+  {
+    "command": "kmutate runtime.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/runtime.tsv",
+    "tried": 8,
+    "refused": 8
+  },
+  {
+    "command": "kmutate stage.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/stage.tsv",
+    "tried": 8,
+    "refused": 8
+  },
+  {
+    "command": "kmutate templates.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/templates.tsv",
+    "tried": 0,
+    "refused": 0
+  },
+  {
+    "command": "kmutate walk.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/walk.tsv",
+    "tried": 8,
+    "refused": 8
+  }
+]
