@@ -1,0 +1,16 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/world/src/clocks.rs,91,src,untouched,0,,Interface only
+apple/world/src/ffi.rs,1303,src,untouched,0,,Interface only
+apple/world/src/host.rs,634,src,untouched,0,,Interface only
+apple/world/src/hosted.rs,1053,src,untouched,0,,Interface only
+apple/world/src/hosted_tests.rs,606,test,untouched,0,,Interface only
+apple/world/src/lib.rs,1039,src,untouched,0,,Interface only
+apple/world/src/rendered.rs,268,src,untouched,0,,Interface only
+apple/world/src/store.rs,241,src,untouched,0,,Interface only
+apple/world/tests/audio_ffi.rs,494,test,untouched,0,,Interface only
+apple/world/tests/d33_and_m3_m4.rs,265,test,untouched,0,,Interface only
+apple/world/tests/host_safety.rs,532,test,untouched,0,,Interface only
+apple/world/tests/metal_hosted.rs,504,test,untouched,0,,Interface only
+apple/world/tests/mobile_soak.rs,292,test,untouched,0,,Interface only
+apple/world/tests/support/mobile_soak.rs,815,test,untouched,0,,Interface only
+apple/world/tests/world_host.rs,1364,test,untouched,0,,Interface only
