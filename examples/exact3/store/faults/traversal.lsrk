@@ -135,7 +135,7 @@ fn sf_points_next(edit r: Slice[u64], a: Slice[u64], pc,level: u32) -> u32:
 		return sf_suspend(edit r: r,pc: 34,request: 24)
 	if pc==34:
 		let parent=as_u32(r[49])
-		if not sf_refused(refused: a[0]!=0,last: a[1],call: r[19+parent]): return sf_stop(edit r: r,rule: 3,site: 0,suffix: 1)
+		if not sf_refused(refused: a[0]==2 and (parent==1 or a[2]!=0),last: a[1],call: r[19+parent]): return sf_stop(edit r: r,rule: 3,site: 0,suffix: 1)
 		return sf_suspend(edit r: r,pc: 33,request: 22)
 	return sf_suspend(edit r: r,pc: 40,request: 12)
 

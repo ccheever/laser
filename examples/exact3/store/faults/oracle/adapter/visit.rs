@@ -127,6 +127,7 @@ fn drive<S: Subject>(
     let mut a = [0; 8];
     let mut first = None::<S>;
     let mut next = None::<S>;
+    let mut opened = None::<S>;
     let mut repaired = None::<S>;
     let mut attempt = None::<S>;
     let mut stores: [Files; 4] = reset();
@@ -148,6 +149,7 @@ fn drive<S: Subject>(
     loop {
         let op = kcuts::sf_advance(&mut r, &a).unwrap();
         a = [0; 8];
+        let args = kcuts::sf_subject_args(op, &r).unwrap();
         let l = r[12] as usize;
         let index = r[1] as usize;
         let step = || &script[index - 1];
@@ -163,7 +165,7 @@ fn drive<S: Subject>(
             2 => a = payload(step()),
             3 => {
                 let initial = first.as_mut().unwrap();
-                let writer = if r[5] == 3 {
+                let writer = if args & 1 != 0 {
                     initial
                 } else {
                     next.as_mut().unwrap_or(initial)
@@ -173,8 +175,11 @@ fn drive<S: Subject>(
                     _ => unreachable!(),
                 };
                 let edits = stores[0].edits();
-                let before = (r[5] == 1 || (r[5] == 0 && r[4] != 0)).then(|| writer.entries());
-                if let Step::Refuse(c, _, _) = step() {
+                let before = (args & 2 != 0).then(|| writer.entries());
+                if args & 4 != 0 {
+                    let Step::Refuse(c, _, _) = step() else {
+                        unreachable!()
+                    };
                     stores[0].refuse_next(*c);
                 }
                 a[0] = writer.commit(d, e).is_ok() as u64;
@@ -193,9 +198,11 @@ fn drive<S: Subject>(
             },
             6 | 15 => {
                 let select = op == 6;
-                if select {
-                    rows = next.as_ref().unwrap().entries();
-                }
+                rows = if select {
+                    next.as_ref().unwrap().entries()
+                } else {
+                    opened.take().unwrap().entries()
+                };
                 let end = r[if select { 7 } else { 9 }] as usize;
                 match oracle.select(&rows, end, select) {
                     Ok(i) => a[1] = i as u64,
@@ -271,14 +278,12 @@ fn drive<S: Subject>(
                 let (img, path) = &images[l][r[25 + l] as usize];
                 paths[l] = path.clone();
                 current[l] = img.clone();
-                a[0] = (l > 1
-                    || (l == 0 && (r[10] != 0 || replay.is_some()))
-                    || remember(&mut seen[l], img)) as u64;
+                a[0] = (args & 8 == 0 || remember(&mut seen[l], img)) as u64;
             }
             14 => {
                 stores[1] = Files::from_image(current[0].clone());
                 stores[1].take_trace(false);
-                if r[10] == 3 {
+                if args & 16 != 0 {
                     let Step::CorruptAfterFlush { file, witness, .. } = step() else {
                         unreachable!()
                     };
@@ -288,11 +293,8 @@ fn drive<S: Subject>(
                 }
                 let res = S::open(stores[1].clone(), epoch);
                 a[0] = open_code(&res);
-                if let Ok(s) = res {
-                    if r[10] != 2 && a[2] == 0 {
-                        rows = s.entries();
-                    }
-                } else {
+                opened = res.ok();
+                if opened.is_none() {
                     a[1] = stores[1].edits() as u64;
                 }
             }
@@ -316,7 +318,7 @@ fn drive<S: Subject>(
                 stores[3] = Files::from_image(current[0].clone());
                 stores[3].take_trace(false);
                 stores[3].fail_at(r[20] as usize, Refusal::NoSpace);
-                a[0] = (open_code(&S::open(stores[3].clone(), epoch)) == 2) as u64;
+                a[0] = open_code(&S::open(stores[3].clone(), epoch));
                 a[1] = tail_call(&stores[3]);
             }
             18 => {
@@ -357,8 +359,14 @@ fn drive<S: Subject>(
                 let writer = attempt.as_mut().unwrap();
                 stores[3].take_trace(false);
                 stores[3].fail_at(r[21] as usize, Refusal::NoSpace);
-                a[0] = (writer.commit(Durability::Strict, &probe) == Err(Refusal::NoSpace)
-                    && writer.entries() == rows) as u64;
+                a[0] = match writer.commit(Durability::Strict, &probe) {
+                    Err(Refusal::NoSpace) => 2,
+                    Err(_) => 3,
+                    Ok(()) => 0,
+                };
+                if a[0] == 2 {
+                    a[2] = (writer.entries() == rows) as u64;
+                }
                 a[1] = tail_call(&stores[3]);
             }
             _ => panic!("invalid request {op} at {r:?}"),
