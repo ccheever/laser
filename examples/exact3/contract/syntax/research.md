@@ -55,3 +55,99 @@ Hoisting bounds into locals cleared those failures. See the reproducer
 in the lane's BLOCKERS.md. The first 113-vector full replay checked
 only raw rows. The revised replay compares the public logical results,
 including exact UTF-8, numeric bits and diagnostics.
+
+## Lead group after the rule change
+
+[observed] The artifacts are [the ledger](coverage.csv), [the driver](check.sh)
+and [its evidence](evidence.json). On compiler dc92ac9b the import probe
+reported `public record fields require a fixed-width integer` at
+`cells: CsRange`. An integer-only CsSpan could now be declared in a
+sibling. The same consumers also use CsRow, CsToken, sums, and calls
+passing and returning records. This update removes no join or duplicate
+declaration here. Keep the frozen schema once in the joined module.
+The lane blocker report records the compiler probes and diagnostics.
+
+[observed] Group one uses no exact-motion operations. Base number and
+text are the only vendored helpers. The remaining helpers that Rust
+would supply include explicit UTF-8 suffix handling, hex and decimal
+fields, a reverse delimiter stack, string quoting, an iterative type
+printer and the table of Debug escapes. A scratch Rust program enumerates
+Unicode scalar values to derive that last table. K searches the constant
+and emits the escapes. The driver regenerates and checks the constant
+against the pinned toolchain. TypeExpr Display took 110 vectors,
+including 96 seeded vocabularies, nested wrappers, empty parameter
+lists and the legacy bare action. The checks use exact and one-byte-short
+destinations. No tree producer is required for these checks.
+
+[observed] The raw scanner uses complete rows in caller loans. Logical
+tokens, raw links, UTF-8 payloads, recovery and 20 ordered refusals
+are K state. On public failure K compacts messages and suppresses recovered
+tokens. A storage refusal publishes zero rows and restores logical credit.
+A retry can overwrite the same arrays. The type printer follows child
+IDs strictly smaller than the parent, validating each used cell range.
+Its private output can be dirty after refusal. Callers must discard it.
+These choices avoid a recursive C stack and a host allocator in K.
+Rust retains the backup arrays, test capture, collections returned to
+Rust clients, and every non-lexical consumer in integration.
+
+[observed] The capture copy adds only logging at scan and tokenize
+boundaries. Original uninstrumented Rust linked into the vector writer
+supplies public answers. The test corpus includes repeated parse and
+format passes, generated apps, CST and normalization inputs. Sorting
+and deduplicating by bytes, starting line, column and source identity
+preserves the effects of embedded source ranges. A separate raw pass
+starts at line one. The two stack tests in tests/extents.rs used
+anonymous threads with inputs of 68,117 and 535,990 bytes. Four inline
+tests start from constructed ASTs, so their file stays untouched.
+The 93 cases included by tests/it/main.rs are counted once. Logging
+cannot observe private raw indices or partially recovered token rows
+through the public Rust API. K-only tests and mixed-language CST and
+parser assertions exercise those paths. The original Rust tests were
+never edited.
+
+[observed] The focused replay has individual cases from every named
+lexer producer. It keeps short jobs practical while checking mutations.
+The full vector sweep uses a separate driver sorted by result size,
+with a fresh fixed array budget per shard and one test per bounded
+group of vectors. The largest single source needed about 151 seconds
+in an isolated three-arm trial. The suite compares every raw word,
+coordinate, public token field, numeric bit pattern, error and text byte.
+There is no hash comparison in place of exact payloads. Extra ABI
+checks cover ordered dictionaries, lookup and first-error behavior.
+
+### Failures during development
+
+- The original suffix and C-keyword probes, arena build and failed
+  Lean range proofs have their full diagnostics in the lane blocker
+  report. The initial BOM mutation survived until the raw tag was
+  checked directly.
+- A focused retry initially printed
+  ``FAIL test_cs_vector_20: pilot=Ok(0) arm1=`test_cs_vector_20 0 0` arm2=`test_cs_vector_20 0 0``
+  and `39/40 passed`. That fixture produced 278 tokens. The focused
+  buffer of 3,000 words held 272. Raised it to 4,096 words and derived
+  separate capacities from each full shard.
+- The adapter first hit `missing documentation` under the crate's
+  documentation lint. After adding docs it hit
+  `error[E0463]: can't find crate for contract_syntax` when linking
+  the integration tests. Passing the generated binding's directory as
+  a dependency search path fixed transitive resolution. The scratch
+  adapter replaces the lexer bodies and rebuilds public constants from
+  K ROM. Test code and the dependency remain stock.
+- The first expanded mutation script raised
+  `AssertionError: r.count=0\n  if first:` on its final source anchor.
+  It had encoded a literal backslash in place of the newline. Fixed
+  the anchor and reran the retained and new seeds. Every mutation
+  must fail its target test family. A compile failure is insufficient.
+
+[inferred] The ledger remains partial for lib.rs. Its public surface
+contains exports from the unported groups. In particular the unmodified
+Rust parser and tree APIs still supply those symbols. The K root code
+also lacks integration evidence for replacing the Rust const span
+constructors or printing Rust-owned trees. A span hash produces the
+coordinate words in Rust order for a caller's hasher. Private expression
+IDs do not enter that tuple. The split-unit helper expects a scanner
+UnitNumber. Outside that domain Rust can panic if the last nonletter
+is multibyte and slicing splits the scalar. K refuses this case.
+The explicit loans, portable u32 indexing and checked positions can
+also refuse where Rust would overflow or fail an allocation. None
+of the timing observations justifies a shipping replacement.
