@@ -576,3 +576,22 @@ pub fn test_cc_frames() -> bool:
 	if cc_frame(left: 1, right: 1, i: 0, worst: 0, completion: 3, a: b"\xff", b: b"", edit dst: d.as_mut_slice().take_mut(64))!=0xffffffffffffffff: return false
 	if cc_frame(left: 1, right: 1, i: 0, worst: 0, completion: 3, a: b"", b: b"\xff", edit dst: d.as_mut_slice().take_mut(64))!=0xffffffffffffffff: return false
 	return true
+
+pub fn test_cc_scene_capacity() -> bool:
+	facets fuel
+	var roots: FixedArray[u32, 1]=fixed_new()
+	var items: FixedArray[u32, 3]=fixed_new()
+	var seen: FixedArray[u32, 1]=fixed_new()
+	var map: FixedArray[u64, 4]=fixed_new()
+	var index: FixedArray[u64, 4]=fixed_new()
+	var stack: FixedArray[u32, 1]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var xy: FixedArray[f32, 2]=fixed_new()
+	var pending: FixedArray[u64, 1]=fixed_new()
+	var origins: FixedArray[f32, 2]=fixed_new()
+	roots[0]=1
+	items[0]=1
+	seen[0]=1
+	let n=cc_preorder(roots: roots.as_slice(), items: items.as_slice(), children: roots.as_slice().take(0), used: 1, edit history: seen.as_mut_slice(), edit map: map.as_mut_slice(), edit index: index.as_mut_slice(), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice())
+	if n!=4294967297: return false
+	return not cc_origins(roots: roots.as_slice().take(0), items: items.as_slice(), children: roots.as_slice().take(0), xy: xy.as_slice(), edit index: index.as_mut_slice(), edit stack: pending.as_mut_slice(), edit dst: origins.as_mut_slice())
