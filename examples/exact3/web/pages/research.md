@@ -40,3 +40,11 @@ Resource precedes mutation, then sorted slot dependencies precede URL input.
 The graph fixed point can also propagate action effects to writes, sends
 and continuation actions. Rust still supplies the active walker, evaluator
 and source map. A proof over supplied facts does not cover their extraction.
+
+## Reproduction on the current host
+
+The first three-way replay stopped in ld64.lld on SDK 27's arm64e.x1
+target. Using the installed SDK 26 for the Laser test linker let all
+125 tests run on all three arms. This changes no application source.
+The fragment comparison still reconstructs some expressions in Rust.
+It supports a narrow claim about the emitted bytes only.
