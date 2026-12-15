@@ -17,7 +17,7 @@ the backing storage after the last borrow.
 | SyncRegistration (task_id, min_interval_ms, constraints) | UTF-8 key, u64 interval, flags | caller then schedule |
 | BackgroundError (Destroyed, RedirectGrantDenied, InvalidRedirectUrl, InvalidConstraint, UnknownTask) | tagged refusal with hop and URL, message or task | producing call |
 | validate_redirect_chain | bg_redirect | K checks borrowed origins in hop order |
-| schema | bg_schema | K owns the package declaration and Android predicate |
+| schema | bg_schema, bg_target, bg_android_only | K constructs target support, bindings and Android predicates |
 | BackgroundReducer, L1Reducer::initial_state, step | bg_initial, bg_step | K creates session and durable revisions plus ordered effects. L1 owns crash and replay |
 | validate_sync_registration | bg_validate | caller lends task and interval |
 | registered_sync_ids | bg_ids | K projects durable task keys and intervals |
@@ -48,11 +48,18 @@ raw nanoseconds and memory. This baseline cannot establish shipping parity.
 ## Build and boundary
 
 Use the pinned Rust tree as RUST_TREE. Run from this directory. The reference
-and adapter builds use separate phases of a scratch workspace. To build K
-alone, concatenate the modules listed in `order` with the `.lsrk` extension,
-omitting `from` lines, as in [run.py](oracle/run.py). No Rust input is used
-to produce that module. The production K files total 1,009 lines excluding
+and adapter builds use separate phases of a scratch workspace. Run
+`./check.sh build` with RUST_TREE unset to verify and compile only K.
+[The join](oracle/module.py) reads `order` and the committed providers.
+It needs no Rust source. The production K files total 1,080 lines excluding
 vendor. The original implementation totals 910 physical lines.
+
+The check keeps all outputs under CARGO_TARGET_DIR. The regular run compares
+the reference output to both committed fixtures and writes its fresh report
+in `background/evidence.json`. The standalone build writes
+`background-build/libbg.a`. The benchmark writes
+`background-bench/baseline.json` and reports peak RSS in KiB. It uses
+the Darwin or GNU time command on PATH, overridable via TIME_BIN.
 
 The public Rust adapter keeps the original constant values and data types.
 Serde on this side converts the caller's typed values to and from the ABI.
@@ -72,8 +79,19 @@ The caller's ModuleDoor and coordinator own leases. K handles cancellations,
 foreign grants, scheduling, resumed outcomes and teardown. Rust supplies
 backing buffers and a lazy typed view for the borrowed history signature.
 
-The adapter in `oracle/adapter` is 399 lines including its build script.
-The oracle and benchmark use 789 Rust lines. The drivers use 437 Python
+When an index into a reducer state would panic, K returns a refusal with
+the failing key and JSON type. The adapter restores the Rust panic. K
+checks the session first on durable completion. Buffer growth stops before
+a result length would collide with the reserved codes. The generated
+bindings and the redirect packer check sizes before conversion.
+
+After the release integration run, the check recompiles a separate copy
+of the emitted C with entry logging. The adapter must reproduce every
+Rust vector and call each package function. This instrumentation never
+enters the static library used for integration or measurement.
+
+The adapter in `oracle/adapter` is 433 lines including its build script.
+The oracle and benchmark use 901 Rust lines. The drivers use 529 Python
 and 61 JavaScript lines. The 93 private K test lines, generated bindings,
 vectors, dependency snapshots and scaffolding are excluded from port totals.
 The [evidence](evidence.json) lists commands and counts. The [study](research.md)
@@ -89,12 +107,12 @@ in scratch. Run this in the package directory with kmutate on PATH.
 ```sh
 for file in *.lsrk
 do
-  kmutate "$file" --root . --max 10 --seed 1 --jobs 2 --timeout 120 \
+  kmutate "$file" --root . --seed 1 --jobs 3 --timeout 150 \
     --run 'python3 -B oracle/faults.py' --out "$TMPDIR/$file.tsv"
 done
 ```
 
-The automatic runner uses only scratch copies, building wasm32 and checking
+The automatic runner uses only scratch copies, building checked wasm32 at -O0 and checking
 the committed Rust vectors and private K tests. It can also reject a change
 at compile time. See [equivalent changes](mutation-survivors.tsv) for the
-accepted edits. The sample covers up to ten faults per file.
+accepted edits. The sample covers up to forty faults per file.

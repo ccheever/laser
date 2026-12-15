@@ -1,6 +1,8 @@
 // The generated bindings isolate unsafe FFI. All values below are ABI projections.
 #[allow(dead_code)]
 mod background;
+mod limits;
+use limits::{append_size, next_capacity, words};
 pub mod native;
 #[cfg(all(test, target_os = "macos"))]
 mod swift_tests;
@@ -44,21 +46,6 @@ fn bytes(v: impl Serialize) -> Vec<u8> {
 fn decode<T: DeserializeOwned>(s: &[u8]) -> T {
     serde_json::from_slice(s).unwrap()
 }
-fn next_capacity(size: usize) -> usize {
-    // Reserve the two highest reply lengths for refusal codes.
-    let limit = usize::try_from(u32::MAX - 2).unwrap();
-    assert!(size < limit, "background result exceeds ABI length");
-    size.saturating_mul(2).min(limit)
-}
-
-fn words(value: u64) -> (usize, usize) {
-    let low = value & u64::from(u32::MAX);
-    (
-        usize::try_from(value >> 32).unwrap(),
-        usize::try_from(low).unwrap(),
-    )
-}
-
 fn output(mut f: impl FnMut(&mut [u8]) -> Result<u32, k::LaserError>) -> Vec<u8> {
     let mut buf = vec![0; 128];
     loop {
@@ -86,7 +73,9 @@ pub fn validate_sync_registration(reg: &SyncRegistration) -> Result<(), Backgrou
 }
 
 fn string(dst: &mut Vec<u8>, s: &str) {
-    dst.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+    let prefix = append_size(dst.len(), 4);
+    let end = append_size(usize::try_from(prefix).unwrap(), s.len());
+    dst.extend((end - prefix).to_le_bytes());
     dst.extend(s.as_bytes());
 }
 pub fn validate_redirect_chain(
@@ -99,6 +88,7 @@ pub fn validate_redirect_chain(
             string(&mut g, cap);
             string(&mut g, &o.scheme);
             string(&mut g, &o.host);
+            append_size(g.len(), 4);
             g.extend(u32::from(o.port).to_le_bytes());
         }
     }

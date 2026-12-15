@@ -142,11 +142,16 @@ evidence['rung2']=dict(commands=commands,vectors=len(rows),vector_sha256=sha(vec
     private=len(private),source_searches=source_count,passed_per_arm=source_count+len(cases),
     wasm_vectors=len(rows),refused_mutations=refused)
 commands=[]
+shutil.copyfile('oracle/adapter/limits.rs',tmp/'limits.rs')
+shutil.copyfile('oracle/limits_tests.rs',tmp/'limits_tests.rs')
+run('limits-build',['rustc','--edition=2021','--test','limits_tests.rs','-o','limits_tests'])
+limits=run('limits',['./limits_tests'])
+assert '4 passed; 0 failed' in limits
 from integration import integrated
 counts=integrated(rust,tree,pkg,tmp,run)
 from trace_calls import trace
 hits=trace(tmp,tree,src,run,cargo,vectors)
-evidence['rung3']=dict(commands=commands,crates=counts,adapter_vectors=len(rows),functions_hit=hits)
+evidence['rung3']=dict(commands=commands,crates=counts,limit_tests=4,adapter_vectors=len(rows),functions_hit=hits)
 assert compiler_pin==pin("compiler",compiler_dir)
 assert evidence["compiler_sha256"]==sha(Path(laser).read_bytes())
 (tmp/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

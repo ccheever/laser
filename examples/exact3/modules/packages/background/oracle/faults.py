@@ -10,7 +10,19 @@ def pack(x):
     return x.to_bytes(4,'little') if isinstance(x,int) else pack(len(x.encode()))+x.encode()
 
 def run(name,args):
-    subprocess.run(args,check=True)
+    # A mutated cursor can stop advancing. Bound only the Node replay.
+    try:
+        subprocess.run(args,check=True,timeout=15 if name=='node' else None)
+    except subprocess.TimeoutExpired:
+        root=Path.cwd()
+        if 'KMUTATE_ROOT' in os.environ and 'TMPDIR' in os.environ:
+            # Keep the exact mutated sources for inspection after kmutate cleanup.
+            import tempfile, shutil
+            out=Path(tempfile.mkdtemp(prefix='stalled-'))
+            for unit in root.glob('*.lsrk'):
+                if unit.name!='background.lsrk':
+                    shutil.copyfile(unit,out/unit.name)
+        raise
 
 from module import joined
 src=joined()
