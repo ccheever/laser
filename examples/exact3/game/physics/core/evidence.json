@@ -62,22 +62,57 @@
       "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
       "exit": 1,
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     }
   ],
-  "source_sha256": "e49822f16ff4fd7b1a9a49b09cf33bed9f6a0a4463668c5d92d52147b16d862b",
+  "source_sha256": "1d3aab20f723c6d621ef5d1f19a94a438bd3e243e7c5da3d767bed5d3517415d",
   "native64": {
-    "lean_total_sites": 3,
-    "lean_approved_sites": 1,
-    "residual": 2
+    "lean_total_sites": 152,
+    "lean_approved_sites": 122,
+    "residual": 30
   },
   "wasm32": {
-    "lean_total_sites": 3,
-    "lean_approved_sites": 1,
-    "residual": 2
+    "lean_total_sites": 152,
+    "lean_approved_sites": 122,
+    "residual": 30
   },
-  "vectors": 36,
-  "three_arm_passed": 36,
-  "wasm_passed": 36,
+  "vectors": 144,
+  "three_arm_passed": 144,
+  "wasm_passed": 144,
   "mutations": [
     [
       "required>as_u64(limit)",
@@ -85,9 +120,44 @@
       1
     ],
     [
-      "return 1",
-      "return 2",
+      "stride>((~as_u64(0))-used)/count: return 1",
+      "stride>((~as_u64(0))-used)/count: return 2",
       9
+    ],
+    [
+      "if x==PC_ZERO: return PC_ZERO",
+      "if x==PC_ZERO: return x",
+      30
+    ],
+    [
+      "if first<PC_ZERO: sign=-PC_ONE",
+      "if first>PC_ZERO: sign=-PC_ONE",
+      11
+    ],
+    [
+      "let b=h*omega*a",
+      "let b=h*omega",
+      7
+    ],
+    [
+      "if swept: return -cap",
+      "if swept: return bound",
+      1
+    ],
+    [
+      "bucket>=end",
+      "bucket>end",
+      1
+    ],
+    [
+      "return gm_axis(axis:, angle:)",
+      "return gm_identity()",
+      3
+    ],
+    [
+      "PC_HALF*curve*dt*dt",
+      "PC_HALF*curve*dt",
+      5
     ]
   ]
 }

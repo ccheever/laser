@@ -1,2 +1,9 @@
 required>as_u64(limit)	required>=as_u64(limit)
-return 1	return 2
+stride>((~as_u64(0))-used)/count: return 1	stride>((~as_u64(0))-used)/count: return 2
+if x==PC_ZERO: return PC_ZERO	if x==PC_ZERO: return x
+if first<PC_ZERO: sign=-PC_ONE	if first>PC_ZERO: sign=-PC_ONE
+let b=h*omega*a	let b=h*omega
+if swept: return -cap	if swept: return bound
+bucket>=end	bucket>end
+return gm_axis(axis:, angle:)	return gm_identity()
+PC_HALF*curve*dt*dt	PC_HALF*curve*dt

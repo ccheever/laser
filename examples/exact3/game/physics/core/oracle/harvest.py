@@ -1,0 +1,11 @@
+import re
+from adapter.math import generate
+def cases(tests,s):
+    fixture=(tests/"admission.rs").read_text().split("#[test]")[1]
+    fixture=fixture.replace("limits.scratch_bytes(","charge(&limits,")
+    arithmetic=(tests/"unit/arithmetic.rs").read_text()
+    source=arithmetic[arithmetic.index('#[test]'):]
+    calls=''.join(name+'();' for name in re.findall(r'#\[test\]\s*fn (\w+)',source))
+    fixture+='mod math{'+generate(True)+'}\nmod arithmetic{use super::math::*; use exact_game_math::{Pose,Vec2,Vec3};use exact_game_physics_core::StepError;\n'
+    fixture+=source.replace('#[test]','')+'pub fn run(){'+calls+'}}'
+    (s/"fixtures.rs").write_text(fixture)

@@ -12,3 +12,26 @@ An explicit division guard in K gives overflow priority over capacity.
 After that guard the product and addition fit. This also avoids a missing
 Wasm wide multiplication helper. See the lane blocker log. Lean retains
 runtime checks. The vectors check the refusal slot as well as the code.
+
+The first timing run gave 806,542 ns median Rust and 1,107,042 ns K
+over seven measured pairs. Peak process RSS was 1,998,848 bytes.
+The call boundary and conversion are part of the K time.
+
+## Arithmetic
+
+The harness redirects calls made by the pinned arithmetic tests to
+recording functions over the unmodified crate. It preserves the panic
+assertions and encodes panic as status 8. Additional rotation, tangent,
+joint, gravity and support cases check full result words. The adapter
+converts the same argument and result fields. The host supplies two
+black-box operands for the subnormal environment probe. No allocator is
+needed. LLP 0041.001's named constants led to native promotion in this
+expression. Locals restored agreement without relaxing a bit check.
+The first Wasm suite also failed the Lean cutpoint check at pc_vector.
+Naming the loop bounds before the loops fixed it.
+
+Vendor files are unchanged copies of game/{math,core,data,collide,spatial}
+at Laser 310118cac0. The join selects only reachable math functions.
+The current record import cannot express the private floating point
+records or function signatures across this join. No alternate math types
+are defined. No host arithmetic fallback is used.

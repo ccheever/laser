@@ -28,7 +28,8 @@ def compile_rs(name,link=False):
     run(*args,cwd=game)
 run("cargo","build","--offline","--locked","--release","-p","exact-game-physics-core",
     "-p","exact-game-math","-p","exact-game-core","-p","exact-game-data",cwd=game)
-body="\n".join(Path(p).read_text() for p in Path("modules").read_text().split())
+from join import join
+body=join()
 (s/"pc.lsrk").write_text(body)
 e["source_sha256"]=hashlib.sha256(body.encode()).hexdigest()
 for arch in ["native64","wasm32"]:
@@ -45,10 +46,11 @@ if sys.argv[1:]==["bench"]:
     Path("oracle/bench.txt").write_text(samples)
     sys.exit()
 tests=game/"physics/core/tests"
-fixture=(tests/"admission.rs").read_text().split("#[test]")[1]
-(s/"fixtures.rs").write_text(fixture.replace("limits.scratch_bytes(","charge(&limits,"))
+from harvest import cases
+cases(tests,s)
 compile_rs("vectors")
-vectors=run(s/"vectors").splitlines()
+result=run(s/"vectors")
+vectors=[v for v in result.splitlines() if v.startswith("pc_")]
 assert vectors
 Path("oracle/vectors.txt").write_text("\n".join(vectors)+"\n")
 e["vectors"]=len(vectors)
