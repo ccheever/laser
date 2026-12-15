@@ -7,7 +7,7 @@ use exact_grants::Origin;
 use exact_module_doubles::{L1Reducer, ReducerEffect, ReducerInput, ReducerState, StepEnv};
 use exact_module_schema::*;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const PACKAGE_ID: &str = "@exact/oauth";
@@ -70,7 +70,7 @@ pub struct PendingAuthorization {
 pub struct OAuthReducer;
 mod k;
 mod store;
-use store::{bytes, Table};
+use store::{Table, bytes};
 fn call(mut f: impl FnMut(&mut [u8]) -> i64) -> Result<Vec<u8>, i64> {
     let mut dst = vec![0; 256];
     loop {
@@ -156,19 +156,29 @@ pub fn validate_id_token_claims(
         leeway,
     )
     .unwrap();
-    let claims: Json =
-        serde_json::from_slice(&data).map_err(|e| OAuthError::InvalidIdToken(e.to_string()))?;
+    let mut expiry = [0];
+    let mut detail = |dst: &mut [u8]| k::oa_claim_detail(&data, result, &mut expiry, dst).unwrap();
     Err(match result {
-        0 => return Ok(claims),
+        0 | 1 => {
+            let claims = serde_json::from_slice(&data)
+                .map_err(|e| OAuthError::InvalidIdToken(e.to_string()))?;
+            if result == 0 {
+                return Ok(claims);
+            }
+            OAuthError::InvalidIdToken("invalid JSON payload".into())
+        }
         2 => OAuthError::IssuerMismatch {
             expected: issuer.into(),
-            actual: claims["iss"].as_str().map(str::to_owned),
+            actual: call(detail).ok().map(text),
         },
         3 => OAuthError::InvalidIdToken("aud mismatch".into()),
         4 => OAuthError::InvalidIdToken("nonce mismatch".into()),
         5 => OAuthError::InvalidIdToken("missing numeric exp claim".into()),
         6 => OAuthError::TokenExpired {
-            exp: claims["exp"].as_i64().unwrap(),
+            exp: {
+                assert_eq!(detail(&mut []), 0);
+                i64::from_ne_bytes(expiry[0].to_ne_bytes())
+            },
             now,
         },
         _ => OAuthError::InvalidIdToken("invalid JSON payload".into()),

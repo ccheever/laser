@@ -285,3 +285,28 @@ pub fn test_oa_invalid_port_before_scheme() -> bool:
   if oa_validate_endpoint_origin(url: b"file://idp.example:-1/", grants: b"", lan: false)!=-1: return false
   if oa_validate_endpoint_origin(url: b"file://idp.example:65536/", grants: b"", lan: false)!=-1: return false
   return oa_validate_endpoint_origin(url: b"file://idp.example:65535/", grants: b"", lan: false)==-2
+
+pub fn test_oa_issue() -> bool:
+  var state: FixedArray[u64, 13]=fixed_new()
+  var t: FixedArray[u64, 6]=fixed_new()
+  state[0]=32
+  state[3]=11
+  if oa_issue_refresh(edit state: state.as_mut_slice().take_mut(12), session: 7, generation: 4, request: 2, edit ticket: t.as_mut_slice().take_mut(5)): return false
+  if oa_issue_refresh(edit state: state.as_mut_slice(), session: 7, generation: 4, request: 2, edit ticket: t.as_mut_slice()): return false
+  if state[3]!=11: return false
+  if not oa_issue_refresh(edit state: state.as_mut_slice(), session: 7, generation: 4, request: 2, edit ticket: t.as_mut_slice().take_mut(5)): return false
+  if t[0]!=7 or t[1]!=4 or t[2]!=2 or t[3]!=12 or t[4]!=32: return false
+  return oa_finish_refresh(edit state: state.as_mut_slice(), session: 7, generation: 4, flight: t.as_slice().take(5), authority: 1)==0
+
+pub fn test_oa_details() -> bool:
+  var x: FixedArray[u64, 1]=fixed_new()
+  var d: FixedArray[u8, 4]=fixed_new()
+  if oa_claim_detail(s: b"{\"iss\":\"\\u0077\"}", code: 2, edit expiry: x.as_mut_slice(), edit dst: d.as_mut_slice())!=1 or d[0]!=119: return false
+  if oa_claim_detail(s: b"{\"iss\":0}", code: 2, edit expiry: x.as_mut_slice(), edit dst: d.as_mut_slice())!=-2: return false
+  if oa_claim_detail(s: b"{\"exp\":-7}", code: 6, edit expiry: x.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or as_i64(x[0])!=-7: return false
+  if oa_claim_detail(s: b"{\"exp\":-0}", code: 6, edit expiry: x.as_mut_slice(), edit dst: d.as_mut_slice())!=-2: return false
+  if oa_claim_detail(s: b"{\"exp\":13}", code: 6, edit expiry: x.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or x[0]!=13: return false
+  if oa_claim_detail(s: b"{\"exp\":13}", code: 5, edit expiry: x.as_mut_slice(), edit dst: d.as_mut_slice())!=-2: return false
+  if oa_claim_detail(s: b"{\"exp\":13}?", code: 6, edit expiry: x.as_mut_slice(), edit dst: d.as_mut_slice())!=-2: return false
+  if oa_claim_detail(s: b"{\"exp\":[]}", code: 6, edit expiry: x.as_mut_slice(), edit dst: d.as_mut_slice())!=-2: return false
+  return oa_claim_detail(s: b"{}", code: 6, edit expiry: x.as_mut_slice(), edit dst: d.as_mut_slice())==-2

@@ -99,3 +99,19 @@ pub fn oa_refresh_token(image: Slice[u8], edit dst: Slice[u8]) -> i64:
   if at>=fields.len: return -2
   let n=oa_copy(edit dst:, p: 0, s: fields, at:)
   return oa_size(n)
+
+// Project only the payload of the error chosen by oa_claims.
+@export_abi
+pub fn oa_claim_detail(s: Slice[u8], code: u32, edit expiry: Slice[u64], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if not base_accept(s): return -2
+  if code==2:
+    var next: FixedArray[u32, 1]=fixed_new()
+    return base_unquote(s:, start: oa_claim(s:, key: b"iss"), edit next: next.as_mut_slice(), edit dst:)
+  if code!=6 or expiry.len==0: return -2
+  let at=oa_claim(s:, key: b"exp")
+  if at>=s.len: return -2
+  let number=s.tail(at).take(oa_value_end(s:, at:)-at)
+  if number.len==2 and number.eq_at(0, b"-0"): return -2
+  if base_integer(s: number, is_signed: true, edit dst: expiry)!=0: return -2
+  return 0
