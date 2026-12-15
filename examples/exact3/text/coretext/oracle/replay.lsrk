@@ -293,6 +293,7 @@ pub fn test_ct_window_progress() -> bool:
 	row[4]=1
 	row[5]=1
 	row[8]=3
+	if ct_window(text: b"a a", needle: b"a a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 1, size: 0, rtl: false, sub: false, same: true, edit dst: sel.as_mut_slice()): return false
 	if ct_window(text: b"a a", needle: b"a a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0x41800000, rtl: false, sub: false, same: true, edit dst: sel.as_mut_slice()): return false
 	if ct_window(text: b"a a", needle: b"a b", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0, rtl: false, sub: false, same: true, edit dst: sel.as_mut_slice()): return false
 	if not ct_window(text: b"a a", needle: b"a a", rows: row.as_slice(), clusters: clusters.as_slice(), cursor: 0, font: 0, size: 0, rtl: false, sub: false, same: true, edit dst: sel.as_mut_slice()): return false
@@ -726,3 +727,45 @@ pub fn test_ct_interval_order() -> bool:
 	if ct_gaps(cells: starts.as_slice(),blank: rows.as_slice().take(0),ink: rows.as_slice().take(0),origin: 1.0,used: 3.0,retained: 2.0,trailing: 1.0,rtl: false,edit dst: dst.as_mut_slice())!=0xffffffff: return false
 	if ct_gaps(cells: starts.as_slice().take(0),blank: rows.as_slice().take(0),ink: rows.as_slice().take(0),origin: 1.0,used: 3.0,retained: 2.0,trailing: 1.0,rtl: false,edit dst: dst.as_mut_slice())!=2: return false
 	return dst[0]==256 and dst[1]==320
+
+pub fn test_ct_fallback_limits() -> bool:
+	facets fuel
+	var runs: FixedArray[u64,6]=fixed_new()
+	var ranges: FixedArray[u64,4]=fixed_new()
+	runs[1]=2
+	runs[3]=0x100000001
+	runs[4]=3
+	if ct_fallback(n: 1,requested: 9,edit runs: runs.as_mut_slice(),edit ranges: ranges.as_mut_slice())!=1: return false
+	if ranges[0]!=1 or ranges[1]!=2: return false
+	if ct_fallback(n: 2,requested: 9,edit runs: runs.as_mut_slice(),edit ranges: ranges.as_mut_slice())!=2: return false
+	if ranges[2]!=0x100000002 or ranges[3]!=3: return false
+	if ct_train(text: b"a\xe2\x80\x8d",ranges: ranges.as_slice(),requested: 1): return false
+	if not ct_train(text: b"ab",ranges: ranges.as_slice(),requested: 1): return false
+	if ct_before(text: b"\xe0\xa5\xa4",end: 3)!=0x964: return false
+	if ct_outside(outer: 0x964,inner: 0x5d0,rtl: true) or not ct_outside(outer: 0x964,inner: 0x5d0,rtl: false): return false
+	if ct_context(text: b"\xd7\x90a",a: 2,b: 3,rtl: false): return false
+	return ct_context(text: b" a",a: 1,b: 2,rtl: false)
+
+pub fn test_ct_thai_edges() -> bool:
+	facets fuel
+	var g: FixedArray[u32,6]=fixed_new()
+	var cert: FixedArray[u64,6147]=fixed_new()
+	cert[6144]=5
+	g[3]=3
+	g[4]=1
+	let text=b"\xe0\xb8\xba\xe0\xb8\x81"
+	if not ct_edge(text:,a: 0,b: 3,c: 6,g: g.as_slice(),p: 0,q: 3,cert: cert.as_slice()): return false
+	if ct_edge(text:,a: 3,b: 3,c: 6,g: g.as_slice(),p: 0,q: 3,cert: cert.as_slice()): return false
+	if ct_edge(text: b"\xe0\xb8\xbb\xe0\xb8\x81",a: 0,b: 3,c: 6,g: g.as_slice(),p: 0,q: 3,cert: cert.as_slice()): return false
+	g[4]=65536
+	if ct_edge(text:,a: 0,b: 3,c: 6,g: g.as_slice(),p: 0,q: 3,cert: cert.as_slice()): return false
+	g[4]=1
+	var bits: FixedArray[u8,2]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	if ct_ltr(text:,start: 0,end: 6,g: g.as_slice(),cert: cert.as_slice().take(6146),flags: b"",edit bits: bits.as_mut_slice(),edit missing: ids.as_mut_slice())!=0: return false
+	if ct_ltr(text:,start: 0,end: 6,g: g.as_slice(),cert: cert.as_slice(),flags: b"",edit bits: bits.as_mut_slice(),edit missing: ids.as_mut_slice())!=0x100000002: return false
+	if ct_cut_table(cert: cert.as_slice(),p: 65,c: 66,prev: 1,cur: 2,start: true): return false
+	g[3]=1
+	g[2]=0x3f800000
+	if ct_cut(text: b"ab",g: g.as_slice(),pos: 1,index: 1,start: false)!=0xffffffffffffffff: return false
+	return ct_cut(text: b"ab",g: g.as_slice(),pos: 1,index: 1,start: true)==0x6100000062

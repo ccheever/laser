@@ -7,3 +7,5 @@ tables.lsrk	191	rules>65535 to false	The only out-of-range value is a short read
 cmap.lsrk	73	< to <=	When end equals hi the additional assignment stores the same value.
 cmap.lsrk	89	encoding>65535 to false	A missing encoding implies the later offset and all subsequent records are also short. Skipping malformed records ends with the same absent result before any mask write.
 typesetter.lsrk	65	< to <=	At count one with start in bounds the fallback and ordinary return paths both return start+1, including the last unit.
+shaper.lsrk	36	false to true	The local request only enters la_shape_request_is_valid, which reads size, context, target and paragraph, never shared.present.
+shaper.lsrk	198	n>0 to n>=0	At the first cluster p=q=0 so g[p] equals b. ct_edge rejects a>=b before reading a scalar or emitting any request.
