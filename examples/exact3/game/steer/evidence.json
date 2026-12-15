@@ -88,24 +88,52 @@
       "exit": 1
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "source_sha256": "d68cb3634df7d4f824c08eb151bc07e310cd3e6e2e9560aa987b1a5e063a3c62",
+  "source_sha256": "48a05ff2bf4ebb4cca963c3da8942d64b03d8089ac54664ee5882e8c9a29d9ee",
   "native64": {
-    "lean_approved_sites": 534,
-    "lean_total_sites": 558,
-    "residual": 24
+    "lean_approved_sites": 611,
+    "lean_total_sites": 644,
+    "residual": 33
   },
   "wasm32": {
-    "lean_approved_sites": 534,
-    "lean_total_sites": 558,
-    "residual": 24
+    "lean_approved_sites": 611,
+    "lean_total_sites": 644,
+    "residual": 33
   },
-  "vectors": 85,
-  "three_arm_passed": 85,
-  "wasm_passed": 85,
+  "vectors": 145,
+  "three_arm_passed": 145,
+  "wasm_passed": 145,
   "mutations": [
     [
       "hz==0",
@@ -115,7 +143,7 @@
     [
       "ST_ONE/f64_to_f32",
       "ST_HALF/f64_to_f32",
-      68
+      72
     ],
     [
       "if hz==0: return 3",
@@ -130,7 +158,7 @@
     [
       "angle=st_limit(l)",
       "angle=ST_ZERO",
-      31
+      35
     ],
     [
       "st_roll(r0)*angle",
@@ -156,6 +184,41 @@
       "f32_to_f64(coh)/cl",
       "0.0",
       3
+    ],
+    [
+      "st_len(d)>f32_to_f64(f32_from_bits(r))",
+      "st_len(d)>=f32_to_f64(f32_from_bits(r))",
+      3
+    ],
+    [
+      "sum.x/den",
+      "sum.x",
+      4
+    ],
+    [
+      "if asks: buf[8]=1",
+      "if asks: buf[8]=0",
+      6
+    ],
+    [
+      "return 342",
+      "return 0",
+      3
+    ],
+    [
+      "return 341",
+      "return 0",
+      2
+    ],
+    [
+      "diff>tolerance",
+      "diff>1.0",
+      1
+    ],
+    [
+      "if index>=n",
+      "if index>n",
+      1
     ]
   ],
   "integration": {
@@ -168,6 +231,11 @@
       "command": "cargo test --offline --locked -p exact-game-lantern-field",
       "passed": 25,
       "ignored": 2
+    },
+    "delivery": {
+      "command": "RUSTFLAGS=\"-Ldependency=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer --extern port_ffi=/Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/libport_ffi.rlib --cfg exact_steer_delivery_refusals\" cargo test --offline --locked -p exact-game-steer --test delivery_refusals",
+      "passed": 4,
+      "ignored": 0
     }
   }
 }

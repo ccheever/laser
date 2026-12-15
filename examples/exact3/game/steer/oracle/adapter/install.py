@@ -36,3 +36,37 @@ b=t.index('    scratch.requests.clear()',a)
 t=t[:a]+'''    let k=port_ffi::st_school_k(r.max_neighbours as u64,excludes_self).unwrap().min(usize::MAX as u64) as usize;
 '''+t[b:]
 p.write_text(t)
+p=src/'behaviours.rs'
+t=p.read_text()
+t=body(t,'pub fn blend_weighted(','''check_pose("from",from);
+combine(from,steers.iter().copied(),lim,false)''')
+t=body(t,'pub fn blend_priority(','''check_pose("from",from);
+check_ge0("thresh",thresh);
+if steers.is_empty(){refusal::priority_empty()}
+combine(from,steers.iter().copied().map(|s|(s,thresh)),lim,true)''')
+t=t[:t.index('    let (pl, mut cur, wp64)')]+'''    let t=from.translation;
+    let mut cur=idx;
+    loop {
+        let e=path[cur];
+        let a=[t.x,t.y,t.z,e.x,e.y,e.z].map(f32::to_bits);
+        match port_ffi::st_follow(&a,plane_id(lim),wp_r.to_bits(),cur+1==n,is_fault!(lim,FollowStuck)).unwrap(){
+            0=>break,
+            1=>cur+=1,
+            _=>refusal::follow_waypoint(cur,e.x,e.y,e.z)
+        }
+    }
+'''+t[t.index('    let r = if cur + 1 == n'):]
+p.write_text(t+Path('oracle/adapter/blend.rs').read_text())
+p=src/'motion.rs'
+t=body(p.read_text(),'pub(crate) fn is_finite_v(','port_ffi::st_vector(v.x.to_bits(),v.y.to_bits(),v.z.to_bits()).unwrap()==0')
+t=body(t,'pub(crate) fn is_unit_q(','port_ffi::st_rotation(q.x.to_bits(),q.y.to_bits(),q.z.to_bits(),q.w.to_bits()).unwrap()==0')
+p.write_text(t.replace('if !(x.is_finite() && x >= 0.0)','if port_ffi::st_scalar(x.to_bits()).unwrap()!=0'))
+p=src/'behaviours.rs'
+t=p.read_text().replace('if !(slow_radius == 0.0 || slow_radius > reached)','if port_ffi::st_radial(slow_radius.to_bits(),reached.to_bits()).unwrap()!=0')
+a=t.index('    if path.is_empty()')
+b=t.index('    let t=from.translation;',a)
+p.write_text(t[:a]+'''    let n=path.len();
+    match port_ffi::st_cursor(n as u64,idx as u64).unwrap(){
+        346=>refusal::follow_empty(),347=>refusal::follow_idx(idx,n),_=>{}
+    }
+'''+t[b:])

@@ -1,8 +1,10 @@
 use exact_game_steer::*;
 fn main(){
     moves();
+    blends();
     school::cases();
     std::panic::set_hook(Box::new(|_|{}));
+    refusals();
     let inputs=include!(concat!(env!("S"),"/limits.rs"));
     let mut seed=93u32;
     for (s,r,h) in inputs.into_iter().chain([(0.,0.,1),(1.,1.,u32::MAX),(-1.,1.,2),(1.,-1.,2)])
@@ -61,5 +63,45 @@ mod school {
                 println!("st_school_case(bytes: b\"{lit}\")");
             }
         }
+    }
+}
+fn blends(){
+    use exact_game_math::{Pose,Vec3,Quat};
+    let l=Limits::new(4.,2.,10).in_plane(Plane::Xy);
+    for (x,y) in [(1.,2.),(0.,0.),(3.,-3.)]{
+        let a=Steer::new(Vec3::new(x,0.,0.),Quat::IDENTITY);
+        let b=Steer::new(Vec3::new(0.,y,0.),Quat::IDENTITY);
+        for (w,z) in [(0.,0.),(1.,0.),(0.,1.),(1.,3.),(f32::MAX,f32::MAX)] {
+            for (priority,s) in [(true,blend_priority(Pose::IDENTITY,&[a,b],w,l)),(false,blend_weighted(Pose::IDENTITY,&[(a,w),(b,z)],l))] {
+                let (d,q)=(s.velocity,s.facing);
+                let lit=[x,y,w,z,d.x,d.y,d.z,q.x,q.y,q.z,q.w].into_iter().flat_map(f32::to_le_bytes).map(|x|format!("\\x{x:02x}")).collect::<String>();
+                println!("st_blend_case(priority: {priority},bytes: b\"{lit}\")");
+            }
+        }
+    }
+    for r in [0.,0.5,1.,2.,10.]{
+        let (_,i)=follow(Pose::IDENTITY,&[Vec3::ZERO,Vec3::X,Vec3::Y*2.,Vec3::Z],0,r,0.,l);
+        println!("st_path_case(r: {},expected: {i})",r.to_bits())
+    }
+}
+fn refusals(){
+    use exact_game_math::{Pose,Quat,Vec3};
+    let l=Limits::new(4.,2.,10);
+    let refused=|bad:bool,code:u32|if bad{code}else{0};
+    for v in [f32::NAN,f32::INFINITY,-1.,0.,1.,1.0002]{
+        let bad=std::panic::catch_unwind(||seek(Pose::IDENTITY,Vec3::new(v,0.,0.),0.,l)).is_err();
+        println!("st_vector(x: {},y: 0,z: 0)=={}",v.to_bits(),refused(bad,341));
+        let bad=std::panic::catch_unwind(||seek(Pose::IDENTITY,Vec3::ZERO,v,l)).is_err();
+        println!("st_scalar(x: {})=={}",v.to_bits(),refused(bad,342));
+        let bad=std::panic::catch_unwind(||seek(Pose{rotation:Quat{w:v,..Quat::IDENTITY},..Pose::IDENTITY},Vec3::ZERO,0.,l)).is_err();
+        println!("st_rotation(x: 0,y: 0,z: 0,w: {})=={}",v.to_bits(),refused(bad,344));
+        if v>=0. && v.is_finite() {
+            let bad=std::panic::catch_unwind(||arrive(Pose::IDENTITY,Vec3::X,v,1.,l)).is_err();
+            println!("st_radial(slow: {},reached: 1065353216)=={}",v.to_bits(),refused(bad,345));
+        }
+    }
+    for (n,i) in [(0,0),(1,0),(1,1),(2,1)] {
+        let bad=std::panic::catch_unwind(||follow(Pose::IDENTITY,&[Vec3::X,Vec3::Y][..n],i,0.,0.,l)).is_err();
+        println!("st_cursor(n: {n},index: {i})=={}",refused(bad,if n==0{346}else{347}));
     }
 }

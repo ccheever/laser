@@ -15,3 +15,15 @@ because the nonfinite norm guard was missing. Restoring the guard passed the
 original seeded law. The host still runs the spatial view, scratch retention,
 projection invalidation, neighbour ordering and work accounting. K streams
 each neighbour into a fixed ten-word reduction and computes the movement.
+
+## Blends and delivery
+
+The accumulator is sixteen u64 words including seven saved candidate words
+for bit-preserving fallback. K advances only through visited waypoints.
+The caller supplies iterator elements in order and renders K refusal codes.
+The finite, length, radius, plane, priority and weight decisions use the
+Rust tests and 145 three-arm records, including pairs with f32::MAX
+weights. Delivery builds use an additional package-specific cfg.
+The typed argument encoder, debug text, unwind and caller tracking remain
+Rust. K has no panic or unwinding and the current data module exposes
+only a limited set of typed diagnostic shapes.
