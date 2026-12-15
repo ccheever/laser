@@ -82,3 +82,12 @@ media direction strings formats` for the additional development sweep.
 It runs kmutate on one implementation file at a time with the reachable
 subset of the Wasm tests. The three constant-only data files contain no
 executable branches.
+
+## Scaffolding
+
+The adapter has 640 source lines under oracle/adapter, including the
+installer and isolated suite runner. The remaining oracle drivers,
+generators, mutation tools and K tests have 1,893 lines, plus the
+eight-line check.sh. These counts exclude vectors.tsv, benchmark samples
+and generated bindings. None of the scaffolding counts toward the 909
+assigned Rust lines.

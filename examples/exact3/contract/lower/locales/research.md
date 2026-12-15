@@ -142,3 +142,16 @@ Added distinct variants of equal length, singleton bit positions,
 incomplete transform fields, a transform-only region, a misplaced script
 and a five-letter variant. Reapplying the nine individual changes from
 the two reports against the expanded fixtures refused all nine.
+
+## Current build
+
+The pin in evidence.json is the authoritative build identity. The
+2f0700f0 [repeat benchmark](oracle/bench-current.csv) again accepted
+120,000 of 240,000 strings in each of eight pairs per implementation
+with 1,536 KiB peak RSS for the combined process. Scheduling noise was
+large enough to reverse the faster side between samples. These timings
+cover neither the table lookup nor the cost of the temporary Rust
+projections. On the 9a723f226 integration snapshot the lead's Python
+assembler included all 11 locale files in the requested order in a
+144-file source with no duplicate top-level names. The compilation
+and test counts reported here cover the standalone group join.
