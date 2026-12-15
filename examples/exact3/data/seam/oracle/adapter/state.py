@@ -75,3 +75,38 @@ def install(replace):
         };
         if call[3]!=0{store.socket_overload=Some(message.clone())}
         Err(DataError::Unavailable(message))''')
+    replace('store','is_granted','''let mut names=Vec::new();
+        let mut ends=Vec::new();
+        for g in &self.granted{names.extend(g.as_bytes());ends.push(names.len() as u32)}
+        seam_k::seam_store_membership(name.as_bytes(),&names,&ends).unwrap()''')
+    replace('store','read','''let v=self.values.get(name);
+        let action=seam_k::seam_store_read(name.as_bytes(),v.map_or(&[],Vec::as_slice),self.is_granted(name),v.is_some(),self.occupancy(name).map_or(0,|o|o as u32+1)).unwrap();
+        self.reads.set(self.reads.get()+usize::from(action!=0));
+        match action{
+            0|1=>Ok(None),
+            2=>Err(StoreError::Locked(name.to_owned())),
+            3=>Ok(Some(std::str::from_utf8(v.unwrap()).unwrap())),
+            _=>unreachable!()
+        }''','impl Store {')
+    for method in ['set','set_durable','forget','forget_durable']:
+        value='None' if method.startswith('forget') else 'Some(value)'
+        durable=str(method.endswith('durable')).lower()
+        replace('store',method,f'self.apply_k(name,{value},{durable})')
+    replace("source","handler",'''let own=self.0.handler.lock().unwrap_or_else(|e|e.into_inner()).clone();
+        match seam_k::seam_source_native_handler(u64::from(own.is_some()),2).unwrap(){
+            1=>own,_=>self.0.hosted.lock().unwrap_or_else(|e|e.into_inner()).clone()
+        }''')
+    replace("source","hosted_call",'''let call=self.0.hosted_call.lock().unwrap_or_else(|e|e.into_inner()).clone()?;
+        let slots=self.0.clone();
+        Some(std::sync::Arc::new(move |body:&[u8]|{
+            let key=crate::wire::optional(body.len()+4,|dst|seam_k::seam_source_native_key(body,&mut vec![0;body.len()],dst));
+            let cached=key.as_ref().and_then(|k|slots.sync.lock().unwrap_or_else(|e|e.into_inner()).as_ref().and_then(|table|table.get(k).cloned()));
+            match seam_k::seam_source_native_action(key.is_some(),cached.is_some(),matches!(&cached,Some(Some(_)))).unwrap(){
+                1=>call(body),
+                2=>Ok(br#"{"error":"NotSupportedError"}"#.to_vec()),
+                3=>Ok(cached.unwrap().unwrap()),
+                _=>unreachable!()
+            }
+        }))''')
+    replace("failure","error",'''let mut fields=[0;3];assert!(seam_k::seam_failure_new(message.as_bytes(),&mut fields).unwrap());
+        Failure{code:FailureCode::ALL[fields[0] as usize-1],message:message[..fields[1] as usize].into(),reason:message[..fields[2] as usize].into()}''')

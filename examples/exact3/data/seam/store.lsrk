@@ -169,3 +169,20 @@ pub fn seam_store_step(edit state: Slice[u64],edit slots: Slice[u32],edit data: 
 	state[1]+=1
 	if (action&16)!=0: state[3]+=1
 	return 0
+
+// Read decision for a borrowed snapshot. Action 0 skips a runner
+// key, 1 charges a miss, 2 reports locked, 3 lends the checked bytes.
+@export_abi
+pub fn seam_store_read(name,value: Slice[u8],granted,present: bool,occ: u32) -> u32:
+	facets no_gc, fuel
+	if seam_store_runner_owned(name): return 0
+	if not granted: return 1
+	if seam_presence_locked(occ): return 2
+	if not present or not gr_utf8(value): return 1
+	return 3
+
+@export_abi
+pub fn seam_store_membership(name,names: Slice[u8],ends: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if seam_store_runner_owned(name) or not gr_utf8(name): return false
+	return seam_fetch_template_argument(names:,ends:,name:)!=SEAM_NONE

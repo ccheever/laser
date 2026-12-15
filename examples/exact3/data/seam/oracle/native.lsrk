@@ -32,3 +32,9 @@ fn seam_test_pointer(raw,path: Slice[u8],graphql,ok: bool,want: Slice[u8]) -> bo
 		if id==JV_END: return not ok
 		if not jv_write(edit buf: result,t:,pool:,root: id): return false
 	return ok and result.len==want.len and jv_bytes(pool: result,at: 0,n: result.len,s: want)
+
+fn seam_test_untyped(data,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=seam_lib_untyped(data:,edit output: dst.as_mut_slice())
+	return n==want.len and gr_eq(a: dst.as_slice().take(n),b: want)

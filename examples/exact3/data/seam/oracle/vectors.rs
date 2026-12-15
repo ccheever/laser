@@ -18,9 +18,13 @@ fn main() {
     boundary::harvest();
     boundary::codecs();
     state::harvest();
+    state::access();
+    state::dispatch();
     session::harvest();
     fetch::harvest();
     fetch::project();
+    fetch::preload();
+    drawing::harvest();
     let tests = include_str!(concat!(
         env!("LANE_ROOT"),
         "/rust/data/seam/src/request_tests.rs"
@@ -68,6 +72,7 @@ fn bytes(call: String, expected: &[u8]) {
     );
 }
 mod boundary;
+mod drawing;
 mod fetch;
 mod session;
 mod state;
