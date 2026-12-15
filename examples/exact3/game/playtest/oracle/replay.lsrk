@@ -1040,3 +1040,12 @@ pub fn test_pt_ring_state() -> bool:
 	var buf: FixedArray[u8,9]=fixed_new()
 	if pt_retain(tick: 5,data: b"x",edit dst: buf.as_mut_slice().tail_mut(1)): return false
 	return pt_retain(tick: 5,data: b"x",edit dst: buf.as_mut_slice()) and buf[0]==5 and buf[8]==120
+
+@export_abi
+pub fn test_pt_quote_short() -> bool:
+	var a: FixedArray[u8,7]=fixed_new()
+	var zero: FixedArray[u8,1]=fixed_new()
+	if pt_quote(s: zero.as_slice(),edit dst: a.as_mut_slice())!=-1 or a[6]!=48: return false
+	if pt_quote(s: b"ab",edit dst: a.as_mut_slice().tail_mut(5))!=-1: return false
+	if pt_template(pattern: b"x$",msg: b"",a: 10,b: 0,edit dst: a.as_mut_slice().tail_mut(5))!=-1: return false
+	return pt_template(pattern: b"x$",msg: b"",a: 10,b: 0,edit dst: a.as_mut_slice().tail_mut(4))==3
