@@ -47,3 +47,11 @@ pub fn test_web_styles_url_escape_eof() -> bool:
 	if token.start!=raw.len or token.count!=3: return false
 	let end=b"width: close the CSS function, block or string before the end of the length"
 	return web_styles_scan_case(text: b"'x\ry'", expected: end, mask: 0, flags: 4)
+
+pub fn test_web_styles_var_delimiter() -> bool:
+	facets fuel
+	// A later identifier must not be used as the variable name after CDC.
+	let reason=b"width: var() needs a custom property name"
+	if not web_styles_scan_case(text: b"var(-->a)", expected: reason, mask: 0, flags: 4): return false
+	if not web_styles_scan_case(text: b"var(-->--exact-keyboard-inset-bottom)", expected: reason, mask: 0, flags: 4): return false
+	return web_styles_scan_case(text: b"var(<!--a)", expected: reason, mask: 0, flags: 4)
