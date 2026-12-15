@@ -113,24 +113,33 @@ committed census.tsv begins with 81 apps and 101 plans. The additional
 plans are frame and web-fixture/routes/appearance. A difference on stock keeps
 rung 3 open even if the candidates match exactly.
 
-## Missing production links
+## Product integration
 
-The binding facts used by paint.rs and baked.rs still require the styles
-group's guarded forms, linked declarations, open translate parser, theme,
-style and metric dispatch, plus the core literal parser. These are
-separate writers. The existing bytecode and links projections can
-supply individual literal and forest decisions. They cannot resolve
-the whole declaration. Session, windows and core also need to wire
-property and generation reads and consume turn writes. In the interim
-the partial port takes table inputs. Rust still walks the plan, mounts
-the values and publishes the writes in the adapter.
+No compiler capability blocks the five local implementations. The
+Lean cutpoint reproducer in repro/failure.lsrk costs zero remaining
+lines after the K helper split. The census gate affects all 2,014
+lines at rung 3. Other writers still own the plan, style, parser,
+window, session and turn operations called by the Rust overlay.
+Building a wholly K product requires connecting those groups.
+
+The first new adapter build caught a transform-origin mask conversion.
+
+    error[E0308]: mismatched types
+       --> engine/core-plan/src/paint.rs:171:13
+        |             m,
+        |             ^ expected `u32`, found `u8`
+
+The equality record now widens the byte with m.into().
 
 ## Lead join
 
-At 9a723f226 the combined.py join reported
+At aa1a78cb3 oracle/combined.py line 117 stops in joined().
 
-    ValueError: SC_NONE defined in both sites/vendor/schema/selected.lsrk and native/vendor/join0.lsrk
+    prior, = re.findall(pattern, peer, re.M)
+    ValueError: not enough values to unpack (expected 1, got 0)
 
-A separate diagnostic without native failed with unknown base_read_decimal,
-base_padded and PLAN_CODE_LAYOUT. Neither group is owned here. The
-smaller linked test with the actual bytecode and links functions passes.
+The schema definitions moved to vendor/schema/common.lsrk in sites
+and native. After selecting the two shared declarations from that
+file, a scratch diagnostic found duplicate base_Decimal and
+PLAN_CODE_LAYOUT providers. NOTES.md records the assembly that avoided
+these conflicts. The lead files and other group manifests are unchanged.
