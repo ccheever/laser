@@ -202,3 +202,6 @@ path="lib.rs"
                 supplied.add(point.key.clone())).unwrap() {return Err(Refusal::WrongPage)}
 ''')
     segment('pages','row.stamp <= capture && order == current',' {\n','col_boundary::col_omit(order,&current,row.stamp,capture).unwrap()')
+    change=p/'window/change.rs'
+    change.write_text(change.read_text().split('pub(super) fn diff')[0]+
+        Path('oracle/adapter/packet.rs').read_text()+Path('oracle/adapter/diff.rs').read_text())

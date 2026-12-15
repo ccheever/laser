@@ -15,14 +15,14 @@
       ],
       "lean": {
         "native64": {
-          "approved": 604,
-          "residual": 277,
-          "functions": 104
+          "approved": 641,
+          "residual": 339,
+          "functions": 107
         },
         "wasm32": {
-          "approved": 604,
-          "residual": 277,
-          "functions": 104
+          "approved": 641,
+          "residual": 339,
+          "functions": 107
         },
         "spans_native": {
           "approved": 34,
@@ -64,6 +64,7 @@
       "by_case": {
         "delivery": 112,
         "committed": 16,
+        "diff": 35,
         "credit": 80,
         "projection": 24,
         "near": 128,
@@ -89,13 +90,13 @@
         "rank": 3,
         "read": 169
       },
-      "three_arm_tests": 25,
+      "three_arm_tests": 26,
       "writes_tests": 1,
       "spans_tests": 1,
-      "wasm_tests": 24,
-      "vectors": 2748,
-      "sha256": "6382f9bf3d5338b806440b1e184f0c88120ab04c9ad7d58f9ec438a3c90dcdcc",
-      "mutations": 59
+      "wasm_tests": 25,
+      "vectors": 2783,
+      "sha256": "26993b8e853b2aacde7a4c8621d953fc758d19a93fa0487fa11866a688440ee5",
+      "mutations": 63
     },
     "3": {
       "commands": [

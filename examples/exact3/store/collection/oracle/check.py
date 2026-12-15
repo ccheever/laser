@@ -38,7 +38,7 @@ def literal(b):
     return 'b"'+''.join('\\x%02x'%v for v in b)+'"'
 
 ex=workspace(stock)
-src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/002/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint vendor/base/002/text coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages'.split())
+src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/002/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint vendor/base/002/text coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change'.split())
 module=s/'col.lsrk'
 module.write_text(src)
 run(laser,'build',module,'--release','--lean','--target=native64','--emit-abi',s/'native','--static-lib',s/'native/libcol.a',log='native.log')
@@ -136,12 +136,13 @@ seeds.extend([("if a!=b: return 0","if a!=b: return 1"),("dst[6]=11","dst[6]=12"
 seeds.extend([('version>=generation or displaced','version>generation or displaced'),('words[0]>=generation','words[0]>generation'),('if tag>5: return false','if tag>4: return false'),('dst[at]=as_u8(tag)','dst[at]=as_u8(tag+1)')])
 seeds.extend([('if seq<=head:', 'if seq<head:'),('if needs_strict and not strict','if needs_strict and strict'),('if completion==1 or owed','if completion==1 and owed'),('if completion==2: flags','if completion==1: flags'),('complete or steps==9','complete and steps==9'),('if reply==1 and not pressured','if reply==1 and pressured'),('if plan[0]!=0 or','if plan[0]==0 or'),('if prefix>plan[4]', 'if prefix<plan[4]'),('if found[0]>version','if found[0]>=version')])
 seeds.extend([('repaired or base==prior','repaired and base==prior'),('if superseded and not refresh','if superseded and refresh'),('return a>0 and b>0','return a>=0 and b>0'),('dst[family.len]=0','dst[family.len]=1'),('count>=limit: return false','count>limit: return false'),('id!=bound: return 1','id==bound: return 1'),('at: 16)==counter','at: 16)!=counter'),('count<1 or count>8','count<1 or count>7'),('a: at,b: hi)<0','a: at,b: hi)<=0'),('stamp<=capture and','stamp<capture and')])
+seeds.extend([('tag: 1,index: j','tag: 2,index: j'),('tag: u32=2','tag: u32=1'),('tag=3','tag=2'),('tag: 4,index: i','tag: 1,index: i')])
 # Compile independent copies of the changed definitions and their callers
 # together. Each copy must fail its own named test on the real vectors.
 targets=('key key key key read start start start start start start rank declaration digest '
     'cover cover trim trim shape origin paged paged bounds space slice slice slice '
     'job job job job delivery delivery committed committed reclaim reclaim reclaim reclaim cut '
-    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules').split()
+    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()
 assert len(targets)==len(seeds)
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const )(\w+)',src+test,re.M))
 blocks={m[1]:(src+test)[m.start():decls[i+1].start() if i+1<len(decls) else None] for i,m in enumerate(decls)}

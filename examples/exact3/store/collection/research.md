@@ -130,3 +130,15 @@ carriers. The first Rust probe failed E0382 by moving a cut in a loop.
 Borrowing the cut as the original reader does fixed the probe.
 Rust still owns leases, row sets, page staging and store calls. Origin
 edit admission uses encoded full heads, including operation identity.
+
+### Window receipts
+
+K owns matching, descending deletion, insertion points, moves with
+retained old bodies and final updates. The adapter materializes edits
+from row handles. It copies the bounded views through Wire. This costs
+extra allocation and the matcher is quadratic up to the 256-row cap.
+The original diff runs on synthetic held rows built from the message
+fixture. 35 pairs compare the full edit order and row references.
+2,783 vectors, 63 mutations, 313 + 16 integrated passes. The first
+combined build confused two helpers named col_change and reported
+an output mode error on a job decoder call. Renamed the edit writer.

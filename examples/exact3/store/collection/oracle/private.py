@@ -35,5 +35,7 @@ use super::vector;
         ('edit','origin','if edit.collection != origin.collection.id', '        let successor = OriginHead'),
         ('offer','pages','if !position.order.starts_with','            let old = point::gather'),
         ('omit','pages','row.stamp <= capture && order == current',' {\n')]:
-        decision=decision.replace('/*'+marker+'*/', section(file,start,end))
+        decision=decision.replace('omit_marker!()' if marker=='omit' else '/*'+marker+'*/', section(file,start,end))
     (ex/'private.inc').write_text(text+open('oracle/private.rs').read()+code+decision)
+    changes=open('oracle/diff.rs').read().replace('/*diff*/',section('window/change','pub(super) fn diff')).replace('/*packet*/',open('oracle/adapter/packet.rs').read())
+    with (ex/'private.inc').open('a') as f: f.write(changes)
