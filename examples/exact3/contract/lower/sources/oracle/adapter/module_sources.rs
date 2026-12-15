@@ -51,6 +51,7 @@ impl Lowerer<'_>{
         let mut work=vec![0;2*file.modules.len()];
         let mut dst=vec![0;1+signatures.len()*3];
         let status=cl_ffi::cl_declare_module_sources(&p.data,&p.rows[..start],&p.rows[start..end],&p.rows[end..],&mut work,&mut dst).unwrap();
+        crate::pack::reached("module_sources");
         if status==1 {
             let (i,j)=(dst[0] as usize,dst[1] as usize);
             let m=&file.modules[j];

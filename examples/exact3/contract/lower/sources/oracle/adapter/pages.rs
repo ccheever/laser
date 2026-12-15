@@ -15,7 +15,8 @@ impl Lowerer<'_> {
         let mut ok=false;
         for stage in 0.. {
             let op=cl_ffi::cl_lower_pages(resource.0,reference,ty,pages.max_pages,stage,ok,&mut row).unwrap();
-            match op {
+            crate::pack::reached("pages");
+        match op {
                 1=>next=Some(self.expr_code(&pages.next,&scope.page_next(pages,item.unwrap(),cursor),0)?),
                 2=>{asm=page_query_key(self.b.plan(),resource,next.unwrap()).ok();ok=asm.is_some();}
                 3=>key=Some(self.b.code(asm.take().unwrap())),

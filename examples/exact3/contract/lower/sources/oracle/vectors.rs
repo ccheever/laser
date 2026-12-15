@@ -11,7 +11,9 @@ include!("fetch.rs");
 include!("fetch_private.rs");
 include!("fixtures.rs");
 mod requests;
+mod modules;
 fn main() {
+    modules::vectors();
     fixtures();
     requests::vectors();
     tool_cases();

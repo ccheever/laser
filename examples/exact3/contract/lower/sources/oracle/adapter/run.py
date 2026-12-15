@@ -10,7 +10,7 @@ if overlay.exists():
 shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
 lower=overlay/'contract/lower/src'
 with (lower/'lib.rs').open('a') as f:
-    f.write('\nmod pack;\n')
+    f.write('\nmod graph;\nmod pack;\n')
 for f in here.glob('*.rs'):
     code=f.read_text()
     original=lower/f.name
@@ -34,6 +34,10 @@ env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
 results={}
 for package in ['contract-lower','exact-engine-origin']:
     cmd=['cargo','test','--offline','--locked','-p',package]
+    trace=work/('trace-'+package)
+    if trace.exists():shutil.rmtree(trace)
+    trace.mkdir()
+    env['CL_SOURCE_TRACE']=str(trace)
     log=work/(package+'.log')
     with log.open('w') as stream:
         r=subprocess.run(cmd,cwd=overlay,env=env,stdout=stream,stderr=subprocess.STDOUT)
@@ -45,5 +49,7 @@ for package in ['contract-lower','exact-engine-origin']:
     passed,failed,ignored=[sum(map(int,col)) for col in zip(*rows)]
     assert passed>0 and failed==0
     results[package]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored)
+    results[package]['reached']=sorted(p.name for p in trace.iterdir())
+    assert results[package]['reached']
     print(package,results[package],flush=True)
 (work/'integration.json').write_text(json.dumps(results))

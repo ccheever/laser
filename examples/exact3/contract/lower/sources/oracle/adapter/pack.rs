@@ -117,3 +117,9 @@ impl Pack {
         }
     }
 }
+pub fn reached(name:&str){
+    if let Some(dir)=std::env::var_os("CL_SOURCE_TRACE"){
+        let path=std::path::Path::new(&dir).join(name);
+        let _=std::fs::OpenOptions::new().create_new(true).write(true).open(path);
+    }
+}

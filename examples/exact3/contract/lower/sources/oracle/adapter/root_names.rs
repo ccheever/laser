@@ -14,7 +14,8 @@ fn positions(names: &[&str], states: Option<usize>) -> Vec<u32> {
     } else {
         cl_ffi::cl_root_names_first(&data, &ends, &mut slots, &mut indices)
     }.unwrap();
-    assert_ne!(count, u32::MAX);
+    crate::pack::reached("root_names");
+        assert_ne!(count, u32::MAX);
     indices.truncate(count as usize);
     indices
 }

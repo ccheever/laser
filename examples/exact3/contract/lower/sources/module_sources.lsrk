@@ -102,8 +102,8 @@ fn cl_sources_insert(data: Slice[u8], seeds, modules: Slice[u32], at, size, ordi
     else:
       let p=(j-split)*13
       cmp=base_compare(a: name, b: data.tail(modules[p]).take(modules[p+1]))
-    if cmp==0: return count
-    if cmp<0:
+    if cmp<=0:
+      if cmp==0: return count
       pos=i
       break
   var k=count

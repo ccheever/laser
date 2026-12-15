@@ -56,7 +56,8 @@ pub(crate) fn check(decl:&SourceDecl,params:&[Ty])->Result<Fetch,Vec<LowerError>
     let mut row=vec![0;16+decl.lines.len()];
     let mut errors=vec![0;4*(decl.lines.len()*2+8)];
     let count=cl_ffi::cl_sources_check(&p.data,lines,signature,decl.profile==SourceProfile::RemoteX3rs,&mut origin,&mut row,&mut errors).unwrap();
-    if count!=0 {
+    crate::pack::reached("fetches");
+        if count!=0 {
         let mut msg=vec![0;512+2*p.data.len()+decl.name.len()+4*params.len()];
         return Err(errors[..count as usize*4].chunks_exact(4).map(|issue|{
             let n=cl_ffi::cl_sources_request_message(&p.data,lines,signature,decl.name.as_bytes(),&origin,issue,&mut msg).unwrap();

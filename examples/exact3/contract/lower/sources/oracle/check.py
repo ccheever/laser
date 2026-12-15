@@ -98,12 +98,12 @@ else:
         print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',log='bench'))
         sys.exit(0)
 
-cargo=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','contract-types','-p','exact-plan']
+cargo=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','contract-types','-p','exact-plan','-p','serde_json']
 run(*cargo,cwd=tree,log='reference')
 deps=['-L',f'dependency={target}/release/deps','--extern',f'contract_lower={target}/release/libcontract_lower.rlib']
 for d in sorted(target.glob('release/build/*/*/out')):
     deps.extend(['-L', f'dependency={d}'])
-for crate in ['contract_syntax','contract_types','exact_plan']:
+for crate in ['contract_syntax','contract_types','exact_plan','serde_json']:
     deps.extend(['--extern',f'{crate}={target}/release/lib{crate}.rlib'])
 shutil.copyfile(tree/'contract/lower/src/root_names.rs',work/'root_names.rs')
 shutil.copyfile(oracle/'roots.rs',work/'roots.rs')
@@ -133,6 +133,12 @@ lines+=['  method "POST"\n  body '+v+'\n' for v in ['json','"json"']]
 lines+=['  method "GET"\n  body json\n','  body json\n','  pointer "/a~"\n','  method "GET"\n  graphql "{ items }"\n','  graphql "{ query }"\n','  pointer "/a"\n  pointer "/b"\n  pointer "/c"\n','  next "/next"\n']
 helpers="fn served_lines() -> Vec<&'static str>{vec!["+','.join(map(json.dumps,lines))+"]}\n"
 (work/'requests.rs').write_text(fetch[:fetch.index('type Signatures')]+fetch[fetch.index('fn pointer_ok'):fetch.index('#[cfg(test)]')]+helpers+(oracle/'requests.rs').read_text())
+modules=(tree/'contract/lower/src/module_sources.rs').read_text()
+selection=modules[modules.index('let mut sources'):modules.index('let fetches')]
+selection=selection.replace('let views = crate::native_typed::used_extensions(&self.cx, view);','')
+(work/'module_private.rs').write_text(modules[modules.index('pub(crate) fn mark_compiled_effects'):] +
+    "impl Lowerer<'_>{fn selection(&self,file:&File,root_types:&ComponentTypes,views:Vec<String>)->Result<Vec<String>,Vec<LowerError>>{" +selection+"Ok(sources.into_keys().collect())}}")
+shutil.copyfile(oracle/'modules.rs',work/'modules.rs')
 driver('vectors',*deps)
 raw=run('./vectors',log='vectors')
 if sys.argv[1:]==['harvest']:

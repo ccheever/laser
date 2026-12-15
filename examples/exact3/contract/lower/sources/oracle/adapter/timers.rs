@@ -13,7 +13,8 @@ impl Lowerer<'_>{
             let bits=match &t.timer.0 {Expr::Number(x,_)=>Some(x.to_bits()),_=>None};
             let mut row=[0;8];
             let reason=cl_ffi::cl_declare_timers(&p.data,&p.rows[..start],&p.rows[start..],t.timer.1.as_bytes(),t.kind as u32,bits.is_some(),bits.unwrap_or(0),t.gate.is_some(),t.key.is_some(),&mut row).unwrap();
-            if reason!=0 {
+            crate::pack::reached("timers");
+        if reason!=0 {
                 let (id,span)=match reason{
                     1=>("lower-change-task",t.span),2=>("lower-timer-literal",t.timer.2),
                     3=>("lower-timer-interval",t.timer.2),4=>("lower-timer-wait",t.options[row[0] as usize].2),

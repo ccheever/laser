@@ -37,6 +37,7 @@ impl Lowerer<'_>{
             2=>return crate::err("lower-surface-signature",format!("Drawer {name}: place the call on a canvas with a checked argument signature"),span),
             0=>(),_=>unreachable!()
         }
+        crate::pack::reached("surface_signatures");
         let signature=capture.then(||checked.unwrap().iter().map(|t|SurfaceType::checked(t,&self.types.shapes,0)).collect());
         let mut codes=Vec::new();
         for arg in args {
