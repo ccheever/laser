@@ -3259,5 +3259,44 @@
       "contextual_attributes_are_refused_elsewhere": "9a03a61a137714dd0d997935c3bd677816e448c2ade19b31ad31af3ddcee2479",
       "miswiring::a_template_location_names_its_path": "18895671b637fdf9064b202fb9b7478b62bff62d9b7c6248ba455a198441a89b"
     }
+  },
+  "sample_replay": {
+    "revision": "306ec141c",
+    "initial": "kmutate --seed 1 --max 5 --jobs 1 across lead revisions",
+    "original_counts": {
+      "SURVIVED": 24,
+      "refused": 111
+    },
+    "documented_equivalent": 4,
+    "commands": [
+      "python3 -B oracle/audit.py lex",
+      "python3 -B oracle/audit.py cursor"
+    ],
+    "unchanged_lex": 62,
+    "unchanged_cursor": 88,
+    "rerun": "20 behavior changes plus the second statement window disjunction. ASCII trim change applied to the caller of base_whitespace.",
+    "rejections": [
+      "0 lex/cook.lsrk 68 1 ['test_cs_mismatched_closer_stack']",
+      "1 cursor/cst_build.lsrk 171 1 ['test_cs_cst_crossing_reject_invalid']",
+      "2 cursor/declarations.lsrk 101 1 ['test_cs_cursor_decl_capacity']",
+      "3 lex/grammar_table.lsrk 15 1 ['test_cs_word_window_bounds']",
+      "4 lex/literals.lsrk 47 1 ['test_cs_string_trim_and_retry']",
+      "5 lex/literals.lsrk 92 1 ['test_cs_string_trim_and_retry']",
+      "6 cursor/parser.lsrk 109 1 ['test_cs_cursor_hidden', 'test_cs_cursor_decl_result', 'test_cs_declarations_0']",
+      "7 lex/queries.lsrk 6 1 ['test_cs_query_refusals']",
+      "8 lex/queries.lsrk 7 1 ['test_cs_query_refusals']",
+      "9 lex/queries.lsrk 20 1 ['test_cs_query_refusals']",
+      "10 lex/queries.lsrk 20 1 ['test_cs_query_refusals']",
+      "11 lex/rows.lsrk 84 1 ['test_cs_attr_block_empty_prefix']",
+      "12 shared.lsrk 36 1 ['test_cs_no_publication']",
+      "13 lex/text.lsrk 64 1 ['test_cs_template_nested_quote_budget']",
+      "14 lex/type_display.lsrk 74 1 ['test_cs_type_root_guard']",
+      "15 lex/type_display.lsrk 74 1 ['test_cs_type_root_guard']",
+      "16 cursor/matches.lsrk 28 1 ['test_cs_cursor_match_capacity']",
+      "17 cursor/side.lsrk 14 1 ['test_cs_cursor_map_tag']",
+      "18 cursor/statements.lsrk 131 1 ['test_cs_cursor_statement_window']",
+      "19 cursor/statements.lsrk 131 1 ['test_cs_cursor_statement_window']",
+      "20 cursor/statements.lsrk 132 1 ['test_cs_cursor_statement_window']"
+    ]
   }
 }

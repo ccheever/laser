@@ -1506,3 +1506,21 @@ The twentieth tree comparison repeated the 28 passing tests and the
 same three stock and installed failures. Retired that superseded
 aggregate after tree finished with exit 0 as the shared disk approached
 capacity. The same upstream is in the twenty-first run.
+
+## Replaying sampled changes at 306ec141c
+
+Across the initial seed 1 samples in the lead revisions, kmutate
+tried five changes in each of 27 production files. The generated
+debug_ranges table had no candidate. Of 135 changes, 111 failed
+a test on the first attempt and 24 passed. Four were equivalent
+on reachable inputs. See mutation-survivors.tsv.
+
+Ran oracle/audit.py over the current lexer and cursor, then again
+after each of the other 20 changes in an isolated copy. The former
+local ASCII whitespace predicate now calls the base. Simulated the
+same loss of codes 9 through 13 at that call site. Tried changing
+each of the two disjunctions on the statement window line separately,
+bringing the replay to 21 runs. All 21 failed a named test. The two
+unchanged programs passed 62 and 88 tests respectively. The list
+of failing tests is in lead-evidence.json. This bounded sample leaves
+other possible mutations untested.
