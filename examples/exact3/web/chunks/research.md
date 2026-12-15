@@ -226,3 +226,17 @@ the new script's pair and seven-group checks. The new pair verifies
 1,100 sites and retains 736. The wider build approves 5,012 and retains
 2,546. Each native and Wasm export table contains the 13 chunk functions.
 The 34-group assembly still fails in other groups as documented in NOTES.
+
+## Final integration result
+
+The corrected aggregate command completed all stages and exited 1. Its
+88 unfiltered web summaries include the passing doctest. The result was
+1,037 passed, 47 failed and 250 ignored with all seven chunk tests passing.
+The bake dependent passed seven tests. Routes passed 84, failed seven
+and ignored 21. A set comparison of the final failures with the earlier
+unmodified Rust logs found no additions or omissions for either package.
+The original web control selected only those 47 names. Its exact invocation
+and the route control are preserved in the earlier evidence at 54f13b643.
+The current [evidence](evidence.json) contains the freshly measured results,
+including each failing name and diagnostic excerpt. The group remains at
+rung 2. The repository checks passed, including 22 budget tests.
