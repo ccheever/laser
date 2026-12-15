@@ -95,6 +95,14 @@ input. The emitter still needs checked terms and its record cache.
 
 ## forma_edit
 
+Use `shared/session_state.lsrk` for `src/forma_contract.rs::plan`.
+Replace `CompileSession::new` with `cli_session_new`, overlay changes
+with `cli_session_contract` and scope `compile_path_all` with
+`cli_session_enter` and `cli_session_leave`. Pass the same session cache
+to all five integration fixtures named in SEAMS.tsv. Validation and
+the diagnostic payload remain the compiler's responsibility. The K
+session entry does not by itself implement the compiler.
+
 Import `shared/source_table.lsrk`. For `src/forma_contract.rs` and the five test
 rows, feed the loaded path and origin from `cli_source_unit` into the
 graph. Use `cli_source_find` for a changed path and
@@ -144,6 +152,16 @@ original order. Keep warning and fatal lists separate when calling
 12 inputs once the design-row producer is available.
 
 ## session
+
+Stage `shared/session_state.lsrk` with `shared/context.lsrk` and
+`shared.lsrk`. In `src/session.rs`, replace `new`, `set_workspace_policy`,
+`set_contract_overlay`, `clear_contract_overlays` and `set_design_overlay`
+with `cli_session_new`, `cli_session_policy`, `cli_session_contract`,
+`cli_session_clear` and `cli_session_design`. For `with_cx`, use
+`cli_session_enter` before invoking the compiler, including for a
+cached compile. After the operation returns, call `cli_session_leave`
+even on a compile refusal. Discard a trapped attempt. The caller still
+supplies the content-addressed cache and observed-path list.
 
 Import `shared/context.lsrk` for cx.rs. Replace `empty` with
 `cli_context_empty`, both Contract lookups with
@@ -199,3 +217,6 @@ six grants tests, seven account cases and five MIDI cases. Stock passed
 2,275 Contract tests and failed 116. The adapter passed 2,276 and
 failed 115. Both ignored four and passed all 19 exact-agent-mcp tests.
 Only stock failed the growth timing check. Both Cargo exits were 101.
+
+On 335a4d45 the session build passed all 14 joined tests on the three
+native arms and on wasm32. All 40 session-state mutations were refused.

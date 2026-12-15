@@ -73,3 +73,20 @@ zips source columns in load order. All fields are u32 IDs.
 
 An error's related ID selects a half-open range in the related-location
 arena. Never overlap the mutable region with another live error's list.
+
+## Session entry and return
+
+Use [session_state.lsrk](shared/session_state.lsrk), context.lsrk and
+shared.lsrk. The session, compile context and active and configured
+policy records retain their original v1 layouts. A compilation holds
+the session exclusively from enter to leave.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_session_new(store, cache)` | Bind an unused overlay map and session cache. |
+| `cli_session_policy(edit session, policy)` | Swap an optional workspace policy ID, returning its previous ID. |
+| `cli_session_contract(edit overlays, session, raw, key, text)` | Set both spellings in the session's current map. |
+| `cli_session_clear(edit session, fresh)` | Replace all Contract overlays with a fresh map and return the old ID. |
+| `cli_session_design(edit designs, edit session, key, text)` | Set a revision or clear with two absent IDs. |
+| `cli_session_enter(session, policies, edit active, edit cx)` | Install a fresh compile context and active policy with zero bytes charged. Fail without changing the prior context. |
+| `cli_session_leave(edit session, cx)` | Verify borrowed IDs and carry back the design revision after a normal return, including a refusal. |
