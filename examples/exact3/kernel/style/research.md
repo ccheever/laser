@@ -1098,3 +1098,12 @@ grammar_and_recursion.rs. The font-stretch case did not reach K
 until the effects dispatch landed. An isolated run of every case
 after 33d225c5b passed and rejected a binding skip in each case.
 The root check now records the trace and the skip per case.
+
+[observed] The combined root check on 9d7587d8 compared
+23,796 fixed records and 85,000,000 generated inputs across entries.
+All 996 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 627 seeded changes
+and distinguished all 184 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 4,687 approved and 2,027 residual
+sites. Wasm had 4,687 approved and 2,027 residual sites.
