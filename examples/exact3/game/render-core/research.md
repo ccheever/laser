@@ -488,3 +488,10 @@ The splice generator compares one million valid Rust strings,
 including controls, repeated closers and non-ASCII scalars.
 The original API takes a String, so invalid UTF-8 is outside its
 domain. Callback and retained-resource ownership remain open.
+
+## Device commands
+
+device/research.md records the distinct-span regression, heap and
+stack costs, extra declaration cases and the proposed compaction
+loan. Keep the host device as the executor. The GPU maps still
+need a common K owner with the frame producer.

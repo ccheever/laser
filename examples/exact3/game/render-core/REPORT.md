@@ -10,9 +10,9 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 22 | 43 | 65 | 23,431 |
+| 0 | 15 | 43 | 58 | 20,806 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 6 | 0 | 6 | 1,762 |
+| 2 | 13 | 0 | 13 | 4,387 |
 | 3 | 25 | 32 | 57 | 16,223 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
@@ -330,3 +330,13 @@ exports. The 53 records cases include the six records unit tests,
 two membership tests and two counted unit tests. All 160 observed
 K bypasses caused failures. The original traversal of payload users
 and per-scope ownership remain open in BLOCKERS.md.
+
+## Device differential
+
+All 21 tests passed on native and Wasm. The first build reported
+invalid assignment target for *= in a one-line loop. An explicit
+assignment fixed it. The Rust harness initially named Stages::Both
+and rustc reported E0599. The pin calls it VertexFragment. After
+adding mixed visibility, empty spans and exact range endpoints, all
+243 generated mutations and 29 directed changes failed as required.
+The zero-base comparison regressed on both controls.

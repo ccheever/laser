@@ -98,7 +98,7 @@ def prepare(run, work, rust, target, laser, trace=False):
         order.write_text(module['order_module'](order.read_text()))
         poses=overlay/'game/render-core/src/poses.rs'
         poses.write_text(module['poses_module'](poses.read_text()))
-        for group in ('values','keys','spatial','assets','records','producer'):
+        for group in ('values','keys','spatial','assets','records','producer','device'):
             script=here.parents[1]/group/'oracle/prepare.py'
             if script.is_file():
                 runpy.run_path(str(script))['install'](overlay/'game/render-core/src')
@@ -233,6 +233,17 @@ def integrate(run, work, rust, target, laser):
             cases=re.findall(r'test '+key+r'::(\w+)(?: - should panic)? \.\.\. ok',log)
             assert len(cases)==n,(key,cases)
             groups['producer'][key]=cases
+    if (here.parents[1]/'device/oracle/prepare.py').exists():
+        files+=['buffers.rs','gpu.rs','gpu/emit.rs','gpu/msaa.rs','gpu/named.rs','gpu/pipelines.rs','zero_base.rs']
+        groups['device']={}
+        for key in ['gpu','frame_buffers','lazy_pipelines','schedule2','zero_base']:
+            cases=re.findall(r'test '+key+r'::(\w+)(?: - should panic)? \.\.\. ok',log)
+            assert cases,key
+            groups['device'][key]=cases
+            if key in ('gpu','frame_buffers','schedule2'):
+                pixels=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
+                           key+'::','--','--show-output','--test-threads=1',cwd=overlay/'game',label=key+'.log')
+                readback(key,pixels,len(cases))
     import bypass
     witnesses=bypass.check(work,overlay,log)
     return dict(files=files,refused_bypasses=witnesses,group_cases=groups,dependent='exact-game-2d',

@@ -497,3 +497,17 @@ request with a typed loan for the selected resource. The optional
 displayed-time and shader hooks also still live in Registered.
 The user-facing static Adding borrow remains a Rust restriction.
 See the clip conversion reproducer above for the phase cast.
+
+## Device handles and host commands
+
+Run device/check.sh and inspect the staged gpu/emit.rs and
+gpu/named.rs. A binding transition needs the actual typed handle
+from the host. A named retirement also walks the input groups
+referencing that exact generation. K owns the transition and the
+release decisions. The Rust adapter still owns those tables and
+Command values. To reproduce the remaining dependency, omit the
+host group lookup before SetBindGroup and rerun the suite's
+two_producers_draw_in_one_pass case. The device requires a live
+group handle from this generation. The remaining port needs a
+shared K handle table and command sink for this protocol. The
+other retained state is listed in device/coverage.csv.
