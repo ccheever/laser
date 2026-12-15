@@ -48,7 +48,9 @@ pub fn hw_declare(edit rows: Slice[u32], used: u32, keys: Slice[u8], start, id: 
 	rows[i+2]=id
 	rows[i+3]=2
 	if formed: rows[i+3]=1
-	rows[i+11]=as_u32(hw_quote_len(s: name, start: 0, end: name.len)+2)
+	let cost=hw_quote_len(s: name, start: 0, end: name.len)+2
+	rows[i+11]=HW_LIMIT
+	if cost<as_u64(HW_LIMIT): rows[i+11]=as_u32(cost)
 	return used+HW_ROW
 
 @export_abi

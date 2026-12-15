@@ -61,8 +61,10 @@ pub fn hw_observe(named: Slice[u64], tick: u64, linear: bool, edit stats: Slice[
 	return hit
 
 @export_abi
-pub fn hw_count(previous, add: u64) -> u64:
-	return previous+add
+pub fn hw_count(edit total: Slice[u64], add: u64) -> bool:
+	if add>HW_MAX-total[0]: return false
+	total[0]+=add
+	return true
 
 @export_abi
 pub fn hw_report(ticks, entries: u64, fault: bool, edit saved: Slice[u64]) -> u64:
