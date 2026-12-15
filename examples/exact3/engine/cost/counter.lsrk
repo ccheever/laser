@@ -1,0 +1,26 @@
+// A host record answers a process-counter request. Only status 0 can
+// authorize a timed callback or publish its charge.
+@export_abi
+pub fn ec_counter(supported, success: bool, instructions: u64) -> u32:
+	if not supported: return 1
+	if not success: return 2
+	if instructions==0: return 3
+	return 0
+
+@export_abi
+pub fn ec_marked(a, before, ns, b, after: u64, edit dst: Slice[u64]) -> u32:
+	if dst.len<3: return 4
+	if b<a or after<before: return 5
+	let cost=EcCost(instructions: b-a, ns:)
+	dst[0]=cost.instructions
+	dst[1]=cost.ns
+	dst[2]=after-before
+	return 0
+
+// One protected host operation per request. A failed record raises its
+// diagnostic before the host asks for the next operation.
+@export_abi
+pub fn ec_measure(step: u32) -> u32:
+	if step==0 or step==2: return 1
+	if step==1: return 2
+	return 0

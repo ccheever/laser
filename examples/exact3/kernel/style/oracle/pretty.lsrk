@@ -1,0 +1,32 @@
+@export_abi
+pub fn test_ks_pretty() -> bool:
+	facets no_gc, fuel
+	let data=KS_PRETTY
+	var p: u32=0
+	var buf: FixedArray[u8,512]=fixed_new()
+	var attempts: FixedArray[u8,16]=fixed_new()
+	while p<data.len:
+		let pretty=data[p]!=0
+		let n=data.read_u32_le(p+1)
+		let m=data.read_u32_le(p+5)
+		let tail=data.tail(p+9)
+		let count=ks_position_try_fallbacks_parse(text: tail.take(n), edit dst: attempts.as_mut_slice())
+		if count<0 or m==0: return false
+		let all=attempts.as_slice()
+		let items=all.take(as_u32(count))
+		let short=ks_position_try_fallbacks_debug(items:, pretty:, edit dst: buf.as_mut_slice().take_mut(m-1))
+		if short!= -2-as_i64(m): return false
+		let written=ks_position_try_fallbacks_debug(items:, pretty:, edit dst: buf.as_mut_slice().take_mut(m))
+		if written!=as_i64(m): return false
+		p=p+9+n
+		for i in 0..<m:
+			if buf[i]!=data[p+i]: return false
+		p+=m
+	return p!=0
+
+@export_abi
+pub fn test_ks_debug_transport() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,16]=fixed_new()
+	if ks_position_try_fallbacks_debug(items: b"\x00", pretty: false, edit dst: buf.as_mut_slice())!= -1: return false
+	return ks_position_try_fallbacks_debug(items: b"\x0a", pretty: true, edit dst: buf.as_mut_slice())== -1

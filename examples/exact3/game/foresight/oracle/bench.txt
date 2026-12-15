@@ -1,21 +1,21 @@
 hitstop_10000,rust_ns,k_ns,checksum
-0,314584,322709,85644417870000
-1,314541,313250,85644417870000
-2,428542,351584,85644417870000
-3,313917,307417,85644417870000
-4,346958,317208,85644417870000
-5,313083,314375,85644417870000
-6,314042,426083,85644417870000
-7,341625,1108875,85644417870000
-8,401250,309334,85644417870000
-9,314792,311458,85644417870000
-10,331417,316459,85644417870000
-        0.13 real         0.00 user         0.00 sys
+0,286542,357042,85644417870000
+1,310833,287375,85644417870000
+2,412208,417833,85644417870000
+3,398625,361958,85644417870000
+4,401417,285583,85644417870000
+5,286291,295542,85644417870000
+6,287167,283541,85644417870000
+7,285875,287916,85644417870000
+8,286458,287208,85644417870000
+9,285917,285333,85644417870000
+10,286250,285000,85644417870000
+        0.17 real         0.00 user         0.00 sys
              2129920  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
                    0  average unshared stack size
-                 327  page reclaims
+                 325  page reclaims
                    0  page faults
                    0  swaps
                    0  block input operations
@@ -24,7 +24,7 @@ hitstop_10000,rust_ns,k_ns,checksum
                    0  messages received
                    0  signals received
                    0  voluntary context switches
-                  51  involuntary context switches
-           124671482  instructions retired
-            37224993  cycles elapsed
+                  37  involuntary context switches
+           124610137  instructions retired
+            34140438  cycles elapsed
              1425816  peak memory footprint

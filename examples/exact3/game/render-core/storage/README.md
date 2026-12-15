@@ -1,0 +1,53 @@
+# Storage group
+
+The lead owns mirror.rs, order.rs, poses.rs and six test files. Status
+is in coverage.csv. Each group owns its implementation inside its
+directory. The root schedule harness is separate.
+
+## Mirror interface
+
+| Rust | K | Ownership |
+|---|---|---|
+| Dirty::mark, merge | rc_dirty_mark, rc_dirty_merge | K owns the packed half-open intervals, count and ordering. Borrow backing words. |
+| Mirror::new, of | rc_mirror_new, rc_mirror_of | K validates fill and initializes the descriptor. A zero stride is possible only for fixed geometry. |
+| stride, byte_len, len | RcMirror.stride, bytes, elements | Published by K. The caller retains the immutable fill. |
+| reserve, run | rc_mirror_required, rc_mirror_prepare | Grow the loan on request, retry before writing. K initializes gaps and controls the visible end. |
+| set, set_slice | rc_mirror_set, rc_mirror_set_slice | Copy bytes, then publish the dirty extent. Return bytes marked. |
+| write_run | rc_mirror_prepare, rc_mirror_commit | The writer receives an exact mutable range. Mark only after writer success. |
+| bytes, get | rc_mirror_range, rc_mirror_get | Borrow a checked view or the fill. Never retain a pointer. |
+| truncate | rc_mirror_truncate | Lower the logical end. Clip at drain. |
+| drain | rc_mirror_drain, rc_mirror_uploaded | Sorted intervals stay live until successful upload. |
+| replay, mark_all | rc_mirror_replay, rc_mirror_mark_all | Replace the dirty prefix with arrived runs or the whole mirror. |
+| capacity | rc_mirror_capacity | Round up from 64 with checked overflow. |
+
+The order directory owns bounded chunks and publishes changed chunk ids
+and write ranges to observers. Pose storage owns packed 40-byte endpoints,
+slot allocation, generation rotation and settlement. The frame borrows
+immutable byte views. K state uses local row indices and never caches
+a host address. Physical allocation is supplied by the enclosing owner.
+
+Use a fresh dirty loan when rc_dirty_mark returns u32::MAX. Retry with
+an additional slot. Use rc_mirror_required before reserve or a write.
+A negative result refuses arithmetic overflow or a loan over u32::MAX
+bytes. rc_mirror_prepare returns an inverted range on refusal. The
+set and commit paths return −1 for an invalid range and −2 when the
+dirty log needs space. The frame owner grows storage and K publishes
+the visible prefix. Use rc_mirror_drain before upload, then either
+retry the same prefix or clear the cursor with rc_mirror_uploaded.
+
+## Draw order queries
+
+rc_list_query starts a cursor over immutable chunks. rc_list_answer
+returns a directory probe (1), a chunk header request (2), a key
+request (3), a physical span (4), a prefix source request (5) or a
+prefix (6). Zero marks completion and seven refuses an invalid loan
+or response. The caller owns the 20-word backing and provides answers
+at the selected chunk and slot. K owns both partition searches, the
+endpoint shortcuts and work counts. The Rust fixture supplies actual
+size and keys. The replay also checks the seed that forces a search
+of every full chunk. Insert, removal, rekeying and chunk allocation
+remain Rust until replaced.
+
+Scaffolding counts exclude program sources and vectors. The Rust
+oracle and fixture accessors use 212 lines, K replay 230, Rust
+adapters 224, Rust benchmark 127 and scripts 205.

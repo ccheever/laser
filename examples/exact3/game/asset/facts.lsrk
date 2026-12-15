@@ -67,6 +67,8 @@ pub fn ga_schema(kind: u32, edit fields: Slice[u32]) -> u64:
 
 @export_abi
 pub fn ga_data(kind: u32, values: Slice[u64], edit dst: Slice[u8]) -> u32:
+	let size=ga_data_size(kind:, words: values.len)
+	if size==0 or dst.len<size: return 0
 	var n: u32=1
 	var p: u32=0
 	if kind==8:
@@ -102,7 +104,9 @@ pub fn ga_decode(kind: u32, b: Slice[u8], edit values: Slice[u64]) -> u32:
 				values[i*6+j]=as_u64(b.read_u32_le(p+1+j*4))
 			p+=25
 	else:
+		if ga_field(kind:, tag: 0)==0: return 822
 		if b.len<8 or (kind==3 and b.len<12): return 820
+		if values.len==0 or (kind==3 and values.len<2): return 838
 		values[0]=ga_long(b:, p: 0)
 		p=8
 		if kind==3:
@@ -126,3 +130,210 @@ pub fn ga_declare(kind, code, line: u32, name, path, file: Slice[u8], facts: u32
 	row[4]=as_u64(facts)
 	row[5]=as_u64(line)
 	return 0
+
+// The asset records have no retired fields, defaults or holes. The only
+// nested shapes are Picture in Rectangle, and a sequence of Fact in Facts.
+fn ga_shape_head(kind, n, at: u32, edit dst: Slice[u8]) -> u32:
+	var fields: FixedArray[u32,6]=fixed_new()
+	let id=ga_schema(kind:, edit fields: fields.as_mut_slice())
+	dst[at]=15
+	let p=ga_wide(edit b: dst, p: at+1, v: id)
+	return ga_put(edit b: dst, p:, v: n)
+
+fn ga_leaf(at, tag: u32, ty: u8, edit dst: Slice[u8]) -> u32:
+	let p=ga_put(edit b: dst, p: at, v: tag)
+	dst[p]=ty
+	return p+1
+
+@export_abi
+pub fn ga_shape(kind: u32, edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	if kind==8:
+		p=ga_shape_head(kind:, n: 1, at: p, edit dst:)
+		p=ga_leaf(at: p, tag: 0, ty: 12, edit dst:)
+	if kind==7 or kind==8:
+		p=ga_shape_head(kind: 7, n: 6, at: p, edit dst:)
+		p=ga_leaf(at: p, tag: 0, ty: 4, edit dst:)
+		p=ga_leaf(at: p, tag: 1, ty: 1, edit dst:)
+		for i in 2..<6:
+			p=ga_leaf(at: p, tag: i, ty: 3, edit dst:)
+		return p
+	var handle=kind
+	if kind==3:
+		p=ga_shape_head(kind:, n: 2, at: p, edit dst:)
+		p=ga_put(edit b: dst, p:, v: 0)
+		handle=1
+	if handle!=1 and handle!=2 and handle!=5: return 0
+	p=ga_shape_head(kind: handle, n: 1, at: p, edit dst:)
+	p=ga_leaf(at: p, tag: 0, ty: 4, edit dst:)
+	if kind==3: p=ga_leaf(at: p, tag: 1, ty: 3, edit dst:)
+	return p
+
+@export_abi
+pub fn ga_skip(kind: u32, src: Slice[u8], edit progress: Slice[u32]) -> u32:
+	var plan: FixedArray[u32,3]=fixed_new()
+	let status=ga_read_plan(kind:, src:, edit plan: plan.as_mut_slice())
+	if status!=0:
+		progress[0]=plan[0]
+		progress[1]=plan[1]
+		return status
+	var bytes: FixedArray[u8,64]=fixed_new()
+	var nodes: FixedArray[u64,72]=fixed_new()
+	let len=ga_shape(kind:, edit dst: bytes.as_mut_slice())
+	if len==0: return 822
+	let shape=gd_shape_decode(src: bytes.as_slice().take(len), edit nodes: nodes.as_mut_slice())
+	if shape.code!=0: return shape.code
+	let skipped=gd_skip_value(nodes: nodes.as_slice(), src:, fault: 0)
+	progress[0]=skipped.pos
+	progress[1]=skipped.at
+	return skipped.code
+
+// Field names, positional vs named, SavedField::INLINE and owned-field
+// information. There are no units, range hints or default encoders.
+@export_abi
+pub fn ga_about(kind, tag: u32, edit flags: Slice[u32], edit name: Slice[u8]) -> u32:
+	flags[0]=1
+	flags[1]=1
+	flags[2]=0
+	if kind==8:
+		flags[1]=0
+		flags[2]=1
+		return ga_copy(edit dst: name, p: 0, src: b"rows")
+	if kind==7:
+		if tag==0: return ga_copy(edit dst: name, p: 0, src: b"handle")
+		if tag==1: return ga_copy(edit dst: name, p: 0, src: b"asked")
+		if tag==2: return ga_copy(edit dst: name, p: 0, src: b"frames")
+		if tag==3: return ga_copy(edit dst: name, p: 0, src: b"width")
+		if tag==4: return ga_copy(edit dst: name, p: 0, src: b"height")
+		return ga_copy(edit dst: name, p: 0, src: b"ticks")
+	if kind==3:
+		if tag==0: return ga_copy(edit dst: name, p: 0, src: b"picture")
+		return ga_copy(edit dst: name, p: 0, src: b"key")
+	flags[0]=0
+	return ga_copy(edit dst: name, p: 0, src: b"0")
+
+// One supplied resource, resolved by ga_resolve. No other list members.
+@export_abi
+pub fn ga_register(edit resource: Slice[u64]) -> u64:
+	resource[0]=gd_fnv1a(b"exact.asset.facts")
+	resource[1]=8
+	resource[2]=1
+	return gd_fnv1a(b"exact-game-asset::exact_game_asset")
+
+
+// The native representation of Fact has padding. This continuation asks
+// the host for one row at a time without materializing a second table.
+// range = lower, upper, next row, phase. 1 requests a row. 0 publishes.
+@export_abi
+pub fn ga_probe(id, bit: u64, row: Slice[u64], edit range: Slice[u32], edit answer: Slice[u32]) -> u32:
+	if range[3]==2: return ga_fact(rows: row, id:, bit:, edit answer:)
+	if range[3]==1:
+		if row[0]<=id: range[0]=range[2]+1
+		else: range[1]=range[2]
+	if range[0]<range[1]:
+		range[2]=range[0]+(range[1]-range[0])/2
+		range[3]=1
+		return 1
+	if range[0]==0: return 802
+	range[2]=range[0]-1
+	range[3]=2
+	return 1
+
+// The five field tags select core scalar, nested or sequence operations.
+// Row tags follow declaration order. Zero ends the table.
+@export_abi
+pub fn ga_field(kind, tag: u32) -> u32:
+	if kind==8 and tag==0: return 5
+	if kind==7 and tag<6:
+		if tag==0: return 3
+		if tag==1: return 1
+		return 2
+	if kind==3 and tag<2:
+		if tag==0: return 4
+		return 2
+	if (kind==1 or kind==2 or kind==5) and tag==0: return 3
+	return 0
+
+@export_abi
+pub fn ga_data_size(kind, words: u32) -> u32:
+	if kind==8:
+		if words%6!=0 or words/6>171798691: return 0
+		return 4+25*(words/6)
+	if kind==7 and words>=6: return 25
+	if kind==3 and words>=2: return 12
+	if (kind==1 or kind==2 or kind==5) and words>=1: return 8
+	return 0
+
+// A typed Reader consumes whole primitive fields up to a short read.
+// In particular a growing list checks the count before reading any item.
+// Publish [position, error offset, number of scalar slots] before allocation.
+@export_abi
+pub fn ga_read_plan(kind: u32, src: Slice[u8], edit plan: Slice[u32]) -> u32:
+	plan[0]=0
+	plan[1]=src.len
+	plan[2]=0
+	if ga_field(kind:, tag: 0)==0: return 822
+	var n: u32=1
+	var p: u32=0
+	var row=kind
+	if kind==8:
+		if src.len<4: return 1
+		n=src.read_u32_le(0)
+		p=4
+		plan[0]=4
+		if n>src.len-4:
+			plan[1]=0
+			return 2
+		row=7
+	let width=ga_data_size(kind: row, words: 6)
+	let available=(src.len-p)/width
+	if n>available:
+		p+=available*width
+		for tag in 0..<6:
+			let field=ga_field(kind: row, tag:)
+			var bytes: u32=4
+			if field==1: bytes=1
+			if field==3 or field==4: bytes=8
+			if field==0 or bytes>src.len-p: break
+			p+=bytes
+		plan[0]=p
+		return 1
+	plan[0]=p+n*width
+	plan[2]=1
+	if row==3: plan[2]=2
+	if row==7: plan[2]=n*6
+	return 0
+
+@export_abi
+pub fn ga_sorted(rows: Slice[u64], order: Slice[u32], edit dst: Slice[u64]) -> bool:
+	if rows.len%6!=0 or order.len!=rows.len/6 or dst.len!=rows.len: return false
+	for i in 0..<order.len:
+		if order[i]>=order.len: return false
+		for j in 0..<6:
+			dst[i*6+j]=rows[order[i]*6+j]
+	return true
+
+fn ga_fact_name(bit: u32, edit dst: Slice[u8]) -> u32:
+	if bit==1: return ga_copy(edit dst:, p: 0, src: b"frames")
+	if bit==2: return ga_copy(edit dst:, p: 0, src: b"size")
+	return ga_copy(edit dst:, p: 0, src: b"ticks")
+
+@export_abi
+pub fn ga_fact_error(code, bit: u32, id: u64, debug: bool, edit dst: Slice[u8]) -> u32:
+	if dst.len<192: return 0
+	var p: u32=0
+	if code==802:
+		if not debug: return ga_copy(edit dst:, p:, src: b"E0802: an asset fact read that its declaration did not ask for")
+		p=ga_copy(edit dst:, p:, src: b"the asset 0x")
+		p+=gd_hex16(edit dst: dst.tail_mut(p), n: id)
+		p=ga_copy(edit dst:, p:, src: b" is not declared with `facts(")
+		p+=ga_fact_name(bit:, edit dst: dst.tail_mut(p))
+		p=ga_copy(edit dst:, p:, src: b")`; write `facts(")
+		p+=ga_fact_name(bit:, edit dst: dst.tail_mut(p))
+		return ga_copy(edit dst:, p:, src: b")` in its `assets!` declaration, and bake again")
+	if code==800: p=ga_copy(edit dst:, p:, src: b"the asset facts hold 0x")
+	else if code==801: p=ga_copy(edit dst:, p:, src: b"the asset facts of 0x")
+	else: return 0
+	p+=gd_hex16(edit dst: dst.tail_mut(p), n: id)
+	if code==800: return ga_copy(edit dst:, p:, src: b" out of order or twice; bake the assets again")
+	return ga_copy(edit dst:, p:, src: b" hold a fact its declaration did not ask for; bake the assets again")

@@ -650,6 +650,7 @@ where
         let mut progress = [99; 2];
         assert_eq!(
             ffi::op_probe(
+                false,
                 &data,
                 &catalog,
                 &args,
@@ -675,4 +676,61 @@ where
     );
     crate::ALLOCATIONS.set(old);
     Ok(n)
+}
+
+pub fn builder_limit(packet: &[u8], refusal: Refusal) {
+    let want = error(refusal);
+    record(
+        || {
+            format!(
+                "if not op_limit_retry(data: b\"{}\", want: {want}): return false",
+                literal(packet)
+            )
+        },
+        1,
+    );
+}
+
+// Compare lazy diffs with Rust on the audit snapshot. Only this fixture
+// promises stable row handles and permits extra field callbacks.
+pub fn audit_diffs<'a, R: Reads<'a, Row = u32>>(
+    form: &Form<'a>,
+    ev: &Evaluation<'a, u32>,
+    store: &R,
+) {
+    let mut data = form.bytes().to_vec();
+    let size = data.len() as u32;
+    let mut rows = vec![];
+    for c in 0..2 {
+        rows.extend([c, 1, 2, c, 1, 2, 7, 3]);
+        rows.extend(value(&mut data, store.field(c as u32, 3).unwrap()));
+    }
+    let mut w = [0; 452];
+    assert_eq!(
+        ffi::op_execute(&data, size, &[], &rows, &[0; 7], &[], &mut w, &mut [0; 32]).unwrap(),
+        0
+    );
+    for (g, change) in ev.changes().enumerate() {
+        let mut cursor = 0;
+        let mut diff = [0; 6];
+        for (field, before, after) in change.diffs(store) {
+            assert_eq!(
+                ffi::op_diff(false, &data, &rows, &w, g as u32, cursor, &mut diff).unwrap(),
+                0
+            );
+            assert_eq!(
+                (
+                    diff[1] as u32,
+                    Some(read(&data, &diff[2..])),
+                    read(&data, &diff[4..])
+                ),
+                (field, before, after)
+            );
+            cursor = diff[0] as u32;
+        }
+        assert_eq!(
+            ffi::op_diff(false, &data, &rows, &w, g as u32, cursor, &mut diff).unwrap(),
+            25
+        );
+    }
 }

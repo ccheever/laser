@@ -1,0 +1,48 @@
+// Each record contains source length, terminal code, terminal cursor
+// and the exact input. Compare acceptance and location even for literals
+// harvested from Rust tests about types other than Value.
+fn base_corpus_cases(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<data.len:
+		let n=data.read_u32_le(at)
+		let event=as_u32(data[at+4])
+		let cursor=data.read_u32_le(at+5)
+		at+=9
+		let s=data.tail(at).take(n)
+		var st: FixedArray[u32, 135]=fixed_new()
+		var tag: u32=0
+		let bound=s.len+1
+		for i in 0..<bound:
+			tag=base_pull(s:, edit state: st.as_mut_slice())
+			if tag==0 or tag>=16: break
+		if tag!=event or st[0]!=cursor: return false
+		at+=n
+	return true
+
+// Independently reconstruct the fixed-format source at every index.
+// Answers are raw serde_json f64 bits, one little-endian u64 per row.
+fn base_bulk_numbers(first: u32, answers: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u32, 135]=fixed_new()
+	var s: FixedArray[u8, 10]=fixed_new()
+	s[1]=46
+	s[6]=101
+	s[7]=45
+	let count=answers.len/8
+	for i in 0..<count:
+		let x=first+i
+		s[0]=as_u8(48+x/10000)
+		s[2]=as_u8(48+(x/1000)%10)
+		s[3]=as_u8(48+(x/100)%10)
+		s[4]=as_u8(48+(x/10)%10)
+		s[5]=as_u8(48+x%10)
+		s[8]=as_u8(48+(x/10)%10)
+		s[9]=as_u8(48+x%10)
+		st[0]=0
+		st[2]=0
+		if base_pull(s: s.as_slice(), edit state: st.as_mut_slice())!=11: return false
+		if st[3]!=0 or st[4]!=10: return false
+		let bits=as_u64(st[5])|(as_u64(st[6])<<32)
+		if bits!=answers.read_u64_le(i*8): return false
+	return true

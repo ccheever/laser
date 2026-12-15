@@ -1,0 +1,52 @@
+// Startup protocol and refusal boundaries hidden from ordinary job calls.
+fn test_lc_requests() -> bool:
+	facets no_gc, fuel
+	if lc_register_columns()!=LA_SOLVER_COLUMNS: return false
+	if lc_fitted_button(kind: 1,fixed: false,definite: true)!=0: return false
+	if lc_fitted_button(kind: 0,fixed: true,definite: true)!=1: return false
+	if lc_fitted_button(kind: 2,fixed: false,definite: true)!=2: return false
+	if lc_request(state: 0,intrinsic: false)!=0 or lc_request(state: 0,intrinsic: true)!=2: return false
+	if lc_fit(offer: 8,lower: 10,upper: 20)!=10 or lc_fit(offer: 25,lower: 10,upper: 20)!=20: return false
+	if lc_intrinsic_request()!=3 or lc_intrinsic_count(0)!=1: return false
+	if lc_content_width(false)!=141 or lc_content_basis(definite: false,known: true): return false
+	if lc_gap_source(kind: LA_LENGTH_VALUE_AUTO,fraction: 0.0)!=1: return false
+	if lc_gap_source(kind: LA_LENGTH_VALUE_KEYWORD,fraction: 0.0)!=2: return false
+	let inf=f64_from_bits(9218868437227405312)
+	if lc_gap_source(kind: LA_LENGTH_VALUE_CALC,fraction: inf)!=3: return false
+	if lc_gap(inf)!=2 or lc_gap(-0.25)!=1 or lc_gap(0.0)!=0: return false
+	if lc_count(inner_width: 100,gap: 0,width: -1,preferred: true,authored: 2)!=0: return false
+	if lc_count(inner_width: 100,gap: 0,width: 0,preferred: true,authored: 0)!=1: return false
+	var storage: FixedArray[u64,2]=fixed_new()
+	if lc_tracks(inner_width: 100,between: 2,beyond: 4,count: 2,edit result: storage.as_mut_slice()): return false
+	var cursor: FixedArray[u32,4]=fixed_new()
+	if lc_inspect(cursor: cursor.as_slice(),children: 2,credit: 0): return false
+	return lc_inspect(cursor: cursor.as_slice(),children: 2,credit: 1)
+
+fn test_lc_refusals() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var f=lc_load_box(d.as_slice())
+	var frame=lc_load_frame(d.as_slice())
+	frame.single=false
+	frame.divisor=2
+	if lc_balance_start(edit frame:,block: 10)!=142: return false
+	var boxes: Arena[LcBox]=arena_new(0)
+	let cut=lc_new_cut(at: lc_default(),limit: 100,left: 0,right: 1,purpose: 2,begin: 0)
+	f.floating=true
+	if lc_crossing(boxes:,cut:,f:,continues: false)!=102: return false
+	f.floating=false
+	f.columns=true
+	f.text=true
+	if lc_crossing(boxes:,cut:,f:,continues: false)!=103: return false
+	f.columns=false
+	f.clone_edges=true
+	if not boxes.push(f): return false
+	if lc_divisible(boxes:,cut:,f:,top: 0,bottom: 128,continues: true,has_open: false)!=131: return false
+	var opened: Arena[LcOpen]=arena_new(0)
+	var at=lc_default()
+	var bytes: FixedArray[u8,64]=fixed_new()
+	let view=bytes.as_slice()
+	for i in 0..<64:
+		let valid=i==28 or i==40 or i==52
+		if lc_decode(bytes: view.take(i),edit opened:,edit value: at)!=valid: return false
+	return true

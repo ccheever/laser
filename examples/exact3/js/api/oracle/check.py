@@ -46,6 +46,9 @@ def stage(path):
 
 flags = ['--offline','--locked','--release','-p',pkg]
 ref = stage(work/'ref')
+if short=='jc':
+    ref=ref.parent/'intl-pack'
+    flags[-1]='exact-js-intl-pack'
 examples = ref/'examples'
 examples.mkdir(exist_ok=True)
 def example(kind):
@@ -54,6 +57,12 @@ def example(kind):
     if short=="ja" and kind=="vectors":
         case=(ref/"tests/seeded.rs").read_text()
         (examples/"stub.inc").write_text("use exact_plan::Value;\n"+case[case.index("struct StubEngine"):case.index("#[test]")])
+    if short=='jc' and kind!='vectors':
+        text=(ref.parent/'intl-collator/src/lib.rs').read_text()
+        decls=text[text.index('#[derive'):text.index('impl Default')]
+        (examples/'collator.inc').write_text(decls+Path('oracle/adapter/catalogue.rs').read_text())
+        seeded=(ref/'tests/seeded.rs').read_text()
+        (examples/'regions.inc').write_text(seeded.split('let regions = ')[1].split(';')[0])
     if short=='jp' and kind!='vectors':
         shutil.copyfile('oracle/adapter/pack.rs',examples/'pack.inc')
     if kind in ('bench','native'):
@@ -83,7 +92,9 @@ os.environ['K_LIB']=str(work)
 os.environ['K_ABI']=str(work/(short+'.rs'))
 if sys.argv[1:]==['bench']:
     print(example('bench'))
-    print(run('python3','-c', 'import subprocess,sys,resource;subprocess.run([sys.argv[1]],stdout=subprocess.DEVNULL,check=True);print("peak RSS KiB",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)',target/'release/examples'/(short+'_bench')))
+    rss=work/'rss'
+    run('/usr/bin/time','-o',rss,'-f','peak RSS KiB %M',target/'release/examples'/(short+'_bench'))
+    print(rss.read_text())
     sys.exit()
 
 phase='rung2'
@@ -93,6 +104,7 @@ if Path('oracle/native.rs').exists():
     e['native_differential']=len(native.splitlines())
 vectors=example('vectors')
 if Path("oracle/helpers.lsrk").exists(): vectors=Path("oracle/helpers.lsrk").read_text()+vectors
+if short=="jc": vectors=run("python3","oracle/compact.py",ref/"all.blob")+vectors
 file=Path('oracle/vectors.txt')
 if file.exists() and file.read_text()!=vectors:
     raise RuntimeError('Rust oracle changed, inspect the difference')
@@ -117,6 +129,9 @@ e['wasm32']['passed']=n
 if short=="jp":
     run(laser,"build",src,"--lean","--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",wasm)
     e["wasm32"]["full_assets"]=int(run("node","oracle/full.js",wasm,ref))
+if short=="jc":
+    e["wasm32"]["comparisons"]=int(run("node","oracle/full.js",wasm,ref))
+    assert e["wasm32"]["comparisons"]==e["native_differential"]
 for row in Path('oracle/mutations.tsv').read_text().splitlines():
     old,new=row.split('\t')
     assert old in code,old
@@ -125,5 +140,21 @@ for row in Path('oracle/mutations.tsv').read_text().splitlines():
     e['rejected'].append(row)
     print('refused',old,flush=True)
 assert e['rejected']
+host_code=code
+if short=='ja':
+    host_code+='\n'+'\n'.join(Path(f).read_text() for f in Path("oracle/host_modules").read_text().split())
+    host=work/'ja_plan.lsrk'
+    host.write_text(host_code)
+    e['native_plan']=proof(host,'native64')
+    vectors=vectors.replace('ja_decode(', 'ja_plan_decode(')
+    result=test(host_code)
+    assert result['ok'] and result['passed']==e['tests'] and result['arms']==stats['arms']
+    e['native_plan'].update(tests=result['passed'],arms=result['arms'])
+    for row in Path('oracle/host_mutations.tsv').read_text().splitlines():
+        old,new=row.split('\t')
+        assert old in host_code
+        assert test(host_code.replace(old,new,1),True)['failed'],row
+        e['rejected'].append(row)
+        print('refused',old,flush=True)
 if Path('oracle/adapter/install.py').exists(): exec(Path(__file__).with_name('integration.py').read_text())
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

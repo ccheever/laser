@@ -1,4 +1,3 @@
-source "$LANE_ROOT/lane-env.sh"
 set -eu
 here="$PWD"
 source oracle/workspace.sh reader-bench

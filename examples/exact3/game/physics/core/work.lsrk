@@ -1,0 +1,13 @@
+fn pc_work_empty() -> PcWork:
+	return PcWork(active_gathers: 0, stamped_slots: 0, joint_visits: 0, constraint_rows: 0, written_rows: 0, published_events: 0)
+
+// The caller holds the exclusive session while applying a bump callback.
+pub fn pc_work_bump(debug: bool, value: PcWork, edit cell: PcWork) -> bool:
+	if debug: cell=value
+	return debug
+
+pub fn pc_work_take(debug: bool, edit cell: PcWork) -> PcWork:
+	let prior=cell
+	cell=pc_work_empty()
+	if debug: return prior
+	return cell

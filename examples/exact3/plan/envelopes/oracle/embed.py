@@ -20,7 +20,7 @@ print('''fn plan_env_replay(data, expected: Slice[u8], ok: bool, a, b: u32) -> b
 	return true
 ''')
 for i,row in enumerate(json.loads(Path('cases.json').read_text())):
-    if 'subset' in sys.argv and i not in (0,8,14,32): continue
+    if len(sys.argv)>1 and str(i)!=sys.argv[1]: continue
     root=Path(f'case-{i}')
     ok=row['ok']
     text=blob((root/'input.bin').read_bytes())
@@ -33,7 +33,7 @@ for i,row in enumerate(json.loads(Path('cases.json').read_text())):
     print(f'''pub fn test_plan_env_{i}() -> bool:
 	facets no_gc, fuel
 	return plan_env_replay(data: {text}, expected: {want}, ok: {str(ok).lower()}, a: {len(account)}, b: {len(paging)})''')
-if 'subset' not in sys.argv:
+if len(sys.argv)==1 or sys.argv[1]=='full':
     data=blob(Path('case-0/input.bin').read_bytes())
     fmt=blob(Path('fixture/plan/tables/format.json').read_bytes())
     kern=blob(Path('fixture/kernel/tables/schema.json').read_bytes())
@@ -43,8 +43,20 @@ if 'subset' not in sys.argv:
 	var ends: FixedArray[u32, 3]=fixed_new()
 	var dst: FixedArray[u8, 16384]=fixed_new()
 	let expected={expected}
-	let n=plan_env_build(data: {data}, format: {fmt}, kernel: {kern}, edit output: dst.as_mut_slice(), edit ends: ends.as_mut_slice())
-	if n!=expected.len or ends[2]!=n: return false
+	let data={data}
+	let format={fmt}
+	let kernel={kern}
+	ends[0]=91
+	ends[1]=92
+	ends[2]=93
+	dst[0]=73
+	if plan_env_build(data:, format:, kernel:, edit output: dst.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(2))!=0: return false
+	let need=plan_env_build(data:, format:, kernel:, edit output: dst.as_mut_slice().take_mut(expected.len-1), edit ends: ends.as_mut_slice())
+	if need!=expected.len or ends[0]!=91 or ends[1]!=92 or ends[2]!=93 or dst[0]!=73: return false
+	for i in 1..<expected.len:
+		if dst[i]!=0: return false
+	let n=plan_env_build(data:, format:, kernel:, edit output: dst.as_mut_slice().take_mut(need), edit ends: ends.as_mut_slice())
+	if n!=expected.len or ends[0]!={Path('case-0/account_collection.rs').stat().st_size} or ends[1]!={Path('case-0/account_collection.rs').stat().st_size+Path('case-0/paged_collection.rs').stat().st_size} or ends[2]!=n: return false
 	for i in 0..<n:
 		if dst[i]!=expected[i]: return false
 	return true''')

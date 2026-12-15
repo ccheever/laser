@@ -11,7 +11,7 @@ def integrate(run, section, abi, ws, work):
     os.environ.update(REGIONS_RLIB=str(binding),
                       REGIONS_BINDING=str(abi/"regions.rs"),
                       RUSTC_WORKSPACE_WRAPPER=str(Path("oracle/adapter/compiler.py").resolve()))
-    os.environ["RUSTDOCFLAGS"]="-Ldependency="+str(abi)
+    os.environ["RUSTDOCFLAGS"]="-Ldependency="+str(abi)+" --extern=regions_k="+str(binding)
     for file in ("vectors.rs","bench.rs"):
         (ws/"engine/core-regions/examples"/file).unlink(missing_ok=True)
     apply(ws/"engine/core-regions/src")
@@ -24,3 +24,16 @@ def integrate(run, section, abi, ws, work):
         passed=sum(int(n) for n in re.findall(r"test result: ok. (\d+) passed",result))
         assert passed>0
         section[pkg]=passed
+    # Run the same harness against the adapter including named view messages.
+    # Compare the full generated stream, not just the number of cases.
+    import shutil
+    examples=ws/"engine/core-regions/examples"
+    source=work/"reference/engine/core-regions/examples"
+    shutil.copyfile(source/"vectors.rs",examples/"vectors.rs")
+    shutil.copytree(source/"harvest",examples/"harvest",dirs_exist_ok=True)
+    run("cargo","build","--offline","--locked","-p","exact-core-regions",
+        "--features","app-modules","--example","vectors",cwd=ws)
+    adapted=run(Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples/vectors")
+    (work/"adapted.lsrk").write_text(adapted)
+    assert adapted==(work/"vectors.lsrk").read_text()
+    section["adapter_oracle_comparisons"]=adapted.count("if ")

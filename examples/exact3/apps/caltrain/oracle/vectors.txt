@@ -1,0 +1,266 @@
+pub fn test_inputs() -> bool:
+	return cal_input(0)==390 and cal_input(1)==844 and cal_input(2)==16 and cal_input(4)==1
+pub fn test_measure_0_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"", offer: 0, width_bits: 0, size_bits: 1098907648, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1101004800 and a[2]==1094713344
+pub fn test_measure_0_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"", offer: 1, width_bits: 0, size_bits: 1098907648, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1101004800 and a[2]==1094713344
+pub fn test_measure_0_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"", offer: 2, width_bits: 0, size_bits: 1098907648, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1101004800 and a[2]==1094713344
+pub fn test_measure_1_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\xc3\xa9\xe6\x9d\xb1\xe4\xba\xac\xf0\x9f\x8c\x90\x0a\x65\xcc\x81\x0a", offer: 0, width_bits: 1098907648, size_bits: 1098907648, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1098907648 and a[1]==1117782016 and a[2]==1094713344
+pub fn test_measure_1_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\xc3\xa9\xe6\x9d\xb1\xe4\xba\xac\xf0\x9f\x8c\x90\x0a\x65\xcc\x81\x0a", offer: 1, width_bits: 1098907648, size_bits: 1098907648, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1124859904 and a[2]==1094713344
+pub fn test_measure_1_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\xc3\xa9\xe6\x9d\xb1\xe4\xba\xac\xf0\x9f\x8c\x90\x0a\x65\xcc\x81\x0a", offer: 2, width_bits: 1098907648, size_bits: 1098907648, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1107296256 and a[1]==1114636288 and a[2]==1094713344
+pub fn test_measure_2_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x4d\x6f\x75\x6e\x74\x61\x69\x6e\x20\x56\x69\x65\x77", offer: 0, width_bits: 1105199104, size_bits: 1096810496, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1105199104 and a[1]==1116471296 and a[2]==1093140480
+pub fn test_measure_2_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x4d\x6f\x75\x6e\x74\x61\x69\x6e\x20\x56\x69\x65\x77", offer: 1, width_bits: 1105199104, size_bits: 1096810496, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1130594304 and a[2]==1093140480
+pub fn test_measure_2_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x4d\x6f\x75\x6e\x74\x61\x69\x6e\x20\x56\x69\x65\x77", offer: 2, width_bits: 1105199104, size_bits: 1096810496, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1119223808 and a[1]==1099694080 and a[2]==1093140480
+pub fn test_measure_3_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x0a\x0a", offer: 0, width_bits: 1065353216, size_bits: 1090519040, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1106247680 and a[2]==1086324736
+pub fn test_measure_3_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x0a\x0a", offer: 1, width_bits: 1065353216, size_bits: 1090519040, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1106247680 and a[2]==1086324736
+pub fn test_measure_3_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x0a\x0a", offer: 2, width_bits: 1065353216, size_bits: 1090519040, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1106247680 and a[2]==1086324736
+pub fn test_measure_4_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x61\x0d\x62", offer: 0, width_bits: 3238002688, size_bits: 1098907648, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==3238002688 and a[1]==1114636288 and a[2]==1094713344
+pub fn test_measure_4_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x61\x0d\x62", offer: 1, width_bits: 3238002688, size_bits: 1098907648, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1114636288 and a[2]==1094713344
+pub fn test_measure_4_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x61\x0d\x62", offer: 2, width_bits: 3238002688, size_bits: 1098907648, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1103101952 and a[1]==1101004800 and a[2]==1094713344
+pub fn test_measure_5_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x20", offer: 0, width_bits: 0, size_bits: 0, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==0 and a[2]==0
+pub fn test_measure_5_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x20", offer: 1, width_bits: 0, size_bits: 0, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==0 and a[2]==0
+pub fn test_measure_5_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x20", offer: 2, width_bits: 0, size_bits: 0, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==0 and a[2]==0
+pub fn test_measure_6_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x61\x62\x63", offer: 0, width_bits: 2139095040, size_bits: 1090519040, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1094713344 and a[1]==1092616192 and a[2]==1086324736
+pub fn test_measure_6_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x61\x62\x63", offer: 1, width_bits: 2139095040, size_bits: 1090519040, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1106247680 and a[2]==1086324736
+pub fn test_measure_6_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x61\x62\x63", offer: 2, width_bits: 2139095040, size_bits: 1090519040, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1094713344 and a[1]==1092616192 and a[2]==1086324736
+pub fn test_measure_7_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x61\x62\x63\x64\x65\x66", offer: 0, width_bits: 1100485755, size_bits: 1092091904, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1100480512 and a[1]==1102970880 and a[2]==1088684032
+pub fn test_measure_7_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x61\x62\x63\x64\x65\x66", offer: 1, width_bits: 1100485755, size_bits: 1092091904, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1116635136 and a[2]==1088684032
+pub fn test_measure_7_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x61\x62\x63\x64\x65\x66", offer: 2, width_bits: 1100485755, size_bits: 1092091904, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1105461248 and a[1]==1094582272 and a[2]==1088684032
+pub fn test_measure_8_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"", offer: 0, width_bits: 1101004800, size_bits: 0, has_run: false, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1101004800 and a[2]==1094713344
+pub fn test_measure_8_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"", offer: 1, width_bits: 1101004800, size_bits: 0, has_run: false, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1101004800 and a[2]==1094713344
+pub fn test_measure_8_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"", offer: 2, width_bits: 1101004800, size_bits: 0, has_run: false, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1101004800 and a[2]==1094713344
+pub fn test_measure_9_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x78", offer: 0, width_bits: 2143289344, size_bits: 1099431936, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1091043328 and a[1]==1101660160 and a[2]==1095499776
+pub fn test_measure_9_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x78", offer: 1, width_bits: 2143289344, size_bits: 1099431936, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1101660160 and a[2]==1095499776
+pub fn test_measure_9_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x78", offer: 2, width_bits: 2143289344, size_bits: 1099431936, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1091043328 and a[1]==1101660160 and a[2]==1095499776
+pub fn test_measure_10_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 0, width_bits: 1117388800, size_bits: 1102053376, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1117388800 and a[1]==1121714176 and a[2]==1099169792
+pub fn test_measure_10_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 1, width_bits: 1117388800, size_bits: 1102053376, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1141923840 and a[2]==1099169792
+pub fn test_measure_10_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 2, width_bits: 1117388800, size_bits: 1102053376, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1125056512 and a[1]==1113325568 and a[2]==1099169792
+pub fn test_measure_11_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 0, width_bits: 1113063424, size_bits: 1099431936, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1112276992 and a[1]==1121222656 and a[2]==1095499776
+pub fn test_measure_11_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 1, width_bits: 1113063424, size_bits: 1099431936, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1138696192 and a[2]==1095499776
+pub fn test_measure_11_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 2, width_bits: 1113063424, size_bits: 1099431936, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1121779712 and a[1]==1110048768 and a[2]==1095499776
+pub fn test_measure_12_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 0, width_bits: 1101529088, size_bits: 1098907648, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1098907648 and a[1]==1130102784 and a[2]==1094713344
+pub fn test_measure_12_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 1, width_bits: 1101529088, size_bits: 1098907648, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1137836032 and a[2]==1094713344
+pub fn test_measure_12_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 2, width_bits: 1101529088, size_bits: 1098907648, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1120927744 and a[1]==1109393408 and a[2]==1094713344
+pub fn test_measure_13_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 0, width_bits: 1108869120, size_bits: 1077936128, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1100742656 and a[1]==1089470464 and a[2]==1074790400
+pub fn test_measure_13_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 1, width_bits: 1108869120, size_bits: 1077936128, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1117618176 and a[2]==1074790400
+pub fn test_measure_13_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 2, width_bits: 1108869120, size_bits: 1077936128, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1100742656 and a[1]==1089470464 and a[2]==1074790400
+pub fn test_measure_14_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 0, width_bits: 1091567616, size_bits: 1104150528, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1091567616 and a[1]==1143644160 and a[2]==1100742656
+pub fn test_measure_14_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 1, width_bits: 1091567616, size_bits: 1104150528, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1143644160 and a[2]==1100742656
+pub fn test_measure_14_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 2, width_bits: 1091567616, size_bits: 1104150528, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1126760448 and a[1]==1115815936 and a[2]==1100742656
+pub fn test_measure_15_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 0, width_bits: 1103101952, size_bits: 1084227584, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1102315520 and a[1]==1100349440 and a[2]==1081081856
+pub fn test_measure_15_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 1, width_bits: 1103101952, size_bits: 1084227584, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1124286464 and a[2]==1081081856
+pub fn test_measure_15_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 2, width_bits: 1103101952, size_bits: 1084227584, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1107427328 and a[1]==1095237632 and a[2]==1081081856
+pub fn test_measure_16_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 0, width_bits: 1118961664, size_bits: 1101004800, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1117782016 and a[1]==1117126656 and a[2]==1097859072
+pub fn test_measure_16_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 1, width_bits: 1118961664, size_bits: 1101004800, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1141063680 and a[2]==1097859072
+pub fn test_measure_16_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 2, width_bits: 1118961664, size_bits: 1101004800, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1124204544 and a[1]==1112014848 and a[2]==1097859072
+pub fn test_measure_17_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 0, width_bits: 1096810496, size_bits: 1102577664, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1094189056 and a[1]==1142353920 and a[2]==1099563008
+pub fn test_measure_17_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 1, width_bits: 1096810496, size_bits: 1102577664, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1142353920 and a[2]==1099563008
+pub fn test_measure_17_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 2, width_bits: 1096810496, size_bits: 1102577664, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1125482496 and a[1]==1113980928 and a[2]==1099563008
+pub fn test_measure_18_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 0, width_bits: 1097859072, size_bits: 1106247680, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1097859072 and a[1]==1145364480 and a[2]==1102315520
+pub fn test_measure_18_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 1, width_bits: 1097859072, size_bits: 1106247680, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1145364480 and a[2]==1102315520
+pub fn test_measure_18_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 2, width_bits: 1097859072, size_bits: 1106247680, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1128464384 and a[1]==1117126656 and a[2]==1102315520
+pub fn test_measure_19_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 0, width_bits: 1115160576, size_bits: 1103626240, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1112014848 and a[1]==1127972864 and a[2]==1100349440
+pub fn test_measure_19_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 1, width_bits: 1115160576, size_bits: 1103626240, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1143214080 and a[2]==1100349440
+pub fn test_measure_19_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 2, width_bits: 1115160576, size_bits: 1103626240, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1126334464 and a[1]==1115291648 and a[2]==1100349440
+pub fn test_measure_20_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 0, width_bits: 1115815936, size_bits: 1103101952, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1114636288 and a[1]==1125515264 and a[2]==1099956224
+pub fn test_measure_20_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 1, width_bits: 1115815936, size_bits: 1103101952, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1142784000 and a[2]==1099956224
+pub fn test_measure_20_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 2, width_bits: 1115815936, size_bits: 1103101952, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1125908480 and a[1]==1114636288 and a[2]==1099956224
+pub fn test_measure_21_0() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 0, width_bits: 1113063424, size_bits: 1093664768, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1111883776 and a[1]==1109721088 and a[2]==1090781184
+pub fn test_measure_21_1() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 1, width_bits: 1113063424, size_bits: 1093664768, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==0 and a[1]==1133535232 and a[2]==1090781184
+pub fn test_measure_21_2() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x53\x61\x6e\x20\x46\x72\x61\x6e\x63\x69\x73\x63\x6f\x0a\x53\x61\x6e\x20\x4a\x6f\x73\xc3\xa9", offer: 2, width_bits: 1113063424, size_bits: 1093664768, has_run: true, edit metrics: a.as_mut_slice()): return false
+	return a[0]==1116667904 and a[1]==1104936960 and a[2]==1090781184

@@ -188,14 +188,31 @@ fn te_lb_write(state: TeBreakState, edit dst: Slice[u32], at: u32) -> bool:
 	dst[at+2]=(state.non_space&63)|(as_u32(state.initial_quote_after_prefix)<<6)|(as_u32(state.numeric)<<7)|(as_u32(state.numeric_close)<<8)|(as_u32(state.ri_odd)<<9)
 	return true
 
-fn te_lb_scan(text: Slice[u8], seed: TeBreakState, histories: bool, edit dst: Slice[u32]) -> i64:
+// Keep the three-token window between native output pages. The portable
+// slice writer drives the same loop and checks for the final marker.
+record TeLbWindow:
+	reader: TeLbReader
+	right: TeToken
+	next: TeToken
+	after: TeToken
+	state: TeBreakState
+	done: u8
+
+fn te_lb_begin(text: Slice[u8], seed: TeBreakState) -> TeLbWindow:
 	facets no_gc, fuel
-	if base_validate(text)!=as_u64(text.len): return -1
 	var reader=TeLbReader(byte: 0, open_token: te_empty_token())
-	var right=te_lb_read(text:, edit reader:)
-	var next=te_lb_read(text:, edit reader:)
-	var after=te_lb_read(text:, edit reader:)
-	var state=seed
+	let right=te_lb_read(text:, edit reader:)
+	let next=te_lb_read(text:, edit reader:)
+	let after=te_lb_read(text:, edit reader:)
+	return TeLbWindow(reader:, right:, next:, after:, state: seed, done: 0)
+
+fn te_lb_page(text: Slice[u8], edit window: TeLbWindow, histories: bool, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var reader=window.reader
+	var right=window.right
+	var next=window.next
+	var after=window.after
+	var state=window.state
 	var p: u32=0
 	var count: u32=0
 	var stride: u32=1
@@ -216,11 +233,28 @@ fn te_lb_scan(text: Slice[u8], seed: TeBreakState, histories: bool, edit dst: Sl
 				let lookahead=te_lb_write(state:, edit dst:, at: p+5)
 			p+=stride
 			count+=1
-		if end: break
+		if end:
+			window.done=1
+			break
 		right=next
 		next=after
 		after=te_lb_read(text:, edit reader:)
+		if p==dst.len: break
+	window.reader=reader
+	window.right=right
+	window.next=next
+	window.after=after
+	window.state=state
 	return as_i64(count)
+
+fn te_lb_scan(text: Slice[u8], seed: TeBreakState, histories: bool, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if base_validate(text)!=as_u64(text.len): return -1
+	var window=te_lb_begin(text:, seed:)
+	let n=te_lb_page(text:, edit window:, histories:, edit dst:)
+	if n<0: return n
+	if window.done==0: return -2
+	return n
 
 @export_abi
 pub fn te_linebreak_boundaries(text: Slice[u8], edit dst: Slice[u32]) -> i64:
@@ -242,7 +276,7 @@ record TeTokenCursor:
 	phase: u32
 	gathered: u32
 
-fn te_tokens_step(text: Slice[u8], strict: bool, edit cursor: TeTokenCursor, edit work: TeWork, edit dst: Slice[u32]) -> i32:
+fn te_tokens_page(text: Slice[u8], strict: bool, first: u32, edit cursor: TeTokenCursor, edit work: TeWork, edit dst: Slice[u32]) -> i32:
 	facets no_gc, fuel
 	if cursor.phase==4: return 0
 	if cursor.phase==0 and cursor.byte==0 and base_validate(text)!=as_u64(text.len): return -1
@@ -260,11 +294,11 @@ fn te_tokens_step(text: Slice[u8], strict: bool, edit cursor: TeTokenCursor, edi
 		var last=te_empty_token()
 		var pos: u32=0
 		if cursor.count!=0:
-			pos=(cursor.count-1)*2
+			pos=(cursor.count-first-1)*2
 			last=te_lb_unpack(dst[pos+1])
 		if te_push_token(edit last:, token:):
-			if cursor.count>=dst.len/2: return -2
-			pos=cursor.count*2
+			if cursor.count-first>=dst.len/2: return -2
+			pos=(cursor.count-first)*2
 			dst[pos]=byte
 			cursor.count+=1
 		dst[pos+1]=te_lb_pack(cp: last.cp, cls: last.cls, zwj: last.zwj_end)
@@ -281,3 +315,7 @@ fn te_tokens_step(text: Slice[u8], strict: bool, edit cursor: TeTokenCursor, edi
 			if te_work_due(edit work:): return 1
 	cursor.phase=4
 	return 0
+
+fn te_tokens_step(text: Slice[u8], strict: bool, edit cursor: TeTokenCursor, edit work: TeWork, edit dst: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	return te_tokens_page(text:, strict:, first: 0, edit cursor:, edit work:, edit dst:)

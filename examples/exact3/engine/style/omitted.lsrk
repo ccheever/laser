@@ -1,0 +1,109 @@
+// A slot contains the key and a packed verdict (tape offset, error).
+// Only a committed slot can be observed. An unoccupied slot has zero
+// verdict even when its key is zero.
+fn es_probe(index: Slice[u64], key: u64) -> u32:
+	let size=index.len/2
+	if size==0: return STYLE_BAD
+	var i=as_u32((key^(key>>32))*%2654435761)%size
+	for step in 0..<size:
+		if index[2*i+1]==0 or index[2*i]==key: return 2*i
+		i+=1
+		if i==size: i=0
+	return STYLE_BAD
+
+fn es_text(b: Slice[u8], t: Slice[u32], a: u32) -> bool:
+	return a!=0 and b[t[a]]==34 and t[a+1]-t[a]>2
+
+fn es_range(b: Slice[u8], t: Slice[u32], a: u32, edit cells: Slice[u32]) -> bool:
+	if not es_project(b:, t:, a:, edit cells:): return false
+	return es_text(b:, t:, a: cells[0]) and cells[1]<cells[2]
+
+fn es_chain(b: Slice[u8], t: Slice[u32], a: u32, edit cells: Slice[u32]) -> u32:
+	if b[t[a]]==123:
+		var j=a+4
+		let end=t[a+2]
+		for step in a..<end:
+			if j>=end: break
+			let key=b.tail(t[j]+1).take(t[j+1]-t[j]-2)
+			if not es_member(key): return j+32
+			j=t[j+6]
+	else if b[t[a]]!=91 or style_nth(t:, a:, i: 7)!=0:
+		return 2
+	cells[0]=es_column(b:, t:, a:, column: 0, name: b"token")
+	cells[1]=es_column(b:, t:, a:, column: 3, name: b"dial")
+	cells[2]=es_column(b:, t:, a:, column: 5, name: b"kind")
+	cells[3]=es_column(b:, t:, a:, column: 6, name: b"value")
+	let applying=es_column(b:, t:, a:, column: 1, name: b"applying")
+	let alias=es_column(b:, t:, a:, column: 2, name: b"alias")
+	let declaration=es_column(b:, t:, a:, column: 4, name: b"declaration")
+	if cells[0]==0: return 4
+	if applying==0: return 5
+	if alias==0: return 3
+	if cells[1]==0: return 6
+	if declaration==0: return 7
+	if cells[2]==0: return 8
+	if cells[3]==0: return 9
+	if not es_text(b:, t:, a: cells[0]) or not es_text(b:, t:, a: cells[1]): return 2
+	if not style_is(b:, t:, a: cells[2], key: b"\"color\""): return 2
+	if not style_is(b:, t:, a: cells[3], key: b"\"inherit\""): return 2
+	if not es_range(b:, t:, a: alias, edit cells: cells.tail_mut(11)): return 2
+	if not es_range(b:, t:, a: applying, edit cells: cells.tail_mut(4)): return 2
+	if not es_range(b:, t:, a: declaration, edit cells: cells.tail_mut(18)): return 2
+	return 0
+
+fn es_member(key: Slice[u8]) -> bool:
+	let n=key.len
+	if n==4: return key.eq_at(0,b"dial") or key.eq_at(0,b"kind")
+	if n==5: return key.eq_at(0,b"alias") or key.eq_at(0,b"token") or key.eq_at(0,b"value")
+	if n==8: return key.eq_at(0,b"applying")
+	return n==11 and key.eq_at(0,b"declaration")
+
+// High word is the number of distinct records. Low word is the
+// immediate installation failure. Record errors wait for a lookup.
+@export_abi
+fn es_decode(b: Slice[u8], t: Slice[u32], edit index: Slice[u64], edit records: Slice[u32]) -> u64:
+	if b[t[4]]!=123: return 1
+	let raw=es_field(b:, t:, a: 4, key: b"omitted")
+	if raw==0 or b[t[raw]]==110: return 0
+	if b[t[raw]]!=123: return 2
+	var j=raw+4
+	let end=t[raw+2]
+	var count: u64=0
+	var next: u32=0
+	for step in raw..<end:
+		if j>=end: break
+		let digits=b.tail(t[j]+1).take(t[j+1]-t[j]-2)
+		var k: FixedArray[u64, 1]=fixed_new()
+		if base_integer(s: digits, is_signed: false, edit dst: k.as_mut_slice())!=0: return 3
+		var a=j+4
+		var error: u32=1
+		let refusal=es_field(b:, t:, a:, key: b"refused")
+		if refusal!=0:
+			if b[t[refusal]]!=34: return 4
+			a=refusal
+		else:
+			var row: FixedArray[u32, 25]=fixed_new()
+			error=es_chain(b:, t:, a:, edit cells: row.as_mut_slice())
+			if error==0:
+				if records.len-next<25: return 5
+				a=next+1
+				for i in 0..<25:
+					records[next+i]=row[i]
+				next+=25
+		let slot=es_probe(index:, key: k[0])
+		if slot==STYLE_BAD: return 5
+		if index[slot+1]==0: count+=1
+		index[slot]=k[0]
+		index[slot+1]=(as_u64(a)<<32)|as_u64(error)
+		j=t[j+6]
+	return count<<32
+
+@export_abi
+fn es_omitted(index: Slice[u64], key: u64, scan: u32, edit visits: Slice[u64]) -> u64:
+	let slot=es_probe(index:, key:)
+	visits[0]+=1
+	if slot==STYLE_BAD or index[slot+1]==0: return 0
+	let v=index[slot+1]
+	visits[0]+=as_u64(scan)
+	if as_u32(v)==0: visits[0]+=2
+	return v

@@ -7,10 +7,10 @@ K uses the prefix op_ (OP_ for constants). Joined source keeps cached state priv
 
 | Rust public surface, including root re-exports | K counterpart and owner |
 | --- | --- |
-| form::DIGEST, MAX_PARAMS, MAX_SLOTS, MAX_INSTRUCTIONS, MAX_STACK, MAX_READS, MAX_SETS, MAX_FIELDS, MAX_LITERAL_BYTES, MAX_KEY_ARITY | OP_DIGEST and OP_MAX_* from the operation table. K checks the schema and computes SHA-256 at build time. |
+| form::DIGEST, MAX_PARAMS, MAX_SLOTS, MAX_INSTRUCTIONS, MAX_STACK, MAX_READS, MAX_SETS, MAX_FIELDS, MAX_LITERAL_BYTES, MAX_KEY_ARITY | OP_DIGEST and OP_MAX_* from the operation table. The standalone K build uses committed constants. The gate checks regenerated K and SHA-256 against the pinned table. |
 | form::Type (Text Int Bool), Compare (Eq Ne Lt Le Gt Ge), Instruction (Param Field Text Int Bool Bytes Compare And Or Not Key Require Set) | Table tags and op_instruction. K reads little-endian numbers and validates UTF-8. The backing bytes own literals. |
 | form::Refusal.at/kind, Kind, Limit | op_decode returns indexed errors including operand types or limit, found, bound. No state published on rejection. |
-| form::Builder.new/push/finish | op_begin, op_push (op_append for FFI), op_finish. K controls the write cursor, checks capacity before writing, patches count and validates before publication. |
+| form::Builder.new/push/finish | op_begin, op_push (op_append for FFI), op_finish. K controls the write cursor, checks capacity before writing, updates count and validates before publication. |
 | form::Fields.new/len/is_empty/iter and equality | Borrow native u32 words or encoded range. Use count, zero test and op_field in order. |
 | form::Form.decode/bytes/params/codes/instructions, Checked.new/form | op_decode, op_checked. K fills caller storage for a bounded cache and checked copy. View is the original byte range plus validated offsets. |
 | Value (Text Int Bool), Held (Yes NotHeld), Reads.Row/Error/key/field | Tag and payload words with UTF-8 ranges or scalar bits. Snapshot owner lends immutable key and field tables with opaque row and error IDs. K performs lookups. |
@@ -26,22 +26,30 @@ K uses the prefix op_ (OP_ for constants). Joined source keeps cached state priv
 
 ## Reproduce
 
-Use the lane environment, pinned Rust workspace and local toolchains. Run
-from this directory. The second command below runs the entire gate and
-rewrites evidence.json on success. The third runs the optional rename
-workload once, printing alternating pairs of raw nanosecond samples.
+Set LASER and LASER_LEAN_CHECK to the compiler and checker, with
+writable LASER_CACHE_DIR and CARGO_TARGET_DIR. Use absolute environment
+values so they keep their meaning across directory changes. The full
+gate also takes RUST_TREE pointing at the pinned Exact3 workspace.
+K_PIN and EXACT3_PIN identify the revisions in evidence.json and
+default to the audited pins. Supply Clang, ar, Bash, Python 3, Node,
+rustup, the pinned toolchain and offline Cargo registry via the environment.
+On macOS the runner selects native Clang with xcrun and honors SDKROOT.
+
+Run any of these from the crate directory. The first needs no Rust
+checkout. The second writes evidence.json on success. The third prints
+the optional paired rename samples.
 
 ```bash
-source /Users/ccheever/k-port/lanes/store-operation/lane-env.sh
+./join.sh
 ./check.sh
 ./check.sh bench
 ```
 
 The gate builds the reference with Cargo offline and locked. It generates
 both the K constants and the adapter enums from tables/operation.json,
-then builds a joined K module using join.sh. All generated files, Cargo
-targets and vectors live in lane scratch. Keep several GiB free. The
-three test workers partition 980,494 calls across 115 modules to fit
+then compares generated K with constants.lsrk. All intermediate files
+and vectors are under CARGO_TARGET_DIR/operation-check. Keep several GiB free. The
+three test workers partition 980,504 calls across 115 modules to fit
 Pilot fuel. The full stream compares decode results, ordered reads and
 changes, key errors, denials, counts and receipts. Rebuild also checks
 every decoded packet in the native differential.
@@ -50,7 +58,9 @@ The smaller focused suite exercises checked copies, builder retries,
 private state, callback order, footprints, probe capacity and SHA. It
 runs on native O3, ASan/UBSan, Pilot and wasm32. Only this suite runs
 on wasm32. The generator has separate positive and negative cases.
-Mutations run against frozen answers. A compile error alone cannot
+Mutations run against frozen answers. Two audit controls and any focused
+survivor also face a native replay of the complete binary stream.
+The shim has separate integration controls for ID, effect, diff and copy. A compile error alone cannot
 kill a runtime mutant. The allocation mutation specifically requires
 the compiler to reject the inserted allocation.
 
@@ -68,7 +78,8 @@ Discard unpublished work on a trap. Its charge is unknown.
   checks scalar and header layouts and active and retired tags, emits
   widths, digest, limits, tags and declarations. table.c only reads and
   writes files. Header handling and operand codecs specialize the
-  table at this pin. Changing layouts requires changing K.
+  table at this pin. The generator rejects changes to the nine storage
+  limits. build.rs is partial because it generates more general codecs.
 - Form bytes start at zero. Cache word zero gives the count, followed
   by up to 96 u32 offsets. A cache may only accompany its checked bytes.
   op_describe also fills the typed view used by the adapter. op_call is
@@ -97,22 +108,37 @@ Discard unpublished work on a trap. Its charge is unknown.
 - op_probe consumes seven words per candidate and returns nine words
   and 32 receipt bytes per entry. Its two progress words publish the
   completed prefix and remaining output capacity even on a later key error.
+  Pass requests=false for a packed snapshot. In host mode two extra
+  progress words supply both lengths. Status 24 requests the next form.
+  op_diff returns 23 for a borrowed field and 25 at end of iteration.
+  Call it only with a published evaluation or the shim's private loans.
 
 ## Host boundary and accounting
 
 The adapter constructs a disposable Cargo overlay. Tests and the dependent
 come from the reference. The overlay retains Rust types, borrowed views,
 iterator formatting, the builder Vec and conversions between Rust enums
-and ABI words. It zips borrowed candidates to output slots, asks K to
-decide each one and maps the result back to Affordance. K's packed catalog
-loop is checked directly by the oracle. Rust satisfies each requested
-Reads callback once. K replays the saved prefix on resumption. The shim
-can grow its staging buffers for oversized pools. It relies on generated
-unsafe bindings behind safe slice wrappers. Only that generated module
-gets the unsafe-code lint exception.
+and ABI words. K selects the next candidate, enforces capacity and
+publishes the entry. Rust services requests and converts the entry into
+ProbeEntry. op_diff selects the next proposal, asks for its old field
+and returns handles to both loans. op_checked validates and fills the
+owned copy before op_describe builds the typed view. Each Reads callback
+runs once. K replays the saved prefix on resumption. Only compiler-generated
+FFI bindings get the unsafe-code lint exception.
 
-Scaffolding counts by physical lines excluding generated output are
-1,450 in oracle/ excluding its subdirectory, 798 in oracle/adapter/,
-293 in tests/, 19 in table.c and 43 in the two shell entry points.
-The top-level K sources total 1,442 lines including the 76-line K
-bridge. None of the harness or adapter lines count as ported Rust.
+The packed entry point validates every supplied row, even an unread one.
+A form size past the pool gives header status 3. The 32-bit byte pool
+must fit in u32. The shim checks this before copying and panics with a
+specific ABI error if a borrowed pool is unrepresentable. The typed Rust
+interface has no matching transport error. It can allocate extra staging
+space for large valid inputs. Tests outside the small Pilot frame format
+compare 1 MiB keys, fields and arguments, a 64 MiB argument and 300
+arguments natively.
+
+The 1,519 top-level K lines include the 76-line bridge and 45 generated
+constants. Base snapshot 002 supplies hex and UTF-8 in vendor/base
+(250 lines). The join omits their standalone export annotations.
+Scaffolding by physical lines, excluding generated bindings, comprises
+1,954 lines directly under oracle/, 1,079 in oracle/adapter/, 297 in
+tests/, 19 in table.c and 62 in the shell entry points and environment
+setup. Scaffolding does not count as ported Rust.

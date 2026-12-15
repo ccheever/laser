@@ -1,0 +1,109 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "setup": [
+    "cargo run --offline --locked --quiet -p exact-pkg-webview --example vectors"
+  ],
+  "source_sha256": "e15b18028b9c07ecb6949279f76ad7630b02f5e7380e9df45bab7e47eea9536b",
+  "rung2": {
+    "vectors": 363,
+    "sha256": "8bb9477d63b0f069e620dd6d875727a6ad4d81626c7743c0306b97adefc43265",
+    "commands": [
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/mutant.lsrk --json"
+    ],
+    "refused": [
+      "313|if quarantined: return 14|if quarantined: return 0",
+      "311|if main_frame: return 0|if main_frame: return 6",
+      "282|url.len==11|url.len>=11",
+      "275|return b+32|return b",
+      "285|if s.len<prefix.len: return false|if s.len<prefix.len: return true",
+      "108|if a.scheme!=8|if a.scheme==8",
+      "117|port>65535|port>=65535",
+      "127|if bracket and not closed|if bracket and closed",
+      "109|if a.scheme==b.scheme and a.port==b.port|if a.scheme!=b.scheme and a.port==b.port",
+      "140|if not wv_same(a: attr|if wv_same(a: attr",
+      "143|or allow.len!=0|or allow.len==0",
+      "145|needle: b\"svg+xml\"|needle: b\"svg+zzz\"",
+      "147|(mask&bit)==0|(mask&bit)!=0",
+      "108|return mask==63|return mask==31",
+      "139|if not matches: return 7|if matches: return 7",
+      "158|nonce[i]!=45|nonce[i]!=95",
+      "164|if (flags&1)==0|if (flags&1)!=0",
+      "171|if count!=0: return 27|if count==0: return 27",
+      "175|if not crash and wv_valid|if crash and wv_valid",
+      "199|if crash: return 14|if crash: return 7",
+      "176|if op==3 or op==1|if op==3 or op==0",
+      "222|name.len>64|name.len>=64",
+      "224|value.len>128|value.len>=128",
+      "238|needle: b\"expression(\"|needle: b\"expression!\"",
+      "236|needle: b\"image-set(\"|needle: b\"image-set!\"",
+      "246|if not gesture|if gesture",
+      "249|bytes>WV_EVENT_BYTES|bytes>=WV_EVENT_BYTES",
+      "259|count>=WV_RATE|count>WV_RATE",
+      "250|if not wv_member|if wv_member",
+      "245|if h<48.0|if h<1.0",
+      "245|WV_HEIGHT: f32=0.60|WV_HEIGHT: f32=0.50",
+      "245|now-state[4]<WV_INTERVAL|now-state[4]<=WV_INTERVAL",
+      "245|state[5]=0|state[5]=1",
+      "245|if op==4: return 15|if op==4: return 0",
+      "0|Persistent WebView partition summary|Persistent view partition summary",
+      "1|if durable:|if not durable:",
+      "3|if web:|if not web:",
+      "5|if op==1 or not remove:|if op==2 and not remove:",
+      "8|if op==1 or not remove:|if op==1 or remove:",
+      "10|if id==args.len: remove|if id!=args.len: remove",
+      "15|if not call: return 0|if call: return 0",
+      "76|if ephemeral and op>=2|if ephemeral and op>2",
+      "20|if not wv_same(a: caller|if wv_same(a: caller",
+      "24|value: WV_ATTACH|value: b\"\"",
+      "25|value: WV_ADMIN|value: WV_ATTACH",
+      "68|s.len>128|s.len>=128",
+      "60|s[i-1]==46|s[i-1]==45",
+      "88|s[0]==46|s[0]==45",
+      "92|s[s.len-1]==46|s[s.len-1]==45",
+      "95|if cmp<=0: break|if cmp>=0: break",
+      "99|sid!=state.read_u64_le(0)|sid==state.read_u64_le(0)",
+      "99|generation!=state.read_u64_le(8)|generation==state.read_u64_le(8)",
+      "99|word: count+1|word: count",
+      "99|serial=serial+1|serial=serial+2",
+      "99|word: 100|word: 101",
+      "99|state[28]=1|state[28]=0",
+      "102|if not wv_same(a: state.tail(o+4)|if wv_same(a: state.tail(o+4)",
+      "io|request==15 and op==1|request==15 and op==2",
+      "io|if result==2: return 17|if result==1: return 17",
+      "io|if op==3: return 16|if op==2: return 16",
+      "io|if result==2: return 19|if result==1: return 19",
+      "private|if z<25: z=25|if z<25: z=24",
+      "private|if z>500: z=500|if z>500: z=499",
+      "private|1<<value|2<<value",
+      "private|state[29]!=0 and persistent|state[29]!=0 and not persistent"
+    ],
+    "private": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 365
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $TMPDIR/wv.lsrk --lean --target=native64 --json",
+      "$LASER build $TMPDIR/wv.lsrk --target=native64 --lean --release --emit-abi $TMPDIR --static-lib $TMPDIR/libwv.a",
+      "$LASER verify $TMPDIR/wv.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TMPDIR/replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "node ./oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 425,
+      "residual": 186
+    },
+    "wasm32": {
+      "approved": 425,
+      "residual": 186
+    },
+    "wasm_tests": 365
+  }
+}

@@ -1,0 +1,20 @@
+
+pub fn test_ca_short_document() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 1]=fixed_new()
+	var d: FixedArray[u8, 1]=fixed_new()
+	return ca_run(op: 0, x: b"", edit w: w.as_mut_slice(), edit d: d.as_mut_slice())==CA_FULL-1
+
+pub fn test_ca_invalid_utf8() -> bool:
+	facets no_gc, fuel
+	return not ca_valid(b"\x00\x00\x00\x00\x00\x00\x1b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\xff")
+
+pub fn test_ca_retry() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 26]=fixed_new()
+	var d: FixedArray[u8, 1]=fixed_new()
+	let x=b"\x00\xff\x00\x00\x00\x00\x1a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if ca_run(op: 7, x:, edit w: w.as_mut_slice(), edit d: d.as_mut_slice())!=CA_FULL: return false
+	var more: FixedArray[u8, 128]=fixed_new()
+	let result=ca_run(op: 7, x:, edit w: w.as_mut_slice(), edit d: more.as_mut_slice())
+	return result>0 and result<128

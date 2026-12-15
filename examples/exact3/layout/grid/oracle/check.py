@@ -7,8 +7,7 @@ rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
 laser = os.environ["LASER"]
 work = Path(tempfile.mkdtemp(dir=target, prefix="grid-"))
 os.environ["GRID_REF"] = str(rust / "layout/grid")
-evidence = dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
+evidence = dict(rust=os.environ.get("EXACT3_PIN"), compiler=os.environ.get("K_PIN"),
                 host=platform.platform(), commands=[], rung3=None)
 
 def run(*args, cwd=root, reject=False, **kw):
@@ -27,6 +26,9 @@ def harness(bench=False):
     if bench:
         crates.append("exact-layout-block")
     packages=[arg for crate in crates for arg in ("-p",crate)]
+    evidence["rustc"]=run("rustc","--version",cwd=rust).strip()
+    if os.environ.get("K_PIN"):
+        evidence["compiler"]=run("printenv","K_PIN").strip()
     raw = run("cargo", "build", "--offline", "--locked", "--release", *packages,
               "--message-format=json", cwd=rust)
     deps = {}
@@ -87,19 +89,6 @@ def mutations(suite):
         rejected.append(row)
     return rejected
 
-def verify_join():
-    files = [Path("vendor/layout/api/shared.lsrk"), Path("vendor/layout/unit/lib.lsrk")]
-    files += [Path("vendor/layout/api/core", name+".lsrk") for name in ("types","ratio","host","budget")]
-    text = "\n".join(f.read_text() for f in files)+"\n"+source()
-    names = re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)", text)
-    assert len(names) == len(set(names)), "duplicate declaration in grid join"
-    src=work/"joined.lsrk"
-    src.write_text(text)
-    proof=json.loads(run(laser,"verify",src,"--lean","--json"))
-    assert proof["ok"] and proof["lean_certify_ok"]
-    a=proof["lean_approved_sites"]
-    print("Layout API and grid",a,"approved,",proof["lean_total_sites"]-a,"residual",flush=True)
-
 def build():
     abi=work/"abi"
     src=work/"names.lsrk"
@@ -134,7 +123,7 @@ def native_checks(abi,flags):
     run("rustc",root/"oracle/stress.rs",*flags,"--extern=gd_native="+str(lib),"-o",exe,cwd=rust)
     count=int(run(exe).strip())
     assert count==23800
-    details=dict(compiler=evidence["compiler"],rust=evidence["rust"],host=evidence["host"],
+    details=dict(compiler=evidence["compiler"],rust=evidence["rust"],rustc=evidence["rustc"],host=evidence["host"],
                  source_sha256=evidence["rung1"]["source_sha256"],
                  commands=evidence["commands"][-2:],comparisons=count)
     Path("oracle/stress.json").write_text(json.dumps(details,indent=2)+"\n")
@@ -152,18 +141,31 @@ def targets(rows):
     assert proof["lean_certify_ok"]
     blocked=run(laser,"build",src,"--target=wasm32","--lean","--release","-o",work/"table.wasm",reject=True)
     assert "LaserArena" in blocked
-    divergence=run(laser,"test","oracle/arena-limit.lsrk",reject=True)
-    assert "pilot=Ok(1)" in divergence and "test_gd_refusal 0 0" in divergence
+    # The old pin ignored this budget in native code. New builds must refuse it.
+    old=evidence["compiler"] and evidence["compiler"].startswith("dc92ac9b")
+    result=run(laser,"test","oracle/arena-limit.lsrk",reject=bool(old))
+    if old:
+        assert "pilot=Ok(1)" in result and "test_gd_refusal 0 0" in result
+    else:
+        assert "test_gd_refusal" in result or "1 passed" in result,result
     return dict(wasm_identifiers=count,wasm_table_error=blocked.splitlines()[:2],
-                arena_limit_error=divergence.splitlines()[0].strip())
+                arena_limit_error=result.splitlines()[0].strip() if old else None)
 
 def integration(abi):
     from integration import overlay
     dst=overlay(rust,abi,work)
     info={"bypassed":["layout/grid/src/named_lines.rs"]}
+    if (abi/'geo.rs').exists():
+        info["bypassed"].append("layout/grid/src/style.rs")
+        assert 'gd_item_bits' in (abi/'geo.rs').read_text()
+        info["partial"]={"layout/grid/src/geometry.rs":["logical_edges","logical_sides","physical_size","logical_size","physical_offset","union","border_box","item_alignment","ItemGeometry.baseline","ItemGeometry.offset","box_edges","row_dependent_ratio","non_scrolling_overflow","apply_container_inline_keywords"]}
+    if (abi/'place.rs').exists():
+        assert 'gd_repeat_plan_step' in (abi/'place.rs').read_text()
+        info["bypassed"].append("layout/grid/src/repeat.rs")
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
-        log=run("cargo","test","--offline","--locked","-p",crate,*extra,cwd=dst)
+        # Keep generated crate fingerprints specific to this adapter assembly.
+        log=run("cargo","test","--offline","--locked","--target-dir",work/"integrated","-p",crate,*extra,cwd=dst)
         (work/(crate+".log")).write_text(log)
         cases=re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored",log)
         passed,failed,ignored=map(sum,zip(*(map(int,x) for x in cases)))
@@ -180,8 +182,12 @@ def main():
     if sys.argv[1:] not in ([],["bench"],["build"],["stress"]):
         raise SystemExit("Usage: ./check.sh [build|bench|stress]")
     abi=build()
+    if sys.argv[1:] in ([],["build"]):
+        import groups
+        landed=groups.inventory(rust if not sys.argv[1:] else None)
+        evidence["schema"]=groups.imports(run,laser,work)
+        evidence["joined"]=groups.joined(run,laser,work,landed,source())
     if sys.argv[1:]==["build"]:
-        verify_join()
         print(abi)
         return
     flags=harness(sys.argv[1:]==["bench"])
@@ -192,12 +198,16 @@ def main():
     if sys.argv[1:]==["stress"]:
         print(native_checks(abi,flags))
         return
+    os.environ["GRID_STAGE"]=str(abi)
+    evidence["groups"]=groups.checks(landed,work)
+    assert (abi/"geo.rs").exists() and (abi/"place.rs").exists()
     rows,suite=harvest(flags)
     evidence["targets"]=targets(rows)
     evidence["native"]=native_checks(abi,flags)
     evidence["rung2"]=differentials(rows,suite)
     evidence["rung2"]["rejected"]=mutations(suite)
     evidence["rung3"]=integration(abi)
+    assert not any(evidence["groups"].values()),evidence["groups"]
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":

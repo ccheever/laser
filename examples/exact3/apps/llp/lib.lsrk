@@ -1,0 +1,114 @@
+@export_abi
+pub fn llp_reader(src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if llp_eq(s: src, t: b"start"): return 1
+	if llp_eq(s: src, t: b"page"): return 2
+	if llp_eq(s: src, t: b"index"): return 3
+	return 0
+
+@export_abi
+pub fn llp_link(href: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
+	return llp_until(s: href, start: 0, c: 35)
+
+fn llp_id(edit b: Slice[u8], edit w: LlpWriter, prefix: u8, i: u32) -> bool:
+	facets no_gc, fuel
+	let p=llp_begin(edit b:, edit w:)
+	let _=llp_tag(edit b:, edit w:, v: prefix)
+	let _=llp_dec(edit b:, edit w:, n: i)
+	return llp_end(edit b:, w:, p:)
+
+@export_abi
+pub fn llp_reference(index,block: u32, text,href,path,number,title: Slice[u8], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w=LlpWriter(pos: 0,failed: false)
+	let _=llp_tag(edit b:, edit w:, v: 3)
+	let _=llp_id(edit b:, edit w:, prefix: 108, i: index)
+	let _=llp_str(edit b:, edit w:, s: text)
+	let _=llp_boolean(edit b:, edit w:, flag: path.len!=0)
+	if path.len>0:
+		let _=llp_str(edit b:, edit w:, s: path)
+	else:
+		let _=llp_str(edit b:, edit w:, s: href)
+	let _=llp_id(edit b:, edit w:, prefix: 98, i: block)
+	if path.len==0:
+		let _=llp_str(edit b:, edit w:, s: href)
+	else if number.len==0:
+		let _=llp_str(edit b:, edit w:, s: title)
+	else:
+		let p=llp_begin(edit b:, edit w:)
+		let _=llp_raw(edit b:, edit w:, s: b"LLP ")
+		let _=llp_raw(edit b:, edit w:, s: number)
+		let _=llp_raw(edit b:, edit w:, s: b" — ")
+		let _=llp_raw(edit b:, edit w:, s: title)
+		let _=llp_end(edit b:, w:, p:)
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	if w.failed: return 0
+	return w.pos
+
+@export_abi
+pub fn llp_page_row(i: u32, kind: Slice[u8], level: u32, label,body,find: Slice[u8], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let a=llp_left(s: find, start: 0, end: find.len)
+	let z=llp_right(s: find, start: a, end: find.len)
+	let q=find.tail(a).take(z-a)
+	let hits=llp_count(s: body, q:)+llp_count(s: label, q:)
+	var w=LlpWriter(pos: 0,failed: false)
+	let _=llp_tag(edit b:, edit w:, v: 3)
+	let _=llp_tag(edit b:, edit w:, v: 3)
+	let _=llp_id(edit b:, edit w:, prefix: 98, i:)
+	let _=llp_str(edit b:, edit w:, s: kind)
+	let _=llp_num(edit b:, edit w:, n: i64_to_f64(as_i64(level)))
+	let _=llp_str(edit b:, edit w:, s: label)
+	let _=llp_str(edit b:, edit w:, s: body)
+	let _=llp_boolean(edit b:, edit w:, flag: hits>0)
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	let _=llp_tag(edit b:, edit w:, v: 4)
+	if llp_eq(s: kind, t: b"heading"):
+		let _=llp_tag(edit b:, edit w:, v: 3)
+		let _=llp_id(edit b:, edit w:, prefix: 98, i:)
+		let _=llp_str(edit b:, edit w:, s: body)
+		let _=llp_num(edit b:, edit w:, n: i64_to_f64(as_i64(level)))
+		let _=llp_tag(edit b:, edit w:, v: 0)
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	let _=llp_tag(edit b:, edit w:, v: 4)
+	for j in 0..<hits:
+		let _=llp_id(edit b:, edit w:, prefix: 98, i:)
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	if w.failed: return 0
+	return w.pos
+
+@export_abi
+pub fn llp_error(path: Slice[u8], missing: bool, edit b: Slice[u8]) -> u32:
+	var w=LlpWriter(pos: 0,failed: false)
+	let _=llp_tag(edit b:, edit w:, v: 3)
+	let _=llp_str(edit b:, edit w:, s: path)
+	let _=llp_str(edit b:, edit w:, s: b"")
+	let _=llp_str(edit b:, edit w:, s: b"Error")
+	let _=llp_str(edit b:, edit w:, s: b"")
+	let _=llp_str(edit b:, edit w:, s: b"")
+	let p=llp_begin(edit b:, edit w:)
+	if missing:
+		let _=llp_raw(edit b:, edit w:, s: b"No Markdown documents found at `")
+	else:
+		let _=llp_raw(edit b:, edit w:, s: b"Could not read `")
+	let _=llp_raw(edit b:, edit w:, s: path)
+	let _=llp_tag(edit b:, edit w:, v: 96)
+	let _=llp_end(edit b:, w:, p:)
+	let _=llp_boolean(edit b:, edit w:, flag: true)
+	let _=llp_tag(edit b:, edit w:, v: 4)
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	let _=llp_tag(edit b:, edit w:, v: 4)
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	let _=llp_num(edit b:, edit w:, n: 0.0)
+	let _=llp_tag(edit b:, edit w:, v: 4)
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	let _=llp_tag(edit b:, edit w:, v: 4)
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	let _=llp_str(edit b:, edit w:, s: b"")
+	let _=llp_str(edit b:, edit w:, s: b"")
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	if w.failed: return 0
+	return w.pos

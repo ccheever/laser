@@ -1,0 +1,357 @@
+// Rust surface for the pinned engine callers. Only K decides index state.
+// All coordinates, generations, optional rows and status come from send.
+use alloc::rc::Rc;
+use core::cell::{OnceCell, RefCell};
+use core::ops::Range;
+
+#[allow(unused_imports, dead_code)]
+mod native {
+    include!(concat!(env!("OUT_DIR"), "/idx.rs"));
+}
+
+#[cfg(test)]
+pub(crate) mod work {
+    std::thread_local!(static READS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) });
+    pub(crate) fn count(n: u64) {
+        READS.with(|v| v.set(v.get() + n));
+    }
+    pub(crate) fn entries() -> u64 {
+        READS.with(|v| v.get())
+    }
+}
+
+pub(crate) const END_SLACK: f64 = 1.0;
+const NONE: u64 = u32::MAX as u64;
+type Message = [u64; 10];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IndexError {
+    InvalidHeight,
+    InvalidGeometry,
+    DuplicateKey(String),
+    UnknownKey(String),
+    ExtentOverflow,
+    CapacityOverflow,
+    GenerationExhausted,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct MeasurementToken {
+    epoch: u64,
+    generation: u64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Anchor(Message);
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct Window {
+    pub(crate) offset: f64,
+    pub visible: Range<usize>,
+    pub overscan: Range<usize>,
+    pub segments: Vec<Range<usize>>,
+}
+
+pub struct SizeIndex {
+    owner: RefCell<native::host::Session>,
+    // The Rust &str returned by key must stay valid through other reads.
+    keys: OnceCell<Vec<Rc<str>>>,
+}
+
+fn position(i: u64) -> Option<usize> {
+    (i != NONE).then_some(i as usize)
+}
+fn range(bits: u64) -> Range<usize> {
+    (bits >> 32) as usize..bits as u32 as usize
+}
+fn number(i: usize) -> u64 {
+    u32::try_from(i).unwrap_or(u32::MAX).into()
+}
+fn word(x: u64) -> Message {
+    let mut m = [0; 10];
+    m[0] = x;
+    m
+}
+
+impl SizeIndex {
+    fn send(
+        &self,
+        op: u32,
+        key: &[u8],
+        ends: &[u32],
+        mut m: Message,
+    ) -> Result<Message, IndexError> {
+        use IndexError::*;
+        let result = self
+            .owner
+            .borrow_mut()
+            .send(0, op, key, ends, &mut m)
+            .expect("K index trapped");
+        #[cfg(test)]
+        work::count(m[9]);
+        match result {
+            0 => Ok(m),
+            1 => Err(InvalidHeight),
+            2 => Err(InvalidGeometry),
+            3 => {
+                let key = if ends.is_empty() {
+                    key
+                } else {
+                    let i = m[8] as usize;
+                    let first = if i == 0 { 0 } else { ends[i - 1] };
+                    &key[first as usize..ends[i] as usize]
+                };
+                Err(DuplicateKey(std::str::from_utf8(key).unwrap().to_owned()))
+            }
+            4 => Err(UnknownKey(std::str::from_utf8(key).unwrap().to_owned())),
+            5 => Err(ExtentOverflow),
+            6 => Err(CapacityOverflow),
+            7 => Err(GenerationExhausted),
+            _ => panic!("malformed index message {op}"),
+        }
+    }
+
+    fn call(&self, op: u32, arg: u64) -> Message {
+        self.send(op, &[], &[], word(arg)).unwrap()
+    }
+
+    pub fn new(estimate: f64) -> Result<Self, IndexError> {
+        let mut session =
+            native::host::Session::new(1).map_err(|_| IndexError::CapacityOverflow)?;
+        session.create(0).expect("new K index");
+        let index = Self {
+            owner: RefCell::new(session),
+            keys: OnceCell::new(),
+        };
+        index.send(0, &[], &[], word(estimate.to_bits()))?;
+        Ok(index)
+    }
+
+    pub fn arm(&mut self) {
+        self.call(1, 0);
+    }
+    pub fn disarm(&mut self) {
+        self.call(2, 0);
+    }
+    pub fn rollback(&mut self) {
+        self.keys.take();
+        self.call(3, 0);
+    }
+
+    pub fn replace_keys(
+        &mut self,
+        keys: Vec<Rc<str>>,
+        anchor: Option<&mut Anchor>,
+    ) -> Result<(), IndexError> {
+        let mut bytes = vec![];
+        let mut ends = Vec::with_capacity(keys.len());
+        for key in keys {
+            bytes.extend_from_slice(key.as_bytes());
+            ends.push(
+                bytes
+                    .len()
+                    .try_into()
+                    .map_err(|_| IndexError::CapacityOverflow)?,
+            );
+        }
+        let m = anchor.as_ref().map_or_else(|| word(NONE), |a| a.0);
+        let reply = self.send(4, &bytes, &ends, m)?;
+        if let Some(a) = anchor {
+            a.0 = reply;
+        }
+        self.keys.take();
+        Ok(())
+    }
+    pub fn push_back(&mut self, key: Rc<str>) -> Result<(), IndexError> {
+        self.send(5, key.as_bytes(), &[], word(0))?;
+        self.keys.take();
+        Ok(())
+    }
+    pub fn push_front(&mut self, key: Rc<str>) -> Result<(), IndexError> {
+        self.send(6, key.as_bytes(), &[], word(0))?;
+        self.keys.take();
+        Ok(())
+    }
+    pub fn pop_back(&mut self) -> Result<bool, IndexError> {
+        self.keys.take();
+        Ok(self.send(7, &[], &[], word(0))?[0] != 0)
+    }
+    pub fn pop_front(&mut self) -> Result<bool, IndexError> {
+        self.keys.take();
+        Ok(self.send(8, &[], &[], word(0))?[0] != 0)
+    }
+    pub fn len(&self) -> usize {
+        self.call(10, 0)[0] as usize
+    }
+    pub fn position(&self, key: &str) -> Option<usize> {
+        position(self.send(11, key.as_bytes(), &[], word(0)).unwrap()[0])
+    }
+    fn read_key(&self, i: usize) -> Rc<str> {
+        let mut data = vec![0; self.call(12, number(i))[5] as usize];
+        assert!(
+            self.owner
+                .borrow_mut()
+                .read_key(0, i as u32, &mut data)
+                .unwrap()
+        );
+        Rc::from(std::str::from_utf8(&data).unwrap())
+    }
+    pub fn key(&self, i: usize) -> Option<&str> {
+        self.keys
+            .get_or_init(|| (0..self.len()).map(|i| self.read_key(i)).collect())
+            .get(i)
+            .map(|k| k.as_ref())
+    }
+    pub fn height(&self, i: usize) -> Option<f64> {
+        let m = self.call(12, number(i));
+        (m[0] != 0).then(|| f64::from_bits(m[1]))
+    }
+    pub fn measurement_token_at(&self, i: usize) -> Option<MeasurementToken> {
+        let m = self.call(12, number(i));
+        (m[0] != 0).then_some(MeasurementToken {
+            epoch: m[2],
+            generation: m[3],
+        })
+    }
+    pub fn is_measured_at(&self, i: usize) -> bool {
+        self.call(12, number(i))[7] != 0
+    }
+    pub fn prefix(&self, end: usize) -> Option<f64> {
+        let m = self.call(13, number(end));
+        (m[0] != 0).then(|| f64::from_bits(m[1]))
+    }
+    pub fn total_height(&self) -> f64 {
+        f64::from_bits(self.call(14, 0)[0])
+    }
+    pub fn leading(&self) -> f64 {
+        f64::from_bits(self.call(14, 0)[1])
+    }
+    pub fn trailing(&self) -> f64 {
+        f64::from_bits(self.call(14, 0)[2])
+    }
+    pub fn scroll_extent(&self) -> f64 {
+        f64::from_bits(self.call(14, 0)[3])
+    }
+    pub fn range_measured(&self, r: Range<usize>) -> bool {
+        let mut m = word(number(r.start));
+        m[1] = number(r.end);
+        self.send(15, &[], &[], m).unwrap()[0] != 0
+    }
+    pub fn row_at(&self, offset: f64) -> Result<Option<usize>, IndexError> {
+        Ok(position(
+            self.send(16, &[], &[], word(offset.to_bits()))?[0],
+        ))
+    }
+    pub fn max_offset(&self, viewport: f64) -> f64 {
+        f64::from_bits(self.call(17, viewport.to_bits())[0])
+    }
+    pub fn set_measured_height_at(
+        &mut self,
+        i: usize,
+        token: MeasurementToken,
+        height: f64,
+    ) -> Result<bool, IndexError> {
+        let mut m = word(number(i));
+        m[1] = token.epoch;
+        m[2] = token.generation;
+        m[3] = height.to_bits();
+        Ok(self.send(20, &[], &[], m)?[0] != 0)
+    }
+    pub fn invalidate_all(&mut self) -> Result<(), IndexError> {
+        self.send(21, &[], &[], word(0)).map(drop)
+    }
+    pub fn invalidate_row(&mut self, key: &str) -> Result<MeasurementToken, IndexError> {
+        let m = self.send(22, key.as_bytes(), &[], word(0))?;
+        Ok(MeasurementToken {
+            epoch: m[0],
+            generation: m[1],
+        })
+    }
+    pub fn set_leading(&mut self, extent: f64) {
+        self.call(23, extent.to_bits());
+    }
+    pub fn set_trailing(&mut self, extent: f64) {
+        self.call(24, extent.to_bits());
+    }
+    pub fn capture_anchor(
+        &self,
+        raw: f64,
+        viewport: f64,
+        follow: bool,
+    ) -> Result<Anchor, IndexError> {
+        let mut m = word(raw.to_bits());
+        m[1] = viewport.to_bits();
+        m[2] = follow.into();
+        self.send(30, &[], &[], m).map(Anchor)
+    }
+    pub fn follows_end(anchor: &Anchor) -> bool {
+        anchor.0[3] != 0
+    }
+    fn resolve(anchor: &Anchor, f: impl FnOnce(usize) -> Option<usize>) -> u64 {
+        if Self::follows_end(anchor) {
+            return NONE;
+        }
+        position(anchor.0[0]).and_then(f).map_or(NONE, number)
+    }
+    pub fn retarget_anchor(&self, anchor: &mut Anchor, f: impl FnOnce(usize) -> Option<usize>) {
+        let mut m = anchor.0;
+        m[6] = Self::resolve(anchor, f);
+        anchor.0 = self.send(31, &[], &[], m).unwrap();
+    }
+    pub fn restore_anchor(
+        &self,
+        anchor: &Anchor,
+        viewport: f64,
+        f: impl FnOnce(usize) -> Option<usize>,
+    ) -> Result<(f64, f64), IndexError> {
+        let mut m = anchor.0;
+        m[6] = viewport.to_bits();
+        m[7] = Self::resolve(anchor, f);
+        let answer = self.send(32, &[], &[], m)?;
+        Ok((f64::from_bits(answer[0]), f64::from_bits(answer[1])))
+    }
+    pub fn window_led(
+        &self,
+        offset: f64,
+        viewport: f64,
+        lead: [f64; 2],
+        pins: [Option<&str>; 2],
+    ) -> Result<Window, IndexError> {
+        let mut m = word(offset.to_bits());
+        m[1] = viewport.to_bits();
+        m[2] = lead[0].to_bits();
+        m[3] = lead[1].to_bits();
+        for (i, key) in pins.into_iter().enumerate() {
+            m[4 + i] = key.and_then(|k| self.position(k)).map_or(NONE, number);
+        }
+        let answer = self.send(33, &[], &[], m)?;
+        Ok(Window {
+            offset: f64::from_bits(answer[0]),
+            visible: range(answer[1]),
+            overscan: range(answer[2]),
+            segments: (0..answer[3]).map(|i| range(self.call(34, i)[0])).collect(),
+        })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn fingerprint(&self) -> String {
+        // Lossless test projection of the order, map, generations and both trees.
+        let mut state = self.call(14, 0);
+        state[9] = 0;
+        let rows: Vec<_> = (0..self.len())
+            .map(|i| {
+                let k = self.read_key(i);
+                let p = self.position(&k);
+                let row = self.call(12, number(i));
+                (k, p, [row[1], row[3], row[4]])
+            })
+            .collect();
+        let tree: Vec<_> = (0..2 * state[7])
+            .map(|i| {
+                let node = self.call(35, i);
+                (node[0], node[1])
+            })
+            .collect();
+        format!("{rows:?} {state:?} {tree:?}")
+    }
+}

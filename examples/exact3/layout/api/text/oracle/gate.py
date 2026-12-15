@@ -12,7 +12,10 @@ e = dict(exact3_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f", compiler_pin=pin
          host=platform.platform(), passed=False)
 sys.path.insert(0,str(API/"oracle"))
 from run import SOURCES
+sys.path.insert(0,str(HERE/'oracle'))
 os.chdir(HERE)
+os.environ["TMPDIR"]=str(OUT)
+sys.modules.setdefault("gate",sys.modules[__name__])
 
 def run(*cmd,cwd=HERE,env=None):
     return subprocess.check_output(cmd,text=True,cwd=cwd,env=env)
@@ -32,17 +35,42 @@ def rust(work=RUST, env=None):
 def vectors():
     fixture=OUT/"fixture.rs"
     text=(RUST/"layout/api/tests/line_records.rs").read_text()
-    fixture.write_text(text.split("fn glyph(")[0].replace("#[test]\nfn ","pub fn ")
+    fixture.write_text(text.replace("#[test]\nfn ","pub fn ").replace("fn line(","pub fn line(")
+                       .replace("let mut hash = LinesHash::default();","super::line_case(std::slice::from_ref(&record),1,false); let mut hash = LinesHash::default();")
+                       .replace("let mut lookup = LineIntern::of(line(0..1_000));","super::line_case(&line(0..1_000),units,false); let mut lookup = LineIntern::of(line(0..1_000));")
+                       .replace("let mut lookup = LineIntern::of(records);","super::line_case(&records,1,false); let mut lookup = LineIntern::of(records);")
                        .replace("line.encode_into","super::capture(line); line.encode_into"))
+    private=(RUST/"layout/api/src/lines.rs").read_text()
+    start=private.index("let interval =",private.index("fn a_lookup_takes_its_hash"))
+    end=private.index("let polls =",start)
+    with fixture.open("a") as f:
+        f.write("pub fn mixed(){"+private[start:end]+"super::line_case(&records,1,false);}")
     os.environ["LINE_FIXTURE"]=str(fixture)
     run("rustc",*rust(),HERE/"oracle/check.rs","-o",OUT/"make",cwd=RUST)
     return run(OUT/"make")
 
+def literal(data):
+    return 'b"'+''.join(chr(92)+f'x{x:02x}' for x in data)+'"'
+
+def words(row):
+    return literal(b''.join(x.to_bytes(4,"little") for x in row))
+
 def replay(data):
-    src=Path("oracle/replay.lsrk").read_text()
+    from replay import records
+    src=Path("oracle/replay.lsrk").read_text()+Path("oracle/records.lsrk").read_text()
+    di=bi=0
     for i,line in enumerate(data.splitlines()):
+        if line.startswith("{"):
+            src+=records(json.loads(line),di,literal,words)
+            di+=1
+            continue
+        if line.startswith("[["):
+            v,text,result=json.loads(line)
+            src+=f"\npub fn test_la_text_shape_{i}() -> bool:\n\treturn la_text_replay(raw: {words(v)}, text: {literal(text)}, expect: {words(result)})\n"
+            continue
         args=", ".join(f"{k}: {v}" for k,v in zip(["x","y","height","used","a","b","w","h"],json.loads(line),strict=True))
-        src+=f"\npub fn test_la_text_bounds_{i}() -> bool:\n\treturn la_text_bounds({args})\n"
+        src+=f"\npub fn test_la_text_bounds_{bi}() -> bool:\n\treturn la_text_bounds({args})\n"
+        bi+=1
     return src
 
 def test(source):
@@ -54,8 +82,14 @@ def test(source):
     print(result)
     return {k:result[k] for k in ("passed","failed","arms")}
 
+def binding():
+    lib=OUT/"libtext_k.rlib"
+    run("rustc","--edition=2024","--crate-type=rlib","--crate-name=text_k","-Copt-level=3",
+        OUT/"text.rs",f"-Lnative={OUT}","-lstatic=text","-o",lib,cwd=RUST)
+    return [f"-Ldependency={OUT}",f"--extern=text_k={lib}"]
+
 def main():
-    source=join()
+    source=join()+Path("oracle/shape_abi.lsrk").read_text()+Path("oracle/line_abi.lsrk").read_text()
     path=OUT/"text.lsrk"
     path.write_text(source)
     e["joined_sha256"]=sha256(source.encode()).hexdigest()
@@ -69,6 +103,11 @@ def main():
         e["rung1"][target]=dict(approved=a,total=n,residual=n-a)
         run(LASER,"build",path,"--release","--lean","--target="+target,*flags)
     if "build" in sys.argv: return
+    if "bench" in sys.argv:
+        flags=binding()
+        run("rustc",*rust(),*flags,HERE/"oracle/bench.rs","-o",OUT/"bench",cwd=RUST)
+        print(run(OUT/"bench"),end="")
+        return
     data=vectors()
     assert data==Path("oracle/vectors.jsonl").read_text()
     suite=replay(data)
@@ -76,16 +115,32 @@ def main():
         "rustc -Copt-level=3 --extern exact_layout=<rlib> oracle/check.rs -o make && ./make",
         "laser test replay.lsrk --json","laser test mutation.lsrk"],
         cases=len(data.splitlines()),test=test(source+suite))
-    bad=OUT/"mutation.lsrk"
-    bad.write_text(source.replace("width: line.used","width: line.height")+suite)
-    r=subprocess.run([LASER,"test",bad],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    (OUT/"mutation.log").write_text(r.stdout)
-    assert r.returncode and "test_la_text_bounds_" in r.stdout
-    e["rung2"]["mutations"]=["width"]
+    from seeds import mutate
+    seeds=mutate(source,suite,LASER,OUT,{})
+    e["rung2"]["mutations"]=seeds
+    e["rung2"]["mutations_rejected"]=len(seeds)
+    count=int(run("node","oracle/wasm.mjs",OUT/"text.wasm"))
+    assert count==len(data.splitlines())
+    e["rung2"]["commands"].append("node oracle/wasm.mjs text.wasm")
+    e["rung2"]["wasm_vectors"]=count
+    e["rung2"]["vectors_sha256"]=sha256(data.encode()).hexdigest()
+    e["rung2"]["line_vectors"]=data.count('{"data"')
+    graph=API/"graph"
+    joined=join()+"".join((graph/p).read_text()+"\n" for p in (graph/"SOURCES").read_text().splitlines())
+    e["rung2"]["graph"]=test(joined+Path("oracle/graph.lsrk").read_text())
+    e["rung2"]["commands"].append("laser test replay.lsrk --json (text joined with graph/SOURCES)")
+    from adapter.integrate import integrated
+    e["rung3"]={
+        "commands":["rustc --edition=2024 --crate-type=rlib --crate-name=text_k -Copt-level=3 text.rs -Lnative=. -lstatic=text -o libtext_k.rlib",
+                    "oracle/adapter/integrate.py runs each listed suite in the stock workspace and in the scratch overlay with --extern=text_k",
+                    "relink oracle/check.rs against the release overlay and compare all public vectors"],
+        "suites":integrated(),
+        "scope":"K line and shaping bodies at runtime. Stock graph, external trait dispatch and Rust API representations remain in the overlay."}
+    assert pin.read_text().strip()==e["compiler_pin"]
     e["passed"]=True
 
 if __name__=="__main__":
     try: main()
     finally:
-        if "build" not in sys.argv:
+        if len(sys.argv)==1:
             Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")

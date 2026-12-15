@@ -1,8 +1,7 @@
-source "$LANE_ROOT/lane-env.sh"
 mkdir -p "$dir/fallback"
 python3 oracle/fallback.py "$dir/tests" "$dir/fallback-tests"
 (
-  cd "$LANE_ROOT/rust/game"
+  cd "$RUST_TREE/game"
   cargo build --locked --offline -p exact-game-core -p exact-game-spatial -p exact-game-math -p exact-game-data
   deps=()
   for d in "$CARGO_TARGET_DIR"/debug/build/*/*/out "$CARGO_TARGET_DIR"/debug/deps; do

@@ -1,0 +1,37 @@
+// Store supplies its visible snapshot. Recheck the per-call grant set
+// and carry occupancy markers only for their own granted names.
+fn labi_visible(b: Slice[u8], name: u64, grants: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var key=name
+	if labi_prefix(b:,s: name,prefix: b"exact.presence.",fold: false):
+		if labi_len(name)==15: return true
+		key=labi_span(start: as_u32(name)+15,size: labi_len(name)-15)
+	else:
+		if labi_prefix(b:,s: name,prefix: b"exact.kept.",fold: false): return false
+		if labi_prefix(b:,s: name,prefix: b"exact.state.",fold: false): return false
+	for i in 0..<grants.len:
+		if labi_equal(a: b,s: key,b:,t: grants[i]): return true
+	return false
+
+fn labi_snapshot(edit w: LabiWriter, edit dst: Slice[u8], f: Slice[u64], b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let base=w.index
+	if not labi_sequence(edit w:,edit dst:,f:,b:,kind: 0): return false
+	let grants=f.tail(base+1).take(as_u32(f[base]))
+	let n=as_u32(labi_next(edit w:, f:))
+	let mark=w.pos
+	let _=labi_put(edit w:, edit dst:, width: 4, v: 0)
+	var visible: u32=0
+	for i in 0..<n:
+		let name=labi_next(edit w:, f:)
+		let data=labi_next(edit w:, f:)
+		if w.error!=0 or not labi_valid(b:,s: name):
+			w.error=57
+			return false
+		if labi_visible(b:,name:,grants:):
+			let _=labi_send(edit w:, edit dst:, b:, s: name, kind: 1)
+			let _=labi_send(edit w:, edit dst:, b:, s: data, kind: 0)
+			visible+=1
+	if w.pos<=dst.len:
+		let _=labi_word(edit dst:,pos: mark,bits: as_u64(visible),width: 4)
+	return w.error==0

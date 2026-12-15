@@ -1,0 +1,6 @@
+fn loader_expected(h: Slice[u32], p: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if h[p]!=s.len: return false
+	for i in 0..<s.len:
+		if h[p+1+i]!=as_u32(s[i]): return false
+	return true

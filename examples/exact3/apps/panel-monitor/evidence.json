@@ -1,0 +1,275 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "package": "panel-monitor",
+  "commands": [
+    [
+      "cargo test --offline --locked -p panel-monitor --message-format=json",
+      0
+    ],
+    [
+      "$LASER build app.lsrk --release --lean --emit-abi .",
+      0
+    ],
+    [
+      "clang -O3 -ffp-contract=off -c app.c -o app.o",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps harvest.rs -o $WORK/harvest --extern panel_monitor=$CARGO_TARGET_DIR/debug/build/panel-monitor/b7ab1ad78bde61fe/out/libpanel_monitor-b7ab1ad78bde61fe.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/fde3e0c03104d821/out/libcontract-fde3e0c03104d821.rlib",
+      0
+    ],
+    [
+      "./harvest",
+      0
+    ],
+    [
+      "$LASER test replay.lsrk",
+      0
+    ],
+    [
+      "$LASER build replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z,stack-size=1048576 -o app.wasm",
+      0
+    ],
+    [
+      "node $APP/oracle/wasm.js",
+      0
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk",
+      1
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $APP/oracle/adapter/build.rs -o $WORK/compile_plan --extern panel_monitor=$CARGO_TARGET_DIR/debug/build/panel-monitor/b7ab1ad78bde61fe/out/libpanel_monitor-b7ab1ad78bde61fe.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/fde3e0c03104d821/out/libcontract-fde3e0c03104d821.rlib -C link-arg=$WORK/app.o",
+      0
+    ],
+    [
+      "$WORK/compile_plan",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $APP/oracle/adapter/lib.rs -o $WORK/libpanel_monitor.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --crate-name panel_monitor --crate-type=rlib",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $RUST_TREE/apps/panel-monitor/tests/flipper.rs -o $WORK/flipper --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --extern panel_monitor=$WORK/libpanel_monitor.rlib -C link-arg=$WORK/app.o --test",
+      0
+    ],
+    [
+      "./flipper",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $RUST_TREE/apps/panel-monitor/tests/monitor.rs -o $WORK/monitor --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --extern panel_monitor=$WORK/libpanel_monitor.rlib -C link-arg=$WORK/app.o --test",
+      0
+    ],
+    [
+      "./monitor",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $APP/oracle/adapter/main.rs -o $WORK/monitor_app --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/ff82ff90c4ddcf2d/out/libexact_plan-ff82ff90c4ddcf2d.rlib --extern exact_linux=$CARGO_TARGET_DIR/debug/build/exact-linux/fb970a13d96d68e2/out/libexact_linux-fb970a13d96d68e2.rlib --extern panel_monitor=$WORK/libpanel_monitor.rlib -C link-arg=$WORK/app.o",
+      0
+    ],
+    [
+      "./monitor_app --frame k.ppm",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/panel-monitor --frame rust.ppm",
+      0
+    ]
+  ],
+  "rung3": {
+    "dependents": 0,
+    "status": "open",
+    "adapter": 7
+  },
+  "rust_tests": 7,
+  "rung1": {
+    "approved": 390,
+    "sites": 664,
+    "residual": 274
+  },
+  "vectors_sha256": "567cd5d04c094beb19d25c1b83490f25f26464581b9a0d1fb16c270263a2a720",
+  "rung2": {
+    "native_sanitized_pilot": 56,
+    "wasm": 56,
+    "refused": [
+      "dst[p]=37",
+      "b==126",
+      "upper: true)\n\t\t\tp+=3",
+      "c==92",
+      "return -2\n\t\tif value.len",
+      "code.len<3",
+      "/keyboard?title=",
+      "/leave",
+      "Content-Length: 0",
+      "return 256",
+      "if present: return 5",
+      "step==4 and panel_trim",
+      "ring[1]<120",
+      "ring[2]=3",
+      "ring[2]-=mask",
+      "level*25.0",
+      "next+120-count+i",
+      "pixels[left+1]=255",
+      "pixels.len<6240",
+      "if n==0: return 1.0",
+      "b\"processor\"",
+      "b\"MemTotal:\"",
+      "b\"MemAvailable:\"",
+      "fallback: 0.0)/cores",
+      "rem>0.5",
+      "seconds>=86400",
+      "seconds/60%60",
+      "/1000.0",
+      "b\"none\"",
+      "s.len==5 and",
+      "if not file: return 9",
+      "if linux_host: return 7",
+      "if step==5: return 6",
+      "if not ok: return 5",
+      "text: b\"panel.plan\""
+    ]
+  },
+  "plan_bytes": 10503,
+  "frame_bytes": 110607
+}

@@ -13,6 +13,7 @@ vendor/model/observe.lsrk
 vendor/model/step.lsrk
 vendor/model/trace.lsrk
 alphabet.lsrk
+errors.lsrk
 laws.lsrk
 replay.lsrk
 search.lsrk

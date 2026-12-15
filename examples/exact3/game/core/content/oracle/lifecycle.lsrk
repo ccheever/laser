@@ -1,0 +1,111 @@
+fn gc_content_maker_case(n: u32, byte: u8, digest, hashed: u64) -> bool:
+	var work=gc_content_empty_work()
+	var data: FixedArray[u8, 4100]=fixed_new()
+	let r=gc_content_make_blob(edit bytes: data.as_mut_slice(), count: n, value: byte, edit work:)
+	return r.code==0 and r.digest==digest and work.hashed==hashed and work.makers==1
+
+fn gc_content_life_case(n: u32, id, a, b: u64, first, last: u8, decoded, hashed, encoded, resolutions: u64, restore, duplicate: bool) -> bool:
+	facets fuel
+	var work=gc_content_empty_work()
+	var session=GcContentSession(active: 0, pending: 0, sealed: 0, supplied: false, work:)
+	var rows: FixedArray[u64, 12]=fixed_new()
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var table: FixedArray[u64, 25]=fixed_new()
+	var starts: FixedArray[u64, 2]=fixed_new()
+	var events: FixedArray[u64, 12]=fixed_new()
+	var seen: FixedArray[u8, 2]=fixed_new()
+	var storage: FixedArray[u8, 16392]=fixed_new()
+	var computed: FixedArray[u8, 8]=fixed_new()
+	var temp: FixedArray[u8, 8196]=fixed_new()
+	if not gc_registration_supplied(edit plan: plan.as_mut_slice(), id:, slot: 2, codec: 11, resolver: 0): return false
+	let one=gc_content_make_blob(edit bytes: temp.as_mut_slice(), count: n, value: 17, edit work:)
+	let x=gc_content_add(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 0, used: 0, bytes: temp.as_slice().take(one.count))
+	let two=gc_content_make_blob(edit bytes: temp.as_mut_slice(), count: n, value: 29, edit work:)
+	let y=gc_content_add(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: x.count, used: x.first, bytes: temp.as_slice().take(two.count))
+	if x.digest!=a or y.digest!=b or y.count!=2 or y.code!=0: return false
+	starts[0]=id
+	starts[1]=a
+	var size: u32=0
+	if restore:
+		size=12
+		for i in 0..<4:
+			events[i*3+1]=id
+			events[i*3+2]=a
+			if i%2==0: events[i*3+2]=b
+	let init=gc_content_initialise(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice(), rows: rows.as_slice(), storage: storage.as_slice(), args_type: 0, arg_count: 0, source: true, duplicate:, starts: starts.as_slice(), restored: events.as_slice().take(size), edit computed: computed.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
+	if init.code!=0 or table[2]!=a or table[3]!=2: return false
+	if restore:
+		let restored=session.work
+		if restored.resolutions!=resolutions or session.pending!=4: return false
+		let done=gc_content_admit(edit table: table.as_mut_slice(), active: 1, pending: 4, tick: 0)
+		return done==4 and table[2]==a
+	let request=GcContentEdit(resource: id, digest: b)
+	let result=gc_content_queue(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice(), rows: rows.as_slice(), storage: storage.as_slice(), request:, tick: 5, loading: false, duplicate: false, edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
+	if result.code!=0 or session.pending!=1: return false
+	if gc_content_admit(edit table: table.as_mut_slice(), active: 1, pending: 1, tick: 4)!=0: return false
+	if storage[as_u32(table[4])+4]!=first: return false
+	if gc_content_admit(edit table: table.as_mut_slice(), active: 1, pending: 1, tick: 5)!=1: return false
+	if storage[as_u32(table[4])+4]!=last or table[2]!=b: return false
+	let charged=session.work
+	return charged.resolutions==resolutions and charged.decoded==decoded and charged.hashed==hashed and charged.encoded==encoded
+
+fn gc_content_resolver_case(digest, actual: u64, changed, refused: u32) -> bool:
+	var work=gc_content_empty_work()
+	var temp: FixedArray[u8, 12]=fixed_new()
+	let payload=b"\x08\x00\x00\x00\x1d\x1d\x1d\x1d\x1d\x1d\x1d\x1d"
+	let a=gc_content_resolve(bytes: payload, id: 1, digest:, slot: 1, codec: 11, resolver: 1, trust: false, edit work:, edit temporary: temp.as_mut_slice())
+	let b=gc_content_resolve(bytes: payload, id: 1, digest:, slot: 1, codec: 11, resolver: 2, trust: false, edit work:, edit temporary: temp.as_mut_slice())
+	return a.actual==actual and a.code==changed and b.code==refused and work.decoded==24 and work.hashed==24 and work.encoded==12
+
+fn gc_content_limit_case(limit: u64) -> bool:
+	var rows: FixedArray[u64, 12]=fixed_new()
+	var digests: FixedArray[u64, 3]=fixed_new()
+	var seen: FixedArray[u8, 2]=fixed_new()
+	rows[0]=1
+	rows[4]=limit
+	rows[6]=2
+	rows[10]=5
+	digests[0]=1
+	digests[1]=1
+	digests[2]=2
+	let a=gc_content_check_bytes(rows: rows.as_slice(), digests: digests.as_slice().take(2), edit seen: seen.as_mut_slice())
+	let b=gc_content_check_bytes(rows: rows.as_slice(), digests: digests.as_slice(), edit seen: seen.as_mut_slice())
+	return a==0 and b==121
+
+pub fn test_gc_content_private_retry() -> bool:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	var data: FixedArray[u8, 3]=fixed_new()
+	let a=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: data.as_mut_slice(), count: 0, used: 0, digest: 7, bytes: b"abcd")
+	if a.code!=8 or a.count!=0 or a.used!=0: return false
+	let b=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: data.as_mut_slice(), count: 0, used: 0, digest: 7, bytes: b"abc")
+	let c=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: data.as_mut_slice(), count: b.count, used: b.used, digest: 7, bytes: b"abd")
+	let d=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: data.as_mut_slice(), count: c.count, used: c.used, digest: 7, bytes: b"abc")
+	return b.code==0 and c.code==499 and d.code==0 and d.used==3 and d.count==1 and data[2]==99
+
+pub fn test_gc_content_private_world_order() -> bool:
+	var source=GcContent(count: 0, used: 0, worlds: 0, duplicate: false)
+	var store: FixedArray[u32, 48]=fixed_new()
+	store[0]=27
+	var result=GcContentValue(id: 1, digest: 1, actual: 0, code: 493, first: 0, count: 0, slot: 0)
+	if gc_content_construct(edit source:, result:, edit store: store.as_mut_slice())!=493: return false
+	if store[0]!=27 or gc_content_world_constructions(source)!=0: return false
+	result.code=0
+	if gc_content_construct(edit source:, result:, edit store: store.as_mut_slice())!=0: return false
+	return gc_content_world_constructions(source)==1 and store[0]==0
+
+pub fn test_gc_content_private_provider() -> bool:
+	if gc_content_provider(delivery: true, overrides: true, listing: true, constants: true)!=2: return false
+	if gc_content_provider(delivery: true, overrides: true, listing: true, constants: false)!=0: return false
+	if gc_content_provider(delivery: false, overrides: true, listing: true, constants: false)!=3: return false
+	if gc_content_provider(delivery: false, overrides: false, listing: true, constants: false)!=1: return false
+	return gc_content_read_complete(code: 0, decoded: false)==751 and gc_content_read_complete(code: 0, decoded: true)==0
+
+pub fn test_gc_content_private_intern() -> bool:
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=5
+	ends[1]=10
+	let nodes=b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x02"
+	if gc_content_intern(nodes:, candidate: nodes.tail(5), ends: ends.as_slice())!=1: return false
+	if gc_content_intern(nodes:, candidate: b"\x00\x00\x00\x00\x03", ends: ends.as_slice())!=2: return false
+	ends[1]=11
+	return gc_content_intern(nodes:, candidate: nodes.tail(5), ends: ends.as_slice())==GC_CONTENT_NONE

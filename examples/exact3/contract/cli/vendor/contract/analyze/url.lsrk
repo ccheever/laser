@@ -1,0 +1,37 @@
+// Normalize through the vendored contract-types owner. Test calls
+// borrow the unpublished output suffix. A later diagnostic can reuse it.
+fn ca_http(x: Slice[u8], i: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if pos>d.len: return CA_FULL
+	let src=x.tail(i+25).take(ca_len(x:, i:))
+	let code=ct_normalize_http_origin(url: src, edit dst: d.tail_mut(pos))
+	if (code>>32)==7: return CA_FULL
+	if (code>>32)!=0: return 1
+	return 7+as_u32(code)
+
+fn ca_normal(x: Slice[u8], i: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if pos>d.len: return CA_FULL
+	let src=x.tail(i+25).take(ca_len(x:, i:))
+	let code=ct_normalize_http_origin(url: src, edit dst: d.tail_mut(pos))
+	if (code>>32)==7: return CA_FULL
+	return pos+as_u32(code)
+
+fn ca_permitted(x: Slice[u8], app,url,size: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var cap=ca_child(x:, i: app)
+	while cap!=0:
+		if ca_tag(x:, i: cap)==CA_HTTP:
+			let n=ca_http(x:, i: cap, edit d:, pos:)
+			if n==CA_FULL: return CA_FULL
+			if n==size:
+				let allowed=x.tail(cap+25).take(n-7)
+				let origin=x.tail(url+25).take(n-7)
+				if ct_url_eq(a: origin,b: allowed): return 1
+		cap=ca_next(x:, i: cap)
+	return 0
+
+fn ca_eq_ascii(x: Slice[u8], a,n: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let part=x.tail(a).take(n)
+	return ct_url_eq(a: part,b: s)

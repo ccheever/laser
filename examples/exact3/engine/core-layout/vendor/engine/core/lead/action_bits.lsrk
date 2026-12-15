@@ -1,0 +1,42 @@
+const CORE_ONE_NAN: u64=0x7ff8000000000000
+
+// Accept the payload intact, including a signaling NaN from a codec.
+@export_abi
+pub fn core_held_bits(bits: u64) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if (bits&0x7fffffffffffffff)>0x7ff0000000000000: return CORE_ONE_NAN
+	return bits
+
+fn core_action_error(tag: u32) -> CoreValueError:
+	facets no_gc
+	if tag==0: return CoreValueError.Type
+	if tag==1: return CoreValueError.NonFinite
+	return CoreValueError.StringTooLong
+
+fn core_action_kind(err: CoreValueError, argument: bool) -> CoreActionKind:
+	facets no_gc
+	match err:
+		CoreValueError.Type:
+			if argument: return CoreActionKind.ArgumentType
+			return CoreActionKind.SlotType
+		CoreValueError.NonFinite: return CoreActionKind.NonFiniteValue
+		CoreValueError.StringTooLong: return CoreActionKind.StringTooLong
+
+fn core_action_tag(kind: CoreActionKind) -> u32:
+	facets no_gc
+	match kind:
+		CoreActionKind.UnknownAction: return 0
+		CoreActionKind.Event: return 1
+		CoreActionKind.Trap: return 2
+		CoreActionKind.Core: return 3
+		CoreActionKind.Arity: return 4
+		CoreActionKind.ArgumentType: return 5
+		CoreActionKind.NonFiniteValue: return 6
+		CoreActionKind.NonFiniteDerive: return 7
+		CoreActionKind.SlotType: return 8
+		CoreActionKind.StringTooLong: return 9
+		CoreActionKind.NonFiniteClock: return 10
+		CoreActionKind.ClockOutOfRange: return 11
+		CoreActionKind.MissingRouter: return 12
+		CoreActionKind.RouterRefused: return 13

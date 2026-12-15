@@ -1,0 +1,102 @@
+// Heads 0..43, bump cursor, slab end, largest observed class.
+// A host lock encloses the full request and its continuation.
+const EC_PAGE: u64=16384
+const EC_SLAB: u64=16777216
+const EC_WITNESSED: u64=65536
+
+@export_abi
+pub fn ec_class(size, alignment: u64) -> u32:
+	var n=size
+	if n<alignment: n=alignment
+	if n<=16: return 0
+	return 60-clz64(n-1)
+
+@export_abi
+pub fn ec_asked(edit pools: Slice[u64]) -> u64:
+	requires pools.len>=47
+	let high=pools[46]
+	pools[46]=0
+	return high
+
+// The host reads one link per non-null pointer. State is [cursor,count].
+@export_abi
+pub fn ec_waiting(pools: Slice[u64], size, link: u64, first: bool, edit state: Slice[u64]) -> bool:
+	requires pools.len>=47 and state.len>=2
+	if first:
+		let c=ec_class(size:, alignment: 1)
+		if c>=44: return false
+		state[0]=pools[c]
+		state[1]=0
+	else:
+		state[0]=link
+		state[1]+=1
+	return state[0]!=0
+
+// Operations 0 allocate, 1 release, 2 refill completed, 3 link read.
+// Reply [address or size, next link] plus effect tag:
+// 0 return, 1 System, 2 allocate slab, 3 allocate dedicated,
+// 4 read next, 5 store next, 6 invalid layout.
+@export_abi
+pub fn ec_resident(edit pools: Slice[u64], op: u32, size, alignment, value: u64, edit reply: Slice[u64]) -> u32:
+	if pools.len<47 or reply.len<2: return 6
+	if alignment>EC_PAGE: return 1
+	let c=ec_class(size:, alignment:)
+	if c>=44: return 6
+	let block=as_u64(16)<<c
+	let head=pools[c]
+	if op==1:
+		reply[0]=value
+		reply[1]=head
+		pools[c]=value
+		return 5
+	if op==3:
+		reply[0]=head
+		pools[c]=value
+		return 0
+	if op==2:
+		reply[0]=value
+		if value!=0:
+			pools[44]=value+block
+			pools[45]=value+EC_SLAB
+		return 0
+	if op!=0: return 6
+	if block>=EC_WITNESSED and block>pools[46]: pools[46]=block
+	if head!=0:
+		reply[0]=head
+		return 4
+	if block>EC_SLAB/4:
+		reply[0]=block
+		return 3
+	var mask=block-1
+	if block>EC_PAGE: mask=EC_PAGE-1
+	let at=(pools[44]+mask)&(~mask)
+	if pools[44]==0 or at+block>pools[45]:
+		reply[0]=EC_SLAB
+		return 2
+	reply[0]=at
+	pools[44]=at+block
+	return 0
+
+// In-place growth returns the current pointer. Otherwise the host
+// performs a fresh allocation and copies only the authorized prefix.
+@export_abi
+pub fn ec_realloc(size, alignment, requested: u64) -> u64:
+	if alignment<=EC_PAGE and ec_class(size:, alignment:)==ec_class(size: requested, alignment:): return 0xffffffffffffffff
+	if requested<size: return requested
+	return size
+
+@export_abi
+pub fn ec_wire(wired, present, unix: bool) -> bool:
+	return wired and present and unix
+
+// Reallocation releases the old block only after a successful copy.
+// 0 return new (possibly null), 1 reuse old, 2 allocate, 3 copy, 4 free.
+@export_abi
+pub fn ec_move(step: u32, prefix, address: u64) -> u32:
+	if step==0:
+		if prefix==0xffffffffffffffff: return 1
+		return 2
+	if address==0: return 0
+	if step==1: return 3
+	if step==2: return 4
+	return 0

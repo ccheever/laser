@@ -1,0 +1,12 @@
+// Beyond the left edge only the clamp matters. Divide the largest
+// in-window numerator first so even u64::MAX * u32::MAX is never needed.
+@export_abi
+pub fn gh_place(began: u64, hz, k: u32, stamp: u64) -> u32:
+	facets no_gc
+	if k==0 or k>255 or hz==0: return 0
+	if stamp>=began: return k
+	let age=began-stamp
+	let billion: u64=1000000000
+	let rate=as_u64(hz)
+	if age>(as_u64(k)*billion-1)/rate: return 257
+	return k-as_u32(age*%rate/billion)

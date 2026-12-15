@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-eval/src/bounds.rs,77,src,complete,3,bounds.lsrk,Counts expanded occurrences. Borrowed storage expands shared input before checking.
 engine/core-eval/src/callback.rs,150,src,complete,3,callback.lsrk,Frame and predicate progression. Incremental size checked before restarting.
-engine/core-eval/src/calls.rs,548,src,partial,2,calls.lsrk trig.lsrk wire.lsrk routes.lsrk,K roster including trig and navigation. Private typed redirect and rooted scope metadata unavailable. Valid calls compared in differential suite.
+engine/core-eval/src/calls.rs,548,src,complete,3,calls.lsrk trig.lsrk wire.lsrk routes.lsrk redirect.lsrk,K roster with clock and geometry requests. Typed redirects operate on the borrowed scope projection.
 engine/core-eval/src/expressions.rs,351,src,complete,3,expressions.lsrk lib.lsrk,All operators. Checked lexical cut.
 engine/core-eval/src/format/locale.rs,480,src,complete,3,locale.lsrk format.lsrk,CLDR templates grouping plurals and wall time.
 engine/core-eval/src/format/mod.rs,702,src,complete,3,format.lsrk numbers.lsrk locale.lsrk,Date and digits with built-in English table and plan selection.
-engine/core-eval/src/lib.rs,1084,src,partial,3,lib.lsrk wire.lsrk expressions.lsrk traps.lsrk,Nested derives and marker events. Bounded buffer and flattened diagnostics. No general Rust callable ABI.
-engine/core-eval/src/lists.rs,326,src,complete,3,lists.lsrk value.lsrk,Counted prefix values and stable merge with caller scratch.
+engine/core-eval/src/lib.rs,1084,src,complete,3,lib.lsrk wire.lsrk expressions.lsrk traps.lsrk handles.lsrk,Nested frames and indexed causes. Live delegation with relocatable words and copy provenance.
+engine/core-eval/src/lists.rs,326,src,complete,3,lists.lsrk value.lsrk handles.lsrk,Counted prefix values and stable merge with caller scratch.
 engine/core-eval/src/native_props.rs,348,src,complete,3,native_props.lsrk record.lsrk,Schema JSON and typed traversal in K with borrowed scratch.
 engine/core-eval/src/record.rs,75,src,complete,3,record.lsrk value.lsrk numbers.lsrk,Bounded Exact3 values. Streaming quote and numeric writes.
 engine/core-eval/src/strings.rs,445,src,complete,3,strings.lsrk strings_test.lsrk,Quadratic limit case via native differential. Borrowed destination and split endpoints.

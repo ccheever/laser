@@ -1,0 +1,97 @@
+fn gc_tree_sequence(links: Slice[u64], top: u64, deep: bool) -> u64:
+	facets fuel
+	let row=gc_tree_row(links:, id: top)
+	var cursor=gc_read_children(row)
+	var x=cursor.front
+	var seq: u64=0
+	for j in 0..<8:
+		if x==GC_TREE_NONE: break
+		seq=(seq<<8)|(x+1)
+		if deep: x=gc_tree_after(links:, top:, x:)
+		else:
+			let l=gc_tree_row(links:, id: x)
+			let got=gc_tree_next(front: x, back: cursor.back, next: l.next)
+			x=got.front
+	return seq
+
+fn gc_tree_trace(v: Slice[u8]) -> u32:
+	facets fuel
+	var store: FixedArray[u32, 278]=fixed_new()
+	var links: FixedArray[u64, 40]=fixed_new()
+	var moved: FixedArray[u32, 9]=fixed_new()
+	var chain: FixedArray[u32, 8]=fixed_new()
+	var data: FixedArray[u32, 23]=fixed_new()
+	var epochs: FixedArray[u32, 8]=fixed_new()
+	if not gc_world_new(edit store: store.as_mut_slice()): return 1
+	if not gc_tree_new(edit links: links.as_mut_slice(), edit moved: moved.as_mut_slice(), capacity: 8): return 2
+	for i in 0..<8:
+		let bytes=v.tail(40*i)
+		let e=gc_world_spawn(edit store: store.as_mut_slice(), bytes: bytes.take(40))
+		if e.index!=i: return 3
+		epochs[i]=1
+	var derived: FixedArray[u32, 192]=fixed_new()
+	var frames: FixedArray[u32, 184]=fixed_new()
+	var stack: FixedArray[u64, 8]=fixed_new()
+	var above: FixedArray[u64, 8]=fixed_new()
+	var roots: FixedArray[u32, 8]=fixed_new()
+	var state: FixedArray[u64, 6]=fixed_new()
+	var nodes: FixedArray[u64, 48]=fixed_new()
+	var path: FixedArray[u64, 16]=fixed_new()
+	var serial: u32=1
+	var pos: u32=320
+	while pos<v.len:
+		let _=gc_world_release_breaks(edit store: store.as_mut_slice())
+		moved[0]=0
+		let child=v.read_u64_le(pos)
+		let parent=v.read_u64_le(pos+8)
+		let keep=v[pos+16]!=0
+		let r=gc_tree_change(edit store: store.as_mut_slice(), edit links: links.as_mut_slice(), edit moved: moved.as_mut_slice(), edit chain: chain.as_mut_slice(), child:, parent:, keep:, faults: 0)
+		if as_u64(r.code)!=v.read_u64_le(pos+24): return pos+24
+		if r.child!=v.read_u64_le(pos+32) or r.parent!=parent: return pos+32
+		if store[4]!=moved[0]: return pos+39
+		if moved[0]!=0:
+			let top=gc_tree_id(gc_world_break(store: store.as_slice(), i: 0))
+			if moved[1]!=as_u32(top): return pos+38
+		if true:
+			let buf=moved.as_slice()
+			let tail=buf.tail(1)
+			let set=tail.take(moved[0])
+			let st=store.as_slice()
+			let rel=links.as_slice()
+			let cut=gc_tree_reduce(store: st, links: rel, set:, edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), edit roots: roots.as_mut_slice(), edit above: above.as_mut_slice(), posed: true, faults: 0)
+			if cut.status!=0 or cut.roots!=set.len: return pos+33
+			let selected=roots.as_slice()
+			let list=selected.take(cut.roots)
+			let walk=gc_tree_propagate_roots(store: st, links: rel, roots: list, above: above.as_slice(), edit derived: derived.as_mut_slice(), edit stack: stack.as_mut_slice(), edit frames: frames.as_mut_slice(), faults: 0)
+			if walk.status!=0 or walk.compositions!=v.read_u64_le(pos+40): return pos+34
+			let placed=gc_tree_membership(store: st, links: rel, set:, roots: list, moved: set, edit derived: derived.as_mut_slice(), faults: 0)
+			if placed.status!=0: return pos+35
+			let br=gc_tree_break_roots(store: st, links: rel, roots: list, edit epochs: epochs.as_mut_slice(), edit reports: stack.as_mut_slice(), serial:, offset: 0, faults: 0)
+			if br.status!=0 or as_u64(br.rows)!=v.read_u64_le(pos+40): return pos+40
+			serial=br.serial
+		pos+=48
+		for i in 0..<8:
+			let top=as_u64(i)
+			let l=gc_tree_row(links: links.as_slice(), id: top)
+			if ((derived[i*24]&4)!=0)!=(l.parent!=GC_TREE_NONE): return pos+1
+			if ((derived[i*24]&1)!=0)!=(l.parent!=GC_TREE_NONE): return pos+2
+			if gc_read_parent(row: l, live: true)!=v.read_u64_le(pos): return pos
+			if gc_tree_sequence(links: links.as_slice(), top:, deep: false)!=v.read_u64_le(pos+8): return pos+8
+			if gc_tree_sequence(links: links.as_slice(), top:, deep: true)!=v.read_u64_le(pos+16): return pos+16
+			let epoch=gc_read_pose_epoch(alive: true, index: i, epochs: epochs.as_slice())
+			if as_u64(epoch)!=v.read_u64_le(pos+24): return pos+24
+			pos+=32
+		let id=v.read_u64_le(pos)
+		pos+=8
+		let offset=gc_world_slot(as_u32(id))+3
+		for i in 0..<10:
+			if store[offset+i]!=v.read_u32_le(pos+i*4): return pos+i*4
+		pos+=40
+		let charge=gc_tree_frame_now(store: store.as_slice(), links: links.as_slice(), id:, edit chain: chain.as_mut_slice(), edit data: data.as_mut_slice(), faults: 0)
+		if charge==GD_NONE: return pos
+		for i in 0..<23:
+			if i<11 or data[10]!=0:
+				if data[i]!=v.read_u32_le(pos+i*4): return pos+i*4
+				if links[as_u32(id)*5]!=GC_TREE_NONE and derived[as_u32(id)*24+1+i]!=data[i]: return pos+i*4
+		pos+=96
+	return 0

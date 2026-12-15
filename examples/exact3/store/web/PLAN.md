@@ -1,6 +1,6 @@
 # exact-store-web join plan
 
-The lead owns `types.lsrk`, the crate root, aggregate checks and group A. The lead also takes group C while B is open.
+The lead owns `types.lsrk`, the crate root, aggregate checks and group A. The lead also takes groups B, C and E.
 Shared type freeze at fa6a2bcc (Exact3), SHA-256 of types.lsrk
 `2a25f34f586c516441046f5cb5af3e90eeba2fe0f2d9c61fa778fc866ad3ac40`.
 Every shared K record and sum in this crate lives there. Dependency types

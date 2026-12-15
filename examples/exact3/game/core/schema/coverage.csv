@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/engine.rs,381,src,untouched,0,,schema
-game/core/src/registry.rs,1048,src,partial,2,registry.lsrk,Policy and list resolution and ordered slots. Integration pending after hook mismatch.
-game/core/tests/data.rs,327,test,untouched,0,,schema
-game/core/tests/declarations.rs,352,test,untouched,0,,schema
-game/core/tests/derive_names.rs,41,test,untouched,0,,schema
-game/core/tests/description.rs,26,test,partial,1,registry.lsrk oracle/replay.py,Drift description metadata and ordered ids. Layout checking pending.
+game/core/src/engine.rs,381,src,partial,3,engine.lsrk,Key checks and changed filtering and derived effects via K. Rust supplies marks and typed store access and panic text. Cold digest at rung 2.
+game/core/src/registry.rs,1048,src,partial,3,registry.lsrk layouts.lsrk rows.lsrk builder.lsrk diagnostics.lsrk,Admission and orders and layouts and lookups and structural rows and SimError text except initial content via K. Builder and metadata standalone. Rust owns typed factories and callbacks and live handles.
+game/core/tests/data.rs,327,test,partial,2,oracle/replay.py rows.lsrk oracle/camp.rs,Typed wire and canonical rows and Gauge evolution and zero-width operations. Camp rows also checked natively. Rust owns checkpoint and rollback.
+game/core/tests/declarations.rs,352,test,partial,2,oracle/replay.py registry.lsrk,Resource metadata and nested difference paths. Rust retains authoring digest and history and the ignored warning.
+game/core/tests/derive_names.rs,41,test,replayed,2,oracle/replay.py rows.lsrk,Plant and both Gesture tags through K. Rust tests macro name hygiene.
+game/core/tests/description.rs,26,test,replayed,3,registry.lsrk layouts.lsrk oracle/replay.py,Unconstructible registration resolves through K. History still owns shape factories and final description.

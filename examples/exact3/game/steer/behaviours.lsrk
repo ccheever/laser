@@ -1,12 +1,13 @@
 // Inputs have passed argument checks. Preserve binary32 rounding of dt.
 fn st_seek(start,target: GMV3,q: GMQuat,slow,stop: f32,l: StLimits) -> StSteer:
+	let st_zero: f32=ST_ZERO
 	let p=l.plane
 	let d=st_sub(a: st_wp(v: target,p:),b: st_wp(v: start,p:))
 	let dist=st_len(d)
 	if dist<=f32_to_f64(stop): return st_still(q:,p:)
 	let max=f32_to_f64(l.speed)
 	var speed=max
-	if slow>ST_ZERO and dist<f32_to_f64(slow): speed=max*(dist/f32_to_f64(slow))
+	if slow>st_zero and dist<f32_to_f64(slow): speed=max*(dist/f32_to_f64(slow))
 	if l.fault!=1: speed=st_min(a: speed,b: dist/f32_to_f64(l.dt))
 	let s=st_motion(q:,want: st_unit(v: d,p:),speed: f64_to_f32(st_min(a: speed,b: max)),l:)
 	if l.fault==1: return s
@@ -16,25 +17,27 @@ fn st_roll(r: u64) -> f32:
 	return f64_to_f32((u32_to_f64(as_u32(r>>41))*2.0-8388608.0+1.0)/8388608.0)
 
 fn st_wander(q: GMQuat,r0,r1: u64,l: StLimits) -> StSteer:
+	let st_pi: f32=ST_PI
+	let st_zero: f32=ST_ZERO
 	let angle=st_limit(l)
 	let p=l.plane
 	if p!=0:
 		var next=st_heading(q:,p:)
 		let idle=st_still(q:,p:)
 		var face=idle.q
-		if angle>ST_ZERO:
+		if angle>st_zero:
 			next=st_wrap(next+st_roll(r0)*angle)
 			face=st_face(a: next,p:)
 		return StSteer(v: st_cap(v: gm_v3_scale(a: st_dir(a: next,p:),k: l.speed),cap: l.speed,p:),q: face)
 	let ahead=st_ahead(q:,p:)
 	let t1=st_side(v: ahead,p:)
 	let t2=st_or(v: gm_cross(a: ahead,b: t1),fallback: t1)
-	let a=gm_sin_cos(st_roll(r1)*ST_PI)
+	let a=gm_sin_cos(st_roll(r1)*st_pi)
 	let b=gm_sin_cos(st_roll(r0)*angle)
 	let side=st_or(v: gm_v3_add(a: gm_v3_scale(a: t1,k: a.cosine),b: gm_v3_scale(a: t2,k: a.sine)),fallback: t1)
 	let dir=st_or(v: gm_v3_add(a: gm_v3_scale(a: ahead,k: b.cosine),b: gm_v3_scale(a: side,k: b.sine)),fallback: ahead)
 	var face=q
-	if angle>ST_ZERO: face=st_look(v: dir,prev: ahead)
+	if angle>st_zero: face=st_look(v: dir,prev: ahead)
 	return StSteer(v: st_cap(v: gm_v3_scale(a: dir,k: l.speed),cap: l.speed,p:),q: face)
 
 fn st_lead_bound(x,v,limit: f64) -> f64:
@@ -68,6 +71,7 @@ fn st_intercept(rel,v: StWide,dist,s,cap: f64) -> f64:
 	return fb
 
 fn st_chase(start,target,vel: GMV3,q: GMQuat,ticks: u32,stop: f32,l: StLimits,evade: bool) -> StSteer:
+	let st_zero: f32=ST_ZERO
 	let p=l.plane
 	let a=st_wp(v: start,p:)
 	let b=st_wp(v: target,p:)
@@ -89,7 +93,7 @@ fn st_chase(start,target,vel: GMV3,q: GMQuat,ticks: u32,stop: f32,l: StLimits,ev
 	lead=st_lead_bound(x: t.z,v: v.z,limit: lead)
 	if not evade:
 		let aim=st_add(a: t,b: v,k: lead)
-		return st_seek(start:,target: GMV3(x: st_aim(aim.x),y: st_aim(aim.y),z: st_aim(aim.z)),q:,slow: ST_ZERO,stop:,l:)
+		return st_seek(start:,target: GMV3(x: st_aim(aim.x),y: st_aim(aim.y),z: st_aim(aim.z)),q:,slow: st_zero,stop:,l:)
 	let ev=st_add(a: away,b: v,k: -lead)
 	let n=st_len(ev)
 	if dist>r and n>r: return st_still(q:,p:)
@@ -99,8 +103,11 @@ fn st_chase(start,target,vel: GMV3,q: GMQuat,ticks: u32,stop: f32,l: StLimits,ev
 	return st_motion(q:,want: dir,speed: l.speed,l:)
 
 fn st_avoid(start,obs: GMV3,q: GMQuat,radius: f32,horizon: u32,l: StLimits) -> StSteer:
+	let st_half: f32=ST_HALF
+	let st_pi: f32=ST_PI
+	let st_zero: f32=ST_ZERO
 	let p=l.plane
-	if radius==ST_ZERO or l.fault==15: return st_still(q:,p:)
+	if radius==st_zero or l.fault==15: return st_still(q:,p:)
 	let delta=st_sub(a: st_wp(v: obs,p:),b: st_wp(v: start,p:))
 	let dist=st_len(delta)
 	let r=f32_to_f64(radius)
@@ -126,7 +133,7 @@ fn st_avoid(start,obs: GMV3,q: GMQuat,radius: f32,horizon: u32,l: StLimits) -> S
 		var side=st_side(v: ahead,p:)
 		if lat>1.0e-6*st_max(a: dist,b: 1.0): side=st_project(v: gm_v3_neg(st_unit(v: lateral,p:)),p:)
 		let factor: f32=0.55
-		let arc: f32=ST_PI*ST_HALF*factor
+		let arc: f32=st_pi*st_half*factor
 		let turn=gm_sin_cos(f64_to_f32(u)*arc)
 		let wd=gm_v3_add(a: gm_v3_scale(a: ahead,k: turn.cosine),b: gm_v3_scale(a: side,k: turn.sine))
 		dir=st_unit(v: st_wp(v: wd,p:),p:)
@@ -136,3 +143,54 @@ fn st_avoid(start,obs: GMV3,q: GMQuat,radius: f32,horizon: u32,l: StLimits) -> S
 	if l.fault==17: s=st_motion(q:,want: dir,speed:,l:)
 	if l.fault==16: return s
 	return StSteer(v: st_guard(v: s.v,start:,goal: obs,l:,avoid: true,radius: r),q: s.q)
+
+// Operations 0..4 direct, 6 arrive, 7 flee, 8 follow, 9 weighted,
+// 10 priority. Return a field id for the adapter to attach the raw payload.
+@export_abi
+pub fn st_arguments(op: u32,a: Slice[u32],n,index: u64) -> u32:
+	if a.len!=15: return 1
+	if op==6:
+		if st_scalar(a[14])!=0: return 11
+		if st_scalar(a[13])!=0: return 10
+		if st_radial(slow: a[14],reached: a[13])!=0: return 345
+	if op==7 and st_scalar(a[13])!=0: return 12
+	let pose=st_pose(a.take(7))
+	if pose!=0: return pose
+	if op==3 or op==9: return 0
+	if op==8:
+		if st_scalar(a[14])!=0: return 13
+		if st_scalar(a[13])!=0: return 14
+		return st_cursor(n:,index:)
+	if op==10:
+		if st_scalar(a[13])!=0: return 15
+		if n==0: return 352
+		return 0
+	if st_vector(x: a[7],y: a[8],z: a[9])!=0:
+		if op==1: return 21
+		if op==2 or op==7: return 22
+		if op==4: return 23
+		return 20
+	if op==1 or op==2:
+		if st_vector(x: a[10],y: a[11],z: a[12])!=0: return 24
+	if st_scalar(a[13])!=0:
+		if op==1: return 14
+		if op==2: return 16
+		if op==4: return 12
+		return 10
+	return 0
+
+// The two random words are requested even when the turn limit is zero.
+@export_abi
+pub fn st_random_request(completed: u32) -> u32:
+	if completed<2: return completed
+	return 0xffffffff
+
+@export_abi
+pub fn st_waypoint(points: Slice[u32],p,r,stop: u32,n,cur: u64,stuck: bool) -> StWaypoint:
+	let code=st_cursor(n:,index: cur)
+	if code!=0: return StWaypoint(code:,index: cur,stop: 0)
+	let last=cur==n-1
+	let action=st_follow(points:,p:,r:,last:,stuck:)
+	if action==1: return StWaypoint(code: 1,index: cur+1,stop: 0)
+	if last: return StWaypoint(code: action,index: cur,stop:)
+	return StWaypoint(code: action,index: cur,stop: 0)
