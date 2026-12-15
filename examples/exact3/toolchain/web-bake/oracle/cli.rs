@@ -123,7 +123,15 @@ fn main() {
                 let observe = |skip: &str| {
                     let mut child = Command::new(&bin)
                         .current_dir(app)
-                        .env("CARGO_TARGET_DIR", &other)
+                        .env(
+                            "CARGO_TARGET_DIR",
+                            if skip == "changed" {
+                                work.join("probe-empty")
+                            } else {
+                                other.clone()
+                            },
+                        )
+                        .env("EXACT_WEB_BAKE_TRACE", "1")
                         .env("SKIP", skip)
                         .arg("plan")
                         .arg(app)
@@ -139,21 +147,58 @@ fn main() {
                 let baseline = observe("");
                 assert!(baseline.status.success(), "{:?}", baseline);
                 assert_eq!(baseline.stdout, adapted);
-                let hooks = [
+                let mut hooks = vec![
                     "metadata",
                     "export_type",
                     "project",
                     "build",
                     "publish",
                     "line",
+                    "changed",
+                    "manifest",
+                    "sha",
+                    "crate",
                 ];
-                for hook in hooks {
+                for &hook in &hooks {
                     let output = observe(hook);
                     assert!(
                         !output.status.success() || output.stdout != adapted,
                         "bypass survived {hook}"
                     );
                 }
+                for (hook, field) in [
+                    ("trace_module", "sources"),
+                    ("trace_tuple", "answer_bytes"),
+                    ("trace_work", "elapsed_us"),
+                ] {
+                    let key = format!("\"{field}\":");
+                    assert!(
+                        String::from_utf8_lossy(&baseline.stderr).contains(&key),
+                        "{baseline:?}"
+                    );
+                    let missing = observe(hook);
+                    assert!(missing.status.success());
+                    assert_eq!(missing.stdout, adapted);
+                    assert!(!String::from_utf8_lossy(&missing.stderr).contains(&key));
+                    hooks.push(hook);
+                }
+                let missing = |binary: &Path, skip: &str| {
+                    Command::new(binary)
+                        .current_dir(app)
+                        .env("SKIP", skip)
+                        .env("CARGO_TARGET_DIR", &other)
+                        .arg("build")
+                        .arg(app)
+                        .arg(pkg)
+                        .arg("nonexistentSource")
+                        .output()
+                        .unwrap()
+                };
+                let refused = missing(&stock, "");
+                assert!(!refused.status.success());
+                assert_eq!(missing(Path::new(&bin), "").stdout, refused.stdout);
+                assert_ne!(missing(Path::new(&bin), "dispatch").stdout, refused.stdout);
+                hooks.push("dispatch");
                 fs::write(work.join("bypasses"), hooks.join(" ")).unwrap();
             }
         }

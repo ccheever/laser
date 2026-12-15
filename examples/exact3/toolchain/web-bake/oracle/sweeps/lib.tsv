@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-lib.lsrk	3	3	16777216	16777215	refused	0	const WB_VALUE: u64=16777216
-lib.lsrk	4	3	67108864	67108865	refused	0	const WB_MEMORY: u64=67108864
-lib.lsrk	5	3	1048576	1048577	refused	0	const WB_TABLE: u64=1048576
-lib.lsrk	9	1	which==0	true	refused	0	if which==0: return WB_VALUE
-lib.lsrk	9	1	==	!=	refused	0	if which==0: return WB_VALUE
-lib.lsrk	9	1	which==0	false	refused	0	if which==0: return WB_VALUE
-lib.lsrk	10	1	==	!=	refused	0	if which==1: return WB_MEMORY
-lib.lsrk	10	1	which==1	false	refused	0	if which==1: return WB_MEMORY
+lib.lsrk	3	3	16777216	16777215	refused	1	const WB_VALUE: u64=16777216
+lib.lsrk	4	3	67108864	67108865	refused	2	const WB_MEMORY: u64=67108864
+lib.lsrk	5	3	1048576	1048577	refused	1	const WB_TABLE: u64=1048576
+lib.lsrk	9	1	which==0	true	refused	1	if which==0: return WB_VALUE
+lib.lsrk	9	1	==	!=	refused	1	if which==0: return WB_VALUE
+lib.lsrk	9	1	which==0	false	refused	1	if which==0: return WB_VALUE
+lib.lsrk	10	1	==	!=	refused	1	if which==1: return WB_MEMORY
+lib.lsrk	10	1	which==1	false	refused	2	if which==1: return WB_MEMORY
 lib.lsrk	10	1	which==1	true	refused	1	if which==1: return WB_MEMORY
-lib.lsrk	15	1	bank.len!=3	false	refused	0	if bank.len!=3: return false
-lib.lsrk	15	1	bank.len!=3	true	refused	1	if bank.len!=3: return false
+lib.lsrk	15	1	bank.len!=3	false	refused	2	if bank.len!=3: return false
+lib.lsrk	15	1	bank.len!=3	true	refused	2	if bank.len!=3: return false
 lib.lsrk	15	1	false	true	refused	1	if bank.len!=3: return false
 lib.lsrk	15	1	!=	==	refused	1	if bank.len!=3: return false
 lib.lsrk	15	3	3	4	refused	1	if bank.len!=3: return false
-lib.lsrk	15	3	3	2	refused	0	if bank.len!=3: return false
+lib.lsrk	15	3	3	2	refused	1	if bank.len!=3: return false
 lib.lsrk	16	1	<	<=	refused	0	for i in 0..<3: bank[i]=0
-lib.lsrk	16	3	3	4	refused	0	for i in 0..<3: bank[i]=0
-lib.lsrk	17	1	true	false	refused	0	return true
-lib.lsrk	21	1	bank.len!=3 or op>=3	true	refused	0	if bank.len!=3 or op>=3: return false
-lib.lsrk	21	1	or	and	refused	0	if bank.len!=3 or op>=3: return false
-lib.lsrk	21	1	>=	>	refused	0	if bank.len!=3 or op>=3: return false
+lib.lsrk	16	3	3	4	refused	1	for i in 0..<3: bank[i]=0
+lib.lsrk	17	1	true	false	refused	2	return true
+lib.lsrk	21	1	bank.len!=3 or op>=3	true	refused	1	if bank.len!=3 or op>=3: return false
+lib.lsrk	21	1	or	and	refused	3	if bank.len!=3 or op>=3: return false
+lib.lsrk	21	1	>=	>	refused	2	if bank.len!=3 or op>=3: return false
 lib.lsrk	21	1	false	true	refused	1	if bank.len!=3 or op>=3: return false
 lib.lsrk	21	1	!=	==	refused	1	if bank.len!=3 or op>=3: return false
-lib.lsrk	21	1	bank.len!=3 or op>=3	false	refused	1	if bank.len!=3 or op>=3: return false
-lib.lsrk	21	3	3	2	refused	0	if bank.len!=3 or op>=3: return false
-lib.lsrk	22	1	debug	false	refused	0	if debug: bank[op]+=1
-lib.lsrk	22	1	debug	true	refused	0	if debug: bank[op]+=1
+lib.lsrk	21	1	bank.len!=3 or op>=3	false	refused	3	if bank.len!=3 or op>=3: return false
+lib.lsrk	21	3	3	2	refused	1	if bank.len!=3 or op>=3: return false
+lib.lsrk	22	1	debug	false	refused	2	if debug: bank[op]+=1
+lib.lsrk	22	1	debug	true	refused	2	if debug: bank[op]+=1
 lib.lsrk	22	3	1	0	refused	1	if debug: bank[op]+=1
 lib.lsrk	22	3	1	2	refused	1	if debug: bank[op]+=1
-lib.lsrk	23	1	true	false	refused	1	return true
-lib.lsrk	31	1	false	true	refused	0	if bank.len!=3 or dst.len!=3: return false
-lib.lsrk	31	1	or	and	refused	0	if bank.len!=3 or dst.len!=3: return false
-lib.lsrk	31	1	!=	==	refused	0	if bank.len!=3 or dst.len!=3: return false
-lib.lsrk	31	1	bank.len!=3 or dst.len!=3	false	refused	0	if bank.len!=3 or dst.len!=3: return false
-lib.lsrk	31	1	bank.len!=3 or dst.len!=3	true	refused	0	if bank.len!=3 or dst.len!=3: return false
-lib.lsrk	31	1	!=	==	refused	0	if bank.len!=3 or dst.len!=3: return false
-lib.lsrk	31	3	3	2	refused	0	if bank.len!=3 or dst.len!=3: return false
-lib.lsrk	31	3	3	4	refused	0	if bank.len!=3 or dst.len!=3: return false
+lib.lsrk	23	1	true	false	refused	3	return true
+lib.lsrk	31	1	false	true	refused	1	if bank.len!=3 or dst.len!=3: return false
+lib.lsrk	31	1	or	and	refused	3	if bank.len!=3 or dst.len!=3: return false
+lib.lsrk	31	1	!=	==	refused	1	if bank.len!=3 or dst.len!=3: return false
+lib.lsrk	31	1	bank.len!=3 or dst.len!=3	false	refused	3	if bank.len!=3 or dst.len!=3: return false
+lib.lsrk	31	1	bank.len!=3 or dst.len!=3	true	refused	2	if bank.len!=3 or dst.len!=3: return false
+lib.lsrk	31	1	!=	==	refused	1	if bank.len!=3 or dst.len!=3: return false
+lib.lsrk	31	3	3	2	refused	1	if bank.len!=3 or dst.len!=3: return false
+lib.lsrk	31	3	3	4	refused	1	if bank.len!=3 or dst.len!=3: return false
 lib.lsrk	32	1	<	<=	refused	0	for i in 0..<3: dst[i]=bank[i]
-lib.lsrk	33	1	true	false	refused	0	return true
+lib.lsrk	33	1	true	false	refused	1	return true

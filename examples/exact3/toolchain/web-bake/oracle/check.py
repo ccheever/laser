@@ -154,11 +154,13 @@ def probe():
     # The production test binaries never link this library.
     constants()
     bindings=Path('abi/wb.rs').read_text()
-    hooks=dict(work='false',built='true',count='true',counts='true',new='true',at='true',
+    hooks=dict(words='0',storage='0',capacity='0',work='false',built='true',count='true',counts='true',new='true',at='true',
                fields='0',refusal='0',compile='1',batch='2',request='10',evaluate='8',
                replay='0',step='2',finish='5',id='0',error='0')
     cli_hooks=dict(command='6',usage='0',json_error='0',prepare='8',package='0',sources='0',
-                   build='11',publish='8',line='false',export_type='4',project='7',metadata='5')
+                   build='11',publish='8',line='false',export_type='4',project='7',metadata='5',relative='0',
+                   changed='false',manifest='0',sha='false',crate='false',dispatch='0',
+                   trace_module='0',trace_work='0',trace_tuple='0')
     for function,value in {**hooks,**cli_hooks}.items():
         bindings,n=re.subn(r'(pub fn wb_'+function+r'\(.*?\) -> .*?\{)',lambda m:m[0]+
             '\n if std::env::var("SKIP").as_deref()==Ok("'+function+'"){return Ok('+value+');}',bindings)
@@ -187,11 +189,13 @@ def cli_probe(deps):
     libs['exact_web_bake']=original
     evidence['cli_bypasses_refused']=[]
     run(3,'./probe_unit','build_prepares',extra={'SKIP':''})
-    for function in ['prepare','sources','package']:
-        p=subprocess.run(['./probe_unit','build_prepares'],env={**env,'SKIP':function},capture_output=True)
+    run(3,'./probe_unit','generated_manifest_argument',extra={'SKIP':''})
+    for function in ['prepare','sources','package','relative']:
+        case='generated_manifest_argument' if function=='relative' else 'build_prepares'
+        p=subprocess.run(['./probe_unit',case],env={**env,'SKIP':function},capture_output=True)
         assert p.returncode and b'test result: FAILED' in p.stdout,function
         evidence['cli_bypasses_refused'].append(function)
-        evidence['commands'].append(dict(rung=3,command='SKIP='+function+' ./probe_unit build_prepares',exit=p.returncode))
+        evidence['commands'].append(dict(rung=3,command='SKIP='+function+' ./probe_unit '+case,exit=p.returncode))
     with tempfile.TemporaryDirectory(dir=work) as directory:
         Path(directory,'app.json').write_text('{"rust":')
         for function,args in [('command',['plan']),('usage',['plan']),('refusal',['plan']),('json_error',['build',directory])]:
@@ -296,6 +300,9 @@ cli=join(sections['cli']+['oracle/guest_cases','oracle/cli_cases'])+vectors('pub
 plan_hooks=Path('bypasses').read_text().split()
 assert plan_hooks
 evidence['cli_bypasses_refused']+=plan_hooks
+for files,key in [(['main','selection'],'cli_bypasses_refused'),(['lib'],'bypasses_refused')]:
+    used=set(re.findall(r'k::wb_(\w+)', ''.join((oracle/'adapter'/(f+'.rs')).read_text() for f in files)))
+    assert set(evidence[key])==used,used.symmetric_difference(evidence[key])
 guest_probe()
 replay('cli',cli,[('if code==19: return wb_put','if code==29: return wb_put'),('if step==2 and not trace','if step==2 and trace'),('if mode==0: return 1','if mode==0: return 2'),('if len>input.len-15','if len>=input.len-15'),('if fallback!=1','if fallback==1'),('if step==6 and packed','if step==5 and packed'),('dst[1]=as_u8(payload)','dst[1]=0')])
 integrated()

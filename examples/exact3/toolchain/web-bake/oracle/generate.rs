@@ -135,8 +135,20 @@ fn main() {
             json[at] = 0xff;
         }
         let got = wb_package(&json, &mut output).unwrap();
-        let parsed = serde_json::from_slice::<serde_json::Value>(&json);
+        let parsed = serde_json::from_reader::<_, serde_json::Value>(json.as_slice());
         counts[4 + usize::from(parsed.is_err())] += 1;
+        let mut message = [0u8; 256];
+        let end = wb_json_error(&json, &mut message).unwrap() as usize;
+        let expected = parsed
+            .as_ref()
+            .err()
+            .map(ToString::to_string)
+            .unwrap_or_default();
+        assert_eq!(
+            std::str::from_utf8(&message[..end]).unwrap(),
+            expected,
+            "{json:?}"
+        );
         match parsed {
             Ok(doc) => match doc["rust"]["module"]["package"].as_str() {
                 None => assert_eq!(got, 0, "{json:?}"),
