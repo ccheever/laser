@@ -41,3 +41,4 @@ paint.lsrk
 decor_table.lsrk
 decor_bind.lsrk
 decor_json.lsrk
+atom_form.lsrk

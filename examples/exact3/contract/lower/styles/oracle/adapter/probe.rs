@@ -23,3 +23,28 @@ component App:
     let expected = r#"{"alias":[[75,"red"],[71,"underline"]]}"#;
     assert!(plan.strings.iter().any(|entry| entry == expected));
 }
+
+// Obtain the binding flags and both JSON strings from the stock lowerer.
+#[test]
+fn lower_adapter_atom_form_probe() {
+    let source = r#"atom mention prefix="@" role="button"
+atom citation link="T3-CitAtIon:" role="link"
+component App:
+  view:
+    text "Hello @A" markup="markdown" atoms="citation mention"
+"#;
+    let file = contract_syntax::parse(source).unwrap();
+    let checked = contract_types::check(&file, crate::tags::style).unwrap();
+    let analysis = contract_analyze::check(&checked).unwrap();
+    let plan = crate::lower(&checked, &analysis, None).unwrap();
+    let rows: Vec<_> = plan
+        .bindings
+        .iter()
+        .filter(|b| b.kind == exact_plan::BindingKind::Prop && (b.id == 286 || b.id == 287))
+        .map(|b| (b.id, b.written))
+        .collect();
+    assert_eq!(rows, [(286, false), (287, false)]);
+    let expected = r#"[{"link":"t3-citation:","name":"citation","role":"link"},{"name":"mention","prefix":"@","role":"button"}]"#;
+    assert!(plan.strings.iter().any(|entry| entry == expected));
+    assert!(plan.strings.iter().any(|entry| entry == r#"{"citation":[],"mention":[]}"#));
+}

@@ -649,3 +649,9 @@ The new combined run stages the latest group files.
 Earlier checkpoint descriptions inherited the first 116-input
 adapter command label. The individual records now state the number
 of inputs for their own build. Test results and hashes are unchanged.
+
+The 204-file library approved 10,918 of 18,301 sites. The adapter
+passed 205 lower and 177 origin tests, all five normally ignored
+tests and the two separate spelling and decoration probes. The latter
+reached K JSON rendering. All 1,498 native three-arm and Wasm style
+tests passed on 23,011 comparisons, including 198 rendering cases.

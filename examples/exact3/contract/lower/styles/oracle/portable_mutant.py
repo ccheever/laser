@@ -9,6 +9,7 @@ import tempfile
 from check import body_code, oracle, prefix_code, replay, tests
 
 families = {
+    'atom_form': ['atom_form'],
     'decor_json': ['decor_json'],
     'decor_bind': ['decor_bind'],
     'decor_table': ['decor_table'],

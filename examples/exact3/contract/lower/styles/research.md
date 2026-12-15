@@ -760,3 +760,12 @@ At compiler 9d7587d8 the complete 23,011-answer suite passed 1,498
 tests on three native arms and on Wasm. All nine additional rendering
 mutations failed named tests. These witnesses apply to the rendering
 checkpoint and supplement the preceding 405, which ran in stages.
+
+The atom declaration replay uses the pinned declare_atoms body. A
+recording paint service supplies state keys and marks calls to finish.
+Observe the inserted row, the initial empty paint entry, the diagnostic
+ID and detail and the selected error span. The 332 comparisons include
+mixed-case schemes, nonliteral values, duplicate forms, Unicode
+whitespace and missing or repeated declarations. The 57 focused native
+tests include the standard malformed-input probes. The first test
+driver required parentheses around the shifted return code (LSR0010).

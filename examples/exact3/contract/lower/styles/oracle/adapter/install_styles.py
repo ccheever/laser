@@ -76,8 +76,9 @@ def install_styles(lower, tag_data):
             start=text.index('    pub(super) fn bind_decorations(')
             text=text[:start]+(here/'decor_bind.rs').read_text()+"}\n"
         if module=='atoms':
-            text = replace(text,'fn scheme(','''    crate::tags::record("atom_scheme");
-    cl_ffi::cl_styles_scheme(text.as_bytes()).unwrap()''')
+            start=text.index('/// A URL scheme with its colon')
+            end=text.index('    /// `atoms=',start)
+            text=text[:start]+"impl Lowerer<'_> {\n"+(here/'atom_form.rs').read_text()+"\n"+text[end:]
         if module=='class':
             start=text.index('            for a in &s.attrs {',text.index('fn declare_styles('))
             end=text.index('            let capture = self',start)

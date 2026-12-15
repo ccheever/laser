@@ -76,7 +76,7 @@ seeds += [
 ]
 seeds += [
     ('scheme','c<48 or c>57): return false','c<48 or c>=57): return false'),
-    ('template','if s.len==0: return false','if s.len==0: return true'),
+    ('template','fn cl_styles_template_token(s: Slice[u8]) -> bool:\n  facets no_gc, fuel\n  if s.len==0: return false','fn cl_styles_template_token(s: Slice[u8]) -> bool:\n  facets no_gc, fuel\n  if s.len==0: return true'),
     ('template','c==40 or c==41 or base_whitespace(c)','c==40 or c==41 or c==32'),
     ('template','needle: b"\\xee\\x80\\x80"','needle: b"\\xee\\x80\\x81"'),
     ('template','if depth!=0: valid=false','if depth==0: valid=false'),
@@ -488,4 +488,21 @@ seeds += [
     ('decor_json','bits:, single: false, json: true, edit dst: temp','bits:, single: false, json: false, edit dst: temp'),
     ('decor_json','part: b"null")\n      else:', 'part: b"NaN")\n      else:'),
     ('decor_json','return as_u64(cl_put(edit dst:, pos: n, part: b"}"))','return as_u64(cl_put(edit dst:, pos: n, part: b"]"))'),
+]
+
+seeds += [
+    ('atom_form','if as_u32(cp)==34 or base_whitespace','if as_u32(cp)==35 or base_whitespace'),
+    ('atom_form','==34 or base_whitespace(as_u32(cp))','==34 and base_whitespace(as_u32(cp))'),
+    ('atom_form','if prior!=0: return cl_atom_conflict','if prior==0: return cl_atom_conflict'),
+    ('atom_form','if prior==1:\n    n=cl_put','if prior==2:\n    n=cl_put'),
+    ('atom_form','and not cl_styles_scheme(text)','and cl_styles_scheme(text)'),
+    ('atom_form','b"relative") and not cl_styles_scheme','b"Relative") and not cl_styles_scheme'),
+    ('atom_form','dst[i]=cl_style_lower(text[i])','dst[i]=text[i]'),
+    ('atom_form','if not literal or not cl_atom_prefix','if not literal and not cl_atom_prefix'),
+    ('atom_form','if literal and (cl_same(a: text, b: b"button")','if not literal and (cl_same(a: text, b: b"button")'),
+    ('atom_form','if prior==0:\n      return cl_atom_refuse','if prior!=0:\n      return cl_atom_refuse'),
+    ('atom_form','if base_row==0: return as_u64(6)','if base_row!=0: return as_u64(6)'),
+    ('atom_form','if phase==3: return as_u64(7)','if phase==3: return as_u64(6)'),
+    ('atom_form','part: b"` is declared twice")\n  return cl_tags_failure(p: 8,','part: b"` declared twice")\n  return cl_tags_failure(p: 8,'),
+    ('atom_form','  return as_u64(4)<<32\n\n// Prior','  return as_u64(3)<<32\n\n// Prior'),
 ]

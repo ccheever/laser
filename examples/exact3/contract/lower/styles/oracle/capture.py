@@ -20,6 +20,10 @@ def section(path, first, stop):
 def prepare(work):
     for name in ['atoms', 'decorations']:
         (work/(name+'.rs')).write_text(section(name,'pub(super) fn check_field','impl Lowerer'))
+    atom=section('atoms','pub(crate) struct Declared','/// Refuse')
+    atom+=section('atoms','fn scheme(', '    /// `atoms=')
+    (work/'atom_form_body.rs').write_text(atom+"}\n")
+    shutil.copyfile(here/'atom_form_cases.rs',work/'atom_form_cases.rs')
     paint=(rust/'decorations.rs').read_text()
     body=section('decorations',"impl Lowerer<'_> {",'    pub(super) fn bind_decorations(')
     (work/'paint_body.rs').write_text(body+"}\n"+paint[paint.index("const PAINT:"):])

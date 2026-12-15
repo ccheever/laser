@@ -17,7 +17,7 @@ selection arms, omitted spans, calls and budgets.
 | decorations::check_field, declare_decorations | cl_styles_decorations_check_field and cl_styles_paint. K selects the diagnostic and ordered paint descriptors. |
 | type_tokens::tokens_named, theme_stacks | cl_styles_tokens_named and cl_styles_theme_stacks. The job owns family stacks and tuple bindings. |
 | keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_constant, cl_styles_constant_template, cl_styles_computed_string, cl_styles_condition, cl_styles_tokens and ClLimit. K owns visits, depth, text storage and first exhausted budget. |
-| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_declare_atoms and ClAtomStyle. The pass owns authoring checks, geometry and paint rows. |
+| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_form and planned ClAtomStyle. K checks forms. Rust stores declarations and runs the style service. |
 
 These are target interfaces. See coverage.csv for current scope.
 
@@ -618,3 +618,22 @@ result is the number of bytes, or the u32 maximum to request more space
 in both buffers. The u64 maximum rejects malformed input. Discard any
 partial bytes on either refusal. Release temporary storage after copying
 the completed payload into the expression generation.
+
+### Atom declaration forms
+
+cl_styles_atom_form takes the kind name, attribute name, projected value
+and a string literal flag. Prior 0 means no form, 1 means link and 2
+means prefix. The high word is the action and the low word counts
+bytes written to the caller's buffer. Discard output on u64 maximum.
+
+| Phase | Result |
+|---|---|
+| 0, one attribute | Store link (1), prefix (2) or role (3) from output. Carry 1 or 2 as the prior form. Pass style attributes (4) to the paint service. |
+| 1, end of attributes | Finish style (5). |
+| 2, paint states | Feed the state keys as repeated little-endian u32 lengths and UTF-8 bytes. Prepend the empty state (6) or leave paint intact (7). |
+| 3 or 4, new or replaced map entry | Finish (7) or reject the duplicate after insertion. |
+
+Action 8 carries a diagnostic ID, NUL and detail. Use the attribute span
+during phase 0 and the declaration span afterward. The adapter retains
+the maps, style service and final rows and releases scratch bytes after
+each call.
