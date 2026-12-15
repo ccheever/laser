@@ -36,3 +36,15 @@ files. This avoids compiling the Unicode casing table for a UTF-8 check.
 The pool uses base snapshot 006. Host and engine API declarations are
 available for the listener and replay. The session root has no carrier port,
 and Apple tool has no resident simulator implementation here.
+
+## Design fold
+
+The K design kernel uses offsets rather than borrowed strings inside
+records. It filters non-fixed or sliced theme rows, matches names, and
+sorts a private list of replacements before publishing a count. Conflicting
+values at one ID reject the whole list. The previous plan is untouched.
+Insertion sort is quadratic for reverse ID order. No large-theme timing
+has been measured. Contract compilation, edit resolution, typed value
+equality, CSS formatting and Plan decoding, structure and encoding still
+belong to the Rust dependencies. The vendor groups do not supply the full
+CompileSession, Fold or resident publishing interface.

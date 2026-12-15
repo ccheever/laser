@@ -50,6 +50,7 @@ def install(tree,crate):
     for file in ("pool","lib","carrier","edit","replay","design","main"):
         s=(tree/f"session/ios/src/{file}.rs").read_text()
         if file=="pool": s=pool(s)
+        if file=="design": s=design(s)
         if file=="lib":
             s=once(s,'#![forbid(unsafe_code)]','''#![deny(unsafe_code)]
 #[allow(unsafe_code,dead_code)]
@@ -62,3 +63,15 @@ mod k { include!(env!("IOS_ABI")); }''')
         println!("cargo:rerun-if-changed={dir}/libios.a");
     }
 ''')
+
+def design(s):
+    s=s[:s.index("    let changed =")]+(here/"design.rs").read_text()+s[s.index("\n}",s.index("    let changed =")):]
+    s=once(s,"let design = contract::design_path(source).ok_or_else(missing)?;",
+           """let selected=contract::design_path(source);
+    let mode=crate::k::ios_prepare(selected.is_some(),current.is_some(),false,false,false,false,0).unwrap();
+    if mode==1 { return Err(missing()); }
+    let design=selected.unwrap();""")
+    s=once(s,"match current {\n        Some(text) => text.to_owned(),\n        None =>",
+           "match mode {\n        2 => current.unwrap().to_owned(),\n        _ =>")
+    s=once(s,"if params.failed {","if crate::k::ios_prepare(true,false,params.failed,false,false,false,1).unwrap()!=4 {")
+    return s

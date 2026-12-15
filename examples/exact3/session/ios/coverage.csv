@@ -5,7 +5,7 @@ session/ios/src/carrier.rs,531,src,untouched,0,,Rust reference
 session/ios/src/control_session_tests.rs,1150,test,untouched,0,,Rust reference
 session/ios/src/control_session_tests/outer_journal_tests.rs,273,test,untouched,0,,Rust reference
 session/ios/src/control_session_tests/secure_fields_tests.rs,460,test,untouched,0,,Rust reference
-session/ios/src/design.rs,157,src,untouched,0,,Rust reference
+session/ios/src/design.rs,157,src,partial,0,design.lsrk,K extent and token lookup and replacement order. Rust compiler and plan codecs. Lean pending.
 session/ios/src/edit.rs,567,src,untouched,0,,Rust reference
 session/ios/src/lib.rs,727,src,untouched,0,,Rust reference
 session/ios/src/list_tests.rs,320,test,untouched,0,,Rust reference

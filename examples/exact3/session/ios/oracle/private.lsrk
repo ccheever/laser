@@ -80,3 +80,78 @@ pub fn test_ios_bundle_slots() -> bool:
 	if ios_install(borrowed: false, primary: true, alternate: true, known: false)!=2: return false
 	if ios_install(borrowed: false, primary: true, alternate: true, known: true)!=0: return false
 	return ios_install(borrowed: false, primary: true, alternate: false, known: false)==1
+
+pub fn test_ios_design_private() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,4]=fixed_new()
+	var tokens: FixedArray[u32,4]=fixed_new()
+	var old: FixedArray[u32,2]=fixed_new()
+	var pairs: FixedArray[u32,2]=fixed_new()
+	let store=b"inkink"
+	rows[1]=3
+	tokens[0]=3
+	tokens[1]=3
+	tokens[2]=1
+	tokens[3]=1
+	old[1]=3
+	for i in 0..<9:
+		if i==1: rows[2]=1
+		if i==2:
+			rows[2]=0
+			rows[3]=1
+		if i==3:
+			rows[3]=0
+			tokens[2]=0
+		if i==4:
+			tokens[2]=1
+			tokens[3]=0
+		if i==5:
+			tokens[3]=1
+			tokens[0]=4
+		if i==6: tokens[0]=2
+		if i==7: tokens[1]=2
+		if i==8:
+			tokens[1]=3
+			tokens[0]=0
+			old[1]=2
+		let status=ios_fold(tuples: 1, store:, rows: rows.as_slice(), tokens: tokens.as_slice(), old: old.as_slice(), edit pairs: pairs.as_mut_slice())
+		if i==0 or i==8:
+			if status!=1 or pairs[0]!=0: return false
+			if i==0 and pairs[1]!=0: return false
+			if i==8 and pairs[1]!=4294967295: return false
+		else:
+			if status!=0: return false
+	if ios_fold(tuples: 2, store:, rows: rows.as_slice(), tokens: tokens.as_slice(), old: old.as_slice(), edit pairs: pairs.as_mut_slice())!=0: return false
+	if ios_fold(tuples: 1, store:, rows: rows.as_slice().take(0), tokens: tokens.as_slice(), old: old.as_slice(), edit pairs: pairs.as_mut_slice())!=0: return false
+	if ios_fold(tuples: 1, store:, rows: rows.as_slice().take(3), tokens: tokens.as_slice(), old: old.as_slice(), edit pairs: pairs.as_mut_slice())!=2: return false
+	return ios_fold(tuples: 1, store:, rows: rows.as_slice(), tokens: tokens.as_slice(), old: old.as_slice(), edit pairs: pairs.as_mut_slice().take_mut(1))==2
+
+pub fn test_ios_values() -> bool:
+	facets fuel
+	var entries: FixedArray[u32,16]=fixed_new()
+	var order: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4:
+		entries[i*4+2]=1
+	entries[0]=3
+	entries[4]=2
+	entries[8]=2
+	entries[12]=1
+	if ios_values(store: b"ab", entries: entries.as_slice(), edit order: order.as_mut_slice())!=0: return false
+	entries[3]=1
+	if ios_values(store: b"ab", entries: entries.as_slice(), edit order: order.as_mut_slice())!=3: return false
+	if order[0]!=3 or order[1]!=1 or order[2]!=0: return false
+	entries[9]=1
+	if ios_values(store: b"ab", entries: entries.as_slice(), edit order: order.as_mut_slice())!=0: return false
+	entries[9]=2
+	if ios_values(store: b"ab", entries: entries.as_slice(), edit order: order.as_mut_slice())!=-1: return false
+	return ios_values(store: b"ab", entries: entries.as_slice(), edit order: order.as_mut_slice().take_mut(3))==-1
+
+pub fn test_ios_change_extent() -> bool:
+	facets fuel
+	var r: FixedArray[u32,4]=fixed_new()
+	if ios_change(before: b"x", after: b"x", restores: 1, line: 3, lines: 2, last: 4, edit extent: r.as_mut_slice())!=0: return false
+	if ios_change(before: b"x", after: b"y", restores: 0, line: 3, lines: 2, last: 4, edit extent: r.as_mut_slice())!=1: return false
+	if ios_change(before: b"x", after: b"y", restores: 1, line: 3, lines: 0, last: 4, edit extent: r.as_mut_slice())!=1: return false
+	if ios_change(before: b"x", after: b"y", restores: 1, line: 4294967295, lines: 2, last: 4, edit extent: r.as_mut_slice())!=3: return false
+	if ios_change(before: b"x", after: b"y", restores: 1, line: 3, lines: 2, last: 4, edit extent: r.as_mut_slice())!=2: return false
+	return r[0]==3 and r[1]==1 and r[2]==4 and r[3]==5
