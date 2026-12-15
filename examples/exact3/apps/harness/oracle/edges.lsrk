@@ -1,0 +1,74 @@
+pub fn test_ha_text_boundaries() -> bool:
+	if ha_left(s: b" ",start: 0,end: 0)!=0: return false
+	if ha_right(s: b"q\xe2\x80\x89",start: 0,end: 4)!=1: return false
+	if ha_right(s: b"q\xe2\x80\x89",start: 0,end: 1)!=1: return false
+	if ha_starts(s: b"abcd",a: 1,z: 2,t: b"bc"): return false
+	if ha_starts(s: b"abcd",a: 1,z: 3,t: b"ax"): return false
+	if ha_until(s: b"xy",start: 0,c: 121)!=1: return false
+	if ha_left(s: b" x",start: 0,end: 1)!=1: return false
+	if ha_left(s: b"ab",start: 1,end: 1)!=1: return false
+	if ha_left(s: b"\xe3\x80\x80!",start: 0,end: 4)!=3: return false
+	if ha_right(s: b"z\xe3\x80\x80",start: 0,end: 4)!=1: return false
+	if ha_right(s: b"z\xe2\x80\x89",start: 1,end: 4)!=1: return false
+	if ha_right(s: b"  ",start: 1,end: 2)!=1: return false
+	if ha_right(s: b"",start: 0,end: 0)!=0: return false
+	if ha_until(s: b"X",start: 1,c: 88)!=1: return false
+	if ha_starts(s: b"a",a: 1,z: 0,t: b""): return false
+	if not ha_starts(s: b"a",a: 1,z: 1,t: b""): return false
+	if ha_starts(s: b"ab",a: 0,z: 1,t: b"ab"): return false
+	if not ha_starts(s: b"abc",a: 1,z: 3,t: b"bc"): return false
+	if ha_chars(s: b"\xce\xbbx",a: 0,z: 2)!=1: return false
+	if ha_chars(s: b"\xce\xbbx",a: 0,z: 3)!=2: return false
+	var b: FixedArray[u8,6]=fixed_new()
+	var w=HaWriter(pos: 0,failed: false)
+	if not ha_trimmed(edit b: b.as_mut_slice(),edit w:,s: b" a ",start: 0,end: 3): return false
+	return w.pos==6 and b[5]==97
+
+pub fn test_ha_wire() -> bool:
+	var b: FixedArray[u8,8]=fixed_new()
+	var w=HaWriter(pos: 0,failed: false)
+	if not ha_boolean(edit b: b.as_mut_slice(),edit w:,flag: false) or b[0]!=5: return false
+	if not ha_boolean(edit b: b.as_mut_slice(),edit w:,flag: true) or b[1]!=6: return false
+	if not ha_dec(edit b: b.as_mut_slice(),edit w:,n: 10) or w.pos!=4: return false
+	if not ha_raw(edit b: b.as_mut_slice(),edit w:,s: b"abcd"): return false
+	if ha_raw(edit b: b.as_mut_slice(),edit w:,s: b"e"): return false
+	if ha_tag(edit b: b.as_mut_slice(),edit w:,v: 0): return false
+	return w.failed and w.pos==8
+
+pub fn test_ha_publication() -> bool:
+	var b: FixedArray[u8,64]=fixed_new()
+	var w=HaWriter(pos: 0,failed: false)
+	if not ha_num(edit b: b.as_mut_slice(),edit w:,n: 1.0): return false
+	if not ha_str(edit b: b.as_mut_slice(),edit w:,s: b"xyz"): return false
+	w.failed=true
+	if ha_end(edit b: b.as_mut_slice(),w:,p: 10): return false
+	w.failed=false
+	// Test the four-byte backpatch without allocating a 16 MiB Pilot frame.
+	w.pos=0x1000005
+	if not ha_end(edit b: b.as_mut_slice(),w:,p: 1): return false
+	if b[4]!=1: return false
+	w.pos=0
+	return true
+
+pub fn test_ha_png_fields() -> bool:
+	var b: FixedArray[u8,1620]=fixed_new()
+	var short: FixedArray[u8,3]=fixed_new()
+	var w=HaWriter(pos: 0,failed: false)
+	if ha_be(edit b: short.as_mut_slice(),edit w:,x: 1): return false
+	if ha_png(edit b: short.as_mut_slice())!=0: return false
+	if ha_png(edit b: b.as_mut_slice())!=1620: return false
+	// Read big-endian IHDR CRC and zlib Adler-32 as little-endian words.
+	if b.as_slice().read_u32_le(29)!=0x0eea62f8: return false
+	return b.as_slice().read_u32_le(1600)==0x5e2444a6
+
+pub fn test_ha_segment_bounds() -> bool:
+	var b: FixedArray[u8,96]=fixed_new()
+	var widths: FixedArray[u32,2]=fixed_new()
+	var w=HaWriter(pos: 0,failed: false)
+	if ha_select(src: b"session",edit b: b.as_mut_slice())!=0: return false
+	if ha_contains(s: b"a",needle: b"ab"): return false
+	if not ha_table(edit b: b.as_mut_slice(),edit w:,s: b"A\x00B\x00\nC\x00\n",edit widths: widths.as_mut_slice(),reader: false): return false
+	if not ha_eq(s: b.as_slice().take(w.pos),t: b"A │ B\nC"): return false
+	w.pos=0
+	if ha_table(edit b: b.as_mut_slice(),edit w:,s: b"A\x00B\x00\nC\x00",edit widths: widths.as_mut_slice(),reader: false): return false
+	return ha_blocks(tag: 65,label: b"",s: b"unclosed",edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())==0

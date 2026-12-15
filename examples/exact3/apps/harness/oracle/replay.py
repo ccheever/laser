@@ -5,6 +5,7 @@ source = [Path('vendor/base/003/text.lsrk').read_text()]
 source.append(Path('vendor/base/003/checksum.lsrk').read_text())
 source += [Path(name+'.lsrk').read_text() for name in Path('order').read_text().split()]
 source.append(Path('oracle/test.lsrk').read_text())
+source.append(Path('oracle/edges.lsrk').read_text())
 vectors = Path('oracle/vectors.txt').read_text().splitlines()
 for i, vector in enumerate(vectors):
     source.append(f'pub fn test_vector_{i}() -> bool:\n\treturn {vector}\n')
