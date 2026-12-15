@@ -108,6 +108,16 @@ if mode[0]=='replay':
     (work/'tests.lsrk').write_text(src+Path('oracle/misuse.lsrk').read_text()+Path('oracle/guards.lsrk').read_text()+(replay() if len(mode)==1 else '')+'\n'.join(vectors.replay(root,lit,report,mode[1] if len(mode)>1 else None))+'\n')
     run(2,test)
     sys.exit()
+if mode in (['check'],['strict']):
+    # No adapted sources are installed until the reference has exited.
+    # Cargo has two jobs and the differential runner uses the other slot.
+    from concurrent.futures import ThreadPoolExecutor
+    import gate_test
+    gate_test.check()
+    stage.prepare()
+    stage.reference()
+    pool=ThreadPoolExecutor(max_workers=1)
+    stock=pool.submit(integration.suite,report,'stock')
 run(1,[laser,'build','emit.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libemit.a'])
 cli=rust/'contract/cli'
 gen=(cli/'src/forma_gen.rs').read_text()
@@ -176,17 +186,26 @@ for file,before,after,case in [
     assert 'FAIL test_cli_fe_'+case in out
     report['rungs']['2'][-1].update(file=file,fault=[before,after],case=case)
 short_stems()
+# A diagnostic operation or an ID can disappear while the entry still runs.
+cases='\n'.join(vectors.replay(root,lit,{},'seams'))+'\n'
+for before,after in [
+    ('if not cli_diagnostic_push(edit rows:, batch:, row:): return false','let _=row.id'),
+    ('id: at+1, message: at+2','id: at+2, message: at+2'),
+]:
+    assert src.count(before)==1
+    (work/'diagnostic_fault.lsrk').write_text(src.replace(before,after)+cases)
+    out=run(2,[laser,'test','diagnostic_fault.lsrk'],True)
+    assert 'FAIL test_cli_fe_seams_fe_css_turn' in out
+    report['rungs']['2'][-1].update(file='admission',fault=[before,after])
 type_replay.verify(work,laser,run)
 guards.verify(work,laser,run,src,report)
 if mode==['local']:
     (work/'local.json').write_text(json.dumps(report,indent=2))
     sys.exit()
 if mode not in (['check'],['strict']): raise SystemExit('expected check, strict, replay, local or bench')
-import gate_test
-gate_test.check()
-stage.prepare()
-stage.reference()
-integration.suite(report,'stock')
+stock.result()
+pool.shutdown()
+persist()
 stage.capture()
 result=run(2,['cargo','test','--offline','--locked','-p','contract','--test','fe_oracle','capture_fe_','--','--test-threads=1'],cwd=stage.tree)
 count=len(re.findall(r'^test .*capture_fe_.* \.\.\. ok$',result,re.M))

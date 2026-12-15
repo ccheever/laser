@@ -1,7 +1,7 @@
 // A generator for completed loader loans. Use the exact two Rust
 // expressions in forma_gen::run, with controlled filesystem observations.
 struct Seen(bool);
-impl Seen { fn exists(&self) -> bool { self.0 } }
+impl Seen { fn is_file(&self) -> bool { self.0 } fn exists(&self) -> bool { self.0 } }
 struct Loaded { packages: Vec<()> }
 
 fn path_answer(bits: u32, packages: bool) -> String {
@@ -62,4 +62,81 @@ fn path_cases(emit: bool) {
         count+=1;
     }
     if !emit {println!("{count} app parameter and design choices");}
+}
+
+struct AppLoans {
+    tokens: Vec<()>,
+    packages: Vec<()>,
+    failed: bool,
+}
+
+fn turn_answer(first: usize, mut tokens: Vec<Token>, said: Vec<Refusal>) -> String {
+    let block=first..first+tokens.len();
+    let mut refused=Vec::new();
+    /*RETRY*/
+    let done=/*DONE*/;
+    /*RETAIN*/
+    let mut bytes=String::from(if done {"A"} else {"R"});
+    let mut append=|tag:u8, name:&str,value:&str| {
+        bytes.push(tag as char);
+        bytes.push_str(&fe::width(name.len()));
+        bytes.push_str(&fe::width(value.len()));
+        bytes.push_str(name);
+        bytes.push_str(value);
+    };
+    for (name,why) in refused {append(4,&name,&why);}
+    for shown in outside {append(5,&shown,"");}
+    for token in tokens {
+        append((token.note.is_some() as u8)+2*token.fixed as u8,&token.name,&token.value);
+    }
+    bytes
+}
+
+fn turn_cases(emit:bool) {
+    let mut seed=0xc5174e2u32;
+    let mut draw=||{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed>>9};
+    let mut count=0;
+    for i in 0..if emit {64} else {1_000_000} {
+        let bits=if emit {i} else {draw()};
+        let path=Seen(bits&1!=0);
+        let app=AppLoans{
+            tokens:vec![();usize::from(bits&2!=0 && bits&8==0)],
+            packages:vec![();usize::from(bits&4!=0 && bits&8==0)],
+            failed:bits&8!=0,
+        };
+        /*WHOLE*/
+        let use_overlay=/*OVERLAY*/;
+        let mut header=[
+            1u32,if app.failed{3}else{0},app.tokens.len() as u32,0,0,0,0,
+            app.packages.len() as u32,0,0,path.exists() as u32,0,
+        ].into_iter().flat_map(u32::to_le_bytes).collect::<Vec<_>>();
+        let answer=[if use_overlay{b'O'}else{b'I'},11];
+        check_loan("fe_css_turn",&header,&answer,emit,ffi::cli_fe_css_turn);
+        header[44]=if bits&16!=0{12}else{11};
+        if i%16==0 {
+            let mut error=header.clone();
+            error[44]=11;
+            let message=if i%32==0 {"no directory"} else {""};
+            error.extend(packet(0,0,&[message]));
+            check_loan("fe_css_turn",&error,format!("E{message}").as_bytes(),emit,ffi::cli_fe_css_turn);
+        }
+        let first=if i%19==0 {u32::MAX as usize-5} else {1+(draw()%91) as usize};
+        let tokens=(0..draw()%4).map(|j|Token{
+            name:["ink","ß","c"][j as usize].into(),
+            value:["a","var(--b)","#ccc"][j as usize].into(),
+            note:(draw()&1!=0).then_some("its fallback dropped: a token is never undefined"),
+            fixed:draw()&1!=0,
+        }).collect::<Vec<_>>();
+        let said=(0..draw()%6).map(|j|Refusal{
+            line:match draw()%7{0=>None,1=>Some(first-1),k=>Some(first+((k-2)%4) as usize)},
+            id:if draw()&1!=0{"forma-scheme-fixed"}else{"forma-bad"}.into(),
+            message:format!("why {j}"),
+            shown:format!("other {j}"),
+        }).collect::<Vec<_>>();
+        let data=refusal_fields(header,first,&tokens,&said);
+        let expected=turn_answer(first,tokens,said);
+        check_loan("fe_css_turn",&data,expected.as_bytes(),emit,ffi::cli_fe_css_turn);
+        count+=1;
+    }
+    if !emit {println!("{count} CSS selection and {count} retry comparisons");}
 }

@@ -129,7 +129,18 @@ def install():
     replace('forma_import_css','/// One custom property declaration read','/// The source\'s name','')
     replace('forma_import_css','fn without_block','/// A token\'s mark','')
     replace('forma_import_css','/// The indent of the',None,'')
-    append('forma_import_css','adapter/markers.rs','adapter/css.rs','adapter/read.rs')
+    css='forma_import_css'
+    replace(css,'    let whole = !app.tokens', '    let canonical =', (adapter/'select_css.rs').read_text())
+    replace(css,'        let (mut dropped, mut outside)', '    };\n    let say_refused', (adapter/'retry.rs').read_text())
+    path=dest/(css+'.rs')
+    path.write_text(path.read_text()
+        .replace('let block = first..first + tokens.len();','')
+        .replace('let (said, folded) = match checked', 'let (said, folded, header) = match checked')
+        .replace('Vec<exact_forma::Checked>), String>', 'Vec<exact_forma::Checked>, Vec<u8>), String>')
+        .replace('said.collect(), Vec::new()', 'said.collect(), Vec::new(), css_header(app,false,12)')
+        .replace('said.collect(), folding.tokens', 'said.collect(), folding.tokens, header'))
+    append(css,'adapter/markers.rs','adapter/css.rs','adapter/read.rs',
+           'adapter/refusal_fields.rs','adapter/admission.rs')
     append('fe','adapter/args.rs')
     for mod,(stop,bindings) in commands.items():
         body='''pub fn run(args: &[String]) -> ExitCode {

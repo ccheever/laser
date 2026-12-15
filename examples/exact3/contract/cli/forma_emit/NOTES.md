@@ -1,5 +1,23 @@
 ## For the lead
 
+### CSS admission
+
+Stage context, session_state, compile_call and diagnostics as siblings
+of shared.lsrk. cli_fe_css_turn now owns one admission attempt, including
+the source choice, session, design overlay, diagnostic batch and retry.
+Stage 11 still requires an implementation of admission_with_overlay and
+the isolated app builder. Supply the folded design, app and SVG leases,
+the actual app source, a stage-11 result with plan or errors, path and
+span IDs, and the evaluated token list. Keep path equality canonical on
+both sides of each error. The host currently converts those observations
+and executes the selected producer. The public admission callback returns
+diagnostic tuples and drops the successful plan. Our local handle 0 then
+means successful unit. It cannot be used as a real Plan lease. The K
+session belongs to one attempt and the controlled continuation is rebuilt
+from the immutable loan at completion. The Rust compiler still needs its
+own internal session until its real entry accepts the shared context.
+No layout change is needed for the entries already available.
+
 ### Published parameter table
 
 Generation imports CliAppParams and CliShownIndex from shared.lsrk and

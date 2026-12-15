@@ -37,5 +37,6 @@ wire css
 sources plan
 commit export
 app_design seams
+admission seams
 CASES
 exit "$status"

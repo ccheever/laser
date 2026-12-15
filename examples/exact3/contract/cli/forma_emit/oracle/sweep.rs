@@ -52,6 +52,7 @@ fn main() {
     if let Some(mode) = std::env::args().nth(1) {
         if mode=="seams" || mode=="seam-sweep" {
             path_cases(mode=="seams");
+            turn_cases(mode=="seams");
             return;
         }
     }

@@ -3,7 +3,9 @@ import os,shutil
 
 def stage(work):
     peer=Path(os.environ.get('FE_SHARED','..')).resolve()
-    for module in ['shared.lsrk','shared/app_params.lsrk']:
+    for module in ['shared.lsrk','shared/app_params.lsrk',
+                   'shared/context.lsrk','shared/session_state.lsrk',
+                   'shared/compile_call.lsrk','shared/diagnostics.lsrk']:
         dest=work/Path(module).name
         dest.unlink(missing_ok=True)
         os.link(peer/module,dest)
