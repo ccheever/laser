@@ -95,6 +95,8 @@ indexes and lengths are u32. The sibling types file remains unchanged.
   wave. Failure restores both seen arrays. Keep the same arrays until the
   active walk has no new expressions.
 
-The isolated checks do not run a browser or the complete static builder.
-The seven assigned Rust test files remain at rung zero. See NOTES.md
-for outstanding data dependencies.
+The linked fixture runs the original Rust publisher, then compares the
+escaped titles of four pages with K. Only the mixed experiment replaces
+Rust bodies in the publisher. Neither check provides a complete K
+builder or runs a browser. The seven assigned Rust test files remain at
+rung zero. See NOTES.md for outstanding data dependencies.

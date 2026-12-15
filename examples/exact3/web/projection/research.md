@@ -135,3 +135,17 @@ of crate exact_svg_parse") on immediate retry. Use separate targets
 when checking in parallel, or run mixed only after the full command has
 returned. The isolated retry uses an independent Cargo build directory
 and the static archive from the final 29-test run.
+
+The stock retry succeeded. The unmodified crate produced four pages
+from the root-head fixture. The escaped title of each matched K, including
+the default and not-found cases. This cross-check covers final page
+titles only. The code paths for choosing the title and emitting the rest
+of the document are still Rust.
+
+The full isolated replay on compiler 335a4d45 passed 29 tests on
+native-o3, native-asan-ubsan and Pilot. The writers compared one million
+generated inputs each, including refusal checks on malformed UTF-8.
+There were 316 Wasm calls, 92 writer rows, 810 decoded route rows,
+768 control rows and 11 named seeded failures. Each Lean build approved
+221 sites with 106 residual checks. There is no file-wide equality
+claim for project_plan, emit_checked, painted_viewport_reads or boot.

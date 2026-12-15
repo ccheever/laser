@@ -62,5 +62,15 @@
       "test_web_projection_tail"
     ]
   },
-  "ok": true
+  "ok": true,
+  "linked": {
+    "commands": [
+      "rustc --version",
+      "cargo build --offline --locked -p exact-static-web --manifest-path $RUST_TREE/Cargo.toml --message-format=json",
+      "rustc --edition=2021 oracle/stock.rs @$TMPDIR/stock.args --extern exact_static_web=$CARGO_TARGET_DIR/debug/libexact_static_web.rlib -L $TMPDIR -lstatic=projection -o $TMPDIR/stock",
+      "$TMPDIR/stock"
+    ],
+    "published_titles": 4,
+    "ok": true
+  }
 }
