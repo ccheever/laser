@@ -42,3 +42,5 @@ face	if got_route(s)==4: return 2	if got_route(s)!=4: return 2
 resume	if raster: s[2]=3	if raster: s[2]=2
 discard-empty	if written==0: return 0	if false: return 0
 locked-once	if s[2]==1:	if true:
+badge-limit	if badge>maximum:	if false:
+exact-cache	pool.len<at+len	pool.len<=at+len
