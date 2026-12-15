@@ -310,3 +310,38 @@ def cases():
     yield case(55,[],0)
     yield case(307,[2,0,1,2],2)
     yield case(307,[3],NONE)
+    # Root proof and edge classifications. A non-style ordinal is
+    # independent of its style operand.
+    for id,ok in [(33,0),(45,0),(46,1)]:
+        yield case(308,[0,id,0,0,0,0,0,0,0,0],ok)
+    for prop in [0,1,2,3,6,9,11,14,27,28,34,35,39,40,43,44,48,49,52,53]:
+        yield case(308,[1,0,prop,0,0,0,0,0,0,0],int(prop in (0,3,27,44,48,53)))
+    for prop,word,zero,kw,bp,ok in [(6,b'block',0,0,0,1),(14,b'static',0,0,0,1),
+                                   (1,b'',0,0,10000,1),(2,b'',0,0,9999,0),
+                                   (40,b'',0,1,0,1),(43,b'',0,0,0,0),
+                                   (28,b'0px',0,0,0,1),(39,b'',1,0,0,1),(34,b'',1,1,0,0)]:
+        for token in [0,1]:
+            yield case(308,[1,0,prop,1,token,0,len(word),zero,kw,bp],ok and not token,word)
+    gap=[1<<29,1<<29,0,2,0,0,1,1,2]
+    for k,x in [(1,1),(2,1),(3,255),(5,0)]:
+        yield case(56,gap+root[:k]+[x]+root[k+1:]+leaf,2,words=[0,0])
+    for k,x in [(1,2),(2,2),(3,256),(5,2),(6,2),(7,2)]:
+        yield case(56,gap+root[:k]+[x]+root[k+1:]+leaf)
+    yield case(56,gap+root+leaf[:-1]+[1])
+    yield case(56,gap[:7]+[2,2]+root+leaf)
+    yield case(56,gap[:7]+[1,3]+root+leaf)
+    yield case(56,gap+root+leaf+[1])
+    for k,x in [(0,2),(1,65536),(3,2),(4,2),(5,1),(6,1),(7,2),(8,2)]:
+        row=[0]*10
+        row[k]=x
+        yield case(56,gap+root+leaf[:-1]+[1]+row)
+    for terminal,word,dialog in [(0,b'dialog',0),(1,b'dialog',1),(1,b'div',0)]:
+        row=[0,33,0,1,0,0,len(word),0,0,0]
+        yield case(56,gap[:2]+[terminal]+gap[3:]+root+leaf[:-1]+[1]+row,
+                   2-dialog,word,words=[0,0][:2-dialog])
+    for token in (0,1):
+        row=[1,23,14,1,token,0,0,0,1,0]
+        yield case(56,gap+root+leaf[:-1]+[1]+row,1+token,words=[1-token,0][:1+token])
+    yield case(61,[2])
+    yield case(61,[2,1,1])
+    yield case(62,[2,1])
