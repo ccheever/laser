@@ -339,3 +339,11 @@ failed a test. Private cases cover empty and truncated descriptors,
 u64::MAX as a real column id, an invalid writer and excessive slot ids.
 The selector checks a saved-column directory, not the validity of
 user-defined row bytes.
+
+[observed] The automatic column audit attempted 50 edits. It exited
+1 with 45 refusals, three equivalent survivors and two timeouts.
+The surviving third-point pivot and two ways of spelling the same
+slot sentinel are in [the table](mutation-survivors.tsv). Changing
+the search condition to lo<=hi or the advance to lo=mid+0 can leave
+the same interval on a missing identifier. Both timed out after 12
+seconds. Neither counts as an assertion failure.
