@@ -1,0 +1,62 @@
+{
+  "paint/linear.lsrk": {
+    "sha256": "186243efd286f3f3b7e8deae1b6153b95e598294714bdde4eff300def642266b",
+    "seeded": 0,
+    "refused": 0
+  },
+  "paint/inset.lsrk": {
+    "sha256": "bfcab902d0ed4581d5ed3a8eb02689f2b66946f069faf70781aa7242cc4fd780",
+    "seeded": 40,
+    "refused": 34
+  },
+  "paint/packing.lsrk": {
+    "sha256": "197d8faeac11c1da2143712256c322707939a86f6119d5e350b4e8e1c56bff80",
+    "seeded": 12,
+    "refused": 12
+  },
+  "paint/stacking_absent.lsrk": {
+    "sha256": "cc4db028d112764859774a2d0f8e742d6ded1edb33b9b671c5056514599b71eb",
+    "seeded": 10,
+    "refused": 10
+  },
+  "paint/sides.lsrk": {
+    "sha256": "46b5f73b3c0f090ea5b1bc0c073e628d8f2eeac47d42f932ccd952c7ae49d24a",
+    "seeded": 40,
+    "refused": 40
+  },
+  "paint/border.lsrk": {
+    "sha256": "e88c64d19808b945b6d4b928b45762983c789d75f604d80ff1a4cd7bb53a899e",
+    "seeded": 40,
+    "refused": 40
+  },
+  "paint/stacking.lsrk": {
+    "sha256": "6fdc2ad59b060acf8c8548cfb99102470d90db7f3e0febdc59d5fc60ee733537",
+    "seeded": 40,
+    "refused": 39
+  },
+  "engine/lib.lsrk": {
+    "sha256": "1db563a180b364604995db6df5efbd20a06bd2271875e1f58c727d5d834190a9",
+    "seeded": 40,
+    "refused": 40
+  },
+  "engine/lifecycle.lsrk": {
+    "sha256": "cd6d7953743cf1412cc8297927277541888f6749b8cb6ddf31d953674c4532d7",
+    "seeded": 40,
+    "refused": 38
+  },
+  "engine/queue.lsrk": {
+    "sha256": "b51c639fe889ab540f2e330bafe81bda7ab2c9f49df84c175926cf94e42a7599",
+    "seeded": 40,
+    "refused": 40
+  },
+  "engine/launch.lsrk": {
+    "sha256": "3245e9a3be6bf78907f0b6f7701a00aed8a0049df221111ead213141a4b3dca6",
+    "seeded": 40,
+    "refused": 40
+  },
+  "engine/run.lsrk": {
+    "sha256": "2c8ec3d1d0979e96b2b9fcfd355a3dbcefadffafcc417992f72df43f2445ef5a",
+    "seeded": 40,
+    "refused": 40
+  }
+}

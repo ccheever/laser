@@ -287,3 +287,24 @@ The checked schema helpers retain their original snapshot. The newer
 schema common file reserves SC_NONE minus one for short writes. That
 value already names unsupported features in the visitor. Adopting the
 new capacity result requires changing those two cases together.
+
+## Mutation sampling
+
+Run `oracle/mutations.sh` to apply kmutate's default seed and at most
+40 mutations per implementation file. Each isolated copy replays the
+committed inputs. The [file totals](oracle/mutation-results.json) include
+the source hashes. Of 382 generated changes 373 failed their commands.
+The [nine survivors](mutation-survivors.tsv) are equivalent on the tested
+input domain. The audit checks line content and refuses unexplained
+survivors or stale explanations. These figures are separate from the
+targeted behavioral mutations refused by value assertions in check.sh.
+The generator offered no changes to the constant colour table. A direct
+table regeneration check and exhaustive RGB sweep protect that table.
+
+The first engine launch check stopped on an ambiguous mutation of
+`return 6`. The retirement test now matches the preceding ready check
+too. The isolated audit initially lacked RUST_TREE and failed before
+seeding. It now supplies that environment variable. An earlier shell
+loop encountered an unexpected EOF while the launcher was being edited.
+The affected files were rerun after fixing the script. No mutation gets
+credit for a failing baseline.

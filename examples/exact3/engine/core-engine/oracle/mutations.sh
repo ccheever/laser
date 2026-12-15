@@ -8,16 +8,14 @@ export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
 export TMPDIR="$CARGO_TARGET_DIR/core-engine/mutations"
 mkdir -p "$TMPDIR"
 if [[ $# == 0 ]]; then
-    set -- linear inset packing stacking_absent sides border stacking lib lifecycle queue
+    set -- linear inset packing stacking_absent sides border stacking lib lifecycle queue launch run
 fi
-result=0
 for name in "$@"; do
-    echo "$name"
     dir=paint
-    if [[ $name == lib || $name == lifecycle || $name == queue ]]; then
+    if [[ -f engine/$name.lsrk ]]; then
         dir=engine
     fi
     kmutate "$dir/$name.lsrk" --root . --out "$TMPDIR/$name.tsv" \
-        --run ". \"\$LANE_ROOT/lane-env.sh\" && python3 -B oracle/mutation.py $name" || result=$?
+        --run "if [ -n \"\${LANE_ROOT:-}\" ]; then . \"\$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutation.py $name"
 done
-exit "$result"
+python3 -B oracle/mutation.py --audit "$@"
