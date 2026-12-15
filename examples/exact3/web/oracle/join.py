@@ -1,0 +1,108 @@
+"""Assemble the public web API in dependency order. Keep shared imports."""
+from collections import defaultdict
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+
+def sources(group):
+    folder = Path(group)
+    order = folder/'order'
+    if not order.is_file():
+        return sorted(folder.glob('*.lsrk'))
+    paths = []
+    for line in order.read_text().splitlines():
+        name = line.partition('#')[0].strip()
+        if name:
+            path = folder/name
+            if (not path.resolve().is_relative_to(folder.resolve()) or
+                    path.suffix != '.lsrk' or path in paths or not path.is_file()):
+                raise ValueError(f'{order}: bad or duplicate path {name}')
+            paths.append(path)
+    return paths
+
+
+def assemble(groups, dest, log):
+    local = [path for group in groups for path in sources(group)]
+    origin = {}
+    imports = defaultdict(dict)
+    chunks = []
+    vendors = defaultdict(list)
+    for folder in [Path('vendor'), *(Path(g)/'vendor' for g in groups)]:
+        for path in sorted(folder.rglob('*.lsrk')):
+            vendors[path.name].append(path)
+    # Detect even duplicate private constants before the compiler can silently
+    # select the wrong one. Generated tests live outside the production unit.
+    for path in local:
+        body = []
+        for line in path.read_text().splitlines():
+            match = re.fullmatch(r'from "([^"]+)" import (.+)', line)
+            if match:
+                file, names = match.groups()
+                for name in names.partition('//')[0].split(','):
+                    imports[file][name.strip()] = path
+                continue
+            decl = re.match(r'^(?:pub )?(?:fn|const|record|sum|owner|enum|type) (\w+)', line)
+            if decl:
+                sym = decl[1]
+                if sym in origin:
+                    raise ValueError(f'{path}: duplicate {sym} also defined in {origin[sym]}')
+                origin[sym] = path
+            body.append(line)
+        chunks.append('\n'.join(body))
+    shutil.copyfile('types.lsrk', dest/'types.lsrk')
+    def vendor(name):
+        if not re.fullmatch(r'[\w.-]+\.lsrk', name):
+            raise ValueError(f'expected sibling import, found {name}')
+        out = dest/name
+        if out.exists():
+            return
+        files = vendors[name]
+        if not files:
+            raise ValueError(f'no vendor file for {name}')
+        if len({file.read_bytes() for file in files}) != 1:
+            raise ValueError(f'conflicting {name} vendors: {files}')
+        shutil.copyfile(files[0], out)
+        for dep in re.findall(r'(?m)^from "([^"]+)" import ', out.read_text()):
+            vendor(dep)
+    header = []
+    staged = {path.name for path in local}
+    for file, names in imports.items():
+        if file != 'types.lsrk' and (file in staged or (file not in vendors and names.keys() <= origin.keys())):
+            for name, consumer in names.items():
+                if name not in origin:
+                    raise ValueError(f'{consumer}: missing {name} from {file}')
+            continue
+        vendor(file)
+        header.append(f'from "{file}" import '+', '.join(names))
+    src = dest/'webjoined.lsrk'
+    src.write_text('\n'.join(header+chunks)+'\n')
+    log['sources'] = list(map(str, local))
+    log['sha256'] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                     for p in sorted(dest.glob('*.lsrk'))}
+    return src
+
+
+def build(groups, work, log):
+    dest = work/'joined'
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir()
+    src = assemble(groups, dest, log)
+    laser = os.environ['LASER']
+    for target in ['native64', 'wasm32']:
+        result = json.loads(subprocess.check_output(
+            [laser, 'verify', src, '--target='+target, '--lean', '--json']))
+        assert result['ok'] and result['lean_certify_ok'] and result['verification_mode'] == 'lean4'
+        args = (['--static-lib', dest/'libwebjoined.a', '--emit-abi', dest] if target == 'native64'
+                else ['--target=wasm32', '-o', dest/'webjoined.wasm'])
+        out = subprocess.check_output([laser, 'build', src, '--release', '--lean', *args], text=True)
+        a, t = map(int, re.search(r'LEAN (\d+)/(\d+)', out).groups())
+        log[target] = dict(approved=a, residual=t-a)
+        print(target, log[target], flush=True)
+    log['embed'] = json.loads(subprocess.check_output(['node', 'oracle/wasm.mjs', dest/'webjoined.wasm']))
+    print('joined', log['sources'], log['embed'], flush=True)

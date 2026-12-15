@@ -39,7 +39,10 @@ external imports by name. This exposes all consumer entry points from one
 release artifact. The embed files must share one module for private
 constants. Neither private functions nor private constants are exported,
 and the parser rejects pub const. Keep private implementation details
-inside their owner's module in standalone checks.
+inside their owner's module in standalone checks. An unused import
+cannot re-export a group's public symbols (LSR0202). The plan reader
+also needs the unchanged base text implementation in its module because
+its no_alloc proof fails across the base_validate import.
 
 Each group keeps its own README, oracle, check, evidence and coverage rows.
 The lead table covers only its own files. GROUPS is the inventory for

@@ -218,7 +218,14 @@ code retain release optimization. Build outputs go under CARGO_TARGET_DIR/webche
 Python 3, Node, kmutate, the K toolchain and the local Cargo cache. The
 original integration tests have further tool and platform requirements.
 
-* `./check.sh` verifies native64 and wasm32 with Lean, links stock Rust,
+* `./check.sh` checks the inventory and interfaces, runs all landed
+  groups in dependency order and builds one native library and one Wasm
+  module. Group failures survive in combined.json and the exit code.
+  Other writers' checks run in scratch mirrors. The combined build
+  replays the embed ABI from the same Wasm module as the other groups.
+  `./check.sh joined` runs the inventory, interface and combined build
+  steps alone. Its log is under CARGO_TARGET_DIR/webcheck/joined.json.
+* The embed check verifies native64 and wasm32 with Lean, links stock Rust,
   regenerates and checks vectors, runs native comparisons and bypass
   controls, replays all three K arms, runs Wasm and sweeps mutations. It
   also links the adapter into a scratch copy of exact-static-web and runs
