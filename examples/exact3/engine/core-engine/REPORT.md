@@ -984,3 +984,14 @@ On the new compiler K decoded saved images and checked their resource
 types. The stock and adapted decoder agreed on all 1,000,369 inputs
 and the scheduler comparison matched 960 traces. A full rerun is
 needed. The root and engine evidence still describe the earlier pin.
+
+The 1d6071480, 31f941fd6 and 14e99a963 full checks each exited
+1 with the same compiler pin change. At 1d6071480 fields also
+reported `RuntimeError: compiler changed during check`. The latter
+two full runs reached the state lock without starting that group.
+
+At 083fae14e with compiler 91ed8193 the engine builds had 905
+approvals and 599 residuals per target. The 58 tests passed per
+native arm and Wasm and all nine focused saved-image changes were
+refused. See engine/oracle/saved-comparison.json. The 130-input
+aggregate and group checks have started on the same pin.
