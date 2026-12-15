@@ -88,8 +88,8 @@ These counts exclude generated bindings, vectors and data.
 | Rust timing | 11 |
 | Rust Debug table check | 26 |
 | Rust projection and forwarding | 560 |
-| Python adapter setup | 84 |
-| Python checks, replay and mutation audit | 335 |
+| Python adapter setup | 88 |
+| Python checks, replay and mutation audit | 345 |
 | Wasm replay | 27 |
 | Private K tests | 188 |
 | Shell | 15 |
