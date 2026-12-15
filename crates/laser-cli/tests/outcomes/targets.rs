@@ -154,3 +154,125 @@ assert.equal(new DataView(e.memory.buffer).getUint32(p,true),12)"#,
     );
     t.run("node", &["read.js"], true);
 }
+
+// @ref LLP 0043.015.000#controls — exercise the full target ABI even with
+// a compiler that happens to inline every ordinary K multiplication.
+#[test]
+fn freestanding_product_is_lazy_and_preserves_both_limbs() {
+    use laser_emit_c::wasm::{WasmBuildOptions, compile_graph_to_wasm32};
+    let t = Trial::new("wide");
+    let entry = r#"typedef unsigned __int128 W;
+extern W __multi3(W,W);
+typedef unsigned long long U;
+void product(U a,U b,U c,U d,U *out) {
+    W z=__multi3(((W)b<<64)|a,((W)d<<64)|c);
+    out[0]=(U)z;
+    out[1]=z>>64;
+}"#;
+    let opts = WasmBuildOptions {
+        exports: vec!["product".into(), "other".into()],
+        custom_sections: vec![("one".into(), vec![1])],
+        ..Default::default()
+    };
+    let sibling = entry.replace("product(", "other(");
+    let build = |opt: &str, source: &str, extra: &str| {
+        compile_graph_to_wasm32(
+            source,
+            &[sibling.clone(), extra.into()],
+            &t.0.join("out.wasm"),
+            opt,
+            &opts,
+        )
+    };
+    t.write(
+        "run.js",
+        r#"
+const a = require('node:assert/strict')
+const m = new WebAssembly.Module(require('fs').readFileSync('out.wasm'))
+a.deepEqual(WebAssembly.Module.imports(m), [])
+a.equal(WebAssembly.Module.customSections(m,'one').length,1)
+const e = new WebAssembly.Instance(m).exports
+a.equal(e.__multi3,undefined)
+const p = e.memory.grow(1)*65536
+const v = new DataView(e.memory.buffer)
+const vals = [0n,1n,2n,0xffffffffn,1n<<32n,(1n<<64n)-1n,1n<<64n,1n<<127n,(1n<<128n)-1n]
+// Schoolbook base-65536 arithmetic, independent of a wide multiply.
+const digit = (x,i)=>Number((x>>BigInt(16*i))&65535n)
+for (const x of vals) for (const y of vals) for(const f of [e.product,e.other]){
+  f(x,x>>64n,y,y>>64n,p)
+  let carry = 0
+  for(let i=0;i<8;++i) {
+    for(let j=0;j<=i;++j) carry+=digit(x,j)*digit(y,i-j)
+    const want=process.argv[2] ? (i===0?73:0) : carry%65536
+    a.equal(v.getUint16(p+2*i,true),want)
+    carry=Math.floor(carry/65536)
+  }
+}
+"#,
+    );
+    for opt in ["-O0", "-Oz", "-O3"] {
+        build(opt, entry, "").unwrap();
+        t.run("node", &["run.js"], true);
+    }
+    let provided = "typedef unsigned __int128 W; W __multi3(W a,W b){return 73;}";
+    build("-O3", entry, provided).unwrap();
+    t.run("node", &["run.js", "provided"], true);
+    let wrong = build("-O3", entry, "int __multi3(int a,int b){return a*b;}").unwrap_err();
+    assert!(wrong.contains("__multi3"), "{wrong}");
+    let missing = entry.replace(
+        "out[0]=(U)z;",
+        "extern unsigned unrelated(void); out[0]=unrelated();",
+    );
+    assert!(
+        build("-O3", &missing, provided)
+            .unwrap_err()
+            .contains("unrelated")
+    );
+}
+
+#[test]
+fn optimized_k_limb_product_runs_without_a_shim() {
+    let t = Trial::new("high");
+    t.write(
+        "wide.lsrk",
+        r#"@export_abi
+pub fn product_high(a,b: u64) -> u64:
+  let lo=a&4294967295
+  let hi=a>>32
+  let x=b&4294967295
+  let y=b>>32
+  let t=(hi*%x)+%((lo*%x)>>32)
+  let u=(lo*%y)+%(t&4294967295)
+  return (hi*%y)+%(t>>32)+%(u>>32)
+"#,
+    );
+    t.run(
+        LASER,
+        &[
+            "build",
+            "wide.lsrk",
+            "--release",
+            "--lean",
+            "--target=wasm32",
+            "-o",
+            "wide.wasm",
+        ],
+        true,
+    );
+    t.run(
+        "node",
+        &[
+            "-e",
+            r#"
+const a=require('node:assert/strict')
+const m=new WebAssembly.Module(require('fs').readFileSync('wide.wasm'))
+a.deepEqual(WebAssembly.Module.imports(m),[])
+const e=new WebAssembly.Instance(m).exports
+const p=e.memory.grow(1)*65536
+a.equal(e.laser_product_high(-1n,-1n,p),0)
+a.equal(new DataView(e.memory.buffer).getBigUint64(p,true),(1n<<64n)-2n)
+"#,
+        ],
+        true,
+    );
+}
