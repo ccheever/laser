@@ -34,6 +34,7 @@ fn bundles(){
     let bytes:Vec<_>=(0..raw.len()).step_by(2).map(|i|u8::from_str_radix(&raw[i..i+2],16).unwrap()).collect();
     let scene=data::decode::<Scenes>(&bytes).unwrap();
     assert_eq!(data::encode(scene.bundle()),bytes);
+    decoded_fields(scene.bundle(),&bytes);
     let mut stream=Vec::new();
     for n in [scene.bundle().format,scene.bundle().hz,scene.bundle().schemas.len() as u32,
               scene.bundle().parts.len() as u32,scene.bundle().tables.len() as u32,bytes.len() as u32]{
@@ -155,4 +156,46 @@ fn index_cases(){
         }
     });
     emit("index",&d,n);
+}
+
+// Project the decoded Rust fields in schema order. This stream is independent
+// of the canonical bytes, so a byte-for-byte copy cannot satisfy the test.
+fn decoded_fields(b:&Bundle, bytes:&[u8]){
+    let mut fields=Vec::<u8>::new();
+    macro_rules! f { ($k:expr,$v:expr)=>{{fields.push($k);fields.extend(($v as u64).to_le_bytes());}} }
+    macro_rules! vs { ($k:expr,$v:expr)=>{{f!(3,$v.len());for &x in &$v{f!($k,x);}}} }
+    f!(3,b.format);f!(3,b.hz);
+    f!(3,b.schemas.len());
+    for s in &b.schemas{f!(4,s.id);vs!(1,s.shape);}
+    f!(3,b.parts.len());
+    for p in &b.parts{
+        f!(4,p.id);f!(0,p.prefab);f!(4,p.params);
+        f!(3,p.nodes.len());
+        for n in &p.nodes{
+            f!(0,n.key.is_some());if let Some(k)=n.key{f!(4,k);}
+            f!(3,n.parent);f!(3,n.first);f!(2,n.count);
+        }
+        f!(3,p.paths.len());
+        for x in &p.paths{f!(3,x.node);vs!(1,x.path);}
+        f!(3,p.rows.len());
+        for x in &p.rows{f!(2,x.column);vs!(1,x.bytes);}
+        f!(3,p.holes.len());
+        for h in &p.holes{
+            f!(3,h.row);vs!(3,h.path);
+            match h.source{
+                Source::Node(i)=>{f!(3,0);f!(3,i);}
+                Source::Root=>f!(3,1),
+                Source::Param(i)=>{f!(3,2);f!(3,i);}
+            }
+        }
+    }
+    f!(3,b.tables.len());
+    for t in &b.tables{
+        f!(4,t.row);vs!(4,t.keys);vs!(3,t.at);vs!(3,t.order);vs!(1,t.rows);
+    }
+    let mut seeded=b.clone();
+    seeded.hz=seeded.hz.wrapping_add(1);
+    let mut data=(bytes.len() as u32).to_le_bytes().to_vec();
+    data.extend(bytes);data.extend(data::encode(&seeded));data.extend(&fields);
+    emit("fields",&data,fields.len()/9);
 }

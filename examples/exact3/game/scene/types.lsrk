@@ -34,3 +34,7 @@ record GsEntity:
 	index: u32
 	generation: u32
 	found: bool
+
+record GsReader:
+	pos: u32
+	count: u32

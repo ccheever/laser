@@ -33,3 +33,14 @@ constructors. Its Refusal.write bytes are compared with an independent K
 assembly from field bits and borrowed UTF-8. K reuses the data lane's
 unchanged codec and argument writer. A short destination leaves an unpublished
 prefix. This does not compare development sentences or deliver host panics.
+
+## Full bundle projection
+
+The first scanner comparison above has been extended. The oracle now traverses
+the original decoded Bundle to record each wire kind and value independently
+of the bytes. K materializes the typed cells, emits canonical bytes from the
+cells, then changes the tick rate in the cells and emits the seeded result.
+Both outputs and every typed field agree with Rust. The three bundle tests
+are replayed. The representation deliberately trades space for observability.
+It reserves up to two words per byte, separate from the zero-copy scanner.
+It still lacks the Data shape reflection and World resource integration.
