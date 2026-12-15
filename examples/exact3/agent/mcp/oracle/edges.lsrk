@@ -68,3 +68,15 @@ pub fn test_mcp_bad_candidate_key() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	let result=mcp_step(s:, st: st.as_slice(), edit dst: dst.as_mut_slice())
 	return (result>>32)==38 and dst.as_slice().eq_at(0,b"unknown argument `extra`")
+
+pub fn test_mcp_workspace() -> bool:
+	var limits: FixedArray[u32, 2]=fixed_new()
+	if mcp_workspace(op: 0, request: b"", failed: false, edit limits: limits.as_mut_slice())!=1: return false
+	if limits[0]!=16384 or limits[1]!=262144: return false
+	if mcp_workspace(op: 1, request: b"", failed: true, edit limits: limits.as_mut_slice())!=0: return false
+	if mcp_workspace(op: 1, request: b"", failed: false, edit limits: limits.as_mut_slice())!=2: return false
+	if mcp_workspace(op: 11, request: b" [\"a\",\"\",4]", failed: false, edit limits: limits.as_mut_slice())!=12: return false
+	if mcp_workspace(op: 11, request: b" [\"a\",null,4]", failed: false, edit limits: limits.as_mut_slice())!=13: return false
+	if mcp_workspace(op: 12, request: b"", failed: true, edit limits: limits.as_mut_slice())!=0: return false
+	if mcp_workspace(op: 13, request: b"", failed: false, edit limits: limits.as_mut_slice())!=14: return false
+	return mcp_workspace(op: 13, request: b"", failed: true, edit limits: limits.as_mut_slice())==0
