@@ -230,3 +230,12 @@ the public Rust crate, including exact refusals. All 36,000 comparisons
 passed in the first run. This is native ABI evidence only. The seed
 and input count are fixed so that a mismatch prints a reproducer. It
 does not exercise a Rust checker bypass or allocator exhaustion.
+
+The first six-module integration passed all 279 Forma tests, including
+the nine formatting cases, and 205 contract-lower tests with three
+upstream ignores. The 2,176 rows split into 24 replay tests. All 78
+mutations were rejected. The compiler changed during Cargo integration
+after building the core archive and Wasm on dc92ac9b. The separate
+sibling probe and joined archive ran on 378c10b8. The runner now checks
+the pin at completion, records rustc, uses the system archiver and runs
+the three full-width operand cases explicitly after each regular suite.

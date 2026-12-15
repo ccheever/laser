@@ -12,11 +12,11 @@
       "$LASER build $LANE_ROOT/scratch/forma/forma.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/forma/abi --static-lib $LANE_ROOT/scratch/forma/abi/libforma.a --json"
     ],
     "native_modules": 7,
-    "sha256": "4d900b7768b7c31b6815db4a9e51d05a5c4c0292637b4179296e186d515fb5ce",
+    "sha256": "8f8ce766067980268afb792d59a86de0ae84ec2c8120a6ee35bc7e22b5a8616f",
     "native64": {
-      "approved": 198,
-      "residual": 107,
-      "functions": 44
+      "approved": 520,
+      "residual": 417,
+      "functions": 82
     }
   },
   "rung2": {
@@ -26,6 +26,8 @@
       "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example lex",
       "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example budget",
       "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example conditions",
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example syntax",
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $LANE_ROOT/scratch/target -p exact-forma --example fmt",
       "$LASER test $LANE_ROOT/scratch/forma/replay.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/initial_digit.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/empty_segment.lsrk --json",
@@ -74,21 +76,53 @@
       "$LASER test $LANE_ROOT/scratch/forma/role_prefix.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/param_file.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/forma/stable_key.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/forma/same_conds.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/forma/same_conds.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/header_name.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/duplicate_block.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/component_name.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/duplicate_param.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/param_when.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/axis_scheme.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/range_start.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/dial_names.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/dial_kind.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/token_label.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/conditions_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/export_name.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/diagnostic_bound.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/header_errors.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/deeper_indent.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/token_col.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/value_col.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/meta_decode.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/publish_errors.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/axis_separator.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/when_spaces.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/replace_value.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/metadata_spaces.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/range_spacing.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/comment_indent.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/blank_lines.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/header_layout.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/validate_first.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/line_endings.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/validate_layout.lsrk --json"
     ],
     "vectors": {
       "names": 716,
       "selectors": 81,
       "lex": 739,
       "budget": 273,
-      "conditions": 63
+      "conditions": 63,
+      "syntax": 132,
+      "fmt": 172
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 8,
+    "passed": 24,
     "refused": [
       "initial_digit",
       "empty_segment",
@@ -137,23 +171,53 @@
       "role_prefix",
       "param_file",
       "stable_key",
-      "same_conds"
+      "same_conds",
+      "header_name",
+      "duplicate_block",
+      "component_name",
+      "duplicate_param",
+      "param_when",
+      "axis_scheme",
+      "range_start",
+      "dial_names",
+      "dial_kind",
+      "token_label",
+      "conditions_order",
+      "export_name",
+      "diagnostic_bound",
+      "header_errors",
+      "deeper_indent",
+      "token_col",
+      "value_col",
+      "meta_decode",
+      "publish_errors",
+      "axis_separator",
+      "when_spaces",
+      "replace_value",
+      "metadata_spaces",
+      "range_spacing",
+      "comment_indent",
+      "blank_lines",
+      "header_layout",
+      "validate_first",
+      "line_endings",
+      "validate_layout"
     ]
   },
   "wasm32": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/forma/forma.lsrk --target=wasm32 --lean --json",
-      "$LASER build $LANE_ROOT/scratch/forma/forma.lsrk --release --lean --target=wasm32 -o $LANE_ROOT/scratch/forma/forma.wasm --json",
-      "$LASER build $LANE_ROOT/scratch/forma/replay.lsrk --release --lean --target=wasm32 -o $LANE_ROOT/scratch/forma/replay.wasm --json",
+      "$LASER build $LANE_ROOT/scratch/forma/forma.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $LANE_ROOT/scratch/forma/forma.wasm --json",
+      "$LASER build $LANE_ROOT/scratch/forma/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $LANE_ROOT/scratch/forma/replay.wasm --json",
       "node $LANE_ROOT/laser/examples/exact3/forma/oracle/wasm.mjs $LANE_ROOT/scratch/forma/replay.wasm"
     ],
     "wasm32": {
-      "approved": 198,
-      "residual": 107,
-      "functions": 44
+      "approved": 520,
+      "residual": 417,
+      "functions": 82
     },
-    "forma_bytes": 17382,
-    "replay_bytes": 286184,
+    "forma_bytes": 61092,
+    "replay_bytes": 542387,
     "tests": [
       "laser_test_forma_names",
       "laser_test_forma_subsets",
@@ -162,7 +226,23 @@
       "laser_test_forma_lex_loans",
       "laser_test_forma_work",
       "laser_test_forma_work_misuse",
-      "laser_test_forma_conditions"
+      "laser_test_forma_conditions",
+      "laser_test_forma_parse_capacity",
+      "laser_test_forma_design_0",
+      "laser_test_forma_design_1",
+      "laser_test_forma_design_2",
+      "laser_test_forma_design_3",
+      "laser_test_forma_design_4",
+      "laser_test_forma_design_5",
+      "laser_test_forma_design_6",
+      "laser_test_forma_design_7",
+      "laser_test_forma_layout_0",
+      "laser_test_forma_layout_1",
+      "laser_test_forma_layout_2",
+      "laser_test_forma_layout_3",
+      "laser_test_forma_layout_4",
+      "laser_test_forma_layout_5",
+      "laser_test_forma_layout_6"
     ]
   },
   "rung3": {
@@ -188,18 +268,13 @@
         }
       }
     },
-    "partial": {
-      "syntax.rs": [
-        "param_name",
-        "role_spelling",
-        "same_conds",
-        "conds_key"
-      ]
-    },
     "bypassed": [
       "selectors.rs",
       "lex.rs",
-      "budget.rs"
+      "budget.rs",
+      "syntax.rs",
+      "component.rs",
+      "fmt.rs"
     ],
     "commands": [
       "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $LANE_ROOT/scratch/target --no-fail-fast -p exact-forma -- --test-threads=4",
@@ -222,11 +297,13 @@
       "fields": 377,
       "consumers": 2
     },
-    "sha256": "4d900b7768b7c31b6815db4a9e51d05a5c4c0292637b4179296e186d515fb5ce",
+    "sha256": "8f8ce766067980268afb792d59a86de0ae84ec2c8120a6ee35bc7e22b5a8616f",
     "native64": {
-      "approved": 198,
-      "residual": 107,
-      "functions": 44
-    }
+      "approved": 520,
+      "residual": 417,
+      "functions": 82
+    },
+    "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+    "note": "Compiler changed after the core ABI, replay and Wasm builds. The independent native records and combined archive used the new compiler."
   }
 }

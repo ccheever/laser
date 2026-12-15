@@ -21,9 +21,11 @@ laser = os.environ["LASER"]
 abi = work / "abi"
 oracle = root / "oracle"
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
+pin_file = Path(os.environ["KPORT"]) / "compiler-pin"
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler_pin": (Path(os.environ["KPORT"]) / "compiler-pin").read_text().strip(),
+    "compiler_pin": pin_file.read_text().strip(),
+    "rustc": subprocess.check_output(["rustc", "--version"], text=True).strip(),
     "host": platform.platform(), "crate_rung3": False, "failures": [],
     "rung1": {}, "rung2": {}, "wasm32": {}, "rung3": {"suites": {}},
 }
@@ -293,7 +295,12 @@ def suites(folder, env=None):
                                ignored=sum(int(i) for _, i, _ in groups))
         assert counts[package]["passed"] >= (279 if package == "exact-forma" else 205)
     stage["suites"][folder.name] = counts
-    print(folder.name, counts, flush=True)
+    width = cargo(folder, "test", "-p", "contract-lower", "--test", "operand_limits",
+                  "--", "--ignored", "--test-threads=1", env=env)
+    write(work / f"{folder.name}-operand-limits.log", width)
+    assert "test result: ok. 3 passed; 0 failed; 0 ignored;" in width, width
+    stage.setdefault("extra_operand_limits", {})[folder.name] = 3
+    print(folder.name, counts, "and 3 full-width operand tests", flush=True)
     return counts
 
 
@@ -364,10 +371,6 @@ def main():
     global stage
     work.mkdir(exist_ok=True)
     abi.mkdir(exist_ok=True)
-    ar = work / "ar"
-    if not ar.exists():
-        ar.symlink_to(shutil.which("llvm-ar"))
-    os.environ["PATH"] = str(work) + ":" + os.environ["PATH"]
     stock = workspace("stock")
     native_modules()
     body = library()
@@ -389,6 +392,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+        assert report["compiler_pin"] == pin_file.read_text().strip(), "compiler changed during check"
     except Exception as e:
         report["failures"].append(str(e))
         raise

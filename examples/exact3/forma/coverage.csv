@@ -9,7 +9,7 @@ forma/src/check/pairs.rs,76,src,untouched,0,,check
 forma/src/check/scope.rs,102,src,untouched,0,,check
 forma/src/checked.rs,46,src,untouched,0,,check
 forma/src/color_fn.rs,769,src,untouched,0,,color
-forma/src/component.rs,126,src,untouched,0,,core
+forma/src/component.rs,126,src,complete,3,core/grammar.lsrk,"K checks component names, layout, params, duplicates and restrictions. The Rust component module retains only public type declarations."
 forma/src/css.rs,411,src,untouched,0,,values
 forma/src/edit.rs,1289,src,untouched,0,,edit
 forma/src/edit/batch.rs,624,src,untouched,0,,edit
@@ -22,7 +22,7 @@ forma/src/export_batch.rs,654,src,untouched,0,,export
 forma/src/export_dials.rs,622,src,untouched,0,,export
 forma/src/export_kinds.rs,633,src,untouched,0,,export
 forma/src/file.rs,127,src,untouched,0,,transactions
-forma/src/fmt.rs,277,src,untouched,0,,core
+forma/src/fmt.rs,277,src,complete,3,core/fmt.lsrk core/grammar.lsrk,"K writes canonical text, retains comments, replaces dial and token values and revalidates the candidate."
 forma/src/fold.rs,440,src,untouched,0,,color
 forma/src/history.rs,1069,src,untouched,0,,transactions
 forma/src/icon.rs,302,src,untouched,0,,color
@@ -49,7 +49,7 @@ forma/src/residual.rs,369,src,untouched,0,,values
 forma/src/selectors.rs,57,src,complete,3,core/selectors.lsrk,Lazy cursor and limit. Five original calls plus 76 more vector traces.
 forma/src/session.rs,593,src,untouched,0,,transactions
 forma/src/shadow.rs,437,src,untouched,0,,values
-forma/src/syntax.rs,636,src,partial,3,core/conditions.lsrk,"Condition ordering and equality and role and parameter spelling in K. Parsing and dial names still Rust."
+forma/src/syntax.rs,636,src,complete,3,core/grammar.lsrk core/conditions.lsrk core/lex.lsrk,K parses the design and publishes ordered rows or bounded diagnostics. Rust converts to the typed public structures.
 forma/src/tokens.rs,56,src,untouched,0,,values
 forma/src/trace.rs,66,src,untouched,0,,check
 forma/src/typeface.rs,501,src,untouched,0,,values
@@ -62,7 +62,7 @@ forma/tests/it/edit_params.rs,334,test,untouched,0,,edit
 forma/tests/it/expected.rs,213,test,untouched,0,,folding
 forma/tests/it/export.rs,1082,test,untouched,0,,export
 forma/tests/it/export_dials.rs,551,test,untouched,0,,export
-forma/tests/it/fmt.rs,143,test,untouched,0,,core
+forma/tests/it/fmt.rs,143,test,replayed,3,core/fmt.lsrk core/grammar.lsrk oracle/fmt.lsrk,All nine unchanged tests ran through K. Every fixture and literal was harvested. Checker and IR comparisons still use the Rust pipeline.
 forma/tests/it/import.rs,1480,test,untouched,0,,themes
 forma/tests/it/import_kinds.rs,834,test,untouched,0,,exchange
 forma/tests/it/import_pen.rs,1109,test,untouched,0,,dtcg
