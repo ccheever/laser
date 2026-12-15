@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/regions/data_arms.rs,358,src,partial,2,selector.lsrk arms.lsrk,K selects and moves views over Oxc and plan rows. Rust decodes instructions and reparses modules
+web/src/regions/data_arms.rs,358,src,partial,2,selector.lsrk arms.lsrk,K checks the wrapper and moves views. Rust decodes plan operations and Oxc validates edited modules
 web/src/regions/data_library.rs,539,src,partial,2,library.lsrk,K intersects and rewrites declarations. Rust supplies Oxc scope and inertness facts and reparses
 web/src/regions/data_split.rs,370,src,partial,2,documents.lsrk publication.lsrk runtime.lsrk,K assembles and edits. Rust retains plan matches SDUI and census publication
 web/src/regions/data_split_tests.rs,1091,test,replayed,1,arms.lsrk documents.lsrk library.lsrk publication.lsrk runtime.lsrk selector.lsrk,16 unchanged tests reached K. Includes two through the regions admission provider

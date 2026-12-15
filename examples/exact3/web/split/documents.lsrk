@@ -99,12 +99,12 @@ pub fn web_split_boot(runtime, store: Slice[u8], rows: Slice[u32], edit dst: Sli
 	var pos: u32=0
 	if not web_split_put(edit dst:, edit pos:, text: b"<script>{const s=document.currentScript,r=s.parentElement,"): return -1
 	if not web_split_put(edit dst:, edit pos:, text: b"open=()=>Promise.all([import("): return -1
-	if not web_split_quote(s: runtime, edit dst:, edit pos:): return -1
+	if not web_split_js_quote(s: runtime, edit dst:, edit pos:): return -1
 	if not web_split_put(edit dst:, edit pos:, text: b")"): return -1
 	for j in 0..<rows.len/4:
 		let at=j*4+2
 		if not web_split_put(edit dst:, edit pos:, text: b",import("): return -1
-		if not web_split_quote(s: store.tail(rows[at]).take(rows[at+1]), edit dst:, edit pos:): return -1
+		if not web_split_js_quote(s: store.tail(rows[at]).take(rows[at+1]), edit dst:, edit pos:): return -1
 		if not web_split_put(edit dst:, edit pos:, text: b")"): return -1
 	if not web_split_put(edit dst:, edit pos:, text: b"]).then(([m])=>m.default(s,["): return -1
 	for j in 0..<rows.len/4:

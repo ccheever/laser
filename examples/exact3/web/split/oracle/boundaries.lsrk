@@ -1,0 +1,29 @@
+pub fn test_web_split_library_envelope() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let s=b"function regionLibrary($c){}"
+	let expected=b"export default function($c){}"
+	if web_split_arm_source(library: s, edit dst: dst.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if web_split_arm_source(library: s, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=-1: return false
+	if web_split_arm_source(library: b"function regionLibrarx($c){}", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_arm_source(library: b"function regionLibrary($c){!", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_arm_source(library: b"function regionLibrary($c){", edit dst: dst.as_mut_slice())!=-3: return false
+	return web_split_arm_source(library: b"\xff", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_split_variable_needle() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32,2]=fixed_new()
+	span[0]=1
+	span[1]=3
+	let text=b"afoo"
+	let wrong=b"foz"
+	if web_split_eq(store: text, names: span.as_slice(), id: 0, text: wrong): return false
+	if not web_split_eq(store: text, names: span.as_slice(), id: 0, text: text.tail(1)): return false
+	var call: FixedArray[u32,4]=fixed_new()
+	var selector: FixedArray[u32,4]=fixed_new()
+	call[1]=2
+	selector[1]=2
+	selector[0]=2
+	if web_split_target(store: b"abab", dispatch: call.as_slice(), selectors: selector.as_slice(), id: 0, at: 0)!=1: return false
+	return web_split_target(store: b"abac", dispatch: call.as_slice(), selectors: selector.as_slice(), id: 0, at: 0)==WEB_SPLIT_NONE

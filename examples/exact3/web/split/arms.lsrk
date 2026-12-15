@@ -1,3 +1,27 @@
+from "sanitize.lsrk" import web_escape_inline_script
+
+// resource::quote escapes the JSON representation before embedding it
+// in a script. Plain JSON remains correct for manifest keys and arrays.
+fn web_split_js_quote(s: Slice[u8], edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	let n=base_quote(s:, edit dst: dst.tail_mut(pos))
+	if n<0: return false
+	let size=as_u32(n)
+	var escape=false
+	for i in 0..<size:
+		let b=dst[pos+i]
+		if b==60 or b==62 or b==226: escape=true
+	if not escape:
+		pos+=size
+		return true
+	var raw: Arena[u8]=arena_new(size)
+	for i in 0..<size:
+		if not raw.push(dst[pos+i]): return false
+	let used=web_escape_inline_script(raw: raw.as_slice(), edit dst: dst.tail_mut(pos))
+	if used<0: return false
+	pos+=as_u32(used)
+	return true
+
 const WEB_SPLIT_ARM_EXPORT: Slice[u8]=b"export function regionArm($a){"
 const WEB_SPLIT_ARM_BYTES: u64=1024
 const WEB_SPLIT_TURN: Slice[u8]=b"function turn("
@@ -148,7 +172,7 @@ fn web_split_stub(store: Slice[u8], names: Slice[u32], id: u32, route: Slice[u8]
 	if not web_split_put(edit dst:, edit pos:, text: b"function "): return false
 	if not web_split_name(store:, names:, id:, edit dst:, edit pos:): return false
 	if not web_split_put(edit dst:, edit pos:, text: b"(...a){return regionArm("): return false
-	if not web_split_quote(s: route, edit dst:, edit pos:): return false
+	if not web_split_js_quote(s: route, edit dst:, edit pos:): return false
 	if not web_split_put(edit dst:, edit pos:, text: b")."): return false
 	if not web_split_name(store:, names:, id:, edit dst:, edit pos:): return false
 	return web_split_put(edit dst:, edit pos:, text: b"(...a)}")
@@ -214,3 +238,16 @@ pub fn web_split_arms(store: Slice[u8], names, mods, stmts, decl, refs, symbols,
 		ends[i]=pos
 	if pos==0: return 0
 	return web_split_stubs(store:, names:, stmts:, decl:, routes:, graph:, mark:, turn:, edit dst:, edit pos:)
+
+// The shared library is wrapped in an anonymous export for scope analysis.
+// Retain the closing brace, including for an empty function body.
+@export_abi
+pub fn web_split_arm_source(library: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(library)!=as_u64(library.len): return -2
+	if library.len<=WEB_SPLIT_LIB_HEAD.len: return -3
+	if not library.eq_at(0,WEB_SPLIT_LIB_HEAD) or library[library.len-1]!=125: return -3
+	var pos: u32=0
+	if not web_split_put(edit dst:, edit pos:, text: b"export default function($c){"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: library.tail(WEB_SPLIT_LIB_HEAD.len)): return -1
+	return as_i64(pos)

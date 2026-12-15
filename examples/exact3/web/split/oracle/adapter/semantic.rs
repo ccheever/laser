@@ -81,9 +81,7 @@ struct ArmFacts {
 }
 
 fn arm_facts(library:&str, modules:&BTreeMap<&str,String>, selectors:&BTreeMap<(String,String),String>)->Result<ArmFacts,String> {
-    let body=library.strip_prefix("function regionLibrary($c){").and_then(|s|s.strip_suffix('}'))
-        .ok_or("The shared library does not open as one function")?;
-    let a=read(&format!("export default function($c){{{body}}}"))?;
+    let a=read(&arm_source(library)?)?;
     let extra=selectors.keys().map(|(_,c)|c.as_str()).collect::<Vec<_>>();
     let mut f=Facts::pack(&[a],&extra);
     let keys=modules.keys().copied().chain(selectors.values().map(String::as_str))

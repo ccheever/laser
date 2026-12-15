@@ -1,9 +1,15 @@
+fn arm_source(library:&str)->Result<String,String> {
+    let body=library.strip_prefix("function regionLibrary($c){").and_then(|s|s.strip_suffix('}'))
+        .ok_or("The shared library does not open as one function")?;
+    Ok(format!("export default function($c){{{body}}}"))
+}
+
 #[test]
 fn web_split_examples() {
     use serde_json::json;
     use super::data_split;
     let mut cases=vec![];
-    for rows in [vec![],vec![("notes","regions/a.js")],vec![("item","regions/b.js"),("α\"","regions/c.js")]] {
+    for rows in [vec![("α","</script>-->\u{2028}\u{2029}")],vec![],vec![("notes","regions/a.js")],vec![("item","regions/b.js"),("α\"","regions/c.js")]] {
         cases.push(json!(["boot",rows,data_split::boot("regions/r.js",&rows)]));
     }
     for (a,b) in [
@@ -39,7 +45,7 @@ fn web_split_arm_examples() {
     let mut cases=vec![];
     let mut seed=0xad1278u32;
     for (size,extra,call,global) in [
-        (1023,"","",""), (1024,"","",""), (1025,"","",""),
+        (1024,"/*quote*/","",""),(1023,"","",""), (1024,"","",""), (1025,"","",""),
         (1024,"a();","",""), (1024,"","({x}=o);",""),
         (1024,"","x++;f();g({x});",""), (1024,"","h();","function h(){return 1}"),
         (1024,"","f();","let regionArm;"), (1024,"turn=other;","",""),
@@ -53,11 +59,12 @@ fn web_split_arm_examples() {
             padding.push((b'a'+(seed%26) as u8) as char);
         }
         let lib=format!("function regionLibrary($c){{function turn(){{}}function routeTop(){{}}let x;function f(){{}}{global}{head}{padding}'}}{extra}q?a():0;return{{f}}}}");
-        let mut modules=BTreeMap::from([("a","export default function(){}".to_owned()),("b","export default function(){}".to_owned())]);
-        let sel=BTreeMap::from([(("q".into(),"a".into()),"a".into()),(("r".into(),"b".into()),"b".into())]);
+        let route=if extra=="/*quote*/" {"</a>-->\u{2028}"} else {"a"};
+        let mut modules=BTreeMap::from([(route,"export default function(){}".to_owned()),("b","export default function(){}".to_owned())]);
+        let sel=BTreeMap::from([(("q".into(),"a".into()),route.into()),(("r".into(),"b".into()),"b".into())]);
         let ArmFacts{f,selectors,routes,..}=arm_facts(&lib,&modules,&sel).unwrap();
         let result=super::data_arms::split(&lib,&mut modules,&sel).unwrap();
-        let outputs=if result==lib {vec![]} else {vec![modules["a"][27..].to_owned(),modules["b"][27..].to_owned(),result]};
+        let outputs=if result==lib {vec![]} else {vec![modules[route][27..].to_owned(),modules["b"][27..].to_owned(),result]};
         cases.push(json!(["arms",f.store,f.names,f.modules,f.statements,f.declared,f.uses,f.symbols,f.dispatch,selectors,routes,outputs]));
     }
     std::fs::write(std::env::var("SPLIT_ARMS").unwrap(),serde_json::to_vec(&cases).unwrap()).unwrap();
