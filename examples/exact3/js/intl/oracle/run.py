@@ -215,6 +215,47 @@ def example(path, name):
     # Cargo may publish the next example to the same output path.
     return shutil.copy(binary, work/(path.name+'-'+name))
 
+def domain():
+    from itertools import zip_longest
+    from struct import unpack_from
+    db=database()
+    zones=[]
+    for i in range(unpack_from('<I',db)[0]):
+        p,n=unpack_from('<II',db,4+16*i)
+        zones.append(db[p:p+n])
+    assert len(zones)==len(set(zones))==597
+    (work/'data/zones.txt').write_bytes(b'\n'.join(zones))
+    # Spool each stream so a failing call retains its input and both
+    # answers, including full errors, without a large in-memory capture.
+    paths=[]
+    for path in [ref,integrated]:
+        shutil.copy('oracle/domain.rs',path/'intl/examples')
+        exe=example(path,'domain')
+        out=work/(path.name+'.domain')
+        log.append(f'INTL_WORK=$WORK $WORK/{path.name}-domain all > $WORK/{out.name}')
+        with out.open('wb') as results:
+            subprocess.run([exe,'all'],env=dict(os.environ,INTL_WORK=str(work)),
+                           stdout=results,check=True)
+        paths.append(out)
+    counts={}
+    h=hashlib.sha256()
+    with paths[0].open('rb') as left, paths[1].open('rb') as right:
+        for i,(a,b) in enumerate(zip_longest(left,right),1):
+            if a!=b:
+                raise AssertionError(f'public domain line {i} Rust {a!r} K {b!r}')
+            h.update(a)
+            kind,label,*_=a.split(maxsplit=2)
+            if kind==b'asset':
+                asset=label.strip().decode()
+                counts[asset]=dict(date=0,number=0,fallback=0)
+            else:
+                counts[asset][kind.decode()]+=1
+    for asset,n in [('pruned.bin',150000),('calendars.bin',50000)]:
+        assert min(counts[asset]['date'],counts[asset]['number'])>=n
+    assert counts['pruned.bin']['fallback']>190000
+    evidence['domain']=dict(seed='c6af785ed67231a3',zones=len(zones),calls=counts,sha256=h.hexdigest())
+    print('Public domain comparisons',evidence['domain'],flush=True)
+
 def grammar():
     binaries=[]
     for path,helpers in [(ref,'keys-ref'),(integrated,'keys-k')]:
@@ -328,6 +369,7 @@ for label,path in [('reference',ref),('integrated',integrated)]:
     print(label,len(dates.splitlines()),'calendar results')
 assert evidence['reference']==evidence['integrated']
 log=evidence['generated_commands']=[]
+domain()
 grammar()
 log=evidence['skip_commands']=[]
 evidence['adapter_rejected']=skips(work,integrated,example,reference_output,log)
