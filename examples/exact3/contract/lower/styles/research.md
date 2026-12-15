@@ -1163,3 +1163,12 @@ The full suite including the new growth and bounds tests passed
 a named control test. The tests exercise a repeated name at a
 different arena offset, a failed lookup, rehashing into nonempty
 workspace, malformed input, slot counts and capacity.
+
+The additional shared role run refused all 72 mutations of border,
+component projection and binding selected for recheck. Together the
+two runs account for 99 distinct seed positions, including all 88
+positions from 686 through 773. This is separate from the earlier
+mixed-pin failure. The 278-file adapter exercised both forms of
+padding and the border edit and width decisions. Shorthands remains
+partial at rung 3 because syntax and typed expression services are
+still external.

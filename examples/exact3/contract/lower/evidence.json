@@ -9,15 +9,15 @@
     "groups": 28,
     "files_by_rung": {
       "0": 94,
-      "3": 83,
+      "3": 84,
       "1": 2,
-      "2": 7
+      "2": 6
     },
     "lines_by_rung": {
       "0": 41508,
-      "3": 30613,
+      "3": 31803,
       "1": 587,
-      "2": 4241
+      "2": 3051
     },
     "base": {
       "newest": "006",
@@ -1006,6 +1006,7 @@
       "contract/lower/src/class.rs",
       "contract/lower/src/decorations.rs",
       "contract/lower/src/keyframes.rs",
+      "contract/lower/src/shorthands.rs",
       "contract/lower/src/states.rs",
       "contract/lower/src/type_tokens.rs"
     ]
