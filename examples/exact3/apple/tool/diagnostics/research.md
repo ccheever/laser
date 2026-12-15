@@ -29,3 +29,15 @@ Unicode and SHA-256. Exact-diag supplies the revision writer. Ordered
 record construction here composes the Apple-specific fields directly
 in K. No directory or graph owner is needed for a single synchronous
 loan. The prior examples informed the reservation and release rules.
+
+## Qualification and receipts
+
+[Observed] The unmodified failure tests passed 2/2 and the real
+exact-session-ios pool subset passed 25/25 with K-backed failures.
+The next 11 comparisons preserve result objects, failed cases in
+order, suite argv, artifact metadata, deduplicated fixes and elapsed
+milliseconds. The clock value is an explicit completion. The oracle
+sets it to 1032 after the Rust call so timing does not change the
+fixture. The adapter still reconstructs Rust types through serde.
+The first mutation survey killed 36/36 class mutants. I stopped the
+next survey because the file set was changing underneath its copies.

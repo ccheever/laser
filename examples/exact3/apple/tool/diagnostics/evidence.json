@@ -5,14 +5,14 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build diagnostics.lsrk --lean --release --static-lib libdiag.a --emit-abi abi",
-    "approved": 540,
-    "residual": 299
+    "approved": 586,
+    "residual": 323
   },
   "rung2": {
     "reference": "cargo run --offline --locked -p exact-apple-tool --example diagnostic_reference",
     "command": "laser test tests.lsrk",
-    "vectors": 46,
-    "passed": 46,
+    "vectors": 57,
+    "passed": 57,
     "mutations": 1
   }
 }

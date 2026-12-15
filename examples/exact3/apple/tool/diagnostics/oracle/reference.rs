@@ -4,6 +4,7 @@ use serde_json::json;
 
 fn main() {
     failure_vectors();
+    outcome_vectors();
     let error = contract::compile("not a component").unwrap_err();
     for (tag, failure) in [
         Failure::usage(ids::CLI_UNKNOWN_FLAG, "unknown option"),
@@ -125,5 +126,30 @@ fn failure_vectors() {
                 .outcome_of(argv.clone())
                 .findings,
         );
+    }
+}
+
+fn outcome_vectors() {
+    use exact_apple_tool::{qualification_outcome,envelope_of, SUITE};
+    use exact_op::Artifact;
+    use std::time::Instant;
+    vector(20,[0],SUITE);
+    for evidence in [
+        json!({"cases":[{"name":"url","pass":false,"error":"no delivery"}]}),
+        json!({"cases":[null,{"pass":1},{"pass":false},{"pass":true},{"pass":false,"name":0,"error":"x\t🍏"}],"unqualified":[1,2,3]}),
+        json!({"unqualified":[0,1,2,3,4,5,6,7,8,9,10],"cases":"bad"}),
+        json!({"cases":[],"unqualified":false}), json!(null),
+    ] {
+        let artifact=Artifact {path:"tree.json".into(),revision:"sha256:test".into(),bytes:19};
+        let o=qualification_outcome(evidence.clone(),vec![artifact.clone()]);
+        vector(21,(evidence,[artifact]),(&o.result,&o.text,&o.findings,&o.next,&o.artifacts));
+        let argv=vec!["tool".to_owned(),"test".to_owned()];
+        let input=serde_json::to_value((&o.result,&o.text)).unwrap();
+        let f=o.findings.clone();
+        let n=o.next.clone();
+        let a=o.artifacts.clone();
+        let mut e=envelope_of("test",argv.clone(),Instant::now(),Ok(o));
+        e.receipt.elapsed_ms=1032;
+        vector(22,("test",&input[0],&input[1],f,n,a,(argv,&e.receipt.version,e.receipt.elapsed_ms)),&e);
     }
 }

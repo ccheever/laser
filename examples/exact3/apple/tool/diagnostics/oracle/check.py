@@ -58,8 +58,9 @@ def replay(rows):
             size = len(arg.encode())+1
             body += f"""\tvar buf: FixedArray[u8,{size}]=fixed_new()
 \tvar t: FixedArray[u32,{4*size}]=fixed_new()
+\tvar seen: FixedArray[u32,{size+4}]=fixed_new()
 \tvar dst: FixedArray[u8,{n}]=fixed_new()
-\tlet count=at_diagnostics(mode: {kind}, s: {literal(arg)}, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())
+\tlet count=at_diagnostics(mode: {kind}, s: {literal(arg)}, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: dst.as_mut_slice())
 \treturn count=={n} and dst.as_slice().eq_at(0,{literal(expected)})
 """
         else:

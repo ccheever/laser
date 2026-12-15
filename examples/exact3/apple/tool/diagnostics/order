@@ -8,4 +8,5 @@ vendor/op/request.lsrk
 vendor/op/envelope.lsrk
 class.lsrk
 failure.lsrk
+outcome.lsrk
 api.lsrk
