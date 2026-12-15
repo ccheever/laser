@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+host/tui-stub/src/wire.rs,276,src,untouched,0,,Plan and VM conversions remain in Rust
+host/tui-stub/src/surface_js.rs,766,src,untouched,0,,VM surface bindings remain in Rust
