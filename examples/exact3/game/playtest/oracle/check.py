@@ -224,7 +224,7 @@ fn trace(name:&'static str) -> bool {
             runtime={c:sorted(set(reached[c])) for c in sorted(cases)})
     report['skip_rejected']=rejected
     from cases import compare
-    traces=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"])
+    traces=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts)
     report["traces"]=traces
     print("traced calls",sum(r["calls"] for r in traces.values()),flush=True)
 
