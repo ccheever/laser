@@ -2,15 +2,18 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "source_sha256": "79ba35d8fc63d2ba31a5ce1e149b65c6179e3dd62d0d805aaaf4a81ea3d380e0",
+  "source_sha256": "f1e671e105890fa951c2901c22e129de52c933259ae449c0656e8a9dab2a43a0",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/data.lsrk --lean --json",
       "$LASER build $LANE_ROOT/scratch/data.lsrk --release --lean --static-lib $LANE_ROOT/scratch/libcd.a --emit-abi $LANE_ROOT/scratch/bindings",
-      "$LASER build $LANE_ROOT/scratch/owner.lsrk --owner CdBook --release --lean --emit-abi $LANE_ROOT/scratch/ownerabi --static-lib $LANE_ROOT/scratch/libowner.a"
+      "$LASER build $LANE_ROOT/scratch/owner.lsrk --owner CdBook --release --lean --emit-abi $LANE_ROOT/scratch/ownerabi --static-lib $LANE_ROOT/scratch/libowner.a",
+      "cd $LANE_ROOT/scratch/work && rustc --edition=2021 $LANE_ROOT/laser/examples/exact3/engine/core-data/oracle/session.rs -L $LANE_ROOT/scratch -lstatic=owner -o $LANE_ROOT/scratch/session",
+      "$LANE_ROOT/scratch/session"
     ],
-    "approved": 652,
-    "residual": 266
+    "owner_sessions": 2,
+    "approved": 1969,
+    "residual": 1242
   },
   "rung2": {
     "commands": [
@@ -36,10 +39,23 @@
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json"
     ],
-    "vectors_sha256": "25bf8ddd8790f418d70c85ac1fdabdd0963ff90e1cfb0c0e3f6823442eefe2dd",
-    "passed": 127,
+    "vectors_sha256": "ed981bf9bf2f814ef2222f44515a65bf4fd88d445f0dfbea18116ab3b6b04fab",
+    "passed": 178,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -112,8 +128,8 @@
         1
       ],
       [
-        "b\"exactPage\"",
-        "b\"exactMissing\"",
+        "return cd_eq(a: source, b: b\"exactPage\")",
+        "return cd_eq(a: source, b: b\"exactMissing\")",
         1
       ],
       [
@@ -144,7 +160,72 @@
       [
         "n>s.len-p: return CD_NONE",
         "n>=s.len-p: return CD_NONE",
+        4
+      ],
+      [
+        "result.depth<=CD_TYPE_DEPTH",
+        "result.depth<CD_TYPE_DEPTH",
+        1
+      ],
+      [
+        "if cd_duplicate(s:",
+        "if not cd_duplicate(s:",
+        4
+      ],
+      [
+        "row.timestamp=now",
+        "row.timestamp=nominal",
+        4
+      ],
+      [
+        "best.tag==0 or a<b",
+        "best.tag==0 and a<b",
+        4
+      ],
+      [
+        "period)<=0.0",
+        "period)<0.0",
+        1
+      ],
+      [
+        "item.status=2",
+        "item.status=3",
+        1
+      ],
+      [
+        "item.flags=item.flags|24",
+        "item.flags=item.flags|8",
+        1
+      ],
+      [
+        "(diff&16)!=0",
+        "(diff&8)!=0",
+        1
+      ],
+      [
+        "if format.len==0:",
+        "if format.len!=0:",
         2
+      ],
+      [
+        "b\"embeddedSeq\"",
+        "b\"embeddedSeqX\"",
+        1
+      ],
+      [
+        "if linked: bits=1",
+        "if not linked: bits=1",
+        2
+      ],
+      [
+        "if not cd_conforms(s:",
+        "if cd_conforms(s:",
+        5
+      ],
+      [
+        "0.0-cd_unsigned(as_u64(place))",
+        "0.0+cd_unsigned(as_u64(place))",
+        1
       ]
     ]
   },
@@ -153,17 +234,37 @@
       "$LASER build $LANE_ROOT/scratch/portable.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/cd.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/cd.wasm"
     ],
-    "passed": 90
+    "passed": 102
   },
   "rung3": {
     "commands": [
       "cd $LANE_ROOT/scratch/work && rustc --edition=2021 --crate-type=rlib --crate-name=cd_bridge $LANE_ROOT/laser/examples/exact3/engine/core-data/oracle/adapter/bridge.rs -O -L $LANE_ROOT/scratch -lstatic=cd -lstatic=owner -o $LANE_ROOT/scratch/libcd_bridge.rlib",
-      "cd $LANE_ROOT/scratch/work && cargo test --offline --locked -p exact-core-data",
-      "cd $LANE_ROOT/scratch/work && cargo test --offline --locked -p exact-core-fetch"
+      "cd $LANE_ROOT/scratch/work && cargo test --offline --locked -p exact-core-data -- --show-output",
+      "cd $LANE_ROOT/scratch/work && cargo test --offline --locked -p exact-core-fetch -- --show-output"
     ],
     "partial_overlay_passes": {
       "exact-core-data": 10,
       "exact-core-fetch": 32
+    },
+    "bindings_exercised": {
+      "exact-core-data": [
+        "cd_adjust",
+        "cd_beat_after",
+        "cd_failure_new",
+        "cd_finite",
+        "cd_length_index",
+        "cd_member_update",
+        "cd_page_decide",
+        "cd_page_flags",
+        "cd_page_valid",
+        "cd_release_count",
+        "cd_same_type",
+        "cd_stand_in_fits",
+        "cd_within_steps"
+      ],
+      "exact-core-fetch": [
+        "cd_failure_new"
+      ]
     },
     "complete": false
   }

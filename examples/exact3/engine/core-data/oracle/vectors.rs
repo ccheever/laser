@@ -47,10 +47,16 @@ fn clocks() {
 include!(concat!(env!("CD_HARNESS"), "/values.rs"));
 include!(concat!(env!("CD_HARNESS"), "/samples.rs"));
 include!(concat!(env!("CD_HARNESS"), "/kept.rs"));
+include!(concat!(env!("CD_HARNESS"), "/surface.rs"));
+include!(concat!(env!("CD_HARNESS"), "/facts.rs"));
 fn main() {
     clocks();
     values();
     samples();
     kept_cases();
+    facts();
     questions();
+    surfaces();
+    activities();
+    images();
 }

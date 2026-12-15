@@ -42,16 +42,22 @@ def build():
     approved=proof["lean_approved_sites"]
     run(laser,"build",src,"--release","--lean","--static-lib",lib,"--emit-abi",abi)
     owner=scratch/"owner.lsrk"
-    owner.write_text(Path("types.lsrk").read_text()+Path("due.lsrk").read_text()+Path("owner.lsrk").read_text())
+    owner.write_text(Path("types.lsrk").read_text()+Path("due.lsrk").read_text()+Path("tickets.lsrk").read_text()+Path("owner.lsrk").read_text())
     run(laser,"build",owner,"--owner","CdBook","--release","--lean","--emit-abi",scratch/"ownerabi","--static-lib",scratch/"libowner.a")
-    report["rung1"]=dict(commands=commands.copy(),approved=approved,
+    os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
+    run("rustc","--edition=2021",Path("oracle/session.rs").resolve(),"-L",scratch,"-lstatic=owner","-o",scratch/"session",cwd=work)
+    run(scratch/"session")
+    report["rung1"]=dict(commands=commands.copy(),owner_sessions=2,approved=approved,
                          residual=proof["lean_total_sites"]-approved)
     commands.clear()
 
 def check():
     example("vectors","core_vectors")
     vectors=run("cargo","run","--quiet",*cargo,"--example","core_vectors",cwd=work)
-    Path("oracle/vectors.lsrk").write_text(vectors)
+    at=vectors.index("pub fn test_cd_surface_0")
+    for file,data in [("vectors",vectors[:at]),("schemas",vectors[at:])]:
+        assert len(data.splitlines())<=1500
+        Path("oracle/"+file+".lsrk").write_text(data)
     hosted_vectors=harvest(run,work,crate,lane/"rust/engine/core-data")
     portable_vectors,question_vectors=vectors.split("pub fn test_cd_question_0",1)
     vectors+=hosted_vectors
@@ -81,8 +87,8 @@ def check():
     assert n==portable_vectors.count("pub fn test_cd_")
     report["wasm32"]=dict(commands=commands.copy(),passed=n)
     commands.clear()
-    counts=integrated(run,work,crate,lane/"rust/engine/core-data",scratch)
-    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,complete=False)
+    counts,calls=integrated(run,work,crate,lane/"rust/engine/core-data",scratch)
+    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,bindings_exercised=calls,complete=False)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 def bench():
@@ -95,6 +101,9 @@ def bench():
 raw="".join(Path(path).read_text()+"\n" for path in Path("order").read_text().split())
 portable=raw
 raw+="".join(Path(path).read_text()+"\n" for path in Path("hosted").read_text().split())
+declared=set(re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",raw))
+called=set(re.findall(r"\b((?:cd_|ce_|base_|plan_|num_)\w+)\(",raw))
+assert not called-declared, sorted(called-declared)
 src=scratch/"data.lsrk"
 src.write_text(raw)
 report["source_sha256"]=digest(raw)

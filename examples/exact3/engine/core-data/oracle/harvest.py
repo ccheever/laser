@@ -1,6 +1,6 @@
 """Add trace taps in a disposable copy. Restore byte-identical tests before integration."""
 import re, shutil
-import page_trace
+import page_trace, modules
 from pathlib import Path
 
 def harvest(run,work,crate,reference):
@@ -12,7 +12,7 @@ def harvest(run,work,crate,reference):
         p.write_text(s.replace(needle,needle+'\n'+trace))
     try:
         page_trace.taps(tap)
-        for source,extra in [("members/sweeps.rs","order"),("lib.rs","reload")]:
+        for source,extra in [("members/sweeps.rs","order"),("lib.rs","reload"),("lib.rs","adapter/tables"),("polls.rs","modules"),("kept.rs","kept_probe")]:
             with (src/source).open("a") as f:
                 f.write(Path("oracle/"+extra+".rs").read_text())
         tap("members.rs","let touched = live.visited.borrow().len();",
@@ -20,7 +20,7 @@ def harvest(run,work,crate,reference):
         tap("mutations/tests.rs","let reads = data.refresh_reads.get();",
             'println!("CDV refresh {n} {seed} {reads} {}",changes.refresh[0]);')
         tap("mutations/tests.rs","assert_eq!(data.issued.len(), 10);",
-            'println!("CDV batch 5 5 {} {} {:?}",data.issued.len(),data.cancelled.len(),data.cancelled);')
+            'println!("CDV batch 5 5 {} {} {:?}",data.issued.len(),data.cancelled.len(),data.cancelled);'+Path('oracle/tickets.rs').read_text())
         with (src/"mutations/due.rs").open("a") as f:
             f.write(Path("oracle/due.rs").read_text())
         log=run("cargo","test","--offline","--locked","--quiet","-p","exact-core-data","--lib","--","--nocapture","--test-threads=1",cwd=work)
@@ -51,5 +51,11 @@ def harvest(run,work,crate,reference):
         row,=[r for r in traces if r.startswith(op+" ")]
         args=", ".join(f"{k}: {v}" for k,v in zip(names,row.split()[1:]))
         case(op,f"return cd_{op}_case({args})")
+    ledger,=[r for r in traces if r.startswith("ledger ")]
+    from json import loads
+    states,releases,cancels=map(loads,re.findall(r'\[.*?\]',ledger))
+    case('tickets','return cd_ledger_case(forged: {}, target: {}, spent: {}, count: {}, sequence: {}, states: {}, releases: {}, cancels: {})'.format(*ledger.split()[1:6],*map(modules.literal,[states,releases,cancels])))
     page_trace.generate(traces,case)
-    return Path("oracle/pages.lsrk").read_text()+"\n"+Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)
+    modules.generate(traces,case)
+    modules.printed(traces,case)
+    return Path("oracle/tickets.lsrk").read_text()+"\n"+Path("oracle/pages.lsrk").read_text()+"\n"+Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)
