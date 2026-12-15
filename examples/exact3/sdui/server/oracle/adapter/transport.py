@@ -40,4 +40,11 @@ def route(raw,base):
             };
             if route::ss_stream_step(tag,result.is_err()).unwrap()==0{break;}
 '''+raw[raw.index("        }\n        return;\n    }",i):]
+    raw=raw[:raw.index("    let mut port: u16")]+"""
+    let (app_listener,sandbox_listener,actual_port,actual_sandbox_port,display_host)=listeners();
+"""+raw[raw.index("    let root = repo_root();"):]
+    for listener in ("sandbox_listener","app_listener"):
+        start=raw.index("for incoming in "+listener+".incoming().flatten() {")
+        end=raw.index("}",start)
+        raw=raw[:start]+raw[start:end].replace("for incoming in "+listener+".incoming().flatten() {","serve("+listener+",|incoming|{")+"});"+raw[end+1:]
     return raw

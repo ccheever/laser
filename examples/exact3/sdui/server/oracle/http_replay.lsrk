@@ -183,3 +183,41 @@ fn ss_check_parser(tex: bool,code,token: u32,s,expected: Slice[u8]) -> bool:
 	else:
 		n=ss_formula_message(code:,word: s,edit b: b.as_mut_slice())
 	return n==expected.len and ss_http_eq(a: expected,b: b.as_slice().take(n))
+
+fn ss_boot_negative() -> bool:
+	var state: FixedArray[u32,6]=fixed_new()
+	var bind: FixedArray[u8,16]=fixed_new()
+	for i in 0..<5:
+		if ss_boot(event: 0,port: 0,arg: b"",edit state: state.as_mut_slice(),edit bind: bind.as_mut_slice())!=1: return false
+		if i==0:
+			if ss_boot(event: 1,port: 0,arg: b"--bind",edit state: state.as_mut_slice(),edit bind: bind.as_mut_slice())!=1: return false
+			if ss_boot(event: 2,port: 0,arg: b"",edit state: state.as_mut_slice(),edit bind: bind.as_mut_slice())!=6: return false
+		else if i<3:
+			if ss_boot(event: 1,port: 0,arg: b"--port",edit state: state.as_mut_slice(),edit bind: bind.as_mut_slice())!=1: return false
+			if i==1:
+				if ss_boot(event: 2,port: 0,arg: b"",edit state: state.as_mut_slice(),edit bind: bind.as_mut_slice())!=5: return false
+			else if ss_boot(event: 1,port: 0,arg: b"65536",edit state: state.as_mut_slice(),edit bind: bind.as_mut_slice())!=7: return false
+		else:
+			if ss_boot(event: 2,port: 0,arg: b"",edit state: state.as_mut_slice(),edit bind: bind.as_mut_slice())!=2: return false
+			if i==3:
+				if ss_boot(event: 3,port: 65535,arg: b"",edit state: state.as_mut_slice(),edit bind: bind.as_mut_slice())!=8: return false
+			else if ss_boot(event: 4,port: 0,arg: b"",edit state: state.as_mut_slice(),edit bind: bind.as_mut_slice())!=0: return false
+	return ss_listener_step(0)==1 and ss_listener_step(1)==2 and ss_listener_step(2)==1 and ss_listener_step(3)==0
+
+fn ss_check_boot(args: Slice[u8],local,port: u32,bind: Slice[u8],second: u32,display: Slice[u8],code: u32) -> bool:
+	if not ss_boot_negative(): return false
+	var state: FixedArray[u32,6]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	if ss_boot(event: 0,port: 0,arg: b"",edit state: state.as_mut_slice(),edit bind: b.as_mut_slice())!=1: return false
+	var i: u32=0
+	while i<args.len:
+		let n=as_u32(args[i])
+		i+=1
+		if ss_boot(event: 1,port: 0,arg: args.tail(i).take(n),edit state: state.as_mut_slice(),edit bind: b.as_mut_slice())!=1: return false
+		i+=n
+	if ss_boot(event: 2,port: 0,arg: b"",edit state: state.as_mut_slice(),edit bind: b.as_mut_slice())!=2: return false
+	if state[1]!=port or not ss_http_eq(a: b.as_slice().take(state[5]),b: bind): return false
+	if ss_boot(event: 3,port: local,arg: b"",edit state: state.as_mut_slice(),edit bind: b.as_mut_slice())!=3: return false
+	if state[2]!=local or state[3]!=second: return false
+	if ss_boot(event: 3,port: 41003,arg: b"",edit state: state.as_mut_slice(),edit bind: b.as_mut_slice())!=code: return false
+	return state[4]==41003 and ss_http_eq(a: b.as_slice().take(state[5]),b: display)

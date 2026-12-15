@@ -21,6 +21,28 @@ include!("hub.rs");
 include!("request.rs");
 include!("parser_messages.rs");
 fn main() {
+    for (i, (args, local)) in [
+        (vec![], 8787),
+        (vec!["--port", "0"], 43112),
+        (vec!["--bind", "0.0.0.0", "--port", "+12"], 12),
+        (vec!["--bind", "localhost", "--port", "65534"], 65534),
+        (
+            vec!["unused", "--port", "01", "--port", "456", "--bind", "::1"],
+            456,
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut data = vec![];
+        for arg in &args {
+            data.push(arg.len() as u8);
+            data.extend(arg.as_bytes())
+        }
+        let (port, bind, second, display) = startup(&args, local);
+        let code = 4;
+        test("boot",i,format!("ss_check_boot(args: {},local: {local},port: {port},bind: {},second: {second},display: {},code: {code})",bytes(&data),bytes(bind.as_bytes()),bytes(display.as_bytes())));
+    }
     messages();
     scope::cases();
     hub_cases();

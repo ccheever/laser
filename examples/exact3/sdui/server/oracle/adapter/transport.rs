@@ -35,3 +35,68 @@ fn negotiation(
         (flags & 64 != 0).then_some(v[2]),
     )
 }
+
+fn listeners() -> (TcpListener, TcpListener, u16, u16, String) {
+    let mut args = std::env::args().skip(1);
+    let mut state = [0; 6];
+    let mut bind = vec![0; 9];
+    let mut app = None;
+    let mut sandbox = None;
+    let mut step = route::ss_boot(0, 0, &[], &mut state, &mut bind).unwrap();
+    loop {
+        step = match step {
+            1 => match args.next() {
+                Some(arg) => {
+                    bind.resize(bind.len().max(arg.len()), 0);
+                    route::ss_boot(1, 0, arg.as_bytes(), &mut state, &mut bind).unwrap()
+                }
+                None => route::ss_boot(2, 0, &[], &mut state, &mut bind).unwrap(),
+            },
+            2 | 3 => {
+                let addr = std::str::from_utf8(&bind[..state[5] as usize]).unwrap();
+                let port = state[if step == 2 { 1 } else { 3 }];
+                let listener = TcpListener::bind(format!("{addr}:{port}"));
+                let local = listener.as_ref().ok().and_then(|l| l.local_addr().ok());
+                let request = route::ss_boot(
+                    if local.is_some() { 3 } else { 4 },
+                    local.map_or(0, |a| a.port() as u32),
+                    &[],
+                    &mut state,
+                    &mut bind,
+                )
+                .unwrap();
+                if step == 2 {
+                    app = Some(listener.expect("bind main SDUI demo listener"))
+                } else {
+                    sandbox = Some(listener.expect("bind cross-origin sandbox listener"))
+                }
+                request
+            }
+            4 => {
+                bind.truncate(state[5] as usize);
+                return (
+                    app.unwrap(),
+                    sandbox.unwrap(),
+                    state[2] as u16,
+                    state[4] as u16,
+                    String::from_utf8(bind).unwrap(),
+                );
+            }
+            5 => panic!("--port requires a number"),
+            6 => panic!("--bind requires an IP address"),
+            7 => panic!("valid port"),
+            _ => panic!("listener startup failed"),
+        }
+    }
+}
+fn serve(listener: TcpListener, mut dispatch: impl FnMut(TcpStream)) {
+    let mut step = route::ss_listener_step(0).unwrap();
+    while step == 1 {
+        let incoming = listener.accept();
+        step = route::ss_listener_step(if incoming.is_ok() { 1 } else { 2 }).unwrap();
+        if step == 2 {
+            dispatch(incoming.unwrap().0);
+            step = route::ss_listener_step(0).unwrap();
+        }
+    }
+}
