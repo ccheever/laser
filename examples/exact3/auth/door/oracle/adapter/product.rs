@@ -30,9 +30,13 @@ impl Product {
             let (mut origin, mut platform, mut result) = (None, None, None);
             loop {
                 let next = ad_bindings::ad_opener(
-                    &mut job, self.session, launched.epoch,
-                    matches!(result, Some(Ok(_))), cfg!(not(target_os = "android")),
-                ).unwrap();
+                    &mut job,
+                    self.session,
+                    launched.epoch,
+                    matches!(result, Some(Ok(_))),
+                    cfg!(not(target_os = "android")),
+                )
+                .unwrap();
                 match next {
                     5 => {
                         let draw = self.draw.clone();
@@ -45,12 +49,20 @@ impl Product {
                     1 => platform = Some((self.platform)()),
                     2 => {
                         result = Some(Collecting::opened_with_accounts(
-                            selection.take().unwrap(), job[1], platform.take().unwrap(),
-                            self.viewport, origin.take().unwrap(),
+                            selection.take().unwrap(),
+                            job[1],
+                            platform.take().unwrap(),
+                            self.viewport,
+                            origin.take().unwrap(),
                         ));
                     }
                     #[cfg(not(target_os = "android"))]
-                    3 => result.as_mut().unwrap().as_mut().unwrap().set_row_pairs(self.row_pairs),
+                    3 => result
+                        .as_mut()
+                        .unwrap()
+                        .as_mut()
+                        .unwrap()
+                        .set_row_pairs(self.row_pairs),
                     0 | 4 => return result.unwrap(),
                     _ => unreachable!("invalid opener continuation"),
                 }
@@ -60,15 +72,24 @@ impl Product {
 }
 
 impl<'a, B: LeasedBackend + 'static> AccountDoor<'a, B> {
-    pub fn launch(config: DoorConfig, product: Product, backend: &'a SharedStore<B>,
-                  wake: Arc<dyn Fn() + Send + Sync>) -> Result<Self, String> {
+    pub fn launch(
+        config: DoorConfig,
+        product: Product,
+        backend: &'a SharedStore<B>,
+        wake: Arc<dyn Fn() + Send + Sync>,
+    ) -> Result<Self, String> {
         Self::open(config, backend, product.opener(), wake)
     }
 }
 
 impl<'a, B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'a, B, D> {
-    pub fn launch_in(config: DoorConfig, product: Product, backend: &'a SharedStore<B>,
-                     directories: Directories<D>, wake: Arc<dyn Fn() + Send + Sync>) -> Result<Self, String> {
+    pub fn launch_in(
+        config: DoorConfig,
+        product: Product,
+        backend: &'a SharedStore<B>,
+        directories: Directories<D>,
+        wake: Arc<dyn Fn() + Send + Sync>,
+    ) -> Result<Self, String> {
         Self::open_in(config, backend, directories, product.opener(), wake)
     }
 }

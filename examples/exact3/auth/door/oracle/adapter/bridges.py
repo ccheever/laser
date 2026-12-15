@@ -95,45 +95,6 @@ pub(crate) fn enqueue<T>(slots: &mut Vec<T>, payload: T) {
     from . import fence
     fence.install(d/'fence.rs')
 
-def work(d):
-    w=d/'work.rs'
-    change(w,'    headers.iter().any','\n}', '''
-    headers.iter().any(|(name,value)|ad_bindings::ad_credentialed(name.as_bytes(),value.as_bytes()).unwrap())''')
-    change(w,'    match kind {','\n}', '''
-    let tag=match kind {
-        FailureKind::Network=>0, FailureKind::Timeout=>1, FailureKind::Refused=>2,
-        FailureKind::Status=>3, FailureKind::Decode=>4,
-    };
-    let mut text=[0;64];
-    let n=ad_bindings::ad_scrubbed(tag,&mut text).unwrap();
-    String::from_utf8(text[..n as usize].to_vec()).unwrap()''')
-    replace(w,'value.contains(handle.as_str())','ad_bindings::ad_bearer(value.as_bytes(),handle.as_bytes()).unwrap()')
-    change(w,'        self.follow();','        let oauth = self.config.auth.access_secret.as_str();','''
-        self.follow();
-        let resend=work.capability.resend.as_ref();
-        match ad_bindings::ad_dispatch(self.contended,self.is_live(&work.capability),resend.is_some(),resend.is_some_and(Resend::cancelled)).unwrap() {
-            0=>return Err(Verdict::StaleGeneration),
-            1=>return Err(self.delay(work)),
-            2 if !self.admitted(&work.capability)=>return Err(Verdict::StaleGeneration),
-            2|3=>(),
-            _=>unreachable!(),
-        }''')
-    replace(w,'let (busy, expired) = (Cell::new(false), Cell::new(false));','let failure=Cell::new(0);')
-    change(w,'                let moved = *error','            })','''
-                failure.set(ad_bindings::ad_read_error(*error==AuthError::StorageBusy,*error==AuthError::StaleGeneration,*error==AuthError::ExpiredToken,refreshable).unwrap());''')
-    change(w,'                match (held, sent) {','            Err(message) => {','''
-                match ad_bindings::ad_handoff(held.is_ok(),sent.is_some(),held==Err(Unheld::Busy)).unwrap() {
-                    1=>Ok(sent.unwrap()), 2=>Err(self.delay(work)), _=>Err(Verdict::StaleGeneration)
-                }
-            }''')
-    replace(w,'            Err(message) => {','''            Err(message) => {
-                match ad_bindings::ad_fill_failure(failure.get(),resend.is_some(),resend.is_some_and(Resend::retry)).unwrap() {
-                    1=>return Err(self.delay(work)),
-                    2=>return Err(self.park(&work.capability,Reply::Failed{kind:FailureKind::Refused,message},turn)),
-                    3=>(),
-                    _=>unreachable!(),
-                }''')
-
 def sign_in(d):
     s=d/'sign_in.rs'
     replace(s,'let answer = match open.map(|revision| committed.holding(revision, true, &mut || {})) {','''let held=open.map(|revision|committed.holding(revision,true,&mut ||{}));

@@ -10,6 +10,17 @@ mod headers {
 mod account {
     include!(concat!(env!("AD_SOURCE"), "/account.rs"));
 }
+#[allow(dead_code)]
+mod reference {
+    use exact_auth_oauth::{AuthError, AuthOutcome};
+    use exact_engine_api::FailureKind;
+    use std::sync::atomic::{AtomicU8, Ordering::SeqCst};
+    include!("decisions/original.inc");
+    pub fn flags(h: &[(String, String)], handle: Option<&str>) -> u32 {
+        u32::from(credentialed(h))
+            | (u32::from(handle.is_some_and(|s| h.iter().any(|(_, v)| v.contains(s)))) << 1)
+    }
+}
 fn main() {
     let mut seed = 0xace31u32;
     let mut draw = || {
@@ -36,7 +47,7 @@ fn main() {
             "\t",
         ][r as usize % 16]
     };
-    let mut counts = [0u32; 3];
+    let mut counts = [0u32; 6];
     for i in 0..1_000_000 {
         let mut value = String::new();
         for _ in 0..draw() % 9 {
@@ -148,6 +159,76 @@ fn main() {
             "outcome {i} {fields:?} {o:?}"
         );
         counts[2] += 1;
+        let handle = (draw() % 4 != 0).then(|| choose(draw()));
+        let mut cursor = [0; 2];
+        let mut reply: Option<(&str, &str)> = None;
+        loop {
+            let (name, bytes) = reply.unwrap_or(("", ""));
+            let request = ad_scan(
+                &mut cursor,
+                h.len() as u32,
+                reply.is_some(),
+                name.as_bytes(),
+                bytes.as_bytes(),
+                handle.is_some(),
+                handle.unwrap_or("").as_bytes(),
+            )
+            .unwrap();
+            if request == 0 {
+                break;
+            }
+            assert_eq!(request, 1);
+            let header = &h[cursor[0] as usize];
+            reply = Some((header.0.as_str(), header.1.as_str()));
+        }
+        assert_eq!(cursor[1], reference::flags(&h, handle), "scan {i}");
+        counts[3] += 1;
+        let names = [choose(draw()), "a", value.as_str(), choose(draw())];
+        let grants = &names[..draw() as usize % 5];
+        let wanted = names[draw() as usize % 4];
+        let oauth = choose(draw());
+        let mut packet = Vec::new();
+        for g in grants {
+            packet.extend_from_slice(&(g.len() as u32).to_le_bytes());
+            packet.extend_from_slice(g.as_bytes());
+        }
+        let expected = if !grants.contains(&wanted) {
+            0
+        } else if wanted == oauth {
+            1
+        } else {
+            2
+        };
+        assert_eq!(
+            ad_reader(&packet, wanted.as_bytes(), oauth.as_bytes()).unwrap(),
+            expected,
+            "reader {i}"
+        );
+        counts[4] += 1;
+        use std::os::unix::ffi::OsStrExt;
+        let mut base = match draw() % 5 {
+            0 => vec![],
+            1 => b"/\xff".to_vec(),
+            2 => b"/tmp//".to_vec(),
+            _ => vec![b'/'],
+        };
+        base.extend_from_slice(value.as_bytes());
+        let mut key = "a".repeat(64);
+        if draw() % 2 == 0 {
+            key.replace_range(draw() as usize % 65.., choose(draw()));
+        }
+        let path = std::path::Path::new(std::ffi::OsStr::from_bytes(&base));
+        let expected = exact_origin_start::AccountDirectory::new(path, &key)
+            .ok()
+            .and_then(|dir| Some(dir.path().parent()?.join("kept.exkp")));
+        let mut dest = [0; 256];
+        let n = ad_kept_path(&base, key.as_bytes(), &mut dest).unwrap() as usize;
+        assert_eq!(
+            (n != 0).then_some(&dest[..n]),
+            expected.as_ref().map(|p| p.as_os_str().as_bytes()),
+            "path {i}"
+        );
+        counts[5] += 1;
     }
     println!("{counts:?}");
 }

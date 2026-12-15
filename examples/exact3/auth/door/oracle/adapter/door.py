@@ -51,7 +51,6 @@ def install(d):
             }
         }''')
     replace(f,'call.capability.generation == generation','ad_bindings::ad_take(call.capability.generation,generation).unwrap()')
-    replace(d/'work.rs','work.capability.generation == generation','ad_bindings::ad_take(work.capability.generation,generation).unwrap()')
     replace(f,'match (held, reply) {','match ad_bindings::ad_deliver(held.is_ok(),held==Err(Unheld::Busy),reply.is_some()).unwrap() {')
     replace(f,'(Ok(()), _) => {','1 => {')
     replace(f,'(Err(Unheld::Busy), Some(reply)) => {','2 => {let reply=reply.unwrap();')

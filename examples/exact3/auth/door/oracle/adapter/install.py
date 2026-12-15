@@ -69,7 +69,6 @@ path = "lib.rs"
         dst.write_text(path.read_text()+'\n'+tests)
     from . import bridges
     bridges.shared(door/'src')
-    bridges.work(door/'src')
     bridges.sign_in(door/'src')
     bridges.refresh(door/'src')
     from . import door as driver
