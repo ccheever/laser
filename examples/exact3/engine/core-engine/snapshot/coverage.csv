@@ -2,5 +2,5 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-engine/src/style_snapshot/builder.rs,488,src,untouched,0,,interface only
 engine/core-engine/src/style_snapshot/harness.rs,263,src,untouched,0,,interface only
 engine/core-engine/src/style_snapshot/helpers.rs,117,src,untouched,0,,interface only
-engine/core-engine/src/style_snapshot/index.rs,418,src,untouched,0,,interface only
+engine/core-engine/src/style_snapshot/index.rs,418,src,partial,2,index.lsrk,Child adjacency and first Each and owned slot directories. Rust still owns code and value caches.
 engine/core-engine/src/style_snapshot/mod.rs,1353,src,untouched,0,,interface only
