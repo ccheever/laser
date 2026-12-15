@@ -1,0 +1,154 @@
+// Freeze the watermark under the lock before calling out to the engine.
+// The callback can post another event or request another take.
+fn ew_take(edit s: Slice[u64], edit y: Slice[u64]) -> u32:
+	facets no_gc
+	var through=s[EW_SERIAL]
+	if s[EW_COUNT]!=0:
+		if s[EW_APPKIT]==0 or s[EW_COUNT]!=1: return EA_ACCEPTED
+		let tail=ew_row(s[EW_HEAD])
+		if not ew_follows(a: s, p: EW_MOTION, b: s, q: tail+4): return EA_ACCEPTED
+		through=s[EW_ACTIVE]
+	if s[EW_FRAME]!=0:
+		s[EW_PENDING]=1
+		return EA_ACCEPTED
+	s[EW_PENDING]=0
+	s[EW_TAKE]=through
+	y[0]=1
+	y[1]=through
+	return EA_ACCEPTED
+
+fn ew_actionable(verdict: u32) -> bool:
+	facets no_gc
+	return verdict!=EA_ACCEPTED and verdict!=EA_QUEUED and verdict!=EA_IDLE and verdict!=EA_DROPPED
+
+fn ew_wake(edit s: Slice[u64], edit y: Slice[u64]) -> u32:
+	facets no_gc
+	if s[EW_LATCH]==0: y[0]=1
+	s[EW_LATCH]=1
+	return EA_ACCEPTED
+
+// Completion fields are revision kind (absent/value/error), work and
+// cancellation counts, host output and engine verdict. Notification kinds
+// are derived from the running command, including quiet synchronous calls.
+fn ew_publish(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
+	facets no_gc
+	var available=x[1]!=0 or x[2]!=0 or x[3]!=0 or x[4]!=0
+	if s[EW_ACTIVE]!=0:
+		y[1]=s[EW_ACTIVE]
+		y[2]=1
+		s[EW_NOTES]+=1
+		if s[EW_RUNNING]==as_u64(EW_OPEN):
+			y[2]=2
+			available=true
+		else:
+			if ew_actionable(as_u32(x[5])): available=true
+	s[EW_ACTIVE]=0
+	s[EW_BUSY]=0
+	s[EW_RUNNING]=0
+	s[EW_MOTION]=0
+	if s[EW_RETRY]!=0 and not ew_full(s:, reserve: true):
+		s[EW_RETRY]=0
+		available=true
+	s[EW_URL]=1
+	if x[1]!=0:
+		s[EW_FRAME]=x[1]
+		s[EW_THROUGH]=s[EW_TAKE]
+		y[3]=s[EW_TAKE]
+	s[EW_WORK]+=x[2]
+	s[EW_CANCEL]+=x[3]
+	y[4]=x[1]
+	y[5]=x[2]
+	y[6]=x[3]
+	if available: return ew_wake(edit s:, edit y:)
+	return EA_ACCEPTED
+
+fn ew_request(edit s: Slice[u64], edit y: Slice[u64]) -> u32:
+	facets no_gc
+	if s[EW_STOP]==0:
+		s[EW_PENDING]=1
+		y[0]=1
+	return EA_ACCEPTED
+
+fn ew_settled(s: Slice[u64]) -> bool:
+	facets no_gc
+	return s[EW_STOP]==0 and s[EW_BUSY]==0 and s[EW_COUNT]==0 and s[EW_PENDING]==0 and s[EW_RETRY]==0 and s[EW_FRAME]==0 and s[EW_WORK]==0 and s[EW_CANCEL]==0
+
+fn ew_read(edit s: Slice[u64], op: u32, edit y: Slice[u64]) -> u32:
+	facets no_gc
+	if op==28:
+		y[0]=s[EW_URL]
+		return EA_ACCEPTED
+	if op==23 or op==24:
+		y[1]=s[EW_FRAME]
+		y[2]=s[EW_THROUGH]
+		if s[EW_FRAME]!=0 and s[EW_PENDING]!=0 and s[EW_COUNT]==0: y[0]=1
+		s[EW_FRAME]=0
+	if op==23 or op==25 or op==26:
+		y[3]=s[EW_WORK]
+		s[EW_WORK]=0
+	if op==23 or op==25 or op==27:
+		y[4]=s[EW_CANCEL]
+		s[EW_CANCEL]=0
+	if op==23:
+		y[5]=s[EW_NOTES]
+		s[EW_NOTES]=0
+		s[EW_LATCH]=0
+		s[EW_THROUGH]=0
+	return EA_ACCEPTED
+
+fn ew_stop(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
+	facets no_gc
+	s[EW_STOP]=1
+	if x[1]!=0 and x[2]==0: y[0]=1
+	return EA_ACCEPTED
+
+// Return each retained slot for destruction outside the lock, even if
+// sequence zero means there is no asynchronous cancellation to report.
+fn ew_finish(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
+	facets no_gc
+	s[EW_STOP]=1
+	if s[EW_ACTIVE]!=0:
+		y[1]=s[EW_ACTIVE]
+		s[EW_ACTIVE]=0
+		return EW_RELEASE
+	if s[EW_COUNT]!=0:
+		let popped=ew_pop(edit s:, edit y:)
+		return EW_RELEASE
+	s[EW_NOTES]+=1
+	y[2]=3
+	y[3]=x[1]
+	return ew_wake(edit s:, edit y:)
+
+// Engine receiver fallback, post/run, optional window, channel and
+// retirement completions are local to the worker thread.
+@export_abi
+pub fn ew_dispatch(stage, answer: u32) -> u32:
+	facets no_gc
+	if stage==0:
+		if answer!=0: return EW_STAMPED
+		return EW_PLAIN
+	if stage==1 and answer==EA_QUEUED: return EW_RUN
+	if stage==2 and answer==0: return EA_APP_REFUSED
+	if stage==3 and answer==0: return EW_YIELD
+	if stage==4 and answer==0: return EA_ENDED
+	return EW_PUBLISH
+
+@export_abi
+pub fn ew_step(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let op=as_u32(x[0])
+	for i in 0..<7:
+		y[i]=0
+	if op==0: return ew_init(edit s:, x:)
+	if op<=EW_BATCH: return ew_admit(edit s:, x:, edit y:)
+	if op==18: return ew_next(edit s:, edit y:)
+	if op==19: return ew_take(edit s:, edit y:)
+	if op==20: return ew_publish(edit s:, x:, edit y:)
+	if op==21: return ew_request(edit s:, edit y:)
+	if op==22:
+		if ew_settled(s): y[0]=1
+		return EA_ACCEPTED
+	if op<=28: return ew_read(edit s:, op:, edit y:)
+	if op==29: return ew_stop(edit s:, x:, edit y:)
+	if op==30: return ew_finish(edit s:, x:, edit y:)
+	return EA_APP_REFUSED

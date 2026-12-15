@@ -5,3 +5,5 @@ vendor/api/model.lsrk
 vendor/api/scene.lsrk
 vendor/api/arrival.lsrk
 capacity.lsrk
+state.lsrk
+mailbox.lsrk

@@ -1,4 +1,5 @@
 import json
+import pack, verify
 import os
 import platform
 import re
@@ -39,7 +40,9 @@ def stock():
 
 
 def replay():
-    source = Path('capacity.lsrk').read_text()
+    source = verify.source() + Path('oracle/replay.lsrk').read_text()
+    cases, steps = pack.portable(pack.load())
+    source += cases
     tests = []
     for row in Path('oracle/capacity.tsv').read_text().splitlines():
         n, result, *_ = row.split('\t')
@@ -48,7 +51,7 @@ def replay():
     program.write_text(source + '\n'.join(tests))
     result = run(laser, 'test', program, '--target=native64')
     print(result)
-    return len(tests)
+    return dict(capacities=len(tests), traces=cases.count('pub fn test_'), steps=steps)
 
 
 if __name__ == '__main__':
@@ -56,8 +59,9 @@ if __name__ == '__main__':
         replay()
         sys.exit()
     stock()
-    sites = json.loads(run(laser, 'verify', 'capacity.lsrk', '--lean', '--json'))
+    sites = verify.verify(work,laser,run)
+    total = verify.native(work,laser,run)
     count = replay()
     evidence = dict(exact3=env['EXACT3_PIN'], compiler=env['K_PIN'], rustc=run('rustc', '--version').strip(),
-                    host=platform.platform(), commands=commands, capacity_vectors=count, lean=sites)
+                    host=platform.platform(), commands=commands, portable=count, native_steps=total, lean=sites)
     Path('evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
