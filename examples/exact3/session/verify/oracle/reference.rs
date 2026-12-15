@@ -6,9 +6,13 @@ use std::time::Instant;
 #[path = "adapter/project.rs"]
 mod adapter;
 
-fn rust(bytes: Vec<u8>, key: Option<&[u8]>, force: bool) -> (Vec<u8>, [u8;32]) {
+fn rust(bytes: Vec<u8>, key: Option<&[u8]>, force: bool) -> (Vec<u8>, [u8; 32]) {
     let core = CanonicalCore {
-        bytes, opaque: vec![], boundary_violations: vec![], work_items: 1, work_bytes: 0,
+        bytes,
+        opaque: vec![],
+        boundary_violations: vec![],
+        work_items: 1,
+        work_bytes: 0,
     };
     let state = CanonicalState::from_core(core, key, force);
     assert_eq!(state.work_bytes, state.bytes.len());
@@ -37,14 +41,17 @@ fn main() {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         (seed >> 24) as u8
     };
-    for n in [0,1,2,7,46,54,55,56,63,64,119,120,255] {
+    for n in [0, 1, 2, 7, 46, 54, 55, 56, 63, 64, 119, 120, 255] {
         let core: Vec<u8> = (0..n).map(|_| byte()).collect();
-        for len in [None,Some(0),Some(1),Some(8),Some(256)] {
+        for len in [None, Some(0), Some(1), Some(8), Some(256)] {
             let key = len.map(|m| (0..m).map(|_| byte()).collect::<Vec<u8>>());
-            for force in [false,true] {
-                let (bytes,digest) = rust(core.clone(),key.as_deref(),force);
-                assert_eq!(adapter::projected(core.clone(),key.as_deref(),force), (bytes.clone(),digest));
-                println!("{}",serde_json::json!([core,key,force,bytes,digest]));
+            for force in [false, true] {
+                let (bytes, digest) = rust(core.clone(), key.as_deref(), force);
+                assert_eq!(
+                    adapter::projected(core.clone(), key.as_deref(), force),
+                    (bytes.clone(), digest)
+                );
+                println!("{}", serde_json::json!([core, key, force, bytes, digest]));
             }
         }
     }

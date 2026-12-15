@@ -3,24 +3,24 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "8ed1179894477b170b3d8832f777e668276234d880f3d34884ecbbf9dfb6a517",
+  "source_sha256": "3f777798bd4808681d210e2922f8616f14a4fa268a60ce80b38c80334a65c841",
   "rung1": {
     "laser build --release --lean": {
-      "lean_approved": 481,
-      "lean_total": 915,
-      "checks_emitted": 318,
+      "lean_approved": 530,
+      "lean_total": 973,
+      "checks_emitted": 327,
       "verification_mode": "lean4"
     },
     "laser build --target=wasm32 --release --lean": {
-      "lean_approved": 481,
-      "lean_total": 915,
-      "checks_emitted": 318,
+      "lean_approved": 530,
+      "lean_total": 973,
+      "checks_emitted": 327,
       "verification_mode": "lean4"
     }
   },
   "rung2": {
     "laser test": {
-      "passed": 319,
+      "passed": 395,
       "failed": 0,
       "fuel_exhausted": 0,
       "arms": [
@@ -29,20 +29,31 @@
         "pilot"
       ]
     },
-    "node oracle/wasm.js": 319,
+    "node oracle/wasm.js": 395,
     "python3 oracle/cargo.py + reference": {
       "canonical": 130,
       "index": 8,
       "statics": 19,
-      "inventory": 159
+      "inventory": 159,
+      "scene": 72
     },
     "extended": {
       "reference": "",
       "scan": "scan 1000000",
       "index": "index 1135 2961 69916",
-      "inventory": "inventory Err([\"engine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\"])"
+      "inventory": "inventory Err([\"engine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\"])",
+      "scene": "scroll 1000000"
     },
     "bypasses_refused": [
+      "vfy_passed",
+      "vfy_ancestor",
+      "vfy_pointer",
+      "vfy_modal",
+      "vfy_focus",
+      "vfy_cover",
+      "vfy_interactive",
+      "vfy_scroll",
+      "vfy_message",
       "vfy_canonical",
       "vfy_scan",
       "vfy_index",
@@ -55,7 +66,38 @@
       "vfy_visit"
     ],
     "forced_digest_mutant_refused": true,
-    "archived_kmutate": 164
+    "archived_kmutate": 204
   },
-  "rung3": null
+  "rung3": {
+    "cargo build --offline --locked -p exact-cli --bins": {
+      "exit": 0,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    "cargo test --offline --locked --no-fail-fast -p exact-session-verify": {
+      "exit": 101,
+      "passed": 114,
+      "failed": 6,
+      "ignored": 16,
+      "failures": [
+        "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
+        "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs",
+        "closed_statics_and_thread_local_inventory_covers_five_crates",
+        "q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier",
+        "notes_dropped_save_guards_are_caught",
+        "notes_reaches_each_route_and_names_each_control"
+      ]
+    },
+    "cargo test --offline --locked --no-fail-fast -p exact-cli": {
+      "exit": 101,
+      "passed": 166,
+      "failed": 1,
+      "ignored": 0,
+      "failures": [
+        "every_cli_id_is_produced_by_its_fixture"
+      ]
+    }
+  }
 }

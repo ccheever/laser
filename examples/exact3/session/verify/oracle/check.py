@@ -42,7 +42,7 @@ def test():
     return {k:r[k] for k in ('passed','failed','fuel_exhausted','arms')}
 
 def compare():
-    groups={'reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory'}
+    groups={'reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory','scene':'scene'}
     observed={}
     for key,mode in groups.items():
         args = [work/'reference'] if mode is None else [work/'extended',mode]
@@ -51,7 +51,8 @@ def compare():
         assert run.stdout==file.read_bytes(),f'{key} vectors differ'
         observed[key]=run.stderr.decode().strip()
         print(key,observed[key],flush=True)
-    entries={'reference':['canonical'],'scan':['scan'],'index':['index','rehash'],
+    entries={'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
+             'reference':['canonical'],'scan':['scan'],'index':['index','rehash'],
              'inventory':['root','entry','order','static_class','inventory','visit']}
     skipped=[]
     for key,names in entries.items():
@@ -66,11 +67,12 @@ def compare():
 
 def benchmark():
     run = subprocess.run([work/'reference','bench'],text=True,capture_output=True,check=True)
+    scene = subprocess.run([work/'extended','bench'],text=True,capture_output=True,check=True)
     raw={}
-    for line in run.stdout.splitlines():
+    for line in (run.stdout+scene.stdout).splitlines():
         key,*row=line.split()
         raw.setdefault(key,[]).append(list(map(int,row)))
-    data = dict(columns=['rust_ns','k_ns','rust_control_ns'],memory=run.stderr.splitlines(),
+    data = dict(columns=['rust_ns','k_ns','rust_control_ns'],memory=(run.stderr+scene.stderr).splitlines(),
                 compiler=env['K_PIN'],rustc=command('rustc','--version'),host=platform.platform())
     for name,rows in raw.items():
         delta = sorted(100*(k/r-1) for r,k,_ in rows)
@@ -81,6 +83,8 @@ def benchmark():
     Path('bench.json').write_text(json.dumps(data,indent=2)+'\n')
 
 def main(mode):
+    if mode not in ('bench','check','replay','differential'):
+        raise SystemExit('usage: ./check.sh [bench|differential|replay]')
     n = join(program,tests,sys.argv[2] if mode=='replay' and len(sys.argv)>2 else None)
     if mode=='replay':
         print(test())
@@ -121,6 +125,10 @@ def main(mode):
     assert len(rows)==len(files) and files=={r['rust_path'] for r in rows}
     for row in rows:
         assert len((tree/row['rust_path']).read_bytes().splitlines())==int(row['rust_lines'])
+    fixture_source=(tree/'session/verify/tests/s4_protocol_validate_scene.rs').read_text()
+    for fixture in ['clean','occluded']:
+        text=fixture_source.split('let '+fixture+'_src = r#"')[1].split('"#;')[0]
+        assert text==Path('oracle/fixtures',fixture+'.contract').read_text()
     evidence=dict(compiler=env['K_PIN'],rust_pin=env['EXACT3_PIN'],rustc=command('rustc','--version'),
                   host=platform.platform(),source_sha256=hashlib.sha256(program.read_bytes()).hexdigest(),
                   rung1={'laser build --release --lean':native,'laser build --target=wasm32 --release --lean':wasm},

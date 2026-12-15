@@ -11,6 +11,8 @@ groups = {
                  'vendor/base/text.lsrk','inventory.lsrk'],
 }
 
+groups['scene']=groups['inventory']+['scene_checks.lsrk']
+
 def literal(data):
     if isinstance(data,str):
         data=data.encode()
@@ -73,6 +75,9 @@ def join(program,tests,group=None):
         for key in selected:
             file = {'canonical':'tests','statics':'scan_tests'}.get(key,key+'_tests')
             print(Path(f'oracle/{file}.lsrk').read_text(),file=stream)
+            if key=='scene':
+                counts[key]=scene_replay(stream)
+                continue
             if key=='index':
                 counts[key]=trace(stream)
                 continue
@@ -83,3 +88,47 @@ def join(program,tests,group=None):
                 print(f'pub fn test_vfy_{key}_{i}() -> bool:',file=stream)
                 print(f'  return {expr}',file=stream)
     return counts
+
+def scene_replay(stream):
+    rows=records("scene")
+    for i,row in enumerate(rows):
+        def emit(line):
+            print('  '+line,file=stream)
+        print(f'@export_abi\npub fn test_vfy_scene_{i}() -> bool:',file=stream)
+        if row[0]=='scroll':
+            _,tag,attrs,result=row
+            emit(f'var bits=vfy_scroll(state: 0, tag: true, name: {literal(tag)}, literal: false, value: b"")')
+            emit('var chosen: u32=0')
+            for j,(attr,value) in enumerate(attrs):
+                present=str(value is not None).lower()
+                emit(f'let next{j}=vfy_scroll(state: bits, tag: false, name: {literal(attr)}, literal: {present}, value: {literal(value or "")})')
+                emit(f'if ((bits^next{j})&4)!=0: chosen={j+1}')
+                emit(f'bits=next{j}')
+            if result is None:
+                emit('return (bits&1)==0')
+            else:
+                test_id,reader,text=result
+                expected=1+2*int(reader)+4*int(test_id is not None)
+                emit(f'if bits!={expected}: return false')
+                if test_id is not None:
+                    choices=[f'chosen=={j+1}' for j,pair in enumerate(attrs) if pair==['testId',test_id]]
+                    emit(f'if not ({" or ".join(choices)}): return false')
+                emit(f'return vfy_says(kind: {64 if reader else 32}, expected: {literal(text)})')
+        else:
+            _,node,flags,takes,inert,covered,frame,bounds,hits,checked=row
+            emit('var job: FixedArray[u64, 9]=fixed_new()')
+            args=f'flags: {flags}, item: true, takes: {takes}, inert: {inert}, covered: {covered}, frame: {frame}, '.lower()
+            args+=', '.join(f'{k}: f32_from_bits({b})' for k,b in zip('xywh',bounds))
+            emit(f'let op=vfy_pointer(edit job: job.as_mut_slice(), op: 0, {args}, hit: VFY_ABSENT, descendant: false)')
+            if hits is not None:
+                emit('if op!=1: return false')
+                for j,hit in enumerate(hits):
+                    value=hit if hit is not None else 1<<32
+                    emit(f'if vfy_pointer(edit job: job.as_mut_slice(), op: 1, {args}, hit: {value}, descendant: false)!={2 if j==4 else 1}: return false')
+                    emit(f'if job[{4+j}]!={value}: return false')
+                emit('return job[0]==1')
+            elif takes:
+                emit(f'return op==1 and vfy_pointer(edit job: job.as_mut_slice(), op: 1, {args}, hit: {node}, descendant: true)==3')
+            else:
+                emit('return op==3 and job[0]==0')
+    return len(rows)

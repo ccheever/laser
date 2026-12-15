@@ -7,6 +7,11 @@ import shutil
 import subprocess
 import sys
 
+def scene_bridge(dst):
+    scope=re.search(r'const VFY_SCOPE: Slice\[u8\]=b"([^"]+)"',Path('scene_checks.lsrk').read_text())[1]
+    (dst/'scope.rs').write_text(f'pub const HOSTLESS_SCENE_SCOPE: &str = "{scope}";\n')
+    shutil.copyfile('oracle/adapter/scene_checks.rs',dst/'scene_checks.rs')
+
 def overlay(out):
     tree = Path(os.environ['RUST_TREE']).resolve()
     root = out/'shadow'
@@ -38,6 +43,7 @@ path = "lib.rs"
     lock.write_text(text[:at]+'\n "vfy",'+text[at:]+'\n[[package]]\nname = "vfy"\nversion = "0.1.0"\n')
     for path in Path('oracle/adapter').glob('*.rs'):
         shutil.copyfile(path,package/'src'/path.name)
+    scene_bridge(package/'src')
     # CLOSED_STATICS alone is a Rust constant. The implementation and its
     # comparison use K data at run time. Never read the original Rust table.
     table = re.findall(r'path, b: b"([^"]+)"\) and vfy_same\(a: name, b: b"([^"]+)"\): return (\d+)',Path('inventory.lsrk').read_text())

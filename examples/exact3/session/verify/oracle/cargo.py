@@ -7,6 +7,9 @@ import subprocess
 import sys
 
 out = Path(sys.argv[1]).resolve()
+from integrate import scene_bridge
+scene_bridge(out)
+os.environ['VFY_BUILD']=str(out)
 tree = Path(os.environ['RUST_TREE'])
 args = ['cargo','build','--offline','--locked','-p','exact-session-verify',
         '--config','profile.dev.package.exact-session-verify.opt-level=3',
@@ -27,7 +30,7 @@ for line in log.splitlines():
 def compile_rs(*args):
     subprocess.run(['rustc','--edition=2021','-O',*args], check=True)
 link = ['-Lnative='+str(out),'-lstatic=vfy']
-for name in ('exact_session_verify','exact_core_engine','serde_json'):
+for name in ('exact_session_verify','exact_core_engine','serde_json','exact_engine_api','exact_scene','contract_syntax'):
     link.extend(['--extern',f'{name}={deps[name]}'])
 link.extend(['-Ldependency='+p for p in sorted(paths)])
 bindings = (out/'abi/verifier.rs').read_text()

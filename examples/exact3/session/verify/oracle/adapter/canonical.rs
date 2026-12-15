@@ -7,7 +7,7 @@ include!("closed.rs");
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CanonicalState {
-    pub digest: [u8;32],
+    pub digest: [u8; 32],
     pub bytes: Vec<u8>,
     pub opaque: Vec<&'static str>,
     pub boundary_violations: Vec<&'static str>,
@@ -16,7 +16,11 @@ pub struct CanonicalState {
 }
 
 impl CanonicalState {
-    pub fn from_core(core: CanonicalCore, provider_key: Option<&[u8]>, force_hash_collision: bool) -> Self {
+    pub fn from_core(
+        core: CanonicalCore,
+        provider_key: Option<&[u8]>,
+        force_hash_collision: bool,
+    ) -> Self {
         let (bytes, digest) = projected(core.bytes, provider_key, force_hash_collision);
         Self {
             work_bytes: bytes.len(),

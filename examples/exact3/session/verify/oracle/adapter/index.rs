@@ -16,17 +16,29 @@ impl ExactStateIndex {
                 None => (0, &[], &[]),
             };
             let op = vfy::vfy_index(
-                &mut self.job, &mut self.heads, &mut self.links, &mut self.hashes,
-                &state.digest, &state.bytes, digest, bytes, id as u64,
-            ).unwrap();
+                &mut self.job,
+                &mut self.heads,
+                &mut self.links,
+                &mut self.hashes,
+                &state.digest,
+                &state.bytes,
+                digest,
+                bytes,
+                id as u64,
+            )
+            .unwrap();
             match op {
                 1 => {
                     let n = (self.heads.len() * 2).max(4);
                     self.heads.resize(n, 0);
                     self.links.resize(n, 0);
                     self.hashes.resize(n, 0);
-                    assert!(vfy::vfy_rehash(&mut self.heads, &mut self.links,
-                                            &self.hashes[..self.store.len()]).unwrap());
+                    assert!(vfy::vfy_rehash(
+                        &mut self.heads,
+                        &mut self.links,
+                        &self.hashes[..self.store.len()]
+                    )
+                    .unwrap());
                 }
                 2 => continue,
                 3 => return Some(self.job[5] as usize),
@@ -39,6 +51,10 @@ impl ExactStateIndex {
         }
     }
 
-    pub fn merges(&self) -> u64 { self.job[1] }
-    pub fn collisions(&self) -> u64 { self.job[2] }
+    pub fn merges(&self) -> u64 {
+        self.job[1]
+    }
+    pub fn collisions(&self) -> u64 {
+        self.job[2]
+    }
 }

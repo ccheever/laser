@@ -10,18 +10,28 @@ fn compare(bytes: &[u8], record: bool) {
     let expected = scan("test.rs", text);
     assert_eq!(expected.len() as i64, n, "{text:?}");
     let mut offsets = vec![];
-    for (row,(_,line,name)) in rows.chunks_exact(3).zip(&expected) {
+    for (row, (_, line, name)) in rows.chunks_exact(3).zip(&expected) {
         let lo = row[1] as usize;
         let hi = row[2] as usize;
-        assert_eq!((row[0] as usize, &text[lo..hi]), (*line, name.as_str()), "{text:?}");
+        assert_eq!(
+            (row[0] as usize, &text[lo..hi]),
+            (*line, name.as_str()),
+            "{text:?}"
+        );
         if record {
-            let start = text.split_inclusive('\n').take(line-1).map(str::len).sum::<usize>();
+            let start = text
+                .split_inclusive('\n')
+                .take(line - 1)
+                .map(str::len)
+                .sum::<usize>();
             let first = &text[start..].split(':').next().unwrap();
             let offset = start + first.rfind(name).unwrap();
             offsets.extend([*line, offset, offset + name.len()]);
         }
     }
-    if record { println!("{}",serde_json::json!([text,offsets])); }
+    if record {
+        println!("{}", serde_json::json!([text, offsets]));
+    }
 }
 
 pub fn run() {
@@ -50,18 +60,54 @@ pub fn run() {
         seed ^= seed << 17;
         seed as usize % n
     };
-    let tokens = ["", " ", "\n","\r\n","\r","\x00","\t","\u{2006}","\u{feff}","#[cfg(test)]","{","}",
-        "}}","mod t {\n","static ","mut ","pub ","pub(self) ","pub(super) ","pub(crate) ","#[]",
-        "static X:","static X: u32;\n","static Z1_:\n","\nstatic Q:\n", "pub static mut A: u8;\n",
-        ":", ";", "//", "\\", "\"","A","_", "0", "a","\u{1f30d}"];
+    let tokens = [
+        "",
+        " ",
+        "\n",
+        "\r\n",
+        "\r",
+        "\x00",
+        "\t",
+        "\u{2006}",
+        "\u{feff}",
+        "#[cfg(test)]",
+        "{",
+        "}",
+        "}}",
+        "mod t {\n",
+        "static ",
+        "mut ",
+        "pub ",
+        "pub(self) ",
+        "pub(super) ",
+        "pub(crate) ",
+        "#[]",
+        "static X:",
+        "static X: u32;\n",
+        "static Z1_:\n",
+        "\nstatic Q:\n",
+        "pub static mut A: u8;\n",
+        ":",
+        ";",
+        "//",
+        "\\",
+        "\"",
+        "A",
+        "_",
+        "0",
+        "a",
+        "\u{1f30d}",
+    ];
     let mut buffer = Vec::new();
     for i in 0..1_000_000 {
         buffer.clear();
         for _ in 0..pick(25) {
             buffer.extend_from_slice(tokens[pick(tokens.len())].as_bytes());
         }
-        if i%8==0 { buffer.insert(pick(buffer.len()+1), (i/8) as u8); }
-        compare(&buffer,false);
+        if i % 8 == 0 {
+            buffer.insert(pick(buffer.len() + 1), (i / 8) as u8);
+        }
+        compare(&buffer, false);
     }
     eprintln!("scan 1000000");
 }

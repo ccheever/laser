@@ -6,7 +6,7 @@ export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"
 : "${CARGO_TARGET_DIR:=$PWD/target}" "${LASER_CACHE_DIR:=$CARGO_TARGET_DIR/laser-cache}"
 export PYTHONDONTWRITEBYTECODE=1 CARGO_TARGET_DIR LASER_CACHE_DIR CARGO_NET_OFFLINE=true CARGO_PROFILE_RELEASE_LTO=false
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
-export TMPDIR="$CARGO_TARGET_DIR/tmp"
+export TMPDIR="${TMPDIR:-$CARGO_TARGET_DIR/tmp}"
 mkdir -p "$TMPDIR"
 python3 ../../base/refresh.py vendor/base
 exec python3 oracle/check.py "$@"

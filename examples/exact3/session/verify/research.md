@@ -48,9 +48,9 @@ compares two Rust times from the same triplet.
 
 | Work | Median | Interval | Control |
 |---|---:|---:|---:|
-| Projection | +47.4% | +38.8 to +60.1% | −2.3% |
-| Projection and index | +41.8% | +38.3 to +59.3% | +3.2% |
-| Source scan | +190.7% | +180.3 to +219.0% | −0.5% |
+| Projection | +50.0% | +37.8 to +70.9% | −0.1% |
+| Projection and index | +30.3% | +4.8 to +50.1% | +0.7% |
+| Source scan | +186.9% | +159.5 to +240.2% | +6.1% |
 
 [observed] Both projections kept 8192 bytes of capacity. The index itself
 occupied 40 bytes inline in Rust, 144 in the adapter. The adapter also
@@ -70,3 +70,29 @@ test checks links before rehash and replays lookups against the original
 Rust index. A separate trial could keep a packed arena for small states
 and fall back to loans when the aggregate exceeds the portable slice range.
 That is a representation choice, with no compiler change proposed.
+
+## Hostless checks
+
+Use the two scene fixtures from the D5b test. The primary workloads are
+1024 complete pointer reports over the clean snapshot and 1024 over the
+occluded snapshot. Include the snapshot queries, hit tests, result vectors
+and drops. Use the same paired timing rule and versions as the projection.
+The snapshots are constructed before timing. Record inline report sizes,
+vector capacity and job bytes. Production adoption also needs the walk.
+
+[observed] The clean run took 31.6% longer in K (29.2 to 33.3%,
+control −0.1%). The occluded run took 19.7% longer (7.3 to 24.2%,
+control −0.2%). Inline reports were 48 bytes on each side. Both allocated
+zero output slots on clean and four control slots and five hit slots on
+occluded. The K job uses another 72 bytes. The compiled dependency code
+is shared by the two arms and is in the Cargo development profile. This
+comparison isolates changes to the optimized verifier on those inputs.
+It cannot predict optimized whole-engine costs.
+
+[proposal] Batch immutable snapshot metadata for a paint pass while
+preserving the order and short circuit of offset calls. Compare the extra
+memory traffic against the current per-request ABI. The paint-order loan
+and integer parent indices already express this in K. A language extension
+would need stronger evidence. The ad hoc local helpers are vfy_same for
+exact byte equality, vfy_copy for bounded diagnostic output and the static
+source scanner. No dependency source was regenerated from Rust.

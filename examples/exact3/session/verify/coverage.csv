@@ -17,7 +17,7 @@ session/verify/src/requests.rs,268,src,untouched,0,,Rust owns module
 session/verify/src/requests_tests.rs,557,test,untouched,0,,Rust oracle only
 session/verify/src/results.rs,419,src,untouched,0,,Rust owns module
 session/verify/src/results_tests.rs,157,test,untouched,0,,Rust oracle only
-session/verify/src/scene_checks.rs,241,src,untouched,0,,Rust owns module
+session/verify/src/scene_checks.rs,241,src,complete,2,scene_checks.lsrk,"K owns check decisions, samples, ancestry, class flags and messages. Snapshot and syntax iterators supply dependency data. Rust materializes reports. Reference failures block integration."
 session/verify/src/seed.rs,201,src,untouched,0,,Rust owns module
 session/verify/src/served.rs,147,src,untouched,0,,Rust owns module
 session/verify/src/symmetry.rs,605,src,untouched,0,,Rust owns module

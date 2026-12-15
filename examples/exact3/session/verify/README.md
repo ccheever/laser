@@ -42,7 +42,7 @@ Unimplemented rows still have their original Rust owners.
 Source the port environment and set `RUST_TREE` to the pinned reference
 checkout. Set `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to writable scratch
 directories. Run `./check.sh` for differential evidence and `./check.sh bench`
-for the paired projection workload. The K replay alone uses
+for paired projection, index, scanner and scene workloads. The K replay alone uses
 `python3 oracle/check.py replay` with a writable TMPDIR. The native oracle
 uses Cargo artifact messages to link the unmodified library. All vendored
 base code comes from snapshot 006.
@@ -68,12 +68,13 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-canonical oracle contains 270 Rust lines and the adapter 190 before
-generated bindings and the constant table. Neither counts toward coverage.
+oracle contains 660 Rust lines and 425 Python and JavaScript lines. The
+adapter contains 487 Rust lines before generated bindings and constants.
+None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
-creates an isolated Cargo workspace under the target directory, replaces
-the implementation, builds exact-cli, and runs both test suites with
+creates an isolated Cargo workspace under TMPDIR, replaces
+the covered modules, builds exact-cli, and runs both test suites with
 `--no-fail-fast`. It reports failure for any red suite. Use a scratch target
 outside the reference tree. The unmodified reference fails the inventory
 assertion and several fixture expectations. Keep those failures visible.
@@ -84,3 +85,22 @@ Substitute index, inventory or canonical for statics, using `--max 100`
 for canonical. Each replay builds the source in the mutation copy using
 committed vectors. The full check also tests a forced digest mutation and
 compiles a second set of bindings that can skip each K entry in isolation.
+
+## Scene checks
+
+K selects eligible controls, emits one sample at a time, walks parent
+indices up to the original limit and records five misses in a 72-byte
+job. It selects the active modal, checks focus and Back, matches opaque
+destinations, checks input eligibility on lower routes and formats all
+diagnostics. The advisory folds one tag and its attributes into three bits
+for scrollability, reader and first literal ID. Rust lends snapshot and
+syntax data, calls the supplied offset callback through Snapshot::hit,
+and materializes result vectors in caller order. Snapshot queries and
+Node::walk are still supplied by the external crates. They are outside
+the measured port. No claim about rendered pixels follows.
+
+Use the same mutation command with scene_checks.lsrk and replay scene.
+The reference compiles both D5b fixtures and exercises focus and route
+reports with changed roles, opaque sets and missing nodes. The seeded
+scroll comparison checks one million generated elements including
+nonliteral attributes. The K tests also exercise private job transitions.
