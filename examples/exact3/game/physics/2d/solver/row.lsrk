@@ -17,12 +17,14 @@ pub fn p2_product(axis: P2Axis, j: GMV2) -> GMV2:
 
 fn p2_positive(x: f32) -> f32:
 	let zero: f32=0.0
-	if x>=zero: return x
+	if x>zero: return x
 	return zero
 
 fn p2_floor(x: f32, joint: bool) -> f32:
-	if joint: return x
-	return p2_positive(x)
+	if not joint: return p2_positive(x)
+	// A joint has a negative-infinity floor even for an unordered quotient.
+	if x!=x: return f32_from_bits(0xff800000)
+	return x
 
 pub fn p2_normal(diag: GMV2, xy: f32, rhs, old: GMV2, first, second, joint: bool) -> GMV2:
 	let zero: f32=0.0
@@ -54,7 +56,10 @@ pub fn p2_capture(vn, gap: f32, swept_rest: bool, h, threshold, approach: f32, r
 	if gap>zero and vn<zero and rate==inf:
 		rate=zero
 		hit=false
-	if gap<=p2_positive(-vn*h) and rate!=inf and vn<rate: rate=vn
+	// Rust min chooses the right operand on a tie and the number if
+	// only one operand is NaN. The two zeros have distinct encodings.
+	if gap<=p2_positive(-vn*h) and rate!=inf:
+		if vn==vn and not (rate<vn): rate=vn
 	return P2Capture(closing:, approach: rate, responded: hit, bounce: rate < -threshold)
 
 fn p2_pair(a, b: P2BodyVel) -> P2Pair:
@@ -136,7 +141,7 @@ fn p2_scales(r: P2Row, c: P2Config, gap, held, speed: f32) -> P2Scales:
 	var bias=zero
 	if r.joint:
 		var rate=s.bias_rate
-		if rate<=zero: rate=one/c.h
+		if not (rate>zero): rate=one/c.h
 		bias=pc_clamp_ordered(x: gap*rate, low: -c.cap, high: c.cap)
 	else:
 		var d=gap+r.depth
@@ -148,8 +153,7 @@ fn p2_single(k, old, v: f32, s: P2Scales, joint: bool) -> f32:
 	let zero: f32=0.0
 	if k==zero: return old
 	let value=old+(((-s.mass*(v+s.bias))/k)-(s.decay*old))
-	if not joint and not (value>zero): return zero
-	return value
+	return p2_floor(x: value, joint:)
 
 fn p2_friction(gap, k, v, old, limit: f32, joint: bool) -> f32:
 	let zero: f32=0.0
@@ -213,10 +217,10 @@ pub fn p2_warm(r: P2Row, old: P2Impulses, a, b: P2BodyVel) -> P2Solved:
 	var j=old.j
 	var t=old.t
 	if not r.joint:
-		if r.gap.x>zero:
+		if not (r.gap.x<=zero):
 			t.x=t.x*zero
 			if r.swept: j.x=j.x*zero
-		if r.gap.y>zero:
+		if not (r.gap.y<=zero):
 			t.y=t.y*zero
 			if r.swept: j.y=j.y*zero
 	let pair=p2_apply(a:, b:, n: r.n, na: r.normal.a, nb: r.normal.b, ta: r.tangent.a, tb: r.tangent.b, j:, t:)
@@ -249,13 +253,13 @@ pub fn p2_response(axis: P2Axis, n, geom: GMV2, count: u32, joint: bool, restitu
 	var pair=p2_pair(a:, b:)
 	var rate=old.rate
 	let inf=f32_from_bits(0x7f800000)
-	if not joint and count>0 and old.first and rate.x < -threshold:
+	if not joint and count>0 and old.first and not (rate.x>= -threshold):
 		let arm=GMV2(x: pc_norm_zero(axis.a.x), y: pc_norm_zero(axis.b.x))
 		let x=p2_bounce(pa:, pb:, a:, b:, n:, arm:, diag: pc_norm_zero(axis.diag.x), rest: restitution, approach: rate.x, gap: pc_norm_zero(geom.x))
 		if x.accepted:
 			rate.x=inf
 			pair=x.pair
-	if not joint and count>1 and old.second and rate.y < -threshold:
+	if not joint and count>1 and old.second and not (rate.y>= -threshold):
 		let va=P2BodyVel(v: pair.a.v, spin: pair.a.spin, mass: a.mass, inertia: a.inertia)
 		let vb=P2BodyVel(v: pair.b.v, spin: pair.b.spin, mass: b.mass, inertia: b.inertia)
 		let arm=GMV2(x: pc_norm_zero(axis.a.y), y: pc_norm_zero(axis.b.y))
