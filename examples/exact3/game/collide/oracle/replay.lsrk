@@ -225,3 +225,128 @@ pub fn test_co_result_order() -> bool:
 	var dst: FixedArray[u32,6]=fixed_new()
 	if not co_box_query(bounds: bounds.as_slice(),edit dst: dst.as_mut_slice()): return false
 	return dst[0]==0xb4800000 and dst[4]==0x3f800002
+
+fn co_witness_case(seed: u32,bytes: Slice[u8]) -> bool:
+	var a: FixedArray[u64,17]=fixed_new()
+	var b: FixedArray[u64,17]=fixed_new()
+	for i in 0..<17:
+		a[i]=bytes.read_u64_le(i*8)
+		b[i]=bytes.read_u64_le(136+i*8)
+	let x=co_unpack(a.as_slice()).core
+	let y=co_unpack(b.as_slice()).core
+	let n=co_near(a: x,b: y,seeds: seed)
+	let d=co_depth(a: x,b: y,seeds: seed)
+	let r=co_reach(x)
+	for i in 0..<3:
+		if f64_to_bits(co_at(v: n.a,i:))!=bytes.read_u64_le(272+i*8): return false
+		if f64_to_bits(co_at(v: n.b,i:))!=bytes.read_u64_le(296+i*8): return false
+		if f64_to_bits(co_at(v: d.n,i:))!=bytes.read_u64_le(336+i*8): return false
+		if f64_to_bits(co_at(v: r.n,i:))!=bytes.read_u64_le(360+i*8): return false
+	return f64_to_bits(n.d)==bytes.read_u64_le(320) and f64_to_bits(d.d)==bytes.read_u64_le(328) and f64_to_bits(r.d)==bytes.read_u64_le(384)
+
+pub fn test_co_breaks() -> bool:
+	if not co_on_both(u: 0.0,v: 1.0) or not co_on_both(u: 1.0,v: 0.0): return false
+	if co_on_both(u: -0.1,v: 0.5) or co_on_both(u: 0.5,v: 1.1): return false
+	if co_cut(bound: 1.0,x: 0.0,d: 1.0)!= -1.0 or co_cut(bound: 1.0,x: 1.0,d: 0.0)!= -1.0: return false
+	if co_cut(bound: 1.0,x: 1.0,d: 2.0)!= -1.0 or co_cut(bound: 1.0,x: 0.0,d: 2.0)!=0.5: return false
+	if co_exterior(m: 2.0,h: 2.0) or co_exterior(m: -2.0,h: 2.0): return false
+	return co_exterior(m: 2.1,h: 2.0) and co_exterior(m: -2.1,h: 2.0)
+
+pub fn test_co_interior_and_edges() -> bool:
+	var a: FixedArray[u64,17]=fixed_new()
+	if not co_shape(i: 2,x: 0,edit row: a.as_mut_slice()): return false
+	let box1=co_unpack(a.as_slice()).core
+	let p=CoW(x: f64_from_bits(0x8000000000000000),y: 0.5,z: 0.0)
+	if f64_to_bits(co_on_box(p:,c: box1).x)!=0x8000000000000000: return false
+	// The closest point to (1,1,0) is at t=0.1 in the second example, inside a single interval.
+	let n=co_segment_box(p: CoW(x: 2.0,y: 4.0,z: 0.0),q: CoW(x: 4.0,y: 2.0,z: 0.0),c: box1)
+	if n.a.x!=3.0 or n.a.y!=3.0: return false
+	let k=co_segment_box(p: CoW(x: 2.0,y: 5.0,z: 0.0),q: CoW(x: 5.0,y: 4.0,z: 0.0),c: box1)
+	if k.a.x!=2.3 or k.a.y!=4.9: return false
+	var small=box1
+	small.p=CoW(x: 3.0,y: 0.0,z: 0.0)
+	small.half=CoW(x: 0.5,y: 0.25,z: 0.25)
+	let ab=co_near(a: box1,b: small,seeds: 0)
+	let ba=co_near(a: small,b: box1,seeds: 0)
+	return ab.d==1.5 and ba.d==1.5 and ab.a.x==1.0 and ba.a.x==2.5
+
+pub fn test_co_wide_bounds() -> bool:
+	if f64_to_bits(co_clamp(x: f64_from_bits(0x8000000000000000),lo: -1.0,hi: 0.0))!=0x8000000000000000: return false
+	var data: FixedArray[u64,6]=fixed_new()
+	data[0]=0x7fefffffffffffff
+	var dst: FixedArray[u64,3]=fixed_new()
+	if not co_wide(op: 8,src: data.as_slice(),index: 0,edit dst: dst.as_mut_slice()): return false
+	if f64_from_bits(dst[0])<0.99: return false
+	return not co_wide(op: 16,src: data.as_slice(),index: 0,edit dst: dst.as_mut_slice())
+
+pub fn test_co_pair_contract() -> bool:
+	var a: FixedArray[u64,17]=fixed_new()
+	var b: FixedArray[u64,17]=fixed_new()
+	var v: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u64,8]=fixed_new()
+	var bad: FixedArray[u32,7]=fixed_new()
+	if co_touch(hit: dst.as_slice(),edit dst: bad.as_mut_slice()): return false
+	if co_ray_direction(edit xyz: v.as_mut_slice()): return false
+	if co_motion(x: 0,y: 0x3f800000,z: 0)!=0: return false
+	if co_pair(a: a.as_slice(),b: b.as_slice(),m: v.as_slice(),seeds: 0,steps: 0,op: 2,edit dst: dst.as_mut_slice())!=319: return false
+	a[0]=3
+	b[0]=3
+	if co_pair(a: a.as_slice(),b: b.as_slice(),m: v.as_slice(),seeds: 0,steps: 0,op: 0,edit dst: dst.as_mut_slice())!=318: return false
+	a[0]=0
+	b[0]=0
+	a[1]=f64_to_bits(0.5)
+	b[1]=a[1]
+	a[2]=f64_to_bits(1.000000000001)
+	var ray: FixedArray[u64,4]=fixed_new()
+	ray[0]=f64_to_bits(-1.0)
+	ray[3]=f64_to_bits(2.0)
+	let status=co_pair(a: a.as_slice(),b: b.as_slice(),m: ray.as_slice(),seeds: 0,steps: 64,op: 2,edit dst: dst.as_mut_slice())
+	return status==1 and dst[0]==0 and dst[5]==f64_to_bits(1.0)
+
+pub fn test_co_tolerance_boundary() -> bool:
+	if not co_within_contact(d: 1.25,radius: 1.0,tol: 0.25): return false
+	var row: FixedArray[u64,17]=fixed_new()
+	let b=co_unpack(row.as_slice())
+	let n=co_of(a: co_zero(),b: co_zero())
+	let axis=co_step_normal(n:,shifted: b.core,other: b.core,tol: 1.0,seeds: 0)
+	if axis.y!=1.0: return false
+	row[2]=f64_to_bits(1.0)
+	row[1]=f64_to_bits(4294967294.9999847412109375)
+	let a=co_unpack(row.as_slice())
+	if co_tolerance(a:,b:,m: co_zero())!=1.0: return false
+	let hit=co_search(a:,b:,m: co_zero(),steps: 1,seeds: 0)
+	return hit.state==1 and hit.normal.y==1.0
+
+fn co_format_case(code,n: u32,msg: Slice[u8]) -> bool:
+	var bytes: FixedArray[u8,30]=fixed_new()
+	var ends: FixedArray[u32,10]=fixed_new()
+	var dest: FixedArray[u8,512]=fixed_new()
+	let mask=co_debug_mask(code)
+	var pos: u32=0
+	for i in 0..<n:
+		let debug=((mask>>i)&1)!=0
+		if debug:
+			bytes[pos]=34
+			pos+=1
+		bytes[pos]=as_u8(65+i)
+		pos+=1
+		if debug:
+			bytes[pos]=34
+			pos+=1
+		ends[i]=pos
+	let size=co_message(code:,args: bytes.as_slice().take(pos),ends: ends.as_slice().take(n),edit dst: dest.as_mut_slice())
+	if size!=msg.len: return false
+	for i in 0..<size:
+		if dest[i]!=msg[i]: return false
+	return true
+
+pub fn test_co_invalid_template() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dest: FixedArray[u8,4]=fixed_new()
+	if co_message(code: 0,args: b"",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	if co_fill(pattern: b"12345",args: b"",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	if co_fill(pattern: b"\x12",args: b"",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	ends[0]=2
+	if co_fill(pattern: b"\x11",args: b"ab",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	if co_fill(pattern: b"\x10",args: b"a",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	return co_fill(pattern: b"\x10",args: b"\xffx",ends: ends.as_slice(),edit dst: dest.as_mut_slice())==GD_NONE

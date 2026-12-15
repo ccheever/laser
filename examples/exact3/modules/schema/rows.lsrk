@@ -14,6 +14,9 @@ fn ms_rows(s: Slice[u8]) -> bool:
 		if e==0 or e-p<5: return false
 		let tag=s[p+4]
 		if tag>127: return false
+		if tag==99:
+			p=e
+			continue
 		if tag>=6 and tag<100:
 			var q=p+5
 			while q<e:
@@ -95,15 +98,10 @@ fn ms_write(edit dst: Slice[u8], edit n: u32, s: Slice[u8], p: u32) -> bool:
 
 fn ms_dec(edit dst: Slice[u8], edit n: u32, value: u64) -> bool:
 	facets no_gc, fuel
-	var buf: FixedArray[u8,20]=fixed_new()
-	var p: u32=20
-	var x=value
-	while p>0:
-		p=p-1
-		buf[p]=as_u8(48+(x%10))
-		x=x/10
-		if x==0: break
-	return ms_put(edit dst:, edit n:, v: buf.as_slice().tail(p))
+	let size=base_digits(bits: value, is_signed: false, edit dst: dst.tail_mut(n))
+	if size<0: return false
+	n+=as_u32(size)
+	return true
 
 fn ms_result(edit dst: Slice[u8], value: u32) -> i64:
 	facets no_gc, fuel

@@ -1,0 +1,177 @@
+// Parts is one word. Flags identify numbers, a shared digit texture,
+// the fixed strip seed, shapes, narrow, unwrapped, rim and radial caps.
+// A caller retries if the required byte count exceeds its output window.
+fn g2_emit(at: u32, part: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if at>0xffffffff-part.len: return 0xffffffff
+	let end=at+part.len
+	if end<=dst.len:
+		for i in 0..<part.len: dst[at+i]=part[i]
+	return end
+
+@export_abi
+pub fn g2_numbers(parts: u32, shared, fixed_strip: bool) -> u32:
+	var flags=parts|1
+	if shared: flags=flags|2
+	if shared and fixed_strip: flags=flags|4
+	return flags
+
+@export_abi
+pub fn g2_shapes(parts: u32, narrow, unwrapped, rim, radial: bool) -> u32:
+	var flags=(parts&7)|8
+	if narrow: flags=flags|16
+	if unwrapped: flags=flags|32
+	if rim: flags=flags|64
+	if radial: flags=flags|128
+	return flags
+
+@export_abi
+pub fn g2_shader(parts: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var at: u32=0
+	at=g2_emit(at:, part: b"struct Payload2d {\x0a    a: vec4f,\x0a    b: vec4f,\x0a    c: vec2f,\x0a    aux: u32,\x0a    extra: u32,\x0a}\x0a@group(1) @binding(0) var<storage, read> payloads_2d: array<Payload2d>;\x0a@group(1) @binding(1) var sprite_atlas: texture_2d<f32>;\x0a@group(1) @binding(2) var sprite_sampler: sampler;\x0a", edit dst:)
+	if (parts&3)==1:
+		at=g2_emit(at:, part: b"@group(1) @binding(3) var digit_atlas: texture_2d<f32>;", edit dst:)
+	at=g2_emit(at:, part: b"\x0a\x0astruct VertexOut {\x0a    @builtin(position) position: vec4f,\x0a    @location(0) uv_or_local: vec2f,\x0a    @location(1) colour: vec4f,\x0a    @location(2) @interpolate(flat) payload_index: u32,\x0a    @location(3) @interpolate(flat) meta_word: u32,\x0a}\x0a\x0afn depth_2d(p: vec4f, word: u32) -> vec4f {\x0a    let z = p.z * (1.0 + f32(clamp(bitcast<i32>(word) >> 16u, -127, 127)) * 0x1p-22f);\x0a    return vec4f(p.xy, select(z, min(z, p.w), p.z <= p.w), p.w);\x0a}\x0a\x0a@vertex\x0afn sprite_vertex(@location(0) corner: vec2f, @builtin(instance_index) instance: u32) -> VertexOut {\x0a    let record = exact_record(instance);\x0a    let p = payloads_2d[record.payload];\x0a    let pose = exact_pose(record.pose);\x0a    let kind = record.word1 & 0xfu;\x0a    var out: VertexOut;\x0a    if (kind <= 1u) {\x0a        let local = (vec2f(corner.x + 0.5, corner.y + 0.5) - p.a.zw) * p.a.xy + p.c;\x0a        out.position = exact_clip(exact_world(pose, vec3f(local, 0.0)));\x0a        out.uv_or_local = mix(p.b.xy, p.b.zw, vec2f(corner.x + 0.5, 0.5 - corner.y));\x0a    } ", edit dst:)
+	if (parts&8)!=0:
+		at=g2_emit(at:, part: b"else {         let center = p.a.xy;\x0a        let c0 = exact_clip(exact_world(pose, vec3f(center, 0.0)));\x0a        let cx = exact_clip(exact_world(pose, vec3f(center + vec2f(1.0, 0.0), 0.0)));\x0a        let cy = exact_clip(exact_world(pose, vec3f(center + vec2f(0.0, 1.0), 0.0)));\x0a        let ndc0 = c0.xy / c0.w;\x0a        let ppu_x = max(length((cx.xy / cx.w - ndc0) * 0.5 * exact_globals.viewport), 1e-4);\x0a        let ppu_y = max(length((cy.xy / cy.w - ndc0) * 0.5 * exact_globals.viewport), 1e-4);\x0a        let pad = vec2f(p.c.x) + vec2f(2.0 / ppu_x, 2.0 / ppu_y);\x0a        let local = center + corner * 2.0 * (p.a.zw + pad);\x0a        out.uv_or_local = local;\x0a        out.position = exact_clip(exact_world(pose, vec3f(local, 0.0)));\x0a }", edit dst:)
+	if (parts&1)!=0:
+		at=g2_emit(at:, part: b" if (kind == 1u) { out.uv_or_local = vec2f(corner.x + 0.5, 0.5 - corner.y); }", edit dst:)
+	at=g2_emit(at:, part: b"\x0a    out.position = depth_2d(out.position, record.word1);\x0a    out.colour = unpack4x8unorm(record.word0);\x0a    out.payload_index = record.payload;\x0a    out.meta_word = record.word1;\x0a    return out;\x0a}\x0a\x0a", edit dst:)
+	if (parts&8)!=0:
+		at=g2_emit(at:, part: b"fn sdf_box(p: vec2f, half: vec2f, r: f32) -> f32 {\x0a    let q = abs(p) - (half - vec2f(r));\x0a    return length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - r;\x0a}\x0a\x0afn sdf_arc(pt: vec2f, radius: f32, hw: f32, from_a: f32, to_a: f32) -> f32 {\x0a    ", edit dst:)
+		if (parts&32)!=0:
+			at=g2_emit(at:, part: b"let sweep = to_a - from_a;", edit dst:)
+		else:
+			at=g2_emit(at:, part: b"let delta = to_a - from_a; var sweep = delta; if (delta < 0.0) { sweep = delta - floor(delta / 6.283185307179586) * 6.283185307179586; }", edit dst:)
+		at=g2_emit(at:, part: b"\x0a    if (sweep <= 0.0) { return 1e6; }\x0a    if (sweep >= 6.283185307179586) { return abs(length(pt) - radius) - hw; }\x0a    let mid = ", edit dst:)
+		if (parts&32)!=0:
+			at=g2_emit(at:, part: b"0.5 * (from_a + to_a)", edit dst:)
+		else:
+			at=g2_emit(at:, part: b"from_a + 0.5 * sweep", edit dst:)
+		at=g2_emit(at:, part: b";\x0a    let cm = cos(mid);\x0a    let sm = sin(mid);\x0a    let q = vec2f(pt.x * cm + pt.y * sm, abs(-pt.x * sm + pt.y * cm));\x0a    let sc = vec2f(cos(0.5 * sweep), sin(0.5 * sweep));\x0a    let d_cap = q.y * sc.x - q.x * sc.y;\x0a    let d_rad = abs(length(q) - radius) - hw;\x0a    if (d_cap <= 0.0) { return select(d_rad, max(d_rad, d_cap), d_rad <= 0.0); }\x0a    let t = clamp(dot(q, sc), max(radius - hw, 0.0), radius + hw);\x0a    return length(q - sc * t);\x0a}\x0a\x0afn arc_gradient(pt: vec2f, radius: f32, hw: f32, from_a: f32, to_a: f32) -> vec2f {\x0a    ", edit dst:)
+		if (parts&32)!=0:
+			at=g2_emit(at:, part: b"let sweep = to_a - from_a;", edit dst:)
+		else:
+			at=g2_emit(at:, part: b"let delta = to_a - from_a; var sweep = delta; if (delta < 0.0) { sweep = delta - floor(delta / 6.283185307179586) * 6.283185307179586; }", edit dst:)
+		at=g2_emit(at:, part: b"\x0a    if (sweep >= 6.283185307179586) { return normalize(pt); }\x0a    let mid = ", edit dst:)
+		if (parts&32)!=0:
+			at=g2_emit(at:, part: b"0.5 * (from_a + to_a)", edit dst:)
+		else:
+			at=g2_emit(at:, part: b"from_a + 0.5 * sweep", edit dst:)
+		at=g2_emit(at:, part: b";\x0a    let c = cos(mid);\x0a    let s = sin(mid);\x0a    let rotated = vec2f(pt.x * c + pt.y * s, -pt.x * s + pt.y * c);\x0a    let q = vec2f(rotated.x, abs(rotated.y));\x0a    let sc = vec2f(cos(0.5 * sweep), sin(0.5 * sweep));\x0a    let cap = q.y * sc.x - q.x * sc.y;\x0a    let rad = abs(length(q) - radius) - hw;\x0a    var g = normalize(q);\x0a    if (cap > 0.0) {\x0a        let t = clamp(dot(q, sc), max(radius - hw, 0.0), radius + hw);\x0a        g = normalize(q - sc * t);\x0a    } else if (rad <= 0.0 && cap >= rad) { g = vec2f(-sc.y, sc.x); }\x0a    g.y *= select(-1.0, 1.0, rotated.y >= 0.0);\x0a    return vec2f(g.x * c - g.y * s, g.x * s + g.y * c);\x0a}\x0a\x0a", edit dst:)
+		at=g2_emit(at:, part: b"\x0afn shape_colour(in: VertexOut) -> vec4f {     let kind = in.meta_word & 0xfu;\x0a    let p = payloads_2d[in.payload_index];\x0a    let pt = in.uv_or_local;\x0a    var d: f32 = 1e6;\x0a    if (kind == 2u) { d = length(pt) - p.b.x; }\x0a    else if (kind == 3u) { d = abs(length(pt) - p.b.x) - p.b.y; }\x0a    else if (kind == 4u) { d = sdf_arc(pt, p.b.x, p.b.y, p.b.z, p.b.w); }\x0a    else if (kind == 5u) { d = sdf_box(pt, p.b.xy, p.b.z); }\x0a    else if (kind == 6u) {\x0a        let to = p.b.xy;\x0a        let len = max(length(to), 1e-6);\x0a        let dir = to / len;\x0a        let dp = pt - to * 0.5;\x0a        d = sdf_box(vec2f(dot(dp, dir), -dp.x * dir.y + dp.y * dir.x), vec2f(len * 0.5, p.b.z), 0.0);\x0a        if (length(to) == 0.0) { d = length(pt) - p.b.z; }\x0a    } else if (kind == 7u) {\x0a        let to = p.b.xy;\x0a        let len_sq = dot(to, to);\x0a        let h = select(0.0, clamp(dot(pt, to) / len_sq, 0.0, 1.0), len_sq > 0.0);\x0a        d = length(pt - to * h) - p.b.z;\x0a    } else {\x0a        d = sdf_box(pt, vec2f(p.b.x), 0.0);\x0a    }\x0a    ", edit dst:)
+		if (parts&128)!=0:
+			at=g2_emit(at:, part: b"    var metric = d;\x0a    if (kind == 3u || kind == 4u) { metric = length(pt) - p.b.x; }\x0a    var width = 1e6;\x0a    if (kind == 3u || kind == 4u) { width = 2.0 * p.b.y; }\x0a    if ((kind == 6u || kind == 7u) && length(p.b.xy) > 0.0) {\x0a        let to = p.b.xy;\x0a        let along = dot(pt, to) / length(to);\x0a        let across = dot(pt, vec2f(-to.y, to.x)) / length(to);\x0a        if (along > 0.0 && along < length(to) && (kind == 7u || abs(across) - p.b.z >= -min(along, length(to) - along))) {\x0a            metric = across; width = 2.0 * p.b.z;\x0a        }\x0a    }\x0a    let px = max(length(vec2f(dpdx(metric), dpdy(metric))), 1e-6) * ", edit dst:)
+		else:
+			at=g2_emit(at:, part: b"    var metric = d;\x0a    var width = 1e6;\x0a    var gradient = vec2f(0.0);\x0a    if (kind == 3u || kind == 4u) {\x0a        width = 2.0 * p.b.y;\x0a        gradient = normalize(pt);\x0a        if (kind == 4u) { gradient = arc_gradient(pt, p.b.x, p.b.y, p.b.z, p.b.w); }\x0a    }\x0a    if ((kind == 6u || kind == 7u) && length(p.b.xy) > 0.0) {\x0a        let to = p.b.xy;\x0a        let len = length(to);\x0a        let dir = to / len;\x0a        let along = dot(pt, dir);\x0a        let normal = vec2f(-dir.y, dir.x);\x0a        let across = dot(pt, normal);\x0a        if (kind == 7u) {\x0a            let delta = pt - dir * clamp(along, 0.0, len);\x0a            gradient = normal;\x0a            if (length(delta) > 1e-4) { gradient = normalize(delta); }\x0a            width = 2.0 * p.b.z;\x0a        } else if (along > 0.0 && along < len && abs(across) - p.b.z >= -min(along, len - along)) {\x0a            gradient = normal; width = 2.0 * p.b.z;\x0a        }\x0a    }\x0a    let screen_gradient = select(vec2f(dpdx(metric), dpdy(metric)), vec2f(dot(dpdx(pt), gradient), dot(dpdy(pt), gradient)), length(gradient) > 0.0);\x0a    let px = max(length(screen_gradient), 1e-6) * ", edit dst:)
+		if (parts&16)!=0:
+			at=g2_emit(at:, part: b"0.1", edit dst:)
+		else:
+			at=g2_emit(at:, part: b"1.0", edit dst:)
+		at=g2_emit(at:, part: b";\x0a\x0a    var fill_cov = clamp(0.5 - d / px, 0.0, 1.0);\x0a    fill_cov = min(fill_cov, width / px);\x0a    let ow = p.c.x;\x0a    if (ow > 0.0) {\x0a        let out_cov = max(clamp(0.5 - (d - ow) / px, 0.0, 1.0) - fill_cov, 0.0);\x0a        let out_col = unpack4x8unorm(p.aux);\x0a        let fa = in.colour.a * fill_cov;\x0a        let oa = out_col.a * out_cov;\x0a        let total_a = fa + oa;\x0a        if (total_a <= 0.0) { return vec4f(0.0); }\x0a        return vec4f((in.colour.rgb * fa + out_col.rgb * oa) / total_a, total_a);\x0a    }\x0a    let alpha = in.colour.a * fill_cov;\x0a    if (alpha <= 0.0) { return vec4f(0.0); }\x0a    return vec4f(in.colour.rgb, alpha); }", edit dst:)
+	at=g2_emit(at:, part: b"\x0a@fragment\x0afn sprite_fragment(in: VertexOut) -> @location(0) vec4f {\x0a    let kind = in.meta_word & 0xfu;\x0a    let blend = (in.meta_word >> 4u) & 0x3u;\x0a    ", edit dst:)
+	if (parts&8)!=0:
+		at=g2_emit(at:, part: b"let shape = shape_colour(in);", edit dst:)
+	at=g2_emit(at:, part: b"\x0a    if (kind == 0u) {\x0a        let s = textureSampleLevel(sprite_atlas, sprite_sampler, in.uv_or_local, 0.0) * in.colour;\x0a        return select(s, vec4f(s.rgb, 1.0), blend == 0u);\x0a    }\x0a", edit dst:)
+	if (parts&2)!=0:
+		at=g2_emit(at:, part: b"    if (kind == 1u) {\x0a        let digit = (in.meta_word>>8u)&0xffu;\x0a        var ascii = digit+16u;\x0a        if(digit==10u) { ascii=13u; }\x0a        else if(digit==11u) { ascii=14u; }\x0a        else if(digit==12u) { ascii=26u; }\x0a        else if(digit==13u) { ascii=5u; }\x0a        let cell = min(vec2u(in.uv_or_local * vec2f(5.0, 7.0)), vec2u(4u, 6u));\x0a        let uv = (vec2f(vec2u(ascii * 5u, 0u) + cell) + vec2f(0.5))/", edit dst:)
+		if (parts&4)!=0:
+			at=g2_emit(at:, part: b"vec2f(475.0, 7.0)", edit dst:)
+		else:
+			at=g2_emit(at:, part: b"vec2f(textureDimensions(text_atlas))", edit dst:)
+		at=g2_emit(at:, part: b";\x0a        if(textureSampleLevel(text_atlas, sprite_sampler, uv, 0.0).a<0.5) { discard; }\x0a        return select(in.colour, vec4f(in.colour.rgb, 1.0), blend == 0u);\x0a    }\x0a", edit dst:)
+	else if (parts&1)!=0:
+		at=g2_emit(at:, part: b"    if (kind == 1u) {\x0a        let digit = (in.meta_word>>8u)&0xffu;\x0a        let cell = min(vec2u(in.uv_or_local * vec2f(5.0, 7.0)), vec2u(4u, 6u));\x0a        if (textureLoad(digit_atlas, vec2u(digit * 5u, 0u) + cell, 0).a < 0.5) { discard; }\x0a        return select(in.colour, vec4f(in.colour.rgb, 1.0), blend == 0u);\x0a    }\x0a", edit dst:)
+	at=g2_emit(at:, part: b"\x0a", edit dst:)
+	if (parts&8)!=0:
+		if (parts&64)!=0:
+			at=g2_emit(at:, part: b"if (shape.a <= 0.0) { discard; } return shape;", edit dst:)
+		else:
+			at=g2_emit(at:, part: b"if (shape.a <= 0.0) { discard; } if (blend == 0u) { let rim = (in.meta_word & 128u) != 0u; if ((!rim && shape.a < 1.0) || (rim && shape.a >= 1.0)) { discard; } } return shape;", edit dst:)
+	else:
+		at=g2_emit(at:, part: b"return vec4f(0.0);", edit dst:)
+	at=g2_emit(at:, part: b"\x0a}\x0a", edit dst:)
+	return at
+
+// Patches share a single scan. Each marker is consumed once. Inserted
+// fragments cannot contain a later marker of the same pass.
+fn g2_matches(src: Slice[u8], start: u32, pattern: Slice[u8]) -> bool:
+	facets fuel
+	if pattern.len>src.len-start: return false
+	for i in 0..<pattern.len:
+		if src[start+i]!=pattern[i]: return false
+	return true
+
+// 1 text, 2 pixel, 3 snapped pixel, 4 cutout, 5..9 depth seeds.
+@export_abi
+pub fn g2_patch(op: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var at: u32=0
+	var end: u32=0
+	for i in 0..<src.len:
+		if i<end: continue
+		let c=src[i]
+		if c==64 and (op==1) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;"):
+			at=g2_emit(at:, part: b"@group(1) @binding(2) var sprite_sampler: sampler;\x0a@group(1) @binding(4) var text_atlas: texture_2d<f32>;", edit dst:)
+			end=i+50
+			continue
+		if c==105 and (op==1) and g2_matches(src:, start: i, pattern: b"if (kind <= 1u)"):
+			at=g2_emit(at:, part: b"if (kind <= 1u || kind == 9u || kind == 10u)", edit dst:)
+			end=i+15
+			continue
+		if c==114 and (op==1) and g2_matches(src:, start: i, pattern: b"return select(s, vec4f(s.rgb, 1.0), blend == 0u);\x0a    }"):
+			at=g2_emit(at:, part: b"return select(s, vec4f(s.rgb, 1.0), blend == 0u);\x0a    }\x0a    if (kind == 9u) {\x0a        let s = textureSampleLevel(text_atlas, sprite_sampler, in.uv_or_local, 0.0) * in.colour;\x0a        return select(s, vec4f(s.rgb, 1.0), blend == 0u);\x0a    }\x0a    if (kind == 10u) { discard; }\x0a", edit dst:)
+			end=i+55
+			continue
+		if c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;"):
+			at=g2_emit(at:, part: b"@group(1) @binding(2) var sprite_sampler: sampler;\x0astruct PixelView2d { camera: vec3f, snapping: u32 }\x0a@group(1) @binding(5) var<uniform> pixel_view_2d: PixelView2d;", edit dst:)
+			end=i+50
+			continue
+		if c==64 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"@vertex"):
+			at=g2_emit(at:, part: b"fn pixel_parallax(pose: ExactPose, local: vec3f, factor: f32) -> vec4f {\x0a    var world = exact_world(pose, local);\x0a    world += pixel_view_2d.camera * (1.0 - factor);\x0a    return exact_clip(world);\x0a}\x0afn pixel_clip(pose: ExactPose, local: vec3f, factor: f32) -> vec4f {\x0a    var clip = pixel_parallax(pose, local, factor);\x0a    ", edit dst:)
+			if op==3:
+				at=g2_emit(at:, part: b"if pixel_view_2d.snapping != 0u { let origin = pixel_parallax(pose, vec3f(0.0), factor); let origin_ndc = origin.xy / origin.w; var virtual_position = (origin_ndc * vec2f(0.5, -0.5) + vec2f(0.5)) * exact_globals.viewport; virtual_position = sign(virtual_position) * floor(abs(virtual_position) + vec2f(0.5)); let snapped_ndc = (virtual_position / exact_globals.viewport - vec2f(0.5)) * vec2f(2.0, -2.0); clip = vec4f(clip.xy + (snapped_ndc - origin_ndc) * clip.w, clip.zw); }", edit dst:)
+			at=g2_emit(at:, part: b"\x0a    return clip;\x0a}\x0a\x0a@vertex", edit dst:)
+			end=i+7
+			continue
+		if c==32 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"    var out: VertexOut;"):
+			at=g2_emit(at:, part: b"    let parallax = bitcast<f32>(p.extra);\x0a    var out: VertexOut;", edit dst:)
+			end=i+23
+			continue
+		if c==101 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b"exact_clip(exact_world(pose, "):
+			at=g2_emit(at:, part: b"pixel_clip(pose, ", edit dst:)
+			end=i+29
+			continue
+		if c==44 and (op==2 or op==3) and g2_matches(src:, start: i, pattern: b", 0.0)))"):
+			at=g2_emit(at:, part: b", 0.0), parallax)", edit dst:)
+			end=i+8
+			continue
+		if c==114 and (op==4) and g2_matches(src:, start: i, pattern: b"return select(s, vec4f(s.rgb, 1.0), blend == 0u);"):
+			at=g2_emit(at:, part: b"if (blend == 0u && s.a < 0.5) { discard; } return select(s, vec4f(s.rgb, 1.0), blend == 0u);", edit dst:)
+			end=i+49
+			continue
+		if c==111 and (op==5) and g2_matches(src:, start: i, pattern: b"out.position = depth_2d(out.position, record.word1);"):
+			end=i+52
+			continue
+		if c==40 and (op==6) and g2_matches(src:, start: i, pattern: b"(1.0 + f32("):
+			at=g2_emit(at:, part: b"(1.0 - f32(", edit dst:)
+			end=i+11
+			continue
+		if c==99 and (op==7) and g2_matches(src:, start: i, pattern: b"clamp(bitcast<i32>(word) >> 16u, -127, 127)"):
+			at=g2_emit(at:, part: b"bitcast<i32>(word) >> 16u", edit dst:)
+			end=i+43
+			continue
+		if c==48 and (op==8) and g2_matches(src:, start: i, pattern: b"0x1p-22f"):
+			at=g2_emit(at:, part: b"0x1p-26f", edit dst:)
+			end=i+8
+			continue
+		if c==115 and (op==9) and g2_matches(src:, start: i, pattern: b"select(z, min(z, p.w), p.z <= p.w)"):
+			at=g2_emit(at:, part: b"z", edit dst:)
+			end=i+34
+			continue
+		if at<dst.len: dst[at]=c
+		if at==0xffffffff: return at
+		at=at+1
+	if op>=5 and end==0: return 0xffffffff
+	return at

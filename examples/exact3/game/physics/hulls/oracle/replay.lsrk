@@ -20,3 +20,35 @@ pub fn test_hu_refusal() -> bool:
 	var w: FixedArray[u64,4]=fixed_new()
 	if hu_build(src: p.as_slice(), edit dst: b.as_mut_slice(), edit work: w.as_mut_slice())!=7: return false
 	return hu_prism(radius: 1.0, height: 1.0, edit dst: b.as_mut_slice())==7 and hu_sealed(prism: false, ok: false)==6
+
+@export_abi
+pub fn test_plane_edges() -> bool:
+	var w: FixedArray[u64,4]=fixed_new()
+	var p: FixedArray[f64,12]=fixed_new()
+	p[3]=1.0
+	p[7]=1.0
+	p[11]=HU_EPS
+	let flat=hu_plane(p: p.as_slice(),n: 4,i: 0,j: 1,k: 2,edit work: w.as_mut_slice())
+	if flat.mask!=0: return false
+	p[3]=0.0
+	p[5]=1.0
+	p[6]=1.0
+	p[7]=-1.0
+	p[9]=1.0
+	let tie=hu_plane(p: p.as_slice(),n: 4,i: 0,j: 1,k: 2,edit work: w.as_mut_slice())
+	return tie.mask==7 and tie.axis==1 and tie.rev
+
+@export_abi
+pub fn test_outline_order() -> bool:
+	var w: FixedArray[u64,4]=fixed_new()
+	var p: FixedArray[f64,15]=fixed_new()
+	var dst: FixedArray[u32,65]=fixed_new()
+	p[0]=1.0
+	p[1]=1.0
+	p[4]=1.0
+	p[9]=1.0
+	p[14]=HU_EPS
+	let face=HuPlane(mask: 31,axis: 2,rev: false)
+	if hu_outline(p: p.as_slice(),n: 2,face:,edit dst: dst.as_mut_slice(),start: 0,edit work: w.as_mut_slice())!=6: return false
+	if hu_outline(p: p.as_slice(),n: 5,face:,edit dst: dst.as_mut_slice(),start: 0,edit work: w.as_mut_slice())!=0: return false
+	return dst[0]==4 and dst[1]==0 and dst[2]==1 and dst[3]==2 and dst[4]==3

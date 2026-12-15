@@ -1,5 +1,5 @@
 """Independent scratch overlay. No file in the source game is opened for writing."""
-import json, os, platform, re, shutil, subprocess, sys
+import fcntl, hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
 root = Path.cwd()
@@ -17,7 +17,7 @@ work.mkdir(parents=True, exist_ok=True)
 env['TMPDIR'] = str(work)
 pin = Path(env.get('KPORT',work))/'compiler-pin'
 evidence = dict(rust='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-    compiler=pin.read_text().strip() if pin.exists() else env.get('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
+    compiler=pin.read_text().strip() if pin.exists() else env.get('LASER_PIN','378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe'),
     host=platform.platform(), commands=[])
 def run(*args, cwd=work, reject=False):
     args=list(map(str,args))
@@ -26,11 +26,13 @@ def run(*args, cwd=work, reject=False):
     s=proc.stdout
     entry=dict(command=' '.join(args).replace(str(work),'$WORK').replace(str(root),'$ROOT').replace(laser,'$LASER'),exit=proc.returncode)
     evidence['commands'].append(entry)
-    if args[0]=='cargo':
+    if args[0]=='cargo' and args[1]=='test':
+        entry['cases']=re.findall(r'^test (.+?) \.\.\. ok$',s,re.M)
         entry['passed']=sum(map(int,re.findall(r'test result: .*? (\d+) passed',s)))
         entry['failed']=sum(map(int,re.findall(r'test result: .*? (\d+) failed',s)))
         print(s[-1200:])
     if reject:
+        entry['detected_by']=re.findall(r'FAIL (test_\w+):',s)
         if not proc.returncode or 'pilot=' not in s:
             raise RuntimeError('mutation did not fail in replay\n'+s[-1500:])
     elif proc.returncode:
@@ -41,9 +43,12 @@ def overlay():
     if game.exists(): shutil.rmtree(game)
     for item in tree.iterdir():
         dest=game.parent/item.name
-        if item.name not in ['game','.git','target'] and not dest.exists():
+        if item.name in ['gpu','android','apple','rust-toolchain','rust-toolchain.toml'] and not dest.exists():
             dest.symlink_to(item)
     shutil.copytree(tree/'game', game,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+    # A copy preserves the old time. Force Cargo to discard a prior harness
+    # built at the same path even when this restores an older source file.
+    (crate/'src/lib.rs').touch()
     env['VECTORS']=str(work/'vectors.lsrk')
 
 def cargo(*args):
@@ -53,6 +58,7 @@ def build():
     src='\n'.join((root/f).read_text() for f in Path('join').read_text().split())
     names=re.findall(r'^(?:pub )?(?:fn|record|sum|const|owner) (\w+)',src,re.M)
     assert len(names)==len(set(names))
+    evidence['k_sha256']=hashlib.sha256(src.encode()).hexdigest()
     (work/'port.lsrk').write_text(src)
     report=json.loads(run(laser,'verify','port.lsrk','--lean','--json'))
     assert report['lean_certify_ok'] and report['ok']
@@ -70,13 +76,14 @@ def replay(src):
     cargo('test','--lib','port_oracle::harvest')
     vectors=Path(env['VECTORS']).read_text()
     assert vectors.count('pub fn test_')
+    evidence['vectors_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
     (work/'suite.lsrk').write_text(src+'\n'+vectors)
     print(run(laser,'test','suite.lsrk')[-300:])
     evidence['three_arm_tests']=vectors.count('pub fn test_')
     (oracle/'vectors.lsrk').write_text(vectors)
     mutations=json.loads((oracle/'mutations.json').read_text())
     for i,(a,b) in enumerate(mutations):
-        assert a in src,a
+        assert a in src and a!=b,a
         path=f'mutant{i}.lsrk'
         (work/path).write_text(src.replace(a,b,1)+'\n'+vectors)
         run(laser,'test',path,reject=True)
@@ -103,11 +110,19 @@ def install():
 def integrated():
     overlay()
     dep=(oracle/'dependent').read_text().strip()
-    install()
     args=['test','--no-fail-fast']
     if dep: args+=['-p',dep]
-    text=cargo(*args)
-    evidence['integrated']={'dependent':dep or None,'passed':evidence['commands'][-1]['passed']}
+    # Compare the same tests in two otherwise identical trees.
+    cargo(*args)
+    control=evidence['commands'][-1]
+    if (oracle/'reference.py').exists(): exec((oracle/'reference.py').read_text(),globals())
+    install()
+    cargo(*args)
+    candidate=evidence['commands'][-1]
+    assert 'port_oracle::harvest' not in control['cases']
+    assert control['passed']==candidate['passed'] and sorted(control['cases'])==sorted(candidate['cases'])
+    assert candidate['passed']==len(candidate['cases'])>0
+    evidence['integrated']={'dependent':dep or None,'reference':control['passed'],'passed':candidate['passed']}
     if (oracle/'extra.py').exists(): exec((oracle/'extra.py').read_text(),globals())
 
 def measure():
@@ -132,7 +147,6 @@ def measure():
         print(pair)
     (root/'bench.json').write_text(json.dumps(pairs,indent=2)+'\n')
 
-import fcntl
 lock=(work.parent/'overlay.lock').open('a')
 fcntl.flock(lock,fcntl.LOCK_EX)
 src=build()

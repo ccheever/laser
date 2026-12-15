@@ -1,4 +1,20 @@
+include!("utf8.rs");
 fn main() {
+    let check_utf8 = |bytes: &[u8]| {
+        let s=[&[0xc3,0xa9][..],bytes].concat();
+        let (code,first)=utf8_result(&s);
+        assert_eq!(base_validate(&s).unwrap(),code);
+        assert_eq!(base_scalar(&s,2).unwrap(),first);
+    };
+    for lead in 0..=255 {
+        check_utf8(&[lead]);
+        for second in 0..=255 {
+            check_utf8(&[lead,second]);
+            check_utf8(&[lead,second,0x80,0x80]);
+        }
+    }
+    for s in utf8_edges() {check_utf8(&s);}
+    println!("131328 lead and second byte combinations plus {} boundary cases",utf8_edges().len());
     let mut g = Seed(0x12345678);
     for i in 0..4096 {
         let a = g.bytes(i % 257);
@@ -101,6 +117,33 @@ fn main() {
             base_whitespace(x).unwrap(),
             ch.is_some_and(char::is_whitespace)
         );
+        for (actual,pred) in [
+            (base_alphabetic(x),char::is_alphabetic as fn(char)->bool),
+            (base_numeric(x),char::is_numeric),
+            (base_alphanumeric(x),char::is_alphanumeric),
+            (base_control(x),char::is_control),
+            (base_uppercase(x),char::is_uppercase),
+            (base_lowercase(x),char::is_lowercase),
+        ] {
+            assert_eq!(actual.unwrap(),ch.is_some_and(pred),"{x:x}");
+        }
+        for upper in [false,true] {
+            let mut want=[u32::MAX;3];
+            let mut actual=want;
+            let len = ch.map_or(-2,|c| {
+                let seq=if upper { c.to_uppercase().collect::<String>() }
+                        else { c.to_lowercase().collect::<String>() };
+                for (i,c) in seq.chars().enumerate() { want[i]=c as u32; }
+                seq.chars().count() as i64
+            });
+            assert_eq!(base_char_case(x,upper,&mut actual).unwrap(),len);
+            assert_eq!(actual,want);
+            if len>0 {
+                let mut short=[17;3];
+                assert_eq!(base_char_case(x,upper,&mut short[..len as usize-1]).unwrap(),-1);
+                assert_eq!(short,[17;3]);
+            }
+        }
         if end > 0 {
             let mut short = [17; 5];
             assert_eq!(
@@ -110,7 +153,7 @@ fn main() {
             assert_eq!(short, [17; 5]);
         }
     }
-    println!("all scalar writes, short buffers and Unicode whitespace");
+    println!("all Unicode 18 predicates, char mappings, scalar writes and short buffers");
     let a = g.bytes(256);
     let mut b = a.clone();
     b[255] ^= 1;

@@ -11,3 +11,107 @@ pub fn col_origin_edit(id, bound: u32, head, expected: Slice[u8], epoch, counter
 	if count<1 or count>8: return 3
 	next[0]=seq+1
 	return 4
+
+// Persistent catalog and refusal state. Word 10 is the rewind point
+// before a borrowed store reply is retained for OtherApp.
+@export_abi
+pub fn col_origin_select(spec: Slice[u32],app,name: Slice[u8],projected: bool,edit h: Slice[u64],edit keys: Slice[u8]) -> u32:
+	if not ca_init(edit h:) or keys.len<21: return CA_FULL
+	if ca_alloc(edit h:,n: 6)==0: return CA_FULL
+	let d=ca_catalog(edit h:,spec:)
+	if d==0: return as_u32(h[1])
+	var o=ca_origin()
+	let refusal=ca_admit(edit h:,edit o:,d:,app:,name:,projected:)
+	if refusal!=0: return refusal
+	let cs=as_u32(h[d+1])
+	let count=as_u32(h[cs])
+	h[5]=307
+	h[6]=as_u64(o.c)
+	for i in 0..<count:
+		if h[cs+1+i]==h[6]: h[7]=as_u64(i)
+	h[8]=as_u64(o.app)
+	h[9]=as_u64(o.name)
+	h[10]=h[0]
+	h[13]=as_u64(o.projected)
+	let id=as_u32(h[o.c])
+	let head=col_family_key(id:,family: 8,ordered: false,edit dst: keys)
+	var layout: FixedArray[u8,7]=fixed_new()
+	let len=col_layout_key(id:,edit dst: layout.as_mut_slice())
+	let copied=col_copy(edit dst: keys,at: head,src: layout.as_slice())
+	let done=col_copy(edit dst: keys,at: head+len,src: b"O\x01\x01C\x01C\x02")
+	return 0
+
+// 1 asks for the catalog, head and layout. 2 asks for the head alone.
+@export_abi
+pub fn col_origin_gate(h: Slice[u64],uncertain,opening: bool,app,name: Slice[u8]) -> u32:
+	if h.len<14: return 307
+	if uncertain: return 309
+	if opening:
+		if not col_blob_same(h:,p: as_u32(h[8]),s: app) or not col_blob_same(h:,p: as_u32(h[9]),s: name): return 304
+		return 1
+	if h[5]!=0: return as_u32(h[5])
+	return 2
+
+@export_abi
+pub fn col_origin_reason(failure: u32) -> u32:
+	if failure==0: return 0
+	if failure<=7: return 400+failure
+	if failure==8: return 407
+	if failure==9 or failure==12: return 408
+	if failure==10 or failure==11: return 409
+	return 410
+
+// 3 requests a one-key occupancy probe. 4 creates the origin with
+// strict durability. 5 exposes a recovered head. Errors during recovery
+// persist until a successful reopen, including host errors.
+@export_abi
+pub fn col_recover(edit h: Slice[u64],expected,catalog,head: Slice[u8],has_catalog,has_head: bool,layout_size,count,failure: u32,edit result: Slice[u64]) -> u32:
+	if h.len<14: return 307
+	var code=col_origin_reason(failure:)
+	if code==0:
+		if count!=3 or layout_size!=0:
+			code=308
+		else if has_catalog:
+			code=col_installed(edit h:,expected:,installed: catalog)
+			if code==0:
+				if has_head and col_origin_decode(src: head,edit dst: result)!=0:
+					h[5]=0
+					return 5
+				code=308
+		else if has_head:
+			code=308
+		else:
+			return 3
+	h[5]=as_u64(code)
+	return code
+
+@export_abi
+pub fn col_occupancy(edit h: Slice[u64],found: bool,failure: u32) -> u32:
+	if h.len<14: return 307
+	let code=col_origin_reason(failure:)
+	if code!=0:
+		h[5]=as_u64(code)
+		return code
+	if found:
+		h[5]=308
+		return 308
+	return 4
+
+@export_abi
+pub fn col_origin_finish(edit h: Slice[u64],creating: bool,failure: u32) -> u32:
+	if h.len<14: return 307
+	if failure==0:
+		h[5]=0
+		return 5
+	if not creating and failure==7: return 6
+	return col_origin_reason(failure:)
+
+@export_abi
+pub fn col_origin_checked(edit h: Slice[u64],damaged: bool) -> bool:
+	if h.len<14: return false
+	if damaged: h[5]=308
+	return true
+
+@export_abi
+pub fn col_origin_confirm(actual,expected: Slice[u8]) -> bool:
+	return col_eq(a: actual,b: expected)

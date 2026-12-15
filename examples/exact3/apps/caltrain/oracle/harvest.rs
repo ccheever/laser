@@ -1,5 +1,10 @@
 include!("inputs.rs");
 fn main() {
+    let bytes = caltrain::SOURCE.as_bytes();
+    let hash = bytes
+        .iter()
+        .fold(0u32, |a, &b| a.wrapping_mul(16777619) ^ u32::from(b));
+    println!("pub fn test_source() -> bool:\n\tvar b: FixedArray[u8, {}]=fixed_new()\n\tlet n=cal_source(which: 2, edit dst: b.as_mut_slice())\n\tvar h: u32=0\n\tfor i in 0..<n: h=(h*%16777619)^as_u32(b[i])\n\treturn n=={} and h=={}",bytes.len(),bytes.len(),hash);
     let h = caltrain::host_inputs();
     let v = h.viewport;
     assert_eq!(h.column, exact_core_plan::StyleColumn::Web);

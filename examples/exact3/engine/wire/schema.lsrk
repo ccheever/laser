@@ -1,0 +1,110 @@
+const WIRE_VERSION: u64=2
+const WIRE_MAX_PAYLOAD: u64=16777216
+const WIRE_MAX_TEXT: u64=4096
+const WIRE_MAX_ALLOC_BYTES: u64=16777216
+const WIRE_MAX_ITEMS: u64=67108864
+const WIRE_MAX_DEPTH: u64=64
+const WIRE_DeliveryVerdictTag: u32=0
+const WIRE_COUNT_0: u32=4
+sum WireDeliveryVerdictTag:
+	Accepted
+	DuplicateDropped
+	HeldPaused
+	DroppedOwnerEnded
+const WIRE_EffectClassTag: u32=1
+const WIRE_COUNT_1: u32=3
+sum WireEffectClassTag:
+	ReadOnly
+	RelaxedWrite
+	StrictDurable
+const WIRE_OwnerLife: u32=2
+const WIRE_COUNT_2: u32=5
+sum WireOwnerLife:
+	Active
+	HiddenKept
+	HiddenPaused
+	Inactive
+	Retired
+const WIRE_StrictStateTag: u32=3
+const WIRE_COUNT_3: u32=7
+sum WireStrictStateTag:
+	AcceptedIntent
+	StrictCommitted
+	ExternalAuthorized
+	RevertedDefiniteRefusal
+	UnknownStoreCommit
+	UnknownExternalAttempt
+	Settled
+fn wire_count(group: u32) -> u32:
+	if group==WIRE_DeliveryVerdictTag: return WIRE_COUNT_0
+	if group==WIRE_EffectClassTag: return WIRE_COUNT_1
+	if group==WIRE_OwnerLife: return WIRE_COUNT_2
+	if group==WIRE_StrictStateTag: return WIRE_COUNT_3
+	return 0
+const WIRE_envelope: u32=0
+const WIRE_FIELDS_0: Slice[u8]=b"288888467"
+record WireEnvelope:
+	version: u32
+	correlation: u64
+	grant_id: u64
+	stream_id: u64
+	seq: u64
+	account_partition_epoch: u64
+	shape_id: u32
+	ordering_key: u64
+	payload: u64
+const WIRE_Ack: u32=5
+const WIRE_FIELDS_5: Slice[u8]=b"8856"
+record WireAck:
+	op_id: u64
+	attempt_id: u64
+	ok: bool
+	detail: u64
+const WIRE_GrantCredit: u32=2
+const WIRE_FIELDS_2: Slice[u8]=b"844"
+record WireGrantCredit:
+	stream_id: u64
+	add_items: u32
+	add_bytes: u32
+const WIRE_Prepare: u32=4
+const WIRE_FIELDS_4: Slice[u8]=b"886"
+record WirePrepare:
+	op_id: u64
+	attempt_id: u64
+	idempotency_key: u64
+const WIRE_RetireCarrier: u32=3
+const WIRE_FIELDS_3: Slice[u8]=b"8"
+record WireRetireCarrier:
+	carrier_generation: u64
+const WIRE_StatelessCall: u32=6
+const WIRE_FIELDS_6: Slice[u8]=b"8867"
+record WireStatelessCall:
+	correlation: u64
+	grant_id: u64
+	export_name: u64
+	args_bytes: u64
+const WIRE_StatelessReply: u32=7
+const WIRE_FIELDS_7: Slice[u8]=b"8576"
+record WireStatelessReply:
+	correlation: u64
+	ok: bool
+	value_bytes: u64
+	error_text: u64
+const WIRE_StreamDeltaMsg: u32=1
+const WIRE_FIELDS_1: Slice[u8]=b"86487"
+record WireStreamDeltaMsg:
+	seq: u64
+	ordering_key: u64
+	shape_id: u32
+	account_partition_epoch: u64
+	payload: u64
+fn wire_kind(id,i: u32) -> u32:
+	if id==0 and i<WIRE_FIELDS_0.len: return as_u32(WIRE_FIELDS_0[i])-48
+	if id==WIRE_Ack and i<WIRE_FIELDS_5.len: return as_u32(WIRE_FIELDS_5[i])-48
+	if id==WIRE_GrantCredit and i<WIRE_FIELDS_2.len: return as_u32(WIRE_FIELDS_2[i])-48
+	if id==WIRE_Prepare and i<WIRE_FIELDS_4.len: return as_u32(WIRE_FIELDS_4[i])-48
+	if id==WIRE_RetireCarrier and i<WIRE_FIELDS_3.len: return as_u32(WIRE_FIELDS_3[i])-48
+	if id==WIRE_StatelessCall and i<WIRE_FIELDS_6.len: return as_u32(WIRE_FIELDS_6[i])-48
+	if id==WIRE_StatelessReply and i<WIRE_FIELDS_7.len: return as_u32(WIRE_FIELDS_7[i])-48
+	if id==WIRE_StreamDeltaMsg and i<WIRE_FIELDS_1.len: return as_u32(WIRE_FIELDS_1[i])-48
+	return 0

@@ -56,7 +56,7 @@ pub fn harvest() {
         ))
     }
     specs.extend(
-        include!(concat!(env!("TMPDIR"), "/analysis/device_cases.rs"))
+        include!(concat!(env!("PA_WORK"), "/device_cases.rs"))
             .iter()
             .map(|s| s.to_string()),
     );

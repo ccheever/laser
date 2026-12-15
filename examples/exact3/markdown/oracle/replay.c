@@ -22,5 +22,10 @@ int main(int argc, char **argv) {
         printf("status %u failed case %u\n",code,failed);
         return 1;
     }
+#ifdef MD_ENTRIES
+    extern unsigned char visited[MD_ENTRIES];
+    for (unsigned i=0;i<MD_ENTRIES;++i) putchar(visited[i]+48);
+    putchar(10);
+#endif
     printf("replayed %s vectors\n",argv[3]);
 }

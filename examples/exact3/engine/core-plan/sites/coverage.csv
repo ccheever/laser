@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/panels.rs,60,src,untouched,0,,sites
+engine/core-plan/src/sites.rs,812,src,partial,1,sites/clock.lsrk,clock_minutes only
+engine/core-plan/src/tags.rs,224,src,untouched,0,,sites
+engine/core-plan/src/visibility.rs,68,src,untouched,0,,sites

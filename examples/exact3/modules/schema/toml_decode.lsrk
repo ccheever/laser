@@ -1,0 +1,238 @@
+fn ms_t_match(w: Slice[u8], p, tag: u32) -> u32:
+	facets no_gc, fuel
+	let key=ms_t_get(w:, parent: p, key: b"kind")
+	if key==0 or w.read_u32_le(key+28)!=1: return MS_NONE
+	let start=key+36+w.read_u32_le(key+16)
+	return ms_t_variant(text: w.tail(start).take(w.read_u32_le(key+32)), tag:)
+
+fn ms_t_key_name(tag, variant, col: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if tag==27 and col==15: return ms_put(edit dst:, edit n:, v: b"response_predicates")
+	return ms_key(tag:, variant:, index: col, edit dst:, edit n:)
+
+fn ms_t_write(w: Slice[u8], protocol: bool, edit err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> i32:
+	facets no_gc, fuel
+	var nodes: FixedArray[u32,512]=fixed_new()
+	var tags: FixedArray[u32,512]=fixed_new()
+	var variants: FixedArray[u32,512]=fixed_new()
+	var next: FixedArray[u32,512]=fixed_new()
+	var key: FixedArray[u8,64]=fixed_new()
+	var depth: u32=0
+	var enter=true
+	tags[0]=27
+	while depth<512:
+		let p=nodes[depth]
+		let tag=tags[depth]
+		let kind=w.read_u32_le(p+28)
+		err[0]=p
+		err[1]=tag
+		let list=tag>=128
+		if enter:
+			enter=false
+			if list:
+				if kind!=6: return 13
+				if not ms_put(edit dst:, edit n:, v: b"["): return -1
+				next[depth]=w.read_u32_le(p+4)
+			else if tag<10 or tag>=100:
+				let start=p+36+w.read_u32_le(p+16)
+				let status=ms_t_literal(v: w.tail(start).take(w.read_u32_le(p+32)), k: kind, tag:, edit dst:, edit n:)
+				if status!=0: return status
+				depth-=1
+				continue
+			else:
+				if kind!=8: return 13
+				if not ms_put(edit dst:, edit n:, v: b"{"): return -1
+				next[depth]=0
+				variants[depth]=0
+				if tag>=50:
+					let v=ms_t_match(w:, p:, tag:)
+					if v==MS_NONE:
+						let item=ms_t_get(w:, parent: p, key: b"kind")
+						if item!=0:
+							err[0]=item
+							return 12
+						err[2]=0
+						err[3]=0
+						return 11
+					variants[depth]=v
+		let index=next[depth]
+		var child: u32=0
+		var typ: u32=0
+		if list:
+			if index!=0:
+				if index!=w.read_u32_le(p+4):
+					if not ms_put(edit dst:, edit n:, v: b","): return -1
+				child=index
+				next[depth]=w.read_u32_le(index+12)
+				typ=tag-128
+			else:
+				if not ms_put(edit dst:, edit n:, v: b"]"): return -1
+		else:
+			let variant=variants[depth]
+			var rule=ms_t_rule(tag:, v: variant, col: index)
+			if tag==27 and protocol and index==15: rule=156+(108<<8)
+			if rule==0:
+				if not ms_put(edit dst:, edit n:, v: b"}"): return -1
+			else:
+				next[depth]=index+1
+				var len: u32=0
+				if not ms_t_key_name(tag:, variant:, col: index, edit dst: key.as_mut_slice(), edit n: len): return -2
+				let name=key.as_slice().take(len)
+				if index!=0:
+					if not ms_put(edit dst:, edit n:, v: b","): return -1
+				if not ms_put(edit dst:, edit n:, v: b"\x22"): return -1
+				if not ms_put(edit dst:, edit n:, v: name): return -1
+				if not ms_put(edit dst:, edit n:, v: b"\x22:"): return -1
+				child=ms_t_get(w:, parent: p, key: name)
+				if child==0:
+					if rule<256:
+						err[2]=variant
+						err[3]=index
+						return 11
+					if not ms_t_default(code: rule>>8, edit dst:, edit n:): return -1
+					continue
+				typ=rule&255
+		if child==0:
+			if depth==0: return 0
+			depth-=1
+			continue
+		if depth>=511: return 14
+		depth+=1
+		nodes[depth]=child
+		tags[depth]=typ
+		enter=true
+	return 14
+
+fn ms_t_syntax(code: i32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if code==1: return ms_put(edit dst:, edit n:, v: b"key with no value, expected \x60=\x60")
+	if code==2: return ms_put(edit dst:, edit n:, v: b"string values must be quoted, expected literal string")
+	if code==3: return ms_put(edit dst:, edit n:, v: b"unclosed array table, expected \x60]]\x60")
+	if code==4: return ms_put(edit dst:, edit n:, v: b"duplicate key")
+	if code==5: return ms_put(edit dst:, edit n:, v: b"invalid key")
+	if code==6: return ms_put(edit dst:, edit n:, v: b"invalid string")
+	if code==7: return ms_put(edit dst:, edit n:, v: b"invalid escape sequence")
+	if code==8: return ms_put(edit dst:, edit n:, v: b"unclosed table, expected \x60]\x60")
+	if code==9: return ms_put(edit dst:, edit n:, v: b"unclosed array, expected \x60]\x60")
+	return ms_put(edit dst:, edit n:, v: b"unexpected key or value, expected newline, \x60#\x60")
+
+fn ms_t_unknown(w: Slice[u8], p, tag: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b"unknown variant \x60"): return false
+	if not ms_put(edit dst:, edit n:, v: w.tail(p+36+w.read_u32_le(p+16)).take(w.read_u32_le(p+32))): return false
+	if not ms_put(edit dst:, edit n:, v: b"\x60, expected "): return false
+	var temp: FixedArray[u8,64]=fixed_new()
+	var count: u32=0
+	while count<14:
+		var size: u32=0
+		if not ms_case(tag:, index: count, edit dst: temp.as_mut_slice(), edit n: size): break
+		count+=1
+	if count>2:
+		if not ms_put(edit dst:, edit n:, v: b"one of "): return false
+	for i in 0..<count:
+		if i>0:
+			if count==2:
+				if not ms_put(edit dst:, edit n:, v: b" or "): return false
+			else:
+				if not ms_put(edit dst:, edit n:, v: b", "): return false
+		if not ms_put(edit dst:, edit n:, v: b"\x60"): return false
+		if not ms_case(tag:, index: i, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b"\x60"): return false
+	return true
+
+fn ms_t_message(w: Slice[u8], code: i32, err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if code<=10: return ms_t_syntax(code:, edit dst:, edit n:)
+	if code==11:
+		if not ms_put(edit dst:, edit n:, v: b"missing field \x60"): return false
+		if not ms_t_key_name(tag: err[1], variant: err[2], col: err[3], edit dst:, edit n:): return false
+		return ms_put(edit dst:, edit n:, v: b"\x60")
+	let p=err[0]
+	if code==12: return ms_t_unknown(w:, p:, tag: err[1], edit dst:, edit n:)
+	if code==14: return ms_put(edit dst:, edit n:, v: b"recursion limit exceeded")
+	if err[1]==1 and w.read_u32_le(p+28)==2:
+		if not ms_put(edit dst:, edit n:, v: b"invalid type: integer \x60"): return false
+		if not ms_put(edit dst:, edit n:, v: w.tail(p+36+w.read_u32_le(p+16)).take(w.read_u32_le(p+32))): return false
+		return ms_put(edit dst:, edit n:, v: b"\x60, expected a string")
+	return ms_put(edit dst:, edit n:, v: b"invalid type for schema field")
+
+fn ms_t_header(s: Slice[u8], protocol: bool, at, width: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var line: u32=1
+	var start: u32=0
+	var column: u32=0
+	for i in 0..<at:
+		if s[i]==10:
+			line+=1
+			start=i+1
+			column=0
+		else if s[i]<128 or s[i]>=192:
+			column+=1
+	if protocol:
+		if not ms_put(edit dst:, edit n:, v: b"protocol"): return false
+	else:
+		if not ms_put(edit dst:, edit n:, v: b"module"): return false
+	if not ms_put(edit dst:, edit n:, v: b" schema parse error: TOML parse error at line "): return false
+	let prefix=n
+	if not ms_dec(edit dst:, edit n:, value: as_u64(line)): return false
+	let digits=n-prefix
+	if not ms_put(edit dst:, edit n:, v: b", column "): return false
+	if not ms_dec(edit dst:, edit n:, value: as_u64(column)+1): return false
+	if not ms_put(edit dst:, edit n:, v: b"\n"): return false
+	for i in 0..<digits:
+		if not ms_put(edit dst:, edit n:, v: b" "): return false
+	if not ms_put(edit dst:, edit n:, v: b" |\n"): return false
+	if not ms_dec(edit dst:, edit n:, value: as_u64(line)): return false
+	if not ms_put(edit dst:, edit n:, v: b" | "): return false
+	var end=ms_char(s:, i: start, c: 10)
+	if end>start and s[end-1]==13: end-=1
+	if not ms_put(edit dst:, edit n:, v: s.tail(start).take(end-start)): return false
+	if not ms_put(edit dst:, edit n:, v: b"\n"): return false
+	for i in 0..<digits:
+		if not ms_put(edit dst:, edit n:, v: b" "): return false
+	if not ms_put(edit dst:, edit n:, v: b" | "): return false
+	for i in 0..<column:
+		if not ms_put(edit dst:, edit n:, v: b" "): return false
+	var count: u32=0
+	while count<width and at+count<end:
+		if s[at+count]<128 or s[at+count]>=192:
+			if not ms_put(edit dst:, edit n:, v: b"^"): return false
+		count+=1
+	if count==0:
+		if not ms_put(edit dst:, edit n:, v: b"^"): return false
+	return ms_put(edit dst:, edit n:, v: b"\n")
+
+fn ms_toml(s: Slice[u8], protocol: bool, edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	var size: u32=0
+	var at: u32=0
+	var width: u32=1
+	var err: FixedArray[u32,4]=fixed_new()
+	var code=ms_t_read(s:, edit w: work, edit n: size, edit i: at, edit width:)
+	if code<0: return as_i64(code)
+	var n: u32=0
+	if code==0:
+		code=ms_t_write(w: work.take(size), protocol:, edit err: err.as_mut_slice(), edit dst:, edit n:)
+		if code==0: return as_i64(n)
+		if code<0: return as_i64(code)
+		at=0
+		width=1
+		if not protocol:
+			at=work.read_u32_le(err[0]+20)
+			width=work.read_u32_le(err[0]+24)
+	n=0
+	if not ms_t_header(s:, protocol:, at:, width:, edit dst:, edit n:): return -1
+	if not ms_t_message(w: work.take(size), code:, err: err.as_slice(), edit dst:, edit n:): return -1
+	if not ms_put(edit dst:, edit n:, v: b"\n"): return -1
+	return -3-as_i64(n)
+
+@export_abi
+pub fn ms_module_schema_from_toml(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_toml(s:, protocol: false, edit work:, edit dst:)
+
+@export_abi
+pub fn ms_protocol_schema_from_toml(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_toml(s:, protocol: true, edit work:, edit dst:)

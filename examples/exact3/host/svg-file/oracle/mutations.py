@@ -6,7 +6,15 @@ seeds = [
     ("svg_head", 'b"<svg:svg"', 'b"<svg:x"', "vector_8"),
     ("svg_head", "s[p]==47", "s[p]==48", "vector_7"),
     ("svg_sniff", "n=4096", "n=4097", "vector_11"),
+    ("svg_sniff", "as_u32(base_validate(s.take(n)))!=n", "false", "vector_53"),
     ("svg_bom", "i+=3", "i+=2", "vector_47"),
+    ("svg_step", "s[p]!=60", "true", "xml_progress"),
+    ("svg_scan", "as_u32(base_validate(s))!=s.len", "false", "xml_invalid"),
+    ("svg_initial", "x>=216", "x>216", "xml_53"),
+    ("svg_initial", "x>=248", "x>248", "xml_53"),
+    ("svg_initial", "x>=8304", "x>8304", "xml_54"),
+    ("svg_initial", "12271) or", "12271) and", "xml_55"),
+    ("svg_initial", "65533): return true", "65533): return false", "xml_55"),
     ("svg_close", "return 16", "return 15", "xml_0"),
     ("svg_text", "cost>q.left", "cost>=q.left", "budget"),
     ("svg_initial", "x<=983039", "x<983039", "xml_38"),
@@ -68,7 +76,7 @@ for function, status, vector in [
 ]:
     seeds.append((function, f"return {status}", "return 5", f"xml_{vector}"))
 
-def mutants(code, cases):
+def mutants(code, cases, edits=seeds):
     # Copy the path from the refusing test to the edit. The original
     # bodies remain reachable from every other test in this batch.
     text = code + cases
@@ -78,7 +86,7 @@ def mutants(code, cases):
              for k,v in bodies.items()}
     failed = []
     copies = []
-    for i,(target,old,new,case) in enumerate(seeds):
+    for i,(target,old,new,case) in enumerate(edits):
         if isinstance(case, bytes):
             prefix = ''.join(f'\\x{x:02x}' for x in case)
             root = next(k for k in bodies if k.startswith("test_svg_tree_") and prefix in bodies[k])

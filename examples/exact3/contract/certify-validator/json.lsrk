@@ -150,6 +150,9 @@ fn cv_unescape(edit s: Slice[u32], a: u32, t: Slice[u8], start: u32) -> u32:
 		if b<32: return 0
 		if j>=s.len: return 1
 		if b==92:
+			// A borrowed type tag in the request must be a contiguous
+			// source string. Leave the object-key marker (1) intact.
+			if s.at(a+4)==0: s[a+4]=2
 			let unit=base_unit(s: t, at: i-1)
 			if unit==0:
 				// IgnoredAny skips escaped lone surrogates. Mark the string
@@ -190,36 +193,6 @@ fn cv_lit(t: Slice[u8], i: u32, word: Slice[u8]) -> bool:
 	for j in 0..<word.len:
 		if t.at(i+j)!=word.at(j): return false
 	return true
-
-fn cv_digits(t: Slice[u8], pos: u32) -> u32:
-	facets no_gc, fuel
-	var i=pos
-	while i<t.len:
-		let b=t.at(i)
-		if b<48 or b>57: break
-		i+=1
-	return i
-
-fn cv_number(t: Slice[u8], start: u32) -> u32:
-	facets no_gc, fuel
-	var i=start
-	if t.at(i)==45: i+=1
-	if i>=t.len: return 0
-	let end=cv_digits(t:, pos: i)
-	if end==i or (end-i>1 and t.at(i)==48): return 0
-	i=end
-	if i<t.len and t.at(i)==46:
-		i+=1
-		let f=cv_digits(t:, pos: i)
-		if f==i: return 0
-		i=f
-	if i<t.len and (t.at(i)==69 or t.at(i)==101):
-		i+=1
-		if i<t.len and (t.at(i)==43 or t.at(i)==45): i+=1
-		let e=cv_digits(t:, pos: i)
-		if e==i: return 0
-		i=e
-	return i
 
 // Return 5 on success, zero on malformed text and 1 on insufficient workspace.
 fn cv_parse(t: Slice[u8], edit s: Slice[u32]) -> u32:
@@ -294,7 +267,7 @@ fn cv_parse(t: Slice[u8], edit s: Slice[u32]) -> u32:
 			s[a]=3
 			i+=4
 		if c!=34 and c!=110 and c!=102 and c!=116:
-			let end=cv_number(t:, start: i)
+			let end=base_skip_number(s: t, start: i)
 			if end==0: return 0
 			s[a]=4
 			let n=end-i

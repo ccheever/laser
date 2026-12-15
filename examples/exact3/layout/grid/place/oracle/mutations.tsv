@@ -11,3 +11,15 @@ repeat	if not valid:	if valid:
 repeat	plan.expanded/tracks	plan.expanded
 repeat	if not fit:	if fit:
 repeat	i=i-as_i64(plan.expanded)	i=i
+extent	high-low>as_i64(maximum)	high-low>=as_i64(maximum)
+extent	if end>high: high=end	if end<high: high=end
+extent	if first<low: low=first	if first>low: low=first
+extent	start>GD_COORD_MAX-span	start>=GD_COORD_MAX-span
+extent	if low<0 and high>GD_COORD_MAX+low: return refusal	if low<0 and high>GD_COORD_MAX+low: return GdLine(tag: 1, value: high)
+line	if v.left or v.right: definite=1	if v.left and v.right: definite=1
+cells	s.auto_group and s.locked	s.auto_group or s.locked
+cells	if p.x==p.col+i:	if p.x>p.col+i:
+cells	if group!=0: store.wide+=1	if group==0: store.wide+=1
+cells	if i.tag==3: return 2	if i.tag==3: return 1
+cells	if b.tag==3: return 2	if b.tag==3: return 1
+cells	const GD_CELLS_PER_CHARGE: u32=64	const GD_CELLS_PER_CHARGE: u32=63

@@ -66,6 +66,21 @@ fn sc_pss(em,digest: Slice[u8],first: u8) -> bool:
   let _=sc_digest(hash: 256,prefix: b"\x00\x00\x00\x00\x00\x00\x00\x00",head: digest,data: db.as_slice().tail(sep+1).take(32),tail: b"",edit dst: block.as_mut_slice())
   return sc_same(a: block.as_slice(),b: h)
 
+// Reject noncanonical input before Montgomery reduction.
+fn sc_rsa_range(w: Slice[u32],n: u32) -> bool:
+  facets no_gc, fuel
+  return not sc_ge(w:,n:,a: n*8,b: 0) and not sc_zero(w:,n:,a: n*8)
+
+fn sc_rsa_key(modulus,exp,sig: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if modulus.len<256 or modulus.len>1024 or sig.len!=modulus.len or exp.len>5: return false
+  if (modulus[modulus.len-1]&1)==0: return false
+  var exponent: u64=0
+  for i in 0..<exp.len:
+    exponent=(exponent<<8)|as_u64(exp[i])
+  if exponent<3 or exponent>8589934591 or (exponent&1)==0: return false
+  return true
+
 @export_abi
 pub fn sc_rsa(pss: bool,key,msg,sig: Slice[u8]) -> bool:
   facets no_gc, fuel
@@ -78,18 +93,13 @@ pub fn sc_rsa(pss: bool,key,msg,sig: Slice[u8]) -> bool:
   let start=as_u32(m>>32)
   let modulus=key.tail(start).take(as_u32(m)-start)
   let exp=key.tail(as_u32(e>>32))
-  if modulus.len<256 or modulus.len>1024 or sig.len!=modulus.len or exp.len>5: return false
-  if (modulus[modulus.len-1]&1)==0: return false
-  var exponent: u64=0
-  for i in 0..<exp.len:
-    exponent=(exponent<<8)|as_u64(exp[i])
-  if exponent<3 or exponent>8589934591 or (exponent&1)==0: return false
+  if not sc_rsa_key(modulus:,exp:,sig:): return false
   let n=(modulus.len+3)/4
   var words: FixedArray[u32,2560]=fixed_new()
   let w=words.as_mut_slice()
   let _=sc_context(edit w:,n:,modulus:)
   let _=sc_load(edit w:,n:,d: n*8,s: sig)
-  if sc_ge(w:,n:,a: n*8,b: 0) or sc_zero(w:,n:,a: n*8): return false
+  if not sc_rsa_range(w:,n:): return false
   let _=sc_mont(edit w:,n:,d: n*8,a: n*8,b: n*4)
   let _=sc_power(edit w:,n:,d: n*9,a: n*8,exponent: exp)
   let _=sc_mont(edit w:,n:,d: n*9,a: n*9,b: n*2)

@@ -42,3 +42,13 @@ Path(os.environ['S'],'coincident.rs').write_text(
 decl=(Path(os.environ['RUST_TREE'])/'game'/Path.cwd().name/'src/refusal.rs').read_text()
 records=sorted(re.findall(r'^    (\w+)\((.*?)\) = "E0(\d+)":',decl,re.M))
 Path(os.environ['S'],'diagnostics.rs').write_text(repr([(i,len(args.split(',')) if args else 0,int(code)) for i,(_,args,code) in enumerate(records)]))
+
+# Evaluate the reference format strings with distinct argument sentinels.
+# Display and Debug differ for a string, so this also checks the format mask.
+formats=[]
+for _,args,code,msg in re.findall(r'^    (\w+)\((.*?)\) = "E0(\d+)": "(.*)";$',decl,re.M):
+    names=[a.split(':')[0].strip() for a in args.split(',') if a]
+    fields=''.join(f'let {key}="{chr(65+i)}";' for i,key in enumerate(names))
+    formats.append('{'+fields+' emit('+code+','+str(len(names))+',format!("'+msg+'")); }')
+assert len(formats)==18
+Path(os.environ['S'],'formats.rs').write_text('{\n'+'\n'.join(formats)+'\n}')

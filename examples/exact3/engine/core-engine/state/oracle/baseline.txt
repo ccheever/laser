@@ -1,0 +1,13 @@
+clock {'native64': {'approved': 0, 'residual': 0, 'functions': 1}, 'wasm32': {'approved': 0, 'residual': 0, 'functions': 1}}
+458752 calls, 896 input bytes, zero kernel heap bytes
+Rust 1598876 K 4082847 Rust control 4578880 ns
+Rust 1249660 K 5090822 Rust control 1468331 ns
+Rust 1605830 K 2233219 Rust control 1878712 ns
+Rust 1299433 K 2043583 Rust control 4465666 ns
+Rust 1590591 K 5079201 Rust control 1546328 ns
+Rust 1237977 K 2103265 Rust control 4585622 ns
+Rust 1626618 K 4082506 Rust control 4766142 ns
+Rust 3132470 K 1992527 Rust control 1543031 ns
+Rust 1516732 K 2116690 Rust control 1515570 ns
+Rust 1260750 K 2038533 Rust control 1346071 ns
+

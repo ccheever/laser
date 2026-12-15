@@ -17,13 +17,34 @@ pub fn ee_policy_text(tag: u32, edit dst: Slice[u8]) -> u32:
 	if tag==1: return ee_copy(edit dst:, text: b"keep")
 	return ee_copy(edit dst:, text: b"Use host discard or keep.")
 
-// known.toml at the pin uses the empty-array production. Fail closed if
-// the table grows. Do not confuse recovery gaps with findings.
-fn ee_empty_findings(s: Slice[u8]) -> bool:
+// The embedded document fits 512 bytes. One complete token per byte
+// plus two table rows bounds the reader's private scratch.
+fn ee_findings(s: Slice[u8], row, field: u32, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if base_validate(s)!=as_u64(s.len): return false
-	let at=base_find(s:, needle: b"\nfinding = []\n", start: 0)
-	return at>=0 and base_find(s:, needle: b"[[finding]]", start: 0)<0
+	var events: FixedArray[u32, 6682]=fixed_new()
+	var text: FixedArray[u8, 512]=fixed_new()
+	let n=base_toml(s:, edit events: events.as_mut_slice(), edit text: text.as_mut_slice())
+	if n<=0: return 4294967295
+	let e=events.as_slice().take(as_u32(n))
+	let t=text.as_slice()
+	let f=base_toml_get(events: e, text: t, parent: 0, key: b"finding")
+	if f==0 or (e[f]!=5 and e[f]!=6): return 4294967295
+	var at=e[f+10]
+	var i: u32=0
+	while at!=0:
+		if i==row:
+			var k: u32=0
+			if field==0: k=base_toml_get(events: e, text: t, parent: at, key: b"name")
+			if field==1: k=base_toml_get(events: e, text: t, parent: at, key: b"host")
+			if field==2: k=base_toml_get(events: e, text: t, parent: at, key: b"schedule")
+			if field==3: k=base_toml_get(events: e, text: t, parent: at, key: b"control")
+			if k==0 or e[k]!=14: return 4294967295
+			return ee_copy(edit dst:, text: t.tail(e[k+5]).take(e[k+7]))
+		i+=1
+		at=e[at+11]
+	if row==i: return 4294967294
+	if row-i==1: return 4294967293
+	return 0
 
 @export_abi
 pub fn ee_config(app, policy: u32) -> u32:

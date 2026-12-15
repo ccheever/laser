@@ -1,0 +1,5 @@
+// The existing browser worker calls collection_new() and expects its
+// handle as the return value. Try to expose the simplest possible handle.
+@export_abi
+pub fn collection_new() -> u32:
+	return 1

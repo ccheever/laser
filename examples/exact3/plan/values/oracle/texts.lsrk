@@ -22,6 +22,9 @@ fn plan_values_text_case(data: Slice[u8]) -> bool:
 		let forced=plan_value_str_shared_for_tests(edit slots:, edit cells:, s:)
 		if not words.push(v) or not words.push(forced): return false
 		dst.clear()
+		if not plan_value_as_str(slots:, cells:, v:, edit dst:): return false
+		if not plan_values_match(dst:, data: s): return false
+		dst.clear()
 		if not plan_str_as_str(slots:, cells:, v: forced, edit dst:): return false
 		if not plan_values_match(dst:, data: s): return false
 	for i in 0..<4:

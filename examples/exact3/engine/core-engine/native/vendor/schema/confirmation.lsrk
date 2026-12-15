@@ -1,0 +1,59 @@
+@export_abi
+fn sc_is_alert(texts, actions, cancels: u32) -> bool:
+	return texts>0 and cancels==1 and actions<=2
+
+@export_abi
+fn test_sc_alert() -> bool:
+	return sc_is_alert(texts: 1, actions: 1, cancels: 1) and sc_is_alert(texts: 2, actions: 2, cancels: 1) and not sc_is_alert(texts: 0, actions: 1, cancels: 1) and not sc_is_alert(texts: 1, actions: 1, cancels: 0) and not sc_is_alert(texts: 1, actions: 1, cancels: 2) and not sc_is_alert(texts: 1, actions: 3, cancels: 1) and sc_is_alert(texts: 1, actions: 0, cancels: 1)
+
+// Line ends refer to concatenated line bytes. The two counts in the
+// result distinguish absent (all ones) from present but empty.
+@export_abi
+fn sc_alert_text(label, lines: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> u64:
+	if not sc_utf8(label): return ~as_u64(0)-1
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>lines.len: return ~as_u64(0)-1
+		let line=lines.tail(start).take(end-start)
+		if not sc_utf8(line): return ~as_u64(0)-1
+		start=end
+	if start!=lines.len: return ~as_u64(0)-1
+	var title=label.len
+	var first: u32=0
+	if title==0:
+		if ends.len==0: return ~as_u64(0)
+		title=ends[0]
+		first=1
+	var message=SC_NONE
+	if ends.len>first:
+		let size=as_u64(lines.len)+as_u64(ends.len-first-1)+as_u64(label.len)
+		if size>as_u64(dst.len) or size-as_u64(title)>=as_u64(SC_NONE): return ~as_u64(0)-1
+		message=as_u32(size-as_u64(title))
+	if title>dst.len or title==SC_NONE: return ~as_u64(0)-1
+	var pos=sc_copy(edit dst:,pos:0,s:label)
+	start=0
+	for i in 0..<ends.len:
+		if i>first: pos=sc_byte(edit dst:,pos:,c:10)
+		let line=lines.tail(start).take(ends[i]-start)
+		pos=sc_copy(edit dst:,pos:,s:line)
+		start=ends[i]
+	return (as_u64(title)<<32)|as_u64(message)
+
+@export_abi
+fn test_sc_alert_text() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=22
+	ends[1]=29
+	let lines=b"This cannot be undone.Really."
+	var dst: FixedArray[u8,40]=fixed_new()
+	if sc_alert_text(label:b"Delete it?",lines:,ends:ends.as_slice(),edit dst:dst.as_mut_slice())!=0x0000000a0000001e: return false
+	if true:
+		if not dst.as_slice().eq_at(0,b"Delete it?This cannot be undone.\nReally."): return false
+	if sc_alert_text(label:b"",lines:,ends:ends.as_slice(),edit dst:dst.as_mut_slice())!=0x0000001600000007: return false
+	if true:
+		if not sc_eq(a:dst.as_slice().take(29),b:lines): return false
+	if sc_alert_text(label:b"",lines:lines.take(22),ends:ends.as_slice().take(1),edit dst:dst.as_mut_slice())!=0x00000016ffffffff: return false
+	if true:
+		if not dst.as_slice().eq_at(0,b"This cannot be undone."): return false
+	return sc_alert_text(label:b"",lines:b"",ends:ends.as_slice().take(0),edit dst:dst.as_mut_slice())==~as_u64(0)

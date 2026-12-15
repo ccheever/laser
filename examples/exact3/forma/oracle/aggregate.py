@@ -122,8 +122,8 @@ def run_group(group):
     shutil.copytree(root, dst, symlinks=True)
     check = dst / group / "check.sh"
     assert check.is_file()
-    if re.search(r"/k-port/lanes/(?!forma-lead/)", check.read_text()):
-        raise ValueError("group launcher hardcodes a different lane, please use $LANE_ROOT")
+    if re.search(r"/k-port/lanes/", check.read_text()):
+        raise ValueError("group launcher must use the supplied environment")
     log = core.run(str(check), cwd=check.parent)
     core.write(work / (group + ".log"), log)
 
@@ -160,7 +160,7 @@ if __name__ == "__main__":
         evidence = Path("evidence.json")
         doc = json.loads(evidence.read_text())
         result["compiler_pin"] = core.report["compiler_pin"]
-        if doc["compiler_pin"] != result["compiler_pin"] or core.pin_file.read_text().strip() != result["compiler_pin"]:
+        if doc["compiler_pin"] != result["compiler_pin"] or core.compiler_pin() != result["compiler_pin"]:
             result["failures"].append("compiler changed during combined check")
         doc["combined"] = result
         doc["failures"].extend(result["failures"])

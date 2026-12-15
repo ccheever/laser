@@ -19,3 +19,6 @@ run('./monitor_app','--frame','k.ppm')
 run(original_bin,'--frame','rust.ppm')
 assert (work/'k.ppm').read_bytes()==(work/'rust.ppm').read_bytes()
 data['frame_bytes']=(work/'k.ppm').stat().st_size
+for code,args in failures.items():
+    assert cli_failure('./monitor_app',args)==messages[code]
+data['cli_refusals']=len(failures)

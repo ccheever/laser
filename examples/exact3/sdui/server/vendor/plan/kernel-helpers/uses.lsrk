@@ -17,7 +17,7 @@ pub fn kh_with_grants(bits: u64, s: Slice[u8]) -> u64:
 		if start==n: continue
 		let line=raw.tail(start).take(gr_trim(raw)-start)
 		let word=line.take(gr_end(s: line,i: 0))
-		if not kh_own(s: line,word:): mask=mask|(as_u64(1)<<23)
+		if not seam_grants_own(line): mask=mask|(as_u64(1)<<23)
 		if gr_line_presence(s: line,edit name: scratch.as_mut_slice())!=0: mask=mask|(as_u64(1)<<36)
 		if gr_eq(a: word,b: b"sqlite.open"): mask=mask|(as_u64(1)<<29)
 		if gr_eq(a: word,b: b"auth.session"): mask=mask|(as_u64(1)<<26)

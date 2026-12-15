@@ -1,0 +1,9 @@
+fn gc_views_replay_pixels(data: Slice[u8]) -> bool:
+	facets fuel
+	let count=data.len/12
+	for i in 0..<count:
+		let at=i*12
+		let points=f32_from_bits(data.read_u32_le(at))
+		let scale=f32_from_bits(data.read_u32_le(at+4))
+		if gc_views_pixels(points:, scale:)!=data.read_u32_le(at+8): return false
+	return true

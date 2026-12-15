@@ -1,20 +1,26 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rung1": {
     "commands": [
       "laser verify tiles.lsrk --lean --json",
       "laser build tiles.lsrk --release --lean --emit-abi abi --static-lib libtiles.a"
     ],
-    "functions": 122,
-    "approved": 777,
-    "residual": 344
+    "functions": 170,
+    "approved": 988,
+    "residual": 456
   },
   "rung2": {
     "commands": [
       "cargo build --offline --locked --release -p exact-game-tiles --message-format=json",
+      "cargo build --offline --locked -p exact-game-tiles --message-format=json",
       "rustc -O oracle/main.rs",
+      "rustc oracle/work.rs",
+      "./work",
+      "cargo run --quiet --offline --locked -p exact-game-tiles --example fixture",
       "./oracle",
       "laser test suite.lsrk",
       "laser test fault.lsrk",
@@ -25,6 +31,20 @@
       "test_refusals",
       "test_slot_transaction",
       "test_kept_policy",
+      "test_example_errors",
+      "test_refused_query",
+      "test_retry",
+      "test_region",
+      "test_payload_generation",
+      "test_misplaced_insert",
+      "test_short_tint",
+      "test_sweep_continuation",
+      "test_payload_bounds",
+      "test_dirty_windows",
+      "test_plan_guard",
+      "test_report_owners",
+      "test_text_limits",
+      "test_empty_and_flags",
       "test_text_0",
       "test_text_1",
       "test_text_2",
@@ -42,6 +62,8 @@
       "test_text_14",
       "test_text_15",
       "test_edits",
+      "test_changes",
+      "test_rectangle",
       "test_query_0",
       "test_query_1",
       "test_query_2",
@@ -91,14 +113,25 @@
       "test_query_46",
       "test_query_47",
       "test_query_48",
+      "test_query_49",
+      "test_query_50",
+      "test_query_51",
       "test_picture_0",
       "test_picture_1",
       "test_picture_2",
       "test_picture_3",
       "test_picture_4",
       "test_picture_5",
-      "test_crossings"
+      "test_asset_bytes",
+      "test_fixture_pin",
+      "test_crossings",
+      "test_work_4_1124073472",
+      "test_work_4_1149239296",
+      "test_work_5_1124073472",
+      "test_work_4_0",
+      "test_work_4_3246915584"
     ],
+    "per_arm": 102,
     "refused": [
       "tolerance",
       "direction",
@@ -130,8 +163,505 @@
       "scope",
       "cutout",
       "wait",
-      "unchecked"
+      "unchecked",
+      "picture tint",
+      "texture identity",
+      "fixture pin",
+      "fixture output",
+      "arrival skip",
+      "tint refusal",
+      "bad direction",
+      "bad max",
+      "bad origin",
+      "bad size",
+      "bad motion",
+      "rectangle bounds",
+      "column cache",
+      "missing spelling",
+      "equality",
+      "merge order",
+      "missing chunk",
+      "depth",
+      "retain",
+      "payload generation",
+      "payload charge",
+      "payload retire",
+      "budget",
+      "yield",
+      "invalid insert",
+      "report slot"
     ],
-    "wasm": 76
+    "wasm": 102
+  },
+  "survey": {
+    "command": "./check.sh seeds",
+    "attempted": 281,
+    "totals": {
+      "refused": 277,
+      "SURVIVED": 3,
+      "timeout": 1
+    },
+    "files": {
+      "examples.lsrk": {
+        "refused": 39,
+        "SURVIVED": 1
+      },
+      "kept.lsrk": {
+        "refused": 26
+      },
+      "lib.lsrk": {
+        "refused": 40
+      },
+      "payload.lsrk": {
+        "SURVIVED": 2,
+        "refused": 38
+      },
+      "picture.lsrk": {
+        "refused": 40
+      },
+      "query.lsrk": {
+        "refused": 40
+      },
+      "text.lsrk": {
+        "refused": 39,
+        "timeout": 1
+      },
+      "types.lsrk": {
+        "refused": 15
+      }
+    },
+    "exceptions": [
+      {
+        "file": "examples.lsrk",
+        "line": 42,
+        "change": "> to >=",
+        "result": "SURVIVED",
+        "equivalent": true
+      },
+      {
+        "file": "payload.lsrk",
+        "line": 5,
+        "change": "< to <=",
+        "result": "SURVIVED",
+        "equivalent": true
+      },
+      {
+        "file": "payload.lsrk",
+        "line": 6,
+        "change": "< to <=",
+        "result": "SURVIVED",
+        "equivalent": true
+      },
+      {
+        "file": "text.lsrk",
+        "line": 42,
+        "change": "< to <=",
+        "result": "timeout",
+        "equivalent": false
+      }
+    ],
+    "passed": false
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked --no-fail-fast -p exact-game-tiles -p exact-game-rigid-source -p exact-game-physics-sources (stock)",
+      "python3 oracle/overlay.py",
+      "cargo test --offline --locked --no-fail-fast -p exact-game-tiles -p exact-game-rigid-source -p exact-game-physics-sources (adapter)",
+      "nm <suite, allocations, rigid tiles>",
+      "debug/examples/fixture",
+      "debug/examples/formatted",
+      "debug/examples/arrival",
+      "cargo rustc --offline --locked -p exact-game-tiles --example picture_wait_wasm [-- --cfg exact_picture_wait] (both modes on both trees)",
+      "ctypes.CDLL(...).picture_arrived()"
+    ],
+    "stock": {
+      "exit": 101,
+      "passed": 161,
+      "failed": 19,
+      "ignored": 0,
+      "counts_pass_fail_ignore": {
+        "physics-sources/Running unittests src/lib.rs": [
+          1,
+          0,
+          0
+        ],
+        "rigid-source/Running unittests src/lib.rs": [
+          9,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/digest.rs": [
+          2,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/heights.rs": [
+          39,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/motion.rs": [
+          14,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/tile_faces.rs": [
+          18,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/tiles.rs": [
+          34,
+          0,
+          0
+        ],
+        "tiles/Running unittests src/lib.rs": [
+          0,
+          0,
+          0
+        ],
+        "tiles/Running tests/allocations.rs": [
+          4,
+          0,
+          0
+        ],
+        "tiles/Running tests/suite.rs": [
+          39,
+          19,
+          0
+        ],
+        "physics-sources/Doc-tests exact_game_physics_sources": [
+          1,
+          0,
+          0
+        ],
+        "rigid-source/Doc-tests exact_game_rigid_source": [
+          0,
+          0,
+          0
+        ],
+        "tiles/Doc-tests exact_game_tiles": [
+          0,
+          0,
+          0
+        ]
+      },
+      "failures": [
+        "tiles/Running tests/suite.rs/cutout::cutout_threshold_depth_blends_and_live_change",
+        "tiles/Running tests/suite.rs/cutout::seeded_cutout_failures_are_refused",
+        "tiles/Running tests/suite.rs/depth::a_pixel_art_view_orders_layers_across_producers",
+        "tiles/Running tests/suite.rs/depth::adjacent_layers_are_distinct_at_both_ends_of_a_range",
+        "tiles/Running tests/suite.rs/depth::five_looks_draw_by_layer_across_producers",
+        "tiles/Running tests/suite.rs/depth::seeded_layer_left_out_of_a_pixel_art_producer_is_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_layer_past_the_near_plane_is_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_reversed_layers_are_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_too_fine_a_layer_step_is_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_unclamped_layers_are_refused",
+        "tiles/Running tests/suite.rs/depth::z_decides_before_layer",
+        "tiles/Running tests/suite.rs/drawing::a_backdrop_on_a_lower_layer_is_behind_the_tiles_at_their_z",
+        "tiles/Running tests/suite.rs/drawing::seeded_layer_left_out_of_the_backdrops_depth_is_refused",
+        "tiles/Running tests/suite.rs/drawing::seeded_number_offsets_are_refused",
+        "tiles/Running tests/suite.rs/drawing::text_and_numbers_share_a_baseline",
+        "tiles/Running tests/suite.rs/every_test_file_is_registered",
+        "tiles/Running tests/suite.rs/gpu::level_pixels_match_the_tile_and_chunk_reports",
+        "tiles/Running tests/suite.rs/render_lens::identical_tile_overlays_draw_in_both_views_and_beside_world_looks",
+        "tiles/Running tests/suite.rs/render_lens::retired_chunks_reuse_parts_before_new_chunks_take_them"
+      ],
+      "linked": []
+    },
+    "adapter": {
+      "exit": 101,
+      "passed": 161,
+      "failed": 19,
+      "ignored": 0,
+      "counts_pass_fail_ignore": {
+        "physics-sources/Running unittests src/lib.rs": [
+          1,
+          0,
+          0
+        ],
+        "rigid-source/Running unittests src/lib.rs": [
+          9,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/digest.rs": [
+          2,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/heights.rs": [
+          39,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/motion.rs": [
+          14,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/tile_faces.rs": [
+          18,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/tiles.rs": [
+          34,
+          0,
+          0
+        ],
+        "tiles/Running unittests src/lib.rs": [
+          0,
+          0,
+          0
+        ],
+        "tiles/Running tests/allocations.rs": [
+          4,
+          0,
+          0
+        ],
+        "tiles/Running tests/suite.rs": [
+          39,
+          19,
+          0
+        ],
+        "physics-sources/Doc-tests exact_game_physics_sources": [
+          1,
+          0,
+          0
+        ],
+        "rigid-source/Doc-tests exact_game_rigid_source": [
+          0,
+          0,
+          0
+        ],
+        "tiles/Doc-tests exact_game_tiles": [
+          0,
+          0,
+          0
+        ]
+      },
+      "failures": [
+        "tiles/Running tests/suite.rs/cutout::cutout_threshold_depth_blends_and_live_change",
+        "tiles/Running tests/suite.rs/cutout::seeded_cutout_failures_are_refused",
+        "tiles/Running tests/suite.rs/depth::a_pixel_art_view_orders_layers_across_producers",
+        "tiles/Running tests/suite.rs/depth::adjacent_layers_are_distinct_at_both_ends_of_a_range",
+        "tiles/Running tests/suite.rs/depth::five_looks_draw_by_layer_across_producers",
+        "tiles/Running tests/suite.rs/depth::seeded_layer_left_out_of_a_pixel_art_producer_is_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_layer_past_the_near_plane_is_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_reversed_layers_are_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_too_fine_a_layer_step_is_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_unclamped_layers_are_refused",
+        "tiles/Running tests/suite.rs/depth::z_decides_before_layer",
+        "tiles/Running tests/suite.rs/drawing::a_backdrop_on_a_lower_layer_is_behind_the_tiles_at_their_z",
+        "tiles/Running tests/suite.rs/drawing::seeded_layer_left_out_of_the_backdrops_depth_is_refused",
+        "tiles/Running tests/suite.rs/drawing::seeded_number_offsets_are_refused",
+        "tiles/Running tests/suite.rs/drawing::text_and_numbers_share_a_baseline",
+        "tiles/Running tests/suite.rs/every_test_file_is_registered",
+        "tiles/Running tests/suite.rs/gpu::level_pixels_match_the_tile_and_chunk_reports",
+        "tiles/Running tests/suite.rs/render_lens::identical_tile_overlays_draw_in_both_views_and_beside_world_looks",
+        "tiles/Running tests/suite.rs/render_lens::retired_chunks_reuse_parts_before_new_chunks_take_them"
+      ],
+      "linked": [
+        "Running tests/tiles.rs",
+        "Running tests/allocations.rs",
+        "Running tests/suite.rs"
+      ]
+    },
+    "stock_picture": [
+      1,
+      1
+    ],
+    "adapter_picture": [
+      1,
+      1
+    ],
+    "same_results": true,
+    "adapter_outcomes": {
+      "physics-sources/Doc-tests exact_game_physics_sources/physics/sources/src/lib.rs - (line 4) - compile fail": "ok",
+      "physics-sources/Running unittests src/lib.rs/slots::tests::only_accepted_part_pairs_own_names_and_the_last_one_releases_them": "ok",
+      "rigid-source/Running tests/digest.rs/seeded_faults_move_the_digest": "ok",
+      "rigid-source/Running tests/digest.rs/the_fixed_script_has_its_pinned_digest": "ok",
+      "rigid-source/Running tests/heights.rs/a_face_is_one_feature_a_patch_and_a_feature_that_keeps_a_normal_has_its_own_name": "ok",
+      "rigid-source/Running tests/heights.rs/a_first_receipt_over_the_budget_is_refused_whole": "ok",
+      "rigid-source/Running tests/heights.rs/a_fold_has_two_patches_and_a_ridge_keeps_its_edge_and_names_what_lies_beyond": "ok",
+      "rigid-source/Running tests/heights.rs/a_height_that_is_not_finite_is_refused_before_anything_changes": "ok",
+      "rigid-source/Running tests/heights.rs/a_listing_the_tick_does_not_hold_delivers_no_part": "ok",
+      "rigid-source/Running tests/heights.rs/a_part_names_no_point_outside_its_grid": "ok",
+      "rigid-source/Running tests/heights.rs/a_patch_and_a_fold_are_those_of_the_coordinates_handed_over": "ok",
+      "rigid-source/Running tests/heights.rs/a_sample_reports_the_cells_that_read_it_and_those_it_is_a_corner_of_changed_shape": "ok",
+      "rigid-source/Running tests/heights.rs/a_sample_written_reports_the_cells_it_changed_and_no_other_also_after_a_load": "ok",
+      "rigid-source/Running tests/heights.rs/a_store_of_another_history_is_refused_whatever_its_version": "ok",
+      "rigid-source/Running tests/heights.rs/a_strip_binary32_cannot_tell_the_columns_of_is_refused_by_name": "ok",
+      "rigid-source/Running tests/heights.rs/a_window_takes_the_columns_it_reaches_and_coordinates_are_rounded_once": "ok",
+      "rigid-source/Running tests/heights.rs/an_extent_holds_every_part_listed_and_a_height_written_grows_it": "ok",
+      "rigid-source/Running tests/heights.rs/another_grid_is_another_source_and_is_listed_whole": "ok",
+      "rigid-source/Running tests/heights.rs/cells_that_run_on_flat_are_one_patch_with_nothing_between_them_met": "ok",
+      "rigid-source/Running tests/heights.rs/heights_reach_a_tick_through_their_store_alone_and_every_write_is_reported": "ok",
+      "rigid-source/Running tests/heights.rs/one_sample_written_costs_the_same_in_a_grid_sixty_four_times_larger": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_cell_marked_as_changed_in_adjacency_whatever_moved_is_seen": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_collapsed_strip_admitted_is_listed_with_columns_at_one_number": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_coordinate_cut_toward_zero_is_not_the_grids_rounded_once": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_diagonal_taken_flat_gives_a_trough_one_patch": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_first_receipt_refused_with_its_charge_kept_is_seen": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_height_changed_with_no_write_recorded_is_refused": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_height_that_is_not_finite_taken_as_level_is_accepted": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_listing_that_delivers_before_it_is_charged_hands_over_parts_it_refuses": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_patch_for_each_cell_parts_a_flat_run": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_receipt_not_advanced_reports_the_sample_again": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_receipt_of_another_grid_kept_as_this_ones_is_seen": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_retained_charge_that_counts_rows_is_not_the_saved_size": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_revision_that_compares_the_grid_costs_with_its_size": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_sample_that_reaches_the_cells_that_hold_it_misses_the_folds_beside_them": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_a_store_of_another_history_followed_without_proof_loses_what_differs": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_an_adjoining_face_given_the_near_edges_index_does_not_lead_back": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_an_extent_an_edit_leaves_as_it_was_misses_the_height_written": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_edges_met_on_the_rim_alone_cover_a_ridge": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_features_named_within_their_cell_alone_share_names_along_a_ridge": "ok",
+      "rigid-source/Running tests/heights.rs/seeded_planes_read_from_the_cell_indices_hide_a_ridge_between_uneven_cells": "ok",
+      "rigid-source/Running tests/heights.rs/the_face_over_an_edge_names_the_edge_and_leads_back_over_it": "ok",
+      "rigid-source/Running tests/heights.rs/the_retained_charge_is_the_saved_bytes_and_an_unsettled_store_adds_to_it": "ok",
+      "rigid-source/Running tests/motion.rs/a_jump_gives_its_two_ends_apart_and_a_first_appearance_one": "ok",
+      "rigid-source/Running tests/motion.rs/a_layer_that_turns_reaches_a_sleeper_it_is_clear_of_at_both_ends": "ok",
+      "rigid-source/Running tests/motion.rs/a_loaded_game_gives_a_step_the_motion_the_record_and_the_receipt_it_saved": "ok",
+      "rigid-source/Running tests/motion.rs/a_motion_that_is_no_rigid_path_is_refused_before_anything_is_kept": "ok",
+      "rigid-source/Running tests/motion.rs/a_platform_that_rises_under_a_still_body_is_met_from_above": "ok",
+      "rigid-source/Running tests/motion.rs/a_reach_is_rounded_outward": "ok",
+      "rigid-source/Running tests/motion.rs/a_wall_carried_past_a_sleeper_between_the_ends_of_a_tick_reaches_it": "ok",
+      "rigid-source/Running tests/motion.rs/seeded_a_jump_swept_between_its_ends_meets_what_it_passed_over": "ok",
+      "rigid-source/Running tests/motion.rs/seeded_a_motion_taken_unchecked_is_kept_by_a_revision": "ok",
+      "rigid-source/Running tests/motion.rs/seeded_a_reach_of_the_chord_misses_the_middle_of_a_turn": "ok",
+      "rigid-source/Running tests/motion.rs/seeded_a_reach_of_the_end_alone_misses_the_sleeper_a_wall_crosses": "ok",
+      "rigid-source/Running tests/motion.rs/seeded_a_reach_rounded_to_nearest_leaves_a_body_outside": "ok",
+      "rigid-source/Running tests/motion.rs/seeded_a_start_placement_not_saved_is_seen": "ok",
+      "rigid-source/Running tests/motion.rs/seeded_an_approach_measured_in_the_world_misses_a_rising_platform": "ok",
+      "rigid-source/Running tests/tile_faces.rs/a_box_across_a_flat_seam_meets_one_patch_and_no_feature_of_the_seam": "ok",
+      "rigid-source/Running tests/tile_faces.rs/a_box_sliding_off_a_platform_onto_the_solid_beside_it_is_not_caught_by_its_side": "ok",
+      "rigid-source/Running tests/tile_faces.rs/a_diagonal_solid_covers_a_corner_and_a_platform_carries_a_top_on": "ok",
+      "rigid-source/Running tests/tile_faces.rs/a_face_is_one_feature_and_a_feature_that_keeps_a_normal_has_its_own_name": "ok",
+      "rigid-source/Running tests/tile_faces.rs/a_parts_features_are_its_own_whatever_window_edit_or_load": "ok",
+      "rigid-source/Running tests/tile_faces.rs/a_platform_holds_what_comes_down_onto_it_and_what_rests_within_the_slop": "ok",
+      "rigid-source/Running tests/tile_faces.rs/an_outline_is_a_chain_each_side_naming_the_one_before_and_after": "ok",
+      "rigid-source/Running tests/tile_faces.rs/one_tile_removed_reports_it_and_the_sides_it_opens_also_after_a_load": "ok",
+      "rigid-source/Running tests/tile_faces.rs/seeded_a_chunk_reported_for_a_cell_grows_the_report": "ok",
+      "rigid-source/Running tests/tile_faces.rs/seeded_a_platform_that_takes_a_fresh_body_inside_the_slop_takes_one_from_below": "ok",
+      "rigid-source/Running tests/tile_faces.rs/seeded_a_receipt_not_advanced_reports_the_change_again": "ok",
+      "rigid-source/Running tests/tile_faces.rs/seeded_a_side_beside_a_platform_that_holds_as_any_other_pushes_the_box_back": "ok",
+      "rigid-source/Running tests/tile_faces.rs/seeded_an_edit_that_reaches_four_neighbours_misses_the_corner_it_bares": "ok",
+      "rigid-source/Running tests/tile_faces.rs/seeded_exposure_ignored_gives_the_covered_corner_a_normal": "ok",
+      "rigid-source/Running tests/tile_faces.rs/seeded_exposure_ignored_gives_the_seam_features": "ok",
+      "rigid-source/Running tests/tile_faces.rs/seeded_features_named_within_their_tile_alone_share_names_across_a_patch": "ok",
+      "rigid-source/Running tests/tile_faces.rs/seeded_ordinals_from_visit_order_move_with_the_window": "ok",
+      "rigid-source/Running tests/tile_faces.rs/seeded_sides_that_name_no_neighbour_leave_a_stair_unchained": "ok",
+      "rigid-source/Running tests/tiles.rs/a_cell_binary32_cannot_hold_with_the_lines_about_it_is_refused_by_name": "ok",
+      "rigid-source/Running tests/tiles.rs/a_first_receipt_over_the_budget_is_refused_whole": "ok",
+      "rigid-source/Running tests/tiles.rs/a_part_is_its_cell_through_removal_and_another_generation_is_listed_whole": "ok",
+      "rigid-source/Running tests/tiles.rs/a_record_of_another_history_is_refused_whatever_its_count": "ok",
+      "rigid-source/Running tests/tiles.rs/a_record_trimmed_past_a_receipt_or_behind_its_layer_is_refused": "ok",
+      "rigid-source/Running tests/tiles.rs/a_save_whose_record_is_behind_its_layer_is_refused_on_first_sight_in_every_build": "ok",
+      "rigid-source/Running tests/tiles.rs/a_tally_tells_a_kind_from_a_place": "ok",
+      "rigid-source/Running tests/tiles.rs/a_window_costs_its_cells_whatever_the_layer_holds": "ok",
+      "rigid-source/Running tests/tiles.rs/a_write_reports_the_parts_that_differ_and_the_cell_written_alone_changed_shape": "ok",
+      "rigid-source/Running tests/tiles.rs/an_extent_holds_every_part_listed_and_an_edit_grows_it": "ok",
+      "rigid-source/Running tests/tiles.rs/an_unobserved_write_is_refused_and_an_observed_direct_write_is_reported": "ok",
+      "rigid-source/Running tests/tiles.rs/edits_pending_through_a_refused_tick_and_a_load_give_what_a_clean_run_gives": "ok",
+      "rigid-source/Running tests/tiles.rs/one_tile_removed_after_a_load_costs_the_same_in_a_layer_eightfold_or_more_larger": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_a_budget_tested_a_call_at_a_time_never_runs_out": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_a_collapsed_cell_admitted_has_two_lines_at_one_number": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_a_first_receipt_refused_with_its_charge_kept_is_seen": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_a_listing_that_delivers_before_it_is_charged_leaves_parts_behind_a_refusal": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_a_listing_that_reads_its_layer_costs_with_its_size": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_a_part_marked_as_changed_in_adjacency_whatever_moved_is_seen": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_a_receipt_of_another_generation_kept_as_this_ones_is_seen": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_a_record_of_another_history_followed_without_proof_loses_what_differs": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_a_refusal_that_keeps_its_charge_is_seen": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_a_retained_charge_that_counts_rows_is_not_the_saved_size": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_a_revision_that_compares_the_layer_costs_with_its_size": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_a_save_taken_without_proof_seals_a_layer_its_record_does_not_lead_to": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_a_trimmed_record_followed_without_proof_loses_a_write": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_an_extent_an_edit_leaves_as_it_was_misses_the_part_written": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_an_observation_that_compares_every_chunk_costs_with_its_size": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_edits_followed_without_proof_seal_a_write_unreported": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_open_window_faces_miss_the_cell_on_a_grid_line": "ok",
+      "rigid-source/Running tests/tiles.rs/seeded_unmerged_windows_list_a_part_twice": "ok",
+      "rigid-source/Running tests/tiles.rs/the_budget_is_the_ticks_and_a_refusal_names_what_it_lacks": "ok",
+      "rigid-source/Running tests/tiles.rs/the_retained_charge_is_the_saved_bytes_and_an_unsettled_record_adds_to_it": "ok",
+      "rigid-source/Running tests/tiles.rs/windows_are_closed_and_merged_and_list_in_part_order": "ok",
+      "rigid-source/Running unittests src/lib.rs/cells::tests::halving_shares_no_cell_loses_none_and_ends": "ok",
+      "rigid-source/Running unittests src/lib.rs/cells::tests::overlapping_ranges_list_each_cell_once_in_part_order": "ok",
+      "rigid-source/Running unittests src/lib.rs/cells::tests::seeded_halves_that_share_their_middle_count_a_cell_twice": "ok",
+      "rigid-source/Running unittests src/lib.rs/cells::tests::seeded_unmerged_ranges_repeat_a_cell": "ok",
+      "rigid-source/Running unittests src/lib.rs/exact::tests::a_dyadic_number_narrows_only_where_binary32_holds_it": "ok",
+      "rigid-source/Running unittests src/lib.rs/exact::tests::numbers_order_whatever_their_sizes": "ok",
+      "rigid-source/Running unittests src/lib.rs/patch::tests::a_plane_binary32_cannot_hold_is_a_patch_alone": "ok",
+      "rigid-source/Running unittests src/lib.rs/patch::tests::coplanar_facets_share_a_patch_wherever_they_are_read": "ok",
+      "rigid-source/Running unittests src/lib.rs/tally::tests::a_mark_is_of_its_cell_and_its_value_apart": "ok",
+      "tiles/Running tests/allocations.rs/a_tile_sweep_allocates_nothing_once_warm": "ok",
+      "tiles/Running tests/allocations.rs/a_walk_against_tiles_allocates_nothing_once_warm": "ok",
+      "tiles/Running tests/allocations.rs/seeded_a_sweep_that_lists_its_hits_afresh_is_refused": "ok",
+      "tiles/Running tests/allocations.rs/seeded_walks_whose_queries_ask_into_fresh_lists_are_refused": "ok",
+      "tiles/Running tests/suite.rs/character::character_passes_upward_and_lands_on_one_way_tiles": "ok",
+      "tiles/Running tests/suite.rs/character::character_step_height_decides_whether_one_tile_is_walkable": "ok",
+      "tiles/Running tests/suite.rs/character::seeded_solid_one_way_platform_is_refused": "ok",
+      "tiles/Running tests/suite.rs/comparison_tick::a_tick_may_compare_through_save_rollback_and_replay": "ok",
+      "tiles/Running tests/suite.rs/comparison_tick::seeded_root_identity_diverges_at_tick_two": "ok",
+      "tiles/Running tests/suite.rs/cutout::cutout_threshold_depth_blends_and_live_change": "FAILED",
+      "tiles/Running tests/suite.rs/cutout::seeded_cutout_failures_are_refused": "FAILED",
+      "tiles/Running tests/suite.rs/depth::a_pixel_art_view_orders_layers_across_producers": "FAILED",
+      "tiles/Running tests/suite.rs/depth::adjacent_layers_are_distinct_at_both_ends_of_a_range": "FAILED",
+      "tiles/Running tests/suite.rs/depth::five_looks_draw_by_layer_across_producers": "FAILED",
+      "tiles/Running tests/suite.rs/depth::seeded_layer_left_out_of_a_pixel_art_producer_is_refused": "FAILED",
+      "tiles/Running tests/suite.rs/depth::seeded_layer_past_the_near_plane_is_refused": "FAILED",
+      "tiles/Running tests/suite.rs/depth::seeded_reversed_layers_are_refused": "FAILED",
+      "tiles/Running tests/suite.rs/depth::seeded_too_fine_a_layer_step_is_refused": "FAILED",
+      "tiles/Running tests/suite.rs/depth::seeded_unclamped_layers_are_refused": "FAILED",
+      "tiles/Running tests/suite.rs/depth::z_decides_before_layer": "FAILED",
+      "tiles/Running tests/suite.rs/drawing::a_backdrop_on_a_lower_layer_is_behind_the_tiles_at_their_z": "FAILED",
+      "tiles/Running tests/suite.rs/drawing::seeded_layer_left_out_of_the_backdrops_depth_is_refused": "FAILED",
+      "tiles/Running tests/suite.rs/drawing::seeded_number_offsets_are_refused": "FAILED",
+      "tiles/Running tests/suite.rs/drawing::text_and_numbers_share_a_baseline": "FAILED",
+      "tiles/Running tests/suite.rs/every_test_file_is_registered": "FAILED",
+      "tiles/Running tests/suite.rs/far::a_far_tile_is_named_by_its_cell_in_a_hit_and_a_changed_chunk": "ok",
+      "tiles/Running tests/suite.rs/far::seeded_a_part_packed_in_16_bits_an_axis_is_refused": "ok",
+      "tiles/Running tests/suite.rs/fixture::scenario_runs_jumps_and_stops_at_the_wall": "ok",
+      "tiles/Running tests/suite.rs/gpu::level_pixels_match_the_tile_and_chunk_reports": "FAILED",
+      "tiles/Running tests/suite.rs/layer::queries_use_the_collision_contact_and_one_way_direction": "ok",
+      "tiles/Running tests/suite.rs/layer::text_cells_negative_chunks_rectangles_and_saves": "ok",
+      "tiles/Running tests/suite.rs/picture::cycling_over_1024_chunks_reclaims_slots_and_bounds_style_rebuilds": "ok",
+      "tiles/Running tests/suite.rs/picture::more_than_1024_live_chunks_refuses_with_e0406_before_mutating": "ok",
+      "tiles/Running tests/suite.rs/picture::only_the_changed_chunk_rebuilds_at_two_sizes": "ok",
+      "tiles/Running tests/suite.rs/picture::replacing_and_reordering_removes_the_old_picture": "ok",
+      "tiles/Running tests/suite.rs/picture::seeded_full_rebuild_is_refused": "ok",
+      "tiles/Running tests/suite.rs/picture::seeded_replacement_retaining_old_records_is_refused": "ok",
+      "tiles/Running tests/suite.rs/picture::two_views_sharing_an_owner_keep_distinct_caches_and_teardown": "ok",
+      "tiles/Running tests/suite.rs/render_lens::identical_tile_overlays_draw_in_both_views_and_beside_world_looks": "FAILED",
+      "tiles/Running tests/suite.rs/render_lens::retired_chunks_reuse_parts_before_new_chunks_take_them": "FAILED",
+      "tiles/Running tests/suite.rs/render_lens::seeded_retired_part_leak_is_refused": "ok",
+      "tiles/Running tests/suite.rs/render_lens::seeded_shared_scope_cache_is_refused": "ok",
+      "tiles/Running tests/suite.rs/render_lens::seeded_tile_order_using_admitted_coordinates_is_refused - should panic": "ok",
+      "tiles/Running tests/suite.rs/render_lens::tile_order_reads_uploaded_y": "ok",
+      "tiles/Running tests/suite.rs/review::collision_queries_accept_both_coordinate_edges": "ok",
+      "tiles/Running tests/suite.rs/review::diagonal_work_is_linear_and_bounded": "ok",
+      "tiles/Running tests/suite.rs/review::equal_distance_hits_order_by_entity_then_cell": "ok",
+      "tiles/Running tests/suite.rs/review::nonfinite_motion_is_refused_before_bounds": "ok",
+      "tiles/Running tests/suite.rs/review::one_way_is_not_solid_or_an_overlap_from_below": "ok",
+      "tiles/Running tests/suite.rs/review::ray_inside_is_origin_without_penetration": "ok",
+      "tiles/Running tests/suite.rs/review::rays_accept_every_finite_nonzero_direction": "ok",
+      "tiles/Running tests/suite.rs/review::rectangles_resolve_each_chunk_once_and_refuse_repeated_resolution": "ok",
+      "tiles/Running tests/suite.rs/review::seeded_bounding_rectangle_scan_is_refused": "ok",
+      "tiles/Running tests/suite.rs/review::seeded_distance_entity_order_omitting_cell_is_refused": "ok",
+      "tiles/Running tests/suite.rs/review::seeded_fringe_validation_is_refused_at_both_edges": "ok",
+      "tiles/Running tests/suite.rs/review::seeded_normalization_and_nan_masking_are_refused": "ok",
+      "tiles/Running tests/suite.rs/review::seeded_one_way_from_every_side_is_refused": "ok",
+      "tiles/Running tests/suite.rs/review::seeded_ray_using_sweep_semantics_is_refused": "ok",
+      "tiles/Running tests/suite.rs/source::a_ray_and_a_sweep_see_a_tile": "ok",
+      "tiles/Running tests/suite.rs/source::a_tile_beneath_a_resting_sensor_makes_and_ends_a_pair_visiting_its_chunk_alone": "ok",
+      "tiles/Running tests/suite.rs/source::seeded_an_update_that_visits_every_sensor_is_refused": "ok",
+      "tiles/Running tests/suite.rs/source::seeded_triggers_that_revisit_only_moved_colliders_are_refused": "ok"
+    },
+    "invocation_count": 180,
+    "fixture": "0x6db0ca6627821aa9",
+    "arrival_modes": 2,
+    "passed": false
   }
 }
