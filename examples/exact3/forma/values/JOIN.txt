@@ -3,3 +3,5 @@ measure.lsrk
 motion.lsrk
 family.lsrk
 shadow.lsrk
+residual.lsrk
+tokens.lsrk
