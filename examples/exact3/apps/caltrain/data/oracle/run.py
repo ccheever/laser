@@ -53,6 +53,7 @@ def compile_rs(path,dest,crates,*args):
     for c in crates: cmd+=['--extern',c+'='+libs[c]]
     run(3 if 'adapter' in str(path) or '--test' in args else 2,*cmd)
 deps=[pkg.replace('-','_')]+(['exact_data_seam'] if name=='data' else [])
+refdeps=deps.copy()
 compile_rs(root/'oracle/ref.rs','reference',deps)
 vectors=run(2,'./reference')
 Path('oracle/vectors.txt').write_text(vectors)
@@ -113,17 +114,12 @@ if name=='data':
     deps='caltrain_data contract exact_core_engine exact_core_plan exact_data_seam exact_engine_api exact_engine_carrier exact_plan exact_scene'.split()
     replace('caltrain',app/'src/lib.rs',deps)
     tests(app/'tests/app.rs',deps+['caltrain'])
-else:
-    for a in artifacts:
-        if a['reason']=='build-script-executed' and (Path(a['out_dir'])/'terminal_links.rs').exists() and pkg in a['package_id']:
-            os.environ['OUT_DIR']=a['out_dir']
-    deps=['exact_plan','exact_terminal','contract']
-    if name=='vim':
-        deps.append('exact_js_ibex_compile')
-        units('buffer')
-        tests(adapter,deps,*link)
-    else:
-        deps.append('exact_markdown')
-    crate=pkg.replace('-','_')
-    replace(crate,adapter,deps,*link)
-    tests(next((app/'tests').glob('*.rs')),deps+[crate])
+
+# Repeat the same Rust input generator through the integrated public API.
+compile_rs(root/'oracle/ref.rs','through_k',refdeps,'-L','.')
+actual=run(3,'./through_k')
+if actual!=vectors:
+    import difflib
+    raise SystemExit(''.join(difflib.unified_diff(vectors.splitlines(True),actual.splitlines(True)))[:1600])
+e['adapter_vectors']=len(actual.splitlines())
+save()

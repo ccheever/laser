@@ -9,7 +9,8 @@ VmHWM:	    2312 kB
 
 ## Whole schedule
 
-The seam has no port here. value.lsrk and wire.lsrk provide a local typed
+The vendored seam has no DataSource or canvas binding yet. The local
+value.lsrk and wire.lsrk provide a typed
 value transport. The host converts Value trees and invokes canvas methods.
 K validates fields, assigns all reply storage, owns error precedence and
 computes train ordering in a fixed 192-slot workspace. A short output is
@@ -26,3 +27,10 @@ the expected rounded meters on the vectors, with no bitwise promise for
 distance_m or its extreme inputs. See evidence.json for Lean residuals,
 mutations and unmodified integration counts. The small benchmark excludes
 decoding, board sorting and canvas delivery.
+
+Large dates need separate cursors for unique refresh times and visible
+departures. A one millisecond increment may round to the same value.
+Preserve the order of the already sorted boards when multiple times round
+together. The 117 cases include signed infinite train timestamps and extreme
+finite day values. The native adapter regenerated the same 117 vectors.
+The base libm directory currently has no implemented sine or inverse sine.

@@ -17,4 +17,4 @@ Indices are u32 and portable byte totals are u64.
 Set RUST_TREE to the pinned workspace and supply LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR and CARGO_TARGET_DIR. Run ./check.sh for evidence or
 ./check.sh bench for raw paired samples.
-The Rust oracle and benchmark contain 237 lines. The adapter including constant declarations contains 276 lines. The check recompiles the original caltrain app and its tests against the K-backed library.
+The Rust oracle and benchmark contain 255 lines. The adapter including constant declarations contains 276 lines. The check recompiles the original caltrain app and its tests against the K-backed library.
