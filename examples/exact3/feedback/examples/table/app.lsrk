@@ -1,0 +1,26 @@
+from "rows.lsrk" import Row, Slot, probe, put
+
+fn init(edit slots: Arena[Slot]) -> bool:
+	let empty=Slot(used: false, row: Row(key: 0, value: 0))
+	for i in 0..<4:
+		if not slots.push(empty): return false
+	return true
+
+@export_abi
+pub fn lookup(key: u32) -> u64:
+	var slots: Arena[Slot]=arena_new(0)
+	if not init(edit slots:): return 18446744073709551615
+	for i in 0..<4:
+		if not put(edit slots:, row: Row(key: 2+4*i, value: 10+i)): return 18446744073709551615
+	if not put(edit slots:, row: Row(key: 6, value: 99)): return 18446744073709551615
+	let p=probe(slots:, key:)
+	if p==slots.len or not slots.at(p).used: return 0
+	return as_u64(slots.at(p).row.value)+1
+
+pub fn test_table() -> bool:
+	var slots: Arena[Slot]=arena_new(0)
+	if not init(edit slots:): return false
+	for i in 0..<4:
+		if not put(edit slots:, row: Row(key: i, value: 0)): return false
+	if put(edit slots:, row: Row(key: 4, value: 1)): return false
+	return lookup(6)==100 and lookup(10)==13 and lookup(14)==14 and lookup(18)==0

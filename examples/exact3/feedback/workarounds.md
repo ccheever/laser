@@ -1137,6 +1137,83 @@ pub fn test_byte() -> bool:
 	return at(b"ab", 1)==98 and at(b"ab", 4294967296)==0 and rest(b"ab", 1)==1 and rest(b"ab", 4294967297)==0
 ```
 
+## Moving storage into K
+
+Start with one operation. The [Rust comparison](examples/adapter/check.rs)
+owns a `Vec<Row>` and a `HashMap<u32, Row>`. Both hold keys 2, 6, 10 and
+14 with values 10 through 13. Change the value at 6 to 99 and look up
+a key. Copy either directory below to get a complete K implementation.
+Run `python3 examples/check.py` from `feedback/` to test both and the adapter.
+
+These examples rebuild four rows per call so the same code works on
+wasm32. In a batch, create the arena once outside the loop and lend it
+to each operation. For persistent native state see 25. Measure growth,
+ordering, refusal and lifetime against the real port before marking a
+coverage row complete.
+
+### Sorted rows
+
+[store/collection](../store/collection/research.md) uses a sorted directory
+for pending writes. For a small sorted lookup, replace
+`rows.binary_search_by_key(&key, |r| r.key)` and `rows[at].value = 99`
+with [rows.lsrk](examples/sorted/rows.lsrk) and [app.lsrk](examples/sorted/app.lsrk).
+
+```text
+from "rows.lsrk" import Row, append, lower
+```
+
+The caller owns `var rows: Arena[Row]=arena_new(0)`. The sibling
+borrows it to append strictly increasing keys. Test each push. `lower`
+returns the first possible position, including `rows.len` after the last
+row. For a key already inserted, write `rows[at]=Row(key: 6, value: 99)`.
+For a query test `i==rows.len or rows.at(i).key!=key` before using the
+value. The empty case and a duplicate append are in `test_sorted`.
+
+### A table with linear probing
+
+For a bounded map whose caller needs no iteration order, copy
+[table/rows.lsrk](examples/table/rows.lsrk) and
+[table/app.lsrk](examples/table/app.lsrk). Replace
+`map.get_mut(&6).unwrap().value = 99` with
+`put(edit slots:, row: Row(key: 6, value: 99))` and check its result.
+
+`Slot` holds a presence flag and a row. This leaves key zero available.
+The arena starts with four empty slots. All four example keys hash to
+slot 2, so insertion visits 2, 3, 0 and 1. A lookup stops on an empty
+slot, a match or one complete circuit. Even when full, the table accepts
+an update. An absent fifth key returns false. There is no deletion.
+Clearing a slot in the middle of a collision chain would hide later keys.
+
+### A choice made now or saved for later
+
+[web/modes](../web/modes/research.md) has a closed visitor. The
+[small Rust example](examples/choice/check.rs) selects between two
+`&dyn Fn(u32) -> u32` bodies. In [K](examples/choice/app.lsrk) a caller
+that knows the operation writes `apply(3, square)`. To queue the choice,
+store `Job(arg: 3, rule: Rule.Square)`. At execution `match rule:` chooses
+one named body. The check compares both choices on 0, 1, 3 and 65535.
+The checked products fit on this domain. See 15 for an editable visitor.
+
+### What the adapter checks
+
+The [adapter](examples/adapter/adapter.rs) converts a host index to
+`u32`, calls `laser_lookup` and checks the status before reading its
+answer. Zero encodes absence. A value plus one fits in `u64` even at
+`u32::MAX`. The all-ones word signals refusal. Only the comparison builds
+the Rust collections. The adapter holds no rows and performs no search.
+
+For each library the native comparison and [wasm caller](examples/adapter/lookup.cjs)
+check 0 through 19 and `u32::MAX`. Equality alone misses a Rust fallback.
+The [fault test](examples/adapter/check.py) also links the adapter against
+[a second K implementation](examples/adapter/probe.lsrk) that returns
+the key itself, including for a missing key. The same adapter must now
+return `Some(0)` for zero. One scratch copy skips K and computes the
+Rust answer. Another calls K and overwrites its answer with Rust's.
+Both agree with the original reference. Both must fail the second
+comparison at zero, printing `Rejected skip` and `Rejected replace`.
+Compilation errors and unrelated failures never count as detections.
+See R9 and R10.
+
 ## The Rust side
 
 ### R1. cargo 1.100.1 creates no `target/<profile>/deps`

@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import sys
 
 HERE = Path(__file__).resolve().parent
 LASER = os.environ.get("LASER", "laser")
@@ -43,10 +44,23 @@ def build(name, out):
             set(result["arms"]) != {"native-o3", "native-asan-ubsan", "pilot"}):
         raise RuntimeError(result)
     run("node", HERE / "tests.cjs", str(result["passed"]), cwd=out)
+    if name == "choice":
+        run("rustc", "--edition=2024", src / "check.rs", "-C", "link-arg=libapp.a",
+            "-o", "compare", cwd=out)
+        run(out / "compare", cwd=out)
+    if name in ("sorted", "table"):
+        probe = out / "probe"
+        probe.mkdir()
+        lib = probe / "libprobe.a"
+        run(LASER, "build", HERE / "adapter/probe.lsrk", "--target=native64",
+            "--release", "--lean", "--emit-abi", probe, "--static-lib", lib, cwd=out)
+        run("node", HERE / "adapter/lookup.cjs", cwd=out)
+        run(sys.executable, HERE / "adapter/check.py", out / "libapp.a", lib, cwd=out)
 
 
 if __name__ == "__main__":
-    for example in ("nested", "edits", "rows", "arena", "pred", "visitor", "owner"):
+    for example in ("sorted", "table", "choice", "nested", "edits", "rows",
+                    "arena", "pred", "visitor", "owner"):
         with tempfile.TemporaryDirectory(prefix=example + "-") as tmp:
             build(example, Path(tmp))
         print("PASS", example, flush=True)

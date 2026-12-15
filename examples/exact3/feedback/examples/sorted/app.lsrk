@@ -1,0 +1,19 @@
+from "rows.lsrk" import Row, append, lower
+
+@export_abi
+pub fn lookup(key: u32) -> u64:
+	var rows: Arena[Row]=arena_new(0)
+	for i in 0..<4:
+		if not append(edit rows:, row: Row(key: 2+4*i, value: 10+i)): return 18446744073709551615
+	let at=lower(rows:, key: 6)
+	rows[at]=Row(key: 6, value: 99)
+	let i=lower(rows:, key:)
+	if i==rows.len or rows.at(i).key!=key: return 0
+	return as_u64(rows.at(i).value)+1
+
+pub fn test_sorted() -> bool:
+	var rows: Arena[Row]=arena_new(0)
+	if lower(rows:, key: 0)!=0: return false
+	let r=Row(key: 2, value: 10)
+	if not append(edit rows:, row: r) or append(edit rows:, row: r): return false
+	return lookup(2)==11 and lookup(6)==100 and lookup(14)==14 and lookup(3)==0 and lookup(15)==0
