@@ -69,7 +69,8 @@ pub fn cc_changed(ids: Slice[u32], edit slots: Slice[u64]) -> u32:
 	for i in 0..<ids.len:
 		let key=as_u64(ids[i])+1
 		var p=(ids[i]*%2654435761)%slots.len
-		while slots[p]!=0 and slots[p]!=key:
+		for probe in 0..<slots.len:
+			if slots[p]==0 or slots[p]==key: break
 			p+=1
 			if p==slots.len: p=0
 		if slots[p]==0:

@@ -2,8 +2,11 @@ use crate::k::*;
 impl Reading {
     pub fn of(phases: &[(String, u64)], changes: &[usize], bytes: usize) -> Self {
         let d = crate::drive::reading(phases);
-        assert_eq!(d[6] & 2, 0, "no subject has a layout entry");
-        assert_eq!(d[9] as usize, changes.len(), "a count for each attempt");
+        match cc_attempts(d[6], d[9], changes.len() as u64).unwrap() {
+            0 => {}
+            1 => panic!("no subject has a layout entry"),
+            _ => panic!("a count for each attempt"),
+        }
         Self {
             work: d[7] as f64,
             input: d[0] as f64,
@@ -41,16 +44,37 @@ pub(crate) fn why(x: f64, bound: f64) -> String {
     let n = ec_error(code, x.to_bits(), bound.to_bits(), &mut d).unwrap();
     String::from_utf8(d[..n as usize].to_vec()).unwrap()
 }
-pub fn judge(name: &str, law: Law, reads: &[f64]) -> Vec<String> {
-    let g = growths(law, reads);
+fn message(name: &str, l: Law, p: &[u64]) -> String {
+    let mut dst = vec![0; name.len() + 1024];
+    let len = cc_verdict(name.as_bytes(), l as u32, p, &mut dst).unwrap();
+    assert_ne!(len, u32::MAX);
+    dst.truncate(len as usize);
+    String::from_utf8(dst).unwrap()
+}
+fn print_reading(name: &str, l: Law, reads: &[f64]) {
+    let g = growths(l, reads);
     println!(
         "LAW core {name} {} judged {g:?}",
         cc_ratio(reads[0], reads[3]).unwrap()
     );
-    g.into_iter()
-        .filter_map(|(a, b, x, bound)| {
-            let msg = why(x, bound);
-            (!msg.is_empty()).then(|| format!("{name} from {a} to {b}: {msg}"))
+}
+pub fn judge(name: &str, law: Law, reads: &[f64]) -> Vec<String> {
+    print_reading(name, law, reads);
+    (1..4)
+        .filter_map(|i| {
+            let a = cc_base(law as u32, i).unwrap();
+            let msg = message(
+                name,
+                law,
+                &[
+                    0,
+                    u64::from(i),
+                    0,
+                    reads[a as usize].to_bits(),
+                    reads[i as usize].to_bits(),
+                ],
+            );
+            (!msg.is_empty()).then_some(msg)
         })
         .collect()
 }
@@ -83,46 +107,21 @@ fn run(
     d[..len as usize]
         .chunks_exact(5)
         .filter_map(|p| {
-            let tag = p[0] % 10;
-            let label = match tag {
-                0 => String::new(),
-                1 => " input".into(),
-                2 => " acknowledge".into(),
-                6 => format!(" blocked take {}", p[2]),
-                _ => format!(" take {}", p[2]),
-            };
-            let law = if tag >= 6 { Law::Flat } else { l };
-            if p[0] >= 10 {
-                let j = 2 * p[1] as usize;
-                values[j] = f64::from_bits(p[3]);
-                values[j + 1] = f64::from_bits(p[4]);
-                if j == 2 {
-                    let g = growths(law, &values);
-                    println!(
-                        "LAW core {name}{label} {} judged {g:?}",
-                        cc_ratio(values[0], values[3]).unwrap()
-                    );
-                }
-                return None;
+            if p[0] < 10 {
+                return Some(message(name, l, p));
             }
-            let i = p[1] as usize;
-            let b = SIZES[i];
-            let (x, y) = (p[3], p[4]);
-            Some(match tag {
-                3 => format!("{name} take at {b}: {x} blocked takes beside {y} revisions"),
-                4 => format!(
-                    "{name} take: {x} attempts at {} and {y} at {b}, or others",
-                    SIZES[0]
-                ),
-                _ => {
-                    let a = SIZES[cc_base(law as u32, i as u32).unwrap() as usize];
-                    let msg = why(
-                        cc_ratio(f64::from_bits(x), f64::from_bits(y)).unwrap(),
-                        cc_bound(law as u32).unwrap(),
-                    );
-                    format!("{name}{label} from {a} to {b}: {msg}")
-                }
-            })
+            let j = 2 * p[1] as usize;
+            values[j] = f64::from_bits(p[3]);
+            values[j + 1] = f64::from_bits(p[4]);
+            if j == 2 {
+                let law = cc_series_law(l as u32, p[0] as u32).unwrap();
+                print_reading(
+                    &message(name, l, p),
+                    [Law::Flat, Law::Residual, Law::Bulk][law as usize],
+                    &values,
+                );
+            }
+            None
         })
         .collect()
 }
@@ -153,41 +152,47 @@ pub fn rows_name(s: Subject, op: Op, n: usize) -> String {
 pub fn rows_whole(op: Op, r: &Reading) -> f64 {
     cc_whole(op.tag().0, r.work, r.bytes as u64).unwrap()
 }
-pub fn judge_rows(mut read: impl FnMut(Subject, Op, usize) -> Reading) -> Vec<String> {
-    let laws = SIZES.map(rows_laws);
+fn collect_groups(notes: bool, mut read: impl FnMut(u32, usize, u64) -> Reading) -> Vec<String> {
     let mut out = vec![];
-    for (i, &(s, op, l)) in laws[0].iter().enumerate() {
-        let reads: Vec<_> = SIZES
-            .iter()
-            .zip(&laws)
-            .map(|(&n, m)| read(m[i].0, m[i].1, n))
-            .collect();
-        let shown = Op::row(SIZES[0], i as u32).0 & (1 << 24) != 0;
+    for i in 0.. {
+        let t = cc_group(notes, i).unwrap();
+        if t == 0 {
+            break;
+        }
+        let mut dst = [0; 64];
+        let len = cc_subject_name(notes, i, &mut dst).unwrap();
+        let name = std::str::from_utf8(&dst[..len as usize]).unwrap();
+        let law = [Law::Flat, Law::Residual, Law::Bulk][((t >> 16) & 255) as usize];
+        let shown = t & (1 << 24) != 0;
+        let readings = [0, 1, 2, 3].map(|j| read(i, cc_size(j).unwrap() as usize, t));
         out.extend(run(
-            &rows_name(s, op, SIZES[0]),
-            l,
-            DECODE,
-            &reads,
+            name,
+            law,
+            if notes { NOTES_DECODE } else { DECODE },
+            &readings,
             shown,
-            false,
+            notes,
             true,
         ));
     }
     out
 }
+pub fn judge_rows(mut read: impl FnMut(Subject, Op, usize) -> Reading) -> Vec<String> {
+    collect_groups(false, |i, n, _| {
+        let (t, op) = Op::row(n, i);
+        read(
+            [
+                Subject::Rows,
+                Subject::Scroll,
+                Subject::List,
+                Subject::Window,
+                Subject::Parent,
+            ][(t & 255) as usize],
+            op,
+            n,
+        )
+    })
+}
 pub fn judge_notes(mut read: impl FnMut(usize, usize) -> Reading) -> Vec<String> {
-    let mut out = vec![];
-    for (i, name, _) in NOTES {
-        let law = [Law::Flat, Law::Residual, Law::Bulk][cc_turn((i - 1) as u32).unwrap() as usize];
-        out.extend(run(
-            name,
-            law,
-            NOTES_DECODE,
-            &SIZES.map(|n| read(i, n)),
-            true,
-            true,
-            true,
-        ));
-    }
-    out
+    collect_groups(true, |_, n, t| read((t >> 32) as usize, n))
 }
