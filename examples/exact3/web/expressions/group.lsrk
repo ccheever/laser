@@ -64,4 +64,8 @@ fn web_expressions_group(rows: Arena[WebExpressionsEntry], count, end, mode: u32
 		meta[0]=0
 		meta[1]=count
 		return p
+	if mode==4:
+		meta[0]=0
+		meta[1]=count
+		return web_expressions_put(edit dst:, pos: 0, text: packed.as_slice())
 	return web_dataset_emit(native: mode==2, fields: packed.as_slice(), edit meta:, edit dst:)

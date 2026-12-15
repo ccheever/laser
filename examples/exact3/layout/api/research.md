@@ -1232,3 +1232,172 @@ command. The two targets each approved 7,290 of 12,679 sites and
 kept 5,389 residual checks. All three builds used the same joined K
 source and passed all 72 tests on each of the three execution arms.
 The macOS frontend and host still need the coordinator's recheck.
+
+### Record imports and residual checks on Updates 4 and 5
+
+The field probe now imports the same definition in a caller and a
+reader. It constructs numeric fields with literals of the right kind
+and reads a real field across the call boundary. Both targets build
+39 of 137 definitions on 9d7587d8 and on 91ed8193. The gain comes
+from LaTabSize, LaFontMetrics and LaDeterministicShaper. Every failure
+reported that public record fields must be fixed-width integers,
+f32 or f64. The remaining 98 use a boolean, a sum or a nested record.
+Every file group still needs at least two rejected types.
+
+For the integrated sources at d11659d6f both targets approved 7,404
+of 12,927 sites on Update 4. Update 5 approved 7,420 on the same
+source, leaving 5,507 checked at run time. Pairing the residuals by
+function, check kind and byte span text removed 16 overflow checks
+on widened sums, including both one-based bookmark positions. No
+new residual appeared on either target in that comparison.
+
+For a separate comparison against Update 3, compiling the older joined
+source from 2d45cf0e5 on Update 5 approved 7,311 of 12,679 sites per
+target, up from 7,290. Four arithmetic checks appeared and 25 checks
+disappeared. The four concern subtracting FIFO length in la_graph_room,
+adding the child side in la_line_descend, the saved destination index
+in la_tree_move_at and a handle position in the old la_txn_review_answer.
+Keep the runtime checks. The current transaction review uses a bounded
+window and a different handle position. Changes to group sources
+between the two snapshots introduced 206 residual sites and removed
+67 more. Comparing only the overall totals would mix those edits with
+the compiler difference.
+
+During rollout a retained proof check rejected base_cbrt in the
+unmodified cube source. After both tools were deployed, identical
+input passed native and Wasm verification. The combined build and
+72 tests passed again. Keep the published math files unchanged.
+
+### High product after Update 5
+
+Retested the nine-line reduction, the original combined source at
+aa1a78cb3 and the current combined source with the original published
+lu_product. The same clang 18 frontend and LLVM 22.1.6 optimizer and
+backend emitted an unresolved __multi3 in all three main objects. The
+new compiler supplied wide.c to the linker as a lazy definition.
+All three linked. Both complete modules had zero imports and passed
+66,112 comparisons. No private runtime or group source change was
+needed. The tested root manifest still uses the two-digit carry
+implementation also used by the graph gate.
+
+### Native stack for long histories
+
+The original 1,536-operation prefixes remain in the batch test.
+With shared slice windows and explicit fuel, a single test now fits
+all 294,912 requests of the longest sliding history. The largest
+simultaneously live directory uses 524,369 index words and 131,329
+pool words. With an 8 MiB stack the Pilot and optimized executable
+passed that fixture, but the sanitizer executable returned no output.
+A 64 MiB soft limit let all three finish. A control observed the
+8 MiB soft limit again after the test. The additional tests replay
+the unmodified bytes and keep all the earlier continuation image
+comparisons. The physical storage and callback limitations still
+apply to the pages.rs claim.
+
+### Cargo release examples
+
+Disabling LTO in the whole check made the stock paid_by_use test
+report that no_leaf linked lines::LineRecord. The release examples
+depend on the workspace profile. Set CARGO_PROFILE_RELEASE_LTO=false
+only when producing an rlib for a separate rustc invocation. Rechecking
+the original release examples and the two 112-test suites passed.
+
+### Host record slice on 91ed8193
+
+A read-only Slice[LaSample] now works on both targets. The native
+binding still takes &[LaSample]. Replaced the benchmark slab and
+its view with a local numeric record and a slice. For the Wasm check
+the Rust driver writes each of its 1,024 rows, the original single-row
+answers and the whole checksum outside the timed interval. The module
+matched every answer and the batch sum of 8679704305204764678.
+A separate local Arena[u8] probe filled initialized bytes, edited the
+borrowed slice and summed a read-only loan. Its three-arm test and
+four direct Wasm cases passed. No production arena handle crosses the
+ABI in either check.
+
+The first new benchmark build failed to get the LLVM bitcode section
+from an rlib built without LTO. This driver passes -Clto=thin, so
+build its own rlib with the same thin-LTO profile. The other plain
+rustc consumers still use standalone objects. See the [samples](oracle/host-update5-samples.csv)
+for 15 rotating triplets of 1,048,576 calls per arm. Median times in
+nanoseconds were 5,544,413 for stock Rust, 4,254,207 for K and
+5,651,765 for repeated Rust. The paired K differences at ranks
+3, 8 and 13 were -31.12%, -23.78% and -22.03%. The host recorded
+zero allocated bytes per timed arm and the input occupied 40,960
+bytes. Load average was 135.69. These are local baseline data.
+
+### Cold drain and release reservation on 91ed8193
+
+In the joined replay at 1fc2726fa the peer runner took exactly the
+same private fixtures as the small session join. Both targets admitted
+7,460 of 13,001 Lean sites. The native three-arm run passed 24 batches
+of 1,024 host and 480 forward cases, 13 batches for 205 projections
+and 37 session fixtures. The earlier hand-maintained source list left
+out two cold tests and failed the count assertion at 72. All 13 cold
+mutants failed at least one test in the focused join. The first drain
+fixture initially used zero starting slots and exercised insertion
+instead of saving an existing node. Initializing the three original
+slots made the short journal fail at the intended point.
+
+The next fixture drives three layout runs against one live observation.
+A replay changes just the parent epoch and run. A new offer with a
+saturated break edge must leave the saved clone live, the old row
+visible and the drain index unchanged. A retry with space for the
+edge must succeed even though the single journal slot is now full.
+Rollback restores the first row and all its references.
+
+A final release, retain and second release of one fragment incorrectly
+requested two FIFO entries. The old preflight subtracted one from the
+reference count on every release. The graph instead keeps the final
+reference for the queued drain. With one available FIFO entry the case
+returned 3 on all three arms. Track physical and reserved counts
+separately while simulating the ordered prefix. A fourth, unmatched
+release still fails with ample FIFO space. Reject short operation
+headers and counts outside the supplied slice before narrowing to u32.
+
+### Structural rollback on 91ed8193
+
+Two K-owned trees use a job with two root nodes and one existing child.
+An insert takes the next ordinal, then a move changes its parent. The
+transaction records the previous parent epochs and the first ordinal.
+At rollback the detached child stays unparented while the ancestor
+allowance is empty. The next step finishes that walk. Only the following
+step can reattach the node. Undoing the insert erases the slot even when
+the last walk still needs credit. The owner sequence survives until that
+walk returns. At commit the inserted node remains with its new parent.
+These tests reject a foreign frame slot, a stale token, a differently
+ordered finish and a direction change. The session still needs a provider
+to lend the tree actually used by the recursive solver.
+
+An initial fixture used the reserved word move as a binding and was
+refused with LSR0002. With the binding renamed, 41 focused session
+controls passed in native O3, native ASan/UBSan, Pilot and Wasm. Ten
+new mutations and four shared field and walk mutations were rejected.
+The full join at 2d355e838 passed 78 three-arm tests. Lean approved
+7,493 of 13,045 sites per target. The remaining 5,552 sites retain
+checks. The module had zero imports and passed 66,112 comparisons.
+
+### Linking both kinds of Rust driver
+
+After refreshing only the compiler pin in a scratch lists checkout,
+all 112 observed tests passed but linking lists/oracle/make.rs failed
+with "Can't find section .llvmbc". That driver uses -Clto=thin.
+The shared rust() helper had produced an rlib with native objects
+only. Keep those objects for plain rustc and embed bitcode for
+consumers using LTO. Cargo's release tests still use their original
+profile. The helper adds -Cembed-bitcode=yes through the target
+configuration to retain target-specific --extern flags. When the
+caller already sets the higher-priority RUSTFLAGS or its encoded
+equivalent, append to that setting instead.
+
+Both lists/oracle/make.rs with thin LTO and oracle/storage/session.rs
+without it linked against a single exact-layout rlib. Repeating with
+and without a target-specific flag passed. The pin assertions are
+unchanged and still reject stale records.
+
+In the isolated lists rerun the only changes from e3e8811a3 were the
+group pin and the shared Rust helper from 92d1e7401. The group gate
+passed. It matched 307 normalized rows, ran 129 tests on all three
+arms and in Wasm, rejected 71 seeded mutants and 27 skipped bindings,
+and passed 112 release layout, 65 release grid and six publication
+tests. The pin in the group directory still requires its owner's update.

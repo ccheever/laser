@@ -131,24 +131,33 @@ and selection callbacks. The K library does no system I/O.
 ## Scope of the evidence
 
 `oracle/record.py` links the unmodified crate. Rust generates 142 rectangle
-cases, 683 calls and completions, and 13 digest prefixes. The three K
-builds run all the rectangular and rig rows, private protocol checks and
+cases, 809 calls and completions, 114 panic texts, 209 boundary texts and
+13 digest prefixes. The three K builds run all the rectangular and rig
+rows, render every recorded panic text, run private protocol checks and
 the first three prefixes. Optimized native and wasm32 also run all 13
-prefixes through tick 600. The complete integration suites run on native.
-A separate recording facade re-executes the original public tests and
-internal projection tests against both subjects. It compares 139 ordered
-binary traces, retaining lengths and SHA-256 in `oracle/traces.json`.
-Computed floating-point NaNs compare by class. Other float results compare
-by bits, including signed zeros. Copied input words retain their raw bits. Two clamp tests
-exercise game-data alone and the Send test checks trait bounds only.
+prefixes through tick 600; wasm32 renders the same 323 texts. The
+complete integration suites run on native. A separate recording facade
+re-executes the original public tests and internal projection tests
+against both subjects. It compares 139 ordered binary traces, retaining
+lengths and SHA-256 in `oracle/traces.json`. Computed floating-point NaNs
+compare by class. Other float results compare by bits, including signed
+zeros. Copied input words retain their raw bits. Two clamp tests exercise
+game-data alone and the Send test checks trait bounds only.
 
-The adapter reruns both vector generators. Their results and all 108
-panic messages must match the pinned Rust programs. The seeded numeric
-generator compares 1,262,144 inputs each for `safe_rect` and `look_rotation`
-and reports the first difference in hex. Camera has no text or byte parser.
-A separate test injects an early return into each of the five K bindings
-used by the adapter, then into each of the seven step paths. Each altered
-run must hit the injection and change the observed answer.
+The adapter reruns both vector generators. Their results and all 114
+panic messages must match the pinned Rust programs, and built for typed
+delivery, stock and the adapter must raise the same 96 `Refusal` values.
+The seeded numeric generator compares 1,262,144 inputs each for
+`safe_rect` and `look_rotation` and reports the first difference in hex.
+`oracle/text.rs` compares K's refusal text with `format!` for five
+templates on 1,002,604 generated values. `oracle/fuzz.rs` builds 20,000
+seeded random rig trees (all six rigs, nested, random configuration and
+seeded faults) and drives each through 40 random operations; stock and
+adapter transcripts must be equal byte for byte. Camera has no text or
+byte parser. A separate test makes each of the seven K exports, the seven step paths
+and 33 other operations return early (47 probes), and requires
+the probe that depends on it to notice both that K was not called and
+that its answer changed.
 
 The scratch overlay retains the original examples, test files, inline
 test modules, doctests and CameraFault declaration. The adapter replaces

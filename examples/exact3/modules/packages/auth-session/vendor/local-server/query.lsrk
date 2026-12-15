@@ -1,0 +1,155 @@
+// A bad UTF-8 subsequence yields one replacement character, including
+// a truncated suffix. The decoder's scratch is separate from the result.
+@export_abi
+pub fn ls_lossy(raw: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	var n: u32=0
+	while i<raw.len:
+		let v=base_validate(raw.tail(i))
+		let good=as_u32(v)
+		n=ls_put(edit dst:, at: n, data: raw.tail(i).take(good))
+		i+=good
+		if i==raw.len: break
+		n=ls_put(edit dst:, at: n, data: b"\xef\xbf\xbd")
+		let bad=as_u32(v>>32)
+		if bad==0: break
+		i+=bad
+	return n
+
+fn ls_decode(s: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		var c=s[i]
+		i+=1
+		if c==43: c=32
+		else if c==37 and s.len-i>=2:
+			let a=base_nibble(as_u32(s[i]))
+			let b=base_nibble(as_u32(s[i+1]))
+			if a<16 and b<16:
+				c=as_u8(a*16+b)
+				i+=2
+		tmp[n]=c
+		n+=1
+	return ls_lossy(raw: tmp.take(n), edit dst:)
+
+fn ls_until(s: Slice[u8], start: u32, sep: u8) -> u32:
+	facets fuel
+	for i in start..<s.len:
+		if s[i]==sep: return i
+	return s.len
+
+// Three offsets per row. Sort by bytes then by the original offset so
+// equal keys stay in wire order even though the heap is not stable.
+fn ls_key_cmp(buf: Slice[u8], rows: Slice[u32], i, j: u32) -> i32:
+	facets fuel
+	let a=rows[i*3]
+	let b=rows[j*3]
+	return base_compare(a: buf.tail(a).take(rows[i*3+1]-a), b: buf.tail(b).take(rows[j*3+1]-b))
+
+fn ls_less(buf: Slice[u8], rows: Slice[u32], i, j: u32) -> bool:
+	facets fuel
+	let cmp=ls_key_cmp(buf:, rows:, i:, j:)
+	if cmp!=0: return cmp<0
+	if rows[i*3]!=rows[j*3]: return rows[i*3]<rows[j*3]
+	return rows[i*3+2]<rows[j*3+2]
+
+fn ls_swap(edit rows: Slice[u32], i, j: u32) -> bool:
+	facets fuel
+	for w in 0..<3:
+		let x=rows[i*3+w]
+		rows[i*3+w]=rows[j*3+w]
+		rows[j*3+w]=x
+	return true
+
+fn ls_sift(buf: Slice[u8], edit rows: Slice[u32], start, count: u32) -> bool:
+	facets fuel
+	var i=start
+	while i<count/2:
+		var child=i*2+1
+		if child+1<count and ls_less(buf:, rows:, i: child, j: child+1): child+=1
+		if not ls_less(buf:, rows:, i:, j: child): break
+		let _=ls_swap(edit rows:, i:, j: child)
+		i=child
+	return true
+
+// HTTP keeps the last field. Query parsing reports whichever key
+// repeated first on the wire, which need not be first in key order.
+fn ls_sorted(buf: Slice[u8], edit rows: Slice[u32], count: u32, replace: bool) -> i64:
+	facets fuel
+	if count<2: return as_i64(count)
+	var i=count/2
+	while i>0:
+		i=i-1
+		let _=ls_sift(buf:, edit rows:, start: i, count:)
+	var end=count
+	while end>1:
+		end=end-1
+		let _=ls_swap(edit rows:, i: 0, j: end)
+		let _=ls_sift(buf:, edit rows:, start: 0, count: end)
+	var at: u32=0
+	var duplicate=count
+	for j in 1..<count:
+		if ls_key_cmp(buf:, rows:, i: at, j:)==0:
+			if not replace:
+				if duplicate==count or rows[j*3]<rows[duplicate*3]: duplicate=j
+		else: at+=1
+		if not replace: at=j
+		else if at!=j:
+			for w in 0..<3: rows[at*3+w]=rows[j*3+w]
+	if duplicate!=count: return -1-as_i64(duplicate)
+	return as_i64(at+1)
+
+@export_abi
+pub fn ls_query(s: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets fuel
+	var pos: u32=0
+	var n: u32=0
+	var count: u32=0
+	while pos<s.len:
+		let last=ls_until(s:, start: pos, sep: 38)
+		let split=ls_until(s: s.take(last), start: pos, sep: 61)
+		let a=n
+		n+=ls_decode(s: s.tail(pos).take(split-pos), edit tmp:, edit dst: dst.tail_mut(n))
+		if a<n:
+			let b=n
+			if split<last:
+				n+=ls_decode(s: s.tail(split+1).take(last-split-1), edit tmp:, edit dst: dst.tail_mut(n))
+			rows[count*3]=a
+			rows[count*3+1]=b
+			rows[count*3+2]=n
+			count+=1
+		if last==s.len: break
+		pos=last+1
+	return ls_sorted(buf: dst, edit rows:, count:, replace: false)
+
+fn ls_same(a, b: Slice[u8]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	var diff: u8=0
+	for i in 0..<a.len: diff=diff|(a[i]^b[i])
+	return diff==0
+
+// Result words select state, code and error by one-based row.
+@export_abi
+pub fn ls_evaluate(buf: Slice[u8], rows: Slice[u32], count: i64, nonce: Slice[u8], edit fields: Slice[u32]) -> u32:
+	facets fuel
+	if count<0: return 10
+	if as_u64(count)>as_u64(rows.len)/3: return 18
+	fields[0]=0
+	fields[1]=0
+	fields[2]=0
+	for i in 0..<as_u32(count):
+		let j=i*3
+		let a=rows[j]
+		let b=rows[j+1]
+		let key=buf.tail(a).take(b-a)
+		if key.len==5 and key.eq_at(0,b"state"):
+			if not ls_same(a: buf.tail(b).take(rows[j+2]-b), b: nonce): return 12
+			fields[0]=i+1
+		if key.len==4 and key.eq_at(0,b"code"): fields[1]=i+1
+		if key.len==5 and key.eq_at(0,b"error"): fields[2]=i+1
+	if fields[0]==0: return 11
+	return 0

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/svg.rs,1490,src,untouched,0,,Interface only
+contract/lower/src/svg.rs,1490,src,partial,1,tags.lsrk,Tag and length classification plus content decisions only
 contract/lower/src/svg/hoist.rs,173,src,untouched,0,,Interface only
 contract/lower/src/symbols.rs,258,src,untouched,0,,Interface only
 contract/lower/src/symbols/ink.rs,99,src,untouched,0,,Interface only

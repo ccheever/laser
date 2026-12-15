@@ -74,5 +74,12 @@ fn dev_valid(s: Slice[u8]) -> bool:
 	while true:
 		let event=base_pull(s:, edit state: st.as_mut_slice())
 		if event==0: return true
+		if event==35:
+			if base_validate(s)!=as_u64(s.len): return false
+			var frames: Arena[u8]=arena_new(s.len)
+			for i in 0..<s.len:
+				if not frames.push(0): return false
+			let end=base_ignore(s:, start: 0, edit stack: frames.as_mut_slice())
+			return end==as_i64(s.len)
 		if event>=16: return false
 	return false

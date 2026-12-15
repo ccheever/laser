@@ -2,6 +2,8 @@ import json, re
 import subprocess
 
 seeds=[
+    ('child index result','LaChildListOutput(ok: v.ok,','LaChildListOutput(ok: true,'),
+    ('child index refusal','if not point.ok: return 0','if not point.ok: return 1'),
     ('child spare','if input>=4: failure=7','if input>=3: failure=7'),
     ('child published',' or a[list.directory]==2',''),
     ('lane hex','as_u8(55+digit)','as_u8(56+digit)'),

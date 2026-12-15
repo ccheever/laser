@@ -36,4 +36,3 @@ def focus(src,before):
     assert target in needed, target
     omit={body for name,body in defs.items() if name not in needed}
     return ''.join(block for block in blocks if block not in omit)
-

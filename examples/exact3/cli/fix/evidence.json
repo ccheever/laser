@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -28,7 +28,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-export laser_xcli_fix_rows --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-export laser_xcli_fix_rows --wasm-export laser_xcli_fix_class --wasm-export laser_xcli_fix_probe --json",
       "exit": 0
     },
     {
@@ -42,6 +42,54 @@
     {
       "cmd": "$WORK/bridge",
       "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/harvest.rs @flags --cfg typed -L . -lstatic=manual -o typed",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/typed",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
     },
     {
       "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
@@ -77,15 +125,15 @@
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "generated": 4002,
+  "generated": 4007,
   "lean": {
-    "approved": 1447,
-    "residual": 1027,
+    "approved": 1556,
+    "residual": 1130,
     "modules": 8
   },
   "tests": {
     "ok": true,
-    "passed": 38,
+    "passed": 43,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -95,14 +143,15 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 10631.665
+    "elapsed_ms": 18611.196
   },
   "wasm32": {
-    "approved": 1447,
-    "residual": 1027,
-    "calls": 684
+    "approved": 1566,
+    "residual": 1132,
+    "calls": 2194
   },
-  "compared": 4002,
+  "compared": 4007,
+  "adapter_lists": 4007,
   "mutations": [
     "component",
     "revision",
@@ -111,6 +160,16 @@
     "applied",
     "summary",
     "reason",
-    "dry run"
+    "dry run",
+    "severity",
+    "next applicability",
+    "next title",
+    "original fix",
+    "stale",
+    "producer",
+    "invalid edits",
+    "old file",
+    "unrepaired",
+    "record fixes"
   ]
 }

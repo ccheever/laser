@@ -55,3 +55,84 @@ pub fn test_painted_stream_bounds() -> bool:
 	if painted_text(access: false, src: b"\x03\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())!= -2: return false
 	if painted_text(access: false, src: b"\x02\x00\x01\x00\x00\x00", edit dst: dst.as_mut_slice())!= -2: return false
 	return painted_text(access: true, src: b"\x00", edit dst: dst.as_mut_slice())== -2
+
+pub fn test_painted_small_outputs() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var w=PaintedWriter(pos: 127, full: false)
+	if painted_put(edit dst: buf.as_mut_slice(), edit w:, v: 1) or not w.full: return false
+	w=PaintedWriter(pos: 128, full: false)
+	if painted_byte(edit w:, edit dst: buf.as_mut_slice(), x: 0) or not w.full: return false
+	w=PaintedWriter(pos: 0, full: false)
+	if painted_atom(kind: 0, index: 0, src: b"\x00\x00\x00\x00\x00", edit dst: buf.as_mut_slice(), edit w:): return false
+	if painted_atom(kind: 0, index: 4, src: b"\x02", edit dst: buf.as_mut_slice(), edit w:): return false
+	if painted_atom(kind: 1, index: 7, src: b"\x02\x00\x00\x00", edit dst: buf.as_mut_slice(), edit w:): return false
+	if painted_paint(edit dst: buf.as_mut_slice(), edit w:, src: b"x"): return false
+	if painted_line(kind: 2, depth: 0, platform: false, fields: b"\x00\x00\x00\x00", edit dst: buf.as_mut_slice().take_mut(2))!= -1: return false
+	if painted_line(kind: 0, depth: 0, platform: false, fields: b"\x04\x00\x00\x00", edit dst: buf.as_mut_slice())!= -2: return false
+	return painted_text(access: false, src: b"\x02\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00", edit dst: buf.as_mut_slice())==0
+
+pub fn test_painted_join_and_roots() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 512]=fixed_new()
+	var rows: FixedArray[u8, 200]=fixed_new()
+	if painted_inside(rows: rows.as_slice(), i: 1, root: 0): return false
+	rows[104]=1
+	rows[44]=1
+	rows[140]=1
+	rows[144]=1
+	var w=PaintedWriter(pos: 0, full: false)
+	if painted_string(rows: rows.as_slice(), pool: b"AB", i: 0, mode: 1, edit dst: buf.as_mut_slice(), edit w:)!=3: return false
+	if not buf.as_slice().eq_at(4,b"A B"): return false
+	var zero: FixedArray[u8, 36]=fixed_new()
+	if painted_read(revision: 1, full: true, rows: b"", pool: b"", colour: zero.as_slice(), edit dst: buf.as_mut_slice())!=8: return false
+	rows[0]=31
+	rows[22]=2
+	rows[44]=0
+	let n=painted_read(revision: 1, full: true, rows: rows.as_slice().take(100), pool: b"", colour: b"", edit dst: buf.as_mut_slice())
+	if n<=48 or buf.as_slice().read_u32_le(48)!=0: return false
+	rows[8]=as_u8(PAINTED_CONTENT.len)
+	if painted_word(rows: rows.as_slice(), i: 0, field: 2)!=0: return false
+	rows[12]=as_u8(PAINTED_ROLES.len)
+	let result=painted_read(revision: 1, full: false, rows: rows.as_slice().take(100), pool: b"", colour: b"", edit dst: buf.as_mut_slice())
+	return result< -2 and buf.as_slice().eq_at(0,b"node 31 lacks")
+
+pub fn test_painted_inner_clip() -> bool:
+	let z=f32_from_bits(0)
+	let a=f32_from_bits(0x3f800000)
+	let b=f32_from_bits(0x40000000)
+	let r=painted_intersect(a: PaintedRect(x: z,y: z,w: a,h: a), b: PaintedRect(x: z,y: z,w: b,h: b))
+	return r.h==a
+
+pub fn test_painted_trailing_field() -> bool:
+	facets no_gc, fuel
+	var buffer: FixedArray[u8, 256]=fixed_new()
+	return painted_line(kind: 0, depth: 0, platform: false, fields: b"\x04\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x58", edit dst: buffer.as_mut_slice())== -2
+
+// Numerically equal coordinates can have different sign bits.
+pub fn test_painted_signed_zero_clips() -> bool:
+	let z=f32_from_bits(0)
+	let neg=f32_from_bits(0x80000000)
+	let unit=f32_from_bits(0x3f800000)
+	let a=PaintedRect(x: z, y: z, w: unit, h: z)
+	let b=PaintedRect(x: neg, y: neg, w: neg, h: neg)
+	let r=painted_intersect(a:, b:)
+	return f32_to_bits(r.y)==0 and f32_to_bits(r.h)==0 and f32_to_bits(r.w)==0x80000000
+
+pub fn test_painted_colour_bounds() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u8, 36]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	row[4]=255
+	if painted_colours(colour: row.as_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	row[4]=1
+	return painted_colours(colour: row.as_slice(), edit dst: dst.as_mut_slice().take_mut(3))== -1
+
+// Two roots followed by a delayed child of the first violate preorder.
+// Walking the forest runs out of reachable slots before the row count.
+pub fn test_painted_noncontiguous_preorder() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u8, 300]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	rows[204]=1
+	return painted_read(revision: 1, full: true, rows: rows.as_slice(), pool: b"", colour: b"", edit dst: dst.as_mut_slice())== -2

@@ -31,3 +31,4 @@ Run `bash check.sh` with LASER, LASER_LEAN_CHECK, RUST_TREE, CARGO_TARGET_DIR
 and LASER_CACHE_DIR set. The intended benchmark is repeated SVG element
 classification over the same ordered tag corpus, with alternating paired
 wall times and process peak RSS. No shipping performance claim.
+The initial oracle contains 32 Rust lines plus the Python replay driver. No adapter in this checkpoint.

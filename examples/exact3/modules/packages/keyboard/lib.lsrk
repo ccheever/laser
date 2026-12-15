@@ -5,11 +5,35 @@ pub fn kb_reduce(kind: u32, name: Slice[u8]) -> u32:
 	if kind==2 and name.len==16 and name.eq_at(0,b"keyboard-metrics"): return 2
 	return 0
 
+// Rehydrate the vendored door row for one transition. Only its token and
+// deadline cross calls. An empty slot cannot have an armed deadline.
+fn kb_stream(edit s: Slice[u64], op: u32, now: u64, budget: u32) -> bool:
+	facets fuel
+	var rows: Arena[DoorRow]=arena_new(budget)
+	if not rows.push(door_row(t: 0,a: 0,b: 0)): return false
+	var stream=door_row(t: 20,a: s[1],b: 16)
+	stream.c=s[2]
+	stream.d=s[3]
+	if stream.c!=0 and stream.a==1: stream.e=1
+	if not rows.push(stream): return false
+	var input: FixedArray[u64,2]=fixed_new()
+	input[0]=now
+	input[1]=1
+	let previous=door_latest(edit r: rows,op:,x: input.as_slice())
+	let after=rows.at(1)
+	s[2]=after.c
+	s[3]=after.d
+	return op!=23 or previous!=0
+
 // dead, headless, pending, due, visible, height, duration, curve,
 // focused string handle, accessory count, dismissals. A pending item
 // arms exactly one deadline even when the clock saturates.
 @export_abi
 pub fn kb_session(edit s: Slice[u64], op: u32, now: u64, visible: bool, height, duration, curve, focus: u32) -> bool:
+	facets no_gc, fuel
+	return kb_transition(edit s:,op:,now:,visible:,height:,duration:,curve:,focus:,budget: 256)
+
+fn kb_transition(edit s: Slice[u64], op: u32, now: u64, visible: bool, height, duration, curve, focus, budget: u32) -> bool:
 	facets no_gc, fuel
 	if op==0:
 		for i in 0..<s.len: s[i]=0
@@ -17,22 +41,17 @@ pub fn kb_session(edit s: Slice[u64], op: u32, now: u64, visible: bool, height, 
 		return true
 	if op==5: return s[0]!=0
 	if op==4:
+		// The persisted slot is the only resource. Closing needs no allocation.
 		for i in 0..<10: s[i]=0
 		s[0]=1
 		return true
 	if s[0]!=0: return false
 	if op==2:
-		if s[2]==0: return false
-		s[2]=0
-		s[3]=0
-		return true
+		return kb_stream(edit s:,op: 23,now:,budget:)
 	if op==3:
 		s[9]=as_u64(height)
 		return true
-	if s[1]!=0 and s[2]==0:
-		s[3]=18446744073709551615
-		if now<=18446744073709551599: s[3]=now+16
-	s[2]=1
+	if not kb_stream(edit s:,op: 21,now:,budget:): return false
 	if op==6:
 		s[10]=s[10]+1
 		for i in 4..<9: s[i]=0

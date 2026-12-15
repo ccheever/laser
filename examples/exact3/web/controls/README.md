@@ -46,6 +46,22 @@ LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE, LASER_CACHE_DIR
 and CARGO_TARGET_DIR from the port environment. The K build needs no
 Rust source. The differential and integration harnesses need the pin.
 
+The full check samples up to 40 edits in each of the 16 implementation
+files with kmutate seed 1172. The shorter differential run samples up
+to six. Both use a copied K source tree and the committed vectors in
+wasm. Each unchanged copy must pass. The check also seeds eight specific
+semantic edits and replays the previously accepted token replacements
+in oracle/regress.tsv. If the same operator occurs twice on a line the
+replay tries both locations. It requires an assertion failure. A build
+error or timeout fails the replay. To run that part alone, set TMPDIR to
+a fresh scratch directory and run `python3 -B oracle/regress.py`.
+
+The evaluator snapshot names the Exact3 K integration revision and the
+hash of each input in vendor/engine/core-eval/snapshot.json. It supplies
+the roster and the wasm test driver. Rebuild it with the same compiler
+as the controls library. The native adapter borrows instruction bytes
+from the plan and accepts no precomputed evaluation results.
+
 ## Calling conventions
 
 Join the 16 top-level K files lexically, beside types.lsrk and the
@@ -147,7 +163,7 @@ are recorded separately. The group remains experimental.
 
 The 1,740 production K lines exclude vendor files. Under oracle, adapter/
 contains 864 Rust and 70 Python lines. The harvesting and adapter paths
-share 288 Rust lines in plan.rs and inputs.rs. The remaining 2,574 top-level
+share 288 Rust lines in plan.rs and inputs.rs. The remaining 2,938 top-level
 Rust, Python, JavaScript, shell and private K test lines are harness code. No
 generated binding, test double, vector, dependency or harness contributes
 to the six source-file counts.
@@ -157,6 +173,6 @@ directory and run `python3 -B oracle/joined.py` from here. The default
 checks embed, events and controls. Four lowered event rows also exercise
 eight listener outcomes across ordinary and text fields. Append `all`
 for every currently landed web group. The latter currently stops on a
-duplicate private records declaration. The dependent suite writes two
+duplicate NumWidth declaration. The dependent suite writes two
 JSON reports to target/ under the checkout. The runner prepares that
 directory in each disposable copy.

@@ -35,7 +35,7 @@ b"  step "	b" step "
 b"  live plan applied revision "	b"  plan applied revision "
 b" changed (source before this edit)"	b" changed (old)"
 b"    input absent\n"	b"    input omitted\n"
-if have_name: return -2	if not have_name: return -2
+if have_name: return 105	if not have_name: return 105
 if not have_name or not have_time:	if not have_name and not have_time:
 if previous==8: return 2	if previous==8: return 3
 b".open-stage.next"	b".open.next"
@@ -68,7 +68,7 @@ if status==1: return 12884901888	if status==1: return 17179869184
 if count>dst.len: return 21474836480	if count>=dst.len: return 21474836480
 dst[i]=chunk[i]	dst[i]=chunk[0]
 b"Host reply exceeds 16 MiB."	b"too long"
-s[end]!=93	s[end]!=125
+event!=2:	event!=4:
 b"missing field \x60name\x60"	b"missing name"
 b"duplicate field \x60"	b"duplicate \x60"
 b" at line "	b" on line "
@@ -95,3 +95,8 @@ return found and host_equal	return found or host_equal
 b"invalid type: sequence"	b"invalid type: array"
 b"invalid type: string \""	b"invalid type: text \""
 b"invalid type: floating point \x60"	b"invalid type: float \x60"
+if event==5 and st[1]==1:	if event==5 and st[1]==2:
+if field==7: slots[9]=1	if field==7: slots[9]=0
+present[i]=0	present[i]=1
+if not returned: return 8589934592	if not returned: return 0
+if clear: return 0	if clear: return 1

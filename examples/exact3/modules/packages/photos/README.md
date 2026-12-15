@@ -60,10 +60,18 @@ The adapter supplies storage, translates the public Rust types, uses serde to cr
 | `NativePhotosHost::destroy_through_door` | ph_queue minimum, remove, ph_forward and host cancellation |
 | `NativePhotosHost::destroy` | ph_stage op 5 and ph_load op 4 with host file cleanup |
 
+## Native protocol
+
+ph_call decides whether to admit, queue, resume, deliver or fail a request. ph_cleanup issues cancellations and removal requests by slot. The binding holds PathBuf and PickedAttachment values while K owns the indices. A one-item test checks a zero count raised to one, publication on write completion and refusal at the limit. The Swift source assertions run on Linux. The additional iOS simulator typecheck under cfg(macos) requires xcrun.
+
+Rust still implements generic serde for MediaKind, PickPolicy, PickedAttachment. These public trait implementations can receive arbitrary downstream serializers and visitors. The affected source rows remain partial.
+
 ## Reproduction
 
-Source the lane environment first. Use the pinned Rust tree and toolchain, offline Cargo dependencies, Python 3, Node, clang and the Lean checker. The package script delegates to the shared driver in `../media/oracle`. It builds in CARGO_TARGET_DIR, locks a disposable copy of RUST_TREE, runs the reference tests and records Rust answers. It replays the cases on three test arms and wasm32, injects the named faults, replaces only the package implementation in the copy and compares passing test names and test source bytes before running exact-module-registry. It writes `evidence.json` after all checks succeed. Use `./check.sh mutate` for a separate deterministic kmutate sample of four faults per implementation file against `oracle/vectors.txt`. Its output is `oracle/kmutate.tsv`. Run `./check.sh bench` for the raw seven-pair baseline in `oracle/baseline.json`.
+Use the pinned environment with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN and the offline Rust dependencies. RUST_TREE selects the reference checkout and defaults to EXACT3_BASE outside a lane. CARGO_TARGET_DIR and LASER_CACHE_DIR select build storage. The shared driver in ../media/oracle uses Python 3, clang, Node and Cargo. No step writes into the reference tree.
 
-The shared harness adds 209 lines of Python for the audit driver, 17 for the mutation replay and 12 of JavaScript for wasm32. Each launcher is eight lines. Use `./check.sh combined` to link all four packages with a single copy of each shared K file and run all four suites and the registry together. The combined output is in `../media/oracle/combined.json`.
+Run `./check.sh` to verify the vendored Base files, build native and wasm32, run the generated differential, harvest the unmodified Rust vectors and compare the K replay on all four targets. The named faults get separate copies of the affected call paths. The driver verifies every failing test name, checks that bypassing K fails the unmodified Rust suite and runs the package and exact-module-registry with the K adapter. Only a successful run writes evidence.json.
 
-Excluded scaffolding totals 235 lines of Rust oracle, 532 lines of Rust adapter (142 library and 390 native), and 21 lines of benchmark. The K-only refusal and state tests occupy 59 lines. Compiler-generated bindings are temporary.
+Use `./check.sh generated` for just the seeded differential after the builds. Use `./check.sh mutate` to sample four kmutate faults per local implementation file with seed 1. It runs the committed tests reachable from each changed definition in a temporary copy. An unchanged copy must first pass the whole replay. Raw results go to oracle/kmutate.tsv. Use `./check.sh bench` for seven timed pairs in oracle/baseline.json and `./check.sh combined` for all four packages and the registry in one link. The combined evidence is in ../media/oracle/combined.json.
+
+The excluded scaffolding comprises 325 package-specific Rust oracle lines, 595 Rust adapter lines (147 library and 448 native), 21 benchmark lines, 162 private K test lines and 12 launcher lines. The shared harness adds 388 Python lines, 12 JavaScript lines and 77 Rust template lines. Generated bindings stay in build storage.

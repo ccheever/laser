@@ -98,7 +98,51 @@ fn wide_packets() {
     println!("{compared}");
 }
 
+// Build each input independently and drop the result before the next
+// implementation runs. Both outputs must equal the same complete byte run.
+fn handle_expansion(size: usize) {
+    let handle = "\x01Sx\x01";
+    let replacement = "value";
+    for linked in [false, true] {
+        let mut value = String::with_capacity(size);
+        value.push_str(handle);
+        value.extend(std::iter::repeat_n('v', size - handle.len()));
+        let input = vec![("A".to_owned(), value)];
+        let order = std::cell::Cell::new(0);
+        let grant = |name: &str| {
+            assert_eq!(name, "x");
+            assert_eq!(order.replace(1), 0);
+            true
+        };
+        let read = |name: &str| {
+            assert_eq!(name, "x");
+            assert_eq!(order.replace(2), 1);
+            Ok(Some(replacement.to_owned()))
+        };
+        let output = if linked {
+            headers::fill(input, "S", grant, read)
+        } else {
+            exact_auth_door::fill(input, "S", grant, read)
+        }
+        .unwrap();
+        assert_eq!(order.get(), 2);
+        assert_eq!(output.len(), 1);
+        let (header, text) = &output[0];
+        assert_eq!(header, "A");
+        assert_eq!(text.len(), size + 1);
+        assert!(text.starts_with(replacement));
+        assert!(text.as_bytes()[replacement.len()..]
+            .iter()
+            .all(|&b| b == b'v'));
+        eprintln!("linked={linked} expanded {size} into {} bytes", text.len());
+    }
+    println!("{}", size + 1);
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("handle-expansion") {
+        return handle_expansion(std::env::args().nth(2).unwrap().parse().unwrap());
+    }
     if std::env::args().nth(1).as_deref() == Some("wide-packets") {
         return wide_packets();
     }

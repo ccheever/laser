@@ -54,6 +54,7 @@ fn main(){
         'web_records_leaves':'web_records_leaves(b"1",&mut pos,&mut buf).unwrap()==2 && pos[..2]==[9,1]',
         'web_records_step':'web_records_step(1,1,0,1,0,32,0,&mut [0;5]).unwrap()==1',
         'web_records_refusal':f'web_records_refusal(b"web.static-required",0,false,{literal(msg)},{literal(fix)},&mut buf).unwrap()=={len(expected.encode())} && &buf[..{len(expected.encode())}]=={literal(expected)}',
+        'web_records_path_end':'web_records_path_end(b"a/b/.",2,false).unwrap()==3',
         'web_records_path':'web_records_path(b"a",b"a/b",false).unwrap()==2',
         'web_records_consulted':'web_records_consulted(b"a",true).unwrap()',
         'web_records_location':'web_records_location(b"a",1,1,1,2,&mut pos).unwrap() && pos==[0,1,1,1]',

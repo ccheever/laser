@@ -1,0 +1,9 @@
+file	line	column	was	became	reason
+actor.lsrk	8	18	>	>=	At equality the sum is exactly the signed maximum, identical to the saturation arm.
+actor.lsrk	39	12	>	>=	At period one the interval is already initialized to one. Assigning one leaves it unchanged.
+host.lsrk	32	9	<	<=	At equality the level width is already three. Assigning three again leaves the line length and refusal decision unchanged.
+origins.lsrk	10	26	<	<=	For an accepted HTTP or WebSocket scheme the normalized host is nonempty. With 14 key bytes the remaining host space is zero, so the next check already refuses.
+origins.lsrk	42	33	<	<=	A miss requires a nonempty key. With exactly four free bytes the length prefix leaves zero for that key, so the following comparison already refuses. Hits return earlier.
+strings.lsrk	114	6	ibx_block(raw:, wide:, end:, i:)	false	For eight ASCII UTF-16LE units, each scalar step emits the same low byte and consumes two bytes. Eight scalar iterations advance both cursors exactly as the block did. Reservation and refusals precede this loop. Only execution cost changes.
+web_events.lsrk	10	11	<	<=	At equality both operands of the minimum have the same value.
+wire.lsrk	74	27	>	>=	If used equals limit the next disjunct checks zero remaining bytes against the five-byte header. Both versions refuse before subtracting the header.

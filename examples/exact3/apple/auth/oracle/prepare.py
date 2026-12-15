@@ -1,11 +1,12 @@
 from pathlib import Path
 import os, shutil
 
-tree = Path(os.environ["RUST_TREE"]).resolve()
+tree = Path(os.environ["RUST_TREE"]).resolve() if os.environ.get("RUST_TREE") else None
 work = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "apple_auth"
 work.mkdir(parents=True,exist_ok=True)
 
 def overlay(name):
+    assert tree is not None and (tree/"apple/auth/Cargo.toml").is_file()
     root = work/name
     for base,skip in [("", "apple"),("apple","auth")]:
         folder=root/base

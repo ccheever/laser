@@ -1,0 +1,3 @@
+file	line	change	equivalence
+lib.lsrk	117	end<0 to false	base_padded has only one negative result (-1). Narrowing -1 to u32 already returns the same all-ones sentinel. test_panel_memory_boundaries exercises it.
+lib.lsrk	162	x>=2^64 to false	For x >= 2^64 including infinity the following arm subtracts 2^63 and saturates to i64::MAX. Setting the high bit yields u64::MAX as before. NaN exits before both arms.

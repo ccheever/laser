@@ -1,0 +1,124 @@
+from "types.lsrk" import G3Progress
+
+// Detach happens before probing freshness. A host losing its last
+// child may be recreated by the very same edit.
+// 1 detach, 2 attach, 4 initialize, 8 read pose, 16 reset, 32 invalidate.
+@export_abi
+pub fn g3_socket_sync(previous, present, fresh, arrival, slotted: bool) -> u32:
+	var todo: u32=32
+	if previous: todo=todo|1
+	if present:
+		todo=todo|2
+		if fresh:
+			todo=todo|4
+			if not arrival: todo=todo|8
+	else if slotted: todo=todo|16
+	return todo
+
+// Pending includes all children, even those that are not in this view.
+// Keep a moving host until the first frame strictly after its tick.
+@export_abi
+pub fn g3_socket_frame(scope: u64, view: u32, tick, at: u64, retained, playing, queued: bool) -> u32:
+	var action: u32=0
+	if scope==0 or scope==as_u64(view)+1: action=action|1
+	else: action=action|2
+	if retained and tick>=at: action=action|4
+	if playing: action=action|8
+	if not queued: action=action|16
+	return action
+
+// Only refusal reports require an exact scope. World sockets are
+// shared between visible views but are reported by the world pass.
+@export_abi
+pub fn g3_socket_visible(scope, view: u64, exact: bool) -> bool:
+	return scope==view or (not exact and scope==0)
+
+@export_abi
+pub fn g3_socket_host(retained, live, playing: bool, children: u32) -> u32:
+	if not retained: return 0
+	if children==0: return 1
+	if live and playing: return 6
+	return 2
+
+@export_abi
+pub fn g3_socket_row(old, slot: u32, host, changed, attached: bool) -> u32:
+	var action: u32=0
+	if old!=slot:
+		if old!=0xffffffff: action=1
+		if slot!=0xffffffff: action=action|2
+	if host and changed: action=action|4
+	if host: action=action|8
+	if attached: action=action|16
+	return action
+
+@export_abi
+pub fn g3_socket_stand(present, prior, blended: bool) -> bool:
+	return present and prior!=blended
+
+@export_abi
+pub fn g3_socket_change(arrival, look, restart, broken: bool) -> u32:
+	if arrival: return 0
+	var todo: u32=1
+	if look: todo=todo|2
+	if restart or broken: todo=todo|4
+	return todo
+
+// 1 register, 2 clear, 3 publish, 0 skip. Offsets are bytes.
+// Draw slots returned by the palette are live. Resets can be stale.
+@export_abi
+pub fn g3_socket_write(capacity, slot: u32, register, reset, live: bool) -> G3Progress:
+	if register: return G3Progress(status: 0, detail: 1, completed: as_u64(capacity)*64, remaining: 14)
+	var action: u32=0
+	if reset:
+		if slot<capacity: action=2
+	else if live: action=3
+	return G3Progress(status: 0, detail: action, completed: as_u64(slot)*64, remaining: 14)
+
+@export_abi
+pub fn g3_socket_pipeline(vertex: Slice[u8], animated, mapped: bool) -> u32:
+	if animated: return 4
+	if mapped: return 5
+	if vertex.len==12 and vertex.eq_at(0,b"model_vertex"): return 1
+	if vertex.len==20 and vertex.eq_at(0,b"model_missing_vertex"): return 2
+	if vertex.len==10 and vertex.eq_at(0,b"lit_vertex"): return 3
+	return 0
+
+@export_abi
+pub fn g3_socket_arrived(present: bool, model, handle: u64) -> bool:
+	return present and model==handle
+
+// A retained geometry row is shared by all children of the same model.
+// Count only materials referenced by parts when deciding blend support.
+@export_abi
+pub fn g3_socket_open(b: Slice[u8]) -> u32:
+	facets fuel
+	var s: FixedArray[u32,7]=fixed_new()
+	let code=ga_model(b:, edit spans: s.as_mut_slice())
+	if code!=0: return code
+	for i in 0..<b.read_u32_le(16):
+		let material=b.read_u32_le(s[2]+48*i+16)
+		if (b.read_u32_le(s[3]+96*material+40)&3)==2: return 1
+	return 0
+
+// Rigid attachment fallback after the animated report declined a part.
+@export_abi
+pub fn g3_socket_project(b: Slice[u8], part: u32, world: Slice[f32], view: Slice[u32], edit bounds: Slice[f32]) -> u32:
+	facets fuel
+	if world.len<12 or view.len<26 or bounds.len<5: return 2
+	var s: FixedArray[u32,7]=fixed_new()
+	if ga_model(b:, edit spans: s.as_mut_slice())!=0: return 2
+	if part>=b.read_u32_le(16): return 2
+	let p=s[2]+part*48
+	let first=b.read_u32_le(p)
+	let n=b.read_u32_le(p+4)
+	bounds[0]=f32_from_bits(0x7f7fffff)
+	bounds[1]=bounds[0]
+	bounds[2]=f32_from_bits(0xff7fffff)
+	bounds[3]=bounds[2]
+	bounds[4]=0.0
+	var xyz: FixedArray[f32,3]=fixed_new()
+	for i in 0..<n:
+		let pos=s[0]+(first+i)*36
+		for j in 0..<3: xyz[j]=ga_float(b:, p: pos+j*4)
+		if g3_animation_project(world:, local: xyz.as_slice(), view:, size: n, edit bounds:)!=0: return 1
+	return 0

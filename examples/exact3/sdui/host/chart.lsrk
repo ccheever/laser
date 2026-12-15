@@ -295,10 +295,12 @@ fn sh_domain(mark: u32, raw: Slice[u64], vw,vh: f32) -> ShDomain:
 	for i in 0..<n:
 		let x=f64_from_bits(raw[i*2])
 		let y=f64_from_bits(raw[i*2+1])
-		if x<xmin: xmin=x
-		if x>xmax: xmax=x
-		if y<ymin: ymin=y
-		if y>ymax: ymax=y
+		// Finite equal values differ in representation only for zero.
+		// Prefer the negative sign for min and the positive sign for max.
+		if x<xmin or (x==xmin and f64_to_bits(x)>f64_to_bits(xmin)): xmin=x
+		if x>xmax or (x==xmax and f64_to_bits(x)<f64_to_bits(xmax)): xmax=x
+		if y<ymin or (y==ymin and f64_to_bits(y)>f64_to_bits(ymin)): ymin=y
+		if y>ymax or (y==ymax and f64_to_bits(y)<f64_to_bits(ymax)): ymax=y
 		if y>0.0: total+=y
 	if (mark==1 or mark==2) and ymin>0.0: ymin=0.0
 	var dx=xmax-xmin

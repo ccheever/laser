@@ -312,6 +312,12 @@ pub fn run() {
         package: "@apple".into(),
         words: vec![field("level", vocab), field("tone", named("string"))],
     });
+    let mut repeated = m.clone();
+    repeated.words[0]
+        .words
+        .push(field("level", named("string")));
+    trial(&repeated, vec![vec![kw("apple.level", string("bad"))]]);
+    trial(&repeated, vec![vec![kw("apple.level", string("ok"))]]);
     let valid = || kw("mode", string("ok"));
     trial(
         &m,
@@ -729,19 +735,34 @@ fn audit_events() {
     case(&f, &scopes, true);
     case(&f, &scopes, false);
 
-    let mut invalid = f.clone();
-    // The single-threaded harvest keeps the expected panic off its TSV stream.
-    let hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
-    let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        module_events::bind(&mut invalid, &[], &mut vec![]);
-    }));
-    std::panic::set_hook(hook);
-    let panic = refused.expect_err("Rust should reject a missing scope");
-    assert!(panic.downcast_ref::<String>().unwrap().contains("index out of bounds"));
-    let mut d = Doc::default();
-    let root = d.input(&f, &[]);
-    emit("missing_scope", &d, root, 0, &[3]);
+    for supplied in [&[][..], &scopes[..]] {
+        if !supplied.is_empty() {
+            let Node::Element { attrs, .. } = &mut f.components[0].view[0] else {
+                panic!()
+            };
+            let mut second = attrs.last().unwrap().clone();
+            second.span = Span::at(3, 5, 9, 1);
+            attrs.push(second);
+        }
+        let mut invalid = f.clone();
+        // The single-threaded harvest keeps the expected panic off its TSV stream.
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            module_events::bind(&mut invalid, supplied, &mut vec![]);
+        }));
+        std::panic::set_hook(hook);
+        let panic = refused.expect_err("Rust should reject a missing scope");
+        assert!(
+            panic
+                .downcast_ref::<String>()
+                .unwrap()
+                .contains("index out of bounds")
+        );
+        let mut d = Doc::default();
+        let root = d.input(&f, supplied);
+        emit("missing_scope", &d, root, supplied.len() as u32, &[3]);
+    }
 }
 
 fn audit_bool() {
@@ -759,4 +780,107 @@ fn audit_bool() {
     };
     trial(&m, vec![item(false), item(true)]);
     trial(&m, vec![item(true), item(false)]);
+    trial(&m, vec![vec![kw("items", Expr::None(S))]]);
+    trial(&m, vec![vec![kw("items", string("present"))]]);
+}
+
+// Exercise the entire ABI, including growth retries. The declaration
+// forces a new substitute, so equality checks key order and deduplication.
+#[cfg(check_adapter)]
+pub fn wide() {
+    use std::{fmt::Write, time::Instant};
+    for n in [10_000, 20_000, 40_000] {
+        let mut m = module("wide");
+        m.options = vec![field("items", named("Items"))];
+        let mut sub = String::from("{");
+        for i in (0..n).rev() {
+            write!(sub, r#""k{i:05}":{i},"#).unwrap();
+        }
+        sub.push_str(r#""declares":{"items":"id"},"k00007":false}"#);
+        m.substitute = sub;
+        let mut f = app();
+        f.components[0].actions[0].body = vec![send(&m, vec![kw("items", list(vec![]))])];
+        f.modules = vec![m];
+        let mut expected = f.clone();
+        let start = Instant::now();
+        modules::desugar(&mut expected, &[]).unwrap();
+        let rust_ns = start.elapsed().as_nanos();
+        assert_ne!(expected.modules[0].substitute, f.modules[0].substitute);
+        let start = Instant::now();
+        let mut d = Doc::default();
+        let root = d.input(&f, &[]);
+        let (actual, id, status) = d.run(0, root);
+        assert_eq!(status, 0);
+        actual.write_file(id, &mut f);
+        let k_ns = start.elapsed().as_nanos();
+        assert_eq!(f, expected);
+        println!("{n} {rust_ns} {k_ns}");
+    }
+}
+
+// Both branches carry an event below the outermost element. Distinct
+// spans expose a skipped child list or reversed traversal order.
+pub fn nested_events() {
+    let mut scopes = [Scope::default()];
+    scopes[0]
+        .names
+        .insert((Kind::Call, "heard".into()), "tap".into());
+    let mut m = module("tap");
+    m.kind = ModuleKind::Event;
+    let mut f = app();
+    f.modules.push(m);
+    let branch = |at| {
+        let mut el = app().components.remove(0).view.remove(0);
+        let Node::Element { attrs, .. } = &mut el else {
+            panic!()
+        };
+        attrs.push(Attr {
+            name: "heard".into(),
+            value: ident("opened"),
+            span: Span::at(at, 1, 8, 0),
+            written: true,
+        });
+        vec![el]
+    };
+    f.components[0].view = vec![
+        Node::Use {
+            name: "Child".into(),
+            args: vec![],
+            children: branch(20),
+            span: S,
+        },
+        Node::Let {
+            name: "x".into(),
+            value: string("x"),
+            body: branch(30),
+            span: S,
+        },
+        Node::When {
+            tag: 0,
+            cond: Expr::Bool(true, S),
+            then: branch(40),
+            otherwise: branch(50),
+            span: S,
+        },
+        Node::WithStyle {
+            attrs: vec![],
+            body: branch(60),
+            span: S,
+        },
+        Node::Section {
+            name: "header".into(),
+            attrs: vec![],
+            when: None,
+            body: branch(70),
+            span: S,
+        },
+        Node::Match {
+            tag: 0,
+            subject: ident("x"),
+            some: ("v".into(), branch(80)),
+            none: branch(90),
+            span: S,
+        },
+    ];
+    case(&f, &scopes, true);
 }

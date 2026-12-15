@@ -10,6 +10,8 @@ import shutil
 out = Path(sys.argv[1]).resolve()
 from integrate import scene_bridge,fact_names
 fact_names(out)
+root_adapter=Path('oracle/adapter/lib.rs').read_text()
+(out/'k_lib.rs').write_text('use crate::*;\n'+root_adapter[root_adapter.index('// Verifier decisions'):])
 shutil.copyfile("oracle/adapter/served.rs",out/"k_served.rs")
 shutil.copyfile("oracle/adapter/facts.rs",out/"k_facts.rs")
 scene_bridge(out)
@@ -57,6 +59,13 @@ url_adapter=Path('oracle/adapter/urls.rs').read_text()
 # The private probe's context carries a Rust Projection. Construct its K
 # counterpart over the same plan, only in the side-by-side binary.
 (out/'k_urls.rs').write_text(url_adapter.replace("let projection = context.urls;", "let projection = &Projection::new(context.plan).unwrap();"))
+# Share loan types so both implementations can call the original
+# dependencies. No Rust walk implementation is linked into the overlay.
+walk_adapter=Path('oracle/adapter/walk.rs').read_text()
+walk_adapter=walk_adapter[:walk_adapter.index('// Public loans')]+'use super::{Context,Input,Walk,Seen,SymmetryContext,Inspect};\n'+walk_adapter[walk_adapter.index('// Private job'):]
+(private/'walk_laser.rs').write_text(walk_adapter.replace("pub(super) fn label","pub(crate) fn label"))
+with (private/'walk.rs').open('a') as f:
+    print('\n#[path="walk_laser.rs"] pub mod laser;',file=f)
 with (private/'urls.rs').open('a') as f:
     print(Path('oracle/url_probe.rs').read_text(),file=f)
 with (private/'served.rs').open('a') as f:
@@ -90,7 +99,7 @@ link.extend(['-Ldependency='+p for p in sorted(paths)])
 bindings = (out/'abi/verifier.rs').read_text()
 def skip(match):
     name = match.group(1)
-    return match.group(0) + f'\n    if std::env::var("VFY_SKIP").as_deref()==Ok("{name}") {{ return Ok(Default::default()); }}'
+    return match.group(0) + f'\n    if std::env::var("VFY_SKIP").as_deref()==Ok("{name}") {{ eprintln!("K bypass {name}"); return Ok(Default::default()); }}'
 for suffix in ['', '_skip']:
     src = out/('bindings'+suffix+'.rs')
     src.write_text(re.sub(r'pub fn (vfy_\w+)\([^\n]+\) -> Result<[^\n]+> \{',skip,bindings) if suffix else bindings)
@@ -99,3 +108,12 @@ for suffix in ['', '_skip']:
     for name in ['reference','extended']:
         compile_rs(f'oracle/{name}.rs','--extern','vfy='+str(rlib),*link,'-o',out/(name+suffix))
     compile_rs(private/'lib.rs','--crate-name=vfy_private','--extern','vfy='+str(rlib),*link,'-o',out/('private'+suffix))
+
+from integrate import adapters
+dst=out/'overlay'
+adapters(dst)
+integrated=out/'libvfy_overlay.rlib'
+compile_rs(dst/'lib.rs','--crate-name=vfy_overlay','--crate-type=rlib',
+           '--extern','vfy='+str(out/'libvfy.rlib'),*link,'-o',integrated)
+compile_rs('oracle/integrated.rs','--extern','vfy_overlay='+str(integrated),
+           '-Ldependency='+str(out),*link,'-o',out/'integrated')

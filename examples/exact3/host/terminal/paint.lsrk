@@ -56,6 +56,7 @@ pub fn term_paint_field(text: Slice[u8],ends: Slice[u32],widths: Slice[u8],limit
 				var j=start
 				while j<end:
 					let s=base_scalar(s: text,at: j)
+					if as_u32(s>>32)<=j: return false
 					j=as_u32(s>>32)
 					if base_control(as_u32(s)):
 						tag=3
@@ -82,8 +83,7 @@ pub fn term_paint_field(text: Slice[u8],ends: Slice[u32],widths: Slice[u8],limit
 	cells[p+3]=2
 	return true
 
-// Sorted signed screen stops. Return a one-based index to distinguish
-// a click before the first stop from a stop whose payload is zero.
+// One-based result. A click before the first sorted stop returns zero.
 @export_abi
 pub fn term_paint_caret(stops: Slice[i32],row,col: i32) -> u32:
 	facets fuel

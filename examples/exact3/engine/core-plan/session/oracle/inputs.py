@@ -311,9 +311,113 @@ impl Budget<'_> {
     }
 }
 """)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs"]:
+    pin = Path(os.environ["RUST_TREE"])
+    mount = (pin / "engine/core-plan/src/state/mount.rs").read_text()
+    landed = (src / "src/state/landed_tests.rs").read_text()
+    window = landed.split("fn an_unselected_window_never_reads_the_parent_bindings()", 1)[1]
+    contract = re.search(r'contract::compile\(\s*("component App(?:\\.|[^"\\])*")', window)
+    (work / "parent.contract").write_text(json.loads(contract[1]))
+    if "self.port.component_chain(" in hooks:
+        parent = """
+pub fn windowed_parent<const SELECT:u32>(p:&Plan,id:NodesId)->bool {
+    exact_core_plan::Session::cp_window_parent::<SELECT>(p,id)
+}
+"""
+    else:
+        lists = (src / "src/lists.rs").read_text()
+        parent = """
+use exact_schema::{NodeType, PropId};
+use exact_plan::{BindingsRow, BindingKind, Value};
+use exact_core_plan::AdmissionSite;
+"""
+        for marker in ["fn option(", "fn bindings(", "fn binding_sites(", "pub(crate) fn enabled("]:
+            start = lists.index(marker)
+            parent += lists[start:lists.index("\n}", start)+2].replace("crate::literal_value", "exact_core_plan::literal_value") + "\n"
+        start=mount.index("pub(super) fn windowed_parent")
+        parent += mount[start:mount.index("\n}",start)+2].replace("crate::WINDOWS", "exact_core_plan::WINDOWS").replace("crate::lists::enabled", "enabled")
+    (work / "parent_reference.rs").write_text(parent)
+    boot = (pin / "engine/core-plan/src/state/boot.rs").read_text()
+    body = mount[mount.index("    let points = inputs"):mount.index("    let mut session = Session {")]
+    for expr, param in [("crate::AdmissionHost::CURRENT.uikit_viewport(links.style_column)", "ios"),
+                        ("inputs.body.points()", "body")]:
+        assert body.count(expr) == 1
+        body = body.replace(expr,param)
+    width, = re.findall(r"^    +let width_px = .*?;", boot, re.M)
+    (work / "viewport_reference.rs").write_text("""
+fn original(inputs:&SessionInputs,space:Constraints,ios:bool,body:f32) -> ([f32;2],Sample,u32) {
+""" + body + width + """
+    (points,viewport_sample,width_px)
+}
+""")
+    shutil.copy(pin / "apps/web-fixture/viewport-pointer/app.contract",work / "viewport.contract")
+    shutil.copy(Path(__file__).with_name("adapter") / "viewport.rs",work / "viewport.rs.projection")
+    # Keep the capacity arithmetic, scheduling and join predicates
+    # from the pinned mount, substituting only their projected inputs.
+    tables = mount[mount.index("    let pages = if DATA"):mount.index("    let mutations = delivered::")]
+    first, = re.findall(r"^        mutation_start: (.*),$",mount,re.M)
+    capacity, = re.findall(r"^        graph: Bindings::new\((.*)\),$",mount,re.M)
+    joins, = re.findall(r"^        (DATA && links.data.is_some_and.*?resources.each.*?),$",mount,re.M|re.S)
+    schedule, = re.findall(r"^        schedule: (.*),$",mount,re.M)
+    graph = tables + f"    [{first}, {capacity}, ({joins}) as usize, ({schedule}) as usize]"
+    for old,new in [
+        ("p.resources.len()", "resources"), ("p.slots.len()", "slots"),
+        ("p.derives.len()", "derives"), ("p.resource_pages.len()", "page_count"),
+        ("failure_readers.len()", "readers"), ("links.data.is_some_and(|d| d.members)", "members"),
+        ("links.data.is_some_and(|d| d.schedule)", "linked"),
+        ('used.get("resources.each").is_some_and(|&n| n > 1)', "each > 1"),
+        ("crate::PAGINATED","exact_core_plan::PAGINATED"), ("crate::SCHEDULED","exact_core_plan::SCHEDULED"),
+    ]:
+        assert old in graph, old
+        graph=graph.replace(old,new)
+    (work / "graph_reference.rs").write_text("""
+#[allow(non_snake_case)]
+fn original_graph(facts: [u64;10]) -> [u64;5] {
+    let [slots,derives,resources,page_count,readers,mutations,each,data,selection,mask]=facts.map(|v|v as usize);
+    let (DATA,SELECT,members,linked)=(data!=0,selection as u32,mask&1!=0,mask&2!=0);
+""" + graph.replace("    [", "    [pages, ") + ".map(|v| v as u64)\n}\n")
+    # Compile the real guarded boot dependency scan against independent
+    # bodies. Stop at the same first undecodable instruction as mount.
+    start=mount.index("            let mut reader = exact_plan::bytes::Reader::new(p.code(row.body));")
+    end=mount.index("            if depends_post_guard {",start)
+    (work / "post_reference.rs").write_text("""
+fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32>,
+               guard_res:&std::collections::BTreeSet<usize>,
+               deferred_derives:&std::collections::BTreeSet<usize>) -> bool {
+    use exact_plan::Opcode;
+""" + mount[start:end].replace("p.code(row.body)","body") + """
+    depends_post_guard
+}
+""")
+    settings = (src / "src/state/settings_tests.rs").read_text()
+    settings = settings[settings.index("use alloc::sync::Arc;"):]
+    for old, new in [
+        ("use alloc::sync::Arc;", "use std::sync::Arc;"),
+        ("impl hooks::RootSettings", "impl RootSettings"),
+        ("#[test]\nfn root_settings_arrive_before_initializers_and_follow_accepted_changes()", "pub fn run()"),
+        ("crate::tests::DYNAMIC", "exact_core_link::dynamic(StyleColumn::Web)"),
+    ]:
+        assert settings.count(old) == 1
+        settings = settings.replace(old, new)
+    # Record the store's actual requests after all original assertions.
+    settings = settings.rstrip().removesuffix("}") + """
+    let mask = |slot: SlotsId| {
+        let row = plan.slot(slot);
+        u64::from(slot.0) | (u64::from(row.persist) << 32) | (u64::from(row.owner.is_some()) << 33)
+    };
+    let loads: Vec<_> = (0..plan.slots.len()).map(|i| mask(SlotsId(i as u32))).collect();
+    let saves = [mask(id("size")), mask(id("other"))];
+    let mut read = vec![3];
+    read.extend(store.reads.lock().unwrap().iter().map(|name| u64::from(id(name).0)));
+    record("settings_restore", 86, "", &loads, &[1], 0, &read);
+    let writes = store.writes.lock().unwrap();
+    record("settings_save", 86, "", &saves, &[1], 0, &[1, u64::from(id(&writes[0].0).0)]);
+}
+"""
+    (work / "setting_test.rs").write_text(settings)
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
+    shutil.copy(Path(__file__).with_name("adapter") / "number_pages.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "window.rs", work)
 
 
@@ -329,7 +433,7 @@ def dependencies(run, rust, appkit):
               "-p", "exact-core-link", "-p", "contract", cwd=rust, wrapper=wrapper)
     files = [Path(f) for line in log.splitlines() if line.startswith("{")
              for f in json.loads(line).get("filenames", []) if f.endswith((".rlib", ".so", ".dylib"))]
-    for name in ["contract", "exact_plan", "exact_core", "exact_core_data", "exact_core_eval", "exact_core_regions", "exact_core_plan", "exact_core_link"]:
+    for name in ["contract", "exact_plan", "exact_schema", "exact_core", "exact_core_data", "exact_core_eval", "exact_core_regions", "exact_core_plan", "exact_core_link"]:
         matches = [p for p in files if re.fullmatch("lib" + name + "(-[a-f0-9]+)?.rlib", p.name)]
         if len(matches) != 1:
             raise ValueError(f"{name} produced {matches}")

@@ -45,6 +45,8 @@ pub fn test_gd_wire_and_table_edges() -> bool:
 	if gd_kind(tag: 28)!=4 or gd_kind(tag: 31)!=9 or gd_kind(tag: 12)!=10: return false
 	if gd_error(edit dst: dst.as_mut_slice(), code: 99, mode: 0)!=0: return false
 	if gd_error(edit dst: dst.as_mut_slice(), code: 200, mode: 0)!=0: return false
+	if gd_arena(length: 64, offset: 64, count: 0, web: false)!=0 or gd_arena(length: 64, offset: 65, count: 0, web: false)!=2: return false
+	if gd_arena(length: 64, offset: 0, count: 64, web: false)!=0 or gd_arena(length: 64, offset: 1, count: 64, web: false)!=2: return false
 	w[54]=1025
 	if gd_alloc(edit w: w.as_mut_slice(), n: 1)!=0: return false
 	w[54]=0

@@ -324,7 +324,7 @@ impl<R: L1Reducer> L1SessionHost<R> {
                 },
             ) => {
                 let total = self.pending_gaps.entry(stream_name.clone()).or_default();
-                *total = k::db_gap(*total, *dropped_count).unwrap();
+                *total = checked_sum(*total, k::db_gap(*total, *dropped_count).unwrap());
             }
             (
                 3,
@@ -427,7 +427,10 @@ impl<R: L1Reducer> L1SessionHost<R> {
                                 authority: auth.unwrap(),
                                 callback_name: callback_name.clone(),
                                 args: args.clone(),
-                                deadline_ms: k::db_deadline(self.now_ms).unwrap(),
+                                deadline_ms: checked_sum(
+                                    self.now_ms,
+                                    k::db_deadline(self.now_ms).unwrap(),
+                                ),
                             },
                         );
                     }
@@ -508,8 +511,8 @@ impl<R: L1Reducer> L1SessionHost<R> {
         let mut order = vec![0; ids.len()];
         let n = k::db_due(&ids, &times, to, &mut order).unwrap();
         let mut fired = vec![];
-        for &i in &order[..n as usize] {
-            let wake_id = ids[i as usize];
+        for &i in &order[..usize::try_from(n).unwrap()] {
+            let wake_id = ids[usize::try_from(i).unwrap()];
             self.pending_wakes.remove(&wake_id);
             self.apply_input(door, coords, ReducerInput::Timer { wake_id })?;
             fired.push(wake_id);
@@ -548,8 +551,8 @@ impl<R: L1Reducer> L1SessionHost<R> {
             pending_requests.insert(req_id);
         }
         let marker = k::db_pending(
-            door.pending_call_count() as u64,
-            pending_requests.len() as u64,
+            u64::try_from(door.pending_call_count()).unwrap(),
+            u64::try_from(pending_requests.len()).unwrap(),
         )
         .unwrap();
         if marker != u64::MAX {
@@ -558,7 +561,7 @@ impl<R: L1Reducer> L1SessionHost<R> {
         let stream_positions = self
             .emitted_stream_items
             .iter()
-            .map(|(k, v)| (k.clone(), v.len() as u64))
+            .map(|(k, v)| (k.clone(), u64::try_from(v.len()).unwrap()))
             .collect();
         let active_callbacks = self
             .pending_callbacks
@@ -674,20 +677,28 @@ pub fn bounded_reorder_schedules<T: Clone>(events: &[T], max_reorder: usize) -> 
     let count = loop {
         let n = k::db_bounded_reorder_schedules(
             events.len().try_into().unwrap(),
-            max_reorder.try_into().unwrap_or(u32::MAX),
+            u64::try_from(max_reorder).unwrap(),
+            cfg!(debug_assertions),
             &mut words,
         )
         .unwrap();
+        if n == -2 {
+            panic!("attempt to add with overflow");
+        }
         if n >= 0 {
-            break n as usize;
+            break usize::try_from(n).unwrap();
         }
         words.resize(words.len() * 2, 0)
     };
     let mut data = &words[..count];
     let mut rows = vec![];
     while let Some((&size, rest)) = data.split_first() {
-        let (row, tail) = rest.split_at(size as usize);
-        rows.push(row.iter().map(|&i| events[i as usize].clone()).collect());
+        let (row, tail) = rest.split_at(usize::try_from(size).unwrap());
+        rows.push(
+            row.iter()
+                .map(|&i| events[usize::try_from(i).unwrap()].clone())
+                .collect(),
+        );
         data = tail;
     }
     rows
@@ -701,7 +712,8 @@ pub fn verify_reducer_purity<R: L1Reducer>(
     let mut state = reducer.initial_state();
     let mut checkpoint = state.clone();
     let (mut phase, mut i, mut equal) = (0, 0, true);
-    let fork = fork_index.try_into().unwrap_or(u32::MAX);
+    // Every fork past the end skips the suffix entirely.
+    let fork = u32::try_from(fork_index.min(schedule.len())).unwrap();
     loop {
         let action =
             k::db_purity(phase, i, schedule.len().try_into().unwrap(), fork, equal).unwrap();
@@ -713,12 +725,12 @@ pub fn verify_reducer_purity<R: L1Reducer>(
             7=>return Err(format!("reducer failed fork-versus-replay purity at step {} (hidden cross-step state detected)",i-1)),
             2=>checkpoint=state.clone(),_=>{}
         }
-        let (env, input) = &schedule[i as usize];
+        let (env, input) = &schedule[usize::try_from(i).unwrap()];
         let entry = reducer.step(&state, input, env);
         state = entry.0.clone();
         if action == 0 {
-            equal = k::db_equal(
-                &serde_json::to_vec(&trace[i as usize]).unwrap(),
+            equal = k::db_reducer_equal(
+                &serde_json::to_vec(&trace[usize::try_from(i).unwrap()]).unwrap(),
                 &serde_json::to_vec(&entry).unwrap(),
             )
             .unwrap();
@@ -787,4 +799,11 @@ impl ProtocolCoverage {
             .chain(self.unmodeled_packages.iter().map(|p| line(p, "", 0)))
             .collect()
     }
+}
+
+fn checked_sum(previous: u64, total: u64) -> u64 {
+    if k::db_add_refused(previous, total, cfg!(debug_assertions)).unwrap() {
+        panic!("attempt to add with overflow")
+    }
+    total
 }

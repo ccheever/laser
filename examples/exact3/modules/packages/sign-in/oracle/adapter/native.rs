@@ -7,7 +7,7 @@ use crate::{
 use exact_module_door::lease::{Admission, HostCoordinatorRegistry};
 use exact_module_door::{CallOrigin, DoorError, ModuleDoor};
 use exact_module_schema::Target;
-use serde_json::{json, Value as Json};
+use serde_json::Value as Json;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub trait SignInEdge: Send {
@@ -97,8 +97,15 @@ impl<E: SignInEdge> SignInNativeHost<E> {
         self.users = dst
     }
     pub fn revoke_credential(&mut self, user: &str) {
-        self.update(1, user);
-        self.edge.revoke_user(user)
+        let mut frame = [0; 3];
+        loop {
+            match si_host(&mut frame, 3, 0, 0, &[], user.as_bytes()).unwrap() {
+                11 => self.update(1, user),
+                12 => self.edge.revoke_user(user),
+                7 => return,
+                _ => unreachable!(),
+            }
+        }
     }
     pub fn sign_in_with_apple(
         &mut self,
@@ -144,54 +151,91 @@ impl<E: SignInEdge> SignInNativeHost<E> {
         let mut params = [0; 5];
         assert!(si_door(op, active, fg, &mut params).unwrap());
         let origin = [CallOrigin::App, CallOrigin::UserGesture][params[2] as usize].clone();
-        let (ctx, a) = d.admit_call(
-            c,
-            PACKAGE_ID,
-            &label(params[0]),
-            &BTreeMap::from([(label(params[1]), json!(arg))]),
-            owner,
-            origin,
-            params[3] != 0,
-            params[4] != 0,
-            false,
-            None,
-            None,
-        )?;
-        let id = ctx.request_id;
-        let action = si_dispatch(
-            op,
-            matches!(a, Admission::Queued(_)),
-            &self.users,
-            arg.as_bytes(),
-        )
-        .unwrap();
-        let value = match action {
-            5 | 6 => {
-                d.cancel_call(c, id);
-                return Err(DoorError::Busy {
-                    resource: label(action),
-                });
-            }
-            3 => json!(label(1)),
-            2 => json!(label(self.edge.apple_credential_state(arg) as u32)),
-            _ => self.present(action, d.target, arg).map_err(|err| {
-                let tag = match err {
-                    SignInError::ClientIdGrantDenied { .. } => 10,
-                    SignInError::NonceMismatch => 11,
-                    SignInError::InvalidNonce => 12,
-                    SignInError::Unavailable(_) => 13,
-                    SignInError::UnsupportedOnTarget(_) => 14,
-                };
-                let code = label(tag);
-                let _ = d.deliver_reply(c, id, &Err(code.clone()));
-                DoorError::Custom {
-                    code,
-                    message: format!("{err:?}"),
+        let mut frame = [0; 3];
+        let (mut completion, mut error, mut id) = (0, 0, 0);
+        let mut provider_error = None;
+        let mut door_error = None;
+        let mut value = None;
+        loop {
+            let command = si_host(
+                &mut frame,
+                op,
+                completion,
+                error,
+                &self.users,
+                arg.as_bytes(),
+            )
+            .unwrap();
+            completion = 0;
+            match command {
+                1 => match d.admit_call(
+                    c,
+                    PACKAGE_ID,
+                    &label(params[0]),
+                    &BTreeMap::from([(label(params[1]), Json::String(arg.to_owned()))]),
+                    owner,
+                    origin.clone(),
+                    params[3] != 0,
+                    params[4] != 0,
+                    false,
+                    None,
+                    None,
+                ) {
+                    Ok((ctx, admission)) => {
+                        id = ctx.request_id;
+                        completion = matches!(admission, Admission::Queued(_)) as u32;
+                    }
+                    Err(e) => {
+                        door_error = Some(e);
+                        completion = 2;
+                    }
+                },
+                2 => match self.present(frame[2], d.target, arg) {
+                    Ok(v) => value = Some(v),
+                    Err(e) => {
+                        error = match e {
+                            SignInError::ClientIdGrantDenied { .. } => 0,
+                            SignInError::NonceMismatch => 1,
+                            SignInError::InvalidNonce => 2,
+                            SignInError::Unavailable(_) => 3,
+                            SignInError::UnsupportedOnTarget(_) => 4,
+                        };
+                        provider_error = Some(e);
+                        completion = 1;
+                    }
+                },
+                3 => {
+                    value = Some(Json::String(label(
+                        self.edge.apple_credential_state(arg) as u32
+                    )))
                 }
-            })?,
-        };
-        d.deliver_reply(c, id, &Ok(value.clone()))?;
-        Ok(value)
+                4 => {
+                    let v = value.get_or_insert_with(|| Json::String(label(1)));
+                    if let Err(e) = d.deliver_reply(c, id, &Ok(v.clone())) {
+                        door_error = Some(e);
+                        completion = 2;
+                    }
+                }
+                5 => {
+                    let _ = d.cancel_call(c, id);
+                }
+                6 => completion = d.deliver_reply(c, id, &Err(label(frame[2]))).is_err() as u32,
+                7 => return Ok(value.unwrap()),
+                8 => return Err(door_error.unwrap()),
+                9 => {
+                    return Err(DoorError::Custom {
+                        code: label(frame[2]),
+                        message: format!("{:?}", provider_error.unwrap()),
+                    })
+                }
+                10 => {
+                    return Err(DoorError::Busy {
+                        resource: label(frame[2]),
+                    })
+                }
+                _ => unreachable!(),
+            }
+        }
     }
     fn present(&mut self, action: u32, target: Target, arg: &str) -> Result<Json, SignInError> {
         let provider = [SignInProvider::Apple, SignInProvider::Google][action as usize];
@@ -225,15 +269,24 @@ impl<E: SignInEdge> SignInNativeHost<E> {
             command = si_next(action, command, failure.is_some()).unwrap();
         }
         let a = assertion.unwrap();
-        let [token, user] = [a.identity_token, a.user_id].map(|v| serde_json::to_vec(&v).unwrap());
-        let mut dst = vec![0; 128 + token.len() + user.len()];
-        let n = si_assertion(a.provider as u32, &token, &user, &mut dst).unwrap();
+        let [token, user] = [a.identity_token.as_bytes(), a.user_id.as_bytes()];
+        let mut dst = vec![0; 128 + 6 * (token.len() + user.len())];
+        let n = si_assertion(a.provider as u32, token, user, &mut dst).unwrap();
         Ok(serde_json::from_slice(&dst[..n as usize]).unwrap())
     }
     pub fn destroy(&mut self, d: &mut ModuleDoor, c: &mut HostCoordinatorRegistry) {
-        self.update(3, "");
-        self.edge.destroy();
-        d.destroy(c);
+        let mut frame = [0; 3];
+        loop {
+            match si_host(&mut frame, 4, 0, 0, &[], &[]).unwrap() {
+                13 => self.update(3, ""),
+                14 => self.edge.destroy(),
+                15 => {
+                    let _ = d.destroy(c);
+                }
+                7 => return,
+                _ => unreachable!(),
+            }
+        }
     }
     pub fn run_canonical_scenario(
         &mut self,

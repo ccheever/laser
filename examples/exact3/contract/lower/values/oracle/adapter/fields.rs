@@ -15,7 +15,9 @@ pub(crate) fn scheme_colour(a: &Attr, rows: &[StyleId]) -> Result<(), LowerError
         match e {
             Expr::Member(v, name, _) => {
                 members.extend_from_slice(name.as_bytes());
-                ends.push(members.len() as u32);
+                ends.push(
+                    u32::try_from(members.len()).expect("projection exceeds the K u32 limit"),
+                );
                 todo.push(v);
             }
             Expr::Some(v, _) | Expr::Unary(_, v, _) => todo.push(v),

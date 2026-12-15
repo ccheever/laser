@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
@@ -7,14 +7,14 @@
       "$LASER build $TMPDIR/webderives.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebderives.a",
       "$LASER build $TMPDIR/webderives.lsrk --release --lean --target=wasm32 -o $TMPDIR/webderives.wasm"
     ],
-    "sha256": "511b5cd5e604e06c8e87718942a0b6c6f8c2bd549699ae2ec2ff00cda25d2d95",
+    "sha256": "8eec977b715878c95628d2144155121ea3ff43676cce2a82eb1f6605acf3b720",
     "native": {
-      "approved": 215,
-      "residual": 161
+      "approved": 555,
+      "residual": 350
     },
     "wasm32": {
-      "approved": 215,
-      "residual": 161
+      "approved": 555,
+      "residual": 350
     }
   },
   "rung2": {
@@ -24,9 +24,17 @@
       "$TMPDIR/oracle",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json"
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "node oracle/wasm.mjs $TMPDIR/webderives.wasm",
+      "python3 -B oracle/mutate.py 3"
     ],
-    "passed": 132,
+    "passed": 600,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -34,8 +42,119 @@
     ],
     "refused": [
       "if scoped==1:",
-      "if journal==1:"
-    ]
+      "if journal==1:",
+      "if (flags&2)!=0: n=web_derives_changing",
+      "if autocomplete==0:",
+      "if copied or not leaf",
+      "if mode==2 and not boot:",
+      "b\"routeTop()\"",
+      "if src==clean:"
+    ],
+    "wasm_calls": 900,
+    "vectors": {
+      "runtime": 4,
+      "leaf": 127,
+      "field": 66,
+      "graph": 348,
+      "validation": 36,
+      "project": 16
+    },
+    "kmutate": {
+      "refused": 27,
+      "report": "mutation-results.tsv"
+    }
   },
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined": {
+    "commands": [
+      "$LASER build $TMPDIR/combined/webjoined.lsrk --release --lean --static-lib $TMPDIR/combined/webjoined.a",
+      "$LASER build $TMPDIR/combined/webjoined.lsrk --release --lean --target=wasm32 -o $TMPDIR/combined/webjoined.wasm",
+      "node oracle/wasm.mjs $TMPDIR/combined/webjoined.wasm"
+    ],
+    "native": {
+      "approved": 2038,
+      "residual": 1019
+    },
+    "wasm32": {
+      "approved": 2038,
+      "residual": 1019
+    },
+    "wasm_calls": 986
+  },
+  "rung3": {
+    "dependent": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -- --nocapture",
+      "exit": 101,
+      "failed": 5,
+      "failure": "oracle/dependent-failure.txt",
+      "ignored": 21,
+      "passed": 86,
+      "failures": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ],
+      "trace": "oracle/dependent-calls.json",
+      "observed": 75,
+      "invocations": 96934
+    },
+    "fixtures": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test modal_derive --test state_inputs -- --include-ignored --nocapture",
+      "exit": 0,
+      "failed": 0,
+      "ignored": 0,
+      "passed": 4,
+      "trace": "oracle/fixtures-calls.json",
+      "observed": 3,
+      "invocations": 798
+    },
+    "focused": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- --include-ignored --nocapture derive::tests:: leaf_updates::tests:: visit_writes::tests:: derives_reference::",
+      "exit": 0,
+      "failed": 0,
+      "ignored": 0,
+      "passed": 16,
+      "trace": "oracle/focused-calls.json",
+      "observed": 14,
+      "invocations": 1998
+    },
+    "library": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib",
+      "exit": 0,
+      "failed": 0,
+      "ignored": 117,
+      "passed": 458
+    },
+    "web00": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test account_admission --test authored_data --test back_hint --test baked_arrangement --test bar --test browser_fixture",
+      "exit": 101,
+      "passed": 38,
+      "failed": 4,
+      "ignored": 4,
+      "failure": "oracle/web00-failure.txt",
+      "failures": [
+        "counter_closure_ratchet",
+        "seeded_active_browser_steps",
+        "seeded_text_geometry",
+        "snapshot_constant_data_preserves_delivery"
+      ]
+    },
+    "stock-routes": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "exit": 101,
+      "passed": 86,
+      "failed": 5,
+      "ignored": 21,
+      "failure": "oracle/stock-routes-failure.txt",
+      "failures": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ]
+    }
+  }
 }

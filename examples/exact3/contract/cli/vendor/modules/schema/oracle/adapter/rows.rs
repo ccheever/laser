@@ -69,6 +69,14 @@ impl<K: Loan,V: Loan> Loan for BTreeMap<K,V> {
 }
 macro_rules! tuple {
     ($($i:tt $t:ident),+) => {
+        impl<$($t: Take),+> Take for ($($t,)+) {
+            fn take(src: &mut &[u8]) -> Self {
+                let mut fields = payload(src,7);
+                let out = ($($t::take(&mut fields),)+);
+                assert!(fields.is_empty());
+                out
+            }
+        }
         impl<$($t: Loan),+> Loan for ($($t,)+) {
             fn lend(&self,b:&mut Vec<u8>) { row(b,7,|b| { $(self.$i.lend(b);)+ }); }
         }
@@ -80,13 +88,27 @@ tuple!(0 A,1 B,2 C,3 D);
 tuple!(0 A,1 B,2 C,3 D,4 E);
 macro_rules! product {
     ($kind:literal, $t:ty, $($field:ident),+) => {
+        impl Take for $t {
+            fn take(src: &mut &[u8]) -> Self {
+                let mut fields = payload(src,$kind);
+                let out = Self { $($field: Take::take(&mut fields)),+ };
+                assert!(fields.is_empty());
+                out
+            }
+        }
         impl Loan for $t {
             fn lend(&self,b:&mut Vec<u8>) { row(b,$kind,|b| { $(self.$field.lend(b);)+ }); }
         }
     }
 }
 macro_rules! ordinal {
-    ($($kind:literal $t:ty),+) => {$(
+    ($($kind:literal $t:ty [$($name:ident),+]),+) => {$(
+        impl Take for $t {
+            fn take(src: &mut &[u8]) -> Self {
+                let n = u64::from_le_bytes(payload(src,$kind).try_into().unwrap());
+                [$(Self::$name),+][usize::try_from(n).unwrap()]
+            }
+        }
         impl Loan for $t {
             fn lend(&self,b:&mut Vec<u8>) { row(b,$kind,|b| b.extend_from_slice(&(*self as u64).to_le_bytes())); }
         }
@@ -94,6 +116,17 @@ macro_rules! ordinal {
 }
 macro_rules! variants {
     ($kind:literal, $t:ty, $($tag:literal $variant:ident $( { $($field:ident),+ } )?),+) => {
+        impl Take for $t {
+            fn take(src: &mut &[u8]) -> Self {
+                let mut fields = payload(src,$kind);
+                let out = match u32::take(&mut fields) {
+                    $($tag => Self::$variant $( { $($field: Take::take(&mut fields)),+ } )?),+,
+                    _ => panic!("invalid K discriminant"),
+                };
+                assert!(fields.is_empty());
+                out
+            }
+        }
         impl Loan for $t {
             fn lend(&self,b:&mut Vec<u8>) {
                 row(b,$kind,|b| match self {
@@ -106,7 +139,20 @@ macro_rules! variants {
         }
     }
 }
-ordinal!(100 ModuleKind, 101 Target, 102 DistributionProfile, 103 ExecutionAffinity, 104 ContentionPolicy, 105 CoordinatorPolicy, 106 ViewReplayPolicy, 107 RecoveryKind, 108 ReceiptClass, 109 ActivationKind, 110 PredicateOp, 111 closure::ArtifactKind);
+ordinal!(
+    100 ModuleKind [FirstParty, AppLocal],
+    101 Target [Ios, Macos, Tvos, Android, Web, Linux, Windows],
+    102 DistributionProfile [Direct, AppStore, Play, Enterprise, AppDrop, MicrosoftStore, Flatpak],
+    103 ExecutionAffinity [Main, Pool],
+    104 ContentionPolicy [Queue, Busy],
+    105 CoordinatorPolicy [Share, ExclusiveLease, RefuseSecond],
+    106 ViewReplayPolicy [Once, ReplaySafe, CoalesceLatest],
+    107 RecoveryKind [Idempotent, Unknown],
+    108 ReceiptClass [Unattended, Attended, PeripheralRig],
+    109 ActivationKind [Boot, DelegateHook, BackgroundWake],
+    110 PredicateOp [Eq, Ne, Lt, Le, Gt, Ge],
+    111 closure::ArtifactKind [EmbedFramework, Extension, MainExecutable]
+);
 variants!(50, TypeRef,0 Unit,1 Bool,2 Int {min,max},3 Float {min,max},4 String {max_bytes},
           5 Bytes {max_bytes},6 Option {inner},7 List {item,max_len},8 Handle {handle_kind,borrowed},9 Named {name});
 variants!(51, StreamContract,0 LatestValue {window_ms},1 Lossless {capacity},2 LossTolerant {capacity});
@@ -172,4 +218,96 @@ product!(36,closure::AppModulePlan,app_id,target,profile,embed_mode,selected_pro
 pub struct Raw<'a>(pub &'a [u8]);
 impl Loan for Raw<'_> {
     fn lend(&self,b:&mut Vec<u8>){row(b,99,|b|b.extend_from_slice(self.0));}
+}
+
+product!(37,closure::ResolvedClosure,linked_slices,grants,contributions,activations,embed,artifact_surfaces,release_compat_id);
+product!(38,closure::LinkedSlice,package_id,provider,slice,link_unit,shared_rust_core,host_services,target_schema_digest);
+product!(39,closure::ResolvedActivation,package_id,root,deferred_past_prewarm);
+product!(40,closure::EmbedClosure,swift_module_alias,modules_xcframework,composition_product,merged_privacy_entries,app_intents_modules,extension_targets);
+
+// Mechanical inverse of lend. There are no keys, spellings, missing
+// fields or decimal numbers on this side of the boundary.
+pub trait Take: Sized {
+    fn take(src: &mut &[u8]) -> Self;
+}
+
+fn payload<'a>(src: &mut &'a [u8], tag: u8) -> &'a [u8] {
+    let len = u32::from_le_bytes(src[..4].try_into().unwrap());
+    let (row, rest) = src[4..].split_at(len as usize);
+    *src = rest;
+    assert_eq!(row[0], tag);
+    &row[1..]
+}
+
+impl Take for String {
+    fn take(src: &mut &[u8]) -> Self {
+        String::from_utf8(payload(src, 1).to_vec()).unwrap()
+    }
+}
+impl Take for bool {
+    fn take(src: &mut &[u8]) -> Self {
+        match payload(src, 3) {
+            [0] => false,
+            [1] => true,
+            _ => panic!("invalid K bool"),
+        }
+    }
+}
+macro_rules! primitive {
+    ($t:ty, $tag:literal) => {
+        impl Take for $t {
+            fn take(src: &mut &[u8]) -> Self {
+                Self::from_le_bytes(payload(src, $tag).try_into().unwrap())
+            }
+        }
+    };
+}
+primitive!(u64, 2);
+primitive!(i64, 4);
+primitive!(f64, 5);
+impl Take for u32 {
+    fn take(src: &mut &[u8]) -> Self { u64::take(src).try_into().unwrap() }
+}
+impl Take for usize {
+    fn take(src: &mut &[u8]) -> Self { u64::take(src).try_into().unwrap() }
+}
+impl<T: Take> Take for Option<T> {
+    fn take(src: &mut &[u8]) -> Self {
+        if src[4] == 0 {
+            assert!(payload(src, 0).is_empty());
+            None
+        } else {
+            Some(T::take(src))
+        }
+    }
+}
+impl<T: Take> Take for Box<T> {
+    fn take(src: &mut &[u8]) -> Self { Box::new(T::take(src)) }
+}
+impl<T: Take> Take for Vec<T> {
+    fn take(src: &mut &[u8]) -> Self {
+        let mut fields = payload(src, 6);
+        let mut result = Vec::new();
+        while !fields.is_empty() { result.push(T::take(&mut fields)); }
+        result
+    }
+}
+impl<T: Take + Ord> Take for BTreeSet<T> {
+    fn take(src: &mut &[u8]) -> Self { Vec::<T>::take(src).into_iter().collect() }
+}
+impl<K: Take + Ord, V: Take> Take for BTreeMap<K, V> {
+    fn take(src: &mut &[u8]) -> Self { Vec::<(K,V)>::take(src).into_iter().collect() }
+}
+impl Take for serde_json::Value {
+    fn take(src: &mut &[u8]) -> Self {
+        match src[4] {
+            0 => { assert!(payload(src, 0).is_empty()); Self::Null }
+            1 => Self::String(String::take(src)),
+            2 => Self::Number(u64::take(src).into()),
+            3 => Self::Bool(bool::take(src)),
+            4 => Self::Number(i64::take(src).into()),
+            5 => Self::Number(serde_json::Number::from_f64(f64::take(src)).unwrap()),
+            _ => panic!("invalid K property literal"),
+        }
+    }
 }

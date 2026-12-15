@@ -1,4 +1,5 @@
 use super::*;
+include!("restore.rs");
 use exact_session_host::{BuildInput, CheckedStyle, SourceSplice};
 use serde_json::Value;
 
@@ -163,7 +164,7 @@ impl Web {
                     true
                 }
                 7 => {
-                    restored = exact_session::edit::restored_token_value(&after, name.unwrap());
+                    restored = restore(&after, name.unwrap(), &role_bytes());
                     restored.is_some()
                 }
                 8 => {

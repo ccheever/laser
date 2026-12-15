@@ -1,16 +1,16 @@
 # Contract types integration
 
-**Lead, algebra, events, routes, collections, data and checks passed rung 3.**
+**Lead, algebra, events, routes, collections, data, checks, calls and patterns passed rung 3.**
 The first six groups together passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 18 | 11,884 |
-| 1 | 1 | 582 |
-| 2 | 4 | 1,384 |
-| 3 | 44 | 12,873 |
+| 0 | 11 | 9,182 |
+| 1 | 0 | 0 |
+| 2 | 1 | 630 |
+| 3 | 55 | 16,911 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -811,3 +811,200 @@ inputs. The action overlay approved 764 sites with 953 residual
 checks, passed 78 type tests and two analyzer tests and detected
 all 26 suppressed exports over 5,303 application observations.
 The additional 39 directed edits were all detected separately.
+
+The initial generated check stopped at `iteration=0 seed=2609300570
+skipped ["ct_calls_error", "ct_calls_assign"]`. A failed identifier
+lookup can preempt assignment and roster arity uses the sibling
+diagnostic. Every iteration now includes an unconditional assignment
+and a wrong-type argument. The rerun reached all 26 exports one
+million times each. The isolated action fixture took 75.22% longer
+than Rust. With eight groups installed it took 214.48% longer in
+a separate paired run. Keep Rust in production.
+
+The offline repository gate passed in 41.15 s. A compiler update
+during the 378e7caff root check stopped the collections fault
+build with `wasm32 Lean certify gate failed (639/1451 sites
+Lean-certified)`. The simultaneous calls check passed 1,283 tests
+per arm then failed its first directed build with `799/2186 sites
+Lean-certified`. Both point to base_scale10 on 91ed8193. A clean
+two-function extraction plus caller reproduces it on both targets.
+See BLOCKERS.md. Neither run supplies final evidence.
+
+The new compiler was installed at 09:17 and the updated Lean checker
+at 09:19. The unchanged base reproducer passed native and Wasm
+after both were installed, with nine approvals out of fourteen.
+An experimental local scaling helper passed 93 integer probes and
+the previously failing collection mutation. I removed it and stopped
+its mutation, joined benchmark and group jobs (exit 143) to rerun
+the original snapshot under the matched tools. No measurements or
+hashes from that experimental helper count toward the port.
+
+The unchanged collections code passed all 5,813 Wasm observations
+and refused the literal-height change on the matched update 5 tools.
+
+The update 5 joined run passed 26,751 direct Wasm comparisons.
+Native and Wasm each approved 6,305 sites and kept 5,162 checks.
+The new measurements put the action fixture 77.48% behind Rust
+in isolation and 217.91% behind Rust with all eight groups installed.
+Allocation counts held at 2,928 and 5,038 respectively against
+1,488 for Rust. See the [joined study](research.md#eight-groups-on-compiler-update-5).
+
+## Calls at rung 3
+
+Compiler 91ed8193 passed 7,630 observations and
+1,283 tests on each native, sanitizer, Pilot and Wasm run. All
+138 directed faults failed a comparison. Native proof approved
+764 sites and kept 953 checks. One million generated
+iterations compared 26 exports. The application detected all 26
+suppressions over 5,303 observations. The original and adapted
+builds agreed on 78 type tests and two analyzer tests. Of 560
+sampled mutations, 553 failed checks, 2 timed out in Wasm and
+5 were equivalent. See [evidence](calls/evidence.json),
+[audit](calls/oracle/mutation-audit.tsv) and [measurements](calls/research.md).
+
+The joined build with RUST_TREE pointing to a nonexistent directory
+passed both targets on 91ed8193. This is the eight-group graph.
+Next is the crate replay on a clean archive and the patterns group.
+
+The first offline repository rerun with the new calls evidence
+staged stopped with “LLP references and metadata: spawnSync python3
+ETIMEDOUT” and “2 check(s) failed in 60.01s.” Retrying the same gate.
+The identical retry hit the same reference timeout in 60.07 s.
+Running the reference command separately as well. The earlier
+repository check passed and the group gate itself is green.
+
+The standalone reference validation completed all 299 LLP documents,
+2,028 references and 45,968 files with zero errors and zero unchecked.
+
+## Patterns development
+
+The first three K providers compiled with 142 approvals and 127
+retained checks. Patterns is the only group claimed by the lead.
+
+The compiler update 5 [isolated measurements](measurements-update5.md)
+now include all seven preceding groups. No workload establishes parity.
+
+The initial resource replay failed 4 of 280 tests on native,
+sanitizers and Pilot. Wasm reported “each vector 157 ... 53 !== 205”.
+Four nested-option expressions fail during inference. The recorder
+had attributed their inference diagnostics to a subsequent bool check
+that was never called. Retain those inputs and errors in the whole
+adapter comparison. Record a direct gate vector only for successful
+inference. The new 1,671 observations pass on Wasm and all 279 tests
+pass on each native and interpreter arm. Initial overlay passed 78
+crate and 2 dependent tests.
+
+The first directed duplicate-state edit replaced break with
+continue. Lean rejected fault22_ct_pa_settings at its loop
+cutpoints (308/682 certified in that batch). Exercise the same
+duplicate selection by ending the search only at index zero.
+
+All 41 resource edits produced assertion mismatches in the corrected
+directed run. The sampled audit initially missed a component-presence
+check and four placement edits (row count, stride, addition and name
+length). Added an absent-generation test and a nonmatching declaration
+ahead of a match. The initial property build reported “LSR1002 ...
+ct_pa_name ... without exactly one project root parameter”. Keep
+the three subviews local. The four files verify together with 171
+approvals and 180 retained checks. All 1,897 observations and 318
+tests passed on the direct Wasm and native/sanitizer/Pilot runs.
+
+All five initial survivors now fail on replay. The property fault
+runner reported “ValueError: not enough values to unpack” because
+one selection crossed a function boundary. Narrowed it to the
+same return expression inside its function. All 26 directed property
+faults failed by assertion. Overlay passed 78 and 2 tests again.
+
+The first four files matched across 2,420 whole-application observations
+and the probe detected all five suppressed exports. With match arms
+the totals reached 4,946 Wasm observations, 827 tests per native
+and interpreter arm, 118 directed changes caught, 7,907 whole-application
+observations and nine suppressions detected. The crate and analyzer
+again passed 78 and 2 tests. A sampled change in subjects.lsrk removing
+the short-prefix guard initially survived. It fails a new short-buffer
+test. The sampled arm run had one Wasm timeout, counted separately.
+
+The first provider build reported “K line 1029: expected a function
+name and return type”. The arena helpers now return a success flag
+that callers propagate on short output. The initial Rust observer
+failed E0753 (“expected outer doc comment”) with an import before the
+module comment. Moving it below the comment exposed “no entry found
+for key” in the recorder on the first slot fill. That copied scope
+has a new address. The reference observer now carries its original
+loan number across the clone. None of this instrumentation is in
+the Rust comparison binary. The initial 5,002 vectors matched in
+Wasm. Native, sanitizer and Pilot passed 837 tests each. The Rust
+comparison matched 7,976 observations and caught all 11 suppressions.
+An early generator run failed “iteration=24 seed=3930180298 skipped
+[ct_patterns_supply]” when action binding refused before compatibility.
+A list visit now precedes the same rejecting input. All 11 entries
+were observed on every one of a million iterations.
+
+The provider audit initially missed edits to the intern chain, cached
+component depth, the exact depth limit and a short arena. Added a
+two-component cycle and private tests for the cache and arena.
+
+The traversal audit also missed two arena capacity paths, the
+empty wrapper and a match without arms. The private dispatch
+probe now distinguishes all four. All eight previously surviving
+provider and traversal edits failed on replay. The initial benchmark
+build reported “unknown start of token” at bench.rs line 1 due
+to a literal line escape in the import. Corrected it and compiled
+the same harness. The [standalone paired timings](patterns/research.md)
+show +11.69% on the public checker. Keep shipping Rust.
+
+Native and Wasm builds of all nine groups now verify with 6,659
+approvals and 5,569 residual checks each. The combined Wasm replay
+matched 31,759 observations across the eight sibling groups.
+
+The build with RUST_TREE pointing at an
+absent directory passed native and Wasm with the same counts.
+
+Repository check after 7dd51d89a passed budgets, all 22 cap tests
+and issue format. It then reported “LLP references and metadata:
+spawnSync python3 ETIMEDOUT” and “2 check(s) failed in 60.01s.”
+Running the validator independently and retrying the unchanged gate.
+
+## Patterns at rung 3
+
+Compiler 91ed8193 passed 5,008 observations and
+842 tests on each native, sanitizer, Pilot and Wasm run. All
+151 directed faults failed a comparison. Native proof approved
+453 sites and kept 478 checks. One million generated
+iterations compared 11 exports. The application detected all 11
+suppressions over 7,982 observations. The original and adapted
+builds agreed on 78 type tests and two analyzer tests. Of 360
+sampled mutations, 359 failed checks, 1 timed out in Wasm and
+0 were equivalent. See [evidence](patterns/evidence.json),
+[audit](patterns/oracle/mutation-audit.tsv) and [measurements](patterns/research.md).
+
+The standalone reference command passed 299 LLP documents and
+2,028 references in 46,020 files with zero errors and zero unchecked.
+Merged 513a16a27 and started the root check with patterns included.
+
+The repository check with staged patterns evidence reached the
+same timeout (“2 check(s) failed in 60.02s”). The standalone
+validator passed on that tree before the merge.
+
+## Components development
+
+Components is the only group assigned to the lead. Start with the
+eligibility, call-site and graph checks in closed.rs.
+
+## Component selection in progress
+
+The first overlay and harvest failed with E0599 on `Anatomy::len`.
+The projection now uses `is_empty`, the actual source fact. The next
+overlay verified 185 sites with 445 residual checks, passed 78 type
+and two analyzer tests, and 2,758 Rust observations matched in Wasm.
+The first sampled changes exposed two gaps in button and link coverage
+and six in graph traversal. Added native and unlabelled descendants,
+missing targets, ordinary attributes and back edges. A scratch retry
+pointed at the wrong parent and raised `IndexError` before running
+its control. Retried against the crate parent. The extra lookup at
+reach line 90 cannot change the decision, as detailed in the ledger.
+
+The closed-selection checkpoint passed 3,188 vectors across 532 tests per
+arm including Wasm. All 53 directed edits failed on differing observations.
+This is a differential checkpoint. The group check still needs the other
+three modules and the generated comparison.

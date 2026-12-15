@@ -1,0 +1,1436 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "entry": "./check.sh",
+  "commands": [],
+  "base": {
+    "vendor/base/fields.lsrk": "006",
+    "vendor/base/json.lsrk": "006",
+    "vendor/base/number.lsrk": "006",
+    "vendor/base/radix.lsrk": "006",
+    "vendor/base/text.lsrk": "006",
+    "vendor/engine/stdlib/vendor/base/text.lsrk": "006",
+    "vendor/num/vendor/base/006/text.lsrk": "006",
+    "vendor/route/vendor/base/text.lsrk": "006"
+  },
+  "inputs": {
+    "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "../shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
+    "../algebra/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
+    "../vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "../vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "schedule.lsrk": "ae18974d39fd698ab2c2e5dd16adfa9818c2bea4d5af6ee041aada745d5b5449",
+    "sequence_shapes.lsrk": "904257a452dbff167e049ce2a63b0e833bc03bc8b6aab8e3da0475c20b24509c",
+    "play.lsrk": "da56708ebbd09ec6084c85b5fa4a4fffffb4ad190e737bc82b7511580f1e2dae",
+    "requests.lsrk": "01ebee93e529a7a5c2d948bd41523ae080ac3ec764a4d85bb8ba6192867082df",
+    "posts.lsrk": "53801735d8212e88cb9ed8677e30665f25f025795a3912ce4b50d9639fe37bb8",
+    "params.lsrk": "2ab34df9577550a1ffb080eadfdb429d00c0bf3a942ca9f263bea6f484ed3736",
+    "names.lsrk": "eb507ffbed503758b71260a087b0a38deb54803556f07c352d3cb9faa08e5ccf",
+    "invoke.lsrk": "fee397d92411747c3447f9d9392b405da77d3824f1d0548e8c9b712b7c6a9838",
+    "values.lsrk": "814858b56e97049fb6058b8fdc50534025ac5430f64f930d633d7d2ca50e7a7a",
+    "bind.lsrk": "4e4c46a7251110505a1c27d71a2f97dfcb7822d1a4dee3a73a5ab9f0fd66b50f",
+    "flow.lsrk": "86049b02b6446e1f2d02ac5a86ffe0f762415147c38850ed00cf6a1f087c6f22",
+    "declarations.lsrk": "6637e473e635b8b556c5ca17faff8b6cb4c473a6dcf6e6155b90c169a5f78b7d",
+    "locals.lsrk": "154bed69f5379869ddd1744d6dc64a1b9221ae9dd1cd7cd63ac9ee2f76dcd915",
+    "statements.lsrk": "85a67fcac4d19ba3fa99d77425acdc48726f75d4f92d30b2a57da9437aa0be2a",
+    "../algebra/ids.lsrk": "2e9de74e9bd398aa6117acfda4828897a4cc12cee9a3fe52d9cea54c581aace7",
+    "../checks/cycles.lsrk": "f7293cbfc5d92f7a9762d33ffb4c36a6e2b88055bda204f0da731c7ede8029b1",
+    "../lead/shadows.lsrk": "f1344830f064d91dba2d33e42019d915b2ccfa9546d3a05ab1b6e5bc71884a61",
+    "../vendor/contract/syntax/tree/spelling.lsrk": "35184e85e657068aec4aee0db8b55db506549f781dd848b9a5b624f2caebd571",
+    "../vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+    "../vendor/contract/syntax/lex/text.lsrk": "e079e664953d443ad853ac376012043fd066687ec3fb567ebb05db9627b81b9d",
+    "../vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+    "../vendor/contract/syntax/lex/grammar_table.lsrk": "4c86e93ceb11284b756e4b5b78920b4ddebca44d9e9f9f06e2fb04228bf534f4",
+    "../vendor/contract/syntax/members/idioms.lsrk": "04757bf5cf6f20ae11e398c7bbd78f5dfcf7e48a51e590684fe6ee49be4031f5"
+  },
+  "edit_neighborhoods": {
+    "standard": 126210,
+    "status": 19571
+  },
+  "reference": {
+    "commands": [
+      "(cd $RUST_TREE && rustc --version)",
+      "(cd $RUST_TREE && cargo build --release --offline --locked --message-format=json -p contract-types -p contract-syntax -p exact-plan -p exact-num -p exact-route -p exact-stdlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort --cfg record_vectors $WORK/reference/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib --extern exact_num=$CARGO_TARGET_DIR/release/libexact_num.rlib --extern exact_route=$CARGO_TARGET_DIR/release/libexact_route.rlib --extern exact_stdlib=$CARGO_TARGET_DIR/release/libexact_stdlib.rlib -o $WORK/harvest)",
+      "(cd $WORK && ./harvest)"
+    ]
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "commands": [
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER build $WORK/faults0.lsrk --release --lean --target=wasm32 -o $WORK/faults0.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm calls ./calls/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm calls ./calls/oracle/vectors.tsv fault0_ ct_calls_guard)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm calls ./calls/oracle/vectors.tsv fault1_ ct_calls_guard)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm calls ./calls/oracle/vectors.tsv fault2_ ct_calls_guard)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm calls ./calls/oracle/vectors.tsv fault3_ ct_calls_guard)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm calls ./calls/oracle/vectors.tsv fault4_ ct_calls_guard)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm calls ./calls/oracle/vectors.tsv fault5_ ct_calls_guard)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm calls ./calls/oracle/vectors.tsv fault6_ ct_calls_schedule)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm calls ./calls/oracle/vectors.tsv fault7_ ct_calls_schedule)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm calls ./calls/oracle/vectors.tsv fault8_ ct_calls_guard)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm calls ./calls/oracle/vectors.tsv fault9_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm calls ./calls/oracle/vectors.tsv fault10_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm calls ./calls/oracle/vectors.tsv fault11_ ct_calls_play)",
+      "(cd $WORK && $LASER build $WORK/faults12.lsrk --release --lean --target=wasm32 -o $WORK/faults12.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm calls ./calls/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm calls ./calls/oracle/vectors.tsv fault12_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm calls ./calls/oracle/vectors.tsv fault13_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm calls ./calls/oracle/vectors.tsv fault14_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm calls ./calls/oracle/vectors.tsv fault15_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm calls ./calls/oracle/vectors.tsv fault16_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm calls ./calls/oracle/vectors.tsv fault17_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm calls ./calls/oracle/vectors.tsv fault18_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm calls ./calls/oracle/vectors.tsv fault19_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm calls ./calls/oracle/vectors.tsv fault20_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm calls ./calls/oracle/vectors.tsv fault21_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm calls ./calls/oracle/vectors.tsv fault22_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults12.wasm calls ./calls/oracle/vectors.tsv fault23_ ct_calls_play)",
+      "(cd $WORK && $LASER build $WORK/faults24.lsrk --release --lean --target=wasm32 -o $WORK/faults24.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm calls ./calls/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm calls ./calls/oracle/vectors.tsv fault24_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm calls ./calls/oracle/vectors.tsv fault25_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm calls ./calls/oracle/vectors.tsv fault26_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm calls ./calls/oracle/vectors.tsv fault27_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm calls ./calls/oracle/vectors.tsv fault28_ ct_calls_play)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm calls ./calls/oracle/vectors.tsv fault29_ ct_calls_request)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm calls ./calls/oracle/vectors.tsv fault30_ ct_calls_request)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm calls ./calls/oracle/vectors.tsv fault31_ ct_calls_request)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm calls ./calls/oracle/vectors.tsv fault32_ ct_calls_request)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm calls ./calls/oracle/vectors.tsv fault33_ ct_calls_request ct_calls_unknown ct_calls_bind ct_calls_block)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm calls ./calls/oracle/vectors.tsv fault34_ ct_calls_request)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm calls ./calls/oracle/vectors.tsv fault35_ ct_calls_request)",
+      "(cd $WORK && $LASER build $WORK/faults36.lsrk --release --lean --target=wasm32 -o $WORK/faults36.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm calls ./calls/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm calls ./calls/oracle/vectors.tsv fault36_ ct_calls_request)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm calls ./calls/oracle/vectors.tsv fault37_ ct_calls_request)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm calls ./calls/oracle/vectors.tsv fault38_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm calls ./calls/oracle/vectors.tsv fault39_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm calls ./calls/oracle/vectors.tsv fault40_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm calls ./calls/oracle/vectors.tsv fault41_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm calls ./calls/oracle/vectors.tsv fault42_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm calls ./calls/oracle/vectors.tsv fault43_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm calls ./calls/oracle/vectors.tsv fault44_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm calls ./calls/oracle/vectors.tsv fault45_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm calls ./calls/oracle/vectors.tsv fault46_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm calls ./calls/oracle/vectors.tsv fault47_ ct_calls_posts)",
+      "(cd $WORK && $LASER build $WORK/faults48.lsrk --release --lean --target=wasm32 -o $WORK/faults48.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm calls ./calls/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm calls ./calls/oracle/vectors.tsv fault48_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm calls ./calls/oracle/vectors.tsv fault49_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm calls ./calls/oracle/vectors.tsv fault50_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm calls ./calls/oracle/vectors.tsv fault51_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm calls ./calls/oracle/vectors.tsv fault52_ ct_calls_posts)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm calls ./calls/oracle/vectors.tsv fault53_ ct_calls_captures)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm calls ./calls/oracle/vectors.tsv fault54_ ct_calls_captures)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm calls ./calls/oracle/vectors.tsv fault55_ ct_calls_conflict)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm calls ./calls/oracle/vectors.tsv fault56_ ct_calls_conflict)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm calls ./calls/oracle/vectors.tsv fault57_ ct_calls_token)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm calls ./calls/oracle/vectors.tsv fault58_ ct_calls_token)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults48.wasm calls ./calls/oracle/vectors.tsv fault59_ ct_calls_unknown)",
+      "(cd $WORK && $LASER build $WORK/faults60.lsrk --release --lean --target=wasm32 -o $WORK/faults60.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm calls ./calls/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm calls ./calls/oracle/vectors.tsv fault60_ ct_calls_unknown)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm calls ./calls/oracle/vectors.tsv fault61_ ct_calls_unknown)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm calls ./calls/oracle/vectors.tsv fault62_ ct_calls_unknown)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm calls ./calls/oracle/vectors.tsv fault63_ ct_calls_unknown)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm calls ./calls/oracle/vectors.tsv fault64_ ct_calls_unknown)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm calls ./calls/oracle/vectors.tsv fault65_ ct_calls_unknown)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm calls ./calls/oracle/vectors.tsv fault66_ ct_calls_invoke)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm calls ./calls/oracle/vectors.tsv fault67_ ct_calls_invoke)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm calls ./calls/oracle/vectors.tsv fault68_ ct_calls_invoke)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm calls ./calls/oracle/vectors.tsv fault69_ ct_calls_invoke)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm calls ./calls/oracle/vectors.tsv fault70_ ct_calls_invoke)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults60.wasm calls ./calls/oracle/vectors.tsv fault71_ ct_calls_invoke)",
+      "(cd $WORK && $LASER build $WORK/faults72.lsrk --release --lean --target=wasm32 -o $WORK/faults72.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm calls ./calls/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm calls ./calls/oracle/vectors.tsv fault72_ ct_calls_invoke)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm calls ./calls/oracle/vectors.tsv fault73_ ct_calls_invoke)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm calls ./calls/oracle/vectors.tsv fault74_ ct_calls_invoke)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm calls ./calls/oracle/vectors.tsv fault75_ ct_calls_spec)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm calls ./calls/oracle/vectors.tsv fault76_ ct_calls_spec)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm calls ./calls/oracle/vectors.tsv fault77_ ct_calls_spec)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm calls ./calls/oracle/vectors.tsv fault78_ ct_calls_return)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm calls ./calls/oracle/vectors.tsv fault79_ ct_calls_return)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm calls ./calls/oracle/vectors.tsv fault80_ ct_calls_error)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm calls ./calls/oracle/vectors.tsv fault81_ ct_calls_value)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm calls ./calls/oracle/vectors.tsv fault82_ ct_calls_value)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults72.wasm calls ./calls/oracle/vectors.tsv fault83_ ct_calls_value)",
+      "(cd $WORK && $LASER build $WORK/faults84.lsrk --release --lean --target=wasm32 -o $WORK/faults84.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm calls ./calls/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm calls ./calls/oracle/vectors.tsv fault84_ ct_calls_value)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm calls ./calls/oracle/vectors.tsv fault85_ ct_calls_bind)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm calls ./calls/oracle/vectors.tsv fault86_ ct_calls_bind)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm calls ./calls/oracle/vectors.tsv fault87_ ct_calls_bind)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm calls ./calls/oracle/vectors.tsv fault88_ ct_calls_bind)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm calls ./calls/oracle/vectors.tsv fault89_ ct_calls_recheck)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm calls ./calls/oracle/vectors.tsv fault90_ ct_calls_recheck)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm calls ./calls/oracle/vectors.tsv fault91_ ct_calls_flow)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm calls ./calls/oracle/vectors.tsv fault92_ ct_calls_flow)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm calls ./calls/oracle/vectors.tsv fault93_ ct_calls_flow)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm calls ./calls/oracle/vectors.tsv fault94_ ct_calls_flow)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults84.wasm calls ./calls/oracle/vectors.tsv fault95_ ct_calls_refine)",
+      "(cd $WORK && $LASER build $WORK/faults96.lsrk --release --lean --target=wasm32 -o $WORK/faults96.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm calls ./calls/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm calls ./calls/oracle/vectors.tsv fault96_ ct_calls_refine)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm calls ./calls/oracle/vectors.tsv fault97_ ct_calls_refine)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm calls ./calls/oracle/vectors.tsv fault98_ ct_calls_refine)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm calls ./calls/oracle/vectors.tsv fault99_ ct_calls_index)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm calls ./calls/oracle/vectors.tsv fault100_ ct_calls_index)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm calls ./calls/oracle/vectors.tsv fault101_ ct_calls_block)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm calls ./calls/oracle/vectors.tsv fault102_ ct_calls_block)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm calls ./calls/oracle/vectors.tsv fault103_ ct_calls_block)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm calls ./calls/oracle/vectors.tsv fault104_ ct_calls_block)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm calls ./calls/oracle/vectors.tsv fault105_ ct_calls_read)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm calls ./calls/oracle/vectors.tsv fault106_ ct_calls_read)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults96.wasm calls ./calls/oracle/vectors.tsv fault107_ ct_calls_read)",
+      "(cd $WORK && $LASER build $WORK/faults108.lsrk --release --lean --target=wasm32 -o $WORK/faults108.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm calls ./calls/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm calls ./calls/oracle/vectors.tsv fault108_ ct_calls_local)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm calls ./calls/oracle/vectors.tsv fault109_ ct_calls_local)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm calls ./calls/oracle/vectors.tsv fault110_ ct_calls_local)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm calls ./calls/oracle/vectors.tsv fault111_ ct_calls_shadow)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm calls ./calls/oracle/vectors.tsv fault112_ ct_calls_shadow)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm calls ./calls/oracle/vectors.tsv fault113_ ct_calls_shadow)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm calls ./calls/oracle/vectors.tsv fault114_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm calls ./calls/oracle/vectors.tsv fault115_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm calls ./calls/oracle/vectors.tsv fault116_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm calls ./calls/oracle/vectors.tsv fault117_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm calls ./calls/oracle/vectors.tsv fault118_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults108.wasm calls ./calls/oracle/vectors.tsv fault119_ ct_calls_statement)",
+      "(cd $WORK && $LASER build $WORK/faults120.lsrk --release --lean --target=wasm32 -o $WORK/faults120.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm calls ./calls/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm calls ./calls/oracle/vectors.tsv fault120_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm calls ./calls/oracle/vectors.tsv fault121_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm calls ./calls/oracle/vectors.tsv fault122_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm calls ./calls/oracle/vectors.tsv fault123_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm calls ./calls/oracle/vectors.tsv fault124_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm calls ./calls/oracle/vectors.tsv fault125_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm calls ./calls/oracle/vectors.tsv fault126_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm calls ./calls/oracle/vectors.tsv fault127_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm calls ./calls/oracle/vectors.tsv fault128_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm calls ./calls/oracle/vectors.tsv fault129_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm calls ./calls/oracle/vectors.tsv fault130_ ct_calls_statement)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults120.wasm calls ./calls/oracle/vectors.tsv fault131_ ct_calls_assign)",
+      "(cd $WORK && $LASER build $WORK/faults132.lsrk --release --lean --target=wasm32 -o $WORK/faults132.wasm)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm calls ./calls/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm calls ./calls/oracle/vectors.tsv fault132_ ct_calls_assign)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm calls ./calls/oracle/vectors.tsv fault133_ ct_calls_assign)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm calls ./calls/oracle/vectors.tsv fault134_ ct_calls_assign)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm calls ./calls/oracle/vectors.tsv fault135_ ct_calls_branch)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm calls ./calls/oracle/vectors.tsv fault136_ ct_calls_branch)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults132.wasm calls ./calls/oracle/vectors.tsv fault137_ ct_calls_branch)",
+      "(cd $WORK && $LASER verify $WORK/cases.lsrk --lean --json --target=wasm32)",
+      "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o test.wasm)",
+      "(cd $WORK && node ./oracle/wasm.js $WORK/test.wasm)"
+    ],
+    "vectors": 7630,
+    "tests": 1283,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      "task-timer",
+      "gate-bool",
+      "key-id",
+      "gate-literal",
+      "gate-text",
+      "gate-list",
+      "child-only",
+      "key-order",
+      "child-name",
+      "step-length",
+      "track-length",
+      "step-pair",
+      "step-list",
+      "item-kind",
+      "step-order",
+      "track-order",
+      "missing-shape",
+      "tempo-absent",
+      "tempo-literal",
+      "tempo-sign",
+      "tempo-zero",
+      "tempo-nan",
+      "clock-kind",
+      "bpm-kind",
+      "count-in",
+      "duplicate-label",
+      "unknown-option",
+      "list-kind",
+      "unknown-element",
+      "owner-arm",
+      "owner-tag",
+      "owner-kind",
+      "same-instance",
+      "request-name",
+      "mutation-state",
+      "request-span",
+      "request-alias",
+      "read-identifier",
+      "frame-tag",
+      "canvas-tag",
+      "surface-key",
+      "frame-id",
+      "canvas-call",
+      "ambiguous-call",
+      "game-min",
+      "game-max",
+      "game-topic",
+      "game-target",
+      "message-dynamic",
+      "message-frame",
+      "message-ambiguous",
+      "message-absent",
+      "nested-post",
+      "capture-bound",
+      "capture-prefix",
+      "scalar-conflict",
+      "scalar-wrapper",
+      "token-split",
+      "token-site",
+      "call-spelling",
+      "call-source",
+      "candidate-path",
+      "candidate-scope",
+      "candidate-property",
+      "idiom-now",
+      "idiom-empty",
+      "composite",
+      "format-id",
+      "dispatch-path",
+      "dispatch-record",
+      "dispatch-fn",
+      "dispatch-prop",
+      "list-provider",
+      "minimum-arity",
+      "maximum-arity",
+      "quoted-spec",
+      "style-decimal",
+      "style-percent",
+      "optional-arity",
+      "first-type",
+      "argument-text",
+      "value-local",
+      "value-list",
+      "call-head",
+      "command-prop",
+      "call-marker",
+      "call-curried",
+      "call-own",
+      "call-count",
+      "lifted-site",
+      "lifted-check",
+      "flow-selection",
+      "flow-call",
+      "flow-binding",
+      "flow-arm",
+      "refine-complete",
+      "refine-length",
+      "refine-written",
+      "refresh-set",
+      "decl-first",
+      "decl-publish",
+      "lift-marker",
+      "action-sites",
+      "action-early",
+      "action-bind",
+      "read-scope",
+      "read-binder",
+      "read-first",
+      "local-duplicate",
+      "local-reassign",
+      "local-lift",
+      "shadow-latest",
+      "shadow-role",
+      "shadow-name",
+      "assign-state",
+      "assign-mutation",
+      "assign-route",
+      "assign-static",
+      "write-check",
+      "write-effect",
+      "write-prop",
+      "write-ambiguous",
+      "send-exists",
+      "send-activity",
+      "send-account",
+      "resource-pages",
+      "resource-retry",
+      "resource-refresh",
+      "branch-bool",
+      "branch-option",
+      "branch-pattern",
+      "slot-bounds",
+      "slot-unify",
+      "slot-write",
+      "slot-router",
+      "arm-some",
+      "arm-visit",
+      "arm-closure"
+    ],
+    "sha256": "50db0951648961f2b0785062bb4186cdb619fb2436e22cebcba8e156eb6ee09e",
+    "faults": {
+      "task-timer": {
+        "exports": [
+          "ct_calls_guard"
+        ],
+        "sha256": "bbed42a6ac48b25293cdc49a7ff90d397fd18aae150edc508d737223fe57f247"
+      },
+      "gate-bool": {
+        "exports": [
+          "ct_calls_guard"
+        ],
+        "sha256": "be30a39e35d87cba2baebb366842256b9aeadda1110557aa5e0d2cefb4dd4090"
+      },
+      "key-id": {
+        "exports": [
+          "ct_calls_guard"
+        ],
+        "sha256": "3b5001df2146355924922b1cce051500d8599393e7f7d86d087c2e71ca86ca59"
+      },
+      "gate-literal": {
+        "exports": [
+          "ct_calls_guard"
+        ],
+        "sha256": "e1699c5d6a5f0cc37ca709adf733eb0f616d0844a9bb30ea2db01cbbf628bb01"
+      },
+      "gate-text": {
+        "exports": [
+          "ct_calls_guard"
+        ],
+        "sha256": "af3d33dc73eec31c0c1552182d827f25bc35ad46a7aafa1fa4e6a7a70ec705d7"
+      },
+      "gate-list": {
+        "exports": [
+          "ct_calls_guard"
+        ],
+        "sha256": "22b87107de8c046a6ae630da6ae3a8384c5ff72f0ae61721ab0128931de724f1"
+      },
+      "child-only": {
+        "exports": [
+          "ct_calls_schedule"
+        ],
+        "sha256": "3b13cac63830614876a1f774f450191f4d6c58d1119a776480199bbfac538e58"
+      },
+      "key-order": {
+        "exports": [
+          "ct_calls_schedule"
+        ],
+        "sha256": "1d062f86243d3fe83e9720eeb1adcfe6c4c03a2ea25ec70972527ff089752e95"
+      },
+      "child-name": {
+        "exports": [
+          "ct_calls_guard"
+        ],
+        "sha256": "94a1e7de1f715c22057686c199afd18c1b6a0e796b381385a5afcc84ec6dae7c"
+      },
+      "step-length": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "e38b6430478bdb88265a212240435bbae1e8774af5a4c79807b63b14b36cd01b"
+      },
+      "track-length": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "efc6419e961ac01bbf16ac8266d256f5a56b4391adbdfaab684c7ec200cb9642"
+      },
+      "step-pair": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "fd1c804a50e556550e80d8bf72a94eb5c4fc418fad3983830fa60f23475e476c"
+      },
+      "step-list": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "ae77e746270c71a7fadaf95c15e67a882d051118caeb2239c5386d3a689d821a"
+      },
+      "item-kind": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "893fc76f100c48b33d3d42815b63513b4599662f6dd248e6a253f17de17758b7"
+      },
+      "step-order": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "24520a4374f10a8796d6958da0b8fbe7f9d6859cd6162d522104106de5118e8a"
+      },
+      "track-order": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "da91fc983d0a5c1ecb748927e8eb745216c1d04d69fb0658666948083f3f6534"
+      },
+      "missing-shape": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "d2ee6c5e573908ccf423bd597c6f823797a587ec45989561462d043010750cdb"
+      },
+      "tempo-absent": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "8d0854e6d00f0873403ebc340f4d36ff1b13fccb4da0fa72e362d2135debcf01"
+      },
+      "tempo-literal": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "73e3cdd4cb2a2beaeb64cb994a334b517acc29afeaa33b5274318da80c3faa7a"
+      },
+      "tempo-sign": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "42359f0117cc7e221af2a619cc60945fa9e986401cd98d2d7fd31bb1faeafda0"
+      },
+      "tempo-zero": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "a7e2c6b2ff805a86a0a798ed6d9bbd3b9df048aeac7e2b8a637d7bccf7d60480"
+      },
+      "tempo-nan": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "d89de8a9a819afb9c93ecd7e5240ae0af36b65dc6a27f76362bcdf145e2fa4e6"
+      },
+      "clock-kind": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "4b1ead393e56fd9badd30ede37a9faac6d2ee5170878d44ef36807b0d0d580b9"
+      },
+      "bpm-kind": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "f86d30bc2ce1fb2f2b834fc9e3965c794a6ddb3fa6e102ca37b648cc7a0a35ff"
+      },
+      "count-in": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "837edeaf947b31af7dac036df9ddebdf625d68a942f125c0b90b3047abd20aae"
+      },
+      "duplicate-label": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "52a0fa7d970e3b32430b42d66dd6f9106fa61524d30d4bdaefa13ba2392ebb82"
+      },
+      "unknown-option": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "5a0485e69e94660be8f6170c5c9a663f0d4e15eb012a182a7a438306ccdc04a7"
+      },
+      "list-kind": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "054a8a53f1398bf06f64573c9b87b1a66619d9080d7c15bdd50a66dd5fcabca6"
+      },
+      "unknown-element": {
+        "exports": [
+          "ct_calls_play"
+        ],
+        "sha256": "f0ae110f9f599009942d0e75842caf7d6ab06af25eb6a60f61e9914218558560"
+      },
+      "owner-arm": {
+        "exports": [
+          "ct_calls_request"
+        ],
+        "sha256": "bb96feed36e1993ed50d9f4d9e6de3c210602580a49bf85a20a6d5ea2c493ac2"
+      },
+      "owner-tag": {
+        "exports": [
+          "ct_calls_request"
+        ],
+        "sha256": "860ecd21daa7727c4ed1bb2c0d32be50519c221572ff1818be5ecb5123cfda8d"
+      },
+      "owner-kind": {
+        "exports": [
+          "ct_calls_request"
+        ],
+        "sha256": "5d616167a4e57752a48e6337511ea9f3e739909b7c1e450e87df39f63e5d2aa6"
+      },
+      "same-instance": {
+        "exports": [
+          "ct_calls_request"
+        ],
+        "sha256": "b6bb2e776727647c5507fc5726dbf1f30106bec75d27acccdfdca1e9f0cebf4c"
+      },
+      "request-name": {
+        "exports": [
+          "ct_calls_request",
+          "ct_calls_unknown",
+          "ct_calls_bind",
+          "ct_calls_block"
+        ],
+        "sha256": "6a5bd5e441d8cec18ef681dda0543bb42cac691aef0155d9980923889a30567d"
+      },
+      "mutation-state": {
+        "exports": [
+          "ct_calls_request"
+        ],
+        "sha256": "5e9aa1a159e57a6f2de5c2538fae0cc8bc8a9d3ba2ae5b4cacd0b981ccc7256b"
+      },
+      "request-span": {
+        "exports": [
+          "ct_calls_request"
+        ],
+        "sha256": "394d83fbdd1debde67aa2648e028dc4068f98fdc22778c613e080305cd397d25"
+      },
+      "request-alias": {
+        "exports": [
+          "ct_calls_request"
+        ],
+        "sha256": "81f4337c837e7098cc82e5992f2cef72c33c1994d0ffe74f75db79a87cae076b"
+      },
+      "read-identifier": {
+        "exports": [
+          "ct_calls_request"
+        ],
+        "sha256": "df0568274ca0acbaec9aca80b0983447888e50ae3f5114c08a77b2d702d5b3c3"
+      },
+      "frame-tag": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "9818788f71c7dfca80ad1394c06b1d8601e9478c5bf7991a29bbf18542d8eb81"
+      },
+      "canvas-tag": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "135a02eaf6f9bd6dcd82a83c3b6c3181b774cbb225f11c433f60b160d4e7623c"
+      },
+      "surface-key": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "ad125cd3ba00a5cacdbe3da0c0498c9f1744850ae0d21ac6953c833de8d2c7e1"
+      },
+      "frame-id": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "e5619eaa2af5fc9b9ee8a435e4d194138c36c74db11566bad2ef4cf0cef97f36"
+      },
+      "canvas-call": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "d1beac39c08258d714014d97eb2f32852bb9432d54c41cdbe554771c0e89dca0"
+      },
+      "ambiguous-call": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "26d9684e3d6e48f7e372eed7485bd28740a7fc2f34b8f5ecafc8492fd083d0cc"
+      },
+      "game-min": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "3c86d804566f12e0d4a0298b1de498ba828e37a262e08cb167293c766ce061d1"
+      },
+      "game-max": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "286e55c0e1f0c46b641fff846e63171367b118f810b2940f99b79e98bf0443fa"
+      },
+      "game-topic": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "3af448f306c870db4a86faaa277c0cf9d3fb872891970da5760eeceb1d03b1f9"
+      },
+      "game-target": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "24dbfa11b11ff6e4096cce878e2b16846edbe6c7097b4c48e56eea7aabb29d40"
+      },
+      "message-dynamic": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "17bec215c13183d90a4dc58fee4de484b7dddac0458b0ed6ca4627c453b0942c"
+      },
+      "message-frame": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "497417cb2b207c2ff7075ad9a7c2e964343c7990582e763ceea500bbf1f28da6"
+      },
+      "message-ambiguous": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "f71a73fdb53e5232bef64a679a8e7f43dcfde4864fe49b4511cc79f5cfa9743b"
+      },
+      "message-absent": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "b9ac0ae67aaf0575557955f01a71854510fe86c1d16d015c7f3b2921e750be66"
+      },
+      "nested-post": {
+        "exports": [
+          "ct_calls_posts"
+        ],
+        "sha256": "998a5cc68975d3571d0bd8fd741ef23f636fa9756c31e119397df3d6c42a5e9d"
+      },
+      "capture-bound": {
+        "exports": [
+          "ct_calls_captures"
+        ],
+        "sha256": "f5fee351d805ab6723f6e29cf8bfc20c456c20f27c3417dba962ab05ada8923b"
+      },
+      "capture-prefix": {
+        "exports": [
+          "ct_calls_captures"
+        ],
+        "sha256": "1e5618221d3b206e60654e7039ea9c56a2a158ff967e6e532c871ee94fa42ce9"
+      },
+      "scalar-conflict": {
+        "exports": [
+          "ct_calls_conflict"
+        ],
+        "sha256": "c1e5a35bbe953ac794b27b3d25771235b5e2765878bb6ed15666e0cca799f4b3"
+      },
+      "scalar-wrapper": {
+        "exports": [
+          "ct_calls_conflict"
+        ],
+        "sha256": "a5fd4b76d7543af79c2fccd5a82fb11244422fe542271f495cddec3181a69e3f"
+      },
+      "token-split": {
+        "exports": [
+          "ct_calls_token"
+        ],
+        "sha256": "f748185c0e05f34d17236e49ce223984a659c08e957308f92916d3a4fba5c31f"
+      },
+      "token-site": {
+        "exports": [
+          "ct_calls_token"
+        ],
+        "sha256": "0ac1578a1073c84ea0217f3cd577563a5d2ce4703bb88b0a84a5f935c0d07d59"
+      },
+      "call-spelling": {
+        "exports": [
+          "ct_calls_unknown"
+        ],
+        "sha256": "c1b17edbe8cbae2f986912949d524c48b26b7fe3a4228b6eb2e9fbe117571935"
+      },
+      "call-source": {
+        "exports": [
+          "ct_calls_unknown"
+        ],
+        "sha256": "962ef729a02266612d01706d928b10477aa5d75b0286b66025fa6c1c3f570511"
+      },
+      "candidate-path": {
+        "exports": [
+          "ct_calls_unknown"
+        ],
+        "sha256": "4f38dc829b78f43f9197ba0f19ad1f5eabde520ea9d92bc0591545bb40cca375"
+      },
+      "candidate-scope": {
+        "exports": [
+          "ct_calls_unknown"
+        ],
+        "sha256": "7f9fb5f9f325fce06013204152ff04bc3e63b736b3e4b51fb60a1577224f46fe"
+      },
+      "candidate-property": {
+        "exports": [
+          "ct_calls_unknown"
+        ],
+        "sha256": "c7fd831439b192376d75a977265ac899451cc6abbd5f5cbaead56593c0981601"
+      },
+      "idiom-now": {
+        "exports": [
+          "ct_calls_unknown"
+        ],
+        "sha256": "d2fb57405833a7c946a960488566677924f26ebef7645af473a623463c0fa120"
+      },
+      "idiom-empty": {
+        "exports": [
+          "ct_calls_unknown"
+        ],
+        "sha256": "bedeaf6fc37dd54a6af95e3dbcc5a1ad5da8c22ee3fca2f239caa81f73cb8682"
+      },
+      "composite": {
+        "exports": [
+          "ct_calls_invoke"
+        ],
+        "sha256": "15976963461b5ca5278713f1cbedeb19ca7bab2d9b98a3923c1ab8547190f07f"
+      },
+      "format-id": {
+        "exports": [
+          "ct_calls_invoke"
+        ],
+        "sha256": "7454535efb21fa6cbdfa349d8becbf52b5c0ea9d282375d3c3309184f63bf3d8"
+      },
+      "dispatch-path": {
+        "exports": [
+          "ct_calls_invoke"
+        ],
+        "sha256": "cb28803415d9f625a85d5d5c018cd2ba3e59be7d81217467850cd6b16485ecb5"
+      },
+      "dispatch-record": {
+        "exports": [
+          "ct_calls_invoke"
+        ],
+        "sha256": "19faa6ccbf4ad41f45fbb5af035ddcbb1e81aedab3bd6abda7225d3ad5a12b0a"
+      },
+      "dispatch-fn": {
+        "exports": [
+          "ct_calls_invoke"
+        ],
+        "sha256": "99bf32b2af40eb2800514be0bc4b0464ed4e093fe0da300bec2d3064f5d6ce68"
+      },
+      "dispatch-prop": {
+        "exports": [
+          "ct_calls_invoke"
+        ],
+        "sha256": "d44fbaebd823b2da15bd992b21cd92e3fc642852074f00d942a84263b50b8d70"
+      },
+      "list-provider": {
+        "exports": [
+          "ct_calls_invoke"
+        ],
+        "sha256": "6334e2a53950c78feb8f69731cdcb6d506eb5c10c0d0cc4dbe75d28fff18b0d7"
+      },
+      "minimum-arity": {
+        "exports": [
+          "ct_calls_invoke"
+        ],
+        "sha256": "16b5773316deb748297c7be19b144cb3d9bd403c16061f68b7fa39f6edfe6003"
+      },
+      "maximum-arity": {
+        "exports": [
+          "ct_calls_invoke"
+        ],
+        "sha256": "d59d47221bac090aca26f1f85318003c6a2c2b2d0761d90ab16e07c518686775"
+      },
+      "quoted-spec": {
+        "exports": [
+          "ct_calls_spec"
+        ],
+        "sha256": "fbc787a00dc32609d2756f298f22c7953759979ef1b2b2a979edcb50ce0e47a0"
+      },
+      "style-decimal": {
+        "exports": [
+          "ct_calls_spec"
+        ],
+        "sha256": "f3a889fee68a825c1156fe9614c2dadf9a800e54a4766723309ff0a15dc1511f"
+      },
+      "style-percent": {
+        "exports": [
+          "ct_calls_spec"
+        ],
+        "sha256": "25bea39814e88ca88a2f9a0ced100903eafd9e3b84265c8a5212db5ef254feee"
+      },
+      "optional-arity": {
+        "exports": [
+          "ct_calls_return"
+        ],
+        "sha256": "cf62db467b28a410d83bc85d1301db772280a1f8beaddbff3ff8565baa086259"
+      },
+      "first-type": {
+        "exports": [
+          "ct_calls_return"
+        ],
+        "sha256": "fbbb3f12e77c525c83f1d0683633695e0fc2702b4437e24ce7b7369ceca3edca"
+      },
+      "argument-text": {
+        "exports": [
+          "ct_calls_error"
+        ],
+        "sha256": "0d9331803c7d341ffc3263f2ac30b91b74317e35375917c2be1dc2d7f33988f1"
+      },
+      "value-local": {
+        "exports": [
+          "ct_calls_value"
+        ],
+        "sha256": "19f074f35ede45514183a5fa917a201456384b445b679811d692d0232489c0a6"
+      },
+      "value-list": {
+        "exports": [
+          "ct_calls_value"
+        ],
+        "sha256": "ecd853b451f0ca45938bdeb5b8f4b11302ab6c87e6987b287e2a3a2444a1f431"
+      },
+      "call-head": {
+        "exports": [
+          "ct_calls_value"
+        ],
+        "sha256": "1c9b18f23eeefb5b5e16848ab585316d2827b825988539ec19d03312ff285adc"
+      },
+      "command-prop": {
+        "exports": [
+          "ct_calls_value"
+        ],
+        "sha256": "b6f6506393cdb394a84167cb193e762da0b88aabf4b369350a632bcb8df19167"
+      },
+      "call-marker": {
+        "exports": [
+          "ct_calls_bind"
+        ],
+        "sha256": "ac561d113eb9422207740cc9f8b0b4dc4d237c84114002789287b81cefb4d9dc"
+      },
+      "call-curried": {
+        "exports": [
+          "ct_calls_bind"
+        ],
+        "sha256": "dc0b66e6b9ce0d73f1896fd9e7062eb47c4b3628b7030e0837ae7ba7e2af1330"
+      },
+      "call-own": {
+        "exports": [
+          "ct_calls_bind"
+        ],
+        "sha256": "74e7de22d2042429feabf442c0c9e061bc1a44cc36fd614cf0f42075db5c261a"
+      },
+      "call-count": {
+        "exports": [
+          "ct_calls_bind"
+        ],
+        "sha256": "d35b082b0bb608f7edde43b76d7d6f1b2eebea5f16bad7901281535843604074"
+      },
+      "lifted-site": {
+        "exports": [
+          "ct_calls_recheck"
+        ],
+        "sha256": "e7a4472fafab3b8600e4fa4e973aaa645691e79f54a04f152e97b96bc4fdaffc"
+      },
+      "lifted-check": {
+        "exports": [
+          "ct_calls_recheck"
+        ],
+        "sha256": "bca17c09e0bedf9ac16540816a803e5f5bacd96b6c7710cef9aff33d1d6de1b8"
+      },
+      "flow-selection": {
+        "exports": [
+          "ct_calls_flow"
+        ],
+        "sha256": "df46c6819058a5cf50522f512f23b6f5d6ca16ffa41d9e6aa74e15ec095437fe"
+      },
+      "flow-call": {
+        "exports": [
+          "ct_calls_flow"
+        ],
+        "sha256": "5367974c8829400c1218fda93d82c5ee3bb5a13071b2d359c7a0279a322b1d9f"
+      },
+      "flow-binding": {
+        "exports": [
+          "ct_calls_flow"
+        ],
+        "sha256": "ef666a2e2408c23f39a55ca5643bed1c410209d626f58b567c86ed6ea964621e"
+      },
+      "flow-arm": {
+        "exports": [
+          "ct_calls_flow"
+        ],
+        "sha256": "bacee8cd8950287eef3d99c12f0f9898ba3d8e419970ccf3a3651f3ba870af82"
+      },
+      "refine-complete": {
+        "exports": [
+          "ct_calls_refine"
+        ],
+        "sha256": "89aceaa363311eb355717e5fbc3288fe42a484aa4364ca939f2665fc810e6bb2"
+      },
+      "refine-length": {
+        "exports": [
+          "ct_calls_refine"
+        ],
+        "sha256": "261bfe4dfce4cae72288aef095b71491cb79fb5dff2773346cc1716a99c4d7ab"
+      },
+      "refine-written": {
+        "exports": [
+          "ct_calls_refine"
+        ],
+        "sha256": "77c1786f305c2b21cdc04e5a535975277677a13a3080c34e317a92c1ca457f71"
+      },
+      "refresh-set": {
+        "exports": [
+          "ct_calls_refine"
+        ],
+        "sha256": "9190b0f4856b0a0b7efeccdce05bdc8455a0f6b38f05960b080d88af3c5b2890"
+      },
+      "decl-first": {
+        "exports": [
+          "ct_calls_index"
+        ],
+        "sha256": "cdebd45dd9bab7e14bdae5419c844eb93f53782c8945e5559925c3fee00b3899"
+      },
+      "decl-publish": {
+        "exports": [
+          "ct_calls_index"
+        ],
+        "sha256": "a5fed72847f304e558759fd7825439f50023f5e25d0437d2da74f2b09bc05f79"
+      },
+      "lift-marker": {
+        "exports": [
+          "ct_calls_block"
+        ],
+        "sha256": "dcd5608b62c8418201380ea36393045aea36515160aafc21552fc244108cdc2e"
+      },
+      "action-sites": {
+        "exports": [
+          "ct_calls_block"
+        ],
+        "sha256": "5e34f31923e374838d733f6a02cd05c56dbe547d138647ffa6376741c9741360"
+      },
+      "action-early": {
+        "exports": [
+          "ct_calls_block"
+        ],
+        "sha256": "5122860772970b69c4669b8af942cfe1d7ccebc00b060b59d8975966751c7e86"
+      },
+      "action-bind": {
+        "exports": [
+          "ct_calls_block"
+        ],
+        "sha256": "2d9328e159af1f61b2d3e4bbfdf6d02ebfa40e536465396dd13eebdc8469c0b8"
+      },
+      "read-scope": {
+        "exports": [
+          "ct_calls_read"
+        ],
+        "sha256": "62256ae485891577b0516c2d872a76aac4c6c2184bf89f328ef0475cc4da7dc5"
+      },
+      "read-binder": {
+        "exports": [
+          "ct_calls_read"
+        ],
+        "sha256": "3d0a4c8fb73f65236e18d30295049c6d33f0a2a41240bfa4069aabe6e348ad86"
+      },
+      "read-first": {
+        "exports": [
+          "ct_calls_read"
+        ],
+        "sha256": "012f82e761a500607306c2198399e32698793028be88ab6fe742cb99b67a60a4"
+      },
+      "local-duplicate": {
+        "exports": [
+          "ct_calls_local"
+        ],
+        "sha256": "dc346d5387f2eeacbb45d4f3c496a3e1a639b5465a1942bdb810cfd312007292"
+      },
+      "local-reassign": {
+        "exports": [
+          "ct_calls_local"
+        ],
+        "sha256": "a6cd1503aa6934e503d3abe32583fc21f6468415087ad12b310585172c5eced1"
+      },
+      "local-lift": {
+        "exports": [
+          "ct_calls_local"
+        ],
+        "sha256": "8317de80a2c46453cbd09bf2467ca8826c752d2313aac1bd48339580a6e0fc63"
+      },
+      "shadow-latest": {
+        "exports": [
+          "ct_calls_shadow"
+        ],
+        "sha256": "7ece7e049eb583afa9cce3c45a0f30a4588cd907539902f48e547c57b265d959"
+      },
+      "shadow-role": {
+        "exports": [
+          "ct_calls_shadow"
+        ],
+        "sha256": "aa215412c67b848bcdb82372a3285dba2b3001a0f66f04fb580dce7286fa46f0"
+      },
+      "shadow-name": {
+        "exports": [
+          "ct_calls_shadow"
+        ],
+        "sha256": "92f152405b5902c7cf49c7e55c1f27e3b1c5330193b8430fc79564fec5f0a9ec"
+      },
+      "assign-state": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "f9232ec719deb9f8efda65b9ed06e7875651543e286fa979711715601b62ad54"
+      },
+      "assign-mutation": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "24605d24d943fe6e79d3c548ae968495fd7e2e72416893deeb84fcf2c0dc4ecc"
+      },
+      "assign-route": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "d778a5447ade4893f9a054969d95b2501bbda447a7961f7df9c42683c20ecbad"
+      },
+      "assign-static": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "3c88889638547b9ab2904ecfeb7c0b0a3bfef46c9ea0be72f10059fe3e058490"
+      },
+      "write-check": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "e8363013ee1ad2dfda706904bb438b02b35af26741aac9b5e0978a999606d8da"
+      },
+      "write-effect": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "6fb08eea271c7af56d262a396ce17ed7d3deb122ffec3216b931112c620e1c8d"
+      },
+      "write-prop": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "f2268854ad0fba0356390227ac4fc560fbe8fd0e99cffb05d433629eb4023e23"
+      },
+      "write-ambiguous": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "b079eadceb0b2f7e551ab589077b170a2eb0258d0b419b6fd448e6bf0946321f"
+      },
+      "send-exists": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "e5468b895f751d493dad2a71a8ce1daa08af8c197d26533cb8d6b774e30b0b37"
+      },
+      "send-activity": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "213a137c63db3995630f96bff903091fb841ace1320098124d305f75f455757f"
+      },
+      "send-account": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "f3d5ebe8308fedff44ce26a8977a833abf3c65dab62e8ff8b58bc7467db05540"
+      },
+      "resource-pages": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "4029d530eb427db51ed55bca7309fda71bf553090121563707e57a667742c91e"
+      },
+      "resource-retry": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "b9d5c60faff598ce8e3e45e8a4cbf2260a953fcc2f9253cc8dfd430c60567237"
+      },
+      "resource-refresh": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "553c93da3784a03163ace29172a00775ade5b5d88fec011219d78c9efe74548d"
+      },
+      "branch-bool": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "3b35163e50249cd0272f1a5f82ac04e2a8d8c11ba3259d819ebed6c4f76df62d"
+      },
+      "branch-option": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "853846ca4c7a8e5b7ddd0045a56234d256552b6a510dea54512ac31ed608993e"
+      },
+      "branch-pattern": {
+        "exports": [
+          "ct_calls_statement"
+        ],
+        "sha256": "c7ec35b5aab49556e23826f9b47fd2272686bd5223bb1d1e6d0a96521895397e"
+      },
+      "slot-bounds": {
+        "exports": [
+          "ct_calls_assign"
+        ],
+        "sha256": "070e3711ef9efbfd4e266ad4d3cb8d3882cfd34abea0f357610163a9e147f8ff"
+      },
+      "slot-unify": {
+        "exports": [
+          "ct_calls_assign"
+        ],
+        "sha256": "b97cc66c13ec9e16a4e1d679e0979392567004cabe2fff275ab51994e0a42e42"
+      },
+      "slot-write": {
+        "exports": [
+          "ct_calls_assign"
+        ],
+        "sha256": "c8969579c6cb5278185885c5b32c149dc6bf88ad272a602faf64efd025578216"
+      },
+      "slot-router": {
+        "exports": [
+          "ct_calls_assign"
+        ],
+        "sha256": "6abd042dfc43417ce82c42142ba2caf7e289d443619206d1f5651c437f09e524"
+      },
+      "arm-some": {
+        "exports": [
+          "ct_calls_branch"
+        ],
+        "sha256": "070ead590e813383d87723ddfb25e854d1c50507b1c7a158e942bfa81bd551e5"
+      },
+      "arm-visit": {
+        "exports": [
+          "ct_calls_branch"
+        ],
+        "sha256": "41479814433cbeef7e768bd02f509016c5aff50055543082c46d431babf1c169"
+      },
+      "arm-closure": {
+        "exports": [
+          "ct_calls_branch"
+        ],
+        "sha256": "67d76bfee14cd2925d6276395a65c44a2bdad6da791047427399d6e5cc6a8e88"
+      }
+    }
+  },
+  "wasm": {
+    "approved": 8616,
+    "residual": 982,
+    "passed": 1283
+  },
+  "rung1": {
+    "commands": [
+      "(cd $WORK && $LASER verify $WORK/calls.lsrk --lean --json)",
+      "(cd $WORK && $LASER build $WORK/calls.lsrk --release --lean --static-lib $WORK/libcalls.a --emit-abi $WORK/abi)",
+      "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name calls_ffi -O $WORK/abi/calls.rs -Lnative=$WORK -lstatic=calls -o $WORK/libcalls_ffi.rlib)"
+    ],
+    "native": {
+      "approved": 764,
+      "residual": 953
+    }
+  },
+  "bypass": {
+    "commands": [
+      "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name calls_ffi -O $WORK/probe.rs -Lnative=$WORK -lstatic=calls -o $WORK/libprobe.rlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/reference/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib --extern exact_num=$CARGO_TARGET_DIR/release/libexact_num.rlib --extern exact_route=$CARGO_TARGET_DIR/release/libexact_route.rlib --extern exact_stdlib=$CARGO_TARGET_DIR/release/libexact_stdlib.rlib -o $WORK/before)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/adapted/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib --extern exact_num=$CARGO_TARGET_DIR/release/libexact_num.rlib --extern exact_route=$CARGO_TARGET_DIR/release/libexact_route.rlib --extern exact_stdlib=$CARGO_TARGET_DIR/release/libexact_stdlib.rlib --extern calls_ffi=$WORK/libprobe.rlib -o $WORK/after)",
+      "(cd $WORK && ./before)",
+      "(cd $WORK && ./after)",
+      "CT_SUPPRESS=ct_calls_schedule ./after",
+      "CT_SUPPRESS=ct_calls_guard ./after",
+      "CT_SUPPRESS=ct_calls_play ./after",
+      "CT_SUPPRESS=ct_calls_request ./after",
+      "CT_SUPPRESS=ct_calls_posts ./after",
+      "CT_SUPPRESS=ct_calls_captures ./after",
+      "CT_SUPPRESS=ct_calls_conflict ./after",
+      "CT_SUPPRESS=ct_calls_token ./after",
+      "CT_SUPPRESS=ct_calls_unknown ./after",
+      "CT_SUPPRESS=ct_calls_invoke ./after",
+      "CT_SUPPRESS=ct_calls_spec ./after",
+      "CT_SUPPRESS=ct_calls_return ./after",
+      "CT_SUPPRESS=ct_calls_error ./after",
+      "CT_SUPPRESS=ct_calls_value ./after",
+      "CT_SUPPRESS=ct_calls_bind ./after",
+      "CT_SUPPRESS=ct_calls_recheck ./after",
+      "CT_SUPPRESS=ct_calls_flow ./after",
+      "CT_SUPPRESS=ct_calls_refine ./after",
+      "CT_SUPPRESS=ct_calls_index ./after",
+      "CT_SUPPRESS=ct_calls_block ./after",
+      "CT_SUPPRESS=ct_calls_read ./after",
+      "CT_SUPPRESS=ct_calls_local ./after",
+      "CT_SUPPRESS=ct_calls_shadow ./after",
+      "CT_SUPPRESS=ct_calls_statement ./after",
+      "CT_SUPPRESS=ct_calls_assign ./after",
+      "CT_SUPPRESS=ct_calls_branch ./after"
+    ],
+    "observations": 5303,
+    "mismatches": [
+      {
+        "export": "ct_calls_schedule",
+        "exit": -6
+      },
+      {
+        "export": "ct_calls_guard",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_play",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_request",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_posts",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_captures",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_conflict",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_token",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_unknown",
+        "exit": -6
+      },
+      {
+        "export": "ct_calls_invoke",
+        "exit": -6
+      },
+      {
+        "export": "ct_calls_spec",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_return",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_error",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_value",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_bind",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_recheck",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_flow",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_refine",
+        "exit": -6
+      },
+      {
+        "export": "ct_calls_index",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_block",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_read",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_local",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_shadow",
+        "exit": -6
+      },
+      {
+        "export": "ct_calls_statement",
+        "exit": -6
+      },
+      {
+        "export": "ct_calls_assign",
+        "exit": 0
+      },
+      {
+        "export": "ct_calls_branch",
+        "exit": 0
+      }
+    ]
+  },
+  "generated": {
+    "commands": [
+      "(cd $RUST_TREE && cargo build --release --offline --locked --message-format=json -p contract-types -p contract-syntax -p exact-plan -p exact-num -p exact-route -p exact-stdlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/generated/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_types=$CARGO_TARGET_DIR/release/libcontract_types.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib --extern exact_num=$CARGO_TARGET_DIR/release/libexact_num.rlib --extern exact_route=$CARGO_TARGET_DIR/release/libexact_route.rlib --extern exact_stdlib=$CARGO_TARGET_DIR/release/libexact_stdlib.rlib --extern calls_ffi=$WORK/libcalls_ffi.rlib -o $WORK/roster)",
+      "(cd $WORK && ./roster)"
+    ],
+    "entries": [
+      "ct_calls_schedule",
+      "ct_calls_guard",
+      "ct_calls_play",
+      "ct_calls_request",
+      "ct_calls_posts",
+      "ct_calls_captures",
+      "ct_calls_conflict",
+      "ct_calls_token",
+      "ct_calls_unknown",
+      "ct_calls_invoke",
+      "ct_calls_spec",
+      "ct_calls_return",
+      "ct_calls_error",
+      "ct_calls_value",
+      "ct_calls_bind",
+      "ct_calls_recheck",
+      "ct_calls_flow",
+      "ct_calls_refine",
+      "ct_calls_index",
+      "ct_calls_block",
+      "ct_calls_read",
+      "ct_calls_local",
+      "ct_calls_shadow",
+      "ct_calls_statement",
+      "ct_calls_assign",
+      "ct_calls_branch"
+    ],
+    "setup": "f5df245a302d8d2caad81ca3be61fd714ef95c27d0f89f4601821c828d582b77",
+    "per_entry": 1000000,
+    "generator": "f9d00c7f585c7b7a7791b33c34c285e21ff5d935563059b02c45064a9e3460c8"
+  },
+  "rung3": {
+    "commands": [
+      "(cd $RUST_TREE && cargo test --offline --locked -p contract-types -p contract-analyze)",
+      "(cd $WORK/integration && cargo test --offline --locked -p contract-types)",
+      "(cd $WORK/integration && cargo test --offline --locked -p contract-analyze)"
+    ],
+    "bypassed": [
+      "tasks.rs",
+      "tasks/sequences.rs",
+      "posts.rs",
+      "calls.rs",
+      "actions.rs"
+    ],
+    "adapter": {
+      "actions.rs": "e7494fa2f3533a236cab3e8a5882880b76706d73a00bad6116a981a6ccb1f46b",
+      "ca.rs": "681babd739afc19f915e97302f0b850657bcc5d41dd3f5cc513f25f32bd8f194",
+      "ca_bind.rs": "cd5379c50ab8b3772114cca200272c238cf316d326cdf5f10279f687089cc1d7",
+      "ca_index.rs": "89cfd0b721a8b7b4aba5c4c823487e5c4e0f6a56545d67bb1edf9c4701af5372",
+      "ca_invoke.rs": "39cff9892ef712ae1ecd61f99e52e21f560f05dd21dba4ca157552f1fc0d297a",
+      "ca_names.rs": "65e485265134a3e73e56b5147a216ba4e4cd902789702b133232b70be884201d",
+      "ca_refine.rs": "1b6a6e25dfcee67f242e22c21780ed808a0350a296992e40287f32406ac5befb",
+      "ca_sequences.rs": "4862beb20fe137b360f8e910750c81fdad5be5967dcd32d12d3e50bea3cf6dd3",
+      "ca_tasks.rs": "93a89423fb6da4f84418932d341c617e91c1f9cf660db01c6eb716df0736f0e2",
+      "posts.rs": "cdf3977812e99f2d5521b0241fa22f907971b23fd0b311a79630fc50668dc8f4"
+    },
+    "contract-types": 78,
+    "contract-analyze": 2
+  }
+}

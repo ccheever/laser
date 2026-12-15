@@ -33,6 +33,7 @@ def check_base():
 snapshot = check_base()
 raw = "".join(re.sub(r"(?m)^from .*\n", "", Path(f).read_text()).replace("pub record ", "record ") + "\n"
               for f in Path("order").read_text().splitlines())
+raw = re.sub(r"(?m)^(  )+", lambda m: "\t"*(len(m[0])//2), raw)
 frozen = Path("oracle/vectors.lsrk").read_text()
 private = Path("oracle/private.lsrk").read_text()
 mode = sys.argv[1:]
@@ -78,7 +79,7 @@ def run(*args, reject=False):
     section.setdefault("commands",[]).append(cmd)
     print(cmd, flush=True)
     p = subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    log=(Path(args[2]).stem+".log") if reject else "last.log"
+    log=(Path(args[2]).stem+".log") if reject and args[0]==laser else "last.log"
     (work/log).write_text(p.stdout)
     if bool(p.returncode) != reject:
         raise RuntimeError(p.stdout[-4000:])
@@ -133,7 +134,9 @@ def test():
     section["vectors"]=vectors.count("pub fn test_")
     test = work/"test.lsrk"
     test.write_text(raw+vectors)
-    verdict=json.loads(run(laser,"test",test,"--json"))
+    # The direct-call traces fill multi-megabyte workspaces in the Pilot too.
+    verdict=json.loads(run(laser,"test",test,"--json","--pilot-fuel","400000000"))
+    assert not verdict.get("fuel_exhausted"),verdict
     assert verdict["ok"] and verdict["passed"]==section["vectors"]>0
     assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
@@ -148,7 +151,7 @@ def test():
         if old in Path("cli.lsrk").read_text(): prefix="cli"
         if old in Path("wire.lsrk").read_text(): prefix="read|write|short"
         if old in Path("service.lsrk").read_text(): prefix="hold|shutdown"
-        if old.startswith("n<8"): prefix="deadline"
+        if old.startswith("p<end and n<8"): prefix="deadline"
         selected=vectors
         source=raw
         if prefix:
@@ -212,6 +215,34 @@ def bench():
     print(result)
     (work/"bench.csv").write_text("workload,iterations,round,rust_ns,k_ns\n"+result)
 
+
+def differential():
+    global section
+    section=report["generated"]={"seed":20261215}
+    ex="compare_"+name
+    # Replace only the I/O carrier. The original header parsing, size
+    # checks, body reads and field selection run over a fresh input slice.
+    wire=(reference/"src/wire.rs").read_text()
+    old="fn read_request(stream: &TcpStream)"
+    assert wire.count(old)==1
+    (work/"cursor.rs").write_text(wire[:wire.index("/// Read one request")].replace(old,"pub fn read_request(stream: &[u8])"))
+    cli=(reference/"src/bin/exact-auth-idp.rs").read_text()
+    body=cli[cli.index("    let mut port"):cli.index("    let idp =")]
+    body=body.replace("env::args().skip(1)","args")
+    (work/"flags.rs").write_text("use std::io;\nfn flags(args: impl Iterator<Item=String>) -> io::Result<(u16,Option<String>,u32)> {\n"+body+
+        """    let f=config.faults;
+    let bits=[f.wrong_state,f.wrong_iss,f.access_denied,f.http_500_token,f.malformed_token_json,f.expired_token]
+        .into_iter().enumerate().fold(0u32, |a,(i,b)|a|((b as u32)<<i));
+    Ok((port,config.default_account,bits))
+}
+""")
+    install(Path("oracle/compare.rs"),crate/f"examples/{ex}.rs")
+    run("cargo","rustc",*cargo,"--release","--example",ex,"--","-Lnative="+str(abi),"-lstatic=port")
+    result=run(target/"release/examples"/ex)
+    _,total,redirects,heads=result.split()
+    assert int(total)>=1_000_000 and 0<int(redirects)<int(total) and 0<int(heads)<int(total)
+    section.update(provider=int(total),redirects=int(redirects),headers=int(total),parsed=int(heads),cli=int(total))
+
 def main():
     global section
     tools()
@@ -220,6 +251,7 @@ def main():
         return
     try:
         test()
+        differential()
         section=report["rung3"]={}
         integrate()
     except Exception as exc:
@@ -230,6 +262,7 @@ def main():
         print(work/"evidence.json")
 
 def integrate():
+    shutil.copy2(target/"debug/exact-auth-idp",work/"rust-idp")
     install(Path("oracle/adapter/build.rs"),crate/"build.rs")
     install(Path("oracle/adapter/cli.rs"),crate/"src/bin/exact-auth-idp.rs")
     types=(reference/"src/lib.rs").read_text().split("/// Refresh answers")[0]
@@ -244,9 +277,42 @@ def integrate():
     section["private_tests_sha256"]=sha(tests)
     (crate/"examples/vectors_auth.rs").unlink(missing_ok=True)
     run("cargo","build",*cargo,"--bin","exact-auth-idp")
-    run("python3","oracle/adapter/client.py",target/"debug/exact-auth-idp")
-    section["cli_cases"]=6
+    client=["python3","oracle/adapter/client.py",target/"debug/exact-auth-idp",work/"rust-idp"]
+    checks=run(*client)
+    section["cli_cases"]=checks.splitlines().count("cli passed")
+    section["socket_cases"]=int(re.search(r"sockets (\d+)", checks)[1])
+    assert section["cli_cases"] and section["socket_cases"]
     rust_tests(package)
     rust_tests("exact-auth-oauth")
+
+    # Build a scratch copy with independently selectable missing calls.
+    # Compare each faulty input through the same clients as the positive run.
+    lib=crate/"src/lib.rs"
+    binary=crate/"src/bin/exact-auth-idp.rs"
+    intact=[p.read_text() for p in (lib,binary)]
+    try:
+        mutant=intact[0]
+        for entry,begin,stop,early in [
+            ("read","let want = ffi::id_read",";", "-1"),
+            ("respond","let n = ffi::id_respond",";", "0"),
+            ("write","let mut n =\n                        ffi::id_write",";", "0"),
+        ]:
+            pos=mutant.index("=",mutant.index(begin))+1
+            end=mutant.index(stop,pos)
+            mutant=mutant[:pos]+f' if std::env::var("SKIP_IDP").as_deref()==Ok("{entry}") {{ {early} }} else {{ '+mutant[pos:end]+' }'+mutant[end:]
+        lib.write_text(mutant)
+        binary.write_text(intact[1].replace("let code = ffi::id_arg(&mut state, text, arg.is_none()).unwrap();",
+            'let code = if std::env::var("SKIP_IDP").as_deref()==Ok("arg") { 5 } else { ffi::id_arg(&mut state, text, arg.is_none()).unwrap() };'))
+        run("cargo","build",*cargo,"--bin","exact-auth-idp")
+        refused=[]
+        for entry in ("arg","read","respond","write"):
+            os.environ["SKIP_IDP"]=entry
+            result=run(*client,reject=True)
+            assert ("AssertionError" in result or "RemoteDisconnected" in result),result
+            refused.append(entry)
+        section["bypass_rejected"]=refused
+    finally:
+        os.environ.pop("SKIP_IDP",None)
+        for path,old in zip((lib,binary),intact): path.write_text(old)
 
 main()

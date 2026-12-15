@@ -1,4 +1,5 @@
 """Run from the group root. Only evidence and the committed oracle data live here."""
+import csv
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,13 @@ work = Path(env["TMPDIR"])
 shared = Path(env.get("WEB_TYPES", "../types.lsrk"))
 rust = Path(env.get("RUST_TREE", ".")).resolve()
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
+
+if mode not in ("check","full","differential","replay","js-replay","joined","mutant","mutate","bench","repro","diagnostic"):
+    sys.exit(f"unknown chunks check: {mode}")
+if mode=="check":
+    with Path("coverage.csv").open() as stream:
+        if any(int(row["rung"])>=3 for row in csv.DictReader(stream)):
+            mode="full"
 
 def run(*cmd, **kw):
     return sp.check_output(cmd, text=True, **kw)
@@ -101,12 +109,20 @@ def save(evidence):
 
 def main(d):
     src = source(d)
-    if mode=="repro":
+    if mode in ("repro","diagnostic"):
+        from replay import literal
         program=Path("repro/reference.rs").read_text()
-        print(run(link.compile_rs(d,rust,link.libraries(rust),"reference",program)),flush=True)
-        file=d/"escaped.lsrk"
-        file.write_text(src+Path("repro/escaped.lsrk").read_text().expandtabs(2))
-        return test(file)
+        expected=run(link.compile_rs(d,rust,link.libraries(rust),"reference",program),mode)
+        print(expected,flush=True)
+        name="escaped" if mode=="repro" else "diagnostic"
+        fixture=Path(f"repro/{name}.lsrk").read_text()
+        if mode=="diagnostic":
+            fixture+="pub fn test_web_chunks_parser_diagnostic() -> bool:\n"
+            fixture+=f"\treturn web_chunks_diagnostic_equal({literal(expected.encode())})\n"
+        file=d/(name+".lsrk")
+        file.write_text(src+fixture.expandtabs(2))
+        print(test(file))
+        return
     if mode=="mutate":
         campaign=mutations.campaign(work)
         print(json.dumps(campaign,indent=2))
@@ -141,24 +157,28 @@ def main(d):
     assert result["wasm32_passed"]==result["passed"]
     result["mutations"]=mutations.refuse(d,laser)
     integrate.link(d)
-    result["adapter_bypasses_refused"],result["generated_ratchets"]=integrate.adapter_probe(d,rust,libs)
+    (result["adapter_bypasses_refused"],result["adapter_rust_bypasses_refused"],
+     result["adapter_corrupt_results_refused"],result["generated_ratchets"])=integrate.adapter_probe(d,rust,libs)
     assert result["generated_ratchets"]>=1000000
+    result["scale_us_rust_then_adapter"]=integrate.generate(d,rust,libs,"scale")
     result["generated_per_policy_entry"]=integrate.generate(d,rust,libs)
     assert result["generated_per_policy_entry"]>=1000000
     result["generated_per_closure_entry"]=integrate.generate_js(d,rust,libs)
     assert result["generated_per_closure_entry"]>=1000000
     evidence["rung2"] = result
     save(evidence)
-    if mode=="check":
+    if mode in ("check","full"):
         evidence["joined"]=joined(d)
         evidence["joined"]["command"]="./check.sh joined"
+        evidence["gate"]="./check.sh full" if mode=="full" else "./check.sh"
         evidence["adapter_scope"]=["chunk_api.rs","chunk_policy.rs"]
         save(evidence)
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=1) as pool:
             campaign=pool.submit(mutations.campaign,work)
-            evidence["rung3"]=integrate.integrated(d,rust,work)
-            save(evidence)
+            if mode=="full":
+                evidence["rung3"]=integrate.integrated(d,rust,work)
+                save(evidence)
             result["kmutate"]=campaign.result()
     print(json.dumps(evidence,indent=2))
     save(evidence)

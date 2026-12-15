@@ -235,3 +235,29 @@ pictures. The sampler harness extracts the stock curve loop. Its 45
 cases compare per-key bits, errors and tangent scaling. The K adapter
 still receives typed loans and the animation caller assembles clips
 in Rust. These are focused results pending whole-suite verification.
+
+### Motion records and examples
+
+The skin palette compares joint and inverse bind pairs before a stable
+node sort. The inverse permutation maps each skin index to its final
+palette entry. A four-byte packed joint vector precedes four binary32
+weights. The unmodified asset animation writer and skeleton composition,
+math vector operations, indexed clips reader and clips interpolation
+are joined by the harness. Math definitions come from the indexed
+clips lane's generated vendor copy. Rust still projects public records
+and gathers the example's input streams, including the arm fixture.
+
+### Update 5 compatibility
+
+The indexed sampler carries its own version of the clips cursor.
+Use that whole dependency set for this graph. A direct join to current
+clips produced LSR0105, since its window fields have widened. The
+vendored snapshot directories are unmodified. The asset record and
+facts sources were refreshed from the coordination merge. Compiler
+91ed8193 failed the Lean gate on base_scale10, gm_large_angle and
+gci_curve. The graph bypasses the two unused angle constructors.
+proof_fallback.lsrk holds two local stand-ins for the decimal
+scaler and the cursor read loop. The rest of the indexed sampler,
+its interpolation, and the decimal arithmetic remain upstream.
+The direct examples passed four cases with the upstream bodies.
+Run the complete check to measure the replacement bodies.

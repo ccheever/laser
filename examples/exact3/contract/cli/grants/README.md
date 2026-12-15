@@ -37,11 +37,15 @@ seam, grants, plan analysis and contract lower snapshots. It uses the common
 base text module. The K metadata reader calls the same Value reader as agent,
 including duplicate replacement. Rust marshals syntax in preorder including
 nested statement bodies and both sides of branches. K performs source lookups
-and selects a first MIDI use and distinct module requirements. K constructs
-all warning messages. Rust maps the selected span, file and diagnostic kind
+and selects a first MIDI use and distinct module requirements. cli_grant_schedule
+selects a one-based table ID by exact locale and orders warning
+candidates using the final directory state. A zero ID identifies an
+absent Strings argument. UINT_MAX leaves a missing table pending
+until a diagnostic actually requires a lookup. K constructs all
+warning messages. Rust maps the selected span, file and diagnostic kind
 into CompileError. These host and syntax loans keep grants.rs partial.
 
-The group check builds all ten modules with Lean, compares the committed
+The group check builds all eleven modules with Lean, compares the committed
 transcripts with Rust and runs the K replays in three configurations.
 It tests the adapters with six early returns injected in scratch. The
 application driver compares original and adapted results on real temporary

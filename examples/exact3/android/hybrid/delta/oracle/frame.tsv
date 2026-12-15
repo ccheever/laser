@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+delta/frame.lsrk	5	1	>=	>	refused	6	if not images and raw>=6: return as_u8(raw+1)
+delta/frame.lsrk	5	1	not images and raw>=6	false	refused	5	if not images and raw>=6: return as_u8(raw+1)
+delta/frame.lsrk	5	1	not	(removed)	refused	6	if not images and raw>=6: return as_u8(raw+1)
+delta/frame.lsrk	10	1	or	and	refused	7	return present and (authored or (parent and (not entry or effective)))
+delta/frame.lsrk	10	1	or	and	refused	6	return present and (authored or (parent and (not entry or effective)))
+delta/frame.lsrk	14	1	dialogs	false	refused	8	if dialogs: return true
+delta/frame.lsrk	16	1	true	false	refused	9	if (nodes[i*2+1]&128)!=0: return true
+delta/frame.lsrk	16	1	(nodes[i*2+1]&128)!=0	true	refused	7	if (nodes[i*2+1]&128)!=0: return true
+delta/frame.lsrk	26	1	or	and	refused	9	if x.len<8 or x.len-1>(dst.len/4) or dst.len-4*(x.len-1)<1: return AH_DL_SHORT
+delta/frame.lsrk	26	1	<	<=	refused	7	if x.len<8 or x.len-1>(dst.len/4) or dst.len-4*(x.len-1)<1: return AH_DL_SHORT
+delta/frame.lsrk	26	1	x.len<8 or x.len-1>(dst.len/4) or dst.len-4*(x.len-1)<1	false	refused	7	if x.len<8 or x.len-1>(dst.len/4) or dst.len-4*(x.len-1)<1: return AH_DL_SHORT
+delta/frame.lsrk	26	1	>	>=	refused	11	if x.len<8 or x.len-1>(dst.len/4) or dst.len-4*(x.len-1)<1: return AH_DL_SHORT
+delta/frame.lsrk	26	1	or	and	refused	8	if x.len<8 or x.len-1>(dst.len/4) or dst.len-4*(x.len-1)<1: return AH_DL_SHORT
+delta/frame.lsrk	26	1	x.len<8 or x.len-1>(dst.len/4) or dst.len-4*(x.len-1)<1	true	refused	9	if x.len<8 or x.len-1>(dst.len/4) or dst.len-4*(x.len-1)<1: return AH_DL_SHORT
+delta/frame.lsrk	34	1	dst.len<5	true	refused	6	if dst.len<5: return AH_DL_SHORT
+delta/frame.lsrk	41	1	pairs.len==0	true	refused	6	if pairs.len==0: return 0
+delta/frame.lsrk	51	1	dst.len<4 or ids.len>(dst.len-4)/4	false	refused	7	if dst.len<4 or ids.len>(dst.len-4)/4: return AH_DL_SHORT
+delta/frame.lsrk	51	1	<	<=	refused	6	if dst.len<4 or ids.len>(dst.len-4)/4: return AH_DL_SHORT
+delta/frame.lsrk	51	1	dst.len<4 or ids.len>(dst.len-4)/4	true	refused	8	if dst.len<4 or ids.len>(dst.len-4)/4: return AH_DL_SHORT
+delta/frame.lsrk	51	1	>	>=	refused	10	if dst.len<4 or ids.len>(dst.len-4)/4: return AH_DL_SHORT
+delta/frame.lsrk	58	1	>	>=	refused	5	if dst.len<4 or s.len>dst.len-4: return AH_DL_SHORT
+delta/frame.lsrk	58	1	dst.len<4 or s.len>dst.len-4	true	refused	9	if dst.len<4 or s.len>dst.len-4: return AH_DL_SHORT
+delta/frame.lsrk	58	1	dst.len<4 or s.len>dst.len-4	false	refused	8	if dst.len<4 or s.len>dst.len-4: return AH_DL_SHORT
+delta/frame.lsrk	60	1	<	<=	refused	1	for i in 0..<s.len: dst[4+i]=s[i]

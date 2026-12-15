@@ -129,10 +129,10 @@ evidence.json even on failure. A red integration run exits nonzero.
 ## Scope of the recorded run
 
 The 18 production K files contain 2,235 lines. The oracle contains
-1,367 Rust lines, 908 K test lines, 894 Python lines, 17 shell lines
+1,367 Rust lines, 918 K test lines, 919 Python lines, 28 shell lines
 and 14 JavaScript lines, plus the check launcher and the vectors.
 The adapter has 1,481 additional Rust lines. The provider examples
-under repro contain 49 K lines. Generated bindings, dependencies and
+under repro contain 54 K lines. Generated bindings, dependencies and
 scaffolding are excluded from coverage.
 
 Use `./check.sh census` for the two census consumers. After staging
@@ -140,7 +140,7 @@ the library and linked suite, `./check.sh direct` places four adapters
 beside their unchanged Rust counterparts, checks their outputs, runs
 eight deliberate early returns and compares one million generated
 route plans. The separate test build uses a distinct build-script
-target. `./check.sh repro` runs the provider examples with the regions
+target. `./check.sh repro` runs the provider examples with the regions and windows
 sources and the actual assigned thread trace. It reports the cases
 that never entered a binding. The trace examples describe coverage.
 They do not count as differential observations.

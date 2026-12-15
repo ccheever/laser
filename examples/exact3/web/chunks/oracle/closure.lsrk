@@ -5,9 +5,11 @@ fn web_chunks_extra(store: Slice[u8], rows: Slice[u32]) -> u32:
 	var names: Arena[WebChunksName]=arena_new(0)
 	var points: Arena[WebChunksPoint]=arena_new(0)
 	var detail: FixedArray[u32,2]=fixed_new()
+	var spelling: Arena[u8]=arena_new(0)
+	if not web_chunks_copy(source: store, edit spelling:): return 0
 	var n: u32=0
 	for i in 1..<rows.len/2:
-		if web_chunks_analyse(store:, start: rows[i*2], count: rows[i*2+1], mode: 1, edit names:, edit points:, edit detail: detail.as_mut_slice())!=0: return 0
+		if web_chunks_analyse(source: store, edit store: spelling.as_mut_slice(), start: rows[i*2], count: rows[i*2+1], mode: 1, edit names:, edit points:, edit detail: detail.as_mut_slice())!=0: return 0
 		n+=1
 	return n
 
@@ -81,7 +83,7 @@ pub fn test_web_chunks_close_capacity() -> bool:
 	let context=b"{a,get b(){return b},set b($v){b=$v},z}"
 	for k in 0..<module.len+1:
 		var pos: u32=0
-		let ok=web_chunks_close(store:, start: 0, count: store.len, names:, points:, begin: 0, end: 3, edit dst: dst.as_mut_slice().take_mut(k), edit pos:)
+		let ok=web_chunks_close(source: store, store:, start: 0, count: store.len, names:, points:, begin: 0, end: 3, edit dst: dst.as_mut_slice().take_mut(k), edit pos:)
 		if ok!=(k==module.len): return false
 	if base_compare(a: dst.as_slice().take(module.len), b: module)!=0: return false
 	for k in 0..<context.len+1:
@@ -124,3 +126,50 @@ pub fn test_web_chunks_arrow_extent() -> bool:
 	if web_chunks_local(store:, tokens:, bindings:, skip_scope: tokens.len, i: 14): return false
 	var dst: FixedArray[u8,16]=fixed_new()
 	return web_session_names(session: b"function f(1){}", edit dst: dst.as_mut_slice())==-12
+
+pub fn test_web_chunks_escape_edges() -> bool:
+	var dst: FixedArray[u8,48]=fixed_new()
+	if web_session_names(session: b"function f(\\u{}){}", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_session_names(session: b"function f(\\u{61){}", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_session_names(session: b"function f(\\u0030){}", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_session_names(session: b"function f(a\\u002F){}", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_session_names(session: b"function f(a\\u0080){}", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_session_names(session: b"function f(a\\u00gg){}", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_session_names(session: b"function f(a\\x61){}", edit dst: dst.as_mut_slice())!=-12: return false
+	return web_session_names(session: b"function f(a\\u0030,b\\u0039){}", edit dst: dst.as_mut_slice())==6 and dst.as_slice().eq_at(0,b"a0,b9|")
+
+pub fn test_web_chunks_regex_contexts() -> bool:
+	facets fuel
+	// Token kinds 3, 5, 6, 7 are arrow, assignment, equality and
+	// template head. The other nonzero kinds below are punctuation.
+	let allowed=b"\x00\x03\x05\x06\x07([{,:;=?"
+	let denied=b"\x02\x04\x09)]}."
+	for i in 0..<allowed.len:
+		let prev=WebChunksToken(start: 0, count: 0, kind: as_u32(allowed[i]), parent: 0, mate: 0)
+		if not web_chunks_regex_start(s: b"", offset: 0, prev:): return false
+	for i in 0..<denied.len:
+		let prev=WebChunksToken(start: 0, count: 0, kind: as_u32(denied[i]), parent: 0, mate: 0)
+		if web_chunks_regex_start(s: b"", offset: 0, prev:): return false
+	return true
+
+pub fn test_web_chunks_row_shape() -> bool:
+	var words: FixedArray[u32,3]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	if web_close_templates(store: b"", rows: words.as_slice().take(0), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	if web_close_templates(store: b"", rows: words.as_slice().take(2), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-9: return false
+	return web_close_templates(store: b"", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())==-3
+
+pub fn test_web_chunks_key_points() -> bool:
+	facets fuel
+	// Only the property value has a reference point. Both spellings
+	// are identical, so the set of free names alone cannot detect this.
+	var names: Arena[WebChunksName]=arena_new(0)
+	var points: Arena[WebChunksPoint]=arena_new(0)
+	var detail: FixedArray[u32,2]=fixed_new()
+	let source=b"()=>({x:x})"
+	var spelling: Arena[u8]=arena_new(0)
+	if not web_chunks_copy(source:, edit spelling:): return false
+	if not web_chunks_insert(store: source, edit names:, start: 6, count: 1): return false
+	if web_chunks_analyse(source:, edit store: spelling.as_mut_slice(), start: 0, count: source.len, mode: 1, edit names:, edit points:, edit detail: detail.as_mut_slice())!=0: return false
+	return points.len==1 and points.at(0).start==8 and points.at(0).shorthand==0

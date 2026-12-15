@@ -5,7 +5,7 @@ if not id_redeem(	if id_redeem(
 let rotate=id_is	let rotate=not id_is
 if (flags&128)!=0	if (flags&128)==0
 m[18]+=1	m[18]+=2
-n<8:	n<9:
+p<end and n<8:	p<end and n<9:
 state[2]+=1	state[2]+=2
 if result==1: return 7	if result==1: return 8
 if n>=32: return false	if n>=31: return false
@@ -14,3 +14,4 @@ if pending==1: return id_put	if pending==2: return id_put
 state[2]=state[2]|32	state[2]=state[2]|16
 if count==2:	if count==3:
 if digit!=0 or started or j==3:	if digit!=0 or started or j==2:
+if num[0]>16384:	if num[0]>16385:

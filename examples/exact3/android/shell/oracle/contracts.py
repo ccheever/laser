@@ -12,7 +12,9 @@ def public_contract(work,run,args):
     (abi/'public-view.rs').write_text(view)
     clock=Path('oracle/adapter/clock.rs').read_text()
     stamp=clock[clock.index('fn stamp_ns('):].split('\n}')[0]+'\n}\n'
-    (abi/'public-clock.rs').write_text(stamp)
+    # Include the public clock type and its trait implementations, as well
+    # as the conversion helper, without linking host-only clock reads.
+    (abi/'public-clock.rs').write_text(clock.split('#[cfg(')[0]+stamp)
     clock=(root/'clock.rs').read_text()
     expr=clock.split('let stamp = rustix::time::clock_gettime(clock);')[1].split('\n}')[0]
     (abi/'stock-clock.rs').write_text('''struct Stamp { tv_sec: i64, tv_nsec: i64 }
@@ -38,8 +40,11 @@ fn stock_time(tv_sec:i64, tv_nsec:i64)->u64 {
     else:
         raise AssertionError('accepted stock-only union')
     data,rows=probe('public')
-    require_calls(rows,{'ash_union','ash_nanos','ash_pad','ash_pad_path'})
+    require_calls(rows,{'ash_union','ash_clock','ash_negative','ash_wall','ash_nanos','ash_pad','ash_pad_path'})
+    _,changed=probe('changed')
+    require_calls(changed,{'ash_union'})
     counts=list(map(int,data.splitlines()))
     assert counts
     return dict(bindings=sorted({fn for _,fn in rows}),descending_devices=counts,
-                stock_union_bypass='refused',clock_overflow='compared',pad_overflow='compared')
+                stock_union_bypass='refused',changed_union_result='propagated',
+                clock_debug='compared',clock_overflow='compared',pad_overflow='compared')

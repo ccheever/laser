@@ -35,3 +35,6 @@ s[2]=1 => s[2]=0
 return 45 => return 46
 op==2 and not dead => op==2 and dead
 if n<0: return 0 => if n<0: return 1
+if tag==1: return au_copy(src: b"Destroyed" => if tag==2: return au_copy(src: b"Destroyed"
+if x==10: c=110 => if x==10: c=111
+if has_code: ends[4]=1 => if has_code: ends[4]=0

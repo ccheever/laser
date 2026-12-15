@@ -1,0 +1,267 @@
+const WEB_HOOKS_SELECTED: u64=1
+const WEB_HOOKS_RETIRED_EVENTS: u64=2
+const WEB_HOOKS_UNREAD: u64=4
+const WEB_HOOKS_RANGE: u64=8
+const WEB_HOOKS_RANGE_READER: u64=16
+const WEB_HOOKS_CALENDAR: u64=32
+const WEB_HOOKS_SLIDER_FILL: u64=64
+const WEB_HOOKS_RANGE_CANCEL: u64=128
+const WEB_HOOKS_SELECT: u64=256
+const WEB_HOOKS_TEXT: u64=512
+const WEB_HOOKS_TEXT_ROWS: u64=1024
+const WEB_HOOKS_OTHER_ROWS: u64=2048
+const WEB_HOOKS_FRESH_ONLY: u64=4096
+const WEB_HOOKS_ADOPT_DISCRETE: u64=8192
+const WEB_HOOKS_STARTUP_RESTORE: u64=16384
+const WEB_HOOKS_COLD_IME: u64=32768
+const WEB_HOOKS_CONTINUATION: u64=65536
+const WEB_HOOKS_PRESSES: u64=131072
+const WEB_HOOKS_TEXTAREA: u64=262144
+const WEB_HOOKS_MANAGED_TEXTAREA: u64=524288
+const WEB_HOOKS_TEXT_WRITER: u64=1048576
+const WEB_HOOKS_UNBOUND_TEXT: u64=2097152
+const WEB_HOOKS_ROUTED: u64=4194304
+const WEB_HOOKS_EDITABLE: u64=8388608
+const WEB_HOOKS_CHECKED: u64=16777216
+const WEB_HOOKS_CHANGE: u64=33554432
+const WEB_HOOKS_READERS: u64=67108864
+const WEB_HOOKS_CLICK: u64=134217728
+const WEB_HOOKS_GENERAL_EVENTS: u64=268435456
+const WEB_HOOKS_ORDINARY: u64=536870912
+const WEB_HOOKS_FREEZE_GESTURES: u64=1073741824
+const WEB_HOOKS_SUBMIT: u64=2147483648
+const WEB_HOOKS_CHANGE_ONLY_TEXT: u64=4294967296
+const WEB_HOOKS_BOUND_CHANGE: u64=8589934592
+const WEB_HOOKS_TEXT_MULTI: u64=17179869184
+const WEB_HOOKS_SELECT_CHANGE: u64=34359738368
+const WEB_HOOKS_SELECT_DEFAULT: u64=68719476736
+const WEB_HOOKS_INPUT: u64=137438953472
+const WEB_HOOKS_DEVELOPMENT: u64=274877906944
+const WEB_HOOKS_REMOVABLE: u64=549755813888
+const WEB_HOOKS_DISABLED: u64=1099511627776
+const WEB_HOOKS_INERT: u64=2199023255552
+const WEB_HOOKS_UNREAD_ROW: u64=4398046511104
+const WEB_HOOKS_MANY: u64=8796093022208
+pub fn web_hooks_early(f: u64) -> bool:
+	return (f&WEB_HOOKS_SELECTED)!=0 and (f&WEB_HOOKS_TEXT)!=0 and (f&WEB_HOOKS_FRESH_ONLY)==0
+
+fn web_hooks_text_only(f: u64) -> bool:
+	return (f&WEB_HOOKS_TEXT)!=0 and (f&(WEB_HOOKS_GENERAL_EVENTS|WEB_HOOKS_CHECKED|WEB_HOOKS_RANGE|WEB_HOOKS_CALENDAR|WEB_HOOKS_SELECT|WEB_HOOKS_EDITABLE))==0
+
+pub fn web_hooks_dispatch(f: u64) -> u32:
+	if (f&WEB_HOOKS_SELECTED)==0: return 0
+	if (f&WEB_HOOKS_READERS)!=0 and not web_hooks_text_only(f): return 2
+	return 1
+
+pub fn web_hooks_restores(f: u64) -> bool:
+	return (f&(WEB_HOOKS_INPUT|WEB_HOOKS_CHANGE))!=0
+
+fn web_hooks_line(f: u64) -> bool:
+	return (f&WEB_HOOKS_TEXT_ROWS)!=0 and (f&(WEB_HOOKS_ORDINARY|WEB_HOOKS_OTHER_ROWS|WEB_HOOKS_MANAGED_TEXTAREA))==0
+
+fn web_hooks_input_text(f: u64) -> bool:
+	return web_hooks_line(f) and (f&WEB_HOOKS_TEXT)!=0 and (f&(WEB_HOOKS_CHANGE|WEB_HOOKS_EDITABLE))==0
+
+pub fn web_hooks_row_kind(needs: bool, managed: bool) -> u8:
+	if needs: return 1
+	if managed: return 2
+	return 0
+
+pub fn web_hooks_readonly(field, bound, reads, has_editable, controlled, windowed: bool) -> bool:
+	return field and bound and not reads and not has_editable and (controlled or windowed)
+
+pub fn web_hooks_retain_focus(sites: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<sites.len:
+		if sites[i]==3: return true
+	return false
+
+fn web_hooks_join(a,b: u64) -> u64:
+	if a==0 or a==b: return b
+	let left=as_u32(a)
+	let right=as_u32(b)
+	if left==1 and (right==2 or right==3): return b|3
+	if right==1 and (left==2 or left==3): return a|3
+	if (left==2 or left==3) and (right==2 or right==3) and (a>>32)==(b>>32): return a|3
+	return 5
+
+// Four words per node. Kind, properties, handler count, first input index.
+// Properties in ascending bit order are textarea, bound, email/number,
+// unconditional, listened, submit, change, input, other event, value,
+// editable, press, slider fill, then a three-bit type.
+pub fn web_control_hooks(initial: u64, nodes: Slice[u32], edit result: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if result.len<2: return -1
+	if nodes.len%4!=0: return -3
+	var f=initial
+	var reader: u64=0
+	var mounted=false
+	let count=nodes.len/4
+	for i in 0..<count:
+		let kind=nodes[i*4]
+		let bits=nodes[i*4+1]
+		let events=nodes[i*4+2]
+		let index=nodes[i*4+3]
+		if kind>2 or bits>=65536: return -3
+		let multiline=(bits&1)!=0
+		if multiline: f=f|WEB_HOOKS_TEXTAREA
+		if kind==0: continue
+		if mounted: f=f|WEB_HOOKS_MANY
+		mounted=true
+		if (bits&8)==0: f=f|WEB_HOOKS_REMOVABLE
+		if (bits&16)==0: f=f|WEB_HOOKS_UNREAD_ROW
+		if (bits&32)!=0: f=f|WEB_HOOKS_SUBMIT
+		let changed=(bits&64)!=0
+		let hasInput=(bits&128)!=0
+		let reads=changed or hasInput
+		if changed: f=f|WEB_HOOKS_CHANGE
+		if hasInput: f=f|WEB_HOOKS_INPUT
+		if events!=0: f=f|WEB_HOOKS_READERS
+		if (kind==1 and events!=0) or (bits&256)!=0: f=f|WEB_HOOKS_GENERAL_EVENTS
+		if kind==2:
+			f=f|WEB_HOOKS_TEXT_ROWS
+			if multiline: f=f|WEB_HOOKS_MANAGED_TEXTAREA
+			if (bits&2)!=0 and (multiline or (bits&4)==0): f=f|WEB_HOOKS_TEXT_WRITER
+			if events>1: f=f|WEB_HOOKS_TEXT_MULTI
+			if changed and not hasInput: f=f|WEB_HOOKS_CHANGE_ONLY_TEXT
+			if changed and (bits&512)!=0: f=f|WEB_HOOKS_BOUND_CHANGE
+			var r: u64=4
+			if hasInput:
+				if index>=events: return -3
+				r=1
+				if events>1: r=(as_u64(index)<<32)|2
+			reader=web_hooks_join(a: reader,b: r)
+			if (bits&512)==0: f=f|WEB_HOOKS_UNBOUND_TEXT
+			if reads: f=f|WEB_HOOKS_TEXT
+			if not reads and (bits&1026)==1026: f=f|WEB_HOOKS_EDITABLE
+		else:
+			f=f|WEB_HOOKS_OTHER_ROWS
+			if not reads: f=f|WEB_HOOKS_UNREAD
+			if reads and (bits&2048)!=0: f=f|WEB_HOOKS_CLICK
+			let ty=bits>>13
+			if ty==1: f=f|WEB_HOOKS_CHECKED
+			if ty==2: f=f|WEB_HOOKS_CALENDAR
+			if ty==3:
+				f=f|WEB_HOOKS_RANGE
+				if reads: f=f|WEB_HOOKS_RANGE_READER
+				if changed: f=f|WEB_HOOKS_RANGE_CANCEL
+				if (bits&4096)!=0: f=f|WEB_HOOKS_SLIDER_FILL
+			if ty==4:
+				f=f|WEB_HOOKS_SELECT
+				if changed: f=f|WEB_HOOKS_SELECT_CHANGE
+				if (bits&512)==0: f=f|WEB_HOOKS_SELECT_DEFAULT
+	if (f&WEB_HOOKS_REMOVABLE)!=0: f=f|WEB_HOOKS_MANY
+	result[0]=f
+	result[1]=reader
+	return 2
+
+fn web_hooks_finish(edit buf: Arena[u8], f: u64, drain: bool, refused: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let early=web_hooks_early(f)
+	if (f&WEB_HOOKS_ORDINARY)!=0:
+		if early:
+			if refused.len==4 and refused.eq_at(0,b"true"):
+				if not web_hooks_add(edit buf:, s: b"for(const [n,v]of controlEarly)n.model=v;controlEarly=null;"): return false
+			else:
+				if not web_hooks_add(edit buf:, s: b"controlActivate();"): return false
+		return true
+	if early and not (f&WEB_HOOKS_PRESSES)!=0:
+		if not web_hooks_add(edit buf:, s: b"controlActivate("): return false
+		if not web_hooks_add(edit buf:, s: refused): return false
+		if not web_hooks_add(edit buf:, s: b");"): return false
+	if drain:
+		if not web_hooks_add(edit buf:, s: b"drain("): return false
+		if not web_hooks_add(edit buf:, s: refused): return false
+		if not web_hooks_add(edit buf:, s: b");"): return false
+	return true
+
+fn web_hooks_boot(edit buf: Arena[u8], f: u64, dev, platform, drain: bool) -> bool:
+	facets no_gc, fuel
+	let early=web_hooks_early(f) or drain
+	if dev:
+		if early:
+			if not web_hooks_add(edit buf:, s: b"if(!globalThis.exactSessionCold){"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"if(!globalThis.exactSessionCold)"): return false
+	if platform:
+		if not web_hooks_add(edit buf:, s: b"platformFirst();r._viewportReveal?.();"): return false
+	else:
+		if not web_hooks_add(edit buf:, s: b"turn(()=>{});"): return false
+	if not web_hooks_finish(edit buf:, f:, drain:, refused: b"verdict!=='Accepted'"): return false
+	if early and dev:
+		if not web_hooks_add(edit buf:, s: b"}else{"): return false
+		if not web_hooks_finish(edit buf:, f:, drain:, refused: b"true"): return false
+		if not web_hooks_add(edit buf:, s: b"}"): return false
+	return true
+
+fn web_hooks_markup(edit buf: Arena[u8], f: u64, value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if value.len!=0 and (value[0]==10 or value[0]==13):
+		if not buf.push(10): return false
+	for i in 0..<value.len:
+		let b=value[i]
+		if b==38:
+			if not web_hooks_add(edit buf:, s: b"&amp;"): return false
+			continue
+		if b==60:
+			if not web_hooks_add(edit buf:, s: b"&lt;"): return false
+			continue
+		if b==62:
+			if not web_hooks_add(edit buf:, s: b"&gt;"): return false
+			continue
+		if b==34:
+			if not web_hooks_add(edit buf:, s: b"&quot;"): return false
+			continue
+		if b==39:
+			if not web_hooks_add(edit buf:, s: b"&#39;"): return false
+			continue
+		if not buf.push(b): return false
+	return true
+
+pub fn web_control_emit(op: u32, f: u64, mode: u32, a,b: Slice[u8], ids: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+	var buf: Arena[u8]=arena_new(0)
+	let first=(mode&1)!=0
+	let second=(mode&2)!=0
+	let third=(mode&4)!=0
+	var ok=true
+	if op==0: ok=web_hooks_markup(edit buf:, f:, value: a)
+	if op==1: ok=web_hooks_doors(edit buf:, f:, html: a, ids:, active: first, focus: second)
+	if op==2: ok=web_hooks_bind(edit buf:, f:, shaped: first, multiple: second, extended: third)
+	if op==3: ok=web_hooks_cold_activate(edit buf:, f:)
+	if op==4: ok=web_hooks_boot(edit buf:, f:, dev: first, platform: second, drain: third)
+	if op==5: ok=web_hooks_finish(edit buf:, f:, drain: first, refused: a)
+	if op==6:
+		ok=web_hooks_add(edit buf:, s: b"const log=r._log||[];r._log=r.onclick=null;for(const [target,e] of log)if(e instanceof Event&&e.isTrusted&&target===") and web_hooks_add(edit buf:, s: a) and web_hooks_add(edit buf:, s: b")") and web_hooks_add(edit buf:, s: b) and web_hooks_add(edit buf:, s: b"(e);")
+	if op==7 and (f&WEB_HOOKS_UNREAD)!=0: ok=web_hooks_add(edit buf:, s: b"r.removeEventListener('input',controlObserve,true);")
+	if op==8: return web_hooks_activation(f:, adopting: first, edit dst:)
+	if op==9: return web_hooks_bootstrap(f:, startup: first, choices: second, targets: a, keys: b, ids:, edit d: dst)
+	if op>9: return -3
+	if not ok: return -1
+	return web_hooks_publish(buf:, edit dst:)
+
+// Convert the full declaration mask into the controls group's projection.
+// Bit 44 denotes a known text node, 45 nonempty gesture keys, 46 audit.
+fn web_hooks_controls(f: u64) -> u64:
+	var bits=(f&16383)|((f>>1)&114688)|(f&1073479680)
+	if (f&17592186044416)!=0: bits=bits|131072
+	if (f&35184372088832)!=0: bits=bits|1073741824
+	if (f&WEB_HOOKS_FREEZE_GESTURES)!=0: bits=bits|2147483648
+	bits=bits|((f>>3)&2194728288256)
+	if (f&70368744177664)!=0: bits=bits|2199023255552
+	return bits
+
+fn web_hooks_activation(f: u64, adopting: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if (f&WEB_HOOKS_SELECTED)==0: return 0
+	let bits=web_hooks_controls(f)
+	if (f&WEB_HOOKS_ORDINARY)!=0: return web_control_ordinary(bits:, edit d: dst)
+	if web_hooks_input_text(f):
+		var mode: u8=0
+		if adopting: mode=1
+		return web_control_text(bits:, adopt: mode, edit d: dst)
+	var buf: Arena[u8]=arena_new(0)
+	if not web_hooks_shared(edit buf:, f:, adopting:): return -1
+	if (f&70368744177664)!=0: return web_hooks_owned(s: buf.as_slice(), audit: true, edit dst:)
+	return web_hooks_publish(buf:, edit dst:)

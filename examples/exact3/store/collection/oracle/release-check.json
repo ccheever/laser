@@ -83,5 +83,30 @@
     ],
     "location": "store/collection/tests/model/window_schedules.rs:641:5",
     "matching_failures_verified": true
+  },
+  "audit_repeat_update_5": {
+    "revision": "2ad7b7242",
+    "command": "cargo test --offline --locked --release -p exact-collection --test acceptance -- --ignored generated_window_hourly generated_window_moved_anchor_regression --test-threads=1",
+    "results": [
+      {
+        "workspace": "stock",
+        "exit": 101,
+        "failures": [
+          "window_candidate::schedules::generated_window_hourly",
+          "window_candidate::schedules::generated_window_moved_anchor_regression"
+        ]
+      },
+      {
+        "workspace": "adapter",
+        "exit": 101,
+        "failures": [
+          "window_candidate::schedules::generated_window_hourly",
+          "window_candidate::schedules::generated_window_moved_anchor_regression"
+        ]
+      }
+    ],
+    "location": "store/collection/tests/model/window_schedules.rs:641:5",
+    "matching_failures_verified": true,
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be"
   }
 }

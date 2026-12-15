@@ -11,3 +11,32 @@ pub fn test_duo_error_message() -> bool:
 	var b: FixedArray[u8, 21]=fixed_new()
 	if duo_bad_arguments(edit dst: b.as_mut_slice())!=21: return false
 	return base_compare(a: b.as_slice(), b: b"expected no arguments")==0
+
+pub fn test_duo_writer_edges() -> bool:
+	var b: FixedArray[u8, 20]=fixed_new()
+	if duo_bad_arguments(edit dst: b.as_mut_slice())!=0: return false
+	var w=DuoWriter(pos: 7, seed: 0, draws: 0, factor: 0, full: false)
+	if duo_row(edit w:, edit dst: b.as_mut_slice(), fields: 1, id: 1) or not w.full: return false
+	w.pos=20
+	w.full=false
+	if duo_section(edit w:, edit dst: b.as_mut_slice(), n: 1) or not w.full: return false
+	w.pos=19
+	w.full=false
+	if not duo_section(edit w:, edit dst: b.as_mut_slice(), n: 1) or w.pos!=20 or b[19]!=49: return false
+	// A single final word followed by its period exactly fills the loan.
+	let i=as_u32((as_u64(1013904223)*67)>>32)
+	let at=DUO_WORDS_AT.read_u32_le(i*4)
+	w.pos=19-as_u32(DUO_WORDS[at])
+	if not duo_sentence(edit w:, edit dst: b.as_mut_slice(), words: 1, dot: true): return false
+	return w.pos==20 and b[19]==46 and not w.full
+
+pub fn test_duo_loans() -> bool:
+	if duo_loan(b"items")!=32768 or duo_loan(b"document")!=65536: return false
+	if duo_loan(b"feed")!=65536 or duo_loan(b"keyboardRows")!=1024: return false
+	return duo_loan(b"imageRows")==64 and duo_loan(b"arrangementSupport")==64 and duo_loan(b"")==64
+
+pub fn test_duo_short_write() -> bool:
+	var b: FixedArray[u8, 1]=fixed_new()
+	var w=DuoWriter(pos: 0, seed: 0, draws: 0, factor: 0, full: false)
+	if duo_put(edit w:, edit dst: b.as_mut_slice(), s: b"ab"): return false
+	return w.full and w.pos==0 and b[0]==0

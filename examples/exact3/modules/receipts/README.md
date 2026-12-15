@@ -51,19 +51,27 @@ Each logical row is a sequence of u32 length-prefixed UTF-8 fields. The projecti
 | 4 | rc_roster | Thirteen constant spec rows |
 | 5 | rc_verify_beta_roster | Qualification bit and tagged missing, extra and failure lists |
 
-The adapter retains Rust public type declarations, serde derives, the constant mirror and conversion into public collections. The BTreeMap constructor materializes the ordered status map from K insertions. K owns the verification decisions, sorted package differences, ordering of failures, duplicate suppression and error bytes. Oracle Rust is 270 lines including the benchmark. Adapter Rust is 457 lines including shared packing. Neither counts as K.
+The adapter retains Rust public type declarations, serde derives, the constant mirror and conversion into public collections. The BTreeMap constructor materializes the ordered status map from K insertions. K owns the verification decisions, sorted package differences, ordering of failures, duplicate suppression and error bytes.
 
 ## Reproduction details
 
-Use the lane environment or supply the tool paths above, RUSTUP_TOOLCHAIN from the reference and KPORT pointing to the pin files. Outside that environment provide K_PIN and EXACT3_PIN. The harness records the actual Rust version and hashes the compiler executable. It builds a workspace in the parent of CARGO_TARGET_DIR, checks the resolved packages against the pinned lock and uses Cargo offline with the lock enforced. The setup requires Node for Wasm. On macOS a scratch clang launcher selects the Apple linker for the local SDK.
+The harness needs Rust 1.100.1, the pinned Laser and Lean tools, Node, RUST_TREE, K_PIN and EXACT3_PIN. It also accepts KPORT pointing at the pin files. The reference build resolves the registry closure offline, compares dependency versions and checksums with the pinned lockfile and builds with Cargo offline and locked. The macOS launcher selects the SDK linker. The base refresh check rejects stale or edited shared files.
 
-The harness also includes 299 Python lines, 11 JavaScript lines and a six-line shell launcher. The committed vector text and private K tests are test data. The file oracle/kmutate.tsv records the extra mutation sample separately from the directed edits in evidence.json. To repeat it after the default check, run the following in the sourced environment. Give TMPDIR and PATH the same scratch location and clang launcher as the runner.
+The release example compares the adapter with a second package containing the unchanged Rust source. The fault probe then runs a separate test binary once as a control and once per skipped entry. Supplemental boundary tests run only in that binary. The default crate and dependent suites retain the original tests. See evidence.json for the test inventories, comparisons, hashes, proof sites and directed mutations.
+
+### Standalone build
+
+Run `./check.sh k` without RUST_TREE or EXACT3_BASE to build the committed K for native64 and wasm32. The full check uses RUST_TREE, falling back to EXACT3_BASE. Use an absolute CARGO_TARGET_DIR for persistent outputs. With no target directory the runner creates a temporary one. The scratch linker, generated vectors and evidence go under `$CARGO_TARGET_DIR/exact3-modules/receipts/`. The benchmark writes baseline.json there too. The check requires generated vectors to match oracle/vectors.txt byte for byte. It leaves the checkout unchanged.
+
+Scaffolding comprises 494 Rust oracle lines including the benchmark, 464 adapter lines, 419 Python lines, 11 JavaScript lines and 14 shell lines. These counts exclude generated bindings and test data.
+
+The additional fault trials are in oracle/kmutate.tsv. Run these commands from this directory after the main check using the same target directory. Each unchanged copy must pass. The default sample tries up to 40 faults per file. Timeouts are reported separately. Each surviving change has a test or an explanation in mutation-survivors.tsv.
 
 ```sh
-export TMPDIR="$(dirname "$CARGO_TARGET_DIR")"
+export TMPDIR="$CARGO_TARGET_DIR/exact3-modules/receipts"
 export PATH="$TMPDIR/bin:$PATH"
 for file in *.lsrk
 do
-  kmutate "$file" --max 4 --seed 1 --root . --run 'python3 -B oracle/replay.py' --out "$TMPDIR/$file.tsv"
+  kmutate "$file" --max 40 --seed 1 --timeout 28 --root . --run 'python3 -B oracle/replay.py' --out "$TMPDIR/$file.tsv"
 done
 ```

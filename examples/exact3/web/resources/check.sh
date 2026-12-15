@@ -5,4 +5,5 @@ cd "$(dirname "$0")"
 export TMPDIR="$CARGO_TARGET_DIR/web_resources"
 export CARGO_NET_OFFLINE=true CARGO_PROFILE_TEST_DEBUG=0
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
+if [[ "${1:-}" == audit ]]; then shift; exec python3 -B oracle/audit.py "$@"; fi
 exec python3 -B oracle/check.py "$@"

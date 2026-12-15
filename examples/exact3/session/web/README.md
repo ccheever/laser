@@ -17,7 +17,7 @@ has exclusive use of its storage. Independent sessions share no mutable state.
 | InPlaceStyle::edit_holder | sw_holder | Borrow the directory lease holder. |
 | InPlaceStyle::send_style | sw_style | Validate imports and source preimage, retain the checked candidate until settlement. |
 | InPlaceStyle::send_token | sw_token | Stage a checked design before claiming the write. |
-| InPlaceStyle::send_inverse | sw_inverse, sw_design, sw_overlays | Verify import and splice preconditions, prepare a source, token or replacement candidate. |
+| InPlaceStyle::send_inverse | sw_inverse, sw_design, sw_overlays, sw_restore | Verify import and splice preconditions, prepare a source, token or replacement candidate. |
 | InPlaceStyle::ready | sw_reload, sw_restart, sw_listener | Resume pending recovery. Only the accepted listener may replace the live lease. |
 | InPlaceStyle::decide_edit | sw_decide, sw_adopt, sw_ack | Consume one offer, publish on acceptance, recover failed acknowledgement outside replay. |
 | InPlaceStyle::position | sw_position | Update the offered URL after revision and file checks or publish the live position. |
@@ -57,6 +57,10 @@ selects anchors and shifts identities. Its adapter still uses Rust for
 contract discovery, typed payloads and path observations. sw_overlays
 selects one-based path and text handles, reserving zero for the splice.
 Rust converts the result to the collection required by the plan builder.
+sw_restore uses the vendored Forma parser and declaration index to read
+the previous token or dial value. Rust supplies the role vocabulary.
+sw_lookup_reason writes lookup errors. Rust supplies OS error strings
+and the serde_json detail for a malformed manifest.
 sw_transport directs claims, writes, flushes and reads. sw_locate directs
 style lookup, timing, compilation and refusal. Rust calls the original
 plan compiler and publishes through static web. It retains the general
@@ -67,31 +71,31 @@ keep the crate below rung 3.
 
 ## Reproduction
 
-Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR, RUST_TREE, EXACT3_PIN and K_PIN set by the port
-environment. Outside a lane, the shared environment script defaults
-RUST_TREE to EXACT3_BASE and creates disposable output directories if
-necessary. Use the pinned Rust toolchain, Python 3, Node, Bun and the
-offline Cargo registry. The check writes generated sources and binaries
-under CARGO_TARGET_DIR. It verifies vendored files, runs Lean, rebuilds
-both oracles with Cargo release dependencies, compares committed vectors,
-executes all three native/Pilot arms and Wasm, and refuses named faults.
-It compiles the original web and studio tests, runs six permitted tests
-and checks that bypassing two K calls fails three of them. The native
-trace separately skips ten adapter calls one at a time. Each omission
-must change a Rust observation, including a failed checkpoint assertion
-when the initial build is omitted. The integration_attempt section of
-evidence.json reports that scope.
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN and
+RUST_TREE (or EXACT3_BASE) in the environment. Supply CARGO_TARGET_DIR
+and LASER_CACHE_DIR to keep build outputs. Otherwise the script creates
+disposable directories. Use the pinned Rust toolchain, the offline Cargo
+registry, Python 3, Node, Bun and kmutate on PATH.
 
-* `./check.sh k-only` builds and verifies K without reading Rust sources.
-* `./check.sh bench` writes raw paired samples and result capacities to bench.json.
-* `./check.sh harvest` refreshes vectors after the two native traces agree.
-* `./check.sh audit` reruns kmutate on every implementation file. The
-  default check validates the saved sample logs against their source lines.
-  The sampled audit is separate from the named mutations run every time.
+The check verifies vendored sources, runs Lean, builds the Rust harness
+and adapter, compares the native traces and committed vectors, and tests
+K on native O3, ASan/UBSan, Pilot and Wasm. It runs both named faults
+and a fresh sample of 40 mutations per implementation file. The native
+trace must change when each of nine calls is skipped or when returned
+receipt bytes change. A separate negative control checks that an adapter
+discarding those bytes fails. See [the audit response](AUDIT-RESPONSE.md).
 
-The harness has 1,857 source lines directly under oracle, including K
-tests and the pipe fixture. The local adapter has 1,431 lines including
-its overlay scripts. The vendored session sources adapter adds 545 lines.
-The two [executable boundary examples](repro/) add 20 lines. All are
-excluded from the 776 implementation lines and from Rust coverage credit.
+The integration_attempt section of evidence.json records the linked web
+and Studio test inventory, six executed unit cases and the three expected
+failures when build and lookup are bypassed.
+
+* `./check.sh k-only` builds and verifies K without a Rust tree.
+* `./check.sh bench` writes paired samples and result capacities to bench.json.
+* `./check.sh harvest` refreshes vectors after the native traces agree.
+* `./check.sh audit` runs only the fresh kmutate samples.
+
+There are 823 authored K implementation lines. Separate from those,
+the harness has 2,087 lines directly under oracle, the local adapter has
+1,535 lines and the vendored session sources adapter adds 545. The two
+[executable boundary examples](repro/) add 20 lines. Harness, adapter
+and example lines receive no Rust coverage credit.

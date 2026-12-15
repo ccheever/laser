@@ -1,13 +1,13 @@
 """Exercise the native image consumer without waiting for the engine graph."""
 import os,sys,shutil,subprocess,json
 from pathlib import Path
-from native import rust,d,cargo
+from native import common as shared_target,rust,d,cargo
 from integrate import isolated
 
 def run_cases(run):
     args=isolated()
     base=d/"isolated"
-    scene=d/"scene-target"
+    scene=shared_target/"scene-target"
     env=dict(os.environ,GESTURE_BINDINGS=str(d/"gestures.rs"),RUSTFLAGS="--cfg exact_native")
     build=cargo()
     build[1]="build"

@@ -9,18 +9,26 @@
 | present | cal_step selects acknowledgment of the pending revision. The engine owns the queue, the caller receives the revision. |
 | boot_at, boot | cal_step selects construction, open, drain and present. The caller receives the engine only on success. |
 
-The benchmark compares measuring a mixed Unicode paragraph through the platform trait.
+The adapter lends the single run's bytes directly and coalesces disjoint runs for the slice ABI. K validates the input, wraps at Unicode scalar boundaries and publishes three metric words. K directs the four-word operation state. Rust holds opaque resources and forwards the requested Contract, engine, carrier and scene operations. The integrated build also uses the K Caltrain data provider. The first suite compares each real measurement with Rust and the second links without the reference app. Build-time extraction serves the Rust SOURCE constant only.
 
-## Running and scope
+One million generated cases cover UTF-8, malformed bytes, newlines, empty runs and IEEE inputs. NaN results compare by class. Every other result compares by bits, including both signs of zero. Replay tests include cancellation, unavailable revisions and the distinct debug and release verdict policies.
 
-The platform borrows UTF-8, the adapter coalesces runs and K validates each scalar before publishing metrics. Rust performs the requested compiler, snapshot, engine and scene calls. The integrated test uses the unchanged K data port with its 276-line Rust adapter. The second test run omits the reference app. The build-time extraction of SOURCE is solely for its Rust const declaration.
+## Reproduce
 
-Use the pinned Exact3 checkout as `RUST_TREE`. Supply `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` from the lane environment.
+Use the pinned lane environment. Set `RUST_TREE` to the Exact3 checkout and keep build products under `CARGO_TARGET_DIR`. The [evidence](evidence.json) records the compiler and Rust versions, commands and counts. The check compares shared files with the newest published base snapshot. [Source order](oracle/order) describes the join.
 
-- `./check.sh` rebuilds the oracle, compares frozen vectors, runs Native, ASan/UBSan, Pilot, Wasm, mutations and the Rust adapter tests, then writes [evidence](evidence.json).
-- `./check.sh k` builds the native and Wasm libraries with Lean without requiring the Rust checkout. [Source order](oracle/order) lists the joined inputs.
-- `./check.sh bench` prints paired samples. [Research](research.md) records the comparison and its limits.
+- `./check.sh` runs locked offline Cargo tests, regenerates the answers in scratch, checks the committed vectors, runs the native, sanitizer, Pilot and Wasm replays, and checks the adapters. Each early-return control must change an observed result or fail a test.
+- `./check.sh k` builds native and Wasm with Lean without reading the Rust checkout.
+- `./check.sh replay` joins the sources and tests the copied tree against committed vectors on Wasm. From the crate directory run the following for each implementation file, including files that contain only constants.
 
-[Coverage](coverage.csv) stops at rung 2. No other crate at the pin depends on this app. The upstream tests run unchanged through the adapter. They cannot supply the missing downstream suite.
+```sh
+kmutate lib.lsrk --root . --run 'python3 oracle/check.py replay'
+```
 
-Local scaffolding has 159 Rust harness and benchmark lines, 202 Rust adapter lines, 172 Python lines, 13 JavaScript lines, 4 shell lines and 49 private K test lines. These counts exclude frozen vectors, generated bindings and vendor code.
+[Mutation results](oracle/kmutate.tsv) list the sampled faults. `./check.sh bench` prints paired timings and allocation totals. See [research](research.md) for limitations.
+
+[Coverage](coverage.csv) stops at rung 2. The crate's own tests pass through K. No real dependent at the pin supplies the additional suite required by rung 3.
+
+## Scaffolding
+
+The local harness and benchmarks use 244 Rust lines, 253 Python lines, 13 JavaScript lines and 4 shell lines. The application adapter adds 229 Rust lines. The private K tests use 83 lines. These counts exclude generated bindings, vector data and vendor code. The dependency adapters add 287 vendored Rust lines.

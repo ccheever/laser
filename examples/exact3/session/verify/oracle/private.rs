@@ -1,3 +1,5 @@
+mod lib_cases;
+mod walk_cases;
 mod url_cases;
 mod served_cases;
 mod fact_cases;
@@ -129,6 +131,8 @@ pub fn run() {
         "call_ordering" => ordering::run(),
         "results" => outcomes::run(),
         "properties" => property_cases::run(),
+        "lib" => lib_cases::run(),
+        "walk" => walk_cases::run(),
         "urls" => url_cases::run(),
         "served" => served_cases::run(),
         "facts" => fact_cases::run(),
@@ -143,6 +147,8 @@ pub fn run() {
 
 fn bench() {
     calls::bench();
+    lib_cases::bench();
+    walk_cases::bench();
     url_cases::bench();
     served_cases::bench();
     fact_cases::bench();

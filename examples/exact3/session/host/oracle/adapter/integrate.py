@@ -35,14 +35,16 @@ def build(s):
             0=>None,1=>Some(Self{file:file.into(),range:Some(range)}),_=>panic!("bad text")
         }""")
     s=replace(s,"without_timings(","""
-        let bytes=wire::pack(self);
-        let mut dst=vec![0;bytes.len()+256];
-        loop {
-            let n=crate::k::host_build_json(&bytes,true,&mut dst).unwrap();
-            if n==-1{dst.resize(dst.len()*2,0);continue}
-            assert!(n>=0);
-            return serde_json::from_slice(&dst[..n as usize]).unwrap()
-        }""")
+        let mut result=self.clone();
+        #[cfg(not(target_os="ios"))] {
+            let mut tags=self.steps.iter().map(|s|s.elapsed_ms.is_some() as u8).collect::<Vec<_>>();
+            let mut values=self.steps.iter().map(|s|s.elapsed_ms.unwrap_or_default()).collect::<Vec<_>>();
+            assert!(crate::k::host_build_times(false,true,&mut tags,&mut values).unwrap());
+            for ((s,t),v) in result.steps.iter_mut().zip(tags).zip(values) {
+                s.elapsed_ms=(t!=0).then_some(v);
+            }
+        }
+        result""")
     s=replace(s,"elapsed_ms(","""
         #[cfg(target_os="ios")]
         let value: Option<u64>=None;
@@ -109,7 +111,7 @@ def selection(s):
     s+="""
     fn keys(items:&[String])->Vec<u8>{
         let mut b=vec![];
-        for k in items{b.extend((k.len() as u32).to_le_bytes());b.extend(k.as_bytes());}
+        for k in items{b.extend((u32::try_from(k.len()).expect("K length exceeds u32")).to_le_bytes());b.extend(k.as_bytes());}
         b
     }
     fn mounted_error(node:&Mounted,reading:bool)->Result<(),String>{
@@ -129,8 +131,25 @@ def selection(s):
         mounted_error(&self.node,false)?;
         Ok(PresentedNode{node:self.node.node.unwrap(),site:self.node.site,keys:self.node.keys.clone().unwrap(),
             presented:self.presented_revision,source_revision:self.source_revision.clone()})""")
-    a=s.index("                if node.node.is_none()")
-    s=s[:a]+"                mounted_error(&node,true)?;\n"+s[s.index("                Ok(Self::Mounted(",a):]
+    s+="""
+    fn select(clear:bool,found:Result<Found,Absence>,presented_revision:u64)->Result<Selection,String>{
+        let (reason,node,keys)=match &found{
+            Ok(v)=>(0,v.node.node.is_some(),v.node.keys.is_some()),
+            Err(a)=>(*a as u32,false,false)
+        };
+        match crate::k::host_select(clear,found.is_ok(),reason,node,keys).unwrap(){
+            tag@0..=3=>Ok(Selection::Absent{reason:[Absence::Unselected,Absence::NotMounted,Absence::Ambiguous,Absence::ForeignPublication][tag as usize]}),
+            4|5=>Err(mounted_error(&found.unwrap().node,true).unwrap_err()),
+            6=>{
+                let Found{node,file,site,source_revision,..}=found.unwrap();
+                Ok(Selection::Mounted(Selected{node,place:Place::at(file,&site),source_revision,presented_revision}))
+            }
+            _=>unreachable!(),
+        }
+    }
+    """
+    s=replace(s,"from_read(","        select(false,found,presented_revision)")
+    s=replace(s,"unselected(","        select(true,Err(Absence::NotMounted),0).unwrap()")
     s=replace(s,"message(","""
         let mut dst=vec![0;self.file.len()+self.from_revision.len()+self.to_revision.len()+160];
         let n=crate::k::host_stale(self.reason==Stale::ComponentUse,self.file.as_bytes(),
@@ -185,10 +204,12 @@ def lib(s):
     s=s[:a]+Path("oracle/adapter/reader.rs").read_text()+s[s.index("\n}",a)+2:]
     s=s.replace('Err("state schema mismatch. Close and open the app on the current source.".into())','Err(problem(true))')
     s=replace(s,"resolve_column","""
-        self.col=self.col.or_else(||{
-            let n=k::host_column(source(&self.file)?.as_bytes(),self.line).unwrap();
-            (n!=0).then_some(n)
-        });
+        let mut tag=k::host_resolve(self.col.is_some(),self.col.unwrap_or(0),self.line,false,false,&[]).unwrap();
+        if tag>>32==2 {
+            let text=source(&self.file);
+            tag=k::host_resolve(false,0,self.line,true,text.is_some(),text.unwrap_or("").as_bytes()).unwrap();
+        }
+        self.col=(tag>>32==1).then_some(tag as u32);
         self.col""")
     s=s.replace("self.schema == held","k::host_schema(self.schema.as_bytes(),held.as_bytes()).unwrap()")
     variants="Build State StyleTrace Open Press Type Back Scroll Clock Texts Url Requests Cancelled Reply Inspect PublishedSite SelectNode Selected Mounted MountedAt SetToken SetStyle Style Revisions ReplayDrafts Relaunch Close".split()
@@ -240,6 +261,9 @@ def lease(s):
     s=s.replace("    io,","")
     s=s[:s.index("    fn lock(")]+s[s.index("    fn path("):]
     s=s[:s.index("    fn read_live(")]+s[s.index("    pub fn list("):]
+    s=replace(s,"read(","""
+        let bytes=fs::read(path).map_err(|e|format!("{}: {e}",path.display()))?;
+        decode(path,&bytes)""","impl Registry")
     s=replace(s,"alive(","""
         let p=process_identity(self.holder.pid)?;
         self.alive=k::host_alive(p.is_some(),p.as_deref().unwrap_or("").as_bytes(),self.holder.process.as_bytes()).unwrap();
@@ -265,6 +289,26 @@ def edit_timing(s):
     return Path("oracle/adapter/timing.rs").read_text()
 
 
+
+def fault(src, entry, answer):
+    """Enable an early return only in the copied adapter under test."""
+    start = src.index("{", src.index("fn "+entry+"(")) + 1
+    hook = 'if std::env::var("LANE_SKIP_K").as_deref()==Ok("'+entry+'"){return '+answer+';}'
+    return src[:start]+hook+src[start:]
+
+
+def negative(cargo, report, name, *args, expected=None):
+    env = dict(os.environ, LANE_SKIP_K=name)
+    p = cargo(*args, env=env, check=False)
+    failure = p.stdout+p.stderr
+    if p.returncode:
+        assert "panicked at" in failure and "could not compile" not in failure, failure[-1000:]
+        reason = "assertion or unwrap failed"
+    else:
+        assert expected is not None and p.stdout != expected, "skipped K survived: "+name
+        reason = "differs from stock trace"
+    report.setdefault("skipped_k", {})[name] = reason
+
 def integrate(cargo,workspace,tree,crate,dest,report):
     os.environ["HOST_RECORD"]=str(Path("oracle/adapter/record.rs").resolve())
     orig=tree/crate
@@ -274,7 +318,17 @@ def integrate(cargo,workspace,tree,crate,dest,report):
     try:
         for f in files:
             path=Path("src")/(f.__name__+".rs")
-            (target/path).write_text(f((orig/path).read_text()))
+            code=f((orig/path).read_text())
+            skips={edit_timing:[("start","None"),("finish","()")],
+                   build:[("without_timings","self.clone()")],
+                   stage:[("read",'Err("skipped".into())')],
+                   selection:[("candidate","None")],
+                   launch:[("revision_of","String::new()")],
+                   lease:[("list","Ok(Vec::new())")],
+                   lib:[("reply_verdict","None")]}
+            for name,answer in skips[f]:
+                code=fault(code,name,answer)
+            (target/path).write_text(code)
         (target/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=native='+str(dest)+'");println!("cargo:rustc-link-lib=static=host");println!("cargo:rerun-if-changed='+str(dest/'libhost.a')+'");}')
         for pkg in ["exact-session-host","exact-session-host-engine"]:
             p=cargo("test","-p",pkg,"--no-fail-fast",check=False)
@@ -290,6 +344,9 @@ def integrate(cargo,workspace,tree,crate,dest,report):
             (dest/"overlay-vectors.txt").write_text(replay.stdout)
             raise RuntimeError("adapter trace diverged from the unmodified oracle")
         report["overlay_vectors"]=expected.count("pub fn test_")
+        for entries in skips.values():
+            for name,_ in entries:
+                negative(cargo,report,name,"run","-q","-p","exact-session-host","--example","lane_host",expected=expected)
     finally:
         for f in files:
             path=Path("src")/(f.__name__+".rs")

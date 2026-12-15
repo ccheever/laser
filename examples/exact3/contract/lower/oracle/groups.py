@@ -1,6 +1,7 @@
 """Discover group checks and join production files in the published order."""
 from pathlib import Path
-import csv,hashlib,json,os,re,shutil
+from contextlib import contextmanager
+import csv,fcntl,hashlib,json,os,re,shutil
 from join import import_records,joined,parts,src,syntax_parts
 from records import portable,probe
 
@@ -136,6 +137,15 @@ def stage_groups(work):
     return stage
 
 
+@contextmanager
+def group_output(target, name):
+    # Some group drivers use a fixed workspace inside the Cargo target.
+    # Hold the lock until the corresponding evidence has been read.
+    with (target/('.lower-'+name+'.lock')).open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        yield
+
+
 def check(run,work,laser):
     results={}
     failures=[]
@@ -152,40 +162,42 @@ def check(run,work,laser):
             if sources(folder):
                 failures.append(folder.name+' has sources but no check.sh')
             continue
-        evidence=folder/'evidence.json'
-        evidence.unlink(missing_ok=True)
-        if folder.name in outputs:
-            output=Path(os.environ['CARGO_TARGET_DIR']).resolve()/outputs[folder.name]
-            previous=stamp(output)
-        print('Checking',folder.name,flush=True)
-        # These groups link their standalone probes with rustc -C lto=thin.
-        # Their release dependencies must retain LLVM bitcode as well.
-        profile=[]
-        if folder.name in ('term','params'):
-            profile=['env','CARGO_PROFILE_RELEASE_LTO=thin']
-        if folder.name=='collections':
-            # This group's rustc wrapper adds --extern to contract_lower
-            # outside Cargo's own dependency graph. Isolate that graph
-            # from libraries compiled by the other groups' adapters.
-            profile=['env','CARGO_TARGET_DIR='+str(work/'collections-target')]
-        cmd=[*profile,'bash','check.sh']
-        if 'LANE_ROOT' in os.environ:
-            cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && exec "$@"','lower',*cmd]
-        p=run(*cmd, cwd=folder, log='group_'+folder.name,success=False)
-        command=' '.join([*profile,folder.name+'/check.sh']).replace(str(work),'$BUILD')
-        results[folder.name]=dict(command=command,status=p.returncode)
-        if not p.returncode:
+        target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
+        with group_output(target,folder.name):
+            evidence=folder/'evidence.json'
+            evidence.unlink(missing_ok=True)
             if folder.name in outputs:
-                report=target_report(output,previous,laser,folder)
-            else:
-                report=json.loads(evidence.read_text()) if evidence.is_file() else None
-            if report:
-                results[folder.name]['evidence']=report
-            else:
-                failures.append(folder.name+' check wrote no fresh matching evidence')
-        if p.returncode:
-            print(p.stdout[-1800:],flush=True)
-            failures.append(folder.name+' check failed')
+                output=target/outputs[folder.name]
+                previous=stamp(output)
+            print('Checking',folder.name,flush=True)
+            # These groups link their standalone probes with rustc -C lto=thin.
+            # Their release dependencies must retain LLVM bitcode as well.
+            profile=[]
+            if folder.name in ('term','params'):
+                profile=['env','CARGO_PROFILE_RELEASE_LTO=thin']
+            if folder.name=='collections':
+                # This group's rustc wrapper adds --extern to contract_lower
+                # outside Cargo's own dependency graph. Isolate that graph
+                # from libraries compiled by the other groups' adapters.
+                profile=['env','CARGO_TARGET_DIR='+str(work/'collections-target')]
+            cmd=[*profile,'bash','check.sh']
+            if 'LANE_ROOT' in os.environ:
+                cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && exec "$@"','lower',*cmd]
+            p=run(*cmd, cwd=folder, log='group_'+folder.name,success=False)
+            command=' '.join([*profile,folder.name+'/check.sh']).replace(str(work),'$BUILD')
+            results[folder.name]=dict(command=command,status=p.returncode)
+            if not p.returncode:
+                if folder.name in outputs:
+                    report=target_report(output,previous,laser,folder)
+                else:
+                    report=json.loads(evidence.read_text()) if evidence.is_file() else None
+                if report:
+                    results[folder.name]['evidence']=report
+                else:
+                    failures.append(folder.name+' check wrote no fresh matching evidence')
+            if p.returncode:
+                print(p.stdout[-1800:],flush=True)
+                failures.append(folder.name+' check failed')
     records,fields=probe(src,work)
     run(laser,'build','records.lsrk','--release','--lean','--static-lib','librecords.a',log='records_build')
     output=run(laser,'test','records.lsrk',log='records').stdout

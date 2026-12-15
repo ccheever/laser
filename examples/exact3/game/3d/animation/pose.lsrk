@@ -1,0 +1,74 @@
+// Read a checked record once. The span table belongs to the immutable bake.
+// It is reused for clip pairing, the rest pose, frame evaluation and uploads.
+@export_abi
+pub fn g3_animation_open(b: Slice[u8], stride: u32, edit spans: Slice[u32]) -> u32:
+	facets fuel
+	if spans.len<15: return 827
+	let result=ga_animation(b:, edit spans:)
+	if result!=0: return result
+	if b[5]==1: return 1
+	if b.read_u32_le(12)+b.read_u32_le(16)>stride: return 838
+	return 0
+
+fn g3_animation_bounds(b: Slice[u8], spans: Slice[u32]) -> bool:
+	if spans.len<15 or b.len<40 or b[5]!=2 or spans[14]!=b.len: return false
+	for i in 6..<14:
+		if spans[i]>spans[i+1]: return false
+	let count=b.read_u32_le(12)
+	let clips=b.read_u32_le(20)
+	if count==0 or count>65535 or clips>65535: return false
+	if spans[7]-spans[6]!=count*56 or b.read_u32_le(16)>256 or spans[8]-spans[7]!=b.read_u32_le(16)*56: return false
+	if spans[9]-spans[8]!=clips*24: return false
+	return as_u64(spans[12]-spans[11])==as_u64(count)*24*as_u64(clips)
+
+fn g3_animation_unpack(words: Slice[u32], edit poses: Slice[f32]) -> u32:
+	if poses.len!=words.len: return 827
+	for i in 0..<words.len: poses[i]=f32_from_bits(words[i])
+	return 0
+
+// Each clock contributes the paired index, its 16.16 position and weight bits.
+// An empty set requests the rest pose. Only publish matrices on success.
+@export_abi
+pub fn g3_animation_pose(b: Slice[u8], spans: Slice[u32], clocks: Slice[u64], edit words: Slice[u32], edit poses: Slice[f32], edit worlds: Slice[f32], edit palette: Slice[f32]) -> u32:
+	facets fuel
+	if not g3_animation_bounds(b:, spans:): return 827
+	let nodes=b.read_u32_le(12)
+	let joints=b.read_u32_le(16)
+	if words.len!=10*nodes or poses.len!=10*nodes or worlds.len!=12*nodes or palette.len!=12*joints: return 827
+	let n=clocks.len/3
+	if n>3 or clocks.len!=n*3: return 824
+	var entries: FixedArray[u64,9]=fixed_new()
+	var start: FixedArray[u32,3]=fixed_new()
+	var work: FixedArray[u64,3]=fixed_new()
+	var width: u32=0
+	if n>0: width=nodes*24
+	if n>0:
+		if clocks[0]>=as_u64(b.read_u32_le(20)): return 834
+		let index0=as_u32(clocks[0])
+		start[0]=index0*width
+		entries[0]=clocks[1]
+		entries[1]=as_u64(b.read_u32_le(spans[8]+24*index0+16))
+		entries[2]=clocks[2]
+	if n>1:
+		if clocks[3]>=as_u64(b.read_u32_le(20)): return 834
+		let index1=as_u32(clocks[3])
+		start[1]=index1*width
+		entries[3]=clocks[4]
+		entries[4]=as_u64(b.read_u32_le(spans[8]+24*index1+16))
+		entries[5]=clocks[5]
+	if n>2:
+		if clocks[6]>=as_u64(b.read_u32_le(20)): return 834
+		let index2=as_u32(clocks[6])
+		start[2]=index2*width
+		entries[6]=clocks[7]
+		entries[7]=as_u64(b.read_u32_le(spans[8]+24*index2+16))
+		entries[8]=clocks[8]
+	let rig=b.tail(spans[6])
+	let skin=b.tail(spans[7])
+	let dirs=b.tail(spans[11])
+	let pool=b.tail(spans[12])
+	let bytes=spans[13]-spans[12]
+	let status=gci_sample(nodes: rig.take(nodes*56), joints: skin.take(joints*56), d0: dirs.tail(start[0]).take(width), k0: pool.take(bytes), d1: dirs.tail(start[1]).take(width), k1: pool.take(bytes), d2: dirs.tail(start[2]).take(width), k2: pool.take(bytes), entries: entries.as_slice(), n:, first: 0, palette: false, edit poses: words, edit work: work.as_mut_slice())
+	if status!=0: return 824
+	if g3_animation_unpack(words:, edit poses:)!=0: return 827
+	return ga_compose(nodes: rig.take(nodes*56), joints: skin.take(joints*56), poses:, edit worlds:, edit palette:)

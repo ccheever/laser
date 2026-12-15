@@ -1,13 +1,15 @@
 file	line	was	became	reason
-cache.lsrk	238	>	>=	Only equality changes. Each live key occupies a distinct nonempty byte range. The evicted row has already been removed before offsets are adjusted, so no remaining start equals dead.
+cache.lsrk	13	status!=0	false	intl_range initializes meta to zero. Every failing intl_load returns before setting any of its fields, so combining the first two words still yields zero.
+cache.lsrk	99	or	and	intl_checked already parsed the identical symbol span in slot 3. intl_payload_ok rejects errors, fewer than six bytes in the table, or fewer than three bytes after it.
+cache.lsrk	99	c.err!=0 or c.at-p<6 or symbols.len-c.at<3	false	intl_checked already parsed the identical symbol span in slot 3. intl_payload_ok rejects errors, fewer than six bytes in the table, or fewer than three bytes after it.
 catalogue.lsrk	11	<	<=	When limit already equals 3 the added assignment writes the same value.
 catalogue.lsrk	40	m!=0	true	Only zero has m equal to zero. base_shortest skips all leading zeroes and leaves short[19] at zero, so the digit copy stays empty.
 catalogue.lsrk	51	>	>=	Even after scaling by 100 the largest finite input uses at most 311 integer columns. Carry meets a leading zero before index zero.
 catalogue.lsrk	60	<	<=	At equality the padding range is empty and assigning padded leaves end unchanged.
 currency.lsrk	20	<	<=	A successful intl_scaled writes at least one integer digit. Failures are negative. Zero cannot be returned.
 currency.lsrk	32	>	>=	Column zero starts at zero and the carry loop stops at its first digit below nine, including that spare column.
-date.lsrk	357	<	<=	A successful intl_ensure returns a cache row starting at 7 or later. All failures are negative, so a zero row cannot reach this comparison.
-fallback.lsrk	217	tag.sd!=0	true	With sd zero the extra branch can only assign zero back to sd. No other field or result changes.
+date.lsrk	174	c.err!=0	false	A failed first span has zero length. Looking up row 4 in that empty table returns zero and the required four-byte prefix check returns false.
+fallback.lsrk	129	likely==0 or parent==0	false	The decoded EXICU02 frame always starts with EXIC. At offset zero a missing likely table would give script length 88, not divisible by 7. A missing parent table gives length 88 and count 0x4349, exceeding the span. Truncated spans also fail.
 list.lsrk	5	<	<=	A 632-byte DFA can only have size zero. Its start state either skips the loop or fails the state range check.
 list.lsrk	14	>=	>	When state equals size the remaining byte count is zero and the second condition still refuses it.
 list.lsrk	24	>=	>	When end equals size the remaining byte count is zero and the second condition still refuses it.
@@ -17,13 +19,12 @@ locale.lsrk	151	<	<=	At equality the extra assignment writes lo back to itself. 
 locale.lsrk	238	n<5 and (n!=4 or first>57)	false	For this invalid base variant intl_variant_end stops at the preceding separator on the same length and first-byte checks. intl_order then sees no items and returns zero, giving the same Invalid subtag before any write.
 number.lsrk	129	n<0	false	The fraction and finiteness checks bound both optional precisions, exponent and scale. The largest finite unsigned decimal fits the 660-byte loan, so intl_scaled cannot fail here.
 plural.lsrk	34	<	<=	At end equal to start the row length is zero and the following minimum length of five rejects it.
-relative.lsrk	6	>	>=	With base equal to data.len every row is empty or out of bounds. Both paths return the zero span.
-relative.lsrk	50	<	<=	The fixed decimal conversion emits at least one integer digit on success and a negative status on failure.
+relative.lsrk	6	>	>=	At equality the suffix has length zero. The following two-byte minimum already rejects the row.
+relative.lsrk	26	choice==0	false	A zero choice yields an empty pattern at offset zero. intl_pattern immediately rejects the missing first scalar with -2 before writing anything, the same error as this guard.
 session.lsrk	35	<	<=	The first published row starts at word 7. intl_ensure returns a positive row offset or a negative status, never zero.
-zone.lsrk	49	>=	>	For byte 128 the leaf mask is 16 and its bit is clear, so the extension loop is skipped in both versions.
-zone.lsrk	94	>	>=	An offset equal to the remaining length sets at to stop. The loop exits with the same INTL_NONE as the guard.
-zone.lsrk	103	c.err!=0	false	A failed span leaves a sticky error. The empty trie returns no match and the next span checks the same error before indexing.
-zone.lsrk	117	c.err!=0	false	A failed span leaves an empty range. intl_row then returns zero and the minimum two-byte row guard refuses the result.
+zone.lsrk	76	>	>=	At equality the trie has no bytes after the edges. More than one edge fails the offset-width check. A single matching edge reaches stop with no leaf. Either path returns INTL_NONE.
+zone.lsrk	112	<	<=	At seconds zero none of the positive timestamp ranges match. Both paths return zero.
+zone.lsrk	194	c.err!=0	false	A failed span leaves a sticky error. The next span checks the same error before any group lookup, so both versions return zero.
 vendor/base/codec.lsrk	15	x>=48 and x<=57	true	No Intl operation calls base_codec_nibble, directly or transitively. This snapshot helper is outside the Intl interface.
 vendor/base/codec.lsrk	15	x>=48 and x<=57	false	No Intl operation calls base_codec_nibble, directly or transitively. This snapshot helper is outside the Intl interface.
 vendor/base/codec.lsrk	17	and	or	No Intl operation calls base_codec_nibble, directly or transitively. This snapshot helper is outside the Intl interface.

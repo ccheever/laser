@@ -155,6 +155,13 @@ fn os_limits(edit h:Arena[u32]) -> u32:
 	if h[OS_LIMIT]!=129: return 2
 	let _=os_viewport(edit h:,bits:0x7ff0000000000000)
 	if h[OS_LIMIT]!=256: return 3
+	let _=os_viewport(edit h:,bits:f64_to_bits(6096.0))
+	if h[OS_LIMIT]!=255: return 57
+	let _=os_viewport(edit h:,bits:f64_to_bits(6096.001))
+	if h[OS_LIMIT]!=256: return 58
+	if os_next_up(0)!=1 or os_next_up(0x8000000000000000)!=1: return 59
+	if os_next_up(0x7ff0000000000000)!=0x7ff0000000000000: return 60
+	if os_next_up(0x7fefffffffffffff)!=0x7ff0000000000000: return 61
 	let zero=os_number(edit h:,bits:0)
 	let neg=os_number(edit h:,bits:0x8000000000000000)
 	let max=os_number(edit h:,bits:f64_to_bits(9007199254740991.0))

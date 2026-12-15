@@ -53,6 +53,8 @@ pub fn test_cp_bytecode_press_edges() -> bool:
 	p[71]=1
 	if cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE): return false
 	p[35]=1
+	if cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE): return false
+	p[41]=31
 	return cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE)
 
 @export_abi

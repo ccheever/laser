@@ -43,7 +43,11 @@ fn main() {
     #[cfg(not(joined))]
     {
         let at = Span::at(1, 1, 1, 1);
-        let args = vec![if mode=="reject"{Expr::Bool(true,at)}else{Expr::Number(-42.,at)}];
+        let args = vec![if mode == "reject" {
+            Expr::Bool(true, at)
+        } else {
+            Expr::Number(-42., at)
+        }];
         let args = args.as_slice();
         macro_rules! section {
             ($lib:ident) => {{

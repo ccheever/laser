@@ -33,7 +33,7 @@ template functions, LazyParts, Selection, and window::runtime. All 137
 native comparisons matched, including nine cases replayed on all engines.
 A 25-bit selection and ten option bits avoid crossing the ABI with
 records. WebWindow and WebWindowSelection import directly for K callers.
-The shared definitions omit the mixed flags (see NOTES.md).
+Two companion records now carry the mixed flags (see NOTES.md).
 
 [observed] The original grouped-list publisher produced 76 case records.
 Ten extracted CSS spans replay byte for byte. The constants 1.415rem
@@ -59,8 +59,10 @@ cases before publication.
 [observed] The neutral pass marks return operands and drop-local joins
 backwards. It replaces only result strings. Numeric replacements expand
 the instruction by four bytes, so branches use the count of expansions
-strictly before their destination. A scratch adapter still holds the
-plan's string pool, shared bytecode map and removed binding indices.
+strictly before their destination. K decodes instruction boundaries and
+uses an open-addressed table keyed by offset and length to assign the
+first unwritten style binding as each body's owner. A scratch adapter
+still holds the plan's string pool, replacement spans and removed indices.
 All 76 neutral style names have checks against kernel/tables/schema.json.
 The original ignored grouped publisher wrote 195 files for 76 cases.
 The linked pass matched every recorded SHA-256. A repeated run exposed
@@ -92,11 +94,11 @@ adapter's target lookup and domain refusals. The source
 language of the keyed fixture changed punctuation before this pin.
 The test's substitution fails with zero matches before a plan exists.
 
-[observed] Each of the 54 generated window and transition-parse bindings
+[observed] Each of the 63 generated window and transition-parse bindings
 was made to return the default result before calling K, one per run.
 The same probe first passed without a bypass, then failed for every
 skipped call. This covers the scalar and slice ABI, separate from the
-observed dispatch counts on the web tests. Fifteen additional seeded
+observed dispatch counts on the web tests. Twenty-two additional seeded
 faults have designated failing replay tests on all three engines.
 The kmutate sample is one fault per implementation file. Surviving
 faults led to tests for a negative writer cursor, invalid repeated-block
@@ -110,7 +112,7 @@ This is sampled evidence. It does not cover every branch or topology.
 [observed] Shared WebWindow and WebWindowSelection import unchanged.
 The remaining flags travel in K masks and separate raw floats. A join
 of embed, facts and windows checked as five modules. The full join with
-the other available groups stops on a vendor JSON name conflict even
+the other available groups stops on duplicate NumWidth definitions even
 with windows excluded. See NOTES.md. The only local dependency
 substitutes are wire-level projections of kernel style metrics and plan
 opcode and binding IDs. The schema checks and linked products constrain
@@ -121,11 +123,11 @@ claimed for those operations. The median cold-count observations were
 peak RSS. They are host observations from one run.
 
 [observed] The repository aggregate hit its 60-second cap. Its four
-components passed separately, including 22 caps cases and 1,901 references
+components passed separately, including 22 caps cases and 2,028 references
 in 299 LLP documents. The instructions for this fallback are in the
 compiler notes. A shell already reading check.sh reported an unmatched
 quote when I edited the script during that run. The unchanged final
-file passed bash -n and a fresh check.sh k run including 240 test cases.
+file passed bash -n and a fresh check.sh k run including 250 test cases.
 The whole-package Cargo command was restarted in batches when linking
 the entire inventory at once would have exceeded free space. Cargo
 metadata enumerates 86 integration targets, plus library and docs.
@@ -149,3 +151,51 @@ using a one-element destination allowed both refusal tests to run.
 See oracle/failures/index-short.txt. A previous linked run in isolated
 scratch continues to be evidence only for the adapter at that revision.
 A focused run exercises the newer joins separately.
+
+
+[observed] The lead added companion records in 0b618a2e6. The adapter
+uses web_window_items to unpack item flags and web_window_runtime_fields
+to decode an accumulated mask. Page options keep 0 absent, 1 false and
+2 true. A matrix exercises all the high bits. The three-engine replay
+includes six size probes read from the seventh reach case and two
+additional equality probes. The comparison against the committed size
+thresholds runs in the oracle only. Node measured 937 raw bytes and 452
+Brotli bytes on the wasm helper, within the 952 and 453 byte limits.
+The original fixture cost remains a Rust test.
+
+[observed] On 91ed8193 the native and wasm builds each verified 4,441
+of 5,754 sites. The 1,313 residual sites keep their checks. The previous
+build on 9d7587d8 included fewer selection fields, so those totals are
+not a controlled compiler comparison. The mutation sample archived in
+oracle/kmutate.tsv ran under 9d7587d8, except for selection on 91ed8193. The named seeds and bypasses
+ran again on 91ed8193. The unchanged motion dependency supplied the
+numeric files. The shared NumSegment declaration in num/records.lsrk
+was refreshed from num to agree with expressions. Rebuilding produced identical native
+library and wasm bytes. The six-group join including expressions and
+lower checked successfully. The earlier four missing expression helpers
+are resolved by the numeric refresh and the updated expression order.
+
+[observed] Repeating the selection mutation after the shared record
+changes reversed the enabled test. A nonzero mask probe in the native
+binding harness already observed that method, but none of the K replay
+tests called it. The new replay checks all 32 combinations of the low
+five bits and selects the two relevant bits using division. The same
+line 30 mutation failed on rerun. See oracle/failures/selection-mutant.txt
+and oracle/kmutate.tsv. No production code changed for that finding.
+
+[observed] All 21 focused tests passed on the updated adapter. Nineteen
+emitted named trace rows. The Rust motion sampler and size probe are
+the two exceptions. Their fixture inputs replay in K separately. The
+focused tests called the subtree walk 45 times, grouped body indexing
+24 times and neutral specialization 872 times. The ignored publisher
+matched 195 stock output hashes. The route dependent called the walk
+four times. It reported the same six failure names as the stock log.
+The pixel suite produced no trace entries and is not dispatch evidence.
+
+[observed] One browser fixture embeds a second Rust test report in
+its failure text. The inventory now takes only the outer status lines
+for names, just as it takes the final per-target summary for counts.
+The nested output is preserved in the failure log. The separate missing
+parser import reproduces under Bun from the unmodified stock web
+directory. This is an import control only, not a repeat of every
+fixture publication on stock.

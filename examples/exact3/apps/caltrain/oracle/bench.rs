@@ -11,5 +11,16 @@ fn main() {
             || caltrain::MonospacePlatform.measure(black_box(r)),
             || port::MonospacePlatform.measure(black_box(r)),
         );
-    })
+    });
+
+    // Exercise the measured platform through the same engine on both sides.
+    use exact_engine_api::Engine;
+    let encoded = caltrain::build().unwrap().encode();
+    let decode = || exact_plan::Plan::decode(black_box(&encoded)).unwrap();
+    compare(
+        "boot",
+        1,
+        || caltrain::boot(decode()).unwrap().url(),
+        || port::boot(decode()).unwrap().url(),
+    );
 }

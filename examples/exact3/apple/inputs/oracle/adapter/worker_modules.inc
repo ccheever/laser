@@ -46,3 +46,32 @@ let session=&*raw.cast::<WorkerSession>();
 let meta=session.meta.0.lock().unwrap();
 let p=&meta.appkit.modules;
 crate::k::ai_module_live(&p.state,&p.live,id).unwrap()
+// @publish_modules
+let pending=&mut self.modules.pending;
+#[cfg(exact_mac_calls)]
+pending.append(&mut self.meta.0.lock().unwrap().appkit.modules.inbox);
+let notices=pending.collect(&mut self.loaded.engine,std::mem::take(&mut self.modules.activated));
+let calls=pending.take_ordinary();
+if !crate::k::ai_module_publication(notices.len() as u64,calls.len() as u64).unwrap() {return false}
+let mut meta=self.meta.0.lock().unwrap();
+#[cfg(exact_mac_calls)]
+meta.appkit.calls.extend(calls);
+for notice in notices {meta.appkit.modules.push(notice)}
+true
+// @deliver_module
+let (finish,id)=match answer {Answer::Finish(i)=>(true,i),Answer::Sample(i)=>(false,i)};
+let value=match reply {Reply::Called(v)=>Some(v),_=>None};
+let engine=&mut self.loaded.engine;
+let pending=&mut self.modules.pending;
+let verdict=match crate::k::ai_module_delivery(value.is_some(),finish,matches!(&value,Some(Ok(_)))).unwrap(){
+    0=>return Verdict::Dropped,
+    1=>Verdict::Dropped,
+    2=>pending.publish(engine,id,&value.unwrap().unwrap()),
+    3=>pending.complete(engine,id,true,&value.unwrap().unwrap()),
+    4=>pending.complete(engine,id,false,&[]),
+    _=>unreachable!()
+};
+self.loaded.settle(self.loaded.now());
+self.loaded.forget_turns(self.loaded.next_turn_index());
+self.refresh_meta();
+verdict

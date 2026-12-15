@@ -55,8 +55,8 @@ pub(crate) const DISK_CAP_BYTES: u64 = 16777216;
 pub(crate) struct AbandonedStore {
     state: Mutex<Vec<u64>>,
     pool: Vec<u64>,
-    // Only get_ram needs a Rust reference. Its projection lasts until
-    // the next exclusive write to the slot. K owns the source value.
+    // A get_ram projection lasts until the next exclusive write.
+    // K can also assign the slot a typed value outside the ABI range.
     borrows: Vec<OnceLock<Abandoned>>,
     spill: Option<SpillHandle>,
     #[cfg(test)]
@@ -113,14 +113,21 @@ impl AbandonedStore {
 
     pub(crate) fn insert(&mut self, entry: Abandoned) {
         let s = self.state.get_mut().unwrap();
-        let incoming = Tape::from_entry(&entry, 0);
+        let (words, bytes) = Tape::measure(&entry);
+        let route = k::ses_archive_route(s, words, bytes).unwrap();
+        let incoming = if route == 0 {
+            Tape::from_entry(&entry, 0)
+        } else {
+            Tape::header(&entry, true, 0)
+        };
         let mut need = [0; 2];
         let slot = loop {
-            let id = k::ses_archive_retain(
+            let id = k::ses_archive_receive(
                 s,
                 &mut self.pool,
                 &incoming.words,
                 &incoming.text,
+                route,
                 &mut need,
             )
             .unwrap();
@@ -130,25 +137,32 @@ impl AbandonedStore {
             assert_ne!(need, [0; 2], "invalid archive projection");
             for (buf, size) in [(&mut *s, need[0]), (&mut self.pool, need[1])] {
                 if size != 0 {
-                    buf.resize(
-                        u32::try_from(size).expect("archive loan exceeds ABI") as usize,
-                        0,
-                    );
+                    buf.resize(usize::try_from(size).unwrap(), 0);
                 }
             }
         };
         if self.borrows.len() < slot as usize {
             self.borrows.resize_with(slot as usize, OnceLock::new);
         }
-        self.borrows[slot as usize - 1].take();
+        let held = &mut self.borrows[slot as usize - 1];
+        let previous = held.take();
+        if route != 0 {
+            held.get_or_init(|| entry);
+        }
         let v = view(s);
         if v[5] != 0 {
-            let tape = project(s, &self.pool, 0);
-            let mut line = vec![0; tape.text.len() + 512];
+            let tape = match v[5] {
+                0xffffffff => Tape::header(previous.as_ref().unwrap(), false, v[6]),
+                0xfffffffe => Tape::from_entry(previous.as_ref().unwrap(), v[6]),
+                _ => project(s, &self.pool, 0),
+            };
+            let limit = v[12].min(u64::from(u32::MAX)) as usize;
+            let mut line = vec![0; (tape.text.len() + 512).min(limit)];
             loop {
-                let n = k::ses_archive_encode(&tape.words, &tape.text, v[12], &mut line).unwrap();
+                let n = k::ses_archive_encode(&tape.words, &tape.text, limit as u64, &mut line)
+                    .unwrap();
                 if n == -1 {
-                    line.resize(line.len() * 2, 0);
+                    line.resize((line.len() * 2).min(limit), 0);
                     continue;
                 }
                 line.truncate(usize::try_from(n).unwrap_or_default());
@@ -215,7 +229,11 @@ impl AbandonedStore {
         match v[7] {
             0 => {
                 let why = if v[8] != 0 {
-                    project(&s, &self.pool, v[8] as u32).unpack().1.unwrap()
+                    if k::ses_archive_extent(&s, &self.pool, v[8] as u32).unwrap() == 0 {
+                        self.borrows[v[8] as usize - 1].get().unwrap().why.clone()
+                    } else {
+                        project(&s, &self.pool, v[8] as u32).unpack().1.unwrap()
+                    }
                 } else {
                     let p = v[10] as usize;
                     let line = &io.segments[v[9] as usize][p..p + v[11] as usize];

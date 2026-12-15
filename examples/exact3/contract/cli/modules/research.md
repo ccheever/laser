@@ -14,8 +14,12 @@ The Rust reference uses hash tables, sorted maps and recursive descent.
 The K pass keeps ordered row lists, looks up the last occurrence for maps
 that replace a key, sorts declaration groups and uses explicit stacks.
 A schema walk pushes a separate exit task for each record. Only active
-names count as a cycle, so two sibling fields can reuse a shape. Scans
-over many distinct names and insertion in sorted order can be quadratic.
+names count as a cycle, so two sibling fields can reuse a shape. Metadata
+lookups scan backward while entries are appended. A stable merge sort
+orders keys in the unused cell loan and folds duplicate keys at ordered
+reads. The [wide-object measurements](AUDIT-RESPONSE.md) exercise
+descending keys. Repeated linear searches across distinct names and
+pairwise value deduplication can still be quadratic.
 Both scratch storage and rebuilding the projection can be costly.
 
 [Store](store.lsrk), [list](lists.lsrk), [text](texts.lsrk) and
@@ -37,23 +41,24 @@ fixture including its sixteen runs, the bounded list input and the dotted
 keyword input. It supplies a matching geolocation declaration for the
 dotted call. The formatter and its assertions remain in Rust.
 
-The 207 reference answers cover 73 type comparisons, 30 written types,
-27 schemas, ten schema errors, 51 expansions, nine event bindings and
-seven outer name lists. The replay compares reachable syntax, spans,
-ordered refusals and generated metadata independent of allocation IDs.
-For 134 of those vectors the native adapter also reconstructs the
-original Rust types and compares whole files, ordered errors, record
-lists, names or text. The 73 type comparisons use the private K helper
-directly. Replacing each of the three ABI calls in turn with a success
-code leaves the output sentinel intact and trips a runtime assertion.
+The 241 reference rows cover 73 type comparisons, 30 written types,
+27 schemas, ten schema errors, 80 expansions, twelve event bindings,
+two missing scope panics and seven outer name lists. The replay compares
+reachable syntax, spans, ordered refusals and generated metadata
+independent of allocation IDs. The missing-scope rows record a verified
+Rust bounds panic and require malformed status in K. The type comparisons
+call the private K helper directly. For 166 other vectors the adapter
+reconstructs the Rust types and compares whole files, ordered errors,
+record lists, names or text. Every schema vector runs through the text
+and typed native paths.
 
-Seven private checks exercise stack exhaustion, malformed input,
-sum arities, exact capacity and retry, word boundaries, scalar limits
-and schema output rows. All 214 tests passed on native, sanitized,
-Pilot and Wasm builds. The new Rust cases include source-scoped events,
-four and five notification actions, the closest representable numbers
-outside a float range, signed integer limits and the full u32 array
-bound. Every schema vector runs through the text and typed native paths.
+Twelve private checks cover exhaustion, malformed input, arities,
+capacity and retry, word boundaries, scalar limits, schema rows, byte
+windows, JSON ordering, directory and comparison boundaries, query
+guards and list growth. The signed-zero tests exercise direct equality
+on nested values. For a duplicated platform word with different enum
+constraints the first declaration controls membership. Event modules
+with the same name resolve to the last declaration.
 
 The native generator checks one million inputs each for JSON
 round-tripping, UTF-8 validity and color acceptance. The reference
@@ -83,16 +88,14 @@ invalid leading byte sets the high bits of the validator result. A
 truncated multibyte sequence can instead return a short prefix. Adding
 a lone byte 0xc3 to the malformed input test caught the mutation on
 all three arms, leaving `194/195 passed` in the faulty build. The
-17 targeted K faults include both dispatch and the original empty-string
-fault so that moving a seeded mutation to another line cannot hide
-either regression.
+30 targeted K faults include both dispatch and the original empty-string
+fault so moving a sampled mutation cannot hide either regression.
 
-The per-file audit starts with seed 1 on each of the 15 implementation
-files. An earlier sample broke a range token in api.lsrk and the
-compiler rejected it before any test ran. The audit now records the
-test failures and tries another seed on a compiler-only rejection.
-The sample complements the targeted mutations and cannot establish
-that every possible mutation will be caught.
+[The independent audit response](AUDIT-RESPONSE.md) describes the
+additional cases, the six samples per file and the equivalence table.
+The native harness now tests three skipped calls and the stronger
+substitution of Rust's written answer. The integration run also
+observes completed calls inside the installed adapter.
 
 ## Compiler audit
 
@@ -113,15 +116,15 @@ K cannot put borrowed slices in a record. The traversal helpers pass
 the cell and byte loans explicitly. The Lean cutpoint check refused
 a counted loop whose upper bound read through a helper from a store
 edited inside the loop. Binding the bound once before the loop passed.
-The release build approved 1,944 of 2,474 sites. The remaining 530
+The release build approved 1,948 of 2,515 sites. The remaining 567
 keep runtime checks. These numbers include selected dependencies.
 
 ## Baseline
 
 [Seven pairs](baseline.txt) time 10,000 calls per arm to write a nested
 option, list and enum with a newline and Unicode. Ordering alternates.
-Both return the same 39 bytes. Median elapsed time was 8.25 ms for
-optimized Rust and 28.36 ms for release K including projection and copy
+Both return the same 39 bytes. Median elapsed time was 8.53 ms for
+optimized Rust and 25.40 ms for release K including projection and copy
 back. The K adapter's output loans occupied 2,176 bytes. The Rust result
 string had capacity 76 bytes. These are retained buffer sizes. They omit
 input loans and transient allocations and cannot establish peak memory.

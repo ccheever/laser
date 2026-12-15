@@ -109,6 +109,6 @@ samples two changes in each executable implementation file. The benchmark
 uses the adapter's emit function and separately times prevalidated
 writers. See [research](research.md) for comparison limits.
 
-The check uses 2,005 lines of harness under oracle, 824 in oracle/adapter
+The check uses 2,007 lines of harness under oracle, 824 in oracle/adapter
 and nine in check.sh. These counts include test code and exclude data,
 generated bindings, vendored files and shared tools.

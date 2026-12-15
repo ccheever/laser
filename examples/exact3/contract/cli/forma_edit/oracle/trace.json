@@ -1,0 +1,1302 @@
+{
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "ead67328b11354ca31aa789beddc2f65e60540ec62751902b0a3ac3931c92079",
+  "command": "cargo test --offline --locked -p contract --test it --no-run --message-format=json",
+  "run": "it --exact CASE --test-threads=1",
+  "cases": {
+    "forma_rows_bound::a_bound_records_field_has_its_own_type": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 3,
+        "cli_files_json": 6,
+        "cli_owned_kept": 6,
+        "cli_parse_ops": 6,
+        "cli_seen_files": 12,
+        "cli_split": 6,
+        "forma_lines": 16,
+        "forma_parse": 16
+      }
+    },
+    "forma_rows_bound::a_design_refusal_precedes_an_earlier_row": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 3,
+        "cli_owned_kept": 8,
+        "cli_parse_ops": 7,
+        "cli_seen_files": 13,
+        "cli_split": 6,
+        "forma_lines": 14,
+        "forma_parse": 14
+      }
+    },
+    "forma_rows_bound::a_for_items_computed_row_is_judged": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_bound::a_for_position_is_a_number": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_bound::a_let_over_a_call_is_the_builds": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_bound::a_match_arms_computed_rows_are_judged": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 4,
+        "cli_files_json": 4,
+        "cli_owned_kept": 8,
+        "cli_parse_ops": 8,
+        "cli_seen_files": 16,
+        "cli_split": 8,
+        "forma_lines": 20,
+        "forma_parse": 20
+      }
+    },
+    "forma_rows_bound::a_match_over_an_untyped_subject_is_the_builds": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_bound::a_motion_refusal_precedes_a_judged_row": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_bound::a_records_field_is_typed_at_the_root": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 3,
+        "cli_files_json": 6,
+        "cli_owned_kept": 6,
+        "cli_parse_ops": 6,
+        "cli_seen_files": 12,
+        "cli_split": 6,
+        "forma_lines": 16,
+        "forma_parse": 16
+      }
+    },
+    "forma_rows_bound::a_region_over_a_call_is_the_builds": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_bound::a_row_left_to_the_build_before_a_judged_one_is_refused_first": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 3,
+        "cli_owned_kept": 8,
+        "cli_parse_ops": 7,
+        "cli_seen_files": 13,
+        "cli_split": 6,
+        "forma_lines": 16,
+        "forma_parse": 16
+      }
+    },
+    "forma_rows_bound::a_row_through_a_let_is_judged": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_bound::a_style_choice_left_to_the_build_precedes_a_judged_row": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 3,
+        "cli_owned_kept": 8,
+        "cli_parse_ops": 7,
+        "cli_seen_files": 13,
+        "cli_split": 6,
+        "forma_lines": 14,
+        "forma_parse": 14
+      }
+    },
+    "forma_rows_bound::an_asset_refusal_precedes_a_newly_broken_row": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_owned_kept": 1,
+        "cli_parse_ops": 1,
+        "cli_seen_files": 2,
+        "cli_split": 1,
+        "forma_lines": 2,
+        "forma_parse": 2
+      }
+    },
+    "forma_rows_bound::an_existing_build_failure_precedes_a_newly_broken_row": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_owned_kept": 1,
+        "cli_parse_ops": 1,
+        "cli_seen_files": 2,
+        "cli_split": 1,
+        "forma_lines": 2,
+        "forma_parse": 2
+      }
+    },
+    "forma_rows_bound::an_if_in_a_region_and_a_region_in_an_instance_are_judged": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 4,
+        "cli_files_json": 4,
+        "cli_owned_kept": 8,
+        "cli_parse_ops": 8,
+        "cli_seen_files": 16,
+        "cli_split": 8,
+        "forma_lines": 20,
+        "forma_parse": 20
+      }
+    },
+    "forma_rows_bound::an_inner_binding_shadows_the_outer": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_bound::reused_lowering_matches_fresh_lowering_after_design_and_source_edits": {
+      "exit": 0,
+      "calls": {}
+    },
+    "forma_rows_bound::the_first_refusal_keeps_its_package_source": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 4,
+        "cli_files_json": 6,
+        "cli_owned_kept": 16,
+        "cli_parse_ops": 14,
+        "cli_seen_files": 26,
+        "cli_split": 12,
+        "forma_lines": 28,
+        "forma_parse": 28
+      }
+    },
+    "forma_rows_check::a_bound_literal_is_not_judged_as_the_rows": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::a_computed_call_is_the_builds": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::a_computed_number_row_is_judged_against_every_number_token": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 6,
+        "cli_files_json": 6,
+        "cli_owned_kept": 12,
+        "cli_parse_ops": 12,
+        "cli_seen_files": 24,
+        "cli_split": 12,
+        "forma_lines": 30,
+        "forma_parse": 30
+      }
+    },
+    "forma_rows_check::a_computed_row_the_build_accepts_is_accepted": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 7,
+        "cli_owned_kept": 3,
+        "cli_parse_ops": 3,
+        "cli_seen_files": 6,
+        "cli_split": 3,
+        "forma_lines": 9,
+        "forma_parse": 9
+      }
+    },
+    "forma_rows_check::a_computed_row_the_check_cannot_type_is_the_builds": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::a_deletable_rows_look_yields": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::a_family_lowering_cant_read_leaves_the_rows_inside_it": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::a_file_whose_build_fails_leaves_its_rows_to_the_build": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 5,
+        "cli_owned_kept": 3,
+        "cli_parse_ops": 3,
+        "cli_seen_files": 6,
+        "cli_split": 3,
+        "forma_lines": 9,
+        "forma_parse": 9
+      }
+    },
+    "forma_rows_check::a_folded_labels_arms_are_the_builds": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::a_font_choice_is_judged_whole": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_check::a_hand_written_swipes_row_yields_its_look": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::a_kind_change_is_refused_in_the_compilers_words": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_check::a_literal_arm_beside_a_computed_one_is_judged": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_check::a_marked_box_in_a_plain_section_keeps_its_look": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_check::a_marked_box_outside_a_section_keeps_its_look": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_check::a_marked_wrapper_in_a_swipe_keeps_its_look": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_check::a_module_tags_text_row_is_not_judged": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::a_nested_instance_of_a_yielding_row_keeps_its_look": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_check::a_nested_swipe_components_content_yields_its_look": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::a_plain_row_and_an_arm_alike_keep_their_places": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 1,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 5,
+        "forma_parse": 5
+      }
+    },
+    "forma_rows_check::a_press_scale_through_an_alias_and_by_a_value_is_refused": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 4,
+        "cli_files_json": 4,
+        "cli_owned_kept": 8,
+        "cli_parse_ops": 8,
+        "cli_seen_files": 16,
+        "cli_split": 8,
+        "forma_lines": 20,
+        "forma_parse": 20
+      }
+    },
+    "forma_rows_check::a_removed_token_a_row_names_is_refused": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_check::a_row_already_failing_does_not_block_a_write": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::a_type_token_made_to_vary_on_a_container_is_refused": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 3,
+        "cli_files_json": 6,
+        "cli_owned_kept": 6,
+        "cli_parse_ops": 6,
+        "cli_seen_files": 12,
+        "cli_split": 6,
+        "forma_lines": 16,
+        "forma_parse": 16
+      }
+    },
+    "forma_rows_check::a_worst_case_write_is_checked_within_the_budget": {
+      "exit": 0,
+      "calls": {}
+    },
+    "forma_rows_check::a_write_fixing_the_failing_row_is_accepted_before_and_after_the_verdict": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 9,
+        "cli_owned_kept": 5,
+        "cli_parse_ops": 5,
+        "cli_seen_files": 10,
+        "cli_split": 5,
+        "forma_lines": 15,
+        "forma_parse": 15
+      }
+    },
+    "forma_rows_check::a_write_reaches_a_row_through_a_base_name": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_check::a_write_reaches_a_row_through_references": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_check::a_write_taking_the_last_number_token_is_judged": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 4,
+        "cli_files_json": 4,
+        "cli_owned_kept": 8,
+        "cli_parse_ops": 8,
+        "cli_seen_files": 16,
+        "cli_split": 8,
+        "forma_lines": 20,
+        "forma_parse": 20
+      }
+    },
+    "forma_rows_check::a_yielded_row_look_is_not_judged": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::an_arm_of_a_choice_is_refused_at_its_literal": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_check::an_audios_display_is_the_builds": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::an_audios_display_with_a_class_is_the_builds": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::an_element_lowering_refuses_first_is_the_builds": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::an_svg_elements_row_is_judged": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_check::an_unused_style_and_a_shorthand_are_not_judged": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::rows_alike_are_refused_at_the_builds_first_place": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 1,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 5,
+        "forma_parse": 5
+      }
+    },
+    "forma_rows_check::rows_the_build_judges_otherwise_are_left_to_it": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_check::the_row_map_of_a_reused_build_is_a_fresh_ones": {
+      "exit": 0,
+      "calls": {}
+    },
+    "forma_rows_shorthand::a_choice_of_shorthands_is_refused_with_the_builds_first_words": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 1,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 5,
+        "forma_parse": 5
+      }
+    },
+    "forma_rows_shorthand::a_flex_row_the_build_refuses_first_is_refused_first": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_shorthand::a_none_arm_and_an_expansions_own_text_are_judged": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 4,
+        "cli_files_json": 4,
+        "cli_owned_kept": 8,
+        "cli_parse_ops": 8,
+        "cli_seen_files": 16,
+        "cli_split": 8,
+        "forma_lines": 20,
+        "forma_parse": 20
+      }
+    },
+    "forma_rows_shorthand::a_shorthands_longhand_is_refused_as_the_build_refuses_it": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 8,
+        "cli_files_json": 8,
+        "cli_owned_kept": 16,
+        "cli_parse_ops": 16,
+        "cli_seen_files": 32,
+        "cli_split": 16,
+        "forma_lines": 40,
+        "forma_parse": 40
+      }
+    },
+    "forma_rows_shorthand::a_styles_flex_row_is_judged_where_it_is_applied": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_style::a_buttons_a_grouped_lists_and_a_swipes_style_rows_are_left_to_the_build": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 3,
+        "cli_files_json": 12,
+        "cli_owned_kept": 6,
+        "cli_parse_ops": 6,
+        "cli_seen_files": 12,
+        "cli_split": 6,
+        "forma_lines": 18,
+        "forma_parse": 18
+      }
+    },
+    "forma_rows_style::a_style_row_broken_at_two_elements_is_refused_once": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 1,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 5,
+        "forma_parse": 5
+      }
+    },
+    "forma_rows_style::a_style_row_under_a_for_or_match_is_judged": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 9,
+        "cli_files_json": 9,
+        "cli_owned_kept": 18,
+        "cli_parse_ops": 18,
+        "cli_seen_files": 36,
+        "cli_split": 18,
+        "forma_lines": 45,
+        "forma_parse": 45
+      }
+    },
+    "forma_rows_style::a_style_row_under_an_untyped_region_is_left_to_the_build": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 4,
+        "cli_owned_kept": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 6,
+        "forma_parse": 6
+      }
+    },
+    "forma_rows_style::a_used_styles_row_is_refused_where_the_build_refuses_it": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_files_json": 2,
+        "cli_owned_kept": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 10,
+        "forma_parse": 10
+      }
+    },
+    "forma_rows_style::an_unused_an_overridden_and_a_chosen_style_row_are_not_judged": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 3,
+        "cli_files_json": 12,
+        "cli_owned_kept": 6,
+        "cli_parse_ops": 6,
+        "cli_seen_files": 12,
+        "cli_split": 6,
+        "forma_lines": 18,
+        "forma_parse": 18
+      }
+    },
+    "forma_rows_style::refusals_come_in_the_order_the_build_reaches_them": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 4,
+        "cli_files_json": 4,
+        "cli_owned_kept": 8,
+        "cli_parse_ops": 8,
+        "cli_seen_files": 16,
+        "cli_split": 8,
+        "forma_lines": 20,
+        "forma_parse": 20
+      }
+    },
+    "forma_set_param::a_contract_edit_is_read_again_by_the_next_request": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 11,
+        "cli_files_json": 3,
+        "cli_owned_kept": 5,
+        "cli_param_names": 1,
+        "cli_parse_ops": 1,
+        "cli_seen_files": 2,
+        "cli_split": 1,
+        "forma_lines": 4,
+        "forma_parse": 4
+      }
+    },
+    "forma_set_param::a_duration_set_reaches_the_row_and_one_transaction_writes_one_line": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 1,
+        "cli_files_json": 3,
+        "cli_owned_kept": 1,
+        "cli_param_names": 1,
+        "cli_parse_ops": 1,
+        "cli_seen_files": 2,
+        "cli_split": 1,
+        "forma_lines": 4,
+        "forma_parse": 4
+      }
+    },
+    "forma_set_param::a_param_may_read_a_dial_only_params_read": {
+      "exit": 0,
+      "calls": {
+        "cli_files_json": 1,
+        "cli_owned_kept": 1,
+        "cli_param_names": 1,
+        "cli_parse_ops": 1,
+        "cli_seen_files": 2,
+        "cli_split": 1,
+        "forma_lines": 4,
+        "forma_parse": 4
+      }
+    },
+    "forma_set_param::a_param_set_out_of_range_or_by_an_unknown_name_is_refused": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 3,
+        "cli_owned_kept": 3,
+        "cli_param_names": 2,
+        "cli_parse_ops": 3,
+        "cli_seen_files": 6,
+        "cli_split": 3,
+        "forma_lines": 11,
+        "forma_parse": 11
+      }
+    },
+    "forma_set_param::a_re_scope_between_a_param_and_its_token_is_one_transaction_and_one_undo": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 12,
+        "cli_files_json": 27,
+        "cli_owned_kept": 9,
+        "cli_param_names": 6,
+        "cli_parse_ops": 6,
+        "cli_seen_files": 12,
+        "cli_split": 6,
+        "forma_lines": 24,
+        "forma_parse": 24
+      }
+    },
+    "forma_set_param::a_token_edit_names_the_params_it_reaches_in_full": {
+      "exit": 0,
+      "calls": {
+        "cli_files_json": 1,
+        "cli_owned_kept": 1,
+        "cli_parse_ops": 1,
+        "cli_seen_files": 2,
+        "cli_split": 1,
+        "forma_lines": 4,
+        "forma_parse": 4
+      }
+    },
+    "forma_set_param::every_write_keeps_a_param_in_range_at_the_line_that_breaks_it": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 2,
+        "cli_owned_kept": 2,
+        "cli_param_names": 2,
+        "cli_parse_ops": 2,
+        "cli_seen_files": 4,
+        "cli_split": 2,
+        "forma_lines": 8,
+        "forma_parse": 8
+      }
+    },
+    "forma_set_param::reads_by_an_ambiguous_name_are_refused_and_an_icon_alias_follows_its_set": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 11,
+        "cli_files_json": 3,
+        "cli_owned_kept": 3
+      }
+    },
+    "forma_set_param::round_two_a_dominated_token_an_ambiguous_line_branch_pins_and_an_icon_file": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 6,
+        "cli_files_json": 4,
+        "cli_owned_kept": 4,
+        "cli_param_names": 2,
+        "cli_parse_ops": 3,
+        "cli_seen_files": 6,
+        "cli_split": 3,
+        "forma_lines": 13,
+        "forma_parse": 13
+      }
+    },
+    "forma_set_param::set_param_writes_the_apps_value_and_undo_restores_the_default": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 20,
+        "cli_files_json": 18,
+        "cli_owned_kept": 10,
+        "cli_param_names": 4,
+        "cli_parse_ops": 4,
+        "cli_seen_files": 8,
+        "cli_split": 4,
+        "forma_lines": 16,
+        "forma_parse": 16
+      }
+    },
+    "forma_set_param::the_build_takes_the_apps_value_and_warns_of_one_no_param_answers": {
+      "exit": 0,
+      "calls": {}
+    },
+    "forma_set_param::the_walk_follows_the_design_a_manifest_and_a_late_root": {
+      "exit": 0,
+      "calls": {
+        "cli_edit_field": 19,
+        "cli_files_json": 7,
+        "cli_owned_kept": 7
+      }
+    }
+  },
+  "summary": {
+    "forma_rows_bound": {
+      "tests": 19,
+      "observed": 18,
+      "passed": 19
+    },
+    "forma_rows_check": {
+      "tests": 39,
+      "observed": 37,
+      "passed": 39
+    },
+    "forma_rows_shorthand": {
+      "tests": 5,
+      "observed": 5,
+      "passed": 5
+    },
+    "forma_rows_style": {
+      "tests": 7,
+      "observed": 7,
+      "passed": 7
+    },
+    "forma_set_param": {
+      "tests": 12,
+      "observed": 11,
+      "passed": 12
+    }
+  },
+  "artifacts_command": "cargo test --offline --locked --no-run --message-format=json -p contract --bin contract",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "provider_sha256": "31523da4bb3360ee2838ed3191755d88d6cc38d15927970d91b72503ccb43e82",
+  "controls": {
+    "command": "contract-test fe_runtime --nocapture --test-threads=1",
+    "answers": 32,
+    "sha256": "27fc8803d4385999611e288cae5c8e6fda1f8fdc377266bb77e83ded28182935",
+    "bypassed": {
+      "cli_attr_at": "answer changed",
+      "cli_depth": "answer changed",
+      "cli_edit": "answer changed",
+      "cli_edit_field": "test failed",
+      "cli_edit_files": "test failed",
+      "cli_file_diff": "answer changed",
+      "cli_file_of": "test failed",
+      "cli_files_json": "test failed",
+      "cli_history_commented": "answer changed",
+      "cli_history_compare": "answer changed",
+      "cli_history_context": "test failed",
+      "cli_history_overlap": "answer changed",
+      "cli_history_pairs": "test failed",
+      "cli_history_scan": "test failed",
+      "cli_inverse": "test failed",
+      "cli_line_of": "test failed",
+      "cli_owned_kept": "test failed",
+      "cli_param_change": "test failed",
+      "cli_param_names": "test failed",
+      "cli_parse_ops": "test failed",
+      "cli_plain": "answer changed",
+      "cli_restore": "answer changed",
+      "cli_revert_plan": "answer changed",
+      "cli_row_check": "answer changed",
+      "cli_seen_files": "test failed",
+      "cli_splice": "answer changed",
+      "cli_split": "test failed",
+      "cli_state_edit": "answer changed",
+      "cli_string_literal": "answer changed",
+      "cli_style_attr": "answer changed",
+      "cli_value_range": "test failed",
+      "forma_history_edits": "test failed",
+      "forma_history_order": "test failed",
+      "forma_lines": "test failed",
+      "forma_parse": "answer changed"
+    }
+  },
+  "design_sweep": {
+    "seed": "2ca9351d",
+    "accepted": 266246,
+    "refused": 733754,
+    "edits": 11694,
+    "reverts": 11694
+  },
+  "provider_build": "$LASER build fe_design.lsrk --lean --release --emit-abi design-abi --static-lib libfe_design.a",
+  "provider_log": "built fe_design (-O3, CAS HIT, 386.44 ms, elided=151, emitted=703, cache=60812 KiB)\n  obj: $CACHE/blobs/core/ad/ad5e4b51dc387ee3ceabcbeebb9ec557f8bf984a7ebd404889c0ebb708eca814\n  673/1435 CheckIr sites approved by Lean, 762 residual, output writes completed\n  fe_design.forma_role_spelling  no ensures requested\n  fe_design.forma_param_name  no ensures requested\n  fe_design.forma_f",
+  "suites": {
+    "combined_forms": {
+      "dependent_passes": [],
+      "passed": 409,
+      "failed": 2,
+      "ignored": 0,
+      "failures": [
+        "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+        "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind"
+      ],
+      "failed_targets": [
+        "-p contract --test it"
+      ],
+      "output": [
+        "thread 'forma_icons::a_grouped_row_carries_an_svg_only_icon' (199724848) panicked at contract/cli/tests/it/forma_icons.rs:830:5:",
+        "assertion `left == right` failed",
+        "  left: Some(\"symbol:icon|bubble.left|0 -960 960 960|M760-200v-160H200Z|icons/reply.svg\")",
+        " right: Some(\"symbol:sf/bubble.left\")",
+        "thread 'forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind' (199755567) panicked at contract/cli/tests/it/forma_var.rs:149:5:",
+        "`color=\"var(--ink, #111)\"`: `--ink` is no token of this app's design; this app has no design: a `var(--name)` names a token its `app.forma` declares; the fallback is not used for a name the design lacks, so a misspelt name never ships it",
+        "",
+        ""
+      ],
+      "command": "cargo test --offline --locked -p contract --test it -- forma_ --test-threads=2",
+      "exit": 101
+    },
+    "combined": {
+      "dependent_passes": [
+        "a_bounded_import_refusal_names_the_local_check_even_in_a_truncated_response",
+        "dev_preflight_check_and_check_source_canonical_schema",
+        "dev_preflight_complete_payload_fits_max_bytes_and_session_budget_holds",
+        "dev_preflight_normalizes_all_paths_including_related_and_messages",
+        "dev_preflight_refuses_dotdot_and_symlink_escape",
+        "dev_preflight_requires_initialize_before_notifications_initialized_and_rejects_huge_u64",
+        "seeded_approval_request_carries_verified_diffs",
+        "seeded_commit_audit_isolation_session_budgets_and_unbounded_replay",
+        "seeded_constant_tool_surface_and_bounded_describe",
+        "seeded_context_resource_validates_p10_route",
+        "seeded_drift_reports_actionable_context_without_replacement_receipt",
+        "seeded_eval_harness_verifies_workflow_and_byte_budgets",
+        "seeded_handoff_url_and_bounded_audit_ring",
+        "seeded_invoke_refuses_drifted_receipt_and_preserves_store",
+        "seeded_malformed_and_oversized_frames_fail_closed",
+        "seeded_query_enforces_policy_and_byte_bounds",
+        "seeded_redacted_fields_never_leak_to_agent",
+        "workspace_policy_bounds_aggregate_read_bytes",
+        "workspace_policy_stops_ancestor_package_walk"
+      ],
+      "passed": 1813,
+      "failed": 82,
+      "ignored": 1,
+      "failures": [
+        "a_ported_entry_that_keeps_no_omissions_is_refused",
+        "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+        "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+        "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+        "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+        "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+        "borders::an_empty_font_family_keeps_its_written_bit",
+        "borders::two_value_shorthands_split_into_their_rows",
+        "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+        "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+        "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+        "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+        "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+        "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+        "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+        "compile_cost",
+        "compose::a_view_when_and_a_state_as_name_the_contract_form",
+        "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+        "current::a_refresh_and_a_with_value_leave_it_current",
+        "current::new_arguments_are_not_current_until_their_answer_lands",
+        "current::the_placeholder_is_not_current_and_the_answer_is",
+        "diagnostics::authored::authored_refusals_name_the_fix",
+        "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+        "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+        "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+        "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+        "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+        "document::routes_declare_their_render_and_activation_policies",
+        "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+        "document::the_innermost_active_head_wins_field_by_field",
+        "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+        "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+        "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+        "headings::font_inherit_clears_every_font_longhand",
+        "insets::dismiss_reaches_the_host_as_a_blur_command",
+        "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+        "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+        "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+        "lint::a_platform_colour_is_a_plan_literal_never_data",
+        "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+        "lint::the_element_lint_finds_nothing_in_any_app",
+        "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+        "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+        "lists::index_of_and_split_take_list_steps",
+        "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+        "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+        "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+        "live_time::live_time_advances_without_evaluating_the_app",
+        "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+        "llp1223_001::llp1223_first_class_typed_ast",
+        "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+        "llp1223_003::llp1223_real_app_vnext_dogfooding",
+        "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+        "miswiring::a_template_location_names_its_path",
+        "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+        "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+        "named_windows::a_rooted_router_survives_a_reload",
+        "named_windows::a_window_opened_at_a_route_is_rooted_there",
+        "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+        "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+        "packages::exact_content_draws_round_buttons_and_answer_tiles",
+        "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+        "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+        "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+        "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+        "plain_plans_keep_their_wire_image",
+        "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+        "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+        "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+        "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+        "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+        "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+        "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+        "rem::the_apps_percentage_follows_the_hosts_size",
+        "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+        "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+        "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+        "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+        "shared_derives::executable_call_limit_names_the_load_instruction",
+        "sheet_page::a_modal_route_is_on_the_pages_background",
+        "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+        "style_chrome_a11y_api_query"
+      ],
+      "failed_targets": [
+        "-p contract --test compile_cost",
+        "-p contract --test it",
+        "-p contract --test llp1248_wave1",
+        "-p contract --test pages",
+        "-p contract --test ported",
+        "-p contract --test vnext"
+      ],
+      "output": [
+        "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33937206 instructions exceed 33762858; reduce compile work\"",
+        "thread '<unknown>' (199850134) has overflowed its stack",
+        "fatal runtime error: stack overflow, aborting",
+        "format_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`",
+        "thread 'compile_cost' (199799533) panicked at contract/cli/tests/compile_cost.rs:87:23:",
+        "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33937206 instructions exceed 33762858; reduce compile work\"",
+        "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+        "",
+        "thread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' (199851188) panicked at contract/cli/tests/llp1248_wave1.rs:29:37:",
+        "format_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timelin",
+        "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+        "",
+        "thread 'plain_plans_keep_their_wire_image' (199852380) panicked at contract/cli/tests/pages.rs:317:5:",
+        "assertion `left == right` failed",
+        "  left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"",
+        " right: \"394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b\"",
+        "thread 'a_ported_entry_that_keeps_no_omissions_is_refused' (199853506) panicked at contract/cli/tests/ported.rs:159:5:",
+        "[",
+        "    \"$TREE/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",",
+        "    \"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\",",
+        "thread 'every_app_compiles_to_the_same_plan_through_the_ported_entry' (199854255) panicked at contract/cli/tests/ported.rs:125:76:",
+        "called `Result::unwrap()` on an `Err` value: [\"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\"]",
+        "",
+        "",
+        "thread 'llp1223_001::llp1223_first_class_typed_ast' (199857985) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:",
+        "runner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"",
+        "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+        "",
+        "thread 'llp1223_001::llp1223_zero_silent_drop_styles_and_media' (199857996) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:",
+        "runner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"",
+        "",
+        "---- llp1223_003::llp1223_real_app_vnext_dogfooding stdout ----",
+        "thread 'llp1223_003::llp1223_real_app_vnext_dogfooding' (199858005) panicked at contract/cli/tests/vnext/llp1223_003.rs:765:9:",
+        "assertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`",
+        "  left: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\",
+        " right: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\",
+        "thread 'style_chrome_a11y_api_query' (199858008) panicked at contract/cli/tests/vnext/main.rs:38:6:",
+        "runner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"",
+        "",
+        ""
+      ],
+      "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+      "exit": 101
+    }
+  },
+  "same_named_statuses_as_stock": true
+}

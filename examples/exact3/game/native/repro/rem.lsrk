@@ -1,0 +1,7 @@
+@export_abi
+pub fn gn_pow(exponent: u32) -> u32:
+	var power: u32=1
+	let rem=exponent%9
+	for i in 0..<rem:
+		power=power*10
+	return power

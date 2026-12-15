@@ -278,6 +278,30 @@ mutable table because taking zero elements of a mutable K slice yielded
 a shared view. These tests do not allocate multi-gigabyte buffers.
 The Rust adapter still cannot expose a single K slice larger than u32.
 
+## JNI audit follow-up
+
+The original JNI test checks multiple exports in one test function.
+Taking the union of binding names let a Rust-only port lookup borrow
+evidence from a bind or a close. Even checking for any K call within
+the lookup would have missed the substitution. The session accessor
+still reaches ls_lookup while Rust makes all JNI decisions.
+
+The harness now instruments each exported function in the disposable
+overlay. A thread-local stack records completed calls after the generated
+status check. A guard closes the frame on return, including early refusal.
+The checker requires each expected entry, the operation number passed
+to ls_ffi, and the decision sequence for that invocation. The Rust-only
+port regression runs the original case against the substitution and
+requires a rejection specifically for missing nativeListenerPort calls.
+This complements the five existing binding faults, which deliberately
+return wrong answers. The trace establishes execution and order. It
+cannot alone prove that every result contributes to the public answer.
+
+The sampler stamps include the compiler executable digest as well as
+the environment pin. Both are printed during a full check. All ordinary
+runner commands receive closed stdin. The native and Wasm stages keep
+the environment's tool selection.
+
 ## Current evidence
 
 The clean archive run used the pins and host recorded in evidence.json.

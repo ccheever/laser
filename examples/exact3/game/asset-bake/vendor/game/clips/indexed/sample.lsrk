@@ -1,0 +1,126 @@
+// Drive the clips search cursor against the asset's unaligned key loan.
+// Count probes and endpoint reads even when they visit the same key.
+fn gci_curve(dir, keys: Slice[u8], row: u32, pos: u64, weight: f32, edit vals: Slice[f32], at: u32, edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	work[1]+=1
+	var ends: FixedArray[u32,2]=fixed_new()
+	if not ga_curve(b: dir, node: row/3, track: row%3, bytes: keys.len, edit ends: ends.as_mut_slice()): return 3
+	let count=(ends[1]-ends[0])/56
+	if count==0: return 0
+	var w=gcx_first(count)
+	var v: FixedArray[f32,16]=fixed_new()
+	var start: u32=0
+	var interp: u32=0
+	var end: u32=0
+	while w.action<3:
+		let off=ends[0]+w.index*56
+		let tick=keys.read_u32_le(off)
+		let tag=keys.read_u32_le(off+4)
+		work[2]+=1
+		if w.action==1:
+			start=tick
+			interp=tag
+			for i in 0..<4:
+				v[i]=f32_from_bits(keys.read_u32_le(off+8+4*i))
+				v[8+i]=f32_from_bits(keys.read_u32_le(off+24+4*i))
+				v[12+i]=f32_from_bits(keys.read_u32_le(off+40+4*i))
+		if w.action==2:
+			end=tick
+			for i in 0..<4:
+				v[4+i]=f32_from_bits(keys.read_u32_le(off+8+4*i))
+		w=gcx_next(window: w, n: count, pos:, tick:, interp: tag)
+	var value=gcx_value(q: gcx_quat(v: v.as_slice(), i: 0), steps: interp==0)
+	if w.action==4:
+		value=gcx_interpolate(kind: gci_kind(row%3), interp:, start:, end:, pos:, v: v.as_slice(), ignore_tangents: false)
+	if not value.ok: return 2
+	vals[at]=value.x
+	vals[at+1]=value.y
+	vals[at+2]=value.z
+	vals[at+3]=value.w
+	vals[at+4]=weight
+	vals[at+5]=0.0
+	if value.steps: vals[at+5]=1.0
+	return 1
+
+fn gci_kind(track: u32) -> u32:
+	if track==1: return 3
+	return 2
+
+fn gci_blend(values: Slice[f32], n, track: u32, edit dst: Slice[f32]) -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[f32,12]=fixed_new()
+	var weights: FixedArray[f32,3]=fixed_new()
+	var steps: FixedArray[u8,3]=fixed_new()
+	let zero: f32=0.0
+	for i in 0..<n:
+		for j in 0..<4: q[4*i+j]=values[6*i+j]
+		weights[i]=values[6*i+4]
+		if values[6*i+5]!=zero: steps[i]=1
+	let v=q.as_slice()
+	let w=weights.as_slice()
+	let s=steps.as_slice()
+	let result=gcx_curve_blend(kind: gci_kind(track), values: v.take(n*4), weights: w.take(n), steps: s.take(n), seed: 0)
+	dst[0]=result.x
+	dst[1]=result.y
+	dst[2]=result.z
+	dst[3]=result.w
+	return result.ok
+
+// Metadata rows carry position, length and raw weight. Slices may refer to
+// different bakes. A missing track does not contribute to its denominator.
+@export_abi
+pub fn gci_sample(nodes, joints, d0, k0, d1, k1, d2, k2: Slice[u8], entries: Slice[u64], n, first: u32, palette: bool, edit poses: Slice[u32], edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var size=nodes.len/56
+	if palette: size=joints.len/56
+	let count=poses.len/10
+	if first>size or count>size-first: return 3
+	if n>3 or entries.len<n*3: return 2
+	for e in 0..<n:
+		var len=d0.len
+		if e==1: len=d1.len
+		if e==2: len=d2.len
+		if len/24!=nodes.len/56 or not gci_valid(f32_from_bits(as_u32(entries[3*e+2]))): return 2
+	for j in 0..<3:
+		work[j]=0
+	for i in 0..<count:
+		var node=first+i
+		if palette: node=joints.read_u32_le(node*56)
+		if node>=nodes.len/56: return 3
+		for k in 0..<10:
+			poses[i*10+k]=nodes.read_u32_le(node*56+16+4*k)
+		work[0]+=1
+		for track in 0..<3:
+			var vals: FixedArray[f32,18]=fixed_new()
+			var used: u32=0
+			let row=node*3+track
+			for e in 0..<n:
+				let weight=f32_from_bits(as_u32(entries[3*e+2]))
+				let zero: f32=0.0
+				if weight==zero: continue
+				var pos=entries[3*e]
+				let last=entries[3*e+1]<<16
+				if pos>last: pos=last
+				var answer: u32=0
+				if e==0:
+					answer=gci_curve(dir: d0, keys: k0, row:, pos:, weight:, edit vals: vals.as_mut_slice(), at: used*6, edit work:)
+				else if e==1:
+					answer=gci_curve(dir: d1, keys: k1, row:, pos:, weight:, edit vals: vals.as_mut_slice(), at: used*6, edit work:)
+				else:
+					answer=gci_curve(dir: d2, keys: k2, row:, pos:, weight:, edit vals: vals.as_mut_slice(), at: used*6, edit work:)
+				if answer>=2: return answer
+				used+=answer
+			if used==0: continue
+			var value: FixedArray[f32,4]=fixed_new()
+			let ok=gci_blend(values: vals.as_slice(), n: used, track:, edit dst: value.as_mut_slice())
+			if not ok: return 2
+			var offset=i*10
+			var width: u32=3
+			if track==1:
+				offset+=3
+				width=4
+			if track==2: offset+=7
+			for k in 0..<width:
+				poses[offset+k]=f32_to_bits(value[k])
+	return 0

@@ -2,6 +2,9 @@
 set -euo pipefail
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 cd "$(dirname "$0")"
+if [[ "${1:-}" == jvm ]]; then
+    export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/jvm"
+fi
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd -P)"
 export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd -P)/android_hybrid"

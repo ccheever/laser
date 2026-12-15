@@ -32,3 +32,41 @@ fn why_vectors() {
         }
     }
 }
+
+include!("refs_input.rs");
+
+fn expected_refs(expr:&Expr)->Vec<u8> {
+    let mut keys=Vec::new();
+    for key in collect_ident_refs(expr) {
+        keys.extend_from_slice(&u32::try_from(key.len()).unwrap().to_le_bytes());
+        keys.extend_from_slice(key.as_bytes());
+    }
+    keys
+}
+
+fn name_vectors() {
+    let f=contract_syntax::parse(include_str!("preview.contract")).unwrap();
+    let span=f.components[0].span;
+    for (mode,owner,name) in [(0,"","double"),(1,"Root","doubled"),(2,"api","ep")] {
+        for q in ["","double","Double","Root","doubled","Root.doubled","root.doubled",
+                  "Root/doubled","Root.doubler","Root.doubled.","api","ep","api.ep","ep.api"] {
+            let yes=if mode==2 {q==owner || q==format!("{owner}.{name}")}
+                else {
+                    let why=contract::why_json(&f,q);
+                    why["matches"].as_array().unwrap().iter().any(|r|r["name"]==name)
+                };
+            println!("select\t{mode}\t{}\t{}\t{}\t{}",hex(owner.as_bytes()),hex(name.as_bytes()),hex(q.as_bytes()),yes as u32);
+        }
+    }
+    let emit=|expr:&Expr|println!("refs\t{}\t{}\t{}",hex(&reference_events(expr)),hex(&expected_refs(expr)),expected_refs(expr).len());
+    for c in &f.components {
+        for d in &c.derives {emit(&d.expr);}
+    }
+    emit(&Expr::Number(3.,span));
+    emit(&Expr::Ident("".into(),span));
+    for tags in [vec!["z","y","x","q","b","a"],vec!["a","b","a","b","b","a"],
+                 vec!["z","a","b","c","d","y","x"],vec!["é","e\u{301}","λ","a\0b","a","aa",""]] {
+        let args=tags.iter().map(|n|Expr::Ident(n.to_string(),span)).collect();
+        emit(&Expr::Call("b".into(),args,span));
+    }
+}

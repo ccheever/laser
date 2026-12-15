@@ -1,25 +1,25 @@
 file	line	class	was	became	result	seconds	source
-sites.lsrk	4	1	dst.len-top<2	false	refused	8	if dst.len-top<2: return CP_SITES_NONE
-sites.lsrk	17	1	cp_sites_region(p:,arm:p[p[9]+i])!=r	false	refused	7	if cp_sites_region(p:,arm:p[p[9]+i])!=r: continue
+sites.lsrk	4	1	dst.len-top<2	false	refused	7	if dst.len-top<2: return CP_SITES_NONE
+sites.lsrk	17	1	cp_sites_region(p:,arm:p[p[9]+i])!=r	false	refused	8	if cp_sites_region(p:,arm:p[p[9]+i])!=r: continue
 sites.lsrk	43	1	dst.len<base+2	false	refused	8	if dst.len<base+2: return 2
-sites.lsrk	49	1	true	false	refused	7	while true:
-sites.lsrk	61	1	arm==CP_SITES_NONE or dst[marks+nn+arm]!=0	false	refused	7	if arm==CP_SITES_NONE or dst[marks+nn+arm]!=0: continue
+sites.lsrk	49	1	true	false	refused	6	while true:
+sites.lsrk	61	1	arm==CP_SITES_NONE or dst[marks+nn+arm]!=0	false	refused	6	if arm==CP_SITES_NONE or dst[marks+nn+arm]!=0: continue
 sites.lsrk	75	1	!=	==	refused	7	if rc!=0: return rc
 sites.lsrk	80	1	<	<=	refused	0	for i in 0..<nn:
 sites.lsrk	90	1	==	!=	refused	7	if any and (p[v]==65623 or p[v]==65604) and p[v+2]==CP_SITES_NONE: return 0
-sites.lsrk	95	1	<=	<	refused	8	return s<=5 or (s>=10 and s<=13) or s==18 or s==48 or (s>=60 and s<=62) or (s>=64 and s<=70) or s==75 or s==76 or s==117 or s==133 or s==143 or s==157 or s==158 or s==179
-sites.lsrk	95	1	or	and	refused	8	return s<=5 or (s>=10 and s<=13) or s==18 or s==48 or (s>=60 and s<=62) or (s>=64 and s<=70) or s==75 or s==76 or s==117 or s==133 or s==143 or s==157 or s==158 or s==179
+sites.lsrk	95	1	<=	<	refused	7	return s<=5 or (s>=10 and s<=13) or s==18 or s==48 or (s>=60 and s<=62) or (s>=64 and s<=70) or s==75 or s==76 or s==117 or s==133 or s==143 or s==157 or s==158 or s==179
+sites.lsrk	95	1	or	and	refused	7	return s<=5 or (s>=10 and s<=13) or s==18 or s==48 or (s>=60 and s<=62) or (s>=64 and s<=70) or s==75 or s==76 or s==117 or s==133 or s==143 or s==157 or s==158 or s==179
 sites.lsrk	104	1	k==14	false	refused	7	if k==14: return false
 sites.lsrk	117	1	cp_sites_literal(p:,n:,key:CP_SITES_TAG)!=7	true	refused	7	if cp_sites_literal(p:,n:,key:CP_SITES_TAG)!=7: return false
-sites.lsrk	117	1	cp_sites_literal(p:,n:,key:CP_SITES_TAG)!=7	false	refused	8	if cp_sites_literal(p:,n:,key:CP_SITES_TAG)!=7: return false
-sites.lsrk	140	1	dst.len<8	false	refused	8	if dst.len<8: return 2
-sites.lsrk	147	1	==	!=	refused	8	if p[n+2]==5 and p[b]==65616 and p[b+3]==11: content=true
+sites.lsrk	117	1	cp_sites_literal(p:,n:,key:CP_SITES_TAG)!=7	false	refused	7	if cp_sites_literal(p:,n:,key:CP_SITES_TAG)!=7: return false
+sites.lsrk	140	1	dst.len<8	false	refused	7	if dst.len<8: return 2
+sites.lsrk	147	1	==	!=	refused	7	if p[n+2]==5 and p[b]==65616 and p[b+3]==11: content=true
 sites.lsrk	148	1	and	or	refused	7	let site=CpSite(declaration:id,node_type:as_u8(p[n+2]),control:cp_sites_literal_prop(p:,n:,key:CP_SITES_TYPE),root:as_u8(cp_sites_bit(p[n]==CP_SITES_NONE and p[n+1]==CP_SITES_NONE)),clips:as_u8(cp_sites_bit(axes==3)),placeholder_colour:colour,press:as_u8(cp_sites_bit(cp_sites_event(p:,n:,kind:0))),content_sizing:as_u8(cp_sites_bit(content)))
-sites.lsrk	167	1	and	or	refused	8	return p[n+2]==0 and cp_sites_literal(p:,n:,key:CP_SITES_TAG)==12
-sites.lsrk	184	1	ty==24	true	refused	8	if ty==24: return 31
+sites.lsrk	167	1	and	or	refused	7	return p[n+2]==0 and cp_sites_literal(p:,n:,key:CP_SITES_TAG)==12
+sites.lsrk	184	1	ty==24	true	refused	7	if ty==24: return 31
 sites.lsrk	186	1	ty==26	false	refused	7	if ty==26: return 30
-sites.lsrk	200	1	op>=CE_WIDTH.len or op==3	true	refused	8	if op>=CE_WIDTH.len or op==3: return true
-sites.lsrk	209	1	!=	==	refused	8	if p[n+2]!=8 or cp_sites_literal(p:,n:,key:CP_SITES_TYPE)!=23: return CP_SITES_NONE
+sites.lsrk	200	1	op>=CE_WIDTH.len or op==3	true	refused	7	if op>=CE_WIDTH.len or op==3: return true
+sites.lsrk	209	1	!=	==	refused	6	if p[n+2]!=8 or cp_sites_literal(p:,n:,key:CP_SITES_TYPE)!=23: return CP_SITES_NONE
 sites.lsrk	222	1	p[n+2]!=8 or cp_sites_literal(p:,n:,key:CP_SITES_TYPE)!=23	true	refused	8	if p[n+2]!=8 or cp_sites_literal(p:,n:,key:CP_SITES_TYPE)!=23: return 0
 sites.lsrk	241	1	cp_sites_popover_block(p:,n:)	true	refused	7	if cp_sites_popover_block(p:,n:): return 22
-sites.lsrk	247	1	==	!=	refused	8	if p[n+2]==2:
+sites.lsrk	247	1	==	!=	refused	7	if p[n+2]==2:

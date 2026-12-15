@@ -1,5 +1,6 @@
 file	line	was	became	equivalence
-axis.lsrk	114	>	>=	The only extra assignment writes zero to s.free immediately after the unconditional reset to zero.
-axis.lsrk	235	<=	<	At zero free space all guarded divisions yield zero and all alignment offsets are zero for active counts and indices.
-flex.lsrk	14	d.lo<GD_ONE_FR	d.lo<=GD_ONE_FR	At equality and high limb zero the denominator already equals the replacement lu_wide(GD_ONE_FR). The reuse test checks the other comparison on this line with a two-fr denominator.
-spread.lsrk	103	>	>=	When the increment equals the available room the additional assignment preserves its value.
+axis.lsrk	116	>	>=	The only extra assignment writes zero to s.free immediately after the unconditional reset to zero.
+groups.lsrk	132	len==1	true	The new assignment for longer spans changes only the local copy of start.item. Only the single-track branch writes start back to slots. Neither this field nor the local row is read again for longer spans.
+axis.lsrk	237	<=	<	Previous seed. At zero free space all guarded divisions yield zero and all alignment offsets are zero for active counts and indices.
+flex.lsrk	15	d.lo<GD_ONE_FR	d.lo<=GD_ONE_FR	Previous seed. At equality and high limb zero the denominator already equals the replacement lu_wide(GD_ONE_FR).
+spread.lsrk	103	>	>=	Previous seed. When the increment equals the available room the additional assignment preserves its value.

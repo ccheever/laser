@@ -354,6 +354,131 @@ fn parse_numbers() {
     println!("parseNumber {cases} inputs, {rejected} refusals");
 }
 
+// Date strings reach two readers: the day key of calendarDiff and the ISO day
+// of formatDate. Each input is composed from the grammar YYYY-MM-DD with
+// boundary fields, wrong separators, non-ASCII digits and wrong lengths.
+fn date_text(seed: &mut u64) -> String {
+    let r = random(seed);
+    let pick = |seed: &mut u64, xs: &[&str]| xs[random(seed) as usize % xs.len()].to_owned();
+    let year = match r % 6 {
+        0 => pick(seed, &["0000", "0001", "9999", "1970", "2000", "1900", "2400", "2100"]),
+        1 => format!("{:04}", random(seed) % 10000),
+        2 => pick(seed, &["", "1", "999", "10000", "+2020", "-001", "２０２０", "20a0", " 202"]),
+        _ => format!("{:04}", 1600 + random(seed) % 900),
+    };
+    let month = match random(seed) % 5 {
+        0 => pick(seed, &["00", "13", "1", "001", "0x", "１２", "-1", "+1"]),
+        _ => format!("{:02}", 1 + random(seed) % 12),
+    };
+    let day = match random(seed) % 5 {
+        0 => pick(seed, &["00", "28", "29", "30", "31", "32", "1", "001", " 1", "3\u{0}"]),
+        _ => format!("{:02}", 1 + random(seed) % 31),
+    };
+    let sep = |seed: &mut u64| {
+        if random(seed) % 40 == 0 {
+            pick(seed, &["", "/", "--", " ", "\u{2010}", "_"])
+        } else {
+            "-".to_owned()
+        }
+    };
+    let mut s = format!("{year}{}{month}{}{day}", sep(seed), sep(seed));
+    match random(seed) % 30 {
+        0 => s.push_str(&pick(seed, &["T00:00", "Z", " ", "\n", "0", "é"])),
+        1 => s.insert(0, ' '),
+        2 => {
+            let mut cut = random(seed) as usize % (s.len() + 1);
+            while !s.is_char_boundary(cut) {
+                cut -= 1;
+            }
+            s.truncate(cut)
+        }
+        _ => {}
+    }
+    s
+}
+
+pub fn dates() {
+    let calendar = [38, 0, 0, 38, 1, 0, 38, 2, 0, 33, exact_plan::Stdlib::CalendarDiff as u8, 40];
+    let format = [38, 0, 0, 38, 1, 0, 38, 2, 0, 38, 3, 0, 33, exact_plan::Stdlib::FormatDate as u8, 40];
+    let programs = [&calendar[..], &format[..]].map(|wire| {
+        let steps = ce::lower(wire).unwrap();
+        let mut code = vec![0; 2 * steps.len()];
+        let n = k::ce_lower(wire, &mut code).unwrap();
+        assert_eq!(n as usize, steps.len());
+        (steps, code)
+    });
+    let p = Plan::default();
+    let mut seed = 1931;
+    let mut h = vec![0; 4096];
+    let mut tmp = vec![0; 4096];
+    let mut reply = vec![];
+    let mut cases = 0;
+    let mut refused = 0;
+    let mut accepted = [0; 2];
+    let offsets = [0.0, 1080.0, -1080.0, 1081.0, -1081.0, 0.5, -0.0, f64::NAN, 59.0, -720.0];
+    let styles = ["medium", "month-year", "month-day", "iso"];
+    for i in 0..COUNT {
+        let first = date_text(&mut seed);
+        let (steps, code, locals) = if i % 2 == 0 {
+            let unit = if random(&mut seed) % 2 == 0 { "years" } else { "months" };
+            let (a, b) = if i % 6 == 0 {
+                (first.clone(), first.clone())
+            } else {
+                (first, date_text(&mut seed))
+            };
+            let (steps, code) = &programs[0];
+            (steps, code, vec![Value::str(&a), Value::str(&b), Value::str(unit)])
+        } else {
+            let offset = if i % 5 == 1 {
+                f64::from(random(&mut seed) % 2400) - 1200.0
+            } else {
+                offsets[random(&mut seed) as usize % offsets.len()]
+            };
+            let style = styles[random(&mut seed) as usize % styles.len()];
+            let (steps, code) = &programs[1];
+            (steps, code, vec![Value::str(&first), Value::Number(offset), Value::str(style), Value::str("")])
+        };
+        let want = ce::run_with_locals(steps, &p, &mut Host, &locals).unwrap();
+        reply.clear();
+        reply.push(14);
+        reply.extend(u32::try_from(locals.len()).unwrap().to_le_bytes());
+        for v in &locals {
+            encode(v, &mut reply);
+        }
+        let mut state = [0; 21];
+        state[1] = steps.len() as u64;
+        let status = k::ce_drive(
+            code,
+            &[0; 24],
+            &reply,
+            &mut state,
+            &mut [0; 64],
+            &mut h,
+            &mut tmp,
+            &mut [0; 16],
+            &mut [0; 16],
+            &mut [0; 16],
+        )
+        .unwrap();
+        assert_eq!(status, 0, "date input {i} {locals:?}");
+        let actual = &h[state[12] as usize..state[13] as usize];
+        reply.clear();
+        encode(&want, &mut reply);
+        if matches!(want, Value::Option(None)) || want.as_str() == Some("") {
+            refused += 1;
+        } else {
+            accepted[i % 2] += 1;
+        }
+        assert_eq!(actual, reply, "date input {i} {locals:?} Rust {want:?}");
+        cases += 1;
+    }
+    assert!(accepted.iter().all(|&n| n > 100_000), "{accepted:?}");
+    println!(
+        "dates {cases} inputs, {refused} refusals, {} calendarDiff and {} formatDate answers",
+        accepted[0], accepted[1]
+    );
+}
+
 fn props() {
     let mut seed = 399;
     let mut src = vec![];
@@ -448,5 +573,6 @@ pub fn run() {
     unicode();
     wire();
     parse_numbers();
+    dates();
     props();
 }

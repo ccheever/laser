@@ -1,0 +1,96 @@
+const WEB_MUTATION_STYLE_LOOKUP: Slice[u8]=b"const nodes=[...r.querySelectorAll('[data-site]')],number=n=>nodes.indexOf(n),numeric=/^(?:node )?([0-9]+)$/.exec(id);\n    const first=numeric&&Number(numeric[1])<=0xffffffff?nodes[Number(numeric[1])]:this.node(id);"
+const WEB_MUTATION_STYLE_INDEX: Slice[u8]=b"hostStyleVisits=0;\n    const nodes=hostMutations?hostNodes:[...r.querySelectorAll('[data-site]')];\n    const number=n=>hostMutations?hostNumbers.get(n):nodes.indexOf(n),numeric=/^(?:node )?([0-9]+)$/.exec(id);\n    hostStyleVisits++;\n    const first=numeric&&Number(numeric[1])<=0xffffffff?nodes[Number(numeric[1])]:hostMutations?hostNamed.get(id):this.node(id);"
+
+fn web_mutation_omit(edit dst: Slice[u8], size: i64) -> i64:
+	let n=web_mutation_patch(edit dst:, size:, hook: WEB_MUTATION_STYLE_LOOKUP, value: WEB_MUTATION_STYLE_INDEX, fault: -28)
+	let m=web_mutation_patch(edit dst:, size: n, hook: b"const read=n=>{", value: b"const read=n=>hostOmittedTrace(n,property,resolve(n));\n    const resolve=n=>{", fault: -29)
+	return web_mutation_put(edit dst:, pos: m, text: WEB_MUTATION_HOST_STYLE_INDEX)
+
+@export_abi
+pub fn web_mutation_omitted(source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_mutation_valid(source): return -2
+	let n=web_mutation_put(edit dst:, pos: 0, text: source)
+	return web_mutation_omit(edit dst:, size: n)
+
+fn web_mutation_stamp(edit dst: Slice[u8], window, modes, leaves: bool) -> i64:
+	var n=web_mutation_put(edit dst:, pos: 0, text: WEB_MUTATION_HOST_DEV_START)
+	if not modes:
+		n=web_mutation_put(edit dst:, pos: n, text: b"  const stamp=JSON.stringify(prepared);\n")
+	else if leaves:
+		n=web_mutation_put(edit dst:, pos: n, text: b"  const leaves=Array.from(leafPaint,([node,row])=>[node,hostModeEntries.get(node._row),row]);\n")
+	else:
+		n=web_mutation_put(edit dst:, pos: n, text: b"  const clean=typeof leafPaint==='undefined'||!leafPaint.size;\n")
+	if window:
+		n=web_mutation_put(edit dst:, pos: n, text: b"  const mode=modeTurn,rowsAtCommit=prepared;hostCommit();\n  const present=(tuple=modeTuple)=>{\n")
+	else:
+		n=web_mutation_put(edit dst:, pos: n, text: b"  hostCommit();\n")
+	if modes and leaves:
+		if window:
+			n=web_mutation_put(edit dst:, pos: n, text: b"  const changed=hostModeChanged(leaves), next=hostModeStamp(rowsAtCommit,hostStamp?.rows,true);\n  const rows=changed&&next===hostStamp?.rows?{...next}:next;\n")
+		else:
+			n=web_mutation_put(edit dst:, pos: n, text: b"  const changed=hostModeChanged(leaves), next=hostModeStamp(prepared,hostStamp,true);\n  const stamp=changed&&next===hostStamp?{...next}:next;\n")
+	else if modes:
+		if window: n=web_mutation_put(edit dst:, pos: n, text: b"  const rows=hostModeStamp(rowsAtCommit,hostStamp?.rows,clean);\n")
+		else: n=web_mutation_put(edit dst:, pos: n, text: b"  const stamp=hostModeStamp(prepared,hostStamp,clean);\n")
+	if window:
+		n=web_mutation_put(edit dst:, pos: n, text: b"  const stamp=rows===hostStamp?.rows&&tuple===hostStamp.mode?hostStamp:{rows,mode:tuple};\n")
+	n=web_mutation_put(edit dst:, pos: n, text: b"  if(stamp!==hostStamp){hostStamp=stamp;hostAdvance();}\n")
+	if window: n=web_mutation_put(edit dst:, pos: n, text: b"};if(mode)mode.present=present;else present();\n")
+	return web_mutation_put(edit dst:, pos: n, text: b"};\n")
+
+fn web_mutation_mode(edit dst: Slice[u8], size: i64, leaves, tuple: bool) -> i64:
+	var n=size
+	if leaves: n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_MODE_LEAVES)
+	n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_MODE_STAMP)
+	if leaves:
+		n=web_mutation_put(edit dst:, pos: n, text: b"    const entry=before?.fields===fields&&before.below===below?before:{fields,below};\n    hostModeEntries.set(row,Object.assign(entry,{row}));\n    return entry;\n")
+	else:
+		n=web_mutation_put(edit dst:, pos: n, text: b"    if(before?.fields===fields&&before.below===below){before.row=row;return before;}\n    return {row,fields,below};\n")
+	n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_MODE_STAMP_END)
+	n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_MODE_TRACE)
+	n=web_mutation_put(edit dst:, pos: n, text: b"    const node=nodes[row.node], tuple=")
+	if tuple: n=web_mutation_put(edit dst:, pos: n, text: b"hostSites[node.dataset.site].tuple??")
+	n=web_mutation_put(edit dst:, pos: n, text: b"node.closest('[data-exact-mode]')?.dataset.exactMode;\n")
+	return web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_MODE)
+
+// The caller lends a single census generation. Finish the core template
+// before adding edit ranges, which have their own mounted-caller choices.
+@export_abi
+pub fn web_mutation_host_emit(flags: u32, edit dst: Slice[u8]) -> i64:
+	if flags>=4096: return -3
+	let window=(flags&1)!=0
+	let modes=(flags&2)!=0
+	let leaves=modes and (flags&4)!=0
+	let components=(flags&8)!=0
+	let session=(flags&16)!=0
+	let callers=components and session
+	var n=web_mutation_stamp(edit dst:, window:, modes:, leaves:)
+	n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_EDIT)
+	n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_DEV)
+	if modes:
+		n=web_mutation_put(edit dst:, pos: n, text: b"      const entry=hostSites[n.dataset.site],selection=n._row?.selection?JSON.parse(n._row.selection())[property]:undefined;\n")
+	else:
+		n=web_mutation_put(edit dst:, pos: n, text: b"      const entry=hostSites[n.dataset.site],selection=n.dataset.selection?JSON.parse(n.dataset.selection)[property]:undefined;\n")
+	n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_DEV_STYLE)
+	n=web_mutation_choose(edit dst:, size: n, opening: b"/*mounted-caller{*/", closing: b"/*}mounted-caller*/", selected: callers)
+	if session:
+		n=web_mutation_put(edit dst:, pos: n, text: b"  mounted:(sites,elements=[...r.querySelectorAll('[data-site]')])=>elements.")
+	else:
+		n=web_mutation_put(edit dst:, pos: n, text: b"  mounted:sites=>[...r.querySelectorAll('[data-site]')].")
+	n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_DEV_MOUNT)
+	n=web_mutation_choose(edit dst:, size: n, opening: b"/*component-frames{*/", closing: b"/*}component-frames*/", selected: components)
+	n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_DEV_END)
+	n=web_mutation_host_reply(edit dst:, size: n, cause: as_u8((flags>>5)&1))
+	if session: n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_DEV_SELECTION)
+	if modes: n=web_mutation_mode(edit dst:, size: n, leaves:, tuple: (flags&64)!=0)
+	if (flags&128)!=0:
+		n=web_mutation_patch(edit dst:, size: n, hook: b"hostTargets[0][e.resource]", value: b"hostTargets[0][resources[e.resource].family??e.resource]", fault: -30)
+	if (flags&256)!=0:
+		n=web_mutation_patch(edit dst:, size: n, hook: b"commitView=()=>{", value: b"commitView=visit=>{", fault: -31)
+		n=web_mutation_patch(edit dst:, size: n, hook: b"hostCommit();", value: b"hostCommit(visit);", fault: -32)
+	if (flags&512)!=0: n=web_mutation_omit(edit dst:, size: n)
+	if (flags&1024)!=0:
+		n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_EDIT_RANGES)
+		n=web_mutation_choose(edit dst:, size: n, opening: b"/*mounted-caller{*/", closing: b"/*}mounted-caller*/", selected: callers)
+		if (flags&2048)!=0: n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_EDIT_LAYOUT)
+	return n

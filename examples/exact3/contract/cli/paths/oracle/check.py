@@ -14,7 +14,10 @@ from group_runner import (audit, evidence, failures, finish, laser, oracle, repo
 def check_root():
     for name in ['root_cases.rs','root_test.in','root.tsv','replay.py']:
         shutil.copyfile(oracle / name, work / name)
-    run(2,'prepare',['python3',oracle/'prepare.py'])
+    inputs = run(2,'prepare',['python3',oracle/'prepare.py'])
+    match = re.search(r"SDK build inputs (\d+) (.+)",inputs)
+    assert match and int(match[1])==len(match[2].split())
+    evidence["rungs"]["2"][-1].update(sdk_builds=match[2].split())
     run(2,'compile_vectors',['rustc','--edition=2024','root_cases.rs','-o','vectors'])
     rows = run(2,'vectors',['./vectors'])
     assert rows==(oracle/'root.tsv').read_text() and rows, 'changed SDK transcripts'
@@ -178,7 +181,7 @@ def check_missing():
 
 
 def build_schema():
-    # Keep upstream result materialization features out of the CLI graph.
+    # Build the schema adapter separately from the original reference.
     directory=work/'local-schema'
     directory.mkdir(exist_ok=True)
     helper=oracle/'local_schema.py'

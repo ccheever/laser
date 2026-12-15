@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/receipts/src/beta_roster.rs,215,src,complete,3,beta_roster.lsrk api.lsrk wire.lsrk,K roster and pin verification including diagnostics. Rust presents the public constant
-modules/receipts/src/beta_roster_tests.rs,146,test,replayed,3,oracle/harvest.py oracle/vectors.rs,All three cases
-modules/receipts/src/lib.rs,277,src,complete,3,lib.lsrk api.lsrk wire.lsrk beta_roster.lsrk,K qualification and scanner. Adapter reifies the typed Rust map
-modules/receipts/src/tests.rs,212,test,replayed,3,oracle/harvest.py oracle/vectors.rs,All three cases
+modules/receipts/src/beta_roster.rs,214,src,complete,3,beta_roster.lsrk api.lsrk wire.lsrk,K verifies roster and pins including diagnostics. Rust exposes the constant and public derives. No serde codec is called by this adapter.
+modules/receipts/src/beta_roster_tests.rs,145,test,replayed,3,oracle/harvest.py oracle/vectors.rs,All three cases
+modules/receipts/src/lib.rs,276,src,complete,3,lib.lsrk api.lsrk wire.lsrk beta_roster.lsrk,K owns qualification and scanning. Rust presents typed status maps and public derives. No serde codec is called by this adapter.
+modules/receipts/src/tests.rs,211,test,replayed,3,oracle/harvest.py oracle/vectors.rs,All three cases

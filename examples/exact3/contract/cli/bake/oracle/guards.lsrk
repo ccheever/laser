@@ -68,3 +68,22 @@ pub fn test_cli_bake_error_text() -> bool:
 	if cli_bake_read(s:, edit d: d.as_mut_slice())!=23: return false
 	if cli_bake_read(s:, edit d: d.as_mut_slice().take_mut(22))!=-1: return false
 	return cli_bake_read(s: b"\x09\x00\x00\x00\x01\x01\x00\x00\x00\xff\x00\x00\x00\x00\x00\x00\x00\x00", edit d: d.as_mut_slice())==-2
+
+pub fn test_cli_bake_field_range() -> bool:
+	facets fuel
+	// One empty string, one type, no fields and no resource rows.
+	var b: FixedArray[u8,132]=fixed_new()
+	b[4]=96
+	b[8]=104
+	b[12]=128
+	b[16]=128
+	b[96]=1
+	b[104]=1
+	if not cli_bake_valid(b.as_slice()): return false
+	b[120]=1
+	if cli_bake_valid(b.as_slice()): return false
+	b[120]=0
+	b[116]=1
+	if cli_bake_valid(b.as_slice()): return false
+	let end=pa_word(edit d: b.as_mut_slice(), p: 120, v: PA_FULL)
+	return end==124 and not cli_bake_valid(b.as_slice())

@@ -36,6 +36,19 @@ impl AuthoredPercentage {
         self.tree.calc.expressions.push(CalcExpression {px,..expr});
         id
 """)
+    s=method(s,"uncount_chain",body="""
+        let state=&mut self.state;
+        let Some((_,chain))=state.patched_live.get_mut(&key) else {return true;};
+        let batch=txn_k::la_txn_chain_batch(chain.len() as u64).unwrap();
+        for _ in 0..(batch as u32) {
+            let above=chain.pop().unwrap();
+            if let Some(count)=state.patched_above.get_mut(&above) {
+                *count=txn_k::la_txn_chain_debit(*count).unwrap();
+                if *count==0 {state.patched_above.remove(&above);}
+            }
+        }
+        batch>>32!=0
+""")
     s=method(s,"receive",body="""
         let reserve=txn_k::la_txn_receipt_reserve(self.receipts.len().try_into().unwrap(),
             self.receipts.capacity().try_into().unwrap(),queued.try_into().unwrap()).unwrap();

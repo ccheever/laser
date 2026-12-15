@@ -30,6 +30,12 @@ import route
 import covered
 import chain
 import membership
+import index
+import endpoints
+import timing
+import workspaces
+import warning_order
+import copies
 import budget
 import replay
 
@@ -55,6 +61,7 @@ filters = ['units::table_checks::'+case for case in (
     'game_scope_failures_reach_discovery_and_only_a_missing_workspace_is_absent',
     'blocking_policy_refuses_each_invariant', 'blocking_trigger_paths::',
     'blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands')]
+filters.extend(['units::table_checks::reader_tests::','units::table_checks::census_tests::'])
 filters.append("hourly::schedule::checks::resource_tests::")
 cargo = ['cargo','test','--offline','--locked','-p','exact-loop','--lib','--']
 
@@ -70,6 +77,9 @@ def run(args, cwd=root, env=None, reject=False):
 def build(path):
     for module in ['text.lsrk','number.lsrk','fields.lsrk']:
         shutil.copy(shared.with_name(module),path)
+    policy=Path('../process/policy.lsrk').read_text().splitlines(keepends=True)
+    assert policy[0].startswith('from "text.lsrk" import ')
+    (path/'process.lsrk').write_text(''.join(policy[1:]))
     (path/'units.lsrk').write_text(source)
     builds = {}
     for kind,args in [('native',['--static-lib','libunits.a','--emit-abi','abi']),
@@ -101,6 +111,24 @@ def observe():
     covered.instrument(tree,dest)
     chain.instrument(tree,dest)
     membership.instrument(tree,dest)
+    index.instrument(dest)
+    endpoints.instrument(dest)
+    timing.instrument(dest)
+    obs_timing=work/'timing.jsonl'
+    obs_timing.write_text('')
+    workspaces.instrument(tree,dest)
+    obs_workspaces=work/'workspaces.jsonl'
+    obs_workspaces.write_text('')
+    warning_order.instrument(dest)
+    obs_warning_order=work/'warning_order.jsonl'
+    obs_warning_order.write_text('')
+    copies.instrument(dest)
+    copied=work/'copies.jsonl'
+    copied.write_text('')
+    points=work/'endpoints.jsonl'
+    points.write_text('')
+    prefixes=work/'index.jsonl'
+    prefixes.write_text('')
     cargo_rows=work/'membership.jsonl'
     cargo_rows.write_text('')
     chains=work/'chain.jsonl'
@@ -135,7 +163,7 @@ def observe():
     events.write_text('')
     live = work/'live.jsonl'
     live.write_text('')
-    cmd = cargo+['units::game_scope::lo_membership_cases','units::blocking_policy::lo_chain_cases','units::blocking_policy::lo_covered_cases','units::blocking_policy::lo_route_cases','units::blocking_policy::lo_review_cases','units::game_scope::lo_scope_cases','units::budget::lo_margin_cases','units::blocking_policy::lo_command_cases','units::budget::lo_wide_cases','units::lo_lookup_cases','units::blocking_policy::lo_flag_cases','units::lo_resource_cases','units::lo_trigger_cases','units::lo_graph_cases','units::budget::lo_rank_cases','units::budget::lo_price_cases','units::lo_boundaries',*filters,'--test-threads=1']
+    cmd = cargo+['units::lo_time_cases','units::game_scope::lo_workspace_cases','units::budget::lo_warning_cases','units::budget::lo_copy_cases','units::budget::lo_event_cases','units::budget::lo_index_cases','units::game_scope::lo_membership_cases','units::blocking_policy::lo_chain_cases','units::blocking_policy::lo_covered_cases','units::blocking_policy::lo_route_cases','units::blocking_policy::lo_review_cases','units::game_scope::lo_scope_cases','units::budget::lo_margin_cases','units::blocking_policy::lo_command_cases','units::budget::lo_wide_cases','units::lo_lookup_cases','units::blocking_policy::lo_flag_cases','units::lo_resource_cases','units::lo_trigger_cases','units::lo_graph_cases','units::budget::lo_rank_cases','units::budget::lo_price_cases','units::lo_boundaries',*filters,'--test-threads=1']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'harvest-target'),
                CARGO_PROFILE_TEST_DEBUG='0',LOOP_UNIT_OBSERVATIONS=str(live),
                LOOP_PRICE_OBSERVATIONS=str(events),LOOP_RANK_OBSERVATIONS=str(ranks),
@@ -148,6 +176,12 @@ def observe():
                LOOP_ROUTE_OBSERVATIONS=str(routed),
                LOOP_COVERED_OBSERVATIONS=str(coverage),
                LOOP_CHAIN_OBSERVATIONS=str(chains),
+               LOOP_COPIES_OBSERVATIONS=str(copied),
+               LOOP_WARNING_OBSERVATIONS=str(obs_warning_order),
+               LOOP_WORKSPACE_OBSERVATIONS=str(obs_workspaces),
+               LOOP_TIMING_OBSERVATIONS=str(obs_timing),
+               LOOP_ENDPOINTS_OBSERVATIONS=str(points),
+               LOOP_INDEX_OBSERVATIONS=str(prefixes),
                LOOP_MEMBERSHIP_OBSERVATIONS=str(cargo_rows))
     output = run(cmd,cwd=dest,env=env)
     names = re.findall(r'^test ((?:units|hourly)::\S+) \.\.\. ok$',output,re.M)
@@ -168,11 +202,17 @@ def observe():
     assert 'units::blocking_policy::lo_covered_cases' in names
     assert 'units::blocking_policy::lo_chain_cases' in names
     assert 'units::game_scope::lo_membership_cases' in names
-    return live,events,ranks,graphs,cases,products,options,queries,costs,grammar,limits,domain,decisions,routed,coverage,chains,cargo_rows,dict(command=' '.join(cmd),passed=len(names),cases=names,
+    assert 'units::budget::lo_index_cases' in names
+    assert 'units::budget::lo_event_cases' in names
+    assert 'units::budget::lo_copy_cases' in names
+    assert 'units::budget::lo_warning_cases' in names
+    assert 'units::game_scope::lo_workspace_cases' in names
+    assert 'units::lo_time_cases' in names
+    return live,events,ranks,graphs,cases,products,options,queries,costs,grammar,limits,domain,decisions,routed,coverage,chains,cargo_rows,prefixes,points,obs_timing,obs_workspaces,obs_warning_order,copied,dict(command=' '.join(cmd),passed=len(names),cases=names,
                      recorded=len(live.read_text().splitlines()))
 
 
-def compare(path, files, transcripts, rankings, graphs, cases, products, options, queries, costs, grammar, limits, domain, decisions, routed, coverage, chains, cargo_rows):
+def compare(path, files, transcripts, rankings, graphs, cases, products, options, queries, costs, grammar, limits, domain, decisions, routed, coverage, chains, cargo_rows, prefixes, points, obs_timing, obs_workspaces, obs_warning_order, copied):
     count, tests = replay.tests(files)
     prices, additions = budget.events(transcripts)
     rank_count, rank_tests = rank.vectors(rankings)
@@ -190,8 +230,14 @@ def compare(path, files, transcripts, rankings, graphs, cases, products, options
     path_count, path_tests = covered.vectors(coverage)
     chain_cases, chain_tests = chain.vectors(chains)
     membership_cases, membership_tests = membership.vectors(cargo_rows)
+    prefix_count, prefix_tests = index.vectors(prefixes)
+    point_count, point_tests = endpoints.vectors(points)
+    timing_count, timing_tests = timing.vectors(obs_timing)
+    workspaces_count, workspaces_tests = workspaces.vectors(obs_workspaces)
+    warning_order_count, warning_order_tests = warning_order.vectors(obs_warning_order)
+    copied_count, copied_tests = copies.vectors(copied)
     tests += (additions + rank_tests + graph_tests + trigger_tests + product_tests +
-              option_tests + query_tests + wide_tests + command_tests + limit_tests + scope_tests + review_tests + route_tests + path_tests + chain_tests + membership_tests)
+              option_tests + query_tests + wide_tests + command_tests + limit_tests + scope_tests + review_tests + route_tests + path_tests + chain_tests + membership_tests + prefix_tests + point_tests + timing_tests + workspaces_tests + warning_order_tests + copied_tests)
     (path/'replay.lsrk').write_text(source+'\n'+tests)
     out = json.loads(run([laser,'test','replay.lsrk','--json'],cwd=path))
     assert out['ok'] and out['passed'] and len(out['arms'])==3
@@ -242,7 +288,25 @@ def compare(path, files, transcripts, rankings, graphs, cases, products, options
     members = dict(distinct=membership_cases,
                 wasm=int(run(['node','oracle/membership.js',path/'units.wasm',*cargo_rows])),
                 command='node oracle/membership.js units.wasm oracle/membership.jsonl membership.jsonl')
-    return dict(membership=members,chain=chain_count,covered=covered_paths,route=filters,review=rows,scope=steps,margins=amounts,grammar=parsed,wide=commands,lookups=lookups,arguments=policies,resources=resource,triggers=trigger,closures=closures,command='laser test replay.lsrk --json',passed=out['passed'],arms=out['arms'],
+    ranges = dict(distinct=prefix_count,
+                wasm=int(run(['node','oracle/index.js',path/'units.wasm',*prefixes])),
+                command='node oracle/index.js units.wasm oracle/index.jsonl index.jsonl')
+    buckets = dict(distinct=point_count,
+                wasm=int(run(['node','oracle/endpoints.js',path/'units.wasm',*points])),
+                command='node oracle/endpoints.js units.wasm oracle/endpoints.jsonl endpoints.jsonl')
+    amounts_copied = dict(distinct=copied_count,
+                wasm=int(run(['node','oracle/copies.js',path/'units.wasm',*copied])),
+                command='node oracle/copies.js units.wasm oracle/copies.jsonl copies.jsonl')
+    found_warning_order=dict(distinct=warning_order_count,
+        wasm=int(run(['node','oracle/warning_order.js',path/'units.wasm',*obs_warning_order])),
+        command='node oracle/warning_order.js units.wasm oracle/warning_order.jsonl warning_order.jsonl')
+    found_workspaces=dict(distinct=workspaces_count,
+        wasm=int(run(['node','oracle/workspaces.js',path/'units.wasm',*obs_workspaces])),
+        command='node oracle/workspaces.js units.wasm oracle/workspaces.jsonl workspaces.jsonl')
+    found_timing=dict(distinct=timing_count,
+        wasm=int(run(['node','oracle/timing.js',path/'units.wasm',*obs_timing])),
+        command='node oracle/timing.js units.wasm oracle/timing.jsonl timing.jsonl')
+    return dict(timing=found_timing,workspaces=found_workspaces,warning_order=found_warning_order,copies=amounts_copied,endpoints=buckets,index=ranges,membership=members,chain=chain_count,covered=covered_paths,route=filters,review=rows,scope=steps,margins=amounts,grammar=parsed,wide=commands,lookups=lookups,arguments=policies,resources=resource,triggers=trigger,closures=closures,command='laser test replay.lsrk --json',passed=out['passed'],arms=out['arms'],
                 budget=prices,
                 distinct=count,wasm=observations,wasm_command='node oracle/wasm.js units.wasm '+
                 ' '.join(f.name for f in files))
@@ -271,6 +335,13 @@ def main():
                     base_text_sha256=hashlib.sha256(shared.read_bytes()).hexdigest(),
                     base_number_sha256=hashlib.sha256(shared.with_name('number.lsrk').read_bytes()).hexdigest(),
                     base_fields_sha256=hashlib.sha256(shared.with_name('fields.lsrk').read_bytes()).hexdigest(),
+                    copies_sha256=hashlib.sha256(Path('oracle/copies.jsonl').read_bytes()).hexdigest(),
+                    warning_order_sha256=hashlib.sha256(Path('oracle/warning_order.jsonl').read_bytes()).hexdigest(),
+                    workspaces_sha256=hashlib.sha256(Path('oracle/workspaces.jsonl').read_bytes()).hexdigest(),
+                    process_policy_sha256=hashlib.sha256(Path('../process/policy.lsrk').read_bytes()).hexdigest(),
+                    timing_sha256=hashlib.sha256(Path('oracle/timing.jsonl').read_bytes()).hexdigest(),
+                    endpoints_sha256=hashlib.sha256(Path('oracle/endpoints.jsonl').read_bytes()).hexdigest(),
+                    index_sha256=hashlib.sha256(Path('oracle/index.jsonl').read_bytes()).hexdigest(),
                     membership_sha256=hashlib.sha256(Path('oracle/membership.jsonl').read_bytes()).hexdigest(),
                     chain_sha256=hashlib.sha256(Path('oracle/chain.jsonl').read_bytes()).hexdigest(),
                     covered_sha256=hashlib.sha256(Path('oracle/covered.jsonl').read_bytes()).hexdigest(),
@@ -293,7 +364,7 @@ def main():
             path = Path(tmp)
             evidence['rung1'] = build(path)
             evidence['unicode'] = triggers.escape_table(run,path)
-            live,events,ranks,graphs,cases,products,options,queries,costs,grammar,limits,domain,decisions,routed,coverage,chains,cargo_rows,evidence['oracle'] = observe()
+            live,events,ranks,graphs,cases,products,options,queries,costs,grammar,limits,domain,decisions,routed,coverage,chains,cargo_rows,prefixes,points,obs_timing,obs_workspaces,obs_warning_order,copied,evidence['oracle'] = observe()
             evidence['comparison'] = compare(path,[vectors,live],[Path('oracle/events.jsonl'),events],[Path('oracle/rank.tsv'),ranks],
                                              [Path('oracle/graph.jsonl'),graphs],
                                              [Path('oracle/triggers.jsonl'),cases],
@@ -308,11 +379,32 @@ def main():
                                              [Path('oracle/route.jsonl'),routed],
                                              [Path('oracle/covered.jsonl'),coverage],
                                              [Path('oracle/chain.jsonl'),chains],
-                                             [Path('oracle/membership.jsonl'),cargo_rows])
+                                             [Path('oracle/membership.jsonl'),cargo_rows],
+                                             [Path('oracle/index.jsonl'),prefixes],
+                                             [Path('oracle/endpoints.jsonl'),points],
+                                             [Path('oracle/timing.jsonl'),obs_timing],
+                                             [Path('oracle/workspaces.jsonl'),obs_workspaces],
+                                             [Path('oracle/warning_order.jsonl'),obs_warning_order],
+                                             [Path('oracle/copies.jsonl'),copied])
             print(evidence['comparison'],flush=True)
             assert paths[3:6]==[Path('budget.lsrk'),Path('rank.lsrk'),Path('closure.lsrk')]
             for stem in ('files','command','command_lines'):
                 evidence[stem+'_sweep'] = faults.ledger([Path(stem+'.lsrk')],'command',stem+'-')
+            for stem in ('index_order','index_ranges'):
+                evidence[stem+'_sweep'] = faults.ledger([Path(stem+'.lsrk')],'index',stem+'-')
+            for stem in ('copy_keys','copies'):
+                evidence[stem+'_sweep'] = faults.ledger([Path(stem+'.lsrk')],'copies',stem+'-')
+            evidence['copies_faults'] = copies.faults(run,laser,path)
+            evidence['warning_order_sweep'] = faults.ledger([Path('warning_order.lsrk')],'warning_order','warning_order-')
+            evidence['warning_order_faults'] = warning_order.faults(run,laser,path)
+            evidence['workspaces_sweep'] = faults.ledger([Path('workspaces.lsrk')],'workspaces','workspaces-')
+            evidence['workspaces_faults'] = workspaces.faults(run,laser,path)
+            evidence['timing_paths_sweep'] = faults.ledger([Path('timing_paths.lsrk')],'timing','timing_paths-')
+            evidence['timing_words_sweep'] = faults.ledger([Path('timing_words.lsrk')],'timing','timing_words-')
+            evidence['timing_faults'] = timing.faults(run,laser,path)
+            evidence['endpoints_sweep'] = faults.ledger([Path('endpoints.lsrk')],'endpoints','endpoints-')
+            evidence['endpoints_faults'] = endpoints.faults(run,laser,path)
+            evidence['index_faults'] = index.faults(run,laser,path)
             evidence['membership_sweep'] = faults.ledger([Path('membership.lsrk')],'membership','membership-')
             evidence['membership_faults'] = membership.faults(run,laser,path)
             evidence['chain_sweep'] = faults.ledger([Path('chain.lsrk')],'chain','chain-')

@@ -1,0 +1,91 @@
+// The edits provider owns paint grammar and individual CSS rules. Keep
+// a sorted set of spans into the append-only rule buffer, as in Plan.
+fn web_expressions_insert_rule(rules: Slice[u8], edit marks: Slice[u32], count, start, size: u32) -> i64:
+	facets no_gc, fuel
+	let added=WebSpan(start:, count: size)
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let old=WebSpan(start: marks[2*mid], count: marks[2*mid+1])
+		let order=web_expressions_compare(s: rules, a: old, b: added)
+		if order==0: return 0
+		if order<0:
+			lo=mid+1
+		else:
+			hi=mid
+	if count>=marks.len/2: return -1
+	var i=count
+	while i>lo:
+		marks[2*i]=marks[2*i-2]
+		marks[2*i+1]=marks[2*i-1]
+		i=i-1
+	marks[2*lo]=start
+	marks[2*lo+1]=size
+	return 1
+
+// For each triple parsed carries the kernel registry's shadow-color
+// decision. marks contains start,length pairs in CSS byte order.
+// meta is helper bits, field count or error index, set size, error part.
+// Domain errors retain the earlier rules. Retry capacity errors from zero.
+@export_abi
+pub fn web_dataset_collect(fields, parsed: Slice[u8], edit rules: Slice[u8], edit marks: Slice[u32], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if meta.len<4: return -1
+	let n=web_expressions_valid(fields)
+	if n<0: return n
+	if n%3!=0 or as_u32(n)/3!=parsed.len: return -3
+	meta[2]=0
+	meta[3]=0
+	var used: u32=0
+	var key: FixedArray[u8,64]=fixed_new()
+	var at: u32=0
+	for i in 0..<parsed.len:
+		if parsed[i]>1: return -3
+		let rest=fields.tail(at)
+		let name=web_expressions_span(data: rest, index: 0)
+		let tag=web_expressions_span(data: rest, index: 1)
+		let value=web_expressions_span(data: rest, index: 2)
+		let length=value.start+value.count
+		at+=length
+		let row=web_dataset_emit(native: false, fields: rest.take(length), edit meta:, edit dst:)
+		meta[1]=i
+		if row<0: return row
+		if rest[tag.start]!=48: continue
+		let word=rest.tail(name.start).take(name.count)
+		if web_dataset_word(word)!=2: continue
+		let p=web_expressions_put(edit dst: key.as_mut_slice(), pos: 0, text: b"data-")
+		let end=web_expressions_put(edit dst: key.as_mut_slice(), pos: p, text: word)
+		if end<0: return -1
+		let full=key.as_slice().take(as_u32(end))
+		let text=rest.tail(value.start).take(value.count)
+		var ordinal: u32=0
+		while true:
+			let size=web_part_rule(name: full, value: text, parsed: parsed[i]!=0, ordinal:, edit dst: rules.tail_mut(used))
+			if size==0: break
+			if size<0:
+				if size==-3:
+					meta[3]=web_edits_part(full)
+					return -10
+				return size
+			let added=web_expressions_insert_rule(rules:, edit marks:, count: meta[2], start: used, size: as_u32(size))
+			if added<0: return added
+			if added>0:
+				meta[2]+=1
+				used+=as_u32(size)
+			ordinal+=1
+	return web_dataset_emit(native: false, fields:, edit meta:, edit dst:)
+
+// Keep bytecode and the expression scratch private through rule admission.
+// A successful read yields field triples, never pre-rendered object bytes.
+@export_abi
+pub fn web_dataset_program(code, facts, frames: Slice[u8], flags, shift: u32, parsed: Slice[u8], edit scratch: Slice[u8], edit fields: Slice[u8], edit rules: Slice[u8], edit marks: Slice[u32], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if flags>15: return -3
+	if meta.len<4: return -1
+	let n=web_expressions_read(code:, facts:, frames:, flags: flags+16, shift:, packed: true, edit scratch:, edit meta:, edit dst: fields)
+	if n<0: return n
+	let helpers=meta[0]
+	let result=web_dataset_collect(fields: fields.take(as_u32(n)), parsed:, edit rules:, edit marks:, edit meta:, edit dst:)
+	if result>=0: meta[0]=meta[0]|helpers
+	return result

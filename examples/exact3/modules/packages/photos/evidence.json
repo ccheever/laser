@@ -1,9 +1,9 @@
 {
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_pin_command": "cat $KPORT/compiler-pin",
-  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin_command": "$K_PIN",
+  "compiler_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
   "rung1": {
     "commands": [
       "rustc --version",
@@ -11,34 +11,49 @@
       "$LASER verify corepkg.lsrk --lean --json",
       "$LASER build corepkg.lsrk --lean --release --target=wasm32 -o pkg.wasm"
     ],
-    "source_sha256": "eec5664e17e44f5ed7d541a0f389644743c182469bd433c6c0368d0b0b71757e",
+    "vendor": {
+      "photos/ignore.lsrk": [
+        "006"
+      ],
+      "photos/pull.lsrk": [
+        "006"
+      ],
+      "photos/radix.lsrk": [
+        "006"
+      ],
+      "photos/text.lsrk": [
+        "005",
+        "006"
+      ]
+    },
+    "definitions": 85,
+    "source_sha256": "37bd89b407c42e7704b4935b89a68c3d737fc869b8aa18790455c792b4df5bbc",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 386,
-    "residual": 197
+    "approved": 506,
+    "residual": 240
   },
   "rung2": {
     "commands": [
+      "cargo rustc --offline --locked -p exact-pkg-photos --release --example generated -- -Lnative=$WORK -lstatic=corepkg",
+      "$CARGO_TARGET_DIR/release/examples/generated",
       "cargo test --offline --locked -p exact-pkg-photos --lib",
       "cargo run --offline --locked -p exact-pkg-photos -q --example vectors",
       "$LASER test replay.lsrk --json",
-      "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o test.wasm",
+      "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=1048576 -o test.wasm",
       "node wasm.js",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json"
     ],
+    "generated": {
+      "entries": {
+        "load": 1000000,
+        "mime": 1000000,
+        "uri": 1000000
+      },
+      "malformed_probes": 1000000,
+      "seed": 16742451095059,
+      "steps": 1000000,
+      "wire_refusals": 994940
+    },
     "original": [
       "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
       "tests::e7_hostless_digests_codegen_conformance_and_declared_only_honesty_for_photos_picker",
@@ -50,14 +65,14 @@
       "tests::seeded_refuses_arbitrary_content_authorities_traversal_and_file_uris"
     ],
     "tests_sha256": "562c094cabd56d24b4baca3d43633451b6591c91c0fe76cf62c869883677c52b",
-    "private_tests": 6,
-    "vectors_sha256": "380db328fb566044a5bc074fef1e36a002508029b7c2a3a5af6057f1009f792e",
+    "private_tests": 13,
+    "vectors_sha256": "ecba544f68ec256009a558e54c7e285a342312da5c3e4e6fb4bba580544f2d78",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 119,
+    "passed": 126,
     "refused": {
       "return kind": 1,
       "@exact/photos": 1,
@@ -73,15 +88,33 @@
       "id.len>256": 1,
       "failed or completed==4": 1,
       "not owned and holds": 1,
-      "b\"OutOfBeta\"": 1
+      "b\"OutOfBeta\"": 1,
+      "frame[2]=state[3]": 1,
+      "uri.len>=23 and uri.eq_at(0,b\"content://media/picker/\")": 1,
+      "if q.len<2: return 4": 1,
+      "given and ph_validate_android_media_uri(uri)==0": 1,
+      "ph_validate_android_media_uri(uri)==0": 1,
+      "if q.len<4 or q[0]>q[1]": 1,
+      "if op==1:": 1,
+      "if op==4:": 1,
+      "if i<end and q[i]==id:": 1,
+      "if op==2:": 1,
+      "if q.len-end<2:": 1,
+      "if end>=i+2 and": 1,
+      "if s[2]<1: s[2]=1": 1,
+      "if op==4: s[3]+=1": 1,
+      "if destroyed: return 4": 1
     },
-    "wasm_passed": 119
+    "wasm_passed": 126,
+    "mutation_sha256": "2043f9f644a653a4bfffaba63a2a588311cbde40e469eedaf7b9a66d9b656812"
   },
   "rung3": {
     "commands": [
+      "EXACT_TEST_SKIP_K=1 cargo test --offline --locked -p exact-pkg-photos --lib -- --test-threads=1",
       "cargo test --offline --locked -p exact-pkg-photos",
       "cargo test --offline --locked -p exact-module-registry"
     ],
+    "skip_k_refused": true,
     "matched_package_tests": 8,
     "package": {
       "name": "exact-pkg-photos",

@@ -78,3 +78,11 @@
 110 (x: T, if: U)
 110 (x: T, @when)
 110 (x: T, item: U)
+101 type A = { ab: T, ba: T }
+101 type A = { abc: T, abd: T }
+101 type A = { abc: T, abc: T }
+101 type A = { ab: T, abc: T }
+102 enum E = Ab | Ba
+102 enum E = Ab | Ab
+102 enum E = A(ab: T, ba: T) | B
+102 enum E = A(ab: T, ab: T) | B

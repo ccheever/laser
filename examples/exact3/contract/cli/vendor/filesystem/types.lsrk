@@ -1,4 +1,5 @@
 record FsIo:
+	mac: bool
 	top: u32
 	err: u32
 	op: u32
@@ -21,9 +22,6 @@ record FsNode:
 	first: u32
 	last: u32
 	next: u32
-
-record FsCursor:
-	at: u32
 
 record FsKind:
 	directory: bool

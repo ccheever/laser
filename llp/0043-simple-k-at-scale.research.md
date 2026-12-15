@@ -748,3 +748,751 @@ invalidates the function mask even when the failed edge
 does not involve a particular access. Identify which edge
 and candidate caused the rejection before changing arithmetic
 rules. Keep the ordinary bounds checks on all unproved sites.
+
+## Sharing complete data declarations
+
+[observed] On compiler 91ed8193e and port 49a000de2,
+[request 10](https://github.com/ccheever/laser/blob/49a000de2/examples/exact3/feedback/COMPILER-REQUESTS.md#still-open-most-wanted-first)
+is first by reported workaround prevalence. The 123 directories
+include several requests grouped together. This number cannot
+predict the benefit of any single record change. The earlier
+[one-level import](0043.015.005-nested-import.rfc.md#assessment)
+would have removed no files from its first client's build.
+
+[observed] The [Dash harness](https://github.com/ccheever/laser/blob/49a000de2/examples/exact3/canvas-painter/dash/oracle/check.py)
+joins sixteen files before it appends the owner. Two are pure
+type files. The painter file defines fifteen records including
+a curve with four points and a fraction with a boolean. Dash
+defines nine more, including a split with a piece containing
+four painter points. These form an acyclic graph of ordinary
+values. The joined owner builds with 455/599 sites approved by
+Lean and 138 checks emitted. Even extracting just the already
+supported numeric point fails at the standalone option check
+in build_cmd.rs when selecting DashUnit.
+
+[observed] The K importer reserves local slots before remapping
+fields. ExportedRecord compares Ty values directly, so record
+children would be compared by module-local number. The public
+Sunfish hash includes directly exposed record arguments but
+does not follow a public record's imported children. The host
+owner command elaborates with no imports. Public records may
+also enter foreign headers independently of any function.
+
+[inferred] Can we share the two complete files without a new
+language construct, altered representation or extra code at
+runtime? Try explicit imports of plain copyable records across
+the graph, including all named children with a single origin.
+Keep ABI, row and ownership admission independent. A second
+experiment would allow owner builds to consume type declarations
+through the normal checked loader. Measure the cost of moving
+the declarations with the same callers, oracle and compiler.
+Check invalidation even when a leaf changes width or signedness
+but the containing record's size does not change.
+
+### Review and plan for Dash
+
+[observed] [Astra](reviews/0043-graph246.astra.md),
+[Fable](reviews/0043-graph246.fable.md) and
+[Neon](reviews/0043-graph246.neon.md) each found the owner
+build essential. Fable would keep booleans out of foreign
+headers. Neon wants complete declarations there. Existing K
+public functions also export an ABI (elaborate_fn), so a
+K-only call convention would require a separate change.
+
+[inferred] Try the [selected owner](0043.016-owner-imports.rfc.md)
+first, [nominal graphs](0043.017-record-graphs.rfc.md) with their
+cache keys next and [typed booleans](0043.018-boolean-fields.rfc.md)
+with explicit validity conditions last. Keep these decisions
+independently reversible. Require both files to leave the join
+before claiming the combination helps Dash. Directory counts
+do not predict the number of other beneficiaries. Measure compile
+effects separately. A structural change alone gives no reason
+to expect faster machine code. Reserve scalar replacement and
+per-module proof reuse for separate measurements.
+
+[observed] The first joint review by
+[Astra](reviews/0043-graph247.astra.md),
+[Fable](reviews/0043-graph247.fable.md) and
+[Neon](reviews/0043-graph247.neon.md) challenged all three
+admission rules. See the revised sections in each draft.
+
+[observed] In the [Astra](reviews/0043-graph248.astra.md),
+[Fable](reviews/0043-graph248.fable.md) and
+[Neon](reviews/0043-graph248.neon.md) second round, the remaining
+concerns included ambiguous pair identities, header collisions,
+malformed slot graphs and target layout assumptions. The final
+sections address them. No panel review ratifies a proposal.
+
+### Dash replay
+
+[observed] Compiler 502d4d285 on Apple Arm64, Exact3 K
+[Dash at 49a000de2](https://github.com/ccheever/laser/tree/49a000de2/examples/exact3/canvas-painter/dash).
+The port checkout and production Rust were left untouched.
+Both control and trial used the same pinned sources, harness
+and release flags. In a scratch copy reproduce the trial by
+using the original oracle/check.py joined order, replacing
+the following two complete entries with empty text and
+writing the originals as siblings. Change every top-level
+record in those files to pub record. Make no other edits to
+the bodies.
+
+| Original | Sibling | Number of declarations |
+|---|---|---:|
+| vendor/gpu/painter/types.lsrk | painter_types.lsrk | 15 |
+| types.lsrk | dash_types.lsrk | 9 |
+
+Prepend to dash_types.lsrk
+
+```text
+from "painter_types.lsrk" import gp_D, gp_T, gp_P
+```
+
+Prepend to the remaining code before adding the original unit or replay suffix
+
+```text
+from "dash_types.lsrk" import DashPhase, DashWalk, DashCubic, DashSplit, DashMeasured, DashChord, DashPiece, DashFrame, DashMeter
+from "painter_types.lsrk" import gp_Verb, gp_Contour, gp_Curve, gp_D, gp_T, gp_P
+```
+
+[observed] Build unit.lsrk with --owner DashUnit --lean
+--release --emit-abi abi --static-lib libunit.a --json. The
+original Rust owner sequence passed on both. Replay the
+decompressed oracle/vectors.bin.xz through oracle/replay.c
+against the release replay library as in oracle/check.py.
+Both passed all 1,520 frozen Rust frames. The 844 selected
+frames plus 30 private cases passed in both versions on
+Pilot, native -O3 and the instrumented native arm. This uses
+the saved vectors. It does not regenerate the Rust corpus.
+
+[observed] Both owner builds reported 455/599 Lean approvals,
+138 emitted and 109 elided checks. Comparing verify --lean
+--json after dropping elapsed times and source positions
+preserved every site ID, reason and detail in the 144 residuals
+and all 151 Tier 1 repair items. The residuals include 76
+arithmetic, 57 bounds, four division and one slice obligation.
+Six more are forward calls to dash_load_verbs, dash_extend,
+dash_push_as, dash_measure_from, dash_cut_from and dash_outcome.
+None declares a precondition. See witness_ctrl.rs for the
+conservative call decision and emit_stmt.rs for actual
+contract guards. These counters cover different sets.
+
+[observed] Generated C from the first ROM declaration to the
+end was identical after removing the host pairing fingerprint.
+The two 43,184-byte archives had identical instruction sections
+as reported by otool -t, excluding labels and addresses.
+The complete C output differs in type declarations, assertions
+and the pairing symbol. No claim about final executable bytes.
+
+[observed] The actual request 10 flag, nested and type-only
+files passed check. Modules, records and record-call each
+passed their three-arm app test. The edit, contract and arena
+variants still failed. Fourteen executable or mixed source
+files still participate in the Dash join before the owner.
+
+### Build and integration costs
+
+[observed] Nine alternating pairs per comparison on a shared
+Apple Arm64 host, joined first or Rust first in even rounds.
+Intervals below are the 2.5 and 97.5 percentiles of 10,000
+resamples of paired ratios with replacement, Python random
+seed zero. Concurrent builds, host load and the small sample
+limit interpretation. Peak RSS in KiB uses /usr/bin/time -l.
+It is process memory, not retained geometry.
+
+[observed] Nine release owner rebuilds with Lean per form at
+12eca7f73 included process launch and archive creation. Median
+wall time was 1,316 ms joined and 1,431 ms split. The median
+split/joined ratio was 1.06 (0.81–1.44). Median peaks were
+96,144 and 96,160 KiB. The owner path still builds one object.
+Compiler 502d4d285 restores the separate script callback
+check and agrees on all Dash results and instructions.
+
+[observed] The port's oracle/bench.rs and adapter compared the
+same Pattern::cut boundary with shipping Exact3 at fa6a2bcc,
+rustc 1.100.1, offline release crates, optimized binding and
+one codegen unit in the driver. Added -Clto=thin at driver
+link to consume the release bitcode on this Mac. The default
+link failed to parse the release objects. K used its checked
+release static library. This includes K session and transport
+work. No isolated equivalent-cost kernel or full renderer
+was timed. The stock 128-cut trial at 12eca7f73 gave a median
+K/Rust wall ratio of 1.58 (0.99–4.00). Identical geometry and
+credit digests across arms do not test all rendering.
+
+[observed] On the final compiler, increasing only the measured
+batch to 2,048 cuts per process yielded a matching checksum
+12487775542800252928. Median K/Rust wall ratio was 1.62
+(0.74–3.18). Median absolute relative change between consecutive
+Rust controls was 22%. Median process CPU ratio was 1.64
+(1.50–1.64), with timing resolution of 0.01 seconds. Median
+peak RSS was 3,280 KiB for Rust and 3,856 for K. CPU here is
+user plus system time for the entire process. Wall time covers
+the batch after four warmups. Even these longer measurements
+cannot establish parity.
+
+```text
+# build ms and KiB
+round joined_ms joined_KiB split_ms split_KiB
+0 1280.17 96192 1745.67 96160
+1 1144.03 96112 970.72 96192
+2 1350.89 96144 1938.19 96128
+3 1020.37 96160 1081.2 96128
+4 1275.84 96144 1037.92 96192
+5 1436.79 96112 1137.74 96144
+6 1425.99 96160 1430.84 96160
+7 1505.61 96176 1805.41 96176
+8 1316.32 96128 4197.52 96160
+
+# 2048 cuts, ms wall, KiB peak, s CPU, ms control
+round Rust_ms Rust_KiB Rust_s K_ms K_KiB K_s Rust_A Rust_B
+0 386.87 3264 0.11 491.9 3856 0.18 547.55 357.52
+1 209.51 3248 0.11 545.68 3760 0.18 129.58 126.15
+2 214.6 3280 0.1 681.44 3712 0.15 731.68 468.43
+3 537.72 3344 0.11 491.88 3920 0.18 468.92 226.81
+4 677.8 3360 0.11 452.81 3872 0.18 293.7 327.27
+5 150.48 3184 0.11 693.04 3872 0.16 175.08 214.03
+6 198.83 3376 0.1 432.88 3792 0.17 185.69 432.76
+7 257.79 3248 0.12 189.71 3552 0.18 458.2 390.79
+8 352.51 3312 0.11 571.07 3872 0.18 193.98 202.15
+```
+
+[inferred] Keep all three revised changes for composition.
+Keep Rust in production. The benefit demonstrated here is
+removing duplicated type input without losing checks. Profile
+the boundary copy and allocator costs before proposing a
+different representation. Separately measure the six forward
+calls under a dependency-ordered proof schedule. No source
+reordering should be necessary to get the same proof.
+
+### Control for declaration order
+
+[observed] A separate scratch control reversed four pairs
+of functions (dash_stage and dash_load_verbs, dash_append
+and dash_extend, dash_push and dash_push_as, dash_measure
+and dash_measure_from) and exchanged dash_cut with
+dash_outcome around dash_cut_from. Bodies and type imports
+were unchanged. Owner approvals rose to 461/599. Comparing
+the residuals by function, site kind, reason and detail
+removed precisely the six forward calls. Emitted and elided
+check counts were unchanged. The Rust owner sequence and
+1,520 replay frames passed. The compiler still uses
+declaration order. See also the earlier intrinsic_sum
+experiment in [line breaking](0038-exact3-line-breaking.research.md).
+
+[observed] On the same port snapshot, the request 01 variable
+needle and four request 03 float cases passed all three test
+arms. Request 02 unresolved calls and both request 07 duplicate
+declarations were diagnosed. For request 06 all engines returned
+8, 100, 1,024, 1,500 and 5,000 for the five byte budgets.
+The original probe returns each count as the test status,
+so the CLI reports five nonzero failures. A scratch copy
+asserting equality with the requested count passed 5/5.
+
+## Checked calls between real K files
+
+[observed] At compiler 97e9c9cc0 the port's
+[request 10](https://github.com/ccheever/laser/blob/74a884c05/examples/exact3/feedback/COMPILER-REQUESTS.md#cases-that-narrow-the-status-rows)
+still has three signature controls rejected with LSR0203.
+They combine a shared record with an editable slice, a
+precondition with a record result, and an editable u32 arena
+with a scalar result. Among the 123 directories counted by
+the request list the number needing each form is unknown.
+
+[observed] In [game/store](https://github.com/ccheever/laser/tree/74a884c05/examples/exact3/game/store),
+query/dense.lsrk contains two public functions returning GsSpan
+with length and arithmetic preconditions. The oracle's gs_run_hash
+uses both. store/allocator.lsrk edits a six-field GsAllocator
+under preconditions on three fields. Dash pattern.lsrk uses a
+u32 arena alongside editable scalars. Its cursor stores
+gp_Verb records containing three gp_P values. Removing declarations
+from a join does not move any of these function bodies.
+
+[observed] The K checker already requires explicit edit labels.
+The C emitter checks requires at public entry and again at
+many call sites. Imported contract expressions currently retain
+provider-local IDs. Pilot retags shared values on entry and
+return, but copies edited arguments back without translation.
+The witness builder treats imported calls as opaque and forgets
+the output and edited variables it tracks. Sunfish keys a record
+by origin in public signatures, but treats an arena type as a
+debug representation with the provider's record number.
+
+[inferred] Extend the ordinary K call rule across files instead
+of introducing a new calling convention. Can we support all
+three reported controls and move the real providers, including
+field-dependent preconditions and edited nested values, without
+implicitly transferring ownership or accepting an unproved
+contract at a call site? Measure against a joined build and
+an independent Rust caller. Keep foreign constructors and
+script imports separate.
+
+### Recommendations for calls
+
+[observed] [Astra](reviews/0043-sig250.astra.md),
+[Fable](reviews/0043-sig250.fable.md) and
+[Neon](reviews/0043-sig250.neon.md) independently emphasized
+the type of each field, enforcement before mutation, edit
+writeback, proof invalidation and reuse of compiled artifacts.
+In laser-ir/src/elaborate.rs public functions set export_abi
+even without the annotation. ImportedFnMeta copies facets and
+certify. That resolves two questions about missing information.
+It does not establish that an emitted check runs. The port's
+Rust store-vectors binary reproduced oracle/base/vectors.csv
+byte for byte, including 316 allocator and 245 query observations.
+
+[inferred] Organize the trial by independently useful source
+programs. Apply proof and cache tests to each affected surface.
+Try [edits](0043.019-cross-file-edits.rfc.md),
+[entry conditions](0043.020-imported-preconditions.rfc.md)
+and [borrowed arenas](0043.021-borrowed-arenas.rfc.md).
+Require all three request controls and real bodies. Do not make
+a portability claim from the presence of one CLI test. Leave
+unchecked entries, stronger alias promises, postcondition
+summaries and new field reasoning for separate measured work.
+A separate checked caller plus a checked provider can cost
+more. Compare the same replay joined and split, and time a
+matched Rust algorithm separately from shipping Rust observations.
+
+[observed] [Astra](reviews/0043-sig251.astra.md),
+[Fable](reviews/0043-sig251.fable.md) and
+[Neon](reviews/0043-sig251.neon.md) requested revisions on all
+three. The amendments separate record arenas, make formal
+position explicit and require writeback tests against backing
+storage. A proof of faster execution is still outstanding.
+
+### Second review of calls
+
+[observed] [Astra](reviews/0043-sig252.astra.md),
+[Fable](reviews/0043-sig252.fable.md) and
+[Neon](reviews/0043-sig252.neon.md) raised capture, trap and
+runtime concerns. In laser-emit-c/src/emit_stmt.rs imported
+ByVal arguments already go through one _ca_ temporary before
+checks. In laser-ir/src/elaborate_stmt.rs mismatched labels get
+LSR0109. In laser-pilot/src/lib.rs run_frame uses private copies
+at public entry. Sunfish includes the compiler fingerprint in
+addition to the public interface.
+
+[inferred] Resolve these before admitting the forms. Refuse
+an unlowered edit in both engines. Require the parent write
+and the live element after failed growth. The new signatures
+cannot propagate Fail. Shared dispatcher handling of that
+outcome keeps existing calls working. Compare body traps by
+status, never rely on rollback or inspect edits after a trap.
+Native host callers must discard affected state. On precondition
+refusal, check unchanged storage directly. Only literal u32
+and bool values (including folded constants) enter the new
+predicate fragment, keyed by value. dash_append stays private
+in pattern.lsrk. A single K source graph builds the units
+with the same runtime. Do not link external arena descriptors.
+Assess nested elements separately only after all the stronger
+checks in 0043.021. Retain the scalar trial if that fails.
+
+### Executing across files
+
+[observed] Compiler 898d84cde, port
+[74a884c05](https://github.com/ccheever/laser/tree/74a884c05/examples/exact3),
+Apple Arm64. The same store, Dash and request sources were present
+at 5caf518f0. In scratch copies, all three 10-* signature
+reproductions now check unchanged. The nested and boolean
+declaration cases were covered by LLP 0043.017 and 0043.018.
+The two examples in the README selection section pass together
+on all three test arms. This covers the ordinary K signatures
+in request 10. It does not measure how many joins can go away.
+
+[observed] For the store use the pinned fa6a2bcc Rust tree,
+the port's oracle/base/harvest.py prepare step, the five
+environment paths set by oracle/run.py and the original
+store-vectors binary. Compare stdout to oracle/base/vectors.csv.
+Use generate from oracle/run.py to make the four tests below.
+Use the following six K files to reproduce the split build.
+Keep provider bodies and test logic unchanged.
+
+- fields.lsrk contains GsSpan and GsAllocator from types.lsrk
+  with pub added.
+- dense.lsrk and staged.lsrk are query/dense and save/staged
+  with imports of GsSpan. allocator.lsrk is store/allocator
+  with an import of GsAllocator. Copy the GS_NONE constant
+  where referenced.
+- mask.lsrk is query/mask.
+- app.lsrk imports both records in reverse order and all public
+  functions of those providers. Append oracle/query/replay,
+  the beginning of oracle/life/replay up to gs_replay_visible
+  (exclusive) and the generated tests. The joined control uses
+  the same text with declarations first and one GS_NONE.
+
+| Rust observation | Count | Joined and split |
+|---|---:|---|
+| dense | 13 | pass |
+| query | 48 | pass |
+| permute | 184 | pass |
+| alloc | 316 | pass |
+
+[observed] laser test app.lsrk --json ran Pilot, native O3
+and instrumented native. Release --lean wasm32 ran all four
+exports under Node. In a negative control, change one bit at
+byte 8 of dense, 40 of query and 28 of alloc. Replace the
+first permute pair's second index by the first. All four
+tests then fail on all three laser test arms. Flipping only
+byte 28 in the first permute row has no effect because
+gs_replay_permute reads the index at byte 24 as u32.
+
+[observed] Release --lean native build reports 107 elided and
+85 emitted checks for each graph. Joined reports 139/239
+Lean sites, split 119/204 across all six modules. The 35
+moved calls account for the difference. The joined residual
+list includes 15 call_requires. In laser-verify/src/witness_stmt.rs
+a local Call has a proof site. An imported BuiltinCall visits
+operands and forgets outputs and edits. lean_mask.rs keeps
+its preconditions checked. Inspecting emitted app.c confirms
+checked arithmetic and preconditions before gs_dense_piece.
+The split verify command alone reports the root, 94/152.
+Do not compare that number to the whole graph.
+
+[observed] Start the Dash trial from the two type files and
+the remaining replay and subset in [Dash replay](#dash-replay).
+Move accept.lsrk and pattern.lsrk together, leaving local
+copies of the constants. Expose dash_single, dash_active,
+dash_extend and dash_accept. Move cp_point, dash_verb,
+dash_load_verbs, dash_extent and dash_authored to staging.lsrk,
+which imports gp_P and gp_Verb. Expose the last three functions.
+Import only referenced names. Use the same frozen replay,
+release options and C caller. The five-file graph passed
+1,520/1,520 frames, then 844 u32 status and 30 bool tests on
+all three arms. The release Lean Wasm subset was 1,069,816
+bytes and ran the same 874 tests in Node. None of the five
+borrowed helpers was a Wasm export. This moves executable
+bodies for ordinary K builds. The selected native owner build
+still requires type-only dependencies.
+
+[observed] Also import only dash_extend. Feed 2.0 then -1.0
+to a four-byte arena, limit two, sound true and total holding
+the bits of 4.0. Expect false, one retained 2.0, sound false
+and the original total. All three test arms and 32 calls on
+one Wasm instance passed. Unused dash_accept remained hidden.
+
+### Comparing the dense query loop
+
+[observed] This measures gs_run_hash, not a shipping store.
+Use only the two dense functions, GsSpan and a public copy
+of gs_run_hash. Compare one file and a separate dense provider.
+Use --release --lean. The measured static archives compare
+byte for byte with the final compiler's builds. The Rust
+comparison is a local translation of the same algorithm
+with assertions matching requires, checked arithmetic,
+explicit wrapping hash operations and a status plus output
+entry. Use rustc 1.100.1, opt-level 3, overflow-checks yes,
+panic abort, lto no, one codegen unit. Use a separate rlib
+for the split dense helpers. Rust internal calls return
+pairs directly and the optimization boundaries may differ.
+Both variants use borrowed u64 slices with no heap work in
+the loop. The independent reference scans one bit at a time.
+
+[observed] For i from zero to 511 generate eight mask words
+and eight source words. Start state 17. Each draw updates
+state modulo 2^64 by multiplying by 6364136223846793005
+and adding one. For i modulo four use one draw, all ones,
+the intersection of three draws, or zero respectively.
+Draw one source word after each mask word. Pass the first
+(i/4) modulo nine words using integer division. Split unless
+i is divisible by seven, primary unless divisible by three.
+Check each answer against the reference on every iteration.
+The Rust port oracle above independently tests shipping
+behavior, without a shipping timing comparison here.
+
+[observed] Eleven alternating Rust/K/Rust and K/Rust/K
+triples for each boundary. Each process checks 128 passes
+through the 512 inputs. CPU is process user plus system time
+from wait4. Wall time covers only the measured loop. Divide
+K by Rust using the average of the two outer observations
+for the repeated implementation. Report median and full
+observed range. Last column is median absolute difference
+between outer CPU times divided by their mean.
+
+| Boundary | CPU K/Rust | Wall K/Rust | CPU variation |
+|---|---|---|---:|
+| Joined | 1.474 (1.392–1.575) | 1.942 (1.188–3.457) | 2.6% |
+| Split | 1.468 (1.433–1.580) | 1.498 (1.063–3.790) | 1.2% |
+
+[observed] Median process peak RSS was 2,656 KiB for each
+arm. Wall variation was 26% joined and 46% split. A shorter
+in-process trial also varied widely. No Wasm timings.
+
+[inferred] Keep Rust in production. Both CPU ranges favor the
+comparison implementation. We cannot attribute the gap to
+the module boundary from these numbers. Test eliminating
+redundant checks under verified facts and measure the cost
+of the status ABI before considering more language features.
+
+### Independent review of the changes
+
+[observed] [Astra](reviews/0043-sigcode254.astra.md) and
+[Neon](reviews/0043-sigcode254.neon.md) challenged warm reuse
+and argument capture. The revised regression checks a caller
+rebuild, executes a newly valid input, and puts an observable
+nontrapping edit after an earlier trapping argument. Direct
+native and Wasm entry checks observe unchanged state on
+precondition failure. [Astra](reviews/0043-sigcode256.astra.md)
+and [Neon](reviews/0043-sigcode256.neon.md) also reviewed the
+Wasm amendment. The arena-origin test now requires a caller
+miss by name and executes the relinked native library. Eighteen
+focused CLI tests passed across signatures, shared records,
+record calls and Wasm storage.
+
+## Evidence for loops that share a function
+
+[observed] Replayed the five [request 49 reductions](https://github.com/ccheever/laser/tree/0b618a2e6e/examples/exact3/feedback/repro)
+with compiler 2fc6d632e and its Lean 4.36 checker. Saved the
+actual .lsrw argument to each verify --lean invocation.
+A temporary Lean program imported LaserCheck and called
+checkFnMask in order, then checkOneStmt on failing bodies
+using the same hypothesis lists, enclosing loop cuts and tags
+as Checker.lean. No modified checker supplied a verdict.
+
+| Case | Lean approvals | First failing check |
+|---|---:|---|
+| prefix-loops | 4/7 | none |
+| key-cache | 8/25 | none |
+| scan | 0/3 | second loop, end variable 3 lacks both direct range bounds |
+| nested-search | 0/3 | inner loop, end variable 5 has no remaining facts |
+| full-queue | 2/34 | test function, first call inside the loop, post-call cut 2 |
+
+[observed] The scan's first loop has range facts for end at
+its head. After two possible breaks only a relation between
+end and the slice length mentions end. In nested-search
+the outer head has no facts after filtering multiple continues.
+The inner endpoint props was initialized by unsigned division.
+The Lean rule exprValueFitsTy needs two direct bounds for
+a variable. Witness generation currently offers the same
+indexed certificate to every break of one loop, likewise to
+every continue. Different incoming fact orders can defeat
+that certificate even when each path has the fact.
+
+[observed] In full-queue the many later view lengths fill
+all 32 tracked slots. Lean includes the guard for fresh
+loop variable 33. The first call's four postconditions in
+the witness omit that guard. In witness_ctrl.rs the guard
+candidate uses a lookup in the ordinary scalar map. The
+checker sees five hypotheses instead of four. The counted
+loop's entry, back, normal exit, endpoint and write checks
+all passed. The actual [state port](https://github.com/ccheever/laser/blob/0b618a2e6e/examples/exact3/engine/core-engine/state/BLOCKERS.md)
+expanded its first seven cases to avoid this failure.
+
+[inferred] Fix producer and checker agreement before trying
+a stronger abstract domain. Can we restore ordinary loops
+using the existing proof language and the exact checked
+edges? Consider preserving stable fact order, individually
+proved branch joins or changing edge identities. Compare
+producer time, certificate size, checker costs, proof strength
+and independence. Do not let an untracked operand become an
+assumed value. Require invalidation on mutations and keep
+checks for possible overflow, invalid tails and bounds errors.
+
+### Which loops should we repair first?
+
+[observed] [Astra](reviews/0043-loops257.astra.md),
+[Fable](reviews/0043-loops257.fable.md) and
+[Neon](reviews/0043-loops257.neon.md) independently
+recommended aligning the serialized induction variable and
+proving each jump against the facts at its source. Astra
+also asked to audit retries and distinguish breaks from
+normal exits. Fable called out division endpoints. Neon
+suggested lifetime-based slot reuse as an alternative.
+
+[observed] I reproduced both authoring costs in scratch
+copies from the same port revision. The state vectors
+with the first seven cases put in a loop failed at function
+72, with 772/890 sites approved. Inlining the paint property
+search into the reader left 2134/2861 sites approved and
+functions 79, 128 and 132 failed. The first failed check in
+79 was a variable upper endpoint with no direct bounds.
+Unmodified state and paint passed at 844/907 and 2274/2863.
+The rewrites change the denominator. Compare behavior against
+the Rust vectors and measure proof changes on identical inputs.
+
+[inferred] Keep the ordinary language. Try
+[guard agreement](0043.022-counted-guards.rfc.md),
+[edge proofs](0043.023-loop-edge-proofs.rfc.md) and
+[endpoint ranges](0043.024-loop-endpoints.rfc.md).
+Sorting cannot restore a missing fact or reconcile distinct
+derivations. Slot reassignment changes identity throughout
+a function. Defer both. Check the restored loops, mutations
+and unchanged packages before drawing conclusions about
+coverage or speed. No production decision follows from
+better static coverage alone.
+
+[observed] [Astra](reviews/0043-loops258.astra.md),
+[Fable](reviews/0043-loops258.fable.md) and
+[Neon](reviews/0043-loops258.neon.md) challenged the
+proposed use of statement positions as edge identities.
+Their alternatives include stable incoming fact order,
+a checked choice among proof lists and jump ordinals.
+
+[inferred] Try the producer alone first. Stage the trials
+to separate order from missing endpoint facts. Require
+exact list order for the guard, an old-checker control,
+and observable results in addition to coverage. Inspect
+the generated loop before claiming fewer dynamic checks.
+
+[observed] In the second round [Astra](reviews/0043-loops259.astra.md),
+[Fable](reviews/0043-loops259.fable.md) and
+[Neon](reviews/0043-loops259.neon.md) agreed to stage
+the experiments. A later join cannot change earlier jumps.
+Fable flagged holes in a prefix when a fact disappears.
+
+[inferred] Keep the checker fixed. Try only earlier joins,
+keep the exact positions of surviving facts where possible,
+and use an ordinary certificate verified in all contexts.
+A dropped position cannot excuse a failed proof. Stop
+when the five reductions and both rewrites pass the old
+checker, negative controls fail, unchanged inputs lose no
+sites and witness size and time are acceptable. Do not
+extend the wire format for a hypothetical future need.
+
+[observed] After the broad trials, [Astra](reviews/0043-loops260.astra.md),
+[Fable](reviews/0043-loops260.fable.md) and
+[Neon](reviews/0043-loops260.neon.md) supported testing
+a single isolated retry. Fable asked for byte comparisons,
+explicit precedence and per-function approval sets.
+Neon pointed out that unrelated mismatches remain open.
+Astra requested guard lifetimes and full rollback checks.
+
+## Compiler identity during the port
+
+[observed] [Request 50](https://github.com/ccheever/laser/blob/0b618a2e6e/examples/exact3/feedback/COMPILER-REQUESTS.md#50-identify-the-compiler-used-for-an-audit)
+fails with an unknown command on 9e7fb24d2. In
+crates/laser-cli/src/build_cmd.rs, git_rev_short runs Git
+from the caller's working directory. With separate port
+and compiler checkouts, generated files can credit an
+unrelated revision. LLP 0015.002 already supplies a
+compile-time compiler source fingerprint.
+
+[observed] eb374b3ab prints package version, build HEAD and
+the tracked source fingerprint on one line. In response to
+[Astra](reviews/0043-loopcode263.astra.md) and [Neon](reviews/0043-loopcode263.neon.md)
+the fingerprint includes the CLI build script. Incremental
+checks passed for archives (unknown), loose and packed refs,
+linked and detached checkouts and reftable. In a different
+repository C and Rust banners both credited eb374b3ab709.
+Record binary, toolchain and external Lean versions separately.
+
+## Loop results
+
+[observed] Compared 2fc6d632e to 9e7fb24d2 with the
+original Lean executable throughout. The guard alone
+recovered full-queue and bounded state. General reordering
+passed all five small cases but failed the restored reader.
+A prefix applied to every endpoint also broke previously
+passing paint code. Only the selective retry met both gates.
+The following measurements use the same K input in each
+pair. A passing cutpoint check still leaves unproved
+operations checked at runtime.
+
+| Input | Before | After | Extra witness bytes |
+|---|---:|---:|---:|
+| Queue | 2/34 | 33/34 | 32 |
+| Key cache | 8/25 | 8/25 | 0 |
+| Nested search | 0/3 | 1/3 | 1192 |
+| Prefix | 4/7 | 4/7 | 0 |
+| Scan | 0/3 | 2/3 | 289 |
+| State as ported | 844/907 | 844/907 | 0 |
+| State with seven steps rolled up | 772/890 | 828/890 | 35 |
+| Paint as ported | 2274/2863 | 2274/2863 | 33 |
+| Paint with lookup inlined | 2134/2861 | 2270/2861 | 4799 |
+
+[observed] All nine passed. Comparing function masks found
+226 newly approved sites and no loss. The unmodified paint
+test at index 134 also needed the fresh guard, with no mask
+change. All 23 other assemblies from the previous calls
+trial kept identical witnesses, 17,759,022 bytes, the same
+verdicts and 14,542/20,327 approvals. This preserves the
+previously documented failures too. These are overlapping
+programs and comparisons, not counts of unique operations.
+
+[observed] The restored state test keeps 39 bounds checks,
+17 overflow checks and six slice takes across its package.
+Scan still checks addition. The small paint search retains
+multiplication and tail checks. Generated C for scan reads
+the byte after the loop guard, increments directly and
+calls laser_u32_add_checked on accumulation. The unused
+product in the small paint example is poor speed evidence.
+
+[observed] Used the state and paint suites from the above
+port revision, including their archived Rust vectors
+(67 selected state cases and 670 paint rows). On original
+and restored sources, 81 state and 76 paint tests passed
+per version in native optimized, native instrumented,
+Pilot and separate release Wasm calls. I did not replace
+the shipping engine. For the two small reductions, a
+separate Rust driver checked 13,654 scan inputs and 4,320
+paint inputs against the release ABI. This includes empty
+ranges, offsets past the end, skipped and invalid tails,
+and scan lengths 65535, 65536 and 65537. Rust used
+checked_add and overflow checks. The large additions
+trapped where the reference reported overflow.
+
+### Verification cost
+
+[observed] Seven alternating before/after pairs per group
+on the shared host. CPU is the summed verifier process tree
+time from wait4. Lean replay is a separate run on the saved
+witnesses. Peak memory is the largest process RSS in the
+group. The table gives medians in ms and KiB. Ratios are
+paired new/old CPU medians and observed ranges.
+
+| Group | Verify CPU | CPU ratio | Lean CPU | Peak RSS |
+|---|---:|---:|---:|---:|
+| Five reductions | 118.8 → 118.2 | 0.996 (0.935–1.039) | 29.5 → 29.9 | 7824 → 7744 |
+| Restored ports | 2304.1 → 2326.8 | 1.012 (0.954–1.026) | 139.0 → 140.8 | 82288 → 82416 |
+| Original ports | 2235.8 → 2250.9 | 1.018 (0.968–1.038) | 145.9 → 145.2 | 82384 → 82384 |
+
+[observed] For the same groups, median CLI elapsed time
+less its reported Lean phase was 179 → 124, 3094 → 3582
+and 2643 → 2674 ms. These include front-end work.
+Restored end-to-end wall ratios ranged from 0.66 to 1.78.
+The extra pass has a cost. There is insufficient evidence
+for a compilation speed claim.
+
+[observed] Runtime measured separately on 12,000 calls per
+process, 4096 bytes, first low byte at 2825, positions
+cycling through 0 to 66. Eleven alternating Rust/K/Rust
+and K/Rust/K triples, same checksum, release Lean build and
+optimized Rust with overflow checks on. Median K/Rust
+CPU was 0.938 (0.858–1.072), wall 0.934 (0.597–1.348)
+and RSS 2464 KiB for both. This isolates a synthetic scan.
+No shipping Rust timing or integrated parity follows.
+
+### Review of replay
+
+[observed] [Astra](reviews/0043-loopcode261.astra.md) and
+[Neon](reviews/0043-loopcode261.neon.md) prompted the lazy
+rebuild, length forms and a guard against new function
+notes. In the [second review](reviews/0043-loopcode262.astra.md)
+Astra asked to keep the write set constant while changing
+just the second jump. Added that control. The three
+previous tests in outcomes/replay.rs were missing from
+the integration test root. All six now run.
+
+[observed] [Neon](reviews/0043-loopcode262.neon.md)
+questioned the temporary diagnostic table. In witness.rs
+the shared fields written before selection are contract
+index ranges, identical for both attempts, and projection
+counters. A counted loop excludes projection. Only the
+selected builder contributes site records, function notes
+and result hints. Checker.lean checkFnMask clears all
+approvals and ensures on a failed cut. There is no
+approved first-pass set to lose in the targeted function.
+
+[inferred] Keep these producer changes and the old checker.
+The octagon's false-guard proposal is still limited to
+candidate generation. Exit facts must pass normal and
+break proofs independently. Separate evolving the abstract
+domain from this repair. Start expressions and arithmetic
+endpoints have different rules from variable endpoints.
+One retry can still fail. Do not assume a stronger fact
+or change runtime behavior to make verification pass.
+
+## Next evidence
+
+[observed] [Passing behavior](0043.025-passing-behavior.research.md)
+compares actual Rust targets, 17 rejected K declarations
+and two experiments with ordinary K functions.

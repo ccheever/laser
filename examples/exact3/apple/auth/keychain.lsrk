@@ -115,3 +115,12 @@ pub fn aa_text(kind: u32, a,b,c: Slice[u8], status: i32, edit dst: Slice[u8]) ->
 	if kind==22: return gr_put(edit dst:,p: 0,s: b"auth.session")
 	if kind==23: return gr_put(edit dst:,p: 0,s: b"1")
 	return gr_NONE
+
+// Room for three borrowed strings and the longest fixed diagnostic.
+// Bound each term before addition. Zero means the ABI cannot lend it.
+@export_abi
+pub fn aa_text_room(a,b,c: u64) -> u32:
+	if a>4294967295 or b>4294967295 or c>4294967295: return 0
+	let size=a+b+c+128
+	if size>4294967295: return 0
+	return as_u32(size)

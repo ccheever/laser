@@ -43,4 +43,19 @@ fn main() {
             println!("{round},{},{},{}", ns[0], ns[1], sums[0]);
         }
     }
+    // SAFETY: getrusage initializes the output on success.
+    let mut r = std::mem::MaybeUninit::<libc::rusage>::uninit();
+    assert_eq!(
+        unsafe { libc::getrusage(libc::RUSAGE_SELF, r.as_mut_ptr()) },
+        0
+    );
+    let rss = unsafe { r.assume_init() }.ru_maxrss;
+    println!(
+        "peak_combined_rss_kib={}",
+        if cfg!(target_os = "macos") {
+            rss / 1024
+        } else {
+            rss
+        }
+    );
 }

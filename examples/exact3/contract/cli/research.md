@@ -689,3 +689,59 @@ timeouts. This includes all 538 application tests, 1,138 filesystem
 comparisons and 2,246 warnings. Application and directory generators
 each processed one million inputs. An unmodified CLI and dependent
 suite over this adapter is still needed for integration.
+
+## Warning order and SDK root inputs on 91ed8193
+
+The grant host had selected the base table by name and prepended a
+child-process use to the other candidates. The new schedule accepts
+the locale handles and the final IO state and does both in K. The
+host maps the selected ID back to borrowed keys. A malformed Strings
+with no base table continues to fail only when a read is needed. The
+Rust transcript now includes 24 combinations of table position, no
+table argument, and three kinds of child-process use or its absence.
+Each compares full diagnostics and their order. A mutation that
+rejected exactly four output words escaped at first. The child-only
+case now detects it. The sample refused 40 of 40 changes after adding
+that case. The directory comparisons include other locales containing
+a purpose key that the selected table can lack.
+
+SDK discovery uses four invocations harvested from the Rust checkout
+tests. Stable names stand in for temporary paths during the three-arm
+replay. The installed binary still runs under the actual checkout and
+its copy outside it in the unmodified tests. All 71 SDK comparisons
+passed in the first run at this pin.
+
+Nine optimized batches of 2,000 quoted strings on the shared Linux
+host gave medians of 4.677 ms for Rust and 22.174 ms for K at this
+pin, about 4.74 times as long for K. The allocation probe counted
+28,000 calls requesting 9,998,000 bytes for Rust and 2,000 calls
+requesting 426,000 bytes for the adapter output. K also borrowed
+1,024 stack bytes. This measures cumulative requested allocation,
+with no peak resident memory measurement. Run ./check.sh bench.
+
+The first root run with 91ed8193 ran out of shared disk space while
+copying files for mutant 21 of excerpt. That invalidated the sample.
+The audit now records the underlying command error if the output
+table was never created. The root driver requires fresh reports
+whose Rust and compiler pins match the run.
+
+## Filesystem and schema refresh at 513a16a27
+
+The published filesystem host now supplies a target OS flag and retains
+a directory stream for the new host operations. The CLI uses the
+upstream join and its eight base 006 inputs in a temporary directory.
+A direct comparison with that join in the original filesystem directory
+gave identical output bytes. The two host files are upstream lib.rs
+and host.rs with the generated include made relative.
+
+Module schema now uses ms_materialize. K converts its published results
+to typed binary rows. The upstream adapter moves fields into the Rust
+types without running a serde decoder on those results. Keep the
+separate crate graph to compare original and adapted schema calls in
+the same process. The CLI resolver still uses a local missing-file
+helper until the session group publishes its interface.
+
+The long mutation run can span a dependency refresh. Before integration,
+the driver compares both path dependency joins and the filesystem host
+with the staged builds. A difference triggers a complete paths check.
+This avoids linking an old K interface to a newly published host.

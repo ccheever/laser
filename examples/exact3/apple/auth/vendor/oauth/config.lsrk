@@ -165,33 +165,31 @@ pub fn oa_url(s: Slice[u8],role: u32,edit tmp: Slice[u8]) -> u32:
 pub fn oa_field(s: Slice[u8],role: u32) -> bool:
   facets no_gc, fuel
   if role==7: return sec_name(name: s,app: true)==0
+  return oa_piece(s:,role:,prior: 1)==2
+
+// UTF-8 pieces share one scalar state. 0 refuses, 1 is still blank,
+// 2 has seen non-whitespace. A new field starts with state 1.
+@export_abi
+pub fn oa_piece(s: Slice[u8],role,prior: u32) -> u32:
+  facets no_gc, fuel
   var i: u32=0
-  var any=false
+  var any=prior
   while i<s.len:
     let v=base_scalar(s:,at: i)
     let x=as_u32(v)
-    if x==0xffffffff or base_control(x): return false
+    if x==0xffffffff or base_control(x): return 0
     if base_whitespace(x):
-      if role==6: return false
+      if role==6: return 0
     else:
-      any=true
+      any=2
     i=as_u32(v>>32)
   return any
 
 @export_abi
 pub fn oa_config(issuer,auth,token,callback,client,secret,scopes: Slice[u8],edit tmp: Slice[u8],edit decoded: Slice[u8],edit mapped: Slice[u8],edit endpoint: Slice[u8],edit urls: Slice[u32]) -> u32:
   facets no_gc, fuel
-  if oa_url(s: issuer,role: 0,edit tmp:)==0: return 1
-  if oa_http(s: issuer,edit decoded:,edit mapped:,edit dst: endpoint)==0: return 1
-  if oa_url(s: auth,role: 1,edit tmp:)==0: return 2
-  let size=oa_http(s: auth,edit decoded:,edit mapped:,edit dst: endpoint)
-  if size==0: return 2
-  urls[0]=size
-  if oa_url(s: token,role: 2,edit tmp:)==0: return 3
-  let nbytes=oa_http(s: token,edit decoded:,edit mapped:,edit dst: endpoint.tail_mut(size))
-  if nbytes==0: return 3
-  urls[1]=nbytes
-  if oa_url(s: callback,role: 3,edit tmp:)==0: return 4
+  let failure=oa_endpoints(issuer:,auth:,token:,callback:,edit tmp:,edit decoded:,edit mapped:,edit endpoint:,edit urls:)
+  if failure!=0: return failure
   if not oa_field(s: client,role: 5): return 5
   var i: u32=0
   var p: u32=0
@@ -387,3 +385,38 @@ pub fn oa_open(issuer,auth,token,callback,client,secret,scopes: Slice[u8],edit t
   if r>8:
     let _=oa_save(edit m:,edit d:,k: OA_SCOPE,s: tmp.take(r-8))
   return 0
+
+// Validation alone does not require a controller bank or framed scopes.
+@export_abi
+pub fn oa_endpoints(issuer,auth,token,callback: Slice[u8],edit tmp: Slice[u8],edit decoded: Slice[u8],edit mapped: Slice[u8],edit endpoint: Slice[u8],edit urls: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if oa_url(s: issuer,role: 0,edit tmp:)==0: return 1
+  if oa_http(s: issuer,edit decoded:,edit mapped:,edit dst: endpoint)==0: return 1
+  if oa_url(s: auth,role: 1,edit tmp:)==0: return 2
+  let size=oa_http(s: auth,edit decoded:,edit mapped:,edit dst: endpoint)
+  if size==0: return 2
+  urls[0]=size
+  if oa_url(s: token,role: 2,edit tmp:)==0: return 3
+  let nbytes=oa_http(s: token,edit decoded:,edit mapped:,edit dst: endpoint.tail_mut(size))
+  if nbytes==0: return 3
+  urls[1]=nbytes
+  if oa_url(s: callback,role: 3,edit tmp:)==0: return 4
+  return 0
+
+@export_abi
+pub fn oa_query_room(bytes: u64) -> u64:
+  return oa_capacity(used: bytes,factor: 9,extra: 16)
+
+// The ABI bounds every slice individually. Bound before multiplication,
+// before copying scope frames, and before narrowing to a host index.
+@export_abi
+pub fn oa_config_room(urls,scopes,client,secret: u64,edit sizes: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  let query=oa_query_room(urls)
+  if query==0 or scopes>4294967295 or client>4294967295 or secret>4294967295: return false
+  let tmp=query+scopes
+  let bank=tmp*3+client+secret
+  if bank>4294967295: return false
+  sizes[0]=tmp
+  sizes[1]=bank
+  return true

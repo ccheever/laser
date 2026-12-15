@@ -1,0 +1,55 @@
+// Reader signatures and row addresses share a three-word hash. Compare
+// bytes on every hit, including distinct empty and absent fields.
+fn lo_units_copy_hash(text: Slice[u8], a,b,c: u64) -> u32:
+	facets no_gc, fuel
+	var hash: u32=2166136261
+	for j in 0..<3:
+		var key=a
+		if j==1: key=b
+		if j==2: key=c
+		hash=(hash^as_u32(key))*%16777619
+		if key!=0xffffffffffffffff:
+			let start=as_u32(key>>32)
+			let n=as_u32(key)
+			for i in 0..<n:
+				hash=(hash^as_u32(text[start+i]))*%16777619
+	return hash
+
+// Reverse insert so a lookup visits rows in their original order.
+fn lo_units_copy_maps(rows, units, declarations: Slice[u64], text: Slice[u8], edit cells: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	let n=rows.len/5
+	let m=declarations.len/5
+	let base=2+2*n
+	for i in 0..<n:
+		cells[2+i]=0
+	for j in 0..<m:
+		cells[base+j]=0
+	for i in 0..<n:
+		let r=n-1-i
+		if units[4*r+3]==2:
+			let hash=lo_units_copy_hash(text:, a: rows[5*r+1], b: units[4*r+2], c: rows[5*r])
+			let head=2+hash%n
+			cells[2+n+r]=cells[head]
+			cells[head]=as_u64(r)+1
+	for j in 0..<m:
+		let r=m-1-j
+		let hash=lo_units_copy_hash(text:, a: declarations[r*5], b: declarations[r*5+1], c: 0xffffffffffffffff)
+		let head=base+hash%m
+		cells[base+m+r]=cells[head]
+		cells[head]=as_u64(r)+1
+
+fn lo_units_readers(rows, units: Slice[u64], text: Slice[u8], signature: Slice[u64], entering, checked: bool, edit cells: Slice[u64], edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/5
+	let hash=lo_units_copy_hash(text:, a: signature[0], b: signature[1], c: signature[2])
+	var cursor=cells[2+hash%n]
+	for step in 0..<n:
+		if cursor==0: break
+		let i=as_u32(cursor)-1
+		cursor=cells[2+n+i]
+		if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+			let status=lo_units_price_event(rows:, position: 0, index: i, entering:, checked:, edit cells: state)
+			if status!=0: return status
+			cells[0]+=1
+	return 0

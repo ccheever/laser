@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
 build.lsrk	12	1	==	!=	refused	5	return at-start==arg.len and help.eq_at(start,arg)
-build.lsrk	19	1	release	true	refused	4	if release:
+build.lsrk	19	1	release	true	refused	5	if release:
 build.lsrk	26	1	not	(removed)	refused	4	if not mac_has_arg(help:,arg:b"-cas-path"): return n
-build.lsrk	26	1	not mac_has_arg(help:,arg:b"-cas-path")	false	refused	5	if not mac_has_arg(help:,arg:b"-cas-path"): return n
+build.lsrk	26	1	not mac_has_arg(help:,arg:b"-cas-path")	false	refused	4	if not mac_has_arg(help:,arg:b"-cas-path"): return n
 build.lsrk	39	1	true	false	refused	4	if tag==4: return mac_digest_step(data:b"",eof:true,edit state:,edit dst:)
-build.lsrk	41	1	!=	==	refused	4	if tag==2 and base_validate(data)!=as_u64(data.len): return 1
+build.lsrk	41	1	!=	==	refused	5	if tag==2 and base_validate(data)!=as_u64(data.len): return 1
 build.lsrk	43	1	tag==1	false	refused	4	if tag==1: return 1
-build.lsrk	43	1	==	!=	refused	4	if tag==1: return 1
+build.lsrk	43	1	==	!=	refused	5	if tag==1: return 1

@@ -17,13 +17,13 @@ fn main() {
         let mut dst = vec![0; d.len() * 2 + 100 + d[3] as usize + d[6] as usize];
         plans += 1;
         while !calls.is_empty() {
-            let (op, id, n) = (calls[0], calls[1], calls[2] as usize);
-            let (expected, rest) = calls[3..].split_at(n);
-            let len = cp_lists_query(d, s, op, id, 0, &mut dst).unwrap() as usize;
+            let (op, id, arg, n) = (calls[0], calls[1], calls[2], calls[3] as usize);
+            let (expected, rest) = calls[4..].split_at(n);
+            let len = cp_lists_query(d, s, op, id, arg, &mut dst).unwrap() as usize;
             if n != len || expected != &dst[..n] {
                 if mismatches < 10 {
                     eprintln!(
-                        "{path:?} {op} {id}: expected {expected:?} got {len} {:?}",
+                        "{path:?} {op} {id} arg={arg}: expected {expected:?} got {len} {:?}",
                         &dst[..n]
                     );
                 }

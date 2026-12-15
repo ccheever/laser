@@ -1,5 +1,6 @@
 from pathlib import Path
 import json,os,subprocess as sp,sys,re,shutil
+from cargo_results import summaries
 from portable import root,rust,actor,name,work,display
 copy=work/'workspace'
 # A fresh copy prevents stale subjects and fixture changes from leaking in.
@@ -27,10 +28,10 @@ for pkg in [package,dependent]+(['exact-session-verify'] if actor else []):
     with log.open('w') as f:
         res=sp.run(cmd,cwd=copy,stdout=f,stderr=sp.STDOUT)
     output=log.read_text()
-    counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',output)
+    counts=summaries(output)
     record=dict(command=' '.join(cmd),passed=sum(int(x) for x,y,z in counts),failed=sum(int(y) for x,y,z in counts),ignored=sum(int(z) for x,y,z in counts),exit=res.returncode)
     if res.returncode:
-        record['failures']=re.findall(r'^test (.*) \.\.\. FAILED',output,re.M)
+        record['failures']=list(dict.fromkeys(re.findall(r'^test (.*) \.\.\. FAILED',output,re.M)))
         record['diagnostics']=[s[:440] for s in re.findall(r'panicked at ([^\n]+\n[^\n]+(?:\n  (?:left|right): [^\n]+)*)',output)]
         if not record['failures']: record['output']=output[-1500:]
     stats[pkg]=record
@@ -43,7 +44,7 @@ if not actor:
     cmd=[sys.executable,root/'oracle/model_tests.py']
     res=sp.run(cmd,text=True,capture_output=True)
     output=res.stdout+res.stderr
-    counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',output)
+    counts=summaries(output)
     a,b,c=map(int,counts[0]) if counts else (0,0,0)
     record=dict(command='python3 oracle/model_tests.py',passed=a,failed=b,ignored=c,exit=res.returncode)
     if res.returncode or not a:

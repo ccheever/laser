@@ -1,0 +1,175 @@
+// A Contract name may begin with an underscore and continue with a
+// hyphen followed by a letter. Module operation names have separate rules.
+fn ms_contract_name(s: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if at>=s.len or (not cs_alpha(s[at]) and s[at]!=95): return at
+	return cs_ident_tail(src: s, start: at+1)
+
+fn ms_field_name(s: Slice[u8], at, colon: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let end=ms_contract_name(s:, at:)
+	if end==at: return ms_contract_token(s:, start: at, msg: b"expected a name, found ", edit dst:)
+	let next=ms_space(s:, i: end)
+	if next==s.len: return ms_parse_fail(msg: b"expected \x60:\x60, found \x60}\x60", edit dst:)
+	if next!=colon: return ms_contract_token(s:, start: next, msg: b"expected \x60:\x60, found ", edit dst:)
+	return 0
+
+fn ms_list_refusal(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_parse_fail(msg: b"a list maximum is a positive integer literal up to 4294967295, as in \x60number[64]\x60", edit dst:)
+
+fn ms_retired_list(inner: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: b"write \x60"): return -1
+	let optional=inner.len>0 and inner[inner.len-1]==63
+	if optional:
+		if not ms_put(edit dst:, edit n:, v: b"option<"): return -1
+	for i in 0..<inner.len:
+		if cs_space(inner[i]) or (optional and i==inner.len-1): continue
+		if not ms_put(edit dst:, edit n:, v: inner.tail(i).take(1)): return -1
+	if optional:
+		if not ms_put(edit dst:, edit n:, v: b">"): return -1
+	if not ms_put(edit dst:, edit n:, v: b"[]\x60: a list type is \x60T[]\x60, as in TypeScript"): return -1
+	return -3-as_i64(n)
+
+fn ms_type_depth(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_parse_fail(msg: b"types nest more than 128 levels deep", edit dst:)
+
+// Record wrappers from the inside out, then publish the enclosing rows
+// first. Each iteration consumes a postfix or closes a generic argument.
+fn ms_source_type(s, owner: Slice[u8], result: bool, edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	var kinds: FixedArray[u32,128]=fixed_new()
+	var bounds: FixedArray[u32,128]=fixed_new()
+	var opens: FixedArray[u32,128]=fixed_new()
+	var level: u32=0
+	var depth: u32=0
+	var lo=ms_space(s:, i: 0)
+	var hi=lo
+	var pos=lo
+	while true:
+		hi=ms_contract_name(s:, at: lo)
+		if hi==lo:
+			if lo==s.len: return ms_parse_fail(msg: b"expected a name, found \x60}\x60", edit dst:)
+			return ms_contract_token(s:, start: lo, msg: b"expected a name, found ", edit dst:)
+		let name=s.tail(lo).take(hi-lo)
+		if cs_is_reserved(name):
+			let size=cs_reserved_message(w: name, edit dst:)
+			if size==CS_NONE: return -1
+			return -3-as_i64(size)
+		pos=ms_space(s:, i: hi)
+		let generic=pos<s.len and s[pos]==60
+		let old=ms_is_text(a: name, b: b"list") and generic
+		let opt=ms_is_text(a: name, b: b"option")
+		let enumeration=ms_is_text(a: name, b: b"enum")
+		if not generic and (opt or enumeration):
+			if pos==s.len: return ms_parse_fail(msg: b"expected \x60<\x60, found \x60}\x60", edit dst:)
+			return ms_contract_token(s:, start: pos, msg: b"expected \x60<\x60, found ", edit dst:)
+		if old or opt:
+			if level==128: return ms_type_depth(edit dst:)
+			if old: opens[level]=pos+1
+			level+=1
+			lo=ms_space(s:, i: pos+1)
+			continue
+		if generic and ms_is_text(a: name, b: b"Id"):
+			let id=ms_space(s:, i: pos+1)
+			if ms_contract_name(s:, at: id)==id: return ms_contract_token(s:, start: id, msg: b"expected a name, found ", edit dst:)
+			return ms_parse_fail(msg: b"expected a scalar, named record, list or option", edit dst:)
+		if enumeration or (ms_is_text(a: name, b: b"action") and not generic): return ms_parse_fail(msg: b"expected a scalar, named record, list or option", edit dst:)
+		break
+	while true:
+		while pos<s.len and s[pos]==91:
+			if depth==128: return ms_type_depth(edit dst:)
+			let a=ms_space(s:, i: pos+1)
+			let close=ms_char(s:, i: a, c: 93)
+			if close==s.len: return ms_list_refusal(edit dst:)
+			if close>a:
+				let b=ms_rtrim(s:, i: close)
+				if not ms_digit(s[a]): return ms_list_refusal(edit dst:)
+				if b-a>1 and s[a]==48 and ms_digit(s[a+1]): return ms_parse_fail(msg: b"a decimal number cannot have leading zeroes; write the decimal value without leading zeroes (10 for decimal ten, 8 for octal 010)", edit dst:)
+				let bound=ms_uint32(s.tail(a).take(b-a))
+				if bound==0: return ms_list_refusal(edit dst:)
+				bounds[depth]=bound
+			kinds[depth]=7
+			depth+=1
+			pos=ms_space(s:, i: close+1)
+		if pos<s.len and s[pos]==63:
+			if depth>0 and kinds[depth-1]==6: return ms_nested_optional(edit dst:)
+			if depth==128: return ms_type_depth(edit dst:)
+			kinds[depth]=6
+			depth+=1
+			pos=ms_space(s:, i: pos+1)
+			if pos<s.len and s[pos]==63: return ms_nested_optional(edit dst:)
+		if level==0: break
+		if pos==s.len: return ms_parse_fail(msg: b"expected \x60>\x60, found \x60}\x60", edit dst:)
+		if s[pos]!=62: return ms_contract_token(s:, start: pos, msg: b"expected \x60>\x60, found ", edit dst:)
+		level-=1
+		if opens[level]!=0: return ms_retired_list(inner: s.tail(opens[level]).take(pos-opens[level]), edit dst:)
+		if depth==128: return ms_type_depth(edit dst:)
+		kinds[depth]=6
+		depth+=1
+		pos=ms_space(s:, i: pos+1)
+	if pos<s.len:
+		if s[pos]!=44: return ms_type_tail(v: s, owner:, at: pos, edit dst:)
+		if ms_space(s:, i: pos+1)<s.len: return ms_parse_fail(msg: b"expected one field", edit dst:)
+	let v=s.tail(lo).take(hi-lo)
+	var pending=depth
+	while pending>0:
+		pending-=1
+		opens[pending]=n
+		if not ms_open(tag: 50, edit dst:, edit n:): return -1
+		if not ms_integer(tag: 2, value: kinds[pending], edit dst:, edit n:): return -1
+	var k: u32=9
+	if result and depth==0 and ms_is_text(a: v, b: b"unit"): k=0
+	if ms_is_text(a: v, b: b"bool") or ms_is_text(a: v, b: b"boolean"): k=1
+	if ms_is_text(a: v, b: b"int"): k=2
+	if ms_is_text(a: v, b: b"number"): k=3
+	if ms_is_text(a: v, b: b"string"): k=4
+	if ms_is_text(a: v, b: b"bytes"): k=5
+	let start=n
+	if not ms_open(tag: 50, edit dst:, edit n:): return -1
+	if not ms_integer(tag: 2, value: k, edit dst:, edit n:): return -1
+	if k==2 or k==3:
+		if not ms_defaults(kinds: b"00", edit dst:, edit n:): return -1
+	else if k==4 or k==5:
+		if not ms_defaults(kinds: b"0", edit dst:, edit n:): return -1
+	else if k==9:
+		if not ms_str(v:, edit dst:, edit n:): return -1
+	let done=ms_close(edit dst:, start:, n:)
+	for j in 0..<depth:
+		let open=opens[j]
+		if kinds[j]==7:
+			if bounds[j]==0:
+				if not ms_defaults(kinds: b"0", edit dst:, edit n:): return -1
+			else:
+				if not ms_integer(tag: 2, value: bounds[j], edit dst:, edit n:): return -1
+		let sealed=ms_close(edit dst:, start: open, n:)
+	return 0
+
+fn ms_stream_mode(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	var k: u32=0
+	var cap: u32=16
+	if not ms_is_text(a: s, b: b"latest-value"):
+		let p=ms_char(s:, i: 0, c: 40)
+		if p>=s.len or s[s.len-1]!=41: return ms_parse_fail(msg: b"a stream needs latest-value, lossless(n) or loss-tolerant(n)", edit dst:)
+		cap=ms_uint32(s.tail(p+1).take(s.len-p-2))
+		if cap==0: return ms_parse_fail(msg: b"a stream needs positive capacity", edit dst:)
+		if ms_is_text(a: s.take(p), b: b"lossless"):
+			k=1
+		else if ms_is_text(a: s.take(p), b: b"loss-tolerant"):
+			k=2
+		else:
+			return ms_parse_fail(msg: b"unknown stream policy", edit dst:)
+	let start=n
+	if not ms_open(tag: 51, edit dst:, edit n:): return -1
+	if not ms_integer(tag: 2, value: k, edit dst:, edit n:): return -1
+	if not ms_integer(tag: 2, value: cap, edit dst:, edit n:): return -1
+	let done=ms_close(edit dst:, start:, n:)
+	return 0
+
+fn ms_nested_optional(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_parse_fail(msg: b"nested optional \x60T??\x60 is refused to prevent silent collapse of \x60none\x60; write \x60option<option<T>>\x60 explicitly when two layers of absence are intended", edit dst:)

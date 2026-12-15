@@ -1,0 +1,399 @@
+// WebAssembly numeric operators as wasmi_core 2.0.5 evaluates them, on
+// u64 cells (i32 and f32 in the low half). The translator folds
+// immediates with the same functions the executor runs, as wasmi does.
+// A NaN result is compared by class (WORKAROUNDS R4): K converts float
+// bits canonically, so payloads are not reproduced.
+// @ref LLP 0041#parallel-handoff — K owns the arithmetic and its traps.
+
+fn wb_b(x: bool) -> u64:
+	if x: return 1
+	return 0
+
+fn wb_s32(x: u64) -> i32:
+	return as_i32(as_u32(x&0xffffffff))
+
+fn wb_s64(x: u64) -> i64:
+	return as_i64(x)
+
+fn wb_f32(x: u64) -> f32:
+	return f32_from_bits(as_u32(x&0xffffffff))
+
+fn wb_f64(x: u64) -> f64:
+	return f64_from_bits(x)
+
+fn wb_from32(x: f32) -> u64:
+	return as_u64(f32_to_bits(x))
+
+fn wb_from64(x: f64) -> u64:
+	return f64_to_bits(x)
+
+fn wb_is_nan32(x: u64) -> bool:
+	return (x&0x7fffffff)>0x7f800000
+
+fn wb_is_nan64(x: u64) -> bool:
+	return (x&0x7fffffffffffffff)>0x7ff0000000000000
+
+// A quiet NaN of the operand's sign (wasmi quiets NaN inputs of the
+// rounding operators and of sqrt; compared by class).
+fn wb_quiet32(x: u64) -> u64:
+	return (x|0x400000)&0xffffffff
+
+fn wb_quiet64(x: u64) -> u64:
+	return x|0x8000000000000
+
+// Integer operators.
+fn wb_rotl32(a, n: u32) -> u32:
+	let k=n&31
+	if k==0: return a
+	return (a<<k)|(a>>(32-k))
+
+fn wb_rotl64(a: u64, n: u32) -> u64:
+	let k=n&63
+	if k==0: return a
+	return (a<<k)|(a>>(64-k))
+
+fn wb_int32(op: u32, a, b: u64, edit trap: u32) -> u64:
+	let x=as_u32(a&0xffffffff)
+	let y=as_u32(b&0xffffffff)
+	let sx=wb_s32(a)
+	let sy=wb_s32(b)
+	if op==0x46: return wb_b(x==y)
+	if op==0x47: return wb_b(x!=y)
+	if op==0x48: return wb_b(sx<sy)
+	if op==0x49: return wb_b(x<y)
+	if op==0x4a: return wb_b(sx>sy)
+	if op==0x4b: return wb_b(x>y)
+	if op==0x4c: return wb_b(sx<=sy)
+	if op==0x4d: return wb_b(x<=y)
+	if op==0x4e: return wb_b(sx>=sy)
+	if op==0x4f: return wb_b(x>=y)
+	if op==0x6a: return as_u64(x+%y)
+	if op==0x6b: return as_u64(x-%y)
+	if op==0x6c: return as_u64(x*%y)
+	if op>=0x6d and op<=0x70:
+		if y==0:
+			trap=WT_DIV_ZERO
+			return 0
+		if op==0x6d:
+			if x==0x80000000 and y==0xffffffff:
+				trap=WT_OVERFLOW
+				return 0
+			return as_u64(as_u32(sx/sy))
+		if op==0x6e: return as_u64(x/y)
+		if op==0x6f:
+			if y==0xffffffff: return 0
+			return as_u64(as_u32(sx%sy))
+		return as_u64(x%y)
+	if op==0x71: return as_u64(x&y)
+	if op==0x72: return as_u64(x|y)
+	if op==0x73: return as_u64(x^y)
+	if op==0x74: return as_u64(x<<(y&31))
+	if op==0x75: return as_u64(as_u32(shr_arith(sx, y&31)))
+	if op==0x76: return as_u64(x>>(y&31))
+	if op==0x77: return as_u64(wb_rotl32(a: x, n: y))
+	return as_u64(wb_rotl32(a: x, n: 32-(y&31)))
+
+fn wb_int64(op: u32, x, y: u64, edit trap: u32) -> u64:
+	let sx=wb_s64(x)
+	let sy=wb_s64(y)
+	let k=as_u32(y&63)
+	if op==0x51: return wb_b(x==y)
+	if op==0x52: return wb_b(x!=y)
+	if op==0x53: return wb_b(sx<sy)
+	if op==0x54: return wb_b(x<y)
+	if op==0x55: return wb_b(sx>sy)
+	if op==0x56: return wb_b(x>y)
+	if op==0x57: return wb_b(sx<=sy)
+	if op==0x58: return wb_b(x<=y)
+	if op==0x59: return wb_b(sx>=sy)
+	if op==0x5a: return wb_b(x>=y)
+	if op==0x7c: return x+%y
+	if op==0x7d: return x-%y
+	if op==0x7e: return x*%y
+	if op>=0x7f and op<=0x82:
+		if y==0:
+			trap=WT_DIV_ZERO
+			return 0
+		if op==0x7f:
+			if x==0x8000000000000000 and y==0xffffffffffffffff:
+				trap=WT_OVERFLOW
+				return 0
+			return as_u64(sx/sy)
+		if op==0x80: return x/y
+		if op==0x81:
+			if y==0xffffffffffffffff: return 0
+			return as_u64(sx%sy)
+		return x%y
+	if op==0x83: return x&y
+	if op==0x84: return x|y
+	if op==0x85: return x^y
+	if op==0x86: return x<<k
+	if op==0x87: return as_u64(shr_arith(sx, k))
+	if op==0x88: return x>>k
+	if op==0x89: return wb_rotl64(a: x, n: k)
+	return wb_rotl64(a: x, n: 64-k)
+
+// Float min and max (wasmi's minimum/maximum: -0 below +0, NaN wins).
+fn wb_fminmax64(x, y: u64, max: bool) -> u64:
+	let a=wb_f64(x)
+	let b=wb_f64(y)
+	if max:
+		if a>b: return x
+		if b>a: return y
+	else:
+		if a<b: return x
+		if b<a: return y
+	if a==b:
+		let xneg=(x>>63)!=0
+		let yneg=(y>>63)!=0
+		if max:
+			if not xneg and yneg: return x
+			return y
+		if xneg and not yneg: return x
+		return y
+	if wb_is_nan64(x): return wb_quiet64(x)
+	return wb_quiet64(y)
+
+fn wb_fminmax32(x, y: u64, max: bool) -> u64:
+	let a=wb_f32(x)
+	let b=wb_f32(y)
+	if max:
+		if a>b: return x&0xffffffff
+		if b>a: return y&0xffffffff
+	else:
+		if a<b: return x&0xffffffff
+		if b<a: return y&0xffffffff
+	if a==b:
+		let xneg=((x>>31)&1)!=0
+		let yneg=((y>>31)&1)!=0
+		if max:
+			if not xneg and yneg: return x&0xffffffff
+			return y&0xffffffff
+		if xneg and not yneg: return x&0xffffffff
+		return y&0xffffffff
+	if wb_is_nan32(x): return wb_quiet32(x)
+	return wb_quiet32(y)
+
+// Rounding to an integral value: 0 ceil, 1 floor, 2 trunc, 3 nearest
+// (ties to even), on an f64 that is not NaN.
+fn wb_round64(x: f64, mode: u32) -> f64:
+	let big: f64=4503599627370496.0
+	let neg=(f64_to_bits(x)>>63)!=0
+	var m=x
+	if neg: m=0.0-x
+	if not (m<big): return x
+	var r: f64=0.0
+	if mode==0: r=0.0-f64_floor(0.0-x)
+	if mode==1: r=f64_floor(x)
+	if mode==2: r=f64_trunc(x)
+	if mode==3:
+		let half: f64=0.5
+		let one: f64=1.0
+		let two: f64=2.0
+		let fl=f64_floor(x)
+		let d=x-fl
+		r=fl
+		if d>half: r=fl+one
+		if d==half:
+			let q=fl/two
+			if f64_floor(q)!=q: r=fl+one
+	// Keep the sign of a zero result.
+	if r==0.0:
+		if neg: return f64_from_bits(0x8000000000000000)
+		return f64_from_bits(0)
+	return r
+
+// 2^k as an f64 for 0 <= k < 1024.
+fn wb_pow2(k: u32) -> f64:
+	return f64_from_bits(as_u64(1023+k)<<52)
+
+// An unsigned 64-bit integer as f64, correctly rounded.
+fn wb_u64_f64(x: u64) -> f64:
+	if (x>>63)==0: return i64_to_f64(as_i64(x))
+	let half=(x>>1)|(x&1)
+	let two: f64=2.0
+	return i64_to_f64(as_i64(half))*two
+
+// A 64-bit magnitude as f32, rounded once: below 2^53 the f64 is
+// exact; above, the dropped bits fold into a sticky bit first.
+fn wb_mag_f32(x: u64) -> f32:
+	if x<0x20000000000000: return f64_to_f32(i64_to_f64(as_i64(x)))
+	var k: u32=0
+	var v=x
+	while v>=0x20000000000000:
+		v=(v>>1)|(v&1)
+		k+=1
+	return f64_to_f32(i64_to_f64(as_i64(v))*wb_pow2(k:))
+
+fn wb_neg32(x: f32) -> f32:
+	return f32_from_bits(f32_to_bits(x)^0x80000000)
+
+// Truncation to an integer. kind: 0 i32_s, 1 i32_u, 2 i64_s, 3 i64_u.
+// Values strictly between lo and hi convert; NaN is a conversion trap,
+// anything else outside is an overflow (wasmi's try_truncate_into, whose
+// signed lower bounds differ for an f32 source: one f32 step below the
+// minimum). sat clamps instead (truncate_saturate_into).
+fn wb_trunc(x: f64, nan: bool, kind: u32, sat: bool, single: bool, edit trap: u32) -> u64:
+	if nan:
+		if not sat: trap=WT_CONVERSION
+		return 0
+	var lo: f64=0.0-2147483649.0
+	var hi: f64=2147483648.0
+	if kind==0 and single: lo=0.0-2147483904.0
+	if kind==1 or kind==3: lo=0.0-1.0
+	if kind==1: hi=4294967296.0
+	if kind==2:
+		lo=0.0-9223372036854777856.0
+		if single: lo=0.0-9223373136366403584.0
+		hi=9223372036854775808.0
+	if kind==3: hi=18446744073709551616.0
+	if not (x>lo and x<hi):
+		if not sat:
+			trap=WT_OVERFLOW
+			return 0
+		if x<=lo:
+			if kind==0: return 0x80000000
+			if kind==2: return 0x8000000000000000
+			return 0
+		if kind==0: return 0x7fffffff
+		if kind==1: return 0xffffffff
+		if kind==2: return 0x7fffffffffffffff
+		return 0xffffffffffffffff
+	let t=f64_trunc(x)
+	if kind==0: return as_u64(as_u32(f64_to_i32_sat(t)))
+	if kind==1: return as_u64(f64_to_i64_sat(t))&0xffffffff
+	if kind==2: return as_u64(f64_to_i64_sat(t))
+	let top: f64=9223372036854775808.0
+	if t<top: return as_u64(f64_to_i64_sat(t))
+	return as_u64(f64_to_i64_sat(t-top))+0x8000000000000000
+
+fn wb_trunc32(x: u64, kind: u32, sat: bool, edit trap: u32) -> u64:
+	return wb_trunc(x: f32_to_f64(wb_f32(x)), nan: wb_is_nan32(x), kind:, sat:, single: true, edit trap:)
+
+fn wb_trunc64(x: u64, kind: u32, sat: bool, edit trap: u32) -> u64:
+	return wb_trunc(x: wb_f64(x), nan: wb_is_nan64(x), kind:, sat:, single: false, edit trap:)
+
+// Unary operators and conversions.
+@export_abi
+pub fn wb_num1(op: u32, a: u64, edit trap: Slice[u32]) -> u64:
+	var t: u32=0
+	let v=wb_unary(op:, a:, edit trap: t)
+	if trap.len>0: trap[0]=t
+	return v
+
+fn wb_unary(op: u32, a: u64, edit trap: u32) -> u64:
+	let x=as_u32(a&0xffffffff)
+	if op==0x45: return wb_b(x==0)
+	if op==0x50: return wb_b(a==0)
+	if op==0x67: return as_u64(clz32(x))
+	if op==0x68: return as_u64(ctz32(x))
+	if op==0x69: return as_u64(popcnt32(x))
+	if op==0x79: return as_u64(clz64(a))
+	if op==0x7a: return as_u64(ctz64(a))
+	if op==0x7b: return as_u64(popcnt64(a))
+	if op==0x8b: return a&0x7fffffff
+	if op==0x8c: return (a^0x80000000)&0xffffffff
+	if op>=0x8d and op<=0x90:
+		if wb_is_nan32(a): return wb_quiet32(a)
+		return wb_from32(f64_to_f32(wb_round64(x: f32_to_f64(wb_f32(a)), mode: op-0x8d)))
+	if op==0x91:
+		if wb_is_nan32(a): return wb_quiet32(a)
+		return wb_from32(f32_sqrt(wb_f32(a)))
+	if op==0x99: return a&0x7fffffffffffffff
+	if op==0x9a: return a^0x8000000000000000
+	if op>=0x9b and op<=0x9e:
+		if wb_is_nan64(a): return wb_quiet64(a)
+		return wb_from64(wb_round64(x: wb_f64(a), mode: op-0x9b))
+	if op==0x9f:
+		if wb_is_nan64(a): return wb_quiet64(a)
+		return wb_from64(f64_sqrt(wb_f64(a)))
+	if op==0xa7: return a&0xffffffff
+	if op==0xa8: return wb_trunc32(x: a, kind: 0, sat: false, edit trap:)
+	if op==0xa9: return wb_trunc32(x: a, kind: 1, sat: false, edit trap:)
+	if op==0xaa: return wb_trunc64(x: a, kind: 0, sat: false, edit trap:)
+	if op==0xab: return wb_trunc64(x: a, kind: 1, sat: false, edit trap:)
+	if op==0xac: return as_u64(as_i64(wb_s32(a)))
+	if op==0xad: return a&0xffffffff
+	if op==0xae: return wb_trunc32(x: a, kind: 2, sat: false, edit trap:)
+	if op==0xaf: return wb_trunc32(x: a, kind: 3, sat: false, edit trap:)
+	if op==0xb0: return wb_trunc64(x: a, kind: 2, sat: false, edit trap:)
+	if op==0xb1: return wb_trunc64(x: a, kind: 3, sat: false, edit trap:)
+	if op==0xb2: return wb_from32(f64_to_f32(i32_to_f64(wb_s32(a))))
+	if op==0xb3: return wb_from32(f64_to_f32(u32_to_f64(x)))
+	if op==0xb4:
+		if (a>>63)!=0: return wb_from32(wb_neg32(wb_mag_f32(0-%a)))
+		return wb_from32(wb_mag_f32(a))
+	if op==0xb5: return wb_from32(wb_mag_f32(a))
+	if op==0xb6: return wb_from32(f64_to_f32(wb_f64(a)))
+	if op==0xb7: return wb_from64(i32_to_f64(wb_s32(a)))
+	if op==0xb8: return wb_from64(u32_to_f64(x))
+	if op==0xb9: return wb_from64(i64_to_f64(as_i64(a)))
+	if op==0xba: return wb_from64(wb_u64_f64(a))
+	if op==0xbb: return wb_from64(f32_to_f64(wb_f32(a)))
+	if op==0xbc or op==0xbe: return a&0xffffffff
+	if op==0xbd or op==0xbf: return a
+	if op==0xc0: return wb_sx(x: a, bits: 8)&0xffffffff
+	if op==0xc1: return wb_sx(x: a, bits: 16)&0xffffffff
+	if op==0xc2: return wb_sx(x: a, bits: 8)
+	if op==0xc3: return wb_sx(x: a, bits: 16)
+	if op==0xc4: return wb_sx(x: a, bits: 32)
+	// Saturating truncations 0xfc 0..7.
+	let k=op-0x1100
+	if k==0 or k==1: return wb_trunc32(x: a, kind: k, sat: true, edit trap:)
+	if k==2 or k==3: return wb_trunc64(x: a, kind: k-2, sat: true, edit trap:)
+	if k==4 or k==5: return wb_trunc32(x: a, kind: k-2, sat: true, edit trap:)
+	return wb_trunc64(x: a, kind: k-4, sat: true, edit trap:)
+
+// Binary operators and comparisons.
+@export_abi
+pub fn wb_num2(op: u32, a, b: u64, edit trap: Slice[u32]) -> u64:
+	var t: u32=0
+	let v=wb_binary(op:, a:, b:, edit trap: t)
+	if trap.len>0: trap[0]=t
+	return v
+
+fn wb_binary(op: u32, a, b: u64, edit trap: u32) -> u64:
+	if (op>=0x46 and op<=0x4f) or (op>=0x6a and op<=0x78): return wb_int32(op:, a:, b:, edit trap:)
+	if (op>=0x51 and op<=0x5a) or (op>=0x7c and op<=0x8a): return wb_int64(op:, x: a, y: b, edit trap:)
+	if op>=0x5b and op<=0x60:
+		let x=wb_f32(a)
+		let y=wb_f32(b)
+		if op==0x5b: return wb_b(x==y)
+		if op==0x5c: return wb_b(not (x==y))
+		if op==0x5d: return wb_b(x<y)
+		if op==0x5e: return wb_b(x>y)
+		if op==0x5f: return wb_b(x<=y)
+		return wb_b(x>=y)
+	if op>=0x61 and op<=0x66:
+		let x=wb_f64(a)
+		let y=wb_f64(b)
+		if op==0x61: return wb_b(x==y)
+		if op==0x62: return wb_b(not (x==y))
+		if op==0x63: return wb_b(x<y)
+		if op==0x64: return wb_b(x>y)
+		if op==0x65: return wb_b(x<=y)
+		return wb_b(x>=y)
+	if op>=0x92 and op<=0x95:
+		let x=wb_f32(a)
+		let y=wb_f32(b)
+		var r: f32=x
+		if op==0x92: r=x+y
+		if op==0x93: r=x-y
+		if op==0x94: r=x*y
+		if op==0x95: r=x/y
+		return wb_from32(r)
+	if op==0x96: return wb_fminmax32(x: a, y: b, max: false)
+	if op==0x97: return wb_fminmax32(x: a, y: b, max: true)
+	if op==0x98: return (a&0x7fffffff)|(b&0x80000000)
+	if op>=0xa0 and op<=0xa3:
+		let x=wb_f64(a)
+		let y=wb_f64(b)
+		var r: f64=x
+		if op==0xa0: r=x+y
+		if op==0xa1: r=x-y
+		if op==0xa2: r=x*y
+		if op==0xa3: r=x/y
+		return wb_from64(r)
+	if op==0xa4: return wb_fminmax64(x: a, y: b, max: false)
+	if op==0xa5: return wb_fminmax64(x: a, y: b, max: true)
+	return (a&0x7fffffffffffffff)|(b&0x8000000000000000)

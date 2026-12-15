@@ -16,7 +16,7 @@ and tagged alternatives. Private state and checked constructors stay
 with their writer. Names begin Ses, ses_, SES_ and test_ses_. Include a
 group prefix on private helpers. For native and wasm32 put one identical
 copy of types.lsrk beside the consumers in scratch and use e.g.
-`from "types.lsrk" import SesAsked`. With compiler update 4, every one
+`from "types.lsrk" import SesAsked`. With compiler update 5, every one
 of the 49 published records can travel by value across native and
 wasm32 module calls. The generated Rust interface borrows 27 of the
 arguments and takes 22 by value. Follow the generated signature for
@@ -34,6 +34,10 @@ The coverage row stays in its group. The root index summarizes it.
 An interface-only directory is pending until its first build. The lead
 runs other groups' checks in scratch with separate Cargo targets so a
 reproduction cannot overwrite the group's published evidence.
+For portable replay use oracle/render.py and expose a zero-argument
+replay returning the test source. The root runs it with the group's
+directory as its working directory. Keep test-only adapters and fault
+injection out of sources.order.
 A writer can publish `sources.order` listing its implementation files
 relative to its directory, one per line in dependency order. Otherwise
 the lead uses the top-level K files in name order. Keep tests in

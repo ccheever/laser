@@ -131,7 +131,7 @@ impl AxisSizing {
         let mut delta = 0;
         let mut error = None;
         if s.request_line(0, &mut request).unwrap() {
-            let line = request[0] as i64;
+            let line = request[0];
             let style = ctx.tree.style(ctx.node);
             let fixed = [&style.grid.columns, &style.grid.rows][axis];
             delta = coverage
@@ -275,8 +275,12 @@ impl AxisSizing {
     }
 
     pub fn positioned_edge(&self, line: i64, start: bool) -> Option<LayoutUnit> {
-        let x = self.session.borrow_mut().edge(0, line, start).unwrap();
-        if cfg!(debug_assertions) && x == i64::MAX {
+        let x = self
+            .session
+            .borrow_mut()
+            .edge(0, line, start, cfg!(debug_assertions))
+            .unwrap();
+        if x == i64::MAX {
             panic!("line offset overflow")
         }
         i32::try_from(x).ok().map(LayoutUnit::from_raw)

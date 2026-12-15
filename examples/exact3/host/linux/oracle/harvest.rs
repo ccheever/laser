@@ -769,7 +769,7 @@ fn review_cases() {
     use std::panic::{catch_unwind, set_hook, take_hook};
     let hook = take_hook();
     set_hook(Box::new(|_| {}));
-    for id in 0..=24 {
+    for id in 0..=25 {
         let result = catch_unwind(|| {
             let mut f = Frame::new(16, 12, 0x10203040);
             let mut r = Rect {
@@ -852,6 +852,11 @@ fn review_cases() {
                 24 => {
                     r.y = i32::MIN;
                     r.h = 0;
+                }
+                // The right edge overflows on a rectangle with no visible row.
+                25 => {
+                    r.x = i32::MAX;
+                    r.y = 100;
                 }
                 _ => unreachable!(),
             }

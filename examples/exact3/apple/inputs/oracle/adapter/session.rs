@@ -32,3 +32,20 @@ pub fn scroll(session:u64,generation:u32,target:exact_scene::Target,offset:f64,
     value.truncate(record.value_count as usize);
     (record,value)
 }
+
+pub fn location(raw:&[u8])->Option<String>{
+    let mut words=vec![0;128];
+    loop {
+        let offset=crate::json_k::ai_location(&mut words,raw).unwrap();
+        match offset {
+            -1 => return None,
+            0 => words.resize(words.len()*2,0),
+            _ => {
+                let p=usize::try_from(offset).unwrap();
+                let bytes=words[p+1..][..words[p] as usize].iter()
+                    .map(|&b|u8::try_from(b).unwrap()).collect();
+                return Some(String::from_utf8(bytes).unwrap())
+            }
+        }
+    }
+}

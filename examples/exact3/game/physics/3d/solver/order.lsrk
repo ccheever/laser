@@ -1,0 +1,49 @@
+// Input stride 12. Endpoint slots, joint presence, signed bucket,
+// low/high entity and subshape keys, joint entity. For comparisons
+// replace the endpoint slots with island and joint presence. The
+// original row number breaks ties after the eleven ordering words.
+@export_abi
+fn p3_order_rows(rows, dynamic, roots: Slice[u32], room: u64, compare: bool, edit keys: Slice[u32], edit tmp: Slice[u32], edit buckets: Slice[u32], edit islands: Slice[u32], edit counts: Slice[u32], edit bridge: Slice[u32], edit sequence: Slice[u32]) -> u64:
+	facets fuel
+	let n=rows.len/12
+	let invalid: u64=0xffffffffffffffff
+	if rows.len%12!=0 or roots.len!=dynamic.len: return invalid
+	if n==0: return 0
+	if keys.len<rows.len or tmp.len<rows.len or buckets.len<n or islands.len<n or bridge.len<n or sequence.len<n: return invalid
+	var lo: u32=0xffffffff
+	var hi: u32=0
+	var single=true
+	for i in 0..<n:
+		let base=i*12
+		var end=rows[base]
+		if end>=dynamic.len: return invalid
+		if dynamic[end]==0: end=rows[base+1]
+		if end>=roots.len: return invalid
+		let island=roots[end]
+		if island>=roots.len: return invalid
+		islands[i]=island
+		if island!=islands[0]: single=false
+		let k=rows[base+3]^0x80000000
+		buckets[i]=k
+		if k<lo: lo=k
+		if k>hi: hi=k
+		keys[base]=island
+		keys[base+1]=rows[base+2]
+		keys[base+2]=k
+		for j in 0..<8: keys[base+3+j]=rows[base+4+j]
+		keys[base+11]=i
+	let span=as_u64(hi)-as_u64(lo)+1
+	let bytes=pc_counting_bytes(span:, bodies: as_u64(dynamic.len), rows: as_u64(n), islands: not single)
+	if not compare and rows[rows.len-10]==0 and span<=4096 and bytes<=room:
+		if span>as_u64(counts.len) or (not single and counts.len<dynamic.len): return invalid
+		for i in 0..<n: buckets[i]=buckets[i]-lo
+		let width=as_u32(span)
+		if single:
+			if not pc_counting_sort_indices(keys: buckets.take(n), src: rows.take(0), edit counts: counts.take_mut(width), edit dst: sequence): return invalid
+		else:
+			if not pc_counting_sort_indices(keys: buckets.take(n), src: rows.take(0), edit counts: counts.take_mut(width), edit dst: bridge): return invalid
+			if not pc_counting_sort_indices(keys: islands.take(n), src: bridge.take(n), edit counts: counts.take_mut(dynamic.len), edit dst: sequence): return invalid
+		return bytes
+	if not pc_merge_rows(edit data: keys, edit tmp:, n:, width: 12, key: 12): return invalid
+	for i in 0..<n: sequence[i]=keys[12*i+11]
+	return 0

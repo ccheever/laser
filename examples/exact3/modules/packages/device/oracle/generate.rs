@@ -1,0 +1,50 @@
+fn generate<'a>(
+    i: usize,
+    x: u64,
+    name: &'a str,
+    state: &mut ReducerState,
+    v: Value,
+    _: Target,
+) -> (u32, &'a str, Value) {
+    let mut flags = [0; 2];
+    let value = match i % 32 {
+        0 => -0.0,
+        1 => 100.,
+        2 => 0.,
+        3 => f64::NAN,
+        4 => f64::INFINITY,
+        5 => f64::NEG_INFINITY,
+        _ => f64::from_bits(x),
+    };
+    let b = normalize_android_battery(value, i & 1 != 0, i & 2 != 0);
+    let a = k::dev_battery(value, i & 1 != 0, i & 2 != 0, &mut flags).unwrap();
+    assert!(
+        if b.level.is_nan() {
+            a.is_nan()
+        } else {
+            b.level.to_bits() == a.to_bits()
+        },
+        "{i} {value:?}"
+    );
+    assert_eq!(flags, [b.charging as u8, b.low_power_mode as u8]);
+    let info = StaticDeviceInfo {
+        os: name.to_string(),
+        arch: x.to_string(),
+        logical_cpus: x as usize,
+    };
+    let mut dst = [0; 512];
+    let n = k::dev_device_info_json(info.os.as_bytes(), info.arch.as_bytes(), x, &mut dst).unwrap();
+    assert_eq!(
+        native::device_info_json(&info).to_string().as_bytes(),
+        &dst[..n as usize],
+        "case {i} {info:?}"
+    );
+    state.session = v.clone();
+    match i % 5 {
+        0 => (1, "getInfo", v),
+        1 => (1, "getNetwork", v),
+        2 => (2, "network-change", v),
+        3 => (2, name, v),
+        _ => (1, name, v),
+    }
+}

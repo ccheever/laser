@@ -261,7 +261,7 @@ Rust shape objects to node buffers and back. K handles encoding,
 decoding, minimum widths, skips and wire selection. Rust const ids
 and PRINTS still require the compile-time language surface.
 
-## Current scope after the workaround pass
+## Earlier workaround pass
 
 [observed] The description sidecar uses tagged records with child
 indices. Five Rust metadata variants and a private duplicate-role test
@@ -321,3 +321,91 @@ The integrated rows include those two sources, three complete K test
 files and five replayed test files. The other seven sources and one
 test file retain rung 2 for the behaviors described in coverage.csv.
 The absence of an independent review leaves rung 4 unclaimed.
+
+## Audit of the portable runner and runtime calls
+
+[observed] The initial rerun on compiler update 4 and Rust 1.100.1
+passed all 94 native and Wasm tests. The shared environment then
+moved to update 5. The final evidence records the compiler pin
+from the environment and the toolchain from rustc at run time.
+The flat-record import and the Wasm high product probes both passed.
+Unknown panic_any now gives LSR0102. The join keeps the internal
+functions private. There is no floating-point arithmetic on an
+untyped literal. Numeric NaNs in the native clamp comparison use
+class equality, and serialization checks the actual bytes.
+
+[observed] The portable check resolves libraries from the Cargo JSON
+stream. A scratch directory holds every generated file including
+evidence. A source archive built both K targets with RUST_TREE unset.
+The K source was byte-identical in the comparison. The build checks
+the three vendored files against base 006, without refreshing them
+in place. Rust Debug escaping is regenerated for every Unicode scalar
+in scratch during the full comparison. These runs used macOS arm64.
+Linux x86-64 remains an untested host here.
+
+[observed] The million-case native comparison mixes generated schemas
+and malformed bytes, including all possible first tag bytes, truncated
+counts, control bytes and invalid UTF-8. Primitive operations run for
+every case. Value operations rotate among eight types. Each case
+compares all three conversion modes with matching old and new
+schemas and no holes. Fixed vectors supply reorders, hole placement,
+defaults, retirement and other cross-schema behavior. This sampling
+does not cover all combinations of input and declaration.
+
+[observed] The first bypass probe missed gd_variant_id. Adding a
+retired enum tag made its failure visible. The client now checks
+the output of an unchanged Rust program twice, then refuses each
+early return in the generated adapter bindings. Removing a binding
+from the overlay also fails the required symbol check. The adapter
+still warns about a dead Reader::evolves method. Neither test tree
+is edited. Generic payload cleanup and typed panic publication still
+run on the host. There are no serde-derived parsers in the adapter.
+
+[observed] The first archive reached the ABI tests, then failed with
+"original-probe ... returned non-zero exit status 101". The new probe
+had tried to downcast the debug clamp panic to a delivery Refusal.
+This profile reports a String. The stock length panic also ended
+in TryFromIntError(PosOverflow). The adapter now obtains that detail
+from the host conversion error after K refuses the length. The
+comparison includes the whole panic string and full-width diagnostic
+offsets and lengths, even above the wire limit.
+
+[observed] A fixed skip workspace sufficed for decoded schemas.
+Callers can supply deeper declarations. Both skip and field spans
+now borrow storage sized from the declaration. Passing a declaration
+through the schema decoder also incorrectly imposed its duplicate
+tag check. The bridge passes the nodes directly to K. The client
+compares a repeated field tag and 100 nested arrays, and asks repeat
+for usize::MAX items with a callback that fails on the first. The
+repeat controller now takes u64 counts. The K tests cover a short
+workspace, an exact fit, and zero work for an absent option.
+
+[observed] The first kmutate campaign crossed the compiler change.
+It sampled up to twelve sites per unit with seed 1. Of sixteen
+production units, types and escape had no sites. Of 168 trials,
+133 were refused, 33 survived and two timed out. The timed-out
+edits removed progress in the sort or conversion driver. Both
+drivers now guard progress separately. Six equivalent edits are
+explained in mutation-survivors.tsv. The remaining 27 survivors
+and both timeouts became permanent fault controls. The runner
+requires a named failing test for each of them. A timeout, a
+compilation error or a failure to locate the edit fails the check.
+
+[observed] After changing traversal storage, kmutate sampled another
+12 sites in shape and 12 in wire. All 12 wire edits and 11 shape
+edits were refused. Changing the disjunction in gd_measure to a
+conjunction survived. A four-word header and a subtree end one word
+past the supplied buffer exercise each side of that guard. The new
+edit joins the permanent controls. This is a sample, not a guarantee
+about other edits.
+
+[observed] The final source archive on 91ed8193 and fa6a2bcc passed
+110 tests on optimized native, ASan/UBSan, Pilot and Wasm. The
+5,543 Rust records cover 38 families and the extra ABI suite passed
+27 cases. Lean approved 951 sites with 890 residual runtime checks
+on each target. All 110 permanent edits failed real tests. Stock
+data passed 55, overlay data passed 55 and dependent input passed
+88. All 54 bypasses failed the client. The eight integrated test
+files have status replayed. The earlier designations of three as
+complete and the line totals that counted an extra line per file
+are superseded. See coverage.csv for the eight partial files.

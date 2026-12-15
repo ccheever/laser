@@ -43,3 +43,9 @@ pub fn check_name(name: &str) -> Result<(), SecretError> {
 pub fn check_app_name(name: &str) -> Result<(), SecretError> {
     name_result(name, true)
 }
+
+fn reason(tag: u32) -> String {
+    let mut dst = [0;128];
+    let n = k::sec_reason(tag, &mut dst).unwrap();
+    std::str::from_utf8(&dst[..n as usize]).unwrap().to_owned()
+}

@@ -130,7 +130,10 @@ def adapted_session(work, dest, env, records):
         raise RuntimeError(f"unexpected K command drains {item['command_drains']}, {item['queue_drains']}")
     writes = re.findall(r"^K direct (\d+) at (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["direct_writes"] = [[int(slot), int(pos)] for slot, pos in writes]
-    if item["direct_writes"] != [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]:
+    pending = [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]
+    pending.extend([9-i,i] for i in range(10))
+    pending.append([9,0])
+    if item["direct_writes"] != pending:
         raise RuntimeError(f"unexpected K direct positions {item['direct_writes']}")
     names = re.findall(r"^K name (\d+) result (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     requested = [line.split("\t") for line in expected.splitlines() if line.startswith("root_names\t33\t")]
@@ -140,8 +143,31 @@ def adapted_session(work, dest, env, records):
     resource_names = [row for row in resources if row[1] == "33"]
     wanted.extend((str(len(row[3].split(","))), row[6]) for row in resource_names)
     log = (work / "adapted-session.log").read_text()
+    import json
+    chunks = [(int(start), int(end), json.loads(rows)) for start, end, rows in
+              re.findall(r"^K snapshot (\d+) (\d+) (\[[0-9, ]*\])$", log, re.M)]
+    wanted_chunks = []
+    for line in expected.splitlines():
+        if line.startswith("marked_snapshot\t94\t"):
+            args, _, values = line.split("\t")[4:]
+            end, size, *rows = map(int, values.split(","))
+            assert size == len(rows)
+            wanted_chunks.append((int(args.split(",")[0]), end, rows))
+    if len(chunks) != 5 or chunks != wanted_chunks:
+        raise RuntimeError(f"marked pending slots differ {chunks}")
+    item.update(marked_chunks=len(chunks))
+    parents = re.findall(r"^K parent (\d+) (\d+) ([01])$", log, re.M)
+    direct = [answer for mask, _, answer in parents if mask == str(1 << 16)]
+    expected_parent = [row.split("\t")[6] for row in expected.splitlines()
+                       if row.startswith(("parent_on\t", "parent_off\t")) and row.split("\t")[4].startswith(str(1 << 16) + ",")]
+    if "1" not in direct or "0" not in direct or direct != expected_parent:
+        raise RuntimeError(f"windowed parents {direct} != {expected_parent}")
+    item.update(window_parent_reads=len(parents), direct_parents=len(direct))
     views = re.findall(r"^K resource (\d+) decision (\d+)$", log, re.M)
-    decisions = [((row[4].split(",") + ["0"])[2], row[6]) for row in resources if row[1] == "51"]
+    decisions = [("3" if row[1] == "92" else (row[4].split(",") + ["0"])[2], row[6])
+                 for row in resources if row[1] in ("51", "92")]
+    if sum(kind == "3" for kind, _ in decisions) < 2:
+        raise RuntimeError("no pair of pending aggregate reads")
     failures = re.findall(r"^K failure ([01,]+) target (\d+)$", log, re.M)
     targets = [(row[4], row[6]) for row in resources if row[1] == "52"]
     if not resource_names or not decisions or views != decisions:
@@ -226,7 +252,6 @@ def adapted_session(work, dest, env, records):
     for row in resources:
         if row[1] == "54":
             wanted.extend([("0", row[6])] * 2)
-    import json
     batches = []
     routers = 0
     for key, raw, status, chosen in re.findall(r"^K fold (\d+) (\[[0-9, ]*\]) (\d+) (\[[0-9, ]*\])$", log, re.M):
@@ -281,6 +306,48 @@ def adapted_session(work, dest, env, records):
             raise RuntimeError(f"alias decision mismatch {id} {deriving} {kind} {linked} {result}")
     item.update(slot_sources=dict(Counter(v for b,v in slot_reads)),
                 alias_sources=dict(Counter(v for *_,v in alias_reads)))
+    time_stages = re.findall(r"^K time (\d) (\d) (\d)$", log, re.M)
+    requested = [v for live,tick,v in time_stages if live=="1" and tick=="0"]
+    if "00101" not in "".join(requested):
+        raise RuntimeError(f"missing countdown transitions {time_stages}")
+    item.update(time_contexts=len(requested), time_stages=requested.count("1"))
+    for stage in ("restore", "save"):
+        reference, = [line.split("\t") for line in expected.splitlines()
+                      if line.startswith(f"settings_{stage}\t86\t")]
+        matches = re.findall(rf"^K settings {stage} (\d+) (\[[0-9, ]*\])$", log, re.M)
+        selected = [slot for _, batch in matches for slot in json.loads(batch)]
+        count, *store_slots = map(int, reference[6].split(","))
+        if (len(selected) != count or selected != store_slots or
+                sum(int(n) for n,_ in matches) != len(reference[3].split(","))):
+            raise RuntimeError(f"settings {stage} differed from the stock store {matches}")
+        item[f"settings_{stage}"] = selected
+    starts = re.findall(r"^K viewport (\d) (\d) (\d+)$", log, re.M)
+    sizes = re.findall(r"^K resize (\d+) (\d+)$", log, re.M)
+    if ("1","1","71") not in starts or sizes != [("2","0"),("2","1"),("34","1"),("34","0")]:
+        raise RuntimeError(f"missing mounted viewport transitions {len(starts)} {sizes}")
+    item.update(viewport_boots=len(starts), viewport_resizes=len(sizes))
+    graphs = re.findall(r"^K graph (\[[0-9, ]+\]) (\[[0-9, ]+\])$", log, re.M)
+    stages = re.findall(r"^K init (\d) (\d) (\d) (\d+) (\d+) (\d)$", log, re.M)
+    if not graphs or not stages or {line[0] for line in stages} != {"0","1"}:
+        raise RuntimeError("no graph sizing or missing one of the mount passes")
+    for inputs, outputs in graphs:
+        slots, derives, resources, pages, readers, mutations, each, data, selection, mask = json.loads(inputs)
+        pages = pages if data and (selection & (1<<19)) else 0
+        first = slots + (4*resources + 5*pages + readers if data else 0)
+        if json.loads(outputs) != [pages, first, first + derives + 2*mutations,
+                                  bool(data and mask&1 and each > 1), bool(data and mask&2 and selection&2)]:
+            raise RuntimeError(f"graph sizes differ {inputs} {outputs}")
+    initializers = {tuple(r[4].split(",")): r[6] for r in
+                    (line.split("\t") for line in expected.splitlines()) if r[1]=="90"}
+    for second, owned, late, slot, router, phase in stages:
+        key = (second, owned, late, "0", "0" if slot == router else "7")
+        if initializers[key] != phase:
+            raise RuntimeError(f"wrong initializer phase {key} {phase}")
+    item.update(graph_sizes=len(graphs), initializers=len(stages))
+    partitions = re.findall(r"^K boot order (\d+) (\[[0-9, ]*\])$",log,re.M)
+    if ("1", "[0, 1]") not in partitions:
+        raise RuntimeError(f"guarded boot did not defer the router-dependent derive {partitions}")
+    item.update(guarded_boots=len(partitions))
     guards = {tuple(r[4].split(",")): r[6] for r in
               (line.split("\t") for line in expected.splitlines()) if r[1] == "79"}
     observed = re.findall(r"^K guard (\d) (\d) (\d) (\d) (\d) (\d+)$", log, re.M)

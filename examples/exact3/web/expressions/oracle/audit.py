@@ -3,17 +3,16 @@ from pathlib import Path
 from collections import Counter
 
 def sweep(work,files):
-    root=work/'mutations'
-    root.mkdir(exist_ok=True)
+    root=Path.cwd()
+    node=subprocess.check_output(['node','-p','process.execPath'],text=True).strip()
     reports={}
     for name in files:
         src=Path(name+'.lsrk')
-        (root/src.name).write_bytes(src.read_bytes())
         path=work/(name+'-faults.tsv')
-        limit=100 if name=='number_rows' else 5
-        env=dict(os.environ,EXPR_ROOT=str(Path.cwd()),EXPR_FILE=src.name)
+        limit=100000 if name in ('number_rows','expr_script','dataset_format') else 5
+        env=dict(os.environ,EXPR_NODE=node,EXPR_ROOT=str(Path.cwd()),EXPR_FILE=src.name)
         command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$EXPR_ROOT/oracle/mutate.py"'
-        cmd=['kmutate',root/src.name,'--root',root,'--seed','1212','--max',str(limit),'--out',path,'--run',command]
+        cmd=['kmutate',root/src.name,'--root',root,'--jobs','1','--seed','1212','--max',str(limit),'--out',path,'--run',command]
         print(shlex.join(list(map(str,cmd))),flush=True)
         p=subprocess.run(cmd,capture_output=True,text=True,env=env)
         print((p.stdout+p.stderr)[-900:],flush=True)

@@ -10,7 +10,7 @@ use tests::DuoData;
 #[cfg(not(test))]
 struct DuoData;
 fn query(s: &str, argc: usize, size: usize, factor: u32) -> (Result<Value, DataError>, usize) {
-    let mut buf = vec![0; 131072];
+    let mut buf = vec![0; k::duo_loan(s.as_bytes()).unwrap() as usize];
     #[cfg(not(test))]
     let status = k::duo_answer(s.as_bytes(), argc.try_into().unwrap(), &mut buf).unwrap();
     #[cfg(test)]

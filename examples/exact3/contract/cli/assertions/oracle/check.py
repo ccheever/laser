@@ -3,7 +3,8 @@ import json, os, platform, re, shlex, shutil, subprocess, sys, resource
 resource.setrlimit(resource.RLIMIT_CORE,(0,0))
 
 root=Path.cwd()
-rust=Path(os.environ['RUST_TREE']).resolve()
+rust=Path(os.environ['RUST_TREE']).resolve() if os.environ.get('RUST_TREE') else None
+repo=root.parents[4]
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'assertions'
 work.mkdir(exist_ok=True,parents=True)
@@ -11,7 +12,7 @@ os.environ['TMPDIR']=str(work)
 laser=os.environ['LASER']
 from join import modules, join
 phase=sys.argv[1] if len(sys.argv)>1 else 'all'
-assert phase in ('all','bench','differential','suites','audit')
+assert phase in ('all','bench','differential','suites','audit','gate','k')
 bench=phase=='bench'
 def pin(name,key):
     if 'KPORT' in os.environ:
@@ -21,7 +22,8 @@ def pin(name,key):
 report=dict(host=platform.platform(),compiler_pin=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
             exact3_pin=pin('exact3-pin','EXACT3_PIN'),rungs={'1':[],'2':[],'3':[]},failed_steps=[])
 def clean(s):
-    for path,short in [(work,'$WORK'),(Path(os.environ['CARGO_TARGET_DIR'])/'assertions','$WORK'),(root.parent/'oracle','$CLI_ORACLE'),(root,'$GROUP'),(rust,'$RUST_TREE'),(laser,'$LASER'),(target,'$CARGO_TARGET_DIR')]:
+    for path,short in [(work,'$WORK'),(Path(os.environ['CARGO_TARGET_DIR'])/'assertions','$WORK'),(root.parent/'oracle','$CLI_ORACLE'),(root,'$GROUP'),(rust,'$RUST_TREE'),(laser,'$LASER'),(target,'$CARGO_TARGET_DIR'),(repo,'$REPO')]:
+        if path is None: continue
         s=s.replace(str(path),short)
     return s
 
@@ -41,9 +43,14 @@ def run(level,name,args,cwd=work,mutant=False,env=None):
     if mutant:
         ok=not ok and 'FAIL test_cli_' in s
         entry['refused']=ok
-    if name.startswith('skip_cli_'):
+    if name.startswith(('skip_cli_','skip_cl_')):
         skipped=name[len('skip_'):]
         ok=p.returncode!=0 and 'early return '+skipped+'\n' in s and 'panicked at' in s
+        entry['refused']=ok
+    if name.startswith(('omit_cli_','omit_cl_')):
+        skipped=name[len('omit_'):]
+        ok=(p.returncode!=0 and 'omitted '+skipped+'\n' in s
+            and 'test result: FAILED.' in s and 'running 1 test' in s)
         entry['refused']=ok
     if not ok:
         entry['output']=clean(s[-1600:])
@@ -52,8 +59,9 @@ def run(level,name,args,cwd=work,mutant=False,env=None):
     return s
 
 def prepare():
-    report['rustc_version']=run(2,'rustc',['rustc','--version']).strip()
-    assert report['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
+    if phase!='k':
+        report['rustc_version']=run(2,'rustc',['rustc','--version']).strip()
+        assert report['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
     vendor=run(1,'vendor',['python3','../../../base/refresh.py','vendor/base'],root)
     latest=max((root/'../../../base/snapshot').glob('[0-9][0-9][0-9]'))
     report['base_snapshot']=latest.name
@@ -61,7 +69,7 @@ def prepare():
     for p in (root/'vendor/base').glob('*.lsrk'):
         assert p.read_bytes()==(latest/p.name).read_bytes(),p.name
         shutil.copyfile(p,work/p.name)
-    for p in ('turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
+    for p in ('selection_test.lsrk','matches_test.lsrk','adapter/refs_input.rs','turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
@@ -174,8 +182,27 @@ def benchmark():
         print(pair)
     (root/'baseline.json').write_text(json.dumps(samples,indent=2)+'\n')
 
+def gate():
+    env=dict(os.environ,npm_config_cache=str(work/'npm'),npm_config_offline='true',
+             npm_config_update_notifier='false')
+    log=run(1,'repository_gate',['npm','run','check'],repo,env=env)
+    entry=report['rungs']['1'][-1]
+    entry['output']=clean(log[-550:])
+    report['repository_gate']=entry.copy()
+    if entry['exit']==0 and 'All checks passed' not in log:
+        report['failed_steps'].append('missing repository gate result')
+
 def main():
+    if phase=='gate':
+        gate()
+        return
     source=prepare()
+    if phase=='k':
+        shutil.copyfile(root/'oracle/vectors.tsv',work/'vectors.tsv')
+        report['vectors']=len((work/'vectors.tsv').read_text().splitlines())
+        replay()
+        wasm(source)
+        return
     harvest()
     if bench:
         benchmark()
@@ -188,11 +215,14 @@ def main():
     if phase in ('all','suites'):
         from suites import suites
         suites(root,work,rust,run,report)
+    if phase=='all': gate()
 
-def differential(source):
+def replay():
     s=run(2,'replay',['python3','replay.py'])
     if '3-arm parity' not in s or not report['rungs']['2'][-1].get('passed'):
         report['failed_steps'].append('missing K replay')
+def differential(source):
+    replay()
     generated=run(2,'generated',['./harvest','generated','1000000'])
     match=re.search(r'seed (\w+) generated (\d+) short (\d+)',generated)
     if not match or int(match[2])<1000000:
@@ -201,20 +231,12 @@ def differential(source):
         report['rungs']['2'][-1].update(seed=match[1],iterations=int(match[2]),short=int(match[3]))
     for number,name in enumerate(report['bindings'],1):
         run(2,'skip_'+name,['./harvest','generated','128',str(number)])
-    exports=re.findall(r'@export_abi\npub fn (cli_\w+)\(',source)
-    flags=[arg for name in exports for arg in ('--wasm-export','laser_'+name)]
-    (work/'assertions.wasm').unlink(missing_ok=True)
-    run(1,'wasm',[laser,'build','assertions.lsrk','--target=wasm32','--release','--lean',
-        *flags,'-o','assertions.wasm'])
-    count=run(2,'wasm_cases',['node','wasm.js'])
-    if count.endswith(' wasm comparisons\n'):
-        report['rungs']['2'][-1]['passed']=int(count.split()[0])
-    if report['rungs']['2'][-1].get('passed')!=report['vectors']:
-        report['failed_steps'].append('missing wasm vectors')
+    wasm(source)
     from values_mutations import mutations
     for name,before,after in mutations:
         match=[m for m in modules if '/' not in m and before in (root/m).read_text()]
         if name=='preview': match=['previews.lsrk']
+        if name=='lower_select': match=['vendor/lower/asserts.lsrk']
         assert len(match)==1,(name,match)
         module=match[0]
         body=(root/module).read_text()
@@ -224,6 +246,18 @@ def differential(source):
             run(2,'mutant_'+name,['python3','audit_run.py',module],mutant=True)
         finally:
             (work/module).write_text(body)
+
+def wasm(source):
+    exports=re.findall(r'@export_abi\npub fn (cli?_\w+)\(',source)
+    flags=[arg for name in exports for arg in ('--wasm-export','laser_'+name)]
+    (work/'assertions.wasm').unlink(missing_ok=True)
+    run(1,'wasm',[laser,'build','assertions.lsrk','--target=wasm32','--release','--lean',
+        *flags,'-o','assertions.wasm'])
+    count=run(2,'wasm_cases',['node','wasm.js'])
+    if count.endswith(' wasm comparisons\n'):
+        report['rungs']['2'][-1]['passed']=int(count.split()[0])
+    if report['rungs']['2'][-1].get('passed')!=report['vectors']:
+        report['failed_steps'].append('missing wasm vectors')
 
 try:
     main()

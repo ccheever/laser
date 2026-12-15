@@ -1,1 +1,51 @@
-{"compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64", "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f", "host": "macOS-27.2.1-arm64-arm-64bit", "rung1": {"commands": ["$LASER verify $TMPDIR/pages.lsrk --lean --target=native64 --json", "$LASER build $TMPDIR/pages.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpages.a", "$LASER verify $TMPDIR/pages.lsrk --lean --target=wasm32 --json", "$LASER build $TMPDIR/pages.lsrk --release --lean --target=wasm32 -o $TMPDIR/pages.wasm"], "sha256": "3921703dbca039348296ac0c25753a139dbf01ae4b9764ac2916bcd1d82a73a7", "native64": {"approved": 186, "residual": 115}, "wasm32": {"approved": 186, "residual": 115}}}
+{
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rung1": {
+    "commands": [
+      "$LASER verify $TMPDIR/pages.lsrk --lean --target=native64 --json",
+      "$LASER build $TMPDIR/pages.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpages.a",
+      "$LASER verify $TMPDIR/pages.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TMPDIR/pages.lsrk --release --lean --target=wasm32 -o $TMPDIR/pages.wasm"
+    ],
+    "sha256": "3921703dbca039348296ac0c25753a139dbf01ae4b9764ac2916bcd1d82a73a7",
+    "native64": {
+      "approved": 186,
+      "residual": 115
+    },
+    "wasm32": {
+      "approved": 186,
+      "residual": 115
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O oracle/root.rs -o $TMPDIR/root",
+      "$TMPDIR/root $RUST_TREE/web/tests/root.rs",
+      "rustc --edition=2021 -O oracle/bench.rs -L $TMPDIR -lstatic=pages -o $TMPDIR/bench",
+      "$TMPDIR/bench",
+      "rustc --edition=2021 oracle/fragment.rs -o $TMPDIR/fragment",
+      "$TMPDIR/fragment",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
+      "node oracle/wasm.mjs $TMPDIR/replay.wasm",
+      "$LASER test $TMPDIR/replay.lsrk --json"
+    ],
+    "generated": 1000000,
+    "roots": 397,
+    "fragments": 96,
+    "passed": 125,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm_passed": 125,
+    "refused": [
+      "if i==0: return false -> if i==1: return false"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

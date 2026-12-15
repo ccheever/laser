@@ -117,17 +117,18 @@ fn vector_descendants(plan: &Plan, sites: BTreeSet<u32>) -> BTreeSet<u32> {
         .skip(plan.nodes.iter().filter(|n| n.parent.is_some()).count())
         .map(|p| p.0)
         .collect();
-    let mut marked: Vec<_> = (0..parents.len())
-        .map(|i| u8::from(sites.contains(&(i as u32))))
+    let count = crate::wire::size(parents.len());
+    let mut marked: Vec<_> = (0..count)
+        .map(|i| u8::from(sites.contains(&i)))
         .collect();
     match crate::ast::ast_sites(&parents, &boundaries, &mut marked).unwrap() {
         0 => marked
             .iter()
             .enumerate()
             .filter(|(_, m)| **m != 0)
-            .map(|(i, _)| i as u32)
+            .map(|(i, _)| crate::wire::size(i))
             .collect(),
-        1 => (0..parents.len() as u32)
+        1 => (0..count)
             .filter(|i| {
                 let ids: Vec<_> = ancestor_nodes(plan, Some(NodesId(*i)), None)
                     .iter()

@@ -1,0 +1,47 @@
+from "schedule.lsrk" import cli_grant_schedule
+
+fn cli_schedule_case(present: bool, base, data, names, state, uses, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var locales: FixedArray[u32, 24]=fixed_new()
+	var io: FixedArray[u32, 10]=fixed_new()
+	var used: FixedArray[u32, 16]=fixed_new()
+	var expected: FixedArray[u32, 20]=fixed_new()
+	var output: FixedArray[u32, 20]=fixed_new()
+	let nl=cli_unpack(data: names, edit rows: locales.as_mut_slice())
+	let ns=cli_unpack(data: state, edit rows: io.as_mut_slice())
+	let nu=cli_unpack(data: uses, edit rows: used.as_mut_slice())
+	let n=cli_unpack(data: want, edit rows: expected.as_mut_slice())
+	for limit in 0..<n+1:
+		let size=cli_grant_schedule(present:, base:, data:, locales: locales.as_slice().take(nl), state: io.as_slice().take(ns), uses: used.as_slice().take(nu), edit output: output.as_mut_slice().take_mut(limit))
+		if limit<n:
+			if size!=-1: return false
+		else:
+			if size!=as_i64(n): return false
+			for i in 0..<n:
+				if output[i]!=expected[i]: return false
+	return true
+
+pub fn test_cli_schedule_private() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 9]=fixed_new()
+	var output: FixedArray[u32, 1]=fixed_new()
+	let rows=words.as_slice()
+	let empty=rows.take(0)
+	if cli_grant_schedule(present: true, base: b"fr", data: b"", locales: empty, state: rows, uses: empty, edit output: output.as_mut_slice())!=1: return false
+	if output[0]!=4294967295: return false
+	if cli_grant_schedule(present: false, base: b"", data: b"", locales: rows.take(1), state: rows, uses: empty, edit output: output.as_mut_slice())!=-2: return false
+	if cli_grant_schedule(present: false, base: b"", data: b"", locales: empty, state: rows.take(8), uses: empty, edit output: output.as_mut_slice())!=-2: return false
+	if cli_grant_schedule(present: false, base: b"", data: b"", locales: empty, state: rows, uses: rows.take(2), edit output: output.as_mut_slice())!=-2: return false
+	return cli_grant_schedule(present: false, base: b"", data: b"", locales: empty, state: rows, uses: rows.take(1), edit output: output.as_mut_slice())==-2
+
+pub fn test_cli_schedule_child_only() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 9]=fixed_new()
+	var output: FixedArray[u32, 4]=fixed_new()
+	state[6]=4
+	state[7]=19
+	state[8]=37
+	let rows=state.as_slice()
+	let empty=rows.take(0)
+	if cli_grant_schedule(present: false, base: b"", data: b"", locales: empty, state: rows, uses: empty, edit output: output.as_mut_slice())!=4: return false
+	return output[0]==0 and output[1]==4 and output[2]==37 and output[3]==19

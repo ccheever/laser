@@ -11,8 +11,8 @@ from tempfile import TemporaryDirectory
 group = Path(sys.argv[1])
 out = Path(os.environ["CARGO_TARGET_DIR"]) / ("forma-audit-" + group.name)
 out.mkdir(exist_ok=True, parents=True)
-cmd = ('if [ -n "${LANE_ROOT:-}" ] && [ -f "$LANE_ROOT/lane-env.sh" ]; '
-       'then . "$LANE_ROOT/lane-env.sh"; fi; python3 oracle/group.py ' + group.name + ' mutate')
+source = ('if [ -n "${LANE_ROOT:-}" ] && [ -f "$LANE_ROOT/lane-env.sh" ]; '
+          'then . "$LANE_ROOT/lane-env.sh"; fi; ')
 modules = {p.stem: p for p in sorted(group.glob("*.lsrk"))}
 subset = set(sys.argv[2:]) or set(modules)
 recorded = subset == {"recorded"}
@@ -24,6 +24,19 @@ if recorded or subset == {"collect"}:
     subset = set()
 assert subset <= modules.keys(), subset - modules.keys()
 
+# Prepare the exact same release probe once. Only the selected source
+# changes between copies. Keep it verbatim at its relative path and let
+# kmutate copy the two immutable halves with it, including every test.
+if subset:
+    probe = subprocess.check_output([sys.executable, "oracle/group.py", group.name, "probe-source"])
+driver = """import os, subprocess, sys
+from pathlib import Path
+p=Path('probe.lsrk')
+p.write_bytes(Path('before').read_bytes()+Path(sys.argv[1]).read_bytes()+Path('after').read_bytes())
+r=subprocess.run([os.environ['LASER'],'run',p,'--entry','main','--release'],stdout=subprocess.PIPE)
+sys.exit(0 if r.returncode==0 and r.stdout.strip()==b'0' else 1)
+"""
+
 # Publish only a completed campaign. A selective rerun must not delete
 # the previous sample while another command is still reading it.
 for name, path in modules.items():
@@ -31,8 +44,23 @@ for name, path in modules.items():
         continue
     with TemporaryDirectory(dir=out) as directory:
         table = Path(directory) / (name + ".tsv")
+        module = path.read_bytes()
+        folder = Path(directory) / "input"
+        (folder / group).mkdir(parents=True)
+        if probe.count(module) == 1:
+            before, after = probe.split(module)
+            (folder / path).write_bytes(module)
+            (folder / 'before').write_bytes(before)
+            (folder / 'after').write_bytes(after)
+            (folder / 'driver.py').write_text(driver)
+            cmd = source + 'python3 driver.py ' + str(path)
+        else:
+            # The join can strip imports from some modules.
+            folder = Path('.')
+            cmd = source + 'python3 oracle/group.py ' + group.name + ' mutate'
         rc = subprocess.run(["kmutate", path, "--root", ".", "--run", cmd, "--seed", "1",
-                             "--max", "40", "--timeout", "45", "--jobs", "1", "--out", table]).returncode
+                             "--max", "40", "--timeout", "120", "--jobs", "1", "--out", table.resolve()],
+                            cwd=folder).returncode
         assert rc in (0, 1) and table.is_file(), path
         table.replace(out / table.name)
 

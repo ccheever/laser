@@ -511,5 +511,41 @@ identical hashes before and after both runs. Lean approved 1,893 of
 4,426 sites with 2,533 residual. The 195 local functions all ran.
 The 233 additional mutations yielded twelve new regression tests,
 eight equivalences including one repeat and 213 immediate rejections.
-[The clean rerun](AUDIT-RESPONSE.md#clean-rerun-on-update-4) records
+[The clean rerun](AUDIT-RESPONSE.md#historical-clean-rerun-on-update-4) records
 the test counts and the remaining host limits.
+
+## Third review and compiler update 5
+
+The reviewer found that a single paragraph of 20 million lines of
+italic text needed more than u32::MAX scratch words. I reproduced
+the panic on 0917df90f before changing dispatch. The stock result
+contained 40 million bytes.
+
+A single newline does not terminate a Markdown paragraph. A scanner
+that flushes every line loses cross-line syntax, and a scanner that
+flushes only paragraphs retains this entire input. The new unconfigured
+plain path proposes 16 KiB windows and extends them through the ending
+LF. The last block can require more context. A fence keeps its opening
+line. Tables, possible figures and unresolved inline pairs stay in
+the next window. An ordinary multiline body can end a window when
+the next line can start independently and its markers are resolved.
+A window with no safe cut grows geometrically. The caller retries on
+insufficient capacity. K can publish a short selection without building
+the full output. Temporary storage grows upward and result bytes grow
+downward. They must not overlap. The final reversal restores byte order.
+
+The broad native window experiment exposed the internal stream entry
+in a scratch copy of generated C, preserving its body. Rust compared
+400,000 documents at proposed widths 1 through 25, including partial
+ranges and grammar fragments. The permanent tests use the public
+adapter at production scale and test smaller windows inside K. The
+paired 256 MB probe was memory-intensive. One exploratory run across
+the four sizes reached 33,201,471,488 bytes maximum RSS for the process
+running both libraries, so this is not a K-only memory measurement.
+
+A third sweep sampled 153 changes including 32 in stream.lsrk. The
+13 new non-equivalent cases now fail at individual vectors or guards.
+The current full run and remaining resource limits are in the
+[third review response](AUDIT-RESPONSE.md#third-review-december-15).
+The earlier full counts refer to their respective revisions. The
+video baseline remains the original one-shot measurement.

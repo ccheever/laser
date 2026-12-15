@@ -1,0 +1,8 @@
+file	line	column	was	became	first_failing_test
+particle_report.lsrk	28	33	>=	>	laser_test_g2_frame_style
+report.lsrk	123	11	==	!=	laser_test_g2_debug_placeholder_bounds
+report.lsrk	123	33	==	!=	laser_test_g2_debug_placeholder_bounds
+report.lsrk	123	46	==	!=	laser_test_g2_debug_placeholder_bounds
+report.lsrk	123	57	==	!=	laser_test_g2_debug_placeholder_bounds
+report.lsrk	123	68	==	!=	laser_test_g2_debug_placeholder_bounds
+text.lsrk	60	5	status!=0	false	laser_test_g2_layout_capacity

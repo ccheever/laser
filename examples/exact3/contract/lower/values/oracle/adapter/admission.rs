@@ -15,7 +15,7 @@ fn material_view(value: &Expr) -> (Vec<u8>, Vec<u32>, Vec<Span>) {
     let mut spans = Vec::new();
     while let Some(e) = stack.pop() {
         spans.push(e.span());
-        let a = text.len() as u32;
+        let a = u32::try_from(text.len()).expect("projection exceeds the K u32 limit");
         let kind = match e {
             Expr::Str(s, _) => {
                 text.extend_from_slice(s.as_bytes());
@@ -34,7 +34,11 @@ fn material_view(value: &Expr) -> (Vec<u8>, Vec<u32>, Vec<Span>) {
             }
             _ => 6,
         };
-        rows.extend([kind, a, text.len() as u32]);
+        rows.extend([
+            kind,
+            a,
+            u32::try_from(text.len()).expect("projection exceeds the K u32 limit"),
+        ]);
     }
     (text, rows, spans)
 }

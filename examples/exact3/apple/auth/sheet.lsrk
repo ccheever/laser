@@ -24,6 +24,8 @@ pub fn aa_workspace(callback,url: u64) -> u64:
 	// Accommodate percent escaping, IDNA mapping expansion and IPv6 text.
 	var n=callback
 	if url>n: n=url
+	// Zero is an ABI refusal, distinct from a representable empty input.
+	if n>4294967295: return 0
 	if n>178956967: return 4294967295
 	return n*24+64
 

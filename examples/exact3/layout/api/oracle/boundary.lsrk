@@ -818,3 +818,33 @@ fn test_la_session_index_retry() -> u32:
 	if not la_session_keep(edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, node: a, fragment: 5, serial: 8, edit retired:): return 10
 	if used!=2 or keys[2]!=16 or la_obs_find(t: keys.as_slice(), key: 0)!=2: return 11
 	return 0
+
+// A final release queues one physical hold. Reacquiring and giving
+// back that ID needs no further FIFO slot before the drain.
+fn test_la_session_reserved_batch() -> u32:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var spaces: FixedArray[u64, 1]=fixed_new()
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	var ops: FixedArray[u64, 7]=fixed_new()
+	var extra: FixedArray[u64, 3]=fixed_new()
+	if la_graph_allocate(edit slots: slots.as_mut_slice())!=0: return 1
+	ops[2]=0x100000000
+	if la_session_ready(ops: ops.as_slice().take(2), slots: slots.as_slice(), spaces: spaces.as_slice(), fifo: fifo.as_slice()): return 8
+	if la_session_ready(ops: ops.as_slice(), slots: slots.as_slice(), spaces: spaces.as_slice(), fifo: fifo.as_slice()): return 9
+	ops[2]=4
+	ops[3]=0x400000000
+	ops[4]=0x200000000
+	ops[5]=ops[3]
+	ops[6]=ops[3]
+	if la_session_ready(ops: ops.as_slice(), slots: slots.as_slice(), spaces: spaces.as_slice(), fifo: extra.as_slice()): return 2
+	ops[2]=3
+	if not la_session_apply(ops: ops.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 3
+	if slots[7]!=1 or slots[8]!=1 or fifo[0]!=1: return 4
+	if fifo[1]!=la_graph_pair(hi: LA_GRAPH_FRAGMENT, lo: 0): return 5
+	ops[2]=2
+	ops[3]=ops[4]
+	ops[4]=ops[5]
+	if not la_session_apply(ops: ops.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 6
+	if slots[7]!=1 or slots[8]!=1 or fifo[0]!=1: return 7
+	return 0

@@ -1,54 +1,70 @@
 # Contract CLI publish lane
 
-The five assigned paths are blocked below integration. Three source
-files have partial K implementations. Neither Rust integration file can
-claim K replay. See [BLOCKERS.md](BLOCKERS.md) for each remaining boundary.
+The K implementation of surface.rs is complete at rung 2. Publication
+and reach remain partial at rung 2. Neither integration file has a K
+compiler replay. The full check exits 1 because stock and adapted
+Contract both fail. No rung 3 or 4 credit is claimed.
 
-| Rung | Files | Physical Rust lines | Lead inventory lines |
-| --- | ---: | ---: | ---: |
-| 0, captured compiler inputs only | 2 | 250 | 252 |
-| 1 | 0 | 0 | 0 |
-| 2, partial differential coverage | 3 | 1,000 | 1,003 |
-| 3 and 4 | 0 | 0 | 0 |
+| Rung | Files | Physical Rust lines |
+| --- | ---: | ---: |
+| 0, compiler inputs captured only | 2 | 250 |
+| 1 | 0 | 0 |
+| 2, one complete and two partial | 3 | 1,000 |
+| 3 and 4 | 0 | 0 |
+| Total | 5 | 1,250 |
 
-The lead counts newlines plus one per file. The five files total 1,250
-physical lines. No full source file or integration row is complete.
+Coverage uses the physical-line convention now supported by the lead's
+inventory check. The aggregate inventory includes five final empty lines.
 
-## Verification
+## Checks
 
-* Native optimized, sanitizer, Pilot and Node Wasm each passed all 276
-  cases. Those comprise 258 Rust vectors and 18 protocol tests. Native
-  Lean approved 1,033 of 1,556 sites with 523 residual. Wasm approved
-  1,757 of 2,305 with 548 residual.
-* Nine million generated comparisons agreed. All 23 binding bypasses
-  failed their probes. K tests refused 196 of 200 sampled mutations.
-  Four equivalent survivors are documented in mutation-survivors.tsv.
-* All 16 focused tests passed with the publish adapter. The separate K
-  face join passed all 19 focused tests. Both runs included all six
-  tests in the assigned files.
-* Stock and publish-only Cargo runs each passed 2,275 Contract tests,
-  failed 116 and ignored two. One additional test overflowed its stack.
-  Both passed all 19 exact-agent-mcp tests. The two Contract failure
-  lists and aborting case matched. Both full runs exited 101.
-* The check stages were rerun separately after correcting the test-name
-  parser and mutation tests. The recorded failures remain visible.
-  The repository gate passed with 22 regression cases and zero errors
-  among 1,980 LLP references.
-* Nine paired samples of one million newest-source comparisons had
-  medians of 41.010 ms for Rust and 9.158 ms for K. Combined peak RSS
-  was 2 MiB. This workload excludes filesystem and compiler costs.
+* The run used K 91ed8193, its matching Lean checker and Rust 1.100.1
+  at Exact3 fa6a2bcc. It follows a first run on 9d7587d8 and a new
+  compiler rollout during this task. See [evidence.json](evidence.json).
+* All 290 cases passed on optimized native, ASan/UBSan, Pilot and
+  Node Wasm. They include 259 Rust observations and 31 protocol tests.
+  Lean approved 1,347 of 2,003 native sites and 2,508 of 3,194 Wasm
+  sites. The remaining 656 and 686 sites retain runtime checks.
+* Fifteen million generated operation comparisons matched. The manifest
+  sequence comparison uses a Rust model with successful callbacks.
+  The typed journal comparison checks acceptance and decoded fields.
+  Rust still supplies typed rejection text.
+* All 33 skipped bindings and all eight handwritten early returns failed
+  their probes. Reversing the timestamp comparison broke 28 tests.
+* The rerun refused 197 of 200 mutations with no timeouts. The three
+  [equivalent survivors](mutation-survivors.tsv) affect two unreachable
+  comparison boundaries and the fixed SHA-256 result length.
+* The adapter passed 16 focused tests. The additional K tool signature
+  and digest join passed 19. Both included the six tests in scope.
+* Stock and adapted Cargo runs each passed 2,275 Contract tests, failed
+  the same 116 and ignored two. Both overflowed the stack in
+  stack_depth::deep_whens_fit_a_small_stack and passed 19 of 19
+  exact-agent-mcp tests. Both full commands exited 101. The failed
+  targets were compile_cost, it, llp1248_wave1, pages, ported and vnext.
+  The [study](research.md) records failure output and resume handling.
+* The repository gate passed all 22 regression tests and checked 2,028
+  LLP references with zero errors. Nine paired one-million-comparison
+  samples had medians of 35.913 ms for Rust and 8.185 ms for K. Combined
+  peak RSS was 2 MiB. This benchmark excludes filesystem work.
 
-## Remaining work
+## Blockers
 
-The stock failures affect compile_cost, it, llp1248_wave1, pages, ported
-and vnext. The aborting test is stack_depth::deep_whens_fit_a_small_stack.
-Journal recovery, canonical locks, native map materialization, plan
-projections and callbacks still use Rust. Driver, analysis and command
-have no K entry points here for the 22 launch and eight plan or CLI
-inputs. Rung 3 requires all of these boundaries to be resolved and a
-green suite through a thin adapter.
+* Publication needs exact typed journal diagnostics in K. Rust also
+  retains descriptor operations and portions of recovery traversal.
+* Reach needs the compiler's declared-manifest callbacks. The Rust
+  shim still projects tool rows, invokes auth and native hatches, and
+  commits Plan updates.
+* Surface has K implementations for both readers, directory traversal
+  and Plan analysis. The full-suite failure prevents rung 3.
+* Launch identity needs cli_compile_warned and lowering. Plan surface
+  needs the driver through GUI and terminal compilation and the command
+  path. All 30 compiler inputs remain separate from the K replays.
 
-The group directory is examples/exact3/contract/cli/publish in Laser.
-Run ./check.sh for evidence and ./check.sh bench for the benchmark.
-The check exits nonzero on the two full-suite failures. The raw logs
-are in scratch/target/cli-publish under the lane root.
+The integration branch had yet to receive the installed compiler's
+sources at the final fetch. The checkout comparison against 91ed8193
+still differs in 43 compiler files. The lane left the compiler untouched.
+
+[BLOCKERS.md](BLOCKERS.md) gives affected line ranges and minimal probes.
+Run ./check.sh for the full comparison and ./check.sh bench for timing
+from examples/exact3/contract/cli/publish. Logs are under
+scratch/target/cli-publish in the lane.

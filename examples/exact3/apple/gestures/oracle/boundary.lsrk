@@ -154,3 +154,34 @@ pub fn test_gesture_reorder_requests() -> bool:
 	if apple_gesture_reorder_available_actions(up: false, down: true)!=2 or apple_gesture_reorder_available_actions(up: true, down: false)!=1: return false
 	if apple_gesture_reorder_step_action(0)!=330 or apple_gesture_reorder_step_action(2)!=332 or apple_gesture_reorder_step_action(3)!=0: return false
 	return true
+
+@export_abi
+pub fn test_gesture_height_boundary() -> bool:
+	var rows: FixedArray[u32,18]=fixed_new()
+	var order: FixedArray[u32,4]=fixed_new()
+	rows[0]=0xffffffff
+	rows[10]=1
+	rows[11]=0xffffffff
+	if apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: true, edit order: order.as_mut_slice())!=1: return false
+	rows[17]=0x00000001
+	if apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: true, edit order: order.as_mut_slice())!=2: return false
+	rows[17]=0x7f800000
+	if apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: true, edit order: order.as_mut_slice())!=1: return false
+	rows[17]=0xbf800000
+	return apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: true, edit order: order.as_mut_slice())==1
+
+@export_abi
+pub fn test_gesture_idle_inputs() -> bool:
+	var nodes: FixedArray[u64,3]=fixed_new()
+	var held: FixedArray[u8,3]=fixed_new()
+	nodes[2]=0xffffffffffffffff
+	if apple_gesture_height(nodes: nodes.as_slice(), node: 1): return false
+	if not apple_gesture_height(nodes: nodes.as_slice(), node: 0xffffffffffffffff): return false
+	if not apple_gesture_height(nodes: nodes.as_slice(), node: 0): return false
+	if apple_gesture_held(held.as_slice()): return false
+	held[2]=1
+	if not apple_gesture_held(held.as_slice()): return false
+	if apple_gesture_same_target(present: false, x: 0.0, y: 0.0, tx: 0.0, ty: 0.0): return false
+	if apple_gesture_same_target(present: true, x: 0.0, y: 1.0, tx: 0.0, ty: 0.0): return false
+	if apple_gesture_same_target(present: true, x: 1.0, y: 0.0, tx: 0.0, ty: 0.0): return false
+	return apple_gesture_same_target(present: true, x: 0.0, y: 1.0, tx: -0.0, ty: 1.0)

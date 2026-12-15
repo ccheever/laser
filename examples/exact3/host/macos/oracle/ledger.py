@@ -41,6 +41,8 @@ def audit():
     ops=set(observed['bypass']['entries'])
     platform='darwin' if e['host'].lower().startswith(('darwin','macos')) else 'linux'
     assert not missing_returns(ops,platform) and not observed['bypass']['missing']
+    assert set(observed['bypass']['supplemental_assertions'])==set(Path('oracle/probe-returns.txt').read_text().split())
+    assert all(row['caught_by'] in ('libtest','supplemental Rust assertion') for row in observed['bypass']['entries'].values())
     for op in ops:
         assert missing_returns(ops-{op},platform)==[op],op
     print('checked bypasses',len(ops),Counter(v['caught_by'] for v in observed['bypass']['entries'].values()))

@@ -2,7 +2,14 @@
 mod reference {
     include!(concat!(env!("RUST_TREE"), "/apple/images/export.rs"));
 }
-include!(env!("AIM_ABI"));
+mod k {
+    include!(env!("AIM_ABI"));
+}
+use k::*;
+#[path = "adapter/admission.rs"]
+mod admission;
+#[path = "adapter/export.rs"]
+mod production;
 
 use std::{hint::black_box, time::Instant};
 const SNAPSHOT: &str = include_str!(concat!(env!("RUST_TREE"), "/apple/src/snapshot.rs"));
@@ -11,18 +18,7 @@ const OBSERVATION: &str = include_str!(concat!(env!("RUST_TREE"), "/apple/src/ob
 const ANCHOR: &str = "#[no_mangle]\npub unsafe extern \"C\" fn exact_snapshot_create";
 
 fn k(src: &str) -> Result<String, String> {
-    assert!(aim_span(src.len() as u64).unwrap());
-    let mut dst = vec![0; (src.len() * 2 + 128).min(u32::MAX as usize)];
-    let code = aim_exports(src.as_bytes(), &mut dst).unwrap();
-    let len = usize::try_from(code & u64::from(u32::MAX)).unwrap();
-    assert!(code >> 32 <= 1 && len <= dst.len());
-    dst.truncate(len);
-    let s = String::from_utf8(dst).unwrap();
-    if code >> 32 == 0 {
-        Ok(s)
-    } else {
-        Err(s)
-    }
+    production::exports(src)
 }
 
 fn hex(s: &str) -> String {
@@ -35,6 +31,8 @@ fn check(src: &str, emit: bool) {
     if got != expected {
         panic!("input {src:?}, got {got:?}, expected {expected:?}");
     }
+    let split = production::wide(src, 31 + src.len() % 19);
+    assert_eq!(split, expected, "windowed {src:?}");
     if emit {
         let error = expected.is_err();
         let text = expected.unwrap_or_else(|e| e);
@@ -51,8 +49,35 @@ fn sample(arm: &str) -> u128 {
     start.elapsed().as_nanos()
 }
 
+fn declarations(n: u32) -> String {
+    let mut source = String::new();
+    for i in 0..n {
+        source.push_str(&format!(
+            "#[no_mangle]\npub unsafe extern \"C\" fn exact_item_{i}() {{}}\n"
+        ));
+    }
+    source
+}
+
 fn main() {
     let mode = std::env::args().nth(1).unwrap();
+    if mode == "scale" {
+        for size in [10_000, 20_000, 40_000, 80_000] {
+            let source = declarations(size);
+            check(&source, false);
+            for i in 0..11 {
+                let mut arms = ["rust", "k", "control"];
+                arms.rotate_left(i % 3);
+                for arm in arms {
+                    let op = if arm == "k" { k } else { reference::exports };
+                    let start = Instant::now();
+                    drop(black_box(op(black_box(&source)).unwrap()));
+                    println!("exports {size} {i} {arm} {}", start.elapsed().as_nanos());
+                }
+            }
+        }
+        return;
+    }
     if mode == "bench" {
         assert_eq!(reference::exports(SNAPSHOT), k(SNAPSHOT));
         for arm in ["rust", "k"] {
@@ -97,7 +122,6 @@ fn main() {
             &format!("{ANCHOR}()\npub unsafe extern \"C\" fn exact_snapshot_create("),
             "pub unsafe extern \"C\" fn bad()",
             "#[no_mangle]\npub unsafe extern \"C\" fn exact_🦀(\n//!\r\n",
-
             &format!("//!\n//!\n{ANCHOR}()\n"),
             &format!("{ANCHOR}()\n{}", ANCHOR.replace("create", "delete")),
         ] {
@@ -141,6 +165,19 @@ fn main() {
         check(&s, vectors);
     }
     if !vectors {
+        let mut source = declarations(80_000);
+        check(&source, false);
+        source.push_str("#[no_mangle]\npub unsafe extern \"C\" fn exact_item_0() {}");
+        check(&source, false);
+        for n in 0..96 {
+            let name = format!("exact_{}//!//!{}", "🦀".repeat(n), "z".repeat(n));
+            let line = format!(
+                "{}\r\n#[no_mangle]\r\npub unsafe extern \"C\" fn {name}()\r\n",
+                "x".repeat(n)
+            );
+            check(&line, false);
+            check(&line.repeat(2), false);
+        }
         let mut buf = [0_u8; 128];
         for i in 0..count {
             let n = next() % buf.len();
@@ -168,6 +205,18 @@ fn main() {
                 expected.as_bytes(),
                 "missing={missing} {data:?}"
             );
+            let ptr = if missing {
+                std::ptr::null()
+            } else {
+                data.as_ptr()
+            };
+            let actual = unsafe { admission::read(ptr, n) };
+            let split = unsafe { admission::read_windows(ptr, n, 4 + i % 13) };
+            assert_eq!(actual, split, "missing={missing} {data:?}");
+            match actual {
+                Ok(text) => assert!(expected.is_empty() && text.as_bytes() == data),
+                Err(error) => assert_eq!(error, expected, "missing={missing} {data:?}"),
+            }
             let offset = if i % 8 == 0 {
                 u32::MAX
             } else {
@@ -182,6 +231,12 @@ fn main() {
                 .get(offset as usize..)
                 .and_then(|s| s.get(..len as usize))
                 .is_some_and(|s| std::str::from_utf8(s).is_ok());
+            assert_eq!(
+                aim_size_range(n as u64, offset, len).unwrap()
+                    && aim_size_source(&b[offset as usize..][..len as usize], 0, len).unwrap(),
+                expected,
+                "window {offset} {len} {b:?}"
+            );
             assert_eq!(
                 aim_size_source(b, offset, len).unwrap(),
                 expected,

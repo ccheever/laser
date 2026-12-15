@@ -174,9 +174,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,969 lines and the index Rust adapter has 624. The
-session oracle has 6,403 lines and its adapter has 1,349 lines of Rust
-and 801 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 4,066 lines and the index Rust adapter has 624. The
+session oracle has 7,541 lines and its adapter has 1,586 lines of Rust
+and 980 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
@@ -1025,7 +1025,7 @@ earn no source coverage.
 | `Admitted::set_root_settings` | `cp_admitted_set_root_settings` | session |
 | `ActionHook` | `cp_action_hook dispatch` | session |
 | `ActionHook::markers` | `cp_action_hook_markers` | session |
-| `ActionHook::eval_marked` | `cp_action_hook_eval_marked` | session |
+| `ActionHook::eval_marked` | `cp_session_overrides` for the pending snapshot, host callback for the marked body | session |
 | `ActionHook::commit_concluded` | `cp_action_hook_commit_concluded` | session |
 | `Session::open_modal` | `CpSession.send` 6 | session |
 | `Session::set_action_hook` | `cp_session_set_action_hook` | session |

@@ -12,3 +12,11 @@ pub fn test_ibx_abort() -> bool:
 	if ibx_abort(done: 6, aborted: false, supplied: false)!=7: return false
 	if ibx_abort(done: 7, aborted: false, supplied: false)!=8: return false
 	return ibx_abort(done: 8, aborted: true, supplied: true)==0
+
+@export_abi
+pub fn test_ibx_storage_limits() -> bool:
+	if ibx_stored(length: 0, backing: 1)!=0: return false
+	if ibx_stored(length: 1, backing: 0)!=0: return false
+	if ibx_stored(length: 4294967295, backing: 2)!=2: return false
+	if ibx_stored(length: 2, backing: 4294967295)!=2: return false
+	return ibx_propagate(budget: false, memory: true)

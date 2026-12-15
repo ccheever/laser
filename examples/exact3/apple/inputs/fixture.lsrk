@@ -6,6 +6,7 @@ from "text.lsrk" import base_validate
 // The input size bounds the total decoded bytes, including superseded
 // values. Keys reuse the next free span. An error publishes no rows.
 fn ai_fixture_key(data: Slice[u8], start, size: u32) -> u32:
+	if start>data.len or size>data.len-start: return 6
 	if size==6:
 		if data.eq_at(start,b"prefix"): return 0
 		if data.eq_at(start,b"method"): return 2
@@ -27,7 +28,7 @@ pub fn ai_fixture(s: Slice[u8], edit rows: Slice[u32], edit data: Slice[u8]) -> 
 	var error: i64=0
 	while true:
 		let event=base_pull(s:, edit state: state.as_mut_slice())
-		if event>=16: return -2
+		if ai_bad_event(event): return -2
 		if event==0:
 			if error!=0: return error
 			return as_i64(pos/6)
@@ -65,3 +66,8 @@ pub fn ai_fixture(s: Slice[u8], edit rows: Slice[u32], edit data: Slice[u8]) -> 
 			rows[pos+key]=0xffffffff
 		key=6
 	return -2
+
+// A terminal error repeats on every pull. Test the boundary separately
+// so an EOF-in-array regression fails before requesting another event.
+fn ai_bad_event(event: u32) -> bool:
+	return event>=16

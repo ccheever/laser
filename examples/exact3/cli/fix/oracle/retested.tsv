@@ -1,0 +1,20 @@
+file	line	was	became	result	seconds
+fix/model.lsrk	35	a==0 or b==0	false	refused	3.9
+fix/model.lsrk	66	tag>3	false	refused	4.0
+fix/model.lsrk	163	false	true	refused	5.6
+fix/model.lsrk	215	false	true	refused	4.4
+fix/findings.lsrk	58	g.read_u32_le(item+28)!=0 or g.read_u32_le(item+32)!=0	false	refused	7.9
+fix/findings.lsrk	62	and	or	refused	3.6
+fix/replace.lsrk	58	<	<=	SURVIVED	9.7
+fix/replace.lsrk	79	result==3	true	refused	5.7
+fix/replace.lsrk	81	dst.len<full.len	false	refused	6.7
+fix/replace.lsrk	81	<	<=	refused	11.8
+fix/file.lsrk	26	p.err!=0	false	SURVIVED	5.9
+fix/file.lsrk	34	g.len-r.i<16	false	refused	9.0
+fix/file.lsrk	40	p.err!=0	false	refused	7.6
+fix/schedule.lsrk	5	end<0	true	refused	5.1
+fix/schedule.lsrk	5	end<0	false	refused	8.4
+fix/schedule.lsrk	11	fixes==0 or buf[tape[fixes]]!=91	false	refused	4.8
+fix/schedule.lsrk	22	or	and	refused	5.9
+fix/schedule.lsrk	114	g.len-a<8	false	refused	6.0
+fix/records.lsrk	79	false	true	refused	4.5

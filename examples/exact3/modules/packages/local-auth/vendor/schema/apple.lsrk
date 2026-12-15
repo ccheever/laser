@@ -108,6 +108,6 @@ pub fn ms_apple_access(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) 
 	let raw=ms_next(s:, p: required)
 	if s[raw+4]==0: return ms_error(edit dst:, prefix: b"read:app.json", why: b"")
 	let size=ms_document(s:, raw:, edit work:)
-	if size==-2: return ms_error(edit dst:, prefix: b"invalid JSON", why: b"")
+	if size==-2: return ms_bad_doc(s:, raw: raw, prefix: b"", edit dst:)
 	if size<0: return size
 	return ms_approvals(s: work.take(as_u32(size)), root: s.len, id: 5, target:, required:, edit dst:)

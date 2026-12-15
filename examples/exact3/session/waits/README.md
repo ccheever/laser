@@ -65,8 +65,10 @@ The runner uses Python 3, Node, Clang, Cargo, rustc and kmutate.
 * `./check.sh build` needs no Rust tree. It checks every base copy
   against snapshot 006, builds four archives and replays K on three
   native test arms and freestanding wasm32 under Node.
-* `./check.sh mutations` compares five seed-41 samples with committed
-  cases. See [the equivalent change](mutation-survivors.tsv).
+* `./check.sh mutations` checks the 14 independent audit mutations and
+  runs kmutate on each of the five files. It uses seed 41, a limit of 96
+  for observed and schedule, and 40 elsewhere. See the
+  [equivalent changes](mutation-survivors.tsv).
 * `./check.sh` includes both gates, fresh Rust vector comparisons,
   generated inputs, bypass faults and the unfiltered Cargo tests of
   exact-session and exact-session-host-engine. It also runs the two
@@ -80,10 +82,20 @@ The runner uses Python 3, Node, Clang, Cargo, rustc and kmutate.
   decisions per batch, including full diagnostic construction and
   alternating order. See [the raw pairs](oracle/samples.csv).
 
-The five implementation files contain 554 K lines. Scaffolding includes
+The generated Rust comparison uses two executables. The original writes
+the ordered answers for derive lookup, paths and observed. The adapted
+executable checks each answer, including every refusal, against that file.
+An independent counter measures each generator. The table corruption
+checks cover private invariants. They are separate from Rust lookup
+comparisons. Float comparisons use NaN class and otherwise compare bits,
+including signed zero. A third executable injects early returns and Rust
+substitutions and counts completed calls to K in the generated bindings.
+See [the audit response](AUDIT-RESPONSE.md) for what each fault proves.
+
+The five implementation files contain 559 K lines. Scaffolding includes
 435 Rust lines in oracle/adapter, 96 lines for the route projection and
-659 other Rust lines including the 88-line measurement harness. There
-are 766 Python lines, 14 JavaScript lines and 275 K test lines. The
+855 other Rust lines including the 88-line measurement harness. There
+are 902 Python lines, 14 JavaScript lines and 336 K test lines. The
 unchanged observation adapter has 200 lines. The scratch evaluator bridge
 has 1,772 lines including the route projection. The Plan projection has
 1,261 lines across its five modules and six lines appended to the pool

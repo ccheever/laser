@@ -23,12 +23,14 @@ impl History {
         if k::panel_picture(&mut self.0, source.as_bytes(), &mut []).unwrap() == 0 {
             return None;
         }
-        let mut pixels = vec![0; 6240];
+        let shape = k::panel_dimensions().unwrap();
+        let (width, height) = (shape >> 16, shape & 65535);
+        let mut pixels = vec![0; (width * height) as usize];
         match k::panel_picture(&mut self.0, source.as_bytes(), &mut pixels).unwrap() {
             0 => None,
-            6240 => Some(Picture {
-                width: 240,
-                height: 26,
+            n if n == pixels.len() as i64 => Some(Picture {
+                width,
+                height,
                 pixels,
             }),
             _ => panic!("invalid graph storage"),
@@ -39,15 +41,24 @@ impl Machine {
     fn stats(&self) -> Result<Value, String> {
         let mut path = [0; 48];
         let mut files = Vec::new();
+        let mut index = 0;
         loop {
-            let n = k::panel_file(files.len() as u32, &mut path).unwrap();
+            let n = k::panel_file(index, &mut path).unwrap();
             if n == 0 {
                 break;
             }
             let file = self
                 .root
                 .join(std::str::from_utf8(&path[..n as usize]).unwrap());
-            files.push(std::fs::read_to_string(file).unwrap_or_default());
+            let value = std::fs::read_to_string(file);
+            let completion = k::panel_read(index, value.is_ok()).unwrap();
+            index = completion & 255;
+            assert_eq!(index as usize, files.len() + 1);
+            files.push(if completion & 256 != 0 {
+                String::new()
+            } else {
+                value.unwrap()
+            });
         }
         let mut buf = vec![0; files.iter().map(String::len).sum::<usize>() + 1024];
         let mut fields = [0; 9];
@@ -73,17 +84,17 @@ impl Machine {
             Value::str(std::str::from_utf8(&buf[start..fields[i] as usize]).unwrap())
         };
         let number = |i: usize| Value::Number(f64::from_bits(fields[i]));
-        Ok(Value::record(vec![
-            string(0),
-            number(6),
-            string(1),
-            number(7),
-            string(2),
-            string(3),
-            number(8),
-            string(4),
-            string(5),
-        ]))
+        let record = (0..fields.len())
+            .map(|index| {
+                let slot = k::panel_slot(index as u32).unwrap() as usize;
+                if slot < 6 {
+                    string(slot)
+                } else {
+                    number(slot)
+                }
+            })
+            .collect();
+        Ok(Value::record(record))
     }
 }
 impl Calls for Machine {

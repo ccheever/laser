@@ -312,3 +312,21 @@ records group needs private diagnostics, host writer and op definitions.
 Its dependency closure is selected by declaration name following the
 group's own recipe. Contract syntax and URL declarations have separate
 owners even though both files are named shared.lsrk.
+
+## Forty-group join
+
+The 17:45 CET merge brought 32 more groups (42 of 44 have landed). The joined unit at first
+stopped on duplicate declarations: groups vendor whole modules or keep
+mechanically selected closures (linked/, joined/, support/) of the same
+unchanged code. join.py now keeps one copy of a vendored declaration when
+another copy is identical up to comments and indentation (231 copies on
+the full graph) and lists every same-named declaration with a different
+body. That found 34 conflicts in two groups: a renamed fork of motion in
+styles and stale color and num snapshots in windows. A third group,
+modules, has a shift of a u64 by a u32 that 9d7587d8 refuses, then a loop
+that fails Lean cutpoints. The combined check holds those three out and
+reports each as a failure. The remaining 39 groups verify and build with
+Lean for both targets (20,277 approved and 11,443 residual sites each)
+and export every public function; the embed calls pass on the joined Wasm.
+A link is not a behaviour claim: each group's own ledger states what its
+K computes and what still comes from Rust.

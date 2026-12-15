@@ -137,7 +137,7 @@ The checks exercise ordinary sizes, malformed bytes and exact output
 capacities. They do not establish parity at allocation failure or for
 arbitrarily large URLs. This memory cost is outside the answer benchmark.
 
-## Integrated result
+## First integrated result
 
 The compiler pin was 9d7587d8, the Rust reference fa6a2bcc and the
 toolchain rustc 1.100.1. The source digest in evidence.json includes
@@ -161,14 +161,14 @@ and 3 Swift cases. The 80 passes include the normally ignored hosts.
 The Swift suites include seven and fifteen deliberately changed hosts,
 respectively. A second test build forced one K binding at a time to
 return a wrong answer. Each of 14 bypasses failed its selected test.
-The deadline is tested by the K wait mutation, outside that set.
+That first set omitted the deadline, which had a separate K mutation.
 
-The coverage labels separate integration from native ownership. K
+The first coverage labels separated integration from native ownership. K
 determines the security query, access class, update attributes and
 status interpretation. The host translates tags to native constants,
 retains and releases references, copies the data from Core Foundation
 and calls the system framework. Those responsibilities are substantial
-in security.rs, so that row stays partial. Nothing in the run qualifies
+in security.rs, so that row was initially partial. Nothing in the run qualifies
 storage on a physical iPhone. No shipping Rust source changed.
 
 ## Repository checks
@@ -219,3 +219,40 @@ percent-encoded a. The shared file stays byte-identical. The compiler
 now rejects unknown names and oversize wasm frames. No apple/auth entry
 appeared in SILENT-FINDINGS or STALE-BASE. Native record imports would
 still leave private transitive helpers unresolved.
+
+
+## Results after moving Security lifetimes
+
+The recording framework produced 28 traces. It observed the identical
+sequences and payloads through the new adapter. The 635 Rust vectors
+comprise 107 sheet requests, 5 answer cases, 495 Keychain cases and 28
+Security cases. Adding 13 private probes gave 648 passes on each of the
+three native/Pilot arms and in wasm32. The 45 named changes and the
+44 separately sampled kmutate changes were all rejected. No sample
+timed out. These are overlapping types of fault, not a claim of
+exhaustive coverage. The direct comparison now includes record name
+checks and app/service namespace construction. All five sets of a
+million comparisons agreed. The 64-byte name limit is exercised on
+both sides, including NUL, separators, multibyte input and case.
+
+The [latest raw pairs](oracle/bench-security.csv) were linked against the
+same archive used for that comparison. K took longer than Rust in all
+nine pairs. Both paths requested 800,000 bytes in 25,000 allocations
+for a 100,000-call batch. The Rust repeat ranged from 1.31 to 148.56 ms.
+The earlier conclusion about contention still applies.
+
+The Node 24.18.0 gate timed out under load with
+`5 check(s) failed in 67.52s.` All four commands passed separately.
+The budget scan covered seven categories, caps tests passed 22/22,
+issue format passed, and ref-check reported 299 documents and 1,978
+references in 43,414 files with zero errors and zero unchecked.
+
+The final full check recorded 906 Lean approvals and 440 residual checks.
+All 34 auth tests and 46 dependent tests passed, including all five
+normally ignored Swift tests. The negative build caught all 17 K bindings
+used by the adapter, including the deadline, flight name and new Security
+step. The Security source row now satisfies the host-request rule. The
+host still performs each foreign call and provides native reference
+slots, byte storage and unwinding guards. The K request determines
+when a live slot is consumed or transferred. There are no remaining
+partial source files.

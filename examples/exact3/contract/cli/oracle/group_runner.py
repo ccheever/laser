@@ -102,6 +102,8 @@ def audit(module):
     output=run(2,'audit_'+module,['kmutate',module+'.lsrk','--root','.', '--jobs','2',
         '--max','40','--seed','1','--timeout','180','--out',path,'--run',command],
         cwd=directory,exits=(0,1))
+    if not path.is_file():
+        raise RuntimeError('missing audit output for '+module+': '+clean(output[-1000:]))
     sample=re.search(r'(\d+) possible faults, trying (\d+)',output)
     assert sample and int(sample[2])==min(40,int(sample[1])) and int(sample[2])>0
     found = list(csv.DictReader(path.open(),delimiter='\t'))
@@ -124,7 +126,7 @@ def finish(main):
         failures.append(clean(str(exc)))
         raise
     finally:
-        if compiler_pin()!=evidence['compiler_pin']:
+        if pin('compiler-pin','LASER_PIN',Path(laser).resolve().parent)!=evidence['compiler_pin']:
             failures.append('pin changed during check')
         evidence['failed_steps']=failures
         (repo/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

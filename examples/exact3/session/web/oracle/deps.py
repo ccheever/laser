@@ -3,6 +3,7 @@ import re
 def dependency_sources():
     files=list(Path('vendor/base').glob('*.lsrk'))+list(Path('vendor/host').glob('*.lsrk'))
     files+=list(Path('vendor/sources').glob('*.lsrk'))
+    files+=list(Path('vendor/forma').rglob('*.lsrk'))
     symbols={}
     for f in sorted(files):
         parts=re.split(r'(?m)(?=^(?:pub )?(?:fn|record|const|sum) )',f.read_text())
@@ -26,6 +27,9 @@ def join(source):
     return '\n\n'.join([symbols[k] for k in symbols if k in needed]+[source])
 
 def verify_sources():
+    for path in Path('vendor/forma').rglob('*.lsrk'):
+        original=Path('../../forma')/path.relative_to('vendor/forma')
+        assert path.read_bytes()==original.read_bytes(),path
     for path in Path('vendor/sources').rglob('*'):
         if not path.is_file(): continue
         relative=path.relative_to('vendor/sources')

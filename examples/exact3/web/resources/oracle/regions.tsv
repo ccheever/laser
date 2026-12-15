@@ -1,0 +1,96 @@
+0	0	0	!resource region beyond keyed each and option match
+0	0	1	!resource region beyond keyed each and option match
+0	0	2	!resource region beyond keyed each and option match
+0	0	3	!resource region beyond keyed each and option match
+0	0	4	!resource region beyond keyed each and option match
+0	0	5	!resource region beyond keyed each and option match
+0	0	6	!resource region beyond keyed each and option match
+0	0	7	!resource region beyond keyed each and option match
+0	1	0	...(subject?[A]:[])
+0	1	1	...(subject?((items)=>[A])([undefined,...items]):[])
+0	1	2	...(subject?[A]:[])
+0	1	3	...(subject?((items,indices)=>[A])([undefined,...items],[undefined,...indices]):[])
+0	1	4	...(subject?[A]:[])
+0	1	5	...(subject?((items)=>[A])([undefined,...items]):[])
+0	1	6	...(subject?[A]:[])
+0	1	7	...(subject?((items,indices)=>[A])([undefined,...items],[undefined,...indices]):[])
+0	2	0	...(subject?[A]:[B])
+0	2	1	...(subject?((items)=>[A])([undefined,...items]):((items)=>[B])([undefined,...items]))
+0	2	2	...(subject?[A]:[B])
+0	2	3	...(subject?((items,indices)=>[A])([undefined,...items],[undefined,...indices]):((items,indices)=>[B])([undefined,...items],[undefined,...indices]))
+0	2	4	...(subject?[A]:[B])
+0	2	5	...(subject?((items)=>[A])([undefined,...items]):((items)=>[B])([undefined,...items]))
+0	2	6	...(subject?[A]:[B])
+0	2	7	...(subject?((items,indices)=>[A])([undefined,...items],[undefined,...indices]):((items,indices)=>[B])([undefined,...items],[undefined,...indices]))
+0	3	0	!resource region beyond keyed each and option match
+0	3	1	!resource region beyond keyed each and option match
+0	3	2	!resource region beyond keyed each and option match
+0	3	3	!resource region beyond keyed each and option match
+0	3	4	!resource region beyond keyed each and option match
+0	3	5	!resource region beyond keyed each and option match
+0	3	6	!resource region beyond keyed each and option match
+0	3	7	!resource region beyond keyed each and option match
+1	0	0	!resource region beyond keyed each and option match
+1	0	1	!resource region beyond keyed each and option match
+1	0	2	!resource region beyond keyed each and option match
+1	0	3	!resource region beyond keyed each and option match
+1	0	4	!resource region beyond keyed each and option match
+1	0	5	!resource region beyond keyed each and option match
+1	0	6	!resource region beyond keyed each and option match
+1	0	7	!resource region beyond keyed each and option match
+1	1	0	...each(subject,v1=>item{3},(v1,key)=>{const k='r13:'+key;return [A]})
+1	1	1	...each(subject,v=>((items)=>item{3})([v,...items]),(v,key)=>((items)=>{const k='r13:'+key;return [A]})([v,...items]))
+1	1	2	...each(subject,([v1,x1])=>item{3},([v1,x1],key)=>{const k='r13:'+key;return [A]})
+1	1	3	...each(subject,([v,x])=>((items,indices)=>item{3})([v,...items],[x,...indices]),([v,x],key)=>((items,indices)=>{const k='r13:'+key;return [A]})([v,...items],[x,...indices]))
+1	1	4	...each(subject,v1=>item{3},(v1,key)=>((parentKey)=>{const k=JSON.stringify([...JSON.parse(parentKey||'[]'),[13,key]]);return [A]})(k))
+1	1	5	...each(subject,v=>((items)=>item{3})([v,...items]),(v,key)=>((items,parentKey)=>{const k=JSON.stringify([...JSON.parse(parentKey||'[]'),[13,key]]);return [A]})([v,...items],k))
+1	1	6	...each(subject,([v1,x1])=>item{3},([v1,x1],key)=>((parentKey)=>{const k=JSON.stringify([...JSON.parse(parentKey||'[]'),[13,key]]);return [A]})(k))
+1	1	7	...each(subject,([v,x])=>((items,indices)=>item{3})([v,...items],[x,...indices]),([v,x],key)=>((items,indices,parentKey)=>{const k=JSON.stringify([...JSON.parse(parentKey||'[]'),[13,key]]);return [A]})([v,...items],[x,...indices],k))
+1	2	0	!resource region beyond keyed each and option match
+1	2	1	!resource region beyond keyed each and option match
+1	2	2	!resource region beyond keyed each and option match
+1	2	3	!resource region beyond keyed each and option match
+1	2	4	!resource region beyond keyed each and option match
+1	2	5	!resource region beyond keyed each and option match
+1	2	6	!resource region beyond keyed each and option match
+1	2	7	!resource region beyond keyed each and option match
+1	3	0	!resource region beyond keyed each and option match
+1	3	1	!resource region beyond keyed each and option match
+1	3	2	!resource region beyond keyed each and option match
+1	3	3	!resource region beyond keyed each and option match
+1	3	4	!resource region beyond keyed each and option match
+1	3	5	!resource region beyond keyed each and option match
+1	3	6	!resource region beyond keyed each and option match
+1	3	7	!resource region beyond keyed each and option match
+2	0	0	!resource region beyond keyed each and option match
+2	0	1	!resource region beyond keyed each and option match
+2	0	2	!resource region beyond keyed each and option match
+2	0	3	!resource region beyond keyed each and option match
+2	0	4	!resource region beyond keyed each and option match
+2	0	5	!resource region beyond keyed each and option match
+2	0	6	!resource region beyond keyed each and option match
+2	0	7	!resource region beyond keyed each and option match
+2	1	0	!resource region beyond keyed each and option match
+2	1	1	!resource region beyond keyed each and option match
+2	1	2	!resource region beyond keyed each and option match
+2	1	3	!resource region beyond keyed each and option match
+2	1	4	!resource region beyond keyed each and option match
+2	1	5	!resource region beyond keyed each and option match
+2	1	6	!resource region beyond keyed each and option match
+2	1	7	!resource region beyond keyed each and option match
+2	2	0	...((v1)=>v1===null?[B]:[A])(subject)
+2	2	1	...((v1)=>v1===null?[B]:[A])(subject)
+2	2	2	...((v1)=>v1===null?[B]:[A])(subject)
+2	2	3	...((v1)=>((items,indices)=>v1===null?[B]:[A])([v1,...items],[undefined,...indices]))(subject)
+2	2	4	...((v1)=>v1===null?[B]:[A])(subject)
+2	2	5	...((v1)=>v1===null?[B]:[A])(subject)
+2	2	6	...((v1)=>v1===null?[B]:[A])(subject)
+2	2	7	...((v1)=>((items,indices)=>v1===null?[B]:[A])([v1,...items],[undefined,...indices]))(subject)
+2	3	0	!resource region beyond keyed each and option match
+2	3	1	!resource region beyond keyed each and option match
+2	3	2	!resource region beyond keyed each and option match
+2	3	3	!resource region beyond keyed each and option match
+2	3	4	!resource region beyond keyed each and option match
+2	3	5	!resource region beyond keyed each and option match
+2	3	6	!resource region beyond keyed each and option match
+2	3	7	!resource region beyond keyed each and option match

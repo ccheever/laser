@@ -1,9 +1,9 @@
 {
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_pin_command": "cat $KPORT/compiler-pin",
-  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin_command": "$K_PIN",
+  "compiler_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
   "rung1": {
     "commands": [
       "rustc --version",
@@ -11,34 +11,60 @@
       "$LASER verify corepkg.lsrk --lean --json",
       "$LASER build corepkg.lsrk --lean --release --target=wasm32 -o pkg.wasm"
     ],
-    "source_sha256": "6599e1ea79f31dfc414929f04b2529993fd71d90fbbc9b9f0221b0ec702bb902",
+    "vendor": {
+      "device/fields.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006"
+      ],
+      "device/ignore.lsrk": [
+        "006"
+      ],
+      "device/json.lsrk": [
+        "006"
+      ],
+      "device/number.lsrk": [
+        "006"
+      ],
+      "device/pull.lsrk": [
+        "006"
+      ],
+      "device/radix.lsrk": [
+        "006"
+      ],
+      "device/text.lsrk": [
+        "005",
+        "006"
+      ]
+    },
+    "definitions": 128,
+    "source_sha256": "f136abfb47f128cf7133c20eab0e8d76cd7fa15f607c32ad6db0b5c63dc08bc0",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 378,
-    "residual": 193
+    "approved": 760,
+    "residual": 478
   },
   "rung2": {
     "commands": [
+      "cargo rustc --offline --locked -p exact-pkg-device --release --example generated -- -Lnative=$WORK -lstatic=corepkg",
+      "$CARGO_TARGET_DIR/release/examples/generated",
       "cargo test --offline --locked -p exact-pkg-device --lib",
       "cargo run --offline --locked -p exact-pkg-device -q --example vectors",
       "$LASER test replay.lsrk --json",
-      "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o test.wasm",
+      "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=1048576 -o test.wasm",
       "node wasm.js",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
-      "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json"
     ],
+    "generated": {
+      "entries": {
+        "battery": 1000000,
+        "device_info_json": 1000000
+      },
+      "malformed_probes": 1000000,
+      "seed": 16742451095059,
+      "steps": 1000000,
+      "wire_refusals": 994940
+    },
     "original": [
       "tests::device_monitor_coalesces_signals_without_idle_ticks_and_cleans_up_on_destroy",
       "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions",
@@ -53,14 +79,14 @@
       "tests::unsettled_network_answers_unknown_at_the_bound_and_android_battery_keeps_exact_flags"
     ],
     "tests_sha256": "abab68f748aa9b60ea9b7bc4ff11fc07ef2fcc6cc13e8d4d94ad2b3c973caedf",
-    "private_tests": 8,
-    "vectors_sha256": "c655f68806da1518161bddc66b99940250b8d1d1418cb309c23adb1ea5685b3c",
+    "private_tests": 15,
+    "vectors_sha256": "d42aceb1470b1a553f6df72cd9ad2d1979e26fd8fb0a19fa9e6398f0ec558e5e",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 52,
+    "passed": 66,
     "refused": {
       "@exact/device": 1,
       ">=dev_bound_ms": 1,
@@ -76,15 +102,28 @@
       "if s[1]!=0 and s[i]==0": 1,
       "if s[3]!=0: return 1": 1,
       "b\"network-change\"": 1,
-      "op==1: published[1]+=1": 1
+      "op==1: published[1]+=1": 1,
+      "if not ready: return 0": 1,
+      "if n==0: return 1": 1,
+      "if v<0.0: return 0.0": 1,
+      "if op==4: return s[3]": 1,
+      "if op==5 or op==6:": 1,
+      "if q.len<4 or q[0]>q[1]": 1,
+      "if op==1:": 1,
+      "if end>=i+2 and": 1,
+      "if step==2: return 26": 1,
+      "if result==4: return 11": 1
     },
-    "wasm_passed": 52
+    "wasm_passed": 66,
+    "mutation_sha256": "d484befdf79fa11d043961f6759cb2e322eee9e877bc48bb771a2b76eaf48f18"
   },
   "rung3": {
     "commands": [
+      "EXACT_TEST_SKIP_K=1 cargo test --offline --locked -p exact-pkg-device --lib -- --test-threads=1",
       "cargo test --offline --locked -p exact-pkg-device",
       "cargo test --offline --locked -p exact-module-registry"
     ],
+    "skip_k_refused": true,
     "matched_package_tests": 11,
     "package": {
       "name": "exact-pkg-device",

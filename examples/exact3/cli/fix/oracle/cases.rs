@@ -79,4 +79,83 @@ pub fn samples(mut emit: impl FnMut(&[Item], &[&Diagnostic])) {
         });
     }
     emit(&items, &records);
+
+    let help = |level| Fix::command("help", level, ["exact", "help"]);
+    let one = Diagnostic::new(ids::FIX_UNREPAIRED, "a")
+        .fix(help(Applicability::None))
+        .fix(Fix::command(
+            "v",
+            Applicability::MachineApplicable,
+            ["exact", "version"],
+        ));
+    let two = Diagnostic::new(ids::FIX_UNREPAIRED, "b")
+        .fix(help(Applicability::None))
+        .fix(help(Applicability::PossiblyWrong));
+    emit(&[], &[&one, &two]);
+    let more = Diagnostic::new(ids::FIX_UNREPAIRED, "c")
+        .fix(fix.clone())
+        .fix(Fix::command(
+            "later",
+            Applicability::None,
+            ["exact", "help"],
+        ))
+        .fix(Fix::command("args", Applicability::None, ["exact help"]))
+        .fix(Fix::command("repeat", Applicability::None, ["exact help"]));
+    emit(&[], &[&one, &more, &two]);
+    let other = Fix::edit("e", Applicability::MachineApplicable, vec![edit.clone()]);
+    let different = Fix::edit("different", Applicability::MachineApplicable, vec![]);
+    let stale = FileEdit {
+        revision: "old".into(),
+        ..edit.clone()
+    };
+    let mut cases = vec![];
+    for step in [&fix, &fix, &other, &different] {
+        cases.push(Item {
+            record: 0,
+            fix: step,
+            edit: &edit,
+            file: File {
+                written: "a".into(),
+                identity: "/a".into(),
+            },
+            outcome: Outcome::Skipped(Reason {
+                id: ids::FIX_NOT_MACHINE_APPLICABLE,
+                detail: "detail".into(),
+            }),
+        });
+    }
+    for revision in [&stale, &edit] {
+        cases.push(Item {
+            record: 0,
+            fix: &fix,
+            edit: revision,
+            file: File {
+                written: "b".into(),
+                identity: "/b".into(),
+            },
+            outcome: Outcome::Skipped(Reason {
+                id: ids::FIX_STALE_REVISION,
+                detail: "old".into(),
+            }),
+        });
+        emit(&cases, &[&one, &more]);
+    }
+    for name in [
+        "/a/x", "/a/z", "/a/..", "/a/y", "/a/.b", "/a/b", "/a", "/c", "/.", "/z", "/",
+    ] {
+        cases.push(Item {
+            record: 0,
+            fix: &fix,
+            edit: &edit,
+            file: File {
+                written: name.into(),
+                identity: name.into(),
+            },
+            outcome: Outcome::Applied(Written {
+                revision: "ok".into(),
+                bytes: 0,
+            }),
+        });
+    }
+    emit(&cases, &records);
 }

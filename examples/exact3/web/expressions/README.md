@@ -19,7 +19,7 @@ Use `./check.sh k` for standalone replay and `./check.sh bench` for paired measu
 | fold_function, event_arguments, joins_strings, check_list, ordered_instruction, can_refuse | web_expr_fold, web_expr_arguments, web_expr_join, web_expr_list, web_expr_ordered, web_expr_refuses | Eval supplies value operations. K selects guards and emission order |
 | page_read, request_expr, page_budget, call | web_expr_page, web_expr_read, web_expr_budget, web_expr_call | Page scope owns budget, helpers and trap deltas |
 | scripts::finite_helper, SCRIPT_START, script | web_expr_finite_helper, WEB_SCRIPT_START, web_expr_script | K assembles bytes from head, helper and encoder provider results |
-| dataset::collect_dataset, collect_native_props, definitions | web_dataset_emit, web_dataset_definitions | K owns key checks, field order, omissions and object bytes |
+| dataset::collect_dataset, collect_native_props, definitions | web_dataset_program, web_dataset_collect, web_dataset_emit, web_dataset_definitions | K owns key checks, field order, omissions and object bytes |
 | guarded_dataset_resources, guard_resource_turn | web_dataset_guarded, web_dataset_turn | Caller supplies plan facts. K selects and rewrites runtime |
 | project_record, Scope::{Off,Live,Layout,NativeView}, live, enabled, string, group, lower_group | web_dataset_project, web_dataset_scope, web_dataset_group, web_dataset_emit | K owns stack projection and source ranges |
 | Word, surface_colors, snapshot_words | web_dataset_color, web_dataset_color_value, web_dataset_walk and web_expressions_group | K owns ordered word spans until transfer |
@@ -59,7 +59,16 @@ are the lead's declarations. They are not redeclared here.
 * `web_dataset_emit` accepts triples of key, kind digit and payload.
   The modes are scalar, omitted, live JS, refused scalar and nonliteral
   key. `web_dataset_constant` decodes a string map in scratch and returns
-  -9 to request the live path. Projection must still admit paint rules.
+  -9 to request the live path. The joined
+  web_dataset_collect validates each triple with the edits provider.
+  Pass one parsed-shadow bit per field. It returns sorted, distinct CSS
+  spans and the JS object. On a domain error the set contains earlier
+  accepted rules, with the field index in meta[1] and part in meta[3].
+  web_dataset_program accepts the bytecode, facts, frames and low four
+  scope bits, then the registry bits, expression and field buffers,
+  rule bytes and spans, metadata and output. It runs the expression
+  reader before admission and publishes only after both succeed.
+  Discard all scratch on -1. The lower-level writer assumes admission.
   `web_dataset_status` checks both option jumps and `web_dataset_reads`
   scans one reachable body. The plan owner supplies roots, derive ranges,
   resource inputs and slot initializers. The K worklist in web_dataset_walk
@@ -92,14 +101,21 @@ targets in batches and doc tests. Failures are preserved. The default
 check exits unsuccessfully when integration fails.
 
 `./check.sh k` needs no Rust source. `./check.sh combined` checks the
-lead's sanitize, facts, lower and expressions join. `./check.sh mutate` uses
+lead's sanitize, facts, edits, lower and expressions join. Only this
+join includes paint.lsrk, which calls web_part_rule from edits. `./check.sh mutate` uses
 kmutate and the wasm probe. `./check.sh focused` additionally traces
 the test bindings on this Linux Cargo build layout after the target and
-library have been built. The trace is in oracle/calls.json. On a busy
+library have been built. The full Cargo trace is in oracle/calls.json. A focused relink writes
+oracle/calls-focused.json. On a busy
 shared target the optional oracle/quick.py links the private harvest
 against the pinned Cargo test dependencies without waiting for an active
 Cargo invocation. The full clean command uses Cargo directly.
+The generated comparison links the joined library, including edits.
+After building this library, ./check.sh controls-linked repeats the
+comparison with the cached Cargo test dependencies on Linux.
 The reference test binary is located through Cargo's JSON artifacts.
+The resource patch differential also runs via `./check.sh compare-turns`
+after the native library is built.
 The generated comparison uses the original plan APIs, template printer,
 serde_json, quote, text, status and hook implementations as references.
 The adapter has no serde derives. Number results here are text, including
@@ -108,6 +124,6 @@ including both signed zeros. The controls first require the unchanged
 bindings to pass, then return success without writing output at each
 tested binding and require a failing result from that same comparison.
 
-The scaffold contains 132 Rust adapter lines and 1,533 harness lines
+The scaffold contains 277 Rust adapter lines and 2,558 harness lines
 including check.sh, Python, Rust, Node and K replay source. Counts exclude
 test data, generated bindings, evidence and diagnostics.

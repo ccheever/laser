@@ -6,6 +6,7 @@ sys.path.insert(0,str(src.parent/'oracle'))
 from join import library,joined
 from groups import sources
 from replay import lit
+from tool_identity import identity, require_unchanged
 from capture import prepare,tree,target,generate
 
 def code():
@@ -72,6 +73,7 @@ def run(*args,log='command',success=True):
     return p
 
 if __name__=='__main__':
+    initial=identity()
     laser=os.environ['LASER']
     work=Path(tempfile.mkdtemp(prefix='lower-tags.',dir=target))
     os.environ['TMPDIR']=str(work)
@@ -127,14 +129,8 @@ if __name__=='__main__':
         if not result.returncode or 'FAIL test_cl_tags_' not in result.stdout:
             sys.exit(f'mutation {i} {before!r} not refused by replay: {result.stdout[:600]}')
     print(len(seeds),'mutations refused',flush=True)
-    import platform,shutil
-    def pin(file,key):
-        if 'KPORT' in os.environ:
-            return (Path(os.environ['KPORT'])/file).read_text().strip()
-        return os.environ[key]
-    evidence=dict(pins=dict(laser=pin('compiler-pin','K_PIN'),exact3=pin('exact3-pin','EXACT3_PIN')),
-                  rust=run('rustc','--version').stdout.strip(),host=platform.platform(),
-                  compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
+    import platform
+    evidence=dict(**initial, rust=run('rustc','--version').stdout.strip(),host=platform.platform(),
                   source_sha256=hashlib.sha256(source.encode()).hexdigest(),
                   vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
                   rung1=dict(commands=['laser verify catalog.lsrk --lean',
@@ -145,4 +141,5 @@ if __name__=='__main__':
                     'laser test test.lsrk','node oracle/wasm.js '+str(count),'laser test mutant.lsrk','./generate <entry> for each instrumented binding'],
                     tests=passed,wasm_tests=count,generated=generated,mutations_refused=len(seeds),
                     vectors={tag:len(v) for tag,v in cases.items()}))
+    require_unchanged(initial,src.name)
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

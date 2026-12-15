@@ -1,0 +1,22 @@
+harvest
+base fields.lsrk 006
+base text.lsrk 006
+base checksum.lsrk 006
+base radix.lsrk 006
+base cursor.lsrk 006
+base number.lsrk 006
+verify
+native
+bench_build
+samples
+generated 1000000
+pair,rust_ns,k_ns,admitted
+0,1966500,13382833,283776
+1,2324125,11723792,283776
+2,2632459,11948041,283776
+3,2312750,12966791,283776
+4,2031167,12958167,283776
+5,2284792,11826833,283776
+6,2257459,13584334,283776
+7,2652958,13062125,283776
+maximum resident set size (bytes) 2621440

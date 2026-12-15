@@ -32,6 +32,10 @@ if 'fixed_rows' in proof['2']:
     paths, notes = changes['src/staged.rs']
     changes['src/staged.rs'] = (paths + ' fixed_rows.lsrk',
         notes.replace('Transform transactions', 'Transform, bool, u32 and u64 transactions'))
+if 'text_rows' in proof['2']:
+    paths, notes = changes['src/staged.rs']
+    changes['src/staged.rs'] = (paths + ' text_rows.lsrk',
+        notes.replace('u32 and u64 transactions', 'u32, u64 and String transactions'))
 if 'construction' in proof['2'] and {'gc_world_construct', 'gc_world_constructed'} <= proof['3'].get('adapter_bypasses_refused', {}).keys():
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths + ' construct.lsrk',
@@ -169,6 +173,22 @@ if proof['2'].get('missing_reasons') == 10 and 'gc_world_missing' in proof['3'][
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths + ' missing.lsrk require.lsrk',
         notes + ' K formats missing component diagnostics and replays required Transform reads and writes.')
+if proof['2'].get('pending_breaks', {}).get('rows') == 103:
+    for source in ('src/world.rs', 'src/staged.rs'):
+        paths, notes = changes[source]
+        changes[source] = (paths + ' pending_breaks.lsrk',
+            notes + ' K owns the pending pose break queue through the hierarchy drain.')
+if 'ordinals' in proof['2'] and 'gc_staging_bounds' in proof['3']['adapter_bypasses_refused']:
+    paths, notes = changes['src/staged.rs']
+    changes['src/staged.rs'] = (paths + ' ordinals.lsrk',
+        notes.replace('selects registered columns', 'selects registered columns and checks both ordinal bounds'))
+if 'capability_errors_sha256' in proof['2']:
+    paths, notes = changes['src/world.rs']
+    changes['src/world.rs'] = (paths, notes + ' K formats absent capability diagnostics.')
+if 'string_resources' in proof['2']:
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' string_resources.lsrk',
+        notes + ' K owns retained String values, encoding and digests in a specialized replay.')
 if 'resource_refusals' in proof['2']:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' resource_text.lsrk', notes + ' K formats access refusals.')

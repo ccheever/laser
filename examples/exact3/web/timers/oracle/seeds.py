@@ -6,6 +6,7 @@ FAULTS = [
     ("turn_work", "turn", "$work.turns++", "$work.turns--"),
     ("turn_work", "turn", "$work.parses++", "$work.parses--"),
     ("turn_work", "turn", "$work.rowVisits++", "$work.rowVisits--"),
+    ("clock", "clock", "base_compare(a: src.tail(at).take(hook.len), b: hook)==0", "true"),
     ("clock", "clock", "2147483647", "2147483646"),
     ("clock", "clock", "requestAnimationFrame(", "requestAnimationFramX("),
     ("clock", "clock", "repeat:true,", "repeat:false,"),

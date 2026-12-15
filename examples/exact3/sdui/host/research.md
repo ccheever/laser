@@ -185,7 +185,7 @@ coordinates, empty ranges, arbitrary float bits and nonfinite pointers.
 
 ## Fault audit
 
-The main [run](evidence.json) requires all 22 substitutions listed in
+The main [run](evidence.json) requires all 28 substitutions listed in
 [mutations.tsv](oracle/mutations.tsv) to fail by test name. A separate
 [kmutate inventory](oracle/mutation-audit.tsv) retains 216 historical samples
 across all ten implementation files, in addition to those substitutions.
@@ -231,7 +231,7 @@ coverage is claimed here for the core source.
 
 ## Updated compiler and mutation sample
 
-The merged compiler is 9d7587d8. The joined declaration scan found no
+The previous sample used compiler 9d7587d8. The joined declaration scan found no
 duplicate or unresolved names and no signed 64-bit slice. The tests now
 distinguish a matching dynamic URL from a same-size mismatch and a prefix,
 test both format signatures, check bar and pie multipliers at binary32

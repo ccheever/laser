@@ -7,7 +7,8 @@ From the pinned workspace, cargo test --offline --locked -p exact-static-web
 passed, 4 failed, 117 ignored. All four failures say
 "missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory".
 Neither esbuild nor tsc is on PATH or in the Rust tree. No installs are
-authorized. The full control diagnostics are in oracle/stock-exact-static-web.log.txt. Rung 3 needs the pinned tools.
+authorized. The full control diagnostics are in
+oracle/stock-exact-static-web.log.txt. Rung 3 needs the pinned tools.
 
 ## Friction
 
@@ -19,7 +20,7 @@ calls would remove this build step.
 
 With m a Slice[u32], let count=m.len/3 and four successive
 for i in 0..<count loops over parent, role and keyboard triples, even
-extracting the ancestor walk left this diagnostic on 9d7587d8:
+extracting the ancestor walk left this diagnostic during the first port.
 
     Lean certify gate failed on `history` (120 residual site(s)): web_tab_select (function 19) failed Lean cutpoint check
 

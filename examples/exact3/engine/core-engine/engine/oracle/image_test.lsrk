@@ -35,3 +35,60 @@ fn test_ce_image_rows() -> bool:
 		if rows[i]!=spans.read_u32_le(i*4): return false
 	resources[6]=13
 	return ce_image_decode(s:wire,account:b"",scoped:false,types:types.as_slice(),fields:fields.as_slice().take(0),resources:resources.as_slice(),names:,edit rows:rows.as_mut_slice())==CD_NONE
+
+@export_abi
+fn test_ce_image_encoding() -> bool:
+	facets fuel
+	if ce_image_begin(65536)!=0 or ce_image_begin(4294967296)!=0: return false
+	let header=ce_image_begin(65535)
+	if as_u32(header)!=65545 or (header>>32)!=65543: return false
+	let empty=ce_image_begin(0)
+	if as_u32(empty)!=8 or (empty>>32)!=6: return false
+	if ce_image_reserve(pos:7,name:1,tag:1,modified:1,value:0)!=CD_NONE: return false
+	if ce_image_reserve(pos:8,name:65535,tag:65535,modified:65535,value:262144)!=458799: return false
+	if ce_image_reserve(pos:8,name:65536,tag:1,modified:1,value:1)!=8: return false
+	if ce_image_reserve(pos:8,name:1,tag:65536,modified:1,value:1)!=8: return false
+	if ce_image_reserve(pos:8,name:1,tag:1,modified:65536,value:1)!=8: return false
+	if ce_image_reserve(pos:8,name:1,tag:1,modified:1,value:262145)!=8: return false
+	if ce_image_reserve(pos:524288,name:1,tag:0,modified:0,value:1)!=524288: return false
+	if ce_image_reserve(pos:524289,name:1,tag:0,modified:0,value:1)!=CD_NONE: return false
+	if ce_image_reserve(pos:524246,name:0,tag:0,modified:0,value:0)!=524288: return false
+	if ce_image_reserve(pos:524246,name:0,tag:0,modified:0,value:1)!=524246: return false
+	var dst: FixedArray[u8,16]=fixed_new()
+	if cd_kept_begin(account:b"abc",edit dst:dst.as_mut_slice())!=13: return false
+	return dst.as_slice().eq_at(0,b"EXKP\x04\x00\x03\x00abc\x00\x00")
+
+@export_abi
+fn test_ce_image_exact_loan() -> bool:
+	facets fuel
+	var types: FixedArray[u32,6]=fixed_new()
+	types[2]=CD_NONE
+	var fields: FixedArray[u32,1]=fixed_new()
+	var resources: FixedArray[u32,4]=fixed_new()
+	resources[2]=5
+	var rows: FixedArray[u32,9]=fixed_new()
+	let names=b"\x01\x00\x00\x00a"
+	let empty=b"EXKP\x01\x00\x00\x00"
+	if ce_image_decode(s:empty,account:b"",scoped:false,types:types.as_slice(),fields:fields.as_slice().take(0),resources:resources.as_slice(),names:,edit rows:rows.as_mut_slice().take_mut(0))!=0: return false
+	let wire=b"EXKP\x01\x00\x01\x00\x01\x00a01234567890123456789012345678901\x09\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if ce_image_room(as_u64(wire.len))!=9: return false
+	if ce_image_decode(s:wire,account:b"",scoped:false,types:types.as_slice(),fields:fields.as_slice().take(0),resources:resources.as_slice(),names:,edit rows:rows.as_mut_slice())!=1: return false
+	if rows[0]!=10 or rows[1]!=1 or rows[2]!=11: return false
+	for i in 3..<7:
+		if rows[i]!=0: return false
+	return rows[7]==47 and rows[8]==9
+
+@export_abi
+fn test_ce_image_value() -> bool:
+	facets fuel
+	// some(true) and an inline string form a two-field record.
+	let cells=b"\x01\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00x\x07\x00\x00\x00\x02\x00\x00\x00"
+	let expected=b"\x07\x02\x00\x00\x00\x05\x01\x01\x02\x01\x00\x00\x00x"
+	var dst: FixedArray[u8,14]=fixed_new()
+	dst[0]=91
+	if ce_image_value(input:b"",edit output:dst.as_mut_slice())!=CD_NONE: return false
+	if ce_image_value(input:cells.take(32),edit output:dst.as_mut_slice())!=CD_NONE: return false
+	if ce_image_value(input:cells,edit output:dst.as_mut_slice().take_mut(13))!=14: return false
+	if dst[0]!=91: return false
+	if ce_image_value(input:cells,edit output:dst.as_mut_slice())!=14: return false
+	return dst.as_slice().eq_at(0,expected)

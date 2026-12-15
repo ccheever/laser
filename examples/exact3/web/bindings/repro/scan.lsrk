@@ -1,0 +1,12 @@
+fn scan(buf: Arena[u8], anchor: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var i=start
+	while anchor.len<=buf.len-i:
+		var same=true
+		for j in 0..<anchor.len:
+			if buf.at(i+j)!=anchor[j]:
+				same=false
+				break
+		if same: return i
+		i+=1
+	return buf.len

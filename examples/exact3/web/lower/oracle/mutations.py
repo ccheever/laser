@@ -22,6 +22,7 @@ def seed(work,stage,run,laser,tests):
         ('witness_build','if i<derives:', 'if i<=derives:', ['witness_records']),
         ('lower_stage','b"}else{"', 'b"}{"', ['stage_branch']),
         ('finite_visit','if dimension and direction==0:', 'if false:', ['visit_']),
+        ('finite_visit','s: b"?"','s: b":"',['visit_fixture']),
         ('web_decode','raw=as_u64(lengths[as_u32(arg)])', 'raw=arg', ['decode_bytes']),
         ('alternative_values','b"==="', 'b"=="', ['alt_']),
         ('witness_plan','let action=i>=derives', 'let action=i>derives', ['plan_records']),

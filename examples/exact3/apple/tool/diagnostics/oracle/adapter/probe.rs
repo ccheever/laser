@@ -23,6 +23,14 @@ fn main() {
     let file = tool::artifact(&tool::root().join("Cargo.toml")).unwrap();
     assert_eq!(file.path, "Cargo.toml");
     assert!(file.revision.starts_with("sha256:"));
+    let root = tool::root();
+    let alternate = root
+        .parent()
+        .unwrap()
+        .join(".")
+        .join(root.file_name().unwrap())
+        .join("Cargo.toml");
+    assert_eq!(tool::artifact(&alternate).unwrap(), file);
     // Replay the dispatch inputs even where Windows-only build effects are unavailable.
     for (target, expected) in [
         ("host", serde_json::json!(["prebuild_host"])),

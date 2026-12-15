@@ -567,7 +567,22 @@ fn encodings() {
 }
 
 fn row_edges() {
-    let wire = hostile::paletted();
+    for wire in [hostile::paletted(), plain_picture(5, 3, 0)] {
+        row_edges_of(wire);
+    }
+}
+// A picture whose rows are differences: no palette, every byte distinct.
+fn plain_picture(w: u32, h: u32, border: u8) -> Vec<u8> {
+    let mut b = b"EXAR\x01\x02\x00\x00".to_vec();
+    b.extend(w.to_le_bytes());
+    b.extend(h.to_le_bytes());
+    b.extend([0, border, 0, 0]);
+    b.extend(1u32.to_le_bytes());
+    b.extend(1u32.to_le_bytes());
+    b.extend((0..w * h * 4).map(|i| (i * 37 + 11) as u8));
+    b
+}
+fn row_edges_of(wire: Vec<u8>) {
     let view = record::picture(&wire).unwrap();
     let pitch = view.width as usize * 4;
     for y in [0, 1, view.height - 1, view.height, u32::MAX] {

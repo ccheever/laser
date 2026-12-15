@@ -20,7 +20,7 @@ def report(paths):
     classified={key(row) for row in read(Path('mutation-survivors.tsv')) if row['equivalence']}
     results={}
     errors=[]
-    survivors=set()
+    survivors=Counter()
     out=Path('oracle/kmutate')
     out.mkdir(exist_ok=True)
     for src,tsv in paths.items():
@@ -30,20 +30,23 @@ def report(paths):
         for row in rows:
             assert row['file']==src and lines[int(row['line'])-1].strip()==row['source']
             if row['result']=='SURVIVED':
-                survivors.add(key(row))
+                survivors[key(row)]+=1
             elif row['result']!='refused':
                 errors.append(key(row))
         results[src]=dict(Counter(row['result'] for row in rows))
         (out/tsv.name).write_text(tsv.read_text())
     from survivors import additional
-    control,caught=additional(survivors-classified)
+    control,caught=additional(set(survivors)-classified)
     verdict=dict(supplement=control,refused_by_supplement=caught,command='./oracle/audit.sh *.lsrk',seed=41,by_source=results,
                  sampled=sum(sum(x.values()) for x in results.values()),
                  refused=sum(x.get('refused',0) for x in results.values()),
-                 equivalent=len(classified & survivors),unexpected=sorted(survivors-classified-set(caught)),errors=errors)
+                 equivalent=sum(survivors[k] for k in classified),
+                 supplemental_refusals=sum(survivors[k] for k in caught),
+                 unexpected=sorted(set(survivors)-classified-set(caught)),errors=errors)
     Path('audit.json').write_text(json.dumps(verdict,indent=2)+'\n')
-    if errors or verdict['unexpected'] or classified-survivors:
+    if errors or verdict['unexpected'] or classified-set(survivors):
         raise ValueError('Audit results do not match mutation-survivors.tsv. See audit.json')
+    assert verdict['sampled']==verdict['refused']+verdict['supplemental_refusals']+verdict['equivalent']
     return verdict
 
 

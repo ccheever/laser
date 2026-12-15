@@ -69,6 +69,7 @@ revalidate.lsrk	la_txn_cancel_boundary	1
 revalidate.lsrk	la_txn_release_answer	1
 revalidate.lsrk	la_txn_answer	1
 revalidate.lsrk	la_txn_diff_done	1
+revalidate.lsrk	la_txn_find_root	1
 common.lsrk	la_txn_registry	1
 common.lsrk	la_txn_fixed	1
 common.lsrk	la_txn_run_request	1
@@ -101,6 +102,8 @@ holds.lsrk	la_txn_save_header	1
 holds.lsrk	la_txn_count	1
 holds.lsrk	la_txn_uncount_chain	1
 holds.lsrk	la_txn_restore_patched	1
+holds.lsrk	la_txn_chain_batch	1
+holds.lsrk	la_txn_chain_debit	1
 isolated.lsrk	la_txn_next_frame	1
 isolated.lsrk	la_txn_ask_immediate	1
 isolated.lsrk	la_txn_finish_frame	1

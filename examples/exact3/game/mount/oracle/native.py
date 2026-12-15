@@ -76,6 +76,13 @@ def summary(tmp):
         assert (tmp/(tag+"-limits.txt")).read_bytes()==expected
     results["public_limits"]=len(expected.splitlines())
     results["completed_bindings"]=json.loads((tmp/'bindings.json').read_text())
+    expected=Path("oracle/review.txt").read_text().splitlines()
+    for tag in ["stock","adapter"]:
+        found=[p.read_text() for p in (tmp/("review-"+tag)).iterdir()]
+        assert sorted(found)==sorted(expected),found
+    results["added_mount_cases"]=sorted(row.split()[0] for row in expected)
+    results["forecast_operations"]=runtime.forecast(tmp/"operations")
+    results["inline_refused"]=json.loads((tmp/"inline.json").read_text())
     results["callbacks"]=len(rows.splitlines())
     results["traced_tests"]=len(set(r.split(b' ',1)[0] for r in rows.splitlines()))
     results["sha256"]=hashlib.sha256(rows).hexdigest()
@@ -83,18 +90,22 @@ def summary(tmp):
 
 def check(tmp):
     os.environ["GM_LIB"]=str(tmp)
-    game=workspace.overlay(tmp/"stock",False)
-    workspace.headless(game)
+    game=tmp/"stock/game"
     for name in ["stock","adapter"]:
         if name=="adapter":
             game=workspace.prepare(tmp,"stock")
             needed=runtime.instrument(game/'mount/src')
             (tmp/'calls').mkdir()
             os.environ["GM_CALLS"]=str(tmp/'calls')
+        workspace.review(game,name)
+        directory=tmp/('review-'+name)
+        directory.mkdir()
+        os.environ['GM_REVIEW']=str(directory)
         sp.run(["diff","-r",Path(os.environ["RUST_TREE"])/"game/mount/tests",game/"mount/tests"],check=True)
         sp.run(["diff","-r",Path(os.environ["RUST_TREE"])/"game/hosted",game/"hosted"],check=True)
         for member in ("mount","hosted"):
             print(stats(cases(cargo(game,tmp,name,member))),flush=True)
+        del os.environ["GM_REVIEW"]
         holder=cargo(game,tmp,name+"-holder","mount",("--test","mutations","the_holder_returns","--","--ignored"))
         assert stats(cases(holder))["ok"]==1
         logs=sp.check_output(["cargo","build","--offline","--locked","--message-format=json","-p","exact-game-mount"],text=True,cwd=game)
@@ -107,6 +118,7 @@ def check(tmp):
             runtime.check(tmp,needed)
             del os.environ['GM_CALLS']
             bypass(game,tmp,flags)
+            runtime.alternate(game,tmp,flags)
     return summary(tmp)
 
 def bypass(game,tmp,flags):

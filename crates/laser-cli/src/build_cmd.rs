@@ -4,7 +4,7 @@
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command};
+use std::process;
 use std::time::Instant;
 
 use laser_emit_c::{cc_driver::native_archive, is_valid_symbol_prefix, try_emit_module, EmitOptions};
@@ -22,15 +22,9 @@ mod listing;
 mod portable;
 mod wasm_graph;
 
-fn git_rev_short() -> String {
-    Command::new("git")
-        .args(["rev-parse", "--short=12", "HEAD"])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "unknown".into())
+fn git_rev_short() -> &'static str {
+    let head = env!("LASER_BUILD_REVISION");
+    head.get(..12).unwrap_or(head)
 }
 
 fn provenance(lean_info: Option<(u32, u32)>) -> String {
@@ -215,7 +209,13 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             eprintln!("--batch-lean requires a native multi-module build");
             return 2;
         }
-        if target_wasm32 || out_file.is_some() || emit_inline_hdr.is_some() || std_dir_arg(args).is_some() || file_has_imports(Path::new(path)) {
+        let record_owner = args.iter().any(|a| a == "--owner")
+            && !thin_lto
+            && !args.iter().any(|a| a.starts_with("--paged") || matches!(a.as_str(),
+                "--asm" | "--check-asm" | "--guard-loops" | "--guard-sums" | "--guard-ranges" |
+                "--inline-records" | "--prefix-output"));
+        if target_wasm32 || out_file.is_some() || emit_inline_hdr.is_some() || std_dir_arg(args).is_some()
+            || (!record_owner && file_has_imports(Path::new(path))) {
             eprintln!("experimental native options require a standalone native K module with --emit-abi");
             return 2;
         }
@@ -409,7 +409,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             }
             None
         };
-        let storage = match wasm_graph::storage(&m, providers.as_ref()) {
+        let storage = match wasm_graph::storage(&m, providers.as_ref(), &symbol_prefix) {
             Ok(needed) => needed,
             Err(e) => {
                 eprintln!("error: {e}");
@@ -421,6 +421,24 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             eprintln!("error: `--symbol-prefix` cannot be combined with `--wasm-export`");
             return 2;
         }
+        // @ref LLP 0043.021#internal-calls-and-host-names — select
+        // hidden visibility and pass only checked host names to the linker.
+        if let Some(host) = storage.host_functions {
+            if wasm_shim_path.is_some() || !wasm_ld_args.is_empty() {
+                eprintln!("error: Wasm arena loans between modules exclude custom shims and linker arguments");
+                return 2;
+            }
+            if let Some(name) = wasm_exports.iter().find(|name| !host.contains(name)) {
+                eprintln!("error: {name} is not a host function in this Wasm arena graph");
+                return 2;
+            }
+            if !has_explicit_exports {
+                wasm_exports = host;
+            }
+            wasm_exports.push("__heap_base".to_owned());
+            wasm_ld_args.push("--export-memory".to_owned());
+        }
+        let storage = storage.needed;
         let opts = EmitOptions {
             force_all_checks,
             static_internal: storage || is_multi || has_explicit_exports,

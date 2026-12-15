@@ -1,0 +1,147 @@
+// Feed the page projection chosen by the plan reader, or NONE for a
+// paged resource with no field projection.
+@export_abi
+pub fn web_derives_view(resource, field: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p=web_derives_put(edit dst:, pos: 0, text: b"pageView(resources[")
+	p=web_derives_num(edit dst:, pos: p, number: resource)
+	p=web_derives_put(edit dst:, pos: p, text: b"],")
+	if field==WEB_DERIVES_NONE:
+		p=web_derives_put(edit dst:, pos: p, text: b"-1")
+	else:
+		p=web_derives_num(edit dst:, pos: p, number: field)
+	return web_derives_put(edit dst:, pos: p, text: b")")
+
+@export_abi
+pub fn web_derives_length(pages, callback: bool, op, id: u32) -> bool:
+	return pages and not callback and op==33 and id==2
+
+@export_abi
+pub fn web_derives_resource(op, id: u32, paged: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: i64=0
+	if op==44 or op==51 or op==52:
+		p=web_derives_put(edit dst:, pos: p, text: b"mutations[")
+	else:
+		p=web_derives_put(edit dst:, pos: p, text: b"resources[")
+	p=web_derives_num(edit dst:, pos: p, number: id)
+	if op==8:
+		if paged: return web_derives_put(edit dst:, pos: p, text: b"].version")
+		return web_derives_put(edit dst:, pos: p, text: b"].value")
+	if op==43 or op==44: return web_derives_put(edit dst:, pos: p, text: b"].pending")
+	if op==45: return web_derives_put(edit dst:, pos: p, text: b"].failed")
+	if op==50 or op==51 or op==52: return web_derives_put(edit dst:, pos: p, text: b"].failure")
+	return -3
+
+// The caller passes the immediately following instructions, in pairs.
+// Stop on the first intervening operation, even an identity operation.
+@export_abi
+pub fn web_derives_project(value: Slice[u8], ops: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(value)!=as_u64(value.len): return -2
+	if ops.len%2!=0: return -3
+	var p: i64=0
+	var i: u32=0
+	if value.len==3 and value.eq_at(0,b"nav") and ops.len>=2 and ops[0]==33 and ops[1]==16:
+		p=web_derives_put(edit dst:, pos: p, text: b"routeTop()")
+		i=2
+	else:
+		p=web_derives_put(edit dst:, pos: p, text: value)
+	while i<ops.len and ops[i]==12:
+		p=web_derives_put(edit dst:, pos: p, text: b"?.[")
+		p=web_derives_num(edit dst:, pos: p, number: ops[i+1])
+		p=web_derives_put(edit dst:, pos: p, text: b"]")
+		i+=2
+	return p
+
+fn web_derives_name(edit dst: Slice[u8], pos: i64, id: u32) -> i64:
+	facets fuel
+	let p=web_derives_put(edit dst:, pos:, text: b"d")
+	return web_derives_num(edit dst:, pos: p, number: id)
+
+// flags: owner, joined, indexed, constant, projected page. For the
+// latter shift identifies the resource and field identifies its column.
+@export_abi
+pub fn web_derives_call(id, flags, shift, field: u32, values: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if flags>31: return -3
+	if base_validate(values)!=as_u64(values.len): return -2
+	if (flags&16)!=0:
+		let end=web_derives_view(resource: shift, field:, edit dst:)
+		return web_derives_put(edit dst:, pos: end, text: b".value")
+	var p=web_derives_name(edit dst:, pos: 0, id:)
+	if (flags&1)==0:
+		if (flags&8)!=0: return web_derives_put(edit dst:, pos: p, text: b"()")
+		return web_derives_put(edit dst:, pos: p, text: b"('')")
+	p=web_derives_put(edit dst:, pos: p, text: b"(k")
+	if (flags&2)!=0:
+		p=web_derives_put(edit dst:, pos: p, text: b",items.slice(")
+		p=web_derives_num(edit dst:, pos: p, number: shift)
+		if (flags&4)!=0:
+			p=web_derives_put(edit dst:, pos: p, text: b"),indices.slice(")
+			p=web_derives_num(edit dst:, pos: p, number: shift)
+		p=web_derives_put(edit dst:, pos: p, text: b")")
+	else if values.len!=0:
+		p=web_derives_put(edit dst:, pos: p, text: b",")
+		p=web_derives_put(edit dst:, pos: p, text: values)
+	return web_derives_put(edit dst:, pos: p, text: b")")
+
+// Definition shares the invocation's low four bits. Bits 4..6
+// select trivial transaction, finite guard and development counters.
+@export_abi
+pub fn web_derives_definition(id, flags: u32, params, raw, quoted, deps: Slice[u8], locals: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if flags>127: return -3
+	if base_validate(params)!=as_u64(params.len) or base_validate(raw)!=as_u64(raw.len): return -2
+	if base_validate(quoted)!=as_u64(quoted.len) or base_validate(deps)!=as_u64(deps.len): return -2
+	var p: i64=0
+	if (flags&9)==8:
+		p=web_derives_put(edit dst:, pos: p, text: b"const ")
+		p=web_derives_name(edit dst:, pos: p, id:)
+		p=web_derives_put(edit dst:, pos: p, text: b"_v=")
+		p=web_derives_put(edit dst:, pos: p, text: raw)
+		p=web_derives_put(edit dst:, pos: p, text: b";function ")
+		p=web_derives_name(edit dst:, pos: p, id:)
+		p=web_derives_put(edit dst:, pos: p, text: b"(){return ")
+		p=web_derives_name(edit dst:, pos: p, id:)
+		return web_derives_put(edit dst:, pos: p, text: b"_v;}")
+	p=web_derives_put(edit dst:, pos: p, text: b"function ")
+	p=web_derives_name(edit dst:, pos: p, id:)
+	p=web_derives_put(edit dst:, pos: p, text: b"(k")
+	if (flags&3)==3:
+		p=web_derives_put(edit dst:, pos: p, text: b",items")
+		if (flags&4)!=0: p=web_derives_put(edit dst:, pos: p, text: b",indices")
+	else if (flags&1)!=0 and params.len>0:
+		p=web_derives_put(edit dst:, pos: p, text: b",")
+		p=web_derives_put(edit dst:, pos: p, text: params)
+	p=web_derives_put(edit dst:, pos: p, text: b"){")
+	if (flags&3)==3: p=web_derives_put(edit dst:, pos: p, text: b"const v=items[0];")
+	if (flags&16)!=0:
+		p=web_derives_put(edit dst:, pos: p, text: b"return ")
+		p=web_derives_put(edit dst:, pos: p, text: raw)
+		return web_derives_put(edit dst:, pos: p, text: b";}")
+	for i in 0..<locals.len:
+		p=web_derives_put(edit dst:, pos: p, text: b"const s")
+		p=web_derives_num(edit dst:, pos: p, number: locals[i])
+		p=web_derives_put(edit dst:, pos: p, text: b"=routeLocal(")
+		p=web_derives_num(edit dst:, pos: p, number: locals[i])
+		p=web_derives_put(edit dst:, pos: p, text: b",k).value;")
+	p=web_derives_put(edit dst:, pos: p, text: b"return derived(")
+	p=web_derives_num(edit dst:, pos: p, number: id)
+	p=web_derives_put(edit dst:, pos: p, text: b",k,")
+	p=web_derives_put(edit dst:, pos: p, text: deps)
+	p=web_derives_put(edit dst:, pos: p, text: b",()=>")
+	if (flags&64)!=0:
+		p=web_derives_put(edit dst:, pos: p, text: b"($work.derives[")
+		p=web_derives_num(edit dst:, pos: p, number: id)
+		p=web_derives_put(edit dst:, pos: p, text: b"]=($work.derives[")
+		p=web_derives_num(edit dst:, pos: p, number: id)
+		p=web_derives_put(edit dst:, pos: p, text: b"]||0)+1,")
+	if (flags&32)!=0: p=web_derives_put(edit dst:, pos: p, text: b"finite(")
+	p=web_derives_put(edit dst:, pos: p, text: raw)
+	if (flags&32)!=0:
+		p=web_derives_put(edit dst:, pos: p, text: b",")
+		p=web_derives_put(edit dst:, pos: p, text: quoted)
+		p=web_derives_put(edit dst:, pos: p, text: b")")
+	if (flags&64)!=0: p=web_derives_put(edit dst:, pos: p, text: b")")
+	return web_derives_put(edit dst:, pos: p, text: b");}")

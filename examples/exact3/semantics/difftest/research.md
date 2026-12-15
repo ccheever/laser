@@ -233,3 +233,14 @@ approval and lost one residual. The full and K-only runs that had
 spanned the rollout were stopped and restarted. The samples from
 kmutate describe the source-level fault search. The selected faults
 and adapter bypasses run again as part of the full check.
+
+## Contract provider refresh
+
+Merge 513a16a27 supplied the compiler sources and a new Contract
+[Lean literal writer](vendor/contract/cli/proof/literal.lsrk). The copy
+matches upstream and builds with the base_validate import on both native
+and Wasm. It is staged for the remaining module emitters and event
+rendering. There was no private K stand-in for that writer to replace.
+Those paths still call Rust's contract::lean::string. Literal escaping
+alone cannot emit a checked program or compile a mapped path. This
+vendor file has no credit in the coverage or joined library counts.

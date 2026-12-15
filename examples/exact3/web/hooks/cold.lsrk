@@ -1,0 +1,287 @@
+const WEB_HOOKS_COLD_ROUTED: u64=1
+const WEB_HOOKS_COLD_PRESS: u64=2
+const WEB_HOOKS_COLD_CONTROL_PRESS: u64=4
+const WEB_HOOKS_COLD_READER: u64=8
+const WEB_HOOKS_COLD_SUBMIT: u64=16
+const WEB_HOOKS_COLD_MOUNTED_READER: u64=32
+const WEB_HOOKS_COLD_MOUNTED: u64=64
+const WEB_HOOKS_COLD_DISCRETE: u64=128
+const WEB_HOOKS_COLD_CHOICE_READER: u64=256
+const WEB_HOOKS_COLD_RANGE_READER: u64=512
+const WEB_HOOKS_COLD_CALENDAR_READER: u64=1024
+const WEB_HOOKS_COLD_CALENDAR: u64=2048
+const WEB_HOOKS_COLD_SELECT_READER: u64=4096
+const WEB_HOOKS_COLD_CHECKED_READER: u64=8192
+const WEB_HOOKS_COLD_UNREAD: u64=16384
+const WEB_HOOKS_COLD_GESTURE_VALUES: u64=32768
+const WEB_HOOKS_COLD_SINGLE: u64=65536
+const WEB_HOOKS_COLD_TEXT_INPUTS: u64=131072
+const WEB_HOOKS_COLD_NO_TEXTAREA: u64=262144
+pub fn web_hooks_actions(f: u64) -> bool:
+	return (f&(WEB_HOOKS_COLD_PRESS|WEB_HOOKS_COLD_SUBMIT))!=0
+
+pub fn web_hooks_ordered(f: u64) -> bool:
+	return web_hooks_actions(f) and (f&WEB_HOOKS_COLD_READER)!=0
+
+fn web_hooks_choice_values(edit buf: Arena[u8], f: u64) -> bool:
+	facets no_gc, fuel
+	if not (f&WEB_HOOKS_COLD_SELECT_READER)!=0 and not (f&WEB_HOOKS_COLD_RANGE_READER)!=0 and not (f&WEB_HOOKS_COLD_CALENDAR_READER)!=0:
+		if not web_hooks_add(edit buf:, s: b"const choice=n=>({checked:n.checked}),initial=n=>n.defaultChecked;"): return false
+		return true
+	let hasCheck=(f&WEB_HOOKS_COLD_CHECKED_READER)!=0 or not (f&WEB_HOOKS_COLD_ROUTED)!=0
+	let hasValue=(f&WEB_HOOKS_COLD_RANGE_READER)!=0 or (f&WEB_HOOKS_COLD_CALENDAR_READER)!=0 or not (f&WEB_HOOKS_COLD_ROUTED)!=0
+	if not web_hooks_add(edit buf:, s: b"const choice=n=>"): return false
+	if hasCheck:
+		if not web_hooks_add(edit buf:, s: b"n.type==='checkbox'?{checked:n.checked}:"): return false
+	else:
+		if not web_hooks_add(edit buf:, s: b"("): return false
+	if not web_hooks_add(edit buf:, s: b"{value:n.value"): return false
+	if (f&WEB_HOOKS_COLD_RANGE_READER)!=0:
+		if not web_hooks_add(edit buf:, s: b",step:n.step,min:n.min,max:n.max"): return false
+	if not web_hooks_add(edit buf:, s: b"}"): return false
+	if not hasCheck:
+		if not web_hooks_add(edit buf:, s: b")"): return false
+	if not web_hooks_add(edit buf:, s: b";const initial=n=>{"): return false
+	if hasCheck:
+		if not web_hooks_add(edit buf:, s: b"if(n.type==='checkbox')return n.defaultChecked;"): return false
+	if (f&WEB_HOOKS_COLD_SELECT_READER)!=0 or not (f&WEB_HOOKS_COLD_ROUTED)!=0:
+		if hasValue:
+			if not web_hooks_add(edit buf:, s: b"if(n.localName==='select')"): return false
+		if not web_hooks_add(edit buf:, s: b"return (n.querySelector('option[selected]')??n.querySelector('option:not(:disabled)'))?.value??'';"): return false
+	if hasValue:
+		if not web_hooks_add(edit buf:, s: b"const copy=n.cloneNode();copy.value=copy.defaultValue;return copy.value;"): return false
+	if not web_hooks_add(edit buf:, s: b"};"): return false
+	return true
+
+fn web_hooks_targets(edit buf: Arena[u8], f: u64) -> bool:
+	facets no_gc, fuel
+	var comma=false
+	if (f&WEB_HOOKS_COLD_CHECKED_READER)!=0 or not (f&WEB_HOOKS_COLD_ROUTED)!=0:
+		if not web_hooks_add(edit buf:, s: b"input[type=checkbox]"): return false
+		comma=true
+	if (f&WEB_HOOKS_COLD_SELECT_READER)!=0 or (not (f&WEB_HOOKS_COLD_ROUTED)!=0 and (f&WEB_HOOKS_COLD_RANGE_READER)!=0):
+		if comma:
+			if not web_hooks_add(edit buf:, s: b","): return false
+		if not web_hooks_add(edit buf:, s: b"select"): return false
+		comma=true
+	if (f&WEB_HOOKS_COLD_RANGE_READER)!=0:
+		if comma:
+			if not web_hooks_add(edit buf:, s: b","): return false
+		if not web_hooks_add(edit buf:, s: b"input[type=range]"): return false
+		comma=true
+	if (f&WEB_HOOKS_COLD_CALENDAR_READER)!=0:
+		if comma:
+			if not web_hooks_add(edit buf:, s: b","): return false
+		if not web_hooks_add(edit buf:, s: b"input[type=date],input[type=time]"): return false
+	return true
+
+fn web_hooks_event_name(edit buf: Arena[u8], f: u64) -> bool:
+	facets no_gc, fuel
+	if (f&WEB_HOOKS_COLD_SUBMIT)!=0 and (f&WEB_HOOKS_COLD_CONTROL_PRESS)!=0:
+		if not web_hooks_add(edit buf:, s: b"e.type"): return false
+	else:
+		if (f&WEB_HOOKS_COLD_SUBMIT)!=0:
+			if not web_hooks_add(edit buf:, s: b"(node.localName==='button'?'click':'submit')"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"'click'"): return false
+	return true
+
+fn web_hooks_bind(edit buf: Arena[u8], f: u64, shaped, multiple, extended: bool) -> bool:
+	facets no_gc, fuel
+	if not web_hooks_actions(f): return true
+	if not web_hooks_add(edit buf:, s: b"if(r._log?.length)acts.set(node,"): return false
+	if (f&WEB_HOOKS_COLD_CONTROL_PRESS)!=0 and (f&WEB_HOOKS_COLD_SUBMIT)!=0:
+		if not web_hooks_add(edit buf:, s: b"e=>("): return false
+	if shaped:
+		if not web_hooks_add(edit buf:, s: b"row.action?e=>row.action(e,row.site,row.instance):"): return false
+	if multiple:
+		if not web_hooks_add(edit buf:, s: b"row.events?row.events.find(h=>h.event[0]==="): return false
+		if not web_hooks_event_name(edit buf:, f:): return false
+		if not web_hooks_add(edit buf:, s: b")?.press:"): return false
+	if multiple or extended:
+		if not web_hooks_add(edit buf:, s: b"!row.event||row.event[0]==="): return false
+		if not web_hooks_event_name(edit buf:, f:): return false
+		if not web_hooks_add(edit buf:, s: b"?row.press:null"): return false
+	else:
+		if not web_hooks_add(edit buf:, s: b"row.press"): return false
+	if (f&WEB_HOOKS_COLD_CONTROL_PRESS)!=0 and (f&WEB_HOOKS_COLD_SUBMIT)!=0:
+		if not web_hooks_add(edit buf:, s: b")?.call(node,e)"): return false
+	if not web_hooks_add(edit buf:, s: b");"): return false
+	return true
+
+fn web_hooks_cold_activate(edit buf: Arena[u8], f: u64) -> bool:
+	facets no_gc, fuel
+	if not web_hooks_actions(f): return true
+	if (f&WEB_HOOKS_COLD_ROUTED)!=0 and ((f&WEB_HOOKS_COLD_READER)!=0 or (f&WEB_HOOKS_COLD_CHOICE_READER)!=0):
+		if not web_hooks_add(edit buf:, s: b"if(r._log?.length||performance.getEntriesByType('navigation')[0]?.type==='back_forward')r._sample?.();"): return false
+	if not web_hooks_add(edit buf:, s: b"let acts=new Map();"): return false
+	if (f&WEB_HOOKS_COLD_CHOICE_READER)!=0:
+		if not web_hooks_add(edit buf:, s: b"function replayChoice(n,p){for(const type of ['input','change'])if(n['_'+type])controlRun(n,{type,stopPropagation(){}},n['_'+type],p);}"): return false
+	if (f&WEB_HOOKS_COLD_READER)!=0:
+		if not web_hooks_add(edit buf:, s: b"const staged=new Map(),readers=new Map();function drain(refused){const log=r._log||[];"): return false
+		if (f&WEB_HOOKS_COLD_ROUTED)!=0 and ((f&WEB_HOOKS_COLD_READER)!=0 or (f&WEB_HOOKS_COLD_CHOICE_READER)!=0 or (f&WEB_HOOKS_COLD_UNREAD)!=0):
+			if not web_hooks_add(edit buf:, s: b"r._watch?.abort();r._watch=r._sample=null;"): return false
+		if (f&WEB_HOOKS_COLD_READER)!=0:
+			if not web_hooks_add(edit buf:, s: b"r._ime?.abort();r._ime=r.oninput=null;"): return false
+		if not web_hooks_add(edit buf:, s: b"r._log="): return false
+		if (f&WEB_HOOKS_COLD_PRESS)!=0:
+			if not web_hooks_add(edit buf:, s: b"r.onclick="): return false
+		if (f&WEB_HOOKS_COLD_SUBMIT)!=0:
+			if not web_hooks_add(edit buf:, s: b"r.onsubmit="): return false
+		if (f&WEB_HOOKS_COLD_CHOICE_READER)!=0:
+			if not web_hooks_add(edit buf:, s: b"r.oninput=r._before="): return false
+		if not web_hooks_add(edit buf:, s: b"null;"): return false
+		if not web_hooks_add(edit buf:, s: b"const focus=document.activeElement;const jobs=new Map("): return false
+		if (f&WEB_HOOKS_COLD_SINGLE)!=0:
+			if not web_hooks_add(edit buf:, s: b"staged"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"[...staged].sort(([a],[b])=>(a===focus)-(b===focus))"): return false
+		if not web_hooks_add(edit buf:, s: b");function queueEdit(n,row,entry){jobs.delete(n);row.last=entry;jobs.set(entry,()=>{const last=row.last===entry,p=last&&row.p.value===entry[1]?row.p:{value:entry[1]};if(last&&n===focus)n._replay=false;row.run(refused,p);});}for(const entry of log){const [n,e]=entry;"): return false
+		if (f&WEB_HOOKS_COLD_CHOICE_READER)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(e===0){jobs.set(entry,()=>{if(!refused)replayChoice(n,entry[2]);});continue;}"): return false
+		if not web_hooks_add(edit buf:, s: b"if(typeof e==='string'){const row=readers.get(n);if(row)queueEdit(n,row,entry);}else if(e instanceof Event&&e.isTrusted){const action=acts.get(n);if(action)jobs.set(entry,()=>{if(!refused)action.call(n,e);});}}if(readers.get(focus)?.last)focus._replay=true;try{for(const run of jobs.values())run(refused);}finally{"): return false
+		if (f&WEB_HOOKS_COLD_ROUTED)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(refused)for(const n of readers.keys())n._declined=[n.value,n.model];"): return false
+		if not web_hooks_add(edit buf:, s: b"if(focus?._replay)focus._replay=false;staged.clear();readers.clear();acts.clear();}}"): return false
+	else:
+		if not web_hooks_add(edit buf:, s: b"function drain(refused){const log=r._log||[];"): return false
+		if (f&WEB_HOOKS_COLD_ROUTED)!=0 and ((f&WEB_HOOKS_COLD_READER)!=0 or (f&WEB_HOOKS_COLD_CHOICE_READER)!=0 or (f&WEB_HOOKS_COLD_UNREAD)!=0):
+			if not web_hooks_add(edit buf:, s: b"r._watch?.abort();r._watch=r._sample=null;"): return false
+		if (f&WEB_HOOKS_COLD_READER)!=0:
+			if not web_hooks_add(edit buf:, s: b"r._ime?.abort();r._ime=r.oninput=null;"): return false
+		if not web_hooks_add(edit buf:, s: b"r._log="): return false
+		if (f&WEB_HOOKS_COLD_PRESS)!=0:
+			if not web_hooks_add(edit buf:, s: b"r.onclick="): return false
+		if (f&WEB_HOOKS_COLD_SUBMIT)!=0:
+			if not web_hooks_add(edit buf:, s: b"r.onsubmit="): return false
+		if (f&WEB_HOOKS_COLD_CHOICE_READER)!=0:
+			if not web_hooks_add(edit buf:, s: b"r.oninput=r._before="): return false
+		if not web_hooks_add(edit buf:, s: b"null;"): return false
+		if not web_hooks_add(edit buf:, s: b"if(!refused)for(const [n,e"): return false
+		if (f&WEB_HOOKS_COLD_CHOICE_READER)!=0:
+			if not web_hooks_add(edit buf:, s: b",p"): return false
+		if not web_hooks_add(edit buf:, s: b"] of log){"): return false
+		if (f&WEB_HOOKS_COLD_CHOICE_READER)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(e===0){replayChoice(n,p);continue;}"): return false
+		if not web_hooks_add(edit buf:, s: b"if(e instanceof Event&&e.isTrusted){const action=acts.get(n);action?.call(n,e);}}acts=null;}"): return false
+	return true
+
+fn web_hooks_doors(edit buf: Arena[u8], f: u64, html: Slice[u8], ids: Slice[u32], active, focus: bool) -> bool:
+	facets no_gc, fuel
+	let actions=web_hooks_actions(f)
+	let ordered=web_hooks_ordered(f)
+	let choices=actions and (f&WEB_HOOKS_COLD_CHOICE_READER)!=0
+	if not active or not (actions or (f&WEB_HOOKS_COLD_READER)!=0):
+		if not web_hooks_add(edit buf:, s: html): return false
+		if focus:
+			if not web_hooks_add(edit buf:, s: b"<script>(()=>{const script=document.currentScript,r=script.parentElement;\nscript.remove();\n"): return false
+			if not web_hooks_add(edit buf:, s: WEB_HOOKS_FOCUS): return false
+			if not web_hooks_add(edit buf:, s: b"})();</script>"): return false
+		return true
+	if not web_hooks_add(edit buf:, s: b"<script>{const s=document.currentScript,r=s.parentNode;"): return false
+	if actions:
+		if not web_hooks_add(edit buf:, s: b"const q=r._log=[];"): return false
+	if ordered:
+		if not web_hooks_add(edit buf:, s: b"const seen=new Map();const edit=n=>{const v=n.value;if(v===(seen.get(n)??n.defaultValue))return;seen.set(n,v);q.push([n,v]);};const sample=except=>{"): return false
+		if not (f&WEB_HOOKS_COLD_SINGLE)!=0:
+			if not web_hooks_add(edit buf:, s: b"const active=document.activeElement;let last;"): return false
+		if not web_hooks_add(edit buf:, s: b"for(const n of r.querySelectorAll('"): return false
+		if (f&WEB_HOOKS_COLD_TEXT_INPUTS)!=0:
+			if not web_hooks_add(edit buf:, s: b"input"): return false
+		else:
+			if (f&WEB_HOOKS_COLD_CALENDAR)!=0:
+				if not web_hooks_add(edit buf:, s: b"input:not([type=checkbox],[type=range],[type=date],[type=time])"): return false
+			else:
+				if not web_hooks_add(edit buf:, s: b"input:not([type=checkbox],[type=range])"): return false
+		if not (f&WEB_HOOKS_COLD_NO_TEXTAREA)!=0:
+			if not web_hooks_add(edit buf:, s: b",textarea"): return false
+		if not web_hooks_add(edit buf:, s: b"')){if(n===except)continue;"): return false
+		if (f&WEB_HOOKS_COLD_SINGLE)!=0:
+			if not web_hooks_add(edit buf:, s: b"edit(n);"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"if(n===active)last=n;else edit(n);"): return false
+		if not web_hooks_add(edit buf:, s: b"}"): return false
+		if not (f&WEB_HOOKS_COLD_SINGLE)!=0:
+			if not web_hooks_add(edit buf:, s: b"if(last)edit(last);"): return false
+		if not web_hooks_add(edit buf:, s: b"};"): return false
+	if choices:
+		if not web_hooks_add(edit buf:, s: b"const choices=r._before=new Map();"): return false
+		if not web_hooks_choice_values(edit buf:, f:): return false
+		if not web_hooks_add(edit buf:, s: b"const remember=n=>{const p=choice(n),v=p.checked??p.value;const last=choices.get(n)??initial(n);choices.set(n,v);if(v!==last)q.push([n,0,p]);};const sampleChoices=except=>{for(const n of r.querySelectorAll('"): return false
+		if not web_hooks_targets(edit buf:, f:): return false
+		if not web_hooks_add(edit buf:, s: b"'))if(n!==except)remember(n);};const mark=n=>{if(n)sampleChoices();return n;};const choiceInput=e=>{const n=e.target;sampleChoices(n);if(e.isTrusted&&n.matches('"): return false
+		if not web_hooks_targets(edit buf:, f:): return false
+		if not web_hooks_add(edit buf:, s: b"'))remember(n);};"): return false
+		if not (f&WEB_HOOKS_COLD_READER)!=0:
+			if not web_hooks_add(edit buf:, s: b"r.oninput=choiceInput;"): return false
+	if (f&WEB_HOOKS_COLD_READER)!=0:
+		if not web_hooks_add(edit buf:, s: b"const ime=r._ime=new AbortController();r.oninput=e=>{const n=e.target;if(e.type!=='input'||e.isTrusted)n.composing=e.type==='compositionstart'||e.isComposing;"): return false
+		if choices:
+			if (f&WEB_HOOKS_COLD_CALENDAR)!=0:
+				if not web_hooks_add(edit buf:, s: b"if(e.type==='input'){sample(n);choiceInput(e);if(!n.matches('select,[type=checkbox],[type=range],[type=date],[type=time]'))edit(n);}"): return false
+			else:
+				if not web_hooks_add(edit buf:, s: b"if(e.type==='input'){sample(n);choiceInput(e);if(n.type!=='checkbox'&&n.type!=='range'&&n.localName!=='select')edit(n);}"): return false
+		else:
+			if ordered:
+				if not web_hooks_add(edit buf:, s: b"if(e.type==='input'){sample(n);edit(n);}"): return false
+		if not web_hooks_add(edit buf:, s: b"};for(const type of ['compositionstart','compositionend'])r.addEventListener(type,r.oninput,{signal:ime.signal});"): return false
+	if (f&WEB_HOOKS_COLD_ROUTED)!=0 and (ordered or choices):
+		if not web_hooks_add(edit buf:, s: b"r._sample=()=>{"): return false
+		if ordered:
+			if not web_hooks_add(edit buf:, s: b"sample();"): return false
+		if choices:
+			if not web_hooks_add(edit buf:, s: b"sampleChoices();"): return false
+		if not web_hooks_add(edit buf:, s: b"};const watch=r._watch=new AbortController();for(const type of ['beforeinput','pointerdown','keydown','compositionstart'])r.addEventListener(type,r._sample,{capture:true,signal:watch.signal});const input=r.oninput;r.oninput=null;addEventListener('input',e=>{if(e.target instanceof Node&&r.contains(e.target))input(e);},{capture:true,signal:watch.signal});"): return false
+	if actions and ids.len>0:
+		if not web_hooks_add(edit buf:, s: b"const unread=new Set(["): return false
+		for i in 0..<ids.len:
+			if i!=0:
+				if not web_hooks_add(edit buf:, s: b","): return false
+			if not web_hooks_add(edit buf:, s: b"'n"): return false
+			if not web_hooks_decimal(edit buf:, x: ids[i]): return false
+			if not web_hooks_add(edit buf:, s: b"'"): return false
+		if not web_hooks_add(edit buf:, s: b"]);"): return false
+		if not web_hooks_add(edit buf:, s: b"r.addEventListener('input',e=>{const n=e.target;if(!unread.has(n.dataset.k))return;if(n.type==='checkbox')n.checked=n.defaultChecked;else if(n.localName==='select')n.selectedIndex=Math.max(0,[...n.options].findIndex(o=>o.defaultSelected));else n.value=n.defaultValue;},{capture:true,signal:(r._watch??=new AbortController()).signal});"): return false
+	if (f&WEB_HOOKS_COLD_GESTURE_VALUES)!=0:
+		if not web_hooks_add(edit buf:, s: b"const freeze=e=>{const fields=e._fields=new Map();for(const n of r.querySelectorAll('[data-gesture-slot]')){const value=n.type==='checkbox'?n.checked:n.type==='range'?n.valueAsNumber:n.value;fields.set(Number(n.dataset.gestureSlot),value);}return e;};"): return false
+	if (f&WEB_HOOKS_COLD_PRESS)!=0:
+		if not web_hooks_add(edit buf:, s: b"r.onclick=e=>{if(e.isTrusted)"): return false
+		if ordered:
+			if not web_hooks_add(edit buf:, s: b"sample(),"): return false
+		if not web_hooks_add(edit buf:, s: b"q.push(["): return false
+		if choices:
+			if not web_hooks_add(edit buf:, s: b"mark("): return false
+		if (f&WEB_HOOKS_COLD_CONTROL_PRESS)!=0:
+			if not web_hooks_add(edit buf:, s: b"e.target.closest('button:enabled,[data-control-press]:enabled')"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"e.target.closest('button:enabled')"): return false
+		if choices:
+			if not web_hooks_add(edit buf:, s: b")"): return false
+		if not web_hooks_add(edit buf:, s: b","): return false
+		if (f&WEB_HOOKS_COLD_GESTURE_VALUES)!=0:
+			if not web_hooks_add(edit buf:, s: b"freeze(e)"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"e"): return false
+		if not web_hooks_add(edit buf:, s: b"]);};"): return false
+	if (f&WEB_HOOKS_COLD_SUBMIT)!=0:
+		if not web_hooks_add(edit buf:, s: b"r.onsubmit=e=>{const n=e.target.querySelector('[data-submit]');if(e.isTrusted&&n){e.preventDefault();"): return false
+		if ordered:
+			if not web_hooks_add(edit buf:, s: b"sample();"): return false
+		if not web_hooks_add(edit buf:, s: b"q.push(["): return false
+		if choices:
+			if not web_hooks_add(edit buf:, s: b"mark(n)"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"n"): return false
+		if not web_hooks_add(edit buf:, s: b","): return false
+		if (f&WEB_HOOKS_COLD_GESTURE_VALUES)!=0:
+			if not web_hooks_add(edit buf:, s: b"freeze(e)"): return false
+		else:
+			if not web_hooks_add(edit buf:, s: b"e"): return false
+		if not web_hooks_add(edit buf:, s: b"]);}};"): return false
+	if focus:
+		if not web_hooks_add(edit buf:, s: b"r.addEventListener('pointerdown',event=>{const target=event.target,button=target.closest?.('button[data-exact-retain-focus]');if(button&&r.contains(button)&&!target.isContentEditable&&!target.closest('input,textarea,select'))event.preventDefault();});"): return false
+	if not web_hooks_add(edit buf:, s: b"s.replaceWith('');}</script>"): return false
+	if not web_hooks_add(edit buf:, s: html): return false
+	return true
+
+const WEB_HOOKS_FOCUS: Slice[u8]=b"r.addEventListener('pointerdown',event=>{\n  const target=event.target,button=target.closest?.('button[data-exact-retain-focus]');\n  if(button&&r.contains(button)&&!target.isContentEditable&&!target.closest('input,textarea,select'))\n    event.preventDefault();\n});\n"

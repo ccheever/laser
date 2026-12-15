@@ -74,3 +74,54 @@ pub fn web_data_query_status(expected, actual: Slice[u8], argc: u32, string_arg:
 	if actual.len!=expected.len or not expected.eq_at(0,actual): return 1
 	if argc!=1 or not string_arg or length>16777216: return 3
 	return 0
+
+// Publication checks all owners before it asks lowering for any arguments.
+// A row is checked in two steps so a rejected signature never runs lowering.
+@export_abi
+pub fn web_data_literal_owners(target, sources: Slice[u8], sizes: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if sizes.len==0: return 1
+	var pos: u32=0
+	for i in 0..<sizes.len:
+		let n=sizes[i]
+		if n>sources.len-pos or n!=target.len: return 1
+		if not sources.eq_at(pos,target): return 1
+		pos+=n
+	if pos!=sources.len: return 1
+	return 0
+
+@export_abi
+pub fn web_data_literal_signature(fixed, number: bool, argc: u32) -> u32:
+	if not fixed: return 2
+	if not number: return 3
+	if argc!=1: return 4
+	return 0
+
+@export_abi
+pub fn web_data_literal_argument(text: bool, bytes: u64) -> u32:
+	if not text: return 5
+	if bytes>16777216: return 6
+	return 0
+
+@export_abi
+pub fn web_data_literal_reads(ops: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<ops.len:
+		if ops[i]==42: return 7
+	return 0
+
+@export_abi
+pub fn web_data_literal_reason(code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==1: return web_data_message(prefix: b"this slice needs only the app source's resources", suffix: b"", edit dst:)
+	if code==2: return web_data_message(prefix: b"the call has a resource lifetime beyond a fixed first answer", suffix: b"", edit dst:)
+	if code==3: return web_data_message(prefix: b"the resource must answer a number", suffix: b"", edit dst:)
+	if code==4: return web_data_message(prefix: b"the export takes one string", suffix: b"", edit dst:)
+	if code==5: return web_data_message(prefix: b"arguments can vary at run time", suffix: b"", edit dst:)
+	if code==6: return web_data_message(prefix: b"the argument exceeds 16 MiB", suffix: b"", edit dst:)
+	if code==7: return web_data_message(prefix: b"the call can refresh at run time", suffix: b"", edit dst:)
+	return -3
+
+@export_abi
+pub fn web_data_literal_carrier(code: u32) -> bool:
+	return code==1 or code==2 or code==5 or code==7

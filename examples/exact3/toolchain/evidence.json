@@ -1,9 +1,9 @@
 {
   "scope": "joined Unix payload, storage, transport, signing and archive overlays, payload differential",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
-  "source_sha256": "10463eaef4671f6cc9e49b72d995461456f973b4934ea4846b89abb35006ee4f",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "cf78cd1676c602a8fb3781061496a2d77029328f7ef0bbd4bd6c061c77e8ad73",
+  "source_sha256": "2ffa3b5ad2afb026966c652915d4d891cb0355a90a6d64d0bbf4bca4dd43fda7",
   "rungs": {
     "1": {
       "commands": [
@@ -124,8 +124,8 @@
           "exit": 0
         }
       ],
-      "approved": 4578,
-      "residual": 2254
+      "approved": 5091,
+      "residual": 2446
     },
     "2": {
       "commands": [
@@ -573,17 +573,22 @@
             "payload_tests::seeded_windows_pack_requires_verified_exe_entries"
           ],
           "failures": [],
-          "artifact_sha256": "1e59b86fa7d4b4c316b69e0dd71d9a5475bc7fda8c11c3440d095788270bec40",
+          "artifact_sha256": "dacebecd9fd638d834b5357a7ea15502ed2bb9898edb0c981121b065e3f1c784",
           "symbols": {
             "xtc_apart_step": 277,
             "xtc_archive_compress": 79,
             "xtc_archive_digest": 1545,
-            "xtc_archive_entry": 349,
+            "xtc_archive_entry": 226,
             "xtc_archive_executable": 245,
-            "xtc_archive_hex": 2489,
+            "xtc_archive_hex": 2311,
+            "xtc_archive_manifest": 125,
+            "xtc_archive_pin": 27,
+            "xtc_archive_plan": 154,
             "xtc_archive_safe": 768,
+            "xtc_archive_windows": 33,
+            "xtc_bootstrap": 22,
             "xtc_bundle_reason": 1,
-            "xtc_bundle_step": 88,
+            "xtc_bundle_step": 82,
             "xtc_cache_difference": 5,
             "xtc_cache_digest": 26,
             "xtc_cache_fast": 23,
@@ -616,7 +621,8 @@
             "xtc_marker_read": 99,
             "xtc_marker_slots": 30,
             "xtc_parts_directory": 7,
-            "xtc_parts_for": 27,
+            "xtc_parts_for": 15,
+            "xtc_parts_install": 82,
             "xtc_payload": 25,
             "xtc_payload_step": 2038,
             "xtc_pem_certificates": 1,
@@ -643,7 +649,7 @@
             "xtc_transport_name": 193,
             "xtc_transport_policy": 131,
             "xtc_transport_route": 234,
-            "xtc_transport_step": 1066,
+            "xtc_transport_step": 1062,
             "xtc_transport_timeout": 80,
             "xtc_transport_url": 62,
             "xtc_trust_publish_checkpoint_error": 6,
@@ -657,12 +663,12 @@
             "xtc_release_read_reason",
             "xtc_roots_text"
           ],
-          "controls": 80,
+          "controls": 86,
           "binding_controls": {
             "build": "rustc --edition=2021 control.rs -L .. -l static=xtc -o control",
             "stale_artifacts": 1,
-            "positive": 79,
-            "single_omissions": 79,
+            "positive": 85,
+            "single_omissions": 85,
             "all_skipped": 1
           },
           "archive_limit_calls": 7,
@@ -692,12 +698,13 @@
           "failures": [
             "test every_cli_id_is_produced_by_its_fixture ... FAILED"
           ],
-          "artifact_sha256": "1e59b86fa7d4b4c316b69e0dd71d9a5475bc7fda8c11c3440d095788270bec40",
+          "artifact_sha256": "dacebecd9fd638d834b5357a7ea15502ed2bb9898edb0c981121b065e3f1c784",
           "symbols": {
             "xtc_archive_digest": 10,
-            "xtc_archive_entry": 3,
-            "xtc_archive_hex": 3,
-            "xtc_parts_for": 2,
+            "xtc_archive_manifest": 3,
+            "xtc_archive_plan": 3,
+            "xtc_parts_for": 1,
+            "xtc_parts_install": 3,
             "xtc_release_time": 1,
             "xtc_storage_step": 4
           },
@@ -705,8 +712,13 @@
             "xtc_admit_step",
             "xtc_apart_step",
             "xtc_archive_compress",
+            "xtc_archive_entry",
             "xtc_archive_executable",
+            "xtc_archive_hex",
+            "xtc_archive_pin",
             "xtc_archive_safe",
+            "xtc_archive_windows",
+            "xtc_bootstrap",
             "xtc_bundle_reason",
             "xtc_bundle_step",
             "xtc_cache_difference",
@@ -776,10 +788,10 @@
             "xtc_trust_publish_threshold",
             "xtc_trust_publish_verify_origin"
           ],
-          "controls": 80,
-          "output": ".. ok\ntest native_command_refusals_locate_every_authored_call_once ... ok\ntest native_computed_style_refusals_skip_admitted_bindings ... ok\ntest the_reference_page_is_current ... ok\ntest the_reopen_schema_admits_scoped_text_verification ... ok\ntest verbs_and_help_bytes_are_within_their_budget ... ok\n\ntest result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s\n\n     Running tests/update_releases.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cd00e35a08b4b712/out/update_releases-cd00e35a08b4b712)\n\nrunning 1 test\ntest update_releases_flags_enforce_readonly_and_fail_closed_without_trust ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n     Running tests/web_author_commands.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/4e0bafdc4f6c1217/out/web_author_commands-4e0bafdc4f6c1217)\n\nrunning 4 tests\ntest documented_web_builds_parse ... ok\ntest seeded_web_build_spellings_are_refused ... ok\ntest static_web::tests::embed_history_and_element_cli_flags_validate_cleanly_1212_002 ... ok\ntest web_refusal_points_to_a_command_the_cli_parses ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests exact_cli\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-cli --test fixtures`\n",
+          "controls": 86,
+          "output": ".. ok\ntest native_command_refusals_locate_every_authored_call_once ... ok\ntest native_computed_style_refusals_skip_admitted_bindings ... ok\ntest the_reference_page_is_current ... ok\ntest the_reopen_schema_admits_scoped_text_verification ... ok\ntest verbs_and_help_bytes_are_within_their_budget ... ok\n\ntest result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.53s\n\n     Running tests/update_releases.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cd00e35a08b4b712/out/update_releases-cd00e35a08b4b712)\n\nrunning 1 test\ntest update_releases_flags_enforce_readonly_and_fail_closed_without_trust ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s\n\n     Running tests/web_author_commands.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/4e0bafdc4f6c1217/out/web_author_commands-4e0bafdc4f6c1217)\n\nrunning 4 tests\ntest documented_web_builds_parse ... ok\ntest seeded_web_build_spellings_are_refused ... ok\ntest static_web::tests::embed_history_and_element_cli_flags_validate_cleanly_1212_002 ... ok\ntest web_refusal_points_to_a_command_the_cli_parses ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n   Doc-tests exact_cli\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-cli --test fixtures`\n",
           "sample": [
-            "thread 'every_cli_id_is_produced_by_its_fixture' (23882754) panicked at cli/tests/fixtures.rs:237:5:",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (24462936) panicked at cli/tests/fixtures.rs:237:5:",
             "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
             "error: 1 target failed:"
           ]
@@ -792,17 +804,19 @@
     "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
     "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
     "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "gr_windows.lsrk": "7914657a3a12f7749bd75333161794307eb60ee4d8a27dec78c1f8c6388e227a",
     "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
     "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "policy.lsrk": "0ca112eb78ef7c55ffe3ca045f62012a986f19510154d051b1989d9e6d383d5e",
     "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "trust_role.lsrk": "eaa981e3df72911873409d480c39738746ced5854ddcffed07bcf06353982934",
     "trust_verify.lsrk": "73ed684b694c4b1870ff266c88074c02839cdc346a4b35a7009c685a668fa068",
     "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
-    "xtc.lsrk": "10463eaef4671f6cc9e49b72d995461456f973b4934ea4846b89abb35006ee4f"
+    "xtc.lsrk": "2ffa3b5ad2afb026966c652915d4d891cb0355a90a6d64d0bbf4bca4dd43fda7"
   },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "inventory": {
@@ -823,16 +837,16 @@
     },
     "coverage": {
       "0": {
-        "files": 33,
-        "lines": 19341
+        "files": 32,
+        "lines": 19060
       },
       "1": {
         "files": 0,
         "lines": 0
       },
       "2": {
-        "files": 13,
-        "lines": 6626
+        "files": 14,
+        "lines": 6907
       },
       "3": {
         "files": 0,
@@ -848,22 +862,22 @@
   },
   "storage": {
     "file": "storage/evidence.json",
-    "sha256": "3d73f894259ac34e940e57e867f73f7460a4b32da024f20d1f066556577b4fc2",
+    "sha256": "9a21ab5905d4734c04c03478bc72514fc378f65bf4ede55d78bfcc6de82a7303",
     "passed": true
   },
   "transport": {
     "file": "transport/evidence.json",
-    "sha256": "1f9f4f1c425752433abd9f08d342781e5759a6f9c56d881313394def368c0e82",
+    "sha256": "d3476894a805f5dc7fc758c4520f07fe5a95a2851b825e2f86f345d5e49c67a4",
     "passed": true
   },
   "signing": {
     "file": "signing/evidence.json",
-    "sha256": "1b063090dbf3413689135635b68fff4b2b1bf8ab77802bb4a7da1fcd4587a376",
+    "sha256": "e56883738b1d8c934ab111861c56cbba4dae8e3fb6fa187abcc2e86fcb2bf98b",
     "passed": true
   },
   "archive": {
     "file": "archive/evidence.json",
-    "sha256": "cee8d438fff8323fcee45b0228e07305adce3f3060d61caa0b56372a270ddd84",
+    "sha256": "0d76405c224634fb9d0950f13e475bc77adab1c18a8c1bcc355407cebf29c64c",
     "passed": true
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
