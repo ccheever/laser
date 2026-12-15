@@ -1,0 +1,41 @@
+@export_abi
+pub fn test_cl_design_rows_short_place() -> bool:
+  var dst: FixedArray[u32,5]=fixed_new()
+  return cl_rows_plain(span: 0,edit dst: dst.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_design_rows_dial_capacity() -> bool:
+  var dst: FixedArray[u32,1]=fixed_new()
+  if cl_theme_inherit_dials(flags: b"\x01\x01",edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_theme_inherit_dials(flags: b"\x02",edit dst: dst.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_design_rows_bad_read() -> bool:
+  var ids: FixedArray[u32,3]=fixed_new()
+  var work: FixedArray[u64,3]=fixed_new()
+  if cl_theme_inherit(data: b"",dials: ids.as_slice(),literal: true,name: b"",rows: b"",edit work: work.as_mut_slice())!=0: return false
+  if cl_theme_inherit(data: b"",dials: ids.as_slice(),literal: false,name: b"",rows: b"",edit work: work.as_mut_slice().take_mut(2))!=5: return false
+  if cl_theme_inherit(data: b"",dials: ids.as_slice().take(1),literal: true,name: b"",rows: b"",edit work: work.as_mut_slice())!=5: return false
+  if cl_theme_inherit(data: b"",dials: ids.as_slice(),literal: true,name: b"\xff",rows: b"",edit work: work.as_mut_slice())!=5: return false
+  ids[2]=9
+  if cl_theme_inherit(data: b"",dials: ids.as_slice(),literal: true,name: b"",rows: b"",edit work: work.as_mut_slice())!=5: return false
+  ids[2]=8
+  ids[1]=1
+  if cl_theme_inherit(data: b"",dials: ids.as_slice(),literal: true,name: b"",rows: b"",edit work: work.as_mut_slice())!=5: return false
+  if cl_theme_inherit(data: b"\xff",dials: ids.as_slice(),literal: true,name: b"",rows: b"",edit work: work.as_mut_slice())!=5: return false
+  ids[0]=1
+  return cl_theme_inherit(data: b"",dials: ids.as_slice(),literal: true,name: b"",rows: b"",edit work: work.as_mut_slice())==5
+
+@export_abi
+pub fn test_cl_design_rows_partition_limits() -> bool:
+  var ids: FixedArray[u32,3]=fixed_new()
+  var attrs: FixedArray[u32,4]=fixed_new()
+  var kept: FixedArray[u32,1]=fixed_new()
+  var omitted: FixedArray[u32,1]=fixed_new()
+  var w: FixedArray[u64,5]=fixed_new()
+  for i in 0..<4:
+    attrs[i]=1
+    if cl_theme_inherit_partition(data: b"",dials: ids.as_slice(),attrs: attrs.as_slice(),styles: b"",mode: 2,edit kept: kept.as_mut_slice(),edit omitted: omitted.as_mut_slice(),edit work: w.as_mut_slice())!=5: return false
+    attrs[i]=0
+  if cl_theme_inherit_partition(data: b"",dials: ids.as_slice(),attrs: attrs.as_slice(),styles: b"",mode: 2,edit kept: kept.as_mut_slice().take_mut(0),edit omitted: omitted.as_mut_slice(),edit work: w.as_mut_slice())!=2: return false
+  return cl_theme_inherit_partition(data: b"",dials: ids.as_slice(),attrs: attrs.as_slice(),styles: b"",mode: 3,edit kept: kept.as_mut_slice(),edit omitted: omitted.as_mut_slice(),edit work: w.as_mut_slice())==5
