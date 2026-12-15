@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/build.rs,311,build,untouched,0,,Interface only
-contract/lower/src/dataset.rs,761,src,untouched,0,,Interface only
-contract/lower/src/editor_grammar.rs,310,src,untouched,0,,Interface only
-contract/lower/src/part_colors.rs,80,src,untouched,0,,Interface only
-contract/lower/src/style_hosts.rs,155,src,untouched,0,,Interface only
-contract/lower/src/vocab.rs,538,src,untouched,0,,Interface only
+contract/lower/build.rs,311,build,partial,2,build.lsrk tables.lsrk vocab.lsrk,Seven declarations match. Static schema and K scan. Rust renders Rust syntax
+contract/lower/src/dataset.rs,761,src,partial,2,dataset.lsrk bindings.lsrk,Walk sorted requests and diagnostics. Motion and shadow parsers plus expression and plan writers external
+contract/lower/src/editor_grammar.rs,310,src,partial,2,editor_grammar.lsrk tables.lsrk,Grammar writers and stage order. Rust provides parse type analyze and lower
+contract/lower/src/part_colors.rs,80,src,partial,2,part_colors.lsrk,Checked color spans and diagnostic selection. Values supplies style checks
+contract/lower/src/style_hosts.rs,155,src,partial,1,style_hosts.lsrk,Groups and formats warnings. Caller supplies ordered expanded rows and target descriptions
+contract/lower/src/vocab.rs,538,src,partial,2,vocab.lsrk tables.lsrk editor_grammar.lsrk,Live ordered names and schema vocabulary. Diagnostic hints and module tag are borrowed

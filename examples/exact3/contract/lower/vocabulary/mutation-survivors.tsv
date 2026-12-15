@@ -1,0 +1,2 @@
+file	line	mutation	reason
+vocab.lsrk	69	n==CL_NONE to false	cl_vocab_style_longhand fills its private 24576-byte buffer with the same pinned attribute list for every valid bit. The complete attrs vector has 669 names and 8821 bytes. Invalid bits return before collecting. No input can trigger the capacity guard at this pin.

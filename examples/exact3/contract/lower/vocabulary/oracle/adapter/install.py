@@ -1,0 +1,84 @@
+import ast
+import json
+import re
+from pathlib import Path
+
+here=Path(__file__).resolve().parent
+group=here.parents[1]
+
+def constant(file,name):
+    k=(group/file).read_text()
+    return ast.literal_eval(re.search('^const '+name+r': Slice\[u8\]=(.*)$',k,re.M)[1]).decode()
+
+def replace(text, start, body):
+    a=text.index(start)
+    b=text.index('{',a)+1
+    end=text.index('\n}\n',b)
+    return text[:b]+'\n    '+body+text[end:]
+
+def install(lower):
+    code=(here/'part_colors.rs').read_text()
+    table=constant('part_colors.lsrk','CL_PART_COLORS_COLORS').split('\0')[:-1]
+    rows=['('+', '.join(map(json.dumps,table[i:i+3]))+')' for i in range(0,len(table),3)]
+    code+='\n/// Declaration, dataset key and property.\npub const COLORS: &[(&str, &str, &str)] = &['+',\n'.join(rows)+'];\n'
+    code+='const PAIR_ERROR: &str = '+json.dumps(constant('part_colors.lsrk','CL_PART_COLORS_PAIR_ERROR'))+';\n'
+    (lower/'part_colors.rs').write_text(code)
+    d=lower/'dataset.rs'
+    text=d.read_text()
+    paints=constant('dataset.lsrk','CL_DATASET_PAINT_PARTS').split('\\0')[:-1]
+    rows=['('+', '.join(map(json.dumps,paints[i:i+3]))+')' for i in range(0,len(paints),3)]
+    start=text.index('= &[',text.index('pub const PAINT_PARTS:'))
+    text=text[:start]+'= &[ '+',\\n'.join(rows)+text[text.index('];',start):]
+    for name in ('word','is_word','reserved'):
+        arg='name' if name=='word' else 'word'
+        body=f'crate::cl_ffi::cl_dataset_{name}({arg}.as_bytes()).unwrap()'
+        if name=='word':
+            body='name.get('+body+' as usize..)'
+        text=replace(text,'pub fn '+name+'(',body)
+    text=replace(text,'pub(crate) fn paint_part(', 'crate::cl_ffi::cl_dataset_paint_part(name.as_bytes()).unwrap()')
+    text=replace(text,'pub(crate) fn refused(', """let mut dst=vec![0;a.name.len()+256];
+    let n=crate::cl_ffi::cl_dataset_refused(a.name.as_bytes(),&mut dst).unwrap();
+    (n!=0).then(||decode_error(&dst[..n as usize],a.span))""")
+    text=text[:text.index('fn hatch_refusal(')]+text[text.index('/// Reserved dataset keys'):]
+    text=text[:text.index('pub fn part_value(')]+text[text.index('pub(crate) fn paint_part('):]
+    text=text[:text.index("impl Lowerer<")]+(here/'dataset.rs').read_text()+text[text.index('#[cfg(test)]'):]
+    d.write_text(text)
+    g=lower/'editor_grammar.rs'
+    text=g.read_text()
+    for style in ['textmate','treesitter']:
+        name='generate_'+style+'_grammar'
+        result='serde_json::from_slice(&buf).unwrap()' if style=='textmate' else 'String::from_utf8(buf).unwrap()'
+        text=replace(text,'pub fn '+name+'(',f'''let mut buf=vec![0;65536];
+    let n=crate::cl_ffi::cl_editor_grammar_{name}(&mut buf).unwrap();
+    assert_ne!(n,u32::MAX);
+    buf.truncate(n as usize);
+    {result}''')
+    text=replace(text,'pub fn check_source(', (here/'stages.inc').read_text())
+    g.write_text(text)
+    v=lower/'vocab.rs'
+    text=replace(v.read_text(),'pub fn compile_attr(', 'COMPILE_ATTRS.get(crate::cl_ffi::cl_vocab_compile_attr(name.as_bytes()).unwrap() as usize)')
+    for name in ['tags','attrs_ref','renamed','html_tags']:
+        key='attrs' if name=='attrs_ref' else name
+        target={'tags':'tag','attrs':'attr','renamed':'renamed','html_tags':'html_tag'}[key]
+        collection=f'''let mut buf=vec![0;24576];
+        let n=crate::cl_ffi::cl_vocab_{key}(&mut buf).unwrap();
+        assert!(n as usize <= buf.len());
+        buf.truncate(n as usize);
+        let names: &'static str=std::str::from_utf8(buf.leak()).unwrap();
+        names.split_terminator(char::from(0)).map(|s| (s, tags::{target}(s).unwrap())).collect()'''
+        # Cache only immutable names, once per family. Fresh callers get their own Vec.
+        collection=collection.replace("let mut buf=", "static NAMES: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();\n        let bytes=NAMES.get_or_init(|| {\n        let mut buf=").replace("let names: &'static str=std::str::from_utf8(buf.leak())","buf });\n        let names: &'static str=std::str::from_utf8(bytes)")
+        if name=='attrs_ref':
+            collection="static ATTRS: std::sync::OnceLock<Vec<(&'static str, AttrTarget)>> = std::sync::OnceLock::new();\n    ATTRS.get_or_init(|| {\n        "+collection+"\n    })"
+        text=replace(text,'fn '+name+'(',collection)
+    import runpy
+    extras=runpy.run_path(str(here/'vocabulary.py'))
+    v.write_text(extras['bypass'](extras['constants'](text,constant),replace))
+    projection=(group.parent/'tags/oracle/adapter/valued.rs').read_text()
+    projection=projection[projection.index('pub(crate) fn project('):projection.index('pub(crate) fn requires_authored_value(')]
+    (lower/'style_hosts.rs').write_text((here/'style_hosts.rs').read_text()+projection)
+    text=replace(d.read_text(),'pub fn data_words(','attr_words(file, false)')
+    text=replace(text,'pub fn hatch_words(','attr_words(file, true)')
+    a=text.index('fn attr_words(')
+    b=text.index('\n}',a)+2
+    d.write_text(text[:a]+(here/'words.rs').read_text()+text[b:])

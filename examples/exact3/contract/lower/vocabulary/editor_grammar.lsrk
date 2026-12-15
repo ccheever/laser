@@ -1,0 +1,191 @@
+// Source lists use the syntax group's NUL-terminated UTF-8 encoding.
+// Fixed storage bounds are for the frozen compiler tables, never input text.
+fn cl_vocab_admit(family: u32, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if family==0: return cl_tags_tag(name)!=CL_NONE
+  if family==1:
+    if cl_same(a: name, b: b"alertPart"): return false
+    return cl_tags_attr(name)!=CL_NONE
+  if family==2: return cl_tags_renamed(name)!=CL_NONE
+  if family==3: return cl_tags_html_tag(name)!=CL_NONE
+  return true
+
+fn cl_vocab_append_list(family: u32, raw: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  var start: u32=0
+  for i in 0..<raw.len:
+    if raw[i]!=0: continue
+    let name=raw.tail(start).take(i-start)
+    start=i+1
+    if not cl_vocab_admit(family:, name:): continue
+    if name.len>=dst.len-p: return CL_NONE
+    for j in 0..<name.len:
+      dst[p]=name[j]
+      p+=1
+    dst[p]=0
+    p+=1
+  if family!=1: return p
+  let offsets=CL_STYLE_OFFSET
+  let styles=CL_STYLE_NAMES_STYLE_NAMES
+  for k in 0..<offsets.len/2:
+    let at=offsets.read_u16_le(k*2)
+    let name=styles.tail(at+4+as_u32(styles[at+3])).take(as_u32(styles[at]))
+    if name.len>=2 and name.eq_at(0,b"::"): continue
+    if cl_same(a: name, b: b"-exact-press-opacity-to"): continue
+    if not cl_vocab_admit(family:, name:): continue
+    if name.len>=dst.len-p: return CL_NONE
+    for j in 0..<name.len:
+      dst[p]=name[j]
+      p+=1
+    dst[p]=0
+    p+=1
+  return p
+
+fn cl_vocab_collect(family: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if family==0: return cl_vocab_append_list(family:, raw: CL_VOCAB_TAG_CANDIDATES, edit dst:)
+  if family==1: return cl_vocab_append_list(family:, raw: CL_VOCAB_ATTR_CANDIDATES, edit dst:)
+  if family==2: return cl_vocab_append_list(family:, raw: CL_VOCAB_RENAMED_CANDIDATES, edit dst:)
+  if family==3: return cl_vocab_append_list(family:, raw: CL_VOCAB_HTML_CANDIDATES, edit dst:)
+  if family==4: return cl_put(edit dst:, pos: 0, part: CS_KNOWN_UNITS)
+  if family==5: return cl_put(edit dst:, pos: 0, part: CS_OPERATORS)
+  if family==6: return cl_put(edit dst:, pos: 0, part: CS_KEYWORDS)
+  return cl_put(edit dst:, pos: 0, part: CS_HOST_COMMANDS)
+
+fn cl_vocab_compare(text: Slice[u8], a, b: u64, longest: bool) -> i32:
+  facets no_gc, fuel
+  let x=as_u32(a>>32)
+  let y=as_u32(b>>32)
+  if longest and x!=y:
+    if x>y: return -1
+    return 1
+  return base_compare(a: text.tail(as_u32(a)).take(x), b: text.tail(as_u32(b)).take(y))
+
+fn cl_vocab_pass(text: Slice[u8], longest: bool, n, gap: u32, edit ids: Slice[u64]) -> unit:
+  facets no_gc, fuel
+  var i=gap
+  while i<n:
+    let key=ids[i]
+    var j=i
+    while j>=gap:
+      let prev=ids[j-gap]
+      if cl_vocab_compare(text:, a: prev, b: key, longest:)<=0: break
+      ids[j]=prev
+      j-=gap
+    ids[j]=key
+    i+=1
+
+// Shell sort the range IDs, leaving all name bytes in their original slots.
+fn cl_vocab_sort(text: Slice[u8], ops, longest: bool, edit ids: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var n: u32=0
+  for i in 0..<text.len:
+    if text[i]!=0: continue
+    let width=i-start
+    if ops and ((width==2 and text.eq_at(start,b"/-")) or (longest and width<2)):
+      start=i+1
+      continue
+    if n>=ids.len: return CL_NONE
+    ids[n]=(as_u64(width)<<32)|as_u64(start)
+    n+=1
+    start=i+1
+  var gap=n/2
+  while gap>0:
+    cl_vocab_pass(text:, longest:, n:, gap:, edit ids:)
+    gap=gap/2
+  return n
+
+fn cl_vocab_char(edit dst: Slice[u8], p: u32, c: u8) -> u32:
+  if p>=dst.len: return CL_NONE
+  dst[p]=c
+  return p+1
+
+// Modes 0, 1, 2 and 3 write NUL lists, JS strings, JSON regex and JS regex.
+fn cl_vocab_list(family, mode, at: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var bytes: FixedArray[u8,24576]=fixed_new()
+  var ids: FixedArray[u64,1024]=fixed_new()
+  let size=cl_vocab_collect(family:, edit dst: bytes.as_mut_slice())
+  if size==CL_NONE: return CL_NONE
+  let text=bytes.as_slice().take(size)
+  let n=cl_vocab_sort(text:, ops: family==5, longest: mode>=2, edit ids: ids.as_mut_slice())
+  if n==CL_NONE: return CL_NONE
+  var p=at
+  for i in 0..<n:
+    let id=ids[i]
+    if i>0 and cl_vocab_compare(text:, a: ids[i-1], b: id, longest: false)==0: continue
+    let s=text.tail(as_u32(id)).take(as_u32(id>>32))
+    if mode==1:
+      if i>0: p=cl_put(edit dst:, pos: p, part: b", ")
+      p=cl_vocab_char(edit dst:, p:, c: 34)
+    if mode>=2 and i>0: p=cl_vocab_char(edit dst:, p:, c: 124)
+    for j in 0..<s.len:
+      let c=s[j]
+      if mode>=2 and base_find(s: b"\\.+*?()|[]{}^$", needle: s.tail(j).take(1), start: 0)>=0:
+        p=cl_vocab_char(edit dst:, p:, c: 92)
+        if mode==2: p=cl_vocab_char(edit dst:, p:, c: 92)
+      if (mode==1 or mode==2) and (c==34 or c==92): p=cl_vocab_char(edit dst:, p:, c: 92)
+      p=cl_vocab_char(edit dst:, p:, c:)
+    if mode==1: p=cl_vocab_char(edit dst:, p:, c: 34)
+    if mode==0: p=cl_vocab_char(edit dst:, p:, c: 0)
+    if p==CL_NONE: return CL_NONE
+  return p
+
+fn cl_editor_grammar_write(template: Slice[u8], tree: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  for i in 0..<template.len:
+    let code=as_u32(template[i])
+    if code>=1 and code<=6:
+      var family=code+3
+      if code>=5: family=code-5
+      var mode: u32=2
+      if tree:
+        mode=1
+        if code==1: mode=3
+      p=cl_vocab_list(family:, mode:, at: p, edit dst:)
+    else:
+      p=cl_vocab_char(edit dst:, p:, c: template[i])
+    if p==CL_NONE: return CL_NONE
+  return p
+
+@export_abi
+pub fn cl_editor_grammar_generate_textmate_grammar(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_editor_grammar_write(template: CL_EDITOR_TEXTMATE, tree: false, edit dst:)
+
+@export_abi
+pub fn cl_editor_grammar_generate_treesitter_grammar(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_editor_grammar_write(template: CL_EDITOR_TREESITTER, tree: true, edit dst:)
+
+// Stage 0 parses, 1 checks types with tags::style, 2 analyzes, 3 lowers
+// profile Web with the optional root, no warnings and no retained capture.
+// 4 publishes success, 5 forwards the stage's errors in original order.
+@export_abi
+pub fn cl_editor_grammar_check_source(stage, errors: u32) -> u32:
+  if stage>3: return CL_NONE
+  if errors>0: return 5
+  return stage+1
+
+@export_abi
+pub fn cl_vocab_tags(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_vocab_list(family: 0, mode: 0, at: 0, edit dst:)
+
+@export_abi
+pub fn cl_vocab_attrs(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_vocab_list(family: 1, mode: 0, at: 0, edit dst:)
+
+@export_abi
+pub fn cl_vocab_renamed(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_vocab_list(family: 2, mode: 0, at: 0, edit dst:)
+
+@export_abi
+pub fn cl_vocab_html_tags(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_vocab_list(family: 3, mode: 0, at: 0, edit dst:)

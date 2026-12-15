@@ -1,0 +1,87 @@
+
+// One tvOS target, the first declaration repeated verbatim, then a second
+// declaration. The count and the number of target labels are independent.
+pub fn test_cl_vocabulary_coalesce() -> bool:
+  facets no_gc, fuel
+  let text=b"tvosviewmix-blend-modemultiply"
+  var targets: FixedArray[u32,4]=fixed_new()
+  targets[1]=4
+  targets[3]=4
+  var nodes: FixedArray[u32,5]=fixed_new()
+  nodes[0]=CL_NONE
+  nodes[1]=4
+  nodes[2]=8
+  nodes[4]=3
+  var attrs: FixedArray[u32,21]=fixed_new()
+  for i in 0..<3:
+    let p=i*7
+    attrs[p]=8
+    attrs[p+1]=22
+    attrs[p+3]=3
+    attrs[p+4]=11+i/2
+    attrs[p+5]=15+i/2
+    attrs[p+6]=1
+  var exprs: FixedArray[u32,3]=fixed_new()
+  exprs[0]=1
+  exprs[1]=22
+  exprs[2]=30
+  var scopes: FixedArray[u8,1]=fixed_new()
+  var found: FixedArray[u32,11]=fixed_new()
+  var warnings: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let n=cl_style_hosts_undrawn(text:, targets: targets.as_slice(), nodes: nodes.as_slice(), attrs: attrs.as_slice(), exprs: exprs.as_slice(), edit scopes: scopes.as_mut_slice(), edit found: found.as_mut_slice(), edit warnings: warnings.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n!=1 or warnings[0]!=11 or found[4]!=2 or found[5]!=1: return false
+  let msg=dst.as_slice().take(warnings[2])
+  if base_find(s: msg, needle: b"not drawn on tvos:", start: 0)<0: return false
+  return base_find(s: msg, needle: b"set 2 times, the first at line 15", start: 0)>=0
+
+pub fn test_cl_vocabulary_walk() -> bool:
+  facets no_gc, fuel
+  let text=b"data-xhatchdemodata-y"
+  var roots: FixedArray[u32,1]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  edges[0]=1
+  var nodes: FixedArray[u32,8]=fixed_new()
+  nodes[1]=1
+  nodes[3]=1
+  nodes[4]=1
+  nodes[5]=2
+  var attrs: FixedArray[u32,18]=fixed_new()
+  attrs[1]=6
+  attrs[5]=13
+  attrs[6]=6
+  attrs[7]=11
+  attrs[8]=11
+  attrs[9]=15
+  attrs[10]=1
+  attrs[11]=14
+  attrs[12]=15
+  attrs[13]=21
+  attrs[17]=15
+  var stack: FixedArray[u32,2]=fixed_new()
+  var result: FixedArray[u32,6]=fixed_new()
+  for i in 0..<4:
+    if i==2: attrs[10]=0
+    if i==3: edges[0]=0
+    let n=cl_dataset_walk(hatch: i!=0, text:, roots: roots.as_slice(), edges: edges.as_slice(), nodes: nodes.as_slice(), attrs: attrs.as_slice(), edit stack: stack.as_mut_slice(), edit result: result.as_mut_slice())
+    if i==0 and (n!=2 or result[0]!=5 or result[1]!=6 or result[2]!=13 or result[3]!=20 or result[4]!=21 or result[5]!=15): return false
+    if i==1 and (n!=1 or result[0]!=11 or result[1]!=15 or result[2]!=14): return false
+    if i==2 and n!=0: return false
+    if i==3 and n!=CL_NONE: return false
+  return true
+
+pub fn test_cl_vocabulary_invalid_keys() -> bool:
+  facets no_gc, fuel
+  let text=b"data-1data-exact"
+  var attrs: FixedArray[u32,7]=fixed_new()
+  var words: FixedArray[u32,1]=fixed_new()
+  var replies: FixedArray[u32,1]=fixed_new()
+  var order: FixedArray[u32,3]=fixed_new()
+  var keys: FixedArray[u8,12]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  for i in 0..<2:
+    attrs[0]=6*i
+    attrs[1]=6+10*i
+    let status=cl_dataset_bindings(text:, attrs: attrs.as_slice(), words: words.as_slice(), replies: replies.as_slice(), edit keys: keys.as_mut_slice(), edit order: order.as_mut_slice(), edit meta: meta.as_mut_slice())
+    if status!=1 or meta[2]!=0 or meta[3]!=1: return false
+  return true
