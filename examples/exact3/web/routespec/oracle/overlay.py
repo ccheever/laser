@@ -23,9 +23,15 @@ def write(name,source):
 
 def capture():
     bindings()
-    shutil.copyfile(original/'url_inputs.rs',dest/'reference_inputs.rs')
+    (dest/'reference_inputs.rs').write_text((original/'url_inputs.rs').read_text()+
+        '\n#[cfg(test)] pub(super) fn link(plan: &Plan, body: Code) -> bool {shared_href(plan,body,None)}\n')
     rows=read('adapter/rows')+read('record')
     codec=(original/'route_codec.rs').read_text()
+    # The million generated cases need uninstrumented Rust methods. Their
+    # bodies never append to the fixture capture.
+    (dest/'plain_codec.rs').write_text(codec.rsplit('#[cfg(test)]',1)[0]+
+        'use super::Packet;\n'+read('adapter/spec')+read('grammar'))
+    shutil.copyfile(original/'route_locations.rs',dest/'plain_locations.rs')
     for name,stmt in [
         ('emit_codec','save(0,pack_spec(spec),&answer)'),
         ('emit_js','save(4,pack_expr(self),&answer)'),
@@ -37,7 +43,9 @@ def capture():
     fixture=test[test.index('fn rich_codec_spec'):test.index('fn eval_js_codec')]
     guard=test.split('fn web_session_boots_without_navigation_api')[1].split('let source = ')[1].split('"#;')[0]+'"#;'
     extra='#[cfg(test)] mod samples {use super::*; const GUARD_SOURCE:&str='+guard+fixture+read('sample')+'}'
-    write('route_codec',codec+rows+read('adapter/plan')+read('adapter/spec')+extra)
+    write('route_codec',codec+'\n#[cfg(test)] use super::ROUTE_ENCODER;\n'+rows+read('adapter/plan')+read('adapter/spec')+extra+
+        '#[cfg(test)] #[allow(dead_code)] #[path="plain_codec.rs"] mod plain_codec;\n'+
+        '#[cfg(test)] #[allow(dead_code)] #[path="plain_locations.rs"] mod plain_locations;\n')
     locations=(original/'route_locations.rs').read_text()
     for name,stmt in [
         ('declared_rows','declarations(plan,&answer.0,&answer.1,&answer.2)'),

@@ -13,7 +13,7 @@ fn routespec_generated() {
     };
     let mut spans = Vec::new();
     let pool = raw.code.to_mut();
-    for _ in 0..1_000_000 {
+    for i in 0..1_000_000 {
         let start = pool.len();
         for _ in 0..next() % 9 {
             let which = next() % 21;
@@ -55,6 +55,10 @@ fn routespec_generated() {
         if next() % 7 == 0 && pool.len() > start {
             pool.pop();
         }
+        if i < 256 {
+            pool.truncate(start);
+            pool.push(i as u8);
+        }
         spans.push(Code {
             offset: start as u32,
             len: (pool.len() - start) as u32,
@@ -84,4 +88,65 @@ fn routespec_generated() {
         );
     }
     println!("{} generated URL bytecode inputs matched", spans.len());
+}
+
+#[test]
+fn routespec_generated_links() {
+    let mut raw = contract::compile(
+        "routes nav\n  home \"/\"\ncomponent App\n  view\n    text top(nav).url\n",
+    )
+    .unwrap();
+    let mut seed = 1212u64;
+    let mut next = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 32) as u32
+    };
+    let pool = raw.code.to_mut();
+    let mut spans = Vec::new();
+    for _ in 0..1_000_000 {
+        let start = pool.len();
+        for _ in 0..next() % 10 {
+            match next() % 10 {
+                0 => pool.extend([6, 0, 0, 0, 0]),
+                1 => pool.extend([9, 0, 0]),
+                2 => pool.extend([10, 1, 0]),
+                3 => pool.extend([11, 0, 0]),
+                4 => pool.extend([33, 19]),
+                5 => pool.extend([33, 61]),
+                6 => pool.extend([33, (next() % 63) as u8]),
+                7 => pool.extend([1, (next() % 2) as u8]),
+                8 => pool.push((15 + next() % 14) as u8),
+                _ => pool.extend([0, 0, 0, 0, 0, 0, 0, 0, 0]),
+            }
+        }
+        spans.push(Code {
+            offset: start as u32,
+            len: (pool.len() - start) as u32,
+        });
+    }
+    let plan = Plan::new(&raw);
+    let mut packet = inputs(&plan, Some((Code::default(), None)), true);
+    let prefix = packet.0.len() - 28;
+    for (i, c) in spans.iter().copied().enumerate() {
+        let expected = original_inputs::link(&plan, c);
+        packet.0.truncate(prefix);
+        packet.row(40, i as u32 + 1, 2, 0, "", "", plan.code(c));
+        let mut dst = [0; 4];
+        let result = routespec_ffi::web_routespec_hrefs(&packet.0, &mut dst);
+        assert_eq!(
+            result,
+            Ok(if expected { 4 } else { 0 }),
+            "link {i} {:?}",
+            plan.code(c)
+        );
+        if expected {
+            assert_eq!(
+                u32::from_le_bytes(dst),
+                i as u32,
+                "link {i} {:?}",
+                plan.code(c)
+            );
+        }
+    }
+    println!("{} generated shared hrefs matched", spans.len());
 }
