@@ -75,3 +75,39 @@ pub fn test_plan_builder_blank() -> bool:
 	var keys: Arena[u32]=arena_new(0)
 	if not plan_builder_buckets(edit index: keys, count: 8): return false
 	return plan_builder_bucket(index: keys, hash: 0)!=plan_builder_bucket(index: keys, hash: 4294967296)
+
+pub fn test_plan_builder_private_rows() -> bool:
+	facets no_gc, fuel
+	var b=plan_builder_empty()
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var capacity: Arena[u32]=arena_new(0)
+	var h=plan_codec_empty_header()
+	if not plan_builder_default(edit b:, edit header: h, edit tables:, edit cells:, edit capacity:): return false
+	if h.app_id.lent or h.snapshot_entry.lent or h.surface.lent: return false
+	let t=tables.at(PLAN_TABLE_FIELDS)
+	if not plan_builder_run_fits(t:, start: PLAN_NONE-2, grow: 1): return false
+	if plan_builder_run_fits(t:, start: PLAN_NONE-1, grow: 1): return false
+	let bad=tables.len
+	if plan_builder_single(edit tables:, edit cells:, edit capacity:, id: bad, value: 0)!=PLAN_NONE: return false
+	if plan_builder_single(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_FIELDS, value: 0)!=PLAN_NONE: return false
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	if plan_builder_query_param(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"\xe2"): return false
+	var code: Arena[u8]=arena_new(0)
+	var bodies: Arena[PlanText]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	if not bodies.push(PlanText(offset: 0, len: 1, lent: true)): return false
+	if plan_builder_timer(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit code:, edit bodies:, edit links:, interval_ms: 10, action: 0, once: false)!=PLAN_NONE: return false
+	var keys: Arena[u32]=arena_new(0)
+	var types: Arena[u32]=arena_new(0)
+	var names: Arena[PlanText]=arena_new(0)
+	if not names.push(PlanText(offset: 0, len: 2, lent: true)): return false
+	if plan_builder_fields(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, name: b"R", data: b"x", names:, types:, uniform: 0)!=PLAN_NONE: return false
+	var blocked=t
+	blocked.lent=true
+	tables[PLAN_TABLE_FIELDS]=blocked
+	return plan_builder_fields(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, name: b"R", data: b"xx", names:, types:, uniform: 0)==PLAN_NONE

@@ -40,6 +40,9 @@ pub fn test_plan_builder_types() -> bool:
 	var names: Arena[PlanText]=arena_new(0)
 	if not names.push(PlanText(offset: 0, len: 3, lent: true)): return false
 	let choice=plan_builder_string_enum(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, data: b"red", names:)
+	if choice==PLAN_NONE: return false
+	let changed=plan_types_read(t: tables.at(PLAN_TABLE_TYPES), cells:, data: b"", id: choice)
+	if plan_builder_push_type(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, row: changed, maximum: 0)!=choice: return false
 	var pending: Arena[PlanText]=arena_new(0)
 	var targets: Arena[u64]=arena_new(0)
 	var saved: Arena[u8]=arena_new(0)

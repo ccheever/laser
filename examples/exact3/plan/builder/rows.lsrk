@@ -1,3 +1,8 @@
+fn plan_builder_run_fits(t: PlanTable, start, grow: u32) -> bool:
+	facets no_gc
+	if t.width==0 or grow>(PLAN_NONE-start)/t.width: return false
+	return true
+
 // Allocate independent, geometrically growing runs. When a table moves,
 // other descriptors and every published row ID stay valid.
 fn plan_builder_append(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], id: u32, row: Slice[u64]) -> u32:
@@ -12,7 +17,7 @@ fn plan_builder_append(edit tables: Arena[PlanTable], edit cells: Arena[u64], ed
 		if cap>PLAN_NONE/2: return PLAN_NONE
 		var grow=cap*2
 		if grow==0: grow=1
-		if grow>(PLAN_NONE-start)/t.width: return PLAN_NONE
+		if not plan_builder_run_fits(t:, start:, grow:): return PLAN_NONE
 		let count=cap*t.width
 		for i in 0..<count:
 			let saved=cells.at(t.first+i)
