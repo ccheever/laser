@@ -1,3 +1,5 @@
+import adapter
+import replay
 import json, os, platform, re, subprocess, sys
 from pathlib import Path
 
@@ -24,7 +26,9 @@ def test(body, name, reject=False):
     result = run(laser,"test",file,reject=reject)
     print(result[-400:])
 
-src = "\n".join(Path(x+".lsrk").read_text() for x in ("lib","destination"))
+portable = "\n".join(Path(x+".lsrk").read_text() for x in ("lib","destination"))
+src = portable+"\n"+"\n".join(Path(x+".lsrk").read_text() for x in ("types","path"))
+replay.fixture(s,r)
 k = s/"painter.lsrk"
 k.write_text(src)
 v = run(laser,"verify",k,"--lean")
@@ -32,7 +36,8 @@ print(v[-300:])
 a,n = map(int,re.search(r"(\d+)/(\d+) sites Lean-certified",v).groups())
 e["rung1"] = dict(approved=a,residual=n-a)
 run(laser,"build",k,"--lean","--release","--emit-abi",s/"abi","--static-lib",s/"libgp.a")
-run("cargo","build","--manifest-path",r/"Cargo.toml","--offline","--locked","--lib","--release")
+target=s/"stock-target"
+run("cargo","build","--target-dir",target,"--manifest-path",r/"Cargo.toml","--offline","--locked","--lib","--release")
 ops = (r/"src/lib.rs").read_text().split("pub enum CompositeOp {")[1].split("}")[0]
 (s/"ops.rs").write_text("const OPS: &[CompositeOp] = &["+ops+"];")
 run("rustc","--edition=2021","-O","oracle/main.rs","--extern",
@@ -48,14 +53,29 @@ for line in vectors.splitlines():
     tests += f"\tif gp_unbounded({i})!={u}: return false\n"
     tests += f"\tif gp_reads_destination({i})!={d}: return false\n"
 tests += "\treturn true\n"
-test(src+tests,"replay")
+test(portable+tests,"replay")
 seeds = [("op==2 ","op==3 "),("op>=12","op>=13")]
 for i,(before,after) in enumerate(seeds):
     assert src.count(before)==1
-    test(src.replace(before,after)+tests,f"seed{i}",True)
+    test(portable.replace(before,after)+tests,f"seed{i}",True)
 e["rung2"] = dict(vectors=len(vectors.splitlines()),mutations=len(seeds),arms=3)
 Path("oracle/vectors.txt").write_text(vectors)
-run(laser,"build",k,"--lean","--release","--target=wasm32","-o",s/"painter.wasm")
+wasm = s/"portable.lsrk"
+wasm.write_text(portable)
+run(laser,"build",wasm,"--lean","--release","--target=wasm32","-o",s/"painter.wasm")
 print(run("node","oracle/wasm.js"))
 e["wasm"] = len(vectors.splitlines())
+data=run(s/"oracle","geometry")
+Path("oracle/geometry.txt").write_text(data)
+cases=list(replay.generate(data))
+body=src+"\n"+Path("oracle/replay.lsrk").read_text()
+test(body+"\n".join(cases),"geometry")
+e["rung2"]["geometry"]=len(cases)
+for j,(old,new,idx) in enumerate([("left=left-n","left=left",0),("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),("sum.y+err+f","gp_z",-17),("t.a*p.x+t.c*p.y","t.a*p.x-t.c*p.y",3)]):
+    assert body.count(old)==1,old
+    test(body.replace(old,new)+cases[idx],f"geom_seed{j}",True)
+    e["rung2"]["mutations"]+=1
+adapter.integrate(s,r,run,e)
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+if any(v["exit"] for v in e["integration"].values()):
+    sys.exit(1)

@@ -1,3 +1,6 @@
+mod geometry;
+#[path = "adapter/pack.rs"]
+mod pack;
 use exact_gpu_painter::*;
 use std::hint::black_box;
 use std::time::Instant;
@@ -24,6 +27,10 @@ fn sweep(k: bool) -> (u128, u32) {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("geometry") {
+        geometry::harvest();
+        return;
+    }
     if std::env::args().nth(1).is_some() {
         println!("rust_ns,k_ns,control_rust_ns,checksum");
         for i in 0..10 {

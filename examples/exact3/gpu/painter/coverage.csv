@@ -10,7 +10,7 @@ gpu/painter/src/gpu.rs,1308,src,untouched,0,,
 gpu/painter/src/gpu_blur.rs,827,src,untouched,0,,
 gpu/painter/src/gpu_tests.rs,1495,test,untouched,0,,
 gpu/painter/src/lib.rs,215,src,partial,2,lib.lsrk,unbounded only
-gpu/painter/src/path.rs,419,src,untouched,0,,
+gpu/painter/src/path.rs,419,src,partial,2,types.lsrk path.lsrk,Flattening and clipping plus allowance. Rust builders and rotate
 gpu/painter/src/path_tests.rs,95,test,untouched,0,,
 gpu/painter/src/raster.rs,275,src,untouched,0,,
 gpu/painter/src/resources.rs,804,src,untouched,0,,

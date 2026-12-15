@@ -1,0 +1,46 @@
+use crate::*;
+
+pub fn output(mut call: impl FnMut(&mut [u32]) -> u64) -> Result<Vec<u32>, Exhausted> {
+    let mut dst = vec![0; 128];
+    let mut n = call(&mut dst);
+    if n == u64::MAX {
+        return Err(Exhausted);
+    }
+    if n > dst.len() as u64 {
+        dst.resize(n as usize, 0);
+        n = call(&mut dst);
+        assert_eq!(n, dst.len() as u64);
+    }
+    dst.truncate(n as usize);
+    Ok(dst)
+}
+
+pub fn contours(mut words: &[u32]) -> Vec<Contour> {
+    let mut cs = vec![];
+    while !words.is_empty() {
+        let n = 2 + 2 * words[0] as usize;
+        let points = words[2..n]
+            .chunks_exact(2)
+            .map(|p| [f32::from_bits(p[0]), f32::from_bits(p[1])])
+            .collect();
+        cs.push(Contour {
+            points,
+            closed: words[1] != 0,
+        });
+        words = &words[n..];
+    }
+    cs
+}
+
+pub fn flatten(
+    path: &Path,
+    t: Transform,
+    device: bool,
+    left: &mut Allowance,
+) -> Result<Vec<Contour>, Exhausted> {
+    let src = crate::pack::path_words(path, t);
+    let mut credit = [left.0 as u64];
+    let result = output(|dst| gp_k::gp_path(&src, device, &mut credit, dst).unwrap());
+    left.0 = credit[0] as usize;
+    result.map(|words| contours(&words))
+}

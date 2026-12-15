@@ -1,0 +1,32 @@
+use super::*;
+
+pub fn path_words(path: &Path, t: Transform) -> Vec<u32> {
+    let mut words = t.0.map(f32::to_bits).to_vec();
+    let z = [0.; 2];
+    for verb in path.verbs() {
+        let (tag, a, b, c) = match *verb {
+            PathVerb::Move(p) => (0, p, z, z),
+            PathVerb::Line(p) => (1, p, z, z),
+            PathVerb::Quad(a, b) => (2, a, b, z),
+            PathVerb::Cubic(a, b, c) => (3, a, b, c),
+            PathVerb::QuarterArc(a, b, c) => (4, a, b, c),
+            PathVerb::Close => (5, z, z, z),
+        };
+        words.push(tag);
+        for p in [a, b, c] {
+            words.extend(p.map(f32::to_bits));
+        }
+    }
+    words
+}
+
+pub fn contour_words(cs: &[Contour]) -> Vec<u32> {
+    let mut words = vec![];
+    for c in cs {
+        words.extend([c.points.len() as u32, c.closed as u32]);
+        for p in &c.points {
+            words.extend(p.map(f32::to_bits));
+        }
+    }
+    words
+}
