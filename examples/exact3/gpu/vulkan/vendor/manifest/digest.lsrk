@@ -1,0 +1,65 @@
+// Hash the tagged logical record. The non-Metal seals interleave
+// per-entry inputs before bindings, unlike the on-disk reflection.
+fn gm_digest(s: Slice[u8], v: GMRecord, kind: u32, fresh: bool, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 24]=fixed_new()
+	let _=gm_init(edit h:)
+	var at: u64=0
+	if kind==GM_METAL:
+		at=gm_tag(edit h:, at:, tag: b"exact-metal-manifest-v5\x00")
+	else:
+		if kind==GM_DX:
+			at=gm_tag(edit h:, at:, tag: b"exact-dxil-shader-v1\x00")
+			at=gm_tag(edit h:, at:, tag: GM_DXIL_SHADER_ABI)
+		else:
+			at=gm_tag(edit h:, at:, tag: b"exact-vulkan-shader-v3\x00")
+			at=gm_tag(edit h:, at:, tag: GM_VULKAN_SHADER_ABI)
+		at=gm_tag(edit h:, at:, tag: b"\x00")
+		at=gm_feed(edit h:, at:, s:, p: v.reflection, n: 32)
+	at=gm_feed(edit h:, at:, s:, p: v.payload, n: 8)
+	let count=s.read_u32_le(v.payload)
+	var q=v.payload+8
+	var inner: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<count:
+		var n=s.read_u32_le(q)
+		if kind==GM_VK: n=n*4
+		let _=gm_hash(s:, p: q+8, n:, mode: 0, edit dst: inner.as_mut_slice())
+		at=gm_tag(edit h:, at:, tag: inner.as_slice())
+		q+=8+n
+	if kind==GM_METAL:
+		var start=v.base+32
+		if fresh:
+			at=gm_feed(edit h:, at:, s:, p: v.reflection, n: 32)
+			let _=gm_hash(s:, p: v.layouts, n: v.abi-v.layouts, mode: 2, edit dst: inner.as_mut_slice())
+			at=gm_tag(edit h:, at:, tag: inner.as_slice())
+			start=v.layouts
+		at=gm_feed(edit h:, at:, s:, p: start, n: v.payload-start)
+	else:
+		at=gm_feed(edit h:, at:, s:, p: v.layouts, n: v.stages-v.layouts)
+		at=gm_feed(edit h:, at:, s:, p: v.reflection+32, n: 8)
+		var r=GMReader(p: v.reflection+40, err: 0)
+		let entries=s.read_u32_le(v.reflection+32)
+		for i in 0..<entries:
+			let e=gm_entry(s:, edit r:)
+			at=gm_feed(edit h:, at:, s:, p: e.name, n: e.bindings-e.name)
+			at=gm_feed(edit h:, at:, s:, p: e.vertex_inputs, n: r.p-e.vertex_inputs)
+			at=gm_feed(edit h:, at:, s:, p: e.bindings, n: e.vertex_inputs-e.bindings)
+		at=gm_feed(edit h:, at:, s:, p: v.stages, n: v.payload-v.stages)
+	let _=gm_finish(edit h:, at:, edit dst:)
+	return
+
+fn gm_sealed(s: Slice[u8], v: GMRecord, kind: u32) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 32]=fixed_new()
+	let _=gm_digest(s:, v:, kind:, fresh: false, edit dst: d.as_mut_slice())
+	return gm_eq(s:, p: v.base, text: d.as_slice())
+
+fn gm_new(s: Slice[u8], v: GMRecord, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if dst.len<s.len: return GM_SPACE
+	let _=gm_digest(s:, v:, kind: GM_METAL, fresh: true, edit dst:)
+	let key=gm_copy(edit dst:, at: 32, s:, p: v.reflection, n: 32)
+	var d: FixedArray[u8, 32]=fixed_new()
+	let _=gm_hash(s:, p: v.layouts, n: v.abi-v.layouts, mode: 2, edit dst: d.as_mut_slice())
+	let layouts=gm_add(edit dst:, at: key, text: d.as_slice())
+	return as_u64(gm_copy(edit dst:, at: layouts, s:, p: v.layouts, n: v.end-v.layouts))
