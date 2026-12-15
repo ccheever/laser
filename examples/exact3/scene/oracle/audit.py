@@ -4,7 +4,7 @@ import re
 
 builtins = set("""f64_to_bits f64_to_i64_sat as_i64 as_slice fixed_new read_u16_le
     i64_to_f64 as_u32 as_u64 f64_from_bits as_mut_slice take as_u8 f64_round
-    tail read_u32_le if return not and or""".split())
+    tail read_u32_le while if return not and or""".split())
 
 def audit(source):
     text = re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*', '', source)

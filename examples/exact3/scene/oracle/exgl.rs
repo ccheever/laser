@@ -58,6 +58,15 @@ pub fn harvest() {
     run();
     let raw=encode_v3(&sample_v3_doc());
     for end in [0,4,8,11,12,15,16,24,32,raw.len()-1] {let _=decode_raw(&raw[..end]);}
+    // Two runs with one glyph in the first. The second runs out
+    // just before decorations (u8) or the glyph count (u32).
+    let mut partial=vec![0;92];
+    partial[..4].copy_from_slice(b"EXGL");
+    partial[4]=3;
+    partial[8]=1;
+    partial[36]=2;
+    partial[53]=1;
+    for end in 90..=92 {let _=decode_raw(&partial[..end]);}
     for wire in ["AB==","AAB=","AA=A","AA!+","=!AA","AA==AAAA"] {let _=decode_base64(wire);}
     let mut seed=1209;
     for _ in 0..24 {
