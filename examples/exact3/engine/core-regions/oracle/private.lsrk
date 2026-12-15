@@ -466,3 +466,16 @@ pub fn test_cr_arm_effects() -> bool:
 	for i in 1..<5:
 		if cr_arm_effect(pending: i, scoped: true, keeping: true, succeeded: false)!=5: return false
 	return cr_arm_effect(pending: 6, scoped: false, keeping: true, succeeded: true)==5
+
+pub fn test_cr_mut_event() -> bool:
+	if cr_name(s: b"xok\"", at: 0, name: b"ok"): return false
+	var handlers: FixedArray[u32, 3]=fixed_new()
+	var spans: FixedArray[u32, 4]=fixed_new()
+	handlers[1]=1
+	handlers[2]=1
+	spans[2]=73
+	let few=b"{\"exact:event\":\"a\",\"args\":[]}"
+	let many=b"{\"exact:event\":\"a\",\"args\":[0,1]}"
+	if cr_named_event(s: few, names: b"a", handlers: handlers.as_slice(), edit spans: spans.as_mut_slice())!=-1: return false
+	if cr_named_event(s: many, names: b"a", handlers: handlers.as_slice(), edit spans: spans.as_mut_slice())!=-1: return false
+	return spans[2]==73
