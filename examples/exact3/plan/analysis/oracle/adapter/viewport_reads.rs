@@ -1,54 +1,95 @@
-use exact_plan::{Plan,Opcode,Code,HandlersId};
-use super::viewport::{view,FIELDS,Viewport};
+use super::viewport::{view, Viewport, FIELDS};
+use exact_plan::{Code, HandlersId, Opcode, Plan};
 include!("read_wire.rs");
 
-#[derive(Debug,Clone,PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Reads(Vec<u8>);
-impl Default for Reads{fn default()->Self{Self(vec![0;FIELDS.len()])}}
-fn holds(v:&Viewport,name:&str,op:Opcode,c:&Constant)->bool{
-    let mut b=view(*v);pair(&mut b,name,op,c);
-    super::call(super::pa_project,6,&b)[0]!=0
+fn holds(v: &Viewport, name: &str, op: Opcode, c: &Constant) -> bool {
+    let mut b = view(*v);
+    pair(&mut b, name, op, c);
+    super::call(super::pa_project, 6, &b)[0] != 0
 }
-impl Comparison{
-    pub fn holds(&self,v:&Viewport)->bool{holds(v,self.fact,self.op,&self.constant)}
-}
-impl Media{
-    pub fn holds(&self,v:&Viewport)->bool{holds(v,self.fact,self.op,&self.constant)}
-}
-fn comparison(b:&mut &[u8])->Comparison{
-    let fact=FIELDS[b[0]as usize];let op=Opcode::from_wire(b[1]).unwrap();let k=b[2];*b=&b[3..];
-    let x=super::get(b);
-    let constant=match k{
-        0=>Constant::Number(f64::from_bits(super::bits(x))),1=>Constant::Bool(x[0]!=0),
-        2=>Constant::Str(std::str::from_utf8(x).unwrap().into()),_=>unreachable!()
-    };
-    Comparison{fact,op,constant}
-}
-impl Reads{
-    pub fn of(p:&Plan)->Self{Self(super::call(super::pa_reads,0,&all(p)))}
-    pub fn of_codes(p:&Plan,c:&[Code],h:&[HandlersId])->Self{
-        Self(super::call(super::pa_reads,1,&super::wire::selected(p,0,c,h)))
+impl Comparison {
+    pub fn holds(&self, v: &Viewport) -> bool {
+        holds(v, self.fact, self.op, &self.constant)
     }
-    fn run(&self,op:u32,arg:&[u8])->Vec<u8>{super::call(super::pa_project,op,&request(&self.0,arg))}
-    pub fn any(&self)->bool{self.run(0,&[])[0]!=0}
-    pub fn reads(&self,f:&str)->bool{self.run(1,f.as_bytes())[0]!=0}
-    pub fn key(&self,v:&Viewport)->String{String::from_utf8(self.run(2,&view(*v))).unwrap()}
-    pub fn comparisons_for(&self,f:&str)->Option<Vec<Comparison>>{
-        let d=self.run(3,f.as_bytes());
-        if d[0]==0{return None}
-        let mut b=&d[1..];let mut a=vec![];
-        while !b.is_empty(){a.push(comparison(&mut b))}
+}
+impl Media {
+    pub fn holds(&self, v: &Viewport) -> bool {
+        holds(v, self.fact, self.op, &self.constant)
+    }
+}
+fn comparison(b: &mut &[u8]) -> Comparison {
+    let fact = FIELDS[b[0] as usize];
+    let op = Opcode::from_wire(b[1]).unwrap();
+    let k = b[2];
+    *b = &b[3..];
+    let x = super::get(b);
+    let constant = match k {
+        0 => Constant::Number(f64::from_bits(super::bits(x))),
+        1 => Constant::Bool(x[0] != 0),
+        2 => Constant::Str(std::str::from_utf8(x).unwrap().into()),
+        _ => unreachable!(),
+    };
+    Comparison { fact, op, constant }
+}
+impl Reads {
+    pub fn of(p: &Plan) -> Self {
+        Self(super::call(super::pa_reads, 0, &all(p)))
+    }
+    pub fn of_codes(p: &Plan, c: &[Code], h: &[HandlersId]) -> Self {
+        Self(super::call(
+            super::pa_reads,
+            1,
+            &super::wire::selected(p, 0, c, h),
+        ))
+    }
+    fn run(&self, op: u32, arg: &[u8]) -> Vec<u8> {
+        super::call(super::pa_project, op, &request(&self.0, arg))
+    }
+    pub fn any(&self) -> bool {
+        self.run(0, &[])[0] != 0
+    }
+    pub fn reads(&self, f: &str) -> bool {
+        self.run(1, f.as_bytes())[0] != 0
+    }
+    pub fn key(&self, v: &Viewport) -> String {
+        String::from_utf8(self.run(2, &view(*v))).unwrap()
+    }
+    pub fn comparisons_for(&self, f: &str) -> Option<Vec<Comparison>> {
+        let d = self.run(3, f.as_bytes());
+        if d[0] == 0 {
+            return None;
+        }
+        let mut b = &d[1..];
+        let mut a = vec![];
+        while !b.is_empty() {
+            a.push(comparison(&mut b))
+        }
         Some(a)
     }
-    fn queries(&self,op:u32,f:&str)->Option<Vec<Media>>{
-        let d=self.run(op,f.as_bytes());
-        if d[0]==0{return None}
-        let mut b=&d[1..];let mut a=vec![];
-        while !b.is_empty(){
-            let Comparison{fact,op,constant}=comparison(&mut b);
-            a.push(Media{fact,op,constant,query:super::string(&mut b)})
-        }Some(a)
+    fn queries(&self, op: u32, f: &str) -> Option<Vec<Media>> {
+        let d = self.run(op, f.as_bytes());
+        if d[0] == 0 {
+            return None;
+        }
+        let mut b = &d[1..];
+        let mut a = vec![];
+        while !b.is_empty() {
+            let Comparison { fact, op, constant } = comparison(&mut b);
+            a.push(Media {
+                fact,
+                op,
+                constant,
+                query: super::string(&mut b),
+            })
+        }
+        Some(a)
     }
-    pub fn media_for(&self,f:&str)->Option<Vec<Media>>{self.queries(4,f)}
-    pub fn media(&self)->Option<Vec<Media>>{self.queries(5,"")}
+    pub fn media_for(&self, f: &str) -> Option<Vec<Media>> {
+        self.queries(4, f)
+    }
+    pub fn media(&self) -> Option<Vec<Media>> {
+        self.queries(5, "")
+    }
 }
