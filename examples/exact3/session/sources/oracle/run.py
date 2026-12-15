@@ -75,6 +75,9 @@ def main():
         report[phase].update(result)
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
+    if mode=="all":
+        from differential import compare
+        report.setdefault(phase,{}).update(compare(run,tree,target,dest))
     tests=replay()
     suite=dest/"replay.lsrk"
     suite.write_text(source+"\n"+tests)

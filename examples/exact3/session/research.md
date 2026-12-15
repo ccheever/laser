@@ -162,3 +162,14 @@ across 32 lines of UTF-8 with CRLF, consecutive newlines and non-ASCII
 text. Eleven triples gave median Rust, K and control times of 43.11,
 92.23 and 43.63 ms. Peak RSS was 1.5 MiB on either side. K checks the
 UTF-8 loan on every call. Rust already holds a validated string.
+
+The source adapter is compiled next to stock Rust in a disposable
+release example. Its fixed seed drives one million revisions, text
+lookups, checks against the previous revision, resolutions, spans
+and forward or reverse edits. It compares all identity fields and the
+typed errors. A byte suffix separately exercises all 256 final byte
+values, including incomplete UTF-8. Each used FFI entry is omitted in
+one child process. The parent requires the trace of the omitted call
+and a failed assertion or panic. A normal run brackets those children.
+A two-wrapper app is necessary for the engine to return the enclosing
+use records that test this bridge.
