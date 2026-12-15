@@ -12,7 +12,7 @@ def stage(root,work):
     for f in ('cursor','radix','number','fields'):
         shutil.copy(work/(f+'.lsrk'),case)
     (case/'selected.k').write_text(vectors(root)+checked(work,[
-        'settings.2','counter.3','ordered.0','modal.0','match-vocab.0','refusal7.4','counter.0','prop-types.0','enum-prop.0','gated-frame.0','send-in-branch.0','refusal3.4','refusal0.4','nested.2','choice.0','update.0','prop-sharing.3','device-facts.2','gate.0',
+        'change.0','after.0','settings.2','counter.3','ordered.0','modal.0','match-vocab.0','refusal7.4','counter.0','prop-types.0','enum-prop.0','gated-frame.0','send-in-branch.0','refusal3.4','refusal0.4','nested.2','choice.0','update.0','prop-sharing.3','device-facts.2','gate.0',
         'queue-then.0','tabs.0','slot-in-rows.2','wait-frame.0','match-stmt.0','texts.0']))
     return case
 
@@ -21,7 +21,7 @@ def audit(root,work):
     result=[]
     for name in ['store.lsrk','selectors.lsrk',*(case/'sources.txt').read_text().splitlines()]:
         runner='python3 -B oracle/mutant.py'+(' event' if name=='selectors.lsrk' else '')
-        cmd=['kmutate',name,'--root','.','--run',runner,'--max','3','--seed','63','--out',str(work/(name+'.tsv'))]
+        cmd=['kmutate',name,'--root','.','--run',runner,'--jobs','2','--max','3','--seed','63','--out',str(work/(name+'.tsv'))]
         proc=subprocess.run(cmd,cwd=case,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         print(name,proc.returncode,proc.stdout[-500:],flush=True)
         (work/(name+'.log')).write_text(proc.stdout)
