@@ -47,6 +47,7 @@ mod pair_wire {
     include!("pair_input.rs");
 }
 include!("pair_cases.rs");
+include!("merge_cases.rs");
 use contract_syntax::state::state_of;
 include!("class_body.rs");
 fn longhands(_: &Attr) -> Option<Vec<Attr>> {

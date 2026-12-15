@@ -18,6 +18,7 @@ def replace(text, signature, body):
 
 
 def install_styles(lower, tag_data):
+    shutil.copyfile(here/'class_merge.rs',lower/'lower_merge_k.rs')
     shutil.copyfile(here/'class_pairs.rs',lower/'lower_pairs_k.rs')
     shutil.copyfile(here/'class_select.rs',lower/'lower_select_k.rs')
     shutil.copyfile(here/'absolute.rs',lower/'lower_absolute_k.rs')
@@ -31,6 +32,7 @@ def install_styles(lower, tag_data):
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_fold_graph;\n')
+        file.write('\nmod lower_merge_k;\n')
         file.write('\nmod lower_pairs_k;\n')
         file.write('\nmod lower_select_k;\n')
         file.write('\nmod lower_absolute_k;\n')
@@ -84,6 +86,16 @@ def install_styles(lower, tag_data):
                     };
 ''' + text[end:]
             text=text.replace('choice(&sa, &va)','choice(item[3], &va)').replace('choice(&sb, &vb)','choice(item[4], &vb)')
+            start=text.index('                // @ref',text.index('for item in picks.chunks_exact(5)'))
+            end=text.index('                if let Some(choices)',start)
+            text=text[:start]+'''                let (literal,written)=crate::lower_merge_k::merge(s,a,b,&va,&vb)?;
+''' + text[end:]
+            start=text.index('                // The same literal',start)
+            end=text.index('                rows.push(Attr',start)
+            text=text[:start]+'''                let value=if literal {va} else {
+                    Expr::Ternary(cond.clone(), Box::new(va), Box::new(vb), *span)
+                };
+''' + text[end:]
             start=text.index('fn may_hold_absolute(')
             opening=text.index('{',start)+1
             end=text.index('\n    }',opening)

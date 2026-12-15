@@ -186,3 +186,24 @@ pub fn test_cl_styles_class_pair_bounds() -> bool:
   if cl_styles_class_pairs(own: b"", arms:, split: 2, grouped: true, edit picks: picks.as_mut_slice())!=CL_NONE: return false
   if cl_styles_class_pairs(own: b"", arms:, split: 1, grouped: true, edit picks: picks.as_mut_slice().take_mut(4))!=CL_NONE: return false
   return cl_styles_class_pairs(own: b"", arms:, split: 1, grouped: true, edit picks: picks.as_mut_slice())==5
+
+fn cl_styles_test_merge(name, input: Slice[u8], want: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,384]=fixed_new()
+  let a=input.tail(4).take(as_u32(input[3]))
+  let b=input.tail(5+a.len).take(as_u32(input[4+a.len]))
+  let p=5+a.len+b.len
+  let left=input.tail(p+1).take(as_u32(input[p]))
+  let right=input.tail(p+2+left.len)
+  let code=cl_styles_class_merge(name:, a:, b:, left:, right:, written: input[0]==1, metric_a: input[1]==1, metric_b: input[2]==1, edit dst: dst.as_mut_slice())
+  if as_u32(code>>32)!=want or as_u32(code)!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(expected.len), b: expected)
+
+pub fn test_cl_styles_class_merge_bounds() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  let number=b"\x03\x00\x00\x00\x00\x00\x00\x00\x00"
+  for i in 0..<number.len:
+    if cl_styles_class_merge(name: b"x", a: b"A", b: b"B", left: number.take(i), right: number, written: true, metric_a: false, metric_b: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_class_merge(name: b"x", a: b"A", b: b"B", left: number, right: b"\x02\xff", written: true, metric_a: false, metric_b: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_styles_class_merge(name: b"glassGroup", a: b"A", b: b"B", left: b"\x01", right: number, written: true, metric_a: false, metric_b: false, edit dst: dst.as_mut_slice())==CL_TAGS_BAD

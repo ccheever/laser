@@ -609,3 +609,20 @@ All 26 mutations of absolute and class_select were refused on the
 selection checkpoint. Twenty-two failed with the first 48 inputs of
 their family. Four first failed in the next window. Origin reached
 class_find and class_absolute. Lower reached both as well as class_select.
+
+## Merging paired expressions
+
+The K pass takes the attribute target from the shared tags vocabulary
+and reads styleability with sc_prop from the vendored kernel schema.
+The same listStyle that is accepted in a style declaration can fall back
+to none. The three styleable props cannot. A common string or number
+keeps the first expression, including its span. Positive and negative
+zero compare equal. Two numbers with identical NaN bits do not.
+A metric in either arm suppresses the written flag.
+
+The full Rust rows_mapped method produced 1,694 comparisons on seven
+attribute names. It supplied both diagnostics and the expression and
+span observations. The 139 focused three-arm tests passed and the
+release style prefix verified with 3,302 of 5,304 sites certified.
+Rust still stores the expressions, applies the selected constructor
+and calls the selection service.

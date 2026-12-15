@@ -116,6 +116,7 @@ fn main() {
     absolute_cases::run();
     select_cases::run();
     select_cases::pairs();
+    select_cases::merges();
     side_cases::run();
     tokens::run();
     face_cases::run();

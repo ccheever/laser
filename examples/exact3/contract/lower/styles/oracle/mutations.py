@@ -395,3 +395,17 @@ seeds += [
     ('class_pairs','if picks.len<5: return CL_NONE','if picks.len<=5: return CL_NONE'),
     ('class_pairs','if split>index: return CL_NONE','if split>=index: return CL_NONE'),
 ]
+seeds += [
+    ('class_merge','if cl_tags_kind(ordinal)!=1: return false','if cl_tags_kind(ordinal)==1: return false'),
+    ('class_merge','flags!=SC_NONE and (flags&8)!=0','flags!=SC_NONE and (flags&8)==0'),
+    ('class_merge','if left[0]!=right[0]: return false','if left[0]!=right[0]: return true'),
+    ('class_merge','if left[0]==2: return cl_same(a: left, b: right)','if left[0]==2: return not cl_same(a: left, b: right)'),
+    ('class_merge','f64_from_bits(left.read_u64_le(1))==f64_from_bits(right.read_u64_le(1))','left.read_u64_le(1)==right.read_u64_le(1)'),
+    ('class_merge','if (left[0]==1 or right[0]==1) and cl_class_styleable','if (left[0]==1 and right[0]==1) and cl_class_styleable'),
+    ('class_merge','is set by one style and not the other','is set by one style and the other'),
+    ('class_merge','if written and not metric_a and not metric_b: action+=4','if written and not metric_b: action+=4'),
+    ('class_merge','if written and not metric_a and not metric_b: action+=4','if written and not metric_a: action+=4'),
+    ('class_merge','if written and not metric_a and not metric_b: action+=4','if not written and not metric_a and not metric_b: action+=4'),
+    ('class_merge','if cl_class_equal(left:, right:): action=1','if cl_class_equal(left:, right:): action=2'),
+    ('class_merge','value[0]==3 and value.len==9','value[0]==3 and value.len==8'),
+]

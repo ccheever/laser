@@ -91,6 +91,8 @@ def tests(raw):
             test=f'cl_styles_scheme({lit(key)})=={str(code=="1").lower()}'
         elif tag in ('atom','short'):
             test=f'cl_styles_test_words(atom: {str(tag=="atom").lower()}, text: {lit(key)}, count: {code}, expected: {lit(expected)})'
+        elif tag=='class_merge':
+            test=f'cl_styles_test_merge(name: {lit(key)}, input: {lit(data)}, want: {code}, expected: {lit(expected)})'
         elif tag=='class_pairs':
             test=f'cl_styles_test_pairs(input: {lit(data)}, split: {code}, expected: {lit(expected)})'
         elif tag=='class_select':

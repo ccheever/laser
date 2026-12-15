@@ -494,3 +494,18 @@ the concatenated arms. The first selects the source row. The next two
 select the left and right values. CL_NONE requests absent on that side.
 The last two select the left and right choice origins, with CL_NONE
 requesting an unwritten choice at the source span.
+
+### Combining conditional class values
+
+cl_styles_class_merge takes a row name, both style names and two encoded
+expressions. Byte 0 identifies an opaque expression, 1 an explicit unset,
+2 a string followed by its UTF-8 bytes and 3 a number followed by its
+eight little-endian IEEE 754 bytes. Pass the leading attribute's written
+bit and both metric flags from cl_styles_state_choices.
+
+The high word gives the action. Its low two bits are 1 to clone the
+first expression or 2 to build a ternary using the original condition
+and both expressions. Bit 2 marks the result written. Action 8 refuses
+an unset styleable property. The low word then counts the bytes of
+the diagnostic ID, NUL and message written to dst. Use the leading
+attribute's span. All ones refuses an invalid buffer or input.
