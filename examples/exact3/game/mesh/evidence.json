@@ -5,12 +5,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 631,
-        "residual": 396
+        "approved": 634,
+        "residual": 401
       },
       "wasm32": {
-        "approved": 631,
-        "residual": 396
+        "approved": 634,
+        "residual": 401
       }
     },
     "2": {
@@ -66,7 +66,8 @@
         "early-failure",
         "transfer",
         "leaving-model",
-        "leaving-part"
+        "leaving-part",
+        "vertex-byte-maximum"
       ],
       "sha256": "4064effa12626dc6f87779a8ad2320e0da183e71a1849a8fb08ddbf3a6804656"
     },
@@ -84,6 +85,10 @@
     }
   },
   "commands": [
+    {
+      "command": "cat $LASER_PIN_FILE",
+      "code": 0
+    },
     {
       "command": "rustc --version",
       "code": 0
@@ -109,7 +114,7 @@
       "code": 0
     },
     {
-      "command": "/usr/bin/llvm-ar rcs libport.a port.o",
+      "command": "llvm-ar rcs libport.a port.o",
       "code": 0
     },
     {
@@ -118,6 +123,14 @@
     },
     {
       "command": "cargo build --message-format=json --offline --locked -p exact-game-mesh -p exact-game-core -p exact-game-render-core -p exact-gpu-device",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/d3bb236c3dc068fb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/8c80f8555d43f898/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/9562f670c7a19f2f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/ad1a1c53f2221203/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/ec5cecc325fa50f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh/759d0ba4663db579/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/eb8865cc04bb4391/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/7942b6fb4008c360/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/cab8c50684452c45/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/e00e07e6f5e98d52/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/96a7c73066689595/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/e61e71f27155eada/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/1f556a046c37a163/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/cec36ab5f9f8dbc5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/a87265b5078f5dd7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/c0ac62279483d120/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/a066f6ad54f39b4b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/03f14fdd51376d49/out --extern exact_game_mesh=$CARGO_TARGET_DIR/debug/libexact_game_mesh.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/debug/libexact_game_render_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib $HERE/oracle/generated.rs -O -C debug-assertions=yes -C overflow-checks=yes -C link-arg=$OUT/port.o -o $OUT/generated",
+      "code": 0
+    },
+    {
+      "command": "./generated",
       "code": 0
     },
     {
@@ -317,12 +330,8 @@
       "code": 1
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-mesh",
-      "code": 0
-    },
-    {
-      "command": "cargo test --offline --locked -p exact-game-easel",
-      "code": 0
+      "command": "laser test mutant.lsrk",
+      "code": 1
     },
     {
       "command": "cargo test --offline --locked -p exact-game-mesh",
@@ -331,6 +340,82 @@
     {
       "command": "cargo test --offline --locked -p exact-game-easel",
       "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-mesh",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-easel",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-mesh --test port_extra",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/8981f3cf582e5751/out/port_extra-8981f3cf582e5751 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "code": 101
     },
     {
       "command": "cat $LASER_PIN_FILE",
@@ -340,7 +425,10 @@
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "5105be1774b6c66bb7386a4c4bdd601549241126370d24fca152530b58a5697d",
+  "source_sha256": "55cd90531b66c0334ffc76daef93f1524b4e776272f22c30fb2fbcce97b08298",
+  "generated": {
+    "model": 1000000
+  },
   "stock": {
     "passed": 13,
     "failed": 0,
@@ -350,5 +438,91 @@
     "passed": 71,
     "failed": 0,
     "ignored": 0
+  },
+  "integration_calls": [
+    "gmsh_append",
+    "gmsh_bound",
+    "gmsh_change",
+    "gmsh_collect",
+    "gmsh_draw",
+    "gmsh_init",
+    "gmsh_inject",
+    "gmsh_material",
+    "gmsh_record",
+    "gmsh_register",
+    "gmsh_report",
+    "gmsh_reserve",
+    "gmsh_shader",
+    "gmsh_sync",
+    "gmsh_tokens"
+  ],
+  "supplemental_calls": [
+    "gmsh_linear"
+  ],
+  "refused_skips": {
+    "gmsh_append": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_bound": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_change": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_collect": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_draw": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_init": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_inject": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_linear": {
+      "test": "tests/port_extra.rs",
+      "exit": 101
+    },
+    "gmsh_material": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_record": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_register": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_report": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_reserve": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_shader": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_sync": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_tokens": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    }
   }
 }

@@ -27,9 +27,13 @@ The workload is 2,000 producers admitting 16 cloned models each, summing assigne
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 30.20 | 11.93–60.90 | 1536–1536 |
-| K | 103.16 | 40.09–172.63 | 1536–2304 |
+| Rust | 13.00 | 9.36–17.84 | 9984–10752 |
+| K | 37.69 | 27.77–52.30 | 10752–10752 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 54 Rust comparisons in 4 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 4 WebAssembly groups. The suite rejected 44 source mutations. Lean approved 631 sites with 396 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All 13 mesh tests and 71 Easel tests passed. The original cases include multi-view conflicts, fault injection, sharing at two sizes and invalid models.
+[Evidence](evidence.json) records 54 Rust comparisons in 4 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 4 WebAssembly groups. The suite rejected 45 source mutations. Lean approved 634 sites with 401 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All 13 mesh tests and 71 Easel tests passed. The original cases include multi-view conflicts, fault injection, sharing at two sizes and invalid models.
+
+## Generated comparisons
+
+The seeded run compared 1,000,000 results across 1 operations. Inputs are shared across related operations. [The generator](oracle/generated.rs) defines the grammar and seed. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 16 skipped calls.
