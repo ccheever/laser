@@ -19,14 +19,27 @@
     "failed": 0,
     "ignored": 0
   },
+  "release_inputs": [
+    "vendor/scene/bytes.lsrk",
+    "lead/hints.lsrk",
+    "lead/reconcile.lsrk",
+    "lead/traits.lsrk",
+    "lead/utf16.lsrk",
+    "vendor/scene/types.lsrk",
+    "vendor/scene/revision.lsrk",
+    "vendor/scene/entry_index.lsrk",
+    "navigation/vendor/route/project.lsrk",
+    "navigation/wire.lsrk",
+    "navigation/entries.lsrk"
+  ],
   "rung1": {
     "native": {
-      "approved": 172,
-      "residual": 80
+      "approved": 466,
+      "residual": 319
     },
     "wasm32": {
-      "approved": 172,
-      "residual": 80
+      "approved": 466,
+      "residual": 319
     }
   },
   "differential": {
@@ -71,8 +84,20 @@
       "on_user_type",
       "on_engine_text",
       "on_post_complete",
-      "on_composition_ended"
-    ]
+      "on_composition_ended",
+      "is_placeholder",
+      "extract_entries_with",
+      "mark_back_incoming",
+      "encode_entries_tail",
+      "decode_entries_tail",
+      "predictive_back_enabled",
+      "columns_disjoint_for_occlusion"
+    ],
+    "back_to_first_tab": {
+      "passed": 12,
+      "failed": 0,
+      "ignored": 1
+    }
   },
   "rung2": {
     "refused": [
@@ -243,6 +268,87 @@
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile (bypass on_engine_text)",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile (bypass on_post_complete)",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib e9_reconcile (bypass on_composition_ended)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion (bypass is_placeholder)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion (bypass extract_entries_with)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test predictive_back mark_back_incoming_matches_scene (bypass mark_back_incoming)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion (bypass encode_entries_tail)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion (bypass decode_entries_tail)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion (bypass predictive_back_enabled)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib android_entries_delta_foldable_occlusion (bypass columns_disjoint_for_occlusion)",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features back-to-first-tab --test predictive_back",
     "$LASER test replay.lsrk for each fault in oracle/mutations.py"
-  ]
+  ],
+  "combined": {
+    "order": [
+      "lead",
+      "navigation"
+    ],
+    "checks": {
+      "lead": {
+        "command": "oracle/check.py check",
+        "exit": 0
+      },
+      "navigation": {
+        "command": "./check.sh",
+        "exit": 0
+      }
+    },
+    "shared": {
+      "record": {
+        "tests": 31,
+        "imports": true,
+        "names": [
+          "AhSpan",
+          "AhTarget",
+          "AhProgress",
+          "AhRequest",
+          "AhCompletion",
+          "AhSession",
+          "AhAndroidApp",
+          "AhFlightState",
+          "AhEntryDeltaRow",
+          "AhDecodedFieldHints",
+          "AhFieldReconcileState",
+          "AhScheduledDeadline",
+          "AhPendingHttp",
+          "AhMount",
+          "AhMeasureRequest",
+          "AhMetrics",
+          "AhHybridGestureSession",
+          "AhDynamicPalette",
+          "AhScopeKey",
+          "AhPaintChannels",
+          "AhDialogHostState",
+          "AhDialogPressAction",
+          "AhDialogTailAction",
+          "AhDialogTailRow",
+          "AhDialogTail",
+          "AhNativeViewTailRow",
+          "AhVideoTailRow",
+          "AhVectorPartOverride",
+          "AhVectorTailRow",
+          "AhTransformRow",
+          "AhTail"
+        ],
+        "targets": [
+          "native",
+          "wasm32"
+        ]
+      },
+      "sum": {
+        "tests": 4,
+        "imports": false,
+        "names": [
+          "AhFlightKind",
+          "AhWakeOutcome",
+          "AhMaterialRole",
+          "AhPressKind"
+        ],
+        "targets": [
+          "native",
+          "wasm32"
+        ]
+      }
+    }
+  }
 }

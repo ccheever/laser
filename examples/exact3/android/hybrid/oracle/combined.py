@@ -130,7 +130,7 @@ def group_copy(group):
     for path in ROOT.iterdir():
         if path.is_file():
             shutil.copy2(path, parent / path.name)
-        elif path.name in (group, "lead", "vendor", "oracle"):
+        elif path.name in (*groups(), "vendor", "oracle"):
             shutil.copytree(path, parent / path.name)
     return parent / group
 
@@ -153,10 +153,25 @@ def main():
             cwd = group_copy(group)
             cmd = ["bash", "./check.sh"]
         print("+", group, *cmd, flush=True)
+        if group != "lead":
+            (cwd / "evidence.json").unlink(missing_ok=True)
         status = subprocess.run(cmd, cwd=cwd).returncode
-        info["checks"][group] = dict(command=" ".join(cmd[1:]), exit=status)
+        report = dict(command=" ".join(cmd[1:]), exit=status)
+        info["checks"][group] = report
         if status:
             failures.append(f"{group} exited {status}")
+        elif group != "lead":
+            path = cwd / "evidence.json"
+            if not path.is_file():
+                failures.append(f"{group} did not regenerate evidence.json")
+                continue
+            evidence = json.loads(path.read_text())
+            report["evidence"] = f"{group}/evidence.json"
+            if group == "navigation":
+                # Both the field and navigation groups belong to this lead.
+                shutil.copyfile(path, ROOT / group / "evidence.json")
+                report.update(vectors=evidence["vectors"], wasm=evidence["wasm"],
+                              native=evidence["native"], faults=len(evidence["faults"]))
     if failures:
         raise SystemExit("\n".join(failures))
     path = ROOT / "evidence.json"
