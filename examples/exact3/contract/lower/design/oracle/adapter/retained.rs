@@ -8,6 +8,19 @@ pub(super) fn scan(
     declaration_arms: &HashSet<(u32, u8)>,
     carried_rows: &[Attr],
 ) -> Said {
+    let request = crate::ffi::cl_theme_retained_scan(
+        cx.keep_design_scan,
+        cx.stops_at_refusal(),
+        0,
+        0,
+        0,
+        &[],
+    )
+    .unwrap();
+    if request == 0 {
+        return Read::of_lite(file, root).bind(design);
+    }
+    let typing = typing();
     let views = crate::native_typed::declarations(cx);
     let keys = cx.design_scan.as_ref().map(|s| {
         [
@@ -28,10 +41,6 @@ pub(super) fn scan(
     )
     .unwrap();
     assert_ne!(action, u32::MAX);
-    if action == 0 {
-        return Read::of_lite(file, root).bind(design);
-    }
-    let typing = typing();
     let offer = cx.design_scan.take();
     let scan = if action & 2 != 0 {
         offer.unwrap()

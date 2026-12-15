@@ -18,11 +18,15 @@ fn cl_design_accent_ink(input: Slice[u8]) -> bool:
     i+=1
   return i==expected.len
 
+// Recognize the wrapper even for an empty payload. It cannot fall
+// through as a lookup for the role named "accent".
+fn cl_design_accent_wrapper(s: Slice[u8]) -> bool:
+  return s.len>=20 and s[s.len-1]==41 and ks_word(text: s,first: 0,end: 19,pattern: b"var(--exact-accent,")
+
 fn cl_design_role(input: Slice[u8], bare: bool) -> u32:
   let t=sc_trim(input)
   let s=input.tail(t.a).take(t.b-t.a)
-  let accent=s.len>=20 and s[s.len-1]==41 and ks_word(text: s,first: 0,end: 19,pattern: b"var(--exact-accent,")
-  if accent:
+  if cl_design_accent_wrapper(s):
     let body=s.tail(19).take(s.len-20)
     let inner=sc_trim(body)
     return cl_design_match(text: body.tail(inner.a).take(inner.b-inner.a),bare: false,accent: true)

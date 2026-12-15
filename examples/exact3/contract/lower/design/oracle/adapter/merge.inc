@@ -36,7 +36,7 @@
         if status!=0 {continue;}
         let mut selected=decisions[blocks.len()+1..].iter();
         let line=|n|banded(k,n);
-        let mut add=|t: &mut forma::Token|{
+        let add=|t: &mut forma::Token|{
             t.name.line=line(t.name.line);
             t.value.line=line(t.value.line);
             for w in &mut t.whens { w.line=line(w.line); w.value.line=line(w.value.line); }

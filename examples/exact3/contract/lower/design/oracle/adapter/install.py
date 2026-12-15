@@ -42,7 +42,7 @@ def install(lower,work):
     patch(src/'theme/bind.rs','bind.rs')
     scheme=src/'theme/scheme.rs'
     original=scheme.read_text().split('    // A token fixed,')[0]
-    scheme.write_text(original+(here/'scheme.inc').read_text())
+    scheme.write_text(original.replace('use std::collections::{HashMap, HashSet};','')+(here/'scheme.inc').read_text())
     import shutil
     shutil.copyfile(here/'projection.rs',src/'theme/design_packet.rs')
     with (src/'theme.rs').open('a') as f: f.write('\nmod design_packet;\n')

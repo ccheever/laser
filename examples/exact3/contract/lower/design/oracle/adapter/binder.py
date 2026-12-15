@@ -45,7 +45,7 @@ def install(src):
     end=s.index('                let slices: Vec<&str>',start)
     s=s[:start]+'''        for e in entries {
             let synthetic=self.synthetic.iter().any(|s|s.expr==e.name);
-            let retained=self.retention.keeps(&folding.design,&e.name,e.role.as_deref(),e.kind);
+            let retained=!synthetic && !e.inherited && kind_code(e.kind).is_some() && self.retention.keeps(&folding.design,&e.name,e.role.as_deref(),e.kind);
             let code=crate::ffi::cl_theme_plan(e.kind as u32,e.inherited,synthetic,retained).unwrap();
             if let Ok(code)=u8::try_from(code) {
 '''+s[end:]

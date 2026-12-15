@@ -43,8 +43,8 @@ the implemented subset. The shipping compiler still uses Rust.
 | Scan | Word ranges, dotted names, nested color expressions, string and numeric branches, strict upgrade and ordering | Full and lite node, statement and attribute walks, template expansion, typed reads and diagnostics |
 | Scheme | Alias closure, scope of judgment, opaque tuple selection and all-tuple flag | Parse, merge and check orchestration, interning and CSS output |
 
-The production manifest has 911 K lines. The adapter directory has 771
-lines. The driver and oracle code outside the adapter have 1,713 lines
+The production manifest has 915 K lines. The adapter directory has 780
+lines. The driver and oracle code outside the adapter have 1,718 lines
 including private K tests. Neither scaffolding count includes data files,
 generated bindings or any production credit. See [NOTES.md](NOTES.md)
 for the scratch sizes, return codes and ownership rules.
