@@ -13,6 +13,28 @@ impl AuthoredPercentage {
     pub(crate) fn txn_bits(self)->[u32;3] { [self.coeff_lo,self.coeff_hi,self.exponent as u32] }
 }
 """)
+    with (src/"incremental/children.rs").open("a") as f:
+        f.write("""
+impl Bookmark {
+    pub(super) fn txn_changed(&mut self,node:NodeKey,first:usize,end:usize) {
+        let mut bounds=[self.first as u64,self.end as u64];
+        assert!(txn_k::la_txn_dirty_mark((u64::from(node.generation)<<32)|u64::from(node.index),
+            self.fragment.0,self.serial,u32::from(!self.overlays.is_empty()),
+            first as u64,end as u64,&mut bounds).unwrap());
+        (self.first,self.end)=(bounds[0] as usize,bounds[1] as usize);
+    }
+}
+""")
+    assert s.count("(*f, chain.clone())")==1
+    s=s.replace("(*f, chain.clone())","""
+            let pack=|k:&NodeKey|(u64::from(k.generation)<<32)|u64::from(k.index);
+            let words:Vec<_>=chain.iter().map(pack).collect();
+            let mut saved=vec![0;words.len()];
+            if !txn_k::la_txn_save_chain(pack(&key),f.0,&words,&mut saved).unwrap() {
+                self.state.arena.release(*f);
+                panic!("patch snapshot refused");
+            }
+            (*f,saved.into_iter().map(|v| NodeKey{generation:(v>>32) as u32,index:v as u32}).collect())""")
     s=method(s,"intern_calc",body="""
         finished!(self, "intern_calc", "turn", "batch of writes", "layout");
         fn row(e:&CalcExpression)->[u32;7] {
@@ -36,15 +58,29 @@ impl AuthoredPercentage {
         self.tree.calc.expressions.push(CalcExpression {px,..expr});
         id
 """)
+    s=change(s,"        if let Some((old_f, _)) = self.state.patched_live.get_mut(&node)", "        let mut walked = 0;", """
+        let old=self.state.patched_live.get_mut(&node);
+        let answer=txn_k::la_txn_post_patch((u64::from(node.generation)<<32)|u64::from(node.index),
+            old.is_some(),old.as_ref().map_or(0,|entry|entry.0.0),frag.0).unwrap();
+        match answer as u32 {
+            1=>{self.state.patched_live.insert(node,(frag,Vec::new()));}
+            2=>{
+                old.unwrap().0=frag;
+                self.state.arena.release(FragmentId((answer>>32) as u32));
+                return;
+            }
+            _=>panic!("patch publication refused")
+        }
+""")
     s=method(s,"uncount_chain",body="""
         let state=&mut self.state;
         let Some((_,chain))=state.patched_live.get_mut(&key) else {return true;};
         let batch=txn_k::la_txn_chain_batch(chain.len() as u64).unwrap();
         for _ in 0..(batch as u32) {
             let above=chain.pop().unwrap();
-            if let Some(count)=state.patched_above.get_mut(&above) {
-                *count=txn_k::la_txn_chain_debit(*count).unwrap();
-                if *count==0 {state.patched_above.remove(&above);}
+            if let Some(count)=state.patched_above.subtract(above) {
+                let left=txn_k::la_txn_chain_debit(count).unwrap();
+                assert_eq!(state.patched_above.get(&above),(left!=0).then_some(left));
             }
         }
         batch>>32!=0
@@ -131,12 +167,12 @@ impl<T> Chunked<T> {
             if let Some(mark)=self.state.bookmarks.get_mut(&old) {
                 let mut bounds=[0;2];
                 assert!(txn_k::la_txn_changed_range(i as u64,index as u64,same,&mut bounds).unwrap(),"attempt to add with overflow");
-                mark.changed(bounds[0] as usize,bounds[1] as usize);
+                mark.txn_changed(old,bounds[0] as usize,bounds[1] as usize);
             }
         }
         if ops&1!=0 {
             self.forget_parent_run(key);
-            if let Some(mark)=self.state.bookmarks.get_mut(&parent) {mark.changed(index,usize::MAX);}
+            if let Some(mark)=self.state.bookmarks.get_mut(&parent) {mark.txn_changed(parent,index,usize::MAX);}
         }
 """)
     s=s.replace("if self.state.txn.active {\n            self.state.txn.undo.push(TxnUndo::Reparent", "if ops&8!=0 {\n            self.state.txn.undo.push(TxnUndo::Reparent")
@@ -159,6 +195,8 @@ impl<T> Chunked<T> {
                     if ops&2!=0 {w.recycle_frame(frame.solver_id,frame.solver);}
                     if ops&4!=0 {
 """)
+    assert s.count("mark.changed(")==2
+    s=s.replace("mark.changed(","mark.txn_changed(p,")
     return s
 
 def frame_events(s):

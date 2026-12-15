@@ -110,7 +110,7 @@ impl LayoutJob {
                 if request==0 {return true;}
                 assert_eq!(request as u32,4);
                 for &id in &chain[live.len()..(request>>32) as usize] {
-                    *self.state.patched_above.get_or_insert_with(id,||0)+=1;
+                    self.state.patched_above.add(id);
                     live.push(id);
                 }
                 return txn_k::la_txn_patch_request(10,live.len().try_into().unwrap(),

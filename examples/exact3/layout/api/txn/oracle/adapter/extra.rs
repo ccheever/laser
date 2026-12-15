@@ -33,6 +33,11 @@ fn txn_runtime_observations() {
         println!("TXN reserve {}",result.receipts.capacity()>=18);
         job.state.patched_live.insert(child,(id,vec![parent;65]));
         job.state.patched_above.insert(parent,65);
+        job.begin_txn();
+        job.save_patched_for_txn(child);
+        let Some(TxnUndo::PatchedLive{old:Some((saved,chain)),..})=job.state.txn.undo.last_mut() else {panic!()};
+        assert_eq!((*saved,chain.as_slice()),(id,&[parent;65][..]));
+        while !job.commit_txn(&mut Budget::new(10)) {}
         for _ in 0..2 {
             let done=job.uncount_chain(child);
             println!("TXN debit {done} {} {:?}",job.state.patched_live.get(&child).unwrap().1.len(),
@@ -92,8 +97,11 @@ fn txn_runtime_observations() {
         if inside {
             let patch=arena.insert_in_space(&space,job.tree.deps(leaf),job.tree.hints(leaf),
                 job.tree.epoch(leaf),Fragment{node:leaf,..Default::default()});
-            let mut record=core::pin::pin!(job.record_patched_live(leaf,patch,Some(node),&slices));
-            slices.run_to_completion(record.as_mut(),&mut Budget::new(100));
+            for _ in 0..2 {
+                let mut record=core::pin::pin!(job.record_patched_live(leaf,patch,Some(node),&slices));
+                slices.run_to_completion(record.as_mut(),&mut Budget::new(100));
+            }
+            assert_eq!(job.state.patched_live.get(&leaf).unwrap().1,[node,parent]);
             arena.release(patch);
         }
         assert_eq!(job.state.patched_above.contains_key(&node),inside);

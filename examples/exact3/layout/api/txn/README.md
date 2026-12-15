@@ -3,7 +3,10 @@
 This group owns the journal and incremental policy in Exact3 LLP 1190 and 1186.
 The table is the target interface. See coverage.csv for implemented portions.
 Names in the job rows use the prefix `la_layout_job_`. The shared join order is in
-../PLAN.md. Only SOURCES goes into the combined build.
+../PLAN.md. The lead's flat build consumes SOURCES.
+Our native and Wasm builds also join owners/SOURCES with direct
+imports from ../shared. The sibling modules are staged without changes
+and their hashes are checked in the evidence snapshot.
 
 | Rust public surface | K counterpart | Owner and transfer |
 |---|---|---|
@@ -97,6 +100,10 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   Rust compiler checks the original Send and Sync constraints.
 * `./check.sh audit` runs the deterministic kmutate sample separately.
   Optionally append a production filename to inspect that file only.
+  For the shared module update, the unchanged fifteen-file sample is
+  retained at its original pin in oracle/mutation-history.json. Source
+  and original replay file hashes guard reuse. The report distinguishes
+  those files from the new sweep.
 * `./check.sh replay` exercises the committed tree, root and product
   vectors without recapturing Rust output.
 * After the full check, `python3 -B oracle/reach.py` builds the same

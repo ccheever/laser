@@ -1,8 +1,34 @@
 ## For the lead
 
-No new shared declaration is needed. Include observe, jobs and txn once,
-then projection.lsrk and boundary.lsrk. All fifteen production entries
-are listed in SOURCES. Only the oracle join includes the Rust ABI probes.
+### src/incremental.rs on 335a4d45
+
+The group join now consumes the lead's shared K modules through
+owners/SOURCES. The flat SOURCES stays usable in the frozen API join.
+For the module build stage the sibling files unchanged, as in oracle/loans.py.
+Include journal.lsrk for the job, slot and session checks.
+
+The live Rust tests use the lead's AcceptedRoots and HeldCounts bridges
+on the same job. All four dirty writes go through la_saved_dirty. The
+adapter currently lends one bookmark at a time. It keeps the ordered
+overlay index. Patch capture uses la_patch_snapshot and posting uses
+la_patch_publish. The fragment hold and typed vector still cross the
+TxnUndo boundary. The standalone operations exercise the actual
+page, cache, memo, tree, style, leaf and counted-link owners.
+
+To remove those conversions the job needs to lend the *same* page
+handles and arenas across calls, including the bookmark overlay token,
+cache clock and graph holds, the isolated pair and both patch handles.
+The published operations take Arena parameters. The Rust job bridge
+cannot pass those arenas through its generated slice ABI. It currently
+exposes the accepted-root triple via core/accepted.lsrk, separate from
+the shared page slots. A persistent K job entry must resolve those
+handles on both sides of suspension. Also needed are NodeFieldsSnapshot
+and RemovedNode, the journal payload for TxnUndo and Chunked, the
+CalcValue owner and the leaf provider's retained source IDs. The
+typed solver and pending tree/ancestor work still belong to the host.
+No completion claim is made for a temporary ABI loan.
+
+### Earlier session work
 
 The combined Rust adapter uses the jobs stack, scheduler, cold paths,
 shape table and release owner from the integration at 513a16a27. It also uses

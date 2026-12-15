@@ -1,5 +1,9 @@
+la_accepted_change
+la_accepted_read
+la_counter_change
 la_lengths_parse
 la_lengths_probe
+la_table_read
 la_tree_project_admission
 la_txn_ask_immediate
 la_txn_calc_px
@@ -12,6 +16,7 @@ la_txn_changed_range
 la_txn_chunk
 la_txn_chunk_length
 la_txn_close_request
+la_txn_dirty_mark
 la_txn_end_enter
 la_txn_end_poll
 la_txn_end_reply
@@ -30,6 +35,7 @@ la_txn_next_frame
 la_txn_order_parent
 la_txn_patch_request
 la_txn_pop
+la_txn_post_patch
 la_txn_product_metrics
 la_txn_product_program
 la_txn_publication
@@ -46,6 +52,7 @@ la_txn_review_node
 la_txn_review_poll
 la_txn_review_status
 la_txn_run_request
+la_txn_save_chain
 la_txn_seed_lookup
 la_txn_skip_new
 la_txn_style_targets
