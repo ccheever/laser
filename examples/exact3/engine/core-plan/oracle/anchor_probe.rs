@@ -59,6 +59,7 @@ fn main() {
         "spread_overflow",
         "accessors",
         "anchor_work",
+        "window_pins",
     ]
     .map(replay_membership);
     assert!(methods.iter().all(|n| *n != 0));
@@ -300,6 +301,22 @@ fn replay_membership(trace: &str) -> usize {
                     f64::from_bits(args[3]),
                 )
                 .map(|ok| assert_eq!(ok as u64, expected[0])),
+            "51" => {
+                let (a, b) = data.split_at(ends[0] as usize);
+                let pins = [
+                    (args[4] != 0).then(|| core::str::from_utf8(a).unwrap()),
+                    (args[5] != 0).then(|| core::str::from_utf8(b).unwrap()),
+                ];
+                let [raw, port, left, right] =
+                    [args[0], args[1], args[2], args[3]].map(f64::from_bits);
+                index.window_led(raw, port, [left, right], pins).map(|w| {
+                    assert_eq!(w.offset.to_bits(), expected[0]);
+                    assert_eq!(w.visible, range(expected[1]));
+                    assert_eq!(w.overscan, range(expected[2]));
+                    assert_eq!(w.segments.len() as u64, expected[3]);
+                    segments = w.segments;
+                })
+            }
             "33" => {
                 let pins = [args[4], args[5]].map(|at| position(at).and_then(|i| index.key(i)));
                 assert_eq!([args[2], args[3]], [args[1]; 2]);
@@ -367,6 +384,7 @@ fn replay_membership(trace: &str) -> usize {
                 | "47"
                 | "48"
                 | "49"
+                | "51"
         ) {
             assert_eq!(
                 work::entries() - before,

@@ -216,6 +216,32 @@ impl Trace {
         );
     }
 
+    fn named_window(&self, raw: f64, viewport: f64, lead: [f64; 2], pins: [Option<&str>; 2]) {
+        let [first, second] = pins.map(Option::unwrap_or_default);
+        let text = format!("{first}{second}");
+        let args = [
+            bits(raw), bits(viewport), bits(lead[0]), bits(lead[1]),
+            pins[0].is_some() as u64, pins[1].is_some() as u64,
+        ];
+        let before = work::entries();
+        let visits = self.idx.tree.visits.get();
+        let result = self.idx.window_led(raw, viewport, lead, pins);
+        let reads = work::entries() - before;
+        let delta = (self.idx.tree.visits.get() - visits) as u64;
+        let width = [first.len() as u64];
+        match result {
+            Err(e) => { self.observed(51, text, &width, &args, status(&e), vec![reads]); }
+            Ok(w) => {
+                let [a,b] = pins.map(|k| number(k.and_then(|key| self.idx.position(key))));
+                self.record(51, text, &width, &args, Ok(vec![bits(w.offset), packed(w.visible),
+                    packed(w.overscan), w.segments.len() as u64, a, b, 0, 0, delta, reads]));
+                for (i, segment) in w.segments.into_iter().enumerate() {
+                    self.record(34, "", &[], &[i as u64], Ok(vec![packed(segment)]));
+                }
+            }
+        }
+    }
+
     fn step(&mut self, op: u32, key: &str, x: &[u64]) -> Words {
         let idx = &mut self.idx;
         let i = x.first().copied().unwrap_or(0) as usize;
@@ -656,6 +682,29 @@ pub fn traces() {
     t.replace(&["z", "y", "q", "w"], None);
     t.do_op(3, &[]);
     t.inspect();
+    let mut w = Trace::new("window_pins", 10.);
+    w.named_window(0., 4., [1., 2.], [Some(""), None]);
+    w.replace(&["", "b", "β", "c", "雪\0", "e", "f"], None);
+    w.named_window(14., 6., [1., 2.], [Some("f"), Some("")]);
+    for i in [0, 2, 4, 5] {
+        w.measure(i, 0.);
+    }
+    for pins in [
+        [None, None], [Some(""), None], [None, Some("")],
+        [Some("雪\0"), Some("β")], [Some("β"), Some("β")],
+        [Some("missing"), Some("f")], [Some("雪"), Some("unknown")],
+    ] {
+        for (raw, port, lead) in [
+            (-5., 0., [0., 0.]), (10., 8., [1., 6.]), (12., 0., [1., 0.]),
+            (40., 4., [18., 2.]), (8., -1., [2., 2.]), (f64::NAN, 4., [4., 4.]),
+        ] {
+            w.named_window(raw, port, lead, pins);
+        }
+    }
+    for i in [1, 3, 6] {
+        w.measure(i, 0.);
+    }
+    w.named_window(0., 2., [0., 0.], [Some(""), Some("β")]);
     let mut t = Trace::new("anchor_work", 10.);
     t.do_op(16, &[bits(0.)]);
     t.replace(&["a", "b", "c", "d", "e"], None);

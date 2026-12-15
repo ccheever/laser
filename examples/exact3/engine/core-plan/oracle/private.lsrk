@@ -163,3 +163,24 @@ pub fn test_cp_index_error_buffers() -> bool:
 		if dst[i]!=0xa5: return false
 	if cp_index_format_error(code: 3, key: b"", edit dst: dst.as_mut_slice())!=26: return false
 	return dst.as_slice().eq_at(0,b"duplicate collection key: ")
+
+pub fn test_cp_index_pin_loans() -> bool:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var nodes: Arena[CpIndexNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var ranges: Arena[u64]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	if cp_index_window_pins(edit s:, nodes:, bytes:, edit ranges:, first: b"", second: b"", edit msg: msg.as_mut_slice())!=8: return false
+	if cp_size_index_new(edit s:, edit nodes:, estimate: 0)!=0: return false
+	if not ranges.push(9): return false
+	msg[4]=2
+	if cp_index_window_pins(edit s:, nodes:, bytes:, edit ranges:, first: b"", second: b"", edit msg: msg.as_mut_slice())!=8: return false
+	msg[4]=1
+	msg[5]=1
+	if cp_index_window_pins(edit s:, nodes:, bytes:, edit ranges:, first: b"\xe6", second: b"", edit msg: msg.as_mut_slice())!=8: return false
+	if cp_index_window_pins(edit s:, nodes:, bytes:, edit ranges:, first: b"", second: b"\xff", edit msg: msg.as_mut_slice())!=8: return false
+	if ranges.len!=1 or ranges.at(0)!=9: return false
+	msg[0]=0x7ff0000000000000
+	if cp_index_window_pins(edit s:, nodes:, bytes:, edit ranges:, first: b"", second: b"", edit msg: msg.as_mut_slice())!=2: return false
+	return msg[9]==0 and ranges.len==1 and ranges.at(0)==9

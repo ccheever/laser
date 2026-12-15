@@ -109,9 +109,13 @@ fn cp_trace(data: Slice[u8]) -> u32:
 			continue
 		if op==36:
 			if not cp_trace_order(s:, nodes:, bytes:, keys: key, ends: ends.as_slice().take(count)): return step*100+82
-		let actual=OWNER_SEND()
+		var actual: u32=0
+		if op==51:
+			actual=cp_index_window_pins(edit s:, nodes:, bytes:, edit ranges:, first: key.take(ends[0]), second: key.tail(ends[0]), edit msg: msg.as_mut_slice())
+		else:
+			actual=OWNER_SEND()
 		if actual!=status: return step*100+90+actual
-		if op==3 or (op>=5 and op<=8) or op==16 or op==17 or (op>=30 and op<=32) or op==20 or op==22 or op==25 or op==29 or (op>=47 and op<=49):
+		if op==51 or op==3 or (op>=5 and op<=8) or op==16 or op==17 or (op>=30 and op<=32) or op==20 or op==22 or op==25 or op==29 or (op>=47 and op<=49):
 			var extra: u32=1
 			if op==31 or op==32: extra=2
 			if expected<extra: return step*100+10

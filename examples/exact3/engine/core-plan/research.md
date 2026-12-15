@@ -847,3 +847,18 @@ followed ends and a moved row. The new trace contributes 112 operations
 including launch. All 32 cases passed over 2,059 operations. The
 native probe checked 394 measurement and geometry calls including
 111 in the new trace, with status, resolver counts and logical reads.
+
+## Named pins at the window boundary
+
+All eight targeted anchor changes were detected. In a related case
+the native wrapper used to look up both window pins before asking
+whether the viewport was valid. The new owner entry borrows two
+names and presence bits. K checks geometry first and owns lookup,
+positive ranges, coalescing and segment publication. Rust retains the
+returned ranges as its public Window. The new trace covers empty and
+missing keys, NULs, equal pins, distinct Unicode strings, zero-height
+leaves, an empty collection, all-zero rows, unequal overscan leads,
+a negative viewport and a NaN offset. A private test also rejects
+malformed UTF-8 or tags without changing the last segment list.
+The expanded 2,171 operations pass 34/34 with 615 approvals in
+1,229 sites. Native now matches 505 measurement and geometry calls.

@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,619 and 1,246 production K lines respectively. All twenty
+and session, 1,650 and 1,246 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Eight collaborator directories have landed through f871cbfb9. The
 lead answered their notes without changing the shared layout. All
@@ -43,15 +43,15 @@ layout turns still use Rust. See the two group READMEs.
 | Check | Result | Scope |
 |---|---|---|
 | Index scalars | 1/1 and Node | 54 Rust vectors |
-| Index owner | 32/32 | 2,059 operations in 28 traces plus four private tests |
-| Native index surface | 187 membership operations, 394 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
+| Index owner | 34/34 | 2,171 operations in 29 traces plus five private tests |
+| Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 63/63 | 1,774 operations in 44 traces plus 19 private tests |
 | Session portable subset | Node passed | 82 launch and modal cases |
 | Native session adapter | 1,774/1,774 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
 | Joined graph | 9/9 | All ten landed groups, through page failures and error displays |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,707 references in 271 LLP documents |
 
-Lean certified 579/1,186 sites on the index trace, 1,065/1,696 on the
+Lean certified 615/1,229 sites on the index trace, 1,065/1,696 on the
 session trace and 4,747/9,418 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven

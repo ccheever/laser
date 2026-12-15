@@ -128,6 +128,7 @@ disarm or rollback. The caller rolls back an armed turn on refusal.
 | 27 | preview_heights with row indices and little-endian f64 payloads, returns preview total |
 | 28–29 | keyed token and measured status, set_measured_height by key |
 | 30–32 | capture_anchor, retarget_anchor, restore_anchor |
+| window | window_led with two borrowed pin names and presence bits |
 | 33–35 | window_led, indexed segment of last window, raw tree projection |
 | 36 and order | required bytes and key count, copy a snapshot into caller-owned bytes and ends |
 | 42 | replace_keys_indexed with key bytes and explicit position pairs |
@@ -138,7 +139,7 @@ disarm or rollback. The caller rolls back an armed turn on refusal.
 
 The window shorthand supplies the viewport as both leads to operation
 33. The index stores a canonical position map, rebuilt internally on
-replace. Call 11 for each present pin before a window. An anchor uses
+replace. The window entry accepts pin names directly. For pre-resolved pins use op 33. An anchor uses
 the six CpAnchor fields in declaration order. Pass the caller's survivor
 index in word 6 for retarget, or the viewport and resolved position in
 words 6 and 7 for restore. Use cp_index_resolve_row before invoking
@@ -153,7 +154,7 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,336 lines and the index Rust adapter has 585. The
+root oracle has 3,438 lines and the index Rust adapter has 598. The
 session oracle has 2,879 lines and its adapter has 676 lines of Rust
 and 313 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.

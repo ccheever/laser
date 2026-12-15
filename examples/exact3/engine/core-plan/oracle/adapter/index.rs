@@ -507,10 +507,23 @@ impl SizeIndex {
         m[1] = viewport.to_bits();
         m[2] = lead[0].to_bits();
         m[3] = lead[1].to_bits();
-        for (i, key) in pins.into_iter().enumerate() {
-            m[4 + i] = key.and_then(|k| self.position(k)).map_or(NONE, number);
+        m[4] = pins[0].is_some().into();
+        m[5] = pins[1].is_some().into();
+        let [first, second] = pins.map(|k| k.unwrap_or_default().as_bytes());
+        let status = self
+            .owner
+            .borrow_mut()
+            .window(0, first, second, &mut m)
+            .unwrap();
+        #[cfg(test)]
+        work::count(m[9]);
+        match status {
+            0 => (),
+            2 => return Err(IndexError::InvalidGeometry),
+            6 => return Err(IndexError::CapacityOverflow),
+            _ => panic!("malformed window request"),
         }
-        let answer = self.send(33, &[], &[], m)?;
+        let answer = m;
         Ok(Window {
             offset: f64::from_bits(answer[0]),
             visible: range(answer[1]),
