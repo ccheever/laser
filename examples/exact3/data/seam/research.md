@@ -573,3 +573,56 @@ invalid-tag check. The Plan release routine independently rejects tag
 255 before any caller output is written. The other cases involve capacity
 checks, overwritten initializers, fixed ASCII names or unused information
 in the representation. This sample cannot establish exhaustive coverage.
+
+## Clean checkout audit on 2f0700f0
+
+The new run uses the Rust toolchain selected by the environment. The compiler
+pin advanced during a check on 378c10b8. The check stopped at the pin comparison
+and the next run used the new compiler throughout. The contents of base remain
+at snapshot 005. The other libraries are copied at 9a723f226 except grants,
+which is copied unchanged from 57ddbe47c. The new grants parser in e86a7aec9
+failed the Lean cutpoint check in gr_origin, including in focused builds. This
+also stopped verification of its callers. I restored the last verified copy as
+a unit. Newer grants fixes are therefore outside this result.
+
+The first instrumented overlay matched all 1,859 records while recording zero
+successful K calls. Cargo had reused a shared target. In particular, an
+environment setting alone did not isolate it when the cargo launcher sourced
+the shell environment again. The check now creates independent target trees
+and passes --target-dir on the command line. The generated bindings increment
+a per-thread counter only after the K ABI returns success. At exit a Rust
+method records its identifier if the counter advanced during that invocation.
+This includes nested calls, and does not imply the whole method runs in K.
+The check requires every identifier in oracle/observed.txt and checks each
+rung 3 source file against the actual observations. Only observed method
+names count in rung3.replacements. Missing observations remain visible.
+The standalone Rust tests and inline test text are checked against the
+original files. All generated work stays under a fresh temporary directory.
+
+One generated case changed the K port. At round 298 the stock loose JSON
+reader decoded a backslash-u escape with the four bytes +061 as the letter
+a. The strict four-hex-digit decoder rejected it. Rust hex4 calls
+u32::from_str_radix and accepts that sign. The loose K field reader now
+accepts the sign followed by exactly three hex digits. The duplicate-key
+reader retains strict JSON semantics. The collector carries both cases,
+invalid digits in each place and a minus sign. A dedicated mutation flips
+the sign. The seeded comparison uses stock Rust and the portable native
+archive directly for one million rounds, including discarded base64 bits,
+surrogates, malformed strings, whitespace and control characters, damaged
+percent escapes, URL components, signed zeros, exponents and cache errors.
+Its scope is listed in README.md. It does not exhaust every parser.
+
+The fetch adapter asks K to select a declared row. Two separate subprocesses
+exercise the missing-source panic for request and reply against both stock
+and overlay. The replay compares selection indices including the missing
+sentinel. The size test covers the last ordinary u32, the reserved maximum,
+2^32 and u64::MAX. Adapters use checked conversions for table lengths.
+The replay also compares numeric field results bitwise, treating NaNs by
+class. Sun path limits come from the target. The local machine was macOS
+arm64. Linux results still need a run on that platform.
+
+The file totals use newline counts. Each of the 28 source and test files
+was one line shorter by that convention. Static call analysis found all
+222 local functions reachable, 203 through vector calls and the remaining
+19 through K guards. That analysis tests connectivity only. The runtime
+claims here come from replay, mutation and the narrower overlay trace.

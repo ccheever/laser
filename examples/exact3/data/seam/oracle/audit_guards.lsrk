@@ -80,3 +80,28 @@ fn seam_guard_value_output() -> bool:
 	if seam_lib_untyped(data:,edit output: small.as_mut_slice())!=SEAM_NONE: return false
 	if seam_lib_untyped(data:,edit output: exact.as_mut_slice())!=4: return false
 	return gr_eq(a: exact.as_slice(),b: b"null")
+
+fn seam_guard_header_bits() -> bool:
+	facets no_gc, fuel
+	if seam_fetches_header(name: b"Content-TYPE",value: b"text/plain",flags: 0)!=2: return false
+	if seam_fetches_header(name: b"Accept",value: b"*/*",flags: 0)!=1: return false
+	if seam_fetches_header(name: b"x-other",value: b"",flags: 0)!=0: return false
+	return seam_fetches_header(name: b"x-other",value: b"\x00",flags: 2)==SEAM_NONE
+
+fn seam_guard_capture_sizes() -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u64,5]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	var name: FixedArray[u8,32]=fixed_new()
+	var path: FixedArray[u8,32]=fixed_new()
+	var media: FixedArray[u8,32]=fixed_new()
+	if seam_canvas_size(s: b"{\x22a\x22:1E2}",key: b"a",edit tmp: tmp.as_mut_slice())!=4294967296: return false
+	if seam_canvas_size(s: b"{\x22a\x22:1e2}",key: b"a",edit tmp: tmp.as_mut_slice())!=4294967296: return false
+	let body=b"{\x22name\x22:1}"
+	if seam_canvas_fetch(url: SEAM_CANVAS_URL,body: body,flags: 0,edit tmp: tmp.as_mut_slice().tail_mut(23),edit name: name.as_mut_slice().tail_mut(22),edit path: path.as_mut_slice().tail_mut(22),edit media: media.as_mut_slice().tail_mut(22),edit fields: fields.as_mut_slice())!=SEAM_NONE: return false
+	if seam_canvas_fetch(url: SEAM_CANVAS_URL,body: body,flags: 0,edit tmp: tmp.as_mut_slice().tail_mut(22),edit name: name.as_mut_slice().tail_mut(23),edit path: path.as_mut_slice().tail_mut(22),edit media: media.as_mut_slice().tail_mut(22),edit fields: fields.as_mut_slice())!=SEAM_NONE: return false
+	if seam_canvas_fetch(url: SEAM_CANVAS_URL,body: body,flags: 0,edit tmp: tmp.as_mut_slice().tail_mut(22),edit name: name.as_mut_slice().tail_mut(22),edit path: path.as_mut_slice().tail_mut(23),edit media: media.as_mut_slice().tail_mut(22),edit fields: fields.as_mut_slice())!=SEAM_NONE: return false
+	if seam_canvas_fetch(url: SEAM_CANVAS_URL,body: body,flags: 0,edit tmp: tmp.as_mut_slice().tail_mut(22),edit name: name.as_mut_slice().tail_mut(22),edit path: path.as_mut_slice().tail_mut(22),edit media: media.as_mut_slice().tail_mut(23),edit fields: fields.as_mut_slice())!=SEAM_NONE: return false
+	if seam_canvas_fetch(url: SEAM_CANVAS_URL,body: b"{}",flags: 0,edit tmp: tmp.as_mut_slice().tail_mut(22),edit name: name.as_mut_slice().tail_mut(22),edit path: path.as_mut_slice().tail_mut(22),edit media: media.as_mut_slice().tail_mut(24),edit fields: fields.as_mut_slice())!=SEAM_NONE: return false
+	if seam_canvas_fetch(url: SEAM_CANVAS_URL,body: b"{}",flags: 0,edit tmp: tmp.as_mut_slice().tail_mut(22),edit name: name.as_mut_slice().tail_mut(22),edit path: path.as_mut_slice().tail_mut(22),edit media: media.as_mut_slice().tail_mut(23),edit fields: fields.as_mut_slice())!=1: return false
+	return seam_canvas_fetch(url: SEAM_CANVAS_URL,body: body,flags: 0,edit tmp: tmp.as_mut_slice().tail_mut(22),edit name: name.as_mut_slice().tail_mut(22),edit path: path.as_mut_slice().tail_mut(22),edit media: media.as_mut_slice().tail_mut(22),edit fields: fields.as_mut_slice())==1
