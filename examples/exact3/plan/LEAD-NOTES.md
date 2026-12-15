@@ -453,3 +453,15 @@ an _options suffix accept an extra present byte slice. See the typed
 caller section of codec/README.md. Header IDs and optional table
 fields keep their original u32 layouts. K published plans use the
 same representation as before.
+
+### format
+
+Ready for the first joined replay. The codec now exposes owned and
+static decoding, terminal and snapshot modes, admission, masks, both
+images and validation. Run `./check.sh fixtures` and `./check.sh builder`
+from plan. The first gives the three suites' decoder and code calls.
+The second gives 648 typed observations for builder calls. Use the
+frozen builder interface for that part until its implementation lands.
+The codec replay covers 1,949 decoder calls from these suites. It does
+not claim a test file. Your group owns the remaining assertions,
+test-by-test accounting and the symbol probe.
