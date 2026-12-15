@@ -19,25 +19,31 @@ one destination, empty and non-ASCII keys and repeated classes. The
 fixture includes class sets larger than the two-class mixed exception.
 Index outputs retain the first occurrence in bytewise key and class order.
 
-[Observed] With 30 additional private-state and malformed-input cases
-and one cross-group plan fixture, all 268 passed on native-o3, ASan/UBSan, Pilot and Wasm. The separate
-native Rust run also compared one million generated dataset names with
-projection::props::data_name and one million destination masks with
-Census::record. Every 256th iteration also rejected invalid UTF-8.
-These runs exercise classification. They give no distributional
-evidence about complete app publications, timeouts, retries or caches.
-The ownership and hatch placement helpers in sites.lsrk have K boundary
-tests only.
+[Observed] With 34 boundary cases and one facts fixture, all 272 passed
+on native-o3, ASan/UBSan, Pilot and Wasm. The linked Rust harness ran
+one million inputs per entry for dataset names, record destinations,
+site kind and index, line offset, source index, account compiler fix and
+warning ID. It regenerates the expected byte strings, offset and tag
+choices from the Rust code and standard library on every run. It tests
+malformed UTF-8 for the first two every 256th iteration. This generator
+does not cover full publication, the event wire protocol or all OS paths.
 
-[Observed] The final Lean runs approved 289 of 432 sites on each target.
-The remaining 143 sites retain checks, including offsets derived from
-row lengths, indexes into caller slices and arithmetic in the ordered
-tables. The earlier 9d7587d8 runs are superseded for these counts.
-The new Lean checker ran against the joined production sources. The actual
-Wasm tests ran under Node. The local clang first failed with
-`posix_spawn failed: No such file or directory` because wasm-ld was
-absent. Exposing the active toolchain's rust-lld as wasm-ld in scratch
-fixed linking. The compiler itself stayed unchanged.
+[Observed] Under the environment pin recorded by the check, both targets
+received 317 approvals out of 461. The 144 residual sites keep runtime
+checks on row extents, caller slices and arithmetic in the private
+tables. Before the session changes there were 289 approvals out of 432.
+On this host clang needed the toolchain's rust-lld exposed as wasm-ld
+in scratch. The compiler itself stayed unchanged.
+
+[Observed] The silent-result audit found five dynamic needles in the
+group. Equal lengths bound byte equality and previous keys, the word
+prefix checks its minimum size and both fix suffixes check the remaining
+length after the delimiter. A new replay covers different bytes at equal
+length, short needles and haystacks, exact matches, duplicate keys and
+prefix boundaries. The production join compiled with no unresolved or
+duplicate declaration. The only production FixedArray is the ten-byte
+decimal buffer. All internal arenas use the zero budget form. There is
+no f32 arithmetic, Slice[i64] or NaN comparison in these sources.
 
 ## State and dependencies
 
@@ -52,7 +58,7 @@ two path functions and their PLAN_NONE definition. The combined web
 module already contains those declarations. Census consumes the immutable
 node, region and arm rows and marks visibility and dead-length claims.
 A cross-group test uses the facts Rust fixture in both dead-length
-extremes. The earlier linked adapter used Rust for these facts. Route
+extremes. The refreshed adapter passes this same plan layout to K. Route
 inclusion and active expression dependencies still come from Rust.
 
 [Observed] The local data.lsrk implements the portion of contract/lower
@@ -80,14 +86,24 @@ can be the sole publication owner.
 
 ## Audit and limitations
 
+[Observed] In the new adapter, expected keys are appended in input
+order. K deduplicates during settlement. Diagnostic inserts use the K
+refusal index, then retain the Rust payloads at the returned ordinals.
+This rebuilds the table on each insert, which may be costly in a
+refusal-heavy publication. Editor state uses the lead's WebRequest,
+WebCompletion and WebProgress. The only effect responses it accepts
+are synchronous updates to an existing session handle. A failed root
+canonicalization requests the original app path. A compiler refusal
+never requests preparation. The two [reproductions](repro) distinguish
+the missing external effects and the required outputs.
+
 [Observed] The explicit mutation gate first builds and runs an unchanged
 Wasm control, then requires an assertion failure on each of 38 changed
 programs. The larger kmutate audit exercised all candidates on common
 and census, and sampled the other files. The audit uses the actual
 private functions and a reduced import closure to keep each link small.
 The three-arm differential and released Wasm runs use the full imports.
-The first sweep used the smaller accounting corpus. Later sweeps used
-the expanded corpus available at the time. Initial survivors included
+The refreshed sweep uses the full replay corpus. Initial survivors included
 propagation of short writes, the exact handler prefix, the wrong mixed
 pair in either order, malformed UTF-8, a hint at offset zero and a
 zero command distinct from absent. The boundary tests and targeted
@@ -99,8 +115,10 @@ misses.
 one_handler calls per process, including construction of the owned error
 on both sides. The unchanged Rust method was compiled with rustc -O.
 The other arm used the generated binding and a release K archive.
-Median elapsed time was 5.68 ms for Rust and 19.01 ms for K. Both
-median process peaks were 2,316 KiB. Startup is excluded from elapsed
+Median elapsed time was 15.68 ms for Rust and 15.42 ms for K. Median
+process peaks were 2,300 and 2,316 KiB respectively. K samples ranged
+from 15.33 to 65.06 ms on the shared machine. These samples do not
+establish a speed advantage. Startup is excluded from elapsed
 time and included in RSS. The ABI, allocation and shared host load
 matter at this scale. This result measures only one small method.
 
@@ -154,5 +172,6 @@ mixed ownership prevent a rung 3 claim. The test files remain at rung 0.
 
 [Observed] The repository gate exceeded its 60-second wall budget. Its
 four parts passed separately on the merged tree, including 22 caps tests
-and the check of 2,028 references across 45,954 files. See the
-[combined timeout output](oracle/failures/repository.txt).
+and the check of 2,089 references across 47,022 files. See the
+[combined timeout output](oracle/failures/repository.txt) and
+[separate results](oracle/failures/repository-parts.txt).
