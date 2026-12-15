@@ -7,7 +7,7 @@ game/fx/src/frames.rs,91,src,complete,3,frames.lsrk shaders/vertex shaders/pictu
 game/fx/src/history.rs,478,src,complete,3,history.lsrk commands.lsrk admission.lsrk types.lsrk owner.lsrk,K owns the arena and pinned unstable admission permutation. Rust mirrors read views
 game/fx/src/lib.rs,64,src,complete,3,shader.lsrk,K streams WGSL into caller storage. Rust exposes immutable constants and type aliases
 game/fx/src/look.rs,211,src,partial,3,look.lsrk builders.lsrk owner.lsrk table_row.lsrk,Native K handles Emit and Trail::of and resolves deadlines against its own table. The Rust adapter lacks const on 16 builders
-game/fx/src/minify.rs,75,src,partial,2,minify.lsrk,Rust ct.rs owns public const compact and text for game/2d. Native K covers standalone inclusion and runtime_text
+game/fx/src/minify.rs,75,src,partial,2,minify.lsrk,Public const compact and text still execute ct.rs for game/2d. Standalone inclusion and runtime_text call native K. Rust borrows the validated prefix as str
 game/fx/src/particle.rs,164,src,complete,3,particle.lsrk,Runtime ABI and 80 direct particle cases plus digest and integrated histories
 game/fx/tests/common/mod.rs,219,test,replayed,3,oracle/integrate.py,Unmodified helpers including the reading digest and validation
 game/fx/tests/constant_content.rs,186,test,replayed,3,oracle/integrate.py,Native runtime and K-derived constant rows
