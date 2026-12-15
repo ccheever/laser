@@ -190,7 +190,24 @@ fn main() {
             }
         }
     }
-    if !vectors {
-        println!("{{\"outputs\":{success},\"refused\":{refused}}}");
+    if vectors {
+        return;
     }
+    // A row of 2^30 digits is where 4 * len passes u32: one digit fewer
+    // reaches the subtraction instead. Both sides read the same bytes.
+    let mut large = 0;
+    for digits in [(1usize << 30) - 1, 1 << 30] {
+        let mut src = String::with_capacity(digits + 32);
+        src.push_str("FONT_ASCENT 1\nBITMAP\n");
+        src.extend(std::iter::repeat_n('0', digits));
+        let (text, ok) = outcome(&src);
+        let mut table = vec![0u32; 64];
+        let mut output = vec![0u8; 256];
+        let status = linux::lx_compile_font(src.as_bytes(), &mut table, &mut output).unwrap();
+        let size = status as u32 as usize;
+        let got = std::str::from_utf8(&output[..size]).unwrap();
+        assert_eq!((got, status >> 32 == 0), (text.as_str(), ok), "row of {digits} digits");
+        large += 1;
+    }
+    println!("{{\"outputs\":{success},\"refused\":{refused},\"gigabyte_rows\":{large}}}");
 }
