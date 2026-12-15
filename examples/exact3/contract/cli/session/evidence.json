@@ -9,22 +9,22 @@
         "command": "$LASER verify session.lsrk --lean",
         "exit": 0,
         "name": "verify",
-        "approved": 177,
-        "residual": 176
+        "approved": 240,
+        "residual": 270
       },
       {
         "command": "$LASER build session.lsrk --lean --release --emit-abi abi --static-lib libsession.a",
         "exit": 0,
         "name": "build",
-        "approved": 381,
-        "residual": 235
+        "approved": 513,
+        "residual": 363
       },
       {
-        "command": "$LASER build replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=524288 --wasm-export laser_test_cli_observe_bytes --wasm-export laser_test_cli_observe_0 --wasm-export laser_test_cli_observe_1 --wasm-export laser_test_cli_observe_2 --wasm-export laser_test_cli_observe_3 --wasm-export laser_test_cli_observe_4 --wasm-export laser_test_cli_observe_5 --wasm-export laser_test_cli_observe_6 --wasm-export laser_test_cli_observe_7 --wasm-export laser_test_cli_observe_8 --wasm-export laser_test_cli_observe_9 --wasm-export laser_test_cli_observe_10 --wasm-export laser_test_cli_observe_11 --wasm-export laser_test_cli_observe_12 --wasm-export laser_test_cli_observe_13 --wasm-export laser_test_cli_observe_14 --wasm-export laser_test_cli_observe_15 --wasm-export laser_test_cli_observe_16 --wasm-export laser_test_cli_overlay_oracle --wasm-export laser_test_cli_retention_oracle --wasm-export laser_test_cli_cache_oracle --wasm-export laser_test_cli_session_keys --wasm-export laser_test_cli_session_context --wasm-export laser_test_cli_session_short_loan --wasm-export laser_test_cli_session_design_replay --wasm-export laser_test_cli_retention_nested --wasm-export laser_test_cli_session_invalid_new_key --wasm-export laser_test_cli_session_path_ranges --wasm-export laser_test_cli_session_clear_is_atomic --wasm-export laser_test_cli_session_cached_context --wasm-export laser_test_cli_session_spill --wasm-export laser_test_cli_session_cache_refusal --wasm-export laser_test_cli_cache_boundary_widths --wasm-export laser_test_cli_cache_production_size --wasm-export laser_test_cli_cache_paths --wasm-export laser_test_cli_cache_path_boundaries --wasm-export laser_test_cli_session_graph_completion --wasm-export laser_test_cli_session_overlay_callback --wasm-export laser_test_cli_session_cache_optional --wasm-export laser_test_cli_session_operation_flags --wasm-export laser_test_cli_session_overlay_edges --wasm-export laser_test_cli_observation_limits -o replay.wasm",
+        "command": "$LASER build replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=524288 --wasm-export laser_test_cli_observe_bytes --wasm-export laser_test_cli_observe_0 --wasm-export laser_test_cli_observe_1 --wasm-export laser_test_cli_observe_2 --wasm-export laser_test_cli_observe_3 --wasm-export laser_test_cli_observe_4 --wasm-export laser_test_cli_observe_5 --wasm-export laser_test_cli_observe_6 --wasm-export laser_test_cli_observe_7 --wasm-export laser_test_cli_observe_8 --wasm-export laser_test_cli_observe_9 --wasm-export laser_test_cli_observe_10 --wasm-export laser_test_cli_observe_11 --wasm-export laser_test_cli_observe_12 --wasm-export laser_test_cli_observe_13 --wasm-export laser_test_cli_observe_14 --wasm-export laser_test_cli_observe_15 --wasm-export laser_test_cli_observe_16 --wasm-export laser_test_cli_overlay_oracle --wasm-export laser_test_cli_retention_oracle --wasm-export laser_test_cli_cache_oracle --wasm-export laser_test_cli_session_keys --wasm-export laser_test_cli_session_context --wasm-export laser_test_cli_session_short_loan --wasm-export laser_test_cli_session_design_replay --wasm-export laser_test_cli_retention_nested --wasm-export laser_test_cli_session_invalid_new_key --wasm-export laser_test_cli_session_path_ranges --wasm-export laser_test_cli_session_clear_is_atomic --wasm-export laser_test_cli_session_cached_context --wasm-export laser_test_cli_session_spill --wasm-export laser_test_cli_session_cache_refusal --wasm-export laser_test_cli_cache_boundary_widths --wasm-export laser_test_cli_cache_production_size --wasm-export laser_test_cli_cache_paths --wasm-export laser_test_cli_cache_path_boundaries --wasm-export laser_test_cli_session_graph_completion --wasm-export laser_test_cli_session_overlay_callback --wasm-export laser_test_cli_session_cache_optional --wasm-export laser_test_cli_session_operation_flags --wasm-export laser_test_cli_session_overlay_edges --wasm-export laser_test_cli_observation_owner --wasm-export laser_test_cli_retention_owner --wasm-export laser_test_cli_loan_owner --wasm-export laser_test_cli_key_transitions --wasm-export laser_test_cli_watch_limits --wasm-export laser_test_cli_borrowed_keys --wasm-export laser_test_cli_observation_limits --wasm-export laser_cli_overlay_put --wasm-export laser_cli_overlay_get --wasm-export laser_cli_overlay_snapshot --wasm-export laser_cli_overlay_clear --wasm-export laser_cli_cache_acquire --wasm-export laser_cli_cache_transfer --wasm-export laser_cli_probe_cache_size -o replay.wasm",
         "exit": 0,
         "name": "wasm_build",
-        "approved": 1156,
-        "residual": 241
+        "approved": 1394,
+        "residual": 386
       }
     ],
     "2": [
@@ -57,14 +57,15 @@
         "command": "$LASER test $WORK/replay.lsrk",
         "exit": 0,
         "name": "replay",
-        "passed": 42,
-        "total": 42
+        "passed": 48,
+        "total": 48
       },
       {
-        "command": "node $SESSION/oracle/wasm.js replay.wasm test_cli_observe_bytes test_cli_observe_0 test_cli_observe_1 test_cli_observe_2 test_cli_observe_3 test_cli_observe_4 test_cli_observe_5 test_cli_observe_6 test_cli_observe_7 test_cli_observe_8 test_cli_observe_9 test_cli_observe_10 test_cli_observe_11 test_cli_observe_12 test_cli_observe_13 test_cli_observe_14 test_cli_observe_15 test_cli_observe_16 test_cli_overlay_oracle test_cli_retention_oracle test_cli_cache_oracle test_cli_session_keys test_cli_session_context test_cli_session_short_loan test_cli_session_design_replay test_cli_retention_nested test_cli_session_invalid_new_key test_cli_session_path_ranges test_cli_session_clear_is_atomic test_cli_session_cached_context test_cli_session_spill test_cli_session_cache_refusal test_cli_cache_boundary_widths test_cli_cache_production_size test_cli_cache_paths test_cli_cache_path_boundaries test_cli_session_graph_completion test_cli_session_overlay_callback test_cli_session_cache_optional test_cli_session_operation_flags test_cli_session_overlay_edges test_cli_observation_limits",
+        "command": "node $SESSION/oracle/wasm.js replay.wasm test_cli_observe_bytes test_cli_observe_0 test_cli_observe_1 test_cli_observe_2 test_cli_observe_3 test_cli_observe_4 test_cli_observe_5 test_cli_observe_6 test_cli_observe_7 test_cli_observe_8 test_cli_observe_9 test_cli_observe_10 test_cli_observe_11 test_cli_observe_12 test_cli_observe_13 test_cli_observe_14 test_cli_observe_15 test_cli_observe_16 test_cli_overlay_oracle test_cli_retention_oracle test_cli_cache_oracle test_cli_session_keys test_cli_session_context test_cli_session_short_loan test_cli_session_design_replay test_cli_retention_nested test_cli_session_invalid_new_key test_cli_session_path_ranges test_cli_session_clear_is_atomic test_cli_session_cached_context test_cli_session_spill test_cli_session_cache_refusal test_cli_cache_boundary_widths test_cli_cache_production_size test_cli_cache_paths test_cli_cache_path_boundaries test_cli_session_graph_completion test_cli_session_overlay_callback test_cli_session_cache_optional test_cli_session_operation_flags test_cli_session_overlay_edges test_cli_observation_owner test_cli_retention_owner test_cli_loan_owner test_cli_key_transitions test_cli_watch_limits test_cli_borrowed_keys test_cli_observation_limits",
         "exit": 0,
         "name": "wasm",
-        "passed": 42
+        "overlay_rows": true,
+        "passed": 48
       },
       {
         "command": "$LASER test path_join.lsrk",
@@ -76,57 +77,97 @@
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
+        "name": "reject_borrowed",
+        "passed": 47,
+        "total": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "name": "reject_keys",
+        "passed": 47,
+        "total": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "name": "reject_watch",
+        "passed": 46,
+        "total": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "name": "reject_verify_bytes",
+        "passed": 47,
+        "total": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "name": "reject_acquire",
+        "passed": 47,
+        "total": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
         "name": "reject_intern",
-        "passed": 41,
-        "total": 42,
+        "passed": 47,
+        "total": 48,
         "refused": true
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
         "name": "reject_sort",
-        "passed": 27,
-        "total": 42,
+        "passed": 32,
+        "total": 48,
         "refused": true
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
         "name": "reject_lookup",
-        "passed": 41,
-        "total": 42,
+        "passed": 47,
+        "total": 48,
         "refused": true
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
         "name": "reject_overlay",
-        "passed": 37,
-        "total": 42,
+        "passed": 43,
+        "total": 48,
         "refused": true
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
         "name": "reject_reuse",
-        "passed": 40,
-        "total": 42,
+        "passed": 46,
+        "total": 48,
         "refused": true
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
         "name": "reject_stale",
-        "passed": 39,
-        "total": 42,
+        "passed": 45,
+        "total": 48,
         "refused": true
       },
       {
         "command": "$LASER test mutant.lsrk",
         "exit": 1,
         "name": "reject_cache",
-        "passed": 40,
-        "total": 42,
+        "passed": 46,
+        "total": 48,
         "refused": true
       },
       {
@@ -142,23 +183,46 @@
       {
         "name": "skip_binding",
         "command": "./bypass NAME",
-        "refused": 15,
+        "refused": 38,
         "bindings": [
-          "cli_cache_path",
-          "cli_compile_session_contract_overlay",
-          "cli_compile_session_record_input_lookup",
-          "cli_contract_key",
-          "cli_design_key",
-          "cli_file_load",
-          "cli_intern_data_bytes",
-          "cli_missing_file_key",
-          "cli_parse_unit",
+          "cli_cache_acquire",
+          "cli_cache_start",
+          "cli_cache_transfer",
+          "cli_check_path_reusing",
+          "cli_compile_session_check_target",
+          "cli_compile_session_compile_path_all",
+          "cli_compile_session_compile_path_mapped_with_omissions",
+          "cli_compile_session_compile_path_mapped_with_omissions_and_warnings",
+          "cli_compile_session_source_graph",
+          "cli_cx_empty",
+          "cli_cx_is_verification_edit",
+          "cli_cx_key_step",
+          "cli_cx_loan_index",
+          "cli_overlay_clear",
+          "cli_overlay_get",
+          "cli_overlay_put",
+          "cli_overlay_snapshot",
+          "cli_retention_build",
+          "cli_retention_keep",
+          "cli_retention_next",
+          "cli_retention_paths",
+          "cli_retention_refused_fresh",
+          "cli_retention_result",
+          "cli_retention_returned",
+          "cli_retention_reuse",
+          "cli_retention_surfaces",
+          "cli_retention_verify_bytes",
           "cli_session_cache_clear",
           "cli_session_cache_complete",
           "cli_session_cache_parse_design",
           "cli_session_cache_reset_stats",
           "cli_session_cache_stats",
-          "cli_session_observe_paths"
+          "cli_session_path_order",
+          "cli_session_resume",
+          "cli_verifying",
+          "cli_watch_append",
+          "cli_watch_begin",
+          "cli_watch_end"
         ]
       },
       {
@@ -172,6 +236,9 @@
         "name": "generated",
         "path_order_pairs": 1000000,
         "intern_pairs": 1000000,
+        "overlay_pairs": 1000000,
+        "key_steps": 1000000,
+        "observation_pairs": 1000000,
         "entries": 3,
         "accepted_per_entry": 505718,
         "refused_per_entry": 494282
@@ -235,9 +302,9 @@
           "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
           "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
           "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
-          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
           "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
           "compose::a_view_when_and_a_state_as_name_the_contract_form",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
           "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
           "current::a_refresh_and_a_with_value_leave_it_current",
           "current::new_arguments_are_not_current_until_their_answer_lands",
@@ -286,14 +353,14 @@
           "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
           "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
           "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
-          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
           "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
           "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
           "rem::the_apps_percentage_follows_the_hosts_size",
           "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
           "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
-          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
           "sdk_root::under_exact_root_a_standard_module_is_that_checkouts",
+          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
           "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
           "shared_derives::executable_call_limit_names_the_load_instruction",
           "sheet_page::a_modal_route_is_on_the_pages_background",
@@ -328,8 +395,8 @@
           "vocab::no_name_prints_the_card_and_all_prints_every_table",
           "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
           "when::a_refresh_while_idle_asks_nothing",
-          "when::a_store_write_settles_while_a_store_reader_sleeps",
           "when::closing_lets_go_of_the_request_and_keeps_the_value",
+          "when::a_store_write_settles_while_a_store_reader_sleeps",
           "when::opening_asks_and_its_answer_is_current",
           "when::waking_asks_again_and_is_not_current_until_it_answers",
           "llp1248_wave1_bit_identical_plans_across_flagship_apps",
@@ -344,7 +411,7 @@
         "aborted": [
           "stack_depth::deep_whens_fit_a_small_stack"
         ],
-        "error": "dcebfe21/out/hardening_and_reads-afb60cd7dcebfe21)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n     Running tests/mcp.rs ($WORK/cargo/debug/build/exact-agent-mcp/9f01eb1ea2366406/out/mcp-9f01eb1ea2366406)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n"
+        "error": "dcebfe21/out/hardening_and_reads-afb60cd7dcebfe21)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/mcp.rs ($WORK/cargo/debug/build/exact-agent-mcp/9f01eb1ea2366406/out/mcp-9f01eb1ea2366406)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.95s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n"
       }
     ]
   },

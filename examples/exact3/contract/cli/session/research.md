@@ -293,3 +293,14 @@ The ID loop crosses the ABI on every record. A future optimization pass
 should measure whole batches and reuse packed backing before profiling
 the integrated driver. The full driver's time and peak space remain
 unresolved. Keep the Rust implementation.
+
+### Final integration rerun
+
+[observed] After the ownership changes, the [33 target summaries](evidence.json)
+matched the [pre-edit run](oracle/baseline.json). The unmodified control
+again passed eight assigned cases, reproduced the 118 panic locations
+and aborted the same small-stack case. The Notes instruction count
+was 35,127,112 in the staged build and 34,661,137 in the control.
+Both exceeded the unchanged limit of 33,762,858. These single
+instruction counts suggest a regression. Paired driver timing is still needed.
+The reports in oracle/failures now refer to this rerun.
