@@ -35,3 +35,8 @@ allocation. Output cursors count required bytes even after refusal.
 Partial bytes past the old cursor have no meaning on failure. Initial
 mutation script quoting produced a Python SyntaxError on line 13.
 Correcting the quotes allowed all ten checks to run.
+
+[observed] Date conversion and names match optimized Rust over 801,005
+days and all 19 strings. Negative remainders need an explicit correction.
+The upper 719,468 day values use release wrapping for the epoch shift.
+Checked debug Rust would panic there. No date allocation.

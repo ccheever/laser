@@ -102,3 +102,16 @@ pub fn test_num_conversions() -> bool:
 	let e=num_css_f64(b"1e39")
 	let f=num_css_f32(b"0.1")
 	return a.present and a.value==-125 and not b.present and c.status==2 and e.status==0 and f.bits==0x3dcccccd
+
+pub fn test_num_calendar() -> bool:
+	let epoch=num_civil(0)
+	if epoch.year!=1970 or epoch.month!=1 or epoch.day!=1: return false
+	let leap=num_civil(11016)
+	if leap.year!=2000 or leap.month!=2 or leap.day!=29: return false
+	let early=num_civil(-719469)
+	if early.year!=0 or early.month!=2 or early.day!=29: return false
+	var dst: FixedArray[u8, 10]=fixed_new()
+	let m=num_month(edit dst: dst.as_mut_slice(), index: 1)
+	if not num_equal(dst: dst.as_slice(), w: m, expected: b"February"): return false
+	let w=num_weekday(edit dst: dst.as_mut_slice(), index: 4)
+	return num_equal(dst: dst.as_slice(), w:, expected: b"Thursday")

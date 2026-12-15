@@ -2,6 +2,9 @@ import os, pathlib, subprocess
 d = pathlib.Path(os.environ["LANE_ROOT"]) / "scratch"
 src = (d/"tests.lsrk").read_text()
 for old, new in [
+    ("days+%719468", "days+%719467"),
+    ("s: b\"February\"", "s: b\"Feb\""),
+    ("s: b\"Thursday\"", "s: b\"Thu\""),
     ("c==69 or c==101", "c==101"),
     ("if first==45: sign=f.sign", "if first==45: sign=0"),
     ("if scale<0: return f64_to_bits(x/p)", "if scale<0: return f64_to_bits(x*p)"),

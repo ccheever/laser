@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$LANE_ROOT/laser/examples/exact3/num"
 export TMPDIR="$LANE_ROOT/scratch"
 d="$TMPDIR"
-cat decimal.lsrk writer.lsrk lib.lsrk > "$d/num.lsrk"
+cat decimal.lsrk writer.lsrk lib.lsrk date.lsrk > "$d/num.lsrk"
 cat "$d/num.lsrk" tests.lsrk oracle/replay.lsrk > "$d/tests.lsrk"
 "$LASER" test "$d/tests.lsrk" --target=native64
 "$LASER" build "$d/num.lsrk" --release --lean --target=native64 --emit-abi "$d" --json

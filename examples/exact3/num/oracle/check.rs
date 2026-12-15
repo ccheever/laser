@@ -76,6 +76,19 @@ fn main() {
         }
     }
     println!("20000 CSS tuples and 20000 basis points passed");
+    for day in (-800000..=1000).chain([i64::MAX,i64::MIN, i64::MAX-719468, i64::MAX-719467]) {
+        let got=k::num_civil(day).unwrap();
+        assert_eq!((got.year,got.month,got.day),pin::date::civil(day));
+    }
+    let mut buf=[0;12];
+    for (names,writer) in [(&pin::date::MONTHS[..],k::num_month as fn(&mut[u8],u32)->Result<k::NumWrite,k::LaserError>),(&pin::date::WEEKDAYS[..],k::num_weekday)] {
+        for (i,name) in names.iter().enumerate() {
+            let w=writer(&mut buf,i as u32).unwrap();
+            assert_eq!(&buf[..w.end as usize],name.as_bytes());
+        }
+        assert_eq!(writer(&mut buf,names.len() as u32).unwrap().status,2);
+    }
+    println!("801005 civil dates and 19 names passed");
     tests::run();
     CASES.lock().unwrap().take().unwrap().flush().unwrap();
     println!("{} K oracle records passed",COUNT.load(std::sync::atomic::Ordering::Relaxed));

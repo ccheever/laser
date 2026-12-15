@@ -1,5 +1,5 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-num/src/date.rs,41,untouched,,,Gregorian calendar
+num/src/date.rs,41,complete,date.lsrk,test_num_calendar and oracle/check.rs,801005 days plus 19 names
 num/src/js.rs,195,untouched,,,JavaScript printing and tests
 num/src/lib.rs,566,partial,decimal.lsrk writer.lsrk lib.lsrk,oracle/check.rs,Parser errors CSS and basis points. Rust still owns printer Big operations
 num/src/piece.rs,155,untouched,,,pieces and templates
