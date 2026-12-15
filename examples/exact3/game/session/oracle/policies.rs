@@ -169,6 +169,7 @@ fn hex(b: &[u8]) -> String {
 }
 pub fn record(w: &mut impl Write) {
     key_rows(w);
+    live::cases(w);
     attachment::cases(w);
     content::record(w);
     publication::cases(w);
@@ -865,6 +866,77 @@ mod attachment {
                     s.seeded(Seed::DetachDropsLog)
                 )
                 .unwrap();
+            }
+        }
+    }
+}
+
+mod live {
+    use super::Seed;
+    use std::io::Write;
+    mod refusal {
+        pub fn invalid_frame_phase() -> u32 {
+            4
+        }
+        pub fn invalid_report_phase() -> u32 {
+            5
+        }
+        pub fn arriving() -> u32 {
+            6
+        }
+    }
+    struct Live {
+        arriving: bool,
+        show: bool,
+        wall: bool,
+    }
+    impl Live {
+        fn seeded(&self, seed: Seed) -> bool {
+            match seed {
+                Seed::ShowsArriving => self.show,
+                Seed::WallPhase => self.wall,
+                _ => false,
+            }
+        }
+    }
+    fn wall_phase() -> f32 {
+        -1.
+    }
+    include!("live.rs");
+    pub fn cases(w: &mut impl Write) {
+        for phase in [
+            0.,
+            -0.,
+            1.,
+            0.5,
+            -0.5,
+            1.5,
+            f32::INFINITY,
+            f32::NAN,
+            f32::from_bits(1),
+            f32::from_bits(1.0f32.to_bits() + 1),
+        ] {
+            for bits in 0..8 {
+                let (arriving, show, wall) = (bits & 1 != 0, bits & 2 != 0, bits & 4 != 0);
+                let live = Live {
+                    arriving,
+                    show,
+                    wall,
+                };
+                for report in [false, true] {
+                    let action = if report {
+                        check_report(phase)
+                    } else {
+                        frame(&live, phase)
+                    };
+                    writeln!(
+                        w,
+                        "check draw_request {} {report} f:{} {arriving} {show} {wall}",
+                        action.unwrap_or_else(|e| e),
+                        phase.to_bits()
+                    )
+                    .unwrap();
+                }
             }
         }
     }
