@@ -83,4 +83,15 @@ fn main() {
         assert_eq!(dst[36], 42);
     }
     println!("1000 UUID comparisons and short-buffer retries passed");
+    // The 4 GiB finding, reproduced: a K slice length is 32 bits, so the
+    // binding refuses 2^32 bytes in one call. The adapter gives longer input
+    // in parts (oracle/adapter/lib.rs), which the integrate stage compares
+    // with Rust.
+    let long = vec![0u8; 1 << 32];
+    let mut dst = [0u8; 64];
+    assert!(matches!(
+        k::crypto_digest(256, &long, &mut dst),
+        Err(k::LaserError::OverflowTrap)
+    ));
+    println!("a slice of 2^32 bytes is refused by the binding in one call");
 }
