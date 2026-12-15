@@ -41,6 +41,15 @@ scratch/dev-sun.log. All 39 cases in the five sun files passed. The
 unfiltered run had 354 passes, one failure and 44 ignores. It recorded
 810 camera fits and all matched the independent Rust replay.
 
+The complete native producer overlay on compiler 335a4d45 reproduced
+the same registration failure with the full unfiltered development
+command. It had 354 passes and 44 ignores across eight test programs.
+The [run record](oracle/development.json) gives the archive digest,
+pins, command and exit 101. This run had no extra numeric client
+installed. The only test directly defined in tests/suite.rs is the
+registration test. tests/suite/registered.rs only delegates that
+check. No passing row is claimed for either file.
+
 ## Friction
 
 ### Writable record calls through update 5, resolved in update 6

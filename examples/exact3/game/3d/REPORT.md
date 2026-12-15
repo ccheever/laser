@@ -1532,3 +1532,21 @@ AssertionError: 70
 This run exited 1 and supplied no aggregate receipt. The two measured
 overlaps and the correction in e0dc1b6a2 are described above. The
 12:54 and 13:03 snapshots both contain the correction.
+
+## Full unfiltered development run
+
+At 13:08 the complete producer overlay ran the unfiltered 3D and sky
+development programs with no extra tests installed. The [record](oracle/development.json)
+names the archive, exact pins and invocation. Cargo exited 101 with
+354 passes, one failure, 44 ignores and no filters. The 293 distinct
+test names in the producer trace all matched passing test names.
+The failing suite reported
+
+```text
+test every_test_file_is_registered ... FAILED
+error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under “Pinned Bun”, then run this command again
+test result: FAILED. 317 passed; 1 failed; 42 ignored; 0 measured; 0 filtered out; finished in 36.68s
+```
+
+The 13:03 aggregate's cluster child passed 54 batches, including the
+new equality input, and rejected all 81 directed changes.
