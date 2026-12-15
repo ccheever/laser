@@ -304,79 +304,63 @@ pub fn root(
     s: &BoxStyle,
     calc: &CalcTable,
 ) -> Result<BoxStyle, UnitDiagnostic> {
-    let mut w = [0; 64];
-    w[0] = 15;
+    let mut w = [0; 91];
+    w[0] = calc.compare.is_some() as u32;
     w[1..3].copy_from_slice(&axes.map(|x| x as u32));
     w[3..5].copy_from_slice(&extent.map(raw));
     w[5] = s.position as u32;
     w[6] = s.box_sizing as u32;
     w[7..11].copy_from_slice(&sides(s.border));
-    // Preserve unedited length payloads in the caller, addressed by slot.
-    for (i, l) in s
-        .padding
-        .into_iter()
-        .chain(s.inset)
-        .chain(s.margin)
-        .chain(s.size)
-        .chain(s.max_size)
-        .enumerate()
-    {
-        let pair = match l {
-            LengthValue::Auto => [0, 0],
-            LengthValue::Px(x) => [1, x.to_bits()],
-            LengthValue::Percent(_) => [2, i as u32],
-            LengthValue::AuthoredPercent(_) => [3, i as u32],
-            LengthValue::Calc(_) => [4, i as u32],
-            LengthValue::Keyword(_) => [5, i as u32],
+    for (slot, l) in w[11..].chunks_exact_mut(5).zip(
+        s.padding
+            .into_iter()
+            .chain(s.inset)
+            .chain(s.margin)
+            .chain(s.size)
+            .chain(s.max_size),
+    ) {
+        let words = match l {
+            LengthValue::Auto => [0; 5],
+            LengthValue::Px(x) => [1, x.to_bits(), 0, 0, 0],
+            LengthValue::Percent(x) => [2, x.to_bits(), 0, 0, 0],
+            LengthValue::AuthoredPercent(p) => [3, 0, p.coeff_lo, p.coeff_hi, p.exponent as u32],
+            LengthValue::Calc(id) => [4, id.0, 0, 0, 0],
+            LengthValue::Keyword(k) => [5, k as u32, 0, 0, 0],
         };
-        w[11 + 2 * i..13 + 2 * i].copy_from_slice(&pair);
+        slot.copy_from_slice(&words);
     }
-    let args = [
-        s.padding[0],
-        s.padding[1],
-        s.padding[2],
-        s.padding[3],
-        s.inset[0],
-        s.inset[2],
-        s.max_size[0],
-        s.max_size[1],
-    ];
-    loop {
-        let d = call(&w);
-        match d[23] {
-            9 => return Err(ERRORS[d[1] as usize - 1]),
-            0 => {
-                let mut out = s.clone();
-                out.position = position(d[2]);
-                for (i, slot) in out
-                    .inset
-                    .iter_mut()
-                    .chain(&mut out.margin)
-                    .chain(&mut out.max_size)
-                    .enumerate()
-                {
-                    *slot = match d[3 + 2 * i] {
-                        0 => LengthValue::Auto,
-                        1 => LengthValue::Px(f32::from_bits(d[4 + 2 * i])),
-                        _ => *slot,
-                    };
-                }
-                return Ok(out);
-            }
-            n => {
-                assert!(n > w[59]);
-                w[59] = n;
-                let i = n as usize - 1;
-                let reply = match resolve_length(args[i], Some(unit(d[24])), calc) {
-                    Ok(None) => [0, 0],
-                    Ok(Some(x)) => [1, raw(x)],
-                    Err(UnitDiagnostic::NeedsIntrinsicSize) => [8, 0],
-                    Err(e) => [2 + ERRORS.iter().position(|v| *v == e).unwrap() as u32, 0],
-                };
-                w[43 + 2 * i..45 + 2 * i].copy_from_slice(&reply);
-            }
+    let mut rows = alloc::vec::Vec::with_capacity(7 * calc.expressions.len());
+    for expr in &calc.expressions {
+        for value in [expr.px, expr.fraction] {
+            let bits = value.to_bits();
+            rows.extend([bits as u32, (bits >> 32) as u32]);
         }
+        let p = expr.percent;
+        rows.extend([p.coeff_lo, p.coeff_hi, p.exponent as u32]);
     }
+    let mut d = [0; 23];
+    assert_eq!(layout_k::la_joined_host(&w, &rows, &mut d).unwrap(), 23);
+    if d[1] != 0 {
+        return Err(ERRORS[d[1] as usize - 1]);
+    }
+    let mut out = s.clone();
+    out.position = position(d[2]);
+    for (slot, pair) in out
+        .inset
+        .iter_mut()
+        .chain(&mut out.margin)
+        .chain(&mut out.max_size)
+        .zip(d[3..].chunks_exact(2))
+    {
+        // Host edits only replace lengths with Auto or Px. All other
+        // tags retain the entire original payload in the same slot.
+        *slot = match pair[0] {
+            0 => LengthValue::Auto,
+            1 => LengthValue::Px(f32::from_bits(pair[1])),
+            _ => *slot,
+        };
+    }
+    Ok(out)
 }
 
 pub fn page_slot(kind: u32, index: u32, generation: u32, scene: u32) -> u128 {

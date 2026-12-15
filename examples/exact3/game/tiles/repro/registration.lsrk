@@ -1,0 +1,5 @@
+// Expose the pinned Bun floor in isolation. The real test runs the
+// unmodified workspace guard, including the version read from package.json.
+pub fn gt_registration(major,minor,patch: u32) -> u32:
+	if major>1 or (major==1 and (minor>4 or (minor==4 and patch>=5))): return 1
+	return 0

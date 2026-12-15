@@ -1,0 +1,7 @@
+// A successful microtask drain requests live PromiseCell inspection.
+@export_abi
+pub fn test_ibx_turn_gap() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,2]=fixed_new()
+	if ibx_pump(edit steps: s.as_mut_slice(),answer: 0)!=1: return false
+	return ibx_pump(edit steps: s.as_mut_slice(),answer: 0)==2

@@ -1,8 +1,8 @@
 {
   "package": "exact-game-terrain",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "ade63872c4b153fa8cbb71e1b70680e888ccc237652f9268d648f6bf4415976a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
@@ -20,6 +20,9 @@
         "lifecycle",
         "pass",
         "loans",
+        "shader",
+        "short",
+        "single_loan",
         "height0_0",
         "height0_1",
         "height0_2",
@@ -84,8 +87,8 @@
         "grid4",
         "grid5"
       ],
-      "three_arm": 66,
-      "wasm": 66,
+      "three_arm": 69,
+      "wasm": 69,
       "rejected": [
         "curve",
         "verge",
@@ -109,26 +112,30 @@
         "shader-version",
         "sync",
         "deadline",
-        "pass"
+        "pass",
+        "shader",
+        "pack"
       ],
       "sha256": "757ebe2829672dfb0ea4aee313a1bb114692429b1925d5546b21881abdee8c2b"
     },
     "3": {
       "exact-game-terrain": {
-        "passed": 3,
-        "failed": 1,
-        "ignored": 0,
-        "error": "               ^^^^^^^^^^^^^^^^^^^^^^\n   |\n   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `exact-game-terrain` (lib) generated 1 warning\n    Finished `test` profile [optimized] target(s) in 28.43s\n     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-game-terrain/e539716f2f8a9029/out/exact_game_terrain-e539716f2f8a9029)\n\nrunning 1 test\ntest terrain_shader_version_pins_source_digest ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/terrain.rs ($CARGO_TARGET_DIR/debug/build/exact-game-terrain/4bcf8473ae64794f/out/terrain-4bcf8473ae64794f)\n\nrunning 3 tests\ntest road_profile_elevation_digest_is_deterministic ... ok\ntest seeded_invalid_terrain_configuration_is_refused ... ok\ntest terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road ... FAILED\n\nfailures:\n\n---- terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road stdout ----\n\nthread 'terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road' (2873545) panicked at terrain/tests/terrain.rs:173:83:\ncalled `Result::unwrap()` on an `Err` value: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\n\n\nfailures:\n    terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p exact-game-terrain --test terrain`\n   Doc-tests exact_game_terrain\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-terrain --test terrain`\n"
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
       },
       "exact-game-foliage": {
-        "passed": 3,
-        "failed": 1,
-        "ignored": 0,
-        "error": "Compiling exact-game-foliage v0.1.0 ($OUT/copy/game/foliage)\n    Finished `test` profile [optimized] target(s) in 1.59s\n     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-game-foliage/649503b8f74f1399/out/exact_game_foliage-649503b8f74f1399)\n\nrunning 1 test\ntest foliage_shader_version_pins_source_digest ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/foliage.rs ($CARGO_TARGET_DIR/debug/build/exact-game-foliage/307f82cf53a53780/out/foliage-307f82cf53a53780)\n\nrunning 3 tests\ntest seeded_invalid_foliage_bounds_and_counts_are_refused ... ok\ntest seeded_excess_foliage_cpu_work_is_refused ... ok\ntest foliage_validates_zero_to_three_cascades_and_draws_golden_wheat ... FAILED\n\nfailures:\n\n---- foliage_validates_zero_to_three_cascades_and_draws_golden_wheat stdout ----\n\nthread 'foliage_validates_zero_to_three_cascades_and_draws_golden_wheat' (2874337) panicked at foliage/tests/foliage.rs:140:83:\ncalled `Result::unwrap()` on an `Err` value: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    foliage_validates_zero_to_three_cascades_and_draws_golden_wheat\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p exact-game-foliage --test foliage`\n   Doc-tests exact_game_foliage\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-foliage --test foliage`\n"
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
       }
     }
   },
   "commands": [
+    {
+      "command": "rustc --version",
+      "code": 0
+    },
     {
       "command": "laser verify port.lsrk --lean --target=native64 --json",
       "code": 0
@@ -202,120 +209,244 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 0
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_lifecycle laser_test_pass laser_test_loans laser_test_shader laser_test_short laser_test_single_loan laser_test_height0_0 laser_test_height0_1 laser_test_height0_2 laser_test_height0_3 laser_test_height0_4 laser_test_height0_5 laser_test_height0_6 laser_test_height0_7 laser_test_height0_8 laser_test_height0_9 laser_test_height0_10 laser_test_height0_11 laser_test_height0_12 laser_test_height0_13 laser_test_height0_14 laser_test_height0_15 laser_test_height0_16 laser_test_height0_17 laser_test_height0_18 laser_test_height0_19 laser_test_height0_20 laser_test_height1_0 laser_test_height1_1 laser_test_height1_2 laser_test_height1_3 laser_test_height1_4 laser_test_height1_5 laser_test_height1_6 laser_test_height1_7 laser_test_height1_8 laser_test_height1_9 laser_test_height1_10 laser_test_height1_11 laser_test_height1_12 laser_test_height1_13 laser_test_height1_14 laser_test_height1_15 laser_test_height1_16 laser_test_samples laser_test_config0 laser_test_config1 laser_test_config2 laser_test_config3 laser_test_config4 laser_test_config5 laser_test_config6 laser_test_config7 laser_test_config8 laser_test_config9 laser_test_config10 laser_test_road0 laser_test_road1 laser_test_road2 laser_test_road3 laser_test_road4 laser_test_curve laser_test_payload laser_test_grid0 laser_test_grid1 laser_test_grid2 laser_test_grid3 laser_test_grid4 laser_test_grid5",
       "code": 1
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-terrain",
-      "code": 101
-    },
-    {
-      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-terrain",
-      "code": 101
+      "code": 0
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-foliage",
-      "code": 101
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-terrain",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-foliage",
+      "code": 0
     }
   ],
+  "unique_declarations": 68,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "source_sha256": "b70f68d64cc0d9d1bc094d4179b2ffe82a69bfca9aac0cb8f4c4c103d3423cc6",
   "adapter_vectors_equal": true,
+  "unique_suite_declarations": 139,
+  "software_vulkan": {
+    "vk_swiftshader_icd.json": "c9eef28b6b984fec220ef0abfecc40b502d46946706e47bfe97707027cb818bd",
+    "libvulkan.so.1": "2e84cc9ef95f58e902649b39c5025a1b3a0e9618437f7414bac482c6e7a2093d",
+    "libvk_swiftshader.so": "cc554e99bb2096fcfcd6ed8fdb93daeb05503e3124116cfc0a7c0845ef194492"
+  },
   "stock": {
-    "passed": 3,
-    "failed": 1,
-    "ignored": 0,
-    "error": "    Finished `test` profile [optimized] target(s) in 0.20s\n     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-game-terrain/a29b290dddf8e598/out/exact_game_terrain-a29b290dddf8e598)\n\nrunning 1 test\ntest terrain_shader_version_pins_source_digest ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/terrain.rs ($CARGO_TARGET_DIR/debug/build/exact-game-terrain/c2d4d70d26d7165f/out/terrain-c2d4d70d26d7165f)\n\nrunning 3 tests\ntest road_profile_elevation_digest_is_deterministic ... ok\ntest seeded_invalid_terrain_configuration_is_refused ... ok\ntest terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road ... FAILED\n\nfailures:\n\n---- terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road stdout ----\n\nthread 'terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road' (2861539) panicked at terrain/tests/terrain.rs:173:83:\ncalled `Result::unwrap()` on an `Err` value: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\n\n\nfailures:\n    terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p exact-game-terrain --test terrain`\n   Doc-tests exact_game_terrain\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-terrain --test terrain`\n"
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0
+  },
+  "stock_dependent": {
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0
   }
 }

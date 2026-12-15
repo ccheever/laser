@@ -23,3 +23,50 @@ pub fn test_plan_code_error_at() -> bool:
 		PlanStatus.Refused: return true
 		PlanStatus.Full: return false
 		PlanStatus.Cancelled: return false
+
+// Use wider arithmetic in the test to distinguish a past-end cursor from
+// an empty range exactly at the end. Exercise u32 overflow separately.
+fn plan_probe_span(offset, len, limit: u32) -> bool:
+	facets no_gc
+	let end=as_u64(offset)+as_u64(len)
+	let fits=end<=as_u64(limit)
+	let span=PlanRange(start: offset, len:)
+	if plan_range_is_empty(span)!=(len==0): return false
+	if plan_bytes_fit(span: PlanBytes(offset:, len:), limit:)!=fits: return false
+	if plan_code_fit(span: PlanCode(offset:, len:), limit:)!=fits: return false
+	let it=plan_range_iter(span:, limit:)
+	if not fits: return it.front==PLAN_NONE and it.back==PLAN_NONE
+	return it.front==offset and as_u64(it.back)==end
+
+pub fn test_plan_span_edges() -> bool:
+	facets no_gc
+	for i in 0..<4:
+		for j in 0..<4:
+			for k in 0..<4:
+				if not plan_probe_span(offset: i, len: j, limit: k): return false
+				if not plan_probe_span(offset: PLAN_NONE-i, len: j, limit: PLAN_NONE-k): return false
+				if not plan_probe_span(offset: i, len: PLAN_NONE-j, limit: PLAN_NONE-k): return false
+	return true
+
+fn plan_probe_status(e: PlanError) -> u32:
+	facets no_gc
+	let status=plan_status(e)
+	match status:
+		PlanStatus.Ready: return 0
+		PlanStatus.Refused: return 1
+		PlanStatus.Full: return 2
+		PlanStatus.Cancelled: return 3
+
+pub fn test_plan_error_fields() -> bool:
+	facets no_gc
+	for tag in 0..<38:
+		let err=plan_error(tag:, x: 4294967298, y: 18446744073709551615)
+		let code=err.code
+		if err.tag!=tag or err.table!=PLAN_NONE or err.row!=PLAN_NONE or err.field!=PLAN_NONE: return false
+		if err.x!=4294967298 or err.y!=18446744073709551615: return false
+		if code.tag!=0 or code.pc!=0 or code.name!=0 or code.value!=0: return false
+		var expected: u32=1
+		if tag==0: expected=0
+		if tag==36: expected=2
+		if plan_probe_status(err)!=expected: return false
+	return true

@@ -45,35 +45,59 @@ pub fn mcp_cli(s: Slice[u8], stage: u32, edit dst: Slice[u8]) -> u64:
 	n=mcp_put(edit dst:, at: n, text: b"` (expected manifest|public|mcp|webmcp|apple|android)")
 	return mcp_done(tag: 2, n:)
 
-// The projection is canonical compact JSON. Indent outside quoted strings.
-@export_abi
-pub fn mcp_pretty(s: Slice[u8], edit dst: Slice[u8]) -> u32:
-	facets fuel
-	var n: u32=0
-	var depth: u32=0
-	var quoted=false
-	var escaped=false
-	for i in 0..<s.len:
-		let ch=s[i]
-		if not quoted and (ch==125 or ch==93):
-			depth-=1
-			if i>0 and s[i-1]!=123 and s[i-1]!=91:
-				n=mcp_indent(edit dst:, at: n, depth:)
-		n=mcp_put(edit dst:, at: n, text: s.tail(i).take(1))
-		if quoted:
-			if not escaped and ch==34: quoted=false
-			escaped=not escaped and ch==92
-			continue
-		if ch==34: quoted=true
-		if ch==58: n=mcp_put(edit dst:, at: n, text: b" ")
-		if ch==44: n=mcp_indent(edit dst:, at: n, depth:)
-		if ch==123 or ch==91:
-			depth+=1
-			if i+1<s.len and s[i+1]!=125 and s[i+1]!=93: n=mcp_indent(edit dst:, at: n, depth:)
-	return n
 
-fn mcp_indent(edit dst: Slice[u8], at, depth: u32) -> u32:
-	var n=mcp_put(edit dst:, at:, text: b"\n")
-	for i in 0..<depth:
-		n=mcp_put(edit dst:, at: n, text: b"  ")
-	return n
+// Return a path component for Path::join only on the directory completion.
+@export_abi
+pub fn mcp_cli_suffix(directory: bool, edit dst: Slice[u8]) -> u32:
+	if directory: return mcp_put(edit dst:, at: 0, text: b"app.contract")
+	return 0
+
+@export_abi
+pub fn mcp_exit(stage: u32, path, error: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var n=mcp_put(edit dst:, at: 0, text: b"exact-agent-mcp: ")
+	var tag: u32=2
+	if stage==1: n=mcp_put(edit dst:, at: n, text: b"cannot open workspace `")
+	if stage==2: n=mcp_put(edit dst:, at: n, text: b"failed to compile `")
+	if stage==1 or stage==2:
+		n=mcp_put(edit dst:, at: n, text: path)
+		n=mcp_put(edit dst:, at: n, text: b"`: ")
+	if stage==3: n=mcp_put(edit dst:, at: n, text: b"failed to derive agent manifest: ")
+	if stage==4:
+		tag=1
+		n=mcp_put(edit dst:, at: n, text: b"stdio error: ")
+	if stage==5:
+		tag=1
+		n=mcp_put(edit dst:, at: n, text: b"failed to write output: ")
+	if stage==6: n=mcp_put(edit dst:, at: n, text: b"failed to serialize JSON output: ")
+	n=mcp_put(edit dst:, at: n, text: error)
+	return mcp_done(tag:, n:)
+
+// Last completed action and its outcome determine the next effect.
+// A directory and a regular file answer their respective predicates in yes.
+// io_error is true only when a fallible host action failed.
+@export_abi
+pub fn mcp_process(s: Slice[u8], action: u32, yes, io_error: bool, path, error: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if io_error:
+		var stage: u32=0
+		if action==10: stage=1
+		if action==12: stage=2
+		if action==15: stage=3
+		if action==16: stage=4
+		if action==18: stage=5
+		if action==17: stage=6
+		return mcp_exit(stage:, path:, error:, edit dst:)
+	if action==0: return mcp_cli(s:, stage: 0, edit dst:)
+	if action==10: return mcp_done(tag: 16, n: 0)
+	if action==11:
+		if yes: return mcp_done(tag: 13, n: mcp_cli_suffix(directory: true, edit dst:))
+		return mcp_done(tag: 14, n: 0)
+	if action==13: return mcp_done(tag: 14, n: 0)
+	if action==14:
+		if yes: return mcp_cli(s:, stage: 2, edit dst:)
+		return mcp_cli(s:, stage: 1, edit dst:)
+	if action==12: return mcp_done(tag: 15, n: 0)
+	if action==15: return mcp_cli(s:, stage: 3, edit dst:)
+	if action>=20 and action<=25: return mcp_done(tag: 17, n: 0)
+	if action==17: return mcp_done(tag: 18, n: 0)
+	if action==16 or action==18: return 0
+	return mcp_exit(stage: 0, path:, error: b"invalid process completion", edit dst:)

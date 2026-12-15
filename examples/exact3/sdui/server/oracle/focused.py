@@ -1,0 +1,38 @@
+"""Run the selected committed differential suites against the copy under kmutate."""
+from pathlib import Path
+import os,re,subprocess,sys,tempfile
+suites={
+    "sdk":"url","diagram":"diagram kind","diagnostics":"edit closest fields field schema fix","math":"tex rule",
+    "template":"session stream init preset","push":"ring resume snapshot override publish",
+    "demo":"demo artifact","expr_parser":"formula","jsonl":"cell line","example":"query host",
+    "manifest":"manifest","lower":"tree","contract_screen":"plan","demo_screen":"showcase",
+    "capabilities":"caps","widget":"doc","node":"doc","stream":"doc","patch":"doc",
+    "hints":"doc","builder":"builder","preview":"doc","demo_widgets":"payload",
+    "demo_payload":"payload","lib":"batch",
+}
+def program(module):
+    if module in ("transport","messages","scope","hub"):return "\n".join(Path(s).read_text() for s in ("transport.lsrk","messages.lsrk","scope.lsrk","hub.lsrk","oracle/http_replay.lsrk","oracle/http.txt"))
+    sources=[Path(m+".lsrk") for m in Path("order").read_text().split()]
+    sources += [Path("oracle/replay.lsrk"),Path("oracle/vectors.txt")]
+    raw="\n".join(re.sub(r"^from .* import .*\n|^@export_abi\n","",p.read_text(),flags=re.M) for p in sources)
+    return prune(raw,module)
+
+def prune(raw,module):
+    raw=re.sub(r"^@export_abi\n","",raw,flags=re.M)
+    items=list(re.finditer(r"^(?:pub )?(?:fn|const|record|sum) (\w+)[^\n]*\n(?:\t[^\n]*\n|\n)*",raw,re.M))
+    defs={m[1]:m[0] for m in items}
+    targets=[m[1] for m in items if m[1].startswith("test_")] if module is None else [name for name in defs if name.startswith("test_ss_") and name[8:].rsplit("_",1)[0] in suites[module].split()]
+    assert targets
+    needed=set()
+    pending=targets[:]
+    while pending:
+        name=pending.pop()
+        if name in needed:continue
+        needed.add(name)
+        pending.extend(k for k in re.findall(r"\b\w+\b",defs[name]) if k in defs and k not in needed)
+    return "\n".join(m[0] for m in items if m[1] in needed)
+if __name__=="__main__":
+    with tempfile.TemporaryDirectory() as td:
+        f=Path(td)/"replay.lsrk"
+        f.write_text(program(sys.argv[1]))
+        sys.exit(subprocess.call([os.environ["LASER"],"test",str(f)]))

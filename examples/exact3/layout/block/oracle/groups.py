@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import tempfile
 
 from run import join, laser, production, run, tmp, units
 
@@ -80,25 +81,87 @@ def production_paths(folder):
                   and not p.stem.startswith("test_") and not p.stem.endswith("_tests"))
 
 
+def ledger():
+    """Count only claims made by a file's assigned writer."""
+    with open("coverage.csv") as src:
+        rows = {r["rust_path"]:r for r in csv.DictReader(src)}
+    with open("GROUPS.tsv") as src:
+        groups = list(csv.DictReader(src, delimiter="\t"))
+    ranks = {"untouched":0, "adapter":1, "partial":2, "complete":3, "replayed":3}
+    def rank(row):
+        return int(row["rung"]), ranks[row["status"]]
+    inputs = ["coverage.csv"]
+    for group in groups:
+        path = Path(group["group"])/"coverage.csv"
+        if not path.is_file():
+            continue
+        inputs.append(str(path))
+        owned = set(group["paths"].split(","))
+        with path.open() as src:
+            for row in csv.DictReader(src):
+                name = row["rust_path"]
+                if name in owned and rank(row)>rank(rows[name]):
+                    assert rows[name]["rust_lines"]==row["rust_lines"], name
+                    rows[name] = row
+    summary = {}
+    for row in rows.values():
+        key = row["rung"]+" "+row["status"]
+        level = summary.setdefault(key,dict(files=0,lines=0))
+        level["files"] += 1
+        level["lines"] += int(row["rust_lines"])
+    return dict(inputs=inputs,reported=dict(sorted(summary.items())))
+
+
+def exercise(folder):
+    name = folder.name
+    log = name+"-group.log"
+    if name=="geometry":
+        run("./check.sh", cwd=folder, log=log)
+        report = folder/"evidence.json"
+    else:
+        # A group's check may regenerate its own tracked fixtures and evidence.
+        # Give it a disposable copy with the original sibling layout.
+        with tempfile.TemporaryDirectory(dir=tmp) as work:
+            root = Path(work)/"block"
+            def skip(base, files):
+                return [f for f in files if f in (".git","__pycache__") or (Path(base)/f).resolve()==tmp]
+            shutil.copytree(".", root, ignore=skip)
+            report = tmp/(name+"-evidence.json")
+            report.unlink(missing_ok=True)
+            produced = root/name/"evidence.json"
+            produced.unlink(missing_ok=True)
+            run("./check.sh", cwd=root/name, log=log)
+            if produced.is_file():
+                shutil.copyfile(produced,report)
+    return hashlib.sha256(report.read_bytes()).hexdigest() if report.is_file() else None
+
+
 def combined(check_groups=False):
     groups = assigned()
-    sources = ["vendor/layout/api/shared.lsrk", *units, "vendor/layout/unit/distribution.lsrk"]
-    sources += ["vendor/layout/api/core/"+name+".lsrk" for name in ("budget","ratio","types","host","lib","pages","marks","radix","dense","slots")]
-    for part in ("lengths","text","lists","tree","graph"):
+    sources = ["vendor/layout/api/shared.lsrk", *units, "vendor/layout/unit/distribution.lsrk",
+               "vendor/base/002/table.lsrk","vendor/base/003/text.lsrk"]
+    sources += ["vendor/layout/api/core/"+name+".lsrk" for name in
+                ("budget","ratio","types","host","lib","pages","marks","radix","dense","slots","retire","loans","map")]
+    for part in ("lengths","text","lists","tree","graph","scene","views","leaf"):
         folder = Path("vendor/layout/api")/part
-        sources += [str(folder/name) for name in (folder/"SOURCES").read_text().splitlines() if name]
-    sources += ["vendor/base/002/text.lsrk", "vendor/text/tables/trie.lsrk",
-                "vendor/text/tables/gen_grapheme.lsrk", "vendor/text/tables/grapheme.lsrk",
-                "vendor/text/tables/gen_lb.lsrk", "vendor/text/tables/lb.lsrk",
-                "vendor/text/engine/shared.lsrk", "vendor/text/engine/core/work.lsrk",
-                "vendor/text/engine/core/grapheme.lsrk", "vendor/text/engine/core/linebreak.lsrk", "shared.lsrk"]
-    included, checked = {}, []
+        sources += [str(folder/name) for name in (folder/"SOURCES").read_text().splitlines()
+                    if name and not name.startswith("vendor/")]
+    sources += ["vendor/text/tables/"+name+".lsrk" for name in
+                ("gen_lb","gen_bidi","gen_grapheme","gen_script","trie","lb","bidi","grapheme","script")]
+    sources += ["vendor/text/engine/shared.lsrk"]
+    sources += ["vendor/text/engine/core/"+name+".lsrk" for name in
+                ("work","pages","grapheme","linebreak","parts","retire","scan")]
+    sources.append("shared.lsrk")
+    included, checked, failures = {}, {}, []
     for name in ["bands", *groups]:
         folder = Path(name)
         paths = production_paths(folder)
         if check_groups and (folder/"check.sh").exists():
-            run("./check.sh", cwd=folder, log=name+"-group.log")
-            checked.append(name)
+            try:
+                checked[name] = exercise(folder)
+            except (OSError, RuntimeError) as error:
+                failures.append(name)
+                print(name, "group check failed", error, flush=True)
         if not paths:
             continue
         for p in paths:
@@ -106,14 +169,23 @@ def combined(check_groups=False):
         included[name] = list(map(str,paths))
         sources.extend(included[name])
     assert included["bands"]==production[len(units)+1:]
-    sources.extend(["geometry/oracle/wire.lsrk","geometry/oracle/sizing.lsrk"])
+    sources.extend(["geometry/oracle/wire.lsrk","geometry/oracle/sizing.lsrk","geometry/oracle/values.lsrk","geometry/oracle/frame.lsrk"])
     assert len(sources)==len(set(sources))
     (tmp/"combined").mkdir(exist_ok=True)
     combined = tmp/"combined.lsrk"
-    combined.write_text(join(sources))
+    text=join(sources)
+    # Diagnose missing dependencies before lowering the assembled source.
+    bare=re.sub(r"//.*", "", text)
+    called=set(re.findall(r"\b((?:lb_|la_|te_|tt_|lu_|base_|Lb[A-Z]|La[A-Z]|Te[A-Z]|Lu[A-Z])\w+)\s*\(",bare))
+    defined=set(re.findall(r"^(?:pub )?(?:fn|record|sum|owner|const) +(\w+)",bare,re.M))
+    assert not called-defined, sorted(called-defined)
+    combined.write_text(text)
     r = json.loads(run(laser,"build",combined,"--release","--lean",
                        "--owner","LbBands","--emit-abi",tmp/"combined","--static-lib",tmp/"libcombined.a","--json"))
     assert r["verification_mode"]=="lean4"
-    return dict(assigned_groups=len(groups), production=included, group_checks=checked, sources=sources,
+    if failures:
+        raise RuntimeError("Failed group checks in plan order: "+", ".join(failures))
+    return dict(assigned_groups=len(groups), production=included, group_checks=list(checked),
+                group_report_sha256=checked, sources=sources, coverage=ledger(),
                 sha256=hashlib.sha256(combined.read_bytes()).hexdigest(),
                 lean_ir=r["lean_ir"], checks_emitted=r["checks_emitted"])

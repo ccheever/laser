@@ -31,10 +31,11 @@ def substitute(text,start,end,body):
     j=text.index(end,i+len(start))
     return text[:i]+body+"\n"+text[j:]
 
-save("lib.rs",source("lib.rs")+f"\n// K implementation {digest}\n")
+from adapter.driver import install
+install(source, save, substitute, digest)
 t=source("templates.rs")
 t=substitute(t,"fn breadth(","impl super::CoreLayoutDriver",(adapter/"tracks.rs").read_text().replace("pub fn ","fn "))
-save("templates.rs",t.replace("resolve_tracks(tracks, rem)","k_tracks(tracks, rem)"))
+save("templates.rs",t.split("impl super::CoreLayoutDriver")[0]+(adapter/"columns.rs").read_text())
 t=source("table.rs")
 t=substitute(t,"            // Active downward-growing","        }\n        let parts = out.iter()", (adapter/"group.rs").read_text())
 t=substitute(t,"fn place(area","fn anonymous_style(",(adapter/"place.rs").read_text())
@@ -50,6 +51,8 @@ leaf=substitute(source("leaf.rs"),"    pub(crate) fn is_measured_leaf","    pub(
         cl_abi::cl_measured(kind as u32).unwrap()
     }
 """)
+leaf = leaf.replace("mod reservation;", "pub(crate) mod reservation;")
+leaf = leaf.replace("self.reservations.get(&id).cloned()", "self.reservations.get(&id)")
 save("leaf.rs",substitute(leaf,"    fn natural_block_is_final","    fn measure(","""
     fn natural_block_is_final(&self) -> bool {
         cl_abi::cl_natural_final(self.kind as u32,self.measurer.borrow().uses_custom_measurer()).unwrap()
@@ -73,7 +76,7 @@ text=substitute(text,"                let start = edit.compared;","            l
             }
 """)
 save("text_edit.rs",text)
-for name in ["engine/core-layout","engine/core-plan"]:
+for name in ["engine/core-layout","engine/core-plan","engine/core-http","engine/core-cost"]:
     for path in (rust/name/"tests").rglob("*"):
         if path.is_file():
             assert (tree/path.relative_to(rust)).read_bytes()==path.read_bytes()
@@ -81,7 +84,13 @@ for name in ["engine/core-layout","engine/core-plan"]:
 shutil.copyfile(work/"abi/libcl_abi.rlib",work/"linked/libcl_abi.rlib")
 os.environ["RUSTC_WORKSPACE_WRAPPER"]=str(adapter/"rustc")
 results={}
-for package in ["exact-core-layout","exact-core-http","exact-core-plan"]:
+cmd=["cargo","rustc","--offline","--locked","-p","exact-core-layout","--lib","--","--cfg","exact_select_control"]
+with (work/"select-feature.log").open("w") as log:
+    feature=subprocess.run(cmd,cwd=tree,stdout=log,stderr=subprocess.STDOUT)
+results["select_build"]=dict(command=" ".join(cmd),exit=feature.returncode)
+for package in ["exact-core-layout","exact-core-http","exact-core-plan","exact-core-cost"]:
+    if package=="exact-core-cost":
+        os.environ["RUSTDOCFLAGS"]="-Ldependency="+str(work/"linked")
     cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",package]
     print(" ".join(cmd),file=sys.stderr,flush=True)
     path=work/(package+".log")

@@ -1,40 +1,42 @@
 {
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rungs": {
     "1": {
       "commands": [
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify sv.lsrk --lean --target=native64",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "$LASER verify sv.lsrk --lean --target=native64",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0,
           "output": "verify-native64.log"
         },
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify sv.lsrk --lean --target=wasm32",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "$LASER verify sv.lsrk --lean --target=wasm32",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0,
           "output": "verify-wasm32.log"
         },
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser build sv.lsrk --release --lean --target=native64 --emit-abi . --static-lib libsv.a",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "$LASER build sv.lsrk --release --lean --target=native64 --emit-abi . --static-lib libsv.a",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0,
           "output": "build.log"
         },
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser build sv.lsrk --release --lean --target=wasm32 -o sv.wasm",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "$LASER build sv.lsrk --release --lean --target=wasm32 -o sv.wasm",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0
         }
       ],
       "native64": {
-        "approved": 594,
+        "approved": 598,
         "residual": 250
       },
       "wasm32": {
-        "approved": 594,
+        "approved": 598,
         "residual": 250
       }
     },
@@ -42,110 +44,110 @@
       "commands": [
         {
           "command": "cargo test --offline --locked --release -p exact-session-verify-api",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/rust",
+          "cwd": "$RUST_TREE",
           "status": 0,
           "output": "rust.log"
         },
         {
           "command": "python3 cases.py",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0,
           "output": "cases.jsonl"
         },
         {
           "command": "cargo rustc --release --offline --locked -- --cfg harvest",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0
         },
         {
-          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/sv-oracle",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "$CARGO_TARGET_DIR/release/sv-oracle",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0,
           "input": "cases.jsonl",
           "output": "answers.jsonl"
         },
         {
           "command": "python3 extended.py",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0,
           "output": "extended.jsonl"
         },
         {
-          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/sv-oracle",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "$CARGO_TARGET_DIR/release/sv-oracle",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0,
           "input": "extended.jsonl",
           "output": "extra-answers.jsonl"
         },
         {
-          "command": "cargo rustc --release --offline --locked -- -L /home/ccheever/k-port/lanes/api-small/scratch/sv -l static=sv",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "cargo rustc --release --offline --locked -- -L $CARGO_TARGET_DIR/exact3-oracles/sv -l static=sv",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0
         },
         {
-          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/sv-oracle slice",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "$CARGO_TARGET_DIR/release/sv-oracle slice",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0
         },
         {
-          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/sv-oracle",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "$CARGO_TARGET_DIR/release/sv-oracle",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0,
           "input": "cases.jsonl",
           "output": "native.jsonl"
         },
         {
-          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/sv-oracle",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "$CARGO_TARGET_DIR/release/sv-oracle",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0,
           "input": "extended.jsonl",
           "output": "extra-native.jsonl"
         },
         {
           "command": "node wasm.js",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0
         },
         {
           "command": "node wasm.js extended.jsonl extra-answers.jsonl",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0
         },
         {
-          "command": "python3 replays.py sv 73",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "python3 replays.py sv 126",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0
         },
         {
-          "command": "/home/ccheever/k-port/tools/laser/target/release/laser test vectors.lsrk --target=native64",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "$LASER test vectors.lsrk --target=native64",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0,
           "output": "test.log"
         },
         {
           "command": "python3 mutations.py",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 0,
           "output": "mutation-results.log"
         }
       ],
       "original_tests": 11,
-      "snapshot_vectors": 73,
+      "snapshot_vectors": 126,
       "walks": 600,
-      "native64": 73,
+      "native64": 126,
       "extended_native": 810,
       "extended_wasm": 810,
-      "wasm32": 73,
-      "three_arm_vectors": 73,
-      "private_tests": 1,
+      "wasm32": 126,
+      "three_arm_vectors": 126,
+      "private_tests": 10,
       "preexisting_k_tests": 10,
-      "mutations_refused": 14
+      "mutations_refused": 15
     },
     "3": {
       "commands": [
         {
-          "command": "python3 /home/ccheever/k-port/lanes/api-small/laser/examples/exact3/session/verify/api/oracle/adapter/run.py",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "python3 $CRATE/oracle/adapter/run.py",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 101,
           "output": "integration.log",
           "suites": [
@@ -241,11 +243,11 @@
             "test notes_dropped_save_guards_are_caught ... FAILED",
             "test notes_reaches_each_route_and_names_each_control ... FAILED"
           ],
-          "diagnostic": "ing_it ... ok\ntest seeded_a_cut_walk_says_tested ... ok\ntest seeded_an_omitted_fact_is_refused ... ok\ntest seeded_skipping_the_unread_scene_is_refused_by_the_same_check ... ok\ntest seeded_unmapped_entry_keeps_termination_open ... ok\ntest termination_checks_the_widget_choice_and_activity_state_admitted_by_the_manifest ... ok\ntest termination_requires_independent_render_body_coverage ... ok\ntest the_receipt_serializes_each_claim_with_its_evidence ... ok\ntest seeded_a_restored_panic_is_false_and_replays ... ok\ntest the_scene_walk_reads_an_image_beside_a_named_control_on_two_routes ... ok\ntest the_routed_fixture_names_each_control ... ok\ntest caltrain_reaches_home_through_its_answers ... ok\n\nfailures:\n\n---- notes_reaches_each_route_and_names_each_control stdout ----\n\nthread 'notes_reaches_each_route_and_names_each_control' (258563) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_reaches_each_route_and_names_each_control\n\ntest result: FAILED. 17 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 17.80s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+          "diagnostic": "ng_it ... ok\ntest seeded_a_cut_walk_says_tested ... ok\ntest seeded_an_omitted_fact_is_refused ... ok\ntest seeded_skipping_the_unread_scene_is_refused_by_the_same_check ... ok\ntest seeded_unmapped_entry_keeps_termination_open ... ok\ntest termination_checks_the_widget_choice_and_activity_state_admitted_by_the_manifest ... ok\ntest termination_requires_independent_render_body_coverage ... ok\ntest the_receipt_serializes_each_claim_with_its_evidence ... ok\ntest seeded_a_restored_panic_is_false_and_replays ... ok\ntest the_scene_walk_reads_an_image_beside_a_named_control_on_two_routes ... ok\ntest the_routed_fixture_names_each_control ... ok\ntest caltrain_reaches_home_through_its_answers ... ok\n\nfailures:\n\n---- notes_reaches_each_route_and_names_each_control stdout ----\n\nthread 'notes_reaches_each_route_and_names_each_control' (3900346) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_reaches_each_route_and_names_each_control\n\ntest result: FAILED. 17 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 17.17s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
         },
         {
-          "command": "python3 /home/ccheever/k-port/lanes/api-small/laser/examples/exact3/session/verify/api/oracle/adapter/stock.py",
-          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/sv",
+          "command": "python3 $CRATE/oracle/adapter/stock.py",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/sv",
           "status": 101,
           "output": "stock.log",
           "suites": [
@@ -325,14 +327,14 @@
             "test notes_dropped_save_guards_are_caught ... FAILED",
             "test notes_reaches_each_route_and_names_each_control ... FAILED"
           ],
-          "diagnostic": "a backtrace\n\n\nfailures:\n    notes_dropped_save_guards_are_caught\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest notes_reaches_each_route_and_names_each_control ... FAILED\n\nfailures:\n\n---- notes_reaches_each_route_and_names_each_control stdout ----\n\nthread 'notes_reaches_each_route_and_names_each_control' (286911) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_reaches_each_route_and_names_each_control\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.35s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+          "diagnostic": " backtrace\n\n\nfailures:\n    notes_dropped_save_guards_are_caught\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest notes_reaches_each_route_and_names_each_control ... FAILED\n\nfailures:\n\n---- notes_reaches_each_route_and_names_each_control stdout ----\n\nthread 'notes_reaches_each_route_and_names_each_control' (3977632) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_reaches_each_route_and_names_each_control\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.46s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
           "same_failures": true,
-          "failure": "ted save guard line in apps/notes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_dropped_save_guards_are_caught\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest notes_reaches_each_route_and_names_each_control ... FAILED\n\nfailures:\n\n---- notes_reaches_each_route_and_names_each_control stdout ----\n\nthread 'notes_reaches_each_route_and_names_each_control' (286911) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_reaches_each_route_and_names_each_control\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.35s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n/k-port/lanes/api-small/scratch/sv/adapter-target/debug/build/exact-session-verify/d6cf6f0c42e6a6df/out/id_and_enum-d6cf6f0c42e6a6df)\nerror: test failed, to rerun pass `-p exact-session-verify --test id_and_enum`\n     Running tests/readings.rs (/home/ccheever/k-port/lanes/api-small/scratch/sv/adapter-target/debug/build/exact-session-verify/3c15af4f4a6fe0f9/out/readings-3c15af4f4a6fe0f9)\n     Running tests/release.rs (/home/ccheever/k-port/lanes/api-small/scratch/sv/adapter-target/debug/build/exact-session-verify/f6af30fa0f5455a0/out/release-f6af30fa0f5455a0)\n     Running tests/s4_protocol_validate_scene.rs (/home/ccheever/k-port/lanes/api-small/scratch/sv/adapter-target/debug/build/exact-session-verify/33ca658bca568d63/out/s4_protocol_validate_scene-33ca658bca568d63)\n     Running tests/served.rs (/home/ccheever/k-port/lanes/api-small/scratch/sv/adapter-target/debug/build/exact-session-verify/fc576784cf9683ab/out/served-fc576784cf9683ab)\n     Running tests/verify.rs (/home/ccheever/k-port/lanes/api-small/scratch/sv/adapter-target/debug/build/exact-session-verify/8773108a5512a19c/out/verify-8773108a5512a19c)\nerror: test failed, to rerun pass `-p exact-session-verify --test verify`\n   Doc-tests exact_session_verify\nerror: 5 targets failed:\n    `-p exact-session-verify --test cli`\n    `-p exact-session-verify --test exact_state`\n    `-p exact-session-verify --test footprints_and_certify`\n    `-p exact-session-verify --test id_and_enum`\n    `-p exact-session-verify --test verify`\n"
+          "failure": "ed save guard line in apps/notes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_dropped_save_guards_are_caught\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest notes_reaches_each_route_and_names_each_control ... FAILED\n\nfailures:\n\n---- notes_reaches_each_route_and_names_each_control stdout ----\n\nthread 'notes_reaches_each_route_and_names_each_control' (3977632) panicked at session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\"\n right: \"incomplete (hostless): 8 held, 0 false, 2 unknown\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_reaches_each_route_and_names_each_control\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.46s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n_enum-d6cf6f0c42e6a6df)\nerror: test failed, to rerun pass `-p exact-session-verify --test id_and_enum`\n     Running tests/readings.rs ($CARGO_TARGET_DIR/exact3-oracles/sv/adapter-target/debug/build/exact-session-verify/3c15af4f4a6fe0f9/out/readings-3c15af4f4a6fe0f9)\n     Running tests/release.rs ($CARGO_TARGET_DIR/exact3-oracles/sv/adapter-target/debug/build/exact-session-verify/f6af30fa0f5455a0/out/release-f6af30fa0f5455a0)\n     Running tests/s4_protocol_validate_scene.rs ($CARGO_TARGET_DIR/exact3-oracles/sv/adapter-target/debug/build/exact-session-verify/33ca658bca568d63/out/s4_protocol_validate_scene-33ca658bca568d63)\n     Running tests/served.rs ($CARGO_TARGET_DIR/exact3-oracles/sv/adapter-target/debug/build/exact-session-verify/fc576784cf9683ab/out/served-fc576784cf9683ab)\n     Running tests/verify.rs ($CARGO_TARGET_DIR/exact3-oracles/sv/adapter-target/debug/build/exact-session-verify/8773108a5512a19c/out/verify-8773108a5512a19c)\nerror: test failed, to rerun pass `-p exact-session-verify --test verify`\n   Doc-tests exact_session_verify\nerror: 5 targets failed:\n    `-p exact-session-verify --test cli`\n    `-p exact-session-verify --test exact_state`\n    `-p exact-session-verify --test footprints_and_certify`\n    `-p exact-session-verify --test id_and_enum`\n    `-p exact-session-verify --test verify`\n"
         }
       ]
     }
   },
-  "source_sha256": "1fc483fa7835d94baca845fe216c4038c7a7c6bb628d3e688cafa46968e5471b",
-  "cases.jsonl": "00283fb95d6bc79973281089f7a105d4c75110dab5c4aa6c99cfab81f207d01c",
-  "answers.jsonl": "2d2be978e9a312e5e0f11be311434bacf8a1f3a09ac14b291cadb0db4a4676f1"
+  "source_sha256": "79dbf8cf3362d16d7cf6a10f414d40f8fe644691d3857f1bfd200c6994745046",
+  "cases.jsonl": "e54d0eaca0404b586bde50b49bbaa4254739157322369518747ccae3076e0886",
+  "answers.jsonl": "daa821f87a1d9a3c4a2451f4c7cf7f9b2cf352afd77b39b1f15eb246f4156db8"
 }

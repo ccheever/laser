@@ -1,0 +1,91 @@
+// A session keeps raw bytes and shape identities. The native handle
+// vector is parallel to this image. No borrowed address is dereferenced.
+const JV_HANDLE: u32=11
+
+@export_abi
+fn jv_held(state: Slice[u8]) -> u32:
+	if state.len<4: return 0
+	return jv_word(s: state, at: 0)
+
+fn jv_resume(state, ids: Slice[u8], edit rows: Arena[JvRow], edit data: Arena[u8]) -> bool:
+	if state.len==0: return true
+	let n=jv_held(state)
+	var at: u32=4
+	for i in 0..<n:
+		if at>state.len or state.len-at<20: return false
+		let hash=jv_read(s: state, at:, width: 8)
+		let key=jv_read(s: state, at: at+8, width: 8)
+		let size=jv_word(s: state, at: at+16)
+		at+=20
+		if size>state.len-at or size<64: return false
+		var ty=JV_END
+		let total=ids.len/8
+		for j in 0..<total:
+			if jv_read(s: ids, at: j*8, width: 8)==key:
+				ty=j
+				break
+		if not rows.push(JvRow(hash:, ty:, at: data.len, size:, count: 0, live: false)): return false
+		if not jv_part(edit buf: data, s: state, at:, n: size): return false
+		at+=size
+	return at==state.len
+
+// First publish any newly materialized handles, then the selection for
+// the next generation and its opaque image. The answer indexes the full
+// handle vector, including hits that the next generation cannot retain.
+fn jv_save(ids: Slice[u8], rows: Arena[JvRow], data: Arena[u8], old: u32, edit buf: Arena[u8]) -> bool:
+	if not jv_put(edit buf:, x: rows.len-old): return false
+	for i in old..<rows.len:
+		let r=rows[i]
+		if not jv_copy(edit buf:, pool: data, at: r.at+r.size, n: r.count): return false
+	var n: u32=0
+	for i in 0..<rows.len:
+		if rows[i].live: n+=1
+	if not jv_put(edit buf:, x: n): return false
+	for i in 0..<rows.len:
+		if rows[i].live and not jv_put(edit buf:, x: i): return false
+	var state: Arena[u8]=arena_new(0)
+	if not jv_put(edit buf: state, x: n): return false
+	for i in 0..<rows.len:
+		let r=rows[i]
+		if not r.live: continue
+		if not jv_le(edit buf: state, x: r.hash, width: 8): return false
+		if not jv_part(edit buf: state, s: ids, at: r.ty*8, n: 8): return false
+		if not jv_put(edit buf: state, x: r.size): return false
+		if not jv_copy(edit buf: state, pool: data, at: r.at, n: r.size): return false
+	if not jv_put(edit buf:, x: state.len): return false
+	return jv_copy(edit buf:, pool: state, at: 0, n: state.len)
+
+fn jv_session_tree(spec, ids, s, state: Slice[u8], collide: bool, edit buf: Arena[u8]) -> bool:
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var c=JvCursor(native: false, at: 0, back: 0)
+	let e=jv_parse(s:, edit t:, edit pool:, edit c:)
+	if not jv_location(s:, e:, c:, edit buf:): return false
+	// Action 0 releases the previous image on syntax failure.
+	if e!=0: return buf.push(0)
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	if not jv_types(ordered: true, s: spec, edit types:, edit fields:): return false
+	if ids.len!=types.len*8: return false
+	var rows: Arena[JvRow]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var hits: u32=0
+	if not jv_resume(state:, ids:, edit rows:, edit data:): return false
+	let old=rows.len
+	if not jv_candidates(s:, spec:, types:, fields:, edit t:, edit pool:, edit rows:, edit data:, edit hits:, collide:): return false
+	let root=jv_remove(edit t:, pool:, root: 0, key: b"value")
+	if root==JV_END:
+		if not buf.push(1): return false
+	else:
+		if not buf.push(2): return false
+		if not jv_save(ids:, rows:, data:, old:, edit buf:): return false
+		for i in 0..<t.len:
+			if t[i].tag==JV_REF: t[i].tag=JV_HANDLE
+	if not jv_send(t:, pool:, edit b: buf): return false
+	return jv_answer(spec:, types:, fields:, ty: types.len-1, t:, pool:, root:, projection: false, edit dst: buf)
+
+@export_abi
+fn jv_session(spec, ids, s, state: Slice[u8], collide: bool, edit dst: Slice[u8]) -> u32:
+	var buf: Arena[u8]=arena_new(0)
+	if not jv_session_tree(spec:, ids:, s:, state:, collide:, edit buf:): return JV_END
+	return jv_publish(dst_in: buf, status: 0, edit dst:)

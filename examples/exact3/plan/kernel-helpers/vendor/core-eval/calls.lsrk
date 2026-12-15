@@ -304,6 +304,13 @@ fn ce_call(plan: Slice[u8], edit f: CeFrame, edit mem: Slice[u32], edit h: Slice
 	else:
 		if ce_roster(id)!=arity: return 1
 		if arity>f.sp-f.base: return 17
+	// A fifth field in the scope descriptor means a redirect table is
+	// attached. Resolve before changing the stack, exactly once per verb.
+	if f.op==33 and ((id>=8 and id<=10) or id==13 or id==14):
+		let types=plan.read_u32_le(12)
+		if not f.resolved and plan.len>=29 and types<=(plan.len-29)/4:
+			if plan.read_u32_le(25+types*4)==5 and h[mem[f.sp-1]]==2: return 167
+		f.resolved=false
 	f.sp-=count
 	if f.op==33 and (id==0 or id==31 or id==32):
 		f.detail=id
@@ -322,6 +329,8 @@ fn ce_call(plan: Slice[u8], edit f: CeFrame, edit mem: Slice[u32], edit h: Slice
 		f.detail=result
 		f.sp+=1
 		return 165
+	if f.track and f.op==33 and count!=0 and result<=tmp.len and f.detail!=2:
+		if not ce_clones(edit f:, edit mem:, h:, idx: aux, id:, dst: start, result_bytes: tmp.take(result)): return CE_WORDS
 	let status=ce_write_call(edit f:, edit mem:, edit h:, edit w:, tmp:, aux:, n: result)
 	if status==0 and id==14 and f.op==33: return 166
 	return status

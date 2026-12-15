@@ -1,15 +1,7 @@
 from pathlib import Path
 import os, shutil
-d, rust = Path(os.environ["TMPDIR"]), Path(os.environ["RUST_TREE"])
-r, w = rust,d/"integrated"
-w.mkdir(exist_ok=True)
-for path in r.iterdir():
-    if path.name=="loader":continue
-    dest=w/path.name
-    if not dest.exists():
-        if path.is_file():shutil.copy(path,dest)
-        else:dest.symlink_to(path)
-shutil.copytree(r/"loader",w/"loader",dirs_exist_ok=True)
+from tree import overlay
+r,w=overlay("integrated")
 src=w/"loader"/"src"
 def pinned(name,start,end):
     return "".join((r/"loader"/"src"/(name+".rs")).read_text().splitlines(True)[start-1:end])

@@ -26,3 +26,12 @@ def assemble():
 
 if __name__ == "__main__":
     assemble()
+
+
+def integrated():
+    """Use the same portable flow functions at the Rust ABI and in the joint build."""
+    from groups import fragment, members
+    source = assemble()
+    source += "\n".join(fragment(p) for p in members("flow"))
+    (scratch / "engine.lsrk").write_text(source)
+    return source

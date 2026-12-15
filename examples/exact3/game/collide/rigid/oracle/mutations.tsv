@@ -3,3 +3,39 @@ a.e+rg_width(a)>128	a.e+rg_width(a)>127
 rg_mix(rg_mix(co_part_as_cell(p))^value)	rg_mix(co_part_as_cell(p)^value)
 return rg_next(r)	return r
 0x200000000000000|u	0x300000000000000|u
+w<8192 and h<8192	w<8192 and h<=8192
+(w==1 and h==1)	(w==1 and h==2)
+if h>w:	if h>=w:
+needed>available	needed>=available
+overflow!=0 or needed>available	needed>available
+(a&d)!=0 and (b&c)!=0	(a&d)!=0 or (b&c)!=0
+len-1.0)<=0.0001	len-1.0)>0.0001
+pad=far*(1.0-	pad=far*(0.0-
+down: descent<0.0	down: descent>0.0
+if not shown: id=RG_FACE	if not shown: id=0
+var back=2-2*other	var back=1-1*other
+if turn==2:	if turn==0:
+d: one)!=0	d: one)==0
+if one: exposed=0	if one: exposed=1
+if v<=prev: return false	if v<prev: return false
+the window is not a finite ordered box	the window is not a finite box
+line==limit and first==strict	line==limit and first!=strict
+if not rg_finite(grid[i]):	if not rg_finite(grid[i]) or i==2:
+rg_f(grid[3])>0.0	rg_f(grid[3])>=0.0
+last>=rg_f(word)	last>rg_f(word)
+base: u64=44	base: u64=45
+stride=12	stride=11
+cost=15	cost=14
+cost: u64=9	cost: u64=8
+if status!=0 and not rg_fault(bits: a[0],n: 19)	if status==0 and not rg_fault(bits: a[0],n: 19)
+b[5]!=0 and b[7]!=a[8]	b[5]!=0 and b[7]==a[8]
+return through-since	return 0
+if (v&0x7fffffff)==0: v=0	if (v&0x7fffffff)==0: v=1
+if not init and old==v: return 1	if not init and old==v: return 0
+if now!=a[4]	if now==a[4]
+delta=delta+%rg_tile_mark	delta=delta-%rg_tile_mark
+if now==RG_MAX or (not rg_finite(now)	if now==RG_MAX or (rg_finite(now)
+if field and ((dx== -2	if field and ((dx== -1
+0xcbf29ce484222325	0xcbf29ce484222324
+if a[14]==0 and not unchecked	if a[14]!=0 and not unchecked
+if not found or p<best:	if not found or p>best:

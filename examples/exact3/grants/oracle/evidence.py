@@ -34,7 +34,7 @@ batches = sum((n + 31)//32 for n in tags.values())
 assert passed == batches + Path('private_tests.lsrk').read_text().count('pub fn test_gr_')
 wasm, = numbers('wasm', r'(\d+) Wasm batches passed')
 assert wasm == passed
-assert rust_counts('adapter') == [56,80,3]
+assert rust_counts('adapter') == [57,2,80,3,2]
 fixtures = json.loads((root/'grants/tests/fixtures/grants.json').read_text())
 assert tags['fixture'] == sum(len(x.get(k,[])) for x in fixtures for k in ['fs','nativeFs','fetch','websocket'])
 mutants = Path('oracle/mutations.tsv').read_text().splitlines()
@@ -68,7 +68,7 @@ assert public==120 and sha(scratch/'public.rust')==sha(scratch/'public.k')
 origins,=numbers('adapter',r'(\d+) URL results matched')
 assert origins==869 and sha(scratch/'origins.rust')==sha(scratch/'origins.k')
 data = dict(
-    exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f', compiler_pin=pin,
+    exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f', compiler_pin=pin, compiler_sha256=os.environ['GR_LASER_HASH'],
     rustc=subprocess.check_output(['rustc','--version'],cwd=root,text=True).strip(),
     host=dict(system=platform.system(), arch=platform.machine(), macos=platform.mac_ver()[0]),
     command='./check.sh', source_sha256=sha(scratch/'grants.lsrk'),
@@ -93,7 +93,7 @@ data = dict(
         '3':dict(commands=['clang -std=c11 -ffp-contract=off -O3 -c native/grants.c -o grants.o',
                            'source oracle/adapter/test.sh',
                            'cargo test --offline --locked --release --manifest-path "$GR_WORK/integration/Cargo.toml" --workspace'],
-                 exact_grants=56, exact_secrets_unit=80, exact_secrets_seeded=3,
+                 exact_grants=56, internal_adapter_tests=1, additional_boundary_tests_per_implementation=2, exact_secrets_unit=80, exact_secrets_seeded=3,
                  typed_policy_results=typed, public_policy_results=public, policy_tests=10,
                  url_inputs=origins, url_inputs_sha256=sha(scratch/"urltestdata.json"), replaced_modules=[x+'.rs' for x in files], quoted_tests=7,
                  lib_redirects=['GrantSet::none','GrantSet::with','valid_name','PathPrefix::new','PathPrefix::covers','PathPrefix::fmt',
@@ -104,5 +104,5 @@ data = dict(
                     'namespace_refusal','is_scheme_source','origin_of'],
                  remaining_rust='Rust API layout, constructors of empty storage, reads of published fields, transport and host callback invocation')
     })
-Path('evidence.json').write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
-print('Recorded',len(vectors),'vectors,',len(refused),'refused mutations and 139 integrated tests.')
+(scratch/'evidence.json').write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
+print('Recorded',len(vectors),'vectors,',len(refused),'refused mutations and 142 integrated tests plus two reference boundary tests.')

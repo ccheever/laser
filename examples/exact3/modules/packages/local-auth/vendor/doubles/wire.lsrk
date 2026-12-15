@@ -1,0 +1,103 @@
+// Each UTF-8 field starts with a little-endian u32 byte length.
+// A negative result discards the entire unpublished buffer.
+const DB_FULL: u32=0xffffffff
+
+fn db_valid(s: Slice[u8]) -> bool:
+  facets fuel
+  var p: u32=0
+  while p<s.len:
+    if s.len-p<4: return false
+    let n=s.read_u32_le(p)
+    p=p+4
+    if n>s.len-p: return false
+    if base_validate(s.tail(p).take(n))!=as_u64(n): return false
+    p=p+n
+  return true
+
+fn db_skip(s: Slice[u8], at, count: u32) -> u32:
+  facets fuel
+  var p=at
+  for i in 0..<count:
+    if p>=s.len: return s.len
+    p=p+4+s.read_u32_le(p)
+  return p
+
+fn db_is(s: Slice[u8], at: u32, word: Slice[u8]) -> bool:
+  facets fuel
+  if at>=s.len: return false
+  return base_compare(a: s.tail(at+4).take(s.read_u32_le(at)), b: word)==0
+
+fn db_same(s: Slice[u8], a, b: u32) -> bool:
+  facets fuel
+  if b>=s.len: return false
+  return db_is(s:, at: a, word: s.tail(b+4).take(s.read_u32_le(b)))
+
+fn db_append(edit dst: Slice[u8], p: u32, value: Slice[u8]) -> u32:
+  facets fuel
+  if p>dst.len or value.len>dst.len-p: return DB_FULL
+  for i in 0..<value.len:
+    dst[p+i]=value[i]
+  return p+value.len
+
+fn db_end(edit dst: Slice[u8], mark, p: u32) -> u32:
+  facets fuel
+  if p==DB_FULL or mark>p or p-mark<4 or p>dst.len: return DB_FULL
+  let n=p-mark-4
+  for i in 0..<4:
+    dst[mark+i]=as_u8((n>>(8*i))&255)
+  return p
+
+fn db_begin(p: u32) -> u32:
+  if p>DB_FULL-4: return DB_FULL
+  return p+4
+
+fn db_put(edit dst: Slice[u8], p: u32, value: Slice[u8]) -> u32:
+  facets fuel
+  let end=db_append(edit dst:, p: db_begin(p), value:)
+  return db_end(edit dst:, mark: p, p: end)
+
+fn db_copy(edit dst: Slice[u8], p: u32, s: Slice[u8], at: u32) -> u32:
+  facets fuel
+  if at>=s.len: return DB_FULL
+  return db_append(edit dst:, p:, value: s.tail(at+4).take(s.read_u32_le(at)))
+
+fn db_size(p: u32) -> i64:
+  if p==DB_FULL: return -1
+  return as_i64(p)
+
+fn db_ws(c: u32) -> bool:
+  return (c>=9 and c<=13) or c==32 or c==133 or c==160 or c==5760 or (c>=8192 and c<=8202) or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+
+fn db_lower(c: u8) -> u8:
+  if c>=65 and c<=90: return c+32
+  return c
+
+fn db_eq(a, b: Slice[u8]) -> bool:
+  facets fuel
+  if a.len!=b.len: return false
+  for i in 0..<a.len:
+    if db_lower(a[i])!=db_lower(b[i]): return false
+  return true
+
+fn db_text(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  return db_size(db_append(edit dst:, p: 0, value: s))
+
+fn db_port(s: Slice[u8], plus: bool) -> u32:
+  facets fuel
+  var p: u32=0
+  if plus and s.len>0 and s[0]==43: p=1
+  if p>=s.len: return 65536
+  var n: u32=0
+  for i in p..<s.len:
+    if s[i]<48 or s[i]>57: return 65536
+    n=n*10+as_u32(s[i])-48
+    if n>65535: return 65536
+  return n
+
+fn db_case(edit dst: Slice[u8], p: u32, value: Slice[u8]) -> u32:
+  facets fuel
+  if p>dst.len or value.len>dst.len-p: return DB_FULL
+  for i in 0..<value.len:
+    dst[p+i]=db_lower(value[i])
+  return p+value.len

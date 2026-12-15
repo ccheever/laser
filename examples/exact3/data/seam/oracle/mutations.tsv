@@ -106,3 +106,19 @@ source	if cached: return 3	if cached: return 1
 failure	SeamFailure(code: 6	SeamFailure(code: 5
 request_preload	if phase==1 and has_secret:	if phase==1 and not has_secret:
 request_preload	if phase==3: return 5	if phase==3: return 4
+request_http	flags|SEAM_PREFETCH	flags&SEAM_PREFETCH
+request_http	if not seam_request_http_preload(name):	if seam_request_http_preload(name):
+upload	flags|SEAM_UPLOAD	flags&SEAM_UPLOAD
+upload	sizes[1]=p-n	sizes[1]=p
+upload	return gr_eq(a: event,b: SEAM_UPLOAD_SENDING)	return gr_eq(a: event,b: b"wrong")
+request_socket_native	if status==3: return n+length	if status==2: return n+length
+request_socket_native	b"invalid WebSocket protocol "	b"incorrect WebSocket protocol "
+request_http	if preload: return gr_put	if not preload: return gr_put
+upload	if status==4: return gr_put	if status==3: return gr_put
+request_socket	offsets[i]=ends[i]	offsets[i]=i
+local_network	if value==1: return 771	if value==1: return 768
+local_network	if seam_local_network_decode(observed)!=value:	if seam_local_network_decode(observed)==value:
+retirement	return left==right	return left!=right
+process	flags=flags|SEAM_STREAM|SEAM_SOCKET	flags=flags|SEAM_STREAM
+secrets	action==9 or action==10	action==9 and action==10
+listen	b"exactListen: maxConnections is 1 to 64"	b"other"

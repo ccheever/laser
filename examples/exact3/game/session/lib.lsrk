@@ -12,7 +12,8 @@ pub fn gs_size(w, h, scale: f32) -> bool:
 @export_abi
 pub fn gs_side(points, scale: f32, truncate: bool) -> u32:
 	var v=points*scale
-	if not truncate: v=v+0.5
+	let half_pixel: f32=0.5
+	if not truncate: v=v+half_pixel
 	if not (v>0.0): return 0
 	if v>=4294967296.0: return 4294967295
 	return as_u32(f64_to_i64_sat(f32_to_f64(v)))

@@ -3,7 +3,7 @@ import json,os,re,shutil,subprocess
 from pathlib import Path
 from adapter.math import generate
 s=Path(os.environ["S"])
-original=Path(os.environ["LANE_ROOT"])/"rust"
+original=Path(os.environ["RUST_TREE"])
 ws=s/"overlay"
 if ws.exists():shutil.rmtree(ws)
 shutil.copytree(original/"game",ws/"game",symlinks=True)
@@ -70,6 +70,22 @@ def execute(*args):
 execute("ar","rcs",s/"libpc.a",s/"pc.o")
 execute("rustc","--edition=2021","--crate-type=rlib","--crate-name=pc_bridge",s/"abi/pc.rs",
         "-L",s,"-lstatic=pc","-o",s/"libpc_bridge.rlib")
+# Emit only Rust constants and static type declarations at build time.
+execute("rustc","--edition=2021",Path(__file__).parent/"query_constant.rs","-Ldependency="+str(s),
+        "--extern","pc_bridge="+str(s/"libpc_bridge.rlib"),"-o",s/"query_constant")
+commands.append([str(s/"query_constant")])
+expr,*lists,rolling=subprocess.check_output(commands[-1],text=True).splitlines()
+p=src/"registration.rs"
+code=p.read_text()
+lo=code.index("        $declare! { shared")
+hi=code.index("\n    };",lo)
+code=code[:lo]+"\n".join("        "+v for v in lists)+code[hi:]
+lo=code.index("exact_game_core::components!",code.index("mod rolling {"))
+p.write_text(code[:lo]+rolling+code[code.index("\n",lo):])
+p=src/"query/mod.rs"
+code=p.read_text()
+start=code.index("pub const ALL: Self = ")+len("pub const ALL: Self = ")
+p.write_text(code[:start]+expr+code[code.index(";",start):])
 stock_env=dict(os.environ)
 os.environ["RUSTFLAGS"]="-Ldependency="+str(s)+" --extern pc_bridge="+str(s/"libpc_bridge.rlib")
 os.environ["RUSTDOCFLAGS"]=os.environ["RUSTFLAGS"]

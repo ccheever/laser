@@ -1,0 +1,3 @@
+file	line	was	became	reason
+unfinished.lsrk	10	32	33	Commit bit is necessarily zero after the first return.
+state.lsrk	5	<	<=	At exact capacity dst.len-start is zero. Both paths copy zero bytes and add the full length.

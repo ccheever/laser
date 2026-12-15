@@ -3,8 +3,8 @@
 Revision 2, 2026-12-15. Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 Layout erratum 1a renames ParamsIndex.short to short_id because C rejects
 the original spelling. Its position, width and meaning remain unchanged.
-The lead owns **core**, including grammar. The completed lexer, budget
-and cursor are ready for sibling consumers. The color group also owns
+The lead owns **core**, including grammar. The lexer, budget, cursor,
+grammar and formatter are ready for sibling consumers. The color group also owns
 parameters and icons. Each of the eleven groups has one writer. The
 [launcher manifest](GROUPS.tsv) is in dependency order. Every group can
 start against the frozen interface.
@@ -20,8 +20,8 @@ identifies the writer responsible for replay, including cross-group tests.
 layout contract, separate from evidence of implemented behaviour. Use one
 declaration per name. Private representations with an invariant stay inside
 their owning module. A public row is data to validate, never a capability.
-The compiler at dc92ac9 accepts sibling imports of pure fixed-width public
-integer records. Stage files as siblings in scratch. For example,
+Compilers dc92ac9b and 378c10b8 accept sibling imports of pure fixed-width
+public integer records. Stage files as siblings in scratch. For example,
 
 ```text
 from "types.lsrk" import FormaScan
@@ -121,8 +121,10 @@ helper. Do not join duplicate vendor trees. See LLP 0040.001.000
 ## Dependency order
 
 Each file is relative to rust/forma. Run your group check from the
-group directory, using the caller's LANE_ROOT and sourcing its lane-env.sh.
-The lead runs it from a scratch mirror. Production .lsrk files under your
+group directory. In a lane, source its lane-env.sh. For a portable
+checkout, use the caller's RUST_TREE, CARGO_TARGET_DIR, LASER,
+LASER_LEAN_CHECK and LASER_CACHE_DIR. The lead runs the check from
+a scratch mirror. Production .lsrk files under your
 group are included in lexical path order except oracle, tests, fixtures
 and vendor directories, test_* files and smoke.lsrk. For any other order
 or selection, list your production modules in JOIN.txt, one relative path

@@ -11,18 +11,19 @@ python3 oracle/join.py > "$S/asset.lsrk"
 "$LASER" build "$S/asset.lsrk" --target=native64 --lean --release --emit-abi "$S/abi" --json > "$S/build.json"
 # The portable library and the example need no reference source.
 if [[ ${1:-} == k ]]; then exit 0; fi
-export RUST_TREE="${RUST_TREE:-$(cd ../../../../.. && pwd)/rust}"
+: "${RUST_TREE:?set RUST_TREE to the Exact3 source checkout}"
 export RUST_TREE="$(cd "$RUST_TREE" && pwd)"
 export R="$RUST_TREE/game/asset"
-export RUSTUP_TOOLCHAIN=$(cd "$R"; rustup show active-toolchain | cut -d" " -f1)
+rustc --version >"$S/rustc-version"
+python3 oracle/revisions.py
 export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n "s/host: //p")/bin/gcc-ld:$PATH"
 ln -s "$(command -v wasm-ld)" "$S/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
 export PATH="$S:$PATH"
 profile=debug
-flags=()
+flags=(--profile dev)
 if [[ ${1:-} == bench ]]; then
     profile=release
-    flags+=(--release)
+    flags=(--release)
 fi
 (cd "$R"; cargo build --offline --locked "${flags[@]}" -p exact-game-asset -p exact-game-core)
 deps="$CARGO_TARGET_DIR/$profile"
@@ -30,7 +31,8 @@ args=(--edition=2021 -L "dependency=$deps/deps" --extern "exact_game_asset=$deps
 for dir in "$deps"/build/*/*/out; do args+=(-L "dependency=$dir"); done
 clang -fPIC -std=c11 -O3 -ffp-contract=off -c "$S/abi/asset.c" -o "$S/asset.o"
 if [[ "$profile" == release ]]; then
-    rustc "${args[@]}" -O -C overflow-checks=yes oracle/bench.rs -C link-arg="$S/asset.o" -o "$S/bench"
+    clang -O2 -c oracle/memory.c -o "$S/memory.o"
+    rustc "${args[@]}" -O -C overflow-checks=yes oracle/bench.rs -C link-arg="$S/asset.o" -C link-arg="$S/memory.o" -o "$S/bench"
     "$S/bench"
     exit
 fi
@@ -39,6 +41,7 @@ rustc "${args[@]}" oracle/adapter/probe.rs -o "$S/probe"
 python3 oracle/harvest.py
 rustc "${args[@]}" oracle/vectors.rs -o "$S/vectors-bin"
 "$S/vectors-bin" > "$S/vectors"
+python3 -c 'from pathlib import Path;import gzip,os;assert gzip.decompress(Path("oracle/vectors.gz").read_bytes())==(Path(os.environ["S"])/"vectors").read_bytes(),"Rust vector drift"'
 python3 oracle/replay.py
 "$LASER" test "$S/suite.lsrk" --target=native64 | tee "$S/test.log"
 for target in native64 wasm32; do
@@ -54,3 +57,4 @@ done
 bash oracle/adapter/run.sh
 python3 oracle/integrated.py | tee "$S/integration.json"
 python3 oracle/evidence.py
+echo "Evidence written to $S/evidence.json"

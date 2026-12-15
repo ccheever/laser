@@ -63,3 +63,41 @@ The private proof fixture originally failed the Wasm Lean cutpoint
 gate in test_gc_looks_proof. Splitting the swap loop from each seed
 cleared the gate. The production library and the replay both build
 with Lean. The check compares failure and value data separately.
+
+## Integration on 378c10b8
+
+The group check includes base, motion, content and looks once each.
+The content directory resolves typed bake slots. Its slot number is
+local to a bake and cannot identify an arbitrary value or shape in the
+live projection. Nested records and sums still require the ordered join.
+There were no duplicated plain declarations to replace by imports.
+
+The production join passed both Lean gates. The combined core build
+approved 3,935 of 7,202 sites per target, with 3,267 runtime checks.
+The looks check including dependencies approved 1,260 of 2,406 per
+target with 1,146 remaining. The shared compiler pin changed during an
+earlier adapter run. The check now records the executable digest and
+pin before building and compares them again before writing evidence.
+The reference used Rust 1.100.1.
+
+The adapter builds a scratch overlay. The original tests are retained,
+including the inline restart tests. Native K owns all observer transitions
+and all name index operations. Rust lends growable storage, performs
+trait dispatch, translates status codes and holds the observer box.
+The 887 passing core tests and 261 passing session tests exercise this
+mixed implementation. Core had 19 ignored tests. The optional render
+consumer on the earlier pin had 17 failures. Every failure reported
+"No suitable graphics adapter found". The suite containing those tests
+reported 398 passes and five ignored. No tests were removed to give
+these results.
+
+The original private tests produce 18 console records from 20 cases.
+Frame counters are retained in the oracle only. The clone test needs
+an immediate index edit without a new present. Its first fixture used
+extra commits. It now applies each storage edit before advancing the
+serial once, copies the previous value while hidden, then compares hole
+reuse against a second store. The Counted fixture specializes the two
+field spans to u32 arrays and records copies in the diagnostic seed.
+The Rust retirement subprocess observes destructor unwinding, weak
+references and a seeded bulk release. The K retry loop only observes
+claim order, progress and absence of duplicate releases.

@@ -1,0 +1,1561 @@
+{
+  "types.lsrk": {
+    "command": [
+      "kmutate",
+      "types.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py types.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/types.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: types.lsrk: 0 possible faults, trying 0; unchanged copy passed in 0 s\nkmutate: types.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": []
+  },
+  "math.lsrk": {
+    "command": [
+      "kmutate",
+      "math.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py math.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/math.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: math.lsrk: 383 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: math.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "math.lsrk",
+        "line": "42",
+        "class": "1",
+        "was": "gm_abs(squared-PC_ONE)<=f32_from_bits(0x35000000)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if gm_abs(squared-PC_ONE)<=f32_from_bits(0x35000000): return q"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "53",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if gm_abs(speed)<=rest and mass>PC_ZERO and decay>PC_ZERO:"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "raw<bound",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if raw<bound:"
+      },
+      {
+        "file": "math.lsrk",
+        "line": "178",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if a!=a or b!=b: return 8"
+      }
+    ]
+  },
+  "admission.lsrk": {
+    "command": [
+      "kmutate",
+      "admission.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py admission.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/admission.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: admission.lsrk: 338 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: admission.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "admission.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "required>as_u64(limit)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if required>as_u64(limit): return 2"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "106",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if h==zero: return 15"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "131",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==22: return pc_physics_config_default(edit dst:)"
+      },
+      {
+        "file": "admission.lsrk",
+        "line": "133",
+        "class": "1",
+        "was": "op==24",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if op==24: return pc_physics_config_validate(src:, edit dst:)"
+      }
+    ]
+  },
+  "lanes.lsrk": {
+    "command": [
+      "kmutate",
+      "lanes.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py lanes.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/lanes.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: lanes.lsrk: 174 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: lanes.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "lanes.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==32: return f32_to_bits(a*b)"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": "op==41",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==41: return x|y"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "op==46",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==46: return f32_to_bits(a/f32_from_bits(pc_select(m:, a: y, b: PC_F_ONE)))"
+      },
+      {
+        "file": "lanes.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if op==51:"
+      }
+    ]
+  },
+  "batches.lsrk": {
+    "command": [
+      "kmutate",
+      "batches.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py batches.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/batches.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: batches.lsrk: 160 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: batches.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "batches.lsrk",
+        "line": "23",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for j in 0..<n:"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": "a>=bodies",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if a>=bodies: return 1"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "72",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if a!=0xffffffff: tmp[a]=next"
+      },
+      {
+        "file": "batches.lsrk",
+        "line": "73",
+        "class": "1",
+        "was": "b!=0xffffffff",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if b!=0xffffffff: tmp[b]=next"
+      }
+    ]
+  },
+  "wide.lsrk": {
+    "command": [
+      "kmutate",
+      "wide.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py wide.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/wide.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: wide.lsrk: 149 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: wide.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "wide.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if b<a or a!=a: return b"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "127",
+        "class": "1",
+        "was": "pc_abs64(v.z)>largest",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if pc_abs64(v.z)>largest: i=2"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "154",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for mask in 0..<8:"
+      },
+      {
+        "file": "wide.lsrk",
+        "line": "159",
+        "class": "1",
+        "was": "excess<best or (excess==best and squared<distance)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if excess<best or (excess==best and squared<distance):"
+      }
+    ]
+  },
+  "boundary.lsrk": {
+    "command": [
+      "kmutate",
+      "boundary.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py boundary.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/boundary.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: boundary.lsrk: 214 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: boundary.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "boundary.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if max_index>=16384 or n>4294967295: return 0"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "46",
+        "class": "1",
+        "was": "src.len!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if src.len!=0: i=src[j]"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "58",
+        "class": "1",
+        "was": "src.len!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if src.len!=0: i=src[j]"
+      },
+      {
+        "file": "boundary.lsrk",
+        "line": "114",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if data[i*%4+%j]!=data[(used-%1)*%4+%j]: same=false"
+      }
+    ]
+  },
+  "state.lsrk": {
+    "command": [
+      "kmutate",
+      "state.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py state.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/state.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: state.lsrk: 269 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: state.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "state.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "not gm_finite(value)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(value): return 0xfffffffd"
+      },
+      {
+        "file": "state.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(value): return 0xfffffffd"
+      },
+      {
+        "file": "state.lsrk",
+        "line": "23",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if decoding and src[b+%j]==0x80000000: return 0xfffffffe"
+      },
+      {
+        "file": "state.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if not pc_merge_rows(edit data: rows, edit tmp:, n: count, width: 12, key: 8): return 0xffffffff"
+      }
+    ]
+  },
+  "query/geometry.lsrk": {
+    "command": [
+      "kmutate",
+      "query/geometry.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py query/geometry.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/geometry.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: query/geometry.lsrk: 573 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: query/geometry.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "query/geometry.lsrk",
+        "line": "179",
+        "class": "1",
+        "was": "pc_has(hull:, at:, p: projected, edit work:)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_has(hull:, at:, p: projected, edit work:): best=pc_choose(best:, a: p, b: projected)"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "237",
+        "class": "1",
+        "was": "pc_between(t)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_between(t):"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "371",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row.squared>=0.0: s.best=pc_hit(s:, t:, a: row.a, b: row.b, normal:)"
+      },
+      {
+        "file": "query/geometry.lsrk",
+        "line": "384",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a[2]==1 and f64_from_bits(a[0])==0.0: point=pc_vertex(hull: a, i: 0)"
+      }
+    ]
+  },
+  "query/request.lsrk": {
+    "command": [
+      "kmutate",
+      "query/request.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py query/request.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/request.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: query/request.lsrk: 313 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: query/request.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "query/request.lsrk",
+        "line": "97",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_point_eq(a: q, b: pc_point_zero()) and distance!=nil: return r"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "102",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if p.x>q.x or p.y>q.y or p.z>q.z: return r"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "105",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if kind==1 or kind==3:"
+      },
+      {
+        "file": "query/request.lsrk",
+        "line": "117",
+        "class": "1",
+        "was": "r.length>f32_to_f64(f32_from_bits(0x7f7fffff))*1.0000000000000009",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if r.length>f32_to_f64(f32_from_bits(0x7f7fffff))*1.0000000000000009:"
+      }
+    ]
+  },
+  "work.lsrk": {
+    "command": [
+      "kmutate",
+      "work.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py work.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/work.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: work.lsrk: 10 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: work.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "work.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "debug",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if debug: cell=value"
+      },
+      {
+        "file": "work.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "debug",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if debug: cell=value"
+      },
+      {
+        "file": "work.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "debug",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if debug: return prior"
+      },
+      {
+        "file": "work.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "debug",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if debug: return prior"
+      }
+    ]
+  },
+  "owed.lsrk": {
+    "command": [
+      "kmutate",
+      "owed.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py owed.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/owed.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: owed.lsrk: 193 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: owed.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "owed.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "r.code!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if r.code!=0: r.code=2"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not fresh and edited==0 and targeted==0: return 0"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not fresh and edited==0 and targeted==0: return 0"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "r.initialised=false"
+      }
+    ]
+  },
+  "tier_sweep_paths_clamp.lsrk": {
+    "command": [
+      "kmutate",
+      "tier_sweep_paths_clamp.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_sweep_paths_clamp.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_sweep_paths_clamp.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: tier_sweep_paths_clamp.lsrk: 394 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: tier_sweep_paths_clamp.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "tier_sweep_paths_clamp.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<n:"
+      },
+      {
+        "file": "tier_sweep_paths_clamp.lsrk",
+        "line": "104",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (dependent and c>0.0) or (not dependent and c<0.0):"
+      },
+      {
+        "file": "tier_sweep_paths_clamp.lsrk",
+        "line": "145",
+        "class": "1",
+        "was": "enter==p",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if enter==p: return 0"
+      },
+      {
+        "file": "tier_sweep_paths_clamp.lsrk",
+        "line": "161",
+        "class": "1",
+        "was": "not pc_bind(index: next, used: j, src:, planes:, inv:, edit s:)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not pc_bind(index: next, used: j, src:, planes:, inv:, edit s:): return 1"
+      }
+    ]
+  },
+  "tier_sweep_paths.lsrk": {
+    "command": [
+      "kmutate",
+      "tier_sweep_paths.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_sweep_paths.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_sweep_paths.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: tier_sweep_paths.lsrk: 240 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: tier_sweep_paths.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return support<2"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "108",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return PcClosing(found: true, speed: face.sum/count, a: gm_v3_div(a: face.a, k: count), b: gm_v3_div(a: face.b, k: count))"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if dir>=zero: return pc_norm_zero(pc_lower(x))"
+      },
+      {
+        "file": "tier_sweep_paths.lsrk",
+        "line": "139",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if lo!=start or start<=r.at or r.carried: left=pc_place(r:, normal:, time: lo)"
+      }
+    ]
+  },
+  "tier_query.lsrk": {
+    "command": [
+      "kmutate",
+      "tier_query.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_query.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_query.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: tier_query.lsrk: 25 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: tier_query.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "tier_query.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return not full and not reopened and since"
+      },
+      {
+        "file": "tier_query.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return not edited and not outlying"
+      },
+      {
+        "file": "tier_query.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return not edited and not outlying"
+      },
+      {
+        "file": "tier_query.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return not found or travel<best"
+      }
+    ]
+  },
+  "schema.lsrk": {
+    "command": [
+      "kmutate",
+      "schema.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py schema.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/schema.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: schema.lsrk: 649 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: schema.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "schema.lsrk",
+        "line": "92",
+        "class": "1",
+        "was": "index>=4",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=4: return 255"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "115",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if row==PC_ROW_LIMITS:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "136",
+        "class": "1",
+        "was": "row==PC_ROW_JOINT3D",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_JOINT3D:"
+      },
+      {
+        "file": "schema.lsrk",
+        "line": "151",
+        "class": "1",
+        "was": "row==PC_ROW_REBUILDSTATE",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row==PC_ROW_REBUILDSTATE:"
+      }
+    ]
+  },
+  "tier_inputs.lsrk": {
+    "command": [
+      "kmutate",
+      "tier_inputs.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_inputs.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_inputs.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: tier_inputs.lsrk: 74 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: tier_inputs.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not root: return present==read and (not present or gm_pose_eq(a: now, b: raw))"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "not present",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not present: return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
+      },
+      {
+        "file": "tier_inputs.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "let mass=row==PC_ROW_MASSPROPS2D or row==PC_ROW_MASSPROPS3D"
+      }
+    ]
+  },
+  "authoring.lsrk": {
+    "command": [
+      "kmutate",
+      "authoring.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py authoring.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/authoring.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: authoring.lsrk: 25 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: authoring.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "authoring.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "terrain",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if terrain: table_kind=2"
+      },
+      {
+        "file": "authoring.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "sealed",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if sealed:"
+      },
+      {
+        "file": "authoring.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "sealed",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if sealed:"
+      },
+      {
+        "file": "authoring.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "swept",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if swept: return PC_SWEPT"
+      }
+    ]
+  },
+  "tier_authoring.lsrk": {
+    "command": [
+      "kmutate",
+      "tier_authoring.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_authoring.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_authoring.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: tier_authoring.lsrk: 98 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: tier_authoring.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "tier_authoring.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return gm_finite(friction) and friction>=zero and restitution>=zero and restitution<=one"
+      },
+      {
+        "file": "tier_authoring.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return gm_finite(density) and density>zero"
+      },
+      {
+        "file": "tier_authoring.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite(arm): return 2"
+      },
+      {
+        "file": "tier_authoring.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "force",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if force: commands=commands|8"
+      }
+    ]
+  },
+  "tier_kinematic.lsrk": {
+    "command": [
+      "kmutate",
+      "tier_kinematic.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_kinematic.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_kinematic.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: tier_kinematic.lsrk: 145 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: tier_kinematic.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "tier_kinematic.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return not present or active!=1 or not gm_pose_eq(a: old, b: next)"
+      },
+      {
+        "file": "tier_kinematic.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "not gm_q_eq(a: current.q, b: next.q)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_q_eq(a: current.q, b: next.q): return true"
+      },
+      {
+        "file": "tier_kinematic.lsrk",
+        "line": "23",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<keys.len:"
+      },
+      {
+        "file": "tier_kinematic.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n>dst.len/8 or n>tmp.len/8: return 0xffffffff"
+      }
+    ]
+  },
+  "registration.lsrk": {
+    "command": [
+      "kmutate",
+      "registration.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py registration.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/registration.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: registration.lsrk: 243 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: registration.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "registration.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "group==3 and rows.len>0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==3 and rows.len>0:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group==0 and rows.len>=11:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if (group==1 or group==2) and rows.len>=9:"
+      },
+      {
+        "file": "registration.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if group<1 or group>2 or commands.len<6: return 0"
+      }
+    ]
+  },
+  "profile.lsrk": {
+    "command": [
+      "kmutate",
+      "profile.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py profile.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/profile.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: profile.lsrk: 384 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: profile.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "profile.lsrk",
+        "line": "83",
+        "class": "1",
+        "was": "points>=5 or supporting>=5 or data.len<115",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if points>=5 or supporting>=5 or data.len<115: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "102",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "var refresh=false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "109",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"relax\", sub:, iter: 0)==1: relax=true"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "not velocity",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not velocity: return 3+3*sub"
+      }
+    ]
+  },
+  "cold.lsrk": {
+    "command": [
+      "kmutate",
+      "cold.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py cold.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/cold.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: cold.lsrk: 170 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: cold.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "cold.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if c.action==4:"
+      },
+      {
+        "file": "cold.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if low==c.cursor.low: h=c.cursor.high"
+      },
+      {
+        "file": "cold.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i<rows and columns!=0 and j>=columns:"
+      },
+      {
+        "file": "cold.lsrk",
+        "line": "64",
+        "class": "1",
+        "was": "c.action==3",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if c.action==3:"
+      }
+    ]
+  },
+  "held.lsrk": {
+    "command": [
+      "kmutate",
+      "held.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py held.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/held.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: held.lsrk: 260 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: held.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "held.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==root:"
+      },
+      {
+        "file": "held.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "work[n+%other]==0xffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if work[n+%other]==0xffffffff:"
+      },
+      {
+        "file": "held.lsrk",
+        "line": "79",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not gm_finite3(x) or not gm_finite3(y): return 1"
+      },
+      {
+        "file": "held.lsrk",
+        "line": "96",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if planes[at]==peer and pc_f(src: planes, i: at+%1)==n.x and pc_f(src: planes, i: at+%2)==n.y and pc_f(src: planes, i: at+%3)==n.z: return used"
+      }
+    ]
+  },
+  "turning.lsrk": {
+    "command": [
+      "kmutate",
+      "turning.lsrk",
+      "--root",
+      ".",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py turning.lsrk",
+      "--seed",
+      "1",
+      "--max",
+      "4",
+      "--jobs",
+      "1",
+      "--timeout",
+      "60",
+      "--out",
+      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/turning.tsv"
+    ],
+    "exit": 0,
+    "output": "kmutate: turning.lsrk: 214 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: turning.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
+    "rows": [
+      {
+        "file": "turning.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if endpoint<=0.0 and c.lo>c.clock+c.elapsed:"
+      },
+      {
+        "file": "turning.lsrk",
+        "line": "101",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if r.room>=c.error or c.clock==c.first:"
+      },
+      {
+        "file": "turning.lsrk",
+        "line": "112",
+        "class": "1",
+        "was": "gm_q_dot(a: goal, b: placed)<zero",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if gm_q_dot(a: goal, b: placed)<zero: sign=-1.0"
+      },
+      {
+        "file": "turning.lsrk",
+        "line": "133",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return ((a|b)&127)==PC_SWEPT"
+      }
+    ]
+  }
+}

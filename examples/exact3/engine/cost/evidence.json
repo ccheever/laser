@@ -1,6 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_binary_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "source_audit": "328 distinct declarations, largest fixed arrays per function 1940 bytes",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_sources_sha256": {
@@ -18,7 +20,7 @@
     "engine/cost/src/window_state_tests.rs": "8224ef1d9e6d7296303e7af09580c5e9b76037de7d18eea9b436c455eb1cc3fe",
     "engine/cost/src/window_tests.rs": "2c3619e80f3f41dcd2d66c2c738d51ab36d6361a7ee92fc62cd4aad525ffa620"
   },
-  "joined_k_sha256": "a3a8838f1ce7687ae39ce128b3aaaa17d840d617523b680e92e286b420be4003",
+  "joined_k_sha256": "00169df6b6123dd69069e79c97fbf60dc1e2752c8c0da4ef7c2917943436412b",
   "rungs": {
     "1": {
       "commands": [
@@ -27,16 +29,16 @@
         "laser build cost.lsrk --target=wasm32 --lean --release -o cost.wasm"
       ],
       "native": {
-        "approved": 726,
-        "total": 1156,
-        "residual": 430
+        "approved": 865,
+        "total": 1354,
+        "residual": 489
       },
       "wasm": {
-        "approved": 726,
-        "total": 1156,
-        "residual": 430
+        "approved": 865,
+        "total": 1354,
+        "residual": 489
       },
-      "wasm_bytes": 144530
+      "wasm_bytes": 156726
     },
     "2": {
       "commands": [
@@ -46,6 +48,7 @@
         "node oracle/wasm.js test.wasm",
         "laser test replay.lsrk",
         "python3 oracle/mutate.py",
+        "./oracle/km.sh *.lsrk",
         "python3 oracle/workspace.py",
         "cargo test --offline --locked --release --no-fail-fast --message-format=json-render-diagnostics -p exact-engine-cost -- --test-threads=1",
         "python3 oracle/observe.py reference",
@@ -72,10 +75,10 @@
       "native_adapter_records": 88,
       "deterministic_host_records": 11,
       "replay_scope": "K request and result fields, private state and refusals. Full engine traces compared via native ABI only.",
-      "native_O3": 121,
-      "ASan_UBSan": 121,
-      "Pilot": 121,
-      "wasm": 121,
+      "native_O3": 145,
+      "ASan_UBSan": 145,
+      "Pilot": 145,
+      "wasm": 145,
       "mutants_refused": 92,
       "witnesses": [
         "refused 0 test_ec_trial 'size*3+p'",
@@ -91,7 +94,7 @@
         "refused 10 test_ec_record 'instructions==0'",
         "refused 11 test_ec_record 'if b<a or'",
         "refused 12 test_ec_pool 'if n<=16'",
-        "refused 13 test_ec_pool_9 'block>=EC_WITNESSED'",
+        "refused 13 test_ec_pool_limit 'block>=EC_WITNESSED'",
         "refused 14 test_ec_pool 'pools[46]=0'",
         "refused 15 test_ec_pool 'alignment>EC_PAGE'",
         "refused 16 test_ec_pool 'block>EC_SLAB/4'",
@@ -170,7 +173,60 @@
         "refused 89 test_ec_report_61 'x: pubs[i]'",
         "refused 90 test_ec_layout 'rows[i]&0xffffffff'",
         "refused 91 test_ec_layout 'if status==2: count'"
-      ]
+      ],
+      "kmutate": {
+        "counter.lsrk": {
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "drive.lsrk": {
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "fixture.lsrk": {
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1
+        },
+        "laws.lsrk": {
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "resident.lsrk": {
+          "seeded": 40,
+          "refused": 36,
+          "equivalent": 4
+        },
+        "rows.lsrk": {
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1
+        },
+        "stats.lsrk": {
+          "seeded": 40,
+          "refused": 37,
+          "equivalent": 3
+        },
+        "summary.lsrk": {
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1
+        },
+        "text.lsrk": {
+          "seeded": 40,
+          "refused": 38,
+          "equivalent": 2
+        },
+        "types.lsrk": {
+          "seeded": 0,
+          "refused": 0,
+          "equivalent": 0
+        }
+      },
+      "survivor_ledger_sha256": "74fd31068db9ae3465d3b9c2acf719c89e62a71c5ab612d83b8ca1352f50ec2d"
     },
     "3": {
       "passed": false,
@@ -243,8 +299,8 @@
             "tests::wide_tests::window_tests::window_move"
           ],
           "output": [
-            "thread 'rows::row_publication_phases' panicked at engine/cost/src/rows.rs:73:54:\nrows.core.1.press-middle.10-10000: ratio 1.2790519762994075 exceeds law 1.25; fix the engine\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-            "thread 'tests::seeded_quadratic_acceptance_fails' panicked at engine/cost/src/tests.rs:488:50:\ncalled `Result::unwrap()` on an `Err` value: \"ratio 99.8502434821258 exceeds law 1.25; fix the engine\"",
+            "thread 'rows::row_publication_phases' panicked at engine/cost/src/rows.rs:73:54:\nrows.core.1.press-middle.10-10000: ratio 1.279261427606395 exceeds law 1.25; fix the engine\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+            "thread 'tests::seeded_quadratic_acceptance_fails' panicked at engine/cost/src/tests.rs:488:50:\ncalled `Result::unwrap()` on an `Err` value: \"ratio 99.86694434300522 exceeds law 1.25; fix the engine\"",
             "thread 'tests::turn_tests::five_turn_workloads_keep_one_record_and_encode_no_json' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
             "thread 'tests::wide_tests::window_tests::seeded_entered_pairs_fail_the_marginal_law' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
             "thread 'tests::wide_tests::window_tests::seeded_final_work_poll_fails_the_work_law' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
@@ -274,8 +330,8 @@
             "tests::wide_tests::window_tests::window_move"
           ],
           "output": [
-            "thread 'rows::row_publication_phases' panicked at engine/cost/src/rows.rs:78:54:\nrows.core.1.press-first.10-10000: ratio 1.2725306507387615 exceeds law 1.25; fix the engine\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
-            "thread 'tests::seeded_quadratic_acceptance_fails' panicked at engine/cost/src/tests.rs:488:50:\ncalled `Result::unwrap()` on an `Err` value: \"ratio 99.85243717520662 exceeds law 1.25; fix the engine\"",
+            "thread 'rows::row_publication_phases' panicked at engine/cost/src/rows.rs:103:54:\nrows.core.1.press-first.10-10000: ratio 1.278150966605965 exceeds law 1.25; fix the engine\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+            "thread 'tests::seeded_quadratic_acceptance_fails' panicked at engine/cost/src/tests.rs:488:50:\ncalled `Result::unwrap()` on an `Err` value: \"ratio 99.87814260811165 exceeds law 1.25; fix the engine\"",
             "thread 'tests::turn_tests::five_turn_workloads_keep_one_record_and_encode_no_json' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
             "thread 'tests::wide_tests::window_tests::seeded_entered_pairs_fail_the_marginal_law' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",
             "thread 'tests::wide_tests::window_tests::seeded_final_work_poll_fails_the_work_law' panicked at engine/cost/src/wide_tests.rs:144:9:\nassertion `left == right` failed\n  left: 0\n right: 1",

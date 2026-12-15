@@ -17,4 +17,8 @@ if ! command -v wasm-ld >/dev/null; then
     ln -s "$linker" "$S/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
     export PATH="$S:$PATH"
 fi
-exec python3 oracle/check.py "$@"
+python3 oracle/check.py "$@"
+if [[ $# == 0 ]]; then
+    python3 oracle/contacts.py
+    python3 oracle/cases.py >"$S/cases.tsv"
+fi

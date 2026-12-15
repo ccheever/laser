@@ -1,0 +1,61 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rungs": {
+    "1": {
+      "clock": {
+        "native64": {
+          "approved": 0,
+          "residual": 0,
+          "functions": 1
+        },
+        "wasm32": {
+          "approved": 0,
+          "residual": 0,
+          "functions": 1
+        }
+      }
+    },
+    "2": {
+      "clock": {
+        "tests": 7,
+        "wasm": 7,
+        "vectors": 56,
+        "refused": [
+          [
+            "sample>=floor",
+            "sample>floor"
+          ],
+          [
+            "sample<=CE_STATE_MAX_CLOCK",
+            "sample<CE_STATE_MAX_CLOCK"
+          ]
+        ]
+      }
+    },
+    "3": {}
+  },
+  "commands": [
+    "rustc --version",
+    "$LASER verify $TMPDIR/clock.lsrk --lean --target=native64 --json",
+    "$LASER build $TMPDIR/clock.lsrk --lean --target=native64 --release --emit-abi $TMPDIR --static-lib $TMPDIR/libclock.a",
+    "$LASER verify $TMPDIR/clock.lsrk --lean --target=wasm32 --json",
+    "$LASER build $TMPDIR/clock.lsrk --lean --target=wasm32 --release -o $TMPDIR/clock.wasm",
+    "rustc --edition=2021 -O $TMPDIR/clamp.rs -L $TMPDIR -lstatic=clock -o $TMPDIR/clamp",
+    "$TMPDIR/clamp",
+    "$LASER test $TMPDIR/clock_tests.lsrk",
+    "$LASER build $TMPDIR/clock_tests.lsrk --lean --target=wasm32 --release -o $TMPDIR/clock_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/clock_tests.wasm",
+    "$LASER test $TMPDIR/clock_tests.lsrk",
+    "$LASER test $TMPDIR/clock_tests.lsrk"
+  ],
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "laser_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "sources": {
+    "engine/core-engine/src/clock_arm.rs": "d1bf8c212b22d0388dea65aaa0c808249b9d38774654ed764c5f6bcb3a0add3e",
+    "engine/core-engine/src/journal.rs": "ac35e79d5b2000446ae685f508178b806fd1067ba05b7f00ac7460011a8eb686",
+    "engine/core-engine/src/refusal.rs": "e23b24c74afa888af64adc466d7062cf7baf516b78cfc909529cfdcffa57224e",
+    "engine/core-engine/src/state.rs": "3a6d522a296d55bfc84ce2a7ff54e174014d1b771a5b4da8244b3a08ab407446"
+  }
+}

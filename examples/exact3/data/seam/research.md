@@ -32,7 +32,7 @@ entire joined module. Lean left 267 of 982 sites checked on each target,
 including vendored code. Static messages cross as tags. The ABI still
 needs a Rust facade for the original Vec, String and closure signatures.
 
-Vendor inputs are base snapshot 002, canvas, grants, js/value, num and
+The first vendor inputs were base snapshot 002, canvas, grants, js/value, num and
 plan from the lane checkout. Shared types are byte copies. The join uses
 grants' Unicode-aware whitespace, UTF-8 validation and parsing helpers.
 Nested records and edit parameters still need a join at this pin.
@@ -44,8 +44,8 @@ tests, two integration tests and a compile-fail doctest. The dependent
 exact-logic-abi passed 31 tests including cache spelling over the module
 codec. The adapter checks that test sources remain byte-identical.
 Rung 3 on a partial row applies only to the selected decisions. The
-rest of the original crate still participates. Failure::error still has
-its Rust constructor in this overlay, so its row remains at rung 2.
+rest of the original crate still participates. At that point Failure::error still had
+its Rust constructor. The later overlay calls seam_failure_new.
 
 ## Boundary parsers
 
@@ -56,8 +56,8 @@ and the strict decoded duplicate detector need separate handling. The
 base JSON reader handles serde-style validation. The grants snapshot
 supplies origins and IP predicates. Its own coverage lists incomplete
 WHATWG and IDNA parity. The launch trace exercises misses, hits and
-negative caching. Process-wide races remain unverified. These rows stay
-at build evidence pending their mutation runs.
+negative caching. Process-wide races remain unverified. At that stage these rows had
+build evidence pending their mutation runs.
 
 The overlay now replaces 60 bodies. All 94 integration checks passed
 and all 46 seeded edits failed. Closed identifiers use binding tables
@@ -195,3 +195,222 @@ Rust in the unreplaced areas. There is no full differential oracle
 for all 60 unit tests. Trait-only SharedSecrets has a serialized
 lease protocol and no concrete provider in the Rust crate. Its
 evidence remains build-only.
+
+## HTTP setters, upload messages and protocol errors
+
+The previous gate rejected 108 seeded edits on 1,193 observations.
+The subsequent run covers publication of the checked preload bytes,
+the prefetch and upload flags, and all three fields of each upload
+event. In particular the one-byte NUL id differs from an absent id.
+The first adapter build produced `error[E0308]: expected Box<str>,
+found String` for preload. Converting the published UTF-8 result to
+the request's boxed field resolved it. The public request remains
+Rust-owned. The static refusal strings attached to K statuses are
+binding tables in the integration layer.
+
+Protocol checks run on both targets. Exact errors also run through the
+native Plan debug writer, including duplicate tokens, combining marks,
+ASCII control characters and non-BMP input. This uses the vendored
+Unicode escape table. The generic IntoIterator collection and the
+ordered Vec on the public Request remain Rust. There is no equivalent
+Wasm writer in this port. The static stock diagnostics serve as the
+oracle.
+
+## Reproduction and limits
+
+The runner accepts RUST_TREE and stages everything below
+CARGO_TARGET_DIR/seam-check. After Cargo tests the same collector is
+linked against the integration overlay. Byte equality of the resulting
+records can catch binding and conversion mistakes that a direct K
+comparison misses. Since the overlay still contains Rust logic this
+is evidence only for the selected runtime substitutions.
+
+I also joined just the 61 portable inputs and the additional 44 hosted
+inputs in a scratch directory with no Rust files or Rust tree variable.
+Both joins matched the check's K source bytes. Release builds with
+Lean produced a 644,976-byte native hosted archive and a 412,903-byte
+freestanding portable Wasm module. These file sizes are specific to
+this build and say nothing about runtime memory. The separate benchmark
+above is the memory baseline.
+
+The dependency audit compares base against the frozen snapshot/003
+directory. The development version of base/codec already has a renamed
+helper. Using it would have mixed two revisions. The remaining vendor
+inputs match the corresponding K paths under examples/exact3 at the
+merge. Git's whitespace check reports new blank lines at EOF in six
+copied files under vendor. Their contents remain byte-identical.
+
+## Compiler refresh
+
+The first expanded run completed all 115 mutation trials during the
+rollout from dc92ac9b to 378c10b8. The final assertion comparing the
+compiler pin failed. That run produced no evidence. The new run uses
+378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe and rustc 1.100.1. System
+ar now works, so check.sh no longer shadows it. The pin and binary
+checks remain in place. The release notes flag unresolved names,
+budgeted arenas, eq_at needles and f32 arithmetic. The shared findings
+did not list data/seam. There is no f32 arithmetic in the local seam
+files. The prefixed name check remains an independent join guard.
+
+With compiler update 2, the same isolated K inputs built a 644,984-byte
+native archive and a 412,903-byte portable module. The public ABI
+uses primitive arguments and slices. The
+retained Arena signatures still disagree, and the Wasm reproducer
+still fails at the LaserArena declaration. Callable types, atomics,
+retained views and the project parameter reproducers also still fail.
+
+The [second paired run](oracle/bench-378c10b8.txt) used a separate
+temporary directory while the main check ran. Median batch times for
+Rust and K were 6,477,625 and 7,081,292 ns. Rust won six pairs and K
+won three. Combined maximum RSS was 2,113,536 bytes. Both baselines
+measure preload names only. Shared load and compiler changes preclude
+an attribution of the difference between the two runs.
+
+
+## Verified checkpoint at 378c10b8
+
+All 127 stock checks passed. The overlay substituted 119 distinct
+bodies across 22 source files and ran the same 127 checks. The seam
+passed 60 units, two request_class cases and its compile-fail doctest.
+The real dependents passed 31 exact-logic-abi tests, five caltrain-data
+tests and 28 exact-plan-analysis tests. The collector linked against the
+overlay reproduced all 1,290 stock records.
+
+The direct K replay passed 1,242 portable comparisons in 104 groups
+and 48 hosted comparisons in four groups on optimized native, sanitizer
+and Pilot. Two unchanged dependency tests also passed in the hosted
+join. Node ran all 104 portable groups on Wasm. The 115 single changes
+each reached a failing replay. This is a sampled mutation set. It
+leaves branches and combinations outside the tested cases.
+
+| Lean join | Functions | Approved sites | Residual checks |
+|---|---:|---:|---:|
+| Portable native64 | 450 | 3,045 | 1,521 |
+| Portable wasm32 | 450 | 3,045 | 1,521 |
+| Hosted native64 | 802 | 4,549 | 2,266 |
+
+The two portable counts describe the same source. The hosted count
+includes the portable input and the vendor graph. The counts do not
+add. Approval applies to the checked sites and leaves execution,
+bindings and host behavior subject to the limitations above.
+
+Coverage totals are 25 rows at rung 3, two at rung 2 and one at
+rung 1. Three source rows are complete, 22 partial and three dedicated
+test rows replayed. Public Rust storage, collection construction, trait
+callbacks and cross-call lifetime requirements still prevent a
+whole-crate rung 3 claim.
+
+## Second pass on 378c10b8
+
+Merged ff3c572c6 and refreshed the dependency copies, including base
+snapshot 004. Its renamed codec helper removes the need to edit a
+private name in the join. The new origin reader needs a separate scratch
+loan. The js/value projection header now starts with a type id and a
+length-prefixed mode instead of a GraphQL flag. The initial replay with
+the old header failed two hosted groups. The adapter now transports the
+mode verbatim. The Rust expectations are unchanged.
+
+The previous four joins had no duplicated names, Slice[i64], dynamic
+eq_at needles or local arrays above 4 KiB. There is no local f32
+arithmetic. The new Unicode reader has a 16,000-byte scratch array.
+The Wasm build now reserves a 1 MiB stack. Joined builds check unresolved
+calls. The compiler pin comes from the active pin file, and the runner
+compares it and the compiler digest again after mutation tests.
+
+## Request HTTP
+
+K now writes both static preload and prefetch refusals. The Rust shim
+binds the emitted bytes to a static lifetime and reboxes the bytes K
+published. Mode, name, error, field and admission operations use the
+same calls in the overlay and direct replay. Added ASCII endpoints,
+adjacent invalid punctuation, non-ASCII tails and small output loans.
+The enclosing request object belongs to request.rs.
+
+The first HTTP mutation run accepted removal of the UTF-8 guard. The
+eight-byte output also refused the longer diagnostic. A 96-byte loan
+now isolates that failure from the small buffer case. The integrated
+collector matched 1,316 records with 119 replacements.
+
+## Upload
+
+K supplies exact wording for all six refusals. A static lookup in
+the facade binds those bytes to the Rust lifetime. The trace now also
+includes relative scheme candidates, mixed case, missing counters,
+numeric overflow, malformed suffixes and zero remaining capacity before
+the event, id and data writes. Fields become visible together.
+
+## Socket offers
+
+An iterator is marshalled as bytes and cumulative ends. K now commits
+the ordered protocol table and text together, after validation. The
+facade materializes Vec<String> only from those output spans. Duplicate
+vectors include the first and second tokens repeated at position three.
+Private tests cover corrupt ends, trailing bytes, short tables, short
+outputs and exact fit. The native Plan encoder writes the error strings.
+
+## Local network
+
+K requests the prompt callback, release store, acquire loads and
+acquire-release exchange separately. The host runs those operations
+on the original two atomics and uses Once for exclusion and poisoning.
+K decides when to request each operation, the next value and whether the
+fact moved. The collector runs launch_once twice, refuses a second
+callback, and compares all sixteen ordered report transitions. This
+tests the serialized protocol. No scheduler exploration was performed.
+
+The first network fault run hid a missing prompts load because the
+simulated prompt bit was false. The command trace now asserts the load
+itself. An empty WebSocket offer with an HTTP address separates an
+absent offer from a bad address. A full one-byte cache can publish the
+negative row for a one-byte setting without asking for more storage.
+Native diagnostic checks include invalid UTF-8, invalid status, exact
+fit and both short prefix and short quote destinations.
+
+## Retirement
+
+Each host handle holds a K slot table for its current generation and
+immediate successor. K controls the reference count, failure bytes,
+publication, generation switch and stale or exhausted slots. A fresh
+window detaches the successor from retired data so the last handle can
+free a retired window. Rust leases the immutable prefix through OnceLock,
+provides the synchronization and passes opaque Arc identities to K for
+comparison. Additional traces retain the old loan through a second
+retirement, clone both before and after retirement and drop in varying
+orders. Empty text remains distinct from an active generation.
+
+The first integrated retirement build failed the Rust missing_docs
+lint. Restoring module, type and method docs kept the lint intact.
+The overlay then passed 94 checks and matched 1,468 records with 139
+substitutions. All 40 seeded retirement faults were refused after tests
+for undersized and exactly full metadata, invalid high water marks,
+a full data slab with an empty message and an unknown operation on a
+retired instance. K lifetime checks use one-based slots.
+
+## Process requests
+
+The process constructor now publishes method, target, raw bytes,
+independent limit, stream and socket flags. K emits ProcessOp names,
+sizes and declared kinds. The facade supplies the empty fields of the
+enclosing Request. The clock trait has no implementation here. K issues
+requests for advance, due and owed and verifies the completion identity.
+This last interface has private tests for stale completions, busy clocks
+and lost presence bits. It makes no claims about any host scheduler.
+
+## Lease defaults
+
+The reference declares three host traits. Its only concrete bodies
+are the two default hooks. The collector implements a provider that
+panics if either default reads or writes. Both hook success results
+come from the unchanged trait defaults. K also tests a private trace
+of wake, one-shot transfer, repeated take, error, cancellation, late
+grant, persist, fence, finish and release. The latter trace has no
+concrete Rust provider in this crate to compare it with.
+
+### Listener
+
+Each step of admission returns a span or requests one prefix resolution.
+The driver borrows the corresponding slice and returns the resolved bytes.
+The default, spellings and all refusal text come from K. Reader replies use
+a ticket and triples of unsigned counts. The source declares a reader alias
+only. The K protocol also tests stale replies and malformed or short rows.
+The integrated collector matched 1,601 records after 149 substitutions.

@@ -1,0 +1,143 @@
+// These are the MathBox constructors reachable in the demo's fixed
+// expression. row and binary child counts drive the nonrecursive walk.
+fn ss_math_json(pool: Slice[u8],t: Slice[u64],edit dst: Slice[u8],edit c: SwIO) -> bool:
+	facets no_gc, fuel
+	var tag: FixedArray[u32,32]=fixed_new()
+	var left: FixedArray[u32,32]=fixed_new()
+	var top: u32=0
+	var pos: u32=0
+	while pos<t.len:
+		let k=as_u32(t[pos])
+		pos+=1
+		if k>=1 and k<=4:
+			let _=sw_text(edit b: dst,edit c:,t: b"{\"t\":\"")
+			if k==1:
+				let _=sw_text(edit b: dst,edit c:,t: b"mi")
+			if k==2:
+				let _=sw_text(edit b: dst,edit c:,t: b"mn")
+			if k==3:
+				let _=sw_text(edit b: dst,edit c:,t: b"mo")
+			if k==4:
+				let _=sw_text(edit b: dst,edit c:,t: b"mtext")
+			let _=sw_text(edit b: dst,edit c:,t: b"\",\"v\":")
+			let _=ss_quote(edit dst:,edit c:,s: pool.tail(as_u32(t[pos])).take(sw_len(t[pos])))
+			let _=sw_byte(edit b: dst,edit c:,v: 125)
+			pos+=1
+		else:
+			top+=1
+			tag[top]=k
+			left[top]=2
+			if k==0:
+				left[top]=as_u32(t[pos])
+				pos+=1
+				let _=sw_text(edit b: dst,edit c:,t: b"{\"t\":\"row\",\"items\":[")
+			else if k==5:
+				let _=sw_text(edit b: dst,edit c:,t: b"{\"t\":\"frac\",\"num\":")
+			else if k==7:
+				let _=sw_text(edit b: dst,edit c:,t: b"{\"t\":\"sup\",\"base\":")
+			else: return false
+			if left[top]!=0: continue
+			let _=sw_text(edit b: dst,edit c:,t: b"]}")
+			top-=1
+		while top!=0:
+			left[top]-=1
+			if left[top]!=0:
+				let _=sw_byte(edit b: dst,edit c:,v: 44)
+				if tag[top]==5:
+					let _=sw_text(edit b: dst,edit c:,t: b"\"den\":")
+				if tag[top]==7:
+					let _=sw_text(edit b: dst,edit c:,t: b"\"sup\":")
+				break
+			if tag[top]==0:
+				let _=sw_byte(edit b: dst,edit c:,v: 93)
+			let _=sw_byte(edit b: dst,edit c:,v: 125)
+			top-=1
+	return top==0 and c.err==0
+
+fn ss_demo_rules(pool: Slice[u8],edit t: Slice[u64],edit dst: Slice[u8]) -> u32:
+	var words: FixedArray[u64,2048]=fixed_new()
+	var metrics: FixedArray[u32,768]=fixed_new()
+	var text: FixedArray[u8,4096]=fixed_new()
+	let size=f32_to_bits(18.0)
+	let width: f32=0.62
+	let ascent: f32=0.82
+	let descent: f32=0.22
+	let requests=sw_layout(src: pool,edit t:,size:,bold: false,requests: true,metrics: metrics.as_slice(),edit output_words: words.as_mut_slice(),edit text: text.as_mut_slice())
+	if requests.err!=0: return 0
+	let count=requests.p/2
+	for i in 0..<count:
+		let span=words[i*2]
+		let f=f32_from_bits(as_u32(words[i*2+1]))
+		var n: u32=0
+		let end=as_u32(span)+sw_len(span)
+		for j in as_u32(span)..<end:
+			if (pool[j]&192)!=128: n+=1
+		if n==0: n=1
+		metrics[i*3]=f32_to_bits(ss_float(n)*f*width)
+		metrics[i*3+1]=f32_to_bits(f*ascent)
+		metrics[i*3+2]=f32_to_bits(f*descent)
+	let r=sw_layout(src: pool,edit t:,size:,bold: false,requests: false,metrics: metrics.as_slice(),edit output_words: words.as_mut_slice(),edit text: text.as_mut_slice())
+	if r.err!=0: return 0
+	var c=sw_io()
+	let _=sw_put(edit b: text.as_mut_slice(),edit c:,x: words[0],n: 4)
+	let _=sw_put(edit b: text.as_mut_slice(),edit c:,x: words[1],n: 4)
+	let end=5+8*as_u32(words[3])
+	let rules=as_u32(words[4])
+	var pos=end
+	for j in 0..<rules:
+		let len=2+as_u32(words[pos+1])*2
+		for k in 0..<len:
+			let _=sw_put(edit b: text.as_mut_slice(),edit c:,x: words[pos+k],n: 4)
+		pos+=len
+	let result=ss_lower_math_rules_to_vector(s: text.as_slice().take(c.p),edit dst:)
+	if as_u32(result)!=0: return 0
+	return as_u32(result>>32)
+
+const SS_FLOW_INPUT: Slice[u8]=b"\x06\x00\x00\x00server\x10\x00\x00\x00Rust SDUI Server\x04\x00\x00\x00wire\x10\x00\x00\x00X3RS / X3WD Wire\x05\x00\x00\x00arena\x14\x00\x00\x00CoreSession SubArena\x06\x00\x00\x00native\x18\x00\x00\x00iOS UIKit + Android HWUI\x03\x00\x00\x00web\x12\x00\x00\x00Web Strict-CSP DOM\x06\x00\x00\x00server\x04\x00\x00\x00wire\x06\x00\x00\x00binary\x04\x00\x00\x00wire\x05\x00\x00\x00arena\x09\x00\x00\x00validated\x05\x00\x00\x00arena\x06\x00\x00\x00native\x09\x00\x00\x00FFI / JNI\x05\x00\x00\x00arena\x03\x00\x00\x00web\x09\x00\x00\x00ESM + SRI"
+const SS_WEB_FLOW: Slice[u8]=b"{\x22arenaId\x22:300,\x22width\x22:624,\x22height\x22:178,\x22nodes\x22:[{\x22x\x22:16,\x22y\x22:16,\x22w\x22:168,\x22h\x22:42,\x22r\x22:8},{\x22x\x22:224,\x22y\x22:16,\x22w\x22:168,\x22h\x22:42,\x22r\x22:8},{\x22x\x22:432,\x22y\x22:16,\x22w\x22:176,\x22h\x22:42,\x22r\x22:8},{\x22x\x22:224,\x22y\x22:116,\x22w\x22:184,\x22h\x22:42,\x22r\x22:8},{\x22x\x22:432,\x22y\x22:116,\x22w\x22:176,\x22h\x22:42,\x22r\x22:8}],\x22edges\x22:[{\x22d\x22:\x22M 184 37 L 224 37\x22},{\x22d\x22:\x22M 392 37 L 432 37\x22},{\x22d\x22:\x22M 520 58 L 316 116\x22},{\x22d\x22:\x22M 520 58 L 520 116\x22}]"
+
+@export_abi
+pub fn ss_build_math_diagram_payload(edit dst: Slice[u8]) -> u32:
+	let tex=b"M = P \\frac{r (1 + r)^n}{(1 + r)^n - 1}"
+	var pool: FixedArray[u8,65536]=fixed_new()
+	var t: FixedArray[u64,2048]=fixed_new()
+	var scratch: FixedArray[u8,65536]=fixed_new()
+	let parsed=ss_parse_tex_to_math_ast(s: tex,edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice())
+	if as_u32(parsed)!=0: return 0
+	var c=sw_io()
+	let _=sw_text(edit b: dst,edit c:,t: b"{\"tex\":")
+	let _=ss_quote(edit dst:,edit c:,s: tex)
+	let _=sw_text(edit b: dst,edit c:,t: b",\"mathAst\":")
+	if not ss_math_json(pool: pool.as_slice(),t: t.as_slice().take(as_u32(parsed>>32)),edit dst:,edit c:): return 0
+	let wire=sw_math_codec(src: pool.as_slice(),edit t: t.as_mut_slice(),edit dst: scratch.as_mut_slice(),mode: 1,diagram: false)
+	if wire.err!=0: return 0
+	let rules=ss_demo_rules(pool: pool.as_slice(),edit t: t.as_mut_slice(),edit dst: scratch.as_mut_slice())
+	if rules==0: return 0
+	let _=sw_text(edit b: dst,edit c:,t: b",\"mathWireBytes\":")
+	let _=ss_decimal(edit dst:,edit c:,v: wire.p)
+	let _=sw_text(edit b: dst,edit c:,t: b",\"mathRuleVectorBytes\":")
+	let _=ss_decimal(edit dst:,edit c:,v: rules)
+	let layout=ss_layout_diagram(k: 0,n: 5,m: 4,s: SS_FLOW_INPUT,edit labels: t.as_mut_slice(),edit dst: scratch.as_mut_slice())
+	if as_u32(layout)!=0: return 0
+	let _=sw_text(edit b: dst,edit c:,t: b",\"diagram\":")
+	let _=sw_text(edit b: dst,edit c:,t: SS_WEB_FLOW)
+	let _=sw_text(edit b: dst,edit c:,t: b",\"labels\":[")
+	let count=as_u32(t[2])
+	for i in 0..<count:
+		if i!=0:
+			let _=sw_byte(edit b: dst,edit c:,v: 44)
+		let _=sw_text(edit b: dst,edit c:,t: b"{\"text\":")
+		let span=t[7+5*i]
+		let _=ss_quote(edit dst:,edit c:,s: SS_FLOW_INPUT.tail(as_u32(span)).take(sw_len(span)))
+		let _=sw_byte(edit b: dst,edit c:,v: 125)
+	let _=sw_text(edit b: dst,edit c:,t: b"],\"nativeVectorBytes\":")
+	let _=ss_decimal(edit dst:,edit c:,v: as_u32(layout>>32))
+	let _=sw_text(edit b: dst,edit c:,t: b",\"nativeLayoutSize\":[")
+	for i in 0..<2:
+		if i!=0:
+			let _=sw_byte(edit b: dst,edit c:,v: 44)
+		let _=ss_decimal(edit dst:,edit c:,v: as_u32(f64_to_i32_sat(f32_to_f64(f32_from_bits(as_u32(t[i]))))))
+		let _=sw_text(edit b: dst,edit c:,t: b".0")
+	let _=sw_text(edit b: dst,edit c:,t: b"]}}")
+	if c.err!=0: return 0
+	return c.p
