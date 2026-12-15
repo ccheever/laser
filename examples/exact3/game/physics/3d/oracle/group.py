@@ -19,6 +19,11 @@ def sample(adapter=None,skip=False):
         (scratch/dep).symlink_to(crate.parent/dep,target_is_directory=True)
     target=src/(harness/"module").read_text().strip()
     observer=(harness/"cases.rs").read_text()
+    if name=="solver":
+        original=target.read_text()
+        a=original.index("        let b = &mut self.bodies;",original.index("    pub fn solve("))
+        source=original[a:original.index("        let counted = self.order_rows",a)]
+        observer=observer.replace("// ISLANDS","compute_islands(&mut state);" if adapter else source.replace("self.","state."))
     if name=="drift":
         sys.path.insert(0,str(harness.resolve()))
         from observe import observe

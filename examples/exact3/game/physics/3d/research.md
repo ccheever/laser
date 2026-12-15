@@ -351,3 +351,28 @@ refused 34 of 40 validation edits, 34 of 40 motion edits and 31 of
 checks, stationary prescriptions, quaternion failure checks and
 unused bridge states. The sample predates the 590-row replay. Its
 survivors remain separate from the targeted production campaign.
+
+## Solver schedules
+
+The row index is the last of twelve unsigned comparison words. K
+selects the dynamic endpoint's island, orders the contact flag before
+the signed gravity bucket and flips the sign bit of the bucket for
+unsigned comparison. Six words preserve both generation-bearing
+endpoints and both subshape keys. Two more preserve the optional
+joint identity. The fallback calls physics/core's stable merge with
+all twelve words, giving the same total order as the original heap
+sort. When the last row is a contact, the gathered keys are already
+ordered. K can use the provider's counting pass on bucket alone, or
+on bucket followed by island, if the portable byte charge fits.
+
+The group builder calls pc_colour with the original row IDs in solve
+order. A joint consumes one scalar slot immediately without closing
+the open contact group. Contact packs and lone scalar rows are
+numbered separately across batches. The observer checks row order,
+group membership, indices, charge and the decision to set up batches.
+The native adapter stages flattened rows and scratch arrays. Its
+extra transport storage precludes a retained-allocation claim.
+The original solver still runs the enclosing passes and the sleep
+and held-support paths. The projection composes the scalar and
+packed row adapters, renaming the packed copies of two Row methods
+that would otherwise conflict.

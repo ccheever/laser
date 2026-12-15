@@ -8,10 +8,10 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 9 | 3,173 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 16 | 6,758 |
+| 1, partial source | 17 | 7,956 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed test files | 14 | 3,910 |
-| 0, remaining and unclaimed | 69 | 21,090 |
+| 1, replayed test files | 18 | 5,865 |
+| 0, remaining and unclaimed | 64 | 17,937 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -76,7 +76,7 @@ limits of the samples and BLOCKERS.md in the lane root for reproducers.
 
 The revised steer assigns open groups to this lane in dependency order.
 Rotation, convex and scalar rows have K providers. Mesh, geometry, bodies, broad and
-packs are partial. Terrain, search and drift are partial. Three groups remain open. No additional group directory was present at
+packs are partial. Terrain, search, drift and solver are partial. Two groups remain open. No additional group directory was present at
 the last merge.
 
 The mesh check
@@ -263,3 +263,28 @@ E0308 on references to the velocity, inertia and endpoint values.
 After fixing the calls to match the generated ABI, all seven spin
 and clamp tests passed. The event loop and path staging retain the
 host's Ground and physics/core callbacks as detailed in BLOCKERS.md.
+
+All 480 native drift vectors matched. The six bypasses changed
+181, 134, 129, 240, 162 and 240 rows respectively. The projected
+sweep tests reproduced the one stock failure with 39 passes. The
+dependent hulls tests passed four with one ignored. The eleven-group
+join approved 3,771 sites with 1,427 residual checks per target.
+
+## Solver schedules
+
+The row-order observer ran 256 cases on all three arms and Wasm.
+Both targets verified 710 approved and 172 residual sites. The
+initial replay hit a Lean cutpoint limit with all loops in one test.
+Splitting input, order and group checks resolved it. The first
+combined Rust adapter failed E0592 on duplicate header and input
+methods. I stopped the redundant Cargo run waiting for the package
+cache, renamed the packed helpers and restarted the projection.
+
+A later test build caught three unrenamed calls in the packed
+checker (E0624). The projection now renames both the definitions and
+the checker calls. The first 256 native schedules matched the oracle
+before a bypass of wide_bytes exposed an underflow in its observer.
+The fixture now sets the budget using the pinned storage constants.
+The first development run caught 26 of 27 edits. To test equality
+at the counting budget I added 16 cases. All 272 passed Wasm and
+the three arms with unchanged production verification totals.
