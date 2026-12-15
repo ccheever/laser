@@ -110,3 +110,57 @@ The Rust provider branches over one immutable row. K scans the same
 prepacked row and checks the byte view. Neither arm includes staging,
 the Rust compatibility overlay or transport. The interface differences
 and shared host limit any conclusion about service performance.
+
+## Final checks
+
+[observed] An accounting check using Python splitlines stopped at
+`AssertionError: .../rust/store/operation/build.rs`. Each assigned
+file has one final newline. Splitting on LF and counting the trailing
+entry reproduces every brief row, 5,197 in total. wc -l counts 5,183.
+Coverage uses the brief's numbers.
+
+[observed] The full three-arm run passed 611,982 decode cases and
+368,512 executions in 28,135 chunks across 115 batches. The focused
+suite passed 36 tests including the callback retry, also on wasm32.
+The 215,255-byte wasm test module includes fixtures. Its size is not
+a library footprint. Nine generator checks passed. The focused suite
+caught the revised signed mutant with 35 passes and one failure.
+See evidence.json for per-case call counts and mutation outcomes.
+
+[observed] All 37 runtime mutations failed an assertion, the retired
+tag edit failed a generator test and the allocation edit failed at
+compile time. The Lean gate reported 232 approved and 97 residual
+sites for the generator, 602 and 619 for the testable core and 633
+and 664 for the core with the ABI bridge. Those are overlapping
+builds. Residual checks remain in place. The integrated build passed
+22 no_alloc certifications. The overlay passed the unmodified 33
+exact-operation and 19 exact-agent-mcp tests. No reviewer rung claimed.
+
+## Rename sample
+
+[observed] One invocation on macOS arm64 with compiler dc92ac9b and
+Exact3 fa6a2bcc produced the following times in ns per 10,000 calls.
+
+```csv
+sample,rust_ns,k_ns
+0,10112541,9176375
+1,10290750,8654666
+2,10527709,8541917
+3,10189666,7907833
+4,10108459,7840375
+```
+
+[observed] The median paired K/Rust ratio was 0.811, range 0.776–0.907.
+Separate medians were 854 ns per call in K and 1,019 ns in Rust. K
+times fell over successive pairs. The range is descriptive, with no
+independent-run uncertainty estimate. This result cannot establish
+parity on the other workloads. Keep shipping Rust.
+
+[observed] Evaluation<u32> and the 452-word K output each occupied
+3,616 bytes, exclusive of the 32-byte receipt. K also uses a 388-byte
+instruction cache, a 192-byte operand stack and 104-byte SHA state,
+among other locals. These are layout sizes, not measured peak stack.
+The integration shim reserves 98,304 bytes inline for copying form and
+text bytes and up to 320 words for replies, plus loan and policy
+staging. It can allocate on larger input. The output-buffer tie
+does not imply equal total memory use.
