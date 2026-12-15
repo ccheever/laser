@@ -74,12 +74,18 @@ def isolated(trace=None):
     options={'HOME':str(tmp)}
     if trace: options['STUDIO_TRACE']=str(trace)
     if not env.get('CHROME'):
-        chrome=shutil.which('chromium') or shutil.which('google-chrome')
+        chrome=shutil.which('chrome-headless-shell') or shutil.which('chromium') or shutil.which('google-chrome')
+        cache=Path.home()/('Library/Caches' if sys.platform=='darwin' else '.cache')/'ms-playwright'
+        if not chrome:
+            shells=sorted(cache.glob('chromium_headless_shell-*/*/chrome-headless-shell'))
+            if shells: chrome=str(shells[-1])
         if not chrome and sys.platform=='darwin':
             candidate=Path.home().anchor
             browser=Path(candidate)/'Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
             if browser.is_file(): chrome=str(browser)
         if chrome: options['CHROME']=chrome
+    chrome=options.get('CHROME') or env.get('CHROME')
+    if chrome: report['browser']=Path(chrome).name
     return options
 
 def snapshot(name,contents):
@@ -148,6 +154,7 @@ def adapter(record):
     install(Path('oracle/adapter/build.rs').read_text(),crate/'build.rs')
 
 def clients(trace=None):
+    scope()
     compiled('build','-p','exact-studio','--example','vectors','--example','cases')
     return [run(target/'debug/examples'/name,extra=isolated(trace if name=='cases' else None)) for name in ('vectors','cases')]
 
@@ -159,7 +166,7 @@ def observe():
     install(text.replace(registered,'mod capture;'),lib)
     install(Path('oracle/capture.rs').read_text(),crate/'src/capture.rs')
 
-def rust_tests(trace,stock=False):
+def scope():
     # Only change test scratch roots. The Rust source, expectations and
     # assertions in the test targets are unchanged.
     observe()
@@ -174,6 +181,8 @@ def rust_tests(trace,stock=False):
             manifest=manifest.replace('[package]','[package]\nautobins = false')
             manifest+='\n[[bin]]\nname = "exact-studio-server"\npath = "src/scoped.rs"\n'
         install(manifest,root/'Cargo.toml')
+
+def rust_tests(trace,stock=False):
     pkgs=['-p','exact-studio']
     if not stock: pkgs+=['-p','exact-studio-server']
     output=compiled('test',*pkgs,'--tests','--no-run','--message-format=json')
@@ -269,7 +278,12 @@ def main():
     snapshot('observations.lsrk',cv)
     section['canvas_cases']=len(names)
     section=report['reference']={}
-    stable=rust_tests(tmp/'stock.log',True)
+    try:
+        stable=rust_tests(tmp/'stock.log',True)
+    except RuntimeError as failure:
+        section['failure']=str(failure)
+        print(failure,flush=True)
+        stable=None
     section=report['rung2']
     adapter(True)
     trace=tmp/'oracle.log'
@@ -286,10 +300,18 @@ def main():
     wasm(test)
     section=report['rung3']={}
     live=tmp/'live.log'
-    assert rust_tests(live)==stable, 'public synchronous transcript mismatch'
-    harvested,n=pack(live,'integrated')
-    section['distinct_abi_steps']=n
-    suite('live',Path('oracle/replay.lsrk').read_text()+harvested)
+    try:
+        observed=rust_tests(live)
+        if stable is not None:
+            assert observed==stable, 'public synchronous transcript mismatch'
+            section['compared']=len(stable)
+    except RuntimeError as failure:
+        section['failure']=str(failure)
+        print(failure,flush=True)
+    if live.exists():
+        harvested,n=pack(live,'integrated')
+        section['distinct_abi_steps']=n
+        suite('live',Path('oracle/replay.lsrk').read_text()+harvested)
     section=report['rung2']
     for row in Path('oracle/mutations.tsv').read_text().splitlines():
         old,new=row.split('\t')
@@ -297,6 +319,12 @@ def main():
         bad=replay_file(tmp,raw.replace(old,new),tests(False))
         assert bad>0,old
         section.setdefault('rejected',[]).append([old,new,bad])
+
+    errors=[report[k]['failure'] for k in ('reference','rung3') if 'failure' in report[k]]
+    if errors:
+        section=report['integration']={}
+        raise RuntimeError('\n'.join(errors))
+    assert report['rung3']['live']['passed']>0
 
 if mode==['replay']:
     sys.exit(int(replay_file(tmp,raw,tests(False))!=0))

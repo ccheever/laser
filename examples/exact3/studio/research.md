@@ -75,3 +75,21 @@ by studio/server. They do not call Studio. A separate copy of the
 fixture expressions records anchor matches, refusal terms, normalized
 source comparisons and size checks. The emitter, Brotli and the test
 fixtures remain Rust or Bun. None counts as library work.
+
+## Negative controls
+
+[observed] The first kmutate sweep used seed 1 and a limit of 12
+faults per file. All 10 candidates on select and all 5 on dependency
+were sampled. The other four files are samples. Of 63 faults, the
+first offline script replay rejected 62. Disabling the test-only
+EagerDeclare branch survived because none of the public clients can
+set Fault. A new private continuation at declaration step 13 now
+requires the early launch and propagates launch refusal. It rejected
+that mutant at test 112. The private checks also cover the other four
+fault settings. This sampling leaves many individual edits untried.
+
+[observed] The original web test with desktop Chrome timed out on
+Target.createBrowserContext at the first launch by hand. Eight other
+Rust tests passed. The launcher now looks for the installed Chromium
+headless shell in the Playwright cache before falling back to desktop
+Chrome on macOS. CHROME overrides discovery. The timeout stays at 15 s.
