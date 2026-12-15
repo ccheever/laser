@@ -29,8 +29,27 @@ def install():
     f=crate/'src/kind.rs'
     f.write_text(f.read_text().split('fn read<',1)[0]+(root/'adapter/kind.rs').read_text())
     f='saved.rs'
-    span(f,'if previous.is_some_and','return Err(DecodeError::Invalid', '''if !k::ps_saved(previous.is_some(),previous.map_or(0,entity),entity(owner),entity(s.receipt.owner()),
-                s.motion.check(owner).is_ok(),s.slots.valid(owner)).unwrap() {
+    body(f,'fn encode(&self, w:', '''let mut phase=0;
+        loop{
+            phase=k::ps_field(phase,true).unwrap();
+            match phase{
+                1=>self.receipt.encode(w),2=>self.binding.encode(w),
+                3=>self.motion.encode(w),4=>self.slots.encode(w),
+                5=>break,_=>unreachable!()
+            }
+        }''')
+    body(f,'fn decode(r:',(root/'adapter/kept.rs').read_text())
+    span(f,'if previous.is_some_and','return Err(DecodeError::Invalid', '''let (mut phase,mut ok,mut receipt)=(0,true,0);
+            loop{
+                phase=k::ps_validate(phase,previous.is_some(),previous.map_or(0,entity),entity(owner),receipt,ok).unwrap();
+                match phase{
+                    1=>receipt=entity(s.receipt.owner()),
+                    2=>ok=s.motion.check(owner).is_ok(),
+                    3=>ok=s.slots.valid(owner),
+                    0|4=>break,_=>unreachable!()
+                }
+            }
+            if phase==0 {
                 ''')
     span(f,'self.entries()\n                        .binary_search_by_key','\n                }','''let keys:Vec<_>=self.entries().iter().map(|s|entity(s.binding.collider)).collect();
                     self.entries().get(k::ps_lookup(&keys,entity(owner)).unwrap() as usize).map(|s|&s.receipt)''')

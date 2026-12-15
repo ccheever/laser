@@ -203,3 +203,25 @@ pub fn ps_omitted(keys, previous: Slice[u64], edit indices: Slice[u32]) -> u32:
 @export_abi
 pub fn ps_needs_kind(explicit_root: bool, motion: u32) -> bool:
 	return explicit_root==(motion!=0)
+
+// Kept fields use the same order in both directions. A failed cursor
+// operation stops at the first error without touching the next field.
+@export_abi
+pub fn ps_field(completed: u32, ok: bool) -> u32:
+	if not ok: return 0
+	if completed<4: return completed+1
+	return 5
+
+// Stop validation before making another dependency call on a bad row.
+// 1 receipt.owner, 2 motion.check, 3 slots.valid, 4 accepted, 0 invalid.
+@export_abi
+pub fn ps_validate(phase: u32, has_previous: bool, previous, owner, receipt: u64, ok: bool) -> u32:
+	if phase==0:
+		if has_previous and previous>=owner: return 0
+		return 1
+	if phase==1:
+		if receipt!=owner: return 0
+		return 2
+	if not ok: return 0
+	if phase==2: return 3
+	return 4
