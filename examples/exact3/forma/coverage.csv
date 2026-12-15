@@ -40,7 +40,7 @@ forma/src/import/reach.rs,157,src,untouched,0,,exchange
 forma/src/import/shadcn.rs,863,src,untouched,0,,themes
 forma/src/import/tailwind.rs,1104,src,untouched,0,,themes
 forma/src/ir.rs,202,src,untouched,0,,folding
-forma/src/lex.rs,285,src,untouched,0,,core
+forma/src/lex.rs,285,src,partial,2,core/name.lsrk,Dotted identifiers only. Rust still scans lines words quotes and substitutions.
 forma/src/lib.rs,586,src,untouched,0,,folding
 forma/src/measure.rs,666,src,untouched,0,,values
 forma/src/motion.rs,101,src,untouched,0,,values

@@ -212,3 +212,14 @@ denotes a function prefix. See coverage.csv for implementation status.
 | `white_over` | `forma_white_over` | Folding | `src/lib.rs:460` |
 | `within_bounds` | `forma_within_bounds` | Folding | `src/lib.rs:211` |
 | `write_file` | `forma_write_file` | File | `src/file.rs:92` |
+
+## Reproduce
+
+From this directory run `./check.sh` with the lane environment, or
+`./check.sh bench` for nine paired samples and peak resident memory.
+The runner sources lane-env.sh and keeps artifacts under scratch.
+It projects the pinned Cargo workspace to Forma and contract-lower
+and removes only other members' dev dependencies to avoid unrelated
+uncached Git sources. Cargo runs offline and locked. The timing and test
+builds use release with LTO off. LLVM ar supplies deterministic archives.
+See [evidence](evidence.json) for the exact commands, pins and counts.
