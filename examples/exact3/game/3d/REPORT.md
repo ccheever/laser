@@ -1663,3 +1663,17 @@ entire graph, including test helpers, when looking for callers. It
 still requires a unique edit and a failed comparison. Staging all
 210 animation edits resolves edit 176 to g3_palette_work and its
 test_g3_page_timing caller. The 13:40 upstream merge was unchanged.
+
+The 13:22 aggregate exited 1 on the observer assertion. The 13:33
+snapshot had the same harness. It was stopped with status 143 after
+its atlas child passed and before it launched the affected animation
+child. A clean 13:46 run began from the fixed harness. A separate
+preflight resolved all 1,510 mutation targets across the 13 groups
+and retained the original comparisons.
+
+At 13:49 the corrected animation check passed 35 batches on all
+four paths, caught all 210 directed changes and recorded 867 Lean
+approvals and 919 residual checks on each target. Its receipt identifies
+g3_palette_work as the target for edit 176. The extra Wasm client
+compared 128 matrices per owner, 65 commands, 200,704 bytes and six
+one-element-short loans.
