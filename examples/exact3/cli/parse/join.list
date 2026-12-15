@@ -5,3 +5,7 @@ vendor/diag/parse.lsrk
 vendor/diag/json.lsrk
 vendor/diag/record.lsrk
 line.lsrk
+tokens.lsrk
+output.lsrk
+refusals.lsrk
+parse.lsrk

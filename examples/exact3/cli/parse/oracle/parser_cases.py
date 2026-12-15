@@ -53,3 +53,29 @@ def line_tests(oracle):
                   '\tvar row: FixedArray[u32, 3]=fixed_new()',
                   f'\treturn xcli_nearest(word: b"abc", candidates: {lit(loan(["abc"]))}, edit row: row.as_mut_slice())==-2'])
     return '\n'.join(tests)+'\n'
+
+def parse_tests(oracle):
+    tests=['''fn xcli_p_case(g, args, history, want: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let used=xcli_line(args:, edit dst: buf.as_mut_slice())
+	if used>2048: return false
+	let line=buf.as_slice().take(as_u32(used))
+	var t: FixedArray[u32, 1024]=fixed_new()
+	var row: FixedArray[u32, 128]=fixed_new()
+	var d: FixedArray[u8, 8192]=fixed_new()
+	if history.len!=0:
+		let need=xcli_parse(g:, line:, history: b"", edit t: t.as_mut_slice(), edit row: row.as_mut_slice(), edit d: d.as_mut_slice())
+		if need<8 or d.as_slice().read_u32_le(0)!=2: return false
+		if need!=as_i64(d.as_slice().read_u32_le(4))+8: return false
+	let n=xcli_parse(g:, line:, history:, edit t: t.as_mut_slice(), edit row: row.as_mut_slice(), edit d: d.as_mut_slice().take_mut(want.len))
+	return n==as_i64(want.len) and d.as_slice().eq_at(0,want)
+''']
+    for key in ['unit','hosts','custom']:
+        tests.append(f'const XCLI_P_{key.upper()}: Slice[u8]={lit((oracle/(key+".bin")).read_bytes())}')
+    cases=list(map(json.loads,(oracle/'cases.jsonl').read_text().splitlines()))
+    for i,(key,args,hist,expected) in enumerate(cases):
+        grammar='XCLI_GRAMMAR' if key=='real' else 'XCLI_P_'+key.upper()
+        tests.extend([f'pub fn test_xcli_parse_{i}() -> bool:', '\tfacets fuel',
+                      f'\treturn xcli_p_case(g: {grammar}, args: {lit(loan(args))}, history: {lit(hist)}, want: {lit(expected)})'])
+    return '\n'.join(tests)+'\n'
