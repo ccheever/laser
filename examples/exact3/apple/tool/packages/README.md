@@ -104,7 +104,7 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   these fixtures. The product checks can take substantially longer than
   the scoped replay.
 
-The 604 adapter lines and 1,853 other lines of check scripts, Rust
+The 604 adapter lines and 1,887 other lines of check scripts, Rust
 probes and private tests are scaffolding. These counts exclude the
 vector data, generated bindings and measured results.
 
@@ -114,3 +114,10 @@ the returned spans. The separate package probes invoke the original
 fixture builders for both platforms. They stage the PDF framework in
 temporary probe bundles, use ad hoc signatures and call the unmodified
 verifier. They do not drive a display or launch a simulator.
+
+For the AppKit comparisons set EXACT_TS_TOOLS_DIR to an existing
+esbuild 0.28.2 and tsc 7.0.2 tool tree before running each command.
+The build uses a private HOME. Use `./check.sh extended appkit` for
+the linked four cases, `./check.sh extended stock all` for the
+same cases in an isolated Rust reference tree and target directory,
+and `./check.sh extended stock` for just the reference PDF check.

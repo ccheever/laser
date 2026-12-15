@@ -326,3 +326,16 @@ and this outer run overlap, so do not add the counts. The unmodified
 reference bodies and the new archive both returned 101 for the exact
 Swift ceiling assertion. See tool-evidence.json, ratchet-reference.json
 and ratchet-linked.json. No threshold or unowned source changed.
+
+## AppKit product checks
+
+[observed] The first additional ignored AppKit run passed the cold
+protocol launch. The PDF view test obtained “stale” instead of “visible”
+at ibex.rs:440 after the original framework verifier had succeeded.
+Two TypeScript applications could not reach their builds because the
+private HOME lacked bin/esbuild. See appkit-initial.json. To distinguish
+test environment problems from regressions, rerun with the existing
+versioned tools via EXACT_TS_TOOLS_DIR and compare with an isolated
+copy of the same Rust pin. The stock harness checks that every Rust
+source in apple/tool and host/macos matches the pin before invoking
+Cargo on the selected tests.
