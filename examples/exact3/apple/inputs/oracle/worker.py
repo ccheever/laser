@@ -59,7 +59,7 @@ def replay(kind,a,body):
         args='edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: notices.as_mut_slice()'
         body.extend([f'if ai_modules({args}, id: 1, stamp: 7, payload: 3, start: true, stream: {stream})!=0: return false',
                      f'if ai_modules({args}, id: 2, stamp: 8, payload: 4, start: true, stream: true)!=1: return false'])
-        if drain=='true': body.append('state[1]=0')
+        if drain=='true': body.append('if not ai_module_take(edit state: state.as_mut_slice(), count: 2): return false')
         body.extend([f'if ai_settled(state: state.as_slice(), live: live.as_slice())!={before}: return false',
                      f'if ai_modules({args}, id: 1, stamp: 0, payload: 0, start: false, stream: false)!=0: return false',
                      f'if state[0]!={n} or state[1]!={m} or notices[0]!={first} or live[0]!=2: return false',
@@ -73,9 +73,9 @@ def replay(kind,a,body):
         array(body,'keep','u8',[],len(work+replies+cancel))
         body.append(f'if not ai_retire(work: {view("work",work)}, replies: {view("replies",replies)}, separate: {view("flags",replies)}, cancelled: {view("cancel",cancel)}, edit keep: keep.as_mut_slice()): return false')
         at=0
-        for original,left in zip((work,replies,cancel),remaining):
-            array(body,'expected'+str(at)+'x'+str(len(body)),'u64',left)
-            name='expected'+str(at)+'x'+str(len(body)-1-len(left))
+        for group,(original,left) in enumerate(zip((work,replies,cancel),remaining)):
+            name='expected'+str(group)
+            array(body,name,'u64',left)
             pos='index'+str(len(body))
             body.append(f'var {pos}: u32=0')
             for i,value in enumerate(original):

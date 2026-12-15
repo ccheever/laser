@@ -30,6 +30,7 @@ cl_col_paths
 cl_col_point_flags
 cl_col_points
 cl_col_reach
+cl_col_read_index
 cl_col_rescan
 cl_col_row_field
 cl_col_schema

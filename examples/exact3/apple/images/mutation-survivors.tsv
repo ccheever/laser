@@ -1,0 +1,2 @@
+file	line	was	became	reason
+storage.lsrk	10	>	>=	The enclosing head!=0 makes j-1 valid at equality. The extra copy writes slots[head] just before slots[head]=cap replaces it. The local j is dead after the loop.

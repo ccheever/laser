@@ -17,6 +17,15 @@ fn cam_validate(l: CamLens) -> u32:
 	if reason==0: return 0
 	return 149+reason
 
+// Preserve the rejected fields for cam_call even on an early return.
+fn cam_check_lens(edit s: CamState, l: CamLens) -> u32:
+	let status=cam_validate(l)
+	if status!=0:
+		var rejected=s.reply
+		rejected.lens=l
+		s.reply=rejected
+	return status
+
 fn cam_new(edit s: CamState, a: Slice[u32]) -> u32:
 	s.kind=a[0]
 	s.rot=gm_identity()
@@ -73,7 +82,8 @@ fn cam_config(edit s: CamState, op: u32, a: Slice[u32]) -> u32:
 		let b=cam_input(a)
 		let p=cam_input(a.tail(17))
 		s.last=cam_mix(a: b, b: p, curve: a[0], elapsed: a[1], duration: a[2], nearer: a[3]!=0)
-		return 0
+		let l=s.last.lens
+		return cam_check_lens(edit s:, l:)
 	if op==10 or op==11:
 		if not gm_finite3(v): return 108
 		s.offset=v

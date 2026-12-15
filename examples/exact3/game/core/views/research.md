@@ -30,8 +30,8 @@ The rig trial uses inline motion words for closed games, with typed
 calls for the step and reframe projections. The camera trace compares
 current, visible predecessor, motion and refusal at every command.
 The replay keeps distinct attachment and presentation stamps and
-checks the step clock across restore. Native record imports cannot
-carry the nested floats, flags or tags, so the join is still required.
+checks the step clock across restore. The join keeps nested geometry, flags and tags together. Update 4
+supports shared flat numeric records, including floats.
 
 The immutable overlay path stages ordered declarations then departures
 through the shared Looks provider. It reserves release capacity before
@@ -44,9 +44,12 @@ post-retry rows and the report, not arbitrary mid-comparison visibility.
 
 ## Build and provider boundaries
 
-On compiler 2f0700f0 the standalone library verified on native64 and
-wasm32 with 389 of 663 sites approved and 274 residual checks on each.
-These include the provider closure. The shared assembly of 170 files
+On compiler 9d7587d8 the standalone library verified on native64 and
+wasm32 with 433 of 749 sites approved and 316 residual checks on each.
+These include the provider closure. The 170 overflow, 145 bounds and
+one slice-tail check remain at run time. The new overlay sites include
+the edit loan offset, indices in both halves of the merge buffer and
+the mapping back to published slots. The 186-source assembly
 passed laser check with zero diagnostics. The standalone prelude selects
 the frame record and decision from History's control.lsrk, the same
 source the root includes. I removed the preliminary local copy of that
@@ -114,13 +117,13 @@ its case names against Cargo's passed render tests.
 
 The silent findings listed Pose in game/core. The Views join has no
 unresolved calls, duplicate names, Slice[i64] or unguarded dynamic
-byte comparisons. For save equality the lengths match before eq_at.
+byte comparisons. For save equality the lengths match before a byte loop.
 Anchor lookup validates the table, total used, offset and remaining
 range before comparing a dynamic name. One-bit changes, prefixes,
 empty names, invalid UTF-8 and truncated inputs exercise the guards.
 A seeded corpus also compares one million inputs per byte operation
 with Rust, including maximum and short output loans. The wasm replay
-uses an explicit 2 MiB stack. The production library uses the default.
+and production library use the default stack.
 Neither the replay nor the adapter imports platform transcendental
 functions or uses a Rust serde implementation.
 
@@ -155,8 +158,8 @@ The Rust recorder now matches the complete public refusal messages.
 The uncalled debug accessor gc_sim_presented remains at rung 1. Its
 caller in the integrated Rust code still uses Scopes::since.
 
-The benchmark in bench.csv on this pin gives median 7.040 ms for
-Rust and 13.761 ms for the generated K call, each with median 11,520
+The benchmark in bench.csv on this pin gives median 2.978 ms for
+Rust and 6.729 ms for the generated K call, each with median 12,288
 KiB process peak RSS. The host was shared and these samples include scheduling noise. The checksum matched on every pair. No whole-frame
 performance inference follows from a single conversion loop.
 
@@ -177,7 +180,8 @@ performance inference follows from a single conversion loop.
   failures boundary_0 and boundary_3. The fixture had changed only the
   outer view id, leaving the snapshot id from construction. Constructing
   a fresh view with the input id fixed both routes.
-* K record imports still refuse f32 fields and nested tagged state.
+* Early K builds refused imported f32 fields. Update 4 supports
+  flat numeric records. Views still joins nested tagged state.
   Editing a nested field directly is refused with LSR1003. The join
   and explicit copy, edit and commit pattern avoid both limits.
 
@@ -190,71 +194,81 @@ performance inference follows from a single conversion loop.
   provider calls that planner from within gc_tree_tick. Tracking the
   actual tick and break entry points now verifies both calls.
 
+* The auditor's signed-zero vector first failed all three native arms.
+  It passes with a strict positive extent test. A checked ordinal
+  increment traps on the newly covered wrap. The overlay's mixed
+  13-row case passed native parity but the initial wasm build reported
+  `Lean cutpoint check failed` in `test_gc_views_overlay_runs`.
+  Explicit counters restored the proof without removing a check.
+
 ## Mutation evidence and run layout
 
-[The sample](oracle/sample.tsv) covers all nine production files on
-the current pin. Run `source oracle/around_mutate.sh` in an empty
-scratch TMPDIR for the complete advance file. This seeds all 149
-possible faults. The first run let 11 through. Checks now observe
-each cursor word during progress, including the last flag on a
-refused hook, old flags at initialization and the reader and duplicate
-pause masks. All 149 were refused on the rerun.
+[The sample](oracle/sample.tsv) covers all nine production files.
+Set TMPDIR to an empty scratch directory and run the following in
+Views. The advance run seeds all 149 possible faults. Other files use
+up to 40 faults each. The command assembles the copy with the original
+sibling providers and runs the corresponding replay against committed
+data. Compiler refusals can count with kmutate.
 
-Run `source oracle/mutate.sh pixels.lsrk lens.lsrk audit.lsrk`
-for the other scalar implementations. To repeat the stateful sample,
-set VIEWS_MAX=10 and run
-`source oracle/mutate.sh policy.lsrk view.lsrk rig.lsrk presentation.lsrk overlay.lsrk`.
-Each command passes the Views directory to kmutate as the copy root.
-The prelude comes from the immutable sibling providers. The copied
-K, private checks and relevant committed Rust vectors are assembled
-in scratch for each mutation. The default sample cap is 40. A compiler rejection can count
-in this tool. Two view changes initially survived. One suppressed
-the success result of enabling a linear scene. One rejected an empty
-anchor starting at the end of the used range. Both now fail the
-default behavioral gate and the rerun of the sample. Two new audit
-faults also exposed missing checks on zero live rows and fewer than
-four allocated pages. Both were refused on the rerun. In total the
-tools refused 288 of 289 with zero timeouts. The sole
-[equivalent](mutation-survivors.tsv) chooses a different arm for
-signed zero in the pixel conversion. Either arm returns integer zero.
+```bash
+source oracle/mutate.sh pixels.lsrk lens.lsrk audit.lsrk around.lsrk
+source oracle/mutate.sh policy.lsrk view.lsrk rig.lsrk presentation.lsrk overlay.lsrk
+```
 
-The regular gate generates single-fault copies of K functions and
-the callers between each copy and an existing test. Each unaltered test
-must pass and its altered copy must return false. A build error or
-trap fails the check. The final replay has 96 positive and refusal
-tests and 52 named faults. The 811 Rust vectors include 425 lens
-cases, 85 audit rows and 26 rig traces. All 148 tests passed on
-optimized native, ASan/UBSan, Pilot and wasm32. A separate generated
-suite ran a million inputs per byte entry. The integrated baseline
-reached 23 Views entries and both Tree dispatchers. Skipping any
-one of these 25 entries failed its probe.
+The cursor tests observe the last flag on a refused hook, old flags at
+initialization and reader and pause masks. The policy tests cover all
+eight combinations of each attachment, display and predecessor decision.
+The wider sample exposed missing single-field comparisons in the
+quaternion and cache key. The updated tests change one field at a time
+and check a cut, future restore clocks and the unchanged reframe result.
+The overlay tests exercise out-of-order declarations and exact and short
+loans. A refusal must preserve the order, serial and report. Passing the
+original loans again must succeed.
+
+The final samples refused 435 of 439 changes without timeouts.
+All 149 advance mutations and all 40 each in audit, lens, policy,
+presentation, rig and view were refused. The four equivalent changes
+are the integer conversion of signed zero, rejection with no space
+for a channel header and two ways to copy zero log words.
+
+The normal replay also generates single-fault copies of K functions
+and the callers between each copy and an existing test. Each unaltered
+test must pass and its altered copy must return false. A build error
+or trap fails the check. The checked-add mutation is separately tested
+because it traps at the maximum ordinal. See [the audit response](AUDIT-RESPONSE.md)
+for the signed-zero reproduction and the integrated skip checks.
 
 ## Clean checkout audit
 
-An archive of 415ffd485 ran the full command with a fresh Cargo
-target and no lane variables. A second archive of 4becf6dc4 ran
-build with RUST_TREE unset, the stronger replay with the seven
-additional precedence vectors and bench. All products stay in the
-directory printed by check.sh. The checkout needs no write access.
-The recorded compiler commit and Rust toolchain come from the sourced
-pin and rustc on the build host. The host was Linux x86-64. The
-macOS arm64 path has not been run here.
+The first successful isolated run used a clean archive at b6994af6f
+and a fresh Cargo target without lane variables. All 157 checks passed
+on optimized native, ASan/UBSan, Pilot and wasm32. The cache contained
+only registry packages selected by the scratch workspace. Projecting
+the workspace leaves unused workspace dependency warnings. The two
+root manifests and the Cargo test sources remain byte-identical.
+The archive's Views file hashes matched before and after the run.
 
-The replay and integrated runs use byte-identical K sources, production
-archive, binding, wasm, generated byte archive and adapter sources.
-The only changes between the two archives were the Rust recorder,
-the input vectors and five named precedence faults. The standalone
-library has 389 approved and 274 residual sites on each target.
-The integrated native library has 1,955 approved and 1,442 residual.
-The shared 170-source join checked with no diagnostics. The earlier
-ledger error at Delivery's compiler pin was resolved by the lead's
-updated --groups check.
+The full check harvests 821 Rust vectors including 425 lens cases, 85
+audit rows, 26 rig traces and 10 safe-extent cases. A separate generated
+suite runs one million inputs for each of five byte operations. The
+integrated native archive verified 2,132 of 3,727 sites, leaving 1,595
+runtime checks. All 23 Views entries and both Tree dispatchers were
+observed through game operations. Each skip caused a behavioral
+failure with recording disabled. Core passed 887 cases with 19 ignored
+and Camera passed all 147. Every one of the 15 render cases had a
+successful native call. The host was Linux x86-64. macOS arm64 has
+not been run here.
 
-The full archived run passed 142 checks with 804 vectors and 47
-named faults. Cargo passed 887 default core cases with 19 ignored
-and 147 camera cases with none ignored. All 15 render cases had
-successful native calls. Three used the Tree provider alone. The
-group directory's file hashes matched before and after each run.
-The combined receipt was regenerated with the final replay logs.
-Every field outside rung2 matched the archived receipt. The lead's
-ledger accepted all 14 Views paths in the full group inventory.
+The shared ledger check at 3b5476346 stopped at Delivery's compiler
+pin after update 4. A separate inventory scan confirmed all 14
+physical line counts and no overlap with other group tables.
+The shared join succeeded independently of this receipt check.
+
+The final clean archive at 7b5ffab69 ran the entire check with the
+four additional private tests. All 104 regular checks and 57 named
+faults passed on each of the four targets. The two Cargo packages,
+bypass and render results were unchanged. The production library,
+generated binding, joined K and wasm matched the build run without
+RUST_TREE byte for byte. The Views checkout hashes again matched
+before and after the full command. The committed evidence comes from
+this final run.

@@ -86,6 +86,7 @@ pub fn xtc_resolve_reason(tag: u64, edit dst: Slice[u8]) -> u64:
 	if tag==6: return xtc_storage_put(edit dst:, at: 0, text: b"use a directory, not a location with a scheme")
 	if tag==7: return xtc_storage_put(edit dst:, at: 0, text: b"use separate directories: no two of the origin, pack, signer, qualification, cache and app directories may be the same or nested, except a cache under its app")
 	if tag==8: return xtc_storage_put(edit dst:, at: 0, text: b"run `exact update` with the origin reachable, or name a cache outside the origin: this app has no record that this cache was checked against this origin, and the origin does not resolve")
+	if tag==9: return xtc_storage_put(edit dst:, at: 0, text: b"retry with directories no other writer can move: one this command checked was replaced while it ran")
 	return 0
 
 // The unresolved components form a byte stack, last component first.

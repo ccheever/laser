@@ -1,0 +1,74 @@
+// The bridge reserves zero for admission. These are door verdicts,
+// distinct from the CoreFault codes returned by issue and retirement.
+const CORE_DOOR_BUSY: u32=1
+const CORE_DOOR_SUSPENDED: u32=2
+const CORE_DOOR_IDENTITY: u32=3
+const CORE_DOOR_CLASS: u32=4
+const CORE_DOOR_SEQUENCE: u32=5
+
+fn core_door_verdict(status: u32) -> CoreDoorVerdict:
+	requires status>=1 and status<=5
+	if status==1: return CoreDoorVerdict.Busy
+	if status==2: return CoreDoorVerdict.Suspended
+	if status==3: return CoreDoorVerdict.InvalidIdentity
+	if status==4: return CoreDoorVerdict.WrongClass
+	return CoreDoorVerdict.WrongSequence
+
+fn core_door_class(c: CoreCapabilityClass) -> u32:
+	match c:
+		CoreCapabilityClass.Timer: return 0
+		CoreCapabilityClass.Resource: return 1
+		CoreCapabilityClass.Subscription: return 2
+
+fn core_door_durable(k: CoreScopeKind) -> bool:
+	match k:
+		CoreScopeKind.UiGeneration: return false
+		CoreScopeKind.Durable: return true
+
+fn core_door_owner(k: CoreOwnerKind) -> bool:
+	match k:
+		CoreOwnerKind.Ui: return false
+		CoreOwnerKind.Durable: return true
+
+fn core_door_suspended(state: CoreSessionLifecycle) -> bool:
+	match state:
+		CoreSessionLifecycle.Active: return false
+		CoreSessionLifecycle.Suspended: return true
+
+fn core_scope_ui(generation: u64) -> CoreScopeId:
+	return CoreScopeId(kind: CoreScopeKind.UiGeneration, generation:, session_lineage: 0, op_id: 0)
+
+fn core_scope_durable(session, op_id: u64) -> CoreScopeId:
+	return CoreScopeId(kind: CoreScopeKind.Durable, generation: 0, session_lineage: session, op_id:)
+
+fn core_scope_root(scope: CoreScopeId) -> u64:
+	if core_door_durable(scope.kind): return scope.session_lineage
+	return scope.generation
+
+@export_abi
+pub fn core_door_scope(session, generation: u64, durable: bool, root: u64) -> bool:
+	if durable: return session==root
+	return generation==root
+
+@export_abi
+pub fn core_door_same_scope(durable: bool, root, op: u64, other_durable: bool, other_root, other_op: u64) -> bool:
+	return durable==other_durable and root==other_root and (not durable or op==other_op)
+
+fn core_scope_equal(a, b: CoreScopeId) -> bool:
+	return core_door_same_scope(durable: core_door_durable(a.kind), root: core_scope_root(a), op: a.op_id, other_durable: core_door_durable(b.kind), other_root: core_scope_root(b), other_op: b.op_id)
+
+// Cancellation checks the issuing identity even if the stream advanced.
+@export_abi
+pub fn core_door_identity(session, issuing: u64, slot, live_slot, generation, live_gen, ticket_gen, kind, live_kind: u32, owner, live_owner, durable: bool) -> bool:
+	return session==issuing and slot==live_slot and generation==live_gen and generation==ticket_gen and kind==live_kind and owner==live_owner and owner==durable
+
+@export_abi
+pub fn core_door_reply(kind, received: u32, ordered, supplied, sequenced: bool, expected, submitted, sequence: u64) -> u32:
+	if kind!=received: return CORE_DOOR_CLASS
+	if ordered!=supplied or ordered!=sequenced: return CORE_DOOR_SEQUENCE
+	if ordered and (expected!=submitted or expected!=sequence): return CORE_DOOR_SEQUENCE
+	return CORE_OK
+
+@export_abi
+pub fn core_door_advance(refused, ordered: bool, seq: u64) -> bool:
+	return not refused and ordered and seq<18446744073709551615

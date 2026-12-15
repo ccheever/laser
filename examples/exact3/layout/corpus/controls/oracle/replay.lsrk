@@ -1,0 +1,71 @@
+fn lct_read(src: Slice[u8], edit dst: Slice[i32]) -> u32:
+	facets fuel
+	for i in 0..<src.len/4: dst[i]=as_i32(src.read_u32_le(i*4))
+	return src.len/4
+
+fn lct_test_page(events, p, x, extras, text: Slice[u8], count: i64, expected: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[i32, 512]=fixed_new()
+	var props: FixedArray[i32, 1024]=fixed_new()
+	var tracks: FixedArray[i32, 512]=fixed_new()
+	var extra: FixedArray[i32, 128]=fixed_new()
+	var stack: FixedArray[u8, 128]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	let n=lct_read(src: events, edit dst: rows.as_mut_slice())
+	let m=lct_read(src: p, edit dst: props.as_mut_slice())
+	let a=lct_read(src: x, edit dst: tracks.as_mut_slice())
+	let b=lct_read(src: extras, edit dst: extra.as_mut_slice())
+	if lc_controls_count(rows.as_slice().take(n))!=count: return false
+	let size=lc_controls_browser_html(events: rows.as_slice().take(n), p: props.as_slice().take(m), x: tracks.as_slice().take(a), extras: extra.as_slice().take(b), text:, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return size==as_i64(expected.len) and dst.as_slice().eq_at(0, expected)
+
+fn lct_test_row(kind, index: u32, s: Slice[u8], code: i32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var row: FixedArray[i32, 7]=fixed_new()
+	if kind==0 and lc_controls_client_frame(s:, edit dst: row.as_mut_slice())!=code: return false
+	if kind==1 and not lc_controls_effects(index:, edit row: row.as_mut_slice()): return false
+	if kind==2 and not lc_controls_flex_keywords(index:, edit row: row.as_mut_slice()): return false
+	for i in 0..<expected.len/4:
+		if row[i]!=as_i32(expected.read_u32_le(i*4)): return false
+	return true
+
+fn lct_test_write(rows, expected: Slice[u8]) -> bool:
+	facets fuel
+	var frames: FixedArray[i32, 32]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=lct_read(src: rows, edit dst: frames.as_mut_slice())
+	let size=lc_controls_write_frames(rows: frames.as_slice().take(n), edit dst: dst.as_mut_slice())
+	return size==as_i64(expected.len) and dst.as_slice().eq_at(0, expected)
+
+pub fn test_lc_controls_limits() -> bool:
+	facets fuel
+	var a: FixedArray[i32, 7]=fixed_new()
+	var b: FixedArray[i32, 4]=fixed_new()
+	var r: FixedArray[i32, 4]=fixed_new()
+	var dst: FixedArray[u8, 13]=fixed_new()
+	var small: FixedArray[u8, 1]=fixed_new()
+	for dim in 0..<3:
+		var pos: FixedArray[u32, 2]=fixed_new()
+		if lct_intrinsic(axis: as_i32(dim), keyword: 2, edit dst: small.as_mut_slice(), edit pos: pos.as_mut_slice()): return false
+	if lc_controls_count(a.as_slice())!= -2: return false
+	if lc_controls_client_frame(s: b"null", edit dst: b.as_mut_slice())!= -1: return false
+	if lc_controls_client_frame(s: b"[1,", edit dst: a.as_mut_slice())!= -2: return false
+	if lc_controls_client_frame(s: b"\xff", edit dst: a.as_mut_slice())!= -2: return false
+	if lc_controls_effects(index: 63, edit row: a.as_mut_slice()): return false
+	if lc_controls_flex_keywords(index: 288, edit row: a.as_mut_slice()): return false
+	if not lc_controls_families_all(edit order: dst.as_mut_slice()): return false
+	if not dst.as_slice().eq_at(0,b"\x05\x06\x01\x0c\x02\x09\x07\x08\x04\x0b\x03\x00\x0a"): return false
+	a[0]= -3
+	a[1]=7
+	a[2]=8
+	a[3]=1
+	b[3]=5
+	if not lc_controls_read_union(a: a.as_slice().take(4), b: b.as_slice(), edit dst: r.as_mut_slice()): return false
+	if r[0]!= -3 or r[1]!=0 or r[2]!=8 or r[3]!=5: return false
+	a[2]= -4
+	b[2]=3
+	if not lc_controls_read_union(a: a.as_slice().take(4), b: b.as_slice(), edit dst: r.as_mut_slice()): return false
+	if r[2]!=3: return false
+	if lc_controls_read_union(a: a.as_slice(), b: b.as_slice(), edit dst: r.as_mut_slice()): return false
+	if not lc_controls_read_union(a: a.as_slice().take(0), b: b.as_slice(), edit dst: r.as_mut_slice()): return false
+	return r[0]==0 and r[3]==5

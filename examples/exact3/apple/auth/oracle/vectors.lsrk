@@ -499,115 +499,115 @@ pub fn test_aa_key_145() -> bool:
 pub fn test_aa_key_146() -> bool:
 	return aa_namespace(app: b"com.exact.notes", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
 pub fn test_aa_key_147() -> bool:
-	return aa_namespace(app: b"", service: b"exact.secrets", home: true)==26
+	return aa_namespace(app: b"", service: b"exact.secrets", home: true)==30
 pub fn test_aa_key_148() -> bool:
 	return aa_namespace(app: b"", service: b"Upper", home: true)==26
 pub fn test_aa_key_149() -> bool:
-	return aa_namespace(app: b"", service: b"other", home: true)==26
+	return aa_namespace(app: b"", service: b"other", home: true)==30
 pub fn test_aa_key_150() -> bool:
 	return aa_namespace(app: b"", service: b"", home: true)==26
 pub fn test_aa_key_151() -> bool:
 	return aa_namespace(app: b"", service: b"..", home: true)==26
 pub fn test_aa_key_152() -> bool:
-	return aa_namespace(app: b"", service: b"a", home: true)==26
+	return aa_namespace(app: b"", service: b"a", home: true)==30
 pub fn test_aa_key_153() -> bool:
-	return aa_namespace(app: b"", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+	return aa_namespace(app: b"", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
 pub fn test_aa_key_154() -> bool:
 	return aa_namespace(app: b"", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
 pub fn test_aa_key_155() -> bool:
-	return aa_namespace(app: b"..", service: b"exact.secrets", home: true)==26
+	return aa_namespace(app: b"..", service: b"exact.secrets", home: true)==30
 pub fn test_aa_key_156() -> bool:
 	return aa_namespace(app: b"..", service: b"Upper", home: true)==26
 pub fn test_aa_key_157() -> bool:
-	return aa_namespace(app: b"..", service: b"other", home: true)==26
+	return aa_namespace(app: b"..", service: b"other", home: true)==30
 pub fn test_aa_key_158() -> bool:
 	return aa_namespace(app: b"..", service: b"", home: true)==26
 pub fn test_aa_key_159() -> bool:
 	return aa_namespace(app: b"..", service: b"..", home: true)==26
 pub fn test_aa_key_160() -> bool:
-	return aa_namespace(app: b"..", service: b"a", home: true)==26
+	return aa_namespace(app: b"..", service: b"a", home: true)==30
 pub fn test_aa_key_161() -> bool:
-	return aa_namespace(app: b"..", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+	return aa_namespace(app: b"..", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
 pub fn test_aa_key_162() -> bool:
 	return aa_namespace(app: b"..", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
 pub fn test_aa_key_163() -> bool:
-	return aa_namespace(app: b".", service: b"exact.secrets", home: true)==26
+	return aa_namespace(app: b".", service: b"exact.secrets", home: true)==30
 pub fn test_aa_key_164() -> bool:
 	return aa_namespace(app: b".", service: b"Upper", home: true)==26
 pub fn test_aa_key_165() -> bool:
-	return aa_namespace(app: b".", service: b"other", home: true)==26
+	return aa_namespace(app: b".", service: b"other", home: true)==30
 pub fn test_aa_key_166() -> bool:
 	return aa_namespace(app: b".", service: b"", home: true)==26
 pub fn test_aa_key_167() -> bool:
 	return aa_namespace(app: b".", service: b"..", home: true)==26
 pub fn test_aa_key_168() -> bool:
-	return aa_namespace(app: b".", service: b"a", home: true)==26
+	return aa_namespace(app: b".", service: b"a", home: true)==30
 pub fn test_aa_key_169() -> bool:
-	return aa_namespace(app: b".", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+	return aa_namespace(app: b".", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
 pub fn test_aa_key_170() -> bool:
 	return aa_namespace(app: b".", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
 pub fn test_aa_key_171() -> bool:
-	return aa_namespace(app: b"../x", service: b"exact.secrets", home: true)==26
+	return aa_namespace(app: b"../x", service: b"exact.secrets", home: true)==30
 pub fn test_aa_key_172() -> bool:
 	return aa_namespace(app: b"../x", service: b"Upper", home: true)==26
 pub fn test_aa_key_173() -> bool:
-	return aa_namespace(app: b"../x", service: b"other", home: true)==26
+	return aa_namespace(app: b"../x", service: b"other", home: true)==30
 pub fn test_aa_key_174() -> bool:
 	return aa_namespace(app: b"../x", service: b"", home: true)==26
 pub fn test_aa_key_175() -> bool:
 	return aa_namespace(app: b"../x", service: b"..", home: true)==26
 pub fn test_aa_key_176() -> bool:
-	return aa_namespace(app: b"../x", service: b"a", home: true)==26
+	return aa_namespace(app: b"../x", service: b"a", home: true)==30
 pub fn test_aa_key_177() -> bool:
-	return aa_namespace(app: b"../x", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+	return aa_namespace(app: b"../x", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
 pub fn test_aa_key_178() -> bool:
 	return aa_namespace(app: b"../x", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
 pub fn test_aa_key_179() -> bool:
-	return aa_namespace(app: b"a/b", service: b"exact.secrets", home: true)==26
+	return aa_namespace(app: b"a/b", service: b"exact.secrets", home: true)==30
 pub fn test_aa_key_180() -> bool:
 	return aa_namespace(app: b"a/b", service: b"Upper", home: true)==26
 pub fn test_aa_key_181() -> bool:
-	return aa_namespace(app: b"a/b", service: b"other", home: true)==26
+	return aa_namespace(app: b"a/b", service: b"other", home: true)==30
 pub fn test_aa_key_182() -> bool:
 	return aa_namespace(app: b"a/b", service: b"", home: true)==26
 pub fn test_aa_key_183() -> bool:
 	return aa_namespace(app: b"a/b", service: b"..", home: true)==26
 pub fn test_aa_key_184() -> bool:
-	return aa_namespace(app: b"a/b", service: b"a", home: true)==26
+	return aa_namespace(app: b"a/b", service: b"a", home: true)==30
 pub fn test_aa_key_185() -> bool:
-	return aa_namespace(app: b"a/b", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+	return aa_namespace(app: b"a/b", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
 pub fn test_aa_key_186() -> bool:
 	return aa_namespace(app: b"a/b", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
 pub fn test_aa_key_187() -> bool:
-	return aa_namespace(app: b".hidden", service: b"exact.secrets", home: true)==26
+	return aa_namespace(app: b".hidden", service: b"exact.secrets", home: true)==30
 pub fn test_aa_key_188() -> bool:
 	return aa_namespace(app: b".hidden", service: b"Upper", home: true)==26
 pub fn test_aa_key_189() -> bool:
-	return aa_namespace(app: b".hidden", service: b"other", home: true)==26
+	return aa_namespace(app: b".hidden", service: b"other", home: true)==30
 pub fn test_aa_key_190() -> bool:
 	return aa_namespace(app: b".hidden", service: b"", home: true)==26
 pub fn test_aa_key_191() -> bool:
 	return aa_namespace(app: b".hidden", service: b"..", home: true)==26
 pub fn test_aa_key_192() -> bool:
-	return aa_namespace(app: b".hidden", service: b"a", home: true)==26
+	return aa_namespace(app: b".hidden", service: b"a", home: true)==30
 pub fn test_aa_key_193() -> bool:
-	return aa_namespace(app: b".hidden", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+	return aa_namespace(app: b".hidden", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
 pub fn test_aa_key_194() -> bool:
 	return aa_namespace(app: b".hidden", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
 pub fn test_aa_key_195() -> bool:
-	return aa_namespace(app: b"a\x00b", service: b"exact.secrets", home: true)==26
+	return aa_namespace(app: b"a\x00b", service: b"exact.secrets", home: true)==30
 pub fn test_aa_key_196() -> bool:
 	return aa_namespace(app: b"a\x00b", service: b"Upper", home: true)==26
 pub fn test_aa_key_197() -> bool:
-	return aa_namespace(app: b"a\x00b", service: b"other", home: true)==26
+	return aa_namespace(app: b"a\x00b", service: b"other", home: true)==30
 pub fn test_aa_key_198() -> bool:
 	return aa_namespace(app: b"a\x00b", service: b"", home: true)==26
 pub fn test_aa_key_199() -> bool:
 	return aa_namespace(app: b"a\x00b", service: b"..", home: true)==26
 pub fn test_aa_key_200() -> bool:
-	return aa_namespace(app: b"a\x00b", service: b"a", home: true)==26
+	return aa_namespace(app: b"a\x00b", service: b"a", home: true)==30
 pub fn test_aa_key_201() -> bool:
-	return aa_namespace(app: b"a\x00b", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+	return aa_namespace(app: b"a\x00b", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
 pub fn test_aa_key_202() -> bool:
 	return aa_namespace(app: b"a\x00b", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
 pub fn test_aa_key_203() -> bool:

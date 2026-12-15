@@ -1,114 +1,23 @@
-// application/x-www-form-urlencoded. A literal percent is data unless
-// both following digits exist. '+' conversion precedes percent decoding.
-fn aa_octet(s: Slice[u8], edit p: u32) -> u8:
-	let c=s[p]
-	p+=1
-	if c==43: return 32
-	if c==37 and s.len-p>=2:
-		let hi=gr_hex(s[p])
-		let lo=gr_hex(s[p+1])
-		if hi<16 and lo<16:
-			p+=2
-			return as_u8(hi*16+lo)
-	return c
-
-// Compare decoded Unicode scalar streams without allocating strings.
-// Invalid sequences consume exactly the invalid prefix, as in from_utf8_lossy.
-fn aa_char(s: Slice[u8], edit p: u32, form: bool) -> u32:
-	if not form:
-		let x=base_scalar(s:,at: p)
-		p=as_u32(x>>32)
-		return as_u32(x)
-	var data: FixedArray[u8,4]=fixed_new()
-	var ends: FixedArray[u32,4]=fixed_new()
-	var q=p
-	var n: u32=0
-	while n<4 and q<s.len:
-		let c=aa_octet(s:,edit p: q)
-		if n==0 and c<128:
-			p=q
-			return as_u32(c)
-		data[n]=c
-		ends[n]=q
-		n+=1
-	let x=base_scalar(s: data.as_slice().take(n),at: 0)
-	let count=as_u32(x>>32)
-	if count==0:
-		p=s.len
-	else:
-		p=ends[count-1]
-	if as_u32(x)==gr_NONE: return 65533
-	return as_u32(x)
-
-fn aa_equal(a,b: Slice[u8], both: bool) -> bool:
-	facets no_gc, fuel
-	var i: u32=0
-	var j: u32=0
-	while i<a.len and j<b.len:
-		let x=aa_char(s: a,edit p: i,form: true)
-		let y=aa_char(s: b,edit p: j,form: both)
-		if x!=y: return false
-	return i==a.len and j==b.len
-
-fn aa_reserved(s: Slice[u8]) -> bool:
-	return aa_equal(a: s,b: b"code",both: false) or aa_equal(a: s,b: b"state",both: false) or aa_equal(a: s,b: b"iss",both: false) or aa_equal(a: s,b: b"error",both: false) or aa_equal(a: s,b: b"error_description",both: false) or aa_equal(a: s,b: b"error_uri",both: false)
-
-// Empty fields are skipped. A nonempty field without '=' has an empty value.
-fn aa_fields(query, callback: Slice[u8], checking_callback: bool) -> bool:
+// The sheet allows duplicate unrelated fields, unlike OAuth configuration.
+// Decode one name and one value at a time in the same temporary storage.
+fn aa_fields(query,callback: Slice[u8], edit tmp: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var p: u32=0
 	var found=false
 	while p<query.len:
 		let n=gr_find(s: query.tail(p),c: 38)
 		let pair=query.tail(p).take(n)
-		if n!=0:
-			let sep=gr_find(s: pair,c: 61)
-			let key=pair.take(sep)
-			if checking_callback:
-				if aa_reserved(key): return false
-				var j: u32=0
-				while j<p:
-					let size=gr_find(s: query.tail(j),c: 38)
-					let prev=query.tail(j).take(size)
-					if size>0 and aa_equal(a: key,b: prev.take(gr_find(s: prev,c: 61)),both: true): return false
-					j+=size+1
-			else:
-				if aa_equal(a: key,b: b"redirect_uri",both: false):
-					if found or sep==n: return false
-					if not aa_equal(a: pair.tail(sep+1),b: callback,both: false): return false
-					found=true
+		let sep=gr_find(s: pair,c: 61)
+		if n>tmp.len/2: return false
+		let key=oa_decode(s: pair.take(sep),edit dst: tmp)
+		if gr_eq(a: tmp.take(key),b: b"redirect_uri"):
+			if found or sep==n: return false
+			let size=oa_decode(s: pair.tail(sep+1),edit dst: tmp)
+			if not gr_eq(a: tmp.take(size),b: callback): return false
+			found=true
 		p+=n
 		if p<query.len: p+=1
-	return checking_callback or found
-
-fn aa_forbidden(s: Slice[u8]) -> bool:
-	return gr_ci(a: s,b: b"http") or gr_ci(a: s,b: b"https") or gr_ci(a: s,b: b"ws") or gr_ci(a: s,b: b"wss") or gr_ci(a: s,b: b"javascript") or gr_ci(a: s,b: b"data") or gr_ci(a: s,b: b"file") or gr_ci(a: s,b: b"ftp") or gr_ci(a: s,b: b"about") or gr_ci(a: s,b: b"blob") or gr_ci(a: s,b: b"mailto") or gr_ci(a: s,b: b"tel") or gr_ci(a: s,b: b"sms")
-
-// Grants reports empty labels and unknown default ports separately.
-// The sheet needs only URL validity and permits both for custom schemes.
-fn aa_callback(s: Slice[u8], edit host: Slice[u8], edit temp: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	let sep=gr_find(s:,c: 58)
-	if sep==s.len or not gr_scheme_source(s.take(sep+1)) or aa_forbidden(s.take(sep)): return 0
-	if gr_trim(s)!=s.len: return 0
-	for i in 0..<s.len:
-		let c=s[i]
-		if c<32 or c==127 or c==92 or c==35: return 0
-	let rest=s.tail(sep+1)
-	if rest.len==0 or rest[0]!=47: return 0
-	let q=gr_find(s: rest,c: 63)
-	if q>=2 and rest[1]==47:
-		let authority=rest.take(q).tail(2)
-		let n=gr_find(s: authority,c: 47)
-		if n==0:
-			if authority.len==0: return 0
-		else:
-			if gr_find(s: authority.take(n),c: 64)!=n: return 0
-			var o=gr_Origin(scheme: 0,port: 0,n: 0)
-			let result_code=gr_origin(s:,grant: false,wild: false,edit dst: host,edit scratch: temp,edit o:)
-			if result_code!=0 and result_code!=5 and result_code!=12: return 0
-	if q<rest.len and not aa_fields(query: rest.tail(q+1),callback: s,checking_callback: true): return 0
-	return sep
+	return found
 
 @export_abi
 pub fn aa_workspace(callback,url: u64) -> u64:
@@ -122,7 +31,7 @@ pub fn aa_workspace(callback,url: u64) -> u64:
 pub fn aa_sheet(callback,url: Slice[u8], null_dst: bool, edit clean: Slice[u8], edit host: Slice[u8], edit temp: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if not gr_utf8(callback) or not gr_utf8(url): return -2
-	let n=aa_callback(s: callback,edit host:,edit temp:)
+	let n=oa_url(s: callback,role: 3,edit tmp: temp)
 	if n==0: return -1
 	var start: u32=0
 	var end=url.len
@@ -140,7 +49,7 @@ pub fn aa_sheet(callback,url: Slice[u8], null_dst: bool, edit clean: Slice[u8], 
 	let status=gr_origin(s: page,grant: false,wild: false,edit dst: host,edit scratch: temp,edit o:)
 	if status!=0 and status!=5: return -2
 	let q=gr_find(s: page,c: 63)
-	if q==page.len or not aa_fields(query: page.tail(q+1),callback:,checking_callback: false): return -3
+	if q==page.len or not aa_fields(query: page.tail(q+1),callback:,edit tmp: temp): return -3
 	if null_dst or n>dst.len: return -4
 	for i in 0..<n:
 		dst[i]=gr_lower(callback[i])

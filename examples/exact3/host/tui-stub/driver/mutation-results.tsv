@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+driver.lsrk	3	1	"gr_eq(a: s,b: b""sqlite"")"	false	refused
+driver.lsrk	3	1	"gr_eq(a: s,b: b""sqlite"")"	true	refused
+driver.lsrk	10	1	not gr_utf8(running) or not gr_utf8(required)	false	refused
+driver.lsrk	10	1	false	true	refused
+driver.lsrk	16	1	"gr_eq(a: raw,b: b""Control+Alt+z"")"	true	refused
+driver.lsrk	16	1	"gr_eq(a: raw,b: b""Control+Alt+z"")"	false	refused
+driver.lsrk	18	1	"gr_eq(a: raw,b: b""Control+Alt+d"")"	true	refused
+driver.lsrk	24	1	not	(removed)	refused
+driver.lsrk	24	1	not gr_utf8(raw)	false	SURVIVED
+driver.lsrk	32	1	dst.len<2	false	refused
+driver.lsrk	36	1	<	<=	refused
+driver.lsrk	37	1	and	or	refused
+driver.lsrk	40	1	and	or	refused
+driver.lsrk	40	1	pos<raw.len and raw[pos]>=48 and raw[pos]<=57	false	refused
+driver.lsrk	40	1	and	or	refused
+driver.lsrk	42	1	n>1844674407370955161 or (n==1844674407370955161 and digit>5)	true	refused
+driver.lsrk	42	1	false	true	refused
+driver.lsrk	42	1	n>1844674407370955161 or (n==1844674407370955161 and digit>5)	false	refused
+driver.lsrk	47	1	!=	==	refused
+driver.lsrk	47	1	==	!=	refused
+driver.lsrk	47	1	or	and	refused
+driver.lsrk	47	1	pos==raw.len or raw[pos]!=120	true	refused
+driver.lsrk	47	1	false	true	refused
+driver.lsrk	50	1	false	true	refused
+driver.lsrk	50	1	pos!=raw.len	false	refused
+driver.lsrk	53	1	true	false	refused
+driver.lsrk	59	1	==	!=	refused
+driver.lsrk	60	1	not	(removed)	refused
+driver.lsrk	61	1	state==3	true	refused
+driver.lsrk	61	1	state==3	false	refused
+driver.lsrk	62	1	failed	false	refused
+driver.lsrk	70	1	fault	true	refused
+driver.lsrk	74	1	==	!=	refused
+driver.lsrk	74	1	state==2	false	refused
+driver.lsrk	75	1	toast and end<20000000	false	refused
+driver.lsrk	75	1	<	<=	refused
+driver.lsrk	75	1	toast and end<20000000	true	refused
+driver.lsrk	77	1	and	or	refused
+driver.lsrk	77	1	<	<=	refused
+driver.lsrk	77	1	toast and end<limit	false	refused

@@ -23,8 +23,11 @@ pub(crate) fn case(suite: &str, i: usize) {
 
 #[derive(Clone, Default)]
 pub(crate) struct Fixture {
+    pub(crate) allocated: Rc<Cell<Option<u64>>>,
     kept: Rc<Cell<u32>>,
     queries: Rc<RefCell<Vec<u32>>>,
+    pub(crate) scatters: Rc<RefCell<Vec<usize>>>,
+    pub(crate) singles: Rc<RefCell<Vec<u64>>>,
     pub(crate) advice: Rc<RefCell<Vec<usize>>>,
     ops: Rc<RefCell<Vec<u8>>>,
     events: Rc<RefCell<Vec<u8>>>,
@@ -32,7 +35,7 @@ pub(crate) struct Fixture {
     pub(crate) bytes: Rc<RefCell<BTreeMap<u32, Vec<u8>>>>,
     limit: Rc<Cell<Option<u64>>>,
     asked: Rc<Cell<u32>>,
-    calls: Rc<RefCell<Vec<u32>>>,
+    pub(crate) calls: Rc<RefCell<Vec<u32>>>,
     fault: Rc<Cell<Option<u32>>>,
 }
 impl FileLayer for Fixture {
@@ -51,6 +54,7 @@ impl FileLayer for Fixture {
             .ok_or(FileRefusal::NotFound)
     }
     fn read(&mut self, file: u32, at: u64, out: &mut [u8]) -> Result<(), FileRefusal> {
+        self.singles.borrow_mut().push(at);
         let bytes = self.bytes.borrow();
         let data = bytes.get(&file).ok_or(FileRefusal::NotFound)?;
         out.copy_from_slice(

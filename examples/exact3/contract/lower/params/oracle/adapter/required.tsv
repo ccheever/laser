@@ -1,0 +1,50 @@
+# Adapter source, generated K entry, required suite receipts
+columns.rs	cl_scale_request	contract-lower
+columns.rs	cl_scale_failed
+declarations.rs	cl_var_tokens_tokens_from_parsed	contract-lower
+fold.rs	cl_motion_tokens
+groups.rs	cl_params_owners	contract-lower	exact-core-eval
+motion.rs	cl_motion_is_row	contract-lower
+motion.rs	cl_motion_text	contract-lower
+motion.rs	cl_motion_layout_property_refusal
+motion.rs	cl_motion_folded	contract-lower
+names.rs	cl_params_token_name	contract-lower
+names.rs	cl_params_full_name	contract-lower
+names.rs	cl_params_shown	contract-lower
+names.rs	cl_params_collisions	contract-lower
+names.rs	cl_params_number
+names.rs	cl_params_range	contract-lower
+names.rs	cl_params_declared
+names.rs	cl_params_identities	contract-lower	exact-core-eval
+names.rs	cl_params_tokens	contract-lower	exact-core-eval
+names.rs	cl_params_folds	contract-lower
+owner.rs	cl_params_source	contract-lower	exact-core-eval
+owner.rs	cl_params_source	contract-lower	exact-core-eval
+owner.rs	cl_params_symbolic
+owner.rs	cl_params_scoped
+refusal.rs	cl_var_tokens_refusal	contract-lower
+resolve.rs	cl_params_resolver_new	contract-lower
+resolve.rs	cl_params_resolver_resolve	contract-lower
+resolve.rs	cl_params_resolver_names_a_param	contract-lower
+resolve.rs	cl_params_entries	contract-lower
+run.py	cl_params_unused
+run.py	cl_motion_tokens_and_var_tokens
+scale.rs	cl_scale_values	contract-lower
+scale.rs	cl_scale_values	contract-lower
+scale.rs	cl_scale_sizes	contract-lower
+scale.rs	cl_scale_px
+scale.rs	cl_scale_expanded	contract-lower
+scale.rs	cl_scale_place
+scale.rs	cl_scale_refusal
+shown.rs	cl_params_shown_new
+shown.rs	cl_params_shown_text
+template.rs	cl_motion_template
+vars.rs	cl_var_tokens_whole_var	contract-lower
+vars.rs	cl_var_tokens_host_property
+vars.rs	cl_var_tokens_reads_owner	contract-lower
+vars.rs	cl_var_tokens_rewrite	contract-lower
+vars.rs	cl_var_tokens_rewrite	contract-lower
+vars.rs	cl_var_tokens_fallback_warning	contract-lower	exact-core-eval
+vars.rs	cl_var_tokens_completed	contract-lower
+word.rs	cl_params_found	contract-lower
+word.rs	cl_params_rewrite	contract-lower

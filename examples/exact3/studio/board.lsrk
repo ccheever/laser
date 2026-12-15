@@ -44,8 +44,17 @@ fn studio_revision(s: Slice[u8]) -> StudioRevision:
 			key=(key<<4)|(c-87)
 	return StudioRevision(valid: true, key:)
 
+// Every ABI loan has a u32 length. The empty board still has a header,
+// so zero unambiguously refuses an unrepresentable allocation.
+const SB_MAX_ROWS: u64=536870909
+
+@export_abi
+pub fn studio_fits(n: u64) -> bool:
+	return n<=4294967295
+
 @export_abi
 pub fn studio_size(total: u64) -> u64:
+	if total>SB_MAX_ROWS: return 0
 	return as_u64(SB_HEAD)+total*as_u64(SB_STRIDE)
 
 @export_abi

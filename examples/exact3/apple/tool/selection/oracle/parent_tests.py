@@ -21,6 +21,9 @@ def test_lines(i,r,literal):
     out=", edit scratch: scratch.as_mut_slice()"
     test("prompt_fields",inputs+", "+strings+out,int(r["prompt"]))
     test("header_search",inputs+", derives:, "+strings+", router: "+str(r["router"]).lower()+out,int(r["search"]))
+    cap=len(r["parents"])+15*(len(r["bindings"])//24)
+    lines.append(f"\tvar pin: FixedArray[u32, {cap}]=fixed_new()")
+    test("pinned_headers",inputs+", derives:, "+strings+", edit scratch: pin.as_mut_slice()",int(r["pinned"]))
     return "\n".join(lines+["\treturn true\n"])
 
 def comparison(r):
@@ -41,4 +44,10 @@ def comparison(r):
     test("alerts","bindings,code,spans,text","alerts")
     test("prompt_fields","parents,nodes,bindings,code,spans,text,out","prompt","id")
     test("header_search",f"parents,nodes,bindings,derives,code,spans,text,{int(r['router'])},out","search","id")
+    cap=len(r["parents"])+15*(len(r["bindings"])//24)
+    lines.append(f"uint32_t pin[{cap}+1];memset(pin,0x21,sizeof(pin));")
+    call="laser_at_selection_pinned_headers(parents,nodes,bindings,derives,code,spans,text,"
+    for size in [0,cap-1,cap]:
+        result=2 if size<cap else int(r["pinned"])
+        lines.append(f"if({call}(LaserMutSliceU32){{pin,{size}}},&id)||id!={result}||pin[{size}]!=0x21212121)return 1;")
     return lines+["}"]
