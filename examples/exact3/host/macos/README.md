@@ -48,4 +48,7 @@ with optimized Rust and K, including allocation and publication. Compare
 byte counts and contents before timing. Report raw samples in alternating
 order without a performance gate. The real dependent is exact-cli.
 
-Initial interface checkpoint. No implementation, harness or adapter yet.
+K owns executable_name. Other entries are planned. The Rust test harness
+and benchmark use 103 Rust lines and 243 Python lines. The initial scratch
+adapter is 20 Rust lines. None count as ported. Use check.sh build or
+check.sh replay to exercise K without reading the reference sources.

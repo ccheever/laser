@@ -1,0 +1,51 @@
+"""Build the adapter only in a scratch copy. Never edit the reference tree."""
+from pathlib import Path
+import os
+import re
+import shutil
+import subprocess
+
+
+def replace(path, start, end, text):
+    s = path.read_text()
+    i = s.index(start)
+    j = s.index(end, i + len(start))
+    path.write_text(s[:i] + text + s[j:])
+
+
+def overlay(rust, work):
+    root = work / 'exact'
+    shutil.copytree(rust, root, symlinks=True, ignore=shutil.ignore_patterns('.git', 'target'))
+    crate = root / 'host/macos'
+    src = crate / 'src'
+    shutil.copyfile('oracle/adapter/build.rs', crate / 'build.rs')
+    shutil.copyfile(work / 'abi/mac.rs', src / 'mac.rs')
+    shutil.copyfile('oracle/adapter/entry.rs', src / 'adapter.rs')
+    replace(src / 'lib.rs', '    pub fn executable_name(', '\n    }',
+            '    pub fn executable_name(&self) -> String {\n        crate::adapter::executable(&self.name)')
+    with (src / 'lib.rs').open('a') as f:
+        print('\nmod adapter;', file=f)
+    return root
+
+
+def integration(rust, work, scratch):
+    tree = overlay(rust, work)
+    env = dict(os.environ, MAC_K_DIR=str(work), CARGO_NET_OFFLINE='true', RUST_TEST_THREADS='2')
+    results = {}
+    for package in ['exact-macos', 'exact-cli']:
+        args = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast', '-p', package]
+        log = scratch / (package + '.log')
+        print(' '.join(args), flush=True)
+        with log.open('w') as f:
+            result = subprocess.run(args, cwd=tree, env=env, stdout=f, stderr=subprocess.STDOUT)
+        text = log.read_text(errors='replace')
+        counts = re.findall(r'test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;', text)
+        record = dict(command=' '.join(args), status=result.returncode, suites=len(counts))
+        for i, field in enumerate(['passed', 'failed', 'ignored']):
+            record[field] = sum(int(c[i]) for c in counts)
+        if result.returncode:
+            record['failures'] = re.findall(r'^test (.+) \.\.\. FAILED$', text, re.M)
+            record['tail'] = text[-1800:].replace(str(tree), '$OVERLAY').replace(str(scratch), '$SCRATCH')
+        print(record, flush=True)
+        results[package] = record
+    return results

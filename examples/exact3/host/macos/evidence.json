@@ -1,0 +1,73 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    {
+      "command": "$LASER build mac.lsrk --release --lean --emit-abi abi --static-lib libmac.a --json",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O bench.rs -Lnative=. -lstatic=mac",
+      "status": 0
+    },
+    {
+      "command": "./bench $RUST_TREE/host/macos verify",
+      "status": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-macos --message-format=json-render-diagnostics",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 oracle/harvest.rs --extern exact_macos=<cargo artifact> -L <cargo dependencies> -o harvest",
+      "status": 0
+    },
+    {
+      "command": "./harvest $RUST_TREE/host/macos",
+      "status": 0
+    },
+    {
+      "command": "$LASER test replay.lsrk --json",
+      "status": 0
+    },
+    {
+      "command": "$LASER test replay.lsrk --json",
+      "status": 1
+    },
+    {
+      "command": "$LASER test replay.lsrk --json",
+      "status": 1
+    },
+    {
+      "command": "rustc --version",
+      "status": 0
+    }
+  ],
+  "rung1": {
+    "approved": 69,
+    "residual": 43,
+    "ir_hash": "4e48732b357c80b3ed484fb92a25e406bff903fd853fab315da7249a59aad0ea"
+  },
+  "rung2": {
+    "generated": 1000000,
+    "names": 94,
+    "replay": {
+      "ok": true,
+      "passed": 95,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 1728.768
+    },
+    "refused": {
+      "c==95": 9,
+      "b\"ExactApp\"": 6
+    }
+  },
+  "rung3": "pending"
+}

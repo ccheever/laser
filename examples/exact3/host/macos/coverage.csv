@@ -5,7 +5,7 @@ host/macos/src/build.rs,1494,build,untouched,0,,Pending
 host/macos/src/build_tests.rs,143,test,untouched,0,,Pending
 host/macos/src/calls.rs,248,src,untouched,0,,Pending
 host/macos/src/launch.rs,79,src,untouched,0,,Pending
-host/macos/src/lib.rs,406,src,untouched,0,,Pending
+host/macos/src/lib.rs,406,src,partial,2,config.lsrk,Executable name only. Rust owns manifest and all other config work
 host/macos/src/links.rs,1482,src,untouched,0,,Pending
 host/macos/src/links_desktop.rs,1237,src,untouched,0,,Pending
 host/macos/src/links_optional.rs,1337,src,untouched,0,,Pending
