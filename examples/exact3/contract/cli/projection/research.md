@@ -98,7 +98,7 @@ Three native generators each run one million trials.
 
 The [supplementary run](oracle/bench.json) compares 34 cases around
 320 alias hops, 64 levels and 65,536 derive charges. The first 20
-cases in the full run lacked a positive witness for the depth cutoff.
+cases in an earlier run lacked a positive witness for the depth cutoff.
 An initial K depth test returned zero even below the limit. The owner
 had no visible frame. Keep the ownerless inputs and add 14 with a
 visible owner. Check exact and excessive depth in both modes. The
@@ -143,14 +143,15 @@ of already packed inputs from conversion on each call.
 
 | Workload | K/Rust median | Middle 80% | Rust control median | Requested bytes Rust / K |
 |---|---:|---:|---:|---:|
-| Login, integrated | 2.886 | 0.322–2.933 | 0.994 | 2,646 / 11,239 |
-| Badge, integrated | 1.633 | 1.544–1.696 | 1.008 | 3,042 / 7,176 |
-| Login, prepared | 1.785 | 0.762–2.094 | 0.993 | 2,646 / 1,331 |
-| Badge, prepared | 0.991 | 0.932–5.314 | 1.004 | 2,706 / 5,254 |
+| Login, integrated | 2.933 | 2.851–2.995 | 1.007 | 2,646 / 11,239 |
+| Badge, integrated | 1.560 | 1.497–2.608 | 0.983 | 3,042 / 7,176 |
+| Login, prepared | 1.725 | 0.619–3.564 | 0.901 | 2,646 / 1,331 |
+| Badge, prepared | 0.962 | 0.928–0.996 | 1.002 | 2,706 / 5,254 |
 
-The full driver also timed both integrated paths. Its median ratios
-were 4.469 and 1.688. Contention affected the Rust controls as well.
-The prepared Badge median near one comes with a wide spread.
+The prepared Badge result excludes conversion. The adapter still needs
+the input copied and packed on both integrated paths. The control
+spread for the second Rust run was 0.856–2.757 on integrated Badge
+and 0.271–1.567 on prepared login. Contention affects both baselines.
 
 The meter counts Rust allocator requests including reallocations.
 K's inline arena storage (1,024 bytes per live arena), any C allocation
@@ -171,6 +172,10 @@ explicitly kept mutable borrows clear. The numeric layout bytecode
 is harder to review than a Rust enum match. A library of typed field
 layouts and validated shared rows is worth testing before a language
 change. The present measurements do not isolate a compiler cost.
+Update 6 supports shared nested records, some edit loans and private
+function parameters. The production join also shares private constants
+and helpers with the vendored evaluator. Keeping that join preserves
+the shared schema and the caller-owned input lifetimes.
 No language change or sub-RFC recommended in this pass.
 
 This is the author's assessment. The lane brief prohibits independent
