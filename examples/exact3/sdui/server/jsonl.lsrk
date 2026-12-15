@@ -166,3 +166,34 @@ fn ss_line_init(t: Slice[u64],pool: Slice[u8],edit dst: Slice[u8]) -> u64:
 		return ss_screen_builder_try_encode_init(id: b"w",title: pool.tail(as_u32(title)).take(sw_len(title)),digest: 0,sandbox: true,edit dst:)
 	let id=t[i+2]
 	return ss_screen_builder_try_encode_init(id: pool.tail(as_u32(id)).take(sw_len(id)),title: pool.tail(as_u32(title)).take(sw_len(title)),digest: 0,sandbox: true,edit dst:)
+
+// The first 1825 words hold the directory, counters and interned styles.
+@export_abi
+pub fn ss_jsonl_new(edit d: Slice[u64]) -> bool:
+	if d.len<1825: return false
+	for i in 0..<1825:
+		d[i]=0
+	d[9]=1
+	return true
+
+@export_abi
+pub fn ss_jsonl_counter(d: Slice[u64],field: u32) -> u64:
+	if d.len<1825: return 0
+	if field==0: return d[11]
+	if field==1: return d[13]
+	if field==2:
+		if d[9]==0: return 1
+		return d[9]
+	return 0
+
+// Return the exclusive end of a line and the next byte position. Accept
+// CRLF and lone LF without a phantom final line.
+@export_abi
+pub fn ss_line_span(s: Slice[u8],start: u32) -> u64:
+	if start>=s.len: return 0
+	for i in start..<s.len:
+		if s[i]==10:
+			var end=i
+			if i>start and s[i-1]==13: end-=1
+			return sw_span(p: end,n: i+1)
+	return sw_span(p: s.len,n: s.len)

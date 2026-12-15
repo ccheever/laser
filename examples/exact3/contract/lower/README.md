@@ -403,9 +403,9 @@ ledgers. After reviewing their evidence run it with `--write` to retain
 the pinned aggregate counts and promote those rows. Then rerun the root
 check. A group's physical line count may exclude the last empty segment.
 
-Excluded scaffolding at this checkpoint includes 581 Rust, 533 Python,
+Excluded scaffolding at this checkpoint includes 581 Rust, 603 Python,
 220 K, 23 JavaScript and 23 shell lines in the root driver and oracle.
-The root adapter adds 212 Rust and 110 Python lines. The tag harness has
+The root adapter adds 212 Rust and 113 Python lines. The tag harness has
 850 Rust, 272 Python, 201 K, 13 JavaScript and 22 shell lines. Its adapter
 directory holds 582 Rust and 80 Python lines, including projections
 shared with the oracle and a separate probe. Counts exclude data,

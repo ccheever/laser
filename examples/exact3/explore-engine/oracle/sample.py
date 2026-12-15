@@ -7,12 +7,12 @@ tests = {
     'data': ['source_','catalogue_'],
     'bfs': ['bfs_0_1','bfs_1_1','bfs_7_1','bfs_5_2','frontier'],
     'host': ['delivery_order','directory','action_', 'reply_', 'slots_', 'bad_text', 'arm'],
-    'fixture': ['mount', 'controls_', 'controller','names'],
+    'fixture': ['measure_bits','mount', 'controls_', 'controller','names'],
     'subject': ['pending','bindings','queue','gate_','loans','dispatch','publication','bad_text'],
     'check': ['report_', 'expect_', 'retention','controller'],
 }
 if sys.argv[1]=='run':
-    out=Path(os.environ['CARGO_TARGET_DIR'])/'ee_verified'
+    out=Path(os.environ['CARGO_TARGET_DIR'])/'ee_sessions'
     out.mkdir(parents=True,exist_ok=True)
     status=0
     for name in sys.argv[2:] or tests:

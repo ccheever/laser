@@ -30,7 +30,8 @@ pub fn ce_state_points(units: i32) -> u32:
 // A boxed environment is already a complete dependency row. For the
 // default row the first six fields are viewport and safe area, followed
 // by the continuous fold handle and zero region and keyboard handles.
-fn ce_layout_env(boxed: Slice[u32], dimensions: Slice[i32], points: Slice[u32], edit result: Slice[u32]) -> u32:
+@export_abi
+pub fn ce_layout_env(boxed: Slice[u32], dimensions: Slice[i32], points: Slice[u32], edit result: Slice[u32]) -> u32:
 	if boxed.len!=0:
 		if boxed.len!=result.len: return 2
 		for i in 0..<boxed.len: result[i]=boxed[i]
@@ -232,7 +233,8 @@ fn ce_state_modal(rows: Slice[u64], id, sheet: u64) -> bool:
 		if rows[p]==id and (rows[p+1]!=0 or rows[p+2]==sheet): return true
 	return false
 
-fn ce_is_active_modal_slot(held: bool, node: u64, sides: Slice[u64], key: Slice[u8], entries: Slice[u64], sheet: u64) -> bool:
+@export_abi
+pub fn ce_is_active_modal_slot(held: bool, node: u64, sides: Slice[u64], key: Slice[u8], entries: Slice[u64], sheet: u64) -> bool:
 	if held and ce_state_modal(rows: sides, id: node, sheet:): return true
 	if key.len==0: return false
 	var start: u32=0
@@ -305,3 +307,230 @@ pub fn ce_state_forget_log(before: u64, edit header: Slice[u64], edit turns: Sli
 	header[1]=as_u64(saved)
 	header[2]=as_u64(kept)
 	return 0
+
+
+// ABI rows follow the shared record declaration order. Zero denotes an
+// absent optional handle. The caller lends the nonzero slots for the
+// duration of the call and retains only the handles in the new row.
+fn ce_state_unpack_window(row: Slice[u64]) -> CeWindowState:
+	return CeWindowState(viewport: as_u32(row[0]), env: as_u32(row[1]), rooted: as_u8(row[2]), back_to_first_tab: as_u8(row[3]), webpage_origin: as_u32(row[4]), intents: as_u32(row[5]), surface_messages: as_u32(row[6]), app: as_u32(row[7]), seen_auth_epoch: row[8], is_primary: as_u8(row[9]), local_app_scheme: as_u8(row[10]), pending_commands: as_u32(row[11]), resolved_commands: as_u32(row[12]), in_flight: as_u32(row[13]), points: as_u32(row[14]), insets: as_u32(row[15]), body: as_u32(row[16]))
+
+@export_abi
+pub fn ce_state_window_copy(sibling: bool, edit row: Slice[u64]) -> u32:
+	if row.len<17: return 1
+	var value=ce_window_new(viewport: as_u32(row[0]), body: as_u32(row[16]), points: as_u32(row[14]))
+	if sibling: value=ce_window_sibling(ce_state_unpack_window(row))
+	row[0]=as_u64(value.viewport)
+	row[1]=as_u64(value.env)
+	row[2]=as_u64(value.rooted)
+	row[3]=as_u64(value.back_to_first_tab)
+	row[4]=as_u64(value.webpage_origin)
+	row[5]=as_u64(value.intents)
+	row[6]=as_u64(value.surface_messages)
+	row[7]=as_u64(value.app)
+	row[8]=value.seen_auth_epoch
+	row[9]=as_u64(value.is_primary)
+	row[10]=as_u64(value.local_app_scheme)
+	row[11]=as_u64(value.pending_commands)
+	row[12]=as_u64(value.resolved_commands)
+	row[13]=as_u64(value.in_flight)
+	row[14]=as_u64(value.points)
+	row[15]=as_u64(value.insets)
+	row[16]=as_u64(value.body)
+	return 0
+
+fn ce_state_unpack_host(row: Slice[u64]) -> CeHostConfig:
+	return CeHostConfig(facts: as_u32(row[0]), measure: as_u32(row[1]), text_scale: as_u32(row[2]), tier2_driver: as_u32(row[3]), tier2_handle: as_u32(row[4]), column: as_u32(row[5]), image_intrinsics: as_u32(row[6]), platform_dark: as_u8(row[7]), native_button_sizing: as_u8(row[8]), border_grid: as_u32(row[9]))
+
+@export_abi
+pub fn ce_state_host_copy(sibling: bool, edit row: Slice[u64]) -> u32:
+	if row.len<10: return 1
+	var value=ce_host_new(measure: as_u32(row[1]), column: as_u32(row[5]))
+	if sibling: value=ce_host_sibling(ce_state_unpack_host(row))
+	row[0]=as_u64(value.facts)
+	row[1]=as_u64(value.measure)
+	row[2]=as_u64(value.text_scale)
+	row[3]=as_u64(value.tier2_driver)
+	row[4]=as_u64(value.tier2_handle)
+	row[5]=as_u64(value.column)
+	row[6]=as_u64(value.image_intrinsics)
+	row[7]=as_u64(value.platform_dark)
+	row[8]=as_u64(value.native_button_sizing)
+	row[9]=as_u64(value.border_grid)
+	return 0
+
+@export_abi
+pub fn ce_state_session(host, window: Slice[u64], preferences: u32, session: u64, edit dst: Slice[u64]) -> u32:
+	if host.len<10 or window.len<17: return 1
+	let w=ce_state_unpack_window(window)
+	let env=CeBoxedEnv(announced_keyboard: 0, preferences:, env: w.env, font: 0)
+	return ce_session_inputs(host: ce_state_unpack_host(host), window: w, env:, session:, edit dst:)
+
+@export_abi
+pub fn ce_state_setting(boxed: bool, preferences, font, body, setting: u32) -> u32:
+	var w=ce_window_new(viewport: 0, body:, points: 0)
+	if boxed: w.env=1
+	let env=CeBoxedEnv(announced_keyboard: 0, preferences:, env: w.env, font:)
+	if setting==0: return ce_preferences(w:, env:)
+	if setting==1: return ce_font_points(w:, env:, body:)
+	return ce_fold(w:, fold: 1)
+
+@export_abi
+pub fn ce_state_geometry(width: i32, cols: u32, separating: bool, split: Slice[u32], edit dst: Slice[u32]) -> u32:
+	if dst.len<4: return 1
+	let g=ce_split_geometry_at(width:, cols:, separating:, split:)
+	dst[0]=g.width
+	dst[1]=g.dual
+	dst[2]=g.x
+	dst[3]=g.span
+	return 0
+
+// The two callbacks are tier-two session installation and AppKit
+// measurement. A driver borrows a request slot until matching completion.
+// A stale reply cannot clear a live slot. Matched failures spend the slot.
+@export_abi
+pub fn ce_state_hook_begin(edit row: Slice[u64], epoch: u64, op, handle: u32) -> u32:
+	if row.len<5: return 1
+	if row[1]!=0 or op==0 or op>2: return 2
+	if handle==0: return 0
+	if row[0]==0xffffffffffffffff: return 2
+	row[0]+=1
+	row[1]=row[0]
+	row[2]=epoch
+	row[3]=as_u64(op)
+	row[4]=as_u64(handle)
+	return 3
+
+@export_abi
+pub fn ce_state_hook_finish(edit row: Slice[u64], serial, epoch: u64, op, handle, status, count, metric, scale: u32, edit answer: u32) -> u32:
+	if row.len<5: return 1
+	if serial==0 or serial!=row[1] or epoch!=row[2] or row[3]!=as_u64(op) or row[4]!=as_u64(handle): return 2
+	if op==0 or op>2 or handle==0: return 2
+	for i in 1..<5: row[i]=0
+	if status!=0: return status
+	if count!=1: return 2
+	if op==1: answer=handle
+	else: answer=ce_state_scaled_metric(bits: metric, scale:)
+	return 0
+
+// Stop, accept inert, or ask the reader for the parent. Modal slots
+// terminate a walk only after checking their own inert flag.
+@export_abi
+pub fn ce_state_ancestor(selection: u32, present, inert, modal, parent: bool) -> u32:
+	if (selection&1)==0 or not present: return 0
+	if inert: return 1
+	if modal or not parent: return 0
+	return 2
+
+@export_abi
+pub fn ce_state_reset(edit row: Slice[u32]) -> u32:
+	if row.len<5: return 1
+	var m=CeCallMetrics(refusals: row[0], keep_finished: as_u8(row[1]), settled: row[2], ticket_visits: row[3])
+	row[4]=ce_call_metrics_reset(edit metrics: m)
+	row[0]=m.refusals
+	row[1]=as_u32(m.keep_finished)
+	row[2]=m.settled
+	row[3]=m.ticket_visits
+	return 0
+
+// Tagged commands in declaration order. The payload is a scalar for
+// scheme and opacity, a handle for URL, and a one-based row in data for
+// the structured variants. Each data row has eight words. Presence is
+// explicit for Share so a refused share retains its position.
+fn ce_state_command(edit commands: Slice[u32], edit data: Slice[u64], edit count: u32, tag, target, payload: u32, args: Slice[u64]) -> u32:
+	if tag>11: return 2
+	if count>=commands.len/3 or count>=data.len/8: return 1
+	var c=CeHostCommand(tag: as_u8(tag), target: 0, payload: 0)
+	let pos=count*8
+	var n: u32=0
+	if tag==0:
+		if payload>255: return 2
+		c.payload=payload
+	if tag==1: c.target=target
+	if tag==5 or tag==11: c.payload=payload
+	if tag==7 or tag==8:
+		c.target=target
+		n=4
+		if tag==8:
+			if args.len<1 or args[0]>1: return 2
+			if args[0]==1: n=2
+	if tag==9 and payload!=0: n=6
+	if tag==10:
+		c.target=target
+		n=2
+		if args.len<2: return 2
+		for i in 0..<2:
+			if args[i]>4294967295 or (args[i]&0x7f800000)==0x7f800000: return 2
+	if args.len!=n: return 2
+	if n!=0: c.payload=count+1
+	for i in 0..<n: data[pos+i]=args[i]
+	let p=count*3
+	commands[p]=as_u32(c.tag)
+	commands[p+1]=c.target
+	commands[p+2]=c.payload
+	count+=1
+	return 0
+
+fn ce_state_target(row: bool, element: u32, slot: u64) -> CeRevealTarget:
+	if row: return CeRevealTarget(tag: 1, element: 0, row: slot)
+	return CeRevealTarget(tag: 0, element:, row: 0)
+
+fn ce_state_reveal(edit commands: Slice[u32], edit data: Slice[u64], edit count: u32, target: u32, position: CeRevealPosition) -> u32:
+	var args: FixedArray[u64, 4]=fixed_new()
+	args[0]=as_u64(position.tag)
+	if position.tag==1:
+		args[1]=as_u64(position.offset)
+		return ce_state_command(edit commands:, edit data:, edit count:, tag: 8, target:, payload: 0, args: args.as_slice().take(2))
+	args[1]=as_u64(position.block)
+	args[2]=as_u64(position.inline_axis)
+	args[3]=as_u64(position.smooth)
+	return ce_state_command(edit commands:, edit data:, edit count:, tag: 8, target:, payload: 0, args: args.as_slice())
+
+fn ce_state_share(edit commands: Slice[u32], edit data: Slice[u64], edit count: u32, present: bool, share: CeShareRequest) -> u32:
+	var args: FixedArray[u64, 6]=fixed_new()
+	if not present:
+		return ce_state_command(edit commands:, edit data:, edit count:, tag: 9, target: 0, payload: 0, args: args.as_slice().take(0))
+	args[0]=as_u64(share.origin)
+	args[1]=as_u64(share.present)
+	args[2]=as_u64(share.title)
+	args[3]=as_u64(share.text)
+	args[4]=as_u64(share.url)
+	args[5]=as_u64(share.pictures)
+	return ce_state_command(edit commands:, edit data:, edit count:, tag: 9, target: 0, payload: 1, args: args.as_slice())
+
+// Publication retains the three incoming grants. All caches, held keys
+// and optional observers begin empty. The caller supplies fresh storage.
+@export_abi
+pub fn ce_state_publication(scene, generation, sites: u32, edit row: Slice[u64]) -> u32:
+	if row.len<15: return 1
+	let p=ce_publication_new(scene:, generation:, sites:)
+	row[0]=as_u64(p.scene)
+	row[1]=as_u64(p.generation)
+	row[2]=as_u64(p.sites)
+	row[3]=as_u64(p.numbers)
+	row[4]=as_u64(p.last)
+	row[5]=as_u64(p.entries)
+	row[6]=as_u64(p.covered)
+	row[7]=as_u64(p.covered_headers)
+	row[8]=as_u64(p.status)
+	row[9]=p.held_epoch
+	row[10]=p.held_revision
+	row[11]=as_u64(p.native_decision)
+	row[12]=as_u64(p.key_receiver_installed)
+	row[13]=as_u64(p.dialogs)
+	row[14]=as_u64(p.row_pairs)
+	return 0
+
+// 0 no request, 1 request updated text nodes, 2 request the full delta.
+@export_abi
+pub fn ce_state_projection_request(based, edits: bool) -> u32:
+	if not based: return 0
+	if edits: return 2
+	return 1
+
+@export_abi
+pub fn ce_state_diagnostic(action: bool, tag: u8, handle: u32) -> u32:
+	if action: return ce_log_action_refusal(CeReason(tag:, payload: handle))
+	var log=ce_turn_log_new()
+	log.resize_refused=handle
+	return ce_log_resize_refusal(log)

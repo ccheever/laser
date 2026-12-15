@@ -30,7 +30,9 @@ The [handoff](NOTES.md) specifies the calls for world, reads and tree.
 Rust keeps the typed ABI shells, Debug formatting, marker traits, static
 component types and registration in the integration build. The K column
 list drives the static component declarations. The schema probe checks
-them against the reference before compiling the adapter. The Rust store
+them against the reference before compiling the adapter. Every list()
+call consults K for the list ID and each column ID, class and writer.
+The Rust store
 performs its unsafe typed fallback installation after K validates the
 binding. The other core files retain their original implementations.
 
@@ -39,23 +41,42 @@ binding. The other core files retain their original implementations.
 Set LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR per
 [PORTING](../../../PORTING.md). Use a writable build directory. Set
 RUST_TREE to the Exact3 checkout for the oracle and bench. Use the
-workspace toolchain, offline locked Cargo dependencies, Python 3, Node
-and the Bun version in the reference package.json. The script prefers
-the installed version in ~/.bun-<pin>/bin when present.
+pinned workspace toolchain (RUSTUP_TOOLCHAIN=1.100.1), offline locked
+Cargo dependencies, Python 3.9+, Node and the Bun version from the
+reference package.json. Set BUN to the executable if needed. The runner
+also recognizes the versioned installation under HOME. With standalone
+binaries or source archives outside the coordinator environment, supply
+COMPILER_PIN and EXACT3_PIN as full Git commit IDs. The runner otherwise
+uses the coordinator pin files or the source checkouts.
 
 * `./check.sh build` verifies and builds production on native64 and wasm32
-  from K alone. [join](join) follows the shared declarations and digest.
+  from K alone. [join](join) follows the shared declarations, UTF-8 and digest.
 * `./check.sh` also harvests and replays the vectors, checks the world
   interface and seeded edits, replaces both Rust bodies in scratch and
   runs core and drift. It compares two explicitly ignored diagnostic
   tests with the original and runs the ignored release timing case. One
   diagnostic fails in both. See [research](research.md). The last step
-  writes [evidence.json](evidence.json). Logs live in the first printed
-  directory. [samples.hex](oracle/samples.hex) retains representative
+  writes a new evidence.json alongside logs in the first printed scratch
+  directory. The [committed receipt](evidence.json) is a snapshot. [samples.hex](oracle/samples.hex) retains representative
   rows as stream name, zero-based row index and little-endian bytes.
 * `./check.sh bench` prints 11 pairs of elapsed nanoseconds and process
-  peak KiB for 505,000 admissions. It also needs GNU time.
+  peak KiB for 505,000 admissions using the time executable on PATH
+  (GNU time on Linux or BSD time on macOS).
+* `python3 oracle/probe.py` runs the private edge cases on all three
+  arms and compares Wasm with the three packed Rust streams committed
+  under oracle/. The full suite also checks the streams byte for byte
+  against fresh Rust output. To repeat the independent fault checks from
+  this directory, use the commands below. Each copy receives the shared
+  core prelude. It reads all six implementation files from the copy.
 
-The oracle has 1,132 lines of harness code and 451 lines of adapter code
+```bash
+export POSE_SHARED="$(cd .. && pwd -P)"
+while IFS= read -r file; do
+    kmutate "$file" --root . --run 'python3 -B oracle/probe.py' \
+        --out "$CARGO_TARGET_DIR/$file.tsv"
+done < join
+```
+
+The oracle has 1,366 lines of harness code and 499 lines of adapter code
 under oracle/adapter. Counts exclude vectors, generated bindings, the
 top-level runner and all production code. Neither counts as ported Rust.

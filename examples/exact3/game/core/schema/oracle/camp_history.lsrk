@@ -1,0 +1,80 @@
+// Specialization of the Camp fixture. Every Pack shares the immutable
+// setup Table. All Fighter rows append the same tick, so a history owns
+// one append log for them and the resource. Checkpoints copy the log.
+// Four slots: main, retained, opened, loaded. Twelve words per slot
+// (lifetime, confirmed count, automatic confirmation, length, eight ticks).
+fn gc_schema_camp_move(edit bank: Slice[u32], src, dst, lifetime: u32) -> bool:
+	if bank.len<48 or src>3 or dst>3: return false
+	let a=src*12
+	let b=dst*12
+	if bank[a]==0 or bank[a+3]>8: return false
+	if lifetime==0 and bank[b]!=0 and bank[a]!=bank[b]: return false
+	for i in 0..<12: bank[b+i]=bank[a+i]
+	if lifetime!=0:
+		bank[b]=lifetime
+		bank[b+1]=bank[b+3]
+		bank[b+2]=1
+	return true
+
+fn gc_schema_camp_step(edit bank: Slice[u32], slot, steps: u32) -> bool:
+	if bank.len<48 or slot>3 or slot==1: return false
+	let a=slot*12
+	let n=bank[a+3]
+	if bank[a]==0 or n>8 or steps>8-n: return false
+	for i in 0..<steps: bank[a+4+n+i]=n+i
+	bank[a+3]=n+steps
+	if bank[a+2]!=0: bank[a+1]=n+steps
+	return true
+
+@export_abi
+fn gc_schema_camp_event(edit bank: Slice[u32], op, arg: u32) -> u32:
+	if bank.len<48: return GD_NONE
+	if op==0:
+		for i in 0..<48: bank[i]=0
+		bank[0]=1
+		return 0
+	if op==1 and gc_schema_camp_step(edit bank:, slot: 0, steps: arg): return 0
+	if op==2 and gc_schema_camp_move(edit bank:, src: 0, dst: 1, lifetime: 0): return 1
+	if op==3 and gc_schema_camp_move(edit bank:, src: 0, dst: 3, lifetime: 2): return 3
+	if op==4 and gc_schema_camp_move(edit bank:, src: 1, dst: 0, lifetime: 0): return 0
+	if op==5 and gc_schema_camp_move(edit bank:, src: 1, dst: 2, lifetime: 3): return 2
+	if op==6 and gc_schema_camp_step(edit bank:, slot: 2, steps: arg): return 2
+	return GD_NONE
+
+// Resource 700 owns its copy. A Pack's shared Table keeps its initial
+// floats even while the world resource grows. Only even rows have Fighter.
+@export_abi
+pub fn gc_schema_camp_encode(bank: Slice[u32], slot, row: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if bank.len<48 or slot>3 or row>700: return GD_NONE
+	let a=slot*12
+	let n=bank[a+3]
+	if bank[a]==0 or n>8: return GD_NONE
+	var count: u32=2
+	if row==700: count+=n
+	var at=gd_put(edit dst:, at: 0, kind: 3, bits: as_u64(count))
+	at=gd_put(edit dst:, at:, kind: 9, bits: 0x3f000000)
+	at=gd_put(edit dst:, at:, kind: 9, bits: 0x3fc00000)
+	if row==700:
+		for i in 0..<n:
+			let tick=f64_to_f32(u32_to_f64(bank[a+4+i]))
+			at=gd_put(edit dst:, at:, kind: 9, bits: as_u64(f32_to_bits(tick)))
+		return at
+	var extra: u32=0
+	if row%2==0: extra=n
+	at=gd_put(edit dst:, at:, kind: 3, bits: as_u64(extra+3))
+	for i in 0..<3: at=gd_put(edit dst:, at:, kind: 3, bits: as_u64(row))
+	for i in 0..<extra: at=gd_put(edit dst:, at:, kind: 3, bits: as_u64(bank[a+4+i]))
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let size=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(row))
+	at=gd_put(edit dst:, at:, kind: 3, bits: as_u64(size+5))
+	at=gd_copy(edit dst:, at:, src: b"pack ")
+	let bytes=digits.as_slice()
+	return gd_copy(edit dst:, at:, src: bytes.take(size))
+
+fn gc_schema_camp_same(bank: Slice[u32], slot, row: u32, want: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let n=gc_schema_camp_encode(bank:, slot:, row:, edit dst: dst.as_mut_slice())
+	if want.len>96 or n!=want.len: return false
+	let bytes=dst.as_slice()
+	return bytes.eq_at(0, want)

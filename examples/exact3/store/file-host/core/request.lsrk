@@ -8,8 +8,8 @@ pub fn fh_light(bytes, entries: u64) -> bool:
 const FH_OVERHEAD: u64=32
 const FH_COUNT: u64=4
 const FH_HEADER: u64=8
-const FH_SAVED: u64=FH_HEADER-SA_ENTRY_HEADER_BYTES
-const FH_MAX_RECORD: u64=SA_MAX_BATCH_BYTES+FH_OVERHEAD
+const FH_SAVED: u64=FH_HEADER-SAPI_ENTRY_HEADER_BYTES
+const FH_MAX_RECORD: u64=SAPI_MAX_BATCH_BYTES+FH_OVERHEAD
 const FH_REPLAY_BYTES: u64=4194304
 const FH_MAX: u64=18446744073709551615
 
@@ -74,27 +74,27 @@ fn fh_extent(record_bytes: u64, strict: bool) -> u64:
 pub fn fh_admit(request: FhRequest, bounds: FhBounds, mode: u32) -> u32:
 	facets no_gc
 	certify no_alloc
-	if request.bytes<FH_COUNT: return SA_BATCH
+	if request.bytes<FH_COUNT: return SAPI_BATCH
 	let payload=request.bytes-FH_COUNT
-	if payload/(FH_HEADER+1)<request.entries: return SA_BATCH
+	if payload/(FH_HEADER+1)<request.entries: return SAPI_BATCH
 	let encoded=payload-request.entries*FH_SAVED
-	if encoded>SA_MAX_BATCH_BYTES: return SA_BATCH
+	if encoded>SAPI_MAX_BATCH_BYTES: return SAPI_BATCH
 	let light=fh_light(bytes: request.bytes, entries: request.entries)
 	var records=encoded+FH_OVERHEAD
 	var entries=request.entries
-	var extent=fh_extent(record_bytes: records, strict: not light or mode==SA_STRICT)
+	var extent=fh_extent(record_bytes: records, strict: not light or mode==SAPI_STRICT)
 	if not light:
 		let reserved=fh_light_record()
 		records+=reserved
 		entries+=FH_LIGHT_ENTRIES
 		extent+=fh_extent(record_bytes: reserved, strict: true)
-	if records>FH_MAX_RECORD or entries>bounds.max_entries or extent>bounds.pressure: return SA_BATCH
+	if records>FH_MAX_RECORD or entries>bounds.max_entries or extent>bounds.pressure: return SAPI_BATCH
 	var replay=bounds.replay
 	if light: replay=fh_native_options(replay)
 	if not light and records>replay:
-		if bounds.records!=0: return SA_BUSY
+		if bounds.records!=0: return SAPI_BUSY
 	else:
-		if fh_sat(a: bounds.records, b: records)>replay: return SA_BUSY
-	if fh_sat(a: bounds.entries, b: entries)>bounds.max_entries: return SA_BUSY
-	if fh_sat(a: bounds.extent, b: extent)>bounds.pressure: return SA_BUSY
+		if fh_sat(a: bounds.records, b: records)>replay: return SAPI_BUSY
+	if fh_sat(a: bounds.entries, b: entries)>bounds.max_entries: return SAPI_BUSY
+	if fh_sat(a: bounds.extent, b: extent)>bounds.pressure: return SAPI_BUSY
 	return 0

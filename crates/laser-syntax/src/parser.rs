@@ -363,6 +363,18 @@ impl<'a> Parser<'a> {
         params
     }
 
+    // @ref LLP 0041#exact3-correctness-reports — commas are optional in
+    // these two lists. A keyword must advance even if recovery finds no
+    // punctuation or type. The caller already excluded the closing brace.
+    fn member_name(&mut self, what: &str) -> (String, Span) {
+        let pos = self.pos;
+        let name = self.expect_ident(what);
+        if self.pos == pos {
+            self.bump();
+        }
+        name
+    }
+
     fn parse_record_decl(
         &mut self,
         attrs: Vec<Attr>,
@@ -377,7 +389,7 @@ impl<'a> Parser<'a> {
         let mut end = self.peek_span();
         if self.expect(TokenKind::LBrace, "expected `{` for record fields").is_some() {
             while !matches!(self.peek(), TokenKind::RBrace | TokenKind::Eof) {
-                let (fname, fspan) = self.expect_ident("field name");
+                let (fname, fspan) = self.member_name("field name");
                 self.expect(TokenKind::Colon, "expected `:` after field name");
                 let ty = self.parse_type_expr();
                 let sp = fspan.merge(ty.span());
@@ -411,7 +423,7 @@ impl<'a> Parser<'a> {
         let mut end = self.peek_span();
         if self.expect(TokenKind::LBrace, "expected `{` for sum variants").is_some() {
             while !matches!(self.peek(), TokenKind::RBrace | TokenKind::Eof) {
-                let (vname, vspan) = self.expect_ident("variant name");
+                let (vname, vspan) = self.member_name("variant name");
                 let mut fields = Vec::new();
                 let mut vend = vspan;
                 if self.eat(TokenKind::LParen).is_some() {

@@ -1,0 +1,3 @@
+record CamRectResult:
+	status: u32
+	rect: GcRect

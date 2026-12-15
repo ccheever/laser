@@ -87,8 +87,12 @@ fn dash_piece(edit w: DashWalk,index,end: u32,edit m: DashMeter) -> bool:
 	facets no_gc, fuel
 	var pos=w.piece
 	while pos<=index:
+		if pos==end: break
 		if not dash_next(edit m:,edit pos:,end:,around: false): return false
 		w.piece=pos
+	if pos==0:
+		m.error=DASH_NO_PIECE
+		return false
 	return true
 
 // The painter takes a move and a cubic. Its first point also spends

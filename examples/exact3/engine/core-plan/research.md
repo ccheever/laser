@@ -447,3 +447,20 @@ operations passed 19/19 with 477 certified and 468 residual sites.
 The enlarged helper graph passed all seven stages with 1,487 certified
 and 1,657 residual checks. The adapted phases test also passed 4/4
 active cases with the same retained byte counts as the fifth run.
+
+## Joined group manifests at 57ddbe47c
+
+Bytecode, display and links now list their dependencies in join.txt.
+The old lead projections would duplicate 34 names. Removed the
+overlap and checked every function, record, sum and constant name
+for collisions before invoking the compiler. This also catches
+duplicate constants which can silently select a later definition.
+The graph now uses the same provider projections as the group
+checks. All seven joined stages passed. Lean certified 2,392 of
+5,016 sites and left 2,624 checked. The native import graph certified
+181/181 and passed 1/1. Neither a link nor a successful group replay
+establishes runtime coverage for the entire graph.
+
+The ledger accepts space-separated and semicolon-separated group
+paths and validates each file. The 332 production vendor files match
+their upstream copies, including the numbered base snapshots.

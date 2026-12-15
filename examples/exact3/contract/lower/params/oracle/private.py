@@ -25,4 +25,5 @@ def prepare(tree,work):
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('var_tokens'))+'];')
     emit('scale', '''use exact_kernel_style::style::{scale,metrics::Column};
     struct LowerCx { scale_declared: Vec<String> }
-    '''+items('scale','declare','values','px','sizes'))
+    '''+items('scale','declare','values','px','sizes','columns','shadow_columns','by_column','expanded','place')+
+         '\nuse exact_forma as forma;\n'+(Path(__file__).parent/'adapter/columns.rs').read_text())
