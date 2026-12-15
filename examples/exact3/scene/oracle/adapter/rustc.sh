@@ -4,7 +4,7 @@ if [[ "$*" == *"--crate-name build_script_build "* && ( "$CARGO_PKG_NAME" = exac
     exec "$@" -L "dependency=$TMPDIR" --extern "scene_k=$TMPDIR/libscene_k.rlib"
 fi
 case " $* " in
-    *" --crate-name exact_scene "*|*" --crate-name exact_scene_images "*)
+    *" --crate-name kotlin_layout "*|*" --crate-name exact_scene "*|*" --crate-name exact_scene_images "*)
         exec "$@" -L "dependency=$TMPDIR" --extern "scene_k=$TMPDIR/libscene_k.rlib";;
     *) exec "$@" -L "dependency=$TMPDIR";;
 esac
