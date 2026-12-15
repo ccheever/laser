@@ -1,25 +1,3 @@
-// Example 0 Drift, 1 Wharf, 2 Lantern Field. Indices 0..3 carry the
-// initial seed, viewport and moth count. The inputs are constants of
-// the corresponding fixture crates, not native host configuration.
-@export_abi
-pub fn gn_example(game: u32, drift: u64, width, height: u32, edit plan: Slice[u64]) -> bool:
-	if plan.len<4 or game>2: return false
-	plan[3]=0
-	if game==0:
-		plan[0]=drift
-		plan[1]=544
-		plan[2]=544
-	if game==1:
-		plan[0]=1
-		plan[1]=as_u64(width)
-		plan[2]=as_u64(height)
-	if game==2:
-		plan[0]=0x1a173f13
-		plan[1]=960
-		plan[2]=640
-		plan[3]=200
-	return true
-
 // The renderer decodes the table and lends the exact remainder. Only
 // the lowercase hexadecimal digest of that remainder is accepted.
 @export_abi

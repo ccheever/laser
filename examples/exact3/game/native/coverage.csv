@@ -9,7 +9,7 @@ game/native/examples/lantern-field.rs,25,example,partial,1,launch.lsrk,"K select
 game/native/examples/live-atlas.rs,26,example,partial,1,examples.lsrk,K recognises check flag. Rust starts editor.
 game/native/examples/support/bundle.rs,26,example,partial,1,bundle.lsrk,K requests path and read operations and emits errors. The host holds OS paths and byte handles. Rechecking integration.
 game/native/examples/support/drift_baked.rs,27,example,partial,1,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls. K orders bundle lookup, attachment and failure."
-game/native/examples/support/wharf_baked.rs,28,example,partial,1,examples.lsrk,K owns seed and initial size. Rust creates typed arguments and launches the game.
+game/native/examples/support/wharf_baked.rs,28,example,partial,1,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls. K orders bundle lookup, attachment and failure."
 game/native/examples/support/wharf_keys.rs,26,example,partial,1,wharf.lsrk,K emits all player action and key bytes and the picture size. The host forwards to Bindings. Rechecking integration.
 game/native/examples/wharf-metal.rs,85,example,partial,1,examples.lsrk,K checks pin against manifest SHA-256. Rust decodes shader table and dispatches.
 game/native/examples/wharf-vulkan.rs,40,example,partial,1,examples.lsrk,K platform gate only. Rust installs pinned Vulkan manifest and dispatches.
