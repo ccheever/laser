@@ -51,7 +51,7 @@ def probes(s,flags,run,e):
     del os.environ["CP_TRACE"]
     assert trace.read_bytes()==Path("oracle/scenes.bin").read_bytes()
     e["bound_scene_bytes"]=trace.stat().st_size
-    for probe in ('draw','roots','shaded'):
+    for probe in ('draw','roots','shaded','float','parameters'):
         run('rustc',*flags,'--extern',f"k_painter={s}/libk_painter.rlib",
             f'oracle/{probe}.rs','-o',s/probe)
     draws,error=run(s/'draw').strip().split(' ',1)
@@ -70,6 +70,20 @@ def probes(s,flags,run,e):
     assert sum(row['inputs'] for row in stats.values())>=1_000_000
     e['shader_cases']=dict(seed='9e3779b97f4a7c15',cases=stats)
     print('shaders',stats,flush=True)
+    seed,*counts=run(s/'float').split()
+    cases,slots,edges,calls,errors,commands,values,shaded,pixels=map(int,counts)
+    assert cases>=1_000_000 and calls==2*cases and 0<errors<calls
+    assert slots>0 and edges>=7 and values>=4*pixels>0 and commands>=shaded>0
+    e['float_recordings']=dict(seed=seed,inputs=cases,operand_slots=slots,edges_per_slot=edges,
+        callbacks=calls,refused=errors,commands=commands,values=values,shaded=shaded,pixels=pixels)
+    print('float recordings',e['float_recordings'],flush=True)
+    seed,*counts=run(s/'parameters').split()
+    linear,radial,conic,missing,angles,colors,samples=map(int,counts)
+    assert min(linear,radial,conic)>0 and linear+radial+conic==angles==colors>=1_000_000
+    assert 0<missing<colors and 0<samples<=colors
+    e['float_gradients']=dict(seed=seed,linear=linear,radial=radial,conic=conic,
+        absent_offsets=missing,angle_and_dither_pairs=angles,colors=colors,samples=samples)
+    print('float gradients',e['float_gradients'],flush=True)
     out=run(s/'generated')
     lists,bad_lists,callbacks,bad_callbacks,images,invalid=map(int,out.split())
     assert min(lists,callbacks,images)>=1_000_000
