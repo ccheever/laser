@@ -87,6 +87,16 @@ def original_tests():
         "cargo","test","--offline","--locked","-p","contract-lower",cwd=tree))}
 
 
+def wide_bounds():
+    path = svg/"src/css.rs"
+    saved = path.read_text()
+    try:
+        path.write_text(saved + Path("oracle/wide.rs").read_text())
+        return passing(cargo("--lib","--","--exact","css::wide_bounds"))
+    finally:
+        path.write_text(saved)
+
+
 def dump(label):
     output = d / label
     output.unlink(missing_ok=True)
@@ -132,6 +142,7 @@ shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","ta
 (svg/"src/lib.rs").touch()
 (svg/"tests").mkdir(exist_ok=True)
 baseline = original_tests()
+results['wide_bounds'] = wide_bounds()
 entry_tests = trace_calls(svg,run,stock=True)
 results["stock_missing_calls"]=entry_tests
 harvest = svg/"tests/harvest.rs"
@@ -175,6 +186,7 @@ assert Path("oracle/documents.sha256").read_text().splitlines()==answers, "docum
 adapted = original_tests()
 assert adapted==baseline, {k:set(v)^set(baseline[k]) for k,v in adapted.items()}
 results["rung3"] = {k:len(v) for k,v in adapted.items()}
+assert wide_bounds()==results['wide_bounds']
 assert calls(svg,run)==entry_tests
 results["ffi_returns"]=trace_calls(svg,run)
 results["generated"] = generated(svg,rust,run)
