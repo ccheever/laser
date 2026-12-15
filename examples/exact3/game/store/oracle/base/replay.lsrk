@@ -1,0 +1,6 @@
+fn gs_replay_rounded(data: Slice[u8]) -> bool:
+	let count=data.len/8
+	for i in 0..<count:
+		let at=i*8
+		if gs_rounded(data.read_u32_le(at))!=data.read_u32_le(at+4): return false
+	return true
