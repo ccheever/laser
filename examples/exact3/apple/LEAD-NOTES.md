@@ -147,3 +147,24 @@ and window_nav from windows.lsrk. Use one K byte arena for the URL
 and target and a separate one for exported navigation. The three u32
 fields are byte lengths. Replace the two retained strings and Vec.
 A failed replacement leaves every previously published byte intact.
+
+### Canvas, session and window
+
+Import AppleFrame, AppleRowInfo, AppleDrawCommand and AppleDrawing
+from types.lsrk. Import AppleFrameRow, frame_begin, frame_append,
+frame_find and frame_settle from frames.lsrk. Replace Frame.rows and
+each command Vec with the K row arena and a single command arena.
+Stage a command run before appending the row. Pass its starting index.
+Error rows have no commands. Keep the paired acknowledgements with
+the engine and clear the pending token once on settlement.
+
+### Gestures, snapshot and session
+
+Import AppleReorderRow and AppleSpan from types.lsrk. Import AppleVisited,
+reorder_collect, reorder_find, reorder_id and reorder_clear from
+reorder.lsrk. Replace the visitor's Vec of row and string pairs with
+the two K arenas. Validate the complete UTF-8 loan before collection.
+The id_len field splits the ID from its optional group. It does not
+limit the number of bytes to retain. A failed append rolls back both
+arenas. Clear after the descriptor projection finishes. This does not
+change the visitor ABI, the gesture operation range or the frozen row.
