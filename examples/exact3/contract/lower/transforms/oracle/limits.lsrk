@@ -24,6 +24,8 @@ pub fn test_cl_transforms_projection() -> bool:
   if cl_tx_check_tree(data: data.take(5), tree:, attrs:): return false
   if cl_tx_attr(data:, tree:, attrs:, node: 1, name: b"id", last: false)!=0: return false
   if cl_tx_attr(data:, tree:, attrs:, node: 1, name: b"id", last: true)!=4: return false
+  if cl_a11y_merge_mark_merged_view(data:, tree:, attrs:, edit frames: f.as_mut_slice().tail_mut(1), edit dst: d.as_mut_slice())!=2: return false
+  if cl_a11y_merge_mark_merged_view(data:, tree:, attrs:, edit frames: f.as_mut_slice(), edit dst: d.as_mut_slice().tail_mut(7))!=2: return false
   if cl_lower_a11y_merge(data:, tree:, attrs:, edit frames: f.as_mut_slice().tail_mut(1), edit dst: d.as_mut_slice())!=2: return false
   if cl_lower_a11y_merge(data:, tree:, attrs:, edit frames: f.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
   if cl_tx_op(edit dst: d.as_mut_slice(), op: 1, node: 1, a: 0, b: 0, c: 0)!=2: return false
@@ -160,3 +162,34 @@ pub fn test_cl_transforms_inputs_0() -> bool:
   let missing=cl_a11y_merge_inputs(data:, templates: keys.as_slice().take(1), keys: keys.as_slice(), target: 5, edit selected: ids.as_mut_slice())
   if missing!=0: return false
   return cl_a11y_merge_inputs(data:, templates: keys.as_slice(), keys: keys.as_slice(), target: CL_NONE, edit selected: ids.as_mut_slice().tail_mut(1))==0xffffffffffffffff
+
+pub fn test_cl_transforms_command_space_0() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u32,1]=fixed_new()
+  let empty=w.as_slice().take(0)
+  var scratch: FixedArray[u8,2]=fixed_new()
+  var tag: FixedArray[u8,2]=fixed_new()
+  var dst: FixedArray[u8,80]=fixed_new()
+  if cl_native_check_command(data: b"", json: b"{}", fields: empty, nodes: empty, attrs: empty, declared: true, call: true, edit scratch: scratch.as_mut_slice().tail_mut(1), edit tag: tag.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_native_check_command(data: b"", json: b"{}", fields: empty, nodes: empty, attrs: empty, declared: true, call: true, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice().tail_mut(1), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_native_check_command(data: b"", json: b"{}", fields: empty, nodes: empty, attrs: empty, declared: true, call: true, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE
+
+pub fn test_cl_transforms_visit_0() -> bool:
+  facets no_gc, fuel
+  var f: FixedArray[u32,7]=fixed_new()
+  if cl_swipe_rows_visit(first: 0, end: 2, context: 0, edit frames: f.as_mut_slice())!=0: return false
+  if cl_swipe_rows_visit(first: 2, end: 3, context: 4, edit frames: f.as_mut_slice().take_mut(4))!=0xfffffffffffffffe: return false
+  if cl_swipe_rows_visit(first: 2, end: 3, context: 4, edit frames: f.as_mut_slice())!=0x400000002: return false
+  if cl_swipe_rows_visit(first: 3, end: 4, context: 128, edit frames: f.as_mut_slice())!=1: return false
+  return cl_swipe_rows_visit(first: 4, end: 4, context: 0, edit frames: f.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_cl_transforms_identity_0() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,6]=fixed_new()
+  var b: FixedArray[u32,3]=fixed_new()
+  a[0]=23
+  b[2]=0x80000000
+  if not cl_tx_expr_equal(data: b"", left: a.as_slice(), right: b.as_slice()): return false
+  a[5]=0x7ff80000
+  b[2]=0x7ff80000
+  return not cl_tx_expr_equal(data: b"", left: a.as_slice(), right: b.as_slice())
