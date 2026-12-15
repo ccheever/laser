@@ -10,3 +10,5 @@ accept	delivery and	true and
 pause	paused: counts[3]=1	paused: counts[3]=0
 count	counts[0]+1	counts[0]+2
 close	s[5]=0	s[5]=1
+begin	origin: s[8]	origin: s[7]
+room	count:, edit request:	count: 0, edit request:

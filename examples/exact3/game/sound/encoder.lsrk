@@ -6,7 +6,7 @@ pub fn snd_copy(src: Slice[u8], edit dst: Slice[u8]) -> u32:
 	return src.len
 
 // State words: reader, rate, restart, known, history, active, serial,
-// revision, last tick, hz. Audio supplies the opaque stream and ledger.
+// revision, last tick, hz. Audio supplies the stream routines and public ledger.
 @export_abi
 pub fn snd_init(edit s: Slice[u64], edit counts: Slice[u64], token: u64) -> u32:
 	for i in 0..<10: s[i]=0
