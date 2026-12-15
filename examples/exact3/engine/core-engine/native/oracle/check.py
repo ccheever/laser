@@ -142,7 +142,6 @@ def faults():
 
 def main():
     global report
-    from adapter_run import integrate
     stage=sys.argv[1] if len(sys.argv)>1 else 'all'
     assert stage in ('all','bench','k','join','oracle','integrated','mutations')
     report=dict(host=platform.platform(),rustc=run('rustc','--version'),compiler=pin('compiler'),exact3=pin('exact3'),
@@ -182,6 +181,7 @@ def main():
                 from probes import generated
                 report['rungs'][2]['generated']=generated()
         if stage in ('all','integrated'):
+            from adapter_run import integrate
             from overlay import env
             report['rungs'][3]=dict(RUSTFLAGS=env['RUSTFLAGS'],results=integrate(report['rungs'][2]))
         if pending:
