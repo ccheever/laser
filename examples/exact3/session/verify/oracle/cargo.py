@@ -8,7 +8,9 @@ import sys
 import shutil
 
 out = Path(sys.argv[1]).resolve()
-from integrate import scene_bridge
+from integrate import scene_bridge,fact_names
+fact_names(out)
+shutil.copyfile("oracle/adapter/facts.rs",out/"k_facts.rs")
 scene_bridge(out)
 os.environ['VFY_BUILD']=str(out)
 tree = Path(os.environ['RUST_TREE']).resolve()

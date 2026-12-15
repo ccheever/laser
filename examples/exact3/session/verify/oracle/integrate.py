@@ -7,6 +7,12 @@ import shutil
 import subprocess
 import sys
 
+def fact_names(dst):
+    with (dst/'fact_names.rs').open('w') as f:
+        for key in ('PARAMETER','UNMATCHED'):
+            value=re.search('const VFY_'+key+r': Slice\[u8\]=b"([^"]+)"',Path('facts.lsrk').read_text())[1]
+            print(f'pub const {key}: &str = "{value}";',file=f)
+
 def journal_bridge(dst):
     name=re.search(r'const VFY_JOURNAL: Slice\[u8\]=b"([^"]+)"',Path('child.lsrk').read_text())[1]
     (dst/'journal_name.rs').write_text(f'pub const JOURNAL: &str = "{name}";\n')
@@ -53,6 +59,7 @@ path = "lib.rs"
     for path in Path('oracle/adapter').glob('*.rs'):
         shutil.copyfile(path,package/'src'/path.name)
     scene_bridge(package/'src')
+    fact_names(package/'src')
     # CLOSED_STATICS alone is a Rust constant. The implementation and its
     # comparison use K data at run time. Never read the original Rust table.
     table = re.findall(r'path, b: b"([^"]+)"\) and vfy_same\(a: name, b: b"([^"]+)"\): return (\d+)',Path('inventory.lsrk').read_text())
