@@ -245,3 +245,20 @@ capacity, 1536 bytes of row capacity and 376 bytes for the ordinal table.
 The linear lookup can make a state quadratic. Compare a byte-key index
 with collision checking on larger states before changing the layout.
 The adapter cost is included. There is no integrated parity claim.
+
+## Replay
+
+[observed] Compared step results and JSON quoting on a million generated
+strings including controls and multi-byte scalars. The live comparison
+checks the checkpoint, input list and key at apps/notes, a refused read
+and a final input which does not close the session. Compile the reference
+crate inside scratch to keep its private module paths and traits intact.
+The probe includes only the adapter it is testing.
+
+[observed] For 2048 conversions of 60 steps per pair, the median time
+difference was −20.7% (−32.4 to −18.2%, control −0.5%). Output string
+capacity was 6780 bytes against 630. The adapter currently lends enough
+space for the worst JSON expansion. A short initial buffer followed by
+retry on expansion could reduce retained capacity. The drive job uses
+16 bytes plus host session handles. This measures no session startup
+or integrated verification cost.

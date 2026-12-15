@@ -12,7 +12,7 @@ session/verify/src/key.rs,250,src,complete,2,key.lsrk,"K owns schema, route and 
 session/verify/src/key_tests.rs,79,test,untouched,0,,Rust oracle only
 session/verify/src/lib.rs,457,src,untouched,0,,Rust owns module
 session/verify/src/properties.rs,458,src,untouched,0,,Rust owns module
-session/verify/src/replay.rs,225,src,untouched,0,,Rust owns module
+session/verify/src/replay.rs,225,src,complete,2,replay.lsrk,"K drives session operations and cleanup policy, claim directory retries, recording, observation and JSON test steps. Rust owns handles and issues selected operations."
 session/verify/src/requests.rs,268,src,untouched,0,,Rust owns module
 session/verify/src/requests_tests.rs,557,test,untouched,0,,Rust oracle only
 session/verify/src/results.rs,419,src,untouched,0,,Rust owns module

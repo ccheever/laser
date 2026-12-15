@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 2166 Rust lines and 607 Python and JavaScript lines. The
-adapter contains 2524 Rust lines before generated bindings and constants.
+oracle contains 2333 Rust lines and 630 Python and JavaScript lines. The
+adapter contains 2810 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -197,3 +197,16 @@ the versioned little-endian encoding and computes its SHA-256. Rust
 materializes the public per-entity counts. The orbit and symmetry test
 groups cover these paths separately. The Rust probe includes source from
 id_and_enum.rs and compares reports for every parseable apps/*/app.contract.
+
+## Session replay
+
+K schedules prefix inputs and settlements, recording, observation,
+journal publication, the optional last input and the caller read. It
+selects the session constructor and close policy. The host owns the
+directory guard and session handles. K renders the exclusive directory
+name from the PID and clock and retries collisions up to the Rust limit.
+Step conversion uses base 006 JSON quoting. The private oracle compiles a
+copy of the verifier sources with a probe appended to its crate root.
+The reference journal and both probes share the original Reached type.
+The integrated build uses the adapter's type. Run replay replay for the
+step, directory, policy and drive cases.

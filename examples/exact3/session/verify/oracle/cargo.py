@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 import subprocess
 import sys
+import shutil
 
 out = Path(sys.argv[1]).resolve()
 from integrate import scene_bridge
@@ -46,7 +47,19 @@ for line in log.splitlines():
 def compile_rs(*args):
     subprocess.run(['rustc','--edition=2021','-O',*args], check=True)
 link = ['-Lnative='+str(out),'-lstatic=vfy']
-for name in ('exact_session_verify','exact_core_engine','serde_json','exact_engine_api','exact_scene','contract_syntax','contract','exact_plan','exact_schema','exact_session','exact_session_host','exact_style_api','exact_engine_carrier'):
+private=out/'private_src'
+package=tree/'session/verify'
+shutil.copytree(package/'src',private,dirs_exist_ok=True)
+with (private/'lib.rs').open('a') as f:
+    probes=json.dumps(str(Path('oracle/private.rs').resolve()))
+    print(f'\n#[path={probes}] mod probes; fn main() {{ probes::run() }}',file=f)
+# Share the reference Reached type at the private Journal boundary.
+adapter=Path('oracle/adapter/replay.rs').read_text()
+a=adapter.index('#[derive(Clone)]')
+b=adapter.index("/// The session's directory")
+(out/'k_replay.rs').write_text(adapter[:a]+"pub use crate::replay::Reached;\n"+adapter[b:])
+manifest=(package/'Cargo.toml').read_text().split('[dependencies]')[1].split('[dev-dependencies]')[0]
+for name in ['exact_session_verify']+[n.replace('-','_') for n in re.findall(r'^([a-z0-9_-]+) = ',manifest,re.M)]:
     link.extend(['--extern',f'{name}={deps[name]}'])
 link.extend(['-Ldependency='+p for p in sorted(paths)])
 bindings = (out/'abi/verifier.rs').read_text()
@@ -60,3 +73,4 @@ for suffix in ['', '_skip']:
     compile_rs('--crate-type=rlib','--crate-name=vfy',src,'-o',rlib)
     for name in ['reference','extended']:
         compile_rs(f'oracle/{name}.rs','--extern','vfy='+str(rlib),*link,'-o',out/(name+suffix))
+    compile_rs(private/'lib.rs','--crate-name=vfy_private','--extern','vfy='+str(rlib),*link,'-o',out/('private'+suffix))

@@ -71,6 +71,7 @@ def describe(log,code):
     return dict(exit=code,passed=sum(int(r[0]) for r in counts),
                 failed=sum(int(r[1]) for r in counts),ignored=sum(int(r[2]) for r in counts),
                 errors=re.findall(r'^error(?:\[\w+\])?: .*',text,re.M),
+                passed_tests=re.findall(r'^test (.+) \.\.\. ok$',text,re.M),
                 failures=re.findall(r'^test (.+) \.\.\. FAILED$',text,re.M))
 
 def integrated(out):

@@ -28,6 +28,8 @@ groups['history']=groups['scene']+['history.lsrk']
 groups['orbit']=groups['scene']+['vendor/base/digest.lsrk','orbit.lsrk']
 groups['symmetry']=groups['scene']+['symmetry.lsrk']
 
+groups['replay']=groups['scene']+['statics.lsrk','vendor/base/json.lsrk','replay.lsrk']
+
 def literal(data):
     if isinstance(data,str):
         data=data.encode()
@@ -61,6 +63,9 @@ def cases(group):
             if typ=='line':
                 kind,count,source,why,expected=args
                 yield f'vfy_fixed_case(kind: {kind},count: {count},source: {literal(source)},why: {literal(why)},expected: {literal(expected)})'
+    elif group=='replay':
+        for x,quoted,ok,y in records('replay'):
+            yield f'vfy_step_case(input: {literal(x)},quote: {str(quoted).lower()},ok: {str(ok).lower()},expected: {literal(y)})'
     elif group=='seed':
         for reason,want in records('seed'):
             yield f'vfy_seed_case(present: {str(reason is not None).lower()},reason: {literal(reason or "")},want: {literal(want or "")})'
@@ -106,6 +111,8 @@ def k_source(path):
     body=Path(path).read_text()
     deps={'vendor/num/writer.lsrk':['num_byte','num_char'],
           'vendor/kernel-style/position_try.lsrk':['ks_append']}
+    if path=='vendor/base/json.lsrk':
+        body='\n'.join(re.search(r'^'+pattern+r'.*(?:\n\t.*)*',body,re.M)[0] for pattern in ['const BASE_JSON_HEX:',r'fn base_escape\(',r'pub fn base_quote\('])
     if path in deps:
         body='\n'.join(re.search(r'^fn '+name+r'\(.*(?:\n\t.*)*',body,re.M)[0] for name in deps[path])
     return body.splitlines()
