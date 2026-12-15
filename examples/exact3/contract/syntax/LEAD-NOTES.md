@@ -15,3 +15,10 @@ assigned directory. Put shared requests under “For the lead” in NOTES.md.
 Only lex had landed. The joined native64 and wasm32 builds passed.
 No shared requests were pending. The cursor owner also writes the CST.
 The parse_cases owner covers all Slate test cases.
+
+## Second merge at a4758abd
+
+Lex and cursor joined from 19 sources. Both native64 and wasm32 built
+without the Rust tree, with 780 of 1,535 sites approved. No other group
+or shared request had landed. The full check is queued behind the first
+corpus sweep. The independent cursor run passed 168 integrated tests.
