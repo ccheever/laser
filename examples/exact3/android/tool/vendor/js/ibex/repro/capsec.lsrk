@@ -1,0 +1,6 @@
+// The epoch advances. Action 3 still needs Vm::revoke_all_caps.
+@export_abi
+pub fn test_ibx_revoke_gap() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64,3]=fixed_new()
+	return ibx_epoch(edit words: w.as_mut_slice(),event: 3)==3 and w[2]==1

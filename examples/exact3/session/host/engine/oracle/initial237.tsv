@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+capture.lsrk	10	1	or	and	SURVIVED	9	if cells==SE_INVALID or capacity==SE_INVALID: return SE_NONE
+capture.lsrk	29	1	index.len<2 or as_u64(item)>=index[0] or item>=(index.len-2)/2	false	refused	8	if index.len<2 or as_u64(item)>=index[0] or item>=(index.len-2)/2: return SE_NONE
+capture.lsrk	48	1	==	!=	SURVIVED	8	if step==4: return 5
+capture.lsrk	61	1	result==2	true	SURVIVED	9	if result==2: return 11
+diagnostic.lsrk	32	1	code==4	false	SURVIVED	7	if code==4: return se_render(fmt: b"a session already runs at \x01", a:, b:, edit dst:)
+diagnostic.lsrk	33	1	code==6	false	SURVIVED	8	if code==6: return se_render(fmt: b"the captured app changed since its last edit; restore it before reopening", a:, b:, edit dst:)
+diagnostic.lsrk	38	1	==	!=	refused	9	if code==11: return se_render(fmt: b"the token edit: the engine answered \x01", a:, b:, edit dst:)
+diagnostic.lsrk	46	1	code==77	true	refused	9	if code==77: return se_render(fmt: b"clock advance refused", a:, b:, edit dst:)

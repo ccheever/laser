@@ -1,0 +1,65 @@
+file	line	class	was	became	result	seconds	source
+navigation/wire.lsrk	7	1	!=	==	refused	4	return (visit&RT_PLACEHOLDER_VISIT_BIT)!=0
+navigation/wire.lsrk	7	2	&	|	refused	3	return (visit&RT_PLACEHOLDER_VISIT_BIT)!=0
+navigation/wire.lsrk	12	2	>>	<<	refused	4	return AhEntryDeltaRow(visit: rows[i], node_id: as_u32(rows[i+1]), outlet: as_u32(rows[i+1]>>32), col_x: as_u32(geom), col_w: as_u32(geom>>32), order: as_u32(rows[i+3]), modal_group: as_u32(rows[i+3]>>32), column: as_u8(flags), presentation: as_u8(flags>>8), selected: as_u8((flags>>16)&1), back_guarded: as_u8((flags>>17)&1), is_back_top: as_u8((flags>>19)&1), is_back_incoming: as_u8((flags>>20)&1))
+navigation/wire.lsrk	12	2	+	-	refused	4	return AhEntryDeltaRow(visit: rows[i], node_id: as_u32(rows[i+1]), outlet: as_u32(rows[i+1]>>32), col_x: as_u32(geom), col_w: as_u32(geom>>32), order: as_u32(rows[i+3]), modal_group: as_u32(rows[i+3]>>32), column: as_u8(flags), presentation: as_u8(flags>>8), selected: as_u8((flags>>16)&1), back_guarded: as_u8((flags>>17)&1), is_back_top: as_u8((flags>>19)&1), is_back_incoming: as_u8((flags>>20)&1))
+navigation/wire.lsrk	15	2	|	&	refused	4	var flags=as_u32(row.selected)|(as_u32(row.back_guarded)<<1)|(as_u32(row.is_back_top)<<3)|(as_u32(row.is_back_incoming)<<4)
+navigation/wire.lsrk	16	1	ah_entries_delta_is_placeholder(row.visit)	true	refused	3	if ah_entries_delta_is_placeholder(row.visit): flags=flags|4
+navigation/wire.lsrk	16	1	ah_entries_delta_is_placeholder(row.visit)	false	refused	4	if ah_entries_delta_is_placeholder(row.visit): flags=flags|4
+navigation/wire.lsrk	16	2	|	&	refused	4	if ah_entries_delta_is_placeholder(row.visit): flags=flags|4
+navigation/wire.lsrk	23	1	rows.len%5!=0	true	refused	3	if rows.len%5!=0: return -2
+navigation/wire.lsrk	23	1	rows.len%5!=0	false	refused	4	if rows.len%5!=0: return -2
+navigation/wire.lsrk	23	1	!=	==	refused	4	if rows.len%5!=0: return -2
+navigation/wire.lsrk	24	1	rows.len==0	false	refused	3	if rows.len==0: return 0
+navigation/wire.lsrk	24	1	rows.len==0	true	refused	3	if rows.len==0: return 0
+navigation/wire.lsrk	24	1	==	!=	refused	3	if rows.len==0: return 0
+navigation/wire.lsrk	26	2	+	-	refused	4	let size=8+36*as_u64(n)
+navigation/wire.lsrk	27	1	size>as_u64(dst.len)	true	refused	4	if size>as_u64(dst.len): return -1
+navigation/wire.lsrk	27	1	>	>=	refused	3	if size>as_u64(dst.len): return -1
+navigation/wire.lsrk	27	1	size>as_u64(dst.len)	false	refused	4	if size>as_u64(dst.len): return -1
+navigation/wire.lsrk	30	1	<	<=	refused	0	for i in 0..<n:
+navigation/wire.lsrk	43	2	+	-	refused	4	dst[pos+34]=ah_nav_flags(row)
+navigation/wire.lsrk	52	1	data.len<8	false	refused	4	if data.len<8: return -2
+navigation/wire.lsrk	52	1	<	<=	refused	3	if data.len<8: return -2
+navigation/wire.lsrk	52	1	data.len<8	true	refused	4	if data.len<8: return -2
+navigation/wire.lsrk	53	1	!=	==	refused	4	if data.read_u32_le(0)!=AH_ENTRIES_TAIL_MAGIC: return -2
+navigation/wire.lsrk	53	1	data.read_u32_le(0)!=AH_ENTRIES_TAIL_MAGIC	false	refused	3	if data.read_u32_le(0)!=AH_ENTRIES_TAIL_MAGIC: return -2
+navigation/wire.lsrk	53	1	data.read_u32_le(0)!=AH_ENTRIES_TAIL_MAGIC	true	refused	3	if data.read_u32_le(0)!=AH_ENTRIES_TAIL_MAGIC: return -2
+navigation/wire.lsrk	53	2	-	+	refused	0	if data.read_u32_le(0)!=AH_ENTRIES_TAIL_MAGIC: return -2
+navigation/wire.lsrk	55	1	>	>=	refused	3	if n>(data.len-8)/36: return -2
+navigation/wire.lsrk	55	1	n>(data.len-8)/36	true	refused	4	if n>(data.len-8)/36: return -2
+navigation/wire.lsrk	55	1	n>(data.len-8)/36	false	refused	3	if n>(data.len-8)/36: return -2
+navigation/wire.lsrk	55	2	-	+	refused	3	if n>(data.len-8)/36: return -2
+navigation/wire.lsrk	56	1	>	>=	refused	3	if n>dst.len/5: return -1
+navigation/wire.lsrk	56	1	n>dst.len/5	true	refused	4	if n>dst.len/5: return -1
+navigation/wire.lsrk	56	1	n>dst.len/5	false	refused	4	if n>dst.len/5: return -1
+navigation/wire.lsrk	57	1	<	<=	refused	0	for i in 0..<n:
+navigation/wire.lsrk	59	1	<	<=	refused	0	for j in 0..<4:
+navigation/wire.lsrk	67	1	<	<=	refused	0	for k in 0..<rows.len/5:
+navigation/wire.lsrk	70	1	(flags&0x80000)==0	false	refused	3	if (flags&0x80000)==0: continue
+navigation/wire.lsrk	70	1	(flags&0x80000)==0	true	refused	3	if (flags&0x80000)==0: continue
+navigation/wire.lsrk	70	1	==	!=	refused	4	if (flags&0x80000)==0: continue
+navigation/wire.lsrk	71	1	==	!=	refused	4	if found!=rows.len or (flags&0x10000)==0 or ah_entries_delta_is_placeholder(rows[i]): return rows.len
+navigation/wire.lsrk	71	1	!=	==	refused	3	if found!=rows.len or (flags&0x10000)==0 or ah_entries_delta_is_placeholder(rows[i]): return rows.len
+navigation/wire.lsrk	71	1	found!=rows.len or (flags&0x10000)==0 or ah_entries_delta_is_placeholder(rows[i])	false	refused	3	if found!=rows.len or (flags&0x10000)==0 or ah_entries_delta_is_placeholder(rows[i]): return rows.len
+navigation/wire.lsrk	71	1	or	and	refused	4	if found!=rows.len or (flags&0x10000)==0 or ah_entries_delta_is_placeholder(rows[i]): return rows.len
+navigation/wire.lsrk	71	1	or	and	refused	4	if found!=rows.len or (flags&0x10000)==0 or ah_entries_delta_is_placeholder(rows[i]): return rows.len
+navigation/wire.lsrk	71	1	found!=rows.len or (flags&0x10000)==0 or ah_entries_delta_is_placeholder(rows[i])	true	refused	4	if found!=rows.len or (flags&0x10000)==0 or ah_entries_delta_is_placeholder(rows[i]): return rows.len
+navigation/wire.lsrk	77	1	!=	==	refused	3	return rows.len%5==0 and ah_nav_unique_top(rows)!=rows.len
+navigation/wire.lsrk	77	1	==	!=	refused	3	return rows.len%5==0 and ah_nav_unique_top(rows)!=rows.len
+navigation/wire.lsrk	77	1	and	or	refused	4	return rows.len%5==0 and ah_nav_unique_top(rows)!=rows.len
+navigation/wire.lsrk	81	1	left.len!=5 or right.len!=5	false	refused	4	if left.len!=5 or right.len!=5: return false
+navigation/wire.lsrk	81	1	false	true	refused	4	if left.len!=5 or right.len!=5: return false
+navigation/wire.lsrk	81	1	!=	==	refused	4	if left.len!=5 or right.len!=5: return false
+navigation/wire.lsrk	81	1	left.len!=5 or right.len!=5	true	refused	4	if left.len!=5 or right.len!=5: return false
+navigation/wire.lsrk	81	1	!=	==	refused	3	if left.len!=5 or right.len!=5: return false
+navigation/wire.lsrk	81	1	or	and	refused	4	if left.len!=5 or right.len!=5: return false
+navigation/wire.lsrk	84	1	and	or	refused	3	return a.modal_group==0 and b.modal_group==0 and a.outlet!=0 and a.outlet==b.outlet and a.column!=b.column
+navigation/wire.lsrk	84	1	==	!=	refused	3	return a.modal_group==0 and b.modal_group==0 and a.outlet!=0 and a.outlet==b.outlet and a.column!=b.column
+navigation/wire.lsrk	84	1	!=	==	refused	3	return a.modal_group==0 and b.modal_group==0 and a.outlet!=0 and a.outlet==b.outlet and a.column!=b.column
+navigation/wire.lsrk	84	1	and	or	refused	4	return a.modal_group==0 and b.modal_group==0 and a.outlet!=0 and a.outlet==b.outlet and a.column!=b.column
+navigation/wire.lsrk	84	1	!=	==	refused	3	return a.modal_group==0 and b.modal_group==0 and a.outlet!=0 and a.outlet==b.outlet and a.column!=b.column
+navigation/wire.lsrk	84	1	and	or	refused	4	return a.modal_group==0 and b.modal_group==0 and a.outlet!=0 and a.outlet==b.outlet and a.column!=b.column
+navigation/wire.lsrk	84	1	==	!=	refused	4	return a.modal_group==0 and b.modal_group==0 and a.outlet!=0 and a.outlet==b.outlet and a.column!=b.column
+navigation/wire.lsrk	84	1	and	or	refused	4	return a.modal_group==0 and b.modal_group==0 and a.outlet!=0 and a.outlet==b.outlet and a.column!=b.column
+navigation/wire.lsrk	84	1	==	!=	refused	4	return a.modal_group==0 and b.modal_group==0 and a.outlet!=0 and a.outlet==b.outlet and a.column!=b.column

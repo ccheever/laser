@@ -13,8 +13,12 @@ MODULES = {
     "labels": ("labels", "diagnostics"),
 }
 SURFACE = {
-    "frames": ("frames",),
     "signature": ("signature",),
+    "frames": ("frames",),
+    "session": ("session",),
+    "conversion": ("conversion",),
+    "properties": ("properties",),
+    "args": ("args",),
 }
 MODULES.update(SURFACE)
 
@@ -34,15 +38,18 @@ TERMINAL = [
     "vendor/host/terminal/image.lsrk",
     "vendor/host/terminal/surface.lsrk",
 ]
-VENDORS = [
+PLAN = ["vendor/plan/" + f + ".lsrk" for f in ("types", "reader", "writer")]
+VALUES = ["vendor/plan/values/" + f + ".lsrk"
+          for f in ("slots", "scalar", "page", "fields", "shared", "text", "value", "encode")]
+LABELS = [
     "vendor/base/text.lsrk",
     "vendor/grants/text.lsrk",
     "vendor/grants/codec.lsrk",
     "vendor/grants/sha256.lsrk",
     "vendor/plan/kernel-helpers/types.lsrk",
     "vendor/plan/kernel-helpers/debug.lsrk",
-    *TERMINAL,
 ]
+VENDORS = [*LABELS, *TERMINAL, *PLAN, *VALUES]
 
 
 def read(*files):
@@ -69,10 +76,16 @@ def suite():
 def focused(name, answers):
     # The hot owner imports types.lsrk directly from its scratch sibling.
     prior = "" if read(implementation(name)).startswith("from ") else read("types.lsrk")
+    if name == "properties":
+        prior = read("surface/session.lsrk")
     if name == "metrics":
         prior += read("vendor/base/text.lsrk")
     if name == "labels":
-        prior += read(*VENDORS[:-len(TERMINAL)])
+        prior += read(*LABELS)
+    if name == "args":
+        prior += read("vendor/base/text.lsrk", *PLAN, *VALUES)
+    if name == "conversion":
+        prior += read("vendor/base/text.lsrk", *PLAN)
     if name == "frames":
         prior += read("vendor/base/text.lsrk", *TERMINAL)
     prefixes = tuple("pub fn test_tui_" + part for part in MODULES[name])

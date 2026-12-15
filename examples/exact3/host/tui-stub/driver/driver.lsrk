@@ -1,0 +1,78 @@
+fn tui_driver_rank(s: Slice[u8]) -> u32:
+	facets fuel
+	if gr_eq(a: s,b: b"sqlite"): return 3
+	if gr_eq(a: s,b: b"net"): return 2
+	return 1
+
+@export_abi
+pub fn tui_driver_profile(running,required: Slice[u8]) -> bool:
+	facets fuel
+	if not gr_utf8(running) or not gr_utf8(required): return false
+	return tui_driver_rank(running)>=tui_driver_rank(required)
+
+@export_abi
+pub fn tui_driver_key(raw: Slice[u8]) -> u32:
+	facets fuel
+	if gr_eq(a: raw,b: b"Control+Alt+z"): return 1
+	if gr_eq(a: raw,b: b"Control+Alt+r"): return 2
+	if gr_eq(a: raw,b: b"Control+Alt+d"): return 3
+	return 0
+
+@export_abi
+pub fn tui_driver_inline(raw: Slice[u8]) -> bool:
+	facets fuel
+	if not gr_utf8(raw): return false
+	let s=raw.tail(gr_skip(s: raw,i: 0))
+	return gr_ci(a: s.take(gr_trim(s)),b: b"inline")
+
+// Parse the two nonnegative host sizes. Only publish a complete pair.
+@export_abi
+pub fn tui_driver_dims(raw: Slice[u8],edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if dst.len<2: return false
+	var pos: u32=0
+	var first: u64=0
+	var n: u64=0
+	for k in 0..<2:
+		if pos<raw.len and raw[pos]==43: pos+=1
+		let start=pos
+		n=0
+		while pos<raw.len and raw[pos]>=48 and raw[pos]<=57:
+			let digit=as_u64(raw[pos])-48
+			if n>1844674407370955161 or (n==1844674407370955161 and digit>5): return false
+			n=(n*10)+digit
+			pos+=1
+		if pos==start: return false
+		if k==0:
+			if pos==raw.len or raw[pos]!=120: return false
+			first=n
+			pos+=1
+	if pos!=raw.len: return false
+	dst[0]=first
+	dst[1]=n
+	return true
+
+// States idle, staging, waiting for idle, probation. Actions stay,
+// abort stage, commit swap, roll back, or publish success.
+@export_abi
+pub fn tui_driver_advance(state: u32,expired,interacting,failed: bool) -> u32:
+	if state==1 and expired: return 1
+	if state==2 and not interacting: return 2
+	if state==3:
+		if failed: return 3
+		if expired: return 4
+	return 0
+
+// Select the next deadline. Input times are relative nanoseconds
+// from the same clock reading. A fault takes priority over a toast.
+@export_abi
+pub fn tui_driver_deadline(state: u32,fault: bool,limit: u64,toast: bool,end: u64) -> u32:
+	if fault: return 1
+	if state==0:
+		if toast: return 4
+		return 0
+	if state==2:
+		if toast and end<20000000: return 4
+		return 3
+	if toast and end<limit: return 4
+	return 2

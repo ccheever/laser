@@ -77,7 +77,10 @@ def main():
     count = replay(folder, program, data)
     portable = program + "\n" + tests(data).replace("pub fn test_", "@export_abi\npub fn test_")
     (folder / "selection_wasm.lsrk").write_text(portable)
-    wasm = compile_k("selection_wasm.lsrk", ["--target=wasm32", "-o", "selection.wasm"])
+    # The Caltrain and Shop fixtures materialize both complete tables
+    # in one test. Their largest combined frame is 95,504 bytes.
+    wasm = compile_k("selection_wasm.lsrk", ["--target=wasm32",
+                      "--wasm-ld-arg=-zstack-size=131072", "-o", "selection.wasm"])
     subprocess.run(["node", root / "oracle/wasm.js", folder / "selection.wasm", str(count)], check=True)
     if sys.argv[1:]:
         return

@@ -737,9 +737,9 @@ a way to test invalid intermediate states. We compared its 2,423
 bytes even for an unpublished plan and disabled each of 94 session
 bindings in a separate process. Every omission caused a mismatch or
 a failed assertion. The session verification approved 2,258 of 3,570
-sites. K initializes the blank plan as well as the generic stacks. The
-scratch view loses the presence bit on invalid all-ones optional IDs
-and its Debug output omits the private indices.
+sites. K initializes the blank plan as well as the generic stacks. This
+revision lost the presence bit on invalid all-ones optional IDs. Its
+Debug output omits the private indices.
 
 The [codec run](codec/evidence.json) replaced all three build functions.
 Seven separate omissions were detected. Every nonconstant lookup now
@@ -806,3 +806,15 @@ per arm and rejected 34 targeted changes. Its full reader approved
 declaration and normalized body stay in separate stores. The ledger
 keeps collection.rs partial while the public errors, write projection
 and substitution are under test.
+
+## Invalid IDs in unvalidated plans
+
+An all-ones ID does not denote a valid row. A public builder can still
+receive it and the caller can inspect the plan before finish. Rust
+preserves the distinction between that value and an empty option.
+Three added stock cases check header router, type element and route
+parent before and after resuming. Each reports BadReference at finish.
+The same cases passed through the linked owner before the 94 omission
+checks. Bit 32 carries the
+presence flag in candidate cells. Header presence travels separately
+to validation. An ordinary wire loan continues to have only 32 bits.

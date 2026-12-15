@@ -1,0 +1,114 @@
+// Requests in order: drain, inspect, charge, resolve, call.
+// 0 stops normally, 6 reports a VM fault, 7 a throw, 8 a missing export.
+// Answer 1 is a pending promise, callable or true. 2 marks an error.
+// Count a call only after resolving a callable and before invocation.
+@export_abi
+pub fn ibx_pump(edit steps: Slice[u64], answer: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if steps.len!=2: return 9
+	let stage=steps[0]
+	var next: u32=0
+	if stage==0: next=1
+	if stage==1:
+		if answer==2: return 6
+		next=2
+	if stage==2 and answer==1: next=3
+	if stage==3:
+		if answer==2: return 6
+		next=4
+	if stage==4:
+		if answer==2: return 7
+		if answer!=1: return 8
+		steps[1]=steps[1]+1
+		next=5
+	if stage==5:
+		if answer==2: return 7
+		if answer==1: next=1
+	steps[0]=as_u64(next)
+	return next
+
+// The only live host slot is 1. Take a temporary strong handle before
+// dispatch, release the table loan, then call the host. Dropping either
+// guard clears the current slot, matching the single-cell Rust binding.
+@export_abi
+pub fn ibx_binding(slot, event: u32) -> u32:
+	if event==1: return 1
+	if event==2: return 0
+	if slot==1: return 1
+	return 0
+
+// Closed request table. The host receives only the requested operation.
+// Error codes are also the message keys below.
+sum IbxCallStep:
+	Check
+	Read
+	Borrow
+	Invoke
+	Allocate
+record IbxCompletion:
+	phase: IbxCallStep
+	ok: bool
+
+fn ibx_after_call(event: IbxCompletion) -> u32:
+	match event.phase:
+		IbxCallStep.Check:
+			if event.ok: return 1
+			return 6
+		IbxCallStep.Read:
+			if event.ok: return 2
+			return 7
+		IbxCallStep.Borrow:
+			if event.ok: return 3
+			return 8
+		IbxCallStep.Invoke:
+			if event.ok: return 4
+			return 9
+		IbxCallStep.Allocate:
+			if event.ok: return 5
+			return 10
+
+@export_abi
+pub fn ibx_callback(stage: u32, ok: bool) -> u32:
+	if stage==0: return ibx_after_call(IbxCompletion(phase: IbxCallStep.Check,ok:))
+	if stage==1: return ibx_after_call(IbxCompletion(phase: IbxCallStep.Read,ok:))
+	if stage==2: return ibx_after_call(IbxCompletion(phase: IbxCallStep.Borrow,ok:))
+	if stage==3: return ibx_after_call(IbxCompletion(phase: IbxCallStep.Invoke,ok:))
+	if stage==4: return ibx_after_call(IbxCompletion(phase: IbxCallStep.Allocate,ok:))
+	return 11
+
+fn ibx_turn_copy(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<s.len: return 0
+	for j in 0..<s.len:
+		dst[j]=s[j]
+	return s.len
+
+@export_abi
+pub fn ibx_turn_text(key: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if key==0: return ibx_turn_copy(s: b"__exact_turn_host",edit dst:)
+	if key==6: return ibx_turn_copy(s: b"this call has no turn host; make it with call_with_turn_host",edit dst:)
+	if key==7: return ibx_turn_copy(s: b"__exact_turn_host takes an operation and a text",edit dst:)
+	if key==8: return ibx_turn_copy(s: b"the turn host is borrowed by its caller; release it before the call",edit dst:)
+	if key==10: return ibx_turn_copy(s: b"out of memory",edit dst:)
+	if key==12: return ibx_turn_copy(s: b"the module exports no pump function `",edit dst:)
+	return 0
+
+// Mint, root, publish, unroot, return slot or fault. On set failure
+// the same unroot request is mandatory before returning the error.
+@export_abi
+pub fn ibx_install(stage: u32, fault: bool) -> u32:
+	if stage==0: return 1
+	if stage==1 and fault: return 6
+	if stage>=1 and stage<4: return stage+1
+	if stage==4 and not fault: return 5
+	return 6
+
+@export_abi
+pub fn ibx_pump_charge() -> u64:
+	return 1000
+
+@export_abi
+pub fn ibx_pending(budget, memory, promise, pending: bool) -> bool:
+	return not budget and not memory and promise and pending

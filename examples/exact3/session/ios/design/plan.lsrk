@@ -1,0 +1,51 @@
+// A frozen encoded plan followed by the proposed CSS. Decode against
+// the original byte window. Text references into this loan stay live
+// across validation and re-encoding. Failed candidates never reach dst.
+@export_abi
+pub fn ios_plan(store: Slice[u8], original: u32, publish: bool, edit rows: Slice[u32], entries, order: Slice[u32], edit scratch, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if original>store.len: return -1
+	let data=store.take(original)
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let err=plan_codec_read(data:, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: false, edit view:, edit spans:, edit tables:, edit cells:)
+	if err.tag!=0: return -1
+	if not publish:
+		let theme=tables.at(PLAN_TABLE_THEME)
+		if theme.rows>rows.len/5: return -2
+		for i in 0..<theme.rows:
+			let row=plan_theme_read(t: theme, cells:, data:, id: i)
+			if row.name.index>=spans.len: return -1
+			let name=spans.at(row.name.index)
+			rows[i*5]=name.offset
+			rows[i*5+1]=name.len
+			rows[i*5+2]=as_u32(row.kind)
+			rows[i*5+3]=row.slices.len
+			rows[i*5+4]=row.value.index
+		return as_i64(theme.rows)
+	if scratch.len<spans.len: return -2
+	let code=data.tail(view.code.offset).take(view.code.len)
+	let bytes=data.tail(view.bytes.offset).take(view.bytes.len)
+	var before: Arena[u8]=arena_new(0)
+	var after: Arena[u8]=arena_new(0)
+	if not plan_structure(header: view.header, tables:, cells:, data:, spans:, text: store, bytes:, code:, edit dst: before, edit values: scratch): return -1
+	for i in 0..<order.len:
+		if order[i]>=entries.len/4: return -1
+		let p=order[i]*4
+		let id=entries[p]
+		let off=entries[p+1]
+		let n=entries[p+2]
+		if id>=spans.len or off>store.len-original or n>store.len-original-off: return -1
+		spans[id]=PlanText(offset: original+off, len: n, lent: true)
+	if not plan_structure(header: view.header, tables:, cells:, data:, spans:, text: store, bytes:, code:, edit dst: after, edit values: scratch): return -1
+	if before.len!=after.len: return 0
+	for i in 0..<before.len:
+		if before.at(i)!=after.at(i): return 0
+	var encoded: Arena[u8]=arena_new(0)
+	if not plan_encode(header: view.header, tables:, cells:, data:, spans:, text: store, bytes:, code:, edit dst: encoded): return -1
+	if dst.len<encoded.len: return -2
+	for i in 0..<encoded.len:
+		dst[i]=encoded.at(i)
+	return as_i64(encoded.len)

@@ -15,7 +15,10 @@ def replay(lines,literal):
     helper+=f'''\tif extent:
 		if gc_authoring_description_numeric_kind({args}node: root)!=numeric: return false
 		let status=gc_authoring_description_check_command_extents({args}defaults: defaults.as_slice(), data: {literal(data)}, root:, edit trace: trace.as_mut_slice(), edit stack: stack.as_mut_slice())
-		return status.code==expected
+		if status.code!=expected: return false
+		var diagnostic: FixedArray[u8, 2048]=fixed_new()
+		let size=gc_content_extent_text(r: status, tool: b"tool", nodes: nodes.as_slice(), spans: spans.as_slice(), names: {literal(names)}, trace: trace.as_slice(), stack: stack.as_slice(), edit dst: diagnostic.as_mut_slice())
+		return size==message.len and gc_content_same(a: diagnostic.as_slice().take(size), b: message)
 	let result=gc_authoring_description_check_command_value({args}root:, bytes: payload, edit stack: stack.as_mut_slice())
 	if result.code!=expected: return false
 	var text: FixedArray[u8, 2048]=fixed_new()
@@ -29,8 +32,8 @@ def replay(lines,literal):
             node,code,raw,error=fields
             args=f'root: {node}, expected: {code}, numeric: 0, payload: {literal(raw)}, message: {literal(error)}, extent: false'
         elif op=='extent':
-            node,kind,code=fields
-            args=f'root: {node}, expected: {code}, numeric: {kind}, payload: b"", message: b"", extent: true'
+            node,kind,code,error=fields
+            args=f'root: {node}, expected: {code}, numeric: {kind}, payload: b"", message: {literal(error)}, extent: true'
         else:
             continue
         tests.append(f'pub fn test_gc_content_{op}_{len(tests)}() -> bool:\n\treturn gc_content_case({args})\n')

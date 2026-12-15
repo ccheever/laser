@@ -1,0 +1,243 @@
+"""Build K independently, query the pinned Rust bodies and compare their answers."""
+import audit, providers, fifo, integration, seeds, start
+import json, os, platform, re, shutil, subprocess, sys
+from pathlib import Path
+
+root = Path.cwd()
+work = Path(os.environ['TMPDIR']).resolve()
+laser = os.environ['LASER']
+mode = sys.argv[1] if len(sys.argv) > 1 else 'check'
+report = dict(host=platform.platform(), compiler=os.environ['K_PIN'],
+              rust_pin=os.environ['EXACT3_PIN'], commands=[])
+
+def run(args, cwd=work, rung=0, negative=False, env=None):
+    args = list(map(str,args))
+    cmd = ' '.join(args).replace(laser,'$LASER').replace(str(root),'$PORT').replace(str(work),'$TMPDIR')
+    cmd = cmd.replace(os.environ.get('RUST_TREE','/unused/'),'$RUST_TREE')
+    if args[0] in ('rustc','rustdoc') and '--extern' in args:
+        cmd = cmd.split('--extern')[0]+'[Cargo artifacts]'
+    row = dict(command=cmd,rung=rung)
+    print(cmd, flush=True)
+    report['commands'].append(row)
+    p = subprocess.run(args, cwd=cwd, capture_output=True, text=True, env=env)
+    row['exit'] = p.returncode
+    if (p.returncode==0)==negative:
+        print(p.stdout[-2000:],p.stderr[-4000:])
+        raise RuntimeError(cmd)
+    return p.stdout
+
+def section(path, start, stop):
+    s=Path('vendor',path+'.lsrk').read_text()
+    i=s.index(start)
+    return s[i:s.index(stop,i)]
+
+def source():
+    return '\n'.join([
+        section('engine/origin-state/time','const OS_MAX_CLOCK','const OS_SEED'),
+        section('engine/origin-state/time','pub fn os_clock','@export_abi'),
+        Path('vendor/engine/origin/types.lsrk').read_text(),
+        section('engine/origin/links','fn eo_from_bits','// Plan facts'),
+        section('engine/origin/links','pub fn eo_unbits','// Digests'),
+        section('apple/links','pub fn apple_links_select','// BorderGrid'),
+        Path('vendor/apple/links.lsrk').read_text().split('// Probe the plan')[1].split('\n',1)[1],
+        section('store/file-host/native/native','pub fn fh_partition_segment','@export_abi'),
+        Path('lib.lsrk').read_text(),
+        Path('collection.lsrk').read_text(),
+        section('base/text','pub fn base_scalar','// Case data'),
+        providers.presentation(),
+        Path('location.lsrk').read_text(),
+        Path('types.lsrk').read_text(),
+        Path('queue.lsrk').read_text(),
+        Path('presentation.lsrk').read_text(),
+        Path('begin.lsrk').read_text(),
+        Path('attempt.lsrk').read_text(),
+        Path('directory.lsrk').read_text(),
+        Path('clock.lsrk').read_text()
+    ])
+
+def build(src):
+    file=work/'queue.lsrk'
+    file.write_text('\n'.join(Path(f+'.lsrk').read_text() for f in ('types','queue','owner')))
+    report['joined']={'owner':audit.joined(file.read_text()),'lib':audit.joined(src)}
+    if (work/'qabi').exists(): shutil.rmtree(work/'qabi')
+    q=json.loads(run([laser,'build',file,'--owner','AoQueue','--release','--lean','--emit-abi',work/'qabi',
+                      '--static-lib',work/'libqueue.a','--json'],rung=1))
+    assert q['verification_mode']=='lean4'
+    a=q['lean_ir']['approved']
+    report['queue_lean']=dict(approved=a,residual=q['lean_ir']['total']-a)
+    file=work/'ao.lsrk'
+    file.write_text(src)
+    abi=work/'abi'
+    if abi.exists(): shutil.rmtree(abi)
+    b=json.loads(run([laser,'build',file,'--release','--lean','--emit-abi',abi,
+                      '--static-lib',work/'libao.a','--json'],rung=1))
+    assert b['verification_mode']=='lean4'
+    report['lean']=dict(approved=b['lean_approved'],residual=b['lean_total']-b['lean_approved'])
+
+def replay(rows,private=True):
+    tests=[]
+    for i,line in enumerate(rows):
+        kind,*a=line.split()
+        if kind=='boot':
+            expr=f'ao_boot(offset: f64_from_bits({a[0]}), elapsed: f64_from_bits({a[1]}))=={a[2]}'
+        else:
+            import replay as generator
+            tests.append(f'pub fn test_ao_{kind}_{i}() -> bool:\n\t'+generator.case(kind,a)+'\n')
+            continue
+        tests.append(f'pub fn test_ao_{kind}_{i}() -> bool:\n\treturn {expr}\n')
+    if not private: return '\n'.join(tests)
+    return '\n'.join(tests)+Path('oracle/begin.lsrk').read_text()+Path('oracle/presentation.lsrk').read_text()+'\n'+Path('oracle/private.lsrk').read_text()+Path("oracle/queue.lsrk").read_text()
+
+def test(src,negative=False):
+    file=work/'ao_tests.lsrk'
+    file.write_text(src)
+    env=os.environ.copy()
+    if sys.platform=='darwin': env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
+    res=json.loads(run([laser,'test',file,'--json'],rung=2,negative=negative,env=env))
+    if negative:
+        assert res['failed']>0
+        return res['failures']
+    assert res['ok'] and res['passed']==src.count('pub fn test_ao_')
+    assert set(res['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    report['tests']=res['passed']
+    report['arms']=res['arms']
+
+def artifacts(tree,features):
+    args=['cargo','test','--locked','--offline','--no-run','--lib','-p','exact-apple-origin','--message-format=json']
+    if features: args+=['--features',','.join(features)]
+    data=run(args,tree)
+    libs={}
+    active=None
+    paths=set()
+    for line in data.splitlines():
+        item=json.loads(line)
+        if item['reason']!='compiler-artifact': continue
+        if item['target']['name']=='exact_apple_origin': active=item['features']
+        for path in item['filenames']:
+            if path.endswith(('.rlib','.dylib','.so')):
+                libs[item['target']['name']]=Path(path)
+                paths.add(Path(path).parent)
+    assert active is not None
+    return libs,paths,active
+
+def overlay(tree,features,additions,adapt=False,optimized=False,native=False):
+    # Resolve Cargo's actual dependency filenames for each feature selection.
+    libs,paths,active=artifacts(tree,features)
+    crate=tree/'apple/origin'
+    out=work/'overlay'
+    if out.exists(): shutil.rmtree(out)
+    shutil.copytree(crate,out)
+    args=['rustc','--test','--edition=2021','--crate-name','exact_apple_origin',out/'src/lib.rs','-o',work/'suite']
+    if adapt:
+        from adapter.install import install
+        start.carrier(work,libs,paths,run)
+        install(out,work)
+        if not optimized: integration.trace(work,out)
+        for rel in ['src/startup_tests.rs', 'tests/support/identifiers.rs', 'tests/support/timer.rs','tests/support/thread_probe.rs']:
+            assert (crate/rel).read_bytes()==(out/rel).read_bytes()
+        assert (out/'src/directory.rs').read_text().split('mod tests {')[1].startswith((crate/'src/directory.rs').read_text().split('mod tests {')[1])
+        args+=['-Ldependency='+str(work),'-Lnative='+str(work),'-lstatic=ao','-lstatic=queue']
+    for name,addition in additions.items():
+        with (out/'src'/name).open('a') as f: f.write('\n'+addition)
+    if native: args+=integration.FLAGS.split()
+    if optimized: args.append("-O")
+    for feature in active: args+=['--cfg',f'feature="{feature}"']
+    for name in re.findall(r'^([\w-]+) = [\{"\d]',(crate/'Cargo.toml').read_text(),re.M):
+        name=name.replace('-','_')
+        if name in libs: args+=['--extern',name+'='+str(libs[name])]
+    for d in sorted(paths): args+=['-L','dependency='+str(d)]
+    env=dict(os.environ,CARGO_MANIFEST_DIR=str(crate))
+    run(args,cwd=crate,env=env)
+    if adapt and not features and not optimized and not native: report['adapter_docs']=integration.docs(work,args,run,env)
+    return work/'suite'
+
+def harvest(tree):
+    exe=overlay(tree,[],{'collection.rs':Path('oracle/collection.rs').read_text(),
+                    'directory.rs':Path('oracle/directory.rs').read_text(),'presentation.rs':'use exact_engine_api::scroll_observation as scroll;\n'+Path('oracle/view.rs').read_text(),'attempt.rs':Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text(),'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
+    log=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
+    rows=re.findall(r'AO (.+)',log)
+    assert rows
+    path=Path('oracle/vectors.txt')
+    assert rows==path.read_text().splitlines()
+    return rows
+
+def generated(tree):
+    libs,paths,_=artifacts(tree,[])
+    args=['rustc','-O','--edition=2021','generated.rs','-Lnative=.','-lstatic=ao',
+          '--extern','exact_apple_session='+str(libs['exact_apple_session'])]
+    for d in sorted(paths): args+=['-L','dependency='+str(d)]
+    shutil.copyfile('oracle/generated.rs',work/'generated.rs')
+    run(args)
+    n,converted,invalid=map(int,run([work/'generated'],rung=2).split())
+    assert n>=1000000
+    report['generated']=dict(per_entry=n,rewritten=converted,invalid_utf8=invalid)
+
+def wasm(suite):
+    (work/'wt.lsrk').write_text(suite.replace('pub fn test_ao_', '@export_abi\npub fn test_ao_'))
+    run([laser,'build','wt.lsrk','--release','--lean','--target=wasm32','-o','test.wasm'],rung=2)
+    report['wasm']=int(run(['node',root/'oracle/wasm.js','test.wasm'],rung=2))
+    assert report['wasm']==report['tests']
+
+def vendor():
+    latest=max(Path('../../base/snapshot').glob('[0-9][0-9][0-9]'))
+    for path in sorted(p for p in Path('vendor').rglob('*') if p.is_file()):
+        rel=path.relative_to('vendor')
+        ref=latest/path.name if rel.parts[0]=='base' else Path('../..')/rel
+        if path.read_bytes()!=ref.read_bytes(): raise ValueError(str(path)+' differs from '+str(ref))
+        if rel.parts[0]=='base': print(path,'snapshot',latest.name)
+    report['snapshot']=latest.name
+
+def main():
+    src=source()
+    if mode in ('view','url','clock','begin','directory','collection'):
+        import focus
+        return focus.focused(mode,src,replay,test)
+    if mode=="fifo": return test(fifo.source())
+    if mode=='seeds':
+        return seeds.check(src,replay(Path('oracle/vectors.txt').read_text().splitlines()),test,report)
+    if mode=='replay':
+        test(src+replay(Path('oracle/vectors.txt').read_text().splitlines()))
+        return
+    build(src)
+    if mode!='owner': start.build(work,laser,run,report)
+    if mode=='build': return
+    if mode!='owner': vendor()
+    report["native_owner_rows"]=fifo.owner(work,run)
+    if mode=='owner': return
+    tree=Path(os.environ['RUST_TREE']).resolve()
+    report['rustc']=run(['rustc','--version']).strip()
+    if mode=="bench":
+        import bench
+        bench.measure(tree,work,run)
+        return bench.integrated(tree,work,overlay)
+    if mode=='native':
+        return integration.native(tree,work,run,overlay,report,[])
+    if mode=='matrix':
+        integration.run_matrix(tree,work,run,overlay,report)
+        print(report['integration'])
+        return
+    rows=harvest(tree)
+    from collections import Counter
+    report['vectors']=len(rows)
+    report['vector_groups']=Counter(row.split()[0] for row in rows)
+    suite=src+replay(rows)
+    report['joined']['startup']=audit.joined((work/'ost.lsrk').read_text())
+    report['joined']['suite']=audit.joined(suite)
+    test(suite)
+    wasm(suite)
+    generated(tree)
+    seeds.check(src,replay(rows),test,report)
+    integration.run_matrix(tree,work,run,overlay,report)
+    import csv
+    with Path('coverage.csv').open() as f:
+        ledger=list(csv.DictReader(f))
+    files={str(p.relative_to(tree)) for p in (tree/'apple/origin').rglob('*.rs')}
+    assert len(files)==len(ledger) and files=={row['rust_path'] for row in ledger}
+    for row in ledger:
+        assert sum(1 for _ in (tree/row['rust_path']).open())==int(row['rust_lines'])
+        assert all(Path(k).exists() for k in row['k_paths'].split())
+        assert int(row['rung'])<=2
+    report['coverage']={str(i):sum(int(r['rung'])==i for r in ledger) for i in range(5)}
+    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+
+if __name__=='__main__': main()

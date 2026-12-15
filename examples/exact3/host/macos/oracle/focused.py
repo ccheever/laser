@@ -4,22 +4,27 @@ from replay import metadata_cases
 name=sys.argv[1]
 paths=['vendor/base/text','bytes','config','validate']
 cases=[]
-if name=="manifest": paths.extend(["vendor/base/fields","vendor/base/number","vendor/base/radix","vendor/base/pull","vendor/base/json"])
-if name=='providers': paths.extend(['vendor/base/fields','vendor/base/number','plist'])
+if name in ["manifest","options"]: paths.extend(["vendor/base/fields","vendor/base/number","vendor/base/radix","vendor/base/pull","vendor/base/json"])
+if name=='providers': paths.extend(['vendor/base/fields','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/json','plist'])
 if name in ['plist','validate']:
-    paths.extend(['vendor/base/fields','vendor/base/number','plist'])
+    paths.extend(['vendor/base/fields','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/json','plist'])
     for case in metadata_cases():
         if ('test_mac_plist_' in case)==(name=='plist'):
             cases.append(case)
 else:
+    if name=="options": paths.append("manifest")
     paths.append(name)
 for part in Path('oracle/protocol.lsrk').read_text().split('pub fn ')[1:]:
     if part.startswith('test_mac_'+name+'_'):
         cases.append('pub fn '+part)
+if name=="plist":
+    from replay import permission_cases
+    cases.extend(permission_cases())
 if name in ['prebuilt','build','admit','resources','documents']:
+    if name=='build':paths.extend(['vendor/base/digest','vendor/base/radix','prebuilt'])
     if name=='prebuilt':
         paths.extend(['vendor/base/digest','vendor/base/radix'])
-    if name=='documents':paths.append('resources')
+    if name=='documents':paths.extend(['resources','vendor/base/fields','vendor/base/number'])
     from more import extra_cases
     cases.extend(c for c in extra_cases() if 'test_mac_'+name+'_' in c)
 assert cases

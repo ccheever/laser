@@ -1,0 +1,39 @@
+const ST_KEY_SEGMENTS: u32=16
+const ST_TYPE_SEGMENTS: u32=16
+const ST_VALUE_NESTING: u32=32
+const ST_ENTITY_NESTING: u32=32
+const ST_INCLUDE_DEPTH: u32=32
+const ST_REFERENCE_KEYS: u32=33
+const ST_EXPANSION: u64=1048576
+const ST_WORD: u32=256
+const ST_TYPE_PATH: u32=4126
+const ST_PATHS_HELD: u64=268435456
+const ST_ROWS_HELD: u64=268435456
+const ST_NEAR_PER_BYTE: u64=64
+
+record StPos:
+	line: u32
+	col: u32
+	byte: u32
+
+record StLexFault:
+	line: u32
+	col: u32
+	reason: u32
+	x: u32
+
+record StParser:
+	i: u32
+	n: u32
+	flags: u32
+	joined: u64
+	part: u32
+	start: u32
+	end: u32
+	error: u32
+	where_at: u32
+
+record StBracket:
+	close: u8
+	row: u32
+	call: u32

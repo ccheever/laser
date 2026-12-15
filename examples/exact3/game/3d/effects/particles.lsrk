@@ -1,0 +1,132 @@
+from "types.lsrk" import G3Request, G3Progress, G3Particles3D, G3Span, G3Emitter3D, G3SpawnShape
+
+@export_abi
+pub fn g3_particles_3d_new(session, generation: u32) -> G3Particles3D:
+	return G3Particles3D(session:, generation:)
+
+// The header stores row count, key bytes in use and both blend counts.
+// Eight words per live row retain key span, view presence and index,
+// blend, looping and end tick. The payload loan lives at the same index.
+@export_abi
+pub fn g3_particles_3d_space(rows, used, extra: u32) -> G3Span:
+	if rows>=536870911 or extra>0xffffffff-used: return G3Span(first: 0, count: 0)
+	return G3Span(first: 4+8*(rows+1), count: used+extra)
+
+fn g3_particles_drop(slot: u32, edit bank: Slice[u32], edit pool: Slice[u8]) -> u32:
+	facets fuel
+	let rows=bank[0]
+	let used=bank[1]
+	let at=4+slot*8
+	let first=bank[at]
+	let n=bank[at+1]
+	let blend=bank[at+4]
+	if first>used or n>used-first or blend>1 or bank[2+blend]==0: return 0xffffffff
+	for i in 0..<(used-first-n):
+		pool[first+i]=pool[first+n+i]
+	for i in 0..<rows:
+		let p=4+i*8
+		if bank[p]>first: bank[p]=bank[p]-n
+	let last=4+(rows-1)*8
+	for i in 0..<8:
+		bank[at+i]=bank[last+i]
+	bank[2+blend]=bank[2+blend]-1
+	bank[0]=rows-1
+	bank[1]=used-n
+	return slot+1
+
+fn g3_particles_skip(op, slot: u32) -> G3Request:
+	return G3Request(serial: 0, generation: 0, op:, target: 0, offset: 0, first: slot, count: 0)
+
+// A complete Changes batch must pass g3_emitter_check before this loop.
+// Requests 1 and 2 remove a render record, with 2 also swap-removing its
+// loan. 3 allocates and 4 updates. The key range determines pose order.
+@export_abi
+pub fn g3_particles_3d_sync(scope, view: u32, key: Slice[u8], present: bool, e: G3Emitter3D, spawn: G3SpawnShape, x, y, z: u32, edit bank: Slice[u32], edit pool: Slice[u8], edit dst: Slice[u32]) -> G3Request:
+	facets fuel
+	let bad=g3_particles_skip(op: 0, slot: 0)
+	if bank.len<4 or key.len==0 or scope>1 or (scope==0 and view!=0): return bad
+	let rows=bank[0]
+	let used=bank[1]
+	if rows>(bank.len-4)/8 or used>pool.len: return bad
+	var slot=rows
+	for i in 0..<rows:
+		let p=4+i*8
+		if bank[p+2]!=scope or bank[p+3]!=view or bank[p+1]!=key.len: continue
+		let first=bank[p]
+		if first>used or key.len>used-first: return bad
+		var same=true
+		for j in 0..<key.len:
+			if pool[first+j]!=key[j]: same=false
+		if same:
+			slot=i
+			break
+	if not present:
+		if slot==rows: return g3_particles_skip(op: 1, slot: 0)
+		if g3_particles_drop(slot:, edit bank:, edit pool:)==0xffffffff: return bad
+		return g3_particles_skip(op: 2, slot:)
+	let deadline=g3_emitter_check(e:, spawn:, x:, y:, z:)
+	if deadline.status!=0 or e.blend>1: return bad
+	let at=4+slot*8
+	if slot==rows:
+		if bank.len-at<8 or key.len>pool.len-used: return bad
+	else:
+		let old=bank[at+4]
+		if old>1 or bank[old+2]==0: return bad
+	if not g3_emitter_encode(e:, spawn:, x:, y:, z:, edit dst:): return bad
+	var op: u32=4
+	if slot==rows:
+		op=3
+		for j in 0..<key.len:
+			pool[used+j]=key[j]
+		bank[0]=rows+1
+		bank[1]=used+key.len
+		bank[at]=used
+		bank[at+1]=key.len
+		bank[at+2]=scope
+		bank[at+3]=view
+	else:
+		let prev=bank[at+4]+2
+		bank[prev]=bank[prev]-1
+	let next=e.blend+2
+	bank[next]=bank[next]+1
+	bank[at+4]=e.blend
+	bank[at+5]=as_u32(e.looping)
+	bank[at+6]=as_u32(deadline.completed)
+	bank[at+7]=as_u32(deadline.completed>>32)
+	return G3Request(serial: as_u64(e.blend)<<60, generation: 1-e.blend, op:, target: e.blend, offset: deadline.completed, first: slot, count: g3_emitter_count(e.count))
+
+@export_abi
+pub fn g3_particles_3d_forget(view: u32, edit bank: Slice[u32], edit pool: Slice[u8]) -> u32:
+	facets fuel
+	if bank.len<4 or bank[0]>(bank.len-4)/8 or bank[1]>pool.len: return 0xffffffff
+	let n=bank[0]
+	for i in 0..<n:
+		let p=4+i*8
+		if bank[p+2]==1 and bank[p+3]==view: return g3_particles_drop(slot: i, edit bank:, edit pool:)
+	return 0
+
+@export_abi
+pub fn g3_particles_3d_until(view: u32, bank: Slice[u32]) -> G3Progress:
+	facets fuel
+	if bank.len<4 or bank[0]>(bank.len-4)/8: return g3_emitter_error(1)
+	var have: u32=0
+	var maximum: u64=0
+	let n=bank[0]
+	for i in 0..<n:
+		let p=4+i*8
+		if bank[p+2]!=0 and bank[p+3]!=view: continue
+		if bank[p+5]!=0: return G3Progress(status: 0, detail: 1, completed: 0xffffffffffffffff, remaining: 0)
+		let end=as_u64(bank[p+6])|(as_u64(bank[p+7])<<32)
+		if end>maximum: maximum=end
+		have=1
+	return G3Progress(status: 0, detail: have, completed: maximum, remaining: 0)
+
+@export_abi
+pub fn g3_particles_3d_draw(ready, colour, linear: bool, blend: u32, bank: Slice[u32]) -> G3Request:
+	if not ready or not colour or not linear or blend>1 or bank.len<4 or bank[2+blend]==0: return g3_particles_skip(op: 0, slot: 0)
+	let start=as_u64(blend)<<60
+	return G3Request(serial: start, generation: 2, op: 1, target: blend, offset: start+0x1000000000000000, first: 0, count: 6)
+
+@export_abi
+pub fn g3_particles_3d_key(key: u64) -> u64:
+	return key

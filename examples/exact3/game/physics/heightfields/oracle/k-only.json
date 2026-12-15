@@ -30,13 +30,13 @@
       "exit": 0
     }
   ],
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
   "k_sha256": "d6e6a2f5f6f801d6be4da6e8504dd43774afbb49b271b8aa595d8f5cdad1cbf3",
   "lean": {
-    "approved": 57,
-    "residual": 60
+    "approved": 58,
+    "residual": 59
   },
-  "vectors_sha256": "95d4f21fd415537a292c9e459a6300599a579d5631d7e03a348b6e158d8db0d4",
-  "three_arm_tests": 40
+  "vectors_sha256": "b7fdf0b21a2220ee6d893810812ac015edd533e117bb3fadb813ef566ade464a",
+  "three_arm_tests": 42
 }

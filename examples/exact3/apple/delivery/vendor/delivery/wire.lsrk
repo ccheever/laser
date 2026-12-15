@@ -1,0 +1,51 @@
+// The adapter writes little-endian lengths and strings from Rust str.
+// Internal offsets are meaningful only in their original immutable packet.
+fn del_word(s: Slice[u8], i: u32) -> u32:
+  facets no_gc
+  return s.read_u32_le(i)
+
+fn del_same(s: Slice[u8], a,b,n: u32) -> bool:
+  facets no_gc, fuel
+  for i in 0..<n:
+    if s[a+i]!=s[b+i]: return false
+  return true
+
+fn del_string_eq(s: Slice[u8], a,b: u32) -> bool:
+  facets no_gc, fuel
+  let n=del_word(s:, i: a)
+  return n==del_word(s:, i: b) and del_same(s:, a: a+4, b: b+4, n:)
+
+fn del_skip(s: Slice[u8], at: u32) -> u32:
+  facets no_gc
+  return at+4+del_word(s:, i: at)
+
+fn del_copy(edit dst: Slice[u8], pos: u32, data: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if pos>dst.len or data.len>dst.len-pos: return 0xffffffff
+  for i in 0..<data.len:
+    dst[pos+i]=data[i]
+  return pos+data.len
+
+fn del_decimal(edit dst: Slice[u8], pos: u32, v: u64) -> u32:
+  facets no_gc, fuel
+  var x=v
+  var k: u32=1
+  while x>=10:
+    x=x/10
+    k+=1
+  if pos>dst.len or k>dst.len-pos: return 0xffffffff
+  x=v
+  for j in 0..<k:
+    dst[pos+k-j-1]=48+as_u8(x%10)
+    x=x/10
+  return pos+k
+
+fn del_json_hash(edit dst: Slice[u8],p: u32,digests: Slice[u8],slot: u32) -> u32:
+  facets no_gc, fuel
+  if p>dst.len or dst.len-p<64: return 0xffffffff
+  let digits: Slice[u8]=b"0123456789abcdef"
+  for i in 0..<32:
+    let b=as_u32(digests[slot*32+i])
+    dst[p+i*2]=digits[b>>4]
+    dst[p+i*2+1]=digits[b&15]
+  return p+64

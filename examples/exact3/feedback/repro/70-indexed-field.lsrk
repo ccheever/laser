@@ -1,0 +1,7 @@
+record Cell:
+	next: u32
+record Cursor:
+	slot: u32
+fn set(edit rows: Slice[Cell], c: Cursor) -> u32:
+	rows[c.slot].next=2
+	return 1

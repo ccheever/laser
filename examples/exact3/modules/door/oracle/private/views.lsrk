@@ -17,4 +17,10 @@ pub fn test_retired_delivery() -> bool:
 	rows[saved].g=1
 	if door_step(edit r: rows,op: 42,x: x.as_slice())!=0: return false
 	let item=rows.at(saved)
-	return item.g==1 and door_count(r: rows,t: 44)==0
+	if item.g!=1 or door_count(r: rows,t: 44)!=0: return false
+	// A direct journal loan can start in slot one, without a target row.
+	var direct: Arena[DoorRow]=arena_new(0)
+	let zero=door_put(edit r: direct,v: door_row(t: 0,a: 0,b: 0))
+	let first=door_put(edit r: direct,v: item)
+	if door_step(edit r: direct,op: 42,x: x.as_slice())!=1: return false
+	return door_step(edit r: direct,op: 42,x: x.as_slice())==0

@@ -1,0 +1,38 @@
+fn sw_test_cursor_seek(page: Slice[u8], op, at: u32, reverse: bool, lo, hi: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op==1: return sw_run_find(page:, level: 1, mode: 0, at:, key: b"")
+	if op==2: return sw_run_find(page:, level: 1, mode: 1, at:, key: b"")
+	if op==3: return sw_run_find(page:, level: 1, mode: 2, at:, key: lo)
+	if op==4: return sw_run_find(page:, level: 1, mode: 2, at:, key: hi)
+	if reverse: return sw_run_find(page:, level: 1, mode: 4, at:, key: b"")
+	return sw_run_find(page:, level: 1, mode: 3, at:, key: b"")
+
+fn sw_test_cursor_walk(page, lo, hi, reads: Slice[u8], low, high: u32, reverse, cache, visited: bool) -> bool:
+	facets no_gc, fuel
+	var started=false
+	var seen: u32=0
+	var at: u32=0
+	var op=sw_cursor_begin(started:, reverse:, cached: cache, scan: false, root: page.len>0, first: b"a", bound: hi, low:, high:)
+	for step in 0..<14:
+		if op==0 or op==8:
+			if op==8: started=true
+			return seen==reads.len and started==visited
+		if op==6 or op==7:
+			if seen>=reads.len or page[at+30]!=reads[seen]: return false
+			seen+=1
+			started=true
+			if op==7: return seen==reads.len and visited
+			op=sw_cursor_begin(started:, reverse:, cached: cache, scan: false, root: false, first: b"", bound: hi, low:, high:)
+			if op!=5: return false
+		let pos=sw_test_cursor_seek(page:, op:, at:, reverse:, lo:, hi:)
+		let found=pos!=SW_NONE
+		if found: at=pos
+		let status=sw_run_descend(found:, beside: op==5, child: false, leaf: true)
+		if found and status!=3: return false
+		if not found and op==5 and status!=1: return false
+		if not found and op!=5 and status!=0: return false
+		if not found:
+			op=sw_cursor_moved(request: op, moved: false, present: false, reverse:, first: b"", lower: lo, upper: hi, low:, high:)
+		else:
+			op=sw_cursor_moved(request: op, moved: true, present: true, reverse:, first: page.tail(at+30).take(1), lower: lo, upper: hi, low:, high:)
+	return false

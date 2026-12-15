@@ -78,17 +78,14 @@ def inventory():
         key = group["group"]
         base = Path(".") if key == "reports" else Path(key)
         table = base / "coverage.csv"
-        if not table.exists() and key not in ("reports", "native") and group["state"]!="done":
-            continue
         entries = list(csv.DictReader(table.read_text().splitlines()))
         owned = group["paths"].split(",")
         assert sorted(r["rust_path"] for r in entries)==sorted(owned), table
         for row in entries:
             path = row["rust_path"]
             assert int(row["rust_lines"])==lines[path], path
-            if key in ("reports", "native"):
-                for file in row["k_paths"].split():
-                    assert (base / file).is_file(), file
+            for file in row["k_paths"].split():
+                assert (base / file).is_file(), file
         by_group[key] = dict(files=len(entries), physical_lines=sum(lines[p] for p in owned))
     return dict(groups=len(groups), files=len(found), physical_lines=sum(lines.values()),
                 lead_files=by_group["reports"]["files"], coverage=by_group)

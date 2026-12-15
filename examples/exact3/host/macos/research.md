@@ -15,8 +15,8 @@ A short loan may contain unpublished bytes. No retry is needed at the
 tested upper bound of max(name length, 8).
 
 [Six raw pairs](bench.json) alternate process order. 470,000 calls per
-sample emitted 3,595,000 bytes. Median Rust and K times were 27.43 ms and
-35.16 ms. Median process peak RSS was 2,899,968 and 2,859,008 bytes.
+sample emitted 3,595,000 bytes. Median Rust and K times were 45.33 ms and
+56.47 ms. Median process peak RSS was 2,932,736 and 2,908,160 bytes.
 That includes runtime and fixture storage. It cannot isolate allocations.
 K was slower in this run. The samples are noisy, lack a same-language
 control and do not measure a complete build. Keep the shipping path.
@@ -45,8 +45,8 @@ one closing brace was missing in the rule list. Restoring the byte made
 
 The Swift and header source fragments are committed as K byte literals.
 The missing Apple tool constants HEADER and VIEW_ONLY_ACK are embedded in
-native_views.lsrk. The two webview policy constants are embedded in
-reader.lsrk with the Mac script policy applied. These inputs are constant
+native_views.lsrk. The two WebView policies now come from the vendored artifact jail.
+reader.lsrk applies the Mac script change to the shared CSP. These inputs are constant
 at this pin. Any replacement must still match the unmodified emitters.
 No host file is opened by K during generation. Repeated sizing and copying
 are extra costs, especially for Swift. Timing above covers names only.
@@ -65,10 +65,11 @@ They cannot measure whether plan selection itself is correct.
 
 Local stand-ins include the Apple tool captured clock and shown bindings,
 header fragments, clipboard and carrier declarations, scene flag constants,
-web policy, schema and contract constants, and static Swift source fragments
+schema and contract constants, and static Swift source fragments
 included by the pinned emitters. These are fixed in K at this pin. The build
 uses no Rust source to recover them. Number formatting is from base 006.
-The projected archive piece and the input object graphs are still Rust.
+Rust supplies the archive piece and object graph projections. K makes
+the piece comparison and appends image source text.
 A native scroll precondition failed even on the stock test binary. An early
 CLI run hit a Unix socket path limit under the nested target directory.
 Use the shorter scratch parent for subprocess temporary directories.
@@ -80,8 +81,8 @@ five XML entities, workspace options, multiple schemes and small fractional
 dimensions. Additional vectors carry 40 window outcomes including signed
 zeros, subnormals and non-finite payloads, 49 identity outcomes and 18 store
 outcomes. Metadata, original names and emitter vectors together passed 413
-three-arm checks. Workspace serialization and the optional menu fragment
-are Rust inputs. Apple tool refusal guidance is a local constant table.
+three-arm checks. At this checkpoint Rust still supplied workspace serialization and
+the optional menu fragment. Both now run in K. Apple tool refusal guidance is a local constant table.
 The code joiner normalizes indentation for base 006 digest and removes
 imports from the joined stream while leaving all vendor files unchanged.
 
@@ -91,9 +92,13 @@ A failed restore retains staging for recovery. Directory enumeration and
 metadata preflight are still Rust. The disk-image loop projects the result
 of try_wait and elapsed nanoseconds. K decides sleep, exit or kill and wait.
 The shim uses saturation above u64 nanoseconds. Digest now uses base 006
-SHA-256 and radix. The prebuilt adapter reads the complete file into memory
-instead of streaming. Large files above the slice limit remain unsupported.
-The name timing says nothing about this memory regression.
+SHA-256 and radix. The initial adapter read the entire archive. This regressed peak memory
+and rejected archives larger than a single loan. The new driver lends
+8 KiB reads to mac_digest_step. K keeps two count words, chaining state
+and a partial block. It returns a retryable short-output result before
+consuming the final input. Differential tests split the 13 SHA vectors at
+their midpoint and check repeated EOF, one-block and two-block padding.
+The benchmark does not measure archive throughput or peak memory.
 
 ## Manifest and providers
 
@@ -118,5 +123,119 @@ dependency, including normalization on case-sensitive filesystems.
 The second overlay replaced links.rs on disk. One source-text test then
 reported a missing areaScroll.writingSettings line, even though the emitted
 links agreed. The new overlay keeps that path untouched and redirects the
-module to k_links.rs. It must be counted as an original source assertion,
-not evidence about K runtime behavior.
+module to k_links.rs. This test remains an original source assertion.
+It cannot establish runtime K coverage.
+
+## Shared providers and leases
+
+At the latest local merge, plan literal resolution and the WebView
+artifact-jail constants were available. The original copies are under
+vendor/plan, vendor/apple and vendor/modules. The joiner checks the
+upstream bytes. For core-plan the local build uses its parent's shared
+types and the bytecode group's own dependency projections. The table
+projector is copied intact from its Rust adapter. Public K query 26
+enumerates app sources. Query 13 follows numeric choices for weights.
+The Mac selector clamps, deduplicates, sorts and uses the dynamic fallback
+after nine weights. The oracle takes the seven weight expressions and
+the list template from the original worker test. This still leaves the
+large feature walk in select.rs and schema-to-wire projections in Rust.
+
+The host provides workspace identifier and literal columns in plan order.
+K records the first match for each manifest identifier and reports a
+referenced duplicate before checking missing names or roles. An empty
+literal on an unrelated node is valid. A seeded length change exposed
+that missing case. Workspace output also compares the serialized JSON
+inside 16 plist fixtures. Sixteen additional plans vary camera and
+microphone purposes, callback schemes and menu keys or removals.
+Each contributes a fragment and an entitlement comparison.
+
+Launch source requests inspect four components without following links,
+open the directory, read a member and request file type only for Swift
+paths. K inserts each accepted path into sorted packed storage. A short
+loan leaves earlier paths unchanged. The shim carries ReadDir and
+DirEntry, supplies capacity and decodes committed paths. Real error
+wording, path handles and iteration over the manifest are still Rust.
+The resource copier has stricter requirements. The shared Linux backend
+cannot provide Darwin descriptor and swap operations here. Neither
+resource collision handling nor Unicode normalization is in this port.
+
+## Evidence limitations
+
+The unmodified cargo tests run in a disposable tree. Most driver and
+plan code remains upstream Rust. A completed call on a test thread
+shows that some of the case ran through K. It cannot establish full
+ownership of that case. The trace only records selected calls. Empty
+cells include ignored cases, the Linux-only path, direct Swift and
+source checks, and missing instrumentation. Sampling does not harvest
+every input of the ignored app and hardware tests. Publication and disk
+polling tests compare K request sequences to explicit expectations.
+There is no full failure and cancellation trace from a stock host.
+
+The 25 local implementation files have individual mutation samples in
+oracle. The native link screen uses the recorded hashes. Other focused
+screens use all three K arms. Of 488 changes, 469 were refused and 18
+had equivalent results for reachable inputs. The remaining manifest
+mutation changed a loop guard from conjunction to disjunction. It
+timed out after 65 seconds. It is excluded from the refusals. The
+mutation-survivors table gives a reason per equivalent case. The normal
+check repeats two additional executable-name faults. A small sample
+cannot establish coverage of all boundaries.
+
+An initial Cargo overlap produced E0463 in rustdoc. A nested temporary
+root was too long for Unix sockets. Exclusive Cargo use and the shorter
+scratch directory removed those failures. The original Swift resting
+offset precondition and CLI fixture message disagreement both reproduced
+in targeted tests on the unmodified Rust checkout.
+The failing assertions, counts and reference commands are retained in
+the evidence. Neither the pinned Rust tree nor its tests were edited.
+
+## Native host probes
+
+[Separate host evidence](host-evidence.json) records the same K IR hash.
+The native adapter and unmodified launch walker returned identical paths
+or error strings on 18 directory states. These include missing components,
+hidden and mis-cased extensions, symlinks, non-regular Swift entries,
+UTF-8 sorting and reversed manifest order. This volume rejected creation
+of an invalid UTF-8 filename with OS error 92. That case runs at the
+completion boundary only. It has no filesystem comparison on this host.
+
+For streaming, SHAKE256 generates a deterministic byte stream. Python
+hashlib supplies independent SHA-256 answers. All 118 combinations of
+input length and read size matched. The largest input was 1,048,577
+bytes. These supplement the Rust digest and three-arm padding cases.
+They do not test a counter carry above four GiB. The benchmark was
+renewed with 9d7587d8 after the compiler update. Both implementations
+ran on a shared machine under load.
+
+The fifth overlay passed 126 macOS tests and failed two. The extra
+failure was hostless.rs:851, which checks the actual spelling of
+exact_core_plan::has_app_sources(plan) in build.rs. Replacing the call
+site changed the text. The adapter now imports the K-backed query module
+under the original dependency name. The compiled fallback expression
+stays intact, including that query and clipboard_writer_required. The
+latter uses core-plan operation 3. The overlay verifies byte equality
+of test files and three inline test modules before running Cargo.
+
+The corrected integration ran all 14 macOS test targets with 128
+passing, zero failing and 77 ignored. The navigation test passed this
+time. Its Swift-only offset assertion is intermittent and was left
+intact. There is no evidence that the adapter affected its outcome.
+The recorded case-level lower bound is 88 of 200, reaching every named
+case in six test files. Of these 200 cases one is compiled only on
+Linux. Six inline tests bring the macOS suite to 205. The adapter
+checks 52 dedicated Rust test files across macOS and CLI plus the three
+macOS inline test modules against the reference before Cargo.
+
+The K release build on 9d7587d8 has 2,944 Lean approvals and 1,819
+residual checks. Residuals include the joined providers. The full
+three-arm replay passed 648 cases with no fuel exhaustion. The two
+name faults caused nine and six failures. Reintegrating after changing
+the Rust import reused differential evidence only after checking equal
+K IR, both pins, host and rustc. No rung 3 credit is claimed.
+
+The final exact-cli overlay passed 166 tests and failed one in 21
+targets. The only failure was every_cli_id_is_produced_by_its_fixture
+for push.evolution-refused. Both the stock and overlay binaries omit
+the word persisted-state that the expected record includes. The
+unmodified dependent therefore still returns status 101. The separate
+repository gate passed in 32.13 seconds after earlier budget timeouts.

@@ -1,0 +1,435 @@
+use crate::{xtc, Refusal, Result};
+use std::io::{ErrorKind, Read};
+
+pub(crate) fn reason(tag: u64, limit: u64, label: &str) -> String {
+    let mut v = vec![0; label.len() + 160];
+    let n = xtc::xtc_http_reason(tag, limit, label.as_bytes(), &mut v).unwrap();
+    assert!(n > 0 && n <= v.len() as u64);
+    v.truncate(n as usize);
+    String::from_utf8(v).unwrap()
+}
+pub(crate) fn name(kind: u32, value: &str) -> Result<String> {
+    let mut dst = vec![0; value.len() + 16];
+    let n = xtc::xtc_transport_name(kind, value.as_bytes(), &mut dst).unwrap();
+    if n == 0 {
+        let (code, tag) = match kind {
+            1 => ("toolchain.commit-invalid", 13),
+            4 => ("toolchain.trust-invalid", 14),
+            6 => ("toolchain.hash-mismatch", 15),
+            _ => panic!("unknown object kind"),
+        };
+        return Err(Refusal::new(code, reason(tag, 0, "")));
+    }
+    dst.truncate(n as usize);
+    Ok(String::from_utf8(dst).unwrap())
+}
+pub(crate) fn url(base: &str, object: &str) -> String {
+    let mut v = vec![0; base.len() + object.len() + 1];
+    let n = xtc::xtc_transport_url(base.as_bytes(), object.as_bytes(), &mut v).unwrap();
+    v.truncate(n as usize);
+    String::from_utf8(v).unwrap()
+}
+pub(crate) fn origin(base: &str, allow: bool) -> Result<()> {
+    if xtc::xtc_http_validate_origin_url(base.as_bytes(), allow).unwrap() {
+        Ok(())
+    } else {
+        Err(Refusal::new("toolchain.origin-invalid", reason(11, 0, "")))
+    }
+}
+pub(crate) fn timeout(value: Option<&std::ffi::OsStr>) -> Result<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let ms =
+        xtc::xtc_transport_timeout(value.is_some(), value.unwrap_or_default().as_bytes()).unwrap();
+    if ms == 0 {
+        Err(Refusal::new(
+            "toolchain.origin-timeout-config",
+            reason(12, 0, ""),
+        ))
+    } else {
+        Ok(ms)
+    }
+}
+pub(crate) fn message(head: &crate::ReleaseHead) -> String {
+    let mut dst = vec![
+        0;
+        head.target.len()
+            + head.commit.len()
+            + head.record_sha256.len()
+            + head.core_sha256.len()
+            + 80
+    ];
+    let n = xtc::xtc_release_signed_message(
+        head.sequence,
+        head.signed_at,
+        head.target.as_bytes(),
+        head.commit.as_bytes(),
+        head.record_sha256.as_bytes(),
+        head.core_sha256.as_bytes(),
+        &mut dst,
+    )
+    .unwrap();
+    assert!(n <= dst.len() as u64);
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
+}
+pub(crate) fn response<R: Read>(
+    status: u16,
+    headers: &[Vec<u8>],
+    mut body: R,
+    label: &str,
+    limit: u64,
+    unavailable: &'static str,
+    bounds: &'static str,
+    map: impl Fn(&std::io::Error) -> Option<Refusal>,
+) -> Result<Option<Vec<u8>>> {
+    let mut j = [0; 8];
+    let mut r = [0; 3];
+    let mut step = 0;
+    let mut values = headers.iter();
+    let mut out = Vec::new();
+    let mut field = &[][..];
+    let mut failure = None;
+    loop {
+        let op = xtc::xtc_http_step(step, status as u32, limit, field, &mut j, &r).unwrap();
+        if op == 0 {
+            break;
+        }
+        r = [j[1], 0, 0];
+        step = 1;
+        match op {
+            1 => match values.next() {
+                Some(v) => field = v,
+                None => r[1] = 1,
+            },
+            2 => {
+                let p = usize::try_from(j[5]).unwrap();
+                out.resize(p + j[6] as usize, 0);
+                match body.read(&mut out[p..]) {
+                    Ok(n) => r[2] = n as u64,
+                    Err(e) => {
+                        failure = map(&e);
+                        r[1] = if failure.is_some() {
+                            5
+                        } else {
+                            match e.kind() {
+                                ErrorKind::Interrupted => 1,
+                                ErrorKind::TimedOut | ErrorKind::WouldBlock => 2,
+                                ErrorKind::InvalidData => 3,
+                                _ => 4,
+                            }
+                        };
+                    }
+                }
+            }
+            _ => panic!("unexpected HTTP request {op}"),
+        }
+    }
+    let code = match j[2] {
+        0 => {
+            out.truncate(j[5] as usize);
+            return Ok(Some(out));
+        }
+        1 => return Ok(None),
+        2 => "toolchain.origin-redirect",
+        3 => unavailable,
+        4 | 5 | 7 => "toolchain.origin-truncated",
+        6 => bounds,
+        8 => "toolchain.origin-timeout",
+        9 => "toolchain.origin-tls",
+        10 => return Err(failure.unwrap()),
+        _ => panic!("invalid HTTP result"),
+    };
+    Err(Refusal::new(code, reason(j[2], limit, label)))
+}
+
+pub(crate) fn read_object(
+    path: &std::path::Path,
+    limit: u64,
+    exact: bool,
+    kind: &str,
+    code: &'static str,
+    open: impl FnOnce(bool, &'static str) -> Result<(std::fs::File, std::fs::Metadata)>,
+) -> Result<Vec<u8>> {
+    use std::os::unix::ffi::OsStrExt;
+    let mut request = Some(open);
+    let mut handle = None;
+    let mut out = vec![];
+    let mut j = [0; 9];
+    let mut r = [0; 3];
+    let mut action = 0;
+    let mut failure = None;
+    let mut os = String::new();
+    let mut invalid = code;
+    loop {
+        let op = xtc::xtc_release_read_step(
+            action,
+            path.as_os_str().as_bytes(),
+            kind.as_bytes(),
+            limit,
+            exact,
+            &mut j,
+            &r,
+        )
+        .unwrap();
+        r = [j[1], 0, 0];
+        action = 1;
+        match op {
+            0 => break,
+            1 | 2 => {
+                invalid = [code, "toolchain.head-invalid"][j[5] as usize];
+                match request.take().unwrap()(op == 1, invalid) {
+                    Ok((f, m)) => {
+                        handle = Some(f);
+                        r[2] = m.len()
+                    }
+                    Err(e) => {
+                        failure = Some(e);
+                        r[1] = 1;
+                    }
+                }
+            }
+            3 => out.clear(),
+            4 => {
+                let at = usize::try_from(j[4]).unwrap();
+                out.resize(at + j[7] as usize, 0);
+                match handle.as_mut().unwrap().read(&mut out[at..]) {
+                    Ok(n) => r[2] = n as u64,
+                    Err(e) => {
+                        r[1] = if e.kind() == ErrorKind::Interrupted {
+                            2
+                        } else {
+                            1
+                        };
+                        os = e.to_string()
+                    }
+                }
+            }
+            5 => crate::release::observe("read", kind, j[4] as usize),
+            6 => match handle.as_ref().unwrap().metadata() {
+                Ok(m) => r[2] = m.len(),
+                Err(e) => {
+                    r[1] = 1;
+                    os = e.to_string()
+                }
+            },
+            7 => drop(handle.take().unwrap()),
+            _ => panic!("invalid read request {op}"),
+        }
+    }
+    assert!(handle.is_none());
+    let selected = match j[2] {
+        0 => {
+            assert_eq!(j[8], 1);
+            out.truncate(j[4] as usize);
+            return Ok(out);
+        }
+        1 => return Err(failure.unwrap()),
+        2 => "toolchain.archive-size",
+        3 | 4 => invalid,
+        5 => code,
+        _ => panic!("unexpected read result"),
+    };
+    let mut dst = vec![0; kind.len() + os.len() + 96];
+    let n = xtc::xtc_release_read_reason(j[2], limit, kind.as_bytes(), os.as_bytes(), &mut dst)
+        .unwrap();
+    dst.truncate(n as usize);
+    Err(Refusal::new(selected, String::from_utf8(dst).unwrap()))
+}
+
+pub(crate) fn verify_head(bytes: &[u8], key: &[u8; 32]) -> Result<crate::ReleaseHead> {
+    let mut buf = vec![0; bytes.len()];
+    let mut msg = vec![0; bytes.len() + 80];
+    let mut meta = [0; 12];
+    let tag = xtc::xtc_release_verify_head(bytes, key, &mut buf, &mut msg, &mut meta).unwrap();
+    let field = |i: usize| {
+        let p = meta[i] as usize;
+        String::from_utf8(buf[p..p + meta[i + 1] as usize].to_vec()).unwrap()
+    };
+    match tag {
+        0 => Ok(crate::ReleaseHead {sequence:meta[0],signed_at:meta[1],target:field(2),
+            commit:field(4),record_sha256:field(6),core_sha256:field(8),signature:field(10)}),
+        1 => Err(Refusal::new("toolchain.head-invalid", "repair the origin: its head is not a signed head of the current form; the app's saved receipt stays as it is")),
+        2 => Err(Refusal::new("toolchain.head-signature", "repair the origin or use its signing key: the head's signature does not verify; the app's saved receipt stays as it is")),
+        3 => Err(Refusal::new("toolchain.head-target", "use an origin whose signed head names a supported toolchain target")),
+        _ => panic!("invalid head result {tag}"),
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Record {
+    pub commit: String,
+    pub tree: Option<String>,
+    pub version: Option<String>,
+    pub target: String,
+    pub core: (String, u64),
+    pub parts: std::collections::BTreeMap<String, (String, u64)>,
+}
+
+pub(crate) fn parse_record(s: &[u8], commit: &str, target: Option<&str>) -> Result<Record> {
+    let mut scratch = vec![0; s.len()];
+    let mut buf = vec![0; s.len()];
+    let mut meta = [0; 70];
+    if !xtc::xtc_release_parse_record(
+        s,
+        commit.as_bytes(),
+        target.unwrap_or_default().as_bytes(),
+        target.is_some(),
+        &mut scratch,
+        &mut buf,
+        &mut meta,
+    )
+    .unwrap()
+    {
+        return Err(Refusal::new(
+            "toolchain.record-invalid",
+            "repair the pack's commit, target or archive pins",
+        ));
+    }
+    let field = |i: usize| {
+        let p = meta[i] as usize;
+        String::from_utf8(buf[p..p + meta[i + 1] as usize].to_vec()).unwrap()
+    };
+    let archive = |at: usize| (field(at + 2), meta[at + 4]);
+    let parts = (15..70)
+        .step_by(5)
+        .filter(|&i| meta[i + 1] != 0)
+        .map(|i| (field(i), archive(i)))
+        .collect();
+    Ok(Record {
+        commit: field(0),
+        tree: (meta[8] & 1 != 0).then(|| field(2)),
+        version: (meta[8] & 2 != 0).then(|| field(4)),
+        target: field(6),
+        core: archive(10),
+        parts,
+    })
+}
+
+pub(crate) fn deadline(mode: u32, mut effect: impl FnMut(u32) -> u64) -> u64 {
+    let mut job = [0; 5];
+    let mut reply = [0; 2];
+    let mut action = 0;
+    loop {
+        let op = xtc::xtc_transport_step(action, mode, &mut job, &reply).unwrap();
+        if op == 0 {
+            return job[2];
+        }
+        assert!(op <= 5);
+        reply = [job[1], effect(op)];
+        action = 1;
+    }
+}
+pub(crate) fn deadline_failure(tag: u64, object: &str, os: &str) -> Refusal {
+    match tag {
+        8 => Refusal::new("toolchain.origin-timeout", reason(8, 0, object)),
+        16 => Refusal::new(
+            "toolchain.io",
+            format!("{}{os}); retry", reason(16, 0, object)),
+        ),
+        17 => Refusal::new("toolchain.io", reason(17, 0, object)),
+        _ => panic!("bad deadline result {tag}"),
+    }
+}
+pub(crate) fn remaining(end: std::time::Instant, object: &str) -> Result<std::time::Duration> {
+    let mut left = None;
+    let tag = deadline(3, |op| {
+        assert_eq!(op, 1);
+        left = end.checked_duration_since(std::time::Instant::now());
+        left.is_none() as u64
+    });
+    if tag != 0 {
+        return Err(deadline_failure(tag, object, ""));
+    }
+    Ok(left.unwrap())
+}
+pub(crate) fn worker<T: Send + 'static>(
+    end: std::time::Instant,
+    object: &str,
+    read: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
+    use std::{sync::mpsc, thread, time::Instant};
+    let mut call = Some(read);
+    let mut receiver = None;
+    let mut left = None;
+    let mut value = None;
+    let mut os = String::new();
+    let tag = deadline(0, |op| match op {
+        1 => {
+            left = end.checked_duration_since(Instant::now());
+            left.is_none() as u64
+        }
+        2 => {
+            let (send, receive) = mpsc::sync_channel(1);
+            let do_read = call.take().unwrap();
+            match thread::Builder::new().spawn(move || {
+                let _ = send.send(do_read());
+            }) {
+                Ok(_) => {
+                    receiver = Some(receive);
+                    0
+                }
+                Err(e) => {
+                    os = e.to_string();
+                    1
+                }
+            }
+        }
+        3 => match receiver.take().unwrap().recv_timeout(left.unwrap()) {
+            Ok(v) => {
+                value = Some(v);
+                0
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => 1,
+            Err(mpsc::RecvTimeoutError::Disconnected) => 2,
+        },
+        _ => unreachable!(),
+    });
+    if tag != 0 {
+        return Err(deadline_failure(tag, object, &os));
+    }
+    value.unwrap()
+}
+pub(crate) fn download(
+    end: std::time::Instant,
+    object: &str,
+    kind: &str,
+    optional: bool,
+    get: impl FnOnce(std::time::Duration) -> Result<Option<Vec<u8>>>,
+) -> Result<Option<Vec<u8>>> {
+    let mut call = Some(get);
+    let mut left = None;
+    let mut value = None;
+    let tag = deadline(if optional { 2 } else { 1 }, |op| match op {
+        1 => {
+            left = end.checked_duration_since(std::time::Instant::now());
+            left.is_none() as u64
+        }
+        4 => {
+            let result = call.take().unwrap()(left.unwrap());
+            let status = match &result {
+                Ok(Some(_)) => 0,
+                Ok(None) => 1,
+                Err(_) => 2,
+            };
+            value = Some(result);
+            status
+        }
+        5 => {
+            let n = value
+                .as_ref()
+                .unwrap()
+                .as_ref()
+                .unwrap()
+                .as_ref()
+                .unwrap()
+                .len();
+            crate::release::observe("read", kind, n);
+            0
+        }
+        _ => unreachable!(),
+    });
+    if tag == 0 || tag == 10 {
+        return value.unwrap();
+    }
+    Err(deadline_failure(tag, object, ""))
+}

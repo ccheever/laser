@@ -1,0 +1,607 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    "./check.sh"
+  ],
+  "modules": {
+    "shrink": {
+      "source_sha256": "20b1ecc925b0ec1192657b9fd008ec4d64e11984bfc3dd5ae32b0c9fd873e025",
+      "approved": 52,
+      "residual": 54,
+      "oracle": {
+        "jobs": 1000000,
+        "attempts": 2182197,
+        "bypasses": [
+          "groups",
+          "run",
+          "runner",
+          "divergence",
+          "normalize"
+        ]
+      },
+      "vector_sha256": "b3bc15aa07fe21ce3621517b6bcf50b791490971745c579ae331326857a3028c",
+      "tests": 62,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 62,
+      "refused": [
+        [
+          "tags[kept[start]]<=1",
+          "tags[kept[start]]<1"
+        ],
+        [
+          "tags[kept[i]]==5",
+          "tags[kept[i]]==4"
+        ],
+        [
+          "tags[kept[i]]==3",
+          "tags[kept[i]]==2"
+        ],
+        [
+          "job[4]==n",
+          "job[4]>=n"
+        ],
+        [
+          "job[2]/2+job[2]%2",
+          "1"
+        ],
+        [
+          "tags[event]==5 or tags[event]==3",
+          "tags[event]==5"
+        ],
+        [
+          "reply==0: return 5",
+          "reply==0: return 1"
+        ],
+        [
+          "tags[job[11]]<=1",
+          "tags[job[11]]<1"
+        ],
+        [
+          "reply==2: return 7",
+          "reply==2: return 0"
+        ],
+        [
+          "job[9]==0: job[10]+=1",
+          "job[9]==1: job[10]+=1"
+        ],
+        [
+          "return start+width",
+          "return start+1"
+        ],
+        [
+          "width>n-start",
+          "false"
+        ]
+      ]
+    },
+    "compare": {
+      "source_sha256": "970a4b66ca0fbc18c8d85f6087ad2be8b817421116d356db0c9751b2b0ca2245",
+      "approved": 254,
+      "residual": 204,
+      "oracle": {
+        "pairs": 1000000,
+        "seeds": 1000000,
+        "projections": 1000000,
+        "tests": [
+          "a_bound_refusal_is_outside_and_another_refusal_diverges",
+          "a_queue_full_refusal_diverges",
+          "a_timer_fire_limit_refusal_diverges",
+          "a_trace_disagreement_or_an_omitted_commit_cannot_be_hidden_as_outside",
+          "a_binding_unset_for_a_bound_is_outside",
+          "a_missing_reply_does_not_supersede_an_earlier_unsupported_step",
+          "a_moved_module_answer_is_outside_only_from_its_step"
+        ],
+        "captured": 20,
+        "bypasses": [
+          "seed_of",
+          "strip_lifted_component_lines",
+          "chunks",
+          "omitted_at",
+          "dt_flat",
+          "compare"
+        ]
+      },
+      "vector_sha256": "42f5deafa63d1d7f671f690e84ebd76edadc3e9e9314b97b1b9bfcd3e80cdca4",
+      "tests": 84,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 84,
+      "refused": [
+        [
+          "0xcbf29ce484222325",
+          "0xcbf29ce484222326"
+        ],
+        [
+          "line[i]==35: return 0xffffffffffffffff",
+          "line[i]==36: return 0xffffffffffffffff"
+        ],
+        [
+          "line[i]<48",
+          "line[i]<=48"
+        ],
+        [
+          "b\"# outside: a module's answer moved\"",
+          "b\"# outside: moved\""
+        ],
+        [
+          "end>start and text[end-1]==13",
+          "end>start and text[end-1]==12"
+        ],
+        [
+          "b\"trace disagrees\"",
+          "b\"trace disagreed\""
+        ],
+        [
+          "b\"# refused: the oracle has no answer\"",
+          "b\"# refused: no answer\""
+        ],
+        [
+          "as_u64(note[0])<=missing",
+          "as_u64(note[0])<missing"
+        ],
+        [
+          "at<as_u64(count) and omitted",
+          "at<=as_u64(count) and omitted"
+        ],
+        [
+          "not omitted:",
+          "omitted:"
+        ],
+        [
+          "adjacent and dt_census_reason",
+          "not adjacent and dt_census_reason"
+        ],
+        [
+          "b\" trapped \"",
+          "b\" trapped!\""
+        ],
+        [
+          "LLP 1090 D8",
+          "LLP 1090 D9"
+        ],
+        [
+          "not dt_census_has(s: line, word: b\"ran handler \")",
+          "false"
+        ],
+        [
+          "bytes.len>=suffix.len",
+          "true"
+        ]
+      ]
+    },
+    "property_corpus": {
+      "source_sha256": "c34cf3aa520ce643a0d9466e1a6bd15ed69bcb81ec0b00bb398b7466195b8332",
+      "approved": 102,
+      "residual": 90,
+      "oracle": {
+        "paths": 1000000,
+        "directives": 1000000,
+        "workflow_pairs": 1000000,
+        "bypasses": [
+          "companion",
+          "load",
+          "cases",
+          "check",
+          "directive"
+        ]
+      },
+      "vector_sha256": "13c9856a36bbe25f58d296a3e31af3f9d0c4499aea461587aef3bcb38b27526d",
+      "tests": 78,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 78,
+      "refused": [
+        [
+          "end-start==6",
+          "end-start==7"
+        ],
+        [
+          "file[start]==46",
+          "file[start]==45"
+        ],
+        [
+          "if file[i]==46",
+          "if file[i]==45"
+        ],
+        [
+          "stem==1 or file[stem-2]==47",
+          "stem==1"
+        ],
+        [
+          "if exists: return 2",
+          "if exists: return 0"
+        ],
+        [
+          "return 4\n\treturn 3",
+          "return 3\n\treturn 3"
+        ],
+        [
+          "line[line.len-1]!=34",
+          "line[line.len-1]==34"
+        ],
+        [
+          "source[end-1]==13",
+          "source[end-1]==12"
+        ],
+        [
+          "start: 0)>=0: return i",
+          "start: 0)>0: return i"
+        ],
+        [
+          "completed<count",
+          "completed<=count"
+        ],
+        [
+          "if announce: detail",
+          "if not announce: detail"
+        ],
+        [
+          "if hit==0xffffffff",
+          "if hit!=0xffffffff"
+        ],
+        [
+          "n<=as_u64(path.len)",
+          "n<as_u64(path.len)"
+        ],
+        [
+          "if count<values.len",
+          "if count<=values.len"
+        ],
+        [
+          "if count<values.len",
+          "if true"
+        ],
+        [
+          "next<0: break",
+          "next<=0: break"
+        ]
+      ]
+    },
+    "gate": {
+      "source_sha256": "c765ca6e36bfbb83c7067920e27c42a859d977e051b3ff5c01e88e2898e9e37d",
+      "approved": 326,
+      "residual": 166,
+      "oracle": {
+        "hashes": 1000000,
+        "frames": 1000000,
+        "orders": 1000000,
+        "bypasses": [
+          "mode",
+          "programs",
+          "hash",
+          "digest",
+          "order",
+          "frame",
+          "inputs",
+          "check_checksum",
+          "publish",
+          "write_record",
+          "verify_derivation"
+        ],
+        "inputs": "885f1cf1f97f4ef239379b28e20e237350f390ed307cecb64ae717cd7f3322ed"
+      },
+      "vector_sha256": "b9617f3f0a601321a6cba7c9d058f35d3748480bf42a598af85832f0a557348c",
+      "tests": 98,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 98,
+      "refused": [
+        [
+          "argc!=1",
+          "argc==1"
+        ],
+        [
+          "b\"--record\"",
+          "b\"--recOrd\""
+        ],
+        [
+          "b\"trace/tasks.contract\"",
+          "b\"trace/task.contract\""
+        ],
+        [
+          "(index-6)/2",
+          "(index-5)/2"
+        ],
+        [
+          "index%2!=0",
+          "index%2==0"
+        ],
+        [
+          "n-9: dst",
+          "n-10: dst"
+        ],
+        [
+          "order==0 and a<b",
+          "order==0 and a>b"
+        ],
+        [
+          "if present: n+=",
+          "if not present: n+="
+        ],
+        [
+          "dst[flag]=1",
+          "dst[flag]=0"
+        ],
+        [
+          "(8*i)",
+          "(7*i)"
+        ],
+        [
+          "if newline: dst[64]=10",
+          "if newline: dst[64]=13"
+        ],
+        [
+          "n==expected.len and",
+          "n!=expected.len and"
+        ],
+        [
+          "left.len==right.len",
+          "left.len!=right.len"
+        ],
+        [
+          "mode==2 and completed<4",
+          "mode==2 and completed<=4"
+        ],
+        [
+          "return index<2",
+          "return index<=2"
+        ],
+        [
+          "dst.len>=name.len",
+          "dst.len>name.len"
+        ]
+      ]
+    },
+    "batch": {
+      "source_sha256": "6c450e5dbcbcac742a5092000ed39d179e369de5d77da104a5b4afc0b71c0f8b",
+      "approved": 50,
+      "residual": 29,
+      "oracle": {
+        "plans": 1000000,
+        "labels": 2000000,
+        "bypasses": [
+          "dt_label",
+          "compile",
+          "prepare",
+          "check",
+          "dt_publish",
+          "dt_batch_bounds",
+          "dt_workers"
+        ]
+      },
+      "vector_sha256": "cfd0dd590a68a8400895513e2068a02ba7277bd6a3c93dab2a017e7d5c28009a",
+      "tests": 34,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 34,
+      "refused": [
+        [
+          "text[0]==43",
+          "text[0]==45"
+        ],
+        [
+          "n>(0xffffffffffffffff-d)",
+          "n>=(0xffffffffffffffff-d)"
+        ],
+        [
+          "text[i]>57",
+          "text[i]>=57"
+        ],
+        [
+          "cores/2",
+          "cores/3"
+        ],
+        [
+          "jobs=2",
+          "jobs=3"
+        ],
+        [
+          "cores==0",
+          "false"
+        ],
+        [
+          "if width==0",
+          "if width==1"
+        ],
+        [
+          "count%width!=0",
+          "count%width==0"
+        ],
+        [
+          "next>=plan[1]",
+          "next>plan[1]"
+        ],
+        [
+          "index>=plan[1]",
+          "index>plan[1]"
+        ],
+        [
+          "dst[offset]=45",
+          "dst[offset]=46"
+        ],
+        [
+          "request<=2:",
+          "request<2:"
+        ],
+        [
+          "success[i]==0",
+          "success[i]==1"
+        ],
+        [
+          "request==1 and success",
+          "request==1 or success"
+        ],
+        [
+          "agree and not success",
+          "agree or not success"
+        ]
+      ]
+    },
+    "corpus": {
+      "source_sha256": "16b6861a1fb85fa875ccf293caa2590521f0a3690ef86020d40def88f8edf0d1",
+      "approved": 149,
+      "residual": 120,
+      "oracle": {
+        "programs": 1000000,
+        "path_orders": 1000000,
+        "file_jobs": 6,
+        "bypasses": [
+          "corpus",
+          "dt_sorted_files",
+          "dt_name",
+          "expectations_on",
+          "collect",
+          "stored_variant",
+          "stored_variants",
+          "prerendered_variants",
+          "explore"
+        ]
+      },
+      "vector_sha256": "89838688492c7e0af5507a39a4bdb9534d0f96adc47a9bca37e59f3cd55da99b",
+      "tests": 74,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 74,
+      "refused": [
+        [
+          "path.len>=14",
+          "path.len>14"
+        ],
+        [
+          "if gate: op=2",
+          "if not gate: op=2"
+        ],
+        [
+          "reply>=2 and job[2]==0",
+          "reply>=2"
+        ],
+        [
+          "if reply==1: op=6",
+          "if reply==1: op=5"
+        ],
+        [
+          "if decision==1: op=5",
+          "if decision==1: op=2"
+        ],
+        [
+          "if job[1]!=0:",
+          "if job[1]==0:"
+        ],
+        [
+          "path.len<=9",
+          "path.len<9"
+        ],
+        [
+          "if start==0:",
+          "if start>0:"
+        ],
+        [
+          "dst[n]=3",
+          "dst[n]=2"
+        ],
+        [
+          "reply==2: return 11",
+          "reply==2: return 6"
+        ],
+        [
+          "reply==1: return 7",
+          "reply==1: return 8"
+        ],
+        [
+          "line.len<6 or",
+          "line.len<=6 or"
+        ],
+        [
+          "n<=as_u64(dst.len)",
+          "true"
+        ],
+        [
+          "line.len<8 or not line.eq_at(0,b\"view \\\"\")",
+          "false"
+        ],
+        [
+          "if not passed: return 3",
+          "if passed: return 3"
+        ],
+        [
+          "tag>=3",
+          "tag>3"
+        ],
+        [
+          "tag==0: job[1]+=1",
+          "tag==2: job[1]+=1"
+        ],
+        [
+          "line.len-at==value.len",
+          "line.len-at>=value.len"
+        ],
+        [
+          "if tree: return present",
+          "if tree: return not present"
+        ],
+        [
+          "tree and not present",
+          "tree and present"
+        ],
+        [
+          "not prerendered and",
+          "prerendered and"
+        ],
+        [
+          "persist[i]!=0",
+          "persist[i]==0"
+        ],
+        [
+          "n<=as_u64(dst.len)",
+          "n<as_u64(dst.len)"
+        ],
+        [
+          "start: 6)>=0",
+          "start: 6)<0"
+        ],
+        [
+          "job[0]<2",
+          "job[0]<1"
+        ],
+        [
+          "job[3]=1000",
+          "job[3]=1001"
+        ],
+        [
+          "job[3]=60000",
+          "job[3]=60001"
+        ],
+        [
+          "path[path.len-10]==47",
+          "path[path.len-10]==46"
+        ],
+        [
+          "path.len>=14",
+          "path.len>=30"
+        ]
+      ]
+    }
+  }
+}

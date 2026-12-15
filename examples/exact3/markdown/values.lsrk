@@ -2,34 +2,34 @@
 // The public fields can have been edited since parsing. Never cache a reply
 // by source address or assume a replacement belongs to the last request.
 
-fn md_read(edit w: Slice[u8]) -> u32:
+fn md_read(edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	var i=w.read_u32_le(4*MD_ARGA)
+	var i=w[MD_ARGA]
 	var n: u32=0
-	while i<w.read_u32_le(4*MD_ARGB) and md_digit(c: w.read_u32_le(4*i)):
-		let d=w.read_u32_le(4*i)-48
+	while i<w[MD_ARGB] and md_digit(c: w[i]):
+		let d=w[i]-48
 		if n>429496729 or (n==429496729 and d>5):
 			let _=md_store(i: MD_ERR, x: 3, edit w:)
 			return 0
 		n=n*10+d
 		i+=1
-	if i==w.read_u32_le(4*MD_ARGA) or i==w.read_u32_le(4*MD_ARGB) or w.read_u32_le(4*i)!=58:
+	if i==w[MD_ARGA] or i==w[MD_ARGB] or w[i]!=58:
 		let _=md_store(i: MD_ERR, x: 3, edit w:)
 		return 0
 	let _=md_store(i: MD_ARGA, x: i+1, edit w:)
 	return n
 
-fn md_read_text(edit w: Slice[u8]) -> u32:
+fn md_read_text(edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let n=md_read(edit w:)
-	let start=w.read_u32_le(4*MD_ARGA)
-	if n>w.read_u32_le(4*MD_ARGB)-start or (n>0 and start+n<w.read_u32_le(4*MD_ARGB) and w.read_u32_le(4*(start+n))>=128 and w.read_u32_le(4*(start+n))<192):
+	let start=w[MD_ARGA]
+	if n>w[MD_ARGB]-start or (n>0 and start+n<w[MD_ARGB] and w[start+n]>=128 and w[start+n]<192):
 		let _=md_store(i: MD_ERR, x: 3, edit w:)
 		return start
 	let _=md_store(i: MD_ARGA, x: start+n, edit w:)
 	return start
 
-fn md_styled(edit w: Slice[u8]) -> u32:
+fn md_styled(edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let _=md_lit(s: b"{\"p\":[", edit w:)
 	for group in 0..<4:
@@ -41,7 +41,7 @@ fn md_styled(edit w: Slice[u8]) -> u32:
 		if group==0: width=6
 		if group==2: width=2
 		var i: u32=0
-		while i<n and w.read_u32_le(4*MD_ERR)==0:
+		while i<n and w[MD_ERR]==0:
 			if i!=0: let _=md_put(c: 44, edit w:)
 			let _=md_put(c: 91, edit w:)
 			var j: u32=0
@@ -52,41 +52,41 @@ fn md_styled(edit w: Slice[u8]) -> u32:
 			if group==1 or group==3:
 				let _=md_put(c: 44, edit w:)
 				let t=md_read_text(edit w:)
-				let _=md_json(a: t, b: w.read_u32_le(4*MD_ARGA), edit w:)
+				let _=md_json(a: t, b: w[MD_ARGA], edit w:)
 			let _=md_put(c: 93, edit w:)
 			i+=1
 	let _=md_lit(s: b"]}", edit w:)
-	return w.read_u32_le(4*MD_ERR)
+	return w[MD_ERR]
 
-fn md_materialized(op: u32, edit w: Slice[u8]) -> u32:
+fn md_materialized(op: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	let _=md_store(i: MD_ARGA, x: w.read_u32_le(4*MD_ARG)+1, edit w:)
-	let _=md_store(i: MD_ARGB, x: w.read_u32_le(4*MD_ARGA)+w.read_u32_le(4*(w.read_u32_le(4*MD_ARG))), edit w:)
-	let _=md_store(i: MD_RESULT, x: w.read_u32_le(4*MD_TOP), edit w:)
+	let _=md_store(i: MD_ARGA, x: w[MD_ARG]+1, edit w:)
+	let _=md_store(i: MD_ARGB, x: w[MD_ARGA]+w[w[MD_ARG]], edit w:)
+	let _=md_store(i: MD_RESULT, x: w[MD_TOP], edit w:)
 	if op==11:
-		let _=md_json(a: MD_TEXT, b: w.read_u32_le(4*MD_END), edit w:)
-		return w.read_u32_le(4*MD_ERR)
+		let _=md_json(a: MD_TEXT, b: w[MD_END], edit w:)
+		return w[MD_ERR]
 	if op==17:
-		let cmd=md_command(a: MD_TEXT, b: w.read_u32_le(4*MD_END), x: w.read_u32_le(4*MD_ARGA), y: w.read_u32_le(4*MD_ARGB), edit w:)
+		let cmd=md_command(a: MD_TEXT, b: w[MD_END], x: w[MD_ARGA], y: w[MD_ARGB], edit w:)
 		let _=md_val(n: cmd, edit w:)
-		let _=md_val(n: w.read_u32_le(4*MD_LEVEL), edit w:)
-		return w.read_u32_le(4*MD_ERR)
+		let _=md_val(n: w[MD_LEVEL], edit w:)
+		return w[MD_ERR]
 	if op==18: return md_styled(edit w:)
 	var i=MD_TEXT
-	while w.read_u32_le(4*MD_ARGA)<w.read_u32_le(4*MD_ARGB) and w.read_u32_le(4*MD_ERR)==0:
+	while w[MD_ARGA]<w[MD_ARGB] and w[MD_ERR]==0:
 		if op==19:
 			let a=md_to8(u: md_read(edit w:), w:)
 			let b=md_to8(u: md_read(edit w:), w:)
 			let t=md_read_text(edit w:)
 			if a<i: return 3
 			let _=md_copy(a: i, b: a, edit w:)
-			let _=md_copy(a: t, b: w.read_u32_le(4*MD_ARGA), edit w:)
+			let _=md_copy(a: t, b: w[MD_ARGA], edit w:)
 			i=md_max(a:, b:)
 		else:
 			let a=md_read_text(edit w:)
-			let b=w.read_u32_le(4*MD_ARGA)
+			let b=w[MD_ARGA]
 			let label=md_read_text(edit w:)
-			if label<w.read_u32_le(4*MD_ARGA): let _=md_copy(a: label, b: w.read_u32_le(4*MD_ARGA), edit w:)
+			if label<w[MD_ARGA]: let _=md_copy(a: label, b: w[MD_ARGA], edit w:)
 			else: let _=md_copy(a:, b:, edit w:)
-	if op==19: let _=md_copy(a: i, b: w.read_u32_le(4*MD_END), edit w:)
-	return w.read_u32_le(4*MD_ERR)
+	if op==19: let _=md_copy(a: i, b: w[MD_END], edit w:)
+	return w[MD_ERR]

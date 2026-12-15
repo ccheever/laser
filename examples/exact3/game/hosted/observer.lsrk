@@ -47,13 +47,16 @@ pub fn hw_observe(named: Slice[u64], tick: u64, linear: bool, edit stats: Slice[
 				at+=1
 		else:
 			var size=named.len-at
-			while size>1:
+			// Each probe halves a u32 range, rounding up.
+			for probe in 0..<32:
+				if size<=1: break
 				let half=size/2
 				visits+=1
 				if named[at+half]<tick: at+=half
 				size-=half
 			visits+=1
-			if named[at]<tick: at+=1
+			// The initial tick was stale. Only a stale probe advances at.
+			at+=1
 	let hit=at<named.len and named[at]==tick
 	if hit: at+=1
 	stats[0]=as_u64(at)

@@ -1,0 +1,15 @@
+fn available(i,n: u32) -> bool:
+	return i<n
+
+pub fn scan(a: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	while available(i:, n: a.len) and a[i]==0:
+		invariant i<=a.len
+		invariant i<2
+		i+=1
+		continue
+	return i
+
+pub fn test_loop() -> bool:
+	return scan(b"")==0 and scan(b"\0\0")==2 and scan(b"\0\0x")==2
