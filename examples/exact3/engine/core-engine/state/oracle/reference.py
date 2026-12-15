@@ -27,6 +27,7 @@ def harvest(rust,tmp):
     lib=(original/'src/lib.rs').read_text()+'\n#[cfg(test)] mod state_oracle;\n'
     if lib!=(src/'lib.rs').read_text(): (src/'lib.rs').write_text(lib)
     copyif(Path('oracle/harvest.rs'),src/'state_oracle.rs')
+    copyif(Path('oracle/value_stream.rs'),src/'state_oracle/value_stream.rs')
     copyif(Path('oracle/adapter/values.rs'),src/'state_oracle/values.rs')
     copyif(Path("oracle/adapter/fault.rs"),src/"state_oracle/fault.rs")
     os.environ['CE_VECTORS']=str(tmp/'vectors.tsv')

@@ -1,5 +1,5 @@
 {
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rungs": {
     "1": {
       "clock": {
@@ -16,14 +16,14 @@
       },
       "state_k": {
         "native64": {
-          "approved": 724,
-          "residual": 358,
-          "functions": 176
+          "approved": 728,
+          "residual": 345,
+          "functions": 175
         },
         "wasm32": {
-          "approved": 724,
-          "residual": 358,
-          "functions": 176
+          "approved": 728,
+          "residual": 345,
+          "functions": 175
         }
       }
     },
@@ -44,9 +44,9 @@
         ]
       },
       "refusal": {
-        "tests": 150,
-        "wasm": 150,
-        "vectors": 142,
+        "tests": 159,
+        "wasm": 159,
+        "vectors": 151,
         "refused": [
           [
             "if y>=92:",
@@ -75,13 +75,17 @@
           [
             "router=0",
             "router=1"
+          ],
+          [
+            "or c==13 or c==34",
+            "or c==34"
           ]
         ]
       },
       "journal": {
-        "tests": 44,
-        "wasm": 44,
-        "vectors": 39,
+        "tests": 48,
+        "wasm": 48,
+        "vectors": 41,
         "refused": [
           [
             "rows[p+1]=used+name.len",
@@ -92,12 +96,16 @@
             "if owned[i]!=0: count+=1"
           ],
           [
-            "prefix: name",
-            "prefix: b\"\""
+            "edit w:, s: name)",
+            "edit w:, s: b\"\")"
           ],
           [
             "rows[p+6]=cancelled",
             "rows[p+6]=released"
+          ],
+          [
+            "s: value, p:, js: false",
+            "s: value, p:, js: true"
           ]
         ]
       },
@@ -145,9 +153,9 @@
         ]
       },
       "clock_arm": {
-        "tests": 39,
-        "wasm": 39,
-        "vectors": 46,
+        "tests": 45,
+        "wasm": 45,
+        "vectors": 52,
         "refused": [
           [
             "return serial+1",
@@ -172,6 +180,10 @@
           [
             "slots[2]=released",
             "slots[2]=0"
+          ],
+          [
+            "if n>CE_STATE_QUEUE: return floor",
+            "if n>=CE_STATE_QUEUE: return floor"
           ]
         ]
       },
@@ -230,7 +242,8 @@
       "integrated": {
         "exit": 101,
         "output": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
-      }
+      },
+      "original_targets": 19
     }
   },
   "commands": [
@@ -255,6 +268,8 @@
     "$TMPDIR/unicode_table",
     "rustc --edition=2021 -O --cfg compare $TMPDIR/escape.rs -o $TMPDIR/cmpescape -L $TMPDIR -lstatic=state_k",
     "$TMPDIR/cmpescape",
+    "rustc --edition=2021 -O $TMPDIR/generated.rs -o $TMPDIR/generated -L $TMPDIR -lstatic=state_k",
+    "$TMPDIR/generated $TMPDIR/vectors.values",
     "$LASER test $TMPDIR/refusal_tests.lsrk",
     "$LASER build $TMPDIR/refusal_tests.lsrk --lean --target=wasm32 --release -o $TMPDIR/refusal_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/refusal_tests.wasm",
@@ -265,9 +280,11 @@
     "$LASER test $TMPDIR/refusal_tests.lsrk",
     "$LASER test $TMPDIR/refusal_tests.lsrk",
     "$LASER test $TMPDIR/refusal_tests.lsrk",
+    "$LASER test $TMPDIR/refusal_tests.lsrk",
     "$LASER test $TMPDIR/journal_tests.lsrk",
     "$LASER build $TMPDIR/journal_tests.lsrk --lean --target=wasm32 --release -o $TMPDIR/journal_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/journal_tests.wasm",
+    "$LASER test $TMPDIR/journal_tests.lsrk",
     "$LASER test $TMPDIR/journal_tests.lsrk",
     "$LASER test $TMPDIR/journal_tests.lsrk",
     "$LASER test $TMPDIR/journal_tests.lsrk",
@@ -292,12 +309,14 @@
     "$LASER test $TMPDIR/clock_arm_tests.lsrk",
     "$LASER test $TMPDIR/clock_arm_tests.lsrk",
     "$LASER test $TMPDIR/clock_arm_tests.lsrk",
+    "$LASER test $TMPDIR/clock_arm_tests.lsrk",
     "$LASER test $TMPDIR/clock_arm_tests.lsrk"
   ],
-  "joined_sha256": "9ac195961108ef507461da141f73dc8c3952950a74c53a572110f63823bf8140",
+  "joined_sha256": "77916002a47588528928c32207fdc02b8666fc7070f2dc13474546689c675145",
+  "base_snapshot": "006",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "laser_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "laser_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "sources": {
     "engine/core-engine/src/clock_arm.rs": "d1bf8c212b22d0388dea65aaa0c808249b9d38774654ed764c5f6bcb3a0add3e",
@@ -314,5 +333,41 @@
     "max_ulp": 0
   },
   "debug_escape_scalars": 1112064,
+  "generated": {
+    "debug": 1000000,
+    "visits": 1000000,
+    "journal": 1000000
+  },
+  "adapter_bypass": {
+    "build": "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json",
+    "vectors": 311,
+    "refused": {
+      "initial_writes": "failed test",
+      "write": "changed vectors",
+      "record_with_arrival": "failed test",
+      "message": "changed vectors",
+      "key": "changed vectors",
+      "delivery": "changed vectors",
+      "next_index": "changed vectors",
+      "since": "changed vectors",
+      "forget": "changed vectors",
+      "preferences": "changed vectors",
+      "font_points": "changed vectors",
+      "layout_env": "changed vectors",
+      "len": "changed vectors",
+      "is_empty": "failed test",
+      "posted_len": "changed vectors",
+      "take_posted": "failed test",
+      "restore_posted": "failed test",
+      "set_captured_mode": "changed vectors",
+      "refuses_raw_clock": "changed vectors",
+      "commit_arrival": "changed vectors",
+      "settle_timed_arrival": "changed vectors",
+      "finish_timed_arrival": "changed vectors",
+      "post_at": "failed test",
+      "clock_floor": "changed vectors",
+      "post_worker_input": "changed vectors"
+    }
+  },
   "rung": 2
 }
