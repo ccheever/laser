@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/projection.rs,1495,src,untouched,0,,Pending
+web/tests/browser_fixture.rs,880,test,untouched,0,,Pending
+web/tests/root-full.rs,267,test,untouched,0,,Pending
+web/tests/root-journey/mod.rs,141,test,untouched,0,,Pending
+web/tests/root-multi.rs,122,test,untouched,0,,Pending
+web/tests/root.rs,507,test,untouched,0,,Pending
+web/tests/scope_publications.rs,549,test,untouched,0,,Pending
+web/tests/support/hatch-plan.rs,110,test,untouched,0,,Pending
