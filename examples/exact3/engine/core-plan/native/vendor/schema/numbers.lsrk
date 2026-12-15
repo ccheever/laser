@@ -1,0 +1,34 @@
+// Exact-num CSS grammar differs from the general float reader at the
+// decimal point and at infinities. The reader checks the exponent.
+fn sc_css_number(s: Slice[u8]) -> bool:
+	var first: u32=0
+	if s.len==0: return false
+	if s[0]==45 or s[0]==43: first=1
+	var dot=false
+	var digits=false
+	for i in first..<s.len:
+		let c=s[i]
+		if c==46 and not dot:
+			dot=true
+			digits=false
+		else:
+			if sc_lower(c)==101:
+				if not digits: return false
+				var p=i+1
+				if p<s.len and (s[p]==43 or s[p]==45): p+=1
+				if p==s.len: return false
+				for j in p..<s.len:
+					if not sc_digit(s[j]): return false
+				return true
+			if not sc_digit(c): return false
+			digits=true
+	return digits
+
+fn sc_float(s: Slice[u8], css: bool) -> f32:
+	if css and not sc_css_number(s): return f32_from_bits(0x7fc00000)
+	let d=base_read_decimal(s:,single:true)
+	if d.status!=0: return f32_from_bits(0x7fc00000)
+	return f32_from_bits(as_u32(d.bits))
+
+fn sc_suffix(s,end: Slice[u8]) -> bool:
+	return s.len>=end.len and sc_ci(a:s.tail(s.len-end.len),b:end)

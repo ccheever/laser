@@ -169,6 +169,12 @@ fn hex(b: &[u8]) -> String {
 }
 pub fn record(w: &mut impl Write) {
     key_rows(w);
+    colours::record(w);
+    live::cases(w);
+    attachment::cases(w);
+    content::record(w);
+    publication::cases(w);
+    rebuild_trace::record(w);
     for (hz, cap) in [(0, 0), (0, 2), (1, 0), (1, 1), (u32::MAX, u64::MAX)] {
         let valid = std::panic::catch_unwind(|| exact_game_session::Clock::live(hz, cap)).is_ok();
         writeln!(w, "check clock_can_live {valid} {hz} {cap}").unwrap();
@@ -446,5 +452,624 @@ pub fn record(w: &mut impl Write) {
             .unwrap();
         }
         writeln!(w).unwrap();
+    }
+}
+mod rebuild_trace {
+    use super::{refusal, Format, Refusal, Seed};
+    use std::{cell::RefCell, io::Write, rc::Rc};
+    type Trace = Rc<RefCell<Vec<u32>>>;
+    struct Renderer(Trace, bool);
+    impl Renderer {
+        fn rebuild(&mut self, g: u32) {
+            self.0.borrow_mut().extend([2, g]);
+        }
+        fn rebuild_for(&mut self, g: u32, f: Format) -> Result<(), String> {
+            assert_eq!(f, Format::Bgra8Unorm);
+            self.0.borrow_mut().extend([3, g]);
+            if self.1 {
+                Err(String::new())
+            } else {
+                Ok(())
+            }
+        }
+    }
+    fn rebuild_refused(_: String) -> Refusal {
+        3
+    }
+    fn supported(_: Format) -> Result<(), String> {
+        Ok(())
+    }
+    struct Target {
+        index: u32,
+    }
+    struct Seat {
+        target: Target,
+    }
+    struct World {
+        generation: u32,
+        pending: Vec<u8>,
+        arriving: bool,
+        arrive: Option<()>,
+        renderer: Option<Renderer>,
+        seats: Vec<Seat>,
+        seed: Option<Seed>,
+        trace: Trace,
+    }
+    mod devices {
+        pub(super) fn forget(s: &mut super::World) {
+            s.trace.borrow_mut().push(7);
+        }
+    }
+    macro_rules! call {
+        ($w:expr, |$s:ident| $b:block) => {{
+            let $s = $w;
+            $b
+        }};
+    }
+    impl World {
+        fn healthy(&self) -> Result<(), String> {
+            Ok(())
+        }
+        fn ready(&self) -> Result<(), Refusal> {
+            Ok(())
+        }
+        fn seeded(&self, seed: Seed) -> bool {
+            self.seed == Some(seed)
+        }
+        fn invalidate_view_work(&mut self) {
+            self.trace.borrow_mut().push(5);
+        }
+        fn make_target(&mut self, i: usize, id: u32) {
+            assert_eq!(id, 91 + i as u32);
+            self.trace.borrow_mut().extend([6, i as u32]);
+        }
+    }
+    include!("rebuild.rs");
+    pub fn record(w: &mut impl Write) {
+        for &(n, views, arriving, shelved) in &[
+            (16, 1, false, false),
+            (17, 1, true, false),
+            (18, 0, false, false),
+            (19, 1, true, true),
+            (u32::MAX, 3, false, true),
+        ] {
+            for seed in [
+                None,
+                Some(Seed::RebuildCommitsFirst),
+                Some(Seed::RebuildForgetsHeld),
+                Some(Seed::RebuildLeavesGateOpen),
+            ] {
+                for (native, fail) in [(false, false), (true, false), (true, true)] {
+                    let trace = Trace::default();
+                    let mut s = World {
+                        generation: 17,
+                        pending: vec![1],
+                        arriving,
+                        arrive: shelved.then_some(()),
+                        renderer: Some(Renderer(trace.clone(), fail)),
+                        seats: (0..views)
+                            .map(|i| Seat {
+                                target: Target { index: 91 + i },
+                            })
+                            .collect(),
+                        seed,
+                        trace,
+                    };
+                    let refused = if native {
+                        s.rebuild_for(n, Format::Bgra8Unorm).is_err()
+                    } else {
+                        s.rebuild(n).is_err()
+                    };
+                    write!(w,"rebuild_trace {n} {views} {native} {fail} {} {} {arriving} {shelved} {} {refused} {} {} {}",
+                        s.seeded(Seed::RebuildCommitsFirst),s.seeded(Seed::RebuildForgetsHeld),s.seeded(Seed::RebuildLeavesGateOpen),
+                        s.generation,s.pending.is_empty(),s.arriving).unwrap();
+                    for event in s.trace.borrow().iter() {
+                        write!(w, " {event}").unwrap();
+                    }
+                    writeln!(w).unwrap();
+                }
+            }
+        }
+    }
+}
+mod publication {
+    use exact_game_core::publish::Names;
+    use std::io::Write;
+    #[derive(Clone)]
+    struct Publish(&'static str, u64, &'static [u8]);
+    impl Publish {
+        fn born(&self) -> u64 {
+            self.1
+        }
+        fn name(&self) -> &'static str {
+            self.0
+        }
+        fn bytes(&self) -> &[u8] {
+            self.2
+        }
+    }
+    struct PublicationChange(&'static str, Option<Publish>);
+    impl PublicationChange {
+        fn value(&self) -> Option<&Publish> {
+            self.1.as_ref()
+        }
+        fn name(&self) -> &'static str {
+            self.0
+        }
+    }
+    #[derive(Default)]
+    struct Work;
+    impl Work {
+        fn accept(&mut self) {}
+        fn callback(&mut self) {}
+    }
+    #[derive(Default)]
+    struct Reader {
+        values: Vec<Publish>,
+        names: Names,
+        work: Work,
+    }
+    include!("publication.rs");
+    pub fn cases(w: &mut impl Write) {
+        for length in 0..4 {
+            for index in 0..=length {
+                for (state, changed, reset) in [
+                    (false, false, false),
+                    (true, false, false),
+                    (true, false, true),
+                    (true, true, false),
+                ] {
+                    let mut r = Reader::default();
+                    let labels = ["b", "a", "c", "d"];
+                    for name in &labels[..length] {
+                        r.accept(
+                            &PublicationChange(name, Some(Publish(name, 2, b"ab"))),
+                            false,
+                            &mut |_| {},
+                        );
+                    }
+                    let name = labels[index];
+                    let mut called = false;
+                    let update =
+                        state.then_some(Publish(name, 2, if changed { b"abc" } else { b"ab" }));
+                    r.accept(&PublicationChange(name, update), reset, &mut |_| {
+                        called = true
+                    });
+                    let (n, size) = r.retained();
+                    let action = if !called {
+                        0
+                    } else if n > length {
+                        1
+                    } else if n == length {
+                        2
+                    } else if n == index {
+                        3
+                    } else {
+                        4
+                    };
+                    for (j, v) in r.values.iter().enumerate() {
+                        assert_eq!(r.names.get(v.name()), Some(j));
+                    }
+                    writeln!(
+                        w,
+                        "publication {state} {} {} {index} {length} {action} {n} {size}",
+                        index < length,
+                        reset || changed
+                    )
+                    .unwrap();
+                }
+            }
+        }
+    }
+}
+mod content {
+    use exact_game_core::{data, Content};
+    use std::io::Write;
+    type Refusal = data::DecodeError;
+    type Supplied<'a> = (Content, Vec<(u64, u64)>, &'a [u8]);
+    mod refusal {
+        pub fn bad_args(e: super::Refusal) -> super::Refusal {
+            e
+        }
+        pub fn decode_error(e: super::Refusal) -> super::Refusal {
+            e
+        }
+    }
+    include!("supplied.rs");
+    pub fn record(w: &mut impl Write) {
+        let mut sample = 2u32.to_le_bytes().to_vec();
+        for (key, bytes) in [(u64::MAX, &b"abc"[..]), (2, &b""[..])] {
+            sample.extend(key.to_le_bytes());
+            sample.extend((bytes.len() as u32).to_le_bytes());
+            sample.extend(bytes);
+        }
+        sample.extend(b"trailing args");
+        let mut cases: Vec<_> = (0..=sample.len()).map(|n| sample[..n].to_vec()).collect();
+        cases.push(vec![0; 4]);
+        for i in 0..sample.len() {
+            let mut b = sample.clone();
+            b[i] = 255;
+            cases.push(b);
+        }
+        for b in cases {
+            write!(w, "content {}", super::hex(&b)).unwrap();
+            match supplied(&b) {
+                Err(data::DecodeError::End { at }) => writeln!(w, " 1 {at}").unwrap(),
+                Err(data::DecodeError::Invalid { at, what }) => writeln!(
+                    w,
+                    " {} {at}",
+                    match what {
+                        "a count within the bytes" => 2,
+                        "a length within the bytes" => 3,
+                        _ => unreachable!(),
+                    }
+                )
+                .unwrap(),
+                Err(_) => unreachable!(),
+                Ok((source, keys, tail)) => {
+                    write!(w, " 0 {}", b.len() - tail.len()).unwrap();
+                    for (k, d) in keys {
+                        let mut row = None;
+                        source.each(|digest, bytes| {
+                            if d == digest {
+                                row = Some(super::hex(bytes))
+                            }
+                        });
+                        write!(w, " {k} {}", row.unwrap()).unwrap();
+                    }
+                    writeln!(w).unwrap();
+                }
+            }
+        }
+    }
+}
+
+mod attachment {
+    use super::Seed;
+    use std::{cell::RefCell, io::Write, rc::Rc};
+    type Trace = Rc<RefCell<Vec<u32>>>;
+    type Fragment = u32;
+    type Refusal = u32;
+    mod refusal {
+        pub fn content_error(e: u32) -> u32 {
+            e
+        }
+    }
+    struct Sim(Vec<u32>);
+    impl Sim {
+        fn held_moves(&mut self) -> &mut Vec<u32> {
+            &mut self.0
+        }
+    }
+    trait Tape {
+        fn detach(&mut self, sim: Option<&Sim>);
+        fn attach(&mut self, sim: &Sim) -> Result<(), u32>;
+        fn supplies(&self) -> bool;
+    }
+    struct Recorder(Trace, bool, bool);
+    impl Tape for Recorder {
+        fn detach(&mut self, sim: Option<&Sim>) {
+            self.0.borrow_mut().push(if sim.is_some() { 1 } else { 2 });
+        }
+        fn attach(&mut self, _: &Sim) -> Result<(), u32> {
+            self.0.borrow_mut().push(4);
+            if self.2 {
+                Err(8)
+            } else {
+                Ok(())
+            }
+        }
+        fn supplies(&self) -> bool {
+            self.1
+        }
+    }
+    struct Host {
+        tape: Option<Box<dyn Tape>>,
+        taped: Option<(fn(), fn(), fn())>,
+        seed: Option<Seed>,
+        sim: Option<Sim>,
+        supplied: bool,
+        poisoned: bool,
+    }
+    macro_rules! call {
+        ($w:expr,|$s:ident| $b:block) => {{
+            let $s = $w;
+            $b
+        }};
+    }
+    impl Host {
+        fn taped() {}
+        fn admit_taped() {}
+        fn release_taped() {}
+        fn seeded(&self, s: Seed) -> bool {
+            self.seed == Some(s)
+        }
+        fn ready(&self) -> Result<(), u32> {
+            Ok(())
+        }
+        fn sim_mut(&mut self) -> &mut Sim {
+            self.sim.as_mut().unwrap()
+        }
+        fn suspend(&mut self, b: bool) {
+            self.supplied = b;
+        }
+    }
+    include!("attachment.rs");
+    pub fn cases(w: &mut impl Write) {
+        for seed in [
+            None,
+            Some(Seed::TapeBeforeDetach),
+            Some(Seed::DetachDropsLog),
+            Some(Seed::SupplyKeepsHeld),
+            Some(Seed::UntapeDropsHeld),
+        ] {
+            for state in 0..16 {
+                let old = state & 1 != 0;
+                let failed = state & 2 != 0;
+                let supplying = state & 4 != 0;
+                let attach_failed = state & 8 != 0;
+                let trace = Trace::default();
+                let mut s = Host {
+                    tape: None,
+                    taped: None,
+                    sim: Some(Sim(vec![9])),
+                    poisoned: false,
+                    seed,
+                    supplied: false,
+                };
+                if old {
+                    s.tape = Some(Box::new(Recorder(trace.clone(), false, attach_failed)));
+                }
+                let result = s.tape(|_| {
+                    trace.borrow_mut().push(3);
+                    if failed {
+                        Err(5)
+                    } else {
+                        Ok(Box::new(Recorder(trace.clone(), supplying, false)))
+                    }
+                });
+                let status = match result {
+                    Ok(_) => 7,
+                    Err(code) => code,
+                };
+                write!(
+                    w,
+                    "attach {old} {} {} {failed} {supplying} {} {attach_failed} {status} {} {} {}",
+                    s.seeded(Seed::TapeBeforeDetach),
+                    s.seeded(Seed::DetachDropsLog),
+                    s.seeded(Seed::SupplyKeepsHeld),
+                    s.tape.is_some(),
+                    s.supplied,
+                    s.sim.as_ref().unwrap().0.is_empty()
+                )
+                .unwrap();
+                for e in trace.borrow().iter() {
+                    write!(w, " {e}").unwrap();
+                }
+                writeln!(w).unwrap();
+                trace.borrow_mut().clear();
+                s.poisoned = attach_failed;
+                s.sim_mut().0.push(1);
+                s.supplied = true;
+                let present = s.untape().is_some();
+                let mut plan = u32::from(s.sim.as_ref().unwrap().0.is_empty());
+                if let Some(e) = trace.borrow().first() {
+                    plan |= 1 << e;
+                }
+                if !s.supplied {
+                    plan |= 8;
+                }
+                writeln!(
+                    w,
+                    "check detach {plan} {present} true {} {} {}",
+                    s.poisoned,
+                    s.seeded(Seed::UntapeDropsHeld),
+                    s.seeded(Seed::DetachDropsLog)
+                )
+                .unwrap();
+            }
+        }
+    }
+}
+
+mod live {
+    use super::Seed;
+    use std::io::Write;
+    mod refusal {
+        pub fn invalid_frame_phase() -> u32 {
+            4
+        }
+        pub fn invalid_report_phase() -> u32 {
+            5
+        }
+        pub fn arriving() -> u32 {
+            6
+        }
+    }
+    struct Live {
+        arriving: bool,
+        show: bool,
+        wall: bool,
+    }
+    impl Live {
+        fn seeded(&self, seed: Seed) -> bool {
+            match seed {
+                Seed::ShowsArriving => self.show,
+                Seed::WallPhase => self.wall,
+                _ => false,
+            }
+        }
+    }
+    fn wall_phase() -> f32 {
+        -1.
+    }
+    include!("live.rs");
+    pub fn cases(w: &mut impl Write) {
+        for phase in [
+            0.,
+            -0.,
+            1.,
+            0.5,
+            -0.5,
+            1.5,
+            f32::INFINITY,
+            f32::NAN,
+            f32::from_bits(1),
+            f32::from_bits(1.0f32.to_bits() + 1),
+        ] {
+            for bits in 0..8 {
+                let (arriving, show, wall) = (bits & 1 != 0, bits & 2 != 0, bits & 4 != 0);
+                let live = Live {
+                    arriving,
+                    show,
+                    wall,
+                };
+                for report in [false, true] {
+                    let action = if report {
+                        check_report(phase)
+                    } else {
+                        frame(&live, phase)
+                    };
+                    writeln!(
+                        w,
+                        "check draw_request {} {report} f:{} {arriving} {show} {wall}",
+                        action.unwrap_or_else(|e| e),
+                        phase.to_bits()
+                    )
+                    .unwrap();
+                }
+            }
+        }
+    }
+}
+
+// Pin both byte encoders on the same host. These stand-ins expose exactly
+// the immutable fields used by the unchanged Rust summary and encoders.
+mod colours {
+    use super::hex;
+    use std::io::Write;
+    #[derive(Clone)]
+    struct LookReport {
+        pixels: [u32; 2],
+        tick: Tick,
+        phase: f32,
+        seen: Vec<Seen>,
+    }
+    #[derive(Clone)]
+    struct Tick(u64);
+    #[derive(Clone)]
+    struct Seen {
+        token: usize,
+        overlay: bool,
+        placed: Placed,
+    }
+    #[derive(Clone)]
+    struct Placed {
+        layer: i32,
+        tint: [u8; 4],
+        rect: [f32; 4],
+        depth: f32,
+    }
+    include!("colours.rs");
+
+    pub fn record(w: &mut impl Write) {
+        let mut sort = exact_game_core::data::SortScratch::new();
+        let rect = [0., 0., 2., 2.];
+        let sets = vec![
+            vec![],
+            vec![
+                (true, 0, 0xffaabbffu32, rect, 0.5),
+                (false, 0, 0x12345678, rect, 0.5),
+                (false, -1, 0x12345678, [0.5, 0.5, 1.5, 2.5], 0.75),
+                (false, 0, 0, [1., 1., 0., 0.], 0.),
+            ],
+            vec![
+                (false, i32::MAX, 3, [-0., 1e-5, 1e-4, 1e16], -1.),
+                (
+                    false,
+                    i32::MIN,
+                    1,
+                    [f32::from_bits(1), -1.234e-20, 1e15, f32::MAX],
+                    1.,
+                ),
+                (
+                    false,
+                    1,
+                    2,
+                    [f32::INFINITY, 0., f32::NEG_INFINITY, f32::NAN],
+                    0.,
+                ),
+            ],
+            vec![
+                (false, 0, 99, rect, 0.),
+                (false, 0, 98, rect, 0.),
+                (false, 0, 97, rect, 0.),
+            ],
+        ];
+        for (i, values) in sets.into_iter().enumerate() {
+            let seen = values
+                .into_iter()
+                .enumerate()
+                .map(|(token, (overlay, layer, tint, rect, depth))| Seen {
+                    token,
+                    overlay,
+                    placed: Placed {
+                        layer,
+                        tint: tint.to_be_bytes(),
+                        rect,
+                        depth,
+                    },
+                })
+                .collect();
+            let report = LookReport {
+                pixels: [3, 2],
+                tick: Tick(if i == 1 {
+                    0x1234_5678_abcd_ef01
+                } else {
+                    u64::MAX - i as u64
+                }),
+                phase: [0., 0.25, -0., 1e-7][i],
+                seen,
+            };
+            let (sorted, table) = summary(report.clone(), &mut sort);
+            write!(
+                w,
+                "colours {} {} {} {} {} {}",
+                report.tick.0,
+                report.phase.to_bits(),
+                report.seen.len(),
+                table.len(),
+                hex(&bytes(report.clone(), &mut sort)),
+                hex(&binary(report.clone(), &mut sort))
+            )
+            .unwrap();
+            for s in report.seen {
+                let p = s.placed;
+                write!(
+                    w,
+                    " {} {} {}",
+                    s.overlay as u32,
+                    p.layer as u32,
+                    u32::from_be_bytes(p.tint)
+                )
+                .unwrap();
+                for v in p.rect.into_iter().chain([p.depth]) {
+                    write!(w, " {}", v.to_bits()).unwrap();
+                }
+            }
+            for s in sorted.seen {
+                write!(w, " {}", s.token).unwrap();
+            }
+            for (rgba, n, p) in table {
+                write!(
+                    w,
+                    " {} {}",
+                    u32::from_be_bytes(rgba),
+                    ((n as u64) << 32) | p.to_bits() as u64
+                )
+                .unwrap();
+            }
+            writeln!(w).unwrap();
+        }
     }
 }

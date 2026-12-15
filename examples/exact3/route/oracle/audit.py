@@ -114,3 +114,7 @@ def boundaries(case, scratch):
     case(dict(project, splits=[[2,100,900],[2,210,600]], placeholder=True))
     case(dict(project, router=dict(r,tab="tab")))
     case(dict(op="insert",arg=[],name="",value="empty key"))
+    # Row 1 reaches 2 -> 3 -> 2 without ever revisiting itself.
+    case(dict(op="check", table=dict(routes=[home, row("a", "/a", 2),
+                                             row("b", "/b", 3), row("c", "/c", 2)])),
+         dict(code="route-parent-param", route=1, message="invalid or cyclic parent of a"))

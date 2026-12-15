@@ -49,3 +49,4 @@ record KhWalk:
 	need: u32
 	id: u32
 	width: u32
+

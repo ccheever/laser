@@ -78,13 +78,23 @@ def run(item):
         key.update(code)
         saved = Path(os.environ["CS_SHARD_CACHE"])/key.hexdigest()
         saved.parent.mkdir(parents=True,exist_ok=True)
-        if saved.is_file():
-            log = saved.read_text()
-            m = re.search(r': (\d+)/(\d+) passed',log)
-            if m and m[1]==m[2] and int(m[1])>=tests and 'FAIL' not in log:
-                name.with_suffix('.log').write_text(log)
-                print(name,len(group),'vectors',tests,'replay batches',m[1],'checks (cached)',flush=True)
-                return True
+        # Identical cycles may reach a shard before its first run finishes.
+        # Test the cache only under the per-program lock. A crashed writer
+        # leaves no successful log and the next process runs the same case.
+        import fcntl
+        with saved.with_suffix(".lock").open("a") as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            return replay(name,group,code,tests,saved)
+    return replay(name,group,code,tests,None)
+
+def replay(name,group,code,tests,saved):
+    if saved is not None and saved.is_file():
+        log = saved.read_text()
+        m = re.search(r': (\d+)/(\d+) passed',log)
+        if m and m[1]==m[2] and int(m[1])>=tests and 'FAIL' not in log:
+            name.with_suffix('.log').write_text(log)
+            print(name,len(group),'vectors',tests,'replay batches',m[1],'checks (cached)',flush=True)
+            return True
     name.write_bytes(code)
     del code
     result = subprocess.run([os.environ['LASER'],'test',str(name)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -109,5 +119,8 @@ jobs = int(os.environ.get("CS_SHARD_JOBS", "3"))
 if not 1<=jobs<=3:
     raise SystemExit("CS_SHARD_JOBS must be 1, 2 or 3")
 with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-    passed = list(pool.map(run,enumerate(groups)))
+    items=list(enumerate(groups))
+    if os.environ.get("CS_SHARD_REVERSE")=="1":
+        items.reverse()
+    passed = list(pool.map(run,items))
 assert all(passed)

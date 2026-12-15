@@ -23,10 +23,6 @@ def patch(src):
     replace('particle_report','let time = Time','out.each_many','''
         let time=Time{ tick:Tick(crate::g2::g2_display_tick(tick.0,phase.to_bits()).unwrap()),
             phase:crate::g2::g2_display_phase(tick.0,phase.to_bits()).unwrap() as u8 };''')
-    replace('late','for (at, value) in [pivot','out.update_payload','''
-        let [u,v,r,b]=uv.map(f32::to_bits);
-        let placement=[pivot.x.to_bits(),pivot.y.to_bits(),u,v,r,b,u32::from_le_bytes(sample)];
-        assert!(crate::g2::g2_arrived(&mut payload.bytes,&placement).unwrap());''')
     replace('layers','let inside = |at: u32','    }\n\n    fn report','''
         let mut a=[0;6];
         let flips=flip[0] as u32 | (flip[1] as u32)<<1;
@@ -52,19 +48,8 @@ def patch(src):
         let c=view.camera_translation();
         assert!(crate::g2::g2_pixel_view(c.x.to_bits(),c.y.to_bits(),c.z.to_bits(),view.snapping(),seed,out).unwrap());
     }''')
-    replace('pixel','if !factor.is_finite()', '        self\n','''
-        let key=layer as u16 as u32;
-        let table:Vec<_>=self.parallax.iter().flat_map(|&(l,f)|[l as u16 as u32,f.to_bits()]).collect();
-        match crate::g2::g2_parallax_check(key,factor.to_bits(),&table).unwrap(){
-            294=>refusal::parallax(layer.into(),factor),
-            295=>refusal::parallax_twice(layer.into()),
-            0=>self.parallax.push((layer,factor)),
-            _=>unreachable!(),
-        }''')
-    replace('pixel','if crate::has_fault(faults, Fault2d::NoParallax)','    }\n\n    fn report','''
-        let table:Vec<_>=self.options.parallax.iter().flat_map(|&(l,f)|[l as u16 as u32,f.to_bits()]).collect();
-        f32::from_bits(crate::g2::g2_parallax(layer as u16 as u32,&table,
-            crate::has_fault(faults,Fault2d::NoParallax)).unwrap())''')
+    from . import pixel
+    pixel.patch(src)
     replace('numbers','let scale = number.size','let glyph = font::builtin_glyph','''
         #[cfg(debug_assertions)]
         let metrics=state.debug.number_metrics;
@@ -78,8 +63,37 @@ def patch(src):
         let part=info[0];
         let [_,gw,gh,u0,u1,x,y]=info.map(f32::from_bits);
         let at=Vec2::new(x,y);''')
-    replace('numbers','if !pos(number.size)','opaque_alpha','''
-        if !crate::g2::g2_size_valid(number.size.to_bits()).unwrap(){refusal::number(number.size);}''')
+    from pathlib import Path
+    replace('numbers','impl Number {','#[derive(Default)]',Path(__file__).with_name('number.rs').read_text())
+    replace('numbers','while let Some(old) = out.remove','\n    }\n}', '''
+        let mut action=crate::g2::g2_number_drop(idx,0).unwrap();
+        while action!=0 {
+            idx=action as u32;
+            let old=out.remove(owner,idx);
+            let id=old.as_ref().and_then(|r|r.payload);
+            let reply=match (old.is_some(),id.is_some()){(false,_)=>1,(true,false)=>2,_=>3};
+            action=crate::g2::g2_number_drop(idx,reply).unwrap();
+            if action>>32!=0 {
+                let id=id.unwrap();
+                self.cache.remove(id);
+                out.free_payload(id);
+            }
+        }''')
+    replace('numbers','if !shared {','        #[cfg(not(exact_baked_shaders))]', '''
+        let plan=crate::g2::g2_number_register(shared).unwrap();
+        if plan>>8!=0 {r.texture(plan>>8,FONT_ATLAS_SIZE,font::font_atlas_rgba());}
+        r.shader_part(plan&255,&[shared as u32]);
+''')
+    replace('numbers','let Some(number) = number else','let glyphs = font::format_number','''
+        let w=number.map(Number::words).unwrap_or_default();
+        match crate::g2::g2_number_plan(number.is_some(),w[2],w[9],w[3]).unwrap(){
+            0=>{self.remove_from(out,owner,0);continue;},
+            204=>refusal::alpha("Number colour"),
+            212=>refusal::number(f32::from_bits(w[2])),
+            1=>{},
+            _=>unreachable!()
+        }
+        let number=number.unwrap();''')
     replace('sync','let faults = self.faults();','    }\n\n    pub(crate) fn parallax_bits','''
         let (mode,w)=match order{Order::Y=>(0,y.to_bits()),Order::Key(k)=>(1,k as u32)};
         let flags=if cfg!(debug_assertions){self.faults()}else{0};
@@ -94,7 +108,11 @@ def patch(src):
     replace('sync','self.slots\n            .iter()\n            .flat_map','    }\n}', '''
         self.slots.iter().fold(0,|h,(_,bytes)|crate::g2::g2_cache_hash(h,bytes).unwrap())''')
     from pathlib import Path
+    replace('sync','impl GlyphCache {','    #[cfg(debug_assertions)]\n    pub(crate) fn allocated',Path(__file__).with_name('cache.rs').read_text()+'impl GlyphCache {')
     replace('late','// Freed holes','\n    }\n    fn sync(&self, pictures',Path(__file__).with_name('wait.rs').read_text())
+    replace('late','if !self.shelf.ready() {','    #[cfg(debug_assertions)]\n    fn seed_scan',Path(__file__).with_name('drain.rs').read_text())
+    late=src/'late.rs'
+    late.write_text(late.read_text().replace('data::OrderedMap, ','').replace('OrderedMap<Scope, OrderedMap<PayloadId, PicturePayload>>','Vec<(Scope,Vec<(PayloadId, PicturePayload)>)>'))
     particles=src/'particles.rs'
     text=particles.read_text()
     text=text.replace('fresh || previous[at] != bytes','crate::g2::g2_particle_write(fresh,&previous[at],&bytes).unwrap()')
@@ -108,3 +126,24 @@ def patch(src):
         let (old_key,old)=record.map_or((0,[0;2]),|r|(r.sort,r.words));
         if crate::g2::g2_particle_update(fresh,record.is_some(),look.order_y,old_key,sort,
             old[0],words[0],old[1],words[1]).unwrap(){''')
+    replace('particle_report','let pivot = if REGIONS','if let Some(place) = placed','''
+        let framed=REGIONS && matches!(self.table.rows()[held.look.effect.0 as usize].0.definition,Definition::Framed(..));
+        let mut style=[0;3];
+        match crate::g2::g2_frame_style(framed,held.look.effect.0,particle.frame as u32,
+            u32::from_le_bytes(particle.colour),self.payloads.as_flattened(),&mut style).unwrap(){
+            1=>continue,
+            2=>{},
+            _=>panic!("invalid retained frame"),
+        }
+        let pivot=[f32::from_bits(style[0]),f32::from_bits(style[1])];
+        particle.colour=style[2].to_le_bytes();''')
+    report=src/'particle_report.rs'
+    body=report.read_text().replace('use exact_game_core::math::{atan2, sin_cos};','')
+    report.write_text(body[:body.index('    let speed = (particle.velocity')] + '''
+        let p=[particle.position.x,particle.position.y,particle.velocity.x,particle.velocity.y,
+            particle.spin,particle.stretch,particle.size,pivot[0],pivot[1]];
+        let mut points=[0;10];
+        assert!(crate::g2::g2_particle_quad(&p.map(f32::to_bits),&mut points).unwrap());
+        crate::report::project(points,|p|view.project(Vec3::new(p.x,p.y,particle.position.z)),layer,particle.colour)
+    }
+''')

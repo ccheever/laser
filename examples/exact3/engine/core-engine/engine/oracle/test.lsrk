@@ -20,7 +20,7 @@ fn ce_life_trace(data: Slice[u8]) -> bool:
 			let status=ce_lifecycle_post_session_activity(edit q:q.as_mut_slice(),activity:op)
 			if (status&255)!=expected or (status>>8)!=logged: return false
 		else if op==2:
-			let status=ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),valid:width!=2143289344,pending:before,width:,height:1133903872,font:1098907648)
+			let status=ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:before,width:,height:1133903872,font:1098907648)
 			if status!=expected: return false
 		else if op==4:
 			let action=ce_lifecycle_next(edit q:q.as_mut_slice(),pending:before,edit viewport:view.as_mut_slice())
@@ -45,7 +45,7 @@ fn test_ce_life_storage() -> bool:
 	if ce_lifecycle_select(edit q:q.as_mut_slice().take_mut(67)): return false
 	q[2]=17
 	if ce_lifecycle_presented(edit q:q.as_mut_slice(),accepted:true): return false
-	if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),valid:true,pending:0,width:0,height:0,font:0)!=9: return false
+	if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:0,width:0,height:0,font:0)!=9: return false
 	if not ce_lifecycle_select(edit q:q.as_mut_slice()): return false
 	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:0,edit viewport:v.as_mut_slice().take_mut(2))!=9: return false
 	if ce_lifecycle_post_session_activity(edit q:q.as_mut_slice(),activity:2)!=9: return false
@@ -63,17 +63,17 @@ fn test_ce_life_progress() -> bool:
 	if input==0 or ce_lifecycle_advanced(q:q.as_slice(),prior:input,pending:3): return false
 	if not ce_lifecycle_advanced(q:q.as_slice(),prior:input,pending:2): return false
 	if ce_lifecycle_pending(q:q.as_slice(),pending:3,scoped:false)!=0: return false
-	if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),valid:true,pending:2,width:1,height:2,font:3)!=3: return false
-	if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),valid:true,pending:7,width:4,height:5,font:6)!=3: return false
+	if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:2,width:0x3f800000,height:0x40000000,font:3)!=3: return false
+	if ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:7,width:0x40800000,height:0x40a00000,font:6)!=3: return false
 	let prior=ce_lifecycle_pending(q:q.as_slice(),pending:7,scoped:true)
 	if prior!=9 or ce_lifecycle_advanced(q:q.as_slice(),prior:,pending:7): return false
 	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:4,edit viewport:v.as_mut_slice())!=2: return false
-	if v[0]!=1 or v[1]!=2 or v[2]!=3 or q[7]!=4 or q[3]!=4: return false
+	if v[0]!=0x3f800000 or v[1]!=0x40000000 or v[2]!=3 or q[7]!=4 or q[3]!=4: return false
 	if not ce_lifecycle_advanced(q:q.as_slice(),prior:,pending:4): return false
 	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:4,edit viewport:v.as_mut_slice())!=1: return false
 	if not ce_lifecycle_after(edit q:q.as_mut_slice(),before:8,after:1): return false
 	if ce_lifecycle_next(edit q:q.as_mut_slice(),pending:1,edit viewport:v.as_mut_slice())!=2: return false
-	return v[0]==4 and v[1]==5 and v[2]==6 and q[2]==0 and q[3]==0
+	return v[0]==0x40800000 and v[1]==0x40a00000 and v[2]==6 and q[2]==0 and q[3]==0
 
 @export_abi
 fn test_ce_life_wakes() -> bool:
@@ -267,3 +267,43 @@ fn test_ce_question_loans() -> bool:
 	if ce_sync(idle:true,opened:true,question:3,std:false,development:false,inspected:false)!=11: return false
 	if ce_sync(idle:true,opened:true,question:4,std:true,development:true,inspected:false)!=10: return false
 	return ce_sync(idle:true,opened:true,question:4,std:true,development:false,inspected:false)==11
+
+@export_abi
+fn test_ce_revision_protocol() -> bool:
+	facets fuel
+	for facts in 0..<256:
+		let reveals=(facts&1)!=0
+		let held=(facts&2)!=0
+		let opened=(facts&4)!=0
+		let ready=(facts&8)!=0
+		let dialog=(facts&16)!=0
+		let blocked_walk=(facts&32)!=0
+		let routes=(facts&64)!=0
+		let native=(facts&128)!=0
+		let start=ce_engine_revision(prior:0,reveals:,held:,opened:,ready:,dialog:,blocked_walk:,routes:,native:)
+		if reveals and not held:
+			if start!=1: return false
+		else if start!=2: return false
+		if ce_engine_revision(prior:1,reveals:,held:,opened:,ready:,dialog:,blocked_walk:,routes:,native:)!=2: return false
+		let first=ce_engine_revision(prior:2,reveals:,held:,opened:,ready:,dialog:,blocked_walk:,routes:,native:)
+		if not opened:
+			if first!=0: return false
+		else if ready or (not held and dialog):
+			var action=first
+			if routes:
+				if first!=4: return false
+				action=ce_engine_revision(prior:4,reveals:,held:,opened:,ready:,dialog:,blocked_walk:,routes:,native:)
+			if native:
+				if action!=5: return false
+			else:
+				if action!=6: return false
+		else if blocked_walk:
+			if first!=3: return false
+		else if first!=0: return false
+		for prior in 3..<10:
+			if prior==4: continue
+			let next=ce_engine_revision(prior:,reveals:,held:,opened:,ready:,dialog:,blocked_walk:,routes:,native:)
+			if prior==6 or prior==7:
+				if next!=prior+1: return false
+			else if next!=9: return false
+	return true

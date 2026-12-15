@@ -1,0 +1,125 @@
+file	line	before	after	regression
+agent.lsrk	137	or	and	test_op_policy_and_catalog_limits
+agent.lsrk	205	or	and	test_op_policy_and_catalog_limits
+agent.lsrk	216	n>capacity	false	test_op_policy_and_catalog_limits
+bridge.lsrk	6	<	<=	test_op_builder_guards
+bridge.lsrk	6	next.len<1	true	test_op_builder_guards
+bridge.lsrk	9	err==0	false	test_op_builder_guards
+bridge.lsrk	17	or	and	test_op_bridge_view
+bridge.lsrk	19	err!=0	false	test_op_bridge_view
+bridge.lsrk	31	op_width(tag:, n: 0)==2	false	test_op_bridge_view
+bridge.lsrk	32	==	!=	test_op_bridge_view
+bridge.lsrk	32	tag==OP_TAG_INT	true	test_op_bridge_view
+bridge.lsrk	32	tag==OP_TAG_INT	false	test_op_bridge_view
+bridge.lsrk	33	==	!=	test_op_bridge_view
+bridge.lsrk	33	tag==OP_TAG_TEXT	false	test_op_bridge_view
+bridge.lsrk	36	==	!=	test_op_bridge_view
+bridge.lsrk	36	tag==OP_TAG_FIELD	false	test_op_bridge_view
+bridge.lsrk	40	==	!=	test_op_bridge_view
+bridge.lsrk	40	tag==OP_TAG_KEY or tag==OP_TAG_SET	true	test_op_bridge_view
+bridge.lsrk	60	or	and	test_op_request_retry
+bridge.lsrk	60	ev.len<452 or receipt.len!=32 or cache.len<97 or size>data.len	false	test_op_request_retry
+bridge.lsrk	64	count!=cache[0]	false	test_op_request_retry
+bridge.lsrk	72	>	>=	test_op_bridge_sha
+bridge.lsrk	72	s.len!=26 or digest.len!=32 or action>2	true	test_op_bridge_sha
+bridge.lsrk	72	false	true	test_op_bridge_sha
+bridge.lsrk	74	action==1	false	test_op_bridge_sha
+bridge.lsrk	74	==	!=	test_op_bridge_sha
+bridge.lsrk	74	action==1	true	test_op_bridge_sha
+bridge.lsrk	75	action==2	true	test_op_bridge_sha
+bridge.lsrk	75	==	!=	test_op_bridge_sha
+bridge.lsrk	76	true	false	test_op_bridge_sha
+vendor/base/codec.lsrk	17	y>=97 and y<=102	true	test_op_base_codec_edges
+vendor/base/codec.lsrk	35	>	>=	test_op_base_codec_edges
+vendor/base/codec.lsrk	35	n>as_u64(dst.len/4)	false	test_op_base_codec_edges
+vendor/base/codec.lsrk	42	>=	>	test_op_base_codec_edges
+vendor/base/codec.lsrk	48	>=	>	test_op_base_codec_edges
+vendor/base/codec.lsrk	49	>=	>	test_op_base_codec_edges
+vendor/base/codec.lsrk	49	left>=3	true	test_op_base_codec_edges
+vendor/base/codec.lsrk	54	c>=65 and c<=90	true	test_op_base_codec_edges
+vendor/base/codec.lsrk	54	>=	>	test_op_base_codec_edges
+vendor/base/codec.lsrk	54	c>=65 and c<=90	false	test_op_base_codec_edges
+vendor/base/codec.lsrk	54	and	or	test_op_base_codec_edges
+vendor/base/codec.lsrk	55	>=	>	test_op_base_codec_edges
+vendor/base/codec.lsrk	63	s.len%4!=0	false	test_op_base_codec_edges
+vendor/base/codec.lsrk	63	s.len%4!=0	true	test_op_base_codec_edges
+vendor/base/codec.lsrk	67	s[s.len-1]==61	true	test_op_base_codec_edges
+vendor/base/codec.lsrk	67	s[s.len-1]==61	false	test_op_base_codec_edges
+vendor/base/codec.lsrk	69	==	!=	test_op_base_codec_edges
+vendor/base/codec.lsrk	69	s[s.len-2]==61	false	test_op_base_codec_edges
+vendor/base/codec.lsrk	69	s[s.len-2]==61	true	test_op_base_codec_edges
+vendor/base/codec.lsrk	70	>	>=	test_op_base_codec_edges
+vendor/base/codec.lsrk	70	n>dst.len	true	test_op_base_codec_edges
+vendor/base/codec.lsrk	79	left>=2	true	test_op_base_codec_edges
+vendor/base/codec.lsrk	81	(a|b|c|d)>=64	true	test_op_base_codec_edges
+vendor/base/codec.lsrk	81	(a|b|c|d)>=64	false	test_op_base_codec_edges
+vendor/base/codec.lsrk	83	!=	==	test_op_base_codec_edges
+vendor/base/codec.lsrk	83	==	!=	test_op_base_codec_edges
+vendor/base/codec.lsrk	84	!=	==	test_op_base_codec_edges
+vendor/base/codec.lsrk	84	left==2 and (c&3)!=0	true	test_op_base_codec_edges
+vendor/base/codec.lsrk	86	left>=2	true	test_op_base_codec_edges
+vendor/base/codec.lsrk	86	>=	>	test_op_base_codec_edges
+vendor/base/codec.lsrk	87	left>=3	false	test_op_base_codec_edges
+vendor/base/codec.lsrk	87	>=	>	test_op_base_codec_edges
+evaluate.lsrk	31	index==n	true	test_op_repeated_proposal_and_boolean_stack
+evaluate.lsrk	201	sp==0	false	test_op_repeated_proposal_and_boolean_stack
+evaluate.lsrk	228	tag==OP_TAG_OR	true	test_op_repeated_proposal_and_boolean_stack
+form.lsrk	10	<	<=	test_op_header_and_bool_hash
+receipt.lsrk	11	32	33	mutation-survivors.tsv
+schema.lsrk	22	not	(removed)	test_op_table_1
+schema.lsrk	76	and	or	test_op_table_3
+schema.lsrk	105	and	or	test_op_table_5
+schema.lsrk	111	<	<=	mutation-survivors.tsv
+schema.lsrk	123	v>255	false	test_op_table_4
+schema.lsrk	157	and	or	test_op_table_6
+schema.lsrk	209	false	true	test_op_schema_guards
+schema.lsrk	238	false	true	test_op_schema_guards
+schema.lsrk	247	false	true	test_op_schema_guards
+schema.lsrk	259	false	true	test_op_table_2
+sha256.lsrk	129	(i&3)==0	false	test_op_sha_counter_carry
+sha256.lsrk	129	&	|	test_op_sha_counter_carry
+sha256.lsrk	132	s[24]==0	false	test_op_sha_counter_carry
+sha256.lsrk	132	+%	-%	test_op_sha_counter_carry
+sha256.lsrk	147	<<	>>	test_op_sha_counter_carry
+sha256.lsrk	159	dst.len!=32	true	test_op_sha_counter_carry
+sha256.lsrk	164	true	false	test_op_sha_counter_carry
+snapshot.lsrk	51	false	true	test_op_snapshot_boundaries
+snapshot.lsrk	54	rows[p]>4294967295	false	test_op_snapshot_boundaries
+snapshot.lsrk	86	v.ty==3	false	test_op_header_and_bool_hash
+snapshot.lsrk	114	>=	>	test_op_snapshot_boundaries
+snapshot.lsrk	114	>	>=	test_op_snapshot_boundaries
+snapshot.lsrk	131	ev[128+group]>=8	false	test_op_snapshot_boundaries
+snapshot.lsrk	131	>=	>	test_op_snapshot_boundaries
+snapshot.lsrk	134	row!=rows.len	true	test_op_snapshot_boundaries
+vendor/base/text.lsrk	9	a.len<b.len	true	test_op_base_text_edges
+vendor/base/text.lsrk	20	true	false	test_op_base_text_edges
+vendor/base/text.lsrk	22	s[i+j]!=needle[j]	true	test_op_base_text_edges
+vendor/base/text.lsrk	46	upper and x>=97 and x<=122	false	test_op_base_text_edges
+vendor/base/text.lsrk	47	not upper and x>=65 and x<=90	false	test_op_base_text_edges
+vendor/base/text.lsrk	56	<	<=	test_op_utf8_edges
+vendor/base/text.lsrk	59	>=	>	test_op_utf8_edges
+vendor/base/text.lsrk	66	j==1	true	test_op_utf8_edges
+vendor/base/text.lsrk	76	<	<=	mutation-survivors.tsv
+vendor/base/text.lsrk	99	==	!=	test_op_base_text_edges
+vendor/base/text.lsrk	110	at<s.len	false	test_op_base_text_edges
+vendor/base/text.lsrk	113	!=	==	test_op_base_text_edges
+vendor/base/text.lsrk	113	k!=2	false	test_op_base_text_edges
+vendor/base/text.lsrk	113	k!=2	true	test_op_base_text_edges
+vendor/base/text.lsrk	123	x>=2048	true	test_op_base_text_edges
+vendor/base/text.lsrk	123	x>=2048	false	test_op_base_text_edges
+vendor/base/text.lsrk	126	x>=65536	true	test_op_base_text_edges
+vendor/base/text.lsrk	129	n>dst.len-at	true	test_op_base_text_edges
+vendor/base/text.lsrk	140	!=	==	test_op_base_text_edges
+vendor/base/text.lsrk	155	j>0 and (not mapped or x==0)	false	test_op_base_text_edges
+vendor/base/text.lsrk	155	j>0 and (not mapped or x==0)	true	test_op_base_text_edges
+vendor/base/text.lsrk	156	and	or	test_op_base_text_edges
+vendor/base/text.lsrk	156	==	!=	test_op_base_text_edges
+vendor/base/text.lsrk	158	end==n	false	test_op_base_text_edges
+vendor/base/text.lsrk	161	k!=2	false	test_op_base_text_edges
+wire.lsrk	32	==	!=	mutation-survivors.tsv
+wire.lsrk	54	tag==OP_TAG_FIELD	false	test_op_bridge_view
+wire.lsrk	72	buf.len<16+params.len	false	test_op_builder_guards
+wire.lsrk	95	tag==OP_TAG_TEXT	true	test_op_builder_guards
+wire.lsrk	97	n>OP_MAX_LITERAL_BYTES	false	test_op_builder_guards
+wire.lsrk	108	width==2	true	test_op_builder_guards
+wire.lsrk	113	tag==OP_TAG_TEXT	false	test_op_bridge_view

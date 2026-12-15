@@ -1,0 +1,27 @@
+pub fn test_gp_filter_limits() -> bool:
+	facets no_gc, fuel
+	if gp_kernel(gp_limit)==4294967295: return false
+	var src: FixedArray[u32,13]=fixed_new()
+	src[6]=2
+	src[9]=0x40000000
+	if gp_blur_samples(src: src.as_slice(),sigma: gp_zero,w: 10,h: 10)!=48: return false
+	src[6]=4
+	if gp_blur_samples(src: src.as_slice(),sigma: gp_zero,w: 10,h: 10)!=64: return false
+	var short: Arena[f32]=arena_new(1)
+	if gp_taps(sigma: gp_one,edit taps: short): return false
+	var image: Arena[f32]=arena_new(0)
+	var line: Arena[f32]=arena_new(0)
+	var taps: Arena[f32]=arena_new(0)
+	if not image.push(gp_one) or not image.push(gp_zero): return false
+	if not gp_filter_pass(edit image:,edit line:,base: 0,stride: 1,n: 2,left: 0,right: 1,taps:): return false
+	if image.at(0)!=gp_half: return false
+	if not taps.push(gp_one): return false
+	if not gp_filter_pass(edit image:,edit line:,base: 0,stride: 1,n: 2,left: 0,right: 0,taps:) or image.at(0)!=gp_half: return false
+	if gp_filter(edit image:,w: 2,h: 1,d: 2,sigma: gp_one)!=28: return false
+	if gp_filter(edit image:,w: 2,h: 1,d: 4,sigma: gp_two)!=12: return false
+	var empty: Arena[gp_Span]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var spans: Arena[gp_Span]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var stats=gp_empty_stats()
+	return gp_shadow(src: empty,bytes:,w: 100,h: 100,d: 4,r: 6,sigma: gp_two,edit spans:,edit data:,edit stats:)

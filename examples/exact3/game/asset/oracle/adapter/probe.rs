@@ -1,3 +1,4 @@
+#[path="cases/regressions.rs"] mod regressions;
 // Run the same client against the stock crate and against the ABI overlay.
 use exact_game_asset::{self as asset, Fact, Facts, Model, Picture, Rectangle, Sound, Texture};
 use exact_game_core::{
@@ -66,6 +67,7 @@ fn exercise<T: SavedField + Named + Debug>(v: T) {
     }
 }
 fn main() {
+    regressions::run(|name,row| println!("{name} {row:02x?}"));
     accessors();
     declarations::compare();
     let path = std::hint::black_box("tiles/é#oak#north");

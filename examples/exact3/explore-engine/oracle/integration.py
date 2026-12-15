@@ -43,9 +43,10 @@ def record(work,rust,stock,adapter):
                            refused=refused,equivalent=len(samples)-refused,samples=samples)
     for src in Path('oracle/adapter').glob('*.rs'):
         assert src.read_bytes()==(work/'workspace/explore-engine/src'/src.name).read_bytes()
-    for src in (rust/'explore-engine').rglob('*.rs'):
+    for src in (rust/'explore-engine').rglob('*'):
+        if not src.is_file(): continue
         rel=src.relative_to(rust)
-        if 'tests' in rel.parts or src.name=='tests.rs':
+        if 'tests' in rel.parts or src.name=='tests.rs' or src.suffix!='.rs':
             assert src.read_bytes()==(work/'workspace'/rel).read_bytes()
     same=stock['tests_sha256']==adapter['tests_sha256'] and stock['suites']==adapter['suites']==10
     dependent=[]
@@ -55,7 +56,7 @@ def record(work,rust,stock,adapter):
             dependent.append(p['name'])
     report['rung3']=dict(commands=['python3 oracle/adapter/install.py','cargo metadata --offline --locked --no-deps --format-version=1'],
                         reference=stock,adapter=adapter,same_named_outcomes=same,dependent_packages=dependent,
-                        attained=False)
+                        attained=bool(same and dependent and not stock['exit'] and not adapter['exit']))
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     for name,result in [('reference',stock),('adapter',adapter)]:
         print(name,result,flush=True)
@@ -63,13 +64,16 @@ def record(work,rust,stock,adapter):
     return int(bool(stock['exit'] or adapter['exit'] or not same or not dependent))
 
 if __name__=='__main__':
-    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'ee_verified'
+    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'ee_sessions'
     rust=Path(os.environ['RUST_TREE']).resolve()
-    os.environ.update(K_DIR=str(work),K_BINDINGS=str(work/'ee.rs'))
-    sp.run([sys.executable,'oracle/adapter/install.py'],check=True)
-    rows=[]
-    for path,name in [(rust,'reference'),(work/'workspace','adapter')]:
-        log=work/(name+'.log')
-        status=suite(path,log)
-        rows.append(summary(path,log,status))
-    sys.exit(record(work,rust,*rows))
+    if 'suites' in sys.argv:
+        os.environ.update(K_DIR=str(work),K_BINDINGS=str(work/'ee.rs'))
+        sp.run([sys.executable,'oracle/adapter/install.py'],check=True)
+        for path,name in [(rust,'reference'),(work/'workspace','adapter')]:
+            status=suite(path,work/(name+'.log'))
+            (work/(name+'.status')).write_text(str(status))
+            print(name,'Cargo exit',status,flush=True)
+    else:
+        rows=[summary(path,work/(name+'.log'),int((work/(name+'.status')).read_text()))
+              for path,name in [(rust,'reference'),(work/'workspace','adapter')]]
+        sys.exit(record(work,rust,*rows))

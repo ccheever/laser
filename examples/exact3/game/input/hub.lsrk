@@ -13,8 +13,8 @@ fn gi_motion(bits: u32) -> f32:
 pub fn gi_raw(edit h: Slice[u32],id,at: u64,tag,a,b: u32,s: Slice[u8],ptr: Slice[u32]) -> u32:
 	let x=gi_conn(h:,id:)
 	// A relative event may refuse even at the largest possible tick.
-	// Delay all writes, including clearing the prior refusal, until the
-	// pulse has been checked. Stale calls retain their normal priority.
+	// Check stale calls first. gi_relative records the delivery attempt
+	// even if a second tick cannot be represented.
 	let relative=(tag==5 or tag==7) and x!=GI_NONE and h[x+2]==2 and h[x+3]<256
 	if not relative or at<gi_load(h:,at: GI_CLOCK):
 		let status=gi_order(edit h:,at:,code: 400)
@@ -208,7 +208,8 @@ pub fn gi_rebind(edit h: Slice[u32],edit b: Slice[u32],at: u64) -> u32:
 		let _=gi_store(edit h:,at: GI_CLOCK,v: at)
 		return 0
 	if gi_index(edit h: b)!=0: return GI_FULL
-	let room=as_u64(h[10]-h[5])+gi_sync_room(h)+gi_sync_room(b)
+	let held_room=gi_held_room(h)
+	let room=as_u64(h[10]-h[5])+held_room+gi_sync_room(b)
 	if room>as_u64(gi_space(b)): return GI_FULL
 	for i in 12..<GI_HEADER:
 		b[i]=h[i]
@@ -241,7 +242,7 @@ pub fn gi_rebind(edit h: Slice[u32],edit b: Slice[u32],at: u64) -> u32:
 	let stop=h[9]
 	let base=gi_len(h:,section: 9)
 	let old_count=h[GI_EVENTS]
-	if gi_sync_room(h)>as_u64(gi_space(h)): return GI_FULL
+	if held_room>as_u64(gi_space(h)): return GI_FULL
 	for i in held..<stop:
 		let t=gi_held_target(h:,entry: h[i])
 		let r=h[t]

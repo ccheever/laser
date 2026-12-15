@@ -228,3 +228,52 @@ fn extra_refusals() {
         );
     }
 }
+
+#[test]
+fn public_views_and_registration_order() {
+    use exact_agent_mcp::dev_preflight::DevPreflightSession as Developer;
+
+    let cwd = std::env::current_dir().unwrap().canonicalize().unwrap();
+    let dev = Developer::new(&cwd).unwrap();
+    assert_eq!(dev.workspace_root(), cwd);
+    assert_eq!(dev.cache_stats().file_hits, 0);
+    assert_eq!(dev.cache_stats().file_misses, 0);
+    assert_eq!(dev.usage(), SessionBudgetUsage::default());
+    let schema = Developer::tools_schema();
+    assert_eq!(schema.as_array().unwrap().len(), 3);
+    assert_eq!(schema[0]["name"], "check");
+    assert_eq!(schema[1]["name"], "check_source");
+    assert_eq!(schema[2]["name"], "list_contract_files");
+
+    let plan = contract::compile("component App\n  view\n    text \"x\"\n").unwrap();
+    let m = contract::agent_manifest::agent_manifest(&plan).unwrap();
+    let policy = OwnedDelegationPolicy {
+        ceiling: EffectCeiling::ReadOnlyOnly,
+        allowed_collections: Some(vec![0, u16::MAX]),
+        max_changed_rows: 7,
+        max_changed_fields: 9,
+    };
+    let view = policy.as_policy();
+    assert_eq!(view.allowed_collections, Some([0, u16::MAX].as_slice()));
+    assert_eq!(view.max_changed_rows, 7);
+    assert_eq!(view.max_changed_fields, 9);
+    assert_eq!(view.ceiling, EffectCeiling::ReadOnlyOnly);
+    let mut s = McpSession::new(m, policy, "viewer", Host { fail: Cell::new(0) });
+    let b = SessionBudget { max_calls: u64::MAX, max_commits: 0,
+        max_total_changed_rows: 1, max_total_changed_fields: 2 };
+    s.set_session_budget(b);
+    assert_eq!(s.session_budget(), b);
+    assert_eq!(s.budget_usage(), SessionBudgetUsage::default());
+
+    let query = |name: &str, reads: Vec<u16>, keys: &[&str]| RegisteredQuery {
+        name: name.into(), description: String::new(), read_collections: reads,
+        params: keys.iter().map(|k| (k.to_string(), Type::Text)).collect(),
+    };
+    assert!(matches!(s.register_query(query("\u{2003}", vec![], &[""])), Err(RegisterError::EmptyName)));
+    assert!(matches!(s.register_query(query("read", vec![], &[""])), Err(RegisterError::EmptyReadCollections)));
+    assert!(matches!(s.register_query(query("read", vec![0], &["x", "x", ""])), Err(RegisterError::DuplicateParamName(_))));
+    assert!(matches!(s.register_query(query("read", vec![0], &["", "x", "x"])), Err(RegisterError::InvalidParamName(_))));
+    s.register_query(query("read", vec![u16::MAX, 0, u16::MAX], &["x"])).unwrap();
+    assert!(matches!(s.register_query(query("read", vec![], &[""])), Err(RegisterError::DuplicateName(_))));
+    s.set_context(None).unwrap();
+}

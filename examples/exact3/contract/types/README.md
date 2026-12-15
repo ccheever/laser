@@ -1,10 +1,12 @@
 # Contract types in K
 
 Experimental port at Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The [plan](PLAN.md) assigns the 62 source files and five Rust test
-files. The [coverage table](coverage.csv) tracks behavior separately
-from this interface. Line counts use the brief's convention, counting
-the empty line after the final newline. The table totals 26,723 lines.
+The [inventory](inventory.tsv) lists all 62 source files and five
+Rust test files. Its 26,723 lines include the empty line after each
+final newline, following the brief. [GROUPS.tsv](GROUPS.tsv) partitions
+this inventory in dependency order. The [lead table](coverage.csv)
+covers the ten files in lead/. Other writers keep one coverage.csv in
+each group directory. See [REPORT.md](REPORT.md) for aggregate counts.
 Only implemented rows backed by evidence count. Keep shipping Rust.
 
 ## Public API contract
@@ -223,7 +225,11 @@ all ones on a miss or disagreement and all ones minus one on misuse.
 K reads borrowed argument forms and float bits. The return word holds
 the diagnostic discriminant above the rendered byte count. The caller
 lends a byte range and retains the source spans. The edit distance row
-is an independent u32 loan. Both number and fields come from base 003, unchanged in 004.
+is an independent u32 loan. Syntax supplies cs_is_method and
+cs_argument. A sizing pass renders the fixed method or the generic
+form without its arbitrary name, then adds the name byte count.
+A short output loan stays untouched. Base snapshot 005 provides
+fields, number and text.
 
 ### Shadow declarations
 
@@ -245,7 +251,11 @@ source order, then asks for the table. A duplicate or a failed child
 stops further requests. The result selects the parent or child span
 and the exact UTF-8 message. The adapter preserves the public Strings
 structure. The build selects Plan's original message-piece scanner
-from the unchanged vendored source with oracle/pieces.py.
+from the unchanged vendored source with oracle/pieces.py. It also
+uses syntax's cs_tree_case_eq and cs_one_spelling_edit. The strings
+owner handles unique, noncontiguous keys interleaved with translations.
+It checks exact lookup first, then scans for a single case or edit
+match without flattening that table a second time.
 
 ### Resource placeholders
 
@@ -309,12 +319,18 @@ that bridge or any Rust source.
 
 ## Running the experiment
 
-Source lane-env.sh in the lane. For an independent checkout set LASER,
-LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE to
-the pinned tools, writable scratch paths and pinned Exact3 root.
-LASER_PIN can label an alternate compiler when no compiler-pin file
-is available. Use Python 3, Node, the pinned Rust toolchain, the
-offline Cargo cache and system ar with compiler 378c10b8. Run the script from any directory.
+Source lane-env.sh in the lane. A clean checkout can use the shared
+env.sh with LASER, LASER_LEAN_CHECK, K_PIN or LASER_PIN and the
+pinned Exact3 root in RUST_TREE or EXACT3_BASE. The build-only mode
+needs no Rust sources. Set CARGO_TARGET_DIR and LASER_CACHE_DIR to
+reuse caches or let check.sh make private temporary directories.
+Use Python 3, Node, Rust 1.100.1, the offline Cargo cache and system
+ar with compiler 378c10b8. Run the script from any directory.
+
+The oracle reads library paths from Cargo's compiler-artifact messages.
+The URL check compares the base whitespace predicate against char
+classification for all Unicode scalars. The numeric classifier tests
+NaNs by class. No NaN payload or sign is an expected arithmetic result.
 
 | Command | Work |
 |---|---|
@@ -336,9 +352,9 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 1702 |
+| Rust harvesters | 1718 |
 | Rust adapter including 37 lines for constant extraction | 1533 |
 | Rust benchmarks and allocator meter | 771 |
-| Python runners | 1125 |
-| K replay helpers and private state tests | 815 |
-| Shell entry and Node Wasm runner | 12 + 11 |
+| Python runners | 1184 |
+| K replay helpers and private state tests | 836 |
+| Shell entry and Node Wasm runner | 23 + 11 |

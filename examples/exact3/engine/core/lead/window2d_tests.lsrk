@@ -171,16 +171,57 @@ fn test_core_window_sparse_reserve() -> bool:
 
 fn test_core_window_capacity_limit() -> bool:
 	facets no_gc, fuel
-	if core_view_needs_scan(count: 2, next_id: 18446744073709551613): return false
-	if not core_view_needs_scan(count: 2, next_id: 18446744073709551614): return false
+	if core_view_ids_exhausted(count: 2, next_id: 18446744073709551613): return false
+	if not core_view_ids_exhausted(count: 2, next_id: 18446744073709551614): return false
 	var w=core_view_empty()
 	var live: Arena[u64]=arena_new(8)
 	var stage: Arena[u64]=arena_new(8)
 	if core_view_open(edit w:, rows: 4294967295, cols: 2, sticky_rows: 0, sticky_cols: 0)!=0: return false
 	let large=core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 2147483648, c0: 0, c1: 2)
 	if large!=CORE_RESOURCE_EXHAUSTED or live.len!=0: return false
+	let maximal=core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 4294967295, c0: 0, c1: 1)
+	if maximal!=CORE_ALLOCATION_REFUSED or live.len!=0: return false
 	let too_many=core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 1431655766, c0: 0, c1: 1)
 	if too_many!=CORE_ALLOCATION_REFUSED or live.len!=0: return false
 	// Three words per cell fit exactly. Now the arena budget decides.
 	let fits=core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 1431655765, c0: 0, c1: 1)
 	return fits==CORE_ALLOCATION_REFUSED and live.len==1 and stage.len==0 and w.count==0 and w.version==0
+
+
+fn test_core_window_overlap_capacity() -> bool:
+	facets no_gc, fuel
+	var w=core_view_empty()
+	var live: Arena[u64]=arena_new(0)
+	var initial: Arena[u64]=arena_new(216)
+	var short: Arena[u64]=arena_new(160)
+	var stage: Arena[u64]=arena_new(168)
+	if core_view_open(edit w:, rows: 10, cols: 10, sticky_rows: 1, sticky_cols: 1)!=0: return false
+	if core_view_step(edit w:, edit live:, edit stage: initial, r0: 1, r1: 3, c0: 2, c1: 4)!=0: return false
+	if w.count!=9 or initial.len!=27: return false
+	// Only three cells arrive and three depart. The new stage
+	// must fit exactly twelve change words and nine IDs.
+	w.next_id=18446744073709551612
+	if core_view_step(edit w:, edit live:, edit stage: short, r0: 0, r1: 3, c0: 3, c1: 5)!=CORE_ALLOCATION_REFUSED: return false
+	if w.version!=1 or w.count!=9 or w.next_id!=18446744073709551612 or live.at(4)!=5: return false
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 3, c0: 3, c1: 5)!=0: return false
+	if w.count!=9 or w.entered!=3 or w.left!=3 or w.version!=2 or stage.len!=21: return false
+	if w.next_id!=18446744073709551615 or live.at(4)!=6: return false
+	if stage.at(9)!=4 or stage.at(10)!=18446744073709551612 or stage.at(16)!=2: return false
+	// Changing just the range under the sticky prefix requires no IDs.
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 1, r1: 3, c0: 3, c1: 5)!=0: return false
+	return w.entered==0 and w.left==0 and w.version==3 and w.count==9
+
+fn test_core_window_sparse_word_limit() -> bool:
+	facets no_gc, fuel
+	var w=core_view_empty()
+	var next=core_view_empty()
+	var live: Arena[u64]=arena_new(8)
+	var stage: Arena[u64]=arena_new(8)
+	// The sparse representation takes two words per potential key.
+	// Both limits must refuse before examining any existing map.
+	next.count=2147483648
+	if core_view_exhaust(edit w:, edit live:, edit stage:, next:)!=CORE_ALLOCATION_REFUSED: return false
+	if live.len!=0 or stage.len!=0: return false
+	next.count=2147483647
+	if core_view_exhaust(edit w:, edit live:, edit stage:, next:)!=CORE_ALLOCATION_REFUSED: return false
+	return live.len==1 and stage.len==0 and w.count==0 and w.next_id==1

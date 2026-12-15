@@ -37,8 +37,8 @@ def capture(run,s,here,game,target,e):
         binary=folder/f'{name}_refusals'
         run('rustc','--test','--edition=2021','-Copt-level=2','-Cdebug-assertions=yes','-Coverflow-checks=yes',*flags,here/'oracle/refusals.rs','-o',binary,cwd=game)
         log=run(binary,'--test-threads=1')
-        assert 'test result: ok. 5 passed' in log,log
-        e.setdefault('refusals',{})[name]=5
+        assert 'test result: ok. 6 passed' in log,log
+        e.setdefault('refusals',{})[name]=6
         for suite in sorted(suites):
             binary=folder/f'{name}_{suite}'
             run('rustc','--test','--edition=2021','-Copt-level=2','-Cdebug-assertions=yes','-Coverflow-checks=yes',*flags,folder/f'{suite}.rs','-o',binary,cwd=game)

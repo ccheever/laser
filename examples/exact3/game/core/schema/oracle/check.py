@@ -27,8 +27,9 @@ def pin(name):
 
 library = join(root.parent,root)
 Path('schema.lsrk').write_text(library)
-evidence = dict(host=platform.platform(), compiler=pin('compiler-pin'), exact3=pin('exact3-pin'),
+evidence = dict(host=platform.platform(), compiler=env.get('K_PIN') or env.get('LASER_PIN') or pin('compiler-pin'), exact3=pin('exact3-pin'),
                 library_scan=scan(library))
+assert evidence['compiler']==pin('compiler-pin')
 lean = {}
 for arch in ('native64','wasm32'):
     args = ['schema.lsrk','--lean','--target='+arch]

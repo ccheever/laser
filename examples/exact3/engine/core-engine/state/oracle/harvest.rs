@@ -110,7 +110,7 @@ fn state_vectors() {
     let refused = CoreVerdict::Refused(RefusalCause::Fault(CoreFault::LayoutRefused(
         LayoutRefusalKey::GridTrackLimit,
     )));
-    let cases = vec![
+    let mut cases = vec![
         A::UnknownAction(ActionsId(42)),
         A::Event(exact_core_regions::mounted::EventError::ControlPayload(
             "type".into(),
@@ -150,6 +150,59 @@ fn state_vectors() {
         A::RouterRefused,
         A::Core(CoreVerdict::ResourceExhausted),
     ];
+    use exact_core_eval::QuestionSite;
+    use exact_core_regions::mounted::EventError as E;
+    cases.extend([
+        A::Event(E::UnknownTarget(exact_core::SlotId {
+            slot: 0,
+            generation: u32::MAX,
+        })),
+        A::Event(E::ControlPayload(
+            "a\u{301}\u{200d}\u{10ffff}\0\n\t\"'".into(),
+        )),
+        A::Event(E::Argument(Trap::SlotValue {
+            slot: 47,
+            typed: true,
+        })),
+        A::Event(E::Argument(
+            Trap::Constraint("x\u{e000}")
+                .at(ReadSite::Binding(exact_plan::BindingsId(3)))
+                .asking(QuestionSite::Argument(7)),
+        )),
+        A::StringTooLong {
+            name: "ab\u{200b}\u{301}\u{2028}竜".into(),
+        },
+        A::Core(CoreVerdict::InvalidPlan(CoreFault::LayoutRefused(
+            LayoutRefusalKey::FontRange,
+        ))),
+    ]);
+    for event in exact_plan::EventKind::ALL {
+        cases.push(A::Event(E::MissingHandler(event)));
+    }
+    for fault in [
+        CoreFault::DivByZero,
+        CoreFault::CycleDetected,
+        CoreFault::InvalidPhase,
+        CoreFault::StepBudgetExceeded,
+        CoreFault::DepthBudgetExceeded,
+        CoreFault::InvalidOpcode,
+        CoreFault::UnsupportedOpcode,
+        CoreFault::TypeMismatch,
+        CoreFault::StackUnderflow,
+        CoreFault::OutOfBounds,
+        CoreFault::AllocationRefused,
+        CoreFault::ResourceExhausted,
+        CoreFault::InvalidPlan,
+        CoreFault::MalformedRecord,
+        CoreFault::MalformedStyle,
+        CoreFault::IntegerOverflow,
+        CoreFault::StaleSlot,
+        CoreFault::StaleBase,
+        CoreFault::BudgetExceeded,
+        CoreFault::StaleScope,
+    ] {
+        cases.push(A::Core(CoreVerdict::Refused(RefusalCause::Fault(fault))));
+    }
     for (i, error) in cases.into_iter().enumerate() {
         let f = fault::project(&error, Some(&plan));
         let id = (i != 21).then_some(ActionsId(0));
@@ -253,8 +306,71 @@ fn state_vectors() {
         )
         .unwrap();
     }
+    for boxed in [false, true] {
+        let mut w = WindowState::new(
+            Constraints::new(64, 128),
+            BodyFont::default(),
+            Some([1.5, 2.25]),
+        );
+        w.rooted = true;
+        w.webpage_origin = Some("example".into());
+        w.seen_auth_epoch = u64::MAX;
+        w.is_primary = false;
+        w.local_app_scheme = 2;
+        w.insets = [1, 2, 3, 4];
+        w.pending_host_commands.push(HostCommand::Share(None));
+        if boxed {
+            w.env = Some(Box::new(state::BoxedEnv {
+                announced_keyboard: 0.,
+                preferences: 19,
+                env: Default::default(),
+                font: 21.5,
+            }));
+        }
+        let child = w.sibling();
+        let mut host = engine.host.sibling();
+        host.native_button_sizing = true;
+        host.platform_dark = true;
+        host.image_intrinsics.insert(12, (3, (1.5, 2.5)));
+        let mut other = host.sibling();
+        let inputs = other.session_inputs(81, &child);
+        writeln!(
+            out,
+            "sibling\t{:?}",
+            [
+                boxed as u64,
+                child.rooted as u64,
+                child.webpage_origin.is_some() as u64,
+                child.seen_auth_epoch,
+                child.is_primary as u64,
+                child.local_app_scheme as u64,
+                child.pending_host_commands.len() as u64,
+                child.points.is_some() as u64,
+                child.preferences() as u64,
+                child.font_points().to_bits() as u64,
+                other.image_intrinsics.len() as u64,
+                other.platform_dark as u64,
+                inputs.native_button_sizing as u64,
+                inputs.layout_env.is_some() as u64,
+                inputs.viewport_preferences as u64,
+                inputs.viewport_points.is_some() as u64,
+                inputs.insets[2] as u64
+            ]
+        )
+        .unwrap();
+    }
+    let canonical = |x: f32| {
+        if x.is_nan() {
+            0x7fc00000u32
+        } else {
+            x.to_bits()
+        }
+    };
     for (sample, scale) in [
         (0f32, 1f32),
+        (f32::NAN, 1.),
+        (1., 0.),
+        (0., f32::INFINITY),
         (-0., 1.),
         (-0.25, 2.),
         (1.25, 2.),
@@ -270,11 +386,34 @@ fn state_vectors() {
             "metric\t{}\t{}\t{}\t{}",
             sample.to_bits(),
             scale.to_bits(),
-            reference.to_bits(),
-            platform.to_bits()
+            canonical(reference),
+            canonical(platform)
         )
         .unwrap();
     }
+    for (old, new) in [(0f64, -0f64), (-0., 0.), (1., 5.), (6., 4.)] {
+        engine.timing.arm = Default::default();
+        engine
+            .timing
+            .arm
+            .commit_arrival(Some(Arrival::try_from(old).unwrap()));
+        engine
+            .timing
+            .arm
+            .commit_arrival(Some(Arrival::try_from(new).unwrap()));
+        let last = old.max(new);
+        writeln!(
+            out,
+            "commit\t{}\t{}\t{}\t{}\t{}",
+            old.to_bits(),
+            new.to_bits(),
+            last.to_bits(),
+            engine.session.as_ref().unwrap().now().to_bits(),
+            engine.clock_floor().to_bits()
+        )
+        .unwrap();
+    }
+    engine.timing.arm = Default::default();
     for (clock, shown) in [(true, false), (false, true), (false, false), (true, true)] {
         engine.set_captured_mode(clock, shown);
         let mode = engine.timing.arm.mode as u8;

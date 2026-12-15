@@ -4,6 +4,9 @@ import os, re, shutil, subprocess
 from statistics import median
 
 
+row_entries = ("apply_patch", "clear", "clear_authored", "cleared_mask", "copy_rows", "changed_mask")
+
+
 def overlay(dest, trace):
     source = dest/"kernel/style/src"
     build = source.parent/"build.rs"
@@ -16,27 +19,27 @@ def overlay(dest, trace):
     manifest = crate/"Cargo.toml"
     manifest.write_text(manifest.read_text().replace('build = "build.rs"', 'build = "k_build.rs"'))
     shutil.copytree(crate/"build",crate/"k_build")
-    spec = build.read_text().replace('include!("build/','include!("k_build/')
-    (crate/"k_build.rs").write_text(spec.replace('include!("k_build/validate.rs");',
-        'include!("k_build/schema_input.rs");\ninclude!("k_build/validate.rs");'))
+    shutil.copyfile("oracle/adapter/main.rs",crate/"k_build.rs")
+    shutil.copyfile("oracle/adapter/raw.rs",crate/"k_build/host.rs")
+    shutil.copyfile("oracle/adapter/raw.rs",crate/"examples/raw.inc")
     for name in ("validate.rs","schema_input.rs"):
         shutil.copy(Path("oracle/adapter")/name,crate/"k_build")
     apply_codec(dest, Path("oracle/adapter/codec.rs"))
     for name in ("codec_tag.rs","default_input.rs","defaults.rs"):
         shutil.copy(Path("oracle/adapter")/name,crate/"k_build")
-    kbuild = crate/"k_build.rs"
-    kbuild.write_text(''.join(line if line!='include!("k_build/codec.rs");\n'
-                              else 'include!("k_build/codec_tag.rs");\ninclude!("k_build/default_input.rs");\n'+line
-                              for line in kbuild.read_text().splitlines(keepends=True)))
     example = crate/"examples/generator.rs"
     example.write_text(example.read_text().replace('include!("../build/', 'include!("../k_build/').replace('include!("storage_input.inc");',''))
     driver=Path("oracle/adapter/driver_adapter.rs")
     shutil.copyfile(driver,example.parent/"driver.inc")
-    code=kbuild.read_text()
-    kbuild.write_text(code[:code.index("fn generate(")]+
-                      Path("oracle/adapter/driver_input.rs").read_text()+
-                      driver.read_text()+code[code.index("fn main()"):])
     apply_errors(source,Path("oracle/adapter"))
+    shutil.copyfile("oracle/adapter/transfer_adapter.rs",crate/"k_build/transfer_adapter.inc")
+    shutil.copyfile("oracle/adapter/mask_adapter.rs",crate/"k_build/mask_adapter.inc")
+    shutil.copyfile("oracle/adapter/diff_adapter.rs",crate/"k_build/diff_adapter.inc")
+    shutil.copyfile("oracle/adapter/mask_overlay.rs",crate/"k_build/mask_overlay.rs")
+    generated=source/"generated.rs"
+    code=generated.read_text()
+    assert '"/schema.rs"' in code
+    generated.write_text(code.replace('"/schema.rs"','"/forwarded.rs"'))
     lib = source/"lib.rs"
     prefix = lib.read_text().split("// A terminal host")[0]
     lib.write_text(prefix+Path("oracle/adapter/diagnostic.rs").read_text())
@@ -57,6 +60,14 @@ def overlay(dest, trace):
     # Audit which forwards are actually reached by the unchanged suites.
     # Omit the probes from timed builds.
     if trace:
+        for name in row_entries:
+            adapter = "transfer_adapter.inc" if name=="copy_rows" else "mask_adapter.inc"
+            if name=="changed_mask": adapter = "diff_adapter.inc"
+            path = crate/"k_build"/adapter
+            code = path.read_text()
+            start = code.index(f"pub fn {name}(")
+            body = code.index("{",start)+1
+            path.write_text(code[:body]+'\n        eprintln!("ks-entry-'+name+'!");'+code[body:])
         for name, entry in [("generated","fn bits(text: &str) -> Option<u8> {"),
                             ("position_try","pub fn parse(css: &str) -> Option<Self> {"),
                             ("ratio","pub fn parse(css: &str) -> Option<Self> {"),
@@ -68,11 +79,12 @@ def overlay(dest, trace):
             f.write_text(code.replace(entry,entry+'\n    eprintln!("ks-entry-'+name+'!");'))
 
 
-def suites(cargo, folder, env, counts):
+def suites(cargo, folder, env, counts, row_counts=None):
     results = {}
     for package in ["exact-kernel-style","exact-svg-file"]:
         log = cargo(folder,"test","-p",package,"--","--nocapture",env=env)
         if env:
+            row_counts[package] = {key:log.count("ks-entry-"+key+"!") for key in row_entries}
             counts[package] = {key:log.count("ks-entry-"+key+"!") for key in
                                ("position_try","ratio","style/viewport","style","generated")}
         rows = re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; .*? (\d+) filtered out",log)
@@ -131,9 +143,12 @@ def apply_codec(dest,adapter):
 
 def apply_errors(source, adapters):
     # Keep the public Rust enum declarations and the Error trait markers.
-    # Replace only the handwritten conversion and the two Display bodies.
+    # Keep the ABI clone derives. Forward equality, Debug, Display and From to K.
     path=source/"error.rs"
     code=path.read_text()
+    assert code.count("#[derive(Debug, Clone,")==3
+    code=code.replace("#[derive(Debug, Clone, Copy, PartialEq, Eq)]", "#[derive(Clone, Copy)]")
+    code=code.replace("#[derive(Debug, Clone, PartialEq, Eq)]", "#[derive(Clone)]")
     conversion=code.index("impl From<StyleDomainError> for DecodeError")
     style_value=code.index("/// A dynamic style write")
     display=code.index("impl fmt::Display for StyleValueError")

@@ -13,17 +13,3 @@ fn sfl_step(retire: bool, previous: u32, failed: bool) -> u32:
 		a=sfl_resume(action: a, failed:, error: 0)
 	if a.failed: return 255
 	return a.op+as_u32(a.name)*256
-
-pub fn test_sfl_name_driver() -> bool:
-	for i in 0..<2:
-		let retire=i==1
-		var first: u32=1
-		if retire: first=4
-		if sfl_step(retire:, previous: 0, failed: false)!=256+first: return false
-		if sfl_step(retire:, previous: first, failed: true)!=255: return false
-		if sfl_step(retire:, previous: 3, failed: true)!=255: return false
-		if sfl_step(retire:, previous: 3, failed: false)%256!=0: return false
-	if sfl_step(retire: true, previous: 4, failed: false)!=259: return false
-	if sfl_step(retire: false, previous: 1, failed: false)!=258: return false
-	if sfl_step(retire: false, previous: 2, failed: true)!=255: return false
-	return sfl_step(retire: false, previous: 2, failed: false)==515

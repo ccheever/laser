@@ -44,3 +44,74 @@ Run `./check.sh build` for K alone, `./check.sh` with RUST_TREE pointing at
 the pinned checkout for the differential and integrated checks, and
 `./check.sh bench` for paired release samples. Use LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR and CARGO_TARGET_DIR from the port environment.
+
+## Joining and checking
+
+[Call conventions](NOTES.md) cover the row cursor, mark projection, list
+cuts and writers. The lead's join uses the unchanged base snapshot 004
+and shared declarations. Never retain a handle across a document reset.
+This group implements the operations on member payloads. Grammar parsing,
+scope, general AST equality, traversal outside mark extraction and final
+tree publication remain with their respective groups.
+
+The portable entry points accept u32 lengths and indexes. Text inputs
+come from the validated document or cross an explicit UTF-8 check.
+Vocabulary queries only match exact UTF-8 entries. Mark extraction
+stages a retention mask alongside its marks. Only the editor commits
+them. The document retains the original attribute and node spans.
+Splice never mutates a source list. Caller-provided output and scratch
+are disjoint. Refusal invalidates the staged generation. The input
+generation remains usable for retry. No host effect needs cancellation.
+
+The harness narrows workspace membership to syntax and validate, retains
+the original package sources, test files and corpus, and compares each
+locked package's identity and checksum with RUST_TREE/Cargo.lock. Cargo
+builds and tests run offline and locked. The production build uses no
+Rust source. The Rust toolchain is selected by RUSTUP_TOOLCHAIN. Supply
+K_PIN and EXACT3_PIN for evidence when running outside the port environment.
+The first output line gives the run directory under CARGO_TARGET_DIR.
+The check writes evidence.json, mutations.tsv, the candidate vector archive
+and logs there. Committed evidence is a snapshot of a successful run.
+Cargo supplies the actual library paths through its JSON build messages.
+
+The unmodified release crate supplies the text and editor answers.
+A separate scratch copy records calls while running the existing tests.
+The compressed [vectors](oracle/vectors.tsv.gz) include deduplicated
+projections, Rust boundary examples, seeded misspellings and one
+synthetic layout case for every Rust record or variant. The schema
+reader only builds test data and the Rust adapter. No generated Rust
+data enters the K build. The adapter replaces all handwritten bodies
+in scope, borrows Rust AST values as handles and decodes K output
+back into the required Rust shapes. The Rust types, their derived traits
+and the rest of the parser stay available to the unchanged tests.
+Static references use the K constants. Runtime queries call K before
+interning the returned bytes in that vocabulary. Both drivers construct
+all 91 payload shapes. The adapter round-trips each through K and checks
+equality. Both call Step::kind on each of the 47 concrete steps.
+
+Lengths and counts cross the adapter through checked conversions. A
+splice cut past the list end returns false in K. The adapter panics before
+publishing the result. A child-process check observes the Rust and adapter
+panics for the same bad cut and the adapter refusal for a method argument
+index one larger than u32::MAX. The largest in-range index is in replay.
+
+No floating-point operation here produces a NaN result to compare.
+ParamValue::text compares the displayed NaN spelling. Row storage preserves
+opaque input bits, including NaN payloads and both zero signs. Only the
+number writer folds negative zero, matching Rust's integer formatting.
+
+The default check also runs 38 targeted mutations and a focused kmutate
+sweep. Run ./check.sh sweep to repeat just the sweep from committed
+vectors. The sweep includes each module's own cases and reachable
+definitions, with the first batch of 24 views for the editor. The full
+replay includes all views. See [evidence](evidence.json) for actual counts.
+
+## Scaffolding
+
+The seven production K files total 545 lines. The private tests occupy
+428 lines. The oracle directory contains 1,414 lines of harness source
+outside adapter/, including the benchmark, replay and audit scripts.
+The adapter is 515 source lines including the projection generator and
+its runner. check.sh has 52 lines. These counts exclude Cargo.lock,
+generated bindings, scratch output, vectors and logs. None of the
+scaffolding contributes to port coverage.

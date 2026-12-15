@@ -39,6 +39,7 @@ fn policies() {
 fn main() {
     policies();
     fixtures();
+    model_sessions();
 }
 fn text_vector(name: &str, expr: &str, bytes: &str) {
     println!(
@@ -52,6 +53,21 @@ fn fixtures() {
     use exact_explore_engine::{Prepared, catalogue_replays, schedules};
     use exact_model::fixtures::Fixture;
     for (i, (name, policy, case, control)) in catalogue_replays().unwrap().into_iter().enumerate() {
+        for (j, s) in [&case, &control].into_iter().enumerate() {
+            let words: Vec<_> = [s.scenario as u64, s.seed]
+                .into_iter()
+                .chain(s.commands.iter().flat_map(pack::pack))
+                .collect();
+            println!(
+                "pub fn test_ee_decode_catalogue_{i}_{j}() -> bool:\n\tvar m: FixedArray[u64, 1024]=fixed_new()\n\tvar d: FixedArray[u64, 128]=fixed_new()\n\tif ee_decode_schedule(s: {}, edit scratch: m.as_mut_slice(), edit dst: d.as_mut_slice())!={}: return false",
+                literal(&s.to_text()),
+                words.len()
+            );
+            for (k, w) in words.iter().enumerate() {
+                println!("\tif d[{k}]!={w}: return false");
+            }
+            println!("\treturn true");
+        }
         for (j, s) in [
             name,
             policy.as_str().into(),
@@ -94,6 +110,49 @@ fn fixtures() {
                 "pub fn test_ee_bfs_{i}_{bound}() -> bool:\n\treturn ee_history_digest(app: {i}, depth: {bound}, count: {}, size: {}, expected: {hash})",
                 cases.len(),
                 words.len()
+            );
+        }
+    }
+}
+
+fn model_sessions() {
+    use exact_model::{
+        Call, Command, DoorSubject, Model, PressMode, SyncCall, fixtures::Fixture, trace_text,
+    };
+    for app in Fixture::ALL {
+        for mode in [PressMode::Posted, PressMode::Synchronous] {
+            let mut model = Model::new(app, 100, mode);
+            let mut commands = app.setup();
+            commands.extend([
+                Command::Call {
+                    owner: 3,
+                    call: Call::Posted,
+                    action: 0,
+                },
+                Command::Call {
+                    owner: 3,
+                    call: Call::Sync(SyncCall::Press),
+                    action: 0,
+                },
+                Command::Drain,
+                Command::End,
+                Command::Restore,
+            ]);
+            let mut text = String::new();
+            for c in commands {
+                text.push_str(&c.to_text());
+                text.push('\n');
+                model.step(c);
+            }
+            let trace = trace_text(&model.records());
+            println!(
+                "pub fn test_ee_session_{}_{}() -> bool:\n\treturn ee_session_case(app: {}, press: {}, commands: {}, expected: {})",
+                app as u32,
+                mode as u32,
+                app as u32,
+                mode as u32,
+                literal(&text),
+                literal(&trace)
             );
         }
     }

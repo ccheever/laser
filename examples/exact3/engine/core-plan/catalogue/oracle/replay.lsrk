@@ -1,0 +1,82 @@
+fn cp_catalogue_pair(lo, hi: u32) -> u64:
+	return as_u64(lo)|(as_u64(hi)<<32)
+
+fn cp_catalogue_replay(op: u32, key: Slice[u8], v: Slice[u32]) -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if op==0: return cp_catalogue_uikit_viewport(host: v[0],column: v[1])==(v[2]!=0)
+	if op==1:
+		let raw=cp_catalogue_pair(lo: v[0],hi: v[1])
+		if cp_f64_fract_is_zero(raw)!=(v[2]!=0): return false
+		return cp_f64_round(raw)==cp_catalogue_pair(lo: v[3],hi: v[4]) and cp_f64_ceil(raw)==cp_catalogue_pair(lo: v[5],hi: v[6])
+	if op==2: return cp_list_row_inset(v[0])==v[1]
+	if op==3 or op==4:
+		let g=v[0]
+		var at=v[1]
+		if g==3 and at>=7: at+=2
+		if op==4 and g==6:
+			if at>=1: at+=1
+			if at>=161: at+=1
+		if cp_catalogue_row(group: g,i: at,flags: 0)!=v[2]: return false
+		let n=cp_catalogue_word(group: g,i: at,edit dst: dst.as_mut_slice())
+		if n!=key.len or not dst.as_slice().eq_at(0,key): return false
+		if op==3: return true
+		if g==6: return cp_catalogue_lookup(key:,flags: 0)==v[2]
+		return true
+	if op==5: return cp_catalogue_constant(v[0])==cp_catalogue_pair(lo: v[1],hi: v[2])
+	if op==6: return cp_catalogue_unread_mask(true)==v[0] and cp_catalogue_unread_mask(false)==v[1]
+	if op==7:
+		let id=v[0]
+		if cp_catalogue_carried(prop: id,flags: 0)!=v[1]: return false
+		if cp_catalogue_native_reader_for(prop: id,metadata: false)!=v[2]: return false
+		if cp_catalogue_native_reader_for(prop: id,metadata: true)!=v[3]: return false
+		if cp_catalogue_unread_row(id)!=v[4]: return false
+		if cp_catalogue_unread_style(rows: 201326592,style: id)!=(v[5]!=0): return false
+		return cp_catalogue_unread_style(rows: 201328128,style: id)==(v[6]!=0)
+	if op==8:
+		if cp_catalogue_unread_bit(v[1])!=v[2]: return false
+		if cp_unread_key(select: 0xffffffff,rows: v[3],key:)!=(v[4]!=0): return false
+		if cp_unread_key(select: 512,rows: v[3],key:)!=(v[5]!=0): return false
+		return cp_unread_key(select: 0,rows: v[3],key:)==(v[6]!=0)
+	if op==9:
+		if cp_catalogue_lookup(key:,flags: 0)!=v[0]: return false
+		if cp_catalogue_terminal_style(key)!=v[1] or cp_catalogue_terminal_lookup(key)!=v[2]: return false
+		for i in 0..<8:
+			if cp_lookup_for(key:,uikit: (i&1)!=0,host: i/2,flags: 0)!=v[3+i]: return false
+		return true
+	if op==10:
+		if cp_catalogue_lower_style(v[0])!=v[1] or cp_catalogue_lower_column(v[0])!=(v[2]!=0): return false
+		if cp_catalogue_lower_field(rule: v[0],written: false)!=v[3]: return false
+		return cp_catalogue_lower_field(rule: v[0],written: true)==v[4]
+	if op==11:
+		let index=cp_catalogue_named(field: v[0],flags: 0)
+		if key.len==0: return index==4294967295
+		let n=cp_catalogue_word(group: CP_SUPPORT,i: index,edit dst: dst.as_mut_slice())
+		return n==key.len+5 and dst.as_slice().eq_at(0,b"prop.") and dst.as_slice().eq_at(5,key)
+	return false
+
+fn cp_catalogue_batch(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var line: u32=0
+	var v: FixedArray[u32,32]=fixed_new()
+	while at<data.len:
+		let op=as_u32(data[at])
+		let len=as_u32(data[at+1])
+		let words=as_u32(data[at+2])
+		at+=3
+		for i in 0..<words:
+			v[i]=data.read_u32_le(at)
+			at+=4
+		line+=1
+		if not cp_catalogue_replay(op:,key: data.tail(at).take(len),v: v.as_slice().take(words)): return line
+		at+=len
+	return 0
+
+fn cp_catalogue_names(g: u32,data: Slice[u8]) -> u32:
+	var ids: FixedArray[u32,332]=fixed_new()
+	let n=cp_catalogue_count(g)
+	for i in 0..<n: ids[i]=cp_catalogue_row(group: g,i:,flags: 0)
+	let m=data.len/8
+	for j in 0..<m:
+		if cp_name(ids: ids.as_slice().take(n),id: data.read_u32_le(j*8))!=data.read_u32_le(j*8+4): return j+1
+	return 0

@@ -35,17 +35,21 @@ and synthetic nonunit inputs to exercise both dot product clamps.
 The paired workload builds oriented boxes. It includes adapter traffic and
 validation and excludes foliage, callback time and large imported shapes.
 
-The separate kmutate scans initially refused 37 of 40 mesh changes, 34 of
-40 solid changes, 30 of 40 foliage changes and 39 of 40 composition changes.
-The three changes to dimension comparisons and foliage validation that
-survived are now refused by test_zero_dimension. Reapplying them tested all
-matching operator positions on each line. See oracle/km.tsv. The remaining
-17 changes are equivalent. See mutation-survivors.tsv. Private success
-sentinels do not control publication. K validates both emitted counts
-against the requested tail. The tests cover the axis and transport cutoffs,
-leaf clamping, individual storage shortages, incomplete index triples and
-exact degeneracy threshold. Lean refused a three-iteration test loop, so
-the three assertions are explicit.
+The import preflight takes the original 64-bit counts before any vertex
+packing. The planner checks the final combined vertex and index buffers
+before publishing a suffix. Boundary probes exercise both caps with a
+nonempty prefix and test each solid's first reservation failure. The
+storage refusal is specific to the portable ABI. Native Rust could in
+principle allocate a larger imported mesh.
+
+The current kmutate scans refused 39 of 40 mesh changes, 34 of 40 solid
+changes, 30 of 40 foliage changes and 39 of 40 composition changes.
+See oracle/km.tsv and mutation-survivors.tsv for all 18 equivalent edits.
+Private success sentinels do not control publication. K validates both
+emitted counts against the requested tail. The tests cover the axis and
+transport cutoffs, leaf clamping, individual storage shortages, incomplete
+index triples and exact degeneracy threshold. Lean refused an earlier
+three-iteration test loop, so the three assertions are explicit.
 
 The largest test allocates 76,172 bytes of fixed arrays in a single
 function. The Wasm replay explicitly links a two MiB stack and compares
@@ -67,13 +71,13 @@ storm 320x180 metrics: FrameMetrics { mean_luma: 110.14772, p5: 35.0, p50: 104.0
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-29.077 ms and K time was 35.548 ms. Median process peak RSS was
+13.561 ms and K time was 11.938 ms. Median process peak RSS was
 2176 KiB for Rust and 2048 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.
 
-Both Lean builds reported 396 approved and 96 residual sites each.
-All 60 groups passed the release, forced-check sanitizer and Pilot
+Both Lean builds reported 403 approved and 100 residual sites each.
+All 62 groups passed the release, forced-check sanitizer and Pilot
 comparison and ran again on Wasm. All 20 targeted mutations were
 rejected by Wasm replay. The evidence includes the compiler and Rust version
 for this run. Record arguments and floating fields still require joining

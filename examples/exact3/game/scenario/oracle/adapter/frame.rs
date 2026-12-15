@@ -23,6 +23,6 @@ fn frame(report:&Report)->Vec<u8>{
     for why in &report.refusal_details{
         write(&mut store,|out|scenario_k::sc_publish(4,0,why.as_bytes(),&[],out,&mut index).unwrap());
     }
-    assert_eq!(index,[store.len() as u32,0]);
+    assert_eq!(index,[u32::try_from(store.len()).expect("length exceeds field width"),0]);
     store
 }

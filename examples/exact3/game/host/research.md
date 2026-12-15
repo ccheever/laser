@@ -1,5 +1,32 @@
 # Game host port study
 
+## Final audit at 378c10b8
+
+[observed] The reference marks the corners [1, 1, 1] and [−1, −1, 0]
+visible with an identity projection. Changing the bottom-right matrix
+element to 1.0000001e-5 and scaling the corners by the same value gives
+the same depth, screen position and visibility. The replay now moves
+one coordinate at a time across all six bounds for both matrices. The
+first audit cases only protected the lower depth bound.
+
+[observed] The Rust answering pass processed 13,358 fixture operations
+and 965 supplemental operations. Coalescing left 11,965 operations in
+2,226 scripts. All 48 groups, 37 direct tests and two base tests passed
+optimized native, ASan/UBSan, Pilot and Wasm. The separate default-stack
+compaction probe passed. Lean approved 688 of 1,123 suite sites on each
+target, 171 of 381 API sites, 239 of 528 comparison sites and 181 of 394
+stack probe sites. The remaining 435, 210, 289 and 213 checks respectively
+stay in place at runtime.
+
+[observed] Compiler update 2 allowed gh_get to use table.count as the
+loop end directly. gh_eq now checks length before calling eq_at with a
+slice needle. The origin prefix, unequal lengths and different bytes at
+equal length are covered. The separate kmutate survey found 47 survivors
+in 319 samples. New vectors and direct tests refused 31 of those.
+See mutation-survivors.tsv for the 16 equivalent changes and
+AUDIT-RESPONSE.md for the procedure. The coverage table counts 4,953
+newlines across all 18 Rust files. Earlier runs below are historical.
+
 ## Audit revision at dc92ac9b
 
 [observed] These results supersede the experiments below. Five source

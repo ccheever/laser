@@ -16,7 +16,7 @@ def source(raw, vectors, row):
 
 def select(raw,vectors,prefix):
     data=raw+'\n'+vectors
-    parts=re.split(r'(?m)(?=^(?:(?:pub )?fn |const |(?:pub )?record ))',data.replace('@export_abi\n',''))
+    parts=re.split(r'(?m)(?=^(?:(?:pub )?fn |const |sum |(?:pub )?record ))',data.replace('@export_abi\n',''))
     funcs={}
     declarations=[]
     for part in parts:

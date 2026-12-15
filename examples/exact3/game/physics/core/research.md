@@ -41,8 +41,8 @@ are defined. No host arithmetic fallback is used.
 All 16 Limits fields and 12 PhysicsConfig fields cross as words. K checks
 each in the same order, including the nonfinite coefficient case and
 overflow before a capacity charge. The vectors observe the field, the
-inclusive frequency bound, counts and limits. Rust retains its Data
-derives, enum declarations and label formatting. The initial integration
+inclusive frequency bound, counts and limits. Rust retains derived reflection,
+enum declarations and label formatting. Both codecs now run in K. The initial integration
 failed with E0463 in tests/state.rs until the generated bridge directory
 was added to the dependency search path. Core passed 37 tests, including
 the negative compilation case. The two physics-sources cases exercise
@@ -69,10 +69,11 @@ resting reserved [0, 1] where the file starts with 857c737db5c9ef56.
 K sets scratch size, colours rows, reuses next as the fill cursor and
 counts each traversal. The adapter owns allocation of the backing vectors
 and a native-width projection of the permutation for borrowed slices.
-The native held size thus includes conversion storage. It is not an
-allocation parity claim. Recolouring the same storage twice matched
+The K capacity record tracks growth of the four logical Rust arrays.
+The reported held size excludes additional adapter storage for conversion
+and scratch. Actual memory use can therefore be higher. Recolouring the same storage twice matched
 each of 10 normal and reversed workloads including empty input. The
-seeded extra traversal stays in the test adapter. The stock 2D run
+test flag requests an extra traversal in K. The stock 2D run
 finished with 305 passed, one failed and 119 ignored.
 
 ## Wide arithmetic
@@ -208,13 +209,13 @@ a Rust-free world, steady-state allocation bounds, or tick-by-tick
 agreement on every host. The native machine and Node Wasm replay are
 the only platform executions here.
 
-The newest imported K sources were copied at e1c90be60. Base order
+The first 159 game files were copied at e1c90be60. Base order
 snapshot 004 supplies the mover permutation. K owns compound-key sorting,
 total ordering, checked arithmetic, packed cursor actions, dense binding
 storage layout and a sorted profile directory. The original stable
 mappings and typed resource identities require game/core. Some host
 types and collections persist between calls, so their rows stay partial.
-The hand-written K implementation has 3,091 lines excluding vendor
+The current K implementation has 3,450 lines excluding vendor
 and replay scaffolding. The adapter and collector sizes are in README.
 
 ### Dependency refresh at e1c90be60
@@ -239,7 +240,7 @@ publication. Its own Pair constructor accepts a different error and
 writes both endpoints. The typed Collider constructors and defaults
 are still host entries in the collide interface.
 
-### Independent mutations and replay
+### First independent mutation pass
 
 The main collector yielded 2,535 comparisons and the gate rejected 107
 hand-selected changes. A second pass used kmutate seed 1, four faults
@@ -251,7 +252,7 @@ the witness for an initial overlap, and the angle between opposite
 representations of one quaternion. One fast clamp test had also been
 selected for a different module. Its actual owner is held.lsrk.
 
-The [second pass](oracle/audit.json) used the same 96 file, line and substitution triples.
+The original second pass used the same 96 file, line and substitution triples.
 Adding 15 private-state and boundary tests and selecting the fast
 clamp vectors for held.lsrk caused all 96 to be rejected. The per-file
 audit uses laser run. The 15 tests themselves passed the three native
@@ -259,7 +260,7 @@ arms and Node Wasm. The sample is finite. It gives no assurance about
 faults outside its scope. No equivalent survivors were waived.
 
 On compiler 378c10b8, Lean approved 1,049 of 1,623 sites for each
-target. The other 574 remain checked. The latest alternating benchmark
+target. The other 574 remain checked. The earlier alternating benchmark
 recorded 656,625 ns for Rust and 1,937,958 ns for K after warm-up,
 both medians of seven. Peak RSS for the combined process was 1,998,848
 bytes. Raw [samples](oracle/bench.txt) show the spread under shared
@@ -267,6 +268,77 @@ machine load. This is the 500,000-charge workload only. Full steps
 also allocate at the FFI boundary. For example the first 3D optimized
 allocation suite took 125.04 seconds with the adapter and 10.28 seconds
 in Rust. These are single test-suite durations, with no load control.
+
+## Update on 378c10b8 with Rust 1.100.1
+
+I refreshed the five game dependencies at d45a2a5d3. The 194 game
+files are unmodified copies. The extra page hook and turn code still
+takes a numeric sort word and a slot. It cannot represent the full
+physics keys. Base 004 supplies order and text. The full concatenation
+also carries the self-contained number file from base 002. Its
+base_digits function is identical to 004. Version 004 of the number
+module uses a project import, which cannot occur in this single file.
+The smaller runtime join uses neither the number parser nor the
+optional text and placement helpers.
+
+The original module inventory could not resolve gm_lerp, gm_sqrt and
+gm_sin_cos in unused vector helpers. I supplied the upstream definitions
+and closed the extra dependencies of unselected data and collision
+functions. A direct concatenation now verifies for both targets with
+2,047 of 2,950 sites approved. The three manifest tests cover vector
+interpolation, length, rotation, decimal formatting, UTF-8 rejection,
+substring matches and component bounds. The runtime join checks for
+duplicate declarations. It contains no variable-needle equality,
+signed 64-bit slices or portable arena allocations in the physics code.
+Binary32 coefficients use typed locals in arithmetic. The Wasm replay
+has an explicit 1 MiB stack. Large dynamic storage uses borrowed slices.
+
+### Runtime ownership
+
+The closure protocol separates a snapshot and its completion. WorkCell
+publishes only a returned update, so a panic cannot overwrite a nested
+write. K requests lane callbacks in order. The Batches owner publishes
+order, spans, retained sizes and visits. The profile requests backing
+storage and times, orders output and identifies the first failing
+phase. Only clock acquisition and output formatting need the host.
+
+K computes the requested shape slot and hull storage before it consumes
+a completed shape. The hit permutation tells the caller which rows to
+retain. The registration table generates the constant Rust declarations
+and K separately issues the runtime registration commands. The
+settings adapter uses a tagged status for bounds and frequency failures.
+The game/data derives supply metadata in a private namespace. Every
+public fixed layout reaches the K encoder and decoder in the overlay.
+The first run stopped in the adapter with
+`FileNotFoundError: [Errno 2] No such file or directory: 'schema.lsrk'`.
+The generator now locates the schema relative to its own source.
+
+For generics the host executes opaque Default and comparison calls.
+The K heap cursor requests comparisons and swaps one at a time.
+Fifteen cases compare the sequence of Rust comparator calls as well
+as the resulting order. The specialized counting pass still projects
+keys ahead of time. The tier resource probe stops at the first missing
+row. K selects checkpoint, restore, load and invalidate actions.
+All nine Indexed implementations compare projected rows in K. The
+world and the private solver still hold the actual objects.
+
+K selects initial velocity, motion resets and rolling admission.
+A kinematic step requests push capture, execution, then drain even on
+refusal. A query chooses between the retained scan and fresh reads,
+charges work and orders visits. Swept refusal distinguishes direct
+prescriptions from a carrier or a fixed root. The clamp requests a
+carried sample before testing for a stationary clamped body. The tier
+still computes the actual sample and applies velocity changes.
+
+### Measurement
+
+In the updated [benchmark](oracle/bench.txt), the median after warm-up
+was 3,251,833 ns for Rust and 2,723,000 ns for K. Peak RSS was 1,998,848
+bytes for the combined process. The eight checksums agreed. Substantial
+variation between rounds precludes a reliable speed comparison.
+Both targets approved 1,082 of 1,695 runtime sites with 613 residual
+checks. All 2,599 captured vectors passed the three native arms and
+Node Wasm. The gate rejected 107 manually seeded changes.
 
 ### Which tests enter the K library
 
@@ -328,22 +400,25 @@ These are additional known failures outside the default Rust run.
 The full wide draw, service loop, and sweep-product matrix have no
 coverage claim.
 
-### Final coverage
+### Mutation audit after expanding ownership
 
-All 22 source rows have runtime evidence at rung 3 for the K operations
-listed in coverage.csv. Two are complete and 20 remain partial.
-There are 36 replayed test files at rung 3 and 29 uncredited test
-files. The final [binding census](oracle/observed.json) saw K return
-successfully in 149 of 154 selected 2D test threads and 151 of 154
-selected 3D threads. The two independent candidate-shape cases and a
-sleep-judge case stay entirely in Rust. The two spatial-only cases
-return early in 2D. Each of the 12 included sweep-path cases called K
-in both tiers. The unmodified profile negative controls passed in both
-dimensions under physics_profile.
+The [current audit](oracle/audit.json) rebuilt all 26 implementation
+modules in separate kmutate copies. Each unchanged copy had to pass
+before seeding. The command joins the K sources and replays the
+relevant committed answers and private checks with laser run. Seed 1
+tries up to 40 edits per module named by a complete source row, and
+up to four in each remaining module. The shared types file has no
+eligible edits.
 
-The ledger is deliberately narrower than a count of passing tests.
-The paired extended commands ran on an alternate scratch checkout as
-well as the lane source. The final run included the ManifoldKey codec.
-The additional mutation, boundary and kept-scene passes were also run
-separately while integrating them into check.sh. Their individual
-commands, counts and failed assertions are recorded in the receipts.
+An invalid registration group and insufficient command space had
+always been tested together. The mutation changing the first
+disjunction to a conjunction survived. Six slots now isolate group
+validation and a sentinel checks that failure leaves the destination
+alone. Other additions cover partial entity keys on encode, default
+and missing rows, rejected projection scratch, inactive movers,
+carried displacement, and the relative order of heap comparisons.
+
+The final run refused 507 changes out of 519. All twelve surviving
+changes have [specific equivalence arguments](mutation-survivors.tsv).
+There were no timeouts. That file also retains explanations from
+earlier samples. A sampled mutation pass leaves untested alternatives.

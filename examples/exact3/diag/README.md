@@ -38,6 +38,7 @@ and `dg_revision` writes the 71-byte digest directly. See LLP 0041.
 | 14, 23 | New record by catalogue name or by explicit name, class and severity |
 | 17–22 | File display, doc anchor, applicability, lookup, tree ordering and inventory check |
 | 24–27 | Fixture schedule, directory reply, ID source and catalog source |
+| 28 (dg_compile only) | Table and fixture check in declaration order |
 | 30–39 | Record updates and Fix constructors with JSON arguments |
 
 Binary frames have a little-endian u32 length. K issues each distinct path
@@ -56,19 +57,23 @@ writes both sets of source declarations. Operation 25 handles each LIST
 completion. An unreadable directory is skipped and a failed entry aborts.
 The host performs physical reads and writes the returned source bytes.
 The build ABI returns all ones on short storage, bit 33 with the failing
-offset for TOML syntax, or bit 32 on semantic refusal. The runtime embeds
+offset for TOML syntax, or bit 32 on malformed requests or schema errors.
+Operation 28 takes name frames followed by record and input presence bytes.
+A high word of 3 gives the length of a K-generated build error in the low
+word. The adapter prints the message and exits with status 1. The runtime embeds
 DG_SCHEMA and DG_TABLE for the pin. Their bounded decoder scratch is
 separate from the growable build ABI. General build error text differs
 from Rust. See research.md.
 
 ## Reproduction
 
-Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`
-and `RUST_TREE` to the pinned tools, private build directories and Exact3
-checkout. Set `LASER_COMMIT` when the compiler is outside a Git tree
-and no `KPORT/compiler-pin` is available. Use Rust 1.100.1 and an offline
-Cargo cache. The full check needs Python 3, Node, LLVM and the macOS SDK
-on the measured host. Run from this directory.
+Set `LASER`, `LASER_LEAN_CHECK`, `K_PIN` (or `LASER_PIN`) and
+`RUSTUP_TOOLCHAIN` from the pinned environment. Set `RUST_TREE` to the
+Exact3 checkout or use `EXACT3_BASE`. For an archive without Git metadata,
+supply `EXACT3_PIN`. Use private `CARGO_TARGET_DIR` and `LASER_CACHE_DIR`
+directories. The check needs Rust 1.100.1, an offline Cargo cache, Bash,
+Python 3.9+, Node, LLVM and a native linker. On macOS it uses the active
+SDK via xcrun. Run from this directory.
 
 ```bash
 bash check.sh
@@ -78,7 +83,9 @@ bash check.sh bench
 The check rebuilds the Rust reference and compares every harvested call
 with `oracle/vectors`. It runs the joined K tests in three native arms
 and WebAssembly, verifies both targets with Lean, tests seeded faults,
-and records the integration exit status in `evidence.json`.
+and writes fresh evidence including the integration exit status to
+`$CARGO_TARGET_DIR/tmp/diag/evidence.json`. The committed copy is a
+snapshot. The check leaves the source tree unchanged.
 `bash oracle/fault.sh` uses only local K and committed test data. To
 repeat the fault search, run the following for each implementation file.
 
@@ -89,6 +96,20 @@ kmutate "$file" --root . --run 'bash oracle/fault.sh' --jobs 1 --timeout 25
 The integration suite runs the original diagnostic and exact-op tests.
 The benchmark measures paired revisions.
 
-The check script, top-level oracle scripts and private tests contain
-1,379 lines of scaffolding, plus 426 adapter lines and 216 generated
-vector lines. None count toward port coverage.
+To record which local functions the committed replay actually enters,
+run this optional check from the crate directory. The probes use an extra
+memory page in a temporary copy of the unoptimized Wasm module.
+
+```bash
+unset RUST_TREE
+source oracle/env.sh
+work=$(mktemp -d "$TMPDIR/trace.XXXXXX")
+python3 oracle/join.py "$work"
+"$LASER" build "$work/replay.lsrk" --lean --dev --target=wasm32 \
+    --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o "$work/test.wasm"
+node oracle/trace.js "$work/test.wasm"
+```
+
+The check script, top-level oracle files and private tests contain
+1,679 lines of scaffolding, plus 443 adapter lines and 240 generated
+vector lines. These counts exclude the port and do not earn coverage.

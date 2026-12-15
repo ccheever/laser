@@ -17,7 +17,7 @@ if [[ ${1:-} == bench ]]; then
     exit
 fi
 ./join.sh schema >"$D/schema.lsrk"
-cat "$D/schema.lsrk" "$D/schema_vector.lsrk" >"$D/schema_test.lsrk"
+cat "$D/schema.lsrk" "$D/schema_vector.lsrk" oracle/schema_tests.lsrk >"$D/schema_test.lsrk"
 cat "$D/svg.lsrk" tests.lsrk oracle/replay.lsrk "$D/vectors.lsrk" >"$D/replay.lsrk"
 "$LASER" test "$D/schema_test.lsrk" --target=native64
 "$LASER" test "$D/replay.lsrk" --target=native64
@@ -31,6 +31,10 @@ build_native schema
 compile_driver schema -lstatic=schema
 schema=$(rust_schema)
 "$D/schema" "$schema"
+cat vendor/base/libm/{cube,fused,integral,power,roots,trig}.lsrk oracle/math.lsrk >"$D/math.lsrk"
+build_native math
+compile_driver math -lstatic=math
+"$D/math"
 compile_driver check -lstatic=svg
 "$D/check"
 

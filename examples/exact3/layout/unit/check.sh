@@ -39,7 +39,12 @@ case ${1:-} in
     *) echo "Usage: bash check.sh [k|hourly|bench]" >&2; exit 2 ;;
 esac
 
-export LU_COMPILER_PIN="${K_PIN:-$(cat "${KPORT:?}/compiler-pin")}"
+if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
+    LU_COMPILER_PIN=$(cat "$KPORT/compiler-pin")
+else
+    LU_COMPILER_PIN=${K_PIN:?}
+fi
+export LU_COMPILER_PIN
 export EXACT3_PIN="${EXACT3_PIN:-$(cat "${KPORT:?}/exact3-pin")}"
 : "${LU_COMPILER_PIN:?}" "${EXACT3_PIN:?}"
 bash oracle/reference.sh

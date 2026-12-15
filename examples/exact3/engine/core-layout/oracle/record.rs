@@ -97,6 +97,7 @@ fn main() {
     select_options();
     reservations();
     payloads();
+    polls();
     tracks(&[], 0.);
     let mut seed = 738211u32;
     for i in 0..32 {

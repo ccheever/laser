@@ -13,7 +13,7 @@ def array(name,a):
 	for k in 0..<{len(a)}: {name}[k]={name}_bytes.read_u32_le(k*4)
 '''
 
-def dialogs():
+def dialogs(retain=False):
     tests=''
     for j,line in enumerate(P('oracle/dialogs.jsonl').read_text().splitlines()):
         name,r,e,pool,status,answer=json.loads(line)
@@ -23,6 +23,7 @@ def dialogs():
 fn test_ce_dialog_{j}() -> bool:
 {array("r",r)}{array("e",e)}	var stack: FixedArray[u32,{len(r)//16}]=fixed_new()
 	var dst: FixedArray[u32,{len(r)}]=fixed_new()
+	{f'if not ce_native_check_payload(r:r.as_slice(),e:e.as_slice().take({len(e)}),pool:{blob(pool)},dialog:true): return false' if retain else ''}
 	let status=ce_native_dialog_publish(r:r.as_slice(),e:e.as_slice().take({len(e)}),pool:{blob(pool)},mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())
 	if status!={status}: return false
 '''
@@ -72,6 +73,7 @@ fn test_ce_nav_{j}() -> bool:
             tests+=f'	var {name}: FixedArray[u32,{size}]=fixed_new()\n'
         tests+=f'''	var text: FixedArray[u8,{b}]=fixed_new()
 	var buf: FixedArray[u8,{b}]=fixed_new()
+	if not ce_native_check_payload(r:r.as_slice(),e:e.as_slice().take({len(e)}),pool:{blob(pool)},dialog:false): return false
 	let status=ce_navigation_publish(r:r.as_slice(),e:e.as_slice().take({len(e)}),pool:{blob(pool)},pushed:pushed.as_slice().take({len(pushed)}),appkit:false,edit ids:ids.as_mut_slice(),edit facts:facts.as_mut_slice(),edit ends:ends.as_mut_slice(),edit stack:stack.as_mut_slice(),edit shape:shape.as_mut_slice(),edit dst:dst.as_mut_slice(),edit text:text.as_mut_slice(),edit buf:buf.as_mut_slice())
 	if status!=0: return false
 	let want={words(answer)}

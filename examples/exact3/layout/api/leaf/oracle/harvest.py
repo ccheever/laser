@@ -16,7 +16,7 @@ def harvest():
     w.extend(metrics(*self));
     trace(&w,&reply(result)[..if result.is_ok(){11}else{1}]);
     result""",start=text.index("impl MeasureLeaf for LeafMetrics"))
-    path.write_text(text+"\n"+(HERE/"extra.rs").read_text())
+    path.write_text(text+"\n"+(HERE/"extra.rs").read_text()+"\n"+(HERE/"refusals.rs").read_text())
     log=OUT/"leaf.tsv"
     log.write_text("")
     counts=observe(work,log)

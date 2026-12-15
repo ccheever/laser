@@ -7,7 +7,7 @@ import sys
 def compare(stage):
     root = Path(os.environ['RUST_TREE']).resolve()
     target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
-    binary = target/'debug/exact-agent-mcp'
+    binary = Path(os.environ['MCP_EXECUTABLE'])
     work = target/'mcp'
     notes = str(root/'apps/notes')
     manifest = ['manifest', notes]
@@ -17,7 +17,7 @@ def compare(stage):
                   manifest+['--bad'], manifest+['--projection'],
                   manifest+['--projection','--bad'],
                   manifest+['--projection','mcp','--projection','apple'],
-                  ['manifest','/nonexistent/exact3/app/dir'], ['manifest',str(work/'empty')],
+                  ['manifest',str(work/'empty'/'missing'/'app'/'dir')], ['manifest',str(work/'empty')],
                   ['dev-preflight'], ['dev-preflight','--bad'],
                   ['dev-preflight',str(work/'empty'/'no-such-dir')]])
     sink = work/'process'

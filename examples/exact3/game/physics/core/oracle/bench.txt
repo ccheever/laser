@@ -1,18 +1,18 @@
 scratch_charge_500k round rust_ns k_ns checksum
-0 843875 1158667 8524664574192746728
-1 656625 1937958 8524664574192746728
-2 651917 1037959 8524664574192746728
-3 652750 1051458 8524664574192746728
-4 650250 3235458 8524664574192746728
-5 812667 3250250 8524664574192746728
-6 848250 1155750 8524664574192746728
-7 808458 3502458 8524664574192746728
-        0.14 real         0.01 user         0.00 sys
+0 3351416 3380167 8524664574192746728
+1 3251833 6272750 8524664574192746728
+2 2455000 5867875 8524664574192746728
+3 771709 1517625 8524664574192746728
+4 7058750 5161792 8524664574192746728
+5 3370791 2723000 8524664574192746728
+6 5988166 1541375 8524664574192746728
+7 881834 1096709 8524664574192746728
+        0.20 real         0.01 user         0.00 sys
              1998848  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
                    0  average unshared stack size
-                 333  page reclaims
+                 335  page reclaims
                    0  page faults
                    0  swaps
                    0  block input operations
@@ -21,7 +21,7 @@ scratch_charge_500k round rust_ns k_ns checksum
                    0  messages received
                    0  signals received
                    0  voluntary context switches
-                  10  involuntary context switches
-           291546422  instructions retired
-            63642859  cycles elapsed
+                  50  involuntary context switches
+           292809443  instructions retired
+            62986249  cycles elapsed
              1425744  peak memory footprint

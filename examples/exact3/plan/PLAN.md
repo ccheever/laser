@@ -4,7 +4,10 @@ This split covers the 41 assigned files at fa6a2bcc. The coordinator can
 branch the groups independently. The lead alone edits `types.lsrk` and
 the aggregate README, coverage and research here. Each other writer owns
 a directory named by its group, including its own tests, oracle, notes
-and coverage rows. Merge those rows by Rust path at integration. Never
+and coverage rows. Merge those rows by Rust path into aggregate.csv at integration.
+Each coverage.csv lists only its writer's files, once. Keep the three
+lead files at the root and the envelope and codec ledgers in their
+respective directories. The aggregate retains the 41 assignment counts. Never
 mark a build source complete on the strength of frozen output. Keep
 the schema inputs in the pinned Exact3 tree read-only.
 
@@ -161,6 +164,7 @@ After schema/wire.lsrk and schema/rows.lsrk include generated/constants.lsrk
 and generated/typed.lsrk once. These two checked-in files are outputs of
 the K schema generator on the schema group's format.json.gz. The root
 gate compares them with fresh native and Wasm output. The semantics
-oracle has an identical private typed snapshot, excluded from production.
-Place texts/requests.lsrk immediately after texts/hour.lsrk. The
-semantics order file follows texts.
+oracle consumes both generated files directly. Place semantics/paths, sources, components
+and topology before code, values and texts. Keep texts/requests.lsrk
+immediately after texts/hour.lsrk. The remainder of semantics/order
+follows texts. The ordered list is assembled in oracle/groups.py.

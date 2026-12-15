@@ -1,5 +1,6 @@
 """Check the published split and build all production transitions in group order."""
 import csv
+from collections import Counter
 from pathlib import Path
 import re
 import os
@@ -14,10 +15,47 @@ NATIVE = {'base/counters.lsrk', 'base/ties.lsrk', 'base/page/slab.lsrk', 'holds/
 SPECIAL = {'base/bounded.lsrk', 'base/page/bounded.lsrk','holds/bounded.lsrk'}
 
 
-def manifest():
-    with Path('coverage.csv').open() as ledger:
-        expected = {r['rust_path']: int(r['rust_lines']) for r in csv.DictReader(ledger)}
+def coverage(rows):
+    # Count the Rust input lines separately. A partial file contributes
+    # its full input size here, never a count of lines translated.
+    totals = [dict(files=0, rust_lines=0) for _ in range(5)]
+    for row in rows:
+        rung = int(row['rung'])
+        assert 0 <= rung <= 4, row
+        totals[rung]['files'] += 1
+        totals[rung]['rust_lines'] += int(row['rust_lines'])
+    return dict(by_rung={str(i): total for i, total in enumerate(totals)},
+                statuses=dict(Counter(row['status'] for row in rows)),
+                ledgers=dict(Counter(row['ledger'] for row in rows)))
+
+
+def manifest(report=None):
     lines = Path('GROUPS.tsv').read_text().splitlines()
+    # Keep one audited row per file. A lead row is retired on the merge
+    # that brings in the owning group's row.
+    owners = {}
+    for line in lines[1:]:
+        group, paths, *_ = line.split('\t')
+        owners.update(dict.fromkeys(paths.split(','), group))
+    expected, claims = {}, {}
+    for path in [Path('coverage.csv'), *sorted(Path('.').glob('*/coverage.csv'))]:
+        with path.open() as ledger:
+            reader = csv.DictReader(ledger)
+            assert reader.fieldnames == 'rust_path rust_lines kind status rung k_paths notes'.split(), path
+            for row in reader:
+                name = row['rust_path']
+                assert name not in expected, ('duplicate coverage', name, path)
+                if path.parent != Path('.'):
+                    assert path.parent.name == owners[name], ('wrong group', name, path)
+                assert row['status'] in ('complete','partial','adapter','untouched','replayed'), row
+                assert row['status'] != 'replayed' or row['kind'] == 'test', row
+                expected[name] = int(row['rust_lines'])
+                claims[name] = dict(row, ledger=str(path))
+    # Count the trailing empty physical line, as in the pinned inventory.
+    rust = Path(os.environ['LANE_ROOT'])/'rust'
+    actual = {p.relative_to(rust).as_posix(): len(p.read_bytes().split(b'\n'))
+              for p in (rust/'game/store').rglob('*.rs')}
+    assert actual == expected, ('Rust inventory differs', actual.items() ^ expected.items())
     assert lines[0] == '\t'.join(SCHEMA)
     writers, assigned = {}, set()
     for line in lines[1:]:
@@ -30,8 +68,11 @@ def manifest():
         total = sum(expected[p] for p in paths)
         assert 800 <= total <= 6000, (group, total)
         writers[group] = dict(files=len(paths), rust_lines=total, state=state, ready=ready)
+        writers[group]['coverage'] = coverage([claims[p] for p in paths])
         assigned.update(paths)
     assert assigned == set(expected) and len(assigned) == 61
+    if report is not None:
+        report['coverage'] = coverage(claims.values())
     return writers
 
 

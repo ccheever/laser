@@ -19,6 +19,7 @@ timer.best""")
 replace_body("joins","pub fn matches(","crate::laser_lane::gb_matches(i,self.one_in).unwrap()")
 replace_body("joins","pub fn law(", """
 let l=crate::laser_lane::gb_join_law(self.entities, rows, self.one_in).unwrap();
+assert_eq!(l.status,0,"attempt to divide by zero");
 Law{matched:l.matched, words:l.words, pages:l.pages}""")
 replace_body("hier","pub fn law(","crate::laser_lane::gb_hier_law(self.entities,self.trees,self.leaves).unwrap()")
 replace_body("copies","pub fn moves(","crate::laser_lane::gb_moves(i,self.entities,self.percent,self.clustered).unwrap()")
@@ -30,19 +31,20 @@ cadence:[Cadence::None,Cadence::EveryTick,Cadence::EightHeld][p(4) as usize]}
 }).collect()""")
 replace_body("copies","pub fn law(", """
 let m=self.moving;
-let l=crate::laser_lane::gb_copy_law(m.entities,self.rows as u32,m.percent,m.clustered,self.cadence!=Cadence::None).unwrap();
+let l=crate::laser_lane::gb_copy_law(m.entities,u32::try_from(self.rows).expect("page size exceeds K range"),m.percent,m.clustered,self.cadence!=Cadence::None).unwrap();
+assert_eq!(l.status,0,"attempt to divide by zero");
 Law{pages:l.pages,copied:l.copied,hashed:l.hashed}""")
 replace_body("copies","fn note(", """
-let action=crate::laser_lane::gb_note(index,self.rows as u32,&mut self.saved,&mut self.count).unwrap();
+let action=crate::laser_lane::gb_note(index,u32::try_from(self.rows).expect("page size exceeds K range"),&mut self.saved,&mut self.count).unwrap();
 assert!(action<3);
 if action>0 { self.log.push((index,*placed,*stamp)); self.bytes+=WRITTEN; }
-if action==2 {self.whole.push(index/self.rows as u32);}""")
+if action==2 {self.whole.push(index/u32::try_from(self.rows).expect("page size exceeds K range"));}""")
 replace_body("joins","pub fn rows(","""
 let v=crate::laser_lane::gb_rows(i).unwrap();
 (A{x:v.x,rest:[0.5;3]},B{y:v.y,rest:[0.25;5]},C{z:v.z,rest:[2.;9]})""")
 replace_body("copies","pub fn tick(&mut self) {","""
 self.sim.step(1);
-let op=crate::laser_lane::gb_capture(self.cadence as u32,self.held.len() as u32).unwrap();
+let op=crate::laser_lane::gb_capture(self.cadence as u32,u32::try_from(self.held.len()).expect("too many held checkpoints")).unwrap();
 if op&1!=0 {self.held.clear();}
 if op&2!=0 {self.held.push_back(self.sim.checkpoint());}
 if op&4!=0 {self.held.pop_front();}""")
@@ -62,7 +64,10 @@ replace_body("joins","pub fn read_packed(","""
 let x:Vec<_>=a.iter().map(|v|v.x).collect();
 let y:Vec<_>=b.iter().map(|v|v.y).collect();
 let z:Vec<_>=c.iter().map(|v|v.z).collect();
-crate::laser_lane::gb_read_packed(&x,&y,&z).unwrap()""")
+let r=crate::laser_lane::gb_read_packed(&x,&y,&z).unwrap();
+if r.status!=0 {let n=if r.status==1 {b.len()} else {c.len()};
+    panic!("index out of bounds: the len is {n} but the index is {n}");}
+r.total""")
 replace_body("joins","pub fn write(w:","""
 for (_, (a,b,mut c)) in w.query::<(&A,&B,&mut C)>().iter(){
     c.z=crate::laser_lane::gb_join_value(a.x,b.y).unwrap();
@@ -74,9 +79,11 @@ w.query::<(&A,&B,&mut C)>().for_each(|(a,b,mut c)|{
 replace_body("joins","pub fn write_packed(","""
 let x:Vec<_>=a.iter().map(|v|v.x).collect();
 let y:Vec<_>=b.iter().map(|v|v.y).collect();
-let mut z=vec![0.;a.len()];
-assert!(crate::laser_lane::gb_write_packed(&x,&y,&mut z).unwrap());
-for (slot,value) in c.iter_mut().zip(z){slot.z=value;}""")
+let mut z:Vec<_>=c.iter().map(|row|row.z).collect();
+let status=crate::laser_lane::gb_write_packed(&x,&y,&mut z).unwrap();
+for (slot,value) in c.iter_mut().zip(z){slot.z=value;}
+if status!=0 {let n=if status==1 {b.len()} else {c.len()};
+    panic!("index out of bounds: the len is {n} but the index is {n}");}""")
 # World retains opaque entity handles. Only ten are needed at one time.
 p=src/"hier.rs"
 s=p.read_text()

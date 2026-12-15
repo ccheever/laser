@@ -7,3 +7,11 @@ lead/window2d.lsrk	29	<=	<	At lo equal to sticky and hi greater than sticky, sti
 lead/window2d.lsrk	34	<=	<	At lo equal to sticky the earlier i test covers smaller offsets. For i at least sticky, lo plus the difference i minus sticky equals i.
 lead/window2d.lsrk	41	<=	<	When lo equals sticky and x reaches this test it is at least sticky. Adding sticky to x minus lo returns x.
 storage/table.lsrk	50	>	>=	On an empty free stack Arena.pop returns false without mutation, and the result is discarded. For every nonempty stack both conditions pop once. See docs/k-page-directory.md.
+lead/column.lsrk	21	>=	>	At equality the following strict slot limit prevents even one iteration and returns CORE_NO_SLOT.
+lead/column.lsrk	21	start>=CORE_SLOT_LIMIT	false	Every out-of-range start fails the loop guard before any directory access and falls through to the same sentinel.
+storage/shared.lsrk	112	>	>=	The byte count is a multiple of 24. Adjacent counts 65,520 and 65,544 straddle 65,536, so equality cannot occur.
+lead/window2d.lsrk	98	<	<=	The preceding equality branch returns the stored id. Only unequal keys reach the comparison.
+fonts/range.lsrk	29	0x7fffffff	0x7ffffffe	Only the bound test sees this magnitude. Clearing the low mantissa bit cannot cross the power of two 2^25. Infinities and NaNs still refuse and accepted results use the original product.
+fonts/range.lsrk	30	<	<=	The adjacent binary32 magnitudes are 33554430 and 33554432. After scaling by 64 and adding 0.5 neither equals 2147483648, and NaN compares false for both.
+fonts/named.lsrk	27	i<last	i<=last	At last the second comparison is false. Extrapolation above or at the last knot already returned.
+fonts/named.lsrk	27	index: i)<body	index: i)<=body	At an interior knot this chooses the following interval at zero instead of the preceding one at one. Both endpoints are exact for the pinned rows. The integer size and pitch rows are small. Each fractional length pair is within a factor of two so subtraction is exact, and the 8 to 2000 jumps use exact integers.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+store.lsrk	5	1	false	true	refused	1	if span.len!=text.len: return false
+store.lsrk	8	1	true	false	refused	2	return true
+store.lsrk	19	1	bytes.at(old.at+p)!=tag	true	refused	2	if bytes.at(old.at+p)!=tag: return false
+store.lsrk	24	1	<	<=	refused	0	for i in 0..<8:
+store.lsrk	26	1	!=	==	refused	2	if f64_from_bits(bits)!=f64_from_bits(value.read_u64_le(p)): return false
+store.lsrk	29	1	!=	==	refused	2	if p>=value.len or bytes.at(old.at+p)!=value[p]: return false
+store.lsrk	31	1	tag==2 or tag==6 or tag==7	false	refused	2	else if tag==2 or tag==6 or tag==7:
+store.lsrk	31	1	or	and	refused	2	else if tag==2 or tag==6 or tag==7:
+store.lsrk	32	1	<	<=	SURVIVED	1	if value.len-p<4: return false
+store.lsrk	32	1	value.len-p<4	false	SURVIVED	3	if value.len-p<4: return false
+store.lsrk	34	1	<	<=	refused	0	for j in 0..<4:
+store.lsrk	35	1	bytes.at(old.at+p+j)!=value[p+j]	false	SURVIVED	1	if bytes.at(old.at+p+j)!=value[p+j]: return false
+store.lsrk	38	1	tag==2	true	refused	1	if tag==2:
+store.lsrk	39	1	<	<=	refused	0	for i in 0..<n:
+store.lsrk	48	1	not bytes.push(text[i])	false	refused	2	if not bytes.push(text[i]): return CdSpan(at: 0, len: CD_NONE)
+store.lsrk	53	1	false	true	SURVIVED	1	return false
+store.lsrk	63	1	<	<=	refused	1	while lo<hi:
+store.lsrk	77	1	not cd_span_eq(bytes:, span: row.key, text: key)	false	SURVIVED	1	if not cd_span_eq(bytes:, span: row.key, text: key): return CD_NONE
+store.lsrk	77	1	not	(removed)	refused	2	if not cd_span_eq(bytes:, span: row.key, text: key): return CD_NONE
+store.lsrk	81	1	not cd_declared(resources:, r: index) or key.len!=32	true	refused	1	if not cd_declared(resources:, r: index) or key.len!=32: return false
+store.lsrk	81	1	not cd_declared(resources:, r: index) or key.len!=32	false	SURVIVED	2	if not cd_declared(resources:, r: index) or key.len!=32: return false
+store.lsrk	82	1	(resources[index*4+2]&8)!=0 and not account	false	SURVIVED	2	if (resources[index*4+2]&8)!=0 and not account: return false
+store.lsrk	83	1	false	true	SURVIVED	2	if as_u64(value.len)>CD_KEPT_ENTRY_BYTES: return false
+store.lsrk	97	1	cd_same_wire_value(bytes:, old: old.value, value:)	false	refused	1	if cd_same_wire_value(bytes:, old: old.value, value:): return false
+store.lsrk	97	1	cd_same_wire_value(bytes:, old: old.value, value:)	true	refused	1	if cd_same_wire_value(bytes:, old: old.value, value:): return false
+store.lsrk	103	1	k.len==CD_NONE or v.len==CD_NONE or x.len==CD_NONE or y.len==CD_NONE	true	refused	1	if k.len==CD_NONE or v.len==CD_NONE or x.len==CD_NONE or y.len==CD_NONE: return cd_store_trim(edit bytes:, size: mark)
+store.lsrk	103	1	or	and	SURVIVED	1	if k.len==CD_NONE or v.len==CD_NONE or x.len==CD_NONE or y.len==CD_NONE: return cd_store_trim(edit bytes:, size: mark)
+store.lsrk	121	1	a!=0	false	refused	2	if a!=0:
+store.lsrk	124	1	not cd_span_eq(bytes:, span: item.etag, text: e)	false	refused	1	if not cd_span_eq(bytes:, span: item.etag, text: e): item.etag=cd_store_copy(edit bytes:, text: e)
+store.lsrk	124	1	not cd_span_eq(bytes:, span: item.etag, text: e)	true	refused	2	if not cd_span_eq(bytes:, span: item.etag, text: e): item.etag=cd_store_copy(edit bytes:, text: e)
+store.lsrk	125	1	b!=0	false	SURVIVED	1	if b!=0:
+store.lsrk	129	1	==	!=	refused	1	if item.etag.len==CD_NONE or item.modified.len==CD_NONE: return cd_store_trim(edit bytes:, size: mark)
+store.lsrk	129	1	==	!=	refused	2	if item.etag.len==CD_NONE or item.modified.len==CD_NONE: return cd_store_trim(edit bytes:, size: mark)
+store.lsrk	130	1	==	!=	refused	1	if bytes.len==mark: return false
+store.lsrk	136	1	i>=entries.len	false	SURVIVED	3	if i>=entries.len: return false
+store.lsrk	136	1	>=	>	SURVIVED	2	if i>=entries.len: return false
+store.lsrk	140	1	<	<=	refused	0	for j in i..<end: entries[j]=entries.at(j+1)
+store.lsrk	166	1	not cd_short_text(edit dst:, edit w:, text: name)	true	refused	2	if not cd_short_text(edit dst:, edit w:, text: name): return 0
+store.lsrk	170	1	not	(removed)	refused	1	if not cd_write16(edit dst:, edit w:, n: item.modified.len): return 0
+store.lsrk	171	1	not	(removed)	refused	2	if not cd_span_write(bytes:, span: item.modified, edit dst:, edit w:): return 0

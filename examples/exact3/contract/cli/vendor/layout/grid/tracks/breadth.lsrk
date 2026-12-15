@@ -107,6 +107,7 @@ const GD_TRACK_ABSENT: u32=4294967294
 
 @export_abi
 pub fn gd_track_select(index: i64, count: u32, present: bool, implicit_count: u32) -> u32:
+	requires implicit_count<=4294967294
 	if present: return GD_TRACK_EXPLICIT
 	if implicit_count==0: return GD_TRACK_ABSENT
 	var offset=index

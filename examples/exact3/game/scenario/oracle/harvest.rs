@@ -6,7 +6,7 @@ impl ScRecord for exact_game_scenario::Scenario {
         let report=self.run::<G>();
         let data=frame(&report);
         let mut row=vec![report.passed() as u8];
-        row.extend((data.len() as u32).to_le_bytes());
+        row.extend((u32::try_from(data.len()).expect("length exceeds field width")).to_le_bytes());
         row.extend(&data);
         row.extend(report.bytes());
         use std::fmt::Write;

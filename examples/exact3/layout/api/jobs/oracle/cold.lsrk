@@ -130,3 +130,62 @@ pub fn test_la_jobs_successful_cold() -> bool:
 	c.bookmarks=1
 	if la_cold_complete(edit c:, saved:, answered: true, refused: false, can_memo: true): return false
 	return c.records==1 and c.bookmarks==1
+
+pub fn test_la_jobs_attempt() -> bool:
+	if la_cold_attempt(action: 0, reply: true)!=0 or la_cold_attempt(action: 0, reply: false)!=1: return false
+	if la_cold_attempt(action: 1, reply: true)!=2 or la_cold_attempt(action: 1, reply: false)!=0: return false
+	if la_cold_attempt(action: 2, reply: true)!=0 or la_cold_attempt(action: 2, reply: false)!=3: return false
+	if la_cold_attempt(action: 3, reply: true)!=7 or la_cold_attempt(action: 3, reply: false)!=4: return false
+	if la_cold_attempt(action: 4, reply: true)!=5 or la_cold_attempt(action: 4, reply: false)!=0: return false
+	if la_cold_attempt(action: 5, reply: true)!=6 or la_cold_attempt(action: 5, reply: false)!=0: return false
+	return la_cold_attempt(action: 6, reply: true)==7 and la_cold_attempt(action: 6, reply: false)==0
+
+pub fn test_la_jobs_dirty() -> bool:
+	if la_cold_dirty(present: true, provisional: false, space: true, same_epoch: false, children: true, seed: false, count: 63)!=1: return false
+	if la_cold_dirty(present: true, provisional: false, space: true, same_epoch: false, children: true, seed: true, count: 64)!=2: return false
+	if la_cold_dirty(present: true, provisional: false, space: true, same_epoch: false, children: false, seed: true, count: 0)!=0: return false
+	if la_cold_dirty(present: true, provisional: false, space: true, same_epoch: true, children: false, seed: true, count: 0)!=3: return false
+	if la_cold_dirty(present: true, provisional: false, space: true, same_epoch: true, children: false, seed: false, count: 0)!=0: return false
+	if la_cold_dirty(present: false, provisional: false, space: true, same_epoch: true, children: false, seed: true, count: 0)!=0: return false
+	if la_cold_dirty(present: true, provisional: true, space: true, same_epoch: true, children: false, seed: true, count: 0)!=0: return false
+	return la_cold_dirty(present: true, provisional: false, space: false, same_epoch: true, children: false, seed: true, count: 0)==0
+
+pub fn test_la_jobs_root_modes() -> bool:
+	if la_cold_root_ready(default_registry: false, remaining: 2) or la_cold_root_ready(default_registry: true, remaining: 1) or not la_cold_root_ready(default_registry: true, remaining: 2): return false
+	if la_cold_root_mode(recording: false, solver: 1, boxed: false, layout: false, patched: false, provisional: false)!=1: return false
+	if la_cold_root_mode(recording: true, solver: 1, boxed: true, layout: true, patched: false, provisional: false)!=0: return false
+	if la_cold_root_mode(recording: true, solver: 2, boxed: true, layout: false, patched: false, provisional: false)!=2: return false
+	if la_cold_root_mode(recording: true, solver: 2, boxed: true, layout: true, patched: false, provisional: false)!=3: return false
+	if la_cold_root_mode(recording: true, solver: 2, boxed: false, layout: true, patched: false, provisional: false)!=0: return false
+	if la_cold_root_mode(recording: true, solver: 2, boxed: true, layout: true, patched: true, provisional: false)!=0: return false
+	if la_cold_root_mode(recording: true, solver: 2, boxed: true, layout: true, patched: false, provisional: true)!=0: return false
+	if la_cold_root_prev(mode: 2, txn: true, patched: true)!=2 or la_cold_root_prev(mode: 1, txn: false, patched: false)!=1: return false
+	if la_cold_root_prev(mode: 1, txn: true, patched: false)!=0 or la_cold_root_prev(mode: 1, txn: false, patched: true)!=0: return false
+	if not la_cold_warm(mode: 1, same_space: true, same_epoch: false) or la_cold_warm(mode: 2, same_space: true, same_epoch: false): return false
+	if la_cold_warm(mode: 1, same_space: false, same_epoch: false) or la_cold_warm(mode: 1, same_space: true, same_epoch: true): return false
+	if la_cold_inline_allowed(recording: true, record_tx: false, declined: false) or la_cold_inline_allowed(recording: true, record_tx: true, declined: true): return false
+	return la_cold_inline_allowed(recording: false, record_tx: false, declined: false) and la_cold_inline_allowed(recording: true, record_tx: true, declined: false)
+
+pub fn test_la_jobs_pool_and_patch_fallback() -> bool:
+	var pool: FixedArray[u32, 18]=fixed_new()
+	if la_job_frame_recycle(edit pool: pool.as_mut_slice(), solver: 1, handle: 2, prepared: false): return false
+	if la_job_frame_recycle(edit pool: pool.as_mut_slice(), solver: 3, handle: 2, prepared: true): return false
+	let held=LaOptionalId(present: true, id: 17)
+	let accepted=LaOptionalId(present: true, id: 2)
+	let fallback=la_cold_context_patched_fragment(live: la_job_none(), accepted:)
+	let selected=la_cold_context_patched_fragment(live: held, accepted:)
+	return fallback.present and fallback.id==2 and selected.present and selected.id==17
+
+pub fn test_la_jobs_cold_presence() -> bool:
+	var c=la_cold_context_new(leaf_memos: 1, prev: la_job_none(), recording: false, serial: 0)
+	if la_cold_context_recording_obs(c): return false
+	c.recording=true
+	if not la_cold_context_recording_obs(c): return false
+	let found=la_cold_context_prev_serial(present: true, serial: 42)
+	let missing=la_cold_context_prev_serial(present: false, serial: 42)
+	let zero=la_cold_context_prev_serial(present: true, serial: 0)
+	if not found.present or found.value!=42 or missing.present or zero.present: return false
+	if la_cold_context_has_patched(any_patched: false, live: true, descendant: true): return false
+	if la_cold_context_has_patched(any_patched: true, live: false, descendant: false): return false
+	if not la_cold_context_has_patched(any_patched: true, live: true, descendant: false): return false
+	return la_cold_context_has_patched(any_patched: true, live: false, descendant: true)

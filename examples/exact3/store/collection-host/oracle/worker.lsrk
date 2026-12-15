@@ -9,7 +9,7 @@ fn ch_check_template(code: u32, text: Slice[u8]) -> bool:
 	let n=ch_refusal(code:, edit dst: dst.as_mut_slice())
 	return ch_same(a: dst.as_slice().take(n), b: text)
 
-fn ch_closed(proj: bool, op: u8, tail, data: Slice[u8], status, step, ticket, result, preparation, receipt: u32) -> bool:
+fn ch_closed(proj: bool, op: u8, tail, data, rejected, reported: Slice[u8], status, step, ticket, result, preparation, receipt: u32) -> bool:
 	var buf: FixedArray[u8, 32]=fixed_new()
 	let projected=proj and ch_slab()
 	if ch_input(projected:, op:, length: as_u64(tail.len))!=data.len: return false
@@ -26,9 +26,17 @@ fn ch_closed(proj: bool, op: u8, tail, data: Slice[u8], status, step, ticket, re
 	if not ch_reset(edit state: state.as_mut_slice()): return false
 	if not ch_reset_queue(edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice()): return false
 	if ch_submit(projected:, edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), ticket: 42, data:)!=status: return false
+	if status==7:
+		if ch_report(state: state.as_slice(), rejected: true, address: 99, edit text: buf.as_mut_slice(), edit fields: fields.as_mut_slice())!=7: return false
+		if fields[0]!=99 or fields[1]!=as_u64(rejected.len) or fields[2]!=0: return false
+		if true:
+			if not ch_same(a: buf.as_slice().take(rejected.len), b: rejected): return false
 	if ch_turn(edit state: state.as_mut_slice(), edit q: q.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit words: words.as_mut_slice(), value: 0, packet: 0)!=step: return false
 	if ch_ticket(state.as_slice())!=ticket: return false
 	if ch_result(state: state.as_slice(), edit fields: fields.as_mut_slice())!=result: return false
+	if ch_report(state: state.as_slice(), rejected: false, address: 100, edit text: buf.as_mut_slice(), edit fields: fields.as_mut_slice())!=result: return false
+	if fields[0]!=100 or fields[1]!=as_u64(reported.len) or fields[2]!=0: return false
+	if not ch_same(a: buf.as_slice().take(reported.len), b: reported): return false
 	if ch_preparation(edit state: state.as_mut_slice())!=preparation: return false
 	return as_u32(ch_receipt(edit state: state.as_mut_slice()))==receipt
 

@@ -32,5 +32,5 @@ for file in sorted([*Path('.').glob('*.lsrk'),Path('oracle/format.lsrk')]):
     results.append(f'{file}\t{digest}\t{len(trials)}\t{count}\t{len(trials)-count}')
 if allowed-seen:
     raise SystemExit(f'Unmatched entries {allowed-seen}')
-Path('mutation-audit.tsv').write_text('\n'.join(results)+'\n')
+(root/'mutation-audit.tsv').write_text('\n'.join(results)+'\n')
 print(f'{total} seeded, {refused} refused, {total-refused} equivalent')

@@ -1,10 +1,11 @@
-import hashlib, json, os, platform, subprocess, sys
+import hashlib, json, os, platform, re, subprocess, sys
 from pathlib import Path
 
 here = Path.cwd()
 api = Path(os.environ.get("LA_API", here.parent)).resolve()
 out = Path(os.environ["TMPDIR"]).resolve()
-rust = Path(os.environ["RUST_TREE"]).resolve()
+rust = Path(os.environ.get("RUST_TREE") or ".").resolve()
+if os.environ.get("RUST_TREE"): os.environ["RUST_TREE"]=str(rust)
 laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 files = Path("SOURCES").read_text().split()
@@ -14,10 +15,11 @@ inputs = [api/"shared.lsrk",api/"vendor/layout/unit/lib.lsrk",api/"vendor/base/t
           api/"core/budget.lsrk",api/"core/lib.lsrk",api/"core/pages.lsrk",api/"core/marks.lsrk"]
 inputs.extend(api/"text"/name for name in (api/"text/SOURCES").read_text().split())
 focus=os.environ.get("LA_FAULT","")
+if not focus: inputs.append(api/"core/types.lsrk")
 if focus:
     files={"retirement.lsrk":["retirement.lsrk"], "checkpoint.lsrk":["checkpoint.lsrk"],
            "scheduler.lsrk":["scheduler.lsrk","cold.lsrk"],"cold.lsrk":["scheduler.lsrk","cold.lsrk"]}.get(focus,files)
-    if focus!="shaping.lsrk": inputs=[p for p in inputs if "text" not in p.parts]
+    if focus!="shaping.lsrk": inputs=[p for p in inputs if p.parent!=api/"text"]
 source = "\n".join(p.read_text() for p in inputs + list(map(Path,files)))
 if focus in ("dispatch.lsrk","handoff.lsrk") or mode=="linked":
     from linked import joined
@@ -35,12 +37,16 @@ def run(*args, cwd=out, quiet=False):
         p.check_returncode()
     return p.stdout
 
+run.commands=commands
+
 def reference():
     artifacts = run("cargo","build","--release","--offline","--locked","-p","exact-layout","--message-format=json",cwd=rust)
     libs = {a["target"]["name"]:Path(f) for a in map(json.loads,artifacts.splitlines())
             if a["reason"]=="compiler-artifact" for f in a["filenames"] if f.endswith(".rlib")}
     lib=libs["exact_layout"]
     os.environ["JOBS_TEST"]=str(rust/"layout/api/tests/jobs.rs")
+    os.environ["PAIR_TEST"]=str(rust/"layout/api/tests/support/pair.rs")
+    os.environ["FRAME_TEST"]=str(rust/"layout/api/tests/frame_stack.rs")
     return ["rustc","--edition=2024","-O","-Clto","-Cpanic=abort","--extern",f"exact_layout={lib}",*sorted({f"-Ldependency={p.parent}" for p in libs.values()})]
 
 def replay(lines):
@@ -82,11 +88,31 @@ def replay(lines):
         elif op=="glyph":
             first,prev,a,b,font,want=args
             body=f"facets fuel\n\treturn la_jobs_check_case(first: {first}, prev: {prev}, c0: {a}, c1: {b}, font: {font}, want: {want})"
+        elif op=="pair":
+            text,root,child,epoch,idx,gen,member,ok,n,nxt,parent,got,reads,turn,display=args
+            def lit(x): return 'b"'+''.join(f"\\x{b:02x}" for b in bytes.fromhex(x[1:]))+'"'
+            body=f"""var p=LaJobsPair(root: {root}, child: {child}, epoch: {epoch}, reads: {int(reads)-2}, styles: 2)
+	let key=LaNodeKey(index: {idx}, generation: {gen})
+	if la_jobs_pair_contains(p:, key:)!={member}: return false
+	if la_jobs_pair_check(edit p:, key:, hidden: false, own: false, below: false)!={ok}: return false
+	let next=la_jobs_pair_child(edit p:, key:)
+	if next!={nxt} or (next!=0)!=({n}==1) or la_jobs_pair_parent(key)!={parent}: return false
+	let text={lit(text)}
+	let size=la_jobs_pair_text(p:, key:, text:)
+	return size=={len(got[1:])//2} and text.eq_at(0,{lit(got)}) and p.reads=={reads} and p.epoch=={turn} and la_jobs_pair_display(key)=={display}"""
+        elif op=="pairdrop":
+            a,b,c=args
+            body=f"""var p=LaJobsPair(root: 0, child: 0, epoch: 0, reads: 0, styles: 2)
+	if la_jobs_pair_drop(edit p:)!={a}: return false
+	if la_jobs_pair_drop(edit p:)!={b}: return false
+	return la_jobs_pair_drop(edit p:)=={c}"""
         else: raise ValueError(op)
         chunks.append(f'pub fn test_la_jobs_{i}() -> bool:\n\t{body}\n')
     return "\n".join(chunks)
 
 def test(src, mutant=False):
+    from joincheck import scan
+    scan(src)
     (out/"jobs_test.lsrk").write_text(src)
     data=json.loads(run(laser,"test","jobs_test.lsrk","--target=native64","--json",quiet=mutant))
     assert data["ok"] and not data["failed"] and set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"}
@@ -97,7 +123,9 @@ def main():
     if mode in ("check","harvest"):
         run(*reference(),here/"oracle/main.rs","-o","make_vectors")
         actual=run("./make_vectors")
-        if mode=="harvest": vectors.write_text(actual)
+        if mode=="harvest":
+            vectors=out/"vectors.txt"
+            vectors.write_text(actual)
         assert actual==vectors.read_text()
     lines=vectors.read_text().splitlines()
     tests=Path("oracle/release.lsrk").read_text()+"\n"+Path("oracle/schedule.lsrk").read_text()+"\n"+Path("oracle/cold.lsrk").read_text()+"\n"+Path("oracle/shaping.lsrk").read_text()+"\n"+replay(lines)
@@ -114,9 +142,20 @@ def main():
         else: extra=""
         tests=extra+"\n"+"\n".join(Path("oracle",p+".lsrk").read_text() for p in support)+"\n"+replay([l for l in lines if l.split()[0] in tags])
     if not focus:
+        tests+="\n"+Path("oracle/pair.lsrk").read_text()
         from traces import replay_calls
         corpus=json.loads(Path("oracle/calls.json").read_text())
         tests+="\n"+replay_calls(corpus)
+    if not focus or focus=="shaping.lsrk":
+        # A constant lives in static storage, off the Wasm stack.
+        tests+=f"""
+pub fn test_la_jobs_text_suspension() -> bool:
+	facets fuel
+	let text=b"{'a'*65537}"
+	if la_job_compare_text(text:, cached: text, start: 0)!=65536: return false
+	if la_job_compare_text(text:, cached: text, start: 65536)!=1: return false
+	return la_job_shape_cache(standing: true, same: false, text:, cached: text)==0
+"""
     trials=test(source+"\n"+tests)
     print(trials)
     if mode in ("harvest","test"): return
@@ -132,21 +171,22 @@ def main():
         run(laser,"build",prod,flag,"--release","--lean",*opts,"--json")
     print(lean)
     if mode!="bench":
-        run(laser,"build","jobs_test.lsrk","--release","--lean","--target=wasm32","-o","tests.wasm","--json")
+        run(laser,"build","jobs_test.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","tests.wasm","--json")
         wasm=int(run("node",here/"oracle/wasm.mjs","tests.wasm",trials["passed"]))
         print("Wasm replay",wasm)
     if mode in ("build","check"):
         # Include every producer and this group's complete production manifest.
-        run("bash","./check.sh","build",cwd=api)
-        report_file=out.parent/"layout-api/combined.json"
-        combined=json.loads(report_file.read_text())["combined"]
-        assert all("jobs/"+p in combined["sources"] for p in Path("SOURCES").read_text().split())
-        joined=(report_file.parent/"combined.lsrk").read_text()
-        assert hashlib.sha256(joined.encode()).hexdigest()==combined["sha256"]
-        group=dict(sha256=combined["sha256"],targets=combined["targets"],commands=combined["commands"])
+        from joincheck import check
+        joined,group=check(api,here,out,laser,run)
         linked_tests=Path("oracle/dispatch.lsrk").read_text()
+        from linked import reachable
+        names=lambda src:set(re.findall(r"^(?:pub )?fn (\w+)",src,re.M))
+        impl=names("\n".join(Path(p).read_text() for p in Path("SOURCES").read_text().split()))
+        exercised=names(reachable(source+"\n"+tests)) | names(reachable(joined+"\n"+linked_tests))
+        assert impl <= exercised, sorted(impl-exercised)
+        group["functions_reachable_from_tests"]=len(impl)
         group["tests"]=test(joined+"\n"+linked_tests)
-        run(laser,"build","jobs_test.lsrk","--release","--lean","--target=wasm32","-o","linked.wasm","--json")
+        run(laser,"build","jobs_test.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","linked.wasm","--json")
         group["wasm"]=int(run("node",here/"oracle/wasm.mjs","linked.wasm",group["tests"]["passed"]))
         print("Joined build",group)
     if mode=="build": return
@@ -180,19 +220,30 @@ def main():
     print(len(mutations),"seeded mutations refused")
     sys.path.insert(0,str(here/"oracle/adapter"))
     from integrate import integrated
-    suites=integrated()
+    suites,probes=integrated()
+    exports=set(re.findall(r'^pub fn (la_jobs_\w+)',Path("oracle/adapter/exports.lsrk").read_text(),re.M))
+    called={fn for report in suites+probes for fn in report["runtime_calls"]}
+    assert exports==called, sorted(exports ^ called)
     pin=Path(os.environ.get("KPORT","."))
     def revision(name,env):
+        if name=="compiler" and os.environ.get("K_PIN"): return os.environ["K_PIN"]
+        if env in os.environ: return os.environ[env]
         path=pin/(name+"-pin")
         if path.is_file(): return path.read_text().strip()
-        if env in os.environ: return os.environ[env]
         root=Path(laser).resolve().parent if name=="compiler" else rust
         return run("git","rev-parse","HEAD",cwd=root).strip()
     report=dict(host=platform.platform(),rustc=run("rustc","--version").strip(),
                 compiler=revision("compiler","LASER_PIN"),exact3=revision("exact3","EXACT3_PIN"),
                 compiler_binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),joined=group,
                 adapter_sha256=hashlib.sha256(prod.read_bytes()).hexdigest(),rung1=lean,
-                rung2=dict(tests=trials,wasm=wasm,vectors=len(lines),harvest=harvest,unique_calls=len(corpus["rows"]),calls=sum(map(len,corpus["cases"].values())),mutations_refused=len(mutations),mutations=mutations),rung3=dict(suites=suites),commands=commands)
-    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+                rung2=dict(tests=trials,wasm=wasm,vectors=len(lines),harvest=harvest,unique_calls=len(corpus["rows"]),calls=sum(map(len,corpus["cases"].values())),mutations_refused=len(mutations),mutations=mutations),rung3=dict(suites=suites,probes=probes,exports_called=len(called)),commands=commands)
+    report_path=out/"evidence.json"
+    report_path.write_text(json.dumps(report,indent=2)+"\n")
+    # The lead deliberately removes the report in its disposable group copy.
+    # In the checkout only the target directory receives build products.
+    if here.is_relative_to(out.parent) and not (here/"evidence.json").exists():
+        with (here/"evidence.json").open("x") as f:
+            f.write(report_path.read_text())
+    print("Jobs evidence",report_path)
 
 main()

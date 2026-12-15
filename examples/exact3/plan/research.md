@@ -502,3 +502,95 @@ left the plan unchanged. The typed arguments and returned IDs distinguish
 them. Private pending values and cache state still require a construction
 sequence. The snapshots alone cannot resume arbitrary builder calls.
 This is test input for builder and gives no additional coverage.
+
+## Writer refresh at d45a2a5d3
+
+All writer checks now include their own dependencies. Schema keeps
+the two text definitions from colliding by suppressing the row export.
+The scratch tree uses the original launchers and sources without any
+injection. The Exact3 tree exported to this lane has no Git directory.
+Pass its companion pin to each writer. The combined gate compares it
+with the root pin and compares each reported compiler revision with
+the current pin. It also measures the compiler binary on both sides
+of each check.
+
+The writer receipts moved to 378c10b8. Several ledgers now use the LF
+count. The lead keeps the assignment's 19,080 fields and reconciles
+a one-line difference only after counting the LF bytes in the pinned
+file and checking the final byte. These changes add several value
+and semantic paths to existing rows without raising their status.
+
+## Mutation results by source
+
+[The sweep table](mutation-results.tsv) records 543 seeded changes
+across 14 implementation files. It selects one sweep per file, using
+the later pool, writer, account, generator and layout runs. The source
+hashes name the implementation files. The harness evolved between
+runs. The selected runs refused 472, timed out on five and accepted 66.
+Direct replays after expanding the tests refused another 52. The
+[remaining fourteen](mutation-survivors.tsv) have equivalence arguments.
+The five timeouts are four binary search edits in debug.lsrk (15 seconds)
+and the search for an absent table in envelopes/body.lsrk (90 seconds).
+They are excluded from the refusal count.
+
+Direct replays used the changed line from the sweep and the private
+test that covers it, with an unchanged control on all three arms. If
+the changed literal occurred more than once on that line, each position
+was tried independently. Returning true on malformed magic initially
+escaped the missing-key case. Without the type guard, a final number
+with five digits takes six bytes to the end sentinel, just like a quoted
+four-byte name. The numeric case caught the error. The shared tests
+also check every public tag and limit numerically to catch accidental
+renumbering. None of these test changes alters the shared declarations.
+
+## Envelope rerun at 378c10b8
+
+The first full rerun stopped because the check still expected four
+loan cases after that suite grew to seven. The receipt showed seven
+passing on each arm. Requiring all seven and all 24 private generator
+checks passed. The five suites now contribute 7, 26, 24, 90 and 1
+tests respectively. The last suite compares 426 runtime field traces.
+Of the 88 schema inputs 24 are accepted. Of the 26 kernel inputs seven
+are accepted. All 35 targeted changes were refused in the intended
+test. Lean approved 1,194 of 1,702 sites. The standalone evidence is
+rung 2. The root gate separately tests publication by the Cargo build.
+
+## Table ID generation and lookup
+
+The schema compiler supplies validated names, widths, typed rows and
+digests. The codec's K generator packs the 60 directory entries and
+259 fields in 1,796 bytes. It runs in Wasm without a Rust tree. A
+short buffer refuses publication. Retrying with exactly 1,796 bytes
+reproduced the output and left a following sentinel intact. The test
+compared the widths' codec tags, targets and enum sizes with format.json.
+The generator's Wasm build had 755 Lean approvals of 1,311 sites.
+The lookup builds each had 32 of 54. On all three test arms the 256
+Rust ID cases and constants case passed. The three planted mistakes
+in name start, unknown label and digest position failed 60, 196 and
+60 cases respectively. This tests schema dispatch at the pin. It
+does not by itself exercise Plan loading, generation for other schema
+versions or integrated calls from an adapter.
+
+## Format-7 admission
+
+The codec checks extensions before surface selection, then reads pools,
+the whole directory, the row payloads and references in order. A paired
+field must use two primitive reads to preserve the Truncated payload.
+The passed-in scratch carries code and page projections. The K reader
+publishes the borrowed view only after semantics succeeds. Header and
+pool loans still limit its lifetime. Both row modes together match 1,949
+real decoder calls on native and 1,948 on three arms, including the
+paired owned and static calls at all 913 cut positions. The remaining
+1,620,256-byte graph was run through the optimized ABI. All 40 accepted
+images re-encoded byte for byte. Five runtime faults and three ID faults
+failed their replays. The native codec probe approved 1,151 of 1,623
+sites. These are differential checks, without a Rust adapter for codec.
+
+## Structure images
+
+K marks design-only values, cancels marks on table and instruction
+references, checks body starts, sorts retained IDs and patches the
+new code copy. Sixteen captured structure comparisons passed all three
+arms. Equal text uses original ID as tie-breaker. Rust's unstable
+sort can disagree for long runs of equal strings. The source does
+not promise a stable order. More duplicate-heavy probes are needed.

@@ -51,8 +51,8 @@ assert len(names)==len(set(names)), "duplicate name in joined K"
 k = out / (prefix+".lsrk")
 k.write_text(source)
 run(laser,"build",k,"--release","--lean","--target=native64","--emit-abi","abi")
-run("clang","-O3","-std=c11","-ffp-contract=off","-c",f"abi/{prefix}.c","-o","native.o")
-run("llvm-ar" if shutil.which("llvm-ar") else "ar","rcsD",f"lib{prefix}.a","native.o")
+run(os.environ.get("CC","clang"),"-O3","-std=c11","-ffp-contract=off","-c",f"abi/{prefix}.c","-o","native.o")
+run(os.environ.get("AR","ar"),"rcs",f"lib{prefix}.a","native.o")
 os.environ["LANE_ABI"] = str(out/"abi"/(prefix+".rs"))
 if bench:
     rustc("bench.rs","measure","-C","link-arg="+str(out/"native.o"))
@@ -69,20 +69,25 @@ if bench:
             checks.append(checksum)
         assert checks[0] == checks[1]
     print("\n".join(pairs))
-    (here/"oracle/bench.csv").write_text("\n".join(pairs)+"\n")
+    (out/"bench.csv").write_text("\n".join(pairs)+"\n")
     sys.exit()
 
-def pin(kind, variable):
-    path=Path(os.environ.get("KPORT","."))/(kind+"-pin")
-    if path.is_file():
-        value=path.read_text().strip()
-    else:
-        value=os.environ[variable]
+def revision(value):
+    value=value.strip()
     if not re.fullmatch(r"[a-f0-9]{40}",value):
-        raise ValueError("Expected the full "+kind+" revision")
+        raise ValueError("Expected a full git revision")
     return value
-compiler_pin=pin("compiler","K_PIN")
-evidence = dict(crate=package,exact3_pin=pin("exact3","EXACT3_PIN"),
+
+# Prefer the checkout that built this executable. A packaged binary can
+# instead supply its build revision in K_PIN or an explicit LASER_SOURCE.
+binary=Path(shutil.which(laser) or laser).resolve()
+tree=Path(os.environ.get("LASER_SOURCE",binary.parent.parent.parent))
+if "LASER_SOURCE" in os.environ or (tree/".git").exists() and (tree/"crates/laser-cli").is_dir():
+    compiler_pin=revision(run("git","rev-parse","HEAD",cwd=tree).stdout)
+else:
+    compiler_pin=revision(os.environ["K_PIN"])
+reference=revision(run("git","rev-parse","HEAD",cwd=root).stdout if (root/".git").exists() else os.environ["EXACT3_PIN"])
+evidence = dict(crate=package,exact3_pin=reference,
     compiler_pin=compiler_pin,
     compiler_sha256=digest(Path(shutil.which(laser) or laser).read_bytes()),
     host=[platform.platform(),run("rustc","--version",cwd=game).stdout.strip()],
@@ -183,12 +188,14 @@ owners={
 evidence["rungs"][3]=dict(claimed=passed,whole_crate=False,required=[package,guide],
     files=owners if passed else {},additional_failures=[n for n,r in integration.items() if "output" in r])
 print(evidence["stock"], lean, counts, mutants)
-(here/"evidence.json").write_text(json.dumps(evidence,indent=2).replace(str(out),"$OUT").replace(str(root),"$RUST_TREE").replace(str(here),".")+"\n")
+(out/"evidence.json").write_text(json.dumps(evidence,indent=2).replace(str(out),"$OUT").replace(str(root),"$RUST_TREE").replace(str(here),".")+"\n")
 rows=list(csv.DictReader((here/"coverage.csv").open()))
 actual={str(path.relative_to(root)) for sub in ["src","tests","examples"] for path in (game/crate/sub).rglob("*.rs")}
 assert len(rows)==len(actual) and {r["rust_path"] for r in rows}==actual
 for row in rows:
     rung=int(row["rung"])
     assert rung<=2 or (rung==3 and row["rust_path"] in evidence["rungs"][3]["files"])
+    assert int(row["rust_lines"])==(root/row["rust_path"]).read_bytes().count(b"\n"),row["rust_path"]
+    assert row["kind"]!="test" or row["status"] in ("untouched","replayed")
     for file in row["k_paths"].split(): assert (here/file).is_file()
 sys.exit(stock.returncode or evidence.get("adapter_code",0))

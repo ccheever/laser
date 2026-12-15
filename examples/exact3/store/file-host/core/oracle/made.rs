@@ -11,6 +11,9 @@ fn fh_core_made() {
     ];
     let hex = |s: &[u8]| s.iter().map(|b| format!("{b:02x}")).collect::<String>();
     for a in paths {
+        let parent = Path::new(OsStr::from_bytes(a)).parent();
+        let len = parent.map_or(u32::MAX, |p| p.as_os_str().as_bytes().len() as u32);
+        writeln!(out, "parent {len} :{}", hex(a)).unwrap();
         for b in paths {
             let same = Path::new(OsStr::from_bytes(a)) == Path::new(OsStr::from_bytes(b));
             writeln!(out, "same {} :{} :{}", u8::from(same), hex(a), hex(b)).unwrap();

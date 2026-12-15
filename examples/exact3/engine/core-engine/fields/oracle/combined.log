@@ -1,0 +1,27 @@
+Traceback (most recent call last):
+  File "scratch/combined.py", line 6, in <module>
+    source=combined.assemble(combined.manifest(),order)
+  File "core-engine/oracle/combined.py", line 121, in assemble
+    add(path)
+    ~~~^^^^^^
+  File "core-engine/oracle/combined.py", line 68, in add
+    data = path.read_bytes()
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 778, in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 772, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'core-engine/vendor/base/002/text.lsrk'
+Traceback (most recent call last):
+  File "scratch/test-join.py", line 7, in <module>
+    code=combined.assemble(groups,order)
+  File "core-engine/oracle/combined.py", line 121, in assemble
+    add(path)
+    ~~~^^^^^^
+  File "core-engine/oracle/combined.py", line 88, in add
+    append(relative, body)
+    ~~~~~~^^^^^^^^^^^^^^^^
+  File "core-engine/oracle/combined.py", line 98, in append
+    raise ValueError(f'{name} declared in {symbols[name]} and {relative}')
+ValueError: NumDecimal declared in snapshot/oracle (selected dependencies) and snapshot/vendor/num/records.lsrk

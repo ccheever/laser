@@ -17,7 +17,7 @@ Writing and editing uses are listed separately so they cannot earn parser credit
 | Value::String, as_str | Decoded byte range in text |
 | Value::Boolean, as_bool, as_integer | Event tag and bits |
 | Value::get, Index, Table::get, Index, contains_key | base_toml_get(events, text, parent, key) or walk ordered children for indices |
-| Table and map::Map keys, values, iter, into_iter, len, is_empty | Walk event links in document order. Caller owns any sorted view |
+| Table and map::Map keys, values, iter, into_iter, len, is_empty | Walk base_toml_sorted links in Rust key order. Caller counts entries and projects references |
 | Value::try_into, serde Deserialize | Consumer selects fields and validates types using events. No generic serde interpreter |
 | Table::new, from_iter, insert, remove, get_mut, iter_mut, retain, IndexMut, Value::get_mut, as_table_mut, as_array_mut, IndexMut | Outside reader. Caller owns any editable copy |
 | toml::to_string, Value::from, try_from, Display, toml! | Outside reader. Rust owns serialization and macro expansion |
@@ -38,7 +38,7 @@ Pass distinct buffers. `text` needs s.len bytes. Each event uses 13 u32
 words. A conservative reservation is 13 × (s.len + 2) words, subject
 to the u32 slice limit. Use checked u64 sizing in the caller or start
 smaller and retry on capacity refusal. No zeroing is needed.
-`base_toml` returns an i64.
+Both `base_toml` and `base_toml_sorted` return an i64.
 
 * Positive results give the number of **words** to publish, including
   the root at offset zero. Publish only the text windows referenced by
@@ -79,6 +79,23 @@ from bits 18–29 for signed minutes. Word 9 stores nanoseconds plus one.
 Zero represents absent seconds or fraction. Use the source range for
 the original case, decimal precision and offset spelling.
 
+## Order and cost
+
+Use [ADOPT.md](ADOPT.md) to choose the entry point. `base_toml`
+links table children in creation order. `base_toml_sorted` relinks
+them by decoded UTF-8 key to match Rust's default BTreeMap. Neither
+changes the order of array elements. In both modes, conversion failures
+are deferred until syntax, decoding and redefinitions have been checked.
+K then walks the sorted tree depth first, using parent links to ascend.
+For `b=0x` followed by a newline and `a=0x`, the result is −8 (byte 7).
+
+A table of k distinct keys takes O(k²) sibling comparisons to build
+because lookup scans earlier keys. Sorting has the same worst-case
+bound. Each comparison can read the common prefix. One lookup costs
+O(k) key comparisons. The audit measured 69 seconds for 100,000 keys
+through its harness. Consider this cost before using either reader
+on very wide tables. The sort and error walk use constant extra space.
+
 ## Mapping a derive
 
 For the piece-table shape `Vec<Piece>`, look up `piece` under root,
@@ -102,29 +119,55 @@ For `rename` and `alias`, compare decoded names and reject two matches
 to one field. Implement `default` on absence. For `deny_unknown_fields`
 walk every direct child and reject unrecognized keys at word 2. Report
 type mismatches at word 5. Reserve consumer storage before publication.
-A consumer needing Rust's sorted map iteration must sort by decoded key.
+Use `base_toml_sorted` when map iteration affects projection.
 
 ## Reproduction and limits
 
-From a sourced lane, run `./check.sh` and `./check.sh bench`. The runner
-uses LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
-RUST_TREE (defaulting to the lane's Rust copy). Scratch is beside the
-Cargo target. On an offline audit machine provide an already populated
-Cargo registry with both lockfiles, including toml-test-data 2.14.1.
-The lane used one Cargo fetch for the missing test corpus. No Rust source
-is needed for building the four K files.
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, RUST_TREE, RUSTUP_TOOLCHAIN and K_PIN (or LASER_PIN)
+in the environment. EXACT3_PIN identifies the reference checkout when
+set. [Evidence](evidence.json) records the pins, compiler digest,
+Rust version and Rust lockfile digest from the run. The check prints
+the path of its fresh evidence under a temporary directory beside the
+Cargo target. It leaves the checkout unchanged. `./check.sh bench`
+prints the allocator probe and paired timing samples.
 
-The [evidence](evidence.json) distinguishes document counts from batched
-test functions. The oracle enumerates every valid and invalid fixture,
-uses the pinned crate's actual result even on version-specific fixtures,
-and obtains ranges separately from DeTable. The generated binary vectors
-and name index stay in scratch. The large native fuzz run checks values
-and error starts. The three-arm and Wasm replays also check the event
-ranges and packed calendar fields. These are finite comparisons.
+Cargo uses both checked-in lockfiles offline. The reference crate,
+its dependencies and the adapter dependencies need a populated registry.
+[fixtures.tsv](oracle/fixtures.tsv) contains the exact 783 inputs of
+toml-test-data 2.14.1 from assets/toml-test/tests, sorted by relative path
+as returned by valid() and invalid() together. The second field is hex
+to preserve invalid UTF-8, CRLF and missing final newlines. A dash means
+empty input. See [the upstream MIT license](oracle/fixtures.LICENSE).
+The fixture crate is no longer a dependency.
+
+The runner regenerates [vectors.lsrk](oracle/vectors.lsrk) from the
+pinned crate and requires byte equality. It retains a binary copy and
+a name index in scratch. Neither the reader nor the committed K replay
+requires a Rust tree. Run `python3 -B oracle/recheck.py` for the replay
+alone. The main runner limits each command to 300 seconds and each
+seeded mutation to 120 seconds. The standalone replay allows 90 seconds.
+
+| Execution | Documents | Coverage |
+|---|---:|---|
+| K replay on native O3, native ASan/UBSan, Pilot and Wasm32 | 1,356 | 783 fixtures, 189 boundaries, 256 template mutations and 128 fixture edits |
+| Optimized native differential only | 1,500,972 | Same fixtures and boundaries, plus 1,000,000 template mutations and 500,000 fixture edits |
+| Optimized native on the pinned Rust tree | 1,260 | Every regular .toml outside target and .git |
+
+These sets overlap. The 213 replay tests comprise 192 document batches,
+20 position checks and one storage and ordering contract. The native
+import test runs separately. Both differentials compare error starts,
+decoded keys and strings, array order, sorted traversal, key and value
+ranges and packed calendar fields. NaNs compare by class. All other
+floats compare bit for bit, including signed zero. The native differential
+runs both entry points for every input. The replay checks successful
+trees in both modes and includes a separate sorted failure check.
 
 The integration overlay copies the published src tree and the entire
 Exact3 piece-table crate to scratch. It redirects DeTable::parse and
-translate_position. The production K reader never calls that overlay.
+translate_position. The adapter uses the sorted reader and reports
+`invalid TOML` with an empty range at the K error start when available.
+The production K reader never calls that overlay.
 The adapter reboxes events into owned Rust types and converts numeric
 bits to the textual representation required by DeValue. Rust still
 owns serde visitors, typed schema decisions, map operations, diagnostic
@@ -136,10 +179,10 @@ Scaffolding line counts exclude manifests, lockfiles and generated data.
 
 | Role | Lines |
 |---|---:|
-| Rust fixture, vector and comparison harness | 448 |
+| Rust fixture, vector and comparison harness | 629 |
 | Rust timing and allocator probe | 95 |
-| Rust adapter | 107 |
+| Rust adapter | 124 |
 | Python overlay builder | 56 |
-| Python runner and mutation driver | 168 |
-| K replay, import and contract tests | 79 |
-| Wasm driver and shell entry | 23 |
+| Python runner and mutation driver | 241 |
+| K replay, import and contract tests | 93 |
+| Wasm driver and shell entry | 22 |

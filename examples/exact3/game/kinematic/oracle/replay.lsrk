@@ -1,7 +1,19 @@
+// Arithmetic can choose any NaN payload. Preserve every other bit,
+// including the sign of zero. Raw placement bytes stay exact below.
+fn kin_match32(actual: f32, expected: u32) -> bool:
+	let bits=f32_to_bits(actual)
+	if (expected&0x7fffffff)>0x7f800000: return (bits&0x7fffffff)>0x7f800000
+	return bits==expected
+
+fn kin_match64(actual: f64, expected: u64) -> bool:
+	let bits=f64_to_bits(actual)
+	if (expected&0x7fffffffffffffff)>0x7ff0000000000000: return (bits&0x7fffffffffffffff)>0x7ff0000000000000
+	return bits==expected
+
 fn kin_defaults(radius, height, slope, step, snap, skin: u32) -> bool:
 	let c=kin_character_new(radius: f32_from_bits(radius), height: f32_from_bits(height))
 	let valid=kin_refusal(c:, motion: gm_v3_zero(), present: true, parent: false, transform: true)
-	return valid==0 and f32_to_bits(c.slope)==slope and f32_to_bits(c.step)==step and f32_to_bits(c.snap)==snap and f32_to_bits(c.skin)==skin
+	return valid==0 and kin_match32(actual: c.slope, expected: slope) and kin_match32(actual: c.step, expected: step) and kin_match32(actual: c.snap, expected: snap) and kin_match32(actual: c.skin, expected: skin)
 
 // Flat ground service returns up and an unobstructed horizontal sweep.
 // The initial height is the admitted top plus half-height and skin.
@@ -25,7 +37,7 @@ fn kin_flat_course(n, x, y: u32) -> bool:
 		let commit=kin_slide(state: sweep, plane: z, answer: z, distance: zero, room: skin, least:, cosine: cos, found: false, step: true, loose: false, unrest: false, no_slide: false)
 		if commit.action!=2: return false
 		pos=commit.to
-	return f32_to_bits(pos.x)==x and f32_to_bits(pos.y)==y
+	return kin_match32(actual: pos.x, expected: x) and kin_match32(actual: pos.y, expected: y)
 
 fn kin_sensors(expected: Slice[u8], again: u32) -> bool:
 	var pairs: FixedArray[u64, 12]=fixed_new()
@@ -58,7 +70,7 @@ fn kin_sensors(expected: Slice[u8], again: u32) -> bool:
 
 fn kin_bench_case(i, x, y, z: u32) -> bool:
 	let m=kin_motion(i)
-	return f32_to_bits(m.x)==x and f32_to_bits(m.y)==y and f32_to_bits(m.z)==z
+	return kin_match32(actual: m.x, expected: x) and kin_match32(actual: m.y, expected: y) and kin_match32(actual: m.z, expected: z)
 
 fn kin_value(data: Slice[u8], i: u32) -> f32:
 	return f32_from_bits(data.read_u32_le(i*4))
@@ -90,14 +102,14 @@ fn kin_print_vector(script, world: u64, expected: Slice[u8]) -> bool:
 		if bytes.at(i)!=expected.at(i): return false
 	return true
 
-fn kin_bench_vector(i, x, y, z, median_hi: u32) -> bool:
+fn kin_bench_vector(i, x, y, z: u32, median: u64) -> bool:
 	let tile=kin_bench_setup(i)
-	if f32_to_bits(tile.origin.x)!=x or f32_to_bits(tile.vector.y)!=y or f32_to_bits(tile.origin.z)!=z: return false
+	if not kin_match32(actual: tile.origin.x, expected: x) or not kin_match32(actual: tile.vector.y, expected: y) or not kin_match32(actual: tile.origin.z, expected: z): return false
 	var samples: FixedArray[u64, 30]=fixed_new()
 	var r=KinRun(action: 0, batch: 0, index: 0, op: 0)
 	for j in 0..<3061:
 		r=kin_run(prev: r, seconds: u32_to_f64(30-r.batch), edit samples: samples.as_mut_slice())
-	return r.action==4 and as_u32(f64_to_bits(kin_median(samples.as_slice()))>>32)==median_hi
+	return r.action==4 and kin_match64(actual: kin_median(samples.as_slice()), expected: median)
 
 fn kin_message(data: Slice[u8], planar: bool, touches, code: u32, a, b: u64, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -144,10 +156,10 @@ fn kin_ride_vector(data: Slice[u8]) -> bool:
 	let scale=gm_v3_splat(kin_value(data:, i: 2))
 	let ground=GMPose(t: at, q: gm_identity(), s: scale)
 	let anchor=kin_keep(at: ground, start: pos, carried: pos, end: pos, old: gm_v3_zero(), grounded: true, had: false, same: false, whole: true, blocked: false, product: false, rewrite: false)
-	if anchor.action!=1 or f32_to_bits(anchor.local.y)!=data.read_u32_le(12): return false
+	if anchor.action!=1 or not kin_match32(actual: anchor.local.y, expected: data.read_u32_le(12)): return false
 	let next=GMPose(t: GMV3(x: one, y: at.y+half, z: zero), q: gm_identity(), s: scale)
 	let by=kin_ride_motion(at: next, local: anchor.local, start: pos, plane: gm_v3_zero(), free: false, twice: false)
-	return by.action==1 and f32_to_bits(by.direction.x)==data.read_u32_le(16) and f32_to_bits(by.direction.y)==data.read_u32_le(20)
+	return by.action==1 and kin_match32(actual: by.direction.x, expected: data.read_u32_le(16)) and kin_match32(actual: by.direction.y, expected: data.read_u32_le(20))
 
 fn kin_transition(low, high: u64, begin, end: u32, encoded, label: Slice[u8]) -> bool:
 	if not kin_page_trace(low:, high:): return false

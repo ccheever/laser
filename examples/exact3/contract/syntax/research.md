@@ -451,3 +451,153 @@ message comes from the caller. The K pass selects the disposition,
 writes method-shadowing messages and appends edit IDs. A capacity
 test retries three calls after the last edit exhausts its loan. The
 expression group still needs to produce these calls in integrated K.
+
+[observed] Six targeted call-resolution changes failed their expected
+assertions. The 24-source module built for native64 and Wasm without
+a Rust tree. A seed-1 sample of five shared constants accepted a
+change of CS_TOKEN_FULL from 4 to 5. The checks compared two uses of
+the same constant. The lexer tests now check each numeric refusal code
+at the external boundary. An additional case checks overflowing line
+and column origins and an exact endpoint at u32::MAX. The unmodified
+module passed 62/62 three-arm tests, and the same mutation failed
+test_cs_no_publication on all three builds.
+
+[observed] A second seed-1 sample accepted dropping the special
+CS_P_GROUPED return from declaration resumption. The new test sends a
+real grouped use through this edge and requires a suspended request
+before the opening brace, with no hidden names. All five resolution
+mutations in the sample failed. The new file-close tests first failed
+with LSR1003, “aliasing conflict on rows”. A shared slice was still
+live when the test changed the retired flag. Borrowing the slice at
+each call fixed this. The 47 tests before the grouped-use extension
+then passed on all three builds. Lean certified 1,173 of 2,155 sites
+with 982 residual. The scratch adapter now forwards reserved words,
+property diagnostics, stable file sorting and the lexer merge to K.
+The Rust parser still produces the individual refusal records and the
+migration group supplies the retirement predicate. Keep the affected
+files at rung 1 pending a complete run.
+
+[observed] The sixth merge joined 36 sources on native64 and Wasm,
+certifying 1,568 of 2,734 sites. The tree manifest omitted controls.lsrk,
+which its coverage row names and tests call. The join now appends such
+group production files with a warning. Tree harvest first reused the
+lexer's instrumented Cargo executable from a sibling workspace. Cargo
+finished its test build in 0.29s with no compilation. The first 20 bytes
+of inputs were five little-endian integers followed by a test name,
+the exact lexer capture layout. Sorting the binary stream as lines
+produced “stream did not contain valid UTF-8” in tree/oracle/vectors.rs
+at 38:51. Isolate the Cargo target for each group in the root check.
+
+[observed] The 24-source cursor integration in scratch passed 167 syntax
+cases and the dependent validation test with the K property, binder
+and error operations installed. All 48 three-arm checks passed after
+adding grouped use and 66 file-close vectors. These vectors feed
+pending errors into the original parser before EOF and compare accepted
+IDs. The Wasm module matched the same 66 streams, 65 lexical merge
+streams, 117 CSTs and 378 nodes.
+
+[observed] With the missing control source included in the join,
+both target builds passed with 1,651 of 2,834 sites approved and
+1,183 residual. The 37 sources include the first tree, members and
+walk implementations. Members passed nine parity checks. Walk passed
+one check with 39 observations. The aggregate limits new source rows
+to the verified build while the tree integration reruns.
+
+[observed] Eight ordering and property mutations failed the intended
+checks. The property-message seed then stopped with “AssertionError:
+a property lives in the test”. The test itself has the expected text,
+so two occurrences matched. Restrict this seed to the production
+write's src argument. All 88 patterns are now unique in the captured
+cursor test module. The original sixth snapshot still has the
+ambiguous selector.
+
+[observed] The isolated tree rerun finished successfully using the
+repaired join and separate Cargo directory. The 749 state captures
+collapsed to 41 distinct inputs. All 424 vectors in 21 tests passed
+across the three builds, all eight mutations failed as expected, and
+the adapter passed the 167 unmodified syntax tests and one validation
+test. Wasm passed four state queries. The row for controls and the
+three spelling, state and part rows now match the tree group's rung 3
+coverage. The property-message seed with the qualified write and the
+grouped-use seed both failed their intended cursor tests. These are
+reruns, separate from the first combined check.
+
+[observed] The fifth snapshot's cursor check completed on the 23-source
+module (SHA-256 9332566a38aa7db05d89071c468a8c97d1dda3ff0b1529edae106121f3d7a923).
+It passed 43 parity tests, 76 seeded mutations, 117 Wasm trees and
+378 nodes, 167 syntax and one validation test. Both target builds
+approved 1,118 of 2,077 sites. Its evidence predates the file-close
+adapter. The 61-test lex check from the same snapshot passed. The
+long lexical corpus replay continues.
+
+[observed] The development join with attributes certified 1,226
+of 2,222 sites. All 49 checks passed on the three builds. The 126
+new captures call the original literal_line on two owner names and
+63 inputs. K compares cursor position, accepted name and end token
+IDs, value tags, diagnostic identity, span and message bytes. The
+test child supplies single-token values and uses the tag as its row
+ID. It does not cover general expression or physical unit parsing.
+The new mutation runner selects the requested test family and its
+transitive declarations after the full positive replay. It still
+requires an explicit failure of the selected test. No compile error
+qualifies. This keeps the full declaration and tree batches for their
+own mutations without rerunning unrelated cases for every change.
+
+[observed] The 25-source development module passed 96 seeded faults,
+including the eight new literal-row changes. With edit geometry
+exported the aggregate built from 38 sources on both targets, with
+1,704/2,901 sites certified and 1,197 residual. The focused 25-source
+module passed 49 parity checks and certified 1,226/2,222 on Wasm.
+All 117 Wasm geometry reports matched the changed-line count, slip
+result and balanced exact round-trip. The same run compared 117 trees,
+378 nodes and 131 diagnostic streams. All 168 integration tests passed
+in scratch with K providing lex_cst and measure_edit_geometry over
+preorder rows. The Rust grammar still supplies events and slip success.
+The exported result record has two boolean fields. This works at
+the generated ABI even though K module imports require integer fields.
+
+[observed] Adding a short row and short message retry raised the
+cursor suite to 50 three-arm tests. Four further mutations failed the
+new test, checking exact row capacity, the published value ID, line
+adjacency and message exhaustion. This run used the geometry export.
+The previous 96 mutation results were recorded before adding that
+export. A clean combined run will exercise all 100 on one snapshot.
+
+[observed] The separate kmutate sample rejected five of five faults
+in cursor/attributes.lsrk. A local 12-vector check ran the replay
+with one worker and reverse order, then hit the optional cache on
+the second invocation. Writers now lock each generated program's
+cache entry until they have a passing log. This small check tests
+cache use only and is not included in corpus evidence.
+
+[observed] The initial signature run rejected out-of-order arguments
+with LSR0109, “named argument id does not match parameter word”.
+Passing word before id fixed the diagnostic renderer. The 26-source
+cursor join then verified with 1,274 of 2,291 sites approved, 1,017
+residual. All 51 tests passed on the three builds. The reference
+projection called the unmodified fn_decl and action methods on 54
+inputs. It compared final cursor position, parameter tokens, type
+presence, duplicate locations and the exact diagnostic ID, text and
+span. The replay supplies one-token types, numeric bodies and empty
+action blocks. Production callers still own type parsing, refinements,
+expressions and the statement list.
+
+[observed] All nine signature changes failed the requested family.
+The 39-source aggregate built without a Rust tree for native64 and
+Wasm, certifying 1,752 of 2,970 sites with 1,218 residual. This join
+includes controls.lsrk via the group coverage rule. The long lexical
+checks are still running from the earlier merge snapshots, separately
+from the 39-source builds.
+
+## Single-writer ledgers
+
+The seventh merge brought a second source of coverage for members.
+R6 assigns every row to its writer. The root now holds just ten rows
+and a clean full check creates a scratch inventory against the Rust
+pin. At 57ddbe47c the manifest and assigned ledgers reconciled to
+93 paths and 41,181 lines. One foreign untouched declaration placeholder
+was excluded and reported to its writer. The resulting program matched
+the combined build byte for byte. Lexical reachability of test inputs
+remains independently checked for all twelve test files, including
+four AST-only cases in inline/tests.rs. No test claim is inferred
+for a group whose ledger has yet to land.

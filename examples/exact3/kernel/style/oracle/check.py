@@ -1,6 +1,7 @@
 """Rebuild immutable Rust answers, then run K, mutation and overlay checks."""
 from pathlib import Path
 from layouts import consumers
+from focus import focus
 from schema import provider as schema_provider, prepare_generator, generator_vectors
 from groups import prepare, declared
 from integrate import benchmark, overlay, suites
@@ -12,7 +13,7 @@ work = target / "ks-build"
 laser = shutil.which(os.environ["LASER"])
 assert laser, "LASER must be an executable"
 abi = work / "abi"
-base_text = "vendor/base/snapshot/004/text"
+base_text = "vendor/base/snapshot/005/text"
 oracle = Path("oracle")
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 report = dict(rust_pin=os.environ.get("EXACT3_PIN"),
@@ -30,6 +31,8 @@ def run(*args, env=None, rejected=False):
         cmd = " ".join(k+"="+shlex.quote(v) for k,v in env.items())+" "+cmd
     stage.setdefault("commands", []).append(cmd.replace(str(target), "$CARGO_TARGET_DIR").replace(laser, "$LASER"))
     result = subprocess.run(args, env=dict(os.environ, **(env or {})), text=True, capture_output=True)
+    if rejected and not result.stdout.strip():
+        raise RuntimeError(f"{cmd} produced no test results\n{result.stderr}")
     if bool(result.returncode) != rejected:
         raise RuntimeError(f"{cmd} returned {result.returncode}\n{result.stdout}\n{result.stderr}")
     return result.stdout+result.stderr if "test" in args and args[0]=="cargo" else result.stdout
@@ -67,12 +70,22 @@ def harvest():
         r"(?ms)^pub\(crate\) fn parse_pixel_length.*?^}",style)[0]+"\n")
     data = cargo("stock","run","-p","exact-kernel-style","--example","harvest")
     data += cargo("stock","run","-p","exact-kernel-style","--example","errors")
+    data += cargo("stock","run","-p","exact-kernel-style","--example","mask_cases")
+    data += cargo("stock","run","-p","exact-kernel-style","--example","copy_cases")
+    data += cargo("stock","run","-p","exact-kernel-style","--example","block_cases")
+    data += cargo("stock","run","-p","exact-kernel-style","--example","diff_cases")
     stage["vector_sha256"] = hashlib.sha256(data.encode()).hexdigest()
     assert data and data == (oracle/"vectors.txt").read_text(), "Rust vector drift"
     generated = cargo("stock","run","-p","exact-kernel-style","--example","generator")
     assert generated and generated==(oracle/"schema_vectors.txt").read_text(), "Rust schema drift"
     stage["schema_vector_sha256"] = hashlib.sha256(generated.encode()).hexdigest()
-    data+=generated
+    shutil.copy(oracle/"build_io.rs",examples)
+    entry=(w/"kernel/style/build.rs").read_text()
+    (examples/"entry.inc").write_text(entry[entry.index("fn main()"):])
+    events=cargo("stock","run","-p","exact-kernel-style","--example","build_io")
+    assert events and events==(oracle/"host_vectors.txt").read_text(), "build event drift"
+    stage["host_sha256"]=hashlib.sha256(events.encode()).hexdigest()
+    data+=generated+events
     groups = {}
     for row in data.splitlines():
         group, raw = row.split()
@@ -80,7 +93,7 @@ def harvest():
     stage["vectors"] = {key:len(rows) for key,rows in groups.items()}
     tests = {}
     for key, rows in groups.items():
-        if key in ("validate","rowcode","codec","defaults","storage","driver","error"):
+        if key in ("validate","rowcode","codec","defaults","storage","driver","error","equality","input","masks","transfers","blocks","diff"):
             tests[key] = generator_vectors(key,rows)
             continue
         payload = "".join("\\x%02x"%b for b in b"".join(rows))
@@ -92,12 +105,6 @@ def source(files):
     parts = []
     for f in files:
         text = Path(f+".lsrk").read_text()
-        if f==base_text:
-            # Link only the required unmodified definitions. Full native
-            # import builds also compile the unrelated Unicode casing tables.
-            text = "\n".join(re.search(
-                r"(?m)^@export_abi\npub fn "+name+r"\(.*\n(?:\t.*\n)+",text)[0]
-                for name in ("base_compare","base_scalar","base_validate","base_whitespace"))
         parts.append(re.sub('^from .* import .*$', '', text, flags=re.M))
     return "\n".join(parts)+"\n"
 
@@ -119,22 +126,33 @@ def replay(body, cases):
     result = json.loads(run(laser,"test",src,"--json"))
     assert result["ok"] and result["arms"]==arms and result["passed"]>=len(cases)
     stage.update(arms=arms,passed=result["passed"],refused=[])
-    for group,name,before,after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
+    focused = {}
+    with open(oracle/"mutations.tsv") as inputs:
+        mutations = list(csv.reader(inputs,delimiter="\t"))
+    for group,name,before,after in mutations:
         unit = {"tactic":"position_try","attempts":"position_try","pretty":"position_try","ratio":"ratio",
-                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug","storage":"build_storage","templates":"build_templates","driver":"build_driver","dynamic":"build_dynamic","sections":"build_sections","error":"error","safe_area":"generated"}[group]
+                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug","storage":"build_storage","templates":"build_templates","driver":"build_driver","dynamic":"build_dynamic","sections":"build_sections","error":"error","equality":"error_traits","traits":"error_traits","safe_area":"generated","input":"build_input","shape":"build_shape","host":"build_host","masks":"masks","transfers":"transfer","blocks":"blocks","diff":"diff"}[group]
         original = source([unit])
         assert original.count(before)==1 and before!=after, (name,before)
         mutant = work/(group+"_"+name+".lsrk")
         changed = original.replace(before,after)
-        if unit=="lib":
-            test_body = source([base_text,"types","vendor/num/utf8"])+changed
-        elif unit=="position_try":
-            test_body = source([base_text,"types","words"])+changed
-        else:
-            test_body = body.replace(original,changed)
-            assert test_body!=body
-        mutant.write_text(test_body+cases[{"debug":"defaults","templates":"storage","dynamic":"driver","sections":"driver"}.get(group,group)])
-        result = json.loads(run(laser,"test",mutant,"--json",rejected=True))
+        fixture = cases[{"debug":"defaults","templates":"storage","dynamic":"driver",
+                         "sections":"driver","shape":"input","traits":"error"}.get(group,group)]
+        if group not in focused:
+            # A fault may introduce a new callee, e.g. num_css_f32.
+            extras = "\n".join(a for g,_,_,a in mutations if g==group)
+            isolated = focus(body,original,fixture+"\n"+extras)
+            assert isolated.count(original)==1
+            focused[group] = isolated
+            # Always run the positive control before relying on a failure.
+            control = work/(group+"_control.lsrk")
+            control.write_text(isolated+fixture)
+            passed = json.loads(run(laser,"test",control,"--json"))
+            assert passed["ok"] and passed["arms"]==arms and passed["passed"]>0
+        mutant.write_text(focused[group].replace(original,changed)+fixture)
+        response = run(laser,"test",mutant,"--json",rejected=True)
+        assert response.strip(), f"no test results for {mutant.name}"
+        result = json.loads(response)
         assert result["failed"]>0 and result["arms"]==arms and not result["ok"]
         stage["refused"].append(group+"/"+name)
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
@@ -149,6 +167,10 @@ def adapter_replay(env):
     shutil.copy(oracle/"adapter/pixel.rs",examples/"pixel.inc")
     text = cargo("integrated","run","-p","exact-kernel-style","--example","harvest",env=env)
     text += cargo("integrated","run","-p","exact-kernel-style","--example","errors",env=env)
+    text += cargo("integrated","run","-p","exact-kernel-style","--example","mask_cases",env=env)
+    text += cargo("integrated","run","-p","exact-kernel-style","--example","copy_cases",env=env)
+    text += cargo("integrated","run","-p","exact-kernel-style","--example","block_cases",env=env)
+    text += cargo("integrated","run","-p","exact-kernel-style","--example","diff_cases",env=env)
     assert text==(oracle/"vectors.txt").read_text(), "Rust overlay vector drift"
     generated = cargo("integrated","run","-p","exact-kernel-style","--example","generator",env=env)
     assert generated==(oracle/"schema_vectors.txt").read_text(), "adapter generator drift"
@@ -173,25 +195,23 @@ def check():
     for d in (abi,work/"stock",work/"integrated",work/"native"):
         if d.exists(): shutil.rmtree(d)
     abi.mkdir(parents=True)
-    # The lane launcher can lag the enrolled compiler update. Resolve
-    # the most recent announced build in the local repository.
-    pin = os.environ.get("LASER_PIN")
-    if not pin and os.environ.get("KPORT"):
-        notes = (Path(os.environ["KPORT"])/"COMPILER.md").read_text()
-        pin = re.findall(r"(?im)^(?:current )?pin: ([0-9a-f]{8,40})",notes)[-1]
-    if not pin:
-        pin = os.environ["K_PIN"]
+    pin = os.environ.get("LASER_PIN") or os.environ["K_PIN"]
     report["compiler_pin"] = run("git","rev-parse","--verify",pin+"^{commit}").strip()
     if not standalone:
         report["rustc"] = run("rustc","--version").strip()
         assert report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
         assert report["rust_pin"]
+        table_tool = work/"debug_data"
+        run("rustc","--edition=2021","-O",oracle/"debug_data.rs","-o",table_tool)
+        regenerated = run(table_tool).encode()
+        assert regenerated == Path("debug_data.lsrk").read_bytes(), "Rust escape table drift"
+        stage["debug_table_sha256"] = hashlib.sha256(regenerated).hexdigest()
     writers = report["groups"] = {}
     landed = prepare(work, writers, not (standalone or bench))
     errors = [name for name,item in writers.items() if item["check"]=="failed"]
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
     body = source([base_text]+numeric+["types","words","position_try","ratio","style_viewport"])
-    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error"]+landed+["lib"])
+    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_input","build_host","masks","transfer","blocks","diff"]+landed+["lib"])
     stage = report["rung1"]
     src = work/"style.lsrk"
     declared(body)
@@ -260,10 +280,11 @@ def check():
     if bench:
         benchmark(work,cargo,env,report)
     else:
-        stage["files"] = ["src/generated.rs (SafeArea::bits)","src/error.rs (From and Display)","build.rs (generate)","build/validate.rs","build/codec.rs","build/rare.rs","build/cold.rs","src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
+        stage["files"] = ["src/generated.rs (SafeArea::bits, patch, clear, copy and changed rows)","src/error.rs (From, Debug, Display and equality)","build.rs (input, generate, requests)","build/validate.rs","build/codec.rs","build/rare.rs","build/cold.rs","src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
         stage["stock"]=suites(cargo,"stock",None,{})
         stage["parse_calls"]={}
-        stage["overlay"]=suites(cargo,"integrated",env,stage["parse_calls"])
+        stage["row_calls"]={}
+        stage["overlay"]=suites(cargo,"integrated",env,stage["parse_calls"],stage["row_calls"])
         assert stage["stock"]==stage["overlay"]=={"exact-kernel-style":153,"exact-svg-file":30}
         assert all(stage["parse_calls"]["exact-kernel-style"].values())
         assert sum(stage["parse_calls"]["exact-svg-file"].values())>0

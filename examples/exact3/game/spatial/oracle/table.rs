@@ -15,7 +15,7 @@ pub fn trace() {
         if add {
             let (m,new)=table.get_mut(key,||Members::new(false));
             assert!(new);
-            m.add(Item{min:[0.;3],max:[0.;3],index:i as u32,sides:0},mask);
+            m.add(Item{min:[0.;3],max:[0.;3],index:u32::try_from(i).unwrap(),sides:0},mask);
             table.touch(&key);
         } else {
             table.find_mut(&key).unwrap().take(0,mask,|_,_|unreachable!());
@@ -24,12 +24,12 @@ pub fn trace() {
         let lo=*table.iter().map(|r|&r.0).min().unwrap();
         let hi=*table.iter().map(|r|&r.0).max().unwrap();
         let written=table.settle(Some((lo,hi)),|_|false);
-        for v in [add as u32,key[0] as u32,mask,table.slots.len() as u32,
-            table.place(&key).map_or(u32::MAX,|v|v as u32),lo[0] as u32,hi[0] as u32,written as u32,
-            table.order(&key).unwrap() as u32,table.len() as u32] {emit(v);}
+        for v in [add as u32,key[0] as u32,mask,u32::try_from(table.slots.len()).unwrap(),
+            table.place(&key).map_or(u32::MAX,|v|u32::try_from(v).unwrap()),lo[0] as u32,hi[0] as u32,u32::try_from(written).unwrap(),
+            u32::try_from(table.order(&key).unwrap()).unwrap(),u32::try_from(table.len()).unwrap()] {emit(v);}
     }
     let lo=[-30,0,0];let hi=[29,0,0];
     let read=table.rows((lo,hi),|key,slot|{emit(key[0] as u32);emit(slot.place);emit(slot.layers);});
-    emit(read as u32);
+    emit(u32::try_from(read).unwrap());
     for (key,_) in table.sorted(){emit(key[0] as u32);}
 }

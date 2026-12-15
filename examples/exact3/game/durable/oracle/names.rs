@@ -2,12 +2,12 @@ use exact_game_durable::valid_name;
 #[repr(C)]
 struct Name(*const u8, u32);
 extern "C" {
-    fn laser_gd_valid_name(name: Name, result: *mut u32) -> u32;
+    fn laser_gdur_valid_name(name: Name, result: *mut u32) -> u32;
 }
 fn check(name: &str) {
     let mut code = 99;
     assert_eq!(
-        unsafe { laser_gd_valid_name(Name(name.as_ptr(), name.len() as u32), &mut code) },
+        unsafe { laser_gdur_valid_name(Name(name.as_ptr(), name.len() as u32), &mut code) },
         0
     );
     assert_eq!(code, valid_name(name).is_err() as u32, "{name:?}");

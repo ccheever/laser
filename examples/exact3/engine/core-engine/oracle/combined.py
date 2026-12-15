@@ -6,9 +6,12 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
+import sys
 import traceback
 import records
+import carrier
 
 
 def manifest():
@@ -54,7 +57,8 @@ def assemble(groups, order):
             raise ValueError(f'import cycle through {relative}')
         working.add(key)
         body = []
-        for line in data.decode().splitlines():
+        lines = re.sub(r'^(  )+', lambda m: '\t' * (len(m[0]) // 2), data.decode(), flags=re.M)
+        for line in lines.splitlines():
             match = re.fullmatch(r'from "([^"]+)" import (.+)', line)
             if match:
                 file, names = match.groups()
@@ -65,6 +69,11 @@ def assemble(groups, order):
                 imports.extend((relative, x.strip()) for x in names.split(','))
             else:
                 body.append(line)
+        append(relative, body)
+        working.remove(key)
+        seen.add(key)
+
+    def append(relative, body):
         for line in body:
             match = re.match(r'^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_]\w*)', line)
             if match:
@@ -74,18 +83,34 @@ def assemble(groups, order):
                 symbols[name] = relative
         order.append(relative)
         chunks.append('\n'.join(body) + '\n')
-        working.remove(key)
-        seen.add(key)
-
-    for path in ('vendor/kernel/schema/types', 'vendor/base/002/text', 'vendor/kernel/schema/common',
-                 'vendor/base/002/number', 'vendor/kernel/schema/numbers', 'vendor/kernel/schema/build/json',
-                 'vendor/kernel/schema/node', 'vendor/kernel/schema/paint_order', 'types'):
+    for path in ('vendor/kernel/schema/types', 'vendor/base/004/text', 'vendor/kernel/schema/common',
+                 'vendor/base/004/fields', 'vendor/base/004/radix', 'vendor/base/004/number',
+                 'vendor/kernel/schema/numbers', 'vendor/kernel/schema/build/json',
+                 'vendor/kernel/schema/node', 'vendor/kernel/schema/paint_order'):
         add(Path(path + '.lsrk'))
+    production = []
     for group in groups:
         root = Path(group['group'])
-        if root.is_dir():
-            for path in inputs(root):
+        if not root.is_dir():
+            continue
+        files = inputs(root)
+        for path in files:
+            if path == Path('windows/../vendor/base/002/text.lsrk'):
+                # Use the same version as the group's own standalone check.
+                path = root / 'vendor/base/text.lsrk'
+            if path == Path('fields/integration/whitespace.lsrk'):
+                assert path.read_text().strip() in Path('vendor/base/004/text.lsrk').read_text()
+                continue
+            if path == Path('native/integration/short.lsrk'):
+                assert path.read_text().strip() in Path('vendor/kernel/schema/common.lsrk').read_text().splitlines()
+                continue
+            if 'vendor' in path.parts or 'support' in path.parts:
                 add(path)
+            elif path.resolve() != base / 'types.lsrk':
+                production.append(path)
+    add(Path('types.lsrk'))
+    for path in production:
+        add(path)
     for path, name in imports:
         if name not in symbols:
             raise ValueError(f'{path} imports missing {name}')
@@ -127,24 +152,31 @@ def group_checks(c, groups, result):
             info['error'] = log.read_text()[-2500:]
             print(info['error'], flush=True)
         result[name] = info
+        # Long group checks can span several coordinator merges.
+        (c.scratch / 'group-results.json').write_text(json.dumps(result, indent=2) + '\n')
 
 
 def check(c, full):
     groups = manifest()
     result = c.report['combined'] = dict(order=[], groups={}, passed=False)
-    if full:
-        group_checks(c, groups, result['groups'])
     try:
         result['imports'] = records.probe(c.scratch / 'records')
+        if Path('state/oracle/ring.lsrk').exists():
+            result['carrier'] = carrier.probe(c)
         source = assemble(groups, result['order'])
         result['sha256'] = hashlib.sha256(source.encode()).hexdigest()
         c.build('combined', source)
         c.run('rustc', '--edition=2021', '-O', 'oracle/threshold.rs', '-o', c.scratch / 'threshold')
-        c.run(c.scratch / 'threshold')
-        result['threshold'] = dict(command='rustc -O oracle/threshold.rs && ./threshold',
-                                   colours=16777216, equal=0)
-        result['passed'] = all(g['passed'] for g in result['groups'].values())
+        table = c.scratch / 'srgb.bin'
+        table.write_bytes(struct.pack('<256I', *json.loads(Path('oracle/srgb/words.json').read_text())))
+        changes = int(c.run(c.scratch / 'threshold', table))
+        result['threshold'] = dict(command='rustc -O oracle/threshold.rs && ./threshold srgb.bin',
+                                   colours=16777216, equal=0, platform_changes=changes)
+        result['passed'] = True
     except Exception:
         result['error'] = traceback.format_exc()[-2000:]
         print(result['error'], flush=True)
+    if full:
+        group_checks(c, groups, result['groups'])
+        result['passed'] &= all(g['passed'] for g in result['groups'].values())
     return result['passed']

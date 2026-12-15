@@ -1,105 +1,109 @@
-# SVG parser audit response
+# SVG parser audit response, round 2
 
-The audit refuted path parity. The row stays **partial at rung 1**.
-The full check runs the remaining evidence even when the known arc
-comparisons fail, records `passed: false` and exits 1. The other six
-source or build rows and the replayed test row retain rung 3.
+The previous arc mismatch is resolved against the required Rust
+reference. [Coverage](coverage.csv) lists seven complete implementation
+files and one replayed test file, 1,535 lines in total. The highest
+claim is rung 3. Independent confirmation belongs to the coordinator.
 
-## F1 · Arc conversion remains open
+## F1, N1 and N4 · Math and wrong answers
 
-[Three reported inputs](oracle/arcs.txt) run against the original Rust
-crate and the native K library in [arcs.rs](oracle/arcs.rs). The probe
-checks command ends, row count and every coordinate bit. On Linux x86-64
-the first two inputs change count in opposite directions and the third
-changes two coordinate words. [The adapted sweep](oracle/adapter_check.rs)
-found 289 count changes and 503 coordinate-only changes in one million
-integer arcs. Both comparisons fail the check. The separate
-`bash oracle/reference.sh replay-arcs` diagnostic reports 0/3 passed.
-All three fail on optimized native, sanitizer and Pilot builds. The audit's separate
-sample found 8,318 mismatches in eight million.
+I added all four reported paths and both signs of rotation 0x7ec5af4f
+to [the Rust vectors](oracle/vectors.rs) first. Against libm 0.2.16
+the original K failed all six on native, sanitizer and Pilot. The
+pre-fix replay passed 174/184, also exposing four signed-zero cases
+on arm64. The old implementation differed on 13,064 of the reviewer's
+million arcs, including 4,904 changes to the command ends.
 
-[research.md](research.md) records the Linux measurement and probe
-command. The macOS arm64 result is unknown. The available base/libm
-inventory declares the trig interfaces but supplies no K implementation
-of sin, cos, tan or acos. Local double-double functions remain in use.
-The far-arc guard also awaits comparison with shared hypot. These
-differences preclude an equality claim.
+[The join](join.sh) now includes the unchanged base/libm kernels and
+dependencies from 95645d51d. The private double-double implementation
+and its records are gone. Rotation, skew and elliptical arcs use
+base_m_sincos, base_m_tan and base_m_arc. The scaled-arc guard uses
+base_hypot. The angle ratio is clamped before acos. Inversion binds
+the f32 numerator to a typed local before division (silent defect 03).
 
-## F2 through F4 · Bounds and viewport scaling
+[reference.py](oracle/reference.py) asserts the exact eight substitutions
+in a scratch copy of the pinned Rust. The [locked package](oracle/Cargo.lock)
+uses libm 0.2.16. All four audit paths match over the ABI and in replay.
+[adapter_check.rs](oracle/adapter_check.rs) found zero differences in
+1,000,000 paths, 99,644 rotations and 99,644 skews. [math.rs](oracle/math.rs)
+checks 100,000 direct K calls per function before narrowing, 500,000
+in total. All matched libm.
 
-The added Rust-derived tests failed before the edits on optimized,
-sanitized and Pilot builds. [geometry.lsrk](geometry.lsrk) replaces a
-stored NaN when a number arrives and keeps a numeric extent when a NaN
-arrives. The reported Move(NaN, 0), Line(1, 1) now yields (1, 0, 0, 1).
-Equal extrema take the later operand, matching both signed-zero orders
-on this host. [view_box.lsrk](view_box.lsrk) takes the second scale on
-ties for meet and slice. Zero signs are checked exactly, including
-underflow. NaNs are compared by category.
+The previous K differed from glibc on 792 of the million arcs (289
+counts and 503 coordinate-only cases). The reviewer's libm-to-glibc
+comparison was 4,615 and 7,657 respectively. The new K differed from
+macOS platform Rust on 6,956 counts and 11,281 coordinate-only cases.
+[The study](research.md) separates those comparisons and records the
+measured ULP distances. Linux figures are from the audits. I ran this
+revision on macOS arm64.
 
-Vectors 35 through 48 in [vectors.rs](oracle/vectors.rs) cover both
-coordinates, both zero orders, the reported 24-square viewport, slice,
-none and underflow. The `first_nan`, `bounds_zero`, `meet_zero` and
-`slice_zero` edits each fail a replay. The adapter matched Rust across
-14,641 caller-built two-point boxes and 1,936 viewport cases.
+## F2–F4 and N6 · Geometry and signed zeros
 
-## F5 · Mutation evidence
+A stored NaN yields to a number on either axis. The caller-built
+Move(NaN, 0), Line(1, 1) now gives (1, 0, 0, 1). The shared color
+extrema and viewport calculations use the [documented target tie
+rule](README.md#reference-and-comparisons). Opposite signed zeros select
+the right operand on x86-64 and the numerical min (−0) or max (+0)
+on arm64. The host oracle checks both orders bitwise. NaNs compare by
+class. The adapter matched all 14,641 two-point bounds and 1,936
+viewport mappings. The private scale test exercises both profiles.
 
-The four accepted changes now have isolated seeds in
-[mutations.txt](oracle/mutations.txt) and matching replay vectors.
-A compiler error earns no rejection.
+## F5 and N2 · Missed mutations
 
-| Seed | Input | Failed vector |
-|---|---|---|
-| exponent | `1 2 3 4 5 6e` | 53 |
-| last_coordinate | `M0 3e38 v3e38` | 55 |
-| determinant | `[1e-12, 1.3e-16, -3, 3, 1e20, 255]` and both threshold signs | 49–51 |
-| nbsp | U+00A0 around 2 in scale and before none with trailing U+3000 | 56–57 |
+All five round 2 seeds now fail [the replay](oracle/replay.lsrk).
+These are the zero-based test numbers reported by the mutation run.
 
-Three edits previously caught only by the native sweeps now fail replay
-too. The depth limit fails on the collinear reversing cubic in vector
-54, a single-quoted URL fails at 58 and the four-piece arc fails at 59.
-Vector 60 checks exactly 32 transforms. The 33-transform rejection
-remains. The last six seeds retain the audit's checks for list length,
-relative V, an implicit repeat after close, the initial move, the radian
-conversion factor and a fifth view box number.
-The audit's checked-product change had no observed behavioral
-difference and earns no rejection here.
+| Edit | Case | Failing vector |
+|---|---|---:|
+| Ignore uppercase E | `M0 0 l1 1E2` | 41 |
+| Drop U+000B | `scale(2)` followed by vertical tab | 45 |
+| Keep the control point across close | `M1 1 Q 2 2 3 3 Z T 4 4` | 42 |
+| Reassociate affine addition | (1.2, 0.1) with the audit matrix | 47 |
+| Reflect across families | Q followed by S, and C followed by T | 43 and 44 |
 
-## F6 · Independent builds
+The U+0085 and NaN-scale cases now run in K too. The previous
+exponent, seventh coordinate, singular threshold and U+00A0 seeds
+remain, as do curve depth, URL quotes and the four-piece threshold.
+[The mutation list](oracle/mutations.txt) contains 74 isolated edits.
+Only a failing test after compilation counts. Node's `Error: FAIL`
+and laser test's `FAIL` have separate diagnostic prefixes.
 
-[join.sh](join.sh) consumes committed K, including [generated.lsrk](generated.lsrk).
-It built the native library with Rust inputs unset. [check.sh](check.sh)
-and its helpers resolve files from their own locations and use the
-environment for tools, source and output roots. The original source
-tree remains read-only. Native K generation must match the committed
-bytes and the Rust enum and role data. Both native and Wasm runs test
-short storage and truncation. An archive relocated outside the checkout
-passed the native stage without wasm-ld on PATH. The ordinary run linked
-Wasm and ran 168 tests. The rectangle benchmark uses only native tools.
+I ran kmutate with its default 40-fault sample on each of the 14
+handwritten runtime, record and generator files. The rotation wrapper
+had one candidate and types had none. Of 481 seeds the initial command
+refused 424 and accepted 57. This was a discovery sweep during
+development. It includes a no-progress loop stopped after 63 seconds
+and does not claim 424 test assertions. Subsequent runtime sweeps
+bound Node execution separately. The committed vectors and private
+tests address 45 survivors. [The other 12](mutation-survivors.tsv)
+have equivalent results. I re-seeded the affected conditions including
+each ambiguous operator occurrence. The missing-open guard now has a
+private u32 maximum-offset test and a retained mutation. The development
+sweep is separate from the 74 runtime failures in the gate.
 
-## F7 · Timing and memory
+## F6, N3 and N5 · Reproduction and evidence
 
-The 1.82 ratio was one rectangle measurement with adapter allocation
-and conversion included. [research.md](research.md) also reports the
-auditor's roughly 2.05 ratio and separate long line and arc results.
-No timing threshold is used. The adapter still reserves 64 bytes per
-path input byte for row and command loans before Rust result allocation.
-The u32 ABI and adapter unwraps limit very large calls.
+The generated IDs, shared dependencies and compressed vectors are
+committed. A standalone join needs no Rust checkout. Cargo JSON
+selects schema and dependency paths. The checker takes K_PIN and
+EXACT3_PIN from the environment, obtains rustc --version from the Rust
+tree, and checks executable checksums around the run. It runs native
+checks first and records unavailable Wasm linking when necessary.
+The four direct arc comparisons and the million adapted cases must
+pass. A difference from the platform library is recorded separately.
+An assertion failure exits nonzero. [Evidence](evidence.json) records
+the three-arm, Lean, Wasm, native, mutation and integration counts.
 
-## F8 · Adapter, dependencies and accounting
+## F7 and F8 · Cost, dependencies and adapter
 
-[constants.rs](oracle/constants.rs) calls the K exports for the three
-Rust constants, compares with Rust and emits the declarations consumed
-by the adapter. Every function body still calls K at runtime. Rust
-cannot call the generated pack_rgba binding in a const context.
-The adapter preserves runtime behavior only. The refreshed num and
-color sources match [the recorded revision](vendor/revision) byte for
-byte. The color parser uses the vendored num reader. The shared decoder
-and validator come from base snapshot 002 as in num.
+[The rectangle run](research.md#current-rectangle-baseline) includes
+allocation, conversion and drop. The timing order changed across pairs.
+The adapter requests 1,616 bytes in five allocations per call against
+400 in three. Large input and u32 slice limits remain.
 
-The line counts now match `wc -l` for all eight files. The evidence
-writer checks each count against the supplied tree and requires all
-five SVG tests and all 153 dependent tests. It records the actual host,
-both pins, separate proof and execution results, mutation labels and
-arc failures. The compiler revision is dc92ac9b from the environment
-rollout following the older pin printed in PORTING.md.
+The current color, num and base/libm copies were compared byte for byte
+with their sources. The three original constants come from checked K
+exports. Runtime pack_rgba calls K. Rust cannot evaluate that FFI call
+in a const context. The adapter provides no const replacement. Original
+Rust tests and the dependent exact-kernel-style tests run through K in
+the integration copy. Schema generation covers the pinned JSON subset.
