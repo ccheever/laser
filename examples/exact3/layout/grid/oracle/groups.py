@@ -19,7 +19,7 @@ def inventory(rust=None):
             name = row['group']
             assert re.fullmatch(r'[a-z0-9_]+', name) and name not in groups
             assert set(row['needs'].split(',')) <= set(groups) | {'-'}, name
-            assert row['ready'] in ('yes','no') and row['state'] in ('done','lead','open')
+            assert row['ready'] in ('yes','no') and row['state'] in ('done','lead','open','staffed')
             groups.append(name)
             files.extend(row['paths'].split(','))
     assert len(files) == len(set(files)) == 22
