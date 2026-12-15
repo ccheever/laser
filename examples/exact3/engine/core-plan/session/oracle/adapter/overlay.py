@@ -196,6 +196,7 @@ def install(root):
             f"            {handle}.set_change(key);")
     install_timers(directory / "timers.rs", handle)
     install_sites(state, hooks)
+    install_payload(state)
     data = directory / "data.rs"
     replace(data, "                    let old_key = state.change_key;", "\n",
             f"                    let old_key = {handle}.change();")
@@ -342,3 +343,16 @@ def install_sites(state, hooks):
             self.core.repeated_row(id).and_then(|r| r.text_role()),
             self.state.as_ref().and_then(|s| s.live_times.as_deref()).is_some_and(|lt| lt.has_text(id)),
         )""")
+
+
+def install_payload(state):
+    end = "            s.invoke(action, &args, context, |_, _| Ok(()))"
+    replace(state, "            let pointer = matches!(", end, """            let take = s.port.payload(0, kind, args.len(), s.plan.action(action).params.len, extra_args.len());
+            args.extend_from_slice(&extra_args[..take]);
+""")
+    replace(state, "            args.push(item);\n            args.push(before);", end, """            let take = s.port.payload(2, EventKind::Reorderdrop, args.len(), s.plan.action(action).params.len, 3);
+            args.extend([item, before, record].into_iter().take(take));
+""")
+    replace(state, "            let declared = s.plan.action(action).params.len as usize;", end, """            let take = s.port.payload(1, kind, args.len(), s.plan.action(action).params.len, 2);
+            args.extend([payload, input_record].into_iter().take(take));
+""")

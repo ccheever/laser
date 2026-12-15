@@ -50,8 +50,10 @@ LSR0203. A native --owner build still needs a single source. Join those
 fragments in scratch with the frozen schema once, required dependency
 declarations in their own published order, group functions in TSV
 order, caller after callee, then one owner or the replay entry points.
-See BLOCKERS.md for probes. Keep arena helpers out of imported wasm32
-modules even if their callers are absent. Never
+See BLOCKERS.md for probes. At 9d7587d8 local arenas work in standalone wasm32 traces.
+Keep the arena inside the call. Persistent handles need the native
+owner build. Compile the upstream regions provider in its own archive
+and include it in the final link. Never
 translate callback logic into a host closure. A link indexes an explicit
 dispatch table. At cycles, split prepare and commit and exchange command
 rows or completion rows. An empty needs column spelled `-` means a

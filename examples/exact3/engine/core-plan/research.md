@@ -907,3 +907,29 @@ now handles registration, lookups with generations, control ids and
 argument requests. The overlay matched 1,907/1,907 calls including
 all 80 mounted site, role and handler reads. No additional Rust path
 is claimed for an upstream dependency.
+
+## Compiler 9d7587d8 and display audit
+
+At 2cd2451f3 the display ledger reports three partial sources at rung
+1. The audit response describes a corrected shared range capacity
+and parent presence in caption queries. Keep the group's ledger as
+the sole claim. The motion vendor reorganized 39 files. All 419
+vendored K files and both regions adapter files match upstream.
+
+The compiler pin changed during the f871cbfb9 check. The index stage
+reported 131 rejected mutations and both Rust runs matched on the
+single census failure and on all cost tests. These results cross
+compiler versions. I stopped the outer check after the index stage.
+The replacement graph at 2cd2451f3 passed all ten steps on 9d7587d8.
+The extra step builds the regions provider with its own prefix.
+The import experiment kept 181/181 sites on each target, the helper
+graph certified 4,800/9,524 and the regions library certified 70/96.
+The new owner binding calls its parameters laser_arg_0 and so on.
+The minimal gen example now compiles.
+
+Local arenas are available in freestanding wasm32. The complete owner
+traces compile to standalone modules with no imports and run in Node.
+The index passed 34/34 and the session 181/181. Both builds kept the
+same approval counts as the native traces, 615/1,229 and 1,344/2,037.
+Each entry runs from the real field initializers to the end of one
+stateful trace. Persistent native host handles have no wasm32 target.

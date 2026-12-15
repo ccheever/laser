@@ -386,3 +386,21 @@ outside the plan table. Success gives one plus the handler index.
 The adapter borrows that handler from the original plan. The native integration uses the regions K trie for static sites,
 control ids and invocation. Rust still provides the backing vector,
 occurrence contexts, repeated row data and expression evaluation.
+
+## Event arguments
+
+Op 57 selects how many of the host's additional arguments to append
+after a handler's bound arguments. Pass the delivery mode, event tag,
+bound count, declared count and offered count in words 0–4. The answer
+in word 0 is a prefix length. Mode 0 passes the supplied batch, with
+an empty prefix for pointer events whose action already has enough
+arguments. Mode 1 supplies a control payload and optional input record.
+Mode 2 always supplies item and before, with an optional reorder record.
+Action arity and argument type validation still run after selection.
+
+The session harness builds the reference twice. The portable configuration
+covers press, change, input and reorderdrop. A separate workspace build
+sets exact_host_appkit for pointerdown, pointerup and pointermove. This
+uses AppKit admission on the Linux host and exercises event delivery
+without a platform UI. The adapter runs both configurations in the
+same order. The pointer harness does not change general admission.

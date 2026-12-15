@@ -795,3 +795,28 @@ impl Port {
             .map(|i| plan.handler(exact_plan::HandlersId(i as u32)).clone())
     }
 }
+
+impl Port {
+    pub(super) fn payload(
+        &self,
+        mode: u64,
+        kind: exact_plan::EventKind,
+        bound: usize,
+        declared: u32,
+        offered: usize,
+    ) -> usize {
+        let mut msg = [0; 10];
+        msg[..5].copy_from_slice(&[
+            mode,
+            kind as u64,
+            bound as u64,
+            declared as u64,
+            offered as u64,
+        ]);
+        assert_eq!(self.call(57, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K payload {mode} kind {} count {}", kind as u64, msg[0]);
+        }
+        msg[0] as usize
+    }
+}

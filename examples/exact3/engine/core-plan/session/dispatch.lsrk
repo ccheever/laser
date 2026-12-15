@@ -57,6 +57,7 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 	if op==54: return cp_session_site(edit msg:)
 	if op==55: return cp_session_role(edit msg:)
 	if op==56: return cp_session_handler(events: key, edit msg:)
+	if op==57: return cp_session_payload(edit msg:)
 	if op==33: return cp_session_named(mounted: s.mounted, text: key, ends: args, edit msg: msg)
 	if op==41 and roots.len>0 and not roots.at(0).sparse:
 		for i in 0..<roots.len:

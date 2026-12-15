@@ -240,3 +240,14 @@ EDITS.update({
     "site_span": ("first+as_u64(events.len)>0x100000000", "first+as_u64(events.len)>=0x100000000"),
     "site_event": ("if result>=2: msg[0]=result-1", "if result>=2: msg[0]=result"),
 })
+
+EDITS.update({
+    "payload_pointer": ("kind>=40 and kind<=42", "kind>40 and kind<=42"),
+    "payload_up": ("kind>=40 and kind<=42", "(kind==40 or kind==42)"),
+    "payload_full": ("and bound>=declared: take=0", "and bound>declared: take=0"),
+    "payload_control": ("if declared>bound:", "if declared>=bound:"),
+    "payload_record": ("if declared-bound>1: take=2", "if declared-bound>2: take=2"),
+    "payload_pair": ("if offered!=3 or kind!=17", "if offered!=3 and kind!=17"),
+    "payload_reorder": ("and declared-bound>2: take=3", "and declared-bound>3: take=3"),
+    "payload_limit": ("kind>255 or declared>0xffffffff", "kind>255 or declared>=0xffffffff"),
+})

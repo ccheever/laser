@@ -33,11 +33,16 @@ def fixtures(rust, work):
 
 def harvest(run, rust, work):
     fixtures(rust, work)
+    return project(run, rust, work, False) + project(run, rust, work, True)
+
+
+def project(run, rust, work, appkit):
+    flags = ["--cfg", "cp_appkit"] if appkit else []
+    wrapper = Path(__file__).with_name("appkit_host.py").resolve() if appkit else None
     log = run(2, "cargo", "build", "--locked", "--offline", "--message-format=json-render-diagnostics",
-              "-p", "exact-core-link", "-p", "contract", cwd=rust)
+              "-p", "exact-core-link", "-p", "contract", cwd=rust, wrapper=wrapper)
     files = [Path(f) for line in log.splitlines() if line.startswith("{")
              for f in json.loads(line).get("filenames", []) if f.endswith((".rlib", ".so", ".dylib"))]
-    flags = []
     for name in ["contract", "exact_plan", "exact_core", "exact_core_data", "exact_core_eval", "exact_core_plan", "exact_core_link"]:
         matches = [p for p in files if re.fullmatch("lib" + name + "(-[a-f0-9]+)?.rlib", p.name)]
         if len(matches) != 1:

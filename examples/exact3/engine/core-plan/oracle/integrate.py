@@ -55,16 +55,21 @@ def adapted_session(work, dest, env, records):
     expected = Path("session/oracle/vectors.tsv").read_text()
     commands = []
 
-    def run(rung, *cmd, cwd=build):
+    def run(rung, *cmd, cwd=build, wrapper=None):
+        config = env.copy()
+        if wrapper:
+            config.update(CP_INNER_WRAPPER=env["RUSTC_WORKSPACE_WRAPPER"], RUSTC_WORKSPACE_WRAPPER=str(wrapper))
         if cmd[0] == "rustc":
             cmd = (*cmd, "-Ldependency=" + str(Path(env["REGIONS_RLIB"]).parent))
-        proc = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
+        proc = subprocess.run(cmd, cwd=cwd, env=config, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, text=True)
         label = shlex.join(list(map(str, cmd)))
         for src, name in [(target, "$CARGO_TARGET_DIR/cp_integration"), (work, "$BUILD")]:
             label = label.replace(str(src), name)
         commands.append(dict(command=label, cwd="$BUILD/overlay" if cwd == dest
                              else "$BUILD/adapted_session", exit=proc.returncode))
+        if wrapper:
+            commands[-1]["configuration"] = "exact_host_appkit"
         with (work / "adapted-session.log").open("a") as log:
             log.write(label + "\n" + proc.stderr)
         if proc.returncode:
@@ -170,6 +175,11 @@ def adapted_session(work, dest, env, records):
         raise RuntimeError("role calls differ from Rust")
     if not handlers or re.findall(r"^K handler (\d+) result (\d+)$", log, re.M) != handlers:
         raise RuntimeError("handler calls differ from Rust")
+    payloads = [(r[4].split(",")[0], r[4].split(",")[1], r[6]) for r in
+                (line.split("\t") for line in expected.splitlines()) if r[1] == "57"]
+    if not payloads or re.findall(r"^K payload (\d+) kind (\d+) count (\d+)$", log, re.M) != payloads:
+        raise RuntimeError("event argument counts differ from Rust")
+    item.update(event_payloads=len(payloads))
     item.update(site_lookups=len(wanted), role_queries=len(roles), handler_queries=len(handlers))
     sites = re.findall(r"^K write site (\d+) present (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     requested = []

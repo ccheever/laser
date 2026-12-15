@@ -130,6 +130,7 @@ include!("turns.rs");
 include!("live.rs");
 include!("site.rs");
 fn main() {
+    if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
     write_sites();
     committed_effects();
@@ -139,6 +140,7 @@ fn main() {
     inherited_timers();
     live_completions();
     site_views();
+    delivered_args();
     arithmetic_turns();
     division_turns();
     sample_turns();

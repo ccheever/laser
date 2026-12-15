@@ -590,3 +590,24 @@ approved 1,210 of 1,897 sites. The native harness compared all 50
 site queries, 10 role queries and 20 handler queries in order. All
 nine new seeds and eight preceding write-site seeds were detected.
 The original regions tests passed 34/34 and events passed 3/3.
+
+## Event payload boundaries
+
+The compiler rejected a bare press binding to an action expecting
+arguments (analyze-handler-arity). The fixture now binds every argument
+to the existing root and varies the plan handler's argument span from
+zero to the full length. The handler table is a Vec, so the first
+to_mut attempt gave E0599 and direct indexing works. For each of five
+parameter counts and each bound prefix, the real Rust session reports
+the accepted count through success or ActionError::Arity. The fixture
+checks the final string, changed root count and sampled clock, including
+restoration to zero after rejection.
+
+Portable admission correctly refused handlers.event.pointerdown.
+Selecting AppKit only in exact-core-plan produced E0599 in turns.rs
+because CoreSession::remeasure_text is host-specific. The harness
+now builds the workspace with exact_host_appkit for that pass. It
+keeps 60 portable and 45 pointer deliveries separate. The 105 launches
+and deliveries bring the total to 2,117 operations. The 157 traces
+and 24 private tests passed all three arms on 9d7587d8. All eight
+targeted payload mutations were caught. No admission rule was changed.

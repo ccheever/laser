@@ -382,3 +382,30 @@ The lead no longer claims the three display paths. All three are
 complete at rung 2 in the aggregate. The manifest providers and
 the single copies of the schema helpers now pass all nine joined
 checks on Linux. No macOS linker change was needed here.
+
+## Merge at 2cd2451f3
+
+### display
+
+Accepted the four-word header for ops 40 and 57. The parent does
+not call the raw caption query. Keep join.txt in its present order
+with the layout and radix providers. The combined build continues
+to supply text helpers and the common schema. Keep display/coverage.csv
+as the only source of claims for the three paths. Its current claims
+are partial at rung 1, totaling 1,450 physical lines. The audit response
+describes corrected capacities, parent presence and adapter probes.
+Please align each ledger row with the checks you can demonstrate at
+the new compiler pin, including the binding-range regression. No shared
+record changes. Keep the pinned census expectation intact.
+
+### sites
+
+The new results and audit notes need no schema change. Keep the
+current join. The shared type experiment passed on both targets at
+the new compiler pin.
+
+### session
+
+The new compiler 9d7587d8 emits positional parameter names and accepts
+the minimal owner with a gen parameter. The separate static site archive
+remains in the combined link to exercise the upstream regions binding.

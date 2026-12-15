@@ -47,7 +47,7 @@ Oracle scaffolding and adapter are excluded from coverage.
 
 Use `./check.sh replay` for a fresh Rust harvest and comparison on
 both lead owners. The index and session runs write replay-evidence.json
-in the root and session directories. Each includes the portable subset.
+in the root and session directories. Both include the full standalone wasm32 traces and the earlier scalar probes.
 This focused command excludes mutations, collaborator checks and the
 Rust integration runs. The default check still runs them all.
 
@@ -98,9 +98,8 @@ checks settled value visibility, including retained results during
 a refresh. The graph supplies cells and complex value equality.
 
 In the scratch copy of exact-core-regions, the default check replaces
-the static site map with the upstream K trie and its adapter. The binding
-is a separate Rust 2021 library because the owner binding compiler
-reserves gen. Only the overlay uses the rustc workspace wrapper.
+the static site map with the upstream K trie and its adapter. The upstream Rust 2021 binding is a separate library. This also
+works with older owner binding generators that reserved gen. Only the overlay uses the rustc workspace wrapper.
 The plan still lends names, event and argument spans, and expressions.
 The joined check compiles the table in a prefixed archive, then forces
 it into the final link alongside both owner archives and the helpers.
@@ -162,9 +161,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,510 lines and the index Rust adapter has 598. The
-session oracle has 3,227 lines and its adapter has 797 lines of Rust
-and 344 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 3,556 lines and the index Rust adapter has 598. The
+session oracle has 3,389 lines and its adapter has 822 lines of Rust
+and 358 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 

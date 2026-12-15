@@ -1,7 +1,7 @@
 # exact-core-plan lead
 
 The port remains partial. The pin is Exact3 fa6a2bcc with Rust 1.100.1
-and compiler 2f0700f0. The frozen interface has 90 records, 473 public
+and compiler 9d7587d8. The frozen interface has 90 records, 473 public
 integer fields and 910 inventory entries. Native and wasm32 each
 certified 181/181 sites in the import graph. The native three-arm
 test passed 1/1 and Node passed the same exchange. Native owners
@@ -10,19 +10,19 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,650 and 1,328 production K lines respectively. All twenty
+and session, 1,650 and 1,355 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
-Eight collaborator directories have landed through f871cbfb9. The
+Eight collaborator directories have landed through 2cd2451f3. The
 lead answered their notes without changing the shared layout. All
-393 vendored K files match upstream.
+419 vendored K files match upstream.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
 | 0 | 77 | 39,994 | All untouched including 42 tests |
-| 1 | 0 | 0 | No path stops at rung 1 |
-| 2 | 38 | 17,404 | 26 complete, 11 partial, one replayed test file |
+| 1 | 3 | 1,450 | Three partial display sources after audit |
+| 2 | 35 | 15,954 | 23 complete, 11 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | 26 complete files |
+| Total | 115 | 57,398 | 23 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -43,25 +43,25 @@ layout turns still use Rust. See the two group READMEs.
 | Check | Result | Scope |
 |---|---|---|
 | Index scalars | 1/1 and Node | 54 Rust vectors |
-| Index owner | 34/34 | 2,171 operations in 29 traces plus five private tests |
+| Index owner | 34/34 native and wasm32 | 2,171 operations in 29 traces plus five private tests |
 | Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 75/75 | 1,907 operations in 52 traces plus 23 private tests |
+| Session owner | 181/181 native and wasm32 | 2,117 operations in 157 traces plus 24 private tests |
 | Session portable subset | Node passed | 87 launch and modal cases |
-| Native session adapter | 1,907/1,907 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
-| Joined graph | 9/9 | All ten landed groups, through mounted site and handler selection |
+| Native session adapter | 2,117/2,117 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
+| Joined graph | 10/10 | All ten landed groups and the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,707 references in 271 LLP documents |
 
-Lean certified 615/1,229 sites on the index trace, 1,210/1,897 on the
-session trace and 4,790/9,507 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 615/1,229 sites on the index trace, 1,344/2,037 on the
+session trace and 4,800/9,524 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
-caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. The new mounted harness observed 18
+caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. All eight payload mutations were caught on 9d7587d8. The 2,117-call mounted harness observed 18
 numeric actions and 31 stores, six nonempty journal batches, 21 journal
 views, 50 geometry
 calls, 557 name lookups including 241 resource, page and mutation queries,
 56 resource visibility decisions, 48 failure target selections, 98 write-position reads, 14 timer snapshots, 45 completions,
-50 site lookups, 10 role queries and 20 handler queries,
+50 site lookups, 10 role queries, 20 handler queries, 105 payload decisions,
 six dialog queries, six router checks, ten predicate drains and seven
 named or full drains. See research.md for interim results.
 
@@ -71,8 +71,8 @@ installed the original timer tests passed 3/3, expressions passed
 one row and 81,682,036 for 10,000 rows. The preceding overlay used
 Rust gate evaluation and held 153,860 bytes for one row. The second manual build initially linked the two
 owners with the same base symbols. Using the full runner's cps_
-prefix corrected this. The full check at f871cbfb9 is running in
-a separate scratch tree with isolated group targets. Its stock and
+prefix corrected this. The full check at f871cbfb9 ran across a compiler change. I stopped
+the outer runner after the index finished to avoid mixing pins. Its stock and
 adapted plan tests each passed 457 and failed the census with the
 same candidate hash. Both cost runs passed 25 and ignored six. The
 older 1,774-call harvest in this snapshot matched. The later static
@@ -190,7 +190,7 @@ The clocks and native groups have since supplied corrections in
 9a723f226. The clock replay now passes. The original census still fails. The lead is
 integrating the remaining group work as it lands.
 The K session uses one local core Constraints conversion. Persistent
-wasm32 arenas and a shared test-thread observer remain unavailable.
+wasm32 owner handles and a shared test-thread observer remain unavailable.
 
 The second combined process started before the action reader landed
 and its final build reported LSR0102 for ce_instruction and CE_BAD.
@@ -198,7 +198,8 @@ The current recipe selects the vendor definitions and the fresh joined
 build passed. The upstream blank lines in three plan/semantics files
 are preserved to keep vendor snapshots identical.
 
-The owner binding generator emits an unescaped Rust 2024 keyword
+The earlier owner binding generator emitted an unescaped Rust 2024 keyword
 for the regions parameter gen. The minimal example in BLOCKERS.md
 fails on 2f0700f0. A separate native regions build and its Rust 2021
-binding compile with the same vendored declarations.
+binding compile with the same vendored declarations. The minimal
+owner now compiles at 9d7587d8 with positional argument names.
