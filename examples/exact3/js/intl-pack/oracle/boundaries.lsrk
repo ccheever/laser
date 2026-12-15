@@ -54,6 +54,7 @@ pub fn test_jp_components() -> bool:
 	facets no_gc, fuel
 	if not jp_components(tag: b"en-US-t-fr-Latn-FR", status: 0, script: 0, region: 0x5355, variant: 0, sd: 0): return false
 	if not jp_components(tag: b"en-Latn-us-u-sd-gbsct", status: 0, script: 0x6e74614c, region: 0x5355, variant: 0, sd: 0): return false
+	if not jp_components(tag: b"en-u-ca-ustx", status: 0, script: 0, region: 0, variant: 0, sd: 0): return false
 	if not jp_components(tag: b"en-u-sd-u1x", status: 0, script: 0, region: 0, variant: 0, sd: 0): return false
 	if not jp_components(tag: b"en-u-sd-ustx", status: 0, script: 0, region: 0x5355, variant: 0, sd: 0x78747375): return false
 	if not jp_components(tag: b"en-u-sd-ustx-abc", status: 0, script: 0, region: 0, variant: 0, sd: 0): return false
