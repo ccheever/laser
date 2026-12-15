@@ -68,13 +68,19 @@ Only scratch copies receive the observer or replacements.
 - `./check.sh bench` prints paired optimized scans of the 16-bit ID space.
   See [research.md](research.md) for timing and memory limits.
 
-Scaffolding excluded from coverage totals 960 Rust adapter lines, 466 other
-Rust harness lines and 898 lines of check scripts, probes and K replay code.
+Scaffolding excluded from coverage totals 960 Rust adapter lines, 601 other
+Rust harness lines and 924 lines of check scripts, probes and K replay code.
 Generated ABI files stay in scratch.
 
 The standalone replay reserves 128 KiB of wasm stack. The library takes
 caller loans on both targets. The whitespace comparison calls K for each
 valid Unicode scalar and compares with the active Rust toolchain.
+The [generated differential](oracle/generated.rs) compares the Rust and
+K promotion rows, predicate and diagnostic on a million plans, with seed
+`0x1709`. It also compares UTF-8 errors on a million byte slices. Two
+scratch changes replace the adapter's K calls with early results. The
+unmodified probes must pass and each bypass must fail. The runner checks
+the compiler digest again at the end of the run.
 No floating-point function returns a NaN in this interface.
 
 The mutation command runs the default sample with seed 1 against a fresh
