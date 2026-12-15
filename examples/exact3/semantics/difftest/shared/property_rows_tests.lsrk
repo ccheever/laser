@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtReport, DtCount, DtPrecision, DtFailure
-from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set, dt_property_count_add, dt_property_count_find, dt_property_count_set, dt_suggest_precision_add, dt_suggest_precision_find, dt_suggest_precision_set, DtJudgment, dt_judged_put, dt_judged_find, dt_property_failure_add, dt_property_failure_find, dt_property_failure_set, DtSuggestions, dt_suggestions_add, dt_suggestions_find, dt_suggestions_set
+from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set, dt_property_count_add, dt_property_count_find, dt_property_count_set, dt_suggest_precision_add, dt_suggest_precision_find, dt_suggest_precision_set, DtJudgment, dt_judged_put, dt_judged_find, dt_property_failure_add, dt_property_failure_find, dt_property_failure_set, DtSuggestions, dt_suggestions_add, dt_suggestions_find, dt_suggestions_set, DtPropertyStep, dt_property_step_add, dt_property_step_find, dt_property_step_set
 
 pub fn test_dt_property_report_rows() -> u32:
 	facets no_gc, fuel
@@ -126,4 +126,33 @@ pub fn test_dt_suggestions_rows() -> u32:
 	if dt_suggestions_find(rows:, values: item.values, start: 0)!=0: return 10
 	if rows.at(1).steps!=item.steps: return 11
 
+	return 0
+
+pub fn test_dt_property_step_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtPropertyStep]=arena_new(0)
+	let item=DtPropertyStep(lines: 5, label: 6, ran: 7, config: 1, omitted: 1)
+	if dt_property_step_find(rows:, label: item.label, start: 0)!=0xffffffff: return 1
+	if dt_property_step_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_property_step_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.label=103
+	if dt_property_step_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_property_step_find(rows:, label: item.label, start: 1)!=0xffffffff: return 5
+	if dt_property_step_find(rows:, label: other.label, start: 0)!=1: return 6
+	if dt_property_step_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_property_step_set(edit rows:, id: 1, value: item): return 8
+	if dt_property_step_find(rows:, label: item.label, start: 1)!=1: return 9
+	if dt_property_step_find(rows:, label: item.label, start: 0)!=0: return 10
+	if rows.at(1).ran!=item.ran: return 11
+
+	var bad0=item
+	bad0.config=2
+	if dt_property_step_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_property_step_set(edit rows:, id: 0, value: bad0): return 31
+
+	var bad1=item
+	bad1.omitted=2
+	if dt_property_step_add(edit rows:, value: bad1, limit: 3)!=0xffffffff: return 32
+	if dt_property_step_set(edit rows:, id: 0, value: bad1): return 33
 	return 0

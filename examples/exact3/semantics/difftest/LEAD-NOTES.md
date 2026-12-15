@@ -92,6 +92,7 @@ Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use 
 * For `property.rs`, replace `Report.judged` with `DtJudgment` via `shared/property_rows.lsrk`. Use `dt_judged_` with put, find. Insert or replace a property, line and step result in tuple order.
 * For `property.rs`, replace `property::Failure` with `DtFailure` via `shared/property_rows.lsrk`. Use `dt_property_failure_` with add, find, set. Retain the failing step, observed text and optional prior text.
 * For `suggest.rs`, replace `suggest::Suggestions` with `DtSuggestions` via `shared/property_rows.lsrk`. Use `dt_suggestions_` with add, find, set. Retain independent value and writer maps with script and step counts.
+* For `property.rs`, `suggest.rs`, replace `property::Step` with `DtPropertyStep` via `shared/property_rows.lsrk`. Use `dt_property_step_` with add, find, set. Hold original lines, label, ran triples, configuration and omission flags.
 
 ### semantics
 
@@ -155,6 +156,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `verify.rs`, replace `property::Failure` with `DtFailure` via `shared/property_rows.lsrk`. Use `dt_property_failure_` with add, find, set. Retain the failing step, observed text and optional prior text.
 * For `verify.rs`, replace `suggest::Suggestions` with `DtSuggestions` via `shared/property_rows.lsrk`. Use `dt_suggestions_` with add, find, set. Retain independent value and writer maps with script and step counts.
 * For `verify.rs`, replace `leanrun::memo` with `DtMemo` via `shared/jobs.lsrk`. Use `dt_memo_` with start, finish. Reuse cache hits, request the module only on miss or bypass, and write successful misses exactly once.
+* For `walk.rs`, replace `property::Step` with `DtPropertyStep` via `shared/property_rows.lsrk`. Use `dt_property_step_` with add, find, set. Hold original lines, label, ran triples, configuration and omission flags.
 
 ### commands
 
