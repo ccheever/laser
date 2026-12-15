@@ -31,3 +31,13 @@ build_json.lsrk	82	true	false	test_host_json_input_limits
 build_json.lsrk	102	not	(removed)	test_host_json_input_limits test_host_step_reader
 build_json.lsrk	102	and	or	test_host_json_input_limits
 build_json.lsrk	109	>	>=	test_host_json_input_limits
+lease.lsrk	57	expires>now	false	test_host_contention_clock
+lease.lsrk	177	host_equal(a: key, b: b"holder")	true	test_host_lease_tuple_0
+lease.lsrk	194	event>=16 or event==0	false	equivalent
+lease.lsrk	194	>=	>	equivalent
+lease.lsrk	205	==	!=	test_host_lease_tuple_0
+lease.lsrk	206	index==3	true	test_host_lease_tuple_0
+lease.lsrk	209	event!=5	false	equivalent
+lease.lsrk	215	field==10	false	test_host_lease_tuple_0
+lease.lsrk	233	event!=9 or (field==5 and st[6]!=0)	false	test_host_lease_tuple_1
+lease.lsrk	237	event!=6	false	equivalent

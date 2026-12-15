@@ -486,6 +486,32 @@ fn files() {
         lease: &'a lease::Lease,
         token: &'a str,
     }
+    #[derive(serde::Deserialize)]
+    struct Stored {
+        #[serde(flatten)]
+        lease: lease::Lease,
+        token: String,
+    }
+    for (i, text) in [
+        r#"{"other":[true],"resource":"r","holder":["s","a",4294967295,"p"],"taken_at_ms":1,"alive":true,"token":"t"}"#,
+        r#"{"resource":"r","holder":["s","a",4294967296,"p"],"taken_at_ms":1,"alive":true,"token":"t"}"#,
+        r#"{"resource":"r","holder":["s","a",1,"p"],"taken_at_ms":"x","alive":true,"token":"t"}"#,
+        r#"{"resource":1,"holder":["s","a",1,"p"],"taken_at_ms":1,"alive":true,"token":"t"}"#,
+        r#"{"resource":"r","holder":["s","a",1,"p""#,
+        r#"{"resource":"r","holder":["s","a",1,"p"],"taken_at_ms":1,"alive":true,"token":"t","nested":{"extra":[]}}"#,
+    ].iter().enumerate() {
+        let check = match serde_json::from_str::<Stored>(text) {
+            Ok(v) => {
+                let h = &v.lease.holder;
+                let bytes = format!("{}{}{}{}{}", v.lease.resource, h.session, h.app, h.process, v.token);
+                format!("n=={} and fields[5]=={} and fields[6]=={} and text.as_slice().eq_at(0,{})",
+                        bytes.len(), h.pid, v.lease.taken_at_ms, b(bytes))
+            }
+            Err(_) => "n==-2".to_owned(),
+        };
+        case(&format!("lease_tuple_{i}"), &format!(
+            "var text: FixedArray[u8, 256]=fixed_new()\nvar fields: FixedArray[u64, 10]=fixed_new()\nlet n=host_load(s: {}, edit text: text.as_mut_slice(), edit slots: fields.as_mut_slice())\nreturn {check}", b(text)));
+    }
     let mut item = lease.clone();
     let token = "é\n\\\"";
     for i in 0..3 {
