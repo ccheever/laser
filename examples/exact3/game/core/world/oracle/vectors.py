@@ -19,7 +19,7 @@ def events(buf):
         pos += 8
         present = word()
         assert present in (0, 1)
-        pos += 40 * present
+        pos += 80 * present
 
     while pos < len(buf):
         at = pos

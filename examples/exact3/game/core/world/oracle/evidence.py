@@ -1,0 +1,59 @@
+"""Write the staging receipt at the end of the clean group check."""
+from pathlib import Path
+import hashlib
+import json
+import os
+import platform
+import re
+
+root = Path(__file__).resolve().parents[1]
+
+
+def lean(name):
+    v = json.loads(Path(name + '.json').read_text())
+    assert v['ok'] and v['lean_certify_ok'] and v['verification_mode'] == 'lean4'
+    approved, total = v['lean_approved_sites'], v['lean_total_sites']
+    return dict(approved=approved, total=total, residual=total-approved)
+
+
+def digest(name):
+    return hashlib.sha256(Path(name).read_bytes()).hexdigest()
+
+
+traces = json.loads(Path('staging.json').read_text())
+assert len(traces) == 5 and 'seeded' in traces
+assert '5 passed; 0 failed' in Path('fixtures.log').read_text()
+mutations = [line.split()[1] for line in Path('mutations.log').read_text().splitlines()
+             if line.startswith('rejected ')]
+assert len(set(mutations)) == len(mutations) >= 26
+tests = re.search(r'(\d+)/(\d+) passed', Path('tests.log').read_text())
+assert tests and tests[1] == tests[2]
+evidence = {
+    'crate': 'exact-game-core', 'group': 'world', 'entry': './check.sh',
+    'compiler_pin': Path('compiler-pin').read_text().strip(),
+    'exact3_pin': os.environ.get('EXACT3_PIN', 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+    'host': {'system': platform.system(), 'release': platform.release(),
+             'machine': platform.machine(), 'rust': Path('rust-version').read_text().strip()},
+    'library_sha256': digest('library.lsrk'),
+    'rungs': {
+        '1': {'native64': lean('native64'), 'wasm32': lean('wasm32'),
+              'commands': ['laser verify library.lsrk --lean --target={native64,wasm32} --json',
+                           'laser build library.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libworld.a',
+                           'laser build library.lsrk --lean --release --target=wasm32 -o library.wasm']},
+        '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs'],
+              'scope': 'empty bundles and Transform staging, leaf removal and break queue',
+              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs'],
+              'events_per_arm': sum(sum(row.values()) for row in traces.values()),
+              'fixture_cases': len(traces)-1, 'seeded_worlds': traces['seeded']['0'],
+              'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
+              'arms': ['native-O3', 'ASan/UBSan with forced checks', 'Pilot', 'wasm32'],
+              'native_tests': int(tests[1]), 'mutations_rejected': len(mutations),
+              'mutations_survived': 0, 'rejected': mutations,
+              'commands': ['bash oracle/record.sh $out', 'python3 oracle/assemble.py',
+                           'laser test tests.lsrk --target=native64', 'python3 oracle/mutate.py',
+                           'laser build driver.lsrk --lean --release --target=wasm32 -o driver.wasm',
+                           'node oracle/wasm.mjs']},
+    },
+}
+(root / 'evidence.json').write_text(json.dumps(evidence, indent=2, sort_keys=True) + '\n')
+print('Recorded', evidence['rungs']['2']['events_per_arm'], 'events and', len(mutations), 'rejected mutations')

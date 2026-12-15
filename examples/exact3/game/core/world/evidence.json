@@ -1,0 +1,139 @@
+{
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "crate": "exact-game-core",
+  "entry": "./check.sh",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "group": "world",
+  "host": {
+    "machine": "x86_64",
+    "release": "6.8.0-149-generic",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "system": "Linux"
+  },
+  "library_sha256": "e0962e20a4e7caba320b2a88f03ef5bb21f911706624b51ade43cd6626adc443",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify library.lsrk --lean --target={native64,wasm32} --json",
+        "laser build library.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libworld.a",
+        "laser build library.lsrk --lean --release --target=wasm32 -o library.wasm"
+      ],
+      "native64": {
+        "approved": 51,
+        "residual": 105,
+        "total": 156
+      },
+      "wasm32": {
+        "approved": 51,
+        "residual": 105,
+        "total": 156
+      }
+    },
+    "2": {
+      "arms": [
+        "native-O3",
+        "ASan/UBSan with forced checks",
+        "Pilot",
+        "wasm32"
+      ],
+      "commands": [
+        "bash oracle/record.sh $out",
+        "python3 oracle/assemble.py",
+        "laser test tests.lsrk --target=native64",
+        "python3 oracle/mutate.py",
+        "laser build driver.lsrk --lean --release --target=wasm32 -o driver.wasm",
+        "node oracle/wasm.mjs"
+      ],
+      "counts_by_operation": {
+        "a_commit_spawns_the_whole_batch_and_a_dropped_staging_nothing": {
+          "0": 1,
+          "1": 2,
+          "2": 1,
+          "3": 2,
+          "4": 2,
+          "5": 1,
+          "6": 1,
+          "7": 2
+        },
+        "a_row_past_the_batch_is_refused": {
+          "0": 1,
+          "1": 1,
+          "3": 1,
+          "4": 1,
+          "6": 1
+        },
+        "a_row_with_bytes_past_its_value_is_refused_and_not_staged": {
+          "0": 1,
+          "1": 1,
+          "3": 1,
+          "4": 1,
+          "5": 1
+        },
+        "rows_are_staged_apart_and_refused_by_column_with_nothing_written": {
+          "0": 2,
+          "1": 4,
+          "3": 2,
+          "4": 5,
+          "5": 1,
+          "6": 1,
+          "7": 2,
+          "8": 1
+        },
+        "seeded": {
+          "0": 24,
+          "1": 96,
+          "2": 72,
+          "3": 72,
+          "4": 1788,
+          "5": 48,
+          "6": 24
+        }
+      },
+      "events_per_arm": 2164,
+      "files": [
+        "game/core/src/world.rs",
+        "game/core/src/staged.rs",
+        "game/core/tests/staged.rs"
+      ],
+      "fixture_cases": 4,
+      "mutations_rejected": 26,
+      "mutations_survived": 0,
+      "native_tests": 4,
+      "partial": [
+        "game/core/src/world.rs",
+        "game/core/src/staged.rs"
+      ],
+      "rejected": [
+        "size",
+        "column",
+        "count",
+        "duplicate",
+        "short",
+        "end",
+        "long",
+        "trailing",
+        "closed",
+        "stale",
+        "generation",
+        "retire",
+        "ordinal",
+        "read",
+        "present",
+        "copy",
+        "reopen",
+        "capacity",
+        "reserve",
+        "publish",
+        "cancel",
+        "remove",
+        "breaks",
+        "release",
+        "immutable",
+        "abort"
+      ],
+      "scope": "empty bundles and Transform staging, leaf removal and break queue",
+      "seeded_worlds": 24,
+      "vectors_sha256": "8fe146e544c60aaa9faa3badbc26c67fe0c704b8cfecde6a65d868c16f581fdc"
+    }
+  }
+}

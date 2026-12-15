@@ -21,6 +21,11 @@ fn row(e: Entity, w: &World) {
     assert!(w.alive(e));
     if let Some(t) = w.get::<Transform>(e) {
         word(1);
+        // Preserve the actual stored bits as well as their encoded form.
+        let (p, r, s) = (t.0.translation, t.0.rotation, t.0.scale);
+        for f in [p.x, p.y, p.z, r.x, r.y, r.z, r.w, s.x, s.y, s.z] {
+            word(f.to_bits());
+        }
         let b = encode(&*t);
         assert_eq!(b.len(), 40);
         bytes(&b);
@@ -145,6 +150,9 @@ fn seeded() {
                     let mut raw = [0u8; 41];
                     for part in raw[..40].chunks_exact_mut(4) {
                         part.copy_from_slice(&next().to_le_bytes());
+                    }
+                    if round == 2 && k == 0 {
+                        raw[..12].copy_from_slice(&[0,0,0,128, 1,0,128,127, 17,0,192,255]);
                     }
                     if k == 0 && round == 1 {
                         for i in 0..40 { let _ = s.stage(Transform::ID, k, &raw[..i]); }

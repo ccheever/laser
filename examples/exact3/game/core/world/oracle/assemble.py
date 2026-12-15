@@ -1,0 +1,19 @@
+"""Combine the production sources and a separate test-only replay driver."""
+from pathlib import Path
+
+w = Path(__file__).resolve().parents[1]
+g = w.parent
+pieces = [g / 'types.lsrk'] + [w / line for line in (w / 'join').read_text().splitlines()]
+source = '\n'.join(p.read_text() for p in pieces)
+Path('library.lsrk').write_text(source)
+driver = source + '\n'.join((g / p).read_text() for p in [
+    'world/oracle/vendor/types.lsrk', 'vendor/game/data/text.lsrk',
+    'world/oracle/vendor/codec.lsrk', 'world/oracle/replay.lsrk'])
+Path('driver.lsrk').write_text(driver)
+data = ''.join('\\x%02x' % byte for byte in Path('staging.bin').read_bytes())
+Path('tests.lsrk').write_text(driver + (w / 'tests.lsrk').read_text() + f'''
+const GC_STAGING_TRACE: Slice[u8]=b"{data}"
+pub fn test_gc_staging_trace() -> bool:
+	facets no_gc, fuel
+	return gc_world_replay(GC_STAGING_TRACE)==0
+''')
