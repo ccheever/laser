@@ -21,6 +21,7 @@ fn observe(step: &str, h: &Host<'_>) {
     );
 }
 pub fn cases() {
+    native_product();
     let world = World::new();
     denied();
     parking();
@@ -167,4 +168,38 @@ fn denied() {
         second == Verdict::StaleGeneration,
         h.door.take_sign_in().len()
     );
+}
+
+// Exercise the native-directory entry point separately from World::launch,
+// whose fixtures supply their own directory factory.
+fn native_product() {
+    use exact_auth_door::{AccountDoor, DoorConfig};
+    use exact_plan::collection::CollectionPlan;
+    use std::{sync::Arc, time::Duration};
+    let world = World::new();
+    for valid in [true, false] {
+        let config = DoorConfig {
+            auth: world.auth(),
+            envelope: if valid {
+                world.envelope.clone()
+            } else {
+                Vec::new()
+            },
+            read: CollectionPlan::decode_extended,
+            base: world.base(),
+            grants: vec![crate::support::SECRET.to_owned()],
+            url: "/".into(),
+            silent: Duration::from_secs(60),
+        };
+        let result = AccountDoor::launch(
+            config,
+            crate::support::product(world.draws.clone()),
+            &world.store,
+            Arc::new(|| {}),
+        );
+        if let Ok(door) = &result {
+            assert!(matches!(door.phase(), Phase::Outside));
+        }
+        println!("native_product\t{valid}\t{}", result.is_ok());
+    }
 }

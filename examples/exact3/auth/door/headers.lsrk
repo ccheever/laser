@@ -1,97 +1,14 @@
-// One value per job. The host lends the same draft again after growth.
-// job[0..5] = phase, input position, written length, name start, name end.
-// Return 1 for grant, 2 for read, 3 for publish, 4 for grow, 5 for refuse.
-// A host may only resume an outstanding request. Never expand a read twice.
 fn ad_bad_value(answer: Slice[u8]) -> bool:
 	for i in 0..<answer.len:
 		let c=answer[i]
 		if c==0 or c==1 or c==10 or c==13: return true
 	return false
 
-fn ad_header_error(code: u32, header, name, why: Slice[u8], edit job: Slice[u32], edit dst: Slice[u8]) -> u32:
-	facets fuel
-	// Refusal overwrites the draft. Request room before writing its prefix.
-	if as_u64(dst.len)<as_u64(header.len)+as_u64(name.len)+as_u64(why.len)+128: return 4
-	var n: u32=0
-	if code==1:
-		n=sapi_copy(edit dst:, pos: n, src: b"the header `")
-		n=sapi_copy(edit dst:, pos: n, src: header)
-		n=sapi_copy(edit dst:, pos: n, src: b"` carries a credential handle this session did not seal")
-	else:
-		n=sapi_copy(edit dst:, pos: n, src: b"the kept secret `")
-		n=sapi_copy(edit dst:, pos: n, src: name)
-		n=sapi_copy(edit dst:, pos: n, src: b"` its header `")
-		n=sapi_copy(edit dst:, pos: n, src: header)
-		n=sapi_copy(edit dst:, pos: n, src: b"` names ")
-		if code==2: n=sapi_copy(edit dst:, pos: n, src: b"is not granted")
-		if code==3: n=sapi_copy(edit dst:, pos: n, src: b"is absent")
-		if code==4: n=sapi_copy(edit dst:, pos: n, src: b"cannot be a header value")
-		if code==5:
-			n=sapi_copy(edit dst:, pos: n, src: b"is unavailable (")
-			n=sapi_copy(edit dst:, pos: n, src: why)
-			n=sapi_copy(edit dst:, pos: n, src: b")")
-	job[2]=sapi_copy(edit dst:, pos: n, src: b", so nothing was sent")
-	job[0]=5
-	return 5
-
-fn ad_unsealed(header: Slice[u8], edit job: Slice[u32], edit dst: Slice[u8]) -> u32:
-	return ad_header_error(code: 1, header:, name: b"", why: b"", edit job:, edit dst:)
-
-@export_abi
-pub fn ad_fill(header, value, seal: Slice[u8], reply: u32, answer: Slice[u8], edit job: Slice[u32], edit dst: Slice[u8]) -> u32:
-	facets fuel
-	if job.len!=5: return 6
-	let phase=job[0]
-	if phase>2 or job[1]>value.len or job[2]>dst.len: return 6
-	if phase==0:
-		if base_validate(header)!=as_u64(header.len) or base_validate(value)!=as_u64(value.len) or base_validate(seal)!=as_u64(seal.len): return 6
-	else:
-		if job[3]>=job[4] or job[4]>=value.len: return 6
-		let name=value.tail(job[3]).take(job[4]-job[3])
-		if phase==1:
-			if reply==0: return ad_header_error(code: 2, header:, name:, why: b"", edit job:, edit dst:)
-			if reply!=1: return 6
-			job[0]=2
-			return 2
-		if base_validate(answer)!=as_u64(answer.len): return 6
-		if reply==0: return ad_header_error(code: 3, header:, name:, why: b"", edit job:, edit dst:)
-		if reply==2: return ad_header_error(code: 5, header:, name:, why: answer, edit job:, edit dst:)
-		if reply!=1: return 6
-		if ad_bad_value(answer): return ad_header_error(code: 4, header:, name:, why: b"", edit job:, edit dst:)
-		let pos=job[2]
-		if answer.len>dst.len-pos: return 4
-		job[2]=sapi_copy(edit dst:, pos:, src: answer)
-		job[1]=job[4]+1
-		job[0]=0
-	let start=job[1]
-	let written=job[2]
-	var at=start
-	while at<value.len and value[at]!=1:
-		at+=1
-	if at-start>dst.len-written: return 4
-	if at==value.len:
-		job[2]=sapi_copy(edit dst:, pos: written, src: value.tail(start))
-		job[0]=3
-		return 3
-	let tail=at+1
-	if seal.len==0 or seal.len>value.len-tail: return ad_unsealed(header:, edit job:, edit dst:)
-	if not value.eq_at(tail, seal): return ad_unsealed(header:, edit job:, edit dst:)
-	let first=tail+seal.len
-	var end=first
-	while end<value.len and value[end]!=1:
-		end+=1
-	if end==first or end==value.len: return ad_unsealed(header:, edit job:, edit dst:)
-	job[2]=sapi_copy(edit dst:, pos: written, src: value.tail(start).take(at-start))
-	job[3]=first
-	job[4]=end
-	job[0]=1
-	return 1
-
 // Header list cursor and allocation requests. 0 publishes the whole list,
 // 1 lends the next slot, 2 abandons the draft after a refusal. A consumed
 // read may be retried with more capacity but never reissued.
 @export_abi
-pub fn ad_next_header(edit index: Slice[u32], count, completed: u32) -> u32:
+pub fn ad_next_header(edit index: Slice[u64], count: u64, completed: u32) -> u32:
 	if index.len!=1 or index[0]>count: return 2
 	if completed!=0 and completed!=3 and completed!=5: return 2
 	if completed==5: return 2
@@ -101,8 +18,7 @@ pub fn ad_next_header(edit index: Slice[u32], count, completed: u32) -> u32:
 	if index[0]==count: return 0
 	return 1
 
-@export_abi
-pub fn ad_capacity(current, minimum: u64) -> u32:
+fn ad_capacity(current, minimum: u64) -> u32:
 	if current>=4294967295 or minimum>4294967295: return 0
 	if current==0:
 		if minimum<16: return 16
@@ -118,3 +34,136 @@ pub fn ad_literal(window: Slice[u8]) -> bool:
 	for i in 0..<window.len:
 		if window[i]==1: return false
 	return true
+
+// Each window fits u32. Absolute byte counts and the list position never
+// narrow, including when a delimiter or seal crosses a window boundary.
+// [request, cursor, literal start or message length, name start, name end,
+//  matched bytes, error kind, message step, desired capacity, written]
+fn ad_send(edit job: Slice[u64], op: u32) -> u32:
+	job[0]=as_u64(op)
+	return op
+
+fn ad_abort(edit job: Slice[u64], code: u64) -> u32:
+	job[6]=code
+	job[7]=0
+	return ad_send(edit job:, op: 10)
+
+fn ad_message(edit job: Slice[u64], literal: Slice[u8], edit text: Slice[u8]) -> u32:
+	job[2]=as_u64(ad_copy(text: literal, edit dst: text))
+	if job[2]==0: return 17
+	return ad_send(edit job:, op: 11)
+
+// 11 appends a static fragment, 12 the name, 13 the header and 14 the
+// dependency's diagnostic. No value or credential is ever an error loan.
+fn ad_reason(edit job: Slice[u64], edit text: Slice[u8]) -> u32:
+	let code=job[6]
+	let step=job[7]
+	if code==0 or code>5 or step>10: return 17
+	job[7]=step+1
+	if code==1:
+		if step==0: return ad_message(edit job:, literal: b"the header `", edit text:)
+		if step==1: return ad_send(edit job:, op: 13)
+		if step==2: return ad_message(edit job:, literal: b"` carries a credential handle this session did not seal", edit text:)
+		if step==3: return ad_message(edit job:, literal: b", so nothing was sent", edit text:)
+		return ad_send(edit job:, op: 15)
+	if step==0: return ad_message(edit job:, literal: b"the kept secret `", edit text:)
+	if step==1: return ad_send(edit job:, op: 12)
+	if step==2: return ad_message(edit job:, literal: b"` its header `", edit text:)
+	if step==3: return ad_send(edit job:, op: 13)
+	if step==4: return ad_message(edit job:, literal: b"` names ", edit text:)
+	if step==5:
+		if code==2: return ad_message(edit job:, literal: b"is not granted", edit text:)
+		if code==3: return ad_message(edit job:, literal: b"is absent", edit text:)
+		if code==4: return ad_message(edit job:, literal: b"cannot be a header value", edit text:)
+		return ad_message(edit job:, literal: b"is unavailable (", edit text:)
+	if code==5:
+		if step==6: return ad_send(edit job:, op: 14)
+		if step==7: return ad_message(edit job:, literal: b")", edit text:)
+	if step==6 or (step==8 and code==5): return ad_message(edit job:, literal: b", so nothing was sent", edit text:)
+	return ad_send(edit job:, op: 15)
+
+fn ad_append(edit job: Slice[u64], op: u32, size, initial: u64) -> u32:
+	if size>9223372036854775807 or job[9]>9223372036854775807-size: return 17
+	let needed=job[9]+size
+	var cap=job[8]
+	if cap==0:
+		if initial>4294967295: cap=initial
+		else: cap=as_u64(ad_capacity(current: 0, minimum: initial))
+	if cap<needed:
+		if cap<4294967295: cap=as_u64(ad_capacity(current: cap, minimum: 0))
+		else: cap=cap*2
+		if cap<needed or cap>9223372036854775807: cap=needed
+	job[8]=cap
+	job[9]=needed
+	return ad_send(edit job:, op: op)
+
+// The host lends one window per scan, seal comparison or answer check.
+// 1/4 scan, 2 append literal, 3 compare seal, 5 grant, 6 read, 7 check,
+// 8 append the checked answer, 9 publish draft, 10 discard, 15 refuse,
+// 16 leave the input untouched, 17 invalid completion.
+@export_abi
+pub fn ad_expand(edit job: Slice[u64], total, seal, answer: u64, reply: u32, part, peer: Slice[u8], edit text: Slice[u8]) -> u32:
+	facets fuel
+	if job.len!=10 or job[1]>total: return 17
+	let phase=job[0]
+	if phase==0: return ad_send(edit job:, op: 1)
+	if phase==1 or phase==4:
+		if as_u64(part.len)>total-job[1] or (part.len==0 and job[1]!=total): return 17
+		var n=part.len
+		if reply==0:
+			n=0
+			while n<part.len and part[n]!=1:
+				n+=1
+			if n==part.len: return 17
+		else:
+			if reply!=1: return 17
+		job[1]+=as_u64(n)
+		if n==part.len and job[1]<total: return as_u32(phase)
+		if phase==4:
+			if job[1]==total or job[1]<=job[3]: return ad_abort(edit job:, code: 1)
+			job[4]=job[1]
+			return ad_send(edit job:, op: 5)
+		if job[1]==total and job[2]==0: return ad_send(edit job:, op: 16)
+		if job[2]>job[1]: return 17
+		let width=job[1]-job[2]
+		return ad_append(edit job:, op: 2, size: width, initial: total)
+	if phase==2:
+		if job[1]==total: return ad_send(edit job:, op: 9)
+		job[1]+=1
+		if seal==0 or seal>total-job[1]: return ad_abort(edit job:, code: 1)
+		job[5]=0
+		return ad_send(edit job:, op: 3)
+	if phase==3:
+		if job[5]>=seal or part.len==0 or peer.len!=part.len: return 17
+		let n=as_u64(part.len)
+		if n>seal-job[5] or n>total-job[1]: return 17
+		if base_compare(a: part, b: peer)!=0: return ad_abort(edit job:, code: 1)
+		job[5]+=n
+		job[1]+=n
+		if job[5]<seal: return 3
+		job[3]=job[1]
+		return ad_send(edit job:, op: 4)
+	if phase==5:
+		if reply==0: return ad_abort(edit job:, code: 2)
+		if reply!=1: return 17
+		return ad_send(edit job:, op: 6)
+	if phase==6:
+		if reply==0: return ad_abort(edit job:, code: 3)
+		if reply==2: return ad_abort(edit job:, code: 5)
+		if reply!=1: return 17
+		job[5]=0
+		return ad_send(edit job:, op: 7)
+	if phase==7:
+		if job[5]>answer or as_u64(part.len)>answer-job[5]: return 17
+		if part.len==0 and job[5]!=answer: return 17
+		if ad_bad_value(answer: part): return ad_abort(edit job:, code: 4)
+		job[5]+=as_u64(part.len)
+		if job[5]<answer: return 7
+		return ad_append(edit job:, op: 8, size: answer, initial: total)
+	if phase==8:
+		if job[4]>=total: return 17
+		job[1]=job[4]+1
+		job[2]=job[1]
+		return ad_send(edit job:, op: 1)
+	if phase>=10 and phase<=14: return ad_reason(edit job:, edit text:)
+	return 17
