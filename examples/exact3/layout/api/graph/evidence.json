@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "peer_abi": [
     "lists/oracle/probe.lsrk",
@@ -11,14 +11,14 @@
   ],
   "rung1": {
     "native64": {
-      "approved": 3925,
-      "total": 6948,
-      "residual": 3023
+      "approved": 3933,
+      "total": 6955,
+      "residual": 3022
     },
     "wasm32": {
-      "approved": 3925,
-      "total": 6948,
-      "residual": 3023
+      "approved": 3933,
+      "total": 6955,
+      "residual": 3022
     },
     "sources": [
       "shared.lsrk",
@@ -81,7 +81,7 @@
       "graph/records.lsrk",
       "graph/services.lsrk"
     ],
-    "joined_sha256": "d791edbee0c704ca426458ae3be69329149ae9389cdaee2057458e5a36fdb033",
+    "joined_sha256": "b23a6443c1339a1f87cd050978283970ce471ef99bf35eca12cc725985b26190",
     "commands": [
       "laser verify graph.lsrk --target={native64,wasm32} --lean --json",
       "laser build graph_api.lsrk --target=native64 --release --lean --static-lib libgraph.a --emit-abi . --json",
@@ -97,8 +97,8 @@
       "rustc observation copy of two reuse tree fixtures and compare with oracle/reuse.txt",
       "./trace, ./cases and ./extra compared to committed text vectors",
       "laser test replay.lsrk --json",
-      "laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
-      "node oracle/wasm.mjs test.wasm 67",
+      "laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -zstack-size=1048576",
+      "node oracle/wasm.mjs test.wasm 68",
       "laser test mutant_N.lsrk --json for each seed in oracle/mutations.py",
       "cargo test --offline --locked -p exact-layout --test publication --test reuse -- --test-threads=1 in stock and adapted observation mirrors"
     ],
@@ -116,16 +116,16 @@
     },
     "test": {
       "ok": true,
-      "passed": 67,
+      "passed": 68,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 71230.339
+      "elapsed_ms": 78137.144
     },
-    "wasm_batches": 67,
+    "wasm_batches": 68,
     "mutations": [
       "column separator",
       "terminal poll",
@@ -178,6 +178,13 @@
       "observation transfer",
       "normalized origin"
     ],
+    "kmutate_archive": {
+      "report": "oracle/km.tsv",
+      "sha256": "8b606ab5493d8581e4eee66371715bac5e8ae414ffa893011c99fda037792f26",
+      "seed": "./oracle/seed.sh $(cat SOURCES)",
+      "follow_up": "python3 -B oracle/recheck.py lifetime drain records cache",
+      "equivalent": "mutation-survivors.tsv"
+    },
     "fixture_trace": {
       "events": 58376,
       "sha256": "232677c1b77f161ff817d92699e9a8a5f165c5071e202cf0844f472e353c9ff4",

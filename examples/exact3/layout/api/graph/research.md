@@ -186,3 +186,20 @@ and 334.16 ms for the joined K adapter. Median process peak RSS was
 include ABI crossings, borrowed view storage and the K peer bindings.
 They show substantial scheduling variability. These are end-to-end
 measurements and cannot isolate compiler or graph cost.
+
+## Verification on the current pin
+
+At integration 9a723f226, Lean approved 3,933 of 6,955 sites and left
+3,022 residual in the graph join on each target. The parent production
+build approved 6,668 of 11,637 with 4,969 residual. All 403 Rust rows
+and 27 private tests passed in 68 batches on optimized native,
+ASan/UBSan, Pilot and Wasm. Each of the 50 selected mutations failed
+a test. Replaying the archived timeouts and non-equivalent survivors
+on this compiler rejected 18 substitutions for 17 rows, including both
+positions of the ambiguous flag operator. The original and adapted
+graph traces again agreed on all 58,376 events. The trace and extra
+fixture executions duplicate existing test inputs.
+
+The joined Cargo runs on 2f0700f0 passed 115 exact-layout and 22
+exact-layout-columns tests including ignored cases. The separate
+tree-bound run passed all six publication and six reuse tests.
