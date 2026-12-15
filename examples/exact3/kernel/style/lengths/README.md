@@ -29,7 +29,7 @@ compared by class or as rejected input. Wire bytes are exact.
 The private workspace adds 135 Rust lines across the six source
 modules including the three forwarding fragments. Two module
 declarations select the bridge and the sibling relative source.
-The shared bridge has 228 lines plus 38 for opaque payload moves.
+The shared bridge has 231 lines plus 38 for opaque payload moves.
 The example, reference, access helper and generator have 1,347
 Rust lines in total. Neither these lines nor compiler-generated
 bindings count as ported code.

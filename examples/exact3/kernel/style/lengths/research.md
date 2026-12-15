@@ -113,3 +113,12 @@ bindings in both suites. It also repeats the dependent with
 each of those five necessary calls skipped separately. The
 separate group examples still have to detect every binding
 skip, including the three lengths calls.
+
+[observed] The five dependent skip probes failed as required.
+The first preflight then timed out after 35 seconds during
+the lengths example. A skipped ks_len_scan returned row zero
+and left a zeroed span. The Rust caller kept requesting the
+same suffix. The three callers now require nonempty progress
+on a successful request. Repeating the example one binding
+at a time rejected all 34 skips. The control produced all
+3,478 stock records. No timeout counted as a failed test.

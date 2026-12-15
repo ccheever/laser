@@ -151,6 +151,7 @@ pub fn names(mut s: &str) -> Vec<&'static str> {
         if id == u32::MAX {
             return result;
         }
+        assert!(span[0] < span[1], "empty K scale request");
         result.push(scale::SCALE[id as usize].name);
         seen |= 1 << id;
         s = &s[span[1] as usize..];
@@ -171,6 +172,7 @@ pub fn rewrite(
         if k::ks_len_scan(s.as_bytes(), math as u32, 0, &mut d).unwrap() == u32::MAX {
             break;
         }
+        assert!(d[0] < d[1], "empty K rewrite request");
         result.push_str(&s[..d[0] as usize]);
         let name = &s[d[0] as usize..d[1] as usize];
         if let Some(value) = lookup(name) {
@@ -195,6 +197,7 @@ pub fn fold(mut s: &str, mut lookup: impl FnMut(&str) -> Option<String>) -> Opti
         if k::ks_len_scan(s.as_bytes(), 2, 0, &mut d).unwrap() == u32::MAX {
             break;
         }
+        assert!(d[0] < d[1], "empty K rewrite request");
         result.push_str(&s[..d[0] as usize]);
         let item = &s[d[0] as usize..d[1] as usize];
         let expr = rewrite(item, false, &mut lookup)?;
