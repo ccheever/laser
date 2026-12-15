@@ -125,3 +125,36 @@ pub fn test_web_lower_facts_cycles() -> bool:
 	if web_lower_numeric_shape(shape: b"#px #px #px", translate: true): return false
 	if not web_lower_numeric_shape(shape: b"#px 1fr #fr", translate: false): return false
 	return not web_lower_numeric_shape(shape: b"", translate: false)
+
+pub fn test_web_lower_facts_strings() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let s=b"((v)=>{if(!Number.isFinite(v))throw Error('Invalid x');return v})(a)"
+	let u=b"((v)=>{if(!Number.isFinite(v)||v<0)throw Error('Invalid x');return v})(a)"
+	if web_lower_checked_number(js: b"a", prop: b"x", signed: true, edit dst: dst.as_mut_slice())!=as_i64(s.len) or not dst.as_slice().eq_at(0,s): return false
+	if web_lower_checked_number(js: b"a", prop: b"x", signed: false, edit dst: dst.as_mut_slice())!=as_i64(u.len) or not dst.as_slice().eq_at(0,u): return false
+	if web_lower_checked_number(js: b"\xff", prop: b"x", signed: true, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_lower_checked_number(js: b"1", prop: b"\xff", signed: true, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_lower_template_join(a: b"#px", b: b"#", left: true, right: false, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_lower_template_join(a: b"#px", b: b" #fr", left: true, right: true, edit dst: dst.as_mut_slice())!=7: return false
+	return not web_lower_numeric_shape(shape: b"\xffpx", translate: true)
+
+pub fn test_web_lower_reuse_hints() -> bool:
+	facets fuel
+	var entries: FixedArray[u32,20]=fixed_new()
+	var hints: FixedArray[u32,4]=fixed_new()
+	entries[3]=1
+	entries[6]=1
+	entries[7]=1
+	entries[10]=2
+	entries[11]=1
+	entries[12]=1
+	entries[13]=2
+	entries[16]=4
+	entries[17]=3
+	if web_lower_hint_values(entries: entries.as_slice(), root: 5, text: b"aza", edit hints: hints.as_mut_slice())!=2: return false
+	if hints[0]!=2 or hints[1]!=1 or hints[2]!=1 or hints[3]!=1: return false
+	if web_lower_hint_values(entries: entries.as_slice(), root: 5, text: b"aza", edit hints: hints.as_mut_slice().take_mut(3))!=-1: return false
+	if web_lower_hint_values(entries: entries.as_slice(), root: 5, text: b"az\xff", edit hints: hints.as_mut_slice())!=-2: return false
+	entries[17]=5
+	return web_lower_hint_values(entries: entries.as_slice(), root: 5, text: b"aza", edit hints: hints.as_mut_slice())==-3

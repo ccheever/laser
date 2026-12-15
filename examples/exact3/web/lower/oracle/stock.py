@@ -1,8 +1,6 @@
 """Stock controls share Cargo output but no adapted source or link flags."""
 import os,sys,subprocess,re
 from pathlib import Path
-from integration import Counter
-from overlay import prepare
 
 def stock(work,rust,clean):
     root=work/'stock'
@@ -27,7 +25,7 @@ if __name__=='__main__':
     import json
     work=Path(os.environ['TMPDIR'])
     def clean(s):
-        return s.replace(str(work),'$TMPDIR').replace(str(Path.cwd().parent),'$WEB').replace(os.environ['HOME'],'$HOME')
+        return s.replace(str(work),'$TMPDIR').replace(str(Path.cwd().parent),'$WEB').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').replace(os.environ['HOME'],'$HOME')
     control=stock(work,Path(os.environ['RUST_TREE']),clean)
     Path('oracle/stock.json').write_text(json.dumps(control,indent=2)+'\n')
     print(control)

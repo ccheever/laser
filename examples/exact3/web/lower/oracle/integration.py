@@ -88,7 +88,7 @@ if __name__=='__main__':
     work=Path(os.environ['TMPDIR'])
     stage={'commands':[]}
     def clean(s):
-        return s.replace(str(work),'$TMPDIR').replace(str(Path.cwd().parent),'$WEB').replace(os.environ['HOME'],'$HOME')
+        return s.replace(str(work),'$TMPDIR').replace(str(Path.cwd().parent),'$WEB').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').replace(os.environ['HOME'],'$HOME')
     failed=integrate(work,Path(os.environ['RUST_TREE']),stage,clean)
     Path('oracle/integrated.json').write_text(json.dumps(stage,indent=2)+'\n')
     sys.exit(bool(failed))

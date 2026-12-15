@@ -23,3 +23,40 @@ fn web_lower_case(words, expected: Slice[u8], root, middle: u32, checked: bool, 
 	var dst: FixedArray[u8,256]=fixed_new()
 	let k=web_lower_js(graph: graph.as_slice().take(as_u32(n)), text: b"\xc3\xa9", spans: spans.as_slice(), edit dst: dst.as_mut_slice())
 	return k==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+// The action Input leaf is normally hidden by a checked temporary.
+pub fn test_web_lower_direct_input() -> bool:
+	facets fuel
+	var graph: FixedArray[u64,16]=fixed_new()
+	var spans: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,14]=fixed_new()
+	graph[0]=1
+	graph[8]=14
+	let n=web_lower_js(graph: graph.as_slice(), text: b"", spans: spans.as_slice(), edit dst: dst.as_mut_slice())
+	return n==14 and dst.as_slice().eq_at(0,b"e.target.value")
+
+pub fn test_web_lower_body_depth() -> bool:
+	facets fuel
+	var nodes: Arena[WebLowerNode]=arena_new(0)
+	if not nodes.push(web_lower_blank()): return false
+	if web_lower_link(edit nodes:, head: 0, prior: 0)!=0: return false
+	var code: FixedArray[u64,24]=fixed_new()
+	var ranges: FixedArray[u32,2]=fixed_new()
+	var graph: FixedArray[u64,128]=fixed_new()
+	ranges[1]=1
+	code[1]=7
+	if web_lower(code: code.as_slice().take(4), root: 1, derives: ranges.as_slice(), slots: b"", routed: false, edit dst: graph.as_mut_slice())!=-17: return false
+	code[1]=1
+	code[4]=1
+	code[5]=30
+	code[6]=6
+	code[8]=2
+	code[9]=7
+	code[12]=3
+	code[13]=29
+	code[14]=9
+	code[16]=6
+	code[17]=1
+	ranges[0]=3
+	ranges[1]=5
+	return web_lower(code: code.as_slice().take(20), root: 3, derives: ranges.as_slice(), slots: b"", routed: false, edit dst: graph.as_mut_slice())==-10

@@ -7,14 +7,14 @@
   ],
   "web": {
     "exit": -15,
-    "output": "oracle/failure-web.txt"
+    "output": "oracle/interrupted.txt"
   },
   "dependent": {
     "passed": 83,
     "failed": 8,
     "ignored": 21,
     "exit": 101,
-    "output": "oracle/failure-dependent.txt"
+    "output": "oracle/initial-dependent.txt"
   },
   "hourly": {
     "passed": 1,

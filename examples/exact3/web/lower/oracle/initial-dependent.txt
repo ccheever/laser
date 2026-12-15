@@ -64,7 +64,7 @@ warning: function `number` is never used
 warning: `exact-static-web` (lib) generated 6 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
    Compiling exact-web-routes-check v0.1.0 ($TMPDIR/linked/web/tests/routes)
     Finished `test` profile [unoptimized] target(s) in 5m 41s
-     Running check.rs ($HOME/k-port/lanes/web-g-lower/scratch/target/debug/build/exact-web-routes-check/96fbeb30f645d60d/out/routes-96fbeb30f645d60d)
+     Running check.rs ($CARGO_TARGET_DIR/debug/build/exact-web-routes-check/96fbeb30f645d60d/out/routes-96fbeb30f645d60d)
 
 running 112 tests
 test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED
