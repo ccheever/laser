@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/sources.rs,1490,src,untouched,0,,Interface only
+web/src/sources.rs,1490,src,partial,1,carrier.lsrk,Carrier admission only. Standalone oracle uses original body
 web/src/sources_pages.rs,190,src,untouched,0,,Interface only
 web/src/sources_pages_tests.rs,989,test,untouched,0,,Interface only
 web/src/sources_tests.rs,44,test,untouched,0,,Interface only
