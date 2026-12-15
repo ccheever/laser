@@ -77,6 +77,15 @@ fn main() {
         println!("{:?}", encode(&SCHEMA, &r).unwrap());
     }
     let mut src = Source::open(Directories::default().open("q".as_ref(), 1).unwrap()).unwrap();
+    let oversize = Refusal::OversizeDemand(DemandSize {
+        size: Size {
+            actual: 100,
+            limit: 50,
+        },
+        before: 12,
+        after: 17,
+    });
+    println!("{:?}", encode(&SCHEMA, &oversize).unwrap());
     let mut view = ViewPort::default();
     let id = 1u32.to_be_bytes();
     let head = 5u64.to_be_bytes();
@@ -112,22 +121,71 @@ fn main() {
         (12, join(&[0; 8], &d)),
         (12, join(&head, &d)),
         (12, join(&head, &d)),
+        (8, join(&1u64.to_be_bytes(), &d)),
+        (15, vec![]),
+        (10, join(&1u64.to_be_bytes(), &1u64.to_be_bytes())),
         (11, vec![0; 8]),
         (11, 6u64.to_be_bytes().into()),
         (11, head.into()),
         (11, head.into()),
+        (15, vec![]),
+        (7, d),
+        (9, 2u64.to_be_bytes().into()),
     ] {
         let r = match op {
             0 | 1 => src.read(op, &b).map(Some),
             4 => src.coverage(&b).map(Some),
             5 => src.begin_page(17, &b).map(Some),
             6 => src.cancel_page(17, &b).map(|_| None),
+            15 => view.take(src.engine()),
             _ => view.read(src.engine(), 17, op, &b),
         };
         let reason = r.as_ref().err().copied().unwrap_or("");
         let tag = r.as_ref().ok().and_then(|b| b.as_ref()).map_or(0, |x| x[1]);
-        println!("[{op},{b:?},{reason:?},{tag},{}]", view.lease());
+        let bytes = r
+            .as_ref()
+            .ok()
+            .and_then(|b| b.as_deref())
+            .unwrap_or_default();
+        println!("[{op},{b:?},{reason:?},{tag},{},{bytes:?}]", view.lease());
     }
+    let row = Row {
+        shape: 1,
+        version: 1,
+        fields: vec![Value::Unsigned(9), Value::Bytes(vec![55, 0])],
+    };
+    let mut fields = Vec::new();
+    row.fields.write(&mut fields).unwrap();
+    let mut lookup = id.to_vec();
+    vec![Value::Unsigned(9)].write(&mut lookup).unwrap();
+    let mut question = id.to_vec();
+    Vec::<Value>::new().write(&mut question).unwrap();
+    Cut::Low.write(&mut question).unwrap();
+    true.write(&mut question).unwrap();
+    let absent = src.read(1, &lookup).unwrap();
+    let hole = src.coverage(&question).unwrap();
+    let mut loaded = Vec::new();
+    Coverage::Loaded.write(&mut loaded).unwrap();
+    let batch = Batch {
+        source: 1,
+        seq: 1,
+        state: SourceState::Keep,
+        durability: Durability::Strict,
+        deltas: vec![Delta {
+            collection: 1,
+            edit: DeltaEdit::Put(row),
+        }],
+    };
+    let data = encode(&SCHEMA, &batch).unwrap();
+    assert!(matches!(
+        src.apply(17, &data, false, &mut false),
+        queue::Applied::Answer { reply: Ok(_), .. }
+    ));
+    let found = src.read(1, &lookup).unwrap();
+    let (more, committed) = src.reclaim();
+    more.unwrap();
+    src.end_grant(17);
+    println!("[{fields:?},{absent:?},{found:?},{hole:?},{loaded:?},{committed}]");
 }
 
 struct Fault(Memory, u32, std::cell::Cell<Commit>);

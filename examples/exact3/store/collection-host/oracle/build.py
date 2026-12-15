@@ -25,8 +25,8 @@ def build(d):
     subprocess.run([os.environ["LASER"],"test",gate],check=True)
     for name,code in [
         ("admission",admission_code()),
-        ("queue",sources(["types","price","queue","owner"])),
-        ("worker",sources(["lib","slab","wasm","backend"])),
+        ("queue",sources(["types","price","native_store","queue","owner"])),
+        ("worker",worker_code()),
         ("source",source_code()),
     ]:
         src=d/(name+".lsrk")
@@ -36,6 +36,16 @@ def build(d):
         subprocess.run([*base,*args,"--emit-abi",d/name,"--static-lib",d/("lib"+name+".a")],check=True)
         if name not in ("queue","admission"):
             subprocess.run([*base,"--target=wasm32","-o",d/(name+".wasm")],check=True)
+
+
+def packed_queue():
+    # The two storage implementations agree on all nine primitive
+    # operations. Only their storage types differ at the call sites.
+    algorithm=sources(["queue"]).replace("Arena[ChNode]","Slice[u32]").replace("Arena[ChWord]","Slice[u64]")
+    return sources(["types","price","packed"])+algorithm+sources(["session"])
+
+def worker_code():
+    return packed_queue()+sources(["lib","slab","wasm","backend","turn","carrier"])
 
 
 if __name__=="__main__":

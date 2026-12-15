@@ -45,7 +45,7 @@ def check_queue(d, run, rustc, host, env, root, libs, laser, verify):
     vectors=harvest(d,run,rustc,host,env,root)
     import json
     assert vectors==json.loads(Path("oracle/traces.json").read_text())
-    code="".join(Path(f+".lsrk").read_text() for f in ["types","price","queue"])
+    code="".join(Path(f+".lsrk").read_text() for f in ["types","price","native_store","queue"])
     src=d/"queue.lsrk"
     src.write_text(code+Path("owner.lsrk").read_text())
     proof=verify(src)
@@ -55,7 +55,7 @@ def check_queue(d, run, rustc, host, env, root, libs, laser, verify):
     src.write_text(queue_test(code,vectors))
     print(run(laser,"test",src),flush=True)
     seeds=[
-        ("words.len>=limit","words.len>limit",0),
+        ("ch_words(words)>=limit","ch_words(words)>limit",0),
         ("s.closing or not waiting or s.run<8","false",7),
         ("s.paid!=0","s.paid==4294967295",5),
         ("CH_LIGHT: u64=4096","CH_LIGHT: u64=4097",6),
