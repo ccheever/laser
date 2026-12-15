@@ -13,22 +13,21 @@ env.update(TMPDIR=str(work), RUST_TEST_THREADS='2')
 laser = env['LASER']
 mode = sys.argv[1:]
 assert mode in ([],['build'],['bench'],['record'],['integrate'],['generate'],['replay'],['mutate'])
+from snapshots import verify_base
+snapshots = verify_base(root)
+print('Build outputs',work,flush=True)
 if mode==['mutate']:
     from audit import audit
     audit(work)
     sys.exit()
-if not env.get('RUST_TREE') and env.get('LANE_ROOT'):
-    env['RUST_TREE']=str(Path(env['LANE_ROOT'])/'rust')
-if not env.get('RUST_TREE') and env.get('EXACT3_BASE'):
-    env['RUST_TREE']=env['EXACT3_BASE']
 tree = work / 'tree'
 door = tree / 'auth/door'
-evidence = dict(compiler=env['K_PIN'], reference=env['EXACT3_PIN'], host=platform.platform(),
+evidence = dict(base_snapshots=snapshots,compiler=env['K_PIN'], reference=env['EXACT3_PIN'], host=platform.platform(),
                 rustc=subprocess.check_output(['rustc','--version'], text=True).strip(), commands=[])
 
 def save():
     if not mode:
-        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 def run(*args, cwd=work, reject=False):
     args = list(map(str,args))
@@ -48,7 +47,10 @@ def run(*args, cwd=work, reject=False):
     return p.stdout
 
 def overlay():
-    src=Path(env['RUST_TREE']).resolve()
+    location=env.get('RUST_TREE') or env.get('EXACT3_BASE')
+    if not location:
+        sys.exit('Set RUST_TREE to the pinned Exact3 checkout')
+    src=Path(location).resolve()
     assert evidence['rustc'].split()[1] in (src/'rust-toolchain.toml').read_text()
     # Keep the engine parent private before replacing origin-start. Older
     # overlays exposed this directory through a read-only source link.
@@ -135,7 +137,8 @@ def integrate():
             rows=['test\tcompleted_K_calls']
             for test in sorted(names):
                 rows.append(test+'\t'+(' '.join(f for t,f in calls if t==test) or '-'))
-            (root/'oracle'/(pkg+'.tsv')).write_text('\n'.join(rows)+'\n')
+            (work/'cases').mkdir(exist_ok=True)
+            (work/'cases'/(pkg+'.tsv')).write_text('\n'.join(rows)+'\n')
         (work/(pkg+'.tsv')).write_text(''.join(t+'\t'+f+'\n' for t,f in calls))
         results[pkg]=dict(named_tests_with_k_calls=len(reached),passed=sum(int(c[0]) for c in counts),ignored=sum(int(c[2]) for c in counts),functions=sorted({f for _,f in calls}),threads=len({t for t,_ in calls}))
         print(results[pkg])
