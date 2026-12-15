@@ -58,6 +58,7 @@ fn compare(v: Result<LayoutUnit, UnitDiagnostic>, got: k::LuResult) {
     }
 }
 fn main() {
+    arbitrary_and_fractional_weights();
     let mut src = Samples(221);
     for i in 0..50_000 {
         let x = src.integer();
@@ -154,4 +155,92 @@ fn main() {
     }
     assert_eq!(k::lu_conversion(11, &mut []).unwrap().rounding, 6);
     println!("50000 scalar cases, 120 rounding boundaries and 11 conversion rows matched");
+}
+fn arbitrary_and_fractional_weights() {
+    let mut src = Samples(982);
+    for case in 0..8_000 {
+        let len = case % 37;
+        let mut old = vec![];
+
+        for _ in 0..len {
+            let mut x = || src.integer() as i32;
+            let (base, min, max) = (x(), x(), x());
+            let (mut grow, mut shrink) = (src.factor(), src.factor());
+            if case % 5 == 1 {
+                grow = (src.next() >> 44) as f32 / 33554432.;
+                shrink = (src.next() >> 44) as f32 / 33554432.;
+            }
+            let (min, max) = if case % 3 == 0 {
+                (min, max)
+            } else {
+                (0, i32::MAX)
+            };
+            old.push(FlexItem {
+                base: LayoutUnit::from_raw(base),
+                min: LayoutUnit::from_raw(min),
+                max: LayoutUnit::from_raw(max),
+                grow,
+                shrink,
+            });
+        }
+        let offer = src.integer() as i32;
+        check_vectors(offer, &old);
+    }
+    for n in [17, 63, 1025] {
+        let row = FlexItem {
+            base: LayoutUnit::MAX,
+            min: LayoutUnit::ZERO,
+            max: LayoutUnit::MAX,
+            grow: 0.,
+            shrink: 1048576.,
+        };
+        check_vectors(1000, &vec![row; n]);
+    }
+    let mut dst = [23; 3];
+    assert_eq!(k::lu_distribute(7, &[1.], true, &mut dst), Ok(5));
+    assert_eq!(
+        k::lu_flex(7, &[1; 3], &[0; 3], &[8; 3], &[1.; 3], &[], true, &mut dst),
+        Ok(5)
+    );
+    assert_eq!(dst, [23; 3]);
+    assert_eq!(
+        k::lu_flex(7, &[1; 3], &[0; 3], &[8; 3], &[1.; 3], &[1.; 3], true, &mut dst),
+        Ok(0)
+    );
+    assert_eq!(dst, [2, 2, 3]);
+    println!("8003 vector cases x 2 rules x 2 APIs matched, including dirty output retry");
+}
+
+fn check_vectors(offer: i32, old: &[FlexItem]) {
+    let col =
+        |get: fn(&FlexItem) -> LayoutUnit| old.iter().map(|r| get(r).raw()).collect::<Vec<_>>();
+    let (base, lo, hi) = (col(|r| r.base), col(|r| r.min), col(|r| r.max));
+    let grow = old.iter().map(|r| r.grow).collect::<Vec<_>>();
+    let shrink = old.iter().map(|r| r.shrink).collect::<Vec<_>>();
+    let mut buf = vec![17; old.len() + 2];
+    let x = LayoutUnit::from_raw(offer);
+    use DistributionRule::*;
+    for (m, c) in [(PerItemTrunc, false), (CumulativeFloor, true)] {
+        for flex in [false, true] {
+            let dst = &mut buf[1..old.len() + 1];
+            let ((v, d), got) = if flex {
+                (
+                    resolve_flexible_lengths(x, old, m),
+                    k::lu_flex(offer, &base, &lo, &hi, &grow, &shrink, c, dst),
+                )
+            } else {
+                (
+                    distribute_phase(x, &grow, m),
+                    k::lu_distribute(offer, &grow, c, dst),
+                )
+            };
+            assert_eq!(got, Ok(d.map_or(0, code)));
+            assert_eq!(v.len(), dst.len());
+            assert!(
+                v.iter().zip(dst).all(|(a, b)| a.raw() == *b),
+                "{offer} {old:?} {m:?}"
+            );
+            assert_eq!((buf[0], buf[old.len() + 1]), (17, 17));
+        }
+    }
 }
