@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/src/timeline.rs,481,src,untouched,0,,Group timelines
+kernel/style/src/timeline/range.rs,288,src,untouched,0,,Group timelines
+kernel/style/src/timeline/scroll.rs,214,src,untouched,0,,Group timelines
