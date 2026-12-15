@@ -169,4 +169,148 @@ def suite():
     case('empty_number',[('NUMBER','')],'''
         return ca_float(x:, lit: @1, D!, pos: 0)==0
     ''',0,4)
+    case('expanded_action',[('ACTION','run',('CALL','helper',('ARGS',''),('ASSIGN','y'))),('ACTION','helper',('ASSIGN','x'))],'''
+        if ca_action(x:, c: 1, action: @1, suggest: false, W!)!=0: return false
+        return w[1]==@4 and w[15]==2
+    ''','64')
+    case('empty_call',[('ACTION','run',('CALL','helper',('ARGS',''))),('ACTION','helper',('ASSIGN','y'))],'''
+        if ca_action(x:, c: 1, action: @1, suggest: false, W!)!=0: return false
+        return w[1]==@5
+    ''','64')
+    case('unresolved_expansion',[('ACTION','run',('CALL','missing',('ARGS','')))],'''
+        if ca_action(x:, c: 1, action: @1, suggest: false, W!)!=0: return false
+        return w[3]==0
+    ''','32')
+    case('clock_failure',[('TASK','start',('TIMER','a')),('TASK','tick',('TIMER','b')),('ACTION','a',('ASSIGN','x')),('ACTION','b',('ASSIGN','y'))],'''
+        return ca_action(x:, c: 1, action: 0, suggest: false, W!)==CA_FULL
+    ''','8')
+    case('timer_order',[('MUTATION','done',('THEN','b')),('TASK','tick',('TIMER','a')),('ACTION','a',('ASSIGN','x')),('ACTION','b',('ASSIGN','x'))],'''
+        if ca_action(x:, c: 1, action: 0, suggest: false, W!)!=0: return false
+        return w[1]==@6 and w[15]==2
+    ''','64')
+    case('missing_timer',[('TASK','start',('TIMER','unknown'))],'''
+        return ca_action(x:, c: 1, action: 0, suggest: false, W!)==0
+    ''','0')
+    case('unknown_operands',[('INVOKE','custom',('NUMBER','1')),('INVOKE','floor',('NUMBER','2'),('NUMBER','3')),('EXPR','other',('NUMBER','1'))],'''
+        if ca_operands(x:, i: @1)!=0 or ca_operands(x:, i: @3)!=0: return false
+        if ca_operands(x:, i: @6)!=0: return false
+        w[@2]=2
+        w[@4]=2
+        if ca_apply(x:, c: 1, i: @1, W!)!=1: return false
+        if ca_apply(x:, c: 1, i: @3, W!)!=1: return false
+        return ca_apply(x:, c: 1, i: @6, W!)==1
+    ''','0')
+    case('list_contents',[('LIST','',('NUMBER','1')),('EXPR','match',('IDENT','a'),('NUMBER','1'),('NUMBER','2'))],'''
+        w[23]=x.len
+        w[@2]=2
+        let result=ca_apply(x:, c: 1, i: @1, W!)
+        if result<5 or w[result]!=33 or w[result+1]!=2: return false
+        w[@5]=2
+        w[@6]=2
+        return ca_apply(x:, c: 1, i: @3, W!)==2
+    ''','12')
+    case('resource_advice',[('COMPONENT','App',('RESOURCE','feed'),('IDENT','feed'),('EXPR','feed'),('INVOKE','unresolved'),('EXPR','None',('NUMBER','1'))),('TYPE','App',('RESOURCE','number'))],'''
+        if ca_arg_type(x:, c: @1, arg: @3, D!, pos: 0)!=6 or not d.as_slice().eq_at(0,b"number"): return false
+        if ca_arg_type(x:, c: @1, arg: @4, D!, pos: 0)!=6 or not d.as_slice().eq_at(0,b"<type>"): return false
+        if ca_arg_type(x:, c: @1, arg: @5, D!, pos: 0)!=6 or not d.as_slice().eq_at(0,b"<type>"): return false
+        return ca_arg_type(x:, c: @1, arg: @6, D!, pos: 0)==6
+    ''',0,32)
+    case('call_only_reads',[('ACTION','run',('ASSIGN','x',('NUMBER','1')),('CALL','go',('ARGS','',('IDENT','x'))))],'''
+        return not ca_later_read(x:, c: 1, a: @1)
+    ''')
+    case('arm_binding',[('ARM','',('BIND','x'),('IDENT','x')),('ACTION','',('BIND','x'),('IDENT','x'))],'''
+        if ca_bound(x:, i: @3, stop: 1, mode: 2)!=@2: return false
+        return ca_bound(x:, i: @6, stop: 1, mode: 2)==0
+    ''')
+    case('view_domains',[('VIEW','',('LETVIEW','',('NUMBER','1'),('BIND','a')),('LOOP','',('NUMBER','2'),('BIND','b')),('LOOP','',('LIST','',('STR','ok')),('BIND','c'),('BIND','index')))],'''
+        w[23]=x.len
+        let ok=ca_view_values(x:, c: 1, W!)
+        if w[@4+21]<5 or w[@7+21]!=1: return false
+        if w[@11+21]<5 or w[@12+21]!=2: return false
+        return w[w[@11+21]+1]==@10
+    ''','64')
+    case('only_element_calls',[('ACTION','save',('PARAM','x')),('VIEW','',('USE','Other',('ATTR','press',('INVOKE','save',('NUMBER','1')))))],'''
+        w[23]=x.len
+        let ok=ca_view_values(x:, c: 1, W!)
+        return w[@2+22]==0
+    ''','20')
+    for label,src in [('timer',('TASK','a',('TIMER','save'))),('module',('MODULE','a',('TARGET','save'))),('effect',('TARGET','save'))]:
+        root=('ROOT','',('ACTION','save',('PARAM','x',('TYPE','string'))))
+        rows=[root,src] if label=='module' else [(*root,src)]
+        case('ambient_'+label,rows,'''
+            if not ca_facts(x:, c: @1, W!): return false
+            return w[@3+21]==4
+        ''','256')
+    case('settled_slots',[('STATE','n',('NUMBER','1')),('ACTION','go',('ASSIGN','n',('NUMBER','2')))],'''
+        if not ca_facts(x:, c: 1, W!): return false
+        return w[@3+22]==0 and w[@1+21]>=5
+    ''','256')
+    case('typed_event',[('ELT','iframe',('ATTR','navigate')),('ELT','input',('ATTR','beforeinput'))],'''
+        if ca_control(x:, node: @1)!=1: return false
+        if ca_record(x:, i: @2)!=21: return false
+        return ca_record_name(D!, p: 0, r: 0)==0
+    ''',0,24)
+    case('ordinary_scalar',[],'''
+        return not ca_escape_scalar(point: 0x4e00) and not ca_escape_scalar(point: 0x1f642)
+    ''')
+    case('short_type_table',[('COMPONENT','app')],'''
+        return ca_type_tables(x:, D!)>0
+    ''',0,180)
+    for label,field in [('expanded','STATE'),('inject','INJECT')]:
+        case('missing_'+label,[('COMPONENT','app'),('ROOT','app',(field,'x')),('TYPE','app')],'''
+            return ca_type_tables(x:, D!)>0
+        ''',0,180)
+    case('action_prop_carry',[('COMPONENT','Child',('PROP','send')),('COMPONENT','App',('VIEW','',('USE','Child'))),('TYPE','Child',('PROP','action'))],'''
+        if not ca_carried(x:, W!): return false
+        return w[0]==13
+    ''','0')
+    case('last_component',[('COMPONENT','App',('VIEW',''))],'''
+        if ca_controls(x:, c: @1, D!, pos: 0)!=0: return false
+        return ca_arity(x:, W!, D!, pos: 0)==0
+    ''','16',16)
+    case('check_prefix',[('COMPONENT','App',('PROP','x'),('VIEW','',('ELT','button',('ATTR','press',('IDENT','bad'))))),('TYPE','App',('PROP','string')),('ROOT','App')],'''
+        let n=ca_check_all(x:, W!, D!)
+        if n==0 or n>512: return false
+        let first=ca_check(x:, W!, edit d: d.as_mut_slice().take_mut(n))
+        return first>0 and first<n
+    ''','256',512)
+    case('terminal_action',[('ACTION','go',('COMMAND','focus'))],'''
+        w[23]=x.len
+        if not ca_body_values(x:, c: 1, a: @1, W!): return false
+        if ca_effect(x:, c: 1, W!, D!, pos: 0)==CA_FULL: return false
+        if ca_sends(x:, c: 1, both: false, W!, D!, start: 0)!=0: return false
+        return ca_read_after_assign(x:, W!, D!, start: 0)==0
+    ''','120',160)
+    case('gated_dependencies',[('TASK','a',('TIMER','go')),('ACTION','go',('ASSIGN','n')),('MUTATION','n',('THEN','other')),('ACTION','other',('ASSIGN','m')),('IDENT','m'),('DERIVE','d',('STR','z'))],'''
+        w[@7+2]=1
+        w[@9]=1
+        if ca_writes(x:, c: 1, task: @1, W!): return false
+        if w[@7+2]!=0: return false
+        let change=ca_reads(x:, c: 1, root: @10, W!)
+        return w[@11]==0
+    ''','0')
+    case('shallow_gate',[('RESOURCE','feed',('ARGS','',('ARG','',('INVOKE','performanceNow'))))],'''
+        return ca_gates(x:, c: 1, W!, D!, pos: 0)==0
+    ''','12',240)
+    case('property_return',[('ROOT','',('DERIVE','a',('IDENT','b'),('IDENT','feed')),('DERIVE','b',('NUMBER','1')),('RESOURCE','feed')),('PROPERTY','',('HOLD','a'))],'''
+        return ca_check_properties(x:, c: @1, W!, D!)>0
+    ''','0',240)
+    case('word_capacity',[],'''
+        return ca_word(D!, p: 0, v: 17)==4 and d[0]==17
+    ''',0,4)
+    case('invalid_origin',[('STR','not-a-url')],'''
+        if ca_http(x:, i: @1, D!, pos: 4)!=CA_FULL: return false
+        return ca_normal(x:, i: @1, D!, pos: 4)==CA_FULL
+    ''',0,4)
+    case('separate_origin',[('APP','',('CAP','https://a.test'),('HTTP','https://a.test.other')),('STR','https://a.test.other')],'''
+        if ca_permitted(x:, app: @1, url: @4, size: 21, D!, pos: 0)!=0: return false
+        return ca_permitted(x:, app: @1, url: @4, size: 27, D!, pos: 0)==1
+    ''',0,80)
+    case('fresh_cap_table',[('APP','app'),('TASK','run')],'''
+        w[0]=1
+        return ca_require_cap(x:, app: @1, i: @2, cap: 9, W!, D!, pos: 0)>0
+    ''',3,300)
+    case('last_view',[('APP','app'),('ROOT','',('ACTION','go'),('VIEW',''))],'''
+        return ca_capabilities(x:, W!, D!, pos: 0)==0
+    ''','10',30)
     return ''.join(result)
