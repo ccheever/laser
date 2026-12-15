@@ -1,5 +1,5 @@
 {
-  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "passed": true,
@@ -18,18 +18,18 @@
         "laser build schema.lsrk --release --target=wasm32 --lean"
       ],
       "native64": {
-        "approved": 1350,
-        "residual": 428
+        "approved": 1794,
+        "residual": 571
       },
       "reader": {
         "approved": 328,
         "residual": 223
       },
       "wasm32": {
-        "approved": 1350,
-        "residual": 428
+        "approved": 1794,
+        "residual": 571
       },
-      "wasm_run": 60
+      "wasm_run": 87
     },
     "2": {
       "commands": [
@@ -46,43 +46,66 @@
         "vocabulary 1117 rows in 91 families, 326 props, 256 styles, 300 mask pairs/ops"
       ],
       "refused": {
+        "bars": 1,
         "confirmation": 2,
         "control": 1,
         "detents": 1,
+        "enums": 1,
         "font_features": 2,
         "font_variations": 1,
         "gradient": 1,
+        "keywords": 1,
         "metrics": 2,
         "node": 1,
         "paint_order": 1,
         "rotation": 1,
         "safe_area": 1,
-        "symbols": 2
+        "scroll_edge": 1,
+        "symbols": 2,
+        "text": 1,
+        "trees": 1
       },
       "tests": {
         "audit": 6,
         "reader": 5,
-        "schema": 63
+        "schema": 90
       },
-      "vector_count": 378,
+      "vector_count": 598,
       "vectors": {
+        "bars": 16,
         "confirmation": 33,
         "control": 20,
         "detents": 23,
+        "enums": 91,
         "font_features": 58,
         "font_variations": 21,
         "gradient": 20,
+        "keywords": 38,
         "metrics": 31,
         "node": 38,
         "paint_order": 20,
         "rotation": 23,
         "safe_area": 46,
-        "symbols": 45
+        "scroll_edge": 19,
+        "symbols": 45,
+        "text": 32,
+        "trees": 24
       }
     },
     "3": {
-      "commands": [],
-      "counts": {}
+      "commands": [
+        "python3 oracle/adapter/run.py"
+      ],
+      "counts": {
+        "exact-scene-images": {
+          "ignored": 1,
+          "passed": 37
+        },
+        "exact-schema": {
+          "ignored": 0,
+          "passed": 12
+        }
+      }
     }
   }
 }

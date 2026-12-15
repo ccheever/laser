@@ -1,0 +1,140 @@
+const MODEL_APP: u32=16
+const MODEL_PRESS: u32=17
+const MODEL_SESSION: u32=18
+const MODEL_GEN: u32=19
+const MODEL_REV: u32=20
+const MODEL_NEXT_OWNER: u32=21
+const MODEL_NEXT_TICKET: u32=22
+const MODEL_NEXT_OP: u32=23
+const MODEL_PEOPLE: u32=24
+const MODEL_STATE: u32=25
+const MODEL_CAPS: u32=26
+const MODEL_REQUESTS: u32=27
+const MODEL_HELD: u32=28
+const MODEL_QUEUE: u32=29
+const MODEL_PAUSED: u32=30
+const MODEL_DEAD: u32=31
+const MODEL_REFUSE: u32=32
+const MODEL_IMAGE: u32=33
+const MODEL_HISTORY: u32=34
+const MODEL_TURN: u32=36
+const MODEL_OUTBOX: u32=40
+
+fn model_fixture(edit m: Slice[u64], id: u32) -> u32:
+	facets no_gc, fuel
+	if id>=10: return model_error(edit m:, code: 45)
+	m[MODEL_APP]=as_u64(id)
+	return 1
+
+fn model_setup(edit m: Slice[u64], app: u32) -> u32:
+	facets no_gc, fuel
+	let wrote26=model_write(edit m:, s: b"create 0 Visit 1\ncreate 1 Component 2\ncreate 2 Argument 3\n")
+	if app!=0 and app!=7:
+		let wrote28=model_write(edit m:, s: b"call post 3 0\ndrain\n")
+	return 0
+
+fn model_initial(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	m[MODEL_STATE]=0
+	for i in 0..<3:
+		let wrote33=model_set(edit m:, head: MODEL_STATE, key: as_u64(i), value: 0, duplicate: 0)
+	return 0
+
+fn model_kept(m: Slice[u64], key: u64) -> bool:
+	facets no_gc, fuel
+	let a=m[MODEL_APP]
+	return (a==6 or a==8 or a==9) and (key==0 or key==2)
+
+fn model_laws(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if model_count(m:, head: MODEL_STATE)!=3: return model_error(edit m:, code: 46)
+	return 0
+
+fn model_read(edit m: Slice[u64], r: u32, key: u64) -> u64:
+	facets no_gc, fuel
+	let v=model_value(m:, head: MODEL_STATE, key:)
+	let wrote43=model_set(edit m:, head: r+2, key:, value: v, duplicate: 0)
+	return v
+
+fn model_store(edit m: Slice[u64], r: u32, key: u64, v: u64) -> u32:
+	facets no_gc, fuel
+	let w=model_row(edit m:, head: r+3, n: 5)
+	if w==0: return 0
+	m[w+1]=key
+	m[w+2]=v
+	m[w+3]=1
+	m[w+5]=1
+	return w
+
+fn model_effect(edit m: Slice[u64], r: u32, owner: u64, k: u32, handler: u32, order: u32) -> u32:
+	facets no_gc, fuel
+	let e=model_alloc(edit m:, n: 8)
+	if e==0: return 0
+	m[e]=owner
+	m[e+1]=as_u64(k)
+	m[e+2]=as_u64(handler)
+	m[e+3]=as_u64(order)
+	m[e+5]=1
+	m[e+7]=1
+	return model_append(edit m:, head: r+4, value: as_u64(e))
+// Signed payloads stay as raw bits. Multiplication must fit before adding.
+
+fn model_add(edit m: Slice[u64], r: u32, key: u64, delta: u64, scale: bool) -> bool:
+	facets no_gc, fuel
+	var a=model_read(edit m:, r:, key:)
+	if scale:
+		if a<MODEL_SIGN and a>922337203685477580: return false
+		if a>=MODEL_SIGN and a<17524406870024074036: return false
+		a=a*%10
+	let v=a+%delta
+	if ((a^v)&(delta^v)&MODEL_SIGN)!=0: return false
+	return model_store(edit m:, r:, key:, v:)!=0
+
+fn model_propose(edit m: Slice[u64], r: u32, owner: u64, action: u32, c: u32) -> u32:
+	facets no_gc, fuel
+	let app=model_ptr(m:, i: MODEL_APP)
+	if c!=0:
+		if m[c+6]==1:
+			if not model_add(edit m:, r:, key: 2, delta: 1, scale: false): return MODEL_APP_REFUSED
+			return MODEL_ACCEPTED
+		if not model_add(edit m:, r:, key: 0, delta: m[c+7], scale: false): return MODEL_APP_REFUSED
+		if app==4:
+			if m[c+5]>=MODEL_SIGN-1:
+				let wrote82=model_read(edit m:, r:, key: 1)
+				return MODEL_APP_REFUSED
+			if not model_add(edit m:, r:, key: 1, delta: m[c+5]+1, scale: true): return MODEL_APP_REFUSED
+		if app==2 and action==1:
+			let wrote86=model_effect(edit m:, r:, owner:, k: 0, handler: 0, order: 1)
+		return MODEL_ACCEPTED
+	if action==2: return MODEL_ACCEPTED
+	if app==0:
+		if action==0 or action==3:
+			if not model_add(edit m:, r:, key: 0, delta: 1, scale: false): return MODEL_APP_REFUSED
+			if action==3:
+				let wrote93=model_store(edit m:, r:, key: 0, v: model_value(m:, head: MODEL_STATE, key: 0))
+			return MODEL_ACCEPTED
+		if action==4 and model_add(edit m:, r:, key: 0, delta: 2, scale: true): return MODEL_ACCEPTED
+		return MODEL_APP_REFUSED
+	if action>1: return MODEL_APP_REFUSED
+	if app==9:
+		let wrote99=model_effect(edit m:, r:, owner: 0, k: 2, handler: 0, order: 2-action)
+		return MODEL_ACCEPTED
+	if action==1:
+		let wrote102=model_effect(edit m:, r:, owner:, k: 0, handler: 0, order: 1)
+		return MODEL_ACCEPTED
+	if app==2:
+		if not model_add(edit m:, r:, key: 1, delta: 1, scale: false): return MODEL_APP_REFUSED
+		let wrote106=model_effect(edit m:, r:, owner:, k: 0, handler: 1, order: 2)
+	if app==3:
+		let wrote108=model_effect(edit m:, r:, owner:, k: 0, handler: 0, order: 1)
+		let wrote109=model_effect(edit m:, r:, owner:, k: 0, handler: 0, order: 1)
+	if app==4:
+		let wrote111=model_effect(edit m:, r:, owner:, k: 1, handler: 0, order: 0)
+	if app==6:
+		let wrote113=model_effect(edit m:, r:, owner: 0, k: 2, handler: 0, order: 0)
+	if app==8:
+		let wrote115=model_effect(edit m:, r:, owner: 0, k: 3, handler: 0, order: 0)
+	if app==1 or app==5 or app==7:
+		if app==7 and not model_add(edit m:, r:, key: 0, delta: 1, scale: false): return MODEL_APP_REFUSED
+		let wrote118=model_effect(edit m:, r:, owner:, k: 0, handler: 0, order: 0)
+	return MODEL_ACCEPTED

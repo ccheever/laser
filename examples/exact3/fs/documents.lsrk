@@ -67,3 +67,12 @@ pub fn efs_document(op,target: u32,path,relative,name: Slice[u8]) -> u32:
 		let tail=parts.tail(first+1)
 		if gr_find(s: tail,c: 47)==tail.len: return 101
 	return 0
+
+pub fn efs_guest_status(kind: u32) -> u32:
+	facets no_gc
+	if kind==0: return 2
+	if kind==1: return 4
+	if kind==2: return 8
+	if kind==3: return 7
+	if kind==4: return 3
+	return 9

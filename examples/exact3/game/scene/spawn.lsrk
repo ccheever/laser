@@ -1,0 +1,4 @@
+@export_abi
+pub fn gs_named(name: Slice[u8]) -> u64:
+	if not gd_utf8(name): return 0
+	return gd_fnv1a(name)

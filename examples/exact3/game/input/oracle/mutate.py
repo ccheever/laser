@@ -1,7 +1,8 @@
 """One independent source substitution per run. Require a value mismatch
 on the selected stock trace. Compiler and driver failures do not count."""
 from pathlib import Path
-import os, re, subprocess, sys
+import os, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 w=Path(os.environ["W"])
 src="\n".join(Path(p).read_text() for p in Path("modules").read_text().split())
 replay=Path("oracle/replay.lsrk").read_text()
@@ -42,11 +43,12 @@ seeds=[
  (47,"if silent: hit=h[x+2]==p","if silent: hit=h[x+2]!=p"),
 ]
 failed=[]
-for i,(idx,a,b) in enumerate(seeds):
-    if sys.argv[1:] and str(i) not in sys.argv[1:]: continue
+def run_seed(i):
+    idx,a,b=seeds[i]
+    if sys.argv[1:] and str(i) not in sys.argv[1:]: return
     assert src.count(a)==1,(a,src.count(a))
     test="".join(vectors[2*idx:2*idx+2])
-    path=w/"mutant.lsrk"
+    path=w/f"mutant_{i}.lsrk"
     path.write_text(src.replace(a,b)+"\n"+replay+"\n"+test)
     run=subprocess.run([os.environ["LASER"],"test",path,"--target=native64"],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (w/f"mutant-{i}.log").write_text(run.stdout)
@@ -54,5 +56,7 @@ for i,(idx,a,b) in enumerate(seeds):
         failed.append(i)
         print("SURVIVED OR ERROR",i,run.stdout[:300],flush=True)
     else: print("refused",i,idx,a.strip(),flush=True)
+with ThreadPoolExecutor(2) as pool:
+    list(pool.map(run_seed,range(len(seeds))))
 if failed: sys.exit(str(failed))
 

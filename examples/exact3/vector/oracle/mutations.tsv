@@ -10,3 +10,8 @@ encoding	v: parent,n: 2	v: 0,n: 2
 sweep	digit==4 and seed==0	digit==3 and seed==0
 relative	seed==1 and lower!=122	seed==0 and lower!=122
 close	seed!=2 or lower!=122	seed!=1 or lower!=122
+ellipse	0.5522848	0.552
+length	let two: f32=2.0	let two: f32=3.0
+alias	shared=true	shared=false
+refusal	dst[pos]=59	dst[pos]=58
+diagnostic	 nodes (limit 65535)	 nodes (limit 65534)

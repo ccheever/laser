@@ -24,3 +24,39 @@ pub fn sw_checksum(prior: u32, bytes: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	certify no_alloc
 	return sw_crc_update(prior:, bytes:, table: SW_CAST)
+
+// Wide is tied to a replay or rewrite. The owner lends 16 KiB of staging
+// through the last update, including jobs paused between two blocks.
+@export_abi
+pub fn sw_wide_new(edit tables: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if tables.len!=4096: return false
+	for i in 0..<256:
+		tables[i]=SW_CAST.read_u32_le(i*4)
+	for i in 256..<4096:
+		let c=tables[i-256]
+		tables[i]=(c>>8)^tables[c&255]
+	return true
+
+@export_abi
+pub fn sw_wide_update(tables: Slice[u32], prior: u32, bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires tables.len==4096
+	var c=~prior
+	let count=bytes.len/16
+	for i in 0..<count:
+		let at=i*16
+		var acc: u32=0
+		for j in 0..<16:
+			var n=as_u32(bytes[at+j])
+			if j<4: n=n^((c>>(j*8))&255)
+			acc=acc^tables[(15-j)*256+n]
+		c=acc
+	return sw_checksum(prior: ~c, bytes: bytes.tail(count*16))
+
+@export_abi
+pub fn sw_take_crc32_bytes(edit meter: Slice[u64]) -> u64:
+	requires meter.len==1
+	let n=meter[0]
+	meter[0]=0
+	return n

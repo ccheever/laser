@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/memory/src/lib.rs,307,src,complete,1,registry.lsrk reads.lsrk writes.lsrk types.lsrk,Inline tests replayed via Rust admission traces
+store/memory/src/lib.rs,307,src,complete,3,registry.lsrk reads.lsrk writes.lsrk types.lsrk,Inline tests replayed via Rust admission traces

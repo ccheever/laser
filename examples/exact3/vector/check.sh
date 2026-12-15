@@ -6,6 +6,8 @@ crate=$(basename "$src")
 export TMPDIR="$LANE_ROOT/scratch"
 work="$TMPDIR/$crate"
 mkdir -p "$work"
+export PIN=$(cat "$KPORT/compiler-pin")
+export DEPENDENT=exact-sdui-host
 cd "$LANE_ROOT/rust"
 export PATH="$work:$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld:$PATH"
 ln -sf "$(command -v wasm-ld)" "$work/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
@@ -60,4 +62,5 @@ if [[ ${1:-} == bench ]]; then
   exit
 fi
 "$work/check" | tee "$work/diff.log"
+bash "$src/oracle/adapter/run.sh" "$abi" "$DEPENDENT"
 python3 "$src/oracle/evidence.py" "$src" "$work"

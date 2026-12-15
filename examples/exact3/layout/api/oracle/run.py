@@ -14,14 +14,14 @@ os.chdir(API)
 SOURCES = ["shared.lsrk", "vendor/layout/unit/lib.lsrk", "core/budget.lsrk", "core/ratio.lsrk", "core/types.lsrk", "core/host.lsrk"]
 
 
-def run(*args, capture=False, cwd=API):
-    return subprocess.run(args, cwd=cwd, check=True, text=True,
+def run(*args, capture=False, cwd=API, env=None):
+    return subprocess.run(args, cwd=cwd, check=True, text=True, env=env,
                           stdout=subprocess.PIPE if capture else None).stdout
 
 
-def rust(work=ROOT / "rust", *opts):
+def rust(work=ROOT / "rust", *opts, env=None):
     artifacts = run("cargo", "build", "--release", "--offline", "--locked",
-                    "-p", "exact-layout", "--message-format=json", *opts, cwd=work, capture=True)
+                    "-p", "exact-layout", "--message-format=json", *opts, cwd=work, capture=True, env=env)
     libs = {a["target"]["name"]: Path(f) for a in map(json.loads, artifacts.splitlines())
             if a["reason"] == "compiler-artifact" for f in a["filenames"] if f.endswith(".rlib")}
     return ["--edition=2024", "-Copt-level=3", "-Cpanic=abort", "-Ccodegen-units=1",
@@ -41,12 +41,13 @@ def verify(path, target):
     approved = report["lean_approved_sites"]
     total = report["lean_total_sites"]
     print(f"{path.stem} {target} Lean {approved}/{total} approved, {total-approved} residual")
+    return dict(approved=approved, total=total, residual=total-approved)
 
 
 def build(src, target, args):
     data = run(LASER, "build", src, "--target=" + target, "--release", "--lean",
                *args, "--json", capture=True)
-    (OUT / f"{src.stem}-{target}-build.json").write_text(data)
+    (src.parent / f"{src.stem}-{target}-build.json").write_text(data)
     assert json.loads(data)["ok"]
 
 

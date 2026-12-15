@@ -3,28 +3,28 @@ gpu/device/src/bin/frames.rs,27,src,partial,1,javascript.lsrk,Host filesystem an
 gpu/device/src/coverage.rs,140,src,partial,1,tests/test_wire.lsrk wire.lsrk,Native corpus and truncations. Drop and malformed seeds pending
 gpu/device/src/javascript.rs,58,src,complete,1,javascript.lsrk,Browser schema and all 827 frames
 gpu/device/src/kept_tests.rs,308,test,partial,1,oracle/validate_replay.lsrk,Native vectors including all generated scenes. Three arm pending
-gpu/device/src/lib.rs,207,src,partial,1,pacing.lsrk,Outcome only
+gpu/device/src/lib.rs,207,src,complete,1,recorder.lsrk pacing.lsrk,Recorder sessions and ordered poll. Host supplies device implementations
 gpu/device/src/lifecycle.rs,155,src,complete,1,lifecycle.lsrk,Action and exact error text
 gpu/device/src/lifecycle_tests.rs,33,test,complete,1,tests/test_lifecycle.lsrk,Two source seeds
 gpu/device/src/pacing.rs,250,src,partial,1,pacing.lsrk,Serial wake only. Host threading and executor dispatch remain
 gpu/device/src/refusal_tests.rs,63,test,partial,1,oracle/validate_replay.lsrk,Refusal inputs. Corpus assembly stays in Rust
-gpu/device/src/replies.rs,142,src,partial,1,wire.lsrk schema.lsrk,Specific malformed structural seeds pending
+gpu/device/src/replies.rs,142,src,complete,1,wire.lsrk schema.lsrk javascript.lsrk,Malformed inputs and exact schema
 gpu/device/src/run_tests.rs,393,test,partial,1,oracle/validate_replay.lsrk,Native vector replay. Pilot batch pending
 gpu/device/src/shader.rs,50,src,complete,1,shader.lsrk schema.lsrk wire.lsrk,Plain reflection records and 32-byte key
 gpu/device/src/types.rs,446,src,partial,1,types.lsrk schema.lsrk,Descriptor helpers and picture pending
-gpu/device/src/validate.rs,745,src,partial,1,validate.lsrk render.lsrk errors.lsrk,Native preflight callback and command view projection remain
+gpu/device/src/validate.rs,745,src,complete,1,validate.lsrk render.lsrk errors.lsrk view.lsrk,Explicit preflight step and projection. Native extension supplied by host
 gpu/device/src/validate/commands.rs,461,src,complete,1,commands.lsrk bindings.lsrk render.lsrk,Ordered checks. See vectors
 gpu/device/src/validate/table.rs,253,src,complete,1,table.lsrk,Indexed metadata and staged commits. Generation arena reclamation
 gpu/device/src/validate_compute.rs,348,src,complete,1,compute.lsrk bindings.lsrk commands.lsrk,Dispatch and resource checks
 gpu/device/src/validation_tests.rs,1215,test,partial,1,oracle/validate_replay.lsrk,Native validation vectors. Private draw fixture and direct sampler pending
-gpu/device/src/wire.rs,580,src,partial,1,wire.lsrk schema.lsrk,Tree and live codecs. Large allocation tests pending
+gpu/device/src/wire.rs,580,src,complete,1,wire.lsrk schema.lsrk,Tree and live codecs. Caller lends backing storage
 gpu/device/tests/acceptance.rs,296,test,partial,1,tests/test_lifecycle.lsrk,Rest test only
 gpu/device/tests/compressed.rs,442,test,partial,1,tests/compressed.lsrk,Metrics only
 gpu/device/tests/compute.rs,645,test,partial,1,oracle/validate_replay.lsrk,Native validation replay. Pilot pending
 gpu/device/tests/lifecycle.rs,118,test,complete,1,tests/test_lifecycle.lsrk,All 384 pairs and overlap sequence
 gpu/device/tests/order.rs,567,test,partial,1,oracle/validate_replay.lsrk,Native exact reason comparisons. Pilot pending
 gpu/device/tests/pacing.rs,278,test,partial,1,tests/test_pacing.lsrk,No thread or callback runtime
-gpu/device/tests/replies.rs,85,test,untouched,0,,
+gpu/device/tests/replies.rs,85,test,partial,1,recorder.lsrk oracle/session.lsrk,Recorder and reply bytes matched natively
 gpu/device/tests/support/mod.rs,23,test,partial,1,oracle/validate_replay.lsrk,Whole versus cached checks. Pilot pending
 gpu/device/tests/surfaces.rs,50,test,partial,1,oracle/validate_replay.lsrk,Native attachments. Pilot pending
 gpu/device/tests/wire_bounds.rs,99,test,partial,1,oracle/validate_replay.lsrk,Validation only. Recorder pending
