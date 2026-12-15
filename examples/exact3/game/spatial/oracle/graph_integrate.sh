@@ -11,3 +11,5 @@ cp "$here/oracle/meter.rs" spatial/examples/meter_abi/main.rs
 cp "$here/oracle/adapter/meter.rs" spatial/examples/meter_abi/body.rs
 cargo run --offline --locked -p exact-game-spatial --example meter_abi -- "$dir/meter/integrated"
 cmp "$dir/meter/data" "$dir/meter/integrated"
+cp "$here/oracle/adapter/exact.rs" spatial/tests/graph_abi/exact.rs
+cargo test --offline --locked -p exact-game-spatial --test graph_abi extremes:: -- --test-threads=1 2>&1 | tee "$dir/exact-integration.log"

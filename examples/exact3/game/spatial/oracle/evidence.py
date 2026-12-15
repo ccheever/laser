@@ -80,19 +80,25 @@ for mutant in ['meter']:
     assert 'FAIL test_space_meter' in read(mutant+'_mutant.log')
 checks['commands'].append('source oracle/meter.sh')
 checks['meter']=dict(three_arm_tests=1,mutations_rejected=1)
+assert parity('exact.log')==9
+for mutant in ['carry', 'subnormal', 'root_bound']:
+    assert 'FAIL test_space_exact' in read(mutant+'_mutant.log')
+checks['commands'].append('source oracle/exact.sh')
+checks['exact']=dict(three_arm_tests=9,mutations_rejected=3)
 checks['total_three_arm_tests_excluding_controls']=sum([
     checks['three_arm_tests'],checks['portable_three_arm_tests'],checks['script']['ticks'],
     checks['script']['hash'],checks['extra_checks'],checks['example_checks'],
-    checks['members']['grouped'],checks['narrowing']['three_arm_tests'],checks['persistent_graph']['three_arm_tests'],checks['cell_table']['three_arm_tests'],checks['search']['three_arm_tests'],checks['front']['three_arm_tests'],checks['meter']['three_arm_tests']])
+    checks['members']['grouped'],checks['narrowing']['three_arm_tests'],checks['persistent_graph']['three_arm_tests'],checks['cell_table']['three_arm_tests'],checks['search']['three_arm_tests'],checks['front']['three_arm_tests'],checks['meter']['three_arm_tests'],checks['exact']['three_arm_tests']])
 checks['total_mutations_rejected']=sum([checks['runtime_mutations_rejected'],
-    checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected'],checks['cell_table']['mutations_rejected'],checks['search']['mutations_rejected'],checks['format_mutants'],checks['front']['mutations_rejected'],checks['meter']['mutations_rejected']])
-assert checks['total_three_arm_tests_excluding_controls']==558
-assert checks['total_mutations_rejected']==37
-assert counts('integration.log')==190 and counts('graph-integration.log')==1
+    checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected'],checks['cell_table']['mutations_rejected'],checks['search']['mutations_rejected'],checks['format_mutants'],checks['front']['mutations_rejected'],checks['meter']['mutations_rejected'],checks['exact']['mutations_rejected']])
+assert checks['total_three_arm_tests_excluding_controls']==567
+assert checks['total_mutations_rejected']==40
+assert counts('integration.log')==199 and counts('graph-integration.log')==1
 assert counts('meter-work.log')==1
+assert counts('exact-integration.log')==9
 e['rungs']['3']={'commands':['bash oracle/integrate.sh','cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer','cargo run --release --offline --locked -p exact-game-spatial --example check_readings -- lines.bin','cargo run --release --offline --locked -p exact-game-spatial --example geometry'],
                  'scope':'Shape, grid arithmetic and persistent overlap graph, cell tables, membership runs, shared query jobs, nearest frontiers and ray traversal. Rust maintains the ECS, index and query callbacks.',
-                 'formatted_lines':72,'graph_trace':1,'meter_adapter_cases':1,'passed':190,'spatial':123,'steer':65,'ignored_in_steer':2,
+                 'formatted_lines':72,'graph_trace':1,'meter_adapter_cases':1,'exact_adapter_cases':9,'passed':199,'spatial':123,'steer':65,'ignored_in_steer':2,
                  'geometry':read('integration.log').strip().splitlines()[-1],
-                 'adapters':['oracle/adapter/spatial.patch','oracle/adapter/overlap.rs','oracle/adapter/members.rs','oracle/adapter/cells.rs','oracle/adapter/search.rs','oracle/adapter/readings.rs','oracle/adapter/meter.rs','oracle/adapter/near.rs']}
+                 'adapters':['oracle/adapter/spatial.patch','oracle/adapter/overlap.rs','oracle/adapter/members.rs','oracle/adapter/cells.rs','oracle/adapter/search.rs','oracle/adapter/readings.rs','oracle/adapter/meter.rs','oracle/adapter/exact.rs','oracle/adapter/near.rs']}
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

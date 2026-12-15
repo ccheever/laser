@@ -1,0 +1,63 @@
+fn game_space_check_big(data: Slice[u8], at: u32, v: Slice[u32]) -> bool:
+	facets no_gc
+	for i in 0..<20:
+		if data.read_u32_le(at+i*4)!=v[i]: return false
+	return true
+
+fn game_space_exact_trace(data: Slice[u8]) -> u32:
+	facets no_gc
+	var a: FixedArray[u32, 20]=fixed_new()
+	var b: FixedArray[u32, 20]=fixed_new()
+	var c: FixedArray[u32, 20]=fixed_new()
+	for i in 0..<8:
+		let j=i*574
+		let x=f32_from_bits(data.read_u32_le(j))
+		let y=f32_from_bits(data.read_u32_le(j+4))
+		let z=f32_from_bits(data.read_u32_le(j+8))
+		let at=j+12
+		if not game_space_big_of(x:, edit dst: a.as_mut_slice()) or not game_space_check_big(data:, at:, v: a.as_slice()): return 10+i
+		if not game_space_big_of(x: y, edit dst: b.as_mut_slice()) or not game_space_check_big(data:, at: at+80, v: b.as_slice()): return 20+i
+		if not game_space_big_calc(a: a.as_slice(), b: b.as_slice(), op: 0, edit dst: c.as_mut_slice()) or not game_space_check_big(data:, at: at+160, v: c.as_slice()): return 30+i
+		if game_space_big_cmp(a: a.as_slice(), b: b.as_slice())<0:
+			if not game_space_big_calc(a: b.as_slice(), b: a.as_slice(), op: 1, edit dst: c.as_mut_slice()): return 40+i
+		else:
+			if not game_space_big_calc(a: a.as_slice(), b: b.as_slice(), op: 1, edit dst: c.as_mut_slice()): return 50+i
+		if not game_space_check_big(data:, at: at+240, v: c.as_slice()): return 60+i
+		if not game_space_big_calc(a: a.as_slice(), b: b.as_slice(), op: 2, edit dst: c.as_mut_slice()) or not game_space_check_big(data:, at: at+320, v: c.as_slice()): return 70+i
+		var lo=SpacePoint3(x:, y:, z:)
+		var hi=SpacePoint3(x: y, y: z, z: x)
+		if x>y:
+			lo.x=y
+			hi.x=x
+		if y>z:
+			lo.y=z
+			hi.y=y
+		if z>x:
+			lo.z=x
+			hi.z=z
+		if not game_space_big_diff(a: hi.x, b: lo.x, edit dst: c.as_mut_slice()) or not game_space_check_big(data:, at: at+400, v: c.as_slice()): return 80+i
+		let p=SpacePoint3(x: z, y: x, z: y)
+		if not game_space_big_near(lo:, hi:, p:, edit dst: c.as_mut_slice()) or not game_space_check_big(data:, at: at+480, v: c.as_slice()): return 90+i
+		var d=f32_from_bits(f32_to_bits(x)&0x7fffffff)
+		if f32_to_bits(d)==0x7f7fffff: d=1.0
+		if game_space_big_rounds(d:, square: c.as_slice())!=as_u32(data[at+560]): return 100+i
+		if not game_space_big_calc(a: a.as_slice(), b: a.as_slice(), op: 2, edit dst: c.as_mut_slice()): return 110+i
+		if game_space_big_rounds(d:, square: c.as_slice())!=as_u32(data[at+561]): return 120+i
+	return 0
+
+pub fn test_space_exact_limits() -> u32:
+	facets no_gc
+	var x: FixedArray[u32, 20]=fixed_new()
+	var y: FixedArray[u32, 20]=fixed_new()
+	var dst: FixedArray[u32, 20]=fixed_new()
+	dst[0]=17
+	for i in 0..<20: x[i]=0xffffffff
+	y[0]=2
+	if game_space_big_calc(a: x.as_slice(), b: y.as_slice(), op: 2, edit dst: dst.as_mut_slice()): return 1
+	if game_space_big_calc(a: x.as_slice(), b: y.as_slice(), op: 0, edit dst: dst.as_mut_slice()): return 2
+	if game_space_big_calc(a: y.as_slice(), b: x.as_slice(), op: 1, edit dst: dst.as_mut_slice()): return 3
+	if game_space_big_of(x: f32_from_bits(0x7f800000), edit dst: dst.as_mut_slice()): return 4
+	if game_space_big_diff(a: -1.0, b: 1.0, edit dst: dst.as_mut_slice()): return 5
+	if game_space_big_of(x: 1.0, edit dst: dst.as_mut_slice().take_mut(19)): return 6
+	if dst[0]!=17: return 7
+	return 0

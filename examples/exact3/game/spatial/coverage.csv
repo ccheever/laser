@@ -24,7 +24,7 @@ game/spatial/tests/spatial/crowd.rs,358,test,partial,1,oracle/large.py near.lsrk
 game/spatial/tests/spatial/dense.rs,325,test,partial,2,cells.lsrk oracle/extra.py,96 movement steps with batched and individual requests. Work laws in Rust
 game/spatial/tests/spatial/digest.rs,28,test,partial,2,digest.lsrk oracle/script_vectors.py,Native and Wasm pinned answer digest. AxisBox seed pending
 game/spatial/tests/spatial/edges.rs,139,test,partial,2,oracle/replay.py oracle/replay.lsrk,104 edge requests. Debug work and seeds in Rust
-game/spatial/tests/spatial/exact.rs,133,test,partial,2,oracle/replay.py query.lsrk,Exact oracle comparisons via extremes. Big integer checker remains Rust
+game/spatial/tests/spatial/exact.rs,133,test,replayed,3,exact.lsrk oracle/exact.lsrk,All 640-bit operations and refusal paths. Additional integration runs all nine extremes cases with a K arithmetic adapter.
 game/spatial/tests/spatial/extremes.rs,560,test,partial,2,oracle/replay.py oracle/invalid.lsrk,3616 scale requests plus 17 invalid and 17 narrowing calls. Debug seeds and diagnostic text in Rust
 game/spatial/tests/spatial/fallback.rs,127,test,partial,1,oracle/fallback.py batch.lsrk,10420 native answers. Work sharing and storage bounds in Rust
 game/spatial/tests/spatial/filtered.rs,214,test,partial,2,oracle/extra.py oracle/large.py,Mask edits and reuse plus large filtered answers. Rust work laws
