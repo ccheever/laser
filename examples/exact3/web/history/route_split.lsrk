@@ -413,10 +413,10 @@ fn web_history_width(s: Slice[u8]) -> u64:
 		at=as_u32(c>>32)
 	if start>=end: return 0
 	let tail=s.tail(start)
-	var out: FixedArray[u64,1]=fixed_new()
-	if base_float(s: tail.take(end-start), single: false, edit dst: out.as_mut_slice())!=0: return 0
-	if out[0]>=0x7ff0000000000000: return 0
-	return out[0]
+	var bits: FixedArray[u64,1]=fixed_new()
+	if base_float(s: tail.take(end-start), single: false, edit dst: bits.as_mut_slice())!=0: return 0
+	if bits[0]>=0x7ff0000000000000: return 0
+	return bits[0]
 
 @export_abi
 pub fn web_split_site(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:

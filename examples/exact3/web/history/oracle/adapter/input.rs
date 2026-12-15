@@ -236,3 +236,17 @@ impl Input {
         input
     }
 }
+impl Input {
+    pub fn depths(plan:&crate::plan::Plan,slots:&crate::routes::InstanceSlots<'_>,enabled:bool)->Self {
+        let mut a=Self::new(&[plan.arms.len() as u32,enabled as u32]);
+        for (i,arm) in plan.arms.iter().enumerate(){
+            let region=plan.region(arm.region);
+            let frame=plan.component_def_frames.iter().any(|df|plan.component_def(df.def).arm.0 as usize==i);
+            a.m.extend([region.arm.map_or(0,|a|a.0+1),(region.kind==exact_plan::RegionKind::Each) as u32,frame as u32]);
+        }
+        for (i,&id) in crate::resource::slots(plan).iter().enumerate(){
+            a.m.extend([plan.slots[id as usize].owner.map_or(0,|a|a.0+1),slots.kept_depth(i).map_or(0,|n|n as u32+1)]);
+        }
+        a
+    }
+}

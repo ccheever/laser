@@ -24,7 +24,11 @@ def collect(run):
     add('web_settings.rs',Path('oracle/adapter/settings.rs').read_text())
     add('route_scroll.rs',Path('oracle/adapter/scroll.rs').read_text())
     add('route_kept.rs',Path('oracle/kept.rs').read_text())
-    add('route_instances.rs',Path('oracle/instances.rs').read_text())
+    # Take the two private statements verbatim, with the same plan and slots.
+    raw=(rust/'web/src/route_instances.rs').read_text()
+    depth=raw[raw.index('    let reached ='):raw.index('    if !plan.facts.flat_view.get()')]
+    locals_=raw[raw.index('    let locals ='):raw.index('    if locals {')]
+    add('route_instances.rs',Path('oracle/instances.rs').read_text().replace('// DEPTH',depth).replace('// LOCALS',locals_))
     add('routes.rs',Path('oracle/probe.rs').read_text().replace('// PERSIST',Path('oracle/persist.rs').read_text()))
     trace=work/'calls.tsv'
     trace.write_text('')

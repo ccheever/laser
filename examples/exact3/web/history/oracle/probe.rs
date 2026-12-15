@@ -171,6 +171,7 @@ component App:
             Input::split_site(plan,i).record("split_site",&flags);
         }
         kept::sample_kept(plan);
+        route_instances::sample_depths(plan);
         sample_tabs(plan);
         let plain=crate::census::Census::default();
         let flags=[crate::web_persist::has_persisted_slots(plan) as u8];

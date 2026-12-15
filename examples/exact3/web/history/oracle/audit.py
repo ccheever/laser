@@ -3,7 +3,7 @@ import os,subprocess,sys,shlex
 from pathlib import Path
 work=Path(os.environ['TMPDIR'])/'audit'
 work.mkdir(exist_ok=True)
-groups=dict(bytes="persist_commit persist_init tab_emit window_hash",route_moves='stores_live',route_instances='route_instances',
+groups=dict(bytes="persist_commit persist_init tab_emit window_hash",route_moves='stores_live',route_instances='route_instances instance_depths',
     route_fragments="fragment_href fragment_link",route_window='window_hash window_enabled window_emit route_split_emit',web_keep='keep_indices web_keep_emit keep_wire keep_digest',
     web_persist='persist_init persist_commit persist_slots persist_emit',web_settings='settings_read persist_emit',
     route_kept='kept_wire route_kept_emit',route_scroll='scroll_selector route_scroll_emit',

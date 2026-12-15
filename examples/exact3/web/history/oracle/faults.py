@@ -52,6 +52,11 @@ def mutate(body,tests,work):
         ('kept_wire','if m[0]==1: n=web_history_add(edit dst:, pos: n, s: b"keptFinish','if m[0]==0: n=web_history_add(edit dst:, pos: n, s: b"keptFinish'),
         ('persist_slots','m[2+m[i]]==1','m[2+m[i]]!=1'),('persist_emit','persistHydrate(i,def)','persistHydrateX(i,def)'),
         ('settings_read','b"exact:settings:"','b"other:settings:"'),
+        ('fragment_link','if m[5+id*2]!=0','if m[5+id*2]==0'),
+        ('keep_indices','m[at]!=1','m[at]==1'),
+        ('tab_select','if (role&2)==0','if (role&2)!=0'),
+        ('split_style','@container exact-split','@container exact-test'),
+        ('split_site','if width!=0','if width==0'),
         ('scroll_selector','b"[data-k^=n"','b"[data-k^=z"'),
         ('route_scroll_emit','routeScrollEpoch=0','routeScrollEpoch=1')]
     checked=set()
