@@ -7,3 +7,77 @@ fn gs_replay_names(data: Slice[u8]) -> bool:
 		if gs_named(name)!=data.read_u64_le(i): return false
 		i+=12+n
 	return i==data.len
+
+fn gs_replay_bundle(data: Slice[u8]) -> bool:
+	let n=data.read_u32_le(20)
+	let bytes=data.tail(24).take(n)
+	let result=gs_bundle(bytes)
+	if result.status!=0 or result.end!=bytes.len: return false
+	if result.format!=data.read_u32_le(0) or result.hz!=data.read_u32_le(4): return false
+	if bytes.read_u32_le(result.schemas)!=data.read_u32_le(8): return false
+	if bytes.read_u32_le(result.parts)!=data.read_u32_le(12): return false
+	if bytes.read_u32_le(result.tables)!=data.read_u32_le(16): return false
+	let expected=data.tail(24+n)
+	for i in 0..<expected.len:
+		let value=gs_bundle(bytes.take(i))
+		if (value.status==0)!=(expected[i]!=0): return false
+	return true
+
+fn gs_replay_corrupt(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		let n=data.read_u32_le(at)
+		let b=gs_bundle(data.tail(at+4).take(n))
+		if b.status==0: return false
+		at+=4+n
+	return true
+
+fn gs_replay_search(data: Slice[u8]) -> bool:
+	facets fuel
+	var keys: FixedArray[u64, 64]=fixed_new()
+	let n=data.read_u32_le(0)
+	var at: u32=4
+	for i in 0..<n:
+		keys[i]=data.read_u64_le(at)
+		at+=8
+	let ids=keys.as_slice().take(n)
+	while at<data.len:
+		let p=gs_search(keys: ids, key: data.read_u64_le(at), scan: false)
+		if p.index!=data.read_u32_le(at+8): return false
+		at+=12
+	return true
+
+fn gs_replay_paths(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		let n=data.read_u32_le(at)
+		let path=data.tail(at+21).take(n)
+		if gs_is_path(path)!=(data[at+4]!=0): return false
+		if gs_roll_kind()!=data.read_u64_le(at+5): return false
+		if gs_keyed(path)!=data.read_u64_le(at+13): return false
+		at+=21+n
+	return true
+
+fn gs_replay_distance(data: Slice[u8]) -> bool:
+	facets fuel
+	var row: FixedArray[u32, 64]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let n=as_u32(data[at])
+		let m=as_u32(data[at+1])
+		let a=data.tail(at+3).take(n)
+		let b=data.tail(at+3+n).take(m)
+		if gs_distance(a:, b:, edit row: row.as_mut_slice())!=as_u32(data[at+2]): return false
+		at+=3+n+m
+	return true
+
+fn gs_replay_header(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		let d=data.tail(at)
+		if gs_header(format: d.read_u32_le(0), hz: d.read_u32_le(4), rate: d.read_u32_le(8))!=d.read_u32_le(12): return false
+		at+=16
+	return true
