@@ -21,6 +21,13 @@ fn cl_col_test_port(ds, a, b, text, expect: Slice[u8]) -> bool:
   let result=data.as_slice()
   return cl_same(a: result.take(row[3]), b: text)
 
+fn cl_col_short_buffers(d: Slice[u32], edit data: Slice[u8], edit row: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if data.len<72: return false
+  for i in 0..<72:
+    if cl_check_collection_port(decls: d, first: b"a", second: b"b", edit data: data.take_mut(i), edit row:)!=2: return false
+  return true
+
 pub fn test_cl_col_port_capacity() -> bool:
   facets no_gc, fuel
   var ds: FixedArray[u32,12]=fixed_new()
@@ -41,8 +48,7 @@ pub fn test_cl_col_port_capacity() -> bool:
   if cl_check_collection_port(decls: d, first: b"\xff", second: b"b", edit data: data.as_mut_slice(), edit row: row.as_mut_slice())!=5: return false
   var short: FixedArray[u32,8]=fixed_new()
   if cl_check_collection_port(decls: d, first: b"a", second: b"b", edit data: data.as_mut_slice(), edit row: short.as_mut_slice())!=2: return false
-  for i in 0..<72:
-    if cl_check_collection_port(decls: d, first: b"a", second: b"b", edit data: data.as_mut_slice().take_mut(i), edit row: row.as_mut_slice())!=2: return false
+  if not cl_col_short_buffers(d:, edit data: data.as_mut_slice(), edit row: row.as_mut_slice()): return false
   if row[0]!=42: return false
   if cl_check_collection_port(decls: d, first: b"a", second: b"b", edit data: data.as_mut_slice(), edit row: row.as_mut_slice())!=1: return false
   let size=row[3]
