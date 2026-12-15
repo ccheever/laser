@@ -217,6 +217,24 @@ fn request(d: &contract_syntax::SourceDecl) {
                 "{d:?}"
             );
             assert_eq!(["", "json", "graphql"][row[1] as usize], f.body, "{d:?}");
+            if let Some(pg) = f.paging {
+                assert_eq!(row[10], u32::from(pg.max_pages), "{d:?}");
+                if let Some((cursor, name)) = pg.body_cursor() {
+                    assert_eq!(row[9], 2);
+                    let at = row[11] as usize * 16;
+                    let field = |i| {
+                        as_text(
+                            &p.data[p.rows[at + i] as usize
+                                ..(p.rows[at + i] + p.rows[at + i + 1]) as usize],
+                        )
+                    };
+                    assert_eq!((field(5), field(11)), (cursor, name), "{d:?}");
+                } else {
+                    assert_eq!(row[9], 1);
+                }
+            } else {
+                assert_eq!(row[9], 0);
+            }
             assert_eq!(row[15] as usize, f.headers.len(), "{d:?}");
             for (i, (name, value)) in f.headers.iter().enumerate() {
                 let at = row[16 + i] as usize * 16;
@@ -314,6 +332,37 @@ fn main() {
         .unwrap()
         .sources
         .remove(0);
+    // Exercise every percent-encoded byte pair, including incomplete
+    // UTF-8 prefixes. Both readers receive the same URL and query name.
+    let mut paging = d.clone();
+    paging.lines.truncate(1);
+    for (key, words) in [
+        ("pointer", vec![Quoted("/items".into())]),
+        (
+            "next",
+            vec![
+                Bare("from".into()),
+                Quoted("/cursor".into()),
+                Bare("query".into()),
+                Quoted("�".into()),
+            ],
+        ),
+    ] {
+        let mut span = d.span;
+        span.line += crate::pack::count(paging.lines.len()) + 1;
+        paging.lines.push(SourceLine {
+            key: key.into(),
+            span,
+            words,
+        });
+    }
+    for pair in 0..=u16::MAX {
+        let [a, b] = pair.to_be_bytes();
+        paging.lines[0].words[0] = Quoted(format!("https://example.com/?%{a:02X}%{b:02X}=1"));
+        paging.lines[2].words[3] = Quoted(String::from_utf8_lossy(&[a, b]).into_owned());
+        request(&paging);
+    }
+    println!("{} paging byte pairs", u32::from(u16::MAX) + 1);
     let mut words = [0; 1024];
     let mut bytes = [0; 2048];
     let mut count = 0usize;

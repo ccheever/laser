@@ -4,7 +4,7 @@ import hashlib, json, os, platform, re, shutil, subprocess, sys
 from join import src, library, parts
 from focus import focus
 from replay import replay
-from campaign import committed
+from campaign import sample
 
 env = os.environ
 native_only = sys.argv[1:]==['k']
@@ -195,7 +195,7 @@ assert raw==(oracle/'vectors.tsv').read_text(), 'Rust vector drift'
 tests=replay(raw)
 # The isolated Rust build uses the generated static library. The parity
 # builds that run alongside it have different input and output names.
-(work/'reference.rs').write_text(fetch[:fetch.index('type Signatures')]+fetch[fetch.index('fn pointer_ok'):fetch.index('#[cfg(test)]')])
+(work/'reference.rs').write_text(fetch[:fetch.index('type Signatures')].replace('    paging: Option<Paging>,','    pub(crate) paging: Option<Paging>,')+fetch[fetch.index('fn pointer_ok'):fetch.index('#[cfg(test)]')])
 driver('generated',*deps,'-L.', '-lstatic=sources')
 generated=run('./generated',log='generated')
 print(generated,flush=True)
@@ -237,10 +237,23 @@ timings=re.findall(r'^json-us (\d+) (asc|desc) (\d+) (\d+) (\d+) (\d+)$',generat
 assert len(timings)==10
 ev['rung2']['json_min_us']=[dict(keys=int(n),order=order,bytes=int(size),rust_rewrite=int(rust),
     k_substitute=int(sub),k_rewrite=int(mark)) for n,order,size,rust,sub,mark in timings]
+ev['rung2']['paging_byte_pairs']=int(re.search(r'(\d+) paging byte pairs',generated)[1])
 ev['rung2']['request_reasons']=list(map(int,re.findall(r'\d+',re.search(r'request reasons (.*)',generated)[1])))
 ev['rung2']['request_orders']=json.loads('['+re.search(r'request orders \{(.*)\}',generated)[1]+']')
-ev['rung2']['sampled_campaign']=dict(command='python3 -B oracle/mutate.py',file='oracle/kmutate.tsv',
-    sha256=digest((oracle/'kmutate.tsv').read_text()),**committed())
+# The lead also runs a reduced stage containing just contract/lower and
+# the published base snapshots. That stage has no compiler Cargo workspace.
+fresh=None
+if (src.parents[4]/'crates/laser-pilot/Cargo.toml').is_file() and shutil.which('kmutate'):
+    env.update(CL_FAULTS='40', CL_JOBS='2')
+    run(sys.executable,'-B',oracle/'mutate.py',log='campaign')
+    fresh=target/'sources-mutation/kmutate.tsv'
+    print('Executed kmutate sample',sample(fresh),flush=True)
+else:
+    print('No kmutate or compiler workspace. Validated archived sample only.',flush=True)
+ev['rung2']['sampled_campaign']=dict(executed=fresh is not None,file='oracle/kmutate.tsv',
+    sha256=digest((oracle/'kmutate.tsv').read_text()),**sample(fresh))
+if fresh is not None:
+    ev['rung2']['sampled_campaign']['command']='CL_FAULTS=40 CL_JOBS=2 python3 -B oracle/mutate.py'
 ev['rung2']['rust_baseline']=['rustc --edition=2024 -Cpanic=abort baseline.rs with Cargo artifacts','./baseline']
 ev['rung3']=json.loads((work/'integration.json').read_text())
 print((work/'adapter.log').read_text(),flush=True)
