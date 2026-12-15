@@ -1,0 +1,390 @@
+use crate::kernel::*;
+
+use crate::{MediaKind, PhotosError, PhotosSession, PACKAGE_ID};
+use exact_module_door::lease::{Admission, HostCoordinatorRegistry, LeaseId, WaiterId};
+use exact_module_door::{CallOrigin, DoorError, ModuleDoor};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value as Json};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum DoorCallOutcome {
+    Settled(Json, Woken),
+    Queued { request_id: u64, waiter: WaiterId },
+}
+
+pub type Woken = Vec<(u64, LeaseId)>;
+
+pub const MAX_SCHEMA_SELECTION: usize = 64;
+
+pub const DEFAULT_MAX_FILE_BYTES: u64 = 50 * 1024 * 1024;
+
+pub const ALLOWED_IMAGE_MIMES: &[&str] = &[
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/heic",
+    "image/heif",
+    "image/gif",
+];
+
+pub const ALLOWED_VIDEO_MIMES: &[&str] = &["video/mp4", "video/quicktime", "video/webm"];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PickPolicy {
+    pub max_count: usize,
+    pub max_bytes_per_item: u64,
+    pub allow_images: bool,
+    pub allow_videos: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PickedAttachment {
+    pub id: String,
+    pub kind: MediaKind,
+    pub mime_type: String,
+    pub byte_len: u64,
+    pub staged_path: PathBuf,
+}
+
+impl Default for PickPolicy {
+    fn default() -> Self {
+        let mut v = [0; 4];
+        assert_eq!(ph_default(&mut v).unwrap(), 0);
+        Self {
+            max_count: v[0] as usize,
+            max_bytes_per_item: v[1],
+            allow_images: v[2] != 0,
+            allow_videos: v[3] != 0,
+        }
+    }
+}
+fn mime(s: &str, bytes: u64, p: &PickPolicy) -> Result<(MediaKind, String), PhotosError> {
+    let mut buf = vec![0; s.len() + 100];
+    let v = ph_mime(
+        s.as_bytes(),
+        bytes,
+        p.max_bytes_per_item,
+        p.allow_images,
+        p.allow_videos,
+        &mut buf,
+    )
+    .unwrap();
+    buf.truncate(v as u32 as usize);
+    let text = String::from_utf8(buf).unwrap();
+    match v >> 32 {
+        1 => Ok((MediaKind::Image, text)),
+        2 => Ok((MediaKind::Video, text)),
+        3 => Err(PhotosError::UnsupportedMime(text)),
+        4 => Err(PhotosError::FileTooLarge {
+            bytes,
+            limit: p.max_bytes_per_item,
+        }),
+        _ => unreachable!(),
+    }
+}
+pub fn validate_mime_and_size(
+    s: &str,
+    bytes: u64,
+    p: &PickPolicy,
+) -> Result<MediaKind, PhotosError> {
+    mime(s, bytes, p).map(|v| v.0)
+}
+fn message(tag: u32, s: &str) -> String {
+    let mut dst = vec![0; s.len() + 160];
+    let n = ph_message(tag, s.as_bytes(), &mut dst).unwrap();
+    String::from_utf8(dst[..n as usize].to_vec()).unwrap()
+}
+type Reply = Result<Json, DoorError>;
+pub struct NativePhotosHost {
+    s: [u64; 6],
+    dir: PathBuf,
+    policy: PickPolicy,
+    loads: PhotosSession,
+    items: Vec<PickedAttachment>,
+    queue: Vec<u64>,
+    answered: [u64; 1],
+    unknown: Vec<String>,
+    resumed: Vec<(u64, Reply)>,
+}
+impl NativePhotosHost {
+    pub fn new(id: u64, generation: u64, root: impl AsRef<Path>, policy: PickPolicy) -> Self {
+        let mut s = [id, generation, policy.max_count as u64, 0, 0, 0];
+        let mut dst = [0; 80];
+        let n = ph_stage(&mut s, 0, &[], &[], 0, &mut dst).unwrap();
+        let dir = root
+            .as_ref()
+            .join(std::str::from_utf8(&dst[..n as usize]).unwrap());
+        Self {
+            s,
+            dir,
+            policy,
+            loads: PhotosSession::default(),
+            items: vec![],
+            queue: vec![0; 9],
+            answered: [0],
+            unknown: vec![],
+            resumed: vec![],
+        }
+    }
+    pub fn session_id(&self) -> u64 {
+        self.s[0]
+    }
+    pub fn generation(&self) -> u64 {
+        self.s[1]
+    }
+    pub fn is_destroyed(&self) -> bool {
+        self.s[5] != 0
+    }
+    pub fn staging_dir(&self) -> &Path {
+        &self.dir
+    }
+    pub fn staged_attachments(&self) -> &[PickedAttachment] {
+        &self.items[..self.s[3] as usize]
+    }
+    pub fn stage_picked_bytes(
+        &mut self,
+        request: u64,
+        id: &str,
+        s: &str,
+        bytes: &[u8],
+        uri: Option<&str>,
+    ) -> Result<PickedAttachment, PhotosError> {
+        match ph_stage(&mut self.s, 1, id.as_bytes(), &[], 0, &mut []).unwrap() {
+            1 => return Err(PhotosError::Destroyed),
+            2 => return Err(PhotosError::InvalidAssetId(message(5, id))),
+            3 => {
+                return Err(PhotosError::SelectionLimitExceeded {
+                    count: self.s[3] as usize + 1,
+                    limit: self.s[2] as usize,
+                })
+            }
+            _ => {}
+        }
+        self.loads.begin_load(request, uri)?;
+        let mut saved = None;
+        let byte_len = bytes.len() as u64;
+        let mut mime_type = String::new();
+        let mut kind = MediaKind::Image;
+        let mut staged_path = PathBuf::new();
+        let mut event = 0;
+        loop {
+            event = ph_next(event, uri.is_some(), saved.is_some()).unwrap();
+            let r = match event {
+                1 => mime(s, byte_len, &self.policy).map(|(k, m)| {
+                    kind = k;
+                    mime_type = m;
+                }),
+                2 => match ph_stage(
+                    &mut self.s,
+                    2,
+                    &[],
+                    uri.unwrap().as_bytes(),
+                    kind as u32 + 1,
+                    &mut [],
+                )
+                .unwrap()
+                {
+                    4 => Err(PhotosError::UnsupportedMime(message(0, ""))),
+                    _ => Ok(()),
+                },
+                3 => fs::create_dir_all(&self.dir).map_err(|e| PhotosError::Io(e.to_string())),
+                4 => {
+                    let mut buf = [0; 300];
+                    let n = ph_stage(&mut self.s, 3, id.as_bytes(), &[], 0, &mut buf).unwrap();
+                    staged_path = self
+                        .dir
+                        .join(std::str::from_utf8(&buf[..n as usize]).unwrap());
+                    fs::write(&staged_path, bytes).map_err(|e| PhotosError::Io(e.to_string()))
+                }
+                5 => {
+                    self.loads.cancel_load(request);
+                    continue;
+                }
+                6 => {
+                    let item = PickedAttachment {
+                        id: id.into(),
+                        kind,
+                        mime_type,
+                        byte_len,
+                        staged_path,
+                    };
+                    self.items.push(item.clone());
+                    ph_stage(&mut self.s, 4, &[], &[], 0, &mut []).unwrap();
+                    return Ok(item);
+                }
+                7 => return Err(saved.unwrap()),
+                _ => unreachable!(),
+            };
+            saved = r.err();
+        }
+    }
+    fn queued(&mut self, op: u32, id: u64, action: u64) -> u64 {
+        loop {
+            let n = ph_queue(&mut self.queue, op, id, action).unwrap();
+            if n != u64::MAX {
+                return n;
+            }
+            self.queue.resize(self.queue.len() * 2, 0)
+        }
+    }
+    pub fn call_through_door(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        operation: &str,
+        args: BTreeMap<String, Json>,
+        owner: u64,
+        origin: CallOrigin,
+        active: bool,
+        fg: bool,
+    ) -> Result<DoorCallOutcome, DoorError> {
+        let action = ph_operation(self.is_destroyed(), operation.as_bytes()).unwrap();
+        if action == 4 {
+            return Err(DoorError::SessionDestroyed {
+                session_id: self.session_id(),
+            });
+        }
+        let (ctx, a) = d.admit_call(
+            c, PACKAGE_ID, operation, &args, owner, origin, active, fg, false, None, None,
+        )?;
+        let request_id = ctx.request_id;
+        if let Admission::Queued(waiter) = a {
+            let command = if action == 3 {
+                self.unknown.push(operation.into());
+                self.unknown.len() as u64 + 3
+            } else {
+                action
+            };
+            self.queued(1, request_id, command);
+            return Ok(DoorCallOutcome::Queued { request_id, waiter });
+        }
+        let r = self.run(action, operation);
+        let w = d.deliver_reply(c, request_id, &wire(&r))?;
+        let other = self.drain_woken(d, c, w);
+        r.map(|v| DoorCallOutcome::Settled(v, other))
+    }
+    fn run(&self, action: u64, name: &str) -> Reply {
+        if self.is_destroyed() {
+            return Err(DoorError::SessionDestroyed {
+                session_id: self.session_id(),
+            });
+        }
+        match action {
+            1 => Ok(Json::Array(
+                self.staged_attachments()
+                    .iter()
+                    .map(|v| {
+                        let mut dst = [0; 320];
+                        let n =
+                            ph_asset_json(v.id.as_bytes(), v.kind as u32 + 1, &mut dst).unwrap();
+                        serde_json::from_slice(&dst[..n as usize]).unwrap()
+                    })
+                    .collect(),
+            )),
+            2 => Err(DoorError::Custom {
+                code: message(1, ""),
+                message: message(2, ""),
+            }),
+            _ => Err(DoorError::Custom {
+                code: message(3, ""),
+                message: message(4, name),
+            }),
+        }
+    }
+    pub fn drain_woken(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        w: Woken,
+    ) -> Woken {
+        let mut other = vec![];
+        let mut wakes = Grants(vec![0; 10]);
+        wakes.extend(w);
+        while let Some((id, lease)) = wakes.next() {
+            let action = self.queued(2, id, 0);
+            if action == 0 {
+                if ph_forward(false, d.holds_grant(id, lease)).unwrap() {
+                    other.push((id, lease))
+                }
+                continue;
+            }
+            let mut r = self.run(
+                action,
+                if action > 3 {
+                    &self.unknown[action as usize - 4]
+                } else {
+                    ""
+                },
+            );
+            match d.deliver_reply(c, id, &wire(&r)) {
+                Ok(next) => wakes.extend(next),
+                Err(e) => r = Err(e),
+            }
+            let slot = ph_result(&mut self.answered, false).unwrap();
+            assert_eq!(slot, self.resumed.len() as u64);
+            self.resumed.push((id, r));
+        }
+        other
+    }
+    pub fn take_resumed(&mut self) -> Vec<(u64, Reply)> {
+        let count = ph_result(&mut self.answered, true).unwrap();
+        self.resumed.drain(..count as usize).collect()
+    }
+    pub fn cancel_queued(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        id: u64,
+    ) -> Option<Woken> {
+        if self.queued(2, id, 0) == 0 {
+            return None;
+        }
+        let w = d.cancel_call(c, id);
+        Some(self.drain_woken(d, c, w))
+    }
+    pub fn destroy_through_door(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+    ) -> Woken {
+        let mut w = vec![];
+        while self.queued(0, 0, 0) > 0 {
+            let id = self.queued(3, 0, 0);
+            self.queued(2, id, 0);
+            w.extend(d.cancel_call(c, id))
+        }
+        self.destroy();
+        w.retain(|&(id, lease)| ph_forward(false, d.holds_grant(id, lease)).unwrap());
+        w
+    }
+    pub fn destroy(&mut self) {
+        ph_stage(&mut self.s, 5, &[], &[], 0, &mut []).unwrap();
+        self.loads.destroy();
+        for v in self.items.drain(..) {
+            let _ = fs::remove_file(v.staged_path);
+        }
+        let _ = fs::remove_dir_all(&self.dir);
+    }
+}
+fn wire(r: &Reply) -> Result<Json, String> {
+    r.clone().map_err(|e| format!("{e:?}"))
+}
+
+// Rust lends the incoming grants. K owns the order and removal of each grant.
+struct Grants(Vec<u64>);
+impl Grants {
+    fn extend(&mut self, w: Vec<(u64, LeaseId)>) {
+        for (id, lease) in w {
+            while ph_wakes(&mut self.0, true, id, lease.0).unwrap() == 1 {
+                self.0.resize(4 + 2 * self.0.len(), 0)
+            }
+        }
+    }
+    fn next(&mut self) -> Option<(u64, LeaseId)> {
+        let i = ph_wakes(&mut self.0, false, 0, 0).unwrap() as usize;
+        (i != 0).then(|| (self.0[i], LeaseId(self.0[i + 1])))
+    }
+}

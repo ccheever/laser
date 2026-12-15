@@ -1,0 +1,79 @@
+const CL_ROLES_ID: Slice[u8]=b"lower-unknown-role"
+
+// Rust's split_ascii_whitespace excludes vertical tab.
+fn cl_roles_space(c: u8) -> bool:
+  facets no_gc
+  return c==32 or c==9 or c==10 or c==12 or c==13
+
+// Scan twice so a later valid fallback outranks an earlier abstract role.
+// The second scan only runs when a suggestion can affect the message.
+fn cl_roles_scan(text: Slice[u8], suggest: bool) -> u64:
+  facets no_gc, fuel
+  var i: u32=0
+  var first=CL_NONE
+  var last=CL_NONE
+  var candidate=CL_NONE
+  var lower: FixedArray[u8,64]=fixed_new()
+  while i<text.len:
+    if cl_roles_space(text[i]):
+      i+=1
+      continue
+    let at=i
+    while i<text.len and not cl_roles_space(text[i]):
+      i+=1
+    let n=i-at
+    if n>64: continue
+    for j in 0..<n:
+      lower[j]=cl_style_lower(text[at+j])
+    let bytes=lower.as_slice()
+    let word=bytes.take(n)
+    if suggest:
+      candidate=cl_spelling_similar_in(mode: 3, name: word, prior: candidate)
+    else:
+      if cl_tags_find(family: 4, name: word)!=CL_NONE: return 0
+      if first==CL_NONE and cl_tags_find(family: 5, name: word)!=CL_NONE:
+        first=at
+        last=i
+  if suggest: return as_u64(candidate)
+  return (as_u64(first)<<32)|as_u64(last)
+
+fn cl_roles_text(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let trim=cl_tags_trim(text)
+  if as_u32(trim>>32)==text.len: return 0
+  let known=cl_roles_scan(text:, suggest: false)
+  if known==0: return 0
+  var n=cl_put(edit dst:, pos: 0, part: b"`role=\"")
+  n=cl_put(edit dst:, pos: n, part: text)
+  n=cl_put(edit dst:, pos: n, part: b"\"`")
+  let at=as_u32(known>>32)
+  if at!=CL_NONE:
+    let prefix=text.take(as_u32(known))
+    n=cl_put(edit dst:, pos: n, part: b": `")
+    n=cl_put(edit dst:, pos: n, part: prefix.tail(at))
+    return cl_put(edit dst:, pos: n, part: b"` is an abstract role; ARIA forbids authors to write an abstract role")
+  n=cl_put(edit dst:, pos: n, part: b" has no concrete ARIA role")
+  let pick=as_u32(cl_roles_scan(text:, suggest: true))
+  if pick==CL_NONE or pick==CL_SPELL_AMBIGUOUS: return n
+  let table=CL_TAGS_DATA
+  let offsets=CL_TAGS_OFFSETS
+  let pos=offsets.read_u16_le(pick*2)
+  let letters=table.tail(pos+4)
+  n=cl_put(edit dst:, pos: n, part: b"; did you mean `")
+  n=cl_put(edit dst:, pos: n, part: letters.take(as_u32(table[pos+1])))
+  return cl_put(edit dst:, pos: n, part: b"`?")
+
+// The high word identifies the first failing node and thus its source span.
+// Zero succeeds. All bits set refuses an invalid projection or short buffer.
+@export_abi
+pub fn cl_roles_check(text: Slice[u8], nodes: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if cl_tags_expression(text:, nodes:)==CL_NONE: return 0xffffffffffffffff
+  let size=nodes.len/3
+  for i in 0..<size:
+    if nodes[i*3]==1:
+      let prefix=text.take(nodes[i*3+2])
+      let n=cl_roles_text(text: prefix.tail(nodes[i*3+1]), edit dst:)
+      if n==CL_NONE: return 0xffffffffffffffff
+      if n>0: return (as_u64(i)<<32)|as_u64(n)
+  return 0

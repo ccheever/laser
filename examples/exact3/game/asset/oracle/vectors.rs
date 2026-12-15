@@ -1,3 +1,4 @@
+include!("limits.rs");
 include!("state.rs");
 include!("fixtures.rs");
 use exact_game_asset::model_picture::{Encoding, CLASSES};
@@ -10,6 +11,7 @@ fn send(group: &str, row: &[u8]) {
 }
 fn main() {
     fixtures();
+    limits();
     seeded();
     state();
     tables();

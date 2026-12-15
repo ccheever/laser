@@ -40,8 +40,10 @@ fn lc_decode(bytes: Slice[u8], edit opened: Arena[LcOpen], edit value: LcResume)
 
 fn lc_encode(at: LcResume,opened: Arena[LcOpen],edit bytes: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	let n=7+3*at.length
-	if bytes.len/4<n: return false
+	let size=lc_record_bytes(at.length)
+	if size==LC_NONE or bytes.len<size: return false
+	if at.open>opened.len or at.length>opened.len-at.open: return false
+	let n=size/4
 	var cursor: FixedArray[u32,2]=fixed_new()
 	for i in 0..<n:
 		var v: u32=0
@@ -188,3 +190,14 @@ fn lc_take_back(boxes: Arena[LcBox],edit frame: LcFrame,old: Arena[LcColumn],ope
 		if not lc_link(edit pieces:,edit parent:,child: lc_borrow(f:,id:,x: f.x,y: f.y)): return LC_FULL
 	frame.retained+=n
 	return 1
+
+// The native host binding admits at most i32::MAX bytes per slice.
+fn lc_record_bytes(n: u32) -> u32:
+	facets no_gc
+	if n>178956968: return LC_NONE
+	return 28+n*12
+
+fn lc_more(column: u32,more: bool) -> u32:
+	facets no_gc
+	if more and column==LC_NONE: return 904
+	return 0

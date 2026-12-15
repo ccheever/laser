@@ -2,6 +2,7 @@ use exact_game_math::floor;
 include!(concat!(env!("S"),"/wrap.rs"));
 use exact_game_steer::*;
 fn main(){
+    format_vectors();
     tick_cases();
     for v in [0u64,0x266073a91a09ee08,u64::MAX] {
         println!("st_print_case(value: {v},text: b\"{v:#018x}\\x0a\")");
@@ -17,7 +18,7 @@ fn main(){
         let lit=[0.,0.,0.,d.x,d.y,d.z,q.x,q.y,q.z,q.w].into_iter().flat_map(f32::to_le_bytes).map(|x|format!("\\x{x:02x}")).collect::<String>();
         println!("st_roll_case(op: 3,p: 0,bytes: b\"{lit}\",roll: {roll})");
     }
-    for bits in [0x80000000,0x40490fda,0x40490fdb,0x40490fdc,0xc0490fdb,0x40c90fda,0x40c90fdb,0x41200000,0xc1200000] {
+    for bits in [0x80000000,0x40490fda,0x40490fdb,0x40490fdc,0xc0490fdb,0x40c90fda,0x40c90fdb,0x4116cbe3,0x4116cbe4,0x4116cbe5,0xc116cbe4,0x41200000,0xc1200000] {
         println!("f32_to_bits(st_wrap(f32_from_bits({bits})))=={}",wrap_angle(f32::from_bits(bits)).to_bits());
     }
     blends();
@@ -65,13 +66,21 @@ mod school {
     use exact_game_spatial::{self as spatial, Extent, Filter, Grid, Layers};
     fn pose(translation:Vec3,rotation:Quat)->Pose { Pose{translation,rotation,scale:Vec3::ONE} }
     use exact_game_math::{sin_cos,sqrt};
-    include!(concat!(env!("S"),"/coincident.rs"));
+    mod coincidence {
+        use super::*;
+        include!(concat!(env!("S"),"/coincident.rs"));
+        pub fn cases() {
+            for (a,b) in [(1,2),(2,1),(7,99)] {
+                for (p,plane) in [None,Some(Plane::Xy),Some(Plane::Xz)].into_iter().enumerate() {
+                    let v=coincident_dir(Entity{index:a,generation:3},Entity{index:b,generation:3},plane);
+                    println!("st_coincidence(a: {},b: {},p: {p},x: {},y: {},z: {})",((a as u64)<<32)|3,((b as u64)<<32)|3,v.x.to_bits(),v.y.to_bits(),v.z.to_bits());
+                }
+            }
+        }
+    }
     include!(concat!(env!("S"),"/filter_school.rs"));
     pub fn cases(){
-        for (a,b) in [(1,2),(2,1),(7,99)] {
-            let v=coincident_dir(Entity{index:a,generation:3},Entity{index:b,generation:3},None);
-            println!("st_coincidence(a: {},b: {},x: {},y: {},z: {})",((a as u64)<<32)|3,((b as u64)<<32)|3,v.x.to_bits(),v.y.to_bits(),v.z.to_bits());
-        }
+        coincidence::cases();
         let mut sim=Sim::new::<FilterSchool>((),1,Identity::default()).unwrap();
         let all:Vec<(Entity,Pose)>=sim.world().query::<&Transform>().iter().map(|(e,t)|(e,t.0)).collect();
         let limits=Limits::new(5.,4.,60).in_plane(Plane::Xy);
@@ -197,4 +206,12 @@ fn tick_cases(){
         let lit=bytes.iter().map(|x|format!("\\x{x:02x}")).collect::<String>();
         println!("st_tick_case(prev: {prev},bytes: b\"{lit}\",want: {})",h.finish());
     }
+}
+
+fn format_vectors(){
+    fn emit(code:u32,n:u32,msg:String){
+        let bytes=msg.bytes().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("st_format_case(code: {code},n: {n},msg: b\"{bytes}\")");
+    }
+    include!(concat!(env!("S"),"/formats.rs"));
 }

@@ -21,10 +21,3 @@ record PtLex:
 	depth: u32
 	mode: u32
 	hashes: u32
-
-record PtDecimal:
-	lo: u32
-	hi: u32
-	scale: i64
-	negative: bool
-	nan: bool

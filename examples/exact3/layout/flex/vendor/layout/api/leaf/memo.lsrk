@@ -1,0 +1,93 @@
+// The session selects a slot by full NodeKey. Stale data is replaced only
+// after an accepted miss. Direct cache users consume the unclipped baseline.
+record LaLeafCache:
+	present: bool
+	value: LaLeafMemo
+	dirty: bool
+
+record LaLeafHit:
+	found: bool
+	metrics: LaLeafMetrics
+
+fn la_leaf_none() -> LaOptionalUnit:
+	return LaOptionalUnit(present: false, raw: 0)
+
+fn la_leaf_some(v: i32) -> LaOptionalUnit:
+	return LaOptionalUnit(present: true, raw: v)
+
+fn la_leaf_or(value: LaOptionalUnit, fallback: i32) -> i32:
+	if value.present: return value.raw
+	return fallback
+
+fn la_leaf_baseline_safe(baseline, cap: i32, height: LaOptionalUnit) -> bool:
+	return cap==LA_NO_LEAF_UNIT or (height.present and height.raw==cap) or baseline==LA_NO_LEAF_UNIT or baseline<cap
+
+fn la_leaf_cacheable(m: LaLeafMetrics) -> bool:
+	return not m.has_ratio and m.has_natural_size and m.block_sizes.min_content==m.block_sizes.max_content
+
+fn la_leaf_memo_record(edit slot: LaLeafCache, epoch, env: u64, known: LaBasis, m: LaLeafMetrics) -> bool:
+	var v=slot.value
+	if not slot.present or v.epoch!=epoch or v.env!=env:
+		v=la_leaf_memo_empty(epoch:, env:)
+		slot.present=true
+		slot.dirty=true
+		slot.value=v
+	if not la_leaf_cacheable(m): return false
+	let baseline=la_leaf_or(value: m.baseline, fallback: LA_NO_LEAF_UNIT)
+	let cap=la_leaf_or(value: known.second, fallback: LA_NO_LEAF_UNIT)
+	if known.first.present:
+		v.last_w=known.first.raw
+		v.last_h=m.block_sizes.max_content
+		v.last_baseline=baseline
+		v.last_block_cap=cap
+	else:
+		if m.size.first!=m.inline_sizes.max_content: return false
+		if v.min_w!=LA_NO_LEAF_UNIT and cap!=LA_NO_LEAF_UNIT: return false
+		v.min_w=m.inline_sizes.min_content
+		v.max_w=m.inline_sizes.max_content
+		v.nat_h=m.block_sizes.max_content
+		v.nat_baseline=baseline
+		v.nat_block_cap=cap
+	slot.value=v
+	slot.dirty=true
+	return true
+
+fn la_leaf_miss() -> LaLeafHit:
+	return LaLeafHit(found: false, metrics: la_leaf_metrics_fixed(LaUnitPair(first: 0, second: 0)))
+
+fn la_leaf_memo_lookup(slot: LaLeafCache, epoch, env: u64, known: LaBasis, reuse, direct: bool) -> LaLeafHit:
+	let v=slot.value
+	if not slot.present or epoch!=v.epoch or env!=v.env: return la_leaf_miss()
+	let w=known.first
+	let h=known.second
+	var natural=v.nat_h
+	var baseline=v.nat_baseline
+	if w.present and v.last_w==w.raw and la_leaf_baseline_safe(baseline: v.last_baseline, cap: v.last_block_cap, height: h):
+		natural=v.last_h
+		baseline=v.last_baseline
+	else:
+		if v.min_w==LA_NO_LEAF_UNIT or not la_leaf_baseline_safe(baseline:, cap: v.nat_block_cap, height: h): return la_leaf_miss()
+		if w.present and w.raw<v.max_w:
+			if not reuse or not h.present: return la_leaf_miss()
+			natural=h.raw
+	let height=la_leaf_or(value: h, fallback: natural)
+	let width=la_leaf_or(value: w, fallback: v.max_w)
+	var m=la_leaf_metrics_fixed(LaUnitPair(first: width, second: height))
+	if not w.present: m.inline_sizes=LaMinMaxSizes(min_content: v.min_w, max_content: v.max_w)
+	m.block_sizes=la_leaf_fixed_pair(natural)
+	if baseline!=LA_NO_LEAF_UNIT:
+		if not direct and baseline>height: baseline=height
+		m.baseline=la_leaf_some(baseline)
+	return LaLeafHit(found: true, metrics: m)
+
+// Public cache helper trusts the final-block contract. Unlike frame reads,
+// a host failure or a non-cacheable response never creates an empty slot.
+fn la_measure_leaf_cached(edit slot: LaLeafCache, epoch, env: u64, known: LaBasis, reply: LaLeafReply) -> LaLeafHit:
+	let hit=la_leaf_memo_lookup(slot:, epoch:, env:, known:, reuse: false, direct: true)
+	if hit.found: return hit
+	var m=reply.metrics
+	if not reply.ok or not la_leaf_cacheable(m): return la_leaf_miss()
+	if not known.first.present and m.size.first!=m.inline_sizes.max_content: return la_leaf_miss()
+	let _=la_leaf_memo_record(edit slot:, epoch:, env:, known:, m:)
+	if known.first.present: m.inline_sizes=la_leaf_fixed_pair(known.first.raw)
+	return LaLeafHit(found: true, metrics: m)

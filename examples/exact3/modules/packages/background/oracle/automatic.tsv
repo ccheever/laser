@@ -1,0 +1,62 @@
+file	line	class	was	became	initial	final	source
+lib.lsrk	11	1	false	true	SURVIVED	SURVIVED	let n=base_padded(x:, hex: false, upper: false, width: 0, at: p, edit dst:)
+lib.lsrk	18	1	<	<=	refused	refused	while pos<s.len:
+lib.lsrk	18	1	pos<s.len	false	refused	refused	while pos<s.len:
+lib.lsrk	20	1	not	(removed)	refused	refused	if not base_whitespace(as_u32(cp)): return false
+lib.lsrk	22	1	true	false	refused	refused	return true
+lib.lsrk	28	1	base_validate(task)!=as_u64(task.len)	false	refused	refused	if base_validate(task)!=as_u64(task.len): return BG_FULL-1
+lib.lsrk	28	1	base_validate(task)!=as_u64(task.len)	true	refused	refused	if base_validate(task)!=as_u64(task.len): return BG_FULL-1
+lib.lsrk	30	1	ms>=BG_MIN and ms<=9223372036854775807	true	refused	refused	if ms>=BG_MIN and ms<=9223372036854775807: return 0
+lib.lsrk	30	1	<=	<	refused	refused	if ms>=BG_MIN and ms<=9223372036854775807: return 0
+lib.lsrk	30	1	ms>=BG_MIN and ms<=9223372036854775807	false	refused	refused	if ms>=BG_MIN and ms<=9223372036854775807: return 0
+wire.lsrk	11	1	escape	true	refused	refused	if escape:
+wire.lsrk	11	1	escape	false	refused	refused	if escape:
+wire.lsrk	32	1	and	or	SURVIVED	refused	if e<s.len and s[e]==44: return e+1
+wire.lsrk	42	1	==	!=	refused	refused	if i>=s.len or s[i]==93: return s.len
+wire.lsrk	70	1	>=	>	refused	refused	if at>=s.len or s[at]!=34: return bg_put(edit dst:, p:, s: b"\"\"")
+wire.lsrk	91	1	s[i]!=92	true	refused	refused	if s[i]!=92: return (as_u64(i+1)<<32)|as_u64(s[i])
+wire.lsrk	94	1	==	!=	refused	refused	if c==117:
+wire.lsrk	97	1	==	!=	refused	refused	if c==98: c=8
+wire.lsrk	108	1	i<a.len and j<b.len	false	refused	refused	while i<a.len and j<b.len:
+wire.lsrk	111	1	as_u32(x)<as_u32(y)	true	refused	refused	if as_u32(x)<as_u32(y): return -1
+native.lsrk	72	1	true	false	refused	refused	return true
+native.lsrk	112	1	not	(removed)	refused	refused	if not reg and not bg_is(s: a, at: op, text: b"\"unregisterSync\""):
+native.lsrk	153	1	cancel and bg_dead(s)	true	refused	refused	if cancel and bg_dead(s): return bg_pair(n: 0, m: bg_destroyed(s:, door: false, edit reply:, p: 0))
+native.lsrk	179	1	not cancel	false	refused	refused	if not cancel: return bg_pair(n: 0, m: bg_put(edit dst: reply, p: m, s: b"]"))
+native.lsrk	205	1	pending<=expiry and pending<=count	true	refused	refused	if pending<=expiry and pending<=count:
+native.lsrk	247	1	!=	==	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len): return 0xfffffffffffffffe
+native.lsrk	247	1	base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len)	false	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len): return 0xfffffffffffffffe
+native.lsrk	254	1	false	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"schedule\""): return bg_schedule(s:, a:, call: bg_arg(a:, i: 1), door: false, p: 0, edit tmp:, edit dst:, edit reply:)
+native.lsrk	257	1	bg_is(s: a, at: tag, text: b"\"wake\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"wake\""): return bg_wake(s:, a:, edit tmp:, edit dst:, edit reply:)
+native.lsrk	259	1	bg_is(s: a, at: tag, text: b"\"destroy\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"destroy\""): return bg_pair(n: bg_destroy(s:, edit dst:), m: 0)
+redirect.lsrk	13	1	<	<=	SURVIVED	SURVIVED	if g.len-i<4: return false
+redirect.lsrk	19	1	g.len-i<4	true	refused	refused	if g.len-i<4: return false
+redirect.lsrk	22	1	>	>=	SURVIVED	SURVIVED	if h>g.len-i: return false
+redirect.lsrk	31	1	false	true	refused	refused	return false
+redirect.lsrk	40	1	and	or	refused	refused	if not tls and not gr_ci(a: scheme, b: b"http"): return 1
+redirect.lsrk	45	1	==	!=	refused	refused	if c==47 or c==63 or c==35:
+redirect.lsrk	45	1	or	and	refused	refused	if c==47 or c==63 or c==35:
+redirect.lsrk	52	1	a[0]==91	false	refused	refused	if a[0]==91:
+redirect.lsrk	59	1	h<a.len	true	refused	refused	if h<a.len:
+redirect.lsrk	84	1	code!=0	false	refused	refused	if code!=0: return (hop<<32)|code
+reducer.lsrk	35	1	bits>9223372036854775807	false	refused	refused	if bits>9223372036854775807:
+reducer.lsrk	60	1	!=	==	refused	refused	if value.len!=0 and at<s.len and s[at]!=123 and not bg_is(s:, at:, text: b"null"): return BG_FULL-1
+reducer.lsrk	85	1	base_validate(s)!=as_u64(s.len)	true	refused	refused	if base_validate(s)!=as_u64(s.len): return BG_FULL-1
+reducer.lsrk	97	1	not reg and not remove and not enqueue and done==s.len	true	refused	refused	if not reg and not remove and not enqueue and done==s.len:
+reducer.lsrk	97	1	and	or	refused	refused	if not reg and not remove and not enqueue and done==s.len:
+reducer.lsrk	104	1	<	<=	refused	refused	if done<s.len:
+reducer.lsrk	110	1	and	or	refused	refused	if key<s.len and s[key]==34:
+reducer.lsrk	110	1	==	!=	refused	refused	if key<s.len and s[key]==34:
+reducer.lsrk	113	1	end<begin	false	SURVIVED	refused	if end<begin: return BG_FULL-1
+reducer.lsrk	149	1	ok	false	refused	refused	if ok:
+door.lsrk	50	1	true	false	refused	refused	let pair=bg_schedule(s:, a:, call: bg_arg(a:, i: 1), door: true, p:, edit tmp:, edit dst:, edit reply: r)
+door.lsrk	67	1	<	<=	refused	refused	if other<right.len:
+door.lsrk	88	1	bg_is(s: a, at: flow, text: b"null")	false	refused	refused	if bg_is(s: a, at: flow, text: b"null"):
+door.lsrk	122	1	==	!=	refused	refused	if pair==a.len: return bg_pair(n: 0, m: bg_settled(a:, edit r:))
+door.lsrk	128	1	owned==s.len	false	refused	refused	if owned==s.len:
+door.lsrk	177	1	==	!=	refused	refused	if first==s.len:
+door.lsrk	188	1	bg_get(s:, at: queued, key: id)==s.len	false	refused	refused	if bg_get(s:, at: queued, key: id)==s.len: return bg_pair(n: 0, m: bg_done(edit r:, value: b"null"))
+door.lsrk	212	1	bg_is(s: a, at: tag, text: b"\"holds\"")	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"holds\""): return bg_pair(n: 0, m: bg_held(a:, c:, edit r: reply))
+door.lsrk	213	1	false	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"cancel\""): return bg_cancel(s:, a:, all: false, edit dst:, edit r: reply)
+door.lsrk	247	1	custom==s.len	false	refused	refused	if custom==s.len: return BG_FULL-1
+schema.lsrk	7	3	0	1	refused	refused	var p: u32=0

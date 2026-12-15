@@ -1,0 +1,92 @@
+fn num_check_piece(tag, value: u64, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 350]=fixed_new()
+	let w=num_piece(edit dst: dst.as_mut_slice(), at: 0, tag:, value:, blob: b"")
+	return num_equal(dst: dst.as_slice(), w:, expected:)
+
+pub fn test_num_integers_print_as_display_prints_them() -> bool:
+	if not num_check_piece(tag: 3, value: 0, expected: b"0"): return false
+	if not num_check_piece(tag: 3, value: 18446744073709551615, expected: b"18446744073709551615"): return false
+	if not num_check_piece(tag: 4, value: 9223372036854775808, expected: b"-9223372036854775808"): return false
+	return num_check_piece(tag: 4, value: 18446744073709551615, expected: b"-1")
+
+pub fn test_num_floats_print_as_display_prints_them() -> bool:
+	if not num_check_piece(tag: 5, value: 0x8000000000000000, expected: b"-0"): return false
+	return num_check_piece(tag: 6, value: 0x3dcccccd, expected: b"0.1")
+
+fn num_template(template: Slice[u8], args: FixedArray[u64, 12], count: u32, blob, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 100]=fixed_new()
+	let words=args.as_slice()
+	let active=words.take(count*2)
+	let w=num_fill(edit dst: dst.as_mut_slice(), template:, args: active, blob:)
+	return num_equal(dst: dst.as_slice(), w:, expected:)
+
+pub fn test_num_a_template_fills_as_format_does() -> bool:
+	var a: FixedArray[u64, 12]=fixed_new()
+	a[1]=3
+	a[2]=3
+	a[3]=7
+	a[4]=3
+	a[5]=3
+	a[6]=3
+	if not num_template(template: b"{} \xe2\x86\x92 epoch {} (+{} \xe2\x88\x92{})", args: a, count: 4, blob: b"act", expected: b"act \xe2\x86\x92 epoch 7 (+3 \xe2\x88\x920)"): return false
+	a[1]=2
+	a[2]=0
+	a[3]=8589934597
+	a[4]=2
+	a[5]=1
+	a[6]=2
+	a[8]=4
+	a[9]=0-%12
+	a[10]=5
+	a[11]=f64_to_bits(0.25)
+	if not num_template(template: b"{}|{} {},{}{}{}", args: a, count: 6, blob: b"rcowned", expected: b"rc|owned true,false-120.25"): return false
+	a[0]=3
+	a[1]=7
+	if not num_template(template: b"{{\"op\":\"destroy\",\"id\":{}}}", args: a, count: 1, blob: b"", expected: b"{\"op\":\"destroy\",\"id\":7}"): return false
+	if not num_template(template: b"", args: a, count: 0, blob: b"", expected: b""): return false
+	if not num_template(template: b"{{}}", args: a, count: 0, blob: b"", expected: b"{}"): return false
+	a[1]=1
+	if not num_template(template: b"{{{}}}", args: a, count: 1, blob: b"", expected: b"{1}"): return false
+	a[0]=1
+	a[1]=97
+	a[2]=0
+	a[3]=1
+	if not num_template(template: b"{}{}", args: a, count: 2, blob: b"b", expected: b"ab"): return false
+	a[1]=120
+	a[2]=4
+	a[3]=0
+	return num_template(template: b"\xc3\xa9{}\xf0\x9f\x92\xac {{ }} {}", args: a, count: 2, blob: b"", expected: b"\xc3\xa9x\xf0\x9f\x92\xac { } 0")
+
+pub fn test_num_append_and_reborrow() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var args: FixedArray[u64, 4]=fixed_new()
+	args[0]=3
+	args[1]=42
+	args[2]=5
+	args[3]=f64_to_bits(16.5)
+	let start=num_bytes(edit dst: dst.as_mut_slice(), pos: 0, s: b"{\"id\":")
+	let w=num_fill_into(edit dst: dst.as_mut_slice(), at: as_u32(start), template: b"{},\"ms\":{}}}", args: args.as_slice(), blob: b"")
+	if not num_equal(dst: dst.as_slice(), w:, expected: b"{\"id\":42,\"ms\":16.5}"): return false
+	let all=args.as_slice()
+	let empty=all.take(0)
+	let more=num_fill_into(edit dst: dst.as_mut_slice(), at: w.end, template: b"!", args: empty, blob: b"")
+	if more.status!=0: return false
+	let last=num_piece(edit dst: dst.as_mut_slice(), at: more.end, tag: 1, value: 46, blob: b"")
+	return num_equal(dst: dst.as_slice(), w: last, expected: b"{\"id\":42,\"ms\":16.5}!.")
+
+pub fn test_num_utf8_and_retry() -> bool:
+	var dst: FixedArray[u8, 7]=fixed_new()
+	dst[0]=35
+	var args: FixedArray[u64, 2]=fixed_new()
+	args[0]=1
+	args[1]=0x1f4ac
+	let short=num_fill_into(edit dst: dst.as_mut_slice(), at: 1, template: b"xx{}!", args: args.as_slice(), blob: b"")
+	if short.status!=1 or short.end!=1 or short.left!=6 or short.needed!=8 or dst[0]!=35: return false
+	let retry=num_fill_into(edit dst: dst.as_mut_slice(), at: 1, template: b"x{}!", args: args.as_slice(), blob: b"")
+	if not num_equal(dst: dst.as_slice(), w: retry, expected: b"#x\xf0\x9f\x92\xac!"): return false
+	args[1]=0xd800
+	let bad=num_fill(edit dst: dst.as_mut_slice(), template: b"{}", args: args.as_slice(), blob: b"")
+	if bad.status!=2: return false
+	if num_utf8(b"\xf4\x90\x80\x80") or num_utf8(b"\xed\xa0\x80"): return false
+	if num_utf8(b"\xc0\x80") or num_utf8(b"\xe0\x80\x80") or num_utf8(b"\xef"): return false
+	return num_utf8(b"\xf4\x8f\xbf\xbf")

@@ -216,7 +216,7 @@ record EaDrawList:
 	wants_frame: bool
 
 record EaDrawFailure:
-	tag: u32
+	tag: EaFailureTag
 	text: EaRange
 
 record EaCanvasDrawing:
@@ -588,3 +588,34 @@ record EaEditDelivery:
 record EaOriginWindow:
 	head: EaOriginHead
 	rows: EaRange
+
+record EaSip:
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+
+sum EaMintStep:
+	Begin
+	Locked
+	Seeded
+	Released
+	Failed
+
+sum EaFailureTag:
+	UnknownSurface
+	Drawer
+	Unavailable
+	Full
+
+sum EaRoute:
+	Absent
+	Host
+	Default
+
+record EaDispatch:
+	serial: u64
+	outstanding: bool
+	method: u32
+	receiver: u32
+	payload: EaRange

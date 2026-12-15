@@ -14,10 +14,13 @@ evidence = json.loads(Path('evidence.json').read_text())
 report = {k: evidence[k] for k in ('compiler_pin', 'rust_pin', 'libm', 'host', 'sha256')}
 assert report['sha256'] == hashlib.sha256('\n'.join(files.values()).encode()).hexdigest()
 target = 200_000_000
-report.update(seed='0x12480016', commands=['./check.sh volume 200000000', './check.sh pilot 8192'],
+pilot_count = 65_536
+report.update(seed='0x12480016', requested_per_function=target, pilot_complete=pilot_count == target,
+              commands=['./check.sh volume 200000000', './check.sh pilot 65536'],
               matched_per_function={'optimized': target, 'forced_asan_ubsan': target,
-                                    'wasm32': target, 'pilot': 8192})
-native, wasm, pilot, platform = set(), set(), set(), {}
+                                    'wasm32': target, 'pilot': pilot_count})
+native, wasm, platform = set(), set(), {}
+pilot = {n: 0 for n in functions}
 seconds = 0
 for arg in sys.argv[1:]:
     folder, *lines = Path(arg).read_text().splitlines()
@@ -31,11 +34,12 @@ for arg in sys.argv[1:]:
         kind, *fields = line.split()
         if kind == 'pilot':
             offset, count, group, elapsed = fields
-            assert int(offset) == 0 and int(count) == 8192
+            assert int(count) == 8192
             seconds += float(elapsed)
             names = group.split(',')
-            assert pilot.isdisjoint(names)
-            pilot.update(names)
+            for name in names:
+                assert pilot[name] == int(offset)
+                pilot[name] += int(count)
         elif kind == 'wasm':
             name, count = fields
             assert int(count) == target and name in native and name not in wasm
@@ -56,7 +60,8 @@ for arg in sys.argv[1:]:
                 platform[name] = dict(different=diff, excluding_nan_pairs=numeric, first_hex=first)
         for name in names:
             assert all(f in included for f in functions[name]['k_paths'].split()), (name, included)
-assert native == wasm == pilot == set(functions), (set(functions)-wasm, set(functions)-pilot)
+assert native == wasm == set(functions), set(functions)-wasm
+assert set(pilot.values()) == {pilot_count}, pilot
 report.update(functions=list(functions), pilot_test_seconds=round(seconds, 3),
               platform={n: platform[n] for n in functions if n in platform})
 Path('volume.json').write_text(json.dumps(report, indent=2)+'\n')

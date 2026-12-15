@@ -1,0 +1,10 @@
+fn cp_clocks_expect(dt, now, off: u64, name, text, reserve: Slice[u8], delay: u64, valid: bool) -> bool:
+	var buf: FixedArray[u8, 320]=fixed_new()
+	let instant=f64_from_bits(dt)
+	let clock=f64_from_bits(now)
+	if cp_clocks_instant(instant)!=valid: return false
+	if delay!=0 and f64_to_bits(cp_clocks_delay(dt: instant, now: clock))!=delay: return false
+	let n=cp_clocks_format_into(edit dst: buf.as_mut_slice(), dt: instant, now: clock, offset: f64_from_bits(off), name:, reserve: false)
+	if n!=as_u64(text.len) or not buf.as_slice().eq_at(0, text): return false
+	let m=cp_clocks_format_into(edit dst: buf.as_mut_slice(), dt: instant, now: clock, offset: f64_from_bits(off), name:, reserve: true)
+	return m==as_u64(reserve.len) and buf.as_slice().eq_at(0, reserve)

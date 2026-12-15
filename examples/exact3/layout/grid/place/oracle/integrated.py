@@ -4,11 +4,12 @@ import re
 def integration(run,rust,abi,work,files):
     dst=overlay(rust,abi,work,files)
     info={"bypassed":["layout/grid/src/"+f for f in files]}
+    info["partial"]={"layout/grid/src/placement.rs":["extent_after","placement","positioned_lines","Occupancy","Candidate.advance","Placement.probe","Placement.mark"]}
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--test-threads=2"]
         if crate=="exact-layout-grid":
             extra.append("--include-ignored")
-        log=run("cargo","test","--offline","--locked","-p",crate,*extra,cwd=dst)
+        log=run("cargo","test","--offline","--locked","--target-dir",work/"integrated","-p",crate,*extra,cwd=dst)
         (work/(crate+".log")).write_text(log)
         cases=re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored",log)
         passed,failed,ignored=map(sum,zip(*(map(int,x) for x in cases)))

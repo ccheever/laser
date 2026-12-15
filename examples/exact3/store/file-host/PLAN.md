@@ -33,6 +33,11 @@ at its head. For a standalone replay or target requiring one file prepend
 types.lsrk once instead. Never redeclare imported types. Use unchanged
 vendor/api, files, faults, reader, sqlite and web modules as needed.
 Join the private/nested types of each dependency once before its functions.
+At ff3c572c6 the API provider is vendor/api/store.lsrk, including all
+Sa records. For native file actions use vendor/files/types.lsrk,
+vendor/files/utf8.lsrk and vendor/files/files.lsrk in that order. The
+records are SflRequest, SflReply and SflAction. The function prefix is
+sfl_. The core only uses constants from the API and web providers.
 For web use its PLAN order, with the same api and files providers. The
 browser_debt path in lib.rs reaches store/web-host outside this inventory.
 K needs that provider too. Separate test programs may use stand-ins for
@@ -51,7 +56,11 @@ Read [LEAD-NOTES.md](LEAD-NOTES.md) after each merge. The lead publishes
 the aggregate results. Maintain join.txt with one group-relative production
 K path per line in dependency order. List no oracle, test, vendor or
 stand-in files. For an external production prerequisite list the unchanged
-root-relative vendor path beginning with vendor/. Components share a single
+root-relative vendor path beginning with vendor/. The combined join puts
+all vendor sources ahead of the group bodies, retaining first-use order
+within the providers and the planned order within the groups. This lets
+a later group activate a full provider of constants used by core.
+Components share a single
 types.lsrk. Declare imports of the shared records on one line, or leave
 them to the joined root. Names of private helpers must be unique per group.
 Use the directory names as prefixes. Use the frozen field loans to start
@@ -117,9 +126,16 @@ result bits, errno, mode, size, device, inode). Resume the identical
 operation with that history, never reissue a recorded effect. K decides
 short transfers, retries, refusal, ordering and cleanup. Cancellation
 still drains required releases. A cut drops transient state without
-cleanup. File-layer commands use vendor SfRequest/SfReply. The core group owns
+cleanup. File-layer commands use vendor SflRequest/SflReply. The core group owns
 the effect op table, including callbacks, locks, sync variants, clocks,
 draws and allocation. The OS holds kernel objects only.
+
+The implemented publication commands, effect tags, cleanups and flags
+are in [core/NOTES.md](core/NOTES.md). Those commands read an initialized
+byte loan. Consumers must keep their original input for every resume.
+A pending request carries the next completion index. Command-local state
+is provisional until a terminal reply. The actual six-word completion
+stores a signed result as bits, errno, mode, size, device and inode.
 
 ## Dependency order and offered interfaces
 
@@ -132,7 +148,7 @@ of disk lease policy.
 
 | Group | Needs | Contract |
 |---|---|---|
-| core | - | fh_unit(), fh_native_options(replay), fh_begin(), fh_measure(edit FhRequest, lengths: Slice[u32]), fh_record(bytes, entries), fh_light(bytes, entries), fh_admit(FhRequest, FhBounds, mode), fh_service_default(), fh_service(edit FhService, op, FhRequest, FhCharge, flag) for extent, refusal, commit, slice, jump and queries. fh_names_step(edit FhNames, FhIo, completions, edit bytes), fh_tally(edit FhCount, op, bytes), fh_fault_step(edit FhFault, call, file, range) |
+| core | - | fh_unit(), fh_native_options(replay), fh_begin(), fh_measure(edit FhRequest, lengths: Slice[u32]), fh_record(bytes, entries), fh_light(bytes, entries), fh_admit(FhRequest, FhBounds, mode), fh_service_default(), fh_service(edit FhService, op, FhRequest, FhCharge, flag) for extent, refusal, commit, slice, jump and queries. fh_names_step(edit FhNames, FhIo, completions, bytes), fh_stage_path(path, edit dst), fh_write_step(FhIo, completions, bytes), fh_tally(edit FhCount, op, bytes), fh_fault_step(edit FhFault, call, file, range) |
 | identity | core | fh_before_native, fh_before_numbered, fh_prepare_parent, fh_resolve_partition, fh_recover_ancestors on path bytes and edit Names. Return status and verified path |
 | disk | core,identity | fh_lease, fh_disk_open, fh_legacy_step, fh_disk_serve, fh_disk_step, fh_disk_close on edit FhDisk and FhLegacy or native dispatch, numbered requests and lease tokens |
 | handles | core | fh_handles_begin, fh_descriptor, fh_handles_end, fh_retire, fh_carried on edit FhHandles, FhEntry, descriptor and unlinked arenas, FhRetired |

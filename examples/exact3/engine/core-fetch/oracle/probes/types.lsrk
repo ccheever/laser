@@ -1,0 +1,9 @@
+@export_abi
+pub fn test_fetch_work_capacity() -> bool:
+	var w: FixedArray[u32, 24]=fixed_new()
+	var r=fetch_work(top: 19, end: 0, flags: 0, nodes: 0, bytes: 0)
+	if r.found or r.errors or r.shifted or r.failed_row: return false
+	if fetch_node(edit r:, edit w: w.as_mut_slice(), tag: 1, a: 2, b: 3, invalid: 0)!=19: return false
+	if fetch_alloc(edit r:, cap: 24, n: 0)!=24: return false
+	if fetch_node(edit r:, edit w: w.as_mut_slice(), tag: 4, a: 0, b: 0, invalid: 0)!=0: return false
+	return w[0]==0 and r.err==2 and r.top==24

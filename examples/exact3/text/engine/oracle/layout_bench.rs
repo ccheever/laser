@@ -32,6 +32,8 @@ fn main() {
         },
         ..Default::default()
     }];
+    let decorated: Vec<_> = inputs.iter().map(|(items,_)|
+        format!(" {}\r\n\u{200e}  x ", items.text())).collect();
     let execute = |mut out: Option<&mut std::io::BufWriter<std::fs::File>>| {
         let mut shaper = DeterministicShaper::default();
         let mut count = 0;
@@ -51,6 +53,13 @@ fn main() {
         count
     };
     if let Some(path) = std::env::args().nth(1) {
+        let mut flow = std::io::BufWriter::new(std::fs::File::create(format!("{path}.flow")).unwrap());
+        for ((items, _), dirty) in inputs.iter().zip(&decorated) {
+            writeln!(flow, "{:?}", exact_text::whitespace::phase_one(items, &styles)).unwrap();
+            writeln!(flow, "{:?}", exact_text::whitespace::collapse_normal(dirty)).unwrap();
+            writeln!(flow, "{:?}", Items::plain(dirty).items()).unwrap();
+        }
+        flow.flush().unwrap();
         let mut file = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
         println!("{}", execute(Some(&mut file)));
         file.flush().unwrap();
@@ -66,10 +75,19 @@ fn main() {
         start.elapsed().as_nanos()
     };
     println!(
-        "{result} {} {} {}",
+        "{result} {} {} {} {} {} {}",
         cancellation(2048, 0),
         cancellation(8192, 33),
-        cancellation(65536, 257)
+        cancellation(65536, 257),
+        section(|| for (item, _) in &inputs {
+            black_box(exact_text::whitespace::phase_one(black_box(item), black_box(&styles)));
+        }),
+        section(|| for input in &decorated {
+            black_box(exact_text::whitespace::collapse_normal(black_box(input)));
+        }),
+        section(|| for input in &decorated {
+            black_box(Items::plain(black_box(input)));
+        })
     );
 }
 
@@ -110,6 +128,18 @@ fn cancellation(marks: usize, expected: usize) -> usize {
         for _ in 0..8 {
             task();
         }
+        start.elapsed().as_nanos() as usize
+    }
+}
+
+fn section(task: impl Fn()) -> usize {
+    task();
+    #[cfg(meter)]
+    { memory::peak(task) }
+    #[cfg(not(meter))]
+    {
+        let start = std::time::Instant::now();
+        for _ in 0..4 { task(); }
         start.elapsed().as_nanos() as usize
     }
 }

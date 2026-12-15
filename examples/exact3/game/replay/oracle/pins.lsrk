@@ -6,19 +6,23 @@ fn gr_check_pins(row: Slice[u8]) -> bool:
 	var state=gr_keeper_new(start:, spacing:, cap: as_u32(row.read_u64_le(16)))
 	let size=as_u32((end-start)/spacing)+1
 	for i in 0..<size:
-		let tick=start+(as_u64(i)*spacing)
+		// i <= (end-start)/spacing, so the product fits on both targets.
+		let tick=start+(as_u64(i)*%spacing)
 		if gr_offer(store: store.as_slice(), state:, tick:)!=4294967295:
 			let old=state.size
 			state=gr_keep(edit store: store.as_mut_slice(), old_state: state, tick:, thins: true)
 			if state.assigned>=state.allocated: return false
 			if state.size<old+1:
-				for j in state.size..<old+1:
+				let released=state.size
+				let limit=old+1
+				for j in released..<limit:
 					let gone=gr_pin(store: store.as_slice(), index: j, retired: true)
 					if gr_due(state:, tick: gone.tick): return false
 			if gr_offer(store: store.as_slice(), state:, tick:)!=4294967295: return false
 	if state.spacing!=row.read_u64_le(32) or as_u64(state.size)!=row.read_u64_le(40): return false
 	var at: u32=48
-	for i in 0..<state.size:
+	let active=state.size
+	for i in 0..<active:
 		let p=gr_pin(store: store.as_slice(), index: i, retired: false)
 		if p.tick!=row.read_u64_le(at) or gr_find(store: store.as_slice(), state:, tick: p.tick)!=as_u64(i): return false
 		at=at+8
@@ -56,7 +60,9 @@ fn gr_check_slots(row: Slice[u8]) -> bool:
 			if slot>=32 or occupied[slot]!=0: return false
 			occupied[slot]=1
 			objects[slot]=tick
-			for i in state.size..<old+1:
+			let released=state.size
+			let limit=old+1
+			for i in released..<limit:
 				let freed=gr_pin(store: store.as_slice(), index: i, retired: true)
 				if occupied[freed.slot]!=1 or objects[freed.slot]!=freed.tick: return false
 				occupied[freed.slot]=0
@@ -64,7 +70,8 @@ fn gr_check_slots(row: Slice[u8]) -> bool:
 			return false
 		if state.spacing!=row.read_u64_le(at+24) or as_u64(state.size)!=row.read_u64_le(at+32): return false
 		at+=40
-		for i in 0..<state.size:
+		let active=state.size
+		for i in 0..<active:
 			let p=gr_pin(store: store.as_slice(), index: i, retired: false)
 			if p.tick!=row.read_u64_le(at): return false
 			if occupied[p.slot]!=1 or objects[p.slot]!=p.tick: return false
@@ -86,10 +93,14 @@ fn gr_loan_checks() -> bool:
 	if bad.need!=0 or gr_due(state: bad, tick: 1): return false
 	let fresh=gr_keeper_new(start: 2, spacing: 1, cap: 3)
 	if fresh.need!=3: return false
+	let empty=gr_release(edit store: data.as_mut_slice(), state: fresh)
+	if empty.size!=0 or empty.need!=3: return false
 	let first=gr_keep(edit store: data.as_mut_slice(), old_state: fresh, tick: 2, thins: true)
 	let need=gr_keep(edit store: data.as_mut_slice().take_mut(3), old_state: first, tick: 3, thins: true)
 	if need.need!=6 or need.size!=1 or need.assigned!=4294967295: return false
 	let added=gr_keep(edit store: data.as_mut_slice(), old_state: need, tick: 3, thins: true)
 	if added.size!=2 or added.assigned!=1 or added.need!=0: return false
+	let short=gr_release(edit store: data.as_mut_slice().take_mut(3), state: added)
+	if short.size!=2: return false
 	let missed=gr_keep(edit store: data.as_mut_slice(), old_state: added, tick: 1, thins: true)
 	return missed.assigned==4294967295 and missed.size==2 and data[0]==2 and data[3]==3

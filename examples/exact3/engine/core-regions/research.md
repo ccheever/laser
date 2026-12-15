@@ -10,6 +10,10 @@ Local extension of [LLP 0042](../../../../llp/0042-parallel-exact3-port.research
 BRIEF.md restricts this lane to one author and local commands. Astra 6.3,
 Fable and Neon seats remain open. No adoption decision.
 
+The following sections record the first pass chronologically. For the
+current result see [the second pass](#second-pass-after-steer) and the
+[coverage inventory](coverage.csv).
+
 ## Address round trip
 
 [observed] The Rust address test has three examples and seven additional
@@ -211,7 +215,7 @@ plus core-plan's library tests. The census fixture and test are unchanged.
 The complete crate is blocked on the remaining owners above. Keep
 shipping Rust for all six files.
 
-## Final checks and performance
+## First pass checks and performance
 
 [observed] [Evidence](evidence.json) records 861 generated checks in
 33 tests plus 10 private tests. All 43 passed on native O3, native
@@ -257,3 +261,300 @@ Keep the allocation gates and differential checks in force.
 `vendor/js-value/types.lsrk:103: new blank line at EOF.` That line
 is present upstream. The vendor copies must remain unchanged. The same
 check excluding vendor files passes.
+
+## Second pass after STEER
+
+[observed] The local coordinator merge brought the lane to a4758abd.
+The compiler stayed at dc92ac9b. The native public integer record
+import still cannot carry a record parameter or a Wasm build. Use the
+same joined unit for the three replay arms and both target builds.
+The lane excludes reviewers and remote commands. The three design
+seats remain open. These observations supersede earlier ownership
+notes and measurements for the first pass.
+
+### Silent error audit
+
+[observed] The initial joined replay had 167 top-level names and nine
+distinct method names. None were duplicated or unresolved. No dynamic
+`eq_at`, signed i64 slice, exported arena, arena budget or arithmetic
+on an unbound f32 literal was present. Both f32 literals in the numeric
+writer were typed locals. Maximum total fixed-array storage declared
+in one function was 1,940 bytes. The final replay has 229 names with
+the same maximum and nine method names. This measures source arrays,
+not whole-stack high water. The Wasm test run checks the linked image.
+
+[observed] The [guard](oracle/audit.py) checks declarations, callees
+including conditions, methods, signed slices, f32 usage and local array
+sizes before replay. In a separate check it rejected six synthetic
+examples covering each requested hazard. On the snapshot 003 refresh,
+the guard caught `base_Width`, `base_Decimal`, `BaseJsonStep` and
+`base_hex4` missing from the join. Copying fields and radix from the
+same snapshot fixed all four. `test_cr_joined_json` checks an escaped
+name at index one and overflow in another member. Nineteen vendored
+files now match their upstream copies byte for byte.
+
+### What moved to K
+
+[observed] **Delivered.** Landing admission uses explicit requests for
+the mutation, product link, resource, key, shape, prior length, list
+identity, purity and run validation. Field tags distinguish the exact
+five-element form from the shorter pattern. K also converts numeric
+places, computes key charges, orders probes and publishes or falls
+back. A content-equal list still needs a positive identity reply from
+the caller. The borrowed list is never reconstructed. The admission
+and place machines retain only scalar positions and tags.
+
+[observed] **Components.** A five-word descriptor retains the property
+base, program span, capture flag and optional fill arm. Calls request
+lowering in order, capture props before slot entry, and resume after
+the instance service. The service can reuse an existing instance.
+New instances run a two-word initializer cursor, with separate steps
+for evaluation, type checking and installation. Failure preserves the
+first error. Lazy frame choice and link flags are independent of the
+foreign address of a program. Each retained call keeps its program
+handles in its caller-provided backing store. The evaluator's live read
+cache is the separate lib.rs boundary below.
+
+[observed] **Mounted.** The site owner now requests Names.show and
+checks completion before admitting the insert. An explicit occurrence
+wins even if its wrapper has no declaration. K orders lowering, detects
+control payloads, selects the named action and decodes typed arguments.
+The adapter makes no serde_json call. Base 003 validates and normalizes
+the argument, including duplicate members. K emits postfix Value
+constructor requests and record members in declaration order. It uses
+261 u32s for the type stack, one u32 per source byte for the JSON tape,
+a byte buffer the input size and a normalization capacity of eight
+times the argument length plus 32. Scratch is released after conversion.
+PlanShapes still validates the dependent type graph. Eleven new Rust
+comparisons exercise scalar values, signed zero, escapes and errors.
+Nested list, record and option coverage is K-only. The native envelope
+and constructors cross the ABI and have no separate speed claim.
+
+[observed] **Matching.** The end probe stores five u32s and a u64
+charge. It checks prefix before suffix, postpones a prepend's retained
+charge until keys succeed and probes duplicates using base_map_bytes.
+The general cursor stops using direct identities after the first miss,
+replays the prefix and numbers the rest. The visit cursor validates all
+keys before any row emission. Seven new Rust cases cover both trims,
+append, prepend, equal length, empty and mixed edits. K also selects
+lexical cuts, forwarded payloads, owned slots, captured or cached props,
+call depth and text refusal. Scope storage remains in Rust.
+
+[observed] **Gates and templates.** The live node walk uses four u32s
+per depth plus a two-word header. A grow request changes no word.
+The caller starts with 34 words and lends a larger slice on demand.
+A held node is published without entering children and popping restores
+the prior open depth. Both renderers use this stack. Arm initializer
+order is shared with components. The template path also checks settled
+subjects, arm shape, fill callers, leaf eligibility, nested declaration
+search and immediate expression reuse. Leaf search borrows three
+u32s per arm plus projected edges. Projecting the whole arm table for
+each search can be costly. Rust still bridges live lexical transitions.
+
+### Remaining ownership
+
+[observed] Source ranges are inclusive. Counts cover the entire affected
+spans, including K decisions within them. They are upper bounds on the
+blocked share, not an estimate of lines translated. The three probes
+are intentionally outside `order`. Each is a rejected representation.
+The workaround eliminates stored loans from the K side. The remaining
+requirement is the shared owner behind the index in the dependent
+subsystem. A compiler change alone would not implement that owner.
+
+| File | Affected source spans | Single dependency and minimal probe |
+|---|---|---|
+| lib.rs | 30–38, 45–359, 813–928. At most 440/990 (44.4%) | A live evaluator scope owner for isolating, merging and returning active subscriptions and publishing through Turn. [read_set](repro/reads.lsrk) fails LSR1002 when the returned view may come from either root. |
+| gated.rs | 62–160, 224–239, 251–286, 348–388, 397–524. At most 320/525 (61.0%) | A single writer for Instances and suspended hook state across a child call. [invoke](repro/gate.lsrk) fails LSR1003 for two edit loans into one owner despite different indices. |
+| template.rs | 20–48, 111–401, 449–518, 568–679, 760–872, 1024–1043, 1098–1160, 1241–1269, 1290–1351. At most 789/1,429 (55.2%) | A retained frame owner spanning the compiled Core tree, window replay and evaluator. [Frame](repro/enclosing.lsrk) fails LSR1001 if a foreign caller view is retained with the program and parent offsets. |
+
+[inferred] The next integration should expose a single indexed context
+store to Core and the evaluator. Keep gate state and the candidate in
+one writer and use scoped read checkpoints. Test repeated entry with
+a cached prop and a failing initializer before removing the Rust owners.
+The current local probes do not establish a need for new syntax.
+
+### Checks and misses
+
+[observed] During harness development an incremental trial read a
+binding with the previous file stem. Rust reported `E0425: cannot find
+function cr_place in module ffi`. A second trial attempted `as_str()`
+on a string slice and got `E0658: use of unstable library feature
+str_as_str`. Correcting the stem and using the projected string slice
+fixed both. The first combined run passed all three unit tests and
+failed while Rustdoc loaded the new bindings.
+
+    error[E0432]: unresolved import `regions_k`
+    error: doctest failed, to rerun pass `-p exact-core-regions --doc`
+
+Rustdoc now receives the same explicit rlib as rustc. The suite still
+runs documentation tests and leaves the original Rust test bodies
+unchanged. The independent stock census failure recorded above remains.
+
+[observed] The corrected run of `./check.sh` approved 834 sites in Lean
+and kept 783 runtime checks. Native O3, ASan/UBSan, Pilot and Wasm
+each passed 58/58 tests. The 35 generated tests made 879 comparisons.
+The other 23 exercise private K paths. The suite rejected all 66 seeded
+mutations. The adapter passed 3 regions tests, 21 products tests and
+195 plan library tests. Its app-modules replay reproduced the reference
+vectors byte for byte. The saved hashes match the tested source and
+vectors.
+
+### Release rerun after the ownership changes
+
+[observed] [Raw timings](oracle/address-steer.csv) cover 15 paired
+rounds in alternating order after two warmups. Each arm made 100,000
+address round trips per round and returned 8,100,000. The table gives
+quartiles of within-round ratios. K lost all 15 pairs to both baselines.
+
+| Arm | Median ms per round | Median K time / arm time | Ratio IQR |
+|---|---:|---:|---:|
+| Shipping Rust | 2.554 | 11.304 | 10.385–12.109 |
+| Rust with three UTF-8 checks | 3.979 | 6.941 | 6.064–7.493 |
+| K via safe bindings | 27.635 | 1 | — |
+
+[observed] The Rust repeat control had a median ratio of 1.001 to
+shipping Rust (IQR 0.999–1.004, range 0.496–1.377). Each arm reserved
+47 output bytes. K also uses a 20-byte decimal array and crosses the
+checked ABI. The validating Rust arm omits that boundary and the K
+buffer zeroing. Peak process memory, retained state and end-to-end
+render costs remain unmeasured.
+
+[inferred] Keep shipping Rust. The samples establish a gap in this
+address workload. They do not isolate the cause of the change from
+9.55× in the previous run. Profile the integrated path before attributing
+the gap to validation, bindings or changes in generated code.
+
+## Compiler update 2 and mutation audit
+
+[observed] The checkout merged e1c90be60. The coordinator's scan marked
+all ten hits for this crate as false alarms. Before changing the port,
+the original join passed its silent-result audit and 58 tests on the
+new compiler. All six synthetic hazards were rejected. The updated
+join has no unresolved calls, duplicate names, dynamic needles, f32
+arithmetic, signed 64-bit slices or oversized local arrays. The largest
+per-function sum of fixed arrays is 1,940 bytes. The audit measures
+source arrays only. Wasm execution checks the actual tested paths.
+
+[observed] The lane environment's K_PIN still read dc92ac9b. The driver
+reads the rollout file and hashes the executable at entry and exit. The
+observed pin is 378c10b8. It also runs rustc in both disposable trees
+and checks their versions agree. Both used Rust 1.100.1. The driver no
+longer puts an LLVM archiver ahead of the system tool. Snapshot 004's
+JSON code now needs base_pull and base_read_number. The join audit
+caught both before building, so the port includes pull.lsrk unchanged.
+All 20 vendor files match their current providers, including the three
+updated JS value files. The earlier whitespace finding is gone.
+
+### Ownership after the second refresh
+
+[observed] K now merges sorted u64 cell ids, including overlap between a
+suspended caller and a nested evaluation. It requests restoration on
+both success and trap. It publishes a lazy cache entry only on success.
+A hit reuses an immutable list of dependencies. The active Scope contract
+still hands out a mutable Rust BTreeSet. For P prior reads and M child
+reads the bridge projects 8(P+M) bytes and reserves another 8(P+M) for
+the union. It materializes a new live set and stores 8M payload bytes
+per cached read list. This can cost more than extending the tree in
+place. Node allocation, capacities and temporary copies are additional.
+
+[observed] A gated arm stores its pending operation as a u32. K sequences
+the prefix charge, optional entry into Instances and linked or unlinked
+descent. Returning a trap cannot resume a child. Initialization and
+the child walk still use the earlier checked continuations. The writer
+that a gate, component or kept render receives is a live Core object.
+
+[observed] Fill lookup now searches pairs of definition and arm ids
+nearest first. An empty nearer fill shadows an older one. For each
+retained frame, K writes a source index and a kind in outermost-first
+order. The projection adds one byte and two u32s per frame plus the
+adapter's temporary reference list. K checks exact style subscriptions
+before requesting value equivalence. The window still keeps the actual
+caller context. Replaying numeric ids requires their original owner to
+outlive the callback.
+
+[observed] The three bounded spans in Remaining ownership still include
+these changes. The corresponding Core coverage rows for keyed instances,
+schedule, text and tree remain untouched at this snapshot. Probes still
+produce LSR1002, LSR1003 and LSR1001 respectively. Indexing the invalid
+caller view also triggered LSR0107 on this compiler. Reading just the
+parent id isolates the stored-view error. These are integration gaps
+with direct-form reproducers. They do not show that another indexed
+interface would require a language change.
+
+### Fault injection
+
+[observed] The [raw campaign](mutation-samples.tsv) ran kmutate with
+seed 1 and the default 40 faults on every one of the 14 source files.
+Each command joined the copy and included the committed Rust vectors.
+The first six files (delivered, components, mounted, event, argument
+and calls) used the full suite as it grew. The remaining eight used
+the transitive test selection in oracle/join.py to limit shared-host
+load. Each command passed an unchanged copy first. The campaign added
+tests between samples. It records the tests in use at the time of each sample.
+
+| Outcome on the first pass | Count |
+|---|---:|
+| Command returned failure, including invalid programs | 447 |
+| Timed out after 60 seconds | 2 |
+| Accepted by the command | 111 |
+
+[observed] The two timeouts were components.lsrk line 68, which forced
+the fixed point to continue, and mounted.lsrk line 20, which allowed
+a binary search to repeat with equal bounds. Neither counts as a test
+assertion. Of the 111 accepted faults, [15 are equivalent](mutation-survivors.tsv).
+The other 96 now have dedicated private tests. The sampler gives no
+column. For each changed survivor the replay tries every matching token
+on that line and deduplicates identical edits. Each of the 13 new
+file-specific tests passed before mutation. All 106 distinct edits
+then failed their assigned test under laser test.
+
+[observed] The first end-to-end run failed while checking the earlier
+manual seeds. A newly vendored declaration contained the same assignment
+as the matching cursor. Global text replacement changed the dependency
+instead of the intended state transition.
+
+    AssertionError: ('match_prefix\\tstate[2]=1\\tstate[2]=0', '{"ok":true,"passed":1,"failed":0,...}')
+
+Each seed now identifies its implementation file. Exactly one location
+must match there and the resulting source must differ in the transitive
+closure of the assigned test. The full unmodified suite runs first.
+
+### Address results on the new pin
+
+[observed] The [paired samples](oracle/address-update2.csv) repeat the
+100,000 round trips, two warmups and 15 measured rounds in alternating
+order. Each checksum was 8,100,000. The repeat Rust control's median
+ratio was 1.000 (IQR 0.999–1.047, range 0.501–4.041). These are sample
+quartiles on a shared machine.
+
+| Arm | Median ms per round | Median K time / arm time | Ratio IQR |
+|---|---:|---:|---:|
+| Shipping Rust | 2.609 | 11.832 | 10.300–15.545 |
+| Rust with three UTF-8 checks | 4.008 | 7.266 | 6.081–9.256 |
+| K via safe bindings | 30.771 | 1 | — |
+
+[observed] K lost all 15 pairs against both arms. Each reserved 47 bytes
+of output. K uses 20 decimal scratch bytes, zeroes its output and crosses
+the checked ABI. The validating Rust path omits the last two costs.
+Whole-render latency and peak memory are unresolved. Retain shipping Rust.
+The lane excluded reviewers, so Astra 6.3, Fable and Neon remain open.
+
+### Pinned verification
+
+[observed] Lean approved 915 sites and retained 861 runtime checks.
+Native O3, ASan/UBSan, Pilot and Wasm each passed 75 tests (35 generated,
+40 private). The generated tests made 879 comparisons. All 66 manual
+mutations failed as expected after correcting the source targeting.
+The adapter passed 3 regions tests, 21 products tests and 195 plan
+library tests and regenerated identical vectors with app-modules enabled.
+The source and vector hashes matched the tested files. The native
+archive occupied 72,416 bytes and the test Wasm module 200,170 bytes
+on disk. Neither measures live process memory.
+
+[observed] A separate, untouched Rust run with the pinned compiler
+passed 195 library tests and failed the stock census again. The
+reference and its ledger remain unchanged.
+
+    app_and_declared_fixture_plans ... FAILED
+    census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
+    error: test failed, to rerun pass `-p exact-core-plan --test census`

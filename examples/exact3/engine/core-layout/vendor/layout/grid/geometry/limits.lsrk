@@ -1,0 +1,130 @@
+// Length replies come from the layout API. Preserve refusal order even when
+// the caller has already obtained later replies. Auto and keywords need none.
+fn gd_at_axis(values: LaLengthPair, axis: u32) -> LaLengthValue:
+	if axis==0: return values.first
+	return values.second
+
+fn gd_smaller(a, b: i32) -> i32:
+	if a<b: return a
+	return b
+
+fn gd_larger(a, b: i32) -> i32:
+	if a>b: return a
+	return b
+
+fn gd_clamp_unit(value, low, high: i32) -> i32:
+	return gd_larger(a: low, b: gd_smaller(a: value, b: high))
+
+fn gd_intrinsic(value: LaLengthValue) -> bool:
+	return value.tag==LA_LENGTH_VALUE_KEYWORD and value.word<=LA_SIZE_KEYWORD_FIT_CONTENT
+
+fn gd_stretch(value: LaLengthValue) -> bool:
+	return value.tag==LA_LENGTH_VALUE_KEYWORD and value.word==LA_SIZE_KEYWORD_STRETCH
+
+fn gd_zero_minimum(value: LaLengthValue) -> bool:
+	return value.tag==LA_LENGTH_VALUE_AUTO or (value.tag==LA_LENGTH_VALUE_PX and (value.word&0x7fffffff)==0)
+
+fn gd_intrinsic_value(value: LaLengthValue, sizes: LaMinMaxSizes, has_offer: bool, offer: i32) -> i32:
+	if value.word==LA_SIZE_KEYWORD_MIN_CONTENT: return sizes.min_content
+	if value.word==LA_SIZE_KEYWORD_MAX_CONTENT or not has_offer: return sizes.max_content
+	return gd_clamp_unit(value: offer, low: sizes.min_content, high: sizes.max_content)
+
+fn gd_apply_container_inline_keywords(preferred, minimum, maximum: LaLengthValue, ignore_bounds, ignore_preferred: bool, raw: LaMinMaxSizes, limits: LaUnitPair, edges: i32) -> LaMinMaxSizes:
+	var low=lu_add(a: limits.first, b: edges)
+	var high=LU_MAX
+	if limits.second!=LU_MAX: high=lu_add(a: limits.second, b: edges)
+	if not ignore_bounds:
+		if gd_intrinsic(minimum):
+			low=gd_larger(a: low, b: gd_intrinsic_value(value: minimum, sizes: raw, has_offer: false, offer: 0))
+		if gd_intrinsic(maximum):
+			high=gd_smaller(a: high, b: gd_intrinsic_value(value: maximum, sizes: raw, has_offer: false, offer: 0))
+	high=gd_larger(a: high, b: low)
+	let a=gd_clamp_unit(value: raw.min_content, low:, high:)
+	let b=gd_clamp_unit(value: raw.max_content, low:, high:)
+	if not ignore_preferred and gd_intrinsic(preferred):
+		if preferred.word==LA_SIZE_KEYWORD_MIN_CONTENT: return LaMinMaxSizes(min_content: a, max_content: a)
+		if preferred.word==LA_SIZE_KEYWORD_MAX_CONTENT: return LaMinMaxSizes(min_content: b, max_content: b)
+	return LaMinMaxSizes(min_content: a, max_content: b)
+
+fn gd_border_inset(s: LaBoxStyle) -> LaLayoutSides:
+	let f=LaForwardStyle(position: s.host.position, writing: s.writing, border: s.host.border, gutter: s.scrollbar_gutter, overflow: s.overflow)
+	return la_forward_padding(f)
+
+fn gd_gutter_extent(writing: LaWriting, overflow: LaIndexPair, gutter: LaLayoutSides, axis: u32) -> i32:
+	if not la_forward_scrollable(overflow.first) and not la_forward_scrollable(overflow.second): return 0
+	let pair=gd_logical_sides(writing:, s: gutter, axis:)
+	return lu_add(a: gd_larger(a: pair.first, b: 0), b: gd_larger(a: pair.second, b: 0))
+
+fn gd_non_scrolling(overflow: LaIndexPair, gutter: LaLayoutSides, writing: LaWriting) -> bool:
+	if overflow.first>LA_OVERFLOW_CLIP or overflow.second>LA_OVERFLOW_CLIP: return false
+	if gd_gutter_extent(writing:, overflow:, gutter:, axis: 0)!=0: return false
+	return gd_gutter_extent(writing:, overflow:, gutter:, axis: 1)==0
+
+fn gd_non_scrolling_overflow(s: LaBoxStyle) -> bool:
+	return gd_non_scrolling(overflow: s.overflow, gutter: s.scrollbar_gutter, writing: s.writing)
+
+fn gd_ratio_depends(ratio: bool, inline_tag, leaf: u32) -> bool:
+	return ratio and inline_tag==LA_LENGTH_VALUE_AUTO and leaf!=LA_LEAF_SIZING_REPLACED
+
+fn gd_row_dependent_ratio(s: LaBoxStyle) -> bool:
+	return gd_ratio_depends(ratio: s.has_aspect_ratio, inline_tag: s.host.size.first.tag, leaf: s.leaf_sizing.tag)
+
+fn gd_cyclic_baseline(mode: u32, lines: LaBaselines, last: bool, size, minimum, maximum: LaLengthValue, reads: u32) -> bool:
+	if not la_writing_mode_is_vertical(mode):
+		let line=la_baselines_for_alignment(lines:, last:)
+		if line.present: return false
+	return (reads&7)!=0 or gd_stretch(size) or gd_stretch(minimum) or gd_stretch(maximum)
+
+fn gd_axis_edges(writing: LaWriting, border, padding: LaLayoutSides, axis: u32) -> i32:
+	let b=gd_logical_sides(writing:, s: border, axis:)
+	let p=gd_logical_sides(writing:, s: padding, axis:)
+	let extent=lu_add(a: b.first, b: b.second)
+	return lu_add(a: lu_add(a: extent, b: p.first), b: p.second)
+
+fn gd_box_edges(writing: LaWriting, border, padding: LaLayoutSides) -> LaUnitPair:
+	return LaUnitPair(first: gd_axis_edges(writing:, border:, padding:, axis: 0), second: gd_axis_edges(writing:, border:, padding:, axis: 1))
+
+fn gd_specified_border_size(sizing: u32, length, edges, gutter: i32) -> i32:
+	let padding_border=lu_sub(a: edges, b: gutter)
+	var value=length
+	if sizing==LA_BOX_SIZING_CONTENT_BOX:
+		value=lu_add(a: gd_larger(a: length, b: 0), b: padding_border)
+	return gd_larger(a: edges, b: gd_larger(a: padding_border, b: value))
+
+fn gd_some(raw: i32) -> LaResolvedLength:
+	return LaResolvedLength(ok: true, diagnostic: 0, value: LaOptionalUnit(present: true, raw:))
+
+fn gd_none() -> LaResolvedLength:
+	return LaResolvedLength(ok: true, diagnostic: 0, value: LaOptionalUnit(present: false, raw: 0))
+
+fn gd_bound(authored: LaLengthValue, reply: LaResolvedLength, sizing: u32, edges, gutter: i32, lower: bool) -> LaResolvedLength:
+	var fallback=LU_MAX
+	if lower: fallback=edges
+	if authored.tag==LA_LENGTH_VALUE_AUTO or (lower and gd_zero_minimum(authored)): return gd_some(fallback)
+	if not reply.ok: return reply
+	if not reply.value.present: return gd_some(fallback)
+	return gd_some(gd_specified_border_size(sizing:, length: reply.value.raw, edges:, gutter:))
+
+fn gd_clamp_stretch(minimum, maximum: LaLengthValue, min_reply, max_reply: LaResolvedLength, sizing: u32, edges, gutter, size: i32) -> LaResolvedLength:
+	let low=gd_bound(authored: minimum, reply: min_reply, sizing:, edges:, gutter:, lower: true)
+	if not low.ok: return low
+	let high=gd_bound(authored: maximum, reply: max_reply, sizing:, edges:, gutter:, lower: false)
+	if not high.ok: return high
+	return gd_some(gd_clamp_unit(value: size, low: low.value.raw, high: high.value.raw))
+
+fn gd_resolve_fit_inline_width(preferred, minimum, maximum: LaLengthValue, pref_reply, min_reply, max_reply: LaResolvedLength, sizing: u32, edges, gutter, offer: i32, sizes: LaMinMaxSizes) -> LaResolvedLength:
+	var lo=gd_bound(authored: minimum, reply: min_reply, sizing:, edges:, gutter:, lower: true)
+	if gd_intrinsic(minimum): lo=gd_some(gd_intrinsic_value(value: minimum, sizes:, has_offer: true, offer:))
+	if not lo.ok: return lo
+	var hi=gd_bound(authored: maximum, reply: max_reply, sizing:, edges:, gutter:, lower: false)
+	if gd_intrinsic(maximum): hi=gd_some(gd_intrinsic_value(value: maximum, sizes:, has_offer: true, offer:))
+	if not hi.ok: return hi
+	let upper=gd_larger(a: hi.value.raw, b: lo.value.raw)
+	var size=gd_clamp_unit(value: offer, low: sizes.min_content, high: sizes.max_content)
+	if gd_intrinsic(preferred):
+		size=gd_intrinsic_value(value: preferred, sizes:, has_offer: true, offer:)
+	else:
+		if not pref_reply.ok: return pref_reply
+		if pref_reply.value.present:
+			size=gd_specified_border_size(sizing:, length: pref_reply.value.raw, edges:, gutter:)
+	return gd_some(gd_clamp_unit(value: size, low: gd_larger(a: lo.value.raw, b: edges), high: upper))

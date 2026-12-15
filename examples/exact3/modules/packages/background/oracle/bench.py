@@ -5,7 +5,7 @@ def bench(pkg, target, work):
     (pkg/'examples/bg_bench.rs').write_text('#[allow(dead_code)]\n#[path="'+str(work/'abi/background.rs')+'"] mod bg;\n'+Path('oracle/bench.rs').read_text())
     subprocess.run(['cargo','rustc','--offline','--locked','--release','--example','bg_bench','--','-Lnative='+str(work),'-lstatic=bg'],cwd=pkg,check=True)
     def sample(arm):
-        p = subprocess.run(['/usr/bin/time','-f','%M',target/'release/examples/bg_bench',arm],check=True,text=True,capture_output=True)
+        p = subprocess.run(['time','-f','%M',target/'release/examples/bg_bench',arm],check=True,text=True,capture_output=True)
         ns,n = map(int,p.stdout.split())
         return [ns,int(p.stderr),n]
     sample('k')

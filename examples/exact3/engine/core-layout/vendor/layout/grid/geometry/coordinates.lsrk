@@ -1,0 +1,66 @@
+record GdLogicalEdges:
+	inline_start: i32
+	inline_end: i32
+	block_start: i32
+	block_end: i32
+
+fn gd_sides(top, right, bottom, left: i32) -> LaLayoutSides:
+	return LaLayoutSides(top:, right:, bottom:, left:)
+
+fn gd_logical_edges(writing: LaWriting, values: LaLayoutSides) -> GdLogicalEdges:
+	var a=values.left
+	var b=values.right
+	var c=values.top
+	var d=values.bottom
+	if writing.mode!=LA_WRITING_MODE_HORIZONTAL_TB:
+		a=values.top
+		b=values.bottom
+		c=values.left
+		d=values.right
+		if writing.mode==LA_WRITING_MODE_SIDEWAYS_LR:
+			a=values.bottom
+			b=values.top
+		if writing.mode==LA_WRITING_MODE_VERTICAL_RL or writing.mode==LA_WRITING_MODE_SIDEWAYS_RL:
+			c=values.right
+			d=values.left
+	if writing.direction==LA_DIRECTION_RTL:
+		return GdLogicalEdges(inline_start: b, inline_end: a, block_start: c, block_end: d)
+	return GdLogicalEdges(inline_start: a, inline_end: b, block_start: c, block_end: d)
+
+fn gd_logical_sides(writing: LaWriting, s: LaLayoutSides) -> GdLogicalEdges:
+	return gd_logical_edges(writing:, values: s)
+
+fn gd_logical_size(writing: LaWriting, size: LaLayoutSize) -> LaUnitPair:
+	if writing.mode==LA_WRITING_MODE_HORIZONTAL_TB: return LaUnitPair(first: size.width, second: size.height)
+	return LaUnitPair(first: size.height, second: size.width)
+
+fn gd_physical_size(writing: LaWriting, size: LaUnitPair) -> LaLayoutSize:
+	if writing.mode==LA_WRITING_MODE_HORIZONTAL_TB: return LaLayoutSize(width: size.first, height: size.second)
+	return LaLayoutSize(width: size.second, height: size.first)
+
+fn gd_physical_offset(writing: LaWriting, parent, child: LaUnitPair, inline, block: i64) -> LaLayoutPoint:
+	var i=inline
+	var b=block
+	if writing.direction==LA_DIRECTION_RTL: i=as_i64(parent.first)-%i-%as_i64(child.first)
+	// The offset rule reverses only vertical-rl, even for sideways text.
+	if writing.mode==LA_WRITING_MODE_VERTICAL_RL: b=as_i64(parent.second)-%b-%as_i64(child.second)
+	if writing.mode==LA_WRITING_MODE_HORIZONTAL_TB: return LaLayoutPoint(x: lu_narrow(i), y: lu_narrow(b))
+	return LaLayoutPoint(x: lu_narrow(b), y: lu_narrow(i))
+
+fn gd_extent(a, length_a, b, length_b, shift: i32) -> GdArea:
+	let shifted=as_i64(b)+as_i64(shift)
+	var low=as_i64(a)
+	if shifted<low: low=shifted
+	var high=as_i64(a)+as_i64(length_a)
+	let end=shifted+as_i64(length_b)
+	if end>high: high=end
+	return GdArea(start: low, size: lu_narrow(high-low))
+
+fn gd_union(a, b: LaLayoutRect, offset: LaLayoutPoint) -> LaLayoutRect:
+	if b.width<=0 or b.height<=0: return a
+	let x=gd_extent(a: a.x, length_a: a.width, b: b.x, length_b: b.width, shift: offset.x)
+	let y=gd_extent(a: a.y, length_a: a.height, b: b.y, length_b: b.height, shift: offset.y)
+	return LaLayoutRect(x: lu_narrow(x.start), y: lu_narrow(y.start), width: x.size, height: y.size)
+
+fn gd_border_box(size: LaLayoutSize) -> LaLayoutRect:
+	return LaLayoutRect(x: 0, y: 0, width: size.width, height: size.height)

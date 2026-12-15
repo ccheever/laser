@@ -1,0 +1,128 @@
+// Normalize the whole argument once. Base resolves duplicate object
+// members and applies serde's numeric conversion. The stack holds the
+// depth and four words per frame (type, start, next child, child count).
+@export_abi
+pub fn cr_prepare(s: Slice[u8], root: u32, edit tape: Slice[u32], edit normalized: Slice[u8], edit stack: Slice[u32]) -> i64:
+	if stack.len<5: return -1
+	let n=base_json(s:, edit tape:, edit dst: normalized)
+	if n<=0: return n
+	stack[0]=1
+	stack[1]=root
+	stack[2]=0
+	stack[3]=0
+	stack[4]=0
+	return n
+
+// Canonical JSON has no whitespace and only the last occurrence of
+// each member. Return the requested field or, for the final check,
+// the number of distinct members.
+fn cr_member(s: Slice[u8], start: u32, name: Slice[u8], count: bool) -> u32:
+	facets fuel
+	var i=start+1
+	var n: u32=0
+	while i<s.len and s[i]!=125:
+		let key=i
+		i+=1
+		while i<s.len:
+			let unit=base_unit(s:, at: i)
+			if unit==0: return CR_NONE
+			i=as_u32(unit>>32)
+			if as_u32(unit)==0: break
+		if i>=s.len or s[i]!=58: return CR_NONE
+		i+=1
+		if not count and cr_name(s:, at: key, name:): return i
+		i=cr_json_end(s:, at: i)
+		if i<s.len and s[i]==44: i+=1
+		n+=1
+	if count: return n
+	return CR_NONE
+
+// Each success returns one postfix Value constructor. The host only
+// materializes foreign values. The count on lists and records tells
+// it how many staged child handles to consume. Drop them all on zero.
+// Types are (tag, elem, first field, length). Fields are (type, at, len).
+@export_abi
+pub fn cr_argument(s: Slice[u8], types, fields: Slice[u32], names: Slice[u8], edit stack: Slice[u32], edit payload: Slice[u64], edit text: Slice[u8]) -> u32:
+	facets fuel
+	if stack.len<5 or payload.len==0: return 0
+	var depth=stack[0]
+	if depth==0: return 9
+	var end: FixedArray[u32, 1]=fixed_new()
+	while depth>0:
+		if depth>(stack.len-1)/4 or depth>65: return 0
+		let top=depth*4-3
+		let ty=stack[top]
+		let at=stack[top+1]
+		if ty>=types.len/4 or at>=s.len: return 0
+		let tag=types[4*ty]
+		let c=s[at]
+		let n=stack[top+3]
+		var op: u32=0
+		var child=types[4*ty+1]
+		var next=at
+		if tag==1:
+			if c!=45 and (c<48 or c>57): return 0
+			let len=cr_json_end(s:, at:)-at
+			let tail=s.tail(at)
+			if base_float(s: tail.take(len), single: false, edit dst: payload)!=0: return 0
+			op=1
+		else if tag==2:
+			if c!=116 and c!=102: return 0
+			payload[0]=0
+			if c==116: payload[0]=1
+			op=2
+		else if tag==3:
+			let len=base_unquote(s:, start: at, edit next: end.as_mut_slice(), edit dst: text)
+			if len<0: return 0
+			payload[0]=as_u64(len)
+			op=3
+		else if tag==4:
+			if c!=110: return 0
+			op=4
+		else if tag==5:
+			if c==110: op=5
+			else if n!=0: op=6
+		else if tag==6:
+			if c!=91: return 0
+			next=at+1
+			if n!=0: next=stack[top+2]
+			if next>=s.len: return 0
+			if s[next]==93:
+				payload[0]=as_u64(n)
+				op=7
+			else:
+				let stop=cr_json_end(s:, at: next)
+				if stop>=s.len: return 0
+				stack[top+2]=stop
+				if s[stop]==44: stack[top+2]=stop+1
+		else if tag==7:
+			if c!=123: return 0
+			let first=types[4*ty+2]
+			let size=types[4*ty+3]
+			if first>fields.len/3 or size>fields.len/3-first: return 0
+			if n==size:
+				if cr_member(s:, start: at, name: b"", count: true)!=size: return 0
+				payload[0]=as_u64(n)
+				op=8
+			else:
+				if n>size: return 0
+				let f=(first+n)*3
+				child=fields[f]
+				let off=fields[f+1]
+				let length=fields[f+2]
+				if not plan_utf8(data: names, offset: off, len: length): return 0
+				let rest=names.tail(off)
+				next=cr_member(s:, start: at, name: rest.take(length), count: false)
+				if next==CR_NONE: return 0
+		else: return 0
+		if op!=0:
+			stack[0]=depth-1
+			return op
+		if depth>=(stack.len-1)/4 or n==CR_NONE: return 0
+		stack[top+3]=n+1
+		stack[top+4]=child
+		stack[top+5]=next
+		stack[top+6]=0
+		stack[top+7]=0
+		depth+=1
+	return 0

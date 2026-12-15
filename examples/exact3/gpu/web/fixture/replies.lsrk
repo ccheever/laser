@@ -1,6 +1,9 @@
+fn wf_hex_fits(n, capacity: u32) -> bool:
+	return as_u64(n)*2+1<=as_u64(capacity)
+
 pub fn wf_hex(src: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if src.len>=2147483648 or dst.len<=src.len*2: return 0
+	if not wf_hex_fits(n: src.len, capacity: dst.len): return 0
 	let end=base_hex(s: src, edit dst: dst)
 	dst[as_u32(end)]=10
 	return as_u32(end)+1

@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -339,12 +339,12 @@
       "log": "fitted_camera"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_63276b0e9df6630c $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_63276b0e9df6630c.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_336c2f0c49d4d94d $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_336c2f0c49d4d94d.rlib",
       "exit": 0,
       "log": "log67"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_63276b0e9df6630c.rlib $work/constant.rs -o $work/constant",
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_336c2f0c49d4d94d.rlib $work/constant.rs -o $work/constant",
       "exit": 0,
       "log": "log68"
     },
@@ -393,7 +393,8 @@
       "files": [
         "schedule.rs",
         "depth_fit.rs",
-        "mirror.rs"
+        "mirror.rs",
+        "order.rs"
       ],
       "dependent": "exact-game-2d",
       "lit_scheduled": [
@@ -403,6 +404,11 @@
         "view_matrix_matches_view_pass_globals_across_phases"
       ],
       "post_baseline_readback": 3,
+      "order_queries": [
+        "complete_and_partial_chunks_preserve_the_exact_order",
+        "prefixes_skip_repeated_records_across_chunks",
+        "seeded_full_chunk_search_is_refused"
+      ],
       "exact_game_post_selected": 1,
       "packages": {
         "exact_game_render_core": {
@@ -417,7 +423,7 @@
       "passed": 736,
       "ignored": 10,
       "programs": 38,
-      "archive_sha256": "f77a36789a2b9a36875f5c3ba794d027ec97b1c25187d8fb9ef61a4475e01a03"
+      "archive_sha256": "0427a9bae4d6db726470f51aa1a166b1702c16b8b4b41fc41055d41ab9b596f7"
     }
   },
   "native_tests": 9,
@@ -429,19 +435,22 @@
       "schedule/projection.lsrk",
       "schedule/depth_fit.lsrk",
       "storage/dirty.lsrk",
-      "storage/mirror.lsrk"
+      "storage/mirror.lsrk",
+      "storage/query.lsrk",
+      "storage/directory.lsrk",
+      "storage/edits.lsrk"
     ],
-    "sha256": "b17c453e4082790f9a6d865d248d9bcbe4a0765f69b55e39e6613c08805b83d3",
+    "sha256": "5a5398f4bb8080b983fcfb8b25469fdc9e76e723808b8e28bab241459f61e2f5",
     "native64": {
-      "verified_fns": 47,
-      "lean_approved_sites": 175,
-      "lean_total_sites": 175,
+      "verified_fns": 63,
+      "lean_approved_sites": 428,
+      "lean_total_sites": 428,
       "residual_sites": 0
     },
     "wasm32": {
-      "verified_fns": 47,
-      "lean_approved_sites": 175,
-      "lean_total_sites": 175,
+      "verified_fns": 63,
+      "lean_approved_sites": 428,
+      "lean_total_sites": 428,
       "residual_sites": 0
     },
     "group_checks": [

@@ -6,12 +6,12 @@ use exact_plan::{
 use std::fs::write;
 
 pub fn blob(dst: &mut Vec<u8>, data: &[u8]) {
-    words(dst, &[data.len() as u32]);
+    words(dst, &[data.len().try_into().unwrap()]);
     dst.extend(data);
 }
 pub fn projection(dst: &mut Vec<u8>, v: impl IntoIterator<Item = u32>) {
     let v: Vec<_> = v.into_iter().collect();
-    words(dst, &[v.len() as u32]);
+    words(dst, &[v.len().try_into().unwrap()]);
     words(dst, &v);
 }
 pub fn rows(dst: &mut Vec<u8>, p: &Plan) {
@@ -33,7 +33,10 @@ fn walk(dst: &mut Vec<u8>, p: &Plan, body: &[u8]) {
     blob(dst, &p.code);
     blob(dst, body);
     let ins: Vec<_> = transitive_instructions(p, body).collect();
-    words(dst, &[is_literal(p, body) as _, ins.len() as _]);
+    words(
+        dst,
+        &[is_literal(p, body) as _, ins.len().try_into().unwrap()],
+    );
     for i in ins {
         match i {
             Ok(i) => {
@@ -68,7 +71,7 @@ fn aliases(dst: &mut Vec<u8>, p: &Plan, body: &[u8], frames: &[u32]) {
     });
     projection(dst, trace.into_inner());
     if let Some((code, frames)) = result {
-        words(dst, &[frames.len() as _]);
+        words(dst, &[frames.len().try_into().unwrap()]);
         blob(dst, code);
     } else {
         words(dst, &[u32::MAX]);

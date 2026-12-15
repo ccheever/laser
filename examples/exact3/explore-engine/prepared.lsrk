@@ -16,3 +16,49 @@ pub fn ee_policy_text(tag: u32, edit dst: Slice[u8]) -> u32:
 	if tag==0: return ee_copy(edit dst:, text: b"discard")
 	if tag==1: return ee_copy(edit dst:, text: b"keep")
 	return ee_copy(edit dst:, text: b"Use host discard or keep.")
+
+// The embedded document fits 512 bytes. One complete token per byte
+// plus two table rows bounds the reader's private scratch.
+fn ee_findings(s: Slice[u8], row, field: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var events: FixedArray[u32, 6682]=fixed_new()
+	var text: FixedArray[u8, 512]=fixed_new()
+	let n=base_toml(s:, edit events: events.as_mut_slice(), edit text: text.as_mut_slice())
+	if n<=0: return 4294967295
+	let e=events.as_slice().take(as_u32(n))
+	let t=text.as_slice()
+	let f=base_toml_get(events: e, text: t, parent: 0, key: b"finding")
+	if f==0 or (e[f]!=5 and e[f]!=6): return 4294967295
+	var at=e[f+10]
+	var i: u32=0
+	while at!=0:
+		if i==row:
+			var k: u32=0
+			if field==0: k=base_toml_get(events: e, text: t, parent: at, key: b"name")
+			if field==1: k=base_toml_get(events: e, text: t, parent: at, key: b"host")
+			if field==2: k=base_toml_get(events: e, text: t, parent: at, key: b"schedule")
+			if field==3: k=base_toml_get(events: e, text: t, parent: at, key: b"control")
+			if k==0 or e[k]!=14: return 4294967295
+			return ee_copy(edit dst:, text: t.tail(e[k+5]).take(e[k+7]))
+		i+=1
+		at=e[at+11]
+	if row==i: return 4294967294
+	if row-i==1: return 4294967293
+	return 0
+
+@export_abi
+pub fn ee_config(app, policy: u32) -> u32:
+	if app>=10 or policy>1: return 4294967295
+	return app+policy*16
+
+@export_abi
+pub fn ee_cannot_take(transition, lacks: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(transition)!=as_u64(transition.len) or base_validate(lacks)!=as_u64(lacks.len): return 0
+	let n=14+transition.len+lacks.len
+	if n>dst.len: return n
+	let a=ee_copy(edit dst:, text: b"Cannot take ")
+	let b=ee_copy(edit dst: dst.tail_mut(a), text: transition)
+	let c=ee_copy(edit dst: dst.tail_mut(a+b), text: b": ")
+	let d=ee_copy(edit dst: dst.tail_mut(a+b+c), text: lacks)
+	return n

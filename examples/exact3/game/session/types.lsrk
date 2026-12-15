@@ -9,3 +9,45 @@ record GsClock:
 	resting: u8
 	settled: u8
 	seed: u8
+
+record GsSettings:
+	error: u32
+	present: u32
+	end: u32
+	count: u32
+	bus: u64
+	level: u32
+
+record GsUnread:
+	lost: u64
+	start: u32
+	valid: u32
+
+record GsWork:
+	visits: u64
+	lookups: u64
+	callbacks: u64
+	seen_cmp: u64
+	seen_shift: u64
+	comparisons: u64
+	shifts: u64
+
+record GsDue:
+	ticks: u64
+	phase: u32
+	request: u32
+
+record GsPair:
+	high: f64
+	low: f64
+
+record GsRemoval:
+	drop_at: u32
+	fill: u32
+	moved: u32
+	visits: u32
+
+record GsLevel:
+	elapsed: u64
+	position: u32
+	phase: u32

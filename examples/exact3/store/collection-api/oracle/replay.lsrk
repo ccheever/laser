@@ -1,12 +1,6 @@
 fn ca_word(s: Slice[u8], i: u32) -> u64:
 	return as_u64(s.read_u32_le(i))|(as_u64(s.read_u32_le(i+4))<<32)
 
-fn ca_same_bytes(s, answer: Slice[u8]) -> bool:
-	if s.len!=answer.len: return false
-	for j in 0..<s.len:
-		if s[j]!=answer[j]: return false
-	return true
-
 fn ca_compare_case(op: u32, x, y: Slice[u8], e: u32, edit h: Slice[u64], edit dst: Slice[u8]) -> bool:
 	var a: FixedArray[u32, 2048]=fixed_new()
 	if op==1:
@@ -57,15 +51,11 @@ fn ca_compare_case(op: u32, x, y: Slice[u8], e: u32, edit h: Slice[u64], edit ds
 		if op>=31: return ca_source_case(op:, spec: all.take(n), input: x.tail(4+n*4), expected: y, error: e, edit h:, edit dst:)
 		let k=ca_checked(spec: all.take(n), s: x.tail(4+n*4), tag: op-20, edit h:, edit dst:)
 		if k!=((as_u64(y.len)<<32)|as_u64(e)): return false
-		for j in 0..<y.len:
-			if dst[j]!=y[j]: return false
-		return true
+		return dst.len>=y.len and dst.eq_at(0, y)
 	if op>=11 and op<=20:
 		let k=ca_roundtrip(s: x, tag: op-10, edit h:, edit dst:)
 		if k!=((as_u64(y.len)<<32)|as_u64(e)): return false
-		for i in 0..<y.len:
-			if dst[i]!=y[i]: return false
-		return true
+		return dst.len>=y.len and dst.eq_at(0, y)
 	return false
 
 @export_abi
@@ -131,9 +121,7 @@ fn ca_source_case(op: u32, spec: Slice[u32], input, expected: Slice[u8], error: 
 	var w=CaWriter(pos: 0, error: 0)
 	if not ca_write_rows(h:, edit dst:, edit w:, v: as_u64(rows)): return false
 	if w.pos!=expected.len: return false
-	for i in 0..<expected.len:
-		if dst[i]!=expected[i]: return false
-	return true
+	return dst.len>=expected.len and dst.eq_at(0, expected)
 
 fn ca_wide_test(s: Slice[u8]) -> bool:
 	var heap: FixedArray[u64, 16384]=fixed_new()

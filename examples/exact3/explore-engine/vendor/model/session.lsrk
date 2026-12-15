@@ -1,0 +1,90 @@
+// A persistent session lives exclusively in the sealed live loan.
+// Stage a single transaction in m. Never publish a partially executed step.
+// 0 records, 1 open, 2 step, 3 deliver, 4 lookup, 8 consume, 9 key,
+// 11 observe, 12 check app laws, 13 close. Queries leave live unchanged.
+const MODEL_SEAL: u64=0x4558414354330001
+const MODEL_SHORT: u64=4294967296
+const MODEL_INVALID: u64=206158430208
+
+pub fn model_session(edit live: Slice[u64], edit m: Slice[u64], data: Slice[u8], edit dst: Slice[u8], mode, app, press: u32, session, generation, owner: u64, kind: u32) -> u64:
+	facets no_gc, fuel
+	if live.len<64 or m.len<64: return MODEL_SHORT
+	if mode==1:
+		if live[51]!=0 or press>1: return MODEL_INVALID
+		for i in 0..<64:
+			m[i]=0
+		m[0]=64
+		if model_fixture(edit m:, id: app)==0: return m[1]<<32
+		if model_new(edit m:, session:, press:)==0: return m[1]<<32
+		m[51]=MODEL_SEAL
+	else:
+		if live[51]!=MODEL_SEAL or live[0]<64 or live[0]>as_u64(live.len): return MODEL_INVALID
+		if mode==13:
+			live[51]=0
+			live[0]=0
+			return 0
+		let words=as_u32(live[0])
+		if words>m.len: return MODEL_SHORT
+		for i in 0..<words:
+			m[i]=live[i]
+	if m[1]!=0: return m[1]<<32
+	var start=as_u32(m[0])
+	if mode==2 or mode==3:
+		let copied=model_write(edit m:, s: data)
+		if m[1]!=0: return m[1]<<32
+		let s=model_since(m:, start:)
+		if not model_valid(m:, s:): return as_u64(47)<<32
+		m[37]=0
+		let c=model_command(edit m:, s:, head: 37)
+		if m[1]!=0: return m[1]<<32
+		if mode==3:
+			if m[c+1]!=2 or kind>3: return MODEL_INVALID
+			m[53]=1
+			m[54]=session
+			m[55]=generation
+			m[56]=owner
+			m[57]=as_u64(kind)
+			if session!=m[MODEL_SESSION]:
+				m[c+1]=3
+				m[c+4]=session
+		let r=model_step(edit m:, c:, observations: true)
+		if m[1]!=0: return m[1]<<32
+		m[53]=0
+		m[MODEL_CURRENT]=as_u64(r)
+		start=as_u32(m[0])
+		var w=as_u32(m[r+7])
+		while w!=0:
+			let waited=model_copy(edit m:, s: m[w+9])
+			w=as_u32(m[w])
+		let current=model_copy(edit m:, s: m[r+9])
+	if mode==0:
+		let trace=model_trace_text(edit m:, head: MODEL_HISTORY)
+	if mode==4:
+		let p=model_capability(m:, ticket: session)
+		if p!=0:
+			let cap=model_work_text(edit m:, p:)
+	if mode==8:
+		if m[MODEL_DEAD]==0:
+			let ended=model_end(edit m:)
+		start=as_u32(m[0])
+		let durable=model_copy(edit m:, s: m[MODEL_IMAGE])
+	if mode==9:
+		let state=model_state_key(edit m:)
+	if mode==11:
+		let obs=model_observe(edit m:, key: false)
+	if mode==12:
+		let law=model_laws(edit m:)
+	if mode>4 and mode!=8 and mode!=9 and mode!=11 and mode!=12: return MODEL_INVALID
+	if m[1]!=0: return m[1]<<32
+	let n=as_u32(m[0])-start
+	if n>dst.len or start>live.len: return MODEL_SHORT
+	if mode>=1 and mode<=3:
+		m[0]=as_u64(start)
+		for i in 0..<start:
+			live[i]=m[i]
+	if mode==8:
+		live[51]=0
+		live[0]=0
+	for i in 0..<n:
+		dst[i]=as_u8(m[start+i])
+	return as_u64(n)

@@ -107,3 +107,92 @@ pub fn sc_format(data: Slice[u8], edit dst: Slice[u8]) -> u32:
 	p=sc_write(edit dst:,pos: p,src: b" unverified; save ")
 	p=sc_number(edit dst:,pos: p,value: data.read_u64_le(16))
 	return sc_write(edit dst:,pos: p,src: b" bytes")
+
+// Host facts use bits for Apple, simulator, Catalyst, WASI p1, musl and
+// MSVC. Keep the architecture and the unknown-OS fallback verbatim.
+@export_abi
+pub fn sc_triple(arch,os: Slice[u8], flags: u32, edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(arch) or not gd_utf8(os): return SC_NONE
+	let a=sc_write(edit dst:,pos: 0,src: arch)
+	let p=sc_write(edit dst:,pos: a,src: b"-")
+	if base_compare(a: arch,b: b"wasm32")==0:
+		if base_compare(a: os,b: b"unknown")==0: return sc_write(edit dst:,pos: p,src: b"unknown-unknown")
+		if base_compare(a: os,b: b"wasi")==0 and (flags&8)!=0: return sc_write(edit dst:,pos: p,src: b"wasip1")
+	if (flags&1)!=0:
+		if base_compare(a: os,b: b"macos")==0: return sc_write(edit dst:,pos: p,src: b"apple-darwin")
+		let ios=base_compare(a: os,b: b"ios")==0
+		if ios or base_compare(a: os,b: b"tvos")==0 or base_compare(a: os,b: b"watchos")==0 or base_compare(a: os,b: b"visionos")==0:
+			let vendor=sc_write(edit dst:,pos: p,src: b"apple-")
+			let name=sc_write(edit dst:,pos: vendor,src: os)
+			if (flags&2)!=0: return sc_write(edit dst:,pos: name,src: b"-sim")
+			if ios and (flags&4)!=0: return sc_write(edit dst:,pos: name,src: b"-macabi")
+			return name
+	if base_compare(a: os,b: b"linux")==0:
+		if (flags&16)!=0: return sc_write(edit dst:,pos: p,src: b"unknown-linux-musl")
+		return sc_write(edit dst:,pos: p,src: b"unknown-linux-gnu")
+	if base_compare(a: os,b: b"windows")==0:
+		if (flags&32)!=0: return sc_write(edit dst:,pos: p,src: b"pc-windows-msvc")
+		return sc_write(edit dst:,pos: p,src: b"pc-windows-gnu")
+	return sc_write(edit dst:,pos: p,src: os)
+
+@export_abi
+pub fn sc_profile(debug: bool, edit dst: Slice[u8]) -> u32:
+	if debug: return sc_write(edit dst:,pos: 0,src: b"development")
+	return sc_write(edit dst:,pos: 0,src: b"release")
+
+@export_abi
+pub fn sc_joined(data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var at: u32=0
+	var n: u32=0
+	while at<data.len:
+		let end=sc_end(data,at)
+		if end==SC_NONE: return SC_NONE
+		if at!=0: n=sc_write(edit dst:,pos: n,src: b", ")
+		let text=data.tail(at+4)
+		n=sc_write(edit dst:,pos: n,src: text.take(end-at-4))
+		at=end
+	if n==0: return sc_write(edit dst:,pos: 0,src: b"none")
+	return n
+
+// Byte 1 consumes one framed field. A field is never interpreted as a
+// template, even if a user-supplied name contains the separator.
+fn sc_slots(pattern,fields: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var at: u32=0
+	var n: u32=0
+	for i in 0..<pattern.len:
+		if pattern[i]==1:
+			let end=sc_end(fields,at)
+			if end==SC_NONE: return SC_NONE
+			let tail=fields.tail(at+4)
+			n=sc_write(edit dst:,pos: n,src: tail.take(end-at-4))
+			at=end
+		else:
+			if n>=SC_NONE-1: return SC_NONE
+			if n<dst.len: dst[n]=pattern[i]
+			n+=1
+	if at!=fields.len: return SC_NONE
+	return n
+
+// Build a detached report header. The reason range is meaningful even
+// when an explicit refusal has an empty reason. No partial copy on retry.
+@export_abi
+pub fn sc_header(name,why: Slice[u8], refused: bool, edit meta: Slice[u32], edit bytes: Slice[u8]) -> u32:
+	if meta.len!=3 or not gd_utf8(name) or not gd_utf8(why): return SC_NONE
+	if not refused and why.len!=0: return SC_NONE
+	if why.len>=SC_NONE-name.len: return SC_NONE
+	let need=name.len+why.len
+	if bytes.len<need: return need
+	let at=sc_write(edit dst: bytes,pos: 0,src: name)
+	let end=sc_write(edit dst: bytes,pos: at,src: why)
+	meta[0]=0
+	if refused: meta[0]=1
+	meta[1]=at
+	meta[2]=end
+	return end
+
+// Select the journal timestamp from the matching payload, never from
+// the current simulation clock or an unrelated cue.
+@export_abi
+pub fn sc_entry_tick(tag: u32, message,cue: u64) -> u64:
+	if tag==0: return message
+	return cue
