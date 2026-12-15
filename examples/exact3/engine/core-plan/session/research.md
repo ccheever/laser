@@ -335,3 +335,31 @@ Journal refused 4/4. The first queue run refused 3/4. The offset
 test brought that to 4/4 in the following run. State, owner and
 dispatch each refused 4/4. The first geometry run refused 2/4.
 The capacity test and equivalent zero-width growth are described above.
+
+The corrected mounted adapter replayed 1,059/1,059 operations. Its
+trace confirmed 17 numeric actions and 30 stores, six nonempty journal
+batches, 50 geometry calls including 39 misses, and nine callback
+partitions. The Rust expressions suite passed 4/4. The cost phases
+suite passed four active tests and ignored one. One row held 153,984
+bytes, 10,000 rows held 81,682,068, and the reported slope was 8,153.
+
+## Sparse host facts
+
+A mounted graph can receive a number, boolean or other Value from
+set_slots_direct before its next settlement. The graph still needs
+the Value borrow and the input order. The existing root arena now
+supports sparse ids and stable opaque loan indices in that mode.
+The table is cleared only at publication. In a separate session the
+dense numeric root operations still use that arena for candidate
+storage. No additional owner arena is needed.
+
+The new Rust trace writes a negative zero and a boolean before
+replacing two numbers, including a duplicate in the second call.
+It reads after every batch, exhausts the outcome budget, reads
+again and finally overwrites all three during successful settlement.
+A private case fills a one-element arena, replaces at full capacity,
+rejects an oversized slot and protects the dense table against a clear.
+At compiler 2f0700f0 the 29 traces and ten private tests passed 39/39
+on all arms. There were 1,081 operations and 704/1,216 certified sites.
+The sparse trace used the existing pinned Rust artifacts. A fresh
+Cargo harvest and a mounted adapter replay remain separate checks.

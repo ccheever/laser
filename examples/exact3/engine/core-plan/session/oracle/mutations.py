@@ -119,3 +119,13 @@ EDITS.update({
     "callback_rollback": ("while drained.len>mark: drained.pop()\n\t\t\t\treturn 6", "while drained.len>0: drained.pop()\n\t\t\t\treturn 6"),
     "callback_indices": ("ids[n+j]=id", "ids[n+j]=j"),
 })
+
+EDITS.update({
+    "pending_mode": ("if n>0 and not roots.at(0).sparse:", "if false:"),
+    "pending_limit": ("if msg[0]>0xffffffff: return 8\n\tlet id=as_u32(msg[0])", "if false: return 8\n\tlet id=as_u32(msg[0])"),
+    "pending_match": ("if roots.at(pos).id==id:", "if roots.at(pos).id!=id:"),
+    "pending_read": ("msg[1]=roots.at(pos).pending", "msg[1]=roots.at(0).pending"),
+    "pending_write": ("if pos<n: roots[pos]=next", "if pos<n: roots[0]=next"),
+    "pending_clear": ("if op==32:\n\t\twhile roots.len>0:", "if op==32:\n\t\twhile roots.len>1:"),
+    "pending_full": ("if not roots.push(next): return 6", "if not roots.push(next): return 0"),
+})

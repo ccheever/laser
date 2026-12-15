@@ -79,7 +79,9 @@ still use Rust. The reharvest counts K evaluations and stores. The adapter
 selects journal lines at mount, settlement and list feedback through
 cp_session_once. K stores host geometry and answers frame and measure
 during action evaluation. For overload drains it orders the commands
-using the answers from the host callback.
+using the answers from the host callback. Pending direct writes
+use K indices over Rust value loans. Only an accepted publication
+clears the pending table.
 
 ## Running index interface
 
@@ -132,9 +134,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,154 lines and the index Rust adapter has 357. The
-session oracle has 1,702 lines and its adapter has 292 lines of Rust
-and 148 lines of Python. Shell launchers are separate. These counts
+root oracle has 2,197 lines and the index Rust adapter has 357. The
+session oracle has 1,803 lines and its adapter has 324 lines of Rust
+and 170 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -844,7 +846,7 @@ earn no source coverage.
 | `Session::anchored_sub_arena` | `CpSession.send` 4 | session |
 | `Session::unanchor_sub_arena` | `CpSession.send` 5 | session |
 | `Session::row_fields` | `cp_session_row_fields` | session |
-| `Session::slot` | `CpSession.send` 23 for numbers | session |
+| `Session::slot` | `CpSession.send` 23 for numbers, 31 for pending graph values | session |
 | `Session::derive` | `cp_session_derive` | session |
 | `Session::role` | `cp_session_role` | session |
 | `Session::journal` | `CpSession.send` 10 | session |
@@ -991,7 +993,7 @@ earn no source coverage.
 | `Session::enable_accounts` | `cp_session_enable_accounts` | session |
 | `Session::account_seal` | `cp_session_account_seal` | session |
 | `Session::write_slots` | `CpSession.send` 22 for numbers | session |
-| `Session::set_slots_direct` | `CpSession.send` 21 for numbers | session |
+| `Session::set_slots_direct` | `CpSession.send` 21 for numbers, 30 for sparse slots | session |
 | `Session::push_log` | `CpSession.send` 9 | session |
 | `Session::journal_lines` | `CpSession.send` 10 | session |
 | `Session::site_of` | `cp_session_site_of` | session |
