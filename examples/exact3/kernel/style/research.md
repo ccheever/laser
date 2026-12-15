@@ -1202,3 +1202,20 @@ and a cursor crossing 2^32. The [group findings](rows/research.md)
 cover CSS integer projection, signed zero in pointer extents,
 NaN comparison and the bounded schema iterator. The original mask
 sequence also runs directly against K in the generated comparison.
+
+## Shared comparison pool
+
+[observed] Compiler 335a4d45 checked shared/records.lsrk and
+shared/comparison.lsrk through a separate consumer. Both tests
+passed on optimized native, ASan with UBSan, Pilot and Node Wasm.
+Wasm approved 27 sites and retained 30. These probes use a full
+u64 identity, immutable pairs and a movable live prefix. The
+shared/ comparison sweep refused 39 of 40 seeds with one equivalent
+minimum-length guard. The record declarations had no eligible fault.
+The first joined production build without Rust also passed.
+
+[limitation] The pool is local to a resolved environment. It
+cannot replace the weak process-wide interner or store a text
+fallback before substitution. See [the contracts](EXPORTS.md)
+and [provider requests](NEEDS.md). Publication alone does not
+change coverage.

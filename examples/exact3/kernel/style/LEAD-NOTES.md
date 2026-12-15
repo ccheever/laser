@@ -74,3 +74,71 @@ can define generated(cargo, ex, stage, env). Put the comparison
 in a temporary example inside ex, call the original Rust and
 the candidate bindings with env and remove that example before
 the original tests. Keep all candidate logic in the K sources.
+
+## Shared Comparison expressions
+
+[SEAMS.tsv](SEAMS.tsv) uses full file sizes. Its rows overlap.
+[NEEDS](NEEDS.md) identifies dependencies supplied by other crates.
+[EXPORTS](EXPORTS.md) defines stable imports. The entries below
+address the comparison dependency only. Authored text, concurrent
+interning and lifetime management across threads still require the
+corresponding owners.
+
+### environment
+
+Import KsComparisonPool and KsComparisonView from shared/records.lsrk.
+Import ks_comparison_new, ks_comparison_insert, ks_comparison_find
+and ks_comparison_inputs from shared/comparison.lsrk. In
+style/cells.rs use the resolved snapshot with ks_calc_value on the
+two percentage bases instead of separate Comparison::value calls.
+In style/env.rs use the dependency flags for root_font_readers.
+
+### calc
+
+Use the same two records from shared/records.lsrk and insert, find,
+remove and inputs with the ks_comparison_ prefix from
+shared/comparison.lsrk. Project each resolved preorder tree once.
+This replaces per-query boxing in style/calc/mod.rs and lookup
+in style/calc/substitute.rs. Feed accepted trees from
+style/calc/parse.rs and style/calc/wire.rs to insert after canonical
+validation. Keep fallback text separately until substitution.
+
+### grid
+
+Use the records in shared/records.lsrk with ks_comparison_insert,
+ks_comparison_find and ks_comparison_inputs in shared/comparison.lsrk.
+In style/grid/parse.rs publish accepted calculation requests by key.
+In style/grid.rs take the rem flag from the stored tree for reads_rem.
+The track array owns the keys through its last read.
+
+### lengths
+
+Use the records in shared/records.lsrk with ks_comparison_find and
+ks_comparison_insert in shared/comparison.lsrk. Replace the borrowed
+FontMath tree in style/relative.rs with its key. After the typed
+row guard and wire validation in style/relative/wire.rs, install
+the decoded tree under the same identity before committing the row.
+
+### rows
+
+Use the records in shared/records.lsrk with ks_comparison_find and
+ks_comparison_inputs in shared/comparison.lsrk. Read a resolved
+Dimension::Compare in style.rs by key and pass the selected preorder
+pairs to ks_calc_value. style/css.rs can feed the same span to the
+expression printer when available. Preserve the authored source for
+a text entry.
+
+### svg
+
+In svg/shape.rs substitute the dimension first, then use the
+shared/records.lsrk view and ks_comparison_find from
+shared/comparison.lsrk for the numeric radius query. Keep an
+undefined result distinct from a zero radius.
+
+### wire
+
+Use the records in shared/records.lsrk with ks_comparison_insert
+and ks_comparison_find in shared/comparison.lsrk. In wire/codec.rs
+install validated trees after decoding and select them before
+encoding. In row_json.rs borrow the selected range for the CSS
+writer. Neither lookup bypasses canonical validation.
