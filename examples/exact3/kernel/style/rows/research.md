@@ -105,3 +105,10 @@ Rust check_finite_rows used as the comparison remains unchanged.
 on native O3, ASan with UBSan and Pilot. The pending joined run adds
 one million generated masks with raw f32s, NaNs and infinities. No
 coverage promotion follows from the focused run alone.
+
+[observed] The first projection sweep rejected 39 of 40 edits.
+Changing the ID limit from > 256 to >= 256 survived. Adding the
+full 256-ID case and the 257-byte refusal brought the focused
+control to 77 passing tests. The changed limit then failed
+test_ks_snapshot_full_mask. The set and written masks each had
+all four words filled on the unmodified version.

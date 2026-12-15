@@ -212,3 +212,20 @@ fn test_ks_snapshot_first_failure() -> bool:
 	var next=ks_rows_snapshot(ids: b"\xff",written: written.as_slice(),edit data: data.as_mut_slice())
 	if ks_rows_request(edit table: next,edit data: data.as_mut_slice(),at: 256,value: v,valid: false)!=767: return false
 	return ks_rows_request(edit table: next,edit data: data.as_mut_slice(),at: 255,value: v,valid: true)==1
+
+@export_abi
+fn test_ks_snapshot_full_mask() -> bool:
+	facets fuel
+	var data: FixedArray[u64,520]=fixed_new()
+	var mask: FixedArray[u64,4]=fixed_new()
+	var ids: FixedArray[u8,257]=fixed_new()
+	for i in 0..<256:
+		ids[i]=as_u8(i)
+	for w in 0..<4:
+		mask[w]=0xffffffffffffffff
+	if ks_rows_snapshot(ids: ids.as_slice(),written: mask.as_slice(),edit data: data.as_mut_slice()).width!=0: return false
+	let all=ks_rows_snapshot(ids: ids.as_slice().take(256),written: mask.as_slice(),edit data: data.as_mut_slice())
+	if all.width!=256 or all.count!=256: return false
+	for j in 0..<8:
+		if data[j]!=0xffffffffffffffff: return false
+	return ks_props_find(table: all,data: data.as_slice(),id: 255).flags==3
