@@ -84,10 +84,12 @@ if not bench:
     two.update(arms=verdict['arms'],passed=count)
     print(name,'three arms',count,flush=True)
     for line in (oracle/'mutations').read_text().splitlines():
-        old,new = line.split('|')
+        old,new,selector = line.split('|')
+        chosen=[v for v in vectors.split('@export_abi') if 'fn test_sc_'+selector+'(' in v]
+        assert len(chosen)==1,selector
         assert old in body,old
         m=d/'mutant.lsrk'
-        m.write_text(body.replace(old,new,1)+'\n'+vectors)
+        m.write_text(body.replace(old,new,1)+'\n@export_abi'+chosen[0])
         run(laser,'test',m,'--json',mutant=True)
         two['refused'].append(line)
     assert two['refused']

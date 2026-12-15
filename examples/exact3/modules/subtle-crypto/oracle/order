@@ -3,3 +3,9 @@ vendor/crypto/sha512.lsrk
 lib.lsrk
 aes.lsrk
 kdf.lsrk
+vendor/trust/field.lsrk
+vendor/trust/ed25519.lsrk
+ed.lsrk
+bigint.lsrk
+point.lsrk
+p256.lsrk

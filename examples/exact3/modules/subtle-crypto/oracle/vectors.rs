@@ -8,6 +8,8 @@ fn case(name: &str, expr: String) {
 use exact_subtle_crypto::*;
 fn main() {
     aes();
+    ed();
+    p256_cases();
     kdfs();
     for (i, (opening, k, v, n)) in [
         (false, 32, 8, 1),
@@ -166,4 +168,40 @@ fn kdfs() {
         r#"sc_hmac(hash: 256,key: b"",data: b"",edit dst: dst.as_mut_slice())"#.into(),
         hmac_sign(Sha256, b"", b""),
     );
+}
+
+fn ed(){
+    let other=[1;32];
+    check("seed2",format!("sc_seed(ok: true,seed: {},edit dst: dst.as_mut_slice())",b(&other)),Ok(Ed25519SeedKeyPair::from_seed(other).unwrap().public_key_bytes().to_vec()));
+    let seed:[u8;32]=hex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60").try_into().unwrap();
+    let pair=Ed25519SeedKeyPair::from_seed(seed).unwrap();
+    let key=pair.public_key_bytes();
+    let sig=pair.sign(b"").unwrap();
+    check("seed",format!("sc_seed(ok: true,seed: {},edit dst: dst.as_mut_slice())",b(&seed)),Ok(key.to_vec()));
+    check("edsign",format!("sc_ed_sign(seed: {},key: {},msg: b\"\",edit dst: dst.as_mut_slice())",b(&seed),b(key)),Ok(sig.to_vec()));
+    for (i,msg) in [b"".as_slice(),b"tampered"].iter().enumerate(){
+        case(&format!("sc_edverify{i}"),format!("sc_ed_verify(key: {},msg: {},sig: {})=={}",b(key),b(msg),b(&sig),ed25519_verify(key,msg,&sig)));
+    }
+}
+
+fn p256_cases(){
+    let secret=[7u8;32];
+    let key=p256::ecdsa::SigningKey::from_slice(&secret).unwrap();
+    let msg=b"exact3-p256";
+    let sig=ecdsa_p256_sign(&secret,msg).unwrap();
+    check("psign",format!("sc_p_sign(secret: {},msg: {},edit dst: dst.as_mut_slice())",b(&secret),b(msg)),Ok(sig.to_vec()));
+    for (i,(compressed,m)) in [(false,msg.as_slice()),(false,b"exact3-tampered"),(true,msg)].into_iter().enumerate(){
+        let pk=key.verifying_key().to_sec1_point(compressed);
+        case(&format!("sc_pverify{i}"),format!("sc_p_verify(key: {},msg: {},sig: {})=={}",b(pk.as_bytes()),b(m),b(&sig),ecdsa_p256_verify(pk.as_bytes(),m,&sig)));
+    }
+    for n in [0,16,23,24,31,32,33]{
+        let k=vec![1;n];
+        let r=ecdsa_p256_sign(&k,b"");
+        if let Ok(bytes)=r{
+            check(&format!("scalar{n}"),format!("sc_p_sign(secret: {},msg: b\"\",edit dst: dst.as_mut_slice())",b(&k)),Ok(bytes.to_vec()));
+        }else{
+            start(&format!("scalar{n}"));
+            println!("  return sc_p_sign(secret: {},msg: b\"\",edit dst: dst.as_mut_slice())==11",b(&k));
+        }
+    }
 }
