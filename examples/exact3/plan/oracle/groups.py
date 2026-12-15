@@ -61,7 +61,7 @@ def sources():
             if g in ('code','texts') and hashlib.sha256(path.read_bytes()).hexdigest()==previous.get(path.name):
                 continue
             raise ValueError(f'conflicting {path.name} snapshots: {path} and {pinned}')
-    return [src/(part+'.lsrk') for part in base_snapshot.parts]+paths
+    return [src/(part+'.lsrk') for part in base_snapshot.parts+['vendor/base/table']]+paths
 
 def combine(parts):
     joined=''.join(base_snapshot.read(path)+'\n' for path in parts)
