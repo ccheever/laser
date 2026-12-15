@@ -49,7 +49,16 @@ arrival and changed driver passed. The 12:53 copy still lacked a private
 test helper in its mutation batch. Stopped that run and the earlier
 one missing release after their active children exited. Their logs
 are scratch/combined18.log and scratch/combined16.log. The corrected
-combined19 run started at 13:01 Pacific.
+combined19 run started at 13:01 Pacific. The 13:32 merge was
+current and combined21 started with the push comparison.
+Despite the earlier group exception, combined15 finished both Rust
+runs at 13:37 on 335a4d45. This adapter included verification,
+update and module paths. It approved 5,150 sites with 2,891 residual.
+All 200 outcomes matched by test name and status. On each side
+exact-cli had 166 passes and one fixture failure. The session CLI
+had 24 passes, two failures and seven ignored. The same three
+failures are recorded below. See evidence.json and scratch/adapter15.
+The overall run failed.
 The independent Update 6 run through setup and inspection with
 RUST_TREE unset passed 5,090 tests on each of three arms, 13 shared
 layout cases and 39,304 Wasm calls. Both joined builds approved
@@ -377,7 +386,10 @@ Kept it to preserve the provider byte for byte.
 
 The 13:30 timed repository gate reported ETIMEDOUT on budgets,
 caps tests, issues and references, then “Gate exceeded its 60-second
-budget.” See scratch/gate-1330.log.
+budget.” See scratch/gate-1330.log. Rerunning each command separately
+passed seven categories, all 22 regression tests, issue formatting and
+2,169 references in 328 documents across 49,281 files with zero
+errors or unchecked references. See scratch/{budget,capstests,issues,refs}1332.log.
 
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.
