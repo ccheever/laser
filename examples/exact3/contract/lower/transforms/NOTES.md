@@ -35,3 +35,11 @@ resulting expression ordinal in tree word 10. For a literal string,
 put its pool ID in word 11, otherwise use CL_NONE. K uses that string
 to decide whether the join has a separator and whether to emit a
 static literal, then op 17 publishes the substituted expression.
+
+## 2f0700f0 schema check
+
+Both pushes stop at top >= 16 before writing the 17-element stack.
+The pop now returns at top <= depth so it cannot underflow even if
+the induction only retains the upper bound. The standalone library
+uses import_records with a sibling types.lsrk. The regression tests
+cover a push at depth 15, refusal at 16, exact and one-short buffers.

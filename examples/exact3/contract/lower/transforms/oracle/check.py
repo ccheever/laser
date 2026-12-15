@@ -1,7 +1,7 @@
 """Regenerate oracle answers on the pinned sources, then check the joined library."""
 import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
-from join import root, body, joined
+from join import root, body, joined, stage
 
 env = os.environ
 oracle = root / 'oracle'
@@ -9,6 +9,7 @@ tree = Path(env['RUST_TREE']).resolve()
 work = Path(env['CARGO_TARGET_DIR']).resolve() / 'transforms' / 'final'
 work.mkdir(exist_ok=True, parents=True)
 env['TMPDIR'] = str(work)
+stage(work)
 laser = env['LASER']
 cargo = ['cargo','test','--offline','--locked','-p','contract-lower']
 def run(cmd, name, cwd=work, fail=False):
@@ -97,7 +98,7 @@ def check_k(source,raw,replay_only=False):
         return
     build = ['build','transforms.lsrk','--release','--lean','--static-lib','libtransforms.a','--emit-abi','abi']
     native = run([laser,*build],'build')
-    approved,sites = map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',native).groups())
+    approved,sites = map(int,re.search(r'LEAN (\d+)/(\d+)',native).groups())
     (work/'suite.lsrk').write_text(source+tests)
     parity = run([laser,'test','suite.lsrk'],'parity')
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',parity).groups())

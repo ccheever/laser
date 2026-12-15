@@ -8,6 +8,6 @@ mkdir -p "$TMPDIR"
 if [[ $# == 0 ]]; then set -- $(cat sources.txt); fi
 status=0
 for f in "$@"; do
-  kmutate "$f" --root . --run 'if [ -f "${LANE_ROOT:-}/lane-env.sh" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py' --max 2 --out "$TMPDIR/$f.tsv" || status=1
+  kmutate "$f" --root . --run 'if [ -f "${LANE_ROOT:-}/lane-env.sh" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py' --max "${KMUTATE_MAX:-4}" --out "$TMPDIR/$f.tsv" || status=1
 done
 exit $status

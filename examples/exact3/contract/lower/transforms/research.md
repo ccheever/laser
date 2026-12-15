@@ -208,3 +208,16 @@ The three extra tests reached 43 exports. Together with the two stock
 suites they called all 47 exports. This measures function reach only.
 The linked output matched all 493 vectors and 87 syntax snapshots.
 Five entries also matched one million generated inputs each.
+
+## Compiler audit on 2f0700f0
+
+The six unchecked invariants in the shared scan of contract/lower
+are under vendored route files outside the transforms prefix. The
+group has no f32, signed wide slice or exported arena. The stack
+arrays in the production schema walk are three 17-word frames.
+The joined name scan found no duplicate definitions. The compiler
+now rejects undeclared functions. Counted strings and word tables
+compare explicit ranges with cl_same. Equal-length unequal values
+and a truncated entry exercise the previous silent comparison defect.
+The standalone check imports the three live lower records from the
+lead's types.lsrk. The parent still consumes the body manifest.

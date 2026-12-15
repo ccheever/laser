@@ -82,3 +82,30 @@ pub fn test_cl_transforms_render_0() -> bool:
   if not buf.as_slice().eq_at(0,b"head"): return false
   if cl_tx_render(op: 30, left: b"", right: b"", edit dst: buf.as_mut_slice().tail_mut(2))!=CL_NONE: return false
   return cl_tx_render(op: 26, left: b"\xff", right: b"", edit dst: buf.as_mut_slice())==CL_NONE
+
+// Equal lengths alone cannot identify a pool entry. Include both map
+// positions, a missing entry and a short payload at the slice boundary.
+pub fn test_cl_transforms_pool_0() -> bool:
+  facets no_gc, fuel
+  let data=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00a"
+  if cl_tx_equal(data:, left: 0, right: 5): return false
+  if not cl_tx_equal(data:, left: 0, right: 10): return false
+  if cl_tx_match(data:, id: 5, name: b"a"): return false
+  if cl_tx_match(data: data.take(14), id: 10, name: b"a"): return false
+  if cl_tx_match(data:, id: CL_NONE, name: b""): return false
+  let keys=b"\x0a\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00b"
+  if cl_tx_list_has(data: keys, list: 0, name: b"c"): return false
+  if not cl_tx_list_has(data: keys, list: 0, name: b"b"): return false
+  if cl_tx_in(name: b"ac", keys: b"ab cd"): return false
+  return cl_tx_in(name: b"cd", keys: b"ab cd")
+
+pub fn test_cl_transforms_schema_capacity() -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,5]=fixed_new()
+  nodes[1]=7
+  nodes[2]=3
+  var dst: FixedArray[u8,7]=fixed_new()
+  if cl_native_typed_prop_schema(data: b"", nodes: nodes.as_slice(), depth: 16, edit dst: dst.as_mut_slice())!=0: return false
+  if cl_native_typed_prop_schema(data: b"", nodes: nodes.as_slice(), depth: 15, edit dst: dst.as_mut_slice().tail_mut(1))!=CL_NONE: return false
+  if cl_native_typed_prop_schema(data: b"", nodes: nodes.as_slice(), depth: 15, edit dst: dst.as_mut_slice())!=7: return false
+  return dst.as_slice().eq_at(0,b"{\x22o\x22:0}")
