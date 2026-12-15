@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/formats.rs,176,src,complete,2,locales/formats.lsrk locales/cldr.lsrk,CLDR inheritance and default suppression
-contract/lower/src/frames.rs,208,src,complete,2,locales/frames.lsrk locales/unicode.lsrk locales/projection.lsrk,Source postorder and first refusal
-contract/lower/src/intersect.rs,39,src,complete,2,locales/intersect.lsrk,89 CSS and 27 margin vectors
-contract/lower/src/live_time.rs,82,src,complete,2,locales/live_time.lsrk locales/projection.lsrk,First literal and ordered refusals
-contract/lower/src/media.rs,267,src,complete,2,locales/media.lsrk locales/projection.lsrk,Typed code and expression requests forwarded to producer
-contract/lower/src/strings.rs,137,src,complete,2,locales/strings.lsrk locales/direction.lsrk locales/directions.lsrk locales/projection.lsrk,Slot and assembler requests to shared job plus ICU direction
+contract/lower/src/formats.rs,176,src,complete,3,locales/formats.lsrk locales/cldr.lsrk,CLDR inheritance and default suppression
+contract/lower/src/frames.rs,208,src,complete,3,locales/frames.lsrk locales/unicode.lsrk locales/projection.lsrk,Source postorder and first refusal
+contract/lower/src/intersect.rs,39,src,complete,3,locales/intersect.lsrk,89 CSS and 27 margin vectors
+contract/lower/src/live_time.rs,82,src,complete,3,locales/live_time.lsrk locales/projection.lsrk,First literal and ordered refusals
+contract/lower/src/media.rs,267,src,complete,3,locales/media.lsrk locales/projection.lsrk,Typed code and expression requests forwarded to producer
+contract/lower/src/strings.rs,137,src,complete,3,locales/strings.lsrk locales/direction.lsrk locales/directions.lsrk locales/projection.lsrk,Slot and assembler requests to shared job plus ICU direction

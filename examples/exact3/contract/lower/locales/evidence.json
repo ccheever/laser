@@ -7,11 +7,12 @@
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "source_sha256": "851d3e00b6b512155fa83b34927d978ef85cf77ea48fd2a231f0fd23676255d2",
-  "vectors_sha256": "00299c7242be963a2730bdc8f3877befa5a1e7bfe420ad88ba5f7e2cf2d026f8",
+  "vectors_sha256": "00602211c5602421b31344f17e4f349e8e8b98e1bdae4a3ffd23a8d9e5e750af",
   "rung1": {
     "commands": [
       "laser verify locales.lsrk --lean",
-      "laser build locales.lsrk --release --lean --static-lib liblocales.a --emit-abi abi"
+      "laser build locales.lsrk --release --lean --static-lib liblocales.a --emit-abi abi",
+      "rustc --edition=2024 --crate-type=rlib --crate-name cl_ffi abi/locales.rs -O -L . -l static=locales -o libcl_ffi.rlib"
     ],
     "approved": 739,
     "residual": 497
@@ -21,17 +22,18 @@
       "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style -p exact-plan -p contract-types",
       "rustc -O vectors.rs (dependencies in check.py)",
       "./vectors",
-      "rustc --cfg adapter probe/lib.rs (dependencies in check.py)",
+      "rustc -O --cfg adapter probe/lib.rs (dependencies in check.py)",
       "./probe-driver",
+      "rustc -O all.rs (dependencies in check.py)",
       "./all --rtl",
       "./all < CLDR locale list",
       "laser test parity.lsrk",
       "laser test faultN.lsrk",
       "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_*",
-      "node oracle/wasm.js 136"
+      "node oracle/wasm.js 142"
     ],
     "adapter_replay": {
-      "vectors": 771,
+      "vectors": 787,
       "modules": [
         "formats",
         "frames",
@@ -41,8 +43,8 @@
         "strings"
       ]
     },
-    "tests": 136,
-    "wasm_tests": 136,
+    "tests": 142,
+    "wasm_tests": 142,
     "icu_native": 30168,
     "all_cldr_native": 1110,
     "cldr_short_buffers": 1110,
@@ -52,11 +54,11 @@
       "push": 21,
       "bake": 35,
       "texts": 32,
-      "record": 23,
+      "record": 29,
       "records": 6,
-      "rtl": 62,
+      "rtl": 70,
       "audio": 23,
-      "literal": 152,
+      "literal": 154,
       "session": 81,
       "metadata": 24,
       "web": 19,
@@ -66,5 +68,64 @@
       "margin": 27
     },
     "mutations_refused": 20
+  },
+  "rung3": {
+    "commands": [
+      "python3 -B oracle/adapter/run.py"
+    ],
+    "ORIGIN_MODEL_SEED": 1245,
+    "suites": {
+      "lower": {
+        "command": "cargo test --offline --locked -p contract-lower",
+        "passed": 205,
+        "failed": 0,
+        "ignored": 3,
+        "modules": [
+          "formats",
+          "frames",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-engine-origin",
+        "passed": 177,
+        "failed": 0,
+        "ignored": 2,
+        "modules": [
+          "frames",
+          "intersect",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      },
+      "width": {
+        "command": "cargo test --offline --locked -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "modules": [
+          "frames",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      },
+      "sessions": {
+        "command": "cargo test --offline --locked -p exact-engine-origin --test origin_model -- --ignored --test-threads=1",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "modules": [
+          "frames",
+          "intersect",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      }
+    }
   }
 }

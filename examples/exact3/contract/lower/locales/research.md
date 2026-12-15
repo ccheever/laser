@@ -182,3 +182,21 @@ run uses the pin in evidence.json. The two additions to existing
 misuse tests for strings and formats were independently replayed
 while the integration suites were running. No production code,
 adapter or committed vector changed during that check.
+
+## Integrated result
+
+The final check on compiler 2f0700f0 and Rust 1.100.1 passed with 739
+approved and 497 residual sites in the production join. All 787 vectors
+matched through the native adapter. The three-arm and Node Wasm runs
+each passed 142 batches. All 20 targeted faults were refused. Of the 320
+sampled file mutations, 317 were refused after follow-up testing and
+three were equivalent on the pinned data. A fresh frames sweep on this
+compiler also reported 40 refused and zero survivors.
+
+The unmodified lower suite passed 205 tests, with 3 more in operand_limits.
+The exact-engine-origin dependent passed 177, with 2 more in origin_model.
+The default lower run observed formats, frames, live_time, media and
+strings. The default dependent observed frames, intersect, live_time,
+media and strings. All six modules were reached in the private fixture.
+The traces are evidence of calls, not branch coverage. No end-to-end K
+replacement of the other lowering groups is implied.
