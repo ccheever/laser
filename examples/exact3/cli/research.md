@@ -303,3 +303,22 @@ operations reduced measured peak RSS by 5,128,192 bytes but took
 5.0% longer on the paired median. The reference control also moved
 substantially. Retain shipping Rust. Isolate the work within each
 handler and repeat the process comparison after the integration changes.
+
+## Cargo reuse between comparison runs
+
+[observed] The first repeat of the release run at 91ed8193 failed
+before producing a sample. The copied CLI build.rs was the original
+stock source from December 14. Its timestamp preceded the December
+15 build script executable left by the previous adapter run. Cargo
+ran that executable for the stock tree and it requested the adapter's
+table compiler.
+
+    thread 'main' panicked at cli/build.rs:6:80
+    called Result::unwrap() on an Err value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+The private workspace now refreshes the mtimes of the build script
+and library and binary roots after checking their bytes against the
+originals and ruling out links to them. Only the adapter receives
+XCLI_BUILD. A previously compiled adapter cannot use this variable
+to link an archive during the stock run. No test or source bytes in
+the stock copy change. The original Rust checkout remains read-only.

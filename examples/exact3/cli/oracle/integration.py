@@ -7,6 +7,17 @@ from pathlib import Path
 import subprocess
 
 
+def refresh_stock(tree,dest):
+    # copytree preserves the pin's older mtimes. Cargo can then reuse the
+    # previous adapter's newer build script from a shared target directory.
+    # Refresh only the scratch entry points, keeping every byte identical.
+    for rel in ('cli/build.rs','cli/src/lib.rs','cli/src/main.rs'):
+        p=dest/rel
+        assert not p.is_symlink() and not p.samefile(tree/rel)
+        assert p.read_bytes()==(tree/rel).read_bytes()
+        p.touch()
+
+
 def builder(oracle,work,module="joined"):
     env=dict(os.environ,XCLI_BINDINGS=str(work/'abi'/f'{module}.rs'))
     binary=work/'compile-table'
@@ -116,17 +127,20 @@ def integration(oracle, work, tree):
         return {'.git','target'} if Path(folder) == tree else set()
     shutil.copytree(tree, dest, symlinks=True, ignore=ignore)
     (dest/'.xcli-overlay').touch()
+    refresh_stock(tree,dest)
     # The session derives its Unix socket name from the temporary directory.
     # Keep the test roots short even when the Cargo workspace is nested.
     temp = Path(os.environ.get('XCLI_TEST_TMPDIR',target/'t'))
     temp.mkdir(parents=True,exist_ok=True)
     os.environ.update(TMPDIR=str(temp), EXACT3_FEEDBACK_CONFIG_DIR=str(work/'config'), CARGO_PROFILE_DEV_DEBUG='0',
                       EXACT_SESSION_TEST_PREBUILT='1', RUST_TEST_THREADS='2',
-                      EXACT_VERIFY_TEST_BINARY=str(target/'debug'/'exact'), XCLI_BUILD=str(work))
+                      EXACT_VERIFY_TEST_BINARY=str(target/'debug'/'exact'))
+    os.environ.pop('XCLI_BUILD',None)
     os.environ.pop('EXACT_BLESS', None)
     runs = {}
     for label in ['stock', 'adapter']:
         if label == 'adapter':
+            os.environ['XCLI_BUILD']=str(work)
             install(oracle, work, dest)
         runs[label] = {package: run_suite(dest, package, label, target)
                        for package in ('exact-cli', 'exact-session-verify')}
