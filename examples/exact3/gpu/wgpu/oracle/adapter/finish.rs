@@ -57,7 +57,7 @@ loop {
                 self.render(enc,p,commands,query,timestamps.is_some());
             }else{
                 self.compute(enc,commands,query);
-                if timers && timestamps.is_none(){self.reply(ReplyBody::PassTime{pass:id,nanos:None})}
+                if k::wg_fallback_time(true,timers,timestamps.is_some()).unwrap(){self.reply(ReplyBody::PassTime{pass:id,nanos:None})}
             }
         }
         3=>{self.command(frame,i);}
@@ -80,7 +80,7 @@ loop {
 }
 if let Some(ts)=timestamps{
     let mut enc=encoder.take().unwrap_or_else(||self.raw.create_command_encoder(&Default::default()));
-    let start=if plan[1]==0{tags.len().saturating_sub(1) as u32}else{plan[2]};
+    let start=k::wg_resolve_index(plan[1]!=0,plan[2],tags.len() as u32).unwrap();
     ts.encode_resolve(&mut enc);
     self.submit_pass_encoder(start,enc);
     self.map_timestamps(ts);

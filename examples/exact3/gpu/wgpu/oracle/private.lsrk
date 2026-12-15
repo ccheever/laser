@@ -403,3 +403,17 @@ pub fn test_wg_cancel_stage() -> bool:
 	if wg_cancel(edit session: s.as_mut_slice(), ids: ids.as_slice())!=1 or s[3]!=3: return false
 	if wg_cancel(edit session: s.as_mut_slice(), ids: ids.as_slice())!=2 or s[3]!=4: return false
 	return wg_cancel(edit session: s.as_mut_slice(), ids: ids.as_slice())==0
+
+pub fn test_wg_scope() -> bool:
+	if wg_scope(done: 0, refused: true, old: 9, index: 2)!=1: return false
+	if wg_scope(done: 1, refused: false, old: 0, index: 2)!=0: return false
+	if wg_scope(done: 2, refused: false, old: 0, index: 2)!=2: return false
+	if wg_scope(done: 2, refused: true, old: 2, index: 2)!=0: return false
+	if wg_scope(done: 2, refused: true, old: 3, index: 2)!=2: return false
+	if wg_resolve_index(open: true, first: 7, count: 10)!=7: return false
+	if wg_resolve_index(open: false, first: 7, count: 10)!=9: return false
+	if wg_resolve_index(open: false, first: 7, count: 0)!=0: return false
+	if wg_fallback_time(compute: true, timers: false, active: false): return false
+	if wg_fallback_time(compute: false, timers: true, active: true): return false
+	if not wg_fallback_time(compute: false, timers: false, active: false): return false
+	return wg_fallback_time(compute: true, timers: true, active: false)
