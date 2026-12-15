@@ -810,3 +810,15 @@ index 44 and all 50 mutations. Both 421-test replays passed. The
 isolated target passed 205 lower tests, 12 additional probes and
 177 origin tests including the doctest. It detected 56 bypasses.
 This closes the earlier mutation selector and doctest requests.
+
+## Update 6 dependency inventory
+
+[SEAMS.tsv](SEAMS.tsv) uses each group's own partial row count including
+comments and tests within that file. The 20 rows total 14,728 lines on
+those ledgers and 14,740 segments in the assignment's newline split.
+A row may need several services. Count its path once when measuring
+coverage. Entries owned by another crate also appear in [NEEDS.md](NEEDS.md).
+At equal weight, lower's own service comes first. The two term rows
+waiting on local arithmetic and verification have no Rust type to move.
+The emit callback in `termination.rs` also needs a skip test. No row
+changes status from the inventory alone.
