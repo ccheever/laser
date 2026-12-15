@@ -95,13 +95,33 @@ fn cache_cases() {
             1
         );
     }
+    // The last CSS byte fits exactly, both in the pool and the caller buffer.
+    let mut wide = [0; 259];
+    wide[..3].copy_from_slice(b"red");
+    malformed[0].css = 256;
+    assert_eq!(
+        ffi::canvas_cached_color(
+            b"red",
+            false,
+            &mut malformed,
+            &mut wide,
+            &mut size,
+            &mut rgba,
+            &mut css
+        )
+        .unwrap(),
+        (256u64 << 32) | 2
+    );
+    malformed[0].css = 0;
+    // Leave space for insertion so a missed malformed-row guard cannot
+    // return the same status through the short-storage branch.
     malformed[0].start = 1;
     assert_eq!(
         ffi::canvas_cached_color(
             b"red",
             false,
             &mut malformed,
-            &mut exact,
+            &mut wide,
             &mut size,
             &mut rgba,
             &mut css
