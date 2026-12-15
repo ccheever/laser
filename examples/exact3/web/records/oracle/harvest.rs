@@ -226,6 +226,27 @@ fn web_records_harvest() {
             why(dir.path(), "x").unwrap_err()
         ]));
     }
+    for data in [
+        r#"{"version":?}"#,
+        r#"{"inputs_sha256":"\q"}"#,
+        r#"{"version":1e999}"#,
+        "{\"inputs_sha256\":\"\u{1}\"}",
+        r#"{"inputs_sha256":"\udc00"}"#,
+        r#"{"inputs_sha256":"\ud800X"}"#,
+        r#"{"version":1,}"#,
+        r#"{"version":4294967295,"inputs_sha256":"","elements":{}}"#,
+        r#"{"version":1,"inputs_sha256":"","elements":{"xy":{"file":"a","start":0,"end":0,"line":1,"column":1}}}"#,
+        r#"{"version":1,"inputs_sha256":"","elements":{"x":{"file":"a","start":0,"end":0,"line":1,"column":1}}}"#,
+        r#"{"version":1,"inputs_sha256":"","elements":{"x":{"file":"a","start":0,"end":0,"line":1}}}"#,
+        r#"{"version":1,"inputs_sha256":"","elements":{"x":{"file":"a","start":0,"end":0,"column":1}}}"#,
+    ] {
+        std::fs::write(&path, data).unwrap();
+        let reply = match why(dir.path(), "x") {
+            Ok(v) => json!(v),
+            Err(msg) => json!(msg),
+        };
+        cases.push(json!(["why", data, "x", reply]));
+    }
     projections(&mut cases);
     crate::build_record::web_records_receipt::vectors(&mut cases);
     std::fs::write(

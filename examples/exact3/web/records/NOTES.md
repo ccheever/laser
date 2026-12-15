@@ -16,3 +16,14 @@ The local site projection accepts candidate locations and the expression
 emitter accepts already lowered byte spans. Do not retain Rust references
 in a publication row. The site, receipt and diagnostics overlay is a test
 of the call boundary. Keep the shipping Rust implementations.
+
+The order file stages whole base modules except digest. linked/private.lsrk
+is a mechanically selected copy of private vendor definitions. The check
+compares that file with its sources. To regenerate after a dependency
+change, run python3 -B oracle/join.py in this group.
+
+Assembly of all ten landed groups stopped with
+`ValueError: sanitize/vendor/contract/url.lsrk: missing CtUrlRefusal from shared.lsrk`.
+The same error reproduces without records. The plan vendor has a
+different shared.lsrk. Resolve local imports by module identity or by
+symbol set before suppressing a package's shared import.

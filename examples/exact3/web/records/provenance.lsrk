@@ -48,6 +48,17 @@ fn web_records_element(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32) -> boo
 	let column=t.at(web_records_get(s:,t:,obj:,key: b"column"))
 	return file.tag==6 and start.tag==9 and end.tag==9 and line.tag==9 and column.tag==9 and web_records_count(t:,obj:)==5
 
+fn web_records_range_error(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let row=t.at(obj)
+	if row.tag!=3: return -3
+	if web_records_get(s:,t:,obj:,key: b"file")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `file`",edit dst:)
+	if web_records_get(s:,t:,obj:,key: b"start")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `start`",edit dst:)
+	if web_records_get(s:,t:,obj:,key: b"end")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `end`",edit dst:)
+	if web_records_get(s:,t:,obj:,key: b"line")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `line`",edit dst:)
+	if web_records_get(s:,t:,obj:,key: b"column")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `column`",edit dst:)
+	return -3
+
 // The result is a raw Range JSON object on success and a UTF-8 message
 // on domain refusal. A read failure carries the host's error description.
 @export_abi
@@ -76,7 +87,7 @@ pub fn web_why(s, element: Slice[u8], read_ok: bool, edit status: Slice[u32], ed
 	var i=elements+1
 	var found: u32=0
 	while i<map.next:
-		if not web_records_element(s:,t:,obj: i+1): return -3
+		if not web_records_element(s:,t:,obj: i+1): return web_records_range_error(s:,t:,obj: i+1,edit dst:)
 		if web_records_matches(s:,token: t.at(i),key: element): found=i+1
 		let item=t.at(i+1)
 		i=item.next

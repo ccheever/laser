@@ -21,8 +21,8 @@ groups={
     'build_record':'sidecar receipt missing refusal bounds',
     'stage':'inputs stage',
     'inputs':'inputs bad_inputs',
-    'reader':'receipt why',
-    'provenance':'why',
+    'reader':'receipt why reader_guards',
+    'provenance':'why reader_guards',
     'writer':'diagnostic usage compiler bounds',
 }
 if which in groups:

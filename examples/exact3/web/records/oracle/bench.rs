@@ -34,5 +34,16 @@ fn main() {
         total += black_box(bytes).len() as u64;
         total += u64::from(bytes[0]);
     }
-    println!("{} {total}", start.elapsed().as_nanos());
+    let ns = start.elapsed().as_nanos();
+    let rss = std::fs::read_to_string("/proc/self/status")
+        .ok()
+        .and_then(|text| {
+            text.lines()
+                .find(|line| line.starts_with("VmHWM:"))?
+                .split_whitespace()
+                .nth(1)?
+                .parse::<u64>()
+                .ok()
+        });
+    println!("{ns} {total} {}", rss.unwrap_or(0));
 }

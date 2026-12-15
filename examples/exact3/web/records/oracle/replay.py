@@ -13,7 +13,7 @@ def literal(data):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in data)+'"'
 
 def tests(rows):
-    parts = [Path('oracle/replay.lsrk').read_text(),stage_bounds()]
+    parts = [Path('oracle/replay.lsrk').read_text(),stage_bounds(),selection_bounds()]
     for i, (tag,*args) in enumerate(rows):
         lines = ['@export_abi', f'pub fn test_web_records_{tag}_{i}() -> bool:', '\tfacets no_gc, fuel']
         def check(condition):
@@ -155,4 +155,28 @@ def stage_bounds():
     lines.append('\tif '+call(urls=b'\1\0\0\0\xff')+'!=-2: return false')
     lines.append('\tif '+call()+'<=0: return false')
     lines.append('\treturn buf.as_slice().eq_at(0,'+literal('{"toolchain":"","app":"","directory":[0,1,-2,-3]')+') and base_find(s: buf.as_slice(),needle: '+literal('"elapsed_ms":17')+',start: 0)>=0')
+    return '\n'.join(lines)
+
+def selection_bounds():
+    lines=['@export_abi','pub fn test_web_records_bounds_selection_fields() -> bool:', '\tfacets no_gc, fuel','\tvar buf: FixedArray[u8,1024]=fixed_new()']
+    def write(call,expected):
+        lines.append('\tif '+call+',edit dst: buf.as_mut_slice())!='+str(expected)+': return false')
+    site='web_records_sites(baked: true,session: false,id: 1,'
+    for kind in ['authored','shared','applying','fallback']:
+        args=','.join(f'{k}: '+literal(b'\xff' if k==kind else b'') for k in ['authored','shared','applying','fallback'])
+        write('web_records_origin('+args,-2)
+    for kind in ['file','position','origins','css']:
+        args=','.join(f'{k}: '+literal(b'\xff' if k==kind else b'') for k in ['file','position','origins','css'])
+        write(site+args+',start: 0,end: 0',-2)
+    write(site+'file: b"",position: b"[]",origins: b"{}",css: b"{\x5c\x22a\x5c\x22:1}",start: 0,end: 0',len('{"file":"","origins":{},"position":[],"site":{"source":{"end":0,"file":0,"start":0},"tokens":[]},"style_css":{"a":1}}'))
+    def n(i):return i.to_bytes(4,'little')
+    def part(b):return n(len(b))+b
+    prefix=part(b'a')+part(b'1')+n(2)
+    item=part(b'null')+part(b'v')+part(b'[]')
+    raw=prefix+item+item+n(0)
+    for data in [prefix[:-1],prefix,raw[:-1],raw[:-4]+n(1)]:
+        write('web_records_expression(src: '+literal(data),-3)
+    expr='JSON.stringify({"a":{winner:1,inputs:['+','.join(['{kind:"condition",name:null,value:v,reads:[]}']*2)+'],guards:[]}})'
+    write('web_records_expression(src: '+literal(raw),len(expr))
+    lines.append('\treturn buf.as_slice().eq_at(0,'+literal(expr)+')')
     return '\n'.join(lines)

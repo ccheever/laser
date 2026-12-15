@@ -5,20 +5,24 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     "python3 ../../base/refresh.py vendor/base",
+    "cargo test --offline --locked -p exact-static-web --lib web_records_harvest",
     "$LASER test $TMPDIR/records.lsrk --json",
     "$LASER build $TMPDIR/records.lsrk --release --lean --target=wasm32 -o $TMPDIR/records.wasm --json",
     "node oracle/wasm.js $TMPDIR/records.wasm",
     "$LASER test $TMPDIR/broken.lsrk --json",
     "$LASER build $TMPDIR/records.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/librecords.a --json",
-    "rustc --version"
+    "rustc --version",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib provenance::tests:: -- --test-threads=2 --include-ignored",
+    "python3 $GROUP/oracle/offline.py cargo run --offline --locked -p exact-static-web --example web_records_diff",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web -- --test-threads=2"
   ],
   "native": {
-    "ir_hash": "da13ca18c81b31a2e3c9f88a61013c74851c91ab0d79b8fd33ef481ab4736fe8",
+    "ir_hash": "1561bdfe43ed0a705138a267bdd4a3d0ae72ae69eab63ac077983f3437f6bde3",
     "verification_mode": "lean4",
-    "lean_approved": 589,
-    "lean_total": 1069,
+    "lean_approved": 639,
+    "lean_total": 1198,
     "ok": true,
-    "residual": 480
+    "residual": 559
   },
   "wasm": {
     "ok": true,
@@ -26,17 +30,17 @@
     "module": "records",
     "opt": "-O3",
     "verification_mode": "lean4",
-    "checks_elided": 564,
-    "checks_emitted": 318,
-    "wasm_bytes": 165766,
-    "elapsed_ms": 3852.444,
-    "lean_approved": 1041,
-    "lean_total": 1532,
-    "passed": 134
+    "checks_elided": 736,
+    "checks_emitted": 336,
+    "wasm_bytes": 227334,
+    "elapsed_ms": 9110.041,
+    "lean_approved": 1372,
+    "lean_total": 1944,
+    "passed": 204
   },
   "replay": {
     "ok": true,
-    "passed": 134,
+    "passed": 204,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -46,7 +50,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 5882.879
+    "elapsed_ms": 11846.812
   },
   "faults": [
     "c=47",
@@ -65,8 +69,53 @@
     "if urls.len!=0:",
     "if line==0 or not dg_utf(text):",
     "if display:",
-    "b\".forma\""
+    "b\".forma\"",
+    "bit==166",
+    "JSON.stringify({",
+    "component_default",
+    "if session:",
+    "is outside the app directory",
+    "if timed:"
   ],
-  "rejected_tests": 64,
-  "vectors": 130
+  "rejected_tests": 101,
+  "vectors": 192,
+  "integration": {
+    "provenance": {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "targets": 1,
+      "calls": {
+        "web_records_indexed": 2632,
+        "web_records_key": 1904,
+        "web_records_lines": 24,
+        "web_records_origin": 636,
+        "web_records_path": 1884,
+        "web_records_site_css": 2890,
+        "web_records_sites": 626
+      },
+      "observed": [
+        "provenance::tests::a_declaration_covers_its_last_token_on_one_line_and_several",
+        "provenance::tests::indexed_positions_match_diagnostic_ranges_at_every_byte",
+        "provenance::tests::mapped_style_choices_stay_with_their_node_in_both_profiles",
+        "provenance::tests::nested_inputs_use_their_publication_names",
+        "provenance::tests::release_lowering_collects_zero_omission_records",
+        "provenance::tests::seeded_a_multiline_range_ending_on_its_first_line_is_refused",
+        "provenance::tests::seeded_a_range_one_token_short_is_refused",
+        "provenance::tests::source_paths_in_a_site_use_slashes_on_every_host",
+        "provenance::tests::token_edits_keep_the_publications_omission_selection"
+      ],
+      "all_cases_reached_k": true
+    },
+    "differential": {
+      "exit": 0,
+      "each": 1000000,
+      "matched": {
+        "key": 1000000,
+        "why": 1000000,
+        "build_record_why": 1000000
+      }
+    }
+  }
 }

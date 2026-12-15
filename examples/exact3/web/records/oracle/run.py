@@ -9,7 +9,7 @@ commands = []
 
 def run(args, cwd=here, capture=False, ok=True, **opts):
     print(*args, flush=True)
-    commands.append(' '.join(map(str, args)).replace(str(work), '$TMPDIR').replace(laser,'$LASER'))
+    commands.append(' '.join(map(str, args)).replace(str(work), '$TMPDIR').replace(laser,'$LASER').replace(str(here),'$GROUP'))
     result = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE if capture else opts.pop('stdout_file',None), **opts)
     if ok and result.returncode:
         print(result.stdout or '')
@@ -40,8 +40,24 @@ def join():
     from join import join as assemble
     return assemble(sorted(here.glob('*.lsrk')))
 
+def negative_controls(evidence):
+    from bypass import controls
+    previous=len(commands)
+    evidence['negative_controls']=controls(run,work)
+    if evidence['commands'] is not commands:
+        evidence['commands'].extend(commands[previous:])
+    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
 def main():
     run(['python3','../../base/refresh.py','vendor/base'])
+    from join import integrated
+    integrated()
+    if 'controls' in sys.argv:
+        data=json.loads(Path('evidence.json').read_text())
+        assert data['native']['ir_hash'] in (work/'abi/records.rs').read_text()
+        assert (work/'records.lsrk').read_text()==join()
+        negative_controls(data)
+        return
     if 'bench' in sys.argv:
         from bench import bench
         src = work/'records.lsrk'
@@ -79,7 +95,18 @@ def main():
     evidence = dict(compiler=os.environ["LASER_PIN"], exact3=os.environ["EXACT3_PIN"],
                     rustc=run(['rustc','--version'],capture=True).stdout.strip(),
                     host=platform.platform(), commands=commands, native=native, wasm=wasm, replay=arm, faults=[x[0] for x in faults], rejected_tests=len(failures), vectors=len(rows))
-    Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
+    def record():
+        Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
+    record()
+    from adapter.run import integration
+    result=integration(work,rust,run)
+    evidence['integration']=result
+    observed=result['provenance']['observed']
+    evidence['integration']['provenance']['all_cases_reached_k']=len(observed)==9
+    record()
+    negative_controls(evidence)
+    if not (len(observed)==9 and all(item['exit']==0 for item in result.values())):
+        raise SystemExit('Integration incomplete. See evidence.json and oracle/failures.')
 
 if __name__ == '__main__':
     main()

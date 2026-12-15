@@ -86,6 +86,8 @@ pub fn test_web_records_bad_inputs_pool() -> bool:
 	facets no_gc, fuel
 	var rows: Arena[WebRecordsInput]=arena_new(0)
 	var pool: Arena[u8]=arena_new(2)
+	var full: Arena[u8]=arena_new(1)
+	if web_records_save(edit pool: full,data: b"aa"): return false
 	if web_records_map(src: b"\x00\x00\x00\x00\x00\x02\x00\x00\x00",mode: 0,edit rows:): return false
 	if web_records_map(src: b"\x00\x00\x00\x00\x02\x01\x00\x00\x00\xff",mode: 2,edit rows:): return false
 	let key=WebSpan(start: 0,count: 3)
@@ -129,10 +131,26 @@ pub fn test_web_records_bounds_selection() -> bool:
 @export_abi
 pub fn test_web_records_bounds_error() -> bool:
 	facets no_gc, fuel
-	var buf: FixedArray[u8,16]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
 	var msg: FixedArray[u8,1]=fixed_new()
 	if web_records_input_error(op: 0,name: b"",error: b"",edit msg: msg.as_mut_slice(),edit dst: buf.as_mut_slice())!=-1: return false
 	if web_records_input_error(op: 1,name: b"",error: b"",edit msg: msg.as_mut_slice(),edit dst: buf.as_mut_slice())!=-1: return false
 	if web_records_input_error(op: 0,name: b"\xff",error: b"",edit msg: msg.as_mut_slice(),edit dst: buf.as_mut_slice())!=-2: return false
 	if web_records_input_error(op: 0,name: b"",error: b"\xff",edit msg: msg.as_mut_slice(),edit dst: buf.as_mut_slice())!=-2: return false
 	return web_records_input_error(op: 2,name: b"",error: b"",edit msg: msg.as_mut_slice(),edit dst: buf.as_mut_slice())==-3
+
+@export_abi
+pub fn test_web_records_reader_guards() -> bool:
+	facets no_gc, fuel
+	let s=b"[\"abc\",1]"
+	var cursor: u32=0
+	var rows: Arena[WebRecordsToken]=arena_new(0)
+	if web_records_parse(s:,edit rows:,edit cursor:)!=0: return false
+	if web_records_matches(s:,token: rows.at(3),key: b""): return false
+	if web_records_matches(s:,token: rows.at(2),key: b"ab"): return false
+	if web_records_get(s:,t: rows,obj: 1,key: b"abc")!=0: return false
+	if web_records_count(t: rows,obj: 1)!=2: return false
+	var buf: FixedArray[u8,128]=fixed_new()
+	if web_records_syntax(s:,pos: 2,code: 35,edit dst: buf.as_mut_slice())<=0: return false
+	if not buf.as_slice().eq_at(0,b"recursion limit exceeded at line 1 column 2"): return false
+	return web_records_syntax(s:,pos: 0,code: 36,edit dst: buf.as_mut_slice())==-3
