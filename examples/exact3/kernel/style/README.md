@@ -727,3 +727,11 @@ names its own refused mutations and preserves the focused command
 log under groups. The root evidence holds all siblings and the
 storage faults. Invoking a group directly still runs an independent
 comparison with its own focused mutation pass.
+
+The [grid group](grid/README.md) maps placement and line writing
+to ks_grid_placement and ks_grid_css. Use ks_grid_words for flow,
+item alignment and the none keyword. The track path uses
+ks_grid_token, ks_grid_template and ks_grid_allowed as described
+in [the call contracts](grid/NOTES.md). The [ledger](grid/coverage.csv)
+separates the grammar from Rust tokenization, calculation requests,
+typed storage and row dispatch.

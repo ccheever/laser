@@ -1,0 +1,26 @@
+# Grid parser and writer
+
+[observed] The generated comparison at seed 8868759 ran a
+million iterations. Rust accepted 362,646 placements, 15,610
+flow values, 27,914 alignment values, 3,928 none keywords and
+879,876 identifiers. Author and canonical parsing each accepted
+160,813 track inputs. The comparison includes failed token
+streams, decoded names and resolved math requests. The two
+template entries share lexical transport with the Rust host.
+
+[observed] 1,432 fixed answers agreed in the stock and integrated
+Rust examples. The first focused replay passed 60 tests and then
+63 with extra probes including short output slices. A probe that
+changes the integer rejection from disjunction to conjunction can
+stall on non-digits at a positive offset. I stopped the scratch
+trial and kept the zero guard in the regular dimension mutation.
+The new mutation only removes the following identifier check.
+
+[observed] The five sweeps tried 200 edits. 189 failed, three
+timed out in the name and integer readers and eight passed.
+With probes for a trailing escape position, a numeric name,
+a duplicate span, bracket-only tracks, a tag at the upper
+boundary and a short repeat opener, six of the eight failed
+on reapplication. The other two produced equivalent values
+as explained in mutation-survivors.tsv. The 66 focused tests
+passed on native O3, ASan with UBSan, Pilot and Node Wasm.

@@ -1043,3 +1043,13 @@ and distinguished all 143 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 3,958 approved and 1,641 residual
 sites. Wasm had 3,958 approved and 1,641 residual sites.
+
+## Grid integration
+
+[observed] The two hashed files stay on their original paths.
+A sibling module and its parser carry the overlay. The skipped
+binding audit now includes the calls in the Rust fragments and
+in all the group overlay scripts. In grid this covers the token,
+template, validation and line bindings in addition to the entries
+in edges.rs. See grid/research.md for the generated counts and
+the three timed out changes in the sweeps.
