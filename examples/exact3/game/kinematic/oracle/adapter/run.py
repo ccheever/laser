@@ -96,7 +96,8 @@ for package in [pkg,dependent]:
     bodies=sorted(set.union(*calls.values()))
     if package==pkg:
         primary=calls
-        completed=set(re.findall(r'^test ([^ ]+)(?: - should panic)? \.\.\. ok$',result,re.M))
+        # Serial libtest prints the name before the case can write to stdout.
+        completed=set(re.findall(r'^test ([^ ]+)(?: - should panic)? \.\.\. (?:[^\n]*\n(?!test ))*ok$',result,re.M))
         assert completed
     results[package]=dict(k_bodies=bodies,k_threads=visited,command=' '.join(cmd),passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
 # Match the public test inventory to the trace, including submodules.
