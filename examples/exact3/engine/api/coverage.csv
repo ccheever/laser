@@ -3,7 +3,7 @@ engine/api/src/collections.rs,184,untouched,,,Rust only
 engine/api/src/drawing.rs,211,untouched,,,Rust only
 engine/api/src/images.rs,23,untouched,,,Rust only
 engine/api/src/lib.rs,903,partial,arrival.lsrk,oracle/main.rs,Only Arrival value semantics. Rust owns wire and remaining API
-engine/api/src/reply_authority.rs,320,untouched,,,Rust only
+engine/api/src/reply_authority.rs,320,partial,reply_authority.lsrk model.lsrk tests/replies.lsrk,oracle/replies.rs,Rust has global atomic issuance and RandomState. K uses exclusive issuer and external salt
 engine/api/src/viewport.rs,349,complete,viewport.lsrk tests/viewport.lsrk,oracle/viewport.rs,EnvViewport is staged sample operation. Actual layout belongs to implementor
 engine/api/tests/completions.rs,296,untouched,,,Rust only
 engine/api/tests/completions/borrowing.rs,248,untouched,,,Rust only
@@ -19,5 +19,5 @@ engine/api/tests/completions/lifecycle.rs,1178,untouched,,,Rust only
 engine/api/tests/completions/native.rs,1466,untouched,,,Rust only
 engine/api/tests/completions/private_fields.rs,148,untouched,,,Rust only
 engine/api/tests/completions/receivers.rs,307,untouched,,,Rust only
-engine/api/tests/completions/replies.rs,716,untouched,,,Rust only
+engine/api/tests/completions/replies.rs,716,partial,tests/replies.lsrk,oracle/replies.rs,Identity and durable matrices. CoreEngine and app execution still Rust
 engine/api/tests/posted.rs,318,partial,tests/posted.lsrk,test_ea_compact_arrival_records,Rust retains wire and integrated carrier tests
