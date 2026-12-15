@@ -89,3 +89,46 @@ pub fn idp_translucent(rows: Slice[u32], first: u32) -> u32:
 	for i in first..<n:
 		if rows.at(i*4+1)==0: return i
 	return n
+
+// The four lengths are the published prefixes, independent of storage
+// capacity. An unsuccessful transaction leaves every prefix unchanged.
+@export_abi
+pub fn idp_table_new() -> IdpTable:
+	return IdpTable(ranges: 0, names: 0, rows: 0, keys: 0)
+
+@export_abi
+pub fn idp_table_credit(t: IdpTable, producer: bool, bytes: u32, accepted: bool) -> IdpTable:
+	if not accepted: return t
+	var r=t
+	if producer:
+		r.ranges+=5
+		r.names+=bytes
+	else:
+		r.rows+=4
+		r.keys+=9+bytes
+	return r
+
+@export_abi
+pub fn idp_table_reserve(edit ranges: Slice[u32], edit names: Slice[u8], producer: Slice[u8], base, capacity, start: u32) -> IdpError:
+	let status=idp_reserve(edit ranges:, base:, capacity:, start:, size: producer.len)
+	if status==0:
+		let end=idp_copy(src: producer, edit dst: names, start:)
+	return idp_result(code: status, producer_size: producer.len)
+
+@export_abi
+pub fn idp_table_add(edit ranges: Slice[u32], names, producer: Slice[u8], edit row: Slice[u32], edit dst: Slice[u8], start, kind, a, b: u32, key: Slice[u8], opaque: bool) -> IdpError:
+	if row.len<4 or dst.len<9 or key.len>dst.len-9: return idp_registration(id: 0, size: producer.len)
+	let id=idp_register(edit ranges:, names:, producer:)
+	if id!=0:
+		let size=idp_record(edit row:, edit dst:, start:, id:, kind:, a:, b:, key:, opaque:)
+	return idp_registration(id:, size: producer.len)
+
+@export_abi
+pub fn idp_predicate(rows: Slice[u32], previous: IdpPredicate, matched: bool) -> IdpPredicate:
+	var first: u32=0
+	if previous.request==1:
+		if matched: return IdpPredicate(request: 2, slot: previous.slot)
+		first=previous.slot+1
+	let slot=idp_translucent(rows:, first:)
+	if slot==rows.len/4: return IdpPredicate(request: 0, slot:)
+	return IdpPredicate(request: 1, slot:)

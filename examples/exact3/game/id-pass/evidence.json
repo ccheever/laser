@@ -125,34 +125,42 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "audit": {
-    "declarations": 69,
+    "declarations": 76,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 0,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "4848307f94562d8ee13811f7b639c6e0671b662a6bd11f5f4eff7dfbdeb90fc1",
+  "source_sha256": "b16f74a1dbf7fe68ce64767ab7465580d406d7c550a67d3bced3282c3fc0a80e",
   "native64": {
-    "lean_approved_sites": 201,
-    "lean_total_sites": 420,
+    "lean_approved_sites": 210,
+    "lean_total_sites": 436,
     "lean_certify_ok": true,
-    "residual": 219
+    "residual": 226
   },
   "wasm32": {
-    "lean_approved_sites": 201,
-    "lean_total_sites": 420,
+    "lean_approved_sites": 210,
+    "lean_total_sites": 436,
     "lean_certify_ok": true,
-    "residual": 219
+    "residual": 226
   },
   "reference_passed": 8,
-  "vectors": 115,
+  "vectors": 119,
   "replay_audit": {
-    "declarations": 194,
+    "declarations": 206,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 33248,
@@ -163,8 +171,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 115,
-  "wasm_passed": 115,
+  "three_arm_passed": 119,
+  "wasm_passed": 119,
   "mutations": [
     [
       "id>idp_max_object_id",
@@ -255,6 +263,16 @@
       "e.b=e.a>>24",
       "e.b=e.a>>23",
       3
+    ],
+    [
+      "first=previous.slot+1",
+      "first=previous.slot",
+      3
+    ],
+    [
+      "if not accepted: return t",
+      "if accepted: return t",
+      4
     ]
   ],
   "integration": {
@@ -274,22 +292,22 @@
         "idp_matches",
         "idp_order",
         "idp_pick",
+        "idp_predicate",
         "idp_prepare",
         "idp_rasterize_geometry_id",
         "idp_readback",
         "idp_readback_size",
-        "idp_record",
         "idp_rect",
-        "idp_register",
-        "idp_registration",
         "idp_reply_error",
-        "idp_reserve",
         "idp_result",
         "idp_scan",
         "idp_scene_error",
         "idp_size",
         "idp_size_error",
-        "idp_translucent",
+        "idp_table_add",
+        "idp_table_credit",
+        "idp_table_new",
+        "idp_table_reserve",
         "idp_uniform",
         "idp_validate",
         "idp_view_error",
@@ -316,18 +334,18 @@
         "idp_matches",
         "idp_order",
         "idp_pick",
+        "idp_predicate",
         "idp_rasterize_geometry_id",
-        "idp_record",
         "idp_rect",
-        "idp_register",
-        "idp_registration",
-        "idp_reserve",
         "idp_result",
         "idp_scan",
         "idp_scene_error",
         "idp_size",
         "idp_size_error",
-        "idp_translucent",
+        "idp_table_add",
+        "idp_table_credit",
+        "idp_table_new",
+        "idp_table_reserve",
         "idp_validate",
         "idp_view_error",
         "idp_visibility"

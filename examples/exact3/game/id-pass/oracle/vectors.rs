@@ -17,7 +17,7 @@ fn decode(p:u32)->u64 {
     }
 }
 fn main(){
-    more();frame_vectors();owners();errors();
+    more();frame_vectors();owners();errors();predicate();
     let mut seed=71u32;
     for x in [0,1,2,10,11,12,255,256,65535,MAX_OBJECT_ID,MAX_OBJECT_ID+1,0xff000000,0x80000001,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -140,5 +140,18 @@ fn errors(){
         let scene=IdScene{width:1,height:1,items:vec![item]};
         let Err(IdError::InvalidGeometry(msg))=scene.validate() else {panic!()};
         println!("idp_message_vector(code: {code}, expected: b\"{msg}\")");
+    }
+}
+
+fn predicate(){
+    use std::cell::Cell;
+    for accept in [0,1,2,3] {
+        let mut t=ProducerIdTable::new();
+        t.reserve_producer("œ",4,3).unwrap();
+        for i in 1..=3 {t.register("œ",Owner::Entity(entity(i)),i==2).unwrap();}
+        let Err(IdError::RangeExhausted{producer})=t.register("œ",Owner::Entity(entity(4)),true) else {panic!()};
+        let calls=Cell::new(0);
+        let matched=t.has_translucent(|o|{calls.set(calls.get()+1);*o==Owner::Entity(entity(accept))});
+        println!("idp_predicate_case(accept: {accept}, calls: {}, size: {}, matched: {matched})",calls.get(),producer.len());
     }
 }

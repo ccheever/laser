@@ -57,3 +57,13 @@ record IdpError:
 	d: u32
 	offset: u32
 	length: u32
+
+record IdpTable:
+	ranges: u32
+	names: u32
+	rows: u32
+	keys: u32
+
+record IdpPredicate:
+	request: u32
+	slot: u32

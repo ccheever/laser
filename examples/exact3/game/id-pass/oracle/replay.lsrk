@@ -108,3 +108,20 @@ fn idp_message_vector(code: u32, expected: Slice[u8]) -> bool:
 	let e=idp_scene_error(code:, id: 1)
 	let size=idp_geometry_message(code: as_u32(e.a), edit dst: buf.as_mut_slice())
 	return e.tag==15 and size==expected.len and idp_equal(bytes: buf.as_slice(), start: 0, key: expected)
+
+fn idp_predicate_case(accept, calls, size: u32, matched: bool) -> bool:
+	var rows: FixedArray[u32, 12]=fixed_new()
+	rows[5]=1
+	var p=IdpPredicate(request: 0, slot: 0)
+	var answer=false
+	var n: u32=0
+	let a=idp_table_credit(t: idp_table_new(), producer: true, bytes: size, accepted: true)
+	let b=idp_table_credit(t: a, producer: false, bytes: 0, accepted: false)
+	let failure=idp_registration(id: 0, size:)
+	if b.names!=size or b.ranges!=5 or b.keys!=0 or b.rows!=0 or failure.tag!=9 or failure.length!=size: return false
+	for i in 0..<4:
+		p=idp_predicate(rows: rows.as_slice(), previous: p, matched: answer)
+		if p.request!=1: return n==calls and (p.request==2)==matched
+		answer=p.slot+1==accept
+		n+=1
+	return false
