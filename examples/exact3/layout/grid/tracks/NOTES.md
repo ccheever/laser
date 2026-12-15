@@ -46,3 +46,17 @@ The pin has 679 newline-terminated lines in layout/grid/src/tracks.rs.
 The original assignment and the grid inventory say 680. This group's row
 uses the count from the file. Please reconcile the duplicate row when
 assembling coverage.
+
+The combined production archive builds. The subsequent separate sizing
+owner in oracle/groups.py fails with unresolved tracks calls. In
+provider_libraries change the second sizing assignment to
+
+```python
+sizing += [schema, Path('tracks/math.lsrk'), Path('tracks/stages.lsrk'),
+           *sources([Path('sizing')]), Path('sizing/owner.lsrk')]
+```
+
+This matches sizing/oracle/check.py and passed the declaration scan
+and GdSizing release build in scratch (376 of 525 sites approved).
+Keep the ordinary production join unchanged. Both provider_check.py
+tracks modes passed, with 232 replay tests and 124 owner traces.
