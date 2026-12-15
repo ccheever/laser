@@ -30,7 +30,7 @@ The K programs do not inspect their layouts. The editable constant
 is checked against the Rust provider during integration. There are no
 shared K records here for the native record import update.
 
-In oracle/bench.txt, eight 200,000-call batches took 2.08–3.61 ms in K
+The earlier eight 200,000-call batches took 2.08–3.61 ms in K
 including adapter versus 0.80–1.03 ms in Rust. Both use the same test
 process and host, with opt-level 3 on exact-windows and release K.
 Peak RSS was 44,452 KiB for the combined process. This does not isolate
@@ -57,3 +57,18 @@ Requests can delegate this operation to a real Windows host. Registering
 and owning that callback, window handles, threads, and pixel presentation
 is the platform interface left in win32.rs. A workspace search at the
 pin still finds no Cargo dependent of exact-windows.
+
+The refreshed check compares the actual passing test names from
+both Cargo runs. All four passed with K and all four failed when
+dispatch returned early. Separate early returns changed startup
+cases 0 through 4, covering Linux, missing and extra arguments and
+the two path diagnostics. The two simulated launches stayed the
+same. All 64 checks passed per arm and under Node. Lean approved
+12 sites with 7 residual and the 14 deliberate edits all failed.
+
+The updated oracle/bench.txt contains eight alternating optimized
+Tick batches, each 200,000 calls. K including bindings took 11.35–19.46 ms,
+Rust 0.94–7.06 ms, and process high-water RSS was 44,900 KiB. These
+are elapsed times on a heavily shared Linux host. The K batches are
+slower and the change in machine load makes comparisons between
+runs unreliable. The sample does not include Win32 presentation.
