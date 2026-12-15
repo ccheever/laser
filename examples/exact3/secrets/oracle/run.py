@@ -36,7 +36,8 @@ def test():
     base=["vendor/grants/text","lib"]
     desktop=base+["vendor/grants/sha256","desktop"]
     files=base+["file","directory","oauth"]
-    parts=desktop+["android","file","directory","oauth"]
+    slots=desktop+["vendor/grants/codec","oauth","slot"]
+    parts=slots+["android","file","directory"]
     body="\n".join(Path(f+".lsrk").read_text() for f in parts)
     src.write_text(body)
     report["rung1"]["sha256"]=hashlib.sha256(body.encode()).hexdigest()
@@ -55,6 +56,7 @@ def test():
         print("pair,rust_ns,k_ns,checksum")
         print(run("/usr/bin/time","-f","peak_combined_rss_kib=%M",work/"target/release/pairs"),end="")
         return
+    replay("slot",slots)
     replay("files",files)
     replay("android",base+["android"])
     replay("desktop",desktop)

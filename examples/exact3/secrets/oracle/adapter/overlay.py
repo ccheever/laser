@@ -70,17 +70,11 @@ def prepare(rust,work):
 def desktop(s):
     s=replace(s,'use sha2::{Digest, Sha256};','')
     s=region(s,'impl SecretScope {','/// Probe result',(here/'desktop.rs').read_text()+'\n')
-    s=region(s,'        let mut hasher','\n    }','''        digest(&serde_json::to_vec(entries).unwrap(),Some(seq))''')
-    s=replace(s,'format!("{:x}", Sha256::digest(target_name.as_bytes()))','digest(target_name.as_bytes(),None)')
-    s=region(s,'        match (s0, s1)','\n    }','''        let tag=|raw:bool,s:&Option<ChecksummedSlot>| if s.is_some(){2}else{u32::from(raw)};
-        let seq=|s:&Option<ChecksummedSlot>|s.as_ref().map_or(0,|a|a.seq);
-        let slot=match k::sec_latest(tag(raw0,&s0),tag(raw1,&s1),seq(&s0),seq(&s1)).map_err(trap)?{
-            0=>s0.unwrap(),
-            1=>s1.unwrap(),
-            2=>return Ok((0,BTreeMap::new())),
-            _=>return Err(SecretStoreError::Corrupted{reason:"both checksummed secret slots are corrupted".into()}),
-        };
-        Ok((slot.seq,slot.entries))''')
+    s=region(s,'impl ChecksummedSlot {','/// Journaled','')
+    s=replace(s,'struct ChecksummedSlot {','#[cfg(test)]\nstruct ChecksummedSlot {')
+    s=replace(s,'use std::collections::BTreeMap;', '#[cfg(test)]\nuse std::collections::BTreeMap;')
+    i=s.rindex('    fn read_slot_in(')
+    s=s[:i]+s[s.index('    pub fn read_journal',i):]
     start=s.rindex('    pub fn read_secret(&self, name:')
     return s[:start]+s[s.index('    pub fn fallback_journal',start):]
 

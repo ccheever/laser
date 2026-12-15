@@ -59,3 +59,14 @@ from source inspection, not syscall traces. A 0400 leaf failed to open
 with Permission denied before metadata inspection. Keep the direct 0400
 decision in the private tests. The platform suite and both file suites
 exercise many more host-only branches than the differential replay.
+
+[observed] Twelve slot cases matched optimized Rust, including the exact
+slot and journal bytes for seven updates, escaped keys, corruption and a
+malformed integer. The desktop writer now borrows workspace for decoded
+bytes, a sorted index and output. K computes the new sequence, modifies
+the map, verifies the digest and emits the record. The host offers space
+for maximal escaping and currently parses the winning slot twice. This
+cost is unmeasured. The grants codec provides the integer writer and JSON
+unquoter. Base snapshot 001 has no JSON schema support. This parser
+accepts the three named fields in any order. It lacks serde's tolerance
+for unknown fields and array representations. Those are compatibility gaps.
