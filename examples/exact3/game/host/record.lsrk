@@ -1,10 +1,5 @@
 const GH_MAX_RECORD_BYTES: u64=65536
 
-record GhBoundedText:
-	used: u32
-	capacity: u32
-	full: bool
-
 fn gh_stage() -> GhBoundedText:
 	facets no_gc
 	return GhBoundedText(used: 0, capacity: 0, full: false)
@@ -26,12 +21,6 @@ fn gh_write_str(edit stage: GhBoundedText, edit dst: Slice[u8], text: Slice[u8])
 
 // The caller assigns equal keys to equal field values. In particular
 // these are exact identities, never hashes. Zero is also a valid key.
-record GhRecord:
-	has_fields: bool
-	fields: u64
-	sequence: u64
-	length: u32
-
 fn gh_record() -> GhRecord:
 	facets no_gc
 	return GhRecord(has_fields: false, fields: 0, sequence: 0, length: 0)

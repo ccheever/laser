@@ -65,3 +65,23 @@ now uses explicit wrapping. The first large test then failed with
 equals form of --wasm-ld-arg. Supplying separate arguments allocates
 a 4 MiB test stack and the same tests pass. See BLOCKERS.md in the lane
 for the freestanding Arena failure. No Rust allocator was substituted.
+
+## Collector after the rules change
+
+[observed] The merged compiler pin did not change. The base snapshot at
+ede7efbc supplies UTF-8 validation. vendor/base/text.lsrk is unchanged,
+identified by the upstream commit because the snapshot has no numeric
+release file. It replaces the local decoder. The compiler's portable
+record limitation still requires a join. All shared host records now
+live in types.lsrk. Under the host-file rule the platform traits in
+audio.rs and text.rs stay untouched. Earlier protocol sketches were
+removed. The test-only GPU device stays part of the Rust fixture.
+
+The collector logs requests in scratch, separately from the answering
+process. Inputs span all 125 test names including the seeded tests.
+A second process links the unmodified host and includes the unmodified
+presentation ledger to answer the calls. Equal scripts are coalesced
+after answering. The device payload and publication field parameters
+are opaque to host logic. Distinct event tokens preserve identity.
+The caller supplies physical classification, field equality and writer
+calls. The Rust host tests still enforce the actual types and payloads.

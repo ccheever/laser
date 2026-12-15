@@ -18,29 +18,8 @@ fn gh_eq(a, b: Slice[u8]) -> bool:
 	return true
 
 fn gh_utf8(s: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	var i: u32=0
-	while i<s.len:
-		let c=s[i]
-		i+=1
-		if c<128: continue
-		if c<194 or c>244: return false
-		var n: u32=1
-		if c>=224: n=2
-		if c>=240: n=3
-		if s.len-i<n: return false
-		let d=s[i]
-		if c==224 and d<160 or c==237 and d>=160: return false
-		if c==240 and d<144 or c==244 and d>=144: return false
-		for j in 0..<n:
-			let x=s[i+j]
-			if x<128 or x>=192: return false
-		i+=n
-	return true
-
-record GhOrigin:
-	rank: u32
-	body: u32
+	facets no_gc
+	return base_validate(s:)==as_u64(s.len)
 
 fn gh_origin(text: Slice[u8]) -> GhOrigin:
 	facets no_gc, fuel

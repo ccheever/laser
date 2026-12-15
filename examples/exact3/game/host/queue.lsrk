@@ -12,10 +12,6 @@ const GH_INVALID: u32=5
 // The first eight bytes hold count, carried count, poison and byte usage.
 // Sort only slot indices at 8..73. Rows start at 80. Each 20-byte row
 // stores stamp, tag, released flag and a device word or (offset,length).
-record GhOccupancy:
-	entries: u32
-	post_bytes: u64
-
 fn gh_occupancy(q: Slice[u8]) -> GhOccupancy:
 	facets no_gc
 	return GhOccupancy(entries: as_u32(q[0]), post_bytes: as_u64(q.read_u32_le(4)))
@@ -153,18 +149,6 @@ fn gh_restore(edit q: Slice[u8], src: Slice[u8]) -> u32:
 	if pos!=src.len: return GH_INVALID
 	q[1]=as_u8(count)
 	return 0
-
-record GhRun:
-	began: u64
-	hz: u32
-	k: u32
-	offset: u32
-	start: u32
-	end: u32
-	admitted: u32
-	clamped: u32
-	pending: u32
-	error: u32
 
 fn gh_begin(edit q: Slice[u8], began: u64, hz, k: u32) -> GhRun:
 	facets no_gc
