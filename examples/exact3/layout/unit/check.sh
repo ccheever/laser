@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 export CARGO_NET_OFFLINE=true TMPDIR="$LANE_ROOT/scratch" OUT_DIR="$LANE_ROOT/scratch/u"
 d="$OUT_DIR"
 mkdir -p "$d"
+export LU_COMPILER_PIN="$(cat "$KPORT/compiler-pin")"
 if [[ ${1:-} == bench ]]; then
     bash oracle/reference.sh >&2
     cat types.lsrk lib.lsrk distribution.lsrk >"$d/lib.lsrk"
