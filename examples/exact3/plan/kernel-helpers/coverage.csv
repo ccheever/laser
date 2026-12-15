@@ -4,5 +4,5 @@ plan/kernel-helpers/src/bridge.rs,1038,src,untouched,0,,Interface only
 plan/kernel-helpers/src/decorations.rs,328,src,untouched,0,,Interface only
 plan/kernel-helpers/src/design.rs,305,src,untouched,0,,Interface only
 plan/kernel-helpers/src/head.rs,336,src,untouched,0,,Interface only
-plan/kernel-helpers/src/lib.rs,103,src,untouched,0,,Interface only
+plan/kernel-helpers/src/lib.rs,103,src,complete,2,lib.lsrk types.lsrk,Validated plan bindings and ancestors. Inline tests integrated separately.
 plan/kernel-helpers/src/uses.rs,881,src,partial,2,uses.lsrk seam.lsrk,Grant masks only. Plan traversal and set API pending.

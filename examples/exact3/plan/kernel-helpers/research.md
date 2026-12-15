@@ -33,3 +33,17 @@ medians were 5.65 ms Rust and 6.78 ms K. The Rust allocator counted
 in K. The K reader uses a one-byte scratch array for the unwanted name.
 This excludes native stack and compiler memory. Rust additionally folds
 its public iterator back to a bit mask. No optimization attempted.
+
+## Plan bindings
+
+Nineteen more vectors cover empty plans, binding kinds, repeated roles,
+closer keys without a back action, direct and nested arms, two results
+in node order and a settled versus executable alias. The 74 cases passed
+on three arms and Wasm, with nine mutations refused. The local plan
+projection reads little-endian fields and follows at most 64 aliases as
+Plan::read_code does. It borrows validated row and code ranges, so malformed
+foreign buffers are outside this interface. The adapter only relocates
+strings, copies fields and enumerates code. It allocates a packed loan on
+each call, a cost outside the grant baseline. The plan vendor's frozen
+types remain unchanged. No native-only record import replaces a join here
+because the same declarations and helpers must compile for Wasm.
