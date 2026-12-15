@@ -88,3 +88,9 @@ def install(src, orig, adapter):
             shapes: schema.shapes.iter().zip(s).filter_map(|(row,&v)| (v==b'1').then_some(row)).collect()
         }
     }'''))
+    dg.write_text('''use crate::{ModuleSchema,Target,k,k::Loan};
+use std::collections::BTreeMap;
+pub fn target_schema_digest(schema: &ModuleSchema,provider_name:&str,slice_name:&str,target:Target)->Result<String,String>{
+    k::call(k::ms_target_schema_digest,&(schema,provider_name,slice_name,target).ms_bytes())
+}
+''' + dg.read_text().split('/// Inputs hashed')[1].split('\n',1)[1])

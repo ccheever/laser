@@ -13,3 +13,8 @@ local.lsrk
 export.lsrk
 type_name.lsrk
 reach.lsrk
+vendor/base/number.lsrk
+vendor/base/json.lsrk
+fields.lsrk
+json.lsrk
+projection.lsrk

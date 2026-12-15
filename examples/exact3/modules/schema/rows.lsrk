@@ -13,8 +13,8 @@ fn ms_rows(s: Slice[u8]) -> bool:
 		let e=ms_end(s:, p:)
 		if e==0 or e-p<5: return false
 		let tag=s[p+4]
-		if tag>7: return false
-		if tag>=6:
+		if tag>127: return false
+		if tag>=6 and tag<100:
 			var q=p+5
 			while q<e:
 				let stop=ms_end(s:, p: q)

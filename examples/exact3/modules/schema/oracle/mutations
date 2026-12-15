@@ -19,3 +19,6 @@ type_string	b"enum<"	b"kind<"
 swift_type	b"Int64"	b"Int32"
 reachable_types	if k!=9: return	if k!=8: return
 reachable_types	if not shadow:	if false:
+schema_json	first-party app-local	third-party app-local
+target_schema_digest	schema_version	schema_revised
+target_schema_digest	if not ms_equal(s:, a: ms_at(s:, p: row, i: 1), b: slice): continue	if false: continue

@@ -17,6 +17,8 @@ fn main() {
     lookups();
     spellings();
     reachability();
+    schema_json();
+    projections();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -176,4 +178,30 @@ fn reachability() {
     pair.shapes.clear();
     pair.enums.clear();
     check(&pair,&["left"]);
+}
+
+fn schema_json() {
+    for schema in [sample_media_schema(),two_slice_schema()] {
+        vector("schema_json",schema.ms_bytes(),Ok(serde_json::to_string(&schema).unwrap()));
+    }
+}
+
+fn projections() {
+    let check=|s:&ModuleSchema, provider:&str,slice:&str,t:Target| {
+        vector("target_schema_digest",(s,provider,slice,t).ms_bytes(),digest::target_schema_digest(s,provider,slice,t));
+    };
+    let mut m=sample_media_schema();
+    check(&m,"default","audio",Target::Ios);
+    m.providers[0].targets.iter_mut().find(|t|t.target==Target::Android).unwrap().binding=Some("binding_android_v2".into());
+    m.operations[2].doc="Updated camera photo doc".into();
+    check(&m,"default","audio",Target::Ios);
+    m.operations[0].args[0].ty=TypeRef::Int{min:Some(16_000),max:Some(96_000)};
+    check(&m,"default","audio",Target::Ios);
+    check(&m,"default","camera",Target::Android);
+    check(&m,"default","missing",Target::Ios);
+    check(&m,"bad\"provider","camera",Target::Ios);
+    check(&two_slice_schema(),"default","left",Target::Ios);
+    let mut t=two_slice_schema();
+    t.providers[0].targets=all_targets(&[Target::Ios]);
+    check(&t,"default","right",Target::Ios);
 }

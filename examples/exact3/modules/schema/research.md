@@ -78,3 +78,20 @@ Rust rows. Duplicate names expand the last shape just as the reference
 map does. The first combined loop failed Lean cutpoint replay. Factoring
 seeding and expansion into two functions passed. Nine additional vectors
 include the original pair projections and a cycle.
+
+## Target projection
+
+The typed loan now identifies product and enum types separately from
+their payloads. The K writer owns wire keys, enum spelling, member order,
+nulls, escaping and rendering. It walks nested rows iteratively and
+rediscovers parents through extents. This trades extra traversal for
+unbounded chain depth within a loan. The JSON byte comparisons include the
+media and two-slice constructors. The digest writer keeps a reachability
+prefix, scans stable name order within the chosen slice, hashes the completed
+projection then reuses scratch for the hex result. The Rust overlay removes
+all three original digest functions and their private helpers. Eight digest
+vectors include both changes from tests.rs, unrelated target and slice
+edits, nested types and three lookup errors. The K and Rust JSON projections
+agree on these inputs. All 178 vectors matched Wasm and three native test
+arms. Base number and JSON files are unchanged from snapshot 002. Joining
+removes sibling import statements because definitions are already present.

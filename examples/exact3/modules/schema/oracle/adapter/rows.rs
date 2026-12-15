@@ -74,24 +74,24 @@ tuple!(0 A,1 B,2 C);
 tuple!(0 A,1 B,2 C,3 D);
 tuple!(0 A,1 B,2 C,3 D,4 E);
 macro_rules! product {
-    ($t:ty, $($field:ident),+) => {
+    ($kind:literal, $t:ty, $($field:ident),+) => {
         impl Loan for $t {
-            fn lend(&self,b:&mut Vec<u8>) { row(b,7,|b| { $(self.$field.lend(b);)+ }); }
+            fn lend(&self,b:&mut Vec<u8>) { row(b,$kind,|b| { $(self.$field.lend(b);)+ }); }
         }
     }
 }
 macro_rules! ordinal {
-    ($($t:ty),+) => {$(
+    ($($kind:literal $t:ty),+) => {$(
         impl Loan for $t {
-            fn lend(&self,b:&mut Vec<u8>) { (*self as u32).lend(b); }
+            fn lend(&self,b:&mut Vec<u8>) { row(b,$kind,|b| b.extend_from_slice(&(*self as u64).to_le_bytes())); }
         }
     )+}
 }
 macro_rules! variants {
-    ($t:ty, $($tag:literal $variant:ident $( { $($field:ident),+ } )?),+) => {
+    ($kind:literal, $t:ty, $($tag:literal $variant:ident $( { $($field:ident),+ } )?),+) => {
         impl Loan for $t {
             fn lend(&self,b:&mut Vec<u8>) {
-                row(b,7,|b| match self {
+                row(b,$kind,|b| match self {
                     $(Self::$variant $( { $($field),+ } )? => {
                         ($tag as u32).lend(b);
                         $($( $field.lend(b); )+)?
@@ -101,40 +101,39 @@ macro_rules! variants {
         }
     }
 }
-ordinal!(ModuleKind,Target,DistributionProfile,ExecutionAffinity,ContentionPolicy,CoordinatorPolicy,
-         ViewReplayPolicy,RecoveryKind,ReceiptClass,ActivationKind,PredicateOp,closure::ArtifactKind);
-variants!(TypeRef,0 Unit,1 Bool,2 Int {min,max},3 Float {min,max},4 String {max_bytes},
+ordinal!(100 ModuleKind, 101 Target, 102 DistributionProfile, 103 ExecutionAffinity, 104 ContentionPolicy, 105 CoordinatorPolicy, 106 ViewReplayPolicy, 107 RecoveryKind, 108 ReceiptClass, 109 ActivationKind, 110 PredicateOp, 111 closure::ArtifactKind);
+variants!(50, TypeRef,0 Unit,1 Bool,2 Int {min,max},3 Float {min,max},4 String {max_bytes},
           5 Bytes {max_bytes},6 Option {inner},7 List {item,max_len},8 Handle {handle_kind,borrowed},9 Named {name});
-variants!(StreamContract,0 LatestValue {window_ms},1 Lossless {capacity},2 LossTolerant {capacity});
-variants!(GrantSpec,0 Capability {name},1 PathPrefix {capability,arg},2 UrlOrigin {capability,arg});
-variants!(BundleContribution,0 Entitlement {key,value,privileged},1 InfoPlist {key,value},
+variants!(51, StreamContract,0 LatestValue {window_ms},1 Lossless {capacity},2 LossTolerant {capacity});
+variants!(52, GrantSpec,0 Capability {name},1 PathPrefix {capability,arg},2 UrlOrigin {capability,arg});
+variants!(53, BundleContribution,0 Entitlement {key,value,privileged},1 InfoPlist {key,value},
           2 PrivacyManifest {category,reasons},3 Xcframework {name,dynamic},4 SwiftPm {package,product,revision},
           5 AndroidPermission {name},6 AndroidForegroundService {service_type},7 AndroidMavenRepo {url},
           8 AppGroup {group_id},9 CooperativeDelegate {protocol},10 OsExtension {extension_kind,target_name},
           11 AppIntentsMetadata {module_name},12 AdapterSources {target,paths},13 AndroidManifestFragment {path,xml});
-product!(ResourceKey,package_id,resource_name);
-product!(FieldDecl,name,ty,optional,doc);
-product!(ShapeDecl,name,fields,doc);
-product!(EnumDecl,name,members,doc);
-product!(CallbackDecl,name,args,result,budget_ms,allowed_reentrant_ops);
-product!(OperationDecl,name,slice,affinity,sync_from_owner,args,result,errors,resources,coordinators,
+product!(10, ResourceKey,package_id,resource_name);
+product!(11, FieldDecl,name,ty,optional,doc);
+product!(12, ShapeDecl,name,fields,doc);
+product!(13, EnumDecl,name,members,doc);
+product!(14, CallbackDecl,name,args,result,budget_ms,allowed_reentrant_ops);
+product!(15, OperationDecl,name,slice,affinity,sync_from_owner,args,result,errors,resources,coordinators,
          contention,retain_lease_across_callbacks,callbacks,durable,grants,requires_user_activation,requires_foreground,doc);
-product!(PublishedValueDecl,name,slice,ty,doc);
-product!(StreamDecl,name,slice,item,contract,grants,doc);
-product!(ViewCommandDecl,name,args,replay,doc);
-product!(ViewEventDecl,name,payload,doc);
-product!(ViewDecl,name,slice,props,commands,events,grants,doc);
-product!(ActivationRoot,id,slice,kind,prewarm_safe,delegate_hook);
-product!(SupportPredicate,field,allowed_values);
-product!(TargetSupport,target,supported,min_os,refusal_reason,binding,predicates,receipt_class);
-product!(CoordinatorDecl,name,policy);
-product!(SliceDecl,name,link_unit,shared_rust_core,host_services,grants,contributions,required_config_keys,doc);
-product!(ProviderDecl,name,default_for_targets,targets,contributions,required_config_keys);
-product!(ModuleSchema,package_id,kind,version,doc,allowed_profiles,coordinators,shapes,enums,slices,providers,
+product!(16, PublishedValueDecl,name,slice,ty,doc);
+product!(17, StreamDecl,name,slice,item,contract,grants,doc);
+product!(18, ViewCommandDecl,name,args,replay,doc);
+product!(19, ViewEventDecl,name,payload,doc);
+product!(20, ViewDecl,name,slice,props,commands,events,grants,doc);
+product!(21, ActivationRoot,id,slice,kind,prewarm_safe,delegate_hook);
+product!(22, SupportPredicate,field,allowed_values);
+product!(23, TargetSupport,target,supported,min_os,refusal_reason,binding,predicates,receipt_class);
+product!(24, CoordinatorDecl,name,policy);
+product!(25, SliceDecl,name,link_unit,shared_rust_core,host_services,grants,contributions,required_config_keys,doc);
+product!(26, ProviderDecl,name,default_for_targets,targets,contributions,required_config_keys);
+product!(27, ModuleSchema,package_id,kind,version,doc,allowed_profiles,coordinators,shapes,enums,slices,providers,
          operations,published_values,streams,views,activation_roots);
-variants!(PredicateTerm,0 RequestField {field},1 ReplyField {field},2 IntLit {value},3 StrLit {value},4 BoolLit {value});
-product!(ResponsePredicate,name,operation,lhs,op,rhs,admission);
-product!(ProtocolSchema,schema,response_predicates);
-product!(closure::SurfaceEntry,package_id,provider,slice,symbol_kind,view_commands,symbol_name,target_schema_digest);
-product!(closure::ArtifactSurfaceSet,artifact_kind,artifact_id,entries,surface_digest);
-product!(local::Release,target,surface,grants,implementations,swift_pins,protocol_routes);
+variants!(54, PredicateTerm,0 RequestField {field},1 ReplyField {field},2 IntLit {value},3 StrLit {value},4 BoolLit {value});
+product!(28, ResponsePredicate,name,operation,lhs,op,rhs,admission);
+product!(29, ProtocolSchema,schema,response_predicates);
+product!(30, closure::SurfaceEntry,package_id,provider,slice,symbol_kind,view_commands,symbol_name,target_schema_digest);
+product!(31, closure::ArtifactSurfaceSet,artifact_kind,artifact_id,entries,surface_digest);
+product!(32, local::Release,target,surface,grants,implementations,swift_pins,protocol_routes);
