@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 plan/build.rs,937,build,complete,3,schema/generate.lsrk schema/codec.lsrk schema/validate.lsrk schema/descriptors.lsrk schema/constants.lsrk schema/typed.lsrk schema/emit.lsrk schema/vocab.lsrk schema/rust.lsrk schema/runtime.lsrk,K parses and emits the schema group. Other groups own companion generators.
 plan/build/account_origin.rs,44,src,complete,3,envelopes/account.lsrk envelopes/codec.lsrk envelopes/digest.lsrk envelopes/generate.lsrk,Generates frame order policy digest and AccountPartition read/write fields in K.
 plan/build/check_code.rs,82,src,complete,3,code/generate.lsrk code/layout.lsrk code/decode.lsrk code/check_code.lsrk,compiled descriptor dispatch and runtime validator
-plan/build/codec.rs,906,src,untouched,0,,codec group
+plan/build/codec.rs,906,src,partial,2,codec/generate.lsrk codec/layout.lsrk codec/tables.lsrk,Table IDs masks names digests and field descriptors. Plan admission and encoding remain.
 plan/build/collection.rs,336,src,complete,3,envelopes/json.lsrk envelopes/digest.lsrk envelopes/codec.lsrk envelopes/collection.lsrk envelopes/body.lsrk envelopes/generate.lsrk,Generates collection and paging digests operations fields and body projections. Native build job.
 plan/build/digest.rs,75,src,complete,3,schema/digest.lsrk schema/cursor.lsrk schema/json.lsrk schema/hash.lsrk,Base snapshot 002 supplies canonical JSON and SHA-256.
 plan/build/rows.rs,139,src,complete,3,schema/wire.lsrk schema/rows.lsrk schema/typed.lsrk schema/rust.lsrk,Hosted K owns cells. Adapter exposes Rust Vec loans and formatting.

@@ -554,3 +554,19 @@ Of the 88 schema inputs 24 are accepted. Of the 26 kernel inputs seven
 are accepted. All 35 targeted changes were refused in the intended
 test. Lean approved 1,194 of 1,702 sites. The standalone evidence is
 rung 2. The root gate separately tests publication by the Cargo build.
+
+## Table ID generation and lookup
+
+The schema compiler supplies validated names, widths, typed rows and
+digests. The codec's K generator packs the 60 directory entries and
+259 fields in 1,796 bytes. It runs in Wasm without a Rust tree. A
+short buffer refuses publication. Retrying with exactly 1,796 bytes
+reproduced the output and left a following sentinel intact. The test
+compared the widths' codec tags, targets and enum sizes with format.json.
+The generator's Wasm build had 755 Lean approvals of 1,311 sites.
+The lookup builds each had 32 of 54. On all three test arms the 256
+Rust ID cases and constants case passed. The three planted mistakes
+in name start, unknown label and digest position failed 60, 196 and
+60 cases respectively. This tests schema dispatch at the pin. It
+does not by itself exercise Plan loading, generation for other schema
+versions or integrated calls from an adapter.
