@@ -12,6 +12,7 @@
       "state": "open",
       "files": 1,
       "lines": 980,
+      "exit": 0,
       "evidence": {
         "path": "archive/evidence.json",
         "sha256": "2819918c3c115e9c6498ec9eb29155ac791f8b3744a68851492f7c1f157444c0",
@@ -117,6 +118,7 @@
       "state": "open",
       "files": 5,
       "lines": 809,
+      "exit": 0,
       "evidence": {
         "path": "waits/evidence.json",
         "sha256": "de622e88ea1cb4919943a9c9b26bd98de7aea6b758b42a1ae2321ca89e268076",
@@ -313,7 +315,7 @@
   },
   "lead": {
     "path": "checks/evidence.json",
-    "sha256": "f674ef4626adc01ac576ea99b6cad1308e22ca4a93f7618516d7a927caa87d05",
+    "sha256": "614138ad111d9add3dbbadca6cf8ad5de516ccd670edf748d2b4cda571ef6223",
     "command": "./checks/check.sh",
     "rungs": {
       "2": 3
