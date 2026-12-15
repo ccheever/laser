@@ -52,7 +52,12 @@ assert (s/'stock.pcm').stat().st_size==384000*4
 assert sum(probes.values())==27900
 killed = run()
 rows = list(csv.DictReader(Path('coverage.csv').open()))
-assert len(rows)==24 and sum(int(r['rust_lines']) for r in rows)==10223
+assert len(rows)==len({r['rust_path'] for r in rows})==24
+for r in rows:
+    path=Path(os.environ['RUST_TREE'])/r['rust_path']
+    assert path.read_bytes().count(b'\n')==int(r['rust_lines']),r['rust_path']
+    assert all(Path(k).is_file() for k in r['k_paths'].split())
+    assert r['kind']!='test' or r['status']=='replayed'
 def revision(directory):
     result=subprocess.run(['git','-C',str(directory),'rev-parse','HEAD'],
                           capture_output=True,text=True)
