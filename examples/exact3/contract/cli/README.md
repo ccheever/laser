@@ -11,7 +11,7 @@ failure and the group interfaces. See [GROUPS](GROUPS.tsv) for writers.
 ## Current implementation
 
 The lead owns render, [paths](paths/README.md), [agent](agent/README.md)
-[grants](grants/README.md) and [proof](proof/README.md).
+and [grants](grants/README.md).
 K implements the render sources, SDK checkout discovery, tool faces,
 agent manifests, their platform projections and grant readers. Partial work includes workspace
 budgets, directory walks, import resolution package manifest reading and grant diagnostics. Other
@@ -66,7 +66,7 @@ runs all three test arms, a native sweep, Wasm, 62 targeted mutations,
 the original and adapted Rust suites. It records both pins, counts,
 commands and failures in [render/evidence.json](render/evidence.json).
 The root [evidence.json](evidence.json) indexes group checks and their exits.
-Render, paths, agent, grants and proof share a single integration build.
+Render, paths, agent and grants share a single integration build.
 A failure in an independent group still fails the root check. It leaves
 the shared integration runnable so the report retains both results. Each sampled
 mutation uses the same three-arm vector check in an isolated copy.
@@ -96,11 +96,10 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,512 | 231 |
+| Root and render | 1,505 | 231 |
 | Paths | 4,304 | 1,622 |
 | Agent | 2,160 | 792 |
 | Grants | 2,128 | 501 |
-| Proof | 557 | 219 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See

@@ -1,4 +1,0 @@
-file	line	was	became	reason
-strings.lsrk	69	<	<=	When the offsets already agree, assigning start to end leaves the same value.
-terms.lsrk	12	>=	>	At equality the remaining node length is zero, so the adjacent five-word guard still returns -2 before any access.
-terms.lsrk	60	>=	>	At equality the remaining node length is zero, so the adjacent five-word guard still returns -2 before any access.

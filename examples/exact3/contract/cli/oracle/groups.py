@@ -13,7 +13,7 @@ if sys.argv[1:]:
 
 # Only these groups share the cli_k library. Other groups run their
 # own complete checks, including independent integration when present.
-adapters = ('render','paths','agent','grants','proof')
+adapters = ('render','paths','agent','grants')
 results = {}
 failed = []
 for group in groups:
