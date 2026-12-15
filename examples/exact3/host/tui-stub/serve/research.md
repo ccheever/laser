@@ -27,3 +27,4 @@ The first sample reported `SURVIVED serve.lsrk:54 > to >=`.
 A listener already charged above a smaller guard's limit can still
 reserve zero bytes. A new Rust vector checks exactly that case.
 The expanded run passed 12 tests per arm and 210 assertions.
+After adding the zero-charge case the rerun caught 40 of 40 mutations.

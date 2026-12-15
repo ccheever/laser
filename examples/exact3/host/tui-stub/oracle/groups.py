@@ -81,12 +81,14 @@ def joined(run, tmp, laser, lead, root):
             assert row["state"] == "open", name
             missing.append(name)
             continue
-        if name == "reload":
+        if name == "reload" and not (folder / "check.sh").is_file():
             continue  # The root driver checks this owner directly.
         if (folder / "check.sh").is_file():
             run("bash", "-c", 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; . "$0"', "./check.sh", cwd=folder)
             checks.append(name)
         group_files = members(name)
+        if name == "reload":
+            continue
         if name == "surface":
             assert group_files == [implementation(key) for key in SURFACE]
         else:
