@@ -1,0 +1,5 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+layout/shapes/src/geometry.rs,178,untouched,,,Interface only
+layout/shapes/src/lib.rs,267,untouched,,,Interface only
+layout/shapes/src/polygon.rs,153,untouched,,,Interface only
+layout/shapes/tests/exclusions.rs,176,untouched,,,Seven cases to port
