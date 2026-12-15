@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/stamp/build.rs,119,build,partial,2,build.lsrk manifest_impact.lsrk host_manifest.lsrk,K generates the source and admission digest. Host retains build file requests and panic diagnostics for malformed schemas.
-apple/stamp/src/classify.rs,958,src,partial,2,classify.lsrk,K manifest reasons and scan and site propagation and style predicates. Rust contract compilation and native plan queries and NativeReason and ClassifiedHost and PlanClassification serde remain.
+apple/stamp/src/classify.rs,958,src,partial,2,classify.lsrk,K module containment and manifest reasons and scan and site propagation and style predicates. Rust contract compilation and native plan queries and NativeReason and ClassifiedHost and PlanClassification serde remain.
 apple/stamp/src/fs_confined.rs,204,src,complete,2,fs_confined.lsrk,K controls Unix traversal and requests and modes and refusals and ordering. Host transports paths and handles and executes OS operations within u32 loan limits.
 apple/stamp/src/gesture.rs,32,src,complete,2,gesture.lsrk,K owns both decisions. Loaned rows and upstream core-plan queries.
 apple/stamp/src/host_manifest.rs,436,src,partial,2,host_manifest.lsrk,K drives host loading and ABI and pin and hash checks. Rust holds PlanFormatContract SdkMetadata RequiredPrivacyApi HostTemplate HostPackManifest ArtifactSurfaceSet and ledger serde.

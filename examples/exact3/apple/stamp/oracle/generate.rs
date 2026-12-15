@@ -1,6 +1,9 @@
 // Link both the original library and the scratch adapter against the same
 // dependency graph. Compare individual results, including public diagnostics.
 extern crate ast;
+#[allow(dead_code)]
+#[path = "adapter/wire.rs"]
+mod wire;
 use adapted::manifest_impact as actual;
 use exact_apple_stamp as rust;
 use rust::manifest_impact as impact;
@@ -18,6 +21,8 @@ fn main() {
     let mut token_buf = vec![0; 2048];
     let mut generated = vec![0; 2048];
 
+    let copy_plan=contract::compile("component App:\n  action copy:\n    copyText(\"Diary\")\n  view:\n    button \"Copy\" press=copy\n").unwrap();
+    let mut scratch = vec![0; 512];
     let mut seed = SEED;
     let temp = tempfile::tempdir().unwrap();
     let mut counts = BTreeMap::new();
@@ -395,6 +400,93 @@ fn main() {
             &input.json,
             original::reasons(&input, &host.hosts[0]),
             current::reasons(&input, &other.hosts[0])
+        );
+        let grant = match i % 6 {
+            0 => json!({"grants":[s,"clipboard.write"]}),
+            1 => json!({"grants":[[s,"clipboard.write"]]}),
+            2 => json!({"grants":[{"grants":["clipboard.write"]},s]}),
+            3 => json!({"grants":s}),
+            4 => json!({"not_grants":["clipboard.write"]}),
+            _ => json!({"grants":[null,false,s]}),
+        };
+        compare!(
+            "clipboard",
+            &grant,
+            rust::clipboard_writer(&copy_plan, &grant),
+            adapted::clipboard_writer(&copy_plan, &grant)
+        );
+        use exact_module_schema::closure::{check_ota_containment, ArtifactKind, SurfaceEntry};
+        let mut base = rust::host_manifest::empty_surface_set("id");
+        let mut candidate = base.clone();
+        let mut entry = SurfaceEntry {
+            package_id: s.to_owned(),
+            provider: "ios".into(),
+            slice: "default".into(),
+            symbol_kind: "view".into(),
+            view_commands: vec![],
+            symbol_name: r.to_string(),
+            target_schema_digest: key.to_owned(),
+        };
+        candidate.entries.insert(entry.clone());
+        match i % 6 {
+            0 => base.artifact_kind = ArtifactKind::Extension,
+            1 => entry.view_commands.push(s.to_owned()),
+            2 => entry.target_schema_digest.clear(),
+            3 => entry.symbol_kind = "operation".into(),
+            4 => entry.symbol_name.push('a'),
+            _ => (),
+        }
+        base.entries.insert(entry);
+        let data = wire::surface_rows(&base, &candidate);
+        let mut want = Vec::<u8>::new();
+        if let Err(violations) = check_ota_containment(&[base], &[candidate]) {
+            for v in violations {
+                for field in [
+                    (v.artifact_kind as u32).to_string(),
+                    v.artifact_id,
+                    v.reason,
+                    v.fix,
+                ] {
+                    want.extend(format!("{:08x}", field.len()).as_bytes());
+                    want.extend(field.as_bytes());
+                }
+            }
+        }
+        let mut result = ast::ast_containment(&data, &mut scratch).unwrap();
+        while result == -1 {
+            scratch.resize(scratch.len() * 2, 0);
+            result = ast::ast_containment(&data, &mut scratch).unwrap();
+        }
+        let got = if result == 0 {
+            &[][..]
+        } else {
+            &scratch[..usize::try_from(-3 - result).unwrap()]
+        };
+        compare!("containment", (&data, result), want.as_slice(), got);
+        use exact_plan::builder::{Face, PlanBuilder};
+        let mut builder = PlanBuilder::new(0, 0);
+        let family = builder.font_family(
+            if i % 3 == 0 { s } else { "family" },
+            &[Face {
+                source: &format!("fonts/{r}.ttf"),
+                weight: [400, 600],
+                stretch: [1000, 1000],
+                italic: i % 2 == 0,
+            }],
+        );
+        if i % 4 == 0 {
+            for _ in 0..9 {
+                builder.font_stack(&[(exact_plan::StackMemberKind::Family, Some(family))]);
+            }
+        }
+        let font_plan = builder
+            .finish()
+            .unwrap_or_else(|e| panic!("i={i} family={s:?} {e:?}"));
+        compare!(
+            "stacks",
+            s,
+            rust::plist::serialize_custom_font_stacks(&font_plan),
+            adapted::plist::serialize_custom_font_stacks(&font_plan)
         );
         let path = match i % 7 {
             0 => s.to_string(),

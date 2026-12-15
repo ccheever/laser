@@ -159,6 +159,9 @@ adapt('host_manifest',host)
 (stamp/'src/wire.rs').write_text((here/'wire.rs').read_text().replace('exact_apple_stamp::','crate::'))
 
 def classify(s):
+    s=s.replace('check_ota_containment, ArtifactKind','ArtifactKind')
+    s=s.replace('    if entries.is_empty() {\n        return;\n    }\n    let cand','    let cand')
+    s=cut(s,'    if let Err(violations) =\n        check_ota_containment','\n}\n','    check_linked(&template.surface_set,&cand,reasons);')
     s=s.replace('use crate::manifest_impact::{self, ManifestImpact};','')
     s=s.replace('flavor == Flavor::Development && reasons.is_empty()', 'crate::ast::ast_classify(flavor==Flavor::Development,reasons.len().try_into().unwrap()).unwrap()')
     s=cut(s,'fn classify_manifest(', 'fn classify_plan(')

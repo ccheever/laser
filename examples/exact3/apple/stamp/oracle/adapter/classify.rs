@@ -196,3 +196,45 @@ fn trim_label(plan: &Plan, site: NodesId) -> bool {
     )
     .unwrap()
 }
+
+fn check_linked(
+    host: &ArtifactSurfaceSet,
+    candidate: &ArtifactSurfaceSet,
+    reasons: &mut Vec<NativeReason>,
+) {
+    let bytes = if candidate.entries.is_empty() {
+        vec![]
+    } else {
+        crate::wire::surface_rows(host, candidate)
+    };
+    let mut out = vec![0; 256];
+    loop {
+        let r = crate::ast::ast_containment(&bytes, &mut out).unwrap();
+        match r {
+            0 => return,
+            -1 => out.resize(out.len().checked_mul(2).unwrap(), 0),
+            -2 => unreachable!("invalid module-schema projection"),
+            _ => {
+                let mut data = &out[..(-3 - r) as usize];
+                while !data.is_empty() {
+                    for i in 0..4 {
+                        let len =
+                            usize::from_str_radix(std::str::from_utf8(&data[..8]).unwrap(), 16)
+                                .unwrap();
+                        if i == 2 {
+                            push(
+                                reasons,
+                                "surface_not_linked",
+                                std::str::from_utf8(&data[8..8 + len]).unwrap(),
+                                Some("app.contract"),
+                                None,
+                            )
+                        }
+                        data = &data[8 + len..];
+                    }
+                }
+                return;
+            }
+        }
+    }
+}

@@ -164,3 +164,11 @@ pub fn ast_trim(text,selectable,container: bool, ancestors: Slice[u8]) -> bool:
 	for i in 0..<ancestors.len:
 		if ancestors[i]!=0: return false
 	return true
+
+// The schema lane emits groups of four length-prefixed UTF-8 fields.
+// Stamp keeps the third field (the diagnostic) in candidate order.
+@export_abi
+pub fn ast_containment(input: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if input.len==0: return 0
+	return ms_check_ota_containment(s: input,edit dst:)
