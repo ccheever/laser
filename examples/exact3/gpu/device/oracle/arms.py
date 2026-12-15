@@ -93,7 +93,7 @@ for i in range(0,len(groups),batch_size):
         failures.append(int(str(e)))
     stats=dict(passed=total,failed=failures)
     if large:
-        stats.update(whole=[m for m in whole_meta[:i+1] if m['vector'] not in failures],reduced=[])
+        stats.update(whole=[m for m in whole_meta[:i+1] if m['vector'] not in failures])
     (s/(kind+'.json')).write_text(json.dumps(stats))
 print(kind,total,failures)
 assert not failures, failures

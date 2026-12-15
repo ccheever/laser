@@ -1,0 +1,3 @@
+file	line	was	became	reason
+wake.lsrk	5	4	5	Only ORed into a state whose bit zero is already set by (state&7)==3.
+wake.lsrk	7	16	17	Only ORed into the same state. OR with one preserves its required tell bit.

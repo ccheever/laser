@@ -1,0 +1,52 @@
+// The debug bridge probes the same six optional nodes in order. State
+// output is a session loan, while request output transfers to the caller.
+@export_abi
+pub fn at_probe(index: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if index==0: return at_expand(pattern: b"list",prefix: b"",start: 0,edit dst:)
+  if index==1: return at_expand(pattern: b"row-1",prefix: b"",start: 0,edit dst:)
+  if index==2: return at_expand(pattern: b"row-2",prefix: b"",start: 0,edit dst:)
+  if index==3: return at_expand(pattern: b"title",prefix: b"",start: 0,edit dst:)
+  if index==4: return at_expand(pattern: b"save",prefix: b"",start: 0,edit dst:)
+  if index==5: return at_expand(pattern: b"error",prefix: b"",start: 0,edit dst:)
+  return 0
+
+fn at_copy(edit dst: Slice[u8], pos: u64, value: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let end=pos+as_u64(value.len)
+  if end<=as_u64(dst.len):
+    for i in 0..<value.len:
+      dst[as_u32(pos)+i]=value[i]
+  return end
+
+@export_abi
+pub fn at_debug(body,capability,headers,method,target,url: Slice[u8],forced: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var p=at_copy(edit dst:,pos: 0,value: b"{\x22body\x22:")
+  p=at_copy(edit dst:,pos: p,value: body)
+  p=at_copy(edit dst:,pos: p,value: b",\x22capability\x22:")
+  p=at_copy(edit dst:,pos: p,value: capability)
+  if forced:
+    p=at_copy(edit dst:,pos: p,value: b",\x22forced\x22:true")
+  else:
+    p=at_copy(edit dst:,pos: p,value: b",\x22forced\x22:false")
+  p=at_copy(edit dst:,pos: p,value: b",\x22headers\x22:")
+  p=at_copy(edit dst:,pos: p,value: headers)
+  p=at_copy(edit dst:,pos: p,value: b",\x22method\x22:")
+  p=at_copy(edit dst:,pos: p,value: method)
+  p=at_copy(edit dst:,pos: p,value: b",\x22target\x22:")
+  p=at_copy(edit dst:,pos: p,value: target)
+  p=at_copy(edit dst:,pos: p,value: b",\x22url\x22:")
+  p=at_copy(edit dst:,pos: p,value: url)
+  return at_copy(edit dst:,pos: p,value: b"}")
+
+@export_abi
+pub fn at_state(texts,turns,url: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var p=at_copy(edit dst:,pos: 0,value: b"{\x22texts\x22:")
+  p=at_copy(edit dst:,pos: p,value: texts)
+  p=at_copy(edit dst:,pos: p,value: b",\x22turns\x22:")
+  p=at_copy(edit dst:,pos: p,value: turns)
+  p=at_copy(edit dst:,pos: p,value: b",\x22url\x22:")
+  p=at_copy(edit dst:,pos: p,value: url)
+  return at_copy(edit dst:,pos: p,value: b"}")

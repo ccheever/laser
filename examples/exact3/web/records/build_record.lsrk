@@ -131,6 +131,7 @@ fn web_records_validate(s: Slice[u8], t: Arena[WebRecordsToken], toolchain, app,
 	if prev.tag!=0 and prev.tag!=6 and prev.tag!=7: return 1
 	let steps=web_records_steps(s:,t:,obj: web_records_get(s:,t:,obj: build,key: b"steps"))
 	if steps==0: return 1
+	if not web_records_publication(s:,t:,obj: web_records_get(s:,t:,obj: build,key: b"publication")): return 1
 	if not web_records_matches(s:,token: tool,key: toolchain): return 2
 	if app_mode==2: return 3
 	if app_mode==1 and not web_records_matches(s:,token: name,key: app): return 4
@@ -155,18 +156,33 @@ pub fn web_build_record_why(s, toolchain, app, target: Slice[u8], app_mode: u32,
 	var result: u32=1
 	if code==0:
 		result=web_records_validate(s:,t:,toolchain:,app:,target:,app_mode:,dev:,ino:,seconds:,nanos:)
+	if status.len>=2:
+		status[1]=0
+		if result==3: status[1]=3
 	if result==1: return host_copy(s: b"The build record is truncated or invalid",edit dst:)
 	if result==2: return host_copy(s: b"The build record belongs to a different toolchain revision",edit dst:)
 	if result==3: return host_copy(s: b"Cannot resolve the app directory",edit dst:)
 	if result==4: return host_copy(s: b"The build record belongs to a different app",edit dst:)
 	if result==5: return host_copy(s: b"The build record belongs to a different output directory",edit dst:)
 	if result==6: return host_copy(s: b"The build record must mark the standalone publication step rebuilt",edit dst:)
-	let build=t.at(web_records_get(s:,t:,obj: 1,key: b"build"))
+	let owner=web_records_get(s:,t:,obj: 1,key: b"build")
+	let build=t.at(owner)
+	let product=web_records_get(s:,t:,obj: owner,key: b"publication")
+	var insert: u32=0
+	let details=t.at(product)
+	if details.tag==3 and web_records_get(s:,t:,obj: product,key: b"reinstalled")==0:
+		let field=web_records_get(s:,t:,obj: product,key: b"selection")
+		let key=t.at(field-1)
+		insert=key.start
 	let steps=web_records_get(s:,t:,obj: web_records_get(s:,t:,obj: 1,key: b"build"),key: b"steps")
 	let inputs=web_records_get(s:,t:,obj: steps+1,key: b"inputs")
 	let list=t.at(inputs)
 	var w=HostWriter(at: 0,failed: false)
 	var begin=build.start
+	if insert!=0 and insert<list.start:
+		web_records_put(edit w:,edit dst:,s: s.tail(begin).take(insert-begin))
+		web_records_put(edit w:,edit dst:,s: b"\"reinstalled\":false,")
+		begin=insert
 	var i=inputs+1
 	while i<list.next:
 		let row=t.at(i)
@@ -175,6 +191,10 @@ pub fn web_build_record_why(s, toolchain, app, target: Slice[u8], app_mode: u32,
 			web_records_put(edit w:,edit dst:,s: b",\"range\":null")
 			begin=row.end-1
 		i=row.next
+	if insert>list.end:
+		web_records_put(edit w:,edit dst:,s: s.tail(begin).take(insert-begin))
+		web_records_put(edit w:,edit dst:,s: b"\"reinstalled\":false,")
+		begin=insert
 	web_records_put(edit w:,edit dst:,s: s.tail(begin).take(build.end-begin))
 	let n=host_result(w)
 	if n>=0: status[0]=0
@@ -187,4 +207,14 @@ pub fn web_records_io(op: u32, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if op==0: return host_copy(s: b"The output has no build record", edit dst:)
 	if op==1: return web_records_triple(a: b"Cannot read the build record: ",b: detail,c: b"",edit dst:)
 	if op==2: return web_records_triple(a: b"Cannot write the build record: ",b: detail,c: b"",edit dst:)
+	if op==4: return host_copy(s: b"missing output name",edit dst:)
+	if op==5: return host_copy(s: b"use a UTF-8 output path",edit dst:)
+	if op==6: return host_copy(s: b"path contains invalid UTF-8 characters",edit dst:)
 	return -3
+
+@export_abi
+pub fn web_records_write_error(detail: Slice[u8], edit msg: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=web_records_io(op: 2,detail:,edit dst: msg)
+	if n<0: return n
+	return web_records_diagnostic(tag: WEB_RECORDS_IO,msg: msg.take(as_u32(n)),fix: b"Choose a fresh output in a writable directory",edit dst:)

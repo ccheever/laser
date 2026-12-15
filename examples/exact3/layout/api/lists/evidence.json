@@ -6,9 +6,18 @@
   "passed": true,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "production_symbols": 801,
-  "production_sha256": "f8281a763ff00884d058f85cee859f8c0be9e4bf75d50db3486fe7085f0abd63",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "base_table": {
+    "matches": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "sha256": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa"
+  },
+  "production_symbols": 811,
+  "production_sha256": "c5469742ec5baecb2408a4422c2040854b1825ae9944a0984648b67f44481915",
   "rung1": {
     "commands": [
       "laser verify lists.lsrk --target={native64,wasm32} --lean --json",
@@ -16,14 +25,14 @@
       "laser build lists.lsrk --release --lean --target=wasm32 -o lists.wasm"
     ],
     "native64": {
-      "approved": 1348,
-      "total": 2472,
-      "residual": 1124
+      "approved": 1367,
+      "total": 2534,
+      "residual": 1167
     },
     "wasm32": {
-      "approved": 1348,
-      "total": 2472,
-      "residual": 1124
+      "approved": 1367,
+      "total": 2534,
+      "residual": 1167
     }
   },
   "rung2": {
@@ -49,17 +58,20 @@
     },
     "tests": {
       "ok": true,
-      "passed": 123,
+      "passed": 129,
       "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 8235.122
+      "failures": [],
+      "elapsed_ms": 6690.714
     },
     "wasm_normalization": 307,
-    "wasm_tests": 123,
+    "wasm_tests": 129,
     "traces": {
       "cases": {
         "count": 307,
@@ -91,6 +103,10 @@
       }
     },
     "rejected": {
+      "child spare": 2,
+      "child published": 1,
+      "lane hex": 1,
+      "lane digits": 3,
       "child debug": 1,
       "intern M1": 1,
       "lane M6": 1,
@@ -117,11 +133,11 @@
       "child handoff": 6,
       "child length": 1,
       "child no-op": 6,
-      "child replacement": 5,
+      "child replacement": 7,
       "child shift": 6,
       "child prefix": 2,
       "child foreign": 4,
-      "child equality": 7,
+      "child equality": 8,
       "child shared": 1,
       "child pointer": 3,
       "child tag": 2,
@@ -144,7 +160,7 @@
       "hash rare": 5,
       "hash mix": 5,
       "full key": 3,
-      "monotone id": 4,
+      "monotone id": 5,
       "exhaustion": 2,
       "retain": 2,
       "edge handoff": 1,
@@ -159,7 +175,7 @@
       "clearance": 5,
       "inline proof": 4
     },
-    "mutations_rejected": 67
+    "mutations_rejected": 71
   },
   "rung3": {
     "suites": [
@@ -182,6 +198,99 @@
         "ignored": 0
       }
     ],
+    "release_edges": {
+      "churn_sha256": {
+        "100000": "c0097e07a8af1fac204092dfeeecf1f134aa390da87f693ad6a54f9df40e18e7",
+        "200000": "afcacdd2b2e2d584d71ae7018f1e4249ee3ec1514b74bb51c73e76c176eb544e",
+        "400000": "2dd19bc0fe45b4d26fae782d413a155531e3e64cec38524f24549af74a55b8ba",
+        "800000": "6f7c6066159e721af05ee91bffda7b2b8b2b81a8cbbc99bc5eab7c186154da1b",
+        "1000000": "dcd5c6c8c9cbda791f910d2a27339a30fab2450070aa319530fc2ee9e8c4df8e"
+      },
+      "flags_sha256": "37c8bf938de01ed192ebb4c7872676d26177e53858c549e3d32857a65196c75e",
+      "churn_columns": [
+        "items_per_kind",
+        "live_refs",
+        "digest",
+        "break_us",
+        "total_us"
+      ],
+      "churn": {
+        "rust": [
+          [
+            "100000",
+            "37339",
+            "ce541705ff5547e4",
+            "6270",
+            "17213"
+          ],
+          [
+            "200000",
+            "75083",
+            "c15d0d738ea8924b",
+            "10656",
+            "36757"
+          ],
+          [
+            "400000",
+            "149940",
+            "96f7764fc5a0db39",
+            "27492",
+            "95195"
+          ],
+          [
+            "800000",
+            "300028",
+            "746e77ecc99f8dd0",
+            "62525",
+            "219386"
+          ],
+          [
+            "1000000",
+            "373955",
+            "7c3bfcbc48411a38",
+            "84937",
+            "296467"
+          ]
+        ],
+        "k": [
+          [
+            "100000",
+            "37339",
+            "ce541705ff5547e4",
+            "27929",
+            "55923"
+          ],
+          [
+            "200000",
+            "75083",
+            "c15d0d738ea8924b",
+            "57213",
+            "117483"
+          ],
+          [
+            "400000",
+            "149940",
+            "96f7764fc5a0db39",
+            "153815",
+            "337413"
+          ],
+          [
+            "800000",
+            "300028",
+            "746e77ecc99f8dd0",
+            "348053",
+            "770843"
+          ],
+          [
+            "1000000",
+            "373955",
+            "7c3bfcbc48411a38",
+            "413051",
+            "900192"
+          ]
+        ]
+      }
+    },
     "skip_faults": {
       "la_lists_normalize": {
         "exit": -6,
@@ -495,6 +604,8 @@
     "scope": "space.rs, lanes.rs, child_list.rs",
     "commands": [
       "rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 instrumented.rs -Lnative=. -lstatic=lists",
+      "CARGO_PROFILE_RELEASE_PANIC=unwind cargo build --offline --locked --release -p exact-layout --message-format=json for both flags.rs arms",
+      "rustc --edition=2024 -Copt-level=3 -Cpanic=unwind -Ccodegen-units=1 -Cembed-bitcode=yes -Clto=thin oracle/flags.rs --extern exact_layout=<rlib>",
       "cargo tree --offline --locked -p exact-layout-grid",
       "relink oracle/make.rs --cfg lists_adapter against adapted exact-layout, compare eight streams, rerun with LISTS_SKIP for each binding"
     ]

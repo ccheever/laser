@@ -1,0 +1,156 @@
+// Each tag selects its writer's typed preimage store. A preimage index
+// stays live until the corresponding record is replayed or discarded.
+const CORE_UNDO_TICKET: u32=0
+const CORE_UNDO_KEYED: u32=1
+const CORE_UNDO_BINDING: u32=2
+const CORE_UNDO_DEMAND: u32=3
+const CORE_UNDO_LAYOUT: u32=4
+const CORE_UNDO_LAYOUT_PAGE: u32=5
+const CORE_UNDO_BODY: u32=6
+const CORE_UNDO_NAMED: u32=7
+const CORE_UNDO_INSETS: u32=8
+const CORE_UNDO_ENV: u32=9
+const CORE_UNDO_FONT: u32=10
+const CORE_UNDO_READER: u32=11
+const CORE_UNDO_STYLE: u32=12
+const CORE_UNDO_HEADS: u32=13
+const CORE_UNDO_META_PAGE: u32=14
+const CORE_UNDO_META: u32=15
+const CORE_UNDO_NODE_PAGE: u32=16
+const CORE_UNDO_NODE: u32=17
+
+record CoreUndo:
+	tag: u32
+	key: u64
+	image: u32
+	previous: CoreTouchStamp
+
+record CoreTxnJournal:
+	stamp: CoreTouchStamp
+	head_mark: CoreTouchStamp
+	keyed_mark: CoreTouchStamp
+	limit: u32
+
+record CoreJournalRow:
+	id: CoreSlotId
+	stood: bool
+
+fn core_journal_stamp(turn: u64, watermark: u32) -> CoreTouchStamp:
+	return CoreTouchStamp(turn: CoreDedupStamp(value: turn), watermark:)
+
+fn core_journal_new(turn: u64) -> CoreTxnJournal:
+	let empty=core_journal_stamp(turn: 0, watermark: 0)
+	return CoreTxnJournal(stamp: core_journal_stamp(turn:, watermark: 0), head_mark: empty, keyed_mark: empty, limit: 4294967295)
+
+fn core_undo(tag: u32, key: u64, image: u32) -> CoreUndo:
+	return CoreUndo(tag:, key:, image:, previous: core_journal_stamp(turn: 0, watermark: 0))
+
+@export_abi
+pub fn core_journal_first(turn, mark, stored_turn, stored_mark: u64) -> bool:
+	return turn!=stored_turn or mark!=stored_mark
+
+fn core_journal_fresh(a, b: CoreTouchStamp) -> bool:
+	return core_journal_first(turn: a.turn.value, mark: as_u64(a.watermark), stored_turn: b.turn.value, stored_mark: as_u64(b.watermark))
+
+fn core_journal_push(j: CoreTxnJournal, edit records: Arena[CoreUndo], undo: CoreUndo) -> bool:
+	facets no_gc, fuel
+	if records.len>=j.limit or undo.tag>CORE_UNDO_NODE: return false
+	return records.push(undo)
+
+fn core_journal_single(edit j: CoreTxnJournal, edit records: Arena[CoreUndo], tag, image: u32) -> u32:
+	facets no_gc, fuel
+	if tag!=CORE_UNDO_HEADS and tag!=CORE_UNDO_KEYED: return CORE_INVALID_PLAN
+	var row=core_undo(tag:, key: 0, image:)
+	row.previous=j.head_mark
+	if tag==CORE_UNDO_KEYED: row.previous=j.keyed_mark
+	if not core_journal_fresh(a: j.stamp, b: row.previous): return CORE_OK
+	if not core_journal_push(j:, edit records:, undo: row): return CORE_ALLOCATION_REFUSED
+	if tag==CORE_UNDO_KEYED: j.keyed_mark=j.stamp
+	else: j.head_mark=j.stamp
+	return CORE_OK
+
+fn core_journal_original(records: Arena[CoreUndo]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<records.len:
+		let row=records.at(i)
+		if row.tag==CORE_UNDO_KEYED: return row.image
+	return 4294967295
+
+fn core_journal_cell(j: CoreTxnJournal, edit records: Arena[CoreUndo], edit cells: Arena[u32], id, image: u32, previous: CoreTouchStamp) -> u32:
+	facets no_gc, fuel
+	var row=core_undo(tag: CORE_UNDO_DEMAND, key: as_u64(id), image:)
+	row.previous=previous
+	if not core_journal_push(j:, edit records:, undo: row): return CORE_ALLOCATION_REFUSED
+	if not cells.push(image):
+		records.pop()
+		return CORE_ALLOCATION_REFUSED
+	return CORE_OK
+
+// Supply the mark column belonging to this tag. A zero status and an
+// unchanged record count indicate a repeated touch within the same scope.
+fn core_journal_before(j: CoreTxnJournal, edit records: Arena[CoreUndo], edit marks: Arena[CoreTouchStamp], edit rows: Arena[CoreJournalRow], edit layouts: Arena[u32], tag: u32, id: CoreSlotId, page, stood: bool, image: u32) -> u32:
+	facets no_gc, fuel
+	if tag!=CORE_UNDO_META and tag!=CORE_UNDO_NODE and tag!=CORE_UNDO_LAYOUT: return CORE_INVALID_PLAN
+	if id.slot>=CORE_SLOT_LIMIT: return CORE_ALLOCATION_REFUSED
+	let empty=core_journal_stamp(turn: 0, watermark: 0)
+	while marks.len<=id.slot:
+		if not marks.push(empty): return CORE_ALLOCATION_REFUSED
+	let old=marks.at(id.slot)
+	if not core_journal_fresh(a: j.stamp, b: old): return CORE_OK
+	let mark=records.len
+	if page:
+		var page_tag=tag-1
+		if tag==CORE_UNDO_LAYOUT: page_tag=CORE_UNDO_LAYOUT_PAGE
+		let entry=core_undo(tag: page_tag, key: as_u64(id.slot), image: 0)
+		if not core_journal_push(j:, edit records:, undo: entry): return CORE_ALLOCATION_REFUSED
+	var row=core_undo(tag:, key: as_u64(id.slot), image:)
+	row.previous=old
+	if not core_journal_push(j:, edit records:, undo: row):
+		if records.len>mark:
+			records.pop()
+		return CORE_ALLOCATION_REFUSED
+	if tag==CORE_UNDO_LAYOUT:
+		let pushed=rows.push(CoreJournalRow(id:, stood:))
+		if not pushed or (stood and not layouts.push(image)):
+			if pushed:
+				rows.pop()
+			while records.len>mark:
+				records.pop()
+			return CORE_ALLOCATION_REFUSED
+	marks[id.slot]=j.stamp
+	return CORE_OK
+
+@export_abi
+pub fn core_journal_work(length, start, budget: u64) -> u64:
+	if start>length: return 18446744073709551615
+	let remaining=length-start
+	if budget<remaining: return budget
+	return remaining
+
+// The session dispatches the returned inverse to its state writer before
+// taking another one. The caller passes the matching mark column.
+fn core_journal_replay(edit j: CoreTxnJournal, edit records: Arena[CoreUndo], edit marks: Arena[CoreTouchStamp], edit cells: Arena[u32], edit rows: Arena[CoreJournalRow], edit layouts: Arena[u32], edit inverse: CoreUndo) -> u32:
+	facets no_gc, fuel
+	if records.len==0: return CORE_OUT_OF_BOUNDS
+	let row=records.at(records.len-1)
+	records.pop()
+	inverse=row
+	if row.tag==CORE_UNDO_LAYOUT:
+		if rows.len==0: return CORE_INVALID_PLAN
+		let last=rows.at(rows.len-1)
+		rows.pop()
+		if last.stood:
+			if layouts.len==0: return CORE_INVALID_PLAN
+			inverse.image=layouts.at(layouts.len-1)
+			layouts.pop()
+		else: inverse.image=4294967295
+	if row.tag==CORE_UNDO_DEMAND:
+		if cells.len==0: return CORE_INVALID_PLAN
+		inverse.image=cells.at(cells.len-1)
+		cells.pop()
+	if row.tag==CORE_UNDO_HEADS: j.head_mark=row.previous
+	if row.tag==CORE_UNDO_KEYED: j.keyed_mark=row.previous
+	if row.tag==CORE_UNDO_META or row.tag==CORE_UNDO_NODE or row.tag==CORE_UNDO_LAYOUT:
+		if row.key>=as_u64(marks.len): return CORE_OUT_OF_BOUNDS
+		marks[as_u32(row.key)]=row.previous
+	return CORE_OK

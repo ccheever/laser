@@ -11,13 +11,16 @@ Set LASER_CACHE_DIR and CARGO_TARGET_DIR to writable absolute directories.
 For the oracle set RUST_TREE to the root of the pinned Exact3 checkout.
 Use RUSTUP_TOOLCHAIN=1.100.1 and supply the full K and Exact3 commit
 hashes in K_PIN and EXACT3_PIN. The checker reads those values from the environment on every run.
-It also records the compiler binary digest and the output of rustc --version. Cargo runs offline and locked.
+It also records the compiler binary digest and the output of rustc --version.
+Cargo runs offline and locked with release LTO disabled so standalone Rust
+programs can link the libraries on either host. Keep the repository's
+sibling base/snapshot directory in the checkout. Each build compares every
+vendored base file byte for byte with the latest snapshot.
 
 - `./check.sh build` verifies and builds K without reading a Rust tree.
 - `./check.sh` builds, records and replays vectors, rejects mutations, runs
   the original and integrated test suites, and writes evidence.json in scratch. It
-  also attempts both Wasm builds. Only the known LaserArena error on the
-  full engine is recorded as a nonfatal failure.
+  requires the solid and full Wasm modules to build and runs both in Node.
 - `./check.sh bench` prints nine raw paired batches for solid source-over
   after one warmup. It writes bench.csv in scratch.
 
@@ -41,7 +44,12 @@ shader outputs, so different lists can in principle have the same signature.
 The check regenerates the committed Unicode escape table with the pinned
 Rust toolchain and checks K string quoting on every Unicode scalar.
 Seeded recordings, callbacks and image names pass through the binding
-and the Rust reference. In a separate build the check bypasses each
+and the Rust reference. A second generator installs real images, exercises
+drawImage, transformed patterns and all three gradient kinds, and compares
+the ordered paths and sampled shader output. One in 32 inputs also gets a
+full 8 by 8 sample grid when it paints a shader. The drawImage regression
+checks point exhaustion in one callback with 1,100,000 draws.
+In a separate build the check bypasses each
 public adapter entry in turn and requires a comparison failure.
 
 ## Independent fault checks
@@ -112,8 +120,8 @@ projects private counters into the unchanged unit tests. Geometry, paint,
 sample evaluation, refusal and rollback run in K. The private dash test
 double uses a host mutex for synchronization around its K counter.
 
-There are 2,097 lines of local engine K. Scaffolding consists of 728 lines
-under oracle/adapter and 2,880 lines in check.sh, oracle/math/main.rs and the
+There are 2,115 lines of local engine K. Scaffolding consists of 728 lines
+under oracle/adapter and 3,357 lines in check.sh, oracle/math/main.rs and the
 top-level oracle Rust, Python, JS and K sources, including the two compiler
 reproducers. The generated K table in tables/debug.lsrk is separate.
 Counts exclude vectors, mutation data, generated bindings, vendored code

@@ -1,0 +1,82 @@
+pub fn test_ea_alter_0() -> bool:
+	facets no_gc
+	var info=EaCapabilityInfo(ticket: 1, session: 8, generation: 12, owner: 17, kind: EA_ONE_SHOT, recovery: 0)
+	if ea_alter(field: 0, edit info:)!=5: return false
+	return info.session==9 and info.generation==12 and info.owner==17 and info.ticket==1 and info.kind==EA_ONE_SHOT and info.recovery==0
+
+pub fn test_ea_alter_1() -> bool:
+	facets no_gc
+	var info=EaCapabilityInfo(ticket: 1, session: 8, generation: 12, owner: 17, kind: EA_ONE_SHOT, recovery: 0)
+	if ea_alter(field: 1, edit info:)!=6: return false
+	return info.session==8 and info.generation==13 and info.owner==17 and info.ticket==1 and info.kind==EA_ONE_SHOT and info.recovery==0
+
+pub fn test_ea_alter_2() -> bool:
+	facets no_gc
+	var info=EaCapabilityInfo(ticket: 1, session: 8, generation: 12, owner: 17, kind: EA_ONE_SHOT, recovery: 0)
+	if ea_alter(field: 2, edit info:)!=8: return false
+	return info.session==8 and info.generation==12 and info.owner==18 and info.ticket==1 and info.kind==EA_ONE_SHOT and info.recovery==0
+
+pub fn test_ea_kept() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,48]=fixed_new()
+	let original=b"Snapshot { header: Header { session: 0, revision: 0, base: 0, tables: 0, schema: 0, generation: 0, whole: 0, roots: 0 }, roots: [], items: {}, parents: {}, sides: Sides { texts: {}, labels: {}, roles: {}, fonts: {}, slops: {}, entries: {}, sites: {}, paints: {}, stacking: {}, colours: {}, clips: {}, headings: {}, typography: {}, fields: {}, dialogs: {}, dialogparts: {}, invocations: {}, effects: {}, snapports: {}, snapareas: {}, hrefs: {}, gestures: {}, reorders: {}, chrome: {}, chrome_items: {}, viewports: {}, covered: {}, videos: {}, native_views: {}, materials: {}, tab_bars: {}, tab_bar_accessories: {}, tab_bar_items: {}, shadows: {}, transforms: {}, menu_commands: {}, form_controls: {}, shortcuts: {}, context_menus: {}, scroll_extents: {}, field_insets: {}, webview_sources: {}, advisory_titles: {}, pointer_targets: {}, drag_offers: {}, drop_targets: {}, press_cues: {}, foreground_blurs: {}, scroll_edges: {}, refreshes: {}, press_feedback: {}, keyframe_anims: {}, gradients: {}, text_selections: {}, keyboard_hints: {}, colour_roles: {}, row_templates: {}, runtime_vectors: {}, vector_hit_targets: {} }, covered: {}, authored_inert: 0, modals: {}, entry_index: None }"
+	let revised=b"Snapshot { header: Header { session: 0, revision: 1, base: 0, tables: 0, schema: 0, generation: 0, whole: 0, roots: 0 }, roots: [], items: {}, parents: {}, sides: Sides { texts: {}, labels: {}, roles: {}, fonts: {}, slops: {}, entries: {}, sites: {}, paints: {}, stacking: {}, colours: {}, clips: {}, headings: {}, typography: {}, fields: {}, dialogs: {}, dialogparts: {}, invocations: {}, effects: {}, snapports: {}, snapareas: {}, hrefs: {}, gestures: {}, reorders: {}, chrome: {}, chrome_items: {}, viewports: {}, covered: {}, videos: {}, native_views: {}, materials: {}, tab_bars: {}, tab_bar_accessories: {}, tab_bar_items: {}, shadows: {}, transforms: {}, menu_commands: {}, form_controls: {}, shortcuts: {}, context_menus: {}, scroll_extents: {}, field_insets: {}, webview_sources: {}, advisory_titles: {}, pointer_targets: {}, drag_offers: {}, drop_targets: {}, press_cues: {}, foreground_blurs: {}, scroll_edges: {}, refreshes: {}, press_feedback: {}, keyframe_anims: {}, gradients: {}, text_selections: {}, keyboard_hints: {}, colour_roles: {}, row_templates: {}, runtime_vectors: {}, vector_hit_targets: {} }, covered: {}, authored_inert: 0, modals: {}, entry_index: None }"
+	if ea_unchanged(before: b"stable", after: b"stable", scene: original, next: original, verdict: 8, edit dst: d.as_mut_slice())!=0: return false
+	if base_compare(a: d.as_slice().take(0), b: b"")!=0: return false
+	if ea_unchanged(before: b"stable", after: b"stable", scene: original, next: revised, verdict: 8, edit dst: d.as_mut_slice())!=33: return false
+	if base_compare(a: d.as_slice().take(33), b: b"refusal changed scene or revision")!=0: return false
+	if ea_unchanged(before: b"stable", after: b"stable!", scene: original, next: original, verdict: 8, edit dst: d.as_mut_slice())!=31: return false
+	if base_compare(a: d.as_slice().take(31), b: b"refusal changed committed state")!=0: return false
+	if ea_unchanged(before: b"stable", after: b"stable!", scene: original, next: revised, verdict: 8, edit dst: d.as_mut_slice())!=31: return false
+	if base_compare(a: d.as_slice().take(31), b: b"refusal changed committed state")!=0: return false
+	if ea_unchanged(before: b"stable", after: b"stable", scene: original, next: original, verdict: 0, edit dst: d.as_mut_slice())!=21: return false
+	if base_compare(a: d.as_slice().take(21), b: b"delivery was accepted")!=0: return false
+	if ea_unchanged(before: b"stable", after: b"stable", scene: original, next: revised, verdict: 0, edit dst: d.as_mut_slice())!=21: return false
+	if base_compare(a: d.as_slice().take(21), b: b"delivery was accepted")!=0: return false
+	if ea_unchanged(before: b"stable", after: b"stable!", scene: original, next: original, verdict: 0, edit dst: d.as_mut_slice())!=21: return false
+	if base_compare(a: d.as_slice().take(21), b: b"delivery was accepted")!=0: return false
+	if ea_unchanged(before: b"stable", after: b"stable!", scene: original, next: revised, verdict: 0, edit dst: d.as_mut_slice())!=21: return false
+	if base_compare(a: d.as_slice().take(21), b: b"delivery was accepted")!=0: return false
+	return true
+
+pub fn test_ea_responses() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,13]=fixed_new()
+	if ea_response_body(value: 0, number: false, edit dst: d.as_mut_slice())!=11: return false
+	if base_compare(a: d.as_slice().take(11), b: b"{\x22value\x22:0}")!=0: return false
+	if ea_response_body(value: 9, number: false, edit dst: d.as_mut_slice())!=11: return false
+	if base_compare(a: d.as_slice().take(11), b: b"{\x22value\x22:9}")!=0: return false
+	if ea_response_body(value: 10, number: false, edit dst: d.as_mut_slice())!=12: return false
+	if base_compare(a: d.as_slice().take(12), b: b"{\x22value\x22:10}")!=0: return false
+	if ea_response_body(value: 99, number: false, edit dst: d.as_mut_slice())!=12: return false
+	if base_compare(a: d.as_slice().take(12), b: b"{\x22value\x22:99}")!=0: return false
+	if ea_response_body(value: 100, number: false, edit dst: d.as_mut_slice())!=13: return false
+	if base_compare(a: d.as_slice().take(13), b: b"{\x22value\x22:100}")!=0: return false
+	if ea_response_body(value: 255, number: false, edit dst: d.as_mut_slice())!=13: return false
+	if base_compare(a: d.as_slice().take(13), b: b"{\x22value\x22:255}")!=0: return false
+	if ea_response_body(value: 9, number: false, edit dst: d.as_mut_slice())!=11: return false
+	if base_compare(a: d.as_slice().take(11), b: b"{\x22value\x22:9}")!=0: return false
+	if ea_response_body(value: 9, number: true, edit dst: d.as_mut_slice())!=1: return false
+	if base_compare(a: d.as_slice().take(1), b: b"9")!=0: return false
+	return true
+
+pub fn test_ea_fixed_0() -> bool:
+	facets no_gc
+	let m=ea_fixed_metrics(f32_from_bits(0))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==0 and f32_to_bits(m.baseline)==0
+
+pub fn test_ea_fixed_1() -> bool:
+	facets no_gc
+	let m=ea_fixed_metrics(f32_from_bits(2147483648))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==2147483648 and f32_to_bits(m.baseline)==2147483648
+
+pub fn test_ea_fixed_2() -> bool:
+	facets no_gc
+	let m=ea_fixed_metrics(f32_from_bits(1096024064))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1096024064 and f32_to_bits(m.baseline)==1096024064
+
+pub fn test_ea_fixed_3() -> bool:
+	facets no_gc
+	let m=ea_fixed_metrics(f32_from_bits(1116733440))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1116733440 and f32_to_bits(m.baseline)==1116733440
+

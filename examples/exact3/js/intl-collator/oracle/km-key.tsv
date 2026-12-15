@@ -11,9 +11,9 @@ key.lsrk	13	1	result.error!=0	true	refused	1	if result.error!=0: return result
 key.lsrk	14	1	true	false	refused	1	let parsed=intl_parse(tag:, all_unicode: true, edit key:)
 key.lsrk	16	1	n==0	true	refused	1	if n==0:
 key.lsrk	16	1	==	!=	refused	1	if n==0:
-key.lsrk	16	1	n==0	false	SURVIVED	0	if n==0:
+key.lsrk	16	1	n==0	false	SURVIVED	1	if n==0:
 key.lsrk	20	2	+	-	refused	1	var pos=base+3
-key.lsrk	21	1	<	<=	SURVIVED	1	while pos<n:
+key.lsrk	21	1	<	<=	SURVIVED	0	while pos<n:
 key.lsrk	21	1	pos<n	false	refused	1	while pos<n:
 key.lsrk	23	1	<	<=	refused	1	while end<n and key[end]!=45:
 key.lsrk	23	1	end<n and key[end]!=45	false	refused	1	while end<n and key[end]!=45:

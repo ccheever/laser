@@ -1,0 +1,136 @@
+from "exports.lsrk" import cli_manifest_decode, cli_manifest_member, cli_package_target, cli_namespace
+from "root.lsrk" import cli_parent
+from "glob.lsrk" import cli_workspace_glob
+from "workspace_policy.lsrk" import cli_policy_copy, cli_lexical
+
+const CLI_NO_MEMBER: u32=4294967295
+
+// PathBuf::join on raw Unix bytes. A rooted argument replaces the base.
+pub fn cli_path_join(dir, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	if name.len==0 or name[0]!=47:
+		n=cli_policy_copy(s: dir, pos: 0, edit dst:)
+		if n>0 and dst[n-1]!=47:
+			dst[n]=47
+			n+=1
+	return cli_policy_copy(s: name, pos: n, edit dst:)
+
+fn cli_string_member(nodes: Slice[u32], buf: Slice[u8], index: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if index==CLI_NO_MEMBER or nodes[index]!=6: return -3
+	let start=nodes[index+4]
+	let length=nodes[index+5]-start
+	if length>dst.len: return -1
+	return as_i64(cli_policy_copy(s: buf.tail(start).take(length), pos: 0, edit dst:))
+
+fn cli_patterns(nodes: Slice[u32], buf, relative: Slice[u8], edit cells: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var arr=cli_manifest_member(nodes:, buf:, obj: 0, key: b"workspaces", flag: 0)
+	if arr==CLI_NO_MEMBER: return 0
+	if nodes[arr]!=1: arr=cli_manifest_member(nodes:, buf:, obj: arr, key: b"packages", flag: 0)
+	if arr==CLI_NO_MEMBER or nodes[arr]!=1: return 0
+	var included: i64=0
+	var i=arr+7
+	while i<nodes[arr+6]:
+		if nodes[i]==6:
+			let pattern=buf.tail(nodes[i+4]).take(nodes[i+5]-nodes[i+4])
+			let matched=cli_workspace_glob(pattern:, relative:, edit cells:)
+			if matched<0: return -1
+			if matched==1: included=1
+			if matched==2: included=0
+		i=nodes[i+6]
+	return included
+
+fn cli_declared_in(nodes: Slice[u32], buf, list, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let obj=cli_manifest_member(nodes:, buf:, obj: 0, key: list, flag: 0)
+	return cli_manifest_member(nodes:, buf:, obj:, key: name, flag: 0)
+
+fn cli_declared_version(nodes: Slice[u32], buf, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var index=cli_declared_in(nodes:, buf:, list: b"dependencies", name:)
+	if index==CLI_NO_MEMBER: index=cli_declared_in(nodes:, buf:, list: b"devDependencies", name:)
+	if index==CLI_NO_MEMBER: index=cli_declared_in(nodes:, buf:, list: b"optionalDependencies", name:)
+	if index==CLI_NO_MEMBER: index=cli_declared_in(nodes:, buf:, list: b"peerDependencies", name:)
+	if index==CLI_NO_MEMBER: return -3
+	if nodes[index]!=6: return 0
+	return cli_string_member(nodes:, buf:, index:, edit dst:)
+
+pub fn cli_segments_valid(s: Slice[u8], relative: bool) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	while start<s.len:
+		var end=start
+		while end<s.len and s[end]!=47:
+			end+=1
+		if end==start: return false
+		if end-start==1 and s[start]==46 and (not relative or start!=0): return false
+		if not relative and end-start==2 and s.eq_at(start,b".."): return false
+		if end==s.len: return true
+		start=end+1
+	return false
+
+fn cli_export_file(nodes: Slice[u32], buf, sub: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let exports=cli_manifest_member(nodes:, buf:, obj: 0, key: b"exports", flag: 0)
+	if exports==CLI_NO_MEMBER or nodes[exports]==7:
+		if sub.len==0: return as_i64(cli_policy_copy(s: b"./index.contract", pos: 0, edit dst:))
+		dst[0]=46
+		dst[1]=47
+		return as_i64(cli_policy_copy(s: sub, pos: 2, edit dst:))
+	var selected: FixedArray[u32, 1]=fixed_new()
+	return cli_package_target(mode: 3, nodes:, buf:, query: sub, edit selected: selected.as_mut_slice(), edit dst:)
+
+// 0 workspace membership, 1 dependency lookup, 2 installed package,
+// 3 design file. meta[0] length of name or version, meta[1] named
+// design flag, meta[2] length of a rejected mapping. -3 absent, -4
+// invalid export path, -10-N is the JSON reader's N-byte public error.
+@export_abi
+pub fn cli_inspect_manifest(mode: u32, s, query, root: Slice[u8], edit nodes: Slice[u32], edit buf: Slice[u8], edit tmp: Slice[u8], edit aux: Slice[u8], edit dst: Slice[u8], edit meta: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if mode>3 or meta.len<3: return -2
+	let limit=as_u64(s.len)+as_u64(query.len)+as_u64(root.len)+128
+	if as_u64(buf.len)<limit or as_u64(dst.len)<limit or as_u64(tmp.len)<limit or aux.len<s.len: return -1
+	let n=cli_manifest_decode(s:, edit nodes:, edit buf:, edit dst:)
+	if n<0: return n
+	if mode==0: return cli_patterns(nodes:, buf:, relative: query, edit cells: tmp)
+	if mode==1: return cli_declared_version(nodes:, buf:, name: query, edit dst:)
+	meta[0]=0
+	meta[1]=0
+	meta[2]=0
+	if mode==2:
+		let version=cli_manifest_member(nodes:, buf:, obj: 0, key: b"version", flag: 0)
+		let size=cli_string_member(nodes:, buf:, index: version, edit dst: aux)
+		if size>=0: meta[0]=as_u32(size)
+		let entry=cli_export_file(nodes:, buf:, sub: query, edit dst:)
+		if entry<0: return entry
+		let length=as_u32(entry)
+		meta[2]=length
+		if length<2 or not dst.eq_at(0,b"./"): return -4
+		if not cli_segments_valid(s: dst.tail(2).take(length-2), relative: false): return -4
+		return entry
+	let name=cli_manifest_member(nodes:, buf:, obj: 0, key: b"name", flag: 0)
+	let named=cli_string_member(nodes:, buf:, index: name, edit dst: aux)
+	if named<0: return named
+	meta[0]=as_u32(named)
+	let forma=cli_manifest_member(nodes:, buf:, obj: 0, key: b"forma", flag: 0)
+	if forma!=CLI_NO_MEMBER and nodes[forma]==6:
+		meta[1]=1
+		let raw=buf.tail(nodes[forma+4]).take(nodes[forma+5]-nodes[forma+4])
+		let len=cli_path_join(dir: root, name: raw, edit dst: tmp)
+		return cli_lexical(path: tmp.take(len), edit dst:)
+	var sel: FixedArray[u32, 1]=fixed_new()
+	let chosen=cli_package_target(mode: 2, nodes:, buf:, query: b"", edit selected: sel.as_mut_slice(), edit dst:)
+	if chosen<0: return chosen
+	let len=cli_path_join(dir: root, name: dst.take(as_u32(chosen)), edit dst: tmp)
+	let folded=cli_lexical(path: tmp.take(len), edit dst:)
+	let dir=cli_parent(path: dst.take(as_u32(folded)))
+	if dir==CLI_NO_MEMBER:
+		meta[0]=0
+		return -3
+	let offset=as_u32(cli_namespace(aux.take(meta[0])))
+	let copied=cli_policy_copy(s: aux.tail(offset).take(meta[0]-offset), pos: 0, edit dst: tmp)
+	let end=cli_policy_copy(s: b".forma", pos: copied, edit dst: tmp)
+	let total=cli_path_join(dir: dst.take(dir), name: tmp.take(end), edit dst: buf)
+	return as_i64(cli_policy_copy(s: buf.take(total), pos: 0, edit dst:))
