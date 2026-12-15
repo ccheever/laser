@@ -64,3 +64,15 @@ pub fn test_hf_index_loans() -> bool:
 	xyz[5]=1.0
 	if hf_read(xyz: xyz.as_slice().take(12), tri: tri.as_slice())!=0: return false
 	return hf_window(x: x.as_slice().take(1), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 0.0, near_z: 0.0, far_z: 0.0, edit dst: tri.as_mut_slice())==0
+
+// A single cell across is a legal saved grid. Repeated Z after the
+// first pair is invalid even when every row is internally consistent.
+pub fn test_hf_narrow_grid() -> bool:
+	var h: FixedArray[f32, 6]=fixed_new()
+	var xyz: FixedArray[f32, 18]=fixed_new()
+	var tri: FixedArray[u32, 12]=fixed_new()
+	if hf_mesh(nx: 1, nz: 2, ox: 0.0, oz: 0.0, sx: 1.0, sz: 1.0, h: h.as_slice(), edit xyz: xyz.as_mut_slice(), edit tri: tri.as_mut_slice())!=0: return false
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=2: return false
+	xyz[14]=xyz[8]
+	xyz[17]=xyz[11]
+	return hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())==0
