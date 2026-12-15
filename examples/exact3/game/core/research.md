@@ -538,3 +538,10 @@ World library built on both targets with 697/1,262 sites approved
 on Wasm. The hook table costs a byte per capability plus the vector
 header and its lazy initialization cell. Rust owns typed access,
 store freezing, payload execution and propagation of a panic.
+
+[observed] The boundary adapter passed 19 tests with one upstream
+ignore. Each of the three original boundary cases ran. The write
+refusal preserved its panic text and the armed destructor observed
+zero releases during unwind. These tests run against the World
+library by itself. The 120-source root build on 378c10b8 still fails
+at tree/batch.lsrk:114:4 with LSR0105, expected u64 and found GcPoseCount.

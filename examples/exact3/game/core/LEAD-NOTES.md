@@ -219,3 +219,25 @@ assertion `left == right` failed
 
 The 16 comes from the development copy audit. Keep this failure
 separate from the two Tree callers. Neither requires a shared type edit.
+
+## Production check at 7a9ce618a
+
+### tree
+
+At 11:18 UTC the local integration branch still pointed to 57ddbe47c.
+The 120-source verification on 378c10b8 again stopped at
+
+```text
+tree/batch.lsrk:114:4 (joined.lsrk:11689) LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+Please apply the two edits in [the earlier handoff](#build-failure-at-d45a2a5d3).
+The line numbers in Tree have stayed the same.
+
+### pages and world
+
+World now supplies gc_world_liveness, a u64 word per slot for the
+existing gc_prune_dead_entities call. Entries beyond the current
+high-water index are zeroed. The live bit is bit 32. The six-world
+replay in World joins Pages unchanged and checks map bytes and
+generation-aware pruning on both targets. No shared layout change.
