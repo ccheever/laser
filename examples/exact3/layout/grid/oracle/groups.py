@@ -176,6 +176,16 @@ def group_directory(group, work):
 def track_inputs():
     return [Path('tracks/math.lsrk'),Path('tracks/stages.lsrk')]
 
+def summary(group, artifact, staged):
+    data=json.loads(artifact.read_text())
+    fields=('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest',
+            'abi_guards','owner_traces','additional_ignored_block','owner_cycles',
+            'targets','supplemental','adapter_rows')
+    info={k:data[k] for k in fields if k in data}
+    info['command']='cd '+str(group)+' && bash ./check.sh'
+    info['staged']=staged
+    return info
+
 def checks(groups,work,details=None):
     results = {}
     for group in groups:
@@ -196,11 +206,7 @@ def checks(groups,work,details=None):
                 artifact=directory/'evidence.json'
                 if directory!=group:
                     (artifact,)=target.glob('*/evidence.json')
-                data=json.loads(artifact.read_text())
-                info={k:data[k] for k in ('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest','abi_guards','owner_traces','additional_ignored_block','owner_cycles','targets','supplemental') if k in data}
-                info['command']='cd '+str(group)+' && bash ./check.sh'
-                info['staged']=directory!=group
-                details[str(group)]=info
+                details[str(group)]=summary(group,artifact,directory!=group)
         else:
             print('Awaiting',script,flush=True)
     return results
