@@ -1,0 +1,12 @@
+file	line	was	became	reason
+delivery/kinds.lsrk	10	0	1	The temporary span is never returned. Only kind.id and valid leave the call.
+delivery/state.lsrk	51	<	<=	Equality assigns 16 to a variable already equal to 16.
+delivery/state.lsrk	52	<	<=	Equality assigns need to a variable already equal to need.
+delivery/state.lsrk	85	false	true	Topic UTF-8 was validated before any write. The second validation sees the same immutable bytes.
+base/sections.lsrk	15	result.status==GC_BLOCK_OK	true	Every non-OK block result has length zero. Adding used to that length has the same effect as assigning used.
+delivery/policy.lsrk	51	>	>=	At equality the plan already contains through, which equals confirmed.
+base/lz.lsrk	66	>	>=	The literal nibble is already 15 when the two guards differ.
+base/lz.lsrk	100	<	<=	At stop the inner search never runs and the empty candidate exits without changing the anchor.
+base/lz.lsrk	108	<	<=	The previous table entry is either the sentinel or strictly behind ip. All probes advance and the extra insertion uses ip minus two.
+base/lz.lsrk	114	>=	>	An exact step reaches stop. The inner loop exits with the same empty candidate and emits from the unchanged anchor.
+base/lz.lsrk	131	<	<=	The extra insertion at stop reads four valid bytes from ip minus two. No later probe can observe this private table entry.

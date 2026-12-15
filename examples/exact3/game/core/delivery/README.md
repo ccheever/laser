@@ -36,7 +36,9 @@ respective groups. See coverage.csv for what has passed.
 ## Joining and calling
 
 Append the manifest to the lead's base. The first three entries supply
-the projected GDReader and unchanged game/data codec and shape files.
+the projected GDReader and unchanged game/data codec and shape snapshots.
+The next two supply GDSeq and the game/data fixed container helpers.
+The combined core join takes the first three from base/data.join once.
 The remaining entries define kind admission, stream state, numbering,
 handoff, value access and policy in dependency order. Native plain record
 imports cannot carry GcCueKey's optional source or a GcPolicy tag.
@@ -68,8 +70,11 @@ faults, and debug false suppresses both faults and returns zero steps.
   (message output) and rows (cue output) if either loan is short.
   gc_outbox_discard needs neither output. The confirmed tick is
   exclusive. Indices into live stores expire on the next edit.
-* gc_message_value and gc_cue_value take shape bytes, payload and
-  schema scratch. GDReader carries the error or consumed range and
+* gc_message_value and gc_cue_value take shape bytes, payload, capacity
+  metadata and schema scratch. Pass one little-endian u32 in preorder for
+  each string or sequence, including u32::MAX for growing fields. An empty
+  metadata slice selects the uncapped wire format. Error 6 returns capacity
+  in at and rejected length in why. GDReader carries the error or consumed range and
   scalar bits. The Rust adapter projects to the game's concrete T.
   Custom game Data methods, derive metadata and generic type construction
   belong to their provider. See [research](research.md) for limits.
@@ -79,9 +84,10 @@ faults, and debug false suppresses both faults and returns zero steps.
 Set LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR. Set
 RUST_TREE to the pinned Exact3 root for checks and benchmarks. Use the
 workspace toolchain, offline locked dependencies, Node and the Bun version
-in the root package.json. Outside the coordinator environment, set
-COMPILER_PIN for the commit id or the receipt records the compiler
-binary hash. The shared base records its own compiler pin separately.
+in the root package.json. The check records K_PIN (or LASER_PIN or
+COMPILER_PIN), EXACT3_PIN and the active rustc version. A Git checkout
+can supply the reference commit when EXACT3_PIN is unset. The shared
+base records its own larger trial separately.
 Run from this directory or invoke the script
 by path. All scratch trees are created under CARGO_TARGET_DIR.
 
@@ -93,7 +99,12 @@ by path. All scratch trees are created under CARGO_TARGET_DIR.
   See [mixed.csv](oracle/mixed.csv) for the retained mixed-history rows.
   The large vectors are rebuilt from the pin and identified by SHA-256.
 * `./check.sh bench` prints seven optimized pairs and a second Rust
-  sample per pair. The memory measurement uses Linux VmHWM.
+  sample per pair. The runner records peak RSS from wait4 in KiB.
+* `bash oracle/sweep.sh "$CARGO_TARGET_DIR/sweep"` runs kmutate with
+  its default 40-fault budget per implementation. It uses Lean Wasm
+  for the portable tests and laser test for the Garden Arena.
+  The [survivor list](mutation-survivors.tsv) records equivalent edits.
+  The separate targeted mutations in check.sh require runtime failures.
 
 The separate names.rs bridge uses `RUSTC_BOOTSTRAP=gc_names` for one
 rustc invocation to enable const_eval_select. Constant declarations call
@@ -103,9 +114,8 @@ feature settings. No tests or reference files are edited.
 
 ## Accounting
 
-The local K files occupy 527 lines including the 12-line GDReader
-projection. The vendored sources and lead base are excluded from that
-count. The oracle has 985 lines outside the adapter, the adapter 385
-and check.sh 62, excluding generated bindings, CSV data and scratch
-copies. The shared base also supplies its 41-line overlay and 88
+The local K files occupy 606 lines including the two record projections. The vendored sources and lead base are excluded from that
+count. The oracle has 1,504 lines outside the adapter, the adapter 462
+and check.sh 68, excluding generated bindings, CSV data and scratch
+copies. The shared base also supplies its 74-line overlay and 88
 lines of chance and section forwarding. No scaffolding earns coverage.

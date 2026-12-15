@@ -21,12 +21,8 @@ case ${1:-check} in
     *) echo "usage: ./check.sh [build|bench]" >&2; exit 2 ;;
 esac
 cd "$out"
-if [[ ${1:-check} == build ]]; then
-    :
-elif [[ -f ${KPORT:-.}/compiler-pin ]]; then
-    cp "$KPORT/compiler-pin" "$KPORT/exact3-pin" .
-else
-    printf '%s\n' "${COMPILER_PIN:-${K_PIN:?set COMPILER_PIN to the Laser commit}}" > compiler-pin
+if [[ ${1:-check} != build ]]; then
+    printf '%s\n' "${K_PIN:-${LASER_PIN:-${COMPILER_PIN:?set COMPILER_PIN to the Laser commit}}}" > compiler-pin
     printf '%s\n' "${EXACT3_PIN:-$(git -C "${RUST_TREE:-.}" rev-parse HEAD)}" > exact3-pin
 fi
 (cd "$g"; xargs cat < base/join) > base.lsrk
@@ -42,8 +38,8 @@ if [[ ${1:-check} == bench ]]; then exec bash "$d/oracle/bench.sh" "$out"; fi
 cd "$RUST_TREE/game"
 export CARGO_PROFILE_DEV_DEBUG=0
 cargo build --offline --locked -p exact-game-core -p exact-game-store --message-format=json > "$out/libs.jsonl"
-cp core/tests/cues.rs core/src/outbox.rs "$out/"
-cp "$d/oracle/record.rs" "$out/"
+cp core/tests/cues.rs core/src/outbox.rs core/src/save/lz.rs "$out/"
+cp "$d/oracle/record.rs" "$d/oracle/adapter/caps.rs" "$out/"
 lib="$CARGO_TARGET_DIR/debug"
 libs=()
 while IFS= read -r libdir; do libs+=("$libdir"); done < <(python3 "$d/oracle/libs.py" "$out/libs.jsonl")
@@ -53,6 +49,9 @@ rustc --version > "$out/rust-version"
 cd "$out"
 ./record > vectors.lsrk
 cmp vectors.lsrk "$d/oracle/vectors.lsrk"
+cmp edges.lsrk "$d/oracle/edges.lsrk"
+(cd "$g"; bash delivery/oracle/fault.sh garden) | tee garden.log
+(cd "$g"; bash delivery/oracle/fault.sh base) | tee blocks.log
 cat gc.lsrk "$d/oracle/replay.lsrk" "$d/oracle/private.lsrk" vectors.lsrk > replay.lsrk
 "$LASER" test replay.lsrk --target=native64 | tee replay.log
 bash "$d/oracle/fixtures.sh" "$out" stock
@@ -65,4 +64,5 @@ if [[ -f ${KPORT:-.}/compiler-pin ]]; then
     cmp exact3-pin "$KPORT/exact3-pin"
 fi
 python3 "$d/oracle/evidence.py" > evidence.json
-echo "Evidence in $out/evidence.json"
+cp evidence.json "$d/evidence.json"
+echo "Evidence in $out/evidence.json and $d/evidence.json"

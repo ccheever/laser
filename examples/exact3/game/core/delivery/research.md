@@ -117,3 +117,23 @@ verified base rows. The new source row covers 289 lines and the two
 replayed Rust test rows cover 450. No K reimplementation of the Rust
 tests is counted for these new rows. Independent review remains with
 the coordinator.
+
+## Typed declarations on the current compiler
+
+Rust's Shape encoding erases sequence and string capacities. With only
+those bytes, an overlong Seq could report an invalid growing count before
+the declared capacity was checked. The adapter now projects the declaration
+limits as LE32 words in preorder. K installs them on the decoded nodes and
+checks the fixed sequence length before reading elements. It checks a
+string's UTF-8 before the byte limit, as Str::new receives a decoded str.
+Fixed zero-width arrays and sequences need no repeated reads. A growing
+list with a nonempty count and zero-width elements is invalid.
+
+The additional immutable game/data dependency is fixed.lsrk for
+gd_seq_length. sequence.lsrk projects GDSeq from the existing types file
+for that library. The codec and shape snapshots remain the ones used by
+the lead's prelude. No compiler change or duplicate shared core type is
+needed. The Rust adapter still supplies T::shape and materializes T after
+admission. The declaration must describe the payload. Arbitrary custom
+Data hooks with a wire format that disagrees with their declared Shape
+are outside the shape reader's evidence.
