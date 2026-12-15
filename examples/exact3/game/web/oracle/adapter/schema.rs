@@ -2,7 +2,7 @@
 mod page;
 use crate::k;
 use exact_game_core::{data::Shape, Data, Game, Publication};
-use page::{export, part, reflect, render_page, shape};
+use page::{buffer, export, extent, part, reflect, render_page, shape, TOO_LARGE};
 
 /// Renders the JavaScript schema module expected by `game/web/build.mjs`:
 /// `developmentCommands`, `input`, `argumentsShape`, `tickRate`, `seed`, and `names`.
@@ -73,20 +73,28 @@ impl<'a> Bridge<'a> {
                     entries.clear();
                     for (name, payload) in rows[slot as usize - 1] {
                         let value = reflect(payload, true).map_err(|status| {
-                            reason(k::gw_payload_reason(status).unwrap(), slot, name)
+                            if status == 8 {
+                                TOO_LARGE.to_owned()
+                            } else {
+                                reason(k::gw_payload_reason(status).unwrap(), slot, name)
+                            }
                         })?;
-                        entries.push_str(&part(5, entries.is_empty(), name, &value));
+                        entries.push_str(&part(5, entries.is_empty(), name, &value)?);
                     }
                 }
-                3 => module.push_str(&export(slot, &entries, 0)),
-                4 => module.push_str(&export(slot, &shape(&Vec::<crate::HostRecord>::shape()), 0)),
+                3 => module.push_str(&export(slot, &entries, 0)?),
+                4 => module.push_str(&export(
+                    slot,
+                    &shape(&Vec::<crate::HostRecord>::shape()),
+                    0,
+                )?),
                 5 => {
-                    let mut list = part(1, true, "", "");
+                    let mut list = part(1, true, "", "")?;
                     for (i, key) in self.actions.iter().enumerate() {
-                        list.push_str(&part(2, i == 0, key, ""));
+                        list.push_str(&part(2, i == 0, key, "")?);
                     }
-                    list.push_str(&part(3, true, "", ""));
-                    module.push_str(&export(slot, &list, 0));
+                    list.push_str(&part(3, true, "", "")?);
+                    module.push_str(&export(slot, &list, 0)?);
                 }
                 6 => module.push_str(&render::<G>(seed)?),
                 _ => unreachable!(),
@@ -109,8 +117,10 @@ fn check<'a>(slot: u32, names: impl Iterator<Item = &'a str>) -> Result<(), Stri
     let mut keys = vec![];
     let mut ends = vec![0];
     for name in names {
+        extent(ends.len(), 1)?;
+        let end = extent(keys.len(), name.len())?;
         keys.extend(name.as_bytes());
-        ends.push(keys.len().try_into().unwrap());
+        ends.push(end);
     }
     let status = k::gw_validate(slot, &keys, &ends, &mut vec![0; ends.len() - 1]).unwrap();
     if status == 0 {
@@ -124,14 +134,18 @@ fn reason(code: u32, slot: u32, name: &str) -> String {
     let mut text = [0; 12];
     let len = k::gw_namespace(&mut text, slot).unwrap();
     let table = std::str::from_utf8(&text[..len as usize]).unwrap();
-    let label = part(0, true, name, "");
-    let mut dst = vec![0; 128 + table.len() + label.len()];
+    let Ok(label) = part(0, true, name, "") else {
+        return TOO_LARGE.to_owned();
+    };
+    let Ok(mut dst) = buffer(label.len(), 128 + table.len()) else {
+        return TOO_LARGE.to_owned();
+    };
     let n = k::gw_reason(
         &mut dst,
         code,
         table.as_bytes(),
         label.as_bytes(),
-        name.len() as u32,
+        u32::try_from(name.len()).unwrap(),
     )
     .unwrap();
     dst.truncate(n as usize);

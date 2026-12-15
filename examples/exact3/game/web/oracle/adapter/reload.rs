@@ -3,11 +3,10 @@ use crate::{k, Session, WebGame};
 use exact_game_core::{ForkBudget, Player};
 use exact_game_session::{split_with_content, Origin};
 
-fn room(request: u32, a: usize, b: usize) -> usize {
-    k::gw_reload_room(request, a.try_into().unwrap(), b.try_into().unwrap())
-        .unwrap()
-        .try_into()
-        .unwrap()
+fn room(request: u32, a: usize, b: usize) -> Option<usize> {
+    let capacity =
+        k::gw_reload_room(request, u32::try_from(a).ok()?, u32::try_from(b).ok()?).unwrap();
+    u32::try_from(capacity).ok().map(|n| n as usize)
 }
 impl Session {
     fn diagnostic(&mut self, code: u32) -> u32 {
@@ -37,6 +36,9 @@ impl Session {
                 0 => return self.code(Ok(())),
                 1 => self.reset_queue(2, false),
                 2 => {
+                    if u32::try_from(self.bytes.len()).is_err() {
+                        return self.code(Err(crate::refusal::alloc_failed()));
+                    }
                     malformed =
                         k::gw_adopt(&self.bytes, cfg!(target_pointer_width = "32"), &mut parts)
                             .unwrap()
@@ -76,8 +78,10 @@ impl Session {
                 9 => {
                     let o = outcome.take().unwrap();
                     let reason = o.refusal().unwrap_or("");
-                    self.output
-                        .resize(room(step, o.as_str().len(), reason.len()), 0);
+                    let Some(capacity) = room(step, o.as_str().len(), reason.len()) else {
+                        return self.code(Err(crate::refusal::alloc_failed()));
+                    };
+                    self.output.resize(capacity, 0);
                     let n = k::gw_adopted(
                         &mut self.output,
                         o.as_str().as_bytes(),
@@ -152,7 +156,10 @@ impl Session {
                 },
                 15 => bytes = self.session.with_content(&bytes),
                 16 => {
-                    triples.resize(room(step, self.bytes.len(), 0), 0);
+                    let Some(capacity) = room(step, self.bytes.len(), 0) else {
+                        return self.code(Err(crate::refusal::alloc_failed()));
+                    };
+                    triples.resize(capacity, 0);
                     n = k::gw_actions(&self.bytes, &mut triples).unwrap();
                 }
                 17 => {
@@ -160,7 +167,7 @@ impl Session {
                         .chunks_exact(3)
                         .map(|t| {
                             (
-                                Player(t[0] as u8),
+                                Player(u8::try_from(t[0]).unwrap()),
                                 std::str::from_utf8(&self.bytes[t[1] as usize..t[2] as usize])
                                     .unwrap()
                                     .to_owned(),
@@ -176,8 +183,13 @@ impl Session {
                 19 => {
                     let (p, a) = held.next().unwrap();
                     let at = bytes.len();
-                    bytes.resize(room(step, at, a.len()), 0);
-                    let end = k::gw_holding(&mut bytes, at as u32, p.0, a.as_bytes()).unwrap();
+                    let Some(capacity) = room(step, at, a.len()) else {
+                        return self.code(Err(crate::refusal::alloc_failed()));
+                    };
+                    bytes.resize(capacity, 0);
+                    let end =
+                        k::gw_holding(&mut bytes, u32::try_from(at).unwrap(), p.0, a.as_bytes())
+                            .unwrap();
                     bytes.truncate(end as usize);
                 }
                 20 => self.output = std::mem::take(&mut bytes),
@@ -185,7 +197,7 @@ impl Session {
                 22 => return self.diagnostic(4),
                 23 => {
                     let p = probe.take().unwrap();
-                    self.output.resize(room(step, 0, 0), 0);
+                    self.output.resize(room(step, 0, 0).unwrap(), 0);
                     let end = k::gw_probe(&mut self.output, p.paused, p.ticks_run, p.hash).unwrap();
                     self.output.truncate(end as usize);
                 }

@@ -23,7 +23,7 @@ impl Receipt {
         }
     }
     fn send(&mut self, op: u32, chunk: &[u8]) -> Result<(), ()> {
-        let state = self.len as u32 | ((self.cut as u32) << 16);
+        let state = u32::try_from(self.len).expect("bounded receipt") | ((self.cut as u32) << 16);
         let result = k::gw_sink(&mut self.bytes, state, op, chunk).unwrap();
         assert_ne!(result, u32::MAX);
         self.len = (result & 65535) as usize;
@@ -123,7 +123,7 @@ pub extern "C" fn panic_message() -> *const u8 {
 #[no_mangle]
 #[allow(unsafe_code)]
 pub extern "C" fn panic_len() -> u32 {
-    read().1 as u32
+    u32::try_from(read().1).unwrap_or(0)
 }
 
 #[cfg(test)]

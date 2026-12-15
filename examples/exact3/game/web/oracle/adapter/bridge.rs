@@ -30,70 +30,90 @@ impl HostRecord {
     }
 }
 type Held = (Vec<u8>, usize, Vec<String>, bool);
+fn width(size: usize) -> Result<u32, exact_game_session::Refusal> {
+    u32::try_from(k::gw_extent(size as u64, 0).unwrap()).map_err(|_| crate::refusal::alloc_failed())
+}
+
 fn write(s: &mut Session, queue: &mut VecDeque<HostRecord>, held: &mut Held) -> u32 {
+    let result = packet(&mut s.output, queue, held);
+    match result {
+        Ok(()) => 0,
+        Err(error) => {
+            s.output.clear();
+            s.done(Err(error))
+        }
+    }
+}
+
+fn packet(
+    output: &mut Vec<u8>,
+    queue: &mut VecDeque<HostRecord>,
+    held: &mut Held,
+) -> Result<(), exact_game_session::Refusal> {
     let mut count = 0;
     let mut used = 4;
-    s.output.clear();
-    let room = k::gw_room(0, 0, queue.len() as u32).unwrap() as usize;
-    if room == 0 {
-        return 0;
-    }
-    s.output.resize(room, 0);
-    while let Some(mut row) = queue.pop_front() {
-        let n = held.0.len() as u32;
+    output.clear();
+    let room = k::gw_room(0, 0, u32::from(!queue.is_empty())).unwrap();
+    output.resize(
+        usize::try_from(room).map_err(|_| crate::refusal::alloc_failed())?,
+        0,
+    );
+    while let Some(row) = queue.front_mut() {
+        let n = width(held.0.len())?;
         let name = row.name.as_bytes();
-        let size = row.payload.len() as u32;
+        let size = width(row.payload.len())?;
+        let len = width(name.len())?;
+        let credit = width(held.1)?;
         let previous = k::gw_held(&mut held.0, n, name, 1, 0).unwrap();
-        let plan = k::gw_packet(
-            row.kind,
-            name.len() as u32,
-            size,
-            previous,
-            held.1 as u32,
-            used,
-        )
-        .unwrap();
+        let plan = k::gw_packet(row.kind, len, size, previous, credit, used).unwrap();
+        if plan == u64::MAX {
+            return Err(crate::refusal::alloc_failed());
+        }
         let flags = plan as u32;
+        let kind = k::gw_commit(row.kind, flags).unwrap();
+        let mut capacity = 0;
+        if matches!(kind, 0 | 3) {
+            capacity = u32::try_from(k::gw_room(1, n, len).unwrap())
+                .map_err(|_| crate::refusal::alloc_failed())?;
+        }
+        if flags & 3 != 0 {
+            let mut payload = vec![0; k::gw_room(2, 0, 0).unwrap() as usize];
+            if k::gw_reject(&mut payload, flags, len, size, previous, credit).unwrap() == u32::MAX {
+                return Err(crate::refusal::alloc_failed());
+            }
+            row.kind = kind;
+            row.payload = payload;
+        }
         if flags & 1 != 0 {
             held.2.push(row.name.clone());
         }
-        if flags & 3 != 0 {
-            row.kind = k::gw_commit(row.kind, flags).unwrap();
-            row.payload.resize(k::gw_room(2, 0, 0).unwrap() as usize, 0);
-            k::gw_reject(
-                &mut row.payload,
-                flags,
-                name.len() as u32,
-                size,
-                previous,
-                held.1 as u32,
-            )
-            .unwrap();
-        }
         if flags & 256 != 0 {
-            queue.push_front(row);
             break;
         }
         held.3 |= flags & 512 != 0;
         held.1 = (plan >> 32) as usize;
-        if matches!(row.kind, 0 | 3) {
-            held.0
-                .resize(k::gw_room(1, n, name.len() as u32).unwrap() as usize, 0);
-            let end = k::gw_held(&mut held.0, n, name, row.kind.into(), size).unwrap();
+        if capacity != 0 {
+            held.0.resize(capacity as usize, 0);
+            let end = k::gw_held(&mut held.0, n, name, kind.into(), size).unwrap();
             assert_ne!(end, u32::MAX);
             held.0.truncate(end as usize);
         }
-        used = k::gw_row(&mut s.output, used, count, row.kind, name, &row.payload).unwrap();
+        used = k::gw_row(output, used, count, kind, name, &row.payload).unwrap();
         assert_ne!(used, u32::MAX);
         count += 1;
+        queue.pop_front();
     }
-    s.output
-        .truncate(k::gw_room(3, used, count).unwrap() as usize);
-    0
+    output.truncate(k::gw_room(3, used, count).unwrap() as usize);
+    Ok(())
 }
 type TakeMessages = fn(&mut Session, &Reader, &mut Vec<HostRecord>) -> u32;
 fn live<T>(result: Result<T, exact_game_session::Refusal>) -> T {
-    result.unwrap_or_else(|_| panic!("a live publication reader"))
+    let mut bytes = [0; 25];
+    let len = k::gw_reader(&mut bytes, result.is_err()).unwrap();
+    if len != 0 {
+        panic!("{}", std::str::from_utf8(&bytes[..len as usize]).unwrap());
+    }
+    result.unwrap()
 }
 /// One page's publication cursor and its separately attached event reader.
 #[derive(Default)]
@@ -110,7 +130,7 @@ impl Bridge {
         self.held
             .2
             .retain(|waiting| k::gw_retain(waiting.as_bytes(), name.as_bytes()).unwrap());
-        let n = self.omitted.len() as u32;
+        let n = width(self.omitted.len()).expect("validated omission table");
         let omitted = k::gw_held(&mut self.omitted, n, name.as_bytes(), 1, 0).unwrap() != 0;
         let kind = k::gw_offer(
             omitted,
@@ -129,17 +149,19 @@ impl Bridge {
     }
     /// Omits a manifest name without a plain form before any publication is taken.
     pub fn omit(&mut self, s: &mut Session) -> u32 {
-        let done = data::decode::<String>(&s.bytes).map(|name| {
-            let at = self.omitted.len();
-            self.omitted.resize(
-                k::gw_room(1, at as u32, name.len() as u32).unwrap() as usize,
-                0,
-            );
-            let n = k::gw_held(&mut self.omitted, at as u32, name.as_bytes(), 0, 1).unwrap();
-            assert_ne!(n, u32::MAX);
-            self.omitted.truncate(n as usize)
-        });
-        s.done(done.map_err(|error| crate::refusal::bad_input(crate::refusal::decode_error(error))))
+        let done = data::decode::<String>(&s.bytes)
+            .map_err(|error| crate::refusal::bad_input(crate::refusal::decode_error(error)))
+            .and_then(|name| {
+                let at = width(self.omitted.len())?;
+                let capacity = u32::try_from(k::gw_room(1, at, width(name.len())?).unwrap())
+                    .map_err(|_| crate::refusal::alloc_failed())?;
+                self.omitted.resize(capacity as usize, 0);
+                let n = k::gw_held(&mut self.omitted, at, name.as_bytes(), 0, 1).unwrap();
+                assert_ne!(n, u32::MAX);
+                self.omitted.truncate(n as usize);
+                Ok(())
+            });
+        s.done(done)
     }
 
     /// Attaches publications only when the page supplied that callback.

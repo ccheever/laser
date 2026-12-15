@@ -191,7 +191,8 @@ pub fn gw_delivery(deferred, has_next: bool) -> u32:
 	return 0
 
 @export_abi
-pub fn gw_inspection(unguarded, healthy: bool) -> u32:
+pub fn gw_inspection(unguarded, healthy, made: bool) -> u32:
 	if not unguarded: return 1
+	if healthy and not made: return 4
 	if healthy: return 2
 	return 3

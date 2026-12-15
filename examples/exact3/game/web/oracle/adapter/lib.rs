@@ -155,6 +155,8 @@ impl Session {
 
     fn drive(&mut self, ticks: u32, began: u64) -> Result<u64, Refusal> {
         let hz = self.session.clock().hz();
+        u32::try_from(k::gw_extent(self.queued.len() as u64, 0).unwrap())
+            .map_err(|_| refusal::alloc_failed())?;
         let times: Vec<_> = self.queued.iter().map(|q| q.at_ms.to_bits()).collect();
         let mut order = vec![0; times.len()];
         k::gw_order(&times, &mut order).unwrap();
@@ -467,8 +469,15 @@ impl Session {
                 }
                 8 => {
                     let t = turn.take().unwrap();
-                    self.output.resize(9, 0);
-                    k::gw_turn(&mut self.output, t.draw, rest, t.phase.to_bits(), t.ticks).unwrap();
+                    let mut bytes = [0; 9];
+                    if k::gw_turn(&mut bytes, t.draw, rest, t.phase.to_bits(), t.ticks).unwrap()
+                        == u32::MAX
+                    {
+                        done = Err(refusal::alloc_failed());
+                    } else {
+                        self.output.clear();
+                        self.output.extend(bytes);
+                    }
                 }
                 9 => done = Err(refusal::invalid_time()),
                 _ => unreachable!(),
@@ -528,8 +537,19 @@ impl Session {
 
     #[doc(hidden)]
     pub fn encode(&mut self, frame: Frame, live: bool) {
+        if let Err(e) = self.encode_checked(frame, live) {
+            self.code(Err(e));
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn encode_checked(&mut self, frame: Frame, live: bool) -> Result<(), Refusal> {
         use Command::*;
-        self.arena = frame.bytes.len() as u32;
+        let checked = |n: usize| {
+            u32::try_from(k::gw_extent(n as u64, 0).unwrap()).map_err(|_| refusal::alloc_failed())
+        };
+        checked(frame.commands.len())?;
+        self.arena = checked(frame.bytes.len())?;
         let tags: Vec<u8> = frame
             .commands
             .iter()
@@ -584,6 +604,7 @@ impl Session {
         } else {
             self.output = exact_gpu_device::encode(&frame);
         }
+        Ok(())
     }
 
     #[inline]
@@ -621,7 +642,9 @@ impl Session {
                         .map(|(f, _)| frame = Some(f))
                 }
                 9 => done = post(&mut self.session, frame.as_mut().unwrap()),
-                10 => self.encode(frame.take().unwrap(), cfg!(target_arch = "wasm32")),
+                10 => {
+                    done = self.encode_checked(frame.take().unwrap(), cfg!(target_arch = "wasm32"))
+                }
                 _ => unreachable!(),
             }
         }
@@ -666,18 +689,25 @@ impl Session {
         let inspect = self.inspect;
         let state = |sim: &Sim| {
             let (tick, hash, game) = (sim.tick().0, sim.hash(), inspect(sim));
-            let mut bytes = vec![0; game.len() + 128];
+            let room = u32::try_from(k::gw_extent(game.len() as u64, 128).unwrap())
+                .map_err(|_| refusal::alloc_failed())?;
+            let mut bytes = vec![0; room as usize];
             let n = k::gw_state(&mut bytes, tick, hash, CAP, game.as_bytes()).unwrap();
             bytes.truncate(n as usize);
-            bytes
+            Ok(bytes)
         };
         let unguarded = self.session.seeded(Unguarded);
         let health = unguarded.then(|| self.session.healthy());
-        let done = match k::gw_inspection(unguarded, health.as_ref().is_some_and(Result::is_ok))
-            .unwrap()
+        let done = match k::gw_inspection(
+            unguarded,
+            health.as_ref().is_some_and(Result::is_ok),
+            self.session.sim().is_some(),
+        )
+        .unwrap()
         {
-            1 => self.session.read(state),
-            2 => Ok(state(self.session.sim().expect("made"))),
+            1 => self.session.read(state).and_then(|result| result),
+            2 => state(self.session.sim().unwrap()),
+            4 => panic!("made"),
             3 => Err(health.unwrap().unwrap_err()),
             _ => unreachable!(),
         };

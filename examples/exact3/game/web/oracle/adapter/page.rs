@@ -7,16 +7,30 @@ fn written(mut bytes: Vec<u8>, n: u32) -> String {
     String::from_utf8(bytes).unwrap()
 }
 
-pub(crate) fn export(slot: u32, value: &str, number: u64) -> String {
-    let mut dst = vec![0; value.len() + 64];
-    let n = k::gw_export(&mut dst, slot, value.as_bytes(), number).unwrap();
-    written(dst, n)
-}
+pub(crate) const TOO_LARGE: &str = "web schema exceeds 32-bit storage";
 
-pub(crate) fn part(mode: u32, first: bool, key: &str, value: &str) -> String {
-    let mut dst = vec![0; 64 + 6 * (key.len() + value.len())];
+pub(crate) fn extent(n: usize, extra: usize) -> Result<u32, String> {
+    u32::try_from(k::gw_extent(n as u64, extra as u64).unwrap()).map_err(|_| TOO_LARGE.to_owned())
+}
+pub(crate) fn buffer(n: usize, extra: usize) -> Result<Vec<u8>, String> {
+    let capacity = extent(n, extra)? as usize;
+    let mut dst = Vec::new();
+    dst.try_reserve_exact(capacity)
+        .map_err(|_| TOO_LARGE.to_owned())?;
+    dst.resize(capacity, 0);
+    Ok(dst)
+}
+pub(crate) fn export(slot: u32, value: &str, number: u64) -> Result<String, String> {
+    let mut dst = buffer(value.len(), 64)?;
+    let n = k::gw_export(&mut dst, slot, value.as_bytes(), number).unwrap();
+    Ok(written(dst, n))
+}
+pub(crate) fn part(mode: u32, first: bool, key: &str, value: &str) -> Result<String, String> {
+    let n = extent(key.len(), value.len())?;
+    let size = usize::try_from(u64::from(n) * 6).map_err(|_| TOO_LARGE.to_owned())?;
+    let mut dst = buffer(size, 64)?;
     let n = k::gw_part(&mut dst, mode, first, key.as_bytes(), value.as_bytes()).unwrap();
-    written(dst, n)
+    Ok(written(dst, n))
 }
 struct Reflection {
     caps: Option<(u32, u32)>,
@@ -25,7 +39,7 @@ struct Reflection {
 }
 impl Reflection {
     fn visit(&mut self, node: Loan, parent: u32, index: u32) -> Result<(), u32> {
-        let (tag, arg, _, name, count) = node.info();
+        let (tag, arg, _, name, count) = node.info().map_err(|_| 8u32)?;
         for cursor in 0.. {
             let req = k::gw_visit(tag, count, cursor).unwrap();
             let op = match req as u32 {
@@ -46,8 +60,8 @@ impl Reflection {
                 }
                 close => close,
             };
-            let label = part(0, true, name, "");
-            let mut dst = vec![0; 64 + label.len()];
+            let label = part(0, true, name, "").map_err(|_| 8u32)?;
+            let mut dst = buffer(label.len(), 64).map_err(|_| 8u32)?;
             let (seq, string) = self.caps.unwrap_or_default();
             let n = k::gw_shape(
                 &mut dst,
@@ -96,9 +110,13 @@ pub(crate) fn render_page<G: Game>(
     compact_maps: bool,
 ) -> Result<String, String> {
     use exact_game_core::authoring::{describe, Node, Role};
-    let description = describe::<G, ()>().map_err(|e| part(6, true, "", &format!("{e:?}")))?;
-    let mut commands = part(1, true, "", "");
-    commands.push_str(&part(2, true, exact_game_core::development::PREFIX, ""));
+    let description = match describe::<G, ()>() {
+        Ok(d) => d,
+        Err(e) => return Err(part(6, true, "", &format!("{e:?}"))?),
+    };
+    let mut commands = part(1, true, "", "")?;
+    commands.push_str(&part(2, true, exact_game_core::development::PREFIX, "")?);
+    extent(description.tools.len(), 0)?;
     for tool in &description.tools {
         let role = tool.role == Role::Commands;
         if !k::gw_commands(role, true).unwrap() {
@@ -110,13 +128,14 @@ pub(crate) fn render_page<G: Game>(
         };
         if k::gw_commands(role, variants.is_some()).unwrap() {
             for v in variants.unwrap() {
-                commands.push_str(&part(2, false, &v.name, ""));
+                commands.push_str(&part(2, false, &v.name, "")?);
             }
         }
     }
-    commands.push_str(&part(3, true, "", ""));
+    commands.push_str(&part(3, true, "", "")?);
     let more = [arguments, InputEvent::shape()];
     let names = sidecar(&G::registration(), &more)?;
+    extent(names.len(), 0)?;
     let maps = names
         .iter()
         .map(|(id, (name, _))| k::gw_maps(id.as_bytes(), name.as_bytes()).unwrap())
@@ -132,7 +151,7 @@ pub(crate) fn render_page<G: Game>(
         )
         .unwrap()
         {
-            rows.push_str(&part(4, rows.is_empty(), &id, name));
+            rows.push_str(&part(4, rows.is_empty(), &id, name)?);
         }
     }
     let mut out = String::new();
@@ -140,12 +159,12 @@ pub(crate) fn render_page<G: Game>(
         let slot = k::gw_page(cursor).unwrap();
         let line = match slot {
             0 => break,
-            5 => export(slot, &commands, 0),
-            6 => export(slot, &shape(&more[1]), 0),
-            7 => export(slot, &shape(&more[0]), 0),
-            8 => export(slot, "", Sim::describe::<G>().tick_rate.into()),
-            9 => export(slot, "", seed),
-            10 => export(slot, &rows, 0),
+            5 => export(slot, &commands, 0)?,
+            6 => export(slot, &shape(&more[1]), 0)?,
+            7 => export(slot, &shape(&more[0]), 0)?,
+            8 => export(slot, "", Sim::describe::<G>().tick_rate.into())?,
+            9 => export(slot, "", seed)?,
+            10 => export(slot, &rows, 0)?,
             _ => unreachable!(),
         };
         out.push_str(&line);

@@ -36,8 +36,8 @@ held held|if op==3:|if op==2:
 held held|return map.read_u32_le(p)|return 0
 held held|map[end+i]|map[p+i]
 refusal errors|dst[0]=unit|dst[0]=0
-reject reject_176|name+%len+%13|name+%len+%12
-reject errors|held-%previous|held+%previous
+reject reject_176|as_u64(len)+13|as_u64(len)+12
+reject errors|held-previous|held+previous
 row wire_168|count+1|count+0
 offer snapshot|if omitted|if not omitted
 offer snapshot|if refused|if not refused
@@ -75,7 +75,7 @@ index ordering|cmp<0|cmp>0
 collision ordering|not equal|equal
 include scope|maps>1|maps>=1
 name name_149|table==2|table==1
-name name_151|return 1|return 0
+name name_151|return prefix|return 0
 name name_145|return 3|return 0
 name payload|return 5|return 0
 payload payload|parent==14|parent==15
@@ -143,3 +143,7 @@ start exports|return 1|return 2
 warmup exports|return 3|return 2
 message_slot exports|return 2|return 1
 message_code exports|E0001|E0002
+prefix priority|length>65506|length>=65506
+extent widths|extra>4294967295-length|extra>=4294967295-length
+reader reader|if not failed|if failed
+turn widths|ticks>4294967295|ticks>=4294967295
