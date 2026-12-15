@@ -1,0 +1,169 @@
+# Catalogue inputs in Laser K
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Apple, Verification
+**Author:** Codex
+**Date:** 2026-12-15
+
+## Job limits
+
+[observed] The jobs_for workload in README.md cycles 67 cases 20,000
+times, alternating arm order over nine triples. The second Rust process
+is a noise control. See oracle/pairs.json. Each sample checks a sum
+against the shipping module compiled by rustc -O. The bridge maps an
+owned Rust error to zero. The K path returns that sentinel directly,
+so invalid cases in Rust include message allocation missing from K.
+The median K/Rust elapsed ratio was 0.73 with a range of 0.32 to 1.54.
+RSS includes executable startup and the shared input fixture. There is
+no integrated speed claim. Keep Rust.
+
+[inferred] Explicit u64 widths keep core counts distinct from u32 indices
+(LLP 0041.004, Conversions). A checked digit loop with an early i32 limit
+makes the signed minimum easy to test. No language change proposed.
+The independent Astra, Fable and Neon seats remain open under the lane
+restriction on reviewers and remote commands.
+
+## Recipes and initial inputs
+
+[observed] The first replay combined 284 observations harvested from the Rust
+bodies, 67 jobs cases and three private state checks. All 354 agreed under
+the optimized build, checked build and Pilot. Revalidation against the
+full crate is separate. The static library links base snapshot 006 text
+and digest unchanged. No compiler or dependency source is generated
+from the Rust reference. The vector portion of vectors.rs is reproduced
+locally to allow a complete SDK list before that provider is available.
+
+[inferred] Sizing before writing keeps refusal atomic. It scans successful
+commands twice and may be slower on long diagnostic output. The SHA-256
+call needs one contiguous input, hence an internal arena for the framed
+key. A streaming library API would avoid this copy without changing K.
+The jobs microbenchmark says nothing about either workload. Keep the
+experiment separate from shipping Rust.
+
+## Worker and loader state
+
+[observed] The first 284 full-crate vectors matched the development
+harvest byte for byte. A first overlay failed with E0716 because the
+iterator lent temporary vector storage. Consuming that vector passes its
+static path references directly. The concurrency fixture tests real
+worker overlap and its deliberately excessive job bound through the K
+queue. The deterministic replays exercise creation, cancellation and
+completion separately.
+
+[inferred] The caller must hold the queue mutex for exactly one claim or
+cancellation. Holding it across an opaque callback would serialize the
+Rust first-wave barrier. The single-directory path runs on the original
+thread. Loader selection returns an ordered bitmap over borrowed path
+observations, so no pointer survives the call. This split does not move
+filesystem path joins or worker lifetimes into K.
+
+## Resolution and configuration
+
+[observed] The joined library counts and raw comparison commands are in
+evidence.json. The 006 TOML reader uses a 13-word event with a linked
+child list. The current base guide describes a later representation.
+Using its count field failed eight cases across all arms. Walking the
+links fixed the mismatch. Importing the reader alone failed its Lean
+no_alloc certification. Joining the original sources retained both
+certify declarations. Keep this workaround local to the build script.
+
+[observed] The first mutation sample missed an unchecked prefix length,
+the composite key hash, dispatcher path equality and an empty inherited
+loader component. New tests reject those mutations. Changing the wrapper
+type guard to false was caught by a private stale-storage test. The
+conservative sample of four sites per production file leaves most
+mutations untried. The three equivalent boundaries are documented.
+None of these tests proves completeness of the filesystem owner.
+
+[inferred] A typed Cargo graph would remove the adapter's dense index
+encoding and repeated per-package allocation. A persistent map with
+independently loaned UTF-8 keys could make this cheaper. No language
+change is justified by the evidence here. The compiler permits arena
+loans inside the call. The large remaining costs are integration work.
+
+## Incremental hashing
+
+[observed] The joined base digest exposes the compression and padding
+functions to the group. One word array, byte tail and byte count cost
+104 bytes per independent stream. No prior file bytes need to be kept.
+The first four-site sample accepted an invalid finish loan. Checking
+each missing window separately caught the change. The 36 stream vectors
+cover raw and framed appends across block and padding boundaries. The
+private test includes overflow, refusal, a checkpoint and continuation.
+
+[observed] The wider library reran the nine optimized jobs_for triples.
+The median K/Rust time ratio was 0.630 and the range was 0.451 to 0.746.
+Median process times within the loop were 5,114,833 ns for K and
+8,146,042 ns for Rust. Median peak RSS was 2,588,672 and 2,637,824 bytes,
+respectively. The second Rust arm's median ratio was 0.979. The earlier
+series is in the history of oracle/pairs.json. Failure allocation still
+differs and these measurements do not establish integrated parity.
+
+## Mutation and integration controls
+
+[observed] The seeded sweep now spans 11 implementation files. Of 44
+faults, 41 were rejected and three were equivalent boundary changes.
+Another 17 targeted faults were rejected by a named failing test. These
+include lost cancellation, a wrong worker share, a missing dev-dependency
+filter, a bypassed release check and a wrong SHA-256 padding threshold.
+The targeted script requires a failing test name. A failed compilation
+alone earns no refusal. The first script tried an ambiguous replacement
+for the test-file suffix and stopped. Matching the complete expression
+avoids editing a test vector. Both samples leave other sites untested.
+
+[observed] The scope adapter and the reference both failed the assertion
+at catalogue_metadata_tests.rs line 240 with an executable outside the
+workspace target tree. The code in loader_paths requires that parent to
+lie under the dispatcher target. Changing the build location in the
+disposable checkout preserves the original environment checks. The
+other eleven opt-in metadata fixtures passed. The complete earlier
+library and its Rust control failed the same Swift ratchet. The first
+dependent and the scope dependent each passed 13 enabled library tests.
+
+[observed] The repository gate exceeded 60 seconds. All four constituent
+checks subsequently passed. The first attempt to run the expanded lead
+build lacked the parent scratch directory. Creating it allowed 213
+sources to join and certify with 7,998 approvals and 4,734 residual
+checks. The bridge dry build found 29 runtime calls and 30 uses of the K
+framer in catalogue_inputs.rs. The unmodified outer crate retains its
+original frame signature.
+
+## Linked stream and SDK fixtures
+
+[observed] Five Rust harvest tests reproduced all 377 saved vectors
+before the adapter was installed. The independent probe then refused
+29 of 29 individual runtime bypasses. It runs the original worker
+assertions and the recorded vectors, plus success, snapshot, job and
+closure observations. The enabled group run passed 22 cases. All 12
+ignored SDK metadata tests passed from the private target directory.
+The SHA-256 of that copy matches the linked group executable. The
+first dependent run lost its exit code when the SDK run moved to
+the private target directory. The repeat completed with exit 0, 13
+passed and one ignored. Both logs give the same counts.
+
+[observed] A fresh uninstrumented Rust control still failed the Swift
+size test. The bounded controls prove that those forwards matter to
+the observations. They cannot establish ownership of metadata,
+serialization, paths or host lifetimes. The two larger Rust test files
+contain direct calls to root_manifest_input and host_artifacts owned
+by catalogue.rs. Keep those test rows at zero until the missing
+provider calls also reach K.
+
+## Decision
+
+[observed] The final unfiltered exact-apple-tool library run passed
+424 tests, failed the Swift ceiling assertion and ignored 43. The
+unmodified Rust control gave the identical 23,066 versus 23,000
+diagnostic. The native library built again without RUST_TREE and the
+three-arm replay passed 458 of 458. Each individual repository check
+passed again after a second aggregate timeout.
+
+[inferred] Keep the Rust implementation. No integrated performance
+comparison is justified yet. The key construction and queue own useful
+work but have different storage and failure contracts from the shipping
+interface. The next correctness step is comparison of canonical Cargo
+serialization and failure ordering over a K-owned snapshot. Private
+compiler probes rejected a public slice field and a direct external
+callback. Replacing these with spans and an explicit host protocol
+remains feasible. No language change is proposed on this evidence.

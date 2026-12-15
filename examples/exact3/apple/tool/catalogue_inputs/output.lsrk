@@ -1,0 +1,68 @@
+from "text.lsrk" import base_scalar, base_whitespace, base_validate, base_find
+
+// Invalid UTF-8 consumes Rust's valid subpart, including one replacement
+// for an incomplete final sequence. Only successful stdout is trimmed.
+fn at_ci_lossy(edit c: AtCiCursor, edit dst: Slice[u8], s: Slice[u8], trim: bool, limit: u64) -> unit:
+	facets no_gc, fuel
+	var i: u32=0
+	var last=c.n
+	while i<s.len:
+		if c.write and c.n>=limit: break
+		let decoded=base_scalar(s: s,at: i)
+		let x=as_u32(decoded)
+		let next=as_u32(decoded>>32)
+		if x==0xffffffff:
+			at_ci_add(edit c:,edit dst:,s: b"\xef\xbf\xbd")
+			last=c.n
+			if next==0: break
+			i+=next
+		else:
+			let white=trim and base_whitespace(x)
+			if not white or c.n>0: at_ci_add(edit c:,edit dst:,s: s.tail(i).take(next-i))
+			if not white: last=c.n
+			i=next
+	c.n=last
+
+@export_abi
+pub fn at_catalogue_output(data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var c=AtCiCursor(n: 0,write: false)
+	at_ci_lossy(edit c:,edit dst:,s: data,trim: true,limit: 0)
+	let size=c.n
+	if size>as_u64(dst.len): return -as_i64(size)
+	c=AtCiCursor(n: 0,write: true)
+	at_ci_lossy(edit c:,edit dst:,s: data,trim: true,limit: size)
+	return as_i64(c.n)
+
+// Outcome 1 is an OS launch failure. Outcome 2 is an unsuccessful exit.
+// Only platform Display strings and raw captures cross the boundary.
+@export_abi
+pub fn at_catalogue_command(outcome: u32, program, args, detail, stdout, stderr: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if outcome==0: return at_catalogue_output(data: stdout,edit dst:)
+	var c=AtCiCursor(n: 0,write: false)
+	for pass in 0..<2:
+		c.n=0
+		if outcome==1:
+			at_ci_add(edit c:,edit dst:,s: b"cannot start ")
+			at_ci_add(edit c:,edit dst:,s: program)
+			at_ci_add(edit c:,edit dst:,s: b": ")
+			at_ci_add(edit c:,edit dst:,s: detail)
+			at_ci_add(edit c:,edit dst:,s: b"; check the pinned toolchain")
+		else:
+			at_ci_add(edit c:,edit dst:,s: program)
+			at_ci_add(edit c:,edit dst:,s: b" ")
+			for j in 0..<args.len:
+				if args[j]==0:
+					at_ci_add(edit c:,edit dst:,s: b" ")
+				else:
+					at_ci_add(edit c:,edit dst:,s: args.tail(j).take(1))
+			at_ci_add(edit c:,edit dst:,s: b" refused (")
+			at_ci_add(edit c:,edit dst:,s: detail)
+			at_ci_add(edit c:,edit dst:,s: b"):\n")
+			at_ci_lossy(edit c:,edit dst:,s: stdout,trim: false,limit: as_u64(dst.len))
+			at_ci_add(edit c:,edit dst:,s: b"\n")
+			at_ci_lossy(edit c:,edit dst:,s: stderr,trim: false,limit: as_u64(dst.len))
+		if c.n>as_u64(dst.len): return -as_i64(c.n)
+		c.write=true
+	return as_i64(c.n)

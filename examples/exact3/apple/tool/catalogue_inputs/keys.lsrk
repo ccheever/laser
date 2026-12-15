@@ -1,0 +1,53 @@
+from "digest.lsrk" import base_sha256
+
+// Length-delimited fields distinguish ["ab","c"] from ["a","bc"].
+fn at_ci_bytes(edit stream: Arena[u8], data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<data.len:
+		if not stream.push(data[i]): return false
+	return true
+
+fn at_catalogue_frame(edit stream: Arena[u8], data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let size=as_u64(data.len)
+	for j in 0..<8:
+		if not stream.push(as_u8(size>>(8*j))): return false
+	return at_ci_bytes(edit stream:,data:)
+
+@export_abi
+pub fn at_catalogue_archive_key(common, sources, data: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if common.len!=32 or sources.len!=32: return 0
+	if dst.len<64: return -64
+	let bytes=64+as_u64(data.len)+8*as_u64(ends.len)
+	if bytes>4294967295: return 0
+	var stream: Arena[u8]=arena_new(as_u32(bytes))
+	if not at_ci_bytes(edit stream:,data: common): return 0
+	if not at_ci_bytes(edit stream:,data: sources): return 0
+	var pos: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<pos or end>data.len: return 0
+		if not at_catalogue_frame(edit stream:,data: data.tail(pos).take(end-pos)): return 0
+		pos=end
+	if pos!=data.len: return 0
+	var hash: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: stream.as_slice(),edit dst: hash.as_mut_slice())!=32: return 0
+	let digits=b"0123456789abcdef"
+	for i in 0..<32:
+		dst[i*2]=digits[as_u32(hash[i])>>4]
+		dst[i*2+1]=digits[as_u32(hash[i])&15]
+	return 64
+
+@export_abi
+pub fn at_catalogue_key(bypass: bool, common, package, target, data: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var sources: FixedArray[u8,32]=fixed_new()
+	if not bypass:
+		if package.len!=32 or target.len!=32: return 0
+		var pair: FixedArray[u8,64]=fixed_new()
+		for i in 0..<32:
+			pair[i]=package[i]
+			pair[32+i]=target[i]
+		if base_sha256(s: pair.as_slice(),edit dst: sources.as_mut_slice())!=32: return 0
+	return at_catalogue_archive_key(common:,sources: sources.as_slice(),data:,ends:,edit dst:)
