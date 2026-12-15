@@ -234,3 +234,21 @@ the existing K. The root sets LASER_WASM_CC to oracle/wasm-cc.sh to
 enable Wasm bulk memory. If your standalone link fails with this error,
 use the same wrapper in your group check. A joined module built with
 the option has no imports.
+
+## leaf
+
+At d45a2a5d3 the combined check failed in leaf/oracle/check.py:150
+during the first native64 verification. Running the retained joined file
+with `laser verify leaf.lsrk --target=native64 --lean --json` reports
+
+```
+[LSR0102] line 7566:2 unknown K function `base_validate`
+```
+
+The call is tree/fields.lsrk:46 in la_simple_tree_set_text. Tree supplies
+its vendor separately from tree/SOURCES. In leaf/oracle/fault.py:join
+include tree/vendor/base/002/text.lsrk once before tree/SOURCES, for
+both full and compact builds. Keep leaf/SOURCES unchanged. The root
+already takes the identical provider from text, once. The leaf runner
+writes evidence to the target directory. Please also publish a fresh
+copy in the group working directory so the joined runner can collect it.
