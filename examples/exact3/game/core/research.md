@@ -1602,3 +1602,27 @@ cursor to one. All four branches overwrote the cursor before
 reading it. Starting each copy at that cursor removes the dead
 initialization. Both controls, all 17 targeted edits, Wasm and
 the 58 adapter skips passed again on the resulting code.
+The automatic sweep on the revised cursor refused 54/54
+mutations with zero timeouts. It has four fewer literal offsets.
+
+[observed] The 19:18 runtime at 5f701dd5c1 passed 887 Core
+tests with 19 ignored and all 16 Drift tests. It refused 57
+lead skips and 69 Delivery skips under the original scan.
+The lead count covers gc_ calls. That scan omitted the earlier
+gs_listed_slot binding. The Store matcher added below has its
+own skip too. New World and combined receipts require both.
+
+[observed] The allocator row probe in Rust Store.at has the same
+whole-store check and one AllocatorProbes charge as Store.alive.
+The new adapter gives the optional row to the Store matcher
+already used by K World. The absent case uses zero for the
+generation. The presence bit is therefore essential. New cases
+ask for a vacant generation zero and a live index with only its
+top generation bit changed. The 14 read and write diagnostics
+matched 1,602 bytes, three tests on three arms and Wasm. The
+35,387-byte Wasm module approved 288/539 sites. The suite
+refused 18 targeted edits, including four in the matcher.
+The native World archive approved 1,025/1,938. The 37 control
+tests passed with one ignored and all 60 skips failed, including
+the two Store calls. Changing the scanner from two known prefixes
+to all lowercase entries produced the same 60 failures.

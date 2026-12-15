@@ -93,6 +93,14 @@ if joined:
         pos = s.index('{', s.index('    pub fn ' + method + '(&self)')) + 1
         end = s.index('\n    }', pos)
         s = s[:pos] + '\n        ' + body + s[end:]
+    # Store.at does exactly one allocator probe. Give K the row
+    # instead of asking the host to compare the requested generation.
+    old = '        self.store.alive(entity)'
+    assert s.count(old)==1
+    s = s.replace(old, """        let row = self.store.at(entity.index);
+        crate::gc::gs_allocator_matches(
+            row.map_or(0, |e| e.generation), entity.generation, row.is_some(),
+        ).unwrap()""")
     # Resolve typed holds in Store. Only a missing row asks K to write
     # a reason. Keep the release Wasm refusal channel of the original.
     start = s.index('    /// As [`World::get`], failing')

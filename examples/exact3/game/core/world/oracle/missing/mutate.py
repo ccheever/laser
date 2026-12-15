@@ -5,6 +5,11 @@ import subprocess
 
 source = Path('missing_tests.lsrk').read_text()
 edits = {
+    'vacant': ('return alive and stored==expected', 'return stored==expected'),
+    'recycled': ('return alive and stored==expected', 'return alive'),
+    'high_bit': ('return alive and stored==expected',
+                 'return alive and (stored&2147483647)==(expected&2147483647)'),
+    'occupied': ('return alive and stored==expected', 'return not alive and stored==expected'),
     'read_as_write': ('let loan=gc_world_ref(store:', 'let loan=gc_world_get_mut(store:'),
     'write_as_read': ('let loan=gc_world_get_mut(store:', 'let loan=gc_world_ref(store:'),
     'refusal': ('if loan.status!=1: return GcRequired', 'if loan.status==1: return GcRequired'),

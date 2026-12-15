@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 17,336 lines of oracle code include the Rust observers, K replay driver,
+Its 17,362 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -724,11 +724,15 @@ World guards. Successful loans keep their tickets. A conflicting
 access preserves the borrow error. Only absence writes a diagnostic.
 The [formatter](missing.lsrk) needs the type name length plus 64
 bytes of scratch. Too little space leaves the destination unchanged.
-The native adapter asks Store for the typed loan and supplies K with
-the entity, liveness and type name after a miss. Rust unwinds with the
-returned string. The release Wasm host keeps its numeric error path.
-The [replay](oracle/missing/replay.lsrk) compares ten messages,
-including an old generation after reuse and the maximum handle.
+The native adapter asks Store for the typed loan. On a miss it
+calls World::alive. That method probes the allocator once through
+Store::at. The [Store matcher](vendor/game/store/store/allocator.lsrk)
+checks occupancy and compares the requested generation with the
+row. K then formats the error. Rust unwinds with the returned
+string. The release Wasm host keeps its numeric error path.
+The [replay](oracle/missing/replay.lsrk) compares fourteen messages,
+including a vacant slot at generation zero, a recycled index, a
+generation differing only in its top bit and the maximum handle.
 
 ## The ignored scratch assertion
 

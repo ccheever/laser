@@ -19,8 +19,11 @@ os.environ['CARGO_PKG_NAME'] = 'exact-game-core'
 # Derive the required calls from the lead adapter, independently of
 # which paths happen to be exercised by the current test executable.
 sites = set()
-for file in [*here.glob('*.rs'), here/'overlay.py', here/'writes.py']:
-    sites.update(re.findall(r'gc::(gc_\w+)\(', file.read_text()))
+# Include Store and future providers. An alias of a lowercase entry
+# still counts when the adapter takes its address before calling it.
+for file in [*here.glob('*.rs'), *here.glob('*.py')]:
+    sites.update(re.findall(r'gc::([a-z]\w*)\b', file.read_text()))
+assert {'gs_allocator_matches', 'gs_listed_slot'} <= sites
 abi = (out/'combined/joined.rs').read_text()
 assert sites, 'no adapter calls identified'
 for name in sorted(sites):
@@ -141,6 +144,8 @@ for name in sorted(sites):
         test = 'resource_cells'
     if name == 'gc_seal_claim':
         test = 'resource_seals'
+    if name in ('gc_world_missing', 'gs_allocator_matches'):
+        test = 'required_components'
     assert test
     os.environ['GC_OMIT'] = name
     status = invoke(name, '--exact', test)

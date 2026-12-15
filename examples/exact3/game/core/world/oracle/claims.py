@@ -169,7 +169,7 @@ if 'stage_frames' in proof['2']:
 if 'scratch_edges' in proof['2']:
     changes['tests/scratch_boundaries.rs'] = ('oracle/scratch_edges/replay.lsrk oracle/scratch_edges/frame.lsrk oracle/scratch_restore/schema.lsrk',
         'K executes the two edit and rebuild rounds, load, restore, clear retries and poison transitions. The Rust host unwinds and invokes arbitrary typed callbacks.')
-if proof['2'].get('missing_reasons') == 10 and 'gc_world_missing' in proof['3']['adapter_bypasses_refused']:
+if proof['2'].get('missing_reasons') in (10,14) and 'gc_world_missing' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths + ' missing.lsrk require.lsrk',
         notes + ' K formats missing component diagnostics and replays required Transform reads and writes.')
@@ -198,6 +198,10 @@ if proof['2'].get('epochs', {}).get('failures') == 6 and 'gc_scratch_epoch' in p
 if proof['2'].get('clone_failure', {}).get('retries') == 6 and 'gc_resource_write_claim' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' clone_failure.lsrk', notes + ' K refuses a still-shared guard after a clone panic.')
+if proof['2'].get('missing_reasons') == 14 and 'gs_allocator_matches' in proof['3']['adapter_bypasses_refused']:
+    paths, notes = changes['src/world.rs']
+    changes['src/world.rs'] = (paths + ' vendor/game/store/store/allocator.lsrk',
+        notes + ' K compares requested generations with the live allocator row.')
 if proof['2'].get('seals', {}).get('rows') == 60 and 'gc_seal_claim' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' seals.lsrk', notes + ' K enforces content writes and sealed digest reads.')

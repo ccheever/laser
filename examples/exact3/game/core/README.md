@@ -94,8 +94,9 @@ The [pose cursor](world/propagation.lsrk) captures the revision
 before the hierarchy runs and publishes it only after success.
 Restore and rebuild adopt the resulting revision directly.
 A missing required component uses the [K formatter](world/missing.lsrk)
-on the native host. Rust supplies the type name and the liveness of
-the exact handle. The release Wasm host keeps its numeric refusal.
+on the native host. Rust supplies the type name and an optional
+allocator row. [K checks the handle generation](world/vendor/game/store/store/allocator.lsrk).
+The release Wasm host keeps its numeric refusal.
 The [capability search](world/capabilities.lsrk) asks for type
 comparisons through the first match. The adapter supplies the game's
 as_any answers and performs the selected downcast.
@@ -996,9 +997,9 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,506 lines of oracle/base code and 1,377 lines of oracle/adapter
+The 1,507 lines of oracle/base code and 1,390 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 787
-lines bridge Rust calls, 102 exercise the adapter and 488 prepare
+lines bridge Rust calls, 102 exercise the adapter and 501 prepare
 and run the overlay and bypass checks.
 Another 299 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 173 lines in oracle/ledger.py

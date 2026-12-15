@@ -87,6 +87,7 @@ mutants = int(re.fullmatch(r'rejected (\d+) mutations', text('mutations.log'))[1
 assert mutants > 0
 bypasses = read('bypass/refused.json')
 assert bypasses and all(v for v in bypasses.values())
+assert {'gs_allocator_matches', 'gs_listed_slot'} <= bypasses.keys()
 core = rust('exact-game-core.log')
 assert core == rust('harvest.log')
 groups = collect(Path('receipts'), text('checks').splitlines(), text('compiler-pin'), text('exact3-pin'))

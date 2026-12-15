@@ -353,13 +353,13 @@ emission_edits = [line.split()[1] for line in Path('emission/mutations.log').rea
                   if line.startswith('rejected ')]
 assert len(set(emission_edits)) == len(emission_edits) == 14
 missing = Path('missing/observed.txt').read_text().splitlines()
-assert len(missing) == 10 and missing == (root/'oracle/missing/observed.txt').read_text().splitlines()
-assert Path('missing/reasons.bin').stat().st_size == 1120
-assert 'Wasm matched 1120 refusal trace bytes' in Path('missing/wasm.log').read_text()
+assert len(missing) == 14 and missing == (root/'oracle/missing/observed.txt').read_text().splitlines()
+assert Path('missing/reasons.bin').stat().st_size == 1602
+assert 'Wasm matched 1602 refusal trace bytes' in Path('missing/wasm.log').read_text()
 assert '3/3 passed' in Path('missing/tests.log').read_text()
 missing_edits = [line.split()[1] for line in Path('missing/mutations.log').read_text().splitlines()
                  if line.startswith('rejected ')]
-assert len(set(missing_edits)) == len(missing_edits) == 14
+assert len(set(missing_edits)) == len(missing_edits) == 18
 seal_rows = Path('seals/observed.txt').read_text().splitlines()
 assert seal_rows == (root/'oracle/seals/observed.txt').read_text().splitlines()
 seal_kinds = {k: sum(row.split()[4][0] == k for row in seal_rows) for k in 'nbs'}
@@ -663,6 +663,7 @@ assert sum(generated_rows['counts']) >= 1_000_000
 assert generated_rows['committed'] >= generated_rows['transforms'] == generated_rows['counts'][0]
 bypasses = json.loads(Path('bypass/refused.json').read_text())
 assert bypasses and all(v for v in bypasses.values())
+assert {'gs_allocator_matches', 'gs_listed_slot'} <= bypasses.keys()
 assert {'gc_world_construct', 'gc_world_constructed'} <= bypasses.keys()
 assert digest('bypass/factories.txt') == digest('construct/factories.txt')
 assert bypasses['gc_staging_bounds']
@@ -678,7 +679,7 @@ assert bypasses['gc_scratch_busy'] == 'nested_scratch'
 for function in ('words', 'push', 'take', 'entity'):
     assert bypasses['gc_pending_break_'+function] == 'break_publication'
 assert bypasses['gc_world_capability_missing'] == 'boundary::missing_capability'
-assert bypasses['gc_world_missing'] == 'required_components'
+assert bypasses['gc_world_missing'] == bypasses['gs_allocator_matches'] == 'required_components'
 assert 'gc_world_emission' in bypasses and 'gc_resource_reason' in bypasses
 assert 'gc_scratch_text' in bypasses and 'gc_scratch_probe' in bypasses and 'gc_delivery_loan' in bypasses
 laser_hash, checker_hash = Path('compiler-pair').read_text().splitlines()
