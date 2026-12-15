@@ -134,7 +134,9 @@ fn rg_order(a,b: RgDy) -> i32:
 	if a.sign<b.sign: return -1
 	if a.sign>b.sign: return 1
 	if a.sign==0: return 0
-	let diff=(a.e+rg_width(a))-(b.e+rg_width(b))
+	// Widen before either addition. Only equal tops need alignment,
+	// in which case the exponent gap is at most 127.
+	let diff=as_i64(a.e)+as_i64(rg_width(a))-as_i64(b.e)-as_i64(rg_width(b))
 	if diff<0: return -a.sign
 	if diff>0: return a.sign
 	if a.e>b.e: return a.sign*rg_cmp(a: rg_shift(a:,n: as_u32(a.e-b.e)),b:)

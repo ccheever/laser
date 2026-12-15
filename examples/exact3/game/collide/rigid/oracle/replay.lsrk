@@ -79,9 +79,8 @@ fn rg_test_grid(op: u64,a: Slice[u64],edit b: Slice[u64]) -> u64:
 			return 5
 		var cursor: FixedArray[u64,16]=fixed_new()
 		var keys: FixedArray[u64,96]=fixed_new()
-		let n=r.len/2
-		for i in 0..<n: cursor[2*i]=r[2*i]
-		let count=rg_merged(r:,flags: 0,edit cursor: cursor.as_mut_slice(),edit dst: keys.as_mut_slice())
+		var sweep: FixedArray[u64,8]=fixed_new()
+		let count=rg_merged(r:,flags: 0,edit cursor: cursor.as_mut_slice(),edit s: sweep.as_mut_slice(),edit dst: keys.as_mut_slice())
 		for i in 0..<count:
 			if keys[i]==rg_pair(x: 0,y: 0):
 				b[2]=keys[i]

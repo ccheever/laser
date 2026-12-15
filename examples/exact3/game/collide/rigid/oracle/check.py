@@ -7,7 +7,7 @@ s=Path(os.environ['S'])
 game=Path(os.environ['RUST_TREE'])/'game' if 'RUST_TREE' in os.environ else None
 target=Path(os.environ['CARGO_TARGET_DIR'])
 laser=str(Path(which(os.environ['LASER'])).resolve())
-e=dict(rust=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+e=dict(rust=os.environ.get('EXACT3_PIN'),
        compiler=None,
        laser_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
        host=platform.platform(),commands=[])
@@ -164,6 +164,8 @@ for line in Path('oracle/mutations.tsv').read_text().splitlines():
 tests.write_text(body+'\n'+suite)
 integrate(run,s,here,game,e)
 e['kmutate']=sweep.result()
+run('python3',here/'oracle/skip.py')
+e['bypasses']=json.loads((s/'skip.json').read_text())
 worker.shutdown()
 assert not problems,problems
 (s/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')

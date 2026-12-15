@@ -157,8 +157,8 @@ pub fn rg_accept(grid: Slice[u64],flags,p,old,now: u64,edit b: Slice[u64]) -> u3
 		return 4
 	if b[5]!=0 and old==RG_MAX: return 6
 	if not stale:
-		if rg_f(now)<rg_f(b[8]): b[8]=now
-		if rg_f(now)>rg_f(b[9]): b[9]=now
+		b[8]=rg_low(a: b[8],b: now)
+		b[9]=rg_high(a: b[9],b: now)
 	if b[5]!=0: b[7]=b[7]+%rg_mark(p:,value: now)-%rg_mark(p:,value: old)
 	return 0
 

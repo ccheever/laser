@@ -221,8 +221,8 @@ pub fn rg_part(g: Slice[u64],op,piece,n: u32,edit dst: Slice[u64]) -> u64:
 			var hi=lo
 			for j in 0..<4:
 				let v=g[8+3*j+i]
-				if rg_f(v)<rg_f(lo): lo=v
-				if rg_f(v)>rg_f(hi): hi=v
+				lo=rg_low(a: lo,b: v)
+				hi=rg_high(a: hi,b: v)
 			dst[i]=lo
 			dst[i+3]=hi
 	else:

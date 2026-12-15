@@ -107,9 +107,8 @@ fn rg_test_tile(a: Slice[u64],edit b: Slice[u64]) -> u64:
 fn rg_test_order(a: Slice[u64],edit b: Slice[u64]) -> u64:
 	facets fuel
 	var cursor: FixedArray[u64,16]=fixed_new()
-	let n=a.len/2
-	for i in 0..<n: cursor[2*i]=a[2*i]
-	return as_u64(rg_merged(r: a,flags: 0,edit cursor: cursor.as_mut_slice(),edit dst: b))
+	var sweep: FixedArray[u64,8]=fixed_new()
+	return as_u64(rg_merged(r: a,flags: 0,edit cursor: cursor.as_mut_slice(),edit s: sweep.as_mut_slice(),edit dst: b))
 
 fn rg_test_cold(a: Slice[u64],edit b: Slice[u64]) -> u64:
 	facets fuel
