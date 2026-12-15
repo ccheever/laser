@@ -226,13 +226,30 @@ pub fn test_ew_abi_bounds() -> bool:
 	// The flat replay driver satisfies every row request. Check separately
 	// which operations may ask for a row on the header-only call.
 	x[1]=0
-	for op in 19..<31:
-		x[0]=as_u64(op)
-		let status=ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())
-		if op==19 or op==30:
-			if status!=34: return false
-		else:
-			if status!=0: return false
+	x[0]=19
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=34: return false
+	x[0]=20
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	x[0]=21
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	x[0]=22
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	x[0]=23
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	x[0]=24
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	x[0]=25
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	x[0]=26
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	x[0]=27
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	x[0]=28
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	x[0]=29
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	x[0]=30
+	if ew_step(edit s: s.as_mut_slice().take_mut(32), x: x.as_slice(), edit y: y.as_mut_slice())!=34: return false
 	x[0]=0
 	x[1]=2
 	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
