@@ -71,9 +71,9 @@ fn cr_shape(p: Slice[u32], t: u32, edit h: Slice[u32]) -> bool:
     if not rtEq(a: key, b: rtAt(a: names, i:, h:), h:): return false
   return true
 
+// Rebuild the public, editable table without changing the saved Params order.
 @export_abi
-pub fn cr_new(p: Slice[u32], edit h: Slice[u32]) -> u32:
-  if not rtInit(edit h:): return 0
+pub fn cr_table(p: Slice[u32], edit h: Slice[u32]) -> u32:
   let rows=rtNew(kind: RT_LIST, edit h:)
   let nr=(p[36]-p[35])/9
   for i in 0..<nr:
@@ -96,7 +96,15 @@ pub fn cr_new(p: Slice[u32], edit h: Slice[u32]) -> u32:
   let table=rtPut(a: rtNew(kind: RT_MAP, edit h:), key: b"routes", v: rows, edit h:)
   let t=rtTable(table:, edit h:)
   h[8]=t
+  return rows
+
+@export_abi
+pub fn cr_new(p: Slice[u32], edit h: Slice[u32]) -> u32:
+  if not rtInit(edit h:): return 0
+  let _=cr_table(p:, edit h:)
   if h[5]!=0: return 0
+  let t=h[8]
+  h[6]=rtAt(a: t, i: 2, h:)
   let err=rtCheck(t:, edit h:)
   if err!=0: return rtGet(a: err, key: b"message", h:)
   if not cr_shape(p:, t:, edit h:):

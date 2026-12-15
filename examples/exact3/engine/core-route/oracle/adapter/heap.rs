@@ -118,6 +118,29 @@ impl Heap {
             .find(|x| self.text(x[0]) == key)
             .map_or(0, |x| x[1])
     }
+    pub fn table(&self) -> Table {
+        let rows = self.list(self.0[8])[0];
+        Table {
+            routes: self
+                .list(rows)
+                .iter()
+                .map(|&row| {
+                    let field = |name| self.field(row, name);
+                    let parent = field("parent");
+                    let pages = field("allowed_values");
+                    exact_route::Route {
+                        name: self.text(field("name")),
+                        pattern: self.text(field("pattern")),
+                        parent: (parent != 0).then(|| self.num(parent) as usize),
+                        tab: self.0[field("tab") as usize] == 5,
+                        notfound: self.0[field("notfound") as usize] == 5,
+                        allowed_values: (pages != 0)
+                            .then(|| self.list(pages).iter().map(|&s| self.text(s)).collect()),
+                    }
+                })
+                .collect(),
+        }
+    }
     pub fn read_entry(&self, a: u32) -> Entry {
         Entry {
             id: self.num(self.field(a, "id")),

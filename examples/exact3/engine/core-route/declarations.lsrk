@@ -130,8 +130,7 @@ fn cr_redirects(p: Slice[u32], edit a: Slice[u32]) -> u32:
 
 // Modes: strict, web, table validation, pattern check, automatic entity,
 // forced reuse, forced no-reuse, redirect with raw fallback.
-@export_abi
-pub fn cr_canonical(plan: Slice[u32], raw: Slice[u8], mode: u32, origin: Slice[u8], edit a: Slice[u32]) -> u32:
+fn cr_resolve(plan: Slice[u32], raw: Slice[u8], mode: u32, origin: Slice[u8], edit a: Slice[u32]) -> u32:
   if a.len<32 or plan.len<48: return 0
   for i in 0..<32: a[i]=0
   if a.len<plan.len:
@@ -173,8 +172,12 @@ pub fn cr_canonical(plan: Slice[u32], raw: Slice[u8], mode: u32, origin: Slice[u
     var policy: u32=4
     if mode==5: policy=1
     return loc_entity(edit a:, s:, origin: base, override_policy: policy)
-  let result=loc_canonical(edit a:, s:, frag: true, legacy: false)
-  if mode==7 and a[2]!=0:
+  return loc_canonical(edit a:, s:, frag: true, legacy: false)
+
+@export_abi
+pub fn cr_canonical(plan: Slice[u32], raw: Slice[u8], mode: u32, origin: Slice[u8], edit a: Slice[u32]) -> u32:
+  let result=cr_resolve(plan:, raw:, mode:, origin:, edit a:)
+  if mode==7 and a.len>=32 and a[1]==0 and a[2]!=0:
     let _=loc_reset_error(edit a:)
-    return s
+    return loc_lit(edit a:, b: raw)
   return result

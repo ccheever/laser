@@ -77,3 +77,30 @@ or KPORT. Lean approved 3,782 sites with 631 residual per target.
 All 70 tests passed on each arm and wasm32. The forced and ordinary
 replays agree on the capture hash in evidence.json. The integrated
 suites again passed 22 and 25 tests respectively.
+
+[observed] The a4758abd rerun replaces the immutable table assumption
+above. The public table comes from K. Project the caller's current
+rows on each table read, preserving the checked constructor's parameter
+order. The surface probe also changed an item pattern, removed a route
+and supplied an invalid pattern with a redirect. Results matched Rust.
+The host still identifies Rc allocations and delivers callbacks. K owns
+cache insertion, validity, spelling completion after reentry and the
+index into the pinned region. This retains a whole region for one cached
+read and rebuilding mutable rows adds work outside the strict URL benchmark.
+Direct exact-route re-exports belong to that dependency.
+
+[observed] Audited both flattened sources. No unresolved calls, duplicate
+declarations, dynamic eq_at, signed wide slices or f32 literal arithmetic.
+The largest replay buffer is 32 KiB plus the plan and helper frames.
+Both wasm links specify a 1 MiB stack. The navigation vectors exercise
+the buffer on wasm. Native record imports cannot replace the cross-file
+calls or the wasm join. All 70 tests passed on all arms and wasm,
+six mutations failed, all 752,686 calls matched on each full replay
+and the suites passed 22 and 25. Lean approved 3,788 sites and retained
+641 checks on each target.
+
+[observed] Reran the same strict URL measurement. Medians in ns per call
+were 2,396.02 for Rust and 2,137.98 for K. The paired change was −10.63%
+with inclusive quartiles −11.91% and +4.71%. Rust repeat quartiles were
+−4.19% and +47.58%. The same projection and scratch sizes apply. Clang
+reports a 224 byte frame for laser_cr_canonical. No parity conclusion.

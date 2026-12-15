@@ -1,6 +1,6 @@
 declared: queries)@declared: 0)
-rooted: rooted!=0, checked: true@rooted: false, checked: true
+rooted: rooted!=0, checked: false@rooted: false, checked: false
 if op==3: return cr_router(v:, rooted: arg!=0, edit h:)@if op==3: return 0
 if n<=1: return 0@if n>=1: return 0
-if action==1 and spelled==0: return 0@if action==1: return 0
+if action==3: slot[2]=1@if action==3: slot[2]=0
 if (bits<<1)==0: return 0@if (bits<<1)==0: return 1

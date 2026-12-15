@@ -41,9 +41,8 @@ fn cr_nav(plan: Slice[u8], raw: Slice[u8], rooted: u32, refusal, value: Slice[u8
   let count=plan.len/4
   for i in 0..<count: data[i]=plan.read_u32_le(i*4)
   if cr_new(p: data.as_slice().take(count), edit h:)!=0: return false
-  var v=cr_launch(raw:, rooted:, boot: 1, edit h:)
+  let v=cr_launch(raw:, fallback: b"/", rooted:, boot: 1, edit h:)
   if not rtIs(a: h[12], s: refusal, h:): return false
-  if v==0: v=cr_launch(raw: b"/", rooted:, boot: 0, edit h:)
   if h[5]!=0 or not cr_matches(h:, root: v, bytes: value): return false
   let r=cr_run(op: 3, v:, arg: rooted, id: 0, edit h:)
   if (r!=0)!=(valid!=0): return false
