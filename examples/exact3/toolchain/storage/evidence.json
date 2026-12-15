@@ -2,7 +2,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "e144d842d17543d91c024138256fc2075bf276604638b141c202b7d6f7d1fcdb",
+  "source_sha256": "5f02a8fb9429b9389b5b9d2138ff25bcd801d61f86032434654b6efc26870a08",
   "rungs": {
     "1": {
       "commands": [
@@ -217,10 +217,50 @@
         {
           "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
           "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0
         }
       ],
-      "approved": 1436,
-      "residual": 750
+      "approved": 1494,
+      "residual": 764
     },
     "2": {
       "commands": [
@@ -234,6 +274,10 @@
         },
         {
           "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle walk",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-storage-oracle admit",
           "exit": 0
         },
         {
@@ -517,9 +561,60 @@
           "command": "node run.js",
           "exit": 1,
           "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion"
         }
       ],
       "walk_pairs": 25,
+      "admit_pairs": 40,
       "resolve_pairs": 982,
       "keep_pairs": 22,
       "install_pairs": 75,
@@ -567,12 +662,12 @@
           "seed": 7881706628464140081
         }
       ],
-      "vectors": 277,
+      "vectors": 296,
       "private_tests": 1,
-      "sha256": "cfa25834dcbdd7d43aaa36a6004081ada17ee9b49801fd624390550a824649b0",
-      "three_arm": 277,
-      "wasm32": 277,
-      "refused": 50
+      "sha256": "c9ce8c0241ebdd142ef6653f383beca29cd59fb2f1d10b86fcadead3348adae4",
+      "three_arm": 296,
+      "wasm32": 296,
+      "refused": 60
     },
     "3": {
       "commands": [],

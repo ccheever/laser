@@ -3,14 +3,20 @@ mod generated;
 mod markers;
 mod resolver;
 mod windows;
-use exact_toolchain::{local, Refusal, Result};
+use exact_toolchain::{local, Manifest, Refusal, Result, Target};
 use serde_json::json;
 use std::{fs, os::unix::fs::symlink, path::Path};
 #[allow(dead_code)]
 mod driver;
 #[allow(dead_code, unused_imports)]
 mod xtc;
+use exact_toolchain::{component_entry, Component};
+include!("validation_reference.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("admit"){
+        println!("{}",markers::admit_pairs());
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("generated") {
         return generated::run();
     }
@@ -34,6 +40,7 @@ fn main() {
         println!("{}", markers::walk_pairs());
         return;
     }
+    markers::admissions();
     windows::emit();
     markers::emit();
     extra::emit();

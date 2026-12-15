@@ -71,3 +71,9 @@ storage/windows.lsrk	82	1	or	and	refused	2	if action!=1 or reply.len!=6 or reply
 storage/windows.lsrk	86	1	kind==0	true	refused	2	if kind==0: j[2]=4
 storage/windows.lsrk	112	1	result==0	true	refused	2	if result==0: return 255
 storage/windows.lsrk	114	1	==	!=	refused	2	if op==7: return xtc_win_request(edit j:, op: 8, handle: result)
+storage/admission.lsrk	7	1	<	<=	refused	0	for i in 0..<held.len/8:
+storage/admission.lsrk	27	1	actual[2*i]!=wanted[2*i]	false	refused	2	if actual[2*i]!=wanted[2*i]: return 0x300000000|as_u64(p)
+storage/admission.lsrk	59	1	action==0	true	refused	2	if action==0:
+storage/admission.lsrk	63	1	or	and	refused	2	if action!=1 or reply.len!=6 or reply[0]!=j[1]: return 255
+storage/admission.lsrk	68	1	!=	==	refused	2	if reply[2]==0 or reply[3]==0 or base_compare(a: hash,b: recorded)!=0: return xtc_resolve_finish(edit j:, status: 0)
+storage/admission.lsrk	86	1	op==6	false	refused	2	if op==6:

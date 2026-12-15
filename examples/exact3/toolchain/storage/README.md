@@ -35,20 +35,21 @@ Missing optional files do not publish. The root is never closed by K.
 
 Run `./storage/check.sh` with the same environment as the root check.
 It builds the production modules on their own, compares native results
-against the pinned library and replays 277 vectors plus a cleanup test
+against the pinned library and replays 296 vectors plus a protocol suite
 with three K builds and Wasm. The 58 confined operations compare full
 results, including the bytes and refusal text, on the live filesystem.
 Replay checks the observed sequence of K requests against the stored
 trace. It does not provide an independent oracle for the syscall order.
 The other vectors cover 15 schemes, 49 ordered sets of cache names,
 11 conversions of Windows timestamps, 28 JSON path pairs, 20 Unix
-component sequences 35 completion markers, 5 Windows error decisions and 56 Windows stamps. The native comparisons
+component sequences, 35 completion markers, 5 Windows error decisions,
+56 Windows stamps, 16 manifest stamp maps and 3 error strings. The native comparisons
 use unchanged private bodies and derives extracted from the reference
 into scratch. The harness also seeds changes in the K implementation
 and requires Wasm comparisons to fail.
 
 The native overlay runs only on Unix. Windows handles,
-Windows file transport and full manifest admission still need K bodies. The two
+Windows file transport and archive Manifest validation still need K bodies. The two
 Windows test files and their junction helper have no execution credit.
 
 ## Publication of checked paths
@@ -81,7 +82,7 @@ is sticky even on a subsequent directory sync failure. See install.lsrk
 for request numbers. Cancellation applies to an unissued request.
 
 K encodes completion markers and computes SHA-256 over the bytes
-provided by the host. Manifest admission is outstanding. Unix tests compare exclusive staging, duplicate writes,
+provided by the host. Unix tests compare exclusive staging, duplicate writes,
 modes and rename races with the original functions in scratch. The K
 test also injects failures at both syncs and cancellation during a write.
 
@@ -144,3 +145,28 @@ The filesystem port still lists NT identity, confined opens, lock
 streams, private directories and private files as untouched. An actual
 NT adapter, junction traversal and Windows test execution remain open.
 The aggregate Unix adapter never substitutes Unix calls for NT requests.
+
+## Admission without a retained archive
+
+The fast check compares sorted names before the pin and stamps. Mode
+comparison observes only whether any execute bit is set. The manifest
+check removes the manifest stamp, rejects a missing or executable
+manifest, compares names, then checks size and mode in key order. K
+returns the offset of the first differing name and writes the refusal.
+
+For xtc_admit_step, lend a zeroed nine-word job, the pin, the marker
+hash, the expected digest and the current file bytes. Keep bytes stable
+through the hash observation. Each completion supplies six words with
+ticket, error flag, marker presence, digest presence, file count and
+file size. K limits the manifest read to 512 MiB, orders hashing before
+validation, checks stamps before requesting any file and stops at the
+first mismatch. Only terminal word 8 authorizes returning a new marker.
+The driver relies on the archive group's Manifest decoder and validator
+and the transport group's bounded release reader. These are Rust in
+the present integration. No other group is credited for this test.
+
+Twenty directories exercise both fast and archive-free admission, from
+valid and stale entries to missing, damaged, unreadable and extra files.
+Stock and K runs compare complete serialized markers or the full refusal.
+The Unix crate suite did not invoke xtc_admit_step. These 40 comparisons
+are a separate differential check and receive no crate-test credit.
