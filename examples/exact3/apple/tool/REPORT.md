@@ -549,3 +549,11 @@ All 4,604 selection checks passed per native arm and on Wasm. Controls
 passed 240 vectors and 127 plan comparisons per target. See
 merge-build-update6.json. The first archive tests ran on a previous
 joined build and remain outside this build-only result.
+
+The three explicitly enabled macOS archive tests failed identically
+on the unchanged Rust and 235-source linked trees. Two Canvas builds
+failed at apple/inputs/captured.rs:728 with E0308, expected CoreDrawing
+but found CoreEngine. The Hello session test reported “Cargo reported
+no static archive for exact-apple-session” at selection_tests.rs:339.
+The two receipts in archives.json include the diagnostic text, source
+hash, joined archive hash and the actual build pin, 91ed8193.

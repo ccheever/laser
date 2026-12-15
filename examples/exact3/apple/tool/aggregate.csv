@@ -102,7 +102,7 @@ apple/tool/src/selection/canvas.rs,254,src,complete,2,selection/canvas.lsrk sele
 apple/tool/src/selection/fields.rs,136,src,complete,2,selection/fields.lsrk selection/editor.lsrk selection/literals.lsrk,K owns all field queries including the same-node completion check and literal type rules.
 apple/tool/src/selection_account_tests.rs,68,test,replayed,2,selection/links.lsrk selection/rows.lsrk selection/access.lsrk selection/grid.lsrk selection/registry.lsrk,Both original bodies run through K for ordinary and origin requests and reject the deliberately unfiltered row.
 apple/tool/src/selection_border_tests.rs,42,test,replayed,2,selection/grid.lsrk selection/registry.lsrk,The original six plans exercise grid selection and output through K including padding alone.
-apple/tool/src/selection_tests.rs,1473,test,untouched,0,,All 41 active macOS cases passed. Both Linux registry inputs replayed without the Linux linker. Three macOS archive cases still pending.
+apple/tool/src/selection_tests.rs,1473,test,untouched,0,,All 41 active macOS cases passed. Both Linux registry inputs replayed without the Linux linker. Three ignored macOS archive cases failed the same way on stock and linked Rust. See ../archives.json.
 apple/tool/src/simulator.rs,784,src,untouched,0,,Pending
 apple/tool/src/suspension_image_carrier_tests.rs,79,test,untouched,0,,publication pending
 apple/tool/src/suspension_publication_tests.rs,96,test,untouched,0,,publication pending

@@ -1205,3 +1205,23 @@ false for apple-vectors and the image list and true for the mutation
 continuation and the elapsed-time label. No listener was opened.
 Archive membership and the two simulator observations are outside
 this replay.
+
+## Ignored archive probes
+
+The macOS control used a new scratch copy of the pinned workspace.
+The other run reused the 235-source typed-link archive in targeted_req.
+The command was cargo test --offline --locked -p exact-apple-tool
+--lib -- --test-threads=1 --ignored with the three names in
+../oracle/archives.py. Nested Cargo commands inherited offline mode.
+The test bodies had identical SHA-256 hashes and both runs started all
+three tests. The two E0308 diagnostic blocks and the missing archive
+message agree exactly, including their panic locations. See
+../archives.json. These are build failures. No link-map or executable
+assertion is counted from either run.
+
+From the crate root with the normal environment, run
+python3 -B oracle/archives.py linked on an existing joined checkout.
+For the stock comparison use a separate AT_WORK initialized with
+python3 -B oracle/workspace.py and run python3 -B oracle/archives.py
+reference. Both commands retain the full log and a machine-readable
+receipt in the scratch joined directory. Neither starts a simulator.
