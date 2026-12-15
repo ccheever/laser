@@ -1,5 +1,9 @@
 file	line	was	became	reason
 adopt.lsrk	39	>	>=	At n equal to capacity gd_decimal has an empty destination and returns zero before writing. Both paths return GD_NONE with identical bytes.
 digest.lsrk	39	r.code!=0	false	gd_blob cannot clear an earlier failure. The following payload read still returns an error and the same invalid digest before using either range.
+errors.lsrk	11	>	>=	At equality gd_hex16 receives an empty tail. It returns zero without writing, so both versions return GD_NONE after writing only the same prefix.
+inspect.lsrk	35	r.error!=0 or r.pos>=at	false	After an error all further event counts read zero. Once pos reaches at, advancing past a count cannot reach a name prefix at that earlier offset. Both routes return false.
+inspect.lsrk	38	>=	>	Equality gives a difference of zero. A difference of thirteen already requires a strictly greater offset.
+parse.lsrk	86	>	>=	The previous line returns DuplicateResource on equality. Only unequal ids reach this ordering check.
 write.lsrk	108	n==GD_NONE	false	gc_saves_capabilities opens a count at this same offset before reading frames. gd_open propagates GD_NONE and returns gc_lz_full without a write.
-errors.lsrk	5	>	>=	At equality gd_hex16 receives an empty tail. It returns zero without writing, so both versions return GD_NONE after writing only the same prefix.
+write.lsrk	9	packed.status==GC_BLOCK_FULL	false	Compression reports Full only below four bytes or below an emission end strictly smaller than the raw length. The fallback gd_bytes therefore also returns GD_NONE before writing.
