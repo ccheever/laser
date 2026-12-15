@@ -185,3 +185,13 @@ pub fn test_gc_views_around_progress() -> bool:
 	c[4]=0
 	if gc_sim_advance_around(edit cursor: c.as_mut_slice(), effective: 3, tick: 1, paused: false, proceed: false)!=9: return false
 	return gc_views_readers(last: false, only_last: true, paused: true, duplicate: true, effective: 2)==2
+
+fn gc_views_replay_extent(data: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<data.len/16:
+		let at=i*16
+		let size=f32_from_bits(data.read_u32_le(at))
+		let first=f32_from_bits(data.read_u32_le(at+4))
+		let last=f32_from_bits(data.read_u32_le(at+8))
+		if f32_to_bits(gc_views_extent(size:, first:, last:))!=data.read_u32_le(at+12): return false
+	return true

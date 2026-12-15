@@ -33,3 +33,21 @@ pub fn sw_read_chunk(offset, length, have, room, header: u64, edit plan: Slice[u
 	plan[2]=have+take
 	if left==take: return 2
 	return 1
+
+// Per-call meter holds charged bytes, the start and a sticky stall.
+// No charge is installed before the read completes successfully.
+@export_abi
+pub fn sw_read_begin(edit meter: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if meter.len!=3: return false
+	meter[1]=meter[0]
+	meter[2]=0
+	return true
+
+@export_abi
+pub fn sw_read_complete(edit meter: Slice[u64], count: u64, complete: bool) -> bool:
+	facets no_gc, fuel
+	if meter.len!=3: return false
+	meter[0]+=count
+	if not complete: meter[2]=1
+	return complete

@@ -6,6 +6,11 @@ import re
 import subprocess
 
 edits = [
+    ('readtext', 'n=gd_blob(edit r:, src:, text: true)', 'n=gd_blob(edit r:, src:, text: false)'),
+    ('readprogress', 'if arg==as_u64(pos):', 'if arg!=as_u64(pos):'),
+    ('readspan', 'op: op-11, size: arg', 'op: op-11, size: 0'),
+    ('readcap', 'if as_u64(n)>arg:', 'if as_u64(n)>=arg:'),
+    ('readscalar', 'return gd_inspect(src:, kind: op, pos:)', 'return gd_inspect(src:, kind: 1, pos:)'),
     ('depth', 'parent:, depth: 0)', 'parent:, depth: p/8)'),
     ('record', 'if container==15 or container==17:', 'if container!=15 or container==17:'),
     ('project', 'payload: c.payload.first,', 'payload: 0,'),

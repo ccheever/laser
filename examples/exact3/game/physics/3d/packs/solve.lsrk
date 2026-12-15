@@ -1,0 +1,50 @@
+// Contact lanes are independent. Finish the two normal stages before
+// taking tangents in natural order. Reassociation is a test fault used
+// by the pinned comparison, selected only by its seeded invocation.
+fn p3_pack_rhs(seed: f32, s: P3RowSoft, reassociate: bool) -> f32:
+	if reassociate: return seed-(s.mass*(s.speed+s.bias)+s.decay*seed)
+	return p3_row_rhs(seed:, s:)
+
+fn p3_pack_stage(lane: P3PackLane, edit w: P3RowWork, c: P3RowLimit, start: u32, relax, reassociate: bool) -> u64:
+	let row=lane.row
+	let i=p3_row_id(order: lane.slot, i: start)
+	let j=p3_row_id(order: lane.slot, i: start+1)
+	let p=p3_row_slot(w:, i:)
+	let q=p3_row_slot(w:, i: j)
+	var cross=w.coupling.x
+	if start==2: cross=w.coupling.y
+	if i==j: cross=0.0
+	let first=p3_row_enabled(row:, p:, slop: w.slop, relax:)
+	let second=i!=j and p3_row_enabled(row:, p: q, slop: w.slop, relax:)
+	var a=p.kn*p.j
+	var b=q.kn*q.j
+	if second: a=a+cross*q.j
+	if first: b=b+cross*p.j
+	let si=p3_row_soft(row:, w:, p:, c:, s: row.coeff, held: a, relax:)
+	let sj=p3_row_soft(row:, w:, p: q, c:, s: row.coeff, held: b, relax:)
+	let x=p3_pack_rhs(seed: a, s: si, reassociate:)
+	let y=p3_pack_rhs(seed: b, s: sj, reassociate:)
+	let result=p3_row_block(p:, q:, first:, second:, si:, sj:, x:, y:, cross:, lower: 0.0)
+	let du=result.x-p.j
+	var dv: f32=0.0
+	let low=p3_row_store(edit w:, i:, p: p3_row_update(p:, value: result.x))
+	if i!=j:
+		dv=result.y-q.j
+		let high=p3_row_store(edit w:, i: j, p: p3_row_update(p: q, value: result.y))
+	let wa=p3_row_combine(a: p.na, b: q.na, x: du, y: dv)
+	let wb=p3_row_combine(a: p.nb, b: q.nb, x: du, y: dv)
+	let ok=p3_row_push(edit w:, impulse: gm_v3_scale(a: w.n, k: du+dv), wa:, wb:)
+	var visits: u64=0
+	if first: visits=visits+1
+	if second: visits=visits+1
+	return visits
+
+fn p3_pack_solve(lane: P3PackLane, edit w: P3RowWork, c: P3RowLimit, relax, reassociate: bool) -> u64:
+	facets fuel
+	var visits: u64=0
+	for stage in 0..<2:
+		if stage*2>=lane.row.count: break
+		visits=visits+p3_pack_stage(lane:, edit w:, c:, start: stage*2, relax:, reassociate:)
+	for i in 0..<lane.row.count:
+		visits=visits+p3_row_friction(row: lane.row, edit w:, i:)
+	return visits

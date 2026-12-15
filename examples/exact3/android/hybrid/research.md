@@ -215,3 +215,14 @@ with Cargo verbose output. Despite the profile-wide dev summary, both
 the exact_android and compare rustc invocations carried `-C opt-level=3`.
 The nine-pair medians were 1.783 ms for Rust and 8.781 ms for K.
 Every pair again had the same checksum and zero Rust allocator bytes.
+
+## Joining the groups
+
+The generated reader in oracle/shared.py accepts each frozen record
+by value. A second sibling imports both the record and that reader.
+It builds the record with a distinct integer for each field. All 31
+passed the three test arms. Native and wasm32 compiled the same graph.
+The four sums independently produced LSR0101 and LSR0203 as imports.
+Joining their consumers in scratch passed all four cases. Private
+scene helpers and the single-library export rule still require joining
+bodies. All original shared names and layouts remain intact.
