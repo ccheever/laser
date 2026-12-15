@@ -65,7 +65,7 @@ def case(op, *v):
 
 
 def replay(vectors):
-    tests = [Path(__file__).with_name(name).read_text() for name in ('private.lsrk', 'ownership.lsrk', 'interruptions.lsrk')]
+    tests = [Path(__file__).with_name(name).read_text() for name in ('private.lsrk', 'ownership.lsrk', 'interruptions.lsrk', 'limits.lsrk')]
     for i, line in enumerate(vectors.splitlines()):
         tests.append(f'pub fn test_gc_history_{i}() -> bool:\n')
         tests.extend('\t' + s + '\n' for s in case(*line.split()))

@@ -1,0 +1,120 @@
+// Check vacant fields individually. No part of a prior simulation or
+// pending restore can be inherited through an empty slot.
+pub fn test_gc_history_empty_state() -> bool:
+	var s=gc_history_vacant()
+	let c=s.state
+	if c.clock.seed!=0 or c.clock.tick!=0 or c.identity.logic!=0 or c.identity.content!=0: return false
+	if c.folded or c.args_paused or c.history.stamp!=0 or c.recording!=0: return false
+	if s.presentation.stamp!=0 or s.origin.stamp!=0 or s.origin_tick!=0 or not s.stale: return false
+	if s.view_edits!=0 or s.edit_serial!=0 or s.confirmed!=0 or s.left!=0 or s.revision!=0: return false
+	if s.poison!=0 or s.store_fault!=0 or s.quarantined or s.paused or s.fork or s.holding: return false
+	if s.trace.first!=0 or s.trace.count!=0: return false
+	let job=gc_history_idle()
+	return not job.active and job.edits==0 and job.origin.stamp==0 and job.presentation.stamp==0
+
+pub fn test_gc_history_all_roots() -> bool:
+	var words: FixedArray[u64, 13]=fixed_new()
+	let pins=words.as_mut_slice()
+	var c=gc_history_empty()
+	c.store=gc_history_allocate(edit pins:)
+	c.resources=gc_history_allocate(edit pins:)
+	c.args=gc_history_allocate(edit pins:)
+	c.queued=gc_history_allocate(edit pins:)
+	c.content=gc_history_allocate(edit pins:)
+	c.content_args=gc_history_allocate(edit pins:)
+	c.outbox=gc_history_allocate(edit pins:)
+	c.pending=gc_history_allocate(edit pins:)
+	c.moves=gc_history_allocate(edit pins:)
+	c.anchors=gc_history_allocate(edit pins:)
+	c.capabilities=gc_history_allocate(edit pins:)
+	c.queued_log=gc_history_allocate(edit pins:)
+	c.schema=gc_history_allocate(edit pins:)
+	var job=gc_history_retire(c)
+	for i in 0..<13:
+		let h=gc_history_next_release(edit pins:, edit job:)
+		if h.slot!=i or h.generation!=1: return false
+		if not gc_history_released(edit pins:, edit job:, h:, ok: true): return false
+		if pins[i]!=4294967296: return false
+	var stale=gc_history_retire(c)
+	if gc_history_next_release(edit pins:, edit job: stale).generation!=0 or not stale.quarantined: return false
+	pins[0]=18446744069414584320
+	let reused=gc_history_allocate(edit pins:)
+	if reused.slot!=1 or reused.generation!=2: return false
+	if gc_history_refs(pins: pins.tail(0), h: GcHandle(slot: 13, generation: 1))!=0: return false
+	pins[0]=1
+	return gc_history_refs(pins: pins.tail(0), h: gc_history_nil())==0
+
+pub fn test_gc_history_checkpoint_limits() -> bool:
+	facets fuel
+	var costs: FixedArray[u64, 1]=fixed_new()
+	var words: FixedArray[u64, 1]=fixed_new()
+	let pins=words.as_mut_slice()
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var c=s.state
+	c.recording=1
+	c.store=gc_history_allocate(edit pins:)
+	s.state=c
+	var cp=gc_sim_checkpoint(edit pins:, s:)
+	var child=gc_history_vacant()
+	pins[0]=8589934591
+	if gc_checkpoint_open(edit pins:, edit serial:, cp:, edit child:)!=6 or serial!=2: return false
+	let failed=gc_sim_fork(edit pins:, edit serial:, parent: s, costs: costs.as_slice().take(0), budget: GcForkBudget(ticks: 4, bytes: 42), edit child:)
+	if failed.status!=6 or child.fork or child.left!=0: return false
+	pins[0]=4294967298
+	if gc_checkpoint_open(edit pins:, edit serial:, cp:, edit child:)!=0 or child.state.recording!=0: return false
+	child.poison=3
+	var unused=gc_history_vacant()
+	let poisoned=gc_sim_fork(edit pins:, edit serial:, parent: child, costs: costs.as_slice().take(0), budget: GcForkBudget(ticks: 4, bytes: 42), edit child: unused)
+	if poisoned.status!=7 or poisoned.value!=0 or poisoned.slot!=0 or poisoned.budget!=42: return false
+	var job=gc_history_idle()
+	cp.trace=GcSpan(first: 1, count: 2)
+	if gc_sim_restore(edit pins:, edit serial:, edit s:, cp:, rows: b"xx", edit job:)!=6: return false
+	cp.trace=GcSpan(first: 1, count: 1)
+	if gc_sim_restore(edit pins:, edit serial:, edit s:, cp:, rows: b"xx", edit job:)!=6: return false
+	if gc_checkpoint_release_inputs(edit cp:, rows: b"xx", through: 0): return false
+	if cp.trace.first!=1 or cp.trace.count!=1 or job.active or pins[0]!=4294967299: return false
+	if not gc_checkpoint_release_inputs(edit cp:, rows: b"xx", through: GC_HISTORY_NONE): return false
+	if cp.trace.first!=2 or cp.trace.count!=0 or not gc_history_range(rows: b"xx", span: cp.trace): return false
+	let first=gc_checkpoint_drop(edit cp:)
+	let second=gc_checkpoint_drop(edit cp:)
+	if first.state.store.generation!=1 or second.state.store.generation!=0: return false
+	return gc_sim_restore(edit pins:, edit serial:, edit s:, cp:, rows: b"", edit job:)==1 and not job.active
+
+pub fn test_gc_history_resume_origin() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 1]=fixed_new()
+	let pins=words.as_mut_slice()
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var cp=gc_sim_checkpoint(edit pins:, s:)
+	cp.trace=GcSpan(first: 0, count: 2)
+	s.origin=cp.presentation
+	s.origin_tick=s.state.clock.tick
+	s.presentation=gc_history_issue(edit serial:)
+	s.stale=false
+	var job=gc_history_idle()
+	if gc_sim_restore(edit pins:, edit serial:, edit s:, cp:, rows: b"", edit job:)!=0: return false
+	if serial!=3 or job.presentation.stamp!=3 or not s.stale or s.trace.first!=0 or s.trace.count!=0: return false
+	if s.state.recording!=0 or not job.active: return false
+	if gc_history_restore_done(edit s:, edit job:, ok: true, fault: 1): return false
+	if job.active or not s.quarantined or s.store_fault!=1: return false
+	let closed=gc_history_close(edit s:)
+	if not closed.quarantined or s.presentation.stamp!=0: return false
+	s=gc_history_fixture(edit serial:)
+	if gc_history_close(edit s:).quarantined: return false
+	s=gc_history_fixture(edit serial:)
+	s.store_fault=1
+	return gc_history_close(edit s:).quarantined
+
+pub fn test_gc_history_unexpected_completion() -> bool:
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var job=gc_history_idle()
+	job.active=true
+	if gc_history_restore_done(edit s:, edit job:, ok: false, fault: 1): return false
+	if not job.active or s.quarantined or s.store_fault!=0: return false
+	job.active=false
+	s.poison=3
+	if gc_history_restore_done(edit s:, edit job:, ok: false, fault: 1): return false
+	return not s.quarantined and s.store_fault==0
