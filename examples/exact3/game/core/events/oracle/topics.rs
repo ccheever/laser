@@ -115,3 +115,22 @@ fn logical_contacts() {
         println!("ANCHOR {} {ok}",hex(&v));
     }
 }
+
+#[test]
+fn capsule_cases(){
+    use exact_game_core::{InputEvent, InputKind, Inbound, Tick, development::capsule_input};
+    for kind in [
+        InputKind::Message(Inbound{topic:"exact.dev/".into(),payload:vec![0]}),
+        InputKind::Message(Inbound{topic:"exact.dev?".into(),payload:vec![]}),
+        InputKind::Arguments(b"exact.dev/".to_vec()),
+    ] {
+        let event=InputEvent{at:Tick(0),player:Player(0),kind};
+        let code=capsule_input(&event).err().map(|e|e.data.code).unwrap_or("");
+        let (tag,topic)=match event.kind{
+            InputKind::Message(m)=>(5,m.topic),
+            InputKind::Arguments(b)=>(4,String::from_utf8(b).unwrap()),
+            _=>unreachable!(),
+        };
+        println!("CAP {} {} {}",hex(topic.as_bytes()),tag,if code.is_empty(){0}else{code[1..].parse::<u32>().unwrap()});
+    }
+}

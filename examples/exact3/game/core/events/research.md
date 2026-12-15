@@ -26,3 +26,41 @@ transition, visibility and lookup. K validates ordered unique live slots,
 retains the original anchor and owner on moves, and compacts on release.
 The shared data text source already in base/join provides UTF-8 and copy.
 The general Data protocol is specialized locally to the event layouts.
+
+The admission harness wraps the original private method in a disposable
+copy. It only records the incoming and outgoing vectors and the size of
+the decoded argument prefix. In the first trace, 967 admissions matched
+natively and in Wasm, including fault injections. Deduplication left
+586 small admissions for three-arm replay. Large frames up to the
+8,192-message case run through both target ABIs. The work bound tests
+remain in the Rust suite. Admission indexes immutable packet offsets in
+borrowed scratch. K owns grouping, ordering, suppression, retention and
+publication length. Rust still holds decoded objects across the ABI.
+
+## State and validation
+
+The input adapter uses one K transaction for every tick. Scratch rows
+hold class, player, payload offset, auxiliary offset and flags. Previous
+and current held bits distinguish a released key from a tap during
+pause. Immutable bytes supply strings, coordinates and messages. The
+retained queue is copied once. Each message and sample is compared in
+order. An unpublishable candidate returns a zero length. Cancellation
+of a candidate only requires dropping the borrowed scratch. Committed
+payload handles use batch generations. A generation exhausted at the
+u32 maximum retires the store.
+
+The save operation recognizes legacy version 3 and the current optional
+move/anchor tail. The hash operation frames body bytes for the surrounding
+hasher. Validating press names uses a 256-entry scratch table per player,
+with exact byte comparisons. K performs the tick decision and all input
+fault branches in its scope. History and queue still inject their own
+faults. The work counters describe semantic rows and comparisons. They
+exclude transporting the frame and repeating Data encoding across the ABI.
+Full frames scale with retained bytes, including ticks without due events.
+The sorted insertion representation can move many rows for reverse-order
+keys. No integrated speed claim follows from the prefix timing.
+
+A first integration with the save path exceeded the content test's
+allocation bound. The original failure was "header mutation 56 allocated
+129 times, past the fixed bound of 128". Inline scratch for small sections
+and short circuiting delivery checks avoid that extra work on normal loads.
