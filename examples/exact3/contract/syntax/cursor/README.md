@@ -141,3 +141,23 @@ a separate slice of edit triples. Each triple identifies a start token,
 end token and replacement text ID. Store the returned message bytes
 at the diagnostic's index. No diagnostic or edit index advances until
 both rows and the message fit.
+
+## Pending calls at file close
+
+Pass cs_p_finish_calls the declared function, shape and action names
+and the hidden names as byte-range pairs into text. Each pending call
+has five words. The name range comes first, then an in-block flag
+and a half-open range of pending edit IDs. Place the free calls first
+and methods second. The host flag means at least one component lists
+members files. The plan index identifies the call and its original
+span. Loan one plan word per call and a separate edit order with any
+pre-existing edits first.
+
+A CS_CALL_FORM plan publishes the free-call error and appends its
+edits. CS_CALL_SHADOW requests a new method diagnostic. A later
+decision preserves the call's in-block flag and either the original
+free-call error or the message from cs_p_shadow_message. Send the
+latter with if_action set. CS_CALL_SKIP discards an entry. Emit
+retired errors between the free-call and method diagnostics, then
+order the complete file errors. On insufficient space preserve the
+input counts and retry with fresh output loans.

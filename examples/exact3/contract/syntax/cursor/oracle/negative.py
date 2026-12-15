@@ -80,6 +80,12 @@ seeds=[
     ('retired_when','replacement.len==2 and','replacement.len==3 and','retired'),
     ('retired_edit','edits[i+2]=replacement_id','edits[i+2]=token','retired'),
     ('retired_budget','p.edits>=edits.len/3','p.edits>edits.len/3','retired'),
+    ('hidden_free','known or cs_p_name_present','known and cs_p_name_present','resolve'),
+    ('deferred','host or calls[j+2]!=0','host and calls[j+2]!=0','resolve'),
+    ('shadow','plans[i]=CS_CALL_SHADOW','plans[i]=CS_CALL_FORM','resolve'),
+    ('length_property','if name.len!=6 or','if name.len!=5 or','resolve'),
+    ('call_edits','order[written]=k','order[written]=k+1','resolve'),
+    ('call_retry','if n>plans.len or','if n>=plans.len or','cursor_call_order'),
 ]
 for name,old,new,test in seeds:
     assert tests.count(old)==1,old

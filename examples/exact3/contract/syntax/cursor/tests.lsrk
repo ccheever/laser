@@ -190,3 +190,28 @@ pub fn test_cs_cursor_invalid_margin() -> bool:
   if split.status!=CS_OK or split.value!=CS_NONE or p.lines!=2: return false
   let reversed=cs_p_margin_value(edit p:, src:, edit lines: lines.as_mut_slice(), start:, end: cs_span_at(line: 1, col: 1, end_col: 1, source_id: 0), edit at:, edit dst: dst.as_mut_slice())
   return reversed.status==CS_OK and reversed.value==CS_NONE and at.col==9
+
+pub fn test_cs_cursor_call_order() -> bool:
+  var calls: FixedArray[u32, 15]=fixed_new()
+  var keys: FixedArray[u32, 2]=fixed_new()
+  var plans: FixedArray[u32, 3]=fixed_new()
+  var order: FixedArray[u32, 3]=fixed_new()
+  var p=cs_p_init(1)
+  p.free=2
+  p.methods=1
+  calls[1]=1
+  calls[3]=3
+  calls[4]=5
+  calls[6]=1
+  calls[8]=8
+  calls[9]=9
+  calls[11]=1
+  calls[12]=1
+  let short=cs_p_finish_calls(edit p:, text: b"a", declared: keys.as_slice(), hidden: keys.as_slice(), calls: calls.as_slice(), host: false, edit plans: plans.as_mut_slice().take_mut(2), edit order: order.as_mut_slice())
+  if short.status!=CS_TOKEN_FULL or p.free!=2 or p.methods!=1: return false
+  let full=cs_p_finish_calls(edit p:, text: b"a", declared: keys.as_slice(), hidden: keys.as_slice(), calls: calls.as_slice(), host: false, edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice().take_mut(2))
+  if full.status!=CS_TOKEN_FULL or p.free!=2 or p.methods!=1 or p.edits!=0: return false
+  let ok=cs_p_finish_calls(edit p:, text: b"a", declared: keys.as_slice(), hidden: keys.as_slice(), calls: calls.as_slice(), host: false, edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice())
+  if ok.status!=0 or ok.value!=3 or p.edits!=3: return false
+  if plans[0]!=CS_CALL_FORM or plans[1]!=CS_CALL_FORM or plans[2]!=CS_CALL_METHOD_LATER: return false
+  return order[0]==3 and order[1]==4 and order[2]==8

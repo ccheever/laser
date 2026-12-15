@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    resolve_calls();
     margin_values();
     arguments();
     declarations();
@@ -729,4 +730,54 @@ fn margin_values() {
     }
     std::fs::write("retired.bin", out).unwrap();
     println!("6 retired view vectors");
+}
+
+fn resolve_calls() {
+    let mut out = vec![];
+    let mut count = 0;
+    for name in ["trim", "length", "lengths", "startsWith"] {
+        for flags in 0..32 {
+            let method = flags & 16 != 0;
+            let in_block = flags & 8 != 0;
+            let host = flags & 4 != 0;
+            let hidden = flags & 2 != 0;
+            let declared = flags & 1 != 0;
+            let (errors, deferred, edits) =
+                parser::resolve_capture(name, declared, hidden, host, in_block, method);
+            assert!(errors.len() + deferred.len() <= 1);
+            let (mode, message) = if let Some(e) = errors.first() {
+                let mode = match e.id {
+                    "syntax-method-form" => 1,
+                    "syntax-method-shadowed" => 2,
+                    id => panic!("{id}"),
+                };
+                (mode, e.message.as_str())
+            } else if let Some(d) = deferred.first() {
+                assert_eq!(d.name, name);
+                assert_eq!(d.in_block, in_block);
+                assert_eq!(
+                    d.error.id,
+                    if d.if_action {
+                        "syntax-method-shadowed"
+                    } else {
+                        "syntax-method-form"
+                    }
+                );
+                (if d.if_action { 4 } else { 3 }, d.error.message.as_str())
+            } else {
+                (0, "")
+            };
+            if !edits.is_empty() {
+                assert_eq!(edits, ["first", "second"]);
+            }
+            text(&mut out, name);
+            put(&mut out, flags);
+            put(&mut out, mode);
+            put(&mut out, edits.len());
+            text(&mut out, message);
+            count += 1;
+        }
+    }
+    std::fs::write("resolve.bin", out).unwrap();
+    println!("{count} resolution vectors");
 }

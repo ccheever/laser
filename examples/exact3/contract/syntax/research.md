@@ -439,3 +439,15 @@ Lean certified 1,118 of 2,077 sites and retained 959 checks.
 
 [observed] Base 004 passed the same 61 focused lexer and 43 cursor tests
 across optimized native, forced sanitizers and Pilot.
+
+[observed] With base 004 and call resolution, verification certified
+1,148 of 2,125 sites and retained 977 checks. All 45 three-arm tests
+passed. A test-only projection inserts a pending free call or method
+before the original parser reads declarations, then records the real
+file's errors, deferred entries and replacement order. Four spellings
+crossed with all 32 combinations of declaration, hidden name, members
+file host, in-block and method flags gave 128 cases. The free-call
+message comes from the caller. The K pass selects the disposition,
+writes method-shadowing messages and appends edit IDs. A capacity
+test retries three calls after the last edit exhausts its loan. The
+expression group still needs to produce these calls in integrated K.
