@@ -116,7 +116,7 @@ pub fn cli_publish_plan_output(edit cursor: Slice[u32], rows: Slice[u32], locks:
 
 @export_abi
 pub fn cli_publish_slot_valid(name: Slice[u8]) -> bool:
-	if name.len<=CLI_PUB_PREFIX.len or not name.eq_at(0,CLI_PUB_PREFIX): return false
+	if name.len<=CLI_PUB_PREFIX.len or not cli_pub_match_at(s: name,offset: 0,word: CLI_PUB_PREFIX): return false
 	for i in CLI_PUB_PREFIX.len..<name.len:
 		let b=name[i]
 		if b==45 or (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122): continue

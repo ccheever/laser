@@ -262,3 +262,16 @@ pub fn test_cli_publish_scan_envelope() -> bool:
 	c[2]=0xffffffffffffffff
 	rep[2]=c[2]
 	return cli_surface_scan(edit state: c.as_mut_slice(),path: b"",best: b"",reply: rep.as_slice(),edit request: next_request.as_mut_slice())==7
+
+pub fn test_cli_publish_dynamic_needles() -> bool:
+	let word=b"token"
+	if cli_pub_match_at(s: b"a tokeN",offset: 2,word:): return false
+	if not cli_pub_match_at(s: b"a token",offset: 2,word:): return false
+	if cli_pub_match_at(s: b"a toke",offset: 2,word:): return false
+	if cli_pub_match_at(s: b"",offset: 1,word: b""): return false
+	if not cli_pub_match_at(s: b"x",offset: 1,word: b""): return false
+	if cli_pub_eq(a: b"Token",b: word): return false
+	if cli_pub_get(s: b"{\"Token\":1,\"token\":2}",obj: 0,key: word)!=19: return false
+	if cli_pub_is(s: b"false",at: 0,token: word): return false
+	if cli_publish_slot_valid(b".exact-publicatioN-a"): return false
+	return cli_publish_slot_valid(b".exact-publication-a")

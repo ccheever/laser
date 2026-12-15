@@ -146,7 +146,11 @@ def replay():
 def build():
     run(1,'snapshot',['python3',root/'../../../base/refresh.py','vendor/base'],root)
     code=source(root)
+    declarations=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code,re.M)
+    assert len(declarations)==len(set(declarations)), 'duplicate name in joined K'
+    results['joined_declarations']=len(declarations)
     (work/'publisher.lsrk').write_text(code)
+    run(1,'check_join',[laser,'check','publisher.lsrk'])
     run(1,'native',[laser,'build','publisher.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libpublisher.a'])
     tests=code+'\n'+replay()
     (work/'tests.lsrk').write_text(tests)
