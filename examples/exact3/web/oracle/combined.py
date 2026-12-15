@@ -10,8 +10,11 @@ import sys
 import traceback
 
 from join import build
+from offline import restrict
 
 env = os.environ
+if env.get('WEB_NO_NETWORK')=='1':
+    restrict()
 work = Path(env['TMPDIR'])
 with open('GROUPS.tsv') as stream:
     rows = list(csv.DictReader(stream, delimiter='\t'))
@@ -90,7 +93,11 @@ def attempt(name, action):
     except Exception as error:
         traceback.print_exc()
         code = 1
-        report['failures'].append(f'{name}: {error}')
+        message = str(error).replace(str(Path.cwd()), '$WEB')
+        for key in ('TMPDIR','LASER','RUST_TREE','CARGO_TARGET_DIR','HOME'):
+            if key in env:
+                message = message.replace(env[key], '$'+key)
+        report['failures'].append(f'{name}: {message}')
     report['checks'][name] = code
     if code:
         report['failures'].append(f'{name}: exit {code}')
