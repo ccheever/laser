@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
 import re
@@ -93,7 +94,7 @@ receipt = {
     'exact3_pin': text('exact3-pin'),
     'compiler_pin': text('compiler-pin'),
     'host': {'system': platform.system(), 'release': platform.release(),
-             'machine': platform.machine(), 'rust': command('rustc', '--version'),
+             'machine': platform.machine(), 'rust': subprocess.check_output(['rustc', '--version'], text=True, cwd=Path(os.environ['RUST_TREE']) / 'game').strip(),
              'clang': command('clang', '--version').splitlines()[0],
              'node': command('node', '--version'), 'bun': command('bun', '--version')},
     'entry': './check.sh',

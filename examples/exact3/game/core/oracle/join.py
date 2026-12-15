@@ -67,8 +67,13 @@ assert all(files[f'game/core/{p}'] == int(n) for who, p, _, n in rows)
 (out / 'sources.json').write_text(json.dumps([str(p.relative_to(g)) for p in sources]))
 with (out / 'joined.lsrk').open('w') as stream, (out / 'locations').open('w') as locations:
     line = 1
+    declared = {}
     for path in sources:
         s = path.read_text().rstrip('\n') + '\n'
+        for name in re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', s, re.M):
+            if name in declared:
+                raise ValueError(f'duplicate {name} in {path.relative_to(g)} and {declared[name]}')
+            declared[name] = path.relative_to(g)
         print(line, path.relative_to(g), file=locations)
         stream.write(s)
         line += s.count('\n')
