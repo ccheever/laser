@@ -16,5 +16,4 @@ fn main() {
         "pub const SPRITE:Publication<Sprite>=Publication::named({:?});",
         label(2)
     );
-    println!("pub const SPRITE_NAME:&str={:?};", label(2));
 }

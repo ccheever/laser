@@ -7,6 +7,7 @@ from replay import replay
 from mutate import refuse
 from harvest import harvest
 from overlay import install
+from runtime import observe, report, coverage
 
 here = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
@@ -128,12 +129,19 @@ def trace(game,adapted):
     assert canvas==Path('oracle/canvas.txt').read_text()
     return rows,canvas,example(game,'canvas2d_schema')
 
+def edge_cases(game):
+    shutil.copyfile('oracle/edges.rs',game/'web/examples/edges.rs')
+    values=example(game,"edges")
+    assert values==Path("oracle/edges.txt").read_text(),values
+    return len(values.splitlines())
+
 def wasm(game,name):
     os.environ["WEB_LINK_DIR"]=str(work/"wasm")
     run('cargo','build','--offline','--locked','--target','wasm32-unknown-unknown','--release','-p','exact-game-web','--example','canvas2d_wasm',cwd=game)
     shutil.copyfile(Path(os.environ["CARGO_TARGET_DIR"])/"wasm32-unknown-unknown/release/examples/canvas2d_wasm.wasm",work/name)
 
 stage(2)
+log["coverage"]=coverage(here.parents[1] if here.parents[1].name=="exact3" else here,ref)
 os.environ["WEB_ABI"]=str(work/"abi/web.rs")
 run("rustc","--edition","2021","-O","-L","native=.","-l","static=web",here/"oracle/unicode.rs","-o","unicode")
 unicode_result=run("./unicode")
@@ -142,6 +150,7 @@ log["unicode_scalars"]=int(unicode_result.split()[0])
 del os.environ["WEB_ABI"]
 stock=workspace('stock')
 original=integration(stock)
+log['stock_edges']=edge_cases(stock)
 log['stock_tests']=len(original)
 shutil.copyfile('oracle/stamp.rs',stock/'web/examples/stamp.rs')
 stamp=example(stock,'stamp','--','../..')
@@ -193,11 +202,15 @@ os.environ["WEB_ABI"]=str(work/"abi/web.rs")
 run("rustc","--edition","2021","-L","native=.","-l","static=web",here/"oracle/canvas/constants.rs","-o","constants")
 (work/"constants.rs").write_text(run("./constants"))
 install(adapt,work)
+os.environ["WEB_ABI"]=str(observe(work))
 os.environ["WEB_LINK_DIR"]=str(work)
 assert integration(adapt)==original
 log.update(tests=len(original),names=original)
+log['linked_edges']=edge_cases(adapt)
 assert trace(adapt,True)==(rows,canvas,schema)
 log.update(trace_rows=len(rows.splitlines()),canvas_replay=1,canvas_schema=1)
+log.update(report(work,src))
+print('Outside native trace',log['outside_native_trace'])
 wasm(adapt,'browser.wasm')
 calls=run('node',here/'oracle/browser.mjs')
 print(calls)
