@@ -1,10 +1,11 @@
 ## For the lead
 
-Please remove the two semantics duplicates
-from plan/coverage.csv under R6. The assigned rows live in
-semantics/coverage.csv. The independent audit specifies wc -l, which
-gives 244 and 1,499. The parent still uses 245 and 1,500. This group
-cannot change the parent. The join uses schema/wire, schema/rows,
+The independent audit found plan/src/components.rs and plan/src/lib.rs
+in both semantics/coverage.csv and your plan/coverage.csv (lines 18 and
+22). The merge at aa1a78cb3 resolves the duplicates. Please keep only
+the group rows in coverage.csv files. Your aggregate.csv reports 245
+and 1,500. The assigned wc -l counts are 244 and 1,499.
+The join uses schema/wire, schema/rows,
 generated/constants and generated/typed, with texts/requests directly
 after texts/hour. The evidence file is written in scratch. Its path
 is the last output line of a full check. Read the run's file there.

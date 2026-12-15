@@ -1,6 +1,12 @@
 // Extra differential calls on both Rust and the scratch adapter.
 use exact_plan::{asm::Asm, builder::PlanBuilder, *};
 fn main() {
+    let mut wide = PlanBuilder::new(0,0).finish().unwrap();
+    let stack = wide.stacks[0].clone();
+    for count in [65_535,65_536,65_537] {
+        wide.stacks.resize(count,stack.clone());
+        println!("stacks {count} {:?}",wide.validate_semantics());
+    }
     for e in error_cases() {
         println!("{e} | {e:?}");
     }
