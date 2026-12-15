@@ -160,3 +160,9 @@ pub fn test_cr_limits() -> bool:
 	var dst: FixedArray[u8, 2]=fixed_new()
 	if cr_typed(tag: 2, bits: 0, text: b"xy", edit dst: dst.as_mut_slice())!=-3: return false
 	return cr_typed(tag: 2, bits: 0, text: b"\xff", edit dst: dst.as_mut_slice())==-1
+
+pub fn test_cr_joined_json() -> bool:
+	// Missing hex reader or JSON step leaves the selected row at zero.
+	let escaped=b"{\"exact:\\u0065vent\":\"\\u6D77\",\"args\":[],\"n\":0.125}"
+	if not cr_named_case(s: escaped, expected: 1): return false
+	return not base_accept(b"{\"n\":1e400}")

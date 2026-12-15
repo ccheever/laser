@@ -107,12 +107,8 @@ section.update(vectors_sha256=digest(vectors), comparisons=vectors.count("if "))
 suite = Path("oracle/private.lsrk").read_text()+"\n"+vectors
 test = work/"test.lsrk"
 test.write_text(raw+suite)
-# The pinned compiler may accept undefined calls. Reject missing pieces
-# of the join explicitly, including calls in conditions.
-functions=set(re.findall(r"(?m)^(?:pub )?(?:record|fn) (\w+)",raw+suite))
-builtins=set("fixed_new clz64 as_u32 as_u64 as_i32 as_i64 as_u8 f64_from_bits f32_from_bits f64_to_bits i64_to_f64 f64_to_i64_sat f32_to_bits f64_to_f32 f32_to_f64 clz32".split())
-calls=set(re.findall(r"(?<![.\w])(\w+)\(",re.sub(r"//.*","",raw+suite)))
-assert not calls-functions-builtins, calls-functions-builtins
+from audit import audit
+report["audit"]=audit(raw+suite)
 verdict=json.loads(run(laser,"test",test,"--json"))
 assert verdict["ok"] and verdict["passed"]==suite.count("pub fn test_")>0
 assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
