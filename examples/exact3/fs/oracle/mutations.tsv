@@ -70,3 +70,7 @@ stream	interrupted read	if err==13: return 1	if err==14: return 1
 failure	quota payload	efs_ErrorBody.Quota: return tag|as_u64(gr_NONE)	efs_ErrorBody.Quota: return tag|as_u64(0)
 failure	capability index	if status==11: id=6	if status==11: id=3
 denied	permission result	if allowed: return 0	if not allowed: return 0
+leased	provider access	if not copy and (efs_required(op)&2)!=0	if copy and (efs_required(op)&2)!=0
+leased	lease name boundary	layout[1]=end	layout[1]=0
+leased	selected remove	or op==6: return 101	or op==7: return 101
+leased	missing leaf	relative.len==0 and op>=1	relative.len==0 and op>=2

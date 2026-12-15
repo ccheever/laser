@@ -60,6 +60,7 @@ fn main() {
     paths::publication();
     more::completions();
     grant::failures();
+    policy::lease_table();
 }
 
 #[cfg(not(bench))]

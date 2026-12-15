@@ -729,3 +729,87 @@ pub fn test_efs_failure_11() -> bool:
 	facets no_gc
 	let view=efs_failure_view(status: 12,family: 0,length: 10)
 	return (view>>32)==9 and as_u32(view)==4294967295 and efs_detail(denied: false,length: 37)==37
+pub fn test_efs_leased_0() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 0,relative: b"\x65\x6e\x74\x72\x79",name: b"",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 4,copy: false)==1 and efs_lease_request(op: 4,path: b"\x64\x6f\x63\x3a\x2f\x31",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==20
+pub fn test_efs_leased_1() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 0,relative: b"\x65\x6e\x74\x72\x79",name: b"",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 7,copy: false)==1 and efs_lease_request(op: 7,path: b"\x64\x6f\x63\x3a\x2f\x31",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==21
+pub fn test_efs_leased_2() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 0,relative: b"\x65\x6e\x74\x72\x79",name: b"",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 1,copy: false)==2 and efs_lease_request(op: 1,path: b"\x64\x6f\x63\x3a\x2f\x31",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==101
+pub fn test_efs_leased_3() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 2,relative: b"\x63\x68\x6f\x73\x65\x6e",name: b"\x61\x6c\x69\x61\x73",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 0,copy: false)==1 and efs_lease_request(op: 0,path: b"\x64\x6f\x63\x3a\x2f\x31\x2f\x61\x6c\x69\x61\x73",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==0
+pub fn test_efs_leased_4() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 2,relative: b"\x63\x68\x6f\x73\x65\x6e",name: b"\x61\x6c\x69\x61\x73",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 4,copy: false)==1 and efs_lease_request(op: 4,path: b"\x64\x6f\x63\x3a\x2f\x31\x2f\x61\x6c\x69\x61\x73",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==105
+pub fn test_efs_leased_5() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 2,relative: b"\x63\x68\x6f\x73\x65\x6e",name: b"\x61\x6c\x69\x61\x73",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 5,copy: false)==2 and efs_lease_request(op: 5,path: b"\x64\x6f\x63\x3a\x2f\x31\x2f\x61\x6c\x69\x61\x73",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==107
+pub fn test_efs_leased_6() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 2,relative: b"\x63\x68\x6f\x73\x65\x6e",name: b"\x61\x6c\x69\x61\x73",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 6,copy: false)==2 and efs_lease_request(op: 6,path: b"\x64\x6f\x63\x3a\x2f\x31\x2f\x61\x6c\x69\x61\x73",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==101
+pub fn test_efs_leased_7() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 2,relative: b"\x63\x68\x6f\x73\x65\x6e",name: b"\x61\x6c\x69\x61\x73",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 0,copy: false)==1 and efs_lease_request(op: 0,path: b"\x64\x6f\x63\x3a\x2f\x31\x2f\x77\x72\x6f\x6e\x67",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==101
+pub fn test_efs_leased_8() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 2,relative: b"\x63\x68\x6f\x73\x65\x6e",name: b"\x61\x6c\x69\x61\x73",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 0,copy: false)==1 and efs_lease_request(op: 0,path: b"\x64\x6f\x63\x3a\x2f\x31\x2f\x61\x6c\x69\x61\x73\x2f\x73\x75\x62",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==101
+pub fn test_efs_leased_9() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 1,relative: b"",name: b"",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 1,copy: false)==2 and efs_lease_request(op: 1,path: b"\x64\x6f\x63\x3a\x2f\x31\x2f\x64\x69\x72",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==104
+pub fn test_efs_leased_10() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 1,relative: b"",name: b"",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 6,copy: false)==2 and efs_lease_request(op: 6,path: b"\x64\x6f\x63\x3a\x2f\x31\x2f\x64\x69\x72",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==101
+pub fn test_efs_leased_11() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 1,relative: b"\x63\x68\x6f\x73\x65\x6e",name: b"",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 6,copy: false)==2 and efs_lease_request(op: 6,path: b"\x64\x6f\x63\x3a\x2f\x31\x2f\x64\x69\x72",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==101
+pub fn test_efs_leased_12() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 1,relative: b"\x63\x68\x6f\x73\x65\x6e",name: b"",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 10,copy: false)==1 and efs_lease_request(op: 10,path: b"\x64\x6f\x63\x3a\x2f\x31\x2f\x64\x69\x72\x2f\x66\x69\x6c\x65",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==22
+pub fn test_efs_leased_13() -> bool:
+	facets no_gc, fuel
+	var layout: FixedArray[u32,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	if not efs_lease_store(target: 1,relative: b"\x63\x68\x6f\x73\x65\x6e",name: b"",edit layout: layout.as_mut_slice(),edit storage: storage.as_mut_slice()): return false
+	return efs_provider(op: 6,copy: false)==2 and efs_lease_request(op: 6,path: b"\x64\x6f\x63\x3a\x2f\x31\x2f\x64\x69\x72\x2f\x66\x69\x6c\x65",layout: layout.as_slice(),storage: storage.as_slice(),limit: 16777216)==0
