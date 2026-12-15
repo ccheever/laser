@@ -275,3 +275,17 @@ The integration run in progress began with the preceding script provider
 (SHA-256 6646e7a9a2c2c8a966fd27b6e0289f891541c085241c91fddad3c389d8cc6dbe).
 The K sources in this group did not change. All seven base dependencies
 also match snapshot 007 byte for byte.
+
+[Independent stock controls](control.json) reproduced all five remaining
+route failures and all four library failures. Stock Rust had 86 passes
+and 21 ignored in the dependent, 451 passes and 117 ignored in the library.
+See [route output](oracle/reference-dependent-failure.txt) and
+[library output](oracle/reference-lib-failure.txt).
+
+The dimensions target runs a filtered copy of itself in a child process.
+Counting every result line would add one spurious pass. The collector
+now takes the outer summary of each Cargo target. The original and
+corrected counts agree on the scoped, module, route and library logs.
+The additional seeded_web_delivery_mutations_are_refused failure starts
+before any mutation. Four tests of the unmodified delivery.js copy
+exceeded Bun's 5,000 ms deadline.

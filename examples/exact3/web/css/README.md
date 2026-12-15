@@ -100,7 +100,7 @@ which named test threads returned from K. A passing binary alone cannot
 establish that every case reached a CSS function.
 
 Scaffolding includes 594 lines of Rust adapter, 404 of Rust fixtures and
-drivers, 837 of Python, 91 of JavaScript and 278 of K test helpers.
+drivers, 864 of Python, 91 of JavaScript and 278 of K test helpers.
 Generated bindings, these counts, vectors and unchanged vendor providers
 are excluded from ported source coverage.
 
