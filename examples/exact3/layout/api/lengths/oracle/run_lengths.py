@@ -21,7 +21,7 @@ def run(*args,cwd=root,env=None):
     return p.stdout
 
 def join():
-    files=['../shared.lsrk','../vendor/layout/unit/lib.lsrk',*['../core/'+x+'.lsrk' for x in ['budget','ratio','types','host']],*Path('SOURCES').read_text().split(),'oracle/probe.lsrk']
+    files=['../shared.lsrk','../vendor/layout/unit/lib.lsrk',*['../core/'+x+'.lsrk' for x in ['budget','ratio','types','host']],*Path('SOURCES').read_text().split(),'oracle/values.lsrk','oracle/probe.lsrk']
     return '\n'.join(Path(x).read_text() for x in files)
 
 def generate():
@@ -73,6 +73,8 @@ def main():
         run(laser,'build',src,'--target='+target,'--release','--lean',*flags)
     if 'build' in sys.argv: return
     data=generate()
+    (out/"vectors").write_bytes(data)
+    run("node","oracle/wasm.mjs",out/"lengths.wasm",out/"vectors")
     tests(data)
     path=Path('oracle/vectors.bin')
     if 'refresh' in sys.argv: path.write_bytes(data)

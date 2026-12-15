@@ -1,6 +1,7 @@
 @export_abi
 pub fn la_lengths_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	facets fuel
+	if src[0]==2: return la_lengths_arithmetic(src:, edit dst:)
 	if src[0]==1:
 		var s: FixedArray[u8, 256]=fixed_new()
 		for i in 1..<src.len:
