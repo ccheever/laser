@@ -55,7 +55,7 @@ assert stock==api
 other={key:one(r'(\d+) '+key,'build.log') for key in
        ['rollback pairs','field digests','SHA-256 IDs','numeric conversions','structural packets']}
 other_commands=['python3 oracle/'+p+'.py' for p in ['replay','packets','traces','large','lexemes','oversize','pages','limit','retained']]
-commands=['source oracle/stock.sh','source oracle/harvest.sh',*other_commands,'python3 oracle/suites.py',
+commands=['source oracle/stock.sh','source oracle/harvest.sh',*other_commands,'python3 oracle/suites.py','python3 oracle/owner.py',
           *['laser test '+name+'.lsrk --target=native64' for name in suites],'python3 oracle/mutate.py','python3 oracle/ordered_seeds.py']
 evidence=dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     compiler_pin=(Path(os.environ["KPORT"])/'compiler-pin').read_text().strip(),
@@ -65,8 +65,9 @@ evidence=dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     2:dict(commands=commands,native_vectors=native,wasm_vectors=wasm,stock=stock,extra_native=other,
            harvested=harvested,required=required,distinct_replayed=replayed,missing_three_arm=required-replayed,
            vector_sha256=digest(s/'vectors'),suites=runs,
-           three_arm_tests=sum(r['tests'] for r in runs.values()),
-           mutations=one(r'(\d+) mutants killed','mutations.log')+2,
+           three_arm_tests=sum(r['tests'] for r in runs.values())+verify('owner'),
+           owner_tests=verify('owner'),owner_sha256=digest(s/'owner.lsrk'),
+           mutations=one(r'(\d+) mutants killed','mutations.log')+4,
            work_seed_sizes={"linear":[64,512,4096],"unsplit":[512,4096]},
            replay_notes=["Stateless identical input and answer pairs share one run.",
              "Public origin traces restart at complete Rust windows. The 4 MiB test uses the wide K module.",
