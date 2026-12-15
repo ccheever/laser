@@ -224,3 +224,26 @@ The join still has to cover the whole group graph. I kept all names
 and layouts intact. Minimal cases and output are in the lane report
 under Friction. The ordered join reads each group's sources.txt and
 checks the 93-file partition and duplicate declarations before builds.
+
+## Cursor and concrete syntax
+
+[observed] Applied the scratch capture to a private entry that returns
+the Rust grammar events without building a CST. A separate binary
+linked to unmodified Rust calls the public parse and lex APIs for
+answers. The 114 inputs include malformed and nested forms, the
+formatter fixture and 96 seeded strings. K produced 375 preorder nodes.
+All 13 three-arm checks passed, 13 mutations were rejected, the Wasm
+projection matched, and 167 syntax and one validation tests passed
+through the K lexer and CST builder. Lean certified 780 of 1,535 sites,
+leaving 755 checks. See [cursor evidence](cursor/evidence.json).
+
+[observed] The first verification of the new builder reported
+'cs_build_cst (function 151)' and 'Lean cutpoint check failed'.
+Bound the depth to an immutable local before the range and separated
+the mutable slice arguments. The revised verify and both builds passed.
+The sorted interval scratch, delimiter stack and preorder rows are
+K-managed. Rust only unpacks returned children and paths in the builder
+adapter. Rust still parses the grammar, supplies the slipped-source
+result and dispatches expressions. Private cursor tests cover rollback
+and exhausted storage. Those tests alone earn no differential claim
+for the parser files.

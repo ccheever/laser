@@ -17,6 +17,7 @@ else
     printf '%s\n' "${K_PIN:?set K_PIN to the compiler commit}" > compiler-pin
     printf '%s\n' "${EXACT3_PIN:?set EXACT3_PIN to the reference commit}" > exact3-pin
 fi
+cp "$src/coverage.csv" .
 python3 "$src/oracle/join.py" "$here"
 "$LASER" verify joined.lsrk --lean --target=native64 > joined.verify.log || { tail -30 joined.verify.log; exit 1; }
 grep "LEAN " joined.verify.log

@@ -1,0 +1,47 @@
+{
+  "scope": "cursor. cst_build.rs uses K at run time. Other parser files retain Rust bodies.",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "module_sha256": "11c912012e114faef2be4c0a757baa7289f1437473803239666a842980c5c1b1",
+  "vectors_sha256": "cf1f10bb2eb01fcca21fc43680118487af13456105bd1406f868bff5588de05a",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify syntax.lsrk --lean --target=native64",
+        "laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"
+      ],
+      "sites": 1535,
+      "approved": 780,
+      "residual": 755
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p contract-syntax",
+        "./trees",
+        "python3 oracle/pack.py",
+        "laser test cursor_tests.lsrk",
+        "python3 oracle/negative.py"
+      ],
+      "tests": 13,
+      "cst_vectors": 114,
+      "mutations_rejected": 13
+    },
+    "3": {
+      "commands": [
+        "python3 ../oracle/adapter/install.py",
+        "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate"
+      ],
+      "contract-syntax": 167,
+      "contract-validate": 1
+    }
+  },
+  "wasm": {
+    "commands": [
+      "laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_lex_cst --wasm-export laser_cs_scan_raw",
+      "node oracle/wasm.js"
+    ],
+    "trees": 114,
+    "nodes": 375
+  }
+}
