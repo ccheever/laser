@@ -1,0 +1,92 @@
+// First decide whether to ask the driver for a leaf key. A stale key
+// is a fault only if the candidate actually changes a live reservation.
+@export_abi
+pub fn cl_reserve_action(kind: u32, select_enabled, content_sized, equal, caption, has_key, tier2: bool) -> u32:
+	let popup=select_enabled and kind==29
+	let editor=content_sized and (kind==2 or kind==5)
+	if not popup and not editor and kind!=1 and kind!=4: return 0
+	if equal: return 0
+	if not caption and not has_key: return 4
+	if popup or (select_enabled and caption): return 2
+	if not caption and not tier2: return 3
+	return 1
+
+// Immutable generations, each sorted by SlotId. The directory shares one
+// byte buffer with the strings. Entry header = slot, generation, byte
+// length, all little endian. A location is valid for just this version.
+// Upper word 0 absent, 1 found, 2 malformed. Low word is insertion point.
+@export_abi
+pub fn cl_reservation_at(store: Slice[u8], slot, generation: u32) -> u64:
+	facets fuel
+	var pos: u32=0
+	while pos<store.len:
+		if store.len-pos<12: return 8589934592
+		let id=store.read_u32_le(pos)
+		let gen=store.read_u32_le(pos+4)
+		let n=store.read_u32_le(pos+8)
+		if n>store.len-pos-12: return 8589934592
+		if id==slot and gen==generation: return 4294967296|as_u64(pos)
+		if id>slot or (id==slot and gen>generation): break
+		pos+=12+n
+	return as_u64(pos)
+
+fn cl_reservation_header(edit dest: Slice[u8], at, x: u32) -> bool:
+	dest[at]=as_u8(x)
+	dest[at+1]=as_u8(x>>8)
+	dest[at+2]=as_u8(x>>16)
+	dest[at+3]=as_u8(x>>24)
+	return true
+
+fn cl_entry_size(n: u32) -> u32:
+	if n>4294967283: return 0
+	return 12+n
+
+fn cl_reservation_size(kept, add, action: u32) -> u64:
+	if add>4294967295-kept: return 21474836480
+	return (as_u64(action)<<32)|as_u64(kept+add)
+
+// Flags: select 1, content sized 2, caption 4, key 8, tier2 16,
+// active turn 32, saved 64, mounted 128. Op 0 clears without a node,
+// op 1 removes a live reservation, op 2 sets (including an empty string).
+// Upper word is action with bit 16 set if the old loan must be retained.
+// Lower word is the exact new allocation. A short destination stays intact.
+@export_abi
+pub fn cl_reservation_write(store: Slice[u8], slot, generation, kind, flags, op: u32, text: Slice[u8], edit dest: Slice[u8]) -> u64:
+	facets fuel
+	if op>2 or (op!=2 and text.len!=0): return 21474836480
+	if op!=0 and (flags&128)==0: return 0
+	let loc=cl_reservation_at(store:, slot:, generation:)
+	if (loc>>32)==2: return 21474836480
+	let at=as_u32(loc)
+	let exists=(loc>>32)==1
+	var old: u32=0
+	var equal=not exists and op!=2
+	if exists:
+		let length=store.read_u32_le(at+8)
+		old=12+length
+		if op==2 and text.len==length: equal=store.eq_at(at+12, text)
+	var action: u32=1
+	if op==0:
+		if not exists: return 0
+	else:
+		action=cl_reserve_action(kind:, select_enabled: (flags&1)!=0, content_sized: (flags&2)!=0, equal:, caption: (flags&4)!=0, has_key: (flags&8)!=0, tier2: (flags&16)!=0)
+		if action==0 or action==4: return as_u64(action)<<32
+	if (flags&96)==32: action=action|16
+	var add: u32=0
+	if op==2:
+		add=cl_entry_size(text.len)
+		if add==0 or base_validate(text)!=as_u64(text.len): return 21474836480
+	let kept=store.len-old
+	let receipt=cl_reservation_size(kept:, add:, action:)
+	if receipt==21474836480: return receipt
+	let total=as_u32(receipt)
+	if dest.len<total: return receipt
+	for i in 0..<at: dest[i]=store[i]
+	if op==2:
+		let _=cl_reservation_header(edit dest:, at:, x: slot)
+		let _=cl_reservation_header(edit dest:, at: at+4, x: generation)
+		let _=cl_reservation_header(edit dest:, at: at+8, x: text.len)
+		for j in 0..<text.len: dest[at+12+j]=text[j]
+	let suffix=kept-at
+	for i in 0..<suffix: dest[at+add+i]=store[at+old+i]
+	return receipt

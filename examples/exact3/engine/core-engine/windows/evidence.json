@@ -1,0 +1,49 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "sha256": {
+    "app.rs": "4a00edea7c5ed768f439230c1faab4da2702dcf5ed34d0848868a0dc51512709",
+    "multi_window_1212.rs": "550fdc60709a9fedf6c2eba8ffa07edd4e2c7b62938c45a5dbf4378132471e7a",
+    "laser": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395"
+  },
+  "rungs": {
+    "1": {
+      "sites": {
+        "native64": {
+          "approved": 189,
+          "residual": 175
+        },
+        "wasm32": {
+          "approved": 189,
+          "residual": 175
+        }
+      },
+      "commands": [
+        "laser verify windows.lsrk --lean --target=ARCH --json",
+        "laser build windows.lsrk --lean --target=ARCH --release (native ABI archive or wasm)"
+      ]
+    },
+    "2": {
+      "commands": [
+        "rustc -O wake.rs (unmodified WindowWaker excerpt)",
+        "wake",
+        "laser test replay.lsrk",
+        "laser build replay.lsrk --lean --release --target=wasm32 -o replay.wasm",
+        "node oracle/wasm_test.js replay.wasm",
+        "laser test per seeded mutation"
+      ],
+      "tests": 39,
+      "wasm": 39,
+      "arms": [
+        "optimized",
+        "forced ASan/UBSan",
+        "Pilot"
+      ],
+      "refused": [
+        "cancel"
+      ]
+    }
+  }
+}

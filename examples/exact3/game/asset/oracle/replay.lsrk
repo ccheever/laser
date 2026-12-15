@@ -9,6 +9,7 @@ fn ga_replay_chain(b: Slice[u8]) -> bool:
 	return ga_chain_bytes(enc:, side:)==ga_expect(b:, i: 15)
 
 fn ga_replay_variants(b: Slice[u8]) -> bool:
+	if not ga_catalogue_edges() or not ga_row_edges(): return false
 	var dst: FixedArray[u8,512]=fixed_new()
 	var keys: FixedArray[u64,16]=fixed_new()
 	var count: FixedArray[u32,1]=fixed_new()
@@ -21,7 +22,11 @@ fn ga_replay_variants(b: Slice[u8]) -> bool:
 fn ga_replay_levels(b: Slice[u8]) -> bool:
 	let size=b.read_u32_le(16)
 	let n=b.read_u32_le(20)
+	if not ga_mip_edges(): return false
 	let enc=as_u32(b[8])
+	if enc==2 and size==256 and b[7]==1 and not ga_chain_roundtrip(): return false
+	var info: FixedArray[u32,4]=fixed_new()
+	if ga_mips(b: b.take(16), edit info: info.as_mut_slice())!=827: return false
 	if ga_levels(size)!=n or ga_class(size)+9!=n: return false
 	var header: FixedArray[u8,16]=fixed_new()
 	let _=ga_mip_header(enc:, cls: ga_class(size), srgb: as_u32(b[7]), edit dst: header.as_mut_slice())

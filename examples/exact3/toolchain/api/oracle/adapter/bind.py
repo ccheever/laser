@@ -47,6 +47,8 @@ text=method(text,'from_part_name','serde_json::from_str(&forward(json!({"op":"co
 text=method(text,'validate_pack_target','''artifact_from_tag(&forward(json!({"op":"pack","value":self,"target":target})))''')
 text=method(text,'accepts_host_target','''let out=forward(json!({"op":"accepts","value":self,"target":archive_target,"host":host_target}));
         if out=="ok" {Ok(())}else{Err(error(&out))}''')
+text=method(text,'new','construct_refusal(code, reason.to_string(), None)')
+text=method(text,'with_remedy','construct_refusal(code, reason.to_string(), Some(remedy.to_string()))')
 text=method(text,'fmt','''let out=forward(json!({"op":"refuse","code":self.code,"value":self.reason,"remedy":self.remedy}));
         let v: Json=serde_json::from_str(&out).unwrap();
         f.write_str(v[3].as_str().unwrap())''')

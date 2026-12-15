@@ -66,7 +66,7 @@ fn jv_session_tree(spec, ids, s, state: Slice[u8], collide: bool, edit buf: Aren
 	var types: Arena[JvType]=arena_new(0)
 	var fields: Arena[JvField]=arena_new(0)
 	if not jv_types(ordered: true, s: spec, edit types:, edit fields:): return false
-	if ids.len!=types.len*8: return false
+	if as_u64(ids.len)!=as_u64(types.len)*8: return false
 	var rows: Arena[JvRow]=arena_new(0)
 	var data: Arena[u8]=arena_new(0)
 	var hits: u32=0

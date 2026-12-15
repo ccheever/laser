@@ -80,9 +80,14 @@ against constructed rows, spans, tokens and range loans while waiting
 for other implementations. Do not copy production definitions into
 a second group. Keep private fixtures under oracle/ and out of the join.
 A group supplies a check.sh and a sources.txt with one relative production
-.lsrk file per line in order. The lead joins base text and number, then
+.lsrk file per line in order. The lead joins base fields, text, radix and number, then
 shared.lsrk and each group's production files in GROUPS.tsv order.
-Use a prefix specific to the group for private names. Send shared
+Use the unchanged snapshot 004 files under vendor/base. For a
+standalone target the scratch join makes the base fields private
+and omits the corresponding import in number. The shared declaration
+names and layouts stay fixed. Groups can select lex plus their own
+directory with oracle/join.py. Use a prefix specific to the group
+for private names. Send shared
 schema requests in the group's NOTES.md under “For the lead”.
 
 ## Work in dependency order
@@ -207,6 +212,14 @@ cs_p_use_tail for the path and terminator. Leave diagnostic messages
 attached to their row IDs. Merge lexical and parser refusals using
 cs_p_merge_refusals with the lexical prefix length, triples of line,
 column and retirement flag, and a disjoint order buffer.
+
+Top-level productions receive a CS_D_* request from cs_p_declaration
+with the cursor on their keyword. Return a CsResult and leave the
+cursor on the first unconsumed token. Only the declaration driver
+consumes separators and slashdash prefixes at file scope. The enum
+production selects Slate or vocabulary syntax after dispatch checks
+for `=` two tokens ahead. For the saved state and error publication
+rules see [the cursor interface](cursor/README.md#declaration-loop).
 
 ### expr (2,703 lines)
 

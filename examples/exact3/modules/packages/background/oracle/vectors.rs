@@ -1,7 +1,10 @@
 use exact_pkg_background::*;
 use serde_json::json;
 
+mod bg_refusals;
+mod doors;
 fn main() {
+    doors::vectors();
     native_vectors();
     reducer();
     redirects();
@@ -45,6 +48,35 @@ fn main() {
         };
         println!("{}", json!(["validate", id, ms, msg]));
     }
+    use exact_module_door::DoorError;
+    for outcome in [
+        Ok(json!(true)),
+        Ok(json!(false)),
+        Err(DoorError::SessionDestroyed {
+            session_id: u64::MAX,
+        }),
+        Err(DoorError::Custom {
+            code: "INVALID_CONSTRAINT".into(),
+            message: format!(
+                "{:?}",
+                BackgroundError::InvalidConstraint("task_id must be non-empty".into())
+            ),
+        }),
+        Err(DoorError::Custom {
+            code: "UnknownOperation".into(),
+            message: "unsupported background operation \x60enqueueTransfer\x60".into(),
+        }),
+    ] {
+        println!(
+            "{}",
+            json!([
+                "settled_reply",
+                outcome,
+                outcome.as_ref().map_err(|e| format!("{e:?}"))
+            ])
+        );
+    }
+    bg_refusals::vectors();
 }
 
 fn redirects() {
@@ -107,6 +139,7 @@ fn redirects() {
         "http://[x]:65535",
         "https://[]",
         "https://[a",
+        "https://[x]x443",
         "https://[x]foo",
         "https://ø:0000",
         "https://x:65536",
@@ -129,6 +162,8 @@ fn redirects() {
     ] {
         record(&g, &[url]);
     }
+    record(&g, &["https://api.example", "https://bad.example", "broken"]);
+    record(&g, &["broken", "https://bad.example"]);
 }
 
 fn reducer() {
@@ -302,14 +337,15 @@ fn native_vectors() {
             (3, 5000, None),
             (1, 5000, None),
             (3, 1, Some(0)),
+            (usize::MAX, u64::MAX, Some(1)),
         ]
         .into_iter()
         .chain((0..3).map(|_| {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
             (
-                (seed % 30) as usize,
+                usize::try_from(seed % 30).unwrap(),
                 (seed >> 32) % 4000,
-                Some((seed % 6) as usize),
+                Some(usize::try_from(seed % 6).unwrap()),
             )
         })) {
             let res = host
@@ -368,6 +404,7 @@ fn native_vectors() {
         log.push(json!([["destroy"], null]));
     }
     register(&mut log, &mut host, "a", "x", 20000, false);
+    register(&mut log, &mut host, "", "", 0, false);
     log.push(json!([
         ["cancelAccount", "a"],
         host.cancel_account_schedules("a").map_err(err)

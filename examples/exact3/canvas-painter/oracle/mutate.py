@@ -1,0 +1,59 @@
+"""Native check for each kmutate copy. Pass committed cases to the same
+K replay functions through the C ABI to avoid compiling hundreds of mains."""
+import os, re, subprocess, sys, tempfile
+from pathlib import Path
+from vectors import files, join, inks, diagnostics, growth
+
+def driver(cases):
+    yield '''#include "abi/trial.h"
+#include <stdio.h>
+#define BYTES(s) ((LaserSliceU8){(const uint8_t*)(s),sizeof(s)-1})
+#define CHECK(expr) do {if ((expr)||!ok) {fprintf(stderr,"case %u failed\\n",index);return 1;}} while (0)
+int main(void){
+    uint32_t index=0, result=0;
+    if(laser_cp_suite(&result)||result){fprintf(stderr,"private test %u failed\\n",result);return 1;}
+    uint64_t words[4096]={0};
+    LaserMutSliceU64 h={words,4096};
+    uint32_t rgba[4]={0xff1e140a,0x32000014,0x7c1e3c5a,0xff000000};
+    uint32_t empty[4]={0};
+    bool ok;
+'''
+    for i,case in enumerate(cases,1):
+        w,y=re.search(r'w: (\d+),y: (\d+)',case).groups()
+        pixels="rgba" if 'pixels[0]=' in case else "empty"
+        yield f'index={i}; if(laser_cp_new(h,{w}u,{y}u,false,&result)||result)return 1;\n'
+        for line in case.splitlines():
+            if 'cp_add_image(' in line:
+                yield 'if(laser_cp_add_image(h,BYTES("a"),2,2,4,0,&result)||result)return 1;\n'
+            if 'cp_replay(' in line:
+                data,code,n,signature=re.search(r's: b(".*?"),expected: (\d+),count: (\d+),answer: (\d+)',line).groups()
+                yield f'CHECK(laser_cp_replay(h,BYTES({data}),{code},{n},{signature}ULL,(LaserSliceU32){{{pixels},4}},&ok));\n'
+    yield 'return 0;}\n'
+
+def run(s):
+    os.environ['S']=str(s)
+    import limits, replay
+    src=join(files+' oracle/replay oracle/limits oracle/private oracle/edges')+diagnostics()+''.join(growth())
+    src+=inks(Path('oracle/solid.txt').read_text())
+    src+=''.join(limits.replay())
+    src=src.replace('\nfn cp_replay(', '\n@export_abi\npub fn cp_replay(')
+    tests=re.findall(r'pub fn (test_cp_\w+)\(\)',src)
+    cases=replay.cases()
+    assert len(cases)>=305 and len(tests)>=124
+    src+='\n@export_abi\npub fn cp_suite() -> u32:\n\tfacets no_gc, fuel\n'
+    for i,name in enumerate(tests,1):
+        src+=f'\tif not {name}(): return {i}\n'
+    src+='\treturn 0\n'
+    (s/'trial.lsrk').write_text(src)
+    build=subprocess.run([os.environ['LASER'],'build','trial.lsrk','--dev','--lean',
+        '--emit-abi','abi','--static-lib','libtrial.a'],cwd=s,capture_output=True,text=True)
+    if build.returncode:
+        sys.exit((build.stdout+build.stderr)[-1500:])
+    (s/'main.c').write_text(''.join(driver(cases)))
+    subprocess.run(['cc','-ffp-contract=off','main.c','libtrial.a','-lm','-o','trial'],cwd=s,check=True)
+    subprocess.run([str(s/'trial')],cwd=s,timeout=10,check=True)
+    print(len(tests)+len(cases),'vectors and tests passed')
+
+if __name__=='__main__':
+    with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
+        run(Path(tmp))

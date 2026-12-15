@@ -252,13 +252,25 @@ pub fn cv_run(t: Slice[u8], edit s: Slice[u32], edit tmp: Slice[u8], edit d: Sli
 	if root==0: return 0
 	if root==1: return ~as_u64(0)
 	var w=cv_Writer(n: 0, escape: false)
-	let ty=cv_get(s:, a: root, key: b"wire")
+	// The request envelope is a BTreeMap<String, &RawValue>. It
+	// decodes every key and keeps the last occurrence of each name.
+	var ty: u32=0
+	var payload: u32=0
+	if s.at(root)==7:
+		var key=root+5
+		while key<s.at(root+1):
+			if s.at(key)!=5: return 0
+			let value=s.at(key+1)
+			if cv_eq(s:, a: key, t: b"wire"): ty=value
+			if cv_eq(s:, a: key, t: b"value"): payload=value
+			key=s.at(value+1)
 	let envelope=ty!=0 and cv_get(s:, a: root, key: b"root")==0
 	var limit: u32=128
 	if envelope: limit=129
 	let marked=cv_depth(edit s:, limit:)
 	if envelope:
-		let a=cv_get(s:, a: root, key: b"value")
+		if s.at(ty+4)==2: return 0
+		let a=payload
 		var ok=false
 		if cv_eq(s:, a: ty, t: b"Certificate"): ok=cv_wire(edit d:, edit w:, s:, a:)
 		if cv_eq(s:, a: ty, t: b"CertNode"): ok=cv_nodes(edit d:, edit w:, s:, root: a)

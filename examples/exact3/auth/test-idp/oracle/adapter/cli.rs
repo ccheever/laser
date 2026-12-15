@@ -28,7 +28,7 @@ fn main() -> std::io::Result<()> {
         ..Default::default()
     };
     let fixture = TestIdp::listen(
-        state[1] as u16,
+        u16::try_from(state[1]).unwrap(),
         IdpConfig {
             default_account: account,
             faults,

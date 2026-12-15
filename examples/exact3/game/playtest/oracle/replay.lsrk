@@ -614,3 +614,49 @@ fn pt_check_diagnostic(v: Slice[u8]) -> bool:
 		size=pt_bad(code:,msg: b"",pos: as_u64(pos),edit dst: dst.as_mut_slice())
 	let bytes=dst.as_slice()
 	return size>=0 and pt_equal(a: bytes.take(as_u32(size)),b: want)
+
+fn pt_check_protocol(v: Slice[u8]) -> bool:
+	if v[0]==0:
+		let n=v.read_u64_le(1)
+		if pt_accept_line(n)!=(v[9]!=0): return false
+		return pt_limit(n)==(v[10]!=0) and pt_limit(n)==(v[11]!=0)
+	if v[0]==1:
+		var pin: FixedArray[u64,2]=fixed_new()
+		let ok=pt_drive(paused: v[1]!=0,count: v.read_u64_le(10),tick: v.read_u64_le(2),edit pin: pin.as_mut_slice())
+		if ok!=(v[18]!=0): return false
+		if not ok: return true
+		return pin[0]==v.read_u64_le(19) and pin[1]==v.read_u64_le(27)
+	let status=pt_batch(mutated: v[2]!=0,changed: v[3]!=0,ok: false,stop: v[1]!=0,index: as_u32(v[2]))
+	if (status>>32)!=as_u64(v[6]): return false
+	if ((status&1)!=0)!=(v[4]!=0): return false
+	if v[1]!=0: return (status&1)==as_u64(v[5])
+	return ((status&4)>>2)==as_u64(v[5])
+
+// Private request transitions have no observable host result until
+// completion. Exercise the refusal, rollback and retry branches directly.
+@export_abi
+pub fn test_pt_protocol_order() -> bool:
+	if pt_admit(n: 0,done: 0,captured: false,failed: false,unique: false)!=0: return false
+	if pt_admit(n: 2,done: 0,captured: false,failed: false,unique: false)!=1: return false
+	if pt_admit(n: 2,done: 1,captured: true,failed: false,unique: false)!=2: return false
+	if pt_admit(n: 2,done: 1,captured: true,failed: true,unique: true)!=3: return false
+	if pt_admit(n: 2,done: 2,captured: true,failed: false,unique: true)!=4: return false
+	if pt_admit(n: 2,done: 2,captured: true,failed: false,unique: false)!=5: return false
+	if pt_record(step: 3,target: 5,pending: true,enqueue: 3,advanced: false)!=1: return false
+	if pt_record(step: 3,target: 5,pending: true,enqueue: 4,advanced: false)!=2: return false
+	if pt_record(step: 3,target: 5,pending: false,enqueue: 0,advanced: true)!=3: return false
+	if pt_record(step: 5,target: 5,pending: true,enqueue: 5,advanced: false)!=4: return false
+	if pt_replay(tick: 3,end: 5,installed: 4,failed: true)!=3: return false
+	if pt_replay(tick: 3,end: 5,installed: 0,failed: true)!=2: return false
+	if pt_look_request(reset: true,dirty: true)!=1: return false
+	if pt_look_request(reset: false,dirty: true)!=2: return false
+	if pt_target(found: false,occluded: false,point: false)!=1: return false
+	if pt_target(found: true,occluded: true,point: false)!=2: return false
+	if pt_target(found: true,occluded: false,point: false)!=3: return false
+	if pt_target(found: true,occluded: false,point: true)!=0: return false
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1799,state_bytes: 1)!=3: return false
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1800,state_bytes: 1)!=1: return false
+	if pt_parity(loaded: true,before: 1,after: 1,identity: true)!=2: return false
+	if pt_parity(loaded: true,before: 1,after: 0,identity: true)!=5: return false
+	if pt_pointer_operation(0)!=5 or pt_pointer_operation(1)!=6: return false
+	return pt_pointer_operation(2)==7 and pt_pointer_operation(3)==7

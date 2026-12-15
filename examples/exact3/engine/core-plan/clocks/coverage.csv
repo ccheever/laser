@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/live_time.rs,558,src,partial,0,clocks/format.lsrk,Formatting. Full harness pending.
+engine/core-plan/src/state/timers.rs,515,src,partial,1,clocks/timers.lsrk,Frame only. Isolated private Rust function replay.

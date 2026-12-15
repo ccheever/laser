@@ -1,0 +1,15 @@
+// Delta frame words: x, y, width, height, baseline, first line.
+// Withdrawal clears all six. The interior has its own presence tag.
+@export_abi
+pub fn cl_delta_frame(participates: bool, edit frame: Slice[u32]) -> bool:
+	facets fuel
+	if frame.len!=6: return false
+	if not participates:
+		for i in 0..<6: frame[i]=0
+		return true
+	let h=as_i32(frame[3])
+	if h<0: return false
+	let base=as_i32(frame[4])
+	if base<0: frame[4]=0
+	if base>h: frame[4]=frame[3]
+	return true

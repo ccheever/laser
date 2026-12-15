@@ -18,7 +18,7 @@ mod client {
 }
 
 fn add(v: &mut Vec<u8>, s: &str) {
-    v.extend((s.len() as u32).to_le_bytes());
+    v.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
     v.extend(s.as_bytes());
 }
 fn main() {
@@ -61,11 +61,14 @@ fn main() {
                     } else if laser {
                         let mut x = Vec::new();
                         add(&mut x, name);
-                        x.extend((fields.len() as u32).to_le_bytes());
+                        x.extend(u32::try_from(fields.len()).unwrap().to_le_bytes());
                         for (s, _) in fields {
                             add(&mut x, s)
                         }
-                        assert_eq!(k::plan_texts_call(19, &x, &mut buf), Ok(SIZE as u32));
+                        assert_eq!(
+                            k::plan_texts_call(19, &x, &mut buf),
+                            Ok(u32::try_from(SIZE).unwrap())
+                        );
                     } else {
                         buf = record(name, fields)
                     }

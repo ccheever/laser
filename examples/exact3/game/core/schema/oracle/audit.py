@@ -39,6 +39,12 @@ def fixtures(root):
     vendor = root/'vendor/game/data'
     private = 'record GDSeq:'+ (vendor/'types.lsrk').read_text().split('record GDSeq:')[1].split('record GDHint:')[0]
     private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['wire','fixed','slots','view'])
+    # Use content's own encoder and digest in the private declaration replay.
+    content = Path(os.environ.get('SCHEMA_CORE',root.parent))/'content'
+    raw = (content/'content.lsrk').read_text()
+    private += raw[raw.index('pub fn gc_content_hash('):raw.index('const GC_CONTENT_LIMIT')]
+    raw = (content/'authoring.lsrk').read_text()
+    private += raw[raw.index('pub fn gc_authoring_description_digest('):]
     return private + (root/'oracle/private.lsrk').read_text()
 
 

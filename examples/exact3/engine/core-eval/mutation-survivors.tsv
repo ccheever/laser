@@ -1,0 +1,4 @@
+file	line	was	became	reason
+redirect.lsrk	46	false	true	loc_canonical reads legacy only in (not legacy and not frag). ce_resolve always passes frag=true.
+strings.lsrk	146	>=	>	Only 0xc0 distinguishes these predicates. ce_length is called on validated UTF-8, in which 0xc0 is forbidden.
+traps.lsrk	192	>	>=	At e[8] = 4 the additional assignment computes 4 - 4, the value already in question. No other value changes.

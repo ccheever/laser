@@ -37,9 +37,9 @@ record GcxState:
 // key source. action 0 requests a probe, 1 the left key, 2 the right
 // key. 3 holds the left value, 4 interpolates and 5 is empty.
 record GcxWindow:
-	low: u32
-	high: u32
-	index: u32
+	low: u64
+	high: u64
+	index: u64
 	action: u32
 
 record GcxPower:

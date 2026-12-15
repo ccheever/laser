@@ -432,6 +432,25 @@ fn main() {
         projection[18] = f32::from_bits(bits);
         more.push(vec![(13, 7, 0, 0, bytes(&projection))]);
     }
+    // Each face is closed. Move only that coordinate to the next
+    // representable position beyond it, keeping the other five bounds valid.
+    for w in [1.0f32, 1.0000001e-5f32] {
+        projection[18] = w;
+        for corner in [[w, w, w], [-w, -w, 0.]] {
+            projection[..3].copy_from_slice(&corner);
+            more.push(vec![(13, 7, 0, 0, bytes(&projection))]);
+        }
+        for axis in 0..3 {
+            let lower = if axis == 2 { 0. } else { -w };
+            for bound in [lower, w] {
+                for value in [bound.next_down(), bound, bound.next_up()] {
+                    projection[..3].copy_from_slice(&[0., 0., w * 0.5]);
+                    projection[axis] = value;
+                    more.push(vec![(13, 7, 0, 0, bytes(&projection))]);
+                }
+            }
+        }
+    }
     for i in 3..7 {
         for value in [f32::INFINITY, f32::NAN, -1., -0.] {
             let mut view = [390., 844., 2., 1., 1., 1., 1.];

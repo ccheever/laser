@@ -19,4 +19,3 @@ fn lb_wire_style(x: Slice[u8]) -> LbSizing:
 	let ratio=LaAspectRatio(width: x.read_u32_le(16),height: x.read_u32_le(20))
 	let overflow=LaIndexPair(first: x.read_u32_le(28),second: x.read_u32_le(32))
 	return LbSizing(mode: x.read_u32_le(0),box_sizing: x.read_u32_le(4),content_ratio: x.read_u32_le(8)!=0,has_ratio: x.read_u32_le(12)!=0,ratio:,margin: lb_wire_sides(data: x,w: 55),trimmed: as_u8(x.read_u32_le(24)),padding: lb_wire_sides(data: x,w: 35),border: lb_wire_insets(x:,w: 9),gutter: lb_wire_insets(x:,w: 13),overflow:,size: lb_wire_pair(data: x,w: 75),minimum: lb_wire_pair(data: x,w: 85),maximum: lb_wire_pair(data: x,w: 95))
-

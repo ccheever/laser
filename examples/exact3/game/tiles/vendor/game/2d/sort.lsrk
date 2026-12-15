@@ -1,0 +1,32 @@
+// Low words are raw two's complement or IEEE bits. Invalid Y is outside
+// the key domain. Never interpret a key as a floating point number.
+const G2_REJECT: u64=0xffffffffffffffff
+@export_abi
+pub fn g2_band(blend: u32) -> u64:
+	return as_u64(blend)<<49
+
+@export_abi
+pub fn g2_encode_y(bits: u32) -> u64:
+	let mag=bits&0x7fffffff
+	if mag>=0x7f800000: return G2_REJECT
+	if mag==0: return 0x7fffffff
+	if bits>=0x80000000: return as_u64(bits)
+	return as_u64(bits^0x7fffffff)
+
+@export_abi
+pub fn g2_pack(blend, layer, mode, word: u32) -> u64:
+	var low=as_u64(word^0x80000000)
+	if mode==0:
+		low=g2_encode_y(word)
+		if low==G2_REJECT: return G2_REJECT
+	let row=as_u64((layer&65535)^32768)
+	return g2_band(blend)|(row<<33)|(as_u64(mode)<<32)|low
+
+@export_abi
+pub fn g2_rekey_y(key: u64, bits: u32) -> u64:
+	return (key&0xffffffff00000000)|g2_encode_y(bits)
+
+@export_abi
+pub fn g2_decode_order(key: u64) -> u64:
+	if (key&0x100000000)==0: return 0
+	return (key&0x1ffffffff)^0x80000000

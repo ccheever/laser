@@ -105,6 +105,9 @@ def run(item):
 hexes = [f'\\x{i:02x}'.encode() for i in range(256)]
 groups = list(shards())
 print(len(groups),'shards for',sum(map(len,groups)),'vectors',flush=True)
-with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+jobs = int(os.environ.get("CS_SHARD_JOBS", "3"))
+if not 1<=jobs<=3:
+    raise SystemExit("CS_SHARD_JOBS must be 1, 2 or 3")
+with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
     passed = list(pool.map(run,enumerate(groups)))
 assert all(passed)

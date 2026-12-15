@@ -180,3 +180,43 @@ fn ec_runner(data, package, carrier, patches: Slice[u8], edit dst: Slice[u8]) ->
 	p=ec_quote(s: carrier, edit dst:, pos: p, plan: false)
 	p=style_write(edit dst:, p:, s: b" }\n\n[workspace]\n\n")
 	return style_write(edit dst:, p:, s: patches)
+
+// Reconstruct patch assignments from the shared reader's decoded table.
+// A dotted declaration, an inline table and a header get the same path
+// handling. Keep scalar spellings except for strings, including paths.
+fn ec_patch_value(s,text: Slice[u8], e: Slice[u32], a,pos: u32, edit dst: Slice[u8]) -> u32:
+	if e[a]==14:
+		let value=text.tail(e[a+5]).take(e[a+7])
+		return ec_quote(s: value, edit dst:, pos:, plan: false)
+	if e[a]<=3 or e[a]==6: return STYLE_BAD
+	return style_copy(edit dst:, p: pos, s:, lo: e[a+5], hi: e[a+6])
+
+fn ec_patch_rows(s,text: Slice[u8], e: Slice[u32], registry: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p=style_write(edit dst:, p: 0, s: b"[patch.crates-io]\n")
+	var row=e[registry+10]
+	while row!=0:
+		p=style_copy(edit dst:, p:, s:, lo: e[row+2], hi: e[row+3])
+		p=style_write(edit dst:, p:, s: b"=")
+		if e[row]<=4:
+			p=style_write(edit dst:, p:, s: b"{")
+			let path=base_toml_get(events: e, text:, parent: row, key: b"path")
+			if path!=0:
+				if e[path]!=14: return STYLE_BAD-1
+				p=style_write(edit dst:, p:, s: b"path=")
+				p=ec_patch_value(s:, text:, e:, a: path, pos: p, edit dst:)
+			var j=e[row+10]
+			while j!=0:
+				if j!=path:
+					if path!=0 or j!=e[row+10]: p=style_write(edit dst:, p:, s: b",")
+					p=style_copy(edit dst:, p:, s:, lo: e[j+2], hi: e[j+3])
+					p=style_write(edit dst:, p:, s: b"=")
+					p=ec_patch_value(s:, text:, e:, a: j, pos: p, edit dst:)
+				j=e[j+11]
+			p=style_write(edit dst:, p:, s: b"}")
+		else:
+			p=ec_patch_value(s:, text:, e:, a: row, pos: p, edit dst:)
+		p=style_write(edit dst:, p:, s: b"\n")
+		if p==STYLE_BAD: return p
+		row=e[row+11]
+	return p

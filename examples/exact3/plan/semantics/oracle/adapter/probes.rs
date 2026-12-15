@@ -1,0 +1,169 @@
+// Extra differential calls on both Rust and the scratch adapter.
+use exact_plan::{asm::Asm, builder::PlanBuilder, *};
+fn main() {
+    for e in error_cases() {
+        println!("{e} | {e:?}");
+    }
+    let mut icons = PlanBuilder::new(0, 0);
+    icons.icon("coffee", "cup", "0 0 1 1", "M0 0", "svg");
+    let path = icons.plan().icons[0].path;
+    println!("{path:?} {}", icons.plan().str(path.raw_for_icon()));
+    let mut b = PlanBuilder::new(0, 0);
+    let ty = b.primitive(TypeKind::String);
+    let s = b.str("exact:event:open");
+    let mut body = Asm::new();
+    body.str(s);
+    let expr = b.code(body);
+    b.resource("abc", "query", &[expr], ty, None);
+    let f = b.str("api");
+    let one = b.str("one");
+    let two = b.str("two");
+    let input = b.str("0,01,+2,-2, ,4294967295,4294967296,,4");
+    let mut p = b.finish().unwrap();
+    println!("{:?}", p.redecode().is_ok());
+    for variant in [
+        ResourceSource::Runner,
+        ResourceSource::Account,
+        ResourceSource::Ordinary,
+        ResourceSource::CredentialedFetch,
+        ResourceSource::AccountDependent { host_owned: false },
+        ResourceSource::AccountDependent { host_owned: true },
+    ] {
+        println!("{:?}", (variant.host_owned(), variant.account_scoped()));
+    }
+    println!("{:?}", p.handles_hatch("new", "ios"));
+    p.add_hatch("new", 5);
+    p.add_hatch("new", 8);
+    for word in ["new", "old"] {
+        for platform in ["ios", "web", "android", "unknown"] {
+            println!("{}", p.handles_hatch(word, platform));
+        }
+    }
+    p.add_view("tag", ("a", "pkg"), true, &["x", "y"], "agent");
+    p.add_view("tag", ("a", "two"), false, &[], "");
+    p.add_view("z", ("b", "pkg"), false, &["", "a"], "agent");
+    println!(
+        "{:?}",
+        (
+            &p.hatches,
+            &p.views,
+            p.view_named("tag"),
+            p.view_named("x"),
+            p.package_extensions()
+        )
+    );
+    p.sources.push(SourcesRow {
+        name: f,
+        params: SourceParamsRange { start: 0, len: 0 },
+        ty,
+    });
+    let range = FetchPartsRange { start: 0, len: 1 };
+    p.fetch_parts.push(FetchPartsRow {
+        name: one,
+        value: two,
+    });
+    p.fetches.push(FetchesRow {
+        source: SourcesId(0),
+        method: one,
+        url: one,
+        origin: one,
+        params: range,
+        headers: range,
+        body: one,
+        document: one,
+        pointer: one,
+    });
+    p.modules.push(ModulesRow {
+        source: SourcesId(0),
+        extension: one,
+        package: two,
+        declared: one,
+        send: true,
+        live: false,
+        request: one,
+        sync: one,
+        substitute: one,
+    });
+    p.set_module_substitute(0, "sub");
+    p.tools.push(ToolsRow {
+        name: one,
+        consequence: two,
+        additive: false,
+        idempotent: false,
+        closed: false,
+        description: one,
+        action: ActionsId(0),
+        returns: None,
+        fails: None,
+        available: None,
+        face: one,
+    });
+    p.set_tool_face(0, "{}");
+    println!(
+        "{:?}",
+        (
+            p.module_named("api"),
+            p.module_named("x"),
+            p.fetch_named("api"),
+            p.fetch_named("x"),
+            p.fetch_parts(range).collect::<Vec<_>>(),
+            &p.tools,
+            p.package_extensions()
+        )
+    );
+    let handler = HandlersRow {
+        event: EventKind::Message,
+        action: ActionsId(0),
+        args: ArgsRange { start: 0, len: 1 },
+    };
+    println!("{:?}", p.view_event_name(&handler));
+    p.route_guards.push(RouteGuardsRow {
+        route: RoutesId(0),
+        predicate: expr,
+        redirect_to: RoutesId(0),
+        slot_name: one,
+        resources: input,
+        pending_component: one,
+        hold_slot: Some(SlotsId(3)),
+    });
+    println!(
+        "{:?}",
+        (
+            p.route_guard_resources(&p.route_guards[0]),
+            p.route_hold_slot()
+        )
+    );
+    println!("{:?}", p.resource_each(&p.resources[0]));
+    p.args.push(ArgsRow { expr });
+    p.resources[0].each = ArgsRange { start: 0, len: 2 };
+    println!("{:?}", p.resource_each(&p.resources[0]));
+    let mut b = PlanBuilder::from_plan(p);
+    let route = b.route("home", "/", None, false, false);
+    let mut q = b.plan().clone();
+    q.routes[route.0 as usize].pages = StrId(q.strings.len() as u32);
+    q.strings.push(STATIC_PAGES);
+    for v in [
+        Value::list(vec![]),
+        Value::list(vec![Value::str("ab"), Value::str("🇨🇦xxabcdefghijklmnop")]),
+        Value::list(vec![Value::Number(1.)]),
+    ] {
+        let raw = v.to_bytes();
+        q.routes[route.0 as usize].pages_args = Bytes {
+            offset: 0,
+            len: raw.len() as u32,
+        };
+        q.data = raw.into();
+        println!("{:?}", q.route_static_pages(&q.routes[route.0 as usize]));
+    }
+    println!("{:?}", q.strings);
+    q.data = std::borrow::Cow::Owned(b"12345".to_vec());
+    q.resources[0].initial = Bytes { offset: 0, len: 3 };
+    q.resources[0].placeholder_value = Bytes { offset: 1, len: 3 };
+    q.routes[0].pages_args = Bytes { offset: 0, len: 3 };
+    let clean = q.without_compiled_values();
+    println!("{:?}", (&clean.data, &clean.resources, &clean.routes));
+    for s in [ResourceSource::Runner, ResourceSource::CredentialedFetch] {
+        q.clear_account_initials(&[s]);
+        println!("{:?}", (&q.data, &q.resources, &q.routes));
+    }
+}

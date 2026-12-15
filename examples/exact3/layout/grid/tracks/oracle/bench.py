@@ -28,5 +28,6 @@ def benchmark(run,root,rust,work,abi,flags):
         summary[name+"_median_ns"]=statistics.median(s[name+"_ns"] for s in samples)
         summary[name+"_median_peak_kib"]=statistics.median(s[name+"_peak_kib"] for s in samples)
     print(summary,flush=True)
-    Path("oracle/benchmark.json").write_text(json.dumps(dict(host=platform.platform(),workload="fr_carry_64",
+    print("Results",work,flush=True)
+    (work/"benchmark.json").write_text(json.dumps(dict(host=platform.platform(),workload="fr_carry_64",
         calls=524288,preflight=8256,carry_bytes=carry,summary=summary,samples=samples),indent=2)+"\n")

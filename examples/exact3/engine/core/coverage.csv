@@ -41,8 +41,8 @@ engine/core/src/scene_delta_styles.rs,269,src,untouched,0,,I fields
 engine/core/src/scene_names.rs,540,src,untouched,0,,K scene
 engine/core/src/scene_names/navigation.rs,273,src,untouched,0,,K scene
 engine/core/src/scene_names/navigation/tests.rs,69,test,untouched,0,,K scene
-engine/core/src/shared.rs,232,src,partial,2,storage/shared.lsrk storage/oracle/shared_tests.lsrk storage/oracle/retention_tests.lsrk,"Storage K word handles and page refusal. Generic value destruction and physical page return still need owner integration."
-engine/core/src/slot.rs,343,src,partial,2,types.lsrk lead/column.lsrk lead/slot.lsrk,"A K allocation, quarantine, rollback and u64 columns. Generic stable addresses and session journal integration remain in Rust."
+engine/core/src/shared.rs,232,src,partial,2,storage/shared.lsrk storage/word_pool.lsrk storage/oracle/word_pool_tests.lsrk storage/oracle/shared_tests.lsrk storage/oracle/retention_tests.lsrk,"K word handles, page refusal and native paged return above the retention threshold. Generic value destruction and session integration remain open."
+engine/core/src/slot.rs,343,src,partial,2,types.lsrk lead/column.lsrk lead/slot.lsrk,"A K allocation, quarantine, rollback, u64 columns and sparse page enumeration. Generic stable addresses and session journal integration remain in Rust."
 engine/core/src/splices.rs,533,src,partial,1,types.lsrk,"D Scene base and D2 splice fields. Rope, coalescing and edit logic remain in Rust."
 engine/core/src/stepped.rs,644,src,untouched,0,,M session
 engine/core/src/style_ir.rs,1495,src,partial,1,types.lsrk,E presentation tags. Operations remain in Rust.

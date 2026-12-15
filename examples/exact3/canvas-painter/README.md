@@ -9,28 +9,50 @@ The Rust crate remains the reference. See [coverage.csv](coverage.csv),
 Use the pinned compiler and Lean checker in LASER and LASER_LEAN_CHECK.
 Set LASER_CACHE_DIR and CARGO_TARGET_DIR to writable absolute directories.
 For the oracle set RUST_TREE to the root of the pinned Exact3 checkout.
-The lane environment supplies defaults for all five. The installed Rust
-toolchain must match rust-toolchain.toml. Cargo runs offline and locked.
+Use RUSTUP_TOOLCHAIN=1.100.1 and supply the full K and Exact3 commit
+hashes in K_PIN and EXACT3_PIN. When available, the compiler-pin and
+exact3-pin files in KPORT take precedence. The checker also records the
+compiler binary digest. Cargo runs offline and locked.
 
 - `./check.sh build` verifies and builds K without reading a Rust tree.
 - `./check.sh` builds, records and replays vectors, rejects mutations, runs
-  the original and integrated test suites, and writes evidence.json. It
+  the original and integrated test suites, and writes evidence.json in scratch. It
   also attempts both Wasm builds. Only the known LaserArena error on the
   full engine is recorded as a nonfatal failure.
 - `./check.sh bench` prints nine raw paired batches for solid source-over
-  after one warmup. It updates oracle/bench.csv.
+  after one warmup. It writes bench.csv in scratch.
 
 The script writes its joined sources, libraries, generated bindings and
 disposable test trees under `$CARGO_TARGET_DIR/canvas-painter-run` (S in
-the evidence). CRATE denotes this directory. The separate dash subdirectory
+the evidence). The tracked evidence and benchmark are snapshots. No
+checkout files need to be writable. CRATE denotes this directory. The separate dash subdirectory
 is another port. The integration uses the original Rust dependent.
+
+## Independent fault checks
+
+Run this from the crate directory with kmutate on PATH. The command
+uses each temporary copy as its working directory. It needs the K tools
+and writable scratch directories. The Rust tree is unnecessary.
+
+```sh
+for file in *.lsrk; do
+    kmutate "$file" --root . --run 'python3 oracle/mutate.py' \
+        --out "$CARGO_TARGET_DIR/${file%.lsrk}.tsv"
+done
+```
+
+This native check joins the implementation, loads the committed vectors
+and uses a C driver to call K. The full check also runs three-arm replay
+and requires the fixed negative tests to compile and fail as expected.
+[The fault ledger](oracle/faults.tsv) maps each initial survivor to a
+test or to [the equivalence notes](mutation-survivors.tsv).
 
 ## Interface and ownership
 
 | Public Rust item | K counterpart | Owner |
 |---|---|---|
 | canvas_list | cp_new, cp_begin and cp_translate without a unit | One fresh generation per call |
-| Context, Context::new, size, with_dashes | cp_new, header words 1 and 2, cp_with_dashes | K initializes the generation and its roots. Caller lends raw words and supplies the unit |
+| Context, Context::new, size, with_dashes | cp_new, cp_size, cp_with_dashes | K initializes the generation and its roots. Caller lends raw words and supplies the unit |
 | Context::add_image | cp_add_image | K validates source, dimensions and count, binds the handle and charges once |
 | Context::translate | cp_begin, cp_translate, cp_abort, cp_collect | K accepts or rolls back all lists together and sets point and blur credit |
 | RECORDING_POINTS | cp_POINTS | K charges held and newly generated geometry |
@@ -39,7 +61,7 @@ is another port. The integration uses the original Rust dependent.
 | Image { width, height, pixels } | dimensions and premultiplied RGBA8 loan, cp_sample_image | Host retains the decoded allocation for accepted handles and published shades |
 | dashes, dashes::Stroke { path, shift, rectangle, caps, matrix, offset } | cp_cut packet | K provides mapped verbs and metadata until completion |
 | dashes::Centreline { runs, dots }, Default, again | empty or populated contour and dot ranges, cp_duplicate, cp_again | K charges a second outline before reusing the immutable cut |
-| dashes::Refusal::{Transitions, Exhausted}, From<Exhausted> | cut reply 1 or 2, cp_dashed | Unit reports refusal and K selects the corresponding callback error |
+| dashes::Refusal::{Transitions, Exhausted}, From<Exhausted> | cp_exhausted, cut reply 1 or 2, cp_dashed | Unit reports refusal and K selects the corresponding callback error |
 | dashes::Unpaired | nonzero accept reply | Supplied unit |
 | dashes::Pattern, Pattern::cut | cp_cut and completion | Host dispatches to the opaque external trait object on request |
 | dashes::Unit, Unit::accept | cp_accept and completion | K charges lengths and decides whether to retain the pattern |
@@ -55,7 +77,9 @@ released on generation drop. Indices are u32 and byte totals are u64.
 Call cp_begin once per callback and cp_translate for each list in order.
 Start each list with an empty reply. Status zero completes that list.
 On 1000 grow to cp_capacity and resume the same record with the same
-reply. For a growth request from cp_begin, call cp_abort with retry set
+reply. A zero capacity means the request exceeds u32 indexing. Reject
+loans, lists, sources and reply packets above the cp_fits limit before
+forming slices. For a growth request from cp_begin, call cp_abort with retry set
 before growing and restarting. On 1001 supply an accept reply, on 1002
 supply a cut reply, and on 1003 clear the consumed reply and resume.
 The packet layouts are in dashes.lsrk. These are internal typed exchanges
@@ -72,8 +96,8 @@ projects private counters into the unchanged unit tests. Geometry, paint,
 sample evaluation, refusal and rollback run in K. The private dash test
 double uses a host mutex for synchronization around its K counter.
 
-There are 2,014 lines of local engine K. Scaffolding consists of 664 lines
-under oracle/adapter and 1,127 lines in check.sh and the top-level oracle
+There are 2,036 lines of local engine K. Scaffolding consists of 721 lines
+under oracle/adapter and 2,061 lines in check.sh and the top-level oracle
 Rust, Python, JS and K sources, including the two compiler reproducers.
 Counts exclude vectors, mutation data, generated bindings, vendored code
 and the separate dash port.

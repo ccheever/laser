@@ -69,6 +69,9 @@ def replay(c, src, text):
                         tests += f"\tif ce_literal_id({params})!=1: return false\n"
         tests += "\treturn true\n"
     entry = c.replay('palette', src, tests, [
+        ('invalid tag', 'if code>4 or code==0: return false', 'if false: return false'),
+        ('one parent', 'if src.len<12 or src.len%6!=0 or src[2]==0', 'if src.len<=12 or src.len%6!=0 or src[2]==0'),
+        ('absent fill', 'var fill=false', 'var fill=true'),
         ('current colour', 'dst[pos+1]=light', 'dst[pos+1]=dark'),
         ('current pair', 'if (style&4)!=0: b=src[5]', 'if (style&4)!=0: b=src[4]'),
         ('fill', 'var tag=2-channel', 'var tag=1+channel'),

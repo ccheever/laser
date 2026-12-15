@@ -1,0 +1,120 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "eb1498175b7f9913cf8a2bf7b4947460cbdabef6c328c54027490cb58011828c",
+  "rung1": {
+    "commands": [
+      "laser verify txn.lsrk --target={native64,wasm32} --lean --json",
+      "laser build txn.lsrk --target=native64 --release --lean --static-lib libtxn.a --emit-abi . --json",
+      "laser build txn.lsrk --target=wasm32 --release --lean -o txn.wasm --json"
+    ],
+    "native64": {
+      "approved": 5433,
+      "total": 9620,
+      "residual": 4187
+    },
+    "wasm32": {
+      "approved": 5433,
+      "total": 9620,
+      "residual": 4187
+    }
+  },
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "laser_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
+  "lean_sha256": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "products": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-layout --examples --message-format=json",
+      "clang -O3 -ffp-contract=off product.c libtxn.a (dead strip)",
+      "nm --defined-only on three products"
+    ],
+    "symbols": {
+      "no_leaf": {
+        "entry": 1,
+        "leaf": 0,
+        "unrelated": 0
+      },
+      "seeded_leaf_storage": {
+        "entry": 1,
+        "leaf": 2,
+        "unrelated": 0
+      },
+      "with_leaf": {
+        "entry": 1,
+        "leaf": 2,
+        "unrelated": 0
+      }
+    },
+    "paired_outputs": 5
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-layout (LTO off)",
+      "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=... oracle/turns.rs -o turns",
+      "turns and roots compared with oracle/{turns,roots}.txt",
+      "laser test styles.lsrk --json",
+      "laser test replay.lsrk --json",
+      "laser test seed.lsrk --json",
+      "laser build wasm.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node oracle/wasm.mjs test.wasm <case-count>"
+    ],
+    "vectors": 158,
+    "tests": {
+      "ok": true,
+      "passed": 83,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 15376.391
+    },
+    "wasm_cases": 83,
+    "mutations_rejected": 1
+  },
+  "style_forms": {
+    "captured": 208,
+    "unique": 130,
+    "admissions": 34,
+    "test": {
+      "ok": true,
+      "passed": 130,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 13657.2
+    },
+    "stock": {
+      "command": "cargo test --locked --offline -p exact-layout --test style_forms -- --test-threads=1",
+      "passed": 7
+    },
+    "adapter": {
+      "command": "cargo test --locked --offline -p exact-layout --test style_forms -- --test-threads=1",
+      "passed": 7
+    }
+  },
+  "rung3": {
+    "suites": [
+      {
+        "command": "cargo test --offline --locked -p exact-layout -- --include-ignored",
+        "exit": 0,
+        "passed": 115,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout-grid -- --include-ignored",
+        "exit": 0,
+        "passed": 65,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "scope": "K owns queue, admission gates, style targets and end scheduling. Rust services job and tree effects."
+  }
+}

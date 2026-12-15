@@ -161,3 +161,50 @@ pub fn gd_list(edit dst: Slice[u8], src: Slice[u8], signed: bool) -> GDReader:
 		return r
 	r.tag=n
 	return r
+
+// Result spans refer to src. The caller retains the backing store.
+@export_abi
+pub fn gd_boundary(src: Slice[u8], pos, op: u32, size: u64) -> GDReader:
+	var r=gd_reader()
+	r.pos=pos
+	if op==0:
+		if gd_take(edit r:, limit: src.len, size:): r.written=as_u32(size)
+	if op==1 or op==2:
+		let n=gd_length(edit r:, src:, count: op==2)
+		r.written=n
+	if op==3 or op==4 or op==5:
+		let n=gd_blob(edit r:, src:, text: op==4)
+		if r.code==0: r.written=n
+	if op==6:
+		let ok=gd_end(edit r:, limit: src.len)
+	return r
+
+@export_abi
+pub fn gd_append(edit dst: Slice[u8], src: Slice[u8], kind: u32) -> u32:
+	if kind==0: return gd_copy(edit dst:, at: 0, src:)
+	return gd_bytes(edit dst:, at: 0, src:, text: kind==2)
+
+@export_abi
+pub fn gd_section_size(edit dst: Slice[u8], marker, end: u32) -> bool:
+	return gd_close(edit dst:, marker:, end:)
+
+// A growing list requires positive progress after every callback,
+// including the last. No allocation request is sized from the count.
+@export_abi
+pub fn gd_grown(n, index, prior, pos: u32, check: bool) -> GDReader:
+	var r=gd_reader()
+	r.pos=pos
+	if check and pos==prior:
+		let bad=gd_error(edit r:, code: 2, at: prior, why: 12)
+		return r
+	if index<n: r.written=1
+	return r
+
+@export_abi
+pub fn gd_byte_prefix(src: Slice[u8], pos: u32) -> GDReader:
+	var r=gd_reader()
+	r.pos=pos
+	let n=gd_length(edit r:, src:, count: true)
+	if r.code==0:
+		if gd_take(edit r:, limit: src.len, size: as_u64(n)): r.written=n
+	return r

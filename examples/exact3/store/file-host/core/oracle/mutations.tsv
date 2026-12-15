@@ -37,7 +37,7 @@ denied	error==5: s.stopped=5	error==5: s.stopped=4
 first_error	if s.failed==0:	if s.failed!=0:
 descriptor_limit	s.at_limit!=0 and exhausted	s.at_limit!=0 or exhausted
 latched_stop	op==3 and s.stopped!=0	op==3 and s.stopped==0
-pub_guard	completions.len%6!=0	completions.len%6==0
+pub_guard	if completions.len%6!=0	if completions.len%6==0
 pub_loan	if end>as_u64(bytes.len)	if end<as_u64(bytes.len)
 pub_unlink	previous==FH_STAT: op=FH_UNLINK	previous==FH_STAT: op=FH_OPEN
 pub_stat	previous==FH_STAT and errno==2	previous==FH_STAT and errno==3
@@ -56,3 +56,48 @@ pub_status	errno==28: return 3	errno==28: return 4
 pub_done	previous==FH_DIRECTORY: op=0	previous==FH_DIRECTORY: op=FH_SYNC
 pub_borrow	request.op==FH_PUBLISH: op=FH_SYNC	request.op==FH_PUBLISH: op=FH_RENAME
 pub_synced	request.op==FH_NAMED: op=FH_RENAME	request.op==FH_NAMED: op=FH_SYNC
+fault_final	call>9 or	call>=9 or
+fault_limit	state.calls==4294967295	state.calls==4294967294
+fault_nonwrite	if call==6:	if true:
+name_empty	if leaf.len==0:	if false:
+pub_only_create	if op==FH_OPEN: flags=384	if true: flags=384
+pub_max	request.a>FH_MAX-request.b: return	request.a>=FH_MAX-request.b: return
+pub_wrap	request.a>FH_MAX-request.b: return	false: return
+pub_descriptors	exhausted: errno==23	exhausted: errno!=23
+pub_abandon	if owned: op=FH_CLOSE	if true: op=FH_CLOSE
+stage_parent	end-base==2	end-base==3
+stage_suffix	dst[keep+5]=101	dst[keep+5]=102
+stage_small	if need>as_u64(dst.len)	if need<as_u64(dst.len)
+stage_dots	end==path.len and dot-base==1	dot-base==1
+write_count	done+=n	done+=n-1
+write_interrupted	if errno!=4: status=	if errno!=5: status=
+write_zero	if n==0: status=4	if n==0: status=3
+write_progress	request.at+done	request.at
+write_cancel	request.index!=count	request.index==count
+write_loan	if limit>as_u64(bytes.len)	if limit>=as_u64(bytes.len)
+write_bound	request.at>FH_MAX-request.b	request.at>=FH_MAX-request.b
+write_end	or request.a>FH_MAX-request.b:	or request.a>=FH_MAX-request.b:
+stage_exact	if need>as_u64(dst.len)	if need>=as_u64(dst.len)
+stage_guard	if add!=0:	if true:
+fault_range	call>9 or state.calls==4294967295	false
+account_rename	io.renames+%1	io.renames+%2
+account_unlink	io.unlinks+%1	io.unlinks+%2
+account_dir	io.directory_syncs+%1	io.directory_syncs+%2
+account_sync	io.sync_calls+%1	io.sync_calls+%2
+account_write	io.write_calls+%1	io.write_calls+%2
+account_bytes	io.write_bytes+%amount	io.write_bytes+%1
+account_fill	io.fill_log_bytes+%amount	io.fill_log_bytes+%1
+account_reserve	io.run_allocations+%1	io.run_allocations+%2
+account_alloc	amount-%start	amount+%start
+made_root	if at==0: return 0	if at==0: return 1
+made_dot	at==0 or path[at]!=46	at==0 or path[at]!=47
+made_parent	path[at+1]!=47	path[at+1]!=46
+made_equal	if not right.eq_at	if right.eq_at
+made_replace	order[used]=n+1	order[used]=n
+made_retain	op==FH_OPEN or not fh_same_path	op==FH_OPEN or fh_same_path
+made_publish	state.made=used	state.made=n
+made_loan	order.len<room	order.len<=room
+made_offsets	offsets[i]>offsets[i+1]	offsets[i]<offsets[i+1]
+made_append	if op==FH_OPEN: room=n+1	if op==FH_OPEN: room=n
+made_component_end	if first==0 and path[0]==47	if first==0 and path[0]!=47
+optional_stop	if op==4 or op==5:	if op==5:

@@ -45,7 +45,11 @@ boundaries follow [PORTING](../../PORTING.md).
 ## Link and ownership contract
 
 The root check starts with [base/join](base/join) including types.lsrk
-and the vendored data files once. Append group libraries in GROUPS.tsv
+and the vendored data files once. Append [base/data.join](base/data.join)
+for the shared reader, codec and shape operations used by Delivery,
+Schema, Events and Tree. Both manifests use paths relative to core.
+Skip those exact paths when reading Delivery's standalone manifest.
+All other duplicates are errors. Append group libraries in GROUPS.tsv
 order, then test functions only in their own test builds. List production
 K source paths in `<group>/join`, one per line relative to the group.
 Exclude the shared prelude, tests, oracle files and fixture replacements.

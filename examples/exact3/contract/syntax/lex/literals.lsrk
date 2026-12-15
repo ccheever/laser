@@ -30,17 +30,12 @@ fn cs_escape(src: Slice[u8], start, end: u32) -> CsEscape:
     after=hi
   var cp: u32=0
   for i in lo..<hi:
-    let digit=cs_hex(src[i])
-    if digit==CS_NONE: return bad
+    let digit=base_nibble(as_u32(src[i]))
+    if digit==16: return bad
     cp=cp*16+digit
   if cp>1114111 or (cp>=55296 and cp<=57343):
     return CsEscape(refusal: 4, code: lo, next: hi)
   return CsEscape(refusal: 0, code: cp, next: after)
-
-fn cs_white(cp: u32) -> bool:
-  if cp>=9 and cp<=13: return true
-  if cp>=8192 and cp<=8202: return true
-  return cp==32 or cp==133 or cp==160 or cp==5760 or cp==8232 or cp==8233 or cp==8239 or cp==8287 or cp==12288
 
 fn cs_trim_end(src: Slice[u8], start, end: u32) -> u32:
   facets no_gc, fuel
@@ -49,7 +44,7 @@ fn cs_trim_end(src: Slice[u8], start, end: u32) -> u32:
   while pos<end:
     let ch=cs_decode(text: src, i: pos)
     pos+=ch.size
-    if not cs_white(ch.code): limit=pos
+    if not base_whitespace(ch.code): limit=pos
   return limit
 
 const CS_ACCEPTED: Slice[u8]=b"a string accepts \x5cn \x5ct \x5c\x22 \x5c\x5c \x5c\x60 \x5c$ and \x5cu{\xe2\x80\xa6}, a Unicode code point in hex (\x60\x5cu{2011}\x60, \x60\x5cu2011\x60)"
@@ -90,9 +85,9 @@ fn cs_string(src: Slice[u8], rt: CsRawToken, start: u32, edit dst: Slice[u8]) ->
         let message=cs_escape_message(edit dst:, start:, src:, esc:)
         return CsResult(status: 6, value: message)
       i=esc.next
-      let before=pos
-      pos=base_emit(edit dst:, at: pos, x: esc.code)
-      if pos==before: return CsResult(status: 0, value: CS_NONE)
+      let next=base_encode_scalar(x: esc.code, at: pos, edit dst:)
+      if next<0: return CsResult(status: 0, value: CS_NONE)
+      pos=as_u32(next)
     else:
       if pos>=dst.len: return CsResult(status: 0, value: CS_NONE)
       dst[pos]=b

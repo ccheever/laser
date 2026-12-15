@@ -14,3 +14,9 @@ rows	let half: f32=0.5	let half: f32=0.25
 write_rows	c[row]=pair	c[row]=pair+pair
 timer	if ns<best: best=ns	if ns>best: best=ns
 verdict	return reading<=bar	return reading<bar
+size	if i==1: return 200000	if i==1: return 200001
+timed_out	if timer.remaining==0: return timer	if timer.remaining==1: return timer
+mover	return index%100==9	return index%100==8
+attach	op.close=index-2	op.close=index-1
+move_y	let delta: f32=0.01	let delta: f32=0.02
+idle_batch	s.steps=1000	s.steps=999

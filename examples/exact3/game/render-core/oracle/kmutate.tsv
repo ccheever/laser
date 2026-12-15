@@ -1,0 +1,601 @@
+file	line	was	became	result	reason
+schedule/builders.lsrk	25	present>1 or depth>1	false	refused	-
+schedule/builders.lsrk	25	false	true	refused	-
+schedule/builders.lsrk	25	>	>=	refused	-
+schedule/builders.lsrk	25	present>1 or depth>1	true	refused	-
+schedule/builders.lsrk	25	>	>=	refused	-
+schedule/builders.lsrk	32	true	false	refused	-
+schedule/builders.lsrk	40	true	false	refused	-
+schedule/builders.lsrk	51	true	false	refused	-
+schedule/builders.lsrk	58	true	false	refused	-
+schedule/builders.lsrk	65	true	false	refused	-
+schedule/builders.lsrk	70	target.tag>3	false	refused	-
+schedule/builders.lsrk	70	>	>=	refused	-
+schedule/builders.lsrk	70	false	true	refused	-
+schedule/builders.lsrk	70	target.tag>3	true	refused	-
+schedule/builders.lsrk	75	true	false	refused	-
+schedule/builders.lsrk	81	true	false	refused	-
+schedule/builders.lsrk	86	false	true	refused	-
+schedule/builders.lsrk	86	target.tag>3	false	refused	-
+schedule/builders.lsrk	86	>	>=	refused	-
+schedule/builders.lsrk	86	target.tag>3	true	refused	-
+schedule/builders.lsrk	93	true	false	refused	-
+schedule/builders.lsrk	99	true	false	refused	-
+schedule/builders.lsrk	109	true	false	refused	-
+schedule/builders.lsrk	115	true	false	refused	-
+schedule/builders.lsrk	122	true	false	refused	-
+schedule/builders.lsrk	128	==	!=	refused	-
+schedule/builders.lsrk	128	p.pipeline==0	true	refused	-
+schedule/builders.lsrk	128	p.pipeline==0	false	refused	-
+schedule/builders.lsrk	129	pipeline>4294967293	false	refused	-
+schedule/builders.lsrk	129	pipeline>4294967293	true	refused	-
+schedule/builders.lsrk	129	>	>=	refused	-
+schedule/builders.lsrk	137	==	!=	refused	-
+schedule/builders.lsrk	137	pipeline==0	true	refused	-
+schedule/builders.lsrk	137	pipeline==0	false	refused	-
+schedule/builders.lsrk	143	<	<=	refused	-
+schedule/builders.lsrk	143	pipeline<2	false	refused	-
+schedule/builders.lsrk	157	tiled	false	refused	-
+schedule/builders.lsrk	157	tiled	true	refused	-
+schedule/builders.lsrk	159	clear	true	refused	-
+schedule/builders.lsrk	159	clear	false	refused	-
+schedule/depth_fit.lsrk	11	names>4	true	refused	-
+schedule/depth_fit.lsrk	11	names>4	false	refused	-
+schedule/depth_fit.lsrk	12	specs.len!=names*3	false	refused	-
+schedule/depth_fit.lsrk	18	>=	>	SURVIVED	The preceding length check requires exactly three words per target and the loop stops before names.
+schedule/depth_fit.lsrk	18	at>9 or at+2>=specs.len	true	refused	-
+schedule/depth_fit.lsrk	19	or	and	refused	-
+schedule/depth_fit.lsrk	19	or	and	refused	-
+schedule/depth_fit.lsrk	21	<	<=	refused	-
+schedule/depth_fit.lsrk	24	declared.len<13	true	refused	-
+schedule/depth_fit.lsrk	27	j<specs.len	false	refused	-
+schedule/depth_fit.lsrk	27	<	<=	refused	-
+schedule/depth_fit.lsrk	38	<	<=	refused	-
+schedule/depth_fit.lsrk	38	declared.len<13	true	refused	-
+schedule/depth_fit.lsrk	39	>=	>	SURVIVED	The index is also checked against the declared count, which cannot exceed four.
+schedule/depth_fit.lsrk	39	n>=4 or declared[0]>4 or n>=declared[0]	false	refused	-
+schedule/depth_fit.lsrk	39	or	and	refused	-
+schedule/depth_fit.lsrk	39	or	and	refused	-
+schedule/depth_fit.lsrk	41	row>9 or declared[row+3]!=0	false	refused	-
+schedule/depth_fit.lsrk	41	!=	==	refused	-
+schedule/depth_fit.lsrk	41	>	>=	refused	-
+schedule/depth_fit.lsrk	43	at>51 or matrix.len!=16 or cameras.len<at+17	false	refused	-
+schedule/depth_fit.lsrk	43	or	and	refused	-
+schedule/depth_fit.lsrk	43	!=	==	refused	-
+schedule/depth_fit.lsrk	43	at>51 or matrix.len!=16 or cameras.len<at+17	true	refused	-
+schedule/depth_fit.lsrk	43	<	<=	refused	-
+schedule/depth_fit.lsrk	55	<	<=	refused	-
+schedule/depth_fit.lsrk	55	declared.len<13 or tiles.len==0	false	refused	-
+schedule/depth_fit.lsrk	56	or	and	refused	-
+schedule/depth_fit.lsrk	56	n>=4 or declared[0]>4 or n>=declared[0]	false	refused	-
+schedule/depth_fit.lsrk	56	or	and	refused	-
+schedule/depth_fit.lsrk	58	row>9	true	refused	-
+schedule/depth_fit.lsrk	62	count>=64	true	refused	-
+schedule/depth_fit.lsrk	64	not rc_validate_tile_rect(width: declared[spec], height: declared[spec+1], x: rect.x, y: rect.y, w: rect.width, h: rect.height)	false	refused	-
+schedule/depth_fit.lsrk	64	not	(removed)	refused	-
+schedule/depth_fit.lsrk	66	offset>1323	false	SURVIVED	The preceding count check limits offset to 63 times 21.
+schedule/depth_fit.lsrk	66	offset>1323	true	refused	-
+schedule/depth_fit.lsrk	68	<	<=	refused	-
+schedule/depth_fit.lsrk	68	matrix.len!=16 or tiles.len<at+21	false	refused	-
+schedule/depth_fit.lsrk	68	!=	==	refused	-
+schedule/depth_fit.lsrk	74	<	<=	refused	-
+schedule/projection.lsrk	7	tag==0	true	refused	-
+schedule/projection.lsrk	7	==	!=	refused	-
+schedule/projection.lsrk	8	tag==1	false	refused	-
+schedule/projection.lsrk	8	==	!=	refused	-
+schedule/projection.lsrk	9	==	!=	refused	-
+schedule/projection.lsrk	9	tag==2	false	refused	-
+schedule/projection.lsrk	9	tag==2	true	refused	-
+schedule/projection.lsrk	15	target.tag==0	true	refused	-
+schedule/projection.lsrk	15	==	!=	refused	-
+schedule/projection.lsrk	21	tag==3	false	refused	-
+schedule/projection.lsrk	21	tag==3	true	refused	-
+schedule/projection.lsrk	28	==	!=	refused	-
+schedule/projection.lsrk	28	or	and	refused	-
+schedule/projection.lsrk	28	w==0 or h==0	true	refused	-
+schedule/projection.lsrk	28	false	true	refused	-
+schedule/projection.lsrk	28	w==0 or h==0	false	refused	-
+schedule/projection.lsrk	28	==	!=	refused	-
+schedule/projection.lsrk	29	>	>=	SURVIVED	Both dimensions are positive. Equality leaves zero available space and the final width or height check rejects it.
+schedule/projection.lsrk	29	>	>=	SURVIVED	Both dimensions are positive. Equality leaves zero available space and the final width or height check rejects it.
+schedule/projection.lsrk	29	or	and	refused	-
+schedule/projection.lsrk	29	x>width or y>height	true	refused	-
+schedule/projection.lsrk	29	x>width or y>height	false	refused	-
+schedule/projection.lsrk	30	<=	<	refused	-
+schedule/projection.lsrk	30	<=	<	refused	-
+schedule/projection.lsrk	30	and	or	refused	-
+schedule/projection.lsrk	35	<	<=	refused	-
+schedule/projection.lsrk	35	and	or	refused	-
+schedule/projection.lsrk	47	or	and	SURVIVED	The downstream positive finite test rejects a zero dimension, nonpositive scale, infinity or NaN after division. Division is IEEE binary32.
+schedule/projection.lsrk	47	or	and	SURVIVED	The downstream positive finite test rejects a zero dimension, nonpositive scale, infinity or NaN after division. Division is IEEE binary32.
+schedule/projection.lsrk	47	width==0 or height==0 or not rc_positive_finite(scale)	false	SURVIVED	The downstream positive finite test rejects a zero dimension, nonpositive scale, infinity or NaN after division. Division is IEEE binary32.
+schedule/projection.lsrk	47	width==0 or height==0 or not rc_positive_finite(scale)	true	refused	-
+schedule/projection.lsrk	50	not rc_positive_finite(w) or not rc_positive_finite(h)	false	refused	-
+schedule/projection.lsrk	50	not rc_positive_finite(w) or not rc_positive_finite(h)	true	refused	-
+schedule/projection.lsrk	50	not	(removed)	refused	-
+schedule/projection.lsrk	50	not	(removed)	refused	-
+schedule/projection.lsrk	50	or	and	refused	-
+schedule/projection.lsrk	51	words.len<16	true	refused	-
+schedule/projection.lsrk	51	words.len<16	false	refused	-
+schedule/projection.lsrk	51	<	<=	refused	-
+schedule/projection.lsrk	55	<	<=	refused	-
+storage/directory.lsrk	6	>	>=	refused	-
+storage/directory.lsrk	6	>	>=	refused	-
+storage/directory.lsrk	6	high>used.len or high>8388607	false	refused	-
+storage/directory.lsrk	8	used[i]==0	false	refused	-
+storage/directory.lsrk	19	used[id]!=1	false	refused	-
+storage/directory.lsrk	22	<	<=	refused	-
+storage/directory.lsrk	24	!=	==	refused	-
+storage/directory.lsrk	33	or	and	refused	-
+storage/directory.lsrk	34	<	<=	refused	-
+storage/directory.lsrk	35	a_sort>b_sort	true	refused	-
+storage/directory.lsrk	36	a_kind<b_kind	false	refused	-
+storage/directory.lsrk	37	a_kind>b_kind	false	refused	-
+storage/directory.lsrk	46	a_key[i]<b_key[i]	false	refused	-
+storage/directory.lsrk	46	<	<=	refused	-
+storage/directory.lsrk	46	a_key[i]<b_key[i]	true	refused	-
+storage/directory.lsrk	47	a_key[i]>b_key[i]	true	refused	-
+storage/directory.lsrk	49	a_part<b_part	true	refused	-
+storage/directory.lsrk	58	>	>=	refused	-
+storage/directory.lsrk	59	<	<=	refused	-
+storage/directory.lsrk	61	==	!=	refused	-
+storage/directory.lsrk	65	bucket	false	refused	-
+storage/directory.lsrk	71	or	and	refused	-
+storage/directory.lsrk	73	kind==0	true	refused	-
+storage/directory.lsrk	78	count==0	true	refused	-
+storage/directory.lsrk	83	!=	==	refused	-
+storage/directory.lsrk	87	n==0 or n>8388607 or base>8388607 or steps>64	true	refused	-
+storage/directory.lsrk	87	n==0 or n>8388607 or base>8388607 or steps>64	false	refused	-
+storage/directory.lsrk	89	n>1	false	refused	-
+storage/directory.lsrk	89	>	>=	refused	-
+storage/directory.lsrk	93	<=	<	refused	-
+storage/directory.lsrk	100	==	!=	refused	-
+storage/directory.lsrk	100	kind==1	true	refused	-
+storage/directory.lsrk	101	==	!=	refused	-
+storage/directory.lsrk	103	kind==1	true	refused	-
+storage/directory.lsrk	106	s[7]==0	true	refused	-
+storage/directory.lsrk	112	compare==0	false	refused	-
+storage/directory.lsrk	127	!=	==	refused	-
+storage/directory.lsrk	128	<	<=	refused	-
+storage/directory.lsrk	130	or	and	SURVIVED	At most 512 slots and an exact four-byte destination per slot imply both bounds for every iteration.
+storage/directory.lsrk	136	true	false	refused	-
+storage/dirty.lsrk	5	>	>=	refused	-
+storage/dirty.lsrk	5	false	true	refused	-
+storage/dirty.lsrk	8	at>=size/2 or at>=runs.len	true	refused	-
+storage/dirty.lsrk	8	or	and	SURVIVED	A leaf that falls through has no left child and stops at the next child bound. size never exceeds the loan.
+storage/dirty.lsrk	8	at>=size/2 or at>=runs.len	false	SURVIVED	A leaf that falls through has no left child and stops at the next child bound. size never exceeds the loan.
+storage/dirty.lsrk	8	>=	>	SURVIVED	A leaf that falls through has no left child and stops at the next child bound. size never exceeds the loan.
+storage/dirty.lsrk	9	at>=2147483647	false	SURVIVED	The preceding internal-node bound requires at strictly below floor(size / 2), at most 2147483647.
+storage/dirty.lsrk	9	>=	>	SURVIVED	The preceding internal-node bound requires at strictly below floor(size / 2), at most 2147483647.
+storage/dirty.lsrk	11	>=	>	SURVIVED	An internal node has its left child below size, which is no larger than the loan.
+storage/dirty.lsrk	11	or	and	SURVIVED	An internal node has its left child below size, which is no larger than the loan.
+storage/dirty.lsrk	12	next+1<size and runs[next+1]>runs[next]	true	refused	-
+storage/dirty.lsrk	12	<	<=	refused	-
+storage/dirty.lsrk	13	>=	>	SURVIVED	Equal packed words are indistinguishable. Descending into an already ordered child does not change the heap.
+storage/dirty.lsrk	24	<	<=	refused	-
+storage/dirty.lsrk	26	<	<=	refused	-
+storage/dirty.lsrk	27	not	(removed)	refused	-
+storage/dirty.lsrk	27	not rc_dirty_sift(edit runs:, root: half-j-1, size: count)	true	refused	-
+storage/dirty.lsrk	30	end>=runs.len or runs.len==0	false	SURVIVED	The loop starts at one, and count is at most the backing length. end is strictly below both.
+storage/dirty.lsrk	30	or	and	SURVIVED	The loop starts at one, and count is at most the backing length. end is strictly below both.
+storage/dirty.lsrk	34	not	(removed)	refused	-
+storage/dirty.lsrk	34	not rc_dirty_sift(edit runs:, root: 0, size: end)	true	refused	-
+storage/dirty.lsrk	36	<	<=	refused	-
+storage/dirty.lsrk	37	or	and	SURVIVED	The write cursor starts at one and advances at most once per prior iteration. It cannot exceed the current read index.
+storage/dirty.lsrk	37	kept==0 or kept>j or j>=runs.len or kept>=runs.len	false	SURVIVED	The write cursor starts at one and advances at most once per prior iteration. It cannot exceed the current read index.
+storage/dirty.lsrk	40	(current>>32)>(last&0xffffffff)	false	refused	-
+storage/dirty.lsrk	43	(current&0xffffffff)>(last&0xffffffff)	false	refused	-
+storage/dirty.lsrk	43	>	>=	SURVIVED	With equal endpoints the replacement writes the same packed word.
+storage/dirty.lsrk	43	(current&0xffffffff)>(last&0xffffffff)	true	refused	-
+storage/dirty.lsrk	51	count>runs.len	false	refused	-
+storage/dirty.lsrk	52	start>=end	false	refused	-
+storage/dirty.lsrk	53	count>0	true	refused	-
+storage/dirty.lsrk	57	<=	<	refused	-
+storage/dirty.lsrk	60	<	<=	SURVIVED	The tie assigns the same low endpoint.
+storage/dirty.lsrk	60	start<lo	true	refused	-
+storage/dirty.lsrk	61	end>hi	false	refused	-
+storage/dirty.lsrk	64	count>=runs.len or count>=0xfffffffe	false	refused	-
+storage/dirty.lsrk	64	>=	>	SURVIVED	At count 0xfffffffe a further mark returns the same all-ones refusal. No committed prefix changes. The extra word is outside the published prefix and not observable through the owner.
+storage/dirty.lsrk	64	count>=runs.len or count>=0xfffffffe	true	refused	-
+storage/dirty.lsrk	67	n>=4096 and (n&count)==0	false	refused	-
+storage/dirty.lsrk	67	and	or	refused	-
+storage/edits.lsrk	11	n>=9	false	SURVIVED	Private event calls use at most nine positions. A ninth occupied slot also trips the computed offset bound at 27.
+storage/edits.lsrk	23	or	and	refused	-
+storage/edits.lsrk	23	p.len<30 or len>4294967294 or size>512 or place>size or chunks>8388607	false	refused	-
+storage/edits.lsrk	23	or	and	refused	-
+storage/edits.lsrk	23	>	>=	refused	-
+storage/edits.lsrk	23	>	>=	refused	-
+storage/edits.lsrk	24	found	true	refused	-
+storage/edits.lsrk	25	chunks==0	false	refused	-
+storage/edits.lsrk	28	at>=chunks or size==0 or size>len	false	refused	-
+storage/edits.lsrk	35	chunks==0	true	refused	-
+storage/edits.lsrk	37	size==512	false	refused	-
+storage/edits.lsrk	37	size==512	true	refused	-
+storage/edits.lsrk	38	at>=chunks or at>=8388607 or chunks>=8388607 or p.len<30	true	refused	-
+storage/edits.lsrk	38	>=	>	SURVIVED	The prior nonempty-directory guard requires at below chunks and chunks is capped at 8388607. The separate full-directory split refusal still applies.
+storage/edits.lsrk	38	>=	>	SURVIVED	The prior nonempty-directory guard requires at below chunks and chunks is capped at 8388607. The separate full-directory split refusal still applies.
+storage/edits.lsrk	51	>=	>	SURVIVED	The original address is below the chunk count, and a split can increment it only when that count is below the cap.
+storage/edits.lsrk	55	to_end	true	refused	-
+storage/edits.lsrk	63	or	and	refused	-
+storage/edits.lsrk	63	p.len<30 or at>=chunks or chunks>8388607 or size==0 or size>512 or place>=size or len<size or following>512	true	refused	-
+storage/edits.lsrk	65	at+1<chunks and following==0	false	refused	-
+storage/edits.lsrk	65	at+1<chunks and following==0	true	refused	-
+storage/edits.lsrk	65	and	or	refused	-
+storage/edits.lsrk	73	p.len<30	true	refused	-
+storage/edits.lsrk	73	<	<=	refused	-
+storage/edits.lsrk	73	p.len<30	false	SURVIVED	The entry guard checked the same fixed-length loan before the event writes.
+storage/edits.lsrk	74	left==0	true	refused	-
+storage/edits.lsrk	74	==	!=	refused	-
+storage/edits.lsrk	78	>	>=	refused	-
+storage/edits.lsrk	78	following>0 and left+following<=256	true	refused	-
+storage/edits.lsrk	79	at+1>=chunks	false	SURVIVED	A positive successor size already excludes the final chunk. The entry guard excludes indexes past it.
+storage/edits.lsrk	95	or	and	refused	-
+storage/edits.lsrk	95	==	!=	refused	-
+storage/edits.lsrk	95	or	and	refused	-
+storage/edits.lsrk	95	or	and	refused	-
+storage/edits.lsrk	96	or	and	refused	-
+storage/edits.lsrk	97	and	or	refused	-
+storage/edits.lsrk	97	not to_end and previous<0 and next>0	true	refused	-
+storage/edits.lsrk	105	status!=0	false	refused	-
+storage/edits.lsrk	106	not rc_order_event(edit p:, verb: 11, at: 0, slot: 0)	true	refused	-
+storage/edits.lsrk	106	not	(removed)	refused	-
+storage/endpoints.lsrk	5	src.len<10	false	refused	-
+storage/endpoints.lsrk	5	src.len<10	true	refused	-
+storage/endpoints.lsrk	5	<	<=	refused	-
+storage/endpoints.lsrk	16	false	true	refused	-
+storage/endpoints.lsrk	16	dst.len<10	false	refused	-
+storage/endpoints.lsrk	16	dst.len<10	true	refused	-
+storage/endpoints.lsrk	16	<	<=	refused	-
+storage/endpoints.lsrk	27	true	false	refused	-
+storage/endpoints.lsrk	32	src.len!=10	false	refused	-
+storage/endpoints.lsrk	32	false	true	refused	-
+storage/endpoints.lsrk	32	!=	==	refused	-
+storage/endpoints.lsrk	32	src.len!=10	true	refused	-
+storage/endpoints.lsrk	38	!=	==	refused	-
+storage/endpoints.lsrk	38	!=	==	refused	-
+storage/endpoints.lsrk	38	false	true	refused	-
+storage/endpoints.lsrk	38	or	and	refused	-
+storage/endpoints.lsrk	38	before.len!=10 or now.len!=10	true	refused	-
+storage/endpoints.lsrk	38	before.len!=10 or now.len!=10	false	refused	-
+storage/endpoints.lsrk	45	count>(dst.len/40)	true	refused	-
+storage/endpoints.lsrk	45	count>(dst.len/40)	false	refused	-
+storage/endpoints.lsrk	45	>	>=	SURVIVED	When both pose counts agree the clamp is an identity.
+storage/endpoints.lsrk	47	<	<=	refused	-
+storage/endpoints.lsrk	49	>=	>	SURVIVED	The minimum whole-pose count gives ten input words and forty output bytes per iteration. Even at the maximum u32 loan length the last offset is below 0xfffffffc.
+storage/endpoints.lsrk	49	or	and	SURVIVED	The minimum whole-pose count gives ten input words and forty output bytes per iteration. Even at the maximum u32 loan length the last offset is below 0xfffffffc.
+storage/endpoints.lsrk	49	i>=src.len or at>0xfffffffc or at+3>=dst.len	true	refused	-
+storage/endpoints.lsrk	49	i>=src.len or at>0xfffffffc or at+3>=dst.len	false	SURVIVED	The minimum whole-pose count gives ten input words and forty output bytes per iteration. Even at the maximum u32 loan length the last offset is below 0xfffffffc.
+storage/endpoints.lsrk	49	>	>=	SURVIVED	The minimum whole-pose count gives ten input words and forty output bytes per iteration. Even at the maximum u32 loan length the last offset is below 0xfffffffc.
+storage/endpoints.lsrk	49	>=	>	SURVIVED	The minimum whole-pose count gives ten input words and forty output bytes per iteration. Even at the maximum u32 loan length the last offset is below 0xfffffffc.
+storage/endpoints.lsrk	49	or	and	SURVIVED	The minimum whole-pose count gives ten input words and forty output bytes per iteration. Even at the maximum u32 loan length the last offset is below 0xfffffffc.
+storage/endpoints.lsrk	60	false	true	refused	-
+storage/endpoints.lsrk	60	dst.len!=10	false	refused	-
+storage/endpoints.lsrk	60	!=	==	refused	-
+storage/endpoints.lsrk	60	dst.len!=10	true	refused	-
+storage/endpoints.lsrk	61	<	<=	refused	-
+storage/endpoints.lsrk	64	<	<=	refused	-
+storage/endpoints.lsrk	64	at<=36 and at+3<src.len	true	refused	-
+storage/endpoints.lsrk	64	at<=36 and at+3<src.len	false	refused	-
+storage/endpoints.lsrk	64	and	or	refused	-
+storage/endpoints.lsrk	64	<=	<	refused	-
+storage/endpoints.lsrk	65	true	false	refused	-
+storage/generations.lsrk	8	>	>=	refused	-
+storage/generations.lsrk	8	now>1	true	refused	-
+storage/generations.lsrk	9	reallocate	false	refused	-
+storage/generations.lsrk	18	<	<=	refused	-
+storage/generations.lsrk	18	>	>=	refused	-
+storage/generations.lsrk	20	count>0x80000000-%index	false	refused	-
+storage/generations.lsrk	23	first or breaks	false	refused	-
+storage/generations.lsrk	23	first or breaks	true	refused	-
+storage/generations.lsrk	33	true	false	refused	-
+storage/generations.lsrk	40	>	>=	refused	-
+storage/generations.lsrk	40	pending>0	true	refused	-
+storage/generations.lsrk	43	fresh>0	false	refused	-
+storage/generations.lsrk	51	>	>=	refused	-
+storage/generations.lsrk	51	now>1	false	refused	-
+storage/generations.lsrk	54	before or pending	true	refused	-
+storage/generations.lsrk	54	before or pending	false	refused	-
+storage/generations.lsrk	62	second<slots	false	refused	-
+storage/generations.lsrk	68	false	true	refused	-
+storage/generations.lsrk	68	a.len!=40 or b.len!=40 or identity.len!=40	false	refused	-
+storage/generations.lsrk	68	!=	==	refused	-
+storage/generations.lsrk	68	or	and	refused	-
+storage/generations.lsrk	68	!=	==	refused	-
+storage/generations.lsrk	69	<	<=	refused	-
+storage/generations.lsrk	70	or	and	refused	-
+storage/generations.lsrk	70	!=	==	refused	-
+storage/generations.lsrk	70	true	false	refused	-
+storage/generations.lsrk	70	!=	==	refused	-
+storage/generations.lsrk	78	acquire	false	refused	-
+storage/generations.lsrk	79	users>=0xffffffff	true	refused	-
+storage/generations.lsrk	81	users==0	true	refused	-
+storage/generations.lsrk	87	index>=0x7fffffff	true	refused	-
+storage/generations.lsrk	87	index>=0x7fffffff	false	refused	-
+storage/generations.lsrk	88	collide	false	refused	-
+storage/generations.lsrk	88	collide	true	refused	-
+storage/generations.lsrk	96	generation>=0xffffffff	false	refused	-
+storage/generations.lsrk	96	generation>=0xffffffff	true	refused	-
+storage/generations.lsrk	102	==	!=	refused	-
+storage/generations.lsrk	102	==	!=	refused	-
+storage/generations.lsrk	102	and	or	refused	-
+storage/generations.lsrk	102	==	!=	refused	-
+storage/index.lsrk	15	t.used>4294967292 or t.used%6!=0	true	refused	-
+storage/index.lsrk	15	!=	==	refused	-
+storage/index.lsrk	15	>	>=	refused	-
+storage/index.lsrk	15	t.used>4294967292 or t.used%6!=0	false	refused	-
+storage/index.lsrk	15	or	and	refused	-
+storage/index.lsrk	17	==	!=	refused	-
+storage/index.lsrk	17	t.free==0xffffffff	true	refused	-
+storage/index.lsrk	18	words>4294967286	true	refused	-
+storage/index.lsrk	27	or	and	refused	-
+storage/index.lsrk	27	t.len==0 or t.used>nodes.len	false	refused	-
+storage/index.lsrk	27	>	>=	refused	-
+storage/index.lsrk	27	==	!=	refused	-
+storage/index.lsrk	30	first	true	refused	-
+storage/index.lsrk	30	first	false	refused	-
+storage/index.lsrk	32	or	and	refused	-
+storage/index.lsrk	32	p>=nodes.len or p+1>=nodes.len	true	refused	-
+storage/index.lsrk	42	t.used>nodes.len	false	refused	-
+storage/index.lsrk	42	>	>=	refused	-
+storage/index.lsrk	42	t.used>nodes.len	true	refused	-
+storage/index.lsrk	44	insert	true	refused	-
+storage/index.lsrk	44	insert	false	refused	-
+storage/index.lsrk	46	found!=0xffffffffffffffff	false	refused	-
+storage/index.lsrk	48	true	false	refused	-
+storage/index.lsrk	52	==	!=	refused	-
+storage/index.lsrk	52	need==0xffffffffffffffff or (need>>32)>as_u64(nodes.len)	true	refused	-
+storage/index.lsrk	52	or	and	refused	-
+storage/index.lsrk	52	need==0xffffffffffffffff or (need>>32)>as_u64(nodes.len)	false	refused	-
+storage/index.lsrk	54	!=	==	refused	-
+storage/index.lsrk	54	t.free!=0xffffffff	true	refused	-
+storage/index.lsrk	54	t.free!=0xffffffff	false	refused	-
+storage/index.lsrk	56	>=	>	refused	-
+storage/index.lsrk	56	p>=nodes.len or p+1>=nodes.len	true	refused	-
+storage/index.lsrk	56	or	and	refused	-
+storage/index.lsrk	62	next.found	true	refused	-
+storage/index.lsrk	62	next.found	false	refused	-
+storage/index.lsrk	64	>=	>	SURVIVED	Successful removal frees a complete six-word node in the checked backing. Therefore both the first and second word are present.
+storage/index.lsrk	64	or	and	SURVIVED	Successful removal frees a complete six-word node in the checked backing. Therefore both the first and second word are present.
+storage/index.lsrk	64	p>=nodes.len or p+1>=nodes.len	false	SURVIVED	Successful removal frees a complete six-word node in the checked backing. Therefore both the first and second word are present.
+storage/index.lsrk	64	p>=nodes.len or p+1>=nodes.len	true	refused	-
+storage/index.lsrk	64	>=	>	SURVIVED	Successful removal frees a complete six-word node in the checked backing. Therefore both the first and second word are present.
+storage/mirror.lsrk	10	or	and	refused	-
+storage/mirror.lsrk	10	<	<=	refused	-
+storage/mirror.lsrk	19	held.len<stride	false	refused	-
+storage/mirror.lsrk	19	<	<=	refused	-
+storage/mirror.lsrk	31	<	<=	refused	-
+storage/mirror.lsrk	32	>=	>	refused	-
+storage/mirror.lsrk	33	n>0x40000000	false	SURVIVED	The input cap is 2^31 and the loop returns when it reaches that power, before the next doubling.
+storage/mirror.lsrk	48	or	and	refused	-
+storage/mirror.lsrk	50	<	<=	SURVIVED	Both branches return the same byte count on equality.
+storage/mirror.lsrk	62	>	>=	refused	-
+storage/mirror.lsrk	62	need<0 or need>as_i64(data.len) or as_u64(fill.len)!=m.stride or fill.len==0	false	refused	-
+storage/mirror.lsrk	62	or	and	refused	-
+storage/mirror.lsrk	62	<	<=	refused	-
+storage/mirror.lsrk	63	or	and	SURVIVED	rc_mirror_required already rejects overflow and returns at least m.bytes. need was checked against the loan.
+storage/mirror.lsrk	67	<	<=	SURVIVED	On equality first already equals m.elements.
+storage/mirror.lsrk	77	<	<=	SURVIVED	On equality limit is already old.
+storage/mirror.lsrk	88	k==stride	false	refused	-
+storage/mirror.lsrk	93	i>=data.len	false	SURVIVED	The preceding checked need bounds last and the iteration is exclusive.
+storage/mirror.lsrk	102	>	>=	refused	-
+storage/mirror.lsrk	104	size<0	false	refused	-
+storage/mirror.lsrk	107	begin>end	true	refused	-
+storage/mirror.lsrk	107	begin>end	false	SURVIVED	The initial ticket validation already rejects an inverted interval.
+storage/mirror.lsrk	110	or	and	SURVIVED	The earlier successful size query requires positive stride and validates the larger full end product.
+storage/mirror.lsrk	119	or	and	refused	-
+storage/mirror.lsrk	120	m.dirty>=runs.len	true	refused	-
+storage/mirror.lsrk	121	>	>=	refused	-
+storage/mirror.lsrk	123	offset>data.len or src.len>data.len-offset	true	refused	-
+storage/mirror.lsrk	135	src.len!=fill.len	false	refused	-
+storage/mirror.lsrk	142	==	!=	refused	-
+storage/mirror.lsrk	151	index>=m.elements	true	refused	-
+storage/mirror.lsrk	157	len>=m.elements	true	refused	-
+storage/mirror.lsrk	168	==	!=	refused	-
+storage/mirror.lsrk	179	>	>=	SURVIVED	Clipping an end equal to the logical limit preserves it.
+storage/mirror.lsrk	187	true	false	refused	-
+storage/mirror.lsrk	193	==	!=	refused	-
+storage/mirror.lsrk	193	n==0xffffffff	true	refused	-
+storage/mirror.lsrk	201	false	true	refused	-
+storage/mirror.lsrk	211	m.stride>0xffffffff	true	refused	-
+storage/mirror.lsrk	213	==	!=	refused	-
+storage/mirror.lsrk	213	!=	==	refused	-
+storage/owners.lsrk	8	>>	<<	refused	-
+storage/owners.lsrk	12	==	!=	refused	-
+storage/owners.lsrk	12	kind==1	true	refused	-
+storage/owners.lsrk	12	kind==1	false	refused	-
+storage/owners.lsrk	13	<	<=	refused	-
+storage/owners.lsrk	23	cmp==2	true	refused	-
+storage/owners.lsrk	23	cmp==2	false	refused	-
+storage/owners.lsrk	23	==	!=	refused	-
+storage/owners.lsrk	24	at!=0	true	refused	-
+storage/owners.lsrk	24	!=	==	refused	-
+storage/owners.lsrk	24	at!=0	false	refused	-
+storage/owners.lsrk	25	count==0	false	refused	-
+storage/owners.lsrk	25	==	!=	refused	-
+storage/owners.lsrk	25	count==0	true	refused	-
+storage/owners.lsrk	27	at>=count or cmp< -1 or cmp>1	true	refused	-
+storage/owners.lsrk	27	<	<=	refused	-
+storage/owners.lsrk	27	or	and	refused	-
+storage/owners.lsrk	27	>	>=	refused	-
+storage/owners.lsrk	27	or	and	refused	-
+storage/owners.lsrk	27	at>=count or cmp< -1 or cmp>1	false	refused	-
+storage/owners.lsrk	27	>=	>	refused	-
+storage/owners.lsrk	28	cmp==0	false	refused	-
+storage/owners.lsrk	28	cmp==0	true	refused	-
+storage/owners.lsrk	28	==	!=	refused	-
+storage/owners.lsrk	28	|	&	refused	-
+storage/owners.lsrk	29	<	<=	refused	-
+storage/owners.lsrk	29	at+1<count	false	refused	-
+storage/owners.lsrk	29	at+1<count	true	refused	-
+storage/owners.lsrk	29	+	-	refused	-
+storage/owners.lsrk	30	count==0xffffffff	true	refused	-
+storage/owners.lsrk	30	count==0xffffffff	false	refused	-
+storage/owners.lsrk	30	==	!=	refused	-
+storage/owners.lsrk	31	|	&	refused	-
+storage/owners.lsrk	38	at>=count	false	refused	-
+storage/owners.lsrk	38	at>=count	true	refused	-
+storage/owners.lsrk	38	>=	>	refused	-
+storage/owners.lsrk	39	count==1	true	refused	-
+storage/owners.lsrk	39	==	!=	refused	-
+storage/owners.lsrk	39	count==1	false	refused	-
+storage/owners.lsrk	40	-	+	refused	-
+storage/pages.lsrk	18	i>=words.len	false	refused	-
+storage/pages.lsrk	24	words.len!=64 or lo>=hi or hi>4096	true	refused	-
+storage/pages.lsrk	24	!=	==	refused	-
+storage/pages.lsrk	24	or	and	refused	-
+storage/pages.lsrk	24	words.len!=64 or lo>=hi or hi>4096	false	refused	-
+storage/pages.lsrk	28	w<(lo>>6)	true	refused	-
+storage/pages.lsrk	28	w<(lo>>6)	false	refused	-
+storage/pages.lsrk	28	<	<=	refused	-
+storage/pages.lsrk	29	w>=words.len	false	SURVIVED	hi is at most 4096, so the exclusive word stop is at most 64. The loan has exactly 64 words.
+storage/pages.lsrk	31	w==(lo>>6)	false	refused	-
+storage/pages.lsrk	32	w==((hi-1)>>6)	true	refused	-
+storage/pages.lsrk	44	words.len!=64 or key>=1048576	false	refused	-
+storage/pages.lsrk	44	!=	==	refused	-
+storage/pages.lsrk	47	<	<=	refused	-
+storage/pages.lsrk	49	==	!=	refused	-
+storage/pages.lsrk	49	count==0	true	refused	-
+storage/pages.lsrk	49	count==0	false	refused	-
+storage/pages.lsrk	50	word==0	false	refused	-
+storage/pages.lsrk	52	bit>=64	false	SURVIVED	The loop skips zero words. The first one bit of any remaining word is in positions zero through 63.
+storage/pages.lsrk	52	>=	>	SURVIVED	The loop skips zero words. The first one bit of any remaining word is in positions zero through 63.
+storage/pages.lsrk	57	!=	==	refused	-
+storage/pages.lsrk	61	ones<64	true	refused	-
+storage/pages.lsrk	69	==	!=	refused	-
+storage/pages.lsrk	69	==	!=	refused	-
+storage/pages.lsrk	69	remaining==0 or (not add and total==0)	false	refused	-
+storage/pages.lsrk	70	>	>=	refused	-
+storage/pages.lsrk	73	remaining<4096-%lo	false	refused	-
+storage/pages.lsrk	73	<	<=	SURVIVED	An exact page boundary computes the same 4096 stop in either branch.
+storage/pages.lsrk	80	live>4096	false	refused	-
+storage/pages.lsrk	80	live>4096	true	refused	-
+storage/pages.lsrk	82	>	>=	refused	-
+storage/pages.lsrk	85	add	false	refused	-
+storage/pages.lsrk	85	add	true	refused	-
+storage/pages.lsrk	88	live==0	false	refused	-
+storage/pages.lsrk	88	==	!=	refused	-
+storage/pages.lsrk	90	delta>live	false	refused	-
+storage/pages.lsrk	90	delta>live	true	refused	-
+storage/pages.lsrk	92	count==0	false	refused	-
+storage/pages.lsrk	92	count==0	true	refused	-
+storage/pages.lsrk	92	==	!=	refused	-
+storage/query.lsrk	13	>	>=	refused	-
+storage/query.lsrk	21	s[4]==0	true	refused	-
+storage/query.lsrk	39	force	true	refused	-
+storage/query.lsrk	47	false	true	refused	-
+storage/query.lsrk	47	s.len<20	true	refused	-
+storage/query.lsrk	49	size==1	true	refused	-
+storage/query.lsrk	49	size==1	false	refused	-
+storage/query.lsrk	50	before	false	refused	-
+storage/query.lsrk	50	before	true	refused	-
+storage/query.lsrk	52	true	false	refused	-
+storage/query.lsrk	55	half>size	false	SURVIVED	An unsigned value shifted right by one never exceeds the value.
+storage/query.lsrk	57	false	true	refused	-
+storage/query.lsrk	73	s.len<20	true	refused	-
+storage/query.lsrk	75	<	<=	refused	-
+storage/query.lsrk	79	s[17]==1	true	refused	-
+storage/query.lsrk	79	s[17]==1	false	refused	-
+storage/query.lsrk	82	and	or	refused	-
+storage/query.lsrk	82	s[11]==0 and s[15]<key	true	refused	-
+storage/query.lsrk	91	>=	>	refused	-
+storage/query.lsrk	96	s[7]>=s[3]	true	refused	-
+storage/query.lsrk	104	false	true	refused	-
+storage/query.lsrk	110	s.len<20	false	refused	-
+storage/query.lsrk	110	s.len<20	true	refused	-
+storage/query.lsrk	112	action==0	false	refused	-
+storage/query.lsrk	113	==	!=	refused	-
+storage/query.lsrk	114	==	!=	refused	-
+storage/query.lsrk	118	s.len<20	false	SURVIVED	The twenty-word guard at entry dominates this point. The partition helper cannot resize a slice.
+storage/query.lsrk	118	s.len<20	true	refused	-
+storage/query.lsrk	125	s.len<20	true	refused	-
+storage/query.lsrk	125	s.len<20	false	SURVIVED	The twenty-word guard at entry dominates both partition branches.
+storage/query.lsrk	130	s[10]==0	false	refused	-
+storage/query.lsrk	130	s[10]==0	true	refused	-
+storage/query.lsrk	132	first>=s[6]	true	refused	-
+storage/query.lsrk	141	action==3	true	refused	-
+storage/query.lsrk	146	s[17]==1	false	refused	-
+storage/query.lsrk	147	rc_query_partition(edit s:, before: key<limit)	true	refused	-
+storage/query.lsrk	147	<	<=	refused	-
+storage/query.lsrk	152	==	!=	refused	-
+storage/query.lsrk	157	==	!=	refused	-
+storage/query.lsrk	157	action==6	false	refused	-
+storage/runs.lsrk	11	>=	>	refused	-
+storage/runs.lsrk	11	false	true	refused	-
+storage/runs.lsrk	19	true	false	refused	-
+storage/runs.lsrk	25	used>holes.len	false	refused	-
+storage/runs.lsrk	32	((last>>32)+%(last&0xffffffff))==head	true	refused	-
+storage/runs.lsrk	43	or	and	refused	-
+storage/runs.lsrk	45	false	true	refused	-
+storage/runs.lsrk	47	rescan	false	refused	-
+storage/runs.lsrk	47	rescan	true	refused	-
+storage/runs.lsrk	49	<	<=	refused	-
+storage/runs.lsrk	50	!=	==	refused	-
+storage/runs.lsrk	51	<	<=	refused	-
+storage/runs.lsrk	57	<	<=	refused	-
+storage/runs.lsrk	62	not	(removed)	refused	-
+storage/runs.lsrk	62	not rc_free_remove(edit holes:,used:,at: i)	true	refused	-
+storage/runs.lsrk	80	scan	false	refused	-
+storage/runs.lsrk	83	(holes[i]>>32)>=as_u64(first)	false	refused	-
+storage/runs.lsrk	83	>=	>	refused	-
+storage/runs.lsrk	89	>=	>	SURVIVED	Binary search uses a midpoint strictly below hi, bounded by used and the loan length.
+storage/runs.lsrk	91	<	<=	refused	-
+storage/runs.lsrk	98	not	(removed)	refused	-
+storage/runs.lsrk	98	<	<=	refused	-
+storage/runs.lsrk	101	used>=holes.len or first>=high or count>high-first	false	refused	-
+storage/runs.lsrk	101	used>=holes.len or first>=high or count>high-first	true	refused	-
+storage/runs.lsrk	104	at>used or at>=holes.len	true	refused	-
+storage/runs.lsrk	104	at>used or at>=holes.len	false	SURVIVED	The lower-bound result lies in the closed interval zero through used, with one spare word guaranteed at entry.
+storage/runs.lsrk	109	at>0	false	refused	-
+storage/runs.lsrk	116	<	<=	refused	-
+storage/runs.lsrk	119	start<end	false	refused	-
+storage/runs.lsrk	119	start<end	true	refused	-
+storage/runs.lsrk	122	end>high or n>high-end	false	refused	-
+storage/runs.lsrk	128	!=	==	refused	-
+storage/runs.lsrk	128	>	>=	SURVIVED	pos is at most used, strictly below the loan length because of the spare word.
+storage/runs.lsrk	132	n>holes.len	true	refused	-
+storage/runs.lsrk	133	!=	==	refused	-
+storage/runs.lsrk	141	i>pos	false	refused	-
+storage/runs.lsrk	147	not rc_free_remove(edit holes:,used:,at: at)	true	refused	-
+storage/runs.lsrk	153	true	false	refused	-
+storage/runs.lsrk	162	<	<=	refused	-
+storage/runs.lsrk	163	==	!=	refused	-
+storage/walk.lsrk	7	!=	==	refused	-
+storage/walk.lsrk	7	cursor.len!=2 or chunks>8388607	true	refused	-
+storage/walk.lsrk	7	cursor.len!=2 or chunks>8388607	false	refused	-
+storage/walk.lsrk	10	==	!=	refused	-
+storage/walk.lsrk	10	and	or	refused	-
+storage/walk.lsrk	10	head==chunks and remaining==0 and width==0	true	refused	-
+storage/walk.lsrk	11	>	>=	refused	-
+storage/walk.lsrk	11	>	>=	refused	-
+storage/walk.lsrk	11	>=	>	refused	-
+storage/walk.lsrk	11	==	!=	refused	-
+storage/walk.lsrk	11	or	and	refused	-
+storage/walk.lsrk	11	or	and	refused	-
+storage/walk.lsrk	11	or	and	refused	-
+storage/walk.lsrk	11	head>=chunks or width==0 or width>512 or width>remaining	true	refused	-
+storage/walk.lsrk	14	==	!=	refused	-
+storage/walk.lsrk	14	==	!=	refused	-
+storage/walk.lsrk	14	!=	==	refused	-
+storage/walk.lsrk	14	(next==chunks)!=(left==0)	true	refused	-
+storage/walk.lsrk	14	(next==chunks)!=(left==0)	false	refused	-
+storage/walk.lsrk	25	or	and	refused	-
+storage/walk.lsrk	25	sides.len<2 or at>=8388607 or size>512 or place>=size or previous>512 or following>512	true	refused	-
+storage/walk.lsrk	25	>	>=	refused	-
+storage/walk.lsrk	25	>	>=	refused	-
+storage/walk.lsrk	25	or	and	refused	-
+storage/walk.lsrk	25	false	true	refused	-
+storage/walk.lsrk	25	or	and	refused	-
+storage/walk.lsrk	26	!=	==	refused	-
+storage/walk.lsrk	26	false	true	refused	-
+storage/walk.lsrk	26	==	!=	refused	-
+storage/walk.lsrk	26	(at==0)!=(previous==0)	false	refused	-
+storage/walk.lsrk	26	(at==0)!=(previous==0)	true	refused	-
+storage/walk.lsrk	27	at==8388606 and following>0	false	refused	-
+storage/walk.lsrk	27	>	>=	refused	-
+storage/walk.lsrk	30	place>0	true	refused	-
+storage/walk.lsrk	31	>	>=	SURVIVED	The preceding guard equates at == 0 and previous == 0. Either positive comparison therefore implies the other.
+storage/walk.lsrk	31	>	>=	SURVIVED	The preceding guard equates at == 0 and previous == 0. Either positive comparison therefore implies the other.
+storage/walk.lsrk	32	place+1<size	false	refused	-
+storage/walk.lsrk	32	place+1<size	true	refused	-
+storage/walk.lsrk	32	<	<=	refused	-
+storage/walk.lsrk	33	following>0	true	refused	-

@@ -41,18 +41,15 @@ fn plan_schema_stdlib_emit(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], 
 	if not plan_schema_put(edit dst:, edit w:, text: b"pub fn omitted(self,given:usize)->&'static [StdlibDefault] { let d=self.defaults(); &d[schema_rows::call(self.params().len(),d.len(),given,false,2)..] }\x0a"): return false
 	for part in 0..<4:
 		if part==0:
-			if not plan_schema_put(edit dst:, edit w:, text: b"pub fn params(self)->&'static [&'static str] { match self {\x0a"): return false
+			if not plan_schema_put(edit dst:, edit w:, text: b"pub fn params(self)->&'static [&'static str] { const VALUES:&[&'static [&'static str]]=&[\x0a"): return false
 		else if part==1:
-			if not plan_schema_put(edit dst:, edit w:, text: b"pub fn returns(self)->&'static str { match self {\x0a"): return false
+			if not plan_schema_put(edit dst:, edit w:, text: b"pub fn returns(self)->&'static str { const VALUES:&[&'static str]=&[\x0a"): return false
 		else if part==2:
 			if not plan_schema_put(edit dst:, edit w:, text: b"pub fn localized(self)->bool {schema_rows::bit(b\x22"): return false
 		else:
-			if not plan_schema_put(edit dst:, edit w:, text: b"pub fn defaults(self)->&'static [StdlibDefault] { match self {\x0a"): return false
+			if not plan_schema_put(edit dst:, edit w:, text: b"pub fn defaults(self)->&'static [StdlibDefault] { const VALUES:&[&'static [StdlibDefault]]=&[\x0a"): return false
 		var entry=arr+1
 		while entry<ends[arr]-1:
-			let v=plan_schema_slot(s:, ends:, name: 0, field: entry, i: 0)
-			if part!=2:
-				if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Self::$F=>"): return false
 			if part==0:
 				let args=plan_stdlib_params(s:, ends:, entry:)
 				if not plan_schema_put(edit dst:, edit w:, text: b"&"): return false
@@ -82,7 +79,7 @@ fn plan_schema_stdlib_emit(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], 
 		if part==2:
 			if not plan_schema_put(edit dst:, edit w:, text: b"\x22,self as u32)}\x0a"): return false
 		else:
-			if not plan_schema_put(edit dst:, edit w:, text: b"}}\x0a"): return false
+			if not plan_schema_put(edit dst:, edit w:, text: b"]; VALUES[schema_rows::wire(self as u32,VALUES.len()).unwrap()]}\x0a"): return false
 	if not plan_schema_put(edit dst:, edit w:, text: b"}\x0a"): return false
 	return true
 
@@ -98,11 +95,11 @@ fn plan_schema_opcode_emit(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], 
 		else:
 			if not plan_schema_put(edit dst:, edit w:, text: b"0"): return false
 		p=ends[p]+1
-	if not plan_schema_put(edit dst:, edit w:, text: b"\x22,self as u32)}\x0apub fn operands(self)->&'static [Operand] { match self {\x0a"): return false
+	if not plan_schema_put(edit dst:, edit w:, text: b"\x22,self as u32)}\x0apub fn operands(self)->&'static [Operand] { const VALUES:&[&'static [Operand]]=&[\x0a"): return false
 	p=arr+1
 	while p<ends[arr]-1:
 		var v=plan_schema_slot(s:, ends:, name: 0, field: p, i: 0)
-		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Self::$f=>&["): return false
+		if not plan_schema_put(edit dst:, edit w:, text: b"&["): return false
 		let args=plan_schema_get(s:, ends:, obj: p, key: b"operands")
 		var a=args+1
 		while a<ends[args]-1:
@@ -125,7 +122,7 @@ fn plan_schema_opcode_emit(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], 
 			a=ends[a]+1
 		if not plan_schema_put(edit dst:, edit w:, text: b"],\x0a"): return false
 		p=ends[p]+1
-	if not plan_schema_put(edit dst:, edit w:, text: b"}}}\x0a"): return false
+	if not plan_schema_put(edit dst:, edit w:, text: b"]; VALUES[schema_rows::wire(self as u32,VALUES.len()).unwrap()]}}\x0a"): return false
 	return true
 
 fn plan_schema_vocab(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit w: PlanSchemaCursor) -> bool:

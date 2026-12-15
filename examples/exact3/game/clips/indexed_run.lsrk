@@ -1,0 +1,70 @@
+// The indexed provider takes one directory and key loan for each entry.
+// All three entries name clip zero in the same verified model.
+@export_abi
+pub fn gcx_record_frames(record_bytes: Slice[u8], frames, characters, blended: u32) -> u64:
+	facets fuel
+	let refused: u64=0xffffffffffffffff
+	var spans: FixedArray[u32, 15]=fixed_new()
+	if ga_animation(b: record_bytes, edit spans: spans.as_mut_slice())!=0: return refused
+	if record_bytes[5]!=2 or record_bytes.read_u32_le(20)==0: return refused
+	let node_count=record_bytes.read_u32_le(12)
+	let ticks=as_u64(record_bytes.read_u32_le(spans[8]+16))
+	let nodes=record_bytes.tail(spans[6]).take(node_count*56)
+	let dir=record_bytes.tail(spans[11]).take(node_count*24)
+	let keys=record_bytes.tail(spans[12]).take(spans[13]-spans[12])
+	var meta: FixedArray[u64, 9]=fixed_new()
+	meta[1]=ticks
+	meta[2]=0x3f000000
+	meta[3]=65536
+	meta[4]=ticks
+	meta[5]=0x3e99999a
+	meta[6]=98304
+	meta[7]=ticks
+	meta[8]=0x3e4ccccd
+	var n: u32=1
+	if blended!=0: n=3
+	var limit=frames
+	if limit>65535: limit=65535
+	var people=characters
+	if people>64: people=64
+	var poses: FixedArray[u32, 640]=fixed_new()
+	var work: FixedArray[u64, 3]=fixed_new()
+	var sum: u64=0
+	for frame in 0..<limit:
+		meta[0]=as_u64(frame%120)<<10
+		for i in 0..<people:
+			let status=gci_sample(nodes:, joints: b"", d0: dir, k0: keys, d1: dir, k1: keys, d2: dir, k2: keys, entries: meta.as_slice(), n:, first: 0, palette: false, edit poses: poses.as_mut_slice(), edit work: work.as_mut_slice())
+			if status!=0: return refused
+			for j in 0..<64:
+				sum=sum+%as_u64(poses[j*10+5])
+	return sum
+
+// CLI requests in order. The host runs gcx_indexed_frames for ops 1 and 4,
+// prints the digest (2), starts the clock (3), reads microseconds (5) and
+// prints the result (6). Op zero is terminal.
+record GcxReading:
+	op: u32
+	frames: u32
+	characters: u32
+	blended: u32
+	digest: u64
+	micros: f64
+
+@export_abi
+pub fn gcx_reading() -> GcxReading:
+	return GcxReading(op: 1, frames: 120, characters: 64, blended: 1, digest: 0, micros: 0.0)
+
+@export_abi
+pub fn gcx_complete_reading(state: GcxReading, received: u64) -> GcxReading:
+	var s=state
+	if s.op==0: return s
+	if s.op==1 or s.op==4: s.digest=received
+	if s.op==3:
+		s.frames=240
+		s.blended=0
+	if s.op==5: s.micros=gcx_double(received)/240.0
+	if s.op==6:
+		s.op=0
+	else:
+		s.op+=1
+	return s
