@@ -55,7 +55,15 @@ pub fn test_cc_/' "$w/replay.lsrk" > "$w/wtests.lsrk"
 "$LASER" build "$w/wtests.lsrk" --lean --release --target=wasm32 -o "$w/tests.wasm"
 node oracle/wasm.js "$w/tests.wasm" | tee "$w/wasm-tests"
 bash oracle/generated.sh | tee "$w/gen"
-bash oracle/km.sh $(grep -v vendor modules)
-python3 oracle/validate.py
-bash oracle/integrate.sh
+python3 oracle/audit.py | tee "$w/audit"
+# Independent work after the ABI and replay have been verified. Cargo
+# uses the pinned job count and kmutate runs at most two tests at once.
+bash oracle/integrate.sh > "$w/integration" 2>&1 &
+cargo_pid=$!
+failed=0
+bash oracle/km.sh $(grep -v vendor modules) || failed=1
+python3 oracle/validate.py || failed=1
+wait "$cargo_pid" || failed=1
+cat "$w/integration"
+if [[ $failed != 0 ]]; then exit 1; fi
 python3 oracle/evidence.py
