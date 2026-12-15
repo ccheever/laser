@@ -75,7 +75,7 @@ byte for byte. The production join uses the shared receiver and outcome
 records. It keeps private base internals in scope without generating K
 from Rust tables.
 
-The 148 K tests passed under optimized native code, forced checks with
+The 163 K tests passed under optimized native code, forced checks with
 ASan and UBSan, Pilot and wasm32 in Node. An isolated archive of the
 K group, lead types, native group, Wasm test launcher and base release
 passed the same tests without RUST_TREE or LANE_ROOT. Both native random
@@ -87,40 +87,66 @@ schemes, 18,844 for passwords and 153,851 for reorder payloads.
 
 ## Stateful behavior
 
-Publication retains the first shown text for each composing node. The
-K table uses four words per row and a separate length-prefixed byte
-pool. A zero handle represents no text. A held empty string has a
-nonzero handle. Removing a node compacts its bytes and adjusts every
-later handle. The bridge lends the vectors and resizes them to the
-returned lengths. The original receiver's BTreeMap, retirement method
-and comparison predicate are the native check. A seeded runner models
-first insertion and checks every live key, generation, interaction,
-text and byte count after each operation. It compared 249,638 retirement
-batches, 297,556 first holds, 113,228 duplicate holds and 339,578 stale
-holds. The runner is a storage test. The integrated engine additionally
-runs publication_visits_only_the_compositions_held and the original
-field and local drag assertions.
+K retains the first shown text for each composing node. A generated
+native session owns two arenas. Each sorted row holds node, generation,
+interaction, byte start and encoded length. Zero denotes absence and
+one denotes present empty text. The byte arena follows row order.
+Removing a node closes its byte gap and adjusts later starts.
+Publication alone changes the comparison latch. Cancellation leaves
+the latch set until the publisher can release the last overlay.
 
-Ordinary action delivery, extra arguments and control delivery share
-a K cursor. It schedules each ordered write, immediate route
-reprojection, window drain, surface drain, dirty flag, optional host
-and source recording, then window and surface publication. A refused
-invocation never starts the cursor. The session, journal and projection
-objects remain outside the group. Settlement also uses one returned
-step per frame, retaining the 10,000-iteration refusal. The runtime
-cost of those calls and the linear pool compaction has no dedicated
-timing sample.
+The portable four-word rows and length-prefixed byte loan remain in
+the differential as a second implementation. The runner checks both
+against the original map type, retirement method and comparison
+predicate. First insertion is modeled. It checks every live key,
+generation, interaction and text after each operation. The trace has
+249,638 retirement batches, 297,556 first holds, 113,228 duplicate
+holds and 339,578 stale holds. The integrated engine runs the original
+publication_visits_only_the_compositions_held test as well.
+
+K expands ordered writes, immediate route reprojections and final
+effects into CeInputEffect rows. A private function parameter selects
+all effects or the reorder subset. The adapter receives the completed
+batch after a successful invocation. Rust still issues the real session
+and window calls. The bytecode reader also receives one complete plan
+loan and keeps its derive work queue in K. Captured keys reach the
+modal boundary before the K path reverses for delivery.
+
+Settlement retains the 10,000-iteration bound. A temporary owner keeps
+the first serialized journal value per slot for repeated edges. This
+works because equal plan values always have equal journal strings,
+including opposite zeroes. A changed value with identical serialization
+is suppressed by the original too. Serialization still uses the engine's
+journal::write. The new float campaign checks a million generated rows
+by bits, with negative zero, infinities, a quiet NaN and a subnormal in
+each position. The motion closure is extracted directly from the pin.
+The rest are Rust expressions for the scroll and command rules. Calls
+that would give Rust invalid clamp bounds are excluded for that check.
+The generated inputs are additional comparisons, not end-to-end sessions.
+
+The reorder adapter now lends raw properties, slot keys and byte ends.
+K compares names by bytes and checks the generation of each parent.
+The old interner is only in oracle/stock_reorder.rs to preserve the
+unchanged stock trace format. K also projects host roots and children
+with a depth-bounded stack and a linear-probing name table. The first
+visit wins for focus. A duplicate invalidates a picture. A Rust model
+using a map and set checks one million generated forests, four queries
+per forest. The original host and reorder tests exercise the production
+paths separately. These new paths have no dedicated timing samples.
 
 ## Negative evidence and limits
 
 The default check requires an actual failed K assertion for each of
-17 named source changes. The larger sweep takes a transitive slice of
+21 named source changes. The larger sweep takes a transitive slice of
 tests calling each changed definition. An unreferenced definition
 survives. Faults that fail to compile or trap can also count as refused
 in this sweep. Each implementation file has 40 samples on 335a4d45.
-The final records show 239 refusals. The single equivalent logical
-position test is explained in mutation-survivors.tsv. Sampling these
-conditions gives no assurance for every other expression.
+The seven sweep records show 280 refusals. The unchanged gesture
+record retains its original compiler version. The other six were
+sampled after the migration. input_records.lsrk declares records
+without executable conditions. Every implementation has a version
+file in oracle/sweeps. The earlier equivalent comparison at logical
+position one did not recur in the new sample.
 
 Early sweeps left 34 input, 23 scroll, 15 reorder, 20 command, 29
 submission and one gesture mutation alive on the corresponding early
@@ -134,8 +160,8 @@ suffix that exposed the changed result. The final sweep had no timeout.
 The integrated tests use the stock source in a disposable copy with
 runtime calls to generated bindings. No upstream assertions, fixtures
 or expected outputs change. Each bypass runs a control test and then
-the same binary with one K answer forced wrong. The 15 probes include
-the post-commit cursor, admission, payload, reorder, command, mask and
+the same binary with one K answer forced wrong. The 18 probes include
+the post-commit batch, native acquisition, projected name resolution, admission, payload, reorder, command, mask and
 scroll paths. They establish dependence on those entries only. The
 projected reader, pending command and route owners still have Rust
 work as listed in README.md. The differential evidence on a partial
@@ -164,3 +190,11 @@ also exposed an extra closing delimiter in the reorder replacement
 and missing ancillary crates in a direct rustc test build. The installer
 now matches the whole line and the integration tests use locked Cargo.
 Stock failures remain in BLOCKERS.md and the integration receipt.
+
+
+During the migration, the first scroll bridge moved an optional handler
+before checking it again (E0382). Borrowing the row fixes the error.
+The owner method and import limitations are recorded in BLOCKERS.md.
+A running sweep shell saw a partial script update after writing its
+reorder table and printed an unexpected EOF diagnostic. The wrapper
+was syntax checked and the reorder sweep repeated on the final script.
