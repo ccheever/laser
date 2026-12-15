@@ -46,3 +46,29 @@ The bank keeps encoded prefix spans distinct from parameters. This matters
 when a decoded default was explicitly present. The mixer can borrow the
 same little-endian PCM without constructing Arc sample arrays. Repeated
 enlargement on decode is still delegated to the bridge.
+
+## Full mixer
+
+With K rendering the fixed stream, the first integrated run failed three tests.
+The digest test printed 0x981e8a7e18808470 and the heard digest printed
+0x6b3b5a18f153da38. The seeded clock failure said “after the refusals the
+mixer refused: a render continues from tick 335546, not 2..10”. K now applies
+that fault on the earlier size refusal as well as allocation failure.
+
+Channel comparison localized the initial difference to the attack-to-sustain
+decay. See the lane BLOCKERS.md for a five-line reproduction of the binary32
+constant problem. Using typed local lets left 1,315 and 59,536 differing
+channels, digests 0xcdcbef563be80730 and 0x9900ac41f3ce6df1. My positive
+polyBLEP branch had one extra x term. Correcting it made both streams
+bit-identical (192,000 channel samples each), with 130 audio and 4 music
+tests passing. Check endpoints, memory, reads and allocation refusal matter
+separately from those hashes.
+
+K maintains sorted slots in a dense prefix. Replacement moves whole slots,
+including filter memory, and retiring several voices can copy a large
+suffix. This differs in cost from Rust's free list. Coefficients are
+recomputed once per segment rather than held in an Arc. The adapter
+translates command words, lends growable storage and materializes Rendered.
+K returns allocation requests before advancing the clock. Limits and work
+tests pass on the original global allocators. Explicit storage duplication
+and additional limits from u32 slice lengths remain experimental costs.

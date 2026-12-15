@@ -8,9 +8,11 @@ fn ga_db(x: f32) -> f32:
 // Meter rows are peak, rms, clipped, silent. The first master bus wins.
 @export_abi
 pub fn ga_facts(rate: u32, samples: Slice[f32], levels, onsets: Slice[u64], dropped, late: u32, edit dst: Slice[u64]) -> u32:
+	let ga_silent: f32=0.00000095367431640625
+	let ga_nil: f32=0.0
 	let frames=samples.len/2
-	var peak=GA_NIL
-	var rms=GA_NIL
+	var peak=ga_nil
+	var rms=ga_nil
 	var clipped: u64=0
 	var silent: u64=1
 	let n=levels.len/4
@@ -26,11 +28,11 @@ pub fn ga_facts(rate: u32, samples: Slice[f32], levels, onsets: Slice[u64], drop
 		let x=samples[i]
 		total=total+f32_to_f64(x)
 		if n==0 and gm_abs(x)>peak: peak=gm_abs(x)
-	if n==0 and peak>GA_SILENT: silent=0
+	if n==0 and peak>ga_silent: silent=0
 	var first=GA_MAX
 	for i in 0..<onsets.len:
 		if onsets[i]<first: first=onsets[i]
-	var seam=GA_NIL
+	var seam=ga_nil
 	if frames>=2:
 		let j=(frames-1)*2
 		seam=gm_abs(samples[j]-samples[0])

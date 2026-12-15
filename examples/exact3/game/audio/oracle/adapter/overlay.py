@@ -53,3 +53,8 @@ c=method(c,'of','''match owner {
 }''')
 put('command',c)
 put('wire',bridge('wire')+tests('wire'))
+exec((here/'bank.py').read_text())
+m=read('mixer')
+types=m[m.index('/// What a span'):m.index('struct Bus {')]
+put('mixer',method(types,'digest','crate::k::ga_digest(&self.samples).unwrap()')+bridge('mixer'))
+put('lib',(dest/'lib.rs').read_text().replace('mod voice;', ''))
