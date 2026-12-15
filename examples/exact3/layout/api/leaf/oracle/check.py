@@ -150,11 +150,11 @@ def main():
     if mode == ["bench"]:
         return bench()
     proof = differential(src)
-    suites = integrated()
+    integration = integrated()
     evidence = dict(exact3=os.environ.get("EXACT3_PIN", "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
                     laser=compiler_commit(), host=platform.platform(),
                     rustc=run("rustc", "--version", capture=True, cwd=RUST).strip(),
-                    rung1=checks, rung2=proof, rung3=dict(suites=suites, adapter="oracle/integrate.py"))
+                    rung1=checks, rung2=proof, rung3=integration)
     data = json.dumps(evidence, indent=2)+"\n"
     (OUT / "evidence.json").write_text(data)
     # The group runner removes the old report in its isolated target copy.
