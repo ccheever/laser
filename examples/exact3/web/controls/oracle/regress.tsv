@@ -43,3 +43,6 @@ report.lsrk	4	1	p<0	false
 rows.lsrk	71	1	(web_control_flags(bits)&512)!=0	false
 rows.lsrk	116	1	h.textarea	false
 rows.lsrk	156	1	h.editable	false
+text_writer.lsrk	3	1	or	and
+text_writer.lsrk	9	1	single	false
+text_writer.lsrk	79	1	true	false

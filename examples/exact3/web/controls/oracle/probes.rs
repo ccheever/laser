@@ -129,10 +129,12 @@ fn main() {
                 let mut single = h.clone();
                 single.fresh_only = false;
                 single.presses = true;
-                single.disabled = false;
-                single.inert = false;
                 single.unread = true;
-                emit(2, &single, &single.text_activation(arg).unwrap());
+                for closed in 0..4 {
+                    single.disabled = closed & 1 != 0;
+                    single.inert = closed & 2 != 0;
+                    emit(2, &single, &single.text_activation(arg).unwrap());
+                }
             }
             emit(3, &h, &h.text_history());
             let mut row = RowHooks {
