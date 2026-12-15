@@ -1,0 +1,266 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/history.lsrk --release --lean --target=wasm32 -o $TMPDIR/history.wasm --json"
+    ],
+    "providers": {
+      "vendor/web/routing_bytes.lsrk": {
+        "source": "../routing/bytes.lsrk",
+        "sha256": "57e6236854f8df6ac2534f3a75f2cab5fec010fcd1264f040c879c251e0489a9"
+      },
+      "vendor/web/sanitize.lsrk": {
+        "source": "../sanitize/sanitize.lsrk",
+        "sha256": "047763c87cd8825d69db5e910fb3112e94795e30e17ff93797f091e001694dba"
+      },
+      "vendor/contract/shared.lsrk": {
+        "source": "../sanitize/vendor/contract/shared.lsrk",
+        "sha256": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a"
+      },
+      "vendor/contract/url.lsrk": {
+        "source": "../sanitize/vendor/contract/url.lsrk",
+        "sha256": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256"
+      }
+    },
+    "snapshot": "006",
+    "source": "d8d5033ee37916b1d0658d4e5d5c76abbd3b854000ffe9dbe56475fe3d3aaf54",
+    "wasm": {
+      "approved": 3155,
+      "residual": 1966
+    }
+  },
+  "wasm_audit": {
+    "commands": [
+      "node oracle/wasm.mjs $TMPDIR/history.wasm",
+      "./check.sh wasm-audit"
+    ],
+    "vectors": 1491,
+    "abi_refusals": 1,
+    "refusal_digest": "d07f3769392e80942160b57327cc27ff01c2d91c0bab183ffb4b8dcfa65497ee",
+    "digest": "1e3d04c67a2a58784cff9f8e559f78340f42c3aa8dd35bb2c133a5a417dc002c",
+    "wasm": 1492,
+    "passed": 1526,
+    "refused": [
+      [
+        "settings_read",
+        "m[k+1]>=15",
+        "m[k+1]>15"
+      ],
+      [
+        "settings_read",
+        "or x==95 or x==45",
+        "or x==45"
+      ],
+      [
+        "persist_init",
+        "for i in 1..<m.len",
+        "for i in 2..<m.len"
+      ],
+      [
+        "split_site",
+        "for j in 0..<8:\n\t\tdst[j+6]",
+        "for j in 0..<7:\n\t\tdst[j+6]"
+      ],
+      [
+        "settings_read",
+        "if m[slot]!=1: continue",
+        "if (m[slot]&1)==0: continue"
+      ],
+      [
+        "split_site",
+        "if pane and modal: dst[5]=1",
+        "if modal: dst[5]=1"
+      ],
+      [
+        "route_instances",
+        "if needle.len==0: return -3",
+        "if needle.len==0: return 0"
+      ],
+      [
+        "instance_depths",
+        "if kept!=0",
+        "if kept==0"
+      ],
+      [
+        "fragment_link",
+        "if v!=0: return v\n\t\t\tlet l=web_history_save",
+        "if v==0: return v\n\t\t\tlet l=web_history_save"
+      ],
+      [
+        "fragment_link",
+        "if l!=0: return l\n\t\t\tif op!=30",
+        "if l==0: return l\n\t\t\tif op!=30"
+      ],
+      [
+        "persist_commit",
+        "persistSave();",
+        "persistSkip();"
+      ],
+      [
+        "persist_init",
+        "m[i]==m[0]",
+        "m[i]!=m[0]"
+      ],
+      [
+        "stores_live",
+        "top!=2",
+        "top!=1"
+      ],
+      [
+        "stores_live",
+        "id<=pc",
+        "id<pc"
+      ],
+      [
+        "stores_live",
+        "origin=2",
+        "origin=1"
+      ],
+      [
+        "route_instances",
+        "if x==92",
+        "if x==93"
+      ],
+      [
+        "route_instances",
+        "if ch==39",
+        "if ch==38"
+      ],
+      [
+        "tab_emit",
+        "getElementById",
+        "getElementByIx"
+      ],
+      [
+        "tab_install",
+        "!r._exactTabs",
+        "r._exactTabs"
+      ],
+      [
+        "fragment_href",
+        "web_wrap_fragment_href(source: data",
+        "web_wrap_fragment_href(source: b\"\""
+      ],
+      [
+        "keep_digest",
+        "exact-web-kept-v1",
+        "exact-web-kept-v2"
+      ],
+      [
+        "web_keep_emit",
+        "KEPT_ONE=262144",
+        "KEPT_ONE=262143"
+      ],
+      [
+        "keep_wire",
+        "if(success){row.value=answer.value;keptPersist",
+        "if(success){row.value=answer.value;lostPersist"
+      ],
+      [
+        "window_hash",
+        "b\"app:\"",
+        "b\"apq:\""
+      ],
+      [
+        "window_enabled",
+        "b\"_exact_reuse\"",
+        "b\"_exact_dead\""
+      ],
+      [
+        "window_emit",
+        "routeWinAcks=new Map()",
+        "routeWinAcks=new Set()"
+      ],
+      [
+        "route_split_emit",
+        "1099511628211",
+        "1099511628210"
+      ],
+      [
+        "route_kept_emit",
+        "keptVersion=0",
+        "keptVersion=1"
+      ],
+      [
+        "kept_wire",
+        "if m[0]==1: n=web_history_add(edit dst:, pos: n, s: b\"keptFinish",
+        "if m[0]==0: n=web_history_add(edit dst:, pos: n, s: b\"keptFinish"
+      ],
+      [
+        "persist_slots",
+        "m[2+m[i]]==1",
+        "m[2+m[i]]!=1"
+      ],
+      [
+        "persist_emit",
+        "persistHydrate(i,def)",
+        "persistHydrateX(i,def)"
+      ],
+      [
+        "settings_read",
+        "b\"exact:settings:\"",
+        "b\"other:settings:\""
+      ],
+      [
+        "fragment_link",
+        "if m[5+id*2]!=0",
+        "if m[5+id*2]==0"
+      ],
+      [
+        "keep_indices",
+        "m[at]!=1",
+        "m[at]==1"
+      ],
+      [
+        "tab_select",
+        "if (role&2)==0",
+        "if (role&2)!=0"
+      ],
+      [
+        "split_style",
+        "@container exact-split",
+        "@container exact-test"
+      ],
+      [
+        "tab_select",
+        "b\"tablist\"",
+        "b\"badlist\""
+      ],
+      [
+        "scroll_frames",
+        "m[p+6]==40",
+        "m[p+6]==41"
+      ],
+      [
+        "scroll_client",
+        "m[9]==0 and back",
+        "m[9]==0 or back"
+      ],
+      [
+        "split_site",
+        "if width!=0",
+        "if width==0"
+      ],
+      [
+        "scroll_selector",
+        "b\"[data-k^=n\"",
+        "b\"[data-k^=z\""
+      ],
+      [
+        "route_scroll_emit",
+        "routeScrollEpoch=0",
+        "routeScrollEpoch=1"
+      ]
+    ],
+    "kmutate": {
+      "command": "./check.sh wasm-audit",
+      "seed": 7,
+      "files": 22,
+      "refused": 145,
+      "equivalent": 5,
+      "details": "mutation-wasm.tsv"
+    }
+  }
+}

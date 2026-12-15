@@ -1,0 +1,3 @@
+error: Cannot find module 'rolldown/parseAst' from '$PROBE_TREE/web/tests/support/reply-script.mjs'
+
+Bun v1.4.5 (macOS arm64)

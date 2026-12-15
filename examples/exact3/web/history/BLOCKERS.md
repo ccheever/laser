@@ -134,3 +134,19 @@ The probe emitted 872 bytes before Node reported
 `ERR_MODULE_NOT_FOUND` for playwright-core. See repro/browser.log.txt.
 The other two test files have been replayed. The coverage ledger
 credits no integrated rung to either while the suites fail.
+
+## Browser driver preflight on compiler 335a4d45
+
+The K tab probe again emitted 872 bytes. The browser launcher still
+requires the checkout's pinned playwright-core. The exact routed driver
+also fails during import without rolldown/parseAst, before launching
+Chromium. From the scratch probe tree after a full check, run
+
+```sh
+cd "$CARGO_TARGET_DIR/history/probe-tree"
+bun --no-install -e "await import('./web/tests/routed-turn-differential/run.mjs')"
+```
+
+See repro/driver-preflight.log.txt. Both dependencies are absent in the
+archive. The Rust publication and engine batches can run independently.
+No installs or changes to the pinned driver were made.

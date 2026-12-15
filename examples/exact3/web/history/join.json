@@ -1,4 +1,5 @@
 {
+  "identical_vendor_declarations": 0,
   "sources": [
     "sanitize/vendor/contract/shared.lsrk",
     "sanitize/vendor/contract/url.lsrk",
@@ -39,7 +40,7 @@
     "routing_bytes.lsrk": "57e6236854f8df6ac2534f3a75f2cab5fec010fcd1264f040c879c251e0489a9",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-    "webjoined.lsrk": "61c50f8d34f795b8f0ec4afbc8e937d6f213c058a6ee6ea276a7d08db596bb6f"
+    "webjoined.lsrk": "706d4e081a744b851883a0ab90a6a2bfb20393432e4a5a161ce260404cf83ea6"
   },
   "native64": {
     "approved": 3221,
@@ -56,6 +57,6 @@
   },
   "embed": {
     "calls": 189,
-    "bytes": 419623
+    "bytes": 419763
   }
 }

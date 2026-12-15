@@ -65,6 +65,9 @@ return true. It includes the 42 targeted edits and kmutate across all
 `./check.sh` and `./check.sh differential` still require the optimized
 native, ASan/UBSan and pilot arms. Neither command silently switches
 to WebAssembly. All six reviewer edits are in oracle/faults.py.
+I also ran the replay from a clean git archive containing the history
+group, its K providers and snapshot 006. With LANE_ROOT and RUST_TREE
+unset, all 1,526 tests passed in each arm and the ABI replay passed.
 
 ## F6 · Identify the routing helper
 

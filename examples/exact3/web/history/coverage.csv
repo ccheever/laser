@@ -12,4 +12,4 @@ web/src/web_settings.rs,127,src,complete,2,web_settings.lsrk settings_shape.lsrk
 web/src/tab_keys.rs,156,src,complete,2,tab_keys.lsrk bytes.lsrk,K requests constant facts and selects arms roles key ancestry and scripts
 web/tests/back_hint.rs,200,test,replayed,0,,three adapter cases passed. integrated suites red
 web/tests/support/window_keys.rs,200,test,replayed,0,,matrix and omitted checked K outputs. archive comparison failed after the window checks
-web/tests/routed_turn_differential.rs,477,test,untouched,0,,26 publications for 13 fixtures through K. 648 journey answers in Rust only. Missing playwright-core blocks browser comparison
+web/tests/routed_turn_differential.rs,477,test,untouched,0,,26 publications for 13 fixtures through K. 648 journey answers in Rust only. Missing rolldown and playwright-core block browser comparison
