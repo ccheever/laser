@@ -128,3 +128,42 @@ record P2Part:
 	size: u32
 	first: bool
 	last: bool
+
+record P2CheckedVelocity:
+	ok: bool
+	v: GMV2
+	spin: f32
+
+record P2Prescription:
+	ok: bool
+	pose: GMPose
+
+record P2Charge:
+	status: u32
+	amount: u64
+
+record P2PairFlags:
+	active: bool
+	mechanical: bool
+	blocking: bool
+
+record P2Seed:
+	ok: bool
+	j: GMV2
+
+record P2Bracket:
+	stage: u32
+	left: u32
+	yes: f32
+	no: f32
+	dt: f32
+
+record P2Advance:
+	clamp: bool
+	time: f32
+	tiny: bool
+
+record P2Ends:
+	lo: u32
+	hi: u32
+	count: u32

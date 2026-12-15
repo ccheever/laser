@@ -75,3 +75,5 @@ def adapt(src):
     solver(src)
     from .geometry import geometry
     geometry(src)
+    from .phase import phase
+    phase(src)

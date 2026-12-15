@@ -19,7 +19,8 @@ def add(path,text):
 
 def integration(run):
     from adapter import adapt
-    import re,hashlib
+    from results import counts,failures
+    import json,hashlib
     ws=s/'integrated'
     if not (ws/'game').exists():
         shutil.copytree(game,ws/'game',symlinks=True)
@@ -39,8 +40,10 @@ def integration(run):
         output=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-'+crate,
                    '--','--test-threads=2',cwd=ws/'game',env=env,negative=True)
         (s/(crate+'.log')).write_text(output)
-        totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',output)
-        results[crate]=dict(counts=list(map(sum,zip(*(map(int,row) for row in totals)))),
-            failures=re.findall('test (.*) \\.\\.\\. FAILED',output))
+        results[crate]=counts(output)
+        (s/(crate+'.failures')).write_text(failures(output))
+        (s/'integrated.json').write_text(json.dumps(results,indent=2))
         print(crate,results[crate],flush=True)
+    results["adapter_sha256"]=hashlib.sha256(b''.join(p.read_bytes() for p in sorted((base/'src').rglob('*.rs')))).hexdigest()
+    (s/'integrated.json').write_text(json.dumps(results,indent=2))
     return results

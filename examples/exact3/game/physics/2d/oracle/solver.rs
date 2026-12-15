@@ -91,6 +91,21 @@ pub(super) fn probe_rows() {
         case!("solve",[r.n,r.normal,r.tangent,r.mu,r.depth,s.mass_scale,s.impulse_scale,s.bias_rate,r.gap,r.count==2,r.joint.is_some(),r.swept,
             c.max_push_out_speed,c.restitution_threshold,c.slop,h,relax,r.j,r.t,false,false,Endpoint(a),Endpoint(b)],
             [row.j,row.t,row.responded[0],row.responded[1],bodies[0].v,bodies[0].spin,bodies[1].v,bodies[1].spin]);
+        if !joint {
+            for seed in [false,true] {
+                let mut pack=lanes::Pack::default();
+                let mut aux=lanes::PackAux::default();
+                let poses=[a,b].map(|b|BodyPose{p:b.p,rot:b.rot});
+                let mut vels=[a,b].map(|b|BodyVel{v:b.v,spin:b.spin});
+                let mut rows=[r];
+                pack.fill(&mut aux,&rows,&[0],&[a,b],&poses,c.slop);
+                let [x,y]=lanes::probe_lane(&mut pack,&mut vels,&c,h,relax,seed);
+                pack.writeback(&aux,&mut rows);
+                case!("lane",[r.n,r.normal,r.tangent,r.mu,r.depth,s.mass_scale,s.impulse_scale,s.bias_rate,r.gap,r.count==2,false,r.swept,
+                    c.max_push_out_speed,c.restitution_threshold,c.slop,h,relax,r.j,r.t,false,false,Endpoint(a),Endpoint(b),true,seed],
+                    [rows[0].j,rows[0].t,x,y,vels[0].v,vels[0].spin,vels[1].v,vels[1].spin]);
+            }
+        }
         let arm=[p(1.,2.),p(-0.5,2.)];
         let ax=Axis::new(arm,&a,&b);
         case!("axis",[arm[0],arm[1],1f32,0f32,0.5f32],[ax]);

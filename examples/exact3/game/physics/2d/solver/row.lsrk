@@ -150,6 +150,9 @@ fn p2_friction(gap, k, v, old, limit: f32, joint: bool) -> f32:
 	return pc_clamp_ordered(x: old-v/k, low: -limit, high: limit)
 
 pub fn p2_solve(r: P2Row, c: P2Config, old: P2Impulses, a, b: P2BodyVel) -> P2Solved:
+	return p2_kernel(r:, c:, old:, a:, b:, reassociate: false)
+
+fn p2_kernel(r: P2Row, c: P2Config, old: P2Impulses, a, b: P2BodyVel, reassociate: bool) -> P2Solved:
 	let zero: f32=0.0
 	if r.joint and c.relax and r.coeff.bias_rate>zero: return P2Solved(impulses: old, pair: p2_pair(a:, b:))
 	let vn=p2_speed(axis: r.normal, a:, b:, n: r.n)
@@ -166,7 +169,7 @@ pub fn p2_solve(r: P2Row, c: P2Config, old: P2Impulses, a, b: P2BodyVel) -> P2So
 		if first: j.x=p2_single(k: diag.x, old: old.j.x, v: vn.x, s: x, joint: r.joint)
 		else: j.y=p2_single(k: diag.y, old: old.j.y, v: vn.y, s: y, joint: r.joint)
 	else:
-		let rhs=GMV2(x: seed.x-x.mass*(vn.x+x.bias)-x.decay*seed.x, y: seed.y-y.mass*(vn.y+y.bias)-y.decay*seed.y)
+		let rhs=GMV2(x: p2_rhs(seed: seed.x, v: vn.x, s: x, reassociate:), y: p2_rhs(seed: seed.y, v: vn.y, s: y, reassociate:))
 		j=p2_normal(diag:, xy: r.normal.off, rhs:, old: old.j, first:, second:, joint: r.joint)
 	if gm_v2_eq(a: j, b: gm_v2_zero()) and gm_v2_eq(a: old.j, b: gm_v2_zero()) and gm_v2_eq(a: old.t, b: gm_v2_zero()):
 		return P2Solved(impulses: old, pair: p2_pair(a:, b:))

@@ -32,3 +32,23 @@ pub fn velocities(b:&mut [Body],ids:[usize;2],r:P2Pair) {
 pub fn settings(c:PhysicsConfig,h:f32,relax:bool)->P2Config{
     P2Config{cap:c.max_push_out_speed,threshold:c.restitution_threshold,slop:c.slop,h,relax}
 }
+
+pub fn mass<I:Iterator<Item=assembly::Moment>>(solids:I,density:f32,scale:f32,authored:bool)
+    -> Result<MassProps2D,StepError> {
+    let words:Vec<u32>=solids.flat_map(|s|[s.area,s.centre.x,s.centre.y,s.inertia].map(f32::to_bits)).collect();
+    let r=p2_mass(&words,density,scale,authored).unwrap();
+    match r.status {
+        0=>Ok(MassProps2D{local_centre:[r.centre.x,r.centre.y],inv_mass:r.inverse,inv_inertia:r.angular}),
+        1=>Err(StepError::Invalid("nonfinite scalar")),
+        2=>Err(StepError::Invalid(if authored {"body mass properties"} else {"compound area and inertia"})),
+        _=>unreachable!()
+    }
+}
+pub fn charge(r:P2Charge,what:&'static str,field:&'static str,limit:u64)->Result<u64,StepError>{
+    match r.status{
+        0=>Ok(r.amount),
+        1=>Err(StepError::Overflow(what)),
+        2=>Err(StepError::Capacity{field,required:r.amount,limit}),
+        _=>unreachable!()
+    }
+}

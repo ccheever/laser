@@ -30,7 +30,7 @@ def rust():
     for folder in sorted(set(p.parent for p in deps.values())):
         flags+=['-L','dependency='+str(folder)]
     for name,path in deps.items():
-        if name.startswith('exact_game_'):
+        if name.startswith('exact_game_') or name=='libm':
             flags+=['--extern',f'{name}={path}']
     return flags
 
@@ -49,7 +49,11 @@ def harvest():
     private=Path("oracle/private.rs").read_text()
     path=src/'lib.rs'
     code=path.read_text().replace('mod broadphase;',private[:private.index('fn main()')]+'\nmod broadphase;')
-    path.write_text(code+'\n'+private[private.index('fn main()'):].rstrip()[:-1]+'solver::probe_rows();geometry::probe_geometry();broadphase::probe_bounds();\n}\n')
+    path.write_text(code+'\n'+private[private.index('fn main()'):].rstrip()[:-1]+'solver::probe_rows();geometry::probe_geometry();broadphase::probe_bounds();probes();ccd::probe_ccd();\n}\n')
+    from fragments import phases,search
+    add(src/'lib.rs',phases(src))
+    add(src/"ccd.rs",search(src))
+    add(src/"solver/lanes.rs",Path("oracle/lanes.rs").read_text())
     add(src/'solver.rs',Path("oracle/solver.rs").read_text())
     for name in ['geometry','broadphase']:
         add(src/(name+'.rs'),Path('oracle/'+name+'.rs').read_text())
@@ -59,7 +63,10 @@ def harvest():
     spins=re.search(r"for spin in (\[.*?\])",(tests/'tumble.rs').read_text())[1]
     (s/'spins.rs').write_text(spins)
     run(*flags,'-Copt-level=0','-Cdebug-assertions=no',src/'lib.rs','-o','private_vectors',env=dict(os.environ,CARGO_PKG_NAME="exact-game-physics-2d"))
-    return run(s/'vectors')+''.join(dict.fromkeys(run(s/'private_vectors').splitlines(keepends=True)))
+    lines=run(s/'private_vectors').splitlines(keepends=True)
+    diffs=[abs(int(x)-int(y)) for _,x,y in (line.split() for line in lines if line.startswith('@log2'))]
+    e['log2f_vs_platform']=dict(inputs=len(diffs),differing=sum(bool(i) for i in diffs),max_ulp=max(diffs))
+    return run(s/'vectors')+''.join(dict.fromkeys(line for line in lines if not line.startswith('@log2')))
 
 from replay import suite,mutations
 def replay(code,rows,negative=False):
@@ -94,6 +101,13 @@ def faults(code,rows):
 def main():
     code=join()
     path=Path('oracle/vectors.jsonl')
+    if sys.argv[1:]==['audit']:
+        from audit import compare
+        (s/'p2.lsrk').write_text(code)
+        run(laser,'build','p2.lsrk','--dev','--lean','--emit-abi','abi')
+        run('clang','-O0','-fPIC','-shared','-ffp-contract=off','abi/p2.c','-lm','-o','audit.so')
+        compare(code,list(map(json.loads,path.read_text().splitlines())),s)
+        return
     if sys.argv[1:]==['faults']:
         print(faults(code,list(map(json.loads,path.read_text().splitlines()))))
         return
@@ -106,6 +120,11 @@ def main():
         src=copy_source("adapter")
         adapt(src)
         run(*rust(),"-Copt-level=0","-Cdebug-assertions=no","--crate-type=rlib",src/"lib.rs","--extern","p2_bridge=libp2_bridge.rlib","-o","libprobe.rlib",env=dict(os.environ,CARGO_PKG_NAME="exact-game-physics-2d"))
+        return
+    if sys.argv[1:]==['test-adapter']:
+        from overlay import integration
+        assert (s/'p2.lsrk').read_text()==code
+        integration(run)
         return
     if sys.argv[1:]==['harvest']:
         Path('oracle/extra.tmp').write_text(harvest())
