@@ -1,0 +1,32 @@
+from "types.lsrk" import SesRefusal
+
+// The message field is a one-based byte offset. The location is an
+// optional diagnostic range handle. Tags follow Rust declaration order.
+pub record SesRefusalText:
+	row: SesRefusal
+	size: u32
+
+pub fn ses_refusal_empty() -> SesRefusalText:
+	return SesRefusalText(row: SesRefusal(tag: 0,message: 0,location: 0),size: 0)
+
+pub fn ses_refusal_write(edit dst: SesRefusalText, edit pool: Slice[u8], first, tag, location: u32, text: Slice[u8]) -> bool:
+	requires first<=pool.len
+	facets fuel
+	if tag==0 or tag>5: return false
+	if (tag==3 or tag==5)!=(location!=0): return false
+	if first==4294967295 or text.len>pool.len-first: return false
+	for i in 0..<text.len: pool[first+i]=text[i]
+	dst=SesRefusalText(row: SesRefusal(tag:,message: first+1,location:),size: text.len)
+	return true
+
+pub fn ses_refusal_rule(row: SesRefusal) -> u32:
+	requires row.tag>0 and row.tag<=5
+	if row.tag==2 or row.tag==3: return 2
+	if row.tag==5: return 3
+	return 1
+
+pub fn ses_refusal_matches(src: SesRefusalText, pool, text: Slice[u8]) -> bool:
+	if src.row.message==0 or src.size!=text.len: return false
+	let at=src.row.message-1
+	if at>pool.len or src.size>pool.len-at: return false
+	return pool.eq_at(at,text)

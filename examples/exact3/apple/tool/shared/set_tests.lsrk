@@ -1,0 +1,111 @@
+from "types.lsrk" import AtSpan
+from "recipe_rows.lsrk" import AtRecipeRange, at_recipe_append
+from "recipe_set.lsrk" import AtRecipeMember, at_recipe_lower_bound, at_recipe_set_put, at_recipe_sets
+
+@export_abi
+pub fn test_at_recipe_distinct_sets() -> bool:
+	facets fuel
+	var recipes: Arena[AtRecipeRange]=arena_new(0)
+	var words: Arena[AtSpan]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var packages: Arena[AtRecipeMember]=arena_new(0)
+	var targets: Arena[AtRecipeMember]=arena_new(0)
+	var cuts: FixedArray[u32, 5]=fixed_new()
+	cuts[1]=2
+	cuts[2]=3
+	cuts[3]=11
+	cuts[4]=12
+	if not at_recipe_append(edit recipes:, edit words:, edit data:, args: b"-pz--targeta", cuts: cuts.as_slice()): return false
+	if not at_recipe_append(edit recipes:, edit words:, edit data:, args: b"-pa--targetc", cuts: cuts.as_slice()): return false
+	if not at_recipe_append(edit recipes:, edit words:, edit data:, args: b"-pz--targetb", cuts: cuts.as_slice()): return false
+	if not at_recipe_append(edit recipes:, edit words:, edit data:, args: b"-pm--targetb", cuts: cuts.as_slice()): return false
+	if at_recipe_sets(recipes:, words:, data:, edit packages:, edit targets:)!=0: return false
+	if packages.len!=3 or targets.len!=3: return false
+	if packages.at(0).recipe!=1 or packages.at(1).recipe!=3 or packages.at(2).recipe!=0: return false
+	if targets.at(0).recipe!=0 or targets.at(1).recipe!=2 or targets.at(2).recipe!=1: return false
+	if packages.at(0).word.start!=14 or packages.at(0).word.length!=1: return false
+	if targets.at(2).word.start!=23 or targets.at(2).word.length!=1: return false
+	for i in 0..<3:
+		if at_recipe_lower_bound(members: packages, data:, key: packages.at(i).word)!=i: return false
+	return true
+
+@export_abi
+pub fn test_at_recipe_prefixes() -> bool:
+	facets fuel
+	var data: Arena[u8]=arena_new(0)
+	var members: Arena[AtRecipeMember]=arena_new(0)
+	let bytes=b"xa\x80a\x81aa"
+	for i in 0..<bytes.len:
+		if not data.push(bytes[i]): return false
+	if not at_recipe_set_put(edit members:, data:, key: AtSpan(start: 1, length: 2), recipe: 1): return false
+	if not at_recipe_set_put(edit members:, data:, key: AtSpan(start: 3, length: 2), recipe: 2): return false
+	if not at_recipe_set_put(edit members:, data:, key: AtSpan(start: 5, length: 2), recipe: 3): return false
+	if not at_recipe_set_put(edit members:, data:, key: AtSpan(start: 5, length: 1), recipe: 4): return false
+	if not at_recipe_set_put(edit members:, data:, key: AtSpan(start: 7, length: 0), recipe: 5): return false
+	if not at_recipe_set_put(edit members:, data:, key: AtSpan(start: 6, length: 1), recipe: 6): return false
+	if not at_recipe_set_put(edit members:, data:, key: AtSpan(start: 0, length: 1), recipe: 7): return false
+	if members.len!=6: return false
+	if members.at(0).recipe!=5 or members.at(1).recipe!=4 or members.at(2).recipe!=3: return false
+	if members.at(3).recipe!=1 or members.at(4).recipe!=2 or members.at(5).recipe!=7: return false
+	return at_recipe_lower_bound(members:, data:, key: AtSpan(start: 2, length: 1))==6
+
+@export_abi
+pub fn test_at_recipe_missing() -> bool:
+	facets fuel
+	var recipes: Arena[AtRecipeRange]=arena_new(0)
+	var words: Arena[AtSpan]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var packages: Arena[AtRecipeMember]=arena_new(0)
+	var targets: Arena[AtRecipeMember]=arena_new(0)
+	var retry: Arena[AtRecipeMember]=arena_new(0)
+	var cuts: FixedArray[u32, 3]=fixed_new()
+	if at_recipe_sets(recipes:, words:, data:, edit packages:, edit targets:)!=0: return false
+	cuts[1]=2
+	cuts[2]=3
+	if not at_recipe_append(edit recipes:, edit words:, edit data:, args: b"-pX", cuts: cuts.as_slice()): return false
+	if at_recipe_sets(recipes:, words:, data:, edit packages:, edit targets:)!=2: return false
+	if packages.len!=1 or targets.len!=0: return false
+	if not at_recipe_append(edit recipes:, edit words:, edit data:, args: b"-px", cuts: cuts.as_slice().take(3)): return false
+	if not at_recipe_append(edit recipes:, edit words:, edit data:, args: b"", cuts: cuts.as_slice().take(1)): return false
+	if at_recipe_sets(recipes:, words:, data:, edit packages: retry, edit targets:)!=1: return false
+	return retry.len==2 and targets.len==0
+
+@export_abi
+pub fn test_at_recipe_budget() -> bool:
+	facets fuel
+	var recipes: Arena[AtRecipeRange]=arena_new(0)
+	var words: Arena[AtSpan]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var packages: Arena[AtRecipeMember]=arena_new(1)
+	var targets: Arena[AtRecipeMember]=arena_new(0)
+	var short_bytes: Arena[u8]=arena_new(1)
+	var short_words: Arena[AtSpan]=arena_new(1)
+	var short_rows: Arena[AtRecipeRange]=arena_new(1)
+	var cuts: FixedArray[u32, 3]=fixed_new()
+	cuts[1]=2
+	cuts[2]=3
+	if at_recipe_append(edit recipes:, edit words:, edit data: short_bytes, args: b"-pX", cuts: cuts.as_slice()): return false
+	if recipes.len!=0: return false
+	if at_recipe_append(edit recipes:, edit words: short_words, edit data:, args: b"-pX", cuts: cuts.as_slice()): return false
+	if recipes.len!=0: return false
+	if at_recipe_append(edit recipes: short_rows, edit words:, edit data:, args: b"-pX", cuts: cuts.as_slice()): return false
+	if short_rows.len!=0: return false
+	if not at_recipe_append(edit recipes:, edit words:, edit data:, args: b"-pX", cuts: cuts.as_slice()): return false
+	if at_recipe_sets(recipes:, words:, data:, edit packages:, edit targets:)!=3: return false
+	return packages.len==0 and targets.len==0
+
+@export_abi
+pub fn test_at_recipe_extension() -> bool:
+	facets fuel
+	var data: Arena[u8]=arena_new(0)
+	var members: Arena[AtRecipeMember]=arena_new(0)
+	let bytes=b"ababdabcabe"
+	for i in 0..<bytes.len:
+		if not data.push(bytes[i]): return false
+	if not at_recipe_set_put(edit members:, data:, key: AtSpan(start: 0, length: 2), recipe: 10): return false
+	if at_recipe_lower_bound(members:, data:, key: AtSpan(start: 2, length: 3))!=1: return false
+	if not at_recipe_set_put(edit members:, data:, key: AtSpan(start: 2, length: 3), recipe: 11): return false
+	if not at_recipe_set_put(edit members:, data:, key: AtSpan(start: 5, length: 3), recipe: 12): return false
+	if not at_recipe_set_put(edit members:, data:, key: AtSpan(start: 8, length: 3), recipe: 13): return false
+	if members.len!=4 or members.at(0).recipe!=10 or members.at(1).recipe!=12: return false
+	return members.at(2).recipe==11 and members.at(3).recipe==13

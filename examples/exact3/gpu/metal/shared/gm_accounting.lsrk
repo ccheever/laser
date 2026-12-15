@@ -1,0 +1,58 @@
+from "gm_directory.lsrk" import gm_directory_next
+from "memory.lsrk" import gm_memory, gm_memory_begin
+
+// One synchronous report. The host lends marks and unaggregated SDK reads.
+// The outer cursor selects a flight, the inner cursor a single allocation.
+pub record GmMemoryWalk:
+	source: u32
+	slot: u32
+	flight: u64
+	item: u64
+
+@export_abi
+pub fn gm_account_open(edit walk: GmMemoryWalk, marks: Slice[u32]) -> u32:
+	facets fuel
+	walk.slot=gm_directory_next(marks:,start: 0)
+	walk.item=0
+	walk.flight=0
+	walk.source=gm_memory_begin()
+	if walk.slot==marks.len: walk.source=0
+	return walk.source
+
+// 2 borrows the next bucket, 12 visits its individual chunks.
+// 4 borrows a flight, 13/14/15 visit its chunks, scratch and readbacks.
+// Sources 10 and 11 re-read the very same retired object.
+@export_abi
+pub fn gm_account_reply(edit walk: GmMemoryWalk, edit totals: Slice[u64], marks: Slice[u32], present: bool, kind: u32, bytes: u64) -> u32:
+	requires totals.len==8 and walk.slot<=marks.len
+	facets fuel
+	let s=walk.source
+	var next=s
+	if s==2:
+		next=3
+		if present: next=12
+	else if s==4:
+		next=5
+		if present: next=13
+	else if s==12 or s==3 or (s>=13 and s<=15):
+		if present:
+			var bucket: u32=4
+			if s==12: bucket=2
+			if s==3: bucket=3
+			let charged=gm_memory(edit totals:,source: bucket,present: true,kind:,bytes:)
+			walk.item=walk.item+1
+		else:
+			walk.item=0
+			next=s+1
+			if s==12: next=2
+			if s==15:
+				walk.flight=walk.flight+1
+				next=4
+	else:
+		next=gm_memory(edit totals:,source: s,present:,kind:,bytes:)
+		if s==1 and next==1:
+			walk.slot=gm_directory_next(marks:,start: walk.slot+1)
+			if walk.slot==marks.len: next=0
+		if next==5 and (s==5 or s==10 or s==11): walk.item=walk.item+1
+	walk.source=next
+	return next

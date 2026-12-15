@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/refusal.lsrk	13	1	<=	<	refused	1	requires first<=pool.len
+shared/refusal.lsrk	15	1	tag==0 or tag>5	false	refused	1	if tag==0 or tag>5: return false
+shared/refusal.lsrk	16	1	==	!=	refused	1	if (tag==3 or tag==5)!=(location!=0): return false
+shared/refusal.lsrk	16	1	!=	==	refused	1	if (tag==3 or tag==5)!=(location!=0): return false
+shared/refusal.lsrk	20	1	true	false	refused	1	return true
+shared/refusal.lsrk	23	1	<=	<	refused	1	requires row.tag>0 and row.tag<=5
+shared/refusal.lsrk	24	1	==	!=	refused	1	if row.tag==2 or row.tag==3: return 2
+shared/refusal.lsrk	29	1	src.row.message==0 or src.size!=text.len	false	refused	1	if src.row.message==0 or src.size!=text.len: return false

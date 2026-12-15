@@ -59,6 +59,12 @@ pub fn test_gc_content_private_empty_field() -> bool:
 	return gc_content_command_text(r:, nodes: nodes.as_slice(), spans: spans.as_slice(), names: b"x", stack: stack.as_slice(), edit dst: dst.as_mut_slice())==GC_CONTENT_NONE
 
 pub fn test_gc_content_private_tool_selection() -> bool:
+	var words: FixedArray[u64, 3]=fixed_new()
+	if gc_authoring_authored_list(edit tools: words.as_mut_slice(), role: 7, node: 1, path: 3): return false
+	if gc_authoring_authored_list(edit tools: words.as_mut_slice().take_mut(2), role: 6, node: 1, path: 3): return false
+	if words[0]!=0 or words[1]!=0 or words[2]!=0: return false
+	if not gc_authoring_authored_list(edit tools: words.as_mut_slice(), role: 6, node: 1, path: 3): return false
+	if words[0]!=6 or words[1]!=1 or words[2]!=3: return false
 	var roles: FixedArray[u32, 4]=fixed_new()
 	roles[1]=6
 	roles[3]=6
@@ -101,3 +107,24 @@ pub fn test_gc_content_private_table_strides() -> bool:
 		else:
 			if n!=36 or dst[0]!=2: return false
 	return true
+pub fn test_gc_content_private_live_queue() -> bool:
+	var a: FixedArray[GcContentQueued, 3]=fixed_new()
+	a[0]=GcContentQueued(tick: 0, id: 8, digest: 12, slot: 1, root: 2)
+	a[1]=GcContentQueued(tick: 5, id: 7, digest: 12, slot: 4, root: 0)
+	a[2]=GcContentQueued(tick: 5, id: 7, digest: 12, slot: 4, root: 1)
+	var b: FixedArray[GcContentQueued, 1]=fixed_new()
+	b[0]=GcContentQueued(tick: 0, id: 7, digest: 12, slot: 4, root: 3)
+	let rows=a.as_slice()
+	let initial=b.as_slice()
+	var q=GcContentWindow(first: 1, end: 3)
+	if gc_content_latest(q:, rows:, initial:, id: 7, digest: 12, duplicate: true).kind!=0: return false
+	if gc_content_latest(q:, rows:, initial:, id: 8, digest: 12, duplicate: false).kind!=0: return false
+	if gc_content_latest(q:, rows:, initial:, id: 7, digest: 13, duplicate: false).kind!=0: return false
+	let latest=gc_content_latest(q:, rows:, initial:, id: 7, digest: 12, duplicate: false)
+	if latest.kind!=1 or latest.root!=1 or latest.slot!=4 or latest.digest!=12: return false
+	if gc_content_take_due(edit q:, rows:, tick: 4).kind!=0 or q.first!=1: return false
+	if gc_content_take_due(edit q:, rows:, tick: 5).root!=0 or q.first!=2: return false
+	if gc_content_take_due(edit q:, rows:, tick: 6).root!=1 or q.first!=3: return false
+	if gc_content_take_due(edit q:, rows:, tick: 6).kind!=0: return false
+	let seed=gc_content_latest(q:, rows:, initial:, id: 7, digest: 12, duplicate: false)
+	return seed.kind==2 and seed.root==3

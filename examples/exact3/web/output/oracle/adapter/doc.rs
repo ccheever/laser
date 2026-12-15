@@ -1,7 +1,10 @@
 use web_output_k as k;
 
-pub(crate) fn bytes(mut write: impl FnMut(&mut [u8])->Result<i64,k::LaserError>) -> Vec<u8> {
-    let mut buf=vec![0;256];
+pub(crate) fn bytes(write: impl FnMut(&mut [u8])->Result<i64,k::LaserError>) -> Vec<u8> {
+    with_space(256,write)
+}
+pub(crate) fn with_space(capacity:usize,mut write: impl FnMut(&mut [u8])->Result<i64,k::LaserError>) -> Vec<u8> {
+    let mut buf=vec![0;capacity.max(1)];
     loop {
         match write(&mut buf).unwrap() {
             -1=>buf.resize(buf.len().checked_mul(2).unwrap(),0),

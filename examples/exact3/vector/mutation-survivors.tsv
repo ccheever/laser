@@ -7,3 +7,5 @@ plan.lsrk	70	>=	>	An extra pass at equality copies one whole left run and consum
 plan.lsrk	82	>	>=	At right equal to end the extra assignment stores the same value.
 shapes.lsrk	19	count==SVG_FULL or count==SVG_BAD	false	Successful point parsing guarantees n <= points.len / 2, so polyline cannot return SVG_BAD. On SVG_FULL, vector_path_words rejects the sentinel count above rows.len / 7 and returns zero. Both report SVG_FULL with no published destination. An extra scratch word is invalid on refusal.
 lower.lsrk	61	not vector_utf8(s)	false	Invalid UTF-8 returns an empty range in vector_range. vector_number on the resulting empty slice returns the same u32::MAX refusal.
+table.lsrk	25	<	<=	When width equals n-left, left+width equals the initial mid of n.
+table.lsrk	27	<	<=	When width equals n-mid, mid+width equals the initial end of n.

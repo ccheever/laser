@@ -19,7 +19,8 @@ def summarize(files,expired):
     for module,path in files.items():
         with path.open() as stream:
             rows=list(csv.DictReader(stream,delimiter="\t",quoting=csv.QUOTE_NONE))
-        assert len(rows)==40 and all(r["file"]==f"lead/{module}.lsrk" for r in rows),path
+        folder="shared" if Path("shared",module+".lsrk").exists() else "lead"
+        assert len(rows)==40 and all(r["file"]==f"{folder}/{module}.lsrk" for r in rows),path
         assert all(r["result"] in ("SURVIVED","refused") for r in rows),path
         kept=0
         for r in rows:
@@ -39,7 +40,8 @@ def run():
     print(work,flush=True)
     files={}
     log=work/"timeouts.log"
-    for source in sorted(Path("lead").glob("*.lsrk")):
+    for source in sorted([*Path("lead").glob("*.lsrk"),*Path("shared").glob("*.lsrk")]):
+        if source.stem.startswith("test_"): continue
         name=source.stem
         assert re.fullmatch("[a-z_]+",name)
         files[name]=work/(name+".tsv")

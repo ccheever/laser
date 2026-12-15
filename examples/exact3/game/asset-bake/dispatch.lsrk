@@ -1,0 +1,57 @@
+// Work is issued in catalogue order after ab_schedule. A missing
+// asset is represented by kind zero (including seeded missing inputs).
+// The caller completes each job before asking for another. A refused
+// job does not discard independent errors in the same phase.
+// s = phase, source cursor, picture cursor, variant cursor, active index.
+@export_abi
+pub fn ab_next_job(kinds: Slice[u32], pictures,variants: u32, refused,failed: bool, edit s: Slice[u32]) -> u32:
+	if s.len<5: return 255
+	if s[0]==0:
+		if refused:
+			s[0]=8
+			return 8
+		s[0]=1
+	if s[0]==1:
+		let start=s[1]
+		for i in start..<kinds.len:
+			if kinds[i]==5:
+				s[1]=i+1
+				s[4]=i
+				return 1
+		if refused:
+			s[0]=8
+			return 8
+		// Seal the reference list before sizing the work log.
+		s[0]=2
+		s[1]=0
+		return 2
+	if s[0]==2:
+		let start=s[1]
+		for i in start..<kinds.len:
+			if kinds[i]==0: continue
+			s[1]=i+1
+			s[4]=i
+			if kinds[i]==5: return 4
+			return 3
+		s[0]=3
+		return 5
+	if s[0]==3:
+		if s[2]>=pictures:
+			s[0]=9
+			if refused: s[0]=8
+			return s[0]
+		if variants==0 or variants>4: return 255
+		s[4]=s[2]
+		s[2]+=1
+		s[3]=0
+		s[0]=4
+		return 6
+	if s[0]==4:
+		if failed or s[3]==variants:
+			s[0]=3
+			return 10
+		s[4]=s[3]
+		s[3]+=1
+		return 7
+	if s[0]==8 or s[0]==9: return s[0]
+	return 255

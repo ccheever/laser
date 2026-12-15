@@ -1,0 +1,121 @@
+file	line	class	was	became	result	seconds	source
+capabilities.lsrk	9	1	<	<=	refused	0	for i in 0..<names.len:
+capabilities.lsrk	11	1	>	>=	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	11	1	>	>=	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	11	1	row.first>size or row.count>size-row.first	true	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	11	1	row.first>size or row.count>size-row.first	false	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	11	1	false	true	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	11	1	or	and	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	11	2	-	+	refused	0	if row.first>size or row.count>size-row.first: return false
+capabilities.lsrk	12	1	true	false	refused	0	return true
+capabilities.lsrk	19	1	slots.len<hooks.len	true	refused	0	if slots.len<hooks.len: return GD_NONE
+capabilities.lsrk	19	1	slots.len<hooks.len	false	refused	0	if slots.len<hooks.len: return GD_NONE
+capabilities.lsrk	19	1	<	<=	refused	0	if slots.len<hooks.len: return GD_NONE
+capabilities.lsrk	20	1	not gc_saves_names_fit(names: saved, size: keys.len)	true	refused	0	if not gc_saves_names_fit(names: saved, size: keys.len): return GD_NONE
+capabilities.lsrk	20	1	not gc_saves_names_fit(names: saved, size: keys.len)	false	refused	0	if not gc_saves_names_fit(names: saved, size: keys.len): return GD_NONE
+capabilities.lsrk	20	1	not	(removed)	refused	0	if not gc_saves_names_fit(names: saved, size: keys.len): return GD_NONE
+capabilities.lsrk	21	1	not gc_saves_names_fit(names: hooks, size: labels.len)	false	refused	0	if not gc_saves_names_fit(names: hooks, size: labels.len): return GD_NONE
+capabilities.lsrk	21	1	not	(removed)	refused	0	if not gc_saves_names_fit(names: hooks, size: labels.len): return GD_NONE
+capabilities.lsrk	21	1	not gc_saves_names_fit(names: hooks, size: labels.len)	true	refused	0	if not gc_saves_names_fit(names: hooks, size: labels.len): return GD_NONE
+capabilities.lsrk	22	1	<	<=	refused	0	for j in 0..<hooks.len: slots[j]=saved.len
+capabilities.lsrk	23	1	<	<=	refused	0	for i in 0..<saved.len:
+capabilities.lsrk	26	1	false	true	refused	0	var known=false
+capabilities.lsrk	27	1	<	<=	refused	0	for j in 0..<hooks.len:
+capabilities.lsrk	30	1	gc_saves_name(saved: key.take(s.count), current: label.take(h.count))	true	refused	0	if gc_saves_name(saved: key.take(s.count), current: label.take(h.count)):
+capabilities.lsrk	30	1	gc_saves_name(saved: key.take(s.count), current: label.take(h.count))	false	refused	0	if gc_saves_name(saved: key.take(s.count), current: label.take(h.count)):
+capabilities.lsrk	31	1	true	false	refused	0	known=true
+capabilities.lsrk	32	1	slots[j]==saved.len	false	refused	0	if slots[j]==saved.len: slots[j]=i
+capabilities.lsrk	32	1	slots[j]==saved.len	true	refused	0	if slots[j]==saved.len: slots[j]=i
+capabilities.lsrk	32	1	==	!=	refused	0	if slots[j]==saved.len: slots[j]=i
+capabilities.lsrk	33	1	not known	true	refused	0	if not known: return i
+capabilities.lsrk	33	1	not known	false	refused	0	if not known: return i
+capabilities.lsrk	33	1	not	(removed)	refused	0	if not known: return i
+capabilities.lsrk	42	1	false	true	refused	0	var computed=false
+capabilities.lsrk	43	1	<	<=	refused	0	for i in 0..<rows.len:
+capabilities.lsrk	44	1	==	!=	refused	0	if rows[i].id==id and rows[i].supplied==0:
+capabilities.lsrk	44	1	==	!=	refused	0	if rows[i].id==id and rows[i].supplied==0:
+capabilities.lsrk	44	1	and	or	refused	0	if rows[i].id==id and rows[i].supplied==0:
+capabilities.lsrk	44	1	rows[i].id==id and rows[i].supplied==0	false	refused	0	if rows[i].id==id and rows[i].supplied==0:
+capabilities.lsrk	44	1	rows[i].id==id and rows[i].supplied==0	true	refused	0	if rows[i].id==id and rows[i].supplied==0:
+capabilities.lsrk	44	3	0	1	refused	0	if rows[i].id==id and rows[i].supplied==0:
+capabilities.lsrk	45	1	true	false	refused	0	computed=true
+arrange.lsrk	18	1	>	>=	refused	0	if first>src.len or count>src.len-first: return GD_NONE
+arrange.lsrk	18	1	or	and	refused	0	if first>src.len or count>src.len-first: return GD_NONE
+arrange.lsrk	18	1	>	>=	refused	0	if first>src.len or count>src.len-first: return GD_NONE
+arrange.lsrk	18	1	first>src.len or count>src.len-first	true	refused	0	if first>src.len or count>src.len-first: return GD_NONE
+arrange.lsrk	18	1	first>src.len or count>src.len-first	false	refused	0	if first>src.len or count>src.len-first: return GD_NONE
+arrange.lsrk	20	1	false	true	refused	0	return gd_bytes(edit dst:, at:, src: rest.take(count), text: false)
+arrange.lsrk	23	1	<=	<	refused	0	requires columns<=rows.len
+arrange.lsrk	24	1	==	!=	refused	0	requires order.len==2*rows.len
+arrange.lsrk	25	1	>=	>	refused	0	requires scratch.len>=order.len
+arrange.lsrk	30	1	not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false)	true	refused	0	if not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false): return false
+arrange.lsrk	30	1	not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false)	false	refused	0	if not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false): return false
+arrange.lsrk	30	1	false	true	SURVIVED	0	if not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false): return false
+arrange.lsrk	30	1	not	(removed)	refused	0	if not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false): return false
+arrange.lsrk	30	1	false	true	refused	0	if not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false): return false
+arrange.lsrk	31	1	false	true	refused	0	return gd_sort(edit values: order.tail_mut(cut), edit scratch:, reverse_equal: false)
+arrange.lsrk	35	1	false	true	refused	0	let bad=GcSavesPacked(ok: false, shapes: 0, values: 0)
+arrange.lsrk	37	1	or	and	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	>	>=	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	or	and	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	>	>=	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2	false	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	or	and	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2	true	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	>	>=	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	37	1	>	>=	refused	0	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+arrange.lsrk	38	1	not	(removed)	refused	0	if not gc_saves_permute(rows:, columns:, edit order: order.take_mut(n*2), edit scratch:): return bad
+arrange.lsrk	38	1	not gc_saves_permute(rows:, columns:, edit order: order.take_mut(n*2), edit scratch:)	false	refused	0	if not gc_saves_permute(rows:, columns:, edit order: order.take_mut(n*2), edit scratch:): return bad
+arrange.lsrk	41	1	<	<=	refused	0	for i in 0..<n:
+arrange.lsrk	46	1	row.sealed==1 and i>=columns	false	refused	0	if row.sealed==1 and i>=columns: continue
+arrange.lsrk	46	1	==	!=	refused	0	if row.sealed==1 and i>=columns: continue
+arrange.lsrk	46	1	row.sealed==1 and i>=columns	true	refused	0	if row.sealed==1 and i>=columns: continue
+arrange.lsrk	46	1	>=	>	refused	0	if row.sealed==1 and i>=columns: continue
+arrange.lsrk	47	1	row.sealed!=0	false	refused	0	if row.sealed!=0: return bad
+arrange.lsrk	47	1	row.sealed!=0	true	refused	0	if row.sealed!=0: return bad
+arrange.lsrk	50	1	==	!=	refused	0	if s==GD_NONE or v==GD_NONE: return bad
+arrange.lsrk	50	1	s==GD_NONE or v==GD_NONE	true	refused	0	if s==GD_NONE or v==GD_NONE: return bad
+arrange.lsrk	50	1	or	and	refused	0	if s==GD_NONE or v==GD_NONE: return bad
+arrange.lsrk	50	1	==	!=	refused	0	if s==GD_NONE or v==GD_NONE: return bad
+arrange.lsrk	50	1	s==GD_NONE or v==GD_NONE	false	refused	0	if s==GD_NONE or v==GD_NONE: return bad
+arrange.lsrk	51	1	true	false	refused	0	return GcSavesPacked(ok: true, shapes: s, values: v)
+description.lsrk	15	1	rows[start].parent!=GD_NONE	true	refused	0	if rows[start].parent!=GD_NONE: return GD_NONE
+description.lsrk	17	1	<	<=	refused	0	for i in start..<rows.len:
+description.lsrk	19	1	i!=start and row.parent==GD_NONE	false	refused	0	if i!=start and row.parent==GD_NONE: break
+description.lsrk	19	1	==	!=	refused	0	if i!=start and row.parent==GD_NONE: break
+description.lsrk	20	1	and	or	refused	0	if row.kind>17 or (i==start and row.kind==17): return GD_NONE
+description.lsrk	20	1	==	!=	refused	0	if row.kind>17 or (i==start and row.kind==17): return GD_NONE
+description.lsrk	20	1	row.kind>17 or (i==start and row.kind==17)	false	refused	0	if row.kind>17 or (i==start and row.kind==17): return GD_NONE
+description.lsrk	20	1	or	and	refused	0	if row.kind>17 or (i==start and row.kind==17): return GD_NONE
+description.lsrk	20	1	row.kind>17 or (i==start and row.kind==17)	true	refused	0	if row.kind>17 or (i==start and row.kind==17): return GD_NONE
+description.lsrk	20	1	>	>=	refused	0	if row.kind>17 or (i==start and row.kind==17): return GD_NONE
+description.lsrk	22	1	>=	>	refused	0	if k>=nodes.len/8: return GD_NONE
+description.lsrk	22	1	k>=nodes.len/8	true	refused	0	if k>=nodes.len/8: return GD_NONE
+description.lsrk	28	1	!=	==	refused	0	if i!=start:
+description.lsrk	28	1	i!=start	true	refused	0	if i!=start:
+description.lsrk	28	1	i!=start	false	refused	0	if i!=start:
+description.lsrk	29	1	row.parent<start or row.parent>=i	true	refused	0	if row.parent<start or row.parent>=i: return GD_NONE
+description.lsrk	29	1	row.parent<start or row.parent>=i	false	refused	0	if row.parent<start or row.parent>=i: return GD_NONE
+description.lsrk	29	1	<	<=	refused	0	if row.parent<start or row.parent>=i: return GD_NONE
+description.lsrk	29	1	or	and	refused	0	if row.parent<start or row.parent>=i: return GD_NONE
+description.lsrk	39	1	>	>=	refused	0	if columns>ids.len or ids.len>=rows.len: return GD_NONE
+description.lsrk	39	1	columns>ids.len or ids.len>=rows.len	false	refused	0	if columns>ids.len or ids.len>=rows.len: return GD_NONE
+description.lsrk	39	1	>=	>	refused	0	if columns>ids.len or ids.len>=rows.len: return GD_NONE
+description.lsrk	43	1	<	<=	refused	0	for i in 0..<content.len:
+description.lsrk	47	1	<	<=	refused	0	for root in 0..<limit:
+description.lsrk	48	1	>=	>	refused	0	if start>=rows.len: return GD_NONE
+description.lsrk	48	1	start>=rows.len	false	refused	0	if start>=rows.len: return GD_NONE
+description.lsrk	48	1	start>=rows.len	true	refused	0	if start>=rows.len: return GD_NONE
+description.lsrk	50	1	==	!=	refused	0	if end==GD_NONE: return GD_NONE
+description.lsrk	50	1	end==GD_NONE	false	refused	0	if end==GD_NONE: return GD_NONE
+description.lsrk	51	1	!=	==	refused	0	if root!=0: n=gd_put(edit dst:, at: n, kind: 4, bits: ids[root-1])
+description.lsrk	51	1	root!=0	true	refused	0	if root!=0: n=gd_put(edit dst:, at: n, kind: 4, bits: ids[root-1])
+description.lsrk	52	1	>	>=	SURVIVED	0	if n>dst.len: return GD_NONE
+description.lsrk	52	1	n>dst.len	true	refused	0	if n>dst.len: return GD_NONE
+description.lsrk	54	1	size==GD_NONE	false	refused	0	if size==GD_NONE: return GD_NONE
+description.lsrk	56	1	==	!=	refused	0	if root==0: n=gd_len(edit dst:, at: n, size: as_u64(columns))
+description.lsrk	56	1	root==0	true	refused	0	if root==0: n=gd_len(edit dst:, at: n, size: as_u64(columns))
+description.lsrk	57	1	root==columns	true	refused	0	if root==columns: n=gd_len(edit dst:, at: n, size: as_u64(ids.len-columns))
+description.lsrk	59	1	start!=rows.len	false	refused	0	if start!=rows.len: return GD_NONE
+description.lsrk	59	1	start!=rows.len	true	refused	0	if start!=rows.len: return GD_NONE
+description.lsrk	59	1	!=	==	refused	0	if start!=rows.len: return GD_NONE

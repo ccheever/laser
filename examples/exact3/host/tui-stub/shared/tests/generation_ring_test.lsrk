@@ -1,0 +1,26 @@
+from "generation_ring.lsrk" import TuiGenerationRingRow, tui_generation_ring_create, tui_generation_ring_find, tui_generation_ring_edit
+
+pub fn test_tui_generation_ring_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiGenerationRingRow]=arena_new(0)
+	var full: Arena[TuiGenerationRingRow]=arena_new(1)
+	var item=TuiGenerationRingRow(owner: 1, token: 1, generation: 1, plan: 1, ibc: 1, ordinal: 1, retired: 1)
+	if tui_generation_ring_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_generation_ring_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_generation_ring_create(edit rows:,item:)!=0: return false
+	if tui_generation_ring_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_generation_ring_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_generation_ring_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.generation=2
+	item.owner=2
+	if tui_generation_ring_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_generation_ring_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).generation!=1: return false
+	if tui_generation_ring_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_generation_ring_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).generation!=2: return false
+	if tui_generation_ring_create(edit rows:,item:)!=2: return false
+	return tui_generation_ring_find(rows:,owner: 1,token: 1)==2 and tui_generation_ring_find(rows:,owner: 1,token: 2)==1

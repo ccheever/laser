@@ -1,0 +1,62 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "files": {
+    "plan_view.lsrk": {
+      "tests": "tests.lsrk",
+      "native64": {
+        "approved": 94,
+        "residual": 64
+      },
+      "wasm32": {
+        "approved": 94,
+        "residual": 64
+      },
+      "passed": 5,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 5,
+      "refused": [
+        "containing parent",
+        "binding kind",
+        "route input press",
+        "parameter bound",
+        "literal return",
+        "literal length",
+        "baked ordinal",
+        "baked absent",
+        "component child",
+        "arm reference",
+        "span end",
+        "handler action",
+        "loop bound",
+        "string length"
+      ]
+    }
+  },
+  "failures": [],
+  "commands": [
+    "$LASER verify plan_view.lsrk --lean --target=native64 --json",
+    "$LASER verify plan_view.lsrk --lean --target=wasm32 --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER build tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/tests.wasm",
+    "node oracle/wasm.mjs $TMPDIR/tests.wasm 5",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json",
+    "$LASER test $TMPDIR/seeded/tests.lsrk --json"
+  ]
+}

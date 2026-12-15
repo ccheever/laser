@@ -31,7 +31,8 @@ contract flags and a 16-byte revision offset. A short loan returns -1
 before publication. Grow the short loan and retry with the old prefixes.
 The writer invalidates row positions on insertion. Readers never retain
 a row position after returning. Only a read completion can replace a
-pending file check. The Rust shim keeps path objects alongside the K table.
+pending file check. K keeps raw path bytes in a parallel ranked index. The Rust shim
+converts each checked byte range to a borrowed Path at the boundary.
 It loans text, public names and per-file revisions back from the indexed bytes.
 Replacement reclaims its old segment before appending, after checking
 the replacement fits. The graph reader visits app.contract first,

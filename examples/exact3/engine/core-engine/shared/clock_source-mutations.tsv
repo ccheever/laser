@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/clock_source.lsrk	13	3	0	1	refused	2	return CeRequest(serial:0,epoch:0,operation:0,handle:0,payload:0,capacity:0)
+shared/clock_source.lsrk	13	3	0	1	refused	1	return CeRequest(serial:0,epoch:0,operation:0,handle:0,payload:0,capacity:0)
+shared/clock_source.lsrk	13	3	0	1	refused	1	return CeRequest(serial:0,epoch:0,operation:0,handle:0,payload:0,capacity:0)
+shared/clock_source.lsrk	13	3	0	1	refused	1	return CeRequest(serial:0,epoch:0,operation:0,handle:0,payload:0,capacity:0)
+shared/clock_source.lsrk	17	3	0	1	refused	2	return CeClockReader(last:0,pending:ce_clock_idle(),floor:0,reading:0)
+shared/clock_source.lsrk	17	3	0	1	refused	1	return CeClockReader(last:0,pending:ce_clock_idle(),floor:0,reading:0)
+shared/clock_source.lsrk	23	3	5	6	SURVIVED	2	var row: FixedArray[u64,5]=fixed_new()
+shared/clock_source.lsrk	23	3	5	4	refused	1	var row: FixedArray[u64,5]=fixed_new()
+shared/clock_source.lsrk	24	3	0	1	refused	2	row[0]=reader.last
+shared/clock_source.lsrk	25	3	1	2	refused	1	row[1]=reader.pending.serial
+shared/clock_source.lsrk	27	1	status!=3	false	refused	2	if status!=3: return status
+shared/clock_source.lsrk	27	1	status!=3	true	refused	1	if status!=3: return status
+shared/clock_source.lsrk	27	1	!=	==	refused	1	if status!=3: return status
+shared/clock_source.lsrk	27	3	3	2	refused	1	if status!=3: return status
+shared/clock_source.lsrk	28	3	0	1	SURVIVED	2	reader.last=row[0]
+shared/clock_source.lsrk	29	3	1	2	refused	1	reader.pending=CeRequest(serial:row[1],epoch:row[2],operation:as_u32(row[4]),handle:as_u32(row[3]),payload:0,capacity:1)
+shared/clock_source.lsrk	29	3	4	3	refused	1	reader.pending=CeRequest(serial:row[1],epoch:row[2],operation:as_u32(row[4]),handle:as_u32(row[3]),payload:0,capacity:1)
+shared/clock_source.lsrk	29	3	2	3	refused	1	reader.pending=CeRequest(serial:row[1],epoch:row[2],operation:as_u32(row[4]),handle:as_u32(row[3]),payload:0,capacity:1)
+shared/clock_source.lsrk	29	3	3	4	refused	2	reader.pending=CeRequest(serial:row[1],epoch:row[2],operation:as_u32(row[4]),handle:as_u32(row[3]),payload:0,capacity:1)
+shared/clock_source.lsrk	29	3	1	0	SURVIVED	2	reader.pending=CeRequest(serial:row[1],epoch:row[2],operation:as_u32(row[4]),handle:as_u32(row[3]),payload:0,capacity:1)
+shared/clock_source.lsrk	29	3	0	1	refused	1	reader.pending=CeRequest(serial:row[1],epoch:row[2],operation:as_u32(row[4]),handle:as_u32(row[3]),payload:0,capacity:1)
+shared/clock_source.lsrk	29	3	4	5	refused	1	reader.pending=CeRequest(serial:row[1],epoch:row[2],operation:as_u32(row[4]),handle:as_u32(row[3]),payload:0,capacity:1)
+shared/clock_source.lsrk	36	3	5	4	refused	1	var row: FixedArray[u64,5]=fixed_new()
+shared/clock_source.lsrk	37	3	0	1	SURVIVED	2	row[0]=reader.last
+shared/clock_source.lsrk	38	3	1	0	refused	1	row[1]=request.serial
+shared/clock_source.lsrk	39	3	2	3	refused	2	row[2]=request.epoch
+shared/clock_source.lsrk	39	3	2	1	refused	1	row[2]=request.epoch
+shared/clock_source.lsrk	40	3	3	4	refused	1	row[3]=as_u64(request.handle)
+shared/clock_source.lsrk	40	3	3	2	refused	1	row[3]=as_u64(request.handle)
+shared/clock_source.lsrk	41	3	4	3	refused	1	row[4]=as_u64(request.operation)
+shared/clock_source.lsrk	41	3	4	5	refused	1	row[4]=as_u64(request.operation)
+shared/clock_source.lsrk	44	1	row[1]==0	true	refused	1	if row[1]==0: reader.pending=ce_clock_idle()
+shared/clock_source.lsrk	44	1	row[1]==0	false	refused	1	if row[1]==0: reader.pending=ce_clock_idle()
+shared/clock_source.lsrk	44	1	==	!=	refused	1	if row[1]==0: reader.pending=ce_clock_idle()
+shared/clock_source.lsrk	44	3	1	2	refused	2	if row[1]==0: reader.pending=ce_clock_idle()
+shared/clock_source.lsrk	44	3	1	0	refused	1	if row[1]==0: reader.pending=ce_clock_idle()
+shared/clock_source.lsrk	45	1	status==0	true	SURVIVED	2	if status==0: reader.reading=result
+shared/clock_source.lsrk	45	1	status==0	false	refused	1	if status==0: reader.reading=result
+shared/clock_source.lsrk	45	1	==	!=	refused	2	if status==0: reader.reading=result
+shared/clock_source.lsrk	45	3	0	1	refused	2	if status==0: reader.reading=result

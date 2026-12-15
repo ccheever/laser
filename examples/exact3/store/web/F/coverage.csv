@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/web/src/native/group.rs,901,src,complete,3,segment.lsrk group.lsrk packet.lsrk chain.lsrk,"Frame and copy bytes, settlement, reservations, chain traversal and witness checks, ordered projection and work. Adapter supplies storage."
+store/web/src/native/group_tests.rs,436,test,replayed,3,segment.lsrk group.lsrk packet.lsrk chain.lsrk,All 11 group tests integrated through K including CRC work and chain seeds.

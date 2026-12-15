@@ -399,3 +399,46 @@ the unencoded pyramid and every full PNG encoder including Z1. The
 newer 54-case diagnostic comparison covers the KTX2 refusals, format
 mismatches, invalid size, truncated chains and transcode failures.
 The 1680-vector development corpus includes those comparisons.
+
+The 1601-case wasm suite failed four test helper cutpoints after
+6101/11506 sites. The joined library itself passed on both targets.
+I split the byte loads and transaction search out of these replay
+helpers. The mixed 1626-vector generation passed all 113 active
+asset-bake tests with three ignored. The development corpus now has
+1707 cases. K requests the walk and preparation operations separately
+from publication, emits the simulation Clip bytes directly from
+the parsed channels or sprite timeline and handles the texture
+messages. 11 directory cases and a separate 95-case set including
+tag and motion wire comparisons passed all three arms. The Rust
+projection still handles storage, public Clip decoding and mapping
+some error payloads onto Rust strings.
+
+### Clip bytes, variants and error text
+
+The first reduced wasm replay after the 1601-case failure cleared
+bundle, publish and sheet construction. The file index and transaction
+output comparisons still failed. Extracting both loops from the loan
+setup left 72/72 cases passing in the reduced wasm replay. No assertion
+was removed. The new corpus has 1821 rows. A separate 143-case
+three-arm replay compares fact masks, memo collision order and six
+variant configurations (including the stock catalogue trailer) and
+requires the sheet planning allocation event under RefusedAfterHeld.
+The next 155 cases passed on all three arms and compare sprite and
+model refusal text, binding, layer, timing and WAV messages. The
+normalization error uses base_display from the unchanged snapshot.
+The tagged clip writer compares each step and track as encoded by
+the Rust Clip writer. The new K memo projection keeps the last update
+for each key. The adapter now supplies Rc and public map storage.
+
+### Dispatch and physical allocation
+
+The source and image loops now consume requests from ab_next_job. A
+model-reference failure ends that phase only after the remaining
+models have been inspected. Variant failure skips the rest of one
+picture, preserving errors for the next picture. A new set of 56
+focused comparisons passed across the three builds. The next 172
+comparisons include these plus the failure text for sheet layout,
+bundle checks and facts. kmutate found a short-buffer return in
+ab_fact_error could change to true undetected. The helper now probes
+each of its three short loans independently. The animation debug
+meter charges the capacity that the host actually obtained.

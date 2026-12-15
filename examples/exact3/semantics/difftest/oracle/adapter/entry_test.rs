@@ -4,6 +4,8 @@ thread_local! {
     static SKIP: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 fn check_entries() {
+    let literal = "a\n\t\r\0\x7f\"\\β";
+    assert_eq!(lean_string::string(literal), contract::lean::string(literal));
     let mut original = crate::rng::Rng::new(1);
     let mut r = rng::Rng::new(1);
     assert_eq!(r.next_u64(), original.next_u64());

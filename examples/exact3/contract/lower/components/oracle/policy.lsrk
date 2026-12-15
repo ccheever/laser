@@ -1,0 +1,67 @@
+pub fn test_cl_components_literal_guards() -> bool:
+  facets no_gc, fuel
+  if cl_components_literal(mode: 7,flags: 0,family: 0)!=CL_NONE: return false
+  if cl_components_literal(mode: 0,flags: 0,family: 3)!=CL_NONE: return false
+  if cl_components_literal(mode: 0,flags: 3,family: 0)!=1: return false
+  if cl_components_literal(mode: 0,flags: 1,family: 0)!=0: return false
+  if cl_components_literal(mode: 0,flags: 2,family: 0)!=0: return false
+  if cl_components_literal(mode: 1,flags: 9,family: 0)!=1: return false
+  if cl_components_literal(mode: 1,flags: 8,family: 0)!=0: return false
+  if cl_components_literal(mode: 2,flags: 9,family: 0)!=1: return false
+  if cl_components_literal(mode: 2,flags: 265,family: 0)!=0: return false
+  if cl_components_literal(mode: 3,flags: 12,family: 0)!=1: return false
+  if cl_components_literal(mode: 3,flags: 28,family: 0)!=1: return false
+  if cl_components_literal(mode: 3,flags: 4,family: 0)!=0: return false
+  if cl_components_literal(mode: 4,flags: 64,family: 0)!=2: return false
+  if cl_components_literal(mode: 4,flags: 64,family: 1)!=3: return false
+  if cl_components_literal(mode: 4,flags: 64,family: 2)!=1: return false
+  if cl_components_literal(mode: 4,flags: 36,family: 0)!=1: return false
+  if cl_components_literal(mode: 5,flags: 128,family: 0)!=4: return false
+  if cl_components_literal(mode: 6,flags: 128,family: 0)!=0: return false
+  return cl_components_literal(mode: 6,flags: 28,family: 0)==0
+
+pub fn test_cl_components_convergence() -> bool:
+  facets no_gc, fuel
+  var names: FixedArray[u32,2]=fixed_new()
+  var sites: FixedArray[u32,3]=fixed_new()
+  for i in 0..<4:
+    names[0]=i
+    sites[0]=1
+    sites[1]=2
+    sites[2]=3
+    let status=cl_components_converge(names: names.as_slice(),sites: sites.as_slice(),frames: true,errors: 0,defs: 1,before_states: 2,after_states: 1,before_actions: 2,after_actions: 1)
+    if i==1 or i==2:
+      if status!=3: return false
+    else if status!=0: return false
+  for i in 0..<4:
+    var errors: u32=0
+    var defs: u32=1
+    var states: u32=1
+    var actions: u32=1
+    if i==0: errors=1
+    if i==1: defs=0
+    if i==2: states=0
+    if i==3: actions=0
+    if cl_components_converge(names: names.as_slice(),sites: sites.as_slice(),frames: false,errors:,defs:,before_states: 1,after_states: states,before_actions: 1,after_actions: actions)!=1: return false
+  sites[2]=0
+  return cl_components_converge(names: names.as_slice(),sites: sites.as_slice(),frames: true,errors: 2,defs: 0,before_states: 0,after_states: 0,before_actions: 0,after_actions: 0)==3
+
+pub fn test_cl_components_lexical() -> bool:
+  facets no_gc, fuel
+  var refs: FixedArray[u32,6]=fixed_new()
+  var bound: FixedArray[u32,1]=fixed_new()
+  var mask: FixedArray[u32,2]=fixed_new()
+  refs[2]=1
+  refs[3]=1
+  refs[5]=1
+  if cl_components_view_reads(refs: refs.as_slice(),bound: bound.as_slice(),edit mask: mask.as_mut_slice())!=0: return false
+  if mask[0]!=0 or mask[1]!=1: return false
+  if cl_components_view_reads(refs: refs.as_slice().take(5),bound: bound.as_slice(),edit mask: mask.as_mut_slice())!=5: return false
+  refs[5]=2
+  if cl_components_view_reads(refs: refs.as_slice(),bound: bound.as_slice(),edit mask: mask.as_mut_slice())!=5: return false
+  refs[5]=0
+  refs[4]=1
+  if cl_components_view_reads(refs: refs.as_slice(),bound: bound.as_slice(),edit mask: mask.as_mut_slice())!=5: return false
+  refs[4]=0
+  refs[3]=2
+  return cl_components_view_reads(refs: refs.as_slice(),bound: bound.as_slice(),edit mask: mask.as_mut_slice())==5

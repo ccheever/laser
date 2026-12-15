@@ -42,17 +42,17 @@ The case names and captured output are in checks/evidence.json.
 
 ### Remaining owners
 
-The coordinator staffs the 15 open rows in GROUPS.tsv. At 7ed7c602af archive retains public projections, file operations
+The coordinator staffs the 14 open rows in GROUPS.tsv. At b6a8643bd7 archive retains public projections, file operations
 and buffer loans in Rust. Waits needs the contract frontend and a dedicated
 iOS simulator. The isolated carriers answer timeout on both
 control and linked runs is in carriers/oracle/pipe-initial.txt. The case
 passed subsequently in both complete Linux session runs. The other
-12 group directories are absent. They cover transport, jobs, selection,
+11 group directories are absent. They cover transport, selection,
 history, resident, host_edits, hosting, origin, launch, driver, inspect
-and commands. Their 86 files remain at rung 0. The launch group owns
+and commands. Their 81 files remain at rung 0. The launch group owns
 session/src/lib.rs, including digest. The sources group still uses
 ses_src_digest for that operation pending publication.
-The lead retains checks, sources and editing.
+The lead retains checks, sources, jobs and editing.
 Projecting typed values and publishing errors, hits and carrier counts
 still involves the Rust driver and resident. The mutex and callback
 live on that side. The current portable ABI cannot represent more than
@@ -67,6 +67,16 @@ The engine owns development tables and scene objects. Two style fixtures
 exercise the engine and style crates directly. They do not enter session
 code. One needs a macOS retired-instructions counter and is ignored on
 its target. Neither receives session replay credit.
+
+The worker registry owns its byte keys, lexical order, wait rows, times
+and verdict state in K. The Rust host retains WorkHandle metadata, verdict
+objects, threads, stage files, sender order and operation projection. The
+paint bridge still uses Record decoding, style validation, the Forma
+index and span resolution, atomics and weak references. A single key
+store or loan cannot exceed u32 bytes or elements. The lifetime of the
+session must fit below the reserved u64 nanosecond deadline. The ignored
+handles_ios test creates and deletes dedicated simulators. This Linux
+host cannot run it. The ignored handles_web case ran separately.
 
 The writer still depends on host lease operations, path projection,
 permission handles and Rust allocations. The contract parser, style
@@ -244,7 +254,7 @@ their workers.
 The first unmodified session test build on 335a4d45 stopped during the
 build_why link. No test ran in that attempt. The linker reported
 `collect2: fatal error: ld terminated with signal 7 [Bus error], core dumped`.
-See interrupted_stock in checks/evidence.json. The shared build volume
+See [the interrupted stock run](checks/oracle/interrupted-stock.json). The shared build volume
 was near capacity. The cause is unconfirmed. The full stock comparison
 passed the link on retry and returned the same 11 session and six
 verifier failure names as the K overlay.
@@ -292,3 +302,38 @@ carrier run include the five child-output failures described above.
 [The fresh control](oracle/runs/stock_children.json) and
 [the linked check](oracle/runs/rung3_children.json) restored those
 five under the parent-only flag. The package check remains red.
+
+### Cross-file staging and numeric rows
+
+A production entry that imports a test-only name fails with
+`LSR0202 unused import ses_path_new`. Import just the operations
+the entry calls. A separate consumer can import the whole test surface.
+The two-file writer now builds on both targets.
+
+The local declaration `var rows: FixedArray[SesSourcePath,3]=fixed_new()`
+in a consumer of source_path.lsrk gives `LSR1003 a local record array
+needs a locally declared row`. Replacing it with an arena then using
+`rows.as_mut_slice()` gives `LSR0107 unknown Arena method`.
+I wanted the consumer to pass a locally allocated three-row table to a
+sibling. The ABI can already lend a Slice[SesSourcePath] directly.
+
+### Archive frame size and borrowed arenas
+
+Building a combined replay with a sibling taking
+`edit files: Arena[SesSourceFile]` and `--wasm-ld-arg -zstack-size=1048576`
+failed with `Wasm arena loans between modules exclude custom shims and
+linker arguments`. With the default stack, Clang reported
+`stack frame size (824608) exceeds limit (65536)` for the archive growth
+test. I wanted to reserve the existing test stack with arena loans.
+The combined check now executes the shared consumer on the default
+stack and the seven groups on their test stack. The joined production
+library builds on the default stack.
+
+### Cargo scratch directory
+
+An unfiltered link failed on laser_ses_edit_image, laser_ses_edit_writer,
+laser_ses_edit_capacity and laser_ses_edit_resource. The Cargo build
+script had embedded session_jobs at compile time. The K archive under
+session_oracle defined all four symbols. The cached Rust library linked
+the older copy. The installer now resolves CARGO_MANIFEST_DIR when the
+script runs and links a library named for the digest of its contents.

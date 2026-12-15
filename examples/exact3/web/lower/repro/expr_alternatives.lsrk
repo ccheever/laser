@@ -1,0 +1,4 @@
+// The general call leaf can receive a list or record, outside the
+// scalar fold ABI. Minimal example is List -> Length.
+fn web_lower_repro_list(value: u32) -> u32:
+	return web_expr_fold_value(function: 2, value:)

@@ -10,6 +10,7 @@ def copies():
         'census':dict(observe='vec![]',passed='true'),
         'mirror':dict(apply='Ok(())',test_id='None',preorder='vec![]'),
         'state_path':dict(value='None',item='None'),
+        'lean_string':dict(string='String::new()'),
         'refusal':dict(refusal_class='"unclassified"'),
     }
     pieces=['use crate::dt_ffi;', (folder/'entry_test.rs').read_text()]

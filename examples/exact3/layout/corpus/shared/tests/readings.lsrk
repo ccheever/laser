@@ -1,0 +1,36 @@
+from "shared.lsrk" import LcReading, LcFrame, LcSeeds
+from "frames.lsrk" import lc_frame_new
+from "readings.lsrk" import lc_reading_add, lc_reading_first, lc_seed_default, lc_seed_origin
+
+pub fn test_lc_reading() -> bool:
+	facets fuel
+	var rows: Arena[LcReading]=arena_new(80)
+	for i in 0..<4:
+		if not lc_reading_add(edit rows:, tag: i, first: 1, count: 2, limit: 3): return false
+		if lc_reading_first(edit rows:, tag: i)!=i: return false
+		let r=rows.at(i)
+		if i==1:
+			if r.node!=1 or r.count!=2 or r.length!=0: return false
+		else:
+			if r.first!=1 or r.length!=2 or r.count!=0: return false
+	rows.clear()
+	if lc_reading_add(edit rows:, tag: 1, first: 3, count: 0, limit: 3): return false
+	if lc_reading_add(edit rows:, tag: 4, first: 1, count: 0, limit: 3): return false
+	if lc_reading_add(edit rows:, tag: 0, first: 1, count: 3, limit: 3): return false
+	var f=lc_frame_new(present: true)
+	var seed=lc_seed_default()
+	if seed.slices!=4096 or seed.flags!=0 or seed.omitted!=4294967295: return false
+	seed.shift_x= -3
+	seed.shift_y=2147483647
+	if not lc_seed_origin(edit f:, seed:): return false
+	if lc_seed_origin(edit f:, seed:): return false
+	return f.x== -3 and f.y==2147483647 and rows.len==0
+
+pub fn test_lc_origin_limits() -> bool:
+	var s=lc_seed_default()
+	s.shift_x=2147483647
+	s.shift_y= -2147483648
+	var f=lc_frame_new(present: true)
+	if not lc_seed_origin(edit f:, seed: s): return false
+	if lc_seed_origin(edit f:, seed: s): return false
+	return f.x==2147483647 and f.y== -2147483648

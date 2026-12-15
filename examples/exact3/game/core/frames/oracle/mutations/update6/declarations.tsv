@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+declarations.lsrk	16	1	<	<=	refused
+declarations.lsrk	19	1	entry==0 or rows.at(entry-1).key==key	true	refused
+declarations.lsrk	19	1	entry==0 or rows.at(entry-1).key==key	false	refused
+declarations.lsrk	19	1	==	!=	refused
+declarations.lsrk	19	1	==	!=	refused
+declarations.lsrk	21	1	pos==slots.len	false	refused
+declarations.lsrk	21	1	pos==slots.len	true	refused
+declarations.lsrk	21	1	==	!=	refused
+declarations.lsrk	25	1	count>2147483647	false	refused
+declarations.lsrk	31	1	size==0	true	refused
+declarations.lsrk	31	1	false	true	refused
+declarations.lsrk	31	1	==	!=	refused
+declarations.lsrk	31	1	size==0	false	refused
+declarations.lsrk	40	1	false	true	refused
+declarations.lsrk	45	1	at<84	false	refused
+declarations.lsrk	45	1	<	<=	refused
+declarations.lsrk	45	1	at<84	true	refused
+declarations.lsrk	49	1	rows.at(j).key==item.key	true	refused
+declarations.lsrk	53	1	not	(removed)	refused
+declarations.lsrk	54	1	false	true	refused
+declarations.lsrk	54	1	not	(removed)	refused
+declarations.lsrk	54	1	not gc_frames_index_init(edit slots:, count: input.len)	false	refused
+declarations.lsrk	54	1	not gc_frames_index_init(edit slots:, count: input.len)	true	refused
+declarations.lsrk	57	1	bucket==slots.len	false	SURVIVED
+declarations.lsrk	57	1	==	!=	refused
+declarations.lsrk	57	1	false	true	SURVIVED
+declarations.lsrk	59	1	true	false	refused
+declarations.lsrk	61	1	bucket==slots.len	true	refused
+declarations.lsrk	61	1	==	!=	refused
+declarations.lsrk	61	1	false	true	SURVIVED
+declarations.lsrk	61	1	bucket==slots.len	false	SURVIVED
+declarations.lsrk	63	1	entry==0	true	refused
+declarations.lsrk	63	1	==	!=	refused
+declarations.lsrk	67	1	<	<=	refused
+declarations.lsrk	67	1	and	or	refused
+declarations.lsrk	69	1	not	(removed)	refused
+declarations.lsrk	69	1	false	true	refused
+declarations.lsrk	69	1	not rows.push(item)	true	refused
+declarations.lsrk	72	1	at==state.used	false	refused
+declarations.lsrk	73	1	true	false	refused

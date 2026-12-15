@@ -1,0 +1,50 @@
+from "lean_emitter.lsrk" import CliLeanEmitter, CliFormatRecord, cli_lean_begin, cli_lean_format_find, cli_lean_locales, cli_lean_formatter, cli_lean_append
+
+pub fn test_cli_lean_formats() -> bool:
+	facets no_gc, fuel
+	var bytes: Arena[u8]=arena_new(0)
+	let top: u32=4294967294
+	let none: u32=4294967295
+	var e=cli_lean_begin(checked: top,root: top,bytes:)
+	if e.checked!=top or e.root!=top or e.queried or e.format_used or e.records!=none or e.count!=0 or e.first!=0: return false
+	if cli_lean_formatter(edit emitter: e,localized: false,records: 4) or e.queried: return false
+	var other=e
+	if cli_lean_formatter(edit emitter: other,localized: true,records: none) or not other.queried: return false
+	if cli_lean_formatter(edit emitter: other,localized: true,records: top) or other.format_used: return false
+	if not cli_lean_formatter(edit emitter: e,localized: true,records: top): return false
+	if not cli_lean_formatter(edit emitter: e,localized: true,records: none): return false
+	if not e.queried or not e.format_used or e.records!=top: return false
+	var records: Arena[CliFormatRecord]=arena_new(0)
+	if cli_lean_format_find(records,2)!=none: return false
+	if not records.push(CliFormatRecord(locale: 2,value: 4)) or not records.push(CliFormatRecord(locale: 1,value: top)): return false
+	return cli_lean_format_find(records,1)==top and cli_lean_format_find(records,2)==4 and cli_lean_format_find(records,3)==none
+
+pub fn test_cli_lean_locales() -> bool:
+	facets no_gc, fuel
+	var ids: Arena[u32]=arena_new(12)
+	var tables: FixedArray[u32,3]=fixed_new()
+	tables[0]=1
+	tables[1]=2
+	tables[2]=3
+	if not ids.push(9): return false
+	if cli_lean_locales(edit ids:,base: 2,tables: tables.as_slice()): return false
+	if ids.len!=1 or ids.at(0)!=9: return false
+	ids.pop()
+	if not cli_lean_locales(edit ids:,base: 2,tables: tables.as_slice()): return false
+	if cli_lean_locales(edit ids:,base: 4,tables: tables.as_slice()): return false
+	return ids.len==3 and ids.at(0)==2 and ids.at(1)==1 and ids.at(2)==3
+
+pub fn test_cli_lean_output() -> bool:
+	facets no_gc, fuel
+	var bytes: Arena[u8]=arena_new(4)
+	if not bytes.push(71): return false
+	var e=cli_lean_begin(checked: 1,root: 2,bytes:)
+	if not cli_lean_append(edit emitter: e,edit bytes:,text: b"ab"): return false
+	if cli_lean_append(edit emitter: e,edit bytes:,text: b"cd"): return false
+	if bytes.len!=3 or bytes.at(0)!=71 or bytes.at(1)!=97 or bytes.at(2)!=98 or e.count!=2 or e.first!=1: return false
+	if not cli_lean_append(edit emitter: e,edit bytes:,text: b"e"): return false
+	if e.count!=3 or bytes.at(3)!=101: return false
+	bytes.pop()
+	if cli_lean_append(edit emitter: e,edit bytes:,text: b"c"): return false
+	bytes.clear()
+	return not cli_lean_append(edit emitter: e,edit bytes:,text: b"")

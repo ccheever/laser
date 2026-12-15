@@ -1,0 +1,40 @@
+from "pass_bindings.lsrk" import GvPassBinding, gv_pass_bindings_find, gv_pass_bindings_store, gv_pass_bindings_rebind
+
+@export_abi
+pub fn test_gv_pass_bindings_table() -> bool:
+	facets fuel
+	var rows: Arena[GvPassBinding]=arena_new(0)
+	var item=GvPassBinding(pass_id: 15, space: 16, slot: 17, resource: 18, generation: 19, offset: 4294967405, length: 4294967406, whole: 22, checked: 1)
+	if not gv_pass_bindings_store(edit rows:, item:): return false
+	let alt0=GvPassBinding(pass_id: 1, space: 16, slot: 17, resource: 18, generation: 19, offset: 4294967405, length: 4294967406, whole: 22, checked: 1)
+	if not gv_pass_bindings_store(edit rows:, item: alt0): return false
+	if gv_pass_bindings_find(rows:, pass_id: alt0.pass_id, space: alt0.space, slot: alt0.slot)!=1: return false
+	let alt1=GvPassBinding(pass_id: 15, space: 1, slot: 17, resource: 18, generation: 19, offset: 4294967405, length: 4294967406, whole: 22, checked: 1)
+	if not gv_pass_bindings_store(edit rows:, item: alt1): return false
+	if gv_pass_bindings_find(rows:, pass_id: alt1.pass_id, space: alt1.space, slot: alt1.slot)!=2: return false
+	let alt2=GvPassBinding(pass_id: 15, space: 16, slot: 1, resource: 18, generation: 19, offset: 4294967405, length: 4294967406, whole: 22, checked: 1)
+	if not gv_pass_bindings_store(edit rows:, item: alt2): return false
+	if gv_pass_bindings_find(rows:, pass_id: alt2.pass_id, space: alt2.space, slot: alt2.slot)!=3: return false
+	item.checked=0
+	if not gv_pass_bindings_store(edit rows:, item:) or rows.len!=4: return false
+	if gv_pass_bindings_find(rows:, pass_id: item.pass_id, space: item.space, slot: item.slot)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.checked!=0 or other.checked!=1: return false
+	item.checked=1
+	if gv_pass_bindings_rebind(edit row: item, resource: 18, generation: 19, offset: 4294967405, length: 4294967406, whole: 22): return false
+	if item.checked!=1: return false
+	if not gv_pass_bindings_rebind(edit row: item, resource: 18, generation: 20, offset: 4294967405, length: 4294967406, whole: 22): return false
+	if item.checked!=0 or item.generation!=20: return false
+	if not gv_pass_bindings_rebind(edit row: item, resource: 18, generation: 20, offset: 4294967405, length: 9, whole: 22): return false
+	if not gv_pass_bindings_rebind(edit row: item, resource: 18, generation: 20, offset: 0, length: 9, whole: 22): return false
+	if not gv_pass_bindings_rebind(edit row: item, resource: 18, generation: 20, offset: 0, length: 9, whole: 1): return false
+	if not gv_pass_bindings_rebind(edit row: item, resource: 7, generation: 20, offset: 0, length: 9, whole: 1): return false
+	return item.resource==7 and item.offset==0 and item.length==9 and item.whole==1
+
+@export_abi
+pub fn reject_2_pass_bindings(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvPassBinding]=arena_new(0)
+	let item=GvPassBinding(pass_id: 15, space: 16, slot: 17, resource: 18, generation: 19, offset: 4294967405, length: 4294967406, whole: 22, checked: n)
+	return gv_pass_bindings_store(edit rows:, item:)

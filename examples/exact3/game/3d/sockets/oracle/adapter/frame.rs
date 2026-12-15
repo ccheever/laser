@@ -14,12 +14,12 @@ pub(super) fn frame<const ENABLED:bool>(s:&mut Sockets<ENABLED>,at:&FrameAt,out:
         if plan(key,0,false,false,false)&1!=0{insert(&mut candidates,key.clone());}
     }
     #[cfg(debug_assertions)]
-    {s.palettes.borrow_mut().work.socket_candidates+=s.pending.len() as u64;}
+    {assert!(k::g3_motion_note(&mut s.palettes.borrow_mut().book,2,s.pending.len() as u64,0).unwrap());}
     for key in s.playing.iter().chain(s.moving.iter().filter(|k|plan(k,0,true,false,index(&s.playing,*k).is_ok())&16!=0)){
         let h=index(&s.hosts,key).unwrap();
         for child in &s.hosts[h].children {
             #[cfg(debug_assertions)]
-            {s.palettes.borrow_mut().work.socket_candidates+=1;}
+            {assert!(k::g3_motion_note(&mut s.palettes.borrow_mut().book,2,1,0).unwrap());}
             if plan(child,0,false,false,false)&1!=0{insert(&mut candidates,child.clone());}
         }
     }
@@ -29,7 +29,7 @@ pub(super) fn frame<const ENABLED:bool>(s:&mut Sockets<ENABLED>,at:&FrameAt,out:
         let p=s.palettes.borrow();
         s.playing.retain(|key|{
             let live=p.find(key.0,&key.1);
-            plan(key,0,live.is_some(),live.is_some_and(|i|p.playing.binary_search(&i).is_ok()),false)&8!=0
+            plan(key,0,live.is_some(),live.is_some_and(|i|k::g3_playing_find(p.play_index,&p.playing,i as u32).unwrap()),false)&8!=0
         });
     }
     s.pending.retain(|key|plan(key,0,false,false,false)&2!=0);
@@ -51,7 +51,7 @@ pub(super) fn frame<const ENABLED:bool>(s:&mut Sockets<ENABLED>,at:&FrameAt,out:
         if cmd.detail==3{
             out.write(cmd.remaining as _,cmd.completed,&encoded(matrix,false));
             #[cfg(debug_assertions)]
-            {s.palettes.borrow_mut().work.socket_written+=1;}
+            {assert!(k::g3_motion_note(&mut s.palettes.borrow_mut().book,5,1,0).unwrap());}
             out.moving();
         }
     }

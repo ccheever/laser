@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/web/src/rows.rs,393,src,complete,3,rows.lsrk order.lsrk,"K buffer policy, handle pages, cursor and merge. Adapter supplies requested storage, loans and test counters."
+store/web/tests/checks/replay_law.rs,453,test,replayed,3,rows.lsrk order.lsrk ../C/replay.lsrk,All seven replay and ordering cases including the hourly stage table. Store shell remains Rust.
+store/web/tests/checks/rows.rs,176,test,replayed,3,rows.lsrk order.lsrk,All three ordered-map cases integrated including the two seeded refusals.

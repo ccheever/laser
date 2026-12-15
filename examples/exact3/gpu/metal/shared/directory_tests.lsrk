@@ -1,0 +1,86 @@
+from "gm_directory.lsrk" import GmDirectory, gm_directory_find, gm_directory_edit, gm_directory_next, gm_directory_clear, gm_directory_empty, gm_directory_capacity
+
+fn gm_insert_empty(key: u64) -> u32:
+	facets fuel
+	var keys: FixedArray[u64,8]=fixed_new()
+	var marks: FixedArray[u32,8]=fixed_new()
+	var head=GmDirectory(live: 0,filled: 0)
+	return gm_directory_edit(edit head:,edit keys: keys.as_mut_slice(),edit marks: marks.as_mut_slice(),key:,erase: false)
+
+fn gm_directory_trace(events: Slice[u8]) -> bool:
+	facets fuel
+	var keys: FixedArray[u64,8]=fixed_new()
+	var marks: FixedArray[u32,8]=fixed_new()
+	var values: FixedArray[u32,8]=fixed_new()
+	var head=GmDirectory(live: 0,filled: 0)
+	var pos: u32=0
+	while pos<events.len:
+		let action=events.read_u32_le(pos)
+		let key=(as_u64(events.read_u32_le(pos+4))<<32)|as_u64(events.read_u32_le(pos+8))
+		let value=events.read_u32_le(pos+12)
+		let old=events.read_u32_le(pos+16)
+		let used=events.read_u32_le(pos+20)
+		if gm_insert_empty(key:)!=events.read_u32_le(pos+24): return false
+		let found=gm_directory_find(keys: keys.as_slice(),marks: marks.as_slice(),key:)
+		if found==8:
+			if old!=0: return false
+		else if values[found]!=old: return false
+		if action!=2:
+			let slot=gm_directory_edit(edit head:,edit keys: keys.as_mut_slice(),edit marks: marks.as_mut_slice(),key:,erase: action==1)
+			if action==0:
+				if slot>=8: return false
+				if old!=0 and found!=slot: return false
+				values[slot]=value
+			else if slot!=found: return false
+		if head.live!=used or gm_directory_empty(head:)!=(used==0): return false
+		var next: u32=0
+		for j in 0..<used:
+			let row=gm_directory_next(marks: marks.as_slice(),start: next)
+			if row>=8 or marks[row]!=2: return false
+			if gm_directory_find(keys: keys.as_slice(),marks: marks.as_slice(),key: keys[row])!=row: return false
+			next=row+1
+		if gm_directory_next(marks: marks.as_slice(),start: next)!=8: return false
+		pos+=28
+	let clear=gm_directory_clear(edit head:)
+	return clear==0 and head.live==0 and head.filled==0
+
+pub fn test_shared_capacity() -> bool:
+	facets fuel
+	var h=GmDirectory(live: 0,filled: 0)
+	if gm_directory_capacity(head: h,capacity: 0)!=8: return false
+	h.filled=5
+	if gm_directory_capacity(head: h,capacity: 8)!=0: return false
+	h.filled=6
+	h.live=4
+	if gm_directory_capacity(head: h,capacity: 8)!=8: return false
+	h.live=5
+	if gm_directory_capacity(head: h,capacity: 8)!=16: return false
+	h.filled=11
+	if gm_directory_capacity(head: h,capacity: 16)!=0: return false
+	h.live=0x70000000
+	h.filled=0x7fffffff
+	if gm_directory_capacity(head: h,capacity: 0x7fffffff)!=0xfffffffe: return false
+	return gm_directory_capacity(head: h,capacity: 0x80000000)==0xffffffff
+
+pub fn test_shared_empty() -> bool:
+	facets fuel
+	var keys: FixedArray[u64,1]=fixed_new()
+	var marks: FixedArray[u32,1]=fixed_new()
+	var head=GmDirectory(live: 0,filled: 0)
+	if gm_directory_find(keys: keys.as_slice().take(0),marks: marks.as_slice().take(0),key: 3)!=0: return false
+	if gm_directory_edit(edit head:,edit keys: keys.as_mut_slice(),edit marks: marks.as_mut_slice(),key: 42,erase: false)!=0: return false
+	if gm_directory_edit(edit head:,edit keys: keys.as_mut_slice(),edit marks: marks.as_mut_slice(),key: 43,erase: false)!=1: return false
+	return head.live==1 and head.filled==1 and keys[0]==42 and marks[0]==2
+
+pub fn test_shared_chain() -> bool:
+	facets fuel
+	var keys: FixedArray[u64,8]=fixed_new()
+	var marks: FixedArray[u32,8]=fixed_new()
+	var head=GmDirectory(live: 0,filled: 0)
+	for i in 0..<3:
+		let key=as_u64(3+i*8)
+		let slot=gm_directory_edit(edit head:,edit keys: keys.as_mut_slice(),edit marks: marks.as_mut_slice(),key:,erase: false)
+		if slot!=(7+i)%8: return false
+	// A vacant bucket ends the run, even if the suffix contains stale data.
+	marks[7]=0
+	return gm_directory_find(keys: keys.as_slice(),marks: marks.as_slice(),key: 11)==8

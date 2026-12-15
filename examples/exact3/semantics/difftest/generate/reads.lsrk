@@ -1,0 +1,131 @@
+// Buffers hold opaque DtStrings ranges. A map alternates keys with nested
+// ordered lists. Nothing past a returned end is visible to the next call.
+// 0xffffffff requests more space. 0xfffffffe refuses invalid input.
+fn dt_gen_lookup(table: Slice[u8], name: Slice[u8]) -> DtStrings:
+	var scan=DtStrings(start: 0, end: table.len)
+	while scan.start<scan.end:
+		let key=dt_strings_next(data: table, edit rows: scan)
+		let value=dt_strings_next(data: table, edit rows: scan)
+		if value.start==0xffffffff: break
+		if key.end-key.start==name.len and table.eq_at(key.start,name): return value
+	return dt_strings_new(0)
+
+// Only the two reserved results interrupt nested-list publication.
+fn dt_gen_problem(end: u32) -> bool:
+	return end>=0xfffffffe
+
+fn dt_gen_union(src: Slice[u8], part: DtStrings, edit dst: Slice[u8], edit rows: DtStrings) -> u32:
+	requires part.start<=part.end and part.end<=src.len
+	requires rows.start<=rows.end and rows.end<=dst.len
+	var scan=part
+	while scan.start<scan.end:
+		let item=dt_strings_next(data: src, edit rows: scan)
+		if item.start==0xffffffff: return 0xfffffffe
+		let s=src.tail(item.start).take(item.end-item.start)
+		if not dt_strings_include(edit data: dst, edit rows:, value: s): return 0xffffffff
+	return rows.end
+
+// Read the old table throughout, including when a definition names itself.
+// Replacing a key drops its previous block. No history accumulates.
+@export_abi
+pub fn dt_gen_note(table: Slice[u8], name: Slice[u8], text: Slice[u8], spans: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var scan=DtStrings(start: 0, end: table.len)
+	var outer=dt_strings_new(0)
+	while scan.start<scan.end:
+		let key=dt_strings_next(data: table, edit rows: scan)
+		let value=dt_strings_next(data: table, edit rows: scan)
+		if value.start==0xffffffff: return 0xfffffffe
+		let k=table.tail(key.start).take(key.end-key.start)
+		if k.len==name.len and k.eq_at(0,name): continue
+		if not dt_strings_push(edit data: dst, edit rows: outer, value: k): return 0xffffffff
+		let v=table.tail(value.start).take(value.end-value.start)
+		if not dt_strings_push(edit data: dst, edit rows: outer, value: v): return 0xffffffff
+	if not dt_strings_push(edit data: dst, edit rows: outer, value: name): return 0xffffffff
+	if not dt_strings_push(edit data: dst, edit rows: outer, value: b""): return 0xffffffff
+	var rows=dt_strings_new(outer.end)
+	for i in 0..<spans.len:
+		let at=as_u32(spans[i]>>32)
+		let n=as_u32(spans[i])
+		if at>text.len or n>text.len-at: return 0xfffffffe
+		let word=text.tail(at).take(n)
+		if not dt_strings_include(edit data: dst, edit rows:, value: word): return 0xffffffff
+		let more=dt_gen_lookup(table:, name: word)
+		let end=dt_gen_union(src: table, part: more, edit dst:, edit rows:)
+		if dt_gen_problem(end): return end
+	if not dt_strings_close(edit data: dst, edit rows: outer, inner: rows): return 0xfffffffe
+	return outer.end
+
+@export_abi
+pub fn dt_gen_wrote(edit dst: Slice[u8], used: u32, slot: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires used<=dst.len
+	var rows=DtStrings(start: 0, end: used)
+	if not dt_strings_include(edit data: dst, edit rows:, value: slot): return 0xffffffff
+	return rows.end
+
+@export_abi
+pub fn dt_gen_join(edit dst: Slice[u8], used: u32, arm: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires used<=dst.len
+	var rows=DtStrings(start: 0, end: used)
+	return dt_gen_union(src: arm, part: DtStrings(start: 0, end: arm.len), edit dst:, edit rows:)
+
+@export_abi
+pub fn dt_gen_stale(table: Slice[u8], written: Slice[u8], name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let writes=DtStrings(start: 0, end: written.len)
+	if dt_strings_find(data: written, rows: writes, value: name)!=0xffffffff: return true
+	var scan=dt_gen_lookup(table:, name:)
+	while scan.start<scan.end:
+		let item=dt_strings_next(data: table, edit rows: scan)
+		if item.start==0xffffffff: break
+		let s=table.tail(item.start).take(item.end-item.start)
+		if dt_strings_find(data: written, rows: writes, value: s)!=0xffffffff: return true
+	return false
+
+fn dt_gen_emit(edit dst: Slice[u8], edit at: u32, text: Slice[u8]) -> bool:
+	requires at<=dst.len
+	if text.len>dst.len-at: return false
+	for i in 0..<text.len:
+		dst[at+i]=text[i]
+	at+=text.len
+	return true
+
+@export_abi
+pub fn dt_gen_readable(table: Slice[u8], written: Slice[u8], path: Slice[u8], bypass: bool, edit saved: Slice[u8], edit used: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires used<=saved.len
+	var dot: u32=0
+	while dot<path.len and path[dot]!=46:
+		dot+=1
+	let root=path.take(dot)
+	var at: u32=0
+	if not dt_gen_emit(edit dst:, edit at:, text: root): return 0xffffffff
+	let stale=not bypass and dt_gen_stale(table:, written:, name: root)
+	if stale and not dt_gen_emit(edit dst:, edit at:, text: b"Was"): return 0xffffffff
+	if not dt_gen_emit(edit dst:, edit at:, text: path.tail(dot)): return 0xffffffff
+	if stale:
+		let end=dt_gen_wrote(edit dst: saved, used:, slot: root)
+		if end==0xffffffff: return end
+		used=end
+	return at
+
+@export_abi
+pub fn dt_gen_lets(saved: Slice[u8], edit used: u32, pad: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires used<=saved.len
+	var scan=DtStrings(start: 0, end: used)
+	var at: u32=0
+	while scan.start<scan.end:
+		let item=dt_strings_next(data: saved, edit rows: scan)
+		if item.start==0xffffffff: return 0xfffffffe
+		let name=saved.tail(item.start).take(item.end-item.start)
+		if not dt_gen_emit(edit dst:, edit at:, text: pad): return 0xffffffff
+		if not dt_gen_emit(edit dst:, edit at:, text: b"let "): return 0xffffffff
+		if not dt_gen_emit(edit dst:, edit at:, text: name): return 0xffffffff
+		if not dt_gen_emit(edit dst:, edit at:, text: b"Was = "): return 0xffffffff
+		if not dt_gen_emit(edit dst:, edit at:, text: name): return 0xffffffff
+		if not dt_gen_emit(edit dst:, edit at:, text: b"\n"): return 0xffffffff
+	used=0
+	return at

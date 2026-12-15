@@ -1,0 +1,46 @@
+from "types.lsrk" import SesAbandoned
+
+// An archive retains both channels of the positional tape as pages.
+// Pages within a capture are immutable once published. Logical offsets
+// never narrow until the selected page and extent are known.
+pub record SesArchivePages:
+	value: SesAbandoned
+	words: u64
+	bytes: u64
+	head: u32
+	count: u32
+
+pub record SesArchivePage:
+	first: u64
+	page: u32
+	size: u32
+	channel: u32
+
+pub fn ses_pages_begin(value: SesAbandoned, first: u32) -> SesArchivePages:
+	requires value.capability!=0 and value.requested!=0
+	return SesArchivePages(value:,words: 0,bytes: 0,head: first,count: 0)
+
+pub fn ses_pages_extend(edit item: SesArchivePages, edit pages: Arena[SesArchivePage], page, size, channel: u32) -> bool:
+	requires page!=0 and channel<=1
+	if size==0 or item.head>pages.len or item.count!=pages.len-item.head: return false
+	var first=item.words
+	if channel==1: first=item.bytes
+	if first>18446744073709551615-as_u64(size): return false
+	if not pages.push(SesArchivePage(first:,page:,size:,channel:)): return false
+	if channel==0:
+		item.words+=as_u64(size)
+	else:
+		item.bytes+=as_u64(size)
+	item.count+=1
+	return true
+
+pub fn ses_pages_address(item: SesArchivePages, edit pages: Arena[SesArchivePage], channel: u32, at: u64) -> u64:
+	requires channel<=1
+	facets fuel
+	if item.head>pages.len or item.count>pages.len-item.head: return 0
+	for i in 0..<item.count:
+		let row=pages[item.head+i]
+		if row.channel!=channel or at<row.first: continue
+		let d=at-row.first
+		if d<as_u64(row.size): return (as_u64(row.page)<<32)|d
+	return 0

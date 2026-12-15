@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/html.lsrk	31	1	r.depth>0	true	refused	5	if r.depth>0: parents[id]=stack[r.depth-1]
+shared/html.lsrk	31	1	r.depth>0	false	refused	4	if r.depth>0: parents[id]=stack[r.depth-1]
+shared/html.lsrk	57	1	false	true	refused	5	if id>=nodes.len: return false
