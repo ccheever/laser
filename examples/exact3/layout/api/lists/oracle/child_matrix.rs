@@ -1,7 +1,9 @@
 // Compile this same client against both crates, with unwind enabled.
 // Every line has a stable key, the full result or the panic payload, and
-// the outcome and step count of draining the arena's release queue after
-// the case. Each length ends with the exact reference count of each child.
+// the outcome and step count of draining both arenas' release queues
+// after the case. Lists are built in arena `a`; arena `b` holds the same
+// fragment ids and receives lists installed in a second arena. Each
+// length ends with the exact reference count of each child in each arena.
 use exact_layout::*;
 use std::fmt::Write as _;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -78,11 +80,14 @@ fn main() {
     let point = std::env::args().nth(1).as_deref() == Some("point");
     for n in 0..=130usize {
         let a = FragmentArena::default();
+        let b = FragmentArena::default();
         let ids = [(); 3].map(|_| a.insert(Fragment::default()));
+        assert_eq!(ids, [(); 3].map(|_| b.insert(Fragment::default())));
         // Past-end inline replacements can release the zero-filled spare ID.
         for id in ids {
             for _ in 0..256 {
                 a.retain(id);
+                b.retain(id);
             }
         }
         let child = |i: usize| PlacedChild {
@@ -113,7 +118,7 @@ fn main() {
         macro_rules! case {
             ($method:expr,$arg:expr,$body:expr) => {{
                 let result = outcome(|| $body).replace('\\', "\\\\").replace('\n', "\\n");
-                writeln!(output, "{} {n} {} {} | {}", $method, $arg, result, drain(&a)).unwrap()
+                writeln!(output, "{} {n} {} {} | {} {}", $method, $arg, result, drain(&a), drain(&b)).unwrap()
             }};
         }
         if !point {
@@ -154,6 +159,34 @@ fn main() {
                 v.push(&a, extra);
                 show(&v)
             });
+            // A writer in a second arena (Rust debug refuses it), a list
+            // held in that arena first, and publication in each arena.
+            case!("push_foreign", 0, {
+                let mut v = held();
+                v.push(&b, extra);
+                show(&v)
+            });
+            case!("push_shared_foreign", 0, {
+                let mut v = list.clone();
+                v.push(&b, extra);
+                show(&v)
+            });
+            case!("hold_foreign_push", 0, {
+                let mut v = list.clone();
+                v.shift_y_from(&b, 0, LayoutUnit::from_raw(3));
+                v.push(&b, extra);
+                format!("{} {}", show(&v), v.chunk_ptr_eq(&list, 0))
+            });
+            for (name, arena) in [("publish", &a), ("publish_foreign", &b)] {
+                case!(name, 0, {
+                    let mut f = Fragment::default();
+                    f.children = list.clone();
+                    let id = arena.insert(f);
+                    let shown = arena.with(id, |f| show(&f.children));
+                    arena.release(id);
+                    shown
+                });
+            }
         }
         for i in (0..=n + 34).chain([200, usize::MAX]) {
             case!("index", i, format!("{:?}", list[i]));
@@ -213,6 +246,17 @@ fn main() {
                 });
             }
             case!("clone_prefix", i, show(&list.clone_prefix(&a, i)));
+            case!("prefix_foreign", i, show(&list.clone_prefix(&b, i)));
+            case!("replace_foreign", i, {
+                let mut v = list.clone();
+                v.replace(&b, i, extra);
+                show(&v)
+            });
+            case!("shift_foreign", i, {
+                let mut v = list.clone();
+                v.shift_y_from(&b, i, LayoutUnit::from_raw(-9));
+                show(&v)
+            });
             // A prefix past the end can report more children than it
             // stores. Every method then runs on that list too.
             let Ok(p) = catch_unwind(AssertUnwindSafe(|| list.clone_prefix(&a, i))) else {
@@ -225,6 +269,14 @@ fn main() {
                 drain(&a);
                 continue;
             }
+            case!("gap_publish", i, {
+                let mut f = Fragment::default();
+                f.children = p.clone_prefix(&b, p.len());
+                let id = b.insert(f);
+                let shown = b.with(id, |f| format!("{} {:?}", show(&f.children), f.children));
+                b.release(id);
+                shown
+            });
             let pshow = |v: &ChildList| snapshot(v, &p);
             let m = p.len();
             case!("gap_state", i, format!("{} {stored} {:?} {:#?} {}", pshow(&p), p, p.clone(), p == p.clone()));
@@ -269,6 +321,7 @@ fn main() {
                     pshow(&v)
                 });
                 case!("gap_prefix", key, pshow(&p.clone_prefix(&a, j)));
+                case!("gap_prefix_foreign", key, pshow(&p.clone_prefix(&b, j)));
             }
             drop(p);
             case!("gap_drop", i, String::new());
@@ -282,16 +335,19 @@ fn main() {
                 // Exact references: release each child until its arena
                 // removes it.
                 let mut counts = Vec::new();
-                for id in ids {
-                    let mut refs = 0;
-                    while a.contains(id) && refs < 100_000 {
-                        a.release(id);
-                        while a.release_queue().drain(4096) != 0 {}
-                        refs += 1;
+                for arena in [&a, &b] {
+                    for id in ids {
+                        let mut refs = 0;
+                        while arena.contains(id) && refs < 100_000 {
+                            arena.release(id);
+                            while arena.release_queue().drain(4096) != 0 {}
+                            refs += 1;
+                        }
+                        counts.push(refs);
                     }
-                    counts.push(refs);
+                    counts.push(arena.fragment_count());
                 }
-                format!("{counts:?} {}", a.fragment_count())
+                format!("{counts:?}")
             });
         }
     }

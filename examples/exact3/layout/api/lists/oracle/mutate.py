@@ -44,7 +44,7 @@ seeds=[
     ('child tag','tag: 3, id: p','tag: 2, id: p'),
     ('child hold','if a[dir]==0: return la_child_status(2)','if a[dir]==0: return la_child_status(3)'),
     ('child arena','a[dir]!=1 or a[dir+1]!=arena','a[dir]!=1'),
-    ('child drop','!=0: return la_child_status(5)','!=0: return la_child_status(4)'),
+    ('child drop','list.count>4: return la_child_status(5)','list.count>4: return la_child_status(4)'),
     ('child inline release','edit events:, at: 0, tag: 2','edit events:, at: 0, tag: 1'),
     ('child retry','if copy==0:\n\t\t\t\tlet _=la_child_cancel(edit a:, head:)','if copy==0:\n\t\t\t\tlet _=la_child_cancel(edit a:, head: 0)'),
     ('child chunk release','return a[p+1]==0','return false'),

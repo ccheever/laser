@@ -108,6 +108,7 @@ pub fn la_lists_children_view(a, state: Slice[u64], at: u64, op: u32, edit dst: 
 	if op==9:
 		if state[1]==0: return 1
 		return 0
+	if op==11: return as_u32(la_child_drop_arena(a:, list:))
 	var it=la_child_list_iter(list)
 	it.index=start
 	let limit=dst.len/2

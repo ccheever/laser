@@ -20,9 +20,11 @@ def debug_args(command, src, env):
             *sorted({f'-Ldependency={p.parent}' for p in libs.values()})]
 
 SINGLE = set("""default len is_empty iter clone eq hash debug pretty from_vec collect extend
-                push push_retained push_shared push_borrowed source_after_edits drain""".split())
+                push push_retained push_shared push_borrowed push_foreign push_shared_foreign
+                hold_foreign_push publish publish_foreign source_after_edits drain""".split())
 SWEEP = set("""index get chunk_ptr_eq with_hint index_mut index_mut_shared replace replace_unique
-               replace_equal shift_y_from shift_negative shift_zero clone_prefix""".split())
+               replace_equal shift_y_from shift_negative shift_zero clone_prefix prefix_foreign
+               replace_foreign shift_foreign""".split())
 
 def check_point(ws,command,binary,reference):
     # Check every single lookup. An assertion in Rust that tests i < len

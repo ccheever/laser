@@ -682,18 +682,23 @@ fn la_child_list_from_vec(edit a: Slice[u64], values: Slice[u64]) -> LaChildList
 			return LaChildList(directory: LA_LISTS_NONE, count: 0)
 	return list
 
+// The arena a writer's drop releases into: Rust reads an inline list's
+// own arena and a chunked list's first chunk, which a chunk never owned
+// (a release-build push onto a borrowed list) does not name. Zero for a
+// list that is not a writer. live tells la_child_list_drop that this
+// arena still exists.
+fn la_child_drop_arena(a: Slice[u64], list: LaChildList) -> u64:
+	if list.count==0 or a[list.directory]!=1: return 0
+	if list.count>4: return a[as_u32(a[list.directory+4])+2]
+	return a[list.directory+1]
+
 // Drop transfers a chunked writer to the graph as a cursor (status 5).
 // A published list's edges are separately owned by its fragment.
 fn la_child_list_drop(edit a: Slice[u64], edit list: LaChildList, live: bool, edit events: Slice[u64]) -> LaChildEdit:
 	facets fuel
 	var r=la_child_status(0)
-	// Rust finds the arena of a chunked list through its first chunk,
-	// which a chunk never owned (a release-build push) does not name.
 	if list.count!=0 and a[list.directory]==1 and live:
-		if list.count>4:
-			if a[as_u32(a[list.directory+4])+2]!=0: return la_child_status(5)
-			let _=la_child_forget(edit a:, edit list:)
-			return r
+		if list.count>4: return la_child_status(5)
 		if events.len<list.count: return la_child_status(1)
 		r.events=la_child_edges(a:, p: list.directory+4, count: list.count, edit events:, at: 0, tag: 2)
 	let _=la_child_forget(edit a:, edit list:)

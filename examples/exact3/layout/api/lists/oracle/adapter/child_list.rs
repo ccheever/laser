@@ -1,7 +1,10 @@
-use crate::{FragmentArena, FragmentId, LayoutPoint, LayoutUnit, fragment::Within};
+use crate::{
+    FragmentArena, FragmentId, LayoutPoint, LayoutUnit,
+    fragment::{Store, Within},
+};
 use alloc::rc::Rc;
 use core::{
-    cell::{Cell, OnceCell, RefCell},
+    cell::{Cell, OnceCell, Ref, RefCell, RefMut},
     hash::{Hash, Hasher},
 };
 use lists_k::*;
@@ -21,11 +24,39 @@ const ZERO: PlacedChild = PlacedChild {
     fragment: FragmentId(0),
 };
 
-type Memory = Rc<RefCell<Vec<u64>>>;
-type Handle = [u64; 2];
-fn identity(arena: &FragmentArena) -> u64 {
-    Rc::as_ptr(&arena.store) as usize as u64
+// A family of lists that share chunks shares one word memory. K names an
+// arena by its position in the family's arena table. The table's weak
+// references keep each arena's address distinct while the family lives,
+// and let a drop reach the arena K names (Rust's first-chunk arena).
+#[derive(Default)]
+struct Family {
+    words: RefCell<Vec<u64>>,
+    arenas: RefCell<Vec<Within>>,
 }
+type Memory = Rc<Family>;
+impl Family {
+    fn borrow(&self) -> Ref<'_, Vec<u64>> {
+        self.words.borrow()
+    }
+    fn borrow_mut(&self) -> RefMut<'_, Vec<u64>> {
+        self.words.borrow_mut()
+    }
+    fn identity(&self, store: &Store) -> u64 {
+        let mut table = self.arenas.borrow_mut();
+        let at = table.iter().position(|w| w.as_ptr() == Rc::as_ptr(store));
+        let at = at.unwrap_or_else(|| {
+            table.push(Rc::downgrade(store));
+            table.len() - 1
+        });
+        at as u64 + 1
+    }
+    fn arena(&self, id: u32) -> Option<FragmentArena> {
+        let at = (id as usize).checked_sub(1)?;
+        let store = self.arenas.borrow().get(at)?.upgrade()?;
+        Some(FragmentArena { store })
+    }
+}
+type Handle = [u64; 2];
 fn decode(d: &[u64]) -> PlacedChild {
     PlacedChild {
         offset: LayoutPoint {
@@ -122,7 +153,6 @@ fn bounds(status: u64, d: &[u64]) -> ! {
 pub struct ChildList {
     mem: Memory,
     state: Handle,
-    owner: Within,
     view: OnceCell<Vec<PlacedChild>>,
     dirty: Cell<Option<(usize, usize)>>,
 }
@@ -131,7 +161,6 @@ impl ChildList {
         Self {
             mem,
             state,
-            owner: Within::new(),
             view: OnceCell::new(),
             dirty: Cell::new(None),
         }
@@ -172,18 +201,11 @@ impl ChildList {
             &mut self.state,
             op,
             i,
-            identity(arena),
+            self.mem.identity(&arena.store),
             item,
             &mut events,
         );
         let n = reply as u32 as usize;
-        // The directory's writer tag controls the weak projection. A no-op
-        // edit on a borrowed list leaves the owner unset.
-        let dir = self.state[0] as usize;
-        if dir != 0 && self.mem.borrow()[dir] == 1 && self.owner.as_ptr() == Within::new().as_ptr()
-        {
-            self.owner = Rc::downgrade(&arena.store);
-        }
         apply(&self.mem, arena, &events[..n]);
         refuse(op, reply);
         match reply >> 32 {
@@ -272,7 +294,6 @@ impl ChildList {
     pub(crate) fn give(&mut self) {
         self.flush();
         run(&self.mem, &mut self.state, 7, 0, 0, ZERO, &mut []);
-        self.owner = Within::new();
     }
     pub fn clone_prefix(&self, a: &FragmentArena, len: usize) -> Self {
         self.prefix(a, len)
@@ -286,7 +307,7 @@ impl ChildList {
             &mut state,
             9,
             len,
-            identity(a),
+            self.mem.identity(&a.store),
             ZERO,
             &mut events,
         );
@@ -295,10 +316,7 @@ impl ChildList {
             bounds(status, &events);
         }
         apply(&self.mem, a, &events[..reply as u32 as usize]);
-        let mut other = Self::wrap(self.mem.clone(), state);
-        if !other.is_empty() {
-            other.owner = Rc::downgrade(&a.store);
-        }
+        let other = Self::wrap(self.mem.clone(), state);
         if status == 4 {
             // Rust unwinds through the held partial list.
             drop(other);
@@ -338,14 +356,16 @@ impl Clone for ChildList {
 impl Drop for ChildList {
     fn drop(&mut self) {
         self.flush();
-        let arena = self.owner.upgrade().map(|store| FragmentArena { store });
+        // K names the arena a writer drops into; 0 when there is none.
+        let id = la_lists_children_view(&self.mem.borrow(), &self.state, 0, 11, &mut []).unwrap();
+        let arena = self.mem.arena(id);
         let mut events = [0; 4];
         let result = run(
             &self.mem,
             &mut self.state,
             10,
             0,
-            arena.as_ref().map_or(0, identity),
+            if arena.is_some() { id.into() } else { 0 },
             ZERO,
             &mut events,
         );
@@ -496,13 +516,8 @@ impl Chunk {
         (Rc::as_ptr(&self.mem) as usize, self.slot)
     }
     pub(crate) fn retain(&self, store: &crate::fragment::Store) -> bool {
-        la_lists_chunk(
-            &mut self.mem.borrow_mut(),
-            self.slot,
-            3,
-            Rc::as_ptr(store) as usize as u64,
-            &mut [],
-        )
+        let id = self.mem.identity(store);
+        la_lists_chunk(&mut self.mem.borrow_mut(), self.slot, 3, id, &mut [])
         .unwrap()
             != 0
     }
