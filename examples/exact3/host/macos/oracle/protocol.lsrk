@@ -555,3 +555,14 @@ pub fn test_mac_providers_rust_package() -> bool:
 	if mac_rust_package(s:b"{}",edit tape:tape.as_mut_slice(),edit dst:dst.as_mut_slice())!= -1: return false
 	if mac_rust_package(s:b"{",edit tape:tape.as_mut_slice(),edit dst:dst.as_mut_slice())!= -2: return false
 	return mac_rust_package(s:,edit tape:tape.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(3))== -3
+
+pub fn test_mac_prebuilt_recipe() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let data=b"\x01\x00\x00\x00x\x03\x00\x00\x00a\nb\x01\x00\x00\x00s"
+	let want=b"[[\"x\"],null,\"a\\nb\",null,[\"s\"]]"
+	if mac_recipe(data:,argc:1,sources:1,deployment:false,store:false,edit dst:dst.as_mut_slice())!=as_u64(want.len): return false
+	if not dst.as_slice().eq_at(0,want): return false
+	let second=b"[[],\"x\",\"a\\nb\",\"s\",[]]"
+	if mac_recipe(data:,argc:0,sources:0,deployment:true,store:true,edit dst:dst.as_mut_slice())!=as_u64(second.len): return false
+	return dst.as_slice().eq_at(0,second)

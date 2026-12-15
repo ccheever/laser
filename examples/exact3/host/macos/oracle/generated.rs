@@ -3,6 +3,7 @@ use exact_apple_tool::strings;
 use sha2::{Sha256,Digest};
 fn note(_: &str) {}
 include!("options.rs");
+include!("recipe.rs");
 include!("stock_helpers.rs");
 include!("document_ref.rs");
 
@@ -73,6 +74,11 @@ pub(super) fn compare(){
         let mut names=vec![name.clone()];
         if r&1!=0 {names.push(if r&2!=0{name.clone()}else{"a".into()})}
         let bytes=pack(&names);
+        let deployment=(r&16!=0).then_some("14.0");
+        let store=(r&32!=0).then_some("digest");
+        let sources=&names[..(r>>7)% (names.len()+1)];
+        assert_eq!(serde_json::to_vec(&(&names,deployment,&q,store,sources)).unwrap(),
+            recipe_bytes(&names,deployment,&q,store,sources),"{i} {names:?}");
         assert_eq!(launch::validate(&names).is_ok(),k::mac_launch_valid(&bytes).unwrap(),"{i} {names:?}");
         let mut c=MacosAppConfig::defaults_for(&name);
         let mut dst=vec![0;name.len()+14];

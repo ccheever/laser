@@ -53,7 +53,7 @@ def oracle():
                 if name.endswith(('.rlib', '.dylib', '.so')):
                     libs[row['target']['name']] = Path(name)
                     dirs.add(Path(name).parent)
-    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/documents.rs','web_cases.rs','publish_cases.rs'):
+    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/documents.rs','web_cases.rs','publish_cases.rs','adapter/recipe.rs'):
         shutil.copyfile(Path('oracle', file), work / Path(file).name)
     shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',work/'tables.rs')
     from metadata import publication

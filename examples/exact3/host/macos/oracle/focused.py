@@ -21,9 +21,9 @@ if name=="plist":
     from replay import permission_cases
     cases.extend(permission_cases())
 if name in ['prebuilt','build','admit','resources','documents']:
-    if name=='build':paths.extend(['vendor/base/digest','vendor/base/radix','prebuilt'])
-    if name=='prebuilt':
-        paths.extend(['vendor/base/digest','vendor/base/radix'])
+    if name in ['build','prebuilt']:
+        paths.extend(['vendor/base/digest','vendor/base/radix','vendor/base/fields','vendor/base/number','vendor/base/pull','vendor/base/json','plist'])
+        if name=='build':paths.append('prebuilt')
     if name=='documents':paths.extend(['resources','vendor/base/fields','vendor/base/number'])
     from more import extra_cases
     cases.extend(c for c in extra_cases() if 'test_mac_'+name+'_' in c)

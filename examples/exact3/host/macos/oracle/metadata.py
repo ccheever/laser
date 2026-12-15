@@ -20,6 +20,14 @@ def metadata(src, replace):
     p=src/'prebuilt.rs'
     replace(p,'    let mut input = fs::File::open(file)', '\n}', open('oracle/adapter/digest.rs').read())
     p.write_text(p.read_text().replace('format!("{:x}", Sha256::digest(inputs))','crate::adapter::sha(&inputs)'))
+    shutil.copyfile('oracle/adapter/recipe.rs',src/'recipe.rs')
+    replace(p,'    let inputs = serde_json::to_vec(&(', '    Ok(Record {',
+            '    let inputs=crate::adapter::recipe_bytes(&args,plan.deployment_target.as_deref(),links,store.as_deref(),&plan.mac_store_sources);\n')
+    replace(p,'    let manifest =\n        serde_json::to_vec', '    fs::write(dir.join("host.json")',
+        """    let r=record(builder,selected,links,&copy)?;
+    let manifest=crate::adapter::render(|dst|crate::adapter::k::mac_pack_record(
+        r.builder.as_bytes(),r.recipe.as_bytes(),r.archive.as_bytes(),dst));
+""")
     p=src/'package.rs'
     p.write_text(p.read_text().replace('reply.id.trim().is_empty() || reply.status != "Accepted"',
                     '!crate::adapter::k::mac_accepted(reply.id.as_bytes(),reply.status.as_bytes()).unwrap()'))
