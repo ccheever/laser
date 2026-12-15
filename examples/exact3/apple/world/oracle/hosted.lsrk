@@ -78,3 +78,27 @@ pub fn test_aw_wire_boundaries() -> bool:
 	b[5]=1
 	let clipped=aw_read(b.as_slice())
 	return n==30 and clipped.error==2
+
+pub fn test_aw_projection_guards() -> bool:
+	facets fuel
+	if not aw_shape(rank: 3, length: 65536) or aw_shape(rank: 4, length: 3) or aw_shape(rank: 0, length: 65537): return false
+	if aw_object(b"") or aw_object(b"  ") or aw_object(b"}") or aw_object(b"{") or aw_object(b"{\xff}"): return false
+	if not aw_object(b" { } ") or aw_object(b" {}x"): return false
+	if aw_republish(changed: true, cached: false, origin: 0, published: 1): return false
+	if aw_republish(changed: false, cached: true, origin: 1, published: 1): return false
+	if not aw_republish(changed: true, cached: true, origin: 1, published: 1): return false
+	if not aw_republish(changed: false, cached: true, origin: 0, published: 1): return false
+	var small: FixedArray[u8, 18]=fixed_new()
+	var one: FixedArray[u8, 1]=fixed_new()
+	if aw_origin(text: b"{}", rank: 4, edit dst: small.as_mut_slice())!=0: return false
+	if aw_origin(text: b"{}", rank: 3, edit dst: one.as_mut_slice())!=0: return false
+	if aw_origin(text: b"{}", rank: 0, edit dst: small.as_mut_slice())!=0: return false
+	if aw_origin(text: b"{}", rank: 2, edit dst: small.as_mut_slice())!=18: return false
+	if aw_origin(text: b"{\"v\":1}", rank: 2, edit dst: small.as_mut_slice())!=0: return false
+	if aw_origin(text: b"{\xff}", rank: 1, edit dst: small.as_mut_slice())!=0: return false
+	let invalid=aw_ticks(initial: true, has: true, owed: true, steps: 1, last: 1, target: 2, hz: 0, single: false)
+	if invalid.count!=0 or invalid.remain!=1: return false
+	let s=AwAbsence(visible: false, active: true, marked: true, since: 3, away: 9, reset: false)
+	let silent=aw_absence(state: s, kind: 2, at: 100, told: false, forget: false)
+	let forget=aw_absence(state: s, kind: 2, at: 100, told: true, forget: true)
+	return silent.away==9 and forget.away==9

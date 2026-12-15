@@ -32,5 +32,8 @@ def run():
         path=P(tmp)/'replay.lsrk'
         path.write_text(focused(source,changes or actual.keys()))
         if os.getenv('HOSTED_SDK'): os.environ['SDKROOT']=os.environ['HOSTED_SDK']
+        # Non-advancing loop mutants must not strand native test executables.
+        import resource
+        resource.setrlimit(resource.RLIMIT_CPU,(12,15))
         sys.exit(subprocess.call([os.environ['LASER'],'test',path]))
 if __name__=='__main__':run()

@@ -47,3 +47,33 @@ fn aw_capture_hosted() {
         println!("AW aw_absence_case(visible: {visible}, active: {active}, marked: {}, since: {}, away: {away}, kind: {kind}, at: {at}, shown: {}, running: {}, tracked: {}, next: {}, total: {})",mark.is_some(),mark.map_or(0,|x|x.0),w.visible,w.active,w.absent_since.is_some(),w.absent_since.map_or(0,|x|x.0),w.away);
     }
 }
+
+#[test]
+fn aw_capture_rendered() {
+    use std::sync::atomic::{AtomicUsize,Ordering};
+    struct Surface(Option<usize>);
+    impl WorldSurface for Surface {
+        fn command_topic(&self)->&str { "cmd" }
+        fn record(&mut self,_:&Sim)->Option<String> { self.0.map(|n| "x".repeat(n)) }
+    }
+    for size in [None, Some(0), Some(1), Some(65535), Some(65536), Some(65537), Some(65546)] {
+        let mut session=exact_game_session::Session::new(0,0);
+        session.make(|| Ok(exact_game_session::Origin::of::<Tallies>(
+            ID,exact_game_core::data::encode(&()),1,|_|{}))).unwrap();
+        let hosted=exact_game_hosted::HostedWorld::new(session,None).unwrap();
+        let wakes=Arc::new(AtomicUsize::new(0));
+        let count=wakes.clone();
+        let sides=Sides::new(Arc::new(move || { count.fetch_add(1,Ordering::Relaxed); }));
+        let mut world=ready(crate::RenderedWorld::from_hosted_with_surface(
+            hosted,Surface(size),sides,None,WallTime(1)).unwrap());
+        let mut out=String::new();
+        let (status,seq)=match world.record(&mut out) {
+            Ok(r)=>(u8::from(r.sequence.is_some()),r.sequence.unwrap_or(0)),
+            Err(e)=>{assert!(e.0.contains("exceeds")); (2,0)}
+        };
+        if status==1 {assert_eq!(out.len(),size.unwrap());}
+        assert!(world.record(&mut out).unwrap().sequence.is_none());
+        println!("AW aw_render_case(present: {}, size: {}, status: {status}, sequence: {seq}, wake: {})",
+            size.is_some(),size.unwrap_or(0),wakes.load(Ordering::Relaxed)!=0);
+    }
+}

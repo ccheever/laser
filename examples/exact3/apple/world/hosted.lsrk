@@ -77,19 +77,32 @@ pub fn aw_extra(steps, count: u64) -> u64:
 pub fn aw_hz(memory, thermal: u32) -> u32:
 	return gh_pressure_max_hz(memory:, thermal:, ceiling: 60)
 
+fn aw_shape(rank: u8, length: u32) -> bool:
+	return rank<=3 and length<=65536
+
 @export_abi
-pub fn aw_origin(text: Slice[u8], rank: u8, edit dst: Slice[u8]) -> u32:
+pub fn aw_object(text: Slice[u8]) -> bool:
 	facets fuel
-	if rank>3 or text.len>65536 or not gh_utf8(s: text): return 0
+	if not aw_shape(rank: 3, length: text.len) or not gh_utf8(s: text): return false
 	let open=aw_skip(s: text, start: 0)
-	if open>=text.len or text[open]!=123: return 0
+	if open>=text.len or text[open]!=123: return false
 	var i=open+1
 	var last: u32=0
 	while i<text.len:
 		let next=base_scalar(s: text, at: i)
 		if not base_whitespace(as_u32(next)): last=as_u32(text[i])
 		i=as_u32(next>>32)
-	if last!=125: return 0
+	return last==125
+
+@export_abi
+pub fn aw_republish(changed, cached: bool, origin, published: u8) -> bool:
+	return cached and (changed or origin!=published)
+
+@export_abi
+pub fn aw_origin(text: Slice[u8], rank: u8, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not aw_shape(rank:, length: text.len) or not aw_object(text): return 0
+	let open=aw_skip(s: text, start: 0)
 	if rank==3:
 		if text.len>dst.len: return 0
 		return aw_put(edit dst:, pos: 0, data: text)

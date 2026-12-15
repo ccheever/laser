@@ -163,6 +163,10 @@ def hosted(s):
     let n=crate::k::aw_origin(record.as_bytes(),origin_byte(origin),&mut b).unwrap();
     b.truncate(n as usize);
     String::from_utf8(b).unwrap()''')
+    s=region(s,'            let trimmed = json.trim();','                self.last_record = Some(json);',"""            if crate::k::aw_object(json.as_bytes()).unwrap() {
+""")
+    s=change(s,'if changed || self.origin != self.published_origin {','if crate::k::aw_republish(changed,self.last_record.is_some(),origin_byte(self.origin),origin_byte(self.published_origin)).unwrap() {')
+    s=change(s,'record.len() <= MAX_RECORD_BYTES','crate::k::aw_fits(record.len() as u64,u64::MAX).unwrap()')
     s=body(s,'owes_tick','''        crate::k::aw_owes(!self.queue.is_empty(),self.sim.input_waits(),self.pending_steps,self.away).unwrap()''')
     s=body(s,'ticks_due','''        #[cfg(test)]
         let single=self.seed==tests::Seed::OneTick;

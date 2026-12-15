@@ -25,3 +25,10 @@ pub fn test_aw_sides() -> bool:
 		if aw_map_device(kind: i, index: 5)!=i: return false
 	if aw_map_device(kind: 5, index: 16)!=5 or aw_map_device(kind: 5, index: 17)!=7: return false
 	return aw_map_device(kind: 6, index: 6)==8
+
+fn aw_render_case(present: bool, size: u64, status: u32, sequence: u64, wake: bool) -> bool:
+	var s=AwPublication(sequence: 0, size: 0, pending: 0)
+	let kind=aw_refresh(edit state: s, has_record: present, size:)
+	if aw_notify(hosted: 0, custom: 0, published: kind!=0)!=wake: return false
+	if aw_record(edit state: s, custom: true)!=status or s.sequence!=sequence: return false
+	return aw_record(edit state: s, custom: true)==0

@@ -54,3 +54,11 @@ pub fn test_aw_input() -> bool:
 	let previous=aw_post(text: b"unmarked", prior: 1)
 	if tool.rank!=2 or tool.body!=13 or previous.rank!=1 or previous.body!=0: return false
 	return aw_absent_ms(999999)==0 and aw_absent_ms(1000000)==1 and aw_advance(AW_MAX)==AW_MAX
+
+pub fn test_aw_recovery() -> bool:
+	var s=aw_scene()
+	let first=aw_draw(edit s:, ticks: 1)
+	if not first.create or s.resize: return false
+	if aw_state(edit s:, kind: 6, width: 0, height: 0, generation: 0)!=0 or not s.resize or not s.dirty: return false
+	if aw_state(edit s:, kind: 7, width: 0, height: 0, generation: 0)!=0: return false
+	return aw_state(edit s:, kind: 4, width: 0, height: 0, generation: 0)==2 and s.active and not s.visible
