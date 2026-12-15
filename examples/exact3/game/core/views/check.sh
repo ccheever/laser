@@ -21,8 +21,16 @@ cd "$RUST_TREE/game"
 cargo build --offline --locked --release -p exact-game-core --message-format=json > "$TMPDIR/cargo.jsonl"
 mapfile -t libs < <(python3 "$VIEWS/oracle/libs.py" "$TMPDIR/cargo.jsonl")
 { echo '{'; sed -nE 's/.*assert_eq!\(pixels\(([^)]*)\),.*/pixels(\1);/p' core/tests/render.rs; echo '}'; } > "$TMPDIR/sizes.rs"
+if [[ ${1:-check} == bench ]]; then
+    { echo "fn rust_pixels(p:f32, scale:f32)->u32{"; sed -n "/let pixels = |points:/s/self.scale/scale/p" core/src/view.rs; echo "pixels(p)}"; } > "$TMPDIR/pixel.rs"
+    VIEWS_ABI="$TMPDIR/abi/views.rs" rustc --edition 2021 -O -C overflow-checks=yes "$VIEWS/oracle/bench.rs" \
+        --extern exact_game_core="$CARGO_TARGET_DIR/release/libexact_game_core.rlib" "${libs[@]}" -Lnative="$TMPDIR" -lstatic=views -o "$TMPDIR/bench"
+    cd "$TMPDIR"
+    python3 "$VIEWS/oracle/bench.py" | tee "$VIEWS/bench.csv"
+    exit
+fi
 test "$(grep -c ^pixels "$TMPDIR/sizes.rs")" = 3
-rustc --edition 2021 -O -C overflow-checks=yes "$VIEWS/oracle/record.rs" \
+CARGO_PKG_NAME=exact-game-core rustc --edition 2021 -O -C overflow-checks=yes "$VIEWS/oracle/record.rs" \
     --extern exact_game_core="$CARGO_TARGET_DIR/release/libexact_game_core.rlib" \
     "${libs[@]}" -o "$TMPDIR/record"
 cd "$TMPDIR"

@@ -1,3 +1,5 @@
+#[allow(dead_code)] mod lens;
+mod around;
 use exact_game_core::*;
 
 fn pixels(width:f32, height:f32, scale:f32) {
@@ -9,6 +11,8 @@ fn pixels(width:f32, height:f32, scale:f32) {
 }
 
 fn main() {
+    around::record();
+    lens::record();
     include!(concat!(env!("TMPDIR"),"/sizes.rs"));
     pixels(0.,0.,0.);
     pixels(-1.,f32::NAN,1.);
