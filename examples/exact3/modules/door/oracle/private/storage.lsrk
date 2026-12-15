@@ -30,4 +30,14 @@ pub fn test_collection_limits() -> bool:
 	kept.clear()
 	rows[first].b=4294967296
 	rows[first].c=0
-	return not door_collect_into(edit rows:,edit loans: packets,edit events:,edit done:,snapshots: false,edit kept:)
+	if door_collect_into(edit rows:,edit loans: packets,edit events:,edit done:,snapshots: false,edit kept:): return false
+	// A detached child cannot contribute to the first root's new index.
+	// An absent staged value must not inherit data from response slot 0.
+	rows[blank].g=19
+	rows[marker]=door_row(t: 73,a: 99,b: 0)
+	rows[first]=door_row(t: 73,a: 0,b: 0)
+	rows[second]=door_row(t: 47,a: 1,b: 2)
+	rows[second].c=2
+	if not door_mark_snapshots(edit rows:): return false
+	let frozen=rows.at(second)
+	return frozen.c==1 and frozen.d==0
