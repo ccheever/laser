@@ -36,6 +36,11 @@
     {
       "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
       "exit": 0,
+      "cwd": "maps"
+    },
+    {
+      "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
+      "exit": 0,
       "cwd": "animation"
     },
     {
@@ -634,6 +639,10 @@
       "exit": 0
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-3d --test g3_sockets -- --test-threads=1",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-3d --test g3_models -- --test-threads=1",
       "exit": 0
     },
@@ -738,6 +747,10 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_animation_list ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_animation_locate ./bypass",
       "exit": 101
     },
@@ -747,6 +760,10 @@
     },
     {
       "command": "env G3_BYPASS=g3_animation_material ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_animation_name ./bypass",
       "exit": 101
     },
     {
@@ -1386,6 +1403,10 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_model_draw_text ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_model_drawn ./bypass",
       "exit": 101
     },
@@ -1818,11 +1839,99 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_socket_arrived ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_change ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_changed ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_socket_encode ./bypass",
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_socket_evaluate ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_frame ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_frames ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_host ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_list ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_matrix ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_name ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_node ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_open ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_pipeline ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_pose ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_project ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_row ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_sample ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_shader ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_stand ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_sync ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_visible ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_socket_words ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_socket_write ./bypass",
       "exit": 101
     },
     {
@@ -1933,12 +2042,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 3875,
-        "residual": 2862
+        "approved": 4032,
+        "residual": 2959
       },
       "wasm32": {
-        "approved": 3875,
-        "residual": 2862
+        "approved": 4032,
+        "residual": 2959
       }
     },
     "2": {
@@ -2014,9 +2123,9 @@
         "capacities": 96
       },
       "illuminance_tests": [
-        "test lamps::tests::point_sample_includes_range_incidence_and_distance_floor ... ok",
         "test lamps::tests::spot_interpolates_in_cosines_and_emits_only_forward ... ok",
-        "test lamps::tests::spot_keeps_full_intensity_inside_the_inner_cone_at_close_range ... ok"
+        "test lamps::tests::spot_keeps_full_intensity_inside_the_inner_cone_at_close_range ... ok",
+        "test lamps::tests::point_sample_includes_range_incidence_and_distance_floor ... ok"
       ],
       "clusters": {
         "tests": 41,
@@ -4079,6 +4188,7 @@
           "g3_animation_frame",
           "g3_animation_index",
           "g3_animation_invalidate",
+          "g3_animation_list",
           "g3_animation_locate",
           "g3_animation_mark",
           "g3_animation_material",
@@ -4163,8 +4273,26 @@
           "g3_shape_bytes",
           "g3_shape_cuboid",
           "g3_shape_plan",
+          "g3_socket_change",
+          "g3_socket_changed",
           "g3_socket_encode",
+          "g3_socket_evaluate",
+          "g3_socket_frame",
+          "g3_socket_host",
+          "g3_socket_list",
+          "g3_socket_matrix",
+          "g3_socket_node",
+          "g3_socket_open",
+          "g3_socket_pipeline",
+          "g3_socket_pose",
+          "g3_socket_row",
+          "g3_socket_sample",
+          "g3_socket_shader",
+          "g3_socket_stand",
+          "g3_socket_sync",
+          "g3_socket_visible",
           "g3_socket_words",
+          "g3_socket_write",
           "g3_solid_new",
           "g3_solids_models",
           "g3_sun_new",
@@ -6377,6 +6505,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -6417,6 +6546,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -6471,6 +6601,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -6511,6 +6642,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -6554,6 +6686,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -6594,6 +6727,7 @@
             "g3_animation_fragment",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_material",
             "g3_animation_node",
             "g3_animation_notify",
@@ -6630,6 +6764,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -6668,6 +6803,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_pair",
@@ -6703,6 +6839,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -6742,6 +6879,7 @@
             "g3_animation_fragment",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_material",
             "g3_animation_notify",
             "g3_animation_open",
@@ -6776,6 +6914,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -6816,6 +6955,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -6856,6 +6996,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -6896,6 +7037,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -6937,6 +7079,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -6978,6 +7121,7 @@
             "g3_animation_fragment",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_material",
             "g3_animation_node",
             "g3_animation_notify",
@@ -7013,6 +7157,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7055,6 +7200,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7094,6 +7240,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7132,6 +7279,7 @@
             "g3_animation_fragment",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_material",
             "g3_animation_node",
             "g3_animation_notify",
@@ -7166,6 +7314,7 @@
             "g3_animation_fragment",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_material",
             "g3_animation_notify",
             "g3_animation_open",
@@ -7199,6 +7348,7 @@
             "g3_animation_fragment",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_material",
             "g3_animation_node",
             "g3_animation_notify",
@@ -7233,6 +7383,7 @@
             "g3_animation_fragment",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_material",
             "g3_animation_node",
             "g3_animation_notify",
@@ -7266,6 +7417,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7304,6 +7456,7 @@
             "g3_animation_fragment",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_material",
             "g3_animation_node",
             "g3_animation_notify",
@@ -7341,6 +7494,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7385,6 +7539,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7429,6 +7584,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7471,6 +7627,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7514,6 +7671,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7557,6 +7715,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7601,6 +7760,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7645,6 +7805,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7689,6 +7850,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7733,6 +7895,7 @@
             "g3_animation_frame",
             "g3_animation_index",
             "g3_animation_invalidate",
+            "g3_animation_list",
             "g3_animation_locate",
             "g3_animation_mark",
             "g3_animation_material",
@@ -7783,6 +7946,7 @@
               "g3_animation_frame",
               "g3_animation_index",
               "g3_animation_invalidate",
+              "g3_animation_list",
               "g3_animation_locate",
               "g3_animation_mark",
               "g3_animation_material",
@@ -7830,6 +7994,7 @@
           "g3_animation_frame",
           "g3_animation_index",
           "g3_animation_invalidate",
+          "g3_animation_list",
           "g3_animation_locate",
           "g3_animation_mark",
           "g3_animation_material",
@@ -7872,6 +8037,7 @@
           "g3_animation_frame",
           "g3_animation_index",
           "g3_animation_invalidate",
+          "g3_animation_list",
           "g3_animation_locate",
           "g3_animation_mark",
           "g3_animation_material",
@@ -7918,6 +8084,7 @@
           "g3_animation_frame",
           "g3_animation_index",
           "g3_animation_invalidate",
+          "g3_animation_list",
           "g3_animation_locate",
           "g3_animation_mark",
           "g3_animation_material",
@@ -7956,182 +8123,761 @@
           "socket_blended::crossing_blended_sockets_are_refused_until_frame_depth_order_is_supported": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_bounds::an_arm_outside_at_rest_draws_inside_in_colour_and_sun_depth": [
-            "g3_socket_words"
+            "g3_socket_change",
+            "g3_socket_list",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_row",
+            "g3_socket_shader",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_bounds::the_socket_casts_from_its_frame_row_in_the_suns_depth_pass": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_changes::a_mirrored_host_keeps_pixels_report_and_light_at_its_wrist": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_project",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_changes::playback_changes_refresh_the_socket_before_any_report": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_fallbacks::a_blended_stand_in_is_hidden_and_refused": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_fallbacks::a_socket_over_capacity_is_hidden_and_names_the_reservation_fix": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
-            "g3_socket_words"
+            "g3_socket_change",
+            "g3_socket_changed",
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_fallbacks::a_waiting_socket_reports_only_the_socket_capacity_fix": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
-            "g3_socket_words"
+            "g3_socket_change",
+            "g3_socket_changed",
+            "g3_socket_evaluate",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_fallbacks::fallback_shadows_read_the_same_socket_row": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_fallbacks::placeholders_and_stand_ins_follow_or_hide_with_the_socket": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_mirrors::host_and_socket_mirror_all_scale_signs": [
             "g3_at_joint_new",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_mirrors::host_and_socket_mirror_each_axis": [
             "g3_at_joint_new",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_mirrors::host_and_socket_mirror_one_axis": [
             "g3_at_joint_new",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_work::a_small_unrelated_population_adds_no_socket_work": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_work::a_thousand_retired_solids_leave_no_host_or_moving_entries": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_work::forgotten_views_leave_no_pending_socket_keys": [
             "g3_at_joint_in_view",
             "g3_at_joint_new",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_work::one_host_discovers_each_child_once_while_playing_and_moving": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_work::only_named_hosts_are_retained": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "socket_work::unrelated_playing_models_and_moving_solids_add_no_socket_work": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "sockets::a_replaced_or_despawned_host_never_leaves_a_stale_socket": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
-            "g3_socket_words"
+            "g3_socket_change",
+            "g3_socket_changed",
+            "g3_socket_evaluate",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_project",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "sockets::a_socket_offset_is_part_of_its_reported_world_row": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
-            "g3_socket_words"
+            "g3_socket_change",
+            "g3_socket_changed",
+            "g3_socket_evaluate",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_project",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "sockets::a_socketed_model_can_play_its_own_skin": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "sockets::a_view_socket_can_follow_a_world_host": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
-            "g3_socket_words"
+            "g3_socket_change",
+            "g3_socket_changed",
+            "g3_socket_evaluate",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_project",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "sockets::an_arriving_host_hides_its_socket_until_the_named_node_is_ready": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
-            "g3_socket_words"
+            "g3_socket_arrived",
+            "g3_socket_change",
+            "g3_socket_changed",
+            "g3_socket_evaluate",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_project",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "sockets::resting_socket_crowds_compose_and_write_nothing": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "sockets::socket_faults_hide_the_attachment_and_name_the_fix": [
             "g3_at_joint_in_view",
             "g3_at_joint_new",
             "g3_at_joint_offset",
-            "g3_socket_words"
+            "g3_socket_change",
+            "g3_socket_changed",
+            "g3_socket_evaluate",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "sockets::socket_work_follows_moving_hosts_and_views_share_the_row": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "sockets::the_carried_light_is_clustered_and_lights_pixels_under_the_hand": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "sockets::the_host_pose_is_interpolated_and_removing_the_look_releases_the_row": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
-            "g3_socket_words"
+            "g3_socket_change",
+            "g3_socket_changed",
+            "g3_socket_evaluate",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_project",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "sockets::the_socket_draws_at_the_reported_wrist": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_project",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "sockets::the_socket_report_is_at_the_interpolated_wrist": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
-            "g3_socket_words"
+            "g3_socket_change",
+            "g3_socket_changed",
+            "g3_socket_evaluate",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_project",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ],
           "sockets::turning_parented_socket_uses_admitted_endpoints": [
             "g3_at_joint_new",
             "g3_at_joint_offset",
+            "g3_socket_change",
+            "g3_socket_changed",
             "g3_socket_encode",
-            "g3_socket_words"
+            "g3_socket_evaluate",
+            "g3_socket_frame",
+            "g3_socket_host",
+            "g3_socket_list",
+            "g3_socket_matrix",
+            "g3_socket_node",
+            "g3_socket_open",
+            "g3_socket_pipeline",
+            "g3_socket_pose",
+            "g3_socket_row",
+            "g3_socket_sample",
+            "g3_socket_shader",
+            "g3_socket_stand",
+            "g3_socket_sync",
+            "g3_socket_visible",
+            "g3_socket_words",
+            "g3_socket_write"
           ]
         }
+      },
+      "socket_extra": {
+        "carried_frames": [
+          "g3_at_joint_new",
+          "g3_at_joint_offset",
+          "g3_socket_change",
+          "g3_socket_changed",
+          "g3_socket_encode",
+          "g3_socket_evaluate",
+          "g3_socket_frame",
+          "g3_socket_frames",
+          "g3_socket_host",
+          "g3_socket_list",
+          "g3_socket_matrix",
+          "g3_socket_node",
+          "g3_socket_open",
+          "g3_socket_pipeline",
+          "g3_socket_pose",
+          "g3_socket_row",
+          "g3_socket_sample",
+          "g3_socket_shader",
+          "g3_socket_stand",
+          "g3_socket_sync",
+          "g3_socket_visible",
+          "g3_socket_words",
+          "g3_socket_write"
+        ]
       },
       "sun_tests": 17,
       "sun_entries": {
@@ -9465,9 +10211,9 @@
       "passed": 237,
       "ignored": 31,
       "programs": 8,
-      "archive_sha256": "fabd5ffd4791d359b6e53f8f141b55e6fbdcd1697fc0eaa39fbab3f06559e0e8",
+      "archive_sha256": "f93d5b54e500bce10f2127a0cdb8db8af7324d67268d4e3131221ed101961f07",
       "live_fits": 161,
-      "early_returns_refused": 309
+      "early_returns_refused": 334
     }
   },
   "base_snapshots": {
@@ -9689,51 +10435,18 @@
         }
       }
     },
-    "animation": {
+    "maps": {
       "command": 6,
-      "sha256": "b046fda06910ac623678ea1261f5abaf1a6a095c8ab1826a286ff94d15ee9cc7",
+      "sha256": "7ea722b9f8e55dba0709a10bda4c59afa68e7fe8d386642890c0a83dba017934",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 863,
-            "residual": 919
+            "approved": 191,
+            "residual": 74
           },
           "wasm32": {
-            "approved": 863,
-            "residual": 919
-          }
-        },
-        "2": {
-          "test": {
-            "ok": true,
-            "passed": 30,
-            "failed": 0,
-            "pilot_fuel": 5000000,
-            "fuel_exhausted": 0,
-            "arms": [
-              "native-o3",
-              "native-asan-ubsan",
-              "pilot"
-            ],
-            "failures": [],
-            "wasm": 30
-          },
-          "mutations_refused": 197
-        }
-      }
-    },
-    "sockets": {
-      "command": 7,
-      "sha256": "edc3ed440ae9064fcdabd58d6510a6c3cdcd55274fde56099348963e04c26398",
-      "rungs": {
-        "1": {
-          "native64": {
-            "approved": 158,
-            "residual": 55
-          },
-          "wasm32": {
-            "approved": 158,
-            "residual": 55
+            "approved": 191,
+            "residual": 74
           }
         },
         "2": {
@@ -9751,7 +10464,73 @@
             "failures": [],
             "wasm": 2
           },
-          "mutations_refused": 15
+          "mutations_refused": 17
+        }
+      }
+    },
+    "animation": {
+      "command": 7,
+      "sha256": "7a93582fa760c26633c2728a685f6e0d7ade7d2c3bb5ccd2bac7f7b3cc7e1e99",
+      "rungs": {
+        "1": {
+          "native64": {
+            "approved": 867,
+            "residual": 919
+          },
+          "wasm32": {
+            "approved": 867,
+            "residual": 919
+          }
+        },
+        "2": {
+          "test": {
+            "ok": true,
+            "passed": 31,
+            "failed": 0,
+            "pilot_fuel": 5000000,
+            "fuel_exhausted": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "failures": [],
+            "wasm": 31
+          },
+          "mutations_refused": 199
+        }
+      }
+    },
+    "sockets": {
+      "command": 8,
+      "sha256": "285b25686aa01c147b65addb9927a18761c1eb388d9c41c36b6ff01ce4bacd60",
+      "rungs": {
+        "1": {
+          "native64": {
+            "approved": 591,
+            "residual": 447
+          },
+          "wasm32": {
+            "approved": 591,
+            "residual": 447
+          }
+        },
+        "2": {
+          "test": {
+            "ok": true,
+            "passed": 16,
+            "failed": 0,
+            "pilot_fuel": 5000000,
+            "fuel_exhausted": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "failures": [],
+            "wasm": 16
+          },
+          "mutations_refused": 109
         }
       }
     }
@@ -9791,6 +10570,10 @@
         "files": 16,
         "lines": 4822
       },
+      "maps": {
+        "files": 12,
+        "lines": 3041
+      },
       "animation": {
         "files": 16,
         "lines": 3976
@@ -9821,6 +10604,7 @@
       "sun",
       "visibility",
       "models",
+      "maps",
       "animation",
       "sockets"
     ],
@@ -9865,6 +10649,7 @@
       "models/sync.lsrk",
       "models/metadata.lsrk",
       "models/bundle.lsrk",
+      "maps/material.lsrk",
       "animation/clock.lsrk",
       "animation/palette.lsrk",
       "animation/upload.lsrk",
@@ -9875,7 +10660,10 @@
       "animation/slots.lsrk",
       "animation/workload.lsrk",
       "animation/session.lsrk",
-      "sockets/joint.lsrk"
+      "sockets/joint.lsrk",
+      "sockets/resolve.lsrk",
+      "sockets/flow.lsrk",
+      "sockets/vertex.lsrk"
     ]
   },
   "vectors": {

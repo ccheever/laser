@@ -10,8 +10,8 @@ Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:0
 |---|---:|---:|---|
 | Awaiting evidence | 31 | 8,928 | 9 sources (3,322), 19 test files (5,526), 3 examples (80) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 17 | 4,527 | 4 sources (1,640), 11 test files (2,863), 2 examples (24) |
-| 3, integrated | 94 | 23,918 | 28 sources (8,438), 63 test files (15,399), 3 examples (81). Includes the partial animation_states test file. |
+| 2 only | 12 | 3,222 | 1 sources (747), 10 test files (2,467), 1 examples (8) |
+| 3, integrated | 99 | 25,223 | 31 sources (9,331), 64 test files (15,795), 4 examples (97). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Carried-light frames and socket shader
@@ -1127,3 +1127,15 @@ batches, detected all 110 changes and recorded 593 approvals and 446
 residual checks per target. The three equivalent shader changes are
 listed in sockets/mutation-survivors.tsv. The maps ledger has been
 restored after a scratch copy replaced its first partial source row.
+
+## Ten-group join at 11:04
+
+The check staged at 10:35 passed 293 replay batches, detected 962
+directed edits and refused all 334 early returns. Lean recorded
+4,032 approvals and 2,959 residual checks on both targets. The two
+release suites passed 237 cases with 31 ignored. All 32 socket
+cases and the separate three-frame client had direct K witnesses.
+This receipt covers the animation and socket lists, the full socket
+path and the first material shader slice. Later map registration and
+drawing work is in the next joined run. The stock debug animation
+failure remains separate.
