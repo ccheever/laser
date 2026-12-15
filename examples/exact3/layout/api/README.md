@@ -108,6 +108,20 @@ The 26 fixed words and variable placement records exclude inactive
 payloads. The joined replay reconstructs physical storage from 205
 recorded Rust observation pairs and checks each word and comparison.
 
+[observation.lsrk](observation.lsrk) owns the retained observation
+snapshots for existing nodes. For a live observation, call la_session_save
+before changing the row. Supply one 74-word slot per 16-word journal
+entry. The journal index identifies its snapshot. A result of 0 skips
+a new or already saved node, 1 publishes and 2 leaves the loans unchanged.
+A clone keeps standing and transient answers and resets pending matches.
+If any hold fails, the session undoes its entire acquisition prefix.
+
+At the top of the log, la_session_finish_save either restores the saved
+observation on rollback or releases its holds on commit. It checks the
+key including generation and reserves space for the complete ordered
+release batch. On failure keep the loans and retry. The caller still
+routes the appropriate undo action and supplies the current observation.
+
 The caller supplies a frame provider and lends the two compact summaries
 to la_session_box. Root installation, the bookmark store
 and a complete session driver are outside this slice. Its private tests

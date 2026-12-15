@@ -618,3 +618,24 @@ and release with no graph storage. Nine private cases passed on all
 three K arms and direct Wasm. Four new faults in size comparison, epoch
 width, discard order and release each failed at least one test. These are
 private ownership checks, outside the per-file differential claims.
+
+## Retained observation snapshots
+
+The journal records the index of its own 74-word snapshot, including
+the standing prefix and an independent accepted fragment. The snapshot
+uses observe's ordered retain effects and clears only the cloned pending
+cursor. A failed late retain must undo earlier graph and space holds,
+including outgoing exclusion and break edges, before publishing a token.
+The inverse cannot retire the borrowed live answer. No extra FIFO is
+required for that path.
+
+A release batch reserves its full queue cost before the first change.
+Six questions plus the accepted fragment bound the work. Checking
+earlier actions on the same ID avoids a copy of the complete graph.
+Private tests force the last hold of a repeated fragment to overflow,
+try a 73-word snapshot, change just the generation and try the queue one
+entry short. Commit and rollback keep different live rows. All twelve
+session checks passed on three arms and direct Wasm with 24 separate
+mutation failures. No Rust coverage promotion. Snapshot backing is
+indexed by undo slot even for a sparse mix of record kinds. Whole-job
+cost and memory remain unmeasured.

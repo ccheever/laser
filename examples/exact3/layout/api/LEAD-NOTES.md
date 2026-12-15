@@ -304,3 +304,12 @@ Pass staged.as_slice(), row.as_mut_slice() and ops.as_mut_slice()
 and return false on helper failure. This split verified on the retained
 joined file for wasm32 with 6,287/10,978 sites approved. The production
 join needs no change. No new declaration requests on the 10:47 UTC sync.
+
+## observe, jobs and txn
+
+The join now supplies la_session_intrinsic and the retained snapshot
+path for a live non-root observation. The save token is the zero-based
+transaction log index. la_session_finish_save consumes that log entry
+only on success. A stale key, failed retain or insufficient queue loan
+leaves the live row and token available. Keep all existing row layouts.
+See the isolated answers section in README.md for storage and ownership.
