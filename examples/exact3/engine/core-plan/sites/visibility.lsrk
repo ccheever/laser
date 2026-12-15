@@ -1,13 +1,14 @@
 @export_abi
-pub fn cp_visibility_selected(keys: Slice[u8]) -> bool:
+pub fn cp_visibility_selected(keys: Slice[u8], sizes: Slice[u32]) -> bool:
 	facets fuel
 	if base_validate(keys)!=as_u64(keys.len): return false
 	var start: u32=0
-	for i in 0..<keys.len:
-		if keys[i]==0:
-			if i-start==16 and keys.eq_at(start,b"style.visibility"): return true
-			start=i+1
-	return false
+	var seen=false
+	for i in 0..<sizes.len:
+		if sizes[i]>keys.len-start: return false
+		if sizes[i]==16 and keys.eq_at(start,b"style.visibility"): seen=true
+		start+=sizes[i]
+	return seen and start==keys.len
 
 @export_abi
 pub fn cp_visibility_declaration(key: u32) -> bool:

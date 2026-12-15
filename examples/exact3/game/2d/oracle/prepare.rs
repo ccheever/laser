@@ -1,6 +1,6 @@
 fn set_cases() {
     let mut sets: Vec<_> = invalid_sets().into_iter().map(|(s, _)| s).collect();
-    for mode in 0..16 {
+    for mode in 0..23 {
         let mut s = custom_set();
         s.glyphs.reverse();
         match mode {
@@ -18,6 +18,17 @@ fn set_cases() {
             11 => s.replacement = '~',
             12 => s.glyphs[0].advance = -0.,
             14 => s.replacement = 'V',
+            16..=22 => {
+                // Fail at progressively later stages while preserving all later faults.
+                if mode<=16 {s.rgba.clear();}
+                if mode<=17 {s.line_height=0.;}
+                if mode<=18 {s.glyphs[1].character=s.glyphs[0].character;}
+                if mode<=19 {s.glyphs[0].cell[2]=0;}
+                if mode<=20 {s.glyphs[0].advance=-1.;}
+                if mode<=21 {s.glyphs[0].offset.x=f32::NAN;}
+                s.kerning[0].1=f32::NAN;
+                s.replacement='~';
+            }
             13 => s.kerning.push((('V', 'A'), 0.)),
             _ => (),
         }
@@ -90,6 +101,7 @@ fn set_cases() {
         vec![(1, 8193, 1)],
         vec![(1, 1, 8193)],
         vec![(3, 2, 2), (3, 4, 3)],
+        vec![(3, 8193, 1), (3, 1, 1)],
         vec![(1, 2, 4), (2, 3, 2), (3, 1, 3)],
     ] {
         let mut inputs = vec![];

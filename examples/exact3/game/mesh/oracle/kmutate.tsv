@@ -1,0 +1,165 @@
+file	line	class	was	became	initial	source	follow_up
+shader.lsrk	6	1	source.len>dst.len	true	refused	if source.len>dst.len: return source.len	initial rejection
+shader.lsrk	6	1	source.len>dst.len	false	SURVIVED	if source.len>dst.len: return source.len	replay_gmsh_shader: empty, short and exact loan
+shader.lsrk	6	1	>	>=	SURVIVED	if source.len>dst.len: return source.len	replay_gmsh_shader: empty, short and exact loan
+shader.lsrk	7	3	0	1	refused	return gd_copy(edit dst:, at: 0, src: source)	initial rejection
+model.lsrk	3	1	<	<=	refused	if count<65536 or (faults&16)!=0: return 0	initial rejection
+model.lsrk	3	1	!=	==	refused	if count<65536 or (faults&16)!=0: return 0	initial rejection
+model.lsrk	3	1	count<65536 or (faults&16)!=0	true	refused	if count<65536 or (faults&16)!=0: return 0	initial rejection
+model.lsrk	3	1	or	and	refused	if count<65536 or (faults&16)!=0: return 0	initial rejection
+model.lsrk	3	1	count<65536 or (faults&16)!=0	false	refused	if count<65536 or (faults&16)!=0: return 0	initial rejection
+model.lsrk	11	1	registered	true	refused	if registered: return 1	initial rejection
+model.lsrk	12	1	<	<=	refused	for i in 0..<indices.len:	initial rejection
+model.lsrk	13	1	>=	>	refused	if indices[i]>=vertices: return 2	initial rejection
+model.lsrk	13	1	indices[i]>=vertices	false	refused	if indices[i]>=vertices: return 2	initial rejection
+model.lsrk	13	1	indices[i]>=vertices	true	refused	if indices[i]>=vertices: return 2	initial rejection
+model.lsrk	15	1	or	and	refused	if n==0 or n>256: return 3	initial rejection
+model.lsrk	15	1	n==0 or n>256	true	refused	if n==0 or n>256: return 3	initial rejection
+model.lsrk	15	1	>	>=	refused	if n==0 or n>256: return 3	initial rejection
+model.lsrk	15	1	n==0 or n>256	false	refused	if n==0 or n>256: return 3	initial rejection
+model.lsrk	15	1	==	!=	refused	if n==0 or n>256: return 3	initial rejection
+model.lsrk	19	1	>=	>	refused	if start>=end or end>indices.len or (end-start)%3!=0:	initial rejection
+model.lsrk	19	1	!=	==	refused	if start>=end or end>indices.len or (end-start)%3!=0:	initial rejection
+model.lsrk	19	1	start>=end or end>indices.len or (end-start)%3!=0	false	refused	if start>=end or end>indices.len or (end-start)%3!=0:	initial rejection
+model.lsrk	19	1	or	and	refused	if start>=end or end>indices.len or (end-start)%3!=0:	initial rejection
+model.lsrk	33	1	<	<=	refused	for i in 0..<7: s[i]=0	initial rejection
+model.lsrk	50	1	code!=0	false	SURVIVED	if code!=0: return code	gmsh_admission
+model.lsrk	50	1	code!=0	true	SURVIVED	if code!=0: return code	gmsh_admission
+model.lsrk	51	1	!=	==	refused	let reason=gmsh_model(registered: s[2]!=0, vertices:, indices:, ranges:, edit reason: size)	initial rejection
+model.lsrk	52	1	reason!=0	true	SURVIVED	if reason!=0: return reason	gmsh_admission
+model.lsrk	52	1	reason!=0	false	SURVIVED	if reason!=0: return reason	gmsh_admission
+model.lsrk	60	1	<	<=	refused	for j in 0..<4:	initial rejection
+model.lsrk	62	1	true	false	SURVIVED	return true	gmsh_admission
+model.lsrk	69	1	<	<=	refused	for j in start..<end:	initial rejection
+model.lsrk	89	1	<	<=	refused	for i in 0..<vertices.len:	initial rejection
+model.lsrk	91	1	<	<=	refused	for i in 0..<indices.len:	initial rejection
+model.lsrk	93	1	<	<=	refused	for i in 0..<n:	initial rejection
+model.lsrk	104	1	<	<=	refused	for j in 0..<10:	initial rejection
+model.lsrk	117	1	<	<=	refused	for j in 0..<6: descriptor[2+j]=j+1	initial rejection
+model.lsrk	122	1	false	true	refused	if s[5]==0: return false	initial rejection
+model.lsrk	122	1	==	!=	refused	if s[5]==0: return false	initial rejection
+model.lsrk	138	1	(s[1]&4)!=0	false	SURVIVED	if (s[1]&4)!=0: batch[1]=gmsh_key(model:, part: part+1)	gmsh_admission
+model.lsrk	138	1	(s[1]&4)!=0	true	SURVIVED	if (s[1]&4)!=0: batch[1]=gmsh_key(model:, part: part+1)	gmsh_admission
+model.lsrk	139	1	(s[1]&1)!=0	false	refused	if (s[1]&1)!=0:	initial rejection
+model.lsrk	146	1	depth	false	refused	if depth: return 1	initial rejection
+model.lsrk	146	1	depth	true	refused	if depth: return 1	initial rejection
+owners.lsrk	6	2	+	-	refused	let x=pool.tail(a+4)	initial rejection
+owners.lsrk	7	2	+	-	refused	let y=pool.tail(b+4)	initial rejection
+owners.lsrk	7	3	4	5	refused	let y=pool.tail(b+4)	initial rejection
+owners.lsrk	14	1	<	<=	refused	for i in 0..<n:	initial rejection
+owners.lsrk	17	1	j<at	false	refused	while j<at:	initial rejection
+owners.lsrk	17	1	<	<=	SURVIVED	while j<at:	equivalent
+owners.lsrk	18	1	gmsh_compare(pool:, a: at, b: j)==0	true	refused	if gmsh_compare(pool:, a: at, b: j)==0: break	initial rejection
+owners.lsrk	18	1	==	!=	refused	if gmsh_compare(pool:, a: at, b: j)==0: break	initial rejection
+owners.lsrk	18	1	gmsh_compare(pool:, a: at, b: j)==0	false	refused	if gmsh_compare(pool:, a: at, b: j)==0: break	initial rejection
+owners.lsrk	19	2	+	-	refused	j+=4+pool.read_u32_le(j)	initial rejection
+owners.lsrk	20	2	+	-	refused	rows[6*i]=j+1	initial rejection
+owners.lsrk	20	3	6	7	refused	rows[6*i]=j+1	initial rejection
+owners.lsrk	21	1	<	<=	refused	for i in 0..<n:	initial rejection
+owners.lsrk	23	1	<	<=	refused	for j in 0..<n:	initial rejection
+owners.lsrk	24	1	gmsh_compare(pool:, a: rows[6*j]-1, b: rows[6*i]-1)<0	false	refused	if gmsh_compare(pool:, a: rows[6*j]-1, b: rows[6*i]-1)<0: rank+=1	initial rejection
+owners.lsrk	24	1	<	<=	refused	if gmsh_compare(pool:, a: rows[6*j]-1, b: rows[6*i]-1)<0: rank+=1	initial rejection
+owners.lsrk	24	1	gmsh_compare(pool:, a: rows[6*j]-1, b: rows[6*i]-1)<0	true	refused	if gmsh_compare(pool:, a: rows[6*j]-1, b: rows[6*i]-1)<0: rank+=1	initial rejection
+owners.lsrk	24	2	-	+	refused	if gmsh_compare(pool:, a: rows[6*j]-1, b: rows[6*i]-1)<0: rank+=1	initial rejection
+owners.lsrk	24	2	-	+	refused	if gmsh_compare(pool:, a: rows[6*j]-1, b: rows[6*i]-1)<0: rank+=1	initial rejection
+owners.lsrk	24	3	1	2	refused	if gmsh_compare(pool:, a: rows[6*j]-1, b: rows[6*i]-1)<0: rank+=1	initial rejection
+owners.lsrk	24	3	1	0	refused	if gmsh_compare(pool:, a: rows[6*j]-1, b: rows[6*i]-1)<0: rank+=1	initial rejection
+owners.lsrk	25	2	+	-	refused	rows[6*i+4]=rank	initial rejection
+owners.lsrk	31	1	false	true	refused	var live=false	initial rejection
+owners.lsrk	32	1	<	<=	refused	for j in 0..<count:	initial rejection
+owners.lsrk	33	2	+	-	refused	let slot=j*GMSH_PART+14	initial rejection
+owners.lsrk	34	1	==	!=	refused	if p[slot]==old:	initial rejection
+owners.lsrk	34	1	p[slot]==old	true	refused	if p[slot]==old:	initial rejection
+owners.lsrk	34	1	p[slot]==old	false	refused	if p[slot]==old:	initial rejection
+owners.lsrk	36	1	true	false	refused	live=true	initial rejection
+owners.lsrk	41	1	<	<=	refused	for i in 0..<n:	initial rejection
+owners.lsrk	42	2	+	-	refused	pool[size+i]=pool[at+i]	initial rejection
+owners.lsrk	42	2	+	-	refused	pool[size+i]=pool[at+i]	initial rejection
+owners.lsrk	43	2	+	-	refused	return size+n	initial rejection
+owners.lsrk	52	1	at<pool.len	false	refused	while at<pool.len:	initial rejection
+owners.lsrk	52	1	<	<=	refused	while at<pool.len:	initial rejection
+owners.lsrk	53	2	+	-	refused	let n=pool.read_u32_le(at)+4	initial rejection
+owners.lsrk	54	1	gmsh_relocate(edit p:, old: at+1, fresh: size+1)	true	refused	if gmsh_relocate(edit p:, old: at+1, fresh: size+1):	initial rejection
+owners.lsrk	54	1	gmsh_relocate(edit p:, old: at+1, fresh: size+1)	false	refused	if gmsh_relocate(edit p:, old: at+1, fresh: size+1):	initial rejection
+owners.lsrk	54	2	+	-	refused	if gmsh_relocate(edit p:, old: at+1, fresh: size+1):	initial rejection
+owners.lsrk	54	2	+	-	refused	if gmsh_relocate(edit p:, old: at+1, fresh: size+1):	initial rejection
+sync.lsrk	17	1	!=	==	SURVIVED	if rows[at]==owner: return rows[at+5]==0 or rows[at+1]!=model or rows[at+2]!=part	gmsh_transfer_edges, gmsh_preflight_edges and gmsh_claims
+sync.lsrk	17	1	rows[at]==owner	false	refused	if rows[at]==owner: return rows[at+5]==0 or rows[at+1]!=model or rows[at+2]!=part	initial rejection
+sync.lsrk	25	1	<	<=	refused	for j in 0..<n:	initial rejection
+sync.lsrk	26	1	j>i and rows[6*j]==rows[6*i]	false	refused	if j>i and rows[6*j]==rows[6*i]: return false	initial rejection
+sync.lsrk	26	1	and	or	refused	if j>i and rows[6*j]==rows[6*i]: return false	initial rejection
+sync.lsrk	34	1	meshes[2*i+1]!=0 and id>=models.len/4	false	refused	if meshes[2*i+1]!=0 and id>=models.len/4:	initial rejection
+sync.lsrk	46	1	not	(removed)	refused	if not gmsh_final(rows:, i:): continue	initial rejection
+sync.lsrk	48	1	<	<=	refused	for j in 0..<n:	initial rejection
+sync.lsrk	50	1	and	or	refused	if rows[b+5]!=0 and rows[b+4]<rows[r+4] and rows[b+1]==model and rows[b+2]==part and gmsh_final(rows:, i: j): unique=false	initial rejection
+sync.lsrk	50	1	rows[b+5]!=0 and rows[b+4]<rows[r+4] and rows[b+1]==model and rows[b+2]==part and gmsh_final(rows:, i: j)	true	refused	if rows[b+5]!=0 and rows[b+4]<rows[r+4] and rows[b+1]==model and rows[b+2]==part and gmsh_final(rows:, i: j): unique=false	initial rejection
+sync.lsrk	50	1	false	true	refused	if rows[b+5]!=0 and rows[b+4]<rows[r+4] and rows[b+1]==model and rows[b+2]==part and gmsh_final(rows:, i: j): unique=false	initial rejection
+sync.lsrk	50	1	and	or	refused	if rows[b+5]!=0 and rows[b+4]<rows[r+4] and rows[b+1]==model and rows[b+2]==part and gmsh_final(rows:, i: j): unique=false	initial rejection
+sync.lsrk	50	1	and	or	refused	if rows[b+5]!=0 and rows[b+4]<rows[r+4] and rows[b+1]==model and rows[b+2]==part and gmsh_final(rows:, i: j): unique=false	initial rejection
+sync.lsrk	52	1	gmsh_held(models:, model:, part:)	true	refused	if gmsh_held(models:, model:, part:):	initial rejection
+sync.lsrk	52	1	gmsh_held(models:, model:, part:)	false	refused	if gmsh_held(models:, model:, part:):	initial rejection
+sync.lsrk	56	1	==	!=	SURVIVED	if unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, owner: by, model:, part:)))): continue	gmsh_transfer_edges, gmsh_preflight_edges and gmsh_claims
+sync.lsrk	56	1	unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, owner: by, model:, part:))))	false	refused	if unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, owner: by, model:, part:)))): continue	initial rejection
+sync.lsrk	56	1	and	or	SURVIVED	if unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, owner: by, model:, part:)))): continue	gmsh_transfer_edges, gmsh_preflight_edges and gmsh_claims
+sync.lsrk	56	1	==	!=	refused	if unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, owner: by, model:, part:)))): continue	initial rejection
+sync.lsrk	56	1	unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, owner: by, model:, part:))))	true	refused	if unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, owner: by, model:, part:)))): continue	initial rejection
+sync.lsrk	56	1	or	and	refused	if unique and (by==0 or (same and (by==rows[r] or gmsh_leaving(rows:, owner: by, model:, part:)))): continue	initial rejection
+sync.lsrk	74	1	true	false	SURVIVED	return true	gmsh_transfer_edges, gmsh_preflight_edges and gmsh_claims
+sync.lsrk	82	1	at==keep	false	SURVIVED	if at==keep: return true	gmsh_transfer_edges, gmsh_preflight_edges and gmsh_claims
+sync.lsrk	94	1	status!=0	true	refused	if status!=0: return status	initial rejection
+sync.lsrk	98	1	early and pass==0	true	refused	if early and pass==0: continue	initial rejection
+sync.lsrk	104	1	rows[i*6+5]!=0	true	refused	if rows[i*6+5]!=0:	initial rejection
+sync.lsrk	105	1	gmsh_held(models:, model:, part:)	true	SURVIVED	if gmsh_held(models:, model:, part:):	gmsh_transfer_edges, gmsh_preflight_edges and gmsh_claims
+sync.lsrk	107	1	pass==1	false	SURVIVED	else if pass==1:	gmsh_transfer_edges, gmsh_preflight_edges and gmsh_claims
+sync.lsrk	107	1	pass==1	true	SURVIVED	else if pass==1:	gmsh_transfer_edges, gmsh_preflight_edges and gmsh_claims
+sync.lsrk	111	1	pass==0 or early	true	SURVIVED	if pass==0 or early:	gmsh_transfer_edges, gmsh_preflight_edges and gmsh_claims
+sync.lsrk	111	1	pass==0 or early	false	refused	if pass==0 or early:	initial rejection
+sync.lsrk	113	1	pass==0 or at==GMSH_NONE	true	refused	if pass==0 or at==GMSH_NONE: continue	initial rejection
+sync.lsrk	113	1	==	!=	refused	if pass==0 or at==GMSH_NONE: continue	initial rejection
+sync.lsrk	113	1	==	!=	SURVIVED	if pass==0 or at==GMSH_NONE: continue	gmsh_transfer_edges, gmsh_preflight_edges and gmsh_claims
+sync.lsrk	114	1	p[at+14]!=0 and (p[at+14]!=owner or not gmsh_same_scope(p: p.tail(0), at:, scope:))	true	refused	if p[at+14]!=0 and (p[at+14]!=owner or not gmsh_same_scope(p: p.tail(0), at:, scope:)):	initial rejection
+sync.lsrk	131	1	>	>=	refused	if i>3 and i<11: word=p[at+14+i]	initial rejection
+sync.lsrk	131	1	and	or	refused	if i>3 and i<11: word=p[at+14+i]	initial rejection
+sync.lsrk	140	1	old!=GMSH_NONE and (not show or (old>>16)!=model)	false	refused	if old!=GMSH_NONE and (not show or (old>>16)!=model): counts[0]=models[(old>>16)*4+3]	initial rejection
+sync.lsrk	152	1	!=	==	refused	if (s[1]&2)!=0:	initial rejection
+sync.lsrk	152	1	(s[1]&2)!=0	false	refused	if (s[1]&2)!=0:	initial rejection
+report.lsrk	2	2	&	|	refused	let product=(a&255)*(b&255)*(c&255)	initial rejection
+report.lsrk	2	2	&	|	refused	let product=(a&255)*(b&255)*(c&255)	initial rejection
+report.lsrk	2	2	&	|	refused	let product=(a&255)*(b&255)*(c&255)	initial rejection
+report.lsrk	3	2	+	-	refused	return (product*2+65025)/130050	initial rejection
+report.lsrk	6	2	+	-	refused	return GMV3(x: f32_from_bits(raw.read_u32_le(i)), y: f32_from_bits(raw.read_u32_le(i+4)), z: f32_from_bits(raw.read_u32_le(i+8)))	initial rejection
+report.lsrk	6	2	+	-	refused	return GMV3(x: f32_from_bits(raw.read_u32_le(i)), y: f32_from_bits(raw.read_u32_le(i+4)), z: f32_from_bits(raw.read_u32_le(i+8)))	initial rejection
+report.lsrk	15	2	+	-	refused	let low=f32_from_bits(p[at+2+axis])	initial rejection
+report.lsrk	15	2	+	-	refused	let low=f32_from_bits(p[at+2+axis])	initial rejection
+report.lsrk	16	2	+	-	refused	let high=f32_from_bits(p[at+5+axis])	initial rejection
+report.lsrk	16	2	+	-	refused	let high=f32_from_bits(p[at+5+axis])	initial rejection
+report.lsrk	18	1	corner==8	true	refused	if corner==8: return (low+high)*half	initial rejection
+report.lsrk	18	1	==	!=	refused	if corner==8: return (low+high)*half	initial rejection
+report.lsrk	18	1	corner==8	false	refused	if corner==8: return (low+high)*half	initial rejection
+report.lsrk	18	2	+	-	refused	if corner==8: return (low+high)*half	initial rejection
+report.lsrk	19	1	((corner>>axis)&1)!=0	false	refused	if ((corner>>axis)&1)!=0: return high	initial rejection
+report.lsrk	19	1	((corner>>axis)&1)!=0	true	refused	if ((corner>>axis)&1)!=0: return high	initial rejection
+report.lsrk	19	1	!=	==	refused	if ((corner>>axis)&1)!=0: return high	initial rejection
+report.lsrk	19	2	&	|	refused	if ((corner>>axis)&1)!=0: return high	initial rejection
+report.lsrk	19	2	>>	<<	refused	if ((corner>>axis)&1)!=0: return high	initial rejection
+report.lsrk	27	2	>>	<<	refused	let at=gmsh_target(models:, model: packed>>16, part: packed&65535)	initial rejection
+report.lsrk	27	2	&	|	refused	let at=gmsh_target(models:, model: packed>>16, part: packed&65535)	initial rejection
+report.lsrk	39	1	<	<=	refused	for i in 0..<16:	initial rejection
+report.lsrk	41	1	<	<=	refused	for i in 0..<4:	initial rejection
+report.lsrk	42	2	+	-	refused	view[16+i]=viewport[i]	initial rejection
+report.lsrk	43	1	<	<=	refused	for corner in 0..<9:	initial rejection
+report.lsrk	49	1	false	true	refused	if rc_view_project(m: view.as_slice(), query: query.as_slice(), edit dst: screen.as_mut_slice())!=0: return false	initial rejection
+report.lsrk	49	1	rc_view_project(m: view.as_slice(), query: query.as_slice(), edit dst: screen.as_mut_slice())!=0	false	refused	if rc_view_project(m: view.as_slice(), query: query.as_slice(), edit dst: screen.as_mut_slice())!=0: return false	initial rejection
+report.lsrk	49	1	rc_view_project(m: view.as_slice(), query: query.as_slice(), edit dst: screen.as_mut_slice())!=0	true	refused	if rc_view_project(m: view.as_slice(), query: query.as_slice(), edit dst: screen.as_mut_slice())!=0: return false	initial rejection
+report.lsrk	49	1	!=	==	refused	if rc_view_project(m: view.as_slice(), query: query.as_slice(), edit dst: screen.as_mut_slice())!=0: return false	initial rejection
+report.lsrk	50	1	corner==8	true	refused	if corner==8:	initial rejection
+report.lsrk	50	1	corner==8	false	refused	if corner==8:	initial rejection
+report.lsrk	50	1	==	!=	refused	if corner==8:	initial rejection
+report.lsrk	63	2	+	-	refused	let vertex=p[at+8]	initial rejection
+report.lsrk	66	1	<	<=	refused	for c in 0..<4:	initial rejection
+report.lsrk	68	2	>>	<<	refused	let v=gmsh_channel(a: vertex>>shift, b: tint>>shift, c: look>>shift)	initial rejection
+report.lsrk	68	2	>>	<<	refused	let v=gmsh_channel(a: vertex>>shift, b: tint>>shift, c: look>>shift)	initial rejection
+report.lsrk	68	2	>>	<<	refused	let v=gmsh_channel(a: vertex>>shift, b: tint>>shift, c: look>>shift)	initial rejection
+report.lsrk	69	2	|	&	refused	colour=colour|(v<<shift)	initial rejection
+report.lsrk	69	2	<<	>>	refused	colour=colour|(v<<shift)	initial rejection
+report.lsrk	71	1	true	false	refused	return true	initial rejection

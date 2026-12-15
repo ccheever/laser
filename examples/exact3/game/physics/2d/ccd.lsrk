@@ -1,0 +1,8 @@
+pub fn p2_carrier(prescribed, at, origin: GMV2, spin: f32) -> GMV2:
+	let tangent=pc_tangent_2d(gm_v2_sub(a: at, b: origin))
+	return p2_add_scaled(a: prescribed, b: tangent, h: spin)
+
+pub fn p2_displacement(p, v: GMV2, spin, h: f32) -> P2CheckedVelocity:
+	let delta=gm_v2_scale(a: v, k: h)
+	let ok=p2_finite(gm_v2_add(a: p, b: delta))
+	return P2CheckedVelocity(ok:, v: p2_zero(delta), spin: gm_abs(spin)*h)

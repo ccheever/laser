@@ -27,7 +27,7 @@ def replay():
     if focus:
         groups={
             "growth":"growth",
-            "lifetime":"[0-9]+|capacity|saturation|growth|resume|chunk|reentrant",
+            "lifetime":"[0-9]+|payload_leaf|capacity|saturation|growth|resume|chunk|reentrant",
             "values":"overflow.*|normalize.*|memo.*|child|values.*",
             "payload":"child|capacity|payload.*|[0-9]+",
             "services":"producer|holds|normalization|services.*|[0-9]+",
@@ -47,4 +47,9 @@ def replay():
         subprocess.run([os.environ["LASER"],"test",src,"--json"], check=True)
 
 if __name__=="__main__":
+    if os.environ.get("GRAPH_FOCUS")=="lifetime":
+        # Bad allocation can create a cycle before later tests get to run.
+        os.environ["GRAPH_FOCUS"]="growth"
+        replay()
+        os.environ["GRAPH_FOCUS"]="lifetime"
     replay()

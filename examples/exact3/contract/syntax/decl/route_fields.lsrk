@@ -1,0 +1,118 @@
+// Child 9 returns attributes (token, handle, numeric tag, lo, hi)
+// followed by positionals (token, identifier tag). Keep the child
+// handles in lexical order and use spans to diagnose rejected fields.
+fn cs_decl_upper(tokens: Slice[u32], text: Slice[u8], id: u32) -> bool:
+  let t=cs_token_at(tokens:, idx: id)
+  if t.kind!=CS_T_IDENT or t.text.start>=t.text.end: return false
+  let c=text[t.text.start]
+  return c>=65 and c<=90
+
+fn cs_decl_fields(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], root, mode: u32) -> CsResult:
+  facets fuel
+  var cont: u32=1
+  if mode==1: cont=0
+  let res13=cs_decl_child(edit p:, edit a:, replies:, op: 9, arg: cont)
+  if res13.status!=CS_OK: return res13
+  if mode==2:
+    let res15=cs_p_item_end(edit p:, tokens:, text:)
+    if res15.status!=CS_OK: return res15
+  let begin=a[2]
+  if begin>=replies.len or replies[begin]>(replies.len-begin-1)/5: return CsResult(status: CS_DECL_INPUT, value: begin)
+  let count=replies[begin]
+  var slot=root+14
+  if mode==0: slot=root+4
+  for i in 0..<count:
+    let j=begin+1+i*5
+    let at=replies[j]
+    if mode==3:
+      if not cs_decl_is(tokens:, text:, idx: at, word: b"status"): return cs_decl_bad(edit a:, at: at, msg: b"syntax-route-redirect|unknown field `%x` on `redirect`", x: at, y: CS_NONE)
+      if replies[j+2]==0:
+        return cs_decl_bad(edit a:, at: at, msg: b"syntax-route-redirect|`status=` on `redirect` takes an HTTP status number (301, 302, 307, 308)", x: CS_NONE, y: CS_NONE)
+      let n=f64_from_bits(as_u64(replies[j+3]) | (as_u64(replies[j+4])<<32))
+      let value=f64_to_i64_sat(n)
+      a[root+6]=0
+      if value>4294967295: a[root+6]=CS_NONE
+      else if value>0: a[root+6]=as_u32(value)
+    else:
+      if mode==2 and cs_decl_find(a:, tokens:, text:, last: a[slot], name: at)!=CS_NONE:
+        return cs_decl_bad(edit a:, at: at, msg: b"syntax-duplicate-attr|duplicate `%x=` attribute on route `%y`", x: at, y: a[root+3])
+      let field=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+      if field==CS_NONE: return cs_decl_full()
+      a[field+3]=at
+      a[field+4]=replies[j+1]
+      let link38=cs_decl_append(edit a:, head: slot+0, item: field)
+  let base=begin+1+count*5
+  if base>=replies.len or replies[base]>(replies.len-base-1)/2: return CsResult(status: CS_DECL_INPUT, value: base)
+  let size=replies[base]
+  a[2]=base+1+size*2
+  if mode==1:
+    for i in 0..<size:
+      let j=base+1+i*2
+      let at=replies[j]
+      if a[root+10]!=CS_NONE or replies[j+1]==0 or not cs_decl_upper(tokens:, text:, id: at):
+        return cs_decl_bad(edit a:, at: at, msg: b"syntax-expected|unexpected positional expression on route line; expected `name=value` attributes or a screen component name", x: CS_NONE, y: CS_NONE)
+      a[root+10]=at
+  return CsResult(status: CS_OK, value: root)
+
+fn cs_decl_guard(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], parent: u32) -> CsResult:
+  let at=p.pos
+  let kw=cs_p_next(edit p:, tokens:)
+  let condition_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+  if condition_result.status!=CS_OK: return condition_result
+  let condition=condition_result.value
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"else"):
+    return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-route-guard|expected `else redirect <targetRoute>` after `when <condition>`", x: CS_NONE, y: CS_NONE)
+  let el=cs_p_next(edit p:, tokens:)
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"redirect"): return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-route-guard|expected `redirect <targetRoute>` after `else` in route guard", x: CS_NONE, y: CS_NONE)
+  let redir=cs_p_next(edit p:, tokens:)
+  let target_result=cs_p_ident(edit p:, tokens:, text:)
+  if target_result.status!=CS_OK: return target_result
+  let target=target_result.value
+  let mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if mark==CS_NONE: return cs_decl_full()
+  a[mark+3]=at
+  a[mark+4]=target
+  if a[10]==CS_NONE:
+    let link65=cs_decl_append(edit a:, head: 0+11, item: mark)
+  let res66=cs_p_item_end(edit p:, tokens:, text:)
+  if res66.status!=CS_OK: return res66
+  if a[parent+13]!=CS_NONE:
+    return cs_decl_bad(edit a:, at: at, msg: b"syntax-route-guard|a route may declare at most one `when ... else redirect` guard", x: CS_NONE, y: CS_NONE)
+  let guard=cs_decl_row(edit a:, ty: 104, tag: 0, n: 3)
+  if guard==CS_NONE: return cs_decl_full()
+  a[guard+3]=condition
+  a[guard+4]=target
+  a[guard+5]=at
+  a[parent+13]=guard
+  return CsResult(status: CS_OK, value: parent)
+
+fn cs_decl_redirect(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], root: u32) -> CsResult:
+  let span=p.pos
+  let kw=cs_p_next(edit p:, tokens:)
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_STR: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected-string|expected a redirect source pattern in quotes, found %d", x: CS_NONE, y: CS_NONE)
+  let pattern_result=cs_decl_pattern(edit p:, tokens:, text:, edit a:, replies:, span:)
+  if pattern_result.status!=CS_OK: return pattern_result
+  let pattern=pattern_result.value
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"->"): return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-route-redirect|expected `-> <targetRoute>` after redirect pattern", x: CS_NONE, y: CS_NONE)
+  let name_result=cs_p_ident(edit p:, tokens:, text:)
+  if name_result.status!=CS_OK: return name_result
+  let name=name_result.value
+  let mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if mark==CS_NONE: return cs_decl_full()
+  a[mark+3]=span
+  a[mark+4]=name
+  if a[10]==CS_NONE:
+    let link84=cs_decl_append(edit a:, head: 0+11, item: mark)
+  let redirect=cs_decl_row(edit a:, ty: 103, tag: 0, n: 5)
+  if redirect==CS_NONE: return cs_decl_full()
+  a[redirect+3]=pattern
+  a[redirect+5]=name
+  a[redirect+6]=302
+  a[redirect+7]=span
+  let res87=cs_decl_fields(edit p:, tokens:, text:, edit a:, replies:, root: redirect, mode: 3)
+  if res87.status!=CS_OK: return res87
+  let res88=cs_p_item_end(edit p:, tokens:, text:)
+  if res88.status!=CS_OK: return res88
+  let link89=cs_decl_append(edit a:, head: root+6, item: redirect)
+  return CsResult(status: CS_OK, value: root)
+

@@ -167,3 +167,8 @@ fn test_scene_unicode_and_retry() -> bool:
 fn test_scene_hex_width() -> bool:
 	facets no_gc, fuel
 	return scene_hex4(b: b"012a", pos: 0)==298 and scene_hex4(b: b"012", pos: 0)==65536
+
+@export_abi
+fn test_scene_missing_bracket_at_end() -> bool:
+	facets no_gc, fuel
+	return scene_parse_case(b"[\"x\",null,\"a\",\"b\"  ")==0

@@ -1,9 +1,9 @@
 use crate::scene_wire as w;
 use scene_k as k;
 fn append(out: &mut Vec<u8>, encode: impl Fn(&mut [u8]) -> Result<u64, k::LaserError>) {
-    let n = usize::try_from(encode(&mut []).unwrap()).unwrap();
+    let n = u32::try_from(encode(&mut []).unwrap()).expect("scene encoding exceeds u32") as usize;
     let at = out.len();
-    out.resize(at + n, 0);
+    out.resize(at.checked_add(n).unwrap(), 0);
     assert_eq!(encode(&mut out[at..]).unwrap(), n as u64);
 }
 impl LineRecord {

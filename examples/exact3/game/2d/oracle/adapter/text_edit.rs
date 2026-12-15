@@ -8,7 +8,7 @@ impl Text {
         }
         Self::apply(
             bytes,
-            string.len() as u8,
+            u8::try_from(string.len()).expect("validated inline length"),
             [0; 9],
             0,
             &[size.to_bits(), u32::from_le_bytes(colour)],

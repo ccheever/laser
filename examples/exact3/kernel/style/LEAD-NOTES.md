@@ -42,3 +42,10 @@ For shared scalar word tables use ks_rows_bind, ks_rows_set and
 ks_rows_at from blocks.lsrk. The slot index belongs to one table and
 never transfers to a different table. Release a hold by binding to
 0xffffffff. Retain the typed payload before publishing a reference.
+
+## Environment calls
+
+See environment/NOTES.md for the wire layout and caller retry protocol.
+The calc owner can pass decoded identifiers to ks_env_named, including
+the real number of supplied indices. Keep the link bit separate. Preserve
+the binary64 result of ks_env_resolve_wide until adding the pixel offset.

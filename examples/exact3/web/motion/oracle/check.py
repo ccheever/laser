@@ -127,10 +127,10 @@ def replay(body):
     run(work/'compare','oracle/trace.txt')
     ref,abi=wasm_oracle()
     print('Rust vectors',stage['vectors'],flush=True)
-    # Build two independent Wasm mutations while the replay runs.
+    # Build the Wasm mutation suite while the replay runs.
     with ThreadPoolExecutor(max_workers=1) as tests_pool:
         builds=tests_pool.submit(mutants,work,laser,ref)
-        three_arm(work/'replay.lsrk',body+tests+trace(rows)+abi+Path('oracle/private.lsrk').read_text()+Path('oracle/codec_private.lsrk').read_text())
+        three_arm(work/'replay.lsrk',body+tests+trace(rows)+abi+Path('oracle/private.lsrk').read_text()+Path('oracle/codec_private.lsrk').read_text()+Path('oracle/abi_private.lsrk').read_text())
         codec=Path('codec.lsrk').read_text()
         for line in Path('oracle/mutations.tsv').read_text().splitlines():
             label,before,after=line.split('\t')
@@ -140,9 +140,9 @@ def replay(body):
         print('codec mutations',len(stage['refused']),flush=True)
         results=builds.result()
     stage['commands'].extend([
-        'For each row i of oracle/behavior.tsv replace once in the joined K source',
-        '$LASER build $TMPDIR/mutation{i}.lsrk --release --lean --target=wasm32 --wasm-shim oracle/adapter/wasm.c -o $TMPDIR/mutation{i}.wasm',
-        'node oracle/wasm.mjs $CARGO_TARGET_DIR/'+wasm_rel+' $TMPDIR/mutation{i}.wasm'])
+        'Instrument each oracle/behavior.tsv edit once at its source line via oracle/mutate.py',
+        '$LASER build $TMPDIR/mutations.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 --wasm-shim $TMPDIR/mutations.c -o $TMPDIR/mutations.wasm',
+        'For each i in 0..33 run WM_FAULT=i UV_THREADPOOL_SIZE=1 node --v8-pool-size=1 oracle/wasm.mjs $CARGO_TARGET_DIR/'+wasm_rel+' $TMPDIR/mutations.wasm'])
     stage['refused'].extend(k for k,v in results.items() if v)
     stage['survived']=[k for k,v in results.items() if not v]
     assert not stage['survived'],stage['survived']
@@ -153,6 +153,7 @@ def integrate():
     stage=evidence['rung3']={'commands':[]}
     run_tests(run,cargo,rust,work,env,False)
     stage['adapter_tests']=13
+    stage['additional_tests']=5
     consumer=rust/'web/tests/motion-gesture-e2e.test.mjs'
     e=dict(env,CARGO_TARGET_DIR=str(work/'k'))
     stage['commands'].append('CARGO_TARGET_DIR=$TMPDIR/k bun test $RUST_TREE/web/tests/'+consumer.name)
@@ -168,16 +169,20 @@ def main():
     body=source()
     src.write_text(body)
     stage['sha256']=hashlib.sha256(body.encode()).hexdigest()
-    run(laser,'build',src,'--release','--lean','--emit-abi',work,'--static-lib',work/'libwm.a')
+    native=(laser,'build',src,'--release','--lean','--emit-abi',work,'--static-lib',work/'libwm.a')
     if sys.argv[1:]==['bench']:
+        run(*native)
         benchmark(run,work,env,stock())
         return
     assert not sys.argv[1:]
-    verify(src,'native64')
-    verify(src,'wasm32')
     wasm.parent.mkdir(parents=True,exist_ok=True)
-    run(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-shim',
-        'oracle/adapter/wasm.c','-o',wasm)
+    browser=(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-ld-arg',
+             '-zstack-size=1048576','--wasm-shim','oracle/adapter/wasm.c','-o',wasm)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs=[pool.submit(run,*native),pool.submit(run,*browser),
+              pool.submit(verify,src,'native64'),pool.submit(verify,src,'wasm32')]
+        for job in jobs:
+            job.result()
     replay(body)
     integrate()
 

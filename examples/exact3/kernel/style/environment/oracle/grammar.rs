@@ -1,0 +1,175 @@
+fn encode(term: Result<Option<Dimension>, env::EnvRefusal>, name: &str) -> u32 {
+    match term {
+        Err(e) => e as u32 + 1,
+        Ok(None) => 0,
+        Ok(Some(Dimension::Env(e, _))) => 0x05000000 | ((e as u32) << 8),
+        Ok(Some(Dimension::Region(r, e, _))) => 0x06000000 | ((r as u32) << 16) | ((e as u32) << 8),
+        Ok(Some(Dimension::Segment(v, x, y, _))) => {
+            0x07000000 | ((v as u32) << 16) | ((y as u32) << 8) | x as u32
+        }
+        Ok(Some(Dimension::Compare(_))) => {
+            0x09000000 | ((env::TitleBarVar::from_name(name).unwrap() as u32) << 16)
+        }
+        other => panic!("{other:?}"),
+    }
+}
+fn environment(rng: &mut Rng, i: u32, num: &str) {
+    if i == 500_000 {
+        env::link()
+    }
+    let cell = format!(
+        "{}{}{}{}",
+        rng.ws(),
+        num,
+        rng.pick(&["ch", "lh", "CH", "lH", "lh ", " ch", "", "px", "ch\0"]),
+        rng.ws()
+    );
+    assert_eq!(
+        cells::parse(&cell).map(f32::to_bits).unwrap_or(u32::MAX),
+        k::ks_style_cells_parse(cell.as_bytes()).unwrap(),
+        "cells {i} {cell:?}"
+    );
+    let prefix = rng.pick(&[
+        "viewport-segment-",
+        "viewport-segment-",
+        "viewport-segment-",
+        "safe-area-inset-",
+        "-exact-layout-margins-inset-",
+        "-exact-safe-area-corners-inset-",
+        "titlebar-area-",
+        "-exact-readable-content-inset-",
+        "--exact-layout-margins-inset-",
+        "",
+    ]);
+    let tail = rng.pick(&[
+        "bottom", "top", "x", "y", "left", "height", "width", "right", "", "Right", "\0",
+    ]);
+    let index = |r: &mut Rng| match r.word() % 4 {
+        0 => (r.word() % 19).to_string(),
+        1 => format!("+{:04}", r.word() % 16),
+        _ => r
+            .pick(&[
+                "0",
+                "-1",
+                "+",
+                "15",
+                "16",
+                "4294967296",
+                "+++",
+                "11.2",
+                "",
+                "00001",
+                "\t",
+                "٢",
+                "99999z",
+            ])
+            .to_string(),
+    };
+    let name = format!("{prefix}{tail}");
+    extra(rng, i, &name, &cell);
+    let mut body = name.clone();
+    if i == 0 {
+        body.push_str(&"(".repeat(4096))
+    }
+    for _ in 0..rng.word() % 5 {
+        body.push_str(rng.pick(&[" ", " ", " ", "\n", "\u{2000}", "\t"]));
+        body.push_str(&index(rng))
+    }
+    let value = format!(
+        "{}{}{}{}{}{}",
+        rng.ws(),
+        rng.pick(&["env(", "env(", "env(", "env(", "env(env(", "ENV(", "var("]),
+        rng.ws(),
+        body,
+        rng.pick(&[")", ")", ")", "", " ))", ")\0"]),
+        rng.ws()
+    );
+    let expected = encode(env::parse(&value), &name);
+    assert_eq!(
+        expected,
+        k::ks_style_env_parse(value.as_bytes(), env::linked()).unwrap(),
+        "env {i} {value:?}"
+    );
+    assert_eq!(
+        env::reads_local_region(&value),
+        k::ks_style_env_reads_local_region(value.as_bytes()).unwrap(),
+        "local {i} {value:?}"
+    );
+    assert_eq!(
+        env::Edge::from_name(tail).map_or(u32::MAX, |x| x as u32),
+        k::ks_edge_from_name(tail.as_bytes()).unwrap()
+    );
+    assert_eq!(
+        env::Region::from_name(&name).map_or(u32::MAX, |(r, e)| ((r as u32) << 8) | e as u32),
+        k::ks_region_from_name(name.as_bytes()).unwrap()
+    );
+    assert_eq!(
+        env::TitleBarVar::from_name(&name).map_or(u32::MAX, |x| x as u32),
+        k::ks_title_bar_var_from_name(name.as_bytes()).unwrap()
+    );
+    assert_eq!(
+        env::SegmentVar::from_name(tail).map_or(u32::MAX, |x| x as u32),
+        k::ks_segment_var_from_name(tail.as_bytes()).unwrap()
+    );
+}
+fn extra(rng: &mut Rng, i: u32, name: &str, cell: &str) {
+    use exact_kernel_style::{error::StyleValueError, style, StyleId, StyleValue};
+    let (x, y) = ((rng.word() % 19) as u8, (rng.word() % 18) as u8);
+    let kind = if i % 2 == 0 {
+        rng.word() as u8
+    } else {
+        (rng.word() % 10 + 6) as u8
+    };
+    let decode = match style::probe_decode(kind, 1., x, y) {
+        None => u32::MAX,
+        Some(Dimension::Segment(v, a, b, 1.)) if (a, b) == (x, y) => v as u32,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(
+        decode,
+        k::ks_env_decode(kind.into(), x.into(), y.into(), env::linked()).unwrap(),
+        "decode {i} {kind} {x} {y}"
+    );
+    let a = x.to_string();
+    let b = y.to_string();
+    let idx = [a.as_str(), b.as_str(), "3"];
+    let count = rng.word() % 4;
+    let answer = encode(
+        style::probe_named(name, &idx[..count as usize]).map(Some),
+        name,
+    );
+    assert_eq!(
+        answer,
+        k::ks_env_named(
+            name.as_bytes(),
+            a.as_bytes(),
+            b.as_bytes(),
+            count,
+            env::linked()
+        )
+        .unwrap(),
+        "named {i} {name:?} {idx:?}"
+    );
+    let id = StyleId::ALL[(rng.word() as usize) % StyleId::ALL.len()];
+    let mut buf = [0; 192];
+    let got = k::ks_style_cells_of(id as u32, true, cell.as_bytes(), &mut buf).unwrap();
+    let expected = match cells::of(id, &StyleValue::Text(cell.to_owned().into())) {
+        Ok(None) => 0,
+        Ok(Some(StyleValue::Number(n))) => (1u64 << 32) | ((n as f32).to_bits() as u64),
+        Ok(Some(StyleValue::Text(s))) => {
+            assert_eq!(s.as_bytes(), &buf[..s.len()], "of {i} {id:?} {cell:?}");
+            (2u64 << 32) | s.len() as u64
+        }
+        Err(StyleValueError::WrongKind { style, expected }) => {
+            assert_eq!(style, id);
+            match expected {
+                "no length: `ch` and `lh` are lengths" => 3u64 << 32,
+                "px: `ch` and `lh` are not built on this row" => 4u64 << 32,
+                "a nonnegative length" => 5u64 << 32,
+                _ => panic!("{expected}"),
+            }
+        }
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(expected, got, "of {i} {id:?} {cell:?}");
+}

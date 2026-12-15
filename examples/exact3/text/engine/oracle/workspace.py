@@ -13,6 +13,9 @@ def prepare(name):
     dest = scratch / name
     for member in members:
         shutil.copytree(src / member, dest / member, dirs_exist_ok=True)
+    # The supplemental test changes lib.rs after the main suite. copy2
+    # preserves old timestamps. Force Cargo to see the original on reruns.
+    (dest / "text/engine/src/lib.rs").touch()
     cargo = (src / "Cargo.toml").read_text()
     workspace = '[workspace]\nresolver = "2"\nmembers = ' + str(members) + '\n'
     for heading in ("[workspace.package]", "[profile.release]"):

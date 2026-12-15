@@ -153,3 +153,9 @@ fn test_scene_acknowledgement_of_a_replaced_revision() -> bool:
 	if scene_producer_acknowledge(edit p:, session: 1, generation: 1, revision: 3)!=0: return false
 	if scene_producer_offer(edit p:, tables: 1)!=0: return false
 	return scene_producer_acknowledge(edit p:, session: 1, generation: 1, revision: 2)==4
+
+@export_abi
+fn test_scene_producer_reset_result() -> bool:
+	facets no_gc, fuel
+	var p=scene_producer_new(session: 1, generation: 1)
+	return scene_producer_refused(edit p:)

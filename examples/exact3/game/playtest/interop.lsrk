@@ -154,3 +154,10 @@ pub fn pt_frames(a,b: Slice[u8], edit dst: Slice[u64]) -> bool:
 		dst[0]=b.read_u64_le(y)
 		dst[3]=10
 	return true
+
+// A corrupt header does not prove a change of identity. Adoption can
+// independently supply that fact on a refusal.
+@export_abi
+pub fn pt_identity_changed(src: Slice[u8], logic,content: u64) -> bool:
+	let h=gc_saves_head(src)
+	return h.code==0 and (h.logic!=logic or h.content!=content)

@@ -1,0 +1,55 @@
+// Pack world and view keys using the same order embedding as game-data.
+// A standalone view has no presence tag. For a scope, zero denotes world.
+@export_abi
+pub fn rc_scope_pack(scope, present: bool, view: u32) -> u64:
+	facets no_gc
+	if not scope: return gd_pack(kind: 0,a: as_u64(view),b: 0)
+	var flag: u64=0
+	if present: flag=1
+	return gd_pack(kind: 4,a: as_u64(view),b: flag)
+
+// High word marks a present view. The low word is the exact id.
+@export_abi
+pub fn rc_scope_unpack(scope: bool, raw: u64) -> u64:
+	facets no_gc
+	if not scope: return 0x100000000|(raw&0xffffffff)
+	let tag=gd_unpack(kind: 4,raw:,second: true)
+	let id=gd_unpack(kind: 4,raw:,second: false)
+	return (tag<<32)|(id&0xffffffff)
+
+// 0 selects entities. 1 selects instances. 2 probes freshness before
+// reading the pending endpoint of an instance that has no writer yet.
+@export_abi
+pub fn rc_pose_route(slot: u32, latest: bool) -> u32:
+	facets no_gc
+	if slot<0x80000000: return 0
+	if latest: return 2
+	return 1
+
+// A generation pair may have unequal lengths until settlement.
+@export_abi
+pub fn rc_pose_extent(first, second: u32, unsettled: u64) -> u64:
+	facets no_gc
+	var high=first
+	if second>first: high=second
+	if unsettled!=0: return 0x100000000|as_u64(high)
+	return as_u64(high)
+
+// Publish a read loan for the opposite endpoint. High bit chooses the
+// source mirror. The remaining words describe its half-open range.
+@export_abi
+pub fn rc_pose_copy(dst, start, count: u32) -> u64:
+	facets no_gc
+	if dst>1 or start>=0x80000000 or count>0x80000000-start: return 0xffffffffffffffff
+	let source=((dst^1)<<31)|start
+	return (as_u64(source)<<32)|as_u64(start+count)
+
+// Before the first contiguous request, give each single hole its own
+// row. The transition to runs happens once regardless of request size.
+// Low word 0 = singles, 1 = many, 2 = convert. High word charges holes.
+@export_abi
+pub fn rc_slots_route(many, run: bool, holes: u32) -> u64:
+	facets no_gc
+	if many: return 1
+	if run: return (as_u64(holes)<<32)|2
+	return 0

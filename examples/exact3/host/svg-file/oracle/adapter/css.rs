@@ -13,7 +13,9 @@ pub struct Sheet {
 }
 
 fn limit(v: usize) -> u32 {
-    u32::try_from(v).unwrap_or(u32::MAX)
+    // The Rust uncapped fixture explicitly uses usize::MAX.
+    if v == usize::MAX { return u32::MAX; }
+    u32::try_from(v).expect("stylesheet limit exceeds u32")
 }
 fn status(v: u32) -> Result<(), Limit> {
     match v {
@@ -99,7 +101,7 @@ impl Sheet {
         classes: &[&str],
         budget: &mut usize,
     ) -> Result<Vec<&(usize, String)>, Limit> {
-        let mut info = [limit(*budget), 0];
+        let mut info = [u32::try_from(*budget).map_err(|_| Limit::Work)?, 0];
         let n = self.m[4] as usize;
         let mut buckets = vec![0; n * 8];
         let mut links = vec![0; self.rules.len() / 5];
@@ -139,7 +141,7 @@ impl Sheet {
             .collect())
     }
     pub fn winners<'a>(&'a self, decls: &[&'a (usize, String)]) -> Vec<(&'a str, &'a str)> {
-        let ids = decls.iter().map(|d| d.0 as u32).collect::<Vec<_>>();
+        let ids = decls.iter().map(|d| u32::try_from(d.0).expect("property index exceeds u32")).collect::<Vec<_>>();
         let mut picks = vec![0; ids.len()];
         let n = ffi::svg_winners(&ids, &mut vec![0; ids.len() * 4], &mut picks).unwrap();
         picks[..n as usize]
@@ -159,9 +161,9 @@ impl Sheet {
         let mut buf = vec![];
         let mut rows = vec![];
         for s in self.names.iter().chain([&name]) {
-            let at = buf.len() as u32;
+            let at = u32::try_from(buf.len()).expect("property name offset exceeds u32");
             buf.extend(s.as_bytes());
-            rows.extend([at, buf.len() as u32, 0, 0]);
+            rows.extend([at, u32::try_from(buf.len()).expect("property name offset exceeds u32"), 0, 0]);
         }
         let mut ids = vec![0; rows.len() / 4];
         let n = ffi::svg_ids(&buf, &rows, &mut vec![0; rows.len()], &mut ids).unwrap();

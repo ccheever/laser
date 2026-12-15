@@ -24,7 +24,7 @@ fn frame(id: usize) -> u64 {
     })
 }
 fn main() {
-    println!("workload,sample,first,rust_ns,k_ns,checksum,paired_peak_kib");
+    println!("workload,sample,first,rust_ns,k_ns,checksum");
     for (name, run) in [
         ("division_200000", division as fn(usize) -> u64),
         ("frame_2880", frame),
@@ -38,15 +38,8 @@ fn main() {
                 ns[id] = time.elapsed().as_nanos();
             }
             assert_eq!(sums[0], sums[1]);
-            // Process high water for the pair, outside the timed interval.
-            let rss = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
-            let kib = rss
-                .lines()
-                .find(|line| line.starts_with("VmHWM"))
-                .and_then(|line| line.split_whitespace().nth(1))
-                .unwrap_or("");
             println!(
-                "{name},{i},{},{},{},{},{kib}",
+                "{name},{i},{},{},{},{}",
                 ["rust", "k"][i % 2],
                 ns[0],
                 ns[1],

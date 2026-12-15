@@ -101,8 +101,7 @@ fn sc_metric_ok(p,kind: u32) -> bool:
 	if kind==0: return true
 	return sc_is(p:,s:b"auto") or (s.len>=7 and s.eq_at(0,b"-exact-")) or sc_calc(s) or sc_unit_length(s:,relative:false)
 
-fn sc_metrics_ok() -> bool:
-	let rows=sc_group(b"metrics")
+fn sc_metrics_ok(rows: u32) -> bool:
 	let n=sc_len(rows)
 	for i in 0..<n:
 		let row=sc_child(p:rows,i:)
@@ -124,8 +123,7 @@ fn sc_numbers_ok(row,count: u32) -> bool:
 		if not sc_number(sc_child(p:row,i:)): return false
 	return true
 
-fn sc_ramps_ok() -> bool:
-	let bodies=sc_group(b"textStyleBodies")
+fn sc_ramps_ok(bodies: u32) -> bool:
 	let n=sc_len(bodies)
 	if n==0 or not sc_numbers_ok(row:bodies,count:n): return false
 	for i in 1..<n:

@@ -1,0 +1,74 @@
+@export_abi
+pub fn test_cp_native_targets() -> bool:
+	var rows: FixedArray[u32,8]=fixed_new()
+	var pool: FixedArray[u8,5]=fixed_new()
+	if cp_command_targets_record(edit rows:rows.as_mut_slice().take_mut(2),edit pool:pool.as_mut_slice(),key:b"",node:1)!=2: return false
+	rows[1]=1
+	if cp_command_targets_is_empty(rows.as_slice()): return false
+	rows[1]=0
+	if not cp_command_targets_is_empty(rows.as_slice()): return false
+	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"ab",node:8)!=0: return false
+	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"cd",node:0xffffffff)!=0: return false
+	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"cd",node:9)!=0: return false
+	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"ab",node:14)!=0: return false
+	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"ef",node:5)!=2: return false
+	if rows[0]!=2 or rows[1]!=4 or cp_command_targets_is_empty(rows.as_slice()): return false
+	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"e",node:0xffffffff)!=0: return false
+	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"",node:1)!=2: return false
+	if cp_command_targets_resolve(rows:rows.as_slice(),pool:pool.as_slice(),key:b"e")!=0x1ffffffff: return false
+	if cp_command_targets_resolve(rows:rows.as_slice(),pool:pool.as_slice(),key:b"ab")!=0x100000008: return false
+	if cp_command_targets_resolve(rows:rows.as_slice(),pool:pool.as_slice(),key:b"cd")!=0x100000009: return false
+	if cp_command_targets_resolve(rows:rows.as_slice(),pool:pool.as_slice(),key:b"ad")!=0: return false
+	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"\xff",node:8)!=1: return false
+	rows[2]=6
+	if cp_command_targets_record(edit rows:rows.as_mut_slice(),edit pool:pool.as_mut_slice(),key:b"ab",node:4)!=1: return false
+	return cp_command_targets_resolve(rows:rows.as_slice(),pool:pool.as_slice(),key:b"ab")==0
+
+@export_abi
+pub fn test_cp_native_tables() -> bool:
+	if cp_presentation_selects(kind:2,id:83): return false
+	var dst: FixedArray[u32,11]=fixed_new()
+	for m in 0..<256:
+		if cp_native_tables_mask(mask:as_u8(m),host:3,native:true,scene:true,edit dst:dst.as_mut_slice())!=0: return false
+		if dst[0]!=m or dst[1]!=3 or (dst[2]==51)!=((m&51)!=0): return false
+		for i in 0..<8:
+			let bit=1<<i
+			if (m&bit)==0:
+				if dst[3+i]!=CP_NATIVE_NONE: return false
+			else if dst[3+i]!=bit: return false
+	if cp_native_tables_mask(mask:255,host:1,native:false,scene:true,edit dst:dst.as_mut_slice())!=0: return false
+	if dst[0]!=255 or dst[1]!=1 or dst[2]!=CP_NATIVE_NONE or dst[10]!=CP_NATIVE_NONE: return false
+	if cp_native_tables_mask(mask:4,host:0,native:true,scene:false,edit dst:dst.as_mut_slice())!=0 or dst[5]!=CP_NATIVE_NONE: return false
+	if cp_native_tables_mask(mask:4,host:4,native:true,scene:false,edit dst:dst.as_mut_slice())!=1: return false
+	if cp_native_tables_mask(mask:4,host:3,native:true,scene:false,edit dst:dst.as_mut_slice().take_mut(10))!=1: return false
+	if cp_native_tables_uikit_scene(host:0,ios:true,native:false) or not cp_native_tables_uikit_scene(host:0,ios:true,native:true): return false
+	if not cp_native_tables_uikit_scene(host:1,ios:false,native:false) or cp_native_tables_uikit_scene(host:2,ios:true,native:true): return false
+	dst[0]=121
+	dst[1]=2
+	if cp_native_tables_node_binds_refreshing(bindings:dst.as_slice().take(1),ends:dst.as_slice().tail(1).take(1),code:b"\x03\x28"): return false
+	return cp_native_tables_node_binds_refreshing(bindings:dst.as_slice().take(1),ends:dst.as_slice().tail(1).take(1),code:b"\x03\x29")
+
+@export_abi
+pub fn test_cp_native_scroll() -> bool:
+	var v: FixedArray[i32,12]=fixed_new()
+	var d: FixedArray[i32,4]=fixed_new()
+	v[0]=3
+	v[2]=5000
+	v[3]=4
+	v[4]=-11
+	v[5]=2500
+	v[6]=1
+	v[7]=-64
+	v[9]=2
+	v[10]=as_i32(0xbf800000)
+	if cp_native_tables_scroll_edges(port:true,width:3.0,height:2.0,margin:true,values:v.as_slice(),edit dst:d.as_mut_slice())!=0: return false
+	if d[0]!=64 or d[1]!=37 or d[2]!=-64 or d[3]!=-64: return false
+	var dst: FixedArray[u32,16]=fixed_new()
+	if cp_native_snap(node:9,snap:0,width:0.0,height:0.0,has_port:false,owner:7,owner_type:5,dx:1.0,dy:3.0,padding:d.as_slice(),margin:d.as_slice(),edit dst:dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	if cp_native_snap(node:9,snap:51,width:0.25,height:2.0,has_port:true,owner:7,owner_type:5,dx:1.0,dy:3.0,padding:d.as_slice(),margin:d.as_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	if dst[0]!=3 or dst[1]!=9 or dst[2]!=3 or dst[3]!=1 or dst[4]!=0x3f800000 or dst[7]!=0xbf800000: return false
+	if dst[8]!=9 or dst[9]!=7 or dst[10]!=0 or dst[11]!=3 or dst[12]!=0x40000000 or dst[13]!=0x40000000 or dst[14]!=0 or dst[15]!=0x40000000: return false
+	if cp_native_tables_scroll_edges(port:true,width:3.0,height:2.0,margin:false,values:v.as_slice(),edit dst:d.as_mut_slice())!=0: return false
+	if d[0]!=64 or d[1]!=37 or d[2]!=0 or d[3]!=0: return false
+	if cp_native_tables_scroll_edges(port:false,width:3.0,height:2.0,margin:true,values:v.as_slice(),edit dst:d.as_mut_slice())!=0: return false
+	return d[0]==0 and d[1]==0 and d[2]==0 and d[3]==0
