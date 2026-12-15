@@ -33,3 +33,23 @@ ignored, observing all seven K entry points. This is a development check.
 The integrated rung still needs the crate and a real dependent. The first
 mutation sweep found an unexercised propagation of negative output lengths.
 A short write followed by another append must preserve the refusal.
+
+[Observed] The integrated branch supplies records/names.lsrk. Staging adds
+its exact private dg_utf helper from the records vendor tree and imports
+base_validate. The records path code selects the relative file boundaries
+for session diagnostics. facts/baked_arms.lsrk supplies the guard extraction
+phase only. The adapter still takes selected plan and expression facts
+from Rust. The local dataset word check covers contract/lower dataset
+spelling, host reservations, paint exceptions and the web projector's
+reserved attributes. The tables are committed with the code. They are
+never created by the build. Base snapshot 006 supplies validation, byte
+comparison, search and decimal output. The group imports WebSpan from
+the lead's unmodified types.lsrk and uses a private join for the other
+rows. K consumes optional handles or byte offsets instead of retaining
+references to the producer's tables.
+
+[Observed] Joining the admission, refusal and accounting modules verified
+198 sites and left 97 checks on both targets. The checks cover runtime
+ranges, scalar arithmetic and storage indexing. A second filtered Rust
+run observed 20 K entries and again passed 29 tests with three ignored.
+The new refusal ordinal table is separately exercised, outside that run.

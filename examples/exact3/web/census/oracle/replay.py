@@ -31,6 +31,28 @@ def replay(row):
         events,live,mixed,settled,msg = args
         head = f'var marks: FixedArray[u8,{max(1,len(settled)//2)}]=fixed_new()\n'
         return head + writer(f'web_census_finish(data: {raw(events)}, live: {live}, mixed: {mixed}, edit settled: marks.as_mut_slice(), edit dst: dst.as_mut_slice())',bytes.fromhex(msg),f' and marks.as_slice().eq_at(0,{raw(settled)})')
+    if op in ['data','account']:
+        word,msg = args
+        arg = 'word' if op=='data' else 'name'
+        return writer(f'web_census_{op}({arg}: {raw(word)}, edit dst: dst.as_mut_slice())',bytes.fromhex(msg))
+    if op == 'region':
+        edges,parent,arm,answer = args
+        return f'return web_census_repeated(edges: {raw(edges)},parent: {parent},arm: {arm})=={answer}'
+    if op == 'omitted':
+        keep,sites,answer = args
+        return f'return web_census_omitted(keep: {keep},sites: {raw(sites)})=={answer}'
+    if op == 'compile':
+        key,msg,fix,paths,which,answer = args
+        prefix = f'let text={raw(msg)}\nlet code=web_census_compile_refusal(id: b"{key}",message: text,fix: {raw(fix)},paths: {raw(paths)})\n'
+        if key == 'app-auth-required':
+            return prefix+'if (code>>32)!=3: return false\n'+writer(
+                'web_census_account(name: text.tail(as_u32(code)),edit dst: dst.as_mut_slice())',bytes.fromhex(answer))
+        return prefix+f'return (code>>32)=={which} and web_census_equal(a: text.take(as_u32(code)),b: {raw(answer)})'
+    if op == 'refuse':
+        store,order = args
+        indices = order.split(',')
+        checks = ''.join(f' and ids[{i}]=={v}' for i,v in enumerate(indices))
+        return f'var ids: FixedArray[u32,{len(indices)}]=fixed_new()\nreturn web_census_refuse(store: {raw(store)},edit order: ids.as_mut_slice())=={len(indices)}{checks}'
     raise ValueError(op)
 
 

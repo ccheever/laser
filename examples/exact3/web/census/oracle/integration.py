@@ -59,19 +59,22 @@ fn observed(name: &'static str) {
 
 def integrate(work, rust, stage, run, clean, quick):
     tree = work/'reference'
+    if not tree.exists():
+        shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('target','.git'))
     trace = overlay(work,tree,rust,run)
     env = dict(os.environ,WEB_LIB_DIR=str(work),
                NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     runner = []
     if sys.platform.startswith('linux'):
         runner = [sys.executable,'-B',str(Path('../oracle/offline.py').resolve())]
-    packages = [('exact-static-web',[]),('exact-web-routes-check',[])]
+    packages = [('assigned',['--lib','--test','package_admission','--test','mechanism_matrix',
+                 '--test','duo_lab_publication']), ('exact-web-routes-check',[]), ('exact-static-web',[])]
     if quick:
         packages = [('exact-static-web',['--lib','--','census_tests::','author::','admission::'])]
     failed = []
     for package,extra in packages:
         trace.write_text('')
-        cmd = runner+['cargo','test','--offline','--locked','--no-fail-fast','-p',package]+extra
+        cmd = runner+['cargo','test','--offline','--locked','--no-fail-fast','-p',('exact-static-web' if package=='assigned' else package)]+extra
         label = clean(shlex.join(cmd))
         stage['commands'].append(label)
         print(label, flush=True)
@@ -82,14 +85,16 @@ def integrate(work, rust, stage, run, clean, quick):
         totals = collections.Counter()
         sections = re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',log)
         failures = []
+        targets = {}
         for part in sections:
             summaries = re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',part)
             if summaries:
                 passed,errors,ignored = map(int,summaries[-1])
                 totals.update(passed=passed,failed=errors,ignored=ignored)
+                targets[clean(part.splitlines()[0].strip().split(' (')[0])] = [passed,errors,ignored]
                 if errors: failures.append(part)
         counts = collections.Counter(row.split('\t')[-1] for row in trace.read_text().splitlines())
-        stage[package] = dict(totals,exit=p.returncode,observed=dict(sorted(counts.items())))
+        stage[package] = dict(totals,exit=p.returncode,targets=targets,observed=dict(sorted(counts.items())))
         print(package,stage[package],flush=True)
         if p.returncode or not totals['passed'] or not counts['web_census_finish']:
             failed.append(package)

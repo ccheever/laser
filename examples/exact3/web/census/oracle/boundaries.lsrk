@@ -45,3 +45,164 @@ pub fn test_web_census_plan_bounds() -> bool:
 	if web_census_dead(baked: false,dead_length: true,omitted: true): return false
 	if not web_census_dead(baked: true,dead_length: true,omitted: false): return false
 	return web_census_dead(baked: false,dead_length: false,omitted: false)
+
+pub fn test_web_census_bad_paths() -> bool:
+	var dst: FixedArray[u8,12]=fixed_new()
+	if web_check_source(entry: b"a",root: b"/app",name: b"unsaved",edit dst: dst.as_mut_slice())!=12: return false
+	if not dst.as_slice().eq_at(0,b"/app/unsaved"): return false
+	if web_check_source(entry: b"a",root: b"/app/",name: b"unsaved",edit dst: dst.as_mut_slice())!=12: return false
+	if web_check_source(entry: b"z",root: b"",name: b"",edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=122: return false
+	if web_check_source(entry: b"a",root: b"/large",name: b"unsaved",edit dst: dst.as_mut_slice())!= -1: return false
+	if web_check_source(entry: b"\xff",root: b"",name: b"",edit dst: dst.as_mut_slice())!= -2: return false
+	if web_check_session(root: b"/x/app",file: b"/x/app/f")!=0x300000007: return false
+	if web_check_session(root: b"/x/app",file: b"/x/apple/f")!= -1: return false
+	if web_check_session(root: b"\xff",file: b"")!= -2: return false
+	if web_census_warning(b"web.other"): return false
+	return web_census_warning(b"web.ts-check-skipped")
+
+pub fn test_web_census_graph_edges() -> bool:
+	if web_census_repeated(edges: b"",parent: 1,arm: 0)!= -3: return false
+	if web_census_repeated(edges: b"x",parent: 0,arm: 0)!= -3: return false
+	if web_census_repeated(edges: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00",parent: 1,arm: 0)!=0: return false
+	if web_census_repeated(edges: b"\x00\x00\x00\x00\x00\x00\x00\x00\x02",parent: 1,arm: 0)!= -3: return false
+	let rows=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00"
+	return web_census_repeated(edges: rows,parent: 2,arm: 0)==1
+
+pub fn test_web_census_message_errors() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	if web_census_put(edit dst: dst.as_mut_slice(),pos: -1,s: b"")!= -1: return false
+	if web_census_account(name: b"ab",edit dst: dst.as_mut_slice())!= -1: return false
+	if web_census_account(name: b"\xff",edit dst: dst.as_mut_slice())!= -2: return false
+	if web_census_data(word: b"\xff",edit dst: dst.as_mut_slice())!= -2: return false
+	if web_census_data(word: b"?",edit dst: dst.as_mut_slice())!= -1: return false
+	if web_census_reject(kind: 3,site: 0,name: b"",need: b"",error: b"",failed: false,edit dst: dst.as_mut_slice())!= -3: return false
+	if web_census_requirement(index: 9,clock: b"",edit dst: dst.as_mut_slice())!= -3: return false
+	if web_census_requirement(index: 3,clock: b"\xff",edit dst: dst.as_mut_slice())!= -2: return false
+	if web_census_line(text: b"\xff",line: 1)!= -2: return false
+	if web_census_line(text: b"a\nb",line: 0)!=0: return false
+	if web_census_line(text: b"a\nb",line: 1)!=0: return false
+	if web_census_line(text: b"a\nb",line: 2)!=2: return false
+	return web_census_line(text: b"a\nb",line: 3)==3
+
+// Distinguish static validation, the ordered requirement pass, then routing.
+pub fn test_web_census_admit_all() -> bool:
+	let mixed=web_census_admit(snapshot: false,fragment: true,embed: false,live: true,style_candidate: false,root_font: true,scheme: true,unsupported_resource: true,clock: true,sequences: true,module_events: true,modules: false,surface: true,faces: true,keyframes: true,routes: true)
+	if mixed!=1535: return false
+	let snapshot=web_census_admit(snapshot: true,fragment: false,embed: false,live: false,style_candidate: true,root_font: true,scheme: true,unsupported_resource: true,clock: false,sequences: false,module_events: true,modules: true,surface: false,faces: true,keyframes: true,routes: true)
+	if snapshot!=515: return false
+	let plain=web_census_admit(snapshot: false,fragment: false,embed: false,live: false,style_candidate: false,root_font: true,scheme: true,unsupported_resource: true,clock: false,sequences: false,module_events: false,modules: false,surface: false,faces: true,keyframes: true,routes: false)
+	if plain!=512: return false
+	let embedded=web_census_admit(snapshot: false,fragment: false,embed: true,live: false,style_candidate: true,root_font: true,scheme: false,unsupported_resource: false,clock: false,sequences: false,module_events: false,modules: false,surface: false,faces: true,keyframes: true,routes: false)
+	return embedded==129
+
+pub fn test_web_census_static_selection() -> bool:
+	for i in 0..<32:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		let d=(i&8)!=0
+		let e=(i&16)!=0
+		if web_census_surface(present: a,snapshot: b,fragment: c,drawing: d,world: e)!=(a and (b or c or i==1)): return false
+		if web_census_resource(platform: a,world: b,module: c,esm: d,fetched: e)!=(i==0): return false
+		if web_census_binding(inert: a,dataset: b,fixed: c,reads_state: d)!=((i&15)==8): return false
+		let active=i&15
+		if web_census_static(handlers: a,active: b,repeated: c,dead: d)!=(active>=5 and active<=7): return false
+	return true
+
+pub fn test_web_census_hatch_choice() -> bool:
+	if web_census_hatch(present: false,literal: true,web: true)!=0: return false
+	if web_census_hatch(present: true,literal: false,web: true)!=3: return false
+	if web_census_hatch(present: true,literal: true,web: false)!=1: return false
+	return web_census_hatch(present: true,literal: true,web: true)==2
+
+pub fn test_web_census_diagnostic_order() -> bool:
+	if web_census_diagnostics(original: true,command: true,authored: true,node: true,declared: true)!=1: return false
+	if web_census_diagnostics(original: false,command: true,authored: true,node: true,declared: true)!=2: return false
+	if web_census_diagnostics(original: false,command: false,authored: true,node: true,declared: true)!=3: return false
+	if web_census_diagnostics(original: false,command: false,authored: false,node: true,declared: true)!=4: return false
+	if web_census_diagnostics(original: false,command: false,authored: false,node: false,declared: true)!=5: return false
+	if web_census_diagnostics(original: false,command: false,authored: false,node: false,declared: false)!=0: return false
+	if web_census_expression(action: true,command: true,index: 1,first_only: true)!=0: return false
+	if web_census_expression(action: true,command: true,index: 0,first_only: true)!=2: return false
+	if web_census_expression(action: true,command: false,index: 1,first_only: false)!=1: return false
+	if web_census_expression(action: false,command: true,index: 1,first_only: false)!=1: return false
+	if web_census_expression(action: true,command: true,index: 1,first_only: false)!=2: return false
+	if web_census_take(ok: true,value: 2,placeholder: 3)!=2: return false
+	return web_census_take(ok: false,value: 2,placeholder: 3)==3
+
+pub fn test_web_census_diagnostic_labels() -> bool:
+	let text=b"why: replace the unbounded result with literal arms."
+	if not web_census_hint(style: true,resource: true,message: text): return false
+	if web_census_hint(style: false,resource: true,message: text): return false
+	if web_census_hint(style: true,resource: false,message: text): return false
+	if web_census_hint(style: true,resource: true,message: b""): return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let label=b"style `background-color` (binding:0)"
+	if web_census_label(style: true,name: b"background-color",site: b"binding:0",edit dst: dst.as_mut_slice())!=as_i64(label.len): return false
+	if not dst.as_slice().eq_at(0,label): return false
+	if web_census_label(style: false,name: b"a",site: b"b",edit dst: dst.as_mut_slice())!=12: return false
+	if not dst.as_slice().eq_at(0,b"prop `a` (b)"): return false
+	if web_census_label(style: false,name: b"\xff",site: b"b",edit dst: dst.as_mut_slice())!= -2: return false
+	return web_census_label(style: false,name: b"a",site: b"\xff",edit dst: dst.as_mut_slice())== -2
+
+pub fn test_web_census_counters() -> bool:
+	var counts: FixedArray[u64,3]=fixed_new()
+	if not web_census_work(bytes: 7,edit counts: counts.as_mut_slice()): return false
+	if not web_census_work(bytes: 3,edit counts: counts.as_mut_slice()): return false
+	if counts[0]!=10 or counts[1]!=2 or counts[2]!=7: return false
+	if web_census_work(bytes: 1,edit counts: counts.as_mut_slice().take_mut(2)): return false
+	if web_census_work(bytes: 0xffffffffffffffff,edit counts: counts.as_mut_slice()): return false
+	counts[1]=0xffffffffffffffff
+	return not web_census_work(bytes: 0,edit counts: counts.as_mut_slice())
+
+pub fn test_web_census_requirements() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	for i in 0..<9:
+		let n=web_census_requirement(index: i,clock: b"a timer",edit dst: dst.as_mut_slice())
+		if n<=0: return false
+		let s=dst.as_slice().take(as_u32(n))
+		if i==0 and not web_census_equal(a: s,b: b"setRootFontSize on a live standalone document"): return false
+		if i==1 and not web_census_equal(a: s,b: b"setScheme on a live standalone document"): return false
+		if i==2 and not web_census_equal(a: s,b: b"a resource answer or refresh"): return false
+		if i==3 and not web_census_equal(a: s,b: b"a timer"): return false
+		if i==4 and not web_census_equal(a: s,b: b"a sequence clock"): return false
+		if i==5 and not web_census_equal(a: s,b: b"a module event"): return false
+		if i==6 and not web_census_equal(a: s,b: b"a drawing surface"): return false
+		if i==7 and not web_census_equal(a: s,b: b"an external font in an embedded document"): return false
+		if i==8 and not web_census_equal(a: s,b: b"standalone document scope for CSS keyframes"): return false
+	return true
+
+pub fn test_web_census_reject_owners() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let a=web_census_reject(kind: 0,site: 3,name: b"",need: b"clock",error: b"",failed: false,edit dst: dst.as_mut_slice())
+	if not web_census_equal(a: dst.as_slice().take(as_u32(a)),b: b"Plan needs clock"): return false
+	let b=web_census_reject(kind: 1,site: 3,name: b"",need: b"canvas",error: b"missing",failed: true,edit dst: dst.as_mut_slice())
+	if not web_census_equal(a: dst.as_slice().take(as_u32(b)),b: b"Node 3 needs canvas; missing"): return false
+	let c=web_census_reject(kind: 2,site: 0,name: b"slot",need: b"value",error: b"",failed: false,edit dst: dst.as_mut_slice())
+	return web_census_equal(a: dst.as_slice().take(as_u32(c)),b: b"Declaration slot needs value")
+
+pub fn test_web_census_snapshot_messages() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_census_snapshot(route: b"one",detail: b"",failure: false,fix: false,edit dst: dst.as_mut_slice())!=0: return false
+	let a=web_census_snapshot(route: b"one",detail: b"why",failure: true,fix: false,edit dst: dst.as_mut_slice())
+	if not web_census_equal(a: dst.as_slice().take(as_u32(a)),b: b"Data attributes on snapshot route one: why"): return false
+	let b=web_census_snapshot(route: b"one",detail: b"word",failure: false,fix: false,edit dst: dst.as_mut_slice())
+	if not web_census_equal(a: dst.as_slice().take(as_u32(b)),b: b"word on snapshot route one must be constant"): return false
+	let c=web_census_snapshot(route: b"one",detail: b"why",failure: true,fix: true,edit dst: dst.as_mut_slice())
+	return web_census_equal(a: dst.as_slice().take(as_u32(c)),b: b"Make the value constant here or remove one from web.url_states")
+
+pub fn test_web_census_command_keys() -> bool:
+	var ids: FixedArray[u32,5]=fixed_new()
+	let data=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00"
+	if web_census_refuse(store: data,edit order: ids.as_mut_slice().take_mut(4))!= -1: return false
+	if web_census_refuse(store: data,edit order: ids.as_mut_slice())!=5: return false
+	if ids[0]!=6 or ids[1]!=5 or ids[2]!=3 or ids[3]!=7 or ids[4]!=0: return false
+	if web_census_refuse(store: b"",edit order: ids.as_mut_slice())!=0: return false
+	if web_census_refuse(store: b"bad",edit order: ids.as_mut_slice())!= -3: return false
+	if web_census_refuse(store: b"\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",edit order: ids.as_mut_slice())!= -3: return false
+	if web_census_refuse(store: b"\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",edit order: ids.as_mut_slice())!= -3: return false
+	if web_census_refuse(store: b"\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",edit order: ids.as_mut_slice())!= -3: return false
+	if web_census_refuse(store: b"\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff",edit order: ids.as_mut_slice())!= -2: return false
+	if web_census_refuse(store: b"\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff",edit order: ids.as_mut_slice())!= -2: return false
+	return true

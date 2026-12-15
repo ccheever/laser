@@ -36,7 +36,7 @@ def run(*args, reject=False, **opts):
     p = subprocess.run(args, text=True, capture_output=True, **opts)
     if bool(p.returncode) != reject:
         raise RuntimeError(clean(label+'\n'+p.stdout[-2500:]+p.stderr[-5000:]))
-    return p.stdout
+    return p.stdout+p.stderr if reject else p.stdout
 
 
 def stage_sources():
@@ -47,7 +47,9 @@ def stage_sources():
         stage['base'][src.name] = latest
         shutil.copyfile(src,work/src.name)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    source.write_text('\n'.join(Path(name+'.lsrk').read_text() for name in ['common','census']))
+    from stage import stage_records
+    stage_records(work)
+    source.write_text('\n'.join(Path(name).read_text() for name in Path('order').read_text().split()))
     stage['sha256'] = hashlib.sha256(source.read_bytes()).hexdigest()
 
 
@@ -69,10 +71,10 @@ def reference():
 
 
 def harvest(rust):
-    tree = work/'reference'
+    tree = work/'oracle-tree'
     if tree.exists():
         shutil.rmtree(tree)
-    shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('target', '.git'))
+    shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
     with (tree/'web/src/lib.rs').open('a') as f:
         f.write('\n#[cfg(test)] mod census_oracle;\n')
     shutil.copyfile('oracle/harvest.rs', tree/'web/src/census_oracle.rs')
@@ -103,15 +105,8 @@ def replay():
     wasm = work/'replay.wasm'
     run(laser, 'build', src, '--target=wasm32', '--release', '--lean', '-o', wasm)
     stage['wasm'] = json.loads(run('node', 'oracle/wasm.mjs', wasm, str(data['passed'])))
-    stage['refused'] = []
-    for good, bad in [('count<=1', 'count<1'), ('dst.len<why.len', 'dst.len<=why.len'),
-                      ('row.classes==2','row.classes==3'), ('count==recorded','count!=recorded'),
-                      ('not live or mixed','not live and mixed')]:
-        assert program.count(good) == 1
-        src.write_text(program.replace(good, bad)+'\n'+tail)
-        data = json.loads(run(laser, 'test', src, '--json', reject=True))
-        assert not data['ok'] and data['failed']
-        stage['refused'].append(good)
+    from seeds import faults
+    stage['refused'] = faults(program,tail,work,run,laser)
 
 
 def bench(rust):
@@ -133,15 +128,17 @@ def bench(rust):
 
 def main():
     global stage
-    assert mode in ['check', 'k', 'bench', 'harvest', 'replay', 'oracle', 'quick', 'linked']
+    assert mode in ['check', 'k', 'bench', 'harvest', 'replay', 'oracle', 'build', 'quick', 'linked', 'vectors', 'verify']
     stage_sources()
     if mode in ['quick','linked']:
         from integration import integrate
+        stage = report['rung3'] = dict(commands=[])
         return integrate(work,reference(),stage,run,clean,mode=='quick')
     if mode == "oracle": return harvest(reference())
     if mode == 'replay':
         return replay()
     build()
+    if mode in ['build','verify']: return
     stage = report['rung2'] = dict(commands=[])
     if mode != 'k':
         rust = reference()
@@ -150,6 +147,10 @@ def main():
         harvest(rust)
     replay()
     print(stage)
+    if mode == 'check':
+        from integration import integrate
+        stage = report['rung3'] = dict(commands=[])
+        integrate(work,rust,stage,run,clean,False)
 
 
 try:
@@ -158,5 +159,9 @@ except Exception as error:
     report['failures'].append(clean(repr(error)))
     raise
 finally:
-    if mode == 'check':
+    if mode == 'linked':
+        Path('integration.json').write_text(json.dumps(report, indent=2)+'\n')
+    if mode == 'verify':
+        Path('verified.json').write_text(json.dumps(report,indent=2)+'\n')
+    if mode in ['check','vectors']:
         Path('evidence.json').write_text(json.dumps(report, indent=2)+'\n')

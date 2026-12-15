@@ -14,14 +14,14 @@
       "text.lsrk": "006",
       "fields.lsrk": "006"
     },
-    "sha256": "210d5e34ecfa2802a91f3adfd39a35f0c02b1be7f96bfe598b724a97c2a32967",
+    "sha256": "e9187643c0e7dfa0709ce4fe4459b4370b7983f3686653dabeceab21de6428f7",
     "native64": {
-      "approved": 63,
-      "residual": 38
+      "approved": 198,
+      "residual": 97
     },
     "wasm32": {
-      "approved": 63,
-      "residual": 38
+      "approved": 198,
+      "residual": 97
     }
   },
   "rung2": {
@@ -58,5 +58,27 @@
     ]
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "accounting_snapshot": {
+    "commands": [
+      "$LASER verify $WORK/webcensus.lsrk --target=native64 --lean --json",
+      "$LASER verify $WORK/webcensus.lsrk --target=wasm32 --lean --json",
+      "$LASER build $WORK/webcensus.lsrk --release --lean --emit-abi $WORK --static-lib $WORK/libwebcensus.a",
+      "$LASER build $WORK/webcensus.lsrk --release --lean --target=wasm32 -o $WORK/webcensus.wasm"
+    ],
+    "base": {
+      "number.lsrk": "006",
+      "text.lsrk": "006",
+      "fields.lsrk": "006"
+    },
+    "sha256": "210d5e34ecfa2802a91f3adfd39a35f0c02b1be7f96bfe598b724a97c2a32967",
+    "native64": {
+      "approved": 63,
+      "residual": 38
+    },
+    "wasm32": {
+      "approved": 63,
+      "residual": 38
+    }
+  }
 }
