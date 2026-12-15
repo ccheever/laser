@@ -1,0 +1,54 @@
+// Compile this same client against the untouched and the integrated crate.
+use exact_collection_api::*;
+#[allow(dead_code, unused_imports)]
+mod source_client {
+    include!(concat!(
+        env!("RUST_TREE"),
+        "/store/collection-api/tests/source.rs"
+    ));
+    pub fn exercise() {
+        println!("{:?}", convert_one(Scalar::Signed, "-42e0"));
+    }
+}
+#[allow(dead_code, unused_imports)]
+mod ports_client {
+    include!(concat!(env!("S"), "/ports.rs"));
+    fn sweep<T: Record>(_: &Descriptor, _: &[u8]) {}
+    pub fn exercise() {
+        println!("{:?}", SCHEMA.validate());
+        let bad = Descriptor {
+            sources: &[],
+            collections: &[COLLECTION],
+        };
+        println!("{:?}", bad.validate());
+        println!("{:?}", bad.validate_with_local_collections());
+        println!("{:?}", shape_digest_by_field_number(&COLLECTION));
+        let bad_delta = Delta {
+            collection: 10,
+            edit: DeltaEdit::Put(row(1, "a", 1)),
+        };
+        println!("{:?}", bad_delta.validate(&SCHEMA));
+        println!("{:?}", COLLECTION.position(&row(2, "A\0β", -42)));
+        println!("{:?}", SCHEMA.bound(8, 9).map(|c| c.id));
+        println!("{:?}", order_component(&Value::Text("x\0y".into())));
+        cases();
+    }
+}
+
+fn main() {
+    println!("{:?}", digest_id(["example", "123"]));
+    println!("{:?}", origin::collection_id("example", "123"));
+    println!("{:?}", field_key(b"abcdefg", 0x11223344));
+    println!("{}", DescriptorError::DuplicateField(7, 3));
+    println!("{:?}", decode_structure::<Delta>(&[3, 2]));
+    let r = FormatRange::new(1, 2);
+    println!(
+        "{} {} {:?}",
+        r.is_valid(),
+        r.reads(2),
+        FormatRange::check_rollback_compatible(r, FormatRange::new(1, 3))
+    );
+    println!("{}", DurabilityClass::SoleCopyLocal.is_sole_copy());
+    source_client::exercise();
+    ports_client::exercise();
+}

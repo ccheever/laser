@@ -72,3 +72,27 @@ origin=p/"origin.rs"
 origin.write_text(origin.read_text().replace("use sha2::{Digest, Sha256};\n",""))
 lib=p/'lib.rs'
 lib.write_text(lib.read_text().split('fn require(')[0]+(here/'lib.rs').read_text())
+replace_between(evolution,'impl DurabilityClass {','/// Directional','')
+replace_between(evolution,'    pub const fn is_valid','/// Persisted-state','}')
+
+# Instrument the generated ABI only in the scratch adapter. A selected
+# entry returns a neutral result without touching K or the output lease.
+import re,json
+calls=set()
+for file in p.rglob('*.rs'):
+    calls.update(re.findall(r'ca_boundary::ffi::(ca_\w+)\(',file.read_text()))
+binding=boundary/'lib.rs'
+text=binding.read_text()
+for call in sorted(calls):
+    signature=re.search(r'pub fn '+call+r'\(.*?\) -> Result<(\w+), LaserError> \{',text)
+    assert signature,call
+    value={'bool':'false','u32':'0','u64':'0'}[signature[1]]
+    insertion=signature.end()
+    text=text[:insertion]+f'''
+static BYPASS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+if *BYPASS.get_or_init(|| std::env::var("CA_SKIP").as_deref()==Ok("{call}")) {{
+    return Ok({value});
+}}
+'''+text[insertion:]
+binding.write_text(text)
+(s/'entries.json').write_text(json.dumps(sorted(calls)))
