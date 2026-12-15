@@ -1,0 +1,85 @@
+# Game core views
+
+The interface below follows the shared index. It includes planned calls.
+See [coverage.csv](coverage.csv) for implemented scope. The ledger uses
+the brief's physical line counts, which exclude the trailing empty line
+counted by the parent index.
+
+| Owner | State and publication |
+|---|---|
+| Host | View lifetime and id. Lends storage to K, supplies geometry, anchors and game hooks. No view facts enter a save. |
+| View | GcView owns geometry, anchor table, rig slot, cached shot, camera pair and overlay root. GcViewTick borrows the view for a run. A finished shot survives an interrupted overlay comparison per view_machine. Retry replaces the overlay from the beginning. |
+| Sidecar | GcKeptView owns an independent rig snapshot, configuration, publication and step clocks. Transfer checks source boundary and equal saves. Restore checks identity and time before replacing the live sidecar. |
+| History | Owns tick, lifetime, presentation generation, poison, read loans and saves. Around schedules calls to history, the view and host hooks. |
+| Frames and looks | Own world presentation staging, comparison, ordered row changes, dependency rollback and release. View owns its separate overlay. Present proof runs on a detached snapshot. |
+| Audit | Borrows column statistics and emits findings in column order. High amplification precedes sparsity within a column. |
+
+## Interface
+
+| Rust item | K entry | Group | Source |
+|---|---|---|---|
+| function `Sim::advance_around` | `gc_sim_advance_around` | views | src/around.rs#14 |
+| function `Sim::copy_audit` | `gc_sim_copy_audit` | views | src/sim/presentation.rs#5 |
+| function `Sim::present` | `gc_sim_present` | views | src/sim/presentation.rs#41 |
+| function `Sim::present_all` | `gc_sim_present_all` | views | src/sim/presentation.rs#71 |
+| function `Sim::view` | `gc_sim_view` | views | src/sim/presentation.rs#114 |
+| function `Sim::prepare_view` | `gc_sim_prepare_view` | views | src/sim/presentation.rs#121 |
+| function `Sim::looks` | `gc_sim_looks` | views | src/sim/presentation.rs#148 |
+| struct `Size` (width, height) · impl Clone, Copy, Debug, Default, PartialEq, StructuralPartialEq, TrivialClone | `GcSize` | views | src/view.rs#17 |
+| struct `Rect` (x, y, width, height) · impl Clone, Copy, Debug, Default, PartialEq, StructuralPartialEq, TrivialClone | `GcRect` | views | src/view.rs#24 |
+| struct `Insets` (top, right, bottom, left) · impl Clone, Copy, Debug, Default, PartialEq, StructuralPartialEq, TrivialClone | `GcInsets` | views | src/view.rs#33 |
+| enum `Lens` &nbsp; Orthographic (height, shift), Perspective (fov_y, near, shift) · impl Clone, Copy, Debug, PartialEq, StructuralPartialEq, TrivialClone | `GcLens` | views | src/view.rs#58 |
+| function `Lens::orthographic` | `gc_lens_orthographic` | views | src/view.rs#70 |
+| function `Lens::perspective` | `gc_lens_perspective` | views | src/view.rs#79 |
+| function `Lens::with_shift` | `gc_lens_with_shift` | views | src/view.rs#87 |
+| function `Lens::validate` | `gc_lens_validate` | views | src/view.rs#100 |
+| function `Lens::shift` | `gc_lens_shift` | views | src/view.rs#132 |
+| struct `Camera` (pose, lens) · impl Clone, Copy, Debug, PartialEq, StructuralPartialEq, TrivialClone | `GcCamera` | views | src/view.rs#159 |
+| function `Camera::new` | `gc_camera_new` | views | src/view.rs#166 |
+| struct `RigTick` (tick, size, safe, settings) · impl Clone, Copy, Debug, PartialEq, StructuralPartialEq, TrivialClone | `GcRigTick` | views | src/view.rs#175 |
+| function `RigTick::new` | `gc_rig_tick_new` | views | src/view.rs#184 |
+| struct `Shot` (camera, cut, moving) · impl Clone, Copy, Debug, PartialEq, StructuralPartialEq, TrivialClone | `GcShot` | views | src/view.rs#197 |
+| function `Shot::new` | `gc_shot_new` | views | src/view.rs#207 |
+| trait `Rig` | `GcRig (specialize)` | views | src/view.rs#228 |
+| function `Rig::step` | `gc_rig_step` | views | src/view.rs#230 |
+| function `Rig::reframe` | `gc_rig_reframe` | views | src/view.rs#234 |
+| function `Rig::reframe_shot` | `gc_rig_reframe_shot` | views | src/view.rs#239 |
+| function `Rig::cut` | `gc_rig_cut` | views | src/view.rs#246 |
+| function `Rig::clone_rig` | `gc_rig_clone_rig` | views | src/view.rs#248 |
+| struct `KeptView` · impl Clone, Default | `GcKeptView` | views | src/view.rs#332 |
+| function `KeptView::transfer` | `gc_kept_view_transfer` | views | src/view.rs#352 |
+| struct `ViewId` (0) · impl Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd, StructuralPartialEq, TrivialClone | `GcViewId` | views | src/view.rs#381 |
+| struct `View` · impl Default | `GcView` | views | src/view.rs#386 |
+| function `View::lit` | `gc_view_lit` | views | src/view.rs#408 |
+| function `View::linear_scene` | `gc_view_linear_scene` | views | src/view.rs#418 |
+| function `View::check_scene` | `gc_view_check_scene` | views | src/view.rs#424 |
+| function `View::new` | `gc_view_new` | views | src/view.rs#431 |
+| function `View::id` | `gc_view_id` | views | src/view.rs#445 |
+| function `View::resize` | `gc_view_resize` | views | src/view.rs#451 |
+| function `View::size_pixels` | `gc_view_size_pixels` | views | src/view.rs#458 |
+| function `View::scale` | `gc_view_scale` | views | src/view.rs#464 |
+| function `View::with_safe_area` | `gc_view_with_safe_area` | views | src/view.rs#468 |
+| function `View::safe_area` | `gc_view_safe_area` | views | src/view.rs#474 |
+| function `View::set_safe_area` | `gc_view_set_safe_area` | views | src/view.rs#479 |
+| function `View::with_anchor` | `gc_view_with_anchor` | views | src/view.rs#484 |
+| function `View::looks` | `gc_view_looks` | views | src/view.rs#491 |
+| function `View::camera` | `gc_view_camera` | views | src/view.rs#496 |
+| function `View::keep` | `gc_view_keep` | views | src/view.rs#505 |
+| function `View::put_back` | `gc_view_put_back` | views | src/view.rs#517 |
+| function `View::rig_moving` | `gc_view_rig_moving` | views | src/view.rs#551 |
+| function `View::presentation_generation` | `gc_view_presentation_generation` | views | src/view.rs#556 |
+| function `View::cut_rig` | `gc_view_cut_rig` | views | src/view.rs#560 |
+| struct `ViewReport` (added, changed, removed, kept) · impl Clone, Copy, Debug, Default, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcViewReport` | views | src/view.rs#744 |
+| struct `ViewTick` | `GcViewTick` | views | src/view.rs#754 |
+| function `ViewTick::size_points` | `gc_view_tick_size_points` | views | src/view.rs#767 |
+| function `ViewTick::size_pixels` | `gc_view_tick_size_pixels` | views | src/view.rs#772 |
+| function `ViewTick::scale` | `gc_view_tick_scale` | views | src/view.rs#777 |
+| function `ViewTick::safe_area` | `gc_view_tick_safe_area` | views | src/view.rs#781 |
+| function `ViewTick::anchor` | `gc_view_tick_anchor` | views | src/view.rs#786 |
+| function `ViewTick::look` | `gc_view_tick_look` | views | src/view.rs#795 |
+| function `ViewTick::instance` | `gc_view_tick_instance` | views | src/view.rs#800 |
+| function `ViewTick::ordered_instance` | `gc_view_tick_ordered_instance` | views | src/view.rs#807 |
+| function `ViewTick::rig` | `gc_view_tick_rig` | views | src/view.rs#816 |
+| function `ViewTick::clear_rig` | `gc_view_tick_clear_rig` | views | src/view.rs#835 |
+| function `ViewTick::cut_camera` | `gc_view_tick_cut_camera` | views | src/view.rs#841 |
+| function `ViewTick::camera` | `gc_view_tick_camera` | views | src/view.rs#845 |
