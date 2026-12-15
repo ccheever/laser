@@ -114,8 +114,10 @@ def check(name):
         shutil.copy(fields, d)
         info["fields_sha256"] = sha(fields.read_text())
         deps = fields.read_text().replace("pub record ", "record ") + "\n"
-    if name in ("json", "pull", "ignore"):
-        for dep in (["text", "number", "radix", "pull"] if name=="json" else ["text", "radix"] if name=="pull" else ["radix"]):
+    inputs = {"json": ["text", "number", "radix", "pull"],
+              "pull": ["text", "radix"], "ignore": ["radix"]}
+    if name in inputs:
+        for dep in inputs[name]:
             path = Path(dep + ".lsrk")
             shutil.copy(path, d / path.name)
             source = path.read_text()
@@ -133,7 +135,7 @@ def check(name):
     src = d / (name + ".lsrk")
     def join(body):
         lines = (deps + body + "\n" + tests + "\n" + vectors).splitlines()
-        if name=="digest":
+        if name == "digest":
             lines = [l.replace("\t", "  ") for l in lines]
         return "\n".join(l for l in lines if l.strip() and not l.lstrip().startswith("//"))+"\n"
     src.write_text(join(raw))
@@ -180,6 +182,25 @@ def check(name):
     print("Lean", info["rung1"]["native64"], "Wasm", info["wasm32"], flush=True)
 
 
+def upstream_tests(manifest):
+    # Use an isolated copy so that even a write to Cargo.lock cannot
+    # change the shared registry source. Its dev dependencies are optional
+    # for the base replay, which links the unmodified release crate.
+    src = work / "serde_json"
+    shutil.copytree(manifest.parent, src)
+    env = dict(os.environ)
+    if "SERDE_TEST_CARGO_HOME" in env:
+        env["CARGO_HOME"] = env["SERDE_TEST_CARGO_HOME"]
+    suites = ["debug", "map", "regression", "stream", "test"]
+    flags = [arg for name in suites for arg in ("--test", name)]
+    raw = run("cargo", "test", "--manifest-path", src / "Cargo.toml",
+              "--offline", "--locked", *flags, env=env)
+    counts = re.findall(r"test result: ok. (\d+) passed", raw)
+    assert len(counts) == len(suites)
+    report["upstream"] = dict(zip(suites, map(int, counts)))
+    print("upstream", report["upstream"], flush=True)
+
+
 def bulk():
     global commands
     commands = []
@@ -224,6 +245,11 @@ else:
     package, = [p for p in metadata["packages"] if p["name"]=="serde_json"]
     os.environ["BASE_JSON_TESTS"] = str(Path(package["manifest_path"]).parent / "tests")
     report["serde_json"] = package["version"]
+    if sys.argv[1:] == ["upstream"] or (full and "SERDE_TEST_CARGO_HOME" in os.environ):
+        upstream_tests(Path(package["manifest_path"]))
+        if not full:
+            evidence.write_text(json.dumps(report, indent=2)+"\n")
+            sys.exit(0)
     if full:
         run("cargo", "build", *cargo, "--bin", "forms")
         report["derive"] = run(bin_dir / "forms").strip()
@@ -233,7 +259,7 @@ else:
         report["case_tables_verified"] = 2
     print("scratch", work, flush=True)
     for name in requested:
-        if name=="bulk":
+        if name == "bulk":
             bulk()
         else:
             check(name)
