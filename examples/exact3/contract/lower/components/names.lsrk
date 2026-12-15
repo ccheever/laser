@@ -1,0 +1,9 @@
+// The packed key sorts in ContextKey field order.
+@export_abi
+pub fn cl_components_def_name(base: Slice[u8], key: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if key>3 or not cl_text(data: base): return CL_NONE
+  var n=cl_put(edit dst:, pos: 0, part: base)
+  if key>=2: n=cl_put(edit dst:, pos: n, part: b"$pop")
+  if (key&1)!=0: n=cl_put(edit dst:, pos: n, part: b"$a11y")
+  return n
