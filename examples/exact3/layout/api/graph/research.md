@@ -252,3 +252,14 @@ for stock Rust and 387.23 ms for the graph adapter. Median process
 high-water memory was 4,444 and 8,788 KiB respectively. The adapter,
 borrowed views and peer services are included. Shared-host variation
 makes this a baseline only.
+
+## Independent fault sweep
+
+On 2f0700f0 the [fresh kmutate results](oracle/audit-seeds.tsv)
+record 279 refusals and one equivalent comparison across 280 trials.
+There were no timeouts. The growth check runs before the other lifetime
+cases so a broken free link is detected before following it. The
+older results remain available for the archived regression replay.
+Both archives use the same seven production files. The sole surviving
+substitution and the reason it is equivalent are in
+mutation-survivors.tsv.
