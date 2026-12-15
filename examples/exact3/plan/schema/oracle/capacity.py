@@ -1,4 +1,4 @@
-"""Check each emitter with full output, exact fit and every shorter loan."""
+"""Check emitters at full capacity and at each shorter write boundary."""
 import json
 
 def quote(s):

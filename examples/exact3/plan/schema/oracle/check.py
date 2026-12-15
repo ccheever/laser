@@ -1,4 +1,5 @@
 """Build in scratch. The Rust checkout and shared declarations stay read-only."""
+import csv
 import gzip
 import hashlib
 import json
@@ -127,6 +128,26 @@ def replay(name, code, mutations):
         run(2,laser,'test',path,'--json',reject=True)
         report['commands'][-1]['mutation'] = [old,new]
 
+def mutation_record():
+    # This is a consistency check on separate kmutate runs. The routine
+    # suite always reruns its own fifteen mutations as well.
+    path=src/'oracle/mutations.tsv'
+    lines={p.name:p.read_text().splitlines() for p in src.glob('*.lsrk')}
+    with path.open() as stream:
+        faults=list(csv.DictReader(stream,delimiter='\t',quoting=csv.QUOTE_NONE))
+    with (src/'mutation-survivors.tsv').open() as stream:
+        notes=list(csv.DictReader(stream,delimiter='\t',quoting=csv.QUOTE_NONE))
+    key=lambda f:tuple(f[k] for k in ('file','line','was','became'))
+    assert all(n['reason'] for n in notes)
+    assert sorted(map(key,notes))==sorted(key(f) for f in faults if f['result']=='SURVIVED')
+    for f in faults:
+        assert f['result'] in ('refused','SURVIVED')
+        assert lines[f['file']][int(f['line'])-1].strip()==f['source']
+    counts={p:sum(f['file']==p for f in faults) for p in lines}
+    assert all(n or p=='cursor.lsrk' for p,n in counts.items())
+    return dict(seeded=counts,refused=len(faults)-len(notes),equivalent=len(notes),
+                sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+
 def main():
     if not emit_only:
         report['rustc'] = run(1,'rustc','--version',cwd=rust).strip()
@@ -220,6 +241,7 @@ def main():
     report['pins_sha256'] = {p:hashlib.sha256((rust/p).read_bytes()).hexdigest() for p in report['files']}
     report['rust_lines']={p:(rust/p).read_bytes().count(b'\n') for p in report['files']}
     report['compiler_sha256'] = hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+    report['separate_kmutate_runs']=mutation_record()
     report['ok'] = True
 
 try:

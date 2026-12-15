@@ -29,6 +29,8 @@ def validation_cases():
     lines.append(r'''
 pub fn test_plan_integer_types() -> bool:
 	facets no_gc, fuel
+	if plan_schema_uint(s: b"", start: 0, stop: 0)!=4294967296: return false
+	if plan_schema_uint(s: b"4294967297", start: 0, stop: 10)!=4294967296: return false
 	if plan_schema_uint(s: b"12x", start: 0, stop: 3)!=4294967296: return false
 	if plan_schema_uint(s: b"+4294967295", start: 0, stop: 11)!=4294967295: return false
 	if plan_schema_choice(s: b"0..=1", a: 0, b: 5, last: false): return false
@@ -51,6 +53,11 @@ pub fn test_plan_integer_types() -> bool:
     limit(dict(schema,enums={'A':[str(i) for i in range(256)]}),7)
     limit(dict(schema,opcodes=[dict(name=str(i),operands=[]) for i in range(256)]),8)
     limit(dict(schema,opcodes=[dict(name=str(i),operands=[]) for i in range(255)]),0)
+    for count in (255,256):
+        limit(dict(schema,stdlib=[dict(name=str(i),params=[],returns='bool') for i in range(count)]),0 if count==255 else 9)
+    limit(dict(schema,stdlib=[dict(name='F',params=None,returns='bool')]),9)
+    limit(dict(schema,stdlib=[dict(name='F',params=['"a b"'],returns='bool')]),0)
+    limit(dict(schema,opcodes=[dict(name='F',operands=[],format_extension=42)]),8)
     bad=copy.deepcopy(schema)
     bad['tables'][0]['paginated_extension']=1
     limit(bad,5)
