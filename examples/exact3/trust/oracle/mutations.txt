@@ -43,3 +43,10 @@ verify_1206|    var gap: u32=66|    var gap: u32=2
 verify_1237|if size==32: return TRUST_UNKNOWN|if size==31: return TRUST_UNKNOWN
 verify_1245|if size==32: return TRUST_UNKNOWN|if size==33: return TRUST_UNKNOWN
 verify_1300|  if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)<NL>  if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)|  if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)<NL>  if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)
+private|if (data.len&63)!=0: return false|if (data.len&63)!=0: return true
+private|if state.len!=8 or (before&63)!=0: return false|if state.len!=8: return false
+private|if not last and ((as_u64(data.len)+64)&127)!=0: return false|if not last and ((as_u64(data.len)+64)&127)!=0: return true
+private|if ((before+64)&127)!=0: return false|if ((before+64)&127)!=0: return true
+private|if not last and (data.len&127)!=0: return false|if not last and (data.len&127)!=0: return true
+private|if need>2: return 255|if need>3: return 255
+private|if left>0:|if left>1:

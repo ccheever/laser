@@ -56,7 +56,7 @@ elif phase == "build":
     data["replay"] = dict(
         command=command, three_arm_passed=int(arms[1]), wasm_passed=wasm,
         vectors=int(re.search(r"(\d+) vector operations", log)[1]),
-        differential=lines("comparisons", "draws,", "distinct verifier calls", "origins passed"))
+        differential=lines("comparisons", "draws,", "distinct verifier calls", "origins passed", "matched Rust on"))
 elif phase == "mutate":
     killed = log.count("mutation refused")
     assert killed > 0 and "survived" not in log
@@ -69,7 +69,7 @@ elif phase == "integrate":
     assert totals["passed"] > own and f"{own} passed; 0 failed" in log
     data["rungs"]["3"] = dict(command=command, crate=crate, crate_passed=own, dependent=dependent,
                               dependent_passed=totals["passed"] - own, ignored=totals["ignored"],
-                              public_interface=lines("public state comparisons", "generated metadata sets", "public rows compared"))
+                              public_interface=lines("public state comparisons", "generated metadata sets", "public rows compared", "public 2^32+77"))
 else:
     raise ValueError(phase)
 path.write_text(json.dumps(data, indent=2) + "\n")
