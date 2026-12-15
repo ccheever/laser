@@ -1,0 +1,2 @@
+file	line	was	became	reason
+redirect.lsrk	46	false	true	loc_canonical reads legacy only in (not legacy and not frag). ce_resolve always passes frag=true.

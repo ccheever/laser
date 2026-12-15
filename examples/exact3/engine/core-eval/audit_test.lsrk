@@ -1,0 +1,154 @@
+// Independent boundary cases for the state observed across calls.
+pub fn test_ce_empty_size() -> bool:
+	let empty=ce_size(s: b"\x0e\x00\x00\x00\x00", at: 0)
+	if empty.depth!=0 or empty.nodes!=1: return false
+	var child=empty
+	child.nodes=16777216
+	var some=ce_collection_size(5)
+	var list=ce_collection_size(14)
+	if ce_add(edit parent: some, child:)!=0 or ce_add(edit parent: list, child:)!=12: return false
+	var state: FixedArray[u64, 5]=fixed_new()
+	if ce_budget(edit state: state.as_mut_slice(), op: 0, value: b"")!=0: return false
+	if state[4]!=67108864: return false
+	var short: FixedArray[u64, 4]=fixed_new()
+	return ce_budget_add(edit state: state.as_mut_slice(), child: short.as_slice())==CE_SPACE
+
+pub fn test_ce_callback_errors() -> bool:
+	var f=ce_frame(n: 0, limit: 4, depth: 0)
+	var mem: FixedArray[u32, 24]=fixed_new()
+	var h: FixedArray[u8, 64]=fixed_new()
+	var steps: FixedArray[u64, 2]=fixed_new()
+	var w=ce_writer(64)
+	f.op=39
+	f.cp=21
+	f.lp=6
+	mem[12]=4
+	if ce_callback(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=1: return false
+	f.sp=1
+	mem[17]=49
+	h[0]=14
+	h[1]=1
+	h[5]=3
+	mem[15]=5
+	mem[0]=5
+	w.pos=6
+	return ce_resume(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice())==4
+
+pub fn test_ce_call_failures() -> bool:
+	if ce_calendar_key(s: b"\x02\x0a\x00\x00\x002000-02-29", p: 0)==CE_BAD: return false
+	if ce_calendar_key(s: b"\x02\x0a\x00\x00\x001900-02-29", p: 0)!=CE_BAD: return false
+	if ce_calendar_key(s: b"\x02\x0a\x00\x00\x002023-02-29", p: 0)!=CE_BAD: return false
+	if ce_calendar_key(s: b"\x02\x0a\x00\x00\x002024/02-29", p: 0)!=CE_BAD: return false
+	if ce_calendar_key(s: b"\x02\x0a\x00\x00\x002024-02/29", p: 0)!=CE_BAD: return false
+	let sign=ce_dec_read_decimal(s: b"-", single: false)
+	if sign.status!=2: return false
+	var f=ce_frame(n: 0, limit: 2, depth: 0)
+	var mem: FixedArray[u32, 8]=fixed_new()
+	var aux: FixedArray[u32, 2]=fixed_new()
+	var h: FixedArray[u8, 8]=fixed_new()
+	var w=ce_writer(8)
+	f.detail=1
+	return ce_write_call(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, tmp: b"", aux: aux.as_slice(), n: CE_SPACE)==CE_SPACE
+
+pub fn test_ce_comparison_modes() -> bool:
+	let zero=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let neg=b"\x00\x00\x00\x00\x00\x00\x00\x00\x80"
+	if ce_equal(a: zero, b: neg, bits: true)!=0 or ce_equal(a: zero, b: neg, bits: false)!=1: return false
+	if ce_equal(a: b"\x01\x01", b: b"\x01\x00", bits: false)!=0: return false
+	var f=ce_frame(n: 0, limit: 2, depth: 0)
+	var mem: FixedArray[u32, 8]=fixed_new()
+	var h: FixedArray[u8, 16]=fixed_new()
+	var steps: FixedArray[u64, 2]=fixed_new()
+	var w=ce_writer(16)
+	f.op=25
+	f.sp=2
+	if ce_expression(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=0: return false
+	return f.sp==1 and mem[0]==3
+
+pub fn test_ce_format_table() -> bool:
+	let args=b"\x0e\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x03\x00\x00\x00iso\x02\x02\x00\x00\x00en"
+	let table=b"\x02\x00\x00\x00en\x01\x00\x00\x00x"
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if ce_format_plan(f: 29, args:, tables: table, edit dst: dst.as_mut_slice())!=10: return false
+	if not ce_match(s: dst.as_slice(), t: b"1970-01-01", i: 0): return false
+	return ce_format_plan(f: 29, args:, tables: table.take(5), edit dst: dst.as_mut_slice())==CE_BAD
+
+pub fn test_ce_list_origins() -> bool:
+	var mem: FixedArray[u32, 32]=fixed_new()
+	var state: FixedArray[u64, 21]=fixed_new()
+	var idx: FixedArray[u32, 4]=fixed_new()
+	let input=b"\x0e\x01\x00\x00\x00\x0e\x01\x00\x00\x00\x03\x0e\x00\x00\x00\x00"
+	let flattened=b"\x0e\x01\x00\x00\x00\x03"
+	if not ce_list_handles(op: 11, input:, result_bytes: flattened, idx: idx.as_slice(), edit mem: mem.as_mut_slice(), edit state: state.as_mut_slice()): return false
+	if ce_origin(state: state.as_slice(), mem: mem.as_slice(), at: 21)!=10: return false
+	idx[0]=5
+	let flat=b"\x0e\x01\x00\x00\x00\x03\x0e\x00\x00\x00\x00"
+	if not ce_list_handles(op: 10, input: flat, result_bytes: flattened, idx: idx.as_slice(), edit mem: mem.as_mut_slice(), edit state: state.as_mut_slice()): return false
+	if ce_origin(state: state.as_slice(), mem: mem.as_slice(), at: 16)!=5: return false
+	var small: FixedArray[u32, 4]=fixed_new()
+	let empty=b"\x0e\x00\x00\x00\x00\x0e\x00\x00\x00\x00"
+	return ce_list_handles(op: 10, input: empty, result_bytes: empty.take(5), idx: idx.as_slice(), edit mem: small.as_mut_slice(), edit state: state.as_mut_slice())
+
+pub fn test_ce_clone_modes() -> bool:
+	var f=ce_frame(n: 0, limit: 4, depth: 0)
+	f.track=true
+	var mem: FixedArray[u32, 32]=fixed_new()
+	var idx: FixedArray[u32, 2]=fixed_new()
+	let h=b"\x0e\x02\x00\x00\x00\x03\x04\x00\x00\x00\x00\x00\x00\x00\xf0\x3f"
+	mem[1]=7
+	if not ce_clones(edit f:, edit mem: mem.as_mut_slice(), h:, idx: idx.as_slice(), id: 24, dst: 16, result_bytes: b"\x05\x03"): return false
+	if f.aliases!=3 or mem[30]!=5: return false
+	if not ce_clones(edit f:, edit mem: mem.as_mut_slice(), h:, idx: idx.as_slice(), id: 36, dst: 18, result_bytes: b"\x0e\x01\x00\x00\x00\x04"): return false
+	if f.aliases!=6 or mem[27]!=6: return false
+	if not ce_clones(edit f:, edit mem: mem.as_mut_slice(), h: b"\x02\x01\x00\x00\x00x", idx: idx.as_slice(), id: 1, dst: 24, result_bytes: b"x"): return false
+	return f.aliases==6
+
+pub fn test_ce_mark_and_resume() -> bool:
+	var mem: FixedArray[u32, 48]=fixed_new()
+	var state: FixedArray[u64, 21]=fixed_new()
+	var steps: FixedArray[u64, 8]=fixed_new()
+	var plan: FixedArray[u8, 24]=fixed_new()
+	var h: FixedArray[u8, 64]=fixed_new()
+	var tmp: FixedArray[u8, 16]=fixed_new()
+	var aux: FixedArray[u32, 4]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	steps[0]=0x10009
+	steps[2]=5
+	steps[4]=40
+	state[1]=3
+	for i in 0..<3:
+		var n: u32=0
+		if i==2: n=1
+		let none=b"\x03"
+		let reply=none.take(n)
+		let x=ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply:, edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+		if i==0 and x!=164: return false
+		if i==1 and x!=109: return false
+		if i==2 and x!=0: return false
+	return state[20]==3 and ce_origin(state: state.as_slice(), mem: mem.as_slice(), at: 8)==6
+
+pub fn test_ce_join_rejections() -> bool:
+	var buf: FixedArray[u8, 8]=fixed_new()
+	var progress: FixedArray[u32, 1]=fixed_new()
+	if ce_join(s: b"\x0d\x00\x00\x00\x00", sep: b"", initial: 0, limit: 8, edit dst: buf.as_mut_slice(), edit progress: progress.as_mut_slice())!=CE_BAD: return false
+	return ce_join(s: b"\x0e\x00\x00\x00\x00", sep: b"\xff", initial: 0, limit: 8, edit dst: buf.as_mut_slice(), edit progress: progress.as_mut_slice())==CE_BAD
+
+pub fn test_ce_day_limit() -> bool:
+	if ce_wall(x: 0.0, offset: -1080.0)!= -64800000.0: return false
+	var buf: FixedArray[u8, 9]=fixed_new()
+	var index: FixedArray[u32, 39]=fixed_new()
+	if not ce_fields(s: CE_EN, edit index:): return false
+	var w=ce_writer(64)
+	let day=ce_date(0.0)
+	if ce_day(edit dst: buf.as_mut_slice(), edit w:, s: CE_EN, index:, date: day, today: day, mode: 1, time: 17): return false
+	return w.err==CE_SPACE
+
+pub fn test_ce_schema_edges() -> bool:
+	var buf: FixedArray[u8, 32]=fixed_new()
+	var tmp: FixedArray[u8, 32]=fixed_new()
+	if ce_json_get(s: b"", at: 0, key: 114, edit tmp: tmp.as_mut_slice())!=CE_BAD: return false
+	if ce_json_get(s: b"{", at: 0, key: 114, edit tmp: tmp.as_mut_slice())!=CE_BAD: return false
+	let v=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+	if ce_typed(v:, schema: b"{}", start: 0, edit dst: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=6: return false
+	return ce_match(s: buf.as_slice(), t: b"5e-324", i: 0)

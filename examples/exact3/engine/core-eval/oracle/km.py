@@ -7,7 +7,7 @@ if route:
     root=Path('vendor/core-route')
     parts=[re.sub('^(from .*|@export_abi)$','',(root/(s+'.lsrk')).read_text(),flags=re.M)
             for s in (root/'order').read_text().split()]
-    parts.append(Path('redirect.lsrk').read_text())
+    parts.extend(Path(p).read_text() for p in ('redirect.lsrk','redirect_test.lsrk'))
 else:
     parts=[Path(s).read_text() for s in Path('modules').read_text().split()]
     parts.append(Path('oracle/wire.lsrk').read_text())

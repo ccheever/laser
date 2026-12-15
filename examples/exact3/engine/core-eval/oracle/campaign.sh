@@ -2,7 +2,7 @@
 # the environment needs to be sourced again in the child command.
 set -eu
 source oracle/env.sh
-directory="$S/campaign"
+directory="${KMUTATE_OUT:-$S/campaign}"
 mkdir -p "$directory"
 if [[ $# == 0 ]]; then
   set -- *.lsrk vendor/route/codec.lsrk
