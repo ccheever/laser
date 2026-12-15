@@ -170,7 +170,7 @@ h.extend([v.x,v.y,v.z,q.x,q.y,q.z,q.w].map(f32::to_bits));''')
 fixture=fixture.replace('h.raw(&prev.to_le_bytes());','').replace('h.finish()','port_ffi::st_digest_tick(prev,&h).unwrap()')
 fixture=body(fixture,'pub fn digest_600(','''let demo=port_ffi::st_demo().unwrap();
 let mut sim=Sim::new::<SteerDemo>((),demo.seed,Identity::default()).unwrap();
-sim.step(demo.ticks);
+sim.step(u64::from(demo.ticks));
 let digest=sim.world().resource::<SteerDigest>().0;
 digest''')
 (examples/'support').mkdir(exist_ok=True)
