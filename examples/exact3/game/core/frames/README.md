@@ -67,7 +67,10 @@ ownership and reclamation.
 
 Source the coordinator environment to supply LASER, LASER_LEAN_CHECK,
 K_PIN and the pinned Rust toolchain. Use a shell with Python 3, Node
-and Cargo on PATH and the locked dependencies cached. From this
+and Cargo on PATH and the locked dependencies cached. Core's registration
+test also needs Bun at least as new as the reference packageManager
+pin. The adapter checks the game's documented versioned install under
+HOME first and otherwise uses PATH. From this
 directory run the following commands with RUST_TREE pointing at the
 reference checkout for the second command.
 
@@ -103,5 +106,5 @@ mutation commands and the limits of the implementation.
 The port contains 700 production K lines. Separate scaffolding comprises
 366 lines of Rust harvesters, 1,086 lines of K tests and private providers,
 584 lines of Python, 18 lines of JavaScript and a 35-line shell entry.
-The adapter directory adds 443 lines of Rust, Python and shell. Counts
+The adapter directory adds 449 lines of Rust, Python and shell. Counts
 exclude generated bindings, vectors and upstream fixtures.
