@@ -3,6 +3,13 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("caret face","if not caret:", "if true:","test_lx_paint_boundaries"),
+    ("paint_actions","if role:","if false:","test_lx_paint_boundaries"),
+    ("paint_actions","if scrolls:","if true:","test_lx_paint_boundaries"),
+    ("display","if not secure:","if false:","test_lx_paint_boundaries"),
+    ("label_next","depth>stack.len","depth>=stack.len","test_lx_paint_boundaries"),
+    ("face","if empty:","if true:","test_lx_paint_boundaries"),
+    ("paragraph","else if heading:","else if true:","test_lx_paint_boundaries"),
     ("reveal","within+height>offset+port","true","test_lx_host_boundaries"),
     ("strike","if tag<4:", "if false:","test_lx_host_boundaries"),
     ("finish_pass","if step!=2:","if true:","test_lx_host_boundaries"),

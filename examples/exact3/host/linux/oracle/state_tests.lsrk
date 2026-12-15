@@ -579,3 +579,28 @@ pub fn test_lx_host_boundaries() -> bool:
   if lx_keep_picture(bytes: b"a",ends: ends.as_slice(),ids: ids.as_slice(),key: b"a"): return false
   ids[0]=1
   return not lx_keep_picture(bytes: b"a",ends: ends.as_slice(),ids: ids.as_slice(),key: b"")
+
+pub fn test_lx_paint_boundaries() -> bool:
+  facets fuel
+  if lx_paint_actions(role: true,text: true,delegated: false,reachable: false,inert: false,scrolls: false)!=1: return false
+  if lx_paint_actions(role: false,text: true,delegated: false,reachable: false,inert: false,scrolls: false)!=10: return false
+  var bytes: FixedArray[u8,2]=fixed_new()
+  if lx_display(value: b"ab",placeholder: b"",secure: false,edit dst: bytes.as_mut_slice())!=2: return false
+  if not bytes.as_slice().eq_at(0,b"ab"): return false
+  var stack: FixedArray[u32,1]=fixed_new()
+  stack[0]=0xffffffff
+  if lx_label_next(stack: stack.as_slice(),depth: 1)!=8589934591: return false
+  if lx_label_next(stack: stack.as_slice(),depth: 2)!=0: return false
+  var ranks: FixedArray[u64,2]=fixed_new()
+  if lx_children(ranks: ranks.as_slice(),edit order: stack.as_mut_slice()): return false
+  var r: FixedArray[i32,4]=fixed_new()
+  r[2]=20
+  r[3]=18
+  var d: FixedArray[i32,9]=fixed_new()
+  if lx_face(role: 3,rect: r.as_slice(),ink: 1,alpha: 255,empty: false,caret: true,valued: true,value: 0,width: 0,edit dest: d.as_mut_slice())!=0xffffffff: return false
+  if lx_face(role: 1,rect: r.as_slice().take(3),ink: 1,alpha: 255,empty: false,caret: true,valued: true,value: 0,width: 0,edit dest: d.as_mut_slice())!=0xffffffff: return false
+  if lx_face(role: 1,rect: r.as_slice(),ink: 1,alpha: 255,empty: false,caret: true,valued: true,value: 0,width: 0,edit dest: d.as_mut_slice().take_mut(8))!=0xffffffff: return false
+  if lx_face(role: 1,rect: r.as_slice(),ink: 1,alpha: 255,empty: false,caret: true,valued: false,value: 0,width: 20,edit dest: d.as_mut_slice())!=3: return false
+  if d[1]!= -6 or d[3]!=1 or d[5]!=15: return false
+  if lx_caret(left: 4,width: 12,end: 21,caret: false)!=4: return false
+  return lx_paragraph(font: false,heading: false,size: 0,title: 0x42000000,w: 21)==4294967317

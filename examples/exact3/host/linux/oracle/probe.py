@@ -7,7 +7,7 @@ import sys
 
 groups={
     'host':('session','host_boundaries host_choices pass_limit session_requests publication session turn pictures paint_limits'),
-    'paint':('progress','geometry paint_order walk faces paint_limits session_requests'),
+    'paint':('progress','paint_boundaries geometry paint_order walk faces paint_limits session_requests'),
     'answer':('reply','mail once reply_bounds'),
     'bdf':('atlas','compile bdf_refusal bdf_edges'),
     'typing':('edit','edits device stroke tab'),
