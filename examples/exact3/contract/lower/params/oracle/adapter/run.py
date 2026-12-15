@@ -108,6 +108,10 @@ subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_
                cwd=overlay,check=True)
 flags=f'-L dependency={work} --extern cl_ffi={ffi}'
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
+# The CLI explicitly distinguishes source directories from paths with
+# a "target" component. Use the same fixture root as the Rust control.
+if 'LANE_ROOT' in env:
+    env['TMPDIR']=str(Path(env['LANE_ROOT'])/'scratch')
 suites={}
 for name in ['contract-lower','exact-core-eval','contract']:
     cmd=['cargo','test','--offline','--locked','-p',name]

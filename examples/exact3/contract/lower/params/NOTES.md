@@ -25,3 +25,28 @@ first value, unknown, ambiguous and repeated value. The following
 three words are declaration index and diagnostic start and end.
 Keep the line's ordinal to recover its span. Release both slices when
 the borrowed generation ends. Capacity failure invalidates the batch.
+
+## Aggregate inputs at 92c231f1b
+
+The unchanged lead assemble() returned 66 paths, 19 in this directory.
+Its release build stopped at LSR0101, LSR0102, LSR0107 and LSR0105.
+The 13 locations are in locales/intersect, term/code, assets/bundled,
+assets/sounds and sources/root_names. No location is in params.
+
+For the lead, please load the omitted dependencies once. Adding these
+ten paths ahead of types.lsrk in scratch made the same aggregate verify
+with 2,933 of 5,196 sites certified. This list follows those four
+groups' standalone joins. It adds no shared record fields.
+
+```
+vendor/base/number.lsrk
+vendor/plan/types.lsrk
+vendor/plan/reader.lsrk
+vendor/plan/code/layout.lsrk
+vendor/plan/code/decode.lsrk
+assets/vendor/plan/paths.lsrk
+assets/vendor/base/004/digest.lsrk
+sources/vendor/base/table.lsrk
+sources/vendor/types/shared.lsrk
+sources/vendor/types/url.lsrk
+```
