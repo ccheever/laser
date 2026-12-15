@@ -9,7 +9,7 @@ fn capture_why(report:&LookReport, target:&LookTarget)->VisibilityVerdict{
         RejectedByProducer{..}=>(1,0,0.0),
         ZeroExtent{..}=>(2,0,0.0),
         OffScreen{edges:e,..}=>(3,e.left as u32+2*e.right as u32+4*e.top as u32+8*e.bottom as u32,0.0),
-        LikelyOccluded{by,depth_delta,..}=>(4,report.seen.iter().position(|s|&s.owner==by).unwrap() as u32,*depth_delta),
+        LikelyOccluded{by,depth_delta,..}=>(4,u32::try_from(report.seen.iter().position(|s|&s.owner==by).unwrap()).unwrap(),*depth_delta),
         AbsentFromReport=>(5,0,0.0),
     };
     let mut row=vec![code];
@@ -27,7 +27,7 @@ fn why_invisible(report:&LookReport,target:&LookTarget)->VisibilityVerdict{
         first.placed.rect=[0.0,0.0,100.0,100.0];
         first.placed.depth=0.5;
         test.seen.truncate(2);
-        for (layer,depth,right) in [(1,0.3,98.0),(0,0.6,97.99),(0,0.500005,100.0),(0,0.6,98.0)]{
+        for (layer,depth,right) in [(1,0.3,98.0),(0,0.6,97.99),(0,0.500005,100.0),(0,0.5f32+1e-5,100.0),(0,f32::from_bits((0.5f32+1e-5).to_bits()+1),100.0),(0,0.6,98.0)]{
             test.seen[1].placed=exact_game_render_core::Placed::new([0.0,0.0,right,100.0],depth).layer(layer);
             capture_why(&test,&target);
         }

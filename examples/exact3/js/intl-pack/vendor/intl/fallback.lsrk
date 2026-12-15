@@ -1,0 +1,266 @@
+// ICU4X likely subtags are three ZeroMaps with fixed-width keys and
+// values. Parent keys are VarZeroVec16. Keep offsets into the blob.
+const INTL_UND: u64=0x646e75
+
+fn intl_part(src: Slice[u8], at, n: u32) -> u64:
+	facets no_gc, fuel
+	var word: u64=0
+	for i in 0..<n:
+		word=word|(as_u64(src[at+i])<<(i*8))
+	return word
+
+fn intl_subtag(src: Slice[u8], edit c: IntlCursor) -> u64:
+	facets no_gc, fuel
+	let start=c.at
+	while c.at<src.len:
+		if src[c.at]==45: break
+		c.at=c.at+1
+	let n=c.at-start
+	if c.at<src.len: c.at=c.at+1
+	if n==0 or n>8:
+		c.err=1
+		return 0
+	return intl_part(src:, at: start, n:)
+
+fn intl_tag(src: Slice[u8]) -> IntlTag:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	let language=intl_subtag(src:, edit c:)
+	var tag=IntlTag(lang: language, script: 0, region: 0, variant: 0, sd: 0)
+	while c.at<src.len:
+		let p=intl_subtag(src:, edit c:)
+		if p==117:
+			let key=intl_subtag(src:, edit c:)
+			if key==0x6473: tag.sd=intl_subtag(src:, edit c:)
+			break
+		if (p>>24)==0:
+			tag.region=p
+		else:
+			if (p>>32)==0 and (p&255)>=65 and (p&255)<=90:
+				tag.script=p
+			else:
+				tag.variant=p
+	return tag
+
+fn intl_append_part(edit dst: Slice[u8], at: u32, part: u64) -> u32:
+	facets no_gc, fuel
+	if part==0: return at
+	var pos=at
+	if pos!=0:
+		dst[pos]=45
+		pos+=1
+	var v=part
+	while v!=0:
+		dst[pos]=as_u8(v)
+		v=v>>8
+		pos+=1
+	return pos
+
+fn intl_render_tag(tag: IntlTag, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at=intl_append_part(edit dst:, at: 0, part: tag.lang)
+	at=intl_append_part(edit dst:, at:, part: tag.script)
+	at=intl_append_part(edit dst:, at:, part: tag.region)
+	at=intl_append_part(edit dst:, at:, part: tag.variant)
+	if tag.sd!=0:
+		at=intl_append_part(edit dst:, at:, part: 0x64732d75)
+		at=intl_append_part(edit dst:, at:, part: tag.sd)
+	return at
+
+fn intl_data_at(src: Slice[u8], index: Slice[u32], hash: u32) -> u32:
+	facets no_gc, fuel
+	let start=intl_find(src:, index:, hash:)
+	if start==INTL_NONE: return 0
+	let id=intl_lookup(src:, start:, locale: b"und", attr: b"", prefix: false)
+	if id>=index[0]: return 0
+	return index[id+2]
+
+fn intl_tables(src: Slice[u8], index: Slice[u32], edit t: IntlTables) -> bool:
+	facets no_gc, fuel
+	let likely=intl_data_at(src:, index:, hash: 1279452765)
+	let parent=intl_data_at(src:, index:, hash: 1300102813)
+	if likely==0 or parent==0: return false
+	var c=IntlCursor(at: likely, err: 0)
+	let length=intl_length(src:, edit c:)
+	let limit=c.at+length
+	t.script_keys=intl_span(src:, edit c:, text: false)
+	let a=c.at-t.script_keys
+	t.scripts=a/7
+	t.script_values=intl_span(src:, edit c:, text: false)
+	if a%7!=0 or c.at-t.script_values!=t.scripts*3: return false
+	t.region_keys=intl_span(src:, edit c:, text: false)
+	let b=c.at-t.region_keys
+	t.regions=b/6
+	t.region_values=intl_span(src:, edit c:, text: false)
+	if b%6!=0 or c.at-t.region_values!=t.regions*4: return false
+	t.lang_keys=intl_span(src:, edit c:, text: false)
+	let d=c.at-t.lang_keys
+	t.langs=d/3
+	t.lang_values=intl_span(src:, edit c:, text: false)
+	if d%3!=0 or as_u64(c.at-t.lang_values)!=as_u64(t.langs)*7: return false
+	if c.err!=0 or c.at>limit or limit-c.at<10: return false
+	c.at=parent
+	let size=intl_length(src:, edit c:)
+	let end=c.at+size
+	t.parent_keys=intl_span(src:, edit c:, text: false)
+	let n=c.at-t.parent_keys
+	if n==1: return false
+	if n>0: t.parents=as_u32(src.read_u16_le(t.parent_keys))
+	let count=t.parents
+	if count*2>n: return false
+	var last: u32=0
+	if count>0:
+		for i in 1..<count:
+			let stop=as_u32(src.read_u16_le(t.parent_keys+i*2))
+			if stop<last or stop>n-count*2: return false
+			last=stop
+	t.parent_end=c.at
+	t.parent_values=intl_span(src:, edit c:, text: false)
+	return c.err==0 and c.at<=end and c.at-t.parent_values==count*12
+
+fn intl_language(src: Slice[u8], t: IntlTables, language: u64) -> u64:
+	facets no_gc, fuel
+	let n=t.langs
+	for i in 0..<n:
+		if intl_part(src:, at: t.lang_keys+i*3, n: 3)==language:
+			return intl_part(src:, at: t.lang_values+i*7, n: 7)
+	return 0
+
+fn intl_region(src: Slice[u8], t: IntlTables, tag: IntlTag, default_region: u64) -> u64:
+	facets no_gc, fuel
+	if tag.script==0: return default_region
+	let key=tag.lang|(tag.script<<24)
+	let n=t.scripts
+	for i in 0..<n:
+		if intl_part(src:, at: t.script_keys+i*7, n: 7)==key:
+			return intl_part(src:, at: t.script_values+i*3, n: 3)
+	return default_region
+
+fn intl_script(src: Slice[u8], t: IntlTables, tag: IntlTag, default_script: u64) -> u64:
+	facets no_gc, fuel
+	if tag.region==0: return default_script
+	let key=tag.lang|(tag.region<<24)
+	let n=t.regions
+	for i in 0..<n:
+		if intl_part(src:, at: t.region_keys+i*6, n: 6)==key:
+			return intl_part(src:, at: t.region_values+i*4, n: 4)
+	return default_script
+
+fn intl_parent(src: Slice[u8], t: IntlTables, name: Slice[u8], edit tag: IntlTag) -> bool:
+	facets no_gc, fuel
+	let n=t.parents
+	let base=t.parent_keys+n*2
+	var first=base
+	for i in 0..<n:
+		var stop=t.parent_end
+		if i+1<n:
+			stop=base+as_u32(src.read_u16_le(t.parent_keys+i*2+2))
+		if base_compare(a: src.tail(first).take(stop-first), b: name)==0:
+			let p=t.parent_values+i*12
+			tag.lang=intl_part(src:, at: p, n: 3)
+			tag.script=0
+			tag.region=0
+			if src[p+3]==1: tag.script=intl_part(src:, at: p+4, n: 4)
+			if src[p+8]==1: tag.region=intl_part(src:, at: p+9, n: 3)
+			return true
+		first=stop
+	return false
+
+fn intl_normalize(src: Slice[u8], t: IntlTables, priority: u32, edit tag: IntlTag) -> u64:
+	facets no_gc, fuel
+	if tag.sd!=0:
+		var mask: u64=65535
+		if tag.region>65535: mask=16777215
+		var suffix=tag.sd
+		while suffix>4294967295:
+			suffix=suffix>>8
+		if tag.region==0 or ((tag.sd&mask)!=(tag.region|(mask&0x202020))) or suffix==0x7a7a7a7a: tag.sd=0
+	let likely=intl_language(src:, t:, language: tag.lang)
+	if priority==2 and tag.region==0:
+		let country=intl_region(src:, t:, tag:, default_region: likely>>32)
+		tag.region=country
+	if tag.script==0 and tag.region==0 and priority!=1: return 0
+	let implied=intl_script(src:, t:, tag:, default_script: likely&4294967295)
+	if tag.script==implied: tag.script=0
+	if tag.script!=0: return tag.script
+	return implied
+
+fn intl_step(src: Slice[u8], t: IntlTables, priority: u32, name: Slice[u8], edit tag: IntlTag, edit chain: IntlChain) -> bool:
+	facets no_gc, fuel
+	if tag.sd!=0:
+		chain.sd=tag.sd
+		tag.sd=0
+		return true
+	if tag.variant!=0:
+		chain.variant=tag.variant
+		tag.variant=0
+		return true
+	if priority==2:
+		if tag.lang==INTL_UND and tag.script==0:
+			tag.region=0
+		else:
+			tag.lang=INTL_UND
+			tag.script=0
+			if tag.region!=0:
+				tag.sd=chain.sd
+				tag.variant=chain.variant
+				chain.sd=0
+				chain.variant=0
+		return true
+	if intl_parent(src:, t:, name:, edit tag:):
+		tag.variant=chain.variant
+		chain.variant=0
+		return true
+	let implied=intl_language(src:, t:, language: tag.lang)&4294967295
+	if tag.region!=0:
+		chain.region=tag.region
+		tag.region=0
+		tag.script=chain.preferred
+		if implied==chain.preferred: tag.script=0
+		tag.variant=chain.variant
+		chain.variant=0
+		return true
+	if priority==1 and tag.lang!=INTL_UND:
+		if tag.script!=0 and tag.script==implied:
+			tag.script=0
+			if chain.region!=0:
+				tag.region=chain.region
+				tag.sd=chain.sd
+				tag.variant=chain.variant
+				chain.region=0
+				chain.sd=0
+				chain.variant=0
+		else:
+			tag.lang=INTL_UND
+			tag.script=chain.preferred
+			if tag.script!=0:
+				tag.variant=chain.variant
+				chain.variant=0
+		return true
+	tag.script=0
+	tag.lang=INTL_UND
+	return true
+
+fn intl_fallback(src: Slice[u8], index: Slice[u32], start: u32, locale, attr: Slice[u8], prefix: bool, priority: u32, edit resolved: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var t=IntlTables(script_keys: 0, script_values: 0, scripts: 0, region_keys: 0, region_values: 0, regions: 0, lang_keys: 0, lang_values: 0, langs: 0, parent_keys: 0, parent_end: 0, parent_values: 0, parents: 0)
+	if not intl_tables(src:, index:, edit t:): return INTL_NONE
+	var tag=intl_tag(locale)
+	let preferred=intl_normalize(src:, t:, priority:, edit tag:)
+	var chain=IntlChain(preferred:, region: 0, variant: 0, sd: 0)
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	// Limit malformed parent cycles. Legitimate chains can restore
+	// a variant on each explicit parent.
+	let limit=t.parents*3+32
+	for i in 0..<limit:
+		let n=intl_render_tag(tag:, edit dst: tmp.as_mut_slice())
+		let name=tmp.as_slice().take(n)
+		let id=intl_lookup(src:, start:, locale: name, attr:, prefix:)
+		if id<index[0]:
+			for j in 0..<n:
+				resolved[j]=name[j]
+			resolved[n]=0
+			return id
+		if tag.lang==INTL_UND and n==3: break
+		let advanced=intl_step(src:, t:, priority:, name:, edit tag:, edit chain:)
+	return INTL_NONE

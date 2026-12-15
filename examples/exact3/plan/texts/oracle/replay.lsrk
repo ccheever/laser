@@ -38,15 +38,94 @@ pub fn test_plan_texts_constants() -> bool:
 	if base_compare(a: rest.take(first.len), b: first)!=0: return false
 	return base_compare(a: rest.tail(first.len), b: last)==0 and plan_texts_max_string()==67108864
 
-pub fn test_plan_texts_refusal() -> bool:
+fn plan_texts_refusal(limit: u32) -> bool:
 	facets no_gc, fuel
-	var dst: Arena[u8]=arena_new(1024)
-	for i in 0..<1023:
+	var dst: Arena[u8]=arena_new(0)
+	let mark=limit-1
+	for i in 0..<mark:
 		if not dst.push(17): return false
 	let bad=b"\\?"
 	let x=plan_texts_span(a: 0, b: 2)
-	if plan_validate_message(data: bad, text: x, edit error: dst): return false
-	if dst.len!=1023 or dst.at(1022)!=17: return false
+	if plan_texts_validate_bounded(data: bad, text: x, limit:, edit error: dst): return false
+	if dst.len!=mark or dst.at(mark-1)!=17: return false
 	dst.clear()
 	if plan_validate_message(data: bad, text: x, edit error: dst): return false
-	return dst.len!=0
+	let size=dst.len
+	if size==0: return false
+	dst.clear()
+	if plan_texts_validate_bounded(data: bad, text: x, limit: size-1, edit error: dst): return false
+	if dst.len!=0: return false
+	if plan_texts_validate_bounded(data: bad, text: x, limit: size, edit error: dst): return false
+	return dst.len==size
+
+pub fn test_plan_texts_refusal() -> bool:
+	facets no_gc, fuel
+	return plan_texts_refusal(8) and plan_texts_refusal(1024) and plan_texts_refusal(1500)
+
+pub fn test_plan_texts_slots() -> bool:
+	facets no_gc, fuel
+	var result: FixedArray[u8, 1]=fixed_new()
+	result[0]=99
+	if plan_texts_call(op: 22, data: b"", edit result: result.as_mut_slice())!=PLAN_NONE: return false
+	if plan_texts_call(op: 22, data: b"\x02", edit result: result.as_mut_slice())!=PLAN_NONE: return false
+	if plan_texts_call(op: 12, data: b"\x06", edit result: result.as_mut_slice())!=PLAN_NONE: return false
+	return result[0]==99
+
+pub fn test_plan_texts_wrong_size() -> bool:
+	let bad=PLAN_TEXTS_UNSIZED
+	if plan_texts_request(pc: 0, count: 0x7ffffffffffffffd, at: 0, limit: bad)!=1: return false
+	if plan_texts_request(pc: 0, count: 0x7ffffffffffffffe, at: 0, limit: bad)!=bad: return false
+	if plan_texts_request(pc: 4, count: 0, at: 36, limit: 37)!=bad: return false
+	if plan_texts_request(pc: 4, count: 0, at: 36, limit: 36)!=0: return false
+	if plan_texts_advance(at: 33, n: 3, limit: 35)!=bad: return false
+	if plan_texts_advance(at: 36, n: 0, limit: 35)!=bad: return false
+	return plan_texts_advance(at: 33, n: 3, limit: 36)==36
+
+fn plan_texts_refuses(op: u32, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var result: FixedArray[u8, 4]=fixed_new()
+	result[0]=99
+	return plan_texts_call(op:, data:, edit result: result.as_mut_slice())==PLAN_NONE and result[0]==99
+
+pub fn test_plan_texts_transport() -> bool:
+	facets no_gc, fuel
+	let huge=b"\xff\xff\xff\xff"
+	if not plan_texts_refuses(op: 2, data: huge): return false
+	if not plan_texts_refuses(op: 6, data: huge): return false
+	if not plan_texts_refuses(op: 17, data: huge): return false
+	if not plan_texts_refuses(op: 18, data: b"\x00\x00\x00\x00\xff\xff\xff\xff"): return false
+	if not plan_texts_refuses(op: 19, data: huge): return false
+	if not plan_texts_refuses(op: 21, data: huge): return false
+	if not plan_texts_refuses(op: 21, data: b"\x00\x00\x00\x00\xff\xff\xff\xff"): return false
+	if not plan_texts_refuses(op: 1, data: b"\xff"): return false
+	if not plan_texts_refuses(op: 15, data: b"\x03\x00\x00\x00\x00"): return false
+	if not plan_texts_refuses(op: 15, data: b"\x02\x00\x00\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00\x00"): return false
+	if not plan_texts_refuses(op: 25, data: b"\x00\x00\x00\x00"): return false
+	return plan_texts_refuses(op: 12, data: b"")
+
+pub fn test_plan_texts_exact_end() -> bool:
+	let span=plan_texts_span(a: 0, b: 2)
+	if not span.lent or span.offset!=0 or span.len!=2: return false
+	if plan_texts_advance(at: 36, n: 0, limit: 36)!=36: return false
+	// Unknown operation followed by two otherwise valid strings.
+	return plan_texts_refuses(op: 25, data: b"\x00\x00\x00\x00\x00\x00\x00\x00")
+
+pub fn test_plan_texts_reference_fields() -> bool:
+	for i in 1..<6:
+		let e=plan_texts_reference(field: i, row: 42)
+		if e.tag!=PLAN_BAD_REFERENCE or e.field!=i or e.row!=42: return false
+		if i==1 or i==3:
+			if e.table!=PLAN_NONE: return false
+		else:
+			if e.table!=44: return false
+	return true
+
+pub fn test_plan_texts_invalid_input() -> bool:
+	facets no_gc, fuel
+	// The private decoder should stop before appending a category for an
+	// invalid UTF-8 locale, even though the public sticky reader also refuses.
+	let bad=b"\x01\x00\x00\x00\xff"
+	var r=plan_sticky_new(plan_reader_new())
+	var dst: Arena[u8]=arena_new(0)
+	if plan_texts_messages(op: 11, data: bad, edit r:, edit dst:): return false
+	return plan_sticky_failed(r) and dst.len==0

@@ -152,3 +152,168 @@ remain platform concerns. The native adapter was tested on x86-64 only.
 [observed] The observation join passed all 568 three-arm tests and
 568 Wasm tests. It rejected 106 seeded changes. Both targets approved
 799 of 1,330 sites. Integrated counts stayed at 456 passed, 141 ignored.
+
+## Row storage and ordering
+
+[observed] The nonempty row owner now follows the reference policy
+for growing buffers, isolating large values, finding the insertion
+leaf, and appending or bisecting a full leaf. The merge retains a
+six-word handle until adjacent rising runs have been merged, then
+publishes four-word handles. Equal prefixes request the two full keys.
+The first eight bytes alone cannot distinguish short keys with zero
+suffixes. Examples exercise nine and ten zero bytes, tombstones, equal
+keys, a full leaf at both ends and on either side of the midpoint,
+alternating front and back cursors, repeated overwrites, deletes,
+and deterministic keys from tests/checks/rows.rs.
+
+[observed] The initial integrated failure was
+`checks::tree_law::opening_a_run_costs_the_same_at_every_size`.
+Cargo printed `346 passed; 1 failed; 100 ignored` and
+`"an open of a log with no record built a replay's checksum tables"`.
+The two traces reported 8 allocations, 1072 and 1712 bytes held.
+The limit is seven allocations. The extra allocation came from a
+one-element key histogram on an empty open. K now returns the required
+histogram length directly, including zero. The same suites then passed.
+The pre-fix log is in lane scratch/failedtree.log.
+
+[observed] Returning a borrowed key from the K test helper triggered
+`[LSR1002] ... returns a second-class view without exactly one project
+root parameter`. Adding project gave `expected parameter or edit
+parameter`. Returning SwRange instead lets the caller take the loan.
+The histogram loop used a division as its end and verify reported
+`scan.function 181 failed Lean cutpoint check`. Binding the quotient
+to a local worked. The check now also scans for duplicate definitions
+and unresolved methods and reserves 1 MiB of stack for Wasm tests.
+
+[observed] All 589 cases passed on all three execution arms and Wasm.
+The 126 source edits include 20 in group B. On each target the joined
+module had 1,003 approved sites out of 1,759. The unmodified ordered-map
+suite applied the full 8,000-edit stream to both insertion paths,
+including the 5,000-edit replay prefix. Laser test uses smaller windows
+from its key generator and independent split, merge and cursor cases.
+Four hourly open and replay workloads passed separately. The active
+suite leaves them ignored in its own totals. No performance inference
+is made from the scheduled tests on this shared machine.
+
+## Native planning and cutting
+
+[observed] The reference plan gathers connected components of
+inclusive key intervals. Per-input start and end indices avoid sorting
+a separate result list in K. The supplied key slices last for one
+comparison. Plan vectors check every returned step, callback order,
+pinned addresses, family fences, touching intervals and gaps. The
+Rust oracle suspends and restores between steps. For cuts it suspends
+after each row or move before draining the output. The cases include
+the three pairs of original and repacked lengths from native_parts/jobs.rs
+with one-byte keys retaining the same gap and family order. The original
+test still supplies full keys in integration. In all, 25 plan traces,
+12 family lookups, a limit check and 36 cutter traces passed the three
+arms. The original integrated job and fill suites passed 19 cases.
+No independent bound on callback latency or retained Rust queue capacity
+was measured. K grows no private heap on this path. Its requests can
+require host-side growth.
+
+## Part pages and integration
+
+[observed] The page oracle uses the memory provider and key generators
+from tests/native_parts. It compares all bytes of pages built for one,
+41 and 42 parts, checks decoded metadata and exercises both directions
+at inclusive and exclusive bounds. The 42-part case needs a parent.
+Five separate sums cover delete stretches crossing part boundaries.
+The extraction first failed with `ValueError: substring not found`
+because the marker did not match the model file. The corrected marker
+selects the original key generator.
+
+[observed] The depth mutation first survived with
+`{"ok":true,"passed":6,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"]}`.
+Changing a populated leaf to level 33 also gave it a malformed inner
+payload. The new input is a checksummed level-33 page with zero entries.
+The unmodified reader still rejects it. Only the depth check prevents
+publication in this case.
+
+[observed] The first 663-case Wasm build failed with
+`error: wasm32 Lean certify gate failed (10440/12309 sites Lean-certified)`.
+A separate scratch experiment overwrote the joined library during that
+attempt. Its site totals were discarded. Verification of the test
+source named sw_test_plan and sw_test_cut, then sw_test_table on
+the 759-case input. Factoring inner loops into small helpers made all
+three verify. The runner now checks source identity before verification
+and again after integration. The joined code preserves the original
+Rust table traversal, page cache, rewrite and I/O orchestration.
+
+[observed] All 764 cases now pass on the three arms and on Wasm.
+The 164 mutations include 16 table changes. The overdeep page catches
+the depth change once. Both targets approved 1,340 of 2,445 sites.
+The integrated store passed 347 unit and three allocation tests, the
+dependent passed 106 and the four scheduled cases passed separately.
+These include 12 original table tests, 11 header cases and four
+reserved-count cases. Header and reserved-count replay counts here
+come from the original Cargo suites. The differential harness uses
+their header forms and count boundaries. It does not encode complete
+directory operations. The native tables suite also compares 33,608
+offset and length pairs against the selected checksum provider on
+this host. Independent processor instruction coverage is limited.
+
+## Native groups
+
+[observed] The first private packet build failed with
+`error[E0308]: mismatched types`, `expected original::Ids, found
+exact_store_web::native::Ids`. The two modules use the same Rust
+declaration. Passing the three fields explicitly resolves their
+distinct nominal types. The first replay helper then failed with
+`[LSR1003] aliasing conflict on s: cannot acquire Shared access while
+Exclusive lock (from 195877..195896) is active (Law 1)`. Reading the
+required data size before taking the exclusive loan made it legal.
+
+[observed] Original test functions supply identities, engine pages
+and record inputs. The packet oracle includes the private Rust reader
+from the pin. It compares accepted tags, origin, session, logical
+position, end, every payload byte, failure and CRC work. Other vectors
+compare the two physical host frames, continuation and fill, covered
+end, copy behavior around 65,536 bytes, reservation, debt before and
+after a successful barrier and forced close. The largest record cases
+also run through the unmodified Cargo tests. A direct vector for an
+uncopied barrier starts at the end measured by Rust to avoid carrying
+an extra 64 KiB of payload through every engine.
+
+[observed] On dc92ac9b the writer and packet build reached 849
+three-arm and Wasm cases and 206 rejected edits. The main integration
+passed 456 tests and the scheduled cases printed
+`4 passed; 0 failed; 0 ignored; 443 filtered out`. The compiler pin
+changed during the latter. The runner stopped at
+`oracle/extended.py, line 25, assert evidence["compiler_pin"]==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip(), AssertionError`.
+The provisional file was set aside in scratch/ninth-evidence-unpublished.json.
+The runner now holds provisional evidence in scratch and publishes it
+only after the final pin check. On 378c10b8 the unknown-call reproducer
+gives `[LSR0102] Error line 3:2 (47..69): unknown K function sw_undefined`.
+
+## Chain recovery
+
+[observed] Keeping physical offsets in the copy probe avoids a heap
+copy per candidate. The bridge supplies a bounded payload loan, a
+cache pair per physical unit, up to 1,024 retained descriptors and one
+output descriptor per possible frame. Each nonempty frame occupies
+at least 65 physical bytes. This deliberately reserves for the worst
+case. It can cost more memory than Rust for sparsely populated files.
+The timing baseline is for checksums alone. Callers give K an immutable
+log up to the portable slice bound and discard all temporary storage
+on failure.
+
+[observed] The first change to the FromOrigin refusal survived with
+`{"ok":true,"passed":8,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"]}`.
+The reduced log had a good group copy. Corrupting the corresponding
+byte in both copies leaves the named segment untouched and causes
+the seeded origin walk to fail as in the original 40,000-byte case.
+The new vector checks the Rust refusal and catches the edit. The
+original large case also runs intact through the integrated library.
+The separate record projection case inserts an empty segment between
+two populated segments.
+
+[observed] On 378c10b8 the joined library passed all 873 cases on
+the three execution arms and Wasm and rejected 227 changes. Each
+target approved 1,723 of 3,114 sites with 1,391 residual. The original
+347 store unit tests, three allocation tests, 106 web-host tests
+and four separately scheduled tests passed. The original group file
+contributes 11 tests. Digest-only comparisons are unnecessary for
+the reduced chain cases. Each checks every logical record byte, the
+engine pages, group starts, error or end, flags and amount summed.

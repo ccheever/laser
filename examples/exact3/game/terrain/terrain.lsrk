@@ -1,0 +1,202 @@
+const TR_MAX: u32=4000000
+const TR_VERSION: u32=0xa00d11af
+record TrGrid:
+	cascades: u32
+	x: f32
+	z: f32
+	right: f32
+	back: f32
+	sx: u32
+	sz: u32
+
+fn tr_float(v: u32) -> f32:
+	return f64_to_f32(u32_to_f64(v))
+
+// Validation follows try_new, including the native width of checked usize operations.
+@export_abi
+pub fn tr_new(g: TrGrid, r: TrRoad, narrow: bool, edit sizes: Slice[u64]) -> u32:
+	if g.cascades>3: return 3
+	if not (gm_finite(g.x) and gm_finite(g.z) and gm_finite(g.right) and gm_finite(g.back) and g.right>g.x and g.back>g.z): return 4
+	let w=g.right-g.x
+	let d=g.back-g.z
+	if not (gm_finite(w) and gm_finite(d) and w>0.0 and d>0.0): return 5
+	if g.sx==0 or g.sz==0: return 6
+	if narrow and g.sx==0xffffffff: return 7
+	if narrow and g.sz==0xffffffff: return 8
+	if g.sx==0xffffffff and g.sz==0xffffffff: return 9
+	let count=(as_u64(g.sx)+1)*%(as_u64(g.sz)+1)
+	if narrow and count>4294967295: return 9
+	sizes[0]=count
+	if count>as_u64(TR_MAX): return 10
+	sizes[1]=as_u64(g.sx)*%as_u64(g.sz)*%6
+	let dx=w/tr_float(g.sx)
+	let dz=d/tr_float(g.sz)
+	let two: f32=2.0
+	if not (dx>0.0 and dz>0.0 and gm_finite(two*dx) and gm_finite(two*dz)): return 11
+	if not (gm_finite(g.x+dx*tr_float(g.sx)) and gm_finite(g.z+dz*tr_float(g.sz))): return 12
+	return tr_validate(r)
+
+fn tr_put(edit bytes: Slice[u8], pos,word: u32) -> bool:
+	for i in 0..<4: bytes[pos+i]=as_u8(word>>(i*8))
+	return true
+
+fn tr_normal(h: Slice[f32], x,z,nx,nz: u32, dx,dz: f32) -> GMV3:
+	var xm=x
+	var xp=x
+	var zm=z
+	var zp=z
+	if x>0: xm=x-1
+	if x+1<nx: xp=x+1
+	if z>0: zm=z-1
+	if z+1<nz: zp=z+1
+	let ax=tr_max(a: tr_float(xp-xm)*dx, b: 0.00001)
+	let az=tr_max(a: tr_float(zp-zm)*dz, b: 0.00001)
+	let gx=(h[z*nx+xp]-h[z*nx+xm])/ax
+	let gz=(h[zp*nx+x]-h[zm*nx+x])/az
+	return gm_v3_unit(GMV3(x: -gx, y: 1.0, z: -gz))
+
+@export_abi
+pub fn tr_mesh(g: TrGrid, r: TrRoad, edit heights: Slice[f32], edit bytes: Slice[u8], edit idx: Slice[u32]) -> u32:
+	var sizes: FixedArray[u64,2]=fixed_new()
+	let error=tr_new(g:, r:, narrow: false, edit sizes: sizes.as_mut_slice())
+	if error!=0: return error
+	let count=as_u32(sizes[0])
+	if heights.len<count or bytes.len/24<count or idx.len<as_u32(sizes[1]): return 13
+	let nx=g.sx+1
+	let nz=g.sz+1
+	let dx=(g.right-g.x)/tr_float(g.sx)
+	let dz=(g.back-g.z)/tr_float(g.sz)
+	for i in 0..<count:
+		let x=g.x+dx*tr_float(i%nx)
+		let z=g.z+dz*tr_float(i/nx)
+		let h=tr_elevation(r:, x:, z:)
+		if not (gm_finite(x) and gm_finite(z) and gm_finite(h)): return 14
+		heights[i]=h
+	for i in 0..<count:
+		let x=i%nx
+		let z=i/nx
+		let v=tr_normal(h: heights, x:, z:, nx:, nz:, dx:, dz:)
+		let p=i*24
+		let _=tr_put(edit bytes:, pos: p, word: f32_to_bits(g.x+dx*tr_float(x)))
+		let _=tr_put(edit bytes:, pos: p+4, word: f32_to_bits(heights[i]))
+		let _=tr_put(edit bytes:, pos: p+8, word: f32_to_bits(g.z+dz*tr_float(z)))
+		let _=tr_put(edit bytes:, pos: p+12, word: f32_to_bits(v.x))
+		let _=tr_put(edit bytes:, pos: p+16, word: f32_to_bits(v.y))
+		let _=tr_put(edit bytes:, pos: p+20, word: f32_to_bits(v.z))
+	let cells=g.sx*g.sz
+	for i in 0..<cells:
+		let a=i+i/g.sx
+		let p=i*6
+		idx[p]=a
+		idx[p+1]=a+nx
+		idx[p+2]=a+1
+		idx[p+3]=a+1
+		idx[p+4]=a+nx
+		idx[p+5]=a+nx+1
+	return 0
+
+// Lighting words follow TerrainPatch field order. The road travels separately.
+@export_abi
+pub fn tr_patch(edit a: Slice[f32]) -> bool:
+	if a.len<48: return false
+	for i in 0..<2:
+		let k=i*7
+		let d=gm_v3_unit(GMV3(x: -a[k], y: -a[k+1], z: -a[k+2]))
+		a[k]=d.x
+		a[k+1]=d.y
+		a[k+2]=d.z
+	a[36]=0.23
+	a[37]=0.165
+	a[38]=0.11
+	a[39]=0.105
+	a[40]=0.072
+	a[41]=0.048
+	a[42]=0.20
+	a[43]=0.145
+	a[44]=0.068
+	a[45]=0.22
+	a[46]=0.19
+	a[47]=0.082
+	return true
+
+fn tr_slot(i: u32) -> u32:
+	if i<4: return i
+	if i<8: return 4
+	if i<12: return i-1
+	if i<16: return 11
+	if i<20: return 14
+	if i<24: return 17
+	if i<28: return 20
+	if i<40: return i-4
+	return 36+((i-48)/4)*3
+
+@export_abi
+pub fn tr_encode(r: TrRoad, a: Slice[u32], edit bytes: Slice[u8]) -> u32:
+	if a.len<48 or bytes.len<256: return 13
+	var packed: FixedArray[u32,8]=fixed_new()
+	let _=tr_pack(r:, edit dst: packed.as_mut_slice())
+	for i in 0..<64:
+		var word: u32=0
+		if i>=40 and i<48: word=packed[i-40]
+		else:
+			if i%4!=3 or (i>=28 and i<40):
+				word=a[tr_slot(i-i%4)+i%4]
+			if i==3 or i==11 or i==19:
+				var at: u32=3
+				if i==11: at=10
+				if i==19: at=23
+				word=f32_to_bits(tr_max(a: f32_from_bits(a[at]), b: 0.0))
+		let _=tr_put(edit bytes:, pos: i*4, word:)
+	return 0
+
+// Each opcode asks the registrar for one external operation. The producer
+// retains one private set of handles. 9 adds a comparison sampler and
+// 10 adds the shadow pipeline with the first cascades depth bindings.
+@export_abi
+pub fn tr_register(cascades: u32, edit plan: Slice[u32]) -> u32:
+	if cascades>3 or plan.len<15: return 0
+	for i in 0..<9: plan[i]=i
+	plan[11]=256
+	plan[12]=TR_VERSION
+	plan[13]=cascades
+	plan[14]=1
+	if cascades==0: return 9
+	plan[9]=9
+	plan[10]=10
+	return 11
+
+// Slots 0..2 track held owner, live payload and cloud speed bits.
+// Flags: create 1, update 2, remove old 4, set 8, reject 16.
+@export_abi
+pub fn tr_sync(edit state: Slice[u32], view,present,same: bool, r: TrRoad, speed: u32) -> u32:
+	if view: return 0
+	if not present:
+		if state[0]==0 or not same: return 0
+		state[0]=0
+		return 4
+	if tr_validate(r)!=0: return 16
+	var ops: u32=9
+	if state[1]!=0: ops=10
+	if state[0]!=0 and not same: ops=ops|4
+	state[0]=1
+	state[1]=1
+	state[2]=speed
+	return ops
+
+@export_abi
+pub fn tr_until(state: Slice[u32]) -> u64:
+	let threshold: f32=0.0001
+	if state[0]!=0 and gm_abs(f32_from_bits(state[2]))>threshold: return 0xffffffffffffffff
+	return 0
+
+@export_abi
+pub fn tr_report() -> u32:
+	return 0
+
+@export_abi
+pub fn tr_draw(geometry: bool, role: u32, name: Slice[u8], linear: bool, cascades: u32, reads: bool) -> u32:
+	if not geometry: return 0
+	if role==1 and name.len==10 and name.eq_at(0,b"post.depth"): return 1
+	if role!=2 or not linear: return 0
+	if cascades>0 and reads: return 3
+	return 2

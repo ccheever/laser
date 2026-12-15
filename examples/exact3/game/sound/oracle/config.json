@@ -1,0 +1,10 @@
+{
+  "name": "sound",
+  "dir": "sound",
+  "dependent": "exact-game-audio-player",
+  "libs": [
+    "exact-game-core",
+    "exact-game-audio",
+    "exact-game-session"
+  ]
+}

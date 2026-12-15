@@ -2,9 +2,10 @@
 // pan identity and tracker, last program ID and recognizer time.
 // Node rows are sorted by ID. Keep declarations even before adoption.
 const WM_HEADER: u32=128
-const WM_ROW: u32=800
+const WM_ROW: u32=576
+const WM_PROGRAM: u32=144
 const WM_SLOT: u32=112
-const WM_FIRST: u32=208
+const WM_FIRST: u32=16
 
 fn wm_flag(x: bool) -> u64:
 	if x: return 1
@@ -12,6 +13,9 @@ fn wm_flag(x: bool) -> u64:
 
 fn wm_f(s: Slice[u64], i: u32) -> f64:
 	return f64_from_bits(s[i])
+
+fn wm_program(s: Slice[u64],i: u32) -> u32:
+	return WM_HEADER+as_u32(s[0])*WM_ROW+i*WM_PROGRAM
 
 fn wm_find(s: Slice[u64], id: u64) -> u32:
 	var lo=0
@@ -26,7 +30,7 @@ fn wm_slot(node,p: u32) -> u32:
 	return node+WM_FIRST+p*WM_SLOT
 
 fn wm_insert(edit s: Slice[u64], node: u32, id: u64) -> bool:
-	let end=WM_HEADER+as_u32(s[0])*WM_ROW
+	let end=wm_program(s:,i: as_u32(s[58]))
 	if s.len-end<WM_ROW: return false
 	var i=end
 	while i>node:
@@ -40,7 +44,7 @@ fn wm_insert(edit s: Slice[u64], node: u32, id: u64) -> bool:
 
 fn wm_erase(edit s: Slice[u64], node: u32) -> bool:
 	s[0]-=1
-	let end=WM_HEADER+as_u32(s[0])*WM_ROW
+	let end=wm_program(s:,i: as_u32(s[58]))
 	for i in node..<end:
 		s[i]=s[i+WM_ROW]
 	return true

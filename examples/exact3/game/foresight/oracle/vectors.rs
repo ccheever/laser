@@ -1,7 +1,9 @@
 use exact_game_foresight::*;
 use exact_game_math::{Pose,Vec3};
 fn main(){
+    carry_reasons();
     moments();
+    schedule::cases();
     line::check();
     let mut seed=91u32;
     for (frames,shake,gain) in [(5,0.05,0.35),(4,0.02,0.4),(0,2.,0.),(3,-1.,-1.),(2,1.,2.),(7,0.1,0.7)] {
@@ -19,6 +21,7 @@ fn main(){
     }
 }
 fn lit(a:&[u8])->String {format!("b\"{}\"",a.iter().map(|x|format!("\\x{x:02x}")).collect::<String>())}
+include!(concat!(env!("S"),"/crc.rs"));
 fn moments(){
     use exact_game_core::{Identity,Tick};
     let id=Identity{logic:11,content:22};
@@ -29,7 +32,7 @@ fn moments(){
         use MomentRefusal::*;
         let (code,arg)=match decode_playable_png(p,Some(Identity{logic,content:22})){
             Ok(_)=>(0,0u64),Err(NotPng)=>(1,0),Err(TruncatedChunk)=>(2,0),Err(CorruptCrc{chunk})=>(3,u32::from_be_bytes(chunk) as u64),
-            Err(NoMomentChunk)=>(4,0),Err(IdentityMismatch{found,..})=>(8,found.logic),other=>panic!("{other:?}")};
+            Err(NoMomentChunk)=>(4,0),Err(InvalidMagic)=>(5,0),Err(UnsupportedVersion{found})=>(6,found.into()),Err(IdentityMismatch{found,..})=>(8,found.logic),other=>panic!("{other:?}")};
         println!("fs_decode_case(png: {}, logic: {logic}, code: {code}, arg: {arg})",lit(p));
     };
     check(&png,11);
@@ -38,6 +41,13 @@ fn moments(){
     for n in [0,7,8,13,33,47,66] {check(&png[..n],11);}
     check(&[&png[..33],&png[png.len()-12..]].concat(),11);
     check(&[&png[..8],&[255,255,255,248,b'e',b'x',b'A',b'c',0,0,0,0]].concat(),11);
+    for index in [41,46,74]{
+        let mut invalid=png.clone();
+        invalid[index]^=255;
+        let crc=crc32(&[&invalid[37..79]]);
+        invalid[79..83].copy_from_slice(&crc.to_be_bytes());
+        check(&invalid,11);
+    }
     png[42]^=255;
     check(&png,11);
 }
@@ -84,5 +94,38 @@ mod line {
         }
         let e=CarryEnvelope::pack(42,&7u32);
         for id in [42,73]{println!("fs_carry_accept(tag: 42,expected: {id})=={}",e.unpack::<u32>(id).is_ok())}
+    }
+}
+mod schedule {
+    use super::*;
+    use exact_game_core::{InputEvent,InputKind,Player,Tick};
+    include!(concat!(env!("S"),"/schedule.rs"));
+    pub fn cases(){
+        for offsets in [[3,1,3,0,4],[1,1,1,1,1],[6,5,4,3,2],[0,7,0,1,1]]{
+            let events:Vec<_>=offsets.iter().enumerate().map(|(i,&at)|press_at(at,0,&i.to_string())).collect();
+            let (sorted,counts)=order(&events);
+            let order:Vec<u8>=sorted.iter().map(|s|match &s.event.kind{
+                InputKind::Pressed(v)=>v.as_bytes()[0]-b'0',_=>unreachable!()
+            }).collect();
+            println!("fs_schedule_case(offsets: {},want: {},counts: {})",lit(&offsets.map(|i|i as u8)),lit(&order),lit(&counts));
+        }
+    }
+}
+
+fn carry_reasons(){
+    use exact_game_core::Tick;
+    let check=|code:u32,expected:u64,found:u64,detail:&str,msg:String|{
+        println!("fs_reason_case(code: {code},expected: {expected},found: {found},detail: {},msg: {})",lit(detail.as_bytes()),lit(msg.as_bytes()));
+    };
+    for (expected,found) in [(0,1),(1,0),(u64::MAX,0xabcd),(0xabc0,u64::MAX)]{
+        let e=CarryEnvelope::pack(found,&42u32);
+        check(6,expected,found,"",e.unpack::<u32>(expected).unwrap_err());
+    }
+    let bad=CarryEnvelope{schema_tag:42,bytes:vec![]};
+    let detail=exact_game_data::decode::<u32>(&bad.bytes).unwrap_err().to_string();
+    check(7,0,0,&detail,bad.unpack::<u32>(42).unwrap_err());
+    for tick in [0,1,100,u64::MAX]{
+        let e=ScrubWindow::new(1).land_with_carry(Tick(tick),"carry",bad.clone()).err().unwrap();
+        check(8,tick,0,"",e);
     }
 }

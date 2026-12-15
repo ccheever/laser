@@ -1,5 +1,6 @@
 """Replay every vector word. Limit both the ROM size and per-test Pilot fuel."""
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 import json, os, subprocess, sys
 root = Path(__file__).resolve().parents[1]
 esc = [f"\\x{i:02x}" for i in range(256)]
@@ -10,16 +11,29 @@ def run(name, src):
     path = Path(name+'.lsrk')
     path.write_text(src)
     out = subprocess.check_output([os.environ['LASER'],'test',str(path),'--target=native64','--json'])
-    print(name, out.decode().strip(),flush=True)
+    if name.startswith('shard'): path.unlink()
+    print('replay' if name.startswith('shard') else name, out.decode().strip(),flush=True)
     return json.loads(out)['passed']
 
-def replay():
+def replay(pool):
+    pending = []
+    sequence = 0
+
+    def submit(src):
+        nonlocal checks, sequence
+        if len(pending) >= 2:
+            checks += pending.pop(0).result()
+        sequence += 1
+        pending.append(pool.submit(run, f'shard{sequence}', src))
+
     sys.path.insert(0,str(root/'tests'))
     from blocks import advance
     body = Path('suite.lsrk').read_text()
-    for name in ('small','pairs','shader'):
+    for name in ('small','pairs','shader','audit'):
         data=Path(name+'.bin').read_bytes()
         body+=f'\npub fn test_gm_fixture_{name}() -> bool:\n\treturn gm_replay_{name}({literal(data)})\n'
+    committed=(root/'oracle/fixtures.lsrk').read_text()
+    assert body == Path('suite.lsrk').read_text()+committed
     checks=run('fixtures',body)
     body=Path('suite.lsrk').read_text().replace('pub fn test_gm_', 'fn gm_already_checked_')
     for name, edges, count, stride, block, initial, draws in [
@@ -38,7 +52,7 @@ def replay():
             flag=', edges: false' if edges else ''
             tests.append(f'pub fn test_gm_{name}_{base}() -> bool:\n\treturn gm_replay_{name}(want: {want}, start: {seed}{flag})\n')
             if len(tests)>=32 or base+block==count:
-                checks+=run('replay', body+''.join(tests))
+                submit( body+''.join(tests))
                 tests=[]
     data=Path('cases.bin').read_bytes()
     assert len(data)==103512*692
@@ -47,9 +61,21 @@ def replay():
         for j in range(base,min(103512,base+4096),64):
             chunk=literal(data[j*692:(j+64)*692])
             tests.append(f'pub fn test_gm_packet_{j}() -> bool:\n\treturn gm_replay_cases({chunk})\n')
-        checks+=run('replay',body+''.join(tests))
+        submit(body+''.join(tests))
+    with open('scalars.bin', 'rb') as stream:
+        for base in range(0, 1000000, 32768):
+            tests=[]
+            for j in range(base, min(1000000,base+32768), 256):
+                data=stream.read(76*min(256,1000000-j))
+                assert len(data)==76*min(256,1000000-j)
+                tests.append(f'pub fn test_gm_scalars_{j}() -> bool:\n\treturn gm_replay_scalars({literal(data)})\n')
+            submit(body+''.join(tests))
+        assert not stream.read(1)
+    for task in pending:
+        checks += task.result()
     print('All vectors replayed',flush=True)
     Path('replay.count').write_text(str(checks))
 
 if __name__=='__main__':
-    replay()
+    with ThreadPoolExecutor(2) as pool:
+        replay(pool)

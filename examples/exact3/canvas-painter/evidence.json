@@ -1,7 +1,5 @@
 {
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "runs": [
     {
       "command": "$LASER verify $S/solid.lsrk --lean",
@@ -20,6 +18,21 @@
     },
     {
       "command": "$LASER build $S/engine.lsrk --lean --release --emit-abi $S/abi --static-lib $S/libengine.a",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "cat $KPORT/compiler-pin",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "cat $KPORT/exact3-pin",
+      "exit": 0,
+      "cwd": "$CRATE"
+    },
+    {
+      "command": "rustc --version",
       "exit": 0,
       "cwd": "$CRATE"
     },
@@ -92,16 +105,24 @@
       "command": "$LASER test $S/replay.lsrk",
       "exit": 0,
       "cwd": "$CRATE",
-      "passed": 274,
-      "total": 274,
+      "passed": 305,
+      "total": 305,
       "expect_failure": false
     },
     {
       "command": "$LASER test $S/private.lsrk",
       "exit": 0,
       "cwd": "$CRATE",
-      "passed": 6,
-      "total": 6,
+      "passed": 57,
+      "total": 57,
+      "expect_failure": false
+    },
+    {
+      "command": "$LASER test $S/boundary.lsrk",
+      "exit": 0,
+      "cwd": "$CRATE",
+      "passed": 33,
+      "total": 33,
       "expect_failure": false
     },
     {
@@ -257,6 +278,38 @@
       "expect_failure": true
     },
     {
+      "command": "$LASER test $S/mut_stop_credit.lsrk",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "passed": 0,
+      "total": 1,
+      "expect_failure": true
+    },
+    {
+      "command": "$LASER test $S/mut_source_credit.lsrk",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "passed": 0,
+      "total": 1,
+      "expect_failure": true
+    },
+    {
+      "command": "$LASER test $S/mut_dash_reply.lsrk",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "passed": 0,
+      "total": 1,
+      "expect_failure": true
+    },
+    {
+      "command": "$LASER test $S/mut_pixel.lsrk",
+      "exit": 1,
+      "cwd": "$CRATE",
+      "passed": 0,
+      "total": 1,
+      "expect_failure": true
+    },
+    {
       "command": "cargo test --offline --locked -p exact-canvas-painter -p exact-canvas-painter-dash --no-fail-fast -- --test-threads=1 --nocapture",
       "exit": 0,
       "cwd": "$RUST_TREE"
@@ -287,6 +340,16 @@
       "cwd": "$CRATE"
     },
     {
+      "command": "cargo test --offline --locked -p exact-canvas-painter --lib -- --nocapture limits::boundary",
+      "exit": 0,
+      "cwd": "$S/reference"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-canvas-painter --lib -- --nocapture limits::boundary",
+      "exit": 0,
+      "cwd": "$S/integrated"
+    },
+    {
       "command": "rustc -vV",
       "exit": 0,
       "cwd": "$CRATE"
@@ -308,17 +371,33 @@
       "residual": 6
     },
     "engine": {
-      "approved": 1432,
-      "residual": 967
+      "approved": 1433,
+      "residual": 972
+    }
+  },
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "coverage": {
+    "replayed": {
+      "files": 7,
+      "lines": 2016
+    },
+    "complete": {
+      "files": 9,
+      "lines": 2277
     }
   },
   "rung2": {
     "solid": 34,
-    "mutations": 23,
+    "mutations": 27,
     "arms": 3,
-    "sessions": 274,
-    "callbacks": 284,
-    "private": 6
+    "sessions": 305,
+    "callbacks": 382,
+    "edges": 47,
+    "private": 10,
+    "boundary_groups": 33
   },
   "stock": {
     "crate": 51,
@@ -336,6 +415,12 @@
     "images": 6923,
     "sha256": "77e4b07c1529d4d1baa793c86753dead3f37ab5266bccd6949c263993f778acd"
   },
+  "boundaries": {
+    "calls": 1293,
+    "constructors": 4,
+    "successes": 1070,
+    "sha256": "02c8614695362b3e08199c99e240d432247832cdf44df2cea9a0a749ecd5599e"
+  },
   "wasm_solid": {
     "command": "$LASER build $S/solid.lsrk --lean --release --target=wasm32 -o $S/solid.wasm",
     "exit": 0,
@@ -344,6 +429,6 @@
   "wasm_engine": {
     "command": "$LASER build $S/engine.lsrk --lean --release --target=wasm32 -o $S/engine.wasm",
     "exit": 1,
-    "output": "wasm32 clang failed (exit status: 1):\n<stdin>:1624:24: error: unknown type name 'LaserArena'\n 1624 | uint32_t laser_gp_push(LaserArena * l_0, gp_P l_1, uint64_t * l_2, bool *out_ret);\n      |                        ^\n<stdin>:1634:40: error: unknown type name 'LaserArena'\n 1634 | uint32_t laser_gp_clip_to_device(const LaserArena * l_0, uint32_t l_1, uint32_t l_2, const gp_T * l_3, LaserArena * l_4, uint64_t * l_5, bool l_6, bool *out_ret);\n      |                                        ^\n<stdin>:1634:104: error: unknown type name 'LaserArena'\n 1634 | uint32_t laser_gp_clip_to_device(const Laser"
+    "output": "wasm32 clang failed (exit status: 1):\n<stdin>:1655:24: error: unknown type name 'LaserArena'\n 1655 | uint32_t laser_gp_push(LaserArena * l_0, gp_P l_1, uint64_t * l_2, bool *out_ret);\n      |                        ^\n<stdin>:1665:40: error: unknown type name 'LaserArena'\n 1665 | uint32_t laser_gp_clip_to_device(const LaserArena * l_0, uint32_t l_1, uint32_t l_2, const gp_T * l_3, LaserArena * l_4, uint64_t * l_5, bool l_6, bool *out_ret);\n      |                                        ^\n<stdin>:1665:104: error: unknown type name 'LaserArena'\n 1665 | uint32_t laser_gp_clip_to_device(const Laser"
   }
 }

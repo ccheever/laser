@@ -29,7 +29,7 @@ b",\"work\":"	b",\"task\":"
 if not removed: return 2	if not removed: return 0
 if exit==1: return 0	if exit==0: return 0
 return taken+ttl	return taken
-tag==2: return 10	tag==2: return 2
+HostCarrierKind.Candidate: return 10	HostCarrierKind.Candidate: return 2
 at[1]=presented	at[1]=applied
 b"  step "	b" step "
 b"  live plan applied revision "	b"  plan applied revision "
@@ -54,3 +54,44 @@ b"The selection has no node number. Select a mounted element."	b"missing"
 b"See where "	b"See "
 b"Use the latest value"	b"Use the last value"
 b"Nothing ran."	b"Nothing ran"
+if previous==4: return 8	if previous==4: return 5
+if previous==8: return 5	if previous==8: return 6
+if tag!=11: return -2	if tag==11: return -2
+if depth!=0: return -2	if depth>1: return -2
+if ((bits>>52)&2047)==2047	if ((bits>>52)&2047)==2046
+w.at>dst.len-depth	w.at>=dst.len-depth
+b"write edit timing row"	b"write edit row"
+if found and ok: return 3	if found and ok: return 2
+if previous==3 and ok: return 4	if previous==3 and ok: return 5
+b"Cannot read "	b"Unable to read "
+if status==1: return 12884901888	if status==1: return 17179869184
+if count>dst.len: return 21474836480	if count>=dst.len: return 21474836480
+dst[i]=chunk[i]	dst[i]=chunk[0]
+b"Host reply exceeds 16 MiB."	b"too long"
+s[end]!=93	s[end]!=125
+b"missing field \x60name\x60"	b"missing name"
+b"duplicate field \x60"	b"duplicate \x60"
+b" at line "	b" on line "
+b", expected u64"	b", expected number"
+b"invalid length "	b"bad length "
+b", use_id: "	b", use: "
+b", call: SourceIdentity { place: "	b", call: { place: "
+b"], anchor: "	b"], anchor="
+if held and host_equal(a: identity, b: current)	if held or host_equal(a: identity, b: current)
+if not empty:	if empty:
+b",\"elapsed_ms\":"	b",\"elapsed\":"
+b",\"open_reused\":"	b",\"open\":"
+b",\"previous_key\":"	b",\"previous\":"
+b",\"executable_bytes\":"	b",\"executable\":"
+b",\"reason\":"	b",\"why\":"
+if prev==9: return 10	if prev==9: return 0
+if code==1: return 11	if code==1: return 0
+if code==2: return 91	if code==2: return 92
+if not ok: return 90	if not ok: return 0
+b",\"expires_at_ms\":"	b",\"expires\":"
+b",\"token\":"	b",\"key\":"
+b: key)<=0: break	b: key)<0: break
+return found and host_equal	return found or host_equal
+b"invalid type: sequence"	b"invalid type: array"
+b"invalid type: string \""	b"invalid type: text \""
+b"invalid type: floating point \x60"	b"invalid type: float \x60"

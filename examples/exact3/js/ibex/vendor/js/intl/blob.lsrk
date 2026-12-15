@@ -1,0 +1,346 @@
+// Cursor errors are sticky. Do not publish an index on a short write.
+record IntlCursor:
+	at: u32
+	err: u32
+
+record IntlMarker:
+	hash: u32
+	flags: u32
+	checksum: u64
+	count: u32
+
+record IntlEntry:
+	loc: u32
+	stop: u32
+	attr: u32
+	end: u32
+	id: u32
+
+const INTL_MAGIC: Slice[u8]=b"EXICU02\x00"
+const INTL_NONE: u32=4294967295
+
+fn intl_byte(src: Slice[u8], edit c: IntlCursor) -> u32:
+	if c.err!=0: return 0
+	if c.at>=src.len:
+		c.err=2
+		return 0
+	let b=src[c.at]
+	c.at=c.at+1
+	return as_u32(b)
+
+fn intl_var(src: Slice[u8], edit c: IntlCursor, narrow: bool) -> u64:
+	facets no_gc, fuel
+	var value: u64=0
+	for j in 0..<10:
+		let b=intl_byte(src:, edit c:)
+		if (j==9 and b>1) or (narrow and j==4 and b>15):
+			c.err=3
+			return 0
+		value=value|(as_u64(b&127)<<(j*7))
+		if b<128: return value
+	return 0
+
+fn intl_length(src: Slice[u8], edit c: IntlCursor) -> u32:
+	facets no_gc, fuel
+	let n=intl_var(src:, edit c:, narrow: false)
+	if n>4294967295:
+		c.err=2
+		return 0
+	return as_u32(n)
+
+fn intl_span(src: Slice[u8], edit c: IntlCursor, text: bool) -> u32:
+	facets no_gc, fuel
+	let n=intl_length(src:, edit c:)
+	let start=c.at
+	if n>src.len-start:
+		c.err=2
+		return start
+	c.at=start+n
+	if text and base_validate(src.tail(start).take(n))!=as_u64(n): c.err=5
+	return start
+
+fn intl_entry(src: Slice[u8], edit c: IntlCursor) -> IntlEntry:
+	facets no_gc, fuel
+	let loc=intl_span(src:, edit c:, text: true)
+	let stop=c.at
+	let attr=intl_span(src:, edit c:, text: true)
+	let end=c.at
+	let id=as_u32(intl_var(src:, edit c:, narrow: true))
+	// attr holds the start of attribute data. Preserve the locale length
+	// independently because postcard accepts overlong lengths.
+	return IntlEntry(loc:, stop:, attr:, end:, id:)
+
+fn intl_marker(src: Slice[u8], edit c: IntlCursor) -> IntlMarker:
+	facets no_gc, fuel
+	var hash: u32=0
+	for j in 0..<4:
+		let b=intl_byte(src:, edit c:)
+		hash=(hash<<8)|b
+	let has=intl_byte(src:, edit c:)
+	if has>1: c.err=6
+	var checksum: u64=0
+	if has==1: checksum=intl_var(src:, edit c:, narrow: false)
+	let singleton=intl_byte(src:, edit c:)
+	if singleton>1: c.err=4
+	let count=intl_length(src:, edit c:)
+	return IntlMarker(hash:, flags: has|(singleton<<1), checksum:, count:)
+
+// First call with an empty destination to size, then fill the index.
+// Two header words precede payload offsets, then distinct marker offsets.
+// A later duplicate hash replaces the earlier marker in its original slot.
+@export_abi
+pub fn intl_decode(src: Slice[u8], edit index: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	if src.len<8 or base_compare(a: src.take(8), b: INTL_MAGIC)!=0: return -1
+	var c=IntlCursor(at: 8, err: 0)
+	let payloads=intl_length(src:, edit c:)
+	for i in 0..<payloads:
+		if i+%2<index.len: index[i+2]=c.at
+		let offset=intl_span(src:, edit c:, text: false)
+		if c.err!=0: return 0-as_i64(c.err)
+	let markers=intl_length(src:, edit c:)
+	if c.err!=0: return 0-as_i64(c.err)
+	let capacity=as_u64(payloads)+as_u64(markers)+2
+	var count: u32=0
+	for i in 0..<markers:
+		let start=c.at
+		let marker=intl_marker(src:, edit c:)
+		if c.err!=0: return 0-as_i64(c.err)
+		let entries=marker.count
+		for j in 0..<entries:
+			let entry=intl_entry(src:, edit c:)
+			if c.err!=0: return 0-as_i64(c.err)
+		if capacity<=as_u64(index.len):
+			let base=payloads+2
+			var slot=count
+			for j in 0..<count:
+				if src.read_u32_le(index[base+j])==src.read_u32_le(start):
+					slot=j
+					break
+			index[base+slot]=start
+			if slot==count: count+=1
+	if capacity<=as_u64(index.len):
+		index[0]=payloads
+		index[1]=count
+	return as_i64(capacity)
+
+fn intl_find(src: Slice[u8], index: Slice[u32], hash: u32) -> u32:
+	facets no_gc, fuel
+	let count=index[1]
+	for i in 0..<count:
+		let at=index[2+index[0]+i]
+		var c=IntlCursor(at:, err: 0)
+		let m=intl_marker(src:, edit c:)
+		if m.hash==hash: return at
+	return INTL_NONE
+
+// Exact keys take the last value. Prefix and singleton queries take the
+// first wire match, even for an unsorted externally produced blob.
+fn intl_lookup(src: Slice[u8], start: u32, locale, attr: Slice[u8], prefix: bool) -> u32:
+	facets no_gc, fuel
+	var c=IntlCursor(at: start, err: 0)
+	let m=intl_marker(src:, edit c:)
+	var found=false
+	var result=INTL_NONE
+	let entries=m.count
+	for i in 0..<entries:
+		let e=intl_entry(src:, edit c:)
+		if (m.flags&2)!=0: return e.id
+		if e.stop-e.loc!=locale.len or base_compare(a: src.tail(e.loc).take(locale.len), b: locale)!=0: continue
+		let n=e.end-e.attr
+		if n<attr.len or base_compare(a: src.tail(e.attr).take(attr.len), b: attr)!=0: continue
+		if n==attr.len or (not found and prefix):
+			result=e.id
+			found=true
+	return result
+
+// Two words per row. The high half of the first word is the big-endian
+// marker hash, the low half is entry count. Equal byte totals may tie.
+@export_abi
+pub fn intl_breakdown(src: Slice[u8], index: Slice[u32], edit seen: Slice[u32], edit rows: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if index.len<2 or index[0]>seen.len or index[1]>rows.len/2: return false
+	let n=index[0]
+	let count=index[1]
+	for i in 0..<n:
+		seen[i]=0
+	for i in 0..<count:
+		var c=IntlCursor(at: index[2+n+i], err: 0)
+		let m=intl_marker(src:, edit c:)
+		var total: u64=0
+		let entries=m.count
+		for j in 0..<entries:
+			let e=intl_entry(src:, edit c:)
+			if e.id<n and seen[e.id]!=i+1:
+				seen[e.id]=i+1
+				var p=IntlCursor(at: index[2+e.id], err: 0)
+				total+=as_u64(intl_length(src:, edit c: p))
+		var slot=i*2
+		while slot>0:
+			if rows[slot-1]>=total: break
+			rows[slot+1]=rows[slot-1]
+			rows[slot]=rows[slot-2]
+			slot-=2
+		rows[slot]=(as_u64(m.hash)<<32)|as_u64(m.count)
+		rows[slot+1]=total
+	return true
+
+// Use immutable finished frames as builder snapshots. On refusal the
+// old frame can be retried directly. Only the destination is unpublished.
+fn intl_put(edit dst: Slice[u8], edit w: IntlCursor, byte: u8) -> bool:
+	if w.at>=dst.len:
+		w.err=1
+		return false
+	dst[w.at]=byte
+	w.at=w.at+1
+	return true
+
+fn intl_write(edit dst: Slice[u8], edit w: IntlCursor, v: u64) -> bool:
+	facets no_gc, fuel
+	var n=v
+	while n>=128:
+		if not intl_put(edit dst:, edit w:, byte: as_u8(n)|128): return false
+		n=n>>7
+	return intl_put(edit dst:, edit w:, byte: as_u8(n))
+
+fn intl_copy(edit dst: Slice[u8], edit w: IntlCursor, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len>dst.len-w.at:
+		w.err=1
+		return false
+	let at=w.at
+	for j in 0..<data.len:
+		dst[at+j]=data[j]
+	w.at=at+data.len
+	return true
+
+fn intl_string(edit dst: Slice[u8], edit w: IntlCursor, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not intl_write(edit dst:, edit w:, v: as_u64(data.len)): return false
+	return intl_copy(edit dst:, edit w:, data:)
+
+@export_abi
+pub fn intl_init(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=IntlCursor(at: 0, err: 0)
+	if not intl_copy(edit dst:, edit w:, data: b"EXICU02\x00\x00\x00"): return -1
+	return as_i64(w.at)
+
+fn intl_emit(src: Slice[u8], hash: u32, insert: bool, locale, attr, data: Slice[u8], n, id, first, last, markers, header, where, entries, before, after: u32, existing: bool, m: IntlMarker, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=IntlCursor(at: 0, err: 0)
+	var total=as_u64(n)
+	if insert and id==n: total+=1
+	if not intl_copy(edit dst:, edit w:, data: INTL_MAGIC): return -1
+	if not intl_write(edit dst:, edit w:, v: total): return -1
+	if not intl_copy(edit dst:, edit w:, data: src.tail(first).take(last-first)): return -1
+	if total>as_u64(n):
+		if not intl_string(edit dst:, edit w:, data:): return -1
+	var rows=as_u64(markers)
+	if not existing: rows+=1
+	if not intl_write(edit dst:, edit w:, v: rows): return -1
+	if not intl_copy(edit dst:, edit w:, data: src.tail(header).take(where-header)): return -1
+	for i in 0..<4:
+		if not intl_put(edit dst:, edit w:, byte: as_u8(hash>>((3-i)*8))): return -1
+	if not intl_put(edit dst:, edit w:, byte: as_u8(m.flags&1)): return -1
+	if (m.flags&1)!=0:
+		if not intl_write(edit dst:, edit w:, v: m.checksum): return -1
+	if not intl_put(edit dst:, edit w:, byte: as_u8(m.flags>>1)): return -1
+	if not intl_write(edit dst:, edit w:, v: as_u64(m.count)): return -1
+	if not intl_copy(edit dst:, edit w:, data: src.tail(entries).take(before-entries)): return -1
+	if insert:
+		if not intl_string(edit dst:, edit w:, data: locale): return -1
+		if not intl_string(edit dst:, edit w:, data: attr): return -1
+		if not intl_write(edit dst:, edit w:, v: as_u64(id)): return -1
+	if not intl_copy(edit dst:, edit w:, data: src.tail(after)): return -1
+	return as_i64(w.at)
+
+// A marker-only registration passes insert=false. The source is always
+// a successful init or previous builder result. Hash order is bytewise.
+@export_abi
+pub fn intl_insert(src: Slice[u8], hash: u32, singleton, insert, has: bool, checksum: u64, locale, attr, data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	if base_validate(locale)!=as_u64(locale.len) or base_validate(attr)!=as_u64(attr.len): return -2
+	if src.len<10 or base_compare(a: src.take(8), b: INTL_MAGIC)!=0: return -2
+	var c=IntlCursor(at: 8, err: 0)
+	let n=intl_length(src:, edit c:)
+	let first=c.at
+	var id=n
+	for i in 0..<n:
+		let pos=intl_span(src:, edit c:, text: false)
+		if c.err!=0: return -2
+		if c.at-pos==data.len and base_compare(a: src.tail(pos).take(data.len), b: data)==0: id=i
+	let last=c.at
+	let markers=intl_length(src:, edit c:)
+	let header=c.at
+	var m=IntlMarker(hash:, flags: 0, checksum: 0, count: 0)
+	if singleton: m.flags=2
+	var where=c.at
+	var existing=false
+	for i in 0..<markers:
+		let row=intl_marker(src:, edit c:)
+		if c.err!=0: return -2
+		if row.hash>hash:
+			c.at=where
+			break
+		if row.hash==hash:
+			m=row
+			existing=true
+			break
+		let skip=row.count
+		for j in 0..<skip:
+			let ignored=intl_entry(src:, edit c:)
+			if c.err!=0: return -2
+		where=c.at
+	let entries=c.at
+	var before=entries
+	var after=entries
+	var replace=false
+	let count=m.count
+	if insert:
+		for j in 0..<count:
+			let e=intl_entry(src:, edit c:)
+			if c.err!=0: return -2
+			var cmp=base_compare(a: src.tail(e.loc).take(e.stop-e.loc), b: locale)
+			if cmp==0: cmp=base_compare(a: src.tail(e.attr).take(e.end-e.attr), b: attr)
+			if cmp>0: break
+			after=c.at
+			if cmp==0:
+				replace=true
+				break
+			before=c.at
+		if not replace: m.count=m.count+1
+		if (m.flags&1)==0 and has:
+			m.flags=m.flags|1
+			m.checksum=checksum
+	return intl_emit(src:, hash:, insert:, locale:, attr:, data:, n:, id:, first:, last:, markers:, header:, where:, entries:, before:, after:, existing:, m:, edit dst:)
+record IntlTag:
+	lang: u64
+	script: u64
+	region: u64
+	variant: u64
+	sd: u64
+
+record IntlChain:
+	preferred: u64
+	region: u64
+	variant: u64
+	sd: u64
+
+record IntlTables:
+	script_keys: u32
+	script_values: u32
+	scripts: u32
+	region_keys: u32
+	region_values: u32
+	regions: u32
+	lang_keys: u32
+	lang_values: u32
+	langs: u32
+	parent_keys: u32
+	parent_end: u32
+	parent_values: u32
+	parents: u32
+

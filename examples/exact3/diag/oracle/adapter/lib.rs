@@ -13,8 +13,14 @@ impl Id {
 impl Range {
     pub fn in_text(file: impl Into<String>, text: &str, start: usize, end: usize) -> Self {
         let mut r = [0; 4];
-        assert!(k::dg_in_text(text.as_bytes(), start as u64, end as u64, &mut r).unwrap());
-        let [start, end, line, column] = r.map(|x| x as usize);
+        assert!(k::dg_in_text(
+            text.as_bytes(),
+            u64::try_from(start).unwrap(),
+            u64::try_from(end).unwrap(),
+            &mut r
+        )
+        .unwrap());
+        let [start, end, line, column] = r.map(|x| usize::try_from(x).unwrap());
         Self {
             file: file.into(),
             start,
@@ -26,8 +32,12 @@ impl Range {
 }
 impl Applicability {
     pub fn describe(self) -> &'static str {
-        static LABELS: std::sync::OnceLock<[String; 3]> = std::sync::OnceLock::new();
-        &LABELS.get_or_init(|| [1, 2, 3].map(|x| string(19, &[x], &[])))[self as usize]
+        static LABELS: [std::sync::OnceLock<String>; 3] = [const { std::sync::OnceLock::new() }; 3];
+        let value = string(19, &[self as u8 + 1], &[]);
+        let slot = &LABELS[self as usize];
+        let stable = slot.get_or_init(|| value.clone());
+        assert_eq!(stable, &value);
+        stable
     }
 }
 impl Fix {

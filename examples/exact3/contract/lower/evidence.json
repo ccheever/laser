@@ -1,22 +1,134 @@
 {
   "pins": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a"
+    "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
+  },
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "inventory": {
+    "types_sha256": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+    "groups": 28,
+    "files_by_rung": {
+      "0": 150,
+      "2": 22,
+      "3": 8,
+      "1": 6
+    },
+    "lines_by_rung": {
+      "0": 61353,
+      "2": 10722,
+      "3": 2516,
+      "1": 2358
+    }
+  },
+  "combined": {
+    "groups": {
+      "tags": {
+        "command": "tags/check.sh",
+        "status": 0,
+        "evidence": {
+          "pins": {
+            "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+            "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+          },
+          "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+          "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+          "source_sha256": "bc94c6db89239e404db15efb98bc98755e91c41898927c357a90bb7030b58f2e",
+          "vectors_sha256": "3fded5c092ac224b15f084b65b5e08020bec73827fefe85a477e3edf460cbbba",
+          "rung1": {
+            "commands": [
+              "laser verify catalog.lsrk --lean",
+              "laser build catalog.lsrk --release --lean --static-lib libcatalog.a",
+              "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_tags_* (each test)"
+            ],
+            "approved": 620,
+            "residual": 455
+          },
+          "rung2": {
+            "commands": [
+              "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style",
+              "rustc -O capture.rs (see capture.py)",
+              "./capture",
+              "laser test test.lsrk",
+              "node oracle/wasm.js 224",
+              "laser test mutant.lsrk"
+            ],
+            "tests": 224,
+            "wasm_tests": 224,
+            "mutations_refused": 61,
+            "vectors": {
+              "host": 19,
+              "link": 42,
+              "tag": 120,
+              "attr": 804,
+              "rename": 204,
+              "list": 88,
+              "wrap": 32,
+              "flex": 24,
+              "multicol": 12,
+              "html": 40,
+              "prop": 326,
+              "valued": 520,
+              "head": 7,
+              "style": 70,
+              "para": 9,
+              "spell": 102,
+              "role": 162
+            }
+          }
+        }
+      }
+    },
+    "paths": [
+      "vendor/base/fields.lsrk",
+      "vendor/base/text.lsrk",
+      "vendor/base/checksum.lsrk",
+      "vendor/base/radix.lsrk",
+      "vendor/base/cursor.lsrk",
+      "types.lsrk",
+      "foundation/identity.lsrk",
+      "foundation/operand.lsrk",
+      "foundation/bytes.lsrk",
+      "foundation/error.lsrk",
+      "foundation/warning_rank.lsrk",
+      "foundation/style_table.lsrk",
+      "foundation/style_names.lsrk",
+      "tags/tables.lsrk",
+      "tags/lookup.lsrk",
+      "tags/valued.lsrk",
+      "tags/spelling.lsrk",
+      "tags/roles.lsrk",
+      "tags/validation.lsrk",
+      "tags/tree.lsrk",
+      "tags/link.lsrk"
+    ],
+    "records": 143,
+    "fields": 647,
+    "commands": [
+      "laser test records.lsrk",
+      "laser verify combined.lsrk --lean",
+      "laser build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi combined_abi"
+    ],
+    "source_sha256": "bc94c6db89239e404db15efb98bc98755e91c41898927c357a90bb7030b58f2e",
+    "approved": 620,
+    "residual": 455,
+    "failures": []
   },
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "ddef24e657dbf2970001b005b56405d3cd0f0c5c413f0555f4c23b70be188639",
-  "vectors_sha256": "bc5316512b0b465a2f7785c4606b3b59702154339be9f4f861e57b63a8f2ab4e",
+  "source_sha256": "d10a1c878e94b961dbf044f6b90ff587c3b23d8bfb531e7813b642994fcac1d0",
+  "vectors_sha256": "1cb20aae7788593f7b06600f200ec619f7fa1d6eb831d5c65f3db0d166078e19",
   "rung1": {
     "commands": [
       "laser verify lower.lsrk --lean",
       "laser build lower.lsrk --release --lean --static-lib liblower.a --emit-abi abi",
       "laser build operand.lsrk --release --lean --static-lib liboperand.a",
       "laser build lower.lsrk --release --lean --target=wasm32 --wasm-export laser_cl_compiler_identity --wasm-export laser_cl_next_local",
-      "node oracle/wasm.js"
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_* (one flag per test)",
+      "node oracle/wasm.js 111"
     ],
-    "approved": 242,
-    "residual": 130,
+    "approved": 285,
+    "residual": 142,
     "wasm_calls": 3
   },
   "rung2": {
@@ -27,7 +139,7 @@
       "laser test parity.lsrk",
       "laser test mutN.lsrk"
     ],
-    "tests": 93,
+    "tests": 111,
     "vectors": {
       "identity": 1,
       "display": 4,
@@ -35,15 +147,514 @@
       "merge": 16,
       "rank": 77,
       "keep": 7,
-      "line": 31,
+      "line": 39,
       "lookup": 371,
       "rename": 19,
-      "token": 291,
+      "token": 424,
       "press": 50,
       "operand": 92,
       "local": 8
     },
-    "mutations_refused": 39
+    "mutations_refused": 58,
+    "wasm_tests": 111,
+    "wasm_approved": 1610,
+    "wasm_residual": 150
   },
-  "rung3": null
+  "rung3": {
+    "adapter": "python3 oracle/adapter/run.py in scratch after building liblower.a",
+    "library": "combined.lsrk",
+    "replaced": [
+      "contract/lower/src/error.rs",
+      "contract/lower/src/identity.rs",
+      "contract/lower/src/style_names.rs",
+      "contract/lower/src/warning_rank.rs",
+      "contract/lower/src/tags.rs",
+      "contract/lower/src/tags/valued.rs",
+      "contract/lower/src/spelling.rs",
+      "contract/lower/src/roles.rs"
+    ],
+    "suites": {
+      "lower": {
+        "command": "cargo test --offline --locked -p contract-lower",
+        "passed": 205,
+        "failed": 0,
+        "ignored": 3,
+        "style_trace": "cl_style_names_lookup",
+        "tag_traces": [
+          "attr",
+          "exclusion",
+          "flex",
+          "link",
+          "list",
+          "multicol",
+          "recipients",
+          "roles",
+          "rows",
+          "tag",
+          "valued"
+        ]
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-engine-origin",
+        "passed": 177,
+        "failed": 0,
+        "ignored": 2,
+        "style_trace": null,
+        "tag_traces": [
+          "attr",
+          "exclusion",
+          "flex",
+          "link",
+          "list",
+          "multicol",
+          "recipients",
+          "roles",
+          "rows",
+          "tag",
+          "valued"
+        ]
+      },
+      "width": {
+        "command": "cargo test --offline --locked -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "style_trace": null,
+        "tag_traces": [
+          "attr",
+          "exclusion",
+          "flex",
+          "link",
+          "list",
+          "multicol",
+          "recipients",
+          "tag",
+          "valued"
+        ]
+      },
+      "sessions": {
+        "command": "cargo test --offline --locked -p exact-engine-origin --test origin_model -- --ignored --test-threads=1",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "style_trace": null,
+        "tag_traces": [
+          "attr",
+          "exclusion",
+          "flex",
+          "link",
+          "list",
+          "multicol",
+          "recipients",
+          "roles",
+          "rows",
+          "tag",
+          "valued"
+        ],
+        "ORIGIN_MODEL_SEED": "1245"
+      },
+      "probe": {
+        "command": "cargo test --offline --locked -p contract-lower --lib lower_adapter_spelling_probe",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "style_trace": null,
+        "tag_traces": [
+          "spelling"
+        ]
+      }
+    }
+  },
+  "base005_helper_integration": {
+    "paths": [
+      "vendor/base/fields.lsrk",
+      "vendor/base/text.lsrk",
+      "vendor/base/checksum.lsrk",
+      "vendor/base/radix.lsrk",
+      "vendor/base/cursor.lsrk",
+      "vendor/base/number.lsrk",
+      "vendor/base/digest.lsrk",
+      "vendor/base/table.lsrk",
+      "vendor/contract/syntax/shared.lsrk",
+      "vendor/contract/syntax/lex/lib.lsrk",
+      "vendor/contract/syntax/lex/text.lsrk",
+      "vendor/contract/syntax/lex/grammar_table.lsrk",
+      "vendor/contract/syntax/tree/state.lsrk",
+      "vendor/plan/types.lsrk",
+      "vendor/plan/reader.lsrk",
+      "vendor/plan/code/layout.lsrk",
+      "vendor/plan/code/decode.lsrk",
+      "vendor/plan/semantics/paths.lsrk",
+      "vendor/contract/types/shared.lsrk",
+      "vendor/contract/types/lead/url.lsrk",
+      "types.lsrk",
+      "foundation/identity.lsrk",
+      "foundation/operand.lsrk",
+      "foundation/bytes.lsrk",
+      "foundation/error.lsrk",
+      "foundation/warning_rank.lsrk",
+      "foundation/style_table.lsrk",
+      "foundation/style_names.lsrk",
+      "tags/tables.lsrk",
+      "tags/lookup.lsrk",
+      "tags/valued.lsrk",
+      "tags/spelling.lsrk",
+      "tags/roles.lsrk",
+      "tags/validation.lsrk",
+      "tags/tree.lsrk",
+      "tags/link.lsrk",
+      "locales/intersect.lsrk",
+      "locales/projection.lsrk",
+      "locales/live_time.lsrk",
+      "term/limit.lsrk",
+      "term/tables.lsrk",
+      "term/graph.lsrk",
+      "term/values.lsrk",
+      "term/calls.lsrk",
+      "term/code.lsrk",
+      "term/inputs.lsrk",
+      "term/coverage.lsrk",
+      "assets/font_axes.lsrk",
+      "assets/bundled.lsrk",
+      "assets/sounds.lsrk",
+      "assets/images.lsrk",
+      "assets/color_profile.lsrk",
+      "assets/confined.lsrk",
+      "sources/root_names.lsrk",
+      "sources/fetches.lsrk",
+      "params/params.lsrk",
+      "params/text.lsrk",
+      "params/rewrite.lsrk",
+      "params/motion.lsrk",
+      "params/var_tokens.lsrk",
+      "sites/regions.lsrk",
+      "transforms/native.lsrk",
+      "styles/fields.lsrk",
+      "styles/words.lsrk",
+      "styles/class.lsrk",
+      "styles/shorthands.lsrk",
+      "styles/states.lsrk",
+      "styles/lengths.lsrk",
+      "styles/type_tokens.lsrk",
+      "styles/keyframes.lsrk"
+    ],
+    "source_sha256": "e0d76813288f643154fd46fe82131a828c8c21a98668c010ffb439a651fb0830",
+    "approved": 2524,
+    "residual": 1880,
+    "commands": [
+      "laser verify combined.lsrk --lean",
+      "laser build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi combined_abi",
+      "python3 -B oracle/adapter/run.py"
+    ],
+    "rung3": {
+      "lower": {
+        "command": "cargo test --offline --locked -p contract-lower",
+        "passed": 205,
+        "failed": 0,
+        "ignored": 3,
+        "style_trace": "cl_style_names_lookup",
+        "tag_traces": [
+          "atom_field",
+          "attr",
+          "decoration_field",
+          "exclusion",
+          "flex",
+          "keyframe_tokens",
+          "link",
+          "list",
+          "longhands",
+          "multicol",
+          "recipients",
+          "roles",
+          "rows",
+          "shorthand_rows",
+          "shorthand_words",
+          "state_refusal",
+          "tag",
+          "text_box_trim",
+          "type_longhands",
+          "valued"
+        ]
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-engine-origin",
+        "passed": 177,
+        "failed": 0,
+        "ignored": 2,
+        "style_trace": null,
+        "tag_traces": [
+          "atom_field",
+          "attr",
+          "decoration_field",
+          "exclusion",
+          "flex",
+          "link",
+          "list",
+          "longhands",
+          "multicol",
+          "recipients",
+          "roles",
+          "rows",
+          "shorthand_rows",
+          "tag",
+          "text_box_trim",
+          "valued"
+        ]
+      },
+      "width": {
+        "command": "cargo test --offline --locked -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "style_trace": null,
+        "tag_traces": [
+          "atom_field",
+          "attr",
+          "decoration_field",
+          "exclusion",
+          "flex",
+          "link",
+          "list",
+          "multicol",
+          "recipients",
+          "tag",
+          "text_box_trim",
+          "valued"
+        ]
+      },
+      "sessions": {
+        "command": "cargo test --offline --locked -p exact-engine-origin --test origin_model -- --ignored --test-threads=1",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "style_trace": null,
+        "tag_traces": [
+          "atom_field",
+          "attr",
+          "decoration_field",
+          "exclusion",
+          "flex",
+          "link",
+          "list",
+          "multicol",
+          "recipients",
+          "roles",
+          "rows",
+          "tag",
+          "text_box_trim",
+          "valued"
+        ],
+        "ORIGIN_MODEL_SEED": "1245"
+      },
+      "probe": {
+        "command": "cargo test --offline --locked -p contract-lower --lib lower_adapter_spelling_probe",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "style_trace": null,
+        "tag_traces": [
+          "spelling"
+        ]
+      }
+    }
+  },
+  "literal_sides_integration": {
+    "paths": [
+      "vendor/base/fields.lsrk",
+      "vendor/base/text.lsrk",
+      "vendor/base/checksum.lsrk",
+      "vendor/base/radix.lsrk",
+      "vendor/base/cursor.lsrk",
+      "vendor/base/number.lsrk",
+      "vendor/base/digest.lsrk",
+      "vendor/base/table.lsrk",
+      "vendor/contract/syntax/shared.lsrk",
+      "vendor/contract/syntax/lex/lib.lsrk",
+      "vendor/contract/syntax/lex/text.lsrk",
+      "vendor/contract/syntax/lex/grammar_table.lsrk",
+      "vendor/contract/syntax/tree/state.lsrk",
+      "vendor/plan/types.lsrk",
+      "vendor/plan/reader.lsrk",
+      "vendor/plan/code/layout.lsrk",
+      "vendor/plan/code/decode.lsrk",
+      "vendor/plan/semantics/paths.lsrk",
+      "vendor/contract/types/shared.lsrk",
+      "vendor/contract/types/lead/url.lsrk",
+      "vendor/num/records.lsrk",
+      "vendor/num/decimal.lsrk",
+      "vendor/num/lib.lsrk",
+      "types.lsrk",
+      "foundation/identity.lsrk",
+      "foundation/operand.lsrk",
+      "foundation/bytes.lsrk",
+      "foundation/error.lsrk",
+      "foundation/warning_rank.lsrk",
+      "foundation/style_table.lsrk",
+      "foundation/style_names.lsrk",
+      "tags/tables.lsrk",
+      "tags/lookup.lsrk",
+      "tags/valued.lsrk",
+      "tags/spelling.lsrk",
+      "tags/roles.lsrk",
+      "tags/validation.lsrk",
+      "tags/tree.lsrk",
+      "tags/link.lsrk",
+      "locales/intersect.lsrk",
+      "locales/projection.lsrk",
+      "locales/live_time.lsrk",
+      "term/limit.lsrk",
+      "term/tables.lsrk",
+      "term/graph.lsrk",
+      "term/values.lsrk",
+      "term/calls.lsrk",
+      "term/code.lsrk",
+      "term/inputs.lsrk",
+      "term/coverage.lsrk",
+      "assets/font_axes.lsrk",
+      "assets/bundled.lsrk",
+      "assets/sounds.lsrk",
+      "assets/images.lsrk",
+      "assets/color_profile.lsrk",
+      "assets/confined.lsrk",
+      "sources/root_names.lsrk",
+      "sources/fetches.lsrk",
+      "params/params.lsrk",
+      "params/text.lsrk",
+      "params/rewrite.lsrk",
+      "params/motion.lsrk",
+      "params/var_tokens.lsrk",
+      "sites/regions.lsrk",
+      "transforms/native.lsrk",
+      "styles/fields.lsrk",
+      "styles/words.lsrk",
+      "styles/class.lsrk",
+      "styles/shorthands.lsrk",
+      "styles/states.lsrk",
+      "styles/lengths.lsrk",
+      "styles/type_tokens.lsrk",
+      "styles/keyframes.lsrk",
+      "styles/sides.lsrk"
+    ],
+    "source_sha256": "41abebab7f4d680b9df891056159cef6a5a6835dde9ac5c4185bc89d1917f4a0",
+    "approved": 2670,
+    "residual": 1982,
+    "commands": [
+      "laser verify combined.lsrk --lean",
+      "laser build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi combined_abi",
+      "python3 -B oracle/adapter/run.py"
+    ],
+    "rung3": {
+      "lower": {
+        "command": "cargo test --offline --locked -p contract-lower",
+        "passed": 205,
+        "failed": 0,
+        "ignored": 3,
+        "style_trace": "cl_style_names_lookup",
+        "tag_traces": [
+          "atom_field",
+          "attr",
+          "decoration_field",
+          "exclusion",
+          "flex",
+          "keyframe_tokens",
+          "link",
+          "list",
+          "longhands",
+          "multicol",
+          "recipients",
+          "roles",
+          "rows",
+          "shorthand_rows",
+          "shorthand_words",
+          "sides_literal",
+          "state_refusal",
+          "tag",
+          "text_box_trim",
+          "type_longhands",
+          "valued"
+        ]
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-engine-origin",
+        "passed": 177,
+        "failed": 0,
+        "ignored": 2,
+        "style_trace": null,
+        "tag_traces": [
+          "atom_field",
+          "attr",
+          "decoration_field",
+          "exclusion",
+          "flex",
+          "link",
+          "list",
+          "longhands",
+          "multicol",
+          "recipients",
+          "roles",
+          "rows",
+          "shorthand_rows",
+          "sides_literal",
+          "tag",
+          "text_box_trim",
+          "valued"
+        ]
+      },
+      "width": {
+        "command": "cargo test --offline --locked -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "style_trace": null,
+        "tag_traces": [
+          "atom_field",
+          "attr",
+          "decoration_field",
+          "exclusion",
+          "flex",
+          "link",
+          "list",
+          "multicol",
+          "recipients",
+          "tag",
+          "text_box_trim",
+          "valued"
+        ]
+      },
+      "sessions": {
+        "command": "cargo test --offline --locked -p exact-engine-origin --test origin_model -- --ignored --test-threads=1",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "style_trace": null,
+        "tag_traces": [
+          "atom_field",
+          "attr",
+          "decoration_field",
+          "exclusion",
+          "flex",
+          "link",
+          "list",
+          "multicol",
+          "recipients",
+          "roles",
+          "rows",
+          "tag",
+          "text_box_trim",
+          "valued"
+        ],
+        "ORIGIN_MODEL_SEED": "1245"
+      },
+      "probe": {
+        "command": "cargo test --offline --locked -p contract-lower --lib lower_adapter_spelling_probe",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "style_trace": null,
+        "tag_traces": [
+          "spelling"
+        ]
+      }
+    }
+  }
 }

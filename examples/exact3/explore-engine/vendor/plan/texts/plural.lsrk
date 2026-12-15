@@ -1,0 +1,79 @@
+// Ordinals follow PlanPluralCategory. The high bit of a signed payload
+// selects unsigned wrapping negation, including for the minimum integer.
+fn plan_plural_category(data: Slice[u8], locale: PlanText, bits: u64) -> u32:
+	var n=bits
+	if (bits>>63)!=0: n=0-%bits
+	var lang: u32=0
+	let a=locale.offset
+	if locale.len==2 or (locale.len>2 and (data[a+2]==45 or data[a+2]==95)):
+		lang=as_u32(plan_texts_lower(data[a]))*256+as_u32(plan_texts_lower(data[a+1]))
+	let hundred=n%100
+	if lang==0x6172:
+		if n<=2: return as_u32(n)
+		if hundred>=3 and hundred<=10: return 3
+		if hundred>=11: return 4
+		return 5
+	if lang==0x6a61 or lang==0x7a68 or lang==0x6b6f or lang==0x7669 or lang==0x7468 or lang==0x6964 or lang==0x6d73: return 5
+	if lang==0x6672 and n<=1: return 1
+	if lang==0x7275 or lang==0x756b:
+		let ten=n%10
+		if ten==1 and hundred!=11: return 1
+		if ten>=2 and ten<=4 and (hundred<12 or hundred>14): return 3
+		return 4
+	if n==1: return 1
+	return 5
+
+fn plan_plural_category_parse(data: Slice[u8], x: PlanText) -> u32:
+	if plan_texts_is(data:, x:, s: b"zero"): return 0
+	if plan_texts_is(data:, x:, s: b"one"): return 1
+	if plan_texts_is(data:, x:, s: b"two"): return 2
+	if plan_texts_is(data:, x:, s: b"few"): return 3
+	if plan_texts_is(data:, x:, s: b"many"): return 4
+	if plan_texts_is(data:, x:, s: b"other"): return 5
+	return 255
+
+fn plan_plural_category_as_str(edit dst: Arena[u8], category: u32) -> bool:
+	let span=plan_texts_category_span(as_u64(category))
+	if span==0: return false
+	let x=plan_texts_span(a: as_u32(span>>32), b: as_u32(span))
+	return plan_texts_put(edit dst:, data: PLAN_TEXTS_WORDS, x:)
+
+fn plan_texts_accent(c: u8) -> u8:
+	let x=plan_texts_lower(c)
+	var b: u8=0
+	if x==97: b=161
+	if x==101: b=169
+	if x==105: b=173
+	if x==111: b=179
+	if x==117: b=186
+	if b!=0 and c!=x: b-=32
+	return b
+
+fn plan_pseudo_localize(data: Slice[u8], text: PlanText, edit dst: Arena[u8]) -> bool:
+	if not dst.push(91): return false
+	var literal: u64=0
+	var inside=false
+	let end=text.offset+text.len
+	for i in text.offset..<end:
+		let c=data[i]
+		if c==123: inside=true
+		if inside:
+			if not dst.push(c): return false
+			if c==125: inside=false
+			continue
+		if c<128 or c>=192: literal+=1
+		let accent=plan_texts_accent(c)
+		if accent==0:
+			if not dst.push(c): return false
+		else:
+			if not dst.push(195): return false
+			if not dst.push(accent): return false
+	let extra=as_u32((literal*35+99)/100)
+	if extra>0 and not dst.push(32): return false
+	for j in 0..<extra:
+		if j%2==0:
+			if not dst.push(194): return false
+			if not dst.push(183): return false
+		else:
+			if not dst.push(120): return false
+	return dst.push(93)

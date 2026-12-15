@@ -42,3 +42,20 @@ one	if s.seed==FH_ONE:	if s.seed==FH_PREVIOUS:
 uncapped	s.seed!=FH_UNCAPPED	s.seed==FH_UNCAPPED
 zero	if s.seed==FH_NO_CHARGE:	if s.seed==FH_PREVIOUS:
 flush_only	s.seed==FH_FLUSH_ONLY or	s.seed==FH_PREVIOUS or
+initial	FhService(owed: 0	FhService(owed: 1
+snapshot	if op==10: return s.fraction	if op==10: return s.owed
+replay_room	b: records)>replay	b: records)>=replay
+bulk_limit	records>FH_MAX_RECORD	records>=FH_MAX_RECORD
+bulk_entries	entries+=FH_LIGHT_ENTRIES	entries+=0
+record_charge	strict: not light or mode==SA_STRICT	strict: mode==SA_STRICT
+wait_clear	s.bulk_extent=0	s.bulk_extent=1
+jump_reset	s.jumped=s.jumped+%1	s.jumped=s.jumped+%2
+hold_clear	s.held=0	s.held=1
+rounding	rem=rem-distance	rem=0
+record_saturation	if payload<=saved: return FH_OVERHEAD	if payload<=saved: return FH_COUNT
+idle_rollover	s.jumped=s.jumped+%1	s.jumped=s.jumped+1
+charge_rollover	s.owed=s.owed+%due.calls	s.owed=s.owed+due.calls
+seed_rollover	s.owed=s.owed+%1	s.owed=s.owed+1
+rewrite_rollover	b: calls+%fh_flush_calls	b: calls+fh_flush_calls
+carry_rollover	due.calls+%(sum/FH_CALL_UNITS)	due.calls+(sum/FH_CALL_UNITS)
+retain_price	if s.owed==0: s.rewrite_priced=0	if true: s.rewrite_priced=0

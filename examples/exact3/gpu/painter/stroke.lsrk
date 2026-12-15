@@ -18,6 +18,8 @@ fn gp_patch(ps: Arena[gp_P],t: gp_T,edit left: u64,edit pts: Arena[gp_P],edit cs
 
 fn gp_expand(line: Arena[gp_P],closed: bool,t: gp_T,half: f32,cap,join: u32,miter: f32,edit left: u64,edit pts: Arena[gp_P],edit cs: Arena[gp_Contour]) -> bool:
 	facets no_gc, fuel
+	let scalar_one=gp_one
+	let scalar_two: f32=gp_two
 	let n=line.len
 	if n<2: return true
 	var segments=n
@@ -28,7 +30,7 @@ fn gp_expand(line: Arena[gp_P],closed: bool,t: gp_T,half: f32,cap,join: u32,mite
 		var a=line.at(i)
 		var b=line.at((i+1)%n)
 		let delta=gp_sub(a: b, b: a)
-		let dir=gp_times(p: delta, k: gp_one/f32_sqrt(gp_norm(delta)))
+		let dir=gp_times(p: delta, k: scalar_one/f32_sqrt(gp_norm(delta)))
 		if not dirs.push(dir): return false
 		let v=gp_times(p: gp_normal(dir), k: half)
 		if not closed and cap==2:
@@ -56,7 +58,7 @@ fn gp_expand(line: Arena[gp_P],closed: bool,t: gp_T,half: f32,cap,join: u32,mite
 				if not ps.push(o): return false
 				if not ps.push(gp_add(a: o, b: v)): return false
 				if not gp_arc(edit pts: ps, o:, a: v, b: ahead, t:, edit left:): return false
-				if not gp_arc(edit pts: ps, o:, a: ahead, b: gp_times(p: v, k: -gp_one), t:, edit left:): return false
+				if not gp_arc(edit pts: ps, o:, a: ahead, b: gp_times(p: v, k: -scalar_one), t:, edit left:): return false
 				if not gp_patch(ps:, t:, edit left:, edit pts:, edit cs:): return false
 	for i in 0..<segments:
 		if i==0 and not closed: continue
@@ -86,7 +88,8 @@ fn gp_expand(line: Arena[gp_P],closed: bool,t: gp_T,half: f32,cap,join: u32,mite
 				if not gp_arc(edit pts: ps, o:, a: tip, b:, t:, edit left:): return false
 		else:
 			if join==0 and denom>gp_zero:
-				let m=gp_times(p: sum, k: gp_two*half*half/denom)
+				let square: f32=scalar_two*half*half
+				let m=gp_times(p: sum, k: square/denom)
 				let limit=half*miter
 				if gp_norm(m)<=limit*limit:
 					if not ps.push(gp_add(a: o, b: m)): return false
@@ -97,9 +100,10 @@ fn gp_expand(line: Arena[gp_P],closed: bool,t: gp_T,half: f32,cap,join: u32,mite
 @export_abi
 pub fn gp_stroke(src: Slice[u32],edit credit: Slice[u64],edit dst: Slice[u32]) -> u64:
 	facets no_gc, fuel
+	let scalar_half=gp_half
 	if credit.len!=1 or src.len<10: return 18446744073709551615
 	let t=gp_transform(src)
-	let half=f32_from_bits(src[6])*gp_half
+	let half=f32_from_bits(src[6])*scalar_half
 	if not gp_finite(half) or half<=gp_zero: return 0
 	var left=credit[0]
 	var line: Arena[gp_P]=arena_new(0)

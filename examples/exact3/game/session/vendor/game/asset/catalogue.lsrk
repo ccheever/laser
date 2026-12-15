@@ -1,0 +1,325 @@
+// Entry loans are 17 u64 cells in wire field order. Last two are
+// (cols, rows), (first, count) or (rate, 0), selected by kind and form.
+@export_abi
+pub fn ga_entry(b: Slice[u8], i: u32, edit e: Slice[u64]) -> bool:
+	if b.len<28 or i>=b.read_u32_le(8): return false
+	let p=28+i*64
+	for j in 0..<3:
+		e[j]=ga_long(b:, p: p+j*8)
+	e[3]=as_u64(b.read_u32_le(p+24))
+	for j in 0..<6:
+		e[4+j]=as_u64(b[p+28+j])
+	for j in 0..<7:
+		e[10+j]=as_u64(b.read_u32_le(p+36+j*4))
+	return true
+
+@export_abi
+pub fn ga_search(b: Slice[u8], handle: u64, seed: u32, edit cost: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if b.len<28: return GA_NONE
+	var lo: u32=0
+	var hi=b.read_u32_le(8)
+	while lo<hi:
+		var mid=lo+(hi-lo)/2
+		if seed==11: mid=lo
+		let id=ga_long(b:, p: 28+mid*64)
+		cost[0]+=1
+		if id==handle: return mid
+		if id<handle or seed==11: lo=mid+1
+		else: hi=mid
+	return GA_NONE
+
+// mode 0 ordinal, 1 name, 2 frame. base is the rect table's byte offset.
+// An entry supplied independently can belong to a different catalogue.
+@export_abi
+pub fn ga_rect(b: Slice[u8], base, available: u32, e: Slice[u64], mode: u32, key: u64, seed: u32, edit r: Slice[u32]) -> u32:
+	if e[4]==2: return 0
+	let a=as_u32(e[15])
+	let n=as_u32(e[16])
+	let i=as_u32(key)
+	let named=mode==2 and (i&GA_NAMED)!=0
+	if e[7]==0:
+		if mode==1 or named or a==0 or n==0: return 0
+		if i/a>=n and seed!=15: return 0
+		let w=as_u32(e[13])/a
+		let h=as_u32(e[14])/n
+		let border=e[8]
+		if border*2>as_u64(w) or border*2>as_u64(h): return 0
+		let x=e[11]+border+as_u64(i%a)*as_u64(w)
+		let y=e[12]+border+as_u64(i/a)*as_u64(h)
+		if x>4294967295 or y>4294967295: return 0
+		r[0]=0
+		r[1]=0
+		r[2]=as_u32(x)
+		r[3]=as_u32(y)
+		r[4]=w-2*as_u32(border)
+		r[5]=h-2*as_u32(border)
+		r[6]=r[4]/2
+		r[7]=r[5]/2
+		return 1
+	var idx=i
+	if named or mode==1:
+		if mode==1 and as_u64(a)+as_u64(n)>as_u64(available): return 0
+		idx=n
+		for j in 0..<n:
+			if as_u64(a)+as_u64(j)>=as_u64(available): break
+			let name=ga_long(b:, p: base+(a+j)*32)
+			if (named and ga_key(name)==ga_key(key)) or (mode==1 and name==key):
+				idx=j
+				break
+	if idx>=n: return 0
+	if as_u64(a)+as_u64(idx)>=as_u64(available):
+		if seed==3: return 2
+		return 0
+	for j in 0..<8:
+		r[j]=b.read_u32_le(base+(a+idx)*32+j*4)
+	return 1
+
+@export_abi
+pub fn ga_picture_rect(b: Slice[u8], info: Slice[u32], mode: u32, key: u64, edit r: Slice[u32]) -> u32:
+	var e: FixedArray[u64,17]=fixed_new()
+	e[7]=as_u64(info[9])
+	e[8]=as_u64(info[3])
+	e[13]=as_u64(info[0])
+	e[14]=as_u64(info[1])
+	if info[9]==0:
+		e[15]=as_u64(info[10])
+		e[16]=as_u64(info[11])
+	else: e[16]=as_u64(info[4])
+	return ga_rect(b:, base: 28, available: info[4], e: e.as_slice(), mode:, key:, seed: 0, edit r:)
+
+fn ga_row(b: Slice[u8], p, base, next, seed: u32) -> u32:
+	let kind=b[p+28]
+	let place=as_u32(b[p+29])
+	let sampling=as_u32(b[p+30])
+	let form=b[p+31]
+	let border=as_u32(b[p+32])
+	let keep=as_u32(b[p+33])
+	if b[p+34]!=0 or b[p+35]!=0: return 824
+	let layer=b.read_u32_le(p+36)
+	let x=b.read_u32_le(p+40)
+	let y=b.read_u32_le(p+44)
+	let w=b.read_u32_le(p+48)
+	let h=b.read_u32_le(p+52)
+	let a=b.read_u32_le(p+56)
+	let n=b.read_u32_le(p+60)
+	let bytes=as_u64(b.read_u32_le(p+24))
+	if kind==6:
+		let cls=ga_class(w)
+		if keep>3 or place!=3 or sampling!=1 or form!=0 or x!=0 or y!=0 or h!=w or cls>2: return 824
+		if a!=9+cls or n!=1 or border>1 or bytes!=16+ga_chain_bytes(enc: keep, side: w): return 824
+		return 0
+	if kind==5 or kind==2:
+		if place!=3 or sampling!=0 or form!=0 or border!=0 or keep!=0 or layer!=0 or x!=0 or y!=0: return 824
+		if kind==5:
+			let size=40+as_u64(w)*36+as_u64(h)*4+as_u64(a)*48+as_u64(n)*96
+			if w==0 or h==0 or h%3!=0 or a==0 or a>256 or n==0 or n>65535 or size>bytes or bytes>GA_MAX: return 824
+			return 0
+		if n!=0: return 824
+		if w==0 or h==0 or a==0: return 825
+		if (h>2 or w%h!=0) and seed!=5: return 830
+		return 0
+	if kind!=1: return 822
+	if place>2 or sampling>1 or form>1: return 824
+	if w==0 or h==0: return 825
+	if as_u64(w)*as_u64(h)>GA_PICTURE_BYTES/4 and seed!=1 and seed!=2: return 826
+	if seed!=8:
+		if place==2:
+			if layer!=GA_NONE or x!=0 or y!=0 or border!=0 or keep==0 or keep>8: return 832
+		else:
+			let side=as_u64(b.read_u32_le(16))
+			if place!=sampling or keep!=0 or layer>=b.read_u32_le(20+place*4): return 832
+			if as_u64(x)+as_u64(w)>side or as_u64(y)+as_u64(h)>side: return 832
+	if form==0:
+		if not ga_grid(n: w, cells: a, border:) or not ga_grid(n: h, cells: n, border:): return 828
+		return 0
+	if a!=next or n==0 or as_u64(a)+as_u64(n)>as_u64(b.read_u32_le(12)): return 829
+	for i in 0..<n:
+		if not ga_inside(b:, p: base+(a+i)*32, x:, y:, w:, h:): return 829
+	return 0
+
+@export_abi
+pub fn ga_catalogue(b: Slice[u8], seed: u32, tail: bool, edit info: Slice[u32]) -> u32:
+	if b.len<28: return 820
+	if not b.eq_at(0,b"EXAC"): return 821
+	if b[4]!=2 and seed!=6: return 823
+	if not ga_zero(b:, p: 5, n: 3): return 824
+	let count=b.read_u32_le(8)
+	let rects=b.read_u32_le(12)
+	let base=28+as_u64(count)*64
+	let size=base+as_u64(rects)*32
+	if size>as_u64(b.len) or (not tail and size!=as_u64(b.len)):
+		if seed!=4: return 827
+		if size>as_u64(b.len): return 840
+	var last: u64=0
+	var next: u32=0
+	for i in 0..<count:
+		let p=28+i*64
+		let id=ga_long(b:, p:)
+		if i>0 and last>=id and seed!=7: return 831
+		last=id
+		let code=ga_row(b:, p:, base: as_u32(base), next:, seed:)
+		if code!=0: return code
+		if b[p+31]==1: next+=b.read_u32_le(p+60)
+	if next!=rects: return 829
+	info[0]=count
+	info[1]=rects
+	info[2]=b.read_u32_le(16)
+	info[3]=b.read_u32_le(20)
+	info[4]=b.read_u32_le(24)
+	info[5]=as_u32(base)
+	info[6]=as_u32(size)
+	return 0
+
+@export_abi
+pub fn ga_write_catalogue(layer, near, linear: u32, entries: Slice[u64], rects: Slice[u32], variants: Slice[u64], edit dst: Slice[u8]) -> u64:
+	let count=entries.len/17
+	let nr=rects.len/8
+	let nv=variants.len/4
+	var size=28+as_u64(count)*64+as_u64(nr)*32
+	if nv!=0: size+=12+as_u64(nv)*24
+	if size>as_u64(dst.len): return size
+	var p=ga_copy(edit dst:, p: 0, src: b"EXAC\x02\x00\x00\x00")
+	p=ga_put(edit b: dst, p:, v: count)
+	p=ga_put(edit b: dst, p:, v: nr)
+	p=ga_put(edit b: dst, p:, v: layer)
+	p=ga_put(edit b: dst, p:, v: near)
+	p=ga_put(edit b: dst, p:, v: linear)
+	for i in 0..<count:
+		let k=i*17
+		for j in 0..<3:
+			p=ga_wide(edit b: dst, p:, v: entries[k+j])
+		p=ga_put(edit b: dst, p:, v: as_u32(entries[k+3]))
+		for j in 0..<6:
+			dst[p+j]=as_u8(entries[k+4+j])
+		dst[p+6]=0
+		dst[p+7]=0
+		p+=8
+		for j in 0..<7:
+			p=ga_put(edit b: dst, p:, v: as_u32(entries[k+10+j]))
+	for i in 0..<nr:
+		p=ga_put_rect(edit dst:, p:, rects:, i:)
+	if nv!=0:
+		p=ga_copy(edit dst:, p:, src: b"EXCV1\x00\x00\x00")
+		p=ga_put(edit b: dst, p:, v: nv)
+		for i in 0..<nv:
+			p=ga_wide(edit b: dst, p:, v: variants[i*4])
+			p=ga_wide(edit b: dst, p:, v: variants[i*4+1])
+			p=ga_put(edit b: dst, p:, v: as_u32(variants[i*4+2]))
+			p=ga_put(edit b: dst, p:, v: as_u32(variants[i*4+3]))
+	return size
+
+fn ga_pool(b: Slice[u8], p: u32) -> u32:
+	let cls=ga_class(b.read_u32_le(p+48))
+	if b[p+32]==0: return cls+3
+	return cls
+
+fn ga_variant_error(b: Slice[u8], start, p: u32) -> u32:
+	if p>start:
+		let before=ga_long(b:, p: p-24)
+		let now=ga_long(b:, p:)
+		if before>now or (before==now and b[p-4]>=b[p+20]): return 831
+	return 824
+
+fn ga_masks(b: Slice[u8], count, start: u32, edit masks: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var v=start
+	for i in 0..<count:
+		let p=28+i*64
+		let handle=ga_long(b:, p:)
+		if v<b.len and ga_long(b:, p: v)<handle: return ga_variant_error(b:, start:, p: v)
+		if b[p+28]!=6:
+			if v<b.len and ga_long(b:, p: v)==handle: return 824
+			continue
+		let base=as_u32(b[p+33])
+		let side=b.read_u32_le(p+48)
+		var mask=ga_bit(base)
+		while v<b.len:
+			let id=ga_long(b:, p: v)
+			if id<handle: return ga_variant_error(b:, start:, p: v)
+			if id>handle: break
+			if ga_variant_error(b:, start:, p: v)==831: return 831
+			let tag=as_u32(b[v+20])
+			if not ga_zero(b:, p: v+21, n: 3) or tag>3 or tag==base: return 824
+			if as_u64(b.read_u32_le(v+16))!=16+ga_chain_bytes(enc: tag, side:): return 824
+			mask=mask|ga_bit(tag)
+			v+=24
+		let pool=ga_pool(b:, p:)
+		if masks[pool]==0: masks[pool]=31
+		masks[pool]=masks[pool]&(16|mask)
+	if v!=b.len: return ga_variant_error(b:, start:, p: v)
+	return 0
+
+fn ga_insert(edit keys: Slice[u64], n: u32, key: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if keys[mid]==key: return n
+		if keys[mid]<key: lo=mid+1
+		else: hi=mid
+	var i=n
+	while i>lo:
+		keys[i]=keys[i-1]
+		i-=1
+	keys[lo]=key
+	return n+1
+
+// digest mode returns sorted distinct keys, otherwise project a plain EXAC.
+@export_abi
+pub fn ga_variants(b: Slice[u8], supported: u32, digest: bool, edit dst: Slice[u8], edit keys: Slice[u64], edit count: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var info: FixedArray[u32,7]=fixed_new()
+	let code=ga_catalogue(b:, seed: 0, tail: true, edit info: info.as_mut_slice())
+	if code!=0: return code
+	let size=info[6]
+	let rows=info[0]
+	var start=size
+	var n: u32=0
+	if size<b.len:
+		if b.len-size<12: return 827
+		if not b.eq_at(size,b"EXCV1"): return 821
+		if not ga_zero(b:, p: size+5, n: 3): return 824
+		n=b.read_u32_le(size+8)
+		if n==0: return 825
+		start=size+12
+		if as_u64(b.len-start)!=as_u64(n)*24: return 827
+	var masks: FixedArray[u32,6]=fixed_new()
+	let err=ga_masks(b:, count: rows, start:, edit masks: masks.as_mut_slice())
+	if err!=0: return err
+	if digest:
+		count[0]=rows+n
+		if keys.len<rows+n: return 838
+		var used: u32=0
+		for i in 0..<rows:
+			used=ga_insert(edit keys:, n: used, key: ga_long(b:, p: 36+i*64))
+		for i in 0..<n:
+			used=ga_insert(edit keys:, n: used, key: ga_long(b:, p: start+i*24+8))
+		count[0]=used
+		return 0
+	for i in 0..<6:
+		if masks[i]==0: continue
+		let common=masks[i]&supported&15
+		if common==0: return 839
+		for j in 0..<4:
+			let enc=ga_priority(j)
+			if ga_contains(mask: common, enc:):
+				masks[i]=enc
+				break
+	count[0]=size
+	if dst.len<size: return 838
+	let _=ga_copy(edit dst:, p: 0, src: b.take(size))
+	var v=start
+	for i in 0..<rows:
+		let p=28+i*64
+		if b[p+28]!=6: continue
+		let choice=masks[ga_pool(b:, p:)]
+		while v<b.len:
+			if ga_long(b:, p: v)!=ga_long(b:, p:): break
+			if as_u32(b[v+20])==choice:
+				let _=ga_wide(edit b: dst, p: p+8, v: ga_long(b:, p: v+8))
+				let _=ga_put(edit b: dst, p: p+24, v: b.read_u32_le(v+16))
+				dst[p+33]=as_u8(choice)
+			v+=24
+	return 0

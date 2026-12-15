@@ -86,5 +86,17 @@
  [
   "{\"tables\":[{\"rows\":\"rows\",\"name\":\"Cell\",\"feature\":\"unknown\",\"sparse_extension\":true}]}",
   null
+ ],
+ [
+  "{\"tables\":[{\"rows\":\"only\"}]}",
+  "{\nlet exact_scene::Sides {\n} = sides;\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"name\":\"only\"}]}",
+  "{\nlet exact_scene::Sides {\n} = sides;\n}\n"
+ ],
+ [
+  "{\"tables\":[{\"rows\":8,\"name\":\"X\"},{\"name\":6,\"rows\":\"x\"}]}",
+  "{\nlet exact_scene::Sides {\n} = sides;\n}\n"
  ]
 ]

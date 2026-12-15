@@ -6,10 +6,11 @@ mod k {
 mod json;
 use alloc::{vec, vec::Vec};
 use exact_core::{
-    codec::{KeyedIndex, WireKind},
+    codec::WireKind,
     keyed::{KeyedCollection, KeyedEdit, KeyedReceipt, ReceiptBase, Scalar},
     CoreFault, SlotId,
 };
+use json::width;
 pub use json::Tokens;
 #[cfg(debug_assertions)]
 #[derive(Clone, Copy, Default, Debug)]
@@ -89,13 +90,40 @@ impl<'a> StreamingJsonDecoder<'a> {
                 seq: None,
             },
             |t| {
-                let old = t.collection(receipt.parent).ok_or(CoreFault::StaleBase)?;
-                if !k::http_deliver(&base(receipt), &base(old.base())).unwrap() {
-                    return Err(CoreFault::StaleBase);
+                let mut state = [0];
+                let mut advance = |ok, actual: &[u64]| {
+                    k::http_turn(ok, &base(receipt), actual, &mut state).unwrap()
+                };
+                let mut cmd = advance(true, &[]);
+                let mut pending = None;
+                let mut counters = None;
+                loop {
+                    cmd = match cmd {
+                        1 => {
+                            let old = t.collection(receipt.parent);
+                            let current = old.map(|v| base(v.base()));
+                            let request =
+                                advance(old.is_some(), current.as_ref().map_or(&[], |v| &v[..]));
+                            if request != 2 {
+                                return Err(CoreFault::StaleBase);
+                            }
+                            let decoded = self.decode(body, old.unwrap());
+                            let next = advance(decoded.is_ok(), &[]);
+                            let (r, c) = decoded?;
+                            pending = Some(r);
+                            counters = Some(c);
+                            next
+                        }
+                        3 => {
+                            let applied = t.apply_keyed(pending.take().unwrap());
+                            let next = advance(applied.is_ok(), &[]);
+                            applied?;
+                            next
+                        }
+                        4 => return Ok(counters.take().unwrap()),
+                        _ => return Err(CoreFault::StaleBase),
+                    };
                 }
-                let (r, c) = self.decode(body, old)?;
-                t.apply_keyed(r)?;
-                Ok(c)
             },
         )
     }
@@ -112,11 +140,31 @@ impl<'a> StreamingJsonDecoder<'a> {
         old: &KeyedCollection,
     ) -> Result<(KeyedReceipt, IngestionCounters), CoreFault> {
         let mut edits = Vec::new();
-        let c = self.ingest(bytes, old, |e| {
-            edits.try_reserve(1)?;
+        let mut state = [0; 2];
+        let result = self.ingest(bytes, old, |e| {
+            loop {
+                match k::http_collect(0, width(edits.capacity())?, &mut state).unwrap() {
+                    6 => edits.try_reserve(1)?,
+                    1 => break,
+                    _ => return Err(CoreFault::IntegerOverflow),
+                }
+            }
             edits.push(e);
+            if k::http_collect(1, width(edits.capacity())?, &mut state).unwrap() != 1 {
+                return Err(CoreFault::MalformedRecord);
+            }
             Ok(())
-        })?;
+        });
+        let seal = k::http_collect(
+            if result.is_ok() { 2 } else { 3 },
+            width(edits.capacity())?,
+            &mut state,
+        )
+        .unwrap();
+        let c = result?;
+        if seal != 2 || edits.len() != state[1] as usize {
+            return Err(CoreFault::MalformedRecord);
+        }
         Ok((
             KeyedReceipt {
                 base: old.base(),
@@ -147,7 +195,8 @@ impl<'a> StreamingJsonDecoder<'a> {
         input: I,
         old: &KeyedCollection,
     ) -> Result<(Tokens<I>, usize), CoreFault> {
-        let (b, e) = json::names_blob(self.names);
+        width(old.schema().desc.fields.len() * 2)?;
+        let (b, e) = json::names_blob(self.names)?;
         let mut limits = [0; 2];
         if !k::http_schema(
             &b,
@@ -173,38 +222,66 @@ impl<'a> StreamingJsonDecoder<'a> {
         let (start, keys) = (old.order().counters().tree_steps, old.key_operations());
         let desc = descriptors(old);
         let mut seen = vec![0; self.names.len()];
-        let (mut grammar, mut state, mut cost) = ([0; 5], [0; 11], [0; 5]);
+        let (mut grammar, mut state, mut cost) = ([0; 6], [0; 14], [0; 7]);
         cost[0] = self.fallback_budget as u64;
         let schema = old.schema();
         let field = schema.key_field;
         let mut fields = vec![Scalar::Null; self.names.len()];
-        let ids: Vec<SlotId> = old.iter().collect();
-        let slots: Vec<u64> = ids
-            .iter()
-            .map(|x| ((x.slot as u64) << 32) | x.generation as u64)
-            .collect();
-        let id = |rank: u32| ids[rank as usize - 1];
-        let row = |rank| old.row(id(rank)).ok_or(CoreFault::StaleBase);
-        let n = slots.len();
+        let n = old.order().len() as usize;
+        let old_count = width(n)?;
+        width(4 * (n + 1))?;
+        let field_count = width(fields.len())?;
+        let mut cursor = old.iter();
+        let mut slots = vec![0u64; n];
+        let mut hashes = vec![0; n + 1];
+        let mut nodes = vec![0; 4 * (n + 1)];
+        let mut storage = Vec::new();
+        let mut index = |key: &Scalar, rank: u32, cost: &mut [u64]| {
+            key.with_bytes(|b| loop {
+                width(b.len())?;
+                let q = k::http_index(
+                    old.base().session,
+                    b,
+                    rank,
+                    &mut hashes,
+                    &mut nodes,
+                    &mut storage,
+                    cost,
+                )
+                .unwrap();
+                if q != u32::MAX {
+                    return Ok::<u32, CoreFault>(q);
+                }
+                storage.try_reserve(b.len())?;
+                width(storage.capacity())?;
+                storage.resize(storage.capacity(), 0);
+            })
+        };
         let mut links = vec![0; 4 * (n + 1)];
         let mut runs = vec![0; 2 * n];
         let mut work = vec![0; 2 * n + 1];
         let mut actions = vec![0; n];
-        let mut index = KeyedIndex::new(old.base().session);
-        let mut inserts = alloc::collections::VecDeque::new();
+
+        let mut inserts = Vec::<Option<Vec<Scalar>>>::new();
+        let mut positions = Vec::new();
         let mut reply = 0;
         loop {
-            let cmd = k::http_rows(reply, &desc, &mut seen, &mut grammar, &mut cost).unwrap();
+            let cmd =
+                k::http_rows(reply, &desc, &positions, &mut seen, &mut grammar, &mut cost).unwrap();
             reply = 0;
             match cmd {
                 0..=255 => json.expect(cmd as u8)?,
                 256..=511 => reply = json.take(cmd as u8) as u32,
-                512 => reply = json.name(self.names, max)?.map_or(0, |i| i as u32 + 1),
+                512 => {
+                    reply = json
+                        .name(self.names, max)?
+                        .map_or(Ok(0), |i| width(i + 1))?
+                }
                 513 => {
                     let i = grammar[1] as usize - 1;
                     let d = &schema.desc.fields[i];
                     let v = json.value(d.wire_kind, d.max_len)?;
-                    reply = v.with_bytes(|b| b.len() as u32);
+                    reply = v.with_bytes(|b| width(b.len()))?;
                     fields[i] = v;
                 }
                 514 => json.skip(0)?,
@@ -214,14 +291,17 @@ impl<'a> StreamingJsonDecoder<'a> {
                 }
                 518 => return Err(CoreFault::MalformedRecord),
                 519 => return Err(CoreFault::IntegerOverflow),
-                520 => sink(inserts.pop_front().unwrap())?,
+                520 => sink(KeyedEdit::Insert {
+                    at: grammar[5],
+                    fields: inserts[grammar[3] as usize - 1].take().unwrap(),
+                })?,
                 521 => break,
                 515 | 517 => {
                     let mut answer = 0;
                     let mut prior = None;
                     loop {
                         let op = k::http_resolve(
-                            n as u32,
+                            old_count,
                             answer,
                             cmd == 517,
                             &slots,
@@ -234,59 +314,86 @@ impl<'a> StreamingJsonDecoder<'a> {
                         )
                         .unwrap();
                         answer = 0;
-                        match op {
-                            3 => return Err(CoreFault::BudgetExceeded),
-                            20 => {
-                                answer = fields[field].with_bytes(|b| index.lookup(b)).unwrap_or(0)
-                                    as u32
+                        let id = |rank: u32| -> SlotId {
+                            let packed = slots[rank as usize - 1];
+                            SlotId {
+                                slot: (packed >> 32) as u32,
+                                generation: packed as u32,
                             }
+                        };
+                        match op {
+                            30 => {
+                                let next = cursor.next();
+                                let (slot, generation) =
+                                    next.map_or((0, 0), |v| (v.slot, v.generation));
+                                k::http_slot(
+                                    next.is_some(),
+                                    slot,
+                                    generation,
+                                    &mut state,
+                                    &mut slots,
+                                )
+                                .unwrap();
+                            }
+                            31 => return Err(CoreFault::StaleBase),
+                            3 => return Err(CoreFault::BudgetExceeded),
+                            20 => answer = index(&fields[field], 0, &mut cost)?,
                             21 => {
-                                let key = &row(state[0] + 1)?.fields()[field];
+                                let key =
+                                    &old.row(id(state[13])).ok_or(CoreFault::StaleBase)?.fields()
+                                        [field];
                                 prior = Some(key);
                                 answer = same(key, &fields[field]) as u32
                             }
                             22 => answer = old.has_key(&fields[field]) as u32,
-                            23 => {
-                                answer =
-                                    prior.unwrap().with_bytes(|b| -> Result<u32, CoreFault> {
-                                        if let Some(q) = index.lookup(b) {
-                                            return Ok(q as u32);
-                                        }
-                                        index.insert(b, state[0] as usize + 1)?;
-                                        Ok(state[0] + 1)
-                                    })?;
-                            }
+                            23 => answer = index(prior.unwrap(), state[0] + 1, &mut cost)?,
                             24 => {
-                                let prior = row(state[4])?;
-                                let mut equal = true;
-                                for (a, b) in prior.fields().iter().zip(&fields) {
-                                    cost[3] += 1;
-                                    if !same(a, b) {
-                                        equal = false;
-                                        break;
+                                let slot = id(state[13]);
+                                let current = old.row(slot).ok_or(CoreFault::StaleBase)?.fields();
+                                let mut i = 0;
+                                loop {
+                                    let field_index = width(i)?;
+                                    let decision = current[i].with_bytes(|a| {
+                                        fields[i].with_bytes(|b| {
+                                            k::http_difference(
+                                                field_index,
+                                                field_count,
+                                                a,
+                                                b,
+                                                &mut cost,
+                                            )
+                                            .unwrap()
+                                        })
+                                    });
+                                    match decision {
+                                        0 => i += 1,
+                                        1 => break,
+                                        2 => {
+                                            sink(KeyedEdit::Update {
+                                                id: slot,
+                                                fields: core::mem::replace(
+                                                    &mut fields,
+                                                    vec![Scalar::Null; self.names.len()],
+                                                ),
+                                            })?;
+                                            break;
+                                        }
+                                        _ => unreachable!(),
                                     }
-                                }
-                                if !equal {
-                                    sink(KeyedEdit::Update {
-                                        id: id(state[4]),
-                                        fields: core::mem::replace(
-                                            &mut fields,
-                                            vec![Scalar::Null; self.names.len()],
-                                        ),
-                                    })?
                                 }
                                 break;
                             }
                             25 => {
+                                while k::http_hold(&mut grammar, &mut positions).unwrap() == 6 {
+                                    positions.try_reserve(1)?;
+                                    width(positions.capacity())?;
+                                    positions.resize(positions.capacity(), 0);
+                                }
                                 inserts.try_reserve(1)?;
-                                inserts.push_back(KeyedEdit::Insert {
-                                    at: grammar[2],
-                                    fields: core::mem::replace(
-                                        &mut fields,
-                                        vec![Scalar::Null; self.names.len()],
-                                    ),
-                                });
-                                grammar[4] += 1;
+                                inserts.push(Some(core::mem::replace(
+                                    &mut fields,
+                                    vec![Scalar::Null; self.names.len()],
+                                )));
                                 break;
                             }
                             26 | 27 => {
@@ -294,11 +401,11 @@ impl<'a> StreamingJsonDecoder<'a> {
                                 if op == 26 {
                                     sink(KeyedEdit::MoveBefore {
                                         id: slot,
-                                        anchor: (state[10] != 0).then(|| id(state[10])),
+                                        anchor: (state[13] != 0).then(|| id(state[13])),
                                     })?
                                 }
                             }
-                            28 => sink(KeyedEdit::Delete(id(state[9])))?,
+                            28 => sink(KeyedEdit::Delete(id(state[13])))?,
                             29 => break,
                             _ => unreachable!(),
                         }
@@ -308,16 +415,33 @@ impl<'a> StreamingJsonDecoder<'a> {
             }
         }
         #[cfg(debug_assertions)]
-        return Ok(IngestionCounters {
-            bytes: json.bytes,
-            fields: cost[4],
-            old_rows: cost[2],
-            order_steps: old.order().counters().tree_steps - start,
-            key_operations: index.operations() + old.key_operations() - keys,
-            comparisons: cost[3],
-            fallback_entries: cost[1],
-        });
+        {
+            let mut v = [0; 7];
+            if !k::http_counts(
+                json.bytes,
+                start,
+                old.order().counters().tree_steps,
+                keys,
+                old.key_operations(),
+                &cost,
+                &mut v,
+            )
+            .unwrap()
+            {
+                return Err(CoreFault::IntegerOverflow);
+            }
+            return Ok(IngestionCounters {
+                bytes: v[0],
+                fields: v[1],
+                old_rows: v[2],
+                order_steps: v[3],
+                key_operations: v[4],
+                comparisons: v[5],
+                fallback_entries: v[6],
+            });
+        }
         #[cfg(not(debug_assertions))]
         Ok(IngestionCounters)
     }
 }
+pub use k::http_probe;

@@ -1,5 +1,7 @@
-vendor/base/002/text.lsrk
-vendor/base/002/number.lsrk
+vendor/base/005/fields.lsrk
+vendor/base/005/text.lsrk
+vendor/base/005/number.lsrk
+vendor/base/005/radix.lsrk
 types.lsrk
 vendor/core/types.lsrk
 vendor/data/types.lsrk
@@ -7,7 +9,11 @@ vendor/data/text.lsrk
 vendor/data/digest.lsrk
 vendor/data/codec.lsrk
 vendor/data/index.lsrk
+vendor/data/shape.lsrk
 vendor/data/refusal.lsrk
+vendor/core/events/wire.lsrk
+vendor/core/events/development.lsrk
+vendor/core/queue/input_recording.lsrk
 capsule.lsrk
 events.lsrk
 codec.lsrk
@@ -21,3 +27,5 @@ cause.lsrk
 refusal.lsrk
 text.lsrk
 wasm.lsrk
+keeper.lsrk
+lib.lsrk

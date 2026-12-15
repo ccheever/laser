@@ -1,0 +1,41 @@
+fn ce_snapshot_replay_viewport(kind: u32, names, kinds, vp, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,512]=fixed_new()
+	let size=ce_snapshot_viewport_record(kind:, names:, kinds:, vp:, edit dst: buf.as_mut_slice())
+	if size!=as_i64(expected.len): return false
+	for i in 0..<expected.len:
+		if buf[i]!=expected[i]: return false
+	return true
+
+pub fn test_ce_snapshot_viewport_misuse() -> bool:
+	var buf: FixedArray[u8,4]=fixed_new()
+	var vp: FixedArray[u8,46]=fixed_new()
+	if ce_snapshot_viewport_record(kind: 6, names: b"width", kinds: b"\x00", vp: vp.as_slice(), edit dst: buf.as_mut_slice())!= -2: return false
+	if ce_snapshot_viewport_record(kind: 6, names: b"", kinds: b"", vp: b"", edit dst: buf.as_mut_slice())!= -2: return false
+	if ce_snapshot_viewport_record(kind: 6, names: b"", kinds: b"", vp: vp.as_slice(), edit dst: buf.as_mut_slice())!= -1: return false
+	return ce_snapshot_viewport_source(b"exactViewport") and not ce_snapshot_viewport_source(b"viewport")
+
+fn ce_snapshot_replay_candidate(plan: Slice[u8], ty, kind: u32, source, names, kinds, vp, initial, default_bytes, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,512]=fixed_new()
+	var stack: FixedArray[u32,64]=fixed_new()
+	let value=ce_snapshot_resource_value(plan:, ty:, kind:, source:, names:, kinds:, vp:, initial:, default_bytes:, linked: false, edit dst: buf.as_mut_slice(), edit stack: stack.as_mut_slice())
+	if as_u32(value)!=expected.len: return false
+	for i in 0..<expected.len:
+		if buf[i]!=expected[i]: return false
+	return true
+
+pub fn test_ce_snapshot_posture_out_of_range() -> bool:
+	var vp: FixedArray[u8,46]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	vp[37]=2
+	return ce_snapshot_viewport_record(kind: 6, names: b"devicePosture\x00", kinds: b"\x02", vp: vp.as_slice(), edit dst: buf.as_mut_slice())==0
+
+pub fn test_ce_snapshot_viewport_boundaries() -> bool:
+	var vp: FixedArray[u8,46]=fixed_new()
+	var buf: FixedArray[u8,16]=fixed_new()
+	var stack: FixedArray[u32,8]=fixed_new()
+	let names=b"width\x00"
+	let kinds=b"\x00"
+	if ce_snapshot_viewport_record(kind: 6, names:, kinds:, vp: vp.as_slice(), edit dst: buf.as_mut_slice().take_mut(4))!= -1: return false
+	if ce_snapshot_viewport_record(kind: 6, names:, kinds: b"", vp: vp.as_slice(), edit dst: buf.as_mut_slice())!= -2: return false
+	if ce_snapshot_resource_value(plan: b"", ty: 0, kind: 6, source: b"exactViewport", names:, kinds:, vp: vp.as_slice(), initial: b"", default_bytes: b"", linked: true, edit dst: buf.as_mut_slice().take_mut(4), edit stack: stack.as_mut_slice())!=as_u64(PA_FULL): return false
+	return ce_snapshot_resource_value(plan: b"", ty: 0, kind: 6, source: b"other", names:, kinds:, vp: vp.as_slice(), initial: b"", default_bytes: b"", linked: true, edit dst: buf.as_mut_slice(), edit stack: stack.as_mut_slice())==0

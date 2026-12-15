@@ -1,30 +1,13 @@
 hitstop_10000,rust_ns,k_ns,checksum
-0,314584,322709,85644417870000
-1,314541,313250,85644417870000
-2,428542,351584,85644417870000
-3,313917,307417,85644417870000
-4,346958,317208,85644417870000
-5,313083,314375,85644417870000
-6,314042,426083,85644417870000
-7,341625,1108875,85644417870000
-8,401250,309334,85644417870000
-9,314792,311458,85644417870000
-10,331417,316459,85644417870000
-        0.13 real         0.00 user         0.00 sys
-             2129920  maximum resident set size
-                   0  average shared memory size
-                   0  average unshared data size
-                   0  average unshared stack size
-                 327  page reclaims
-                   0  page faults
-                   0  swaps
-                   0  block input operations
-                   0  block output operations
-                   0  messages sent
-                   0  messages received
-                   0  signals received
-                   0  voluntary context switches
-                  51  involuntary context switches
-           124671482  instructions retired
-            37224993  cycles elapsed
-             1425816  peak memory footprint
+0,286417,291625,85644417870000
+1,285583,279875,85644417870000
+2,286208,280750,85644417870000
+3,286042,280666,85644417870000
+4,286208,281125,85644417870000
+5,394459,391292,85644417870000
+6,397000,367542,85644417870000
+7,286542,306000,85644417870000
+8,373625,360916,85644417870000
+9,400125,358417,85644417870000
+10,302667,368209,85644417870000
+2129920 maximum resident set size (bytes)

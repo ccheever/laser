@@ -1,0 +1,268 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rungs": {
+    "1": {
+      "clock": {
+        "native64": {
+          "approved": 0,
+          "residual": 0,
+          "functions": 1
+        },
+        "wasm32": {
+          "approved": 0,
+          "residual": 0,
+          "functions": 1
+        }
+      },
+      "state_k": {
+        "native64": {
+          "approved": 525,
+          "residual": 303,
+          "functions": 149
+        },
+        "wasm32": {
+          "approved": 525,
+          "residual": 303,
+          "functions": 149
+        }
+      }
+    },
+    "2": {
+      "clock": {
+        "tests": 7,
+        "wasm": 7,
+        "vectors": 56,
+        "refused": [
+          [
+            "sample>=floor",
+            "sample>floor"
+          ],
+          [
+            "sample<=CE_STATE_MAX_CLOCK",
+            "sample<CE_STATE_MAX_CLOCK"
+          ]
+        ]
+      },
+      "refusal": {
+        "tests": 29,
+        "wasm": 29,
+        "vectors": 24,
+        "refused": [
+          [
+            "core==0 or core==1",
+            "core==1"
+          ],
+          [
+            "action.retry",
+            "action.again"
+          ],
+          [
+            "if detailed:",
+            "if not detailed:"
+          ],
+          [
+            "router=0",
+            "router=1"
+          ]
+        ]
+      },
+      "journal": {
+        "tests": 44,
+        "wasm": 44,
+        "vectors": 39,
+        "refused": [
+          [
+            "rows[p+1]=used+name.len",
+            "rows[p+1]=used"
+          ],
+          [
+            "if owned[i]==0: count+=1",
+            "if owned[i]!=0: count+=1"
+          ],
+          [
+            "prefix: name",
+            "prefix: b\"\""
+          ],
+          [
+            "rows[p+6]=cancelled",
+            "rows[p+6]=released"
+          ]
+        ]
+      },
+      "state": {
+        "tests": 72,
+        "wasm": 72,
+        "vectors": 62,
+        "refused": [
+          [
+            "header[2]=as_u64(kept)",
+            "header[2]=as_u64(m)"
+          ],
+          [
+            "count: count-1",
+            "count: count"
+          ],
+          [
+            "64.0",
+            "63.0"
+          ],
+          [
+            "and not recovering",
+            "and recovering"
+          ],
+          [
+            "if indices[mid]<turn",
+            "if indices[mid]<=turn"
+          ]
+        ]
+      },
+      "clock_arm": {
+        "tests": 29,
+        "wasm": 29,
+        "vectors": 42,
+        "refused": [
+          [
+            "return serial+1",
+            "return serial+2"
+          ],
+          [
+            "key=src[p]-%base",
+            "key=src[p]+%base"
+          ],
+          [
+            "deadline<=f64_from_bits",
+            "deadline<f64_from_bits"
+          ],
+          [
+            "if live or halted:",
+            "if live and halted:"
+          ]
+        ]
+      },
+      "arms": [
+        "Native -O3",
+        "ASan/UBSan forced checks",
+        "Pilot",
+        "Wasm32"
+      ]
+    },
+    "3": {
+      "passed": false,
+      "packages": {
+        "worker": {
+          "passed": 41,
+          "failed": 0,
+          "ignored": 0
+        },
+        "unit": {
+          "passed": 89,
+          "failed": 0,
+          "ignored": 4
+        },
+        "original_fixtures": {
+          "passed": 155,
+          "failed": 4,
+          "ignored": 2,
+          "exit": 101,
+          "cases": [
+            "oracle::a_direct_action_matches_lean_after_commit_and_after_refusal",
+            "oracle::programs_match_ledger",
+            "oracle::seeded_observation",
+            "oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns"
+          ],
+          "output": "called `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\""
+        },
+        "regenerated_contract": {
+          "passed": 78,
+          "failed": 0,
+          "ignored": 0
+        }
+      },
+      "commands": [
+        "stock cargo test --offline --locked -p exact-core-engine --test contract",
+        "worker cargo test --offline --locked -p exact-engine-worker",
+        "unit cargo test --offline --locked -p exact-core-engine --lib",
+        "integrated cargo test --offline --locked -p exact-core-engine",
+        "original_fixtures cargo test --offline --locked -p exact-core-engine --no-fail-fast --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+        "cargo run --offline --locked -p exact-core-engine --example ce_regen",
+        "regenerated_contract cargo test --offline --locked -p exact-core-engine --test contract"
+      ],
+      "stock": {
+        "exit": 101,
+        "output": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
+      },
+      "integrated": {
+        "exit": 101,
+        "output": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
+      }
+    }
+  },
+  "commands": [
+    "rustc --version",
+    "cargo test --offline --locked -p exact-core-engine --lib state_oracle::state_vectors",
+    "$LASER verify $TMPDIR/clock.lsrk --lean --target=native64 --json",
+    "$LASER build $TMPDIR/clock.lsrk --lean --target=native64 --release --emit-abi $TMPDIR --static-lib $TMPDIR/libclock.a",
+    "$LASER verify $TMPDIR/clock.lsrk --lean --target=wasm32 --json",
+    "$LASER build $TMPDIR/clock.lsrk --lean --target=wasm32 --release -o $TMPDIR/clock.wasm",
+    "rustc --edition=2021 -O $TMPDIR/clamp.rs -L $TMPDIR -lstatic=clock -o $TMPDIR/clamp",
+    "$TMPDIR/clamp",
+    "$LASER test $TMPDIR/clock_tests.lsrk",
+    "$LASER build $TMPDIR/clock_tests.lsrk --lean --target=wasm32 --release -o $TMPDIR/clock_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/clock_tests.wasm",
+    "$LASER test $TMPDIR/clock_tests.lsrk",
+    "$LASER test $TMPDIR/clock_tests.lsrk",
+    "$LASER verify $TMPDIR/state_k.lsrk --lean --target=native64 --json",
+    "$LASER build $TMPDIR/state_k.lsrk --lean --target=native64 --release --emit-abi $TMPDIR --static-lib $TMPDIR/libstate_k.a",
+    "$LASER verify $TMPDIR/state_k.lsrk --lean --target=wasm32 --json",
+    "$LASER build $TMPDIR/state_k.lsrk --lean --target=wasm32 --release -o $TMPDIR/state_k.wasm",
+    "$LASER test $TMPDIR/refusal_tests.lsrk",
+    "$LASER build $TMPDIR/refusal_tests.lsrk --lean --target=wasm32 --release -o $TMPDIR/refusal_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/refusal_tests.wasm",
+    "$LASER test $TMPDIR/refusal_tests.lsrk",
+    "$LASER test $TMPDIR/refusal_tests.lsrk",
+    "$LASER test $TMPDIR/refusal_tests.lsrk",
+    "$LASER test $TMPDIR/refusal_tests.lsrk",
+    "$LASER test $TMPDIR/journal_tests.lsrk",
+    "$LASER build $TMPDIR/journal_tests.lsrk --lean --target=wasm32 --release -o $TMPDIR/journal_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/journal_tests.wasm",
+    "$LASER test $TMPDIR/journal_tests.lsrk",
+    "$LASER test $TMPDIR/journal_tests.lsrk",
+    "$LASER test $TMPDIR/journal_tests.lsrk",
+    "$LASER test $TMPDIR/journal_tests.lsrk",
+    "$LASER test $TMPDIR/state_tests.lsrk",
+    "$LASER build $TMPDIR/state_tests.lsrk --lean --target=wasm32 --release -o $TMPDIR/state_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/state_tests.wasm",
+    "$LASER test $TMPDIR/state_tests.lsrk",
+    "$LASER test $TMPDIR/state_tests.lsrk",
+    "$LASER test $TMPDIR/state_tests.lsrk",
+    "$LASER test $TMPDIR/state_tests.lsrk",
+    "$LASER test $TMPDIR/state_tests.lsrk",
+    "$LASER test $TMPDIR/clock_arm_tests.lsrk",
+    "$LASER build $TMPDIR/clock_arm_tests.lsrk --lean --target=wasm32 --release -o $TMPDIR/clock_arm_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "node oracle/wasm.js $TMPDIR/clock_arm_tests.wasm",
+    "$LASER test $TMPDIR/clock_arm_tests.lsrk",
+    "$LASER test $TMPDIR/clock_arm_tests.lsrk",
+    "$LASER test $TMPDIR/clock_arm_tests.lsrk",
+    "$LASER test $TMPDIR/clock_arm_tests.lsrk"
+  ],
+  "joined_sha256": "7e0b5273f09e2e79a1fc1e31c313efe9950f332bb214a24049a08a636b985a95",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "laser_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sources": {
+    "engine/core-engine/src/clock_arm.rs": "d1bf8c212b22d0388dea65aaa0c808249b9d38774654ed764c5f6bcb3a0add3e",
+    "engine/core-engine/src/journal.rs": "ac35e79d5b2000446ae685f508178b806fd1067ba05b7f00ac7460011a8eb686",
+    "engine/core-engine/src/refusal.rs": "e23b24c74afa888af64adc466d7062cf7baf516b78cfc909529cfdcffa57224e",
+    "engine/core-engine/src/state.rs": "3a6d522a296d55bfc84ce2a7ff54e174014d1b771a5b4da8244b3a08ab407446"
+  },
+  "files": 4,
+  "lines": 1434,
+  "ceilf_scaled": {
+    "samples": 8,
+    "libm": "0.2.16",
+    "platform_differences": 0,
+    "max_ulp": 0
+  },
+  "rung": 2
+}

@@ -1,6 +1,147 @@
-# Moving a lane to base 003
+# Moving a lane to base 005
 
-Use the [snapshot index](snapshot/003/INDEX.md) for import names and SHA-256. Copy each needed file and its dependencies unchanged to vendor/base/ and record 003. Keep 002 files together if staying on 002. All 30 earlier function signatures survive, but the import graph changed. Copy fields.lsrk with number, vector, cursor or JSON. JSON also needs text, radix and number. [One tested consumer](oracle/imports.lsrk) calls all 44 exports.
+Use the [snapshot index](snapshot/005/INDEX.md) for imports and hashes.
+Copy each dependency unchanged into vendor/base/ and record 005.
+All 51 signatures from 004 remain in their original files. See the
+[consumer](oracle/imports.lsrk) for the 71 sibling exports. Compile the
+two pointer-sized entries separately with an explicit target.
+
+[File inventory at e1c90be60](ADOPT-005.tsv) lists candidate paths
+relative to examples/exact3 and the first matching line. A file can
+appear for several operations. The inventory includes reviews of casts,
+intrinsics, validation functions and name matches. A match alone
+establishes neither a defect nor a safe substitution. Replay local
+vectors, refusal paths and mutations after changing the caller. Keep
+shipping Rust until the integrated workload establishes parity.
+
+## Priority updates for text
+
+The inventory marks 157 files with the old BASE_PAIRS table as
+`stale`. It lacks 41 Unicode 18 mappings. Refresh text.lsrk before
+using Unicode case conversion. Direct calls include apps/caltrain/data/lib.lsrk,
+engine/core-eval/calls.lsrk, engine/stdlib/text.lsrk and plan/schema/emit.lsrk.
+If a macro or manual join selects individual functions, copy all four
+tables and the helpers too. A consumer using only ASCII or validation
+does not observe the changed mappings.
+
+* For a whole string, use base_case with upper true or false. Preserve
+  enough context for Greek final sigma. For an individual scalar use
+  base_char_case with three u32 output slots. Use base_alphabetic,
+  base_numeric, base_alphanumeric, base_whitespace, base_control,
+  base_uppercase and base_lowercase for Rust char predicates.
+* Replace strict validation or scalar iteration in canvas/utf8.lsrk,
+  filesystem/bytes.lsrk, game/data/text.lsrk, gpu/manifest/bytes.lsrk,
+  num/utf8.lsrk, store/api/utf8.lsrk, store/faults/utf8.lsrk,
+  store/files/utf8.lsrk and vector/utf8.lsrk where the local grammar
+  matches. See all 31 candidates under `utf8`. base_validate returns
+  valid_up_to in the low word and error_len in the high word. Zero
+  error length denotes truncation if the low word is short of s.len.
+  base_scalar reports a bad scalar with low word 0xffffffff and the
+  same error length in the high word. Retain lossy recovery, syntax
+  offsets, identifier restrictions and EOF policy in the caller.
+* Preserve ASCII-only identifiers and locale or normalization rules.
+  For byte-wise calls in canvas/css.lsrk, color/named.lsrk,
+  contract/analyze/url.lsrk, grants/text.lsrk and markdown/base.lsrk,
+  use base_ascii_byte or base_ascii_eq from ascii plus radix. For a
+  mutable buffer, use base_ascii from text.
+
+## Math and TOML
+
+For the following candidates copy the twelve K files and license in
+[libm](snapshot/005/libm/). Join the K files once in lexical order.
+Use [the operation table](libm/README.md) to choose raw u32 binary32
+or u64 binary64 arguments and results. The f suffix selects binary32.
+Compare libm and platform methods separately, including signed zero,
+overflow, subnormals and NaN payloads. Preserve the original expression
+if rounding or special values would change.
+
+| Crate and local files | Candidate replacement |
+| --- | --- |
+| layout/shapes/hypot.lsrk | sh_hypot → base_hypot |
+| svg-parse/trig.lsrk | svg_sincos and svg_acos → base_sincos and base_acos |
+| color/math.lsrk and color/trig.lsrk | color_pow, color_atan, color_atan2 and color_sincos → corresponding libm entry |
+| game/math/power.lsrk, scalar.lsrk and turn.lsrk | gm_powf, gm_sqrt, gm_sin, gm_cos and gm_sin_cos → base_powf, base_sqrtf, base_sinf, base_cosf and base_sincosf. Retain caller angle units. |
+| canvas-painter/vendor/turn.lsrk | Replace copied trigonometric reduction with base_sincosf after verifying both outputs. Inspect gradient.lsrk and dash/measure.lsrk for sqrt and norm semantics. |
+| canvas/curves.lsrk and canvas/trig.lsrk | canvas_hypot, canvas_atan2 and canvas_sincos → matching entries |
+| apps/caltrain/data/math.lsrk | ct_sin and ct_asin → sin, cos and asin by branch |
+| gpu/painter/turn.lsrk and gpu/painter/gpu_blur.lsrk | Replace copied sine and cosine. Check gp_exp_neg against base_exp over its restricted domain. |
+| game/core/pose/math.lsrk, game/core/world/dense/geometry.lsrk and game/music/sine.lsrk | Move local sqrt and trigonometry to the matching precision. Preserve any range checks and deterministic reduction requirements. |
+| motion/math.lsrk, sdui/server/diagram.lsrk, sdui/wire/libm.lsrk and vector/record.lsrk | Compare local sine, cosine, sqrt, power or hypot with the matching entry before switching. |
+
+The `vendor_math` rows locate another 101 copied files, including
+nested game, motion, plan and web consumers. Refresh from each owner.
+The `root` rows also include plain hardware square roots. Avoid
+substituting hypot for a multiply, add and square root sequence without
+a paired comparison.
+
+For TOML copy reader and position from [toml](snapshot/005/toml/) with
+005 text, number and fields. Use base_toml, base_toml_get and
+base_toml_position. See [the event contract](toml/README.md). This
+combination passed the [005 replay](snapshot/005/toml/replay.json).
+Keep type-specific interpretation and schema errors in the caller.
+
+## Order and lookup
+
+For fixed-width keys, supply one u64 per item and two u32 arrays the
+length of the input. base_merge writes a stable permutation. Pass it
+to base_binary_search with the same keys and tag. Choose 0 or 1 for
+unsigned ascending or descending, 2 or 3 for signed ascending or
+descending. The search returns the last match on this pin. For a miss
+decode the insertion point as -1 minus the result. Handle -4294967297
+first as a storage or argument error.
+
+Review game/host/queue.lsrk, game/core/tree/roots.lsrk,
+game/data/index.lsrk and layout/shapes/spans.lsrk. Preserve tie rules,
+especially reverse_equal. game/asset/facts.lsrk already calls base_sort64
+and needs no extra workspace. Keep arbitrary text comparators in
+engine/core-eval/lists.lsrk and filesystem/directory.lsrk unless a key
+preserves their complete order. A hash cannot serve as such a key.
+
+## Percent encoding
+
+Replace oa_encode in modules/packages/oauth/origin.lsrk with base_percent
+set 3 on the destination suffix after checking start. Translate refusal
+to OA_FULL and add start only on success. Keep the PKCE verifier check
+in codec.lsrk. For sdui/server/example.lsrk preserve form plus handling,
+its special escape rule and UTF-8 recovery around ss_percent.
+base_percent_decode keeps malformed escapes and plus literal.
+See [the set numbers](README.md#ascii-and-percent-escapes) for the
+thirteen masks. Custom masks contain 16 bytes, low bit first.
+
+## Adapter narrowing
+
+Check the length in its original width before slicing, allocating or
+passing it across the ABI. For Rust use u32::try_from(len) and propagate
+the same refusal as the original. A cast with as loses the evidence
+of overflow. In K use base_usize_u32 with an explicit target, or widen
+to u64 and use base_to_u32 from narrow. Check the i64 result for -1
+before converting. Use base_extent for count × stride + prefix.
+For signed conversions see [the sentinels](README.md#checked-sizes).
+
+The 119 `narrow` rows point to adapter files with length casts. Start
+with apps/llp/oracle/adapter/corpus.rs, canvas-painter/oracle/adapter/translate.rs
+and contract/certify/oracle/adapter/project.rs. Check whether an earlier
+guard already proves the bound. These are review candidates from the
+source scan. The scan does not identify the three audited failures.
+
+## Interfaces retained from 004
+
+
+## JSON changes
+
+See [JSON.md](JSON.md) for numeric tags, byte offsets, refusal kinds and
+derive dispatch. In particular, preserve source order and duplicates
+until typed decoding finishes. Copy pull, text and radix for iteration.
+Add ignore for serde unknown fields. For json also copy fields and
+number. Start a new reader with 135 zeroed u32 words.
+
+```text
+base_pull(s: s, edit state: state)
+base_read_number(s: s, start: at, edit state: number_words)
+base_skip_field(s: s, edit state: state, edit stack: scratch)
+base_ignore(s: s, start: at, edit stack: scratch)
+base_json_pretty(s: s, edit tape: tape, edit dst: dst)
+```
 
 The directory lists are candidates. Follow each heading to the exact local functions and lines. Match the contract before deleting a copy. Keep the surrounding grammar, failure codes, storage and ordering rules. Run the lane’s vectors and mutations after substitution. No performance approval is implied.
 
@@ -283,11 +424,11 @@ base_hex_digit(n: as_u32(c)&15, upper: true)
 base_nibble(as_u32(c))
 ```
 
-Only the digit primitives are shared in 003. Keep location’s safe sets, percent marker, plus rules, malformed escape policy and fragment processing.
+Only the digit primitives are shared in 004. Keep location’s safe sets, percent marker, plus rules, malformed escape policy and fragment processing.
 
 ## Contracts retained by their owners
 
-No equivalent 003 call for these specialized hashes. Leave the listed implementation in place. In particular, changing the algorithm can change persisted bytes or deterministic sequences.
+No equivalent 004 call for these specialized hashes. Leave the listed implementation in place. In particular, changing the algorithm can change persisted bytes or deterministic sequences.
 
 | Family | Crate and retained function |
 | --- | --- |
@@ -309,3 +450,31 @@ unchanged. At 4c2a6677 no other crate vendors both definitions. The
 codec-only copies in auth/test-idp, data/seam, game/playtest, gpu/web/fixture,
 kernel/style, modules/schema, scene and sdui/server should refresh before
 adding radix. No eq_at fixes are required in 001 through 003.
+
+## SHA-2 in 004
+
+Use digest.lsrk alone. Supply separate output and check the returned
+length before publishing. Failure returns zero without writing.
+
+```text
+base_sha256(s: data, edit dst: dst)
+base_sha384(s: data, edit dst: dst)
+base_sha512(s: data, edit dst: dst)
+crypto_digest(sha: 384, data: data, edit dst: dst)
+```
+
+The first three return 32, 48 and 64 respectively. The dispatcher
+accepts 256, 384 or 512. The following inventory is at 4c2a6677.
+
+| Crates with local work | What to replace or retain |
+| --- | --- |
+| data/crypto | The SHA-384/512 body in sha512.lsrk and dispatcher in digest.lsrk are the originals. The snapshot includes both verbatim. Use a single copy per graph. |
+| diag, filesystem, gpu/manifest, grants, kernel/schema, store/collection-api, store/operation | Local SHA-256. Use base_sha256 for a contiguous input. Keep domain prefixes, truncation, hex spelling and incremental state for segmented messages. See the [function list](DUPLICATES.md#family-16). |
+| fs, modules/subtle-crypto | Local incremental SHA-384/512 framing over vendored crypto_compress. Use one-shot calls only for complete messages. Preserve the streaming and KDF paths. |
+| trust | std SHA-256 and crypto SHA-512 callers. Keep public-key verification framing. Avoid joining a second sha256_digest definition. |
+| delivery, js/ibex, session/host, session/host/engine | Vendored data/crypto or diag copies. Preserve prefixed and incremental interfaces. |
+| auth/test-idp, contract/certify, data/seam, kernel/style, loader, modules/schema, plan, plan/observe, plan/schema, sdui/server, store/collection | Already carry base digest. Refresh for SHA-384. Check private compressor and initialization calls in joined sources, especially modules/schema. |
+
+The data/crypto source uses two-space indentation. Import digest as a
+sibling. If manually concatenating code, use one indentation convention
+throughout the assembled unit. Do not also append std/sha256.lsr.

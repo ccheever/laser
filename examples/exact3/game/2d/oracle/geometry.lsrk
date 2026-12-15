@@ -1,0 +1,37 @@
+fn g2_check_shape(s: Slice[u8]) -> bool:
+	var dst: FixedArray[u32, 8]=fixed_new()
+	let status=g2_geometry(kind: g2_w(s:, i: 0), a: g2_w(s:, i: 1), b: g2_w(s:, i: 2), c: g2_w(s:, i: 3), d: g2_w(s:, i: 4), edit words: dst.as_mut_slice())
+	if status!=g2_w(s:, i: 5): return false
+	if status!=0: return dst[0]==0 and dst[7]==0
+	for i in 0..<8:
+		if not g2_same_float(a: dst[i], b: g2_w(s:, i: i+6)): return false
+	return true
+
+fn g2_check_admit(s: Slice[u8]) -> bool:
+	return g2_atlas_new(w: g2_w(s:, i: 0), h: g2_w(s:, i: 1), cols: g2_w(s:, i: 2), rows: g2_w(s:, i: 3), bytes: as_u64(g2_w(s:, i: 4)))==g2_w(s:, i: 5)
+
+fn g2_check_flat(s: Slice[u8]) -> bool:
+	facets fuel
+	var size: FixedArray[u32, 3]=fixed_new()
+	let count=g2_w(s:, i: 0)
+	if g2_flat_size(cell: 2, columns: 3, count:, edit size: size.as_mut_slice())!=0: return false
+	if size[0]!=g2_w(s:, i: 1) or size[1]!=g2_w(s:, i: 2): return false
+	if g2_cells(cols: 3, rows: size[2])!=g2_w(s:, i: 3): return false
+	let input=s.tail(16)
+	let expected=input.tail(count*4)
+	var rgba: FixedArray[u8, 96]=fixed_new()
+	if not g2_flat(cell: 2, columns: 3, colours: input.take(count*4), edit rgba: rgba.as_mut_slice().take_mut(expected.len)): return false
+	for i in 0..<expected.len:
+		if rgba[i]!=expected[i]: return false
+	return true
+
+fn g2_check_region(s: Slice[u8]) -> bool:
+	var rgba: FixedArray[u8, 140]=fixed_new()
+	for i in 0..<140: rgba[i]=as_u8(i)
+	var dst: FixedArray[u32, 5]=fixed_new()
+	let status=g2_atlas_region(aw: 7, ah: 5, cols: 7, rows: 5, kind: g2_w(s:, i: 0), cell: g2_w(s:, i: 1), x: g2_w(s:, i: 2), y: g2_w(s:, i: 3), w: g2_w(s:, i: 4), h: g2_w(s:, i: 5), flip: g2_w(s:, i: 6), rgba: rgba.as_slice(), edit dst: dst.as_mut_slice())
+	if status!=g2_w(s:, i: 7): return false
+	if status!=0: return dst[4]==0
+	for i in 0..<5:
+		if dst[i]!=g2_w(s:, i: i+8): return false
+	return true

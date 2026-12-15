@@ -1,6 +1,6 @@
-#!/bin/bash
-source /Users/ccheever/k-port/lanes/engine-core-small/lane-env.sh
-set -euo pipefail
+#!/bin/sh
+set -eu
 cd "$(dirname "$0")"
-export TMPDIR="$LANE_ROOT/scratch" PYTHONDONTWRITEBYTECODE=1
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+export PYTHONDONTWRITEBYTECODE=1 PYTHONOPTIMIZE=0
 python3 oracle/check.py "$@"

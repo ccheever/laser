@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+seed.lsrk	7	3	5	6	refused	2	const GS_SEED_TRUNCATES: u32=5
+seed.lsrk	7	3	5	4	refused	1	const GS_SEED_TRUNCATES: u32=5
+seed.lsrk	9	3	7	6	refused	1	const GS_SEED_RESIZE_IGNORES_SCALE: u32=7
+seed.lsrk	10	3	8	7	refused	2	const GS_SEED_IDENTITY_DROPPED: u32=8
+seed.lsrk	11	3	9	8	refused	2	const GS_SEED_LOAD_ANY_IDENTITY: u32=9
+seed.lsrk	12	3	10	11	refused	1	const GS_SEED_LOAD_STARTS_OVER: u32=10
+seed.lsrk	16	3	14	13	refused	1	const GS_SEED_CAPS_THE_SUM: u32=14
+seed.lsrk	19	3	17	16	refused	1	const GS_SEED_DEFAULT_IDENTITY: u32=17
+seed.lsrk	22	3	20	19	refused	1	const GS_SEED_TIME_TRUNCATED: u32=20
+seed.lsrk	23	3	21	22	refused	1	const GS_SEED_LATE_BIND: u32=21
+seed.lsrk	24	3	22	23	refused	1	const GS_SEED_STAMP_LATE: u32=22
+seed.lsrk	25	3	23	24	refused	1	const GS_SEED_FOCUS_KEEPS_HELD: u32=23
+seed.lsrk	26	3	24	23	refused	1	const GS_SEED_ACTION_OWNED_TWICE: u32=24
+seed.lsrk	27	3	25	26	refused	1	const GS_SEED_ACTIONS_UNHELD: u32=25
+seed.lsrk	28	3	26	25	refused	1	const GS_SEED_RESUME_KEEPS_ACTIONS: u32=26
+seed.lsrk	31	3	29	30	refused	1	const GS_SEED_CONTACT_KEEPS_PRESS: u32=29
+seed.lsrk	38	3	36	35	refused	1	const GS_SEED_HUB_SCANS_ALL: u32=36
+seed.lsrk	42	3	40	41	refused	1	const GS_SEED_PAD_AXES_NOT_HELD: u32=40
+seed.lsrk	44	3	42	43	refused	1	const GS_SEED_PADS_RESUMED_ONE_PLAYER: u32=42
+seed.lsrk	47	3	45	44	refused	1	const GS_SEED_RESUME_IGNORES_BINDINGS: u32=45
+seed.lsrk	49	3	47	48	refused	1	const GS_SEED_RECONCILE_PRESSES: u32=47
+seed.lsrk	49	3	47	46	refused	1	const GS_SEED_RECONCILE_PRESSES: u32=47
+seed.lsrk	55	3	53	52	refused	1	const GS_SEED_ONE_POINTER: u32=53
+seed.lsrk	58	3	56	57	refused	1	const GS_SEED_LAYERS_NOT_REPLAYED: u32=56
+seed.lsrk	62	3	60	61	refused	1	const GS_SEED_TAPE_ONCE_PER_ADVANCE: u32=60
+seed.lsrk	64	3	62	63	refused	1	const GS_SEED_FLUSH_EVERY_CONTACT: u32=62
+seed.lsrk	67	3	65	66	refused	1	const GS_SEED_TAPE_BEFORE_DETACH: u32=65
+seed.lsrk	67	3	65	64	refused	1	const GS_SEED_TAPE_BEFORE_DETACH: u32=65
+seed.lsrk	69	3	67	68	refused	2	const GS_SEED_SUPPLY_RECONCILES: u32=67
+seed.lsrk	70	3	68	67	refused	1	const GS_SEED_DETACH_DROPS_LOG: u32=68
+seed.lsrk	73	3	71	70	refused	1	const GS_SEED_SUPPLY_KEEPS_HELD: u32=71
+seed.lsrk	73	3	71	72	refused	1	const GS_SEED_SUPPLY_KEEPS_HELD: u32=71
+seed.lsrk	75	3	73	74	refused	1	const GS_SEED_PRESENT_EACH_TICK: u32=73
+seed.lsrk	75	3	73	72	refused	1	const GS_SEED_PRESENT_EACH_TICK: u32=73
+seed.lsrk	76	3	74	73	refused	2	const GS_SEED_LATE_LIT_UNCHECKED: u32=74
+seed.lsrk	81	3	79	78	refused	1	const GS_SEED_TIMED_VIEWS_SETTLED: u32=79
+seed.lsrk	87	1	and	or	refused	1	return debug and requested<=GS_SEED_REBUILD_COMMITS_FIRST and active==requested
+seed.lsrk	87	1	==	!=	refused	1	return debug and requested<=GS_SEED_REBUILD_COMMITS_FIRST and active==requested
+seed.lsrk	87	1	and	or	refused	1	return debug and requested<=GS_SEED_REBUILD_COMMITS_FIRST and active==requested
+seed.lsrk	87	1	<=	<	refused	1	return debug and requested<=GS_SEED_REBUILD_COMMITS_FIRST and active==requested

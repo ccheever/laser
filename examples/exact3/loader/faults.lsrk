@@ -141,3 +141,45 @@ pub fn loader_transfer(edit q: Slice[u64], i, op: u32, now: u64, live, failed, u
 		for j in p..<end:
 			q[j]=q[j+6]
 	return action
+
+// Fault clock and opaque handle allocator. Kind zero represents Pass.
+@export_abi
+pub fn loader_fault_clock(edit state: Slice[u64], now: u64) -> bool:
+	state[0]=now
+	return true
+
+@export_abi
+pub fn loader_fault_slot(edit state: Slice[u64]) -> u64:
+	state[1]+=1
+	return state[1]
+
+@export_abi
+pub fn loader_fault_action(action: u32, actions: Slice[u64], edit selection: Slice[u64]) -> u32:
+	if action<3 or action-3>=actions.len/4: return 0
+	let p=4*(action-3)
+	let tag=as_u32(actions[p])
+	if tag==1 or tag==3: selection[0]=actions[p+1]
+	if tag==3:
+		selection[1]=actions[p+2]
+		selection[2]=actions[p+3]
+	return tag
+
+// The caller passes the URL or the platform's Debug spelling of headers.
+@export_abi
+pub fn loader_fault_message(tag: u32, status: u64, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==1: return loader_copy(edit dst:, at: 0, s: b"fault prefix is empty: supply a URL prefix")
+	if tag==2: return loader_copy(edit dst:, at: 0, s: b"fault times is zero: supply a positive count")
+	if tag==5: return loader_copy(edit dst:, at: 0, s: b"exchange is not parked: select a token reported by settle")
+	if tag==6: return loader_copy(edit dst:, at: 0, s: b"exchange ended: issue a new request")
+	if tag==7:
+		let start=loader_copy(edit dst:, at: 0, s: b"unreachable server: ")
+		let end=loader_copy(edit dst:, at: start, s: text)
+		return loader_copy(edit dst:, at: end, s: b"; retry when reachable")
+	if tag==8:
+		let a=loader_copy(edit dst:, at: 0, s: b"connection dropped after headers: status ")
+		let b=loader_decimal(edit dst:, at: a, n: status)
+		let c=loader_copy(edit dst:, at: b, s: b", headers ")
+		let e=loader_copy(edit dst:, at: c, s: text)
+		return loader_copy(edit dst:, at: e, s: b"; retry the exchange")
+	return loader_copy(edit dst:, at: 0, s: b"invalid fault table")

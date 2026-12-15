@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/columns/src/balance.rs,219,src,partial,1,balance.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/cut.rs,1304,src,partial,1,scan.lsrk cut.lsrk pieces.lsrk owner.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/cut/edges.rs,113,src,partial,1,edges.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/cut/leading.rs,101,src,partial,1,edges.lsrk cut.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/cut/resume.rs,141,src,partial,1,record.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/cut/scope.rs,416,src,partial,1,scope.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/intrinsic.rs,111,src,partial,2,intrinsic.lsrk,Admission replayed and sizing integrated. Request selection in adapter
-layout/columns/src/lib.rs,1239,src,partial,2,lib.lsrk tracks.lsrk owner.lsrk frame.lsrk,Frame plus admission replay. Adapter retains startup projections
-layout/columns/src/positioned_flow.rs,279,src,partial,1,positioned_flow.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/record.rs,181,src,partial,1,record.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/src/scope.rs,196,src,partial,1,scope.lsrk lib.lsrk,Integrated. Awaiting differential replay and predicate split
-layout/columns/tests/dispatch.rs,119,test,replayed,1,owner.lsrk,All cases through native adapter. Awaiting full vector evidence
-layout/columns/tests/hostile.rs,722,test,replayed,1,owner.lsrk,All cases through native adapter. Awaiting full vector evidence
-layout/columns/tests/intrinsic.rs,185,test,replayed,1,owner.lsrk,All cases through native adapter. Awaiting full vector evidence
+layout/columns/src/balance.rs,218,src,complete,3,balance.lsrk types.lsrk,Run allocation and charged height trials including broken avoid and the pass limit
+layout/columns/src/cut.rs,1303,src,complete,3,scan.lsrk cut.lsrk pieces.lsrk types.lsrk owner.lsrk,Explicit traversal stacks and candidate selection. Piece loans and graph release commands
+layout/columns/src/cut/edges.rs,112,src,complete,3,edges.lsrk,Forced and avoided edges and collapsing margins
+layout/columns/src/cut/leading.rs,100,src,complete,3,edges.lsrk cut.lsrk,Leading leaf recognition and exhausted tracks with zero-height pieces
+layout/columns/src/cut/resume.rs,140,src,complete,3,record.lsrk types.lsrk,Little-endian codec and movement. Shared base 003 writer
+layout/columns/src/cut/scope.rs,415,src,complete,3,scope.lsrk pieces.lsrk tree.lsrk scan.lsrk,Parallel flow and nested fragmentation refusals
+layout/columns/src/intrinsic.rs,110,src,complete,3,intrinsic.lsrk lib.lsrk,Charged admission and intrinsic sizing. Block resolves metrics
+layout/columns/src/lib.rs,1238,src,complete,3,lib.lsrk tracks.lsrk owner.lsrk frame.lsrk input.lsrk types.lsrk,Factory and frame transitions. Graph instructions and cancellation. Layout supplies opaque percentage terms
+layout/columns/src/positioned_flow.rs,278,src,complete,3,positioned_flow.lsrk edges.lsrk frame.lsrk,Positioned continuation geometry and unchanged child identity checks
+layout/columns/src/record.rs,180,src,complete,3,record.lsrk frame.lsrk owner.lsrk,Prefix and converged suffix reuse. Retained pieces borrow graph ids
+layout/columns/src/scope.rs,195,src,complete,3,scope.lsrk tree.lsrk frame.lsrk,Tree admission and fragment and baseline refusals
+layout/columns/tests/dispatch.rs,118,test,replayed,3,lib.lsrk tracks.lsrk owner.lsrk,Factory dispatch and authored and calculated gap placement
+layout/columns/tests/hostile.rs,721,test,replayed,3,frame.lsrk owner.lsrk record.lsrk,All hostile inputs including hourly cases through the native owner
+layout/columns/tests/intrinsic.rs,184,test,replayed,3,intrinsic.lsrk,Restart and content measurement caching

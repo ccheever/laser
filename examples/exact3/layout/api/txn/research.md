@@ -1,0 +1,187 @@
+# Transaction experiment
+
+[observed] The paragraph-limit fixture from incremental/rollback.rs keeps
+the parent epoch unchanged. Varying the number of writes exposes a charge
+boundary at 31 distinct field edits plus one dirty key. Completion needs a
+separate drain operation. The first slice compares remaining budget, spent,
+visible value and result on every poll including zero credit. It uses a
+prior-limit stack fixture. It does not exercise tree snapshots yet.
+
+[observed] The local Apple SDK's TAPI stubs reject the installed LLD.
+The check selects the system linker for native tests. Direct rustc consumers
+of Cargo's LLVM 23 bitcode failed on the system linker, so the oracle builds
+release dependencies with LTO off. Neither change removes sanitizer checks.
+
+[observed] The landed tree implementation supplies immutable-payload
+holds, slot reuse, split reparent and bounded ancestor walks. The K
+journal stores these in 16-word tagged rows. A live tree test reuses a
+removed generation, rejects its stale key, changes both fresh and recycled
+children without saving fields twice and then restores the original.
+The flat loans cost 128 bytes per log record plus 8 bytes per dirty key.
+The linear duplicate scan can become quadratic. This is a regression
+against NodeMarks and is unsuitable for deciding replacement.
+
+## Revalidation queue baseline
+
+The named workload is 32 rounds of 2,048 pushes and complete drains in
+descending (depth, index, generation) order. Compare the median of nine
+paired wall times after warmup, alternating first arm. Hash every popped
+field and reject unequal hashes. Count backing array bytes at reserved
+capacity, excluding input, stack and runtime. Both sides reuse the same
+loans throughout. K pays the generated binding cost per heap operation.
+This isolates the queue. It cannot predict integrated layout time.
+
+[observed] The median for the first nine pairs was 1,017,708 ns in Rust
+and 3,062,333 ns in K. Both backing arrays reserved 32,768 bytes.
+The checksums match. No claim of parity. See oracle/bench.csv.
+
+[observed] The adapted grid tests include incremental patching, cancellation
+and rollback. An initial run of the stock link test with LTO disabled failed
+with `no_leaf links lines::LineRecord` (1 instead of 0). The pinned release
+profile gave 0, 9 and 56 leaf symbols in the three products and passed.
+Only direct rustc oracle consumers now use Cargo's non-LTO profile.
+
+[observed] A Rust harness using the examples' Fixed frame records both
+initial and unchanged revalidations for ten root counts. Replaying the
+root projections checks ordered keys, deduplication, receipt flags and
+counts. Job service cost is supplied by the fixture. The complete poll
+charge is recorded in roots.txt but not inferred from this projection.
+
+[observed] The seven original style_forms tests yielded 208 service calls,
+130 distinct, through the lengths group's capture adapter plus tree
+admission projections. The same tests pass with both services routed
+through K. The solver registry, writes, steps and Rust Send + Sync check
+remain in the host. The style projection alone cannot establish jobs parity.
+
+[observed] The paired products agree on stdout for five invocations,
+including argc 8 and 9. Native dead stripping left 0, 2 and 2 symbols
+matching the leaf family in no_leaf, seeded and with_leaf. The product
+uses a one-frame K driver while waiting on jobs. Its fixed-size loans
+cover exactly this workload. A second join changed the leaf service to
+require an undo loan. The old call gave `la_leaf_table_edit mutates
+result. Use edit result: at the call`. Passing undo and the new links
+argument fixed the service boundary.
+
+[observed] The first 79 transaction cases passed in three arms and
+Wasm. That run picked up a newer adapter after compiling its library
+and failed with `error[E0425]: cannot find function la_txn_wide_credit
+in crate txn_k` for both suites. Rebuild the library before retesting.
+The credit decision now follows child restoration, matching Rust's
+order even when the current record cannot start a wide reorder.
+
+[observed] A clean rebuild of the two sides passed 83 transaction tests
+in optimized, sanitizer, Pilot and Wasm builds, 130 in the separate style
+replay, 115 upstream exact-layout tests and 65 dependent grid tests.
+Including ignored cases matters for the release symbol check. These runs
+substitute only the operations named in the adapter.
+
+## Full tree and queue replay
+
+[observed] The prior-limit fixture has been removed. The current replay
+builds three real K slots and journals every paragraph-limit write in the
+44 Rust turns. It checks the no-op duplicate, parent epoch, current
+value after each poll, budget and final replay count. This exercises the
+landed tree's snapshot and restoration code. No transcription of the
+Rust source runs during the K build.
+
+[observed] The 20 root lists now use a K tree, dirty buffer, Patricia
+marks, depth cursor and heap. The fixture supplies the Fixed solver's
+one charge, an initial diff charge and a consumed-root batch charge.
+The full charged total, including duplicate keys, is now compared with
+Rust. The fixture does not demonstrate a general scene diff or solver.
+Cancellation and growth tests cover short marks, escalation, retained
+fragment zero, partial restoration of 65 ancestors and retirement at
+4, 5, 32 and 33 children. The graph root pins the child lists while
+the retirement cursor walks one fragment or one chunk at a time.
+
+[observed] A first audit missed the short end cursor, parent dirties,
+failed field writes, snapshot discard, wide move, refusal before the
+first answer, malformed retirement continuations, marks growth and
+frame completion. Tests now exercise these paths. An early fault that
+skipped ancestor advancement looped in the optimized arm and sanitizer.
+The two hung test children were stopped. The audit now fails if a run
+exceeds its local timeout. It compares six deterministic edits per file,
+a sample of possible faults. Two equivalent changes are documented in
+mutation-survivors.tsv. The probes retain only declarations reachable
+from the relevant K tests and committed turn and root cases. The full
+suite always runs on the unmodified join.
+
+[observed] K needs explicit handoffs for retained observation clones,
+bookmark updates and solver callbacks. The job and observation groups
+are absent. Private K state includes saved handles, fragment and space
+retention, staged boundary replies and chain restore. The external
+owner must complete transfers and service the graph release queue.
+The tree-only poller refuses non-tree tags. The Rust adapter still owns
+these job effects and Rust undo payloads. The leaf symbol test uses
+the corresponding K families and checks that the K driver survives
+dead stripping. It cannot establish the full generic job link surface.
+
+[observed] The group uses core, including vendored layout/unit and
+base table snapshot 002, lengths, text (UTF-8 validator), lists, tree,
+graph, scene, views and leaf from the lead's join. No additional external
+library or copied Rust algorithm is needed. The local compatibility
+code consists of the ordered pair heap, journal loans and single-frame
+product driver. Native imports cannot express nested optional state
+or share the record arguments of these functions with Wasm. The joined
+translation unit remains necessary. See the lane BLOCKERS.md for the
+Lean cutpoint and mutable-prefix reproducers and the original failures.
+
+## Joining jobs and observe
+
+[observed] Integration merge 95645d51d supplied the jobs and observe
+manifests after the initial fixture runs. The earlier manifest gap is
+resolved. Products now open a real release owner and job, dispatch the
+registry, step the fixed or full measured frame, obtain an insert from
+the scene diff, retain an observation, publish the graph root and retire
+both holds. The paired root replay also uses the isolated frame protocol,
+actual frame charge, actual scene diff and consumed-root checkpoint.
+This replaces the three-charge fixture. Both the single frame and
+the root worksets still assume a childless default solver input.
+
+[observed] The standalone K observation journal stores a retained row
+with exact graph requests. It distinguishes an absent prior row, ID
+zero and header-only undo. Its four commit and rollback combinations
+check ordered retain and release requests, saved header fields and
+pending-run cleanup. The integrated Rust suites use the jobs scheduler
+and observe wire adapters in the same scratch workspace as txn, with
+the pinned test sources unchanged. The original owner still supplies
+arbitrary solver frames, cache storage and generic tree undo effects.
+The debug state dump belongs to observe and is unrelated to the blocker.
+
+[observed] A Wasm test build after joining scene work reported
+`error: wasm32 Lean certify gate failed (6998/13057 sites Lean-certified)`.
+The diagnostic started at la_txn_fixed_roots and propagated to its
+callers. Moving the single-frame solve into its own K function passed
+the same verification. The production join of all landed groups via
+`../check.sh build` resolved 2,180 declarations and approved 5,825
+of 10,368 sites, leaving 4,543 residual on each target. The separate
+group command also includes the test-only ABI probes.
+
+## Release check after the handoff
+
+[observed] All five product calls still agree with Rust after replacing
+the local registry with the jobs registry and adding the full leaf frame.
+The no_leaf, seeded_leaf_storage and with_leaf binaries contain 0, 2 and
+11 leaf-family symbols respectively. Each retains the product driver.
+None matched the optional comparison, paragraph refusal or line symbols.
+The driver is restricted to the assigned examples. It does not implement
+third-party solver factories or a general multi-node job.
+
+[observed] The final group join passed release verification on both targets
+with 6,042 of 10,818 sites Lean-approved per width and 4,776 residual.
+The Rust oracle records 138 end-poll observations and 20 validation
+lists. The 91 transaction and product cases and 130 distinct style cases
+passed on native optimized, forced-check sanitizer and Pilot. All 221 also
+passed via the Wasm dispatcher. The Rust test overlay passed 115 layout
+and 65 grid tests with no ignored cases. The separate style overlay ran
+the original seven tests with 208 recorded service calls. Do not add
+those seven to the layout total. The repository check passed its four
+parts, including 22 cap tests and the reference scan.
+
+[observed] The final 66-fault sample refused 64 mutations and timed out
+on none. The two survivors are the comparison on unequal heap depths
+and a defensive arena-full guard in a private one-slot product. The
+three additional edits were rejected. Reducing record credit from 32
+to 31 broke 20 cases, making the seeded example install at argc 8 broke
+one case, and dropping the text-property refusal broke 26. No claim
+of exhaustive fault coverage follows from the sample.

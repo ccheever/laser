@@ -1,7 +1,9 @@
 # Experimental Exact3 flex layout
 
 The [plan](PLAN.md) fixes the interfaces and sole writer of each source file.
-[Coverage](coverage.csv) records implemented behavior. The table below specifies
+The [core table](coverage.csv) and the per-group tables named by
+[GROUPS.tsv](GROUPS.tsv) partition the 22 original files. See the
+[item mapping](item/README.md) and its [comparison](item/research.md). The table below specifies
 the target API, including unfinished calls. Paths are relative to layout/flex.
 
 | Public Rust surface | K counterpart | Owner |
@@ -27,11 +29,73 @@ The solver exports no other public module. Job and graph publication stay
 with layout/api. See PLAN.md for retirement, cancellation and trap rules.
 No shipping Rust replacement is authorized by these experiments.
 
+## Implemented core
+
+| Rust private implementation | K implementation | Storage and decisions |
+|---|---|---|
+| Packing, justify, lines, cross_packing | fx_justify, fx_lines, fx_cross_packing | K owns rule and reversal tags, including baseline fallback. |
+| before, spaced_offset, share_prefix | fx_before, fx_share_prefix, fx_prefix | K reflects logical indices and rounds signed prefixes without a wide product. |
+| static_alignment, cross_offset | fx_static_alignment, fx_cross_offset | K decides placement. The adapter translates between enum and integer tags. |
+| factor, PhaseShares::{default, new, next} | fx_factor, fx_shares, fx_next, fx_share | K holds remaining space, widens factors and rounds shares. Default starts with zero. |
+| Target::{new, hypothetical} | FxTarget, fx_target, fx_hypothetical, fx_clamp | K owns target state. The caller supplies CSS words and lends row storage for each call. |
+| Pass, Resolution::{new, round, step} | FxResolution, fx_start, fx_boundary, fx_advance, fx_run | K owns the cursor, pass order, freeze decisions, arithmetic refusal and progress. A credit visits one row or crosses one boundary. |
+
+The lead also owns [geometry](core/geometry.lsrk), [box and container
+sizing](core/metrics.lsrk), [length views for the API resolver](core/lengths.lsrk)
+and [API style projections](core/style.lsrk). See [the group guide](LEAD-NOTES.md#core-geometry)
+for storage and calls. The frame lends source-order storage and allocates
+capacity on a K request. The geometry observer uses three read-only
+accessors added to a scratch API copy. No test body is changed.
+
+Initialize with fx_target and fx_start. Only the owning caller may edit
+CSS before starting a line. Keep the line's length, order and inputs fixed
+through completion. Reborrow on each call. See [the status and charge
+contract](PLAN.md#ownership-and-refusal). Never publish a rejected draft.
+There is no kernel allocation. Raw IEEE words preserve the input bits.
+K calls the vendored base_round on the binary64 product bits before
+converting the result to a saturated integer.
+
+The adapter borrows one row at the K cursor or calls the boundary entry.
+It preserves the existing frame charge and propagates the K refusal at
+one call site in a scratch copy. Rust still owns the frame, storage,
+the style table, fast and cold paths, child jobs, publication and
+cleanup. The Rust test files stay with their designated writers. Calling
+core during a test does not establish that its entire solver ran in K.
+
 ## Running the lead checks
 
-After sourcing the lane environment, run `./check.sh` and `./check.sh bench`
-from this directory. Build and observation copies go to scratch. K owns all packing decisions, including logical reflection, direction-sensitive
-rounding, baseline fallback, overflow alignment and static positioning.
-The adapter translates Rust enum tags and checks indices. Other files remain
-in Rust. The oracle and measurement scaffolding contains 610 lines plus
-75 adapter lines. Generated bindings are build output.
+From this directory use the sourced lane environment. Elsewhere set
+`LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR` and
+`RUST_TREE` pointing at the pinned Exact3 checkout. Set `LASER_PIN`
+when using a compiler other than the recorded pin. Use the pinned Cargo
+toolchain with wasm32-unknown-unknown, offline dependencies, Python 3,
+Clang, llvm-ar, Node and Bun.
+
+* `./check.sh build` needs only the K sources and tools. It builds the
+  native arithmetic with an imported schema and the joined native64 and wasm32
+  versions with Lean. Both build and check also compile the current
+  [dependency snapshot](vendor/SOURCES) with core. Only the full check
+  publishes the [link results](vendor/link.json). The schema probe reads all 287
+  fields. The Wasm link omits three unused
+  arena-backed source files listed in [the study](research.md#dependencies).
+* `./check.sh` writes [evidence](evidence.json). It checks the inventory
+  and schema, tests the nested K projections, runs each landed group
+  check, regenerates the five compressed vector sets, checks all
+  three Laser test arms and Wasm, refuses seeded mutations and runs the
+  flex and block suites. Cargo uses --offline --locked. ABI C builds use
+  -ffp-contract=off. Only the observation copy contains input taps.
+  The reference builds distribution twice, with platform rounding and
+  with libm 0.2.16. A separate bit comparison covers both round and
+  trunc and records platform ULP histograms.
+* `./check.sh mutate` repeats the extra kmutate audit. It tries 40
+  faults per implementation file with seed 1 and compares the changed
+  K against the committed vectors on Wasm. It requires a reason in
+  [mutation-survivors.tsv](mutation-survivors.tsv) for each surviving
+  change. See [the samples](oracle/kmutate.tsv).
+* `./check.sh bench` prints paired times and memory costs. See
+  [the study](research.md) for workloads, uncertainty and limitations.
+
+Scratch outputs live under CARGO_TARGET_DIR/layout-flex. The oracle,
+including replay, mutation and timing drivers, has 3,542 source lines
+directly under oracle/ and 697 lines in oracle/adapter/. Counts exclude
+generated bindings, inputs, samples and the shell entry point.

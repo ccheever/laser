@@ -1,0 +1,170 @@
+fn wm_deadline(s: Slice[u64]) -> f64:
+	var next= -1.0
+	let n=as_u32(s[58])
+	for i in 0..<n:
+		let g=wm_program(s:,i:)
+		if (s[g+1]==5 or s[g+1]==6) and (s[g+37]==1 or s[g+37]==3):
+			let end=wm_f(s:,i: g+49)
+			if next<0.0 or end<next: next=end
+	return next
+
+fn wm_timers(edit s: Slice[u64],now: f64,edit b: Slice[u64]) -> u32:
+	let n=as_u32(s[58])
+	var pos=1
+	for i in 0..<n:
+		let g=wm_program(s:,i:)
+		if s[g+1]<5 or s[g+1]>6 or s[g+37]==0 or now<wm_f(s:,i: g+49): continue
+		if s[g+1]==5:
+			s[g+37]=0
+			s[g+50]=0
+		else if s[g+37]==1 and pos+36<=b.len:
+			s[g+37]=2
+			let node=s[g+63]
+			pos=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: node,prop: 0,k: 0)
+			pos=wm_event(edit b:,pos:,tag: 2,pid: 0,id: node,prop: 0,k: 2)
+			pos=wm_event(edit b:,pos:,tag: 3,pid: 0,id: node,prop: 0,k: 6)
+			for j in 0..<n:
+				let h=wm_program(s:,i: j)
+				if s[h+61]==s[g]:
+					s[h+37]=1
+					s[h+38]=s[g+38]
+					s[h+39]=s[g+39]
+					s[h+40]=s[g+40]
+					s[h+64]=0
+					let seeded=wm_push(edit s:,at: h+64,time: now,x: 0.0,y: 0.0)
+	return pos
+
+fn wm_tap(edit s: Slice[u64],g: u32,a: Slice[u64],edit b: Slice[u64]) -> u32:
+	let x=f64_from_bits(a[4])-wm_f(s:,i: g+39)
+	let y=f64_from_bits(a[5])-wm_f(s:,i: g+40)
+	if a[3]>=3 or f64_sqrt(x*x+y*y)>wm_f(s:,i: g+43):
+		s[g+37]=0
+		s[g+50]=0
+	else if a[3]==2:
+		s[g+37]=0
+		if s[g+1]==5:
+			s[g+50]+=1
+			if s[g+50]<s[g+42]:
+				s[g+37]=3
+				s[g+49]=f64_to_bits(f64_from_bits(a[2])+wm_f(s:,i: g+45))
+			else:
+				s[g+50]=0
+				if s[g+42]>=2: return wm_event(edit b:,pos: 1,tag: 3,pid: 0,id: s[g+63],prop: 0,k: 5)
+	return 1
+
+fn wm_photo(edit s: Slice[u64],node,g,q: u32,a: Slice[u64],now: f64,edit b: Slice[u64]) -> u32:
+	let scale=q+WM_SLOT
+	let phase=a[3]
+	let begin=s[g+37]==1
+	var pos=1
+	if begin:
+		if s[scale]==0:
+			b[0]=3
+			b[1]=s[node]
+			b[2]=1
+			return 3
+		s[g+37]=2
+		s[g+47]=wm_capture(edit s:,q:,gesture: true)
+		s[g+48]=wm_capture(edit s:,q: scale,gesture: true)
+		if s[g+1]==3 and s[scale+WM_SLOT]!=0:
+			s[g+77]=wm_capture(edit s:,q: scale+WM_SLOT,gesture: true)
+		pos=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: 0,k: 0)
+	if phase==1 or (phase==2 and (a[4]!=s[g+39] or a[5]!=s[g+40])):
+		if not begin:
+			for i in 0..<2:
+				let delta=f64_from_bits(a[4+i])-wm_f(s:,i: g+39+i)
+				s[q+5+i]=f64_to_bits(wm_f(s:,i: q+5+i)+delta)
+		s[g+39]=a[4]
+		s[g+40]=a[5]
+		pos=wm_photo_publish(edit s:,node:,g:,q:,now:,edit b:,start: pos)
+	if phase==1: return pos
+	s[g+37]=0
+	let cancel=phase!=2
+	let start=pos
+	for i in 0..<2:
+		let at=q+i*WM_SLOT
+		let speed=wm_speed(s:,at: at+36,now:)
+		for c in 0..<4:
+			s[at+21+c]=0
+		if not cancel:
+			s[at+21]=f64_to_bits(color_clamp(v: speed.x,lo: -10000.0,hi: 10000.0))
+			s[at+22]=f64_to_bits(color_clamp(v: speed.y,lo: -10000.0,hi: 10000.0))
+			s[at+1]=s[at+5]
+			s[at+2]=s[at+6]
+			if i==1: s[at+1]=f64_to_bits(color_clamp(v: wm_f(s:,i: at+5),lo: wm_f(s:,i: g+44),hi: wm_f(s:,i: g+45)))
+			let next=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: as_u64(i),k: 2)
+			b[pos+5]=3
+			b[pos+6]=s[at+1]
+			b[pos+7]=s[at+2]
+			b[pos+8]=s[at+21]
+			b[pos+9]=s[at+22]
+			pos=next
+		let ended=wm_finish(edit s:,q: at,fallback: not cancel and s[g+1]==3)
+	let r=scale+WM_SLOT
+	if s[g+77]!=0 and s[r+9]==s[g+77]:
+		let speed=wm_speed(s:,at: r+36,now:)
+		for i in 0..<4:
+			s[r+21+i]=0
+		if not cancel:
+			s[r+1]=s[r+5]
+			s[r+21]=f64_to_bits(color_clamp(v: speed.x,lo: -10000.0,hi: 10000.0))
+		let finished=wm_finish(edit s:,q: r,fallback: not cancel)
+		s[g+77]=0
+	if cancel: return wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: 0,k: 3)
+	let end=wm_event(edit b:,pos:,tag: 3,pid: 0,id: s[node],prop: 0,k: 4)
+	b[pos+6]=b[start+6]
+	b[pos+7]=b[start+7]
+	b[pos+8]=b[start+18]
+	b[pos+9]=b[start+8]
+	b[pos+10]=b[start+9]
+	b[pos+11]=b[start+20]
+	return end
+
+fn wm_recognized_pan(edit s: Slice[u64],node,g,q: u32,a: Slice[u64],now: f64,edit b: Slice[u64]) -> u32:
+	let phase=a[3]
+	var x=f64_from_bits(a[4])-wm_f(s:,i: g+39)
+	var y=f64_from_bits(a[5])-wm_f(s:,i: g+40)
+	let pushed=wm_push(edit s:,at: g+64,time: now,x:,y:)
+	let v=wm_speed(s:,at: g+64,now:)
+	var pos=1
+	if phase==1 or (phase==2 and (a[4]!=s[g+51] or a[5]!=s[g+52])):
+		var kind: u64=1
+		if s[g+37]==1:
+			kind=0
+			s[g+37]=2
+			s[g+47]=wm_capture(edit s:,q:,gesture: true)
+			s[g+39]=a[4]
+			s[g+40]=a[5]
+			x=0.0
+			y=0.0
+		s[g+51]=a[4]
+		s[g+52]=a[5]
+		s[q+5]=f64_to_bits(x)
+		s[q+6]=f64_to_bits(y)
+		let tracked=wm_hold_value(edit s:,q:,now:)
+		pos=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: 0,k: kind)
+		b[9]=f64_to_bits(v.x)
+		b[10]=f64_to_bits(v.y)
+		pos=wm_present(s:,node:,g:,q:,edit b:,pos:)
+	if phase==1: return pos
+	s[g+37]=0
+	for c in 0..<4:
+		s[q+21+c]=0
+	if phase!=2:
+		let cancelled=wm_finish(edit s:,q:,fallback: false)
+		return wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: 0,k: 3)
+	let vx=f64_to_bits(color_clamp(v: v.x,lo: -12000.0,hi: 12000.0))
+	let vy=f64_to_bits(color_clamp(v: v.y,lo: -12000.0,hi: 12000.0))
+	s[q+21]=vx
+	s[q+22]=vy
+	for c in 0..<4:
+		s[q+1+c]=0
+	let finished=wm_finish(edit s:,q:,fallback: true)
+	let next=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: 0,k: 2)
+	b[pos+5]=3
+	b[pos+8]=vx
+	b[pos+9]=vy
+	let end=wm_event(edit b:,pos: next,tag: 3,pid: 0,id: s[node],prop: 0,k: 7)
+	b[next+6]=vx
+	b[next+7]=vy
+	return end

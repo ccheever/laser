@@ -9,19 +9,19 @@ keep the driver's required test_ prefix.
 | ValueSize (bounds::Size), container, remaining, add, add_value | CeSize, ce_container, ce_remaining, ce_add, ce_add_value. K counts expanded nodes, bytes and depth at construction, including repeated children. |
 | ValueError, ONE_NAN, held_bits, check_value, one_nan | ce_check_value status, CE_NAN, ce_held_bits, ce_one_nan. K value storage owns normalized copies. |
 | same, equal, equivalent | ce_same, ce_compare with numeric or bit comparison. Borrow immutable value handles. |
-| QuestionSite, ReadSite, Trap, at, asking, request_message, constraint, message, refused | An eight-word descriptor with reader and question tags, ce_at, ce_asking, ce_request_message, ce_constraint, ce_message, ce_refused. K owns failures with original byte position. |
+| QuestionSite, ReadSite, Trap, at, asking, request_message, constraint, message, refused | Leaf plus indexed context rows, ce_at, ce_asking, ce_chain, ce_constraint, ce_message, ce_refused. K owns failures with original byte position. |
 | Demand (Observe, More, Retry, MoreOrRetry, Refresh), merge, ResourcePart | K tags, ce_merge. Scope owns committed demand and resource values. |
 | Scope.slot, derive, component_prop, executable, cut, param, index, bound, item, resource, resource_failure, mutation, mutation_failure, routes, clock, geometry, reads | ce_drive issues scope requests after plan checks. The scope records observations. Caller owns external state and capability results. |
 | Scope.store, demand, send, command, refuse, note_route_reset | ce_drive suspends once per effect in execution order. Caller owns integration with external services. |
-| routes (exact_core_route re-export) | ce_routes consumes projected table rows. Rust supplies the Routes object and launch state. |
-| Step.run, pc, operand, projected_length | ce_lower dispatch tag, byte index and raw u64 operand, ce_projected_length. K owns lowered program. |
+| routes (exact_core_route re-export) | ce_routes and ce_resolve consume the current scope’s route rows, launch mode and typed redirects. |
+| Step.run, pc, operand, projected_length | ce_lower dispatch tag, byte index and raw u64 operand, ce_projected_length, ce_delegate. K owns lowered program. |
 | Frame.plan, scope, run, run_at_depth, run_with_locals, run_marked | ce_drive with plan tables, scope, initial depth, locals and marker inputs. K frame owns stacks, callbacks, shared fuel and result. |
 | instruction, lower, linked_body, supported_opcode, supports, handler | ce_instruction, ce_lower, ce_linked_body, ce_opcode table. K checks wire reads, packing and jumps before evaluation. |
 | op.number, string, load_slot, load_derive, store_slot, finish, native_props | ce_dispatch. Frame publishes at return. |
 | op.load_resource, pending_resource, failure_resource, failed_resource, current_resource, has_more_resource, capped_resource, pending_more_resource, failed_more_resource, failure_more_resource, refresh, more, retry, pending_mutation, failed_mutation, failure_mutation, send, command | ce_dispatch with resource or mutation tag. Frame validates operands and depth before effects. |
 | op.bind, local, drop_local, map, filter | ce_callback, ce_begin, ce_resume. Frame owns suspended caller, local floor, index and unpublished list. |
 | op.unit, boolean, param, index, item, bound, field, concat, add, mul, div, neg, equal, jump, conditional, none, some, record, list, greater, not, if_none, pop, unwrap, sub, rem, less, at_most, at_least | ce_expression by opcode. Frame owns operands and next instruction. |
-| calls.supports, handler | ce_roster checks arity and ce_lower packs the dispatch tag. |
+| calls.supports, handler | ce_roster checks arity, ce_handler selects the symbol at runtime and ce_lower packs its dispatch tag. |
 | calls.top, push, go, select, stack, open, back, search_param, replace, reset, depth, params, fragment, encode_route_segment, encode_uri_component | ce_call routing and encoding cases. Scope owns refusal and reset observations. |
 | calls.performance_now, frame, measure | ce_call scope capability reads. |
 | calls.to_fixed, format_time, format_decimal, format_date, format_number, format_day, calendar_diff | ce_call formatter cases. K owns temporary digits and date fields. |
@@ -40,72 +40,107 @@ oracle/ are test scaffolding and do not implement evaluator behavior.
 
 ## Running the checks
 
-From the prepared lane root, with both pinned checkouts and the lane toolchain available, run
+Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`
+and `RUSTUP_TOOLCHAIN=1.100.1`. For oracle runs also set `RUST_TREE` to
+the Exact3 checkout at fa6a2bcc. The build reads the compiler commit
+with Git in the compiler's directory. For a detached executable, set
+`LASER_SOURCE` to the checkout that produced it. Installations need
+Bash, Git, Python 3, Node, Clang, Cargo, rustc, the Wasm linker and the
+pinned Cargo dependencies available offline.
 
 ```bash
-source /home/ccheever/k-port/lanes/engine-core-eval/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/engine/core-eval"
-./check.sh
+./check.sh build    # native and Wasm K builds without the Rust source tree
+./check.sh          # full evidence run including the pinned Rust oracle
 ```
 
-The script regenerates the Rust input corpus, builds the joined K sources
-in `modules` order, runs the native oracle, verifies with Lean, builds
-and runs Wasm, replays the corpus under `laser test`, tries the edits in
-`oracle/mutate.py` and tests the Rust adapter. It writes `evidence.json`
-only after all commands succeed. Intermediate files, binaries, generated
-Rust bindings, vector files and logs live in lane scratch. The three
-panic-hook messages in harvest.log come from the reference's deliberately
+The script joins the K sources in `modules` order, verifies with Lean
+and runs both Wasm modules. It regenerates the reference corpus and
+checks it against `oracle/vectors.gz`. For the remainder operation only,
+all NaN results compare equal. It runs the native differential, replays
+the corpus under `laser test`, checks the deliberate faults in
+`oracle/mutate.py`, runs the original tests through the Rust adapter
+and compares every observation from a second execution through K.
+
+The final step writes `$CARGO_TARGET_DIR/ce-check/work/evidence.json`.
+The checked-in report is a snapshot of a successful run. Binaries,
+scratch manifests, bindings, vectors and logs stay in the target tree.
+Expected panic-hook messages in harvest.log come from the deliberately
 unchecked string lookup. Its test catches and counts them.
+
+To repeat the independent seed sample, run `bash oracle/campaign.sh`
+with `kmutate` on PATH. The script runs seed 1 with up to eight faults
+per local implementation file and the modified route codec, using
+three workers. `KMUTATE_MAX` and `KMUTATE_JOBS` override these values.
+For each copy, `oracle/km.py` compiles the joined code in that copy
+and runs the embedded K tests. The evaluator also replays every
+committed reference row. The independent redirect module has its
+own embedded plan and expected URLs. See `mutation-results.tsv` for
+the counts and `mutation-survivors.tsv` for equivalence arguments.
+The detailed reports are under `$CARGO_TARGET_DIR/ce-check/work/campaign`.
 
 `./check.sh bench` runs only the named UTF-16 comparison workload after
 building the reference and K libraries. See research.md for the single
-recorded run. Use a separate lane scratch directory for concurrent jobs.
+recorded run. Use a separate target directory for concurrent jobs.
 
 ## Wire and lifetimes
 
 - Pass one dispatch word and one operand per lowered instruction. The
   high half of the dispatch word holds the byte offset. The low bytes
   identify the opcode and call, with the next two bytes reserved for
-  outer markers. K checks jumps and table references.
+  outer markers. K checks jumps and table references. Each step PC
+  uses binary search in the sorted marker array. Code 32767 in the
+  15-bit index field tells the adapter to ask K for the full index
+  by PC when resuming the marker callback.
 - Text is counted UTF-8. A number holds its eight raw little-endian
   bytes. Each record or list carries a u32 count and consecutive tagged
   children. Values at the public boundary have to end exactly at the
   slice end. The plan projection starts with six table lengths, followed
   by record widths and an optional route table. The independent type
   projection is documented in value.lsrk.
-- Start ce_drive with 17 zero words, setting word 1 to the step count
-  and word 2 to the call depth. The first reply may supply outer locals.
-  One job owns those words and all borrowed storage until completion.
-  Keep offsets, stack, byte storage and code unchanged across requests.
-  K writes the next instruction, stack pointers, locals, callback
-  suspension points and budget. ce_enter and ce_leave transfer the two
-  work counters between nested frames.
+- Start ce_drive with 21 zero u64 words, setting word 1 to the step
+  count and word 2 to the call depth. The first reply supplies outer
+  locals. Keep the job’s slices and code intact across suspensions.
+  Words 3 through 9 locate the operand stack, frame base, locals,
+  callbacks, next step, append cursor and list charge. ce_enter and
+  ce_leave transfer both work counters between nested frames.
 - Status zero publishes bytes at the half-open range in words 12 and
   13. Ordinary failures 1 through 20 carry the PC, opcode and detail in
-  words 10 through 12. Status 100 plus an opcode asks the caller to
-  perform one operation. Codes 161 through 166 cover external handlers,
-  projected reads, binding and observing markers, route refusal and
-  successful reset. The host supplies a value or empty acknowledgement,
-  or propagates its failure. No reply pointer is retained. Discard a
-  failed job without replaying effects. CE_SPACE reports insufficient
-  backing storage and is distinct from a program limit.
+  words 10 through 12. Status 100 plus an opcode requests one scope
+  operation. Codes 161 through 166 cover external handlers, projected
+  reads, binding and observing markers, route refusal and successful
+  reset. The host supplies a value or empty acknowledgement, or
+  propagates its failure. No reply pointer survives the call.
+- Request 167 borrows the top string and the scope’s route metadata.
+  ce_resolve in the second K module returns the canonical URL or raw
+  fallback. The resumed instruction consumes this once. For request
+  161 the host can invoke ce_delegate repeatedly on that live frame.
+  Words 17 through 19 hold the delegated phase, instruction and operand.
+  A delegated operation can issue its own requests before yielding 168.
+- Word 20 counts copy metadata at the far end of the word loan. K
+  traces a copied span to its original handle with ce_origin, even
+  when two inputs have equal bytes. Short 17-word jobs support the
+  original value-only replay protocol. The adapter uses all 21.
+- Before dispatch, ce_rebase saves the live words. CE_SPACE asks for
+  more byte or temporary storage. CE_WORDS asks for a larger stack,
+  local, callback and handle loan. Restore the saved state and call
+  ce_rebase on the saved words to relocate them. Retry the same reply.
+  Earlier effects have already completed. The heap is append-only and
+  restoring the cursor discards unpublished bytes.
 
-## Accounting and limits
+## Accounting
 
-Of 14 rows, nine source files are complete, two partial and all three
-test files replayed. Rung 3 covers 13 rows, including the exercised
-subset of lib.rs. calls.rs stays at rung 2 because ordinary calls were
-exercised by the differential workload. No independent review is claimed.
+All 11 source files (4,575 lines) have K counterparts. The three Rust
+test files (610 lines) are replayed. Counts follow `wc -l`. All 14 rows have rung 3 integration evidence. See
+coverage.csv and evidence.json for the per-file and per-run detail.
 
-The adapter projects the public route rows. Private rooted and redirect
-data, arbitrary nested error contexts, general callback interoperation
-and sharing of every subvalue across the ABI remain incomplete. Buffers
-bound a run independently of the language's limits. The adapter is test
-infrastructure. It uses the pinned Rust value, scope and plan types, with
-K dispatch tokens in place of Rust evaluator bodies.
+The adapter projects private fields from a scratch copy of the route
+dependency with data visibility widened. The reference uses its
+unmodified dependency. The evaluator adapter forwards operations to
+K and provides Rust symbols for existing linked literals. The shim
+owns borrowed buffers, values and the host’s Scope implementations.
 
-The oracle has 1,269 source, script and manifest lines and the adapter
-has 1,060 lines, counted with wc -l. check.sh adds 27 lines. The two
-Cargo lockfiles add 1,608 and 1,618 lines. These counts exclude generated
-bindings, projected declarations, the original tests and generated inputs.
-None of this scaffolding contributes ported source lines.
+The oracle has 1,455 script, source and manifest lines. The adapter
+has 1,810 lines, including supplemental tests. check.sh adds 27 lines.
+The two lockfiles add 1,608 and 1,627 lines. These `wc -l` counts exclude
+the 274,786-byte compressed corpus, generated files and the copied original test bodies. All scaffolding
+is excluded from the ported source count.

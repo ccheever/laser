@@ -1,15 +1,29 @@
-# Port study
+# Walking and trigger pairs
 
-Primary microbenchmark uses the same seeded scalar inputs and checksums across optimized implementations. Alternate order and retain elapsed nanoseconds and process peak RSS. No adoption claim.
+## Results
 
-First slice covered Pair low endpoint only. See oracle/bench.txt for eleven pairs of 100000 calls and combined process memory. These scalar paths allocate no heap. Boundary overhead is included. The differential harness follows game/collide with separate regenerated vectors per crate.
+All 87 differential vectors and 22 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The harness rejected 33 manually seeded mutations. A separate kmutate run rejected 395 of 402 changes, sampling up to 40 per implementation file. Build failures count as rejections. The 7 equivalent changes are explained in `mutation-survivors.tsv`. See `oracle/kmutate.tsv` for every sampled change.
 
-## Walking and triggers
+Lean verification passed with 1010/1472 approved and 462 residual sites on native64 and 1010/1472 approved and 462 residual sites on wasm32 for the production unit in `modules`. The standalone build passed with RUST_TREE unset.
 
-Walks, slides and steps use separate value records. Each path requests the next sweep, ray or checked move. K projects the motion, saves crease planes, chooses the next leg and controls snapping and landing. The host still holds the world, collision and body lists, support probes, and saved attachment publication. The vendor math library needs shader expansion even for a vector-only use. Joining the unexpanded library failed the no_alloc gate on lerp and four callers. The vendored K expander rebuilds the definitions before verification.
+The reference and integrated physics-kinematic suites each passed 116 tests. The integrated suite recorded 115 named test threads and 85 distinct observed K functions. The physics-core suite passed 37 tests with 1 named K caller. The function and thread lists in evidence.json are independent. Neither tracing nor seeded mutations establish exhaustive branch coverage.
 
-Trigger updates use pairs of canonical u64 entity words in the existing scratch buffer. K heap-sorts and compacts that loan, computes phases and checks net growth before publication. Rust still drives engine mark enumeration, collision calls, PagedMap mutation and Rc source leases. The rollback, paging, warmed allocation, seed and digest checks passed on this mixed path. K has no function pointer parameter for the Changes and Source traits. The producer must hand each operation a fresh loan. Source identities cannot be fabricated from owner IDs because one owner may provide multiple sources.
+## State and execution
 
-The sensor and walking setups come from the original tests. The flat replay supplies a simple floor completion. The digest vector only checks the final two-word reduction, while the native integration suite runs all 600 ticks including restoration. The benchmark motion generator does not include a simulated world. Neither the Wasm run nor the scalar timing establishes end-to-end portability or parity.
+K computes the walk, including recovery from overlap, slide creases, step and snap, moving bodies, support, platform carry and anchor writes. Body and Riding values cross as raw words. A signaling NaN must survive refusal formatting, so K consumes bits before any floating operation. The numeric Debug implementation comes from exact3/num. E0320 through E0327 include nested plane arguments. Rust raises the typed panic and provides schema metadata. The zero-pair const assertion also stays at the Rust generic boundary for the compile-fail case.
 
-The initial Tiles dependent attempt passed 57 tests in suite and failed every_test_file_is_registered with ENOENT for overlay/package.json. The repository pins Bun 1.4.5 and this environment has older versions. Physics Core exercises the same public sibling capability in tests/siblings.rs and passed as the required dependent.
+The contact update represents an entity by two unsigned 32-bit halves. K orders and deduplicates indices with base snapshot 004, then heap-sorts full pairs because each key needs two u64 values. K selects changed versus full queries, source slots by owner and rank, delta order, capacity refusals and page operations. The derived high index is updated after the saved map. Core provides opaque revisions, checkpoint handles, page leases, change marks and storage. The adapter enumerates typed component and range iterators, invokes Collide, spatial and open-ended Source and Changes implementations, and applies the requested changes. These external APIs still require the mixed workspace. Move keys and sorted indices add reusable host scratch.
+
+The native script and native module export both yield 11507865375826531226. Node runs the K Wasm export with the two recorded script observations. It does not simulate the entire World in Wasm. The benchmark example executed 9,000 requests on a 64,000-tile world in debug mode. Its wall time is unsuitable for a release comparison.
+
+The three-arm cases include script outputs, movement, component and refusal bytes, committed poses and ordered contact transitions. Private checks also exercise page sequencing, duplicate owner slots and failed overlap queries. The allocation, persistence, fork, trigger and dynamic-source suites cover more scenarios through native bindings. The 116 tests include a compile-fail doctest, two placement unit tests and 113 integration cases. The extra Tiles suite passed 57 cases and failed the registration guard because Bun 1.3.14 is older than 1.4.5. Physics Core is the selected dependent.
+
+The math shader expansion is checked in. Its reproduction tool is optional. Scalar and vector math and their data definitions are unchanged vendor code. World, spatial and Collide snapshots are present for comparison. They do not expose the full typed service surface the Rust tests require.
+
+## Reproduction limits
+
+The dependency snapshots come from integration 95645d51. Only selected definitions are joined. The portable build needs record arguments, nested values or floats beyond the integer-only import surface. The source audit checks the actual joins for duplicate and unresolved declarations, dynamic byte comparisons, i64 slices and large fixed locals. The Wasm linker reserves a 1 MiB stack. This check cannot bound all transitive stack use. The native host supplies storage and typed services. A portable build does not run the entire host stack.
+
+## Paired baseline
+
+In 11 paired runs of 100,000 Pair::of calls, Rust took a median 45,083 ns and K including the ABI took 77,000 ns (1.71 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the shared process. This scalar measurement cannot isolate each arm’s memory cost or predict end-to-end throughput. See oracle/bench.txt for raw samples.

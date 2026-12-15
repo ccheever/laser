@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/packages/photos/src/lib.rs,354,src,complete,3,lib.lsrk queue.lsrk schema.lsrk reducer.lsrk wire.lsrk,URI grammar and load set. K issues growth requests before edits
+modules/packages/photos/src/native.rs,419,src,partial,3,native.lsrk queue.lsrk,Rust retains typed attachments and resumes Door calls and performs file cleanup
+modules/packages/photos/src/tests.rs,986,test,replayed,3,oracle/vectors.txt oracle/private.lsrk,Eight Linux cases through adapter including Swift and Kotlin source assertions

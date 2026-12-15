@@ -4,7 +4,7 @@ import collections
 import json
 import os
 
-d = Path(os.environ["LANE_ROOT"]) / "scratch"
+d = Path(os.environ["COLOR_BUILD"])
 data = (d/"vectors.bin").read_bytes()
 pos = 0
 groups, ops, blocks = {}, collections.Counter(), []
@@ -23,7 +23,7 @@ while pos < len(data):
         rows.append(data[pos:pos+4+size])
     pos += 4+size
 blocks.extend(rows[i:i+32] for i in range(0,len(rows),32))
-assert len(groups) == 22 and set(ops) == set(range(1,26))
+assert len(groups) == 22 and set(ops) == set(range(1,32))
 with (d/"cases.lsrk").open('w') as out:
     for i,block in enumerate(blocks):
         blob = ''.join(f'\\x{b:02x}' for b in b''.join(block))

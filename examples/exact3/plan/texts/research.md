@@ -65,21 +65,30 @@ comparison is byte-exact and a matching duplicate pops its scratch fields.
 The sorted index can move many records on insertion. There is no measured
 speed advantage over Rust's BTreeMap for this path.
 
-[inferred] Avoid language changes for the record writer. A const FFI
-contract would need more than a different K loop. Keep the generic
-const functions in the Rust integration experiment and count the
-runtime K measurements separately.
+[observed] A direct call through the native ABI failed with Rust E0015.
+The alternative of dispatching by evaluation context required an unstable
+intrinsic. Instead, requests.lsrk implements a request and completion
+protocol in scalar K. The native writer uses it with arenas. The Rust
+adapter uses the pinned compiler's Wasm instructions. At each step the
+caller lends a byte span. K selects its source, checks capacity and
+computes the next position. At completion K requires exact length.
+One size query consumes the same sequence with no output array.
+The Rust adapter can therefore expose both generic const constructors
+without knowing any field names or final sizes at build time.
 
-## Supplemental cost protocol
+[observed] The interpreter has no plan operations. It executes the
+compiler's integer instructions, control transfers, immutable data loads
+and ABI result store. It consumes 16 u64 locals and 16 u64 operand slots
+(256 bytes together before optimization), plus the result, parameters
+and cursors. Unsupported compiler output is a build failure. One more
+scalar export projects a slice of the category vocabulary, restoring
+const use of PluralCategory::as_str. K returns a slot index for a
+borrow of Undeclared.surface, including when both strings compare equal.
 
-[inferred] Before rerunning, add two probes to the paired timing command.
-Time 20,000 full calls on each fixed input, alternate order, remeasure Rust
-as a noise control and compare the bytes on each call. Pseudo-localize
-"Save {count} items" and emit the two-argument dice record. Give Rust
-its normal typed inputs and give K the same inputs through the adapter
-encoding, including the host allocation for the input. The fixed array
-constructor is callable at runtime in Rust. The comparison includes
-boundary cost and alone cannot justify replacing a subsystem.
+[inferred] This bridges a narrow compiler boundary at substantial cost.
+Keep it in the experiment. Future work could evaluate generation of
+const Rust bindings from verified scalar exports. No compiler changes
+are part of this lane.
 
 ## Measured costs
 
@@ -88,12 +97,15 @@ probe. Change is K time divided by the corresponding Rust time minus
 one. The interval is the middle half of the pairs. The control is the
 median change for a second Rust run. See [lookup](bench.csv) and
 [conversion and recording](cost.csv), with operation numbers from README.
+Probe 119 calls the const-compatible Wasm adapter on dynamic inputs.
+The time is for 250,000 lookups or 20,000 calls for each other probe.
 
 | Probe | Rust median ms | K median ms | Change | Middle half | Control |
 |---|---:|---:|---:|---:|---:|
-| Hour cycle | 1.525 | 1.189 | −22.2% | −33.2 to −22.0% | −0.03% |
-| Pseudo-localization (13) | 1.661 | 2.448 | +49.7% | +47.2 to +69.1% | −1.75% |
-| Dice record (19) | 0.267 | 4.035 | +1433.9% | +1386.0 to +1602.5% | −0.03% |
+| Hour cycle | 1.538 | 1.319 | −14.1% | −17.8 to −13.6% | +0.04% |
+| Pseudo-localization (13) | 1.661 | 3.055 | +84.1% | +74.7 to +86.4% | +0.01% |
+| Dice record, native (19) | 0.266 | 5.028 | +1758.4% | +1534.7 to +2095.0% | −0.06% |
+| Dice record, const adapter (119) | 0.266 | 13.216 | +4947.7% | +4491.3 to +5871.7% | −0.30% |
 
 [observed] Rust reported a 32-byte string capacity and a 58-byte array.
 K uses a 1,024-byte inline buffer per arena before spilling (generated
@@ -101,16 +113,21 @@ laser_rt.h, laser_arena_init). The two measured K results fit inline.
 The driver also allocates a 64-byte result for pseudo-localization and
 uses a 58-byte record array. The encoded input payloads take 22 and 38
 bytes respectively, excluding Vec overhead and spare capacity. Each
-call constructs these inputs. This is a storage baseline, not a process
-high-water mark. The machine is shared and the samples include noise.
+native call constructs these inputs. Probe 119 borrows the fields
+directly and uses a 58-byte result with the interpreter slots described
+above. Storage figures exclude the process high-water mark. The machine
+is shared and the samples include noise.
 
 [inferred] The record path adds dynamic encoding, UTF-8 admission,
 arena initialization and two copies to a fixed-size Rust operation.
-The large loss warrants measuring a typed K caller separately. The
+The large loss warrants measuring a typed K caller separately.
+The interpreted path removes input packing and adds per-span Wasm
+dispatch. The Rust control and real run both use black-box inputs. The
 lookup experiment does not establish parity for integrated messages or
 plans. Retain Rust on all paths and leave optimization for the integrated
-pass. No general language change is proposed. Dynamic eq_at is a
-compiler correctness issue. The explicit comparison is sufficient here.
+pass. No general language change is proposed. Dynamic eq_at was fixed in
+compiler 378c10b8.
+The explicit bounded comparison remains valid.
 
 ## Cost of the group split
 
@@ -125,36 +142,127 @@ A merge added debug and pool to the join and required a portable runner.
 The lead runner referenced its own host path. This group's runner accepts
 the external tree and tool environment.
 
-[observed] dc92ac9b imports only public flat integer records. The frozen
-types file has private records, booleans, nested records and functions.
-Record arguments and arena edits in the lead reader and writer still
-require a single compilation unit. No shared declaration used here
-qualified for an import. Source concatenation increases the amount
-compiled for every mutation. The numbered base snapshot handles byte
-comparison, scalar decoding, search, integer parsing and decimal digits.
-Unicode White_Space, control tests, sorted names and the ordered surface
-index are local. No other Exact3 crate or external Rust library implements
-these operations on the K side.
+[observed] The next merge changed reader to require base text before
+its definition. The lead's records.py probed the frozen declarations
+on dc92ac9b. The provider exports all 48 eligible records and the
+consumer imports 24 used by this join, including PlanRange and PlanBytes.
+The other 83 declarations include booleans or nested fields. Those,
+the sums and functions using record parameters or arena edits still
+require one consumer. The second build and replay are additional work
+for the split. Every mutation recompiles the standalone join.
 
-## Final evidence and limitations
+[observed] Base snapshot 002 handles byte comparison, scalar decoding,
+search, integer parsing and decimal digits. Unicode White_Space,
+control tests, sorted names and the ordered surface index are local.
+No other Exact3 crate or external Rust library implements these
+operations on the K side.
 
-[observed] [Evidence](evidence.json) records 840 vectors, 50 tests
-on three arms, 38 rejected mutations and 840 native ABI comparisons.
-The last run also scanned the linked executable and found no records.
-The joined build, including the lead and base, had 742 approved sites
-and 399 residual checks. Approval does not prove the output strings.
-Wasm matched all eight extension lookups. The freestanding backend
-rejected the minimal arena probe in BLOCKERS.md.
+## Source audit
 
-[observed] In a fresh scratch copy the adapter preserved all test
-sources. The first integration attempt failed with E0463, "can't find
-crate for exact_plan". The generated bindings also needed a dependency
-search path in the test binaries. With that path the combined adapter
-passed 164 exact-plan tests with three upstream ignores and all 25
-exact-core-eval tests. Cargo's ignored tests are two unrelated link
-checks and a collection decoder allocation check. The host still holds
-the plan and the public Rust representations. PluralCategory::as_str
-forwards at runtime and cannot be used in Rust const evaluation through
-this adapter. The two generic surface constructors and the borrowed
-getter remain in Rust in that suite. The tested K writer and getter
-run in the differential harness. No experiment changes shipping Rust.
+[observed] Before edits the joined source and static tests had 397
+declarations with no duplicate or unresolved call. The one eq_at needle
+was literal. There were no direct f32 literals, Slice[i64], exported
+arenas or large Wasm arrays. The largest array even in the native join
+was 480 bytes. oracle/silent.py repeats a conservative check before
+building and replaying. The refusal test's sole fixed arena budget was
+replaced by explicit limits and an exact-fit check. Test inputs include
+the earlier failing dynamic hour-cycle comparison.
+
+## Pre-review checks on 378c10b8
+
+[observed] The first run of the previous suite passed on the new
+compiler with Rust 1.100.1. SILENT-FINDINGS.md named no plan/texts
+file. The only single-precision arithmetic here uses converted locals
+in the vendored number module. Update 2 removed the need for the
+archiver substitution. The combined join still requires the order
+documented in README.md. The source gate checks for unresolved calls,
+duplicates and risky forms before compiling.
+
+[observed] The clean archive used f7c218a71 and separate scratch
+directories. The release compiler reports "git unknown" in its ABI
+headers. The runner therefore reads the companion commit file at
+execution time and hashes the actual executable. It obtains the Rust
+version by running rustc and checks the channel against the reference
+toolchain file. K-only verification ran with RUST_TREE, the lane
+variables and the reference pin unset. The runner takes no data from
+Rust to construct K and emits logs, fixtures and results under TMPDIR.
+SHA-256 manifests for all 726 plan files matched before and after
+the three archive runs. Each row contained the digest, a space and
+the relative path from texts. Sorted by path, the manifest itself
+hashed to de7a766181a42024ffcbd1e7b56191c0390e14bf9edd3bc71db2e2f39cc4ca15.
+Tests ran on macOS Arm64. A second Clang 22 Wasm build of the scalar
+exports also decoded locally. No Linux host was available for a full
+cross-platform rerun.
+
+[observed] [Evidence](evidence.json) covers 1,487 vectors in 85 tests
+on three arms and a second replay through each native ABI. Both linked
+executables scanned their own bytes without finding a spurious marker.
+The native build had 758 approved sites out of 1,165 and 407 residual
+checks. Approval does not prove output equality. Wasm matched all
+20 extension lookups. For 14,926 scalar inputs, Node's Wasm results
+agreed with the Rust interpreter and both native libraries. Wasm
+verification approved 11/25 scanner sites and 5/15 request sites.
+The freestanding backend still lacks general arenas.
+
+[observed] The initial 400 kmutate faults left 40 survivors. Several
+turned an allocation failure into success. A new instrumented copy
+of the emitted C visits all 93 group functions and refuses 23,903
+individual pushes. Each trial requires an untouched destination,
+PLAN_NONE and a successful retry after the failure sequence. The
+same probe checks exact capacity. It supplements ordinary release
+and sanitizer replay. Neither the runtime header nor the compiler
+is patched. The probe fails closed if its expected push hooks change.
+
+[observed] Additional cases cover invalid strings and impossible
+counts, equality at a zero-byte completion, multiple validation errors,
+empty and duplicate selectors, Unicode whitespace and the first error
+for a malformed duplicate record. Equal argument names on distinct
+surfaces must produce distinct findings. Equal ordinary translations
+and changed accessibility labels must avoid the untranslated-label
+diagnostic. The hour scanner now checks the end inside the delimiter
+loop before indexing. This avoids a second end condition and keeps
+the increment bounded even on the largest admissible slice.
+
+[observed] The first integration attempt during the initial port failed
+with E0463, "can't find crate for exact_plan". The generated bindings
+needed a dependency search path in the test binaries. The new overlay
+retains public type declarations and test modules, with the original
+function bodies bypassed. The host still holds the plan and public
+Rust representations. No experiment changes shipping Rust.
+
+[observed] All 45 seeded mutations failed a test. The unmodified suites
+passed 164 exact-plan tests and 25 exact-core-eval tests. Two link
+checks require an unstripped test binary and an allocation assertion
+for a damaged tail remains ignored upstream. A separate client passed
+seven checks of constant and dynamic calls, exact borrow identity,
+both incorrect sizes, locale fallback and compiled messages. The
+overlay preserved each of the three test modules byte for byte.
+Coverage uses wc -l at the pin. The brief counted one more line per
+file than the physical newline count.
+
+## Mutation campaign
+
+[observed] The final seed-1 sample included 40 faults for each of ten
+implementation files. The [results](mutation-results.tsv) record 396
+refusals and four [equivalent changes](mutation-survivors.tsv). Each
+unchanged copy had to pass first. The sample excludes shared files,
+the unchanged base snapshot, test fixtures and reproducers. It does
+not exhaust the possible changes.
+
+[observed] Three request mutations always selected the wrong slot or
+failed to terminate. A fourth mutation removed the placeholder error
+break, which can leave the cursor at zero. For these four long runs
+we also isolated the faults independently of the runner's execution
+timeout. Replaying just the private tests rejected each of the three
+request changes in test_plan_texts_wrong_size on all three builds.
+In a separate scratch case the pinned Rust placeholders iterator
+yielded no names for `.word {ok}`. A single operation-3 replay of
+that case passed unchanged and failed on all three builds when
+strings.lsrk line 93 continued past the invalid declaration. These
+extra probes are outside the 1,487-vector count.
+
+[observed] The new hour loop checks the end before indexing. The
+surviving change at line 10 merely makes one extra end check. At
+audit line 17 the preceding equality branch excludes equality. At
+common line 30 base_compare also checks lengths. At surface line 72
+the decimal writer always has enough space for an unsigned byte.

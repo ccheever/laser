@@ -13,3 +13,14 @@ record SsTex:
 	used: u32
 	flat: u32
 	bytes: u32
+
+record SsExpr:
+	detail: u32
+	other: u64
+	offset: u32
+	limit: u32
+	pos: u32
+	tag: u32
+	word: u64
+	n: u32
+	sp: u32

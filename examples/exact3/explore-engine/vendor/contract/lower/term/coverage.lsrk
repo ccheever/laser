@@ -1,0 +1,22 @@
+// Each kind has a row count, except Each keys and multi-expression rows.
+fn cl_term_expected(edit m: Slice[u64], p: Slice[u32]) -> bool:
+  facets fuel
+  for i in 0..<14:
+    var table=i
+    if i==4:
+      let n=cl_term_count(p:, table: 3)
+      for j in 0..<n:
+        if p[cl_term_row(p:, table: 3, i: j)+2]==2: m[84]+=1
+      continue
+    if i>4: table=i-1
+    var width: u64=1
+    if i==7 or i==12: width=2
+    if i==8: width=8
+    m[80+i]=width*as_u64(cl_term_count(p:, table:))
+  return true
+
+pub fn cl_termination_check_iteration_sites(m: Slice[u64]) -> u32:
+  return as_u32(m[38])
+
+pub fn cl_termination_check_coverage(m: Slice[u64]) -> ClCoverage:
+  return ClCoverage(expected: 80, visited: 64)

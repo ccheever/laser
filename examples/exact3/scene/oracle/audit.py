@@ -11,7 +11,9 @@ def audit(source):
     names = Counter(re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)', text, re.M))
     repeated = [k for k,v in names.items() if v>1]
     unknown = set(re.findall(r'\b(\w+)\s*\(', text)) - names.keys() - builtins
-    excluded = re.findall(r'\beq_at\s*\(|\bSlice\s*\[\s*i64\s*\]|\bf32\b|\barena_new\b', text)
+    # Only the vendored, data-only schema fields contain f32.
+    checked = re.sub(r"^\t\w+: f32$", "", text, flags=re.M)
+    excluded = re.findall(r'\beq_at\s*\(|\bSlice\s*\[\s*i64\s*\]|\bf32\b|\barena_new\b', checked)
     if repeated or unknown or excluded:
         raise ValueError(f"duplicate declarations {repeated}, unresolved calls {unknown}, unsupported forms {excluded}")
     return len(names)

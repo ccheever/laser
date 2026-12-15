@@ -13,7 +13,11 @@ pub fn save(words: &[u64]) {
         return;
     }
     let thread = std::thread::current();
-    let args = words.iter().map(u64::to_string).collect::<Vec<_>>().join(" ");
+    let args = words
+        .iter()
+        .map(u64::to_string)
+        .collect::<Vec<_>>()
+        .join(" ");
     let line = format!("{}\t{}\n", thread.name().unwrap_or("-"), args);
     std::fs::OpenOptions::new()
         .append(true)

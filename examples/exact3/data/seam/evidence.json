@@ -1,7 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "binary_sha256": "b499928dfd1c5c1b0aae1b272b9828232220d4065f1f7333a3160e912959ac01",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "binary_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "aggregate_vectors": 1290,
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "reference": [
     5,
@@ -20,13 +22,19 @@
     "$LASER build $TMPDIR/seam.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libseam.a",
     "$LASER verify $TMPDIR/seam.lsrk --lean --target=native64 --json",
     "$LASER verify $TMPDIR/seam.lsrk --lean --target=wasm32 --json",
-    "rustc --edition=2021 -O -Clto=thin -Ccodegen-units=1 -Cpanic=abort -L dependency=$TMPDIR/target/release/deps --extern exact_data_seam=$TMPDIR/target/release/libexact_data_seam.rlib --extern serde_json=$TMPDIR/target/release/deps/libserde_json-766f901ca77f502c.rlib oracle/vectors.rs -o $TMPDIR/vectors",
+    "rustc --edition=2021 -O -Clto=thin -Ccodegen-units=1 -Cpanic=abort -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/9cb8425c98a7d57f/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/ff44e8dc73765f2c/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/9b84b68f00c3118d/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/7d59e564be41c619/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/85db8a2b12769271/out -L dependency=$CARGO_TARGET_DIR/release/build/displaydoc/cbc87a819c9c2ecf/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-canvas/1161e5523eb5a05b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/7e6fd6db4a4b281e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-grants/a982707210956e7e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-js-value/04ca6e2369277c8b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/1d5f3c0f4456d9b4/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-plan/084e03d8f5d8a40f/out -L dependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/4650667fab225772/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/5b7cb7054e3a7d39/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_collections/f14359b470eae6b2/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_locale_core/69d48b0187c25597/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_normalizer/af944ba671dcc138/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_normalizer_data/48ec2679f24dff97/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_properties/3c116e1bb11bbf96/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_properties_data/a6a1aa06edeaf50f/out -L dependency=$CARGO_TARGET_DIR/release/build/icu_provider/a1b48eada140a7e7/out -L dependency=$CARGO_TARGET_DIR/release/build/idna/0bc586c5e381c1c9/out -L dependency=$CARGO_TARGET_DIR/release/build/idna_adapter/2818f39cd44a94a3/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/1a1fc5e262f35976/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/c67f757efd93451d/out -L dependency=$CARGO_TARGET_DIR/release/build/libc/a3bbe2171fdfea9e/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be8e5b2c39cc39a9/out -L dependency=$CARGO_TARGET_DIR/release/build/litemap/547fb2adf5df4b0f/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/42219181e0b25cde/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/9c158d48b3fcd6c3/out -L dependency=$CARGO_TARGET_DIR/release/build/percent-encoding/7485ad619986b594/out -L dependency=$CARGO_TARGET_DIR/release/build/potential_utf/b5cd4bff359f74aa/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/893baa26f28bffbb/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/cde9d318c92bda2d/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/e26f8f5d48326b48/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/6264852e2b2e9d8e/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/cd911af1dbaa7f95/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/fc362a8333e25200/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/a4c885f6e1a7da04/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/e92bdcf0d0d02397/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/41794eba6989724c/out -L dependency=$CARGO_TARGET_DIR/release/build/smallvec/e407f73440164f4a/out -L dependency=$CARGO_TARGET_DIR/release/build/stable_deref_trait/27f52824eac61148/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/150a5f817449adb8/out -L dependency=$CARGO_TARGET_DIR/release/build/synstructure/20dee7252848a51b/out -L dependency=$CARGO_TARGET_DIR/release/build/tinystr/602bd1b4cfce14b8/out -L dependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/cb78278dc6f24c3d/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/51140b2e485de1bd/out -L dependency=$CARGO_TARGET_DIR/release/build/url/a39911a184c70ab1/out -L dependency=$CARGO_TARGET_DIR/release/build/utf8_iter/1888d17bc50a8629/out -L dependency=$CARGO_TARGET_DIR/release/build/utf_types/1a79d6cf3250a7ae/out -L dependency=$CARGO_TARGET_DIR/release/build/version_check/a8461fa90df65349/out -L dependency=$CARGO_TARGET_DIR/release/build/writeable/05e7c0c2b046626e/out -L dependency=$CARGO_TARGET_DIR/release/build/yoke-derive/aadf6749c069a200/out -L dependency=$CARGO_TARGET_DIR/release/build/yoke/f70ca935d7571d57/out -L dependency=$CARGO_TARGET_DIR/release/build/zerofrom-derive/dcd724cc9dfaf6fe/out -L dependency=$CARGO_TARGET_DIR/release/build/zerofrom/593c541caec2636e/out -L dependency=$CARGO_TARGET_DIR/release/build/zerotrie/7fb576c6b3fed07c/out -L dependency=$CARGO_TARGET_DIR/release/build/zerovec-derive/85fd1acd66008a1a/out -L dependency=$CARGO_TARGET_DIR/release/build/zerovec/8da261b9a49a6398/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/6ede8ec0c094e549/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/f29ea5ebf4066c2a/out --extern exact_data_seam=$CARGO_TARGET_DIR/release/libexact_data_seam.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/e92bdcf0d0d02397/out/libserde_json-e92bdcf0d0d02397.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/084e03d8f5d8a40f/out/libexact_plan-084e03d8f5d8a40f.rlib oracle/vectors.rs -o $TMPDIR/vectors",
     "$TMPDIR/vectors",
     "$LASER test $TMPDIR/replay.lsrk --json",
     "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
     "node oracle/wasm.js $TMPDIR/replay.wasm",
+    "$LASER verify $TMPDIR/host.lsrk --lean --target=native64 --json",
+    "$LASER test $TMPDIR/native_replay.lsrk --target=native64 --json",
+    "$LASER build $TMPDIR/native/seam.lsrk --target=native64 --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libseam.a",
     "python3 oracle/adapter/install.py",
     "cargo test --offline --locked --manifest-path $TMPDIR/integrated/Cargo.toml -p exact-data-seam -p exact-logic-abi",
+    "cargo build --manifest-path $TMPDIR/integrated/Cargo.toml --offline --locked --message-format=json -p exact-data-seam",
+    "rustc --edition=2021 -Awarnings -L $TMPDIR -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/arcstr/b70e5874703a9cfe/out -L dependency=$CARGO_TARGET_DIR/debug/build/block-buffer/a29e9ea01cb55ae3/out -L dependency=$CARGO_TARGET_DIR/debug/build/cfg-if/223a1fa9d79757e0/out -L dependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/205edbdf192385c8/out -L dependency=$CARGO_TARGET_DIR/debug/build/crypto-common/966a77ce2d6befa4/out -L dependency=$CARGO_TARGET_DIR/debug/build/digest/1c18d78cb41994f0/out -L dependency=$CARGO_TARGET_DIR/debug/build/displaydoc/597c68f7e3302d33/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-canvas/1c645d92acc6df6d/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-color/189cfd33dece6f7d/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-grants/93dcfeec72557ae7/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-value/ddee070f83db3f4d/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-motion/b2723c7967614d1c/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-num/31e6d14b3a05ff24/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-plan/8dabc5d77bbfa074/out -L dependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/1c0191811299b8ac/out -L dependency=$CARGO_TARGET_DIR/debug/build/generic-array/55a004890d310d5c/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_collections/7c6275294aa64a9e/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale_core/f2d51900b24d9320/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_normalizer/a356bdf5db84a44c/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_normalizer_data/0345f12734fd0347/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_properties/5df4b78828de80e8/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_properties_data/791329f3671f90e2/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_provider/45ad6173caeda01d/out -L dependency=$CARGO_TARGET_DIR/debug/build/idna/2b220c2ab4961f26/out -L dependency=$CARGO_TARGET_DIR/debug/build/idna_adapter/28dc2c418c6c2d45/out -L dependency=$CARGO_TARGET_DIR/debug/build/itoa/06a19cdac396b6d9/out -L dependency=$CARGO_TARGET_DIR/debug/build/libc/c79f1c66f26c3038/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/51622fcd2ef53dde/out -L dependency=$CARGO_TARGET_DIR/debug/build/litemap/682f4dc36e970d94/out -L dependency=$CARGO_TARGET_DIR/debug/build/memchr/548c58f0616a96d1/out -L dependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/14d90dfb0258b2a8/out -L dependency=$CARGO_TARGET_DIR/debug/build/potential_utf/e4525ba653f87672/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/52f009ba568319db/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/31cec5ea5b1375aa/out -L dependency=$CARGO_TARGET_DIR/debug/build/seam-k/09e15c1049efc72b/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde/d5bf7e2ca613665e/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_core/930b38825966e4c6/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_derive/5c82f2ec980b2028/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_json/1e87316e01673751/out -L dependency=$CARGO_TARGET_DIR/debug/build/sha2/44d0743b3b58f791/out -L dependency=$CARGO_TARGET_DIR/debug/build/smallvec/cb8d99dfa28ce243/out -L dependency=$CARGO_TARGET_DIR/debug/build/stable_deref_trait/73624c5e4dd3c2a2/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/c1fc8c7b80739e2c/out -L dependency=$CARGO_TARGET_DIR/debug/build/synstructure/2e96b21b27f24f17/out -L dependency=$CARGO_TARGET_DIR/debug/build/tinystr/0d4f721508e95cee/out -L dependency=$CARGO_TARGET_DIR/debug/build/triomphe/d811b90eb9369d81/out -L dependency=$CARGO_TARGET_DIR/debug/build/typenum/38922340cd36dcd3/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/afc80865ee5c7db4/out -L dependency=$CARGO_TARGET_DIR/debug/build/url/67fb4dea5430fd66/out -L dependency=$CARGO_TARGET_DIR/debug/build/utf8_iter/1996b27e44649fb6/out -L dependency=$CARGO_TARGET_DIR/debug/build/utf_types/5a7899eed659de44/out -L dependency=$CARGO_TARGET_DIR/debug/build/version_check/8a6974a2bfecabd2/out -L dependency=$CARGO_TARGET_DIR/debug/build/writeable/de7d83e73cd0c7b4/out -L dependency=$CARGO_TARGET_DIR/debug/build/yoke-derive/f4fe3fd6b60dc50e/out -L dependency=$CARGO_TARGET_DIR/debug/build/yoke/61cd66cdfe875b40/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerofrom-derive/f3a750470c9cae80/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerofrom/861d42ffe315d2f9/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerotrie/7158bc00055940f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerovec-derive/7b35719bb855d46f/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerovec/61287b0c59ef0053/out -L dependency=$CARGO_TARGET_DIR/debug/build/zmij/35dbf342eb9bfba1/out --extern exact_data_seam=$CARGO_TARGET_DIR/debug/libexact_data_seam.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/1e87316e01673751/out/libserde_json-1e87316e01673751.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/8dabc5d77bbfa074/out/libexact_plan-8dabc5d77bbfa074.rlib oracle/vectors.rs -o $TMPDIR/overlay-vectors",
+    "$TMPDIR/overlay-vectors",
     "$LASER test $TMPDIR/mutant0.lsrk --json",
     "$LASER test $TMPDIR/mutant1.lsrk --json",
     "$LASER test $TMPDIR/mutant2.lsrk --json",
@@ -72,9 +80,81 @@
     "$LASER test $TMPDIR/mutant42.lsrk --json",
     "$LASER test $TMPDIR/mutant43.lsrk --json",
     "$LASER test $TMPDIR/mutant44.lsrk --json",
-    "$LASER test $TMPDIR/mutant45.lsrk --json"
+    "$LASER test $TMPDIR/mutant45.lsrk --json",
+    "$LASER test $TMPDIR/mutant46.lsrk --json",
+    "$LASER test $TMPDIR/mutant47.lsrk --json",
+    "$LASER test $TMPDIR/mutant48.lsrk --json",
+    "$LASER test $TMPDIR/mutant49.lsrk --json",
+    "$LASER test $TMPDIR/mutant50.lsrk --json",
+    "$LASER test $TMPDIR/mutant51.lsrk --json",
+    "$LASER test $TMPDIR/mutant52.lsrk --json",
+    "$LASER test $TMPDIR/mutant53.lsrk --json",
+    "$LASER test $TMPDIR/mutant54.lsrk --json",
+    "$LASER test $TMPDIR/mutant55.lsrk --json",
+    "$LASER test $TMPDIR/mutant56.lsrk --json",
+    "$LASER test $TMPDIR/mutant57.lsrk --json",
+    "$LASER test $TMPDIR/mutant58.lsrk --json",
+    "$LASER test $TMPDIR/mutant59.lsrk --json",
+    "$LASER test $TMPDIR/mutant60.lsrk --json",
+    "$LASER test $TMPDIR/mutant61.lsrk --json",
+    "$LASER test $TMPDIR/mutant62.lsrk --json",
+    "$LASER test $TMPDIR/mutant63.lsrk --json",
+    "$LASER test $TMPDIR/mutant64.lsrk --json",
+    "$LASER test $TMPDIR/mutant65.lsrk --json",
+    "$LASER test $TMPDIR/mutant66.lsrk --json",
+    "$LASER test $TMPDIR/mutant67.lsrk --json",
+    "$LASER test $TMPDIR/mutant68.lsrk --json",
+    "$LASER test $TMPDIR/mutant69.lsrk --json",
+    "$LASER test $TMPDIR/mutant70.lsrk --json",
+    "$LASER test $TMPDIR/mutant71.lsrk --json",
+    "$LASER test $TMPDIR/mutant72.lsrk --json",
+    "$LASER test $TMPDIR/mutant73.lsrk --json",
+    "$LASER test $TMPDIR/mutant74.lsrk --json",
+    "$LASER test $TMPDIR/mutant75.lsrk --json",
+    "$LASER test $TMPDIR/mutant76.lsrk --json",
+    "$LASER test $TMPDIR/mutant77.lsrk --json",
+    "$LASER test $TMPDIR/mutant78.lsrk --json",
+    "$LASER test $TMPDIR/mutant79.lsrk --json",
+    "$LASER test $TMPDIR/mutant80.lsrk --target=native64 --json",
+    "$LASER test $TMPDIR/mutant81.lsrk --target=native64 --json",
+    "$LASER test $TMPDIR/mutant82.lsrk --target=native64 --json",
+    "$LASER test $TMPDIR/mutant83.lsrk --target=native64 --json",
+    "$LASER test $TMPDIR/mutant84.lsrk --json",
+    "$LASER test $TMPDIR/mutant85.lsrk --json",
+    "$LASER test $TMPDIR/mutant86.lsrk --json",
+    "$LASER test $TMPDIR/mutant87.lsrk --json",
+    "$LASER test $TMPDIR/mutant88.lsrk --json",
+    "$LASER test $TMPDIR/mutant89.lsrk --json",
+    "$LASER test $TMPDIR/mutant90.lsrk --json",
+    "$LASER test $TMPDIR/mutant91.lsrk --json",
+    "$LASER test $TMPDIR/mutant92.lsrk --json",
+    "$LASER test $TMPDIR/mutant93.lsrk --json",
+    "$LASER test $TMPDIR/mutant94.lsrk --json",
+    "$LASER test $TMPDIR/mutant95.lsrk --json",
+    "$LASER test $TMPDIR/mutant96.lsrk --target=native64 --json",
+    "$LASER test $TMPDIR/mutant97.lsrk --json",
+    "$LASER test $TMPDIR/mutant98.lsrk --json",
+    "$LASER test $TMPDIR/mutant99.lsrk --json",
+    "$LASER test $TMPDIR/mutant100.lsrk --json",
+    "$LASER test $TMPDIR/mutant101.lsrk --json",
+    "$LASER test $TMPDIR/mutant102.lsrk --json",
+    "$LASER test $TMPDIR/mutant103.lsrk --json",
+    "$LASER test $TMPDIR/mutant104.lsrk --json",
+    "$LASER test $TMPDIR/mutant105.lsrk --json",
+    "$LASER test $TMPDIR/mutant106.lsrk --json",
+    "$LASER test $TMPDIR/mutant107.lsrk --json",
+    "$LASER test $TMPDIR/mutant108.lsrk --json",
+    "$LASER test $TMPDIR/mutant109.lsrk --json",
+    "$LASER test $TMPDIR/mutant110.lsrk --json",
+    "$LASER test $TMPDIR/mutant111.lsrk --json",
+    "$LASER test $TMPDIR/mutant112.lsrk --json",
+    "$LASER test $TMPDIR/mutant113.lsrk --target=native64 --json",
+    "$LASER test $TMPDIR/mutant114.lsrk --target=native64 --json",
+    "rustc -V",
+    "cargo test --offline --locked --manifest-path $TMPDIR/integrated/Cargo.toml -p caltrain-data -p exact-plan-analysis"
   ],
-  "k_sha256": "7d8c310c7c5e8e4c501e3068cc80c731eb20f8075965ce912c48ec92d90eb1ab",
+  "k_sha256": "27c44153eb6a939800becefb23c1e4d3b60f0dd44007721c14c3e5bb79f8add9",
+  "hosted_sha256": "bfe59840caae00e4123c352ad885d90ac9325f7b6b9636ab96ae5e105fffdf2a",
   "rung3": {
     "scope": "Selected bodies only",
     "replacements": [
@@ -100,6 +180,10 @@
       "upload//upload_started",
       "upload//sent",
       "upload/impl Message {/upload_progress",
+      "upload/impl Message {/upload_start",
+      "upload/impl Request {/upload_progress",
+      "request_http//prefetch",
+      "request_http//preload",
       "request_http/impl CacheMode {/parse",
       "request_http/impl CacheMode {/name",
       "request_http/impl Redirect {/parse",
@@ -137,7 +221,62 @@
       "canvas_capture//media_type_of",
       "canvas_capture/impl Encoding {/new",
       "launch_env//given",
-      "launch_env//value"
+      "launch_env//value",
+      "request//check_surface_grant",
+      "request//summary",
+      "request//body_written",
+      "request/impl Reply {/message",
+      "request/impl Reply {/send",
+      "request/impl Reply {/drop",
+      "source//text",
+      "store//runner_owned",
+      "store/presence//has",
+      "store/presence//writes_locked",
+      "store/presence//settle_entries",
+      "store/presence//adopt_occupancy",
+      "store/socket//is_open",
+      "store/socket//buffered_amount",
+      "store/socket//send",
+      "store//is_granted",
+      "store/impl Store {/read",
+      "store//set",
+      "store//set_durable",
+      "store//forget",
+      "store//forget_durable",
+      "source//handler",
+      "source//hosted_call",
+      "failure//error",
+      "auth//parse",
+      "auth//from_json",
+      "auth//to_json",
+      "auth//summary_with",
+      "auth//same",
+      "auth//decode",
+      "auth//declared_fixture",
+      "auth//loopback_callback",
+      "auth//accept",
+      "auth//one_code_or_error",
+      "auth//carrier_callback",
+      "auth//session_grant_refusal",
+      "auth//check_grants",
+      "fetch_template//encode",
+      "fetch_template//expand",
+      "fetch_template//argument",
+      "fetch_template//text",
+      "fetch_template//request_json_into",
+      "encoding//untyped_json",
+      "encoding//value_json",
+      "request_preload//secret_in_origin",
+      "fetches//decode_reply_of",
+      "fetches//request_of",
+      "request_preload//fill",
+      "canvas//native",
+      "canvas//from_seam",
+      "canvas//json",
+      "canvas_capture//from_fetch",
+      "canvas_capture//refused",
+      "canvas_capture//captured_image",
+      "grants//normalized_json"
     ],
     "counts": [
       60,
@@ -145,34 +284,65 @@
       31,
       1,
       0
-    ]
+    ],
+    "paired_vector_rows": 1290,
+    "additional_dependents": {
+      "packages": [
+        "caltrain-data",
+        "exact-plan-analysis"
+      ],
+      "counts": [
+        5,
+        28,
+        0,
+        0
+      ]
+    }
   },
   "rung1": {
     "native64": {
-      "approved": 1745,
-      "residual": 897,
-      "functions": 276
+      "approved": 3045,
+      "residual": 1521,
+      "functions": 450
     },
     "wasm32": {
-      "approved": 1745,
-      "residual": 897,
-      "functions": 276
+      "approved": 3045,
+      "residual": 1521,
+      "functions": 450
+    },
+    "hosted": {
+      "approved": 4549,
+      "residual": 2266,
+      "functions": 802
     }
   },
   "rung2": {
-    "vectors": 662,
-    "tests": 56,
+    "hosted": {
+      "ok": true,
+      "passed": 6,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 40950.333,
+      "pointer_width": 64
+    },
+    "native_vectors": 48,
+    "vectors": 1242,
+    "tests": 104,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 56,
+    "wasm": 104,
     "refused": [
       [
         "request_http",
         "if i==0: return false",
-        1
+        2
       ],
       [
         "request_http",
@@ -277,7 +447,7 @@
       [
         "presence",
         "id==3 or id==4",
-        1
+        4
       ],
       [
         "presence",
@@ -337,7 +507,7 @@
       [
         "grants",
         "if accepted==1: found=id",
-        6
+        10
       ],
       [
         "grants",
@@ -352,17 +522,17 @@
       [
         "encoding",
         "if c==10: escaped=110",
-        1
+        2
       ],
       [
         "encoding",
         "if found!=SEAM_NONE: return SEAM_NONE",
-        1
+        9
       ],
       [
         "encoding",
         "if gr_eq(a: a.take(n),b: b.take(m)): return SEAM_NONE",
-        2
+        10
       ],
       [
         "encoding",
@@ -372,7 +542,7 @@
       [
         "encoding",
         "p: b\"true\"",
-        1
+        5
       ],
       [
         "process",
@@ -398,6 +568,351 @@
         "canvas_capture",
         "dst[i]=gr_lower(s[i])",
         1
+      ],
+      [
+        "store/presence",
+        "if policy==1: return 3",
+        1
+      ],
+      [
+        "store/presence",
+        "occ==1 and policy==1",
+        2
+      ],
+      [
+        "store",
+        "if not capable: return 196608",
+        6
+      ],
+      [
+        "store",
+        "if policy==0: return 21",
+        3
+      ],
+      [
+        "store",
+        "state[3]=state[7]",
+        8
+      ],
+      [
+        "store",
+        "if durable: writes[entry+3]=1",
+        8
+      ],
+      [
+        "store/socket",
+        "if size>123",
+        2
+      ],
+      [
+        "store/socket",
+        "if call[0]==2: call[3]=as_u64(over)",
+        1
+      ],
+      [
+        "source",
+        "b\"Sent(\"",
+        2
+      ],
+      [
+        "retirement",
+        "slots[p]=refs+1",
+        1
+      ],
+      [
+        "request",
+        "if event==2: return 2",
+        1
+      ],
+      [
+        "request",
+        "if mode==2 and event==0: return 513",
+        1
+      ],
+      [
+        "request",
+        "if chars==200:",
+        1
+      ],
+      [
+        "request",
+        "b\"HTTP \"",
+        1
+      ],
+      [
+        "auth",
+        "if b==43: b=32",
+        9
+      ],
+      [
+        "auth",
+        "if count==1 and ok:",
+        2
+      ],
+      [
+        "auth",
+        "n==80 or n>65535",
+        1
+      ],
+      [
+        "auth",
+        "and not gr_eq(a: k,b: b\"request_uri\")",
+        7
+      ],
+      [
+        "auth",
+        "if seam_encoding_duplicate(s:",
+        1
+      ],
+      [
+        "auth",
+        "if not auth: return",
+        7
+      ],
+      [
+        "auth",
+        "if back: return 0",
+        7
+      ],
+      [
+        "auth",
+        "if not http: return n",
+        1
+      ],
+      [
+        "auth",
+        "if u.colon>0 and u.host==u.path:",
+        2
+      ],
+      [
+        "auth",
+        "if a.len!=b.len: return false",
+        2
+      ],
+      [
+        "auth",
+        "if s[i]==64: start=i+1",
+        1
+      ],
+      [
+        "fetch_template",
+        "dst[n]=37",
+        1
+      ],
+      [
+        "fetch_template",
+        "cursor[2]=i+open+1",
+        1
+      ],
+      [
+        "fetch_template",
+        "if close==tail.len: return SEAM_NONE",
+        1
+      ],
+      [
+        "fetch_template",
+        "visited+=1",
+        1
+      ],
+      [
+        "fetch_template",
+        "if mode==0 or mode==3: fmt=5",
+        1
+      ],
+      [
+        "fetch_template",
+        "return gr_put(edit dst:,p: at,s: b\"null\")",
+        1
+      ],
+      [
+        "fetches",
+        "fmt: b\"net.fetch $\"",
+        1
+      ],
+      [
+        "fetches",
+        "fmt: b\"$: HTTP \"",
+        1
+      ],
+      [
+        "request_preload",
+        "b\"exactpreloadsecret\"",
+        1
+      ],
+      [
+        "fetches_native",
+        "p=seam_fetch_number(bits: number.bits,mode: 0",
+        1
+      ],
+      [
+        "vendor/js/value/declared",
+        "if token[i+1]==49: b=47",
+        1
+      ],
+      [
+        "vendor/js/value/declared",
+        "key: b\"message\"",
+        1
+      ],
+      [
+        "vendor/js/value/project",
+        "s: b\"the reply is not JSON: \"",
+        1
+      ],
+      [
+        "canvas",
+        "fields[2]=physical/4",
+        1
+      ],
+      [
+        "canvas",
+        "dst[1]=0",
+        1
+      ],
+      [
+        "canvas",
+        "primary: true",
+        1
+      ],
+      [
+        "canvas",
+        "if rtl: return",
+        1
+      ],
+      [
+        "canvas",
+        "if c!=SEAM_NONE: fields[2]",
+        1
+      ],
+      [
+        "canvas",
+        "fields[4]=bits[0]",
+        1
+      ],
+      [
+        "canvas",
+        "if status!=200:",
+        1
+      ],
+      [
+        "canvas",
+        "if refused:",
+        1
+      ],
+      [
+        "normalized",
+        "hash^as_u64(dst[i])",
+        1
+      ],
+      [
+        "normalized",
+        "b\"-subdomains\"",
+        1
+      ],
+      [
+        "normalized",
+        "p: n-1,s: b\",\\x22seal",
+        1
+      ],
+      [
+        "normalized",
+        "b\"line \"",
+        1
+      ],
+      [
+        "lib",
+        "if plan_value_tag(v)==255",
+        1
+      ],
+      [
+        "request",
+        "s[0]==43: offset=1",
+        1
+      ],
+      [
+        "request_http",
+        "cache==other and prefetch==prefetched",
+        3
+      ],
+      [
+        "store",
+        "if seam_store_runner_owned(name): return 0",
+        1
+      ],
+      [
+        "store",
+        "if not present or not gr_utf8(value): return 1",
+        1
+      ],
+      [
+        "store",
+        "if not granted: return 1",
+        1
+      ],
+      [
+        "source",
+        "if own!=0: return own",
+        1
+      ],
+      [
+        "source",
+        "dst[p]=35",
+        1
+      ],
+      [
+        "source",
+        "if cached: return 3",
+        1
+      ],
+      [
+        "failure",
+        "SeamFailure(code: 6",
+        1
+      ],
+      [
+        "request_preload",
+        "if phase==1 and has_secret:",
+        1
+      ],
+      [
+        "request_preload",
+        "if phase==3: return 5",
+        1
+      ],
+      [
+        "request_http",
+        "flags|SEAM_PREFETCH",
+        1
+      ],
+      [
+        "request_http",
+        "if not seam_request_http_preload(name):",
+        4
+      ],
+      [
+        "upload",
+        "flags|SEAM_UPLOAD",
+        2
+      ],
+      [
+        "upload",
+        "sizes[1]=p-n",
+        1
+      ],
+      [
+        "upload",
+        "return gr_eq(a: event,b: SEAM_UPLOAD_SENDING)",
+        1
+      ],
+      [
+        "request_socket_native",
+        "if status==3: return n+length",
+        2
+      ],
+      [
+        "request_socket_native",
+        "b\"invalid WebSocket protocol \"",
+        2
       ]
     ]
   }

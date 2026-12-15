@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+indexed_run.lsrk	2	1	frames>65535	false	refused	1	if frames>65535: return 65535
+indexed_run.lsrk	2	1	>	>=	SURVIVED	1	if frames>65535: return 65535
+indexed_run.lsrk	2	1	frames>65535	true	refused	10	if frames>65535: return 65535
+indexed_run.lsrk	6	1	characters>64	true	refused	1	if characters>64: return 64
+indexed_run.lsrk	6	1	characters>64	false	refused	1	if characters>64: return 64
+indexed_run.lsrk	6	1	>	>=	SURVIVED	1	if characters>64: return 64
+indexed_run.lsrk	16	1	ga_animation(b: record_bytes, edit spans: spans.as_mut_slice())!=0	true	refused	0	if ga_animation(b: record_bytes, edit spans: spans.as_mut_slice())!=0: return refused
+indexed_run.lsrk	16	1	ga_animation(b: record_bytes, edit spans: spans.as_mut_slice())!=0	false	refused	1	if ga_animation(b: record_bytes, edit spans: spans.as_mut_slice())!=0: return refused
+indexed_run.lsrk	16	1	!=	==	refused	1	if ga_animation(b: record_bytes, edit spans: spans.as_mut_slice())!=0: return refused
+indexed_run.lsrk	17	1	record_bytes[5]!=2 or record_bytes.read_u32_le(20)==0	true	refused	0	if record_bytes[5]!=2 or record_bytes.read_u32_le(20)==0: return refused
+indexed_run.lsrk	17	1	record_bytes[5]!=2 or record_bytes.read_u32_le(20)==0	false	refused	1	if record_bytes[5]!=2 or record_bytes.read_u32_le(20)==0: return refused
+indexed_run.lsrk	17	1	==	!=	refused	1	if record_bytes[5]!=2 or record_bytes.read_u32_le(20)==0: return refused
+indexed_run.lsrk	17	1	or	and	refused	1	if record_bytes[5]!=2 or record_bytes.read_u32_le(20)==0: return refused
+indexed_run.lsrk	33	1	blended!=0	true	refused	1	if blended!=0: n=3
+indexed_run.lsrk	33	1	!=	==	refused	1	if blended!=0: n=3
+indexed_run.lsrk	33	1	blended!=0	false	refused	1	if blended!=0: n=3
+indexed_run.lsrk	39	1	<	<=	refused	0	for frame in 0..<limit:
+indexed_run.lsrk	41	1	<	<=	refused	0	for i in 0..<people:
+indexed_run.lsrk	42	1	false	true	refused	1	let status=gci_sample(nodes:, joints: b"", d0: dir, k0: keys, d1: dir, k1: keys, d2: dir, k2: keys, entries: meta.as_slice(), n:, first: 0, palette: false, edit poses: poses.as_mut_slice(), edit work: work.as_mut_slice())
+indexed_run.lsrk	43	1	status!=0	true	refused	1	if status!=0: return refused
+indexed_run.lsrk	43	1	!=	==	refused	1	if status!=0: return refused
+indexed_run.lsrk	43	1	status!=0	false	refused	1	if status!=0: return refused
+indexed_run.lsrk	44	1	<	<=	refused	0	for j in 0..<64:
+indexed_run.lsrk	66	1	s.op==0	false	refused	1	if s.op==0: return s
+indexed_run.lsrk	66	1	==	!=	refused	1	if s.op==0: return s
+indexed_run.lsrk	66	1	s.op==0	true	refused	1	if s.op==0: return s
+indexed_run.lsrk	67	1	==	!=	refused	1	if s.op==1 or s.op==4: s.digest=received
+indexed_run.lsrk	67	1	or	and	refused	1	if s.op==1 or s.op==4: s.digest=received
+indexed_run.lsrk	67	1	s.op==1 or s.op==4	true	refused	1	if s.op==1 or s.op==4: s.digest=received
+indexed_run.lsrk	67	1	s.op==1 or s.op==4	false	refused	1	if s.op==1 or s.op==4: s.digest=received
+indexed_run.lsrk	67	1	==	!=	refused	1	if s.op==1 or s.op==4: s.digest=received
+indexed_run.lsrk	68	1	s.op==3	true	refused	1	if s.op==3:
+indexed_run.lsrk	68	1	==	!=	refused	1	if s.op==3:
+indexed_run.lsrk	68	1	s.op==3	false	refused	1	if s.op==3:
+indexed_run.lsrk	71	1	s.op==5	false	refused	1	if s.op==5: s.micros=gcx_double(received)/240.0
+indexed_run.lsrk	71	1	==	!=	refused	1	if s.op==5: s.micros=gcx_double(received)/240.0
+indexed_run.lsrk	71	1	s.op==5	true	refused	1	if s.op==5: s.micros=gcx_double(received)/240.0
+indexed_run.lsrk	72	1	==	!=	refused	1	if s.op==6:
+indexed_run.lsrk	72	1	s.op==6	true	refused	1	if s.op==6:
+indexed_run.lsrk	72	1	s.op==6	false	refused	1	if s.op==6:

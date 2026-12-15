@@ -25,10 +25,12 @@ fn ga_model_stride(i: u32) -> u32:
 	return 8
 
 fn ga_material(b: Slice[u8], p, pictures: u32) -> u32:
+	let unit_float: f32=GA_ONE
+	let zero_float: f32=GA_ZERO
 	if not ga_finite(b:, p:, n: 10): return 824
 	for j in 0..<10:
 		let f=ga_float(b:, p: p+j*4)
-		if f<GA_ZERO or ((j<4 or j>=7) and f>GA_ONE): return 824
+		if f<zero_float or ((j<4 or j>=7) and f>unit_float): return 824
 	let flags=b.read_u32_le(p+40)
 	let factors=b.read_u32_le(p+44)
 	if flags>7 or (flags&3)==3 or factors>1: return 824
@@ -36,7 +38,7 @@ fn ga_material(b: Slice[u8], p, pictures: u32) -> u32:
 		if not ga_zero(b:, p: p+88, n: 8): return 824
 	else:
 		let occ=ga_float(b:, p: p+92)
-		if not ga_finite(b:, p: p+88, n: 2) or occ<GA_ZERO or occ>GA_ONE: return 824
+		if not ga_finite(b:, p: p+88, n: 2) or occ<zero_float or occ>unit_float: return 824
 	for j in 0..<5:
 		let idx=b.read_u32_le(p+48+j*8)
 		let address=b.read_u32_le(p+52+j*8)
@@ -71,6 +73,8 @@ fn ga_parts(b: Slice[u8], spans: Slice[u32]) -> u32:
 
 @export_abi
 pub fn ga_model(b: Slice[u8], edit spans: Slice[u32]) -> u32:
+	let unit_float: f32=GA_ONE
+	let zero_float: f32=GA_ZERO
 	if b.len<40: return 820
 	if not b.eq_at(0,b"EXAR"): return 821
 	if b[4]!=5: return 822
@@ -86,6 +90,7 @@ pub fn ga_model(b: Slice[u8], edit spans: Slice[u32]) -> u32:
 	spans[0]=40
 	for i in 0..<6:
 		size+=as_u64(b.read_u32_le(8+i*4))*as_u64(ga_model_stride(i))
+		if size>as_u64(b.len): return 827
 		spans[i+1]=as_u32(size)
 	if size!=as_u64(b.len) or size>GA_MAX: return 827
 	for i in 0..<vertices:
@@ -106,8 +111,8 @@ pub fn ga_model(b: Slice[u8], edit spans: Slice[u32]) -> u32:
 		if parent!=GA_NONE and parent>=i: return 831
 		if not ga_finite(b:, p: p+16, n: 16): return 824
 		for j in 0..<3:
-			if ga_float(b:, p: p+28+j*16)!=GA_ZERO: return 824
-		if ga_float(b:, p: p+76)!=GA_ONE: return 824
+			if ga_float(b:, p: p+28+j*16)!=zero_float: return 824
+		if ga_float(b:, p: p+76)!=unit_float: return 824
 	return 0
 
 // A failed lookup never forms an address, even on a 32-bit machine.
@@ -140,9 +145,8 @@ pub fn ga_write_model(vertices: Slice[u8], indices, parts, mats, nodes: Slice[u3
 	var size: u64=40
 	for i in 0..<6:
 		size+=as_u64(counts[i])*as_u64(ga_model_stride(i))
-	if size>GA_MAX: return 838
-	if vertices.len%36!=0: return 827
-	need[0]=as_u32(size)
+	let plan=ga_model_plan(size:, vertices: vertices.len, edit need:)
+	if plan!=0: return plan
 	if as_u64(dst.len)<size: return 0
 	var p=ga_copy(edit dst:, p: 0, src: b"EXAR\x05\x01\x00\x00")
 	for i in 0..<6:
@@ -172,3 +176,24 @@ pub fn ga_write_model(vertices: Slice[u8], indices, parts, mats, nodes: Slice[u3
 		p=ga_wide(edit b: dst, p:, v: pics[i])
 	var ranges: FixedArray[u32,7]=fixed_new()
 	return ga_model(b: dst, edit spans: ranges.as_mut_slice())
+
+@export_abi
+pub fn ga_count(bytes, section: u32) -> u32:
+	if section<6: return bytes/ga_model_stride(section)
+	if section==8 or section==11: return bytes/24
+	if section==9: return bytes/8
+	if section==10: return bytes/20
+	if section==13: return bytes
+	return bytes/56
+
+// A validated view lends only complete records from its requested stream.
+@export_abi
+pub fn ga_stream(b: Slice[u8], section: u32) -> u32:
+	let stride=ga_model_stride(section)
+	return b.len/stride*stride
+
+fn ga_model_plan(size: u64, vertices: u32, edit need: Slice[u32]) -> u32:
+	if size>GA_MAX: return 838
+	if vertices%36!=0: return 827
+	need[0]=as_u32(size)
+	return 0

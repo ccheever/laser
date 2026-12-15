@@ -1,0 +1,363 @@
+{
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": {
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39"
+  },
+  "inputs": {
+    "pool": {
+      "bytes": 2088,
+      "sha256": "fc8c0cb3571e4961b8dddabeddd335187e76507745cf0245837b286947ec233f"
+    },
+    "full_pool": {
+      "bytes": 524328,
+      "sha256": "4c58563d0ceb7e64559dabca3ecac2c1a1fa8ff6c837807b078d8fa656ac3313"
+    },
+    "retention": {
+      "bytes": 64,
+      "sha256": "cfd3d95d079a0f1afa3146501302d1cce7a4927b0dccb9298b6e917980e89472"
+    },
+    "short_directory": {
+      "bytes": 5888,
+      "sha256": "0744e59d4b8fb01622a88d2d9918675abdecac3dc9ec57f45056b269c26d18ff"
+    },
+    "directory": {
+      "bytes": 122016,
+      "sha256": "f11d47559d739cc5e12315419adca8c772caa0c6a630ca8650f2e60107976d92"
+    },
+    "short_ordered": {
+      "bytes": 5936,
+      "sha256": "63c66bd66f916db7b3ce0263b96b3ca3d9f7e5f9c2d14071f3b5d84e75e1429d"
+    },
+    "ordered": {
+      "bytes": 173944,
+      "sha256": "66656f551ed2215aeb20a91dc3ac508527c6868ceaf53af1084b0d55cf8fe4d7"
+    },
+    "cost": {
+      "bytes": 96,
+      "sha256": "4b0fa58e5def250a92b988ca28eef11be603c52edfdc5d9c4810db6d2d405056"
+    },
+    "full_cost": {
+      "bytes": 96,
+      "sha256": "168c097f7355f3790ce4dd19d995c1ab7d0600fd2015a489c7927a37d707d7d4"
+    },
+    "wire": {
+      "bytes": 55946,
+      "sha256": "8770bc32121e0e0f7dad6f0ab26984a7c539b998e5d15710258dec7e02e7fd26"
+    },
+    "index": {
+      "bytes": 931,
+      "sha256": "a50b21d65ef8b259da891f2ad7137c33b151bd0443a1d661224fa73bd8749c18"
+    },
+    "table": {
+      "bytes": 37016,
+      "sha256": "a0b234866138e0e8174b1722f8674df9f605263abab655819f04c82e9043ff0e"
+    },
+    "full_table": {
+      "bytes": 1578282,
+      "sha256": "186850f313e1e53e998fa19c30278cf1d9b76b399f9940fdb2a3ee270d6e6808"
+    }
+  },
+  "mutations": [
+    {
+      "test": "test_core_storage_word_pool",
+      "before": "if pool.id!=0 or id==0:",
+      "after": "if pool.id!=0:"
+    },
+    {
+      "test": "test_core_storage_word_pool",
+      "before": "if h.slot==CORE_NO_SLOT: return 0",
+      "after": "if false: return 0"
+    },
+    {
+      "test": "test_core_word_pool_misuse",
+      "before": "pool:, edit cells:, h: core_pool_token_handle(token), value:)",
+      "after": "pool:, edit cells:, h: core_pool_token_handle(token), value: 0)"
+    },
+    {
+      "test": "test_core_storage_shared",
+      "before": "slot>=CORE_SLOT_LIMIT",
+      "after": "slot>=128"
+    },
+    {
+      "test": "test_core_storage_shared",
+      "before": "pool.free=h.slot",
+      "after": "pool.free=CORE_NO_SLOT"
+    },
+    {
+      "test": "test_core_storage_shared",
+      "before": "pool.reclaims+=1",
+      "after": "pool.reclaims+=2"
+    },
+    {
+      "test": "test_core_storage_retention",
+      "before": "pool.live==0 and",
+      "after": "pool.live!=0 and"
+    },
+    {
+      "test": "test_core_storage_retention",
+      "before": "*24>65536",
+      "after": "*24>65544"
+    },
+    {
+      "test": "test_core_storage_directory",
+      "before": "node.refs+=1",
+      "after": "node.refs+=2"
+    },
+    {
+      "test": "test_core_storage_directory",
+      "before": "nodes[owned-1]=leaf",
+      "after": "nodes[owned-1]=node"
+    },
+    {
+      "test": "test_core_storage_directory",
+      "before": "16+(15-i)",
+      "after": "16+i"
+    },
+    {
+      "test": "test_core_storage_directory",
+      "before": "walk.released%16==0",
+      "after": "walk.released%15==0"
+    },
+    {
+      "test": "test_core_storage_ordered",
+      "before": "node.key>=start",
+      "after": "node.key>start"
+    },
+    {
+      "test": "test_core_storage_ordered",
+      "before": "l>r+1",
+      "after": "l>r+2"
+    },
+    {
+      "test": "test_core_storage_ordered",
+      "before": "tree.len-=1",
+      "after": "tree.len-=0"
+    },
+    {
+      "test": "test_core_storage_cost",
+      "before": "node.key)!=id: count+=1",
+      "after": "node.key)!=id: count+=2"
+    },
+    {
+      "test": "test_core_storage_wire",
+      "before": "f.id<=last",
+      "after": "f.id<last"
+    },
+    {
+      "test": "test_core_storage_wire",
+      "before": "size>f.max_len",
+      "after": "size>=f.max_len"
+    },
+    {
+      "test": "test_core_storage_wire",
+      "before": "f.offset%4==0",
+      "after": "f.offset%1==0"
+    },
+    {
+      "test": "test_core_storage_wire",
+      "before": "bytes[at]>1",
+      "after": "bytes[at]>2"
+    },
+    {
+      "test": "test_core_storage_wire",
+      "before": "if tag==5 and base_validate(bytes.",
+      "after": "if tag==0 and base_validate(bytes."
+    },
+    {
+      "test": "test_core_storage_wire",
+      "before": "bytes[start+end]!=0",
+      "after": "bytes[start+end]>255"
+    },
+    {
+      "test": "test_core_storage_wire",
+      "before": "dst[p+2]=as_u8(tag)",
+      "after": "dst[p+2]=0"
+    },
+    {
+      "test": "test_core_storage_wire",
+      "before": "codec.fields_decoded+=as_u64(n)",
+      "after": "codec.fields_decoded+=0"
+    },
+    {
+      "test": "test_core_storage_index",
+      "before": "index.work+=1+as_u64",
+      "after": "index.work+=2+as_u64"
+    },
+    {
+      "test": "test_core_storage_index",
+      "before": "key:)!=0: return CORE_MALFORMED_RECORD",
+      "after": "key:)!=0: return CORE_ALLOCATION_REFUSED"
+    },
+    {
+      "test": "test_core_index_collision",
+      "before": "keys.at(entry.offset+i)!=key[i]",
+      "after": "false"
+    },
+    {
+      "test": "test_core_index_collision",
+      "before": "result.entry=id",
+      "after": "result.entry=0"
+    },
+    {
+      "test": "test_core_storage_index",
+      "before": "entry.refs+=1",
+      "after": "entry.refs+=2"
+    },
+    {
+      "test": "test_core_storage_table",
+      "before": "rows[offset+i]=bytes[i]\n\treturn 0\n\nfn core_byte_table_erase",
+      "after": "rows[offset+i]=0\n\treturn 0\n\nfn core_byte_table_erase"
+    },
+    {
+      "test": "test_core_storage_table",
+      "before": "dst[mark+2]=1",
+      "after": "dst[mark+2]=0"
+    },
+    {
+      "test": "test_core_storage_table",
+      "before": "dst[i]=rows.at(offset+i)",
+      "after": "dst[i]=0"
+    },
+    {
+      "test": "test_core_storage_table",
+      "before": "(align&(align-1))!=0",
+      "after": "align==0"
+    },
+    {
+      "test": "test_core_pool_invalid_handle",
+      "before": "h.pool!=pool.id or h.slot>=pool.issued",
+      "after": "h.slot>=pool.issued"
+    },
+    {
+      "test": "test_core_table_desc_limits",
+      "before": "desc.row_size>65535",
+      "after": "desc.row_size>=65535"
+    },
+    {
+      "test": "test_core_table_invalid_ops",
+      "before": "if not core_storage_fits(mark:, size: stride):",
+      "after": "if false:"
+    },
+    {
+      "test": "test_core_table_invalid_ops",
+      "before": "if removed.status!=0: return removed.status",
+      "after": "if true: return removed.status"
+    },
+    {
+      "test": "test_core_wire_descriptor_limits",
+      "before": "size>4294967295-f.offset",
+      "after": "false"
+    },
+    {
+      "test": "test_core_wire_count_limit",
+      "before": "desc.version>65535 or n>65535",
+      "after": "desc.version>65535 or n>=65535"
+    },
+    {
+      "test": "test_core_shared_budget",
+      "before": "cells.len>slot:",
+      "after": "cells.len>slot+1:"
+    },
+    {
+      "test": "test_core_dir_shared_release",
+      "before": "if node.refs>1:",
+      "after": "if node.refs>2:"
+    },
+    {
+      "test": "test_core_dir_remove_budget",
+      "before": "if node.key==key: return CoreColumnRead",
+      "after": "if true: return CoreColumnRead"
+    },
+    {
+      "test": "test_core_dir_budget",
+      "before": "links.len>mark:",
+      "after": "links.len>mark+1:"
+    },
+    {
+      "test": "test_core_ordered_budget",
+      "before": "CoreOrderedChange(ok: false",
+      "after": "CoreOrderedChange(ok: true"
+    },
+    {
+      "test": "test_core_wire_budget",
+      "before": "result.pop()\n\t\t\treturn CORE_ALLOCATION_REFUSED",
+      "after": "result.pop()\n\t\t\treturn CORE_MALFORMED_RECORD"
+    },
+    {
+      "test": "test_core_wire_rollback",
+      "before": "result.len>mark:",
+      "after": "result.len>mark+1:"
+    },
+    {
+      "test": "test_core_wire_rollback",
+      "before": "result.len>mark:",
+      "after": "result.len>0:"
+    },
+    {
+      "test": "test_core_index_prefixes",
+      "before": "if tail.next==0: break",
+      "after": "if true: break"
+    },
+    {
+      "test": "test_core_index_erase_refused",
+      "before": "status: CORE_ALLOCATION_REFUSED, present: false",
+      "after": "status: CORE_ALLOCATION_REFUSED, present: true"
+    },
+    {
+      "test": "test_core_index_budget",
+      "before": "keys.len>mark:",
+      "after": "keys.len>mark+1:"
+    },
+    {
+      "test": "test_core_table_budget",
+      "before": "dst.len>mark:",
+      "after": "dst.len>mark+1:"
+    }
+  ],
+  "production_sha256": "62324a7ab28f0b94a3cd35aa5465712e4379f31fd5c05d3d1a9e2e0b01b3dcee",
+  "command": "bash storage/check.sh",
+  "verify": "$LASER verify store.lsrk --target=native64 --lean --json",
+  "replay": "$LASER test store.lsrk --target=native64 --json",
+  "full_inputs": "native emitted bindings",
+  "three_arm_inputs": [
+    "pool",
+    "retention",
+    "short_directory",
+    "directory",
+    "short_ordered",
+    "cost",
+    "wire",
+    "index",
+    "table"
+  ],
+  "lean": {
+    "lean_total_sites": 1235,
+    "lean_approved_sites": 721
+  },
+  "tests": {
+    "passed": 30,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "paged": {
+    "source_sha256": "4d5bf20c159450ff9f460638698000e782da0ae230fcb7e4fe0995b328f16d20",
+    "verify": "$LASER verify word.lsrk --target=native64 --lean --json",
+    "build": "$LASER build word.lsrk --owner CoreWordPool --paged --release --lean --emit-abi native --static-lib libword.a",
+    "probe": "$RUSTC --edition 2021 -C opt-level=3 -C panic=abort -L native=. -l static=word paged.rs -o inspect && ./inspect",
+    "input": "retention.bin",
+    "observations": [
+      "2730 slots PageStats { len: 2736, blocks: 11, first_capacity: 256, directory_capacity: 16 } -> PageStats { len: 2736, blocks: 11, first_capacity: 256, directory_capacity: 16 }",
+      "2731 slots PageStats { len: 2736, blocks: 11, first_capacity: 256, directory_capacity: 16 } -> PageStats { len: 0, blocks: 0, first_capacity: 0, directory_capacity: 0 }"
+    ],
+    "lean": {
+      "lean_total_sites": 39,
+      "lean_approved_sites": 21
+    }
+  }
+}

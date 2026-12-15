@@ -1,0 +1,74 @@
+# Engine and lifecycle
+
+The [group table](../GROUPS.tsv) assigns this directory to the lead.
+See the [public interface](../README.md), [coverage](coverage.csv) and
+[study](../research.md). Tests stay in the source tree at the Exact3 pin.
+Run `./check.sh` from this directory to regenerate observations and
+compare them with [the trace](oracle/cases.jsonl). Use `./check.sh vectors`
+to run the three native arms with the committed data, or `./check.sh bench`
+to time the posted event ring.
+
+## Ownership
+
+* The engine retains one zeroed pair of u32 words per input ring. K
+  assigns and releases slots. The Rust bridge owns the typed event in
+  each occupied slot. Grant zero indicates full on push and empty on
+  pop. The u32 maximum indicates invalid storage. A grant from 1 to 16
+  must be filled before the next operation. Read a live grant by offset
+  with ce_queue_at. On teardown drain in FIFO order.
+* A lifecycle wrapper retains 68 u32 words. The first four contain the
+  suspended and presented flags, number of viewport samples and count
+  of pending events ahead of them. Each of the sixteen four-word rows
+  stores three raw f32 payloads and its own earlier event count. K
+  reconciles direct drains and transfers the next eligible sample
+  before any later event. The wrapper releases the loan on drop.
+* The spent-wake set is independent of the viewport loan. Pass an empty
+  u64 slice at first and grow it to the requested word count. Retry the
+  same insertion with all words preserved. A zero response commits.
+  Owner zero is valid. The wrapper retains the set across suspension.
+* A launch requests decoding, a seeded attempt or a cold attempt.
+  ce_open_kept returns the next action after each completion. Publish
+  a decoded or fresh account image only on actions 6 and 7. A refusal
+  on the seeded attempt falls back to cold boot. The image owner
+  retains encoded state across reads. ce_take_kept clears a dirty bit
+  once per publication.
+
+## Turn contract
+
+Start ce_run with previous and facts zero. Complete each action once.
+The implementation in [run.lsrk](run.lsrk) selects the next request.
+The [bridge](../oracle/adapter/run.rs) converts Rust payloads to facts.
+A failed call invalidates unpublished state. The synchronous path uses
+ce_sync to request runs through the first idle verdict before reading
+a session.
+
+| Request | Operation and completion bits, least significant first |
+| --- | --- |
+| 1 | Synchronize authentication and pop. Return event present and wake present. |
+| 2 | Fire the queued deadline. Retain the returned verdict. |
+| 3 | Admit captured input. Return accepted, clock event, session present, timed arrival, timers enabled and live sample present. |
+| 4, 5 | Settle timed arrival and advance live work respectively. Preserve flags and retain the due verdict. |
+| 6 | Process clock work. Set bit 6 if it returned a verdict. |
+| 7, 9 | Finish uncommitted arrival after a clock decision or drop. |
+| 8 | Resolve the shown target. Return shown, valid target and fence present. |
+| 10 | Check the back fence and return whether to drop. |
+| 11 | Dispatch. Return accepted, secure and prior due refusal. |
+| 12, 13 | Finish arrival with or without commitment. |
+| 14, 15 | Redact secure values and record the event respectively. |
+| 16 to 21 | Stop with idle, saved verdict, ended, dropped, due verdict or dispatch verdict. |
+| 0 | Invalid previous action. |
+
+The current check covers default Cargo features. Native platform callbacks,
+reader lookups, clock sampling and settlement, effect execution, the actual
+session, typed records and publication remain Rust. Private ordering tests
+supplement public vectors. No whole test file has been replayed.
+
+## Revision handoff
+
+ce_engine_revision issues one operation at a time. Start at zero. An
+unheld host reveal runs first, then a fresh read of session and view
+readiness. A pending dialog can justify a walk only if the view is free.
+The blocked walk is the test seed. Expire a route inspector before the
+native walk or delta. The latter freezes even an absent revision before
+returning. A failed operation ends the call immediately. The publisher
+owns the scene and its revision and the adapter transports the loans.

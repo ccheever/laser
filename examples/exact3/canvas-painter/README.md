@@ -1,34 +1,103 @@
 # Canvas painter
 
-The target is exact-canvas-painter at fa6a2bcc. This interface describes
-the port plan. See coverage.csv and evidence.json for implemented boundaries.
+This is the experimental K port of exact-canvas-painter at fa6a2bcc.
+The Rust crate remains the reference. See [coverage.csv](coverage.csv),
+[evidence.json](evidence.json) and [research.md](research.md).
 
-| Rust public surface | K entry or representation | Owner |
+## Run
+
+Use the pinned compiler and Lean checker in LASER and LASER_LEAN_CHECK.
+Set LASER_CACHE_DIR and CARGO_TARGET_DIR to writable absolute directories.
+For the oracle set RUST_TREE to the root of the pinned Exact3 checkout.
+Use RUSTUP_TOOLCHAIN=1.100.1 and supply the full K and Exact3 commit
+hashes in K_PIN and EXACT3_PIN. When available, the compiler-pin and
+exact3-pin files in KPORT take precedence. The checker also records the
+compiler binary digest. Cargo runs offline and locked.
+
+- `./check.sh build` verifies and builds K without reading a Rust tree.
+- `./check.sh` builds, records and replays vectors, rejects mutations, runs
+  the original and integrated test suites, and writes evidence.json in scratch. It
+  also attempts both Wasm builds. Only the known LaserArena error on the
+  full engine is recorded as a nonfatal failure.
+- `./check.sh bench` prints nine raw paired batches for solid source-over
+  after one warmup. It writes bench.csv in scratch.
+
+The script writes its joined sources, libraries, generated bindings and
+disposable test trees under `$CARGO_TARGET_DIR/canvas-painter-run` (S in
+the evidence). The tracked evidence and benchmark are snapshots. No
+checkout files need to be writable. CRATE denotes this directory. The separate dash subdirectory
+is another port. The integration uses the original Rust dependent.
+
+## Independent fault checks
+
+Run this from the crate directory with kmutate on PATH. The command
+uses each temporary copy as its working directory. It needs the K tools
+and writable scratch directories. The Rust tree is unnecessary.
+
+```sh
+for file in *.lsrk; do
+    kmutate "$file" --root . --run 'python3 oracle/mutate.py' \
+        --out "$CARGO_TARGET_DIR/${file%.lsrk}.tsv"
+done
+```
+
+This native check joins the implementation, loads the committed vectors
+and uses a C driver to call K. The full check also runs three-arm replay
+and requires the fixed negative tests to compile and fail as expected.
+[The fault ledger](oracle/faults.tsv) maps each initial survivor to a
+test or to [the equivalence notes](mutation-survivors.tsv).
+
+## Interface and ownership
+
+| Public Rust item | K counterpart | Owner |
 |---|---|---|
-| canvas_list | cp_new followed by cp_translate with no unit | one fresh generation, caller keeps accepted commands |
-| Context, Context::new, size, with_dashes | cp_new, header width, height and unit flag | K generation holds state and roots, caller supplies storage and unit |
-| Context::add_image | cp_add_image | K source index owns charges and image handles until generation drop |
-| Context::translate | cp_translate | K callback owns tentative state, commands, point and blur allowances, commits all lists together |
-| RECORDING_POINTS | cp_POINTS | K generation and callback |
-| CanvasError::{Malformed, Unsupported, Exhausted, Over}, Display, Error | status and detail words, cp_error | K chooses reason and payload, binding renders Rust values |
-| IMAGE_BYTES | cp_IMAGE_BYTES | K generation |
-| Image { width, height, pixels } | width, height and RGBA8 loan | host supplies decoded pixels, K accepts or rejects, draws retain accepted handles |
-| dashes, dashes::Stroke { path, shift, rectangle, caps, matrix, offset } | cp_cut request with mapped verbs and metadata | K retains the path until the supplied unit completes |
-| dashes::Centreline { runs, dots }, Default, again | contour ranges and dots, cp_again | K pays before a second expansion, drops cut after outlines |
-| dashes::Refusal::{Transitions, Exhausted}, From<Exhausted> | cut response tags | unit reports failure, K maps to callback refusal |
-| dashes::Unpaired | accept response tag | supplied unit |
-| dashes::Pattern, Pattern::cut | cp_cut and completion | external trait object behind an opaque handle, K requests one cut |
-| dashes::Unit, Unit::accept | cp_accept and completion | caller supplies optional unit, K charges and selects patterns |
+| canvas_list | cp_new, cp_begin and cp_translate without a unit | One fresh generation per call |
+| Context, Context::new, size, with_dashes | cp_new, cp_size, cp_with_dashes | K initializes the generation and its roots. Caller lends raw words and supplies the unit |
+| Context::add_image | cp_add_image | K validates source, dimensions and count, binds the handle and charges once |
+| Context::translate | cp_begin, cp_translate, cp_abort, cp_collect | K accepts or rolls back all lists together and sets point and blur credit |
+| RECORDING_POINTS | cp_POINTS | K charges held and newly generated geometry |
+| CanvasError::{Malformed, Unsupported, Exhausted, Over}, Display, Error | status, detail words, cp_error and cp_display | K selects and formats the diagnostic. Rust supplies Op names and Debug quoting of source text |
+| IMAGE_BYTES | cp_IMAGE_BYTES | K enforces the generation limit |
+| Image { width, height, pixels } | dimensions and premultiplied RGBA8 loan, cp_sample_image | Host retains the decoded allocation for accepted handles and published shades |
+| dashes, dashes::Stroke { path, shift, rectangle, caps, matrix, offset } | cp_cut packet | K provides mapped verbs and metadata until completion |
+| dashes::Centreline { runs, dots }, Default, again | empty or populated contour and dot ranges, cp_duplicate, cp_again | K charges a second outline before reusing the immutable cut |
+| dashes::Refusal::{Transitions, Exhausted}, From<Exhausted> | cp_exhausted, cut reply 1 or 2, cp_dashed | Unit reports refusal and K selects the corresponding callback error |
+| dashes::Unpaired | nonzero accept reply | Supplied unit |
+| dashes::Pattern, Pattern::cut | cp_cut and completion | Host dispatches to the opaque external trait object on request |
+| dashes::Unit, Unit::accept | cp_accept and completion | K charges lengths and decides whether to retain the pattern |
 
-The generation owns both paths, cached outlines, saves, clips, paints,
-gradient definitions and image bindings. A refused callback drops its
-unpublished draws and restores roots. A trap discards the job with unknown
-charge. All indices use u32, byte totals use u64. Floats use the pinned
-portable rounding contract. The GPU painter consumes accepted commands.
+## Calling the engine
 
-Run ./check.sh in the lane environment. The planned benchmark for
-./check.sh bench compares optimized solid source-over batches over the
-same byte grid, alternating order and checking the returned ink. Record
-raw nanoseconds and memory per batch. No shipping decision follows.
+A generation starts with at least 300 u64 words. Give the initialized
+loan back intact on each call. The header layout is in types.lsrk.
+K allocates persistent blocks, records their pointer maps, chooses loan
+growth, and compacts live roots. The loan and external handles are
+released on generation drop. Indices are u32 and byte totals are u64.
 
-The harness has 97 lines and the adapter has zero at the first checkpoint.
+Call cp_begin once per callback and cp_translate for each list in order.
+Start each list with an empty reply. Status zero completes that list.
+On 1000 grow to cp_capacity and resume the same record with the same
+reply. A zero capacity means the request exceeds u32 indexing. Reject
+loans, lists, sources and reply packets above the cp_fits limit before
+forming slices. For a growth request from cp_begin, call cp_abort with retry set
+before growing and restarting. On 1001 supply an accept reply, on 1002
+supply a cut reply, and on 1003 clear the consumed reply and resume.
+The packet layouts are in dashes.lsrk. These are internal typed exchanges
+with a trusted binding. Recordings and image source bytes are untrusted.
+
+For an ordinary error, read the diagnostic and call cp_abort with retry
+clear. On success, export the chain rooted at word 22 in reverse link
+order. Call cp_collect after either outcome and release pattern handles
+for which cp_live is false. A trap discards the job with unknown charge.
+
+The Rust adapter converts representations, lends storage, retains Arc
+handles, calls the optional dash unit and publishes owned PaintLists. It
+projects private counters into the unchanged unit tests. Geometry, paint,
+sample evaluation, refusal and rollback run in K. The private dash test
+double uses a host mutex for synchronization around its K counter.
+
+There are 2,036 lines of local engine K. Scaffolding consists of 721 lines
+under oracle/adapter and 2,061 lines in check.sh and the top-level oracle
+Rust, Python, JS and K sources, including the two compiler reproducers.
+Counts exclude vectors, mutation data, generated bindings, vendored code
+and the separate dash port.

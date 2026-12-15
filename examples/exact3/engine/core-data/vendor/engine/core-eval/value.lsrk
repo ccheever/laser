@@ -35,8 +35,12 @@ fn ce_end(s: Slice[u8], at: u32) -> u32:
 			left+=as_u64(n)
 	return p
 
+// Reserve the error sentinel even when a physical buffer could fit it.
+fn ce_value_len(n: u32) -> bool:
+	return n<CE_BAD
+
 fn ce_valid_value(s: Slice[u8]) -> bool:
-	return s.len<CE_BAD and ce_end(s:, at: 0)==s.len
+	return ce_value_len(s.len) and ce_end(s:, at: 0)==s.len
 
 fn ce_word(edit dst: Slice[u8], edit w: CeWriter, u: u32) -> bool:
 	for j in 0..<4:
@@ -68,3 +72,72 @@ fn ce_text_cmp(s: Slice[u8], a: u32, t: Slice[u8], b: u32) -> i32:
 fn ce_bool(edit dst: Slice[u8], edit w: CeWriter, bit: bool) -> bool:
 	if bit: return ce_put(edit dst:, edit w:, s: b"true")
 	return ce_put(edit dst:, edit w:, s: b"false")
+
+// Projected type rows contain tag, element, first field, field count and
+// maximum length. Fields carry type and name offset into counted strings.
+// Status 1 type mismatch, 2 nonfinite, 3 excess string length.
+pub fn ce_check_value(s: Slice[u8], ty: u32, capture: bool, rows, fields: Slice[u32], names: Slice[u8]) -> u32:
+	facets fuel
+	if not ce_valid_value(s): return 1
+	var next: FixedArray[u32, 66]=fixed_new()
+	var left: FixedArray[u32, 66]=fixed_new()
+	var record_fields: FixedArray[u32, 66]=fixed_new()
+	var level: u32=0
+	var p: u32=0
+	var finite=true
+	left[0]=1
+	next[0]=ty
+	while left[0]!=0 or level!=0:
+		if left[level]==0:
+			level-=1
+			continue
+		left[level]-=1
+		var id=next[level]
+		if record_fields[level]!=0:
+			if id>=fields.len/2: return 1
+			next[level]+=1
+			id=fields[id*2]
+		if id>=rows.len/5: return 1
+		let r=id*5
+		let tag=as_u32(s[p])
+		if tag!=rows[r] and not (tag==3 and rows[r]==5): return 1
+		if tag==0 and (s.read_u64_le(p+1)&CE_ABS)>=CE_INF: finite=false
+		if tag==2 and rows[r+3]!=0:
+			var found=false
+			let count=rows[r+3]
+			let first=rows[r+2]
+			if first>fields.len/2 or count>fields.len/2-first: return 1
+			for i in 0..<count:
+				let a=fields[(first+i)*2+1]
+				if a>names.len or names.len-a<4: return 1
+				let n=names.read_u32_le(a)
+				if n>names.len-a-4: return 1
+				let start=names.tail(a+4)
+				let name=start.take(n)
+				if not ce_valid(name): return 1
+				if ce_is(s:, p:, word: name): found=true
+			if not found: return 1
+		if tag==5 or tag==13 or tag==14:
+			if level>=65: return 1
+			level+=1
+			next[level]=rows[r+1]
+			record_fields[level]=0
+			if tag!=13 and next[level]>=rows.len/5: return 1
+			if tag==5:
+				p+=1
+				left[level]=1
+			else:
+				let n=s.read_u32_le(p+1)
+				if tag==13:
+					if n!=rows[r+3]: return 1
+					record_fields[level]=1
+					next[level]=rows[r+2]
+				if tag==14 and rows[r+4]!=0 and n>rows[r+4]: return 1
+				left[level]=n
+				p+=5
+		else:
+			p=ce_end(s:, at: p)
+	if not capture:
+		if not finite: return 2
+		if s[0]==2 and s.read_u32_le(1)>67108864: return 3
+	return 0

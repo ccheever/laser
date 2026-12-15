@@ -7,27 +7,50 @@ import platform
 import re
 import subprocess
 import sys
-from assemble import assemble, here, scratch
-from workspace import prepare
+from assemble import assemble, here, scratch, integrated
+from workspace import prepare, dependency_paths
 from integrate import integrate
 import line_cases
+import parts
+import scan
+import retire
+import groups
+import schema
 
 laser = os.environ["LASER"]
-pin_file = Path(os.environ["KPORT"]) / "compiler-pin"
-pin = pin_file.read_text().strip()
+rust_pin = "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+assert os.environ.get("EXACT3_PIN", rust_pin) == rust_pin
+
+
+def compiler_pin():
+    pin = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
+    if "KPORT" in os.environ:
+        assert pin == (Path(os.environ["KPORT"]) / "compiler-pin").read_text().strip()
+    return pin
+
+
+pin = compiler_pin()
 release = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
 oracle = here / "oracle"
 evidence = here / "evidence.json"
 commands = []
 
 
-def run(*args, cwd=scratch, failure=False, env=None):
+def run(*args, cwd=scratch, failure=False, env=None, probe=False):
     cmd = list(map(str, args))
     shown = " ".join(cmd).replace(str(here), "$ENGINE").replace(str(scratch), "$TMPDIR")
     shown = shown.replace(laser, "$LASER")
+    shown = shown.replace(os.environ["CARGO_TARGET_DIR"], "$CARGO_TARGET_DIR")
+    if cwd != scratch:
+        shown = f"(cd $TMPDIR/{cwd.relative_to(scratch)} && {shown})"
+    if env is not None and "engine_k=" in env.get("RUSTFLAGS", ""):
+        flags = env["RUSTFLAGS"].replace(str(scratch), "$TMPDIR")
+        shown = shown.replace("&& cargo", f'&& RUSTFLAGS="{flags}" RUSTDOCFLAGS="{flags}" cargo')
     commands.append(shown)
     print(shown, flush=True)
     proc = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if probe:
+        return proc
     if bool(proc.returncode) != failure:
         print(proc.stdout[-5000:], file=sys.stderr)
         raise RuntimeError(f"unexpected exit {proc.returncode} from {shown}")
@@ -36,16 +59,16 @@ def run(*args, cwd=scratch, failure=False, env=None):
 
 def record():
     stock = prepare("stock")
-    run("cargo", "build", "--release", "--offline", "--locked", "-p", "exact-text",
-        "-p", "exact-text-tables", "-p", "exact-layout", cwd=stock)
-    run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1", "-L", f"dependency={release}/deps",
+    deps = dependency_paths(run, stock)
+    run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1", *deps,
         "--extern", f"exact_text={release}/libexact_text.rlib",  "--extern", f"exact_text_tables={release}/libexact_text_tables.rlib", oracle / "record.rs", "-o", "record")
     lb = (stock / "text/engine/src/linebreak.rs").read_text()
     private = lb[:lb.index("#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]")]
     (scratch / "token_probe.rs").write_text(private + (oracle / "tokens.rs").read_text())
+    (scratch / "collections.rs").write_bytes((oracle / "collections.rs").read_bytes())
     (scratch / "schedule.rs").write_bytes((oracle / "schedule.rs").read_bytes())
     run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
-        "-L", f"dependency={release}/deps", "--extern", f"exact_text={release}/libexact_text.rlib",
+        *deps, "--extern", f"exact_text={release}/libexact_text.rlib",
         "--extern", f"exact_text_tables={release}/libexact_text_tables.rlib",
         "--extern", f"exact_layout={release}/libexact_layout.rlib", "schedule.rs", "-o", "schedule")
     lines = run("./record").splitlines() + run("./schedule").splitlines()
@@ -91,14 +114,33 @@ def build():
         flags = ["--emit-abi", "native"] if target == "native64" else ["-o", "engine.wasm"]
         run(laser, "build", "engine.lsrk", "--lean", "--target="+target, "--release", *flags)
     lean["wasm_tests"] = {}
-    for name in ("replay", "lines"):
+    for name in ("replay", "lines", "tables_replay", "release_cases"):
         run(laser, "build", name+".lsrk", "--lean", "--target=wasm32", "--release", "-o", "replay.wasm")
         lean["wasm_tests"][name] = int(run("node", oracle / "wasm.mjs"))
     return lean
 
 
+def budget_probe():
+    # Preserve the compiler discrepancy separately from the guarded production code.
+    (scratch / "tiny.lsrk").write_bytes((oracle / "budget_probe.lsrk").read_bytes())
+    p = run(laser, "test", "tiny.lsrk", "--target=native64", probe=True)
+    message = p.stdout.strip()
+    print(message, flush=True)
+    if p.returncode:
+        assert "FAIL test_te_tiny: pilot=Ok(1) arm1=`test_te_tiny 0 0` arm2=`test_te_tiny 0 0`" in message
+    else:
+        assert "1/1 passed" in message
+    return dict(ok=p.returncode==0, output=message.splitlines())
+
+
 def main():
     evidence.write_text('{"ok":false,"reason":"check not completed"}\n')
+    rustc = run("rustc", "--version").strip()
+    assert rustc.startswith("rustc 1.100.1 "), rustc
+    combined = groups.check(run)
+    combined["schema"] = schema.check(run)
+    combined["commands"] = commands.copy()
+    commands.clear()
     counts = record()
     source = assemble()
     tests = replay(source, counts)
@@ -110,8 +152,27 @@ def main():
     passed += test(corpus_suite, "corpus")
     lines = line_cases.cases(source, counts, literal)
     passed += test(lines, "lines")
-    passed += test(line_cases.cases(source, counts, literal, True), "line_corpus")
+    line_corpus = line_cases.cases(source, counts, literal, True)
+    passed += test(line_corpus, "line_corpus")
+    owners = scan.source(source) + "\n" + (oracle / "scan.lsrk").read_text()
+    passed += test(owners, "scan_edges")
+    for name, suite in (("g", tests), ("corpus", corpus_suite), ("l", lines), ("lines", line_corpus)):
+        passed += test(scan.cases(source, suite), "owned_"+name)
+    passed += test(scan.traces(source, counts, literal), "owned_traces")
+    releases = retire.replay(literal, counts["retirements"])
+    passed += test(releases, "release_cases")
     mutants = {}
+    for key, old, new in retire.mutations():
+        assert releases.count(old)==1, (key, old)
+        mutants[key] = test(releases.replace(old, new), key, True)
+    for key, old, new in scan.mutations():
+        assert owners.count(old)==1, (key, old)
+        mutants[key] = test(owners.replace(old, new), key, True)
+    for name, suite, mutations in parts.suites(source, counts, literal):
+        passed += test(suite, name)
+        for key, old, new in mutations:
+            assert suite.count(old)==1, (key, old)
+            mutants[key] = test(suite.replace(old, new), key, True)
     for name, old, new in line_cases.mutations():
         assert lines.count(old)==1, old
         mutants[name] = test(lines.replace(old, new), name, True)
@@ -129,14 +190,51 @@ def main():
     ]:
         assert tests.count(old)==1
         mutants[name] = test(tests.replace(old, new), name, True)
+    replay_commands = commands.copy()
+    commands.clear()
+    integrated()
     lean = build()
+    lean["paragraph_owner"] = groups.paragraph(run)
+    lean["retirement"] = retire.build(run)
+    lean["owner"] = parts.owner(run)
+    lean["sibling"] = parts.sibling(run)
+    lean["scan_owner"] = scan.build(run, source)
+    lean["commands"] = commands.copy()
+    commands.clear()
+    scans = scan.binding(run)
+    assert scans["cancellations"] == 8
+    for name in ("grapheme", "corpus", "line", "line_corpus", "schedule", "tokens"):
+        assert scans[name] == counts[name]
+    owner = parts.binding(run)
+    assert owner == dict(cases=counts["parts"], cancellations=10)
+    replay_commands.extend(commands)
+    commands.clear()
     integration = integrate(run)
-    assert pin == pin_file.read_text().strip()
-    results = dict(ok=True, crate="exact-text", compiler_pin=pin, rust_pin=os.environ["EXACT3_PIN"],
-                   host=platform.platform(), commands=commands,
-                   rungs={"1":lean, "3":{"bypassed":["grapheme", "linebreak (excluding css)", "Work::due", "Work::due_chunk"],"tests":integration},"2":dict(passed_per_arm=passed, vectors=counts,
-                         mutations_refused=mutants,
-                         sha256={name:hashlib.sha256((scratch/(name+".bin")).read_bytes()).hexdigest() for name in counts})})
+    integrated_commands = commands.copy()
+    commands.clear()
+    probe = budget_probe()
+    assert pin == compiler_pin()
+    results = dict(
+        ok=True, scope="core, group checks and joined build", combined=combined, rustc=rustc, crate="exact-text",
+        compiler_pin=pin, rust_pin=rust_pin, host=platform.platform(),
+        compiler_probes=dict(commands=commands, tiny_arena=probe),
+        rungs={
+            "1": lean,
+            "2": dict(commands=replay_commands, passed_per_arm=passed, vectors=counts,
+                      mutations_refused=mutants, paged_native=owner, native_scans=scans,
+                      sha256={name: hashlib.sha256((scratch/(name+".bin")).read_bytes()).hexdigest()
+                              for name in counts}),
+            "3": dict(commands=integrated_commands, tests=integration,
+                      bypassed=["Unicode allocation and publication", "grapheme", "linebreak (excluding css)", "Work::due", "Work::due_chunk",
+                                "Items::push_text, virtual scalars, UTF-16 map and cell predicates",
+                                "plain and projected cells, side-table selection, shape indices and style queries",
+                                "byte index construction and lookup",
+                                "whitespace collapse, mode policies, phase_one, phase_two and collapse_normal",
+                                "page accounting and addressing", "table chunk sizes and charges",
+                                "inline or queued page retirement"]),
+        })
+    print("core", sum(counts.values()), "vectors,", passed, "tests per arm,",
+          len(mutants), "mutations refused", flush=True)
     evidence.write_text(json.dumps(results, indent=2)+"\n")
 
 

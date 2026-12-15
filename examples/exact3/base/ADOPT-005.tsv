@@ -1,0 +1,549 @@
+operation	exact3_path	first_line	check
+stale	apps/caltrain/data/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	apps/caltrain/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	apps/duo-lab/rust/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	apps/harness/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	apps/llp/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	apps/panel-monitor/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	apps/vim/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	auth/test-idp/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	canvas-painter/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	canvas/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	cli/governs/vendor/base/001/text.lsrk	83	Refresh text before using Unicode case
+stale	cli/op/vendor/base/text.lsrk	87	Refresh text before using Unicode case
+stale	contract/analyze/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/certify/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/cli/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/lower/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/lower/vendor/contract/analyze/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/lower/vendor/contract/syntax/vendor/base/text.lsrk	87	Refresh text before using Unicode case
+stale	contract/lower/vendor/contract/types/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/lower/vendor/contract/types/vendor/engine/stdlib/vendor/base/text.lsrk	87	Refresh text before using Unicode case
+stale	contract/lower/vendor/contract/types/vendor/route/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/lower/vendor/forma/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/lower/vendor/host/svg-file/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/lower/vendor/kernel/style/vendor/base/snapshot/002/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/lower/vendor/motion/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/lower/vendor/num/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/lower/vendor/plan/schema/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/lower/vendor/plan/texts/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/lower/vendor/plan/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/lower/vendor/route/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/syntax/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/types/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/types/vendor/engine/stdlib/vendor/base/text.lsrk	87	Refresh text before using Unicode case
+stale	contract/types/vendor/num/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/types/vendor/route/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	contract/validate/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	data/seam/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	data/seam/vendor/canvas/vendor/base/text.lsrk	87	Refresh text before using Unicode case
+stale	data/seam/vendor/plan/observe/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	data/seam/vendor/plan/schema/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	data/seam/vendor/plan/texts/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	delivery/vendor/base/001/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/api/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/carrier/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/core-data/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/core-engine/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/core-eval/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/core-fetch/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/core-http/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/core-plan/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/core-regions/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/core/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/cost/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/origin-state/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/slice/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/stdlib/vendor/base/text.lsrk	87	Refresh text before using Unicode case
+stale	engine/style/api/vendor/base/text.lsrk	87	Refresh text before using Unicode case
+stale	engine/style/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	engine/wire/vendor/base/text.lsrk	87	Refresh text before using Unicode case
+stale	explore-engine/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	forma/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	fs/vendor/base/001/text.lsrk	83	Refresh text before using Unicode case
+stale	game/asset/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	game/audio/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	game/clips/indexed/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	game/clips/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	game/collide/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	game/data/vendor/base/001/text.lsrk	83	Refresh text before using Unicode case
+stale	game/foresight/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	game/fx/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	game/host/vendor/base/text.lsrk	87	Refresh text before using Unicode case
+stale	game/input/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	game/mesh/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	game/os-text/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	game/player/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	game/playtest/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	game/render-core/vendor/gpu/manifest/vendor/base/001/text.lsrk	83	Refresh text before using Unicode case
+stale	game/replay/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	game/save-check/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	game/scenario/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	game/scene/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	game/session/vendor/base/snapshot/003/text.lsrk	83	Refresh text before using Unicode case
+stale	game/session/vendor/game/asset/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	game/session/vendor/game/input/vendor/base/text.lsrk	87	Refresh text before using Unicode case
+stale	game/session/vendor/game/render-core/vendor/gpu/manifest/vendor/base/001/text.lsrk	83	Refresh text before using Unicode case
+stale	game/steer/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	game/tiles/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	game/web/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	gpu/manifest/vendor/base/001/text.lsrk	83	Refresh text before using Unicode case
+stale	gpu/painter/vendor/base/001/text.lsrk	83	Refresh text before using Unicode case
+stale	grants/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	host/svg-file/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	js/admit/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	js/api/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	js/ibex/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	js/intl-collator/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	js/intl-pack/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	js/intl/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	js/value/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	kernel/schema/vendor/base/text.lsrk	87	Refresh text before using Unicode case
+stale	kernel/style/vendor/base/snapshot/002/text.lsrk	83	Refresh text before using Unicode case
+stale	kernel/style/vendor/base/snapshot/003/text.lsrk	83	Refresh text before using Unicode case
+stale	layout/api/text/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	layout/api/tree/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	layout/block/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	layout/flex/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	layout/grid/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	layout/unit/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	loader/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	location/vendor/base/001/text.lsrk	83	Refresh text before using Unicode case
+stale	markdown/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/builtins-parity/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/documents-parity/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/door/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/doubles/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/packages/auth-session/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/packages/auth-session/vendor/door/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/packages/auth-session/vendor/schema/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/packages/background/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/packages/keyboard/vendor/door/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/packages/keyboard/vendor/schema/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/packages/local-auth/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/packages/local-auth/vendor/door/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/packages/local-auth/vendor/schema/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/packages/notifications/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/packages/oauth/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/packages/webview/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/receipts/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/schema/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	modules/subtle-crypto/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	motion/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	num/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	painted/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	plan/analysis/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	plan/kernel-helpers/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	plan/observe/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	plan/schema/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	plan/texts/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	plan/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	route/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	scene/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	sdui/server/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	sdui/wire/vendor/base/text.lsrk	87	Refresh text before using Unicode case
+stale	session/api/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	session/host/engine/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	session/host/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	store/collection/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	store/faults/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	store/operation/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	store/reader/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	studio/api/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	svg-parse/vendor/base/002/text.lsrk	83	Refresh text before using Unicode case
+stale	text/engine/vendor/base/003/text.lsrk	83	Refresh text before using Unicode case
+stale	text/tables/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	text/typeset/vendor/base/text.lsrk	87	Refresh text before using Unicode case
+stale	vector/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+stale	web/motion/vendor/motion/vendor/base/text.lsrk	83	Refresh text before using Unicode case
+math	apps/caltrain/data/math.lsrk	16	Compare binary width, libm choice and NaN rules
+math	canvas/curves.lsrk	65	Compare binary width, libm choice and NaN rules
+math	canvas/trig.lsrk	89	Compare binary width, libm choice and NaN rules
+math	color/math.lsrk	20	Compare binary width, libm choice and NaN rules
+math	color/trig.lsrk	4	Compare binary width, libm choice and NaN rules
+math	game/core/pose/math.lsrk	101	Compare binary width, libm choice and NaN rules
+math	game/core/world/dense/geometry.lsrk	36	Compare binary width, libm choice and NaN rules
+math	game/math/power.lsrk	90	Compare binary width, libm choice and NaN rules
+math	game/math/scalar.lsrk	20	Compare binary width, libm choice and NaN rules
+math	game/math/turn.lsrk	10	Compare binary width, libm choice and NaN rules
+math	game/music/sine.lsrk	10	Compare binary width, libm choice and NaN rules
+math	gpu/painter/gpu_blur.lsrk	7	Compare binary width, libm choice and NaN rules
+math	gpu/painter/turn.lsrk	12	Compare binary width, libm choice and NaN rules
+math	layout/shapes/hypot.lsrk	22	Compare binary width, libm choice and NaN rules
+math	motion/math.lsrk	68	Compare binary width, libm choice and NaN rules
+math	sdui/server/diagram.lsrk	133	Compare binary width, libm choice and NaN rules
+math	sdui/wire/libm.lsrk	65	Compare binary width, libm choice and NaN rules
+math	svg-parse/trig.lsrk	81	Compare binary width, libm choice and NaN rules
+math	vector/record.lsrk	74	Compare binary width, libm choice and NaN rules
+root	apps/caltrain/data/math.lsrk	41	Inspect norm or sqrt semantics before changing the formula
+root	apps/caltrain/data/schedule.lsrk	38	Inspect norm or sqrt semantics before changing the formula
+root	canvas-painter/dash/measure.lsrk	5	Inspect norm or sqrt semantics before changing the formula
+root	canvas-painter/gradient.lsrk	150	Inspect norm or sqrt semantics before changing the formula
+root	canvas/curves.lsrk	147	Inspect norm or sqrt semantics before changing the formula
+root	canvas/svg.lsrk	73	Inspect norm or sqrt semantics before changing the formula
+root	color/transfer.lsrk	245	Inspect norm or sqrt semantics before changing the formula
+root	game/audio/mixer.lsrk	245	Inspect norm or sqrt semantics before changing the formula
+root	game/audio/modal.lsrk	52	Inspect norm or sqrt semantics before changing the formula
+root	game/audio/voice.lsrk	58	Inspect norm or sqrt semantics before changing the formula
+root	game/clips/clip.lsrk	50	Inspect norm or sqrt semantics before changing the formula
+root	game/clips/curves.lsrk	77	Inspect norm or sqrt semantics before changing the formula
+root	game/clips/motion.lsrk	46	Inspect norm or sqrt semantics before changing the formula
+root	game/collide/placed.lsrk	32	Inspect norm or sqrt semantics before changing the formula
+root	game/collide/wide.lsrk	36	Inspect norm or sqrt semantics before changing the formula
+root	game/core/pose/math.lsrk	102	Inspect norm or sqrt semantics before changing the formula
+root	game/core/world/dense/geometry.lsrk	37	Inspect norm or sqrt semantics before changing the formula
+root	game/input/axis.lsrk	26	Inspect norm or sqrt semantics before changing the formula
+root	game/math/scalar.lsrk	21	Inspect norm or sqrt semantics before changing the formula
+root	game/os-text/fallback.lsrk	45	Inspect norm or sqrt semantics before changing the formula
+root	game/physics/core/query/geometry.lsrk	202	Inspect norm or sqrt semantics before changing the formula
+root	game/physics/core/tier_sweep_paths_clamp.lsrk	52	Inspect norm or sqrt semantics before changing the formula
+root	game/physics/core/wide.lsrk	39	Inspect norm or sqrt semantics before changing the formula
+root	game/spatial/shape.lsrk	102	Inspect norm or sqrt semantics before changing the formula
+root	game/steer/behaviours.lsrk	62	Inspect norm or sqrt semantics before changing the formula
+root	game/steer/motion.lsrk	17	Inspect norm or sqrt semantics before changing the formula
+root	game/steer/refusal.lsrk	23	Inspect norm or sqrt semantics before changing the formula
+root	gpu/painter/blur.lsrk	11	Inspect norm or sqrt semantics before changing the formula
+root	gpu/painter/path.lsrk	201	Inspect norm or sqrt semantics before changing the formula
+root	gpu/painter/stroke.lsrk	33	Inspect norm or sqrt semantics before changing the formula
+root	layout/shapes/darwin.lsrk	10	Inspect norm or sqrt semantics before changing the formula
+root	layout/shapes/geometry.lsrk	61	Inspect norm or sqrt semantics before changing the formula
+root	layout/unit/seeded_float_sum.lsrk	12	Inspect norm or sqrt semantics before changing the formula
+root	motion/math.lsrk	98	Inspect norm or sqrt semantics before changing the formula
+root	motion/spring.lsrk	39	Inspect norm or sqrt semantics before changing the formula
+root	sdui/wire/libm.lsrk	125	Inspect norm or sqrt semantics before changing the formula
+root	svg-parse/arc.lsrk	10	Inspect norm or sqrt semantics before changing the formula
+root	svg-parse/geometry.lsrk	23	Inspect norm or sqrt semantics before changing the formula
+root	svg-parse/trig.lsrk	123	Inspect norm or sqrt semantics before changing the formula
+root	vector/record.lsrk	77	Inspect norm or sqrt semantics before changing the formula
+root	web/motion/gesture.lsrk	388	Inspect norm or sqrt semantics before changing the formula
+root	web/motion/recognizers.lsrk	72	Inspect norm or sqrt semantics before changing the formula
+unicode	auth/test-idp/bytes.lsrk	25	Keep any ASCII-only grammar or locale rules
+unicode	canvas/color.lsrk	34	Keep any ASCII-only grammar or locale rules
+unicode	contract/syntax/lex/text.lsrk	15	Keep any ASCII-only grammar or locale rules
+unicode	contract/types/lead/url.lsrk	12	Keep any ASCII-only grammar or locale rules
+unicode	engine/carrier/drawing.lsrk	53	Keep any ASCII-only grammar or locale rules
+unicode	game/2d/encode.lsrk	44	Keep any ASCII-only grammar or locale rules
+unicode	grants/text.lsrk	3	Keep any ASCII-only grammar or locale rules
+unicode	js/intl-pack/tags.lsrk	1	Keep any ASCII-only grammar or locale rules
+unicode	js/intl/locale.lsrk	3	Keep any ASCII-only grammar or locale rules
+unicode	kernel/schema/build/validate.lsrk	19	Keep any ASCII-only grammar or locale rules
+unicode	loader/common.lsrk	1	Keep any ASCII-only grammar or locale rules
+unicode	location/store.lsrk	76	Keep any ASCII-only grammar or locale rules
+unicode	markdown/base.lsrk	149	Keep any ASCII-only grammar or locale rules
+unicode	modules/schema/local.lsrk	1	Keep any ASCII-only grammar or locale rules
+unicode	sdui/server/math.lsrk	9	Keep any ASCII-only grammar or locale rules
+unicode	text/engine/core/linebreak.lsrk	81	Keep any ASCII-only grammar or locale rules
+unicode	trust/origin.lsrk	6	Keep any ASCII-only grammar or locale rules
+utf8	canvas/utf8.lsrk	1	Check strict vs lossy or prefix decoding
+utf8	contract/certify-validator/json.lsrk	100	Check strict vs lossy or prefix decoding
+utf8	contract/syntax/lex/text.lsrk	10	Check strict vs lossy or prefix decoding
+utf8	filesystem/bytes.lsrk	113	Check strict vs lossy or prefix decoding
+utf8	game/data/text.lsrk	18	Check strict vs lossy or prefix decoding
+utf8	game/host/bytes.lsrk	20	Check strict vs lossy or prefix decoding
+utf8	game/input/control.lsrk	78	Check strict vs lossy or prefix decoding
+utf8	game/math/shader_fns.lsrk	29	Check strict vs lossy or prefix decoding
+utf8	game/replay/cause.lsrk	40	Check strict vs lossy or prefix decoding
+utf8	gpu/device/wire.lsrk	38	Check strict vs lossy or prefix decoding
+utf8	gpu/manifest/bytes.lsrk	64	Check strict vs lossy or prefix decoding
+utf8	grants/codec.lsrk	34	Check strict vs lossy or prefix decoding
+utf8	grants/text.lsrk	45	Check strict vs lossy or prefix decoding
+utf8	js/admit/text.lsrk	32	Check strict vs lossy or prefix decoding
+utf8	kernel/schema/common.lsrk	34	Check strict vs lossy or prefix decoding
+utf8	layout/unit/audit_text.lsrk	11	Check strict vs lossy or prefix decoding
+utf8	num/utf8.lsrk	1	Check strict vs lossy or prefix decoding
+utf8	plan/reader.lsrk	4	Check strict vs lossy or prefix decoding
+utf8	scene/reorder_payload.lsrk	3	Check strict vs lossy or prefix decoding
+utf8	sdui/wire/base.lsrk	68	Check strict vs lossy or prefix decoding
+utf8	session/verify/api/json.lsrk	100	Check strict vs lossy or prefix decoding
+utf8	store/api/utf8.lsrk	2	Check strict vs lossy or prefix decoding
+utf8	store/collection-api/bulk.lsrk	18	Check strict vs lossy or prefix decoding
+utf8	store/collection-api/lib.lsrk	97	Check strict vs lossy or prefix decoding
+utf8	store/faults/utf8.lsrk	1	Check strict vs lossy or prefix decoding
+utf8	store/files/utf8.lsrk	2	Check strict vs lossy or prefix decoding
+utf8	store/operation/wire.lsrk	9	Check strict vs lossy or prefix decoding
+utf8	store/reader/directory.lsrk	1	Check strict vs lossy or prefix decoding
+utf8	text/tables/ucd.lsrk	2	Check strict vs lossy or prefix decoding
+utf8	toolchain/api/json.lsrk	100	Check strict vs lossy or prefix decoding
+utf8	vector/utf8.lsrk	1	Check strict vs lossy or prefix decoding
+sort	cli/governs/pool.lsrk	178	Supply an order-preserving key or retain comparator
+sort	engine/core-eval/lists.lsrk	92	Supply an order-preserving key or retain comparator
+sort	engine/slice/observe.lsrk	52	Supply an order-preserving key or retain comparator
+sort	filesystem/directory.lsrk	230	Supply an order-preserving key or retain comparator
+sort	fs/app_fs_unix.lsrk	184	Supply an order-preserving key or retain comparator
+sort	game/asset/facts.lsrk	4	Supply an order-preserving key or retain comparator
+sort	game/audio/admit.lsrk	60	Supply an order-preserving key or retain comparator
+sort	game/core/pages/stream.lsrk	9	Supply an order-preserving key or retain comparator
+sort	game/core/tree/roots.lsrk	83	Supply an order-preserving key or retain comparator
+sort	game/data/index.lsrk	241	Supply an order-preserving key or retain comparator
+sort	game/host/queue.lsrk	85	Supply an order-preserving key or retain comparator
+sort	game/physics/core/boundary.lsrk	39	Supply an order-preserving key or retain comparator
+sort	game/scene/resolve.lsrk	65	Supply an order-preserving key or retain comparator
+sort	gpu/painter/raster.lsrk	178	Supply an order-preserving key or retain comparator
+sort	grants/json.lsrk	48	Supply an order-preserving key or retain comparator
+sort	js/intl-collator/key.lsrk	3	Supply an order-preserving key or retain comparator
+sort	js/value/store.lsrk	107	Supply an order-preserving key or retain comparator
+sort	layout/shapes/spans.lsrk	39	Supply an order-preserving key or retain comparator
+sort	modules/schema/projection.lsrk	3	Supply an order-preserving key or retain comparator
+sort	plan/texts/surface.lsrk	97	Supply an order-preserving key or retain comparator
+sort	text/typeset/flow.lsrk	98	Supply an order-preserving key or retain comparator
+percent	modules/packages/oauth/origin.lsrk	63	Check set and form rules
+percent	sdui/server/example.lsrk	3	Check set and form rules
+ascii	apps/llp/corpus.lsrk	1	Check that this is ASCII byte case
+ascii	canvas/css.lsrk	29	Check that this is ASCII byte case
+ascii	cli/governs/cite.lsrk	5	Check that this is ASCII byte case
+ascii	color/named.lsrk	3	Check that this is ASCII byte case
+ascii	contract/analyze/url.lsrk	34	Check that this is ASCII byte case
+ascii	contract/lower/foundation/style_names.lsrk	96	Check that this is ASCII byte case
+ascii	contract/types/lead/url.lsrk	12	Check that this is ASCII byte case
+ascii	engine/core-engine/paint/stacking.lsrk	55	Check that this is ASCII byte case
+ascii	engine/core-eval/wire.lsrk	58	Check that this is ASCII byte case
+ascii	engine/core-fetch/url.lsrk	1	Check that this is ASCII byte case
+ascii	game/input/control.lsrk	81	Check that this is ASCII byte case
+ascii	game/physics/core/wide.lsrk	96	Check that this is ASCII byte case
+ascii	game/spatial/shape.lsrk	372	Check that this is ASCII byte case
+ascii	grants/text.lsrk	3	Check that this is ASCII byte case
+ascii	host/svg-file/text.lsrk	26	Check that this is ASCII byte case
+ascii	js/intl-collator/blob.lsrk	51	Check that this is ASCII byte case
+ascii	js/intl-pack/tags.lsrk	16	Check that this is ASCII byte case
+ascii	js/intl/locale.lsrk	6	Check that this is ASCII byte case
+ascii	kernel/schema/common.lsrk	7	Check that this is ASCII byte case
+ascii	layout/api/lengths/calculation.lsrk	248	Check that this is ASCII byte case
+ascii	layout/api/text/index.lsrk	39	Check that this is ASCII byte case
+ascii	layout/grid/geometry/lengths.lsrk	16	Check that this is ASCII byte case
+ascii	loader/common.lsrk	1	Check that this is ASCII byte case
+ascii	location/store.lsrk	76	Check that this is ASCII byte case
+ascii	markdown/base.lsrk	171	Check that this is ASCII byte case
+ascii	modules/doubles/wire.lsrk	71	Check that this is ASCII byte case
+ascii	modules/packages/notifications/wire.lsrk	71	Check that this is ASCII byte case
+ascii	modules/packages/oauth/wire.lsrk	71	Check that this is ASCII byte case
+ascii	modules/schema/local.lsrk	1	Check that this is ASCII byte case
+ascii	motion/spring.lsrk	170	Check that this is ASCII byte case
+ascii	plan/texts/hour.lsrk	2	Check that this is ASCII byte case
+ascii	plan/texts/surface.lsrk	97	Check that this is ASCII byte case
+ascii	sdui/server/lower.lsrk	59	Check that this is ASCII byte case
+ascii	sdui/server/math.lsrk	404	Check that this is ASCII byte case
+ascii	store/collection/point.lsrk	3	Check that this is ASCII byte case
+ascii	toolchain/api/core.lsrk	1	Check that this is ASCII byte case
+ascii	vector/shapes.lsrk	10	Check that this is ASCII byte case
+ascii	web/motion/engine.lsrk	133	Check that this is ASCII byte case
+narrow	apps/llp/oracle/adapter/corpus.rs	61	Check for a dominating length guard before conversion
+narrow	apps/llp/oracle/adapter/lib.rs	84	Check for a dominating length guard before conversion
+narrow	canvas-painter/oracle/adapter/translate.rs	105	Check for a dominating length guard before conversion
+narrow	canvas/oracle/adapter/font.rs	8	Check for a dominating length guard before conversion
+narrow	contract/certify/oracle/adapter/project.rs	25	Check for a dominating length guard before conversion
+narrow	contract/validate/oracle/adapter/project.rs	25	Check for a dominating length guard before conversion
+narrow	data/actor-api/oracle/adapter/api.rs	341	Check for a dominating length guard before conversion
+narrow	delivery/oracle/adapter/bundle.rs	36	Check for a dominating length guard before conversion
+narrow	delivery/oracle/adapter/faults.rs	56	Check for a dominating length guard before conversion
+narrow	delivery/oracle/adapter/inspect.rs	10	Check for a dominating length guard before conversion
+narrow	delivery/oracle/adapter/prepare.rs	10	Check for a dominating length guard before conversion
+narrow	engine/core-eval/oracle/adapter/bridge.rs	762	Check for a dominating length guard before conversion
+narrow	engine/core-eval/oracle/adapter/handles.rs	13	Check for a dominating length guard before conversion
+narrow	engine/core-eval/oracle/adapter/lists.rs	14	Check for a dominating length guard before conversion
+narrow	engine/core-eval/oracle/adapter/redirect.rs	17	Check for a dominating length guard before conversion
+narrow	engine/core-fetch/oracle/adapter/http.rs	89	Check for a dominating length guard before conversion
+narrow	engine/core-fetch/oracle/adapter/wire.rs	56	Check for a dominating length guard before conversion
+narrow	engine/core-http/oracle/adapter/lib.rs	224	Check for a dominating length guard before conversion
+narrow	engine/core-regions/oracle/adapter/calls.rs	11	Check for a dominating length guard before conversion
+narrow	engine/core-regions/oracle/adapter/init.rs	5	Check for a dominating length guard before conversion
+narrow	engine/core-regions/oracle/adapter/landing.rs	75	Check for a dominating length guard before conversion
+narrow	engine/core-regions/oracle/adapter/matching.rs	19	Check for a dominating length guard before conversion
+narrow	engine/core-regions/oracle/adapter/mounted.rs	2	Check for a dominating length guard before conversion
+narrow	engine/core-regions/oracle/adapter/named.rs	11	Check for a dominating length guard before conversion
+narrow	engine/core-regions/oracle/adapter/topology.rs	21	Check for a dominating length guard before conversion
+narrow	engine/core-regions/oracle/adapter/visit.rs	6	Check for a dominating length guard before conversion
+narrow	engine/core-regions/oracle/adapter/walk.rs	6	Check for a dominating length guard before conversion
+narrow	engine/core-route/oracle/adapter/heap.rs	20	Check for a dominating length guard before conversion
+narrow	engine/core-route/oracle/adapter/wire.rs	6	Check for a dominating length guard before conversion
+narrow	engine/origin-state/oracle/adapter/fold.rs	249	Check for a dominating length guard before conversion
+narrow	engine/style/oracle/adapter/lib.rs	243	Check for a dominating length guard before conversion
+narrow	engine/style/oracle/adapter/table.rs	188	Check for a dominating length guard before conversion
+narrow	fs/oracle/adapter/grants.rs	22	Check for a dominating length guard before conversion
+narrow	fs/oracle/adapter/host.rs	551	Check for a dominating length guard before conversion
+narrow	fs/oracle/adapter/lib.rs	54	Check for a dominating length guard before conversion
+narrow	fs/oracle/adapter/locks.rs	62	Check for a dominating length guard before conversion
+narrow	fs/oracle/adapter/publish.rs	248	Check for a dominating length guard before conversion
+narrow	game/asset/oracle/adapter/animation_write.rs	5	Check for a dominating length guard before conversion
+narrow	game/asset/oracle/adapter/record.rs	114	Check for a dominating length guard before conversion
+narrow	game/data/oracle/adapter/migration.rs	168	Check for a dominating length guard before conversion
+narrow	game/data/oracle/adapter/shape.rs	22	Check for a dominating length guard before conversion
+narrow	game/fx/oracle/adapter/effect.rs	302	Check for a dominating length guard before conversion
+narrow	game/fx/oracle/adapter/fields.rs	56	Check for a dominating length guard before conversion
+narrow	game/fx/oracle/adapter/history.rs	66	Check for a dominating length guard before conversion
+narrow	game/id-pass/oracle/adapter/frame.rs	85	Check for a dominating length guard before conversion
+narrow	game/id-pass/oracle/adapter/table.rs	18	Check for a dominating length guard before conversion
+narrow	game/math/oracle/adapter/text.rs	16	Check for a dominating length guard before conversion
+narrow	game/mesh/oracle/adapter/lib.rs	145	Check for a dominating length guard before conversion
+narrow	game/os-text/oracle/adapter/decode.rs	69	Check for a dominating length guard before conversion
+narrow	game/os-text/oracle/adapter/wasm_ffi.rs	77	Check for a dominating length guard before conversion
+narrow	game/player/oracle/adapter/batch.rs	17	Check for a dominating length guard before conversion
+narrow	game/playtest/oracle/adapter/schedule.rs	4	Check for a dominating length guard before conversion
+narrow	game/render-core/storage/oracle/adapter/query.rs	20	Check for a dominating length guard before conversion
+narrow	game/scenario/oracle/adapter/buffer.rs	37	Check for a dominating length guard before conversion
+narrow	game/scenario/oracle/adapter/feedback.rs	17	Check for a dominating length guard before conversion
+narrow	game/web/oracle/adapter/bridge.rs	42	Check for a dominating length guard before conversion
+narrow	game/web/oracle/adapter/exports.rs	70	Check for a dominating length guard before conversion
+narrow	game/web/oracle/adapter/lib.rs	489	Check for a dominating length guard before conversion
+narrow	gpu/device/oracle/adapter/flat.rs	110	Check for a dominating length guard before conversion
+narrow	gpu/painter/oracle/adapter/copies.rs	17	Check for a dominating length guard before conversion
+narrow	gpu/painter/oracle/adapter/document.rs	27	Check for a dominating length guard before conversion
+narrow	gpu/painter/oracle/adapter/pack.rs	27	Check for a dominating length guard before conversion
+narrow	gpu/painter/oracle/adapter/producer.rs	10	Check for a dominating length guard before conversion
+narrow	gpu/painter/oracle/adapter/resources.rs	53	Check for a dominating length guard before conversion
+narrow	gpu/painter/oracle/adapter/steps.rs	20	Check for a dominating length guard before conversion
+narrow	gpu/painter/oracle/adapter/uploads.rs	16	Check for a dominating length guard before conversion
+narrow	grants/oracle/adapter/subsumes.rs	124	Check for a dominating length guard before conversion
+narrow	host/svg-file/oracle/adapter/css.rs	162	Check for a dominating length guard before conversion
+narrow	host/svg-file/oracle/adapter/lower.rs	25	Check for a dominating length guard before conversion
+narrow	host/svg-file/oracle/adapter/natural.rs	14	Check for a dominating length guard before conversion
+narrow	host/windows/oracle/adapter/main.rs	17	Check for a dominating length guard before conversion
+narrow	js/api/oracle/adapter/api.rs	153	Check for a dominating length guard before conversion
+narrow	js/ibex/oracle/adapter/typed.rs	7	Check for a dominating length guard before conversion
+narrow	kernel/schema/oracle/adapter/lib.rs	44	Check for a dominating length guard before conversion
+narrow	layout/api/graph/oracle/adapter/columns.rs	77	Check for a dominating length guard before conversion
+narrow	layout/api/graph/oracle/adapter/session.rs	196	Check for a dominating length guard before conversion
+narrow	layout/api/lengths/oracle/adapter/observe.rs	7	Check for a dominating length guard before conversion
+narrow	layout/api/lengths/oracle/adapter/program.rs	20	Check for a dominating length guard before conversion
+narrow	layout/api/scene/oracle/adapter/receipt.rs	45	Check for a dominating length guard before conversion
+narrow	layout/api/scene/oracle/adapter/wire.rs	128	Check for a dominating length guard before conversion
+narrow	layout/api/views/oracle/adapter/project.rs	73	Check for a dominating length guard before conversion
+narrow	layout/columns/oracle/adapter/lib.rs	145	Check for a dominating length guard before conversion
+narrow	layout/columns/oracle/adapter/snapshot.rs	307	Check for a dominating length guard before conversion
+narrow	loader/oracle/adapter/cache.rs	11	Check for a dominating length guard before conversion
+narrow	loader/oracle/adapter/exls.rs	59	Check for a dominating length guard before conversion
+narrow	loader/oracle/adapter/launch.rs	37	Check for a dominating length guard before conversion
+narrow	loader/oracle/adapter/loaded.rs	77	Check for a dominating length guard before conversion
+narrow	loader/oracle/adapter/projection.rs	16	Check for a dominating length guard before conversion
+narrow	logic/abi/oracle/adapter/private.rs	22	Check for a dominating length guard before conversion
+narrow	painted/oracle/adapter/lines.rs	10	Check for a dominating length guard before conversion
+narrow	plan/analysis/oracle/adapter/delivery_wire.rs	20	Check for a dominating length guard before conversion
+narrow	plan/analysis/oracle/adapter/read_wire.rs	30	Check for a dominating length guard before conversion
+narrow	plan/observe/oracle/adapter/wire.rs	16	Check for a dominating length guard before conversion
+narrow	plan/oracle/adapter/pool.rs	111	Check for a dominating length guard before conversion
+narrow	scene/oracle/adapter/grid.rs	16	Check for a dominating length guard before conversion
+narrow	scene/oracle/adapter/spec.rs	17	Check for a dominating length guard before conversion
+narrow	sdui/server/oracle/adapter/diagram.rs	41	Check for a dominating length guard before conversion
+narrow	sdui/server/oracle/adapter/expr_parser.rs	93	Check for a dominating length guard before conversion
+narrow	sdui/server/oracle/adapter/lower.rs	14	Check for a dominating length guard before conversion
+narrow	session/host/oracle/adapter/record.rs	33	Check for a dominating length guard before conversion
+narrow	store/api/oracle/adapter/lib.rs	201	Check for a dominating length guard before conversion
+narrow	store/collection-api/oracle/adapter/schema.rs	2	Check for a dominating length guard before conversion
+narrow	store/collection/oracle/adapter/diff.rs	5	Check for a dominating length guard before conversion
+narrow	store/collection/oracle/adapter/packet.rs	3	Check for a dominating length guard before conversion
+narrow	store/collection/oracle/adapter/reclaim.inc.rs	3	Check for a dominating length guard before conversion
+narrow	store/conformance/oracle/adapter/drive.rs	36	Check for a dominating length guard before conversion
+narrow	store/conformance/oracle/adapter/reference.rs	47	Check for a dominating length guard before conversion
+narrow	store/faults/oracle/adapter/prefix.rs	6	Check for a dominating length guard before conversion
+narrow	store/faults/oracle/adapter/visit.rs	99	Check for a dominating length guard before conversion
+narrow	store/memory/oracle/adapter/lib.rs	35	Check for a dominating length guard before conversion
+narrow	store/operation/oracle/adapter/form.rs	70	Check for a dominating length guard before conversion
+narrow	store/reader/oracle/adapter/private.rs	20	Check for a dominating length guard before conversion
+narrow	store/web/oracle/adapter/log.rs	134	Check for a dominating length guard before conversion
+narrow	store/web/oracle/adapter/rows.rs	42	Check for a dominating length guard before conversion
+narrow	store/web/oracle/adapter/table.rs	139	Check for a dominating length guard before conversion
+narrow	svg-parse/oracle/adapter/path.rs	102	Check for a dominating length guard before conversion
+narrow	svg-parse/oracle/adapter/transform.rs	130	Check for a dominating length guard before conversion
+narrow	trust/oracle/adapter/lib.rs	280	Check for a dominating length guard before conversion
+narrow	vector/oracle/adapter/bake.rs	7	Check for a dominating length guard before conversion
+toml	cli/governs/copied.lsrk	2	Compare schema before adopting reader
+vendor_math	apps/caltrain/vendor/apps/caltrain/data/math.lsrk	16	Refresh from owner after verifying math semantics
+vendor_math	canvas-painter/vendor/turn.lsrk	18	Refresh from owner after verifying math semantics
+vendor_math	canvas/vendor/color/math.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	canvas/vendor/color/trig.lsrk	36	Refresh from owner after verifying math semantics
+vendor_math	canvas/vendor/svg/trig.lsrk	81	Refresh from owner after verifying math semantics
+vendor_math	contract/lower/vendor/color/math.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	contract/lower/vendor/color/trig.lsrk	36	Refresh from owner after verifying math semantics
+vendor_math	contract/lower/vendor/forma/vendor/color/math.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	contract/lower/vendor/forma/vendor/color/trig.lsrk	36	Refresh from owner after verifying math semantics
+vendor_math	contract/lower/vendor/forma/vendor/motion/math.lsrk	68	Refresh from owner after verifying math semantics
+vendor_math	contract/lower/vendor/kernel/style/vendor/color/math.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	contract/lower/vendor/kernel/style/vendor/color/trig.lsrk	36	Refresh from owner after verifying math semantics
+vendor_math	contract/lower/vendor/kernel/style/vendor/motion/math.lsrk	68	Refresh from owner after verifying math semantics
+vendor_math	contract/lower/vendor/kernel/style/vendor/svg-parse/trig.lsrk	81	Refresh from owner after verifying math semantics
+vendor_math	contract/lower/vendor/motion/math.lsrk	68	Refresh from owner after verifying math semantics
+vendor_math	contract/lower/vendor/motion/vendor/color/math.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	contract/lower/vendor/motion/vendor/color/trig.lsrk	36	Refresh from owner after verifying math semantics
+vendor_math	engine/core-plan/vendor/motion/math.lsrk	68	Refresh from owner after verifying math semantics
+vendor_math	forma/vendor/color/math.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	forma/vendor/color/trig.lsrk	36	Refresh from owner after verifying math semantics
+vendor_math	forma/vendor/motion/math.lsrk	68	Refresh from owner after verifying math semantics
+vendor_math	game/audio/vendor/core/pose/math.lsrk	24	Refresh from owner after verifying math semantics
+vendor_math	game/audio/vendor/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/audio/vendor/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/audio/vendor/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/clips/indexed/vendor/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/clips/indexed/vendor/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/clips/indexed/vendor/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/clips/vendor/game/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/clips/vendor/game/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/clips/vendor/game/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/collide/vendor/game/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/collide/vendor/game/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/collide/vendor/game/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/core/pose/vendor/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/core/world/vendor/game/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/core/world/vendor/game/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/foliage/vendor/core/pose/math.lsrk	24	Refresh from owner after verifying math semantics
+vendor_math	game/foliage/vendor/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/foliage/vendor/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/foliage/vendor/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/foresight/vendor/game/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/foresight/vendor/game/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/foresight/vendor/game/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/fx/vendor/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/fx/vendor/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/fx/vendor/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/id-pass/vendor/core/pose/math.lsrk	24	Refresh from owner after verifying math semantics
+vendor_math	game/kinematic/vendor/core/pose/math.lsrk	24	Refresh from owner after verifying math semantics
+vendor_math	game/kinematic/vendor/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/kinematic/vendor/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/kinematic/vendor/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/mesh-gen/vendor/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/mesh-gen/vendor/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/mesh/vendor/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/mesh/vendor/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/physics/core/vendor/game/core/pose/math.lsrk	24	Refresh from owner after verifying math semantics
+vendor_math	game/physics/core/vendor/game/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/physics/core/vendor/game/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/physics/core/vendor/game/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/physics/heightfields/vendor/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/physics/heightfields/vendor/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/physics/heightfields/vendor/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/physics/hulls/vendor/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/physics/hulls/vendor/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/player/vendor/audio/vendor/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/player/vendor/audio/vendor/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/player/vendor/audio/vendor/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/player/vendor/core/pose/math.lsrk	24	Refresh from owner after verifying math semantics
+vendor_math	game/player/vendor/music/sine.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/playtest/vendor/core/pose/math.lsrk	24	Refresh from owner after verifying math semantics
+vendor_math	game/render-core/vendor/game/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/render-core/vendor/game/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/render-core/vendor/game/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/scenario/vendor/core/pose/math.lsrk	24	Refresh from owner after verifying math semantics
+vendor_math	game/session/vendor/game/core/pose/math.lsrk	24	Refresh from owner after verifying math semantics
+vendor_math	game/session/vendor/game/core/pose/vendor/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/session/vendor/game/render-core/vendor/game/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/session/vendor/game/render-core/vendor/game/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/session/vendor/game/render-core/vendor/game/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/starter/2d/vendor/core/pose/math.lsrk	24	Refresh from owner after verifying math semantics
+vendor_math	game/steer/vendor/game/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/steer/vendor/game/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/steer/vendor/game/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	game/terrain/vendor/math/power.lsrk	90	Refresh from owner after verifying math semantics
+vendor_math	game/terrain/vendor/math/scalar.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	game/terrain/vendor/math/turn.lsrk	10	Refresh from owner after verifying math semantics
+vendor_math	kernel/style/vendor/color/math.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	kernel/style/vendor/color/trig.lsrk	36	Refresh from owner after verifying math semantics
+vendor_math	kernel/style/vendor/motion/math.lsrk	68	Refresh from owner after verifying math semantics
+vendor_math	kernel/style/vendor/svg-parse/trig.lsrk	81	Refresh from owner after verifying math semantics
+vendor_math	motion/vendor/color/math.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	motion/vendor/color/trig.lsrk	36	Refresh from owner after verifying math semantics
+vendor_math	plan/kernel-helpers/vendor/motion/math.lsrk	68	Refresh from owner after verifying math semantics
+vendor_math	plan/kernel-helpers/vendor/svg/trig.lsrk	81	Refresh from owner after verifying math semantics
+vendor_math	sdui/server/vendor/sdui/wire/libm.lsrk	65	Refresh from owner after verifying math semantics
+vendor_math	sdui/server/vendor/vector/record.lsrk	74	Refresh from owner after verifying math semantics
+vendor_math	vector/vendor/svg/trig.lsrk	81	Refresh from owner after verifying math semantics
+vendor_math	web/motion/vendor/motion/math.lsrk	68	Refresh from owner after verifying math semantics
+vendor_math	web/motion/vendor/motion/vendor/color/math.lsrk	20	Refresh from owner after verifying math semantics
+vendor_math	web/motion/vendor/motion/vendor/color/trig.lsrk	36	Refresh from owner after verifying math semantics

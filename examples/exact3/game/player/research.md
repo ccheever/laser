@@ -1,11 +1,25 @@
-# Port study
+# Playback and realtime handoff
 
-Primary microbenchmark uses the same seeded scalar inputs and checksums across optimized implementations. Alternate order and retain elapsed nanoseconds and process peak RSS. No adoption claim.
+## Results
 
-First slice covered stretch only. See oracle/bench.txt for eleven pairs of 100000 calls and combined process memory. These scalar paths allocate no heap. Boundary overhead is included. The differential harness follows game/collide with separate regenerated vectors per crate.
+All 166 differential vectors and 7 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The harness rejected 25 manually seeded mutations. A separate kmutate run rejected 115 of 120 changes, sampling up to 40 per implementation file. Build failures count as rejections. The 5 equivalent changes are explained in `mutation-survivors.tsv`. See `oracle/kmutate.tsv` for every sampled change.
 
-## Playback
+Lean verification passed with 203/324 approved and 121 residual sites on native64 and 203/324 approved and 121 residual sites on wasm32 for the production unit in `modules`. The standalone build passed with RUST_TREE unset.
 
-K controls the mixer requests, resynchronization budget, hold and shrink decisions, tick completion, fades, gain, planar samples, SipHash updates and interleaving. The host executes mixer and ledger operations and holds the frame buffers. The unchanged data digest and music tick and mix code are joined with the local records. These records include floats and nested digest state, outside the plain integer import profile.
+The reference and integrated audio-player suites each passed 32 tests. The integrated suite recorded 32 named test threads and 92 distinct observed K functions. The web-sounding suite passed 17 tests with 5 named K callers. The function and thread lists in evidence.json are independent. Neither tracing nor seeded mutations establish exhaustive branch coverage.
 
-The realtime ring uses 32 fixed 65536-byte slots instead of 4096 bytes initially per slot. This costs about 1.875 MiB more initial payload capacity. Its callbacks passed the Rust allocation checks. Ordinary BatchQueue storage and drain still use VecDeque under the host mutex. MusicScheduler and its queue factory remain foreign. The unmodified integration suites include the seeded stalls, late starts, large ticks, clipped music, route changes and allocation laws. The small differential set covers only stretch, admission, empty sample counts, gain validation and stream generation. The fast compile-time negative control is absent in the overlay. No full-crate rung 3 claim.
+## State and execution
+
+K owns clock, reserve decisions, ledgers and receipt requests, skip credit, tick advancement, fades, gain and PCM output. The integrated build joins the vendored Audio bank, wire decoder, scheduler inputs, mixer and ledger with the player. The same combined unit builds for Wasm. Its native Rust binding uses Audio’s const_eval_select bridge for two const functions, with RUSTC_BOOTSTRAP scoped to laser_k. The caller supplies typed buffers and dispatches requests. Music supplies tick sizing and mixing in K. The MusicScheduler object, factory, sound events, bank handles, device callback, mutexes, Arc and atomics are Rust services.
+
+BatchQueue uses dense byte ranges. Realtime slots start with 4,096 bytes each and can grow on the submitting thread. K enforces the queue and command budgets and decides publication, drops, generation changes, pause behavior, lock contention handling and callback steps. The host performs copies and synchronization. The first Audio join allocated scratch per decode. Two unmodified tests each reported 12 callback allocations. The player now reserves and lends command rows to the same wire traversal. Both tests and the dependent warmed allocation checks pass.
+
+The digest join previously omitted gd_utf8, making public string helpers unsafe to use with the old compiler. The build selects the unchanged helpers from Data and base snapshot 004. Five Rust comparisons cover the two inputs to gd_variant_fingerprint, including walk::fast and malformed UTF-8 in either position. Additional cases cover command counts through the 1,024-command boundary, inconsistent length claims, clock values above 2^53, shrink refusal, gain, generation and channel layout. The standalone player vectors use explicit mixer completions. The actual Audio mixer, Music and scripted stream run in native integration. The joined Wasm build was compiled, while the Wasm vector run exercises the player unit. The fast clock negative control is outside the default feature run.
+
+## Reproduction limits
+
+The dependency snapshots come from integration 95645d51. Only selected definitions are joined. The portable build needs record arguments, nested values or floats beyond the integer-only import surface. The source audit checks the actual joins for duplicate and unresolved declarations, dynamic byte comparisons, i64 slices and large fixed locals. The Wasm linker reserves a 1 MiB stack. This check cannot bound all transitive stack use. The native host supplies storage and typed services. A portable build does not run the entire host stack.
+
+## Paired baseline
+
+In 11 paired runs of 100,000 stretch calls, Rust took a median 55,750 ns and K including the ABI took 84,375 ns (1.51 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the shared process. This scalar measurement cannot isolate each arm’s memory cost or predict end-to-end throughput. See oracle/bench.txt for raw samples.

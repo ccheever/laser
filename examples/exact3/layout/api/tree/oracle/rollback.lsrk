@@ -1,0 +1,465 @@
+fn la_tree_fixture_drain(edit m: Slice[u64], edit h: Slice[u64], edit w: LaAncestorUndo, edit c: Slice[u64], units: u32) -> bool:
+	facets fuel
+	var zero: u32=0
+	if la_ancestor_undo_pending(w):
+		if la_ancestor_undo_advance(edit m:, edit h:, edit w:, edit left: zero, edit crossed: c, local: false): return false
+	var calls: u32=0
+	while la_ancestor_undo_pending(w):
+		var left=units
+		let done=la_ancestor_undo_advance(edit m:, edit h:, edit w:, edit left:, edit crossed: c, local: false)
+		if not done and left!=0: return false
+		calls=calls+1
+		if calls>64: return false
+	return true
+
+fn la_tree_fixture_dump(m, h: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let size=la_simple_tree_state_text(m:, h:, edit dst:)
+	if size>as_u64(dst.len): return 0
+	var hash: u64=1
+	let n=as_u32(size)
+	for j in 0..<n:
+		hash=(hash*%65599)+%as_u64(dst[j])
+	return hash
+
+fn la_tree_fixture_rollback(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice[u64], edit dst: Slice[u8], units: u32) -> u32:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 7)
+	let s=la_box_style_default()
+	var vertical=s
+	vertical.writing=LaWriting(mode: 3, direction: 0)
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: s, edit crossed: c, local: false)
+	let moved=la_simple_tree_insert(edit m:, edit h:, parent: root, style: vertical, edit crossed: c, local: false)
+	let middle=la_simple_tree_insert(edit m:, edit h:, parent: root, style: s, edit crossed: c, local: false)
+	let last=la_simple_tree_insert(edit m:, edit h:, parent: root, style: vertical, edit crossed: c, local: false)
+	if not last.present: return 1
+	let _=la_simple_tree_set_text(edit m:, edit h:, key: moved.node, text: b"old", edit crossed: c, local: false)
+	let before=la_tree_fixture_dump(m:, h:, edit dst:)
+	if before==0: return 2
+	let r=la_tree_row(root.node.index)
+	if la_tree_next(m:, h:, r:, start: 1)!=2: return 3
+	if la_simple_tree_reparent(edit m:, edit h:, key: root.node, parent: moved.node, index: 0, edit crossed: c, local: true): return 4
+	if not la_simple_tree_reparent(edit m:, edit h:, key: moved.node, parent: middle.node, index: 0, edit crossed: c, local: true): return 5
+	var w=la_tree_idle()
+	if la_simple_tree_undo_reparent(edit m:, edit h:, key: moved.node, former: root, index: 0, edit walk: w)!=1: return 6
+	if not la_tree_fixture_drain(edit m:, edit h:, edit w:, edit c:, units:): return 7
+	if la_simple_tree_undo_reparent(edit m:, edit h:, key: moved.node, former: root, index: 0, edit walk: w)!=0: return 8
+	if not la_tree_fixture_drain(edit m:, edit h:, edit w:, edit c:, units:): return 9
+	if la_tree_fixture_dump(m:, h:, edit dst:)!=before: return 10
+	let _=la_simple_tree_begin_turn(edit m:)
+	var snap=la_simple_tree_snapshot_fields(m:, edit h:, key: moved.node)
+	let _=la_simple_tree_set_text(edit m:, edit h:, key: moved.node, text: b"new", edit crossed: c, local: true)
+	let _=la_simple_tree_set_style(edit m:, edit h:, key: moved.node, style: la_tree_fixture_width(0), edit crossed: c, local: true)
+	if la_tree_next(m:, h:, r:, start: 0)!=2: return 11
+	if not la_simple_tree_restore_fields(edit m:, edit h:, edit snap:, edit walk: w): return 12
+	if not la_tree_fixture_drain(edit m:, edit h:, edit w:, edit c:, units:): return 13
+	if la_simple_tree_restore_fields(edit m:, edit h:, edit snap:, edit walk: w): return 14
+	if m[0]!=1 or m[5]!=2: return 15
+	if m[la_tree_row(moved.node.index)+9]!=1: return 24
+	let _=la_simple_tree_set_epoch(edit m:, key: root.node, epoch: 0)
+	if la_tree_fixture_dump(m:, h:, edit dst:)!=before: return 16
+	var journal: FixedArray[u64, 4]=fixed_new()
+	var removed=la_simple_tree_remove_one_capturing(edit m:, edit h:, key: root.node, edit crossed: c, edit removed: journal.as_mut_slice(), save_leaf: true)
+	if removed.row==0 or la_simple_tree_contains(m:, key: root.node): return 17
+	let batch=la_simple_tree_orphan_children(edit m:, edit h:, edit saved: removed)
+	if batch.count!=3 or la_layout_tree_parent(m:, node: last.node).present: return 18
+	if la_simple_tree_restore_children(edit m:, h:, edit saved: removed): return 19
+	if not la_simple_tree_restore_removed(edit m:, edit h:, edit saved: removed, edit walk: w): return 20
+	if la_tree_fixture_dump(m:, h:, edit dst:)!=before: return 21
+	var credit: u32=1
+	m[r+21]=1
+	if la_tree_fixture_dump(m:, h:, edit dst:)==before: return 23
+	m[r+21]=2
+	let _=la_tree_write_flag(edit m:, edit h:, r:, i: 2, value: false, edit left: credit)
+	m[r+21]=2
+	if la_tree_fixture_dump(m:, h:, edit dst:)==before: return 22
+	return 0
+
+pub fn test_la_tree_rollback_one() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 512]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var c: FixedArray[u64, 64]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	return la_tree_fixture_rollback(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), edit dst: dst.as_mut_slice(), units: 1)
+
+pub fn test_la_tree_rollback_full() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 512]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var c: FixedArray[u64, 64]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	return la_tree_fixture_rollback(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), edit dst: dst.as_mut_slice(), units: 0xffffffff)
+
+pub fn test_la_tree_refuse_before_publish() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 256]=fixed_new()
+	var c: FixedArray[u64, 8]=fixed_new()
+	let _=la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1)
+	let s=la_box_style_default()
+	let root=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style: s, edit crossed: c.as_mut_slice(), local: false)
+	if not root.present: return false
+	let failed=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: root, style: s, edit crossed: c.as_mut_slice(), local: false)
+	if failed.present or m[1]!=1 or m[3]!=1: return false
+	if la_simple_tree_set_text(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), key: root.node, text: b"\xff", edit crossed: c.as_mut_slice(), local: false): return false
+	if la_simple_tree_set_style(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), key: root.node, style: s, edit crossed: c.as_mut_slice(), local: false)!=3: return false
+	if m[5]!=0 or m[3]!=1: return false
+	m[0]=0xffffffffffffffff
+	if la_simple_tree_begin_turn(edit m: m.as_mut_slice()): return false
+	if not la_layout_tree_retire_slot(edit m: m.as_mut_slice(), edit h: h.as_mut_slice()): return false
+	return h[1]!=0 and not la_layout_tree_retire_slot(edit m: m.as_mut_slice(), edit h: h.as_mut_slice())
+
+fn la_tree_fixture_undo(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice[u64], edit dst: Slice[u8], units: u32, edit seen: Slice[u32]) -> u32:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 7)
+	let s=la_box_style_default()
+	var v=s
+	v.writing=LaWriting(mode: 3, direction: 0)
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: s, edit crossed: c, local: false)
+	let moved=la_simple_tree_insert(edit m:, edit h:, parent: root, style: v, edit crossed: c, local: false)
+	let middle=la_simple_tree_insert(edit m:, edit h:, parent: root, style: s, edit crossed: c, local: false)
+	let last=la_simple_tree_insert(edit m:, edit h:, parent: root, style: v, edit crossed: c, local: false)
+	if not last.present: return 1
+	let before=la_tree_fixture_dump(m:, h:, edit dst:)
+	if not la_simple_tree_reparent(edit m:, edit h:, key: moved.node, parent: middle.node, index: 0, edit crossed: c, local: true): return 2
+	seen[0]=as_u32(la_tree_bit(la_tree_fixture_dump(m:, h:, edit dst:)!=before))
+	var w=la_tree_idle()
+	for i in 0..<2:
+		if la_simple_tree_undo_reparent(edit m:, edit h:, key: moved.node, former: root, index: 0, edit walk: w)!=1-i: return 3
+		if not la_tree_fixture_drain(edit m:, edit h:, edit w:, edit c:, units:): return 4
+	seen[1]=as_u32(la_tree_bit(la_tree_fixture_dump(m:, h:, edit dst:)==before))
+	seen[2]=as_u32(la_tree_bit(la_layout_tree_check_subtree(m:, h:, node: root.node)!=0))
+	let span=la_layout_tree_children(m:, node: root.node)
+	if span.count!=3: return 5
+	for i in 0..<3:
+		let k=la_tree_unpack(h[span.start+i])
+		seen[3+i*2]=k.index
+		seen[4+i*2]=as_u32(la_tree_bit(la_layout_tree_check_subtree(m:, h:, node: k)!=0))
+	let _=la_simple_tree_set_style(edit m:, edit h:, key: moved.node, style: s, edit crossed: c, local: false)
+	if la_tree_next(m:, h:, r: la_tree_row(root.node.index), start: 0)!=2: return 6
+	if la_layout_tree_check_subtree(m:, h:, node: root.node)!=1: return 7
+	return 0
+
+fn la_tree_fixture_visits(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice[u64], depth: u32) -> u32:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 1)
+	let s=la_box_style_default()
+	let shared=la_tree_share_style(edit m:, edit h:, style: s)
+	let root=la_simple_tree_insert_shared(edit m:, edit h:, parent: la_tree_none(), id: shared, edit crossed: c, local: false)
+	var leaf=root
+	for i in 0..<depth:
+		let other=la_simple_tree_insert_shared(edit m:, edit h:, parent: root, id: shared, edit crossed: c, local: false)
+		leaf=la_simple_tree_insert_shared(edit m:, edit h:, parent: leaf, id: shared, edit crossed: c, local: false)
+		if not other.present or not leaf.present: return 1
+	let _=la_tree_drop(edit h:, id: shared)
+	if m[10]!=0 or h[shared-1]!=as_u64(2*depth+1): return 2
+	var v=s
+	v.writing=LaWriting(mode: 3, direction: 0)
+	for j in 0..<2:
+		let before=m[10]
+		let _=la_simple_tree_set_style(edit m:, edit h:, key: leaf.node, style: v, edit crossed: c, local: false)
+		if j!=0:
+			let _=la_simple_tree_set_style(edit m:, edit h:, key: leaf.node, style: s, edit crossed: c, local: false)
+			let _=la_simple_tree_set_style(edit m:, edit h:, key: leaf.node, style: v, edit crossed: c, local: false)
+		if m[10]-before!=as_u64(depth*(1+2*j)): return 3
+		if la_tree_visible(m:, r: la_tree_row(root.node.index))!=1: return 4
+		let _=la_simple_tree_set_style(edit m:, edit h:, key: leaf.node, style: s, edit crossed: c, local: false)
+	var journal: FixedArray[u64, 4]=fixed_new()
+	var output: FixedArray[u64, 70]=fixed_new()
+	var short: FixedArray[u64, 4]=fixed_new()
+	let n=la_simple_tree_remove_one_local(edit m:, edit h:, key: root.node, edit crossed: c, edit removed: journal.as_mut_slice(), edit children: short.as_mut_slice())
+	if n!=LA_TREE_NONE or not la_simple_tree_contains(m:, key: root.node): return 5
+	let count=la_simple_tree_remove_one_local(edit m:, edit h:, key: root.node, edit crossed: c, edit removed: journal.as_mut_slice(), edit children: output.as_mut_slice())
+	if count!=depth+1: return 6
+	for i in 0..<count:
+		if la_layout_tree_parent(m:, node: la_tree_unpack(output[i])).present: return 7
+	while la_layout_tree_retire_slot(edit m:, edit h:):
+		if m[1]>200: return 8
+	if h[shared-1]!=0: return 9
+	return 0
+
+pub fn test_la_tree_vertical_path() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 7300]=fixed_new()
+	var h: FixedArray[u64, 4096]=fixed_new()
+	var c: FixedArray[u64, 300]=fixed_new()
+	let a=la_tree_fixture_visits(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), depth: 8)
+	if a!=0: return a
+	return la_tree_fixture_visits(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), depth: 64)
+
+fn la_tree_fixture_scans(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice[u64], local: bool) -> u32:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 9)
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: la_box_style_default(), edit crossed: c, local: false)
+	let child=la_simple_tree_insert(edit m:, edit h:, parent: root, style: la_tree_fixture_width(1123024896), edit crossed: c, local: false)
+	if m[16]!=2 or not child.present: return 1
+	for i in 0..<4:
+		var bits: u32=0
+		if i==1: bits=1119092736
+		if i==3: bits=1123024896
+		let before=m[16]
+		let leaf=LaTreeLeaf(member: i!=3, ready: i!=3, source: i, final_height: false)
+		if not la_tree_leaf_edit(edit m:, edit h:, key: child.node, leaf:, edit crossed: c, local:): return 2
+		if m[16]!=before: return 3
+		let _=la_simple_tree_set_style(edit m:, edit h:, key: child.node, style: la_tree_fixture_width(bits), edit crossed: c, local:)
+		if m[16]!=before+1: return 4
+		let node=la_layout_tree_node_info(m:, node: child.node)
+		if (node.hints.node_flags==3)!=(i==3): return 5
+		let d=la_layout_tree_deps(m:, node: root.node)
+		if d.available_block!=la_tree_bit(i!=3) or d.percentage.first!=la_tree_bit(bits==0): return 6
+		if d.available_block!=node.deps.available_block or d.percentage.first!=node.deps.percentage.first: return 7
+	return 0
+
+pub fn test_la_tree_dimension_reads() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 512]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var c: FixedArray[u64, 64]=fixed_new()
+	let a=la_tree_fixture_scans(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), local: true)
+	if a!=0: return a
+	return la_tree_fixture_scans(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), local: false)
+
+fn la_tree_fixture_restore(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice[u64], edit snap: LaNodeFieldsSnapshot) -> bool:
+	facets fuel
+	var w=la_tree_idle()
+	if not la_simple_tree_restore_fields(edit m:, edit h:, edit snap:, edit walk: w): return false
+	return la_tree_fixture_drain(edit m:, edit h:, edit w:, edit c:, units: 1)
+
+fn la_tree_fixture_restyle(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 2)
+	let fixed=la_tree_fixture_width(1117782016)
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: fixed, edit crossed: c, local: false)
+	let label=la_simple_tree_insert(edit m:, edit h:, parent: root, style: fixed, edit crossed: c, local: false)
+	var text=la_tree_init_text_style()
+	var props=la_tree_init_text_properties()
+	props.indent=LaTextIndent(amount: LaLengthValue(tag: 2, word: 1048576000, percent: la_tree_init_authored_percentage()), hanging: false, each_line: false)
+	let id=la_tree_alloc(edit h:, words: LA_TREE_TEXT_PROPERTIES_WORDS)
+	let _=la_tree_write_text_properties(edit m: h, at: id, v: props)
+	text.properties=LaOptionalId(present: true, id:)
+	if not la_simple_tree_set_text_style(edit m:, edit h:, key: label.node, style: text, edit crossed: c, local: false): return 1
+	let image=la_simple_tree_insert(edit m:, edit h:, parent: root, style: fixed, edit crossed: c, local: false)
+	let leaf=LaTreeLeaf(member: true, ready: true, source: 12, final_height: false)
+	if not la_tree_leaf_edit(edit m:, edit h:, key: image.node, leaf:, edit crossed: c, local: false): return 2
+	let before=la_tree_fixture_dump(m:, h:, edit dst:)
+	if before==0: return 3
+	if la_layout_tree_hints(m:, node: label.node).unproven_natural_height!=1: return 14
+	var relative=la_tree_fixture_width(0)
+	var host=relative.host
+	host.size=LaLengthPair(first: host.size.first, second: host.size.first)
+	relative.host=host
+	for turn in 0..<2:
+		if not la_simple_tree_begin_turn(edit m:): return 4
+		m[11]=0
+		var a=la_simple_tree_snapshot_fields(m:, edit h:, key: root.node)
+		var b=la_simple_tree_snapshot_fields(m:, edit h:, key: label.node)
+		var d=la_simple_tree_snapshot_fields(m:, edit h:, key: image.node)
+		for j in 0..<3:
+			let _=la_simple_tree_set_style(edit m:, edit h:, key: la_tree_key(m:, i: j), style: relative, edit crossed: c, local: true)
+		let rel=la_layout_tree_node_info(m:, node: root.node)
+		if rel.deps.percentage.first!=4 or rel.deps.percentage.second!=3 or rel.deps.available_block!=4 or rel.hints.node_flags!=0: return 5
+		for j in 0..<3:
+			let _=la_simple_tree_set_style(edit m:, edit h:, key: la_tree_key(m:, i: 2-j), style: la_tree_fixture_width(1119879168), edit crossed: c, local: true)
+		let absolute=la_layout_tree_node_info(m:, node: root.node)
+		if absolute.deps.percentage.first!=1 or absolute.deps.percentage.second!=0 or absolute.deps.available_block!=1 or absolute.hints.node_flags!=3: return 6
+		if la_layout_tree_hints(m:, node: label.node).node_flags!=0: return 7
+		let empty=LaTreeLeaf(member: false, ready: false, source: 0, final_height: false)
+		if not la_tree_leaf_edit(edit m:, edit h:, key: image.node, leaf: empty, edit crossed: c, local: true): return 8
+		if la_layout_tree_hints(m:, node: image.node).node_flags!=3 or la_layout_tree_deps(m:, node: root.node).available_block!=0: return 9
+		if not la_tree_fixture_restore(edit m:, edit h:, edit c:, edit snap: d): return 10
+		if not la_tree_fixture_restore(edit m:, edit h:, edit c:, edit snap: b): return 11
+		if not la_tree_fixture_restore(edit m:, edit h:, edit c:, edit snap: a): return 12
+		if la_tree_fixture_dump(m:, h:, edit dst:)!=before or la_layout_tree_hints(m:, node: image.node).node_flags!=0: return 13
+	return 0
+
+pub fn test_la_tree_restyle() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 512]=fixed_new()
+	var h: FixedArray[u64, 4096]=fixed_new()
+	var c: FixedArray[u64, 128]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	return la_tree_fixture_restyle(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+fn la_tree_fixture_damage(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 3)
+	let s=la_box_style_default()
+	var v=s
+	v.writing=LaWriting(mode: 3, direction: 0)
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: s, edit crossed: c, local: false)
+	let first=la_simple_tree_insert(edit m:, edit h:, parent: root, style: v, edit crossed: c, local: false)
+	let second=la_simple_tree_insert(edit m:, edit h:, parent: root, style: v, edit crossed: c, local: false)
+	let before=la_tree_fixture_dump(m:, h:, edit dst:)
+	var snap=la_simple_tree_snapshot_fields(m:, edit h:, key: second.node)
+	let _=la_simple_tree_set_style(edit m:, edit h:, key: second.node, style: s, edit crossed: c, local: true)
+	let r=la_tree_row(root.node.index)
+	if la_tree_next(m:, h:, r:, start: 0)!=0 or la_tree_next(m:, h:, r:, start: 1)!=LA_TREE_NONE: return 1
+	if not la_tree_fixture_restore(edit m:, edit h:, edit c:, edit snap:): return 2
+	if la_tree_fixture_dump(m:, h:, edit dst:)!=before: return 3
+	if la_tree_subtree_refusal(m:, h:, key: first.node)!=1 or la_tree_subtree_refusal(m:, h:, key: second.node)!=1: return 4
+	var left: u32=2
+	let _=la_tree_write_flag(edit m:, edit h:, r:, i: 1, value: false, edit left:)
+	if la_tree_subtree_refusal(m:, h:, key: root.node)!=1 or la_tree_fixture_dump(m:, h:, edit dst:)==before: return 5
+	let _=la_tree_write_flag(edit m:, edit h:, r:, i: 1, value: true, edit left:)
+	if la_tree_fixture_dump(m:, h:, edit dst:)!=before: return 6
+	m[r+21]=1
+	if la_tree_fixture_dump(m:, h:, edit dst:)==before: return 7
+	m[r+21]=2
+	if la_tree_fixture_dump(m:, h:, edit dst:)!=before: return 8
+	m[la_tree_row(second.node.index)+15]=13
+	if la_tree_fixture_dump(m:, h:, edit dst:)==before: return 9
+	return 0
+
+pub fn test_la_tree_damage() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 512]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var c: FixedArray[u64, 64]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	return la_tree_fixture_damage(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+pub fn test_la_tree_append_pending() -> bool:
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 2]=fixed_new()
+	m[42]=64
+	m[44]=1
+	let b=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 0, i: 64, to: 0, refused: false)
+	var w=la_tree_idle()
+	w.bitmap=b
+	if la_ancestor_undo_pending(w): return false
+	w.bitmap=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 0, i: 64, to: 0, refused: true)
+	return la_ancestor_undo_pending(w)
+
+fn la_tree_fixture_leaf_table(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice[u64], edit meta: Slice[u64], edit pool: Slice[u64], edit links: Slice[u64], edit reply: Slice[u64]) -> u32:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 6)
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: la_box_style_default(), edit crossed: c, local: false)
+	let k=root.node
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_SET, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 1
+	let source=la_simple_tree_measured_leaf(meta:, pool:, index: k.index, generation: k.generation)
+	if source!=LA_PAGE_SOME: return 2
+	let posted=LaTreeLeaf(member: true, ready: true, source: as_u32(source), final_height: true)
+	if not la_tree_leaf_edit(edit m:, edit h:, key: k, leaf: posted, edit crossed: c, local: true): return 3
+	let retry=la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_SAVE, index: k.index, generation: k.generation, capacity: 0, keep: 0)
+	if retry!=(LA_LEAF_MORE_UNDO|1) or links[2]!=0: return 4
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_SAVE, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 5
+	var saved=la_simple_tree_snapshot_fields(m:, edit h:, key: k)
+	if not saved.leaf.ready or as_u64(saved.leaf.source)!=(reply[0]&0xffffffff): return 6
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_REMOVE, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 7
+	let gone=LaTreeLeaf(member: false, ready: false, source: 0, final_height: false)
+	if not la_tree_leaf_edit(edit m:, edit h:, key: k, leaf: gone, edit crossed: c, local: true): return 8
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_RESTORE, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 9
+	if not la_tree_fixture_restore(edit m:, edit h:, edit c:, edit snap: saved): return 10
+	if not la_layout_tree_leaf_source(m:, node: k).final_height or links[2]!=0: return 11
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_SAVE, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 12
+	if la_layout_tree_retire_request(m:, drained: false)!=LA_TREE_CLOSE_SOURCE: return 13
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_REMOVE, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 14
+	if not la_layout_tree_retire_slot(edit m:, edit h:): return 15
+	if la_layout_tree_retire_request(m:, drained: false)!=LA_TREE_CLOSE_SAVED: return 16
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_RETIRE, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 17
+	if reply[0]!=LA_PAGE_SOME or links[2]!=0: return 18
+	if la_layout_tree_retire_request(m:, drained: true)!=LA_TREE_CLOSE_DONE: return 19
+	return 0
+
+pub fn test_la_tree_leaf_handoff() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 512]=fixed_new()
+	var c: FixedArray[u64, 8]=fixed_new()
+	var meta: FixedArray[u64, 128]=fixed_new()
+	var pool: FixedArray[u64, 1024]=fixed_new()
+	var links: FixedArray[u64, 6]=fixed_new()
+	var reply: FixedArray[u64, 3]=fixed_new()
+	return la_tree_fixture_leaf_table(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit reply: reply.as_mut_slice())
+
+pub fn test_la_tree_unchanged_proof() -> bool:
+	let a=la_tree_empty_proof()
+	if not la_tree_equal_proof(a:, b: a): return false
+	var d=a.deps
+	d.percentage=LaCounts(first: 1, second: 0)
+	let b=LaTreeProof(deps: d, hints: a.hints)
+	if la_tree_equal_proof(a:, b:): return false
+	if not la_tree_crosses(a:, b:): return false
+	var w=la_tree_idle()
+	w.deps=1
+	return la_ancestor_undo_pending(w)
+
+fn la_tree_fixture_local_style(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice[u64]) -> u32:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 3)
+	var rows: FixedArray[u32, 7]=fixed_new()
+	var table=LaCalcTable(count: 0, compare: false)
+	let expr=la_lengths_px(60.0)
+	let id=la_calc_table_insert(edit table:, edit rows: rows.as_mut_slice(), expression: expr)
+	if not id.present or id.id!=0: return 1
+	if la_calc_table_insert(edit table:, edit rows: rows.as_mut_slice(), expression: expr).present: return 2
+	if not la_tree_import_calc(edit m:, edit h:, data: rows.as_slice(), table:): return 3
+	var parent=la_box_style_default()
+	parent.display=5
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: parent, edit crossed: c, local: false)
+	var s=la_tree_fixture_width(1123024896)
+	var host=s.host
+	host.position=1
+	host.box_sizing=1
+	host.size=LaLengthPair(first: la_tree_fixture_calc(0), second: la_tree_init_length_value())
+	s.host=host
+	let a=la_box_style_column_style_mut(edit s:, edit h:)
+	let k=la_simple_tree_insert(edit m:, edit h:, parent: root, style: s, edit crossed: c, local: true)
+	if not k.present: return 4
+	let _=la_simple_tree_begin_turn(edit m:)
+	s.columns=la_tree_init_optional_id()
+	let b=la_box_style_column_style_mut(edit s:, edit h:)
+	if a.id==b.id or not b.present: return 5
+	host.inset=la_tree_zero_sides()
+	s.host=host
+	if la_simple_tree_set_style(edit m:, edit h:, key: k.node, style: s, edit crossed: c, local: true)!=0: return 6
+	if la_layout_tree_epoch(m:, node: k.node)!=0 or la_layout_tree_epoch(m:, node: root.node)!=1: return 7
+	host.border=LaLayoutSides(top: 0, right: 3, bottom: 0, left: 7)
+	s.host=host
+	let share=la_tree_share_style(edit m:, edit h:, style: s)
+	let result=la_simple_tree_set_shared_style(edit m:, edit h:, key: k.node, id: share, prior: true, size: LaLayoutSize(width: 10, height: 10), edit crossed: c, local: true)
+	let _=la_tree_drop(edit h:, id: share)
+	if result!=1: return 8
+	host.border=la_tree_init_layout_sides()
+	s.host=host
+	let next=la_tree_share_style(edit m:, edit h:, style: s)
+	let change=la_simple_tree_set_shared_style(edit m:, edit h:, key: k.node, id: next, prior: true, size: LaLayoutSize(width: 10, height: 10), edit crossed: c, local: true)
+	let _=la_tree_drop(edit h:, id: next)
+	if change!=2: return 9
+	var t=la_tree_init_text_style()
+	for i in 0..<2:
+		let at=la_tree_alloc(edit h:, words: LA_TREE_TEXT_PROPERTIES_WORDS)
+		let _=la_tree_write_text_properties(edit m: h, at:, v: la_text_properties_default())
+		t.properties=LaOptionalId(present: true, id: at)
+		if not la_simple_tree_set_text_style(edit m:, edit h:, key: k.node, style: t, edit crossed: c, local: true): return 10
+		if i==0:
+			let post=LaTreeLeaf(member: true, ready: true, source: 0, final_height: true)
+			if not la_tree_leaf_edit(edit m:, edit h:, key: k.node, leaf: post, edit crossed: c, local: true): return 11
+	if not la_layout_tree_leaf_source(m:, node: k.node).ready: return 12
+	t.white_space=1
+	if not la_simple_tree_set_text_style(edit m:, edit h:, key: k.node, style: t, edit crossed: c, local: true): return 13
+	if la_layout_tree_leaf_source(m:, node: k.node).ready: return 14
+	return 0
+
+pub fn test_la_tree_local_style() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 512]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var c: FixedArray[u64, 64]=fixed_new()
+	return la_tree_fixture_local_style(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit c: c.as_mut_slice())
+
+pub fn test_la_tree_track_values() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 32]=fixed_new()
+	let a=LaSpan(start: 0, count: 1)
+	let b=LaSpan(start: LA_TREE_GRID_TRACK_SIZE_WORDS, count: 1)
+	var v=la_tree_init_grid_track_size()
+	v.tag=4
+	v.fr=1.0
+	let _=la_tree_write_grid_track_size(edit m: words.as_mut_slice(), at: a.start, v:)
+	let _=la_tree_write_grid_track_size(edit m: words.as_mut_slice(), at: b.start, v:)
+	if not la_tree_equal_tracks(h: words.as_slice(), a:, b:): return false
+	v.fr=2.0
+	let _=la_tree_write_grid_track_size(edit m: words.as_mut_slice(), at: b.start, v:)
+	return not la_tree_equal_tracks(h: words.as_slice(), a:, b:)

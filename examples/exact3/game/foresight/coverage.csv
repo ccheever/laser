@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/foresight/src/carry.rs,210,src,partial,3,carry.lsrk,K admits schema and manages the window index. Rust owns Data and Checkpoint values
-game/foresight/src/hitstop.rs,139,src,complete,3,hitstop.lsrk,Exclusive 14-word state and exact frame replay
-game/foresight/src/lib.rs,575,src,partial,3,lib.lsrk types.lsrk,"K plans and charges branches and tracks differences. Rust supplies simulation callbacks, job orchestration and result storage"
-game/foresight/src/moment.rs,418,src,partial,3,moment.lsrk types.lsrk,Codec and refusal decisions in K. Rust materializes destination Vec and save span
-game/foresight/tests/cairn_demo_reel.rs,153,test,replayed,3,oracle/adapter,"Cairn crosses K rollout, divergence, PNG and hitstop in the original test"
-game/foresight/tests/parallel_rollout.rs,103,test,replayed,3,oracle/adapter,All serial and threaded trials cross K scheduling and budget admission
+game/foresight/src/carry.rs,209,src,partial,3,carry.lsrk types.lsrk,"K selects encode, decode, checkpoint opening, send and refusal transitions. K renders all four carry errors. Generic Data, typed Sim handles and nested error details remain Rust."
+game/foresight/src/hitstop.rs,138,src,complete,3,hitstop.lsrk,Exclusive 14-word state and exact frame replay
+game/foresight/src/lib.rs,574,src,partial,3,lib.lsrk types.lsrk,"K drives both rollout loops, stable worker order and budget state. Rust retains thread scopes, typed game forks, sampling and observation handles."
+game/foresight/src/moment.rs,417,src,complete,3,moment.lsrk types.lsrk,"K owns PNG construction, scanning, refusal payloads and save extraction with capacity retry. Rust lends the requested bytes and translates ABI results."
+game/foresight/tests/cairn_demo_reel.rs,152,test,replayed,3,oracle/adapter,"Cairn crosses K rollout, divergence, PNG and hitstop in the original test"
+game/foresight/tests/parallel_rollout.rs,102,test,replayed,3,oracle/adapter,All serial and threaded trials cross K scheduling and budget admission

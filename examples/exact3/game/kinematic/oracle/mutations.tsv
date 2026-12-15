@@ -3,3 +3,31 @@ v_kin_steps, snap	v_kin_skin, snap
 sensor_a or sensor_b	sensor_a and sensor_b
 if s.iteration>=4	if s.iteration>=0
 word: world	word: script
+i%50<25	i%50<=25
+c.skin>=c.radius	c.skin>c.radius
+c.slope>=v_kin_right	c.slope>v_kin_right
+if not present: return 321	if not present: return 320
+if parent: return 323	if parent: return 324
+if not transform: return 324	if not transform: return 321
+if not gm_finite3(motion): return 322	if not gm_finite3(motion): return 320
+c.height<c.radius+c.radius	c.height<=c.radius+c.radius
+GMPose(t: translation, q: gm_identity()	GMPose(t: gm_v3_zero(), q: gm_identity()
+as_u8(87+digit)	as_u8(88+digit)
+argument: 600)	argument: 599)
+return done.argument	return done.argument^1
+order.at(15)	order.at(14)
+i%253	i%252
+r.fragment=327	r.fragment=326
+args[8]=as_u64(touches)	args[8]=0
+48+code-320	48+code-319
+args[2]=as_u64(raw.at(9))	args[2]=as_u64(raw.at(10))
+b"physics-kinematic"	b"physics-other"
+dst[i+4]=as_u8(index>>shift)	dst[i+4]=as_u8(generation>>shift)
+r.local=kin_anchor(end:	r.local=kin_anchor(end: gm_v3_zero()
+if delta<0: r.action=3	if delta>0: r.action=3
+pos: i, c: 118	pos: i, c: 119
+if completed==2: return 3	if completed==2: return 0
+if mode==0 or completed==5: return 0	if mode==0 or completed==4: return 0
+e.first=high	e.first=low
+if q.action==2: first=q.slot+1	if q.action==2: first=q.slot
+a==low and b<high	a==low and b<=high

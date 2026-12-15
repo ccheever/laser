@@ -1,3 +1,12 @@
+mod held;
+mod cold;
+mod profile;mod registration;
+mod predicates;
+mod schema;mod authoring;
+mod sweep;
+mod owed;
+mod request;
+mod geometry;
 mod rows;
 mod wide;
 use exact_game_physics_core::*;
@@ -18,7 +27,8 @@ fn charge(l: &Limits, used:u64, n:u64, width:u64) -> Result<u64,StepError> {
 include!(concat!(env!("S"),"/fixtures.rs"));
 fn main(){
     math_cases();
-    rows::cases();
+    geometry::cases();request::cases();
+    rows::cases();owed::cases();sweep::cases();schema::schemas();authoring::cases();predicates::cases();profile::cases();registration::cases();cold::cases();held::cases();
     wide::cases();
     batches();
     lanes_cases();
@@ -55,6 +65,10 @@ fn math_cases(){
     arithmetic::run();
     use exact_game_math::{Quat,Vec2,Vec3,Pose};
     let h=(1./60.)/4.;
+    math::clamp_ordered(3.,-1.,2.);
+    math::det_min(1.,-2.);
+    let _=math::canonical_quat(Quat{x:f32::INFINITY,..Quat::IDENTITY});
+    let _=math::joint_coefficients(h,1.,0.25/h,1.);
     for (length,freq,damp) in [(1.,20.,0.),(0.,0.,0.),(-1.,30.,1.),(1.,90.,0.),
         (f32::NAN,0.,1.),(1.,1.,f32::INFINITY),(1.,1.,f32::MAX)]{
         let _=math::joint_coefficients(h,length,freq,damp);
@@ -86,6 +100,10 @@ fn lanes_cases(){
     let (a,b)=(F([1.,0.,6.,0.]),F([2.,0.,3.,0.]));
     pack(46,a,b,m,bits(a.div_on(m,b)));
     let b=F([3.,-2.,5.,1.]);
+    pack(38,a,a,m,a.lt(a));
+    pack(36,a,a,m,a.ge(a));
+    pack(37,a,a,m,a.le(a));
+    pack(35,a,a,m,a.gt(a));
     for (i,y) in [bits(a+b),bits(a-b),bits(a*b),bits(a/b),bits(-a),a.gt(b),a.ge(b),a.le(b),a.lt(b),a.eq(b),
         and(bits(a),bits(b)),or(bits(a),bits(b)),not(bits(a))].into_iter().enumerate(){
         pack(i as u32+30,a,b,m,y);
@@ -118,6 +136,6 @@ fn capture_rows(n:usize,rows:&[[Option<usize>;2]]){
         dst.extend(b.order().iter().map(|&v|v as u32));
         dst.push(0);
         for k in 0..b.len(){dst.push(dst.last().unwrap()+b.batch(k).len() as u32);}
-        println!("pc_batch_test(bodies: {n}, count: {}, rows: b\"{}\", expected: b\"{}\")",rows.len(),bytes(&src),bytes(&dst));
+        println!("pc_batch_test(held: {}, bodies: {n}, count: {}, rows: b\"{}\", expected: b\"{}\")",b.held_bytes(),rows.len(),bytes(&src),bytes(&dst));
     }
 }

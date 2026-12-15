@@ -1,14 +1,27 @@
 import os, json, platform, subprocess, re, shutil, sys
 from pathlib import Path
+from startup import startup
+from recheck import joined, suite
 d = Path(os.environ["TMPDIR"])
 rust = Path(os.environ["RUST_TREE"])
 laser = os.environ["LASER"]
 tree = d/"tree"
 window = tree/"host/windows"
-results = dict(rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f", compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",host=platform.platform(),commands=[])
+def identify():
+    root = Path(laser).resolve().parent
+    compiler = subprocess.check_output(["git","-C",root,"rev-parse","HEAD"],text=True).strip()
+    rustc = subprocess.check_output(["rustc","--version"],text=True).strip()
+    assert rustc.startswith("rustc 1.100.1 "), rustc
+    return dict(rust=os.environ["EXACT3_PIN"],compiler=compiler,rustc=rustc,
+                host=platform.platform(),commands=[])
+
+
+results = identify()
+
+
 def run(*args, cwd=None, reject=False):
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    label=" ".join(map(str,args)).replace(laser,"laser").replace(str(d),"$TMPDIR")
+    label=" ".join(map(str,args)).replace(laser,"laser").replace(str(d),"$TMPDIR").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
     results["commands"].append([label,p.returncode])
     if bool(p.returncode)!=reject:
         print(p.stdout[-3000:])
@@ -33,13 +46,12 @@ vectors=re.findall(r"VECTOR (.*)",log)
 assert len(vectors)>=50
 Path("oracle/vectors.txt").write_text("\n".join(vectors)+"\n")
 results["vectors"]=len(vectors)
-def tests():
-    for i,vector in enumerate(vectors):
-        args=", ".join(k+": "+v for k,v in zip("event a b w h stale visible shows result_code x y".split(),vector.split(),strict=True))
-        yield f"@export_abi\npub fn test_win_{i}() -> bool:\n\treturn win_case({args})\n"
-code=Path("dispatch.lsrk").read_text()+Path("main.lsrk").read_text()
+samples = startup(window,tree,d,run)
+Path("oracle/startup.json").write_text(json.dumps(samples,indent=2)+"\n")
+results["startup"]=len(samples)
+code=joined()
 (d/"win.lsrk").write_text(code)
-replay=Path("oracle/replay.lsrk").read_text()+"\n".join(tests())
+replay=suite(vectors,samples)
 def check(source, reject=False):
     file=d/"cases.lsrk"
     file.write_text(source+replay)
@@ -52,6 +64,8 @@ results["rung1"]={"approved":build["lean_approved"],"residual":build["lean_total
 run(laser,"build",d/"cases.lsrk","--release","--lean","--target=wasm32","-o",d/"win.wasm")
 results["wasm"]=int(run("node","oracle/wasm.js",d/"win.wasm"))
 seeds=[("return 16","return 10"),("if not windows","if windows"),("prev==6 and leave","prev==5 and leave"),("return 11","return 10"),("flags&2","flags&4"),("return 12","return 10"),("return 18","return 10"),("a!=0","a==0"),("i32_to_f64(value)","i32_to_f64(0)")]
+seeds += [("cannot read ", "read "), ("usage:", "usage!"), ("rebuild ", "build "),
+          ("on Windows", "on Linux"), ("return 6+prev","return 5+prev")]
 for a,b in seeds:
     assert a in code
     check(code.replace(a,b),True)
@@ -62,6 +76,7 @@ original=(src/"lib.rs").read_text()
 shutil.copy("oracle/adapter/build.rs",window)
 shutil.copy("oracle/adapter/main.rs",src)
 shutil.copy(d/"win.rs",src/"bindings.rs")
+assert startup(window,tree,d,run)==samples
 log=cargo()
 results["integration"]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
 assert results["integration"]==4

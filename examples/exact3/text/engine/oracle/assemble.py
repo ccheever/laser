@@ -11,14 +11,14 @@ def assemble():
     tables = here / "vendor/tables"
     units = ("gen_lb", "gen_bidi", "gen_grapheme", "gen_script",
              "trie", "lb", "bidi", "grapheme", "script")
-    paths = [here / "vendor/base/002/text.lsrk",
+    paths = [here / "vendor/base/003/text.lsrk",
              *(tables / (name+".lsrk") for name in units),
              here / "shared.lsrk", here / "core/work.lsrk", here / "core/pages.lsrk",
              here / "core/grapheme.lsrk", here / "core/linebreak.lsrk"]
     source = "\n".join(re.sub('^from "shared.lsrk" import .*$', '', p.read_text(), flags=re.M)
                        for p in paths)
     # Only the adapter uses these typed calls. Rust supplies validated chars and str.
-    source = re.sub(r"^fn (te_grapheme_(?:step|advance|start|new)|te_work_due_chunk|te_break_(?:new|push|allows)|te_(?:push_)?token|te_lb_restore|te_lb_unpack|te_tokens_step|te_parts_(?:new|index|add|take)|te_page_charges|te_next_chunk|te_table_step)\(",
+    source = re.sub(r"^fn (te_grapheme_(?:step|advance|start|new)|te_work_due_chunk|te_break_(?:new|push|allows)|te_(?:push_)?token|te_lb_write|te_lb_restore|te_lb_unpack|te_tokens_step|te_parts_(?:new|index|last_index|add|take)|te_page_charges|te_next_chunk|te_table_step)\(",
                     r"@export_abi\npub fn \1(", source, flags=re.M)
     (scratch / "engine.lsrk").write_text(source)
     return source
@@ -26,3 +26,12 @@ def assemble():
 
 if __name__ == "__main__":
     assemble()
+
+
+def integrated():
+    """Use the same portable flow functions at the Rust ABI and in the joint build."""
+    from groups import fragment, members
+    source = assemble()
+    source += "\n".join(fragment(p) for p in members("flow"))
+    (scratch / "engine.lsrk").write_text(source)
+    return source

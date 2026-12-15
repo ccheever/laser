@@ -18,25 +18,36 @@ fn lc_intrinsic_step(edit cursor: Slice[u32], children, flags: u32) -> u32:
 
 fn lc_used(content,edges,minimum,maximum,size: i32, fixed,grows: bool) -> i32:
 	facets no_gc
-	let natural=lc_max(x: minimum,y: lc_min(x: maximum,y: lu_add(a: content,b: edges)))
-	if not fixed: return natural
-	if grows: return lc_max(x: size,y: natural)
-	return size
+	var m=lb_metrics_default()
+	m.edges_block=edges
+	m.min_block=minimum
+	m.max_block=maximum
+	m.size_block=size
+	m.has_size_block=lb_flag(fixed)
+	m.grows_block=lb_flag(grows)
+	return lb_metrics_used(m:,axis: 1,content:)
 
 @export_abi
 fn lc_intrinsic_finish(lower,upper,edges,minimum,maximum,size: i32, fixed,grows: bool, width: i32, preferred: bool, columns: u32, gaps: i32, edit result: Slice[i32]) -> bool:
 	facets no_gc
 	if result.len<2 or columns>65535: return false
+	// i32 constituents times a u16 count always fit in i64.
 	var count=as_i64(columns)
 	if count==0: count=1
 	let small=lc_max(x: 0,y: lu_sub(a: lower,b: edges))
 	let large=lc_max(x: 0,y: lu_sub(a: upper,b: edges))
-	var least=lu_narrow(as_i64(small)*count+as_i64(gaps))
+	var least=lu_narrow(as_i64(small)*%count+as_i64(gaps))
 	if preferred: least=lc_min(x: small,y: width)
-	let most=lu_narrow(as_i64(lc_max(x: large,y: width))*count+as_i64(gaps))
+	let most=lu_narrow(as_i64(lc_max(x: large,y: width))*%count+as_i64(gaps))
 	let lo=lc_used(content: least,edges:,minimum:,maximum:,size:,fixed:,grows:)
 	result[0]=lo
 	result[1]=lo
 	if not fixed:
 		result[1]=lc_used(content: lc_max(x: most,y: least),edges:,minimum:,maximum:,size:,fixed:,grows:)
 	return true
+
+// The tree must not be inspected on a zero-credit yield.
+@export_abi
+fn lc_inspect(cursor: Slice[u32],children,credit: u32) -> bool:
+	facets no_gc
+	return cursor.len>=4 and cursor[1]==0 and cursor[0]<children and credit!=0

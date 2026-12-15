@@ -1,12 +1,28 @@
 #!/bin/bash
 set -euo pipefail
-source "$LANE_ROOT/lane-env.sh"
+# Capture tools before putting the compiler shim on PATH.
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+export HOST_CLANG="${HOST_CLANG:-$(command -v clang)}"
+mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
+export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
+export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 cd "$(dirname "$0")"
-export here="$PWD" dir="$LANE_ROOT/scratch/spatial-run"
-mkdir -p "$dir/bin"
-ln -sf "$(command -v llvm-ar)" "$dir/bin/ar"
-export TMPDIR="$dir" PATH="$PWD/oracle:$dir/bin:$PATH" LASER_WASM_CC="$PWD/oracle/clang"
+export here="$PWD" dir="$CARGO_TARGET_DIR/spatial-run"
+mkdir -p "$dir"
+export TMPDIR="$dir" PATH="$PWD/oracle:$PATH" LASER_WASM_CC="$PWD/oracle/clang"
 export K_BINDINGS="$dir/abi/spatial.rs"
+if [[ ${1:-} == k-only ]]; then
+  mkdir -p "$dir/standalone"
+  cat $(cat modules) laws.lsrk >"$dir/standalone/spatial.lsrk"
+  python3 oracle/audit.py "$dir/standalone" spatial
+  "$LASER" build "$dir/standalone/spatial.lsrk" --lean --release --target=native64 --emit-abi "$dir/standalone/abi" --static-lib "$dir/standalone/libspatial.a"
+  exit
+fi
+export RUST_TREE="${RUST_TREE:?Set RUST_TREE to the Exact3 reference checkout}"
+export RUST_TREE="$(cd "$RUST_TREE" && pwd)"
+export K_PIN="${K_PIN:-${LASER_PIN:?Set K_PIN or LASER_PIN to the compiler revision}}"
+rustc --version >"$dir/rustc-version"
+grep -q '^rustc 1\.100\.1 ' "$dir/rustc-version"
 source oracle/rust.sh >"$dir/harvest.log"
 cat "$dir/harvest.log"
 src="$dir/spatial.lsrk"
@@ -15,12 +31,24 @@ cat $(cat modules) >"$src"
 "$LASER" build "$src" --lean --release --target=native64 --emit-abi "$dir/abi" --static-lib "$dir/libspatial.a" --json >"$dir/native.json"
 driver=main
 if [[ ${1:-} == bench ]]; then driver=bench; fi
-(cd "$LANE_ROOT/rust/game"; rustc --edition 2021 -O -C overflow-checks=yes "${deps[@]}" "$here/oracle/$driver.rs" -L "native=$dir" -l static=spatial -o "$dir/$driver")
-if [[ $driver == bench ]]; then /usr/bin/time -l "$dir/bench"; exit; fi
+(cd "$RUST_TREE/game"; rustc --edition 2021 -O -C overflow-checks=yes "${deps[@]}" "$here/oracle/$driver.rs" -L "native=$dir" -l static=spatial -o "$dir/$driver")
+if [[ $driver == bench ]]; then
+  if [[ $(uname -s) == Darwin ]]; then command time -l "$dir/bench"
+  else command time -v "$dir/bench"; fi
+  exit
+fi
 "$dir/main" "$dir/vectors" | tee "$dir/oracle.log"
 source oracle/examples.sh
+source oracle/rounds.sh
+source oracle/front.sh
+source oracle/policy.sh
+source oracle/exact.sh
+source oracle/meter.sh
+bash -eu -o pipefail oracle/graph_store.sh
+bash -eu -o pipefail oracle/table.sh
 source oracle/large.sh
 bash -eu -o pipefail oracle/fallback.sh
+source oracle/swarm.sh
 bash -eu -o pipefail oracle/runs.sh
 bash -eu -o pipefail oracle/run_native.sh
 bash -eu -o pipefail oracle/run_mutate.sh
@@ -48,4 +76,13 @@ bash -eu -o pipefail oracle/portable.sh && bash -eu -o pipefail oracle/mutations
 wait "$supplement" || status=1
 if [[ $status != 0 ]]; then exit 1; fi
 bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"
+python3 oracle/audit.py "$dir" spatial examples runs group0 group1 digest ticks0 ticks1 portable additional narrow persistent table_check rounds_check front_check policy_check swarm_check exact_check meter_check
+source oracle/layer_cases.sh
+bash -eu -o pipefail oracle/sqrt.sh
+cat $(cat modules) laws.lsrk roots.lsrk oracle/boundaries.lsrk >"$dir/boundaries.lsrk"
+"$LASER" test "$dir/boundaries.lsrk" --target=native64 2>&1 | tee "$dir/boundaries.log"
+python3 oracle/audit.py "$dir" boundaries
+sed 's/if kind==3: edge=/if kind!=3: edge=/' "$dir/boundaries.lsrk" >"$dir/cycle_mutant.lsrk"
+if "$LASER" test "$dir/cycle_mutant.lsrk" >"$dir/cycle_mutant.log" 2>&1; then exit 1; fi
+grep 'FAIL test_space_root_schedule' "$dir/cycle_mutant.log"
 python3 oracle/evidence.py "$dir"

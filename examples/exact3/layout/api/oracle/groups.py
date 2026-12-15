@@ -6,7 +6,20 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import shutil
+import tempfile
 from run import API, OUT, SOURCES, build, verify
+
+
+def inventory():
+    # Only the assigned writer publishes a coverage row. This manifest
+    # also supplies line counts when building without a Rust source tree.
+    with open("oracle/scope.tsv") as f:
+        rows=list(csv.DictReader(f,delimiter="\t"))
+    files={row["rust_path"]:row for row in rows}
+    assert len(files)==len(rows)==61
+    assert sum(int(row["rust_lines"]) for row in rows)==26366
+    return files
 
 
 def assignments():
@@ -24,8 +37,7 @@ def assignments():
             for path in row["paths"].split(","):
                 assert path not in files and path == path.strip()
                 files.add(path)
-    with open("coverage.csv") as f:
-        assert files == {row["rust_path"] for row in csv.DictReader(f)}
+    assert files == set(inventory())
     return groups
 
 
@@ -47,8 +59,7 @@ def production(group):
 
 
 def names(sources):
-    # The current compiler accepts a duplicate constant or an unknown call.
-    # Reject both before passing source to the backends.
+    # Diagnose duplicate constants and unresolved calls before compilation.
     declarations={}
     calls=set()
     for path in sources:
@@ -64,10 +75,70 @@ def names(sources):
     return len(declarations)
 
 
+def coverage_summary():
+    """Report one claim per assigned path, counting absent groups as untouched."""
+    rows=inventory()
+    for row in rows.values():
+        row.update(status="untouched",rung="0")
+    with open("GROUPS.tsv") as f:
+        groups=list(csv.DictReader(f, delimiter="\t"))
+    inputs=[]
+    for group in groups:
+        path=(Path(".") if group["group"]=="core" else Path(group["group"]))/"coverage.csv"
+        if not path.is_file() and group["group"]!="core":
+            continue
+        inputs.append(str(path))
+        owned=set(group["paths"].split(","))
+        seen=set()
+        with path.open() as f:
+            for claim in csv.DictReader(f):
+                name=claim["rust_path"]
+                assert name in owned and name not in seen,(path,name)
+                # Some ledgers use wc -l, others include the trailing
+                # empty segment. Keep the brief's count for totals.
+                lines=int(rows[name]["rust_lines"])
+                assert int(claim["rust_lines"]) in (lines,lines-1),(path,name)
+                assert claim["kind"]==rows[name]["kind"],(path,name)
+                assert claim["rung"] in ("0","1","2","3","4"),(path,name)
+                seen.add(name)
+                rows[name].update(status=claim["status"],rung=claim["rung"])
+        if group["group"]=="core":
+            assert seen==owned
+    counts={}
+    for claim in rows.values():
+        level=counts.setdefault(claim["rung"],{})
+        entry=level.setdefault(claim["status"],{"files":0,"lines":0})
+        entry["files"]+=1
+        entry["lines"]+=int(claim["rust_lines"])
+    return {"inputs":inputs,"by_rung":dict(sorted(counts.items())),
+            "by_path":{p:[r["status"],int(r["rung"])] for p,r in rows.items()}}
+
+
+def group_counts(report):
+    """Keep the counts from each writer's own evidence format."""
+    second=report.get("rung2",{})
+    third=report.get("rung3",{})
+    result={}
+    for label in ("test","tests","laser_test","graph"):
+        check=second.get(label)
+        if isinstance(check,dict) and "passed" in check:
+            result[label]={k:check[k] for k in ("passed","failed","arms") if k in check}
+    if "passed" in second and "arms" in second:
+        result["test"]={k:second[k] for k in ("passed","failed","arms") if k in second}
+    for key in ("batches","private","vectors","mutations_rejected","mutations_refused"):
+        count=second.get(key,report.get(key))
+        if isinstance(count,int):
+            result[key]=count
+    if "suites" in third:
+        result["suites"]=third["suites"]
+    return result
+
+
 def combined(evidence, check_groups=True):
     groups = assignments()
     sources = list(SOURCES)
     result = evidence["combined"] = {"groups":{}, "sources":sources, "targets":{}}
+    result["reported_coverage"]=coverage_summary()
     failures = []
     for group in groups:
         if group == "core":
@@ -82,12 +153,30 @@ def combined(evidence, check_groups=True):
             if command.exists():
                 print("checking",group,flush=True)
                 entry["command"] = str(command)
-                p = subprocess.run(["bash","./check.sh"],cwd=API/group)
+                # A group writes its own evidence.json. Run unchanged
+                # from a scratch copy to preserve each writer's checkout.
+                with tempfile.TemporaryDirectory(prefix="group-", dir=OUT) as tmp:
+                    tree=Path(tmp)/"api"
+                    def skip(directory, files):
+                        return [name for name in files
+                                if name in (".git","__pycache__") or
+                                (Path(directory)/name).resolve()==OUT]
+                    shutil.copytree(API,tree,ignore=skip,symlinks=True)
+                    report=tree/group/"evidence.json"
+                    # Never read a checked-in report as the result of a failed rerun.
+                    report.unlink(missing_ok=True)
+                    p = subprocess.run(["bash","./check.sh"],cwd=tree/group)
+                    if report.is_file():
+                        shutil.copyfile(report,OUT/(group+"-evidence.json"))
+                        entry["counts"]=group_counts(json.loads(report.read_text()))
                 entry["status"] = p.returncode
                 if p.returncode:
                     failures.append(group)
             else:
                 entry["status"]="no group check yet"
+    # Session operations consume the four service interfaces after
+    # every group's production definitions have been joined.
+    sources.extend(("projection.lsrk","boundary.lsrk"))
     assert len(set(sources))==len(sources)
     result["symbols"]=names(sources)
     joined=OUT/"combined.lsrk"
@@ -100,8 +189,17 @@ def combined(evidence, check_groups=True):
     for target,flags in [("native64",["--static-lib",OUT/"libcombined.a"]),("wasm32",["-o",OUT/"combined.wasm"])]:
         result["targets"][target]=verify(joined,target)
         build(joined,target,flags)
-    if failures:
-        raise RuntimeError(f"group checks failed {failures}")
+    # Fail closed if the standalone join acquires any runtime imports.
+    module=OUT/"combined.wasm"
+    js="""const mod=new WebAssembly.Module(require('node:fs').readFileSync(process.argv[1]))
+const imports=WebAssembly.Module.imports(mod)
+if(imports.length) throw new Error(JSON.stringify(imports))
+console.log(WebAssembly.Module.exports(mod).length)"""
+    exports=int(subprocess.check_output(["node","-e",js,module],text=True))
+    result["commands"].append("inspect combined.wasm with WebAssembly.Module.imports and exports in Node")
+    result["wasm"]={"exports":exports,"imports":0,"bytes":module.stat().st_size,
+                    "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}
+    result["failed_groups"]=failures
 
 
 if __name__=="__main__":

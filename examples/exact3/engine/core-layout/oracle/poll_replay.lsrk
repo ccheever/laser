@@ -1,0 +1,92 @@
+fn cl_poll_case(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var value: FixedArray[u8, 8192]=fixed_new()
+	var old: FixedArray[u8, 8193]=fixed_new()
+	let len=src[0]
+	let mode=src[1]
+	var oldlen=len
+	for i in 0..<len:
+		value[i]=97
+		old[i]=97
+	if mode==0: oldlen=0
+	if mode==2 and len!=0: old[0]=98
+	if mode==3 and len!=0: old[len-1]=98
+	if mode==4:
+		old[len]=99
+		oldlen+=1
+	var state: FixedArray[u32, 6]=fixed_new()
+	var hist: FixedArray[u32, 260]=fixed_new()
+	var part: FixedArray[u8, 4096]=fixed_new()
+	var offset: u32=0
+	var copying=false
+	var p: u32=0
+	while p<dst.len:
+		let result=cl_edit_poll(value: value.as_slice().take(len), previous: old.as_slice().take(oldlen), has_previous: mode!=0, pending: p!=0, copying:, same_call: true, same_arguments: true, compared: offset)
+		offset=as_u32(result)
+		let action=as_u32(result>>32)
+		if action>6: return 7
+		var status: u32=0
+		if action==1: status=1
+		if action==2: status=2
+		if action>=3: copying=true
+		if action==3 or action>=5:
+			let done=cl_copy_edit(value: value.as_slice().take(len), grid: src[2]!=0 and action!=3, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())
+			if done>1: return 9
+			if done==1: status=2
+		dst[p]=status
+		dst[p+1]=0
+		dst[p+2]=0
+		if status==0:
+			dst[p+1]=offset
+			if copying==true: dst[p+2]=1+state[0]
+		if status==2:
+			dst[p+1]=state[0]
+			dst[p+2]=state[5]
+		p+=3
+		if status!=0:
+			if p!=dst.len: return 1
+			return 0
+	return 2
+
+pub fn test_cl_text_identity() -> bool:
+	facets fuel
+	if cl_edit_poll(value: b"a", previous: b"", has_previous: false, pending: true, copying: true, same_call: false, same_arguments: true, compared: 0)!=30064771072: return false
+	if cl_edit_poll(value: b"a", previous: b"", has_previous: false, pending: true, copying: false, same_call: true, same_arguments: false, compared: 0)!=30064771072: return false
+	if cl_edit_poll(value: b"a", previous: b"", has_previous: false, pending: false, copying: true, same_call: true, same_arguments: true, compared: 0)!=30064771072: return false
+	if cl_edit_poll(value: b"a", previous: b"a", has_previous: true, pending: true, copying: false, same_call: true, same_arguments: true, compared: 2)!=30064771072: return false
+	return cl_edit_poll(value: b"", previous: b"", has_previous: false, pending: false, copying: false, same_call: true, same_arguments: true, compared: 0)==8589934592
+
+pub fn test_cl_summary_schedule() -> bool:
+	facets fuel
+	if cl_summary(stage: 0, left: 1, grid: true, live: true, caption: true, eligible: true, needs_copy: true, done: false, key: false)!=1: return false
+	if cl_summary(stage: 0, left: 0, grid: true, live: true, caption: true, eligible: true, needs_copy: true, done: false, key: false)!=0: return false
+	if cl_summary(stage: 0, left: 1, grid: false, live: true, caption: true, eligible: true, needs_copy: true, done: false, key: false)!=0: return false
+	if cl_summary(stage: 1, left: 0, grid: true, live: false, caption: false, eligible: false, needs_copy: false, done: false, key: false)!=2: return false
+	if cl_summary(stage: 2, left: 0, grid: true, live: true, caption: false, eligible: true, needs_copy: true, done: false, key: false)!=3: return false
+	if cl_summary(stage: 2, left: 0, grid: true, live: true, caption: true, eligible: true, needs_copy: true, done: false, key: false)!=0: return false
+	if cl_summary(stage: 2, left: 0, grid: true, live: false, caption: false, eligible: true, needs_copy: true, done: false, key: false)!=0: return false
+	if cl_summary(stage: 2, left: 0, grid: true, live: true, caption: false, eligible: false, needs_copy: true, done: false, key: false)!=0: return false
+	if cl_summary(stage: 2, left: 0, grid: true, live: true, caption: false, eligible: true, needs_copy: false, done: false, key: false)!=0: return false
+	if cl_summary(stage: 3, left: 0, grid: true, live: false, caption: false, eligible: false, needs_copy: false, done: false, key: false)!=4: return false
+	if cl_summary(stage: 4, left: 0, grid: true, live: false, caption: false, eligible: false, needs_copy: false, done: false, key: false)!=3: return false
+	if cl_summary(stage: 4, left: 0, grid: true, live: false, caption: false, eligible: false, needs_copy: false, done: true, key: false)!=5: return false
+	if cl_summary(stage: 5, left: 0, grid: true, live: false, caption: false, eligible: false, needs_copy: false, done: false, key: false)!=6: return false
+	if cl_summary(stage: 5, left: 0, grid: true, live: false, caption: false, eligible: false, needs_copy: false, done: false, key: true)!=7: return false
+	if cl_summary(stage: 7, left: 1, grid: true, live: false, caption: false, eligible: false, needs_copy: false, done: false, key: false)!=1: return false
+	if cl_summary(stage: 7, left: 0, grid: true, live: false, caption: false, eligible: false, needs_copy: false, done: false, key: false)!=0: return false
+	return true
+
+pub fn test_cl_text_requests() -> bool:
+	if cl_text_work(mode: 0, bytes: 0, entries: 0, present: false, grid: false)!=false: return false
+	if cl_text_work(mode: 0, bytes: 1, entries: 0, present: false, grid: false)!=true: return false
+	if cl_text_work(mode: 1, bytes: 2, entries: 0, present: true, grid: true)!=false: return false
+	if cl_text_work(mode: 1, bytes: 2, entries: 1, present: true, grid: true)!=true: return false
+	if cl_text_work(mode: 1, bytes: 2, entries: 1, present: true, grid: false)!=false: return false
+	if cl_text_work(mode: 2, bytes: 3, entries: 0, present: true, grid: false)!=true: return false
+	if cl_text_work(mode: 2, bytes: 3, entries: 1, present: true, grid: false)!=false: return false
+	if cl_text_work(mode: 2, bytes: 0, entries: 0, present: false, grid: false)!=false: return false
+	if cl_text_work(mode: 3, bytes: 0, entries: 0, present: false, grid: true)!=false: return false
+	if cl_text_work(mode: 3, bytes: 0, entries: 0, present: true, grid: false)!=false: return false
+	if cl_text_work(mode: 3, bytes: 0, entries: 0, present: true, grid: true)!=true: return false
+	if cl_text_work(mode: 4, bytes: 0, entries: 0, present: true, grid: true)!=false: return false
+	return true

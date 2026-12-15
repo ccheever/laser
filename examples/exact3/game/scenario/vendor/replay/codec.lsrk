@@ -1,28 +1,342 @@
 const GR_MAX_CAPSULE_BYTES: u64=16777216
 const GR_MAGIC: Slice[u8]=b"EX3CAP04"
 
-// Scan the entire envelope before interpreting a single part. Unknown
-// optional facts participate in the digest in their original positions.
+// Offset zero requests the magic. Subsequent calls borrow exactly one
+// payload. Preserve the failing Reader's offset for nested decode errors.
+@export_abi
+pub fn gr_next(src: Slice[u8], at: u32, suffix, unchecked: bool) -> GrSpan:
+	var p=GrSpan(code: 901, detail: 0, at: src.len, tag: 0, required: 0, body: 0, end: 0)
+	if as_u64(src.len)>GR_MAX_CAPSULE_BYTES:
+		p.code=900
+		return p
+	if at==0:
+		if src.len<8: return p
+		p.code=0
+		if not gd_match(src:, pat: GR_MAGIC, at: 0): p.code=902
+		p.end=8
+		return p
+	if at>src.len or src.len-at<3: return p
+	p.tag=as_u32(src.read_u16_le(at))
+	p.required=as_u32(src[at+2])
+	if p.required>1:
+		p.detail=1
+		p.at=at+2
+		return p
+	if src.len-at<7: return p
+	p.body=at+7
+	let n=src.read_u32_le(at+3)
+	if n>src.len-p.body: return p
+	p.end=p.body+n
+	if p.tag==255:
+		if p.end!=src.len and not suffix:
+			p.code=903
+			return p
+		if p.required==0:
+			p.code=904
+			return p
+		if n!=8:
+			p.at=n
+			if n>8:
+				p.at=8
+				p.detail=2
+			return p
+		if not unchecked and src.read_u64_le(p.body)!=gr_digest(src.take(at)):
+			p.code=904
+			return p
+	p.code=0
+	return p
+
 @export_abi
 pub fn gr_envelope(src: Slice[u8]) -> u32:
-	if as_u64(src.len)>GR_MAX_CAPSULE_BYTES: return 900
-	if src.len<8: return 901
-	if not gd_match(src:, pat: GR_MAGIC, at: 0): return 902
+	var p=gr_next(src:, at: 0, suffix: false, unchecked: false)
+	if p.code!=0: return p.code
+	for i in 0..<src.len:
+		if p.end==src.len: break
+		p=gr_next(src:, at: p.end, suffix: false, unchecked: false)
+		if p.code!=0 or p.tag==255: return p.code
+	return 905
+
+@export_abi
+pub fn gr_count(count: u32, left, least: u64) -> u32:
+	if count==0: return 0
+	if least==0: return 956
+	if as_u64(count)>left/least: return 929
+	return 0
+
+@export_abi
+pub fn gr_parts() -> GrParts:
+	return GrParts(headers: 0, recording: 0, hashed: 0, emitted: 0, crash: 0, pending: 0, code: 0, action: 0)
+
+// recording 0 precedes the first tick, 1 accepts facts, 2 follows a chain.
+// Action 0 skips an optional extension. All other actions are wire tags.
+@export_abi
+pub fn gr_part(s: GrParts, tag: u32, required: bool, length: u32) -> GrParts:
+	var p=s
+	p.action=tag
+	if tag>=1 and tag<=13 and s.recording==0:
+		let bit=as_u32(1)<<tag
+		if not required or (s.headers&bit)!=0:
+			p.code=906
+			if tag==12: p.code=911
+		else:
+			p.headers=s.headers|bit
+		return p
+	if tag==20 and required:
+		p.recording=1
+		p.hashed=0
+		p.emitted=0
+		return p
+	let frame=(tag>=21 and tag<=25) or (tag>=256 and tag<=511)
+	if frame and required and s.recording==1:
+		if tag==23:
+			if s.hashed!=0: p.code=908
+			p.hashed=1
+		if tag==24:
+			if s.emitted!=0: p.code=908
+			p.emitted=1
+		if tag==25: p.recording=2
+		return p
+	if tag==30 and not required: return p
+	if tag==41 and required and length==0 and s.crash==0:
+		p.crash=1
+		return p
+	if tag==40 and not required and s.crash!=0 and s.pending==0:
+		p.pending=1
+		return p
+	if tag==255: return p
+	if required or frame or (tag>=1 and tag<=13) or tag==20 or tag==30 or tag==40 or tag==41:
+		p.code=911
+	p.action=0
+	return p
+
+@export_abi
+pub fn gr_frame_data(src: Slice[u8], tag: u32, tick: u64, contacts: bool) -> GrFrame:
+	var frame=GrFrame(ordinal: 0, events: 0, code: 901, at: src.len)
+	if src.len<12: return frame
+	frame.ordinal=src.read_u64_le(0)
+	let n=src.read_u32_le(8)
+	let code=gr_count(count: n, left: as_u64(src.len-12), least: 17)
+	if code!=0:
+		frame.code=code
+		frame.at=8
+		return frame
+	var r=gd_reader()
+	r.pos=12
+	var invalid: u32=0
+	if n==0 and tag!=40: invalid=913
+	for i in 0..<n:
+		frame.at=r.pos
+		if gr_event(edit r:, data: src, contacts:)!=0: return frame
+		if tag!=40 and (r.tag!=tag or r.ty<tick): invalid=914
+		if tag==40 and r.ty<tick: invalid=918
+		frame.events=i+1
+	frame.at=r.pos
+	if r.pos==src.len: frame.code=invalid
+	return frame
+
+// Reserve tag, required flag and payload together. Failure publishes nothing.
+@export_abi
+pub fn gr_write_part(edit dst: Slice[u8], pos, tag: u32, required: bool, payload: Slice[u8]) -> u32:
+	if tag>65535 or pos>dst.len: return GD_NONE
+	if as_u64(payload.len)+7>as_u64(dst.len-pos): return GD_NONE
+	let flag=gd_put(edit dst:, at: pos, kind: 2, bits: as_u64(tag))
+	dst[flag]=0
+	if required: dst[flag]=1
+	return gd_bytes(edit dst:, at: flag+1, src: payload, text: false)
+
+@export_abi
+pub fn gr_encode(edit dst: Slice[u8], parts: Slice[u8]) -> u32:
+	if as_u64(parts.len)+23>as_u64(dst.len): return GD_NONE
+	let start=gd_copy(edit dst:, at: 0, src: GR_MAGIC)
+	let end=gd_copy(edit dst:, at: start, src: parts)
+	let hash=gr_digest(dst.take(end))
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	let n=gd_put(edit dst: bytes.as_mut_slice(), at: 0, kind: 4, bits: hash)
+	return gr_write_part(edit dst:, pos: end, tag: 255, required: true, payload: bytes.as_slice())
+
+// A structural scan leaves simulation-specific save admission, rehashing
+// and schema comparison to their respective owners. Report tag and count
+// faults before record-order faults, as in the two-stage reader.
+@export_abi
+pub fn gr_structure(src: Slice[u8]) -> u32:
+	let envelope=gr_envelope(src)
+	if envelope!=0: return envelope
+	var p=gr_parts()
+	var tick: u64=0
+	var start: u64=0
+	var end: u64=0
+	var every: u64=0
 	var at: u32=8
+	var unordered=false
+	var order: u32=0
+	var ordinal: u64=0
+	var framed=false
+	var chained: u64=0
+	var anchors: u64=0
 	for i in 0..<src.len:
 		if at==src.len: break
-		if src.len-at<7: return 901
-		let tag=src.read_u16_le(at)
-		let flag=src[at+2]
-		if flag>1: return 901
+		let tag=as_u32(src.read_u16_le(at))
 		let n=src.read_u32_le(at+3)
-		let body=at+7
-		if n>src.len-body: return 901
-		if tag==255:
-			if body+n!=src.len: return 903
-			if flag==0: return 904
+		let tail=src.tail(at+7)
+		let payload=tail.take(n)
+		let last=p
+		p=gr_part(s: p, tag:, required: src[at+2]!=0, length: n)
+		if p.code!=0: return p.code
+		at=at+7+n
+		if tag==1 and n!=16: return 901
+		if tag==4 and n!=4: return 901
+		if tag==5 or tag==6 or (tag>=8 and tag<=11) or tag==13 or tag==20 or (tag>=23 and tag<=25):
 			if n!=8: return 901
-			if src.read_u64_le(body)!=gr_digest(src.take(at)): return 904
-			return 0
-		at=body+n
-	return 905
+		if tag==8: start=payload.read_u64_le(0)
+		if tag==9: end=payload.read_u64_le(0)
+		if tag==10: every=payload.read_u64_le(0)
+		if tag==20 or tag==255:
+			if last.recording!=0 and order==0:
+				order=gr_interval_facts(start:, tick:, every:, frames: framed, hash: last.hashed!=0, emitted: last.emitted!=0, chain: chained)
+				if last.hashed!=0: anchors+=1
+			if tag==255: break
+			let t=payload.read_u64_le(0)
+			if last.recording!=0 and t<=tick: unordered=true
+			tick=t
+			if (t<start or t>=end) and order==0: order=918
+			framed=false
+			chained=0
+		if tag==25: chained=payload.read_u64_le(0)
+		if tag==21 or tag==22 or tag==40 or (tag>=256 and tag<=511):
+			var stamp=tick
+			if tag==40: stamp=end
+			let f=gr_frame_data(src: payload, tag:, tick: stamp, contacts: false)
+			if f.code==901 or f.code==929: return f.code
+			if tag!=40:
+				if framed and ordinal>=f.ordinal and order==0: order=918
+				ordinal=f.ordinal
+				framed=true
+			if order==0: order=f.code
+		if tag==30 and not gd_match(src: payload, pat: b"EXACT3GS", at: 0): return 909
+	if (p.headers&12286)!=12286: return 912
+	let code=gr_tick_range(start:, end:, every:)
+	if code!=0: return code
+	if unordered: return 917
+	if order!=0: return order
+	if anchors!=(end-start)/every: return 921
+	return 0
+
+// Cursor over the canonical part order. A frame request uses tag 21
+// as a placeholder. The tag in its GrFrameView is the actual wire tag.
+@export_abi
+pub fn gr_emit_start() -> GrEmit:
+	return GrEmit(tag: 1, required: 1, record_index: 0, frame: 0, save: 0, stage: 0)
+
+@export_abi
+pub fn gr_emit_next(s: GrEmit, c: GrCapsule, frames: u32, hashed, emitted: bool) -> GrEmit:
+	var q=s
+	if s.tag==0: return q
+	if s.stage==0:
+		if s.tag<13:
+			q.tag=s.tag+1
+			if q.tag==12 and c.saved==0: q.tag=13
+			return q
+		q.stage=1
+	else if s.stage==1:
+		if s.tag==21: q.frame=s.frame+1
+		if s.tag<=21 and q.frame<frames:
+			q.tag=21
+			return q
+		if s.tag<23 and hashed:
+			q.tag=23
+			return q
+		if s.tag<24 and emitted:
+			q.tag=24
+			return q
+		if s.tag<25 and hashed:
+			q.tag=25
+			return q
+		q.record_index=s.record_index+1
+		q.frame=0
+	else if s.tag==30:
+		q.save=s.save+1
+	if q.record_index<c.records:
+		q.tag=20
+	else if q.save<c.checkpoints:
+		q.stage=2
+		q.tag=30
+		q.required=0
+	else if q.stage<3 and c.crashed!=0:
+		q.stage=3
+		q.tag=41
+		q.required=1
+	else if q.stage<4 and c.pending!=0:
+		q.stage=4
+		q.tag=40
+		q.required=0
+	else:
+		q.tag=0
+	return q
+
+@export_abi
+pub fn gr_frame_open(src: Slice[u8], trust: bool) -> GrFrame:
+	var f=GrFrame(ordinal: 0, events: 0, code: 901, at: src.len)
+	if src.len<12: return f
+	f.ordinal=src.read_u64_le(0)
+	f.events=src.read_u32_le(8)
+	f.at=8
+	f.code=0
+	if not trust: f.code=gr_count(count: f.events, left: as_u64(src.len-12), least: 17)
+	return f
+
+@export_abi
+pub fn gr_wire_end(last: u32, trailing: bool) -> u32:
+	if last!=255 and not trailing: return 905
+	return 0
+
+@export_abi
+pub fn gr_header_at(s: GrParts, index: u32) -> u32:
+	if index>=12: return 0
+	var tag=index+1
+	if tag==12: tag=13
+	if (s.headers&(as_u32(1)<<tag))==0: return tag+65536
+	return tag
+
+// Only handles move, never checkpoint bytes. Count actual comparisons
+// separately from appends so the original bounded-work tests can observe
+// every merge. Equal keys are refused after the whole table is sorted.
+@export_abi
+pub fn gr_checkpoints(ticks: Slice[u64], edit order: Slice[u32], edit work: Slice[u32]) -> GrCheckpoints:
+	var q=GrCheckpoints(code: GD_NONE, comparisons: 0)
+	let n=ticks.len
+	if n>order.len or n>work.len: return q
+	for i in 0..<n:
+		order[i]=i
+	var width: u32=1
+	for pass in 0..<32:
+		if width>=n: break
+		var first: u32=0
+		for run in 0..<n:
+			if first>=n: break
+			var mid=n
+			if width<n-first: mid=first+width
+			var last=n
+			if width<n-mid: last=mid+width
+			var a=first
+			var b=mid
+			let stop=last
+			for i in first..<stop:
+				var take=b==last
+				if a<mid and b<last:
+					take=ticks[order[a]]<=ticks[order[b]]
+					q.comparisons=q.comparisons+1
+				if take:
+					work[i]=order[a]
+					a+=1
+				else:
+					work[i]=order[b]
+					b+=1
+			first=last
+		for i in 0..<n:
+			order[i]=work[i]
+		if width>=n-width: break
+		width=width*2
+	q.code=0
+	for i in 1..<n:
+		if ticks[order[i-1]]==ticks[order[i]]: q.code=910
+	return q

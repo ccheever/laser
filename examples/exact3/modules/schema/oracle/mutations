@@ -51,3 +51,131 @@ release_check	if ms_ord(s:, p: old+5)==4:	if ms_ord(s:, p: old+5)==3:
 release_check	let i=5-k	let i=4+k
 release_check	new grant	added grant
 release_check	implementation requires a new binary	implementation changed
+embed_mode_swift_module_alias	ExactModules	OtherModules
+embed_mode_xcframework_name	ms_variant(s:, p: 0)<2	ms_variant(s:, p: 0)<3
+symbol_ref_kind_tag	operation stream view published-value	operation stream view published
+symbol_ref_package_id	index: 1, edit dst:)	index: 2, edit dst:)
+symbol_ref_symbol_name	index: 2, edit dst:)	index: 1, edit dst:)
+artifact_kind_as_str	embed-framework extension main-executable	embed-framework extension main
+closure_error_display	(fix: $3)	(fix: $2)
+solve_closure	exact-release-compat-v1	exact-release-compat-v2
+solve_closure	module.closure.unknown-symbol	module.closure.unknown-sym
+solve_closure	module.closure.profile-refused	module.closure.profile-ignored
+solve_closure	if ios and ms_ord	if not ios and ms_ord
+solve_closure	requires non-empty config key	requires config key
+solve_closure	module.closure.unacknowledged-privilege	module.closure.privilege
+solve_closure	operation published-value stream view	operation published-value stream panel
+solve_closure	if dst[slice]==3:	if dst[slice]==2:
+export_declaration_json	newline: not local_doc, edit dst:	newline: false, edit dst:
+export_declaration_json	androidManifestFragments	androidManifestFragment
+export_declaration_json	invalid $0: 	broken $0: X
+export_declaration_json	requiredConfigKeys	requiredConfigurationKeys
+export_declaration_json	UsageDescription	UsageDescriptions
+export_declaration_json	targetRefusals	targetRefusal
+generate_build_server_json	exact-build-server	exact-build-services
+generate_js_mock_harness	createMock	makeMock
+generate_typescript_dts	Promise<	Async<
+generate_vocab_and_docs	## Views	## Components
+generate_kotlin	fun validate()	fun check()
+generate_swift6	public let authority:	public var authority:
+generate_rust	#[derive(Clone, Copy, Debug, PartialEq, Eq)]	#[derive(Clone, Copy, Debug)]
+generate_swift6_package	types of slices:	types for slices:
+generate_kotlin_package	both generate the declaration	both generate declaration
+generate_kotlin_package	both generate the file	both generate file
+generate_kotlin_package	is named twice	is repeated
+generate_swift6_package	its slices are	declared slices are
+reachable_types_is_empty	value: ms_num(s:, p: 5)==0	value: ms_num(s:, p: 5)!=0
+protocol_routes	if seen: return false	if seen: return true
+protocol_routes	or v[1]==47	or v[1]==48
+protocol_routes	or cp==35	or cp==36
+protocol_routes	if ms_case_cmp(s:, a: name, b: ms_get	if 1==0 and ms_case_cmp(s:, a: name, b: ms_get
+apple_access	media.microphone	media.sound
+apple_access	if fallback:	if false:
+apple_access	not ms_scheme_ok(s:, p:) or ms_browser(s:, p:)	not ms_scheme_ok(s:, p:) or false
+android_permissions	if s.read_u32_le(p)==1 or not ms_has_string	if s.read_u32_le(p)==1 and not ms_has_string
+android_permissions	and not ms_permission_exists	and ms_permission_exists
+parse_read	module has no exports	module needs exports
+parse_read	a stream needs positive capacity	a stream needs fixed capacity
+parse_read	expected once, replay-safe or coalesce-latest	expected replay
+parse_read	window_ms	window_size
+parse_read	incorrect module indentation	bad indentation
+parse_read	duplicate export	duplicate symbol
+parse_read	first declared at	first seen at
+interface	module import cycle	module cycle
+interface	interface only	interface undefined
+interface	ambiguous type	ambiguous name
+interface	exports no type	exports no name
+interface	app.json: add	app.json: include
+source_files	select one web entry file	pick a web entry
+source_files	node_modules	modules_old
+source_files	invalid provider source	bad provider source
+source_files	b".gradle"	b".gradlex"
+child	expected a regular file	expected a file
+mac_framework_alias	invalid versioned framework alias	wrong framework alias
+mac_framework_alias	Versions/Current/	Versions/Latest/
+add_sources	needs a $1 implementation	needs a new $1 implementation
+add_sources	b"scan:"	b"read:"
+load	if ms_flag(s:, row: support, col: 1): return 0	if ms_flag(s:, row: support, col: 1) or support!=MS_NONE: return 0
+declaration	shapeOrigins	shapeSources
+declaration	\x22defaults\x22	\x22values\x22
+target_as_str	tag: 101, index: ms_ord(s:, p: 0)	tag: 101, index: 0
+distribution_profile_as_str	tag: 102, index: ms_ord(s:, p: 0)	tag: 102, index: 0
+resource_key_new	ms_value(s:, p: ms_next(s:, p: 5)	ms_value(s:, p: 5
+schema_error_display	(fix: $3)	(help: $3)
+release_for	main-executable	main-binary
+release_for	b"unit:"	b"item:"
+release_for	b"access:"	b"grant:"
+release_for	b"pins:modules/Package.resolved"	b"pins:Package.resolved"
+release_for	if not ms_scheme_used	if ms_scheme_used
+release_for	\x22purposes\x22	\x22purpose\x22
+implementation	framework-alias	framework-link
+implementation	b"/SDK"	b"/SDK2"
+implementation	bytes[7-i]	bytes[6-i]
+swift_pins	duplicate Swift pin	repeated Swift pin
+swift_pins	missing Swift package identity	no Swift identity
+swift_pins	upper: false, edit dst: dst.tail_mut(n)	upper: true, edit dst: dst.tail_mut(n)
+inspect	local modules need an app.id	local modules need an id
+release	b"local/"	b"other/"
+release_json	newline: false	newline: true
+protocol_routes	EOF while parsing a list	EOF while parsing an array
+apple_access	trailing comma	extra comma
+android_permissions	number out of range	number too large
+interface	b" at line "	b" on line "
+module_schema_from_toml	duplicate key	repeated key
+module_schema_from_toml	\x22unattended\x22	\x22attended\x22
+module_schema_from_toml	if code==119: return ms_put(edit dst:, edit n:, v: b"16")	if code==119: return ms_put(edit dst:, edit n:, v: b"17")
+module_schema_from_toml	key with no value	key is empty
+protocol_schema_from_toml	if tag==27 and protocol and index==15	if tag==27 and protocol and index==16
+protocol_schema_from_toml	missing field \x60	absent field \x60
+protocol_schema_from_toml	b"protocol"	b"schema"
+inputs	if order!=0: return order	if order!=0: return -order
+release_for	b" (fix: "	b" (help: "
+parse_read	if kinds[j]==7:	if kinds[j]==6:
+parse_read	if end>first:	if end<first:
+parse_read	if k==11:	if k==12:
+module_schema_from_toml	let size=base_digits(bits: value, is_signed: true	let size=base_digits(bits: value+1, is_signed: true
+protocol_schema_from_toml	CoordinatorDecl SliceDecl ProviderDecl	CoordinatorDecl Selection ProviderDecl
+module_schema_from_toml	may only go between digits	may go anywhere
+protocol_schema_from_toml	if k==7 or k==8:	if k==7 or k==80:
+module_schema_from_toml	unexpected leading zero	leading zero rejected
+protocol_schema_from_toml	invalid binary number	invalid radix
+module_schema_from_toml	if kind!=5 and kind!=6:	if kind!=5 and kind==6:
+module_schema_from_toml	if carry>=radix: return 0	if carry>0: return 0
+module_schema_from_toml	if code==54: return ms_put	if code==53: return ms_put
+module_schema_from_toml	invalid time, expected minute	invalid time, expected month
+module_schema_from_toml	if child==0: return 53	if child==0: return 54
+module_schema_from_toml	cannot extend value of type	cannot append value of type
+module_schema_from_toml	if code==59: return ms_put	if code==62: return ms_put
+protocol_schema_from_toml	if code!=0: direct=true	if code!=0: direct=false
+protocol_schema_from_toml	if index!=0: child=e[child+11]	if index==0: child=e[child+11]
+protocol_schema_from_toml	if count>1:	if count>2:
+protocol_schema_from_toml	invalid length 0, expected struct variant PredicateTerm	invalid length 1, expected struct variant PredicateTerm
+protocol_schema_from_toml	and tape[parent+1]!=predicates: span=parent	and tape[parent+1]==predicates: span=parent
+parse_read	if depth>0 and kinds[depth-1]==6	if depth>0 and kinds[depth-1]==7
+parse_read	if old: opens[level]=pos+1	if old: opens[level]=pos
+parse_read	if cs_is_reserved(name):	if not cs_is_reserved(name):
+parse_read	a decimal number cannot have leading zeroes	a number has a leading zero
+parse_read	if s[start]>=128:	if s[start]>=127 and s[start]<128:
+parse_read	if mark>0 and s[mark-1]==44:	if mark>0 and s[mark-1]==45:
+parse_read	if level==128: return ms_type_depth	if level==127: return ms_type_depth
+parse_read	if depth==128: return ms_type_depth	if depth==127: return ms_type_depth

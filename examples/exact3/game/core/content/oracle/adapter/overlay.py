@@ -1,0 +1,244 @@
+"""Create a detached Cargo workspace. Only replace production bodies in scope."""
+from pathlib import Path
+import os, shutil
+group=Path(os.environ['GROUP'])
+reference=Path(os.environ['RUST_TREE'])
+root=Path.cwd()/'integrated'
+if not root.exists():
+    shutil.copytree(reference,root,symlinks=True)
+else:
+    shutil.copytree(reference/"game/core/src",root/"game/core/src",dirs_exist_ok=True)
+src=root/'game/core/src'
+here=group/'oracle/adapter'
+for file in ['pack.rs','command_value.rs']:
+    shutil.copyfile(here/file,src/'authoring'/file)
+with (src/'lib.rs').open('a') as f:
+    f.write("""
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod content_k {
+    #[link(name = "content",kind="static")]
+    extern "C" {}
+    include!(env!("CONTENT_ABI"));
+}
+""")
+def replace(file,start,end,body):
+    p=src/file
+    s=p.read_text()
+    i=s.index(start)
+    j=s.index(end,i+len(start))
+    p.write_text(s[:i]+body+s[j:])
+
+replace('authoring.rs','        /// The numeric leaf','        /// Lists a game','')
+replace('content.rs','    let mut h = Hasher::new();','\n}', '    crate::content_k::gc_content_hash(bytes).unwrap()')
+for file in (root/'game').rglob('*.rs'):
+    if 'tests' in file.parts or file.name.endswith('_tests.rs'):
+        assert file.read_bytes()==(reference/file.relative_to(root)).read_bytes()
+shutil.copyfile(here/'look_read.rs',src/'look_read.rs')
+replace('look_rows.rs','/// Typed values','/// An opaque host',(here/'rows.rs').read_text())
+replace('look_rows.rs','impl LookPart {','#[cfg(all(test, debug_assertions))]',(here/'part.rs').read_text())
+replace('look_rows.rs','        if let Some(previous)','        self.0.push','')
+replace('look_rows.rs','        if let Some(error) = readers.1.take()', '        Ok(readers)',"""
+        let ids=readers.0.iter().map(|r|r.0).collect::<Vec<_>>();
+        let duplicate=k::gc_content_readers(&ids).unwrap();
+        if duplicate!=0 {
+            return Err(no::look_type(readers.0[(duplicate>>32) as usize].2, readers.0[duplicate as u32 as usize].2));
+        }
+""")
+
+def sub(file,a,b,expected=1):
+    p=src/file
+    s=p.read_text()
+    assert s.count(a)==expected, a
+    p.write_text(s.replace(a,b))
+
+sub('look_rows.rs',", Option<Fragment>);",");")
+sub('content.rs','Hasher, OrderedMap','OrderedMap')
+sub('content.rs','Rc<RefCell<OrderedMap<u64, Rc<[u8]>>>>','Rc<RefCell<Source>>')
+sub('content.rs','RefCell::new(OrderedMap::new())','RefCell::new(Source::default())')
+sub('content.rs','use crate::registry','use crate::content_k as k;\nuse crate::registry')
+replace('content.rs','    /// Each digest','    #[cfg(debug_assertions)]\n    #[doc(hidden)]\n    pub fn add_seeded','}\n'+(here/'source.rs').read_text()+'\nimpl Content {\n')
+for spaces in [20,16]:
+    prefix='.get(&digest)\n'+' '*spaces
+    sub('content.rs',prefix+'.cloned()',prefix+'.map(Rc::<[u8]>::from)')
+replace('content.rs','        let mut seen = crate::data::OrderedSet','\n    }\n    Ok(())',"""
+        let s=source.0.borrow();
+        let digests=digests.collect::<Vec<_>>();
+        let mut seen=vec![0;s.directory.len()/6];
+        if k::gc_content_check_bytes(&s.directory,&digests,&mut seen).unwrap()!=0 {
+            return Err(content_limit());
+        }
+""")
+sub('content.rs','if !trust && encoded.as_bytes() != &*bytes {','if k::gc_content_canonical(&bytes,encoded.as_bytes(),trust).unwrap()!=0 {')
+sub('look_rows.rs','if data::encode(&value) != bytes {','if k::gc_content_canonical(bytes,&data::encode(&value),false).unwrap()!=0 {')
+replace('authoring.rs','            let mut h = Hasher::new();','\n        }',"""
+            crate::content_k::gc_authoring_description_digest(&self.content_encoding(true)).unwrap()""")
+replace('authoring.rs','            let mut bytes = data::encode(self);','\n        }',"""
+            let encoded=self.content_encoding(true);
+            let mut bytes=vec![0;encoded.len()+8];
+            let n=crate::content_k::gc_authoring_description_export(&encoded,&mut bytes).unwrap();
+            assert_eq!(n as usize,bytes.len());
+            bytes""")
+sub('authoring.rs','Field, Fields, Hasher, Shape','Field, Fields, Shape')
+(src/'authoring/projection.rs').write_text((here/'description.rs').read_text()+(here/'encode.rs').read_text())
+sub('authoring.rs','mod command_value;', 'mod command_value;\nmod projection;')
+replace('authoring.rs','            let mut d = self.clone();','\n        }',"""
+            crate::content_k::gc_authoring_description_digest(&self.content_encoding(false)).unwrap()""")
+
+# Project the source listing without inspecting a game value or calling
+# a parameter probe. The diagnostic renderer uses the K witness index.
+replace('authoring.rs','        for (role, shape, _, path, _) in &listed[2..]', '\n    }\n\n    pub(super) fn describe', """
+        let mut words=Vec::new();
+        let mut text=Vec::new();
+        for (role,shape,_,path,_) in &listed[2..] {
+            let span=text.len() as u64 | ((path.len() as u64)<<32);
+            text.extend_from_slice(path.as_bytes());
+            words.extend([*role as u64,matches!(shape(),Shape::Record(_)) as u64,span,words.len() as u64]);
+        }
+        let status=crate::content_k::gc_authoring_describe(&words,&text).unwrap();
+        if status.code==0 {return Ok(());}
+        let (role,_,_,path,_)=listed[2+status.first as usize];
+        if status.code==1 {
+            Err(format!("`{path}` is listed as {} and is not a record; fix: list a record (a struct), or remove it from the game's `authoring::Authored`",what(role)))
+        } else {
+            Err(format!("`{path}` is listed twice as {}; fix: list it once in the game's `authoring::Authored`",what(role)))
+        }""")
+sub('authoring.rs','!self.tools.iter().any(|t| t.role == Role::Commands)',
+    'crate::content_k::gc_authoring_description_commands(&self.tools.iter().map(|t|t.role as u32).collect::<Vec<_>>()).unwrap()')
+sub('authoring.rs','let at = 2 * (c.class != Class::Saved) as usize + (c.writer == By::Engine) as usize;',
+    'let at=crate::content_k::gc_content_sort((c.class!=Class::Saved) as u32,c.writer==By::Engine,false).unwrap() as usize;')
+replace('authoring.rs','            let found = self.nodes.iter().position','\n        }',"""
+            let mut raw=Vec::new();
+            let mut ends=Vec::new();
+            for held in &self.nodes {
+                raw.extend(data::encode(held));
+                ends.push(u32::try_from(raw.len()).unwrap());
+            }
+            let i=crate::content_k::gc_content_intern(&raw,&data::encode(&node),&ends).unwrap();
+            if i as usize==self.nodes.len(){self.nodes.push(node);}
+            i""")
+
+# Typed resources live in the host Rc table. The flattened handles let K
+# order edits and choose which payload can be reused across a restored log.
+replace('content.rs','        let position = self.queued.partition_point','\n        self.queued.insert',"""
+        let mut table=Vec::with_capacity((self.queued.len()+1)*5);
+        for (t,v) in &self.queued { table.extend([t.0,v.slot as u64,v.digest,v.slot as u64,0]); }
+        table.resize(table.len()+5,0);
+        let position=k::gc_content_enqueue(&mut table,0,self.queued.len() as u32,at.0,value.slot as u64,value.digest,value.slot as u32,0).unwrap() as usize;""")
+replace('content.rs','            let mut values = OrderedMap::new();','            Ok(Rc::new(session))',"""
+            let mut handles=vec![];
+            let mut values=vec![];
+            for v in initial {
+                let id=schema.resources[v.slot].id;
+                if schema.registration.initialisers.iter().any(|i|i.id==id && i.supplied) {
+                    handles.extend([0,id,v.digest,v.slot as u64,0]);
+                    values.push(v.clone());
+                }
+            }
+            for (tick,id,digest) in pending.content() {
+                #[cfg(debug_assertions)]
+                let duplicate=session.source.2;
+                #[cfg(not(debug_assertions))]
+                let duplicate=false;
+                let index=k::gc_content_reuse(&handles,id,digest,duplicate).unwrap();
+                let value=if index==u32::MAX {
+                    let v=resolve_edit(schema,work,Some(&session.source),id,digest)?;
+                    handles.extend([tick.0,id,v.digest,v.slot as u64,0]);
+                    values.push(v.clone());
+                    v
+                } else {values[index as usize].clone()};
+                session.queued.push_back((tick,value));
+            }
+""")
+sub('content.rs','Fragment, OrderedMap, Reader','Fragment, Reader')
+replace('content.rs','            if session(&**value.as_ref().unwrap())','                let (_, value) = session.queued.pop_front()',"""
+            let ticks=session(&**value.as_ref().unwrap()).queued.iter().map(|(t,_)|t.0).collect::<Vec<_>>();
+            let due=k::gc_content_position(&ticks,world.tick).unwrap();
+            if due==0 {return;}
+            let session=session_mut(value);
+            for _ in 0..due {
+""")
+replace('content.rs','            session(&**s)\n                .queued','        }) {',"""
+            let queue=&session(&**s).queued;
+            let mut handles=Vec::with_capacity(queue.len()*5);
+            for (t,v) in queue {handles.extend([t.0,schema.resources[v.slot].id,v.digest,v.slot as u64,0]);}
+            let i=k::gc_content_reuse(&handles,id,digest,false).unwrap();
+            queue.get(i as usize)
+""")
+replace('content.rs','    let init = schema\n        .registration','    (init.make)(&(),',"""
+    let selected=schema.registration.initialisers.iter().find(|init|init.id==id);
+    let status=k::gc_content_gate(selected.is_some(),selected.is_some_and(|i|i.supplied),source.is_some(),true,true,true,true).unwrap();
+    let name=schema.name(id).unwrap_or("unknown");
+    match status {
+        496=>return Err(not_content(id,name)),
+        495=>return Err(computed(id,name)),
+        490=>return Err(source_required(id,name)),
+        _=>{}
+    }
+    let init=selected.unwrap();
+""")
+sub('look_read.rs','    let directory = if let Some(rows) = rows {\n        rows.directory()',
+    '''    let provider=k::gc_content_provider(false,rows.is_some(),bake.is_some(),false).unwrap();
+    let directory = if provider==3 {
+        rows.unwrap().directory()''')
+replace('look_read.rs','    if read.code != 0 {','\n}\nimpl GlobalOut',"""
+    let value=if read.code!=0 {None}
+        else if provider==3 {rows.unwrap().payload(read.slot)}
+        else {data::decode(bake.unwrap().rows[read.index as usize].2).ok()};
+    if k::gc_content_read_complete(read.code,value.is_some()).unwrap()!=0 {
+        return missing();
+    }
+    value.unwrap()
+""")
+replace('content.rs','    let active = starts','\n}',"""
+    let Some(source)=source else {return Ok(())};
+    let plan=schema.registration.initialisers.iter()
+        .flat_map(|init|[init.id,0,init.supplied as u64,0,0,0]).collect::<Vec<_>>();
+    let starts=starts.iter().flat_map(|&(id,d)|[id,d]).collect::<Vec<_>>();
+    let events=pending.content().flat_map(|(t,id,d)|[t.0,id,d]).collect::<Vec<_>>();
+    let s=source.0.borrow();
+    let mut seen=vec![0;s.directory.len()/6];
+    if k::gc_content_check_source(&s.directory,&plan,&starts,&events,&mut seen).unwrap()!=0 {
+        return Err(content_limit());
+    }
+    Ok(())""")
+sub('content.rs','    let values = schema','''    let ids=starts.iter().flat_map(|&(id,d)|[id,d]).collect::<Vec<_>>();
+    let values = schema''')
+replace('content.rs','            let digest = starts','            (init.make)(args',"""
+            let index=k::gc_content_start(&ids,init.id).unwrap();
+            let digest=starts.get(index as usize).map(|p|p.1);
+""")
+sub('content.rs','if fault == crate::ContentFault::AdmitComputed {',
+    '''let state=k::gc_registration_content_seeded(fault as u32,self.supplied_ops.is_some()).unwrap();
+        if state.supplied {''')
+sub('content.rs','if actual != digest {','if k::gc_content_digest_matches(actual,digest).unwrap()==false {')
+
+# Record the first call from each test thread, including calls from the
+# saved-world tests. Record only this group's production bindings. The
+# trace is separate from the byte comparison against the native oracle.
+import re
+abi=Path(os.environ['CONTENT_ABI'])
+functions=set()
+for name in (group/'join').read_text().splitlines():
+    functions.update(re.findall(r'^pub fn (gc_\w+)\(', (group/name).read_text(), re.M))
+def observe(match):
+    if match[2] not in functions:
+        return match[1]
+    return match[1]+'\n    super::observe_content_call("'+match[2]+'");'
+bindings=re.sub(r'^(pub fn (gc_\w+)\(.*\{)$', observe, abi.read_text(), flags=re.M)
+assert 'observe_content_call("gc_content_hash")' in bindings
+(abi.parent/"traced.rs").write_text(bindings+r'''
+fn observe_content_call(name: &'static str) {
+    use std::io::Write;
+    thread_local! { static SEEN: std::cell::Cell<bool> = const {std::cell::Cell::new(false)}; }
+    if SEEN.with(|b| b.replace(true)) { return; }
+    if let Some(test) = std::thread::current().name() {
+        let mut f=std::fs::OpenOptions::new().append(true).create(true)
+            .open(concat!(env!("TMPDIR"),"/content.calls")).unwrap();
+        let mut line=[0u8;1024];
+        let mut cursor=std::io::Cursor::new(&mut line[..]);
+        writeln!(cursor,"{test} {name}").unwrap();
+        let n=cursor.position() as usize;
+        f.write_all(&line[..n]).unwrap();
+    }
+}
+''')

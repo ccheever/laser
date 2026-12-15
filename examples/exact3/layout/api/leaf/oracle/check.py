@@ -1,0 +1,165 @@
+"""Regenerate the Rust observations, verify the joined source and exercise the ABI."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import statistics
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HERE.parent / "oracle"))
+from run import LASER, RUST, API, SOURCES, rust, run, verify, build
+from harvest import harvest
+from integrate import integrated, OUT
+from leaf_mutations import mutate
+from fault import join, encode
+
+os.environ["TMPDIR"] = str(OUT)
+os.chdir(HERE)
+TARGETS = ("native64", "wasm32")
+
+
+def compiler_commit():
+    # Laser has no --version subcommand. Query the checkout that supplied
+    # the executable. A relocated binary needs its build revision supplied.
+    import shutil
+    binary = Path(shutil.which(LASER)).resolve()
+    git = subprocess.run(["git", "-C", binary.parent, "rev-parse", "HEAD"],
+                         text=True, capture_output=True)
+    revision = git.stdout.strip() if not git.returncode else os.environ.get("LASER_COMMIT", "")
+    if not re.fullmatch("[0-9a-f]{40}", revision):
+        raise RuntimeError("supply LASER_COMMIT for a standalone Laser binary")
+    return revision
+
+
+def library(src):
+    path = OUT / "leaf.lsrk"
+    path.write_text(src)
+    counts = {}
+    for target in TARGETS:
+        counts[target] = verify(path, target)
+        args = (["--emit-abi", OUT, "--static-lib", OUT / "libleaf.a"]
+                if target == "native64" else ["-o", OUT / "leaf.wasm"])
+        build(path, target, args)
+    counts["commands"] = [
+        "laser verify leaf.lsrk --target={native64,wasm32} --lean --json",
+        "laser build leaf.lsrk --target=native64 --release --lean --emit-abi . --static-lib libleaf.a",
+        "laser build leaf.lsrk --target=wasm32 --release --lean -o leaf.wasm"]
+    return counts
+
+
+def vectors():
+    run("rustc", *rust(), HERE / "oracle/vectors.rs", "-o", OUT / "vectors", cwd=RUST)
+    return [list(map(json.loads, line.split("\t")))
+            for line in run(OUT / "vectors", capture=True).splitlines()]
+
+
+def replay(src, rows):
+    test = OUT / "leaf_tests.lsrk"
+    code = src + "\n" + Path("oracle/replay.lsrk").read_text()
+    for i in range(0, len(rows), 30):
+        literal = "".join(f"\\x{x:02x}" for x in encode(rows[i:i+30]))
+        code += f'\npub fn test_la_leaf_{i}() -> bool:\n\treturn la_leaf_replay(b"{literal}")\n'
+    test.write_text(code)
+    report = json.loads(run(LASER, "test", test, "--target=native64", "--json", capture=True))
+    assert report["ok"] and len(report["arms"]) == 3
+    assert report["passed"] == 1 + (len(rows)+29)//30
+    print(report)
+    return report
+
+
+def differential(src):
+    observed, counts = harvest()
+    unique = [json.loads(r) for r in sorted(set(map(json.dumps, observed)))]
+    stock = vectors()
+    rows = stock + unique
+    # Retain exact integer words including binary64 ratio bits. Compare before
+    # building any oracle-specific K to catch an accidental reference edit.
+    data = "".join(json.dumps(row, separators=(",", ":"))+"\n" for row in rows)
+    (OUT / "vectors.jsonl").write_text(data)
+    assert Path("oracle/vectors.jsonl").read_text() == data, "Rust vector drift"
+    print(counts, len(rows), "vectors")
+    test_src = src + "\n" + Path("oracle/private.lsrk").read_text()
+    test = replay(test_src, rows)
+    cases = OUT / "cases.bin"
+    cases.write_bytes(encode(rows))
+    module = OUT / "private.lsrk"
+    module.write_text(test_src)
+    wasm = OUT / "private.wasm"
+    build(module, "wasm32", ["-o", wasm])
+    script = HERE / "oracle/wasm.mjs"
+    matched = int(run("node", script, wasm, cases, capture=True))
+    assert matched == len(rows)
+    print("wasm32 matched", matched, "vectors")
+    compact = join(API, SOURCES, HERE, compact=True)
+    module = OUT / "control.lsrk"
+    module.write_text(compact)
+    control = OUT / "control.wasm"
+    build(module, "wasm32", ["-o", control])
+    assert int(run("node", script, control, cases, capture=True)) == len(rows)
+    refused = mutate(compact, OUT, cases, script)
+    return dict(commands=[
+        "cargo build --offline --locked --release -p exact-layout",
+        "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/vectors.rs -o vectors",
+        "./vectors", counts["command"],
+        "laser test leaf_tests.lsrk --target=native64 --json",
+        "laser build private.lsrk --target=wasm32 --release --lean -o private.wasm",
+        "node oracle/wasm.mjs private.wasm cases.bin",
+        "oracle/leaf_mutations.py builds each mutated K source with --target=wasm32 --release --lean and runs the same Node replay"],
+        observations=counts, distinct_observations=len(unique), stock_vectors=len(stock),
+        vectors=len(rows), sha256=hashlib.sha256(data.encode()).hexdigest(),
+        tests=test, wasm32=matched, mutations_refused=len(refused), seeds=refused)
+
+
+def bench():
+    lib = OUT / "libbench_leaf.rlib"
+    run("rustc", "--edition=2024", "--crate-type=rlib", "--crate-name=leaf_k", "-Copt-level=3",
+        OUT / "leaf.rs", f"-Lnative={OUT}", "-lstatic=leaf", "-o", lib, cwd=RUST)
+    run("rustc", *rust(), "-Clto=thin", "--extern", f"leaf_k={lib}", HERE / "oracle/bench.rs",
+        "-o", OUT / "bench", cwd=RUST)
+    with (OUT / "bench.txt").open("w+") as stream:
+        exe = str(OUT / "bench")
+        pid = os.posix_spawn(exe, [exe], os.environ,
+                             file_actions=[(os.POSIX_SPAWN_DUP2, stream.fileno(), 1)])
+        _, status, usage = os.wait4(pid, 0)
+        if status:
+            raise RuntimeError(f"benchmark failed with wait status {status}")
+        stream.seek(0)
+        data = stream.read()
+    kib = usage.ru_maxrss // (1024 if sys.platform == "darwin" else 1)
+    print("constrained_metrics 100000 calls, pair 0 warmup")
+    print("pair rust_ns k_ns checksum")
+    print(data)
+    samples = [list(map(int, row.split())) for row in data.splitlines()]
+    result = dict(name="constrained_metrics", calls=100000, warmup_pairs=1,
+                  columns=["pair", "rust_ns", "k_ns", "checksum"], samples=samples,
+                  median_ns=[statistics.median(s[j] for s in samples[1:]) for j in (1, 2)],
+                  combined_peak_rss_kib=kib,
+                  input_words=14, output_words=11)
+    print(result["median_ns"], "combined peak KiB", result["combined_peak_rss_kib"])
+    (OUT / "bench.json").write_text(json.dumps(result, indent=2)+"\n")
+
+
+def main():
+    mode = sys.argv[1:]
+    assert mode in ([], ["build"], ["bench"])
+    src = join(API, SOURCES, HERE)
+    checks = library(src)
+    if mode == ["build"]:
+        return
+    if mode == ["bench"]:
+        return bench()
+    proof = differential(src)
+    suites = integrated()
+    evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+                    laser=compiler_commit(), host=platform.platform(),
+                    rustc=run("rustc", "--version", capture=True, cwd=RUST).strip(),
+                    rung1=checks, rung2=proof, rung3=dict(suites=suites, adapter="oracle/integrate.py"))
+    (OUT / "evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -17,6 +17,14 @@ fn la_percentage_coefficient(p: LaAuthoredPercentage) -> i64:
 fn la_percentage_error(error: u32) -> LaPercentageResult:
 	return LaPercentageResult(error:, value: la_percentage_parts(coefficient: 0, exponent: 0))
 
+// Check both counts before narrowing. The caller may borrow more than
+// i32::MAX digits even if all of them are zero.
+fn la_percentage_finish(c: i64, exponent: i32, fraction,trailing: u32) -> LaPercentageResult:
+	if fraction>2147483647 or trailing>2147483647: return la_percentage_error(LA_PERCENT_PRECISION)
+	let e=lu_sub(a: lu_sub(a: exponent, b: as_i32(fraction)), b: 2)
+	let p=la_percentage_parts(coefficient: c, exponent: lu_add(a: e, b: as_i32(trailing)))
+	return LaPercentageResult(error: 0, value: p)
+
 fn la_authored_percentage_from_str(value: Slice[u8]) -> LaPercentageResult:
 	facets fuel
 	var end=value.len
@@ -64,7 +72,6 @@ fn la_authored_percentage_from_str(value: Slice[u8]) -> LaPercentageResult:
 				trailing=0
 				stop=i+1
 	if digits==0: return la_percentage_error(LA_PERCENT_NUMBER)
-	if fraction>2147483647 or trailing>2147483647: return la_percentage_error(LA_PERCENT_PRECISION)
 	var c: i64=0
 	for i in first..<stop:
 		let b=value[i]
@@ -72,23 +79,22 @@ fn la_authored_percentage_from_str(value: Slice[u8]) -> LaPercentageResult:
 			if c>922337203685477580 or (c==922337203685477580 and b>55): return la_percentage_error(LA_PERCENT_PRECISION)
 			c=(c*%10)+%(as_i64(b)-%48)
 	if negative: c=0-%c
-	let e=lu_sub(a: lu_sub(a: exponent, b: as_i32(fraction)), b: 2)
-	let p=la_percentage_parts(coefficient: c, exponent: lu_add(a: e, b: as_i32(trailing)))
-	return LaPercentageResult(error: 0, value: p)
+	return la_percentage_finish(c:, exponent:, fraction:, trailing:)
 
 fn la_authored_percentage_from_basis_points(basis_points: i32) -> LaAuthoredPercentage:
 	return la_percentage_parts(coefficient: as_i64(basis_points), exponent: -4)
 
+// The Rust std path uses integer powers. The freestanding configuration
+// uses libm::pow with a binary64 exponent. The two differ near underflow.
+const LA_LENGTHS_NO_STD: bool=false
+
+fn la_lengths_core_fraction(p: LaAuthoredPercentage) -> f64:
+	let scale=base_m_pow(x: 10.0, y: i32_to_f64(p.exponent))
+	return i64_to_f64(la_percentage_coefficient(p))*scale
+
 fn la_authored_percentage_fraction(p: LaAuthoredPercentage) -> f64:
-	facets fuel
-	var n=as_u32(lu_mag(as_i64(p.exponent)))
-	var base: f64=10.0
-	var scale: f64=1.0
-	while n!=0:
-		if (n&1)!=0: scale=scale*base
-		n=n>>1
-		base=base*base
-	if p.exponent<0: scale=1.0/scale
+	if LA_LENGTHS_NO_STD: return la_lengths_core_fraction(p)
+	let scale=f64_from_bits(base_powi(x: f64_to_bits(10.0), n: p.exponent))
 	return i64_to_f64(la_percentage_coefficient(p))*scale
 
 fn la_authored_percentage_is_zero(p: LaAuthoredPercentage) -> bool:
@@ -96,7 +102,8 @@ fn la_authored_percentage_is_zero(p: LaAuthoredPercentage) -> bool:
 
 fn la_percentage_scale(p: LaAuthoredPercentage, exponent: i32) -> LaPercentageResult:
 	facets fuel
-	let places=as_u32(p.exponent-%exponent)
+	// Release Rust subtracts at signed width before unsigned_abs.
+	let places=as_u32(lu_mag(as_i64(p.exponent-%exponent)))
 	if places>18: return la_percentage_error(LA_PERCENT_PRECISION)
 	var c=la_percentage_coefficient(p)
 	for i in 0..<places:

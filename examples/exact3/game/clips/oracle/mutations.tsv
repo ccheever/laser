@@ -31,3 +31,24 @@ unit	-one)>tolerance:	-one)>one:
 whole	f!=i64_to_f64(f64_to_i64_sat(f))	f==i64_to_f64(f64_to_i64_sat(f))
 limit	4.0/27.0*span*slopes	0.0*span*slopes
 quaternion	if here<0.25 or	if here<0.0 or
+receipt	dst[1]=69	dst[1]=70
+receipt_text	bits: 0, data: v)	bits: 0, data: b"")
+nested	let begin=gd_put(edit dst:, at: pos, kind: 1, bits: 5)	let begin=gd_put(edit dst:, at: pos, kind: 1, bits: 4)
+carry	span.rest=div.remainder	span.rest=0
+scale	let adjusted=gcx_divide(n: gcx_product(a: rest, b: den), den: previous)	let adjusted=gcx_divide(n: gcx_product(a: rest, b: den), den: den)
+place	let high=product.hi+%hi*%end	let high=product.hi
+reflect	span.back=true	span.back=false
+mode	let stopped=mode==0 and crossed	let stopped=mode==0 or crossed
+register	b"clips.Playing"	b"clips.PlayinG"
+hexline	i%32==31	i%32==30
+prefix	dst[1]=120	dst[1]=88
+sampled	return gd_digest(words)	return gd_fnv1a(words)
+position	s.frame%120)<<10	s.frame%120)<<9
+rotations	s.digest+%as_u64(bits[i])	s.digest+%as_u64(bits[0])
+snapshot	lo: to-from, hi: 0	lo: 0, hi: 0
+ease	t=t*t*(3.0-2.0*t)	t=t*t*(3.0-1.0*t)
+requests	if w.action==2: w.action=4	if w.action==2: w.action=3
+anchor	s.start=now	s.start=0
+spring_decode	s.start=src.read_u64_le(12)	s.start=src.read_u64_le(8)
+absent_step	steps: false, ok: false	steps: true, ok: false
+half_series	if y<0.5:	if y<=0.5:

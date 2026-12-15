@@ -11,8 +11,12 @@ fn message(s: &str, locale: &str, value: Option<&str>, limit: usize) {
             return;
         }
     };
-    let mut x = compiled(&c);
+    let x = compiled(&c);
     vector(14, &input(s), &x);
+    evaluate(&c, locale, value, limit)
+}
+fn evaluate(c: &CompiledMessage, locale: &str, value: Option<&str>, limit: usize) {
+    let mut x = compiled(c);
     let mut set = vec![];
     names(&mut set, c.referenced_placeholders().iter());
     vector(15, &x, &set);
@@ -104,15 +108,19 @@ pub fn harvest() {
             vector(10, &x, &[plural_category(l, n) as u8]);
         }
     }
+    let mut words = vec![];
     for s in ["zero", "one", "two", "few", "many", "other", "One", "x", ""] {
         let c = PluralCategory::parse(s);
         vector(11, &input(s), &[c.map_or(255, |c| c as u8)]);
         if let Some(c) = c {
+            words.extend_from_slice(c.as_str().as_bytes());
             vector(12, &[c as u8], c.as_str().as_bytes())
         }
     }
+    vector(24, &[], &words);
     for s in [
         "Save {count} items",
+        "x\u{80}",
         "",
         "aAeEiIoOuU",
         "é日🕊",
@@ -144,6 +152,29 @@ pub fn harvest() {
         ".input {$n :number}\n.match $n\nseveral {{Nope}}\n* {{Other}}",
         ".match $role\nadmin {{A}}\nadmin {{B}}\n* {{C}}",
         ".wrong",
+        ".input {}",
+        ".input {",
+        ".input }",
+        ".input x}",
+        ".input {x",
+        ".input {$n :number",
+        ".input $n :number}",
+        ".input { $ :number }",
+        ".input {$n :number :x}",
+        ".input {$n :number}\n.match x\nnot-an-arm",
+        ".input {$n :number}\n.match $k\nnot-an-arm",
+        ".input {$n :number}\n.match $n\nbad {{}}}\n* {{ok}}",
+        ".match",
+        ".match $",
+        ".match x\n* {{y}}",
+        ".match $x\n{{no key}}",
+        ".match $x\nfoo bar {{x",
+        ".match $x\nfoo {{x}}\nfoo {{}}}",
+        ".match $x\n* {{x}}\n* {{bad",
+        ".match $x\n* {{x}}\nx {{y}}",
+        ".match $x\na {{}}\n* {{}}",
+        ".match $x\n* {{{x} {x} {a}}}",
+        ".input {$n :number}\n.match $n\n-9223372036854775809 {{bad}}\n* {{}}",
         ".input $a",
         ".input {a}",
         ".input {$foo :date}",
@@ -174,6 +205,29 @@ pub fn harvest() {
         "9223372036854775808",
     ] {
         message(exact, "en", Some(v), 20)
+    }
+    // Public compiled representations can be created without the compiler.
+    for numeric_plural in [false, true] {
+        let mut variants = vec![];
+        for (key, text) in [
+            (MatchKey::Wildcard, "wild"),
+            (MatchKey::Wildcard, "last"),
+            (MatchKey::Plural(PluralCategory::One), "first"),
+            (MatchKey::Plural(PluralCategory::One), "duplicate"),
+            (MatchKey::Exact("1".into()), "exact"),
+            (MatchKey::Exact("1".into()), "later"),
+        ] {
+            let c = CompiledMessage::Match {
+                selector: "n".into(),
+                numeric_plural,
+                variants: variants.clone(),
+            };
+            evaluate(&c, "en", Some("1"), usize::MAX);
+            variants.push(CompiledVariant {
+                key,
+                pattern: text.into(),
+            });
+        }
     }
     let mut t = BTreeMap::from([
         (
@@ -206,5 +260,34 @@ pub fn harvest() {
         .unwrap()
         .insert("greeting".into(), en.into());
     catalog("en", &t, &r, &ax);
-    catalog("ar", &t, &r, &ax)
+    catalog("ar", &t, &r, &ax);
+    // Equal ordinary text is allowed. An AX label can be translated,
+    // missing from the base, or unchanged after Unicode trimming.
+    let translated = BTreeMap::from([
+        (
+            "en".into(),
+            BTreeMap::from([
+                ("label".into(), "Close".into()),
+                ("body".into(), "same".into()),
+            ]),
+        ),
+        (
+            "fr".into(),
+            BTreeMap::from([
+                ("label".into(), "Fermer".into()),
+                ("body".into(), "same".into()),
+                ("extra".into(), "".into()),
+            ]),
+        ),
+        (
+            "de".into(),
+            BTreeMap::from([("label".into(), " Close\u{3000}".into())]),
+        ),
+    ]);
+    catalog(
+        "en",
+        &translated,
+        &["label".into(), "body".into(), "extra".into()].into(),
+        &["label".into(), "extra".into()].into(),
+    );
 }

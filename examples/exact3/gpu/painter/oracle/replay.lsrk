@@ -12,6 +12,38 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 	remaining[0]=credit
 	dst[0]=0x12345678
 	var size: u64=0
+	if mode==18:
+		let u=f32_from_bits(src[0])
+		let v=f32_from_bits(src[1])
+		let sign=f32_from_bits(src[2])
+		dst[0]=f32_to_bits(gp_ramp(a: u,b: v,pixel: 0))
+		dst[1]=f32_to_bits(gp_partial(sign:,u:,v:,x: 0))
+		size=2
+	if mode==16:
+		var keys: FixedArray[u32,16]=fixed_new()
+		var pt: FixedArray[u32,2]=fixed_new()
+		for j in 0..<3:
+			let key=gp_raster_key(edit keys: keys.as_mut_slice(),face: 2,gid: 1+j%2,size: src[5])
+			if key==18446744073709551615: return false
+			if not gp_position(run: src,index: j,bx: -1,by: 3,edit dst: pt.as_mut_slice()): return false
+			dst[1+j*2]=pt[0]
+			dst[2+j*2]=pt[1]
+		dst[0]=keys[0]
+		size=7+as_u64(gp_decorations(run: src,edit dst: dst.as_mut_slice().tail_mut(7)))
+	if mode==17:
+		var pixels: FixedArray[u8,48]=fixed_new()
+		let count=src[0]
+		for i in 0..<count:
+			pixels[i]=as_u8((i*73)%256)
+		size=gp_glyph_mask(src: src.tail(2),pixels: pixels.as_slice().take(count),rgba: src[1]!=0,debug: false,edit dst: dst.as_mut_slice())
+	if mode==13: size=as_u64(gp_box_path(src:,edit dst: dst.as_mut_slice()))
+	if mode==14:
+		var matrix: FixedArray[u32,6]=fixed_new()
+		if not gp_matrix(mode: src[0],src: src.tail(1),edit dst: matrix.as_mut_slice()): return false
+		for i in 0..<6:
+			if matrix[i]!=answer.read_u32_le(i*4): return false
+		return true
+	if mode==15: size=gp_arc_points(src:,edit credit: remaining.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if mode==11: size=gp_push_clip(current: src.tail(1).take(src[0]),src: src.tail(1+src[0]),rule: 0,w: 12,h: 9,debug: false,edit dst: dst.as_mut_slice())
 	if mode==12: size=gp_stack_case(src:,edit dst: dst.as_mut_slice())
 	if mode==8:

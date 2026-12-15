@@ -42,7 +42,7 @@ fn law(
     let result = stock::law(lines, flow, styles, direction);
     event(0);
     blob(flow.text.as_bytes());
-    let packet = wire::pack(lines, flow, styles, direction);
+    let packet = wire::pack(lines, flow, styles, direction).unwrap();
     put(packet.len() as u32);
     for w in packet {
         put(w);
@@ -302,7 +302,23 @@ fn extra() {
         let _ = law(&v, &whitespace::phase_one(&i, &t), &t, dir);
     }
 }
+#[path = "../audit.rs"]
+mod audit;
 fn main() {
+    audit::missing_styles(|v, f, panic| {
+        event(0);
+        blob(f.text.as_bytes());
+        let packet = wire::pack(v, f, &[], Direction::Ltr).unwrap();
+        put(packet.len() as u32);
+        for word in packet {
+            put(word);
+        }
+        // Reserved result for a bounds panic. No diagnostic bytes follow.
+        put(if panic.is_some() { 0xfffffffd } else { 0 });
+    });
+    audit::cases(|v, f, t| {
+        let _ = law(v, f, t, Direction::Ltr);
+    });
     cases::run();
     extra();
     LOG.with(|l|{

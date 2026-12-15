@@ -1,0 +1,87 @@
+"""Install the ABI adapter into an isolated copy, leaving tests untouched."""
+import json,re,shutil,os
+from pathlib import Path
+
+def install(run,root,game,work):
+    tree=work/'overlay'
+    tree.mkdir(exist_ok=True)
+    for sibling in game.parent.iterdir():
+        if sibling.name in ('.git','target','game'): continue
+        dest=tree/sibling.name
+        if not dest.exists() and not dest.is_symlink(): dest.symlink_to(sibling)
+    local=tree/'game'
+    if local.exists(): shutil.rmtree(local)
+    shutil.copytree(game,local,symlinks=True,dirs_exist_ok=True,ignore=shutil.ignore_patterns('target','.git'))
+    crate=local/'fx'
+    dst=crate/'src'
+    shutil.rmtree(dst)
+    dst.mkdir()
+    for file in Path('oracle/adapter').glob('*.rs'):
+        shutil.copy(file,dst/file.name)
+    (dst/'ct.rs').write_text(run('python3',root/'oracle/adapter/const.py'))
+    for src,name in [('native/fx','abi'),('store/store','store')]:
+        shutil.copy(work/(src+'.rs'),dst/(name+'.rs'))
+        run('clang','-O3','-ffp-contract=off','-std=c11','-c',src+'.c','-o',name+'.o')
+    run('ar','rcs','libfxk.a','abi.o','store.o')
+    (crate/'build.rs').write_text('''fn main(){
+        println!("cargo:rustc-link-search=native={}",env!("FX_LIB"));
+        println!("cargo:rustc-link-lib=static=fxk");
+        println!("cargo:rerun-if-changed={}/libfxk.a",env!("FX_LIB"));
+    }''')
+    os.environ['FX_LIB']=str(work)
+    shutil.copy(work/'components.rs',dst)
+    for n in ('full','local','definition'):
+        shutil.copy(work/(n+'.wgsl'),dst)
+    for n in ('vertex','picture'):
+        shutil.copy(Path('shaders',n),dst/(n+'.wgsl'))
+    defs='pub const TEXT:&str=include_str!("definition.wgsl");\n'
+    for name,args,ret in re.findall(r'pub fn (fx_\w+)\((.*?)\)->(\w+):',(work/'part3.lsrk').read_text()):
+        params=','.join(a.split(':')[0] for a in args.split(','))
+        defs+=f'pub fn {name}({args})->{ret}{{crate::abi::{name}({params}).unwrap()}}\n'
+    (dst/'definition.rs').write_text(defs)
+    msg='use crate::Refusal;\npub const fn error(tag:u32,effect:&\'static str)->Refusal{let (code,field,fix)=match tag{\n'
+    for line in Path('refusals.tsv').read_text().splitlines():
+        i,*v=line.split('\t')
+        msg+=f'{i}=>('+','.join(map(json.dumps,v))+'),\n'
+    msg+='_=>panic!("invalid refusal")}; Refusal{code,field,fix,effect,rates:None}}'
+    (dst/'refusal.rs').write_text(msg)
+    for file in (game/'fx/tests').rglob('*.rs'):
+        assert file.read_bytes()==(local/file.relative_to(game)).read_bytes()
+    return local
+
+def integrated(run,root,game,work,section):
+    local=install(run,root,game,work)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        baseline=pool.submit(rust_cases,run,game,work,True)
+        replayed=rust_cases(run,game,work,False)
+        reference=baseline.result()
+    assert reference==replayed,set(reference)^set(replayed)
+    section['reference']=len(reference)
+    section['fx']=dict(passed=len(replayed),ignored=0)
+    section['cases']=reference
+    print('fx',section['fx'],flush=True)
+    for name in ['lantern-field']:
+        args=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-'+name,'--target-dir',work/'cargo']
+        log=run(*args,'--','--include-ignored',cwd=local)
+        (work/(name+'.log')).write_text(log)
+        counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
+        assert counts
+        section[name]=dict(passed=sum(int(x) for x,_ in counts),ignored=sum(int(y) for _,y in counts))
+        assert section[name]==dict(passed=27,ignored=0)
+        print(name,section[name],flush=True)
+
+def rust_cases(run, game, work, reference):
+    # Every test, including private seed modules, is its own driver.
+    # Record the reference verdicts before installing the adapter.
+    local=game if reference else work/'overlay/game'
+    args=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-fx']
+    if not reference: args+=['--target-dir',work/'cargo']
+    log=run(*args,'--','--include-ignored',cwd=local)
+    name='reference' if reference else 'fx'
+    (work/(name+'.log')).write_text(log)
+    rows=sorted(re.sub(r'\(line \d+\)','',s) for s in log.splitlines() if s.startswith('test ') and s.endswith(' ... ok'))
+    print(name,len(rows),'passed',flush=True)
+    count=sum(map(int,re.findall(r'test result: ok. (\d+) passed; 0 failed; 0 ignored',log)))
+    assert count==len(rows)==102,(count,len(rows))
+    return rows

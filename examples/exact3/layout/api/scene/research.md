@@ -1,0 +1,97 @@
+# Scene study
+
+## State and work
+
+The lead's ordered join supplies unit, base snapshot 002, core pages and
+budget, the graph payload ABI and the lists space codec. The root constructor
+writes 37 words and preserves a definite zero. On the interim path K first
+validates the live key and all 37 words, then charges one unit and requests
+the producer. It computes a child run per parent, fills runs in reverse,
+and checks full fragment identity before reuse. Provisional candidates are
+ineligible. Subtraction saturates before narrowing to the layout unit.
+
+Unmatched visits use the core page directory keyed by scene key. A local
+maximum heap orders visits by immutable fragment ID. Removing a pending
+match leaves a stale priority that still costs a visit. K collects the
+contiguous operations in logical chunks. It requests dense and sparse
+retirement through la_pages_retire and the bridge drains plain payloads
+through la_pages_release. The caller supplies raw storage and carries out
+arena holds and releases. K decides when and how many.
+
+Canonicalization uses a stack, per-ID map and five open-addressed tables.
+The local content table hashes the full payload with FNV-1a on words,
+then compares length and every word on collision. It rewrites active
+references to postorder IDs before insertion. Other local helpers are the
+scene-key lookup and patch index. These use the full composite key and
+store row positions. The shared scalar map alone cannot represent this
+identity. These helpers and the heap cover the collection operations used
+here. There is no additional external math or hashing dependency.
+
+K measures the output in u64, emits little-endian fields and backpatches
+line lengths. The bridge calls twice for an exact Rust output vector.
+Raw words preserve glyph float bits including NaNs and signed zero.
+
+## Costs and limitations
+
+The adapter materializes a graph projection before starting a diff, lends
+space proportional to the edge count and indexes rows by fragment ID.
+Sparse IDs increase storage. Even a constant-time shared chunk skip incurs
+the projection cost at setup. A patched child lookup copies the overrides
+into a transient index. This experimental boundary needs tighter loans
+before drawing conclusions about throughput or memory on full layouts.
+The projection assumes the arena's valid fragment DAG and normalized
+inactive words. K slice indices are u32. A failed loan is unpublished.
+
+[Eight pairs](oracle/samples.csv) on 200,000 mixed root offers produced
+checksum 644239991507968 for both programs. Each read back both bases
+and the revision. The first runner alternated. The median wall time
+including ABI marshalling was about 6.07 ms for K and 4.39 ms for Rust.
+Peak process RSS was 1,536 KiB for both. One Rust sample exceeded 9 ms.
+This is an early shared-machine baseline for the constructor. It measures
+neither diff throughput nor allocations in the arena.
+
+## Failures found during development
+
+* A stock tree encoded to 193 bytes instead of 233. Five fixed arrays
+  needed their eight-byte slice counts. Break token replay also needed
+  the length in the flattened test data. Both errors were corrected.
+* Lean reported `scene.function 252 failed Lean cutpoint check` during
+  receipt application. Splitting edit and compaction into distinct passes
+  gave the checker a stable count. Void calls needed an explicit binding.
+* The first 4,097-child replay spent over two minutes constructing and
+  traversing sparse arrays before I stopped it. Lossless arithmetic runs
+  reduce generated test data. Equal immutable edges at identical ordinal,
+  offset and parent key use one visit. A trial virtual-memory limit also
+  prevented the sanitizer from starting and gave 0/188. The gate runs
+  without that limit.
+* The Rust test harness initially required unwinding against the stock
+  abort library. Observation now uses an ordinary release binary. The
+  adapter initializes inactive StaticPositionRect fields explicitly after
+  E0277 reported that Default was unavailable.
+* The native import experiment could share some scalar records, but could
+  not import a function taking even a node key. Wasm requires standalone
+  input. Both targets therefore keep the same ordered join.
+
+## Differential method
+
+The stock observation binary runs the fixture bodies with observation
+points inserted into copies. It links the original crate. The independent
+integration run checks every external test file against the original before
+running Cargo. It also retains the receipt module's private Rust tests.
+Each group claim applies only to the assigned paths.
+
+The 239 frozen vectors comprise 74 canonical snapshots, 106 receipt traces,
+7 line encodings, 46 consecutive space interning calls, 1 publication
+and 5 root offers. The space sequence runs as one test to preserve IDs.
+The independent Wasm runner checks all 187 snapshot, receipt and line
+vectors with raw words, ordered output bytes, remaining credits and
+out-of-bounds sentinels. The three-arm tests also cover private state.
+Fixture inputs include zero and one credit, repeated polls, unchanged
+subtrees, a 4,097-child graph, and seeded sizes straddling collection and
+visit boundaries. Coverage of arbitrary sparse graphs, adversarial hash
+collisions and allocation failure remains finite.
+
+The combined manifest at e1c90be60 failed separately with
+`ValueError: base_compare defined in tree/vendor/base/002/text.lsrk and text/vendor/base/text.lsrk`.
+A scratch join after verifying byte equality and taking one copy passed
+both builds. See NOTES.md for the requested change.

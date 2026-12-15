@@ -1,0 +1,108 @@
+// Session words: auth epoch, has login, login counter, flight counter,
+// has flight, session, generation, request, flight id, captured epoch,
+// has refresh epoch, refresh epoch, destroyed.
+// A logout fences an outstanding request but leaves it available for
+// the issuing door to settle. Destroy invalidates the flight outright.
+@export_abi
+pub fn oa_publish(edit state: Slice[u64], op: u32, rotation: u64) -> bool:
+  if state.len<13: return false
+  if op==2:
+    state[10]=1
+    state[11]=rotation
+    return true
+  state[0]=state[0]+%1
+  state[1]=0
+  state[10]=0
+  if op==1:
+    state[2]=state[2]+%1
+    state[1]=1
+    state[4]=0
+  if op==4:
+    state[12]=1
+    state[4]=0
+  return true
+
+@export_abi
+pub fn oa_retry(state: Slice[u64], login: u64, tokens: bool) -> u32:
+  if state.len<13 or state[1]==0: return 1
+  if state[2]!=login: return 2
+  if not tokens: return 1
+  return 0
+
+@export_abi
+pub fn oa_coalesced(state: Slice[u64], observed, current: u64, has_observed, tokens: bool) -> bool:
+  return state.len>=13 and tokens and has_observed and current>observed and state[10]==1 and state[11]==current
+
+@export_abi
+pub fn oa_retire(edit state: Slice[u64], session, generation: u64) -> bool:
+  if state.len<13 or state[4]==0 or state[5]!=session or state[6]>=generation: return false
+  state[4]=0
+  return true
+
+@export_abi
+pub fn oa_begin_refresh(edit state: Slice[u64], session, generation, request: u64) -> u64:
+  if state.len<13: return 0
+  state[3]=state[3]+%1
+  state[4]=1
+  state[5]=session
+  state[6]=generation
+  state[7]=request
+  state[8]=state[3]
+  state[9]=state[0]
+  return state[3]
+
+// 1 foreign (return flight and outcome), 2 destroyed, 3 retire stale,
+// 4 lost authority, 5 epoch stale, 6 request callback authority.
+@export_abi
+pub fn oa_finish_refresh(edit state: Slice[u64], session, generation: u64, flight: Slice[u64], authority: u32) -> u32:
+  facets fuel
+  if state.len<13 or flight.len!=5: return 1
+  if flight[0]!=session or flight[1]>generation: return 1
+  if state[12]!=0: return 2
+  var same=state[4]==1
+  for i in 0..<5:
+    if state[5+i]!=flight[i]: same=false
+  if flight[1]<generation:
+    if same: state[4]=0
+    return 3
+  if authority==0: return 6
+  if same: state[4]=0
+  if authority!=1: return 4
+  if not same or state[0]!=flight[4]: return 5
+  return 0
+
+@export_abi
+pub fn oa_logout(stage: u32, configured, refresh, access, end_session, failed, denied: bool) -> u32:
+  if stage==0:
+    if configured and refresh: return 1
+    if configured and access: return 2
+    return 3
+  if stage==1:
+    if failed: return 4
+    if end_session: return 5
+    return 0
+  if denied: return 4
+  if failed: return 6
+  return 7
+
+@export_abi
+pub fn oa_entropy_size() -> u32:
+  return 32
+
+@export_abi
+pub fn oa_admitted(code: u32) -> bool:
+  return code==1 or code==2
+
+// Drive a single admitted login. The adapter reports the last completed
+// request and keeps its typed return value alive until K consumes it.
+// 1 and 2 request entropy, 3 prepares authorization, 4 calls the edge,
+// 5 consumes the callback, 6 stores tokens, 7 publishes the reply.
+// 8 reports a mismatched state, 9 forwards an operation failure.
+@export_abi
+pub fn oa_login(edit state: Slice[u64], completed: u32, failed: bool, received, expected: Slice[u8]) -> u32:
+  facets fuel
+  if failed or state.len<13 or completed>6: return 9
+  if completed==4 and not oa_constant_time_state_eq(a: received, b: expected): return 8
+  if completed==6:
+    if not oa_publish(edit state:, op: 1, rotation: 0): return 9
+  return completed+1

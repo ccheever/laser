@@ -1,33 +1,35 @@
 {
   "crate": "store/memory",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Darwin 27.0.0 arm64",
-  "joined_sha256": "31121643d09c888fbf2249fbb3331b202080183e13b2a899cca7df75f92a9aaa",
+  "joined_sha256": "ce3d8038975a52f0786bce4a2c1bbeaf70f2c0a49e8e639c8e360e09f94cd8bc",
   "command": "./check.sh",
   "rung": 3,
   "rungs": {
     "1": {
       "commands": [
         "laser verify sm.lsrk --target=$target --lean --json",
-        "laser build sm.lsrk --target=$target --release --lean (see store/api/oracle/run.sh)"
+        "laser build sm.lsrk --target=$target --release --lean (see store/api/oracle/run.sh)",
+        "laser build store/api/native/backing.lsrk --release --lean --owner SapiBacking --emit-abi backing"
       ],
       "targets": {
         "native64": {
-          "approved": 319,
-          "residual": 292,
-          "total": 611
+          "approved": 390,
+          "residual": 407,
+          "total": 797
         },
         "wasm32": {
-          "approved": 319,
-          "residual": 292,
-          "total": 611
+          "approved": 390,
+          "residual": 407,
+          "total": 797
         }
       }
     },
     "2": {
       "commands": [
-        "source store/api/oracle/setup.sh",
+        "bash -eu -o pipefail store/api/oracle/setup.sh",
         "rustc --cfg harvest -O (see store/api/oracle/run.sh) and compare to oracle/vectors.{in,out}.gz",
         "laser test sm_tests.lsrk --target=native64 --json",
         "python3 store/api/oracle/mutate.py sm $dir",
@@ -38,12 +40,12 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "tests": 3,
+      "tests": 9,
       "rust_vectors": {
         "commands": 468,
         "output_bytes": 5750
       },
-      "native_and_wasm": {
+      "native": {
         "debug": {
           "commands": 468,
           "output_bytes": 5750
@@ -53,7 +55,17 @@
           "output_bytes": 5750
         }
       },
-      "refused": 14,
+      "wasm32": {
+        "debug": {
+          "commands": 468,
+          "output_bytes": 5750
+        },
+        "release": {
+          "commands": 468,
+          "output_bytes": 5750
+        }
+      },
+      "refused": 24,
       "mutations": [
         "admission",
         "durable",
@@ -68,7 +80,17 @@
         "path",
         "pins",
         "rollback",
-        "epoch-reason"
+        "epoch-reason",
+        "root",
+        "leading-curdir",
+        "pending-open",
+        "pinned-open",
+        "many-validates-first",
+        "owner-header",
+        "owner-leases",
+        "owner-merge",
+        "owner-overflow",
+        "remaining-limit"
       ]
     },
     "3": {
@@ -76,7 +98,7 @@
         "cargo generate-lockfile --offline",
         "cargo test --offline --locked -p exact-store-memory -p exact-store-conformance --tests"
       ],
-      "passed": 32,
+      "passed": 34,
       "ignored": 3,
       "suites": [
         {
@@ -102,8 +124,21 @@
           "passed": 3,
           "ignored": 0,
           "filtered": 0
+        },
+        {
+          "suite": "tests/adapter_trace.rs",
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/growth.rs",
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 0
         }
       ]
     }
-  }
+  },
+  "owner_sha256": "3e381fb7063a22c78a363f8ceabcbfda3adb017d400b3146969212d29666f693"
 }

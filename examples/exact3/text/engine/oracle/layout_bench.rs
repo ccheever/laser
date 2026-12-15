@@ -1,0 +1,145 @@
+//! Full caller comparison. Built against stock and the adapter separately.
+#[cfg(meter)]
+mod memory;
+use exact_layout::*;
+use exact_text::{
+    items::Items,
+    lines::{Prepared, Settings},
+};
+use std::hint::black_box;
+use std::io::Write;
+
+fn main() {
+    let mut direction = Direction::Ltr;
+    let mut inputs = vec![];
+    let corpus = include_str!(concat!(env!("RUST_TREE"), "/text/engine/tests/breaks.txt"));
+    for line in corpus.lines() {
+        if let Some(header) = line.strip_prefix("@ ") {
+            direction = if header.split(' ').nth(2) == Some("rtl") {
+                Direction::Rtl
+            } else {
+                Direction::Ltr
+            };
+        } else if !(line.is_empty() || line.starts_with(['#', '='])) {
+            inputs.push((Items::plain(line), direction));
+        }
+    }
+    assert_eq!(inputs.len(), 271);
+    let styles = [TextStyle {
+        font: FontStyle {
+            size: 17.,
+            ..Default::default()
+        },
+        ..Default::default()
+    }];
+    let decorated: Vec<_> = inputs.iter().map(|(items,_)|
+        format!(" {}\r\n\u{200e}  x ", items.text())).collect();
+    let execute = |mut out: Option<&mut std::io::BufWriter<std::fs::File>>| {
+        let mut shaper = DeterministicShaper::default();
+        let mut count = 0;
+        for (items, direction) in &inputs {
+            let settings = Settings {
+                width: LayoutUnit::from_f64(320., Rounding::Trunc).unwrap(),
+                direction: *direction,
+                ..Default::default()
+            };
+            let mut p = Prepared::new(black_box(items), &styles, settings, &mut shaper).unwrap();
+            let lines = p.layout(&mut shaper, None);
+            if let Some(file) = &mut out {
+                writeln!(file, "{lines:?}").unwrap();
+            }
+            count += black_box(lines).len();
+        }
+        count
+    };
+    if let Some(path) = std::env::args().nth(1) {
+        let mut flow = std::io::BufWriter::new(std::fs::File::create(format!("{path}.flow")).unwrap());
+        for ((items, _), dirty) in inputs.iter().zip(&decorated) {
+            writeln!(flow, "{:?}", exact_text::whitespace::phase_one(items, &styles)).unwrap();
+            writeln!(flow, "{:?}", exact_text::whitespace::collapse_normal(dirty)).unwrap();
+            writeln!(flow, "{:?}", Items::plain(dirty).items()).unwrap();
+        }
+        flow.flush().unwrap();
+        let mut file = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
+        println!("{}", execute(Some(&mut file)));
+        file.flush().unwrap();
+        return;
+    }
+    let count = execute(None);
+    #[cfg(meter)]
+    let result = memory::peak(|| assert_eq!(execute(None), count));
+    #[cfg(not(meter))]
+    let result = {
+        let start = std::time::Instant::now();
+        assert_eq!(execute(None), count);
+        start.elapsed().as_nanos()
+    };
+    println!(
+        "{result} {} {} {} {} {} {}",
+        cancellation(2048, 0),
+        cancellation(8192, 33),
+        cancellation(65536, 257),
+        section(|| for (item, _) in &inputs {
+            black_box(exact_text::whitespace::phase_one(black_box(item), black_box(&styles)));
+        }),
+        section(|| for input in &decorated {
+            black_box(exact_text::whitespace::collapse_normal(black_box(input)));
+        }),
+        section(|| for input in &decorated {
+            black_box(Items::plain(black_box(input)));
+        })
+    );
+}
+
+// Include item collection, preparation creation, cancellation before the
+// first poll and the last empty iterator probe. Keep the input outside.
+fn cancellation(marks: usize, expected: usize) -> usize {
+    let text = "\u{200e}".repeat(marks);
+    let task = || {
+        let arena = FragmentArena::default();
+        let job = exact_text::lines::Preparation::new(
+            Items::plain(black_box(&text)),
+            std::rc::Rc::new(vec![TextStyle::default()]),
+            Settings::default(),
+            DeterministicShaper::default(),
+            None,
+            &CalcTable::default(),
+            None,
+            arena.clone(),
+        )
+        .unwrap();
+        drop(black_box(job));
+        let mut q = arena.release_queue();
+        let mut used = 0;
+        while q.drain(1) == 1 {
+            used += 1;
+        }
+        assert!(q.is_empty());
+        assert_eq!(used, expected);
+    };
+    task();
+    #[cfg(meter)]
+    {
+        memory::peak(task)
+    }
+    #[cfg(not(meter))]
+    {
+        let start = std::time::Instant::now();
+        for _ in 0..8 {
+            task();
+        }
+        start.elapsed().as_nanos() as usize
+    }
+}
+
+fn section(task: impl Fn()) -> usize {
+    task();
+    #[cfg(meter)]
+    { memory::peak(task) }
+    #[cfg(not(meter))]
+    {
+        let start = std::time::Instant::now();
+        for _ in 0..4 { task(); }
+        start.elapsed().as_nanos() as usize
+    }
+}

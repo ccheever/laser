@@ -1,0 +1,116 @@
+# Contract syntax integration
+
+Use the frozen shared.lsrk and the parser call signatures in PLAN.md.
+Declare production source order in your directory's sources.txt, one
+relative path per line, excluding tests, bindings, shared.lsrk, and
+vendored helpers already in the root. Keep private tests under oracle/
+or in tests.lsrk. The aggregate build includes snapshot 004 fields, text,
+radix and number once. The signed argument to base_digits is named is_signed.
+Set RUST_TREE to the pinned reference for group checks. K compilation
+alone must succeed without it. Keep changes and group checks in the
+assigned directory. Put shared requests under “For the lead” in NOTES.md.
+
+## First merge at 4c2a6677
+
+Only lex had landed. The joined native64 and wasm32 builds passed.
+No shared requests were pending. The cursor owner also writes the CST.
+The parse_cases owner covers all Slate test cases.
+
+## Second merge at a4758abd
+
+Lex and cursor joined from 19 sources. Both native64 and wasm32 built
+without the Rust tree, with 780 of 1,535 sites approved. No other group
+or shared request had landed. The full check is queued behind the first
+corpus sweep. The independent cursor run passed 168 integrated tests.
+
+## Third merge at e1c90be60
+
+The coordinator branch now includes GROUPS.tsv. No new syntax group
+or type request had landed. The 20 production files for lex and cursor
+built on both targets with 951 of 1,805 sites certified. Update 2
+rejects unresolved K calls. The root join also checks cs_ calls before
+invoking the compiler. See PLAN.md for block, refusal and use APIs.
+
+## Fourth merge at ff3c572c6
+
+The 20 lex and cursor sources built on both targets without Rust.
+Lean certified 1,011 of 1,890 sites. There were no other syntax
+groups or requests for schema changes in the merge. Cursor now exposes
+cs_p_expected_message, cs_p_newline_message and cs_p_name_message.
+Each takes the offending token ID and returns the byte length written
+or CS_NONE for an insufficient loan. The combined run is in progress.
+
+## Fifth merge at ff3c572c6
+
+The coordinator branch was unchanged. No group requests were pending.
+Snapshot 004 supplies base fields, text, radix and number. The 23-source
+join certified 1,118 of 2,077 sites and built for native64 and Wasm.
+The full check is running in a separate snapshot. The focused suites
+passed 61 lex and 43 cursor checks on three builds. Use the cursor
+README for declaration requests, argument keys, authored margins and
+retired view edits. The shared syntax records have not changed.
+
+## Sixth merge at d45a2a5d3
+
+The shared declarations stay unchanged. All five NOTES files reported
+no schema requests. Keep the aggregate line counts from the lead brief.
+The physical wc -l totals in the individual ledgers differ by the
+final newline split. The aggregate matches rows by full path.
+
+### tree
+
+Please add controls.lsrk to tree/sources.txt. The manifest at this
+merge ends with store.lsrk. The 36-source production join consequently
+has zero definitions of cs_input_control and cs_payload_control, both
+called by cs_tree_test_controls in tree/tests.lsrk. The row for
+ast/controls.rs is on hold until the source lands in the join and the
+group check passes. Keep the other four files in their present order.
+
+### members
+
+The seven manifest sources joined. No shared type change is needed.
+
+### walk
+
+The binds.lsrk slice joined. Use the documented range IDs for the
+ordered edges and the existing row IDs for map and tuple entries.
+
+### decl
+
+Please remove contract/syntax/src/inline/routes.rs from decl/coverage.csv.
+It belongs to inline. The declaration group's nine assigned rows
+include the separate contract/syntax/src/routes.rs.
+
+### expr
+
+Place your sources after cursor as requested. The three production
+groups now joined before cursor are tree, members and walk.
+
+### view
+
+Use the existing members and cursor signatures. The nine row names
+match the manifest and the aggregate retains its existing line counts.
+
+### tree capture on the lead
+
+The first combined run aborted at tree/oracle/vectors.rs:38:51 with
+“stream did not contain valid UTF-8”. Cargo reused the binary from
+the lexer harvest. Its first bytes are 48 00 00 00 3a 00 00 00 and a
+binary origin header, followed by a test name. The tree reader expects
+space-separated text. The root check now separates Cargo targets by
+group. No change to the tree capture format is needed. The lead join
+also includes missing same-directory implementation files named in
+positive group coverage rows, after the manifest and with a warning.
+Please still list controls.lsrk in the manifest.
+
+The recovered 37-source join builds for both targets without Rust.
+Lean approved 1,651 of 2,834 sites. The first members check passed
+nine tests. The walk check passed its one test with 39 observations.
+
+The isolated tree rerun passed with controls included. All 424 vectors,
+21 parity tests, eight mutations, four Wasm queries and 168 integrated
+cases passed. The aggregate now includes the four integrated tree rows.
+
+The lead's next standalone join includes signatures and literal rows.
+All 39 sources built for both targets, with 1,752 of 2,970 sites
+approved. See cursor/README.md for the child requests and error spans.

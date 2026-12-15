@@ -1,0 +1,408 @@
+// Private ABI misuse is outside the Rust tests. Verify that a short
+// destination refuses before touching even its first word.
+pub fn test_gs_sparse() -> bool:
+	var held: FixedArray[u32, 3]=fixed_new()
+	var slots: FixedArray[u64, 2]=fixed_new()
+	slots[0]=7
+	if gs_resume_check(held.as_slice())!=188: return false
+	if gs_take_moves(rows: slots.as_slice(), at: 1)!=0: return false
+	if gs_ack(edit readers: slots.as_mut_slice(), index: 2, next: 1): return false
+	return slots[0]==7 and slots[1]==0
+
+pub fn test_gs_reader_capacity() -> bool:
+	var state=GsWork(visits: 3, lookups: 2, callbacks: 1, seen_cmp: 0, seen_shift: 0, comparisons: 0, shifts: 0)
+	var dst: FixedArray[u64, 6]=fixed_new()
+	if gs_work(edit w: state, op: 6, comparisons: 0, shifts: 0): return false
+	if gs_publication_reader_work(w: state, comparisons: 0, shifts: 0, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0 and state.visits==3
+
+pub fn test_gs_lost_window() -> bool:
+	var readers: FixedArray[u64, 1]=fixed_new()
+	var nums: FixedArray[u64, 1]=fixed_new()
+	nums[0]=8
+	let pending=gs_unread(numbers: nums.as_slice(), readers: readers.as_slice(), index: 0, first: 8, same: false, unowned: true, lost_only: true)
+	return pending.valid==1 and pending.start==1 and pending.lost==8
+
+pub fn test_gs_no_sum_space() -> bool:
+	var a: FixedArray[f64, 2]=fixed_new()
+	var b: FixedArray[f64, 3]=fixed_new()
+	a[0]=17.0
+	if gs_sum_add(edit terms: a.as_mut_slice(), n: 2, value: 1.0)!=0: return false
+	if gs_product(edit terms: a.as_mut_slice(), n: 1, x: 2.0, y: 3.0)!=0: return false
+	if gs_step(terms: a.as_slice(), distance: 1.0, edit rest: b.as_mut_slice())!=4294967296: return false
+	return a[0]==17.0 and b[0]==0.0
+
+pub fn test_gs_paint_space() -> bool:
+	var plane: FixedArray[u64, 1]=fixed_new()
+	if gs_paint(edit plane: plane.as_mut_slice(), width: 2, height: 1, left: 0.0, top: 0.0, right: 1.0, bottom: 1.0, depth: 1.0, tint: 23): return false
+	return plane[0]==0
+
+pub fn test_gs_message_space() -> bool:
+	var plane: FixedArray[u8, 3]=fixed_new()
+	if gs_refusal(code: b"a", sentence: b"x", edit dst: plane.as_mut_slice())!=0: return false
+	return plane[0]==0
+
+pub fn test_gs_staging_space() -> bool:
+	var level=GsLevel(elapsed: 31, position: 8, phase: 0)
+	var msgs: FixedArray[u64, 4]=fixed_new()
+	var splits: FixedArray[u64, 1]=fixed_new()
+	if gs_tick(edit level:, messages: msgs.as_slice(), edit splits: splits.as_mut_slice())!=4294967295: return false
+	return level.position==8 and level.elapsed==31 and splits[0]==0
+
+pub fn test_gs_disabled_faults() -> bool:
+	if gs_seeded(active: 1, requested: 1, debug: false): return false
+	if gs_seeded(active: 82, requested: 82, debug: true): return false
+	if not gs_keys(made: true, record: false): return false
+	return not gs_keys(made: false, record: false)
+
+pub fn test_gs_invalid_request() -> bool:
+	var clock=gs_clock_live(hz: 60, cap: 2)
+	return gs_complete(edit clock:, request: 23, ticks: 1, timed: false, taped: false, changed: false, failed: false, keep_settled: false)==GS_REFUSED
+
+pub fn test_gs_dormant_clock() -> bool:
+	let bad_rate=gs_clock_live(hz: 0, cap: 3)
+	let bad_cap=gs_clock_live(hz: 30, cap: 0)
+	return bad_rate.cap==0 and bad_cap.hz==0
+
+pub fn test_gs_error_utf8() -> bool:
+	var buf: FixedArray[u8, 9]=fixed_new()
+	if gs_refusal(code: b"\xff", sentence: b"x", edit dst: buf.as_mut_slice())!=0: return false
+	if gs_refusal(code: b"E", sentence: b"\xc0\x80", edit dst: buf.as_mut_slice())!=0: return false
+	return buf[0]==0
+
+pub fn test_gs_sparse_capacity() -> bool:
+	var keys: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u32, 1]=fixed_new()
+	dst[0]=77
+	if gs_store_move(rows: keys.as_slice(), key: 3, pos: 0, anchor: 0, anchored: 0, latest_only: 0, edit order: dst.as_mut_slice())!=4294967295: return false
+	if gs_release_move(rows: keys.as_slice(), at: 0, edit order: dst.as_mut_slice())!=4294967295: return false
+	if gs_release_move(rows: keys.as_slice().take(2), at: 1, edit order: dst.as_mut_slice())!=4294967295: return false
+	if gs_release_move(rows: keys.as_slice().take(3), at: 0, edit order: dst.as_mut_slice())!=4294967295: return false
+	if gs_store_move(rows: keys.as_slice().take(3), key: 0, pos: 0, anchor: 0, anchored: 0, latest_only: 0, edit order: dst.as_mut_slice())!=4294967295: return false
+	return dst[0]==77
+
+pub fn test_gs_restore_guards() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 2]=fixed_new()
+	var dest: FixedArray[u8, 40]=fixed_new()
+	dest[0]=71
+	if gs_set_volume(edit rows: a.as_mut_slice(), n: 3, bus: 0, level: 1)!=GS_VOLUME_FULL: return false
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 2, text: b"", rows: a.as_slice().take(0))!=0: return false
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 1, text: b"\xff", rows: a.as_slice().take(0))!=0: return false
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 0, text: b"x", rows: a.as_slice().take(0))!=0: return false
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 0, text: b"", rows: a.as_slice().take(1))!=0: return false
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 0, text: b"", rows: a.as_slice())!=0: return false
+	a[0]=2
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 0, text: b"", rows: a.as_slice())!=0: return false
+	a[2]=3
+	a[3]=1001
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 0, text: b"", rows: a.as_slice())!=0 or dest[0]!=71: return false
+	a[3]=1000
+	if gs_encode_settings(edit dst: dest.as_mut_slice(), present: 0, text: b"", rows: a.as_slice())!=38: return false
+	let bytes=dest.as_slice().take(38)
+	var h=gs_settings_header(bytes)
+	let bad=gs_decode_volumes(src: bytes, header: h, edit rows: b.as_mut_slice())
+	if bad.error!=9: return false
+	h.end=39
+	let trunc=gs_decode_volumes(src: bytes, header: h, edit rows: b.as_mut_slice())
+	if trunc.error!=2: return false
+	h.error=5
+	let saved=gs_decode_volumes(src: bytes, header: h, edit rows: b.as_mut_slice())
+	if saved.error!=5: return false
+	b[0]=89
+	if gs_volume_snapshot(rows: a.as_slice().take(1), edit dst: b.as_mut_slice())!=GS_VOLUME_FULL: return false
+	if gs_volume_snapshot(rows: a.as_slice(), edit dst: b.as_mut_slice())!=GS_VOLUME_FULL or b[0]!=89: return false
+	if gs_restore(request: 3, present: false, installed: false, only_levels: false, failed: false)!=0: return false
+	return gs_restore(request: 7, present: false, installed: false, only_levels: false, failed: false)==4
+
+pub fn test_gs_restore_exact_fit() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 28]=fixed_new()
+	var rows: FixedArray[u64, 2]=fixed_new()
+	rows[0]=91
+	rows[1]=1000
+	if gs_encode_settings(edit dst: dst.as_mut_slice(), present: 0, text: b"", rows: rows.as_slice())!=28: return false
+	let full=gs_settings_header(dst.as_slice().take(14))
+	if full.error!=0 or full.end!=14: return false
+	let text=gs_settings_header(b"EXACT3PS\x01\x01\x01\x00\x00\x00X")
+	return text.error==0 and text.end==15 and dst[26]==232 and dst[27]==3
+
+pub fn test_gs_key_guard() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 2]=fixed_new()
+	dst[0]=53
+	if gs_key_message(action: 5, edit dst: dst.as_mut_slice())!=0 or dst[0]!=53: return false
+	var full: FixedArray[u8, 128]=fixed_new()
+	if gs_key_message(action: 8, edit dst: full.as_mut_slice())!=0: return false
+	if gs_key_message(action: 0, edit dst: full.as_mut_slice())!=0: return false
+	if gs_key_request(op: 4, made: true, recording: true)!=264: return false
+	return gs_key_request(op: 99, made: true, recording: false)==8
+
+pub fn test_gs_rebuild_terminal() -> bool:
+	var state=gs_rebuild_start(held: 1, generation: 2, views: 0, native: false, early: false, forget: false, arriving: false, shelved: false, leave_open: false)
+	if state.effect!=2 or state.driver!=2 or state.count!=0 or state.at!=0: return false
+	if state.forget!=0 or state.gate!=0: return false
+	if gs_rebuild_done(edit state:, refused: true)!=9: return false
+	if gs_rebuild_done(edit state:, refused: false)!=9: return false
+	state.effect=8
+	if gs_rebuild_done(edit state:, refused: false)!=8: return false
+	state.effect=0
+	return gs_rebuild_done(edit state:, refused: false)==0
+
+pub fn test_gs_binding_visits() -> bool:
+	if gs_binding_visits(installed: false, visits: 87)!=0: return false
+	if gs_binding_visits(installed: true, visits: 18446744073709551615)!=18446744073709551615: return false
+	if not gs_query_result(query: 4, axis_bits: 1, down: false): return false
+	return not gs_query_result(query: 4, axis_bits: 2147483648, down: true)
+
+pub fn test_gs_wheel_flow() -> bool:
+	var read=gs_wheel_flow(distance: 2.0, scaled: 2, native: 2, read: true)
+	if read.effect!=1 or read.at!=0 or read.distance!=2.0 or read.read!=1: return false
+	if gs_wheel_next(edit flow: read)!=1 or read.at!=1: return false
+	if gs_wheel_next(edit flow: read)!=2 or read.at!=0: return false
+	if gs_wheel_next(edit flow: read)!=2 or read.at!=1: return false
+	if gs_wheel_next(edit flow: read)!=3: return false
+	let empty=gs_wheel_flow(distance: 0.0, scaled: 0, native: 0, read: true)
+	if empty.effect!=3: return false
+	var pixel=gs_wheel_flow(distance: 0.5, scaled: 1, native: 2, read: false)
+	if pixel.effect!=1 or pixel.at!=0 or pixel.read!=0: return false
+	if gs_wheel_next(edit flow: pixel)!=5: return false
+	let lines=gs_wheel_flow(distance: 0.0, scaled: 0, native: 1, read: false)
+	return lines.effect==4
+
+pub fn test_gs_wheel_loans() -> bool:
+	var table: FixedArray[f64, 2]=fixed_new()
+	var src: FixedArray[f64, 1]=fixed_new()
+	var space: FixedArray[f64, 6]=fixed_new()
+	table[0]=3.0
+	if gs_source(edit keys: table.as_mut_slice(), n: 2, x: 3.0, y: 0.0)!=0: return false
+	if gs_source(edit keys: table.as_mut_slice(), n: 1, x: 3.0, y: 0.0)!=1: return false
+	if gs_source(edit keys: table.as_mut_slice(), n: 1, x: 2.0, y: 0.0)!=0: return false
+	src[0]=9.0
+	if gs_merge_source(edit dst: table.as_mut_slice(), n: 1, src: src.as_slice(), unit_size: 2.0, op: 3)!=0 or table[0]!=3.0: return false
+	if gs_merge_source(edit dst: space.as_mut_slice(), n: 1, src: src.as_slice(), unit_size: 2.0, op: 0)!=0: return false
+	if gs_merge_source(edit dst: space.as_mut_slice(), n: 1, src: src.as_slice(), unit_size: 2.0, op: 4)!=0: return false
+	if gs_merge_source(edit dst: space.as_mut_slice(), n: 7, src: src.as_slice(), unit_size: 2.0, op: 2)!=0: return false
+	if gs_merge_source(edit dst: space.as_mut_slice(), n: 0, src: src.as_slice(), unit_size: 2.0, op: 2)!=0: return false
+	return gs_merge_source(edit dst: space.as_mut_slice(), n: 1, src: src.as_slice(), unit_size: 2.0, op: 3)==1 and space[0]==4.5
+
+pub fn test_gs_wheel_admission() -> bool:
+	if gs_admit_wheel(canvas: true, locked: true, bound: false, enabled: true, pending: false, x: 1.0, y: 0.0, fx: 1.0, fy: 2.0)!=0: return false
+	if gs_admit_wheel(canvas: false, locked: false, bound: true, enabled: true, pending: false, x: 1.0, y: 0.0, fx: 1.0, fy: 2.0)!=0: return false
+	if gs_admit_wheel(canvas: true, locked: false, bound: true, enabled: false, pending: false, x: 1.0, y: 0.0, fx: 1.0, fy: 2.0)!=195: return false
+	if gs_admit_wheel(canvas: true, locked: false, bound: true, enabled: false, pending: false, x: 1.0, y: 0.0, fx: -1.0, fy: 2.0)!=194: return false
+	if gs_admit_wheel(canvas: true, locked: false, bound: true, enabled: true, pending: false, x: 1.0, y: 0.0, fx: 1.0, fy: -1.0)!=194: return false
+	if gs_admit_wheel(canvas: false, locked: true, bound: false, enabled: true, pending: false, x: 1.0, y: 0.0, fx: 1.0, fy: 9007199254740994.0)!=194: return false
+	if gs_admit_wheel(canvas: false, locked: true, bound: false, enabled: true, pending: false, x: 9007199254740994.0, y: 0.0, fx: 1.0, fy: 1.0)!=194: return false
+	if gs_admit_wheel(canvas: false, locked: true, bound: false, enabled: true, pending: false, x: 0.0, y: 0.0, fx: 0.0, fy: 0.0)!=1: return false
+	if gs_admit_wheel(canvas: false, locked: true, bound: false, enabled: true, pending: true, x: 0.0, y: 0.0, fx: 0.0, fy: 0.0)!=2: return false
+	if gs_admit_wheel(canvas: true, locked: false, bound: true, enabled: true, pending: false, x: 0.0, y: -1.0, fx: 0.0, fy: 9007199254740992.0)!=2: return false
+	return gs_admit_wheel(canvas: false, locked: true, bound: true, enabled: true, pending: false, x: 1.0, y: 0.0, fx: 1.0, fy: 1.0)==2
+
+pub fn test_gs_wheel_capture() -> bool:
+	if gs_device_epoch(installed: true, replace: true, epoch: 4294967295)!=0: return false
+	if gs_device_epoch(installed: false, replace: true, epoch: 3)!=0: return false
+	if gs_device_epoch(installed: true, replace: false, epoch: 3)!=3: return false
+	if gs_device_advancing(0) or not gs_device_advancing(1): return false
+	if gs_reset_travel(replace: true, due: false)!=15: return false
+	if gs_reset_travel(replace: false, due: true)!=11: return false
+	if gs_reset_travel(replace: false, due: false)!=3: return false
+	for i in 0..<16:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		let d=(i&8)!=0
+		if gs_device_playing(supplied: a, active: b)!=(not a and b): return false
+		if gs_paused_withdraw(restored: a, paused: b)!=(a and b): return false
+		if gs_wants_device(active: a, pointer: b, wants_pointer: c, wants_wheel: d)!=(a and ((b and c) or (not b and d))): return false
+		var flags: u32=0
+		if a: flags=1
+		if b and c: flags=flags+2
+		if b and c and d: flags=flags+4
+		if gs_travel_events(x: as_i32(i&1), y: 0, wheel: b, scroll: c, wants: d)!=flags: return false
+		if gs_travel_events(x: 0, y: as_i32(i&1), wheel: b, scroll: c, wants: d)!=flags: return false
+		var events: u32=0
+		if a or b: events=1
+		if c or d: events=events+2
+		if gs_wheel_events(x: (i&1)|2147483648, y: i&2, sx: as_i32(i&4), sy: as_i32(i&8))!=events: return false
+	return true
+
+pub fn test_gs_wheel_line() -> bool:
+	if gs_line(p: GsPair(high: 0.0, low: 0.0), distance: 1.0)!=0: return false
+	if gs_line(p: GsPair(high: 1.0, low: -0.01), distance: 1.0)!=0: return false
+	if gs_line(p: GsPair(high: -1.0, low: 0.01), distance: 1.0)!=0: return false
+	if gs_line(p: GsPair(high: -1.0, low: 0.0), distance: 1.0)!= -1: return false
+	var terms: FixedArray[f64, 5]=fixed_new()
+	var dst: FixedArray[f64, 8]=fixed_new()
+	for i in 0..<5: terms[i]=0.9375
+	return gs_step(terms: terms.as_slice(), distance: 1.0, edit rest: dst.as_mut_slice())==1 and dst[0]==0.6875
+
+pub fn test_gs_wheel_edges() -> bool:
+	if not gs_travel_valid(x: -9007199254740992.0, y: -9007199254740992.0): return false
+	if gs_tie(p: GsPair(high: 0.0078125, low: 0.0))!=0: return false
+	if gs_tie(p: GsPair(high: 0.0078125, low: -0.00000000000000000001))!=1: return false
+	var full: FixedArray[f64, 1]=fixed_new()
+	var empty: FixedArray[f64, 1]=fixed_new()
+	if gs_product(edit terms: full.as_mut_slice(), n: 2, x: 2.0, y: 3.0)!=0: return false
+	if gs_finish_step(edit rest: full.as_mut_slice(), n: 1, sign: 1, high: -0.25, distance: 1.0)!=4294967296: return false
+	if gs_finish_step(edit rest: full.as_mut_slice(), n: 1, sign: -1, high: 0.25, distance: 1.0)!=4294967296: return false
+	if gs_merge_source(edit dst: full.as_mut_slice(), n: 1, src: empty.as_slice().take(0), unit_size: 1.0, op: 1)!=1: return false
+	return full[0]==0.0
+
+pub fn test_gs_delivery_guards() -> bool:
+	var readers: FixedArray[u64, 2]=fixed_new()
+	if gs_subscribe(edit readers: readers.as_mut_slice(), count: 1, next: 79)!=1 or readers[1]!=79: return false
+	if gs_subscribe(edit readers: readers.as_mut_slice(), count: 2, next: 100)!=4294967295: return false
+	let fault=gs_unread(numbers: readers.as_slice(), readers: readers.as_slice(), index: 2, first: 88, same: false, unowned: true, lost_only: false)
+	let bad=gs_unread(numbers: readers.as_slice(), readers: readers.as_slice(), index: 2, first: 88, same: true, unowned: false, lost_only: false)
+	if fault.valid!=2 or bad.valid!=0: return false
+	if gs_first(first: 4, next: 12, readers: readers.as_slice().take(0))!=12: return false
+	if gs_confirm_before(1)!=0 or gs_confirm_before(99)!=98: return false
+	let p=gs_delivery(history: 1, number: 1, installed: true, same: false, quiet: false, early: false, single: false, retag: true)
+	if gs_entry_history(plan: p, prior: 1, outbound: false)!=1: return false
+	for i in 0..<8:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		var request: u32=0
+		if b:
+			if not a: request=1
+			else if c: request=2
+		if gs_checkpoint(restore: a, world: b, held: c)!=request: return false
+		var action: u32=0
+		if a and b:
+			action=1
+			if c: action=2
+		if gs_reader_request(queue: a, world: b, take: c, returned: false)!=action: return false
+		if action==2: action=3
+		if gs_reader_request(queue: a, world: b, take: c, returned: true)!=action: return false
+	return true
+
+pub fn test_gs_delivery_retention() -> bool:
+	var readers: FixedArray[u64, 2]=fixed_new()
+	readers[0]=1
+	readers[1]=2
+	if gs_first(first: 8, next: 11, readers: readers.as_slice())!=8: return false
+	let live=gs_unread(numbers: readers.as_slice(), readers: readers.as_slice(), index: 0, first: 1, same: true, unowned: false, lost_only: true)
+	return live.valid==1 and live.lost==0 and live.start==0
+
+pub fn test_gs_publication_scan() -> bool:
+	var p=gs_publication_open(epoch: 18446744073709551615, serial: 2, reset: 3, current: 3, changed: true, snapshot: false)
+	if p.epoch!=0 or p.serial!=2 or p.reset!=3 or p.snapshot!=1 or p.effect!=1 or p.at!=0: return false
+	if gs_publication_close(edit p:, serial: 10): return false
+	if gs_publication_scan(edit p:, count: 2, over: false, present: false)!=2: return false
+	if gs_publication_close(edit p:, serial: 10): return false
+	if gs_publication_scan(edit p:, count: 1, over: false, present: false)!=2 or p.at!=0: return false
+	if gs_publication_scan(edit p:, count: 1, over: false, present: true)!=3 or p.at!=1: return false
+	if not gs_publication_close(edit p:, serial: 7) or p.serial!=7 or p.snapshot!=0 or p.effect!=5: return false
+	if gs_publication_close(edit p:, serial: 7): return false
+	var live=gs_publication_open(epoch: 2, serial: 4, reset: 5, current: 5, changed: false, snapshot: false)
+	if live.epoch!=2 or live.effect!=0: return false
+	if gs_publication_scan(edit p: live, count: 1, over: false, present: false)!=4: return false
+	if not gs_publication_close(edit p: live, serial: 11) or live.serial!=11: return false
+	var stale=gs_publication_open(epoch: 2, serial: 4, reset: 5, current: 5, changed: false, snapshot: false)
+	if gs_publication_scan(edit p: stale, count: 0, over: true, present: false)!=3: return false
+	let again=gs_publication_open(epoch: 2, serial: 4, reset: 5, current: 5, changed: false, snapshot: true)
+	if again.snapshot!=1 or again.effect!=0: return false
+	let revised=gs_publication_open(epoch: 2, serial: 4, reset: 5, current: 6, changed: false, snapshot: false)
+	if revised.snapshot!=1 or revised.reset!=6 or revised.epoch!=3 or revised.effect!=0: return false
+	return gs_publication_edit(stated: true, found: true, changed: true, at: 1, count: 1)==5
+
+pub fn test_gs_origin_requests() -> bool:
+	if gs_origin_request(op: 0, completed: 0, supplied: false, bare: false)!=2: return false
+	if gs_origin_request(op: 0, completed: 0, supplied: true, bare: false)!=1: return false
+	if gs_origin_request(op: 0, completed: 1, supplied: true, bare: false)!=2: return false
+	if gs_origin_request(op: 0, completed: 2, supplied: true, bare: false)!=4: return false
+	if gs_origin_request(op: 0, completed: 2, supplied: false, bare: false)!=3: return false
+	if gs_origin_request(op: 1, completed: 0, supplied: true, bare: false)!=5: return false
+	if gs_origin_request(op: 1, completed: 0, supplied: false, bare: false)!=6: return false
+	if gs_origin_request(op: 1, completed: 5, supplied: true, bare: false)!=7: return false
+	if gs_origin_request(op: 2, completed: 0, supplied: false, bare: false)!=10: return false
+	if gs_origin_request(op: 2, completed: 0, supplied: true, bare: false)!=9: return false
+	if gs_origin_request(op: 3, completed: 0, supplied: false, bare: false)!=8: return false
+	if gs_origin_request(op: 3, completed: 8, supplied: false, bare: true)!=10: return false
+	if gs_origin_request(op: 3, completed: 8, supplied: false, bare: false)!=5: return false
+	if gs_origin_request(op: 0, completed: 99, supplied: false, bare: false)!=11: return false
+	if gs_origin_request(op: 1, completed: 99, supplied: false, bare: false)!=11: return false
+	if gs_origin_request(op: 2, completed: 99, supplied: false, bare: false)!=11: return false
+	if gs_origin_request(op: 3, completed: 99, supplied: false, bare: false)!=11: return false
+	if gs_origin_request(op: 4, completed: 99, supplied: false, bare: false)!=11: return false
+	let bad=gs_content_row(bytes: b"X", start: 2, remaining: 1, initial: false)
+	return bad.tag==1 and bad.at==1
+
+pub fn test_gs_tape_cycles() -> bool:
+	var normal=gs_tape_run(n: 3, once: false, present: false)
+	if normal.action!=1 or normal.batch!=3: return false
+	if gs_tape_done(edit r: normal, failed: true)!=5: return false
+	if gs_tape_done(edit r: normal, failed: true)!=6: return false
+	var grouped=gs_tape_run(n: 5, once: true, present: false)
+	if grouped.action!=2 or grouped.batch!=5 or grouped.left!=1: return false
+	if gs_tape_done(edit r: grouped, failed: true)!=6: return false
+	var per_tick=gs_tape_run(n: 2, once: false, present: true)
+	if per_tick.action!=2 or per_tick.batch!=1 or per_tick.left!=2: return false
+	for i in 0..<2:
+		if per_tick.action!=gs_tape_phase(false): return false
+		if gs_tape_done(edit r: per_tick, failed: false)!=3: return false
+		if gs_tape_done(edit r: per_tick, failed: false)!=gs_tape_phase(true): return false
+		let _=gs_tape_done(edit r: per_tick, failed: false)
+	if per_tick.action!=0 or per_tick.left!=0: return false
+	let none=gs_tape_run(n: 0, once: false, present: true)
+	let invalid=gs_tape_run(n: 0, once: true, present: true)
+	if none.action!=0 or invalid.action!=7: return false
+	var success=gs_tape_run(n: 2, once: false, present: false)
+	if gs_tape_done(edit r: success, failed: false)!=5: return false
+	if gs_tape_done(edit r: success, failed: false)!=0: return false
+	return gs_attach(completed: 9, old: false, early: false, blind: false, failed: false, supplying: false, keep: false)==8
+
+pub fn test_gs_tape_contacts() -> bool:
+	if not gs_contact_match(tick: 8, key: 15, target: 8, wanted: 15): return false
+	if gs_contact_match(tick: 7, key: 15, target: 8, wanted: 15): return false
+	if gs_contact_match(tick: 8, key: 16, target: 8, wanted: 15): return false
+	if gs_release_after(at: 2, same: true)!=3 or gs_release_after(at: 2, same: false)!=2: return false
+	if gs_tape_delivery(taped: true, available: true)!=2 or gs_tape_delivery(taped: true, available: false)!=0: return false
+	if gs_tape_delivery(taped: false, available: true)!=1: return false
+	if gs_detach(tape: true, world: false, poisoned: false, drop: true, blind: false)!=12: return false
+	for i in 0..<16:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		let d=(i&8)!=0
+		if gs_suspend(old: a, supplied: b, world: c, restored: d)!=((a!=b) and c and d): return false
+	return true
+
+pub fn test_gs_live_transition() -> bool:
+	var clock=gs_clock_rated(60)
+	clock.settled=0
+	let open=gs_turn(clock:, ticks: 4294967297, phase: 1056964608, draw: false)
+	if open.ticks!=4294967297 or open.phase!=1056964608 or open.draw!=0: return false
+	clock.settled=1
+	let rest=gs_turn(clock:, ticks: 0, phase: 0, draw: true)
+	if rest.ticks!=0 or rest.phase!=1065353216 or rest.draw!=1: return false
+	if f32_to_bits(gs_wall_phase(500000000))!=1056964608 or f32_to_bits(gs_wall_phase(0))!=0: return false
+	let frame=gs_drawn(pending: 4294967295, drawn: 22, indexed: true)
+	if frame.prefix!=4294967295 or frame.total!=4294967317 or frame.dirty!=1: return false
+	let plain=gs_drawn(pending: 0, drawn: 0, indexed: false)
+	if plain.prefix!=0 or plain.total!=0 or plain.dirty!=0: return false
+	for i in 0..<8:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		if gs_moving(owed: a, nudged: b, wants: c)!=(i!=0): return false
+		var expected: u32=3
+		if b: expected=4
+		if a: expected=2
+		if gs_live_resume(op: 0, installed: a, late: b, disabled: c)!=expected: return false
+		expected=0
+		if a and not b: expected=1
+		if gs_live_resume(op: 1, installed: a, late: b, disabled: c)!=expected: return false
+		expected=0
+		if a and not c: expected=5
+		if gs_live_resume(op: 2, installed: a, late: b, disabled: c)!=expected: return false
+	if gs_live_resume(op: 3, installed: true, late: false, disabled: false)!=0: return false
+	if gs_live_release(tag: 1, cancel: false, skip: false)!=1: return false
+	if gs_live_release(tag: 2, cancel: false, skip: false)!=1: return false
+	if gs_live_release(tag: 3, cancel: false, skip: false)!=2: return false
+	if gs_live_release(tag: 4, cancel: true, skip: false)!=3: return false
+	if gs_live_release(tag: 4, cancel: false, skip: false)!=0: return false
+	return gs_live_release(tag: 1, cancel: false, skip: true)==0

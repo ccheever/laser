@@ -132,6 +132,17 @@ pub fn encode_rows_with_meta(
     l: &SlabLayout,
     u: Unit,
 ) -> Result<Vec<u8>, String> {
+    let stride = u32::try_from(l.stride).map_err(|_| "TypedSlab section exceeds u32")?;
+    call(|dst| {
+        k::jv_extent(
+            rows.len() as u64,
+            dir.map_or(0, <[RowMeta]>::len) as u64,
+            dir.is_some(),
+            stride,
+            dst,
+        )
+        .unwrap()
+    })?;
     let mut s = vec![(u == Unit::Utf16CodeUnits) as u8];
     s.extend(id.to_le_bytes());
     put(&mut s, rows.len());
@@ -165,8 +176,8 @@ impl<'a> SlabView<'a> {
             l,
             id: long(&mut s),
             count: word(&mut s),
-            flags: word(&mut s) as u32,
-            units: word(&mut s) as u32,
+            flags: u32::from_le_bytes(take(&mut s, 4).try_into().unwrap()),
+            units: u32::from_le_bytes(take(&mut s, 4).try_into().unwrap()),
             unit: if s[0] == 1 {
                 Unit::Utf16CodeUnits
             } else {
@@ -204,7 +215,7 @@ impl<'a> SlabView<'a> {
         Ok(RowMeta {
             key_hash: long(&mut s),
             row_rev: long(&mut s),
-            flags: word(&mut s) as u32,
+            flags: u32::from_le_bytes(take(&mut s, 4).try_into().unwrap()),
         })
     }
     pub fn is_null(&self, r: usize, c: usize) -> Result<bool, String> {

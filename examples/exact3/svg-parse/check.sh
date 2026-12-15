@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
-source "$(dirname "$0")/../../../../lane-env.sh"
 set -euo pipefail
-export D="$LANE_ROOT/scratch" R="$LANE_ROOT/rust" TMPDIR="$LANE_ROOT/scratch"
-cd "$LANE_ROOT/laser/examples/exact3/svg-parse"
-export SVG_PIN="$(cat "$KPORT/compiler-pin")"
+: "${LASER:?set LASER}" "${LASER_LEAN_CHECK:?set LASER_LEAN_CHECK}" "${LASER_CACHE_DIR:?set LASER_CACHE_DIR}"
+mkdir -p "$LASER_CACHE_DIR"
+LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd -P)
+source "$(dirname "$0")/oracle/env.sh"
 if [[ ${1:-} == bench ]]; then
     bash oracle/run.sh bench
     exit
 fi
 if [[ $# != 0 ]]; then echo "usage: ./check.sh [bench]" >&2; exit 2; fi
-# A failed or interrupted run must never leave a new success record.
-printf '{"passed": false, "compiler": "%s"}\n' "$SVG_PIN" >evidence.json
+: "${K_PIN:?set K_PIN}" "${EXACT3_PIN:?set EXACT3_PIN}"
+export SVG_RUSTC="$(cd "$R" && rustc --version)"
+printf '{"passed": false}\n' >evidence.json
+tool_digest() {
+    cksum "$(command -v "$LASER")" "$(command -v "$LASER_LEAN_CHECK")"
+}
+before=$(tool_digest)
 (cd "$R" && cargo test --offline --locked --release -p exact-svg-parse) 2>&1 | tee "$D/stock.log"
 bash oracle/reference.sh 2>&1 | tee "$D/reference.log"
 bash oracle/run.sh 2>&1 | tee "$D/svg.log"
 python3 oracle/mutate.py 2>&1 | tee "$D/mutations.log"
 bash oracle/integrate.sh 2>&1 | tee "$D/integration.log"
-test "$SVG_PIN" = "$(cat "$KPORT/compiler-pin")" || { echo "Compiler changed during run" >&2; exit 1; }
+"$D/arcs" >"$D/rust-arcs.txt" 2>"$D/arcs.log" || { cat "$D/arcs.log"; exit 1; }
+cat "$D/arcs.log"
+test "$before" = "$(tool_digest)" || { echo "Compiler changed during run" >&2; exit 1; }
 python3 oracle/evidence.py

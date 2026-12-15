@@ -1,0 +1,101 @@
+# Audit response for store/api
+
+The independent run found no wrong answer. The additional cases
+guard behaviors that its mutations changed without failing a check.
+
+## F2 and F4. Interface and ownership
+
+The single source store.lsrk defines SapiRequest, read projection,
+admission and all operation tags. Memory dispatches those same commands.
+The README defines word, buffer and callback lifetimes. K consumers
+choose a provider at composition time. Rust keeps its own traits and
+the blanket forwarding needed by Rust callers. Complete here means K
+implements the protocol and executable behavior. There is no dynamic
+trait mechanism in K.
+
+The [vendoring instructions](README.md#for-lanes-that-vendor-this)
+identify the earlier API files and the symbol changes. SQLite,
+conformance and web retain their upstream snapshots until their
+owners adopt the published file. With `store.lsrk` substituted in
+scratch, all three consumer joins and the conformance fixture passed
+native builds and Wasm verification with Lean. Those checks used the
+sources at a4758abd and are separate from the crate's evidence.
+
+The test `test_sapi_provider_contract` checks the read projection and both
+admission phases. `sapi_plan` caps batch storage.
+SapiBacking owns the arena through construction and reads. Rust freezes a
+shared handle to the result. test_sapi_owner_sizes covers the exact
+reservation, cap and lengths beyond u32. The full_trace_through_adapter
+test exercises public operations against the original Rust bytes.
+
+## F3, F5 and F7. Boundaries
+
+test_sapi_scalar_edges covers the surrogate gap, overlong three- and
+four-byte forms, the last legal scalar and the first illegal one.
+The mutation list changes all four limits. The three-arm large-copy
+test sends 4,194,297 bytes through the actual writer over four full
+chunks and a tail. It checks the start, middle and end of each copy.
+The large-copy mutation truncates copies to a 16-bit count and fails
+that test. The compiler limits fixed byte arrays to 1 MiB. The compressed fixture
+still checks the logical 4 MiB charge. Only the native, Wasm and Rust
+integration runs exercise one contiguous allocation of that size.
+
+## F8. Inventory
+
+The source has 320 lines and the 50-line batch test is replayed.
+The portable status space retains the native-only variants. F1 and
+the prefix collision are covered in store/files.
+
+## F6. Reproduction
+
+The entry script resolves its own checkout and reads tool, tree and
+output settings from the environment. The K-only run reads committed
+vectors. The full run regenerates and compares them before integration.
+The shared scripts use portable sed output and wait4 peak RSS. Native
+and Wasm counts come from separate replays. Missing wasm-ld on Linux
+is recorded as a skip. New evidence stays under CARGO_TARGET_DIR.
+The measured run was on macOS arm64. Linux was not rerun here.
+
+[Evidence](evidence.json) records 11 tests on all three K arms,
+21 refused mutations, 7 integration passes and 0 ignored.
+Both targets passed Lean verification and both Wasm traces ran.
+
+## Round 2
+
+**N2 and N4.** The frozen trace calls `EmptyStore.read` with 1,023,
+1,024 and 1,025 bytes and `read_many` with `ok`, each such key, then
+an empty key. A 1,025-byte second key returns KeyOutOfBounds with the
+original length before the final error. The K replay uses `sapi_empty`
+for the batch. The `empty-hidden-error` mutation now fails that test.
+The public Rust calls run again in `full_trace_through_adapter`.
+The API and native owner use `sapi_`, `Sapi` and `SAPI_` to avoid
+session/api. The README gives the vendor migration. No downstream
+snapshot changed.
+
+The additional tests cover malformed key lists, prefix order, UTF-8,
+formatting and packed row offsets. The native owner test denies heap
+growth for each arena, retries and checks lengths, zero fill and
+preservation of earlier bytes. As noted in N7, an aggregate key list
+larger than the u32 loan can produce Full.
+
+**N3 and N5.** The common check requires K_PIN and EXACT3_PIN for a
+full run, records both and captures `rustc --version`. It locates rlibs
+through Cargo artifact messages. The stage runner terminates the
+process group on timeout. A seeded mutation has 60 seconds and must
+produce a failing test. Timeouts fail the check. A one-second probe
+of a ten-second sleep exited 124. The reference and integration stages
+each have a 600-second limit.
+
+### Mutation sweep
+
+I ran `kmutate` with its default seed and up to 40 edits per implementation
+file, including the K adapter. Each copy joined the source and tests with
+the frozen Rust vectors and ran all three K test arms. The owner
+probe also built the generated ABI and ran the C allocation test.
+
+I reran the edits that passed after adding the new tests. Of 105 seeds,
+101 returned a nonzero exit code and 3 timed out.
+[The survivor list](mutation-survivors.tsv) explains the remaining
+1 equivalent edit. The
+30-second sweep timeout is separate from the check's seeded tests. The
+three timeouts removed an arena push from its growth loop.

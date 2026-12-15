@@ -1,10 +1,12 @@
 // Wire order is shared with Trace::save in record.rs. Each call carries
 // two strings, optional pointer words and the exact expected reply.
 fn gi_same_bytes(d: Slice[u8],n: u32,txt: Slice[u8]) -> bool:
-	if n!=txt.len: return false
-	for i in 0..<n:
-		if d[i]!=txt[i]: return false
-	return true
+	if n!=txt.len or n>d.len: return false
+	if n==0: return true
+	return d.eq_at(0,txt)
+
+fn gi_same_float(a,b: u32) -> bool:
+	return a==b or ((a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000)
 
 fn gi_same_words(h: Slice[u32],x,n: u32,v: Slice[u8]) -> bool:
 	if n*4!=v.len: return false
@@ -116,11 +118,15 @@ fn gi_replay(data: Slice[u8]) -> u32:
 		if status!=code: return step*10+1
 		if status==3:
 			if h[GI_EVENTS]!=v.read_u32_le(0) or h[10]!=h[9]: return step*10+6
-			if not gi_same_bytes(d: txt,n: size,txt: b"attempt to add with overflow"): return step*10+4
+			let msg=gi_overflow_message(edit d: buf.as_mut_slice())
+			if not gi_same_bytes(d: buf.as_slice(),n: msg,txt:): return step*10+4
 			continue
 		if status!=0:
 			len=gi_display(h:,edit d: buf.as_mut_slice(),delivery: false,fault:)
 			if not gi_same_words(h:,x: h[10],n: gi_fragment(h:,fault:),v:): return step*10+2
-		if scalar!=GI_NONE and (nv!=4 or scalar!=v.read_u32_le(0)): return step*10+3
+		if op==6 or op==29:
+			if nv!=4 or not gi_same_float(a: scalar,b: v.read_u32_le(0)): return step*10+3
+		else:
+			if scalar!=GI_NONE and (nv!=4 or scalar!=v.read_u32_le(0)): return step*10+3
 		if not gi_same_bytes(d: buf.as_slice(),n: len,txt:): return step*10+4
 	return GI_NONE

@@ -85,15 +85,15 @@ fn scene_replay_styles(b: Slice[u8]) -> bool:
 
 fn scene_replay_trace(b: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var ops: FixedArray[u32, 192]=fixed_new()
-	var values: FixedArray[u64, 192]=fixed_new()
-	var outputs: FixedArray[u64, 1152]=fixed_new()
-	if b.len!=11520: return false
-	for i in 0..<192:
+	var ops: FixedArray[u32, 208]=fixed_new()
+	var values: FixedArray[u64, 208]=fixed_new()
+	var outputs: FixedArray[u64, 1248]=fixed_new()
+	if b.len!=12480: return false
+	for i in 0..<208:
 		ops[i]=b.read_u32_le(i*60)
 		values[i]=scene_wide(b:, i: i*60+4)
 	if not scene_producer_trace(ops: ops.as_slice(), values: values.as_slice(), edit observations: outputs.as_mut_slice()): return false
-	for i in 0..<192:
+	for i in 0..<208:
 		for j in 0..<6:
 			if outputs[i*6+j]!=scene_wide(b:, i: i*60+12+j*8): return false
 	return true
@@ -127,13 +127,34 @@ fn scene_replay_tabs(b: Slice[u8]) -> bool:
 	var order: FixedArray[u32, 2]=fixed_new()
 	var parts: FixedArray[u64, 2]=fixed_new()
 	var effects: FixedArray[u32, 2]=fixed_new()
-	if b.len!=162: return false
-	for t in 0..<2:
+	var blank: FixedArray[u32, 8]=fixed_new()
+	var nodes: FixedArray[u32, 24]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var i: u32=0
+	for t in 0..<4:
+		let size=b.read_u32_le(i)
+		let packet=b.tail(i+4)
+		if scene_apply_catalogue(b: packet.take(size), schema: 111, held: blank.as_slice(), old_text: b.take(0), edit rows: nodes.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+		i+=size+4
+		let id=b.read_u32_le(i)
+		if b.read_u32_le(i+4)!=2: return false
+		i+=8
 		for j in 0..<10:
-			rows[j]=scene_wide(b:, i: 81*t+8*j)
+			rows[j]=scene_wide(b:, i:)
+			i+=8
 		if not scene_snapshot_covered_entry_roots(rows: rows.as_slice(), native: true, edit order: order.as_mut_slice(), edit parts: parts.as_mut_slice(), edit effects: effects.as_mut_slice()): return false
-		if effects[0]!=as_u32(b[t*81+80]): return false
-	return true
+		let value=scene_inert(nodes: nodes.as_slice(), entries: rows.as_slice(), effects: effects.as_slice(), id:)
+		if value!=as_u32(b[i]): return false
+		i+=1
+		for j in 0..<3:
+			var revision: u64=1
+			var generation: u32=1
+			if j==1: revision=2
+			if j==2: generation=2
+			let why=scene_resolve_entries(rows: nodes.as_slice(), entries: rows.as_slice(), effects: effects.as_slice(), revision:, node: id, generation:)
+			if why!=as_u32(b[i]): return false
+			i+=1
+	return i==b.len
 
 fn scene_replay_exgl(b: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -298,12 +319,17 @@ fn scene_replay_wire(b: Slice[u8]) -> bool:
 		i+=expected
 	return i==b.len
 
-fn scene_replay_pairs(b: Slice[u8]) -> bool:
+fn scene_replay_pair_request(data, answers: Slice[u32], k: u32, images: bool, edit scratch: Slice[u32], edit pairs: Slice[u32], edit reads: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	return scene_collect_pairs(data:, replies: answers.take(k*2), images:, indexed: true, seed: 0, edit scratch:, edit pairs:, edit lookups: reads)
+
+fn scene_replay_pair_trace(b: Slice[u8], images: bool) -> bool:
 	facets no_gc, fuel
 	var data: FixedArray[u32, 7000]=fixed_new()
 	var pairs: FixedArray[u32, 256]=fixed_new()
 	var scratch: FixedArray[u32, 256]=fixed_new()
-	var reads: FixedArray[u32, 1]=fixed_new()
+	var reads: FixedArray[u32, 3]=fixed_new()
+	var replies: FixedArray[u32, 64]=fixed_new()
 	var i: u32=0
 	while i<b.len:
 		let n=b.read_u32_le(i)
@@ -312,16 +338,39 @@ fn scene_replay_pairs(b: Slice[u8]) -> bool:
 			data[j]=b.read_u32_le(i)
 			i+=4
 		let words=data.as_slice()
-		let count=scene_collect_from_revision(data: words.take(n), edit scratch: scratch.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit lookups: reads.as_mut_slice())
-		let expected=b.read_u32_le(i)
-		if expected!=4294967295 and expected!=reads[0]: return false
-		if count!=as_i64(b.read_u32_le(i+4)): return false
+		let seed=b.read_u32_le(i)
+		let visits=b.read_u32_le(i+4)
 		i+=8
+		let expected=b.read_u32_le(i)
+		i+=4
+		let indexed=expected!=4294967295
+		var calls: u32=0
+		if indexed: calls=expected
+		for k in 0..<calls:
+			let pending=scene_replay_pair_request(data: words.take(n), answers: replies.as_slice(), k:, images:, edit scratch: scratch.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit reads: reads.as_mut_slice())
+			if pending!=-2 or reads[1]!=b.read_u32_le(i) or reads[0]!=k+1: return false
+			replies[2*k]=reads[1]
+			replies[2*k+1]=b.read_u32_le(i+4)
+			i+=8
+		let all=replies.as_slice()
+		let count=scene_collect_pairs(data: words.take(n), replies: all.take(calls*2), images:, indexed:, seed:, edit scratch: scratch.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit lookups: reads.as_mut_slice())
+		if visits!=4294967295 and reads[2]!=visits: return false
+		if indexed and expected!=reads[0]: return false
+		if count!=as_i64(b.read_u32_le(i)): return false
+		i+=4
 		let size=as_u32(count)*2
 		for j in 0..<size:
 			if pairs[j]!=b.read_u32_le(i): return false
 			i+=4
 	return i==b.len
+
+fn scene_replay_pairs(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return scene_replay_pair_trace(b:, images: false)
+
+fn scene_replay_image_pairs(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return scene_replay_pair_trace(b:, images: true)
 
 fn scene_replay_traits(b: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -342,6 +391,12 @@ fn scene_replay_tiers(b: Slice[u8]) -> bool:
 	var records: FixedArray[u32, 64]=fixed_new()
 	var ids: FixedArray[u32, 32]=fixed_new()
 	while i<b.len:
+		if b.read_u32_le(i)==2:
+			let size=b.read_u32_le(i+4)
+			let rest=b.tail(i+8)
+			if scene_swift_tier(rest.take(size))!=(rest.read_u32_le(size)!=0): return false
+			i+=12+size
+			continue
 		if b.read_u32_le(i)==0:
 			let rank=as_u64(b.read_u32_le(i+24))|(as_u64(b.read_u32_le(i+28))<<32)
 			let got=scene_tier(host: b.read_u32_le(i+4), kind: b.read_u32_le(i+8), flags: b.read_u32_le(i+12), paint: b.read_u32_le(i+16)!=0, clip: b.read_u32_le(i+20)!=0, rank:, isolated: b.read_u32_le(i+32))
@@ -438,4 +493,320 @@ fn scene_replay_positions(b: Slice[u8]) -> bool:
 				if scene_stack(as_u32(got>>32))!=b.read_u32_le(i+4) or as_u32(got)!=b.read_u32_le(i): return false
 				if work[0]!=scene_wide(b:, i: i+8): return false
 				i+=16
+	return i==b.len
+
+fn scene_replay_words(b: Slice[u8], edit dst: Slice[u32], edit i: u32) -> u32:
+	facets no_gc, fuel
+	let n=b.read_u32_le(i)
+	i+=8
+	for j in 0..<n:
+		dst[j]=b.read_u32_le(i)
+		i+=8
+	return n
+
+fn scene_replay_nodes(b: Slice[u8], edit ids: Slice[u32], edit coords: Slice[f64], n: u32, edit i: u32) -> unit:
+	facets no_gc, fuel
+	for j in 0..<n:
+		ids[j]=b.read_u32_le(i)
+		coords[2*j]=f64_from_bits(scene_wide(b:, i: i+8))
+		coords[2*j+1]=f64_from_bits(scene_wide(b:, i: i+16))
+		i+=24
+
+fn scene_replay_changed(b: Slice[u8], changed: Slice[u32], count: u32, edit i: u32) -> bool:
+	facets no_gc, fuel
+	for j in 0..<count:
+		if changed[j]!=b.read_u32_le(i): return false
+		i+=8
+	return true
+
+fn scene_replay_rect(b: Slice[u8], keys: Slice[u32], grid: Slice[f64], i: u32) -> bool:
+	facets no_gc, fuel
+	var rect: FixedArray[f64, 4]=fixed_new()
+	var dst: FixedArray[f64, 4]=fixed_new()
+	for j in 0..<4:
+		rect[j]=f64_from_bits(scene_wide(b:, i: i+16+j*8))
+	if not scene_sparse_frame(keys: keys, grid: grid, present: b.read_u32_le(i)!=0, parent: b.read_u32_le(i+8), rect: rect.as_slice(), edit dst: dst.as_mut_slice()): return false
+	for j in 0..<4:
+		if f64_to_bits(dst[j])!=scene_wide(b:, i: i+48+j*8): return false
+	return true
+
+fn scene_replay_place_step(b: Slice[u8], edit keys: Slice[u32], edit grid: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	var ids: FixedArray[u32, 96]=fixed_new()
+	var coords: FixedArray[f64, 192]=fixed_new()
+	var forest: FixedArray[u32, 193]=fixed_new()
+	var dirty: FixedArray[u32, 4]=fixed_new()
+	var removed: FixedArray[u32, 4]=fixed_new()
+	var links: FixedArray[u32, 291]=fixed_new()
+	var xy: FixedArray[f64, 194]=fixed_new()
+	var seeds: FixedArray[u32, 4]=fixed_new()
+	var stack: FixedArray[u32, 97]=fixed_new()
+	var changed: FixedArray[u32, 96]=fixed_new()
+	var i: u32=0
+	let op=b.read_u32_le(i)
+	i+=8
+	if op==3:
+		grid[0]=0.0
+	else if op==2:
+		let slot=scene_grid_slot(keys: keys, grid: grid, id: b.read_u32_le(i))
+		if (slot!=0)!=(b.read_u32_le(i+8)!=0): return 0
+		i+=16
+	else if op==1:
+		if not scene_replay_rect(b:, keys:, grid:, i:): return 0
+		i+=80
+	else:
+		let whole=b.read_u32_le(i)!=0
+		let scale=f64_from_bits(scene_wide(b:, i: i+8))
+		let n=b.read_u32_le(i+16)
+		i+=24
+		let _=scene_replay_nodes(b:, edit ids: ids.as_mut_slice(), edit coords: coords.as_mut_slice(), n:, edit i:)
+		let f=scene_replay_words(b:, edit dst: forest.as_mut_slice(), edit i:)
+		let d=scene_replay_words(b:, edit dst: dirty.as_mut_slice(), edit i:)
+		let r=scene_replay_words(b:, edit dst: removed.as_mut_slice(), edit i:)
+		let all=ids.as_slice()
+		let tree=forest.as_slice()
+		let moves=dirty.as_slice()
+		let gone=removed.as_slice()
+		let count=scene_sparse_update(edit keys: keys, edit grid: grid, ids: all.take(n), forest: tree.take(f), coords: coords.as_slice(), whole:, scale:, dirty: moves.take(d), removed: gone.take(r), edit links: links.as_mut_slice(), edit xy: xy.as_mut_slice(), edit seeds: seeds.as_mut_slice(), edit stack: stack.as_mut_slice(), edit changed: changed.as_mut_slice())
+		if count!=b.read_u32_le(i): return 0
+		i+=8
+		if not scene_replay_changed(b:, changed: changed.as_slice(), count:, edit i:): return 0
+	return i
+
+fn scene_replay_placements(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u32, 97]=fixed_new()
+	var grid: FixedArray[f64, 291]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let used=scene_replay_place_step(b: b.tail(i), edit keys: keys.as_mut_slice(), edit grid: grid.as_mut_slice())
+		if used==0: return false
+		i+=used
+	return i==b.len
+
+fn scene_replay_rich(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	var state: FixedArray[u64, 2]=fixed_new()
+	var metrics: FixedArray[u32, 3]=fixed_new()
+	var result: FixedArray[u32, 3]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let n=b.read_u32_le(i)
+		i+=4
+		let tail=b.tail(i)
+		let packet=tail.take(n)
+		if scene_measure_rich(b: packet, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+		i+=n
+		for j in 0..<n:
+			if dst[j]!=b[i+j]: return false
+		i+=n
+		for j in 0..<3:
+			metrics[j]=b.read_u32_le(i+4*j)
+		let ticket=state[1]
+		if scene_measure_complete(ticket:, cancel: false, metrics: metrics.as_slice(), edit state: state.as_mut_slice(), edit dst: result.as_mut_slice())!=0: return false
+		for j in 0..<3:
+			if result[j]!=b.read_u32_le(i+4*j): return false
+		i+=12
+		if scene_measure_rich(b: packet.take(n-1), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	return i==b.len
+
+fn scene_replay_emit_row(b: Slice[u8], prior: Slice[u64], edit dst: Slice[u8], edit meta: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	var locations: FixedArray[u32, 128]=fixed_new()
+	var layout: FixedArray[u64, 195]=fixed_new()
+	return scene_emit_layout(b:, prior:, first: true, last: true, edit locations: locations.as_mut_slice(), edit layout: layout.as_mut_slice(), edit dst:, edit meta:)
+
+fn scene_replay_emit(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	var meta: FixedArray[u64, 3]=fixed_new()
+	var prior: FixedArray[u64, 32]=fixed_new()
+	var i: u32=0
+	var row: u32=0
+	while i<b.len:
+		let tagged=b.read_u32_le(i)
+		let n=tagged&0x7fffffff
+		let data=b.tail(i+4)
+		i+=4+n
+		let expected=b.read_u32_le(i)
+		i+=4
+		let used=scene_replay_emit_row(b: data.take(n), prior: prior.as_slice(), edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())
+		if tagged!=n:
+			if used!=-3 or meta[2]!=as_u64(expected): return false
+		else:
+			if used!=as_i64(expected): return false
+		for j in 0..<expected:
+			if dst[j]!=b[i+j]: return false
+		i+=expected
+		prior[row*2]=meta[0]
+		prior[row*2+1]=meta[1]
+		row+=1
+		if row==8: row=0
+	return i==b.len
+
+fn scene_replay_features(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tags: FixedArray[u32, 128]=fixed_new()
+	var kept: FixedArray[u32, 128]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let mask=b.read_u32_le(i)
+		let n=b.read_u32_le(i+4)
+		i+=8
+		for j in 0..<n:
+			tags[j]=b.read_u32_le(i)
+			i+=4
+		for k in 0..<2:
+			let size=b.read_u32_le(i)
+			i+=4
+			let all=tags.as_slice()
+			let count=scene_feature_tables(tags: all.take(n), mask:, refresh: k==0, edit kept: kept.as_mut_slice())
+			if count!=as_i64(size): return false
+			for j in 0..<size:
+				if kept[j]!=b.read_u32_le(i): return false
+				i+=4
+	return i==b.len
+
+fn scene_replay_refresh(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var held: FixedArray[u32, 24]=fixed_new()
+	var rows: FixedArray[u32, 24]=fixed_new()
+	var old_text: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var flags: FixedArray[u32, 2]=fixed_new()
+	var updates: FixedArray[u32, 2]=fixed_new()
+	var i: u32=0
+	var published: u32=0
+	while i<b.len:
+		let size=b.read_u32_le(i)
+		let rest=b.tail(i+4)
+		i+=4+size
+		if b.read_u32_le(i)!=0:
+			for j in 0..<8:
+				held[j]=0
+			published=0
+		let n=b.read_u32_le(i+4)*2
+		i+=8
+		for j in 0..<n:
+			updates[j]=b.read_u32_le(i)
+			i+=4
+		if scene_apply_catalogue(b: rest.take(size), schema: 111, held: held.as_slice(), old_text: old_text.as_slice(), edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+		let all=updates.as_slice()
+		let status=scene_refresh(nodes: rows.as_slice(), updates: all.take(n), edit flags: flags.as_mut_slice())
+		if (status!=0)!=(b.read_u32_le(i)!=0): return false
+		if status==0:
+			for j in 0..<24:
+				held[j]=rows[j]
+			for j in 0..<8:
+				old_text[j]=dst[j]
+			if n!=0:
+				let at=scene_item(rows: held.as_slice(), id: 4)
+				published=flags[at/8-1]
+		if held[0]!=b.read_u32_le(i+4) or published!=b.read_u32_le(i+8): return false
+		i+=12
+	return i==b.len
+
+fn scene_replay_exgl_source(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32, 128]=fixed_new()
+	var altered: FixedArray[u32, 128]=fixed_new()
+	var dst: FixedArray[u8, 17000]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let target=b.read_u32_le(i)
+		let n=b.read_u32_le(i+4)
+		i+=8
+		for j in 0..<n:
+			data[j]=b.read_u32_le(i)
+			altered[j]=data[j]
+			i+=4
+		let expected=b.read_u32_le(i)
+		i+=4
+		altered[0]=altered[0]^1
+		let bad=altered.as_slice()
+		if scene_generate_exgl(spec: bad.take(n), target:, edit dst: dst.as_mut_slice())!=-2: return false
+		let all=data.as_slice()
+		let used=scene_generate_exgl(spec: all.take(n), target:, edit dst: dst.as_mut_slice())
+		if used!=as_i64(expected): return false
+		for j in 0..<expected:
+			if dst[j]!=b[i+j]: return false
+		i+=expected
+	return i==b.len
+
+fn scene_replay_shadow_source(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32, 128]=fixed_new()
+	var altered: FixedArray[u32, 128]=fixed_new()
+	var dst: FixedArray[u8, 17000]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let target=b.read_u32_le(i)
+		let n=b.read_u32_le(i+4)
+		i+=8
+		for j in 0..<n:
+			data[j]=b.read_u32_le(i)
+			altered[j]=data[j]
+			i+=4
+		let expected=b.read_u32_le(i)
+		i+=4
+		altered[0]=altered[0]^1
+		let bad=altered.as_slice()
+		if scene_generate_shadow(spec: bad.take(n), target:, edit dst: dst.as_mut_slice())!=-2: return false
+		let all=data.as_slice()
+		let used=scene_generate_shadow(spec: all.take(n), target:, edit dst: dst.as_mut_slice())
+		if used!=as_i64(expected): return false
+		for j in 0..<expected:
+			if dst[j]!=b[i+j]: return false
+		i+=expected
+	return i==b.len
+
+fn scene_replay_motion_source(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32, 128]=fixed_new()
+	var altered: FixedArray[u32, 128]=fixed_new()
+	var dst: FixedArray[u8, 17000]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let target=b.read_u32_le(i)
+		let n=b.read_u32_le(i+4)
+		i+=8
+		for j in 0..<n:
+			data[j]=b.read_u32_le(i)
+			altered[j]=data[j]
+			i+=4
+		let expected=b.read_u32_le(i)
+		i+=4
+		altered[0]=altered[0]^1
+		let bad=altered.as_slice()
+		if scene_generate_motion(spec: bad.take(n), target:, edit dst: dst.as_mut_slice())!=-2: return false
+		let all=data.as_slice()
+		let used=scene_generate_motion(spec: all.take(n), target:, edit dst: dst.as_mut_slice())
+		if used!=as_i64(expected): return false
+		for j in 0..<expected:
+			if dst[j]!=b[i+j]: return false
+		i+=expected
+	return i==b.len
+
+fn scene_replay_ui(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32, 256]=fixed_new()
+	var dst: FixedArray[u8, 17000]=fixed_new()
+	var small: FixedArray[u8, 1]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let n=b.read_u32_le(i)
+		let tail=b.tail(i+4)
+		let packet=tail.take(n)
+		i+=4+n
+		if scene_generate_native(b: tail.take(n-1), swift: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+		for j in 0..<2:
+			let expected=b.read_u32_le(i)
+			i+=4
+			if expected>1 and scene_generate_native(b: packet, swift: j==1, edit slots: slots.as_mut_slice(), edit dst: small.as_mut_slice())!=-1: return false
+			let used=scene_generate_native(b: packet, swift: j==1, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())
+			if used!=as_i64(expected): return false
+			for k in 0..<expected:
+				if dst[k]!=b[i+k]: return false
+			i+=expected
 	return i==b.len

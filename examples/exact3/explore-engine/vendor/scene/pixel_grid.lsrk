@@ -1,0 +1,246 @@
+// Stable snapshot slots start at one. Slot zero is the virtual root.
+// Each link triple holds parent, last child and previous sibling.
+// A missing slot has parent SCENE_DEAD. Origin triples hold live, x, y.
+// The virtual root stores the scale. Only the grid writes these triples.
+const SCENE_DEAD: u32=4294967295
+
+fn scene_nearest(value: f64) -> f64:
+	let magnitude=f64_to_bits(value)&0x7fffffffffffffff
+	if magnitude>=0x7ff0000000000000: return f64_from_bits(0x7ff8000000000000)
+	if magnitude>=0x4330000000000000: return value
+	let whole=i64_to_f64(f64_to_i64_sat(value))
+	let fraction=value-whole
+	if fraction>=0.5: return whole+1.0
+	if fraction < -0.5: return whole-1.0
+	return value-fraction
+
+fn scene_pixel(p, scale: f64) -> f64:
+	return scene_nearest(scene_nearest(p*64.0)*scale/64.0)
+
+fn scene_axis(origin, local, extent, scale: f64, size: bool) -> f64:
+	if scale==0.0:
+		if size: return extent
+		return local
+	let left=scene_pixel(p: origin+local, scale:)
+	if size: return (scene_pixel(p: origin+local+extent, scale:)-left)/scale
+	return (left-scene_pixel(p: origin, scale:))/scale
+
+@export_abi
+fn scene_frame(grid: Slice[f64], parent: u32, rect: Slice[f64], edit dst: Slice[f64]) -> bool:
+	facets no_gc, fuel
+	if grid.len<3 or rect.len!=4 or dst.len<4: return false
+	var slot: u32=0
+	if parent<grid.len/3 and grid[parent*3]!=0.0: slot=parent
+	for i in 0..<4:
+		let a=i&1
+		dst[i]=scene_axis(origin: grid[slot*3+1+a], local: rect[a], extent: rect[a+2], scale: grid[0], size: i>=2)
+	return true
+
+fn scene_origin(p, v: f64, integral: bool) -> f64:
+	let x=p+v
+	if integral: return x-scene_nearest(x)
+	return x
+
+// A changed path is resolved from the closest ancestor still cached.
+fn scene_restore(edit grid: Slice[f64], links: Slice[u32], xy: Slice[f64], edit stack: Slice[u32], id: u32, integral: bool) -> bool:
+	facets no_gc, fuel
+	var at=id
+	var depth: u32=0
+	while at!=0 and grid[3*at]==0.0:
+		if depth==stack.len: return false
+		stack[depth]=at
+		depth+=1
+		at=links[3*at]
+	while depth!=0:
+		depth-=1
+		let child=stack[depth]
+		for a in 0..<2:
+			let origin=scene_origin(p: grid[3*at+1+a], v: xy[2*child+a], integral:)
+			grid[3*child+1+a]=origin
+		grid[3*child]=1.0
+		at=child
+	return true
+
+fn scene_rebuild(edit grid: Slice[f64], links: Slice[u32], xy: Slice[f64], whole: bool, g: ScenePixelGrid, edit stack: Slice[u32], edit changed: Slice[u32], n: u32) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	grid[0]=g.scale
+	grid[1]=0.0
+	grid[2]=0.0
+	for i in 0..<n:
+		if i==0: continue
+		grid[3*i]=0.0
+	var at=links[1]
+	while at!=0:
+		let ok=scene_restore(edit grid:, links:, xy:, edit stack:, id: at, integral: g.integral)
+		if not whole:
+			changed[count]=at
+			count+=1
+		let child=links[at*3+1]
+		if child!=0:
+			at=child
+		else:
+			while at!=0 and links[at*3+2]==0:
+				at=links[at*3]
+			if at!=0: at=links[at*3+2]
+	return count
+
+fn scene_dirty(grid: Slice[f64], links: Slice[u32], xy: Slice[f64], dirty: Slice[u32], g: ScenePixelGrid, edit stack: Slice[u32], n: u32) -> u32:
+	facets no_gc, fuel
+	var depth: u32=0
+	for j in 0..<dirty.len:
+		let id=dirty[j]
+		if id==0 or id>=n: continue
+		let p=links[3*id]
+		var moved=p==SCENE_DEAD
+		if not moved:
+			moved=grid[p*3]==0.0 or grid[id*3]==0.0
+			for a in 0..<2:
+				let origin=scene_origin(p: grid[3*p+1+a], v: xy[2*id+a], integral: g.integral)
+				if grid[3*id+1+a]!=origin: moved=true
+		if moved:
+			stack[depth]=id
+			depth+=1
+	return depth
+
+fn scene_invalidate(edit grid: Slice[f64], links: Slice[u32], stack: Slice[u32], edit changed: Slice[u32], seeds: u32) -> u32:
+	facets no_gc, fuel
+	var depth=seeds
+	var count: u32=0
+	while depth!=0:
+		depth-=1
+		let root=stack[depth]
+		var at=root
+		while at!=0:
+			if grid[at*3]!=0.0:
+				grid[at*3]=0.0
+				if links[3*at]==SCENE_DEAD: break
+				changed[count]=at
+				count+=1
+				let child=links[3*at+1]
+				if child!=0:
+					at=child
+					continue
+			while at!=root and links[3*at+2]==0:
+				at=links[3*at]
+			if at==root: break
+			at=links[3*at+2]
+	return count
+
+// Requires a validated forest. Preflight capacity before discarding
+// any live origins. Stack holds dirty seeds, then one ancestry chain.
+@export_abi
+fn scene_update(edit grid: Slice[f64], links: Slice[u32], xy: Slice[f64], whole: bool, scale: f64, dirty, removed: Slice[u32], edit stack: Slice[u32], edit changed: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=links.len/3
+	if n==0 or grid.len/3<n or xy.len/2<n: return SCENE_DEAD
+	if stack.len<n or stack.len<dirty.len or changed.len<n-1: return SCENE_DEAD
+	var s=scale
+	if not (s>0.0) or (f64_to_bits(s)>>52)==2047: s=1.0
+	let g=ScenePixelGrid(scale: s, integral: scene_nearest(s)==s)
+	let rebuild=whole or grid[0]!=s
+	if rebuild: return scene_rebuild(edit grid:, links:, xy:, whole:, g:, edit stack:, edit changed:, n:)
+	for j in 0..<removed.len:
+		let id=removed[j]
+		if id!=0 and id<n: grid[id*3]=0.0
+	let seeds=scene_dirty(grid:, links:, xy:, dirty:, g:, edit stack:, n:)
+	let count=scene_invalidate(edit grid:, links:, stack:, edit changed:, seeds:)
+	for j in 0..<dirty.len:
+		let id=dirty[j]
+		if id!=0 and id<n and links[3*id]!=SCENE_DEAD:
+			let ok=scene_restore(edit grid:, links:, xy:, edit stack:, id:, integral: g.integral)
+	for j in 0..<count:
+		let ok=scene_restore(edit grid:, links:, xy:, edit stack:, id: changed[j], integral: g.integral)
+	return count
+
+// Sparse keys and cached origins live together across updates. A key
+// remains occupied while its origin is live or while the current forest
+// is being linked. ID zero and the maximum ID are both ordinary keys.
+@export_abi
+fn scene_grid_slot(keys: Slice[u32], grid: Slice[f64], id: u32) -> u32:
+	facets no_gc, fuel
+	if grid.len/3<keys.len: return 0
+	if id!=0 and id<keys.len and keys[id]==id and grid[3*id]!=0.0: return id
+	for i in 0..<keys.len:
+		if i!=0 and keys[i]==id and grid[3*i]!=0.0: return i
+	return 0
+
+fn scene_grid_link(keys, links: Slice[u32], id: u32) -> u32:
+	facets no_gc, fuel
+	if id!=0 and id<keys.len and keys[id]==id and links[3*id]!=SCENE_DEAD: return id
+	for i in 0..<keys.len:
+		if i!=0 and keys[i]==id and links[3*i]!=SCENE_DEAD: return i
+	return 0
+
+@export_abi
+fn scene_sparse_frame(keys: Slice[u32], grid: Slice[f64], present: bool, parent: u32, rect: Slice[f64], edit dst: Slice[f64]) -> bool:
+	facets no_gc, fuel
+	if grid.len/3<keys.len: return false
+	var slot: u32=0
+	if present: slot=scene_grid_slot(keys:, grid:, id: parent)
+	return scene_frame(grid:, parent: slot, rect:, edit dst:)
+
+// Forest contains a counted root list followed by a counted child
+// list per ID. The input is a validated snapshot. Only publish keys
+// and grid on success. A capacity refusal can retry on a larger copy.
+@export_abi
+fn scene_sparse_update(edit keys: Slice[u32], edit grid: Slice[f64], ids, forest: Slice[u32], coords: Slice[f64], whole: bool, scale: f64, dirty, removed: Slice[u32], edit links: Slice[u32], edit xy: Slice[f64], edit seeds: Slice[u32], edit stack: Slice[u32], edit changed: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=keys.len
+	if ids.len>=n or n>grid.len/3 or n>xy.len/2 or n!=links.len/3: return SCENE_DEAD
+	if dirty.len>seeds.len or ids.len>coords.len/2 or stack.len<n or stack.len<dirty.len or changed.len<n-1: return SCENE_DEAD
+	if forest.len==0: return SCENE_DEAD
+	var s=scale
+	if not (s>0.0) or (f64_to_bits(s)>>52)==2047: s=1.0
+	let fresh=whole or grid[0]!=s
+	for i in 0..<n:
+		links[3*i]=SCENE_DEAD
+		links[3*i+1]=0
+		links[3*i+2]=0
+		if fresh and i!=0: grid[3*i]=0.0
+	links[0]=0
+	if not fresh:
+		for i in 0..<removed.len:
+			let slot=scene_grid_slot(keys:, grid:, id: removed[i])
+			if slot!=0: grid[3*slot]=0.0
+	var free: u32=1
+	for i in 0..<ids.len:
+		let id=ids[i]
+		var slot: u32=0
+		if not fresh: slot=scene_grid_slot(keys:, grid:, id:)
+		if slot==0:
+			while free<n and grid[3*free]!=0.0: free+=1
+			if free==n: return SCENE_DEAD
+			slot=free
+			keys[slot]=id
+			free+=1
+		links[3*slot]=0
+		xy[2*slot]=coords[2*i]
+		xy[2*slot+1]=coords[2*i+1]
+	let lists=ids.len+1
+	var pos: u32=0
+	for i in 0..<lists:
+		if pos>=forest.len: return SCENE_DEAD
+		let count=forest[pos]
+		pos+=1
+		if count>forest.len-pos: return SCENE_DEAD
+		var p: u32=0
+		if i!=0: p=scene_grid_link(keys:, links:, id: ids[i-1])
+		for j in 0..<count:
+			let c=scene_grid_link(keys:, links:, id: forest[pos+j])
+			if c==0: return SCENE_DEAD
+			links[c*3]=p
+			links[c*3+2]=links[p*3+1]
+			links[p*3+1]=c
+		pos+=count
+	if pos!=forest.len: return SCENE_DEAD
+	for j in 0..<dirty.len:
+		let id=dirty[j]
+		var slot=scene_grid_link(keys:, links:, id:)
+		if slot==0: slot=scene_grid_slot(keys:, grid:, id:)
+		seeds[j]=slot
+	let count=scene_update(edit grid:, links:, xy:, whole:, scale: s, dirty: seeds.take(dirty.len), removed: removed.take(0), edit stack:, edit changed:)
+	if count==SCENE_DEAD: return count
+	for j in 0..<count:
+		changed[j]=keys[changed[j]]
+	return count

@@ -1,0 +1,136 @@
+fn te_replay_parts(data: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	for row in 0..<count:
+		let pops=data.read_u32_le(pos+4)
+		let size=data.read_u32_le(pos+28)
+		if not te_replay_one_part(data:, start: pos): return false
+		pos+=40+(pops+size)*4
+	return pos==data.len
+
+fn te_replay_one_part(data: Slice[u8], start: u32) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32, 1024]=fixed_new()
+	let dst: MutSlice[u32]=buf.as_mut_slice()
+	var pos=start
+	let n=data.read_u32_le(pos)
+	let pops=data.read_u32_le(pos+4)
+	var work=TeWork(steps: as_u8(data.read_u32_le(pos+8)), scheduled: 1, releases: 4)
+	let discard=data.read_u32_le(pos+12)!=0
+	let width=data.read_u32_le(pos+16)
+	let polls=data.read_u32_le(pos+20)
+	let credit=data.read_u32_le(pos+24)
+	let size=data.read_u32_le(pos+28)
+	let last=as_i64(data.read_u64_le(pos+32))
+	pos+=40
+	var parts=te_parts_new()
+	var rows: Arena[TePartRow]=arena_new(0)
+	for i in 0..<n:
+		if not te_parts_push(edit rows:, edit parts:, value: i): return false
+	for i in 0..<pops:
+		let got=te_parts_pop(edit rows:, edit parts:)
+		let expected=data.read_u32_le(pos)
+		if expected==0xffffffff and got!=-1: return false
+		if expected!=0xffffffff and got!=as_i64(expected): return false
+		pos+=4
+	if parts.count!=size or rows.len!=size: return false
+	let tail=te_parts_last_index(parts)
+	if tail!=-1:
+		if tail!=as_i64(size)-1 or last==-1: return false
+		if not te_parts_set(edit rows:, index: as_u32(tail), value: 0xffffffff): return false
+	if size>1:
+		if not te_parts_set(edit rows:, index: 1, value: 0xabcd): return false
+	if tail==-1 and last!=-1: return false
+	if tail!=-1 and te_parts_get(rows:, index: size-1)!=last: return false
+	if te_parts_index(parts:, index: size)!=-1: return false
+	for i in 0..<size:
+		let where=te_parts_index(parts:, index: i)
+		if where<0 or as_u32(as_u64(where)>>32)!=i/256 or as_u32(as_u64(where)&0xffffffff)!=i%256: return false
+		if te_parts_get(rows:, index: i)!=as_i64(data.read_u32_le(pos+i*4)): return false
+	var drain=TePartsDrain(page: 0, charged: 0, mode: 0, width: 0)
+	for poll in 0..<polls:
+		let status=te_parts_step(edit rows:, edit parts:, edit drain:, edit work:, discard:, width:, edit dst:)
+		if poll+1<polls:
+			if status!=-1 or parts.first!=0: return false
+		else:
+			if discard and status!=0: return false
+			if not discard and status!=as_i64(size): return false
+	if te_parts_last_index(parts)!=-1: return false
+	if as_u32(work.steps)!=credit or parts.first!=size or drain.mode!=3: return false
+	if not discard:
+		for i in 0..<size:
+			if dst[i]!=data.read_u32_le(pos+i*4): return false
+	return true
+
+@export_abi
+fn test_te_parts_rollback() -> bool:
+	facets no_gc, fuel
+	var parts=te_parts_new()
+	var rows: Arena[TePartRow]=arena_new(16)
+	if not te_parts_push(edit rows:, edit parts:, value: 99): return false
+	var buf: FixedArray[u32, 5]=fixed_new()
+	if te_parts_append(edit rows:, edit parts:, src: buf.as_slice(), capacity: 4): return false
+	if rows.len!=1 or parts.count!=1 or parts.tail!=1: return false
+	if te_parts_get(rows:, index: 0)!=99 or te_parts_get(rows:, index: 1)!=-1: return false
+	if te_parts_set(edit rows:, index: 1, value: 100): return false
+	return te_parts_pop(edit rows:, edit parts:)==99 and parts.count==0
+
+@export_abi
+fn test_te_parts_spill() -> bool:
+	facets no_gc, fuel
+	var parts=te_parts_new()
+	var rows: Arena[TePartRow]=arena_new(1024)
+	if not te_parts_push(edit rows:, edit parts:, value: 99): return false
+	var buf: FixedArray[u32, 256]=fixed_new()
+	if te_parts_append(edit rows:, edit parts:, src: buf.as_slice(), capacity: 257): return false
+	if rows.len!=1 or parts.count!=1 or parts.tail!=1 or parts.full!=0: return false
+	if te_parts_get(rows:, index: 0)!=99: return false
+	if not te_parts_push(edit rows:, edit parts:, value: 777): return false
+	return te_parts_get(rows:, index: 1)==777
+
+@export_abi
+fn test_te_parts_edges() -> bool:
+	facets no_gc
+	var parts=te_parts_new()
+	if te_parts_take(edit parts:): return false
+	parts.count=0xffffffff
+	parts.full=16777215
+	parts.tail=255
+	if te_parts_add(edit parts:): return false
+	if parts.tail!=255 or parts.full!=16777215 or parts.count!=0xffffffff: return false
+	return te_parts_index(parts:, index: 0xfffffffe)==0x00ffffff000000fe
+
+@export_abi
+fn test_te_parts_capacity() -> bool:
+	facets no_gc, fuel
+	var parts=te_parts_new()
+	var rows: Arena[TePartRow]=arena_new(0)
+	var buf: FixedArray[u32, 4]=fixed_new()
+	if not te_parts_push(edit rows:, edit parts:, value: 5): return false
+	if te_parts_append(edit rows:, edit parts:, src: buf.as_slice(), capacity: 4): return false
+	if parts.count!=1 or rows.len!=1: return false
+	if not te_parts_append(edit rows:, edit parts:, src: buf.as_slice(), capacity: 5): return false
+	return parts.count==5 and rows.len==5 and te_parts_get(rows:, index: 0)==5
+
+// A pending page may occupy the whole 256-word buffer. It cannot exceed
+// the requested transfer, even if the destination has more room.
+pub fn test_te_full_pending_page() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32, 256]=fixed_new()
+	var output: FixedArray[u32, 256]=fixed_new()
+	var work=TeWork(steps: 0, scheduled: 1, releases: 0)
+	var cursor=TeTableCursor(start: 0, written: 0, pending: 256)
+	data[255]=19
+	if te_table_step(edit work:, edit cursor:, mode: 0, value: 0, count: 255, src: data.as_slice(), edit dst: output.as_mut_slice())!=-3: return false
+	if te_table_step(edit work:, edit cursor:, mode: 0, value: 0, count: 256, src: data.as_slice(), edit dst: output.as_mut_slice())!=1: return false
+	return output[255]==19 and work.steps==0 and cursor.written==256
+
+pub fn test_te_pending_element() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32, 1]=fixed_new()
+	var output: FixedArray[u32, 1]=fixed_new()
+	var work=TeWork(steps: 0, scheduled: 1, releases: 0)
+	var cursor=TeTableCursor(start: 0, written: 0, pending: 1)
+	data[0]=45
+	if te_table_step(edit work:, edit cursor:, mode: 2, value: 0, count: 1, src: data.as_slice(), edit dst: output.as_mut_slice())!=1: return false
+	return output[0]==45 and work.steps==0 and cursor.written==1

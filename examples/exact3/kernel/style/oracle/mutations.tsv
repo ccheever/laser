@@ -4,7 +4,7 @@ tactic	adjacency	(top&1)==(right&1)	(top&1)!=(right&1)
 tactic	identity	0x03020100	0x02030100
 attempts	duplicates	code==0 or (seen&mask)!=0: return -1	code==0 or (seen&mask)==9: return -1
 attempts	emptyTail	if attempt==0: return -1	if attempt==255: return -1
-attempts	separator	word: b", "	word: b","
+attempts	separator	"if i!=0: p=ks_append(edit dst:, pos: p, word: b"", "")"	"if i!=0: p=ks_append(edit dst:, pos: p, word: b"","")"
 attempts	none	at: start+4)==text.len	at: start+4)!=text.len
 attempts	flipOrder	(code<<shift)	(code<<0)
 attempts	capacity	-2-as_i64(count)	-1-as_i64(count)
@@ -13,7 +13,7 @@ ratio	lone	h=0x3f800000	h=0x40000000
 ratio	negative	bits>0x80000000	bits>=0x80000000
 ratio	repeated	if (flags&1)!=0: return bad	if (flags&1)==0: return bad
 ratio	slash	text[p]==47:	text[p]==58:
-ratio	css	s: b" / "	s: b"/"
+ratio	css	"s: b"" / """	"s: b""/"""
 ratio	preferred	f32_from_bits(w)/f32_from_bits(h)	f32_from_bits(w)*f32_from_bits(h)
 ratio	natural	or ks_aspect_ratio_preferred(value)==0	and ks_aspect_ratio_preferred(value)==0
 ratio	content	and ks_aspect_ratio_preferred(value)!=0	or ks_aspect_ratio_preferred(value)!=0
@@ -26,7 +26,7 @@ basis	nan	if x!=x: return h	if x!=x: return w
 basis	width	(unit&1)==0	(unit&1)!=0
 length	pixelLimit	value>limit	value>=0.0
 length	zero	c>=49 and c<=57	c>=48 and c<=57
-length	px	pattern: b"px"	pattern: b"pt"
+length	px	"pattern: b""px"""	"pattern: b""pt"""
 length	doubleRound	num_css_f64(number)	num_css_f32(number)
 length	case	c+=32	c+=31
 length	suffix	if end-first<len:	if end-first<len+2:
@@ -38,3 +38,133 @@ diagnostic	interrupt	if completion==1: return newline	if completion==1: return r
 diagnostic	failedFormat	if completion!=0: return release	if completion==0: return release
 diagnostic	unlock	op: 4, key: 0	op: 5, key: 0
 diagnostic	zeroWrite	written==0 or	written==10 or
+pretty	outer	PositionTryFallbacks(	Fallbacks(
+pretty	indent	pretty and items.len>0	pretty and items.len==0
+basis	invalid	if index>=10	if index>10
+basis	invalidBasis	if unit>=10	if unit>10
+pretty	debugDuplicates	(mask&seen)!=0	(mask&seen)==9
+ratio	invalid	value.flags>3	value.flags>4
+attempts	duplicatePayload	(seen&mask)!=0 or code==0	(seen&mask)==9 or code==0
+tactic	sides	return ks_block_tactic_from_sides(packed)	return packed
+attempts	cssHole	(seen&mask)!=0 or code==0	(seen&mask)!=0 or code==4
+attempts	debugHole	code==0 or (mask&seen)!=0	code==4 or (mask&seen)!=0
+attempts	lastByte	if end<=as_u64(dst.len)	if end<as_u64(dst.len)
+diagnostic	cancelBefore	"if op==0:
+		if completion!=0: return done"	"if op==0:
+		if completion==1: return done"
+diagnostic	pastEnd	offset>=text.len	offset>text.len
+diagnostic	chunkUTF8	if not num_utf8(text):	if num_utf8(text):
+diagnostic	overrun	written>text.len-offset	written>text.len
+ratio	shortCss	if p>as_u64(dst.len): return -2-as_i64(p)	if p>as_u64(dst.len): return -1-as_i64(p)
+validate	auto	(flags&16)==0	(flags&16)!=0
+validate	percent	(flags&32)!=0	(flags&32)==0
+validate	ending	(flags&64)!=0	(flags&64)==0
+validate	placement	InvalidGridSpan	InvalidGridTrack
+validate	tracks	InvalidGridTrack	InvalidGridSpan
+validate	height	InvalidLineHeight	InvalidHeight
+validate	rare	(flags&1)!=0	(flags&1)==0
+validate	transition	InvalidTransition	InvalidAnimation
+validate	pascal	c==95 or c==45	c==95 or c==46
+validate	order	self.check_finite()	self.check_valid()
+validate	unknown	schema: unknown codec	schema: invalid codec
+validate	capacity	if n>as_u64(dst.len): return -2-as_i64(n)	if n>as_u64(dst.len): return -1-as_i64(n)
+validate	flags	if flags>127	if flags>128
+validate	utf8	not num_utf8(field)	not num_utf8(code)
+codec	reader	r.dimension(StyleId::	r.width(StyleId::
+codec	writer	.wire()	.css()
+codec	path	words: SC_CODEC_PATH, index: code-15	words: SC_CODEC_ERROR, index: code-15
+codec	enum	as u8	as u16
+codec	clone	code>0 and code<11	code>0 and code<10
+codec	rareField	if kind==1: n=ks_append	if kind==0: n=ks_append
+codec	gridDynamic	set_grid_dynamic	set_grid_direct
+codec	gridDecode	decode_grid_rows	encode_grid_rows
+codec	optional	Option<ColorValue>	ColorValue
+codec	refuse	if kind>16	if kind>17
+rowcode	wire	encode_grid_rows	write_grid_rows
+rowcode	rare	if mode==1 and (flags&1)==0	if mode==1 and (flags&1)!=0
+rowcode	cold	if mode==2 and (flags&4)==0	if mode==2 and (flags&4)!=0
+rowcode	inherit	if (flags&2)==0	if (flags&2)!=0
+rowcode	color	code==8 or code==9	code==7 or code==9
+rowcode	copy	if not ks_codec_copy(code):	if ks_codec_copy(code):
+rowcode	unknown	if code==SC_NONE: return -1	if code==77: return -1
+rowcode	mode	if mode>3: return -1	if mode>4: return -1
+defaults	positiveLimit	hi=255	hi=256
+defaults	negativeLimit	lo= -2147483648	lo= -2147483647
+defaults	fraction	i64_to_f64(integer)!=x	i64_to_f64(integer)>x
+defaults	paint	Paint::BLACK	Paint::WHITE
+defaults	enumCase	s: text)	s: field)
+defaults	role	ColorValue::Role(	ColorValue::Fixed(
+defaults	fixed	ColorValue::Fixed(Color(	ColorValue::Role(Color(
+defaults	keyword	kind==9 and ty!=1	kind==9 and ty==1
+defaults	dimension	Dimension::Points(	Dimension::Percent(
+defaults	negativeZero	pos: 0, bits: data[0], mode: 0, frac: 0)	pos: 0, bits: data[0], mode: 4, frac: 0)
+defaults	vecSecond	bits: data[3]	bits: data[1]
+defaults	vecMissing	len is 1 but the index is 1	len is 2 but the index is 1
+defaults	errTag	4294967296+as_i64(size)	4294967295+as_i64(size)
+defaults	short	if size>as_u64(cap)	if size>=as_u64(cap)
+defaults	invalid	mode>2	mode>3
+defaults	utf8	if not num_utf8(role)	if num_utf8(role)
+debug	control	if c==9	if c==8
+debug	hidden	scalar<32	scalar<27
+storage	rareGuard	(flags&2)!=0: return ks_build_problem	(flags&2)==0: return ks_build_problem
+storage	coldGuard	(flags&3)!=0	(flags&3)==0
+storage	separateGuard	(flags&7)!=0	(flags&7)==0
+storage	ordinary	(flags&13)==0	(flags&13)!=0
+storage	declaration	$: @Declaration	$: @Declarations
+storage	rareFields	phase==2: return ks_append	phase==12: return ks_append
+storage	coldFields	phase==5: return ks_append	phase==15: return ks_append
+storage	separateValue	if c==36: n=ks_append	if c==35: n=ks_append
+storage	scope	if mode==3 and phase!=8	if mode==3 and phase!=9
+storage	bounds	if mode>3: return -1	if mode>4: return -1
+storage	scratch	8589934592+(-2-length)	8589934592+(-3-length)
+templates	rareCopy	Arc::new(RareRows::default())	Arc::new(ColdRows::default())
+templates	coldInitial	&INITIAL_COLD	&INITIAL_RARE
+templates	ordinary	&INITIAL_ORDINARY	&INITIAL_RARE
+driver	inherited	phase<4 and (flags&2)==0: continue	phase<4 and (flags&2)!=0: continue
+driver	separate	(flags&8)!=0: n=ks_append(edit dst:, pos: n, word: b"(")	(flags&8)==0: n=ks_append(edit dst:, pos: n, word: b"(")
+driver	finite	if code<=2 or code==11	if code<2 or code==11
+driver	grid	if index==0: return ks_codec_seam	if index==1: return ks_codec_seam
+driver	keyword	schema: u8 rows need keywords	schema: u8 rows need keys
+driver	utf8	if not num_utf8(keywords)	if num_utf8(keywords)
+dynamic	groups	if next==entries.len:	if next!=entries.len:
+dynamic	color	currentcolor	currentColor
+dynamic	ending	if (flags&64)!=0	if (flags&64)==0
+dynamic	u16	if sc_eq(a: field, b: b"scroll_edge_effect")	if sc_eq(a: field, b: b"scroll_edge_effects")
+dynamic	enum	if sc_word_index(list: KS_CSS_ENUMS, s: name)!=SC_NONE	if sc_word_index(list: KS_CSS_ENUMS, s: name)==SC_NONE
+dynamic	getter	if code>=11: return ks_schema_line	if code>11: return ks_schema_line
+sections	header	tables/schema.json	tables/styles.json
+sections	mask	self.mask = before.minus(mask);	self.mask = before.union(mask);
+attempts	noneWidth	text.len-start>=4 and ks_word	text.len-start>=4 or ks_word
+ratio	absent	if (value.flags&2)==0: return 0	if (value.flags&2)==4: return 0
+length	digitNine	c>=49 and c<=57	c>=49 and c<57
+safe_area	shorthand	plan: true	plan: false
+safe_area	trim	let first=sc_skip(s: text, pos: 0)	let first: u32=0
+safe_area	trailing	while end>first and	while end>first+text.len and
+error	prefix	decode: 	decode!
+error	grid	if error.tag==5: tag=54	if error.tag==5: tag=56
+error	track	if error.tag==4:	if error.tag==14:
+error	domain	if error.domain==1:	if error.domain==0:
+error	spring	else if tag==6:	else if tag==9:
+error	prop	KS_NAME_PROPID	KS_NAME_STYLEID
+error	text	if not num_utf8(text)	if num_utf8(text)
+error	code	index<error.tag	index<=error.tag
+input	null	if c==91: return 3	if c==91: return 0
+input	array	at>=nums.len	at>=0
+input	duplicate	if answer!=0: return SC_NONE	if answer==0: return SC_NONE
+input	roles	node: roles, edit dst: colors	node: styles, edit dst: colors
+input	inherit	rare inherited cold separate	inherited rare cold separate
+input	rows	color_len==SC_NONE	color_len!=SC_NONE
+input	auto	admitsAuto refusesPercent	refusesPercent admitsAuto
+input	image	if column==0: return 10*n	if column==0: return 9*n
+input	host	if index==0: n=ks_append	if index==6: n=ks_append
+shape	closed	found*2==ks_input_count	found*2!=ks_input_count
+shape	tuple	kind==12:	kind==15:
+shape	roles	amemberRoles	amemberPeople
+shape	body	width: 4, kind: 16	width: 5, kind: 16
+shape	flags	kind==98 or kind==102	kind==98 and kind==102
+shape	limit	kind==119: return ks_input_u32(image:, node:, limit: 65535)	kind==119: return ks_input_u32(image:, node:, limit: 65534)
+host	register	if previous.key<3:	if previous.key<2:
+host	read	op: 2, key: 2	op: 2, key: 1
+host	cancel	if completion>1:	if completion>2:
+host	failure	as_u64(op)+4	as_u64(op)+3
+host	write	op: 5, key: 5	op: 5, key: 4

@@ -1,5 +1,7 @@
 """Compile the lane's libraries and replay stock answers in scratch."""
 import csv
+import design
+from production import blob, library
 import hashlib
 import json
 import os
@@ -12,17 +14,40 @@ import struct
 import subprocess
 import sys
 
-lane = Path(os.environ["LANE_ROOT"])
 root = Path.cwd()
-work = lane / "scratch/forma"
-rust = lane / "rust"
+target_dir = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+work = target_dir / "forma-check"
+rust = Path(os.environ["RUST_TREE"]).resolve()
 laser = os.environ["LASER"]
 abi = work / "abi"
 oracle = root / "oracle"
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
+identity = json.loads((oracle / "identity.json").read_text())
+
+
+def compiler_pin():
+    for key in ("K_PIN","LASER_PIN","COMPILER_PIN"):
+        if os.environ.get(key):
+            return os.environ[key]
+    if os.environ.get("KPORT"):
+        path = Path(os.environ["KPORT"]) / "compiler-pin"
+        if path.is_file():
+            return path.read_text().strip()
+    if tools() == identity["tool_sha256"]:
+        return identity["compiler_pin"]
+    return "sha256:" + hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+
+
+def tools():
+    return {k: hashlib.sha256(Path(os.environ[k]).read_bytes()).hexdigest()
+            for k in ("LASER", "LASER_LEAN_CHECK")}
+
+
+
 report = {
-    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler_pin": (Path(os.environ["KPORT"]) / "compiler-pin").read_text().strip(),
+    "rust_pin": identity["rust_pin"],
+    "compiler_pin": compiler_pin(), "tool_sha256": tools(),
+    "rustc": subprocess.check_output(["rustc", "--version"], text=True).strip(),
     "host": platform.platform(), "crate_rung3": False, "failures": [],
     "rung1": {}, "rung2": {}, "wasm32": {}, "rung3": {"suites": {}},
 }
@@ -35,7 +60,7 @@ def run(*args, cwd=root, reject=False, env=None):
         cmd = " ".join(f"{k}={shlex.quote(v)}" for k, v in env.items()) + " " + cmd
     if cwd != root:
         cmd = f"cd {cwd} && " + cmd
-    cmd = cmd.replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
+    cmd = cmd.replace(sys.executable, "python3").replace(laser, "$LASER").replace(str(target_dir), "$CARGO_TARGET_DIR").replace(str(root), "$FORMA_ROOT")
     stage.setdefault("commands", []).append(cmd)
     p = subprocess.run(args, cwd=cwd, env=dict(os.environ, **(env or {})), text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -55,7 +80,7 @@ def workspace(name):
     dst = work / name
     if dst.exists():
         shutil.rmtree(dst)
-    shutil.copytree(rust, dst, symlinks=True)
+    shutil.copytree(rust, dst, symlinks=True, ignore=shutil.ignore_patterns(".git", "target"))
     manifest = (rust / "Cargo.toml").read_text()
     members = ["forma", "contract/lower"]
     projected = '[workspace]\nresolver="2"\nmembers=' + json.dumps(members) + "\n"
@@ -110,12 +135,48 @@ def build(body):
     assert output["ok"] and output["verification_mode"] == "lean4"
 
 
-def blob(name, data):
-    encoded = "".join(f"\\x{b:02x}" for b in data)
-    return f'const FORMA_{name}: Slice[u8]=b"{encoded}"\n'
+def native_modules():
+    directory = work / "native"
+    for source in ["types.lsrk", "vendor/base/text.lsrk", "core/name.lsrk",
+                   "core/lex.lsrk", "vendor/base/number.lsrk", "core/budget.lsrk", "oracle/smoke.lsrk"]:
+        path = Path(source)
+        data = path.read_text()
+        # The caller's no_alloc certificate needs the imported guarantee.
+        # Ask Lean to check it on the staged module. The vendor stays pinned.
+        if path.name == "number.lsrk":
+            pos = data.index("\n", data.index("facets no_gc, fuel", data.index("pub fn base_digits")))
+            data = data[:pos] + "\n\tcertify no_alloc" + data[pos:]
+        write(directory / path.name, data)
+    smoke = directory / "smoke.lsrk"
+    check = json.loads(run(laser, "check", smoke, "--json"))
+    assert check["ok"]
+    stage["native_modules"] = check["modules"]
+    assert run(laser, "run", smoke, "--entry", "main", "--release").strip() == "0"
+
+
+def private_inputs(stock):
+    src = stock / "forma/src"
+    dest = stock / "forma/examples/inputs"
+    lib = (src / "lib.rs").read_text()
+    diagnostic = lib[lib.index("/// A refusal, at a line"):lib.index("/// The most a diagnostic")]
+    write(dest / "diagnostic.rs", "use exact_forma::bounded_words;\n" + diagnostic)
+    write(dest / "project.rs", (oracle / "project.rs").read_text())
+    write(dest / "fmt_cases.rs", design.cases((stock / "forma/tests/it/fmt.rs").read_text()))
+    syntax = (oracle / "syntax.rs").read_text()
+    inputs = syntax[syntax.index("fn inputs()"):syntax.index("fn main()")]
+    write(dest / "design_inputs.rs", inputs.replace("inputs/fmt_cases.rs", "fmt_cases.rs"))
+    budget = (src / "budget.rs").read_text().split("#[cfg(test)]")[1]
+    charges = re.findall(r"(?:begin|measured|spend)\((\d+)", budget)
+    assert len(charges) == 10
+    write(dest / "budget_cases.rs", "["+", ".join(charges)+"]")
+    tests = (src / "lex.rs").read_text().split("#[cfg(test)]")[1]
+    inputs = re.findall(r'(?:strip_comment|words|unquote|tight_equals)\(("(?:[^"\\]|\\.)*")\)', tests)
+    assert len(inputs) == 10
+    write(dest / "lex_cases.rs", "BTreeSet::from([" + ",".join(v+".to_string()" for v in inputs) + "])\n")
 
 
 def vectors(stock):
+    private_inputs(stock)
     write(stock / "forma/examples/name.rs", (oracle / "name.rs").read_text())
     raw = cargo(stock, "run", "-p", "exact-forma", "--example", "name")
     assert raw and raw == (oracle / "name.txt").read_text(), "Rust name fixture drift"
@@ -123,12 +184,18 @@ def vectors(stock):
     stage["vectors"] = {"names": len(rows)}
     data = b"".join(struct.pack("<I", len(row)-1)+row for row in rows)
     tests = blob("NAMES", data) + (oracle / "name.lsrk").read_text()
-    for entry, key in [("selectors", "PICKS")]:
+    for entry, key in [("selectors", "PICKS"), ("lex", "LEX"), ("budget", "WORK"), ("conditions", "CONDS")]:
         write(stock / f"forma/examples/{entry}.rs", (oracle / f"{entry}.rs").read_text())
         raw = cargo(stock, "run", "-p", "exact-forma", "--example", entry)
         assert raw and raw == (oracle / f"{entry}.txt").read_text(), entry+" drift"
         stage["vectors"][entry] = len(raw.splitlines())
         tests += blob(key, bytes.fromhex(raw)) + (oracle / f"{entry}.lsrk").read_text()
+    for entry, key, reader in [("syntax", "DESIGN", "forma_read_design"), ("fmt", "LAYOUT", "forma_read_layout")]:
+        write(stock / f"forma/examples/{entry}.rs", (oracle / f"{entry}.rs").read_text())
+        raw = cargo(stock, "run", "-p", "exact-forma", "--example", entry)
+        assert raw and raw == (oracle / f"{entry}.txt").read_text(), entry+" drift"
+        stage["vectors"][entry] = len(raw.splitlines())
+        tests += (oracle / f"{entry}.lsrk").read_text() + design.chunks(raw, key, reader, blob)
     return tests
 
 
@@ -138,10 +205,16 @@ def replay(body, tests):
     result = json.loads(run(laser, "test", src, "--json"))
     assert result["ok"] and result["arms"] == arms and result["passed"] > 0
     stage.update(arms=arms, passed=result["passed"], refused=[])
-    for label, before, after in csv.reader(open(oracle / "mutations.tsv"), delimiter="\t"):
-        assert body.count(before) == 1 and before != after, label
+    for module, label, before, after in csv.reader(open(oracle / "mutations.tsv"), delimiter="\t"):
+        src = re.sub(r"(?m)^from .*\n", "", Path(f"core/{module}.lsrk").read_text())
+        assert body.count(src) == 1 and src.count(before) == 1 and before != after, label
         mutant = work / (label + ".lsrk")
-        write(mutant, body.replace(before, after) + tests)
+        # Exercise each mutant with its complete replay suite, including all
+        # original vectors. Omit independent downstream suites from earlier modules.
+        split = tests.index("fn forma_read_design")
+        fmt = tests.index("fn forma_read_layout")
+        suite = {"grammar": tests[split:fmt], "fmt": tests[fmt:]}.get(module, tests[:split])
+        write(mutant, body.replace(src, src.replace(before, after)) + suite)
         result = json.loads(run(laser, "test", mutant, "--json", reject=True))
         assert result["arms"] == arms and result["failed"] and not result["ok"], result
         stage["refused"].append(label)
@@ -152,11 +225,30 @@ def wasm():
     for name in ["forma", "replay"]:
         dest = work / (name + ".wasm")
         data = json.loads(run(laser, "build", work / (name + ".lsrk"), "--release", "--lean",
-                              "--target=wasm32", "-o", dest, "--json"))
+                              "--target=wasm32", "--wasm-ld-arg", "-z", "--wasm-ld-arg", "stack-size=1048576", "-o", dest, "--json"))
         assert data["ok"]
         stage[name+"_bytes"] = data["wasm_bytes"]
     stage["tests"] = json.loads(run("node", oracle / "wasm.mjs", work / "replay.wasm"))
     assert len(stage["tests"]) == report["rung2"]["passed"]
+
+
+def stress(stock):
+    """Probe the native ABI on seeded edits in addition to three-arm replay."""
+    examples = stock / "forma/examples"
+    serializer = (oracle / "syntax.rs").read_text().split("fn inputs()")[0]
+    body = serializer + (oracle / "stress.rs").read_text()
+    source = examples / "fuzz_grammar.rs"
+    write(source, body)
+    write(examples / "bindings/forma.rs", (abi / "forma.rs").read_text())
+    try:
+        cargo(stock, "rustc", "-p", "exact-forma", "--example", "fuzz_grammar",
+                   "--", "-Lnative="+str(abi), "-lstatic=forma")
+        log = run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/fuzz_grammar")
+        write(work / "grammar-stress.log", log)
+        assert log.strip() == "36000 comparisons, 0 failures", log
+        stage["stress"] = {"seed": 1773, "inputs": 18000, "comparisons": 36000, "failures": 0}
+    finally:
+        source.unlink()
 
 
 def benchmark(stock):
@@ -177,7 +269,7 @@ def benchmark(stock):
         sample = {}
         for key in order:
             cmd = ["/usr/bin/time", "-l", str(binary), key]
-            stage["commands"].append(shlex.join(cmd).replace(str(lane), "$LANE_ROOT"))
+            stage["commands"].append(shlex.join(cmd).replace(str(target_dir), "$CARGO_TARGET_DIR"))
             p = subprocess.run(cmd, capture_output=True, text=True, check=True)
             ns, count, digest = map(int, p.stdout.split())
             if check is None:
@@ -201,11 +293,16 @@ def suites(folder, env=None):
                                ignored=sum(int(i) for _, i, _ in groups))
         assert counts[package]["passed"] >= (279 if package == "exact-forma" else 205)
     stage["suites"][folder.name] = counts
-    print(folder.name, counts, flush=True)
+    width = cargo(folder, "test", "-p", "contract-lower", "--test", "operand_limits",
+                  "--", "--ignored", "--test-threads=1", env=env)
+    write(work / f"{folder.name}-operand-limits.log", width)
+    assert "test result: ok. 3 passed; 0 failed; 0 ignored;" in width, width
+    stage.setdefault("extra_operand_limits", {})[folder.name] = 3
+    print(folder.name, counts, "and 3 full-width operand tests", flush=True)
     return counts
 
 
-def integrate(stock):
+def integrate(stock, adapters=()):
     target = workspace("integrated")
     src = target / "forma/src"
     original = (src / "selectors.rs").read_text()
@@ -215,10 +312,28 @@ def integrate(stock):
           + original[original.index("#[cfg(test)]"):])
     lex = src / "lex.rs"
     code = lex.read_text()
-    start = code.index("pub fn is_name(")
-    write(lex, code[:start] + 'pub fn is_name(s: &str) -> bool {\n'
-          + '    laser_forma::forma_is_name(s.as_bytes()).unwrap()\n}\n\n'
-          + code[code.index("#[cfg(test)]", start):])
+    write(lex, code[:code.index("/// The source's lines")] + (oracle / "adapter/lex.rs").read_text()
+          + "\n" + code[code.index("#[cfg(test)]"):])
+    budget = src / "budget.rs"
+    ksource = Path("core/budget.lsrk").read_text()
+    constants = ""
+    for name in ["IMPORT", "REIMPORT"]:
+        value = re.search(r"FORMA_"+name+r"_WORK_LIMIT: u64=(\d+)", ksource)[1]
+        constants += f"/// Work units for {name}.\npub const {name}: u64 = {value};\n"
+    code = budget.read_text()
+    write(budget, (oracle / "adapter/budget.rs").read_text() + (oracle / "project.rs").read_text()
+          + constants + code[code.index("#[cfg(test)]"):])
+    syntax = src / "syntax.rs"
+    text = syntax.read_text()
+    write(syntax, text[:text.index("impl DialKind {")]
+          + text[text.index("/// `accent: color"):text.index("/// Parse a `.forma`")]
+          + (oracle / "adapter/syntax.rs").read_text()
+          + (oracle / "adapter/conditions.rs").read_text())
+    component = src / "component.rs"
+    text = component.read_text()
+    write(component, "use crate::syntax::At;\n"
+          + text[text.index("/// `component MapCard` and its params."):text.index("fn refused(")])
+    write(src / "fmt.rs", (oracle / "adapter/fmt.rs").read_text())
     for base in ["forma", "contract/lower"]:
         for path in (rust / base / "tests").rglob("*"):
             if path.is_file():
@@ -244,7 +359,9 @@ fn main() {
             packages[i] = package.replace(' "libc",', ' "laser-forma",\n "libc",')
     packages.append('\nname = "laser-forma"\nversion = "0.1.0"\n\n')
     write(lock, "[[package]]".join([sections[0]]+sorted(packages)).rstrip()+"\n")
-    stage["bypassed"] = ["selectors.rs", "lex.rs::is_name"]
+    stage["bypassed"] = ["selectors.rs", "lex.rs", "budget.rs", "syntax.rs", "component.rs", "fmt.rs"]
+    for group, patch in adapters:
+        stage["bypassed"].extend(patch(sys.modules[__name__],src,group))
     original_counts = suites(stock)
     integrated_counts = suites(target, dict(FORMA_ABI=str(abi)))
     assert original_counts == integrated_counts
@@ -252,14 +369,13 @@ fn main() {
 
 def main():
     global stage
-    work.mkdir(exist_ok=True)
+    work.mkdir(exist_ok=True, parents=True)
     abi.mkdir(exist_ok=True)
-    ar = work / "ar"
-    if not ar.exists():
-        ar.symlink_to(shutil.which("llvm-ar"))
-    os.environ["PATH"] = str(work) + ":" + os.environ["PATH"]
+    for source, sha in identity["source_sha256"].items():
+        assert hashlib.sha256((rust / source).read_bytes()).hexdigest() == sha, source
     stock = workspace("stock")
-    body = "\n".join(Path(f"core/{entry}.lsrk").read_text() for entry in ["name", "selectors"])
+    native_modules()
+    body = library()
     build(body)
     if sys.argv[1:] == ["bench"]:
         stage = report["bench"] = {}
@@ -272,11 +388,13 @@ def main():
     wasm()
     stage = report["rung3"]
     integrate(stock)
+    stress(stock)
 
 
 if __name__ == "__main__":
     try:
         main()
+        assert report["compiler_pin"] == compiler_pin() and report["tool_sha256"] == tools(), "compiler changed during check"
     except Exception as e:
         report["failures"].append(str(e))
         raise

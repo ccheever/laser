@@ -25,8 +25,22 @@ fn test_tt_ucd_rows() -> bool:
 	if values[0]!=TT_LB_XX or values[65]!=TT_LB_ID or values[66]!=TT_LB_ID: return false
 	if not tt_rows(prop: 1, s:, aliases:, dict:, n:, defaults: false, edit values:): return false
 	if values[65]!=TT_LB_AL: return false
+	// A zero-width token must be refused before looking up an empty
+	// alias. A valid tag for a different script must also fail.
+	var ids: FixedArray[u32, 3]=fixed_new()
+	ids[2]=TT_SC_Latin
+	if tt_extensions_match(cp: 65, pos: 1, s: b"x ", aliases: b"", dict: ids.as_slice(), n: 3, count: 1): return false
+	ids[1]=1
+	ids[2]=TT_SC_Common
+	if tt_extensions_match(cp: 65, pos: 1, s: b"xC", aliases: b"C", dict: ids.as_slice(), n: 3, count: 1): return false
 	let bad=b"0041 ; MissingAlias"
-	if tt_rows(prop: 1, s: bad, aliases:, dict:, n:, defaults: false, edit values:): return false
+	if not tt_rows(prop: 1, s: bad, aliases:, dict:, n:, defaults: false, edit values:): return false
+	if values[65]!=TT_INVALID: return false
+	let overwritten=b"# @missing: 0041; Bogus\x0a0041 ; Bogus\x0a0041 ; AL"
+	if not tt_rows(prop: 1, s: overwritten, aliases:, dict:, n:, defaults: true, edit values:): return false
+	if values[65]!=TT_BAD_DEFAULT: return false
+	if not tt_rows(prop: 1, s: overwritten, aliases:, dict:, n:, defaults: false, edit values:): return false
+	if values[65]!=TT_LB_AL: return false
 	let broken=b"0041 ; XX"
 	if not tt_rows(prop: 1, s: broken, aliases:, dict:, n:, defaults: false, edit values:): return false
 	return tt_mismatch(prop: 1, cp: 65, actual: tt_lookup(prop: 1, cp: 65), expected: values[65], s:, aliases:, dict:, n:)==1
@@ -34,6 +48,7 @@ fn test_tt_ucd_rows() -> bool:
 @export_abi
 fn test_tt_ucd_seeds() -> bool:
 	facets no_gc, fuel
+	if tt_seed(12)!=((41<<2)|TT_BRACKET_Open) or tt_seed(13)!=66: return false
 	for prop in 1..<14:
 		let actual=tt_lookup(prop:, cp: 65)
 		var expected=actual
@@ -53,10 +68,16 @@ fn test_tt_ucd_utf8() -> bool:
 @export_abi
 fn test_tt_reader_limits() -> bool:
 	facets no_gc, fuel
+	if tt_finish_reader(checked: 1112063, seed_result: 1, prop: 1)!=0x110006: return false
+	if tt_finish_reader(checked: 1112065, seed_result: 1, prop: 1)!=0x110006: return false
+	if tt_finish_reader(checked: 1112064, seed_result: 0, prop: 1)!=0x110007: return false
+	if tt_finish_reader(checked: 1112064, seed_result: 1, prop: 1)!=0x110000: return false
 	if tt_fits_budget(0) or not tt_fits_budget(1) or not tt_fits_budget(60000): return false
 	if not tt_header(b"\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a18.0.0"): return false
 	if tt_header(b"\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a18.0.0"): return false
-	if tt_default(9)!=1: return false
+	if tt_default(1)!=TT_LB_XX or tt_default(2)!=TT_EA_N or tt_default(3)!=TT_BC_L: return false
+	if tt_default(4)!=TT_GCB_Other or tt_default(5)!=TT_INCB_None: return false
+	if tt_default(6)!=TT_SC_Unknown or tt_default(9)!=1: return false
 	for p in 1..<14:
 		if tt_has_defaults(p)!=(p<12 and p!=7): return false
 	var buf: FixedArray[u32, 67]=fixed_new()
@@ -71,3 +92,46 @@ fn test_tt_reader_limits() -> bool:
 	if not tt_rows(prop: 2, s: b"0042..0041 ; Na", aliases: b"", dict:, n: 0, defaults: false, edit values:): return false
 	if not tt_rows(prop: 7, s: b"0041 ; abc\x0a0041 ; # no names", aliases: b"", dict:, n: 0, defaults: false, edit values:): return false
 	return values[65]==0
+
+@export_abi
+fn test_tt_packed_boundaries() -> bool:
+	if tt_packed(data: b"\x81", bits: 8, index: 0)!=129: return false
+	if tt_packed(data: b"\x00\x80", bits: 16, index: 0)!=32768: return false
+	if tt_packed(data: b"\x00\x00\x00\x00\x01", bits: 11, index: 2)!=1024: return false
+	if tt_run(cp: 9, leaf: 0, size: 3, changes: b"\xff\x00\x03\x00")!=4: return false
+	if tt_bracket_pair(0x100)!=0 or tt_bracket_pair(0x103)!=0: return false
+	if tt_bracket_pair(0x35ffd)!=0x35ffd or tt_bracket_pair(0x38002)!=0x38002: return false
+	return tt_checked_pair(0x43ffff)==0x43ffff
+
+@export_abi
+fn test_tt_index_boundaries() -> bool:
+	if tt_unicode_version_byte(7)!=TT_INVALID or tt_unicode_version_byte(8)!=TT_INVALID: return false
+	if tt_unicode_version_byte(255)!=TT_INVALID or tt_unicode_version_byte(TT_INVALID)!=TT_INVALID: return false
+	if tt_extension_offset(120)!=542 or tt_extension_offset(121)!=TT_INVALID: return false
+	if tt_script_extension(cp: 65, i: 2)!=TT_INVALID or tt_script_extension(cp: 65, i: TT_INVALID)!=TT_INVALID: return false
+	if tt_script_extensions_start(65)!=TT_SC_Latin or tt_script_extensions_start(0xdfff)!=TT_INVALID: return false
+	if tt_script_extensions_len(0x965)!=23 or tt_script_extension(cp: 0x965, i: 24)!=TT_INVALID: return false
+	if tt_script_extensions_start(0x110000)!=TT_INVALID or tt_script_extensions_start(TT_INVALID)!=TT_INVALID: return false
+	// The first explicit list starts just past the implicit script tags.
+	if tt_script_extensions_start(0xb7)!=TT_SCRIPT_VALUES.len: return false
+	return tt_script_extensions_start(0x30fc)==632
+
+@export_abi
+fn test_tt_malformed() -> bool:
+	facets no_gc, fuel
+	if tt_utf8(b"\xc2") or tt_utf8(b"\xe0\xa0") or tt_utf8(b"\xf5\x80\x80\x80"): return false
+	if tt_utf8(b"\xc2x") or tt_utf8(b"\xe0\xa0x") or tt_utf8(b"\xf0\x90\x80x"): return false
+	if tt_utf8(b"\xf0\x8f\xbf\xbf") or tt_utf8(b"\xf4\x90\x80\x80"): return false
+	if not tt_utf8(b"\xc2\x80\xe0\xa0\x80\xed\x9f\xbf\xf0\x90\x80\x80\xf4\x8f\xbf\xbf"): return false
+	if tt_hex(s: b"10ffff", pos: 0, end: 6)!=0x10ffff: return false
+	if tt_hex(s: b"110000", pos: 0, end: 6)!=TT_INVALID: return false
+	if tt_hex(s: b"1z", pos: 0, end: 2)!=TT_INVALID: return false
+	if tt_hex(s: b"", pos: 0, end: 0)!=TT_INVALID: return false
+	var buf: FixedArray[u32, 67]=fixed_new()
+	var index: FixedArray[u32, 3]=fixed_new()
+	let values: MutSlice[u32]=buf.as_mut_slice()
+	let dict: MutSlice[u32]=index.as_mut_slice()
+	if tt_rows(prop: 12, s: b"0041 ; 0042 ; x", aliases: b"", dict:, n: 0, defaults: false, edit values:): return false
+	if tt_rows(prop: 13, s: b"0041.0041 ; 0042", aliases: b"", dict:, n: 0, defaults: false, edit values:): return false
+	if tt_rows(prop: 13, s: b"0043 ; 0042", aliases: b"", dict:, n: 0, defaults: false, edit values:): return false
+	return tt_roundtrip(prop: 1, s: b"", aliases: b"", edit values:)==0x110001

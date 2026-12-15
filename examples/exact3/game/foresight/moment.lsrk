@@ -44,8 +44,12 @@ fn fs_envelope(edit dst: MutSlice[u8], start: u32, logic,content,tick: u64, save
 	p=fs_copy(edit dst:,p:,src: save)
 	return fs_finish(edit dst:,start:,end: p)
 
+// Check oversized envelope and save lengths without allocating either one.
+fn fs_oversize(count,header: u32) -> bool:
+	return count>FS_MAX-header
+
 fn fs_parse(data: Slice[u8], pos: u32, check: bool, logic,content: u64) -> FsResult:
-	if data.len>FS_MAX: return fs_result(code: 7,size: as_u64(data.len))
+	if fs_oversize(count: data.len,header: 0): return fs_result(code: 7,size: as_u64(data.len))
 	if data.len<34: return fs_result(code: 2,size: 0)
 	if not data.eq_at(0,b"EX3M"): return fs_result(code: 5,size: 0)
 	let v=fs_be(src: data,p: 4,n: 2)
@@ -65,7 +69,7 @@ pub fn fs_scan(src,save: Slice[u8], edit dst: MutSlice[u8], inject,check: bool, 
 	if src.len<8 or not src.eq_at(0,b"\x89PNG\x0d\x0a\x1a\x0a"): return fs_result(code: 1,size: 0)
 	var written: u32=0
 	if inject:
-		if save.len>FS_MAX-34: return fs_result(code: 7,size: 34+as_u64(save.len))
+		if fs_oversize(count: save.len,header: 34): return fs_result(code: 7,size: 34+as_u64(save.len))
 		let cap=as_u64(src.len)+as_u64(save.len)+46
 		if cap>as_u64(dst.len): return fs_result(code: 9,size: cap)
 		written=fs_copy(edit dst:,p: 0,src: FS_SIG)
@@ -103,7 +107,7 @@ pub fn fs_scan(src,save: Slice[u8], edit dst: MutSlice[u8], inject,check: bool, 
 pub fn fs_encode_playable_png(w,h: u32, rgba,save: Slice[u8], logic,content,tick: u64, edit dst: MutSlice[u8]) -> FsResult:
 	let pixels=as_u64(w)*as_u64(h)
 	if pixels>1073741823 or pixels*4!=as_u64(rgba.len): return fs_result(code: 10,size: 0)
-	if save.len>FS_MAX-34: return fs_result(code: 7,size: as_u64(save.len)+34)
+	if fs_oversize(count: save.len,header: 34): return fs_result(code: 7,size: as_u64(save.len)+34)
 	let raw=as_u64(rgba.len)+as_u64(h)
 	let cap=raw+((raw+65534)/65535)*5+109+as_u64(save.len)
 	if cap>as_u64(dst.len): return fs_result(code: 9,size: cap)
@@ -149,3 +153,16 @@ pub fn fs_encode_playable_png(w,h: u32, rgba,save: Slice[u8], logic,content,tick
 	p=fs_copy(edit dst:,p: p+4,src: b"IEND")
 	p=fs_finish(edit dst:,start: last,end: p)
 	return fs_result(code: 0,size: as_u64(p))
+
+// A decoded save is first an offset and length, then a caller-owned store.
+// Request capacity before publishing any bytes, including on retry.
+@export_abi
+pub fn fs_decode(src: Slice[u8],check: bool,logic,content: u64,edit dst: MutSlice[u8]) -> FsResult:
+	var empty: FixedArray[u8,1]=fixed_new()
+	let r=fs_scan(src:,save: b"",edit dst: empty.as_mut_slice(),inject: false,check:,logic:,content:,tick: 0)
+	if r.code!=0: return r
+	if r.size>as_u64(dst.len): return fs_result(code: 9,size: r.size)
+	let start=r.at
+	let n=as_u32(r.size)
+	for i in 0..<n: dst[i]=src[start+i]
+	return r

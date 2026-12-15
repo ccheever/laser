@@ -1,0 +1,61 @@
+// The caller lends raw fields in API declaration order. A solver tag
+// selects a registered solver and does not start a child.
+fn lb_max(a,b: i32) -> i32:
+	if a>b: return a
+	return b
+
+fn lb_min(a,b: i32) -> i32:
+	if a<b: return a
+	return b
+
+fn lb_join(a, b: LaMarginStrut) -> LaMarginStrut:
+	return LaMarginStrut(positive: lb_max(a: a.positive,b: b.positive),negative: lb_min(a: a.negative,b: b.negative))
+
+fn lb_margin(a: LaMarginStrut, b: i32) -> LaMarginStrut:
+	return lb_join(a:,b: LaMarginStrut(positive: lb_max(a: b,b: 0),negative: lb_min(a: b,b: 0)))
+
+fn lb_sum(s: LaMarginStrut) -> i32:
+	return lu_add(a: s.positive,b: s.negative)
+
+fn lb_positioned(position: u32) -> bool:
+	return position==LA_POSITION_ABSOLUTE or position==LA_POSITION_FIXED
+
+fn lb_columns(display: u32, count, width, replaced: bool) -> bool:
+	if replaced or not (count or width): return false
+	return display==LA_DISPLAY_BLOCK or display==LA_DISPLAY_FLOW_ROOT or display==LA_DISPLAY_INLINE_BLOCK
+
+fn lb_separate(display, position, float_side, align_content, overflow_inline, overflow_block: u32, count, width, replaced: bool) -> bool:
+	if lb_positioned(position) or float_side!=LA_FLOAT_SIDE_NONE or align_content!=LA_ALIGN_CONTENT_NORMAL: return true
+	if display==LA_DISPLAY_FLOW_ROOT or display==LA_DISPLAY_INLINE_BLOCK or display==LA_DISPLAY_TABLE_CELL: return true
+	if lb_solver(display)!=LA_SOLVER_BLOCK: return true
+	if la_overflow_is_scrollable(overflow_inline) or la_overflow_is_scrollable(overflow_block): return true
+	return lb_columns(display:,count:,width:,replaced:)
+
+fn lb_solver(display: u32) -> u32:
+	if display==LA_DISPLAY_FLEX or display==LA_DISPLAY_INLINE_FLEX: return LA_SOLVER_FLEX
+	if display==LA_DISPLAY_GRID or display==LA_DISPLAY_INLINE_GRID or display==LA_DISPLAY_GRID_LANES or display==LA_DISPLAY_INLINE_GRID_LANES: return LA_SOLVER_GRID
+	if display==LA_DISPLAY_TABLE: return LA_SOLVER_TABLE
+	return LA_SOLVER_BLOCK
+
+fn lb_is_inline(display, position, float_side, clear: u32) -> bool:
+	if lb_positioned(position) or float_side!=LA_FLOAT_SIDE_NONE: return false
+	if display==LA_DISPLAY_INLINE: return clear==LA_CLEAR_SIDE_NONE
+	return display==LA_DISPLAY_INLINE_BLOCK or display==LA_DISPLAY_INLINE_GRID or display==LA_DISPLAY_INLINE_GRID_LANES or display==LA_DISPLAY_INLINE_FLEX
+
+fn lb_point(x,y: i32) -> LaLayoutPoint:
+	return LaLayoutPoint(x:,y:)
+
+fn lb_translate(p,d: LaLayoutPoint) -> LaLayoutPoint:
+	return lb_point(x: lu_add(a: p.x,b: d.x),y: lu_add(a: p.y,b: d.y))
+
+fn lb_left(side, direction: u32) -> bool:
+	if side==LA_FLOAT_SIDE_INLINE_START: return direction==LA_DIRECTION_LTR
+	if side==LA_FLOAT_SIDE_INLINE_END: return direction==LA_DIRECTION_RTL
+	return side==LA_FLOAT_SIDE_LEFT
+
+fn lb_clears(clear: u32, on_left: bool, direction: u32) -> bool:
+	if clear==LA_CLEAR_SIDE_LEFT: return on_left
+	if clear==LA_CLEAR_SIDE_RIGHT: return not on_left
+	if clear==LA_CLEAR_SIDE_INLINE_START: return on_left==(direction==LA_DIRECTION_LTR)
+	if clear==LA_CLEAR_SIDE_INLINE_END: return on_left==(direction==LA_DIRECTION_RTL)
+	return clear==LA_CLEAR_SIDE_BOTH

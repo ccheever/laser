@@ -10,7 +10,7 @@ open. No independent assessments or production adoption.
 ## Predeclared comparisons
 
 Compare the full ordered grapheme offsets of the nonempty text rows in
-tests/breaks.txt and a 256-byte ASCII line crossing CRLF. Measure the scan
+tests/breaks.txt and a 257-byte ASCII line crossing CRLF. Measure the scan
 against an equivalent Rust writer using GraphemeState and preallocated u32
 offsets, and the caller including allocation and Vec conversion against
 shipping Rust. Check every offset before timing. Alternate order across
@@ -114,3 +114,455 @@ Before measuring, compare gathering u32 IDs after 513 pushes including
 the final partial page, with and without the output Vec. Apply the same
 timing and memory rule. Measure the scheduler separately from the storage
 pass. A host Vec or destructor remains host work wherever used.
+
+[observed] The local integration branch published the pinned Unicode
+ROM in 87a9c7b1. The engine now joins the committed gen_lb, gen_bidi,
+gen_grapheme and gen_script declarations and all five lookup modules
+in upstream order. The previous transcription step has been removed.
+There is no Rust input to assembly. The earlier timings predate this
+change. Shared layout declarations and snapshot 002 text still match.
+
+[observed] The unguarded tiny arena test failed before the owner was
+integrated. The first disagreement and the reduced compiler probe are
+shown below. The native inline storage allowed a fifth u32. Pilot
+honored the requested budget. The implementation uses an explicit logical
+limit and checks every physical append separately. Test both a refusal
+inside the inline buffer and a real spill past 1,024 bytes. The compiler
+probe remains separate from the implementation results.
+
+```text
+FAIL test_te_parts_rollback: pilot=Ok(1) arm1=`test_te_parts_rollback 0 0` arm2=`test_te_parts_rollback 0 0`
+FAIL test_te_tiny: pilot=Ok(1) arm1=`test_te_tiny 0 0` arm2=`test_te_tiny 0 0`
+```
+
+A signed shift in the extra position assertion failed with LSR0117.
+Check non-negativity then split the unsigned packed index. The native
+paged build uses the existing llvm-ar in scratch because Darwin ar
+rejected the D flag. Sharing a public scalar function in the same build
+failed with "paged owners have a private ABI". Compile the scalar
+adapter and the owner separately. The native pager does not target Wasm.
+Only the cursor, addressing and table algorithms are portable.
+
+[observed] The [work samples](work-baseline.json) include 21 ordered pairs
+for 513 operations. The timer repeats each gather 1,000 times and each
+scheduler pass 3,000 times. The untimed meter counts peak live requested
+heap above the caller's baseline, including Rust allocations, the generated
+session, the C directory and page storage. It intercepts malloc, free and
+realloc in the emitted owner alone. A nonzero final live delta fails the
+run. This excludes stack, allocator overhead and the resident ROM.
+
+| Workload | K change, 5th / median / 17th (%) | Control median (%) | Rust bytes | K bytes |
+|---|---|---|---|---|
+| Scheduled charges | 336.71 / 351.65 / 385.22 | -0.12 | 0 | 0 |
+| Borrowed gather | 79.17 / 96.80 / 103.19 | 0.02 | 3168 | 3192 |
+| Allocated gather | 89.18 / 90.77 / 94.64 | 0.00 | 5220 | 5244 |
+
+The scheduled loop crosses the scalar ABI per call. The Rust compiler can
+inline its reference. The borrowed Rust variant uses stock Parts push and
+copies full pages and the tail to a slice. The allocated Rust comparison
+executes shipping gather. K uses one append, drains its ID pages, and
+retires every block. These results cannot establish parity. K pages do
+not yet own the generic Rust payloads in preparation.
+
+## Next comparison
+
+Repeat both Unicode workloads with K owning all unpublished pages until
+final publication. Compare both kernels with the matched writers and
+also time the generated session plus publication, conversion and retirement
+against the shipping public calls. Include the same independent byte meter.
+Test the small pages, a chunk split at CRLF and refusal followed by retry.
+
+For the integrated cost, prepare and lay out the same 271 paragraphs
+at width 320 with the style and direction protocol of prepared_footprint.
+Compare every formatted Line field before timing. Warm each process once,
+then time one full corpus including preparation, layout and destruction.
+Keep input construction outside the timed interval. Alternate stock,
+integrated and duplicate stock in the same 21-pair protocol. Apply the
+same separate peak live byte measurement. The hybrid still exercises
+Rust itemization, preparation and painting and has no adoption claim.
+
+## Native scan ownership
+
+[observed] One private native session now owns unpublished grapheme,
+line offset, opportunity and token data. Portable and native paths share
+the same UTF-8 reader, Unicode rules, work and window transitions.
+Native output uses a K arena. A previously published result cannot be
+edited. Work, open tokens and cursor changes commit only on a successful
+poll. A capacity refusal rolls back every new row. The caller retains
+the same immutable str and can retry with a larger limit. The owner
+returns 1 for a checkpoint and 2 for a strictness request. Reading
+is permitted only after 0. Destroying the native owner releases the
+entire arena, including on cancellation. Rust is responsible for the
+returned API Vec and for the lifetime of the input loan.
+
+[observed] The first paged builds failed with "unsupported function
+base_kind in page trial" and "unsupported function tt_raw_line_break
+in page trial". Passing a single constant byte slice to a helper
+reproduces the issue. Ordinary native ownership verifies. The paged
+work list remains separate. The window uses a 256-word temporary and
+retains one open pair on the token path. Neither partial batch nor a
+strictness request publishes a result.
+
+[observed] The native binding checked 1,602 scan recordings, including
+credit and callback order for 65 traces. The ordinary owner survived eight
+destroy and recreate checks. The paged ID owner matched 120 traces and
+ten cancellations, with the table writer matching 35 more traces.
+The remaining 128 rows compare ASCII properties. The 1,885 total counts
+each input once even where both storage paths replay it. The suite
+refused 56 seeded defects. The three non-data release tests that Cargo
+normally ignores passed through both builds. Four full-data tests
+require the absent pinned Unicode 18 files. The 10 and 47 bundled rows
+are a subset. Bidi and contextual shaping remain separate groups.
+
+### Session and integrated results
+
+[observed] The first [owner measurements](scan-baseline.json) used
+the updated K Unicode tables and base text snapshot 003. Both public
+Rust signatures allocate a Vec. The experimental path includes a native
+session, storage, conversion in 256-word batches and destruction.
+The byte meter now covers both generated owners. All 2,194 lines from
+the corpus compared byte for byte in the pinned Debug representation.
+The timings below report the 5th, median and 17th ordered percentage
+changes over 21 pairs. Heap bytes are peak live requests above baseline.
+
+| Workload | K change (%) | Control median (%) | Rust bytes | Hybrid bytes |
+|---|---|---|---|---|
+| Corpus grapheme scan | 21.30 / 28.80 / 32.54 | -0.46 | 0 | 0 |
+| Corpus grapheme Vec | 29.72 / 31.51 / 33.76 | -0.13 | 24576 | 20680 |
+| Corpus line scan | 28.45 / 32.46 / 40.79 | 1.11 | 0 | 0 |
+| Corpus line Vec | -0.02 / 16.91 / 20.25 | -8.94 | 149376 | 9608 |
+| ASCII grapheme scan | 39.03 / 44.16 / 58.07 | 0.02 | 0 | 0 |
+| ASCII grapheme Vec | 1741.25 / 1887.74 / 2183.83 | -1.53 | 2064 | 5272 |
+| ASCII line scan | 65.49 / 79.23 / 93.50 | 2.96 | 0 | 0 |
+| ASCII line Vec | 79.73 / 94.92 / 121.37 | 7.27 | 4368 | 1176 |
+| Prepare and lay out | 16.73 / 28.40 / 59.65 | 2.10 | 292348 | 317644 |
+
+[inferred] The largest regression is short ASCII grapheme output.
+Session initialization, a second result buffer and boundary crossings
+are plausible costs. Profile them separately when the groups are linked.
+The smaller mixed-corpus scan allocations did not reduce whole-layout
+peak usage. The corpus line Vec interval includes zero. Keep Rust.
+Checked integer records and the split window are adequate for now.
+The remaining constant-slice pager restriction and inline arena refusal
+are issues in existing implementations. No language change proposed.
+
+## Retirement comparison
+
+Before measuring, compare the session's handoff of work-list pages to
+layout's published release FIFO with the same page counts, limits and
+final empty step as Rust. Time short and deferred retirement in the
+same paired protocol, including the stock layout iterator. Measure
+the updated integrated workload again. Preserve the earlier samples.
+
+[observed] Received layout graph and base snapshot 003 through local
+merge 9f6c2851. The layout graph's release operations consume a handle
+to the page iterator. A final empty probe is a charged step on the
+deferred path. The item count alone cannot recover page count because
+popping the first row of a new page can leave an empty tail. The
+retirement recorder therefore replays both pushes and pops before
+comparing every drop count. Test 0 and 1 credit, partial drains,
+resumption, queue refusal and retry with the original handle. K
+chooses immediate or deferred retirement in the adapter. The Rust
+FragmentArena still enqueues and drops Rust generic values. K services
+the independent ID version with layout's real FIFO.
+
+[observed] Joining every layout module for this single FIFO call gave
+"counterexamples":4 even without the engine. The same build had
+"lean_certify_ok":true and 673/1127 sites approved. Removing graph
+left three counterexamples. This remains an unresolved wider check.
+The linked K unit includes the unedited declarations for the required
+operations from shared, lifetime and drain. It passes the zero
+counterexample assertion on both targets at 43/62 sites. All 33
+retirement traces matched, including 8,192 and 65,536 items. Seven
+mutations of handoff, authority and progress failed as intended.
+The original trial of a generic record failed with "K line 1: expected
+fn or pub fn". Keep explicit IDs until the typed producers are present.
+No placeholder layout helper or external library routine is used.
+
+### Core paired results
+
+[observed] In the [core samples](core-baseline.json) each timing row is stock,
+K and a second stock measurement. Use the median of the ratios within
+pairs. Dividing the two separate median durations can give a different
+answer. The release decision case uses the same exact upper bound
+and eight-page limit on both sides, including the out-of-domain check.
+It isolates the decision. The three cancellation cases construct and
+drop a real Preparation before its first poll and drain the queue with
+one step per call. They include item collection, eight repetitions per
+timing and one per memory measurement. The 2,048-mark case releases
+inline. The larger cases observed 33 and 257 steps on both paths.
+
+| Workload | K change, 5th / median / 17th (%) | Control median (%) | Rust bytes | Hybrid bytes |
+|---|---|---|---|---|
+| Retirement decision | 46.16 / 46.45 / 47.06 | 0.14 | 0 | 0 |
+| Cancel 2,048 | -2.85 / 14.70 / 42.82 | -2.35 | 179276 | 179268 |
+| Cancel 8,192 | 11.03 / 16.11 / 36.02 | -1.53 | 696020 | 695988 |
+| Cancel 65,536 | 5.82 / 16.14 / 20.58 | -6.00 | 5518292 | 5518260 |
+| Prepare and lay out | 4.64 / 19.92 / 39.63 | -2.91 | 292348 | 317644 |
+
+[observed] The 2,194 formatted lines matched again, including the
+earlier checksum. The Rust duplicate layout control ranged from -16.64
+to +33.20 percent across its 5th and 17th samples. The shared host had
+a one-minute load average of 35.81 before timing and 56.05 afterwards.
+The largest isolated regression remained ASCII grapheme publication,
+at +2,414.85 percent. The matching borrowed writer was +44.36 percent.
+Even the two allocated mixed-corpus cases, with their lower peak heap,
+took longer at the median (+31.37 percent grapheme, +18.05 percent line).
+All sixteen cases and their ordered bands remain in the raw file.
+
+[observed] The native ID harness initially used the recorded presence
+of a last element when deciding whether to replace it. The final
+version asks K, then compares the actual last value with Rust. Popping
+the only member of the tail leaves no last element even when earlier
+pages are full. Testing total count instead of tail occupancy fails the
+new mutation. The adapter also takes this decision from K.
+
+[observed] A benchmark rebuild failed with E0463, "can't find crate for
+exact_text". Cargo placed transitive rlibs in per-package build output
+directories. Both the recorder and benchmark now select dependency
+directories from the active build's JSON artifact list. The rerun
+completed. The integration gate compares each test name and status
+across stock and hybrid builds as well as the suite counts.
+
+[inferred] There is no parity result. The cancellation deltas include
+host tasks and payload destruction, so they cannot isolate the FIFO
+cost. Keep the Rust implementation. In a separate pass after the other
+groups integrate, profile repeated ABI calls, UTF-8 validation and
+session creation, then repeat both the isolated and public comparisons.
+No compiler or syntax change is required for the two scans. Keep the
+existing record import proposal separate from the implementation defects
+reported to the coordinator. All reasoning here is the author's.
+
+## Verification before the group split
+
+[observed] The initial core check recorded 1,918 inputs in
+ten streams. The fresh checkout-style run and final run produced
+identical input and answer digests. All 45 tests passed in each of
+optimized native, ASan/UBSan and Pilot. The suite caught 64 mutations.
+Node executed 15 Wasm tests. Native and Wasm each recorded 249 approved
+and 171 residual checks for the main unit, plus 43 and 19 for retirement.
+The scan owner had 299 approved and 180 residual, the ID owner 41 and
+27, and the sibling build 2 and 2. Residual checks remain live.
+The raw tiny-budget probe failed on dc92ac9b. Its later rerun passed
+on 378c10b8 with unchanged assertions.
+
+[observed] Both builds passed 81 default engine cases, three normally
+ignored release cases, three balance cases and twelve typeset cases.
+The unmodified Rust tests agree by name and outcome. Full-crate rung 3
+still requires the seven open groups in [the plan](PLAN.md). The
+lead combined the original smaller groups to fit the published ranges. Keep the module
+root and the two test shapers with their Rust consumers until that join.
+
+## Shared record experiment on 378c10b8
+
+[observed] In the native sibling graph the linked consumer read 380
+fields of all 78 records. The aggregate matched the seed. A separate
+three-arm sibling test passed. Scalar APIs can use this recipe directly.
+A typed call still failed at the import boundary even when both modules
+used the same declaration. See [minimal cases](BLOCKERS.md#friction).
+Explicit targets and owners require closed programs. The combined build
+stages each declared producer once, checks for name collisions, verifies
+the joint unit and compiles its C output. Separate owner builds retain
+the closed allocation and destruction boundary. The initial joint unit
+had 951 symbols and no counterexamples. The FIFO selector now accounts
+for the export annotation added by layout. No layout code was forked.
+
+## Single-line flow
+
+[observed] On Rust 1.100.1 and K 378c10b8, both test functions in
+collapse_normal.rs supplied 31 cases, including the borrowed fast path.
+The oracle captured 154 additional strings and six mode answers. The
+first mutation exposed a missing leading-only space case. Ten small
+edge inputs now isolate leading, trailing, adjacent, segment and control
+decisions. Eight tests passed per arm and in Wasm, with 13 mutations
+rejected. The same file also built with native sibling imports for
+TeTrailing and base_scalar. A loop over a modified cursor failed the
+Lean cutpoint gate until the end was bound to a local. The returned
+count or borrow marker belongs to K. The Rust caller supplies storage
+for the owning Cow on request. This path currently rescans dirty text.
+
+## Paragraph storage and scheduling
+
+[observed] K owns raw cells, edge offsets, lookahead and source ranges
+through publication. The flow owner uses two native arenas. The pinned
+Rust module supplied 406 traces, including every browser paragraph and
+46 starting credits on the same box, place and whitespace sequence.
+The three-arm check compares every cell's byte, tag, scalar, source,
+style and edge list plus pending count and final work steps. Mutating
+the width of a supplementary scalar initially passed because it ended
+the short test paragraph. Adding a following scalar to the differential
+cases caught this. In the joined build, the counterexample count went
+from one to zero after replacing subtraction on unrestricted tags with
+a total tag mapping. The host still packs the output into Flow, retains
+the original layout payloads and performs async polling.
+
+[observed] The first paired run with TeFlowOwner used 21 alternating
+triples, optimized Rust, identical public calls, the same full line
+output and a separate peak live allocation pass. The 5th, median and
+17th paired time changes were +143.85, +148.34 and +373.13 percent for
+phase one and +543.18, +581.00 and +839.49 percent for the decorated
+normal-Cow workload. Peak bytes were 67,552 versus 182,168 and 6,274
+versus 6,274 respectively, Rust first. Full layout had -27.16, -5.96
+and +19.20 percent on the same 2,194 lines. Its Rust control moved
+-21.33 percent at the median. Peak bytes were 292,348 versus 317,644.
+This comparison is unresolved. The older core run is in
+[core-baseline.json](core-baseline.json). The collection case still
+uses the Rust builder on both sides at this point. Retain shipping Rust.
+
+[inferred] Repeating UTF-8 decoding, the extra item loan table and
+building raw rows even on clean single-style input cost more than
+direct compact output. Measure those costs separately before adoption.
+
+## Items and byte indexes
+
+[observed] The run scanner and UTF-16 map replayed 69 byte strings, 52
+cell descriptions and six virtual scalars. Both test functions for
+normal single-line collapse ran against K in the unmodified engine
+suite. Interleaved reads through 65,536 appends, mismatched node
+generations, decorated empty inlines, refusal and queue draining are
+separate checks. One typed payload transfer still requires a host
+projection. Storing opaque row IDs in K lets the tests distinguish
+alignment, holds, and source identity from host object layout.
+
+The initial [collection run](items-baseline.json) moved phase-one time
+by +134.40 percent (5th and 17th changes +100.69, +183.32), item
+collection by +154.79 (+129.73, +167.72) and full layout by +26.81
+(+15.97, +32.62). The full line transcript was identical. An indexed
+plain-text path then avoided allocating raw rows on a clean synchronous
+paragraph. On [retest](index-baseline.json), phase one took +65.72 percent
+(+34.45, +83.18) and peak live bytes fell from 182,168 to 73,864,
+against 67,552 in Rust. Collection still took +158.14 percent
+(+130.88, +200.60) and used 19,139 bytes against 19,115. Dirty Cow
+took +579.47 (+512.13, +932.01) with equal 6,274-byte peaks.
+Full layout took +46.47 (+7.51, +109.16), with 317,644 versus
+292,348 peak bytes and a control median of -11.79 percent. Matched calls
+include the public Rust return representation. A linear compact byte
+lookup avoids an ABI copy but can repeat work. Profile lookups and
+per-scalar calls separately before changing storage. No parity claim.
+
+The shorthand K shift on a signed result failed LSR0117. Converting
+the packet to u64 before unpacking kept the same representation. The
+Rust tail expression in Items::push had no trailing semicolon, so staging
+initially failed with a substring error. Selecting the exact pinned
+statement fixed the adapter. Rust fixtures and test bodies stayed intact.
+
+## Mutation sampling
+
+[observed] The additional [sample](mutation-sample.tsv) used kmutate
+with seed 1 and five faults per implementation file. Run
+`python3 oracle/mutate.py 5` after the combined check with TMPDIR
+pointing at its scratch directory. Each replay is made from the generated
+Rust recordings. Owner-only files run the native ABI harness. Counts are
+independent of the targeted mutations in evidence.json and can overlap.
+The first replay for work used the grapheme suite, which never reached the
+scalar charge facade. The table suite does. Focused checks now cover
+single-element and full-page pending transfers, U+0080's isolated
+continuation byte, quotation lookahead, nonempty seeds on the wrong scan,
+an under-sized line buffer, charge position on short ASCII input, writes
+during drain, invalid edge reads, a plain outer inline and empty attached
+retirement. A new owner sample accepted a failure to invalidate the
+published session on a second finish. The owner harness now attempts
+readout after that error. After the reruns 88 of 90 sampled changes
+were rejected.
+Two conditional edits produced identical results for every reachable
+input. The campaign reports those two and exits nonzero. The reasoning
+is in [mutation-survivors.tsv](mutation-survivors.tsv). Only the sampled faults are included in this count.
+
+## Flow publication
+
+[observed] For 25 paragraphs the pinned Rust oracle recorded item kind,
+atomic payload identity, compact-table flags, byte offset after copying,
+same-item decisions, shape indices and edge queries. The last paragraph
+has 1,025 non-ASCII cells. Crossing the 1,024-cell threshold changes the
+index requirement. The seven byte-index cases also checked 9,668 byte
+queries, including offsets inside a scalar and past the end. The owner
+refused partial pages and unpublished reads, including after cancellation.
+The generated K build works with RUST_TREE unset. It reads Unicode tables
+and base snapshot 003 from vendor. The six K layout transfers exercise
+the unmodified LaShapeParagraph allocator. There is no local layout or
+math substitute.
+
+[observed] The integrated owner now publishes optional source and style
+table requirements, packed rows, line-paint and place flags, atomic IDs
+and shape indices. The typed Rust projection copies fields and recovers
+borrowed payloads. It no longer calls the original Flow::push_raw for
+publication. The Rust editing and shaping consumers remain in the path.
+K has its own byte, source, opening, resumption and item queries for the
+joined consumers. The Rust API still holds the open stack and cached
+views, and its bidi producer supplies the controls. The standalone K
+item table consumes virtual controls with zero-width source ranges.
+
+[observed] The latest [paired run](bench.json) had 19 workloads with
+21 triples each, then 21 separate allocation triples per workload.
+The two engines emitted identical paragraph dumps and all 2,194
+layout lines matched byte for byte. The table reports percent time
+changes against optimized stock and peak live requested heap bytes.
+
+| Workload | 5th / median / 17th (%) | Rust control median (%) | Rust bytes | Hybrid bytes |
+|---|---|---|---|---|
+| Collect items | 155.99 / 166.84 / 210.35 | 2.51 | 19115 | 19139 |
+| Phase one | 62.99 / 69.36 / 99.85 | 1.38 | 67552 | 73864 |
+| Dirty single-line Cow | 540.29 / 548.78 / 600.95 | 3.06 | 6274 | 6274 |
+| Prepare and lay out | 34.16 / 45.98 / 48.94 | -2.12 | 292348 | 317644 |
+
+[inferred] The direction of the regression is clear on these inputs.
+The preceding index run overlaps the current intervals. Shared machine
+load and a concurrent differential run limit attribution. The next
+integrated profile should separate setup, per-scalar calls and conversion
+of the typed Rust result, including the second pass over the side tables.
+Keep the strict validation, refusal, ownership and release checks while
+measuring each change. None of these measurements warrants adoption.
+
+### Native projection replay
+
+[observed] The [binding replay](flow/oracle/pages.rs) reads the same
+406 work traces and 25 view traces in pages of 1, 7, 128 and 257 rows.
+Each pass checks 43,491 cells, all edge pairs, 403 pauses, final work
+credit and the published counts. The view subset also checks source
+and style requirements, shape indices and atomic IDs. It uses the same
+session slot across destruction and recreation. These traces overlap
+the three-arm corpus and add no distinct inputs to the ledger.
+
+The first isolated run found an ambiguous string in a mutation selector.
+The reader and projection now have separate publication mutations. The
+exact diagnostics and results are in [the failure log](BLOCKERS.md).
+
+### Shared build and ownership checks
+
+[observed] The [flow evidence](flow/evidence.json) records 762 inputs
+in nine streams and 223 tests per native arm. All nine recordings
+matched the separate Rust oracle run byte for byte. The 65 targeted
+mutations failed their tests. Node ran 33 portable Wasm tests. Lean
+approved 102 sites and left 55 runtime checks for each portable build,
+249 and 138 for the paragraph owner, 188 and 84 for the item owner,
+and 62 and 35 for the sibling build. The session tests also covered
+11 cancellation points and six item queue sizes through 65,536.
+
+[observed] The isolated combined build and the assembly without a Rust
+tree produced the same source digest for 1,049 names. The joined unit
+had 606 approved and 344 residual checks and no counterexamples.
+This counts checked sites on the compiler's entry assumptions. It does
+not prove cancellation safety, termination or native equivalence.
+The 78 public records kept their original names and fields.
+All 33 vendored files match the merged sources at 95645d51d. The
+last merge changed layout's hash and marks helpers. These two files
+are available for downstream groups and are outside the current join.
+
+### Combined run at 95645d51d
+
+[observed] The [combined check](evidence.json) ran with fresh output,
+Cargo and compiler cache directories. The core produced 1,927 inputs
+in ten streams. Each digest matched the prior run. All 48 tests passed
+in each of optimized native, sanitizer and Pilot and all 64 targeted
+faults were rejected. Node ran 15 core Wasm tests. The core portable
+unit had 305 approved and 196 residual checks on each target. Retirement
+had 43 and 19, the page owner 41 and 27 and the scan owner 299 and 180.
+The unguarded 16-byte arena probe passed on all three native arms.
+
+Both paths passed the same 81 engine, three release, three balance and
+twelve typeset tests by name. The four full Unicode data files were
+absent. Checks of the staged tree found byte-identical copies of all
+32 unchanged Rust engine files, all three files of the two dependents
+and the original test sections of the substituted modules. The seven
+open groups still need to deliver their implementations. This limits
+the integration evidence to the exact paths in the two coverage tables.

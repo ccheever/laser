@@ -1,29 +1,29 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-data/seam/src/auth.rs,574,src,untouched,0,,Rust reference
-data/seam/src/canvas.rs,203,src,untouched,0,,Rust reference
-data/seam/src/canvas_capture.rs,597,src,partial,3,canvas_capture.lsrk,Path signature and encoding integrated. Shared jobs and wire transport outstanding
-data/seam/src/encoding.rs,295,src,partial,3,encoding.lsrk vendor/base/codec.lsrk,Base64 fields quoting and decoded duplicate detection. Plan Value serialization outstanding
-data/seam/src/failure.rs,120,src,complete,2,failure.lsrk types.lsrk,Failure code and error selection with lent payload spans
-data/seam/src/fetch_template.rs,198,src,untouched,0,,Rust reference
-data/seam/src/fetches.rs,166,src,untouched,0,,Rust reference
-data/seam/src/grants.rs,781,src,partial,3,grants.lsrk vendor/grants/parse.lsrk,Scope and admission and redaction. Aggregate errors and normalization outstanding
+data/seam/src/auth.rs,574,src,complete,3,auth.lsrk types.lsrk grants.lsrk vendor/grants/origin.lsrk,K parses sessions query pairs and origins makes callback selections and checks scopes with vendored grants. Adapter lends field spans and reads the two requested environment variables.
+data/seam/src/canvas.rs,203,src,complete,3,canvas.lsrk types.lsrk fetch_template.lsrk vendor/canvas/seam.lsrk,K encodes ordered argument names and values and frame fields computes web and native limits and handles both reply variants. Driver lends Plan value events.
+data/seam/src/canvas_capture.rs,597,src,partial,3,canvas_capture.lsrk,Fetch conversion path signature refusal and image read integrated. Job lifetime and shared state still Rust
+data/seam/src/encoding.rs,295,src,complete,3,encoding.lsrk fetch_template.lsrk lib.lsrk vendor/base/codec.lsrk vendor/plan/values/format.lsrk,K owns fields duplicate detection quoting base64 number rendering and positional JSON. The adapter lends value events. Native Plan import has a portable event writer counterpart.
+data/seam/src/failure.rs,120,src,complete,3,failure.lsrk types.lsrk,Code classification error creation and names with lent payload spans
+data/seam/src/fetch_template.rs,198,src,complete,3,fetch_template.lsrk fetch_template_native.lsrk vendor/num/js.lsrk vendor/js/value/declared.lsrk,K drives template requests argument selection JSON visits and hosted pointer and GraphQL reexports. Returned node indices select borrowed input values in the facade.
+data/seam/src/fetches.rs,166,src,partial,3,fetches.lsrk fetches_native.lsrk vendor/js/value/encode.lsrk vendor/js/value/project.lsrk,Integrated scoped headers typed bodies and response dispatch. Rust marshals plan rows assembles requests and handles argument errors
+data/seam/src/grants.rs,781,src,partial,3,grants.lsrk normalized.lsrk vendor/grants/parse.lsrk,Scope admission redaction and sealed entry diagnostics integrated. Rust owns parsed set. Grammar gaps inherited
 data/seam/src/launch_env.rs,61,src,complete,3,launch_env.lsrk,K cache and negative lookup. Adapter lends slabs and performs requested environment read under process lock
-data/seam/src/lib.rs,128,src,untouched,0,,Rust reference
-data/seam/src/listen.rs,308,src,partial,3,listen.lsrk,Paths limits and admission with host resolution. Connection reader callback outstanding
-data/seam/src/local_network.rs,241,src,partial,3,local_network.lsrk vendor/grants/local.lsrk,Risk and refusal integrated. Serialized fact transitions only. Concurrent atomics still Rust
+data/seam/src/lib.rs,128,src,partial,2,lib.lsrk vendor/plan/values/format.lsrk,Hosted value reexport via Plan importer and release. Rust still owns public aliases and traits
+data/seam/src/listen.rs,308,src,complete,3,listen.lsrk text.lsrk,K owns option defaults limits words path errors and resolved grant decisions. Ticketed views copy the address and flat counts. Host resolves prefixes and reads listener state.
+data/seam/src/local_network.rs,241,src,complete,3,local_network.lsrk vendor/grants/local.lsrk,K orders fact and callback requests and owns state policy. Host performs Once and atomic primitives
 data/seam/src/presence.rs,48,src,complete,3,presence.lsrk vendor/grants/presence.lsrk,Occupancy codec and locked predicate. Policy aliases use grants
-data/seam/src/process.rs,176,src,partial,3,process.lsrk,Kind/program summaries integrated. Clock trait and request assembly still Rust
-data/seam/src/request.rs,1440,src,partial,3,request.lsrk,Class flags and stream limit. Body and timeout decisions. Payload construction and delivery integration outstanding
-data/seam/src/request_http.rs,117,src,partial,3,request_http.lsrk,Mode codecs and preload/prefetch checks. Request storage in caller
-data/seam/src/request_preload.rs,210,src,untouched,0,,Rust reference
-data/seam/src/request_reply_tests.rs,83,test,untouched,0,,Rust reference
-data/seam/src/request_socket.rs,106,src,partial,3,request_socket.lsrk,Protocol validation and refusal. Rust retains Vec construction and diagnostic formatting
-data/seam/src/request_tests.rs,223,test,untouched,0,,Rust reference
-data/seam/src/retirement.rs,46,src,untouched,0,,Rust reference
-data/seam/src/secrets.rs,44,src,untouched,0,,Rust reference
-data/seam/src/source.rs,1151,src,untouched,0,,Rust reference
-data/seam/src/store.rs,1252,src,untouched,0,,Rust reference
-data/seam/src/store/presence.rs,424,src,untouched,0,,Rust reference
-data/seam/src/store/socket.rs,209,src,untouched,0,,Rust reference
-data/seam/src/upload.rs,247,src,partial,3,upload.lsrk,Progress bytes and parser plus admission. Host constructs message
-data/seam/tests/request_class.rs,139,test,untouched,0,,Rust reference
+data/seam/src/process.rs,176,src,complete,3,process.lsrk encoding.lsrk request.lsrk,K constructor tape and flags plus operation size and spellings classification and JSON summary. WorkClock uses a request and completion keyed by host clock.
+data/seam/src/request.rs,1440,src,partial,3,request.lsrk,Ten constructors plus class flags limits reply transitions and summaries integrated. Rust owns retained payload edits callback objects and work delivery.
+data/seam/src/request_http.rs,117,src,complete,3,request_http.lsrk request.lsrk,K publishes preload bytes prefetch flags all names and refusal text. Rust binds static strings and the enclosing Request
+data/seam/src/request_preload.rs,210,src,complete,3,request_preload.lsrk launch_env.lsrk,Launch slots and context requests plus URL ordering indexed secret table and template assembly in K. Host supplies callbacks and opaque URL equality and lends request defaults.
+data/seam/src/request_reply_tests.rs,83,test,replayed,3,request.lsrk oracle/tests.lsrk,All four cases including reply drop and both independent limits
+data/seam/src/request_socket.rs,106,src,complete,3,request_socket.lsrk request_socket_native.lsrk vendor/plan/pool.lsrk,K validates publishes the ordered names and writes errors. Iterator input and Rust ownership bridged by conversion. Diagnostic writer native only
+data/seam/src/request_tests.rs,223,test,replayed,3,request.lsrk request_http.lsrk grants.lsrk oracle/tests.lsrk,All eight cases. HTTP field differences and body-written replay plus integrated tests. Rust retains derived equality
+data/seam/src/retirement.rs,46,src,complete,3,retirement.lsrk,K manages each generation table counts failure bytes and retirement. Host supplies lock storage and Arc identity tokens for opaque handles
+data/seam/src/secrets.rs,44,src,complete,3,secrets.lsrk,K orders wait take cancel grant and lease actions by ticket. Both trait defaults replaced. Host supplies provider implementations and wake handles.
+data/seam/src/source.rs,1151,src,partial,3,source.lsrk,Target text native handler and sync dispatch integrated. Traits slots and concurrent wakeups remain Rust
+data/seam/src/store.rs,1252,src,partial,3,store.lsrk,Access and write decisions integrated. Indexed rollback differential. Rust owns retained maps other queues and full checkpoint
+data/seam/src/store/presence.rs,424,src,complete,3,store/presence.lsrk presence.lsrk store.lsrk fetch_template.lsrk,K owns policy selection marker assembly occupancy changes snapshot filtering and latch release. Store lends map entries and applies receipts. A host callback supplies an optional plain copy.
+data/seam/src/store/socket.rs,209,src,complete,3,store/socket.lsrk text.lsrk,K validates ticket and queue bounds stages tagged payloads renders failures and sets or consumes call overload. Parent Store lends snapshots and retains committed rows.
+data/seam/src/upload.rs,247,src,complete,3,upload.lsrk text.lsrk request.lsrk,K assembles event id body flags and refusal text. Rust binds emitted bytes and lends output
+data/seam/tests/request_class.rs,139,test,replayed,3,request.lsrk fetches_native.lsrk oracle/native.lsrk,Both original cases. Method flags portable. DAG and descending records native

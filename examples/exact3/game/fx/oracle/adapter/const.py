@@ -61,9 +61,10 @@ def lower(body):
 def generate(root):
     match=(root/'vendor/math/expand.lsrk').read_text().split('// CPU')[0]
     match=match.replace('-%','-').replace('+%','+')
-    units=[match]+[(root/(name+'.lsrk')).read_text() for name in ['minify','frames','effect']]
+    utf8=(root/'vendor/data/text.lsrk').read_text()
+    utf8=utf8[utf8.index('pub fn gd_utf8'):utf8.index('fn gd_digits')]
+    units=[match,utf8]+[(root/(name+'.lsrk')).read_text().split('// Runtime only')[0] for name in ['minify','frames','effect','builders']]
     return '''#![allow(dead_code,unused_parens)]
-const fn gd_utf8(x:&[u8])->bool {std::str::from_utf8(x).is_ok()}
 const fn as_u8(x:u32)->u8 {x as u8}
 const fn as_u64(x:u32)->u64 {x as u64}
 const fn gm_u32(x:f32)->u32 {x as u32}

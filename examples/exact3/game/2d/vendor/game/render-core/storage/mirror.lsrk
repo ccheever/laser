@@ -1,0 +1,214 @@
+from "types.lsrk" import RcMirror, RcDirtyRun
+from "dirty.lsrk" import rc_dirty_mark, rc_dirty_merge
+
+// The root is the caller's stable backing id. Zero stride on new is
+// refusal. Fixed geometry can be empty. Lengths are checked before edits.
+@export_abi
+pub fn rc_mirror_new(root: u32, fill: Slice[u8], edit held: Slice[u8]) -> RcMirror:
+	facets no_gc, fuel
+	let stride=fill.len
+	if stride==0 or stride%4!=0 or held.len<stride:
+		return RcMirror(root: 0, stride: 0, elements: 0, bytes: 0, dirty: 0)
+	for i in 0..<stride:
+		held[i]=fill[i]
+	return RcMirror(root:, stride: as_u64(stride), elements: 0, bytes: 0, dirty: 0)
+
+@export_abi
+pub fn rc_mirror_of(root, stride, size: u32, edit held: Slice[u8]) -> RcMirror:
+	facets no_gc, fuel
+	if held.len<stride: return RcMirror(root: 0, stride: 0, elements: 0, bytes: 0, dirty: 0)
+	for i in 0..<stride:
+		held[i]=0
+	var count: u32=0
+	if stride>0: count=size/stride
+	return RcMirror(root:, stride: as_u64(stride), elements: count, bytes: as_u64(size), dirty: 0)
+
+@export_abi
+pub fn rc_mirror_capacity(needed: u32) -> u32:
+	facets no_gc, fuel
+	if needed>0x80000000: return 0
+	var n: u32=64
+	for i in 0..<25:
+		if n>=needed: break
+		if n>0x40000000: return 0
+		n=n+n
+	return n
+
+// Exact widening: the product of two u32 values fits in a u64, and
+// multiplication is guarded before narrowing the result to u32.
+// All offsets fit the u32 loan. A larger request is refused before
+// multiplying. The descriptor keeps byte totals in u64.
+@export_abi
+pub fn rc_mirror_required(m: RcMirror, start, count: u32) -> i64:
+	facets no_gc
+	if m.stride==0 or m.stride>0xffffffff or m.bytes>0xffffffff: return -1
+	if count>0xffffffff-start: return -1
+	let end=as_u32(as_u64(start)+%as_u64(count))
+	let stride=as_u32(m.stride)
+	if stride==0 or end>0xffffffff/stride: return -1
+	let need=as_u32(as_u64(end)*%as_u64(stride))
+	if as_u64(need)<m.bytes: return as_i64(m.bytes)
+	return as_i64(need)
+
+// Reserve leaves new cells unmarked. A write initializes the hole to
+// fill, then zeroes only fresh bytes in the writer's window. Existing
+// bytes remain observable by a partial writer. A failed writer never
+// publishes a dirty mark.
+@export_abi
+pub fn rc_mirror_prepare(edit m: RcMirror, edit data: Slice[u8], fill: Slice[u8], start, count: u32, writing: bool) -> RcDirtyRun:
+	facets no_gc, fuel
+	let need=rc_mirror_required(m:, start:, count:)
+	let bad=RcDirtyRun(first: 0xffffffff, end: 0)
+	if need<0 or need>as_i64(data.len) or as_u64(fill.len)!=m.stride or fill.len==0: return bad
+	if m.bytes>as_u64(data.len) or count>0xffffffff-start: return bad
+	let old=as_u32(m.bytes)
+	let end=as_u32(as_u64(start)+%as_u64(count))
+	var first=start
+	if m.elements<start: first=m.elements
+	let stride=fill.len
+	if stride==0: return bad
+	if start>0xffffffff/stride: return bad
+	let from_byte=as_u32(as_u64(start)*%as_u64(stride))
+	let last=as_u32(need)
+	if last>data.len: return bad
+	if last>old:
+		var limit=last
+		if writing and from_byte<limit: limit=from_byte
+		if limit<old: limit=old
+		// Seed a single stride, then copy from one stride behind.
+		// Fixed geometry may begin at a nonzero offset within a stride.
+		var cursor=old
+		var k=old%stride
+		for j in 0..<stride:
+			if cursor>=limit: break
+			if cursor>=data.len or k>=fill.len: return bad
+			data[cursor]=fill[k]
+			cursor+=1
+			k+=1
+			if k==stride: k=0
+		for i in cursor..<limit:
+			if i>=data.len or i<stride: return bad
+			data[i]=data[i-stride]
+		for i in limit..<last:
+			if i>=data.len: return bad
+			data[i]=0
+		m.bytes=as_u64(last)
+		m.elements=end
+	return RcDirtyRun(first:, end:)
+
+@export_abi
+pub fn rc_mirror_commit(edit m: RcMirror, edit runs: Slice[u64], ticket: RcDirtyRun) -> i64:
+	facets no_gc, fuel
+	if ticket.first>ticket.end or ticket.end>m.elements: return -1
+	let size=rc_mirror_required(m:, start: 0, count: ticket.end)
+	if size<0: return -1
+	let begin=ticket.first
+	let end=ticket.end
+	if begin>end: return -1
+	let span=end-begin
+	let stride=as_u32(m.stride)
+	if stride==0 or span>0xffffffff/stride: return -1
+	let n=rc_dirty_mark(edit runs:, count: m.dirty, start: ticket.first, end: ticket.end)
+	if n==0xffffffff: return -2
+	m.dirty=n
+	return as_i64(as_u64(span)*%as_u64(stride))
+
+@export_abi
+pub fn rc_mirror_set_slice(edit m: RcMirror, edit data: Slice[u8], edit runs: Slice[u64], fill: Slice[u8], start: u32, src: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if fill.len==0 or src.len%fill.len!=0: return -1
+	if m.dirty>=runs.len: return -2
+	if (as_u64(start)*%as_u64(fill.len))>as_u64(data.len): return -1
+	let offset=as_u32(as_u64(start)*%as_u64(fill.len))
+	if offset>data.len or src.len>data.len-offset: return -1
+	let ticket=rc_mirror_prepare(edit m:, edit data:, fill:, start:, count: src.len/fill.len, writing: true)
+	if ticket.first>ticket.end: return -1
+	for i in 0..<src.len:
+		let at=as_u32(as_u64(offset)+%as_u64(i))
+		if at>=data.len: return -1
+		data[at]=src[i]
+	return rc_mirror_commit(edit m:, edit runs:, ticket:)
+
+@export_abi
+pub fn rc_mirror_set(edit m: RcMirror, edit data: Slice[u8], edit runs: Slice[u64], fill: Slice[u8], index: u32, src: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if src.len!=fill.len: return -1
+	return rc_mirror_set_slice(edit m:, edit data:, edit runs:, fill:, start: index, src:)
+
+// Byte range, packed as (offset << 32) | end. All ones means invalid.
+@export_abi
+pub fn rc_mirror_range(m: RcMirror, start, end: u32) -> u64:
+	facets no_gc
+	if end<start or end>m.elements or m.stride==0 or m.stride>0xffffffff: return 0xffffffffffffffff
+	let stride=as_u32(m.stride)
+	if stride==0 or end>0xffffffff/stride: return 0xffffffffffffffff
+	return ((as_u64(start)*%as_u64(stride))<<32)|(as_u64(end)*%as_u64(stride))
+
+@export_abi
+pub fn rc_mirror_get(m: RcMirror, index: u32) -> u64:
+	facets no_gc
+	if index>4294967294: return 0xffffffffffffffff
+	if index>=m.elements: return 0xffffffffffffffff
+	return rc_mirror_range(m:, start: index, end: index+1)
+
+@export_abi
+pub fn rc_mirror_truncate(edit m: RcMirror, len: u32) -> bool:
+	facets no_gc
+	if len>=m.elements: return true
+	let range=rc_mirror_range(m:, start: 0, end: len)
+	if range==0xffffffffffffffff: return false
+	m.elements=len
+	m.bytes=range
+	return true
+
+@export_abi
+pub fn rc_mirror_drain(edit m: RcMirror, edit runs: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=rc_dirty_merge(edit runs:, count: m.dirty)
+	if n==0xffffffff or n>runs.len: return 0xffffffff
+	m.dirty=n
+	return n
+
+// Clipping is a view of the merged run. If the upload callback unwinds,
+// keep the original interval live so growth before retry is observable.
+@export_abi
+pub fn rc_mirror_upload(m: RcMirror, run: u64) -> u64:
+	facets no_gc
+	let first=as_u32(run>>32)
+	var end=as_u32(run&0xffffffff)
+	if end>m.elements: end=m.elements
+	if first>=end: return 0
+	return (as_u64(first)<<32)|as_u64(end)
+
+@export_abi
+pub fn rc_mirror_uploaded(edit m: RcMirror) -> bool:
+	facets no_gc
+	m.dirty=0
+	return true
+
+@export_abi
+pub fn rc_mirror_mark_all(edit m: RcMirror, edit runs: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let n=rc_dirty_mark(edit runs:, count: 0, start: 0, end: m.elements)
+	if n==0xffffffff: return false
+	m.dirty=n
+	return true
+
+@export_abi
+pub fn rc_mirror_replay(edit m: RcMirror, edit runs: Slice[u64], arrived: Slice[u64], partial: bool) -> bool:
+	facets no_gc, fuel
+	if not partial: return rc_mirror_mark_all(edit m:, edit runs:)
+	if runs.len<arrived.len: return false
+	for i in 0..<arrived.len:
+		runs[i]=arrived[i]
+	m.dirty=arrived.len
+	return true
+
+
+@export_abi
+pub fn rc_mirror_count(m: RcMirror, size: u32) -> i64:
+	facets no_gc
+	if m.stride>0xffffffff: return -1
+	let stride=as_u32(m.stride)
+	if stride==0 or size%stride!=0: return -1
+	return as_i64(size/stride)

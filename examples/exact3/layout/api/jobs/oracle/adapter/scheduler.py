@@ -1,0 +1,164 @@
+"""Replace scheduling and charging, retaining the provider calls at the boundary."""
+from workspace import method
+
+def span(s,start,end,body):
+    left=s.index(start)
+    right=s.index(end,left+len(start))
+    return s[:left]+body+s[right:]
+
+def install(text):
+    s=text
+    s=span(s,'finished!(self, "start", "batch of writes", "layout");','        let mut work = self.state.work();','''finished!(self, "start", "batch of writes", "layout");
+        let serial=jobs_k::ffi::la_jobs_enter(self.state.serial,self.state.current.is_some()).unwrap();
+        if serial==0 {return Err(LayoutRefusal::Busy)}
+        let mut left=self.writes.len();
+        let applied=self.apply_writes(&mut left);
+        self.state.serial=serial;
+''')
+    s=s.replace("parent.provisional.max(f_prov)", "merge_revision(parent.provisional,f_prov)")
+    s=s.replace("parent.provisional.max(provisional)", "merge_revision(parent.provisional,provisional)")
+    s=method(s,"pool_slot",body="""
+        let slot=jobs_k::ffi::la_jobs_pool(solver as u32).unwrap();
+        (slot!=3).then_some(slot as usize)
+    """)
+    s=s.replace("self.frame_pool[slot].len() < MAX_POOLED_FRAMES",
+                "jobs_k::ffi::la_jobs_can_pool(solver as u32,self.frame_pool[slot].len() as u32).unwrap()")
+    s=s.replace("self.state.cancellations.saturating_add(1)","jobs_k::ffi::la_jobs_cancelled(self.state.cancellations).unwrap()")
+    s=span(s,"let protected = self.state.cancellations","        self.cancel();",'''let w=self.state.current.as_ref();
+        if jobs_k::ffi::la_jobs_hold(w.is_some(),w.is_some_and(|w|w.batch.is_some()),
+            w.is_some_and(|w|w.posting.is_some()),w.map_or(0,|w|w.requested.try_into().unwrap()),
+            w.map_or(0,|w|w.received.try_into().unwrap()),self.state.cancellations).unwrap(){
+            return WriteDisposition::Queued;
+        }
+''')
+    s=s.replace("WRITES_A_CALL.min(*batch)","jobs_k::ffi::la_jobs_batch((*batch).try_into().unwrap()).unwrap() as usize")
+    s=s.replace("removed.len().saturating_sub(WRITES_A_CALL)","removed.len()-jobs_k::ffi::la_jobs_batch(removed.len().try_into().unwrap()).unwrap() as usize")
+    s=span(s,"if q.solver == Solver::Block","        let caller = work",'''if jobs_k::ffi::la_jobs_route(q.solver as u32,
+            q.solver==Solver::Block && self.tree.style(q.node).establishes_columns(),
+            work.stack.last().is_some_and(|f|f.node==q.node)).unwrap()==Solver::Columns as u32 {
+            q.solver=Solver::Columns;
+        }
+''')
+    s=span(s,"if remaining == budget.remaining {","        next\n",'''let mut b=[budget.remaining,budget.spent];
+        jobs_k::ffi::la_jobs_frame_charge(&mut b,remaining).unwrap();
+        [budget.remaining,budget.spent]=b;
+''')
+    s=span(s,"while budget.remaining > 0 {","                let mut w = self.state.current.take().unwrap();",'''loop {
+            let state=&self.state;
+            let w=state.current.as_ref();
+            let mut credit=[budget.remaining,budget.spent];
+            let action=jobs_k::ffi::la_jobs_action(&mut credit,
+                state.shaping.as_ref().is_some_and(|s|!s.tables().checking.is_empty()),
+                w.is_some(),w.is_some_and(|w|w.batch.is_some()),w.is_some_and(|w|w.posting.is_some()),
+                w.is_some_and(|w|w.received<w.requested),w.is_some_and(|w|w.stack.is_empty()),
+                w.is_some_and(|w|w.diff.is_some()),
+                state.reclaim_next && (state.arena.has_pending_releases() || !state.retired.borrow().is_empty()),
+                w.is_some_and(|w|w.root_cold.is_some())).unwrap();
+            [budget.remaining,budget.spent]=credit;
+            if action==0 {break}
+            if action==1 { self.check_shape(); continue; }
+            if action==2 {
+                let mut all=self.writes.len();
+                if (all==0 && !self.applying) || self.apply_writes(&mut all) {
+                    self.drain_releases(RELEASE_PER_CHARGE);
+                }
+                return Poll::Yielded;
+            }
+            if (3..=6).contains(&action) {
+''')
+    s=s.replace("if let Some(batch) = &mut w.batch {\n                    budget.charge(1);","if action==3 { let batch=w.batch.as_mut().unwrap();")
+    s=s.replace("if w.posting.is_some() {\n                    budget.charge(1);","if action==4 {")
+    s=s.replace("if w.received < w.requested {","if action==5 {")
+    s=span(s,"if self.state.reclaim_next\n","                self.drain_releases(RELEASE_PER_CHARGE);","if action==7 {\n")
+    s=s.replace("if let Some(kind) = self.state.current.as_mut().unwrap().root_cold.take() {","if action==8 { let kind=self.state.current.as_mut().unwrap().root_cold.take().unwrap();")
+    s=method(s,"apply_writes",body="""
+        let mut state=[(*batch).try_into().unwrap(),self.applying.into(),0,0];
+        let mut action=0;
+        let mut reply=0;
+        loop {
+            action=jobs_k::ffi::la_jobs_turn(&mut state,action,reply).unwrap();
+            *batch=state[0] as usize;
+            self.applying=state[1]!=0;
+            reply=match action {
+                1=>{self.tree.mutations().expect("queued writes require a mutable tree").begin_turn();0},
+                2=>match self.writes.pop_front(){Some(edit)=>{edit(&mut self.tree);1},None=>0},
+                3=>self.tree.mutations().map_or(0,|e|e.removed_nodes().len().try_into().unwrap()),
+                4=>{
+                    let edits=self.tree.mutations().unwrap();
+                    for node in edits.removed_nodes().drain(state[3] as usize..){
+                        self.state.caches.remove(&node);
+                        self.state.leaf_memos.remove(&node);
+                        self.state.arena.clear_natural(&node);
+                    }
+                    0
+                },
+                5=>return false,
+                6=>{
+                    let tree=&self.tree;
+                    self.state.arena.evict_column_records(|node|tree.contains(node) && tree.style(node).establishes_columns());
+                    return true
+                },
+                _=>unreachable!()
+            };
+        }
+    """)
+    s=method(s,"retire_one",body="""
+        self.pending_ask=None;
+        loop {
+            match jobs_k::ffi::la_jobs_retire_work(self.posting.is_some(),self.stack.last().is_some_and(|f|!f.shaping.is_empty()),!self.stack.is_empty(),self.diff.is_some()).unwrap(){
+                1=>self.posting.take().unwrap().close(arena),
+                2=>{self.stack.last_mut().unwrap().shaping.pop();return false},
+                3=>{let f=self.stack.pop().unwrap();if let CacheInput::Box(_,space,_)=f.input{arena.release_space(space)}return false},
+                4=>{self.diff=None;return false},
+                5=>{self.clear_answer(arena);if let Some(root)=self.root.take(){arena.release(root)}return true},
+                _=>unreachable!()
+            }
+        }
+    """)
+    s=span(s,"        if !self.tree.contains(q.node) {","        let writing = match &q.kind", """        let present=self.tree.contains(q.node);
+        let root=work.stack.is_empty();
+        let unread=present && root && self.tree.has_unread_keywords(q.node);
+""")
+    s=span(s,"        if writing.mode.is_unsupported() {","        self.tree.check_subtree(q.node)?;", """        match jobs_k::ffi::la_jobs_admit(present,root,unread,writing.mode.is_unsupported()).unwrap(){
+            0=>{},
+            5=>return Err(LayoutRefusal::UnknownNode),
+            6=>return Err(LayoutRefusal::UnsupportedWritingMode),
+            7=>return Err(LayoutRefusal::MisplacedFlexItemKeywords),
+            _=>unreachable!()
+        }
+""")
+    s=method(s,"factory",body="""
+        [self.block,self.flex,self.grid,self.table,self.sticky,self.columns,self.shapes,self.balance]
+          [jobs_k::ffi::la_jobs_factory(solver as u32,false,false).unwrap() as usize]
+    """)
+    s=method(s,"frame_non_leaf",body="""
+        let mut configured=self.configured.as_ref();
+        let mut answer=None;
+        loop {
+            match jobs_k::ffi::la_jobs_factory(question.solver as u32,configured.is_some()||answer.is_some(),answer.is_some()).unwrap(){
+                8=>answer=configured.take().unwrap()(question),
+                9=>return answer.unwrap(),
+                slot=>return [self.block,self.flex,self.grid,self.table,self.sticky,self.columns,self.shapes,self.balance][slot as usize](question.node,&question.kind)
+            }
+        }
+    """)
+    s=span(s,"                    if self.apply_writes(&mut batch.left)", "                    // One call applies", """
+                    let applied=self.apply_writes(&mut batch.left);
+                    match jobs_k::ffi::la_jobs_batch_result(applied,batch.root.is_some()).unwrap(){
+                        0=>{},
+                        1=>{
+                            let root=w.batch.take().unwrap().root.unwrap();
+                            if let Err(e)=self.ask(&mut w,root,None){return self.refuse(w,e)}
+                        },
+                        2=>{w.batch=None;let receipt=w.diff.as_mut().unwrap().kept();return self.accept(w,receipt)},
+                        _=>unreachable!()
+                    }
+""")
+    pos=s.index("                FrameStep::Finish(mut answer)")
+    body=s[pos:].replace("match (answer, frame.input) {","""let route=jobs_k::ffi::la_jobs_answer_route(matches!(answer,FrameAnswer::Layout(_)),matches!(frame.input,CacheInput::Box(..)),provisional.is_some()).unwrap();
+                    match (route,answer, frame.input) {""",1)
+    body=body.replace("(FrameAnswer::Layout(id), CacheInput::Box(kind, space, epoch))","(1|2,FrameAnswer::Layout(id), CacheInput::Box(kind, space, epoch))",1)
+    body=body.replace("(FrameAnswer::Intrinsic(s), CacheInput::Intrinsic(k))","(3|4,FrameAnswer::Intrinsic(s), CacheInput::Intrinsic(k))",1)
+    body=body.replace("if provisional.is_none() {","if route==1 {",1).replace("if provisional.is_none() {","if route==3 {",1)
+    s=s[:pos]+body
+    return s.replace("const WRITES_A_CALL: usize = 64;","").replace("const MAX_POOLED_FRAMES: usize = 4;","")

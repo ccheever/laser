@@ -15,7 +15,7 @@ impl TransitionProperty {
             Self::BorderColor => 30,
         }
     }
-    fn decode(code: u32) -> Self {
+    pub(crate) fn decode(code: u32) -> Self {
         match code {
             29 => Self::All,
             30 => Self::BorderColor,
@@ -86,7 +86,7 @@ impl Transition {
         delay: 0.,
         timing: TimingFunction::Easing(Easing::Ease),
     };
-    fn parts(&self) -> Parts {
+    pub(crate) fn parts(&self) -> Parts {
         let (kind, c, stops, spring) = match &self.timing {
             TimingFunction::Easing(e) => {
                 let (c, s) = e.packed();

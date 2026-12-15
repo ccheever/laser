@@ -1,12 +1,12 @@
 {
   "crate": "exact-layout-unit",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": {
     "os": "Darwin",
     "release": "27.0.0",
     "arch": "arm64",
-    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
     "node": "v26.9.0"
   },
@@ -20,23 +20,23 @@
       ],
       "sites": {
         "lib": {
-          "approved": 157,
-          "total": 173,
+          "approved": 167,
+          "total": 183,
           "residual": 16
         },
         "check": {
-          "approved": 358,
-          "total": 393,
+          "approved": 465,
+          "total": 500,
           "residual": 35
         },
         "audit": {
-          "approved": 381,
-          "total": 524,
-          "residual": 143
+          "approved": 449,
+          "total": 635,
+          "residual": 186
         },
         "wasm": {
-          "approved": 377,
-          "total": 397,
+          "approved": 480,
+          "total": 500,
           "residual": 20
         }
       }
@@ -62,19 +62,20 @@
         "ignored": 3
       },
       "rust_vectors": {
-        "calls": 274157,
-        "distinct": 141807,
+        "calls": 274330,
+        "distinct": 141852,
         "blocks": 70,
         "seed": 1
       },
       "sha256": {
-        "arithmetic.bin": "20ae6916102fa5801a2c95f39a9eac90ece79f67e2eb3cd94e83abc1592ca331",
+        "arithmetic.bin": "49c5ae6c874a55d489bf1228fda83f70d6f1619701723b8c773719610bcdf0dd",
+        "edges.bin": "43bae9d33bc1e535083309d2d31304e895cbaadd924efc958bd23acb4be12bc4",
         "seed.txt": "94431731d5d6f20b9668095e651000a803c5ba08d2287c70e6a4394e8c767af0",
-        "audit.bin": "1f41f6c82474be662bfcddb80a5ebbdaf0e7b4a9ab8b9b7a9a9c1d8c4a39f18d"
+        "audit.bin": "5de77857ea6494866799d7020d63557ea1d43b46a1ed543fab53ad0a0c21c957"
       },
       "laser_test": {
         "tests": {
-          "passed": 17,
+          "passed": 24,
           "failed": 0,
           "arms": [
             "native-o3",
@@ -83,7 +84,7 @@
           ]
         },
         "replayed": {
-          "passed": 72,
+          "passed": 73,
           "failed": 0,
           "arms": [
             "native-o3",
@@ -92,7 +93,7 @@
           ]
         },
         "audit_tests": {
-          "passed": 43,
+          "passed": 94,
           "failed": 0,
           "arms": [
             "native-o3",
@@ -105,8 +106,32 @@
         "8003 vector cases x 2 rules x 2 APIs matched, including dirty output retry",
         "50000 scalar cases, 120 rounding boundaries and 11 conversion rows matched"
       ],
-      "mutants_refused": 39,
+      "allocation_refusals": "3 allocation failures released storage, preserved output and allowed retry",
+      "utf8_package_probes": 29,
+      "duplicate_file_refused": true,
+      "mutants_refused": 68,
       "mutations": [
+        "m01 positive threshold",
+        "m02 negative threshold",
+        "m15 product width",
+        "m16 discarded bits",
+        "m17 scaled high word",
+        "m18 equality at container",
+        "m19 lower guard",
+        "m22 exact capacity",
+        "m23 zero scale",
+        "m27 scaled sign",
+        "m29 exact sign bit",
+        "m30 span underflow",
+        "m32 stale violation",
+        "m34 upper factor weight",
+        "m36 one past maximum",
+        "m36 maximum bound",
+        "signed order",
+        "value equality",
+        "key order",
+        "default tag",
+        "debug fields",
         "fit tolerance",
         "unit constructor",
         "unit access",
@@ -137,24 +162,38 @@
         "freeze",
         "short destination",
         "seeded example",
+        "n6 twice-listed file",
         "alias closure",
         "test filtering",
         "gate",
         "type boundary",
         "operation",
         "table",
+        "a1 surrogate",
+        "a2 scalar maximum",
+        "a3 overlong three",
+        "a4 lead maximum",
+        "a6 site order",
+        "a7 class bound",
+        "a8 truncated scalar",
         "counts",
         "verdict",
         "report"
       ],
-      "scope": "Arithmetic and example vectors. The 43 audit vectors include the ignored verdicts. Raw workspace dumps run natively."
+      "scope": "Arithmetic and example vectors. The audit suite includes the ignored verdicts, site order and 30 UTF-8 vectors. Raw workspace dumps run natively."
     },
     "3": {
       "commands": [
         "bash oracle/adapter/run.sh",
+        "bash oracle/traits.sh",
         "cargo test --offline --locked --release -p $package"
       ],
       "adapter": "oracle/adapter",
+      "trait_comparisons": {
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0
+      },
       "packages": {
         "exact-layout-unit": {
           "passed": 18,
@@ -178,10 +217,18 @@
   },
   "wasm": {
     "command": "bash oracle/wasm.sh",
-    "tests": 17,
+    "tests": 24,
+    "boundary_checks": 20,
+    "tested_lengths": [
+      0,
+      1,
+      4095,
+      4096,
+      4097
+    ],
     "refusal": true,
     "row_limit": 4096,
-    "bytes": 22329
+    "bytes": 25349
   },
   "ignored_audit": {
     "commands": [

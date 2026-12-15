@@ -1,0 +1,343 @@
+// Tape misuse and internal state that the Rust byte API cannot construct.
+pub fn test_sw_base_guard() -> bool:
+	var buf: FixedArray[u8,2]=fixed_new()
+	let b=buf.as_mut_slice()
+	var c=sw_io()
+	if sw_copy(edit b:, edit c:, src: b"abcd", s: sw_span(p: 0,n: 4))!=5 or c.p!=2: return false
+	if sw_error(edit c:,code: 13)!=5: return false
+	c.p=0
+	if sw_byte(edit b:,edit c:,v: 9)!=5 or c.p!=0: return false
+	if sw_read(b:,edit c:,n: 1)!=0 or c.p!=0: return false
+	c=sw_io()
+	if sw_read(b:,edit c:,n: 3)!=0 or c.err!=3: return false
+	if sw_fits(b:,s: sw_span(p: 0,n: 3)) or sw_utf8(b:,s: sw_span(p: 3,n: 0)): return false
+	if not sw_fits(b:,s: sw_span(p: 2,n: 0)): return false
+	if sw_same(b:,a: 0,d: 4294967296) or sw_same(b:,a: 4294967296,d: 4294967297): return false
+	if not sw_same(b:,a: 4294967296,d: 4294967296): return false
+	if sw_eq(b:,p: 0,text: b"aa") or sw_eq(b:,p: 0,text: b"abc"): return false
+	if not sw_eq(b:,p: 2,text: b"") or not sw_eq(b:,p: 0,text: b"ab"): return false
+	if not sw_equal(x: 0, y: 0x8000000000000000): return false
+	if sw_equal(x: 0x7ff0000000000000,y: 0x7ff0000000000001): return false
+	if sw_canonical(0x7ff0000000000001)!=0x7ff8000000000000: return false
+	if sw_finite(sw_floor(f64_from_bits(0x7ff0000000000000))): return false
+	return sw_floor(-1.25)== -2.0 and sw_floor(1.25)==1.0
+
+pub fn test_sw_budget_guard() -> bool:
+	let a=sw_budget(false)
+	let b=sw_budget(true)
+	if b.bytes!=131072 or a.bytes!=1048576: return false
+	if sw_frame_limit(true)!=131072 or sw_frame_limit(false)!=1048576: return false
+	if sw_max_depth(true)!=16 or sw_max_depth(false)!=32: return false
+	if sw_magic(true)!=0x44573358 or sw_magic(false)!=0x53523358: return false
+	var w=sw_wire(mode: 0,sandbox: true,end: 5,q: b)
+	if w.i!=0 or w.err!=0 or w.bad!=0 or w.stateless!=0 or w.cells!=0 or w.calcs!=0 or w.series!=0 or w.tables!=0 or w.columns!=0 or w.scans!=0 or w.style!=0: return false
+	if w.p!=0 or sw_items(edit w:,n: 1)!=0 or w.items!=511: return false
+	w.p=4
+	if sw_items(edit w:,n: 2)!=5: return false
+	if sw_reject(edit w:,e: 7)!=5 or sw_items(edit w:,n: 1)!=5 or w.items!=511: return false
+	if sw_bad(edit w:,e: 8)!=8 or sw_bad(edit w:,e: 4)!=8: return false
+	w=sw_wire(mode: 1,sandbox: true,end: 4,q: b)
+	if sw_items(edit w:,n: 2)!=0 or w.items!=512: return false
+	w.p=3
+	if sw_charge(edit w:,size: 65,text: false)!=5: return false
+	w=sw_wire(mode: 0,sandbox: true,end: 2048,q: b)
+	w.strings=1024
+	if sw_charge(edit w:,size: 1024,text: true)!=0 or w.strings!=0: return false
+	if sw_charge(edit w:,size: 1,text: true)!=5: return false
+	w=sw_wire(mode: 0,sandbox: true,end: 2048,q: b)
+	if sw_charge(edit w:,size: 1025,text: false)!=0 or w.strings!=b.strings: return false
+	return sw_charge(edit w:,size: 1025,text: true)==5
+
+pub fn test_sw_format_guard() -> bool:
+	var buf: FixedArray[u8,1]=fixed_new()
+	if sw_print(bits: 0,fmt: 4,edit b: buf.as_mut_slice())!=0: return false
+	var d: FixedArray[u32,32]=fixed_new()
+	if sw_digits(edit d:,x: 1.0)!=1 or d[0]!=1: return false
+	var c=sw_io()
+	return sw_fixed(edit b: buf.as_mut_slice(),edit c:,x: -0.5,dec: 0,usd: false,trim: false)==5
+
+pub fn test_sw_style_guard() -> bool:
+	var entries: FixedArray[u32,2]=fixed_new()
+	let a=entries.as_mut_slice()
+	if sw_style_name(field: 6,name: b"start")!=255 or sw_style_name(field: 4,name: b"lg")!=4: return false
+	if sw_with(preset: 0,field: 6,v: 0)!=0xffffffffffffffff: return false
+	if sw_intern(edit entries: a,preset: 0)!=0: return false
+	if sw_intern(edit entries: a,preset: 8)!=260: return false
+	if sw_intern(edit entries: a,preset: 1)!=1: return false
+	if sw_intern(edit entries: a,preset: 2)!=261: return false
+	if sw_get_word(entries: a,rule: 0)!=0 or sw_get_word(entries: a,rule: 1)!=1: return false
+	if sw_style_decode(b: b"",s: 1,edit entries: a)!=3: return false
+	if sw_style_decode(b: b"",s: 0,edit entries: a.take_mut(0))!=5: return false
+	if sw_style_decode(b: b"SPT1\x02",s: 21474836480,edit entries: a)!=5: return false
+	if sw_style_decode(b: b"",s: 0,edit entries: a)!=0: return false
+	var dst: FixedArray[u8,8]=fixed_new()
+	let e=sw_style_encode(entries: a,edit b: dst.as_mut_slice())
+	return e.p==0 and e.err==0
+
+pub fn test_sw_decimal_guard() -> bool:
+	var b: FixedArray[u8,1]=fixed_new()
+	return sw_json(bits: 0x4024000000000000,edit b: b.as_mut_slice())==0
+
+pub fn test_sw_event_guard() -> bool:
+	var dst: FixedArray[u8,65542]=fixed_new()
+	var bad: FixedArray[u8,65535]=fixed_new()
+	var a: FixedArray[u64,6]=fixed_new()
+	let f=a.as_mut_slice()
+	let b=dst.as_mut_slice()
+	if sw_event_encode(action: b"\xff",payload: b"",edit b:).err!=13: return false
+	if sw_event_encode(action: b"",payload: b"\xff",edit b:).err!=13: return false
+	if sw_event_decode(b: b"\x00\x00\x00\x00\x00\x00",edit pair: f.take_mut(1))!=5: return false
+	if sw_event_decode(b: b"\x00\x00\x00\x00\x00\x00",edit pair: f.take_mut(2))!=0: return false
+	f[0]=0
+	f[1]=0
+	if sw_event_json(src: b"",fields: f.take(1),edit b:).err!=4: return false
+	f[1]=3
+	f[3]=sw_span(p: 0,n: 1)
+	let e=sw_event_json(src: b"",fields: f,edit b:)
+	if e.err!=4 or e.p!=4: return false
+	bad[0]=255
+	return sw_event_encode(action: bad.as_slice(),payload: b"",edit b:).err==13
+
+pub fn test_sw_style_cap() -> bool:
+	var a: FixedArray[u32,66]=fixed_new()
+	return sw_style_decode(b: b"SPT1\x41",s: sw_span(p: 0,n: 5),edit entries: a.as_mut_slice())==5
+
+pub fn test_sw_graph_guard() -> bool:
+	var words: FixedArray[u64,12]=fixed_new()
+	var held: FixedArray[u64,12]=fixed_new()
+	var bytes: FixedArray[u8,16]=fixed_new()
+	var temp: FixedArray[u8,16]=fixed_new()
+	var arg: FixedArray[u64,2]=fixed_new()
+	let t=arg.as_mut_slice()
+	let d=words.as_mut_slice()
+	let state=held.as_mut_slice()
+	let live=bytes.as_mut_slice()
+	let mem=temp.as_mut_slice()
+	let old=SwTurn(err: 0,changed: false,words: 1,bytes: 1)
+	if sw_snapshot(old:,state:,live:,edit words: d.take_mut(0),edit data: mem).err!=5: return false
+	if sw_snapshot(old:,state:,live:,edit words: d,edit data: mem.take_mut(0)).err!=5: return false
+	if sw_turn(op: 17,index: 0,defs: b"",d:,input: b"\xff",t:,old:,edit state:,edit live:,edit mem:).err!=13: return false
+	t[0]=3
+	if sw_turn(op: 21,index: 0,defs: b"",d:,input: b"",t:,old:,edit state:,edit live:,edit mem:).err!=4: return false
+	d[0]=1
+	d[2]=2
+	d[3]=sw_span(p: 0,n: 1)
+	if sw_turn(op: 17,index: 0,defs: b"x",d:,input: b"",t:,old: SwTurn(err: 0,changed: false,words: 0,bytes: 0),edit state:,edit live: live.take_mut(0),edit mem:).err!=5: return false
+	if sw_turn(op: 17,index: 0,defs: b"x",d:,input: b"",t:,old:,edit state:,edit live: live.take_mut(1),edit mem:).err!=0: return false
+	d[0]=0
+	t[0]=1
+	t[1]=0
+	return sw_check_expr(d:,t:,cells: 0,calcs: 0,depth: 0,scans: 0,series: false).err==4
+
+pub fn test_sw_headers_guard() -> bool:
+	var a: FixedArray[u64,9]=fixed_new()
+	let d=a.as_mut_slice()
+	d[7]=512
+	d[8]=sw_span(p: 0,n: 16384)
+	if sw_headers(edit d:,sandbox: true)!=0: return false
+	d[7]=513
+	if sw_headers(edit d:,sandbox: true)!=5: return false
+	d[7]=4096
+	d[8]=sw_span(p: 0,n: 65536)
+	if sw_headers(edit d:,sandbox: false)!=0: return false
+	d[7]=4097
+	return sw_headers(edit d:,sandbox: false)==5
+
+pub fn test_sw_math_guard() -> bool:
+	if not sw_layout_word(actual: 0xffc00001,expected: 0x7fc00000): return false
+	if sw_layout_word(actual: 0xff800000,expected: 0x7fc00000): return false
+	if sw_layout_word(actual: 0x7fc00000,expected: 0x7f800000): return false
+	if sw_layout_word(actual: 0x80000000,expected: 0): return false
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u8,8]=fixed_new()
+	var o: FixedArray[u64,8]=fixed_new()
+	var tree: FixedArray[u32,9240]=fixed_new()
+	var geom: FixedArray[f32,48]=fixed_new()
+	var dummy: FixedArray[u32,1]=fixed_new()
+	let t=a.as_mut_slice()
+	let dst=b.as_mut_slice()
+	let tr=tree.as_mut_slice()
+	if sw_measure(src: b"i",size: 0x41800000,bold: false,edit metrics: tr.take_mut(3))!=0: return false
+	if sw_measure(src: b"\xff",size: 0x41800000,bold: false,edit metrics: tr)!=13: return false
+	if sw_measure(src: b"i",size: 0x41800000,bold: false,edit metrics: tr.take_mut(2))!=5: return false
+	t[0]=1
+	t[1]=sw_span(p: 0,n: 1)
+	if sw_math_codec(src: b"x",edit t:,edit dst: dst.take_mut(3),mode: 1,diagram: false).err!=5: return false
+	if sw_layout_in(src: b"x",edit t:,size: 0x41800000,bold: false,requests: true,metrics: dummy.as_slice(),edit output_words: o.as_mut_slice(),edit text: dst,edit tr: tr.take_mut(48),edit g: geom.as_mut_slice(),bounded: false).err!=5: return false
+	var w=sw_wire(mode: 0,sandbox: false,end: 1,q: sw_budget(false))
+	return sw_walk(src: b"\x01",edit t:,edit dst:,edit w:,edit tree: tr)==0 and w.err==3
+
+pub fn test_sw_graph_limits() -> bool:
+	var words: FixedArray[u64,8194]=fixed_new()
+	let t=words.as_mut_slice()
+	var a: FixedArray[u64,9]=fixed_new()
+	let d=a.as_mut_slice()
+	var m: FixedArray[u8,16]=fixed_new()
+	let mem=m.as_mut_slice()
+	var vals: FixedArray[u64,8]=fixed_new()
+	let values=vals.as_slice()
+	var g=sw_graph()
+	if sw_show(src: b"xyz",v: SwValue(k: 2,x: sw_span(p: 1,n: 1)),edit b: mem).p!=1 or mem[0]!=121: return false
+	t[0]=1
+	let _=sw_eval(d:,t:,values:,edit mem:,edit g:,start: 0,base: 0,looping: false,loopvar: 0.0)
+	if g.err!=4: return false
+	g=sw_graph()
+	t[0]=10
+	let _=sw_eval(d:,t:,values:,edit mem:,edit g:,start: 0,base: 0,looping: false,loopvar: 0.0)
+	if g.err!=4: return false
+	g=sw_graph()
+	t[0]=3
+	if sw_check_expr(d:,t:,cells: 0,calcs: 0,depth: 17,scans: 0,series: true).err!=7: return false
+	d[2]=65
+	if sw_graph_headers(d:)!=5: return false
+	d[2]=0
+	d[5]=65
+	if sw_headers(edit d:,sandbox: true)!=5: return false
+	for i in 0..<4096:
+		t[2*i]=4
+	t[8192]=3
+	let _=sw_skip(d:,t:,edit g:,p: 0)
+	return g.err==12
+
+pub fn test_sw_math_zero() -> bool:
+	let a=f32_from_bits(0x80000000)
+	let b=f32_from_bits(0)
+	if sw_pt(sw_max_pt(a:,b:))!=0: return false
+	var tree: FixedArray[u32,24]=fixed_new()
+	var geom: FixedArray[f32,24]=fixed_new()
+	geom[11]=f32_from_bits(0x3f800000)
+	let _=sw_matrix(i: 12,tr: tree.as_slice(),edit g: geom.as_mut_slice())
+	return sw_pt(geom[11])==0x3f800000
+
+pub fn test_sw_numeric_internal() -> bool:
+	if f64_to_bits(sw_pow(x: f64_from_bits(1),y: -1.0))!=0x7ff0000000000000: return false
+	if f64_to_bits(sw_pow_log(f64_from_bits(0x3ff3988e5cb7f85c)).lo)!=0x3e83b6f31041d9c6: return false
+	return f64_to_bits(sw_pow(x: 2.0,y: 1024.0))==0x7ff8000000000000
+
+pub fn test_sw_codec_guard() -> bool:
+	var q=sw_budget(true)
+	q.bytes=1
+	var t: FixedArray[u64,24]=fixed_new()
+	if sw_decode(src: b"aa",sandbox: true,edit q:,edit t: t.as_mut_slice()).err!=5 or q.bytes!=1: return false
+	var dst: FixedArray[u8,100]=fixed_new()
+	var stack: FixedArray[u32,18]=fixed_new()
+	var w=sw_wire(mode: 2,sandbox: false,end: 0,q:)
+	t[0]=1
+	t[1]=5
+	return sw_action(src: b"",edit t: t.as_mut_slice(),edit dst: dst.as_mut_slice(),edit w:,edit stack: stack.as_mut_slice())==0
+
+pub fn test_sw_base_dependency() -> bool:
+	var ends: FixedArray[u32,1]=fixed_new()
+	if base_split(s: b":",sep: 58,edit ends: ends.as_mut_slice())!= -1: return false
+	if base_compare(a: b"xy",b: b"x")!=1: return false
+	var a: FixedArray[u8,8]=fixed_new()
+	let b=a.as_mut_slice()
+	b[0]=122
+	b[1]=47
+	if base_ascii(edit s: b,upper: true)!=8 or b[0]!=90 or b[1]!=47: return false
+	if base_ascii(edit s: b,upper: false)!=8 or b[0]!=122 or b[1]!=47: return false
+	if base_scalar(s: b"",at: 0)!=0xffffffff: return false
+	if base_scalar(s: b"\xff",at: 0)!=0x1ffffffff: return false
+	if base_scalar(s: b"\xf0\x80\x80\x80",at: 0)!=0x1ffffffff: return false
+	if base_case(s: b"\xce\xa3",upper: false,edit dst: b)!=2 or b[1]!=131: return false
+	if base_case(s: b"A\xce\xa3",upper: false,edit dst: b)!=3 or b[2]!=130: return false
+	return base_case(s: b"\xe2\x82\xac",upper: false,edit dst: b)==3 and b[0]==226
+
+pub fn test_sw_budget_dependency() -> bool:
+	if wire_check(field: 1,value: 100,remaining: 1,limit: 100).code!=0: return false
+	var t=wire_preset(1)
+	if wire_charge(edit t:,field: 6,n: 1025,remaining: 1025).code!=2: return false
+	if wire_charge(edit t:,field: 7,n: 0,remaining: 0).code!=0 or t.depth!=0: return false
+	var ops: FixedArray[u64,6]=fixed_new()
+	var reply: FixedArray[u64,16]=fixed_new()
+	ops[0]=1
+	ops[1]=1
+	ops[3]=2
+	let b=reply.as_mut_slice()
+	if wire_trace(preset: 1,ops: ops.as_slice(),edit dst: b)!=1 or b[6]!=1: return false
+	return wire_trace(preset: 1,ops: ops.as_slice(),edit dst: b.take_mut(8))==0
+
+pub fn test_sw_graph_text_capacity() -> bool:
+	var a: FixedArray[u64,5]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	var c: FixedArray[u64,4]=fixed_new()
+	var mem: FixedArray[u8,1]=fixed_new()
+	var g=sw_graph()
+	g.n=1
+	a[0]=1
+	a[2]=0
+	a[3]=0
+	b[1]=2
+	return sw_assign(d: c.as_slice(),t: a.as_slice(),edit v: b.as_mut_slice(),edit mem: mem.as_mut_slice().take_mut(0),edit g:,base: 0)==5
+
+pub fn test_sw_codec_dry_run() -> bool:
+	var t: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var w=sw_wire(mode: 3,sandbox: false,end: 0,q: sw_budget(false))
+	t[0]=42
+	return sw_field(src: b"",edit t: t.as_mut_slice(),edit dst: dst.as_mut_slice(),edit w:,n: 1)==42 and dst[0]==0 and w.p==0 and w.i==1
+
+pub fn test_sw_stream_guard() -> bool:
+	var s=sw_stream_new(2)
+	let ping=b"\x00\x00\x00\x00"
+	if sw_needs_storage(s:,chunk: ping) or sw_needs_storage(s:,chunk: b""): return false
+	if not sw_needs_storage(s:,chunk: b"\x00\x01"): return false
+	s.header=1
+	if not sw_needs_storage(s:,chunk: ping): return false
+	s.header=0
+	s.expected=3
+	if not sw_needs_storage(s:,chunk: ping): return false
+	var a: FixedArray[u8,2]=fixed_new()
+	var raw: FixedArray[u8,2]=fixed_new()
+	var words: FixedArray[u64,1]=fixed_new()
+	let buf=a.as_mut_slice()
+	let dst=raw.as_mut_slice()
+	let t=words.as_mut_slice()
+	if sw_push(edit s:,chunk: b"x",edit buf:,edit raw: dst,edit words: t).err!=5: return false
+	if sw_needs_storage(s:,chunk: b"x"): return false
+	if sw_reset(edit s:)!=0 or sw_limit(edit s:,limit: 2)!=0 or s.max_frame!=2: return false
+	s.expected=2
+	if sw_push(edit s:,chunk: b"x",edit buf:,edit raw: dst,edit words: t).err!=0: return false
+	if sw_push(edit s:,chunk: b"x",edit buf:,edit raw: dst,edit words: t).err!=5: return false
+	s=sw_stream_new(0)
+	if not sw_needs_storage(s:,chunk: ping): return false
+	if sw_limit(edit s:,limit: 8)!=0: return false
+	var o=SwChunk(err: 0,consumed: 0,pings: 0,frames: 0,words: 0,bytes: 0)
+	if sw_header(edit s:,edit o:,n: 4)!=0 or s.charged!=8: return false
+	return sw_header(edit s:,edit o:,n: 1)==5
+
+pub fn test_sw_stream_credits() -> bool:
+	var a: FixedArray[u8,16]=fixed_new()
+	var b: FixedArray[u64,16]=fixed_new()
+	let dst=a.as_mut_slice()
+	let t=b.as_mut_slice()
+	let frame=b"X3RS\x01\x07\x00\x00\x00\x00\x00\x00\x00\x00"
+	var s=sw_stream_new(0)
+	var o=SwChunk(err: 0,consumed: 0,pings: 0,frames: 0,words: 0,bytes: 0)
+	s.bytes=0
+	if sw_publish(edit s:,edit o:,frame:,edit raw: dst,edit words: t)!=5: return false
+	s=sw_stream_new(2)
+	s.bytes=0
+	if sw_header(edit s:,edit o:,n: 14)!=0 or s.charged!=0: return false
+	return sw_publish(edit s:,edit o:,frame:,edit raw: dst,edit words: t)==0 and s.bytes==0
+
+pub fn test_sw_math_capacity() -> bool:
+	// A fraction of two identifiers needs 5 header, 16 run and 6 rule words.
+	var a: FixedArray[u64,5]=fixed_new()
+	var b: FixedArray[u8,2]=fixed_new()
+	var o: FixedArray[u64,27]=fixed_new()
+	var dummy: FixedArray[u32,1]=fixed_new()
+	let t=a.as_mut_slice()
+	let dst=b.as_mut_slice()
+	let words=o.as_mut_slice()
+	let metrics=dummy.as_slice().take(0)
+	t[0]=5
+	t[1]=1
+	t[2]=sw_span(p: 0,n: 1)
+	t[3]=1
+	t[4]=sw_span(p: 1,n: 1)
+	let fit=sw_layout(src: b"ab",edit t:,size: 0x41800000,bold: false,requests: false,metrics:,edit output_words: words,edit text: dst)
+	if fit.err!=0 or fit.p!=27: return false
+	words[0]=42
+	let short=sw_layout(src: b"ab",edit t:,size: 0x41800000,bold: false,requests: false,metrics:,edit output_words: words.take_mut(26),edit text: dst)
+	return short.err==5 and words[0]==42

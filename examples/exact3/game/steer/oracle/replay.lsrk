@@ -1,9 +1,14 @@
 fn st_case(s,r,h,code,dt: u32) -> bool:
-	if st_limits_new(speed: s,rate: r,hz: h)!=code: return false
+	let cfg=st_limits(speed: s,rate: r,hz: h,plane: 1,fault: 2)
+	if cfg.code!=code or cfg.plane!=1 or cfg.effective!=0: return false
+	if cfg.hz!=h or cfg.speed!=s or cfg.rate!=r: return false
 	if code!=0: return true
 	return st_limits_dt(h)==dt
 
 fn st_move(op,p: u32,bytes: Slice[u8]) -> bool:
+	return st_roll_case(op:,p:,bytes:,roll: 0xffffffffffffffff)
+
+fn st_roll_case(op,p: u32,bytes: Slice[u8],roll: u64) -> bool:
 	var a: FixedArray[u32,22]=fixed_new()
 	var dst: FixedArray[u32,7]=fixed_new()
 	a[6]=0x3f800000
@@ -18,7 +23,7 @@ fn st_move(op,p: u32,bytes: Slice[u8]) -> bool:
 	a[18]=10
 	a[19]=p
 	a[21]=op
-	if st_direct(a: a.as_slice(),r0: 0x10462587,r1: 0xffffffffffffffff,edit dst: dst.as_mut_slice())!=0: return false
+	if st_direct(a: a.as_slice(),r0: 0x10462587,r1: roll,edit dst: dst.as_mut_slice())!=0: return false
 	for i in 0..<7:
 		if dst[i]!=bytes.read_u32_le(12+i*4): return false
 	return true
@@ -82,3 +87,421 @@ fn st_path_case(r,expected: u32) -> bool:
 		if i==3: a[5]=0x3f800000
 		if st_follow(points: a.as_slice(),p: 1,r:,last: i==3,stuck: false)==0: return i==expected
 	return false
+
+// Private permutation state, including the debug bypass and a stale generation.
+pub fn test_school_selection() -> bool:
+	for seed in 0..<2:
+		var keys: FixedArray[u64,5]=fixed_new()
+		var order: FixedArray[u32,5]=fixed_new()
+		keys[0]=0x300000002
+		keys[1]=0x900000001
+		keys[2]=0x300000001
+		keys[3]=0x500000000
+		keys[4]=0x100000001
+		if st_selection(me: 0x300000002,limit: 3,keep_order: seed!=0,edit keys: keys.as_mut_slice(),edit order: order.as_mut_slice())!=3: return false
+		if seed==0 and (order[0]!=2 or order[1]!=3 or order[2]!=1): return false
+		if seed!=0 and (order[0]!=1 or order[1]!=2 or order[2]!=3): return false
+	return true
+
+fn st_wire_case(args,wire: Slice[u8],expected: u32) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=st_receipt(args:,edit dst: dst.as_mut_slice())
+	if n==GD_NONE: return false
+	if wire.len==0: return expected==1
+	if wire.len!=n: return expected==2
+	for i in 0..<n:
+		if dst[i]!=wire[i]: return expected==2
+	return expected==0
+
+fn st_coincidence(a,b: u64,p,x,y,z: u32) -> bool:
+	let v=st_coincident(a:,b:,p:)
+	return f32_to_bits(v.x)==x and f32_to_bits(v.y)==y and f32_to_bits(v.z)==z
+
+pub fn test_st_pose_precedence() -> bool:
+	var a: FixedArray[u32,7]=fixed_new()
+	a[1]=0x7fc00000
+	if st_pose(a.as_slice())!=343: return false
+	a[1]=0
+	if st_pose(a.as_slice())!=344: return false
+	a[6]=0x3f800000
+	return st_pose(a.as_slice())==0
+
+pub fn test_st_requests() -> bool:
+	if st_random_request(0)!=0 or st_random_request(1)!=1 or st_random_request(2)!=0xffffffff: return false
+	var a: FixedArray[u32,15]=fixed_new()
+	a[6]=0x3f800000
+	if st_arguments(op: 10,a: a.as_slice(),n: 0,index: 0)!=352: return false
+	a[14]=0xbf800000
+	a[0]=0x7f800000
+	if st_arguments(op: 6,a: a.as_slice(),n: 0,index: 0)!=11: return false
+	if st_arguments(op: 8,a: a.as_slice(),n: 0,index: 0)!=343: return false
+	var pts: FixedArray[u32,6]=fixed_new()
+	let r=st_waypoint(points: pts.as_slice(),p: 0,r: 0,stop: 99,n: 2,cur: 0,stuck: false)
+	if r.code!=1 or r.index!=1: return false
+	let end=st_waypoint(points: pts.as_slice(),p: 0,r: 0,stop: 99,n: 2,cur: r.index,stuck: false)
+	return end.code==0 and end.stop==99
+
+fn st_tick_case(prev: u64,bytes: Slice[u8],want: u64) -> bool:
+	var row: FixedArray[u32,7]=fixed_new()
+	for i in 0..<7: row[i]=bytes.read_u32_le(i*4)
+	let demo=st_demo()
+	return demo.ticks==600 and demo.seed==0x57ee0600 and st_digest_tick(previous: prev,words: row.as_slice())==want
+
+fn st_print_case(value: u64,text: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,19]=fixed_new()
+	if st_print_digest(value:,edit dst: dst.as_mut_slice())!=text.len: return false
+	for i in 0..<19:
+		if dst[i]!=text[i]: return false
+	return true
+
+pub fn test_st_school_plan() -> bool:
+	var args: FixedArray[u32,5]=fixed_new()
+	let full=st_school_plan(movers: 2,results: 2,limit: 7,retained: 9,all: false,fault: 0,values: args.as_slice())
+	if full.code!=0 or full.lists!=9 or full.k!=8 or full.exclude!=0: return false
+	let small=st_school_plan(movers: 2,results: 2,limit: 7,retained: 9,all: true,fault: 22,values: args.as_slice())
+	if small.lists!=2 or small.exclude!=1 or small.k!=7: return false
+	args[2]=0xff800000
+	if st_school_plan(movers: 0,results: 0,limit: 1,retained: 0,all: false,fault: 0,values: args.as_slice()).code!=3: return false
+	return st_slot(present: true,stored: 3,required: 3) and not st_slot(present: true,stored: 4,required: 3)
+
+// The three binary32 components have a binary64 length of exactly 1e-6.
+pub fn test_st_axis_boundaries() -> bool:
+	let tiny=GMV3(x: f32_from_bits(0x358637bd),y: f32_from_bits(0x2e9ab328),z: f32_from_bits(0x2d305923))
+	if not gm_v3_eq(a: st_or(v: tiny,fallback: gm_v3_z()),b: gm_v3_z()): return false
+	let half: f32=0.5
+	let q=GMQuat(x: half,y: half,z: -half,w: half)
+	let xy=GMQuat(x: half,y: -half,z: half,w: half)
+	if st_heading(q:,p: 2)<1.5 or st_heading(q: xy,p: 1)<1.5: return false
+	if st_ahead(q:,p: 2).x> -0.99: return false
+	let idle=st_still(q:,p: 2)
+	if not st_flat(q: idle.q,p: 2): return false
+	let straight=st_look(v: gm_v3_y(),prev: gm_v3_y())
+	let almost=GMV3(x: f32_from_bits(0x358637bd),y: 1.0,z: 0.0)
+	if not gm_q_eq(a: st_look(v: almost,prev: gm_v3_y()),b: straight): return false
+	if not gm_q_eq(a: straight,b: gm_axis(axis: gm_v3_x(),angle: 1.5707963267948966)):
+		if straight.y!=0.0 or straight.z!=0.0: return false
+	let east=st_look(v: gm_v3_y(),prev: gm_v3_x())
+	return not gm_q_eq(a: east,b: straight)
+
+pub fn test_st_stopped_turn() -> bool:
+	let q=GMQuat(x: 0.0,y: 0.0,z: 0.0,w: -1.0)
+	let l=StLimits(speed: 4.0,rate: 0.0,plane: 1,dt: 1.0,fault: 0)
+	let east=st_turn(q:,dir: gm_v3_x(),l:)
+	let north=st_turn(q:,dir: gm_v3_y(),l:)
+	if east.q.w!= -1.0 or north.q.w!= -1.0 or north.dir.x!=1.0: return false
+	let back=GMV3(x: 1.0,y: f32_from_bits(0x80000000),z: 0.0)
+	if f32_to_bits(st_turn(q:,dir: back,l:).dir.y)!=0x80000000: return false
+	let stopped=st_motion(q:,want: gm_v3_zero(),speed: 3.0,l:)
+	if not gm_v3_eq(a: stopped.v,b: gm_v3_zero()): return false
+	let cap: f32=1.0
+	if st_cap(v: gm_v3_scale(a: gm_v3_x(),k: 2.0),cap:,p: 0).x!=cap: return false
+	var short: FixedArray[u32,6]=fixed_new()
+	return st_pose(short.as_slice())==1
+
+pub fn test_st_sweep_guards() -> bool:
+	let l=StLimits(speed: 4.0,rate: 1.0,plane: 0,dt: 1.0,fault: 0)
+	let v=gm_v3_scale(a: gm_v3_x(),k: 4.0)
+	let goal=gm_v3_scale(a: gm_v3_x(),k: 2.0)
+	let zero=gm_v3_zero()
+	if not st_bad(v:,start: zero,goal:,l:,avoid: true,r2: 1.0): return false
+	if not st_bad(v:,start: zero,goal:,l:,avoid: false,r2: 0.0): return false
+	if st_bad(v: goal,start: zero,goal:,l:,avoid: false,r2: 1.0): return false
+	if st_guard(v:,start: zero,goal:,l:,avoid: true,radius: 1.0).x!=1.0: return false
+	if st_guard(v:,start: zero,goal:,l:,avoid: false,radius: 0.0).x!=2.0: return false
+	let huge=f32_from_bits(0x7f7fffff)
+	let far=GMV3(x: huge,y: 0.0,z: 0.0)
+	let beside=GMV3(x: huge,y: 2.0,z: 0.0)
+	let fast=StLimits(speed: huge,rate: 1.0,plane: 0,dt: 1.0,fault: 0)
+	return st_guard(v: far,start: far,goal: beside,l: fast,avoid: true,radius: 1.0).x==0.0
+
+pub fn test_st_contact_rounding() -> bool:
+	let l=StLimits(speed: 4.0,rate: 1.0,plane: 0,dt: 1.0,fault: 0)
+	let zero=gm_v3_zero()
+	let q=GMQuat(x: 0.0,y: 0.0,z: 0.0,w: 1.0)
+	if not gm_v3_eq(a: st_motion(q:,want: zero,speed: 1.0,l:).v,b: zero): return false
+	let v=gm_v3_scale(a: gm_v3_x(),k: 4.0)
+	let goal=gm_v3_scale(a: gm_v3_x(),k: 2.0)
+	if not st_bad(v: goal,start: zero,goal:,l:,avoid: true,r2: 1.0): return false
+	let safe=st_guard(v:,start: zero,goal:,l:,avoid: true,radius: 0.99999988079071044921875)
+	if f32_to_bits(safe.x)!=0x3f800001: return false
+	let odd=GMV3(x: f32_from_bits(0x3f800001),y: 0.0,z: 0.0)
+	let approach=st_guard(v:,start: zero,goal: odd,l:,avoid: false,radius: 0.0)
+	if f32_to_bits(approach.x)!=0x3f800001: return false
+	let small=GMV3(x: 0.01,y: 0.0,z: 0.0)
+	let bounded=st_guard(v:,start: zero,goal: small,l:,avoid: false,radius: 0.0)
+	return bounded.x<small.x and bounded.x>0.00999
+
+pub fn test_st_digest_partial() -> bool:
+	var partial: FixedArray[u32,6]=fixed_new()
+	if st_digest_tick(previous: 1,words: partial.as_slice())!=0: return false
+	var dst: FixedArray[u8,18]=fixed_new()
+	return st_print_digest(value: 0,edit dst: dst.as_mut_slice())==19 and dst[0]==0
+
+pub fn test_st_arrival_roots() -> bool:
+	if st_arrival_speed(max: 3.0,dist: 2.0,slow: 0.0)!=3.0: return false
+	if st_arrival_speed(max: 3.0,dist: 2.0,slow: 1.0)!=3.0: return false
+	if st_arrival_speed(max: 3.0,dist: 2.0,slow: 4.0)!=1.5: return false
+	if st_first_root(x: -1.0,y: 2.0,cap: 4.0,fb: 3.0)!=2.0: return false
+	return st_first_root(x: 1.0,y: 0.0,cap: 4.0,fb: 3.0)==0.0
+
+pub fn test_st_argument_order() -> bool:
+	var a: FixedArray[u32,15]=fixed_new()
+	a[6]=0x3f800000
+	a[13]=0x3f800000
+	a[14]=0x3f800000
+	if st_arguments(op: 6,a: a.as_slice(),n: 1,index: 0)!=345: return false
+	a[14]=0
+	if st_arguments(op: 6,a: a.as_slice(),n: 1,index: 0)!=0: return false
+	a[13]=0xbf800000
+	a[6]=0
+	if st_arguments(op: 6,a: a.as_slice(),n: 1,index: 0)!=10: return false
+	if st_arguments(op: 7,a: a.as_slice(),n: 1,index: 0)!=12: return false
+	a[6]=0x3f800000
+	if st_arguments(op: 1,a: a.as_slice(),n: 1,index: 0)!=14: return false
+	if st_arguments(op: 2,a: a.as_slice(),n: 1,index: 0)!=16: return false
+	if st_arguments(op: 4,a: a.as_slice(),n: 1,index: 0)!=12: return false
+	if st_arguments(op: 0,a: a.as_slice(),n: 1,index: 0)!=10: return false
+	if st_arguments(op: 8,a: a.as_slice(),n: 1,index: 0)!=14: return false
+	a[13]=0
+	a[14]=0xbf800000
+	if st_arguments(op: 8,a: a.as_slice(),n: 1,index: 0)!=13: return false
+	a[14]=0
+	if st_arguments(op: 8,a: a.as_slice(),n: 1,index: 0)!=0: return false
+	a[7]=0x7fc00000
+	if st_arguments(op: 1,a: a.as_slice(),n: 1,index: 0)!=21: return false
+	if st_arguments(op: 2,a: a.as_slice(),n: 1,index: 0)!=22: return false
+	if st_arguments(op: 7,a: a.as_slice(),n: 1,index: 0)!=22: return false
+	if st_arguments(op: 4,a: a.as_slice(),n: 1,index: 0)!=23: return false
+	if st_arguments(op: 0,a: a.as_slice(),n: 1,index: 0)!=20: return false
+	a[7]=0
+	a[10]=0x7fc00000
+	if st_arguments(op: 1,a: a.as_slice(),n: 1,index: 0)!=24: return false
+	if st_arguments(op: 2,a: a.as_slice(),n: 1,index: 0)!=24: return false
+	return true
+
+pub fn test_st_direct_avoid() -> bool:
+	var l=StLimits(speed: 4.0,rate: 0.0,plane: 1,dt: 1.0,fault: 0)
+	let q=GMQuat(x: 0.0,y: 0.0,z: 0.0,w: 1.0)
+	let start=gm_v3_zero()
+	let obs=GMV3(x: 2.0,y: 0.0,z: 0.0)
+	let beside=GMV3(x: 1.0,y: 6.0,z: 0.0)
+	if st_avoid(start:,obs:,q:,radius: 1.0,horizon: 2,l:).v.x!=1.0: return false
+	if st_avoid(start:,obs:,q:,radius: 0.0,horizon: 2,l:).v.x!=0.0: return false
+	if st_avoid(start:,obs: gm_v3_neg(obs),q:,radius: 1.0,horizon: 2,l:).v.x!=0.0: return false
+	if st_avoid(start:,obs: beside,q:,radius: 1.0,horizon: 2,l:).v.x!=0.0: return false
+	if st_avoid(start:,obs:,q:,radius: 1.0,horizon: 0,l:).v.x!=0.0: return false
+	l.fault=15
+	if st_avoid(start:,obs:,q:,radius: 1.0,horizon: 2,l:).v.x!=0.0: return false
+	l.fault=16
+	if st_avoid(start:,obs:,q:,radius: 1.0,horizon: 2,l:).v.x!=4.0: return false
+	l.fault=17
+	if st_avoid(start:,obs: start,q:,radius: 1.0,horizon: 2,l:).v.x!=0.0: return false
+	l.fault=0
+	l.rate=4.0
+	let target=GMV3(x: 0.0000001,y: 0.0,z: 0.0)
+	return st_chase(start:,target:,vel: start,q:,ticks: 0,stop: 1.0,l:,evade: true).v.x<0.0
+
+pub fn test_st_blend_domains() -> bool:
+	if st_turn_threshold(1.0e-12) or not st_turn_threshold(1.00001e-12): return false
+	var points: FixedArray[u32,6]=fixed_new()
+	points[3]=0x7fc00000
+	if st_follow(points: points.as_slice(),p: 1,r: 0,last: true,stuck: false)!=348: return false
+	points[3]=0
+	points[4]=0x7fc00000
+	if st_follow(points: points.as_slice(),p: 1,r: 0,last: true,stuck: false)!=348: return false
+	points[4]=0
+	points[5]=0x7fc00000
+	if st_follow(points: points.as_slice(),p: 1,r: 0,last: true,stuck: false)!=348: return false
+	points[5]=0
+	var c: FixedArray[u32,9]=fixed_new()
+	c[3]=0x3f800000
+	c[4]=0x3f800000
+	c[5]=0x40800000
+	c[6]=1
+	c[7]=1
+	var a: FixedArray[u32,7]=fixed_new()
+	var buf: FixedArray[u64,16]=fixed_new()
+	var dst: FixedArray[u32,7]=fixed_new()
+	if st_blend(c: c.as_slice().take(8),buf: buf.as_slice(),priority: false,edit dst: dst.as_mut_slice())!=1: return false
+	if st_blend(c: c.as_slice(),buf: buf.as_slice().take(15),priority: false,edit dst: dst.as_mut_slice())!=1: return false
+	if st_candidate(c: c.as_slice(),a: a.as_slice(),weight: 0,priority: true,edit buf: buf.as_mut_slice())!=350: return false
+	a[3]=0x3f800000
+	if st_candidate(c: c.as_slice(),a: a.as_slice(),weight: 0,priority: true,edit buf: buf.as_mut_slice())!=355: return false
+	a[3]=0
+	a[6]=0x3f800000
+	a[0]=0x40000000
+	if st_candidate(c: c.as_slice(),a: a.as_slice(),weight: 0,priority: true,edit buf: buf.as_mut_slice())!=353: return false
+	a[0]=0
+	if st_candidate(c: c.as_slice(),a: a.as_slice(),weight: 0,priority: true,edit buf: buf.as_mut_slice())!=0 or buf[8]!=0: return false
+	if st_candidate(c: c.as_slice(),a: a.as_slice(),weight: 0x3f800000,priority: false,edit buf: buf.as_mut_slice())!=0 or buf[7]!=0: return false
+	a[6]=0
+	a[5]=0x3f800000
+	c[8]=13
+	buf[8]=0
+	if st_candidate(c: c.as_slice(),a: a.as_slice(),weight: 0,priority: true,edit buf: buf.as_mut_slice())!=0 or buf[8]!=0: return false
+	c[8]=0
+	if st_candidate(c: c.as_slice(),a: a.as_slice(),weight: 0,priority: true,edit buf: buf.as_mut_slice())!=0 or buf[8]!=1: return false
+	buf[0]=0
+	buf[3]=0
+	buf[4]=f64_to_bits(2.0)
+	buf[6]=f64_to_bits(2.0)
+	buf[7]=1
+	buf[8]=2
+	if st_blend(c: c.as_slice(),buf: buf.as_slice(),priority: false,edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==0 and dst[1]==0 and dst[5]!=0 and dst[6]!=0
+
+fn st_format_case(code,n: u32,msg: Slice[u8]) -> bool:
+	var bytes: FixedArray[u8,30]=fixed_new()
+	var ends: FixedArray[u32,10]=fixed_new()
+	var dest: FixedArray[u8,512]=fixed_new()
+	let mask=st_debug_mask(code)
+	var pos: u32=0
+	for i in 0..<n:
+		let debug=((mask>>i)&1)!=0
+		if debug:
+			bytes[pos]=34
+			pos+=1
+		bytes[pos]=as_u8(65+i)
+		pos+=1
+		if debug:
+			bytes[pos]=34
+			pos+=1
+		ends[i]=pos
+	let size=st_message(code:,args: bytes.as_slice().take(pos),ends: ends.as_slice().take(n),edit dst: dest.as_mut_slice())
+	if size!=msg.len: return false
+	for i in 0..<size:
+		if dest[i]!=msg[i]: return false
+	return true
+
+pub fn test_st_invalid_template() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dest: FixedArray[u8,4]=fixed_new()
+	if st_message(code: 0,args: b"",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	if st_fill(pattern: b"12345",args: b"",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	if st_fill(pattern: b"\x12",args: b"",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	ends[0]=2
+	if st_fill(pattern: b"\x11",args: b"ab",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	if st_fill(pattern: b"\x10",args: b"a",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	return st_fill(pattern: b"\x10",args: b"\xffx",ends: ends.as_slice(),edit dst: dest.as_mut_slice())==GD_NONE
+
+pub fn test_st_dispatch_guards() -> bool:
+	var a: FixedArray[u32,22]=fixed_new()
+	var dst: FixedArray[u32,7]=fixed_new()
+	a[6]=0x3f800000
+	a[7]=0x3f800000
+	a[16]=0x3f800000
+	a[17]=0x40800000
+	a[18]=1
+	a[19]=1
+	a[20]=19
+	if st_direct(a: a.as_slice().take(21),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=1: return false
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0 or dst[0]!=0x3f800000: return false
+	// The narrow distance rounds down to the stop exactly. Wide seek moves.
+	a[8]=0x38d1b717
+	a[13]=0x3f800000
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	a[20]=0
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0 or dst[0]==0: return false
+	a[8]=0
+	a[20]=19
+	a[21]=5
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0 or dst[0]!=0x3f800000: return false
+	a[21]=0
+	a[7]=0x7f7fffff
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	a[20]=0
+	if st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())!=0 or dst[0]==0: return false
+	a[7]=0
+	a[20]=2
+	return st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())==0 and dst[3]!=0
+
+pub fn test_st_planes_and_distance() -> bool:
+	if not gm_v3_eq(a: st_plane_normal(1),b: gm_v3_z()): return false
+	if not gm_v3_eq(a: st_plane_normal(2),b: gm_v3_y()): return false
+	var points: FixedArray[u32,6]=fixed_new()
+	points[1]=0x40400000
+	points[3]=0x40800000
+	if st_distance(points.as_slice().take(5))!=0: return false
+	return st_distance(points.as_slice())==f64_to_bits(25.0)
+
+pub fn test_st_multi_refusal() -> bool:
+	var a: FixedArray[u32,15]=fixed_new()
+	a[13]=0xbf800000
+	a[14]=0xbf800000
+	if st_arguments(op: 6,a: a.as_slice(),n: 0,index: 1)!=11: return false
+	if st_arguments(op: 10,a: a.as_slice(),n: 0,index: 1)!=344: return false
+	a[6]=0x3f800000
+	if st_arguments(op: 10,a: a.as_slice(),n: 0,index: 1)!=15: return false
+	if st_arguments(op: 8,a: a.as_slice(),n: 0,index: 1)!=13: return false
+	a[14]=0
+	if st_arguments(op: 8,a: a.as_slice(),n: 0,index: 1)!=14: return false
+	a[7]=0x7fc00000
+	a[10]=0x7fc00000
+	if st_arguments(op: 1,a: a.as_slice(),n: 0,index: 1)!=21: return false
+	a[7]=0
+	if st_arguments(op: 1,a: a.as_slice(),n: 0,index: 1)!=24: return false
+	a[13]=0
+	if st_arguments(op: 8,a: a.as_slice(),n: 0,index: 1)!=346: return false
+	return st_arguments(op: 8,a: a.as_slice(),n: 1,index: 1)==347
+
+pub fn test_st_wire_edges() -> bool:
+	var dst: FixedArray[u8,40]=fixed_new()
+	if st_receipt(args: b"",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x05\x45\x30\x33\x34\x30",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x00\x45\x30\x30\x30\x31",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x31",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x44\x30\x30\x30\x30",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x2f\x30\x30\x30",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x3a",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x01\x61\x62\x63\x64\x65\x66\x67\x68",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x01\x61\x62\x63\x64",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x03\x01\x00\x00\x00\x01\x00\x00\x00\x61",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x06\x02\x00\x00\x00\x00\x00\x00\x00\x61",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x03\x01\x00\x00\x00\x00\x00\x00\x00\xff",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x07\x61\x62\x63\x64",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x08\x61\x62\x63\x64\x65\x66\x67\x68",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	var short: FixedArray[u8,5]=fixed_new()
+	if st_receipt(args: b"\x00E0000",edit dst: short.as_mut_slice())!=GD_NONE: return false
+	if st_diagnostic(slot: 0,arity: 99)!=0 or st_diagnostic(slot: 99,arity: 0)!=0: return false
+	if st_payload(kind: 1,got: b"xx",want: b"x")!=3: return false
+	return st_payload(kind: 1,got: b"xy",want: b"xx")==3
+
+pub fn test_st_school_thresholds() -> bool:
+	if st_resolved(length: 1.0e-6,scale: 1.0) or st_resolved(length: 1.0,scale: 1.0e12): return false
+	if not st_resolved(length: 2.0,scale: 1.0e12): return false
+	var buf: FixedArray[u64,10]=fixed_new()
+	var points: FixedArray[u32,9]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	var args: FixedArray[u32,6]=fixed_new()
+	if st_neighbour(edit buf: buf.as_mut_slice(),a: 1,b: 2,points: points.as_slice().take(8),radius: 0,p: 0): return false
+	if not st_neighbour(edit buf: buf.as_mut_slice(),a: 1,b: 2,points: points.as_slice(),radius: 0x3f800000,p: 0): return false
+	if not (st_len(st_total(buf: buf.as_slice(),at: 0))>0.99): return false
+	if st_forward(q: args.as_slice(),p: 1,edit dst: dst.as_mut_slice()): return false
+	if st_school_direction(buf: buf.as_slice().take(9),args: args.as_slice(),p: 1,narrow: true,edit dst: dst.as_mut_slice()): return false
+	if st_school_direction(buf: buf.as_slice(),args: args.as_slice().take(5),p: 1,narrow: true,edit dst: dst.as_mut_slice()): return false
+	if not st_sum(edit buf: buf.as_mut_slice(),at: 3,v: StWide(x: 0.0,y: 1.0,z: 0.0),k: 1.0): return false
+	args[0]=0x3f800000
+	args[4]=0x3f800000
+	if not st_school_direction(buf: buf.as_slice(),args: args.as_slice(),p: 1,narrow: true,edit dst: dst.as_mut_slice()) or dst[1]==0: return false
+	buf[9]=0
+	if not st_school_direction(buf: buf.as_slice(),args: args.as_slice(),p: 1,narrow: true,edit dst: dst.as_mut_slice()) or dst[1]!=0: return false
+	if not st_school_direction(buf: buf.as_slice(),args: args.as_slice(),p: 1,narrow: false,edit dst: dst.as_mut_slice()): return false
+	return dst[1]!=0
+
+pub fn test_st_rule_precedence() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	a[0]=0xbf800000
+	if st_school_plan(movers: 2,results: 1,limit: 0,retained: 0,all: false,fault: 0,values: a.as_slice()).code!=356: return false
+	a[0]=0
+	for i in 0..<24:
+		let r=st_school_plan(movers: 1,results: 1,limit: 1,retained: 1,all: false,fault: i,values: a.as_slice())
+		if r.code!=0 or r.lists!=1: return false
+		if (r.keep!=0)!=(i==23) or (r.reset!=0)!=(i==20): return false
+		if (r.scan!=0)!=(i==4) or (r.check_all!=0)!=(i==21): return false
+		if (r.in_order!=0)!=(i==5) or (r.exclude!=0)!=(i==6): return false
+	return true
+
+pub fn test_st_bad_arity() -> bool:
+	for i in 0..<18:
+		if st_diagnostic(slot: i,arity: 99)!=0: return false
+	return true

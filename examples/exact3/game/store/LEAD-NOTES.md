@@ -1,0 +1,49 @@
+# Store integration notes
+
+The assignments are in [GROUPS.tsv](GROUPS.tsv). Base includes the page pool under `base/page/`. The lead maintains the existing root harnesses, shared declarations and aggregate files. Please keep your implementation, check.sh, ledger and harness inside your group. Put requests under `## For the lead` in your NOTES.md. Keep the existing exported signatures working or request a coordinated signature change.
+
+See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk in scratch. The name, field order, widths and hash of types.lsrk have not changed. Keep the joined fragments import-free.
+
+## index
+
+The frozen types are available now. No pending request.
+
+## holds
+
+Keep stack.lsrk, owner.lsrk and bounded.lsrk separate. The lead checks them alongside refusal.lsrk. No pending request.
+
+The inherited stack audit timed out after 90 seconds with the comparison at stack.lsrk line 60 changed from `pass==1` to `pass!=1`. Reaching the end on pass 2 restarts pass 2 forever. Please make the two passes a bounded pair of scans when revising this loop. The lead's replay now also checks repeated probe requests and an upper bound on the number of terms. The unmodified stack passes.
+
+## store
+
+The allocator interface and frozen types are available. No pending request.
+
+## save
+
+The existing staged and column codec calls are included in the combined build. No pending request.
+
+The inherited fold loop in column_codec.lsrk timed out after 90 seconds for three separate changes. At line 11 `at<encoding.len` became `at<=encoding.len`. At line 14 the inner break condition became `true`. At line 16 `at+=1` became `at+=0`. Each change can stop the cursor advancing. Please use a finite outer range over the number of eight-byte words, retaining the short final word and the no-word empty case. The normal replay passed.
+
+## marks
+
+The existing word and span calls are included in the combined build. No pending request.
+
+## query
+
+The existing mask and dense calls are included in the combined build. No pending request.
+
+## paged
+
+The existing directory and cursor calls are included in the combined build. No pending request.
+
+## Shared harness at d59c5c6c0
+
+The lead added gs_stats_empty, gs_stats_snapshot, gs_stats_copy, gs_stats_written, gs_stats_touch and gs_stats_batch in base/column_stats.lsrk. They use the existing GsColumnStats. The root adapter exercises those calls in a scratch copy of column.rs and column/codec.rs. Store and save can use these transitions directly. Please flag overlap in NOTES.md when integrating an adapter. The frozen shared declarations are unchanged.
+
+## Table integration
+
+Base now supplies gs_table_read, gs_table_segment, gs_table_position, gs_table_covered and gs_page_address. The first two read an eight-byte little-endian run header. A segment ends at the next page boundary for the supplied row width. Position returns the existing GsCursor. The adapter validates backing words before allocating incoming slots. No shared layout changed.
+
+## Coverage on the fifth merge
+
+The current shared workarounds ask for one row per path. The seven base rows now live only in the root ledger. No group ledger had landed by 02:20 Pacific. Keep your own coverage.csv with your assigned paths. On its first merge I will retire the matching inventory rows from the root ledger and check the union. The combined driver rejects duplicate ownership.

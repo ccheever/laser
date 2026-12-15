@@ -1,0 +1,155 @@
+use std::collections::BTreeMap;
+use std::io::Write;
+struct DemoState {
+    revision: u32,
+    server_clicks: u32,
+    include_unknown: bool,
+}
+include!(env!("HTTP_SOURCE"));
+fn bytes(b: &[u8]) -> String {
+    format!(
+        "b\"{}\"",
+        b.iter().map(|v| format!("\\x{v:02x}")).collect::<String>()
+    )
+}
+fn test(label: &str, i: usize, expr: String) {
+    println!("pub fn test_ss_{label}_{i}() -> bool:\n\treturn {expr}")
+}
+include!("messages.rs");
+include!("scope.rs");
+include!("hub.rs");
+include!("request.rs");
+include!("parser_messages.rs");
+fn main() {
+    messages();
+    scope::cases();
+    hub_cases();
+    requests();
+    parser_messages();
+    for (i, (section, accept, epoch, id, seq)) in [
+        (
+            "finance",
+            "application/vnd.exact.x3rs+stream",
+            "42",
+            "0x1ff",
+            "3",
+        ),
+        ("study", "text/html", "0", "10", "0"),
+        (
+            "other",
+            "a,application/vnd.exact.x3rs+stream;q=1",
+            "-2",
+            "0x0xFE",
+            "01",
+        ),
+        ("", "", "", "ff", ""),
+        (
+            "study",
+            "a",
+            "18446744073709551615",
+            "18446744073709551615",
+            "+123",
+        ),
+        (
+            "overview",
+            "application/vnd.exact.x3rs",
+            "18446744073709551616",
+            "0x10000000000000000",
+            "18446744073709551616",
+        ),
+        (
+            "finance",
+            "application/vnd.exact.x3rs+stream",
+            "+1",
+            "+A",
+            "-1",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let query = BTreeMap::from([("section".to_string(), section.to_string())]);
+        let headers = BTreeMap::from([
+            ("accept".to_string(), accept.to_string()),
+            ("x-exact-push-epoch".into(), epoch.into()),
+            ("x-exact-skeleton-id".into(), id.into()),
+            ("x-exact-last-seq".into(), seq.into()),
+        ]);
+        let (sec, stream, e, h, q) = negotiate(&headers, &query);
+        let flags =
+            32 + match sec {
+                "finance" => 1,
+                "study" => 2,
+                _ => 0,
+            } + 4 * stream as u32
+                + 8 * e.is_some() as u32
+                + 16 * h.is_some() as u32
+                + 32 * q.is_some() as u32;
+        test("http",i,format!("ss_check_http(section: {},accept: {},epoch: {},id: {},seq: {},flags: {flags},a: {},b: {},c: {})",bytes(section.as_bytes()),bytes(accept.as_bytes()),bytes(epoch.as_bytes()),bytes(id.as_bytes()),bytes(seq.as_bytes()),e.unwrap_or(0),h.unwrap_or(0),q.unwrap_or(0)));
+    }
+    for (i, n) in [0, 1, 15, 16, 255, 256, 511].into_iter().enumerate() {
+        let data: Vec<_> = (0..n).map(|i| i as u8).collect();
+        let mut result = vec![];
+        write_http_chunk(&mut result, &data).unwrap();
+        test(
+            "chunk",
+            i,
+            format!(
+                "ss_check_chunk(data: {},expected: {})",
+                bytes(&data),
+                bytes(&result)
+            ),
+        );
+    }
+    let mut st = DemoState {
+        revision: 1,
+        server_clicks: 0,
+        include_unknown: false,
+    };
+    for (i, name) in [
+        "refresh_feed",
+        "bump_counter",
+        "toggle_unknown",
+        "other",
+        "toggle_unknown",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (rev, clicks, flag) = (st.revision, st.server_clicks, st.include_unknown);
+        let rotate = action(&mut st, name);
+        test("action",i,format!("ss_check_action(name: {},rev: {rev},clicks: {clicks},flag: {},r: {},c: {},f: {},rotate: {})",bytes(name.as_bytes()),flag as u32,st.revision,st.server_clicks,st.include_unknown as u32,1+rotate as u32));
+    }
+    for (i, path) in [
+        "/",
+        "/api/meta",
+        "/api/resource-screen",
+        "/api/screen",
+        "/api/stream",
+        "/api/action",
+        "/api/widget/mortgage",
+        "/api/widget/quiz",
+        "/api/widget/math-diagram",
+        "/api/artifact/html",
+        "/artifact/pendulum",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for (j, (method, sandbox)) in [("POST", false), ("GET", false), ("GET", true)]
+            .into_iter()
+            .enumerate()
+        {
+            let result = route(path, method, sandbox);
+            test(
+                "route",
+                i * 3 + j,
+                format!(
+                    "ss_route(path: {},method: {},sandbox: {sandbox})=={result}",
+                    bytes(path.as_bytes()),
+                    bytes(method.as_bytes())
+                ),
+            );
+        }
+    }
+}

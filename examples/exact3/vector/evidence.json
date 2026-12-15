@@ -1,7 +1,8 @@
 {
   "crate": "vector",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "command": "bash check.sh",
   "rungs": {
@@ -12,12 +13,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 1824,
-          "residual": 367
+          "approved": 4298,
+          "residual": 818
         },
         "wasm32": {
-          "approved": 1824,
-          "residual": 367
+          "approved": 4298,
+          "residual": 818
         }
       }
     },
@@ -27,25 +28,37 @@
         "rustc oracle/vectors.rs and run harvest",
         "cargo test --locked --offline --release -p exact-vector --test lowering --no-run",
         "rustc oracle/plans.rs and run plans",
+        "rustc oracle/boundaries.rs and run boundaries (cargo metadata --offline)",
         "laser test --target=native64",
         "node (Wasm test exports)",
         "rustc oracle/check.rs and run check",
-        "laser test mutant.lsrk --target=native64"
+        "laser test mutant.lsrk --target=native64 (original family, mutant, full suite on survival)"
       ],
       "vectors": {
+        "swift": 84,
         "seed": 162,
         "wire": 79,
+        "shape": 142,
+        "transform": 12,
+        "arc": 12,
+        "geometry": 183,
+        "template": 27,
         "lower": 602,
         "numeric": 8,
         "overflow": 6,
+        "constant": 1287,
+        "plan": 8,
         "encode": 89,
-        "geometry": 182,
         "bake": 6,
-        "refusal": 2
+        "refusal": 2,
+        "edges": 5,
+        "graph": 11,
+        "retirement": 7,
+        "forbidden": 3
       },
-      "vectors_sha256": "c4c0171f9af396b8e5e77785d9f58060b8205d7667ad50b0f85ae2658d918967",
-      "three_arm_tests": 105,
-      "wasm_tests": 105,
+      "vectors_sha256": "baa3815712e2bc233befc3a5ec271ecb7c964bf84f0082dffa30ba277ab1eb16",
+      "three_arm_tests": 242,
+      "wasm_tests": 242,
       "native_differential": [
         "7168 dash checks",
         "20000 wire cases, 12278 canonical reencodings, Swift guards"
@@ -72,7 +85,27 @@
         "px",
         "box",
         "repeat",
-        "numeric"
+        "numeric",
+        "normal-reach",
+        "retired",
+        "isolation",
+        "kernel",
+        "presence",
+        "swift",
+        "template",
+        "template-error",
+        "shape-radius",
+        "circle",
+        "line",
+        "points",
+        "transform",
+        "matrix",
+        "short-points",
+        "short-transform",
+        "constant-return",
+        "child-order",
+        "root-type",
+        "row-reuse"
       ]
     },
     "3": {
@@ -91,7 +124,7 @@
       "bypassed": [
         "record.rs (wire, geometry, dash budget)",
         "lib.rs (catalogue after lowering)",
-        "lower.rs (view box, aspect, length, dashes)"
+        "lower.rs (plan index, constants, dynamic paint rows, view box, aspect, length, dashes, path data, templates, shapes, transforms)"
       ]
     }
   }

@@ -1,26 +1,441 @@
 use exact_session_api::*;
-use std::io::{Cursor,ErrorKind};
+use std::io::{Cursor, ErrorKind};
 fn main() {
-    let limit = 16*1024*1024;
-    for (i,n) in [limit+1,limit,limit-1,5,6].into_iter().enumerate() {
-        let mut bytes=vec![b' ';n-5];
+    more();
+    records();
+    constructor();
+    let limit = 16 * 1024 * 1024;
+    for (i, n) in [limit + 1, limit, limit - 1, 5, 6].into_iter().enumerate() {
+        let mut bytes = vec![b' '; n - 5];
         bytes.extend_from_slice(b"true\nfalse\n");
-        let mut c=Cursor::new(bytes);
+        let mut c = Cursor::new(bytes);
         let count = match receive::<bool>(&mut c) {
             Err(e) => {
                 assert_eq!(e.kind(), ErrorKind::InvalidData);
                 assert!(e.to_string().contains("reply exceeds"));
-                assert_eq!(c.position(),0);
+                assert_eq!(c.position(), 0);
                 -1
             }
             Ok(Some(true)) => {
-                let read=c.position();
-                assert_eq!(receive::<bool>(&mut c).unwrap(),Some(false));
-                assert_eq!(receive::<bool>(&mut c).unwrap(),None);
+                let read = c.position();
+                assert_eq!(receive::<bool>(&mut c).unwrap(), Some(false));
+                assert_eq!(receive::<bool>(&mut c).unwrap(), None);
                 read as i64
             }
             _ => panic!(),
         };
-        println!("pub fn test_frame{i}() -> bool:\n\treturn sa_chunk(held: 0, count: {n})=={count} and sa_next(held: {}, chunk: b\"true\\x0afalse\\x0a\")=={}\n", n-5, count.min(5));
+        println!("pub fn test_frame{i}() -> bool:\n\tlet n=sa_next(held: {}, chunk: b\"true\\x0afalse\\x0a\")\n\tif n!={}: return false\n\tlet expected: i64={count}\n\tif n<0: return expected == -1\n\treturn n+{}==expected\n", n-5, count.min(5), n-5);
     }
+}
+fn lit(b: impl AsRef<[u8]>) -> String {
+    let mut s = String::from("b\"");
+    for &c in b.as_ref() {
+        if c >= 32 && c < 127 && c != 34 && c != 92 {
+            s.push(c as char)
+        } else {
+            s.push_str(&format!("\\x{c:02x}"))
+        }
+    }
+    s.push('"');
+    s
+}
+fn display(i: usize, k: u32, v: &impl Both) {
+    let json = lit(serde_json::to_vec(v).unwrap());
+    let expected = v.to_string();
+    println!("pub fn test_display{i}() -> bool:\n\tvar buf: FixedArray[u8, 2048]=fixed_new()\n\tlet n=sa_display(kind: {k}, s: {json}, edit dst: buf.as_mut_slice())\n\treturn n=={} and buf.as_slice().eq_at(0, {})\n",expected.len(),lit(expected));
+}
+trait Both: std::fmt::Display + serde::Serialize {}
+impl<T: std::fmt::Display + serde::Serialize> Both for T {}
+fn more() {
+    display(80,6,&serde_json::from_str::<Why>(r#"{"build":{"target":"web","key":"a","previous_key":null,"steps":[{"name":"plan","status":"rebuilt","inputs":[{"file":"hello","range":[1,2,3,4]}],"elapsed_ms":20}]}}"#).unwrap());
+    let mut seed = 0x5eed123456789abcu64;
+    let mut input = vec![
+        "",
+        "+",
+        ".",
+        "3.",
+        "0.0.0",
+        "-1.0",
+        "0001.+fe",
+        "0.00000000000000001",
+        "1.aBcD",
+        "1.0x12",
+        "1.G",
+        "3.+",
+        "18446744073709551616.1",
+        "0.10000000000000000",
+        "1. ",
+        ".1",
+        "0.-1",
+        "+3.F",
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect::<Vec<_>>();
+    for i in 0..24 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let x = match i {
+            0 => 0,
+            1 => u64::MAX,
+            _ => seed,
+        };
+        let y = match i {
+            0 => 0,
+            1 => u64::MAX,
+            _ => seed.rotate_left(13),
+        };
+        let c = checkpoint(x, y);
+        println!("pub fn test_checkpoint{i}() -> bool:\n\tvar buf: FixedArray[u8, 37]=fixed_new()\n\tlet n=sa_checkpoint(turns: {x}, digest: {y}, edit dst: buf.as_mut_slice())\n\treturn n=={} and buf.as_slice().eq_at(0, {})\n",c.len(),lit(&c));
+        input.push(c);
+    }
+    for (i, s) in input.iter().enumerate() {
+        let res = parse_checkpoint(s);
+        let (a, b) = res.unwrap_or((0, 0));
+        println!("pub fn test_parse{i}() -> bool:\n\tvar pair: FixedArray[u64, 2]=fixed_new()\n\tlet ok=sa_parse(id: {}, edit pair: pair.as_mut_slice())\n\treturn ok=={} and pair[0]=={a} and pair[1]=={b}\n",lit(s),res.is_some());
+    }
+    for (i, s) in [
+        r#"{"open":{"url":"/"}}"#,
+        r#"{"press":{"target":"t"}}"#,
+        r#"{"type":{"target":"a","text":"\"ß\n😄"}}"#,
+        r#""back""#,
+        r#"{"scroll":{"target":"t","offset":null}}"#,
+        r#"{"scroll":{"target":"t","offset":"1"}}"#,
+        r#"{"clock":{"by_ms":null}}"#,
+        r#"{"clock":{"by_ms":"10"}}"#,
+        r#"{"deliver":{"ticket":2,"reply":"response 200"}}"#,
+        r#"{"edit":{"token":"t"}}"#,
+        r#"{"style":{"target":"t","property":"w","value":null}}"#,
+        r#"{"style":{"target":"t","property":"w","value":"1"}}"#,
+        r#"{"other":{"kind":"fixture"}}"#,
+    ]
+    .iter()
+    .enumerate()
+    {
+        display(i, 0, &serde_json::from_str::<Input>(s).unwrap());
+    }
+    let h = Handler::Action {
+        name: "edit".into(),
+        at: None,
+    };
+    for (i, v) in [
+        h.clone(),
+        Handler::Lands {
+            target: "id".into(),
+            at: Some("a:1".into()),
+        },
+        Handler::Router,
+        Handler::Absent,
+    ]
+    .iter()
+    .enumerate()
+    {
+        display(20 + i, 1, v)
+    }
+    for (i, v) in [
+        Commit::Accepted,
+        Commit::Refused { cause: "x".into() },
+        Commit::ReplyRefused {
+            cause: "bad".into(),
+        },
+        Commit::Door {
+            verdict: "stale".into(),
+        },
+    ]
+    .iter()
+    .enumerate()
+    {
+        display(30 + i, 3, v)
+    }
+    let w = Written {
+        path: "a".into(),
+        old: None,
+        new: "on".into(),
+        at: Some("line".into()),
+    };
+    display(40, 2, &w);
+    let mount = Mount {
+        site: 13,
+        keys: vec!["x".into(), "y".into()],
+        use_id: Some(4),
+    };
+    let mut turn = Recorded {
+        turn: 2,
+        checkpoint: "at".into(),
+        input: Input::Back,
+        arrival: Some(1.0.try_into().unwrap()),
+        handler: h.clone(),
+        writes: vec![w.clone()],
+        issued: vec![Issued {
+            ticket: 12,
+            method: "GET".into(),
+            url: "/a".into(),
+            target: "q".into(),
+        }],
+        cancelled: vec![2, 3],
+        completed: Some(4),
+        commit: Commit::Accepted,
+        url: "/".into(),
+        revisions: Revisions::default(),
+        mounted: vec![mount.clone(), mount.clone()],
+        unmounted: vec![mount.clone()],
+    };
+    display(41, 4, &turn);
+    let by = Cited::of(&turn);
+    display(42, 5, &by);
+    println!("pub fn test_cite() -> bool:\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=sa_cite(s: {}, edit dst: buf.as_mut_slice())\n\treturn n=={} and buf.as_slice().eq_at(0, {})\n",lit(serde_json::to_vec(&turn).unwrap()),serde_json::to_vec(&by).unwrap().len(),lit(serde_json::to_vec(&by).unwrap()));
+    turn.input = Input::Edit { token: "a".into() };
+    display(43, 4, &turn);
+    for i in 0..5 {
+        let mut cite = by.clone();
+        if i == 4 {
+            cite.input = Input::Other {
+                kind: "restore".into(),
+            }
+        }
+        let how = match i {
+            1 => How::Completed,
+            3 => How::RefusedAtDoor,
+            _ => How::Cancelled,
+        };
+        let settled = (i != 0).then_some(Settled {
+            how,
+            by: cite,
+            because: "ok".into(),
+        });
+        display(
+            50 + i,
+            6,
+            &Why::Request(Requested {
+                ticket: 3,
+                issued: by.clone(),
+                handler: h.clone(),
+                from: None,
+                settled,
+            }),
+        );
+    }
+    for i in 0..2 {
+        display(
+            60 + i,
+            6,
+            &Why::ProvenanceExpired(ProvenanceExpired {
+                ticket: 7,
+                generation: (i == 0).then_some(1),
+                uncertain: i == 1,
+                cap_bytes: 99,
+            }),
+        );
+    }
+    let state = Stated {
+        path: "value".into(),
+        written: Some((by.clone(), w)),
+        launched: None,
+        earlier: vec![by.clone()],
+        declared: None,
+    };
+    display(62, 6, &Why::State(state.clone()));
+    let mut other = state.clone();
+    other.written = None;
+    display(63, 6, &Why::State(other.clone()));
+    let mut excluded = Excluded {
+        declared: None,
+        use_id: Some(1),
+        caller: None,
+        kind: Some("list".into()),
+        at: None,
+        now: Some("empty".into()),
+        reads: vec![state, other],
+    };
+    let mut decl = vec![excluded.clone()];
+    excluded.kind = None;
+    decl.push(excluded);
+    display(
+        64,
+        6,
+        &Why::Absent(Absent {
+            subject: "id".into(),
+            declarations: decl,
+        }),
+    );
+    for i in 0..3 {
+        let mut cite = by.clone();
+        if i == 0 {
+            cite.turn = 0;
+        }
+        display(
+            70 + i,
+            6,
+            &Why::Node(Noded {
+                subject: if i == 0 { "node 7" } else { "title" }.into(),
+                node: 7,
+                mount: mount.clone(),
+                declared: None,
+                mounted: (i != 2).then_some(cite),
+                handler: Some(h.clone()),
+                abandoned_request: Some("4".into()),
+            }),
+        );
+    }
+}
+fn wire<T: serde::de::DeserializeOwned + serde::Serialize>(id: usize, k: u32, s: &str) {
+    let source = lit(s);
+    let expected = serde_json::from_str::<T>(s).map(|v| serde_json::to_vec(&v).unwrap());
+    match &expected {
+        Ok(expected) => {
+            let item = receive::<T>(&mut Cursor::new(s)).unwrap().unwrap();
+            let mut line = Vec::new();
+            send(&mut line, &item).unwrap();
+            assert_eq!(line.last(), Some(&10));
+            assert_eq!(&line[..line.len() - 1], expected, "wire case {id}");
+        }
+        Err(_) => assert!(receive::<T>(&mut Cursor::new(s)).is_err(), "wire case {id}"),
+    }
+    let check = match expected {
+        Ok(v) => format!("n=={} and buf.as_slice().eq_at(0, {})", v.len(), lit(v)),
+        Err(_) => "n == -2".into(),
+    };
+    println!("pub fn test_wire{id}() -> bool:\n\tvar buf: FixedArray[u8, 4096]=fixed_new()\n\tlet n=sa_wire(kind: {k}, s: {source}, edit dst: buf.as_mut_slice())\n\treturn {check}\n")
+}
+fn records() {
+    for (i, s) in [
+        r#"{"op":"url","seq":1}"#,
+        r#"{"seq":42,"op":{"type":{"text":"\u0061","test_id":"id"}}}"#,
+        r#"{"seq":1,"op":{"wait":{"until":{"presented":null},"within_ms":7}}}"#,
+        r#"{"seq":0,"op":{"start_verify":{}}}"#,
+        r#"{"seq":1,"op":{"record":{"since":null}}}"#,
+        r#"{"seq":7,"op":{"mounted":[1,2,3]}}"#,
+        r#"{"seq":22,"op":{"start_verify":{"depth":4294967296}}}"#,
+        r#"{"seq":22,"op": "screenn"}"#,
+        r#"{"seq":-1,"op":"close"}"#,
+        r#"{"seq":1,"seq":1,"op":"url"}"#,
+        r#"{"seq":1}"#,
+        r#"{"op":"url"}"#,
+        r#"{"seq":1,"op":{"wait":{"until":{"settled":1},"within_ms":90000000,"host":"engine"}}}"#,
+    ]
+    .iter()
+    .enumerate()
+    {
+        wire::<Request>(i, 10, s)
+    }
+    for (i,s) in [r#"{"unsaved":0,"refused":1,"unconfirmed":0,"within_ms":99}"#,r#"{"unsaved":0,"refused":1,"unconfirmed":0,"within_ms":99,"unstored_replies":0,"store_close":null}"#,r#"{"unsaved":0,"refused":1,"unconfirmed":0,"within_ms":99,"unstored_replies":2,"store_close":"no"}"#].iter().enumerate(){wire::<Ended>(20+i,49,s)}
+    for (i, s) in [
+        "closed",
+        "out-of-order",
+        "malformed",
+        "unknown-checkpoint",
+        "not-reproduced",
+        "missed",
+        "no-host",
+        "busy",
+        "edit-refused",
+        "invalid",
+    ]
+    .iter()
+    .enumerate()
+    {
+        wire::<Reply>(
+            30 + i,
+            35,
+            &format!(
+                r#"{{"checkpoint":"at","result":{{"Err":{{"message":"why","code":"{s}"}}}},"seq":1}}"#
+            ),
+        );
+    }
+    let handle = r#"{"handle":"1","stage":"read","kind":"x","host":"engine","url":"/","started_at_ms":0,"state":"running","stage_elapsed_ms":18446744073709551615}"#;
+    wire::<WorkHandle>(40, 40, handle);
+    let full = handle.replace(
+        "}",
+        r#","verdict":{"findings":[],"text":"\uD834\uDD1E","result":true}}"#,
+    );
+    wire::<WorkHandle>(41, 40, &full);
+    wire::<WorkHandle>(
+        42,
+        40,
+        &handle.replace("18446744073709551615", "18446744073709551616"),
+    );
+    wire::<WorkHandle>(43, 40, &handle.replace("\"stage\"", "\"lost\""));
+    wire::<WorkHandle>(44, 40, &handle.replace("\"x\"", "false"));
+    wire::<OpenVerdict>(45, 41, r#"{"result":null,"findings":[],"text":"ok"}"#);
+    wire::<OpenVerdict>(46, 41, r#"{"text":"ok","findings":[]}"#);
+    wire::<Answer>(47, 37, &format!(r#"{{"handles":[{handle},{full}]}}"#));
+    wire::<Answer>(
+        48,
+        37,
+        r#"{"edited":{"diff":["x"],"design":"a","host":{},"edit":"b"}}"#,
+    );
+    wire::<Reply>(
+        49,
+        35,
+        r#"{"seq":5,"checkpoint":"ok","result":{"Ok":{"typed":false}}}"#,
+    );
+    wire::<Why>(
+        50,
+        74,
+        r#"{"provenance_expired":{"cap_bytes":100,"ticket":1,"uncertain":false}}"#,
+    );
+    wire::<Why>(
+        51,
+        74,
+        r#"{"provenance_expired":{"cap_bytes":100,"ticket":1,"uncertain":true,"generation":2}}"#,
+    );
+    wire::<OpenVerdict>(
+        52,
+        41,
+        r#"{"result": { "z": [null, 2.5, false], "a": 0, "a": "x" }, "text":"ok", "findings":[]}"#,
+    );
+    let diagnostic = r#"{"message":"oops","class":"usage","severity":"error","id":"abc","related":[],"fixes":[],"doc":"help","consequences":[]}"#;
+    let finding = format!(r#"{{"result":-1,"text":"blocked","findings":[{diagnostic}]}}"#);
+    wire::<OpenVerdict>(53, 41, &finding);
+    wire::<OpenVerdict>(54, 41, &finding.replace("usage", "unknown"));
+    wire::<OpenVerdict>(55, 41, &finding.replace("\"fixes\"", "\"lost_key\""));
+    wire::<OpenVerdict>(56, 41, &finding.replace("\"oops\"", "false"));
+    wire::<OpenVerdict>(
+        57,
+        41,
+        &finding.replace("[]}", &format!("[{diagnostic}]}}")),
+    );
+    wire::<OpenVerdict>(58, 41, r#"[true,"ok",[]]"#);
+    wire::<OpenVerdict>(59, 41, r#"[true,"ok",[],0]"#);
+    wire::<WorkHandle>(60, 40, r#"["h","k","host","/",0,"state","stage",1,null]"#);
+    wire::<WorkHandle>(61, 40, r#"["h","k","host","/",0,"state","stage",1]"#);
+    wire::<OpenVerdict>(
+        62,
+        41,
+        r#"{"result":0,"text":"dup","text":"dup","findings":[]}"#,
+    );
+    wire::<WorkHandle>(63, 40, &handle.replace("\"running\"", "null"));
+    wire::<WorkHandle>(64, 40, &handle.replace("\"stage\"", "\"stage2\""));
+    for (i, line) in [
+        b"".as_slice(),
+        b"true",
+        b"false\n",
+        b"null",
+        b"true false",
+        b"{}\n",
+        b"\"\xff\"",
+        b"not-json",
+        b"[",
+        b" \n",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let mut c = Cursor::new(line);
+        let result = match receive::<serde_json::Value>(&mut c) {
+            Ok(None) => 0,
+            Ok(Some(_)) => 1,
+            Err(_) => -2,
+        };
+        println!(
+            "pub fn test_read{i}() -> bool:\n\treturn sa_receive({})=={result}\n",
+            lit(line)
+        );
+    }
+    let mut dst = vec![];
+    send(&mut dst, &true).unwrap();
+    println!("pub fn test_send() -> bool:\n\tvar dst: FixedArray[u8, 5]=fixed_new()\n\treturn sa_send(value: b\"true\", edit line: dst.as_mut_slice())==5 and dst.as_slice().eq_at(0, {})\n",lit(dst));
+}
+fn constructor() {
+    let r = Refused::new(Code::EditRefused, "reason");
+    println!("pub fn test_refused() -> bool:\n\tvar dst: FixedArray[u8, 6]=fixed_new()\n\treturn sa_refused(code: 8, message: b\"reason\", edit dst: dst.as_mut_slice())=={} and dst.as_slice().eq_at(0, {}) and SA_LONGEST_WAIT_MS=={LONGEST_WAIT_MS}\n",r.code as u32,lit(r.message));
 }

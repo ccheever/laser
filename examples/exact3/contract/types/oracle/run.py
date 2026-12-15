@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import pieces
 import platform
 import re
 import shlex
@@ -11,6 +12,16 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import assembly
+import schema
+import diagnostic_check
+import literal_check
+import shadow_check
+import string_check
+import ph_check
+import rec_check
+
+EXTRA = diagnostic_check.MODULES + literal_check.MODULES + shadow_check.MODULES + string_check.MODULES + ph_check.MODULES + rec_check.MODULES
 
 root = Path.cwd()
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
@@ -20,9 +31,9 @@ work = Path(tempfile.mkdtemp(prefix="ct-", dir=os.environ["TMPDIR"]))
 laser = os.environ["LASER"]
 print(work)
 pin_file = Path(os.environ.get("KPORT", "."))/"compiler-pin"
-pin = pin_file.read_text().strip() if pin_file.is_file() else os.environ.get(
-    "LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
-report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+pin = os.environ.get("K_PIN") or os.environ.get("LASER_PIN") or pin_file.read_text().strip()
+if pin_file.is_file(): assert pin_file.read_text().strip()==pin, "K pin disagrees with environment"
+report = dict(rust_pin=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
               compiler_pin=pin, compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               host=platform.platform(), entry="./check.sh", commands=[])
 stage = report
@@ -37,20 +48,47 @@ def run(*args, cwd=work, reject=False):
         info = info.replace(str(path),key)
     stage["commands"].append(info)
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if bool(p.returncode) != reject:
+    if bool(p.returncode) != reject or (reject and "--json" in args and not p.stdout.lstrip().startswith("{")):
         (work/"failure.log").write_text(info+"\n"+p.stdout)
         print(cmd[:130], p.stdout[-1350:])
         raise RuntimeError(f"unexpected exit {p.returncode}")
     return p.stdout
 
+REFERENCE=("contract-types","contract-syntax","exact-plan","exact-num","exact-route","exact-stdlib")
+archives={}
+search_dirs=set()
+
+def build_reference():
+    # Use only the artifacts Cargo selected for this invocation. Previous
+    # compiler versions and profiles may coexist in the target directory.
+    result=run("cargo","build","--release","--offline","--locked","--message-format=json",
+               *[v for package in REFERENCE for v in ("-p",package)],cwd=rust)
+    archives.clear()
+    search_dirs.clear()
+    required={name.replace("-","_") for name in REFERENCE}
+    for line in result.splitlines():
+        if not line.startswith("{"): continue
+        msg=json.loads(line)
+        if msg.get("reason")!="compiler-artifact": continue
+        name=msg["target"]["name"]
+        for path in map(Path,msg["filenames"]):
+            if path.suffix in (".rlib",".so",".dylib",".rmeta"):
+                search_dirs.add(path.parent)
+            if name in required and path.suffix==".rlib":
+                assert path.is_file() and name not in archives,(name,path)
+                archives[name]=path
+    assert set(archives)==required,required-set(archives)
+
+def external(name):
+    return f"{name}={archives[name]}"
+
 def dependencies():
-    paths = [target/"deps", *sorted(target.glob("build/*/*/out"))]
-    return ["-Ldependency="+str(d) for d in paths if d.exists()]
+    return ["-Ldependency="+str(d) for d in sorted(search_dirs)]
 
 def compile_rust(name, *link):
     run("rustc", "--edition=2021", "-O", "-Clto=thin", "-Cpanic=abort", root/f"oracle/{name}.rs",
         *dependencies(),
-        "--extern", f"contract_types={target}/libcontract_types.rlib",
+        "--extern", external("contract_types"),
         *link, "-o", work/name, cwd=rust)
 
 def lit(data):
@@ -83,12 +121,12 @@ def step(name):
     return stage
 
 def stage_sources():
-    for p in [Path("shared.lsrk"),Path("vendor/base/text.lsrk"),*sorted(Path("lead").glob("*.lsrk"))]:
-        shutil.copy(p,work/p.name)
+    for p in [Path("shared.lsrk"),*sorted(Path("vendor/base").glob("*.lsrk")),*sorted(Path("lead").glob("*.lsrk"))]:
+        (work/p.name).write_text(pieces.source(p))
     (work/"abi").mkdir()
 
 def build_native():
-    for module,archive in [("url","ct"),("frames","frames")]:
+    for module,archive in [("url","ct"),("frames","frames")]+[(m,m) for m in EXTRA]:
         log=run(laser,"build",module+".lsrk","--lean","--release","--emit-abi",work/"abi",
                 "--static-lib",work/f"lib{archive}.a")
         print(log.splitlines()[0])
@@ -97,17 +135,20 @@ def build_only():
     # All data comes from committed K. No fixture, Rust checkout or adapter.
     stage_sources()
     build_native()
-    paths=["text","shared","url","frame","frames"]
-    code="\n".join((work/(name+".lsrk")).read_text() for name in paths)
-    joint=re.sub(r"(?m)^from .*\n","",code)
-    names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",joint)
-    assert len(set(names))==len(names)
-    (work/"ct.lsrk").write_text(joint)
-    print("Production Wasm Lean",verify("ct.lsrk","--target=wasm32"))
-    run(laser,"build","ct.lsrk","--target=wasm32","--lean","--release","-o","ct.wasm")
+    assembly.join(sys.modules[__name__])
 
 def check():
-    run("cargo","build","--release","--offline","--locked","-p","contract-types","-p","contract-syntax",cwd=rust)
+    ctx=sys.modules[__name__]
+    report["inventory"]={p:sha(Path(p)) for p in ("inventory.tsv","GROUPS.tsv","coverage.csv")}
+    assembly.group_checks(ctx)
+    assembly.join(ctx)
+    probe=step("schema_imports")
+    probe.update(schema.probe(ctx))
+    print("Native sibling imports",probe["records"],"records",probe["fields"],"fields")
+    step("reference")
+    report["rustc_version"]=run("rustc","--version",cwd=rust).strip()
+    assert report["rustc_version"].startswith("rustc 1.100.1 "),report["rustc_version"]
+    build_reference()
     stage_sources()
     r = step("rung2")
     test = (src/"url.rs").read_text().split("    #[test]\n")[1].rsplit("}",1)[0]
@@ -149,6 +190,14 @@ def check():
     a,total = map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
     l["native_graph"]=dict(approved=a,residual=total-a)
     print("Native",l["native_graph"])
+    space=step("unicode_whitespace")
+    os.environ["CT_TEXT_ABI"]=str(abi/"text.rs")
+    run("rustc","--edition=2021","-O",root/"oracle/whitespace.rs",
+        "-Lnative="+str(work),"-lstatic=ct","-o",work/"whitespace",cwd=rust)
+    compared,matched=map(int,run("./whitespace").split())
+    assert (compared,matched)==(1112064,25)
+    space.update(scalars=compared,white_space=matched,differences=0)
+    print("Unicode whitespace",compared,"scalars",matched,"members")
     w = step("wasm32")
     joined = (work/"text.lsrk").read_text()+Path("shared.lsrk").read_text()
     joined += re.sub(r"(?m)^from .*\n","",code)+"\n"+tests
@@ -159,21 +208,30 @@ def check():
     assert w["passed"]==verdict["passed"]
     print("Wasm",w["passed"])
     assert Path("oracle/url.tsv").read_text()==vectors
-    report["hashes"]={str(p):sha(p) for p in [Path("shared.lsrk"),Path("lead/url.lsrk"),Path("oracle/url.tsv")]}
+    report["hashes"]={str(p):sha(p) for p in [Path("shared.lsrk"),Path("lead/url.lsrk"),Path("oracle/url.tsv"),Path("oracle/whitespace.rs")]}
     import frame_check
     frame_check.check(sys.modules[__name__])
     for name in ["lead/frame.lsrk","lead/frames.lsrk","oracle/frame.tsv"]:
         report["hashes"][name] = sha(Path(name))
+    diagnostic_check.check(ctx)
+    literal_check.check(ctx)
+    shadow_check.check(ctx)
+    string_check.check(ctx)
+    ph_check.check(ctx)
+    rec_check.check(ctx)
     from integrate import integrate
     integration = step("rung3")
-    integration["bypassed"]=["src/url.rs","src/frame.rs","src/frames.rs"]
+    integration["bypassed"]=["src/url.rs","src/frame.rs","src/frames.rs"]+[f"src/{m}.rs" for m in EXTRA]
     bindings()
     integrate(run,rust,root,work,integration)
     inputs = [src/f for f in ["url.rs","frame.rs","frames.rs","lib.rs","scope_tests.rs"]]
+    inputs.extend(src/(m+".rs") for m in EXTRA)
     inputs.append(rust/"contract/lower/src/fetches.rs")
     report["rust_inputs"]={str(p.relative_to(rust)):sha(p) for p in inputs}
     for p in [Path("vendor/base/text.lsrk"), *sorted(Path("oracle/adapter").glob("*.rs"))]:
         report["hashes"][str(p)]=sha(p)
+    assert sha(Path(laser))==report["compiler_sha256"],"K compiler changed during check"
+    if pin_file.is_file(): assert pin_file.read_text().strip()==pin, "K pin changed during check"
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 def bindings():
@@ -183,12 +241,15 @@ def bindings():
         for mod in ["frame","frames"]:
             code+=f'pub mod {mod} {{ include!("abi/{mod}.rs"); }}\n'
         libraries+=["-lstatic=frames"]
+    for mod in EXTRA:
+        code+=f'pub mod {mod} {{ include!("abi/{mod}.rs"); }}\n'
+        libraries+=["-lstatic="+mod]
     (work/"ffi.rs").write_text(code)
     run("rustc","--edition=2021","-O","--crate-name","ct_ffi","--crate-type=rlib",
         work/"ffi.rs","-Lnative="+str(work),*libraries,"-o",work/"libct_ffi.rlib",cwd=rust)
 
 def bench():
-    run("cargo","build","--release","--offline","--locked","-p","contract-types","-p","contract-syntax",cwd=rust)
+    build_reference()
     stage_sources()
     build_native()
     bindings()
@@ -202,26 +263,30 @@ def bench():
     print(run("./bench"),end="")
     print(run("./bench","frame"),end="")
 
+    diagnostic_check.bench(sys.modules[__name__])
+    literal_check.bench(sys.modules[__name__])
+    shadow_check.bench(sys.modules[__name__])
+    string_check.bench(sys.modules[__name__])
+    ph_check.bench(sys.modules[__name__])
     integrated_bench()
 
 def integrated_bench():
     from integrate import overlay
     shadow = overlay(run, rust, root, work)
     crates = ["contract-syntax","exact-num","exact-route","exact-plan","exact-stdlib"]
-    run("cargo","build","--release","--offline","--locked","-p","contract-types",
-        *[arg for c in crates for arg in ("-p",c)],cwd=rust)
     libs = [c.replace("-","_") for c in crates]
-    external = [arg for c in libs for arg in ("--extern",f"{c}={target}/lib{c}.rlib")]
+    linked = [arg for c in libs for arg in ("--extern",external(c))]
     lib=work/"libadapted_types.rlib"
     run("rustc","--edition=2021","--crate-type=rlib","--crate-name","adapted_types",
         "-O","-Ccodegen-units=1","-Cpanic=abort","-Cembed-bitcode=yes","-Cdebug-assertions=no",
-        shadow/"contract/types/src/lib.rs",*dependencies(),*external,
+        shadow/"contract/types/src/lib.rs",*dependencies(),*linked,
         "--extern",f"ct_ffi={work}/libct_ffi.rlib","-o",lib,cwd=rust)
-    args=["-Ldependency="+str(work),"--extern",f"adapted_types={lib}",*external[:2]]
+    args=["-Ldependency="+str(work),"--extern",f"adapted_types={lib}",*linked[:2]]
     compile_rust("checker",*args)
     summarize("checker-actions-32",run("./checker"),64)
     compile_rust("checker",*args,"--cfg","trace")
     print(run("./checker"),end="")
+    rec_check.bench(sys.modules[__name__],args)
 
 def summarize(name,samples,count=65536):
     from random import Random

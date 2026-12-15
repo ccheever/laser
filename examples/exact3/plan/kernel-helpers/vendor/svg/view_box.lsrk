@@ -1,0 +1,51 @@
+fn svg_no_box() -> SvgBox:
+	return SvgBox(x: 0.0,y: 0.0,width: 0.0,height: 0.0,ok: false)
+
+@export_abi
+fn svg_parse_view_box(s: Slice[u8]) -> SvgBox:
+	certify no_alloc
+	if not num_utf8(s): return svg_no_box()
+	var p: u32=0
+	var values: FixedArray[f32,4]=fixed_new()
+	for j in 0..<4:
+		let t=svg_word(s:,i: p,unicode: false)
+		let n=svg_number(s:,lo: t.lo,hi: t.hi)
+		if not n.ok or (j>=2 and n.value<SVG_ZERO): return svg_no_box()
+		values[j]=n.value
+		p=t.hi
+	let rest=svg_word(s:,i: p,unicode: false)
+	if rest.lo!=s.len: return svg_no_box()
+	return SvgBox(x: values[0],y: values[1],width: values[2],height: values[3],ok: true)
+
+fn svg_contains(s,word: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		if svg_equal(s:,i:,word:): return true
+	return false
+
+@export_abi
+fn svg_view_box_transform(v: SvgBox,s: Slice[u8],width,height: f32) -> SvgAffine:
+	certify no_alloc
+	if not num_utf8(s): return svg_no_matrix()
+	if not v.ok: return svg_identity()
+	if v.width<=SVG_ZERO or v.height<=SVG_ZERO: return svg_no_matrix()
+	let first=svg_word(s:,i: 0,unicode: true)
+	let second=svg_word(s:,i: first.hi,unicode: true)
+	let tail=s.tail(first.lo)
+	let align=tail.take(first.hi-first.lo)
+	let slice=second.hi-second.lo==5 and svg_equal(s:,i: second.lo,word: b"slice")
+	var x=width/v.width
+	var y=height/v.height
+	if align.len!=4 or not svg_equal(s: align,i: 0,word: b"none"):
+		if (slice and x<=y) or (not slice and x>=y) or x!=x: x=y
+		y=x
+	var m=svg_scale(x:,y:)
+	m.e= -v.x*x
+	m.f= -v.y*y
+	let dx=width-v.width*x
+	let dy=height-v.height*y
+	let two: f32=2.0
+	if align.len==0 or svg_contains(s: align,word: b"xMid"): m.e=m.e+dx/two
+	else if svg_contains(s: align,word: b"xMax"): m.e=m.e+dx
+	if align.len==0 or svg_contains(s: align,word: b"YMid"): m.f=m.f+dy/two
+	else if svg_contains(s: align,word: b"YMax"): m.f=m.f+dy
+	return m

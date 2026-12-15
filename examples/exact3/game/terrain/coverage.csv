@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/terrain/src/lib.rs,510,src,complete,3,terrain.lsrk shader.lsrk,K renderer requests and payloads. WGPU road and Foliage readbacks passed
+game/terrain/src/road.rs,147,src,complete,3,road.lsrk shader.lsrk,Road math and shader data. Signed zero by bits and NaN by class
+game/terrain/tests/terrain.rs,289,test,replayed,3,oracle/vectors.rs oracle/private.rs,All inputs through adapter. Warm road pixel checked

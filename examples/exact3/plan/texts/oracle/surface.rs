@@ -47,7 +47,36 @@ fn emit<const N: usize>(s: &str, args: &[(&str, ())]) -> [u8; N] {
     product(&data);
     data
 }
+fn borrow(issue: Undeclared) {
+    let (tag, slots) = match &issue {
+        Undeclared::Name { argument, surface } => (1, [argument.as_str(), surface.as_str()]),
+        Undeclared::Arity { surface, .. } => (0, [surface.as_str(), ""]),
+    };
+    let index = slots
+        .iter()
+        .position(|s| std::ptr::eq(*s, issue.surface()))
+        .unwrap();
+    vector(22, &[tag], &[index as u8]);
+}
 pub fn harvest() {
+    borrow(Undeclared::Name {
+        surface: "dice".into(),
+        argument: "extra".into(),
+    });
+    borrow(Undeclared::Name {
+        surface: "é".into(),
+        argument: "é".into(),
+    });
+    borrow(Undeclared::Arity {
+        surface: "के".into(),
+        passed: usize::MAX,
+    });
+    vector(23, &[], MARKER);
+    emit::<{ record_len("", &[("", ())]) }>("", &[("", ())]);
+    emit::<{ record_len("a\0b", &[("a", ()), ("b", ()), ("c", ()), ("d", ())]) }>(
+        "a\0b",
+        &[("a", ()), ("b", ()), ("c", ()), ("d", ())],
+    );
     const F: &[(&str, ())] = &[("count", ()), ("session_carry", ())];
     const A: &[(&str, ())] = &[("count", ()), ("extra", ())];
     const U: &[(&str, ())] = &[("énergie", ()), ("नमस्ते", ()), ("_x1", ())];
@@ -59,6 +88,9 @@ pub fn harvest() {
     emit::<{ record_len("wörld", U) }>("wörld", U);
     let padded = [b"\x7fELF padding".as_slice(), &record, b"tail\0\0"].concat();
     product(&padded);
+    // A malformed duplicate fails at its bad field before conflict detection.
+    product(&[record.as_slice(), MARKER, b"dice\0bad name\0\0"].concat());
+    product(&[record.as_slice(), MARKER, b"dice\0"].concat());
     product(&[padded.as_slice(), &empty, &record].concat());
     product(b"no records here");
     product(&[record.as_slice(), &other].concat());
@@ -104,6 +136,8 @@ pub fn harvest() {
     b.surface("chart", &[("series", one)]);
     compare(&b, &record);
     compare(&b, &all);
+    b.surface("still", &[("extra", one)]);
+    compare(&b, &[record.as_slice(), &empty].concat());
     b.surface("dice", &[("more", one), ("also", one)]);
     compare(&b, &record);
     let mut b = PlanBuilder::new(0, 0);

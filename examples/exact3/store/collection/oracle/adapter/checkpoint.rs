@@ -18,15 +18,11 @@ pub struct Checkpoint {
 }
 impl Checkpoint {
     pub fn new(id: u64, page: u32, next: bool, rows: [u8; 32]) -> Self {
-        Self {
-            id,
-            page,
-            next,
-            rows,
-            private: [0; 3],
-        }
+        let mut state = [0; 8];
+        assert!(k::col_checkpoint_new(id, page, next, &mut state).unwrap());
+        Self::unpack(state, rows)
     }
-    fn words(&self) -> [u64; 8] {
+    pub(super) fn words(&self) -> [u64; 8] {
         let [offset, active, staging] = self.private;
         [
             self.id,
@@ -39,7 +35,7 @@ impl Checkpoint {
             0,
         ]
     }
-    fn unpack(w: [u64; 8], rows: [u8; 32]) -> Self {
+    pub(super) fn unpack(w: [u64; 8], rows: [u8; 32]) -> Self {
         Self {
             id: w[0],
             page: w[1] as u32,
@@ -67,7 +63,7 @@ impl Checkpoint {
         k::col_target(self.active(), self.private[2] as u32).unwrap()
     }
     pub(super) fn reloaded(self) -> bool {
-        self.target() != 0
+        k::col_reloaded(self.active(), self.private[2] as u32).unwrap()
     }
     pub(super) fn read(bytes: &[u8]) -> Result<Self, Refusal> {
         let mut w = [0; 8];

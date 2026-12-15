@@ -14,11 +14,14 @@ The local core projection in components.lsrk and world.lsrk covers handles,
 poses, shear matrices, extents, optional offsets and layers. The caller
 must supply changes. Only the actual engine knows its revision stream,
 registration, store identity, save schema and rollback semantics.
-The current core snapshot has no World or EngineKey implementation.
+The merged core World has roll methods and a specialization for empty
+bundles and Transform. Its registry resolves slots. This still leaves
+the typed spatial columns, propagation, EngineKey and Sim lifecycle
+outside this implementation.
 vendor/data holds the unchanged text and SipHash modules from game/data.
 The snapshot file names the source tree by its Git object ID. The
 simulation supplies world rolls, propagation and the final world hash.
-The digest entry point receives the recorded word stream. Independently,
+The portable digest entry point receives the recorded word stream. Independently,
 the script replay checks every hunter and survey result including order
 and floating-point bits in K.
 
@@ -105,8 +108,8 @@ fallback test added 10420 requests from four snapshots. Only answer
 equality is established. The test's work-sharing assertion applies to
 the Rust oracle.
 
-The main native build has 314 approved and 151 residual sites. The
-portable geometry build has 411 approved and 5 residual, the digest
+The initial native build had 314 approved and 151 residual sites. The
+initial portable geometry build had 411 approved and 5 residual, the digest
 78 approved and 15 residual, and the example helpers 65 approved and
 38 residual. The checks retain runtime guards for residual sites.
 The updated workaround list confirms the edit Arena binding problem.
@@ -133,3 +136,222 @@ Renaming that local to sink passed all 17 checks. The aggregate checks
 are 150 world and graph tests, 226 portable tests, 60 script ticks, one
 digest, 40 additional tests, 17 narrowing calls, two example tests and
 four membership traces. The mutation controls repeat a subset.
+
+## Persistent overlap grid
+
+Each node carries an offset, length and capacity. A capacity check
+precedes deletion of any old edge. Reusing segments and asking the
+caller to resize on demand makes the graph persist across calls without
+exporting an Arena. Queries scan the live rows in index order. This
+costs more on sparse grids and can retain abandoned segments until
+drop. The caller supplies zeroed backing and invokes the visitor.
+
+The separate-call trace matched the batch oracle and the public Rust
+adapter reproduced the complete captured file. The two graph tests
+also exercised short loans, invalid bounds, overflow, generation changes,
+cloning and removal. The removal and exact-credit mutations both failed.
+The full spatial and steer suites passed. A supplementary physics-2d
+run failed in earlier_rows.rs:48. Stock Rust failed the same case with
+the same first difference. The rest of this optional suite is reported
+in the lane report. Set CHECK_PHYSICS=1 to include it.
+
+```
+raw_worlds_continue_as_the_earlier_tree_stepped_them
+left:  resting reserved [0, 1] Invalid("reserved_body_flags") ...
+right: resting reserved [0, 1] 857c737db5c9ef56 ...
+```
+
+## Member protocol
+
+The reader requires a real borrow of each run. The caller retains its
+Vec backing. K requests masks by position, chooses insertion offsets,
+spare reuse and capacities, plans all movement callbacks and computes
+the accounting record. A K heap permutation orders the diagnostic
+listing. The standalone packed version retains all storage inside K.
+The unchanged private tests and public suites passed through the live
+adapter. The reference has direct access to capacity in these tests.
+
+A reversal of the directory comparison survived the first four controls
+(`4/4 passed`). Searching and inserting in consistently reversed order
+preserved layer unions. The new private invariant checks both insertion
+positions beside one existing mask. It rejects the reversal with
+`FAIL test_space_member_callbacks: pilot=Ok(10)`. Suppressing the shift
+source increment fails at step 1. The protocol now passes five tests and
+rejects five membership mutations.
+
+## Live cell directory
+
+The persistent path uses two u64 words per sparse slot and one per
+dense slot. It reuses addresses of retired cells. The caller supplies
+the key and a possible free place. K chooses placement, closes probe
+gaps, computes the dense bounds with hysteresis, masks slots and
+advances a row cursor. A separate oracle built with the source cells
+and members modules recorded 80 additions and removals across growth
+thresholds, reuse, tile order, dense layout and a final sorted walk.
+Changing the growth test by one slot failed at step 108 in the trace.
+The unmodified debug spatial and steering suites passed. The registry
+of Rust Members remains borrowed through the adapter. The maximum
+size of one flattened buffer is u32 words.
+
+## Updated audit and integration
+
+The second compiler update is 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe.
+Rust reports 1.100.1. Neither crate appeared in the shared silent-findings
+list. A local check still rejects unresolved calls and duplicate names in
+the actual joined sources. It also checks for the previously unsafe needle,
+arena and slice patterns. The benchmark point arithmetic now binds the
+binary32 scalar before multiplication. Inputs at 999, 63999 and both ends
+of a small lattice supplement the first 512. Portable builds set an 8 MiB
+stack. Both standalone libraries built with no path to the Rust reference
+and with the system archiver.
+
+The current native library has 889 approved sites and 617 residual sites.
+The portable geometry module now has 411 of 417 approved, the Wasm digest
+85 of 102, the example helpers 118 of 217 and the member trace 112 of
+248. Residual sites retain runtime checks. The record import restriction
+still requires joining these fields and value-returning calls in one unit.
+
+### Search and nearest selection
+
+K advances inclusive ranges, skips the interior of a shell, orders jobs
+by signed coordinates and unsigned request index, dispatches each
+lookup, and carries forward the previous ray stretch. The oracle extracts
+the private Rust ring and walk code and records keys and spans in order.
+All 96 shells and 48 ray walks agreed. Mutations to the inner radius,
+speed and exact budget were detected.
+
+The live front uses two u64 words per pick, a max heap of candidate
+distances and a value record per request. The host lends backing slices.
+Insufficient credit returns the unchanged logical state plus a grow
+request. The private replay checked exact work, bounds, tie counts and
+the widened binary32 cutoff after each of 768 offers across all 32
+combinations of flags. The retries and four source mutations were also
+checked. Factoring the insertion loop out of the finish operation
+resolved this verifier diagnostic without changing the cut or sort.
+
+```
+Lean certify gate failed on spatial (580 residual site(s)): function 206 failed Lean cutpoint check
+```
+
+The live revision plan chooses clean, rebuild, marked or changed-only.
+The engine provides its actual revision equality and typed marks. K
+sorts and deduplicates those marks and selects the row edit. In-place
+heapsort also replaces the caller's result grouping and per-group sorts.
+It can cost more comparisons on wide batches. Filter, update and order
+mutations each failed the new replay. The separate packed API remains a
+different implementation. Its counts on the same requests may differ.
+
+### Fixtures and tests
+
+The timing fixture is embedded as K bytes. Integer significand scaling
+and round-to-even formatting matched 72 complete lines, including the
+header, unknown UTF-8 cells, specials, negative zero and exact halfway
+values. Every line was retried after a one-byte shortage. The ratio
+checks still use 183 observations. The independent integer distance
+oracle now uses twenty 32-bit words. Multiplication needs only a 64-bit
+accumulator. The native adapter reran the nine original extreme cases
+after the stock suite, with the integer reference operations in K.
+
+The swarm uses the math snapshot named in vendor/math/SNAPSHOT for
+sine and cosine. The engine supplies addressed rolls and implements the
+Game callbacks, Sim and propagation. K computes spawn values, movement,
+parent and replacement choices, survey requests, answer hashes and the
+terminal line. The two runs captured 830 spawns, 1200 hunter updates
+and 2400 moves. Both host-bound K runs reproduced the original digests,
+0xb69420f927aa4289 normally and 0x6ee0e6856dc113b2 under AxisBox.
+The native example reproduced stdout byte for byte. Wasm still needs
+the stream and cannot run the whole simulation by itself.
+
+The layer and batch harness reads the actual engine mark stream after
+the removal and two edits to a surviving row. It records the ordered
+operands of the original answer and lookup-count comparisons, including
+the debug failures. The edge harness also records fallback use. The
+empty-bound seed raises the original panic before the comparison, so
+a private K check inspects the refused status. In the additional driver,
+13 debug cases repeat with generated K comparison bindings. They use
+the original spatial engine and are separate from the primary run
+through the K spatial adapter. No synthesized failure counts substitute
+for the reference test outcomes.
+
+The earlier parse errors for reserved local names also occurred while
+adding the new routines. The source audit caught a duplicate ordinal
+helper, so both users now call the original. A first script used an empty
+array under Bash 3 nounset and stopped with `flags[@]: unbound variable`.
+The common overflow-check flag now initializes the array in both modes.
+
+## Independent mutation sample and root comparison
+
+The audit used kmutate with seed 1 and up to three faults on each of
+29 top-level modules including the root test driver. The declaration
+file has no applicable changes. The initial sample selected 84 changes.
+The 25 that passed the selected captured traces all failed after the
+private boundary checks were added. This is a sample. It excludes the
+unchanged dependency snapshots. The normal gate now checks the new
+17 cases and repeats the root scheduling mutation explicitly. The
+kmutate figures overlap the deliberate mutations and are reported
+separately. The first pass used focused cases. The supplied rerun
+script runs the boundary suite first and retains the full sample
+of captured queries for modules without a dedicated trace.
+
+The first launch without the clang shim failed its unchanged-copy
+control. No result from that launch counts. One mutated unlink omitted
+the next member's back link. The long traversal stopped making progress
+and I stopped its two compiled processes. A new two-member test inspects
+the surviving link, head and occupancy before another traversal. On a
+fresh sweep all three edits to members.lsrk were refused, including that
+one. Other direct checks include dense layout and tie order, generation
+mismatch, mask changes that preserve a cell span, truncated lengths on
+only one side, equality at the upper squared neighbour, and a zero-radius
+ball that must round outward.
+
+The private edge schedule now compares all five expected bit patterns.
+The first formula for the powers of two caused the following diagnostic.
+
+```
+error: wasm32 Lean certify gate failed (411/418 sites Lean-certified)
+```
+
+Writing the five binary64 reference words directly fixed the gate.
+All 226 portable tests passed again on Wasm and on the three native
+arms. The extra calibration compares the corrected K root with libm
+0.2.16 for 200000 positive normal inputs and their 200000 rescaled
+significands. Rust's platform sqrt on Darwin arm64 differed from libm
+on zero inputs, with maximum distance zero ULP. The estimate uses the
+same f64_sqrt intrinsic as the shared libm implementation for these
+positive finite inputs. The integer correction determines the result.
+
+## Clean archive audit
+
+The complete check on a clean archive passed 665 three-arm cases,
+52 deliberate runtime mutations, 227 Wasm checks and 201 integration
+tests. Steering ignored two measurement cases. The 13 comparison
+repeats are recorded separately. The native library also built with
+RUST_TREE unset. The SHA-256 manifests of the archived crate matched
+before and after the runs. Cargo reported artifact locations in JSON.
+The linker workaround is Darwin-only. The available host was Darwin
+arm64, so Linux x86-64 has no local result.
+
+The expanded boundary suite passed 22 cases on another clean archive,
+bringing the three-arm total to 668. This adds three tests beyond the
+full run. They exercise quotient rounding and carry in the turn helper,
+UTF-8 validation and exact copy capacity, and a partial digest word
+followed by a string. The earlier two new cases exercise invalid query
+precedence, malformed frame lengths and the first unpublishable answer.
+The root schedule fault still failed after the extension. The main and
+updated archives have identical K implementations.
+
+The capture harness now checks widths before conversion. An initial
+bracket error in capture.rs caused an unexpected closing delimiter at
+line 35. After correction, the main, extra, large, fallback, table,
+round, meter and layer comparison inputs matched the clean run byte
+for byte. Removing two obsolete patch sections also left the resulting
+adapter sources byte-identical. Geometry results distinguish signed
+zeros and compare NaNs by class.
+
+The final kmutate sample used seed 1 with a maximum of three mutations
+per file on all 29 local modules and four dependency files. The two
+type-only files offered no mutations. All 93 seeded faults were refused,
+with zero timeouts. Eight initial survivors in the dependency snapshots
+were refused after the new turn, text and digest cases. No snapshot
+implementation changed. This sample is separate from the 52 deliberate
+runtime mutations and does not exhaust all possible edits.

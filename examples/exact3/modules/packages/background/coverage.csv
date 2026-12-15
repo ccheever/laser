@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/packages/background/src/lib.rs,515,src,complete,3,lib.lsrk redirect.lsrk schema.lsrk wire.lsrk reducer.lsrk,Runtime schema and grant checks plus reducer success and panic replay
+modules/packages/background/src/native.rs,395,src,complete,3,native.lsrk door.lsrk wire.lsrk,346 host commands including door continuations and teardown with external leases
+modules/packages/background/src/swift_tests.rs,541,test,untouched,0,,Two ignored Swift runtime probes require macOS with xcrun
+modules/packages/background/src/tests.rs,1416,test,replayed,3,oracle/vectors.rs oracle/doors.rs oracle/source.rs,Nine unmodified Linux tests and 288 source searches. macOS typecheck gated

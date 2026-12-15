@@ -12,15 +12,25 @@ research and exclude it from the integrated link. No second types file.
 `shared.lsrk` v1 SHA-256
 `04a7aead15ac206861c8bc352bba5c153bf6e5a1ef058442467da14e65c40885`
 is the only source of flex exchange records and tagged unions. It has no
-functions. Stage as siblings for native builds. For example,
-`from "shared.lsrk" import FxTarget, FxResolution`. A native consumer
-can manipulate these integer records locally. The current compiler still
-restricts calls across files to scalars and slices. Join functions taking,
-editing or returning records, sums or arenas, the nested La types, owner
-implementations with their methods, and single-file test and Wasm inputs.
+functions. Stage shared.lsrk unchanged as a sibling for native consumers.
+Use direct imports such as `from "shared.lsrk" import FxTarget, FxResolution`
+and omit --target. The native build and three-arm tests can import all
+30 records, including all 287 fields. See [the probe](oracle/schema.py).
+Keep a record and its operations in the consumer if its callers use scalars
+or slices. Join a producer with any caller passing, editing or returning
+a record across the call. Join nested La types, owners and their callers.
+Explicit targets, including Wasm, require a standalone source. The root
+checks both an imported native build and the joined targets.
+
+Distribution calls base_round. For native imports append the unchanged
+vendor/base/libm/integral.lsrk to core/distribution.lsrk before staging
+that consumer beside shared.lsrk. A cross-module call to the math
+function blocks certify no_alloc on 378c10b8. Retain both annotations.
+For a joined build the vendor list includes integral.lsrk once.
+
 Include each dependency once, in order
 
-1. vendor/layout/api/shared.lsrk, vendor/layout/unit/{types,lib,distribution}.lsrk
+1. vendor/base/libm/integral.lsrk, vendor/layout/api/shared.lsrk, vendor/layout/unit/{types,lib,distribution}.lsrk
    as needed, then API core in its PLAN order and required API or block services.
    Omit unused functions. Use base snapshot 002 where needed.
 2. shared.lsrk once, then groups in the table order. Strip only imports
@@ -28,6 +38,13 @@ Include each dependency once, in order
    owner entry points independently. No process-global stores.
 3. The chosen test or adapter exports. Compare replay and adapter behavior
    before replacing a stand-in.
+
+The combined driver reads GROUPS.tsv in order. In each group put one
+relative production filename per line in SOURCES, in dependency order.
+A target-specific SOURCES.wasm32 or SOURCES.native64 takes precedence.
+Without a manifest the driver uses sorted K files outside oracle, tests,
+fixtures and vendor, omitting test and bench modules. Exclude stand-ins
+from the production list. Only list files inside your own group.
 
 Use Fx types, fx_ functions, FX_ constants, test_fx_ tests. Unless named
 below, use fx_module_function or fx_receiver_method in snake case with Rust
@@ -39,24 +56,30 @@ yield are different outcomes.
 
 ## One writer per group
 
+[GROUPS.tsv](GROUPS.tsv) gives the full paths for the coordinator. Each
+row can start standalone differential work. The needs column orders the
+local groups for integration. Upstream prerequisites are in the table
+below. See [lead notes](LEAD-NOTES.md) for the core that has landed.
+
+The lead completed geometry, alignment and distribution in core. Geometry is the common prerequisite for item, fast, measure,
+layout and support. Layout owns resume and frame owns the edge fixtures.
+All nine groups can start from this frozen interface.
+
 Paths under layout/flex/src omit .rs. Outside src the path starts with tests
 or examples. This is integration order. Groups can start differential work
 independently against recorded inputs. API prerequisites follow layout/api/PLAN.md.
 
 | Writer | Rust files | Needs | K interface |
 |---|---|---|---|
-| core (lead) | alignment, distribution | unit raw scalars | fx_justify, fx_lines, fx_cross_packing(keyword, reverse) return packing u32. fx_before(pack, index, count, free), fx_share_prefix(free, index, count, reverse), fx_cross_offset(alignment, reverse, free) return i64. fx_static_alignment(pack, flex_reverse, reverse) returns La tag. fx_factor(v f32) returns f64. fx_target(base, low, high, grow, shrink) takes raw i32 and two u32 words. fx_hypothetical(t), fx_next(edit shares, weight, through), fx_start(capacity, growing), fx_run(edit s, edit rows, credit, edit progress) use FxTarget, FxShares, FxResolution, Slice[FxTarget] and FxProgress. |
-| geometry | geometry | API lengths, ratio | fx_unit, fx_physical, fx_axis_sides, fx_dimensions, fx_physical_size, fx_align, fx_cross_alignment(parent, item, cross) returning FxAlignment, fx_solver. FxBoxMetrics and FxContainer constructors, clamp, transfer, basis, point and sides. FxSourceOrder push_back/pop_front. |
-| item | item, item_tests | geometry, API lengths, tree, graph | fx_intrinsic_input and FxItem new, supply_content, target, fit/content/layout questions, read_content, stretch and baseline operations. fx_child_answer, natural height/width checks, fragment matches and overflow tests. |
-| fast | fast_path, tests/fast_path_equal.rs | core, geometry, item | fx_in_flow, FxAdmission new/item/finish, FxBases add/exit, FxStack new/step over FxTarget rows. fx_diagnose_fast_path_exit(tree, node, space) returns FxExit. Supply property text lookup. Test patch and custom-solver cases again when linked. |
-| measure | intrinsic, tests/support/questions.rs | geometry, item, fast | fx_intrinsic_new(node, input, ctx, children) and fx_intrinsic_step(edit state, ctx) return initialized FxIntrinsic or diagnostic and LaStepResult respectively. |
-| resume | resume | core, geometry, API lists, observe, graph | fx_column, fx_resume_item, fx_contained, FxResume new/check/place/finish. FxResumeResult status 0 restart, 1 more, 2 completed. Check appends keys to FxSourceOrder. |
-| layout | layout, layout/cold, tests/support/captures.rs | preceding groups, API jobs, graph, views, block positioned | FxLayout new_with_scratch, step(edit layout, edit ctx, parent, edit budget, limit), take_scratch, release. Own both sides of hot/cold transitions including restart and positioning. Return LaStepResult. |
-| support | simple_inline/support, simple_inline/abs | core, geometry, API leaf, tree, graph | FxSimpleItem, FxSimpleLine, FxContainerMetrics, FxPrebuilt set/take/release. fx_resolve_line_flex, fx_validate_flex_children, fx_measure_leaf_cross, fx_child_layout_space, fx_simple_max_content_width, fx_place_simple_abs_children, fx_solve_abs_only_flex. Keep mutually dependent subtree checks together. |
+| core (done) | alignment, distribution, geometry | unit, API lengths and ratio | fx_justify, fx_lines, fx_cross_packing(keyword, reverse) return packing u32. fx_before(pack, index, count, free), fx_share_prefix(free, index, count, reverse), fx_cross_offset(alignment, reverse, free) return i64. fx_static_alignment(pack, flex_reverse, reverse) returns La tag. fx_factor(v f32) returns f64. fx_target(base, low, high, grow, shrink) takes raw i32 and two u32 words. fx_hypothetical(t), fx_next(edit shares, weight, through), fx_start(capacity, growing), fx_run(edit s, edit rows, credit, edit progress) use FxTarget, FxShares, FxResolution, Slice[FxTarget] and FxProgress. fx_unit, fx_physical, fx_axis_sides, fx_dimensions, fx_physical_size, fx_align, fx_cross_alignment(parent, item, cross) returning FxAlignment, fx_solver. FxBoxMetrics and FxContainer constructors, clamp, transfer, basis, point and sides. FxSourceOrder push_back/relocate/pop_front. |
+| item | item, item_tests | core, API lengths, tree, graph | fx_intrinsic_input and FxItem new, supply_content, target, fit/content/layout questions, read_content, stretch and baseline operations. fx_child_answer, natural height/width checks, fragment matches and overflow tests. |
+| fast | fast_path, tests/fast_path_equal.rs | core, item | fx_in_flow, FxAdmission new/item/finish, FxBases add/exit, FxStack new/step over FxTarget rows. fx_diagnose_fast_path_exit(tree, node, space) returns FxExit. Supply property text lookup. Test patch and custom-solver cases again when linked. |
+| measure | intrinsic, tests/support/questions.rs | core, item, fast | fx_intrinsic_new(node, input, ctx, children) and fx_intrinsic_step(edit state, ctx) return initialized FxIntrinsic or diagnostic and LaStepResult respectively. |
+| layout | resume, layout, layout/cold, tests/support/captures.rs | core, item, fast, measure, API jobs, lists, observe, graph, views, block positioned | fx_column, fx_resume_item, fx_contained, FxResume new/check/place/finish. FxResumeResult status 0 restart, 1 more, 2 completed. Check appends keys to FxSourceOrder. FxLayout new_with_scratch, step(edit layout, edit ctx, parent, edit budget, limit), take_scratch, release. Own both sides of hot/cold transitions including restart and positioning. Return LaStepResult. |
+| support | simple_inline/support, simple_inline/abs | core, API leaf, tree, graph | FxSimpleItem, FxSimpleLine, FxContainerMetrics, FxPrebuilt set/take/release. fx_resolve_line_flex, fx_validate_flex_children, fx_measure_leaf_cross, fx_child_layout_space, fx_simple_max_content_width, fx_place_simple_abs_children, fx_solve_abs_only_flex. Keep mutually dependent subtree checks together. |
 | patch | simple_inline/patch | support, API observe, lists, txn | fx_resolve_flex_child_container, fx_flex_prev_keep_serial, fx_record_flex_child_obs, fx_try_patch_prev_flex returning FxColdResult. Own row wrap and column patch drafts. |
 | simple | simple_inline | core, support, patch, API jobs | fx_try_answer_simple_flex(kind, ctx, edit cold, edit budget) and fx_solve_child_container. Drive FxChildRequest from support or patch via bounded child stack. Return FxColdResult. |
-| frame | lib, tests/flex_parity.rs, tests/support/mod.rs | layout, measure, resume, simple | FxFrame construction, factory variants, registration, step, pool and cold hooks in README. Exercise complete trees, receipts, cancellation and repeated polls. |
-| edges | examples/share_edges.rs, tests/share_edges.rs | frame | fx_edges_differing(table UTF-8), fx_edges_moved, fx_edges_main. Run both factories on 577 lines and the altered row, including Wasm. |
+| frame | lib, tests/flex_parity.rs, tests/support/mod.rs, examples/share_edges.rs, tests/share_edges.rs | layout, measure, simple | FxFrame construction, factory variants, registration, step, pool and cold hooks in README. Exercise complete trees, receipts, cancellation and repeated polls. fx_edges_differing(table UTF-8), fx_edges_moved, fx_edges_main. Run both factories on 577 lines and the altered row, including Wasm. |
 
 ## Representations
 

@@ -1,0 +1,5 @@
+37fe6e89fec4828a21da515ab182a67c8217c337afca41261e2cfc0e0cfd787d  game/core/src/hier/affine.rs
+a444c1624106099e6afab198e09ff722cdf20a0cec774d02dcc9f370cf25dd59  game/core/src/pose.rs
+be24cd219a97115a716fe4e195e13855c72de6cba7b38e3bc5f76e319a42de04  game/core/src/tests/old_step.rs
+c86b492d06ccb5bae9e8ab2407a8a15051e377f57393f5fdf48b0e971c966472  game/core/tests/fallback_contract.rs
+e8bc727fed78377042042d47eb16b9cb4b5c63cbc4ec3cbad22b6b5a3372ec76  game/core/tests/hier/compose.rs

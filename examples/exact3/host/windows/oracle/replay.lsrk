@@ -37,3 +37,41 @@ pub fn test_win_start() -> bool:
 		if win_start(windows: true,argc: 1,prev: i,failed: false)!=i+1: return false
 		if i!=0 and win_start(windows: true,argc: 1,prev: i,failed: true)!=i+6: return false
 	return true
+
+fn win_start_case(windows: bool,argc,failure: u32,path,detail,want: Slice[u8]) -> bool:
+	var code=win_start(windows:,argc:,prev: 0,failed: false)
+	for i in 1..<4:
+		if code!=i: break
+		code=win_start(windows:,argc:,prev: i,failed: failure==i)
+	if code==4: return want.len==0
+	if code==9: return failure==3
+	var dst: FixedArray[u8,512]=fixed_new()
+	var n=win_message(code:,edit dst: dst.as_mut_slice())
+	if code==7 or code==8:
+		n=win_problem(code:,path:,detail:,edit dst: dst.as_mut_slice())
+	if n==0 or n!=want.len: return false
+	for i in 0..<n:
+		if dst[i]!=want[i]: return false
+	return true
+
+@export_abi
+pub fn test_win_short_copy() -> bool:
+	var dst: FixedArray[u8,3]=fixed_new()
+	dst[0]=42
+	if win_copy(text: b"abcd",edit dst: dst.as_mut_slice())!=0 or dst[0]!=42: return false
+	if win_copy(text: b"abc",edit dst: dst.as_mut_slice())!=3: return false
+	return dst[0]==97 and dst[1]==98 and dst[2]==99
+
+@export_abi
+pub fn test_win_message_contract() -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	if win_message(code: 0,edit dst: dst.as_mut_slice())!=0: return false
+	let text=b"this Windows trial has no text services yet; use a page without fields"
+	if win_message(code: 17,edit dst: dst.as_mut_slice())!=text.len: return false
+	for i in 0..<text.len:
+		if dst[i]!=text[i]: return false
+	// The driver supplies 64 bytes above the path and detail lengths.
+	if win_problem(code: 4,path: b"p",detail: b"d",edit dst: dst.as_mut_slice())!=0: return false
+	if win_problem(code: 8,path: b"p",detail: b"d",edit dst: dst.as_mut_slice().take_mut(65))!=0: return false
+	if dst[0]!=text[0]: return false
+	return win_problem(code: 7,path: b"p",detail: b"d",edit dst: dst.as_mut_slice().take_mut(66))==16

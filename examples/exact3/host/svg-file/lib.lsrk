@@ -1,14 +1,8 @@
 fn svg_white(c: u32) -> bool:
-	return (c>=9 and c<=13) or c==32 or c==133 or c==160 or c==5760 or (c>=8192 and c<=8202) or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+	return base_whitespace(c)
 
 fn svg_trim(s: Slice[u8], i: u32) -> u32:
-	facets no_gc, fuel
-	var p=i
-	while p<s.len:
-		let next=base_scalar(s:,at: p)
-		if not svg_white(as_u32(next)): break
-		p=as_u32(next>>32)
-	return p
+	return ks_trim_start(text: s,at: i)
 
 fn svg_bom(s: Slice[u8]) -> u32:
 	facets no_gc, fuel

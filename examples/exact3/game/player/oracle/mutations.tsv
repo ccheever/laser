@@ -3,3 +3,23 @@ q.count>=q.capacity	q.count>q.capacity
 level>1000	level>=1000
 previous+%1	previous+%2
 counts.at(12)+%1	counts.at(12)+%2
+lead<delay	lead<=delay
+error< -ply_resync	error<= -ply_resync
+ply_skip: u64=8	ply_skip: u64=7
+lead+8	lead+7
+current==expected	current!=expected
+rate!=active	rate==active
+if remaining>512	if remaining>514
+if not gd_utf8(data): return v	if true: return v
+if cap<32	if cap<31
+bytes>r.maximum	bytes>=r.maximum
+result==0: d.applied	result!=0: d.applied
+meta[at]=arrived	meta[at]=0
+if not ready or refused: return 6	if ready or refused: return 6
+if first==0 and history: return 4	if first!=0 and history: return 4
+if plain: return 2	if not plain: return 2
+second: bit^0xffffffff	second: bit^0xfffffffe
+if left<right: return left	if left>right: return left
+else if phase==3: c.action=4	else if phase==3: c.action=3
+if n<=src.len-32: commands=n	if n<src.len-32: commands=n
+if not gd_utf8(name) or not gd_utf8(variant): return 0	if not gd_utf8(name): return 0

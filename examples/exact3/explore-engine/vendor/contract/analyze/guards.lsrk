@@ -1,0 +1,77 @@
+// Scope guards are compared at their use. A change to an unbound
+// path root invalidates earlier facts, including facts held by writes.
+fn ca_path(x: Slice[u8], node: u32) -> u32:
+	facets no_gc, fuel
+	var i=node
+	while ca_tag(x:, i:)==CA_MEMBER:
+		i=ca_child(x:, i:)
+	if ca_tag(x:, i:)==CA_IDENT: return i
+	return 0
+
+fn ca_literal(x: Slice[u8], i: u32) -> bool:
+	let t=ca_tag(x:, i:)
+	return t==CA_STR or t==CA_NUMBER or t==CA_BOOL
+
+fn ca_test(x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	let a=ca_child(x:, i:)
+	let b=ca_next(x:, i: a)
+	if ca_literal(x:, i: a) and ca_path(x:, node: b)!=0: return b
+	if ca_literal(x:, i: b) and ca_path(x:, node: a)!=0: return a
+	return 0
+
+fn ca_path_eq(x: Slice[u8], left,right: u32) -> bool:
+	facets no_gc, fuel
+	var a=left
+	var b=right
+	while a!=0:
+		if ca_tag(x:, i: a)!=ca_tag(x:, i: b) or not ca_same(x:, a:, b:): return false
+		a=ca_child(x:, i: a)
+		b=ca_child(x:, i: b)
+	return b==0
+
+fn ca_fact(x: Slice[u8], cond: u32) -> u32:
+	facets no_gc, fuel
+	var first: u32=0
+	var i=cond
+	while i<ca_end(x:, i: cond):
+		let t=ca_tag(x:, i:)
+		if t==CA_OR:
+			i=ca_start(x:, i:)
+			continue
+		if t!=CA_EQ: return 0
+		let path=ca_test(x:, i:)
+		if path==0 or (first!=0 and not ca_path_eq(x:, left: first, right: path)): return 0
+		first=path
+		i=ca_end(x:, i:)
+	return first
+
+fn ca_operand(x: Slice[u8], i: u32) -> u32:
+	let a=ca_child(x:, i:)
+	if ca_literal(x:, i: a): return a
+	return ca_next(x:, i: a)
+
+fn ca_disjoint(x: Slice[u8], a,b: u32) -> bool:
+	facets no_gc, fuel
+	var i=a
+	while i<ca_end(x:, i: a):
+		if ca_tag(x:, i:)==CA_OR:
+			i=ca_start(x:, i:)
+			continue
+		let v=ca_operand(x:, i:)
+		var j=b
+		while j<ca_end(x:, i: b):
+			if ca_tag(x:, i: j)==CA_OR:
+				j=ca_start(x:, i: j)
+				continue
+			let u=ca_operand(x:, i: j)
+			if ca_tag(x:, i: v)==ca_tag(x:, i: u) and ca_same(x:, a: v, b: u): return false
+			j=ca_end(x:, i: j)
+		i=ca_end(x:, i:)
+	return true
+
+fn ca_identity(x: Slice[u8], i,a: u32) -> bool:
+	facets no_gc, fuel
+	let expr=ca_child(x:, i:)
+	return ca_tag(x:, i: expr)==CA_IDENT and ca_same(x:, a: i, b: expr) and ca_bound(x:, i: expr, stop: a, mode: 0)==0
+

@@ -2,8 +2,12 @@
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 edits = {
+    'table_size': ('return gc_scratch_at(types)', 'return types'),
+    'table_limit': ('if types>(4294967295-4)/6:', 'if types>=(4294967295-4)/6:'),
+    'table_overflow': ('if types>(4294967295-4)/6: return 0', 'if types>(4294967295-4)/6: return 4'),
     'epoch': ('slots[0]+=1', 'slots[0]+=2'),
     'exhaustion': ('if slots[0]==GC_SCRATCH_MAX:', 'if slots[0]!=GC_SCRATCH_MAX:'),
     'busy': ('status: 1, slot:)', 'status: 2, slot:)'),
@@ -30,15 +34,16 @@ edits = {
     'long': ('if bytes.len>40:', 'if bytes.len>41:'),
     'trailing': ('at: 40, column:', 'at: 39, column:'),
     'closed': ('status: GC_STAGE_CLOSED,', 'status: GC_STAGE_OK,'),
-    'stale': ('store[slot]==entity.generation', 'store[slot]!=entity.generation'),
-    'generation': ('entity.generation+1', 'entity.generation+0'),
-    'retire': ('store[5]+=1','store[5]+=0'),
+    'stale': ('alive and stored==expected', 'alive and stored!=expected'),
+    'generation': ('next+=1', 'next+=0'),
+    'retire': ('store[5]=pool.retired','store[5]=0'),
     'ordinal': ('store[at+1]=index','store[at+1]=k'),
     'read': ('bytes.read_u32_le(i*4)', 'bytes.read_u32_le(0)'),
     'present': ('store[at+2]=1','store[at+2]=0'),
     'copy': ('store[dst+3+j]=word','store[dst+3+j]=0'),
     'reopen': ('if store[3]!=0: return false\n\tlet layout=', 'if store[3]==0: return false\n\tlet layout='),
-    'capacity': ('n>layout.capacity-store[0]', 'n>=layout.capacity-store[0]'),
+    'capacity': ('plan.count>layout.capacity-store[1]', 'plan.count>=layout.capacity-store[1]'),
+    'skip_holes': ('count: n, skip: false', 'count: n, skip: true'),
     'reserve': ('n>layout.break_limit-store[4]', 'n>=layout.break_limit-store[4]'),
     'publish': ('store[0]+=n', 'store[0]+=0'),
     'cancel': ('store[3]=0\n\treturn true', 'store[3]=1\n\treturn true'),
@@ -48,7 +53,107 @@ edits = {
     'immutable': ('store[3]!=0 or store[4]>=', 'false or store[4]>='),
     'abort': ('let released=gc_staging_cancel(edit store:)', 'let released=false'),
 }
-text = Path('tests.lsrk').read_text()
+suite = 'tests'
+if sys.argv[1:] == ['callbacks']:
+    suite = 'callback_tests'
+    edits = {
+        'resize_stale': ('ticket: loan.ticket): return false\n\tlet width=data.len/((slots.len-4)/6)\n\tif size',
+                         'ticket: loan.ticket): return true\n\tlet width=data.len/((slots.len-4)/6)\n\tif size'),
+        'resize_full': ('if size>width:', 'if size>=width:'),
+        'resize_refusal': ('if size>width: return false', 'if size>width: return true'),
+        'resize_grow': ('if size>old:', 'if size<old:'),
+        'resize_keep': ('in old..<size:', 'in 0..<size:'),
+        'resize_fill': ('data[start+i]=fill', 'data[start+i]=0'),
+        'resize_partition': ('data[start+i]=fill', 'data[i]=fill'),
+        'resize_capacity': ('if as_u64(size)>slots[at+4]:', 'if as_u64(size)!=slots[at+4]:'),
+        'resize_length': ('slots[at+3]=as_u64(size)', 'slots[at+3]=as_u64(old)'),
+        'resize_offset': ('slots[at+5]=as_u64(start)\n\tslots[at+3]=as_u64(size)',
+                          'slots[at+5]=0\n\tslots[at+3]=as_u64(size)'),
+        'even_tick': ('if tick%2!=0:', 'if tick%2==0:'),
+        'cost_repeat': ('key: 1, repeated:, fresh: false', 'key: 1, repeated: false, fresh: false'),
+        'retry_clear': ('let clear_failed=armed', 'let clear_failed=false'),
+        'retry_take': ('\n\t\tarmed=false', '\n\t\tarmed=true'),
+        'retry_release': ('success: failure==0', 'success: true'),
+        'retry_order': ('failure=2', 'failure=1'),
+        'retry_push': ('slots[at+3]=used+1', 'slots[at+3]=used'),
+    }
+if sys.argv[1:] == ['restore']:
+    suite = 'restore_test'
+    edits = {
+        'capture_ordinary': ('if content and known:', 'if known:'),
+        'capture_missing': ('if content and known:', 'if content:'),
+        'capture_sealed': ('known: true, digest:)', 'known: true, digest: 0)'),
+        'capture_absent': ('known: false, digest: 0', 'known: false, digest: 1'),
+        'restore_divisor': ('let slots=words.len/5', 'let slots=words.len/4'),
+        'stride': ('words.len%5!=0', 'words.len%4!=0'),
+        'short_refusal': ('return 4294967295', 'return 0'),
+        'content_fault': ('skip_content and content', 'false'),
+        'skip_ordinary': ('skip_content and content', 'skip_content'),
+        'restore_unchanged': ('if words[at]==words[at+1]', 'if false'),
+        'identity': ('words[at]==words[at+1]', 'words[at]!=words[at+1]'),
+        'restore_content': ('let content=words[at+2]!=0', 'let content=false'),
+        'restore_known': ('known: words[at+3]!=0', 'known: true'),
+        'restore_saved': ('digest: words[at+4]', 'digest: words[at+3]'),
+        'deferred_slot': ('words[dst]=as_u64(i)', 'words[dst]=as_u64(writes)'),
+        'deferred_mark': ('words[dst+1]=revision', 'words[dst+1]=0'),
+        'clear_digest': ('words[dst+2]=0', 'words[dst+2]=1'),
+        'install_digest': ('if saved.known:', 'if false:'),
+        'stale_digest': ('words[dst+3]=saved.digest', 'words[dst+3]=0'),
+        'retained_count': ('return writes', 'return slots'),
+    }
+if sys.argv[1:] == ['columns']:
+    suite = 'columns_test'
+    edits = {
+        'partial_directory': ('if saved.len%3!=0:', 'if false:'),
+        'last_row': ('var hi=saved.len/3', 'var hi=saved.len/6'),
+        'lower_advance': ('lo=mid+1', 'lo=mid+2'),
+        'upper_cut': ('hi=mid', 'hi=lo'),
+        'id_bits': ('let current=saved[at]', 'let current=saved[at]&4294967295'),
+        'exact_hit': ('if current<id:', 'if current<=id:'),
+        'owner': ('if saved[at+2]!=1:', 'if false:'),
+        'owner_tag': ('if saved[at+2]!=1:', 'if saved[at+2]==0:'),
+        'slot': ('let slot=saved[at+1]', 'let slot=as_u64(mid)'),
+        'slot_overflow': ('if slot>4294967295:', 'if false:'),
+        'directory_miss': ('return as_u32(slot)\n\treturn 4294967295', 'return as_u32(slot)\n\treturn 0'),
+    }
+if sys.argv[1:] == ['writes']:
+    suite = 'writes_test'
+    edits = {
+        'no_owner': ('if strong==0: return 3', 'if strong==0: return 1'),
+        'weak_owner': ('strong==1 and weak==0', 'strong==1'),
+        'strong_owner': ('strong==1 and weak==0', 'strong<=2 and weak==0'),
+        'first_write': ('if written:', 'if not written:'),
+        'failed_clone': ('if not unique: return 3', 'if not unique: return 0'),
+        'repeat_mark': ('return 0\n\tif unique:', 'return 1\n\tif unique:'),
+        'reclone': ('if unique: return 1', 'if unique: return 2'),
+        'skip_copy': ('return 2\n\n// One', 'return 1\n\n// One'),
+        'digest_option': ('if known: return', 'if not known: return'),
+        'digest_value': ('known:, digest:, pending: false', 'known:, digest: 0, pending: false'),
+        'digest_clear': ('known:, digest: 0, pending: false', 'known:, digest:, pending: false'),
+        'empty_exchange': ('if first and occupied:', 'if first:'),
+        'drop_order': ('if first and occupied:', 'if occupied:'),
+        'resume': ('pending: true)', 'pending: false)'),
+        'exchange_mark': ('revision:, known: false, digest: 0)', 'revision: 0, known: false, digest: 0)'),
+        'changed_since': ('return revision>since', 'return revision>=since'),
+    }
+if sys.argv[1:] == ['directory']:
+    suite = 'directory_test'
+    edits = {
+        'slot_type': ('content[i]==slot', 'content[i]==id'),
+        'unsealed': ('sealed=true', 'sealed=false'),
+        'sealed_all': ('var sealed=false', 'var sealed=true'),
+        'paged_key': ('paged[i]==id', 'paged[i]==slot'),
+        'paged_operation': ('callback: i)', 'callback: 0)'),
+        'paged_absent': ('callback: 4294967295)', 'callback: 0)'),
+        'list_pairs': ('(bases.len&1)!=0', 'false'),
+        'list_half': ('let n=bases.len/2', 'let n=bases.len/3'),
+        'list_id': ('bases[at]==list', 'bases[at]!=list'),
+        'list_overflow': ('base>4294967295-as_u64(index)', 'base>=4294967295-as_u64(index)'),
+        'list_checked': ('if base>4294967295-as_u64(index):', 'if false:'),
+        'list_index': ('return base+as_u64(index)', 'return base'),
+        'list_absent': ('return 4294967296', 'return 4294967297'),
+    }
+text = Path(suite+'.lsrk').read_text()
 for name, (old, new) in edits.items():
     assert text.count(old) == 1, (name, old)
     f = Path(f'mut_{name}.lsrk')

@@ -1,4 +1,4 @@
-interactive	origin<=1	origin<=2
+origin2	origin<=1	origin<=2
 handles	h.e!=2	h.e==2
 saturate	s.d=18446744073709551615	s.d=0
 lossless	n==0 or x[1]==1	n==0 or x[1]==9
@@ -7,10 +7,31 @@ tolerant	s.f-s.e+1	s.f-s.e+2
 view	v.c>x[1]	v.c>=x[1]
 snapshot	let staged=v.d	let staged=v.c
 coordinator	policy.b==3	policy.b==4
-leases	outer.f+=1	outer.f+=2
+nested	outer.f+=1	outer.f+=2
 epochs	res.b+=1	res.b+=0
 buffer1	buffer.c>ty.b	buffer.c<ty.b
 buffer3	j!=i and other.t	j==0 and other.t
 buffer7	if v.c!=6: return 13	if v.c!=7: return 13
 calls0	ctx.b>=s.b	ctx.b>s.b
 calls3	r[p].d=id	r[p].d=0
+predicate	if x[5]!=1:	if x[5]==1:
+lifecycle	root.d==0	root.d==1
+path2	b[a.len]==47	b[a.len]!=47
+url3	return number==port	return number!=port
+message3	exceeds max_bytes	exceeds max_sizes
+message23	response predicate	response predecate
+message24	retired before delivery	retired after delivery
+buffer4	if field==0: return 1	if field==0: return 2
+buffer2	buffer.b)!=0: return 2	buffer.b)==0: return 2
+buffer5	return 21	return 11
+buffer0	buffer.c>ty.b	buffer.c>=ty.b
+record18	as_i64(v.d)<as_i64(spec.b)	as_i64(v.d)<=as_i64(spec.b)
+record19	n<f64_from_bits(spec.b)	n<=f64_from_bits(spec.b)
+record10	v.e>spec.b: return 12	v.e>spec.b: return 11
+record14	b: v.d)==0: return 19	b: v.d)!=0: return 19
+record16	v.e>spec.b: return 16	v.e>spec.b: return 15
+record17	v.c!=3: return 17	v.c==3: return 17
+record0	if task.c==0: return 4	if task.c==0: return 5
+calls2	if call.d==0: return 3	if call.d==0: return 1
+predicate	if failed!=0:	if failed==0:
+nonbytes	if ty.a!=5: return 1	if ty.a!=5: return 2

@@ -33,14 +33,14 @@ fn main() {
     };
     println!("percent2_20000,order,rust_ns,k_ns,rust_control_ns");
     for i in 0..10 {
-        let first = i%2==1;
+        let first = i % 2 == 1;
         let a = measure(first);
         let b = measure(!first);
         let c = measure(false);
-        if i==0 {continue}
-        let (r,k)=if first {(b,a)} else {(a,b)};
-        println!("{i},{},{r},{k},{c}",if first {"KR"} else {"RK"});
+        if i == 0 {
+            continue;
+        }
+        let (r, k) = if first { (b, a) } else { (a, b) };
+        println!("{i},{},{r},{k},{c}", if first { "KR" } else { "RK" });
     }
-    let status = std::fs::read_to_string("/proc/self/status").unwrap();
-    println!("{}",status.lines().find(|s| s.starts_with("VmHWM")).unwrap());
 }

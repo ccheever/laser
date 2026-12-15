@@ -4,5 +4,21 @@ pages	hashed+=as_u64(n)*48	hashed+=as_u64(rows)*48
 matches	%one_in==0	%one_in==1
 words	pages*%3*%as_u64	pages*%2*%as_u64
 hier	movers*10	movers*9
-sum	+b[i]+c[i]	+b[i]-c[i]
-write	c[i]=a[i]+b[i]	c[i]=a[i]-b[i]
+sum	return sum+(x+y+z)	return sum+(x+y-z)
+write	return x+y	return x-y
+decision	as_u64(n)*4>=as_u64(rows)	as_u64(n)*4>as_u64(rows)
+saved	log[at+1+j]=source[index*6+j]	log[at+1+j]=source[index*6]
+whole	log[at+j]=source[start+j]	log[at+j]=source[start]
+bitmap	word>>(row%64)	word>>(row%32)
+rows	let half: f32=0.5	let half: f32=0.25
+write_rows	c[row]=pair	c[row]=pair+pair
+timer	if ns<best: best=ns	if ns>best: best=ns
+verdict	return reading<=bar	return reading<bar
+size	if i==1: return 200000	if i==1: return 200001
+timed_out	if timer.remaining==0: return timer	if timer.remaining==1: return timer
+mover	return index%100==9	return index%100==8
+attach	op.close=index-2	op.close=index-1
+move_y	let delta: f32=0.01	let delta: f32=0.02
+idle_batch	s.steps=1000	s.steps=999
+read_short	if i>=b.len: return GbPacked(total:, status: 1)	if i>=b.len: return GbPacked(total:, status: 2)
+write_short	if i>=c.len: return 2	if i>=c.len: return 1

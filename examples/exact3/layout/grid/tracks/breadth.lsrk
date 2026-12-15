@@ -1,0 +1,118 @@
+record GdTrackResult:
+	diagnostic: u32
+	cyclic: u32
+	track: GdTrack
+
+record GdBreadthResult:
+	diagnostic: u32
+	reads: bool
+	value: GdBreadth
+
+record GdCountBreadth:
+	diagnostic: u32
+	raw: i64
+
+fn gd_track_auto() -> LaGridTrackSize:
+	let v=la_host_length(tag: LA_LENGTH_VALUE_AUTO, word: 0)
+	return LaGridTrackSize(tag: LA_GRID_TRACK_SIZE_AUTO, lengths: LaLengthPair(first: v, second: v), fr: 0.0, min_max: LaIndexPair(first: 0, second: 0))
+
+fn gd_breadth_new(tag: u32, raw: i32, weight: u64) -> GdBreadth:
+	return GdBreadth(tag:, raw:, weight_lo: weight, weight_hi: 0)
+
+fn gd_breadth(track: LaGridTrackSize, basis: LaOptionalUnit, calc: Slice[u32], comparisons: bool) -> GdBreadthResult:
+	facets fuel
+	var r=GdBreadthResult(diagnostic: 0, reads: false, value: gd_breadth_new(tag: GD_AUTO, raw: 0, weight: 0))
+	let tag=track.tag
+	if tag==LA_GRID_TRACK_SIZE_AUTO or tag==LA_GRID_TRACK_SIZE_MIN_MAX: return r
+	if tag==LA_GRID_TRACK_SIZE_MIN_CONTENT or tag==LA_GRID_TRACK_SIZE_MAX_CONTENT:
+		r.value=gd_breadth_new(tag: tag+1, raw: 0, weight: 0)
+		return r
+	if tag==LA_GRID_TRACK_SIZE_FR:
+		let bits=f32_to_bits(track.fr)&0x7fffffff
+		if bits>=0x7f800000:
+			r.diagnostic=LU_SATURATED
+			if bits>0x7f800000: r.diagnostic=LU_NAN_INPUT
+			return r
+		var f=f32_to_f64(track.fr)
+		if f<=0.0: f=0.0
+		else:
+			if f<0.00000095367431640625: f=0.00000095367431640625
+			if f>1048576.0: f=1048576.0
+		let w=gd_track_integer(f64_to_f32(f*8796093022208.0))
+		r.value=gd_breadth_new(tag: GD_FLEX, raw: 0, weight: w.lo)
+		return r
+	let lengths=track.lengths
+	let a=gd_track_length(v: lengths.first, basis:, calc:, comparisons:)
+	r.diagnostic=a.diagnostic
+	r.reads=a.reads
+	if a.diagnostic!=0: return r
+	var raw=a.raw
+	if tag==LA_GRID_TRACK_SIZE_MIN_LENGTH:
+		let b=gd_track_length(v: lengths.second, basis:, calc:, comparisons:)
+		r.diagnostic=b.diagnostic
+		r.reads=a.reads or b.reads
+		if b.diagnostic!=0 or not b.present: return r
+		raw=gd_track_min(a: raw, b: b.raw)
+	if not a.present: return r
+	var kind=GD_FIXED
+	if tag==LA_GRID_TRACK_SIZE_FIT_CONTENT: kind=GD_FIT
+	r.value=gd_breadth_new(tag: kind, raw: gd_track_max(a: raw, b: 0), weight: 0)
+	return r
+
+// A MinMax consumes exactly one level. A nested MinMax as a breadth
+// behaves like Auto, even if one of its own children would be refused.
+@export_abi
+fn gd_track_resolve(spec, lower, upper: LaGridTrackSize, basis: LaOptionalUnit, calc: Slice[u32], comparisons: bool) -> GdTrackResult:
+	facets fuel
+	var first=spec
+	if spec.tag==LA_GRID_TRACK_SIZE_MIN_MAX: first=lower
+	let a=gd_breadth(track: first, basis:, calc:, comparisons:)
+	var result=GdTrackResult(diagnostic: a.diagnostic, cyclic: 0, track: gd_track_collapsed())
+	if a.diagnostic!=0: return result
+	var b=a
+	if spec.tag==LA_GRID_TRACK_SIZE_MIN_MAX:
+		b=gd_breadth(track: upper, basis:, calc:, comparisons:)
+		result.diagnostic=b.diagnostic
+		if b.diagnostic!=0: return result
+	var low=a.value
+	let high=b.value
+	if low.tag==GD_FLEX or low.tag==GD_FIT:
+		low=gd_breadth_new(tag: GD_AUTO, raw: 0, weight: 0)
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	t.min_tag=low.tag
+	t.min_raw=low.raw
+	t.max_tag=high.tag
+	t.max_raw=high.raw
+	t.max_weight_lo=high.weight_lo
+	t.max_weight_hi=high.weight_hi
+	if low.tag==GD_FIXED: t.base=low.raw
+	if high.tag==GD_FIXED: t.limit=gd_track_max(a: t.base, b: high.raw)
+	else: t.has_limit=0
+	if not basis.present and (a.reads or b.reads): result.cyclic=1
+	result.track=t
+	return result
+
+@export_abi
+fn gd_track_count(result: GdTrackResult) -> GdCountBreadth:
+	let t=result.track
+	var n=t.base
+	if t.max_tag==GD_FIXED: n=gd_track_max(a: n, b: t.max_raw)
+	return GdCountBreadth(diagnostic: result.diagnostic, raw: as_i64(n))
+
+// Explicit index wins. The two sentinels request the explicit value
+// or a synthesized Auto. Otherwise return an implicit pattern offset.
+const GD_TRACK_EXPLICIT: u32=4294967295
+const GD_TRACK_ABSENT: u32=4294967294
+
+@export_abi
+pub fn gd_track_select(index: i64, count: u32, present: bool, implicit_count: u32) -> u32:
+	requires implicit_count<=4294967294
+	if present: return GD_TRACK_EXPLICIT
+	if implicit_count==0: return GD_TRACK_ABSENT
+	var offset=index
+	if index>=0: offset=index-as_i64(count)
+	let n=as_i64(implicit_count)
+	let r=offset%n
+	if r<0: return as_u32(r+n)
+	return as_u32(r)

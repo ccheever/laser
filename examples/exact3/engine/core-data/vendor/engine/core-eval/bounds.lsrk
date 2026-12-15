@@ -4,8 +4,10 @@ fn ce_container() -> CeSize:
 
 fn ce_add(edit parent: CeSize, child: CeSize) -> u32:
 	if child.err!=0: return child.err
-	parent.nodes+=child.nodes
-	parent.bytes+=child.bytes
+	if child.nodes>0xffffffffffffffff-parent.nodes: parent.nodes=0xffffffffffffffff
+	else: parent.nodes+=child.nodes
+	if child.bytes>0xffffffffffffffff-parent.bytes: parent.bytes=0xffffffffffffffff
+	else: parent.bytes+=child.bytes
 	if child.depth>=parent.depth: parent.depth=child.depth+1
 	if parent.depth>64: parent.err=13
 	if parent.err==0 and (parent.nodes>16777216 or parent.bytes>67108864): parent.err=12
@@ -65,20 +67,39 @@ pub fn ce_extent(s: Slice[u8], edit remaining: Slice[u64]) -> u32:
 	if not ce_remaining(size: parent, edit remaining:): return CE_SPACE
 	return 0
 
+// Size::add commits the counters before checking the limits. A failed
+// measurement of the child, in contrast, never reaches that addition.
+fn ce_save_size(edit state: Slice[u64], size: CeSize) -> u32:
+	state[0]=size.nodes
+	state[1]=size.bytes
+	state[2]=as_u64(size.depth)
+	if size.nodes<=16777216: state[3]=16777216-size.nodes
+	if size.bytes<=67108864: state[4]=67108864-size.bytes
+	return size.err
+
+pub fn ce_budget_left(state: Slice[u64]) -> u32:
+	if state.len<5: return CE_SPACE
+	if state[0]>16777216 or state[1]>67108864: return 12
+	return 0
+
 pub fn ce_budget(edit state: Slice[u64], op: u32, value: Slice[u8]) -> u32:
 	if state.len<5: return CE_SPACE
 	var size=ce_container()
 	if op!=0:
+		if state[2]>=4294967295: return CE_BAD
 		size.nodes=state[0]
 		size.bytes=state[1]
 		size.depth=as_u32(state[2])
-		if size.nodes>16777216 or size.bytes>67108864 or size.depth>64: return CE_BAD
 		if not ce_valid_value(value): return CE_BAD
-		let status=ce_add_value(edit parent: size, s: value, at: 0)
-		if status!=0: return status
-	state[0]=size.nodes
-	state[1]=size.bytes
-	state[2]=as_u64(size.depth)
-	state[3]=16777216-size.nodes
-	state[4]=67108864-size.bytes
-	return 0
+		let child=ce_size(s: value, at: 0)
+		if child.err!=0: return child.err
+		let _=ce_add(edit parent: size, child:)
+	return ce_save_size(edit state:, size:)
+
+pub fn ce_budget_add(edit state: Slice[u64], child: Slice[u64]) -> u32:
+	if state.len<5 or child.len<5: return CE_SPACE
+	if state[2]>=4294967295 or child[2]>=4294967295: return CE_BAD
+	var parent=CeSize(nodes: state[0], bytes: state[1], depth: as_u32(state[2]), err: 0)
+	let item=CeSize(nodes: child[0], bytes: child[1], depth: as_u32(child[2]), err: 0)
+	let _=ce_add(edit parent:, child: item)
+	return ce_save_size(edit state:, size: parent)

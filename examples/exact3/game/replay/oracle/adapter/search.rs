@@ -1,5 +1,5 @@
 pub(crate) fn search(a: &mut dyn Probe, b: &mut dyn Probe) -> Result<Option<Divergence>, Error> {
-    use grbindings::ffi::{gr_answer, gr_search};
+    use grbindings::ffi::{gr_search, gr_search_answer, gr_search_at};
     let (start, end) = a.range();
     let (x, y) = b.range();
     let (every, v) = a.cadence();
@@ -25,7 +25,7 @@ pub(crate) fn search(a: &mut dyn Probe, b: &mut dyn Probe) -> Result<Option<Dive
         let (left, right) = match q.request {
             0 => return Ok(None),
             1 | 6 => {
-                let at = Tick(t.0 + u64::from(q.request == 6));
+                let at = Tick(gr_search_at(&q).unwrap());
                 difference = first_difference(&a.save(at)?, &b.save(at)?)
                     .map_err(|e| refusal::load(cause::load(e)))?;
                 #[cfg(test)]
@@ -49,7 +49,13 @@ pub(crate) fn search(a: &mut dyn Probe, b: &mut dyn Probe) -> Result<Option<Dive
                         return pair;
                     }
                     changed_frames(pair.0, pair.1, |l, r| {
-                        l.tag() == r.tag() && l.bytes() == r.bytes()
+                        grbindings::ffi::gr_frames_equal(
+                            l.tag() as u32,
+                            r.tag() as u32,
+                            &l.bytes(),
+                            &r.bytes(),
+                        )
+                        .unwrap()
                     })
                 });
                 return Ok(Some(Divergence {
@@ -63,12 +69,16 @@ pub(crate) fn search(a: &mut dyn Probe, b: &mut dyn Probe) -> Result<Option<Dive
             }
             _ => unreachable!(),
         };
-        q = gr_answer(
+        q = gr_search_answer(
             &q,
             left,
             right,
-            a.ticks_stepped() + b.ticks_stepped() - stepped,
-            a.ticks_folded() + b.ticks_folded() - folded,
+            a.ticks_stepped(),
+            b.ticks_stepped(),
+            stepped,
+            a.ticks_folded(),
+            b.ticks_folded(),
+            folded,
         )
         .unwrap();
     }
@@ -79,47 +89,30 @@ pub(crate) fn changed_frames(
     right: Vec<Frame>,
     mut same: impl FnMut(&Frame, &Frame) -> bool,
 ) -> (Vec<Frame>, Vec<Frame>) {
-    use grbindings::ffi::{gd_sort, gr_merge_frames};
-    let mut order: Vec<_> = right
-        .iter()
-        .enumerate()
-        .flat_map(|(i, f)| [f.ordinal(), i as u64])
-        .collect();
+    use grbindings::ffi::{gr_frames_begin, gr_frames_next};
+    let xs: Vec<_> = left.iter().map(Frame::ordinal).collect();
+    let ys: Vec<_> = right.iter().map(Frame::ordinal).collect();
+    let mut order = vec![0; ys.len() * 2];
     let mut scratch = vec![0; order.len()];
-    assert!(gd_sort(&mut order, &mut scratch, false).unwrap());
-    let mut right: Vec<_> = right.into_iter().map(Some).collect();
-    let mut b = order
-        .chunks_exact(2)
-        .map(|p| right[p[1] as usize].take().unwrap())
-        .peekable();
-    let mut a = left.into_iter().peekable();
+    let mut q = gr_frames_begin(&ys, &mut order, &mut scratch).unwrap();
+    assert_eq!(q.request, 0);
     let (mut l, mut r) = (vec![], vec![]);
+    let mut answer = false;
     loop {
-        let x = a.peek().map(Frame::ordinal);
-        let y = b.peek().map(Frame::ordinal);
-        let equal = x.is_some() && x == y && same(a.peek().unwrap(), b.peek().unwrap());
-        let mask = gr_merge_frames(
-            x.is_some(),
-            y.is_some(),
-            x.unwrap_or_default(),
-            y.unwrap_or_default(),
-            equal,
-        )
-        .unwrap();
-        if mask == 0 {
+        let x = q.left as usize;
+        q = gr_frames_next(q, &xs, &order, answer).unwrap();
+        let y = q.index as usize;
+        if q.request == 0 {
             return (l, r);
         }
-        if mask & 1 != 0 {
-            let f = a.next().unwrap();
-            if mask & 4 != 0 {
-                l.push(f);
-            }
+        if q.request == 16 {
+            answer = same(&left[x], &right[y]);
         }
-        if mask & 2 != 0 {
-            let f = b.next().unwrap();
-            if mask & 8 != 0 {
-                r.push(f);
-            }
+        if q.request & 4 != 0 {
+            l.push(left[x].clone());
+        }
+        if q.request & 8 != 0 {
+            r.push(right[y].clone());
         }
     }
 }

@@ -1,0 +1,31 @@
+fn gs_replay_roots(data: Slice[u8]) -> bool:
+	if gs_column_page_hash(value: 0, page: 3, number: true)!=0: return false
+	if gs_column_page_hash(value: 1, page: 3, number: true)!=5: return false
+	if gs_column_page_hash(value: 1, page: 3, number: false)!=1: return false
+	let count=data.len/112
+	for i in 0..<count:
+		let at=i*112
+		let index=data.read_u32_le(at)
+		let component=data.read_u64_le(at+8)
+		let fold=data.read_u32_le(at+16)!=0
+		let number=data.read_u32_le(at+24)!=0
+		let n=data.read_u32_le(at+32)
+		let hash=gs_row_hash(index:, encoding: data.tail(at+48).take(n), fold:)
+		let total=gs_column_page_hash(value: hash, page: index/64, number:)
+		if gs_column_root(component:, total:)!=data.read_u64_le(at+40): return false
+	return true
+
+fn gs_replay_columns(data: Slice[u8]) -> bool:
+	let count=data.len/32
+	for i in 0..<count:
+		let at=i*32
+		let component=data.read_u64_le(at)
+		let fold=data.read_u32_le(at+8)!=0
+		let n=data.read_u32_le(at+16)
+		var total: u64=0
+		for j in 0..<n:
+			var bytes: FixedArray[u8, 4]=fixed_new()
+			let size=gd_put(edit dst: bytes.as_mut_slice(), at: 0, kind: 3, bits: as_u64((j+1)*119))
+			total=total+%gs_row_hash(index: j, encoding: bytes.as_slice().take(size), fold:)
+		if gs_column_root(component:, total:)!=data.read_u64_le(at+24): return false
+	return true

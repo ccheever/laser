@@ -41,18 +41,61 @@ seeds=[
  (47,"y: -f32_from_bits(b)","y: f32_from_bits(b)"),
  (47,"let right=gi_clamp(bits: h[x+9]","let right=gi_clamp(bits: h[x+8]"),
  (47,"if silent: hit=h[x+2]==p","if silent: hit=h[x+2]!=p"),
+ # Audit A1, A4–A8, A10–A14, A16. For A6 allow the pulse to wrap
+ # by bypassing its new refusal and wrapping the second tick.
+ (180,"if n>128:", "if n>=128:"),
+ (209,"for k in 0..<6:", "for k in 0..<5:"),
+ (184,"s[i+1]==160","s[i+1]==161"),
+ (201,"if at==0xffffffffffffffff: return GI_OVERFLOW","if false: return GI_OVERFLOW"),
+ (199,"if phase!=0: return","if phase>1: return"),
+ ("shape_boundary","if m<=dz or","if m<dz or"),
+ (207,"if score<rank:", "if score<=rank:"),
+ (193,"(now and not gi_before", "(true and not gi_before"),
+ (182,"c<=13)", "c<=12)"),
+ (210,"if c==GI_NONE: return false\n\tif h[GI_FAULT]==10: return true","if h[GI_FAULT]==10: return true\n\tif c==GI_NONE: return false"),
+ (174,"if h[mid]<=key:", "if h[mid]==key: return mid\n\t\tif h[mid]<=key:"),
+ (194," and cfg.dz!=0x80000000",""),
+ # Losing the list kind or the name tie-break regresses F3 or F1.
+ (196,"axis: h[i]%2,active: true","axis: 0,active: true"),
+ (178,"if h[at-2]==key and gi_by_name(a: h,r: h[at-1],b: h,t: r)<=0:", "if h[at-2]==key:"),
+ (174,"if gi_matches(h:,r: h[x+1],p:,s:): return true","if gi_matches(h:,r: h[pair+1],p:,s:): return true"),
+ ("delivery_seed","if seed: return 0","if not seed: return 0"),
+ ("abi_handles","if i==1: return 18","if i==1: return 17"),
+ ("abi_handles","if group==6: return as_u64(GI_NONE)","if group==6: return as_u64(0)"),
+ ("abi_handles","if kind>2 or not gi_utf8(s) or gi_put","if kind>3 or not gi_utf8(s) or gi_put"),
+ ("abi_handles","return (as_u64(cfg.scale)<<32)","return (as_u64(cfg.dz)<<32)"),
+ ("abi_handles","(r-GI_HEADER)%GI_ROW!=0","(r-GI_HEADER)%GI_ROW==0"),
+ # Round 2. Preserve the mixed target, device and clock observations.
+ (213,"if not active or axis!=0:", "if true:"),
+ (214,"active=(x&0x7fffffff)!=0","active=((x|y)&0x7fffffff)!=0"),
+ (219,"h[32+p]=3\n\tlet r=gi_binding","let _=gi_count(h)\n\tlet r=gi_binding"),
+ (217,"if h[x]!=h[pair]: break\n\t\tif gi_matches","if false: break\n\t\tif gi_matches"),
+ (226,"and h[x+2]==2 and h[x+3]<256","and h[x+2]==2"),
+ (221,"if pair==GI_NONE: return t!=GI_NONE","if pair==GI_NONE: return false"),
+ (225,"if not relative or at<gi_load(h:,at: GI_CLOCK):","if not relative:"),
+ (223,"if h[x]!=h[pair]: break\n\t\tif not gi_same_row","if i!=0: break\n\t\tif not gi_same_row"),
+ (201,"let _=gi_store(edit h:,at: GI_CLOCK,v: at)\n\th[32+p]=3","let _=gi_store(edit h:,at: GI_CLOCK,v: 0)\n\th[32+p]=3"),
 ]
 failed=[]
 def run_seed(i):
     idx,a,b=seeds[i]
     if sys.argv[1:] and str(i) not in sys.argv[1:]: return
     assert src.count(a)==1,(a,src.count(a))
-    test="".join(vectors[2*idx:2*idx+2])
+    if isinstance(idx,int):
+        test="".join(vectors[2*idx:2*idx+2])
+        name=f"test_gi_trace_{idx}"
+    else:
+        test=Path("tests/audit.lsrk").read_text()
+        name=f"test_gi_{idx}"
+    changed=src.replace(a,b)
+    if a.endswith("return GI_OVERFLOW"):
+        assert changed.count("at: at+1,")==1
+        changed=changed.replace("at: at+1,", "at: at+%1,")
     path=w/f"mutant_{i}.lsrk"
-    path.write_text(src.replace(a,b)+"\n"+replay+"\n"+test)
+    path.write_text(changed+"\n"+replay+"\n"+test)
     run=subprocess.run([os.environ["LASER"],"test",path,"--target=native64"],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (w/f"mutant-{i}.log").write_text(run.stdout)
-    if not run.returncode or f"FAIL test_gi_trace_{idx}: pilot=Ok(0)" not in run.stdout or run.stdout.count(f"test_gi_trace_{idx} 0 0")!=2:
+    if not run.returncode or f"FAIL {name}: pilot=Ok(0)" not in run.stdout or run.stdout.count(f"{name} 0 0")!=2:
         failed.append(i)
         print("SURVIVED OR ERROR",i,run.stdout[:300],flush=True)
     else: print("refused",i,idx,a.strip(),flush=True)

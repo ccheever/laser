@@ -1,0 +1,236 @@
+# Parser cursor and lossless CST
+
+The cursor owns token movement and raw-event publication. See the parent
+PLAN.md for signatures. A parser borrows the initialized token prefix,
+including EOF, and a decoded byte buffer. Discarded branches use private
+side-table loans. Restore the saved counters on every return while
+retaining token progress and the CST event sink. An expect failure
+preserves the current token position.
+
+The green tree builder accepts source bytes, a complete five-word raw
+token stream and completed four-word parser events. K checks the source
+partition, adds delimiter groups, sorts intervals with stable ties, removes
+redundant neighbors, skips crossings and publishes preorder nodes.
+For R raw tokens and E input events, loan R stack words, 6(R+E) order
+words and 9(R+E+1) output words. On failure discard unpublished rows
+and retry with larger loans. Drop the whole tree by releasing the loans.
+
+Each node has nine words in the following order.
+
+| Offset | Value |
+|---|---|
+| 0 | SyntaxKind ordinal |
+| 1, 2 | First and past-last raw token indices |
+| 3, 4 | First and past-last source offsets |
+| 5 | Parent index or CS_NONE at the root |
+| 6 | Zero-based node ordinal within the parent |
+| 7 | First row following the subtree |
+| 8 | Number of immediate node children |
+
+Uncovered raw intervals are the token children. Paths are generated on
+demand in K, starting at root. A source range reconstructs exact text
+without copying all the descendants. Offset searches include both
+endpoints, favoring the first sibling at a shared boundary.
+
+Run ./check.sh with the same environment as the parent. The private
+event projection in oracle/expose.rs is compiled only in scratch.
+The original Rust crate independently produces expected public CSTs.
+The parser still produces the grammar events and the result of parsing
+a slipped source. The adapter replaces the interval builder and uses
+K for paths and token projection. It reconstructs Rust values for the
+original clients. The remaining parser methods have only partial coverage.
+
+The lazy line index is a loan of start/end byte pairs that excludes
+CRLF and a trailing empty line. p.lines is zero until a complete index
+is available. A number returns a source range. Method edits have
+three words per change, the token ID for both end spans and the start
+and end offsets in a replacement buffer. The parser advances to just
+after the closing parenthesis before it asks for a repair plan. Retry
+a refused plan without consuming more tokens. Only a zero status
+publishes the prefix. The private Rust oracle helpers are projections
+appended to parser.rs and migrate.rs in the capture copy only.
+
+The block frame has five words. A mark, live item count, phase,
+discard mark and child start survive a call into the item grammar.
+The parser owns the live and discarded side tables separately.
+On a discarded child cs_p_block_resume restores the parent even
+on failure. A failed child does not complete its mark. Event counts
+remain observable on failure. PLAN.md gives the call sequence.
+
+The public raw parser is the oracle for ungrouped imports, name
+aliases and error locations with a nonzero source ID. Private block
+items consume one identifier and allocate one temporary binder.
+For diagnostic ordering the capture returns the lexical and parsed
+streams before merging. The public raw parser supplies the final
+sequence. The harness resolves each expected ID by comparing all
+message and position fields. It covers the 20-error cap and the
+retired-spelling exception. The migration group owns the predicate
+supplied to the ordering stage.
+
+Timer suggestions and type annotation diagnostics use base_display on
+the token's binary64 value. Raw numeric spelling still borrows the
+source when a type suffix or wire assertion needs the original digits.
+The message writers return CS_NONE on insufficient space. The platform
+key reader publishes its name and advances across the equals sign only
+after the entire key fits. The first token and third token supply the
+start and end positions of the name.
+
+## Declaration loop
+
+Start each request with a saved start token ID. Call cs_p_declaration
+on the cursor and the current routes-presence flag. It resets in_block
+and consumes any number of slashdash prefixes. A successful request
+returns a CS_D_* tag. The requested production consumes its own keyword,
+including enum, whose child decides between a Slate enum and a vocabulary.
+Consume exactly one token for CS_D_SEPARATOR and none for CS_D_END.
+
+Save p after the request. If its position differs from start, use
+cs_p_discard_begin to save it and lend the child empty side tables and
+an empty file. A chain of prefixes needs only one such loan. The
+intermediate declarations have no side effects beyond their events.
+Pass a failed request through as the child result. An ungrouped use
+goes to cs_p_use_decl. Finish a grouped use through cs_p_use_tail before
+resuming. A timeline goes to cs_p_timeline with a loan of previous
+timeline keyword IDs. Only append a successful live timeline. The
+name span is the next token's span. On a duplicate, the result value
+identifies the earlier keyword and the diagnostic points to this head.
+
+Render a dispatch, timeline or ungrouped use error before recovery
+with cs_p_decl_message. Other productions render their own messages.
+Keep the child's recovered diagnostics before its final error.
+cs_p_decl_resume restores isolated tables, completes slashdash events
+inside out and returns the running refusal count. CS_D_MORE starts
+another request. CS_D_STOP rejects the file. CS_D_CLOSE hands it to
+the deferred method, property, error ordering and normalization passes.
+A first refused component suppresses the partial root. Capacity failure
+cancels this attempt. The caller must retain neither a root nor an event
+prefix on exhaustion.
+
+## Arguments
+
+Loan two zeroed words for count and depth and one output ID per
+argument. Call cs_p_call_next after the opening parenthesis and again
+after each comma, passing the deepest child so far. CS_P_ARGS_DONE
+consumes the closing parenthesis and sets p.last. CS_P_ARG_COLON
+leaves the cursor on the colon. On success the returned length covers
+the key bytes before the equals sign, with dots and without spaces.
+Zero requests an unnamed child. Only an unnamed argument can start
+an arrow. A short name loan leaves the cursor at its original token.
+
+After a named child, pass the text, child and first-token span IDs to
+cs_p_named_arg with a loan of three cells. The returned variant belongs
+to CsExpr. Register the new occurrence with the expression group over
+the whole argument and store its row with the tree builder. Send that
+row ID, or the unnamed child directly, to cs_p_call_resume. A zero
+status requests the next argument. Forward any failure and discard
+the unpublished list. The replay uses numeric children and local IDs
+to check this interface independently of the expression grammar.
+
+## Authored values and retired view keywords
+
+Supply cs_p_margin_value with the parser's original source and line
+index loan, the first and last value spans, a pending result span and
+a byte loan. On success the byte count covers the original value with
+LF between lines. A multiline result span ends at the first line's
+exclusive end. CS_NONE with zero status skips a malformed range.
+On capacity failure the caller may retry the same input. The line
+index may already be cached, and the output span is untouched.
+
+For cs_p_retired_view lend a slice of diagnostic keyword token IDs and
+a separate slice of edit triples. Each triple identifies a start token,
+end token and replacement text ID. Store the returned message bytes
+at the diagnostic's index. No diagnostic or edit index advances until
+both rows and the message fit.
+
+## Pending calls at file close
+
+Pass cs_p_finish_calls the declared function, shape and action names
+and the hidden names as byte-range pairs into text. Each pending call
+has five words. The name range comes first, then an in-block flag
+and a half-open range of pending edit IDs. Place the free calls first
+and methods second. The host flag means at least one component lists
+members files. The plan index identifies the call and its original
+span. Loan one plan word per call and a separate edit order with any
+pre-existing edits first.
+
+A CS_CALL_FORM plan publishes the free-call error and appends its
+edits. CS_CALL_SHADOW requests a new method diagnostic. A later
+decision preserves the call's in-block flag and either the original
+free-call error or the message from cs_p_shadow_message. Send the
+latter with if_action set. CS_CALL_SKIP discards an entry. Emit
+retired errors between the free-call and method diagnostics, then
+order the complete file errors. On insufficient space preserve the
+input counts and retry with fresh output loans.
+
+## File diagnostics
+
+At end of input call cs_p_property_errors with component and property
+counts and one message buffer. A nonzero length attaches the same
+syntax-property-component message to each property keyword span.
+Place these errors after the shadowed methods.
+
+For every diagnostic supply its line, column and migration group's
+is_retired bit. Loan one output word per input row. On a normal close
+cs_p_file_refusals orders by line, column and insertion index, then
+keeps the first 20 unless any row is retired. On an early stop skip
+this pass. For the final merge, prefix this stream with the lexical
+refusals and pass their count to cs_p_merge_refusals. It suppresses
+parser errors on refused lines before ordering and capping. An empty
+lexical prefix leaves the parser stream in its original order. Neither
+call moves messages. Read only the successful count of output IDs.
+
+The cursor integration installs oracle/install.py in a scratch copy.
+It routes the reserved-word predicate, property-placement check and
+both diagnostic passes to K alongside lexical scanning and CST building.
+The parser still decides when to stop and whether to normalize.
+
+## Style and keyframe attributes
+
+Call cs_p_literal_next at the beginning of a line and after each
+accepted value. CS_P_ATTR_END closes the row, preserving a closing
+brace for the enclosing production. For CS_P_ATTR_CSS or CS_P_ATTR_FORM
+call cs_p_literal_expected at the current token. Both correspond to
+syntax-expected-attr. For an accepted key, the returned ID names the
+key and the cursor points to its value. Have the expression group
+parse the value and apply physical units before resuming.
+
+Pass the resulting CsExpr tag, row ID, numeric bits and span to
+cs_p_literal_resume. On success append the three words for the name
+token, value ID and past-last token. The tree writer sets written
+and records the extent under the original name span. On
+CS_P_NOT_LITERAL or CS_P_UNQUOTED_UNIT read the returned message
+length and span. Retry a failed buffer loan without advancing the
+cursor or publishing a row. Duplicate checking spans the enclosing
+style and uses the name group's separate pass.
+
+## CST adapters
+
+The installed lex_cst loans five words per possible leaf to K, then
+decodes the returned SyntaxKind and byte ranges. For edit geometry
+the parser still supplies the source events and the result of parsing
+the slipped program. The adapter lends the builder's published
+preorder rows directly to cs_measure_edit_geometry. The K result
+reports changed lines, the slip result and balanced exact round-trip.
+The Wasm harness checks all three fields against the original Rust
+results. Hand-constructed Rust trees retain their own instance methods.
+
+## Function and action signatures
+
+Start cs_p_signature_next on the keyword with count zero and the
+keyword token ID as head. The next token supplies the declared name
+and its span. CS_SIG_TYPED requests a type and any refinement for
+the parameter named by the result token. CS_SIG_BARE identifies an
+untyped action parameter. Send the request and parsed type row to
+cs_p_signature_add. Loan two words per parameter, the name token and
+the type row or CS_NONE. On capacity failure keep the old count and
+retry the append in a larger loan. Resume cs_p_signature_next with
+the updated count and the same head.
+
+CS_SIG_ACTION leaves the body to the action grammar. CS_SIG_RETURN
+requests the return type and its refinement, followed by cs_p_fn_body.
+CS_SIG_INLINE requests an expression followed by a newline, and
+CS_SIG_BLOCK requests the indented body after its Indent token.
+On CS_SIG_REPEATED the result identifies the first declaration and
+the span belongs to the just-consumed parameter. Other refusals carry
+the offending token ID. Render them with cs_p_signature_message.
+The caller owns binding spans, refinement targets and final tree rows.

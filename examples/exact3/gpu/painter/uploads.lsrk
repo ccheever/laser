@@ -1,0 +1,57 @@
+// Pending uploads share a byte slab. The header holds read cursor,
+// record count and used bytes. Rows store format, geometry and range.
+// The last drain resets all three counters for the next submission.
+@export_abi
+pub fn gp_pending_clear(edit queue: Slice[u32]) -> bool:
+	if queue.len<3: return false
+	queue[0]=0
+	queue[1]=0
+	queue[2]=0
+	return true
+
+// The two atlas banks have independent entries. Direct insertion
+// prefers a resident alpha before a resident color, otherwise request.
+@export_abi
+pub fn gp_cached(alpha,color: bool) -> u32:
+	if alpha: return 0
+	if color: return 1
+	return 2
+
+@export_abi
+pub fn gp_pending_push(edit queue: Slice[u32],edit slab: Slice[u8],format,x,y,w,h: u32,data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if queue.len<10 or format>1: return false
+	let count=queue[1]
+	if count>=(queue.len-3)/7 or queue[0]>count: return false
+	let start=queue[2]
+	if start>slab.len or data.len>slab.len-start: return false
+	if w>data.len/(1+3*format): return false
+	let pitch=w*(1+3*format)
+	if pitch==0 or data.len%pitch!=0 or data.len/pitch!=h: return false
+	let at=3+count*7
+	for i in 0..<data.len:
+		slab[start+i]=data[i]
+	queue[at]=format
+	queue[at+1]=x
+	queue[at+2]=y
+	queue[at+3]=w
+	queue[at+4]=h
+	queue[at+5]=start
+	queue[at+6]=data.len
+	queue[2]=start+data.len
+	queue[1]=count+1
+	return true
+
+@export_abi
+pub fn gp_pending_next(edit queue: Slice[u32],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if queue.len<3 or dst.len!=7: return false
+	let i=queue[0]
+	let count=queue[1]
+	if i>=count or count>(queue.len-3)/7: return false
+	let at=3+7*i
+	for j in 0..<7:
+		dst[j]=queue[at+j]
+	if i+1==count: return gp_pending_clear(edit queue:)
+	queue[0]=i+1
+	return true

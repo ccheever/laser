@@ -1,3 +1,5 @@
+import driver
+import frames
 import copies
 import engine
 import exgl
@@ -6,14 +8,28 @@ import replay
 import json, os, platform, re, subprocess, sys
 from pathlib import Path
 
-s, r, target, root = [Path(os.environ[k]) for k in ("S","R","CARGO_TARGET_DIR","KPORT")]
+import collections, shutil
+import mutations
+s,r,target=[Path(os.environ[k]).resolve() for k in ("S","R","CARGO_TARGET_DIR")]
 laser = os.environ["LASER"]
-e = dict(host=platform.platform(), rust=(root/"exact3-pin").read_text().strip(),
-         compiler=(root/"compiler-pin").read_text().strip(), runs=[])
+compiler_dir=Path(shutil.which(laser)).resolve().parent
+def head(tree):
+    return subprocess.check_output(["git","-C",tree,"rev-parse","HEAD"],text=True).strip()
+pin=head(r.parents[1]) if (r.parents[1]/".git").exists() else os.environ["EXACT3_PIN"]
+e=dict(host=platform.platform(),rust=pin,compiler=head(compiler_dir),runs=[])
+
+def check_join(body):
+    names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",body,re.M)
+    duplicates=[n for n,k in collections.Counter(names).items() if k>1]
+    if duplicates: sys.exit("Duplicate declarations "+str(duplicates))
 
 def run(*args, reject=False):
     args = list(map(str,args))
-    cmd = " ".join(args).replace(laser,"$LASER").replace(os.environ["LANE_ROOT"],"$LANE_ROOT")
+    if args[0]==laser and args[1] in ("build","verify","test"):
+        check_join(Path(args[2]).read_text())
+    if "--target=wasm32" in args:
+        args+=["--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576"]
+    cmd = " ".join(args).replace(laser,"$LASER").replace(str(s),"$S").replace(str(r.parents[1]),"$RUST_TREE")
     p = subprocess.run(args,capture_output=True,text=True)
     out = p.stdout + p.stderr
     e["runs"].append(dict(command=cmd,exit=p.returncode))
@@ -23,16 +39,30 @@ def run(*args, reject=False):
         sys.exit("Unexpected rejection "+out[:500])
     return p.stdout
 
+e["rustc"]=run("rustc","--version").strip()
+if e["rustc"].split()[1]!="1.100.1":
+    sys.exit("Use the toolchain pinned in rust-toolchain.toml")
+e["compiler_command"]="git -C $(dirname $(realpath $LASER)) rev-parse HEAD"
+
 def test(body, name, reject=False):
     file = s/(name+".lsrk")
     file.write_text(body)
     result = run(laser,"test",file,reject=reject)
+    counts = re.search(r": (\d+)/(\d+) passed ",result)
+    if not counts:
+        sys.exit("Missing test count in "+name)
+    passed,total=map(int,counts.groups())
+    if not total or (passed==total)==reject:
+        sys.exit("Unexpected result in "+name)
+    e["runs"][-1].update(passed=passed,total=total,mutation=reject)
     print(result[-400:])
 
 portable = "\n".join(Path(x+".lsrk").read_text() for x in ("lib","destination"))
-src = portable+"\n"+"\n".join(Path(x+".lsrk").read_text() for x in ("types","path","stroke","raster","clip","blur","gpu_blur"))
+src = portable+"\n"+"\n".join(Path(x+".lsrk").read_text() for x in ("types","turn","path","builders","stroke","raster","clip","blur","gpu_blur","positions"))
 replay.fixture(s,r)
-(s/"private.rs").write_text(f'''#[path="{r}/src/raster.rs"] mod private_raster;
+(s/"private.rs").write_text(f'''#[path="{r}/src/glyph.rs"] mod private_glyph;
+#[path="{r}/src/path.rs"] mod private_path;
+#[path="{r}/src/raster.rs"] mod private_raster;
 use private_raster::{{SparseStripMask,rasterize}};
 #[path="{r}/src/blur.rs"] mod private_blur;
 #[path="{r}/src/gpu_blur.rs"] mod private_tiles;
@@ -52,7 +82,14 @@ run("rustc","--edition=2024","-O","oracle/main.rs","--extern","exact_gpu_device=
     "exact_gpu_painter="+str(target/"release/libexact_gpu_painter.rlib"),"-L",
     "dependency="+str(next((target/"release").rglob("libexact_gpu_device*.rlib")).parent),"-L",s,"-lstatic=gp","-o",s/"oracle")
 if sys.argv[1:] == ["bench"]:
-    print(run(s/"oracle","bench"))
+    raw = run(s/"oracle","bench")
+    print(raw)
+    Path("oracle/bench.csv").write_text(raw)
+    memory = "mode,checksum,process_peak_kib\n"
+    for mode in ("rust_memory","k_memory"):
+        memory += run(s/"oracle",mode)
+    print(memory)
+    Path("oracle/memory.csv").write_text(memory)
     sys.exit(0)
 vectors = run(s/"oracle")
 tests = "\npub fn test_gp_ops() -> bool:\n\tfacets no_gc\n"
@@ -73,22 +110,65 @@ wasm.write_text(portable)
 run(laser,"build",wasm,"--lean","--release","--target=wasm32","-o",s/"painter.wasm")
 print(run("node","oracle/wasm.js"))
 e["wasm"] = len(vectors.splitlines())
-data=run(s/"oracle","geometry")
+data=run(s/"oracle","geometry").replace(" \n"," []\n")
 Path("oracle/geometry.txt").write_text(data)
 lines=data.splitlines()
-lines.sort(key=lambda x:0 if int(x.split()[0])<3 else 1 if int(x.split()[0])<8 else 2)
+lines.sort(key=lambda x:3 if x.startswith("2 99 ") else 0 if int(x.split()[0])<3 else 1 if int(x.split()[0])<8 else 2)
 cases=list(replay.generate("\n".join(lines)))
 body=src+"\n"+Path("oracle/replay.lsrk").read_text()
 test(body+"\n".join(cases),"geometry")
 e["rung2"]["geometry"]=len(cases)
-for j,(old,new,idx) in enumerate([("left=left-n","left=left",0),("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),("sum.y+err+f","gp_z",40),("t.a*p.x+t.c*p.y","t.a*p.x-t.c*p.y",3),("if turn>gp_zero","if turn<gp_zero",59),("if i+1==segments: b=","if i==0: b=",98),("winding&1","winding&0",113),("clamped*gp_float(255)","clamped*gp_float(254)",112),("s.y==y and s.x+s.width==x","false and s.x+s.width==x",112),("+127)/255","+0)/255",145),("gp_max(a: s.x, b: r.x)","s.x",142),("3*(d/2+1)\n\tvar verbs","2*(d/2+1)\n\tvar verbs",146),("if sigma<gp_two:", "if sigma<gp_one:",161),("sum/size","sum/(size+gp_one)",163),("sum=sum+(gp_d1+gp_d1)*w","sum=sum+gp_d1*w",170),("if column:","if not column:",181),("src[52]&65535","src[52]&255",188),("if mode==1: r=gp_intersect","if mode==0: r=gp_intersect",190),("stack[0]=start-1","stack[0]=0",195)]):
+assert lines[384].startswith("18 ") and lines[386].startswith("2 99 ")
+for j,(old,new,idx) in enumerate([
+    ("left=left-n","left=left",0),
+    ("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),
+    ("sum.y+err+f","gp_z",40),
+    ("t.a*p.x+t.c*p.y","t.a*p.x-t.c*p.y",3),
+    ("if turn>gp_zero","if turn<gp_zero",59),
+    ("if i+1==segments: b=","if i==0: b=",98),
+    ("winding&1","winding&0",113),
+    ("clamped*gp_float(255)","clamped*gp_float(254)",112),
+    ("s.y==y and s.x+s.width==x","false and s.x+s.width==x",112),
+    ("alpha, x:))+127)/255","alpha, x:))+0)/255",145),
+    ("gp_max(a: s.x, b: r.x)","s.x",142),
+    ("3*(d/2+1)\n\tvar verbs","2*(d/2+1)\n\tvar verbs",146),
+    ("if sigma<gp_two:", "if sigma<gp_one:",161),
+    ("sum/size","sum/(size+gp_one)",163),
+    ("sum=sum+(gp_d1+gp_d1)*w","sum=sum+gp_d1*w",170),
+    ("if column:","if not column:",181),
+    ("src[52]&65535","src[52]&255",188),
+    ("if mode==1: r=gp_intersect","if mode==0: r=gp_intersect",190),
+    ("stack[0]=start-1","stack[0]=0",195),
+    ("factor=gp_lo(a: factor,b: side/sum)","factor=gp_one",197),
+    ("return -gp_one","return gp_one",203),
+    ("sine: c, cosine: -s","sine: c, cosine: s",229),
+    ("x+f64_to_f32(i32_to_f64(bx))","x",336),
+    ("size*through","size*under",347),
+    ("keys[at+1]==gid","true",336),
+    ("a*as_u32(coverage)+127","a*as_u32(coverage)+0",358),
+    ("if not nonzero: continue","if nonzero: continue",375),
+    ("return total/(hi-lo)","return area/(hi-lo)",384),
+    ("return sign*rest","return sign",385),
+    ("k: square/denom","k: square",386),
+]):
     assert body.count(old)==1,old
-    test(body.replace(old,new)+cases[idx],f"geom_seed{j}",True)
+    mode=int(lines[idx].split()[0])
+    focused=mutations.geometry({mode},[lines[idx]])
+    assert old in focused
+    test(mutations.focus(focused.replace(old,new))[0],f"geom_seed{j}",True)
     e["rung2"]["mutations"]+=1
 exgl.check(s,r,target,run,test,e,laser)
 engine.check(s,r,target,run,test,e,laser)
 copies.check(s,r,target,run,test,e,laser)
+driver.check(s,r,target,run,test,e,laser)
 adapter.integrate(s,r,run,e)
+frames.compare(s,r,target,run,e)
+e["totals"] = dict(
+    vectors=e["rung2"]["vectors"]+e["rung2"]["geometry"]+sum(e[k]["vectors"] for k in ("engine","copies","exgl","driver")),
+    rejected_mutations=sum(x.get("mutation",False) for x in e["runs"]),
+    wasm=e["wasm"]+sum(e[k]["wasm"] for k in ("engine","copies","exgl","driver")),
+    frames=sum(x["frames"] for x in e["frames"]),
+    wire_bytes=sum(x["bytes"] for x in e["frames"]))
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
 if any(v["exit"] for v in e["integration"].values()):
     sys.exit(1)

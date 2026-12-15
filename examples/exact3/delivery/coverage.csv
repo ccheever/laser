@@ -1,25 +1,25 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 delivery/src/assets.rs,237,src,partial,2,assets.lsrk transfer.lsrk files.lsrk,Cursor snapshot reservation release and blob publication. Rust holds backing and pins.
-delivery/src/boot.rs,592,src,partial,2,boot.lsrk,Launch and attempt transitions. Rust holds locks suspension and record projections.
-delivery/src/boot_tests.rs,52,test,replayed,2,boot_bytes.lsrk,Maximum-width fixture captured from test. Original integrated assertion exercises serde alone.
-delivery/src/collection.rs,180,src,partial,2,collection.lsrk,K sweep and retirement transitions. Rust retains roots and computes keep set.
-delivery/src/directory.rs,214,src,partial,1,directory.lsrk,K clear and ensure. Host implements descriptor operations.
+delivery/src/boot.rs,592,src,partial,2,boot.lsrk lifecycle.lsrk,Launch suspension lease and rollback transitions. Rust holds locks and record projections.
+delivery/src/boot_tests.rs,52,test,replayed,2,boot_bytes.lsrk,Maximum width captured from test. Original integrated assertion exercises Rust serde with K hex.
+delivery/src/collection.rs,180,src,partial,2,collection.lsrk manifest.lsrk,K sweep root ordering and retained set. Rust traverses roots and stores names.
+delivery/src/directory.rs,214,src,complete,3,directory.lsrk,K requests and completions for every operation. OS handles and syscall translation in the shim. Unix integrated. Path fallback K protocol tested.
 delivery/src/evolution.rs,355,src,partial,2,wire.lsrk evolution.lsrk,K admission and remediation. Rust carriers serde diagnostic rendering. Runtime range methods.
 delivery/src/faults.rs,273,src,partial,2,faults.lsrk,Identity site selection summaries FIFO eviction and telemetry keys. Rust holds payload storage and serde.
-delivery/src/host.rs,553,src,partial,2,host.lsrk files.lsrk,Session lifecycle status and bundle sequencing. Rust owns bootstrap decode and embedded lookup.
-delivery/src/lib.rs,557,src,partial,2,transfer.lsrk trust.lsrk manifest.lsrk,Streaming codec origin signature envelope index. Rust JSON trust projection and carrier storage remain.
+delivery/src/host.rs,553,src,partial,2,host.lsrk files.lsrk handoff.lsrk,Session lifecycle status and bundle sequencing. Rust owns bootstrap decode and embedded lookup.
+delivery/src/lib.rs,557,src,partial,2,transfer.lsrk trust.lsrk manifest.lsrk startup.lsrk,Streaming codec origin signature envelope index. Rust JSON trust projection and carrier storage remain.
 delivery/src/record.rs,388,src,partial,2,record.lsrk files.lsrk boot_bytes.lsrk,Boot JSON write replacement bounded read protocol and lease results. Rust retains deserialization and file handles.
-delivery/src/store.rs,1065,src,partial,2,store.lsrk record.lsrk manifest.lsrk,Staging activation migration recovery and floor advancement. Rust owns initialization and binary change.
-delivery/src/store_tests.rs,380,test,untouched,0,,No replay yet
-delivery/tests/acceptance.rs,1483,test,untouched,0,,No replay yet
-delivery/tests/clean_machine.rs,503,test,untouched,0,,No replay yet
-delivery/tests/closure/mod.rs,358,test,untouched,0,,No replay yet
-delivery/tests/common/mod.rs,339,test,untouched,0,,No replay yet
+delivery/src/store.rs,1065,src,partial,2,store.lsrk record.lsrk manifest.lsrk startup.lsrk handoff.lsrk,Open binary change staging activation migration recovery and floors. Rust owns typed fields and I/O helpers.
+delivery/src/store_tests.rs,380,test,replayed,1,store.lsrk files.lsrk,All 9 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.
+delivery/tests/acceptance.rs,1483,test,replayed,1,store.lsrk boot.lsrk,All 35 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.
+delivery/tests/clean_machine.rs,503,test,untouched,0,,Three fixtureless returns. Prebuilt release inputs unavailable and network forbidden.
+delivery/tests/closure/mod.rs,358,test,replayed,1,store.lsrk boot.lsrk,All 9 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.
+delivery/tests/common/mod.rs,339,test,untouched,0,,Rust fixture helpers used by vectors and workspace tests. No test cases of their own.
 delivery/tests/evolution.rs,188,test,replayed,3,evolution.lsrk,All five cases intercepted and also run unchanged through adapter
 delivery/tests/faults.rs,148,test,replayed,3,faults.lsrk,Both cases intercepted and run unchanged through adapter
-delivery/tests/fifo/mod.rs,82,test,untouched,0,,No replay yet
+delivery/tests/fifo/mod.rs,82,test,replayed,1,store.lsrk files.lsrk,All 1 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.
 delivery/tests/format7_admission.rs,104,test,replayed,3,manifest.lsrk evolution.lsrk,Unmodified signed admission test through K envelope and plan contract.
-delivery/tests/host.rs,461,test,untouched,0,,No replay yet
-delivery/tests/launch_work.rs,530,test,untouched,0,,No replay yet
-delivery/tests/repair/mod.rs,1164,test,untouched,0,,No replay yet
-delivery/tests/seeds.rs,601,test,untouched,0,,No replay yet
+delivery/tests/host.rs,461,test,replayed,1,host.lsrk startup.lsrk,All 11 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.
+delivery/tests/launch_work.rs,530,test,replayed,1,startup.lsrk files.lsrk,All 13 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.
+delivery/tests/repair/mod.rs,1164,test,replayed,1,store.lsrk boot.lsrk,All 33 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.
+delivery/tests/seeds.rs,601,test,untouched,0,,Ignored upstream Rust source rewriting experiment. Separate K mutants tested.

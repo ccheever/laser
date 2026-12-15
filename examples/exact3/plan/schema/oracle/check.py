@@ -1,4 +1,6 @@
 """Build in scratch. The Rust checkout and shared declarations stay read-only."""
+import csv
+import gzip
 import hashlib
 import json
 import os
@@ -12,29 +14,30 @@ import sys
 import tempfile
 
 env = os.environ
-lane = Path(env['LANE_ROOT'])
-rust = lane / 'rust'
-pins = Path(env['KPORT'])
+emit_only = sys.argv[1:]==['emit']
+rust = None if emit_only else Path(env['RUST_TREE']).resolve()
 src = Path.cwd()
-work = Path(tempfile.mkdtemp(prefix='schema-', dir=env['TMPDIR']))
+work = Path(tempfile.mkdtemp(prefix='schema-', dir=env.get('TMPDIR'))).resolve()
 laser = env['LASER']
 print(work, flush=True)
-(work / 'ar').symlink_to(shutil.which('llvm-ar'))
-env['PATH'] = str(work) + ':' + env['PATH']
-report = dict(exact3_pin=(pins/'exact3-pin').read_text().strip(),
-              compiler_pin=(pins/'compiler-pin').read_text().strip(),
-              host=platform.platform(), commands=[], files={}, ok=False)
-
-def run(rung, *args, cwd=work, reject=False):
+report = dict(host=platform.platform(), commands=[], files={}, ok=False)
+def run(rung, *args, cwd=work, reject=False, optional_wasm=False):
     cmd = shlex.join(list(map(str, args)))
-    for path, name in [(work, '$WORK'), (src, '$SRC'), (lane, '$LANE_ROOT'), (laser, '$LASER')]:
+    for path, name in [(work, '$WORK'), (src, '$SRC'), (rust,'$RUST_TREE'), (env.get('CARGO_TARGET_DIR'),'$CARGO_TARGET_DIR'), (laser, '$LASER')]:
+        if not path: continue
         cmd = cmd.replace(str(path), name)
-    entry = dict(rung=rung, command=cmd)
+    if str(args[0]).endswith('/rustc'):
+        cmd = cmd.replace(str(args[0]),'$RUSTC')
+    entry = dict(rung=rung, command=cmd, cwd=str(cwd).replace(str(work),'$WORK').replace(str(rust),'$RUST_TREE'))
     report['commands'].append(entry)
     print(cmd[:160], flush=True)
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     entry['exit'] = p.returncode
+    if optional_wasm and p.returncode and 'LaserArena' in p.stdout:
+        entry['unsupported'] = p.stdout.splitlines()[:2]
+        return p.stdout
     if bool(p.returncode) != reject:
+        (work/'failure.log').write_text(p.stdout)
         entry['failure'] = p.stdout[-2000:]
         raise RuntimeError(entry['failure'])
     if '--json' in args:
@@ -45,18 +48,26 @@ def run(rung, *args, cwd=work, reject=False):
             entry.update(arms=info['arms'], passed=info['passed'], failed=info['failed'])
         else:
             assert info['lean_certify_ok'] and info['verification_mode']=='lean4'
-            entry.update(approved=info['lean_approved_sites'], residual=len(info['lean_residuals']))
+            entry.update(approved=info['lean_approved_sites'], sites=info['lean_total_sites'], residual=info['lean_total_sites']-info['lean_approved_sites'])
     if 'test result: ok.' in p.stdout:
+        entry['ignored'] = sum(map(int,re.findall(r'0 failed; (\d+) ignored',p.stdout)))
         entry['passed'] = sum(map(int,re.findall(r'test result: ok\. (\d+) passed',p.stdout)))
+    if rung==3 and args[0]=='cargo':
+        expected = (164,3) if args[-1]=='exact-plan' else (3,0)
+        assert (entry['passed'],entry['ignored'])==expected
     return p.stdout
 
 def harvest(bench=False):
     log = run(2,'cargo','test','--offline','--locked','-p','exact-plan','--test','digest',
               '--message-format=json',*(['--release'] if bench else []),cwd=rust)
     libs = {}
+    stock = None
     for line in log.splitlines():
         if line.startswith('{'):
-            for file in json.loads(line).get('filenames', []):
+            item = json.loads(line)
+            if 'exact-plan' in item.get('package_id','') and item.get('target',{}).get('name')=='build-script-build':
+                stock = item['filenames'][0]
+            for file in item.get('filenames', []):
                 if file.endswith('.rlib'):
                     libs[Path(file).name[3:].split('-')[0]] = Path(file)
     for name, path in [('digest.rs',rust/'plan/build/digest.rs'),
@@ -73,9 +84,19 @@ def harvest(bench=False):
             '-Copt-level=3','-Clto=thin','-Ccodegen-units=1',*flags,'-L.','-lstatic=schema')
         print('rust_ns,k_ns,rust_control_ns')
         print(run(0,'./bench'))
+        (work/'heap.rs').symlink_to(src/'oracle/heap.rs')
+        run(0,run(0,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','bench.rs',
+            '--cfg','accounting','-Copt-level=3','-Clto=thin','-Ccodegen-units=1',*flags,
+            '-L.','-lstatic=schema','-o','heap')
+        print(run(0,'./heap'))
         return
     run(2,run(2,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','harvest.rs',*flags)
     vectors = run(2,'./harvest')
+    assert vectors.encode()==gzip.decompress((src/'oracle/vectors.gz').read_bytes())
+    assert stock
+    from validate import validate
+    report['schema_variants'] = validate(run, work, rust, stock)
+    report['reference_command'] = '$CARGO_TARGET_DIR/.../build_script_build in $WORK/reference for each schema variant'
     report['vectors_sha256'] = hashlib.sha256(vectors.encode()).hexdigest()
     return vectors
 
@@ -84,6 +105,10 @@ def join(*parts):
 
 def build(name, code, wasm=False):
     path = name+'.lsrk'
+    # Duplicate private names have passed the compiler's front end.
+    decls = re.findall(r'(?m)^(?:pub )?(?:fn|record|const|sum) (\w+)',code)
+    assert len(decls)==len(set(decls)),name
+    report.setdefault('source_sha256',{})[name]=hashlib.sha256(code.encode()).hexdigest()
     (work/path).write_text(code)
     for target in ['native64'] + (['wasm32'] if wasm else []):
         option = '--target='+target
@@ -97,44 +122,131 @@ def replay(name, code, mutations):
     for i,(old,new) in enumerate(mutations):
         assert old in code
         path = name+str(i)+'.lsrk'
-        (work/path).write_text(code.replace(old,new,1))
+        start = code.index('fn plan_rows_new(') if name=='tables' else 0
+        assert old in code[start:]
+        (work/path).write_text(code[:start]+code[start:].replace(old,new,1))
         run(2,laser,'test',path,'--json',reject=True)
         report['commands'][-1]['mutation'] = [old,new]
 
+def mutation_record():
+    # This is a consistency check on separate kmutate runs. The routine
+    # suite always reruns its own fifteen mutations as well.
+    path=src/'oracle/mutations.tsv'
+    lines={p.name:p.read_text().splitlines() for p in src.glob('*.lsrk')}
+    with path.open() as stream:
+        faults=list(csv.DictReader(stream,delimiter='\t',quoting=csv.QUOTE_NONE))
+    with (src/'mutation-survivors.tsv').open() as stream:
+        notes=list(csv.DictReader(stream,delimiter='\t',quoting=csv.QUOTE_NONE))
+    key=lambda f:tuple(f[k] for k in ('file','line','was','became'))
+    assert all(n['reason'] for n in notes)
+    assert sorted(map(key,notes))==sorted(key(f) for f in faults if f['result']=='SURVIVED')
+    for f in faults:
+        assert f['result'] in ('refused','SURVIVED')
+        assert lines[f['file']][int(f['line'])-1].strip()==f['source']
+    counts={p:sum(f['file']==p for f in faults) for p in lines}
+    assert all(n or p=='cursor.lsrk' for p,n in counts.items())
+    return dict(seeded=counts,refused=len(faults)-len(notes),equivalent=len(notes),
+                sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+
 def main():
+    if not emit_only:
+        report['rustc'] = run(1,'rustc','--version',cwd=rust).strip()
+        assert report['rustc'].startswith('rustc 1.100.1 '),report['rustc']
+        checkout=Path(env.get('LASER_REPO',Path(shutil.which(laser)).resolve().parent))
+        report['compiler_pin']=run(1,'git','-C',checkout,'rev-parse','HEAD').strip()
+        report['commands'][-1]['command']='git -C "$LASER_REPO" rev-parse HEAD'
+        report['exact3_pin']=env.get('EXACT3_PIN') or run(1,'git','rev-parse','HEAD',cwd=rust).strip()
     code = join('vendor/base/text','vendor/base/number','vendor/base/json','vendor/base/digest','cursor','hash','json','digest')
     if sys.argv[1:]==['bench']:
         build('schema',code)
         return harvest(True)
-    generator = code+'\n'+join('codec','emit','typed','validate','generate')
+    generator = join('../types')+'\n'+code+'\n'+join('codec','emit','typed','validate','runtime','descriptors','constants','vocab','rust','generate')
     build('schema',generator,True)
     env['SCHEMA_BINDINGS'] = str(work/'schemaabi/schema.rs')
-    (work/'format.json').symlink_to(rust/'plan/tables/format.json')
-    run(1,'rustc','--edition=2021',src/'oracle/emit.rs','-L.','-lstatic=schema','-o','emit')
-    run(1,'./emit')
+    (work/'format.json').write_bytes(gzip.decompress((src/'inputs/format.json.gz').read_bytes()))
+    if sys.argv[1:]==['emit']:
+        run(1,'node',src/'oracle/wasm.js','emit')
+    else:
+        assert (rust/'plan/tables/format.json').read_bytes()==(work/'format.json').read_bytes()
+        run(1,'rustc','--edition=2021',src/'oracle/emit.rs','-L.','-lstatic=schema','-o','emit')
+        run(1,'./emit')
+        wasm = run(1,'node',src/'oracle/wasm.js')
+        report['wasm_matched_bytes'] = dict(re.findall(r'([\w.]+) matched (\d+)',wasm))
+    outputs=json.loads((src/'oracle/outputs.json').read_text())
+    assert len(outputs)==3
+    for name,digest in outputs.items():
+        assert hashlib.sha256((work/name).read_bytes()).hexdigest()==digest,name
+    report['output_sha256']=outputs
+    from layout import audit, projections
+    report['layout'] = audit(src,work)
     typed = (work/'typed.lsrk').read_text()
     assert typed.count('_read(t:') == 60
-    rows = join('../types','rows')+'\n'+typed
+    build('wire',join('../types','wire'),True)
+    wire=run(1,'node',src/'oracle/wire.js')
+    report['wasm_wire_cases']=int(wire.split()[-1])
+    assert report['wasm_wire_cases']==240
+    rows = join('vendor/base/text').replace('@export_abi\n','')+'\n'+join('../types','../entry','../reader','../writer','../debug','../pool','wire','rows')+'\n'+(work/'constants.lsrk').read_text()+'\n'+typed
     build('rows', rows)
+    run(1,laser,'build','rows.lsrk','--target=wasm32','--lean','--release','-o','rows.wasm',optional_wasm=True)
+    if sys.argv[1:]==['integration']:
+        from integrate import integrate
+        return integrate(run,work,rust,src)
     if sys.argv[1:]==['emit']:
         print(work/'typed.lsrk')
         return
     vectors, row_vectors = harvest().split('// rows')
-    replay('tables',rows+'\n'+join('oracle/rows_test')+'\n'+row_vectors,[
-        ('j*8','j*7'),('it.back-=1','it.front+=1'),('fresh.rows+=1','fresh.rows+=2'),
+    row_vectors, meta = row_vectors.split('// metadata')
+    replay('generation',generator+'\n'+join('oracle/small','oracle/descriptor_limits'),[
+        ('s[version]!=55','s[version]!=54'),('48+plan_schema_width(tag)','49+plan_schema_width(tag)'),
+        ('Operand::Idx(', 'Operand::Enum('),('StdlibDefault::Number(f64::MAX)','StdlibDefault::Number(0.0)'),
+        ('group==5 and ext','group==5 and not ext'),('wire==index','wire!=index')])
+    # Additional native executable probes cover all short writes without
+    # repeating the expensive capacity sweep in the interpreter.
+    from capacity import capacity
+    from refusals import validation_cases
+    extra=validation_cases()+'\n'+'\n'.join(capacity(n) for n in ['constants','typed','rust','vocab'])
+    probes=re.findall(r'^pub fn (test_\w+)\(',extra,re.M)
+    entry='pub fn main() -> u32:\n\tfacets no_gc, fuel\n'
+    entry+=''.join(f'\tif not {name}(): return {i+1}\n' for i,name in enumerate(probes))+'\treturn 0\n'
+    (work/'limits.lsrk').write_text(generator+'\n'+join('oracle/small')+'\n'+extra+'\n'+entry)
+    run(2,laser,'build','limits.lsrk','--exe','limits')
+    assert run(2,'./limits').strip()=='0'
+    report['native_limit_tests']=len(probes)
+    replay('metadata',generator+'\n'+join('oracle/metadata_test')+'\n'+meta,[])
+    if sys.argv[1:]==['meta']: return
+    replay('projections',rows+'\n'+projections(work),[])
+    replay('tables',rows+'\n'+join('oracle/arena_probe','oracle/rows_test')+'\n'+row_vectors,[
+        ('as_u64(data[pos+j])<<(j*8)','as_u64(data[pos+j])<<(j*7)'),('it.back-=1','it.front+=1'),('fresh.rows+=1','fresh.rows+=2'),
         ('cells[p+j]=row[j]','cells[p+j]=0')])
     report['files'].update({'plan/build.rs':1,'plan/build/rows.rs':2})
     if sys.argv[1:]==['rows']: return
     tests = code+'\n'+join('oracle/digest_test')+'\n'
-    replay('hashes',tests+vectors,[])
+    shutil.copy(src/'cursor.lsrk',work)
+    imported = 'from "cursor.lsrk" import PlanSchemaCursor\n'+tests.replace(join('cursor'),'')
+    replay('hashes',imported+vectors,[])
     replay('short',tests+vectors.split('// short')[1],[
         ('s[i+1]==95','s[i+1]==96'),('s[ext]!=116','s[ext]==116'),
         ('n: as_u64(i)','n: as_u64(i)+1'),('FORMAT.SHA256','FORMAT.SHA257'),
         ('hash.read_u32_le(4)','hash.read_u32_le(3)')])
-    report['files']['plan/build/digest.rs'] = 2
+    from integrate import integrate
+    integrate(run,work,rust,src)
+    report['files'] = {path:3 for path in ['plan/build.rs','plan/build/digest.rs','plan/build/rows.rs','plan/tests/digest.rs']}
+    report['mutations_rejected'] = sum('mutation' in cmd for cmd in report['commands'])
+    report['three_arm_tests'] = sum(cmd.get('passed',0) for cmd in report['commands'] if 'arms' in cmd and 'mutation' not in cmd)
+    report['test_cases'] = 5
+    from validate import ACCEPTED
+    accepted=sum(label in ACCEPTED for label in report['schema_variants'])
+    report['schema_inputs']=dict(accepted=accepted,rejected=len(report['schema_variants'])-accepted)
+    report['adapter'] = 'oracle/integrate.py replaces build.rs and build/digest.rs, removes build/rows.rs and verifies byte-identical tests'
+    report['pins_sha256'] = {p:hashlib.sha256((rust/p).read_bytes()).hexdigest() for p in report['files']}
+    report['rust_lines']={p:(rust/p).read_bytes().count(b'\n') for p in report['files']}
+    report['compiler_sha256'] = hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+    report['separate_kmutate_runs']=mutation_record()
     report['ok'] = True
 
 try:
     main()
 finally:
-    if len(sys.argv)==1: (src/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if len(sys.argv)==1:
+        (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        print('Receipt',work/'evidence.json',flush=True)

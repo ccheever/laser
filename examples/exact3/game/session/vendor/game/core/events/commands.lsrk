@@ -1,0 +1,29 @@
+// Join only for a development build. Schema-specific value encoders
+// provide canonical payload bytes. No declaration names live in the core.
+@export_abi
+pub fn gc_development_topic(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(name): return GC_EVENTS_BAD
+	let p=gd_copy(edit dst:, at: 0, src: GC_DEVELOPMENT_PREFIX)
+	return gd_copy(edit dst:, at: p, src: name)
+
+@export_abi
+pub fn gc_development_event(tick: u64, name, payload: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(name) or name.len>4294967285: return GC_EVENTS_BAD
+	if dst.len<31 or name.len>dst.len-31 or payload.len>dst.len-31-name.len: return GC_EVENTS_BAD
+	let t=gc_events_tick(edit dst:, at: 0, tick:)
+	dst[8]=0
+	let k=gc_events_word(edit dst:, at: 9, value: 5)
+	let h=gc_events_word(edit dst:, at: k, value: name.len+10)
+	let p=gd_copy(edit dst:, at: h, src: GC_DEVELOPMENT_PREFIX)
+	let q=gd_copy(edit dst:, at: p, src: name)
+	let b=gc_events_word(edit dst:, at: q, value: payload.len)
+	return gd_copy(edit dst:, at: b, src: payload)
+
+@export_abi
+pub fn gc_input_development(topic, name: Slice[u8]) -> bool:
+	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
+	return topic.len-10==name.len and gd_match(src: topic, pat: name, at: 10)
+
+record GcDevelopmentDevelopmentCommands:
+	name: GcSpan
+	shape: GcSpan

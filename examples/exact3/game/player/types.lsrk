@@ -31,3 +31,79 @@ record PlyRing:
 	capacity: u32
 	status: u32
 	dropped: u64
+
+record PlyPacket:
+	arrived: u64
+	start: u32
+	end: u32
+
+record PlyBridge:
+	tick: u64
+	head: u32
+	end: u32
+	request: u32
+
+record PlyCallback:
+	action: u32
+	offset: u64
+	frames: u32
+
+record PlyHandoff:
+	status: u32
+	bytes: u64
+	maximum: u64
+	need: u32
+	index: u32
+
+record PlyDrain:
+	index: u32
+	count: u32
+	applied: u32
+	request: u32
+	packet: PlyPacket
+
+record PlyMusic:
+	bus: f32
+	master: f32
+	tick: u64
+	head: u32
+	needed: u32
+	action: u32
+	trim: u32
+	clipped: u64
+
+record PlyStorage:
+	ticks: u64
+	frames: u64
+	fifo: u64
+	block: u64
+	rows: u64
+
+record PlyLedger:
+	index: u32
+	sound: u32
+	drop_index: u32
+	starts: u64
+	samples: u32
+	action: u32
+
+record PlyControl:
+	action: u32
+	generation: u32
+	rate: u32
+	commands: u32
+	chunk: u32
+	reserve: u64
+	stream: u64
+
+record PlySlot:
+	queue: PlyRing
+	index: u32
+	bytes: u32
+	arrived: u64
+	action: u32
+	applied: u32
+
+record PlyPair:
+	first: u32
+	second: u32

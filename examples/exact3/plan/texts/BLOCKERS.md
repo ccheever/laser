@@ -1,5 +1,13 @@
 # Plan texts limits
 
+## Current status
+
+No assigned source file is blocked. Compiler 378c10b8 fixed dynamic
+needles, unknown calls, arena budgets, record-field loop ends, signed
+slices and system archiving. The notes below retain the earlier failures
+for comparison. The runner no longer substitutes llvm-ar. The explicit
+diagnostic limit still checks rollback independently of arena size.
+
 ## Friction
 
 The first native build of hour.lsrk failed with `ar: illegal option -- D`
@@ -36,11 +44,12 @@ An arena created inside the replay loop gave LSR1005 "cannot consume
 outer moved value inside a while loop". I wanted a fresh job each time.
 Creating it before the loop and clearing between calls worked.
 
-## Surface record const boundary
+## Surface record const boundary, worked around
 
 plan/src/surface_arguments.rs defines generic const fn record_len and
 record. The unchanged tests use them to size and initialize static
-arrays. Even a scalar K variant fails constant evaluation.
+arrays. Even a scalar K variant fails direct constant evaluation.
+See [repro/const.lsrk](repro/const.lsrk).
 
 ```
 pub fn plan_record_len(n: u32) -> u32:
@@ -60,15 +69,23 @@ const LEN: u32 = match k::plan_texts_call(18, b"dice", &mut []) {
 error[E0015]: cannot call non-const function `k::ffi::plan_texts_call` in constants
 ```
 
-A general constant evaluator shared with the destination language
-would need to handle arbitrary field names, lengths and const arrays.
-No host-side list of precomputed test outputs can demonstrate that.
-Keep the original Rust const constructors for the adapter only. Test
-both K operations against Rust separately. Cap this file at partial.
+Rust also rejected the direct runtime/const dispatch probe with
+`error[E0658]: use of unstable library feature core_intrinsics` and
+`const_eval_select is not yet stable as a const intrinsic`.
+
+The original obstacle covered the two constructors and copy helper,
+30 of 294 lines (10.2%). It now holds back zero lines. requests.lsrk
+supplies a scalar K state machine. Compile it for Wasm and interpret
+those instructions in both const and dynamic Rust calls. The host only
+projects fields and performs requested copies. A K span selects each
+category word. There are no precomputed records or Rust constructor
+bodies in the test overlay. A compiler-supplied const binding would
+remove the need for our Wasm subset interpreter. The full native
+library cannot be called directly in a Rust constant.
 
 ## Wasm arena
 
-Building this example with `--target=wasm32 --release --lean` gives
+Building [repro/arena.lsrk](repro/arena.lsrk) with `--target=wasm32 --release --lean` gives
 
 ```
 @export_abi
@@ -81,7 +98,8 @@ wasm32 clang failed (exit status: 1):
 ```
 
 All three files need allocation for variable-size results. Use native
-arena jobs and test the independent hour-cycle scanner on Wasm.
+arena jobs and test the independent hour-cycle scanner and scalar
+requests on Wasm. This limits Wasm coverage, not native file completion.
 
 An inline conversion in `for j in 0..<as_u32(n)` failed Lean cutpoint
 checks in plan_texts_bad_name. Writing `let digits=as_u32(n)` first
@@ -115,6 +133,18 @@ pub fn test_plan_drop() -> bool:
 [LSR1005] Error line 3:2 (48..58): cannot consume outer moved value inside a `while` loop
 ```
 
+## Friction after the merge
+
+The initial diagnostic refusal test depended on a 1,024-byte arena.
+On the earlier compiler the Pilot and native allocator disagreed at other limits. Use an
+unbounded arena and roll back the attempted diagnostic when its final
+length exceeds an explicit allowance. Prefer identical byte allowances
+on every backend. Exercise 8, 1,024, 1,500 and both sides of exact fit.
+
+The installed llvm-objdump crashed on a Wasm inspection probe with
+`PLEASE submit a bug report` in getSymbolValue. The adapter reads
+the Wasm sections itself. Unsupported instructions are build errors.
+
 ## For the lead
 
 No shared record changes. The validation entry takes data, read-only
@@ -125,3 +155,7 @@ BadReference the table is PLAN_NONE (header) or 44 (locales). Fields
 locales.format and locales.texts in order. Translate these local field
 numbers to schema diagnostic names at the integration boundary.
 The emitters use base snapshot 002 text and number. Join each once.
+Place text before reader, and texts/requests.lsrk before texts/plural.lsrk
+and texts/surface.lsrk. The native import consumer uses 24 of the 48
+eligible declarations. Boolean and nested records, sums and functions
+with record arguments still require the join.

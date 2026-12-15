@@ -1,0 +1,21 @@
+fn g2_check_syncorder(s: Slice[u8]) -> bool:
+	return g2_sync_order(blend: g2_w(s:, i: 1), layer: 65529, mode: g2_w(s:, i: 2), word: g2_w(s:, i: 3), flags: g2_w(s:, i: 0))==g2_wide(s:, i: 4)
+
+fn g2_check_reuse(s: Slice[u8]) -> bool:
+	let k=g2_w(s:, i: 0)
+	let next=s.tail(28).take(48)
+	if g2_cache_hash(previous: 0, bytes: next)!=g2_wide(s:, i: 5): return false
+	var n: u32=48
+	if k==6 or k==7: n=0
+	let same=g2_reuse(rewrite: k==1, old_key: as_u64(g2_w(s:, i: 1)), key: 1, old_colour: g2_w(s:, i: 2), colour: 0, old_meta: g2_w(s:, i: 3), meta: 0, old: s.tail(76).take(n), next:)
+	return same==(g2_w(s:, i: 4)==1)
+
+fn g2_check_digit(s: Slice[u8]) -> bool:
+	var info: FixedArray[u32, 7]=fixed_new()
+	let code=g2_digit(size: g2_w(s:, i: 0), advance: g2_w(s:, i: 1), glyph: g2_w(s:, i: 2), col: g2_w(s:, i: 3), count: g2_w(s:, i: 4), left: g2_w(s:, i: 5), metrics: g2_w(s:, i: 6), edit info: info.as_mut_slice())
+	if s.len==28: return code==212
+	if code!=0: return false
+	for i in 0..<7:
+		if i==0 and info[i]!=g2_w(s:, i: 7+i): return false
+		if i!=0 and not g2_same_float(a: info[i], b: g2_w(s:, i: 7+i)): return false
+	return true

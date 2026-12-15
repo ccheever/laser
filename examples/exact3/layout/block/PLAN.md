@@ -1,11 +1,25 @@
 # exact-layout-block file assignments
 
 The lead owns this directory's root files, vendor, combined oracle, adapter
-assembly and the bands group. Each row below has **one writer**. Work under
+assembly and the geometry group, including bands and trim. Each row below has **one writer**. Work under
 the group name, including private K types, test support, oracle, adapter
 fragments, coverage rows and evidence. Do not modify sibling groups, upstream
 types or original Rust tests. The lead merges the rows after exercising the
 connections. The reference is Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+
+[GROUPS.tsv](GROUPS.tsv) gives the same assignments with complete paths
+and local dependencies for the coordinator. [aggregate.csv](aggregate.csv) lists all paths and their
+current status. Each writer keeps a single coverage.csv for its assigned
+paths. The lead's [ledger](coverage.csv) covers geometry only. The joined
+check validates ownership and rebuilds the aggregate. Ready means a writer can
+start with K fixtures. Only integrated evidence can raise a coverage row.
+In each group an optional SOURCES file lists production .lsrk paths relative
+to that group, in order. The [root runner](oracle/groups.py) otherwise
+selects sorted production paths, omitting oracle, fixtures, tests, vendor,
+test sources, bench and wasm files. It runs sibling group checks from the same
+relative directories in disposable copies so their working files stay
+untouched. It collects check failures and still builds the joined library. Omit shared and vendored sources from group lists. Keep the
+original files unchanged and include them once at the crate join.
 
 ## Frozen exchange schema v1
 
@@ -15,13 +29,18 @@ Use Lb for types, lb_ for functions, LB_ for constants and test_lb_ for tests.
 Prefix private helpers with the group too. A private cursor or arena row never
 crosses the group boundary. Request additions through the lead.
 
-For native modules stage unmodified siblings and use e.g.
+The native import probe in oracle/groups.py builds and reads all 34
+records with their original layouts. Use sibling imports for each native
+group with a scalar or slice interface. Stage the original shared.lsrk in
+the group build directory alongside each consumer, for example
 `from "shared.lsrk" import LbBandEdges`. Only plain public integer records
 cross this boundary, and signatures between files still take scalars and
 slices. See [LLP 0040.001.000](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
 Shared sums are tagged integer rows. Use checked constructors in the owner.
-For record calls, edited records, arenas, nested La types, owner exports,
-three-arm replay and Wasm, join in scratch. Include the layout/api schema
+Run native three-arm tests on the sibling graph directly where possible.
+An import between two consumers of LbBandEdges passed all three arms.
+For record arguments and results, edited records, arenas, nested La types,
+owner exports and Wasm, join in scratch. Include the layout/api schema
 once, unit and needed API core per its plan, then the text/engine schema and
 used services per its plan, block shared once, group sources below, finally
 tests or host adapter exports. Skip unused dependencies. Omit only resolved
@@ -39,20 +58,23 @@ refusals. Cross-cutting suites need the full assembly to count as replayed.
 
 | Group | Files | Needs | K supplied |
 |---|---|---|---|
-| bands (lead) | bands | unit | LbBands.add(side, x, y, width, height) returns success, edges(top, bottom) and free(ox, oy, top, bottom, width, direction) return two packed i32s, next_bottom(y) returns i64. |
-| geometry | geometry, logical, tests/ratio_sizing, tests/features/length_math | unit, API lengths and style | lb_metrics_new(style, space, calc) produces LbMetrics or diagnostic. Supply lb_sides, lb_block_margins, lb_join, lb_margin, lb_sum, predicates, sizing and contributions. lb_axis_side_indices, lb_logical_size, origin and orthogonal space transforms, vertical finalization. |
-| trim | margin_trim, tests/features/margin_trim | geometry, API tree | lb_block_margin_trim_resolve(tag, tree, container) returns ordered LbTrimEdge span or error text. |
-| flow | flow, tests/features/block_justify, tests/measured_leaves | geometry, bands, API leaf | lb_requests_alignment, lb_block_justify, lb_positioned_justify, lb_child_new and lb_child_step(edit child, edit frame, ctx) to LaStepResult. Child owns retries and export cursor. |
+| geometry (lead, done) | bands, geometry, logical, tests/ratio_sizing, tests/features/length_math, margin_trim, tests/features/margin_trim | unit, API lengths, style and tree | LbBands.add(side, x, y, width, height) returns success, edges(top, bottom) and free(ox, oy, top, bottom, width, direction) return two packed i32s, next_bottom(y) returns i64. lb_metrics_new(style, space, calc) produces LbMetrics or diagnostic. Supply lb_sides, lb_block_margins, lb_join, lb_margin, lb_sum, predicates, sizing and contributions. lb_axis_side_indices, lb_logical_size, origin and orthogonal space transforms, vertical finalization. lb_clear_float_run, lb_intrinsic_child_contribution, lb_record_intrinsic_float and lb_record_intrinsic_child advance the frame projection. lb_try_answer_empty_block and lb_publish_empty charge and publish the shortcut. lb_block_margin_trim_resolve(tag, row, edit state, edit edges) queries a tree one node at a time and returns an ordered LbTrimEdge span or refusal. See geometry/README.md. |
+| flow | flow, tests/features/block_justify, tests/measured_leaves | geometry, API leaf | lb_requests_alignment, lb_block_justify, lb_positioned_justify, lb_child_new and lb_child_step(edit child, edit frame, ctx) to LaStepResult. Child owns retries and export cursor. |
 | position | positioned, position, tests/static_position_law, tests/flow_and_position | geometry, flow | lb_positioned_box_new and lb_positioned_box_new_with_clearance build checked LbPositionedBox. lb_positioned_box_step returns LbPositionedStep. lb_position_step and lb_publish drain extras into the frame draft. |
 | shaping | shaper, shaper/tests, inline_cache, tests/prepared_cache | API shaping and text/engine preparation | lb_batch_shaper_configure, lb_batch_shaper_batch, lb_batch_shaper_deliver, lb_preparation_reply_receive, lb_cache_get/insert/close and lb_mix_text_node. Input LbPreparedCacheKey, value a retained TePreparedCore. |
 | lines | line_output, tests/column_edits, tests/column_fresh, tests/column_work, tests/fragmentation | geometry, API line store, text/engine paint | lb_shifts_advance, lb_line_output_new/step consume TeLine. lb_pending_push/shift_one/publish/retire. Supply lb_line_boxes, lb_line_inline_extents, lb_cut_lines, lb_cut_lines_with_baselines for columns. |
-| inline | inline, lookahead, place_seed, tests/inline_edits, tests/inline_repairs, tests/block_and_ifc | flow, bands, shaping, lines | lb_inline_follows(edit frame, ctx) yields absent while scanning. lb_paragraph and lb_clamped_paragraph install LbParagraph. lb_paragraph_step(edit paragraph, edit frame, ctx, edit budget) to LbInlineStep. |
+| inline | inline, lookahead, place_seed, tests/inline_edits, tests/inline_repairs, tests/block_and_ifc | flow, geometry, shaping, lines | lb_inline_follows(edit frame, ctx) yields absent while scanning. lb_paragraph and lb_clamped_paragraph install LbParagraph. lb_paragraph_step(edit paragraph, edit frame, ctx, edit budget) to LbInlineStep. |
 | alignment | content_alignment, overflow_seed, tests/scroll_containers | lines, geometry, API scroll | lb_alignment_new, lb_alignment_begin and lb_alignment_step(edit alignment, edit frame) advance one translation at a time. Preserve seed counters. |
 | reuse | resume, simple_inline, simple_inline/patch, tests/wave8, tests/end_to_end_reuse_and_receipts | geometry, position, API graph and observe | lb_try_resume, lb_step_resume, lb_resume_receive to LbResumeStep. lb_try_answer_cold_block and lb_try_patch_prev_block return optional retained answers. Miss leaves old root intact. |
 | frame | lib, tests/common/mod, tests/common/policies, tests/common/uncached, tests/tree_stores, tests/work_bounds | preceding groups, API jobs | lb_register_block, factories and lb_block_frame_* over LbBlockFrame. lb_measured_step(edit frame, ctx, edit budget) to LaStepResult. Own frame helper implementations and integration of phase actions. |
 | controls | button, button_scope, clamp, tests/features/button_content, tests/features/line_clamp, tests/features/main | frame, geometry | lb_configure_button_content, lb_button_fits, lb_check_button_contents, lb_button_frame_new/step, lb_clamp_frame_new/with_line_limit/step. Supply checked LbClampSizes job map. |
 | products | examples/block_and_flex, examples/block_only, examples/block_without_inline, examples/common/mod, examples/full_layout, examples/text_only, examples/with_columns, tests/paid_by_use, tests/grid_contributions, tests/grid_fit_content, tests/features/named_grid_lines, tests/wrapped_flex | frame, controls, external solver registrations | Build the six registry variants and verify refusal, link reachability and solver crossings. K composition only, Rust fixtures unchanged. |
 | bounds | tests/bounded_runs, tests/bounded_runs/calibration, tests/bounded_runs/checks, tests/bounded_runs/endings, tests/bounded_runs/trees | frame, controls, release queue | Replay every checkpoint, construction, cancel, ticket and drop trace. Host supplies readings. Keep the original calibration, costs and negative seeds. |
+
+The finished bands implementation stays under bands/ and links first
+inside the lead's geometry assignment. Its root adapter and tests retain
+the same paths. Put geometry and margin trim services under geometry/.
+Reference the two input lists in this order when using the lead group.
 
 Publish frame primitives (borrowed walks, placement, base queries and hold
 operations) before linking their consumers. Then link frame dispatch after

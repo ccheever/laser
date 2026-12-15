@@ -1,0 +1,151 @@
+"""Lifecycle vectors from the public Rust entry points at the source pin."""
+import json
+import os
+from pathlib import Path
+import shutil
+import struct
+import sys
+import check as c
+import join
+from sides import literal
+from stack import boolean, driver
+
+base = Path('engine/oracle')
+source = join.stack + join.join(*('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
+
+
+def harvest():
+    build = c.run('cargo', 'test', '--offline', '--locked', '-p', 'exact-core-engine',
+                  '--lib', '--no-run', '--message-format=json', cwd=c.rust)
+    (c.scratch / 'libraries.jsonl').write_text(build)
+    src = c.scratch / 'capture.rs'
+    shutil.copy(base / 'capture.rs', src)
+    return driver(c, src)
+
+
+def suite(text):
+    cases = list(map(json.loads, text.splitlines()))
+    tests = '\n' + (base / 'test.lsrk').read_text()
+    tests += '\n@export_abi\nfn test_ce_activities() -> bool:\n\tfacets fuel\n'
+    data = bytearray()
+    queue = bytearray()
+    for kind, *args in cases:
+        if kind == 'life':
+            data.extend(struct.pack('<12I', *args))
+        elif kind == 'open':
+            url, before, accepted, after = args
+            expected = 1 if not accepted else 2 if after != before else 3
+            tests += f'\tif ce_open(routes:true,router:false,opened:{boolean(bool(before))},url:{literal(url.encode())})!={expected}: return false\n'
+        elif kind == 'kept':
+            mode, image, path, cold, live, clean = args
+            assert path == '/item/42'
+            tests += (f'\tif not ce_test_image(mode:{mode},image:{boolean(image)},cold:{boolean(cold)},'
+                      f'live:{boolean(live)},clean:{boolean(clean)}): return false\n')
+        elif kind == 'revision':
+            opened, flight, observed = args
+            tests += (f'\tif ce_engine_revision(prior:2,reveals:false,held:{boolean(flight)},'
+                      f'opened:{boolean(opened)},ready:{boolean(opened and not flight)},'
+                      f'dialog:false,blocked_walk:false,routes:false,native:false)!={6 if observed else 0}: return false\n')
+        elif kind == 'queue':
+            queue.extend(bytes(args))
+        elif kind == 'selection':
+            mask, edits, routes = args
+            a, b = boolean(bool(mask & 1)), boolean(bool(mask & 2))
+            tests += f'\tif ce_edits(regions:{a},routes:{b})!={boolean(edits)}: return false\n'
+            tests += f'\tif ce_routes({b})!={boolean(routes)}: return false\n'
+        else:
+            assert kind == 'retire' and args[0][-2:] == [True, True] and args[1] == 7
+    tests += f'\treturn ce_life_trace({literal(data)})\n'
+    tests += f'\n@export_abi\nfn test_ce_posted_queue() -> bool:\n\tfacets fuel\n\treturn ce_test_queue({literal(queue)})\n'
+    return tests
+
+
+def mutations():
+    return [
+        ('held reveal', 'if reveals and not held:', 'if reveals or not held:'),
+        ('probe after reveal', 'if prior==1: return 2', 'if prior==1: return 0'),
+        ('closed revision', 'if not opened: return 0', 'if not opened: return 3'),
+        ('dialog override', 'dialog and not held', 'dialog or not held'),
+        ('blocked walk', 'if blocked_walk: return 3', 'if blocked_walk: return 0'),
+        ('expire inspector', 'if routes: return 4', 'if routes: return 5'),
+        ('native walk', 'if native: return 5', 'if native: return 6'),
+        ('freeze frame', 'if prior==6: return 7', 'if prior==6: return 8'),
+        ('return revision', 'if prior==7: return 8', 'if prior==7: return 9'),
+        ('idle', 'if (facts&1)==0: return 16', 'if (facts&1)!=0: return 16'),
+        ('ended clock', '(facts&4)==0: return 18', '(facts&4)!=0: return 18'),
+        ('due precedence', 'if (facts&4)!=0: return 20', 'if (facts&4)==0: return 20'),
+        ('redaction order', 'if (facts&2)!=0: return 14', 'if (facts&2)==0: return 14'),
+        ('query drain', 'if not idle: return 1', 'if idle: return 1'),
+        ('development', 'question==4 and std and development', 'question==4 and std'),
+        ('no decode on empty', 'if image: return 3', 'if true: return 3'),
+        ('fresh image', 'if previous==5: return 7', 'if previous!=5: return 7'),
+        ('root byte', 'url[0]!=47', 'url[0]!=46'),
+        ('routed session', 'if opened: return 5', 'if opened: return 4'),
+        ('unscoped', 'scoped and not key', 'scoped and key'),
+        ('decoded launch', 'if success: return 4', 'if success: return 2'),
+        ('account refusal', 'if not success: return 9', 'if not success: return 7'),
+        ('one shot', 'dirty[0]=0', 'dirty[0]=1'),
+        ('queue bound', 'if n==16: return 0', 'if n==15: return 0'),
+        ('FIFO wrap', 'q[0]=slot&15', 'q[0]=slot&14'),
+        ('FIFO read', 'q[0]+index', 'q[0]+0'),
+        ('slot grant', 'q[0]+n)&15', 'q[0]+n)&14'),
+        ('submit bypass', 'if nested_submit: return 3', 'if true: return 3'),
+        ('presented storage', 'if not ce_life_valid(q): return false\n\tif accepted:', 'if not ce_life_valid(q): return true\n\tif accepted:'),
+        ('regions', 'return regions or routes', 'return regions and routes'),
+        ('router', 'return routes\n', 'return not routes\n'),
+        ('tab selection', 'properties&allow', 'properties|allow'),
+        ('retirement detaches', 'previous==1 and session', 'previous==1 and not session'),
+        ('poll yield', 'if ready: return 4\n\t\treturn 6', 'if ready: return 4\n\t\treturn 5'),
+        ('captured', 'if captured and shown:', 'if captured and not shown:'),
+        ('nested submit', 'if nested_submit: return 3', 'if nested_submit: return 8'),
+        ('fence', 'not has_top or want!=top','has_top or want!=top'),
+        ('admission', 'activity==1 and q[1]==0', 'activity==1 and q[1]!=0'),
+        ('duplicate', 'if q[0]==activity: return 0', 'if q[0]==activity: return 256'),
+        ('suspension', 'if q[0]!=0: return 3', 'if q[0]==0: return 3'),
+        ('limit', 'if q[2]==16: return 4', 'if q[2]==15: return 4'),
+        ('invalid sample', 'if not valid: return 5', 'if not valid: return 4'),
+        ('events ahead', 'q[at+3]=pending-q[3]', 'q[at+3]=0'),
+        ('dequeue', 'q[4+i]=q[8+i]', 'q[4+i]=q[4+i]'),
+        ('progress', 'pending<as_u32(prior)', 'pending<=as_u32(prior)'),
+        ('wake owner', 'return present and owner_gone', 'return present and not owner_gone'),
+        ('scheduled', 'if not scheduled or', 'if scheduled or'),
+        ('commit refusal', 'not accepted and not commit_refused', 'not accepted or not commit_refused'),
+    ]
+
+
+def main():
+    if sys.argv[1:] == ['bench']:
+        c.build('lifecycle', source)
+        os.environ['CE_BINDINGS'] = str(c.abi / 'lifecycle.rs')
+        binary = c.scratch / 'queue_bench'
+        c.run('rustc', '-O', '--edition=2021', '-Awarnings', base / 'bench.rs',
+              '-L', c.abi, '-lstatic=lifecycle', '-o', binary)
+        print(c.run(binary), end='')
+        return
+    if sys.argv[1:] not in ([], ['vectors']):
+        raise SystemExit('usage: engine/check.sh [vectors|bench]')
+    text = (base / 'cases.jsonl').read_text()
+    tests = suite(text)
+    if sys.argv[1:] == ['vectors']:
+        src = c.scratch / 'life_cases.lsrk'
+        src.write_text(source + tests)
+        print(c.run(c.laser, 'test', src), end='')
+        return
+    c.source_check()
+    assert harvest() == text
+    c.build('lifecycle', source)
+    entry = c.replay('lifecycle', source, tests, mutations())
+    counts = [json.loads(row)[0] for row in text.splitlines()]
+    entry.update(operations=counts.count("life"), queue=counts.count("queue"),
+                 revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
+    entry['commands'] += ['cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json',
+                          'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']
+    c.report['passed'] = True
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    finally:
+        if not sys.argv[1:]:
+            Path('engine/evidence.json').write_text(json.dumps(c.report, indent=2)+'\n')

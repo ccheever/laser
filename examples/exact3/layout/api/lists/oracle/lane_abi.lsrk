@@ -1,0 +1,71 @@
+// Fixed-width calls for the Rust adapter. State is (directory,count).
+@export_abi
+pub fn la_lists_lane(edit a: Slice[u64], edit state: Slice[u64], op, index, lane, span: u32, start, extent: i32) -> u32:
+	facets fuel
+	var list=LaLaneItemList(directory: as_u32(state[0]), count: as_u32(state[1]))
+	let item=LaLaneItemRecord(start_lane: lane, span:, stack_start: start, outer_stack: extent)
+	if op==0: list=la_lane_item_list_with_capacity(edit a:, cap: index)
+	if op==1: list=la_lane_item_list_clone(edit a:, list:)
+	if list.directory==LA_LISTS_NONE: return 0
+	if op==2:
+		if not la_lane_item_list_push(edit a:, edit list:, item:): return 0
+	if op==3:
+		if index>=list.count and index/64<la_lane_chunks(list.count): return 2
+		if not la_lane_item_list_set(edit a:, list:, index:, item:): return 0
+	if op==4:
+		if not la_lane_item_list_truncate(edit a:, edit list:, count: index): return 0
+	if op==5:
+		let _=la_lane_item_list_drop(edit a:, edit list:)
+	state[0]=as_u64(list.directory)
+	state[1]=as_u64(la_lane_item_list_len(list))
+	return 1
+
+@export_abi
+pub fn la_lists_lane_get(a, state: Slice[u64], index: u32, edit dst: Slice[u64]) -> bool:
+	let list=LaLaneItemList(directory: as_u32(state[0]), count: as_u32(state[1]))
+	let found=la_lane_item_list_get(a:, list:, index:)
+	if not found.ok: return false
+	dst[0]=as_u64(found.value.start_lane)
+	dst[1]=as_u64(found.value.span)
+	dst[2]=as_u64(as_u32(found.value.stack_start))
+	dst[3]=as_u64(as_u32(found.value.outer_stack))
+	return true
+
+@export_abi
+pub fn la_lists_table(edit a: Slice[u64], key: u64, row: Slice[u64], op: u32) -> u32:
+	facets fuel
+	let node=LaNodeKey(index: as_u32(key), generation: as_u32(key>>32))
+	if op==1: return la_fragment_arena_set_lanes_record(edit a:, node:, row:)
+	if op==2:
+		if a.len<3: return 0
+		let old=as_u32(a[2])
+		if la_lanes_pop_one(edit a:): return old
+		return 0
+	if op==3:
+		let _=la_fragment_arena_evict_lanes_records(edit a:, gone: row)
+		return 0
+	return la_fragment_arena_lanes_record(a:, node:)
+
+@export_abi
+pub fn la_lists_containers(a: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if a.len<3: return 0
+	var p=as_u32(a[2])
+	var n: u32=0
+	while p!=0:
+		let node=la_lanes_container(a:, slot: p)
+		dst[n]=la_lanes_key(node)
+		n=n+1
+		p=as_u32(a[p])
+	return n
+
+@export_abi
+pub fn la_lists_lane_same(a, left, b, right: Slice[u64]) -> bool:
+	facets fuel
+	let first=LaLaneItemList(directory: as_u32(left[0]), count: as_u32(left[1]))
+	let second=LaLaneItemList(directory: as_u32(right[0]), count: as_u32(right[1]))
+	return la_lane_item_list_partial_eq(a:, left: first, b:, right: second)
+
+@export_abi
+pub fn la_lists_lane_empty(state: Slice[u64]) -> bool:
+	return la_lane_item_list_is_empty(LaLaneItemList(directory: as_u32(state[0]), count: as_u32(state[1])))

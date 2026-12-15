@@ -78,18 +78,18 @@ fn typeset_format(f: Slice[u8], e: TypesetProblem, work: Slice[u32], edit dst: S
 		let x=as_u32(f[i])
 		if x==35 or (x>=65 and x<=68) or x==87:
 			var v=as_u64(e.number)
-			if x==65: v=as_u64(e.a)
-			if x==66: v=as_u64(e.b)
+			if x==65: v=e.a
+			if x==66: v=e.b
 			if x==67: v=as_u64(e.c)
 			if x==68: v=as_u64(e.d)
-			if x==87: v=(as_u64(e.b)<<32)|as_u64(e.a)
+			if x==87: v=(e.b<<32)|e.a
 			p=typeset_digits(edit dst:, at: p, x: v, radix: 10)
 		else if x==81:
-			p=typeset_quote(edit dst:, at: p, x: e.a)
+			p=typeset_quote(edit dst:, at: p, x: as_u32(e.a))
 		else if x==80:
-			p=typeset_position(edit dst:, at: p, raw: e.b)
+			p=typeset_position(edit dst:, at: p, raw: as_u32(e.b))
 		else if x==76:
-			let count=e.a
+			let count=as_u32(e.a)
 			for j in 0..<count:
 				if j>0:
 					p=typeset_byte(edit dst:, at: p, x: 44)
@@ -134,4 +134,8 @@ fn typeset_law(text: Slice[u8], v: Slice[u32], edit work: Slice[u32], edit dst: 
 	if e.code==24: return typeset_format(f: b"line # has a glyph of A..B, which is not its cells'", e:, work:, edit dst:)
 	if e.code==25: return typeset_format(f: b"the lines end at byte A of B", e:, work:, edit dst:)
 	if e.code==26: return 0xffffffff
+	// An absent style is a Rust bounds panic, separate from a law error.
+	if e.code==28:
+		if work.len>0: work[0]=as_u32(e.a)
+		return 0xfffffffd
 	return 0xfffffffe

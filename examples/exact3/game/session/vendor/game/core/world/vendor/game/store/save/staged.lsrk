@@ -1,0 +1,11 @@
+// Return the reusable prefix and the fresh suffix. Two maximum words
+// cannot occur together in a successful request of u32 length.
+@export_abi
+pub fn gs_upcoming(len, free, retired, count: u32, skip: bool) -> GsSpan:
+	if free>len or retired>free: return GsSpan(first: GS_NONE, count: GS_NONE)
+	var reused=free-retired
+	if skip: reused=0
+	if reused>count: reused=count
+	let fresh=count-reused
+	if fresh>GS_NONE-len: return GsSpan(first: GS_NONE, count: GS_NONE)
+	return GsSpan(first: reused, count: fresh)

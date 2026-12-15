@@ -1,0 +1,273 @@
+{
+  "crate": "exact-js-value",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "host": {
+    "system": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "machine": "x86_64",
+    "name": "ccheever-minisforum-AI-Series"
+  },
+  "entry": "./check.sh",
+  "silent_result_scan": "python3 oracle/audit.py value.lsrk oracle/abi.lsrk",
+  "base_snapshot": "003",
+  "module_sha256": "da2370c92691719d437fe1f7e64440669f80fa976349d9ebf4a2e9c3099667b3",
+  "opcode_names": {
+    "1": "array index",
+    "2": "JSON",
+    "3": "number text",
+    "4": "decode",
+    "5": "reply",
+    "6": "encode",
+    "7": "reuse",
+    "8": "slab write",
+    "9": "slab read",
+    "10": "plan",
+    "11": "access",
+    "13": "compile layout",
+    "14": "layout",
+    "15": "view",
+    "16": "pointer",
+    "17": "projection",
+    "18": "shape equality"
+  },
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify value.lsrk --lean --target=native64 --json",
+        "laser build value.lsrk --target=native64 --release --lean --emit-abi . --static-lib libjv.a --json"
+      ],
+      "verified": true,
+      "certify_ok": true,
+      "native": {
+        "approved": 1072,
+        "total": 1734,
+        "residual": 662,
+        "checks_emitted": 590,
+        "checks_elided": 358
+      },
+      "forced": {
+        "approved": 1072,
+        "total": 1734,
+        "residual": 662,
+        "checks_emitted": 948,
+        "checks_elided": 0
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo test --offline --locked --release -p exact-js-value",
+        "python3 oracle/cases.py",
+        "bash oracle/link.sh harvest",
+        "run_harvest vectors",
+        "python3 oracle/replay.py",
+        "laser test {check,writer,reader,shapes}.lsrk --target=native64 --json (each module)",
+        "python3 oracle/mutate.py",
+        "bash oracle/link.sh value",
+        "run_value vectors",
+        "bash oracle/sanitize.sh"
+      ],
+      "rust_cases": 32,
+      "cases": [
+        "declared::an_array_index_is_unsigned_ascii_digits_without_a_leading_zero",
+        "json::encoding_descending_records_avoids_quadratic_sorted_inserts",
+        "decode::a_hash_collision_is_caught_by_comparing_the_bytes",
+        "json::documents_parse_to_their_trees_and_serde_json_agrees_but_for_rounding",
+        "json::damaged_documents_fail_as_serde_json_fails_them",
+        "json::edges_read_as_serde_json_reads_them",
+        "json::accessors_and_comparisons_answer_as_serde_json_does",
+        "json::numbers_are_written_as_the_formatter_wrote_them",
+        "json::inline_and_shared_text_are_one_text_across_the_bridge",
+        "json::a_wide_object_parses_in_time_independent_of_its_key_order",
+        "json::members_in_any_order_keep_the_last_of_a_repeated_key_as_serde_json_does",
+        "json::wide_records_encode_identically_in_descending_and_ascending_field_order",
+        "decode::direct_decode_matches_the_existing_shape_and_json_rules",
+        "decode::nested_duplicate_errors_can_be_overwritten_and_error_order_is_declared_order",
+        "decode::recursion_limit_also_applies_inside_discarded_values_and_envelopes",
+        "decode::envelopes_keep_metadata_errors_missing_values_and_last_duplicate_values",
+        "decode::nested_hand_built_record_shapes_keep_the_json_oracle_behavior",
+        "decode::tiny_answers_keep_wide_unused_shapes_and_missing_envelopes_compatible",
+        "decode::shared_plan_type_dag_builds_each_type_row_once_and_shares_subshapes",
+        "rows::a_random_sequence_of_windows_decodes_as_a_full_decode_does",
+        "rows::a_reply_that_fails_keeps_nothing_and_the_next_decodes_in_full",
+        "rows::elements_alike_in_bytes_under_two_shapes_negative_zero_escapes_and_repeated_keys_decode_as_in_full",
+        "rows::an_element_under_64_bytes_is_not_kept",
+        "slab::repeated_column_names_are_refused",
+        "slab::typed_slab_matches_native_wire_in_both_offset_modes",
+        "slab::typed_slab_empty_and_large_contract_batches",
+        "slab::typed_slab_refuses_named_corruptions",
+        "slab::default_slab_matches_the_pinned_writer",
+        "slab::typed_slab_unit_occupies_no_cell",
+        "slab::aligned_sections_may_end_in_an_unpadded_tail",
+        "slab::explicit_nullable_unit_preserves_absent_and_present_values",
+        "slab::typed_slab_checks_column_kinds_even_when_a_cell_is_null"
+      ],
+      "vectors_sha256": "1d7cfda0462b7b1b9017c3876e34632c9f886c2de762432f532d35bb5a74e9c5",
+      "native_and_sanitized_each": 185340,
+      "by_opcode": {
+        "total": {
+          "1": 30011,
+          "16": 22,
+          "2": 90070,
+          "4": 3739,
+          "5": 306,
+          "6": 24,
+          "7": 826,
+          "13": 4,
+          "14": 27,
+          "8": 90,
+          "9": 63,
+          "15": 19,
+          "18": 89,
+          "10": 14,
+          "17": 26,
+          "11": 1,
+          "3": 60009
+        },
+        "pilot": {
+          "1": 30011,
+          "16": 22,
+          "2": 90068,
+          "4": 3739,
+          "5": 306,
+          "6": 24,
+          "7": 26,
+          "13": 4,
+          "14": 27,
+          "8": 90,
+          "9": 63,
+          "15": 19,
+          "18": 89,
+          "10": 14,
+          "17": 26,
+          "11": 1,
+          "3": 60009
+        },
+        "elements": 2949,
+        "widest_bytes": 38164
+      },
+      "three_arm_vectors": 184538,
+      "three_arm_tests": {
+        "tests": 1047,
+        "writer": 4,
+        "reader": 22,
+        "shapes": 406
+      },
+      "tests_passed": 1479,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "missing_pilot_by_opcode": {
+        "2": 2,
+        "7": 800
+      },
+      "mutations_refused": 32,
+      "mutations": [
+        "index",
+        "unicode",
+        "syntax",
+        "duplicates",
+        "decimal",
+        "formatter",
+        "decode",
+        "reply",
+        "encode",
+        "plan",
+        "pointer",
+        "layout",
+        "writer",
+        "view",
+        "mask",
+        "projection",
+        "graphql",
+        "equality",
+        "clone",
+        "truncation",
+        "depth",
+        "flat",
+        "width",
+        "directory",
+        "max_uint",
+        "schema",
+        "ascii",
+        "shape_error",
+        "slot",
+        "memo",
+        "identity",
+        "cache"
+      ],
+      "complete_groups": [
+        "declared sources",
+        "plans",
+        "text decode and ordinary replies",
+        "slabs"
+      ],
+      "bounded_three_arm": {
+        "wide_object_chunks": 400,
+        "members_per_chunk": 250,
+        "distinct_window_rows": 2949,
+        "widest_window_bytes": 38164,
+        "widest_window_decodes": 2,
+        "short_cache_calls": 26
+      },
+      "gaps": [
+        "Two 50000-member objects are whole only on native",
+        "The ordered 800-call random sequence runs whole only on native"
+      ]
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/test.sh",
+        "bash oracle/adapter/build.sh",
+        "bash oracle/link.sh adapter",
+        "cmp vectors adapter-vectors",
+        "cargo test --release --offline --locked --no-fail-fast -p exact-js-value -p exact-core-fetch",
+        "bash oracle/adapter/ibex.sh",
+        "cargo test --offline --locked -p exact-js-ibex --test ota_fuzz_and_profiles ibex_seam_typed_slab_parity_matches_exact_js_value_utf8_and_utf16 -- --exact"
+      ],
+      "crate_passed": 32,
+      "dependent": "exact-core-fetch",
+      "dependent_passed": 11,
+      "failed": 0,
+      "additional_dependent": "exact-js-ibex",
+      "ibex_slab_parity_passed": 1,
+      "adapter_lean": {
+        "approved": 1072,
+        "total": 1734,
+        "residual": 662,
+        "checks_emitted": 590,
+        "checks_elided": 358
+      },
+      "adapter_vectors": 185340,
+      "bypassed": [
+        "declared.rs",
+        "slab.rs",
+        "decode.rs",
+        "json.rs",
+        "parse.rs",
+        "lib.rs"
+      ],
+      "unmodified_tests_verified": true,
+      "rust_glue": [
+        "Rust type declarations and handle mirrors",
+        "loan and return marshalling",
+        "native reference and iterator lifetimes",
+        "test-only instrumentation"
+      ],
+      "dependent_scope": "core-fetch exercises declared selectors. Ibex compares both slab offset units. The crate tests exercise shared handle identity.",
+      "whole_crate": true
+    }
+  },
+  "wasm32": {
+    "commands": [
+      "laser build index.lsrk --target=wasm32 --release --lean -o index.wasm",
+      "node oracle/wasm.js index.wasm",
+      "laser build value.lsrk --target=wasm32 --release --lean -o value.wasm"
+    ],
+    "index_passed": 4,
+    "full_build": false,
+    "diagnostic": "<stdin>:1548:29: error: unknown type name 'LaserArena'"
+  }
+}

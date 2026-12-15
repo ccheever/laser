@@ -1,3 +1,5 @@
+mod round2;
+mod audit;
 // Rust owns all expectations. Each record is an executable K predicate
 // with literal input and literal answer, grouped by the source behavior.
 use exact_schema as r;
@@ -60,7 +62,7 @@ fn symbols(){
     }
 }
 fn main(){
-    fonts();symbols();more();trees();tables();
+    fonts();symbols();more();trees();tables();audit_trim();audit::record();round2::record();round2::sweep();round2::precision();
     for (t,a,c) in [(1,1,1),(2,2,1),(0,1,1),(1,1,0),(1,1,2),(1,3,1),(1,0,1),(1,u32::MAX as usize,1)] {
         row("confirmation",format!("sc_is_alert(texts:{t},actions:{a},cancels:{c})=={}",r::confirmation::is_alert(t,a,c)));
     }
@@ -120,12 +122,12 @@ fn main(){
 
 fn more(){
     use r::*;
-    for s in ["none","automatic","soft","hard","top soft, right hard","start automatic,left hard","top bottom soft","top soft,top hard","left none","left  right hard","end hard, top automatic","top","", "top bottom","bottom top","none top","no-common-ligatures common-ligatures","normal","common-ligatures"] {
+    for s in ["none top","normal common-ligatures","common-ligatures contextual","no-common-ligatures contextual","none","automatic","soft","hard","top soft, right hard","start automatic,left hard","top bottom soft","top soft,top hard","left none","left  right hard","end hard, top automatic","top","", "top bottom","bottom top","none top","no-common-ligatures common-ligatures","normal","common-ligatures"] {
         row("scroll_edge",format!("sc_scroll_edge({})=={}",lit(s),ScrollEdgeEffect::parse_style(s).map_or(u32::MAX,u32::from)));
         row("keywords",format!("sc_bits(family:b\"SafeAreaEdges\",s:{})=={}",lit(s),SafeAreaEdges::bits(s).map_or(u32::MAX,u32::from)));
         row("keywords",format!("sc_bits(family:b\"FontVariantLigatures\",s:{})=={}",lit(s),FontVariantLigatures::bits(s).map_or(u32::MAX,u32::from)));
     }
-    for s in ["underline","UNDERLINE LINE-THROUGH","line-through underline","none","none none","center","start end","x mandatory","y proximity","both","x","end start","end end","foo",""] {
+    for s in ["x mandatory extra","start end extra","underline line-through extra","underline","UNDERLINE LINE-THROUGH","line-through underline","none","none none","center","start end","x mandatory","y proximity","both","x","end start","end end","foo",""] {
         for (mode,id) in [TextDecorationLine::from_css(s).map(|x|x as u32),ScrollSnapType::from_css(s).map(|x|x as u32),ScrollSnapAlign::from_css(s).map(|x|x as u32)].into_iter().enumerate(){
             row("enums",format!("sc_css(mode:{mode},s:{})=={}",lit(s),id.unwrap_or(u32::MAX)));
         }
@@ -133,7 +135,7 @@ fn more(){
     for action in TouchAction::ALL {
         row("enums",format!("sc_pans({})=={} and sc_pinch({})=={}",action as u32,action.pans() as u32,action as u32,action.pinch_zoom()));
     }
-    for dir in Direction::ALL {for s in ["start","top end bottom","none","start start","end left",""]{
+    for dir in Direction::ALL {for s in ["top ","top\tend\n","start","top end bottom","none","start start","end left",""]{
         row("enums",format!("sc_image_edges(dir:{},s:{})=={}",dir as u32,lit(s),dir.image_edges(s).unwrap_or(u32::MAX)));
     }}
     for i in 0..16 {
@@ -172,6 +174,8 @@ fn trees(){
         T(vec![0,HEADER,HEADING,HIDDEN,HEADING,LAYER,LINK,LINK],vec![8,8,3,5,5,7,7,8]),
         T(vec![NO_BAR,HEADER,HEADING,LINK,LINK],vec![5,5,3,4,5]),
         T(vec![0,HEADER,HEADING,HEADING,LAYER,NAV],vec![6,6,3,4,6,6]),
+        T(vec![0,HEADER,PRESS,0],vec![4,4,3,4]),
+        T(vec![0,HEADER,PRESS,BOX],vec![4,4,3,4]),
         T(vec![0,HEADER|AUTHORED,SEARCH,SEARCH],vec![4,4,3,4]),
     ] { for platform in [false,true] {for filtered in [false,true] {
         let flags=holds_heading(&t,0) as u32+2*site_header(&t,0) as u32;
@@ -229,5 +233,24 @@ fn tables(){
         use bars::fact::*;
         let attrs=BarAttrs{node_type:Some(v),role:Some("heading"),heading_level:Some(6),control_type:Some("search"),semantic_tag:Some("header"),id:Some("a"),back:Some("a"),press:true,..Default::default()};
         row("facts",format!("sc_facts(node:{},present:263,level:6,role:b\"heading\",kind:b\"search\",tag:b\"header\",id:b\"a\",bar:b\"\",back:b\"a\")=={}",v as u32,from_attrs(attrs)));
+    }
+}
+
+fn audit_trim() {
+    use r::*;
+    for (trim,h,b,over,under) in [
+        (TextBoxTrim::None,-0.0,-0.0,1.,24.),
+        (TextBoxTrim::None,0.,0.,1.,24.),
+        (TextBoxTrim::None,-1.,-1.,1.,24.),
+        (TextBoxTrim::TrimBoth,30.,7.,f32::INFINITY,24.),
+        (TextBoxTrim::TrimBoth,30.,7.,1.,f32::NEG_INFINITY),
+        (TextBoxTrim::TrimBoth,30.,7.,f32::NAN,24.),
+        (TextBoxTrim::TrimBoth,30.,7.,1.,24.),
+    ] {
+        let mut p=Paragraph::initial(TextStyle::initial());
+        p.text_box_trim=trim;
+        let (top,m)=p.trimmed(TextMetrics{width:5.,height:h,first_baseline:Some(b),pending:false},
+            TextEdges{text_over:over,cap_over:0.,ex_over:0.,alphabetic_under:0.,text_under:under});
+        row("trim_edge",format!("sc_audit_trim(trim:{},h:{},b:{},over:{},under:{},et:{},eh:{},eb:{})",trim as u32,h.to_bits(),b.to_bits(),over.to_bits(),under.to_bits(),top.to_bits(),m.height.to_bits(),m.first_baseline.unwrap().to_bits()));
     }
 }

@@ -2,6 +2,33 @@
 mod k {
     include!(env!("K_BINDINGS"));
 }
+// Rust exposes &'static str. Keep storage for each K string. The K
+// computation and length check run even on repeat failures.
+fn transition(code: u32) -> &'static str {
+    static TEXT: [std::sync::OnceLock<String>; 37] = [const { std::sync::OnceLock::new() }; 37];
+    let mut bytes = [0; 128];
+    let n = k::actor_transition(&mut bytes, code).unwrap() as usize;
+    assert!(n > 0 && n <= bytes.len());
+    let text = std::str::from_utf8(&bytes[..n]).unwrap();
+    let stored = TEXT[code as usize].get_or_init(|| text.into());
+    assert_eq!(stored, text);
+    stored
+}
+impl From<BudgetError> for ActorError {
+    fn from(e: BudgetError) -> Self {
+        let mut words = [0; 3];
+        assert_eq!(
+            k::actor_budget_error(&mut words, e.field.as_bytes(), e.value as _, e.limit as _)
+                .unwrap(),
+            0
+        );
+        Self::BudgetExceeded {
+            field: &e.field[..words[0] as usize],
+            value: words[1] as _,
+            limit: words[2] as _,
+        }
+    }
+}
 type Q = [u64; 22];
 
 impl ActorDoor {
@@ -67,9 +94,7 @@ impl ActorDoor {
             12 => RetiredCarrier {
                 carrier_generation: q[3],
             },
-            13 => UnknownGrant {
-                grant_id: if q[0] == 6 { q[8] } else { q[1] },
-            },
+            13 => UnknownGrant { grant_id: q[16] },
             14 => DuplicateStream { stream_id: q[1] },
             15 => WrongPartition {
                 expected: self.account_partition_id.clone(),
@@ -111,13 +136,7 @@ impl ActorDoor {
                 value: q[16] as _,
                 limit: q[7] as _,
             },
-            30 => InvalidTransition("retired owner cannot revive"),
-            31 => InvalidTransition("use resume_stream to deliver queued frames in order"),
-            32 => InvalidTransition("reissue_grant stream_id must match existing stream"),
-            33 => InvalidTransition("cannot reissue grant while queued frames remain unresumed"),
-            34 => InvalidTransition("reissued grant must carry fresh grant_id and correlation"),
-            35 => InvalidTransition("resume_stream target must be Active or HiddenKept"),
-            36 => InvalidTransition("queued frames must be resumed before active delivery"),
+            30..=36 => InvalidTransition(transition(code)),
             _ => panic!("K status {code}"),
         }
     }

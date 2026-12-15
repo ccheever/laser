@@ -1,59 +1,71 @@
 {
   "crate": "store/api",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Darwin 27.0.0 arm64",
-  "joined_sha256": "1be9ecb057dd12449313420260c1896eea2455adc979d466ebcfa724f29d77bb",
+  "joined_sha256": "3e90d6c7dc6aea8ac8f077cf4a00ddb4b52c98628eb9a4fa6271cd191c9b31f8",
   "command": "./check.sh",
   "rung": 3,
   "rungs": {
     "1": {
       "commands": [
-        "laser verify sa.lsrk --target=$target --lean --json",
-        "laser build sa.lsrk --target=$target --release --lean (see store/api/oracle/run.sh)"
+        "laser verify sapi.lsrk --target=$target --lean --json",
+        "laser build sapi.lsrk --target=$target --release --lean (see store/api/oracle/run.sh)",
+        "laser build store/api/native/backing.lsrk --release --lean --owner SapiBacking --emit-abi backing"
       ],
       "targets": {
         "native64": {
-          "approved": 121,
-          "residual": 108,
-          "total": 229
+          "approved": 168,
+          "residual": 155,
+          "total": 323
         },
         "wasm32": {
-          "approved": 121,
-          "residual": 108,
-          "total": 229
+          "approved": 168,
+          "residual": 155,
+          "total": 323
         }
       }
     },
     "2": {
       "commands": [
-        "source store/api/oracle/setup.sh",
+        "bash -eu -o pipefail store/api/oracle/setup.sh",
         "rustc --cfg harvest -O (see store/api/oracle/run.sh) and compare to oracle/vectors.{in,out}.gz",
-        "laser test sa_tests.lsrk --target=native64 --json",
-        "python3 store/api/oracle/mutate.py sa $dir",
-        "./sa-debug and ./sa-release, each followed by node store/api/oracle/wasm.js sa"
+        "laser test sapi_tests.lsrk --target=native64 --json",
+        "python3 store/api/oracle/mutate.py sapi $dir",
+        "./sapi-debug and ./sapi-release, each followed by node store/api/oracle/wasm.js sapi"
       ],
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "tests": 5,
+      "tests": 11,
       "rust_vectors": {
-        "commands": 2140,
-        "output_bytes": 20310
+        "commands": 2146,
+        "output_bytes": 20366
       },
-      "native_and_wasm": {
+      "native": {
         "debug": {
-          "commands": 2140,
-          "output_bytes": 4214607
+          "commands": 2146,
+          "output_bytes": 4214663
         },
         "release": {
-          "commands": 2140,
-          "output_bytes": 4214607
+          "commands": 2146,
+          "output_bytes": 4214663
         }
       },
-      "refused": 11,
+      "wasm32": {
+        "debug": {
+          "commands": 2146,
+          "output_bytes": 4214663
+        },
+        "release": {
+          "commands": 2146,
+          "output_bytes": 4214663
+        }
+      },
+      "refused": 21,
       "mutations": [
         "key",
         "reserved",
@@ -65,7 +77,17 @@
         "empty",
         "kind",
         "display",
-        "capacity"
+        "capacity",
+        "utf8-surrogate",
+        "utf8-max",
+        "utf8-overlong3",
+        "utf8-overlong4",
+        "projection",
+        "admission",
+        "owner-cap",
+        "owner-value",
+        "large-copy",
+        "empty-hidden-error"
       ]
     },
     "3": {
@@ -73,12 +95,18 @@
         "cargo generate-lockfile --offline",
         "cargo test --offline --locked -p exact-store-api -p exact-store-memory --tests"
       ],
-      "passed": 6,
+      "passed": 7,
       "ignored": 0,
       "suites": [
         {
           "suite": "unittests src/lib.rs",
           "passed": 0,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/adapter_trace.rs",
+          "passed": 1,
           "ignored": 0,
           "filtered": 0
         },
@@ -96,5 +124,6 @@
         }
       ]
     }
-  }
+  },
+  "owner_sha256": "3e381fb7063a22c78a363f8ceabcbfda3adb017d400b3146969212d29666f693"
 }

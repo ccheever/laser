@@ -8,7 +8,7 @@ reported `invalid linker name in argument '-fuse-ld=lld'` and then
 for the versioned Wasm linker. The script supplies that alias under scratch.
 
 Baseline rule chosen before measurement. Compare repeated matched calls on
-resident input, alternating optimized implementations, retaining all samples
+resident input, one optimized pair, retaining both samples
 and checking output. Report process peak RSS and elapsed time without a
 production parity claim. No host callbacks in this comparison.
 The direct dash test matched 7168 inputs. Lean approved 14 of 14 sites on both widths. Baseline workload is validating one encoded path with dashes. Direct u32_to_f32 failed with pilot=Err("Trap(Unsupported(\"binary operand type mismatch\"))") and both native arms returned false. Explicit widening through f64 fixed it.
@@ -19,7 +19,7 @@ The vendored base text snapshot is identified by its original commit
 in vendor/base/snapshot. It replaces local UTF-8 validation. Its Unicode
 tables increase the Wasm size, and its two tests contribute to the totals.
 The harvest includes only operations listed in evidence.json. Rust test
-helpers run against the stock implementation. No integration claim.
+helpers run against the stock implementation. This initial run predates the integration adapter.
 Harness bring-up failures included `expected item after doc comment`,
 `cannot find struct, variant or union type Row`, `use of undeclared type Dynamic`
 and `requires panic strategy abort`. Trimming at a declaration boundary,
@@ -83,3 +83,112 @@ An intermediate template build reported "LSR0002 expected parameter
 name" for out. The parameter is now dest. An in-progress check failed
 with "unexpected EOF while looking for matching" when its shell script
 changed under it. The complete rerun uses the new script.
+
+The initial px mutation matched an earlier vendored SVG length helper
+after the join order changed. All 111 tests passed that mutant. The
+new mutation identifies the full suffix condition in vector_length.
+The rerun rejected all 30 mutations on the 1,189-vector version.
+New code uses the private Rust geometry method unchanged in a probe
+with the same length and property maps. The method was extracted via
+declaration boundaries. An initial K build reported “vector_shape
+mutates points” because the wire decoder used that name already.
+The new entry point is vector_lower_shape.
+
+## Verification and sample at dc92ac9b
+
+The final joined check compared 1,356 vectors in 125 tests on each of
+native, sanitizer, Pilot and Wasm. Each width had 2,849 Lean approvals
+and 760 residual sites. The 38 mutations all failed. The ABI run checked
+7,168 dash budgets, 20,000 altered wire buffers and 12,278 successful
+canonical re-encodings plus the Swift source checks. The original 33
+active vector tests and 17 exact-sdui-host tests passed. One ignored
+test needs CoreGraphics. The other prints sites for an external harness.
+The shape suite includes the twelve arc inputs from the lowering tests
+and the compact unit ellipse. It does not replay every plan limit.
+Independent library builds also passed without the reference tree.
+
+The plan snapshot in this checkout supplies byte readers, entry checks
+and a string pool. This port uses no K plan traversal yet. Contract
+compilation, expression evaluation, theme lookup, inherited paints,
+region reasons and the dynamic row map remain upstream of the K
+catalogue call. The adapter keeps the Serialize derives. No serde
+replacement or end-to-end closure over the build pipeline is claimed.
+
+One run of `./check.sh bench` validated one resident encoded dashed path.
+The two processes each asserted 100,000 successful calls. The RSS figures
+are process peaks and include runtime costs. This single sample on a
+shared host does not estimate a stable ratio.
+
+```
+Validate one dashed vector path
+rust 100000 calls 25098618 ns
+rust peak RSS 2656 KiB
+k 100000 calls 20197826 ns
+k peak RSS 2700 KiB
+```
+
+A branch-wide whitespace check reported “new blank line at EOF” for
+vendor/svg/common.lsrk, named.lsrk and syntax.lsrk. All three match
+svg-parse/vendor/color at d24040ac byte for byte. They retain those
+lines to satisfy the unchanged snapshot rule. The rest of the diff
+passes the whitespace check.
+
+## Compiler 378c10b8 and plan inputs
+
+The former variable-needle failure now passes its small reproducer.
+The Swift guard uses eq_at with a checked offset and a parameter as the
+needle. The 84 Swift vectors include byte substitutions at every position,
+an invalid UTF-8 suffix and empty input. A separate ABI check reads the real
+Swift source. The 37 sampled Swift changes and one UTF-8 change were refused.
+The joined module checks for duplicate names before compiler invocation.
+
+plan.lsrk supplies a local exact-plan subset using its literal instruction
+tags, Return and the SVG node tag. Nothing is extracted at library build
+time. The original traversal still supplies region ancestry, theme and
+binding lookup, inherited values, custom seeds and diagnostic messages.
+The first stable sibling sort failed Lean cutpoint checking in vector_sort.
+Splitting the pass, merge and output copy kept the same site ordering and
+allowed verification on both widths. Eight actual plan tables and 1,287
+expression inputs exercise the new path. The row test covers reuse, three
+independent channels, last legal index and a single published refusal.
+
+With rustc 1.100.1, 2,735 vectors ran in 242 tests on each native arm
+and Wasm. Lean approved 4,298 sites with 818 residual per width including
+the harness. All 42 named faults failed tests. The integrated totals
+remain 33 active tests plus 17 dependent tests with two ignored. The
+bench samples above predate this compiler and concern the unchanged
+dash validation path.
+
+## Archive audit with compiler 378c10b8
+
+The shared implementation in vendor/libm comes from base/libm at
+95645d51d. The vector length accumulator now calls base_hypotf. The
+local SVG bridge and arc conversion use the matching binary64 calls.
+The prior platform vectors failed geometry replay. Two answers changed
+when the pinned Rust reference switched to libm 0.2.16. On this host,
+25 of 2,860 scalar results differed from std, each by one ULP. Per-call
+counts and maximum distances are recorded in evidence.json. Numeric
+NaNs compare by class, while raw wire bytes retain their payloads.
+The reference build first failed with E0277 when a checked conversion
+enclosed a range. It now checks the upper bound before iteration.
+
+The sampler includes all 14 local implementation and data files, with
+166 faults, 129 refusals, 37 survivors and no timeouts across the
+recorded development runs. The private tests cover token splitting,
+whitespace, Boolean bytecode, plan storage, wire and catalogue
+refusals, size precedence, exact coordinate limits, short geometry
+prefixes, SVG radius scaling and angle clamps. The complete shape
+capacity test is selected by running oracle/mutate.py with just
+the shape family. The combined family sweep remains in the sample
+table. See mutation-survivors.tsv for the redundant assignments,
+extra merge passes and equivalent shape refusal.
+
+A focused replay exposed a missing boundary in the initial follow-up.
+With 27 destination words a missing capacity guard still produced
+the expected refusal from the next call. With eight words the mutated
+program attempts to slice at 27. The new case catches it. A shared
+loan held across an edit in the compact geometry test gave LSR1003.
+Limiting each borrow to one call fixed it. The scaled arc test checks
+the intermediate radius as well as the number of segments. A first
+attempt to repeat a seed mutation replaced letters inside vector_utf8.
+Replacing the operator alone produced a test failure.

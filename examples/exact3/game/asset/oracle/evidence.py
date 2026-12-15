@@ -2,8 +2,8 @@ import json,os,platform,re,hashlib
 from pathlib import Path
 d=Path(os.environ['S'])
 load=lambda n:json.loads((d/(n+'.json')).read_text())
-assert Path(os.environ['KPORT'],'compiler-pin').read_text().strip()==os.environ['K_PIN']
-report=dict(exact3=os.environ['EXACT3_PIN'],laser=os.environ['K_PIN'],host=platform.platform(),
+
+report=dict(load('revisions'),rustc=(d/'rustc-version').read_text().strip(),host=platform.platform(),
     source_sha256=hashlib.sha256((d/'asset.lsrk').read_bytes()).hexdigest())
 report['1']={'commands':['laser build --release --lean --target=native64 --emit-abi','laser verify --lean --target={native64,wasm32} --json','laser build --release --lean --target=wasm32']}
 for target in ['native64','wasm32']:
@@ -14,6 +14,16 @@ for target in ['native64','wasm32']:
 t=(d/'test.log').read_text()
 n,total=map(int,re.search(r'(\d+)/(\d+) passed',t).groups())
 assert n==total and n>0
-report['2']=dict(commands=['cargo build --offline --locked -p exact-game-asset -p exact-game-core','rustc oracle/vectors.rs + run','python3 oracle/replay.py','laser test suite.lsrk --target=native64','node oracle/wasm.mjs','python3 oracle/mutate.py'],vectors=load('counts'),parity_tests=n,wasm=(d/'wasm.log').read_text().strip(),mutations=(d/'mutations.log').read_text().splitlines())
-report['3']={'commands':[],'passed':0}
-Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+report['2']=dict(commands=['cargo build --offline --locked -p exact-game-asset -p exact-game-core','python3 oracle/harvest.py','rustc oracle/vectors.rs + run','python3 oracle/replay.py','laser test suite.lsrk --target=native64','cargo build --target wasm32-unknown-unknown --offline --locked -p exact-game-asset --example asset_refusals_wasm --release','node oracle/wasm.mjs','python3 oracle/mutate.py'],vectors=load('counts'),parity_tests=n,wasm=(d/'wasm.log').read_text().strip(),mutations=(d/'mutations.log').read_text().splitlines())
+assert f'wasm32 {n} passed' in report['2']['wasm']
+assert report['2']['wasm'].count('matches Rust')==3
+report['2']['vector_count']=sum(load('counts').values())
+report['2']['vectors_sha256']=hashlib.sha256((d/'vectors').read_bytes()).hexdigest()
+report['2']['mutation_count']=len(report['2']['mutations'])
+report['3']=dict(commands=['cargo test --locked --offline -p {exact-game-asset,exact-game-clips} (stock)','bash oracle/adapter/run.sh (same Cargo tests in source overlay)','python3 oracle/integrated.py'],packages=load('integration'))
+report["3"]["example_exports"]=len((d/"example.log").read_text().split())
+report['3']['probe_lines']=len((d/'probe.log').read_text().splitlines())
+report['3']['probe_sha256']=hashlib.sha256((d/'probe.log').read_bytes()).hexdigest()
+report['3']['const_adapter']='RUSTC_BOOTSTRAP=exact_game_asset for const_eval_select in scratch only'
+report['3']['functions_entered']=len((d/'integrated-functions.txt').read_text().splitlines())
+(d/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

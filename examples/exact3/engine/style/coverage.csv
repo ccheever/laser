@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/style/src/core_tests.rs,99,test,untouched,0,,Pending
-engine/style/src/lib.rs,276,src,untouched,0,,Pending
-engine/style/src/omitted.rs,80,src,untouched,0,,Pending
-engine/style/src/omitted_tests.rs,118,test,untouched,0,,Pending
-engine/style/src/selection.rs,81,src,untouched,0,,Pending
-engine/style/src/table.rs,119,src,untouched,0,,Pending
+engine/style/src/core_tests.rs,98,test,replayed,3,oracle/adapter/lib.rs,Two fixtures through linked K
+engine/style/src/lib.rs,275,src,partial,3,property.lsrk trace.lsrk requests.lsrk,K searches schema ROM and requests sites and ancestor steps. Rust supplies engine snapshots and computed row JSON.
+engine/style/src/omitted.rs,79,src,complete,3,omitted.lsrk diagnostics.lsrk table.lsrk,K validates chains and owns numeric-key insertion order and typed cells and errors and lookup charges. Host lends memory and projects the public type.
+engine/style/src/omitted_tests.rs,117,test,replayed,3,oracle/adapter/table.rs,All five cases including seeded scan and corruption
+engine/style/src/selection.rs,80,src,complete,3,selection.lsrk table.lsrk diagnostics.lsrk,K selects every code span and winner and guard and input. Runtime eval_at is an external request. The adapter projects typed completions.
+engine/style/src/table.rs,118,src,partial,3,table.lsrk selection.lsrk requests.lsrk,K verifies SHA and indexes rows and walks bytecode. Plan and contract materialization and borrowed JSON views remain external.

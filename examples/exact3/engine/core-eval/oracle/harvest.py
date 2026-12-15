@@ -4,6 +4,7 @@ import os,re
 R=Path(os.environ['R'])
 D=Path(os.environ['S'])/'ref'
 D.mkdir(exist_ok=True)
+(D/"abi.rs").write_bytes(Path("oracle/adapter/abi.rs").read_bytes())
 for f in ['Cargo.toml','Cargo.lock','harvest.rs','route.rs']:
  (D/f).write_bytes((Path('oracle')/f).read_bytes())
 for name in ('strings','lists','expressions','record','format_locales','untrusted'):

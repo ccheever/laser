@@ -1,22 +1,82 @@
-template	dst[end]=58	dst[end]=59
-template	if pos==first: return 0	if pos==first: return 1
-roster	id==62	id==61
-roster	body[0]!=8	body[0]!=9
-opcodes	op==10 or	op==11 or
-scopes_3	if rows[at]!=0: continue	if rows[at]==0: continue
-scopes_1	work[uses[j*2]]==0	work[uses[j*2]]!=0
-scopes_3	if rows[i]>1: return	if rows[i]>5: return
-events	b"checkbox"	b"checkbop"
-events	if args>=takes:	if args>takes:
-events	if row>=nodes:	if row==nodes:
-keys	b"n:"	b"k:"
-keys	if mag==0: value=0	if mag==1: value=0
-keys	spent>as_u64(PLAN_MAX_STRING)	spent>=as_u64(PLAN_MAX_STRING)
-counted	next=ordinal+1	next=ordinal+2
-gates	if stand==2: return 0	if stand==2: return 1
-gates	if present: return 0	if present: return 1
-gate_requests	if reply==2: return 3	if reply==2: return 1
-topo_2	span[1]=work[pos+1]	span[1]=work[pos+2]
-topo_3	if uses[4*i+3]==def:	if uses[4*i+3]!=def:
-leaf	args[0]>4	args[0]>3
-leaf	op==33 or (op>=43	op==32 or (op>=43
+template.lsrk	template	dst[end]=58	dst[end]=59
+template.lsrk	template	if pos==first: return 0	if pos==first: return 1
+delivered.lsrk	roster	id==62	id==61
+delivered.lsrk	roster	body[0]!=8	body[0]!=9
+delivered.lsrk	opcodes	op==10 or	op==11 or
+components.lsrk	scopes_3	if rows[at]!=0: continue	if rows[at]==0: continue
+components.lsrk	scopes_1	work[uses[j*2]]==0	work[uses[j*2]]!=0
+components.lsrk	scopes_3	if rows[i]>1: return	if rows[i]>5: return
+mounted.lsrk	events	b"checkbox"	b"checkbop"
+mounted.lsrk	events	if args>=takes:	if args>takes:
+mounted.lsrk	events	if row>=nodes:	if row==nodes:
+lib.lsrk	keys	b"n:"	b"k:"
+lib.lsrk	keys	if mag==0: value=0	if mag==1: value=0
+lib.lsrk	keys	spent>as_u64(PLAN_MAX_STRING)	spent>=as_u64(PLAN_MAX_STRING)
+lib.lsrk	counted	next=ordinal+1	next=ordinal+2
+gated.lsrk	gates	if stand==2: return 0	if stand==2: return 1
+gated.lsrk	gates	if present: return 0	if present: return 1
+gated.lsrk	gate_requests	if reply==2: return 3	if reply==2: return 1
+topology.lsrk	topo_2	span[1]=work[pos+1]	span[1]=work[pos+2]
+topology.lsrk	topo_3	if uses[4*i+3]==def:	if uses[4*i+3]!=def:
+topology.lsrk	leaf	args[0]>4	args[0]>3
+topology.lsrk	leaf	op==33 or (op>=43	op==32 or (op>=43
+landing.lsrk	landing_5	return left==0	return left==1
+landing.lsrk	landing_1	old-a<runs[i*3+2]	old-a>runs[i*3+2]
+landing.lsrk	landing_3	prev==0x200000000	prev!=0
+landing.lsrk	landing_requests	phase==1 and answer==0	phase==1 and answer==1
+event.lsrk	named	if n!=expected: return -1	if n==expected: return -1
+event.lsrk	spans	spans[2*n+1]=end	spans[2*n+1]=i
+template.lsrk	template	base_digits(bits: n, is_signed: false, edit dst:)	base_digits(bits: n, is_signed: true, edit dst:)
+template.lsrk	refusal	if needed>as_u64(dst.len): return needed	if needed>as_u64(dst.len): return 0
+mounted.lsrk	site_refusal	if rows.len-count<2: return CR_NONE	if rows.len-count<2: return 0
+event.lsrk	named_capacity	if n>spans.len/2: return -3	if n>spans.len/2: return -1
+landing.lsrk	delivery_abort	if places[state[0]]>=size: return 0	if places[state[0]]>size: return 0
+lib.lsrk	limits	if pos>as_u64(dst.len): return -3	if pos>as_u64(dst.len): return -2
+landing.lsrk	admission	fields==5 and (bits&16)!=0	fields>=5 and (bits&16)!=0
+landing.lsrk	admission	if phase==0: return 1\n\tif not ok: return 0	if phase==0: return 1\n\tif not ok: return 1
+landing.lsrk	admission	if not number: return CR_NONE	if not number: return 0
+calls.lsrk	enter_call	if done<row[2]: return 1	if done<=row[2]: return 1
+calls.lsrk	enter_call	if flags==2 or row[4]!=CR_NONE	if flags==2 and row[4]!=CR_NONE
+calls.lsrk	init_call	if phase==2: return 5	if phase==2: return 0
+calls.lsrk	enter_call	return as_u64(start+done)+1	return as_u64(start+done)+2
+argument.lsrk	record_args	if c==110: op=5	if c==110: op=4
+argument.lsrk	record_args	if n==size:	if n>=size+1:
+argument.lsrk	record_args	if c!=91: return 0	if c==91: return 0
+argument.lsrk	scalars	if c==116: payload[0]=1	if c==116: payload[0]=0
+argument.lsrk	scalars	if c!=110: return 0	if c==110: return 0
+matching.lsrk	edit_probe	state[2]=old-len	state[2]=0
+matching.lsrk	edit_probe	if kept: return false	if not kept: return false
+matching.lsrk	match_prefix	state[2]=1	state[2]=0
+matching.lsrk	scopes_frame	if depth>=64: return 4	if depth>64: return 4
+matching.lsrk	scopes_frame	if outer>=65535	if outer>65535
+matching.lsrk	scopes_frame	if refused: return 0	if refused: return 1
+matching.lsrk	visit_order	if size==0: state[1]=2	if size==2: state[1]=2
+matching.lsrk	visit_order	if initializing: return 1	if initializing: return 2
+walk.lsrk	walk_stack	words[at+7]=event-2	words[at+7]=0
+walk.lsrk	walk_stack	if depth+1>=cap: return 3	if depth+1>=cap: return 4
+walk.lsrk	walk_stack	if branch>=count or branch	if branch>count or branch
+walk.lsrk	walk_stack	pos: n, c: 47	pos: n, c: 48
+forest.lsrk	fill_tree	marked[arm]=1	marked[arm]=0
+forest.lsrk	fill_tree	if code[0]==6: return true	if code[0]==6: return false
+forest.lsrk	fill_tree	if kind==1: return count==2	if kind==1: return count==1
+forest.lsrk	leaf_plan	edges[e+1]==target	edges[e+1]!=target
+forest.lsrk	leaf_plan	if text: return 2	if text: return 1
+matching.lsrk	end_edits	if size<old: len=size	if size<old: len=0
+mounted.lsrk	registration	if explicit: return occurrence	if not explicit: return occurrence
+mounted.lsrk	registration	phase!=1 or not shown	phase!=1 or shown
+lib.lsrk	mut_lib	if offset>data.len or not plan_utf8	if offset>data.len and not plan_utf8
+lib.lsrk	mut_lib	kept and offset<data.len	kept and offset<=data.len
+landing.lsrk	mut_landing	if start>keys.len or	if start>=keys.len or
+landing.lsrk	run_overflow	if a>18446744073709551615-n: return 2	if a>18446744073709551615-n: return 0
+landing.lsrk	run_overflow	if b>18446744073709551615-n: return 2	if b>18446744073709551615-n: return 0
+landing.lsrk	run_overflow	if a+n>as_u64(old): return 0	if a+n>as_u64(old): return 2
+landing.lsrk	run_precedence	if beyond and debug: return 2	if beyond or debug: return 2
+lib.lsrk	extent_limit	count>as_u64((CR_NONE-extra)/stride)	count>=as_u64((CR_NONE-extra)/stride)
+gated.lsrk	gates	i=ends[i]	i+=1
+mounted.lsrk	events	if c!=b[i]: return false	if c==b[i]: return false
+mounted.lsrk	events	return lo*2	return rows.len
+topology.lsrk	topo_3	arms[a]==region: return true	arms[a]==region: return false
+topology.lsrk	topo_2	work[pos]=work[pos]+1	work[pos]=work[pos]+2
+event.lsrk	named	if depth==0 and c==44: return i	if depth==0 and c==44: return s.len
+event.lsrk	named	if as_u32(unit)==0: return j==name.len	if as_u32(unit)==0: return false
+landing.lsrk	run_overflow	if bits>=0x43f0000000000000: return 18446744073709551615	if bits>=0x43f0000000000000: return 0

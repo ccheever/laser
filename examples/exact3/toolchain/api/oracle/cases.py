@@ -93,3 +93,46 @@ for ty,v in [
 emit('sdk_version')
 for name,n in [('tag-at',8),('profile-at',5),('status-at',2)]:
     for i in range(n+1):emit(name,i)
+# T2 includes the first non-host tag (numeric id 4).
+for h in targets[4:]+['bogus','ios-arm64']:
+    emit('platform',host=h,target='web')
+    emit('ios',host=h)
+update(a,b,manifest,[['\u0085','storage.sqlite\u2028']])
+# Adversarial ordering, ordinal boundaries and wire field failures.
+emit('resolve',a,rows=[pins[1]|dict(version=a,status='active'),pins[0]])
+for old,new in [('1.2.3','2.1.0'),('1.0.0-rc','1.0.0-rc1'),('..0','1.0.0'),('1.0.0','1..1')]:
+    update(old,new)
+update(a,b,'_'*len('"toolchainRelease": "')+a+'"')
+for name in ['BAD TAG','\x80','\xad','a b','\x01\b\f\r\n\t"\\']:
+    emit('artifact',name)
+emit('refuse','missing',code='other')
+for ty,spellings in [
+    ('Component','core javascript browser web-motion web-bake ios-host ios-dev-host ios-sim-host android-host game-engine managed-rust debug-symbols'),
+    ('CatalogReleaseStatus','active withdrawn'),('DistributionProfile','app-store play enterprise app-drop direct'),
+    ('HostBuildMode','local-no-platform-sdk local-android-sdk local-xcode local-stamp remote-prebuilt-ios-host'),
+    ('ReleasePlatform','web ios android macos windows'),('StabilityStatus','frozen experimental')]:
+    for v in spellings.split()+['invalid']:emit('wire',v,type=ty)
+for ty,v in [
+    ('File',file|dict(executable=1)),('CatalogReleasePin',pins[0]|dict(commit=False)),
+    ('CatalogReleasePin',pins[0]|dict(record_sha256=3)),
+    ('UpdatePlan',dict(from_version='1',to_version='2',edits=[],manual_steps={})),
+    ('CohortRefusal',dict(ReleaseNotFound=dict(selector='a'))),
+    ('CohortRefusal',dict(InvalidToolchainDigest=dict(binary_version='a',digest='x'))),
+    ('CohortRefusal',dict(InvalidToolchainDigest=dict(binary_version=0,digest='x'))),
+    ('CohortRefusal',dict(UnsupportedLinkedSurface=dict(binary_version='a',surface='x')))]:
+    emit('wire',v,type=ty)
+for key in ['target','commit']:
+    h=dict(sequence=1,signed_at=0,target='x',commit='c',record_sha256='r',core_sha256='c',signature='s')
+    emit('wire',h|{key:False},type='ReleaseHead')
+update('1.0.0','.0.0')
+update('1.0.0','2.1.')
+update('1.0.0-rc','1.0.0-rc\x00')
+# Nested schema failures must invalidate the complete record.
+emit('wire',m|dict(parts={'broken':dict(sha256='x')}),type='Manifest')
+emit('wire',h|dict(core_sha256=False),type='ReleaseHead')
+emit('wire',pins[0]|dict(status='invalid'),type='CatalogReleasePin')
+emit('wire',dict(WithdrawnRelease=dict(selector='a',sequence=-1)),type='CohortRefusal')
+emit('wire',dict(ReleaseNotFound=['selector','a']),type='CohortRefusal')
+# T3. Keep the target fixed while crossing the host-only tag boundary.
+for h in targets[3:5]:
+    emit('accepts','browser',target=targets[0],host=h)

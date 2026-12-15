@@ -1,13 +1,13 @@
 # game/kinematic in Laser K
 
-Experimental interface at Exact3 fa6a2bcc. Run ./check.sh in this directory for verification and ./check.sh bench for paired samples. See coverage.csv for implemented paths. The table specifies the intended interface, including pending entries. A failed call discards unpublished scratch. Ordinary refusals retain their reported progress.
+Experimental interface at Exact3 fa6a2bcc. Run ./check.sh in this directory for verification and ./check.sh bench for paired samples. See coverage.csv for implemented paths. The table names the implementation or the remaining Rust boundary for each public item. A failed call discards unpublished scratch. Ordinary refusals retain their reported progress.
 
 ## Ownership
 
 - **lib** K controls revisions, work counters, feature flags and checkpoint policy. Core holds world resources and dispatches hooks.
 - **character** K controls walk decisions and motion. Collide supplies query results. Core publishes poses and saved anchors.
 - **touching** K orders pairs and determines contact changes. Core holds the saved paged map. Source handles remain opaque.
-- **refusal** K selects failure codes and arguments. The host raises or displays a refusal.
+- **refusal** K writes codes, typed argument words and messages. Rust raises the panic.
 
 ## Interface
 
@@ -16,39 +16,56 @@ The owner of each row is specified by its module above. Public fields and cases 
 | Module | Rust item | K name or boundary |
 |---|---|---|
 | lib | touching | module touching |
-| lib | Body | kin_body |
-| lib | Riding | kin_riding |
-| lib | Limits | kin_limits |
+| lib | Body | Core Body column, kin_components, kin_components, kin_components, kin_reach and kin_body_placement |
+| lib | Riding | Core Riding column, kin_components, kin_ride_motion and kin_keep |
+| lib | Limits | Rust const bounds and kin_register |
 | lib | register | kin_register |
-| lib | Kinematic | kin_kinematic |
-| lib | Work | kin_work |
-| lib | Seed | kin_seed |
+| lib | Kinematic | Core capability with kin_create, kin_checkpoint, kin_rewind and kin_load |
+| lib | Work | KinWork, kin_work |
+| lib | Seed | Rust discriminant, kin_has and kin_inject |
 | lib | inject | kin_inject |
 | lib | work | kin_work |
 | lib | reset_work | kin_reset_work |
-| character | OUT | kin_out |
-| character | SLIDES | kin_slides |
-| character | Character | kin_character |
+| character | OUT | four passes in kin_out and host loop |
+| character | SLIDES | four passes in kin_slide |
+| character | Character | KinCharacter |
 | character | Character::new | kin_character_new |
 | character | Character::in_plane | kin_character_in_plane |
-| character | Walked | kin_walked |
-| character | walk | kin_walk |
-| character | walk_against | kin_walk_against |
-| character | walk_among | kin_walk_among |
-| character | walk_each | kin_walk_each |
-| touching | Pair | kin_pair |
+| character | Walked | KinWalk plus host hit and ground identities |
+| character | walk | kin_walk_new, kin_mover, kin_walk, kin_slide, kin_leave, kin_support, kin_step and kin_keep |
+| character | walk_against | kin_walk with host Source |
+| character | walk_among | kin_walk with host Source slice |
+| character | walk_each | kin_walk_each plus host dispatch to walk |
+| touching | Pair | two u64 entity words |
 | touching | Pair::of | kin_pair_of |
-| touching | Touching | kin_touching |
-| touching | Touching::pairs | kin_touching_pairs |
-| touching | Touching::len | kin_touching_len |
-| touching | Touching::is_empty | kin_touching_is_empty |
-| touching | Touching::contains | kin_touching_contains |
-| touching | Touching::written | kin_touching_written |
-| touching | Touching::depth | kin_touching_depth |
-| touching | derived_written | kin_derived_written |
-| touching | begin | kin_begin |
-| touching | observed | kin_observed |
-| touching | update | kin_update |
-| touching | update_with | kin_update_with |
-| lib | Limits::{PAIRS,BODIES,RIDING}, list, Capability::{name,checkpoint,restore,save,load,checkpoint_cost,as_any,as_any_mut} | kin_register, kin_restore, core registration and type erasure |
-| touching | PagedResource::{paged_hash,paged_difference}, Data | core paged storage and codecs |
+| touching | Touching | Core PagedMap plus K pair scratch |
+| touching | Touching::pairs | Core ordered range iterator |
+| touching | Touching::len | Core map length |
+| touching | Touching::is_empty | Core map length |
+| touching | Touching::contains | kin_pair_of and Core lookup |
+| touching | Touching::written | Core page and row counters |
+| touching | Touching::depth | Core tree depth |
+| touching | derived_written | Core by-high map counters |
+| touching | begin | Core resource creation |
+| touching | observed | Rust observation list length |
+| touching | update | kin_update, kin_unique, kin_range, kin_query, kin_changes, kin_limit, kin_pages and kin_edit |
+| touching | update_with | update plus kin_rank, kin_find_seen, kin_observed and kin_sensing, host Changes dispatch |
+| lib | Limits::{PAIRS,BODIES,RIDING}, list, Capability::{name,checkpoint,restore,save,load,checkpoint_cost,as_any,as_any_mut} | kin_create, kin_name, kin_checkpoint, kin_rewind, kin_load and kin_checkpoint_cost with Core storage, list and type erasure |
+| touching | PagedResource::{paged_hash,paged_difference}, Data | kin_diff, kin_pair_text, kin_pair_bytes and kin_map_entry over Core pages |
+| examples | kinematic_bench | kin_bench_setup, kin_bench_query, kin_run and kin_median |
+| examples | kinematic_digest, kinematic_digest_wasm | kin_script, kin_digest, kin_print and kinematic_digest |
+
+## Reproduction
+
+Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to the compiler, checker and writable cache and build directories. Set `RUST_TREE` to the pinned Exact3 root for the checks and timing run. The harness resolves revisions from the environment, then the coordinator’s pin files or Git. It links the Rust oracle against the artifacts reported by the current Cargo build. For an archive outside that environment set `LASER_PIN` and `RUST_PIN` to the build commits. It verifies `rustc --version` against 1.100.1. The harness also records the executable hash. Use the workspace Rust toolchain, cached Cargo dependencies, Python 3, Node, clang and ar. On macOS an explicit `SDKROOT` overrides SDK detection.
+
+- `./check.sh build` joins the committed files listed in `modules`, verifies both targets with Lean and builds the native ABI and freestanding Wasm without reading Rust.
+- `./check.sh` runs the stock crate tests, records Rust vectors, checks optimized, sanitizer and Pilot results, runs Wasm and rejects seeded mutations. It runs the original tests and one dependent in a separate Cargo workspace under `$CARGO_TARGET_DIR/exact3/kinematic`. It rewrites `evidence.json` only after all checks pass.
+- `./check.sh replay` replays the committed vectors and private checks in all three native arms. The per-file sample uses `kmutate FILE.lsrk --root . --max 40 --seed 1 --run "unset SDKROOT && ./check.sh mutant"` on each top-level implementation file. The mutant command joins the copied modules, runs every committed vector and private case, and fails on the first mismatch. See `oracle/kmutate.tsv` and `mutation-survivors.tsv`.
+- `./check.sh bench` checks paired checksums and writes raw timing and process memory samples to `oracle/bench.txt`.
+
+The oracle contains 1,067 source lines and the adapter contains 967 more, counting Python, Rust, JavaScript and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. None of this scaffolding contributes to the port.
+
+The overlay checks the original tests byte for byte and records successful K calls by test thread and function. The test rows describe native execution. A trace shows which cases reached K and which functions ran across each suite. It cannot establish that every assertion depends on K. See `research.md` for the scope of the standalone comparisons and the mixed services.
+
+The replay compares arithmetic NaNs by class. Every other numeric result is checked bit for bit, including signed zeros and the full f64 benchmark median. Raw placement and refusal payloads preserve NaN bits. The slope cosine uses the shared Game Math dependency, matching the Rust call to `math::cos` backed by software libm.

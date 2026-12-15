@@ -1,15 +1,84 @@
 {
   "crate": "exact-svg-parse",
   "passed": true,
+  "reference": "Rust svg-parse with eight calls redirected to libm 0.2.16",
+  "platform_comparison": {
+    "commands": [
+      "$D/math",
+      "$D/adapter_check"
+    ],
+    "functions": {
+      "sin": {
+        "inputs": 100000,
+        "differences": 4505,
+        "max_ulp": 1
+      },
+      "cos": {
+        "inputs": 100000,
+        "differences": 4277,
+        "max_ulp": 1
+      },
+      "tan": {
+        "inputs": 100000,
+        "differences": 32347,
+        "max_ulp": 2
+      },
+      "acos": {
+        "inputs": 100000,
+        "differences": 17158,
+        "max_ulp": 1
+      },
+      "hypot": {
+        "inputs": 100000,
+        "differences": 11619,
+        "max_ulp": 1
+      },
+      "rotate": {
+        "inputs": 99644,
+        "differences": 0,
+        "max_ulp": 0
+      },
+      "skew": {
+        "inputs": 99644,
+        "differences": 0,
+        "max_ulp": 0
+      }
+    },
+    "arcs": 1000000,
+    "segment_count_differences": 6956,
+    "coordinate_only_differences": 11281,
+    "max_coordinate_ulp_equal_counts": 1346371585
+  },
+  "adapter_differential": {
+    "command": "$D/adapter_check",
+    "exit": 0,
+    "rotate_passed": 99644,
+    "skew_passed": 99644,
+    "bounds_passed": 14641,
+    "viewport_passed": 1936,
+    "arcs": 1000000,
+    "segment_count_differences": 0,
+    "coordinate_only_differences": 0
+  },
+  "arc_differential": {
+    "command": "$D/arcs",
+    "exit": 0,
+    "inputs": 4,
+    "segment_count_differences": 0,
+    "coordinate_only_differences": 0,
+    "failures": []
+  },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "vendor_revision": "ede7efbc8fc1d0a9eb7586fef93d7287c5e04a85",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "vendor_revision": "95645d51dd4aa8cf18ff565d27c68e51d813f25a",
   "host": {
-    "os": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-    "arch": "x86_64",
-    "node": "expose-builder-pixel"
+    "os": "macOS-27.0.1-arm64-arm-64bit",
+    "arch": "arm64",
+    "node": "Charlies-MacBook-Pro-M5-Max-Silver.local"
   },
   "command": "./check.sh",
+  "wasm32_link": "passed",
   "files": {
     "svg-parse/build.rs": {
       "status": "complete",
@@ -49,37 +118,39 @@
       "commands": [
         "bash oracle/run.sh",
         "laser verify $D/{schema,svg}.lsrk --lean --target={native64,wasm32}",
-        "laser build $D/{schema,svg}.lsrk --release --lean --target={native64,wasm32}"
+        "./join.sh >$D/svg.lsrk",
+        "laser build $D/{schema,svg}.lsrk --release --lean --target=native64",
+        "laser build $D/{schema,svg,replay}.lsrk --release --lean --target=wasm32"
       ],
       "lean_sites": {
         "schema": {
           "native64": {
-            "approved": 84,
-            "residual": 36,
-            "total": 120
+            "approved": 86,
+            "residual": 40,
+            "total": 126
           },
           "wasm32": {
-            "approved": 84,
-            "residual": 36,
-            "total": 120
+            "approved": 86,
+            "residual": 40,
+            "total": 126
           }
         },
         "svg": {
           "native64": {
-            "approved": 1152,
-            "residual": 429,
-            "total": 1581
+            "approved": 1174,
+            "residual": 402,
+            "total": 1576
           },
           "wasm32": {
-            "approved": 1152,
-            "residual": 429,
-            "total": 1581
+            "approved": 1174,
+            "residual": 402,
+            "total": 1576
           }
         }
       },
       "wasm_bytes": {
-        "schema": 9742,
-        "svg": 148699
+        "schema": 10217,
+        "svg": 279463
       }
     },
     "2": {
@@ -89,27 +160,32 @@
         "bash oracle/run.sh",
         "laser test $D/schema_test.lsrk --target=native64",
         "laser test $D/replay.lsrk --target=native64",
+        "$D/constants",
+        "$D/math",
         "node oracle/generate.mjs",
-        "node oracle/wasm.mjs 142",
+        "cmp generated.lsrk $D/generated.lsrk",
+        "node oracle/wasm.mjs 363",
         "$D/schema <generated.rs>",
         "$D/check",
         "python3 oracle/mutate.py"
       ],
       "stock_tests": 5,
       "rust_test_text_inputs": 35,
-      "rust_vectors": 140,
+      "rust_vectors": 351,
       "schema_vectors": 1,
-      "k_only_tests": 2,
-      "three_arm_passed": 143,
-      "wasm_replay_passed": 142,
+      "k_only_tests": 14,
+      "three_arm_passed": 366,
+      "wasm_replay_passed": 363,
       "wasm_schema_generations": 1,
       "wasm_schema_refusals": 2,
+      "native_schema_refusals": 2,
+      "adapter_constants": 3,
       "vector_sha256": {
-        "vectors": "067b195444a1f149c65fb1d3c188b3a3c24c1322fa6d65609f3708bc82c22667",
+        "vectors": "431237170247c32950772afdfebbc23d23a43ddf05bb90aa005ce61731ce6dc1",
         "schema_vector": "39862c99cd01d6a7c6c46b2505e63e2b36649c142e0ef14a12cf4605a6804811"
       },
       "native_differential": [
-        "620 variants and 44 roles match Rust generation on both targets",
+        "620 variants and 44 roles match Rust generation on native64",
         "780 path, geometry and marker cases",
         "1053 transform lists and 10 lengths",
         "523 view boxes x 7 mappings",
@@ -117,7 +193,8 @@
         "256 nodes, 65536 props, 65537 style bits and 44 roles",
         "4104 hex and 4096 pack cases"
       ],
-      "mutations_refused": 40,
+      "mutation_engine": "schema laser test, runtime Lean wasm32 -O0",
+      "mutations_refused": 74,
       "mutation_labels": [
         "schema",
         "schema",
@@ -158,7 +235,41 @@
         "skew",
         "finite",
         "authored",
-        "extrema"
+        "extrema",
+        "exponent",
+        "last_coordinate",
+        "determinant",
+        "nbsp",
+        "single_quote",
+        "four_pieces",
+        "curve_depth",
+        "first_nan",
+        "bounds_zero",
+        "meet_zero",
+        "slice_zero",
+        "list_limit",
+        "relative_v",
+        "after_close",
+        "initial_move",
+        "rad_factor",
+        "fifth_number",
+        "upper_exp",
+        "vertical_tab",
+        "reset_control",
+        "sum_order",
+        "curve_family",
+        "nel",
+        "scale_nan",
+        "angle_clamp",
+        "zero_radius",
+        "half_ellipse",
+        "far_threshold",
+        "sweep_zero",
+        "flag",
+        "path_utf8",
+        "open_end",
+        "scale_profile",
+        "slice_word"
       ]
     },
     "3": {

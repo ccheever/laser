@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-canvas/src/context/image.rs,651,src,partial,2,image.lsrk images.lsrk,"K owns dimensions, transparent data and image table streams. Rust retains pixel writes, pattern and draw calls."
-canvas/src/context/text.rs,293,src,partial,2,text.lsrk,Estimated run positioning and squeeze. Rust retains attributes and host measurement.
-canvas/src/context.rs,1372,src,partial,2,context.lsrk types.lsrk,"K records numeric operations and stores saved frames. Rust retains object and color state, rotations and list sealing."
-canvas/src/font.rs,667,src,partial,3,font.lsrk css.lsrk serialize.lsrk,"K parses CSS and serializes fonts and measures runs. Rust retains public lookup tables, run structs and host engine trait."
-canvas/src/geom.rs,410,src,partial,1,geom.lsrk curves.lsrk trig.lsrk types.lsrk,Matrix and curves. Checking platform rounding and integration.
-canvas/src/lib.rs,193,src,partial,2,lib.lsrk types.lsrk,Frame and causes plus error and composite handling. Color reexports outstanding.
-canvas/src/list.rs,628,src,partial,3,list.lsrk codes.lsrk,List writer and scanner and validation. Rust retains formatting and record views.
-canvas/src/outline.rs,158,src,complete,3,outline.lsrk,"Single precision points, transitions, classification, inverse and clamp."
-canvas/src/path2d.rs,846,src,partial,1,path2d.lsrk svg.lsrk types.lsrk,"Detached paths, transformed paints and SVG parser. Rust retains add_path and curve method dispatch."
-canvas/src/seam.rs,250,src,complete,3,seam.lsrk types.lsrk utf8.lsrk,Reply decoder with caller scratch and UTF-8 checks.
-canvas/tests/cases.rs,708,test,partial,2,context.lsrk path2d.lsrk list.lsrk,"Numeric calls replayed and reference lists scanned. Getters, object calls and standalone tests incomplete."
+canvas/src/context/image.rs,650,src,partial,3,image.lsrk images.lsrk pixels.lsrk color.lsrk objects.lsrk,"K checks dimensions, clips and transfers pixels, resumes image subscriptions, validates repetition and pattern transforms. Rust owns provider locks, ID caching, allocation and pattern handles."
+canvas/src/context/text.rs,292,src,complete,3,text.lsrk attributes.lsrk font.lsrk,"K handles keyword and spacing decisions, draw validation, direction, font publication, measure requests, position and squeeze. The parent holds the slots and calls the host."
+canvas/src/context.rs,1371,src,partial,3,context.lsrk objects.lsrk types.lsrk color.lsrk trig.lsrk vendor/libm,"Integrated K IDs, paint codes, gradient checks, rotation and sealing predicate. Numeric batch and save frames replay at rung 2. Rust retains shared context state, cache and list rollover."
+canvas/src/font.rs,666,src,complete,3,font.lsrk css.lsrk serialize.lsrk attributes.lsrk,"K owns tables, default, parsing, serialization, preparation, estimates and raw and positioned metrics. An external text engine answers request 2."
+canvas/src/geom.rs,409,src,complete,3,geom.lsrk curves.lsrk trig.lsrk types.lsrk vendor/libm,All matrix and curve operations. Binary64 results compared on the recorded inputs including signed zero and large arguments.
+canvas/src/lib.rs,192,src,partial,3,lib.lsrk types.lsrk color.lsrk vendor/color,"K handles causes, errors and composites at runtime. The unused default frame constructor is rung 1. Rust retains motion types and the global link flag."
+canvas/src/list.rs,627,src,complete,3,list.lsrk codes.lsrk describe.lsrk escape_table.lsrk,"K owns writer state, capacity, opcodes, record iteration, validation, text and diagnostics. ABI caller supplies storage and maps enum tags and borrowed spans."
+canvas/src/outline.rs,157,src,complete,3,outline.lsrk,"Single precision points, transitions, classification, inverse and clamp."
+canvas/src/path2d.rs,845,src,partial,3,path2d.lsrk svg.lsrk types.lsrk curves.lsrk vendor/libm,"K parses SVG and records, transforms, appends and paints segment snapshots. Rust retains shared handle lifecycle, snapshots and exception formatting."
+canvas/src/seam.rs,249,src,complete,3,seam.lsrk types.lsrk utf8.lsrk,Reply decoder with caller scratch and UTF-8 checks.
+canvas/tests/cases.rs,707,test,partial,2,context.lsrk path2d.lsrk list.lsrk,"Numeric calls replayed and reference lists scanned. Getters, object calls and standalone tests incomplete."

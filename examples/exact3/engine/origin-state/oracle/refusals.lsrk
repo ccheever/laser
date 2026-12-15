@@ -1,0 +1,226 @@
+// Forge states that the public adapter cannot reach in isolation. Error
+// numbers identify the corresponding diagnostic in messages.lsrk.
+fn os_bad_answer(edit h:Arena[u32]) -> u32:
+	let op=os_op(edit h:,epoch:1,counter:1)
+	let prior=os_head(edit h:,seq:1,op:0)
+	let head=os_head(edit h:,seq:0,op:0)
+	let a=os_alloc(edit h:,n:5)
+	h[a+1]=op
+	h[a+2]=head
+	h[a]=8
+	h[OS_PHASE]=4
+	if os_fits(edit h:,answer:a)!=1: return 1
+	h[OS_PHASE]=0
+	if os_fits(edit h:,answer:a)!=2: return 2
+	h[OS_ASK]=2
+	if os_fits(edit h:,answer:a)!=3: return 3
+	h[OS_ASK]=1
+	h[a]=9
+	if os_fits(edit h:,answer:a)!=4: return 4
+	h[OS_ASK]=2
+	h[head+2]=op
+	if os_fits(edit h:,answer:a)!=5: return 5
+	h[head+2]=0
+	h[OS_HEAD]=prior
+	if os_fits(edit h:,answer:a)!=6: return 6
+	h[a]=11
+	h[head+2]=op
+	h[OS_ASK]=1
+	if os_fits(edit h:,answer:a)!=7: return 107
+	h[OS_PAGED]=1
+	if os_fits(edit h:,answer:a)!=17: return 117
+	h[OS_ASK]=2
+	if os_fits(edit h:,answer:a)!=5: return 105
+	h[head+2]=0
+	h[OS_PAGED]=0
+	if os_fits(edit h:,answer:a)!=7: return 7
+	h[OS_PAGED]=1
+	if os_fits(edit h:,answer:a)!=18: return 18
+	h[OS_ASK]=1
+	if os_fits(edit h:,answer:a)!=17: return 17
+	h[a]=1
+	h[OS_PHASE]=2
+	if os_fits(edit h:,answer:a)!=8: return 8
+	h[OS_PHASE]=0
+	h[head+2]=op
+	if os_fits(edit h:,answer:a)!=9: return 9
+	h[a]=3
+	if os_fits(edit h:,answer:a)!=10: return 10
+	let pending=os_alloc(edit h:,n:6)
+	h[pending]=op
+	h[pending+3]=prior
+	let edits=h[OS_EDITS]
+	let _=os_add(edit h:,v:edits,x:pending)
+	if os_fits(edit h:,answer:a)!=11: return 11
+	h[a]=4
+	h[pending+5]=1
+	if os_fits(edit h:,answer:a)!=12: return 12
+	h[a]=6
+	if os_fits(edit h:,answer:a)!=13: return 13
+	h[OS_LIVE]=1
+	h[OS_READS]=1
+	if os_fits(edit h:,answer:a)!=19: return 19
+	h[a+2]=prior
+	let rows=os_vec(edit h:,tag:0)
+	h[a+3]=rows
+	let _=os_sample_row(edit h:,v:rows,k:b"b",title:b"B")
+	let _=os_sample_row(edit h:,v:rows,k:b"b",title:b"B")
+	h[OS_ASKED]=1
+	if os_fits(edit h:,answer:a)!=20: return 20
+	h[OS_ASKED]=2
+	if os_fits(edit h:,answer:a)!=14: return 14
+	h[OS_ORDER]=1
+	if os_fits(edit h:,answer:a)!=15: return 15
+	h[OS_ORDER]=OS_NONE
+	h[OS_POS]=1
+	h[OS_EXT]=1
+	if os_fits(edit h:,answer:a)!=16: return 16
+	return 0
+
+fn os_bad_capture(edit h:Arena[u32]) -> u32:
+	let site=os_alloc(edit h:,n:7)
+	h[site+2]=1
+	let _=os_site(edit h:,site:)
+	let replay=os_vec(edit h:,tag:0)
+	h[OS_REPLAY]=replay
+	let kinds=os_vec(edit h:,tag:0)
+	let _=os_add(edit h:,v:kinds,x:3)
+	let _=os_add(edit h:,v:kinds,x:1)
+	let _=os_capture(edit h:,kinds:,stamped:false)
+	if os_reach(edit h:,index:0,live:0)!=21: return 21
+	let steps=h[h[OS_JOB]]
+	h[steps]=8
+	let wrong=os_pack(edit h:,a:2,b:0,c:1,d:0)
+	let _=os_add(edit h:,v:replay,x:wrong)
+	if os_reach(edit h:,index:0,live:0)!=21: return 121
+	h[wrong]=1
+	if os_reach(edit h:,index:0,live:0)!=24: return 124
+	h[wrong+2]=0
+	if os_reach(edit h:,index:0,live:0)!=23: return 123
+	h[site+2]=3
+	if os_reach(edit h:,index:0,live:0)!=25: return 25
+	h[steps]=7
+	if os_reach(edit h:,index:0,live:0)!=26: return 26
+	h[steps]=0
+	let bad=os_number(edit h:,bits:0x7ff0000000000000)
+	let key=os_text(edit h:,s:b"key")
+	let data=os_vec(edit h:,tag:4)
+	h[site+2]=2
+	if os_point(edit h:,site:,value:key)!=27: return 27
+	h[site+2]=3
+	if os_point(edit h:,site:,value:data)!=28: return 28
+	let _=os_add(edit h:,v:data,x:bad)
+	if os_point(edit h:,site:,value:data)!=30: return 30
+	h[h[data+1]]=key
+	let _=os_add(edit h:,v:data,x:bad)
+	let places=os_vec(edit h:,tag:0)
+	h[site+5]=places
+	let _=os_add(edit h:,v:places,x:2)
+	if os_point(edit h:,site:,value:data)!=31: return 31
+	h[h[places+1]]=0
+	if os_point(edit h:,site:,value:data)!=32: return 32
+	h[h[places+1]]=1
+	if os_point(edit h:,site:,value:data)!=29: return 29
+	h[h[data+1]+1]=key
+	if os_point(edit h:,site:,value:data)!=34: return 34
+	let _=os_add(edit h:,v:places,x:1)
+	let _=os_add(edit h:,v:data,x:key)
+	if os_point(edit h:,site:,value:data)!=33: return 33
+	h[h[places+1]]=0
+	h[h[places+1]+1]=0
+	if os_point(edit h:,site:,value:data)!=32: return 132
+	h[h[places+1]]=2
+	if os_point(edit h:,site:,value:data)!=31: return 131
+	h[data]=1
+	if os_point(edit h:,site:,value:data)!=28: return 128
+	h[h[data+1]]=bad
+	if os_point(edit h:,site:,value:data)!=30: return 130
+	h[site+2]=4
+	if os_point(edit h:,site:,value:bad)!=35: return 35
+	if os_numeric(h:,row:bad,field:1)!=101: return 101
+	if os_numeric(h:,row:data,field:1)!=102: return 102
+	h[h[data+1]]=key
+	if os_numeric(h:,row:data,field:0)!=103: return 103
+	let bad_step=os_step(edit h:,kind:4,key:,data:0)
+	let _=os_add(edit h:,v:steps,x:bad_step)
+	if os_stamp(edit h:,steps:,rows:0,n:0,field:0,floor:0)!=104: return 104
+	return 0
+
+fn os_limits(edit h:Arena[u32]) -> u32:
+	let pitch=os_number(edit h:,bits:f64_to_bits(48.0))
+	h[OS_PITCH]=pitch
+	let _=os_viewport(edit h:,bits:0xfff8000000000000)
+	if h[OS_LIMIT]!=128: return 1
+	let _=os_viewport(edit h:,bits:f64_to_bits(48.0))
+	if h[OS_LIMIT]!=129: return 2
+	let _=os_viewport(edit h:,bits:0x7ff0000000000000)
+	if h[OS_LIMIT]!=256: return 3
+	let zero=os_number(edit h:,bits:0)
+	let neg=os_number(edit h:,bits:0x8000000000000000)
+	let max=os_number(edit h:,bits:f64_to_bits(9007199254740991.0))
+	let over=os_number(edit h:,bits:f64_to_bits(9007199254740992.0))
+	let fract=os_number(edit h:,bits:f64_to_bits(-1.5))
+	if os_equiv(h:,a:zero,b:neg): return 4
+	if os_equal_key(h:,a:zero,b:neg): return 5
+	h[OS_EXT]=1
+	if not os_equal_key(h:,a:zero,b:neg): return 6
+	if not os_part(h:,a:max) or os_part(h:,a:over) or os_part(h:,a:fract): return 7
+	let edits=h[OS_EDITS]
+	h[OS_PHASE]=2
+	for i in 0..<64:
+		let e=os_alloc(edit h:,n:6)
+		let _=os_add(edit h:,v:edits,x:e)
+		if i==6 and os_busy(h)!=0: return 8
+		if i==7 and os_busy(h)!=4: return 9
+		if i==7:
+			for j in 0..<8:
+				h[h[h[edits+1]+j]+4]=1
+		if i>7: h[e+4]=1
+		if i==62 and os_busy(h)!=0: return 10
+	if os_busy(h)!=5: return 11
+	let _=os_store(edit h:,p:OS_COUNTER,x:18446744073709551615)
+	if os_busy(h)!=5: return 15
+	for i in 0..<8:
+		let e=os_alloc(edit h:,n:6)
+		let _=os_add(edit h:,v:edits,x:e)
+	if os_busy(h)!=4: return 14
+	h[OS_PHASE]=4
+	if os_busy(h)!=3: return 13
+	h[OS_PHASE]=3
+	if os_busy(h)!=2: return 12
+	h[OS_PHASE]=1
+	if os_busy(h)!=1: return 11
+	h[OS_PHASE]=2
+	h[edits]=0
+	if os_busy(h)!=6: return 16
+	h[edits]=64
+	if os_call(edit h:,op:53,a:0,b:0,c:0,d:0,e:0,x:4294967295)!=0: return 53
+	if os_call(edit h:,op:53,a:1,b:0,c:0,d:0,e:0,x:4294967295)!=1: return 54
+	if os_call(edit h:,op:53,a:0,b:0,c:0,d:0,e:0,x:4294967296)!=1: return 55
+	if os_call(edit h:,op:54,a:1,b:0,c:0,d:0,e:0,x:4294967296)!=1: return 56
+	return os_mixed_refusal(edit h:)
+
+fn os_mixed_refusal(edit h:Arena[u32]) -> u32:
+	let name=os_text(edit h:,s:b"notes")
+	h[OS_NAME]=name
+	for i in 0..<2:
+		let _=os_capture(edit h:,kinds:0,stamped:false)
+		let p=h[OS_JOB]
+		let steps=h[p]
+		let _=os_add(edit h:,v:steps,x:0)
+		if i==1:
+			let names=h[p+1]
+			let named=os_pack(edit h:,a:4,b:5,c:0,d:0)
+			let _=os_add(edit h:,v:names,x:named)
+		let _=os_finish(edit h:)
+		let _=os_concluded(edit h:,refused:false)
+	let logs=os_vec(edit h:,tag:0)
+	let _=os_turn(edit h:,accepted:true,wrote:true,logs:)
+	if h[logs]!=1: return 12
+	return 0
+
+fn os_boundary(edit h:Arena[u32], which:u32) -> u32:
+	let _=os_new(edit h:)
+	if which==0: return os_bad_answer(edit h:)
+	if which==1: return os_bad_capture(edit h:)
+	return os_limits(edit h:)

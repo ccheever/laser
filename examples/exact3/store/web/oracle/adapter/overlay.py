@@ -236,6 +236,102 @@ def change_log(src):
     path.write_text(text+"\n"+(here/"log.rs").read_text())
 
 
+def change_plan(src):
+    path=src/"native/parts/mod.rs"
+    text=forward(path.read_text(),{
+        "default":"""let mut limits=[0;2];
+            assert!(crate::k::sw_limits(&mut limits).unwrap());
+            Self{cap:limits[0], floor:limits[1]}""",
+        "of":"""let mut c=[0;3];
+            let mut start=&[][..];
+            loop{
+                let i=crate::k::sw_family(&mut c,self.0.len() as u32,key,start).unwrap();
+                if i==u32::MAX{return c[1] as usize;}
+                start=&self.0[i as usize];
+            }""",
+    })
+    path.write_text(text)
+    path=src/"native/parts/cut.rs"
+    path.write_text(path.read_text().split("/// A part of the output that is not yet released.")[0]+(here/"cut.rs").read_text())
+    path=src/"native/parts/plan.rs"
+    path.write_text(path.read_text().split("enum Item {")[0]+(here/"plan.rs").read_text())
+
+
+def change_table(src):
+    path=src/"native/parts/table.rs"
+    text=path.read_text().split("struct Reader<'a>")[0]
+    text=text[:text.index("    /// Entries into as few pages")]+text[text.index("}\n\n/// A range keeps"):]
+    text=forward(text,{
+        "add":"""let mut sums=self.words();
+            assert!(k::sw_table_add(&mut sums,&other.words(),false).unwrap());
+            *self=sums_from(&sums);""",
+        "written":"decode(page,sum)",
+        "check_level":"""if k::sw_table_level(self.level.into(),expected.map_or(u32::MAX,u32::from)).unwrap(){
+                Ok(())
+            }else{Err(damage("a part table child has an invalid level"))}""",
+        "leaves":"""self.emit(0,parts.iter().map(|p|{
+            let at=Ref{file:p.file,offset:p.offset,checksum:p.checksum};
+            (p.first.as_slice(),p.last.as_slice(),fields(&p.first,&p.last,at,Sums::of(p),p.named))
+        }))""",
+        "inner":"""self.emit(level,children.iter().map(|c|
+            (c.key.as_slice(),&[][..],fields(&c.key,&[],c.at,c.sums,0))))""",
+        "starting_child":"start(children.len(),bound,reverse,true,|i|&children[i].key)",
+        "starting_part":"start(parts.len(),bound,reverse,false,|i|if reverse{&parts[i].first}else{&parts[i].last})",
+    })
+    text=text.replace("if page[PAGE - 4..] != sum.to_le_bytes() || sum != at.checksum {",
+                      "if !k::sw_table_check(page,sum,at.checksum).unwrap(){")
+    text=text.replace("children.partition_point(|c| c.key.as_slice() <= key)",
+                      "search(children.len(),key,true,|i|&children[i].key)")
+    a=text.index("                    let at_or_below")
+    b=text.index("                    let part = below",a)
+    text=text[:a]+"""#[cfg(any(test,feature="observe"))]
+        let inclusive=self.seed!=Seed::NextAtBoundary;
+        #[cfg(not(any(test,feature="observe")))]
+        let inclusive=true;
+        let below=search(parts.len(),key,inclusive,|i|&parts[i].first);
+"""+text[b:]
+    text=text.replace("part.filter(|p| key <= p.last.as_slice())",
+                      "part.filter(|p| k::sw_table_covers(key,&p.last).unwrap())")
+    path.write_text(text+"\n"+(here/"table.rs").read_text())
+
+
+def change_group(src):
+    path=src/"native/group.rs"
+    text=path.read_text()
+    text=text[:text.index("#[derive(Clone, Debug)]\npub struct Group")]+text[text.index("/// One of the engine's logs"):]
+    text=text[:text.index("    fn new(p: &Packet)")]+text[text.index("    /// An empty segment"):]
+    text=text[:text.index("#[derive(Clone)]\nstruct Packet")]+text[text.index("/// The chain as the design"):]
+    text=text[:text.index("/// A group read at a place")]+text[text.index('#[cfg(test)]\n#[path = "group_tests.rs"]'):]
+    text=forward(text,{
+        "log_first":"""let mut b=vec![0;UNIT];
+            assert!(k::sw_log_first(store as u64,(store>>64)as u64,file,&mut b).unwrap());
+            group_meter(4,b.len() as u64);
+            b""",
+        "log_view":"""group_meter(4,b.len() as u64);
+            k::outcome(k::sw_log_view(b,store as u64,(store>>64)as u64,file).unwrap()).map(drop)""",
+        "segment_data":"""let mut dst=vec![0;HOST];
+            k::outcome(k::sw_segment_data(number,engine,&mut dst).unwrap())?;
+            Ok(dst)""",
+        "empty":"""let mut logical=vec![0;UNIT];
+            assert!(k::sw_segment_empty(epoch,first,&mut logical).unwrap());
+            Ok(Self{number,frame,logical,records:Vec::new(),group_starts:Vec::new()})""",
+        "records":"""let mut cursor=[0;3];
+            let mut answer=Vec::new();
+            while let Some(segment)=self.segments.get(cursor[0] as usize){
+                match k::sw_chain_cursor(&mut cursor,self.segments.len() as u32,segment.records.len() as u32).unwrap(){
+                    0=>break,
+                    1=>continue,
+                    2=>answer.push(segment.records[cursor[2] as usize]),
+                    _=>unreachable!()
+                }
+            }
+            answer""",
+        "epoch":"k::sw_segment_read(&self.logical,false).unwrap()",
+        "first":"k::sw_segment_read(&self.logical,true).unwrap()",
+    })
+    path.write_text(text+"\n"+(here/"group.rs").read_text())
+
+
 def install(lane,work):
     tree=work/"overlay"
     if not (tree/"Cargo.lock").exists():
@@ -265,4 +361,8 @@ def install(lane,work):
     change_native(src)
     change_journal(src)
     change_log(src)
+    change_plan(src)
+    change_table(src)
+    change_group(src)
+    shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

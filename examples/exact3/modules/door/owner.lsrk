@@ -8,23 +8,38 @@ fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	if op==2: return as_u64(door_nth(r:,t: as_u32(x[0]),n: as_u32(x[1])))
 	if op==3: return as_u64(door_find(r:,t: as_u32(x[0]),a: x[1],b: x[2]))
 	if op==4: return as_u64(door_first(r:,t: as_u32(x[0]),a: x[1]))
+	if op==6:
+		let p=door_find(r:,t: 6,a: x[0],b: x[1])
+		if p!=0: return as_u64(p)
+		return as_u64(door_put(edit r:,v: door_row(t: 6,a: x[0],b: x[1])))
 	r[0]=door_row(t: 0,a: 0,b: 0)
 	if op>=10 and op<=15: return door_handle(edit r:,op:,x:)
 	if op>=20 and op<=24: return door_latest(edit r:,op:,x:)
-	if op>=30 and op<=36: return door_stream(edit r:,op:,x:)
+	if op>=30 and op<=37: return door_stream(edit r:,op:,x:)
 	if op>=40 and op<=46: return door_view(edit r:,op:,x:)
 	if op>=47 and op<=49: return door_snapshot(edit r:,op:,x:)
 	if op==5: return door_field(v: r.at(door_nth(r:,t: as_u32(x[0]),n: as_u32(x[1]))),col: x[2])
 	if op>=50 and op<=57: return door_coordinator(edit r:,op:,x:)
 	if op>=60 and op<=70: return door_lease(edit r:,op:,x:)
+	if op>=123 and op<=125: return door_resume(edit r:,op:,x:)
 	if op==75: return door_validate(edit r:,ty: x[0],value: x[1],field: x[2])
 	if op==79: return door_arguments(edit r:,operation: x[0],args: x[1])
 	if op>=71 and op<=78: return as_u64(door_put(edit r:,v: door_input(t: op,x:)))
+	if op==120 or op==121: return as_u64(door_put(edit r:,v: door_input(t: op,x:)))
+	if op==122:
+		for i in 1..<r.len:
+			let entry=r.at(i)
+			if entry.t==87 and entry.a==x[0] and entry.b==x[1] and entry.c==x[2]: return 0
+		if x[3]!=0:
+			let saved=door_put(edit r:,v: door_input(t: 87,x:))
+		return 0
+	if op==119: return door_admit_bytes(edit r:,x:)
 	if op==113: return door_resolve(edit r:,x:)
 	if op>=80 and op<=118: return door_session(edit r:,op:,x:)
 	return 18446744073709551615
 
 owner DoorStore:
+	blob: Arena[DoorChar]=arena_new(0)
 	text: Arena[DoorChar]=arena_new(0)
 	rows: Arena[DoorRow]=arena_new(0)
 	fn step(op: u32, x: Slice[u64]) -> u64:
@@ -34,3 +49,66 @@ owner DoorStore:
 	fn name(data: Slice[u8]) -> u64:
 		facets no_gc, fuel
 		return door_name(edit text:,data:)
+
+	fn edge(operation,key: u64) -> u64:
+		facets no_gc, fuel
+		return door_edge(edit r: rows,text:,operation:,key:)
+
+	fn save(data: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		let id=blob.len
+		let ok=blob.push(DoorChar(n: data.len))
+		let checked=door_pushed(ok:,slot: id)
+		for i in 0..<data.len:
+			let stored=blob.push(DoorChar(n: as_u32(data[i])))
+			let saved=door_pushed(ok: stored,slot: i)
+		return as_u64(id)
+
+	fn load(id: u64, edit dst: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		let p=as_u32(id)
+		let header=blob.at(p)
+		let n=header.n
+		if dst.len<n: return n
+		for i in 0..<n:
+			let v=blob.at(p+1+i)
+			dst[i]=as_u8(v.n)
+		return n
+
+	fn spelling(id: u64, edit dst: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		let p=as_u32(id-1)
+		let header=text.at(p)
+		let n=header.n
+		if dst.len<n: return n
+		for i in 0..<n:
+			let v=text.at(p+1+i)
+			dst[i]=as_u8(v.n)
+		return n
+
+	// Private clone channel between two live owners. Only the Rust
+	// projection calls this, copying the chunks in order to a new owner.
+	fn chunk(part,p: u32, edit dst: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if part==0:
+			if p>=rows.len: return 0
+			let v=rows.at(p)
+			for i in 0..<9:
+				dst[i]=door_field(v:,col: as_u64(i))
+			return 9
+		if part==1:
+			if p>=text.len: return 0
+			let v=text.at(p)
+			dst[0]=as_u64(v.n)
+			return 1
+		if p>=blob.len: return 0
+		let v=blob.at(p)
+		dst[0]=as_u64(v.n)
+		return 1
+
+	fn append_chunk(part: u32, x: Slice[u64]) -> bool:
+		facets no_gc
+		if part==0: return rows.push(door_input(t: as_u32(x[8]),x:))
+		let v=DoorChar(n: as_u32(x[0]))
+		if part==1: return text.push(v)
+		return blob.push(v)

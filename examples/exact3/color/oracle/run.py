@@ -8,32 +8,41 @@ import re
 import shlex
 import subprocess
 import sys
+import shutil
+import identity
+import artifacts
+import guards
 
-root = Path(os.environ["LANE_ROOT"])
-d = root / "scratch"
+d = Path(os.environ["COLOR_BUILD"]).resolve()
+target_root = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 laser = os.environ["LASER"]
 bench = sys.argv[1:] == ["bench"]
-if sys.argv[1:] and not bench:
-    sys.exit("usage: ./check.sh [bench]")
-if not bench:
-    Path("evidence.json").unlink(missing_ok=True)
-pin = Path(os.environ["KPORT"]) / "compiler-pin"
+k_only = sys.argv[1:] == ["k"]
+if sys.argv[1:] and not (bench or k_only):
+    sys.exit("usage: ./check.sh [bench|k]")
+if not k_only:
+    tree = Path(os.environ["RUST_TREE"]).resolve()
+    pins = identity.identify(tree)
+    if not bench:
+        Path("evidence.json").unlink(missing_ok=True)
+else:
+    pins = identity.tools()
 rungs = {str(i): {"commands": []} for i in range(1, 4)}
 report = {
-    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler_pin": pin.read_text().strip(),
+    **pins,
     "host": {"platform": platform.platform(), "machine": platform.machine(),
              **{name: subprocess.check_output([name, "--version"], text=True).splitlines()[0]
-                for name in ("rustc", "clang", "node")}},
-    "source_sha256": {str(p.relative_to(root/"rust")): hashlib.sha256(p.read_bytes()).hexdigest()
-                      for p in sorted((root/"rust/color/src").glob("*.rs"))},
+                for name in (("clang","node") if k_only else ("rustc","cargo","clang","node"))}},
     "rungs": rungs,
 }
 
 def run(rung, label, *args, **env):
     cmd = shlex.join([str(a) for a in args])
     cmd = " ".join([f"{k}={v}" for k,v in env.items()] + [cmd])
-    cmd = cmd.replace(laser, "$LASER").replace(str(root), "$LANE_ROOT")
+    cmd = cmd.replace(laser, "$LASER").replace(str(d), "$COLOR_BUILD")
+    cmd = cmd.replace(str(target_root), "$CARGO_TARGET_DIR")
+    if not k_only:
+        cmd = cmd.replace(str(tree), "$RUST_TREE")
     print(label, cmd, flush=True)
     proc = subprocess.run(args, env={**os.environ, **env}, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True)
@@ -63,8 +72,15 @@ def cargo(which, action, package):
     return ["cargo", action, "--manifest-path", d/which/"Cargo.toml",
             "--release", "--offline", "--locked", "-p", package]
 
+x86 = platform.machine().lower() in ("x86_64", "amd64")
+vectors = Path("oracle/vectors.x86_64.bin" if x86 else "oracle/vectors.bin")
+blocks = Path("oracle/cases_x86_64.lsrk" if x86 else "oracle/cases.lsrk")
 files = Path("join").read_text().splitlines()
+if x86:
+    files[files.index("platform.lsrk")] = "platform_x86_64.lsrk"
 source = b"".join(Path(file).read_bytes() for file in files)
+definitions = re.findall(rb"^(?:pub )?(?:fn|record|sum|const|owner) (\w+)",source,re.M)
+assert len(set(definitions)) == len(definitions)
 library = d/"library/color.lsrk"
 library.write_bytes(source)
 probe = source + Path("oracle/probe.lsrk").read_bytes()
@@ -85,41 +101,72 @@ two = rungs["2"]
 two["lean_with_probes"] = lean(run(2,"native",laser,"build",d/"color.lsrk",*native,d/"native"))
 obj = d/"native/color.o"
 run(2,"compile","clang","-std=c11","-O3","-ffp-contract=off","-c",d/"native/color.c","-o",obj)
+def driver(name, source, deps, link=()):
+    flags = artifacts.flags(reference, deps)
+    run(2,name+"-build","rustc","--edition=2021","-Copt-level=3","-Clto=thin",
+        "-Ccodegen-units=1","-Cpanic=abort",source,*flags,*link,"-o",d/name)
+
 if not bench:
-    run(2,"harvest","bash","oracle/harvest.sh")
-    run(2,"compare-vectors","cmp","oracle/vectors.bin",d/"vectors.bin")
-    two["vector_sha256"] = hashlib.sha256(Path("oracle/vectors.bin").read_bytes()).hexdigest()
+    if k_only:
+        shutil.copy(vectors,d/"vectors.bin")
+    else:
+        run(2,"reference-copy","python3","oracle/reference.py")
+        reference = run(2,"reference-build",*cargo("reference","build","exact-color"),"-p","exact-num","-p","libm","--message-format=json")
+        shutil.copy("oracle/cases.txt",d)
+        shutil.copy("oracle/names.txt",d)
+        run(2,"instrument","python3","oracle/harvest.py")
+        driver("harvest",d/"harvest.rs",["libm","exact_num","exact_color"])
+        with (d/"vectors.bin").open("wb") as f:
+            subprocess.run([d/"harvest"],stdout=f,check=True)
+        two["commands"].append("$COLOR_BUILD/harvest > $COLOR_BUILD/vectors.bin")
+    run(2,"compare-vectors","cmp",vectors,d/"vectors.bin")
+    two["vector_sha256"] = identity.digest(vectors)
     run(2,"pack","python3","oracle/pack.py")
     counts = json.loads((d/"counts.json").read_text())
     two["replay"] = counts
-    two["rust_tests"] = sum(suite(run(2,"reference",*cargo("reference","test","exact-color"))))
-    assert two["rust_tests"] == len(counts["groups"]) == 22
+    run(2,"compare-blocks","cmp",blocks,d/"cases.lsrk")
+    if not k_only:
+        two["rust_tests"] = sum(suite(run(2,"reference",*cargo("reference","test","exact-color"))))
+        assert two["rust_tests"] == len(counts["groups"]) == 22
     test = d/"replay.lsrk"
-    test.write_bytes(probe + b"".join(Path(p).read_bytes() for p in (
-        "oracle/primaries.lsrk","oracle/replay.lsrk","tests.lsrk",d/"cases.lsrk")))
-    n = counts["blocks"] + 1
+    test.write_bytes(probe + guards.predicates(source.decode()).encode() + b"".join(Path(p).read_bytes() for p in (
+        "oracle/primaries.lsrk","oracle/replay.lsrk","tests.lsrk",blocks)))
+    n = counts["blocks"] + Path("tests.lsrk").read_text().count("fn test_color_")
     log = run(2,"parity",laser,"test",test,"--target=native64")
     assert f"{n}/{n} passed (Native -O3 == ASan/UBSan == Pilot)" in log
     two["passed_per_arm"] = dict(native=n,asan_ubsan=n,pilot=n)
     two["wasm_lean"] = lean(run(2,"wasm-build",laser,"build",test,"--target=wasm32",
                                   "--release","--lean","-o",d/"replay.wasm"))
-    run(2,"wasm-test","node","oracle/wasm.js",d/"replay.wasm",str(n))
+    print(run(2,"wasm-test","node","oracle/wasm.js",d/"replay.wasm",str(n),vectors))
+    two["wasm_raw_triples"] = counts["operations"]["27"]
     two["wasm_passed"] = n
-    log = run(2,"direct","bash","oracle/compare.sh")
+    if k_only:
+        print(f"Rust-free replay passed {n} blocks per arm")
+        sys.exit(0)
+    for path in ["oracle/cases.txt","oracle/names.txt","oracle/compare.rs",vectors]:
+        shutil.copy(path,d/"native"/("vectors.bin" if path==vectors else Path(path).name))
+    driver("compare",d/"native/compare.rs",["libm","exact_color"],[f"-Clink-arg={obj}"])
+    log = run(2,"direct",d/"compare")
     two["direct"] = [s for s in log.splitlines() if s.startswith("Matched ")]
-    assert len(two["direct"]) == 7
+    assert len(two["direct"]) == 9
     run(2,"seeds","python3","oracle/mutations.py")
     two["rejections"] = json.loads((d/"mutations.json").read_text())
     two["mutations_rejected"] = len(two["rejections"])
-    assert two["mutations_rejected"] == 41
+    assert two["mutations_rejected"] == 53
 else:
     run(2,"reference-copy","python3","oracle/reference.py")
-    run(2,"reference-build",*cargo("reference","build","exact-color"))
+    run(2,"reference-build",*cargo("reference","build","exact-color"),"--message-format=json")
 
-run(3,"adapter","bash","oracle/adapter/build.sh")
+run(3,"adapter","python3","oracle/reference.py","integrated")
+shutil.copy("oracle/adapter/tables.rs",d/"native")
+run(3,"generate-constants","rustc","--edition=2021","-O",f"-Clink-arg={obj}",
+    d/"native/tables.rs","-o",d/"tables")
+(d/"integrated/color/src/tables.rs").write_text(run(3,"constants",d/"tables"))
+run(3,"unchanged-color","cmp",d/"integrated/color/src/tests.rs",tree/"color/src/tests.rs")
+run(3,"unchanged-motion","diff","-qr",d/"integrated/motion",tree/"motion")
 target = d/"adapter-target"
 if bench:
-    run(3,"adapter-build",*cargo("integrated","build","exact-color"),"--target-dir",target)
+    run(3,"adapter-build",*cargo("integrated","build","exact-color"),"--target-dir",target,"--message-format=json")
     print(run(3,"bench","python3","oracle/bench.py"))
 else:
     three = rungs["3"]
@@ -129,10 +176,10 @@ else:
     linked.write_bytes(obj.read_bytes())
     for package, wanted in [("exact-color",22), ("exact-motion",273)]:
         log = run(3,package,*cargo("integrated","test",package),"--target-dir",target,
-                  RUSTFLAGS=f"-Clink-arg={linked}")
+                  CARGO_ENCODED_RUSTFLAGS=f"-Clink-arg={linked}")
         three[package] = dict(passed=sum(suite(log)), suites=suite(log))
         assert three[package]["passed"] == wanted
-    assert pin.read_text().strip() == report["compiler_pin"]
+    assert pins == identity.identify(tree)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     print("Wrote evidence.json",counts["vectors"],"vectors",n,"tests per arm",
           two["mutations_rejected"],"mutations",three["exact-color"],three["exact-motion"])

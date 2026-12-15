@@ -17,6 +17,7 @@ for path in sorted(dirs):
     print("-Ldependency=" + path)
 PY
 )
+printf '%s\n' "${libs[@]}" > "$out/libs"
 rustc --edition 2021 --test -O -C overflow-checks=yes -C codegen-units=1 \
     --extern exact_game_core="$CARGO_TARGET_DIR/release/libexact_game_core.rlib" \
     "${libs[@]}" "$out/staged.rs" -o "$out/staged"

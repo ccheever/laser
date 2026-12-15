@@ -1,14 +1,15 @@
-import sys,os,json,re,platform,subprocess,hashlib,gzip
+import sys,os,json,re,platform,subprocess,hashlib,gzip,csv
 from pathlib import Path
 s=Path(os.environ["S"]).resolve()
 r=Path(os.environ.get("R",s/"unused"))
 laser=os.environ["LASER"]
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
-e=dict(host=platform.platform(),rust=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-       compiler=os.environ.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),runs=[])
+e=dict(host=platform.platform(),runs=[])
 def norm(text):
     for key,value in [(laser,"$LASER"),(s,"$S"),(target,"$CARGO_TARGET_DIR"),(r,"$RUST_TREE"),(Path.cwd(),"$CRATE")]:
         text=text.replace(str(key),value)
+    if os.environ.get("KPORT"):
+        text=text.replace(os.environ["KPORT"],"$KPORT")
     return text
 def run(*args,reject=False,cwd=None):
     cmd=list(map(str,args))
@@ -19,8 +20,21 @@ def run(*args,reject=False,cwd=None):
         sys.exit(name+'\n'+p.stdout[-1500:]+p.stderr[-2500:])
     return p.stdout+p.stderr if cmd[0]==laser else p.stdout
 
-def join(names):
-    return '\n'.join(Path(f+'.lsrk').read_text() for f in names.split())
+from vectors import join, files, inks, diagnostics, growth
+
+def pin(file,env):
+    root=os.environ.get("KPORT")
+    if root and (Path(root)/file).is_file():
+        value=run("cat",Path(root)/file).strip()
+    else:
+        value=run("printenv",env).strip()
+    assert re.fullmatch(r'[0-9a-f]{40}',value),value
+    return value
+
+def compare(file,data):
+    (s/file).write_bytes(data)
+    assert Path("oracle",file).read_bytes()==data, f"Rust changed {file}, inspect the scratch copy"
+
 def build(name,src):
     path=s/(name+'.lsrk')
     path.write_text(src)
@@ -39,12 +53,30 @@ def test(name,src,reject=False):
     print(log[-250:],flush=True)
 solid=join('vendor/gpu/painter/destination solid')
 build('solid',solid)
-files='vendor/base/002/text vendor/canvas/types vendor/canvas/codes vendor/canvas/list vendor/canvas/geom vendor/gpu/painter/types vendor/gpu/painter/lib vendor/gpu/painter/destination vendor/gpu/painter/path vendor/gpu/painter/stroke vendor/gpu/painter/raster vendor/gpu/painter/blur vendor/turn solid types store records image gradient shapes strokes dashes paint translate collect dash_double errors'
 engine=join(files)
 build('engine',engine)
 if sys.argv[1:]==['build']:
     print(e["rung1"])
     sys.exit(0)
+e['compiler']=pin('compiler-pin','K_PIN')
+e['rust']=pin('exact3-pin','EXACT3_PIN')
+e['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+e['rustc']=run('rustc','--version').strip()
+assert e['rustc'].startswith('rustc 1.100.1 '),e['rustc']
+if not sys.argv[1:]:
+    rows=list(csv.DictReader(Path('coverage.csv').read_text().splitlines()))
+    sources={str(f.relative_to(r)) for tree in ('src','tests')
+             for f in (r/'canvas-painter'/tree).rglob('*.rs')}
+    assert len(rows)==len(sources) and {row['rust_path'] for row in rows}==sources
+    e['coverage']={}
+    for row in rows:
+        n=(r/row['rust_path']).read_bytes().count(b'\n')
+        assert n==int(row['rust_lines']),row
+        assert row['kind']!='test' or row['status']=='replayed',row
+        assert all(Path(path).is_file() for path in row['k_paths'].split()),row
+        counts=e['coverage'].setdefault(row['status'],dict(files=0,lines=0))
+        counts['files']+=1
+        counts['lines']+=n
 artifacts=run('cargo','build','--offline','--locked','--release','-p','exact-canvas-painter','-p','exact-canvas-painter-dash','--message-format=json',cwd=r)
 libs={}
 for row in map(json.loads,artifacts.splitlines()):
@@ -57,35 +89,25 @@ if sys.argv[1:]==['bench']:
     (s/'reference.rs').write_text(body[body.index("pub(crate) fn solid("):body.index("/// Clears ignore")])
     run("rustc","oracle/bench.rs",*flags,"-o",s/"bench")
     data=run(s/"bench")
-    Path("oracle/bench.csv").write_text(data)
+    (s/"bench.csv").write_text(data)
     print(data)
     sys.exit()
 run('rustc','oracle/main.rs' ,*flags,'-o',s/'vectors')
 data=run(s/'vectors')
-Path('oracle/solid.txt').write_text(data)
-tests=''
-for i,line in enumerate(data.splitlines()):
-    *vals,op,mode,x,y,z,a=line.split()
-    args=','.join(k+': f32_from_bits('+v+')' for k,v in zip('rgba',vals)) + ',global: f32_from_bits('+vals[4]+')'
-    tests+=f"""
-pub fn test_cp_ink{i}() -> bool:
-	facets no_gc, fuel
-	var dst: FixedArray[u32,4]=fixed_new()
-	let kind=cp_solid({args},op: {op},edit dst: dst.as_mut_slice())
-	return kind=={mode} and dst[0]=={x} and dst[1]=={y} and dst[2]=={z} and dst[3]=={a}
-"""
+compare('solid.txt',data.encode())
+tests=inks(data)
 test('solid_cases',solid+tests)
 seeds=[('byte<255','byte<254'),('c*a+128','c*a+1'),('op!=16','op!=15'),('op<22','op<23')]
 for i,(src,dst) in enumerate(seeds):
     assert solid.count(src)==1
     test('seed'+str(i),solid.replace(src,dst)+tests,True)
 e['rung2']=dict(solid=len(data.splitlines()),mutations=len(seeds),arms=3)
-import harvest, replay, integrate
+import harvest, replay, integrate, limits
 run("rustc","oracle/scenes.rs",*flags,"-o",s/"scenes")
 os.environ['CP_TRACE']=str(s/'scenes.bin')
 (s/'scenes.bin').unlink(missing_ok=True)
 run(s/'scenes')
-Path('oracle/scenes.bin').write_bytes((s/'scenes.bin').read_bytes())
+compare('scenes.bin',(s/'scenes.bin').read_bytes())
 del os.environ["CP_TRACE"]
 vectors=hashlib.sha256(gzip.decompress(Path('oracle/callbacks.gz').read_bytes())).hexdigest()
 tests=replay.cases()
@@ -94,12 +116,20 @@ e["rung2"]["sessions"]=len(tests)
 e["rung2"]["callbacks"]=sum(t.count("if not cp_replay(") for t in tests)
 
 private=re.split(r'(?=pub fn test_cp_)',Path('oracle/private.lsrk').read_text())[1:]
-test('private',engine+'\n'.join(private))
+edges=Path('oracle/edges.lsrk').read_text()+diagnostics()+''.join(growth())
+test('private',engine+'\n'.join(private)+edges)
+e['rung2']['edges']=edges.count('pub fn test_cp_')
 e["rung2"]["private"]=len(private)
-e["rung2"]["mutations"]+=replay.mutations(engine,tests+private,test)
+limit_digest=hashlib.sha256(gzip.decompress(Path('oracle/limits.gz').read_bytes())).hexdigest()
+groups=limits.replay()
+test('boundary',engine+Path('oracle/limits.lsrk').read_text()+''.join(groups))
+e["rung2"]["boundary_groups"]=len(groups)
+e["rung2"]["mutations"]+=replay.mutations(engine,tests+private+groups,test)
 integrate.integration(s,r,run,e)
 harvest.harvest(s,r,run,e)
 assert vectors==e["trace"]["sha256"], "Rust vectors changed. Inspect the differences and re-run."
+limits.probe(s,r,run,e)
+assert limit_digest==e["boundaries"]["sha256"], "Rust boundary vectors changed"
 link=s/'link'
 link.mkdir(exist_ok=True)
 host=re.search(r"host: (.*)",run("rustc","-vV")).group(1)
@@ -115,8 +145,10 @@ for name in ['solid','engine']:
     e['wasm_'+name]=result
     if p.returncode:
         result['output']=p.stderr[:600]
+        print('wasm32',name,'failed',p.stderr[:150])
         assert name=='engine' and 'LaserArena' in p.stderr,p.stderr
     if name=='solid':
         run('node','oracle/wasm.js')
         result['vectors']=len(data.splitlines())
-Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+(s/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+print('Evidence written to',s/'evidence.json')

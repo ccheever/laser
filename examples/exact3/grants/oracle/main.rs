@@ -1,4 +1,4 @@
-include!(concat!(env!("LANE_ROOT"), "/scratch/native/grants.rs"));
+include!(concat!(env!("GR_WORK"), "/native/grants.rs"));
 use exact_grants as reference;
 fn bench() {
     use std::hint::black_box;
@@ -118,8 +118,11 @@ fn main() {
                     assert_eq!(&buf[..result as usize], w.spelling().as_bytes());
                     for j in 0..=w.parts.len() {
                         assert_eq!(
-                            ffi::gr_windows_prefix(&buf[..result as usize], j as u32).unwrap()
-                                as usize,
+                            ffi::gr_windows_prefix(
+                                &buf[..result as usize],
+                                u32::try_from(j).unwrap()
+                            )
+                            .unwrap() as usize,
                             w.prefix(j).len()
                         );
                     }
@@ -199,7 +202,7 @@ fn main() {
         assert_eq!(query(1, 0).is_some(), spawns(&spec));
         for (m, vals) in [(2, login_variables(&spec)), (3, held_secrets(&spec))] {
             for i in 0..=vals.len() {
-                assert_eq!(query(m, i as u32), vals.get(i).copied());
+                assert_eq!(query(m, u32::try_from(i).unwrap()), vals.get(i).copied());
             }
         }
         let conflict = query(4, 0).map(|name| {
@@ -258,7 +261,7 @@ fn main() {
         "https://EXAMPLE.COM:0/",
         "ws://[fe80:0::5]/",
     ] {
-        let v = ffi::gr_origin_of(s.as_bytes(), &mut tmp).unwrap();
+        let v = ffi::gr_origin_of(s.as_bytes(), &mut tmp, &mut [0; 2048]).unwrap();
         match reference::origin_of(s) {
             Ok(o) => {
                 assert_eq!(
@@ -277,5 +280,24 @@ fn main() {
             Err(_) => assert_eq!(v, 0),
         }
     }
-    println!("9 origins matched");
+    for source in [
+        format!("https://%61{}", "a".repeat(4000)),
+        format!("https://%61.{}test", "abc.".repeat(1024)),
+        format!("htt\tps://{}test", "a.".repeat(2400)),
+    ] {
+        let expected = reference::origin_of(&source).unwrap();
+        let mut dst = vec![0; source.len() * 2];
+        let n = ffi::gr_origin_text(
+            source.as_bytes(),
+            &mut vec![0; dst.len()],
+            &mut dst,
+            &mut vec![0; source.len()],
+        )
+        .unwrap();
+        assert_eq!(
+            &dst[..n as usize],
+            format!("{}://{}:{}", expected.scheme, expected.host, expected.port).as_bytes()
+        );
+    }
+    println!("12 origins matched");
 }

@@ -2,27 +2,30 @@
 
 ## Scope and dependencies
 
-The render group uses base snapshot 002 for UTF-8 scalar decoding,
-validation and decimal output. No local Exact3 stand-in is needed for
-these operations. After merging 4c2a6677 the vendor tree contains the
-available K sources of the 21 direct Exact3 dependencies, with
-unchanged schemas. Several are plans and schemas with no usable
-compiler entry point yet. The other group writers
-can consume these snapshots without changing their shared schemas.
-No upstream test or coverage result transfers to this crate.
+The render group consumes base UTF-8 scalar decoding, validation,
+comparison, whitespace and decimal output. After the merge at e1c90be60
+the vendor tree includes 410 K sources from the 21 direct Exact3
+dependencies, with their published schemas unchanged. None of those
+21 crates is needed by these two files. No local Exact3 stand-in is
+needed. The K render build uses [base snapshot 004](vendor/base/)
+unchanged. Its three active dependencies are byte-identical to 003.
+Moving from 002 to 003 replaced cli_white with base_whitespace. Support code specific to Rust here
+includes byte-to-scalar column conversion, Unix path comparison,
+ordered hash slots, three-line anchoring and grow-and-retry output.
+No dependency's test or coverage result transfers to this crate.
 
 ## Measurement rule
 
 Measure the release implementations of diagnostic rendering on the
 same preloaded UTF-8 inputs. Verify all output bytes before timing,
 alternate order in each pair and keep the raw nanoseconds. Compare
-allocations and peak resident memory as a baseline. No performance
+cumulative allocation requests as a memory baseline. No performance
 gate or shipping replacement follows from these samples.
 
 ## First slice
 
 The pinned Rust release library and the original private quoted body
-provided the 78 answers in oracle/vectors.tsv. The harness executes
+provided the first 78 answers in oracle/vectors.tsv. The harness executes
 both inline tests with their calls redirected to record the arguments.
 It also extracts the refused overlay from tests/it/unsaved.rs. K owns
 selection between overlay and disk, line splitting, Unicode trimming,
@@ -38,7 +41,7 @@ same trailing CR. Mutating LF recognition changes the selected line.
 Another mutation showed that testing only the terminal result missed
 an unnecessary overlay lookup at line zero. Test the request first.
 
-The first [nine pairs](oracle/bench.csv) use 2,000 quoted strings each
+The first [nine pairs](oracle/bench-002.csv) use 2,000 quoted strings each
 after a warmup on each arm. Median batch times were 1.884 ms Rust and
 13.111 ms K. The metered Rust allocator saw 28,000 calls requesting
 9,998,000 bytes for Rust and 2,000 requesting 426,000 bytes for K's
@@ -55,10 +58,228 @@ UTF-8 text, compares Unix path components and returns a stable list
 of original indices. No payload reconstruction is needed. A retained
 exemption consumes a position. A rejected ordinary key cannot become
 exempt later because its id is part of the key. Skipping it before
-the lookup therefore preserves the observable order. Fourteen
+the lookup therefore preserves the observable order. The first fourteen
 Rust batches matched with the smallest full-size slot loans. One
 additional test covers malformed rows, invalid text, bad ranges and
 capacity refusals. The slots and output remain private on refusal.
 All eleven cap mutations failed replay. Windows path semantics have
 no evidence. Native record imports let this module and the excerpt
 module consume shared types without a source join.
+
+## Unified diffs
+
+K indexes inclusive lines so removing the final LF is visible. Trim the
+matching prefix before the suffix. Index only the remaining right-hand
+windows of three lines. Inserting in reverse puts the earliest position
+at the front of each hash bucket. Each probe checks the actual bytes
+of the three lines. Their LF terminators make the boundaries unique.
+The two cursors advance monotonically, allowing K to drop bucket entries
+before the right cursor. Unequal keys colliding in a bucket can still
+require long scans. This implementation trades Rust's ordered tree for
+bounded scratch and does not guarantee its worst-case search cost.
+
+For line counts A and B reserve A+B+2 offsets, 2B bucket and link
+words and four words per change. Each nonterminal change is followed
+by at least three matching lines, so reserve 1+floor(min(A,B)/3)
+changes. Reuse scratch when retrying the output. The writer merges
+changes with gaps of at most six lines and emits exact context, hunk
+numbers, path bytes and missing-newline markers. It counts through a
+short write. No prefix is public until the whole result fits. Capacity
+uses u64 before narrowing. A scalar test covers both sides of the
+u32 maximum without allocating a multi-gigabyte array.
+
+Removing prefix matching initially survived. All then-current repeated
+lines could be matched from either end. Cases deleting and inserting
+one of two identical lines now reject that mutation. Tests also vary
+the two ends of the six-line hunk rule and the earliest matching anchor.
+The native sweep compares all ordered pairs of documents up to seven
+lines over two line tokens, one ending in LF and the other in CRLF.
+
+## What was measured
+
+The vector generator links the unmodified release library. It copies
+the binary-only diff module and widens visibility for the private
+quoted helper in a scratch copy. It executes the five source tests
+with call capture, extracts both diff fixtures from tests/it/fmt.rs,
+and compiles the two refused overlays from tests/it/unsaved.rs with
+CompileSession. Absolute file prefixes are dropped on the latter
+two diagnostic lists after checking their suffixes. The generator
+also samples boundary and seeded inputs. TSV fields use hex for
+bytes and a dash for the empty byte string. Index words are little
+endian. Each regeneration must match the committed bytes.
+
+Of 178 vectors, 53 cover quoted lines, 27 file excerpts, 17 ordered
+diagnostic lists and 81 diffs. The K-only cases check request order,
+malformed rows and text, exact capacity, overflow and retries. The
+synchronous excerpt API has no cancellation operation. A failed disk
+read and invalid disk UTF-8 both end with empty output. A malformed
+overlay is outside the Rust String domain and is refused at the K
+boundary. The Unix sweep includes paths with non-UTF-8 suffixes. It
+also puts every Unicode scalar after a tab and compares exact output
+with a destination sized to the Rust answer. The sweeps are native
+only. They supplement the three-arm and Wasm vector comparisons.
+
+The [003 samples](oracle/bench-003.csv) use the same release workload
+and allocator. Median batch times were 2.057 ms Rust and 15.053 ms K,
+a 7.32-fold slowdown by ratio of medians. Allocation counts and bytes
+were unchanged from 002. Neither run isolates CPU contention. The
+allocator counter cannot show peak live bytes. This benchmark does
+not measure reading, capping, diffing or an entire build.
+
+## Assembly and evidence limits
+
+Native modules import only the needed sibling declarations. Functions
+on records stay local to the implementing module. The Wasm driver
+joins the frozen schema and the six implementation and base modules
+in a fixed order, checks for name collisions, exports four functions
+and drives them with exact output capacities in Node. This establishes
+the freestanding renderer only. The CLI itself uses OS facilities.
+
+The integration driver builds generated Rust bindings into one external
+rlib. In a scratch copy it replaces the two production bodies, appends
+the original inline tests byte for byte and leaves integration tests,
+Cargo manifests and the lockfile unchanged. The adapter runs K at each
+call. It implements neither comparison nor formatting. Both arms use a
+fresh local Git index for archive checkouts and the same test command.
+The dependent is exact-agent-mcp. A first adapted run found that
+rustdoc also needed the binding search path. The corrected driver
+passes that path to rustdoc as well as rustc.
+
+## Compiler behavior
+
+Three front-end issues affected the shared interface. A duplicate
+CliRow passed a standalone check and failed on import. The store
+header now uses CliStoreRow. The C backend rejected the field name
+inline, so CliAppParams uses inline_bit. Importing a function that
+takes CliSpan still fails with LSR0203. The public calls take scalar
+coordinates and form a checked view locally. Shared record imports
+let excerpt, cap and diff avoid a native source join.
+
+In a small compiler reproducer a cast in the range end fails the Lean
+cutpoint gate. Binding the cast before the loop builds with one residual.
+The arithmetic upper bound from an earlier failed writer built when
+isolated. That larger failure cannot be attributed to addition alone.
+The lane's BLOCKERS.md supplies the small files and exact output.
+
+On switching snapshots, a trim mutation deleted the only use of
+base_whitespace and failed to compile with LSR0202. This was a bad
+mutation. It earned no credit. Keeping the call and allowing only
+ASCII space to trim caused 11 of the 81 excerpt checks to fail. The
+full run was restarted with the corrected mutation.
+
+## Replay and integration on dc92ac9b
+
+| Module | Local sites approved | Residual | Three-arm tests | Rust vectors |
+|---|---:|---:|---:|---:|
+| excerpt | 39 | 28 | 81 | 80 |
+| cap | 36 | 52 | 17 | 16 |
+| diff | 73 | 100 | 79 | 77 |
+| Total | 148 | 180 | 177 | 173 |
+
+These are local verify counts. The linked native builds include
+dependencies and overlap. The joined Wasm build includes dependencies
+once and had 356 approved sites and 348 residual. Every residual stays
+guarded. Passing the Lean gate does not prove equivalence or termination.
+
+The initial unmodified Contract run failed 116 tests. In the first
+full comparison using 002, stock passed 2,273, failed 118 and ignored
+4. The adapter passed 2,274, failed 117 and ignored 4. Every adapter
+failure also appeared in stock. The stock-only failure was inotify
+initialization during interrupted publication, with OS error 24.
+The CPU-time check of a design write also varied across runs. Its
+measured closure calls exact_forma and contract_lower outside these
+renderers. There are also reproducible application failures such as a
+`regions.container` table refusal at tests/it/alert_parts.rs:38. We
+kept the original test command, assertions and time limits. No failure
+gets a waiver. The comparison at 8c10da04 preserves the failure names.
+
+There are eight direct fmt tests and two unsaved tests. The other
+18 under fmt come from contract/tests/origin_collections.rs outside
+this package. The two bodies changed in the scratch copy keep their
+five inline tests intact. The direct cases include end-to-end parsing,
+publication, symbol and flag handling. Only the renderer inputs were
+captured here. Both test files remain at rung 0 pending edits, session,
+driver, command and their dependencies. The other 368 paths are
+assigned in [GROUPS.tsv](GROUPS.tsv) to 47 coordinator groups. Those
+implementations are absent at e1c90be60. Their rows stay at rung 0.
+
+The first 003 comparison passed 2,272 Contract cases on stock and
+2,273 with K. There were 119 and 118 failures respectively and 4
+ignored on each side. The two sides passed 19/19 MCP cases, 5/5
+inline cases and 28/28 fmt and unsaved cases. Stock alone exceeded
+the design-write and B2 growth budgets. The adapter alone exceeded
+the 4x growth budget at tests/growth.rs:104. The recorded output
+was `250 uses took 1.472652603s and 1000 took 6.989392915s: 4.7x for 4x the uses`.
+The growth tests compile valid applications and compare CPU times.
+The failures varied between runs. This observation does not rule
+out a regression.
+
+Both failed tests/it/gallery.rs:296 because the driver put TMPDIR
+under Cargo's target directory. The test deliberately uses the path
+component `target` to distinguish a build cache from a source tree.
+It got `the gallery can't reach the app's packages from here` where
+it expected `never among sources`. This was a harness error.
+
+## Corrected comparison on dc92ac9b
+
+After moving the integration fixtures to a sibling of the Cargo target
+directory, I reran the integration stage against the same three native
+archives. Rungs 1 and 2 in commit 1ccecc2a came from
+the preceding full check. Rung 3 records the two complete reruns.
+The gallery, timing and file-watcher cases passed on both sides.
+The final failing test names are identical to the first stock baseline.
+
+| Suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| Contract stock | 2,275 | 116 | 4 |
+| Contract with two K-backed modules | 2,275 | 116 | 4 |
+| exact-agent-mcp stock | 19 | 0 | 0 |
+| exact-agent-mcp with the adapter | 19 | 0 | 0 |
+
+Both sides passed the same 5 inline tests and 28 fmt/unsaved tests.
+Cargo reported failures in it (108), llp1248_wave1 (1), pages (1),
+ported (2) and vnext (4). These counts explain the nonzero exit.
+Matching failure names cannot establish equivalence for failing cases.
+The renderers passed 177 three-arm cases and all 173 Wasm vectors.
+The checks refused 19 excerpt mutations, 15 cap mutations and 21 diff
+mutations with actual failing test cases. Thus 2 files (297 Rust
+lines) reach rung 2. The remaining 370 files (168,225 lines) stay at
+rung 0. No row reaches rung 3. Keep the shipping Rust implementation.
+
+## Compiler 378c10b8 and base 004
+
+The pin changed at the end of the earlier comparison. The driver now
+reads the live compiler and reference pins, records rustc --version
+and checks it against rust-toolchain.toml. The compiler now diagnoses
+unknown calls. The three unchecked invariants in the shared findings
+are in the unchanged vendored route/codec, route/index and route/table.
+None is in the renderer's import graph. The route owner must correct
+them in the upstream files before a consumer builds those modules.
+All local input checks, seeded changes and integration were rerun
+against the new compiler.
+
+The first automatic mutation sample found two coverage gaps. A test
+that omitted ID byte comparison still passed. Using the distinct
+six-byte IDs syntax and syntaz in a two-slot table forces the same
+initial bucket and exposes the omission. The first diff sample missed
+three-line anchors exactly at a search bound and an over-allocation
+when the right side is shorter. Four more Rust vectors put the only
+matching three-line run on either side of the change. The retry test
+now supplies just nine words to delete three lines. The required
+storage is observable even when a larger loan would give correct text.
+
+A change to the cap probe's wrap condition caused a 90-second timeout.
+This earned no refusal credit. The K table can contain at most i items
+when testing input i, so i+1 probes suffice to find an empty slot or a
+matching key. A bounded loop expresses this invariant directly. The
+specific wrap mutation now fails a behavioral test. The additional
+named mutations cover both search directions and the 140-scalar edge.
+The [survivor table](mutation-survivors.tsv) explains equivalent changes
+in the fixed sample. Only the sampled faults were tried. Passing these
+checks does not establish that all possible faults are detected.
+
+The [004 samples](oracle/bench.csv) gave 4.183 ms for Rust and 22.744 ms
+for K, a ratio of 5.44 by batch medians. The same 28,000 and 2,000 Rust
+allocation calls requested 9,998,000 and 426,000 bytes respectively.
+Compare the two arms within a run. Load on the shared machine changed
+between samples and between compiler versions.

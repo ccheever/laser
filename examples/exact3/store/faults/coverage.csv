@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/faults/src/crash.rs,213,src,complete,3,types.lsrk paths.lsrk crash.lsrk snapshot.lsrk,Ordered images and paths including debug history count. Rust test and reader adapters use K
-store/faults/src/disk.rs,319,src,complete,3,types.lsrk disk.lsrk driver.lsrk crash.lsrk,Files operations and trace generation in K. Rust retains command bytes and displays host errors
-store/faults/src/explorer.rs,477,src,partial,2,generated.lsrk explorer.lsrk,Generation and transition verdicts in K. Rust schedules nested Subject visits and corruption witnesses
-store/faults/src/lib.rs,139,src,partial,2,types.lsrk masks.lsrk explorer.lsrk,Random and totals and finding text. Subject trait and some step payloads remain Rust
-store/faults/src/native.rs,396,src,partial,2,masks.lsrk utf8.lsrk names.lsrk native.lsrk images.lsrk,Native cuts and ordered projections for canonical UTF8 paths. Host PathBuf outside that subset
-store/faults/tests/disk.rs,319,test,replayed,1,disk.lsrk driver.lsrk paths.lsrk crash.lsrk,11 debug cases including histories. One distinct trace exceeds Pilot destination limit
-store/faults/tests/explorer.rs,696,test,partial,2,explorer.lsrk generated.lsrk,All 30 observed. Visitor orchestration stays Rust and only active cases run through the adapter
-store/faults/tests/log/format.rs,151,test,partial,1,disk.lsrk driver.lsrk,Original oracle log format drives active disk calls. Longer search only contributes script observations
-store/faults/tests/log/mod.rs,356,test,partial,1,disk.lsrk driver.lsrk explorer.lsrk,Original Subject drives active integration. Longer search only contributes script observations
-store/faults/tests/native.rs,58,test,replayed,1,native.lsrk images.lsrk,Seven image streams matched natively. One too large for Pilot
+store/faults/src/crash.rs,212,src,complete,3,types.lsrk paths.lsrk crash.lsrk snapshot.lsrk,Ordered images and paths including debug history count. Rust test and reader adapters use K
+store/faults/src/disk.rs,318,src,complete,3,types.lsrk disk.lsrk view.lsrk driver.lsrk crash.lsrk,Files operations and trace generation in K. Rust retains command bytes and displays host errors
+store/faults/src/explorer.rs,476,src,complete,3,generated.lsrk subject.lsrk explorer.lsrk traversal.lsrk,K schedules nested visits and selects witnesses and branches. Real Subjects supply completions
+store/faults/src/lib.rs,138,src,complete,3,types.lsrk masks.lsrk subject.lsrk explorer.lsrk traversal.lsrk,Tagged steps and Subject requests. K owns decisions and report totals. Caller supplies writer objects
+store/faults/src/native.rs,395,src,complete,3,masks.lsrk components.lsrk utf8.lsrk names.lsrk native.lsrk images.lsrk,Unix component path order and raw bytes. Only projected suffixes require UTF8. All twelve streams matched natively
+store/faults/tests/disk.rs,318,test,replayed,3,disk.lsrk driver.lsrk paths.lsrk crash.lsrk,11 debug cases including histories. One distinct trace exceeds Pilot destination limit
+store/faults/tests/explorer.rs,695,test,replayed,3,explorer.lsrk generated.lsrk subject.lsrk traversal.lsrk,All 30 original cases through K including the hourly search and seeded failures
+store/faults/tests/log/format.rs,150,test,replayed,3,disk.lsrk driver.lsrk view.lsrk,Original format fixture drives K file operations in active and hourly tests
+store/faults/tests/log/mod.rs,355,test,replayed,3,disk.lsrk driver.lsrk subject.lsrk traversal.lsrk,The original Log subject services K requests throughout both schedules
+store/faults/tests/native.rs,57,test,replayed,3,native.lsrk images.lsrk,Twelve image streams matched natively. One too large for Pilot

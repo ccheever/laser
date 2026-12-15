@@ -14,9 +14,9 @@ present_tags	present_tag	GS_PRESENT_FAULT_MISS_ROW: u32=10	GS_PRESENT_FAULT_MISS
 stats	occupancy	capacity==0: return 0x3f800000	capacity==0: return 0
 stats	amplification	a: writes, b: width	a: writes, b: 1
 stats	projection	rows!=512 or pages==0	rows!=64 or pages==0
-stats	saturation	ah!=0 and bh!=0: return 18446744073709551615	ah!=0 and bh!=0: return 0
+stats	saturation	ah!=0 and bh!=0: return overflow	ah!=0 and bh!=0: return GsProjection(value: 0, present: 0)
 stats	rounding	rest>half or	rest>=half or
-entity	entity_order	at: 0, kind: 3, bits: as_u64(index)	at: 0, kind: 3, bits: as_u64(generation)
+entity	entity_order	edit dst:, at: 0, kind: 3, bits: as_u64(index)	edit dst:, at: 0, kind: 3, bits: as_u64(generation)
 entity	entity_short	pos: reader.pos	pos: 8
 entity	entity_display	dst[sep]=118	dst[sep]=86
 entity	entity_shape	gd_fnv1a(b"Entity")	gd_fnv1a(b"entity")
@@ -59,3 +59,80 @@ dense	dense_skip	row+=ctz64(rest)	row+=ctz64(rest)+1
 permute	query_seed	let salt=gs_query_mix(seed+%1)	let salt=gs_query_mix(seed)
 permute	query_page	let left=gs_query_mix(salt^as_u64(a>>shift))	let left=gs_query_mix(salt^as_u64(a))
 permute	query_complement	let x=gs_query_mix(salt^as_u64(~a))	let x=gs_query_mix(salt^as_u64(a))
+advice	refusal_plan	if door==3: return 485	if door==3: return 525
+advice	refusal_empty	if door==4: return 525	if door==4: return 485
+advice	refusal_row	if reading: return 487	if not reading: return 487
+advice	refusal_query	if door==1: return 489	if door==1: return 527
+advice	refusal_whole	if door==2: return 527	if door==2: return 489
+advice	refusal_prior	if (flags&1)==0:	if (flags&1)!=0:
+advice	refusal_generation	if b==4: value=generation	if b==4: value=index
+advice	refusal_bytes	tag: 1, bits: read_id	tag: 1, bits: held_id
+advice	refusal_capacity	if used>=dst.len: return GS_NONE	if used>=dst.len: return 0
+roots	hash_entity	let start=gd_word(v: gd_hasher(), word: as_u64(index)	let start=gd_word(v: gd_hasher(), word: 0
+roots	hash_component	let first=gd_word(v: gd_hasher(), word: component	let first=gd_word(v: gd_hasher(), word: 0
+roots	hash_fold	if fold:	if not fold:
+roots	hash_page	if value!=0 and number:	if value!=0 and not number:
+columns	hash_empty	if total==0: return 0	if total==0: return 1
+columns	hash_tail	word=word|(as_u64(encoding[at])<<(j*8))	word=word|(as_u64(encoding[at])<<(j*7))
+paged	paged_identity	if indexed: size+=4	if indexed: size+=0
+paged	paged_length	word: size, rounds: 1	word: size+1, rounds: 1
+cursor	cursor_gap	if (mask[w]&wanted)!=wanted:	if (mask[w]&wanted)==wanted:
+cursor	cursor_first	if ((mask[row/64]>>low)&1)==0:	if ((mask[row/64]>>low)&1)!=0:
+cursor	cursor_end	if count>len-start: count=len-start	if count>len-start: count=rows-row
+cursor	paged_path	path=(path<<5)|(page&31)	path=(path<<5)|(page&30)
+cursor	paged_height	height+=1	height+=0
+cursor	paged_limit	if len==GS_NONE or levels>6	if len==0 or levels>6
+page_bits	mask_publish	word|(as_u64(1)<<(row&63))	word|(as_u64(1)<<(row&62))
+page_bits	mask_lookup	((word>>(row&63))&1)!=0	((word>>(row&63))&1)==0
+page_bits	mask_step	if i==first: bits=bits&	if i!=first: bits=bits&
+page_bits	mask_count	remaining=remaining&(remaining-1)	remaining=0
+table	table_headers	as_u64(count)<=(remaining>>3)	as_u64(count)<=remaining
+table	table_reverse	start<plan[0] or start>len	start>len
+table	table_empty	start>len or count==0	start>len
+table	table_overlap	plan[4]-1==first	plan[4]==first
+table	table_slots	plan[4]=last+1	plan[4]=last
+table	table_generation	as_u64(len)>remaining/each: return 1	as_u64(len)>remaining/each: return 0
+table	table_rows	if nonzero and as_u64(plan[1])>remaining: return 2	if nonzero and as_u64(plan[1])>remaining: return 0
+table	table_ceiling	if slots+pages>16777216: return 3	if slots+pages>16777216: return 0
+table	table_single	if slots>cap and slots>(slot_bytes<<2): return 3	if slots>cap and slots>(slot_bytes<<2): return 0
+layout	layout_wide	if align>offset: offset=align	if align>offset: offset=64
+layout	layout_rows	if result.len!=3 or (rows!=64 and rows!=512): return false	if result.len!=3 or (rows!=64 and rows!=513): return false
+layout	layout_half	if rows==512: shift=9	if rows==512: shift=8
+layout	layout_mask	if align<8: align=8	if align<8: align=1
+layout	layout_payload	return as_u64(rows)*%stride	return as_u64(rows)+stride
+identity	identity_default	return GsEntity(index: 0, generation: 0)	return GsEntity(index: 0, generation: 1)
+identity	identity_hash	return (as_u64(index)<<32)|as_u64(generation)	return (as_u64(generation)<<32)|as_u64(index)
+identity	identity_gen	gs_entity_hash(index: b, generation: generation_b)	gs_entity_hash(index: b, generation: generation_a)
+identity	identity_tie	if right>left: return 0	if right>=left: return 0
+marker	marker_prior	backing+=indices<<2	backing+=indices>>20
+marker	marker_slot	if slots+pages>cap: return 3	if slots>cap: return 3
+marker	marker_equal	if slots+pages>cap: return 3	if slots+pages>=cap: return 3
+generations	generation_exact	as_u64(len)>remaining/each	as_u64(len)>=remaining/each
+generations	generation_short	as_u64(len)>remaining/each	as_u64(len)>remaining/each+1
+charges	stats_snapshot	result.name=GsSpan(first: 0, count: name_len)	result.name=GsSpan(first: 1, count: name_len)
+charges	stats_bytes	charges.bytes_copied+=bytes	charges.bytes_copied+=1
+charges	stats_page	charges.pages_copied+=1	charges.pages_copied+=2
+charges	stats_write	charges.rows_written+=rows	charges.rows_written+=1
+charges	stats_epoch	if copied!=epoch: return mask	if copied==epoch: return mask
+charges	stats_distinct	if (mask&bit)!=0: return mask	if (mask&bit)==0: return mask
+charges	stats_word	as_u32(1)<<(row>>6)	as_u32(1)<<(row>>7)
+charges	stats_population	touched+=1	touched+=2
+windows	window_base	return gs_table_run(edit plan:, rows:, len:, start:, count:)	return gs_table_run(edit plan:, rows:, len:, start: 0, count:)
+windows	window_width	let count=header.read_u32_le(4)	let count=header.read_u32_le(0)
+windows	window_step	let index=start+consumed	let index=start
+windows	window_split	if capacity<count: count=capacity	if capacity<count: count=1
+windows	window_page	page: index/rows, word: row>>6	page: 0, word: row>>6
+windows	window_word	word: row>>6, bits: as_u64(1)	word: 0, bits: as_u64(1)
+windows	window_first	required=required<<(row&63)	required=required<<1
+windows	window_last	required=required&(full>>drop)	required=required&full
+windows	window_missing	if (words[i]&required)!=required: return false	if (words[i]&required)!=required: return true
+address	address_offset	return offset+as_u64(row)*%stride	return 64+as_u64(row)*%stride
+address	address_exact	if stride>((size-offset)>>power)	if stride>=((size-offset)>>power)
+address	address_end	if row>=rows or (rows!=64 and rows!=512)	if row>rows or (rows!=64 and rows!=512)
+wide	wide_product	product.present==0 or product.value>limit	product.value>limit
+wide	wide_max	product.value>limit	product.value>=limit
+wide	wide_rows	gs_stats_product(a: allocated, b: rows)	gs_stats_product(a: allocated, b: as_u64(as_u32(rows)))
+wide	wide_live	gs_count_float(live)/gs_count_float(capacity)	gs_count_float(as_u64(as_u32(live)))/gs_count_float(capacity)
+equalstats	name_length	if left.len!=right.len: return false	if left.len!=right.len: return true
+equalstats	name_bytes	return left.eq_at(0, right)	return true
+equalstats	number_match	if a[i]!=b[i]: return false	if a[i]!=b[i]: return true

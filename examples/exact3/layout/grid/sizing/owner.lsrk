@@ -1,0 +1,119 @@
+// Standalone native bridge. The enclosing session has one generational
+// owner slot. Arena storage is released together, including on cancellation.
+fn gd_sz_decode(data: Slice[u64]) -> GdTrack:
+	return GdTrack(min_tag: as_u32(data[0]), min_raw: as_i32(data[1]), min_weight_lo: data[2], min_weight_hi: as_i64(data[3]), max_tag: as_u32(data[4]), max_raw: as_i32(data[5]), max_weight_lo: data[6], max_weight_hi: as_i64(data[7]), base: as_i32(data[8]), has_limit: as_u8(data[9]), limit: as_i32(data[10]), start: as_i64(data[11]), collapsed: as_u8(data[12]), fr_frozen: as_u8(data[13]), growing_limit_group: 0)
+
+owner GdSizing:
+	states: Arena[GdSzState]=arena_new(0)
+	tracks: Arena[GdTrack]=arena_new(0)
+	slots: Arena[GdSzSlot]=arena_new(0)
+	items: Arena[GdSzNode]=arena_new(0)
+	baselines: Arena[GdSzNode]=arena_new(0)
+	flexes: Arena[GdSzFlexItem]=arena_new(0)
+	candidates: Arena[u32]=arena_new(0)
+	plans: Arena[GdSzPlan]=arena_new(0)
+	dirty: Arena[u32]=arena_new(0)
+	failed: bool=false
+
+	fn init(first, end: i64, gap: i32, definite: bool, basis, lower, upper: i32, min_content: bool, align: u32) -> bool:
+		facets no_gc, fuel
+		if states.len!=0 or tracks.len!=0 or failed: return false
+		if end<first or as_u64(end)-%as_u64(first)>4294967294: return false
+		let count=as_u32(end-first)
+		return states.push(gd_axis_sizing_new(first:, count:, gap:, definite:, basis:, lower:, upper:, min_content:, align:))
+
+	fn options(ratio, cyclic, fit: u8, first, end: i64) -> bool:
+		if states.len==0 or failed: return false
+		var s=states[0]
+		if s.phase!=0 or s.index!=0: return false
+		var a=s.axis
+		a.ratio_minimum=ratio
+		a.cyclic_percentages=cyclic
+		a.has_fit=fit
+		a.fit_start=first
+		a.fit_end=end
+		s.axis=a
+		states[0]=s
+		return true
+
+	fn request_line() -> i64:
+		let s=states[0]
+		let a=s.axis
+		if s.phase==0 and s.index<a.count: return s.first+as_i64(s.index)
+		return GD_SZ_MISSING
+
+	fn step(item_count: u32, data: Slice[u64], delta: i64, cyclic, refused: bool, edit result: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if states.len==0 or failed or result.len<5: return false
+		var s=states[0]
+		let a=s.axis
+		var t=gd_track_collapsed()
+		if s.phase==0 and s.index<a.count and not refused:
+			if data.len<14: return false
+			t=gd_sz_decode(data)
+		let input=GdSzInput(track: t, cyclic:, delta:, refused:, refusal: 0)
+		let p=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count:, input:)
+		states[0]=s
+		if p.tag==0: failed=true
+		let axis=s.axis
+		result[0]=as_u64(p.tag)
+		result[1]=as_u64(p.payload)
+		result[2]=as_u64(axis.inner)
+		result[3]=as_u64(axis.cyclic_percentages)
+		result[4]=as_u64(s.limit_steps)
+		return true
+
+	fn need(first, end: u32) -> u32:
+		return gd_axis_sizing_contribution_need(slots:, span: GdRange(start: first, end:))
+
+	fn intrinsic(first, end: u32) -> bool:
+		return gd_axis_sizing_intrinsic_or_flexible(slots:, span: GdRange(start: first, end:))
+
+	fn contribute(first, end: u32, data: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if failed or states.len==0 or data.len<13: return false
+		var s=states[0]
+		if s.phase!=GD_SZ_COLLECT: return false
+		let c=GdContribution(has_baseline: as_u8(data[0]), last: as_u8(data[1]), baseline_min: as_i32(data[2]), baseline_max: as_i32(data[3]), specified_size: as_u8(data[4]), cap_automatic_minimum: as_u8(data[5]), minimum: as_i32(data[6]), authored_minimum: as_i32(data[7]), explicit_minimum: as_i32(data[8]), min_content: as_i32(data[9]), max_content: as_i32(data[10]), has_fixed_max: as_u8(data[11]), fixed_max: as_i32(data[12]))
+		let ok=gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: first, end:), contribution: c)
+		states[0]=s
+		if not ok: failed=true
+		return ok
+
+	fn another() -> bool:
+		return gd_axis_sizing_needs_definite_pass(states[0])
+
+	fn area(first, end: u32, edit dst: Slice[u64]) -> bool:
+		if dst.len<2 or first>=end or end>tracks.len: return false
+		let area=gd_axis_sizing_area(tracks:, span: GdRange(start: first, end:))
+		dst[0]=as_u64(area.start)
+		dst[1]=as_u64(area.size)
+		return true
+
+	fn edges(edit dst: Slice[u64]) -> bool:
+		let pair=gd_axis_sizing_track_span(tracks)
+		if dst.len<2 or not pair.present: return false
+		dst[0]=as_u64(pair.first)
+		dst[1]=as_u64(pair.last)
+		return true
+
+	fn edge(line: i64, start: bool) -> i64:
+		return gd_axis_sizing_positioned_edge(s: states[0], tracks:, line:, start:)
+
+	fn append(data: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if data.len<14 or states.len!=0 or failed: return false
+		return tracks.push(gd_sz_decode(data))
+
+	fn finish(gap: i32, definite: bool, basis, lower, upper: i32, align: u32) -> i64:
+		facets no_gc, fuel
+		if states.len!=0 or failed: return GD_SZ_MISSING
+		return gd_finalize_simple_tracks(edit tracks:, gap:, definite:, basis:, lower:, upper:, align:)
+
+	fn read(index: u32, edit dst: Slice[u64]) -> bool:
+		if dst.len<3 or index>=tracks.len: return false
+		let t=tracks[index]
+		dst[0]=as_u64(t.base)
+		dst[1]=as_u64(t.start)
+		dst[2]=as_u64(t.fr_frozen)
+		return true

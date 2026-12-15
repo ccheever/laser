@@ -20,8 +20,29 @@ fn main() {
     diagnostic_cases();
     warning_cases();
     style_cases();
-    // error.rs inline test uses u16::MAX, its successor, 1 << 32,
-    // and two consecutive binds starting at 65_534.
+    // Harvest the integer expressions and the local counter from the live test.
+    let test = include_str!("error.rs").split_once("#[test]").unwrap().1;
+    let number = |x: &str| x.replace('_', "").parse::<usize>().unwrap();
+    let cases: Vec<usize> = test
+        .split("operand::<")
+        .skip(1)
+        .map(|call| {
+            let n = call.split_once(">(").unwrap().1.split_once(',').unwrap().0;
+            match n.split_once(" << ") {
+                Some((n, bits)) => number(n) << number(bits),
+                None => number(n),
+            }
+        })
+        .collect();
+    assert_eq!(cases.len(), 3);
+    let first = number(
+        test.split_once("let mut locals = ")
+            .unwrap()
+            .1
+            .split_once(';')
+            .unwrap()
+            .0,
+    );
     let mut seed = 0x1245_1139_u32;
     for n in [
         0,
@@ -29,11 +50,11 @@ fn main() {
         254,
         255,
         256,
-        65_534,
-        65_535,
-        65_536,
-        (1 << 32) - 1,
-        1 << 32,
+        first,
+        cases[0],
+        cases[1],
+        cases[2] - 1,
+        cases[2],
         usize::MAX,
     ]
     .into_iter()
@@ -46,7 +67,7 @@ fn main() {
         op::<u32>(n);
         op::<u64>(n);
     }
-    for mut locals in [0, 1, 32767, 65534] {
+    for mut locals in [0, 1, 32767, u16::try_from(first).unwrap()] {
         for _ in 0..2 {
             let before = locals;
             let at = error::next_local(&mut locals, Span::default())
@@ -268,6 +289,8 @@ fn warning_cases() {
     for close in [
         "",
         "] ",
+        " colours now",
+        " tokens say `contract build --json`",
         "these 2 tokens and colours stay",
         "these 3 colours and tokens stay",
         "`contract build --json`",
@@ -348,7 +371,18 @@ fn style_cases() {
             emit_lookup(&changed);
         }
     }
-    for name in ["testId", "", "width\0", "é", "-exact", "FONT"] {
+    let test = include_str!("style_names.rs")
+        .split_once("#[test]")
+        .unwrap()
+        .1;
+    let miss = test
+        .split_once("lookup(\"")
+        .unwrap()
+        .1
+        .split_once('"')
+        .unwrap()
+        .0;
+    for name in [miss, "", "width\0", "é", "-exact", "FONT"] {
         emit_lookup(name);
     }
     for (i, &(old, new)) in styles::RENAMED_TOKENS.iter().enumerate() {
@@ -367,6 +401,13 @@ fn style_cases() {
             old.to_ascii_uppercase(),
             format!("#{old}"),
             format!("x{old}"),
+            format!("0{old}"),
+            format!("A{old}"),
+            format!("a{old}"),
+            format!("url[{old}]"),
+            format!("arl({old})"),
+            format!("uzl({old})"),
+            format!("urx({old})"),
             format!(" {old}_"),
             format!("URL({old})"),
             format!("µ{old}é"),

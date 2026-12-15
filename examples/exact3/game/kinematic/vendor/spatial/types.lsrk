@@ -104,6 +104,13 @@ record SpaceMember:
 	sides: u8
 
 record SpaceIndex:
+	bounds: SpaceCellSpan
+	window: SpaceCellSpan
+	dirty: bool
+	laid: u64
+	probes: u64
+	crowded_cell: SpaceGridKey
+	crowded: u32
 	size: f32
 	coarse: u32
 	offsets: bool
@@ -130,3 +137,217 @@ record SpaceProgress:
 record SpaceEdge:
 	a: u32
 	b: u32
+
+record SpaceEntry:
+	id: u32
+	generation: u32
+	mask: u32
+	bounds: SpaceBox3
+	error: u32
+
+record SpaceComponents:
+	t: SpacePoint3
+	xyz: SpacePoint3
+	scalar: f32
+	scale: SpacePoint3
+	half: SpacePoint3
+	offset: SpacePoint3
+	columns: SpaceColumns
+	position: SpacePoint3
+	matrix: bool
+	layers: bool
+
+record SpaceColumns:
+	x: SpacePoint3
+	y: SpacePoint3
+	z: SpacePoint3
+
+record SpaceReading:
+	base: f64
+	last: f64
+	base_ratio: f64
+	last_ratio: f64
+	slower: bool
+	found: bool
+
+record SpaceRun:
+	mask: u32
+	base: u32
+	used: u32
+	room: u32
+
+record SpaceItem:
+	lo: SpacePoint3
+	hi: SpacePoint3
+	id: u32
+	sides: u8
+
+record SpaceCost:
+	error: u32
+	at: u32
+	compared: u32
+	moved: u32
+	growth: u64
+	allocations: u32
+	masks: bool
+
+// Logical capacities of the two outer vectors, separate from the physical
+// capacities of the backing arenas. Growth charges use initialized lengths.
+record SpaceRunBudget:
+	active: u32
+	spares: u32
+
+// A nonzero request asks the caller to grow a backing slice and retry.
+// The graph has not changed until both stores have enough capacity.
+record SpaceGraphStep:
+	status: u32
+	required: u32
+	used: u32
+
+record SpaceGraphSpan:
+	at: u32
+	count: u32
+
+record SpaceFindRun:
+	lo: u32
+	hi: u32
+	at: u32
+	compared: u32
+	found: bool
+
+record SpaceReserve:
+	directory: u32
+	spare: u32
+	items: u32
+	recycle: bool
+	cost: SpaceCost
+	total: u32
+
+record SpaceRemoval:
+	first: u32
+	source: u32
+	retire: bool
+	total: u32
+	cost: SpaceCost
+
+record SpaceSlotAction:
+	place: u32
+	made: bool
+	reuse: bool
+	stale: bool
+	dense: u64
+
+record SpaceLayout:
+	action: u32
+	window: SpaceCellSpan
+	clear_slots: bool
+	omit: u32
+	count: u64
+
+record SpaceVisit:
+	key: SpaceGridKey
+	slot: u64
+	next: u32
+	found: bool
+
+record SpaceRangeCursor:
+	span: SpaceCellSpan
+	skip: SpaceCellSpan
+	next: u64
+	count: u64
+	key: SpaceGridKey
+	ready: bool
+
+record SpaceSearchPlan:
+	action: u32
+	range: SpaceCellSpan
+	charge: u64
+	remaining: u64
+
+record SpaceStretch:
+	o: SpaceWide3
+	d: SpaceWide3
+	begin_at: f64
+	end_at: f64
+	step: f64
+	margin: f64
+	count: u64
+	next: u64
+	previous: SpaceCellSpan
+
+record SpaceRayJob:
+	action: u32
+	span: SpaceCellSpan
+	state: SpaceStretch
+
+record SpaceDispatch:
+	read: bool
+	visit: bool
+	owner: u32
+	fresh: bool
+
+record SpaceFront:
+	p: SpaceWide3
+	c: SpaceGridKey
+	read: i64
+	maximum: f64
+	limit: f64
+	room: f32
+	k: u64
+	arrived: u32
+	used: u32
+	heap: u32
+	open: bool
+	last: bool
+	status: u32
+
+record SpaceOffer:
+	near: f64
+	far: f64
+	exact: bool
+	admit: bool
+
+record SpaceNearestRound:
+	skip: SpaceCellSpan
+	gone: f64
+	remaining: u64
+	keys: u64
+	fallback: bool
+	all: bool
+
+record SpaceMeter:
+	action: u32
+	slot: u32
+	bytes: u32
+	ok: bool
+
+record SpaceSwarm:
+	seed: u64
+	cell: f32
+	coarse: u32
+	population: u32
+	ticks: u32
+	hunters: u32
+	movers: u32
+	hunter_layer: u32
+	prey_layer: u32
+	prey_max: f32
+	singles: u32
+	width: u32
+
+record SpaceSpawn:
+	position: SpacePoint3
+	half: SpacePoint3
+	zero: f32
+	sine: f32
+	cosine: f32
+	layer: u32
+	ok: bool
+
+record SpaceSurvey:
+	op: u32
+	a: SpacePoint3
+	b: SpacePoint3
+	distance: f32
+	k: u32
+	mask: u32

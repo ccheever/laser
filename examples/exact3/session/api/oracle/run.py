@@ -6,7 +6,7 @@ here = Path.cwd()
 api = here.name == "api"
 rel = "session/api" if api else "session/host/engine"
 package = "exact-" + rel.replace("/", "-")
-dep = "exact-session" if api else "exact-session-host-conformance"
+dep = "exact-session-host-engine" if api else "exact-session-host-conformance"
 target = Path(os.environ["CARGO_TARGET_DIR"]).absolute()
 tree = Path(os.environ["RUST_TREE"]).absolute()
 work = target / package
@@ -20,8 +20,12 @@ abi = work / "abi"
 src = work / "port.lsrk"
 os.environ.update(TMPDIR=str(target.parent), K_ABI=str(abi))
 pin = Path(os.environ.get("KPORT","."))/"compiler-pin"
-report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    compiler_pin=pin.read_text().strip() if pin.exists() else os.environ["LASER_PIN"],
+compiler = subprocess.check_output(["cat",pin],text=True).strip() if pin.exists() else os.environ["LASER_PIN"]
+rustc = subprocess.check_output(["rustc","--version"],text=True).strip()
+assert re.fullmatch("[0-9a-f]{40}",compiler) and rustc.startswith("rustc 1.100.1 ")
+report = dict(rust_pin=os.environ.get("EXACT3_PIN") or os.environ["RUST_PIN"],
+    rustc=rustc, tools=["rustc --version", "cat $KPORT/compiler-pin" if pin.exists() else "printenv LASER_PIN"],
+    compiler_pin=compiler,
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     host=platform.platform(), package=package)
 cargo = ["--offline","--locked","--manifest-path",workspace/"Cargo.toml"]
@@ -48,6 +52,9 @@ def clean():
         for path in (tree/part/"src").glob("*.rs"):
             install(path, workspace/path.relative_to(tree))
         (workspace/part/"build.rs").unlink(missing_ok=True)
+        name=Path(part).name
+        for prefix in ("bench_", "vectors_"):
+            (workspace/part/"examples"/(prefix+name+".rs")).unlink(missing_ok=True)
 
 def build():
     global section
@@ -68,10 +75,14 @@ def test():
     ex="vectors_"+here.name
     install(Path("oracle/vectors.rs"),crate/f"examples/{ex}.rs")
     run("cargo","build",*cargo,"-p",package,"--example",ex)
-    vectors=run(target/"debug/examples"/ex)
+    vectors=run(target/"debug/examples"/ex)+Path("oracle/private.lsrk").read_text()
     (work/"vectors.lsrk").write_text(vectors)
+    corpus = Path("oracle/vectors.lsrk").read_text()
+    assert vectors.removesuffix(Path("oracle/private.lsrk").read_text()).rstrip()==corpus.rstrip(), "Rust oracle drift"
+    section["corpus_sha256"]=sha(corpus)
     section["vectors_sha256"]=sha(vectors)
     section["vectors"]=vectors.count("pub fn test_")
+    section["private_tests"]=Path("oracle/private.lsrk").read_text().count("pub fn test_")
     test=work/"test.lsrk"
     test.write_text(raw+vectors)
     verdict=json.loads(run(laser,"test",test,"--json"))
@@ -94,9 +105,58 @@ def test():
     section.update(passed=count)
 
 raw="".join(re.sub(r"(?m)^from .*\n","",Path(f).read_text())+"\n" for f in Path("order").read_text().splitlines())
+names=re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",raw)
+assert len(names)==len(set(names)), "duplicate declaration"
 src.write_text(raw)
 report["source_sha256"]=sha(raw)
+def bench():
+    global section
+    section={}
+    ex="bench_"+here.name
+    install(Path("oracle/bench.rs"),crate/f"examples/{ex}.rs")
+    run("cargo","rustc",*cargo,"-p",package,"--example",ex,
+        "--config",'profile.dev.package.exact-session-api.opt-level=3',
+        "--config",'profile.dev.package.exact-session-host.opt-level=3',
+        "--config",'profile.dev.package.exact-model.opt-level=3',
+        "--","-Copt-level=3","-L",abi,"-lstatic=port")
+    exe=target/"debug/examples"/ex
+    samples=run(exe)
+    print(samples,end="")
+    Path("oracle/bench.csv").write_text(samples)
+    for side in ["rust","k"]:
+        print(side,run("time","-f","max_rss_kib=%M",exe,side).splitlines()[-1])
+
+def integrated_vectors():
+    ex="vectors_api"
+    run("cargo","build",*cargo,"-p",package,"--example",ex)
+    replayed=run(target/"debug/examples"/ex)
+    expected=(work/"vectors.lsrk").read_text()
+    assert replayed+Path("oracle/private.lsrk").read_text()==expected, "adapter changed oracle answers"
+    section["matching_oracle_answers"]=replayed.count("pub fn test_")
+    print("Matching oracle answers",section["matching_oracle_answers"])
+
+def integrate():
+    global section
+    section=report["rung3"]={}
+    run("python3","-B","oracle/adapter/prepare.py",crate)
+    install(Path("oracle/adapter/build.rs"),crate/"build.rs")
+    for p in (package,dep):
+        output=run("cargo","test",*cargo,"-p",p)
+        counts=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",output)
+        assert counts, output[-1500:]
+        section[p]=dict(passed=sum(int(i) for i,_ in counts),ignored=sum(int(i) for _,i in counts))
+        assert section[p]["passed"]>0
+        print(p,section[p])
+
 build()
 clean()
-test()
-Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+try:
+    if sys.argv[1:]==["bench"]:
+        bench()
+    else:
+        test()
+        integrate()
+        integrated_vectors()
+        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+finally:
+    clean()

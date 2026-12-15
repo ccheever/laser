@@ -1,12 +1,14 @@
 # Paged resources
 
-This is the pages group of [game core](../PLAN.md). The table is the
-interface plan. [Coverage](coverage.csv) records the verified subset.
+This is the pages group of [game core](../PLAN.md). [Coverage](coverage.csv)
+records two complete sources, one partial source and ten replayed test
+files. The current receipt stops at rung 2. The full core suites fail
+outside the assigned paths. See [REPORT](REPORT.md) for the failures.
 Run `./check.sh` with RUST_TREE pointing at Exact3, LASER and
 LASER_LEAN_CHECK on the pinned tools, and CARGO_TARGET_DIR and
 LASER_CACHE_DIR pointing at disposable storage. Use `build` for K alone,
-`bench` for paired timings. The production join follows ../base/join and
-then [join](join).
+`bench` for paired timings. The standalone join uses ../base/join followed by [join](join).
+The lead includes the shared codec prelude once for the full core build.
 
 ## Ownership and interface
 
@@ -22,13 +24,13 @@ and validates it before opening a simulation.
 
 | Rust item | K counterpart | Owner | Reference |
 |---|---|---|---|
-| trait `PagedResource` | `GcPagedResource (specialize)` | registration | src/paged.rs#8 |
+| trait `PagedResource` | `GcPagedMap` numeric specialization | registration | src/paged.rs#8 |
 | function `PagedResource::paged_hash` | `gc_paged_resource_paged_hash` | registration | src/paged.rs#9 |
 | function `PagedResource::paged_difference` | `gc_paged_resource_paged_difference` | registration | src/paged.rs#11 |
 | function `Registration::paged` | `gc_registration_paged` | registration | src/paged.rs#20 |
 | struct `PagedMap` · impl Clone, Data, Default, PartialEq, SavedField | `GcPagedMap` | map | src/paged.rs#57 |
-| enum `MapFault` | `GcMapFault` | map | src/paged.rs#69 |
-| function `PagedMap::new` | `gc_paged_map_new` | map | src/paged.rs#116 |
+| enum `MapFault` | `GcPagesControl.fault` | map | src/paged.rs#69 |
+| function `PagedMap::new` | `gc_pages_create` with `gc_paged_map_new` | map | src/paged.rs#116 |
 | function `PagedMap::inject` | `gc_paged_map_inject` | map | src/paged.rs#160 |
 | function `PagedMap::storage_rows` | `gc_paged_map_storage_rows` | map | src/paged.rs#173 |
 | function `PagedMap::len` | `gc_paged_map_len` | map | src/paged.rs#178 |
@@ -48,22 +50,88 @@ and validates it before opening a simulation.
 | function `PagedMap::changes` | `gc_paged_map_changes` | map | src/paged.rs#364 |
 | function `PagedMap::first_difference` | `gc_paged_map_first_difference` | map | src/paged.rs#404 |
 | function `PagedMap::depth` | `gc_paged_map_depth` | map | src/paged.rs#426 |
-| function `PagedMap::directory_work` | `gc_paged_map_directory_work` | map | src/paged.rs#432 |
-| function `PagedMap::work` | `gc_paged_map_work` | map | src/paged.rs#436 |
-| type alias `EntityMap` | `GcEntityMap` | map | src/paged.rs#530 |
+| function `PagedMap::directory_work` | `GcPagesRead.visits`, `GcPagesEdit.copies` and `written` | map | src/paged.rs#432 |
+| function `PagedMap::work` | store Work in the adapter, `GcPagesDelta` in K | map | src/paged.rs#436 |
+| type alias `EntityMap` | `GcPagedMap` with layout 2 | map | src/paged.rs#530 |
 | function `prune_dead_entities` | `gc_prune_dead_entities` | map | src/paged.rs#534 |
 | function `PagedMap::prune_dead` | `gc_paged_map_prune_dead` | map | src/paged.rs#545 |
 | function `PagedMap::sorted_reader` | `gc_paged_map_sorted_reader` | reader or writer | src/paged/stream.rs#6 |
 | function `PagedMap::insert_hinted` | `gc_paged_map_insert_hinted` | reader or writer | src/paged/stream.rs#27 |
-| Clone, Default, PartialEq | `gc_paged_map_clone`, `gc_paged_map_new`, `gc_paged_map_equal` | map | paged.rs |
+| Clone, Default, PartialEq | `gc_pages_fork`, `gc_pages_create`, `gc_paged_map_equal` | map | paged.rs |
 | Data encode, decode, shape and SavedField::INLINE | `gc_paged_map_encode`, `gc_paged_map_decode`, `gc_paged_map_shape`, `GC_PAGES_INLINE` | map and codec | paged.rs |
 | Index, Node, Range | `gc_pages_*` path, edit, seek, step, digest and changes | directory | paged_index.rs |
 | PagedDifference, PagedMut, PagedPage, PagedVec | store reexports | game/store | paged.rs |
+
+The typed adapter uses gc_pages_begin and gc_pages_resume for insert,
+remove, pop, update, upsert and hinted fallback. gc_pages_select and
+gc_pages_selected stage retain decisions. gc_pages_wire and
+gc_pages_field_done drive Entry and PagedMap encoding and decoding.
+gc_pages_field describes both shapes. gc_pages_notify selects the stored
+key for a changed row and gc_pages_first retains the earliest difference.
+gc_pages_hook identifies a registration, hash or difference request.
 
 The debug faults cover poison, vacancies, allocation, row sharing,
 slot identity, row marks, full walks, range start and reseeks, and
 different tree heights. Test code may seed faults. Keep the Rust
 oracle and generated ABI out of the implementation counts.
+
+## Scope of the implementation
+
+K owns the 32-way directory, split and prune operations, allocation and
+release, copy work, ordered cursors, hash walk, merge decisions, stream
+commands and validation. The storage contract is in [NOTES](NOTES.md).
+The index admits scalar keys directly, or key numbers with explicit
+ordering and hash requests. Numeric maps use dense keyed leaves, an
+optional second root and u32 payloads. The encode and decode routines
+cover u32, signed word and entity keys with u32 or unit values. The user
+of a map must select its matching layout. A directory edit returns
+presence, old slot, copies and any storage request. A rejected decode
+drops its temporary map. A predicate loan supplies decisions for all
+entries before a filtered copy can replace the original.
+
+The scratch build replaces all three modules. The [typed map
+driver](oracle/adapter/map.rs) lends concrete type storage, answers
+user-defined Ord, Data and callback requests and applies K's commands to
+store guards. Rust owns the game-defined traits, shape values, typed
+resource hooks, callback lifetimes and unwinding. The generic backing
+holds a reference-counted key buffer. It can copy in full on the first
+structural edit after a fork. This cost is outside the directory page
+count. The generic store still owns its row pages. The disposable [store
+overlay](oracle/adapter/store.py) forwards canonical differences and the
+supported text projections to K. The local K row store supports numeric
+layouts. These limitations keep the map source partial.
+
+The oracle has 1,682 source lines, including K tests and measurement
+code. The adapter has 1,067 lines including scripts. These counts
+exclude vectors and generated ABI files. Production K has 1,498 lines
+before the lead's prelude. Only the Rust paths in the ledger count
+towards coverage.
+
+## Reproduction
+
+Run `./check.sh build` without Rust or `./check.sh` for the whole
+receipt. The check records development and release outcomes separately
+and exits nonzero if either suite fails. The full run needs the reference
+Cargo cache, Node, and the Bun version named by Exact3 or a newer one. A scratch workspace holds
+the integration build. The harness fingerprints the ten source files
+and save fixture, runs the nine public test modules against stock Rust,
+collects scalar vectors, rejects runtime mutations and compares the test
+inventory with the original suite in the linked build. Internal
+registration tests run inside game core. A native comparison of the
+standalone numeric map with stock Rust exercises 34,815 operations
+and a signed-key round trip. A separate three-arm trace checks the
+direction and sequence of 685 calls to the comparator. The two store-only projections
+use a separate three-arm replay. Read [evidence](evidence.json) and
+[research](research.md) for what each run establishes.
+
+To repeat the separate sampled mutation sweep, run the following from
+this directory with TMPDIR in the scratch area. The command uses the
+committed vectors and native execution. An equivalent mutant can remain
+in the output. See [the explanations](mutation-survivors.tsv).
+
+```sh
+bash oracle/sweep.sh "$TMPDIR/sweep" $(sed 's/[.]lsrk$//' join) store
+```
 
 ## Measurement rule
 

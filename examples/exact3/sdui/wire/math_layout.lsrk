@@ -15,6 +15,9 @@ fn sw_pt(v: f32) -> u64:
 
 @export_abi
 pub fn sw_measure(src: Slice[u8], size: u32, bold: bool, edit metrics: Slice[u32]) -> u32:
+	let min_width: f32=0.30
+	let ascent_ratio: f32=0.82
+	let descent_ratio: f32=0.24
 	if metrics.len<3: return 5
 	let f=f32_from_bits(size)
 	var pos: u32=0
@@ -27,9 +30,9 @@ pub fn sw_measure(src: Slice[u8], size: u32, bold: bool, edit metrics: Slice[u32
 		pos=sw_len(next)
 	var scale: f32=1.0
 	if bold: scale=1.08
-	metrics[0]=f32_to_bits(sw_max_pt(a: sum*f*scale, b: f*0.30))
-	metrics[1]=f32_to_bits(f*0.82)
-	metrics[2]=f32_to_bits(f*0.24)
+	metrics[0]=f32_to_bits(sw_max_pt(a: sum*f*scale, b: f*min_width))
+	metrics[1]=f32_to_bits(f*ascent_ratio)
+	metrics[2]=f32_to_bits(f*descent_ratio)
 	return 0
 
 fn sw_gaps(n: u32) -> f32:
@@ -39,10 +42,12 @@ fn sw_gaps(n: u32) -> f32:
 // Same stride as links. Width, height, ascent, font, dx, dy,
 // unpadded width, pad/bar ordinate, stroke, radical hook and index.
 fn sw_matrix(i: u32, tr: Slice[u32], edit g: Slice[f32]) -> u32:
+	let half: f32=0.5
+	let script_gap: f32=0.35
 	// Slot 11 in the geometry array is temporary column storage.
 	let f=g[i+3]
-	let cg=f*0.5
-	let rg=f*0.35
+	let cg=f*half
+	let rg=f*script_gap
 	let a=tr[i+1]
 	var x=a
 	var n: u32=0
@@ -71,31 +76,40 @@ fn sw_matrix(i: u32, tr: Slice[u32], edit g: Slice[f32]) -> u32:
 		var left: f32=0.0
 		for j in 0..<n:
 			if cell==x: break
-			g[cell+4]=left+(g[j*12+11]-g[cell])*0.5
-			g[cell+5]=y+(high-g[cell+1])*0.5
+			g[cell+4]=left+(g[j*12+11]-g[cell])*half
+			g[cell+5]=y+(high-g[cell+1])*half
 			left+=g[j*12+11]+cg
 			cell=tr[cell+2]
 		h+=high
 		y+=high+rg
 	g[i]=width+cg*sw_gaps(n)
 	g[i+1]=h+rg*sw_gaps(rows)
-	g[i+2]=g[i+1]*0.5
+	g[i+2]=g[i+1]*half
 	return 0
 
 fn sw_compose(i: u32, edit tr: Slice[u32], edit g: Slice[f32]) -> u32:
+	let gap_ratio: f32=0.14
+	let stroke_ratio: f32=0.06
+	let empty_ascent: f32=0.8
+	let half: f32=0.5
+	let two: f32=2.0
+	let quarter: f32=0.25
+	let lift_ratio: f32=0.55
+	let script_gap: f32=0.35
+	let drop_ratio: f32=0.65
 	let tag=tr[i+4]
 	let a=tr[i+1]
 	let b=tr[a+2]
 	let f=g[i+3]
-	let gap=sw_max_pt(a: f*0.14, b: 1.5)
-	var thick=sw_max_pt(a: f*0.06, b: 1.0)
+	let gap=sw_max_pt(a: f*gap_ratio, b: 1.5)
+	var thick=sw_max_pt(a: f*stroke_ratio, b: 1.0)
 	if thick>8.0: thick=8.0
 	g[i+8]=thick
 	if tag==11: return sw_matrix(i:, tr:, edit g:)
 	if tag==0 or tag==10:
 		if a==0:
 			g[i+1]=f
-			g[i+2]=f*0.8
+			g[i+2]=f*empty_ascent
 			return 0
 		var asc: f32=0.0
 		var desc: f32=0.0
@@ -109,7 +123,7 @@ fn sw_compose(i: u32, edit tr: Slice[u32], edit g: Slice[f32]) -> u32:
 		var width: f32=0.0
 		for j in 0..<tr.len:
 			if x==0: break
-			if j!=0: width+=gap*0.5
+			if j!=0: width+=gap*half
 			g[x+4]=width
 			g[x+5]=asc-g[x+2]
 			width+=g[x]
@@ -118,48 +132,48 @@ fn sw_compose(i: u32, edit tr: Slice[u32], edit g: Slice[f32]) -> u32:
 		g[i+1]=asc+desc
 		g[i+2]=asc
 	if tag==5:
-		let pad=f*0.14
-		let width=sw_max_pt(a: g[a], b: g[b])+2.0*pad
+		let pad=f*gap_ratio
+		let width=sw_max_pt(a: g[a], b: g[b])+two*pad
 		let bar=g[a+1]+gap
-		g[a+4]=(width-g[a])*0.5
-		g[b+4]=(width-g[b])*0.5
+		g[a+4]=(width-g[a])*half
+		g[b+4]=(width-g[b])*half
 		g[b+5]=bar+thick+gap
 		g[i]=width
 		g[i+1]=g[b+5]+g[b+1]
-		g[i+2]=bar+f*0.25
-		g[i+7]=bar+thick*0.5
+		g[i+2]=bar+f*quarter
+		g[i+7]=bar+thick*half
 	if tag==6:
-		let hook=sw_max_pt(a: f*0.55, b: 8.0)
+		let hook=sw_max_pt(a: f*lift_ratio, b: 8.0)
 		var idx: f32=0.0
 		if b!=0:
-			idx=g[b]+gap*0.5
+			idx=g[b]+gap*half
 			// The body is measured first, but published after the index.
 			tr[i+1]=b
 			tr[b+2]=a
 			tr[a+2]=0
-		g[a+4]=idx+hook+gap*0.5
+		g[a+4]=idx+hook+gap*half
 		g[a+5]=thick+gap
-		g[i]=g[a+4]+g[a]+gap*0.5
+		g[i]=g[a+4]+g[a]+gap*half
 		g[i+1]=g[a+5]+g[a+1]
 		g[i+2]=g[a+5]+g[a+2]
 		g[i+9]=hook
 		g[i+10]=idx
 	if tag>=7 and tag<=9:
-		let sx=g[a]+gap*0.35
+		let sx=g[a]+gap*script_gap
 		g[b+4]=sx
 		g[i]=sx+g[b]
 		if tag==7:
-			g[a+5]=sw_max_pt(a: g[b+1]*0.55, b: gap)
+			g[a+5]=sw_max_pt(a: g[b+1]*lift_ratio, b: gap)
 			g[i+1]=sw_max_pt(a: g[a+5]+g[a+1], b: g[b+1])
 		if tag==8:
-			g[b+5]=sw_max_pt(a: g[a+2]*0.65, b: 0.0)
+			g[b+5]=sw_max_pt(a: g[a+2]*drop_ratio, b: 0.0)
 			g[i+1]=sw_max_pt(a: g[a+1], b: g[b+5]+g[b+1])
 		if tag==9:
 			let sub=tr[b+2]
 			g[sub+4]=sx
 			g[sub+5]=g[b+1]+gap
 			let h=g[sub+5]+g[sub+1]
-			g[a+5]=sw_max_pt(a: (h-g[a+1])*0.5, b: 0.0)
+			g[a+5]=sw_max_pt(a: (h-g[a+1])*half, b: 0.0)
 			g[i]=sx+sw_max_pt(a: g[b], b: g[sub])
 			g[i+1]=sw_max_pt(a: h, b: g[a+5]+g[a+1])
 		g[i+2]=g[a+5]+g[a+2]
@@ -173,9 +187,15 @@ fn sw_shift(tr: Slice[u32], g: Slice[f32], i, axis: u32, start: f32) -> u64:
 		if tr[j]==0: break
 		x+=g[j+axis]
 		j=tr[j]
+	// The x86 Rust oracle produces a negative quiet NaN for inf - inf
+	// during placement. K float-to-bits would discard the sign here.
+	if x!=x: return 0xffc00000
 	return sw_pt(x)
 
 fn sw_stroke(tr: Slice[u32], g: Slice[f32], i: u32, edit output_words: Slice[u64]) -> u32:
+	let half: f32=0.5
+	let lift_ratio: f32=0.55
+	let hook_ratio: f32=0.45
 	let t=g[i+8]
 	let root=tr[i+4]==6
 	var n: u32=2
@@ -189,12 +209,12 @@ fn sw_stroke(tr: Slice[u32], g: Slice[f32], i: u32, edit output_words: Slice[u64
 		if root:
 			let idx=g[i+10]
 			let hook=g[i+9]
-			y=t*0.5
+			y=t*half
 			if j==0:
 				x=idx
-				y=g[i+1]*0.55
+				y=g[i+1]*lift_ratio
 			if j==1:
-				x=idx+hook*0.45
+				x=idx+hook*hook_ratio
 				y=g[i+1]-t
 			if j==2: x=idx+hook
 		output_words[2+j*2]=sw_shift(tr:, g:, i:, axis: 4, start: x)
@@ -212,6 +232,12 @@ pub fn sw_layout(src: Slice[u8], edit t: Slice[u64], size: u32, bold, requests: 
 // A standalone layout need not fit the stricter wire AST limits.
 // Every node including a virtual delimiter needs at most one word of input.
 pub fn sw_layout_in(src: Slice[u8], edit t: Slice[u64], size: u32, bold, requests: bool, metrics: Slice[u32], edit output_words: Slice[u64], edit text: Slice[u8], edit tr: Slice[u32], edit g: Slice[f32], bounded: bool) -> SwIO:
+	let fraction_ratio: f32=0.88
+	let lift_ratio: f32=0.55
+	let script_ratio: f32=0.72
+	let half: f32=0.5
+	let operator_pad: f32=0.12
+	let two: f32=2.0
 	var w=sw_wire(mode: 3, sandbox: false, end: src.len, q: sw_budget(false))
 	if g.len<tr.len: return SwIO(p: 0, err: 5)
 	if not bounded:
@@ -234,8 +260,8 @@ pub fn sw_layout_in(src: Slice[u8], edit t: Slice[u64], size: u32, bold, request
 		if parent!=0:
 			let kind=tr[parent+4]
 			f=g[parent+3]
-			if kind==5: f=sw_max_pt(a: f*0.88, b: root*0.55)
-			if kind>=6 and kind<=9 and tr[i+11]!=0: f=sw_max_pt(a: f*0.72, b: root*0.5)
+			if kind==5: f=sw_max_pt(a: f*fraction_ratio, b: root*lift_ratio)
+			if kind>=6 and kind<=9 and tr[i+11]!=0: f=sw_max_pt(a: f*script_ratio, b: root*half)
 		g[i+3]=f
 		let tag=tr[i+4]
 		if tag==9:
@@ -279,8 +305,8 @@ pub fn sw_layout_in(src: Slice[u8], edit t: Slice[u64], size: u32, bold, request
 				g[id+6]=f32_from_bits(m[0])
 				g[id+2]=f32_from_bits(m[1])
 				g[id+1]=g[id+2]+f32_from_bits(m[2])
-				if tag==3: g[id+7]=f*0.12
-				g[id]=g[id+6]+2.0*g[id+7]
+				if tag==3: g[id+7]=f*operator_pad
+				g[id]=g[id+6]+two*g[id+7]
 			runs+=1
 		entering=tr[id+2]!=0
 		if entering: id=tr[id+2]

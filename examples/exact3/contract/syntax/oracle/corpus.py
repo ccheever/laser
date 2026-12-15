@@ -1,6 +1,8 @@
 """Replay every public raw/token vector under laser test, in bounded shards."""
 import concurrent.futures
 import os
+import hashlib
+import platform
 from pathlib import Path
 import re
 import struct
@@ -66,6 +68,33 @@ def run(item):
     index,group = item
     name = Path(f'corpus_{index:03d}.lsrk')
     code,tests = render(group)
+    # Optional local reuse for overlapping coordinator merge cycles.
+    # A clean checkout still runs every test by default. Keep the actual
+    # parity output and bind it to the full generated program and pin.
+    saved = None
+    if os.environ.get("CS_SHARD_CACHE"):
+        key = hashlib.sha256(Path("compiler-pin").read_bytes()+platform.platform().encode())
+        key.update(name.name.encode())
+        key.update(code)
+        saved = Path(os.environ["CS_SHARD_CACHE"])/key.hexdigest()
+        saved.parent.mkdir(parents=True,exist_ok=True)
+        # Identical cycles may reach a shard before its first run finishes.
+        # Test the cache only under the per-program lock. A crashed writer
+        # leaves no successful log and the next process runs the same case.
+        import fcntl
+        with saved.with_suffix(".lock").open("a") as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            return replay(name,group,code,tests,saved)
+    return replay(name,group,code,tests,None)
+
+def replay(name,group,code,tests,saved):
+    if saved is not None and saved.is_file():
+        log = saved.read_text()
+        m = re.search(r': (\d+)/(\d+) passed',log)
+        if m and m[1]==m[2] and int(m[1])>=tests and 'FAIL' not in log:
+            name.with_suffix('.log').write_text(log)
+            print(name,len(group),'vectors',tests,'replay batches',m[1],'checks (cached)',flush=True)
+            return True
     name.write_bytes(code)
     del code
     result = subprocess.run([os.environ['LASER'],'test',str(name)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -75,6 +104,10 @@ def run(item):
     if result.returncode or not m or int(m[1])!=int(m[2]) or int(m[1])<tests:
         print(name, 'FAILED',log[-550:],flush=True)
         return False
+    if saved is not None:
+        tmp = saved.with_suffix(f'.{os.getpid()}.tmp')
+        tmp.write_text(log)
+        tmp.replace(saved)
     print(name,len(group),'vectors',tests,'replay batches',m[1],'checks',flush=True)
     name.unlink()
     return True
@@ -82,6 +115,12 @@ def run(item):
 hexes = [f'\\x{i:02x}'.encode() for i in range(256)]
 groups = list(shards())
 print(len(groups),'shards for',sum(map(len,groups)),'vectors',flush=True)
-with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-    passed = list(pool.map(run,enumerate(groups)))
+jobs = int(os.environ.get("CS_SHARD_JOBS", "3"))
+if not 1<=jobs<=3:
+    raise SystemExit("CS_SHARD_JOBS must be 1, 2 or 3")
+with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+    items=list(enumerate(groups))
+    if os.environ.get("CS_SHARD_REVERSE")=="1":
+        items.reverse()
+    passed = list(pool.map(run,items))
 assert all(passed)

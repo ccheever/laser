@@ -1,0 +1,166 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3_sha256": "7ff02d44a8b0b5928abf4b962bf3af9b4590a4358d795a468731b01a4b53f8dc",
+  "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "286ed3c24430ac544971542c4b8876d291a6b34ac8de401dab37fe155b3fcc08",
+  "rung1": {
+    "commands": [
+      "laser verify observe.lsrk --target={native64,wasm32} --lean --json",
+      "laser build observe.lsrk --target={native64,wasm32} --release --lean --json"
+    ],
+    "targets": {
+      "native64": {
+        "approved": 441,
+        "total": 764,
+        "residual": 323
+      },
+      "wasm32": {
+        "approved": 441,
+        "total": 764,
+        "residual": 323
+      }
+    }
+  },
+  "rung2": {
+    "stock": {
+      "command": "cargo build --offline --locked -p exact-layout --message-format=json",
+      "public_state_bytes": 380,
+      "absent_child": true,
+      "suites": [
+        {
+          "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
+          "passed": 115,
+          "ignored": 0,
+          "failed": 0
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-layout-grid -- --include-ignored --test-threads=1",
+          "passed": 65,
+          "ignored": 0,
+          "failed": 0
+        }
+      ]
+    },
+    "harvest": {
+      "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
+      "passed": 120,
+      "ignored": 0,
+      "failed": 0,
+      "state_vectors": 3,
+      "transition_vectors": 385,
+      "distinct_entries": 6,
+      "fixtures": 53
+    },
+    "entry_vectors": 192,
+    "command": "laser test replay.lsrk --json",
+    "tests": {
+      "ok": true,
+      "passed": 42,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 2784.161
+    },
+    "exercised": {
+      "command": "python3 oracle/exercised.py",
+      "functions": 80,
+      "by_file": {
+        "unfinished.lsrk": 3,
+        "observe.lsrk": 23,
+        "summary.lsrk": 1,
+        "children.lsrk": 33,
+        "compare.lsrk": 3,
+        "state.lsrk": 17
+      }
+    },
+    "wasm_passed": 42,
+    "wasm_command": "laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 && node oracle/wasm.mjs replay.wasm 42",
+    "mutation_command": "laser test fault.lsrk --json",
+    "mutants_refused": [
+      "oversize index",
+      "missing frame",
+      "dirty range successor",
+      "question span",
+      "UTF-8 span",
+      "resume range",
+      "mismatch message",
+      "refusal message",
+      "transaction eligibility",
+      "clone or prefix",
+      "button sizing",
+      "reference diagnosis",
+      "queued releases",
+      "transaction flags",
+      "table ordering",
+      "duplicate holds",
+      "short write",
+      "saved child serial",
+      "fresh question epoch",
+      "fresh refusal",
+      "fresh release",
+      "overlay charge",
+      "yield resume",
+      "mark mismatch",
+      "ancestry checkpoint",
+      "previous child",
+      "abandon suspended frame",
+      "leaf membership",
+      "set insertion",
+      "standing prefix",
+      "pending match",
+      "question ceiling",
+      "clone serial",
+      "release space",
+      "edge visibility",
+      "overflow axis",
+      "commit precedence",
+      "applying writes",
+      "allowed set",
+      "turn guard"
+    ],
+    "mutations_refused": 40
+  },
+  "producers": {
+    "command": "python3 oracle/join.py",
+    "tests": {
+      "ok": true,
+      "passed": 1,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 17695.677
+    }
+  },
+  "rung3": {
+    "suites": [
+      {
+        "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
+        "passed": 115,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout-grid -- --include-ignored --test-threads=1",
+        "passed": 65,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-layout --lib vectors -- --include-ignored --test-threads=1",
+        "passed": 5,
+        "ignored": 0,
+        "failed": 0,
+        "matched_vectors": 385
+      }
+    ]
+  }
+}

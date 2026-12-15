@@ -1,0 +1,81 @@
+// A program is an ordered list of producer requests, one byte per
+// operation, low byte first. Payloads stay in the journal slot until
+// their consuming request. No program stores a borrowed tree view.
+// 1 undo insert, 2 forget bookmark, 3 restore parent epoch,
+// 4 drop cache, 5 drop memo, 6 clear natural, 7 restore root,
+// 8 restore fields, 9 restore epoch, 10 undo move, 11 restore new
+// parent epoch, 12 restore removed, 13 restore observation,
+// 14 restore observation header, 15 restore legacy, 16 forget patch.
+// A move that detached must keep its slot and abandon this program.
+@export_abi
+pub fn la_txn_undo_program(tag: u64, parent,observed,root: bool) -> u64:
+	if tag==LA_TXN_INSERT:
+		if parent: return 0x07060504030201
+		return 0x070605040201
+	if tag==LA_TXN_FIELDS:
+		if parent: return 0x030805
+		return 0x0805
+	if tag==LA_TXN_EPOCH: return 9
+	if tag==LA_TXN_MOVE:
+		if parent: return 0x0b030a
+		return 0x0b0a
+	if tag==LA_TXN_REMOVE:
+		if observed:
+			if root: return 0x070d0c
+			return 0x0d0c
+		if root: return 0x070c
+		return 12
+	if tag==LA_TXN_OBS: return 13
+	if tag==LA_TXN_HEADER: return 14
+	if tag==LA_TXN_ROOT: return 7
+	if tag==LA_TXN_PATCH or tag==LA_TXN_CHAIN: return 0
+	if tag==LA_TXN_LEGACY: return 15
+	return 255
+
+// An eviction has already finished uncounting its live ancestors.
+@export_abi
+pub fn la_txn_evict_program() -> u64:
+	return 0x1007060504
+
+// Selection of sibling list for wide-order credit. 1 current parent,
+// 2 prior parent (one sibling added), 3 destination. No parent means
+// there is no list to renumber.
+@export_abi
+pub fn la_txn_order_parent(tag: u64, attached,former: bool) -> u32:
+	if tag==LA_TXN_INSERT and attached: return 1
+	if tag==LA_TXN_MOVE and attached: return 3
+	if (tag==LA_TXN_MOVE or tag==LA_TXN_REMOVE) and former: return 2
+	return 0
+
+// 0 inactive, 1 commit, 2 first rollback (cancel and capture count),
+// 3 suspended rollback. Polling a closed turn consumes no budget.
+@export_abi
+pub fn la_txn_end_enter(active,commit,suspended: bool) -> u32:
+	if not active: return 0
+	if commit: return 1
+	if suspended: return 3
+	return 2
+
+// Drop the current observation/root after replacing or removing it.
+// The request for the old value distinguishes absence from token zero.
+@export_abi
+pub fn la_txn_replace(saved,current: bool) -> u32:
+	var ops: u32=2
+	if saved: ops=1
+	if current: ops=ops|4
+	return ops
+
+// Chain replay uses an index, including when length is exactly 64.
+// 0 complete, 1 uncount, 2 forget, 3 transfer saved, 4 append prefix.
+// Bits 32..63 hold the end of the prefix to install.
+@export_abi
+pub fn la_txn_patch_request(tag: u64, live,held: u32, saved: bool) -> u64:
+	if tag==LA_TXN_PATCH:
+		if live!=0: return 1
+		if saved: return 3
+		return 2
+	if tag!=LA_TXN_CHAIN: return 0
+	if live>held: return 255
+	if live==held: return 0
+	if held-live>64: return la_graph_pair(hi: live+64, lo: 4)
+	return la_graph_pair(hi: held, lo: 4)

@@ -1,0 +1,242 @@
+// Both input and output descriptors are (encoding or digest, start, length).
+// Validate the count against remaining wire bytes before requesting storage.
+fn ga_family(b: Slice[u8], enc: u32, records: Slice[u64], n: u32, check: bool) -> u32:
+	var info: FixedArray[u32,7]=fixed_new()
+	let code=ga_catalogue(b:, seed: 0, tail: false, edit info: info.as_mut_slice())
+	if code!=0: return code
+	let rows=info[0]
+	for i in 0..<rows:
+		let p=28+i*64
+		if b[p+28]==6 and as_u32(b[p+33])!=enc: return 824
+		if check:
+			let key=ga_long(b:, p: p+8)
+			var found=false
+			for j in 0..<n:
+				if records[j*3]==key:
+					if records[j*3+2]!=as_u64(b.read_u32_le(p+24)): return 827
+					found=true
+					break
+			if not found: return 837
+	return 0
+
+@export_abi
+pub fn ga_bundle(b: Slice[u8], edit families: Slice[u64], edit records: Slice[u64], edit counts: Slice[u32]) -> u32:
+	if b.len<8: return 820
+	if not b.eq_at(0,b"EXASBND1"): return 821
+	if b.len<9: return 820
+	let nf=as_u32(b[8])
+	if nf==0: return 825
+	var p: u32=9
+	var mask: u32=0
+	counts[0]=nf
+	for i in 0..<nf:
+		if p>=b.len: return 820
+		let enc=as_u32(b[p])
+		if enc>3: return 824
+		if ga_contains(mask:, enc:): return 831
+		mask=mask|ga_bit(enc)
+		if b.len-p<5: return 820
+		let size=b.read_u32_le(p+1)
+		p+=5
+		if size>b.len-p: return 820
+		let rest=b.tail(p)
+		let code=ga_family(b: rest.take(size), enc:, records:, n: 0, check: false)
+		if code!=0: return code
+		families[i*3]=as_u64(enc)
+		families[i*3+1]=as_u64(p)
+		families[i*3+2]=as_u64(size)
+		p+=size
+	if b.len-p<4: return 820
+	let nr=b.read_u32_le(p)
+	p+=4
+	if nr>(b.len-p)/12: return 820
+	counts[1]=nr
+	if records.len/3<nr: return 838
+	for i in 0..<nr:
+		if b.len-p<8: return 820
+		let id=ga_long(b:, p:)
+		if i>0 and records[i*3-3]>=id: return 831
+		if b.len-p<12: return 820
+		let size=b.read_u32_le(p+8)
+		p+=12
+		if size>b.len-p: return 820
+		let rest=b.tail(p)
+		if ga_hash(rest.take(size))!=id: return 835
+		records[i*3]=id
+		records[i*3+1]=as_u64(p)
+		records[i*3+2]=as_u64(size)
+		p+=size
+	if p!=b.len: return 827
+	for i in 0..<nf:
+		let rest=b.tail(as_u32(families[i*3+1]))
+		let cat=rest.take(as_u32(families[i*3+2]))
+		let code=ga_family(b: cat, enc: as_u32(families[i*3]), records:, n: nr, check: true)
+		if code!=0: return code
+	return 0
+
+fn ga_append_item(edit dst: Slice[u8], p: u32, b: Slice[u8], items: Slice[u64], k: u32, family: bool) -> u32:
+	var pos=p
+	if family:
+		dst[p]=as_u8(items[k])
+		pos+=1
+	else: pos=ga_wide(edit b: dst, p:, v: items[k])
+	let size=as_u32(items[k+2])
+	pos=ga_put(edit b: dst, p: pos, v: size)
+	let rest=b.tail(as_u32(items[k+1]))
+	return ga_copy(edit dst:, p: pos, src: rest.take(size))
+
+fn ga_order(b: Slice[u8], records: Slice[u64], nr: u32, edit order: Slice[u32], edit need: Slice[u64]) -> u32:
+	facets fuel
+	var size: u64=13
+	var used: u32=0
+	for i in 0..<nr:
+		let key=records[i*3]
+		let p=as_u32(records[i*3+1])
+		let n=as_u32(records[i*3+2])
+		let rest=b.tail(p)
+		if ga_hash(rest.take(n))!=key: return 835
+		var j=used
+		while j>0 and records[order[j-1]*3]>key:
+			order[j]=order[j-1]
+			j-=1
+		if j>0 and records[order[j-1]*3]==key:
+			let old=order[j-1]*3
+			if records[old+2]!=as_u64(n): return 835
+			for k in 0..<n:
+				if b[as_u32(records[old+1])+k]!=b[p+k]: return 835
+			while j<used:
+				order[j]=order[j+1]
+				j+=1
+			continue
+		order[j]=i
+		size+=12+as_u64(n)
+		used+=1
+	need[0]=size
+	order[nr]=used
+	return 0
+
+fn ga_pack(b: Slice[u8], families, records: Slice[u64], order: Slice[u32], nf, total: u32, edit dst: Slice[u8]) -> u32:
+	var p: u32=9
+	for i in 0..<nf:
+		p=ga_append_item(edit dst:, p:, b:, items: families, k: i*3, family: true)
+	p=ga_put(edit b: dst, p:, v: total)
+	for i in 0..<total:
+		p=ga_append_item(edit dst:, p:, b:, items: records, k: order[i]*3, family: false)
+	return 0
+
+@export_abi
+pub fn ga_encode_bundle(b: Slice[u8], families, records: Slice[u64], edit order: Slice[u32], edit dst: Slice[u8], edit need: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let nf=families.len/3
+	let nr=records.len/3
+	if nf==0: return 825
+	if nf>255: return 826
+	let err=ga_order(b:, records:, nr:, edit order:, edit need:)
+	if err!=0: return err
+	var size=need[0]
+	var mask: u32=0
+	for i in 0..<nf:
+		let tag=as_u32(families[i*3])
+		if tag>3: return 824
+		if ga_contains(mask:, enc: tag): return 831
+		mask=mask|ga_bit(tag)
+		let rest=b.tail(as_u32(families[i*3+1]))
+		let n=as_u32(families[i*3+2])
+		let code=ga_family(b: rest.take(n), enc: tag, records:, n: nr, check: true)
+		if code!=0: return code
+		size+=5+as_u64(n)
+	need[0]=size
+	if size>4294967295: return 826
+	if size>as_u64(dst.len): return 838
+	let _=ga_copy(edit dst:, p: 0, src: b"EXASBND1")
+	dst[8]=as_u8(nf)
+	return ga_pack(b:, families:, records:, order:, nf:, total: order[nr], edit dst:)
+
+@export_abi
+pub fn ga_select(tags: Slice[u8], caps, exact: u32) -> u32:
+	for i in 0..<4:
+		let enc=ga_priority(i)
+		if exact<4:
+			if exact!=enc: continue
+		else:
+			if (enc==1 or enc==2) and (caps&(1<<gd_Capability_TextureCompressionAstc))==0: continue
+			if enc==3 and (caps&(1<<gd_Capability_TextureCompressionBc))==0: continue
+		for j in 0..<tags.len:
+			if as_u32(tags[j])==enc: return j
+	return GA_NONE
+
+@export_abi
+pub fn ga_metrics(b: Slice[u8], edit m: Slice[u64]) -> u32:
+	var info: FixedArray[u32,7]=fixed_new()
+	let code=ga_catalogue(b:, seed: 0, tail: false, edit info: info.as_mut_slice())
+	if code!=0: return code
+	m[0]=as_u64(b.len)
+	let count=info[0]
+	for i in 0..<count:
+		let p=i*64+28
+		let key=ga_long(b:, p: p+8)
+		var duplicate=false
+		for j in 0..<i:
+			if ga_long(b:, p: 36+j*64)==key:
+				duplicate=true
+				break
+		if duplicate: continue
+		let size=as_u64(b.read_u32_le(p+24))
+		if b[p+28]==5: m[1]+=size
+		else if b[p+28]==6:
+			m[2]+=size
+			m[5]+=size-16
+		else: m[3]+=size
+	m[4]=m[0]+m[1]+m[2]+m[3]
+	return 0
+
+@export_abi
+pub fn ga_records_for(b: Slice[u8], ids: Slice[u64], edit keys: Slice[u64], edit slots: Slice[u32], edit result: Slice[u32]) -> u32:
+	facets fuel
+	var info: FixedArray[u32,7]=fixed_new()
+	let code=ga_catalogue(b:, seed: 0, tail: false, edit info: info.as_mut_slice())
+	if code!=0: return code
+	let count=info[0]
+	result[0]=count
+	if keys.len<count or slots.len<count: return 838
+	var used: u32=0
+	for i in 0..<count:
+		used=ga_insert(edit keys:, n: used, key: ga_long(b:, p: 36+i*64))
+	let end=used
+	for i in 0..<end:
+		var lo: u32=0
+		var hi=ids.len
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if ids[mid]<=keys[i]: lo=mid+1
+			else: hi=mid
+		if lo==0 or ids[lo-1]!=keys[i]: return 837
+		slots[i]=lo-1
+	result[0]=end
+	return 0
+
+// Descriptors index the caller's contiguous store. A size request does not
+// publish a descriptor. A retry consumes exactly the same input loan.
+@export_abi
+pub fn ga_store(key: u64, src: Slice[u8], edit store: Slice[u8], edit desc: Slice[u64], edit cursor: Slice[u64]) -> u32:
+	let p=cursor[0]
+	if p>4294967295-as_u64(src.len): return 826
+	let end=p+as_u64(src.len)
+	cursor[1]=end
+	if end>as_u64(store.len): return 838
+	let _=ga_copy(edit dst: store, p: as_u32(p), src:)
+	desc[0]=key
+	desc[1]=p
+	desc[2]=as_u64(src.len)
+	cursor[0]=end
+	return 0
+
+@export_abi
+pub fn ga_extract(store: Slice[u8], desc: Slice[u64], edit dst: Slice[u8]) -> u32:
+	let p=desc[1]
+	let n=desc[2]
+	if p>as_u64(store.len) or n>as_u64(store.len)-p: return 820
+	if as_u64(dst.len)!=n: return 827
+	let rest=store.tail(as_u32(p))
+	let _=ga_copy(edit dst:, p: 0, src: rest.take(as_u32(n)))
+	return 0

@@ -1,6 +1,7 @@
 //! Rust representation of the K strings interface.
 use crate::{Plan, PlanError};
 pub(crate) mod wire;
+pub(crate) mod wasm;
 use wire::*;
 
 pub(crate) fn call(op: u32, data: &[u8]) -> Vec<u8> {
@@ -121,7 +122,7 @@ impl Plan {
         let (table, field) = BAD[v[0] as usize - 1];
         Err(PlanError::BadReference {
             table,
-            row: number(&v[1..]) as u32,
+            row: u32::from_le_bytes(v[1..5].try_into().unwrap()),
             field,
         })
     }

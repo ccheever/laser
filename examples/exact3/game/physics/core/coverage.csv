@@ -1,87 +1,87 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/physics/core/src/admission.rs,288,src,partial,2,admission.lsrk,Validation and limits in K. Error enum and Data in Rust
-game/physics/core/src/authoring.rs,201,src,untouched,0,,Pending
-game/physics/core/src/batches.rs,121,src,partial,3,batches.lsrk,K sizes and colours. Adapter backs slices and projects indices
-game/physics/core/src/boundary.rs,505,src,partial,3,boundary.lsrk,Pair sorting and counting. World refresh and generic callbacks in Rust
-game/physics/core/src/lanes.rs,152,src,partial,3,lanes.lsrk,All four-lane operations. Rust materializes closures
-game/physics/core/src/lib.rs,76,src,untouched,0,,Pending
+game/physics/core/src/admission.rs,288,src,complete,3,admission.lsrk schema.lsrk types.lsrk,"K tagged failures, capacity, defaults, settings and Limits wire codec. Host maps labels and game/data metadata."
+game/physics/core/src/authoring.rs,201,src,partial,3,authoring.lsrk types.lsrk,"K constructors, callbacks and shape conversion. Two const ShapeSource projections still execute in Rust."
+game/physics/core/src/batches.rs,121,src,complete,3,batches.lsrk,"K owns storage sizes, colour, logical retained capacity, work and spans. Rust projects usize views."
+game/physics/core/src/boundary.rs,505,src,partial,3,boundary.lsrk cold.lsrk,"K heap comparator requests, pair sorting, counting and cold cursor. Rust typed change walks and joints"
+game/physics/core/src/lanes.rs,152,src,complete,3,lanes.lsrk,"K owns four-word lane packs, bit masks, operations and callback index requests."
+game/physics/core/src/lib.rs,76,src,complete,3,work.lsrk,"K owns Work, snapshot request, completion and reset. Host runs the supplied FnOnce."
 game/physics/core/src/math.rs,277,src,complete,3,math.lsrk types.lsrk,Word ABI and typed local f32 arithmetic
-game/physics/core/src/owed.rs,224,src,untouched,0,,Pending
-game/physics/core/src/profile.rs,159,src,untouched,0,,Pending
-game/physics/core/src/query/geometry.rs,494,src,untouched,0,,Pending
-game/physics/core/src/query/mod.rs,73,src,untouched,0,,Pending
-game/physics/core/src/query/request.rs,260,src,untouched,0,,Pending
-game/physics/core/src/registration.rs,91,src,untouched,0,,Pending
+game/physics/core/src/owed.rs,224,src,partial,3,owed.lsrk,"K checks resources, sizes, save, restore and boundary actions. Host derives Owed Data and invalidates the typed index."
+game/physics/core/src/profile.rs,159,src,complete,3,profile.lsrk,"K requests samples and storage, tracks stages, histograms and refusals, and orders print requests. Host clocks and formats output."
+game/physics/core/src/query/geometry.rs,494,src,complete,3,query/geometry.lsrk,"K owns hull layouts, sizes, features, witnesses and work. Adapter lends word storage and projects public vertices."
+game/physics/core/src/query/mod.rs,73,src,complete,3,types.lsrk query/mod.lsrk query/request.lsrk,"K tagged query, slot request, filter, work and hit records. Host lends shape slot."
+game/physics/core/src/query/request.rs,260,src,complete,3,query/request.lsrk,"K requests shape, handles completion and selects hull size, witnesses and ordered hit indices."
+game/physics/core/src/registration.rs,91,src,complete,3,registration.lsrk,Static type lists projected from K. Runtime K installation program invokes typed Registration operations.
 game/physics/core/src/state.rs,308,src,partial,3,state.lsrk,Impact list semantics and contacts. Rust owns backing maps and reader
-game/physics/core/src/tier_authoring.rs,451,src,untouched,0,,Pending
-game/physics/core/src/tier_inputs.rs,99,src,untouched,0,,Pending
-game/physics/core/src/tier_kinematic.rs,110,src,untouched,0,,Pending
-game/physics/core/src/tier_query.rs,174,src,untouched,0,,Pending
-game/physics/core/src/tier_sweep_paths.rs,792,src,untouched,0,,Pending
-game/physics/core/src/tier_sweep_paths_clamp.rs,477,src,untouched,0,,Pending
-game/physics/core/src/tier_sweep_paths_tests.rs,248,test,untouched,0,,Pending
-game/physics/core/src/types.rs,218,src,partial,3,boundary.lsrk,Pair constructor. Rust owns saved schemas
+game/physics/core/src/tier_authoring.rs,451,src,partial,3,tier_authoring.lsrk,"K initial velocity, motion resets, rolling, coefficient and material admission, wake and replacement writes. Rust World transactions and dimension arithmetic."
+game/physics/core/src/tier_inputs.rs,99,src,complete,3,tier_inputs.lsrk schema.lsrk,K requests root and part rows and compares all nine Indexed implementations. Typed World calls project the requested data.
+game/physics/core/src/tier_kinematic.rs,110,src,partial,3,tier_kinematic.lsrk,"K root and dt checks, target, mover, capture/step/drain requests and push reporting. Velocity integration and private tier calls in Rust."
+game/physics/core/src/tier_query.rs,174,src,partial,3,tier_query.lsrk,"K index mode, scan sequence, work, filtering and part ranking. Rust supplies broadphase traversal, edited rows and part callbacks."
+game/physics/core/src/tier_sweep_paths.rs,792,src,partial,3,tier_sweep_paths.lsrk turning.lsrk held.lsrk,"K timing, support, incident planes, bounds, source precedence and refusal. Rust placement, support maps and flight state."
+game/physics/core/src/tier_sweep_paths_clamp.rs,477,src,partial,3,tier_sweep_paths_clamp.lsrk held.lsrk,"K eligibility, speed requests, pair and held component solves. Rust supplies carried state, builds plane rows and applies changes."
+game/physics/core/src/tier_sweep_paths_tests.rs,248,test,replayed,3,tier_sweep_paths.lsrk tier_sweep_paths_clamp.lsrk held.lsrk,All 12 cases in both tier libraries with K contact and clock implementations
+game/physics/core/src/types.rs,218,src,partial,3,schema.lsrk boundary.lsrk,"K codecs for all fixed rows, pair construction and rigid defaults. Rust provides Data reflection, layout and const projections."
 game/physics/core/src/wide.rs,309,src,complete,3,wide.lsrk types.lsrk,Full wide arithmetic and placement via record bindings
-game/physics/core/tests/admission.rs,203,test,untouched,0,,Pending
-game/physics/core/tests/drawn/awaited.rs,282,test,untouched,0,,Pending
-game/physics/core/tests/drawn/kept.rs,672,test,untouched,0,,Pending
-game/physics/core/tests/drawn/laws.rs,1175,test,untouched,0,,Pending
-game/physics/core/tests/drawn/mod.rs,257,test,untouched,0,,Pending
-game/physics/core/tests/drawn/scene.rs,596,test,untouched,0,,Pending
-game/physics/core/tests/drawn/shrink.rs,766,test,untouched,0,,Pending
-game/physics/core/tests/drawn/solid.rs,484,test,untouched,0,,Pending
-game/physics/core/tests/layout.rs,190,test,untouched,0,,Pending
-game/physics/core/tests/registration.rs,200,test,untouched,0,,Pending
-game/physics/core/tests/shared/added_symbol.rs,27,test,untouched,0,,Pending
-game/physics/core/tests/shared/answer_oracle.rs,1011,test,untouched,0,,Pending
-game/physics/core/tests/shared/authoring.rs,753,test,untouched,0,,Pending
-game/physics/core/tests/shared/benchmark_timing.rs,91,test,untouched,0,,Pending
-game/physics/core/tests/shared/block_order.rs,535,test,untouched,0,,Pending
-game/physics/core/tests/shared/candidate_answers.rs,153,test,untouched,0,,Pending
-game/physics/core/tests/shared/candidate_shape.rs,27,test,untouched,0,,Pending
-game/physics/core/tests/shared/capacity.rs,193,test,untouched,0,,Pending
-game/physics/core/tests/shared/capped_normal.rs,40,test,untouched,0,,Pending
-game/physics/core/tests/shared/capture.rs,168,test,untouched,0,,Pending
-game/physics/core/tests/shared/clamp_law.rs,726,test,untouched,0,,Pending
-game/physics/core/tests/shared/clearance.rs,323,test,untouched,0,,Pending
-game/physics/core/tests/shared/collision_fixture.rs,53,test,untouched,0,,Pending
-game/physics/core/tests/shared/compound_hold.rs,98,test,untouched,0,,Pending
-game/physics/core/tests/shared/contact_product.rs,643,test,untouched,0,,Pending
-game/physics/core/tests/shared/drawn_reductions.rs,61,test,untouched,0,,Pending
-game/physics/core/tests/shared/durable_save.rs,198,test,untouched,0,,Pending
-game/physics/core/tests/shared/earlier_rows.rs,155,test,untouched,0,,Pending
-game/physics/core/tests/shared/energy.rs,250,test,untouched,0,,Pending
-game/physics/core/tests/shared/heap.rs,288,test,untouched,0,,Pending
-game/physics/core/tests/shared/identical_writes.rs,508,test,untouched,0,,Pending
-game/physics/core/tests/shared/impact_kinds.rs,147,test,untouched,0,,Pending
-game/physics/core/tests/shared/index_queries.rs,415,test,untouched,0,,Pending
-game/physics/core/tests/shared/kinematic.rs,323,test,untouched,0,,Pending
-game/physics/core/tests/shared/load_probe.rs,110,test,untouched,0,,Pending
-game/physics/core/tests/shared/loads.rs,505,test,untouched,0,,Pending
-game/physics/core/tests/shared/phase_laws.rs,161,test,untouched,0,,Pending
-game/physics/core/tests/shared/pile_sleep.rs,323,test,untouched,0,,Pending
-game/physics/core/tests/shared/plate_drops.rs,129,test,untouched,0,,Pending
-game/physics/core/tests/shared/play.rs,320,test,untouched,0,,Pending
-game/physics/core/tests/shared/prescribed_families.rs,207,test,untouched,0,,Pending
-game/physics/core/tests/shared/queries.rs,267,test,untouched,0,,Pending
-game/physics/core/tests/shared/query_twins.rs,949,test,untouched,0,,Pending
-game/physics/core/tests/shared/refused_tick.rs,386,test,untouched,0,,Pending
-game/physics/core/tests/shared/rest_transitions.rs,234,test,untouched,0,,Pending
-game/physics/core/tests/shared/resting_stacks.rs,750,test,untouched,0,,Pending
-game/physics/core/tests/shared/rolling.rs,252,test,untouched,0,,Pending
-game/physics/core/tests/shared/save_layout.rs,357,test,untouched,0,,Pending
-game/physics/core/tests/shared/surface_bytes.rs,86,test,untouched,0,,Pending
-game/physics/core/tests/shared/sweep_audit.rs,443,test,untouched,0,,Pending
-game/physics/core/tests/shared/sweep_families.rs,1382,test,untouched,0,,Pending
-game/physics/core/tests/shared/sweep_inputs.rs,299,test,untouched,0,,Pending
-game/physics/core/tests/shared/swept_cases.rs,389,test,untouched,0,,Pending
-game/physics/core/tests/shared/swept_chord.rs,27,test,untouched,0,,Pending
-game/physics/core/tests/shared/thin.rs,593,test,untouched,0,,Pending
-game/physics/core/tests/shared/tick_reads.rs,71,test,untouched,0,,Pending
-game/physics/core/tests/shared/trace_query.rs,54,test,untouched,0,,Pending
-game/physics/core/tests/shared/workload.rs,80,test,untouched,0,,Pending
-game/physics/core/tests/siblings.rs,154,test,untouched,0,,Pending
-game/physics/core/tests/state.rs,194,test,untouched,0,,Pending
+game/physics/core/tests/admission.rs,203,test,replayed,3,admission.lsrk work.lsrk,Harvested limits and configuration plus session reset
+game/physics/core/tests/drawn/awaited.rs,282,test,untouched,0,,Rust reference ledger and stopped-scene comparison. No standalone case
+game/physics/core/tests/drawn/kept.rs,672,test,untouched,0,,Default cases run. Includes ignored failures and pure Rust trace edits
+game/physics/core/tests/drawn/laws.rs,1175,test,untouched,0,,Rust drawn-scene judge requires private tier state. No standalone case
+game/physics/core/tests/drawn/mod.rs,257,test,untouched,0,,Includes Rust-only ledger checks and the ignored wide and single-scene drivers
+game/physics/core/tests/drawn/scene.rs,596,test,untouched,0,,Drawn scene generator requires typed authored shapes. No standalone case
+game/physics/core/tests/drawn/shrink.rs,766,test,untouched,0,,Rust reducer and case server depend on full scene runner. No standalone case
+game/physics/core/tests/drawn/solid.rs,484,test,untouched,0,,Rust geometry reference for drawn scenes. No standalone case
+game/physics/core/tests/layout.rs,190,test,untouched,0,,Rust page-class tests never cross the ABI. Layout and page allocation remain typed host operations
+game/physics/core/tests/registration.rs,200,test,replayed,3,registration.lsrk,All three registration cases run with K registration commands
+game/physics/core/tests/shared/added_symbol.rs,27,test,untouched,0,,Conditional Rust shipment byte seed. No standalone case
+game/physics/core/tests/shared/answer_oracle.rs,1011,test,replayed,3,query/request.lsrk query/geometry.lsrk,Five observed in 3D. All three applicable 2D tests reached K. The spatial-only two return immediately in 2D
+game/physics/core/tests/shared/authoring.rs,753,test,replayed,3,tier_authoring.lsrk authoring.lsrk,K calls observed for all 19 tests in each tier
+game/physics/core/tests/shared/benchmark_timing.rs,91,test,untouched,0,,Rust Instant and page-counter helper. No standalone case
+game/physics/core/tests/shared/block_order.rs,535,test,replayed,3,lanes.lsrk math.lsrk,K calls observed for all 1 tests in each tier
+game/physics/core/tests/shared/candidate_answers.rs,153,test,untouched,0,,Both independent shape reference cases run but neither calls physics K
+game/physics/core/tests/shared/candidate_shape.rs,27,test,untouched,0,,Rust candidate fixture constructs sealed types directly. No standalone case
+game/physics/core/tests/shared/capacity.rs,193,test,replayed,3,state.lsrk admission.lsrk,K calls observed for all 5 tests in each tier
+game/physics/core/tests/shared/capped_normal.rs,40,test,replayed,3,math.lsrk admission.lsrk,K calls observed for all 2 tests in each tier
+game/physics/core/tests/shared/capture.rs,168,test,untouched,0,,Rust event stream writer. Requires full private Flight and authored shape access
+game/physics/core/tests/shared/clamp_law.rs,726,test,replayed,3,tier_sweep_paths_clamp.lsrk tier_sweep_paths.lsrk,K calls observed for all 8 tests in each tier
+game/physics/core/tests/shared/clearance.rs,323,test,untouched,0,,Independent material distance judge. Absent from default tier targets
+game/physics/core/tests/shared/collision_fixture.rs,53,test,untouched,0,,Shipment byte fixture for game/collide. No standalone case
+game/physics/core/tests/shared/compound_hold.rs,98,test,replayed,3,tier_inputs.lsrk tier_authoring.lsrk,K calls observed for all 4 tests in each tier
+game/physics/core/tests/shared/contact_product.rs,643,test,untouched,0,,Generated replay needs the complete contact product and the private tier flight trace
+game/physics/core/tests/shared/drawn_reductions.rs,61,test,replayed,3,tier_sweep_paths.lsrk turning.lsrk,All four selected inputs with both step sizes. Two inputs apply only to 2D
+game/physics/core/tests/shared/durable_save.rs,198,test,replayed,3,owed.lsrk state.lsrk,Both local tests reached K. The 3D caller of the shared fixture comparison fails on stock and overlay
+game/physics/core/tests/shared/earlier_rows.rs,155,test,untouched,0,,Earlier world fixture generator. The pinned 2D input fails before the expected continuation
+game/physics/core/tests/shared/energy.rs,250,test,replayed,3,held.lsrk tier_sweep_paths.lsrk,K calls observed for all 5 tests in each tier
+game/physics/core/tests/shared/heap.rs,288,test,untouched,0,,Seven release cases ran. The two scattered map cases only exercise game/core PagedMap
+game/physics/core/tests/shared/identical_writes.rs,508,test,replayed,3,tier_inputs.lsrk,K calls observed for all 7 tests in each tier
+game/physics/core/tests/shared/impact_kinds.rs,147,test,replayed,3,tier_sweep_paths.lsrk state.lsrk,K calls observed for all 5 tests in each tier
+game/physics/core/tests/shared/index_queries.rs,415,test,replayed,3,tier_query.lsrk query/request.lsrk,K calls observed for all 4 tests in each tier
+game/physics/core/tests/shared/kinematic.rs,323,test,replayed,3,tier_kinematic.lsrk,K calls observed for all 6 tests in each tier
+game/physics/core/tests/shared/load_probe.rs,110,test,untouched,0,,Rust private solver observer. No standalone case
+game/physics/core/tests/shared/loads.rs,505,test,replayed,3,held.lsrk tier_sweep_paths_clamp.lsrk,K calls observed for all 5 tests in each tier
+game/physics/core/tests/shared/phase_laws.rs,161,test,replayed,3,work.lsrk batches.lsrk,K calls observed for all 5 tests in each tier
+game/physics/core/tests/shared/pile_sleep.rs,323,test,untouched,0,,All three run. The deadline reset case uses only the Rust Sleep observer
+game/physics/core/tests/shared/plate_drops.rs,129,test,replayed,3,tier_sweep_paths.lsrk turning.lsrk,K calls observed for all 1 tests in each tier
+game/physics/core/tests/shared/play.rs,320,test,replayed,3,lanes.lsrk query/request.lsrk,K calls observed for all 2 tests in each tier
+game/physics/core/tests/shared/prescribed_families.rs,207,test,replayed,3,tier_sweep_paths.lsrk turning.lsrk,Both generators with all applicable cases 0 through 11 and both step sizes
+game/physics/core/tests/shared/queries.rs,267,test,replayed,3,query/request.lsrk tier_query.lsrk,K calls observed for all 3 tests in each tier
+game/physics/core/tests/shared/query_twins.rs,949,test,replayed,3,query/request.lsrk tier_query.lsrk,K calls observed for all 4 tests in each tier
+game/physics/core/tests/shared/refused_tick.rs,386,test,replayed,3,state.lsrk admission.lsrk,K calls observed for all 5 tests in each tier
+game/physics/core/tests/shared/rest_transitions.rs,234,test,replayed,3,batches.lsrk state.lsrk,K calls observed for all 4 tests in each tier
+game/physics/core/tests/shared/resting_stacks.rs,750,test,untouched,0,,Includes pure Rust judges and ignored column generators. Private tier and continuation state required
+game/physics/core/tests/shared/rolling.rs,252,test,replayed,3,tier_authoring.lsrk math.lsrk,K calls observed for all 6 tests in each tier
+game/physics/core/tests/shared/save_layout.rs,357,test,replayed,3,registration.lsrk,K calls observed for all 4 tests in each tier
+game/physics/core/tests/shared/surface_bytes.rs,86,test,untouched,0,,Shipment module export needs typed World and complete Wasm tier. No standalone case
+game/physics/core/tests/shared/sweep_audit.rs,443,test,replayed,3,wide.lsrk,One Rust judge per tier invokes K point conversion and subtraction
+game/physics/core/tests/shared/sweep_families.rs,1382,test,untouched,0,,Only part of the generated replay ran. Full corpus needs tier-private flight capture and placement
+game/physics/core/tests/shared/sweep_inputs.rs,299,test,untouched,0,,Rust geometry generator shared by sweep targets. No standalone case
+game/physics/core/tests/shared/swept_cases.rs,389,test,replayed,3,tier_sweep_paths.lsrk,K calls observed for all 9 tests in each tier
+game/physics/core/tests/shared/swept_chord.rs,27,test,untouched,0,,Rust chord reference for tier-private scenes. No standalone case
+game/physics/core/tests/shared/thin.rs,593,test,replayed,3,tier_sweep_paths.lsrk held.lsrk,K calls observed for all 10 tests in each tier
+game/physics/core/tests/shared/tick_reads.rs,71,test,replayed,3,owed.lsrk state.lsrk,K calls observed for all 2 tests in each tier
+game/physics/core/tests/shared/trace_query.rs,54,test,untouched,0,,Rust session query and digest helper. No standalone case
+game/physics/core/tests/shared/workload.rs,80,test,untouched,0,,Helper for phase and heap cases. Scattered map storage remains in Rust
+game/physics/core/tests/siblings.rs,154,test,untouched,0,,Other packages exercise their own spatial and trigger implementations
+game/physics/core/tests/state.rs,194,test,untouched,0,,Published Contacts codec case stays in game/collide. Three other cases reached K
 game/physics/core/tests/unit/arithmetic.rs,123,test,replayed,3,oracle/harvest.py,All five case bodies
 game/physics/core/tests/unit/batches.rs,127,test,replayed,3,oracle/harvest.py,All inputs including seeded extra traversal in test adapter
 game/physics/core/tests/unit/lanes.rs,71,test,replayed,3,oracle/vectors.rs,Special pairs and both seeded selections and division

@@ -22,7 +22,7 @@ pub fn ce_rem(a, b: u64) -> u64:
 // The logical stack occupies the first quarter of mem. Its values
 // point into append-only K storage. Locals form the second quarter.
 fn ce_push(edit f: CeFrame, edit mem: Slice[u32], p: u32) -> u32:
-	if f.sp>=f.limit: return CE_SPACE
+	if f.sp>=f.limit: return CE_WORDS
 	mem[f.sp]=p
 	f.sp+=1
 	return 0
@@ -47,20 +47,26 @@ fn ce_dup(edit h: Slice[u8], edit w: CeWriter, a, z: u32) -> bool:
 	w.pos+=n
 	return true
 
+// Some charges only its payload, list and tuple charge their own node.
+fn ce_collection_size(t: u32) -> CeSize:
+	var total=ce_container()
+	if t==5: total.nodes=0
+	return total
+
 fn ce_collect(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, count, t: u32) -> u32:
 	if count>f.sp-f.base: return 2
 	let first=f.sp-count
 	let pos=w.pos
 	if not ce_byte(edit dst: h, edit w:, b: t): return w.err
 	if t!=5 and not ce_word(edit dst: h, edit w:, u: count): return w.err
-	var total=ce_container()
-	if t==5: total.nodes=0
+	var total=ce_collection_size(t)
 	let end=f.sp
 	for i in first..<end:
 		let a=mem[i]
 		let err=ce_add_value(edit parent: total, s: h, at: a)
 		if err!=0: return err
 		let z=ce_end(s: h, at: a)
+		if not ce_alias(edit f:, edit mem:, at: w.pos, source: a, size: z-a): return CE_WORDS
 		if not ce_dup(edit h:, edit w:, a:, z:): return w.err
 	f.sp=first
 	return ce_push(edit f:, edit mem:, p: pos)

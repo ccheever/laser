@@ -410,6 +410,96 @@ fn main() {
     ] {
         more.push(vec![(7, 0, 0, 0, raw)]);
     }
+    // Independent audit. Each script starts with a fresh owner.
+    more.push(vec![(10, 0, 0, 0, b"\x01origin:\x01".to_vec())]);
+    more.push(vec![(10, 0, 0, 0, b"\x01Origin:tool\x01body".to_vec())]);
+    let mut gains = vec![(3, 0, 0, 0, vec![]); 65];
+    gains.push((2, 0, 0, 0, vec![]));
+    more.push(gains);
+    let bytes = |xs: &[f32]| {
+        xs.iter()
+            .copied()
+            .flat_map(f32::to_le_bytes)
+            .collect::<Vec<_>>()
+    };
+    let mut projection = [0.; 21];
+    for i in [3, 8, 13] {
+        projection[i] = 1.;
+    }
+    projection[19] = 1280.;
+    projection[20] = 800.;
+    let eps = 1e-5f32.to_bits();
+    for bits in [eps - 1, eps, eps + 1, 1.0000001e-5f32.to_bits()] {
+        projection[18] = f32::from_bits(bits);
+        more.push(vec![(13, 7, 0, 0, bytes(&projection))]);
+    }
+    // The last in-window numerator, first clamped age, and a product
+    // that would wrap to zero if the pre-multiplication guard were lost.
+    for (age, hz) in [(999_999_999, 1), (1_000_000_000, 1), (1u64 << 63, 2)] {
+        more.push(vec![(12, age, (1u64 << 32) | hz, 0, vec![])]);
+    }
+    // Each face is closed. Move only that coordinate to the next
+    // representable position beyond it, keeping the other five bounds valid.
+    for w in [1.0f32, 1.0000001e-5f32] {
+        projection[18] = w;
+        for corner in [[w, w, w], [-w, -w, 0.]] {
+            projection[..3].copy_from_slice(&corner);
+            more.push(vec![(13, 7, 0, 0, bytes(&projection))]);
+        }
+        for axis in 0..3 {
+            let lower = if axis == 2 { 0. } else { -w };
+            for bound in [lower, w] {
+                for value in [bound.next_down(), bound, bound.next_up()] {
+                    projection[..3].copy_from_slice(&[0., 0., w * 0.5]);
+                    projection[axis] = value;
+                    more.push(vec![(13, 7, 0, 0, bytes(&projection))]);
+                }
+            }
+        }
+    }
+    for i in 3..7 {
+        for value in [f32::INFINITY, f32::NAN, -1., -0.] {
+            let mut view = [390., 844., 2., 1., 1., 1., 1.];
+            view[i] = value;
+            more.push(vec![(14, 5, 0, 0, bytes(&view))]);
+        }
+    }
+    // Thin viewports exercise both dimensions of the one- and two-pixel
+    // floors, including a raised scale capped by the surface scale.
+    for side in [0.5f32, 1.0, 1.2, 1.5, 1.75, 2.0, 2.5, 4.5, 8192.5] {
+        for edge in [side.next_down(), side, side.next_up()] {
+            for (x, y) in [(edge, 10.), (10., edge), (edge, edge)] {
+                for tier in [0, 5] {
+                    more.push(vec![(14, tier, 0, 0, bytes(&[x, y, 1., 0., 0., 0., 0.]))]);
+                }
+            }
+        }
+    }
+    for (x, y, scale) in [
+        (0., 1., 1.),
+        (1., 0., 1.),
+        (1., 1., 0.),
+        (-1., -2., -3.),
+        (-1., -1., 1.),
+        (-1., 1., -1.),
+        (1., -1., -1.),
+    ] {
+        more.push(vec![(14, 5, 0, 0, bytes(&[x, y, scale, 0., 0., 0., 0.]))]);
+    }
+    for threshold in [0.575f32, 0.70, 0.80, 0.925, 1.0] {
+        let bits = threshold.to_bits();
+        for n in bits - 1..=bits + 1 {
+            more.push(vec![(15, n.into(), 0, 0, vec![])]);
+        }
+    }
+    more.push(vec![(7, 0, 0, 0, vec![1, 255, 255, 255, 255])]);
+    more.push(vec![(14, 0, 0, 0, bytes(&[1.5, 10., 1., 0., 0., 0., 0.]))]);
+    more.push(vec![
+        (1, 10, 0, 0, b"first".to_vec()),
+        (4, 20, 42, 0, vec![]),
+        (8, 20, 100000000 | (2 << 32), 1 << 32, vec![]),
+        (8, 20, 100000000 | (1 << 32), 0, vec![]),
+    ]);
     let extra: usize = more.iter().map(Vec::len).sum();
     let mut vectors = vec![];
     let mut seen = std::collections::BTreeSet::new();

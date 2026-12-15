@@ -29,6 +29,20 @@ fn col_case_read(b: Slice[u8]) -> bool:
 		if dst[i]!=bytes[i]: return false
 	return true
 
+fn col_compare_proposal(state: Slice[u64],rows,b: Slice[u8]) -> bool:
+	if col_reloaded(active: as_u32(state[4]),staging: as_u32(state[5]))!=(col_u32(src: b, at: 23)!=0): return false
+	if col_target(active: as_u32(state[4]), staging: as_u32(state[5]))!=col_u32(src: b, at: 23): return false
+	var dst: FixedArray[u8,58]=fixed_new()
+	if not col_receipt(rows: rows, more: state[2]!=0, edit dst: dst.as_mut_slice()): return false
+	for i in 0..<33:
+		if dst[i]!=b[27+i]: return false
+	let expected=b.tail(110+as_u32(b[2]))
+	let size=col_checkpoint_write(state: state, rows: rows, edit dst: dst.as_mut_slice())
+	if size!=expected.len: return false
+	for i in 0..<size:
+		if dst[i]!=expected[i]: return false
+	return true
+
 fn col_case_start(b: Slice[u8]) -> bool:
 	var state: FixedArray[u64,8]=fixed_new()
 	var rows: FixedArray[u8,32]=fixed_new()
@@ -36,9 +50,7 @@ fn col_case_start(b: Slice[u8]) -> bool:
 	var saved: FixedArray[u8,32]=fixed_new()
 	let n=as_u32(b[2])
 	let proposal=b.tail(60)
-	state[0]=col_u64(src: proposal, at: 1)
-	state[1]=as_u64(col_u32(src: proposal, at: 9))
-	state[2]=as_u64(proposal[17])
+	if not col_checkpoint_new(id: col_u64(src: proposal,at: 1),page: col_u32(src: proposal,at: 9),more: proposal[17]!=0,edit state: state.as_mut_slice()): return false
 	for i in 0..<32:
 		rows[i]=proposal[18+i]
 	let previous=b.tail(110)
@@ -52,17 +64,7 @@ fn col_case_start(b: Slice[u8]) -> bool:
 	if code!=as_u32(b[0]): return false
 	if code==2:
 		if state[6]!=col_u64(src: b, at: 7) or state[7]!=col_u64(src: b, at: 15): return false
-	if col_target(active: as_u32(state[4]), staging: as_u32(state[5]))!=col_u32(src: b, at: 23): return false
-	var dst: FixedArray[u8,58]=fixed_new()
-	if not col_receipt(rows: rows.as_slice(), more: state[2]!=0, edit dst: dst.as_mut_slice()): return false
-	for i in 0..<33:
-		if dst[i]!=b[27+i]: return false
-	let expected=previous.tail(n)
-	let size=col_checkpoint_write(state: state.as_slice(), rows: rows.as_slice(), edit dst: dst.as_mut_slice())
-	if size!=expected.len: return false
-	for i in 0..<size:
-		if dst[i]!=expected[i]: return false
-	return true
+	return col_compare_proposal(state: state.as_slice(),rows: rows.as_slice(),b:)
 
 fn col_case_rank(b: Slice[u8]) -> bool:
 	let rank=col_rank(col_u32(src: b, at: 0))
@@ -137,7 +139,7 @@ fn col_case_trim(b: Slice[u8]) -> bool:
 	let r=as_u32(b[1])
 	let rows=sizes.as_slice()
 	var dst: FixedArray[u64,4]=fixed_new()
-	let status=col_trim(left: rows.take(l+3), right: rows.take(r+2), before: l, after: r, center: as_u64(col_u32(src: b, at: 3)), forward: b[2]!=0, edit result: dst.as_mut_slice())
+	let status=col_trim(left: rows.take(l+as_u32(b[23])), right: rows.take(r+as_u32(b[24])), before: l, after: r, center: as_u64(col_u32(src: b, at: 3)), forward: b[2]!=0, edit result: dst.as_mut_slice())
 	let limit=col_u32(src: b, at: 19)
 	if status==0 or (status==2)!=(limit!=0): return false
 	if dst[0]!=as_u64(col_u32(src: b, at: 7)) or dst[1]!=as_u64(col_u32(src: b, at: 11)): return false
@@ -193,9 +195,834 @@ fn col_case_job(b: Slice[u8]) -> bool:
 	let lo=src.tail(ix[2])
 	let hi=src.tail(ix[4])
 	let point=src.tail(ix[6])
+	if ix[6]!=0 and col_change_cut(key: point.take(ix[7]))+8!=ix[7]: return false
 	let position=src.tail(ix[8])
 	let search=src.tail(ix[10])
 	var dst: FixedArray[u8,128]=fixed_new()
 	let n=col_job_write(prefix: prefix.take(ix[1]), lo: lo.take(ix[3]), hi: hi.take(ix[5]), displaced: w[0], point: point.take(ix[7]), point_gen: w[1], has_point: ix[6]!=0, position: position.take(ix[9]), has_position: ix[8]!=0, tag: ix[12], search: search.take(ix[11]), found_gen: w[2], edit dst: dst.as_mut_slice())
 	let result=dst.as_slice()
 	return col_eq(a: result.take(n), b: expected)
+
+fn col_case_delivery(b: Slice[u8]) -> bool:
+	var dst: FixedArray[u64,1]=fixed_new()
+	let code=col_delivery(head: col_u64(src: b, at: 3), seq: col_u64(src: b, at: 11), needs_strict: b[1]!=0, strict: b[0]!=0, edit number: dst.as_mut_slice())
+	return code==as_u32(b[2]) and dst[0]==col_u64(src: b, at: 19)
+
+fn col_case_committed(b: Slice[u8]) -> bool:
+	return col_committed(owed: b[0]!=0, strict: b[1]!=0, completion: as_u32(b[2]))==as_u32(b[3])
+
+fn col_case_cut(b: Slice[u8]) -> bool:
+	var result: FixedArray[u64,1]=fixed_new()
+	let code=col_find_cut(key: b.tail(27), value: b.tail(18).take(9), generation: col_u64(src: b, at: 2), edit found: result.as_mut_slice())
+	return code==as_u32(b[1]) and (code!=2 or result[0]==col_u64(src: b, at: 10))
+
+fn col_case_reclaim(b: Slice[u8]) -> bool:
+	var plan: FixedArray[u32,6]=fixed_new()
+	var cmd=col_reclaim_begin(complete: b[1]!=0, steps: as_u32(b[0]), deletes: 4, edit plan: plan.as_mut_slice())
+	var replies=as_u32(b[4])*256+as_u32(b[5])
+	var at: u32=6
+	for i in 0..<7:
+		if cmd==4: return at+1==b.len and b[at]==11
+		if cmd==3:
+			if at+5!=b.len or b[at]!=10: return false
+			if as_u32(b[at+1])!=plan[0] or as_u32(b[at+2])!=plan[1]: return false
+			if as_u32(b[at+3])!=plan[3] or as_u32(b[at+4])!=plan[4]: return false
+			if plan[1]!=0: return plan[5]==0
+			return plan[5]==as_u32(b[0])+1
+		var expected: u32=1+plan[1]
+		if plan[3]!=0: expected=4+plan[4]+plan[1]
+		if cmd==2: expected=3
+		if at>=b.len or as_u32(b[at])!=expected: return false
+		at+=1
+		let reply=replies%4
+		replies=replies/4
+		if cmd==2 and reply==0:
+			cmd=1
+		else:
+			cmd=col_reclaim_reply(edit plan: plan.as_mut_slice(), reply:, pressured: b[3]!=0, overflow: b[2]!=4, prefix: as_u32(b[2]))
+	return false
+
+fn col_case_credit(b: Slice[u8]) -> bool:
+	var prior: u64=0
+	if (b[0]&1)!=0: prior=2
+	var generation: u64=2
+	if (b[0]&2)!=0: generation=1
+	return col_credit(revision: 3,generation:,current: 2,base: as_u64(b[1]),prior:,repaired: (b[0]&4)!=0,refresh: (b[0]&8)!=0)==as_u32(b[2])
+
+fn col_case_near(b: Slice[u8]) -> bool:
+	return col_nearer(at: b.tail(1).take(1),cut: b.tail(2).take(1),other: b.tail(3).take(1),forward: b[0]!=0)==(b[4]!=0)
+
+fn col_case_projection(b: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,9]=fixed_new()
+	let split=col_origin_bounds(family: b.tail(5).take(3),cut: b.tail(8).take(2),reverse: b[0]!=0,edit dst: dst.as_mut_slice())
+	if split!=as_u32(b[4]) or not col_eq(a: dst.as_slice(),b: b.tail(10)): return false
+	return col_projection(edge: as_u32(b[1]),reverse: b[0]!=0,count: 3,limit: as_u64(b[2]))==(b[3]!=0)
+
+fn col_case_origin_edit(b: Slice[u8]) -> bool:
+	var next: FixedArray[u64,1]=fixed_new()
+	let a=b.tail(12)
+	let n=as_u32(b[3])
+	let code=col_origin_edit(id: 1+as_u32(b[0]&2),bound: 1,head: a.take(n),expected: a.tail(n),epoch: 12+as_u64(b[0]&4),counter: 3+as_u64(b[0]&8),count: as_u64(b[1]),edit next: next.as_mut_slice())
+	return code==as_u32(b[2]) and next[0]==col_u64(src: b,at: 4)
+
+fn col_case_page_rules(b: Slice[u8]) -> bool:
+	let ok=col_offer(at: b.take(1),lo: b"\x01",hi: b"\x04",prefix: (b[1]&2)!=0,unique: (b[1]&1)!=0)
+	if ok!=(b[2]!=0): return false
+	return col_omit(order: b"\x01",current: b.tail(1).take(1),stamp: as_u64(b[0]),capture: 3)==(b[3]!=0)
+
+fn col_case_diff(b: Slice[u8]) -> bool:
+	var dst: FixedArray[u32,3072]=fixed_new()
+	let n=col_u32(src: b,at: 8)
+	let used=col_diff(data: b.tail(12).take(n),old: col_u32(src: b,at: 0),next: col_u32(src: b,at: 4),edit dst: dst.as_mut_slice())
+	if used==0 or b.len!=12+n+(used-1)*4: return false
+	let size=used-1
+	for i in 0..<size:
+		if dst[i]!=col_u32(src: b,at: 12+n+4*i): return false
+	return true
+
+fn col_ticket_step(step: Slice[u8], edit live: Slice[u8], edit edits: Slice[u8], edit index: Slice[u32], edit data: Slice[u8], edit pending: Slice[u32], edit keys: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let op=step[0]
+	let a=as_u64(step[1])
+	let v=as_u64(step[2])
+	let key=step.tail(1).take(1)
+	var result: u32=0
+	var mode: u32=9
+	if op==1:
+		let status=col_ticket_add(edit dst: live,mode: 0,id: 1,grant: v,seq: a,wire: b"x",prefix: b"",lo: b"\x00",hi: b"\x02")
+		if status==2:
+			result=255
+		else if status==1:
+			result=as_u32(col_u64(src: live,at: 4))
+		else: return false
+	else if op==2:
+		let status=col_ticket_record(live: live,index: index,data: data,edit pending: pending,edit keys: keys,id: 1,key:,stamp: v)
+		if status==0: return false
+	else if op==3:
+		mode=0
+	else if op==4 or op==6:
+		if col_ticket_valid(src: live,edits: edits,wire: b"x",grant: v,nonce: a):
+			result=1
+			if op==4: mode=1
+	else if op==5:
+		if col_ticket_covers(src: live,id: 1,prefix: b"",cut: key,forward: v!=0): result=1
+	else if op==7:
+		var kind: u32=1
+		if v==0: kind=2
+		let status=col_ticket_add(edit dst: edits,mode: kind,id: 1,grant: 0,seq: 0,wire: b"",prefix: b"",lo: key,hi: step.tail(2).take(1))
+		if status!=1: return false
+	else if op==8:
+		mode=2
+	else if op==9:
+		if col_ticket_protected(index: index,data: data,pending: pending,keys: keys,id: 1,key:,capture: v): result=1
+	else if op==10:
+		mode=3
+	if mode<4:
+		let status=col_ticket_publish(edit live: live,edit index: index,edit data: data,edits: edits,pending: pending,keys: keys,mode:,which: a)
+		if status==0: return false
+		pending[0]=0
+		pending[1]=0
+		for j in 0..<12:
+			edits[j]=0
+	if result!=as_u32(step[3]): return false
+	if col_stamp(index: index,data: data,id: 1,key: b"\x01")!=as_u64(step[4]): return false
+	if col_stamp(index: index,data: data,id: 1,key: b"\x02")!=as_u64(step[5]): return false
+	return true
+
+fn col_case_ticket(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var live: FixedArray[u8,4096]=fixed_new()
+	var edits: FixedArray[u8,512]=fixed_new()
+	var index: FixedArray[u32,16]=fixed_new()
+	var data: FixedArray[u8,256]=fixed_new()
+	var pending: FixedArray[u32,16]=fixed_new()
+	var keys: FixedArray[u8,256]=fixed_new()
+	let commands=b.len/6
+	for i in 0..<commands:
+		if not col_ticket_step(step: b.tail(i*6),edit live: live.as_mut_slice(),edit edits: edits.as_mut_slice(),edit index: index.as_mut_slice(),edit data: data.as_mut_slice(),edit pending: pending.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	return true
+
+fn col_case_probe_row(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let id=col_u64(src: b,at: 4)
+	let shape=as_u32(b[0])
+	let kind=as_u32(b[1])
+	let body=as_u32(col_u64(src: b,at: 20))
+	let size=as_u32(col_u64(src: b,at: 36))
+	var state: FixedArray[u64,3]=fixed_new()
+	if body!=0:
+		state[0]=1
+		state[1]=as_u64(body-1)
+		if body>1: state[2]=id%16+1
+	if not col_probe_edit(edit state: state.as_mut_slice(),kind:,id:): return false
+	if state[0]!=col_u64(src: b,at: 12) or state[1]!=as_u64(body) or state[2]!=col_u64(src: b,at: 28): return false
+	if col_probe_size(shape:,id:)+as_u32(state[2])!=size: return false
+	if as_u64(col_probe_chunk(shape:,pages: false))!=col_u64(src: b,at: 44): return false
+	if as_u64(col_probe_chunk(shape:,pages: true))!=col_u64(src: b,at: 52): return false
+	if col_probe_cuts(first: id,end: id+1,rows: 252)!=as_u32(b[3]): return false
+	var text: FixedArray[u8,20]=fixed_new()
+	let n=col_probe_text(id:,edit dst: text.as_mut_slice())
+	if n!=as_u32(b[2]) or not col_eq(a: text.as_slice().take(n),b: b.tail(60).take(n)): return false
+	var bytes: FixedArray[u8,16]=fixed_new()
+	if not col_probe_bytes(id:,body:,offset: 0,edit dst: bytes.as_mut_slice()): return false
+	if not col_eq(a: bytes.as_slice(),b: b.tail(60+n).take(16)): return false
+	if not col_probe_bytes(id:,body:,offset: size-16,edit dst: bytes.as_mut_slice()): return false
+	return col_eq(a: bytes.as_slice(),b: b.tail(76+n))
+
+fn col_case_probe_drive(b: Slice[u8]) -> bool:
+	let i=col_u64(src: b,at: 0)
+	if col_probe_id(index: i,width: 100,i: 99,rows: 3000)!=col_u64(src: b,at: 8): return false
+	if col_probe_ns(seconds: i,nanos: 234567890)!=col_u64(src: b,at: 16): return false
+	var token: FixedArray[u8,8]=fixed_new()
+	let n=col_probe_token(cursor: i,edit dst: token.as_mut_slice())
+	return col_eq(a: token.as_slice().take(n),b: b.tail(24))
+
+fn col_case_probe_counts(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var totals: FixedArray[u64,5]=fixed_new()
+	var asked: FixedArray[u64,3]=fixed_new()
+	var key: FixedArray[u8,8]=fixed_new()
+	var worker: FixedArray[u64,4]=fixed_new()
+	worker[0]=1
+	worker[1]=4
+	worker[2]=6
+	worker[3]=11
+	if not col_copy(edit dst: key.as_mut_slice(),at: 0,src: b.tail(2).take(8)): return false
+	let end=as_u32(b[0])+1
+	for i in 0..<end:
+		key[6]=as_u8(i)
+		var given: FixedArray[u64,5]=fixed_new()
+		if not col_probe_given(edit counts: given.as_mut_slice(),key: key.as_slice(),put: i%2==0,size: as_u64(i)): return false
+		if not col_probe_totals(edit totals: totals.as_mut_slice(),given: given.as_slice()): return false
+		if not col_probe_ask(edit asked: asked.as_mut_slice(),gets: as_u64(i),ranges: 1,keys: 2): return false
+	for i in 0..<5:
+		if totals[i]!=col_u64(src: b,at: 10+8*i): return false
+	for i in 0..<3:
+		if asked[i]!=col_u64(src: b,at: 50+8*i): return false
+	return col_probe_first(first: 0,worker: worker.as_slice(),arrival: as_u64(b[0]))==as_u32(b[74])
+
+fn col_case_visible(b: Slice[u8]) -> bool:
+	var view: FixedArray[u32,1]=fixed_new()
+	let init=col_space_switch(edit view: view.as_mut_slice(),target: as_u32(b[0]))
+	let saved=col_space_switch(edit view: view.as_mut_slice(),target: as_u32(b[1]))
+	let active=col_space_switch(edit view: view.as_mut_slice(),target: saved)
+	if init!=0 or active!=as_u32(b[11]) or view[0]!=as_u32(b[2]): return false
+	let key=b.tail(12)
+	let logical=b.tail(3).take(8)
+	if active==0: return col_eq(a: key,b: logical)
+	var dst: FixedArray[u8,16]=fixed_new()
+	let n=col_logical(prefix: logical.take(6),physical: key,edit dst: dst.as_mut_slice())
+	return col_eq(a: dst.as_slice().take(n),b: logical)
+
+fn col_case_space_scan(b: Slice[u8]) -> bool:
+	var state: FixedArray[u64,13]=fixed_new()
+	var lo: FixedArray[u8,16]=fixed_new()
+	var hi: FixedArray[u8,16]=fixed_new()
+	let first=col_space_scan(id: 7,edit state: state.as_mut_slice(),found: false,job: b"",cursor: b"",active: 1,target: 1,edit lo: lo.as_mut_slice(),edit hi: hi.as_mut_slice())
+	if first!=2 or state[8]!=1 or lo[6]!=11 or hi[6]!=12: return false
+	let job=b.tail(3).take(11)
+	let cursor=b.tail(14).take(as_u32(b[2]))
+	let cmd=col_space_scan(id: 7,edit state: state.as_mut_slice(),found: true,job:,cursor:,active: 1,target: 1,edit lo: lo.as_mut_slice(),edit hi: hi.as_mut_slice())
+	if cmd!=as_u32(b[0]): return false
+	if cmd==3: return true
+	if state[8]!=1001: return false
+	let key=b.tail(14+cursor.len)
+	let left=base_compare(a: key,b: lo.as_slice().take(as_u32(state[6])))
+	let right=base_compare(a: key,b: hi.as_slice().take(as_u32(state[7])))
+	let hit=(left>0 or (left==0 and state[9]==0)) and right<0
+	if hit!=(b[1]!=0): return false
+	var log: FixedArray[u8,64]=fixed_new()
+	var span: FixedArray[u32,2]=fixed_new()
+	if hit:
+		if col_space_stage(edit state: state.as_mut_slice(),edit log: log.as_mut_slice(),key:,limit: 512,delete_only: false)!=2: return false
+	if col_space_emit(edit state: state.as_mut_slice(),log: log.as_slice(),edit span: span.as_mut_slice())!=1: return false
+	if hit:
+		if col_space_emit(edit state: state.as_mut_slice(),log: log.as_slice(),edit span: span.as_mut_slice())!=4: return false
+		if not col_eq(a: log.as_slice().take(span[1]).tail(span[0]),b: key): return false
+	return col_space_emit(edit state: state.as_mut_slice(),log: log.as_slice(),edit span: span.as_mut_slice())==5
+
+fn col_case_decode(b: Slice[u8]) -> bool:
+	var heap: FixedArray[u64,512]=fixed_new()
+	let n=col_u32(src: b,at: 2)
+	let code=col_primary_decode(src: b.tail(6).take(n),marked: b[0]!=0,edit h: heap.as_mut_slice())
+	if code!=as_u32(b[1]): return false
+	if code!=0: return true
+	var dst: FixedArray[u8,512]=fixed_new()
+	var w=CaWriter(pos: 0,error: 0)
+	if not col_primary_output(h: heap.as_slice(),root: as_u32(heap[5]),only_row: false,marked: true,edit dst: dst.as_mut_slice(),edit w:): return false
+	return col_eq(a: b.tail(6+n),b: dst.as_slice().take(w.pos))
+
+fn col_case_primary(b: Slice[u8]) -> bool:
+	var meta: FixedArray[u64,128]=fixed_new()
+	var heap: FixedArray[u64,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let count=as_u32(b[3])
+	let n=as_u32(b[4])
+	for i in 0..<count:
+		meta[i]=col_u64(src: b,at: 5+8*i)
+	let bytes=b.tail(5+8*count)
+	let code=col_primary_encode(meta: meta.as_slice().take(count),bytes: bytes.take(n),only_row: b[0]!=0,marked: b[1]!=0,edit h: heap.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if code!=as_u32(b[2]): return false
+	return code!=0 or col_eq(a: bytes.tail(n),b: dst.as_slice().take(as_u32(heap[6])))
+
+fn col_spec(b: Slice[u8],edit dst: Slice[u32]) -> u32:
+	let n=as_u32(b[0])
+	for i in 0..<n:
+		dst[i]=col_u32(src: b,at: 1+4*i)
+	return n
+
+fn col_case_keys(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	var meta: FixedArray[u64,128]=fixed_new()
+	let count=as_u32(body[0])
+	let size=as_u32(body[1])
+	let p=as_u32(body[2])
+	for i in 0..<count:
+		meta[i]=col_u64(src: body,at: 3+8*i)
+	let tail=body.tail(3+8*count)
+	let blobs=tail.take(size)
+	let pk=tail.tail(size).take(p)
+	let order=tail.tail(size+p)
+	return col_compare_keys(spec: spec.as_slice().take(n),meta: meta.as_slice().take(count),blobs:,pk:,order:)
+
+fn col_compare_keys(spec: Slice[u32],meta: Slice[u64],blobs,pk,order: Slice[u8]) -> bool:
+	var h: FixedArray[u64,1536]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let len=col_database_key(spec:,meta: meta,bytes: blobs,ordered: true,generation: 123,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if len==0 or not col_eq(a: order,b: dst.as_slice().take(len)): return false
+	var offset: u32=0
+	let width=as_u32(meta[0])
+	for i in 0..<width:
+		if meta[1+i*2]>=5: offset+=as_u32(meta[2+i*2])
+	let m=col_database_key(spec:,meta: meta.tail(1+2*width),bytes: blobs.tail(offset),ordered: false,generation: 0,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if m==0 or not col_eq(a: pk,b: dst.as_slice().take(m)): return false
+	return col_check_stream(spec:,primary: meta.tail(1+2*width),blobs: blobs.tail(offset),pk:)
+
+fn col_check_stream(spec: Slice[u32],primary: Slice[u64],blobs,pk: Slice[u8]) -> bool:
+	var h: FixedArray[u64,1536]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var offset: u32=0
+	let m=pk.len
+	let fields=as_u32(primary[0])
+	if not col_primary_begin(spec: spec,count: fields,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	for i in 0..<fields:
+		let tag=as_u32(primary[1+2*i])
+		let bits=primary[2+2*i]
+		var bytes: u32=0
+		if tag>=5: bytes=as_u32(bits)
+		if not col_primary_push(edit h: h.as_mut_slice(),tag:,bits:,data: blobs.tail(offset).take(bytes),edit dst: dst.as_mut_slice()): return false
+		offset+=bytes
+	return h[7]==as_u64(m) and col_eq(a: pk,b: dst.as_slice().take(m))
+
+fn col_case_locator(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	var h: FixedArray[u64,512]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let size=as_u32(body[0])
+	let len=col_position_parts(spec: spec.as_slice().take(n),src: body.tail(1).take(size),locator: true,edit h: h.as_mut_slice(),edit plain: dst.as_mut_slice())
+	return col_eq(a: dst.as_slice().take(len),b: body.tail(1+size))
+
+fn col_case_checked(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	let key=body.tail(4).take(as_u32(body[2]))
+	let field=body.tail(4+key.len).take(as_u32(body[3]))
+	let bytes=body.tail(4+key.len+field.len)
+	var h: FixedArray[u64,1536]=fixed_new()
+	let marked=body[0]!=0
+	if col_primary_decode(src: bytes,marked:,edit h: h.as_mut_slice())!=0: return false
+	var code=col_check_record(spec: spec.as_slice().take(n),key:,edit h: h.as_mut_slice())
+	if code==0 and marked:
+		code=col_record_fill(spec: spec.as_slice().take(n),present: true,available: true,found: true,field:,edit h: h.as_mut_slice())
+	var marks: FixedArray[u8,32]=fixed_new()
+	let count=spec[6]
+	for i in 0..<count:
+		marks[i]=as_u8(spec[10+4*i])
+	if (col_marker(marks.as_slice().take(count))!=CA_NONE)!=marked: return false
+	if code==CA_FULL: return false
+	if code!=0 and code!=9: code=1
+	return code==as_u32(body[1])
+
+fn col_case_cut_read(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	var h: FixedArray[u64,512]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let size=as_u32(body[1])
+	let code=col_position_parts(spec: spec.as_slice().take(n),src: body.tail(2).take(size),locator: false,edit h: h.as_mut_slice(),edit plain: dst.as_mut_slice())
+	if code!=as_u32(body[0]): return false
+	if code<3: return true
+	var w=CaWriter(pos: 0,error: 0)
+	if not ca_write_key(h: h.as_slice(),edit dst: dst.as_mut_slice(),edit w:,v: h[5]): return false
+	if not ca_write_key(h: h.as_slice(),edit dst: dst.as_mut_slice(),edit w:,v: h[6]): return false
+	return col_eq(a: dst.as_slice().take(w.pos),b: body.tail(size+2))
+
+fn col_case_range(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let prefix=b.tail(3).take(as_u32(b[0]))
+	let after=b.tail(3+prefix.len).take(as_u32(b[2]))
+	let response=b.tail(3+prefix.len+after.len)
+	var lo: FixedArray[u8,64]=fixed_new()
+	var hi: FixedArray[u8,64]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	let cmd=col_record_scan(source: 7,prefix:,after:,resume: b[1]!=0,edit lo: lo.as_mut_slice(),edit hi: hi.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+	if cmd!=as_u32(response[0]): return false
+	if cmd==0: return true
+	let count=as_u32(response[1])
+	if not col_eq(a: lo.as_slice().take(sizes[0]),b: response.tail(2).take(count)): return false
+	return col_eq(a: hi.as_slice().take(sizes[1]),b: response.tail(2+count))
+
+fn col_case_visit(b: Slice[u8]) -> bool:
+	var inner: u32=1
+	if col_order_visit(length: as_u32(b[0]&1)):
+		inner=0
+		if (b[0]&4)!=0: inner=3
+	if col_order_result(host_failure: inner==3,outer_failed: (b[0]&2)!=0)==2: inner=2
+	return inner==as_u32(b[1])
+
+fn col_case_head(b: Slice[u8]) -> bool:
+	var seq: FixedArray[u64,1]=fixed_new()
+	if col_head(found: b[0]!=0,value: b.tail(10),edit seq: seq.as_mut_slice())!=(b[1]!=0): return false
+	return seq[0]==col_u64(src: b,at: 2)
+
+fn col_case_width(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	let zeros=col_u32(src: body,at: 0)
+	var data: FixedArray[u8,1026]=fixed_new()
+	if body[4]!=0: data[zeros]=97
+	var h: FixedArray[u64,1536]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	if not col_primary_begin(spec: spec.as_slice().take(n),count: 1,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	let ok=col_primary_push(edit h: h.as_mut_slice(),tag: 5,bits: 0,data: data.as_slice().take(zeros+as_u32(body[4])),edit dst: dst.as_mut_slice())
+	if not ok: return body.len==5
+	return col_eq(a: body.tail(5),b: dst.as_slice().take(as_u32(h[7])))
+
+fn col_match_blob(h: Slice[u64],p: u64,b: Slice[u8],edit at: u32) -> bool:
+	let n=as_u32(b[at])
+	at+=1
+	if n==0: return p==0
+	if p==0 or h[as_u32(p)]!=as_u64(n-1): return false
+	for i in 0..<n-1:
+		if ca_byte(h:,p: as_u32(p),i:)!=b[at+i]: return false
+	at+=n-1
+	return true
+
+fn col_layout_request(h: Slice[u64],phase: u32,b: Slice[u8],edit at: u32) -> bool:
+	let mode=as_u32(b[at])
+	let n=as_u32(b[at+1])
+	at+=2
+	let keys=as_u32(h[11])
+	if mode==2:
+		if phase<2 or phase>4 or n!=2: return false
+		if not col_match_blob(h:,p: h[14],b:,edit at:): return false
+		return col_match_blob(h:,p: h[15],b:,edit at:)
+	if phase!=mode: return false
+	if phase==5:
+		return n==1 and col_match_blob(h:,p: h[keys+1+as_u32(h[13])],b:,edit at:)
+	if phase!=1 or as_u64(n)!=h[keys]: return false
+	for i in 0..<n:
+		if not col_match_blob(h:,p: h[keys+i+1],b:,edit at:): return false
+	return true
+
+fn col_layout_response(edit h: Slice[u64],b: Slice[u8],edit at: u32) -> u32:
+	let refusal=as_u32(b[at])
+	let found=b[at+1]!=0
+	let n=as_u32(b[at+2])
+	at+=3
+	for i in 0..<n:
+		let m=as_u32(b[at])
+		at+=1
+		var len: u32=0
+		if m!=0: len=m-1
+		if not col_layout_value(edit h:,present: m!=0,bytes: b.tail(at).take(len)): return CA_NONE
+		at+=len
+	return col_layout_step(edit h:,failure: refusal,found:)
+
+fn col_layout_terminal(h: Slice[u64],b: Slice[u8]) -> bool:
+	if b.len<15 or b[0]!=0 or h[1]!=as_u64(b[1]): return false
+	if h[1]!=0: return h[3]==as_u64(b[2]) and h[2]==as_u64(col_u32(src: b,at: 3))
+	if h[17]!=col_u64(src: b,at: 7): return false
+	let w=as_u32(h[18])
+	let n=as_u32(h[w])
+	var at: u32=15
+	for i in 0..<n:
+		let pair=as_u32(h[w+i+1])
+		if not col_match_blob(h:,p: h[pair],b:,edit at:): return false
+		if not col_match_blob(h:,p: h[pair+1],b:,edit at:): return false
+	return at==b.len
+
+fn col_case_layout(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var spec: FixedArray[u32,256]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	var h: FixedArray[u64,2048]=fixed_new()
+	var at=2+4*n
+	var phase=col_layout_begin(spec: spec.as_slice().take(n),local: b[at-1]!=0,edit h: h.as_mut_slice())
+	while phase!=0:
+		if not col_layout_request(h: h.as_slice(),phase:,b:,edit at:): return false
+		phase=col_layout_response(edit h: h.as_mut_slice(),b:,edit at:)
+	return col_layout_terminal(h: h.as_slice(),b: b.tail(at))
+
+fn col_check_jobs(h: Slice[u64],data,b: Slice[u8]) -> bool:
+	let count=as_u32(h[0])
+	var at: u32=0
+	for i in 0..<count:
+		let p=2+i*5
+		if as_u64(b[at])!=h[p] or as_u64(b[at+1])!=h[p+1] or as_u64(b[at+2])!=h[p+3]: return false
+		let n=as_u32(b[at+2])
+		if not col_eq(a: data.tail(as_u32(h[p+2])).take(n),b: b.tail(at+3).take(n)): return false
+		at+=3+n
+	return at==b.len
+
+fn col_check_visits(edit h: Slice[u64],edit data: Slice[u8],edit state: Slice[u32],b: Slice[u8],edit at: u32) -> bool:
+	facets no_gc, fuel
+	while b[at]!=0:
+		let n=as_u32(b[at])
+		let m=as_u32(b[at+1])
+		let key=b.tail(at+2).take(n)
+		let raw=b.tail(at+2+n).take(m)
+		let status=col_jobs_visit(edit h:,edit data:,edit state:,key:,raw:)
+		at+=2+n+m
+		if (status==0)!=(b[at]!=0): return false
+		if status==0:
+			var check: FixedArray[u8,15]=fixed_new()
+			if not col_job_key(id: state[1],generation: col_u64(src: key,at: 7),edit dst: check.as_mut_slice()): return false
+			if not col_eq(a: key,b: check.as_slice()): return false
+		at+=1
+	return true
+
+fn col_case_job_load(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,32]=fixed_new()
+	var data: FixedArray[u8,256]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	for i in 0..<3: ids[i]=7+i
+	var lo: FixedArray[u8,7]=fixed_new()
+	var hi: FixedArray[u8,7]=fixed_new()
+	var state: FixedArray[u32,3]=fixed_new()
+	var failure: u32=0
+	var at: u32=0
+	while at<b.len:
+		let code=col_jobs_scan(ids: ids.as_slice(),edit state: state.as_mut_slice(),edit lo: lo.as_mut_slice(),edit hi: hi.as_mut_slice(),failure:)
+		if b[at]==0:
+			if code!=as_u32(b[at+1]): return false
+			if code!=0: return state[1]==as_u32(b[at+2])
+			return col_check_jobs(h: h.as_slice(),data: data.as_slice(),b: b.tail(at+3))
+		if code!=1 or not col_eq(a: lo.as_slice(),b: b.tail(at+1).take(7)) or not col_eq(a: hi.as_slice(),b: b.tail(at+8).take(7)): return false
+		at+=15
+		if not col_check_visits(edit h: h.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice(),b:,edit at:): return false
+		failure=as_u32(b[at+1])
+		at+=2
+	return false
+
+fn col_check_index(h: Slice[u64],data,expected: Slice[u8],before,forward: bool) -> bool:
+	let p=col_jobs_oldest(h:)
+	if p==0:
+		if expected[0]!=0: return false
+	else:
+		if h[p+1]!=as_u64(expected[0]) or h[p]!=as_u64(expected[1]) or h[p+4]!=as_u64(expected[2]): return false
+	var effect: FixedArray[u64,2]=fixed_new()
+	let found=col_jobs_effective(h:,data:,staged: h.take(0),edits: b"",id: 7,prefix: b"\x07",cut: b"\x05",before:,version: 0,generation: 0,loaded: true,edit effect: effect.as_mut_slice())
+	if effect[0]!=as_u64(expected[3]) or found!=(expected[3]!=0) or effect[1]==as_u64(found): return false
+	var result: FixedArray[u32,2]=fixed_new()
+	var edge: u8=0
+	if forward:
+		edge=12
+		if col_jobs_near(h:,data:,id: 7,prefix: b"\x07",at: b"\x02",boundary: b"\x0c",forward:,edit result: result.as_mut_slice()): edge=data[result[0]]
+	else:
+		if col_jobs_near(h:,data:,id: 7,prefix: b"\x07",at: b"\x08",boundary: b"\x00",forward:,edit result: result.as_mut_slice()): edge=data[result[0]]
+	return edge==expected[4]
+
+fn col_job_transition(edit h: Slice[u64],edit data: Slice[u8],row: Slice[u8]) -> bool:
+	let id=as_u32(row[0])
+	let generation=as_u64(row[1])
+	if row[2]!=0:
+		return col_jobs_put(edit h:,edit data:,id:,generation:,raw: b"",pressure: false,remove: true)==0
+	var staged: FixedArray[u64,7]=fixed_new()
+	var edits: FixedArray[u8,32]=fixed_new()
+	var init: FixedArray[u64,3]=fixed_new()
+	if not col_job_new(displaced: 1,edit state: init.as_mut_slice()) or init[0]!=1 or init[1]!=0 or init[2]!=0: return false
+	let raw=row.tail(5).take(as_u32(row[4]))
+	if col_jobs_put(edit h: staged.as_mut_slice(),edit data: edits.as_mut_slice(),id:,generation:,raw:,pressure: row[3]!=0,remove: false)!=0: return false
+	if staged[6]!=as_u64(row[3]): return false
+	return col_jobs_merge(edit h:,edit data:,source: staged.as_slice(),bytes: edits.as_slice())==0
+
+fn col_case_job_map(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,32]=fixed_new()
+	var data: FixedArray[u8,256]=fixed_new()
+	var at: u32=2
+	while at<b.len:
+		if not col_job_transition(edit h: h.as_mut_slice(),edit data: data.as_mut_slice(),row: b.tail(at)): return false
+		at+=5+as_u32(b[at+4])
+		if not col_check_index(h: h.as_slice(),data: data.as_slice(),expected: b.tail(at),before: b[0]!=0,forward: b[1]!=0): return false
+		at+=5
+	return at==b.len
+
+fn col_case_admit(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	let app=body.tail(2).take(as_u32(body[1])-1)
+	let name=body.tail(3+app.len).take(as_u32(body[2+app.len])-1)
+	var h: FixedArray[u64,512]=fixed_new()
+	var keys: FixedArray[u8,21]=fixed_new()
+	var code=col_origin_select(spec: spec.as_slice().take(n),app:,name:,projected: body[0]!=0,edit h: h.as_mut_slice(),edit keys: keys.as_mut_slice())
+	if code==0: code=5
+	return code==col_u32(src: body,at: 3+app.len+name.len)
+
+fn col_origin_result(h: Slice[u64],code: u32,b: Slice[u8],edit at: u32) -> bool:
+	if code!=col_u32(src: b,at:): return false
+	at+=4
+	if code!=306: return true
+	if not col_match_blob(h:,p: h[11],b:,edit at:): return false
+	return col_match_blob(h:,p: h[12],b:,edit at:)
+
+fn col_origin_history(edit h: Slice[u64],expected,b: Slice[u8],occupied: bool,layout: u32) -> bool:
+	var at: u32=1
+	var n: u32=0
+	if b[0]!=0: n=as_u32(b[0])-1
+	let cat=b.tail(at).take(n)
+	at+=n
+	let flag=b[at]!=0
+	n=0
+	if flag: n=as_u32(b[at])-1
+	let head=b.tail(at+1).take(n)
+	at+=1+n
+	var result: FixedArray[u64,3]=fixed_new()
+	let prior=col_origin_gate(h:,uncertain: false,opening: false,app: b"",name: b"")
+	if not col_origin_result(h:,code: prior,b:,edit at:): return false
+	let wrong=col_origin_gate(h:,uncertain: false,opening: true,app: b"wrong",name: b"")
+	if not col_origin_result(h:,code: wrong,b:,edit at:): return false
+	var code=col_recover(edit h:,expected:,catalog: cat,head:,has_catalog: b[0]!=0,has_head: flag,layout_size: layout,count: 3,failure: 0,edit result: result.as_mut_slice())
+	if code==3: code=col_occupancy(edit h:,found: occupied,failure: 0)
+	if code==4: code=col_origin_finish(edit h:,creating: true,failure: 0)
+	if not col_origin_result(h:,code:,b:,edit at:): return false
+	var now=col_origin_gate(h:,uncertain: false,opening: false,app: b"",name: b"")
+	if now==2: now=5
+	if not col_origin_result(h:,code: now,b:,edit at:): return false
+	return at==b.len
+
+fn col_case_recover(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	let app=body.tail(4).take(as_u32(body[3])-1)
+	let name=body.tail(5+app.len).take(as_u32(body[4+app.len])-1)
+	let rest=body.tail(5+app.len+name.len)
+	let canonical=rest.tail(1).take(as_u32(rest[0])-1)
+	var h: FixedArray[u64,512]=fixed_new()
+	var keys: FixedArray[u8,21]=fixed_new()
+	if col_origin_select(spec: spec.as_slice().take(n),app:,name:,projected: body[0]!=0,edit h: h.as_mut_slice(),edit keys: keys.as_mut_slice())!=0: return false
+	if col_origin_gate(h: h.as_slice(),uncertain: false,opening: true,app:,name:)!=1: return false
+	var dst: FixedArray[u8,256]=fixed_new()
+	let len=col_catalog(h: h.as_slice(),app:,name:,edit dst: dst.as_mut_slice())
+	if not col_eq(a: dst.as_slice().take(len),b: canonical): return false
+	return col_origin_history(edit h: h.as_mut_slice(),expected: canonical,b: rest.tail(1+canonical.len),occupied: body[1]!=0,layout: as_u32(body[2]))
+
+fn col_empty_open(edit h: Slice[u64],stop: u32) -> u32:
+	var result: FixedArray[u64,3]=fixed_new()
+	let read=col_recover(edit h:,expected: b"",catalog: b"",head: b"",has_catalog: false,has_head: false,layout_size: 0,count: 3,failure: as_u32(stop==0)*7,edit result: result.as_mut_slice())
+	if read!=3: return read
+	let check=col_occupancy(edit h:,found: false,failure: as_u32(stop==1)*7)
+	if check!=4: return check
+	return col_origin_finish(edit h:,creating: true,failure: as_u32(stop==2)*7)
+
+fn col_case_recover_stop(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	let app=body.tail(2).take(as_u32(body[1])-1)
+	let name=body.tail(3+app.len).take(as_u32(body[2+app.len])-1)
+	let replies=body.tail(3+app.len+name.len)
+	var h: FixedArray[u64,512]=fixed_new()
+	var keys: FixedArray[u8,21]=fixed_new()
+	if col_origin_select(spec: spec.as_slice().take(n),app:,name:,projected: false,edit h: h.as_mut_slice(),edit keys: keys.as_mut_slice())!=0: return false
+	let stop=as_u32(body[0])
+	let first=col_empty_open(edit h: h.as_mut_slice(),stop:)
+	if first!=col_u32(src: replies,at: 0): return false
+	let blocked=col_origin_gate(h: h.as_slice(),uncertain: stop==2,opening: false,app:,name:)
+	if blocked!=col_u32(src: replies,at: 4): return false
+	var again=col_origin_gate(h: h.as_slice(),uncertain: stop==2,opening: true,app:,name:)
+	if again==1: again=col_empty_open(edit h: h.as_mut_slice(),stop: 3)
+	return again==col_u32(src: replies,at: 8)
+
+fn col_case_order_wire(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	let count=as_u32(body[1])
+	var meta: FixedArray[u64,64]=fixed_new()
+	for i in 0..<count:
+		meta[i]=col_u64(src: body,at: 3+8*i)
+	let tail=body.tail(3+8*count)
+	let bytes=tail.take(as_u32(body[2]))
+	var h: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if col_order_wire(spec: spec.as_slice().take(n),tag: as_u32(body[0]),meta: meta.as_slice().take(count),bytes:,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	return col_eq(a: tail.tail(bytes.len),b: dst.as_slice().take(as_u32(h[6])))
+
+fn col_check_project(edit h: Slice[u32],data,b: Slice[u8],command: u32,missing: bool) -> bool:
+	var phase=command
+	var at: u32=0
+	if phase==2:
+		if b[at]!=2: return false
+		var lo: FixedArray[u8,7]=fixed_new()
+		var hi: FixedArray[u8,7]=fixed_new()
+		var count: FixedArray[u64,1]=fixed_new()
+		let limit=col_project_count(id: 7,h:,edit lo: lo.as_mut_slice(),edit hi: hi.as_mut_slice(),edit count: count.as_mut_slice())
+		if limit!=as_u64(h[0])+1 or lo[6]!=1 or hi[6]!=2: return false
+		for j in 0..<3:
+			if not col_project_seen(edit count: count.as_mut_slice()): return false
+		phase=col_project_reply(h:,command: phase,count: count[0])
+		at+=1
+	if phase==1 or phase==3:
+		if b[at]!=as_u8(phase): return false
+		at+=1
+		if phase==3:
+			phase=col_project_reply(h:,command: phase,count: as_u64(h[0]))
+			if phase!=4: return false
+	if b[at]!=0: return false
+	if phase==17: return b[at+1]==17
+	if missing:
+		return b[at+1]==17 and col_project_slot(edit h:,data:,position: b.tail(at+2))==0
+	if b[at+1]!=0 or phase==0: return false
+	let rows=b.tail(at+2)
+	let n=h[0]
+	for i in 0..<n:
+		let item=data.tail(h[7+i]).take(h[8+i]-h[7+i])
+		let slot=col_project_slot(edit h:,data:,position: item)
+		if slot==0: return false
+		var pos: u32=0
+		for j in 1..<slot: pos+=as_u32(rows[pos])
+		if not col_eq(a: item,b: rows.tail(pos+1).take(as_u32(rows[pos])-1)): return false
+	return col_project_done(h:)
+
+fn col_case_projection_read(b: Slice[u8]) -> bool:
+	var h: FixedArray[u32,16]=fixed_new()
+	var data: FixedArray[u8,128]=fixed_new()
+	var at: u32=5
+	let n=as_u32(b[4])
+	for i in 0..<n:
+		let size=as_u32(b[at])
+		let key=b.tail(at+1).take(size-1)
+		if h[2]==0:
+			let response=col_locator(edit h: h.as_mut_slice(),edit data: data.as_mut_slice(),key:,length: as_u32(b[3]==1))
+			if response!=0 and response!=17: return false
+		at+=size
+	let cmd=col_project_begin(edit h: h.as_mut_slice(),edge: 2*as_u32(b[1]),reverse: b[1]!=0,linked: b[0]!=0,limit: as_u64(b[2]))
+	return col_check_project(edit h: h.as_mut_slice(),data: data.as_slice(),b: b.tail(at),command: cmd,missing: b[3]==2)
+
+fn col_stage_input(edit h: Slice[u64],b: Slice[u8],edit at: u32) -> bool:
+	var meta: FixedArray[u64,32]=fixed_new()
+	var fields: FixedArray[u32,8]=fixed_new()
+	let tag=as_u32(b[at])
+	let n=as_u32(b[at+1])
+	let m=as_u32(b[at+2])
+	let k=as_u32(b[at+3])
+	at+=4
+	for i in 0..<n: meta[i]=col_u64(src: b,at: at+i*8)
+	at+=n*8
+	let bytes=b.tail(at).take(m)
+	at+=m
+	for i in 0..<k: fields[i]=col_u32(src: b,at: at+4*i)
+	at+=k*4
+	return col_stage_add(edit h:,tag:,meta: meta.as_slice().take(n),bytes:,fields: fields.as_slice().take(k))==0
+
+fn col_stage_reads(edit h: Slice[u64],spec: Slice[u32],b: Slice[u8],edit at: u32) -> u32:
+	if b[at]!=1: return 0
+	let n=as_u32(b[at+1])
+	at+=2
+	let keys=as_u32(h[14])
+	if h[keys]!=as_u64(n): return 0
+	for i in 0..<n:
+		let key=b.tail(at+1).take(as_u32(b[at])-1)
+		if not col_match_blob(h:,p: h[keys+1+i],b:,edit at:): return 0
+		let has=b[at]!=0
+		var size: u32=0
+		if has: size=as_u32(b[at])-1
+		let data=b.tail(at+1).take(size)
+		if col_stage_value(edit h:,spec:,key:,present: has,bytes: data)!=0: return 0
+		at+=1+size
+	return col_stage_advance(edit h:,count: n)
+
+fn col_expected_op(h: Slice[u64],key: u64,put: bool,data,b: Slice[u8]) -> u32:
+	let n=as_u32(b[1])
+	var at: u32=2
+	for i in 0..<n:
+		let len=as_u32(b[at])
+		let k=b.tail(at+1).take(len-1)
+		at+=len
+		let size=as_u32(b[at])
+		if col_blob_same(h:,p: as_u32(key),s: k):
+			if put!=(size!=0): return 0
+			if put and not col_eq(a: data,b: b.tail(at+1).take(size-1)): return 0
+			return 1<<i
+		if size==0:
+			at+=1
+		else:
+			at+=size
+	return 0
+
+fn col_stage_writes(edit h: Slice[u64],b: Slice[u8]) -> bool:
+	if b[0]!=2: return false
+	let n=as_u32(b[1])
+	if h[as_u32(h[20])]!=as_u64(n): return false
+	var seen: u32=0
+	var dst: FixedArray[u8,256]=fixed_new()
+	for i in 0..<n:
+		let code=col_stage_emit(edit h:,i:,edit dst: dst.as_mut_slice())
+		if code!=1 and code!=2: return false
+		let bit=col_expected_op(h:,key: h[5],put: code==2,data: dst.as_slice().take(as_u32(h[6])),b:)
+		if bit==0 or (seen&bit)!=0: return false
+		seen=seen|bit
+	return true
+
+fn col_case_stage(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,64]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let body=b.tail(1+4*n)
+	let info=spec.as_slice().take(n)
+	var h: FixedArray[u64,4096]=fixed_new()
+	if col_stage_new(spec: info,linked: body[0]!=0,seq: 2,epoch: 7,counter: 2,edit h: h.as_mut_slice())!=0: return false
+	var at: u32=2
+	let count=as_u32(body[1])
+	for i in 0..<count:
+		if not col_stage_input(edit h: h.as_mut_slice(),b: body,edit at:): return false
+	var cmd=col_stage_reads(edit h: h.as_mut_slice(),spec: info,b: body,edit at:)
+	if cmd==1: cmd=col_stage_reads(edit h: h.as_mut_slice(),spec: info,b: body,edit at:)
+	if cmd==2: return col_stage_writes(edit h: h.as_mut_slice(),b: body.tail(at))
+	if cmd!=300+as_u32(body[at]) or h[17]!=as_u64(body[at+1]): return false
+	return cmd!=313 or h[18]==as_u64(body[at+2])
+
+fn col_case_primary_range(b: Slice[u8]) -> bool:
+	let order=b.tail(3).take(as_u32(b[2])-1)
+	let p=3+order.len
+	let key=b.tail(p+1).take(as_u32(b[p])-1)
+	let bounds=b.tail(p+1+key.len)
+	var a: FixedArray[u8,64]=fixed_new()
+	var z: FixedArray[u8,64]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	let mode=col_origin_range(id: 0x8ce5e37b,tag: as_u32(b[0]),reverse: b[1]!=0,order:,primary: key,edit lo: a.as_mut_slice(),edit hi: z.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+	if mode==0 or (mode!=2)!=(bounds[0]==1): return false
+	let high=bounds.tail(1+as_u32(bounds[1]))
+	if (mode==3)!=(high[0]==1): return false
+	if not col_eq(a: a.as_slice().take(sizes[0]),b: bounds.tail(2).take(as_u32(bounds[1])-1)): return false
+	return col_eq(a: z.as_slice().take(sizes[1]),b: high.tail(2))
+
+fn col_case_identity(b: Slice[u8]) -> bool:
+	let count=as_u32(b[3])
+	var meta: FixedArray[u64,32]=fixed_new()
+	for i in 0..<count: meta[i]=col_u64(src: b,at: 4+i*8)
+	var h: FixedArray[u64,128]=fixed_new()
+	return col_origin_identity(generation: as_u64(b[0]),stamp: as_u64(b[1]),seq: 2,meta: meta.as_slice().take(count),bytes: b.tail(4+8*count),edit h: h.as_mut_slice())==(b[2]!=0)

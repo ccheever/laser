@@ -12,6 +12,29 @@ impl IntlCatalogue {
     }
 }
 
+fn render(
+    dst: &mut Vec<u8>,
+    mut call: impl FnMut(&mut [u8], &mut [u8], &mut [u8], &mut [u8]) -> i64,
+) -> i64 {
+    loop {
+        let size = dst.len();
+        let n = call(
+            &mut vec![0; size],
+            &mut vec![0; size],
+            &mut vec![0; size],
+            dst,
+        );
+        if n != -1 {
+            return n;
+        }
+        let next = intl_grow(size.try_into().unwrap_or(u32::MAX)).unwrap() as usize;
+        if next == 0 || dst.try_reserve(next - size).is_err() {
+            return -1;
+        }
+        dst.resize(next, 0);
+    }
+}
+
 fn option(value: Option<u8>) -> u32 {
     value.map(u32::from).unwrap_or(256)
 }
@@ -75,17 +98,107 @@ fn f64_to_decimal_scaled(
     Ok(String::from_utf8(dst[..n as usize].to_vec()).unwrap())
 }
 
-fn status(n: i64) -> Result<usize, String> {
+fn locale_error(tag: &str) -> String {
+    let id = intl_parse(tag.as_bytes(), false, &mut vec![0; tag.len()]).unwrap();
+    let reason = match id {
+        1 => "The given language subtag is invalid",
+        2 => "Invalid subtag",
+        3 => "Invalid extension",
+        4 => "Duplicated extension",
+        _ => "Invalid locale",
+    };
+    format!("invalid BCP 47 locale `{tag}`: {reason}")
+}
+fn marker_error(context: &str, id: u32, missing: bool) -> String {
+    let [a, b, c, d] = id.to_be_bytes();
+    let marker = format!("DataMarkerId {{ hash: [116, 100, 109, 104, {a}, {b}, {c}, {d}] }}");
+    if missing {
+        format!("{context}: ICU4X data error: Missing data for marker (marker: {marker})")
+    } else {
+        format!("{context}: ICU4X data error: Deserialize (marker: {marker}): postcard")
+    }
+}
+
+fn status(
+    n: i64,
+    tag: &str,
+    code: &[u8],
+    value: f64,
+    category: u32,
+    opts: u32,
+) -> Result<usize, String> {
+    if n <= -4294967296 {
+        let id = (-4294967296 - n) as u32;
+        let missing = n <= -8589934592;
+        let notation = (opts >> 2) & 3;
+        let name = match category {
+            1 => "DateTimeFormatter",
+            2 => "PluralRules",
+            3 => "ListFormatter",
+            4 => "RelativeTimeFormatter",
+            _ if id == 4191043914 => "DecimalPercentV1",
+            _ if opts & 3 == 2 => {
+                let which = if notation == 0 {
+                    "CurrencyFormatter"
+                } else {
+                    "CompactCurrencyFormatter"
+                };
+                return Err(marker_error(
+                    &format!("{which}({tag}, {})", String::from_utf8_lossy(code)),
+                    id,
+                    missing,
+                ));
+            }
+            _ if notation == 0 => "DecimalFormatter",
+            _ if opts & 3 == 1 => "CompactDecimalFormatter",
+            _ if notation == 1 => "CompactDecimalFormatter short",
+            _ => "CompactDecimalFormatter long",
+        };
+        return Err(marker_error(&format!("{name}({tag})"), id, missing));
+    }
+    match n {
+        -2 => return Err(locale_error(tag)),
+        -5 => {
+            let mut bytes = code.to_vec();
+            base_ascii(&mut bytes, true).unwrap();
+            let canon = String::from_utf8(bytes).unwrap();
+            return Err(format!(
+                "invalid ISO currency code `{canon}`: Invalid extension"
+            ));
+        }
+        -9 => {
+            return Err(format!(
+                "invalid decimal {value}: Magnitude or number of digits exceeded"
+            ))
+        }
+        _ => {}
+    }
+
     n.try_into().map_err(|_| format!("Intl status {n}"))
 }
 
 impl IntlCatalogue {
     pub fn from_postcard(bytes: &[u8]) -> Result<Self, String> {
         let provider = crate::PostcardBlobProvider::from_bytes(bytes)?;
-        let mut state = vec![0; 3527];
+        let mut state = vec![0; 5128];
         let rc = intl_open(&provider.bytes, &provider.index, &mut state).unwrap();
-        if rc != 0 {
-            return Err(format!("Intl open status {rc}"));
+        match rc {
+            0 => {}
+            1 | 4 => {
+                return Err(marker_error(
+                    "load IanaParser from icu.postcard",
+                    3297959133,
+                    rc == 4,
+                ))
+            }
+            2 | 5 => {
+                return Err(marker_error(
+                    "load CaseMapper from icu.postcard",
+                    4057191413,
+                    rc == 5,
+                ))
+            }
+            _ => return Err(format!("Intl open status {rc}")),
         }
         Ok(Self {
             provider,
@@ -101,12 +214,19 @@ impl IntlCatalogue {
         (s[1] as _, s[2] as _, s[3] as _, s[4] as _, s[5] as _)
     }
     pub fn validate_locale(&self, tag: &str) -> Result<(), String> {
-        if intl_locale(tag.as_bytes(), false, &mut [0; 512]).unwrap() == 0 {
-            return Err(format!("invalid BCP 47 locale `{tag}`"));
+        if intl_locale(tag.as_bytes(), false, &mut vec![0; tag.len()]).unwrap() == 0 {
+            return Err(locale_error(tag));
         }
         Ok(())
     }
+    fn reserve(&mut self, tag: &str) {
+        let space = self.state[6] as usize + tag.len();
+        if space > self.keys.len() {
+            self.keys.resize(space, 0)
+        }
+    }
     fn ensure(&mut self, tag: &str, category: u32, opts: u32, code: &[u8]) -> Result<(), String> {
+        self.reserve(tag);
         let n = intl_ensure(
             &self.provider.bytes,
             &self.provider.index,
@@ -114,11 +234,12 @@ impl IntlCatalogue {
             category,
             opts,
             code,
+            &mut vec![0; tag.len()],
             &mut self.state,
             &mut self.keys,
         )
         .unwrap();
-        status(n).map(|_| ())
+        status(n, tag, code, 0., category, opts).map(|_| ())
     }
     pub fn validate_number_options(
         &mut self,
@@ -149,26 +270,38 @@ impl IntlCatalogue {
         precision: (u32, u32),
         text: &[u8],
         ends: &[u32],
-        dst: &mut [u8],
+        dst: &mut Vec<u8>,
     ) -> Result<usize, String> {
+        self.reserve(tag);
         status(
-            intl_call(
-                &self.provider.bytes,
-                &self.provider.index,
-                tag.as_bytes(),
-                category,
-                opts,
-                code,
-                v.to_bits(),
-                precision.0,
-                precision.1,
-                text,
-                ends,
-                &mut self.state,
-                &mut self.keys,
-                dst,
-            )
-            .unwrap(),
+            render(dst, |work, aux, extra, dst| {
+                intl_call(
+                    &self.provider.bytes,
+                    &self.provider.index,
+                    tag.as_bytes(),
+                    category,
+                    opts,
+                    code,
+                    v.to_bits(),
+                    precision.0,
+                    precision.1,
+                    text,
+                    ends,
+                    &mut vec![0; tag.len()],
+                    &mut self.state,
+                    &mut self.keys,
+                    work,
+                    aux,
+                    extra,
+                    dst,
+                )
+                .unwrap()
+            }),
+            tag,
+            code,
+            v,
+            category,
+            opts,
         )
     }
     pub fn format_number(
@@ -178,7 +311,7 @@ impl IntlCatalogue {
         value: f64,
     ) -> Result<String, String> {
         let (o, c) = options.abi();
-        let mut dst = vec![0; 4096];
+        let mut dst = vec![0; 64];
         let n = self.call(
             tag,
             0,
@@ -211,7 +344,7 @@ impl IntlCatalogue {
             (256, 256),
             &[],
             &[],
-            &mut [],
+            &mut Vec::new(),
         )?;
         ["zero", "one", "two", "few", "many", "other"]
             .get(n)
@@ -231,7 +364,7 @@ impl IntlCatalogue {
             text.push_str(item);
             ends.push(text.len().try_into().map_err(|_| "list too long")?);
         }
-        let mut dst = vec![0; text.len() + 64 * (items.len() + 1)];
+        let mut dst = vec![0; text.len()];
         let n = self.call(
             tag,
             3,
@@ -254,7 +387,7 @@ impl IntlCatalogue {
         numeric: RelativeNumeric,
         value: f64,
     ) -> Result<String, String> {
-        let mut dst = vec![0; 4096];
+        let mut dst = vec![0; 64];
         let n = self.call(
             tag,
             4,
@@ -271,7 +404,25 @@ impl IntlCatalogue {
     }
     fn case(&self, tag: &str, text: &str, upper: bool) -> Result<String, String> {
         let mut dst = vec![0; 4 * text.len()];
-        let n = status(intl_case(tag.as_bytes(), text.as_bytes(), upper, &mut dst).unwrap())?;
+        let range = self.state[5127];
+        let start = range as u32 as usize;
+        let data = &self.provider.bytes[start..start + (range >> 32) as usize];
+        let n = status(
+            intl_case(
+                data,
+                tag.as_bytes(),
+                text.as_bytes(),
+                upper,
+                &mut vec![0; tag.len()],
+                &mut dst,
+            )
+            .unwrap(),
+            tag,
+            &[],
+            0.,
+            0,
+            0,
+        )?;
         dst.truncate(n);
         Ok(String::from_utf8(dst).unwrap())
     }
@@ -280,5 +431,103 @@ impl IntlCatalogue {
     }
     pub fn to_locale_lower_case(&self, tag: &str, text: &str) -> Result<String, String> {
         self.case(tag, text, false)
+    }
+}
+
+impl IntlCatalogue {
+    fn date_call(
+        &mut self,
+        tag: &str,
+        opts: &DateTimeOptions,
+        epoch: i64,
+        validate: bool,
+        dst: &mut Vec<u8>,
+    ) -> Result<usize, String> {
+        let zone = opts.time_zone.as_deref().unwrap_or_default();
+        self.reserve(tag);
+        let value = render(dst, |work, aux, extra, dst| {
+            intl_local(
+                &self.provider.bytes,
+                &self.provider.index,
+                tag.as_bytes(),
+                opts.date_style.map_or(0, |v| v as u32 + 1),
+                opts.time_style.map_or(0, |v| v as u32 + 1),
+                opts.time_zone.is_some(),
+                zone.as_bytes(),
+                epoch,
+                validate,
+                &mut vec![0; tag.len()],
+                &mut self.state,
+                &mut self.keys,
+                work,
+                aux,
+                extra,
+                dst,
+            )
+            .unwrap()
+        });
+        match value {
+            -6 => Err(format!("unknown IANA timeZone `{zone}`")),
+            -7 => Err(format!("timestamp out of range: {epoch}")),
+            -1300000..=-700000 => Err(format!(
+                "invalid calendar date: The year = {} argument is out of range -9999..=9999",
+                -1000000 - value
+            )),
+            _ => status(value, tag, &[], 0., 1, 0),
+        }
+    }
+    pub fn validate_datetime_options(
+        &mut self,
+        tag: &str,
+        opts: &DateTimeOptions,
+    ) -> Result<(), String> {
+        self.date_call(tag, opts, 0, true, &mut Vec::new())
+            .map(|_| ())
+    }
+    pub fn format_datetime(
+        &mut self,
+        tag: &str,
+        opts: &DateTimeOptions,
+        epoch: i64,
+    ) -> Result<String, String> {
+        let mut dst = vec![0; 64];
+        let n = self.date_call(tag, opts, epoch, false, &mut dst)?;
+        dst.truncate(n);
+        Ok(String::from_utf8(dst).unwrap())
+    }
+}
+
+impl Default for NumberOptions {
+    fn default() -> Self {
+        let value = intl_default(false).unwrap();
+        Self {
+            style: [NumberStyle::Decimal, NumberStyle::Percent][(value & 3) as usize].clone(),
+            notation: [
+                NumberNotation::Standard,
+                NumberNotation::CompactShort,
+                NumberNotation::CompactLong,
+            ][((value >> 2) & 3) as usize],
+            use_grouping: value & 64 != 0,
+            min_fraction_digits: ((value >> 8) & 65535).try_into().ok(),
+            max_fraction_digits: (value >> 24).try_into().ok(),
+        }
+    }
+}
+impl Default for NumberNotation {
+    fn default() -> Self {
+        NumberOptions::default().notation
+    }
+}
+
+impl Default for DateTimeOptions {
+    fn default() -> Self {
+        use StyleLength::*;
+        let lengths = [None, Some(Full), Some(Long), Some(Medium), Some(Short)];
+        let value = intl_default(true).unwrap();
+        Self {
+            date_style: lengths[(value & 7) as usize],
+            time_style: lengths[((value >> 3) & 7) as usize],
+            time_zone: None,
+        }
     }
 }

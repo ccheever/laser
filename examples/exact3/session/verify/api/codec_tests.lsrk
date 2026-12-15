@@ -13,3 +13,166 @@ pub fn test_sv_codec() -> bool:
 	if sv_parse(t: b"[1,]", edit s: s.as_mut_slice())!=0: return false
 	if sv_parse(t: b"\"\\udc00\"", edit s: s.as_mut_slice())!=0: return false
 	return sv_parse(t: b"\"\xc0\x80\"", edit s: s.as_mut_slice())==0
+
+// Invalid byte sequences and incomplete tokens cannot pass through a Rust str.
+pub fn test_sv_syntax() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 96]=fixed_new()
+	if sv_parse(t: b"\"\xed\xa0\x80\"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"\"\xe0\x9f\xbf\"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"\"\xf0\x8f\xbf\xbf\"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"\"\xf4\x90\x80\x80\"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"\"\xf5\x80\x80\x80\"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"\"\xe1\"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"\"\xc2\x7f\"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"\"\xe2\x80\xc0\"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"\"\xff\"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"01", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"1e+", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"-", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"1.", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"0x", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"null 1", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"{\"a\",1}", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"{\"a\":}", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"[0,]", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"[0 1]", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"[\"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"trux", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"fal", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"\x0c", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"\"\x1f\"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"\"\\q\"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"\"\\u00z0\"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"{1:1}", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"{]", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b"", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b" ", edit s: cells.as_mut_slice())!=0: return false
+	if sv_parse(t: b" \x09\x0d\x0a[-12.0e+3,0E-1,false,true,null,{},[]] ", edit s: cells.as_mut_slice())!=5: return false
+	if sv_parse(t: b"\"\xc2\x80\xe0\xa0\x80\xed\x9f\xbf\xf4\x8f\xbf\xbf\"", edit s: cells.as_mut_slice())!=5: return false
+	if sv_parse(t: b"\"\\/\\b\\r\\t\\f\\u00Af\\uD800\\uDC00\"", edit s: cells.as_mut_slice())!=5: return false
+	return true
+
+// The public request format admits misuse that Rust's types exclude.
+fn sv_refused(t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 3072]=fixed_new()
+	var tmp: FixedArray[u8, 4096]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	return sv_run(t:, edit s: cells.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: dst.as_mut_slice())==0
+
+pub fn test_sv_parser_edges() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 32]=fixed_new()
+	if sv_parse(t: b"\"\\", edit s: s.as_mut_slice())!=0: return false
+	if sv_parse(t: b"\"\\udbff\\udfff\"", edit s: s.as_mut_slice())!=5: return false
+	if sv_parse(t: b"\"\"", edit s: s.as_mut_slice())!=5: return false
+	var shortbuf: FixedArray[u32, 13]=fixed_new()
+	if sv_parse(t: b"\"\\u0000\"", edit s: shortbuf.as_mut_slice())!=1: return false
+	if sv_parse(t: b"[true,null]", edit s: s.as_mut_slice())!=5: return false
+	if sv_same(s: s.as_slice(), a: 10, b: 15): return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	var w=sv_Writer(n: 0, escape: false)
+	if not sv_json(edit d: buf.as_mut_slice(), edit w:, s: s.as_slice(), a: 0): return false
+	if w.n!=4 or buf.at(0)!=110: return false
+	w.n=0
+	if sv_parse(t: b"[]", edit s: s.as_mut_slice())!=5: return false
+	if not sv_json(edit d: buf.as_mut_slice(), edit w:, s: s.as_slice(), a: 5): return false
+	if w.n!=2 or buf.at(1)!=93: return false
+	if sv_parse(t: b"256", edit s: s.as_mut_slice())!=5: return false
+	if sv_uint(s: s.as_slice(), a: 5, limit: 255): return false
+	if sv_parse(t: b"255", edit s: s.as_mut_slice())!=5: return false
+	return sv_uint(s: s.as_slice(), a: 5, limit: 255)
+
+pub fn test_sv_walk_and_replay() -> bool:
+	facets no_gc, fuel
+	if not sv_refused(b"{\"op\":\"walk\",\"value\":{\"roots\":1,\"varied\":[],\"fixed\":[],\"merge\":\"key\",\"depth\":0,\"deepest\":0,\"cut\":0,\"events\":0,\"states\":0,\"budget\":0,\"elapsed_ms\":0}}"): return false
+	if not sv_refused(b"{\"op\":\"walk\",\"value\":{\"roots\":[],\"varied\":1,\"fixed\":[],\"merge\":\"key\",\"depth\":0,\"deepest\":0,\"cut\":0,\"events\":0,\"states\":0,\"budget\":0,\"elapsed_ms\":0}}"): return false
+	if not sv_refused(b"{\"op\":\"walk\",\"value\":{\"roots\":[],\"varied\":[],\"fixed\":1,\"merge\":\"key\",\"depth\":0,\"deepest\":0,\"cut\":0,\"events\":0,\"states\":0,\"budget\":0,\"elapsed_ms\":0}}"): return false
+	if not sv_refused(b"{\"op\":\"walk\",\"value\":{\"roots\":[],\"varied\":[],\"fixed\":[],\"merge\":-1,\"depth\":0,\"deepest\":0,\"cut\":0,\"events\":0,\"states\":0,\"budget\":0,\"elapsed_ms\":0}}"): return false
+	if not sv_refused(b"{\"op\":\"walk\",\"value\":{\"roots\":[],\"varied\":[],\"fixed\":[],\"merge\":\"key\",\"depth\":-1,\"deepest\":0,\"cut\":0,\"events\":0,\"states\":0,\"budget\":0,\"elapsed_ms\":0}}"): return false
+	if not sv_refused(b"{\"op\":\"walk\",\"value\":{\"roots\":[],\"varied\":[],\"fixed\":[],\"merge\":\"key\",\"depth\":0,\"deepest\":-1,\"cut\":0,\"events\":0,\"states\":0,\"budget\":0,\"elapsed_ms\":0}}"): return false
+	if not sv_refused(b"{\"op\":\"walk\",\"value\":{\"roots\":[],\"varied\":[],\"fixed\":[],\"merge\":\"key\",\"depth\":0,\"deepest\":0,\"cut\":-1,\"events\":0,\"states\":0,\"budget\":0,\"elapsed_ms\":0}}"): return false
+	if not sv_refused(b"{\"op\":\"walk\",\"value\":{\"roots\":[],\"varied\":[],\"fixed\":[],\"merge\":\"key\",\"depth\":0,\"deepest\":0,\"cut\":0,\"events\":-1,\"states\":0,\"budget\":0,\"elapsed_ms\":0}}"): return false
+	if not sv_refused(b"{\"op\":\"walk\",\"value\":{\"roots\":[],\"varied\":[],\"fixed\":[],\"merge\":\"key\",\"depth\":0,\"deepest\":0,\"cut\":0,\"events\":0,\"states\":-1,\"budget\":0,\"elapsed_ms\":0}}"): return false
+	if not sv_refused(b"{\"op\":\"walk\",\"value\":{\"roots\":[],\"varied\":[],\"fixed\":[],\"merge\":\"key\",\"depth\":0,\"deepest\":0,\"cut\":0,\"events\":0,\"states\":0,\"budget\":-1,\"elapsed_ms\":0}}"): return false
+	if not sv_refused(b"{\"op\":\"walk\",\"value\":{\"roots\":[],\"varied\":[],\"fixed\":[],\"merge\":\"key\",\"depth\":0,\"deepest\":0,\"cut\":0,\"events\":0,\"states\":0,\"budget\":0,\"elapsed_ms\":-1}}"): return false
+	if not sv_refused(b"{\"op\":\"replay\",\"inputs\":[],\"recorded\":[],\"first\":true,\"checkpoint\":\"c\"}"): return false
+	if not sv_refused(b"{\"op\":\"evidence\",\"value\":{\"kind\":\"of\",\"walk\":{\"roots\":[],\"varied\":[],\"fixed\":[],\"merge\":\"key\",\"depth\":0,\"deepest\":0,\"cut\":-1,\"events\":0,\"states\":0,\"budget\":0,\"elapsed_ms\":0}}}"): return false
+	if not sv_refused(b"{\"op\":\"evidence\",\"value\":{\"kind\":\"missing\",\"walk\":{\"roots\":[],\"varied\":[],\"fixed\":[],\"merge\":\"key\",\"depth\":0,\"deepest\":0,\"cut\":0,\"events\":0,\"states\":0,\"budget\":0,\"elapsed_ms\":0}}}"): return false
+	if not sv_refused(b"{\"op\":\"evidence\",\"value\":{\"kind\":\"checked\",\"walk\":{\"validator\":\"unknown\"}}}"): return false
+	return true
+
+pub fn test_sv_request_fields() -> bool:
+	facets no_gc, fuel
+	if not sv_refused(b"{\"op\":\"invocation\",\"seed\":-1}"): return false
+	if not sv_refused(b"{\"op\":\"invocation\",\"mobile\":0}"): return false
+	if not sv_refused(b"{\"op\":\"bad\",\"app\":\"a\",\"world\":[],\"claims\":[]}"): return false
+	if not sv_refused(b"{\"op\":\"receipt\",\"app\":\"a\",\"world\":[],\"claims\":[],\"scope\":\"bad\"}"): return false
+	if not sv_refused(b"{\"op\":\"receipt\",\"app\":\"a\",\"world\":3,\"claims\":[]}"): return false
+	if not sv_refused(b"{\"op\":\"receipt\",\"app\":\"a\",\"world\":[],\"claims\":true}"): return false
+	if not sv_refused(b"{\"op\":\"claim\",\"value\":{\"fact\":0,\"verdict\":\"unknown\",\"detail\":\"\",\"obligation\":\"x\"}}"): return false
+	return true
+
+pub fn test_sv_game_fields() -> bool:
+	facets no_gc, fuel
+	if not sv_refused(b"{\"op\":\"game\",\"app\":0,\"pin\":\"d\",\"legs\":[]}"): return false
+	if not sv_refused(b"{\"op\":\"game\",\"app\":\"g\",\"pin\":0,\"legs\":[]}"): return false
+	if not sv_refused(b"{\"op\":\"game\",\"app\":\"g\",\"pin\":\"d\",\"legs\":1}"): return false
+	if not sv_refused(b"{\"op\":\"unavailable\",\"app\":\"a\",\"scope\":\"bad\",\"reason\":\"missing\"}"): return false
+	if not sv_refused(b"{\"op\":\"unavailable\",\"app\":\"a\",\"scope\":\"ios\",\"reason\":1}"): return false
+	if not sv_refused(b"{\"op\":\"game\",\"app\":\"g\",\"pin\":\"d\",\"legs\":[{\"arch\":1,\"digest\":\"d\",\"reason\":\"r\"}]}"): return false
+	if not sv_refused(b"{\"op\":\"game\",\"app\":\"g\",\"pin\":\"d\",\"legs\":[{\"arch\":\"a\",\"digest\":1,\"reason\":\"r\"}]}"): return false
+	if not sv_refused(b"{\"op\":\"game\",\"app\":\"g\",\"pin\":\"d\",\"legs\":[{\"arch\":\"a\",\"digest\":\"d\",\"reason\":1}]}"): return false
+	if not sv_refused(b"{\"op\":\"game\",\"app\":\"g\",\"pin\":\"d\",\"legs\":[],\"deferred_obligations\":[{\"scope\":\"bad\",\"reason\":\"r\",\"check\":\"c\"}]}"): return false
+	return true
+
+pub fn test_sv_private_tags() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8, 64]=fixed_new()
+	var w=sv_Writer(n: 0, escape: false)
+	if sv_scope(edit d: bytes.as_mut_slice(), edit w:, i: 6): return false
+	if sv_validator(edit d: bytes.as_mut_slice(), edit w:, i: 4): return false
+	if sv_evidence(merge: 3, cut: 0, degraded: false)!=0: return false
+	var cells: FixedArray[u32, 96]=fixed_new()
+	var tmp: FixedArray[u8, 4096]=fixed_new()
+	let n=sv_run(t: b"{\"op\":\"game\",\"app\":\"g\",\"pin\":\"d\",\"legs\":[]}", edit s: cells.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: bytes.as_mut_slice())
+	return n==~as_u64(0)
+
+pub fn test_sv_bad_game() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 96]=fixed_new()
+	var d: FixedArray[u8, 64]=fixed_new()
+	var w=sv_Writer(n: 0, escape: false)
+	let a=sv_parse(t: b"{}", edit s: s.as_mut_slice())
+	if sv_game(edit d: d.as_mut_slice(), edit w:, s: s.as_slice(), a:, game: true): return false
+	let b=sv_parse(t: b"{\"app\":\"g\",\"legs\":[]}", edit s: s.as_mut_slice())
+	if sv_game(edit d: d.as_mut_slice(), edit w:, s: s.as_slice(), a: b, game: true): return false
+	if sv_game(edit d: d.as_mut_slice(), edit w:, s: s.as_slice(), a: b, game: false): return false
+	return sv_sample(edit d: d.as_mut_slice(), edit w:, s: s.as_slice(), game: 0, pin: 0, count: 0)
+
+// Nested type mismatches can survive equality of the outer container.
+pub fn test_sv_nested_types() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 48]=fixed_new()
+	if sv_parse(t: b"[[true],[null]]", edit s: s.as_mut_slice())!=5: return false
+	if sv_same(s: s.as_slice(), a: 10, b: 20): return false
+	if sv_parse(t: b"[1]", edit s: s.as_mut_slice())!=5: return false
+	if sv_strings(s: s.as_slice(), a: 5): return false
+	if not sv_uint(s: s.as_slice(), a: 10, limit: 1): return false
+	var empty: FixedArray[u32, 1]=fixed_new()
+	// Invalid UTF-8 must stop before an old object header is read.
+	empty[0]=7
+	var tmp: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	return sv_run(t: b"\xff", edit s: empty.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: dst.as_mut_slice())==0
+
+pub fn test_sv_bad_scope_and_deferred() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 128]=fixed_new()
+	var d: FixedArray[u8, 64]=fixed_new()
+	var w=sv_Writer(n: 0, escape: false)
+	let a=sv_parse(t: b"{\"app\":\"g\",\"reason\":\"r\",\"scope\":\"bad\"}", edit s: s.as_mut_slice())
+	if sv_game(edit d: d.as_mut_slice(), edit w:, s: s.as_slice(), a:, game: false): return false
+	if not sv_refused(b"{\"op\":\"game\",\"app\":\"g\",\"pin\":\"d\",\"legs\":[],\"deferred_obligations\":[{\"scope\":\"web\",\"reason\":0,\"check\":\"c\"}]}"): return false
+	return sv_refused(b"{\"op\":\"game\",\"app\":\"g\",\"pin\":\"d\",\"legs\":[],\"deferred_obligations\":[{\"scope\":\"web\",\"reason\":\"r\",\"check\":0}]}")

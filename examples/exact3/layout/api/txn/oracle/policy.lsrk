@@ -1,0 +1,144 @@
+pub fn test_la_txn_credit() -> bool:
+	var s: FixedArray[u32, 4]=fixed_new()
+	s[0]=2
+	s[1]=0xfffffffe
+	s[2]=1
+	s[3]=63
+	if la_txn_end_poll(edit state: s.as_mut_slice(), commit: false, pending: false, wide: true, retiring: false, removed: false, undo: true, dirty: true, saved: false, calc: false)!=4: return false
+	if s[0]!=1 or s[1]!=0xffffffff or s[2]!=0: return false
+	if la_txn_end_poll(edit state: s.as_mut_slice(), commit: false, pending: true, wide: false, retiring: false, removed: false, undo: true, dirty: true, saved: false, calc: false)!=9: return false
+	return s[0]==0 and s[1]==0xffffffff and s[2]==32 and s[3]==64
+
+pub fn test_la_txn_end_order() -> bool:
+	if la_txn_end_action(commit: true, records: 1, ancestors: 1, pending: false, wide: false, retiring: true, removed: true, undo: true, dirty: true, saved: true, calc: true)!=1: return false
+	if la_txn_end_action(commit: true, records: 1, ancestors: 1, pending: false, wide: false, retiring: false, removed: true, undo: true, dirty: true, saved: true, calc: true)!=2: return false
+	if la_txn_end_action(commit: true, records: 1, ancestors: 1, pending: false, wide: false, retiring: false, removed: false, undo: false, dirty: false, saved: true, calc: true)!=6: return false
+	if la_txn_end_action(commit: false, records: 1, ancestors: 1, pending: false, wide: false, retiring: true, removed: true, undo: false, dirty: false, saved: true, calc: true)!=1: return false
+	if la_txn_end_action(commit: false, records: 1, ancestors: 1, pending: false, wide: false, retiring: false, removed: true, undo: false, dirty: false, saved: true, calc: true)!=7: return false
+	return la_txn_wide(count: 127, adding: true) and not la_txn_wide(count: 126, adding: true) and la_txn_wide(count: 128, adding: false) and not la_txn_wide(count: 127, adding: false)
+
+pub fn test_la_txn_queue_bounds() -> bool:
+	facets fuel
+	var heap: FixedArray[u64, 7]=fixed_new()
+	if la_txn_pop(edit heap: heap.as_mut_slice(), count: 0): return false
+	if not la_txn_queue(edit heap: heap.as_mut_slice(), count: 0, depth: 1, index: 9, generation: 1): return false
+	if not la_txn_queue(edit heap: heap.as_mut_slice(), count: 1, depth: 2, index: 0, generation: 2): return false
+	if not la_txn_queue(edit heap: heap.as_mut_slice(), count: 2, depth: 2, index: 0, generation: 3): return false
+	if la_txn_queue(edit heap: heap.as_mut_slice(), count: 3, depth: 3, index: 10, generation: 4): return false
+	if la_txn_pop(edit heap: heap.as_mut_slice(), count: 4): return false
+	if not la_txn_pop(edit heap: heap.as_mut_slice(), count: 3) or heap[5]!=3: return false
+	if not la_txn_pop(edit heap: heap.as_mut_slice(), count: 2) or heap[3]!=2: return false
+	return heap[0]==1 and heap[1]==38654705665
+
+pub fn test_la_txn_guards() -> bool:
+	facets fuel
+	for i in 0..<64:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		let d=(i&8)!=0
+		let e=(i&16)!=0
+		let f=(i&32)!=0
+		if la_txn_candidate(ineligible: a, empty: b, live: c, hidden: d, queued: e, unread: f)!=(i==4): return false
+		if la_txn_skip_new(inserted: a, current: b, observed: c, parent_dirty: d, parent_current: e, root: f)!=(i==27): return false
+		if la_txn_keep_patch(emitted: a, consumed: b, patched: c, measured: d)==((i&15)==8): return false
+	if not la_txn_changed(present: true, old_space: 1, space: 2, old_solver: 1, solver: 1): return false
+	if not la_txn_changed(present: true, old_space: 1, space: 1, old_solver: 1, solver: 2): return false
+	if la_txn_style_targets(change: 0, parent: true, positioned: true, other: true)!=6: return false
+	if la_txn_style_targets(change: 1, parent: true, positioned: true, other: true)!=1: return false
+	if la_txn_style_targets(change: 2, parent: true, positioned: false, other: true)!=3: return false
+	return la_txn_inserted(index: 2, initial: 2, recycled: false) and la_txn_inserted(index: 1, initial: 2, recycled: true) and not la_txn_inserted(index: 1, initial: 2, recycled: false)
+
+pub fn test_la_txn_boundary_cancel() -> bool:
+	var answers: FixedArray[u64, 6]=fixed_new()
+	let key=LaNodeKey(index: 0, generation: 1)
+	var q=la_layout_job_txn_revalidate_roots(key:, root: false, questions: 2, inside: false)
+	var c=la_txn_result(LaSpan(start: 0, count: 0))
+	if not la_txn_answer(edit q:, edit answers: answers.as_mut_slice(), edit counts: c, kind: 1, old: 5, fresh: 6, hold: 0, serial: 1, equal: true, has_children: false, refusal: 0): return false
+	if not la_txn_answer(edit q:, edit answers: answers.as_mut_slice(), edit counts: c, kind: 0, old: 7, fresh: 8, hold: 1, serial: 2, equal: false, has_children: true, refusal: 0): return false
+	if not q.isolated or q.action!=6 or q.answered!=2: return false
+	if not la_txn_release_answer(edit q:) or q.action!=6: return false
+	if not la_txn_release_answer(edit q:) or q.action!=4: return false
+	if la_txn_release_answer(edit q:): return false
+	q=la_layout_job_txn_revalidate_roots(key:, root: false, questions: 2, inside: false)
+	if not la_txn_answer(edit q:, edit answers: answers.as_mut_slice(), edit counts: c, kind: 2, old: 0, fresh: 0, hold: 9, serial: 0, equal: true, has_children: false, refusal: 0): return false
+	if not la_txn_answer(edit q:, edit answers: answers.as_mut_slice(), edit counts: c, kind: 0, old: 0, fresh: 0, hold: 0, serial: 0, equal: false, has_children: false, refusal: 17): return false
+	return q.answered==1 and la_txn_release_answer(edit q:) and q.action==5 and q.refusal==17
+
+pub fn test_la_txn_short_cursor() -> bool:
+	var s: FixedArray[u32, 3]=fixed_new()
+	return la_txn_end_poll(edit state: s.as_mut_slice(), commit: true, pending: false, wide: false, retiring: false, removed: false, undo: false, dirty: false, saved: false, calc: false)==11
+
+pub fn test_la_txn_table() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 7]=fixed_new()
+	var expr: FixedArray[u32, 7]=fixed_new()
+	var table=LaCalcTable(count: 0, compare: false)
+	expr[3]=0x7fc01234
+	for i in 0..<2:
+		let r=la_layout_job_intern_calc(edit table:, edit rows: rows.as_mut_slice(), expr: expr.as_slice())
+		if r.error!=0 or r.id!=0 or table.count!=1: return false
+	expr[0]=0x80000000
+	let full=la_layout_job_intern_calc(edit table:, edit rows: rows.as_mut_slice(), expr: expr.as_slice())
+	return full.error==LA_CALC_FULL and rows[0]==0 and rows[3]==expr[3] and table.count==1
+
+pub fn test_la_txn_product_guard() -> bool:
+	facets fuel
+	var dst: FixedArray[u32, 2]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var b=la_budget_new(1)
+	if la_txn_first_receipt(rows: rows.as_slice(), root: 1, edit budget: b) or b.spent!=0: return false
+	return la_txn_seeded_leaf_storage(argc: 9, edit extra: dst.as_mut_slice())==0
+
+pub fn test_la_txn_wide_parent() -> bool:
+	var m: FixedArray[u64, 80]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	log[0]=LA_TXN_REMOVE
+	log[2]=la_tree_pack(LaNodeKey(index: 0, generation: 1))
+	m[la_tree_row(0)+18]=127
+	if not la_txn_wide_undo(m: m.as_slice(), log: log.as_slice(), at: 0): return false
+	log[2]=LA_TXN_NONE
+	return not la_txn_wide_undo(m: m.as_slice(), log: log.as_slice(), at: 0)
+
+pub fn test_la_txn_boundary_diff() -> bool:
+	var answers: FixedArray[u64, 1]=fixed_new()
+	var empty: FixedArray[u64, 1]=fixed_new()
+	var receipts: FixedArray[u64, 2]=fixed_new()
+	let key=LaNodeKey(index: 0, generation: 1)
+	var c=la_txn_result(LaSpan(start: 0, count: 0))
+	var q=la_layout_job_txn_revalidate_roots(key:, root: false, questions: 1, inside: false)
+	if not la_txn_answer(edit q:, edit answers: answers.as_mut_slice(), edit counts: c, kind: 0, old: 8, fresh: 9, hold: 9, serial: 1, equal: true, has_children: false, refusal: 42): return false
+	if q.action!=LA_TXN_REFUSE or q.refusal!=42: return false
+	q=la_layout_job_txn_revalidate_roots(key:, root: false, questions: 1, inside: false)
+	if not la_txn_answer(edit q:, edit answers: answers.as_mut_slice(), edit counts: c, kind: 0, old: 8, fresh: 9, hold: 9, serial: 1, equal: true, has_children: false, refusal: 0): return false
+	if q.action!=LA_TXN_DIFF or c.short_circuits!=1: return false
+	if la_txn_diff_done(edit q:, edit counts: c, edit receipts: empty.as_mut_slice(), receipt: 1, emitted: true, consumed: false, patched: false, measured: false): return false
+	if not la_txn_diff_done(edit q:, edit counts: c, edit receipts: receipts.as_mut_slice(), receipt: 1, emitted: true, consumed: false, patched: false, measured: false): return false
+	return q.action==LA_TXN_INSTALL and q.keep and c.receipts.count==1
+
+pub fn test_la_txn_prepared() -> bool:
+	return la_txn_wide_credit(records: 31, ancestors: 64) and not la_txn_wide_credit(records: 30, ancestors: 64) and not la_txn_wide_credit(records: 31, ancestors: 63)
+
+pub fn test_la_txn_wide_move() -> bool:
+	var m: FixedArray[u64, 160]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	log[0]=LA_TXN_MOVE
+	log[1]=la_tree_pack(LaNodeKey(index: 0, generation: 1))
+	log[2]=LA_TXN_NONE
+	m[la_tree_row(0)+2]=2
+	m[la_tree_row(1)+18]=128
+	return la_txn_wide_undo(m: m.as_slice(), log: log.as_slice(), at: 0)
+
+pub fn test_la_txn_close_responses() -> bool:
+	if la_txn_close_request(previous: 0, pending: false, removed: false)!=1: return false
+	if la_txn_close_request(previous: 1, pending: false, removed: true)!=0x10000000002: return false
+	if la_txn_close_request(previous: 2, pending: true, removed: true)!=5: return false
+	if la_txn_close_request(previous: 2, pending: false, removed: false)!=4: return false
+	if la_txn_close_request(previous: 2, pending: false, removed: true)!=3: return false
+	if la_txn_close_request(previous: 3, pending: false, removed: true)!=4: return false
+	if la_txn_close_request(previous: 4, pending: false, removed: false)!=0: return false
+	if la_txn_suspend(boxed: true, pending: false)!=1 or la_txn_suspend(boxed: true, pending: true)!=1: return false
+	if la_txn_suspend(boxed: false, pending: true)!=2 or la_txn_suspend(boxed: false, pending: false)!=0: return false
+	var value: FixedArray[u64, 1]=fixed_new()
+	if la_txn_restore_epoch(live: false, epoch: 41, edit value: value.as_mut_slice()) or value[0]!=0: return false
+	return la_txn_restore_epoch(live: true, epoch: 42, edit value: value.as_mut_slice()) and value[0]==42
