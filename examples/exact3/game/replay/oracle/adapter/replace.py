@@ -578,3 +578,8 @@ def apply(src):
     swap('rollback','frames: KeyMap::new(),','frames: Timeline::new(),')
     for store in ('frames','checkpoints'):
         swap('rollback',f'self.{store}.retain(|t, _| t >= oldest.0);',f'self.{store}.retire(oldest.0, 3);')
+    swap('history','        Ok(Self {\n            keeper:', '''        let h=grbindings::ffi::gr_history_start(sim.counters().bytes_copied()).unwrap();
+        Ok(Self {
+            keeper:''')
+    swap('history','held: Held::default(),\n            copied_at: sim.counters().bytes_copied(),','''held: Held{archive:h.archive as usize, spilled:h.spilled, copied:h.copied, ..Held::default()},
+            copied_at: h.copied_at,''')
