@@ -73,7 +73,7 @@ def test(source, fault=False):
     run([laser,'test','cases.lsrk','--json','--pilot-fuel','200000000'],fault=fault)
 
 vectors=Path('oracle/vectors.tsv')
-if mode!=['replay']:
+if mode not in (['replay'],['build']):
     for f in Path('vendor/base').glob('*.lsrk'):
         snap=sorted(Path('../../../base/snapshot').iterdir())[-1]
         assert (snap/f.name).read_bytes()==f.read_bytes()
@@ -89,17 +89,28 @@ if mode!=['replay']:
     if mode==['capture']:
         vectors.write_text(actual)
     assert actual==vectors.read_text(), 'Rust vectors differ'
+    compile_driver('fixtures')
+    fixture=run([work/'fixtures'],rust)
+    if mode==['capture']:
+        Path('oracle/hello.tsv').write_text(fixture)
+    assert fixture==Path('oracle/hello.tsv').read_text()
 source=join()
 rows=vectors.read_text().splitlines()
 cases=source+'\n'.join(f.read_text() for f in sorted(Path('oracle').glob('*.lsrk')))+'\n'
 for i,row in enumerate(rows):
     cases+=f'pub fn test_cli_loc_{i}() -> bool:\n\treturn {replay(row)}\n'
+hello=Path('oracle/hello.tsv').read_text().strip().split('\t')
+assert hello[0]=='hello' and hello[13]=='[]' and len(json.loads(hello[14]))==1
+values=[literal(x) for x in hello[1:6]]+hello[6:13]+[str(json.loads(hello[14])[0])]
+labels='plan text expected verified selection line col last right calls bytes pool expr'.split()
+cases+='pub fn test_cli_loc_hello() -> bool:\n\treturn cli_loc_hello('+','.join(k+': '+v for k,v in zip(labels,values))+')\n'
 if mode==['replay']:
     try: test(cases)
     finally: shutil.rmtree(work)
     sys.exit()
 (work/'loc.lsrk').write_text(source)
 run([laser,'build','loc.lsrk','--release','--lean','--static-lib','libloc.a','--emit-abi','abi'],rung=1)
+if mode==['build']: sys.exit()
 if mode==['bench']:
     compile_driver('bench',['--extern','sha2='+str(libs['sha2']),'-L',str(work),'-lstatic=loc'])
     report=run([work/'bench'],rust)
