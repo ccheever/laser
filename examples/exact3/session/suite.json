@@ -1,7 +1,7 @@
 {
   "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "cases": {
-    "shared": 24,
+    "shared": 25,
     "checks": 287,
     "archive": 122,
     "sources": 250,
@@ -243,7 +243,7 @@
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
   "sha256": "726010bc167065a266599ee15547c665e0c5650ac9208a1009848406e6cf20b9",
-  "shared": "61c9c540261dc3cb7d85cc7dbab40f0b4cebff8318ba4569ba289a6298a43035",
+  "shared": "eb15ebf99a5f5fad3939bd0505a5529f459d46076a98f586e6a6d0ae9f5f8ce0",
   "replay_sha256": "225441b4a5d4ec5a558e0e3ae2ca9742e6ced1ac1f26ba6cdd3e4264dbf63a8f",
   "arms": [
     "native-o3",
@@ -252,6 +252,6 @@
   ],
   "group_passed": 964,
   "group_wasm": 964,
-  "passed": 988,
-  "wasm": 988
+  "passed": 989,
+  "wasm": 989
 }

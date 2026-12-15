@@ -229,3 +229,11 @@ SesStartupChoice(kind, operation, verifier, consumed) from
 `shared/app_startup.lsrk`. ses_startup_choice retains a final process
 or module choice. ses_startup_take dispatches once. Missing module
 registration takes precedence over a missing collection link.
+
+## Module factories
+
+Import SesModuleFactory(kind, callback, app, plan, notice, state, result)
+from `shared/module_factory.lsrk`. ses_factory_new selects an inline
+worker (0) or registered factory (1). ses_factory_take transfers the
+request once. The inline worker already owns the plan. ses_factory_finish
+records an ask callback or error for the associated notice link.

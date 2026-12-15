@@ -499,3 +499,11 @@ ses_startup_choice and ses_startup_take from shared/app_startup.lsrk.
 Pass the final result of ses_carrier_select, or 2 for the fixed process
 selector. Consume the selected operation with its verifier before
 entering the ordinary or collection startup. Only deliver ready once.
+
+## carriers
+
+For ModuleFactory in carried.rs use SesModuleFactory, ses_factory_new,
+ses_factory_take and ses_factory_finish from shared/module_factory.lsrk.
+Consume the registration before invoking a host. Retain the encoded plan
+for a registered worker. The inline worker receives an empty plan.
+Route the result to the same notice link on both outcomes.
