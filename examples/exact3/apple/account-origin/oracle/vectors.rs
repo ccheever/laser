@@ -124,6 +124,13 @@ fn records() {
         format!("{good}\n../invalid grant"),
         format!("{good}\nnotes.key\nnotes.key\nauth.access_token"),
         good.replace("openid profile", "  openid  profile  "),
+        format!("{good}\n.x"),
+        format!("{good}\nx"),
+        format!("{good}\nx.y"),
+        format!("{good}\n{}", "x".repeat(64)),
+        format!("{good}\n{}", "x".repeat(65)),
+        good.replace("id.example", "bücher.example"),
+        good.replace("id.example", "xn--bcher-kva.example"),
     ];
     for i in 0..7 {
         let mut parts: Vec<_> = good.split('\n').collect();
