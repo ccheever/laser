@@ -444,3 +444,41 @@ and the vendor color copy in motion. The direct forms went from
 failures. The 21 unmodified comparison inputs retained 11,723 of
 15,768 approvals. These are overlapping inputs. These counts measure
 proof coverage and say nothing about runtime parity.
+
+## Module graph targets
+
+[observed] Request 10 of the [port report](https://github.com/ccheever/laser/blob/4c2a66775011eb1ac34a64e0082efbec87f74ba0/examples/exact3/feedback/COMPILER-REQUESTS.md)
+combined several limits. A complete K record, sum or constant now
+suffices for a [declaration file](../crates/laser-syntax/src/compact/mod.rs).
+A private type still cannot be imported. A blank file, bare import
+or incomplete declaration is still an error.
+
+[observed] A K or Beam entry can select the matching native target or
+Wasm32 for a graph of portable modules. [Graph builds](../crates/laser-cli/src/build_cmd/wasm_graph.rs)
+use native discovery and existing proof replay across every module.
+For Wasm the [driver](../crates/laser-emit-c/src/wasm.rs) gives Clang
+one C translation unit per module and places any shim in the entry
+unit. Private names stay local. No native object cache is consulted
+for Wasm output. The build reports aggregate check counts. The
+[CLI tests](../crates/laser-cli/tests/outcomes/targets.rs) cover
+duplicate private names, explicit exports, a custom section, calls
+through another module, and refusal of a failed private proof after
+a successful build. The old Wasm output survives that failure.
+
+[inferred] Keep the [target-sized integer](0041.004-target-sized-integers.rfc.md)
+trial separate. Cross-file usize needs a width decision for every
+module, interface and witness, including batch replay. The current
+graph loader rejects it. Entry-file selection does not change the
+surface available to scripts or add K imports from the standard library.
+
+[observed] On port revision [3980f2a7](https://github.com/ccheever/laser/tree/3980f2a7436f7793ce6b18b751389655d471979f/examples/exact3),
+six entry graphs built with Lean on native64 and Wasm32. The inputs
+were block band edges, grid names, render schedule projection, depth
+fit, builders and contract frames. Each trial placed the original
+shared declarations and text provider next to the importing files,
+without changing the sources. The Wasm modules required zero imports.
+Node checked 2,048 calls each for the signed band packer, grid line
+encoding, tile bounds in two graphs and frame capacity, plus both
+scheduled pass constructors. The capacity comparison used next
+power of two and the declared maximum. No adoption or performance
+claim follows from these checks.

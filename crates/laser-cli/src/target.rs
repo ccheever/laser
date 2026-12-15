@@ -65,16 +65,15 @@ impl Target {
                 ) || a.starts_with("--paged")
             })
         {
-            return Err("--target requires standalone check, verify, build or native test");
+            return Err("--target requires check, verify, build or native test on a source file");
         }
         let path = Path::new(crate::first_positional(args).ok_or("expected source file")?);
         if !matches!(
             path.extension().and_then(|v| v.to_str()),
             Some("lsrk" | "lsr")
         ) || path.is_dir()
-            || crate::file_has_imports(path)
         {
-            return Err("--target requires a standalone K or Beam source file");
+            return Err("--target requires a K or Beam entry file");
         }
         if target == Self::Wasm32 {
             if command == "test" {

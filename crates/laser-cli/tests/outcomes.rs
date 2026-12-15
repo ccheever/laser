@@ -7,6 +7,8 @@ mod loops;
 mod native;
 #[path = "outcomes/reports.rs"]
 mod reports;
+#[path = "outcomes/targets.rs"]
+mod targets;
 #[path = "outcomes/windows.rs"]
 mod windows;
 

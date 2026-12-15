@@ -126,6 +126,18 @@ pub fn compile_c_to_wasm32_with_opts(
     opt_flag: &str,
     opts: &WasmBuildOptions,
 ) -> Result<usize, String> {
+    compile_graph_to_wasm32(c_source, &[], out_wasm, opt_flag, opts)
+}
+
+// @ref LLP 0041#module-graph-targets — one translation unit per sibling
+// keeps private C identifiers local. The entry alone receives the shim.
+pub fn compile_graph_to_wasm32(
+    c_source: &str,
+    dependencies: &[String],
+    out_wasm: &Path,
+    opt_flag: &str,
+    opts: &WasmBuildOptions,
+) -> Result<usize, String> {
     for (name, _) in &opts.custom_sections {
         if name.is_empty() {
             return Err("wasm custom section name must be non-empty".into());
@@ -183,7 +195,18 @@ pub fn compile_c_to_wasm32_with_opts(
     if opts.strip {
         cmd.arg("-Wl,--strip-all");
     }
-    cmd.args(["-", "-o"]).arg(out_wasm);
+    let mut scratch = None;
+    cmd.arg("-");
+    if !dependencies.is_empty() {
+        let dir = Units::new()?;
+        for (i, text) in dependencies.iter().enumerate() {
+            let path = dir.0.join(format!("unit{i}.c"));
+            std::fs::write(&path, text).map_err(|e| format!("write {}: {e}", path.display()))?;
+            cmd.arg(path);
+        }
+        scratch = Some(dir);
+    }
+    cmd.arg("-o").arg(out_wasm);
     let mut child = cmd
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -198,6 +221,7 @@ pub fn compile_c_to_wasm32_with_opts(
     let output = child
         .wait_with_output()
         .map_err(|e| format!("failed waiting for `{cc}`: {e}"))?;
+    drop(scratch);
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         let hint = if stderr.contains("frame-larger-than") {
@@ -221,4 +245,28 @@ pub fn compile_c_to_wasm32_with_opts(
         .map_err(|e| format!("stat {}: {e}", out_wasm.display()))?
         .len() as usize;
     Ok(bytes)
+}
+
+struct Units(std::path::PathBuf);
+
+impl Units {
+    fn new() -> Result<Self, String> {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        loop {
+            let n = NEXT.fetch_add(1, Ordering::Relaxed);
+            let dir = std::env::temp_dir().join(format!("laser-wasm-{}-{n}", std::process::id()));
+            match std::fs::create_dir(&dir) {
+                Ok(()) => return Ok(Self(dir)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(format!("create {}: {e}", dir.display())),
+            }
+        }
+    }
+}
+
+impl Drop for Units {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }

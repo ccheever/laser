@@ -248,7 +248,6 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
     let mut level = 0;
     let mut pending = false;
     let mut header = false;
-    let mut has_definition = false;
     let mut public_fields = None;
     let mut record = false;
     let mut sum = false;
@@ -317,9 +316,6 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
                     if *kind != "record" {
                         return Err(fail("only records can be shared as public K data"));
                     }
-                    // @ref LLP 0040.001.000#schema-only-revision — allow a
-                    // schema module without manufacturing an unused function.
-                    has_definition = true;
                     public_fields = Some(std::collections::BTreeSet::new());
                     out.push_str("pub ");
                 }
@@ -353,7 +349,6 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             let sig = signature(t).map_err(|s| fail(&s))?;
             out.push_str(&sig);
             out.push('\n');
-            has_definition = true;
             pending = true;
             header = true;
             continue;
@@ -421,7 +416,7 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
         };
     }
     map.finish_row(out.len());
-    if pending || header || !has_definition {
+    if pending || header {
         return Err("K: expected a nonempty function or block".into());
     }
     for _ in 0..level + extra_guards.len() {
@@ -435,6 +430,11 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             return Err(format!("K line {}: [{}] {}", origin.line, e.code, e.message));
         }
         return Err(format!("K: invalid lowered Beam [{}] {}", e.code, e.message));
+    }
+    // @ref LLP 0041#module-graph-targets — a private schema is also a
+    // complete input to check. Keep rejecting empty and import-only files.
+    if parsed.ast.items.iter().all(|item| matches!(item, crate::Item::Use(_))) {
+        return Err("K: expected a declaration or function".into());
     }
     Ok(Lowered { text: out, ast: parsed.ast })
 }
