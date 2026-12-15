@@ -812,6 +812,8 @@ fn cs_verify_branches(data: Slice[u8]) -> bool:
   var msg: FixedArray[u8, 350]=fixed_new()
   var events: FixedArray[u32, 80]=fixed_new()
   var arms: FixedArray[u32, 12]=fixed_new()
+  var state: FixedArray[u32, 3]=fixed_new()
+  var report: FixedArray[u8, 350]=fixed_new()
   var cells: FixedArray[u64, 4]=fixed_new()
   var pos: u32=0
   while pos<data.len:
@@ -845,7 +847,18 @@ fn cs_verify_branches(data: Slice[u8]) -> bool:
         let stored=cs_p_if_then(head:, condition: head+1, body: result.value, count:, edit arms: arms.as_mut_slice())
         if stored.status!=0: return false
         count=stored.value
+        let start=p.pos
+        let level=p.stmt_depth
         let suffix=cs_p_if_next(edit p:, tokens:, text:, first:)
+        let probe=cs_p_if_suffix(start:, depth: level, first:, tokens:, text:, edit state: state.as_mut_slice(), edit dst: report.as_mut_slice())
+        if probe.status!=suffix.status or state[0]!=p.pos or state[1]!=suffix.value or state[2]!=p.stmt_depth: return false
+        if suffix.status==20 or suffix.status==25 or suffix.status>=35:
+          let n=cs_p_if_message(p:, tokens:, text:, r: suffix, edit dst: msg.as_mut_slice())
+          if n!=probe.value or not cs_matches(data: report.as_slice(), pos: 0, word: msg.as_slice().take(n)): return false
+          state[0]=99
+          let refused=cs_p_if_suffix(start:, depth: level, first:, tokens:, text:, edit state: state.as_mut_slice(), edit dst: report.as_mut_slice().take_mut(n-1))
+          if refused.status!=CS_NONE or state[0]!=99: return false
+        else if probe.value!=0: return false
         if suffix.status!=CS_IF_ELIF:
           result=cs_branch_suffix(edit p:, tokens:, text:, head:, suffix:, edit events: events.as_mut_slice())
           break

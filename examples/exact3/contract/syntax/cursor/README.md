@@ -322,7 +322,16 @@ the just-built child at each earlier arm. The four returned cells
 are condition, then, otherwise and span. Publish through the tree
 owner. On every exit call cs_p_if_finish with the saved depth before
 cs_p_stmt_end. The differential uses single-token conditions and
-numeric assignments. The native adapter still uses Rust for branches.
+numeric assignments.
+
+The native adapter lends the immutable parser token rows to
+cs_p_if_suffix once each then-body has completed. Pass the current
+position, depth and whether this was the initial if. The state words
+give the next position, the keyword or diagnostic token and the
+updated depth. Leave the state untouched on CS_NONE and retry with
+a larger message loan. The adapter supplies the child expressions and
+blocks, restores the outer depth on either outcome and folds the
+returned arms into Rust Stmt values in reverse order.
 
 ## Match statements
 

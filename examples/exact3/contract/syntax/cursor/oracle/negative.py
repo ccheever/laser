@@ -152,7 +152,7 @@ seeds=[
     ('window_name','r.status==CS_ST_COMMAND and p.pos==4','r.status==CS_ST_COMMAND and p.pos==3','statements'),
     ('window_failed','if failed: child.status=1','if failed: child.status=0','statements'),
     ('window_closer','state[0]=p.pos-previous','state[0]=p.pos','statements'),
-    ('window_depth','or depth==0 or depth>64','or depth==0 or depth>=64','cursor_stmt_window'),
+    ('window_depth','previous>1 or depth==0 or depth>64','previous>1 or depth==0 or depth>=64','cursor_stmt_window'),
     ('window_size','if count<limit and tokens','if count>limit and tokens','cursor_stmt_window'),
     ('call_retry','if n>plans.len or','if n>=plans.len or','cursor_call_order'),    ('branch_store', 'arms[i+2]=body', 'arms[i+2]=condition', 'branches'),
     ('branch_condition', 'arms[i+1]=condition', 'arms[i+1]=head', 'branches'),
@@ -204,6 +204,11 @@ seeds=[
     ('interval_end', 'events[i+1]=raw+1', 'events[i+1]=raw', 'intervals'),
     ('interval_kind', 'events[i+2]=kind', 'events[i+2]=seq', 'intervals'),
     ('interval_credit', 'if raw==CS_NONE: return CsResult(status: CS_OK, value: 0)', 'if raw==CS_NONE: return CsResult(status: CS_OK, value: 1)', 'intervals'),
-
+    ('suffix_pos','state[0]=p.pos\n  state[1]=suffix.value','state[0]=start\n  state[1]=suffix.value','branches'),
+    ('suffix_at','state[1]=suffix.value','state[1]=p.pos','branches'),
+    ('suffix_depth','state[2]=p.stmt_depth\n  return CsResult(status: suffix.status','state[2]=depth\n  return CsResult(status: suffix.status','branches'),
+    ('suffix_bytes','status: suffix.status, value: n','status: suffix.status, value: 0','branches'),
+    ('suffix_short','n=cs_p_if_message(p:, tokens:, text:, r: suffix, edit dst:)\n    if n==CS_NONE: return invalid','n=cs_p_if_message(p:, tokens:, text:, r: suffix, edit dst:)\n    if n==CS_NONE: n=0','branches'),
+    ('suffix_limit','depth==0 or depth>64: return invalid\n  if tokens[(size-1)*11]', 'depth==0 or depth>=64: return invalid\n  if tokens[(size-1)*11]', 'branches'),
 ]
 run(tests,seeds)

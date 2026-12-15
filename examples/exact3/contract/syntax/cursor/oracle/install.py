@@ -100,3 +100,10 @@ replace("parser/blocks.rs", "pub(crate) struct CstSink {",
         "    /// Deterministic sequential binder", (adapter / "intervals.rs").read_text() + "\n")
 replace("parser.rs", "    p.cst = Some(blocks::CstSink::default());",
         "    let _ = p.file_all();", "    p.cst = Some(blocks::CstSink::with_tokens(&p.tokens));\n")
+
+replace("parser/blocks.rs", "    /// Parse action `if`",
+        "    /// Parse action `match`", (adapter / "branches.rs").read_text() + "\n")
+replace("parser.rs", "    opt_seq: u32,", "    /// Optional parser-driven lossless",
+        "    opt_seq: u32,\n    loan: std::cell::OnceCell<(Vec<u32>, Vec<u8>)>,\n")
+replace("parser/migration.rs", "            opt_seq: 0,", "            cst: None,",
+        "            opt_seq: 0,\n            loan: Default::default(),\n")

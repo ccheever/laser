@@ -283,3 +283,42 @@ while (location<intervals.length) {
   }
 }
 console.log(probes,"Wasm interval probes,",emitted,"emitted")
+
+// Exercise the suffix interface on lexer rows, including a nonzero
+// start and an unrelated newline that belongs to the enclosing block.
+const suffixes=[
+  ["elif x",1,true,31,3,2,2],
+  ["elif x",64,false,20,2,2,64,"statements nest more than 64 levels deep"],
+  ["else:\n  x=1",3,false,32,5,2,3],
+  ["else\n  x=1",3,true,32,4,2,3],
+  ["/- else if x",1,true,33,4,2,1],
+  ["/- else:",1,true,34,4,2,1],
+  ["/- else:",2,false,0,1,1,2],
+  ["end",2,false,0,1,1,2],
+  ["else if x",1,true,35,3,3,1,"\x60else if\x60 was retired in Contract Slate v1 (LLP 1248): write \x60elif <cond>:\x60"],
+  ["else when",1,true,36,3,3,1,"write \x60elif\x60"],
+  ["else when",2,false,25,3,3,2,"expected end of line, found \x60when\x60"],
+  ["else {",2,false,37,3,3,2,"braced \x60{ ... }\x60 blocks were retired in Contract Slate v1 (LLP 1248): write \x60else:\x60 with an indented block"]
+]
+for(const [line,depth,first,status,next,at,level,message=""] of suffixes) {
+  const src=Buffer.from("x\n"+line)
+  mem.set(src,source)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,93,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,events,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  const rows=pair(0,leaves,words[27]*11), text=pair(1,order,words[29])
+  const state=pair(2,events,3)
+  if (message.length) {
+    mem.writeUInt32LE(99,events)
+    assert.equal(api.laser_cs_p_if_suffix(1,depth,+first,rows,text,state,pair(3,addr,message.length-1),out),0)
+    assert.equal(words[24],0xffffffff)
+    assert.equal(mem.readUInt32LE(events),99)
+  }
+  assert.equal(api.laser_cs_p_if_suffix(1,depth,+first,rows,text,state,pair(3,addr,4096),out),0)
+  assert.deepEqual([words[24],mem.readUInt32LE(events),mem.readUInt32LE(events+4),mem.readUInt32LE(events+8)],
+                   [status,next,at,level],line)
+  assert.equal(mem.subarray(addr,addr+words[25]).toString(),message)
+}
+console.log(suffixes.length,"Wasm conditional suffixes matched")

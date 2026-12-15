@@ -829,3 +829,15 @@ checks the only slot in the native loan or the next slot of the
 K log before touching any word. The original short-buffer mutation,
 the mark mutation and ten new interval mutations all failed their
 intended tests. The 198 cursor seeds include earlier families.
+
+## Conditional adapter
+
+K now selects the continuation after each then-body in the native
+parser. The adapter holds a lazily encoded row loan per parser, drives
+Rust expressions and body closures, and reassembles Rust values. A
+failed output loan keeps the previous cursor and depth. Both targets
+approved 1,510/2,572 sites with 1,062 residual. Wasm passed 12
+continuation checks. Native, sanitized and Pilot passed 63/63 tests
+including the 87 branch vectors. A mutation rejecting depth 64
+initially survived because a nested assignment can fail first.
+The new boundary test calls the suffix function at 64 and 65.
